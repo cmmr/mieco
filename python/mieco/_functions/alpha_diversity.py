@@ -214,7 +214,8 @@ def alpha_div_rarefied(
         `"auto"` chooses the depth as `rarefy()` does: the smallest that keeps 10% of the observations
         (see "Choosing the depth"). At least 1.
     times : int, default 100
-        The number of rarefactions to average, a whole number of at least 1. At least 1.
+        The number of rarefactions to average, a whole number of at least 1. At least 1 and at most
+        1e+06.
     average : {"mean", "median"}, default "mean"
         How the rarefactions' values are combined: `"mean"` (the default), `"median"`, or for
         `beta_div_rarefied()` only, `"medoid"`.
@@ -876,10 +877,11 @@ def hill_extrapolation(
         The largest depth: `None` (the default) for twice each sample's size, or a whole number for the
         same for all samples. At least 1.
     n_depths : int, default 40
-        The number of depths in the default grid, a whole number of at least 2. At least 2.
+        The number of depths in the default grid, a whole number of at least 2. At least 2 and at most
+        1e+06.
     n_bootstraps : int, default 50
         The number of bootstrap replicates for the standard errors and intervals, a whole number; `0`
-        for none. At least 0.
+        for none. At least 0 and at most 1e+07.
     conf_level : float, default 0.95
         The confidence level of the intervals, between 0 and 1. Above 0 and below 1.
     margin : {1, 2}, default 1
@@ -1099,7 +1101,7 @@ def hill_standardize(
         instead, a whole number of at least 1. `None`: Standardized to a coverage instead. At least 1.
     n_bootstraps : int, default 50
         The number of bootstrap replicates for the standard errors and intervals, a whole number; `0`
-        for none. At least 0.
+        for none. At least 0 and at most 1e+07.
     conf_level : float, default 0.95
         The confidence level of the intervals, between 0 and 1. Above 0 and below 1.
     margin : {1, 2}, default 1
@@ -1538,13 +1540,14 @@ def rarefaction_curve(
         dropped). `None`: a grid of `n_depths` depths from 1 to `max_depth` (see "The depths"). At least
         1.
     n_depths : int, default 20
-        The number of depths in the default grid, a whole number of at least 2. At least 2.
+        The number of depths in the default grid, a whole number of at least 2. At least 2 and at most
+        1e+06.
     max_depth : int, default None
         The largest depth computed. `None`: the largest library size (with `depths`, the largest of
         them). At least 1.
     times : int, default 10
         The number of rarefactions at each depth, for the metrics that are resampled, a whole number of
-        at least 1. At least 1.
+        at least 1. At least 1 and at most 1e+06.
     analytic : bool, default None
         Which metrics to compute in closed form. `None` (the default): `"observed"` in closed form and
         every other metric by resampling.
@@ -1913,7 +1916,7 @@ def species_accumulation(
     permutations : int or Result or array, default 100
         For `method="random"`: the number of random orders (default `100`), or a matrix with one order
         of the samples per row (whole numbers from 1 to the number of samples), as vegan accepts. At
-        least 1.
+        least 1 and at most 1e+08.
     conditioned : bool, default True
         For `method="exact"`: `True` (the default) for the standard deviation conditional on the
         samples, `False` for the unconditional one.
@@ -2039,7 +2042,8 @@ def species_pool(
         one only when Q_2 = 0 (as vegan and iNEXT); `True` for the bias-corrected form, Q_1 (Q_1 - 1) /
         (2 (Q_2 + 1)), always.
     cutoff : int, default 10
-        The largest number of samples (for ICE) or reads (for ACE) that counts as rare. At least 1.
+        The largest number of samples (for ICE) or reads (for ACE) that counts as rare. At least 1 and
+        at most 1e+06.
     conf_level : float, default 0.95
         The confidence level of the intervals (and of the envelopes of `species_pool_accumulation()`).
         Above 0 and below 1.
@@ -2151,7 +2155,7 @@ def species_pool_accumulation(
         sample, not as column names.
     permutations : int or Result or array, default 100
         The number of random orders (default `100`), or a matrix with one order of the samples per row
-        (only with `groups=None`). At least 1.
+        (only with `groups=None`). At least 1 and at most 1e+08.
     abundance : bool, default False
         `False` (the default) for the incidence estimators above (vegan's `poolaccum()`), `True` for
         Chao1 and ACE of the pooled reads (vegan's `estaccumR()`).
@@ -2165,7 +2169,8 @@ def species_pool_accumulation(
         The same for Chao2, or with `abundance=True` for Chao1 (as `chao1()`); `None` (the default) is
         vegan's choice: `False` for Chao2 and `True` for Chao1.
     cutoff : int, default 10
-        The largest number of samples (for ICE) or reads (for ACE) that counts as rare. At least 1.
+        The largest number of samples (for ICE) or reads (for ACE) that counts as rare. At least 1 and
+        at most 1e+06.
     conf_level : float, default 0.95
         The confidence level of the intervals (and of the envelopes of `species_pool_accumulation()`).
         Above 0 and below 1.

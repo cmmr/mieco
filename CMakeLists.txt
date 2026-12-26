@@ -98,6 +98,16 @@ if(MIECO_CLI)
     "${CLI_DIR}/main.c" "${CLI_DIR}/args.c" "${CLI_DIR}/run.c" "${CLI_DIR}/help.c" "${CLI_DIR}/files.c"
     "${CLI_DIR}/md5.c" "${CLI_DIR}/plot.c" "${CLI_DIR}/schema.c" "${CLI_DIR}/rules.c" "${CLI_DIR}/schema_data.c" "${CLI_DIR}/schema_json.c")
   set_target_properties(mieco_cli PROPERTIES OUTPUT_NAME mieco)
+  # VALENCIA's reference centroids, for `mieco valencia` without --centroids: 21 kB of
+  # data, in the program and not in the core (data-raw/valencia_centroids.r).
+  set(CENTROIDS_FILE "${CMAKE_CURRENT_SOURCE_DIR}/data-raw/reference/valencia_centroids.moxi")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CENTROIDS_FILE}")
+  file(READ "${CENTROIDS_FILE}" CENTROIDS HEX)
+  string(REGEX REPLACE "(................................)" "\\1\n" CENTROIDS "${CENTROIDS}")
+  string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," CENTROIDS "${CENTROIDS}")
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/centroids.c"
+    "const unsigned char cli_centroids[] = {\n${CENTROIDS}};\nconst unsigned long cli_centroids_size = sizeof cli_centroids;\n")
+  target_sources(mieco_cli PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/centroids.c")
   target_link_libraries(mieco_cli PRIVATE mieco_core)
   if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(mieco_cli PRIVATE -Wall -Wextra)
@@ -156,7 +166,7 @@ if(MIECO_PYTHON)
     target_link_options(mieco_python PRIVATE "LINKER:--exclude-libs,ALL")
   endif()
   install(TARGETS mieco_python DESTINATION mieco)
-  install(FILES inst/schema/schema.json DESTINATION mieco)
+  install(FILES inst/schema/schema.json data-raw/reference/valencia_centroids.moxi DESTINATION mieco)
 endif()
 
 if(SKBUILD)
@@ -181,6 +191,11 @@ include(CTest)
 if(BUILD_TESTING)
   add_executable(test_core "${CORE_DIR}/tests/test_core.c")
   target_link_libraries(test_core PRIVATE mieco_core)
+  # GNU's linker (and LLVM's) can put the test between the core and malloc(), to refuse it.
+  if(NOT APPLE AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_definitions(test_core PRIVATE MIECO_TEST_WRAP)
+    target_link_options(test_core PRIVATE -Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc)
+  endif()
   add_test(NAME core COMMAND test_core)
   # The program against what mieco's program on R gives (src/cli/tests).
   find_package(Python3 COMPONENTS Interpreter)

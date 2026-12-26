@@ -81,7 +81,7 @@ mieco mantel_regression
             <option value="pearson" selected="true">pearson</option>
             <option value="spearman">spearman</option>
         </param>
-        <param argument="--permutations" type="integer" value="999" min="0" label="The number of permutations"/>
+        <param argument="--permutations" type="integer" value="999" min="0" max="100000000" label="The number of permutations"/>
         <conditional name="backward_options">
             <param argument="--backward" type="select" label="Whether to simplify the model by backward elimination (Lichstein 2007)" help="Remove the least significant term, refit, and repeat until every term left has a p-value of at most alpha.">
                 <option value="true">true</option>

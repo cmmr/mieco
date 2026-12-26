@@ -1,4 +1,5 @@
-# Builds data/valencia_centroids.rda: VALENCIA's 13 reference centroids.
+# Builds data/valencia_centroids.rda, and data-raw/reference/valencia_centroids.moxi:
+# VALENCIA's 13 reference centroids.
 # Run from the package root:
 #
 #     Rscript data-raw/valencia_centroids.r
@@ -64,3 +65,10 @@ stopifnot(
   all(is.finite(valencia_centroids) & valencia_centroids >= 0) )
 
 save(valencia_centroids, file = 'data/valencia_centroids.rda', version = 2, compress = 'xz')
+
+# The same for the Python package and the C program, which have no R to read that file: as a
+# result file of mieco's (21 kB). It is no part of the core, nor of the R package:
+# CMakeLists.txt puts it in the Python package, and in the program itself (the
+# option MIECO_CLI_CENTROIDS). Needs an installed mieco.
+dir.create('data-raw/reference', showWarnings = FALSE)
+.Call(mieco:::C_mieco_call, '.write_result', list(x = valencia_centroids, date = 0, out = 'data-raw/reference/valencia_centroids.moxi'), mieco:::cpu_limits())

@@ -46,7 +46,7 @@ void mi_pool_free (mi_pool *pool) {
 
 void *mi_pool_alloc (mi_pool *pool, size_t n, size_t size) {
   if (size && n > (SIZE_MAX - sizeof(pool_block_t)) / size) { // # nocov start
-    if (mi_call_depth) mi_error("cannot allocate %g bytes", (double) n * (double) size);
+    if (mi_call_depth) mi_no_memory("cannot allocate %g bytes", (double) n * (double) size);
     return NULL;
   }                                                           // # nocov end
   size_t bytes = n * size;
@@ -57,7 +57,7 @@ void *mi_pool_alloc (mi_pool *pool, size_t n, size_t size) {
   } else { // # nocov start: R's calls have no pool
     pool_block_t *b = (pool_block_t *) malloc(sizeof(pool_block_t) + (bytes ? bytes : 1));
     if (!b) {
-      if (mi_call_depth) mi_error("cannot allocate %g bytes", (double) bytes);
+      if (mi_call_depth) mi_no_memory("cannot allocate %g bytes", (double) bytes);
       return NULL;
     }
     b->next      = pool->blocks;

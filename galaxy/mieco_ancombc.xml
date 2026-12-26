@@ -133,7 +133,7 @@ mieco ancombc
         </param>
         <param argument="--sensitivity" type="boolean" truevalue="true" falsevalue="false" checked="false" label="The pseudocount sensitivity analysis (see False discoveries)" help="Yes to refit with pseudocounts 0.1, 0.5 and 1 added to every value, as ANCOMBC does (the default for ancombc2(), as in ANCOMBC); no for none (the default for ancombc(), for which neither ANCOMBC nor scikit-bio offers it); or a vector of positive pseudocounts to use instead."/>
         <section name="advanced" title="More options" expanded="false">
-            <param argument="--max_iters" type="integer" value="100" min="1" label="Max iters" help="The most iterations of the bias-estimating EM algorithm, per covariate."/>
+            <param argument="--max_iters" type="integer" value="100" min="1" max="1000000000" label="Max iters" help="The most iterations of the bias-estimating EM algorithm, per covariate."/>
             <param argument="--tol" type="float" value="1e-05" min="0" label="Tol" help="The EM's convergence tolerance, on the Euclidean norm of the change in its eight parameters.">
                 <validator type="in_range" min="0" exclude_min="true"/>
             </param>

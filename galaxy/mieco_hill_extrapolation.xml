@@ -114,8 +114,8 @@ mieco hill_extrapolation
             <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
         </param>
         <param argument="--max_depth" type="integer" optional="true" min="1" label="The largest depth" help="Nothing (the default) for twice each sample's size, or a whole number for the same for all samples. Empty: The largest depth: nothing (the default) for twice each sample's size, or a whole number for the same for all samples."/>
-        <param argument="--n_depths" type="integer" value="40" min="2" label="N depths" help="The number of depths in the default grid, a whole number of at least 2."/>
-        <param argument="--n_bootstraps" type="integer" value="50" min="0" label="N bootstraps" help="The number of bootstrap replicates for the standard errors and intervals, a whole number; 0 for none."/>
+        <param argument="--n_depths" type="integer" value="40" min="2" max="1000000" label="N depths" help="The number of depths in the default grid, a whole number of at least 2."/>
+        <param argument="--n_bootstraps" type="integer" value="50" min="0" max="10000000" label="N bootstraps" help="The number of bootstrap replicates for the standard errors and intervals, a whole number; 0 for none."/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--conf_level" type="float" value="0.95" min="0" max="1" label="The confidence level of the intervals, between 0 and 1">
                 <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>

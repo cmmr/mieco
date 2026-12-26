@@ -7,6 +7,7 @@
 #
 #   native_fn()         the whole body of an R function that is a call of its
 #                       native one: alpha_lm(), backward_select().
+#   native_predict()    that of a method of predict().
 #   native_call()       runs one by name; its result is the R function's. For
 #                       the functions that still have an R body: tests/full/
 #                       {build,validation}/test-native_*.r hold the two to
@@ -33,6 +34,16 @@ native_fn <- function (fn) {
     exprs <- c(exprs, as.list(eval(quote(substitute(list(...))), env))[-1L])
   }
   native_run(fn, args, exprs, from, times = TRUE)
+}
+
+
+# The whole body of a method of predict(): the core's `.predict`, with what the
+# method's caller gave it. (What is in `...` no method reads.)
+native_predict <- function () {
+  env   <- parent.frame()
+  has   <- setdiff(names(formals(sys.function(-1L))), '...')
+  given <- has[vapply(has, function (nm) !eval(call('missing', as.name(nm)), env), NA)]
+  native_run('.predict', lapply(stats::setNames(nm = given), get, envir = env, inherits = FALSE), list(), from = sys.call(-1L))
 }
 
 
@@ -81,7 +92,7 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE) {
     }
   }
   # (Several tables. What is wrong with one is the core's to say, of that one.)
-  if (fn %in% c('diablo', 'diablo_tune') && is.list(args$counts) && !is.object(args$counts))
+  if (fn %in% c('diablo', 'diablo_tune', 'rpca_joint', '.predict') && is.list(args$counts) && !is.object(args$counts))
     args$counts[] <- lapply(args$counts, function (x) tryCatch(native_counts(if (is.data.frame(x)) as.matrix(x) else x), error = function (e) NULL) %||% x)
   if (fn == 'prune_tree' && !is.null(args[['tips']]) && !is.atomic(args$tips)) args['tips'] <- list(native_counts(args$tips) %||% args$tips)
   if (fn == 'neutral_model' && !is.null(args[['pool']])) args['pool'] <- list(native_pool(args$pool))

@@ -136,7 +136,7 @@ mieco lefse
             <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
         </param>
         <param argument="--lda_threshold" type="float" value="2" label="Lda threshold" help="Features are reported (reject) when their LDA score is above this (LEfSe's -l)."/>
-        <param argument="--n_bootstraps" type="integer" value="30" min="1" label="The number of bootstrap subsamples the LDA is fitted to (LEfSe's -b)"/>
+        <param argument="--n_bootstraps" type="integer" value="30" min="1" max="10000000" label="The number of bootstrap subsamples the LDA is fitted to (LEfSe's -b)"/>
         <param argument="--boot_fraction" type="float" value="0.67" min="0" max="1" label="Boot fraction" help="The size of each bootstrap subsample, as a fraction of the samples (LEfSe's -f), above 0 and at most 1.">
             <validator type="in_range" min="0" exclude_min="true" max="1"/>
         </param>

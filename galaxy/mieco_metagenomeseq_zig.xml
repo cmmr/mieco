@@ -126,7 +126,7 @@ mieco metagenomeseq_zig
             <option value="none">none</option>
         </param>
         <section name="advanced" title="More options" expanded="false">
-            <param argument="--max_iters" type="integer" value="10" min="1" label="Max iters" help="The EM algorithm's cap on iterations (default 10) and tolerance (default 1e-4): a feature stops being refitted when its negative log likelihood improves by a smaller proportion (zigControl()'s maxit and tol)."/>
+            <param argument="--max_iters" type="integer" value="10" min="1" max="1000000000" label="Max iters" help="The EM algorithm's cap on iterations (default 10) and tolerance (default 1e-4): a feature stops being refitted when its negative log likelihood improves by a smaller proportion (zigControl()'s maxit and tol)."/>
             <param argument="--tol" type="float" value="0.0001" min="0" label="Tol" help="The EM algorithm's cap on iterations (default 10) and tolerance (default 1e-4): a feature stops being refitted when its negative log likelihood improves by a smaller proportion (zigControl()'s maxit and tol)."/>
             <param argument="--split_adjust" type="select" label="With split" help="All (the default) adjusts the p-values by p_adjust over the features of all the levels together, level within each level alone. Only with split.">
                 <option value="all" selected="true">all</option>

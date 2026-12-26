@@ -159,7 +159,7 @@ mieco diablo_tune
             </when>
         </conditional>
         <param argument="--scale" type="boolean" truevalue="true" falsevalue="false" checked="true" label="As for plsda()" help="One value for every block, or a list (or vector) with one per block."/>
-        <param argument="--n_axes" type="integer" value="2" min="1" label="The number of components to tune"/>
+        <param argument="--n_axes" type="integer" value="2" min="1" max="1000000" label="The number of components to tune"/>
         <param argument="--prediction" type="select" label="How each block assigns a held-out sample to a group" help="Max, centroids or mahalanobis, as for predict() of a diablo() result.">
             <option value="max" selected="true">max</option>
             <option value="centroids">centroids</option>
@@ -173,13 +173,13 @@ mieco diablo_tune
             <option value="ber" selected="true">ber</option>
             <option value="overall">overall</option>
         </param>
-        <param argument="--n_folds" type="integer" optional="true" min="2" label="The number of folds" help="Empty: chosen from the data. auto uses 5, or fewer where the data have fewer: as many as the smallest group has samples, but at least 2."/>
-        <param argument="--n_repeats" type="integer" value="10" min="1" label="N repeats" help="How many times to repeat the cross-validation with new folds (mixOmics' nrepeat)."/>
+        <param argument="--n_folds" type="integer" optional="true" min="2" max="1000000" label="The number of folds" help="Empty: chosen from the data. auto uses 5, or fewer where the data have fewer: as many as the smallest group has samples, but at least 2."/>
+        <param argument="--n_repeats" type="integer" value="10" min="1" max="1000000" label="N repeats" help="How many times to repeat the cross-validation with new folds (mixOmics' nrepeat)."/>
         <param argument="--alpha" type="float" value="0.01" min="0" max="1" label="Alpha" help="The significance level of the t-tests that choose the number of components.">
             <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
         </param>
         <section name="advanced" title="More options" expanded="false">
-            <param argument="--max_iters" type="integer" value="500" min="1" label="Max iters" help="The most iterations to run for each component (mixOmics' max.iter, which allows one more)."/>
+            <param argument="--max_iters" type="integer" value="500" min="1" max="1000000000" label="Max iters" help="The most iterations to run for each component (mixOmics' max.iter, which allows one more)."/>
             <param argument="--tol" type="float" value="1e-06" min="0" label="Tol" help="The iterations for a component stop once the largest squared change in any block's (unit-length) weights is below tol (mixOmics' tol).">
                 <validator type="in_range" min="0" exclude_min="true"/>
             </param>

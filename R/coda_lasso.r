@@ -1002,73 +1002,11 @@ cl_pw_lambda_max <- function (L, y, off, binom, alpha, standardize) {
 predict_mieco_coda_lasso <- function (
     object, counts, data = NULL, given = NULL, margin = 1L,
     type = c('link', 'response'), ... ) {
-
-  type <- match.arg(type)
-  if (missing(counts)) stop_input('`counts` (the new samples) is required.', arg = 'counts')
-  with(environment(), { validate_counts(); validate_margin() })
-
-  feats <- object$feature
-  beta  <- object$coefficient
-  sel   <- which(beta != 0)
-  pc    <- attr(object, 'pseudocount', exact = TRUE)
-
-  dn <- switch(get_matrix_package(counts),
-               base = dimnames(counts), slam = counts$dimnames, Matrix = counts@Dimnames)
-  if (is.null(dn)) dn <- list(NULL, NULL)
-  if (margin == 2L) dn <- rev(dn)
-  x <- .Call(C_normalize, counts, margin, NORM_NONE, 0, TRUE, 1L)
-  if (margin == 2L) x <- t(x)
-  dimnames(x) <- NULL
-  nn <- nrow(x)
-  cn <- dn[[2]]
-  if (is.null(cn)) {
-    if (ncol(x) != length(feats))
-      stop_input('`counts` has no feature names and ', ncol(x), ' features; the fit has ',
-           length(feats), '.', arg = 'counts')
-    cols <- sel
-  }
-  else {
-    cols <- match(feats[sel], cn)
-    if (anyNA(cols))
-      stop_input('`counts` lacks selected feature', if (sum(is.na(cols)) > 1) 's', ' ',
-           name_list(feats[sel][is.na(cols)]), '.', arg = 'counts')
-  }
-  eta <- rep(attr(object, 'intercept', exact = TRUE), nn)
-  if (length(sel)) {
-    xs <- x[, cols, drop = FALSE] + pc
-    if (any(xs <= 0))
-      stop_input('`counts` has zeros in selected features, and the fit used no pseudocount.', arg = 'counts')
-    eta <- eta + drop(log(xs) %*% beta[sel])
-  }
-
-  eta <- cl_predict_given(object, eta, data, given)
-  if (type == 'response' && attr(object, 'family', exact = TRUE) == 'binomial')
-    eta <- core_plogis(eta)
-  names(eta) <- dn[[1]]
-  eta
+  native_predict()
 }
 
 predict_mieco_coda_lasso_pairwise <- predict_mieco_coda_lasso
 
-
-# The covariates' part of the linear predictor `eta` of new samples.
-cl_predict_given <- function (object, eta, data, given) {
-  nn <- length(eta)
-  gm <- attr(object, 'given_model', exact = TRUE)
-  if (!is.null(gm)) {
-    df <- if (!is.null(given)) as.data.frame(given) else data
-    if (is.null(df))
-      stop_input('The fit adjusted for `given`; supply the new samples\' ',
-           if (is.null(gm$cols)) '`data`' else '`given` (or `data`)', '.')
-    df <- as.data.frame(df)
-    if (nrow(df) != nn)
-      stop_input('`data` (or `given`) must have one row per new sample.', arg = 'data')
-    mm  <- given_design(gm$formula, df, gm$xlevels, gm$fit)$x
-    cov <- attr(object, 'covariates', exact = TRUE)
-    eta <- eta + drop(mm[, names(cov), drop = FALSE] %*% cov)
-  }
-  eta
-}
 
 
 #------------------------------------------------------------------------------

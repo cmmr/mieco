@@ -133,7 +133,7 @@ mieco forward_select
         </param>
         <param argument="--max_vars" type="integer" optional="true" min="1" label="Max vars" help="The most terms to select, or nothing for no limit (as adespatial's forward.sel(K)). Empty: The most terms to select, or nothing for no limit (as adespatial's forward.sel(K))."/>
         <param argument="--global_test" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Global test" help="Test the global model (all the candidates together) first, and select nothing if it is not significant (p-value above alpha), as Blanchet et al. (2008) recommend."/>
-        <param argument="--permutations" type="integer" value="999" min="0" label="The number of permutations for each test"/>
+        <param argument="--permutations" type="integer" value="999" min="0" max="100000000" label="The number of permutations for each test"/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--seed" type="integer" value="0" label="With chisquare = yes and a number of permutations" help="The random seed for the permutations."/>
         </section>

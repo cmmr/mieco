@@ -122,8 +122,8 @@ mieco varpart_hierarchical
         </conditional>
         <param argument="--chisquare" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Chisquare" help="Partition the chi-square inertia of the count table by CCA, rather than its variance by RDA, as vegan::varpart(chisquare = yes) does."/>
         <param argument="--adjusted" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Adjusted" help='Partition the adjusted R^2 (yes, as rdacca.hp(type = "adjR2")), or R^2 itself (no, as type = "R2"), which is biased upwards and grows with the number of variables in a set.'/>
-        <param argument="--test_permutations" type="integer" value="0" min="0" label="Test permutations" help="Test each set's individual importance with this many permutations (as rdacca.hp::permu.hp()); 0 for no test."/>
-        <param argument="--permutations" type="integer" value="1000" min="1" label="With chisquare = yes and adjusted = yes" help="The number of permutations for each adjusted R^2 of CCA (at least 1), or a matrix with one permutation of the samples per row, as in varpart(). Only with chisquare: yes, and with adjusted: yes."/>
+        <param argument="--test_permutations" type="integer" value="0" min="0" max="100000000" label="Test permutations" help="Test each set's individual importance with this many permutations (as rdacca.hp::permu.hp()); 0 for no test."/>
+        <param argument="--permutations" type="integer" value="1000" min="1" max="100000000" label="With chisquare = yes and adjusted = yes" help="The number of permutations for each adjusted R^2 of CCA (at least 1), or a matrix with one permutation of the samples per row, as in varpart(). Only with chisquare: yes, and with adjusted: yes."/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--seed" type="integer" value="0" label="Seed" help="The random seed for the permutations of permutations and of test_permutations."/>
         </section>

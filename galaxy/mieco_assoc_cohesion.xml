@@ -84,7 +84,7 @@ mieco assoc_cohesion
             <option value="taxa_shuffle" selected="true">taxa_shuffle</option>
             <option value="row_shuffle">row_shuffle</option>
         </param>
-        <param argument="--n_draws" type="integer" value="200" min="1" label="How many shuffles per feature"/>
+        <param argument="--n_draws" type="integer" value="200" min="1" max="1000000" label="How many shuffles per feature"/>
         <param argument="--persistence" type="float" value="0.05" min="0" max="1" label="Persistence" help="Keep only the features present in more than ceiling(persistence * n) of the n samples (the script's pers.cutoff and rule)."/>
         <param argument="--min_abundance" type="float" value="0" label="Min abundance" help="Also keep only the features whose mean relative abundance is at least this."/>
         <section name="advanced" title="More options" expanded="false">

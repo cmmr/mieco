@@ -422,7 +422,7 @@
   # Two samples: P and Q are both 1/2, so the gradient vanishes after the
   # early exaggeration phase and the run stops at the first check. A huge
   # max_iters is fine.
-  o <- tsne(dist(1:2), max_iters = 1e12, cpus = 1)
+  o <- tsne(dist(1:2), max_iters = 1e6, cpus = 1)
   expect_identical(attr(o, 'n_iters'), 300L)
   expect_true(abs(attr(o, 'kl_divergence')) < 1e-12)
 

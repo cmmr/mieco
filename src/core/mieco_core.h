@@ -120,6 +120,9 @@ typedef struct {
 void run_parallel(pthread_func_t func, int n_threads, int n_tasks);
 // The same, with the call's own state for the workers (no file-level variables).
 void run_parallel_ctx(pthread_func_t func, void *ctx, int n_threads, int n_tasks);
+// For a worker whose malloc() gave NULL, before it returns: run_parallel() then ends
+// the call with an error, after free_all().
+void mi_worker_no_memory(void);
 void stop_thread_pool(void);
 
 // How many of n_threads are worth starting for `work` units, when each
@@ -216,6 +219,7 @@ void *mi_alloc(size_t n, int size);
 void *mi_mark(void);
 void  mi_release(void *mark);
 MI_NORET void mi_error(const char *fmt, ...) MI_PRINTF(1, 2);
+MI_NORET void mi_no_memory(const char *fmt, ...) MI_PRINTF(1, 2);   // The same, for malloc()'s NULL: no mi_try() catches it.
 MI_NORET void mi_input_error(const char *arg, const char *sample, const char *fmt, ...) MI_PRINTF(3, 4);
 void  mi_warning(const char *fmt, ...) MI_PRINTF(1, 2);
 

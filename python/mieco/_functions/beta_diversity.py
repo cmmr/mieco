@@ -340,7 +340,8 @@ def beta_div_rarefied(
         `"auto"` chooses the depth as `rarefy()` does: the smallest that keeps 10% of the observations
         (see "Choosing the depth"). At least 1.
     times : int, default 100
-        The number of rarefactions to average, a whole number of at least 1. At least 1.
+        The number of rarefactions to average, a whole number of at least 1. At least 1 and at most
+        1e+06.
     average : {"mean", "median", "medoid"}, default "mean"
         How the rarefactions' values are combined: `"mean"` (the default), `"median"`, or for
         `beta_div_rarefied()` only, `"medoid"`.

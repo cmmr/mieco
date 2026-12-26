@@ -1,0 +1,209 @@
+<tool id="mieco_rpca_phylo" name="mieco rpca_phylo" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Phylogenetic Robust Aitchison PCA</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco rpca_phylo
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if $tree
+        --tree '$tree'
+    #end if
+    #if float(str($n_axes)) != 3
+        --n_axes $n_axes
+    #end if
+    #if float(str($min_sample_count)) != 0
+        --min_sample_count $min_sample_count
+    #end if
+    #if float(str($min_feature_count)) != 0
+        --min_feature_count $min_feature_count
+    #end if
+    #if float(str($min_feature_frequency)) != 0
+        --min_feature_frequency $min_feature_frequency
+    #end if
+    #if float(str($min_depth)) != 0
+        --min_depth $min_depth
+    #end if
+    #if str($distances) != 'false'
+        --distances $distances
+    #end if
+    #if str($node_counts) != 'false'
+        --node_counts $node_counts
+    #end if
+    #if float(str($advanced.max_iters)) != 5
+        --max_iters $advanced.max_iters
+    #end if
+    #if float(str($advanced.tol)) != 1e-05
+        --tol $advanced.tol
+    #end if
+    #if str($figure.draw) == 'yes'
+        #if str($figure.groups).strip()
+            --plot.groups '$figure.groups'
+        #end if
+        #if $figure.ellipses
+            --plot.ellipses '$figure.ellipses'
+        #end if
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'axes' in str($outputs).split(',')
+        --part axes '$part_axes'
+    #end if
+    #if $outputs and 'loadings' in str($outputs).split(',')
+        --part loadings '$part_loadings'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    #if str($figure.draw) == 'yes'
+        --plot '$figure_svg' --plot.format svg
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To make a separate ordination of each level of a column of data (each body site, say): its name, or one value per sample."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--split" type="text" optional="true" label="Split" help="To make a separate ordination of each level of a column of data (each body site, say): its name, or one value per sample. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+        <param argument="--n_axes" type="integer" value="3" min="1" max="10" label="N axes" help="The rank of the low-rank model, which is also the number of axes returned: a whole number from 1 to 10."/>
+        <param argument="--min_sample_count" type="float" value="0" min="0" label="Min sample count" help="Drop samples whose total count (after the feature filters) is not above this."/>
+        <param argument="--min_feature_count" type="float" value="0" min="0" label="Drop tips whose total count is not above this"/>
+        <param argument="--min_feature_frequency" type="float" value="0" min="0" max="100" label="Min feature frequency" help="Drop tips that are non-zero in no more than this percentage of samples (0 to 100)."/>
+        <param argument="--min_depth" type="integer" value="0" min="0" label="Min depth" help="Drop the internal nodes that have at most this many tips with counts below them (gemelli's min_depth)."/>
+        <param argument="--distances" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Distances" help="If yes, also return gemelli's distances between samples, as a dist object in attribute dm."/>
+        <param argument="--node_counts" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Node counts" help="If yes, also return the count of every node in every sample (the total of its tips' counts, not weighted by branch length) in attribute node_counts."/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--max_iters" type="integer" value="5" min="1" max="1000000" label="Max iters" help="The largest number of OptSpace gradient descent iterations; fewer are run if tol is reached first."/>
+            <param argument="--tol" type="float" value="1e-05" min="0" label="Tol" help="Stop early once the root mean squared error of the fit to the (rescaled) observed values falls below tol."/>
+        </section>
+        <conditional name="figure">
+            <param name="draw" type="select" label="Draw a figure" help="As SVG.">
+                <option value="no" selected="true">No</option>
+                <option value="yes">Yes</option>
+            </param>
+            <when value="no"/>
+            <when value="yes">
+                <param name="groups" type="text" optional="true" label="Color by" help="The name of a column of the metadata. Empty: one color.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param name="ellipses" type="select" optional="true" label="Ellipses of the groups">
+                    <option value="conf">Confidence of the group's center</option>
+                    <option value="data">Spread of the samples</option>
+                </param>
+            </when>
+        </conditional>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="axes">axes</option>
+            <option value="loadings">loadings</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_axes" format="tabular" label="${tool.name} on ${on_string}: axes">
+            <filter>outputs and 'axes' in outputs</filter>
+        </data>
+        <data name="part_loadings" format="tabular" label="${tool.name} on ${on_string}: loadings">
+            <filter>outputs and 'loadings' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+        <data name="figure_svg" format="svg" label="${tool.name} on ${on_string}: figure">
+            <filter>figure['draw'] == 'yes'</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <param name="tree" value="tree.nwk" ftype="newick"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--tree "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Phylogenetic Robust Aitchison PCA
+===================================
+
+Robust Aitchison PCA (``rpca()``) of a count table expanded to every node of a phylogenetic tree: each node's count is the total of the tips below it, weighted by its branch length. Clades that change together then act as one feature, and the result is a compositional counterpart of a UniFrac PCoA, with loadings for every clade. This is gemelli's ``phylogenetic_rpca()`` (Martino et al. 2022), QIIME 2's ``gemelli phylogenetic-rpca``.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A numeric matrix with one row per kept sample and one column per axis, named ``RPCA1``, ``RPCA2``, etc., with the same attributes as ``rpca()``'s (see "Ordination result" below), except that:
+
+- ``method`` is ``rpca_phylo``.
+- ``loadings`` has one row per **node** of the tree that is used: the tips, named by their labels, and the internal nodes, named ``n<id>`` as gemelli names them (see "Method"). In a covariance biplot, ``plot(ord, scaling = 'covariance', links = )``, links between nodes are log ratios of their branch-length-weighted counts (see "Compositional biplots" in ord_plots).
+- ``tree``: the tree that was used, as a ``phylo`` object: ``tree`` cut down to the tips with counts, with nodes merged and removed as described in "Method", and with internal nodes labelled with the names used in ``loadings``, so that loadings can be drawn on it. Its root length, if not 0, is in ``root.edge``.
+- ``node_counts``: Only with ``node_counts = yes``. The node counts, with one row per kept sample and one column per node (in the order of ``loadings``): a sparse ``dgCMatrix`` if the Matrix package is installed, else a base matrix.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/rpca_phylo.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1128/msystems.00050-22</citation>
+    </expand>
+</tool>

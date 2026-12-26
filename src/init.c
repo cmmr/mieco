@@ -202,7 +202,6 @@ extern SEXP C_oplsda(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_plsda(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_splsda(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_splsda_cv(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
-extern SEXP C_splsda_project(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_diablo(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_diablo_cv(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rda(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -508,7 +507,6 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_plsda",     (DL_FUNC) &C_plsda,     8},
   {"C_splsda",         (DL_FUNC) &C_splsda,         10},
   {"C_splsda_cv",      (DL_FUNC) &C_splsda_cv,      11},
-  {"C_splsda_project", (DL_FUNC) &C_splsda_project,  8},
   {"C_diablo",         (DL_FUNC) &C_diablo,         11},
   {"C_diablo_cv",      (DL_FUNC) &C_diablo_cv,      12},
   {"C_rda",       (DL_FUNC) &C_rda,       9},

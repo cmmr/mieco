@@ -565,14 +565,15 @@ result_check <- function (x) {
   for (a in att) result_check(a)
 }
 
-# `study`: what the call was given, for the core's `.write_result` (cli_study()).
+# `record`: the call, or NULL (write_result()'s). `study`: what the call was given, for the
+# core's `.write_result` (cli_study()).
 cli_result_write <- function (x, record, path, study = list()) {
 
   result_check(x)
   text <- if (length(mieco_info(x)$history) && getOption('mieco.cli_methods', TRUE)) tryCatch(methods_text(x), error = function (e) NULL)
   args <- c(study, list(
     date       = file_time(),
-    call       = json_text(record),
+    call       = if (!is.null(record)) json_text(record),
     methods    = if (!is.null(text)) text[['text']],
     references = if (length(text) > 1L) stats::setNames(as.character(text)[-1L], names(text)[-1L]) ))
   args <- c(list(x = x), args[!vapply(args, is.null, NA)])

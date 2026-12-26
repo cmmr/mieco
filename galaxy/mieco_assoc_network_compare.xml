@@ -91,7 +91,7 @@ mieco assoc_network_compare
             </when>
         </conditional>
         <param argument="--quantile" type="float" value="0.75" min="0" max="1" label="Quantile" help='The "most central" features of a network are those above this quantile of a centrality (type 7, see stats::quantile()), over all the features.'/>
-        <param argument="--permutations" type="integer" value="999" min="0" label="How many permutations for the tests" help="Of the features' cluster labels, for the adjusted Rand index; and, with counts and groups, of the samples' groups."/>
+        <param argument="--permutations" type="integer" value="999" min="0" max="100000000" label="How many permutations for the tests" help="Of the features' cluster labels, for the adjusted Rand index; and, with counts and groups, of the samples' groups."/>
         <param argument="--counts" type="data" format="tabular,biom1,binary" optional="true" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file. The count table both networks were estimated from (all samples of both groups), or nothing (the default) for no group-permutation tests."/>
         <param argument="--p_adjust" type="select" label="P adjust" help="How to adjust the centralities' permutation p-values for testing every feature: one of stats::p.adjust.methods.">
             <option value="holm">holm</option>

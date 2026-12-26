@@ -94,7 +94,7 @@ mieco anosim
             <option value="fdr">fdr</option>
             <option value="none">none</option>
         </param>
-        <param argument="--permutations" type="integer" value="999" min="0" label="The number of permutations"/>
+        <param argument="--permutations" type="integer" value="999" min="0" max="100000000" label="The number of permutations"/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--seed" type="integer" value="0" label="An integer seed for the random permutations"/>
             <param argument="--split_adjust" type="select" label="With split" help="All (the default) adjusts the p-values by p_adjust over all the levels together, level within each level alone. Only with split.">

@@ -71,6 +71,8 @@ mi_node *mi_ord_new (const char *method, const double *x, int n, int k, const mi
 // ord_method_name()
 static const char *method_name (const char *id) {
   if (strcmp(id, "procrustes") == 0) return "Procrustes Rotation";
+  if (strcmp(id, "rpca_joint") == 0) return "Joint Robust Aitchison PCA";
+  if (strcmp(id, "ctf") == 0)        return "Compositional Tensor Factorization";
   for (const mi_registry_t *m = MI_METHODS; m->id; m++)
     if (strcmp(m->id, id) == 0 && (strcmp(m->div, "ORDINATIONS") == 0 || strcmp(m->div, "COUNT_ORDS") == 0)) return m->name;
   return "Co-inertia Analysis";

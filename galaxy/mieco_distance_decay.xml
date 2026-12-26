@@ -153,7 +153,7 @@ mieco distance_decay
                 </param>
             </when>
         </conditional>
-        <param argument="--permutations" type="integer" value="999" min="0" label="The number of permutations for each fit's test"/>
+        <param argument="--permutations" type="integer" value="999" min="0" max="100000000" label="The number of permutations for each fit's test"/>
         <param argument="--compare" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Compare" help="Yes to compare the slopes of every pair of groups, when there are two groups or more, by a site-block bootstrap with n_draws draws. Only with groups."/>
         <param argument="--n_draws" type="integer" value="1000" min="2" max="10000000" label="The number of bootstrap draws for comparing the slopes" help="Only with groups, and with compare: yes."/>
         <param argument="--p_adjust" type="select" label="How to adjust the comparisons' p-values for multiple testing" help="One of stats::p.adjust.methods (holm, hochberg, hommel, bonferroni, BH, BY, fdr, or none). Only with groups or with split, and with compare: yes or with split.">
