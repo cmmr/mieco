@@ -572,6 +572,11 @@ Per-feature GLM work threads naturally and is where mieco wins
   distance over the cutoff, but only the eligible counts change, so only
   those features are refitted (`refitted`). Replacement no longer depends
   on `cooks` (as `DESeq()` and `results(cooksCutoff)`).
+- **Independent filtering, the threshold** (2026-12-26; from the answers of DESeq2 1.50.2's `results(filter = )` to
+  3,101 made-up sets of p-values and base means, 126 of which have no count of rejections within the RMS of the peak; all the
+  same thresholds and adjusted p-values now): the RMS is over the thetas **with** rejections; where no count exceeds the
+  peak less that RMS, the first above 0.9 of the peak, else the first above 0.8, else the first theta. Before,
+  the RMS was over all 50, and "none passes" stopped in R and took the last theta (0.95) in the core.
 - **Independent filtering** (exact, including the 50-point rejection
   curve): theta from mean(base mean == 0) to 0.95; rejections `padj <
   alpha`; lowess f = 1/5; threshold max(fit) - sqrt(mean(residual^2));

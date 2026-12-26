@@ -772,7 +772,9 @@ deseq2_wald <- function (est, se, thr, alternative) {
 # alpha after adjusting the p-values of the features at or above that
 # quantile; a lowess() fit (f = 1/5) of those numbers on theta; the
 # smallest theta whose number exceeds the fit's maximum less the root mean
-# square of its residuals (the first, when no number exceeds 10). Returns
+# square of its residuals where there are rejections; where no number does,
+# 0.9 of that maximum, or 0.8 (the first theta, when none does, or no
+# number exceeds 10). In C: src/core/deseq2_steps.c. Returns
 # list(p_adjusted (NA below the threshold), threshold, theta).
 deseq2_filter <- function (p, m, alpha, p_adjust) {
   r <- deseq2_step(2L, as.double(p), as.double(m), alpha, p_adjust)

@@ -406,6 +406,20 @@
   expect_true(all(is.na(f0$p_adjusted)) && is.na(f0$threshold))
   f1 <- mieco:::deseq2_filter(c(0.01, 0.2, rep(NA, 98)), c(5, 6, rep(0, 98)), 0.1, 'BH')
   expect_identical(f1$theta, 0.98)
+
+  # The threshold, where the numbers of rejections are 0 at some thetas or
+  # none comes within a residual of the fit's peak: DESeq2's own choices on
+  # made-up p-values (data-raw/expected/deseq2_filter.r). The last used to
+  # stop in R ("subscript out of bounds").
+  odd <- readRDS(file.path('..', 'expected', 'deseq2_filter.rds'))$cases
+  expect_identical(sort(unique(vapply(odd, `[[`, '', 'kind'))), c('0.8', '0.9', 'first', 'rms'))
+  for (k in seq_along(odd)) {
+    x <- odd[[k]]
+    f <- mieco:::deseq2_filter(x$p, x$m, x$alpha, 'BH')
+    expect_equal(f$theta,      x$theta,     tolerance = 1e-12, info = paste(k, x$kind))
+    expect_equal(f$threshold,  x$threshold, tolerance = 1e-12, info = paste(k, x$kind))
+    expect_equal(f$p_adjusted, x$padj,      tolerance = 1e-12, info = paste(k, x$kind))
+  }
   expect_identical(mieco:::deseq2_step(0L, c(1, 1e-6, 1e-6, 1e6), as.double(1:4), rep(FALSE, 4), FALSE)$status, 1L)
   cs <- deseq2(ref$c_counts, ~ g, ref$c_meta, shrink = 'apeglm', cpus = 1L)
   expect_true(all(is.finite(cs$log2_fc_shrunk[cs$feature %in% names(which(attr(cs, 'refitted')))])))
