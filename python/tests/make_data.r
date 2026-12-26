@@ -186,6 +186,34 @@ da('da_ttest-var_equal',  'da_ttest',    '--groups', 'day', '--var_equal', 'true
 
 
 #------------------------------------------------------------------------------
+# Models of counts: 20 features of 24 samples, one absent, one from some levels,
+# and one with an outlier.
+#------------------------------------------------------------------------------
+reads <- matrix((1:(24 * 20) * 7919L) %% 61L, 24, 20, dimnames = list(ids, sprintf('T%02d', 1:20))) * rep(rep(c(1L, 3L, 20L, 2L), 5), each = 24)
+reads[reads %% 5L == 0L] <- 0L
+reads[, 4L]    <- 0L
+reads[1:12, 6] <- 0L
+reads[4L, 3L]  <- 9000L
+table_file(reads, 'reads.tsv')
+model <- function (name, fn, ...) result(name, fn, '--counts', 'reads.tsv', '--data', 'cohort.tsv', ...)
+for (fn in c('deseq2', 'edger', 'edger_lrt', 'limma', 'limma_voom')) {
+  model(fn,                      fn, '--groups', 'two')
+  model(paste0(fn, '-model'),    fn, '--formula', '~ day + three', '--term', 'three', '--p_adjust', 'holm')
+  model(paste0(fn, '-contrast'), fn, '--formula', '~ gap + three', '--term', 'three', '--contrast', 'c', 'b')
+  model(paste0(fn, '-split'),    fn, '--groups', 'two', '--split', 'day')
+}
+model('deseq2-shrunk',      'deseq2',      '--groups', 'three', '--shrink', 'apeglm', '--norm', 'css', '--min_replicates', '3')
+model('deseq2-threshold',   'deseq2',      '--groups', 'two', '--lfc_threshold', '1', '--alternative', 'greater', '--norm', 'gmpr', '--independent_filter', 'false')
+model('deseq2_lrt',         'deseq2_lrt',  '--formula', '~ day + three', '--reduced', '~ day')
+model('deseq2_lrt-default', 'deseq2_lrt',  '--groups', 'two', '--fit_type', 'mean', '--split', 'day')
+model('edger-robust',       'edger',       '--groups', 'three', '--robust', 'true', '--filter', 'false')
+model('edger_exact',        'edger_exact', '--groups', 'two')
+model('edger_exact-pair',   'edger_exact', '--groups', 'three', '--contrast', 'a', 'c', '--norm', 'none', '--split', 'day')
+model('limma-trend',        'limma',       '--groups', 'three', '--trend', 'true', '--norm', 'clr', '--zeros', 'czm')
+model('limma_voom-span',    'limma_voom',  '--groups', 'two', '--span', '0.7', '--filter', 'false')
+
+
+#------------------------------------------------------------------------------
 # Tables made of tables: norms, rarefying, loads, sums, filters, log ratios, zeros.
 #------------------------------------------------------------------------------
 tab <- function (name, fn, ...) result(name, fn, '--counts', 'gut.tsv', ...)
