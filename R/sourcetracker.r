@@ -448,7 +448,7 @@ sourcetracker_fit <- function (env, details = FALSE) {
     tot <- colSums(d)
     p   <- d / rep(tot, each = V)
     m   <- rowSums(d) / sum(tot)
-    s   <- sqrt(rowSums((p - m)^2) / D)
+    s   <- sqrt(core_row_sums((p - m)^2) / D)
     at  <- if (loo) c(seq_len(E)[-j], E + 1L) else seq_len(E + 1L)
     prop[j, at] <- m
     sds[j, at]  <- s

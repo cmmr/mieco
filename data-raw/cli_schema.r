@@ -35,7 +35,10 @@ CLI_C_LATER <- c('da_wilcoxon', 'da_ttest', 'alpha_cor', 'pairwise_letters', 'al
                  # Their wrapper and the last of its methods; power, and selection by permutations.
                  'dirmult_ttest', 'dirmult_lm', 'rademu', 'da_test', 'alpha_test', 'permanova_power', 'forward_select', 'beta_div_rarefied',
                  # Embeddings.
-                 'tsne', 'umap', 'largevis', 'pacmap', 'phate', 'diffusion_map', 'isomap', 'dist_ord', 'count_ord')
+                 'tsne', 'umap', 'largevis', 'pacmap', 'phate', 'diffusion_map', 'isomap', 'dist_ord', 'count_ord',
+                 # Learning.
+                 'lda', 'plsda', 'oplsda', 'splsda', 'splsda_tune', 'diablo', 'diablo_tune', 'dmm', 'enterotype', 'valencia', 'sourcetracker', 'feast',
+                 'random_forest', 'elastic_net', 'coda_lasso', 'coda_lasso_pairwise')
 
 cli_schema_c <- function () {
 

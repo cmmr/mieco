@@ -1311,10 +1311,10 @@ mi_node *mi_split_run (mi_frame_t *f) {
   s.f = f;
   for (int k = 0; MI_SPLIT_FNS[k].fn; k++) if (strcmp(MI_SPLIT_FNS[k].fn, f->fn) == 0) s.spec = &MI_SPLIT_FNS[k];
   // (Functions whose result is a data frame, their own table.)
-  static const char *const MAIN[] = { "tests", "power", "scores", "test", "arrows", "classes", "fits", "pairs", "features", "groups", "curves", "size", NULL };
+  static const char *const MAIN[] = { "tests", "power", "scores", "test", "arrows", "classes", "fits", "pairs", "features", "groups", "curves", "size", "proportions", "importance", NULL };
   // (What of the rest of its row is known here; `more` is a row of EXTRAS.)
   static const char *const DECIDES[] = { "maaslin3", "ancombc", "ancombc2", "dirmult_ttest", NULL };
-  static const char *const MORE[] = { "refuse", "makes", "follows", "rows", "own", "adjusts", "floor", "columns", "input", "empty", "alone", NULL };
+  static const char *const MORE[] = { "refuse", "makes", "follows", "rows", "own", "adjusts", "floor", "columns", "input", "empty", "alone", "na_ok", NULL };
   int known = s.spec && in_words(MAIN, s.spec->main);
   for (int k = 0; EXTRAS[k].fn; k++) if (strcmp(EXTRAS[k].fn, f->fn) == 0) s.extra = &EXTRAS[k];
   for (int k = 0; known && mi_word(s.spec->more, k); k++) {
@@ -1365,7 +1365,9 @@ mi_node *mi_split_run (mi_frame_t *f) {
       mi_taxonomy_read(tax, x, NULL, 0, &of);
     }
     s.named = split_values(&s, &s.before);
-    kept    = mi_na_rule(f, inputs, s.with, 0);
+    // (`na_ok`: a missing value says something in the function's own.)
+    static const char *const SPLIT[] = { "split", NULL };
+    kept    = mi_na_rule(f, inputs, in_words_of(s.spec->more, "na_ok") ? SPLIT : s.with, 0);
     read    = mi_sample_scan(f, inputs, s.with, 0, &s.scan);
     split_values(&s, &s.levels);
   }

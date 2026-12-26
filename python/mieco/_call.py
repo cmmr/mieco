@@ -139,6 +139,17 @@ def warn(text, kind=None, samples=None, **more):
 MATRICES = ("counts", "dist", "ordination", "alpha")
 
 
+# The functions whose `counts` is several tables of the same samples: a dict of
+# them by name, or a list.
+TABLE_LISTS = ("diablo", "diablo_tune")
+
+
+def tables(name, value):
+    """The list node of several tables."""
+    each = [_convert.argument(name, v, lambda x: _convert.matrix(x)[0]) for v in (value.values() if isinstance(value, dict) else value)]
+    return named_list(dict(zip(map(str, value), each))) if isinstance(value, dict) else Node("list", each)
+
+
 def convert(fn, args, specs, turn):
     """The arguments as nodes, and whether the table of counts was turned.
 
@@ -165,7 +176,9 @@ def convert(fn, args, specs, turn):
             type = "counts"  # or distances (varpart())
         if name == "pairs" and callable(value):
             continue  # once there is a table
-        if type in MATRICES:
+        if fn in TABLE_LISTS and name == "counts" and isinstance(value, (dict, list, tuple)):
+            node = tables(name, value)
+        elif type in MATRICES:
             node, flip = _convert.argument(name, value, lambda x, t=turn and name == "counts": _convert.matrix(x, t))
             turned = turned or flip
             if type == "alpha" and node.type in ("integer", "double") and node.dim is None:
@@ -173,8 +186,11 @@ def convert(fn, args, specs, turn):
                 label = getattr(value, "name", None)
                 if isinstance(label, str) and ".mieco" not in node.attrs:
                     node.attrs[".label"] = strings([label])
-        elif name not in specs and isinstance(value, str) and "~" in value:
-            # One of R's `...` (a set of varpart()): a formula, which is text here.
+        elif isinstance(value, str) and "~" in value and (
+            name not in specs or (type != "formula" and "formula" in (specs[name].get("forms") or ()))
+        ):
+            # One of R's `...` (a set of varpart()), or an argument that names
+            # columns or is a formula (`given`): a formula, which is text here.
             node = Node("formula", [value], {"class": strings(["formula"])})
         elif fn == "read_tree" and name == "newick":
             node = _convert.argument(name, value, _convert.newick)

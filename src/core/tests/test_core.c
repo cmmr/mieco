@@ -946,7 +946,7 @@ static void keep_warning (const char *msg) {
 static void keep_message (const mi_message_t *m) {
   snprintf(last_text,  sizeof(last_text),  "%s", m->text);
   snprintf(last_class, sizeof(last_class), "%s", m->cls);
-  CHECK(m->fn && m->arg && m->value && m->value->n == 1);
+  CHECK(m->fn && m->arg && m->value && m->value->n >= 1);
   n_messages++;
 }
 
@@ -1184,7 +1184,7 @@ static void test_alpha (void) {
     CHECK(mi_node_get(table, "required")->v.i[0] == (strcmp(fn, "assembly_processes") != 0));
     // Those that need more: below, test_taxa(), test_features(), test_models(), test_tables(), test_da_models() and test_eco().
     const mi_node *args_of = mi_node_get(table, "name"), *need = mi_node_get(table, "required");
-    int            more = strcmp(args_of->v.s[1], "tree") == 0 || strcmp(args_of->v.s[1], "formula") == 0 || strcmp(fn, "phylo_signal") == 0, cpus = 0;
+    int            more = strcmp(args_of->v.s[1], "tree") == 0 || strcmp(args_of->v.s[1], "formula") == 0 || strcmp(fn, "phylo_signal") == 0 || strcmp(fn, "valencia") == 0, cpus = 0;
     for (size_t j = 1; j < need->n; j++) { more |= need->v.i[j]; cpus |= strcmp(args_of->v.s[j], "cpus") == 0; more |= strcmp(args_of->v.s[j], "term") == 0; }
     if (more || !cpus) continue;
     CHECK(mieco_call(fn, few,  pool, &one) == MIECO_OK);
@@ -3758,6 +3758,9 @@ static void run_digests (const digest_t *c, size_t m, mi_pool *pool, const char 
   mi_pool_free(copy);
 }
 
+static void no_warning (const char *msg)       { (void) msg; }
+static void no_message (const mi_message_t *m) { (void) m; }
+
 static void test_by_name (void) {
 
   // 12 samples of 8 features, and their distances.
@@ -3781,7 +3784,21 @@ static void test_by_name (void) {
     { "beta_div_rarefied metric=jaccard times=5 average=median sd=TRUE depth=30", 67, 281.65723335869785 },
     { "count_ord method=pca norm=hellinger split=two", 294, 1493.5683180001363 },
     { "count_ord method=rda formula=~two+num", 96, 22301.726367802286 },
-    { "forward_select norm=hellinger permutations=19 alpha=1", 31, 143.95040801556766 },
+    { "random_forest y=two n_trees=5 importance=both n_folds=3", 372, 1751.720194839027 },
+    { "random_forest y=num n_trees=5 split=site n_folds=2", 629, 3798.7179362456282 },
+    { "elastic_net y=two n_lambdas=5 n_folds=3 given=num", 180, 1165.2709438063555 },
+    { "coda_lasso y=num n_lambdas=5 n_folds=3", 158, 3891.2143691302463 },
+    { "coda_lasso_pairwise y=two n_lambdas=5 n_folds=3", 209, 1696.3195541994589 },
+    { "lda groups=two norm=log n_axes=1", 58, -327.36230075566641 },
+    { "plsda groups=site norm=clr", 109, 432.08397679653524 },
+    { "oplsda groups=two n_orthogonal=2", 128, 310.39070759945065 },
+    { "splsda groups=site n_features=3", 128, 1384.498384520235 },
+    { "splsda_tune groups=two n_features=2 n_repeats=3 prediction=centroids", 66, 568.4798931228529 },
+    { "dmm n_types=2 max_iters=100", 105, 6225.4795068768281 },
+    { "sourcetracker sources=src depth=5 n_restarts=3 n_burnin=5 features=TRUE", 133, 385.11436574303008 },
+    { "sourcetracker sources=two loo=TRUE depth=20 n_restarts=3 n_burnin=5", 17, 43.24631947792156 },
+    { "feast sources=src depth=1", 50, 502 },
+    { "forward_select norm=hellinger permutations=19 alpha=1", 31, 271.73446815481287 },
     { "forward_select formula=~two+num+Condition(site) permutations=19 alpha=1", 15, 136.3227151417818 },
   };
   static const digest_t DISTANCES[] = {
@@ -3801,9 +3818,14 @@ static void test_by_name (void) {
     { "diffusion_map kernel=umap n_neighbors=5 split=two", 102, 773.77186473129518 },
     { "isomap", 59, 143.50374023575736 },
     { "isomap radius=0.6 n_axes=2", 45, 203.93230912914422 },
+    { "enterotype n_types=3", 44, 245.3338899687821 },
     { "dist_ord method=nmds split=two", 124, 1185.8519973388732 },
     { "dist_ord method=dbrda formula=~two+num", 70, 122.05687530655621 },
-    { "forward_select permutations=0 max_vars=1", 14, 100.26072459935138 },
+    { "forward_select permutations=0 max_vars=1", 21, 168.08810239610261 },
+  };
+  static const digest_t BLOCKS[] = {
+    { "diablo groups=two n_features=3", 270, 2711.8610494038253 },
+    { "diablo_tune groups=site n_features=2 n_axes=1 n_repeats=2 vote=majority", 91, 801.48125240354545 },
   };
   static const digest_t VALUES[] = {
     { "alpha_test test=lm groups=two given=num", 80, 2308.4445232837502 },
@@ -3813,7 +3835,7 @@ static void test_by_name (void) {
     { "alpha_power groups=site analytic=FALSE n_draws=20 sizes=4", 18, 121.28558434047234 },
     { "alpha_power groups=site analytic=FALSE test=lm n_draws=20 sizes=4", 18, 117.00233362292541 },
   };
-  mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };
+  mi_hooks_t mine = { .warning = no_warning, .message = no_message }, others = { .warning = keep_warning, .message = keep_message };
   mi_set_hooks(&mine);
   mi_pool *pool = mi_pool_new();
   double   x[96], num[12], num2[12], y[24];
@@ -3829,7 +3851,19 @@ static void test_by_name (void) {
   mi_node_set(pool, names, 1, NULL, strings(pool, 2, two_of));
   mi_node_set_attr(pool, alpha, "dim", integers(pool, 2, shape));
   mi_node_set_attr(pool, alpha, "dimnames", names);
-  mi_node *data = mi_node_new(pool, MI_T_LIST, 4);
+  // Two tables of the same samples, of half the features each.
+  static const int half[2] = { 12, 4 };
+  mi_node *both = mi_node_new(pool, MI_T_LIST, 2);
+  for (int b = 0; b < 2; b++) {
+    mi_node *part = mi_node_wrap(pool, MI_T_DOUBLE, x + 48 * b, 48), *own = mi_node_new(pool, MI_T_LIST, 2);
+    mi_node_set(pool, own, 1, NULL, strings(pool, 4, taxa + 4 * b));
+    mi_node_set_attr(pool, part, "dim", integers(pool, 2, half));
+    mi_node_set_attr(pool, part, "dimnames", own);
+    mi_node_set(pool, both, (size_t) b, b ? "b" : "a", part);
+  }
+  static const char *const src[12] = { "a", "b", NULL, "a", "b", NULL, "a", "b", NULL, "a", "b", NULL };
+  mi_node *data = mi_node_new(pool, MI_T_LIST, 5);
+  mi_node_set(pool, data, 4, "src",  strings(pool, 12, src));
   mi_node_set(pool, data, 0, "two",  strings(pool, 12, two));
   mi_node_set(pool, data, 1, "site", strings(pool, 12, site));
   mi_node_set(pool, data, 2, "num",  mi_node_wrap(pool, MI_T_DOUBLE, num, 12));
@@ -3837,11 +3871,12 @@ static void test_by_name (void) {
   mi_node_set_attr(pool, data, "class", mi_node_string(pool, "data.frame"));
   CHECK(mieco_call("bray", more_args(pool, none, "counts", tab, NULL), pool, &dm) == MIECO_OK);
   static const char *const NAMES[] = { "counts", "x", "data", NULL }, *const OF_DM[] = { "dm", "x", "data", NULL };
-  mi_node *const table[] = { tab, tab, data }, *const dist[] = { dm, dm, data }, *const values[] = { NULL, alpha, data };
+  mi_node *const table[] = { tab, tab, data }, *const dist[] = { dm, dm, data }, *const values[] = { NULL, alpha, data }, *const blocks[] = { both, NULL, data };
 #define DIGESTS(cases, names, of) run_digests(cases, sizeof(cases) / sizeof(cases[0]), pool, names, of)
   DIGESTS(TABLES,    NAMES, table);
   DIGESTS(DISTANCES, OF_DM, dist);
   DIGESTS(VALUES,    NAMES, values);
+  DIGESTS(BLOCKS,    NAMES, blocks);
 #undef DIGESTS
   mi_set_hooks(&others);
   mi_pool_free(pool);

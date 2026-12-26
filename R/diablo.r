@@ -404,8 +404,8 @@ diablo_block_result <- function (r, b, name, grp, ys, n, axes, samples) {
   names(selected) <- axes
   sel <- sort(unique(unlist(lapply(seq_len(kk), function (a) which(w[, a] != 0)))))
 
-  tt  <- colSums(T^2)
-  yl  <- if (kk > 0) crossprod(ys$y, T) / rep(tt, each = ncol(ys$y)) else matrix(0, ncol(ys$y), 0)
+  tt  <- core_col_sums(T^2)
+  yl  <- if (kk > 0) la_crossprod(ys$y, T) / rep(tt, each = ncol(ys$y)) else matrix(0, ncol(ys$y), 0)
 
   # Correlations of the selected features with the block's components:
   # X't = P |t|^2 (the components are orthogonal), |x_j| = sqrt(ss_j).
@@ -419,7 +419,7 @@ diablo_block_result <- function (r, b, name, grp, ys, n, axes, samples) {
   sds <- if (b$scale) ifelse(r$weight > 0, 1 / r$weight, 0) else rep(1, p)
   gm  <- gm * sds[sel] + r$center[sel]
 
-  centroids <- if (kk > 0) rowsum(T, grp, reorder = TRUE) / cnt else matrix(0, nlevels(grp), 0)
+  centroids <- if (kk > 0) core_group_means(T, grp) else matrix(0, nlevels(grp), 0)
 
   feat <- list(b$features, axes)
   dimnames(r$loadings) <- feat
@@ -462,17 +462,17 @@ diablo_block_result <- function (r, b, name, grp, ys, n, axes, samples) {
 
 # Correlations of each column of `x` with `y` (0 where either is constant).
 diablo_cor <- function (x, y) {
-  x <- sweep(x, 2L, colMeans(x))
-  y <- y - mean(y)
-  r <- colSums(x * y) / sqrt(colSums(x^2) * sum(y^2))
+  x <- sweep(x, 2L, core_col_means(x))
+  y <- y - core_mean(y)
+  r <- core_col_sums(x * y) / sqrt(core_col_sums(x^2) * core_sum(y^2))
   r[!is.finite(r)] <- 0
   r
 }
 
 diablo_cor_mat <- function (x) {
-  x <- sweep(x, 2L, colMeans(x))
-  s <- sqrt(colSums(x^2))
-  r <- crossprod(x) / outer(s, s)
+  x <- sweep(x, 2L, core_col_means(x))
+  s <- sqrt(core_col_sums(x^2))
+  r <- la_crossprod(x) / outer(s, s)
   r[!is.finite(r)] <- 0
   r
 }
@@ -749,7 +749,7 @@ predict_mieco_diablo <- function (
     return (out)
   }
 
-  w   <- rowMeans(object$block_weights)[use]
+  w   <- stats::setNames(core_row_means(object$block_weights), bn)[use]
   res <- diablo_vote(cls, w, vote, lev)
   out <- factor(lev[res], levels = lev)
   names(out) <- s1
@@ -1074,7 +1074,7 @@ diablo_tune <- function (
     e <- matrix(NA_real_, m, R)
     for (c in seq_len(m)) for (r in seq_len(R))
       e[c, r] <- splsda_error(pred[, c, r], grp, measure)
-    me   <- rowMeans(e)
+    me   <- core_row_means(e)
     best <- which.min(me)
     if (length(best) == 0) best <- 1L # nocov (every error NA)
     chosen <- cbind(chosen, cmb[, best])
@@ -1085,7 +1085,7 @@ diablo_tune <- function (
     err_df <- rbind(err_df, df)
 
     err_rep[, h] <- e[best, ]
-    err_cls[, h] <- rowMeans(vapply(seq_len(R), function (r)
+    err_cls[, h] <- core_row_means(vapply(seq_len(R), function (r)
       splsda_class_error(pred[, best, r], grp), numeric(ng)))
 
     # The chosen model's errors under every rule.
@@ -1174,8 +1174,8 @@ diablo_cv_classes <- function (cv, c, g, ys, prediction, vote, lev, h) {
   for (q in seq_len(Q)) {
     tt <- cbind(cv$t_prev[[q]], cv$t[[q]][, c])
     tn <- matrix(cv$test[[q]][, , c], nrow = nt)
-    qq <- crossprod(ys$y, tt) / rep(colSums(tt^2), each = ncol(ys$y))
-    w[[q]] <- mean(vapply(seq_len(h), function (k) diablo_cor(tt[, k, drop = FALSE], uu[, k]), numeric(1)))
+    qq <- la_crossprod(ys$y, tt) / rep(core_col_sums(tt^2), each = ncol(ys$y))
+    w[[q]] <- core_mean(vapply(seq_len(h), function (k) diablo_cor(tt[, k, drop = FALSE], uu[, k]), numeric(1)))
     cls[, q] <- tryCatch(
       splsda_classify(tn, tt, qq, g, ys, prediction),
       error = function (e) rep(NA_integer_, nt) )
@@ -1204,7 +1204,7 @@ diablo_performance <- function (fits, best, n, R, grp, lev, h, measure, bn) {
       component  = h,
       prediction = pr,
       vote       = c(bn, 'majority', 'weighted'),
-      error      = rowMeans(e),
+      error      = core_row_means(e),
       error_sd   = if (R > 1) core_row_sds(e) else NA_real_,
       stringsAsFactors = FALSE ))
   }

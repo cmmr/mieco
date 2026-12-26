@@ -502,6 +502,30 @@ few_model('count_ord-pca',    'count_ord',     '--method', 'pca', '--norm', 'clr
 few_model('count_ord-rda',    'count_ord',     '--method', 'rda', '--formula', '~ two + dose')
 
 
+# Discriminant analysis, community types and source tracking.
+table_file(reads[, 1:6] + 1L, 'first.tsv')
+result('lda',                 'lda',           '--counts', 'first.tsv', '--data', 'cohort.tsv', '--groups', 'three', '--norm', 'log')
+few_model('plsda',            'plsda',         '--groups', 'three', '--norm', 'clr', '--split', 'day')
+few_model('oplsda',           'oplsda',        '--groups', 'two', '--n_orthogonal', '2')
+few_model('splsda',           'splsda',        '--groups', 'three', '--n_features', '5', '3')
+few_model('splsda_tune',      'splsda_tune',   '--groups', 'two', '--n_features', '2', '5', '--n_repeats', '3', '--prediction', 'centroids')
+blocks <- c('--counts', 'few=few.tsv', 'first=first.tsv', '--data', 'cohort.tsv', '--groups', 'two')
+result('diablo',              'diablo',        blocks, '--n_features', '4', '--design', 'full')
+result('diablo_tune',         'diablo_tune',   blocks, '--n_features', '2', '4', '--n_repeats', '1', '--n_folds', '3')
+result('dmm',                 'dmm',           '--counts', 'few.tsv', '--n_types', '1', '2', '--max_iters', '100')
+result('enterotype',          'enterotype',    '--x', 'few-bray.json', '--counts', 'few.tsv', '--n_types', '2', '3')
+table_file(mieco::valencia_centroids[c(1, 3, 8), 1:12], 'centroids.tsv')
+table_file(structure(reads[, 1:6], dimnames = list(rownames(reads), colnames(mieco::valencia_centroids)[c(1:5, 30)])), 'vaginal.tsv')
+result('valencia',            'valencia',      '--counts', 'vaginal.tsv', '--centroids', 'centroids.tsv')
+few_model('sourcetracker',    'sourcetracker', '--sources', 'three', '--loo', 'true', '--depth', '30', '--n_restarts', '3', '--n_burnin', '10', '--features', 'true')
+result('random_forest',       'random_forest', '--counts', 'few.tsv', '--data', 'cohort.tsv', '--y', 'three', '--n_trees', '5', '--max_features', '2', '4', '--importance', 'both')
+result('random_forest-split', 'random_forest', '--counts', 'few.tsv', '--data', 'cohort.tsv', '--y', 'dose', '--n_trees', '5', '--split', 'day', '--n_folds', '2')
+result('elastic_net',         'elastic_net',   '--counts', 'few.tsv', '--data', 'cohort.tsv', '--y', 'two', '--n_lambdas', '5', '--n_folds', '3', '--given', 'day', 'three')
+result('coda_lasso',          'coda_lasso',    '--counts', 'few.tsv', '--data', 'cohort.tsv', '--y', 'dose', '--n_lambdas', '5', '--n_folds', '3', '--given', 'day', 'three')
+result('coda_lasso_pairwise', 'coda_lasso_pairwise', '--counts', 'few.tsv', '--data', 'cohort.tsv', '--y', 'two', '--n_lambdas', '5', '--n_folds', '3')
+few_model('feast',            'feast',         '--sources', 'gap', '--depth', '20', '--split', 'day')
+
+
 #------------------------------------------------------------------------------
 # Results of other shapes: a table of counts, a matrix with attributes, data
 # frames and lists.

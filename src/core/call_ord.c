@@ -77,12 +77,17 @@ static const char *method_name (const char *id) {
 }
 
 void mi_ord_end (const mi_frame_t *f, mi_node *x, const char *from, const char *norm) {
-  static const char *const KIND[] = { "ord", NULL }, *const BASE[] = { "matrix", "array", NULL };
+  static const char *const KIND[] = { "ord", NULL };
+  mi_ord_end_as(f, x, KIND, from, norm);
+}
+
+void mi_ord_end_as (const mi_frame_t *f, mi_node *x, const char *const *kind, const char *from, const char *norm) {
+  static const char *const BASE[] = { "matrix", "array", NULL };
   const char    *plots[] = { "scatter", NULL, NULL };
   const mi_node *load = mi_node_attr(x, "loadings");
   if (load && load->n) plots[1] = "rank";
   if (norm && strcmp(norm, "none") == 0) norm = NULL;
-  mi_stamp_t s = { KIND, BASE, mi_title_of(method_name(mi_node_attr(x, "method")->v.s[0]), from), NULL, plots, norm };
+  mi_stamp_t s = { kind, BASE, mi_title_of(method_name(mi_node_attr(x, "method")->v.s[0]), from), NULL, plots, norm };
   mi_stamp(f, x, &s);
 }
 
@@ -806,7 +811,7 @@ mi_node *mi_test_new (const mi_frame_t *f, const mi_perm_test_t *t) {
 
 // id_frame(): a matrix as a data frame, its rows' names (or numbers) first, as
 // the column `id`.
-static mi_node *id_frame (const mi_node *m, const char *id) {
+mi_node *mi_id_frame (const mi_node *m, const char *id) {
   const mi_node *dim = mi_node_attr(m, "dim"), *dn = mi_node_attr(m, "dimnames");
   int n = mi_int_of(dim, 0), p = mi_int_of(dim, 1);
   const mi_node *rows = dn && dn->v.list[0]->type == MI_T_STRING ? dn->v.list[0] : NULL, *cols = dn && dn->v.list[1]->type == MI_T_STRING ? dn->v.list[1] : NULL;
@@ -847,7 +852,7 @@ static const mi_node *test_row (const mi_node *fit) {
 static const mi_node *ord_table (const mi_node *x, const char *part) {
 
   static const char *const FIT[] = { "stress", "kl_divergence", "r_squared", "adj_r_squared", "r2x", "r2y", "ss", "rv", "trace_stat", "p_value", "n_perm" };
-  if (strcmp(part, "scores") == 0) return id_frame(x, "sample");
+  if (strcmp(part, "scores") == 0) return mi_id_frame(x, "sample");
 
   if (strcmp(part, "axes") == 0) {
     int            k   = mi_int_of(mi_node_attr(x, "dim"), 1);
@@ -881,15 +886,18 @@ static const mi_node *ord_table (const mi_node *x, const char *part) {
   int load = strcmp(part, "loadings") == 0;
   if (!load && strcmp(part, "biplot") != 0) return NULL;
   const mi_node *m = mi_node_attr(x, part);
-  return m && mi_node_attr(m, "dim") && mi_int_of(mi_node_attr(m, "dim"), 0) > 0 ? id_frame(m, load ? "feature" : "variable") : NULL;
+  return m && mi_node_attr(m, "dim") && mi_int_of(mi_node_attr(m, "dim"), 0) > 0 ? mi_id_frame(m, load ? "feature" : "variable") : NULL;
 }
 
 const mi_node *mi_result_table (const mi_node *fit, const char *part) {
 
   const mi_node *kind = mi_node_get(mi_node_attr(fit, ".mieco"), "kind");
   const char    *own  = kind->v.s[0];
-  if (strcmp(own, "ord") == 0)        return ord_table(fit, part);
-  if (strcmp(own, "ord_biplot") == 0) return id_frame(fit, "feature");
+  if (strcmp(kind->v.s[kind->n - 1], "ord") == 0) return ord_table(fit, part);
+  if (strcmp(own, "ord_biplot") == 0) return mi_id_frame(fit, "feature");
+
+  if (strcmp(own, "source") == 0) return mi_source_table(fit, part);
+  if (strcmp(own, "random_forest") == 0) return mi_forest_table(fit, part);
 
   // coinertia(): its RV test, or its RV alone (split_rv_row()).
   if (strcmp(own, "coinertia") == 0) {
@@ -907,7 +915,7 @@ const mi_node *mi_result_table (const mi_node *fit, const char *part) {
       mi_df_add(row, "n_samples", mi_int(mi_node_get(fit, "n")->v.i[0]));
       return row;
     }
-    return !v ? NULL : mi_node_inherits(v, "data.frame") ? v : id_frame(v, strstr(part, "scores") ? "sample" : "feature");
+    return !v ? NULL : mi_node_inherits(v, "data.frame") ? v : mi_id_frame(v, strstr(part, "scores") ? "sample" : "feature");
   }
 
   return strcmp(part, "test") == 0 ? test_row(fit) : dt_table(fit, part);

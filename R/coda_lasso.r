@@ -562,7 +562,7 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
       perf[['cv_auprc']] <- a$m; perf[['cv_auprc_se']] <- a$se
       # The precision-recall curve of the pooled cross-validated predictions.
       prc <- pr_frame(stats::setNames(list(rf_pr_curve(ycode, cvl)), levels(y_out)[[2]]),
-                      stats::setNames(mean(ycode), levels(y_out)[[2]]))
+                      stats::setNames(core_mean(ycode), levels(y_out)[[2]]))
     }
   }
   else {
@@ -618,9 +618,9 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
 
 # A whole number >= `lo`.
 cl_count <- function (x, arg, lo) {
-  if (!is.numeric(x) || length(x) != 1 || !is.finite(x) || x %% 1 != 0 || x < lo)
+  if (!is.numeric(x) || length(x) != 1 || !is.finite(x) || x != floor(x) || x < lo)
     stop_input('`', arg, '` must be a whole number', if (lo > 0) sprintf(' of at least %d', lo), '.', arg = arg)
-  as.integer(x)
+  as.integer(min(x, .Machine$integer.max))
 }
 
 
@@ -819,7 +819,7 @@ cl_zerosum <- function (L, y, Z, fold, K, binom, alpha, lambda, n_lambdas, lmr,
     cov <- B[p + seq_len(q), sel]
     names(cov) <- colnames(Z)
   }
-  link <- drop(X %*% B[, sel]) + out$intercept[sel]
+  link <- drop(la_matmul(X, B[, sel])) + out$intercept[sel]
   list(lambda = lambda, coef_path = B[seq_len(p), , drop = FALSE],
        intercept = out$intercept, covariates = cov, link = link,
        cv_error = if (K >= 2) out$cv_error else rep(NA_real_, nl),
@@ -836,17 +836,17 @@ cl_zs_lambda_max <- function (L, y, Z, binom, alpha, standardize, zero_sum) {
   n <- nrow(L)
   D <- if (is.null(Z)) matrix(1, n, 1) else cbind(1, Z)
   if (binom) {
-    mu <- if (is.null(Z)) rep(mean(y), n) else
+    mu <- if (is.null(Z)) rep(core_mean(y), n) else
       la_logistic_fit(D, y)$fitted.values
     res <- (y - mu) / n
   }
   else {
-    res <- if (is.null(Z)) y - mean(y) else la_lm_fit(D, y)$residuals
+    res <- if (is.null(Z)) y - core_mean(y) else la_lm_fit(D, y)$residuals
     res <- res / n
   }
   a <- if (alpha == 0) 0.01 else alpha
-  g <- drop(crossprod(L, res))
-  v <- if (standardize) sqrt(colMeans(sweep(L, 2, colMeans(L))^2)) else rep(1, ncol(L))
+  g <- drop(la_crossprod(L, res))
+  v <- if (standardize) sqrt(core_col_means(sweep(L, 2, core_col_means(L))^2)) else rep(1, ncol(L))
   if (!zero_sum) {
     # A constant column stays at zero (en_path() in src/core/coda_lasso.c).
     ok <- v > 0 & apply(L, 2, function (z) any(z != z[[1]]))
@@ -856,7 +856,8 @@ cl_zs_lambda_max <- function (L, y, Z, binom, alpha, standardize, zero_sum) {
   m <- 0
   for (j in seq_len(ncol(L) - 1L)) {
     k <- (j + 1L):ncol(L)
-    m <- max(m, abs(g[j] - g[k]) / (a * (v[j] + v[k])))
+    e <- abs(g[j] - g[k]) / (a * (v[j] + v[k]))
+    m <- max(m, e[v[j] + v[k] > 0])   # (Two constant features have no ratio.)
   }
   m
 }
@@ -879,7 +880,7 @@ cl_pairwise <- function (L, y, Z, fold, K, binom, alpha, lambda, n_lambdas, lmr,
     m0 <- if (binom) la_logistic_fit(D, y) else la_lm_fit(D, y)
     cov <- m0$coefficients
     names(cov) <- c('(Intercept)', colnames(Z))
-    off <- drop(D %*% cov)
+    off <- drop(la_matmul(D, cov))
   }
 
   constant <- !binom && all(y == y[[1]])
@@ -928,11 +929,11 @@ cl_pairwise <- function (L, y, Z, fold, K, binom, alpha, lambda, n_lambdas, lmr,
     fm <- switch(measure,
       mse = t(vapply(seq_len(K), function (f) {
         i <- fold == f
-        colMeans((y[i] - link[i, , drop = FALSE])^2) }, numeric(nf))),
+        core_col_means((y[i] - link[i, , drop = FALSE])^2) }, numeric(nf))),
       deviance = t(vapply(seq_len(K), function (f) {
         i <- fold == f
         pp <- pmin(pmax(core_plogis(link[i, , drop = FALSE]), 1e-5), 1 - 1e-5)
-        colMeans(-2 * (y[i] * log(pp) + (1 - y[i]) * log(1 - pp))) }, numeric(nf))),
+        core_col_means(-2 * (y[i] * log(pp) + (1 - y[i]) * log(1 - pp))) }, numeric(nf))),
       auc = t(vapply(seq_len(K), function (f) {
         i <- fold == f
         apply(link[i, , drop = FALSE], 2, cl_auc, y = y[i]) }, numeric(nf))) )
@@ -958,7 +959,7 @@ cl_pairwise <- function (L, y, Z, fold, K, binom, alpha, lambda, n_lambdas, lmr,
   pr <- out$pairs
   ps <- pr$l == sel
   pairs <- list(j = pr$j[ps], k = pr$k[ps], t = pr$t[ps])
-  link <- drop(L %*% B[, sel]) + out$intercept[sel] + off
+  link <- drop(la_matmul(L, B[, sel])) + out$intercept[sel] + off
   list(lambda = lambda, coef_path = B, intercept = out$intercept[keep],
        covariates = cov, link = link, cv_error = cvm, cv_se = cvse,
        cv_link = if (K >= 2) out$cv_link[, keep, drop = FALSE] else NULL,
@@ -977,17 +978,17 @@ cl_pw_lambda_max <- function (L, y, off, binom, alpha, standardize) {
   }
   else {
     yy <- y - off
-    r  <- yy - mean(yy)
+    r  <- yy - core_mean(yy)
   }
   a  <- max(alpha, 1e-3)
-  Lc <- sweep(L, 2, colMeans(L))
-  g  <- drop(crossprod(Lc, r)) / n
+  Lc <- sweep(L, 2, core_col_means(L))
+  g  <- drop(la_crossprod(Lc, r)) / n
   if (!standardize) return ((max(g) - min(g)) / a)
-  dv <- colMeans(Lc^2)
+  dv <- core_col_means(Lc^2)
   m  <- 0
   for (j in seq_len(ncol(L) - 1L)) {
     k  <- (j + 1L):ncol(L)
-    cj <- drop(crossprod(Lc[, k, drop = FALSE], Lc[, j])) / n
+    cj <- drop(la_crossprod(Lc[, k, drop = FALSE], Lc[, j])) / n
     sd <- sqrt(pmax(dv[j] + dv[k] - 2 * cj, 0))
     ok <- sd > 0
     if (any(ok)) m <- max(m, abs(g[j] - g[k])[ok] / sd[ok])

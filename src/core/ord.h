@@ -29,6 +29,8 @@ mi_node *mi_axis_names(const char *prefix, int k);
 mi_node *mi_ord_new(const char *method, const double *x, int n, int k, const mi_node *rows, const mi_node *cols,
                     const double *eig, const double *prop);
 void     mi_ord_end(const mi_frame_t *f, mi_node *x, const char *from, const char *norm);
+// The same of a result with other kinds than "ord" too (they end with NULL).
+void     mi_ord_end_as(const mi_frame_t *f, mi_node *x, const char *const *kind, const char *from, const char *norm);
 
 // mieco_title(): the title of a mieco result, unless it is a default one.
 const char *mi_own_title(const mi_node *x);
@@ -114,5 +116,9 @@ mi_node *mi_test_new(const mi_frame_t *f, const mi_perm_test_t *t);
 // or NULL when it has no such part.
 //======================================================
 const mi_node *mi_result_table(const mi_node *fit, const char *part);
+const mi_node *mi_source_table(const mi_node *x, const char *part);   // (call_source.c)
+const mi_node *mi_forest_table(const mi_node *x, const char *part);   // (call_forest.c)
+// id_frame(): a matrix as a data frame, its rows' names (or numbers) first, as the column `id`.
+mi_node       *mi_id_frame(const mi_node *m, const char *id);
 
 #endif

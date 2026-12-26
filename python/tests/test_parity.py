@@ -42,7 +42,7 @@ RECORDS = {
 SAME_BITS = sys.platform.startswith("linux") and platform.machine() in ("x86_64", "AMD64")
 
 
-ORDINATIONS = {"ord", "coinertia", "procrustes_test", "ord_biplot"}
+ORDINATIONS = {"ord", "diablo", "coinertia", "procrustes_test", "ord_biplot"}
 LIBM = {"alpha_lm", "da_lm", "backward_select", "alpha_clme", "varpart", "varpart_hierarchical"}
 
 
@@ -109,6 +109,8 @@ def metadata(name):
 
 
 def read(arg, record, order):
+    if "tables" in record:  # diablo()'s
+        return {name: read(arg, one, order) for name, one in record["tables"].items()}
     name = record["file"]
     if name.endswith(".json"):
         return mieco.read_result(DATA / name)

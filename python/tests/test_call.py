@@ -400,6 +400,25 @@ def test_a_function_for_pairs(fake):
     assert e.value.arg == "pairs"
 
 
+def test_covariates_as_a_formula(fake):
+    """`given` names columns, or is a formula, which has a tilde."""
+    for given, type in (("~ a + b", "formula"), (["a", "b"], "string"), ("a", "string")):
+        mieco.call("elastic_net", counts=np.ones((4, 3)), y=[1, 2, 3, 4], given=given)
+        assert fake.calls[-1].get("given").type == type
+
+
+def test_several_tables(fake):
+    """diablo()'s: a dict of them by name, or a list."""
+    a, b = np.ones((4, 3)), np.zeros((4, 2))
+    mieco.call("diablo", counts={"x": a, "y": b}, groups=["u", "v"] * 2, n_features=2)
+    counts = fake.calls[-1].get("counts")
+    assert counts.type == "list" and list(counts.names) == ["x", "y"]
+    assert [v.dim for v in counts.values] == [[4, 3], [4, 2]] or [tuple(v.dim) for v in counts.values] == [(4, 3), (4, 2)]
+    assert fake.calls[-1].get("n_features").type == "double"  # as R reads 2
+    mieco.call("diablo", counts=[a, b], groups=["u", "v"] * 2)
+    assert fake.calls[-1].get("counts").names is None
+
+
 def test_a_result_that_has_the_shape_of_the_table_is_not_turned(fake):
     x = np.arange(6.0).reshape(2, 3)
     mieco.call("rarefy", counts=x)

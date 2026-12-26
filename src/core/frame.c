@@ -58,6 +58,26 @@ static const char *number_text (double x, int digits) {
 }
 
 const char *mi_format       (double x) { return number_text(x, 7); }
+
+// Finite numbers other than 0, in one notation with as many decimals each.
+const char *const *mi_format_all (const double *x, int n) {
+  const char **out = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
+  int          left = 1, right = 0, sig = 1, wide = 4;
+  for (int k = 0; k < n; k++) {
+    char buf[32];
+    snprintf(buf, sizeof(buf), "%.*e", 6, x[k]);
+    char *e = strchr(buf, 'e');
+    int   expo = atoi(e + 1), s = 7;
+    for (char *c = e - 1; *c == '0'; c--) s--;
+    if (expo + 1 > left)     left  = expo + 1;
+    if (s - expo - 1 > right) right = s - expo - 1;
+    if (s > sig)             sig   = s;
+    if (abs(expo) >= 100)    wide  = 5;
+  }
+  int fixed = left + (right ? right + 1 : 0) <= (sig > 1 ? sig + 1 : 1) + wide;
+  for (int k = 0; k < n; k++) out[k] = fixed ? mi_text("%.*f", right, x[k]) : mi_text("%.*e", sig - 1, x[k]);
+  return out;
+}
 const char *mi_format_to    (double x, int digits) { return number_text(x, digits); }
 const char *mi_as_character (double x) { return number_text(x, 15); }
 
@@ -105,6 +125,13 @@ mi_node *mi_arg_default (const mi_arg_t *a) {
       while (mi_word(a->str, (int) n)) n++;
       mi_node *x = mi_node_new(NULL, MI_T_STRING, n);
       for (size_t k = 0; k < n; k++) x->v.s[k] = mi_word(a->str, (int) k);
+      return x;
+    }
+    case MI_DEF_NUMBERS: {
+      int n = 0;
+      while (mi_word(a->str, n)) n++;
+      mi_node *x = mi_node_new(NULL, MI_T_DOUBLE, (size_t) n);
+      for (int k = 0; k < n; k++) x->v.d[k] = atof(mi_word(a->str, k));   // (Whole numbers.)
       return x;
     }
     case MI_DEF_SEQ: {
@@ -284,7 +311,7 @@ static int step_is_default (const mi_node *x, const mi_arg_t *a) {
     }
     return x->n == 1 || !mi_word(a->str, (int) x->n);
   }
-  if (a->def == MI_DEF_SEQ && mi_is_numeric(x) && !mi_node_attr(x, "names")) {
+  if ((a->def == MI_DEF_SEQ || a->def == MI_DEF_NUMBERS) && mi_is_numeric(x) && !mi_node_attr(x, "names")) {
     const mi_node *own  = mi_arg_default(a);
     int            same = own->n == x->n;
     for (size_t k = 0; same && k < x->n; k++) same = number_of(x, k) == own->v.d[k];
@@ -361,7 +388,8 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
     int             dot   = a - f->n_args;
     const mi_arg_t  extra = { dot < 0 ? NULL : mi_node_attr(f->dots, "names")->v.s[dot], MI_DEF_NONE, 0, NULL, 0, 0 };
     const mi_arg_t *arg   = dot < 0 ? &f->table[a] : &extra;
-    const mi_node  *own   = arg->def == MI_DEF_OF_FIRST ? mi_node_attr(f->value[0], arg->str) : NULL;
+    const mi_node  *own   = arg->def == MI_DEF_OF_FIRST ? mi_node_attr(f->value[0], arg->str)
+                                : arg->def == MI_DEF_OF ? mi_frame_value(f, arg->str) : NULL;
     if (dot < 0 && !f->given[a]) { f->value[a] = own ? own : mi_arg_default(arg); continue; }
     if (dot >= 0 && !*arg->name) continue;
     // How to compute, not what: never recorded. Nor what the binding found in
@@ -439,6 +467,22 @@ void mi_say_chosen (mi_frame_t *f, const char *arg, const char *line, mi_node *v
   }
   mi_message_t m = { line, "mieco_auto", f->caller, arg, value, 0 };
   mi_message(&m);
+}
+
+void mi_step_tables (mi_frame_t *f, const char *arg, const char *prefix) {
+  const mi_node *x = mi_frame_value(f, arg), *names = mi_node_attr(x, "names");
+  if (!x || x->type != MI_T_LIST || mi_node_attr(x, "class") || !x->n) return;
+  mi_node *nm = mi_node_new(mi_result_pool(), MI_T_STRING, x->n);
+  for (size_t k = 0; k < x->n; k++) {
+    nm->v.s[k] = mi_pool_string(mi_result_pool(), names ? names->v.s[k] ? names->v.s[k] : "" : mi_text("%s%d", prefix, (int) k + 1));
+    if (!*nm->v.s[k]) return;
+    for (size_t j = 0; j < k; j++) if (strcmp(nm->v.s[j], nm->v.s[k]) == 0) return;
+  }
+  for (size_t k = 0; k < x->n; k++) {
+    const mi_node *info = mieco_of(x->v.list[k]), *history = info ? mi_node_get(info, "history") : NULL;
+    if (history && history->n) f->inputs = list_add(f->inputs, nm->v.s[k], mi_result_node(history));
+  }
+  f->tables = nm;
 }
 
 const mi_node *mi_frame_value (const mi_frame_t *f, const char *name) {
@@ -1077,6 +1121,7 @@ void mi_stamp (const mi_frame_t *f, mi_node *x, const mi_stamp_t *s) {
   if (f->kept && !f->kept_last) step = list_add(step, "args", f->kept);
   if (f->omitted)               step = list_add(step, "omitted", f->omitted);
   if (f->inputs)                step = list_add(step, "inputs",  f->inputs);
+  if (f->tables)                step = list_add(step, "tables", f->tables);
   if (f->kept &&  f->kept_last) step = list_add(step, "args", f->kept);
   if (f->levels)                step = list_add(step, "levels", f->levels);
   if (f->split)                 step = list_add(step, "split", f->split);

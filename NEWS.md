@@ -4630,3 +4630,18 @@
   The sums, means and small matrix products of `forward_select()`, `permanova_power()`,
   `beta_div_rarefied()`, `dirmult_lm()`, `rademu()` and `phate()` are the core's, so
   that every binding gives the same numbers: their last digits may differ from before.
+
+* `random_forest()` of an ordered factor gives its performance, where it warned of
+  incompatible methods and then stopped or gave missing values. `diablo_tune()` with
+  `prediction = "centroids"`, and its `performance`, count a sample without scores (a
+  block of fewer features than components) as an error, where the call stopped with
+  "replacement has length zero". `coda_lasso(standardize = TRUE)` starts its path at the
+  smallest `lambda` that selects nothing also when several features are constant, where
+  it started at 1. `dmm()`, `enterotype()` and `valencia()` refuse samples of one name in
+  mieco's words. Whole-number arguments of these functions, of `splsda()` and of its kin
+  that are beyond R's integers are taken as the largest one, or refused, where they
+  became missing values. `max_samples` of `random_forest()` can't be more than 2^31 - 1.
+  The sums, means and small matrix products of `lda()`, `plsda()`, `oplsda()`,
+  `splsda()`, `diablo()`, `dmm()`, `enterotype()`, `valencia()`, `sourcetracker()`,
+  `random_forest()`, `elastic_net()`, `coda_lasso()` and `coda_lasso_pairwise()` are the
+  core's: their last digits may differ from before.

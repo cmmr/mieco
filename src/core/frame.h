@@ -34,8 +34,10 @@ enum {
   MI_DEF_STRING,
   MI_DEF_CHOICES,   // c("all", "level"): several, the first of them the default
   MI_DEF_SEQ,       // seq(0.1, 0.9, 0.05)
+  MI_DEF_NUMBERS,   // c(5, 10, 15)
   MI_DEF_CPUS,      // n_cpus()
   MI_DEF_FORMULA,   // ~ 1
+  MI_DEF_OF,        // depth: another argument, that comes before
   MI_DEF_OF_FIRST   // attr(fit, "term"), of the function's first argument
 };
 
@@ -43,7 +45,7 @@ typedef struct {
   const char *name;
   int         def;   // MI_DEF_*
   double      num;   // The default, of the first three types with one.
-  const char *str;   // Of MI_DEF_STRING, MI_DEF_CHOICES ("all level"), MI_DEF_FORMULA and MI_DEF_OF_FIRST.
+  const char *str;   // Of MI_DEF_STRING, MI_DEF_CHOICES ("all level"), MI_DEF_NUMBERS ("5 10 15"), MI_DEF_FORMULA, MI_DEF_OF and MI_DEF_OF_FIRST.
   double      to, by;   // Of MI_DEF_SEQ, whose first value is `num`.
 } mi_arg_t;
 
@@ -55,8 +57,10 @@ typedef struct {
 #define MI_ARG_STR(name, s)   { name, MI_DEF_STRING,  0, s, 0, 0 }
 #define MI_ARG_CHOICES(name, s) { name, MI_DEF_CHOICES, 0, s, 0, 0 }
 #define MI_ARG_SEQ(name, from, to, by) { name, MI_DEF_SEQ, from, NULL, to, by }
+#define MI_ARG_NUMBERS(name, s) { name, MI_DEF_NUMBERS, 0, s, 0, 0 }
 #define MI_ARG_CPUS           { "cpus", MI_DEF_CPUS,  0, NULL, 0, 0 }
 #define MI_ARG_FORMULA(name, s) { name, MI_DEF_FORMULA, 0, s, 0, 0 }
+#define MI_ARG_OF(name, s)      { name, MI_DEF_OF, 0, s, 0, 0 }
 #define MI_ARG_OF_FIRST(name, s) { name, MI_DEF_OF_FIRST, 0, s, 0, 0 }
 #define MI_ARGS_END           { NULL, 0, 0, NULL, 0, 0 }
 
@@ -185,6 +189,7 @@ typedef struct {
   const char     *said;         // The argument that mi_say_auto() told of: once.
   mi_node        *omitted;      // The names of those too large to keep.
   mi_node        *inputs;       // The histories of further mieco results
+  mi_node        *tables;       // The names of the tables of a list (mi_step_tables()).
   const mi_node  *prior;        // ... of the first among the arguments,
   const mi_node  *prior_norm;   // and its `norm`.
   mi_node        *levels;       // The order of a variable's levels (alpha_clme()).
@@ -217,6 +222,10 @@ typedef struct {
 // "Nodes"): `.given`, `.margin`, `.error`, `.lhs`. Those of `...` are
 // recorded as mieco_begin() has them.
 void mi_frame_begin(mi_frame_t *f, const char *fn, const mi_node *args);
+
+// mieco_step_tables() (R/mieco.r): records the tables of the list that argument `arg`
+// is: their names (`prefix` and a number for a list without), and their histories.
+void mi_step_tables(mi_frame_t *f, const char *arg, const char *prefix);
 
 // The check of one argument, as mi_validate_args() has it, for a function that
 // checks its arguments in an order of its own.
@@ -355,6 +364,8 @@ const char *mi_text(const char *fmt, ...) MI_PRINTF(1, 2);
 // format(x), as R writes one number with its default options, and
 // as.character(x).
 const char *mi_format(double x);
+// format(x, trim = TRUE) of several, finite and not 0.
+const char *const *mi_format_all(const double *x, int n);
 const char *mi_format_to(double x, int digits);   // format(x, digits = digits)
 const char *mi_as_character(double x);
 const char *mi_date_text(double days);   // "2020-02-29", of days since 1970

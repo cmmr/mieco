@@ -78,6 +78,9 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE) {
       if (fn == 'filter_features' && is.data.frame(given) && !is.null(args$counts)) attr(args$counts, '.frame') <- given
     }
   }
+  # (Several tables. What is wrong with one is the core's to say, of that one.)
+  if (fn %in% c('diablo', 'diablo_tune') && is.list(args$counts) && !is.object(args$counts))
+    args$counts[] <- lapply(args$counts, function (x) tryCatch(native_counts(if (is.data.frame(x)) as.matrix(x) else x), error = function (e) NULL) %||% x)
   if (fn == 'prune_tree' && !is.null(args[['tips']]) && !is.atomic(args$tips)) args['tips'] <- list(native_counts(args$tips) %||% args$tips)
   if (fn == 'neutral_model' && !is.null(args[['pool']])) args['pool'] <- list(native_pool(args$pool))
   if (fn == 'read_tree') args['newick'] <- list(native_newick(args[['newick']]))
@@ -89,6 +92,9 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE) {
   if (fn == 'rarefy' && !'warn' %in% names(args)) args$warn <- interactive()   # The default.
   dm <- args[['dm']]   # (A vector is no table: the core's to refuse.)
   if (!is.null(dm) && (is.data.frame(dm) || !is.list(dm) && !(is.atomic(dm) && is.null(dim(dm))))) args['dm'] <- list(native_dm(args$dm))
+  if (fn == 'enterotype' && !is.null(args[['x']]) && !inherits(args$x, 'dist')) args$x <- native_counts(args$x) %||% args$x
+  if (fn == 'valencia' && !'centroids' %in% names(args))   # (The package's own: no argument that history would keep.)
+    args$centroids <- structure(getExportedValue('mieco', 'valencia_centroids'), .found = TRUE)
   if (fn == 'coinertia') for (nm in intersect(c('x', 'y'), names(args)))
     if (!is.atomic(args[[nm]]) && !is.data.frame(args[[nm]])) args[nm] <- list(native_counts(args[[nm]]) %||% args[[nm]])
   if (!is.null(left)) {
