@@ -152,7 +152,7 @@ def test_the_same_call_gives_the_same_file(name, order, tmp_path):
 @pytest.mark.parametrize("format", ["csc", "csr"])
 @pytest.mark.parametrize(
     "name",
-    [n for n, c in RECORDS.items() if list(c["inputs"]) == ["counts"] and n not in ("alr", "filter_features-names", "rho_p")],  # These need names.
+    [n for n, c in RECORDS.items() if list(c["inputs"]) == ["counts"] and n not in ("alr", "balance", "filter_features-names", "log_ratio", "log_ratio-many", "rho_p")],  # These need names.
 )
 def test_sparse_tables_give_the_same_values(name, format):
     """SciPy's tables have no names, so a result has none: its values and history are compared."""

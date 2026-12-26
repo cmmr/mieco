@@ -546,7 +546,7 @@ undetermined ones. The thread count changes nothing (as before).
 | likelihood ratios near 0 | p moves by 4e-11 (the difference of two deviances, whose square root p goes by). One that is 0 but for rounding is 0 now |
 
 The outcome of `backward_select()` with `(w || id)` that was 4e-8 off on Windows with R 3.6 is most likely of the last kind: stored case 664, that formula, had p = 0.99999977, a likelihood
-ratio of 1e-13 in place of 0, and has 1 now. `native_stored_differ()` allows 1e-9 again, which all 5,095 stored cases meet under four perturbations; 22 of them were stored again
+ratio of 1e-13 in place of 0, and has 1 now. `native_stored_differ()` allows 1e-9 again, which all 5,095 stored cases meet under four perturbations; 23 of them were stored again
 (`data-raw/expected/native_stored_again.r` says why).
 
 **Speed.** 2,000 features, 200 samples, one thread, without the median comparison: `~ g + num + (1 | id)` 2.8 s (2.5 before), the logistic part; the REML
