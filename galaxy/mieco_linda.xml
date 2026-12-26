@@ -1,0 +1,231 @@
+<tool id="mieco_linda" name="mieco linda" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Linear Models for Differential Abundance (LinDA)</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco linda
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if str($samples_data.formula).strip()
+            --formula '$samples_data.formula'
+        #end if
+        #if $samples_data.groups
+            --groups "\$(column '$samples_data.data' $samples_data.groups)"
+        #end if
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.formula).strip()
+            --formula '$samples_data.formula'
+        #end if
+        #if str($samples_data.groups).strip()
+            --groups '$samples_data.groups'
+        #end if
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if str($term).strip()
+        --term '$term'
+    #end if
+    #if str($zero_handling) != 'adaptive'
+        --zero_handling '$zero_handling'
+    #end if
+    #if str($pseudocount) != ''
+        --pseudocount $pseudocount
+    #end if
+    #if $zeros
+        --zeros '$zeros'
+    #end if
+    #if float(str($corr_cut)) != 0.1
+        --corr_cut $corr_cut
+    #end if
+    #if float(str($outlier_pct)) != 0.03
+        --outlier_pct $outlier_pct
+    #end if
+    #if str($standardize) != 'true'
+        --standardize $standardize
+    #end if
+    #if float(str($alpha)) != 0.05
+        --alpha $alpha
+    #end if
+    #if str($p_adjust) != 'BH'
+        --p_adjust '$p_adjust'
+    #end if
+    #if str($advanced.split_adjust) != 'all'
+        --split_adjust '$advanced.split_adjust'
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--formula" type="text" optional="true" label="Formula" help="The model, a one-sided formula over the columns of data, such as ~ status + age, or the same as a string. Columns by their names, as in ~ diet * day; names with spaces between backticks.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="One variable, as the whole model ~ groups" help="The name of a column of data, or a vector with one value per sample. Not with formula."/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To run the method separately within each level of a column of data (each body site, say): its name, or one value per sample, as groups."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--formula" type="text" optional="true" label="Formula" help="The model, a one-sided formula over the columns of data, such as ~ status + age, or the same as a string. Columns by their names, as in ~ diet * day; names with spaces between backticks.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--groups" type="text" optional="true" label="One variable, as the whole model ~ groups" help="The name of a column of data, or a vector with one value per sample. Not with formula. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--split" type="text" optional="true" label="Split" help="To run the method separately within each level of a column of data (each body site, say): its name, or one value per sample, as groups. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--term" type="text" optional="true" label="Term" help="With formula, the name of its term of interest (a fixed effect; the one plot() shows by default).">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--zero_handling" type="select" label="How zeros of counts are replaced before taking logs" help="Pseudocount (add pseudocount to every value), imputation (a zero becomes the sample's total divided by the largest total among the samples where the feature is zero), or adaptive (the default): imputation if the samples' totals are associated with the design (see Zeros), else the pseudocount.">
+            <option value="adaptive" selected="true">adaptive</option>
+            <option value="pseudocount">pseudocount</option>
+            <option value="imputation">imputation</option>
+        </param>
+        <param argument="--pseudocount" type="float" optional="true" min="0" label="For zero_handling = 'pseudocount' (or adaptive choosing it)" help="The value added to every count. Not with zeros. Empty: chosen from the data. auto (the default) adds nothing when the (winsorized) table has no zeros, else half its smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+            <validator type="in_range" min="0" exclude_min="true"/>
+        </param>
+        <param argument="--zeros" type="select" optional="true" label="A zero replacement to use instead of a pseudocount" help="The name of a method of replace_zeros() (mult, czm, gbm, sq or bl; flexible matching). None: Default: nothing (no replacement).">
+            <option value="mult">Multiplicative Replacement</option>
+            <option value="czm">Count Zero Multiplicative</option>
+            <option value="gbm">Geometric Bayesian-Multiplicative</option>
+            <option value="sq">Square-Root Bayesian-Multiplicative</option>
+            <option value="bl">Bayes-Laplace Bayesian-Multiplicative</option>
+        </param>
+        <param argument="--corr_cut" type="float" value="0.1" min="0" max="1" label="Corr cut" help="For zero_handling = 'adaptive': imputation is chosen when a design column's p-value for its association with the samples' log totals is at most corr_cut.">
+            <validator type="in_range" min="0" max="1" exclude_max="true"/>
+        </param>
+        <param argument="--outlier_pct" type="float" value="0.03" min="0" max="1" label="Outlier pct" help="The proportion of each feature's values that is expected to be outliers: values above its 1 - outlier_pct quantile are winsorized (brought down to it).">
+            <validator type="in_range" min="0" max="1" exclude_max="true"/>
+        </param>
+        <param argument="--standardize" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Standardize" help="Yes (the default, as LinDA) to centre and scale every numeric variable of formula to unit standard deviation before fitting, so that their coefficients are per standard deviation; no for coefficients per unit."/>
+        <param argument="--alpha" type="float" value="0.05" min="0" max="1" label="The significance level of the adjusted p-values" help="Reject is p_adjusted &lt;= alpha.">
+            <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
+        </param>
+        <param argument="--p_adjust" type="select" label="P adjust" help="How to adjust the p-values for testing every feature, separately for each covariate: any method of stats::p.adjust() (BH, the default, as mieco's other DA methods and LinDA; holm, hochberg, hommel, bonferroni, BY, fdr, none).">
+            <option value="holm">holm</option>
+            <option value="hochberg">hochberg</option>
+            <option value="hommel">hommel</option>
+            <option value="bonferroni">bonferroni</option>
+            <option value="BH" selected="true">BH</option>
+            <option value="BY">BY</option>
+            <option value="fdr">fdr</option>
+            <option value="none">none</option>
+        </param>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--split_adjust" type="select" label="With split" help="All (the default) adjusts the p-values by p_adjust over the features of all the levels together, level within each level alone. Only with split.">
+                <option value="all" selected="true">all</option>
+                <option value="level">level</option>
+            </param>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="formula" value="~ diet + (1 | subject)"/>
+            </conditional>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--formula "/>
+                <has_text text="--data "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Linear Models for Differential Abundance (LinDA)
+==================================================
+
+Tests each feature for differential abundance with LinDA (Zhou et al. 2022): an ordinary linear model of the feature's centred log2 ratios (clr, in log2), whose coefficients are then corrected for the bias that the composition puts on all of them, estimated as their mode across features. Fast, and robust to strong compositional effects.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame of kind ``c("linda", "da", "features")`` (see mieco_kinds; its plots are described in linda_plots) with a row per feature and covariate (every design column but the intercept), in the order of ``\ counts``:
+
+- ``feature``: the feature's name, or its index as text.
+- ``covariate``: the design column, as ``\ stats::model.matrix()`` names it (``\ statusmoderate``, ``\ age``).
+- ``log2_fc``: the bias-corrected coefficient, a log2 fold change in abundance (per standard deviation of a numeric covariate when ``\ standardize = yes``).
+- ``se``: its standard error.
+- ``t``: ``\ log2_fc / se``.
+- ``dof``: the degrees of freedom, the number of samples minus the rank of the design; with a random intercept, Satterthwaite's, per feature and covariate.
+- ``p_value``: 2 F_t(-\|t\|).
+- ``p_adjusted``: adjusted with ``\ p_adjust``, per covariate.
+- ``reject``: ``\ p_adjusted <= alpha`` (``\ no`` where ``\ NaN``).
+
+Coefficients that can't be estimated (an aliased design column) are ``NaN``. Attributes: ``\ method`` (``\ linda``), ``\ formula``, ``\ term`` (the term of interest, or ``\ nothing``), ``\ design`` (the model matrix, standardized), ``\ standardize``, ``\ zero_handling`` (what was done: ``\ pseudocount``, ``\ imputation``, or ``\ half_min`` for proportions), ``\ pseudocount`` (the value added; 0 when none was), ``\ outlier_pct``, ``\ alpha``, ``\ p_adjust``, ``\ log_base`` (``\ 2``), ``\ bias`` (the estimated bias of each covariate's coefficients: their mode, which was subtracted), ``\ vcov`` (a feature × design column × design column array, each feature's covariance matrix of the coefficients), and per feature (named by feature): ``\ mean`` (the mean of its centred log2 values, its mean clr abundance) and ``\ resid_sd`` (the residual standard deviation of its fit). With a random intercept, also ``\ random`` (its grouping variable) and per feature ``\ random_sd`` (the random intercepts' standard deviation; ``\ vcov`` and ``\ resid_sd`` are then the mixed model's). ``\ plot()`` draws volcano, effect, MA and forest plots of them (linda_plots).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/linda.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1186/s13059-022-02655-5</citation>
+    </expand>
+</tool>

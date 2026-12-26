@@ -1,0 +1,154 @@
+<tool id="mieco_mmuphin" name="mieco mmuphin" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>MMUPHin Batch Correction</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco mmuphin
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        --batch "\$(column '$samples_data.data' $samples_data.batch)"
+        #if str($samples_data.formula).strip()
+            --formula '$samples_data.formula'
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        --batch '$samples_data.batch'
+        #if str($samples_data.formula).strip()
+            --formula '$samples_data.formula'
+        #end if
+    #end if
+    #if str($zero_inflation) != 'true'
+        --zero_inflation $zero_inflation
+    #end if
+    #if str($pseudocount) != ''
+        --pseudocount $pseudocount
+    #end if
+    #if float(str($advanced.tol)) != 0.0001
+        --tol $advanced.tol
+    #end if
+    #if float(str($advanced.max_iters)) != 1000
+        --max_iters $advanced.max_iters
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--batch" type="data_column" data_ref="data" use_header_names="true" label="The batch of each sample" help="One value per sample (matched to the samples by name when both are named), or the name of a column of data."/>
+                <param argument="--formula" type="text" optional="true" label="Formula" help="A one-sided formula over the columns of data naming the covariates whose effects are kept, such as ~ disease + age. Columns by their names, as in ~ diet * day; names with spaces between backticks.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--batch" type="text" optional="false" label="The batch of each sample" help="One value per sample (matched to the samples by name when both are named), or the name of a column of data. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--formula" type="text" optional="true" label="Formula" help="A one-sided formula over the columns of data naming the covariates whose effects are kept, such as ~ disease + age. Columns by their names, as in ~ diet * day; names with spaces between backticks.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--zero_inflation" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Zero inflation" help="Leave zeros out of every fit (yes, the default), so that a feature is adjusted only in the batches where it is present, and its zeros stay zero."/>
+        <param argument="--pseudocount" type="float" optional="true" min="0" label="Added to every value before the log transform" help="Empty: chosen from the data. auto (the default) uses half the smallest value above zero (0.5 for counts), as MMUPHin does (zeros or none), and says so, to 3 digits (see mieco_conditions); nothing is the same."/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--tol" type="float" value="0.0001" min="0" label="The convergence tolerance of the shrinkage iteration (MMUPHin's conv)">
+                <validator type="in_range" min="0" exclude_min="true"/>
+            </param>
+            <param argument="--max_iters" type="integer" value="1000" min="1" label="Max iters" help="The most iterations of the shrinkage (MMUPHin's maxit); more is an error."/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="batch" value="7"/>
+                <param name="formula" value="~ diet"/>
+            </conditional>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--batch "/>
+                <has_text text="--formula "/>
+                <has_text text="--data "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+MMUPHin Batch Correction
+==========================
+
+Removes batch effects (study, sequencing run, extraction kit) from a count or relative abundance table, while keeping the effects of named covariates: MMUPHin's zero-inflated empirical Bayes adjustment (Ma et al. 2022), a port of ``MMUPHin::adjust_batch()``. Zeros are left out of the fits and stay zero.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+The corrected table: a dense numeric ``matrix``, a mieco result of kind ``\ batch`` (class ``\ c("mieco", "matrix", "array")``; see mieco), in the orientation of ``\ counts`` (an object's: samples in rows), with its names. Each sample keeps its total, zeros stay zero, and a table of whole numbers (that is not all ≤1) gives whole numbers (rounded) back. Attributes:
+
+- ``method``: ``\ mmuphin``.
+- ``batch_effects``: A data frame with a row per feature and batch: ``\ feature``, ``\ batch``, ``\ gamma_hat`` and ``\ delta_hat`` (the feature's location and scale effects in the batch, on the standardised log scale), ``\ gamma_star`` and ``\ delta_star`` (after shrinkage). ``\ NA`` where the feature was not adjusted in the batch.
+- ``adjusted``: A logical per feature: adjusted in any batch. Features that aren't are only re-closed, so they move slightly.
+- ``pseudocount``: The pseudocount chosen, when ``\ pseudocount = "auto"``.
+- ``n_iters``: The shrinkage iterations run in each batch.
+- ``batch_means``, ``\ batch_means_adjusted``: Feature × batch matrices of mean relative abundances, before and after.
+- ``overall_means``: Each feature's mean relative abundance over all samples, before.
+
+The class keeps print() short, and gives it its plots (batch_plots); the result is otherwise an ordinary matrix, accepted by every function that takes ``counts``, and ``\ x[i, j]`` drops the class and attributes. Its ``.mieco`` attribute records ``\ batch`` after what ``\ counts`` recorded (see mieco_norm). A sparse input gives a dense result; ``\ Matrix::Matrix(x, sparse = yes)`` makes it sparse again.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/mmuphin.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1186/s13059-022-02753-4</citation>
+    </expand>
+</tool>

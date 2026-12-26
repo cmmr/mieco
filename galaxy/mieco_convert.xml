@@ -1,0 +1,81 @@
+<tool id="mieco_convert" name="mieco convert" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>a table of counts, its metadata and its tree to moxi, BIOM or text</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco convert
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if $data
+        --data '$data'
+    #end if
+    #if $tree
+        --tree '$tree'
+    #end if
+    --to $to
+    --out '$out'
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <param argument="--data" type="data" format="tabular" optional="true" label="Metadata of the samples" help="In place of what the file has."/>
+        <param argument="--tree" type="data" format="newick" optional="true" label="Tree" help="In place of what the file has."/>
+        <param argument="--to" type="select" label="Write">
+            <option value="moxi" selected="true">moxi: the whole study in one file, for the other mieco tools</option>
+            <option value="biom">BIOM 1.0 (JSON)</option>
+            <option value="table">BIOM's table of text: counts and taxonomy</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="out" format="binary" label="${tool.name} on ${on_string}: ${to}">
+            <change_format>
+                <when input="to" value="biom" format="biom1"/>
+                <when input="to" value="table" format="tabular"/>
+            </change_format>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="1">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <param name="data" value="metadata.tsv" ftype="tabular"/>
+            <param name="tree" value="tree.nwk" ftype="newick"/>
+            <param name="to" value="moxi"/>
+            <output name="out" ftype="binary">
+                <assert_contents>
+                    <has_size min="2000"/>
+                </assert_contents>
+            </output>
+        </test>
+        <test expect_num_outputs="1">
+            <param name="counts" value="study.biom" ftype="biom1"/>
+            <param name="to" value="table"/>
+            <output name="out" ftype="tabular">
+                <assert_contents>
+                    <has_text text="Bacteroides"/>
+                    <has_n_columns n="38"/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
+    <help><![CDATA[
+Table of counts to moxi, BIOM or text
+=====================================
+
+A `moxi <https://github.com/cmmr/moxi>`_ file holds a study: its counts, the metadata of its samples, the
+taxonomy and the tree of its features. Given such a file as the table of counts, the other mieco tools find its
+tree and taxonomy themselves, and its metadata by name.
+
+HDF5 (BIOM 2) is not read: ``biom convert --to-json`` first.
+    ]]></help>
+    <expand macro="citations"/>
+</tool>

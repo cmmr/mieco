@@ -1,0 +1,100 @@
+<tool id="mieco_assoc_rmt" name="mieco assoc_rmt" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Random-Matrix-Theory Threshold</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco assoc_rmt
+    --x '$x'
+    #if str($thresholds).strip() != ''
+        --thresholds $thresholds
+    #end if
+    #if str($unfold) != 'spline'
+        --unfold '$unfold'
+    #end if
+    #if float(str($alpha)) != 0.01
+        --alpha $alpha
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--x" type="data" format="tabular,binary" label="Associations between features, as assoc_network() takes them" help="A result of assoc_pearson(), assoc_spearman(), sparcc() or another similarity of feature_assoc(), or a symmetric matrix of correlations with 1 on the diagonal."/>
+        <param argument="--thresholds" type="text" optional="true" label="The cutoffs to try, in increasing order" help="Numbers from 0 to 1. Empty: 0.3, 0.31, ..., 0.99. Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <param argument="--unfold" type="select" label="How the eigenvalues are unfolded (see Details)" help="Spline (the default), a cubic spline fitted to their cumulative count, or gaussian, a Gaussian kernel density.">
+            <option value="spline" selected="true">spline</option>
+            <option value="gaussian">gaussian</option>
+        </param>
+        <param argument="--alpha" type="float" value="0.01" min="0" max="1" label="The level of the chi-square tests" help="The cutoff chosen is the first, once the spacings' fit to the GOE is rejected at this level, at which their fit to the Poisson distribution is not.">
+            <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
+        </param>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="x" value="assoc.moxi" ftype="binary"/>
+            <param name="thresholds" value="0.3 0.4 0.5"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--x "/>
+                <has_text text="--thresholds "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Random-Matrix-Theory Threshold
+================================
+
+Chooses the cutoff of an association network from the data, as the molecular ecological network approach (MENA; Zhou et al. 2010, Deng et al. 2012) does with random matrix theory (RMT; Luo et al. 2007): the associations are cut at each of a series of cutoffs, and the spacings between the eigenvalues of what is left are compared with the two limits of random matrix theory. While noise dominates, they follow the Gaussian orthogonal ensemble (GOE); once only the network's structure is left, a Poisson distribution. The cutoff is where they first follow the Poisson distribution. ``assoc_network(x, threshold = 'rmt')`` builds the network at that cutoff.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame, a mieco result of kind ``assoc_rmt`` (see mieco), one row per cutoff (in increasing order), with ``\ threshold``, ``\ n_nodes`` (the features with at least one association at or above it), ``\ n_edges`` (the pairs at or above it), ``\ n_outliers`` (the eigenvalues left out as outliers, see **Details**), the chi-square statistics and p-values of the spacings' fit to the Poisson distribution (``\ chisq_poisson``, ``\ p_poisson``) and to the GOE (``\ chisq_goe``, ``\ p_goe``), and their degrees of freedom ``\ df``. The tests (and ``\ n_outliers``) are ``\ NA`` at a cutoff that leaves fewer than 11 features, or 11 eigenvalues once the outliers are left out (10 spacings).
+
+Attributes: ``threshold`` (the cutoff chosen: the first at or above ``\ threshold_goe`` at which ``\ p_poisson >= alpha``, Luo et al.'s r_h; ``\ NA``, with a warning, when there is none), ``\ threshold_goe`` (the first cutoff at which ``\ p_goe < alpha``: where the spacings start to depart from the GOE, Luo et al.'s r_l; the two bound the transition), ``\ alpha``, ``\ unfold``, ``\ method`` (``\ rmt``), and ``\ spacings`` (the unfolded spacings at the chosen cutoff, or with none at the cutoff with the largest ``\ p_poisson``) with ``\ spacings_threshold`` (that cutoff). Its title is "RMT Threshold of" the title of ``\ x``.
+
+``plot()`` draws the p-values against the cutoff (``\ plot_curve()``), or the spacings at the chosen cutoff with the two limits (``\ plot_histogram()``); see assoc_rmt_plots.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/assoc_rmt.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1016/j.physleta.2006.04.076</citation>
+        <citation type="doi">10.1186/1471-2105-8-299</citation>
+        <citation type="doi">10.1128/mBio.00169-10</citation>
+        <citation type="doi">10.1137/0717021</citation>
+    </expand>
+</tool>

@@ -1,0 +1,220 @@
+<tool id="mieco_diablo" name="mieco diablo" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>DIABLO: Multi-Block Sparse PLS Discriminant Analysis</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco diablo
+    --counts
+    #for $one in $counts
+        '$one.name=$one.table'
+    #end for
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        --groups "\$(column '$samples_data.data' $samples_data.groups)"
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        --groups '$samples_data.groups'
+    #end if
+    #if str($n_features).strip()
+        --n_features
+        #for $word in [w.strip() for w in str($n_features).replace('__cn__', '\n').splitlines() if w.strip()]
+            '$word'
+        #end for
+    #end if
+    #if float(str($design)) != 0.1
+        --design $design
+    #end if
+    #if str($norm_options.norm) != 'none'
+        --norm '$norm_options.norm'
+    #end if
+    #if str($norm_options.norm) in ['clr', 'log']
+        #if str($norm_options.pseudocount) != ''
+            --pseudocount $norm_options.pseudocount
+        #end if
+    #end if
+    #if str($scale) != 'true'
+        --scale $scale
+    #end if
+    #if float(str($n_axes)) != 2
+        --n_axes $n_axes
+    #end if
+    #if float(str($advanced.max_iters)) != 500
+        --max_iters $advanced.max_iters
+    #end if
+    #if float(str($advanced.tol)) != 1e-06
+        --tol $advanced.tol
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <repeat name="counts" title="Table" min="2" help="Two or more tables of the same samples.">
+            <param name="name" type="text" optional="false" label="Name of the table" help="Letters, digits and _.">
+                <validator type="regex" message="Letters, digits and _, beginning with a letter">^[A-Za-z][A-Za-z0-9_]*$</validator>
+            </param>
+            <param name="table" type="data" format="tabular,biom1,binary" label="Table of counts"/>
+        </repeat>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" label="The group of each sample" help="A vector with one value per sample, or the name of a column of data."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--groups" type="text" optional="false" label="The group of each sample" help="A vector with one value per sample, or the name of a column of data. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--n_features" type="text" area="true" optional="true" label="The number of features each block's components keep (mixOmics' keepX)" help="A list with one element per block (matched by name, or in order), each one whole number for every component or one per component, or nothing for all of that block's features. One per line, as name=value.">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--design" type="float" value="0.1" min="0" max="1" label="Design" help="How strongly the blocks' components are linked to each other (each block's link to the groups is always 1): one number between 0 and 1 for every pair of blocks, full (1) or null (0), or a symmetric matrix with one row and column per block (matched by name when it has names)."/>
+        <conditional name="norm_options">
+            <param argument="--norm" type="select" label="As for plsda()" help="One value for every block, or a list (or vector) with one per block.">
+                <option value="none" selected="true">none</option>
+                <option value="percent">percent: Relative Abundance</option>
+                <option value="chord">chord</option>
+                <option value="hellinger">hellinger</option>
+                <option value="binary">binary: Presence/Absence</option>
+                <option value="clr">clr: Centered Log Ratio</option>
+                <option value="rclr">rclr: Robust Centered Log Ratio</option>
+                <option value="log">log: Log Relative Abundance</option>
+                <option value="chisq">chisq: Chi-Square</option>
+                <option value="css">css: Cumulative Sum Scaling</option>
+                <option value="tmm">tmm: Trimmed Mean of M-values</option>
+                <option value="rle">rle: Relative Log Expression</option>
+                <option value="rle_poscounts">rle_poscounts: Relative Log Expression (poscounts)</option>
+                <option value="gmpr">gmpr: Geometric Mean of Pairwise Ratios</option>
+            </param>
+            <when value="none"/>
+            <when value="percent"/>
+            <when value="chord"/>
+            <when value="hellinger"/>
+            <when value="binary"/>
+            <when value="clr">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="As for plsda()" help="One value for every block, or a list (or vector) with one per block. Empty: chosen from the data. A pseudocount of auto (the default) adds nothing to a block without zeros, else half its smallest value above zero, to two significant digits, and one message gives the blocks' values (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+            <when value="rclr"/>
+            <when value="log">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="As for plsda()" help="One value for every block, or a list (or vector) with one per block. Empty: chosen from the data. A pseudocount of auto (the default) adds nothing to a block without zeros, else half its smallest value above zero, to two significant digits, and one message gives the blocks' values (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+            <when value="chisq"/>
+            <when value="css"/>
+            <when value="tmm"/>
+            <when value="rle"/>
+            <when value="rle_poscounts"/>
+            <when value="gmpr"/>
+        </conditional>
+        <param argument="--scale" type="boolean" truevalue="true" falsevalue="false" checked="true" label="As for plsda()" help="One value for every block, or a list (or vector) with one per block."/>
+        <param argument="--n_axes" type="integer" value="2" min="1" label="The number of components of every block (mixOmics' ncomp)"/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--max_iters" type="integer" value="500" min="1" label="Max iters" help="The most iterations to run for each component (mixOmics' max.iter, which allows one more)."/>
+            <param argument="--tol" type="float" value="1e-06" min="0" label="Tol" help="The iterations for a component stop once the largest squared change in any block's (unit-length) weights is below tol (mixOmics' tol).">
+                <validator type="in_range" min="0" exclude_min="true"/>
+            </param>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <repeat name="counts">
+                <param name="name" value="genera"/>
+                <param name="table" value="counts.tsv" ftype="tabular"/>
+            </repeat>
+            <repeat name="counts">
+                <param name="name" value="families"/>
+                <param name="table" value="families.moxi" ftype="binary"/>
+            </repeat>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="groups" value="2"/>
+            </conditional>
+            <param name="n_features" value="5"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--groups "/>
+                <has_text text="--data "/>
+                <has_text text="--n_features "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+DIABLO: Multi-Block Sparse PLS Discriminant Analysis
+======================================================
+
+Supervised integration of several tables measured on the same samples (a microbiome, a metabolome, a host transcriptome, ...): for each table ("block"), sparse components that both separate known groups and agree with the other blocks' components, each built from a chosen number of features. DIABLO (Singh et al. 2019) is a multi-block ``splsda()``: sparse generalized canonical correlation analysis (SGCCA; Tenenhaus et al. 2014) with the groups' dummy matrix as one more block. Gives the same results as ``\ mixOmics::block.splsda()``, computed straight from sparse input without forming any dense table.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A list, a mieco result of kinds ``diablo`` and ``\ model`` (see mieco and mieco_kinds):
+
+- ``scores``: a named list with one ordination per block (see "Ordination result" below), columns ``\ DIABLO1``, ``\ DIABLO2``, etc.: the block's components (``\ mixOmics``' ``\ variates``), so that ``\ plot(res$scores$metabolome)`` plots one block. Each has ``\ splsda()``'s attributes: ``\ method`` (``\ diablo``), ``\ eig``, ``\ prop``, ``\ trace``, ``\ loadings``, ``\ weights`` (``\ mixOmics``' ``\ loadings``), ``\ y_loadings`` (the block's regression of the groups' dummy matrix on its scores, for prediction), ``\ groups``, ``\ centroids``, ``\ selected``, ``\ center``, ``\ scale``, ``\ norm``, ``\ pseudocount``; and ``\ feature_cor`` (the correlation of each selected feature with the block's components: ``\ mixOmics::plotVar()``'s coordinates) and ``\ group_means`` (each selected feature's mean in each group, in the normalized table).
+- ``design``: the design matrix used, with a row and column for the groups (``\ Y``).
+- ``y_weights``, ``\ y_scores``: the weights and components of the groups' dummy matrix (``\ mixOmics``' ``\ loadings$Y``, ``\ variates$Y``).
+- ``block_weights``: a matrix with one row per block and one column per component: the correlation of each block's component with the groups' (``\ mixOmics``' ``\ weights``). Their means over the components weight the blocks' votes in ``\ predict()`` (see **Predictions**).
+- ``correlation``: an array, blocks × blocks × components, of the correlations between the blocks' components.
+- ``n_iters``: the iterations run for each component.
+
+The list's attribute ``method`` is ``\ diablo``, and its title is "DIABLO (Block Sparse PLS-DA)". ``\ plot()`` draws each block's samples (``\ plot_scatter()``); ``\ plot_diablo()``, ``\ plot_variables()``, ``\ plot_bar()`` (the weights) and ``\ plot_circos()`` are also available (see diablo_plots). The table gives the selected features: a data frame with ``\ block``, ``\ component``, ``\ feature`` and ``\ weight``.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/diablo.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1093/bioinformatics/bty1054</citation>
+        <citation type="doi">10.1093/biostatistics/kxu001</citation>
+        <citation type="doi">10.1007/s11336-011-9206-8</citation>
+        <citation type="doi">10.1186/1471-2105-12-253</citation>
+        <citation type="doi">10.1371/journal.pcbi.1005752</citation>
+    </expand>
+</tool>

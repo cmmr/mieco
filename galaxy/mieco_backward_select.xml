@@ -1,0 +1,171 @@
+<tool id="mieco_backward_select" name="mieco backward_select" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Backward Elimination of Model Terms</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco backward_select
+    --x '$x'
+    #if str($samples_data.source) in ['table', 'study']
+        --data '$samples_data.data'
+        --formula '$samples_data.formula'
+    #end if
+    #if str($statistic) != 'f'
+        --statistic '$statistic'
+    #end if
+    #if str($criterion_options.criterion) != 'p_value'
+        --criterion '$criterion_options.criterion'
+    #end if
+    #if str($criterion_options.criterion) == 'p_value'
+        #if float(str($criterion_options.alpha)) != 0.05
+            --alpha $criterion_options.alpha
+        #end if
+    #end if
+    #if float(str($alpha_random)) != 0.1
+        --alpha_random $alpha_random
+    #end if
+    #if str($keep).strip()
+        --keep
+        #for $word in [w.strip() for w in str($keep).replace('__cn__', '\n').splitlines() if w.strip()]
+            '$word'
+        #end for
+    #end if
+    #if str($reml) != 'true'
+        --reml $reml
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--x" type="data" format="tabular,binary" label="The alpha diversity values, as alpha_lm()'s" help="A numeric vector with one value per sample, or a matrix or data frame with a row per sample and a column per metric."/>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--formula" type="text" optional="false" label="Formula" help="The full model, a one-sided formula over the columns of data (or the same as a string), as alpha_lm()'s: terms, interactions (~ diet * age), natural splines (splines::ns(day, 3)), and at most one random term: a random intercept such as (1 | subject), or random slopes such as (day | subject) or (day || subject). Columns by their names, as in ~ diet * day; names with spaces between backticks.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--formula" type="text" optional="false" label="Formula" help="The full model, a one-sided formula over the columns of data (or the same as a string), as alpha_lm()'s: terms, interactions (~ diet * age), natural splines (splines::ns(day, 3)), and at most one random term: a random intercept such as (1 | subject), or random slopes such as (day | subject) or (day || subject). Columns by their names, as in ~ diet * day; names with spaces between backticks.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--statistic" type="select" label="Statistic" help="The tests of the fixed terms (with criterion = 'p_value'), as alpha_lm()'s with by = 'margin': f (the default), F-tests, as lmerTest's drop1() (Satterthwaite's degrees of freedom with a random intercept, Kenward and Roger's with random slopes) and drop1(test = 'F') of a linear model; lrt, likelihood ratio tests of maximum likelihood fits, as drop1(test = 'Chisq'); wald, Wald chi-square tests, as car::Anova(). Only with criterion: p_value, and not with criterion: aic or bic.">
+            <option value="f" selected="true">f</option>
+            <option value="lrt">lrt</option>
+            <option value="wald">wald</option>
+        </param>
+        <conditional name="criterion_options">
+            <param argument="--criterion" type="select" label="How the fixed terms are eliminated">
+                <option value="p_value" selected="true">p_value</option>
+                <option value="aic">aic</option>
+                <option value="bic">bic</option>
+            </param>
+            <when value="p_value">
+                <param argument="--alpha" type="float" value="0.05" min="0" max="1" label="The significance level of the fixed terms (lmerTest's alpha.fixed)" help="A term is dropped when its p-value is above alpha, and kept when it is at most alpha.">
+                    <validator type="in_range" min="0" exclude_min="true" max="1"/>
+                </param>
+            </when>
+            <when value="aic"/>
+            <when value="bic"/>
+        </conditional>
+        <param argument="--alpha_random" type="float" value="0.1" min="0" max="1" label="The significance level of the random term (lmerTest's alpha.random)" help="It is removed (random slopes: reduced to the random intercept, which is then tested in turn) when the likelihood ratio test's p-value is above alpha_random, whatever criterion.">
+            <validator type="in_range" min="0" exclude_min="true" max="1"/>
+        </param>
+        <param argument="--keep" type="text" area="true" optional="true" label="Keep" help="Fixed terms never to drop (lmerTest's keep), as they are written in formula's terms, such as c('age', 'diet:age'). One per line.">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--reml" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Reml" help="Yes (the default) to fit mixed models by REML, no by maximum likelihood, as alpha_lm()'s reml (and its default)."/>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="x" value="adiv.moxi" ftype="binary"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="formula" value="~ diet + day + ph + age"/>
+            </conditional>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--x "/>
+                <has_text text="--formula "/>
+                <has_text text="--data "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Backward Elimination of Model Terms
+=====================================
+
+Simplifies the linear or linear mixed model of ``alpha_lm()`` one term at a time, as ``\ lmerTest::step()``: first the random term, by a likelihood ratio test, then the fixed terms, dropping the least significant (or the one whose removal lowers the AIC or BIC most) while it is not significant, never a term inside an interaction that stays. Each column of ``\ x`` (each metric) is selected separately. **Read "Why not to trust the final model" below before using it.**
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame with a row per test made, metric by metric, in the order made, and columns:
+
+- ``metric``: The column of ``\ x``.
+- ``step``: The round of tests: each term dropped has a round of its own, the random term's rounds first; the rows of the last round (the terms that stayed) share its number.
+- ``term``: The term tested: the random term (``(1 | subject)``, or ``\ day in (day | subject)`` for the slopes), or a fixed term.
+- ``df``: Its degrees of freedom.
+- The test's columns, as ``alpha_lm()``'s: ``\ f`` and ``\ den_df`` (``\ statistic = 'f'``), ``\ chisq`` (``\ wald``), ``\ lrt`` (twice the log-likelihood ratio: the random term's tests, and ``\ lrt``, ``\ aic`` and ``\ bic``'s); with ``\ criterion = 'aic'``, ``\ aic`` (the AIC of the model without the term) and ``\ delta_aic`` (that, less the current model's AIC); with ``\ bic``, ``\ bic`` and ``\ delta_bic``. A column that doesn't apply to a row (such as ``\ f`` for the random term) is ``\ NA``.
+- ``p_value``: The test's p-value.
+- ``dropped``: ``\ yes`` for the term dropped at that step, ``\ no`` for the rows of the last round.
+
+Attributes:
+
+- ``formula``: The full model.
+- ``final_formula``: A list of the selected models' formulas, named by metric (the random term included, if it stayed; ``~ 1`` when every term was dropped).
+- ``final``: A list of the selected models' ``\ alpha_lm()`` results with ``\ by = 'onedf'`` (t-tests of the coefficients; z-tests with ``\ statistic = 'wald'``, or with random slopes fitted by maximum likelihood), named by metric. Their p-values are not valid tests (see below).
+- ``stop``: Why each metric's selection stopped, named by metric: ``\ no term above alpha``, ``\ no term lowers the criterion``, ``\ no terms left``, or ``\ only kept terms left``.
+- ``n_samples``: The samples each metric's selection used.
+- ``criterion``, ``\ statistic``, ``\ alpha``, ``\ alpha_random``, ``\ keep``, ``\ reml``: As given.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/backward_select.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1007/b97636</citation>
+        <citation type="doi">10.1007/978-3-319-19425-7</citation>
+        <citation type="doi">10.18637/jss.v082.i13</citation>
+        <citation type="doi">10.1086/593303</citation>
+        <citation type="doi">10.1111/j.1365-2656.2006.01141.x</citation>
+    </expand>
+</tool>

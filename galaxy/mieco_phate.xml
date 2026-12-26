@@ -1,0 +1,183 @@
+<tool id="mieco_phate" name="mieco phate" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>potential of Heat-diffusion for Affinity-based Trajectory Embedding (PHATE)</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco phate
+    --dm '$dm'
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if float(str($n_axes)) != 2
+        --n_axes $n_axes
+    #end if
+    #if str($n_neighbors) != ''
+        --n_neighbors $n_neighbors
+    #end if
+    #if float(str($decay)) != 40
+        --decay $decay
+    #end if
+    #if str($t) != ''
+        --t $t
+    #end if
+    #if float(str($gamma)) != 1
+        --gamma $gamma
+    #end if
+    #if str($figure.draw) == 'yes'
+        #if str($figure.groups).strip()
+            --plot.groups '$figure.groups'
+        #end if
+        #if $figure.ellipses
+            --plot.ellipses '$figure.ellipses'
+        #end if
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'axes' in str($outputs).split(',')
+        --part axes '$part_axes'
+    #end if
+    #if $outputs and 'fit' in str($outputs).split(',')
+        --part fit '$part_fit'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    #if str($figure.draw) == 'yes'
+        --plot '$figure_svg' --plot.format svg
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--dm" type="data" format="tabular,binary" label="Distances between the samples" help="A result file (moxi) of another mieco tool, or a table: square, or a row per pair of samples."/>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To make a separate ordination of each level of a column of data (each body site, say): its name, or one value per sample."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--split" type="text" optional="true" label="Split" help="To make a separate ordination of each level of a column of data (each body site, say): its name, or one value per sample. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--n_axes" type="integer" value="2" min="1" label="The number of dimensions"/>
+        <param argument="--n_neighbors" type="integer" optional="true" min="1" label="Which neighbour's distance sets how far each sample's kernel reaches" help="That of its n_neighbors-th nearest (not counting the sample itself). Empty: chosen from the data. auto uses 5, or n - 2 when that is smaller, and says which (see mieco_conditions)."/>
+        <param argument="--decay" type="float" value="40" min="0" label="How sharply the kernel falls off around that distance" help="The exponent α below.">
+            <validator type="in_range" min="0" exclude_min="true"/>
+        </param>
+        <param argument="--t" type="integer" optional="true" min="1" label="The diffusion time" help='How many steps the random walk takes. Empty: chosen from the data. auto (the default) chooses it from 1 to 98, by the knee of the von Neumann entropy (see "Diffusion time" below), and says which.'/>
+        <param argument="--gamma" type="float" value="1" min="-1" max="1" label="Gamma" help="Which distance between the walks' probabilities to use, from -1 to 1: 1 (the default) compares their logarithms (PHATE's potential distance), 0 their square roots (the Hellinger distance), and -1 the probabilities themselves."/>
+        <conditional name="figure">
+            <param name="draw" type="select" label="Draw a figure" help="As SVG.">
+                <option value="no" selected="true">No</option>
+                <option value="yes">Yes</option>
+            </param>
+            <when value="no"/>
+            <when value="yes">
+                <param name="groups" type="text" optional="true" label="Color by" help="The name of a column of the metadata. Empty: one color.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param name="ellipses" type="select" optional="true" label="Ellipses of the groups">
+                    <option value="conf">Confidence of the group's center</option>
+                    <option value="data">Spread of the samples</option>
+                </param>
+            </when>
+        </conditional>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="axes">axes</option>
+            <option value="fit">fit</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_axes" format="tabular" label="${tool.name} on ${on_string}: axes">
+            <filter>outputs and 'axes' in outputs</filter>
+        </data>
+        <data name="part_fit" format="tabular" label="${tool.name} on ${on_string}: fit">
+            <filter>outputs and 'fit' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+        <data name="figure_svg" format="svg" label="${tool.name} on ${on_string}: figure">
+            <filter>figure['draw'] == 'yes'</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="dm" value="dm.moxi" ftype="binary"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--dm "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Potential of Heat-diffusion for Affinity-based Trajectory Embedding (PHATE)
+=============================================================================
+
+Ordinates samples from their distances, for plotting beta diversity, by where a random walk among near neighbours takes each of them: samples whose walks spread alike, near and far, are placed close together. Shows trajectories, branches and gradients, such as time series and successions, in two dimensions, with much of the noise around them smoothed away (Moon et al. 2019).
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A numeric matrix with one row per sample and one column per dimension, named ``PHATE1``, ``\ PHATE2``, etc., as described in "Ordination result" below. ``\ method`` is ``\ phate``; ``\ eig`` and ``\ prop`` are ``\ NA``, as metric MDS has no eigenvalues. Then come:
+
+- ``t``: The diffusion time used.
+- ``n_neighbors``, ``\ decay``, ``\ gamma``: The settings used.
+- ``stress``: How well the plot's distances, before the coordinates were rescaled, fit the potential distances, from 0 (a perfect fit) to 1, as ``\ mds()``'s.
+- ``converged``, ``\ n_iters``: Whether the last step's fit had converged, and in how many iterations.
+- ``components``: The number of connected components of the kernel's graph. ``\ 1`` if it is connected (see below).
+- ``membership``: Each sample's component, an integer vector named by sample. Components are numbered in order of their first sample.
+- ``entropy``: With ``\ t = "auto"``, the von Neumann entropy after each number of steps from 1 to 100. ``\ plot(attr(x, 'entropy'), type = 'l')`` shows the curve; its knee is at ``\ t + 1`` (see "Diffusion time").
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/phate.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1038/s41587-019-0336-3</citation>
+    </expand>
+</tool>

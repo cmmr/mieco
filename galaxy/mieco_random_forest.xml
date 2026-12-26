@@ -1,0 +1,299 @@
+<tool id="mieco_random_forest" name="mieco random_forest" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>random forests</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco random_forest
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        --y "\$(column '$samples_data.data' $samples_data.y)"
+        #if $samples_data.folds
+            --folds "\$(column '$samples_data.data' $samples_data.folds)"
+        #end if
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        --y '$samples_data.y'
+        #if str($samples_data.folds).strip()
+            --folds '$samples_data.folds'
+        #end if
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if str($norm_options.norm) != 'percent'
+        --norm '$norm_options.norm'
+    #end if
+    #if str($norm_options.norm) in ['clr', 'log']
+        #if str($norm_options.pseudocount) != ''
+            --pseudocount $norm_options.pseudocount
+        #end if
+    #end if
+    #if float(str($n_trees)) != 500
+        --n_trees $n_trees
+    #end if
+    #if str($max_features).strip() != ''
+        --max_features $max_features
+    #end if
+    #if str($min_samples_leaf).strip() != '1'
+        --min_samples_leaf $min_samples_leaf
+    #end if
+    #if float(str($min_samples_split)) != 2
+        --min_samples_split $min_samples_split
+    #end if
+    #if str($max_depth) != ''
+        --max_depth $max_depth
+    #end if
+    #if $criterion
+        --criterion '$criterion'
+    #end if
+    #if $class_weight
+        --class_weight '$class_weight'
+    #end if
+    #if str($max_samples) != ''
+        --max_samples $max_samples
+    #end if
+    #if str($importance) != 'impurity'
+        --importance '$importance'
+    #end if
+    #if str($n_folds) != ''
+        --n_folds $n_folds
+    #end if
+    #if str($keep_forest) != 'true'
+        --keep_forest $keep_forest
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'predictions' in str($outputs).split(',')
+        --part predictions '$part_predictions'
+    #end if
+    #if $outputs and 'performance' in str($outputs).split(',')
+        --part performance '$part_performance'
+    #end if
+    #if $outputs and 'confusion' in str($outputs).split(',')
+        --part confusion '$part_confusion'
+    #end if
+    #if $outputs and 'roc' in str($outputs).split(',')
+        --part roc '$part_roc'
+    #end if
+    #if $outputs and 'pr' in str($outputs).split(',')
+        --part pr '$part_pr'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--y" type="data_column" data_ref="data" use_header_names="true" label="What to predict" help="A vector with one value per sample, or the name of a column of data."/>
+                <param argument="--folds" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Folds" help="A fold for each sample instead (any labels; each label is a fold), which overrides n_folds and seed for the folds."/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To train a forest separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--y" type="text" optional="false" label="What to predict" help="A vector with one value per sample, or the name of a column of data. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--folds" type="text" optional="true" label="Folds" help="A fold for each sample instead (any labels; each label is a fold), which overrides n_folds and seed for the folds. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--split" type="text" optional="true" label="Split" help="To train a forest separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <conditional name="norm_options">
+            <param argument="--norm" type="select" label="How to normalize each sample before growing the trees" help="Percent (relative abundances, the default), none (the values as given, for any numeric table), or one of normalize()'s other choices except chisq and the size-factor normalizations (css, tmm, rle, rle_poscounts, gmpr), which depend on the whole table.">
+                <option value="none">none</option>
+                <option value="percent" selected="true">percent: Relative Abundance</option>
+                <option value="chord">chord</option>
+                <option value="hellinger">hellinger</option>
+                <option value="binary">binary: Presence/Absence</option>
+                <option value="clr">clr: Centered Log Ratio</option>
+                <option value="rclr">rclr: Robust Centered Log Ratio</option>
+                <option value="log">log: Log Relative Abundance</option>
+            </param>
+            <when value="none"/>
+            <when value="percent"/>
+            <when value="chord"/>
+            <when value="hellinger"/>
+            <when value="binary"/>
+            <when value="clr">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="Pseudocount" help="Value added to counts to handle zeros when norm = 'clr' or log; ignored for other normalizations. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+            <when value="rclr"/>
+            <when value="log">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="Pseudocount" help="Value added to counts to handle zeros when norm = 'clr' or log; ignored for other normalizations. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--n_trees" type="integer" value="500" min="1" label="The number of trees in each forest"/>
+        <param argument="--max_features" type="text" optional="true" label="How many features each split chooses among" help="A count, a fraction of the features (below 1), sqrt, log2, or all. Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <param argument="--min_samples_leaf" type="text" value="1" optional="true" label="The fewest (distinct) samples a leaf may hold" help="Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <param argument="--min_samples_split" type="integer" value="2" min="2" label="Min samples split" help="The fewest (distinct) samples a node needs to be split; at least twice min_samples_leaf is used."/>
+        <param argument="--max_depth" type="integer" optional="true" min="1" label="The deepest a tree may grow, or nothing for no limit" help="Empty: The deepest a tree may grow, or nothing for no limit."/>
+        <param argument="--criterion" type="select" optional="true" label="The impurity to split on" help="Gini or entropy for classification; squared_error for regression. Auto (the default) chooses by y, gini for classes and squared_error for numbers, and says which (see mieco_conditions); nothing is the same.">
+            <option value="gini">gini</option>
+            <option value="entropy">entropy</option>
+            <option value="squared_error">squared_error</option>
+        </param>
+        <param argument="--class_weight" type="select" optional="true" label="Weights for the classes (classification only)" help="Nothing (equal), balanced (n / (k n_c) for a class of n_c of the n training samples, k classes), balanced_subsample (the same, computed on each tree's bootstrap sample), or a named numeric vector of weights (classes not named get 1). None: Weights for the classes (classification only): nothing (equal), balanced (n / (k n_c) for a class of n_c of the n training samples, k classes), balanced_subsample (the same, computed on each tree's bootstrap sample), or a named numeric vector of weights (classes not named get 1).">
+            <option value="balanced">balanced</option>
+            <option value="balanced_subsample">balanced_subsample</option>
+        </param>
+        <param argument="--max_samples" type="float" optional="true" min="0" label="The size of each tree's bootstrap sample" help="Nothing (as many draws as training samples), a count, or a fraction (below 1) of the training samples (of their total class weight, with class_weight). Empty: The size of each tree's bootstrap sample: nothing (as many draws as training samples), a count, or a fraction (below 1) of the training samples (of their total class weight, with class_weight).">
+            <validator type="in_range" min="0" exclude_min="true"/>
+        </param>
+        <param argument="--importance" type="select" label="Which feature importances to compute" help="Impurity (mean decrease in impurity, free), permutation (out-of-bag permutation importance), or both.">
+            <option value="impurity" selected="true">impurity</option>
+            <option value="permutation">permutation</option>
+            <option value="both">both</option>
+        </param>
+        <param argument="--n_folds" type="integer" optional="true" min="0" label="N folds" help="The number of cross-validation folds; 0 or 1 for none (out-of-bag estimates only). Empty: chosen from the data. auto uses 5, or fewer where the data have fewer: as many as the smallest class of y has samples (for numbers, as there are samples), but at least 2."/>
+        <param argument="--keep_forest" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Keep the full-data forest in the result, for predict()"/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--seed" type="integer" value="0" label="Seed" help="An integer seed for the bootstraps, the trees' feature draws, the folds and the permutations."/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="predictions">predictions</option>
+            <option value="performance">performance</option>
+            <option value="confusion">confusion</option>
+            <option value="roc">roc</option>
+            <option value="pr">pr</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_predictions" format="tabular" label="${tool.name} on ${on_string}: predictions">
+            <filter>outputs and 'predictions' in outputs</filter>
+        </data>
+        <data name="part_performance" format="tabular" label="${tool.name} on ${on_string}: performance">
+            <filter>outputs and 'performance' in outputs</filter>
+        </data>
+        <data name="part_confusion" format="tabular" label="${tool.name} on ${on_string}: confusion">
+            <filter>outputs and 'confusion' in outputs</filter>
+        </data>
+        <data name="part_roc" format="tabular" label="${tool.name} on ${on_string}: roc">
+            <filter>outputs and 'roc' in outputs</filter>
+        </data>
+        <data name="part_pr" format="tabular" label="${tool.name} on ${on_string}: pr">
+            <filter>outputs and 'pr' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="y" value="2"/>
+            </conditional>
+            <param name="n_trees" value="50"/>
+            <param name="n_folds" value="3"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--y "/>
+                <has_text text="--data "/>
+                <has_text text="--n_trees "/>
+                <has_text text="--n_folds "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Random forests
+================
+
+Grows a random forest (Breiman 2001) of classification or regression trees on a feature table: to predict each sample's class (disease or health, body site) or a number (age, a clinical score), to rank the features by importance, and to estimate how well that works, by cross-validation and out of bag. The trees are an exact port of scikit-learn's, and the workflow is q2-sample-classifier's.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A list, a mieco result of kinds ``random_forest`` and ``\ model`` (see mieco and mieco_kinds):
+
+- ``importance``: A data frame, one row per feature, sorted by the requested importance (largest first): ``\ feature``, ``\ impurity`` (the full-data forest's), ``\ impurity_cv_mean`` and ``\ impurity_cv_sd`` (over the cross-validation folds' forests; q2 reports the mean), and, with ``\ importance = 'permutation'`` or ``\ both``, ``\ permutation`` and ``\ permutation_sd``.
+- ``predictions``: A data frame, one row per sample: ``\ sample``, ``\ observed``, ``\ predicted`` (cross-validated: by the forest of the fold that held the sample out), ``\ fold``, ``\ oob_predicted``, and for classification one cross-validated probability per class (``\ prob_<class>``).
+- ``performance``: A named numeric vector. Classification: ``\ accuracy`` (cross-validated), ``\ accuracy_fold_mean``, ``\ accuracy_fold_sd`` (over folds, ``\ sd`` with divisor n, as q2), ``\ balanced_accuracy``, ``\ baseline_accuracy`` (the largest class's share), ``\ accuracy_ratio``, ``\ auc`` and ``\ auprc`` (two classes; the second class's) or ``\ auc_macro``, ``\ auc_micro``, ``\ auprc_macro`` and ``\ auprc_micro``, and ``\ oob_accuracy``. ``\ auprc`` is scikit-learn's ``\ average_precision_score()``: see "Precision and recall". Regression: ``\ mse``, ``\ r_squared``, ``\ mse_fold_mean``, ``\ mse_fold_sd``, ``\ slope``, ``\ intercept`` and ``\ r`` (of the predicted on the observed values, as q2), and ``\ oob_r_squared``. Without cross-validation, only the OOB values are not ``\ NA``.
+- ``confusion``: Classification: the observed (rows) by predicted (columns) counts, cross-validated (out of bag without cross-validation).
+- ``roc``: Classification: a data frame ``\ class``, ``\ fpr``, ``\ tpr``, ``\ threshold``: scikit-learn's ``\ roc_curve()`` of each class against the rest (only the second class with two classes), and for more than two classes q2's ``\ micro`` and ``\ macro`` averages; from the cross-validated probabilities (out of bag without cross-validation).
+- ``pr``: Classification: a data frame ``\ class``, ``\ recall``, ``\ precision``, ``\ threshold``: scikit-learn's ``\ precision_recall_curve()`` of the same classes, from threshold ``\ Inf`` (recall 0, precision 1) down to the lowest probability, one row per distinct probability, and for more than two classes the ``\ micro`` average; from the same probabilities as ``\ roc``. Its attribute ``\ prevalence`` is each curve's share of positives, a random classifier's precision.
+- ``tuning``: With a grid: a data frame of ``\ training_set`` (``\ full`` or ``\ fold <k>``), ``\ max_features``, ``\ min_samples_leaf``, ``\ oob_error`` and ``\ chosen``.
+- ``forest``: With ``\ keep_forest``: the full-data forest, for predict().
+
+Attributes: ``method`` (``\ random_forest``), ``\ type`` (``\ classification`` or ``\ regression``), ``\ n_trees``, ``\ max_features`` and ``\ min_samples_leaf`` (of the full-data forest: as chosen, with a grid), ``\ criterion``, ``\ class_weight`` and ``\ n_folds``.
+
+``plot()`` draws the importances (``\ plot_bar()``); ``\ plot_roc()``, ``\ plot_pr()`` and ``\ plot_heatmap()`` of the confusion matrix (classification), ``\ plot_scatter()`` of the predictions (regression) and ``\ plot_curve()`` of the tuning (with a grid) are also available: see random_forest_plots.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/random_forest.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1023/A:1010933404324</citation>
+        <citation type="doi">10.21105/joss.00934</citation>
+        <citation type="doi">10.1186/1471-2105-8-25</citation>
+        <citation type="doi">10.1038/nature13421</citation>
+        <citation type="doi">10.1186/s40168-023-01747-z</citation>
+        <citation type="doi">10.1016/j.patrec.2005.10.010</citation>
+        <citation type="doi">10.1145/1143844.1143874</citation>
+        <citation type="doi">10.1371/journal.pone.0118432</citation>
+    </expand>
+</tool>

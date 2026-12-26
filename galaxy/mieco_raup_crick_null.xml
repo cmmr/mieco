@@ -1,0 +1,109 @@
+<tool id="mieco_raup_crick_null" name="mieco raup_crick_null" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Raup-Crick Dissimilarity from Null Communities</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco raup_crick_null
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if float(str($n_draws)) != 999
+        --n_draws $n_draws
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'matrix' in str($outputs).split(',')
+        --part matrix '$part_matrix'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <param argument="--n_draws" type="integer" value="999" min="1" label="The number of null tables (one null community per sample)"/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the shuffles"/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="matrix">matrix: the distances as a square table</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_matrix" format="tabular" label="${tool.name} on ${on_string}: matrix">
+            <filter>outputs and 'matrix' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <param name="n_draws" value="19"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--n_draws "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Raup-Crick Dissimilarity from Null Communities
+================================================
+
+Whether two samples share fewer (or more) individuals or taxa than communities assembled at random from the regional pool. Removes the effect of differences in richness from beta diversity (Chase et al. 2011).
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A distance matrix (class ``c("mieco", "dist")``, a mieco result of kind ``\ dist``) with ``\ method`` ``\ raup_crick_bray`` or ``\ raup_crick_null``, and attributes:
+
+- ``raup_crick_bray()``: ``\ bray``, the observed Bray-Curtis dissimilarities, one per element of the distance matrix, in the same order; and ``\ n_draws``. RC_(bray) is in -1 .. 1.
+- ``raup_crick_null()``: ``\ shared``, the observed numbers of shared taxa; and ``\ n_draws``. Values are in 1/(n\_(draws) + 1) .. 1.
+
+A pair with an empty sample is ``NA``.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+**Not offered here**
+
+- ``pairs``: Every pair of samples is computed.
+
+The function's own page: https://cmmr.github.io/mieco/reference/raup_crick_bray.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1890/ES10-00117.1</citation>
+        <citation type="doi">10.1038/ismej.2013.93</citation>
+        <citation type="doi">10.1038/s41467-020-18560-z</citation>
+    </expand>
+</tool>

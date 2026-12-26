@@ -1,0 +1,259 @@
+<tool id="mieco_splsda" name="mieco splsda" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Sparse Partial Least Squares Discriminant Analysis (sPLS-DA)</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco splsda
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        --groups "\$(column '$samples_data.data' $samples_data.groups)"
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        --groups '$samples_data.groups'
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if str($n_features).strip() != '10'
+        --n_features $n_features
+    #end if
+    #if str($norm_options.norm) != 'none'
+        --norm '$norm_options.norm'
+    #end if
+    #if str($norm_options.norm) in ['clr', 'log']
+        #if str($norm_options.pseudocount) != ''
+            --pseudocount $norm_options.pseudocount
+        #end if
+    #end if
+    #if str($scale) != 'true'
+        --scale $scale
+    #end if
+    #if float(str($n_axes)) != 2
+        --n_axes $n_axes
+    #end if
+    #if float(str($advanced.max_iters)) != 500
+        --max_iters $advanced.max_iters
+    #end if
+    #if float(str($advanced.tol)) != 1e-06
+        --tol $advanced.tol
+    #end if
+    #if str($figure.draw) == 'yes'
+        #if str($figure.groups).strip()
+            --plot.groups '$figure.groups'
+        #end if
+        #if $figure.ellipses
+            --plot.ellipses '$figure.ellipses'
+        #end if
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'axes' in str($outputs).split(',')
+        --part axes '$part_axes'
+    #end if
+    #if $outputs and 'loadings' in str($outputs).split(',')
+        --part loadings '$part_loadings'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    #if str($figure.draw) == 'yes'
+        --plot '$figure_svg' --plot.format svg
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" label="The known group of each sample" help="A vector or factor with one value per sample, matched to the samples in counts by name when both are named, else in the same order."/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To make a separate ordination of each level of a column of data (each body site, say): its name, or one value per sample."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--groups" type="text" optional="false" label="The known group of each sample" help="A vector or factor with one value per sample, matched to the samples in counts by name when both are named, else in the same order. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--split" type="text" optional="true" label="Split" help="To make a separate ordination of each level of a column of data (each body site, say): its name, or one value per sample. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--n_features" type="text" value="10" optional="true" label="The number of features each component keeps (mixOmics' keepX)" help="One whole number for every component, or one per component. Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <conditional name="norm_options">
+            <param argument="--norm" type="select" label="Normalize the incoming counts">
+                <option value="none" selected="true">none</option>
+                <option value="percent">percent: Relative Abundance</option>
+                <option value="chord">chord</option>
+                <option value="hellinger">hellinger</option>
+                <option value="binary">binary: Presence/Absence</option>
+                <option value="clr">clr: Centered Log Ratio</option>
+                <option value="rclr">rclr: Robust Centered Log Ratio</option>
+                <option value="log">log: Log Relative Abundance</option>
+                <option value="chisq">chisq: Chi-Square</option>
+                <option value="css">css: Cumulative Sum Scaling</option>
+                <option value="tmm">tmm: Trimmed Mean of M-values</option>
+                <option value="rle">rle: Relative Log Expression</option>
+                <option value="rle_poscounts">rle_poscounts: Relative Log Expression (poscounts)</option>
+                <option value="gmpr">gmpr: Geometric Mean of Pairwise Ratios</option>
+            </param>
+            <when value="none"/>
+            <when value="percent"/>
+            <when value="chord"/>
+            <when value="hellinger"/>
+            <when value="binary"/>
+            <when value="clr">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="Pseudocount" help="Value added to counts to handle zeros when norm = 'clr' or log; ignored for other normalizations. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+            <when value="rclr"/>
+            <when value="log">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="Pseudocount" help="Value added to counts to handle zeros when norm = 'clr' or log; ignored for other normalizations. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+            <when value="chisq"/>
+            <when value="css"/>
+            <when value="tmm"/>
+            <when value="rle"/>
+            <when value="rle_poscounts"/>
+            <when value="gmpr"/>
+        </conditional>
+        <param argument="--scale" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Scale" help="Scale each feature to unit variance (after norm, before the analysis), and each column of the dummy matrix too, as scikit-learn's PLSRegression(scale = True) and mixOmics::plsda(scale = yes) do, so that every feature has equal weight."/>
+        <param argument="--n_axes" type="integer" value="2" min="1" label="The number of components to return"/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--max_iters" type="integer" value="500" min="1" label="Max iters" help="The most iterations to run for each component (mixOmics' max.iter, which allows one more)."/>
+            <param argument="--tol" type="float" value="1e-06" min="0" label="Tol" help="The iterations for a component stop once the squared change in its (unit-length) weights is below tol (mixOmics' tol).">
+                <validator type="in_range" min="0" exclude_min="true"/>
+            </param>
+        </section>
+        <conditional name="figure">
+            <param name="draw" type="select" label="Draw a figure" help="As SVG.">
+                <option value="no" selected="true">No</option>
+                <option value="yes">Yes</option>
+            </param>
+            <when value="no"/>
+            <when value="yes">
+                <param name="groups" type="text" optional="true" label="Color by" help="The name of a column of the metadata. Empty: one color.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param name="ellipses" type="select" optional="true" label="Ellipses of the groups">
+                    <option value="conf">Confidence of the group's center</option>
+                    <option value="data">Spread of the samples</option>
+                </param>
+            </when>
+        </conditional>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="axes">axes</option>
+            <option value="loadings">loadings</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_axes" format="tabular" label="${tool.name} on ${on_string}: axes">
+            <filter>outputs and 'axes' in outputs</filter>
+        </data>
+        <data name="part_loadings" format="tabular" label="${tool.name} on ${on_string}: loadings">
+            <filter>outputs and 'loadings' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+        <data name="figure_svg" format="svg" label="${tool.name} on ${on_string}: figure">
+            <filter>figure['draw'] == 'yes'</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="groups" value="2"/>
+            </conditional>
+            <param name="n_features" value="5"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--groups "/>
+                <has_text text="--data "/>
+                <has_text text="--n_features "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Sparse Partial Least Squares Discriminant Analysis (sPLS-DA)
+==============================================================
+
+Supervised ordination that selects features: the components of a (normalized) count table that best separate known groups, each built from a chosen number of features only. Sparse PLS-DA (Lê Cao et al. 2011) is ``plsda()`` with an L1 penalty on each component's feature weights, so the features it keeps are the ones that discriminate the groups. Gives the same results as ``\ mixOmics::splsda()``, computed straight from sparse input without forming any dense table.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A numeric matrix with one row per sample and one column per component, named ``sPLSDA1``, ``\ sPLSDA2``, etc.: a mieco result of kinds ``\ splsda``, ``\ model`` (for ``\ predict()``; see **Predictions**) and ``\ ord`` (see "Ordination result" below, and mieco_kinds). The values are the X scores (``\ mixOmics``' ``\ variates$X``). Attributes, as ``\ plsda()``'s:
+
+- ``method``: ``\ splsda``.
+- ``eig``, ``\ prop``, ``\ trace``: the variance of the table each component explains, its proportion of the total (``\ mixOmics``' ``\ prop_expl_var$X``), and the total, as for ``\ plsda()``.
+- ``loadings``: the X loadings (one row per feature, one column per component). They are not sparse.
+- ``weights``: the X weights, unit-length columns that are zero except for the features each component keeps (``\ mixOmics``' ``\ loadings$X``).
+- ``y_loadings``, ``\ vip``, ``\ groups``, ``\ centroids``: as for ``\ plsda()``.
+
+Then:
+
+- ``selected``: a list with one element per component: the features it keeps (names, or positions when the features have no names), ordered by decreasing absolute weight (``\ mixOmics::selectVar()``).
+- ``n_iters``: the iterations run for each component.
+- ``center``, ``\ scale``: each feature's mean and standard deviation in the normalized table (``\ scale`` only with ``\ scale = yes``; 0 for constant features), and ``\ norm`` and ``\ pseudocount``: the normalization. These are what ``\ predict()`` needs to place new samples.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/splsda.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1186/1471-2105-12-253</citation>
+    </expand>
+</tool>

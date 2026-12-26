@@ -1,0 +1,161 @@
+<tool id="mieco_assoc_network" name="mieco assoc_network" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Association Network</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco assoc_network
+    --x '$x'
+    #if str($threshold).strip()
+        --threshold '$threshold'
+    #end if
+    #if str($alpha) != ''
+        --alpha $alpha
+    #end if
+    #if str($p_adjust) != 'BH'
+        --p_adjust '$p_adjust'
+    #end if
+    #if str($sign) != 'signed'
+        --sign '$sign'
+    #end if
+    #if str($clusters) != 'greedy'
+        --clusters '$clusters'
+    #end if
+    #if $hubs and str($hubs) != 'eigenvector'
+        --hubs
+        #for $one in str($hubs).split(',')
+            '$one'
+        #end for
+    #end if
+    #if float(str($hub_quantile)) != 0.95
+        --hub_quantile $hub_quantile
+    #end if
+    #if str($weighted_degree) != 'false'
+        --weighted_degree $weighted_degree
+    #end if
+    #if str($role_cutoffs).strip() != '2.5 0.62'
+        --role_cutoffs $role_cutoffs
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'edges' in str($outputs).split(',')
+        --part edges '$part_edges'
+    #end if
+    #if $outputs and 'global' in str($outputs).split(',')
+        --part global '$part_global'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--x" type="data" format="tabular,binary" label="Associations between features" help="A result of sparcc() or rho_p() (or of feature_assoc() with a similarity), or a symmetric matrix of correlations with 1 on the diagonal, such as from stats::cor()."/>
+        <param argument="--threshold" type="text" optional="true" label="Threshold" help="An edge needs an association of at least this in absolute value (|r| ≥ threshold). Or one of: rmt.">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--alpha" type="float" optional="true" min="0" max="1" label="Also make edges only of pairs whose adjusted p-value is at most this" help="Empty: nothing (the default) for no p-value filter.">
+            <validator type="in_range" min="0" exclude_min="true" max="1"/>
+        </param>
+        <param argument="--p_adjust" type="select" label="How to adjust the p-values for testing every pair" help="One of stats::p.adjust.methods.">
+            <option value="holm">holm</option>
+            <option value="hochberg">hochberg</option>
+            <option value="hommel">hommel</option>
+            <option value="bonferroni">bonferroni</option>
+            <option value="BH" selected="true">BH</option>
+            <option value="BY">BY</option>
+            <option value="fdr">fdr</option>
+            <option value="none">none</option>
+        </param>
+        <param argument="--sign" type="select" label="Sign" help="How an edge's association r becomes its length (a dissimilarity d) and weight (a similarity s = 1 - d): signed (the default): d = √((1 - r)/2), so that negative associations make long, weak edges; unsigned: d = √(1 - r^2), so that strong negative associations make short, strong edges; positive: as signed, with the negative edges left out.">
+            <option value="signed" selected="true">signed</option>
+            <option value="unsigned">unsigned</option>
+            <option value="positive">positive</option>
+        </param>
+        <param argument="--clusters" type="select" label="How to find clusters" help="Greedy (the default), fast greedy modularity optimisation (Clauset et al. 2004) on the edge weights s, or none.">
+            <option value="greedy" selected="true">greedy</option>
+            <option value="none">none</option>
+        </param>
+        <param argument="--hubs" type="select" multiple="true" label="Which centralities make a hub" help="One or more of degree, betweenness, closeness and eigenvector.">
+            <option value="degree">degree</option>
+            <option value="betweenness">betweenness</option>
+            <option value="closeness">closeness</option>
+            <option value="eigenvector" selected="true">eigenvector</option>
+        </param>
+        <param argument="--hub_quantile" type="float" value="0.95" min="0" max="1" label="The quantile a hub must be above"/>
+        <param argument="--weighted_degree" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Weighted degree" help="If yes, a node's degree is the sum of its edges' weights s rather than their number, and so are the links counted for its Zi-Pi role."/>
+        <param argument="--role_cutoffs" type="text" value="2.5 0.62" optional="true" label="The two cutoffs of the Zi-Pi roles" help="A node is a hub when its within-module degree z-score is above the first, and a connector (or network hub) when its participation coefficient is above the second. Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="edges">edges</option>
+            <option value="global">global</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_edges" format="tabular" label="${tool.name} on ${on_string}: edges">
+            <filter>outputs and 'edges' in outputs</filter>
+        </data>
+        <data name="part_global" format="tabular" label="${tool.name} on ${on_string}: global">
+            <filter>outputs and 'global' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="x" value="assoc.moxi" ftype="binary"/>
+            <param name="threshold" value="0.4"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--x "/>
+                <has_text text="--threshold "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Association Network
+=====================
+
+Makes a network of the features from their associations, such as ``sparcc()`` correlations: an edge joins two features whose association is strong (and significant) enough. Then measures each feature's centrality, finds the hubs and clusters, and summarises the whole network, as NetCoMi's ``\ netConstruct()`` and ``\ netAnalyze()`` do.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A list, a mieco result of kind ``network`` (see mieco and mieco_kinds):
+
+- ``edges``: a data frame, one row per edge, with ``\ from`` and ``\ to`` (the two features, ``\ from`` first in the input table), ``\ association`` (r), ``\ similarity`` (s, the edge's weight), ``\ distance`` (d, its length), ``\ sign`` (``\ 1`` or ``-1``), and ``\ p_value`` and ``\ p_adjusted`` when ``\ x`` has p-values. Ordered by ``\ from``, then ``\ to``.
+- ``nodes``: a data frame, one row per feature (in the input table's order), with ``\ feature``, ``\ degree``, ``\ betweenness``, ``\ closeness``, ``\ eigenvector`` (computed on the largest connected component: 0 for nodes outside it), ``\ cluster`` (an integer, ``\ 0`` for a feature alone in its cluster, as every feature without edges is), ``\ within_module`` (Zi), ``\ participation`` (Pi) and ``\ role`` (a factor: ``\ peripheral``, ``\ connector``, ``\ module_hub`` or ``\ network_hub``; see **Roles**), ``\ hub`` (logical) and ``\ in_lcc`` (logical: whether it is in the largest connected component).
+- ``global``: a named numeric vector of the whole network's properties: ``\ n_nodes``, ``\ n_edges``, ``\ density``, ``\ positive_fraction``, ``\ n_components``, ``\ lcc_size``, ``\ average_dissimilarity``, ``\ average_path_length``, ``\ clustering_coefficient``, ``\ modularity`` and ``\ natural_connectivity`` (see **Details**).
+
+Attributes: ``method`` (the method that made ``\ x``, such as ``\ sparcc``; absent for a matrix), ``\ n_samples`` (when ``\ x`` has it), ``\ threshold`` (the cutoff used), ``\ rmt`` (with ``\ threshold = "rmt"``: the ``\ assoc_rmt()`` scan that chose it), ``\ alpha`` and ``\ p_adjust`` (when used), ``\ sign``, ``\ hubs`` and ``\ hub_quantile`` (which define the ``\ hub`` column), and ``\ role_cutoffs`` (which define the ``\ role`` column). Its title is "Association Network of" the title of ``\ x``.
+
+The table gives the ``nodes`` table; ``\ plot()`` draws the network (``\ plot_network()``), and ``\ plot_scatter()`` the Zi-Pi plot of the nodes' roles when the network has them (see network_plots). ``\ assoc_network_robustness()`` and ``\ assoc_network_vulnerability()`` measure how well it withstands the loss of features.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/assoc_network.html
+    ]]></help>
+    <expand macro="citations">
+    </expand>
+</tool>

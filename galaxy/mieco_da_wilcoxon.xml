@@ -1,0 +1,256 @@
+<tool id="mieco_da_wilcoxon" name="mieco da_wilcoxon" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Wilcoxon Rank-Sum Test</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco da_wilcoxon
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        --groups "\$(column '$samples_data.data' $samples_data.groups)"
+        #if $samples_data.subjects
+            --subjects "\$(column '$samples_data.data' $samples_data.subjects)"
+        #end if
+        #if $samples_data.strata
+            --strata "\$(column '$samples_data.data' $samples_data.strata)"
+        #end if
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        --groups '$samples_data.groups'
+        #if str($samples_data.subjects).strip()
+            --subjects '$samples_data.subjects'
+        #end if
+        #if str($samples_data.strata).strip()
+            --strata '$samples_data.strata'
+        #end if
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if str($contrast).strip()
+        --contrast
+        #for $word in [w.strip() for w in str($contrast).replace('__cn__', '\n').splitlines() if w.strip()]
+            '$word'
+        #end for
+    #end if
+    #if str($norm) != 'clr'
+        --norm '$norm'
+    #end if
+    #if str($pseudocount) != ''
+        --pseudocount $pseudocount
+    #end if
+    #if $zeros
+        --zeros '$zeros'
+    #end if
+    #if str($gfc_probs).strip() != ''
+        --gfc_probs $gfc_probs
+    #end if
+    #if float(str($alpha)) != 0.05
+        --alpha $alpha
+    #end if
+    #if str($p_adjust) != 'BH'
+        --p_adjust '$p_adjust'
+    #end if
+    #if str($advanced.strata_method) != 'coin'
+        --strata_method '$advanced.strata_method'
+    #end if
+    #if str($advanced.split_adjust) != 'all'
+        --split_adjust '$advanced.split_adjust'
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" label="The grouping to compare" help="The name of a column of data, or a vector with one value per sample."/>
+                <param argument="--subjects" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Subjects" help="For a paired test (before and after, two body sites of one person, twins), each sample's subject: the name of a column of data, or a vector with one value per sample, by the same rule as groups."/>
+                <param argument="--strata" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Strata" help="For a stratified (blocked) test, each sample's stratum (study, batch, country), as subjects: each feature is ranked within each stratum, and the strata's statistics combined, so that a difference between studies can't pass for a difference between groups, as in the meta-analyses of Wirbel et al. (2019). Not with subjects."/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To run the method separately within each level of a column of data (each body site, say): its name, or one value per sample, as groups."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--groups" type="text" optional="false" label="The grouping to compare" help="The name of a column of data, or a vector with one value per sample. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--subjects" type="text" optional="true" label="Subjects" help="For a paired test (before and after, two body sites of one person, twins), each sample's subject: the name of a column of data, or a vector with one value per sample, by the same rule as groups. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--strata" type="text" optional="true" label="Strata" help="For a stratified (blocked) test, each sample's stratum (study, batch, country), as subjects: each feature is ranked within each stratum, and the strata's statistics combined, so that a difference between studies can't pass for a difference between groups, as in the meta-analyses of Wirbel et al. (2019). Not with subjects. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--split" type="text" optional="true" label="Split" help="To run the method separately within each level of a column of data (each body site, say): its name, or one value per sample, as groups. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--contrast" type="text" area="true" optional="true" label="Contrast" help="Which samples to compare, as c(treatment, reference), two values of groups. One per line.">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--norm" type="select" label="How to transform each sample before testing" help='Clr (the default), log (log relative abundance, "log-TSS"), rclr, percent (relative abundance, "TSS"), a library-size normalization (css, tmm, rle, rle_poscounts or gmpr; see size_factors()), or any other choice of normalize() but chisq.'>
+            <option value="none">none</option>
+            <option value="percent">percent: Relative Abundance</option>
+            <option value="chord">chord</option>
+            <option value="hellinger">hellinger</option>
+            <option value="binary">binary: Presence/Absence</option>
+            <option value="clr" selected="true">clr: Centered Log Ratio</option>
+            <option value="rclr">rclr: Robust Centered Log Ratio</option>
+            <option value="log">log: Log Relative Abundance</option>
+            <option value="css">css: Cumulative Sum Scaling</option>
+            <option value="tmm">tmm: Trimmed Mean of M-values</option>
+            <option value="rle">rle: Relative Log Expression</option>
+            <option value="rle_poscounts">rle_poscounts: Relative Log Expression (poscounts)</option>
+            <option value="gmpr">gmpr: Geometric Mean of Pairwise Ratios</option>
+        </param>
+        <param argument="--pseudocount" type="float" optional="true" min="0" label="For norm = 'clr' or log" help="The value added to every abundance before taking logs. Only with norm: clr or log, and not with zeros. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+            <validator type="in_range" min="0" exclude_min="true"/>
+        </param>
+        <param argument="--zeros" type="select" optional="true" label="A zero replacement to use instead of a pseudocount" help="The name of a method of replace_zeros() (mult, czm, gbm, sq or bl; flexible matching). None: Default: nothing (no replacement).">
+            <option value="mult">Multiplicative Replacement</option>
+            <option value="czm">Count Zero Multiplicative</option>
+            <option value="gbm">Geometric Bayesian-Multiplicative</option>
+            <option value="sq">Square-Root Bayesian-Multiplicative</option>
+            <option value="bl">Bayes-Laplace Bayesian-Multiplicative</option>
+        </param>
+        <param argument="--gfc_probs" type="text" optional="true" label="Gfc probs" help="The quantiles of the generalized fold change (gfc), probabilities from 0 to 1. Empty: 0.1, 0.15, ..., 0.9. Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <param argument="--alpha" type="float" value="0.05" min="0" max="1" label="The significance level of the adjusted p-values" help="Reject is p_adjusted &lt;= alpha.">
+            <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
+        </param>
+        <param argument="--p_adjust" type="select" label="P adjust" help="How to adjust the p-values for testing every feature (separately for each covariate or term, in da_lm(), and for each of its model means and pairs): any method of stats::p.adjust() (BH, the default, as mieco's other DA methods and the benchmarks below; holm, hochberg, hommel, bonferroni, BY, fdr, none).">
+            <option value="holm">holm</option>
+            <option value="hochberg">hochberg</option>
+            <option value="hommel">hommel</option>
+            <option value="bonferroni">bonferroni</option>
+            <option value="BH" selected="true">BH</option>
+            <option value="BY">BY</option>
+            <option value="fdr">fdr</option>
+            <option value="none">none</option>
+        </param>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--strata_method" type="select" label="With strata" help="Which stratified test, as alpha_wilcoxon()'s: coin (the default; coin's wilcox_test(y ~ g | stratum), as Wirbel et al. 2019), within (ranks within strata) or van_elteren (ranks within strata, weighted by 1 / (N_b + 1)). Only with strata.">
+                <option value="coin" selected="true">coin</option>
+                <option value="within">within</option>
+                <option value="van_elteren">van_elteren</option>
+            </param>
+            <param argument="--split_adjust" type="select" label="With split" help="All (the default) adjusts the p-values by p_adjust over the features of all the levels together, level within each level alone. Only with split.">
+                <option value="all" selected="true">all</option>
+                <option value="level">level</option>
+            </param>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="groups" value="2"/>
+            </conditional>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--groups "/>
+                <has_text text="--data "/>
+            </assert_command>
+        </test>
+        <test expect_num_outputs="1">
+            <param name="counts" value="study.biom" ftype="biom1"/>
+            <conditional name="samples_data">
+                <param name="source" value="study"/>
+                <param name="data" value="study.biom" ftype="biom1"/>
+                <param name="groups" value="diet"/>
+            </conditional>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_text text="Bacteroides"/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
+    <help><![CDATA[
+Wilcoxon Rank-Sum Test
+========================
+
+Tests each feature of a normalized count table for differential abundance with a classical test: Wilcoxon's rank-sum test (``da_wilcoxon()``), Welch's t-test (``\ da_ttest()``), or a linear model (``\ da_lm()``), with the p-values adjusted for testing every feature. Each gives, feature by feature, the results of base R's ``\ stats::wilcox.test()``, ``\ stats::t.test()`` or ``\ stats::lm()``, computed in parallel C from a sparse table without a dense copy. They are ``\ alpha_wilcoxon()``, ``\ alpha_ttest()`` and ``\ alpha_lm()`` run on every feature's transformed values: the same code, so ``\ da_lm()`` also takes a random intercept, ``(1 | subject)``, or random slopes, ``(day | subject)``, F-tests of whole terms (``\ by``), and each feature's model means and pairwise comparisons (``\ pairwise``, ``\ at``, ``\ trend``).
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame with a row per feature (``da_lm()``: per feature and covariate, or term), in the order of ``\ counts``, of kind ``\ c("da_wilcoxon", "da", "features")``, ``\ c("da_ttest", "da", "features")`` or ``\ c("da_lm", "da", "features")`` (see mieco_kinds), whose plots are described in da_ttest_plots. Every result starts with ``\ feature`` (the feature's name, or its index as text) and ends with ``\ p_value``, ``\ p_adjusted`` (adjusted with ``\ p_adjust``), and ``\ reject`` (``\ p_adjusted <= alpha``; ``\ no`` where ``\ NaN``). In between:
+
+- ``da_wilcoxon()``: ``\ w``, Wilcoxon's W (``\ wilcox.test()``'s statistic: the treatment's rank sum minus its smallest possible value); ``\ auc``, W / (n_1 n_2), the probability that a treatment sample's value is above a reference sample's (ties count half); ``\ median_diff``, the treatment's median minus the reference's; ``\ gfc``, the generalized fold change (see **Generalized fold change**); and ``\ mean``, the mean of both groups' values. With ``\ strata``, ``\ w`` is the stratified test's statistic (see ``\ strata_method``), followed by its ``\ z``, and ``\ auc`` is within strata (the strata's U summed, over their n_1 n_2 summed). With ``\ subjects``: ``\ v``, Wilcoxon's signed rank statistic V (the sum of the ranks of the absolute differences that are positive); ``\ median_diff``, the median of the differences; ``\ gfc``; ``\ mean``.
+- ``da_ttest()``: ``\ diff``, the treatment's mean minus the reference's; ``\ ci_lower``, ``\ ci_upper``, its confidence interval; ``\ t``; ``\ dof``, the degrees of freedom (Welch-Satterthwaite's, or n_1 + n_2 - 2); ``\ pooled_sd``, the pooled within-group standard deviation; and ``\ mean``, the mean of both groups' values. With ``\ subjects``: ``\ diff`` is the mean difference, ``\ dof`` is n - 1, and ``\ sd_diff``, the differences' standard deviation, replaces ``\ pooled_sd``.
+- ``da_lm()``: by ``\ onedf``, ``\ covariate``, the design column (``(Intercept)`` first, then as ``\ stats::model.matrix()`` names them); ``\ estimate``, its coefficient; ``\ se``; ``\ t``; for mixed models ``\ dof`` (Satterthwaite's degrees of freedom, or with random slopes Kenward-Roger's, which differ by coefficient); and ``\ ci_lower``, ``\ ci_upper``. Coefficients that can't be estimated (an aliased column, as ``\ lm()``'s ``\ NA``) are ``\ NaN``. By ``\ margin``, ``\ terms`` or ``\ joint``, ``\ term`` (for ``\ joint``, the terms tested, such as ``\ group + group:splines::ns(day, 3)``), ``\ df``, ``\ sum_sq``, ``\ mean_sq``, ``\ f`` (the F statistic), ``\ den_df`` (its denominator degrees of freedom); by ``\ overall``, ``\ df``, ``\ den_df`` and ``\ f``. Unlike ``\ alpha_lm()``, ``\ terms`` has no ``\ Residuals`` rows: their degrees of freedom and standard deviation are the ``\ dof`` and ``\ resid_sd`` attributes. By ``\ random``, as ``\ alpha_lm()``'s without its ``<none>`` rows (the model's own likelihood is in the attributes): ``\ term`` (the random term removed or reduced), ``\ n_params``, ``\ log_lik``, ``\ aic`` (of the reduced model), ``\ lrt``, ``\ df``. With ``\ statistic = 'lrt'``, the tests of fixed terms have the same columns (of the model each test compares against); with ``\ statistic = 'wald'``, ``\ term``, ``\ df``, ``\ chisq`` (by ``\ overall``, no ``\ term``), and by ``\ onedf`` ``\ z`` replaces ``\ t``, with no ``\ dof``. With ``\ pairwise = yes``, the ``\ pairwise`` attribute has ``\ alpha_lm()``'s pairs for each feature: ``\ feature``, a column per variable that ``\ at`` sets, ``\ group1``, ``\ group2``, ``\ estimate`` (the difference between the two levels' model means, or slopes with ``\ trend``, in the units of ``\ norm``), ``\ se``, ``\ dof``, ``\ t``, ``\ ci_lower``, ``\ ci_upper``, ``\ cohen_d``, ``\ p_value``, then ``\ p_adjusted`` (adjusted over the features, for each pair at each ``\ at`` value) and ``\ reject``. With ``\ pairwise``, ``\ at`` or ``\ trend``, the ``\ means`` attribute has ``\ feature``, the ``\ at`` columns, ``\ group`` (each level of the term of interest, when categorical), ``\ estimate`` (the model mean, or slope), ``\ se``, ``\ dof``, ``\ t``, ``\ ci_lower``, ``\ ci_upper``, ``\ p_value``, ``\ p_adjusted`` (over the features, for each mean) and ``\ reject``. Rows are by feature, then pair or mean. With ``\ statistic = 'wald'``, ``\ z`` replaces ``\ t``, with no ``\ dof``. These tables are plain data frames: ``\ da_table()`` and the plots read the main table only.
+
+Effects are differences in the units of ``norm``: of natural logs for ``\ clr``, ``\ rclr`` and ``\ log`` (log fold changes; ``\ clr`` and ``\ rclr`` relative to each sample's geometric mean), of proportions for ``\ percent``.
+
+Attributes: ``method`` (the function's name), ``\ norm``, ``\ pseudocount``, ``\ alpha``, ``\ p_adjust``, ``\ log_base`` (``\ exp(1)`` for the log norms, ``\ NA`` otherwise), and for ``\ da_wilcoxon()`` and ``\ da_ttest()``: ``\ contrast`` (the treatment and reference groups; the reference is ``\ NA`` when all other samples were pooled) and ``\ n`` (the number of samples on each side; with ``\ subjects``, of pairs), ``\ paired`` (``\ yes`` with ``\ subjects``) and ``\ strata_method`` (with ``\ strata``); ``\ da_wilcoxon()``: ``\ gfc_probs``; ``\ da_ttest()`` and ``\ da_lm()``: ``\ conf_level``; ``\ da_ttest()``: ``\ var_equal``; ``\ da_lm()``: ``\ formula``, ``\ term`` (the term of interest: the ``\ term`` argument, or the variable of ``\ groups``; ``\ nothing`` with ``\ formula`` and no ``\ term``), ``\ by``, ``\ statistic`` (when not ``\ f``, nor ``\ by = 'random'``), ``\ mu`` and ``\ alternative`` (when not ``\ 0`` and ``\ two.sided``), ``\ trend``, ``\ means`` and ``\ pairwise`` (above), ``\ design`` (the model matrix), and per feature (named by feature): ``\ dof`` (the residual degrees of freedom; linear models), ``\ mean`` (the mean of its transformed values) and ``\ resid_sd`` (the residual standard deviation, ``\ sigma()`` of its ``\ lm()`` or ``\ lmer()``), ``\ log_lik``, ``\ n_params``, ``\ aic`` and ``\ bic`` (as ``\ alpha_lm()``'s: ``\ logLik()``, its parameters, ``\ AIC()`` and ``\ BIC()`` of the feature's ``\ lm()`` or ``\ lmer()``); for mixed models also ``\ reml`` (``\ yes`` for REML fits), ``\ random`` (the subjects' variable) and per feature ``\ random_sd`` (the random intercept's standard deviation), or with random slopes ``\ random_effects`` (a data frame as ``\ alpha_lm()``'s, with a ``\ feature`` column).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/da_wilcoxon.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1038/s41591-019-0406-6</citation>
+        <citation type="doi">10.1186/s13059-021-02306-1</citation>
+        <citation type="doi">10.1186/s13059-024-03390-9</citation>
+        <citation type="doi">10.1093/bib/bbaf130</citation>
+    </expand>
+</tool>

@@ -1,0 +1,240 @@
+<tool id="mieco_maaslin2" name="mieco maaslin2" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Multivariable Association with Linear Models (MaAsLin 2)</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco maaslin2
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if str($samples_data.formula).strip()
+            --formula '$samples_data.formula'
+        #end if
+        #if $samples_data.groups
+            --groups "\$(column '$samples_data.data' $samples_data.groups)"
+        #end if
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.formula).strip()
+            --formula '$samples_data.formula'
+        #end if
+        #if str($samples_data.groups).strip()
+            --groups '$samples_data.groups'
+        #end if
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if str($term).strip()
+        --term '$term'
+    #end if
+    #if $zeros
+        --zeros '$zeros'
+    #end if
+    #if str($norm) != 'percent'
+        --norm '$norm'
+    #end if
+    #if str($transform) != 'log'
+        --transform '$transform'
+    #end if
+    #if str($analysis_method) != 'lm'
+        --analysis_method '$analysis_method'
+    #end if
+    #if float(str($min_abundance)) != 0
+        --min_abundance $min_abundance
+    #end if
+    #if float(str($min_prevalence)) != 0.1
+        --min_prevalence $min_prevalence
+    #end if
+    #if float(str($min_variance)) != 0
+        --min_variance $min_variance
+    #end if
+    #if str($standardize) != 'true'
+        --standardize $standardize
+    #end if
+    #if float(str($alpha)) != 0.05
+        --alpha $alpha
+    #end if
+    #if str($p_adjust) != 'BH'
+        --p_adjust '$p_adjust'
+    #end if
+    #if str($advanced.split_adjust) != 'all'
+        --split_adjust '$advanced.split_adjust'
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--formula" type="text" optional="true" label="Formula" help="The model, a one-sided formula over the columns of data, such as ~ status + age, or the same as a string. Columns by their names, as in ~ diet * day; names with spaces between backticks.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="One variable, as the whole model ~ groups" help="The name of a column of data, or a vector with one value per sample. Not with formula."/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To run the method separately within each level of a column of data (each body site, say): its name, or one value per sample, as groups."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--formula" type="text" optional="true" label="Formula" help="The model, a one-sided formula over the columns of data, such as ~ status + age, or the same as a string. Columns by their names, as in ~ diet * day; names with spaces between backticks.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--groups" type="text" optional="true" label="One variable, as the whole model ~ groups" help="The name of a column of data, or a vector with one value per sample. Not with formula. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--split" type="text" optional="true" label="Split" help="To run the method separately within each level of a column of data (each body site, say): its name, or one value per sample, as groups. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--term" type="text" optional="true" label="Term" help="With formula, the name of its term of interest (a fixed effect; the one plot() shows by default).">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--zeros" type="select" optional="true" label="Zeros" help="A zero replacement to use instead of the transform's own handling of zeros (half the feature's smallest non-zero proportion): the name of a method of replace_zeros() (mult, czm, gbm, sq or bl; flexible matching). None: Default: nothing (no replacement).">
+            <option value="mult">Multiplicative Replacement</option>
+            <option value="czm">Count Zero Multiplicative</option>
+            <option value="gbm">Geometric Bayesian-Multiplicative</option>
+            <option value="sq">Square-Root Bayesian-Multiplicative</option>
+            <option value="bl">Bayes-Laplace Bayesian-Multiplicative</option>
+        </param>
+        <param argument="--norm" type="select" label="How the kept features are normalized (MaAsLin 2's normalization)" help="Percent (the default; each sample's values divided by its total over the kept features, MaAsLin 2's TSS), clr (MaAsLin 2's CLR: ln(x + 1) minus its mean over the sample's kept features), css (MaAsLin 2's CSS: metagenomeSeq's cumulative-sum scaling, with cumNormStat()'s percentile, as MRcounts(norm = yes)), tmm (MaAsLin 2's TMM: each sample divided by its edgeR TMM effective library size and multiplied by their mean), or none.">
+            <option value="none">none</option>
+            <option value="percent" selected="true">percent: Relative Abundance</option>
+            <option value="clr">clr: Centered Log Ratio</option>
+            <option value="css">css: Cumulative Sum Scaling</option>
+            <option value="tmm">tmm: Trimmed Mean of M-values</option>
+        </param>
+        <param argument="--transform" type="select" label="The transform of the normalized values (MaAsLin 2's transform)" help="Log (the default): log_2, each feature's zeros replaced first by half its smallest positive value; logit: ln(x / (1 - x)), with 0 for values of 0 or 1; ast: the arcsine square root, sign(x) arcsin√(|x|); or none.">
+            <option value="log" selected="true">log</option>
+            <option value="logit">logit</option>
+            <option value="ast">ast</option>
+            <option value="none">none</option>
+        </param>
+        <param argument="--analysis_method" type="select" label="The per-feature model" help="Lm (the default and only choice; MaAsLin 2's LM).">
+            <option value="lm" selected="true">lm</option>
+        </param>
+        <param argument="--min_abundance" type="float" value="0" label="Min abundance" help="A feature is tested only when more than min_prevalence (a proportion) of the samples have a value above min_abundance, in counts as given."/>
+        <param argument="--min_prevalence" type="float" value="0.1" min="0" max="1" label="Min prevalence" help="A feature is tested only when more than min_prevalence (a proportion) of the samples have a value above min_abundance, in counts as given."/>
+        <param argument="--min_variance" type="float" value="0" label="Min variance" help="A feature is tested only when the variance of its values in counts (over the samples) is above this."/>
+        <param argument="--standardize" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Standardize" help="Yes (the default, as MaAsLin 2) to centre and scale every numeric variable of formula to unit standard deviation before fitting, so that their coefficients are per standard deviation; no for coefficients per unit."/>
+        <param argument="--alpha" type="float" value="0.05" min="0" max="1" label="The significance level for reject (MaAsLin 2's max_significance)">
+            <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
+        </param>
+        <param argument="--p_adjust" type="select" label="How to adjust the p-values for testing many features and covariates" help="Any method of stats::p.adjust() (BH, the default, as mieco's other DA methods and MaAsLin 2; holm, hochberg, hommel, bonferroni, BY, fdr, none).">
+            <option value="holm">holm</option>
+            <option value="hochberg">hochberg</option>
+            <option value="hommel">hommel</option>
+            <option value="bonferroni">bonferroni</option>
+            <option value="BH" selected="true">BH</option>
+            <option value="BY">BY</option>
+            <option value="fdr">fdr</option>
+            <option value="none">none</option>
+        </param>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--split_adjust" type="select" label="With split" help="All (the default) adjusts the p-values by p_adjust over the features of all the levels together, level within each level alone. Only with split.">
+                <option value="all" selected="true">all</option>
+                <option value="level">level</option>
+            </param>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="formula" value="~ diet + ph"/>
+            </conditional>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--formula "/>
+                <has_text text="--data "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Multivariable Association with Linear Models (MaAsLin 2)
+==========================================================
+
+Fits, for each feature, a linear model of its normalized and transformed abundance on the covariates of a model (Mallick et al. 2021), after filtering out rare and constant features, and adjusts the coefficients' p-values together. With the defaults, the model is of log_2 relative abundance, zeros replaced by half the feature's smallest non-zero proportion. A port of Maaslin2 1.28.0's linear models.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame of kind ``c("maaslin2", "da", "features")`` (see mieco_kinds; its plots are described in maaslin2_plots) with a row per feature and covariate (every design column but the intercept), in the order of ``\ counts``:
+
+- ``feature``, ``\ covariate``: the feature's name (or its index as text), and the design column, as ``\ stats::model.matrix()`` names it (``\ statusmoderate``, ``\ age``).
+- ``coef``, ``\ se``: the coefficient, in units of the transformed abundance (log2 fold change in relative abundance, with the defaults), and its standard error.
+- ``dof``: its degrees of freedom: the residual's, or with a random intercept Satterthwaite's.
+- ``n``: the number of samples; ``\ n_nonzero``: those where the feature's value is above 0 (MaAsLin 2's ``\ N`` and ``\ N.not.zero``).
+- ``p_value``, ``\ p_adjusted``: the t-test's p-value and its adjustment (MaAsLin 2's ``\ pval`` and ``\ qval``).
+- ``reject``: ``\ yes`` when ``\ p_adjusted`` is at most ``\ alpha``.
+- ``flag``: why a feature has no results, or ``\ NA``: ``\ Filtered: min_prevalence``, ``\ Filtered: min_variance`` (left out by the filters, before normalizing), ``\ All values are the same`` (constant after transforming), ``\ The mixed model did not converge``, or ``\ Aliased: a combination of other design columns``.
+
+Values that can't be estimated are ``NaN``. Attributes: ``\ method`` (``\ maaslin2``), ``\ formula``, ``\ term`` (the term of interest, or ``\ nothing``), ``\ design`` (the model matrix, standardized), ``\ random`` (with a random intercept: its grouping variable), ``\ norm``, ``\ transform``, ``\ analysis_method``, ``\ alpha``, ``\ p_adjust``, ``\ filters`` (the values of ``\ min_abundance``, ``\ min_prevalence`` and ``\ min_variance``), ``\ log_base`` (of the coefficients: ``\ 2`` with ``\ transform = 'log'``, ``\ exp(1)`` with ``\ logit``, or with ``\ norm = 'clr'`` and ``\ transform = 'none'``; else ``\ NA``), and per feature (named by feature, ``\ NaN`` for those filtered out) ``\ mean`` (its mean transformed abundance), ``\ prevalence`` (the proportion of samples where its value is above 0), ``\ resid_sd`` (the model's residual standard deviation) and, with a random intercept, ``\ random_sd`` (the random intercepts' standard deviation). ``\ plot()`` draws volcano, MA, forest and rank plots (maaslin2_plots).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/maaslin2.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1371/journal.pcbi.1009442</citation>
+    </expand>
+</tool>

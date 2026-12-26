@@ -1,0 +1,95 @@
+<tool id="mieco_replace_zeros_gbm" name="mieco replace_zeros_gbm" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Geometric Bayesian-Multiplicative</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco replace_zeros_gbm
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if float(str($frac)) != 0.65
+        --frac $frac
+    #end if
+    #if str($adjust) != 'true'
+        --adjust $adjust
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <param argument="--frac" type="float" value="0.65" min="0" max="1" label="Frac" help="For czm, the fraction of the upper limit (threshold reads) that a zero becomes; and, with adjust, the fraction of a feature's smallest observed proportion that an imputed value above it becomes.">
+            <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
+        </param>
+        <param argument="--adjust" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Adjust" help="If yes (the default), an imputed proportion above the smallest proportion observed for that feature in any sample is replaced by frac times that proportion, so that no zero is imputed above what was actually seen."/>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Geometric Bayesian-Multiplicative
+===================================
+
+Replaces the zeros of a count table with small proportions that depend on each sample's depth, and scales each sample's non-zero proportions down by the same factor, keeping their ratios. The methods of zCompositions' ``cmultRepl()`` (Martín-Fernández et al. 2015): geometric Bayesian-multiplicative (``\ gbm``, the usual choice), square-root Bayesian-multiplicative (``\ sq``), Bayes-Laplace Bayesian-multiplicative (``\ bl``), and count zero multiplicative (``\ czm``).
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A dense numeric ``matrix`` of proportions with no zeros, in the orientation of ``\ counts`` (an object's: samples in rows) (samples × features for ``\ margin = 1``, features × samples for ``\ margin = 2``, and for a single sample given as a vector), with its names. Each sample sums to 1. Attributes:
+
+- ``method``: ``\ gbm``, ``\ sq``, ``\ bl`` or ``\ czm``.
+- ``n_adjusted``: the number of imputed values that ``\ adjust`` lowered.
+- ``n_replaced``: the number of zeros replaced.
+
+Its class is ``c("mieco", "matrix", "array")``, and it records ``\ zeros`` (see mieco_norm).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/replace_zeros_cmult.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1177/1471082X14535524</citation>
+    </expand>
+</tool>

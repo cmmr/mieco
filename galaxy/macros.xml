@@ -1,0 +1,47 @@
+<macros>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <token name="@TOOL_VERSION@">0.1.0</token>
+    <token name="@VERSION_SUFFIX@">0</token>
+    <token name="@PROFILE@">24.0</token>
+    <!-- The name of a column of a table, by its number: its field of the first line, without the quotes that a table may have. -->
+    <token name="@COLUMN@"><![CDATA[
+column() { head -n 1 "\$1" | cut -f "\$2" | tr -d '\r' | sed -e 's/^"\(.*\)"\$/\1/' -e 's/""/"/g'; } &&
+    ]]></token>
+    <xml name="requirements">
+        <requirements>
+            <requirement type="package" version="@TOOL_VERSION@">mieco</requirement>
+        </requirements>
+    </xml>
+    <xml name="xrefs">
+        <edam_topics>
+            <edam_topic>topic_3697</edam_topic>
+        </edam_topics>
+        <edam_operations>
+            <edam_operation>operation_2238</edam_operation>
+        </edam_operations>
+    </xml>
+    <!-- Formulas have ~, | and backticks. -->
+    <xml name="sanitize">
+        <sanitizer invalid_char="">
+            <valid initial="string.printable">
+                <remove value="&apos;"/>
+            </valid>
+            <mapping initial="none">
+                <add source="&apos;" target="&apos;&quot;&apos;&quot;&apos;"/>
+            </mapping>
+        </sanitizer>
+    </xml>
+    <xml name="citations">
+        <citations>
+            <citation type="bibtex">
+@misc{mieco,
+  author = {Smith, Daniel P.},
+  title  = {mieco: Parallel and Memory-Efficient Microbial Ecology Analysis},
+  year   = {2026},
+  url    = {https://github.com/cmmr/mieco}
+}
+            </citation>
+            <yield/>
+        </citations>
+    </xml>
+</macros>

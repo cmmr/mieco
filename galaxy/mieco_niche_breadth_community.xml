@@ -1,0 +1,118 @@
+<tool id="mieco_niche_breadth_community" name="mieco niche_breadth_community" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Niche Breadth, and Generalists and Specialists</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco niche_breadth_community
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if $breadth
+        --breadth '$breadth'
+    #end if
+    #if str($weighted) != 'true'
+        --weighted $weighted
+    #end if
+    #if str($index) != 'levins_std'
+        --index '$index'
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <param argument="--breadth" type="data" format="binary" optional="true" label="Breadth" help="Each feature's breadth, as a niche_breadth() result (its index column is used) or a numeric vector, matched to the features of counts by name when both are named, else in order."/>
+        <param argument="--weighted" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Weighted" help="Weight each feature's breadth by its relative abundance in the sample (yes, the default, as EcoNiche's levins_calc_group()) or average the breadths of the features present (no)."/>
+        <param argument="--index" type="select" label="Which index to compute" help="Levins_std (the default), levins, shannon, hurlbert, feinsinger or occurrence; see Details.">
+            <option value="levins_std" selected="true">levins_std</option>
+            <option value="levins">levins</option>
+            <option value="shannon">shannon</option>
+            <option value="hurlbert">hurlbert</option>
+            <option value="feinsinger">feinsinger</option>
+            <option value="occurrence">occurrence</option>
+        </param>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Niche Breadth, and Generalists and Specialists
+================================================
+
+How evenly each feature spreads over **states** (samples, or groups of samples): Levins' niche breadth and its relatives (``niche_breadth()``); each feature classed as a **habitat generalist**, **specialist** or neither by comparing its breadth with null tables that keep the margins (``\ niche_breadth_test()``, as EcolUtils' ``\ spec.gen()``); and each sample's community-level breadth, the mean breadth of its features (``\ niche_breadth_community()``).
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+``niche_breadth()``: a data frame, a mieco result (see mieco) of kinds ``\ c("niche_breadth", "features")`` that ``\ plot_breadth()`` draws (see niche_breadth_plots), one row per feature, with columns ``\ feature``, ``\ total`` (the sum of its state values: its normalized values, averaged within groups), ``\ occurrence`` (the number of states it is present in) and one column per ``\ index``. A feature absent from every state has ``\ NA`` indices. Attributes: ``\ method`` (``\ niche_breadth``), ``\ n_states`` (K), ``\ norm`` (the units of ``\ total``), and ``\ resources`` (the q_j used, named by state) when ``\ index`` includes ``\ hurlbert`` or ``\ feinsinger``.
+
+``niche_breadth_test()``: a data frame, a mieco result of kinds ``\ c("niche_breadth_test", "features")`` that ``\ plot_occurrence()`` and ``\ plot_breadth()`` draw, one row per feature, with columns:
+
+- ``feature``, ``\ total``, ``\ occurrence``: As in ``\ niche_breadth()``.
+- ``obs``: The feature's ``\ index``.
+- ``null_mean``, ``\ null_sd``: The mean and standard deviation of its null values.
+- ``lower``, ``\ upper``: The (1 -``\ conf_level``)/2 and (1 +``\ conf_level``)/2 quantiles of its null values (``\ stats::quantile()``'s default type 7, as EcolUtils).
+- ``z``: (``\ obs``-``\ null_mean``) /``\ null_sd`` (``\ NA`` when the null values are all equal, to within rounding).
+- ``p_value``: The two-sided permutation p-value: twice the smaller of the shares of null values at or above ``\ obs`` and at or below it, counting ``\ obs`` itself among them, at most 1. A null value within a relative 10^(-12) of ``\ obs`` counts as equal.
+- ``class``: A factor: ``\ specialist`` (``\ obs < lower``), ``\ generalist`` (``\ obs > upper``) or ``\ neutral``; a difference must exceed a relative 10^(-12), so that rounding doesn't decide at the interval's ends.
+
+Attributes: ``method`` (``\ niche_breadth_test``), ``\ index``, ``\ null_model``, ``\ n_draws``, ``\ conf_level``, ``\ n_states``, ``\ norm``, and ``\ resources`` as above.
+
+``niche_breadth_community()``: a numeric vector, one value per sample (named by sample): the mean breadth of the features present in it (weighted by their relative abundances with ``\ weighted = yes``). ``\ NA`` for a sample with no feature that has a breadth.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/niche_breadth.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.2307/1936632</citation>
+        <citation type="doi">10.2307/1936664</citation>
+        <citation type="doi">10.1890/08-0851.1</citation>
+        <citation type="doi">10.1038/ismej.2012.168</citation>
+        <citation type="doi">10.1890/03-0101</citation>
+        <citation type="doi">10.2307/2346669</citation>
+        <citation type="doi">10.1093/femsec/fiaa131</citation>
+    </expand>
+</tool>

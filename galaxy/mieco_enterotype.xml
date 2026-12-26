@@ -1,0 +1,111 @@
+<tool id="mieco_enterotype" name="mieco enterotype" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Enterotypes</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco enterotype
+    --x '$x'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($n_types).strip() != ''
+        --n_types $n_types
+    #end if
+    #if str($ch) != 'medoids'
+        --ch '$ch'
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--x" type="data" format="tabular,biom1,binary" label="X" help="A count table (or proportions), from which jensen() distances are computed; or a dist object, such as one from beta_div(), used as it is, so that other distances can be tried."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <param argument="--n_types" type="text" optional="true" label="N types" help="The numbers of types to try (each from 2 to the number of samples minus 1); a single value fixes it. Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <param argument="--ch" type="select" label="Which form of the Calinski-Harabasz index chooses the number of types" help="Medoids (the default), as clusterSim::index.G1(centrotypes = &quot;medoids&quot;) computes it in Arumugam et al.'s published script, or centroids, the pseudo-F of the distances.">
+            <option value="medoids" selected="true">medoids</option>
+            <option value="centroids">centroids</option>
+        </param>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="x" value="counts.tsv" ftype="tabular"/>
+            <param name="n_types" value="2 3"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--x "/>
+                <has_text text="--n_types "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Enterotypes
+=============
+
+Clusters samples into community types as Arumugam et al. (2011) did for the human gut: partitioning around medoids (PAM) on Jensen-Shannon distances, with the number of types chosen by the Calinski-Harabasz (CH) index, and each sample's fit given by its silhouette.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame, a mieco result of kinds ``enterotype`` and ``\ types`` (see mieco_types), one row per sample, with columns ``\ sample``, ``\ type`` (a factor) and ``\ silhouette``. Its attributes:
+
+- ``types``: a data frame, one row per type, with ``\ type``, ``\ n_samples``, ``\ top_feature`` (the feature of largest mean proportion), ``\ medoid`` (the medoid sample's name, or its position) and ``\ silhouette`` (the mean of the type's samples).
+- ``profiles``: a types × features matrix of mean proportions, or ``\ nothing`` for distances without ``\ counts``.
+- ``selection``: a data frame, one row per number of types tried, with ``\ n_types``, ``\ ch``, ``\ silhouette`` (the mean), ``\ objective`` (PAM's mean distance to the nearest medoid) and ``\ selected``.
+- ``objective``: PAM's mean distance from each sample to its nearest medoid for the chosen number of types, after BUILD and after SWAP, as ``\ cluster::pam()`` reports it.
+- ``ch``: how the CH index was computed, ``\ medoids`` or ``\ centroids``.
+- ``method``: ``\ enterotype``.
+
+``plot()`` draws the types' profiles (``\ plot_bar()``; not for distances without ``\ counts``); ``\ plot_curve()`` draws the CH index against the number of types (see types_plots). Its title is "Enterotypes of" the distance's title.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+**Not offered here**
+
+- ``counts``: Distances with a table beside them need the command line.
+
+The function's own page: https://cmmr.github.io/mieco/reference/enterotype.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1038/nature09944</citation>
+        <citation type="doi">10.1038/s41564-017-0072-8</citation>
+        <citation type="doi">10.1002/9780470316801</citation>
+        <citation type="doi">10.1080/03610927408827101</citation>
+        <citation type="doi">10.1016/0377-0427(87)90125-7</citation>
+    </expand>
+</tool>

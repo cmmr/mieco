@@ -1,0 +1,240 @@
+<tool id="mieco_envfit" name="mieco envfit" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Fit Variables or Taxa onto an Ordination</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco envfit
+    --ord '$ord'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if str($samples_data.formula).strip()
+            --formula '$samples_data.formula'
+        #end if
+        #if $samples_data.strata
+            --strata "\$(column '$samples_data.data' $samples_data.strata)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.formula).strip()
+            --formula '$samples_data.formula'
+        #end if
+        #if str($samples_data.strata).strip()
+            --strata '$samples_data.strata'
+        #end if
+    #end if
+    #if $counts
+        --counts '$counts'
+    #end if
+    #if str($norm_options.norm) != 'none'
+        --norm '$norm_options.norm'
+    #end if
+    #if str($norm_options.norm) in ['clr', 'log']
+        #if str($norm_options.pseudocount) != ''
+            --pseudocount $norm_options.pseudocount
+        #end if
+    #end if
+    #if str($axes).strip() != ''
+        --axes $axes
+    #end if
+    #if str($na_rm) != 'true'
+        --na.rm $na_rm
+    #end if
+    #if float(str($permutations)) != 999
+        --permutations $permutations
+    #end if
+    #if str($p_adjust) != 'holm'
+        --p_adjust '$p_adjust'
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    #if str($advanced.split_adjust) != 'all'
+        --split_adjust '$advanced.split_adjust'
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--ord" type="data" format="tabular,binary" label="An ordination" help="A numeric matrix with one row per sample and one column per axis, such as from pcoa(), pca(), nmds(), dbrda(), tsne(), or umap()."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--formula" type="text" optional="true" label="Which variables of data to fit" help="A one-sided formula (~ pH + site, with transformations such as log(depth)), its text, or column names (c('pH', 'Body Site')). Columns by their names, as in ~ diet * day; names with spaces between backticks.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--strata" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Permute samples only within these groups (blocks)"/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--formula" type="text" optional="true" label="Which variables of data to fit" help="A one-sided formula (~ pH + site, with transformations such as log(depth)), its text, or column names (c('pH', 'Body Site')). Columns by their names, as in ~ diet * day; names with spaces between backticks.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--strata" type="text" optional="true" label="Permute samples only within these groups (blocks)" help="The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" optional="true" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file. each feature is fitted as a vector."/>
+        <conditional name="norm_options">
+            <param argument="--norm" type="select" label="Normalize counts before fitting them, as in beta_div()" help="None, percent, chord, hellinger, binary, clr, rclr, log, chisq, or a library-size normalization (css, tmm, rle, rle_poscounts or gmpr; see size_factors()), whose factors come from the samples that match ord only.">
+                <option value="none" selected="true">none</option>
+                <option value="percent">percent: Relative Abundance</option>
+                <option value="chord">chord</option>
+                <option value="hellinger">hellinger</option>
+                <option value="binary">binary: Presence/Absence</option>
+                <option value="clr">clr: Centered Log Ratio</option>
+                <option value="rclr">rclr: Robust Centered Log Ratio</option>
+                <option value="log">log: Log Relative Abundance</option>
+                <option value="chisq">chisq: Chi-Square</option>
+                <option value="css">css: Cumulative Sum Scaling</option>
+                <option value="tmm">tmm: Trimmed Mean of M-values</option>
+                <option value="rle">rle: Relative Log Expression</option>
+                <option value="rle_poscounts">rle_poscounts: Relative Log Expression (poscounts)</option>
+                <option value="gmpr">gmpr: Geometric Mean of Pairwise Ratios</option>
+            </param>
+            <when value="none"/>
+            <when value="percent"/>
+            <when value="chord"/>
+            <when value="hellinger"/>
+            <when value="binary"/>
+            <when value="clr">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="Pseudocount" help="Value added to counts to handle zeros when norm = 'clr' or log; ignored for other normalizations. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+            <when value="rclr"/>
+            <when value="log">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="Pseudocount" help="Value added to counts to handle zeros when norm = 'clr' or log; ignored for other normalizations. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+            <when value="chisq"/>
+            <when value="css"/>
+            <when value="tmm"/>
+            <when value="rle"/>
+            <when value="rle_poscounts"/>
+            <when value="gmpr"/>
+        </conditional>
+        <param argument="--axes" type="text" optional="true" label="Which columns of ord to fit onto" help="Indices or column names. Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <param name="na_rm" argument="--na.rm" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Na rm" help="Leave out samples with missing values (NA) in ord, in any column of data or in strata, as vegan::envfit(na.rm = yes) does, with a warning of class mieco_na_dropped that names them (see mieco_missing)."/>
+        <param argument="--permutations" type="integer" value="999" min="0" label="The number of permutations"/>
+        <param argument="--p_adjust" type="select" label="P adjust" help="When ord is a split ordination (see mieco_split), which fits the variables within each level: how to adjust each variable's p-values over the levels, any method of stats::p.adjust() (holm, the default; BH; none; ...).">
+            <option value="holm" selected="true">holm</option>
+            <option value="hochberg">hochberg</option>
+            <option value="hommel">hommel</option>
+            <option value="bonferroni">bonferroni</option>
+            <option value="BH">BH</option>
+            <option value="BY">BY</option>
+            <option value="fdr">fdr</option>
+            <option value="none">none</option>
+        </param>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the random permutations"/>
+            <param argument="--split_adjust" type="select" label="When ord is a split ordination" help="All (the default) adjusts over the levels, level leaves each level's p-values as they are.">
+                <option value="all" selected="true">all</option>
+                <option value="level">level</option>
+            </param>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="ord" value="ord.moxi" ftype="binary"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="formula" value="~ ph + diet"/>
+            </conditional>
+            <param name="permutations" value="99"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--ord "/>
+                <has_text text="--data "/>
+                <has_text text="--formula "/>
+                <has_text text="--permutations "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Fit Variables or Taxa onto an Ordination
+==========================================
+
+Finds the direction in an ordination along which each numeric variable (or taxon) increases fastest, and how strongly it correlates with the ordination (r²); and, for each factor, the centroid of each of its levels and how well the factor separates the samples. Permutation tests give p-values. Gives the same arrows, centroids, and r² as ``vegan::envfit()``, and the same p-values for the same permutations, but runs in parallel C, so that fitting thousands of taxa with 999 permutations each takes seconds. Use it for the arrows and labels of a biplot.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame with one row per numeric variable and per level of each factor of ``data``, in the order of its columns, followed by one row per feature of ``\ counts``. Its columns are:
+
+- ``variable``: The variable's name.
+- ``level``: The factor level, or ``\ NA`` for numeric variables.
+- One column per axis of ``ord`` fitted, named as in ``\ ord`` (such as ``\ PCoA1``, ``\ PCoA2``). For a numeric variable, the direction of its arrow, as unit-length coordinates (multiply by ``\ sqrt(r2)`` for ``\ vegan::scores(fit, "vectors")``'s arrows). For a factor level, the mean coordinates of its samples (the centroid).
+- ``r2``: The squared correlation of a numeric variable with its fitted values, or for a factor, the proportion of the ordination's variance that is between its levels (repeated on each level's row).
+- ``p_value``: The permutation p-value of ``\ r2`` (also repeated for factors).
+- ``z``: The standardized effect size, ``(r2 - mean(r2_perm)) / sd(r2_perm)``, for that variable's column of ``\ r2_perm``.
+
+Row names are the variables' names, and for factor levels, the variable's name pasted to the level's, as in ``vegan::envfit()``. It is a mieco result (see mieco) of kind ``\ envfit``, titled for ``\ ord``, which ``\ plot()`` draws with ``\ plot_envfit()`` (see envfit_plots).
+
+Attributes: ``r2_perm``, a matrix of the r² of each permutation (rows) for each variable (columns); ``\ n_perm``, the number of permutations; and, when columns of ``\ data`` were left out, ``\ left_out``, why, named by column.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/envfit.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1007/BF00039980</citation>
+    </expand>
+</tool>

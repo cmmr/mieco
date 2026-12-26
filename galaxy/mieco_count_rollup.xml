@@ -1,0 +1,105 @@
+<tool id="mieco_count_rollup" name="mieco count_rollup" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Sum Features into Groups</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco count_rollup
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($groups_of.source) == 'table'
+        --feature_groups "@$groups_of.taxonomy::\$(column '$groups_of.taxonomy' $groups_of.rank)"
+    #elif str($groups_of.source) == 'study'
+        --feature_groups '$groups_of.rank'
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="groups_of">
+            <param name="source" type="select" label="Groups of the features" help="Such as the ranks of their taxonomy.">
+                <option value="table" selected="true">A column of a table with a row per feature</option>
+                <option value="study">A rank of the taxonomy in the moxi or BIOM file of counts</option>
+            </param>
+            <when value="table">
+                <param name="taxonomy" type="data" format="tabular" label="Table of the features" help="Its first column has their names."/>
+                <param name="rank" argument="--feature_groups" type="data_column" data_ref="taxonomy" use_header_names="true" label="Column of groups"/>
+            </when>
+            <when value="study">
+                <param name="rank" argument="--feature_groups" type="text" optional="false" label="Rank" help="Such as Phylum.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="groups_of">
+                <param name="source" value="table"/>
+                <param name="taxonomy" value="taxonomy.tsv" ftype="tabular"/>
+                <param name="rank" value="2"/>
+            </conditional>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--feature_groups "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Sum Features into Groups
+==========================
+
+Rolls a count table up to a higher level, such as from genera to phyla: each group's count in a sample is the sum of the counts of its features there. The groups become the features of the result, named after them.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+The summed table, with a feature for each group: the same class (``matrix``, ``\ dgCMatrix``, ...) as ``\ counts``, with the same samples. A table keeps its orientation (``\ margin``). An object (``\ rbiom``, ``\ phyloseq``, ``\ SummarizedExperiment``, ``\ moxi``) gives its summed count table with the samples in rows, as every mieco function takes a table by default, whichever way the object stores it: ``\ bray(count_rollup(biom, "Genus"))`` needs no ``\ margin``. The table doesn't carry the object's sample metadata: give ``\ data = biom`` to the functions that read it. A base ``\ matrix`` has the class ``\ c("mieco", "matrix", "array")`` and prints as a plain matrix; every result carries the ``.mieco`` record of the table it was made from (see mieco_norm), and no tree.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/count_rollup.html
+    ]]></help>
+    <expand macro="citations">
+    </expand>
+</tool>

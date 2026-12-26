@@ -1,0 +1,152 @@
+<tool id="mieco_combat_seq" name="mieco combat_seq" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>ComBat-seq Batch Correction</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco combat_seq
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        --batch "\$(column '$samples_data.data' $samples_data.batch)"
+        #if str($samples_data.formula).strip()
+            --formula '$samples_data.formula'
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        --batch '$samples_data.batch'
+        #if str($samples_data.formula).strip()
+            --formula '$samples_data.formula'
+        #end if
+    #end if
+    #if str($shrink) != 'false'
+        --shrink $shrink
+    #end if
+    #if str($shrink_disp) != 'false'
+        --shrink_disp $shrink_disp
+    #end if
+    #if str($n_shrink_features) != ''
+        --n_shrink_features $n_shrink_features
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--batch" type="data_column" data_ref="data" use_header_names="true" label="The batch of each sample" help="One value per sample (matched to the samples by name when both are named), or the name of a column of data."/>
+                <param argument="--formula" type="text" optional="true" label="Formula" help="A one-sided formula over the columns of data naming the covariates whose effects are kept, such as ~ disease + age. Columns by their names, as in ~ diet * day; names with spaces between backticks.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--batch" type="text" optional="false" label="The batch of each sample" help="One value per sample (matched to the samples by name when both are named), or the name of a column of data. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--formula" type="text" optional="true" label="Formula" help="A one-sided formula over the columns of data naming the covariates whose effects are kept, such as ~ disease + age. Columns by their names, as in ~ diet * day; names with spaces between backticks.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--shrink" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Shrink" help="Shrink each feature's batch effects towards those of the other features, weighted by how well they fit it (sva's empirical Bayes &quot;Monte Carlo integration&quot;)."/>
+        <param argument="--shrink_disp" type="boolean" truevalue="true" falsevalue="false" checked="false" label="With shrink = yes, also shrink the dispersions"/>
+        <param argument="--n_shrink_features" type="integer" optional="true" min="1" label="With shrink = yes" help="Nothing (the default) to average over every other feature, or a number of features to draw at random for each feature (sva's gene.subset.n), which saves time on large tables. Empty: With shrink = yes: nothing (the default) to average over every other feature, or a number of features to draw at random for each feature (sva's gene.subset.n), which saves time on large tables."/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--seed" type="integer" value="0" label="Seed" help="Random seed for n_shrink_features's draws (an integer; results are the same for any cpus)."/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="batch" value="7"/>
+                <param name="formula" value="~ diet"/>
+            </conditional>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--batch "/>
+                <has_text text="--formula "/>
+                <has_text text="--data "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+ComBat-seq Batch Correction
+=============================
+
+Removes batch effects from a count table, while keeping the effects of named covariates: the negative binomial model of Zhang et al. (2020), a port of ``sva::ComBat_seq()``. The corrected table is still whole counts.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+The corrected table: a dense numeric ``matrix`` of whole counts, a mieco result of kind ``\ batch``, in the orientation of ``\ counts`` (an object's: samples in rows), with its names. Attributes:
+
+- ``method``: ``\ combat_seq``.
+- ``batch_effects``: A data frame with a row per feature and batch: ``\ feature``, ``\ batch``, ``\ gamma_hat`` (the batch's effect on the feature's log mean count, from the negative binomial model), ``\ gamma_star`` (after shrinkage; equal to ``\ gamma_hat`` without ``\ shrink``), ``\ delta_hat`` (the feature's dispersion in the batch) and ``\ delta_star`` (after shrinkage with ``\ shrink_disp``; else equal). ``\ NA`` for features not adjusted.
+- ``adjusted``: A logical per feature: ``\ no`` for features with no counts in some batch, which are returned unchanged.
+- ``dispersion``: Each adjusted feature's dispersion in the batch-free distribution: the mean of its batches' (shrunken) dispersions.
+- ``common_dispersion``: Each batch's common dispersion, the starting point of its features' dispersions.
+- ``batch_means``, ``\ batch_means_adjusted``: Feature × batch matrices of the mean counts, before and after.
+- ``overall_means``: Each feature's mean count over all samples, before.
+
+See ``mmuphin()`` for how the class behaves.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/combat_seq.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1093/nargab/lqaa078</citation>
+    </expand>
+</tool>

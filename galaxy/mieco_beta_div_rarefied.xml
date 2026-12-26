@@ -1,0 +1,338 @@
+<tool id="mieco_beta_div_rarefied" name="mieco beta_div_rarefied" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Diversity Averaged over Repeated Rarefactions</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco beta_div_rarefied
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    --metric '$metric_options.metric'
+    #if str($metric_options.metric) in ['weighted_beta_mntd', 'weighted_beta_mpd', 'beta_mntd', 'beta_mpd', 'normalized_unifrac', 'philr_distance', 'unweighted_unifrac', 'variance_adjusted_unifrac', 'weighted_unifrac']
+        #if $metric_options.tree
+            --tree '$metric_options.tree'
+        #end if
+    #elif str($metric_options.metric) == 'generalized_unifrac'
+        #if float(str($metric_options.alpha)) != 0.5
+            --alpha $metric_options.alpha
+        #end if
+        #if $metric_options.tree
+            --tree '$metric_options.tree'
+        #end if
+    #elif str($metric_options.metric) == 'minkowski'
+        #if float(str($metric_options.power)) != 1.5
+            --power $metric_options.power
+        #end if
+    #end if
+    #if str($depth) != ''
+        --depth $depth
+    #end if
+    #if float(str($times)) != 100
+        --times $times
+    #end if
+    #if str($average) != 'mean'
+        --average '$average'
+    #end if
+    #if str($sd) != 'false'
+        --sd $sd
+    #end if
+    #if str($norm) != 'none'
+        --norm '$norm'
+    #end if
+    #if str($pseudocount) != ''
+        --pseudocount $pseudocount
+    #end if
+    #if $advanced.clust
+        --clust '$advanced.clust'
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'matrix' in str($outputs).split(',')
+        --part matrix '$part_matrix'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="metric_options">
+            <param argument="--metric" type="select" label="The name of a diversity metric" help="For beta_div_rarefied(), one of beta_div()'s metrics, such as bray; for alpha_div_rarefied(), one of alpha_div()'s, such as shannon.">
+                <option value="weighted_beta_mntd">Abundance-Weighted Beta Mean Nearest Taxon Distance</option>
+                <option value="weighted_beta_mpd">Abundance-Weighted Beta Mean Pairwise Distance</option>
+                <option value="aitchison">Aitchison Distance</option>
+                <option value="alt_gower">Alternative Gower Distance</option>
+                <option value="beta_mntd">Beta Mean Nearest Taxon Distance (betaMNTD)</option>
+                <option value="beta_mpd">Beta Mean Pairwise Distance (betaMPD)</option>
+                <option value="bhattacharyya">Bhattacharyya Distance</option>
+                <option value="binomial_deviance">Binomial Deviance Dissimilarity</option>
+                <option value="bray_gradient">Bray-Curtis Abundance Gradient</option>
+                <option value="bray_balanced">Bray-Curtis Balanced Variation</option>
+                <option value="bray">Bray-Curtis Dissimilarity</option>
+                <option value="canberra">Canberra Distance</option>
+                <option value="cao">Cao Dissimilarity (CYd)</option>
+                <option value="chao_jaccard">Chao-Jaccard Dissimilarity</option>
+                <option value="chebyshev">Chebyshev Distance</option>
+                <option value="chisq_distance">Chi-Square Distance</option>
+                <option value="chord">Chord Distance</option>
+                <option value="clark">Clark's Divergence Distance</option>
+                <option value="sorensen">Dice-Sorensen Dissimilarity</option>
+                <option value="divergence">Divergence</option>
+                <option value="euclidean">Euclidean Distance</option>
+                <option value="generalized_unifrac">Generalized UniFrac (GUniFrac)</option>
+                <option value="gower">Gower Distance</option>
+                <option value="hamming">Hamming Distance</option>
+                <option value="hellinger">Hellinger Distance</option>
+                <option value="horn">Horn-Morisita Dissimilarity</option>
+                <option value="jaccard">Jaccard Distance</option>
+                <option value="jaccard_nestedness">Jaccard Nestedness</option>
+                <option value="jaccard_turnover">Jaccard Turnover</option>
+                <option value="jensen">Jensen-Shannon Distance</option>
+                <option value="jsd">Jensen-Shannon Divergence (JSD)</option>
+                <option value="kulczynski">Kulczynski Dissimilarity</option>
+                <option value="lorentzian">Lorentzian Distance</option>
+                <option value="mahalanobis_distance">Mahalanobis Distance</option>
+                <option value="manhattan">Manhattan Distance</option>
+                <option value="matusita">Matusita Distance</option>
+                <option value="minkowski">Minkowski Distance</option>
+                <option value="morisita">Morisita Dissimilarity</option>
+                <option value="motyka">Motyka Dissimilarity</option>
+                <option value="mountford">Mountford Dissimilarity</option>
+                <option value="normalized_unifrac">Normalized Weighted UniFrac</option>
+                <option value="ochiai">Otsuka-Ochiai Dissimilarity</option>
+                <option value="philr_distance">PhILR Distance</option>
+                <option value="psym_chisq">Probabilistic Symmetric Chi-Squared Distance</option>
+                <option value="raup_crick">Raup-Crick Dissimilarity</option>
+                <option value="robust_aitchison">Robust Aitchison Distance</option>
+                <option value="soergel_gradient">Ruzicka Abundance Gradient</option>
+                <option value="soergel_balanced">Ruzicka Balanced Variation</option>
+                <option value="sorensen_turnover">Simpson Dissimilarity (Sorensen Turnover)</option>
+                <option value="soergel">Soergel Distance</option>
+                <option value="sorensen_nestedness">Sorensen Nestedness</option>
+                <option value="squared_chisq">Squared Chi-Squared Distance</option>
+                <option value="squared_chord">Squared Chord Distance</option>
+                <option value="squared_euclidean">Squared Euclidean Distance</option>
+                <option value="topsoe">Topsoe Distance</option>
+                <option value="unweighted_unifrac">Unweighted UniFrac</option>
+                <option value="variance_adjusted_unifrac">Variance-Adjusted Weighted UniFrac</option>
+                <option value="wave_hedges">Wave Hedges Distance</option>
+                <option value="weighted_unifrac">Weighted UniFrac</option>
+            </param>
+            <when value="weighted_beta_mntd">
+                <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+            </when>
+            <when value="weighted_beta_mpd">
+                <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+            </when>
+            <when value="aitchison"/>
+            <when value="alt_gower"/>
+            <when value="beta_mntd">
+                <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+            </when>
+            <when value="beta_mpd">
+                <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+            </when>
+            <when value="bhattacharyya"/>
+            <when value="binomial_deviance"/>
+            <when value="bray_gradient"/>
+            <when value="bray_balanced"/>
+            <when value="bray"/>
+            <when value="canberra"/>
+            <when value="cao"/>
+            <when value="chao_jaccard"/>
+            <when value="chebyshev"/>
+            <when value="chisq_distance"/>
+            <when value="chord"/>
+            <when value="clark"/>
+            <when value="sorensen"/>
+            <when value="divergence"/>
+            <when value="euclidean"/>
+            <when value="generalized_unifrac">
+                <param argument="--alpha" type="float" value="0.5" min="0" max="1" label="Only used when metric = 'generalized_unifrac'"/>
+                <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+            </when>
+            <when value="gower"/>
+            <when value="hamming"/>
+            <when value="hellinger"/>
+            <when value="horn"/>
+            <when value="jaccard"/>
+            <when value="jaccard_nestedness"/>
+            <when value="jaccard_turnover"/>
+            <when value="jensen"/>
+            <when value="jsd"/>
+            <when value="kulczynski"/>
+            <when value="lorentzian"/>
+            <when value="mahalanobis_distance"/>
+            <when value="manhattan"/>
+            <when value="matusita"/>
+            <when value="minkowski">
+                <param argument="--power" type="float" value="1.5" min="0" label="Only used when metric = 'minkowski'">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+            <when value="morisita"/>
+            <when value="motyka"/>
+            <when value="mountford"/>
+            <when value="normalized_unifrac">
+                <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+            </when>
+            <when value="ochiai"/>
+            <when value="philr_distance">
+                <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+            </when>
+            <when value="psym_chisq"/>
+            <when value="raup_crick"/>
+            <when value="robust_aitchison"/>
+            <when value="soergel_gradient"/>
+            <when value="soergel_balanced"/>
+            <when value="sorensen_turnover"/>
+            <when value="soergel"/>
+            <when value="sorensen_nestedness"/>
+            <when value="squared_chisq"/>
+            <when value="squared_chord"/>
+            <when value="squared_euclidean"/>
+            <when value="topsoe"/>
+            <when value="unweighted_unifrac">
+                <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+            </when>
+            <when value="variance_adjusted_unifrac">
+                <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+            </when>
+            <when value="wave_hedges"/>
+            <when value="weighted_unifrac">
+                <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+            </when>
+        </conditional>
+        <param argument="--depth" type="integer" optional="true" min="1" label="The number of observations to rarefy every sample to" help='A single whole number of at least 1. Empty: chosen from the data. auto chooses the depth as rarefy() does: the smallest that keeps 10% of the observations (see "Choosing the depth").'/>
+        <param argument="--times" type="integer" value="100" min="1" label="The number of rarefactions to average, a whole number of at least 1"/>
+        <param argument="--average" type="select" label="How the rarefactions' values are combined" help="Mean (the default), median, or for beta_div_rarefied() only, medoid.">
+            <option value="mean" selected="true">mean</option>
+            <option value="median">median</option>
+            <option value="medoid">medoid</option>
+        </param>
+        <param argument="--sd" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Sd" help="Also return the standard deviation of each value over the times rarefactions, as attribute sd."/>
+        <param argument="--norm" type="select" label="Normalize the incoming counts">
+            <option value="none" selected="true">none</option>
+            <option value="percent">percent: Relative Abundance</option>
+            <option value="chord">chord</option>
+            <option value="hellinger">hellinger</option>
+            <option value="binary">binary: Presence/Absence</option>
+            <option value="clr">clr: Centered Log Ratio</option>
+            <option value="rclr">rclr: Robust Centered Log Ratio</option>
+            <option value="log">log: Log Relative Abundance</option>
+            <option value="chisq">chisq: Chi-Square</option>
+            <option value="css">css: Cumulative Sum Scaling</option>
+            <option value="tmm">tmm: Trimmed Mean of M-values</option>
+            <option value="rle">rle: Relative Log Expression</option>
+            <option value="rle_poscounts">rle_poscounts: Relative Log Expression (poscounts)</option>
+            <option value="gmpr">gmpr: Geometric Mean of Pairwise Ratios</option>
+        </param>
+        <param argument="--pseudocount" type="float" optional="true" min="0" label="Pseudocount" help="Value added to counts to handle zeros when norm = 'clr' or log; ignored for other normalizations. Only with norm: clr or log or with metric: aitchison or philr_distance. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+            <validator type="in_range" min="0" exclude_min="true"/>
+        </param>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--clust" type="select" optional="true" label="Clust" help="Whether and how to cluster the samples (rows and columns) before returning the distance matrix: nothing (the default) or no to keep them in their input order, or one of stats::hclust()'s linkage methods, average (UPGMA), complete, single, ward.D, ward.D2, mcquitty (WPGMA), median or centroid, or pcoa to order them along the first axis of pcoa().">
+                <option value="average">average</option>
+                <option value="complete">complete</option>
+                <option value="single">single</option>
+                <option value="ward.D">ward.D</option>
+                <option value="ward.D2">ward.D2</option>
+                <option value="mcquitty">mcquitty</option>
+                <option value="median">median</option>
+                <option value="centroid">centroid</option>
+                <option value="pcoa">pcoa</option>
+            </param>
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the rarefactions" help="Iteration t uses seed + t - 1, as rarefy(times = ) does."/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="matrix">matrix: the distances as a square table</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_matrix" format="tabular" label="${tool.name} on ${on_string}: matrix">
+            <filter>outputs and 'matrix' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="metric_options">
+                <param name="metric" value="bray"/>
+            </conditional>
+            <param name="depth" value="1000"/>
+            <param name="times" value="5"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--metric "/>
+                <has_text text="--depth "/>
+                <has_text text="--times "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Diversity Averaged over Repeated Rarefactions
+===============================================
+
+Rarefy a count table many times, compute alpha or beta diversity from each rarefied table, and average the results. A single rarefaction throws reads away at random, so its diversity values carry sampling noise; averaging many keeps rarefaction's control for uneven sequencing depth and removes most of that noise. This is mothur's ``dist.shared(subsample = T)``, vegan's ``\ avgdist()``, and QIIME 2's q2-boots.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+``beta_div_rarefied()``: a distance matrix (a mieco result of kind ``\ dist``, of class ``\ c("mieco", "dist")``) over the kept samples, as ``\ beta_div()`` returns, with attribute ``\ method`` (the metric's ID). Its title (in its ``.mieco`` attribute; see mieco) names the metric and the rarefactions, such as ``\ Bray-Curtis Dissimilarity (rarefied 100×)``, so ordinations and tests of it are titled after it. Further attributes:
+
+- ``depth``: the depth every sample was rarefied to.
+- ``dropped``: the names (or, without names, the positions) of the samples dropped for having fewer than ``\ depth`` observations; empty if none.
+- ``sd`` (with ``\ sd = yes``): the standard deviations, a distance matrix over the same samples, in the same order.
+- ``medoid`` (with ``\ average = "medoid"``): the iteration t whose distance matrix was returned.
+- ``order`` (with ``\ clust``): see ``\ beta_div()``.
+
+``alpha_div_rarefied()``: a named numeric vector over the kept samples, a mieco result of kind ``\ alpha``, as ``\ alpha_div()`` returns (see mieco_alpha). Its title names the metric and the rarefactions, such as ``\ Shannon Diversity Index (rarefied 100×)``, so tests of it are titled after it. Further attributes: ``\ depth``, ``\ dropped``, and with ``\ sd = yes``, ``\ sd`` (a named numeric vector).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+**Not offered here**
+
+- ``pairs``: Every pair of samples is computed.
+
+The function's own page: https://cmmr.github.io/mieco/reference/rarefied_diversity.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.12688/f1000research.156295.1</citation>
+        <citation type="doi">10.1128/msphere.00354-23</citation>
+        <citation type="doi">10.1128/msystems.00930-26</citation>
+        <citation type="doi">10.1371/journal.pcbi.1003531</citation>
+    </expand>
+</tool>

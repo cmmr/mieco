@@ -1,0 +1,206 @@
+<tool id="mieco_mantel" name="mieco mantel" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Mantel Test</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco mantel
+    --dm '$dm'
+    #if $y_file
+        --y '@$y_file'
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if $samples_data.y
+            --y
+            #for $one in str($samples_data.y).split(',')
+                "\$(column '$samples_data.data' $one)"
+            #end for
+        #end if
+        #if $samples_data.strata
+            --strata "\$(column '$samples_data.data' $samples_data.strata)"
+        #end if
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.y).strip()
+            --y
+            #for $word in [w.strip() for w in str($samples_data.y).replace('__cn__', '\n').splitlines() if w.strip()]
+                '$word'
+            #end for
+        #end if
+        #if str($samples_data.strata).strip()
+            --strata '$samples_data.strata'
+        #end if
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if str($method) != 'pearson'
+        --method '$method'
+    #end if
+    #if float(str($permutations)) != 999
+        --permutations $permutations
+    #end if
+    #if str($alternative) != 'greater'
+        --alternative '$alternative'
+    #end if
+    #if str($p_adjust) != 'holm'
+        --p_adjust '$p_adjust'
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    #if str($advanced.split_adjust) != 'all'
+        --split_adjust '$advanced.split_adjust'
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--dm" type="data" format="tabular,binary" label="Distances between the samples" help="A result file (moxi) of another mieco tool, or a table: square, or a row per pair of samples."/>
+        <param name="y_file" argument="--y" type="data" format="tabular,binary" optional="true" label="The distances to correlate with dm: a file" help="Or columns of the metadata, below."/>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--y" type="data_column" data_ref="data" use_header_names="true" multiple="true" optional="true" label="The distances to correlate with dm" help="A dist object or a symmetric numeric matrix, like dm, matched to dm's samples by name when both have names, otherwise in the same order."/>
+                <param argument="--strata" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Strata" help="Permute samples only within these groups (blocks), for designs such as repeated measures."/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To run the test separately within each level of a column of data (each body site, say), on the distances between that level's samples: its name, or one value per sample, as y."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--y" type="text" area="true" optional="true" label="The distances to correlate with dm" help="A dist object or a symmetric numeric matrix, like dm, matched to dm's samples by name when both have names, otherwise in the same order. Names of columns, one per line.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--strata" type="text" optional="true" label="Strata" help="Permute samples only within these groups (blocks), for designs such as repeated measures. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--split" type="text" optional="true" label="Split" help="To run the test separately within each level of a column of data (each body site, say), on the distances between that level's samples: its name, or one value per sample, as y. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--method" type="select" label="The correlation coefficient" help="Pearson, spearman, or kendall (tau-b), as in stats::cor().">
+            <option value="pearson" selected="true">pearson</option>
+            <option value="spearman">spearman</option>
+            <option value="kendall">kendall</option>
+        </param>
+        <param argument="--permutations" type="integer" value="999" min="0" label="The number of permutations"/>
+        <param argument="--alternative" type="select" label="Which correlations count as more extreme than the observed one" help="Greater (more positive, as in vegan::mantel()), less (more negative), or two.sided (larger in absolute value).">
+            <option value="two.sided">two.sided</option>
+            <option value="less">less</option>
+            <option value="greater" selected="true">greater</option>
+        </param>
+        <param argument="--p_adjust" type="select" label="With split, how to adjust the levels' p-values" help="Any method of stats::p.adjust(). Only with split.">
+            <option value="holm" selected="true">holm</option>
+            <option value="hochberg">hochberg</option>
+            <option value="hommel">hommel</option>
+            <option value="bonferroni">bonferroni</option>
+            <option value="BH">BH</option>
+            <option value="BY">BY</option>
+            <option value="fdr">fdr</option>
+            <option value="none">none</option>
+        </param>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the random permutations"/>
+            <param argument="--split_adjust" type="select" label="With split" help="All (the default) adjusts the p-values by p_adjust over all the levels together, level within each level alone. Only with split.">
+                <option value="all" selected="true">all</option>
+                <option value="level">level</option>
+            </param>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="dm" value="dm.moxi" ftype="binary"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="y" value="9"/>
+            </conditional>
+            <param name="permutations" value="99"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--dm "/>
+                <has_text text="--y "/>
+                <has_text text="--data "/>
+                <has_text text="--permutations "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Mantel Test
+=============
+
+Tests whether two distance matrices are correlated: for instance, whether samples with more different communities are also further apart, or more different in pH. Gives the same statistic as ``vegan::mantel()`` (Pearson, Spearman, or Kendall correlation), with permutation p-values. Computes them in parallel C, straight from the distances, without the n × n matrices that ``\ mantel()`` builds for every permutation. ``\ mantel_partial()`` removes the effect of a third distance matrix.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A list with:
+
+- ``statistic``: The Mantel statistic, ``\ c(r = ...)``: the correlation of ``\ dm`` and ``\ y``. ``\ vegan::mantel()``'s ``\ statistic``.
+- ``p_value``: The permutation p-value.
+- ``z``: The standardized effect size, ``(r - mean(r_perm)) / sd(r_perm)``.
+- ``n_perm``: The number of permutations.
+- ``method``: The correlation coefficient: ``\ pearson``, ``\ spearman``, or ``\ kendall``.
+- ``alternative``: ``\ greater``, ``\ less``, or ``\ two.sided``.
+- ``partial``: ``\ no`` (it is ``\ yes`` from ``\ mantel_partial()``).
+- ``n``: The number of samples.
+- ``permutation``: How samples were permuted: ``\ free``, ``\ within strata``, or ``\ supplied matrix``.
+
+Attribute ``r_perm`` is a vector of the statistics of the permutations, as ``\ vegan::mantel()``'s ``\ perm``. The table gives the main results as one row, and ``\ plot()`` draws ``\ plot_null()`` (see test_plots).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/mantel.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1080/01621459.1966.10480879</citation>
+    </expand>
+</tool>

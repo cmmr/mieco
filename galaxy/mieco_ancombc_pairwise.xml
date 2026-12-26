@@ -1,0 +1,105 @@
+<tool id="mieco_ancombc_pairwise" name="mieco ancombc_pairwise" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Post-hoc tests for ANCOM-BC and ANCOM-BC2</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco ancombc_pairwise
+    --fit '$fit'
+    #if str($groups).strip()
+        --groups '$groups'
+    #end if
+    #if str($alpha) != ''
+        --alpha $alpha
+    #end if
+    #if $p_adjust
+        --p_adjust '$p_adjust'
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--fit" type="data" format="binary" label="A result of ancombc() or ancombc2()"/>
+        <param argument="--groups" type="text" optional="true" label="The categorical variable to compare" help="The name of a main-effect term of the fit's formula with at least three levels.">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--alpha" type="float" optional="true" min="0" max="1" label="The significance level of the adjusted p-values" help="Empty: as the function has it.">
+            <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
+        </param>
+        <param argument="--p_adjust" type="select" optional="true" label="The adjustment of the p-values (any method of stats::p.adjust())" help="Across the features for ancombc_global() and ancombc_trend(); within each feature, as the family-wise error control of mdFDR, for ancombc_pairwise() and ancombc_dunnett().">
+            <option value="holm">holm</option>
+            <option value="hochberg">hochberg</option>
+            <option value="hommel">hommel</option>
+            <option value="bonferroni">bonferroni</option>
+            <option value="BH">BH</option>
+            <option value="BY">BY</option>
+            <option value="fdr">fdr</option>
+            <option value="none">none</option>
+        </param>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="fit" value="fit.moxi" ftype="binary"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--fit "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Post-hoc tests for ANCOM-BC and ANCOM-BC2
+===========================================
+
+Multigroup tests on a fit from ``ancombc()`` or ``\ ancombc2()``, for a categorical variable with three or more levels (Lin & Peddada 2024), as scikit-bio's ``\ ANCOMBCResult`` methods:
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame of kind ``ancombc_global``, ``\ ancombc_pairwise``, ``\ ancombc_dunnett`` or ``\ ancombc_trend`` (see mieco_kinds), whose plots are described in ancombc_plots.
+
+``ancombc_global()`` and ``\ ancombc_trend()``: one row per feature, with ``\ feature``, (``\ ancombc_trend()``: ``\ pattern``, the pattern with the largest statistic,) ``\ w`` (the statistic), ``\ p_value``, ``\ p_adjusted`` and ``\ reject``.
+
+``ancombc_pairwise()`` and ``\ ancombc_dunnett()``: one row per feature and comparison, with ``\ feature``, ``\ comparison`` (``\ b - a``: level b against level a; with no intercept, a level alone is its own coefficient), ``\ log_fc``, ``\ se``, ``\ w``, ``\ p_value``, ``\ p_adjusted`` and ``\ reject``. As in scikit-bio and ANCOMBC, ``\ p_value`` is set to 1 for the features that the screening global test didn't find (and wherever it would be 0 or ``\ NaN``), and ``\ p_adjusted`` is the mdFDR-adjusted value.
+
+When the fit was made with ``sensitivity`` (see ``\ ancombc()``), each test is repeated on the fit at every pseudocount, and the table gains ``\ passed_ss`` (the decision is the same in every fit; for the trend test, the global test's decision, as in ANCOMBC) and ``\ reject_robust`` (``\ reject & passed_ss``), the decisions to use.
+
+Attributes: ``method`` (the fit's), ``\ term`` (``\ groups``, the term compared), ``\ alpha``, ``\ p_adjust``, for ``\ ancombc_pairwise()`` and ``\ ancombc_dunnett()`` ``\ log_base`` (``\ exp(1)``: ``\ log_fc`` is a natural log), for the bootstrapped tests ``\ n_bootstraps`` and ``\ seed``, for ``\ ancombc_trend()`` ``\ p_value_bound`` (1 / ``\ n_bootstraps``), and with the sensitivity analysis ``\ sensitivity`` (its pseudocounts).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/ancombc_global.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1038/s41592-023-02092-7</citation>
+    </expand>
+</tool>

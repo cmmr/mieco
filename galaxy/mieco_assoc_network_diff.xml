@@ -1,0 +1,108 @@
+<tool id="mieco_assoc_network_diff" name="mieco assoc_network_diff" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Differential Associations</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco assoc_network_diff
+    --x '$x'
+    --y '$y'
+    #if float(str($alpha)) != 0.05
+        --alpha $alpha
+    #end if
+    #if str($p_adjust) != 'BH'
+        --p_adjust '$p_adjust'
+    #end if
+    #if str($n_samples).strip() != ''
+        --n_samples $n_samples
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--x" type="data" format="tabular,binary" label="The two groups' correlations between the same features" help="Two results of the same method, one whose values are Pearson-type correlations (sparcc(), secom_pearson(), assoc_pearson(), assoc_spearman()), or two symmetric matrices of Pearson correlations with 1 on the diagonal (with n_samples)."/>
+        <param argument="--y" type="data" format="tabular,binary" label="The two groups' correlations between the same features" help="Two results of the same method, one whose values are Pearson-type correlations (sparcc(), secom_pearson(), assoc_pearson(), assoc_spearman()), or two symmetric matrices of Pearson correlations with 1 on the diagonal (with n_samples)."/>
+        <param argument="--alpha" type="float" value="0.05" min="0" max="1" label="Alpha" help="The adjusted p-value at most which a difference is called significant (the reject column).">
+            <validator type="in_range" min="0" exclude_min="true" max="1"/>
+        </param>
+        <param argument="--p_adjust" type="select" label="How to adjust the p-values for testing every pair" help="One of stats::p.adjust.methods.">
+            <option value="holm">holm</option>
+            <option value="hochberg">hochberg</option>
+            <option value="hommel">hommel</option>
+            <option value="bonferroni">bonferroni</option>
+            <option value="BH" selected="true">BH</option>
+            <option value="BY">BY</option>
+            <option value="fdr">fdr</option>
+            <option value="none">none</option>
+        </param>
+        <param argument="--n_samples" type="text" optional="true" label="The numbers of samples that x and y were estimated from" help="One number for both, or two. Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="x" value="assoc.moxi" ftype="binary"/>
+            <param name="y" value="assoc2.moxi" ftype="binary"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--x "/>
+                <has_text text="--y "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Differential Associations
+===========================
+
+Tests, for every pair of features, whether their correlation differs between two groups of samples, with Fisher's z test, as NetCoMi's ``diffnet(diffMethod = "fisherTest")`` does.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame, a mieco result of kind ``network_diff`` (see mieco), one row per pair of features, with columns:
+
+- ``feature1``, ``\ feature2``: the pair, ``\ feature1`` first in ``\ x``'s input table.
+- ``association_x``, ``\ association_y``: their correlation in each group.
+- ``z``: Fisher's z statistic.
+- ``p_value``, ``\ p_adjusted``: its two-sided p-value, and that adjusted by ``\ p_adjust`` over all pairs.
+- ``reject``: whether ``\ p_adjusted`` is at most ``\ alpha``.
+
+Attributes: ``method`` (the method that made ``\ x`` and ``\ y``, when they are results), ``\ alpha`` and ``\ p_adjust``. Its title is "Differential Associations of" the title of ``\ x``; its history (see mieco) continues that of ``\ x``, with that of ``\ y`` under the step's ``\ inputs``. ``\ plot()`` draws the pairs with ``\ reject`` as a network (``\ plot_network()``; see network_plots).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/assoc_network_diff.html
+    ]]></help>
+    <expand macro="citations">
+    </expand>
+</tool>

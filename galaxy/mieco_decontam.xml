@@ -1,0 +1,183 @@
+<tool id="mieco_decontam" name="mieco decontam" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Contaminant Identification (decontam)</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco decontam
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if $samples_data.conc
+            --conc "\$(column '$samples_data.data' $samples_data.conc)"
+        #end if
+        #if $samples_data.neg
+            --neg "\$(column '$samples_data.data' $samples_data.neg)"
+        #end if
+        #if $samples_data.batch
+            --batch "\$(column '$samples_data.data' $samples_data.batch)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.conc).strip()
+            --conc '$samples_data.conc'
+        #end if
+        #if str($samples_data.neg).strip()
+            --neg '$samples_data.neg'
+        #end if
+        #if str($samples_data.batch).strip()
+            --batch '$samples_data.batch'
+        #end if
+    #end if
+    #if str($method) != 'auto'
+        --method '$method'
+    #end if
+    #if str($batch_combine) != 'minimum'
+        --batch_combine '$batch_combine'
+    #end if
+    #if str($threshold).strip() != '0.1'
+        --threshold $threshold
+    #end if
+    #if str($norm) != 'percent'
+        --norm '$norm'
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--conc" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Conc" help="Each sample's DNA concentration before sequencing (for instance a fluorometer reading of the amplified DNA, or a qPCR count), in any unit: a positive number, for every sample, controls included."/>
+                <param argument="--neg" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Which samples are negative controls" help="A logical vector, yes for a control and no for a true sample, matched as conc, or the name of a column of data."/>
+                <param argument="--batch" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Optional batches (sequencing runs, extraction plates, ...)" help="One value per sample, matched as conc, or the name of a column of data."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--conc" type="text" optional="true" label="Conc" help="Each sample's DNA concentration before sequencing (for instance a fluorometer reading of the amplified DNA, or a qPCR count), in any unit: a positive number, for every sample, controls included. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--neg" type="text" optional="true" label="Which samples are negative controls" help="A logical vector, yes for a control and no for a true sample, matched as conc, or the name of a column of data. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--batch" type="text" optional="true" label="Optional batches (sequencing runs, extraction plates, ...)" help="One value per sample, matched as conc, or the name of a column of data. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--method" type="select" label="Which test calls the contaminants" help="Auto (the default): frequency when only conc is given, prevalence when only neg is, and combined when both are, said in a message (see mieco_conditions).">
+            <option value="auto" selected="true">auto</option>
+            <option value="frequency">frequency</option>
+            <option value="prevalence">prevalence</option>
+            <option value="combined">combined</option>
+            <option value="minimum">minimum</option>
+            <option value="either">either</option>
+            <option value="both">both</option>
+        </param>
+        <param argument="--batch_combine" type="select" label="How a feature's scores in the batches are combined into one" help="Minimum (the default; the lowest score of the batches that have one), product (their product; 1 when no batch has a score, as decontam), or fisher (Fisher's method, with a missing score counted as 0.5).">
+            <option value="minimum" selected="true">minimum</option>
+            <option value="product">product</option>
+            <option value="fisher">fisher</option>
+        </param>
+        <param argument="--threshold" type="text" value="0.1" optional="true" label="Threshold" help="A feature is called a contaminant when its score is strictly less than threshold, a number from 0 to 1. Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <param argument="--norm" type="select" label="percent (the default)" help="Each sample's values are divided by its total, as decontam's normalize = yes.">
+            <option value="none">none</option>
+            <option value="percent" selected="true">percent: Relative Abundance</option>
+        </param>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="conc" value="11"/>
+            </conditional>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--conc "/>
+                <has_text text="--data "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Contaminant Identification (decontam)
+=======================================
+
+Find the features (ASVs, OTUs, taxa, ...) that come from contaminating DNA, by decontam's two signatures of contamination (Davis et al. 2018):
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame with one row per feature, a mieco result of kind ``decontam`` (``\ decontam()``) or ``\ decontam_not`` (``\ decontam_not()``), of class ``\ c("mieco", "data.frame")`` (see mieco), with columns:
+
+- ``feature``: The feature's name (its index if it has none).
+- ``freq``: Its mean relative abundance over all the samples, controls included (after ``\ norm``).
+- ``prev``: The number of samples it is present in.
+- ``prev_neg``, ``\ prev_pos``: The number of negative controls and of true samples it is present in (``\ NA`` without ``\ neg``).
+- ``p_freq``: The frequency score (``\ decontam()`` only; ``\ NA`` when the frequency test wasn't run, or the feature is in fewer than two true samples of every batch).
+- ``p_prev``: The prevalence score (``\ NA`` when the prevalence test wasn't run, or the feature is in fewer than two samples of every batch). For ``\ decontam_not()``, one minus the prevalence score.
+- ``p``: The score compared with ``\ threshold``, by ``\ method`` (for ``\ decontam_not()``, ``\ p_prev``).
+- ``contaminant``, or ``\ not_contaminant``: The call: ``\ p < threshold``, with ``\ NA`` scores never called.
+
+Attributes: ``method`` (``\ decontam`` or ``\ decontam_not``), ``\ test`` (the ``\ method`` used, after ``\ auto``), ``\ threshold``, ``\ batch_combine`` (``\ decontam()`` only), and ``\ n_neg`` and ``\ n_pos``, the number of negative controls and of true samples tested (without ``\ neg``, 0 and every sample). With ``\ batch``, ``\ p_freq_batch`` and ``\ p_prev_batch`` are batch × feature matrices of the scores in each batch (for the tests run).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/decontam.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1186/s40168-018-0605-2</citation>
+        <citation type="doi">10.1038/s41564-025-02035-2</citation>
+        <citation type="doi">10.1186/s12915-014-0087-z</citation>
+        <citation type="doi">10.1016/j.tim.2018.11.003</citation>
+    </expand>
+</tool>

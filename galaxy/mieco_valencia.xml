@@ -1,0 +1,89 @@
+<tool id="mieco_valencia" name="mieco valencia" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>VALENCIA community state types</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco valencia
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if $centroids
+        --centroids '$centroids'
+    #end if
+    #if str($totals).strip() != ''
+        --totals $totals
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <param argument="--centroids" type="data" format="tabular" optional="true" label="The reference centroids" help="A matrix of relative abundances, one row per sub-CST (named in the row names) and one column per taxon (named in the column names)."/>
+        <param argument="--totals" type="text" optional="true" label="Totals" help="Each sample's total read count, by which its counts are divided, as VALENCIA's read_count column: a vector with one value per sample (matched by name, or else by position), normally at least the sample's sum (it warns otherwise). Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <!-- No test: It needs VALENCIA's table of centroids (`centroids`), which is not in the package. -->
+    </tests>
+    <help><![CDATA[
+VALENCIA community state types
+================================
+
+Assigns vaginal microbiome samples to community state types (CSTs) with VALENCIA (France et al. 2020): each sample goes to the most similar of 13 reference centroids (sub-CSTs), by Yue and Clayton's (2005) similarity of relative abundances.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame, a mieco result of kinds ``valencia`` and ``\ types`` (see mieco_types), one row per sample, with columns:
+
+- ``sample``: the sample's name.
+- ``type``: its sub-CST, a factor whose levels are the centroids' names (``\ I-A`` to ``\ V``), in the centroids' order.
+- ``cst``: its CST, a factor (levels ``\ I``, ``\ II``, ``\ III``, ``\ IV-A``, ``\ IV-B``, ``\ IV-C``, ``\ V``).
+- ``score``: its similarity to its sub-CST's centroid, from 0 to 1.
+- ``matched``: the proportion of its reads in taxa that the centroids name.
+
+Its attributes:
+
+- ``types``: a data frame, one row per sub-CST, with ``\ type``, ``\ n_samples``, ``\ top_feature`` (the centroid's most abundant taxon), ``\ cst``, ``\ score_mean`` (the mean score of the samples assigned to it), and ``\ reference_score_mean`` and ``\ reference_score_sd``, VALENCIA's mean and standard deviation of the scores of its reference samples (``\ NA`` for centroids of other names).
+- ``profiles``: the centroids, a sub-CSTs × taxa matrix.
+- ``scores``: a samples × sub-CSTs matrix of every similarity.
+- ``method``: ``\ valencia``.
+
+There is no ``selection``: the number of types is fixed by the centroids. ``\ plot()`` draws the centroids' profiles (``\ plot_bar()``); ``\ plot_box()`` draws the samples' scores by sub-CST, when a sample has one (see types_plots). Its title is "VALENCIA Community State Types".
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/valencia.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1186/s40168-020-00934-6</citation>
+        <citation type="doi">10.1080/STA-200066418</citation>
+        <citation type="doi">10.1073/pnas.1002611107</citation>
+    </expand>
+</tool>

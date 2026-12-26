@@ -1,0 +1,72 @@
+<tool id="mieco_vif" name="mieco vif" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Variance Inflation Factors of a Constrained Ordination</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco vif
+    --ord '$ord'
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--ord" type="data" format="tabular,binary" label="Ord" help="A result of rda(), cca(), dbrda() or capscale() (or of count_ord() or dist_ord() with one of those methods) with at least one constraint."/>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="ord" value="constrained.moxi" ftype="binary"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--ord "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Variance Inflation Factors of a Constrained Ordination
+========================================================
+
+How collinear the explanatory variables of an RDA, CCA or db-RDA are: one variance inflation factor (VIF) per column of the model, as ``vegan::vif.cca()`` gives them. Values above 10 (some authors use 20) mark variables that are nearly linear combinations of the others, whose biplot arrows and tests are then unstable; the usual remedy is to drop the variable with the largest VIF, refit, and repeat.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A named numeric vector with one value per column of the model matrix, conditions first, then constraints, named as ``stats::model.matrix()`` names them: a factor gets one value per contrast (level), and an interaction one per product column. Columns that the ordination dropped because they were linear combinations of the ones before them are ``\ NA``. A mieco result of kind ``\ vif``, titled after ``\ ord``; ``\ print()`` names the values above 10 and the ``\ NA``s below the values. Arithmetic gives plain values. The same numbers are the ``\ vif`` attribute of ``\ ord``.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/vif.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1007/978-3-319-71404-2</citation>
+    </expand>
+</tool>
