@@ -338,9 +338,9 @@ static const mi_arg_t ARGS_PERMANOVA[] = {
 static const char FORMULA_MSG[] = "`formula` must be a formula, such as `~ treatment + ph`.";
 
 // formula_dm() (R/ord_utils.r): `dm ~ a + b` as the distances, which the
-// binding has looked up (`.lhs`; or `.error`), and a formula.
+// binding has looked up (`.left`; or `.error`), and a formula.
 void dt_formula_dm (mi_frame_t *f) {
-  const mi_node   *dm = mi_frame_value(f, "dm"), *lhs = mi_node_attr(dm, ".lhs"), *error = mi_node_attr(dm, ".error");
+  const mi_node   *dm = mi_frame_value(f, "dm"), *lhs = mi_node_attr(dm, ".left"), *error = mi_node_attr(dm, ".error");
   mi_formula_t     fo;
   mi_formula_err_t err;
   if (dm->type != MI_T_FORMULA || mi_formula_parse(dm->v.s[0], &fo, &err) || !fo.lhs) return;

@@ -205,6 +205,9 @@ OBJECTS = \
   core/call_log_ratio.o \
   core/call_mantel.o \
   core/call_mirkat.o \
+  core/call_ord.o \
+  core/call_ord_model.o \
+  core/call_ord_pairs.o \
   core/call_power.o \
   core/call_tables.o \
   core/call_text.o \

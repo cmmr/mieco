@@ -1339,6 +1339,30 @@ For the owner; none is settled.
   separated features only on R's reference BLAS. On Windows with R 4.5,
   `da_ttest()` natively differs from R's in a last bit somewhere:
   `native_differ()` now says where.
+- 2026-12-26: **family B3, ordination** ([core_call.md](core_call.md),
+  "Family B3, as built"): `pca`, `pcoa`, `nmds`, `mds`, `ca`, `dca`,
+  `dpcoa`, `ord_biplot`, `rda`, `cca`, `dbrda`, `capscale`, `capda`,
+  `procrustes`, `procrustes_test`, `coinertia` are native with every
+  option and `split`: **133 native functions**, identical to R's in
+  6,000 random calls. `split` now runs ordinations, permutation tests and
+  functions of a split ordination. In R, this family's sums, means and
+  products are the core's (worst movement 5e-13, in `coinertia()`'s
+  `z`); three faults fixed (a factor with `NA` as a level in a
+  constrained ordination's formula; `dm` as a data frame with `split`;
+  `ord_biplot()` of a `pcoa()` without axis names). `src/core` +38 kB
+  compressed. Left: `envfit()` (with B4); ellipses and hulls are the
+  plots' (C1). The merge with B1 had 13 conflicts, all of two families
+  adding at one place, and one function (`check_seed`) that both had
+  added. The build tier with both programs, 63,914 results; Python, 1,050.
+- 2026-12-26: from GitHub's runs: **Windows with R 3.6 runs the native
+  tests through** (the `jmp_buf` was it). What then differs there and on
+  Windows with R 4.5, not 4.6: `da_ttest()`'s `pooled_sd`, 0.125 by R and
+  0.12499999999999999 natively. R's own `sqrt()` on those toolchains
+  rounds twice; the core's is the right one. The parity helper allows a
+  last bit on Windows before R 4.6; the cure is the R function taking
+  the value from the core, which comes with R's functions calling the
+  native ones. The tarball by GitHub's job: 4,931,494 bytes at 9eaabf9,
+  before B3's 38 kB.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 

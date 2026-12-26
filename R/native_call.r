@@ -21,6 +21,8 @@ native_call <- function (fn, ...) {
   args   <- list(...)
   args   <- native_label(args, substitute(list(...))$x)
   args   <- native_data(fn, args)
+  left   <- native_left(fn, args)
+  if (!is.null(left)) args[left$arg] <- list(left$value)
   args   <- native_distances(fn, args, as.list(substitute(list(...)))[-1L])
   method <- native_method(fn, args[['metric']])
   takes  <- if (method %in% native_functions()) native_call('.args', name = method)$name
@@ -46,6 +48,14 @@ native_call <- function (fn, ...) {
   }
   if (isS4(args[['basis']])) args$basis <- tryCatch(as.matrix(args$basis), error = function (e) args$basis)
   if (fn == 'rarefy' && !'warn' %in% names(args)) args$warn <- interactive()   # The default.
+  dm <- args[['dm']]   # (A vector is no table: the core's to refuse.)
+  if (!is.null(dm) && (is.data.frame(dm) || !is.list(dm) && !(is.atomic(dm) && is.null(dim(dm))))) args['dm'] <- list(native_dm(args$dm))
+  if (fn == 'coinertia') for (nm in intersect(c('x', 'y'), names(args)))
+    if (!is.atomic(args[[nm]]) && !is.data.frame(args[[nm]])) args[nm] <- list(native_counts(args[[nm]]) %||% args[[nm]])
+  if (!is.null(left)) {
+    if (is.null(args[[left$arg]])) args[[left$arg]] <- list()
+    for (nm in names(left$said)) attr(args[[left$arg]], nm) <- left$said[[nm]]
+  }
   if (is.function(args[['pairs']])) args$pairs <- native_pairs(args)
   if (method %in% METRICS$id)
     for (nm in intersect(intersect(c('alpha', 'power'), takes), names(args))) args[nm] <- list(native_number(args[[nm]]))
@@ -118,6 +128,21 @@ native_taxonomy <- function (counts) {
 }
 
 
+# The table or distances given as the left side of a formula, `rda(counts ~ ph,
+# data)`, as only R can look them up: list(arg, value, said), with what the core
+# is told of the value: `.lhs`, the formula, for history; `.rhs`, its right side;
+# and `.error`, why it has none, which the core raises in its turn. NULL for any
+# other call.
+native_left <- function (fn, args) {
+  arg <- c(rda = 'counts', cca = 'counts', dbrda = 'dm', capscale = 'dm')[fn]
+  f   <- if (!is.na(arg)) args[[arg]]
+  if (!inherits(f, 'formula') || length(f) != 3L) return (NULL)
+  said  <- list(.lhs = f, .rhs = f[-2L])
+  value <- tryCatch(eval(f[[2L]], envir = environment(f) %||% globalenv()), error = function (e) { said$.error <<- conditionMessage(e); NULL })
+  list(arg = unname(arg), value = value, said = said)
+}
+
+
 # `x`, a vector of values of the samples, with the name of the variable that
 # it was given as (alpha_label()), by which the functions call it: `.label`.
 native_label <- function (args, expr) {
@@ -173,14 +198,15 @@ native_dm <- function (x) {
 # The arguments of the tests of distances that hold distances (`dm`, and what it
 # is compared with): an S4 object that nodes have no form for as a matrix; of
 # each, where there are several (mirkat()). `dm ~ a + b` with its left side
-# looked up, as formula_dm() does (`.lhs`, or its error's text, `.error`). And
+# looked up, as formula_dm() does (`.left`, or its error's text, `.error`). And
 # the terms in mantel_regression()'s `...` without a name, `exprs`, as they
 # were written (`.expr`).
 native_distances <- function (fn, args, exprs) {
   if (!fn %in% native_functions()) return (args)
   takes <- native_call('.args', name = fn)$name
   if (!'dm' %in% takes) return (args)
-  form  <- function (x) if (isS4(x) && !inherits(x, c('dgCMatrix', 'dgTMatrix', 'dgeMatrix'))) structure(native_dm(x), .object = TRUE) else x
+  form  <- function (x, dm = FALSE) if (isS4(x) && (dm || !inherits(x, c('dgCMatrix', 'dgTMatrix', 'dgeMatrix'))))
+    structure(native_dm(x), .object = if (!dm) TRUE) else x
   dots  <- if ('...' %in% takes) setdiff(seq_along(args), match(takes, names(args)))
   nms   <- names(args) %||% rep('', length(args))
   for (i in union(which(nms %in% c('dm', 'y', 'given', 'space')), dots)) {
@@ -188,13 +214,13 @@ native_distances <- function (fn, args, exprs) {
     if (is.null(x)) next
     if (nms[[i]] == 'dm' && inherits(x, 'formula') && length(x) == 3L) {
       env <- environment(x)
-      attr(x, '.lhs') <- tryCatch(form(eval(x[[2L]], envir = if (is.null(env)) globalenv() else env)), error = function (e) {
+      attr(x, '.left') <- tryCatch(form(dm = TRUE, x = eval(x[[2L]], envir = if (is.null(env)) globalenv() else env)), error = function (e) {
         attr(x, '.error') <<- conditionMessage(e)
         NULL
       })
     }
-    else if (nms[[i]] == 'dm' && is.list(x) && !is.object(x)) x[] <- lapply(x, form)
-    else x <- form(x)
+    else if (nms[[i]] == 'dm' && is.list(x) && !is.object(x)) x[] <- lapply(x, form, dm = TRUE)
+    else x <- form(x, dm = nms[[i]] == 'dm')
     if (i %in% dots && !nzchar(nms[[i]])) attr(x, '.expr') <- paste(deparse(exprs[[i]], width.cutoff = 500L), collapse = ' ')
     args[[i]] <- x
   }

@@ -146,18 +146,8 @@ const mi_node *dt_as_matrix (const mi_node *x) {
     if (c->n != (size_t) n || (!mi_is_numeric(c) && !(c->type == MI_T_LOGICAL && !mi_node_attr(c, "class")))) return x;
   }
   if (!numbers) return x;
-  mi_node *m = mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) n * (size_t) p), *dn = mi_node_new(mi_result_pool(), MI_T_LIST, 2);
-  const int dim[] = { n, p };
-  for (int j = 0; j < p; j++) {
-    const mi_node *c = x->v.list[j];
-    for (int i = 0; i < n; i++)
-      m->v.d[(size_t) i + (size_t) j * (size_t) n] = c->type == MI_T_DOUBLE ? c->v.d[i] : c->v.i[i] == MI_NA_INT ? MI_NA_REAL : c->v.i[i];
-  }
-  mi_set(m, "dim", mi_ints(dim, 2));
-  dn->v.list[0] = d.rows ? mi_strings(d.rows, n) : mi_node_null(mi_result_pool());
-  dn->v.list[1] = mi_result_node(mi_node_attr(x, "names"));
-  mi_set(m, "dimnames", dn);
-  return m;
+  const mi_node *m = mi_df_matrix(x);
+  return m ? m : x;
 }
 
 int dt_is_distances (const mi_node *m) {
@@ -528,4 +518,63 @@ mi_node *dt_default_columns (mi_frame_t *f, const mi_node *cols, mi_node **left_
   *left_out = mi_strings(reason, lost.n);
   mi_set(*left_out, "names", mi_strings(lost.s, lost.n));
   return value;
+}
+
+
+//======================================================
+// Results as tables, for `split` (mi_result_table()).
+//======================================================
+
+// plain_rows(): a table with its row names as the column `id`, unless it has
+// that; `rename`: the columns' names, those of anova tables, as plain ones.
+static mi_node *plain_rows (const mi_node *tab, const char *id, int rename) {
+  static const char *const PLAIN[][2] = { { "SumOfSqs", "sum_sq" }, { "Sum Sq", "sum_sq" }, { "Mean Sq", "mean_sq" }, { "R2", "r_squared" }, { "Pr(>F)", "p_value" },
+                                          { "N.Perm", "n_perm" }, { "Df", "df" }, { "F", "f" } };
+  mi_node       *out = mi_df_new(mi_df_rows(tab));
+  const mi_node *rn  = mi_node_attr(tab, "row.names");
+  if (rn->type == MI_T_STRING && !mi_node_get(tab, id)) {
+    const char **s = (const char **) mi_alloc(rn->n + 1, sizeof(char *));
+    for (size_t k = 0; k < rn->n; k++) {   // (gsub("`", "", term))
+      char *to = (char *) mi_text("%s", rn->v.s[k]);
+      s[k] = to;
+      for (const char *c = rn->v.s[k]; rename; c++) {
+        if (*c != '`') *to++ = *c;
+        if (!*c) break;
+      }
+    }
+    mi_df_add(out, id, mi_strings(s, (int) rn->n));
+  }
+  for (size_t c = 0; c < tab->n; c++) {
+    const char *nm = mi_data_name(tab, (int) c);
+    for (size_t k = 0; rename && k < sizeof(PLAIN) / sizeof(PLAIN[0]); k++) if (strcmp(nm, PLAIN[k][0]) == 0) { nm = PLAIN[k][1]; break; }
+    mi_df_add(out, nm, tab->v.list[c]);
+  }
+  return out;
+}
+
+// distance_decay()'s pairs of samples, as as.data.frame(part = "pairs") has them.
+static const mi_node *decay_pairs (const mi_node *fit) {
+  const mi_node *p = mi_node_attr(fit, "pairs"), *labels = mi_node_get(p, "labels"), *levels = mi_node_get(p, "levels"), *group = mi_node_get(p, "group");
+  int            n = (int) group->n;
+  mi_node       *out = mi_df_new(n), *g = mi_node_new(mi_result_pool(), MI_T_STRING, (size_t) n);
+  for (int k = 0; k < 2; k++) {
+    const char    *nm   = k ? "item2" : "item1";
+    const mi_node *at   = mi_node_get(p, nm);
+    mi_node       *item = mi_node_new(mi_result_pool(), MI_T_STRING, (size_t) n);
+    for (int i = 0; i < n; i++)
+      item->v.s[i] = labels->type == MI_T_STRING ? labels->v.s[at->v.i[i] - 1] : mi_pool_string(mi_result_pool(), mi_text("%d", at->v.i[i]));
+    mi_df_add(out, nm, item);
+  }
+  for (int i = 0; i < n && levels->type == MI_T_STRING; i++) g->v.s[i] = levels->v.s[group->v.i[i] - 1];
+  mi_df_add(out, "group",    g);
+  mi_df_add(out, "distance", mi_node_get(p, "distance"));
+  mi_df_add(out, mi_node_attr(fit, "similarity")->v.i[0] ? "similarity" : "dissimilarity", mi_node_get(p, "value"));
+  return out;
+}
+
+const mi_node *dt_table (const mi_node *fit, const char *part) {
+  if (mi_node_inherits(fit, "data.frame")) return strcmp(part, "pairs") == 0 && mi_node_attr(fit, "similarity") ? decay_pairs(fit) : NULL;
+  const mi_node *t = mi_node_get(fit, part);
+  if (!t || !mi_node_inherits(t, "data.frame")) return NULL;
+  return plain_rows(t, strcmp(part, "table") == 0 ? "term" : strcmp(part, "pairwise") == 0 ? "pair" : "metric", strcmp(part, "table") == 0);
 }

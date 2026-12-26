@@ -4496,12 +4496,24 @@
   platform: 1 sum in 7,000 of decimals changes, in its last bit, and none of
   whole numbers. A table of slam's without names, with its samples in columns,
   got dimnames of the wrong length with `other = TRUE`.
-
+* The sums, means and matrix products of `procrustes()`, `procrustes_test()`,
+  `coinertia()`, `capda()`, `ord_biplot()`, `envfit()`, and of the centroids and
+  variance inflation factors of `rda()`, `cca()`, `dbrda()` and `capscale()`, are
+  now mieco's own too, the same on every platform. In 4,000 random calls, 1 in 30
+  has another last digit somewhere (less than 1e-15 of the largest number beside
+  it, and 5e-13 of `z`).
+* Fixed in the ordinations:
+  * `rda()`, `cca()`, `dbrda()` and `capscale()` stopped for a factor with `NA` as
+    a level (`addNA()`) in `formula`. It is now a level like any other, as in the
+    model itself.
+  * The functions of distances that take a data frame or a matrix of the Matrix
+    package as `dm` stopped when they were to split it, or to leave out samples with
+    missing metadata.
+  * `ord_biplot()` stopped for a `pcoa()` result whose axes had lost their names.
 * `permanova()`, `mrpp()`, `permdisp()`, the Mantel tests, `bioenv()`,
   `distance_decay()` and `mirkat()` add up and multiply matrices with mieco's
   own code, the same on every platform. Of 19,500 random results 57 changed, by
   at most 2e-14 of their size, and no p-value did.
-
 * `mantel_regression()` takes a factor's level `NA` (from `addNA()`) as a
   category like any other. It gave missing distances, and an error about
   collinear terms.

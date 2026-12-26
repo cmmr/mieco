@@ -283,8 +283,7 @@ function's table: `name`, `required`, `default`), `.limits` and
 - **`mpd_ses()`, `mntd_ses()`, `beta_nti()`:** the inputs are there
   (`mi_taxa_read()`, which then also needs the tips that the table lacks, for
   the null models that draw from all); a data frame as a result is new.
-- **`pcoa()`:** its `split` runs an analysis per level, in R; `dm` in any
-  form is `mi_dist_read()`'s. The history of `dm` becomes `f.prior` as it is.
+- **`pcoa()`:** built ("Family B3, as built").
 
 
 ## The frame for data, as built
@@ -391,7 +390,7 @@ they need, once each, to `frame_split.c`, and its name to `KNOWN` in
 
 | Of `SPLIT_FNS` | Needed by | Where it goes |
 |:--|:--|:--|
-| `main` other than `tests` and `power`: where the result is a data frame, a name in `FRAMES` (`mi_split_run()`); where it is a list, `split_table()`'s `as.data.frame()` | tests of distances, ordinations | `part_of()` |
+| (Since B3, built: `main` of ordinations and tests, `refuse`, `draws`, `makes`, `follows`, `rows`.) `main` other than `tests` and `power`: where the result is a data frame, a name in `FRAMES` (`mi_split_run()`); where it is a list, `split_table()`'s `as.data.frame()` | tests of distances, ordinations | `part_of()` |
 | `more`, `makes`, `refuse`, `empty` | tests of distances, ordinations, curves | a function per name, beside `part_of()` |
 | `draws`, `floor` (`split_floor_warning()`) | permutation tests | after the tables |
 | `repeats` | `envfit()` | `split_p_adjust()` |
@@ -767,6 +766,111 @@ function, then the native call, in ms): `normalize(norm = "clr")` 18 and 14, 19 
    does. *Leave it* until someone has a table for which it matters.
 
 
+## Family B3, as built
+
+2026-12-25: the ordinations and what goes with them. All of it is mieco's own R
+code, ported.
+
+| Functions | File | Native |
+|:--|:--|:--|
+| `pca()`, `ca()`, `dca()`, `dpcoa()`, `pcoa()`, `nmds()`, `mds()` | `call_ord.c` | all of it |
+| `ord_biplot()` | `call_ord.c` | all of it: any ordination, matrix or data frame, and a split one, whose levels it follows |
+| `rda()`, `cca()`, `dbrda()`, `capscale()` | `call_ord_model.c` | all of it: formulas, `groups`, `Condition()`, a formula with the table on its left side (R alone can write one), permutations |
+| `capda()` | `call_ord_model.c` | all of it |
+| `procrustes()`, `procrustes_test()`, `coinertia()` | `call_ord_pairs.c` | all of it |
+
+16 functions, 117 with those before, each with `split`; nothing of them falls back
+to R. The scores, loadings, biplot scores, centroids, inertia, R-squared and
+inflation factors are attributes of these results. **Not here:** `ellipses`, `hulls`
+and `scaling` are arguments of `plot_scatter()`, not functions: they come with the
+plots (C1). `envfit()`: see the open decisions, below. `count_ord()` and `dist_ord()`
+wait for their other methods (LDA, PLS-DA, robust PCA; t-SNE and its kin: B10).
+
+**What there is now for others:**
+
+- **`ord.h`**: an ordination's result (`mi_ord_new()`, `mi_ord_end()`), numbers and
+  matrices whose NA stay NA and whose dimnames R sets to two NULLs
+  (`mi_numbers()`, `mi_named_matrix()`), coordinates (`mi_coords_read()`), and for
+  a test of an ordination `perm_matrix()`, `strata_codes()`, `perm_p()` and
+  `new_mieco_test()` (`mi_perms_read()`, `mi_perms_strata()`, `mi_perms_source()`,
+  `mi_perm_p()`, `mi_test_new()`), which are B4's (`dist_tests.h`) in fewer words.
+- **`split` of results that are no data frames.** `mi_result_table()` is
+  `as.data.frame(fit, part = )`, to extend with a kind of result. Of a row of
+  `SPLIT_FNS`, `mi_split_run()` now knows `main` = `scores`, `test` and `arrows`, and
+  `refuse`, `draws` (permutations), `makes`, `follows` and `rows`: the list `MORE`
+  there, so that `frame_tables.c` needed no change. What B4 added: its section.
+- **`seed`** is checked by `mi_check_arg(&f, "seed")`, and in `f.seed`.
+- **`.lhs`, `.rhs`** (attributes of a table or of distances): R's binding has looked up
+  the left side of the formula that the user gave as `counts` or `dm`; the first is
+  that formula, for history, and the second what is left of it. `.error`, as with
+  `pairs`: why it has no value.
+- **`mi_df_matrix()`**: `as.matrix()` of a data frame of numbers.
+
+**Changed in R.** `sum()`, `mean()`, `colMeans()`, `rowSums()`, `%*%` and `crossprod()` in
+`R/procrustes.r`, `coinertia.r`, `capda.r`, `dbrda.r`, `cca.r`, `envfit.r`,
+`ord_biplot.r` and `pcoa_biplot.r` are the core's (`core_*()`, and `la_matmul()`,
+`la_crossprod()`, `la_tcrossprod()`, new in `R/linalg.r`). Of 4,000 random calls none has
+another shape or error; the largest changes are 5e-13 of `coinertia()`'s `z`, 5e-15
+otherwise, and one `translation` of `procrustes()` that is 0 but for rounding. The fourth powers of
+`coinertia()` are squares of squares, not `pow()`. Three faults were in the way and are
+fixed (NEWS.md): a factor with the level NA in a formula, `dm` as a data frame with
+`split` or missing metadata, `ord_biplot()` of axes without names. The message that names
+aliased columns has plain quotes in every locale. Of two centroids, those are one that are the
+same numbers, not the same 15 digits. The power of 2 by which `nmds()` and `mds()` scale
+distances is found from the largest itself, not from `log2()`, whose last bit differs
+between platforms.
+
+**Size:** 38,300 bytes of `src/core/` compressed (without its tests), 2.6 % of it.
+
+**Tested** (`test-native_ord.r` in both tiers): 37 forms of table and 34 of distances, 63
+formulas and values of `groups`, 15 of `data`, 24 values of every argument, 32
+configurations against each other, 17 splits; and 6,000 random calls, of which 78 % give a
+result (from 48 % for `rda()` to 96 % for `pcoa()`), all `identical()`. R 3.6.3, 4.3.3 and 4.5.2, in the C and
+a UTF-8 locale. In `test_core.c`, 32 results, each by the count and a weighted sum of all its
+numbers, on Linux (x86-64, Arm), Windows (Wine) and with the sanitizers. In Python, 31
+fixtures.
+
+**Speed** (medians, one thread, 200 samples of 1,000 features; R's function, then the native
+call): the kernels take the time, so whole calls are alike (`pca()` 25 and 29 ms, `nmds()`
+581 and 561, `coinertia()` 222 and 217), and what is around them is less: `rda()` split in
+four 28 and 5 ms, `pcoa()` split 24 and 9, `dbrda()` 1.6 and 0.4.
+
+**What the recipe did not say:**
+
+- **`mi_formula_err_t err = { 0 };`** Neither `mi_match_rows()` nor `mi_model_design()`
+  clears it, and `mi_formula_raise()` then reads what was there.
+- **`mi_dbls()` makes NaN of NA,** as `alpha_nan()`: right for a table of tests, wrong for an
+  ordination, whose unknown eigenvalues are NA.
+- **`dimnames(x) <- list(NULL, NULL)` leaves an attribute,** a list of two NULLs, in every
+  version of R, which `mi_matrix()` doesn't set.
+- **`mi_check_arg()` of an argument that the function hasn't** gives the check no node.
+- **`mi_note()` cuts at 2,048 bytes:** a line that lists the user's columns is `mi_message()`'s.
+- **With R's binding there is no pool, so `mi_result_node(&local)` is the address of a
+  local.** Only a pool copies it.
+- **An argument that the function sets itself** (`groups <- formula`) is no longer
+  `missing()`, and a level of a split is given it: set `f.given` too.
+- **After the rule for missing metadata, `counts` and `margin` alone are checked again:** a check
+  of `pseudocount` would say again what "auto" chose.
+- `split` passes on what reading an object has set: its `margin` and its `tree`.
+- Labels that aren't as many as the samples (a damaged `dist`) are an error of base R's in
+  both, in other words where a model comes first.
+
+### Open decisions, each with a recommendation
+
+1. **`plot_scatter()`'s ellipses in the core.** Their formulas are 200 lines of R, and only a plot
+   asks for them. *With C1's display list, as marks.*
+2. **`envfit()`** is still R's: not small. Its R code is 400 lines, of which the core has the kernel
+   (`envfit.c`), `coords` and `axes` (`mi_coords_read()`, `read_axes()`), the regressions on a
+   table (`run_ord_biplot()`), the permutations, and `default_columns()`' choice
+   (`dt_default_columns()`, which reads `dm` and must be told of `ord`). It lacks:
+   `formula_variables()`, the factors' centroids and codes, both kinds of rows in the order of
+   `data`, its own `na.rm`, and in `split` the word `repeats` (`split_p_adjust()`,
+   `floor_warning()`) and a `data` and `strata` that follow the levels of `ord`. *A task of
+   its own, some 300 lines of C, with `ord_surface()`, which follows an ordination too.*
+3. **Four files have their own `doubles()`,** `mi_alloc()` of numbers. *Make it one, in
+   `frame_data.h`,* when the three branches are merged.
+
+
 ## Family B4, as built
 
 2026-12-25: the tests of distances. mieco's own R code, ported (with what
@@ -784,7 +888,7 @@ function, then the native call, in ms): `normalize(norm = "clr")` 18 and 14, 19 
 | `mirkat()` | `call_mirkat.c` | all of it: one matrix or several, the four p-values, both omnibus tests |
 | `dist_test()` | `call_dist_tests.c` | all of it, but arguments in `...` by position or by the start of a name |
 
-That is 129 native functions. Everywhere: groups, strata or plots that are times
+That is 145 native functions with B3's. Everywhere: groups, strata or plots that are times
 (`POSIXct`) are `MIECO_NOT_NATIVE`, and so is `dm ~ a` in the functions that have no
 `formula`, with `split`. **Left to R:** `permanova_power()` (it draws studies, as
 `alpha_power()`'s resampling) and `phylo_signal()`, whose kernel is now
@@ -811,23 +915,24 @@ That is 129 native functions. Everywhere: groups, strata or plots that are times
   `call.c`), by `mi_try()`, whose nodes are the call's memory and not the result's:
   freed after each pair, unless it said something.
 - **`dm ~ a + b`:** R's binding looks the left side up and gives it as the attribute
-  `.lhs` of the formula (or `.error`, the text of what went wrong).
+  `.left` of the formula (or `.error`, the text of what went wrong). (For `rda()` and its
+  kin, B3's, it is the other way round: the value has the formula, `.lhs`.)
 - **`...`** (`f.dots`): arguments that the table lacks, for a function whose table has
   "...": recorded in the history as R does. One without a name has the attribute `.expr`,
   how it was written, for `mantel_regression()`'s names of terms.
 - **What "auto" says beside its value:** attributes of the value, `.columns` (the
   columns left out) and `.record` (its form in the history), which R's binding takes off.
-- **An S4 matrix** that nodes have no form for comes as a base matrix with `.object`: R's
-  functions can't read its samples (`split`, missing values), and nor does the core then.
+- **An S4 matrix** that nodes have no form for, given as `y`, `given` or `space`, comes as a
+  base matrix with `.object`: R's functions can't read its samples (`split`, missing values),
+  and nor does the core then. As `dm`, they can (since B3).
 - **An error of class `mieco_error` that is no input error** (`stop_mieco()`):
   `mi_raise()` with that class.
 
-**`split` has more** (`frame_split.c`): results that are lists (`test_part()`, for
-`main = "test"`), `more`, `draws` and `floor` (`floor_warning()`), a second pair of
-p-value columns, `keep` by another name ("correlation:method" in `frame_tables.c`), `own`
-and `adjusts` of the correlograms, tests that come to nothing (`untestable()`). Which of
-these a function has is its row of `EXTRAS`, which must name exactly what its row of
-`MI_SPLIT_FNS` says under `more`; else its `split` isn't native.
+**`split` has more** (`frame_split.c`), beside B3's: `main` = `classes` and `fits`; the words
+`own`, `adjusts` and `floor`; `more`, a column of the test's own (the table `EXTRAS`); `columns`,
+a second pair of p-value columns; `keep` by another name ("correlation:method" in
+`frame_tables.c`). The parts `table`, `pairwise`, `kernels` and `pairs` are `dt_table()`'s, which
+`mi_result_table()` asks. A function with any other word isn't native with `split`.
 
 **Faults of the shared code found here, fixed:** a formula's error could have a number of
 `samples` that nobody had set (`mi_formula_fail()`); a level of `split` whose tables have no
@@ -1128,8 +1233,10 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
 - 2026-12-25: **family B1**: `normalize()`, `rarefy()`, QMP, `count_rollup()`,
   `filter_features()`, `percentile_norm()`, the log-ratio transforms and zero
   replacement: 117 native functions. See "Family B1, as built".
+- 2026-12-25: **family B3**: the ordinations, `ord_biplot()`, Procrustes and
+  co-inertia: 133 native functions. See "Family B3, as built".
 - 2026-12-25: **family B4**: the tests of distances, `permanova()` to `mirkat()`, and
-  `dist_test()`: 129 native functions. See "Family B4, as built".
+  `dist_test()`: 145 native functions with B3's. See "Family B4, as built".
 - 2026-12-25: **every alpha and beta metric and both wrappers are
   native**: 93 functions, in R and in Python (637 tests). With `clust`
   native too, nothing of the two families is left to R.

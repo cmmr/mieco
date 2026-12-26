@@ -2863,6 +2863,126 @@ static void test_features (void) {
 
 
 //======================================================
+// The ordinations by name (call_ord.c, call_ord_model.c,
+// call_ord_pairs.c): of each result, R's too, how many
+// finite numbers it holds, its attributes' included, and
+// their sum, each times 1 .. 7 in turn.
+//======================================================
+static void digest (const mi_node *x, double *n, double *sum, double *size) {
+  for (size_t k = 0; k < x->n; k++) {
+    double v = NAN;
+    if (x->type == MI_T_LIST) { digest(x->v.list[k], n, sum, size); continue; }
+    if (x->type == MI_T_DOUBLE) v = x->v.d[k];
+    if ((x->type == MI_T_INTEGER || x->type == MI_T_LOGICAL) && x->v.i[k] != MI_NODE_NA_INT) v = x->v.i[k];
+    if (!mi_isfinite(v)) continue;
+    *sum  += v * (1 + fmod(*n, 7));
+    *size += fabs(v);
+    ++*n;
+  }
+  for (int a = 0; a < x->n_attr; a++) if (strcmp(x->attr_name[a], ".mieco") != 0) digest(x->attr[a], n, sum, size);
+}
+
+static void test_ord (void) {
+
+  // 12 samples of 5 features; their distances; and distances of the features.
+  static const int counts[60] = {
+    14, 28, 11, 25, 8, 22, 1, 19, 0, 16, 30, 13, 0, 5, 0, 2, 0, 0, 18, 0, 15, 29, 12, 26, 9, 23, 0, 20, 0, 17, 0, 14, 28, 11, 25, 8, 22, 0, 19, 0, 16, 30, 13, 27,
+    10, 24, 0, 21, 0, 18, 0, 15, 29, 12, 26, 9, 23, 0, 20, 0 };
+  static const int at[5] = { 0, 1, 3, 7, 12 }, dim[2] = { 12, 5 };
+  static const char *const two[12] = { "a", "b", "a", "b", "a", "b", "a", "b", "a", "b", "a", "b" };
+  static const char *const site[12] = { "e", "e", "e", "e", "e", "e", "n", "n", "n", "n", "n", "n" };
+  static const struct { const char *fn, *arg, *value; double n, sum; } CASES[] = {
+    { "pca", NULL, NULL, 63, 4064.5639198546978 },
+    { "pca", "norm", "hellinger", 63, 86.259601887501375 },
+    { "pca", "split", "site", 246, 12093.617830089255 },
+    { "ca", NULL, NULL, 74, 83.443774291833989 },
+    { "dca", NULL, NULL, 79, 95.85036591658627 },
+    { "dpcoa", NULL, NULL, 36, 992.20388213442004 },
+    { "rda", NULL, NULL, 69, 7263.6856418433226 },
+    { "rda", "formula", "~ two + Condition(num)", 83, 7231.6617155463518 },
+    { "rda", "formula", "~ two * num", 92, 5902.6897557066586 },
+    { "cca", "formula", "~ two + num", 99, 129.77208697110606 },
+    { "cca", "formula", "~ num + Condition(two)", 87, 134.07399104591485 },
+    { "cca", "groups", "two", 94, 148.50352312374372 },
+    { "dbrda", "groups", "two", 65, 7372.8360780242856 },
+    { "dbrda", "formula", "~ poly(num, 2) + two", 75, 6426.2013762430579 },
+    { "capscale", "formula", "~ num", 58, 6815.5412141156994 },
+    { "capda", NULL, NULL, 99, 657.79305393759319 },
+    { "capda", "split", "site", 216, 1737.3350197144646 },
+    { "pcoa", "correction", "lingoes", 46, 42916.959913563674 },
+    { "pcoa", "correction", "cailliez", 46, 42916.959913563674 },
+    { "pcoa", NULL, NULL, 46, 42916.959913563674 },
+    { "nmds", NULL, NULL, 32, 269.35645135767811 },
+    { "nmds", "ties", "secondary", 32, 254.08959213177474 },
+    { "mds", NULL, NULL, 32, 89.017579454830155 },
+    { "procrustes", NULL, NULL, 105, 4787.3970403660251 },
+    { "procrustes", "split", "site", 226, 6469.1709317961477 },
+    { "procrustes_test", NULL, NULL, 132, 438.10305893831168 },
+    { "coinertia", NULL, NULL, 221, 1239133.040350666 },
+    { "coinertia", "x_method", "ca", 243, 2119.5168464415742 },
+    { "coinertia", "x_method", "pca_scaled", 221, 13163.85129372986 },
+    { "coinertia", "split", "site", 687, 2700981.4698697799 },
+    { "ord_biplot", NULL, NULL, 22, 45.045469874137844 },
+    { "ord_biplot", "norm", "percent", 22, 38.669626685425555 },
+  };
+  mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };
+  mi_set_hooks(&mine);
+  mi_pool *pool = mi_pool_new(), *copy = mi_pool_new();
+  double   x[60], d[66], t[10], num[12];
+  for (int k = 0; k < 60; k++) x[k] = counts[k];
+  for (int j = 0, e = 0; j < 12; j++) for (int i = j + 1; i < 12; i++) {
+    double s = 0;
+    for (int c = 0; c < 5; c++) s += (x[i + 12 * c] - x[j + 12 * c]) * (x[i + 12 * c] - x[j + 12 * c]);
+    d[e++] = sqrt(s);
+  }
+  for (int j = 0, e = 0; j < 5; j++) for (int i = j + 1; i < 5; i++) t[e++] = at[i] - at[j];
+  for (int i = 0; i < 12; i++) num[i] = (i * i) % 7;
+  mi_node *tab = mi_node_wrap(pool, MI_T_DOUBLE, x, 60), *dm = mi_node_wrap(pool, MI_T_DOUBLE, d, 66), *taxa = mi_node_wrap(pool, MI_T_DOUBLE, t, 10);
+  mi_node_set_attr(pool, tab, "dim", integers(pool, 2, dim));
+  mi_node_set_attr(pool, dm,   "Size",  mi_node_integer(pool, 12));
+  mi_node_set_attr(pool, dm,   "class", mi_node_string(pool, "dist"));
+  mi_node_set_attr(pool, taxa, "Size",  mi_node_integer(pool, 5));
+  mi_node_set_attr(pool, taxa, "class", mi_node_string(pool, "dist"));
+  mi_node *data = mi_node_new(pool, MI_T_LIST, 3), *none = mi_node_new(pool, MI_T_LIST, 0), *res = NULL, *ord = NULL;
+  mi_node_set(pool, data, 0, "two",  strings(pool, 12, two));
+  mi_node_set(pool, data, 1, "site", strings(pool, 12, site));
+  mi_node_set(pool, data, 2, "num",  mi_node_wrap(pool, MI_T_DOUBLE, num, 12));
+  mi_node_set_attr(pool, data, "class", mi_node_string(pool, "data.frame"));
+  mi_node *all[] = { tab, dm, taxa, data, tab, dm, dm, tab, mi_node_integer(pool, 19), mi_node_integer(pool, 2) };
+  static const char *const NAMES[] = { "counts", "dm", "taxa_dm", "data", "x", "y", "ord", "target", "permutations", "n_starts" };
+
+  for (size_t c = 0; c < sizeof(CASES) / sizeof(CASES[0]); c++) {
+    // Those of these arguments that the function has, and the case's own.
+    const char     *fn    = CASES[c].fn;
+    mi_node        *args  = more_args(pool, none, "name", mi_node_string(pool, fn), NULL);
+    double          n = 0, sum = 0, size = 0;
+    CHECK(mieco_call(".args", args, pool, &res) == MIECO_OK);
+    const mi_node  *table = mi_node_get(res, "name");
+    args = none;
+    for (int k = 0; k < 10; k++) for (size_t a = 0; a < table->n; a++)
+      if (strcmp(table->v.s[a], NAMES[k]) == 0) args = more_args(pool, args, NAMES[k], k == 6 && strcmp(fn, "ord_biplot") == 0 ? ord : all[k], NULL);
+    if (CASES[c].arg) args = more_args(pool, args, CASES[c].arg, mi_node_string(pool, CASES[c].value), NULL);
+    if (strcmp(fn, "capda") == 0) args = more_args(pool, args, "groups", mi_node_string(pool, "two"), NULL);
+    CHECK(mieco_call(fn, args, pool, &res) == MIECO_OK);
+    if (strcmp(fn, "pcoa") == 0) ord = res;
+    digest(res, &n, &sum, &size);
+    CHECK(mi_node_identical(mi_node_copy(copy, res), res));
+    if (n != CASES[c].n || !(fabs(sum - CASES[c].sum) <= 1e-9 * size)) {
+      n_fail++;
+      fprintf(stderr, "FAILED %s(%s): %g numbers, sum %.17g; not %g, %.17g (sizes add up to %g)\n", fn, CASES[c].arg ? CASES[c].value : "", n, sum, CASES[c].n, CASES[c].sum, size);
+    }
+  }
+  CHECK(mieco_call("rda", more_args(pool, none, "counts", tab, "groups", mi_node_string(pool, "two"), NULL), pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(mieco_call("coinertia", more_args(pool, none, "x", tab, "y", dm, "y_method", mi_node_string(pool, "ca"), NULL), pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(strcmp(mieco_error(), "`y` is a distance matrix, so `y_method` must be 'pcoa' (or NULL).") == 0);
+
+  mi_set_hooks(&others);
+  mi_pool_free(copy);
+  mi_pool_free(pool);
+}
+
+
+//======================================================
 // Draws whose order or stream was settled late, and the
 // type 7 quantile in its two steps. Values from R's
 // package on x86-64 (gcc).
@@ -3157,6 +3277,7 @@ int main (void) {
   test_frame();
   test_features();
   test_tables();
+  test_ord();
   test_distances();
   stop_thread_pool();
   if (n_fail) {

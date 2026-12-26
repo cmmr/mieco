@@ -91,6 +91,10 @@ typedef struct {
   const char *plots;                     // "null bar"; NULL: those of the kind
 } dt_test_t;
 mi_node    *dt_result(const mi_frame_t *f, const dt_test_t *t, const mi_node *fields);
+// as.data.frame(fit, part = part) (R/as_data_frame.r) of what a test has beside
+// its own row, `table`, `pairwise` and `kernels`, and of distance_decay()'s
+// `pairs`; or NULL.
+const mi_node *dt_table(const mi_node *fit, const char *part);
 
 // A formula's node; and formula_dm() (R/ord_utils.r), `dm ~ a + b` in the
 // frame's `dm` (call_dist_tests.c).

@@ -328,7 +328,7 @@ capda <- function (
 
   # The trace statistic and its permutation test, on the m axes scaled to
   # unit length.
-  q <- sweep(x, 2L, sqrt(colSums(x^2)), '/')
+  q <- sweep(x, 2L, sqrt(core_col_sums(x^2)), '/')
   tr <- .Call(
     C_capda_trace, q, code - 1L, g, pm$perms, des$strata,
     as.integer(c(pm$n_perm, seed, cpus)) )
@@ -339,7 +339,7 @@ capda <- function (
   ord_result(
     flip$scores, 'capda', labels, prefix = 'CAP', from = dv$title,
     eig         = delta2[seq_len(n_ax)],
-    prop        = if (r > 0) delta2[seq_len(n_ax)] / sum(delta2) else numeric(0),
+    prop        = if (r > 0) delta2[seq_len(n_ax)] / core_sum(delta2) else numeric(0),
     n_pcoa_axes = m,
     success     = success,
     loo_table   = loo_table,
@@ -366,9 +366,9 @@ capda <- function (
 # total, as lda()'s tolerance.
 capda_singular_from <- function (points, grp) {
 
-  q <- sweep(points, 2L, sqrt(colSums(points^2)), '/')
+  q <- sweep(points, 2L, sqrt(core_col_sums(points^2)), '/')
   s <- rowsum(q, grp) / sqrt(as.vector(table(grp)))
-  w <- crossprod(q) - crossprod(s)
+  w <- la_crossprod(q) - la_crossprod(s)
 
   M <- ncol(w)
   L <- matrix(0, M, M)
@@ -377,11 +377,11 @@ capda_singular_from <- function (points, grp) {
   for (j in seq_len(M)) {
     h    <- seq_len(j - 1L)
     lj   <- L[j, h]
-    d[j] <- w[j, j] - sum(lj^2 * d[h])
+    d[j] <- w[j, j] - core_sum(lj^2 * d[h])
     if (!(d[j] > 1e-8)) return (j)
     if (j < M) {
       i <- (j + 1L):M
-      L[i, j] <- (w[i, j] - L[i, h, drop = FALSE] %*% (lj * d[h])) / d[j]
+      L[i, j] <- (w[i, j] - la_matmul(L[i, h, drop = FALSE], lj * d[h])) / d[j]
     }
   }
 

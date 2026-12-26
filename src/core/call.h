@@ -32,6 +32,9 @@ extern const mi_fn_t FNS_POWER[];    // call_power.c
 extern const mi_fn_t FNS_TABLES[];   // call_tables.c
 extern const mi_fn_t FNS_LOG_RATIO[]; // call_log_ratio.c
 extern const mi_fn_t FNS_ZEROS[];    // frame_zeros.c
+extern const mi_fn_t FNS_ORD[];      // call_ord.c
+extern const mi_fn_t FNS_ORD_MODEL[]; // call_ord_model.c
+extern const mi_fn_t FNS_ORD_PAIRS[]; // call_ord_pairs.c
 extern const mi_fn_t FNS_DIST_TESTS[];  // call_dist_tests.c
 extern const mi_fn_t FNS_MANTEL[];      // call_mantel.c
 extern const mi_fn_t FNS_MIRKAT[];      // call_mirkat.c

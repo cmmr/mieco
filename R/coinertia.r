@@ -304,7 +304,7 @@ coinertia <- function (
   # cross-product, fy' fx = Q_y^1/2 Y' D X Q_x^1/2 in the
   # factors' bases.
   #--------------------------------------------------------
-  s       <- la_svd(crossprod(fy$f, fx$f))
+  s       <- la_svd(la_crossprod(fy$f, fx$f))
   eig_all <- s$d^2
   rank    <- sum(eig_all > sqrt(.Machine$double.eps) * max(eig_all, 0))
   if (rank == 0)
@@ -318,7 +318,7 @@ coinertia <- function (
   ry <- s$u[, seq_len(k), drop = FALSE]
 
   sw <- sqrt(w)
-  lx <- (fx$f %*% rx) / sw
+  lx <- la_matmul(fx$f, rx) / sw
   # Signs: each axis's largest score from x is positive.
   sgn <- vapply(seq_len(k), function (a) {
     v <- lx[, a]
@@ -328,7 +328,7 @@ coinertia <- function (
   rx <- sweep(rx, 2, sgn, '*')
   ry <- sweep(ry, 2, sgn, '*')
   lx <- sweep(lx, 2, sgn, '*')
-  ly <- (fy$f %*% ry) / sw
+  ly <- la_matmul(fy$f, ry) / sw
 
   axes <- paste0('CoIA', seq_len(k))
   x_load <- fx$load(rx)
@@ -337,9 +337,9 @@ coinertia <- function (
   dimnames(y_load) <- list(fy$cols, axes)
 
   eig  <- eig_all
-  prop <- eig / sum(eig)
+  prop <- eig / core_sum(eig)
 
-  rv_den <- sqrt(sum(fx$d^4) * sum(fy$d^4))
+  rv_den <- sqrt(core_sum((fx$d^2)^2) * core_sum((fy$d^2)^2))
 
 
   #--------------------------------------------------------
@@ -347,8 +347,8 @@ coinertia <- function (
   # and the inertia kept of each table's own analysis.
   #--------------------------------------------------------
   cov  <- s$d[seq_len(k)]
-  sd_x <- sqrt(colSums(w * lx^2))
-  sd_y <- sqrt(colSums(w * ly^2))
+  sd_x <- sqrt(core_col_sums(w * lx^2))
+  sd_y <- sqrt(core_col_sums(w * ly^2))
   tab  <- data.frame(
     axis            = axes,
     eigenvalue      = eig[seq_len(k)],
@@ -357,8 +357,8 @@ coinertia <- function (
     sd_x            = sd_x,
     sd_y            = sd_y,
     correlation     = cov / (sd_x * sd_y),
-    x_inertia_ratio = cumsum(sd_x^2) / cumsum(coin_pad(fx$d^2, k)),
-    y_inertia_ratio = cumsum(sd_y^2) / cumsum(coin_pad(fy$d^2, k)),
+    x_inertia_ratio = core_cumsum(sd_x^2) / core_cumsum(coin_pad(fx$d^2, k)),
+    y_inertia_ratio = core_cumsum(sd_y^2) / core_cumsum(coin_pad(fy$d^2, k)),
     stringsAsFactors = FALSE )
 
 
@@ -619,7 +619,7 @@ coin_ca_weights <- function (s, arg) {
     stop_input(
       a, ' has negative values, which correspondence analysis (`', arg,
       "_method = 'ca'`) cannot take.", arg = arg )
-  r <- rowSums(s[['m']])
+  r <- core_row_sums(s[['m']])
   if (any(r == 0)) {
     idx <- which(r == 0)
     nm  <- if (is.null(s$labels)) idx else s$labels[idx]
@@ -629,7 +629,7 @@ coin_ca_weights <- function (s, arg) {
       name_list(nm), '. Remove ', if (length(idx) > 1) 'them' else 'it', ' first.',
       arg = arg )
   }
-  r / sum(r)
+  r / core_sum(r)
 }
 
 
@@ -661,8 +661,8 @@ coin_factor <- function (s, w, arg) {
 
     # Gower's centring, weighted: G = -1/2 (I - 1 w') D2 (I - w 1').
     d2  <- s[['d2']]
-    rw  <- drop(d2 %*% w)
-    tot <- sum(w * rw)
+    rw  <- drop(la_matmul(d2, w))
+    tot <- core_sum(w * rw)
     g   <- -0.5 * (d2 - outer(rw, rw, '+') + tot)
     e   <- la_eigen(sw * g * rep(sw, each = length(sw)))
     lam <- e$values
@@ -681,9 +681,9 @@ coin_factor <- function (s, w, arg) {
   m <- s[['m']]
 
   if (s$method == 'ca') {
-    tot <- sum(m)
+    tot <- core_sum(m)
     pm  <- m / tot
-    cw  <- colSums(pm)
+    cw  <- core_col_sums(pm)
     use <- cw > 0
     a_m <- (pm[, use, drop = FALSE] - outer(w, cw[use])) /
            outer(sw, sqrt(cw[use]))
@@ -691,12 +691,12 @@ coin_factor <- function (s, w, arg) {
     cols <- colnames(m)[use]
   }
   else {
-    mu  <- colSums(w * m)
+    mu  <- core_col_sums(w * m)
     a_m <- sweep(m, 2, mu)
     const <- apply(m, 2, function (u) all(u == u[[1]]))
     a_m[, const] <- 0
     if (s$method == 'pca_scaled') {
-      sdv <- sqrt(colSums(w * a_m^2))
+      sdv <- sqrt(core_col_sums(w * a_m^2))
       sdv[const] <- 1
       a_m <- sweep(a_m, 2, sdv, '/')
     }
@@ -715,7 +715,7 @@ coin_factor <- function (s, w, arg) {
   list(
     f    = sweep(u, 2, d, '*'),
     d    = d,
-    load = function (R) isq * (v %*% R),
+    load = function (R) isq * la_matmul(v, R),
     cols = cols )
 }
 
@@ -734,7 +734,7 @@ coin_rv_num <- function (fx, fy, pm, n, seed, cpus) {
   if (as.double(ncol(fx)) * ncol(fy) <= n / 2)
     .Call(C_coinertia_rv, t(fx), t(fy), NULL, NULL, pm$perms, opts)
   else
-    .Call(C_coinertia_rv, NULL, NULL, tcrossprod(fx), tcrossprod(fy), pm$perms, opts)
+    .Call(C_coinertia_rv, NULL, NULL, la_tcrossprod(fx), la_tcrossprod(fy), pm$perms, opts)
 }
 
 
