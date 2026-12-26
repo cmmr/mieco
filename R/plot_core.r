@@ -48,12 +48,15 @@ core_plot <- function (x, type, args) {
   own <- core_own_args(x)
   on.exit(PLOT_CORE$math <- list())
   fig <- core_figure(x, type, args)
+  more <- core_extras(args, own)
+  # (boxplot() took what it doesn't know without a word.)
+  if (type == 'box' && !is_mieco(x, c('first_differences', 'first_distances'))) more <- more[names(more) %in% c(names(op), 'family')]
   if (isTRUE(fig$over)) {
-    for (m in fig$panels[[1L]]$marks) core_mark(m, plot_fx, plot_fy, core_extras(args, own))
+    for (m in fig$panels[[1L]]$marks) core_mark(m, plot_fx, plot_fy, more)
     return (invisible(x))
   }
   if (length(fig$panels) != 1L || length(fig$marks)) on.exit(graphics::par(op[c('mfrow', 'oma', 'mar', 'cex', 'mgp')]), add = TRUE)
-  core_replay(fig, core_extras(args, own))
+  core_replay(fig, more)
   # (The room of a legend beside a plot in the user's own margins isn't the next plot's.)
   # And margins that are as they were are in lines again, so that they follow a par(cex = ) or par(mfrow = ).
   p <- fig$panels[[1L]]

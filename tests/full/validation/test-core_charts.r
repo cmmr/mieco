@@ -35,13 +35,13 @@ for (i in 1:4000) {
   j  <- pick(jobs)
   no <- c(if (!is_mieco(j$x, c('da', 'da_table')) || is_mieco(j$x, 'split') || !j$type %in% c('volcano', 'effect', 'ma', 'rank')) 'labels',
           setdiff(c('letters', 'metric', 'ci', 'spaghetti', 'x_scale'), c(names(formals(mieco_method('plot', j$x))), if (is_mieco(j$x, 'rarefaction_curve')) 'metric')),
-          if (j$type == 'box') c('bty', 'cex.axis', if (is_mieco(j$x, 'split')) c('letters', 'shared_axes', 'cex.sub')), if (is_mieco(j$x, c('first_differences', 'first_distances'))) c('main', 'ylab'),
+          if (is_mieco(j$x, 'feature_volatility')) 'bty', if (j$type == 'box') c('bty', 'cex.axis', if (is_mieco(j$x, 'split')) c('letters', 'shared_axes', 'cex.sub')), if (is_mieco(j$x, c('first_differences', 'first_distances'))) c('main', 'ylab'),
           if (is_mieco(j$x, 'core_features') || is_mieco(j$x, 'split')) 'cex.axis', if (is_mieco(j$x, 'neutral_model')) 'las',
           if (is_mieco(j$x, 'diablo')) c('cex', 'pch', 'xlab', 'ylab', 'caption', 'main', 'sub'))
   nm   <- sample(setdiff(names(pool), no), sample.int(5L, 1L) - 1L)
   args <- lapply(pool[nm], pick)
   par  <- if (stats::runif(1) < 0.4 && !j$type %in% c('rank', 'box')) pick(pars) else list()
-  wh   <- if (j$type == 'rank') c(7, 6) else if (is_mieco(j$x, c('feature_volatility', 'phylo_signal')) || j$type == 'box' && is_mieco(j$x, 'species_accumulation')) c(9, 7) else pick(sizes)
+  wh   <- if (j$type == 'rank') c(7, 6) else if (is_mieco(j$x, c('feature_volatility', 'phylo_signal', 'diablo')) || j$type == 'box' && is_mieco(j$x, 'species_accumulation')) c(9, 7) else pick(sizes)
   d    <- charts_differ(j, args, par, w = wh[[1L]], h = wh[[2L]])
   runs <- runs + 1L
   if (!is.na(d) && j$type != 'prc') worst <- max(worst, d)

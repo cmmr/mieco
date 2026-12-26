@@ -197,13 +197,13 @@ static const mi_node *with_adjusted (const mi_node *own, const mi_node *all, con
 }
 
 const mi_node *pl_split_fit (const mi_node *x, const pl_split_t *s, int level) {
-  static const char *const PARTS[] = { "pairwise", "constraints", "tests" };
+  static const char *const PARTS[] = { "pairwise", "constraints", "tests", "comparisons" };
   const mi_node *fit = pl_split_own(s, level), *fn = mi_node_get(s->info, "fn");
   if (!fit) return NULL;
   const char    *name = s->lv.name[level], *of = fn && fn->type == MI_T_STRING && fn->n ? fn->v.s[0] : "";
   int            decided = pl_among(of, "maaslin3 ancombc ancombc2 dirmult_ttest"), rejects = !pl_among(of, "fastancom lefse");
   const mi_node *out = with_adjusted(fit, x, name, decided, rejects);
-  for (int k = 0; k < 3; k++) {
+  for (int k = 0; k < 4; k++) {
     const mi_node *all = pl_attr(x, PARTS[k]), *own = pl_attr(fit, PARTS[k]), *with = all && own ? with_adjusted(own, all, name, decided, rejects) : own;
     if (with == own) continue;
     mi_node *copy = (mi_node *) out;
