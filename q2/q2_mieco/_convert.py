@@ -3,6 +3,8 @@
 
 """QIIME 2's objects as mieco's, and back."""
 
+import csv
+
 import biom
 import numpy as np
 import pandas as pd
@@ -66,20 +68,53 @@ def to_table(result):
     return biom.Table(csr_matrix(values) if issparse(values) else values, observation_ids=features, sample_ids=samples)
 
 
-def to_differential(result):
-    """A row per feature and covariate as a row per feature, whose columns are named for the covariate; numbers alone."""
+def write_table(table, path):
+    """{column: values} as tab-separated text, a missing value as nothing."""
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        write = csv.writer(f, delimiter="\t", lineterminator="\n")
+        write.writerow(table)
+        write.writerows(["" if v is None or v != v else v for v in row] for row in zip(*table.values()))
+
+
+# The columns by which a differential abundance table has several rows of a feature.
+ROWS_OF_ONE = ("split", "level", "covariate", "group", "comparison")
+
+
+def by_feature(result):
+    """The table with a row per feature: a column for each covariate (or comparison, or level) and column, "dietfibre: log_fc".
+
+    As QIIME 2's metadata has it: numbers, or text, in which true and false are too.
+    """
     x = result.to_frame()
-    by = next((c for c in ("covariate", "group", "comparison") if c in x and x[c].nunique() > 1), None)
-    given = [c for c in x.columns if c not in ("feature", by) and (pd.api.types.is_numeric_dtype(x[c]) or pd.api.types.is_bool_dtype(x[c]))]
-    if by is None:
-        if x["feature"].duplicated().any():
-            by = x.groupby("feature").cumcount().astype(str)
+    keys = [c for c in x.columns if c != "feature" and (c in ROWS_OF_ONE or c in (result.attrs.get("split") or ())) and x[c].nunique(dropna=False) > 1]
+    several = x["feature"].duplicated().any()
+    if several:
+        key = x[keys].astype(str).agg(", ".join, axis=1) if keys else pd.Series("", index=x.index)
+        if pd.concat([x["feature"], key], axis=1).duplicated().any():  # (Nothing says what tells them apart.)
+            key = key + x.groupby(["feature", key]).cumcount().map(lambda n: f" {n + 1}")
+        x = x.drop(columns=keys)
+        x = {k: x[key == k].set_index("feature") for k in dict.fromkeys(key)}
+        x = pd.concat({f"{k}: {c}": part[c] for k, part in x.items() for c in part}, axis=1, sort=False)
+    else:
+        x = x.set_index("feature")
+    for c in x:
+        if pd.api.types.is_bool_dtype(x[c]) or x[c].map(lambda v: isinstance(v, (bool, np.bool_)) or v is None or v != v).all() and x[c].notna().any() and x[c].dtype == object:
+            x[c] = x[c].map({True: "true", False: "false"})
+        if pd.api.types.is_numeric_dtype(x[c]):
+            x[c] = x[c].astype(float)
         else:
-            out = x.set_index("feature")[given]
-    if by is not None:
-        key = x[by].astype(str) if isinstance(by, str) else by
-        out = pd.concat({k: x[key == k].set_index("feature")[given] for k in dict.fromkeys(key)}, axis=1)
-        out.columns = [f"{k}: {c}" for k, c in out.columns]
-    out.index = out.index.astype(str)
-    out.index.name = "id"
-    return out.astype(float)
+            x[c] = x[c].astype(object).where(x[c].notna(), None)
+    x.index = x.index.astype(str)
+    x.index.name = "id"
+    return x
+
+
+def to_differential(result):
+    """by_feature()'s numbers alone, true and false as 1 and 0: what FeatureData[Differential] takes."""
+    out = {}
+    for c, v in by_feature(result).items():
+        if pd.api.types.is_numeric_dtype(v):
+            out[c] = v
+        elif v.notna().any() and v.dropna().isin(["true", "false"]).all():
+            out[c] = v.map({"true": 1.0, "false": 0.0}).astype(float)
+    return pd.DataFrame(out)

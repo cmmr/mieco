@@ -14,7 +14,7 @@ import pandas as pd
 import qiime2
 import skbio
 from q2_types.distance_matrix import DistanceMatrix
-from q2_types.feature_data import Differential, FeatureData
+from q2_types.feature_data import FeatureData
 from q2_types.feature_table import Balance, Composition, FeatureTable, Frequency, Normalized, PercentileNormalized, RelativeFrequency
 from q2_types.ordination import PCoAResults
 from q2_types.sample_data import AlphaDiversity, SampleData
@@ -24,7 +24,7 @@ from qiime2.plugin import Bool, Choices, Citations, Float, Int, List, Metadata, 
 import mieco
 from mieco import _schema
 
-from . import _convert, _report
+from . import _convert, _report, _types
 
 # Functions that only run another by its name: each method is an action itself.
 BY_NAME = {"alpha_test", "batch_correct", "count_ord", "da_test", "dist_ord", "dist_test", "feature_assoc", "replace_zeros"}
@@ -146,7 +146,7 @@ def output(fn, kinds):
     if fn in TABLES:
         return "output_table", FeatureTable[TABLES[fn]], biom.Table, _convert.to_table, "The new table."
     if "da" in kind:
-        return "differentials", FeatureData[Differential], pd.DataFrame, _convert.to_differential, "A row per feature, with the numbers of each covariate or group."
+        return "differentials", FeatureData[_types.MiecoDifferential], mieco.Result, lambda result: result, "The whole result: a row per feature and covariate or group, every column."
     return None
 
 
@@ -364,6 +364,7 @@ def left_out():
 def register(plugin):
     from qiime2.plugin import CitationRecord
 
+    _types.register(plugin)
     for a in actions():
         given = dict(
             inputs=a.inputs, parameters=a.parameters, input_descriptions=a.input_descriptions, parameter_descriptions=a.parameter_descriptions,
