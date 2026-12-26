@@ -8,6 +8,7 @@
 // are the kernels'.
 
 #include "ord.h"
+#include "dist_tests.h"
 #include "call.h"
 #include "linalg.h"
 #include "stats.h"
@@ -760,90 +761,26 @@ static mi_node *run_ord_biplot (const mi_node *args) {
 // Tests by permutation (ord.h).
 //======================================================
 void mi_perms_read (const mi_frame_t *f, int n, mi_perms_t *p) {
-
-  const mi_node *x = mi_frame_value(f, "permutations"), *dim = mi_node_attr(x, "dim");
-  if (dim && dim->n == 2) {
-    int           r = mi_int_of(dim, 0), ok = mi_is_numeric(x) && mi_int_of(dim, 1) == n;
-    const double *v = ok ? mi_doubles(x) : NULL;
-    for (size_t k = 0; ok && k < x->n; k++) ok = v[k] >= 1 && v[k] <= n && floor(v[k]) == v[k];
-    if (!ok) mi_input_error(NULL, NULL, "A `permutations` matrix must have %d columns (one per sample) of whole numbers, with one permutation of 1 to %d per row.", n, n);
-    int  *perms = (int *) mi_alloc((size_t) r * (size_t) n + 1, sizeof(int));
-    char *seen  = (char *) mi_alloc((size_t) n + 1, 1);
-    for (int i = 0; i < r; i++) {
-      memset(seen, 0, (size_t) n);
-      for (int j = 0; j < n; j++) {
-        int to = perms[(size_t) i * n + j] = (int) v[i + (size_t) j * r] - 1;
-        if (seen[to]) mi_input_error(NULL, NULL, "Row %d of `permutations` is not a permutation of 1 to %d.", i + 1, n);
-        seen[to] = 1;
-      }
-    }
-    p->n     = r;
-    p->perms = perms;
-    p->given = 1;
-    return;
-  }
-  double v;
-  if (!mi_one_number(x, &v) || !mi_isfinite(v) || v < 0 || floor(v) != v)
-    mi_input_error("permutations", NULL, "`permutations` must be a whole number of at least 0, or a matrix with one permutation per row.");
-  if (v > 1e8) mi_input_error("permutations", NULL, "`permutations` must be at most 1e8 (100 million).");
-  p->n = (int) v;
+  dt_perm_t pm;
+  dt_perm_matrix(f, n, &pm);
+  p->n     = pm.n_perm;
+  p->perms = pm.perms;
 }
 
-void mi_perms_strata (mi_perms_t *p, const mi_node *strata) {
-  if (!strata) return;
-  mi_condition_t c = { "`strata` must not contain missing values (NA): give every sample a stratum.", "mieco_na_error", "strata", NULL, NULL, 0, 0 };
-  mi_factor_t    g;
-  if (mi_any_missing(strata)) mi_raise(&c);
-  mi_factor_read(strata, "strata", &g);
-  p->strata = g.code;
-}
+void mi_perms_strata (mi_perms_t *p, const mi_node *strata) { p->strata = dt_strata_codes(strata); }
 
 void mi_perms_source (const mi_frame_t *f, const mi_perms_t *p, int n, perm_source_t *ps) {
-  if (p->given && p->strata) mi_input_error(NULL, NULL, "Give `strata` or a `permutations` matrix, not both.");
+  const dt_perm_t pm = { p->n, p->perms };
+  dt_not_both(&pm, p->strata);
   perm_source_set(ps, n, p->perms, p->strata, f->seed);
 }
 
-double mi_perm_p (double stat, const double *perm, int n) {
-  int hits = 1;
-  if (!n || mi_isnan(stat)) return MI_NA_REAL;
-  for (int k = 0; k < n; k++) hits += perm[k] >= stat - SQRT_EPS;
-  return hits / (n + 1.0);
-}
-
-double mi_perm_z (double stat, const double *perm, int n) {
-  if (n < 2 || mi_isnan(stat)) return MI_NA_REAL;
-  double s = mi_sd(perm, (size_t) n, 0), top = 0;
-  for (int k = 0; k < n; k++) if (fabs(perm[k]) > top) top = fabs(perm[k]);
-  if (!mi_isfinite(s) || s <= 1e-12 * top) return MI_NA_REAL;
-  double z = (stat - mi_mean(perm, (size_t) n, 0)) / s;
-  return mi_isfinite(z) ? z : MI_NA_REAL;
-}
+double mi_perm_p (double stat, const double *perm, int n) { return dt_perm_p(stat, perm, n, DT_GREATER, DT_TOL); }
 
 mi_node *mi_test_new (const mi_frame_t *f, const mi_perm_test_t *t) {
-  static const char *const BASE[] = { NULL };
-  const char *kind[] = { t->kind, "test", NULL }, *plots[8];
-  const mi_node *name = mi_string(t->stat_name);
-  int n = 0, any = 0;
-  mi_node *out = mi_node_new(mi_result_pool(), MI_T_LIST, 6 + (t->more ? t->more->n : 0));
-  mi_node *own = mi_list(5, "statistic", mi_numbers(&t->stat, 1, name), "p_value", mi_dbl(mi_perm_p(t->stat, t->perm, t->n_perm)),
-                         "z", mi_dbl(mi_perm_z(t->stat, t->perm, t->n_perm)), "n_perm", mi_int(t->n_perm), "n_samples", mi_int(t->n_samples));
-  for (size_t k = 0; k < out->n - 1; k++) {
-    const mi_node *from = k < 5 ? own : t->more;
-    mi_node_set(mi_result_pool(), out, k, mi_data_name(from, (int) (k < 5 ? k : k - 5)), from->v.list[k < 5 ? k : k - 5]);
-  }
-  mi_node_set(mi_result_pool(), out, out->n - 1, "permutation", mi_string(t->permutation));
-  char *attr = (char *) mi_text("%s_perm", t->stat_name);
-  for (char *c = attr; *c; c++) if (*c >= 'A' && *c <= 'Z') *c = (char) (*c - 'A' + 'a');
-  mi_set(out, attr, mi_numbers(t->perm, t->n_perm, NULL));
-
-  for (int k = 0; k < t->n_perm; k++) any |= mi_isfinite(t->perm[k]);
-  const char *words = mi_words_of(MI_PLOTS, t->kind);
-  if (!words) words = mi_words_of(MI_PLOTS, "test");
-  for (int k = 0; mi_word(words, k) && n < 7; k++) if (any || strcmp(mi_word(words, k), "null") != 0) plots[n++] = mi_word(words, k);
-  plots[n] = NULL;
-  mi_stamp_t s = { kind, BASE, mi_title_of(t->title, t->from), NULL, plots, NULL };
-  mi_stamp(f, out, &s);
-  return out;
+  dt_test_t x = { t->kind, t->title, t->from, t->stat_name, t->stat, mi_perm_p(t->stat, t->perm, t->n_perm), dt_perm_z(t->stat, t->perm, t->n_perm),
+                  t->n_perm, t->n_samples, t->perm, t->n_perm, t->permutation, NULL };
+  return dt_result(f, &x, t->more ? t->more : mi_node_new(NULL, MI_T_LIST, 0));
 }
 
 
@@ -883,7 +820,8 @@ static const mi_node *test_row (const mi_node *fit) {
   static const char *const FIELDS[] = { "p_value", "z", "n_perm", "n_samples", NULL };
   const mi_node *stat = mi_node_get(fit, "statistic");
   mi_node       *df   = mi_df_new(1);
-  mi_df_add(df, "test",      mi_string(mi_node_get(mi_node_attr(fit, ".mieco"), "kind")->v.s[0]));
+  const mi_node *partial = mi_node_get(fit, "partial");   // (as_data_frame_mantel())
+  mi_df_add(df, "test",      mi_string(partial && partial->v.i[0] ? "mantel_partial" : mi_node_get(mi_node_attr(fit, ".mieco"), "kind")->v.s[0]));
   mi_df_add(df, "stat_name", mi_string(mi_node_attr(stat, "names")->v.s[0]));
   mi_df_add(df, "statistic", mi_numbers(stat->v.d, 1, NULL));
   mi_df_bind(df, one_row(fit, FIELDS, 0));
@@ -956,11 +894,7 @@ const mi_node *mi_result_table (const mi_node *fit, const char *part) {
     return !v ? NULL : mi_node_inherits(v, "data.frame") ? v : id_frame(v, strstr(part, "scores") ? "sample" : "feature");
   }
 
-  if (mi_node_inherits(fit, "data.frame")) return NULL;
-  if (strcmp(part, "test") == 0) return test_row(fit);
-  // A list of tables (list_part()).
-  const mi_node *tab = mi_node_get(fit, part);
-  return mi_node_inherits(tab, "data.frame") && mi_df_rows(tab) ? tab : NULL;
+  return strcmp(part, "test") == 0 ? test_row(fit) : dt_table(fit, part);
 }
 
 

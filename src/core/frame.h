@@ -56,7 +56,7 @@ typedef struct {
 #define MI_ARG_CPUS           { "cpus", MI_DEF_CPUS,  0, NULL, 0, 0 }
 #define MI_ARGS_END           { NULL, 0, 0, NULL, 0, 0 }
 
-#define MI_MAX_ARGS 32
+#define MI_MAX_ARGS 48
 
 // The default of argument `a` as a node, or NULL if it has none, or none
 // that is a value (`cpus`).
@@ -156,6 +156,7 @@ typedef struct {
 } mi_distances_t;
 
 void mi_dist_read(const mi_node *x, const char *arg, mi_distances_t *out);
+int  mi_is_symmetric(const double *x, int n);   // isSymmetric(), of an n x n matrix
 
 
 //======================================================
@@ -209,8 +210,8 @@ typedef struct {
 
 // mieco_begin(): the arguments of the call, and its record. An argument may
 // have attributes by which a binding speaks to the core (plans/core_call.md,
-// "Nodes"): `.given`, `.margin`, `.error`, `.lhs`. (Those of `...` aren't recorded:
-// that is their function's.)
+// "Nodes"): `.given`, `.margin`, `.error`, `.lhs`. Those of `...` are
+// recorded as mieco_begin() has them.
 void mi_frame_begin(mi_frame_t *f, const char *fn, const mi_node *args);
 
 // The check of one argument, as mi_validate_args() has it, for a function that
@@ -347,6 +348,7 @@ const char *mi_text(const char *fmt, ...) MI_PRINTF(1, 2);
 // format(x), as R writes one number with its default options, and
 // as.character(x).
 const char *mi_format(double x);
+const char *mi_format_to(double x, int digits);   // format(x, digits = digits)
 const char *mi_as_character(double x);
 const char *mi_date_text(double days);   // "2020-02-29", of days since 1970
 

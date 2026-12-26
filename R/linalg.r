@@ -33,11 +33,11 @@ la_qr_xtxi <- function (q, k = q$rank) .Call(C_core_linalg, 'chol2inv', list(q$q
 la_qr_coef <- function (q, y) drop(.Call(C_core_linalg, 'qr_y', list(q, la_mat(y), 0L)))
 
 
-# a %*% b, crossprod(a, b) and tcrossprod(a, b), of matrices.
-la_matmul     <- function (a, b) .Call(C_core_linalg, 'matmul', list(la_mat(a), la_mat(b), 0L))
+# a %*% b, crossprod(a, b) and tcrossprod(a, b), in the core's order of sums,
+# whatever BLAS R has. A vector is one column.
+la_matmul     <- function (a, b)     .Call(C_core_linalg, 'matmul', list(la_mat(a), la_mat(b), 0L))
 la_crossprod  <- function (a, b = a) .Call(C_core_linalg, 'matmul', list(la_mat(a), la_mat(b), 1L))
 la_tcrossprod <- function (a, b = a) .Call(C_core_linalg, 'matmul', list(la_mat(a), la_mat(b), 2L))
-
 
 # lm.fit(x, y): coefficients, residuals, effects, rank, fitted.values, qr.
 la_lm_fit <- function (x, y, tol = 1e-7)

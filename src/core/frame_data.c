@@ -658,7 +658,7 @@ int mi_sample_scan (const mi_frame_t *f, const char *const *inputs, const char *
 
     const char    *var = vars[k];
     const mi_node *v   = mi_frame_value(f, var), *dim = mi_node_attr(v, "dim");
-    if (!v || v->type == MI_T_NULL) continue;
+    if (!v || v->type == MI_T_NULL || mi_node_attr(v, ".object")) continue;
 
     if (v->type == MI_T_FORMULA || (v->type == MI_T_STRING && v->n == 1 && v->v.s[0] && strchr(v->v.s[0], '~'))) {
       formula_columns(s, v->v.s[0]);

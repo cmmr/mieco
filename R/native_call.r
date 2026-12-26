@@ -25,6 +25,7 @@ native_call <- function (fn, ...) {
   formula_env <- if (inherits(args[['formula']], 'formula')) environment(args[['formula']])
   left   <- native_left(fn, args)
   if (!is.null(left)) args[left$arg] <- list(left$value)
+  args   <- native_distances(fn, args)
   method <- native_method(fn, args[['metric']])
   takes  <- if (method %in% native_functions()) native_call('.args', name = method)$name
   has    <- function (arg) arg %in% takes && !is.null(args[[arg]])
@@ -52,7 +53,8 @@ native_call <- function (fn, ...) {
   if (fn == 'read_tree') args['newick'] <- list(native_newick(args[['newick']]))
   if (isS4(args[['basis']])) args$basis <- tryCatch(as.matrix(args$basis), error = function (e) args$basis)
   if (fn == 'rarefy' && !'warn' %in% names(args)) args$warn <- interactive()   # The default.
-  if (!is.null(args[['dm']]) && (!is.list(args$dm) || is.data.frame(args$dm))) args['dm'] <- list(native_dm(args$dm))
+  dm <- args[['dm']]   # (A vector is no table: the core's to refuse.)
+  if (!is.null(dm) && (is.data.frame(dm) || !is.list(dm) && !(is.atomic(dm) && is.null(dim(dm))))) args['dm'] <- list(native_dm(args$dm))
   if (fn == 'coinertia') for (nm in intersect(c('x', 'y'), names(args)))
     if (!is.atomic(args[[nm]]) && !is.data.frame(args[[nm]])) args[nm] <- list(native_counts(args[[nm]]) %||% args[[nm]])
   if (!is.null(left)) {
@@ -156,14 +158,14 @@ native_label <- function (args, expr) {
 }
 
 
-# The arguments in place of `...` (the sets of varpart()), with how each was
-# written: `.label`. A function that has them takes its table as `x`.
+# The arguments in place of `...` (the sets of varpart(), the terms of
+# mantel_regression()), with how each was written: `.label`.
 native_dots <- function (fn, args, exprs) {
-  fmls <- if (fn %in% c('varpart', 'varpart_hierarchical')) names(formals(get(fn))) else return (args)
+  fmls <- if (fn %in% c('varpart', 'varpart_hierarchical', 'mantel_regression')) names(formals(get(fn))) else return (args)
   nms  <- if (is.null(names(args))) rep('', length(args)) else names(args)
   for (i in which(!nms %in% fmls)) if (!is.null(args[[i]]))
     attr(args[[i]], '.label') <- paste(deparse(exprs[[i]], width.cutoff = 500L), collapse = ' ')
-  if ('x' %in% nms && !inherits(args$x, c('dist', 'formula'))) args['x'] <- list(native_counts(args$x))
+  if ('x' %in% fmls && 'x' %in% nms && !inherits(args$x, c('dist', 'formula'))) args['x'] <- list(native_counts(args$x))
   args
 }
 
@@ -209,6 +211,35 @@ native_dm <- function (x) {
   native_record(out, x)
 }
 
+
+# The arguments of the tests of distances that hold distances (`dm`, and what it
+# is compared with): an S4 object that nodes have no form for as a matrix; of
+# each, where there are several (mirkat()). `dm ~ a + b` with its left side
+# looked up, as formula_dm() does (`.left`, or its error's text, `.error`).
+native_distances <- function (fn, args) {
+  if (!fn %in% native_functions()) return (args)
+  takes <- native_call('.args', name = fn)$name
+  if (!'dm' %in% takes) return (args)
+  form  <- function (x, dm = FALSE) if (isS4(x) && (dm || !inherits(x, c('dgCMatrix', 'dgTMatrix', 'dgeMatrix'))))
+    structure(native_dm(x), .object = if (!dm) TRUE) else x
+  dots  <- if ('...' %in% takes) setdiff(seq_along(args), match(takes, names(args)))
+  nms   <- names(args) %||% rep('', length(args))
+  for (i in union(which(nms %in% c('dm', 'y', 'given', 'space')), dots)) {
+    x <- args[[i]]
+    if (is.null(x)) next
+    if (nms[[i]] == 'dm' && inherits(x, 'formula') && length(x) == 3L) {
+      env <- environment(x)
+      attr(x, '.left') <- tryCatch(form(dm = TRUE, x = eval(x[[2L]], envir = if (is.null(env)) globalenv() else env)), error = function (e) {
+        attr(x, '.error') <<- conditionMessage(e)
+        NULL
+      })
+    }
+    else if (nms[[i]] == 'dm' && is.list(x) && !is.object(x)) x[] <- lapply(x, form, dm = TRUE)
+    else x <- form(x, dm = nms[[i]] == 'dm')
+    args[[i]] <- x
+  }
+  args
+}
 
 # `pairs`, a function, as what it says of the pairs of samples of
 # `args$counts` (native_counts()'s). History keeps no function, and `.given`
@@ -271,6 +302,7 @@ stop_not_native <- function (message, arg) {
 # The core's other conditions, which have fields (src/mieco_call.c). An input
 # error, of class `class` (or NULL), and a warning:
 native_error <- function (message, class, arg, samples, columns, counted) {
+  if (identical(class, 'mieco_error')) stop_mieco(message)
   stop_input(message, arg = arg, samples = samples, columns = columns, class = class)
 }
 
@@ -286,11 +318,21 @@ native_message <- function (text, class, fn, arg, value) {
   if (is.null(class)) return (message(text))
   cnd <- mieco_condition(
     paste0(text, '\n'), c(class, 'message', 'condition'),
-    fn = fn, arg = arg, value = value, columns = NULL )
+    fn = fn, arg = arg, value = native_value(value), columns = attr(value, '.columns', exact = TRUE) )
   cnd$call <- NULL
   message(cnd)
 }
 
+
+# What "auto" chose, without what the core says beside it (`.columns`, those
+# left out; `.record`, its form in the history).
+native_value <- function (x) {
+  attr(x, '.columns') <- attr(x, '.record') <- NULL
+  x
+}
+
+native_said <- function (text, class, fn, arg, value)
+  signal_line(text, class, fn, arg, native_value(value), attr(value, '.columns', exact = TRUE))
 
 # `x`, taken from the object `from`, with the record that mieco_begin()
 # reads from that object. (Without its kind it is no table's record, which

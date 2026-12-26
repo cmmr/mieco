@@ -495,7 +495,7 @@ static mi_node *run_titan (const mi_node *args) {
   if (B > 1000000) mi_input_error("n_bootstraps", NULL, "`n_bootstraps` must be at most 1e6.");
   int whole = one_of_two(&f, "permute", "split", "gradient");
   if (whole < 0) mi_input_error("permute", NULL, "`permute` must be 'split' or 'gradient'.");
-  if (pm.given && !whole)
+  if (pm.perms && !whole)
     mi_input_error("permutations", NULL, "A `permutations` matrix permutes the samples along the whole gradient: give `permute = 'gradient'` with it.");
   int by_indval = one_of_two(&f, "change_point", "z", "indval"), total = one_of_two(&f, "index", "indval_g", "indval");
   if (by_indval < 0) mi_input_error("change_point", NULL, "`change_point` must be 'z' or 'indval'.");

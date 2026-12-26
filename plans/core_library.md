@@ -1379,6 +1379,45 @@ For the owner; none is settled.
   native ones (`backward_select()`, `alpha_lm()` first: about 700 lines of
   R could go). The build tier with both programs, 64,544 results;
   Python as below.
+- 2026-12-26: **family B4, tests of distances** ([core_call.md](core_call.md),
+  "Family B4, as built"): `permanova()`, `anosim()`, `mrpp()`,
+  `permdisp()`, `mantel()`, `mantel_partial()`, `mantel_correlogram()`,
+  `mantel_regression()`, `bioenv()`, `distance_decay()`, `mirkat()`,
+  `dist_test()` are native: **152 native functions**, identical to R's,
+  seeded permutations too, in 78,000 random calls. Its worker merged B3
+  and B5 into its branch (eleven regions of `frame_split.c`: B3's frame
+  kept, the tables of this family moved to `dt_table()`; one "too few
+  draws" warning for three families; `ord.h`'s permutation helpers call
+  `dist_tests.h`'s). `envfit()` is not small (about 300 lines of C): a
+  task of its own, with `ord_surface()`. Seen, to fix: a group called
+  "Between" stops `anosim()`; a term "Residual" or "Total" stops
+  `permanova(by = "terms")`; `mirkat()` gives p = 0 where squares
+  overflow. **The tarball: 5,046,919 bytes, 46,919 over.** The build
+  tier with both programs, 64,922 results; Python as below.
+- 2026-12-26: **the owner's answers:**
+  - **The tarball: both.** The roxygen comments of `R/` are left out of
+    the CRAN tarball (done: the default of `data-raw/cran_tarball.sh`);
+    the `ordination` and `stat_tests` vignettes go to the website
+    (`vignettes/articles/`) and NEWS is split. To do.
+  - **moxi's seven commits are pushed to its `main`** (73a4b2a).
+    `computed_from` and `method` as registered keys, the preferred field
+    names of results, a helper for a history row, and waiting as the
+    lock's default: all yes. To do, in moxi.
+  - **`ancombc()`: `max_iters` stays 100 and there is no warning** (the
+    references' behaviour): the warning built yesterday is taken out.
+  - `pairwise_letters()`: a split column called "group" is `split_group`.
+  - A formula's `.` is expanded for the rule of missing values, in R and
+    the core.
+  - **R's functions become calls of the native ones, `backward_select()`
+    and `alpha_lm()` first**; before an R body goes, its outputs are
+    stored, so that parity is still held to the old implementation.
+  - To fix, in R and the core together: `rarefy()`'s library sizes past
+    2^31 - 1 and negative counts with a depth (input errors), and
+    `mieco rarefy --coverage`; the reserved names ("Between", "Residual",
+    "Total", pairs' names that collide); `mirkat()`'s overflow;
+    `alpha_clme()` with a term of many values (a warning or a refusal).
+  **Queued as one package for the next free worker** (mieco), and one for
+  moxi.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 

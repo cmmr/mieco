@@ -23,10 +23,13 @@ call_clme.c
 call_clust.c
 call_core.c
 call_da_tests.c
+call_dist_tests.c
 call_ecology.c
 call_letters.c
 call_lm.c
 call_log_ratio.c
+call_mantel.c
+call_mirkat.c
 call_neutral.c
 call_ord.c
 call_ord_model.c
@@ -70,6 +73,7 @@ dist_gamma.c
 dist_noncentral.c
 dist_normal.c
 dist_tables.c
+dist_tests.c
 distance_decay.c
 dmm.c
 dpcoa.c

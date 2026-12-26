@@ -474,7 +474,7 @@ permanova <- function (
     for (s in seq_along(sets)) {
       j <- seq_len(widths[[s]]) + ends[[s]] - widths[[s]]
       sets[[s]]$col_ss <- res$ss[, j, drop = FALSE]
-      sets[[s]]$set_ss <- rowSums(res$ss[, j, drop = FALSE])
+      sets[[s]]$set_ss <- core_row_sums(res$ss[, j, drop = FALSE])
     }
   }
 
@@ -483,7 +483,7 @@ permanova <- function (
   # The conditions' sum of squares (observed only).
   ss_z <- 0
   if (!is.null(qz))
-    ss_z <- sum(perm_ss(dv$dm, n, cols = qz, pm = perm_matrix(0L, n), cpus = cpus)$ss)
+    ss_z <- core_sum(perm_ss(dv$dm, n, cols = qz, pm = perm_matrix(0L, n), cpus = cpus)$ss)
 
   ss_full <- if (full$rank > 0) sets[[1]]$set_ss else numeric(pm$n_perm + 1L)
   df_res  <- n - 1L - rz - full$rank
@@ -504,7 +504,7 @@ permanova <- function (
   else if (by == 'terms') {
     if (is.null(grp)) {
       terms <- unique(ass)
-      num   <- vapply(terms, function (t) rowSums(sets[[1]]$col_ss[, ass == t, drop = FALSE]),
+      num   <- vapply(terms, function (t) core_row_sums(sets[[1]]$col_ss[, ass == t, drop = FALSE]),
                       numeric(pm$n_perm + 1L))
       num   <- matrix(num, ncol = length(terms))
       dfs   <- vapply(terms, function (t) sum(ass == t), integer(1))

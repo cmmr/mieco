@@ -12,12 +12,14 @@
 
 # Native functions that the program in C does not run yet (plans/cli_native.md:
 # splits that are not the basic one, the zeros' methods, a result as an input,
-# tables as results).
+# tables as results, distances with metadata).
 # tests/full/cli_c.r has the same list. Empty it as the program learns them.
 CLI_C_LATER <- c('da_wilcoxon', 'da_ttest', 'alpha_cor', 'pairwise_letters', 'alpha_power',
                  'alpha_lm', 'da_lm', 'backward_select', 'alpha_clme', 'varpart', 'varpart_hierarchical', 'vif',
                  'normalize', 'rarefy', 'qmp_scale', 'qmp_rarefy', 'count_rollup', 'filter_features', 'percentile_norm', 'alr', 'ilr', 'philr',
                  'replace_zeros', 'replace_zeros_mult', 'replace_zeros_czm', 'replace_zeros_gbm', 'replace_zeros_sq', 'replace_zeros_bl',
+                 'permanova', 'anosim', 'mrpp', 'permdisp', 'mantel', 'mantel_partial', 'mantel_correlogram', 'mantel_regression', 'bioenv',
+                 'distance_decay', 'mirkat', 'dist_test',
                  # The ordinations: tables with a model or none, distances, and pairs of either.
                  'ca', 'capda', 'capscale', 'cca', 'coinertia', 'dbrda', 'dca', 'dpcoa', 'mds', 'nmds', 'ord_biplot', 'pca', 'pcoa', 'procrustes', 'procrustes_test', 'rda',
                  # Phylogenetic structure, trees.

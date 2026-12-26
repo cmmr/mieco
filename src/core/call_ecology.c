@@ -456,7 +456,7 @@ static mi_node *run_simper (const mi_node *args) {
   mi_factor_read(var.values, "groups", &g);
   int K = g.n_levels, Q = K * (K - 1) / 2;
   if (K < 2) mi_input_error("groups", NULL, "`groups` must have at least two different values.");
-  if (pm.given && pm.strata) mi_input_error(NULL, NULL, "Give `strata` or a `permutations` matrix, not both.");
+  if (pm.perms && pm.strata) mi_input_error(NULL, NULL, "Give `strata` or a `permutations` matrix, not both.");
 
   simper_table_t tab;
   double        *tot = dbls((size_t) n), *means = dbls(P * (size_t) K);
@@ -488,7 +488,7 @@ static mi_node *run_simper (const mi_node *args) {
     perm_source_t ps;
     double        np = (double) n1 * n2;
     const int    *own = pm.strata ? mi_ranks_of(pm.strata, idx, m) : NULL;
-    if (pm.n) perm_source_set(&ps, m, pm.given ? induced(&pm, n, idx, m) : NULL, own, pair_seed(f.seed, q + 1));
+    if (pm.n) perm_source_set(&ps, m, pm.perms ? induced(&pm, n, idx, m) : NULL, own, pair_seed(f.seed, q + 1));
     simper_pair(&tab, tot, m, idx, lab, pm.n ? &ps : NULL, pm.n, f.cpus, S, ss, count);
     for (int j = 0; j < p; j++) S[j] /= np;
     const mi_key_t by = { S, NULL, 1 };
@@ -522,7 +522,7 @@ static mi_node *run_simper (const mi_node *args) {
   mi_set(out, "overall",     mi_numbers(overall, Q, mi_strings(label, Q)));
   mi_set(out, "n_perm",      mi_int(pm.n));
   mi_set(out, "p_adjust",    mi_string(method));
-  mi_set(out, "permutation", mi_string(pm.given ? "supplied matrix" : pm.strata ? "within strata" : "free"));
+  mi_set(out, "permutation", mi_string(pm.perms ? "supplied matrix" : pm.strata ? "within strata" : "free"));
   mi_new_mieco(&f, out, KIND, NULL, f.norm == NORM_NONE ? NULL : mi_norm_id(f.norm), FRAME);
   return out;
 }
@@ -691,7 +691,7 @@ static mi_node *run_indicator_species (const mi_node *args) {
   int K = g.n_levels;
   if (K < 2)  mi_input_error("groups", NULL, "`groups` must have at least two different values.");
   if (K > 30) mi_input_error("groups", NULL, "`groups` has %d groups; at most 30 are allowed.", K);
-  if (pm.given && pm.strata) mi_input_error(NULL, NULL, "Give `strata` or a `permutations` matrix, not both.");
+  if (pm.perms && pm.strata) mi_input_error(NULL, NULL, "Give `strata` or a `permutations` matrix, not both.");
   combos_t cmb;
   read_combos(&f, g.levels, K, index, &cmb);
 
@@ -740,7 +740,7 @@ static mi_node *run_indicator_species (const mi_node *args) {
   mi_set(out, "alpha",        mi_dbl(alpha));
   mi_set(out, "p_adjust",     mi_string(method));
   mi_set(out, "n_perm",       mi_int(pm.n));
-  mi_set(out, "permutation",  mi_string(pm.given ? "supplied matrix" : pm.strata ? "within strata" : "free"));
+  mi_set(out, "permutation",  mi_string(pm.perms ? "supplied matrix" : pm.strata ? "within strata" : "free"));
   mi_set(out, "means",        by_group);
   mi_set(out, "n_samples",    mi_int(n));
   mi_new_mieco(&f, out, KIND, NULL, NULL, FRAME);

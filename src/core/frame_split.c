@@ -11,6 +11,7 @@
 #include "two_sample.h"
 #include "ancombc.h"
 #include "call.h"
+#include "dist_tests.h"
 #include "ord.h"
 #include "eco.h"
 
@@ -172,11 +173,18 @@ const char *mi_split_why (const char *msg, const mi_node *labels, const mi_node 
 //======================================================
 #define MAX_PARTS 8
 
+// What a row of SPLIT_FNS that says `more` adds to the main table: the column
+// `add`, the field `of` of the level's result.
+typedef struct { const char *fn, *add, *of; } extra_t;
+static const extra_t EXTRAS[] = { { "permanova", "r_squared", "r2" }, { "mrpp", "a", "A" }, { NULL, NULL, NULL } };
+
 typedef struct {
   mi_frame_t          *f;
   const mi_split_fn_t *spec;
   const char *const   *vars;     // The per-sample arguments, without `split`,
   const char *const   *with;     // and with it.
+  const extra_t       *extra;    // Its row of EXTRAS, or NULL.
+  const char          *own;      // Why p-values can't be adjusted over the levels.
   const char          *scope;    // "all", "level", or NULL without p-values
   const char          *method;   // of p.adjust()
   const char          *by;       // The column, or NULL.
@@ -222,6 +230,12 @@ static int in_words (const char *const *s, const char *x) {
   return 0;
 }
 
+// Whether the function's row of SPLIT_FNS has `word` (`more`, frame_tables.c).
+static int more_has (const split_t *s, const char *word) {
+  for (int k = 0; mi_word(s->spec->more, k); k++) if (strcmp(mi_word(s->spec->more, k), word) == 0) return 1;
+  return 0;
+}
+
 int mi_split_given (const mi_frame_t *f) {
   const mi_node *split = mi_frame_value(f, "split"), *adjust = mi_frame_value(f, "split_adjust");
   if (split && split->type != MI_T_NULL) return 1;
@@ -234,8 +248,11 @@ int mi_split_given (const mi_frame_t *f) {
 }
 
 // split_scope()
-static const char *split_scope (const mi_node *x) {
-  if (x->type == MI_T_STRING && x->n == 2 && x->v.s[0] && x->v.s[1] && strcmp(x->v.s[0], "all") == 0 && strcmp(x->v.s[1], "level") == 0) return "all";
+static const char *split_scope (const mi_node *x, const char *own, const char *fn) {
+  if (x->type == MI_T_STRING && x->n == 2 && x->v.s[0] && x->v.s[1] && strcmp(x->v.s[0], "all") == 0 && strcmp(x->v.s[1], "level") == 0) return own ? "level" : "all";
+  if (own && x->type == MI_T_STRING && x->n == 1 && !x->n_attr && x->v.s[0] && strcmp(x->v.s[0], "all") == 0)
+    mi_input_error("split_adjust", NULL, "%s() decides within each level, so `split_adjust` can't be \"all\": %s, which is not an adjustment of p-values "
+                   "that can be pooled.", fn, own);
   if (x->type == MI_T_STRING && x->n == 1 && x->v.s[0]) {
     if (strcmp(x->v.s[0], "all")   == 0) return "all";
     if (strcmp(x->v.s[0], "level") == 0) return "level";
@@ -338,7 +355,9 @@ static const mi_node *drop_levels (const mi_node *x) {
   if (all == lev->n) return x;
   mi_factor_t g;
   mi_factor_read(x, "split", &g);
-  return mi_factor_node(&g);
+  mi_node *out = mi_factor_node(&g);
+  if (g.na_level >= 0) mi_node_attr(out, "levels")->v.s[g.na_level] = NULL;
+  return out;
 }
 
 //--------------------------------------------------------
@@ -697,12 +716,22 @@ static const mi_node *part_of (split_t *s, const mi_node *fit, const char *part)
     if (strcmp(part, s->spec->main) == 0) return fit;
     const mi_node *t = mi_node_attr(fit, part);
     if (!t && strcmp(part, "fit") == 0) t = mi_neutral_table(fit);
-    return t && mi_node_inherits(t, "data.frame") ? t : NULL;
+    if (!t || mi_node_inherits(t, "data.frame")) return t;   // (Pairs of samples aren't one yet.)
   }
   for (int k = 0; k < s->n_made; k++) if (s->made[k].fit == fit && strcmp(s->made[k].part, part) == 0) return s->made[k].tb;
   s->made[s->n_made].fit  = fit;
   s->made[s->n_made].part = part;
-  return s->made[s->n_made++].tb = mi_result_table(fit, part);
+  const mi_node *tb = mi_result_table(fit, part);
+  if (tb && s->extra && strcmp(part, s->spec->main) == 0) {   // Its own column, after the statistic.
+    mi_node *out = mi_df_new(mi_df_rows(tb));
+    for (size_t c = 0; c < tb->n; c++) {
+      const char *nm = mi_data_name(tb, (int) c);
+      mi_df_add(out, nm, tb->v.list[c]);
+      if (strcmp(nm, "statistic") == 0) mi_df_add(out, s->extra->add, mi_node_get(fit, s->extra->of));
+    }
+    tb = out;
+  }
+  return s->made[s->n_made++].tb = tb;
 }
 
 // What else the row of SPLIT_FNS says of the levels' runs: an ordination of one
@@ -843,7 +872,7 @@ static mi_node *split_stack (const split_t *s, const mi_node *const *tab, const 
     }
     mi_df_add(out, nm, mi_df_stack(tabs, k)->v.list[0]);
   }
-  if (!total) mi_df_built(out);   // (`rownames<-` changes nothing of a table without rows.)
+  if (!total) mi_df_built(out);   // (rbind() of tables without rows gives back the first.)
   return out;
 }
 
@@ -869,12 +898,19 @@ static int *families (const mi_node *tb, const char *family) {
   return by;
 }
 
+// The attributes as `[<-` leaves a data frame's.
+static void class_last (mi_node *tb) {
+  mi_node *cls = mi_node_attr(tb, "class");
+  mi_node_set_attr(mi_result_pool(), tb, "class", NULL);
+  mi_node_set_attr(mi_result_pool(), tb, "class", cls);
+}
+
 // split_p_adjust(): `family`, the columns whose rows are adjusted together,
 // "metric,term" (or none: all). Decisions, a column `reject`, are made again
 // by the function's `alpha` (split_reject()).
-static void split_p_adjust (const split_t *s, mi_node *tb, const char *family, const mi_node *alpha) {
+static void split_p_adjust (const split_t *s, mi_node *tb, const char *family, const mi_node *alpha, const char *p_name, const char *adj_name) {
 
-  const mi_node *p_col = column_of(tb, "p_value"), *own = column_of(tb, "p_adjusted");
+  const mi_node *p_col = column_of(tb, p_name), *own = column_of(tb, adj_name);
   if (!p_col) return;
   int     n   = mi_df_rows(tb);
   double *p   = (double *) mi_alloc((size_t) n + 1, sizeof(double)), *adj = (double *) mi_alloc((size_t) n + 1, sizeof(double));
@@ -897,7 +933,8 @@ static void split_p_adjust (const split_t *s, mi_node *tb, const char *family, c
   mi_node *col = mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) n);
   if (n) memcpy(col->v.d, adj, (size_t) n * sizeof(double));
   if (own) {
-    mi_df_add(tb, "p_adjusted", col);
+    mi_df_add(tb, adj_name, col);
+    class_last(tb);
     return;
   }
 
@@ -905,8 +942,8 @@ static void split_p_adjust (const split_t *s, mi_node *tb, const char *family, c
   mi_df_built(tb);
   mi_node *names = mi_node_attr(tb, "names");
   size_t   at    = 0;
-  mi_df_add(tb, "p_adjusted", col);
-  while (strcmp(names->v.s[at], "p_value") != 0) at++;
+  mi_df_add(tb, adj_name, col);
+  while (strcmp(names->v.s[at], p_name) != 0) at++;
   for (size_t k = tb->n - 1; k > at + 1; k--) {
     mi_node    *c  = tb->v.list[k];
     const char *nm = names->v.s[k];
@@ -993,8 +1030,9 @@ static const char *split_reason (const split_t *s, const run_t *run, const char 
         one     = mi_format(x);
       }
       else {
-        several = one && strcmp(one, text[at]) != 0;
-        one     = text[at];
+        const char *x = text[at] ? text[at] : "NA";   // (A factor's level NA.)
+        several = one && strcmp(one, x) != 0;
+        one     = x;
       }
     }
     if (several || !one) continue;
@@ -1074,11 +1112,15 @@ mi_node *mi_split_run (mi_frame_t *f) {
   s.f = f;
   for (int k = 0; MI_SPLIT_FNS[k].fn; k++) if (strcmp(MI_SPLIT_FNS[k].fn, f->fn) == 0) s.spec = &MI_SPLIT_FNS[k];
   // (Functions whose result is a data frame, their own table.)
-  static const char *const MAIN[] = { "tests", "power", "scores", "test", "arrows", "pairs", "features", "groups", NULL };
-  // (What of the rest of its row is known here.)
-  static const char *const MORE[] = { "refuse", "makes", "follows", "rows", "input", NULL };
+  static const char *const MAIN[] = { "tests", "power", "scores", "test", "arrows", "classes", "fits", "pairs", "features", "groups", NULL };
+  // (What of the rest of its row is known here; `more` is a row of EXTRAS.)
+  static const char *const MORE[] = { "refuse", "makes", "follows", "rows", "own", "adjusts", "floor", "input", NULL };
   int known = s.spec && in_words(MAIN, s.spec->main);
-  for (int k = 0; known && mi_word(s.spec->more, k); k++) known = in_words(MORE, mi_word(s.spec->more, k));
+  for (int k = 0; EXTRAS[k].fn; k++) if (strcmp(EXTRAS[k].fn, f->fn) == 0) s.extra = &EXTRAS[k];
+  for (int k = 0; known && mi_word(s.spec->more, k); k++) {
+    const char *w = mi_word(s.spec->more, k);
+    known = in_words(MORE, w) || (strcmp(w, "more") == 0 && s.extra) || (strcmp(w, "columns") == 0 && strcmp(s.spec->main, "test") == 0);
+  }
   if (!known)
     mi_not_native("split", "mieco's core can't split `%s()` yet: run it on the samples of each level, or use R's mieco.", f->fn);
   // (assembly_processes(): its samples are those of its table or, without one, of
@@ -1089,12 +1131,17 @@ mi_node *mi_split_run (mi_frame_t *f) {
   const char    *input = s.spec->input;
   const mi_node *x     = mi_frame_value(f, input), *split = mi_frame_value(f, "split");
   // (R's binding has evaluated a formula's left side, if anyone can.)
-  if (x && x->type == MI_T_FORMULA && strcmp(input, "x") == 0)
+  mi_formula_t     two;
+  mi_formula_err_t err;
+  if (x && x->type == MI_T_FORMULA && (strcmp(input, "x") == 0 ||
+      (strcmp(input, "dm") == 0 && strcmp(s.spec->main, "scores") != 0 && !mi_formula_parse(x->v.s[0], &two, &err) && two.lhs)))
     mi_not_native(input, "`%s` is a formula, whose variables only R can look up: give the values themselves.", input);
 
   if (s.spec->tables) {
-    s.scope  = split_scope(mi_frame_value(f, "split_adjust"));
-    s.method = mi_pairwise_method(f, 1, 1);
+    const mi_node *one = mi_frame_value(f, "progressive");
+    if (one && !(one->type == MI_T_LOGICAL && one->n == 1 && one->v.i[0] == 0)) s.own = "each class is adjusted with the nearer classes of its level (`progressive = TRUE`)";
+    s.scope  = split_scope(mi_frame_value(f, "split_adjust"), s.own, f->fn);
+    s.method = one ? dt_one_of(f, "p_adjust", "holm hochberg hommel bonferroni BH BY fdr none sidak", " (see stats::p.adjust())") : mi_pairwise_method(f, 1, 1);
   }
 
   // The levels; the samples with a missing value left out. (One value for all
@@ -1222,7 +1269,9 @@ mi_node *mi_split_run (mi_frame_t *f) {
     for (int k = 0; mi_word(s.spec->tables, k); k++) {
       const char *w = mi_word(s.spec->tables, k), *family = strchr(w, ':') + 1;
       if (strlen(parts[p]) == (size_t) (family - 1 - w) && strncmp(w, parts[p], strlen(parts[p])) == 0) {
-        split_p_adjust(&s, tables[p], family, mi_node_attr(runs[first].fit, "alpha"));
+        split_p_adjust(&s, tables[p], family, mi_node_attr(runs[first].fit, "alpha"), "p_value", "p_adjusted");
+        if (more_has(&s, "columns") && strcmp(parts[p], "pairwise") == 0) split_p_adjust(&s, tables[p], family, NULL, "p_value_perm", "p_adjusted_perm");
+        if (p && more_has(&s, "floor")) continue;   // (Its main table alone.)
         const mi_node *pv = column_of(tables[p], "p_value");
         int n = mi_df_rows(tables[p]), *by = families(tables[p], family), *m = (int *) mi_alloc((size_t) n + 1, sizeof(int));
         memset(m, 0, ((size_t) n + 1) * sizeof(int));
@@ -1236,9 +1285,7 @@ mi_node *mi_split_run (mi_frame_t *f) {
     static const char *const SAME[] = { "test", "stat_name" };
     const mi_node *of = column_of(part_of(&s, runs[first].fit, "test"), SAME[c]), *col = column_of(tables[0], SAME[c]);
     for (size_t i = 0; i < col->n; i++) col->v.s[i] = of->v.s[0];
-    mi_node *cls = mi_node_attr(tables[0], "class");   // (As `[<-` leaves the attributes.)
-    mi_node_set_attr(mi_result_pool(), tables[0], "class", NULL);
-    mi_node_set_attr(mi_result_pool(), tables[0], "class", cls);
+    class_last(tables[0]);
   }
 
   // The levels, and what else split_level() and the plots read.
@@ -1271,9 +1318,10 @@ mi_node *mi_split_run (mi_frame_t *f) {
     mi_set(own, "class", cls);
   }
   mi_node *by   = s.by ? mi_string(s.by) : NULL;
-  mi_node *info = mi_list(8, "fn", mi_string(f->fn), "by", by, "column", mi_string(column), "levels", levels,
+  mi_node *info = mi_list(9, "fn", mi_string(f->fn), "by", by, "column", mi_string(column), "levels", levels,
     "adjust", s.scope ? mi_string(s.scope) : NULL, "p_adjust", s.method ? mi_string(s.method) : NULL,
-    "orders", split_orders(&s.scan), "samples", own);
+    "orders", split_orders(&s.scan), "samples", own, "own", s.own ? mi_string(s.own) : NULL);
+  if (!s.own) info->n = mi_node_attr(info, "names")->n = 8;
   if (s.spec->draws) floor_warning(&s, runs[first].fit, most);
   if (s.gone) { model_references(&s, runs); reference_warning(&s, runs); }
 
@@ -1285,10 +1333,10 @@ mi_node *mi_split_run (mi_frame_t *f) {
   mi_node       *out = tables[0];
   mi_set(out, "method",    mi_node_attr(fit, "method") ? mi_node_attr(fit, "method") : mi_string(f->fn));
   mi_set(out, "n_samples", mi_int(total));
-  for (int k = 0; mi_word(s.spec->keep, k); k++) {   // (A test's settings are elements of its list.)
-    const char *nm = mi_word(s.spec->keep, k);
-    mi_node    *v  = fit->type == MI_T_LIST && !mi_node_inherits(fit, "data.frame") ? mi_node_get(fit, nm) : NULL;
-    mi_set(out, nm, v && v->type != MI_T_NULL ? v : mi_node_attr(fit, nm));
+  for (int k = 0; mi_word(s.spec->keep, k); k++) {   // ("correlation:method". A test's settings are elements of its list.)
+    const char *w = mi_word(s.spec->keep, k), *from = strchr(w, ':') ? strchr(w, ':') + 1 : w;
+    mi_node    *v = fit->type == MI_T_LIST && !mi_node_inherits(fit, "data.frame") ? mi_node_get(fit, from) : NULL;
+    mi_set(out, mi_text("%.*s", (int) strcspn(w, ":"), w), v && v->type != MI_T_NULL ? v : mi_node_attr(fit, from));
   }
   // (The two groups that a level compares may be its own.)
   for (int l = 0; l < L; l++) {
