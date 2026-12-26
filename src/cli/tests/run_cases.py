@@ -6,7 +6,8 @@ the same commands (cases.json, which data-raw/cli_cases.r writes), and on
 files that no program should be able to trip over. Python's standard library
 alone; run by CTest:  python3 run_cases.py <the program>
 
-On Linux on x86-64 the bytes must be the same. Elsewhere the C library's exp()
+With MIECO_SAME_BITS=1 (on the machine where the cases were made) the bytes
+must be the same. Elsewhere the C library's exp()
 and log() may differ in the last bit, so numbers may differ by 1e-12 of
 themselves there, and with --close (a program run by an emulator); by 1e-8 in the
 cases marked "close", many of whose fits stop at a tolerance of their own."""
@@ -24,7 +25,10 @@ import tempfile
 
 PROGRAM = os.path.abspath(sys.argv[1])
 HERE = os.path.dirname(os.path.abspath(__file__))
-EXACT = "--close" not in sys.argv and sys.platform.startswith("linux") and platform.machine() in ("x86_64", "AMD64")
+# (Not on every Linux on x86-64: the C library chooses its exp() and log() by
+# the processor, and those differ in the last bit. MIECO_SAME_BITS=1 says that
+# this is the machine the cases were made on.)
+EXACT = "--close" not in sys.argv and os.environ.get("MIECO_SAME_BITS") == "1"
 NUMBER = re.compile(r"(?<![\w.])[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?(?![\w.])")
 
 failed = 0
