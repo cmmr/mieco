@@ -17,6 +17,7 @@
 #include "mieco_api.h"
 #include "frame.h"        // mi_text()
 #include "gzip.h"
+#include "moxi_write.h"
 #include "json.h"
 #include "result_file.h"
 #include "text_out.h"
@@ -76,7 +77,7 @@ void  cli_remove(const char *path);      // Also when no command runs.
 char *cli_read_file(const char *path, size_t *n, char *md5, const mi_source_t *src);
 
 // What a file is, from how it starts: cli_sniff().
-enum { FILE_TABLE, FILE_JSON, FILE_NEWICK, FILE_MOXI };
+enum { FILE_TABLE, FILE_JSON, FILE_NEWICK, FILE_MOXI, FILE_BIOM };
 int cli_kind_of_file(const char *bytes, size_t n);
 
 // An error unless `path` ("-": the standard output) can be written.
@@ -131,9 +132,11 @@ mi_json_t *cli_call_check(const mi_json_t *doc);
 //======================================================
 int  cli_run(cli_job_t *job);
 int  cli_check(cli_job_t *job);
+int  cli_convert(char *const *words, int n);
 void cli_check_out(const cli_problems_t *problems, const mi_json_t *record);
 void cli_schema(char *const *words, int n);
 void cli_help(void);
+void cli_help_convert(void);
 void cli_help_function(const cli_fn_t *fn);
 
 #endif

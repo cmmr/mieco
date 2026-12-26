@@ -7,7 +7,9 @@
 
 #include "cli.h"
 #include "frame_data.h"
-#include "moxi_read.h"
+#include "moxi_write.h"
+
+#include <time.h>
 
 static mi_node *prepare_and_run (cli_job_t *job);
 
@@ -20,11 +22,14 @@ static int says (const mi_json_t *input, const char *name) {
   return x && x->type != MI_J_NULL && !((x->type == MI_J_ARRAY || x->type == MI_J_OBJECT) && !x->n);
 }
 
-// An input, read. Of a moxi file, `value` is the part that the argument takes.
+// An input, read. Of a moxi file or a BIOM table, `value` is the part that the
+// argument takes, and `file` the whole.
 typedef struct {
-  mi_node   *value;
-  int        is_moxi;
-  mi_moxi_t  moxi;
+  mi_node    *value;
+  int         is_moxi;
+  mi_moxi_t   moxi;
+  moxi_file  *file;
+  mi_source_t src;
 } input_t;
 
 // Text in a call record: one string, or an array of them.
@@ -62,12 +67,14 @@ static mi_node *read_data (const mi_text_table_t *t, const mi_json_t *input, con
   return mi_table_text_data(t, &say, src);
 }
 
-// The parts of a moxi file that argument `p` takes. (The metadata goes with
-// each, for the check of where another table has its samples.)
-static void read_moxi (const char *bytes, size_t n, const mi_json_t *input, const cli_param_t *p, const mi_source_t *src, input_t *in) {
+// The parts of a moxi file (or of a BIOM table) that argument `p` takes. (The
+// metadata goes with each, for the check of where another table has its samples.)
+static void take_parts (moxi_file *f, const mi_json_t *input, const cli_param_t *p, const mi_source_t *src, input_t *in) {
   const mi_json_t *part = mi_json_get(input, "part");
   int              want = MI_MOXI_DATA | (p->type == P_COUNTS ? MI_MOXI_COUNTS | MI_MOXI_TREE : p->type == P_TREE ? MI_MOXI_TREE : 0);
-  mi_moxi_read(bytes, n, part && part->type == MI_J_STRING ? part->v.s : NULL, want, src, &in->moxi);
+  mi_moxi_parts(f, part && part->type == MI_J_STRING ? part->v.s : NULL, want, src, &in->moxi);
+  in->file    = f;
+  in->src     = *src;
   in->is_moxi = 1;
   in->value   = p->type == P_COUNTS ? in->moxi.counts : p->type == P_TREE ? in->moxi.tree : in->moxi.data;
 }
@@ -82,7 +89,19 @@ static void read_input (char *text, size_t n, int kind, const mi_json_t *input, 
     BAD("is not a table of text: its columns have their types.");
   if (kind == FILE_MOXI) {
     if (p->type != P_COUNTS && p->type != P_METADATA && p->type != P_TREE) BAD("is a moxi file, which this argument doesn't take.");
-    read_moxi(text, n, input, p, src, in);
+    take_parts(mi_moxi_open(NULL, text, n, src), input, p, src, in);
+    return;
+  }
+  if (kind == FILE_BIOM) {
+    int form = mi_biom_form(text, n);
+    if (p->type != P_COUNTS && p->type != P_METADATA) BAD("is a BIOM table, which this argument doesn't take.");
+    const mi_json_t *said = mi_json_get(input, "samples");
+    if (form == MI_BIOM_TABLE && said && said->type == MI_J_STRING && strcmp(said->v.s, "rows") == 0)
+      BAD("is a BIOM table, by its first header field, whose samples are in columns: leave out --samples rows. "
+          "If the table was turned, and its samples are in rows, give that field another name.");
+    if (form == MI_BIOM_TABLE) *side = "columns";
+    if (form != MI_BIOM_HDF5) text = mi_text_check(text, &n, src);
+    take_parts(mi_moxi_biom(text, n, src), input, p, src, in);
     return;
   }
 
@@ -108,11 +127,6 @@ static void read_input (char *text, size_t n, int kind, const mi_json_t *input, 
   *side = said && said->type == MI_J_STRING ? said->v.s : "columns";
   int rows = strcmp(*side, "rows") == 0;
   in->value = mi_table_text_counts(t, !rows, src);
-  if (t->biom && rows)
-    mi_input_error(
-      src->arg, NULL, "%s: the file \"%s\" starts with \"%s\", as a BIOM table does, whose samples are in columns: leave out "
-      "--samples rows. If the table was turned, and its samples are in rows, give its first header field another name.",
-      src->label, src->file, t->corner );
 }
 
 // One input as a node; `input` gets the file's MD5 and, for a result file,
@@ -174,7 +188,11 @@ static const mi_node *names_in (const mi_node *x) {
   const mi_node *names = NULL, *dn;
   if (!x || is_table(x)) return NULL;
   if (mi_node_inherits(x, "dist"))   names = mi_node_attr(x, "Labels");
-  else if (mi_node_attr(x, "dim"))   names = (dn = mi_node_attr(x, "dimnames")) && dn->type == MI_T_LIST && dn->n ? dn->v.list[0] : NULL;
+  else if (mi_node_attr(x, "dim")) {
+    // (Of a moxi file, a table may have its samples in columns.)
+    const mi_node *m = mi_node_attr(x, ".margin");
+    names = (dn = mi_node_attr(x, "dimnames")) && dn->type == MI_T_LIST && dn->n == 2 ? dn->v.list[m && m->v.i[0] == 2] : NULL;
+  }
   else if (mi_is_atomic(x))          names = mi_node_attr(x, "names");
   return names && names->type == MI_T_STRING && names->n && names->n <= INT_MAX ? names : NULL;
 }
@@ -200,7 +218,7 @@ static const mi_node *samples_of (const cli_fn_t *fn, const mi_json_t *inputs, c
 
   for (size_t k = 0; k < inputs->n; k++) {
     int            p   = cli_param_at(fn, inputs->key[k]), *row;
-    const mi_node *ids = p == at || in[p].is_moxi ? NULL : names_in(in[p].value);
+    const mi_node *ids = p == at ? NULL : names_in(in[p].value);
     if (!ids || found_in(ids, rows, &row) < (int) ids->n) continue;
     mi_node *out = mi_node_new(NULL, MI_T_LIST, data->n);
     for (size_t j = 0; j < data->n; j++) out->v.list[j] = mi_take(data->v.list[j], row, (int) ids->n);
@@ -409,6 +427,85 @@ int cli_run (cli_job_t *job) {
   }
   return 0;
 }
+
+
+//======================================================
+// `mieco convert`: a study in one form, as a file in
+// another. cli_convert() of R/cli_run.r.
+//======================================================
+static double now (void) {
+  // (A time for every file, where output has to be the same on every run:
+  // reproducible-builds.org.)
+  const char *e = getenv("SOURCE_DATE_EPOCH");
+  if (e && *e && !e[strspn(e, "0123456789")]) return strtod(e, NULL) * 1e6;
+  return (double) time(NULL) * 1e6;
+}
+
+static int ends_in (const char *s, const char *end) {
+  size_t n = strlen(s), m = strlen(end);
+  if (n > 3 && strcmp(s + n - 3, ".gz") == 0) n -= 3;
+  return n > m && strncmp(s + n - m, end, m) == 0;
+}
+
+int cli_convert (char *const *words, int n) {
+
+  // Its arguments are those of other functions of the same names.
+  static const char *const NAMES[] = { "counts", "data", "tree" };
+  static const int         TYPES[] = { P_COUNTS, P_METADATA, P_TREE };
+  cli_fn_t fn;
+  memset(&fn, 0, sizeof fn);
+  fn.name     = "convert";
+  fn.kind     = KIND_ALPHA;
+  fn.n_params = 3;
+  for (int a = 0; a < 3; a++) {
+    int hit = -1;
+    for (const cli_fn_t *f = CLI_FNS; f->name && hit < 0; f++)
+      for (int k = 0; k < f->n_params && hit < 0; k++) {
+        const cli_param_t *p = &CLI_PARAMS[f->params[k]];
+        if (strcmp(p->name, NAMES[a]) == 0 && p->type == TYPES[a]) hit = f->params[k];
+      }
+    fn.params[a] = hit;
+  }
+
+  cli_flag_t *flags;
+  int         n_flags = cli_flags(words, n, &flags), m = 0;
+  const char *to = NULL;
+  for (int k = 0; k < n_flags; k++) if (strcmp(flags[k].name, "help") == 0) { cli_help_convert(); return 0; }
+  for (int k = 0; k < n_flags; k++) {
+    if (strcmp(flags[k].name, "to") != 0) { flags[m++] = flags[k]; continue; }
+    if (to) mi_input_error(NULL, NULL, "--to is given twice.");
+    if (flags[k].n != 1) mi_input_error(NULL, NULL, "--to takes 1 value, not %d.", flags[k].n);
+    to = flags[k].values[0];
+    if (!cli_among(to, "moxi biom table")) mi_input_error(NULL, NULL, "--to must be \"moxi\", \"biom\" or \"table\", not \"%s\".", to);
+  }
+  cli_job_t job;
+  cli_job(&fn, flags, m, NULL, &job);
+  if (job.result || job.call || job.n_parts) mi_input_error(NULL, NULL, "`mieco convert` writes one file, --out.");
+  const mi_json_t *inputs = mi_json_get(job.record, "inputs");
+  if (!mi_json_get(inputs, "counts")) mi_input_error("counts", NULL, "`mieco convert` needs --counts.");
+  if (!to) to = ends_in(job.out, ".moxi") ? "moxi" : ends_in(job.out, ".biom") || ends_in(job.out, ".json") ? "biom"
+              : ends_in(job.out, ".tsv") || ends_in(job.out, ".txt") ? "table" : NULL;
+  if (!to) mi_input_error(NULL, NULL, "Say what to write, with --to moxi, --to biom or --to table: the name of --out doesn't.");
+  int moxi = strcmp(to, "moxi") == 0;
+  if (moxi && strcmp(job.out, "-") == 0) mi_input_error(NULL, NULL, "--out must be a file: a moxi file can't go to the standard output.");
+  cli_can_write(job.out);
+
+  cli_problems_t problems = { NULL, 0, 0 };
+  input_t        in[MAX_PARAMS];
+  prepare(&job, &problems, in);
+  mi_study_t s = { in[0].is_moxi ? NULL : in[0].value, 1, "counts", in[1].value, NULL, in[2].value };
+  const mi_json_t *part = mi_json_get(mi_json_get(inputs, "counts"), "part");
+  moxi_file       *f;
+  uint32_t         matrix;
+  mi_study_file(in[0].file, part && part->type == MI_J_STRING ? part->v.s : NULL, &s, &in[0].src, &f, &matrix);
+  cli_file_t *file = cli_create(job.out);
+  mi_out_t    out  = cli_out(file);
+  if (moxi) mi_moxi_save(&out, NULL, f, now());
+  else      mi_biom_write(&out, f, matrix, strcmp(to, "table") == 0, now());
+  cli_close(file);
+  return 0;
+}
+
 
 void cli_check_out (const cli_problems_t *problems, const mi_json_t *record) {
   mi_json_t *doc = mi_json_new(MI_J_OBJECT), *all = mi_json_new(MI_J_ARRAY);

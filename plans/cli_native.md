@@ -78,7 +78,7 @@ The parts of [cli.md](cli.md), and where they stand:
 | Complete or absent: a file is renamed when done, a link stays a link | yes |
 | `methods` in a result file | left out (below) |
 | `--plot` | no: status 3; `--plot.*` without it is the contract's status 2 |
-| BIOM as JSON or HDF5 | no (the owner, 2026-12-25: JSON is to go from mieco, and result files to become moxi files) |
+| BIOM as JSON and as text; `mieco convert` | yes, through moxi's code ([core_moxi.md](core_moxi.md)); HDF5 is refused |
 | Several tables (`diablo()`), wrappers (`da_test()`), ordinations | no native function takes them |
 | Newick as output | no native function returns a tree |
 | The other 291 functions | status 3 |

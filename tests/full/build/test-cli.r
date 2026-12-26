@@ -192,8 +192,10 @@ local({
   expect_error(read('counts', 'id\ta\tb', 'S1\t1\t0', 'S2\t3\tx'), 'has "x", which is not a number, in column "b" of "S2"')
   # BIOM's text, with its taxonomy: the header says where the samples are.
   biom <- c('# Constructed from biom file', '#OTU ID\tS1\tS2\ttaxonomy', 'F1\t1\t2\tk__B; p__F')
-  b    <- sides(matrix(1:2, 2, dimnames = list(c('S1', 'S2'), 'F1')), 'columns')
-  expect_identical(read('counts', biom), b)
+  b    <- read('counts', biom)
+  expect_identical(moxi_part(b, 'counts'), matrix(1:2, 2, dimnames = list(c('S1', 'S2'), 'F1')))
+  expect_identical(moxi_part(b, 'taxonomy'), matrix(c('B', 'F'), 1, dimnames = list('F1', c('Kingdom', 'Phylum'))))
+  expect_identical(attr(b, 'side'), 'columns')
   expect_identical(read('counts', biom, samples = 'columns'), b)
   expect_error(read('counts', biom, samples = 'rows'), 'leave out --samples rows', class = 'mieco_input_error')
   # Counts or an ordination, which --out writes with "sample" first.
@@ -671,7 +673,7 @@ local({
   put('r.json', '{"mieco_result":2,"value":{"type":"null"}}')
   fails(2L, 'a later mieco wrote', 'pcoa', '--dm', 'r.json')
   put('r.json', '{"a":2}')
-  fails(2L, 'not a result file of mieco', 'pcoa', '--dm', 'r.json')
+  fails(2L, 'is a BIOM table, which this argument doesn\'t take', 'pcoa', '--dm', 'r.json')
 })
 
 

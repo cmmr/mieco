@@ -4,7 +4,7 @@ Microbial ecology statistics from [mieco](https://github.com/cmmr/mieco),
 computed by the C library that its R package uses, so with the same results.
 The package needs NumPy; pandas and SciPy are used when they are there.
 
-**In development.** So far the C library can run few of mieco's 387 functions
+**In development.** So far the C library can run few of mieco's 389 functions
 by itself, and only those are here: `mieco.functions()` lists them. For the
 others, use the R package or its command line, whose results Python reads.
 

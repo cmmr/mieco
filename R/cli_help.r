@@ -15,6 +15,9 @@ CLI_USAGE <- c(
   '  mieco run <call.json> [--argument ...]    Run a recorded call again.',
   '  mieco check <function> [--argument ...]   Check a call without running it.',
   '  mieco schema [<function> ...]             Describe functions, as JSON.',
+  '  mieco convert --counts <file> --out <file>',
+  '                                            A moxi file, BIOM table or table of',
+  '                                            text, as another of these.',
   '  mieco --version' )
 
 CLI_USAGE_FLAGS <- c(
@@ -41,8 +44,36 @@ CLI_USAGE_SAMPLES <- c(
   '  --samples rows|columns  Where the samples are in a count table written as',
   '                          text. Default: columns, with the features in rows.',
   '                          A table written back has them on the same side.',
-  '                          BIOM\'s text tables, moxi files and result files',
-  '                          say it themselves.' )
+  '                          BIOM tables, moxi files and result files say it',
+  '                          themselves.' )
+
+CLI_USAGE_CONVERT <- c(
+  'mieco convert: a study as a moxi file or a BIOM table',
+  '',
+  'Usage: mieco convert --counts <file> --out <file> [--to moxi|biom|table]',
+  '',
+  'What to read:',
+  '  --counts <file>  (required)',
+  '      A count table: a moxi file (file::matrix names one of its matrices), a',
+  '      BIOM table, JSON or text, or another table of tab-separated text. What a',
+  '      moxi file or a BIOM table says of the samples and the features, their',
+  '      taxonomy among it, goes with the counts.',
+  '  --data <file>',
+  '      Sample metadata, in place of what the file of the counts has.',
+  '  --tree <file>',
+  '      A tree of the features, in Newick format. Only moxi files hold one.',
+  '',
+  'What to write:',
+  '  --out <file>  (required)',
+  '  --to moxi|biom|table',
+  '      A moxi file, a BIOM table in JSON (BIOM 1.0), or one as text, which',
+  '      holds the counts and the taxonomy alone. By default the name says it:',
+  '      .moxi; .biom or .json; .tsv or .txt. HDF5 (BIOM 2) is not written.',
+  '',
+  'Also --samples, --data.categorical, --data.numeric, --data.levels,',
+  '--data.missing and --tree.underscores, as for any function (`mieco --help`).',
+  'The time in the file is that of the environment variable SOURCE_DATE_EPOCH,',
+  'seconds since 1970, where it is set.' )
 
 cli_wrap <- function (x, indent) strwrap(x, 79L, indent = indent, exdent = indent)
 

@@ -42,7 +42,7 @@ random_table <- function () {
   if (stats::runif(1) < 0.1 && n) ids[sample(n, 1L)]  <- pick(c('S1', '', ids[[1L]], '"S1"'))
   if (stats::runif(1) < 0.1)      cols[sample(p, 1L)] <- pick(c('F1', '', 'taxonomy', '"x ""y"""', cols[[1L]]))
   if (stats::runif(1) < 0.1)      cols[[p]] <- pick(c('taxonomy', 'Taxonomy', 'Consensus Lineage'))
-  corner <- pick(c('id', '', '#OTU ID', '#OTUID', '#x', 'item1', '"#OTU ID"'))
+  corner <- pick(c('id', '', '#id', '#x', 'item1', '"#OTU ID"'))
   rows   <- if (n) paste(ids, apply(cells, 1L, paste, collapse = '\t'), sep = '\t')
   if (stats::runif(1) < 0.05 && n) rows[sample(n, 1L)] <- pick(c('S9', 'S9\t1\t2\t3\t4\t5\t6\t7\t8', 'x\ty'))
   if (stats::runif(1) < 0.1 && n) rows <- append(rows, pick(c('', '# c', '\r')), sample(0:n, 1L))

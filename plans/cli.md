@@ -27,6 +27,7 @@ mieco run <call.json> [--argument value ...]
 mieco check <function> [--argument value ...]
 mieco check <call.json> [--argument value ...]
 mieco schema [<function> ...]
+mieco convert --counts <file> [--data <file>] [--tree <file>] --out <file> [--to moxi|biom|table]
 mieco --help
 mieco --version
 ```
@@ -155,7 +156,8 @@ None of these is a status that nf-core retries (130 to 145, 104).
 ## Input files
 
 **What a file is comes from its first bytes,** never its name: Galaxy calls
-every file `.dat`. The moxi signature: moxi. `{`: a result file. `(` or
+every file `.dat`. The moxi signature: moxi. `{`, or a header that begins with
+`#OTU ID` or `#OTUID`: a BIOM table (but `{"mieco_result"`: a result file). `(` or
 `[`: Newick. Anything else: a table. A gzipped file is opened first.
 
 ### Tables of text
@@ -170,7 +172,7 @@ are separated by one tab. No CSV.
    Otherwise every line has as many fields as the header, or it is an error
    that gives the line.
 3. The first column holds the rows' names; its own name says nothing, but for
-   `#OTU ID`, `item1` and `#q2:types` below. Names must be there and be
+   `item1` and `#q2:types` below. Names must be there and be
    unique, for rows and columns. They are taken as they are: no trimming,
    no changes to make them "valid".
 4. A field wholly in double quotes loses them, and `""` in it is `"`. A tab
@@ -183,10 +185,8 @@ are separated by one tab. No CSV.
 missing: empty or `NA`. Integers when every cell is written as one, and fits
 in 32 bits; else doubles.
 
-- A table whose first header field is `#OTU ID` is a BIOM table written as
-  text.
 - **A last column named `taxonomy` or `Consensus Lineage`, in any case, is
-  left out** of a table whose samples are in columns, BIOM's or not (the owner,
+  left out** of a table whose samples are in columns (the owner,
   2026-12-25): it is no sample, though its values may be numbers. With
   `--samples rows` nothing is left out, as a feature could have that name; text
   in the column is then an input error that names the column and the ways out:
@@ -258,10 +258,12 @@ Without metadata, names or a tree, nothing can tell.
 `read_moxi()`: as `--counts` with all of them, and as `--data` or `--tree`.
 `--counts study.moxi::16s` names a matrix; without, the file's default.
 
-**BIOM (HDF5 or JSON) is not read.** HDF5 is a library that neither the
-core nor the R package can depend on, and `biom convert --to-tsv` and moxi's
-converters are one step in a workflow, which a wrapper can take itself. The
-text that `biom convert` writes is read as it is, taxonomy and all.
+**BIOM tables**, JSON (BIOM 1.0) or text (`biom convert --to-tsv`), are read as moxi
+files are, with moxi's code ([core_moxi.md](core_moxi.md)): as `--counts` with all
+that they hold, their taxonomy among it, and as `--data`. JSON says where the
+samples are, and text has them in columns. HDF5 (BIOM 2) is a library that neither the
+core nor the R package can depend on: such a file is refused, with the command that
+converts it.
 
 **A gzipped file is whole, or an input error**: never the rows before the
 damage. Files compressed by other programs are refused.
@@ -306,6 +308,21 @@ has one of these shapes.
 samples in rows, a column per metric or axis (which `--out` writes).
 
 **Results** (`--fit`, `--net`, `--x` of the plots): a result file only.
+
+
+### `mieco convert`
+
+Writes a count table, with what is known of its samples and features, in another
+form: `--to moxi`, `--to biom` (JSON) or `--to table` (BIOM's text: counts and
+taxonomy alone). Without `--to`, the name of `--out` says it: `.moxi`; `.biom`,
+`.json`; `.tsv`, `.txt`, each with or without `.gz`. `--counts` is a moxi file, a
+BIOM table or a table of text, and `--data` and `--tree` take the place of what it
+holds of these. Of a moxi file nothing is lost on the way to another, but `file::matrix`
+with `--data` or `--tree` makes a study of that matrix alone.
+
+**The time in a file** (`file_written` of moxi, `date` of BIOM) is the current one, or
+that of the environment variable `SOURCE_DATE_EPOCH`, seconds since 1970, where it is
+set, so that the same command can give the same bytes.
 
 
 ## Output files
@@ -543,19 +560,19 @@ a result file has both.
 
 ## What runs, and what can't be said
 
-Measured from the schema on 2026-12-24. **366 of 387 functions run.** Of
+Measured from the schema on 2026-12-24. **366 of 389 functions run.** Of
 each, one call (the probe of `schema_probes.r`) was run as a command, and
 its result file held what the call returns in R, value for value; the 42
 `plot_*` functions drew every plot of every kind of result that the probes
 give.
 
-**The 21 that have no command** (status 3; `CLI_REASONS` in `R/cli.r`):
+**The 23 that have no command** (status 3; `CLI_REASONS` in `R/cli.r`):
 
 | | Functions |
 |:--|:--|
 | they describe mieco to a program, which `mieco schema` and `mieco check` do | `mieco_schema`, `mieco_check`, `mieco_resolve`, `mieco_data` and the 10 `match_*` |
 | they are about a session of R | `is_mieco`, `result_parts`, `n_cpus`, `blas_threads`, `mieco_cli` |
-| they read a file that every function reads itself | `read_moxi`, `read_tree` |
+| they read a file that every function reads itself, or write one that `mieco convert` writes | `read_biom`, `read_moxi`, `read_tree`, `write_biom` |
 
 **Arguments.** The 366 functions have 2,899 (without `...`): 570 are files,
 337 can be a file, 3 are lists of files, and 1,989 are plain values. The
@@ -576,7 +593,6 @@ for it. These can't be given in full:
 
 ## Not yet built
 
-- **BIOM files**, HDF5 and JSON (above).
 - **The arguments in the table above.** For `mantel_regression()`, flags
   named by term are the plan: `--term geo=@geo.tsv`. Those of
   `feature_volatility()` need the schema to say where its `...` goes
@@ -604,7 +620,8 @@ For the owner, each with a recommendation. The code does what is recommended.
 2. **Closed (2026-12-25, the owner): a table of text has its samples in
    columns by default, and the flag is `--samples rows|columns`.** See "Where
    the samples are".
-3. **BIOM in the program?** *No.* Convert in the wrapper.
+3. **Closed (2026-12-25, the owner): BIOM in the program?** Yes, JSON and text, through
+   the vendored moxi code; not HDF5.
 4. **Where does the table go when no file is named?** *To the standard
    output*, as other tools do. The alternative is silence, or an error.
 5. **Unquoted `_` in trees.** Newick makes it a space, and so does

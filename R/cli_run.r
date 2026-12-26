@@ -83,7 +83,8 @@ cli_samples <- function (values) {
   if (!is.null(data)) data <- tryCatch(sample_data(data), mieco_input_error = function (e) NULL)
   if (!is.data.frame(data) || !ncol(data)) return (NULL)
   for (x in values[names(values) != 'data']) {
-    ids <- if (inherits(x, 'dist')) attr(x, 'Labels')
+    ids <- if (inherits(x, 'moxi')) cli_names(x)[[1L]]
+           else if (inherits(x, 'dist')) attr(x, 'Labels')
            else if (is.data.frame(x)) NULL
            else if (length(dim(x)) == 2L) rownames(x)
            else if (is.atomic(x)) names(x)
@@ -91,6 +92,15 @@ cli_samples <- function (values) {
   }
   data
 }
+
+# The names of the samples and of the features of a table of counts, a matrix with
+# its samples in rows or a moxi object.
+cli_names <- function (x) {
+  if (!inherits(x, 'moxi')) return (list(rownames(x), colnames(x)))
+  ids <- moxi_ids(x, x$matrices[[moxi_matrix_name(x)]])
+  if (moxi_part(x, 'margin') == 1L) ids else rev(ids)
+}
+
 
 # Refuses a table of counts whose samples are not on the side that was said,
 # by --samples or by default, but on the other. The samples are known from
@@ -116,8 +126,8 @@ cli_check_sides <- function (values, inputs, specs, data) {
   tips <- unlist(lapply(values, function (v) if (inherits(v, 'phylo')) v$tip.label))
 
   state <- vapply(tables, function (t) {
-    r <- rownames(t$x)
-    k <- colnames(t$x)
+    r <- cli_names(t$x)[[1L]]
+    k <- cli_names(t$x)[[2L]]
     if (any(r %in% known)) 'right' else if (any(k %in% known)) 'samples'
     else if (any(r %in% tips) && !any(k %in% tips)) 'tips' else ''
   }, '')
@@ -218,6 +228,82 @@ cli_check <- function (job) {
   out <- c(list(ok = ok, problems = unname(as.list(job$problems))), if (ok) list(call = job$record))
   cli_print(json_text(out, indent = TRUE))
   if (ok) 0L else 2L
+}
+
+
+# `mieco convert`: a study in one form, as a file in another (biom_convert(),
+# R/biom.r).
+cli_convert <- function (words) {
+
+  flags <- cli_flags(words)
+  is_to <- vapply(flags, `[[`, '', 'name') == 'to'
+  if (any(vapply(flags, `[[`, '', 'name') == 'help')) {
+    cli_print(CLI_USAGE_CONVERT)
+    return (0L)
+  }
+  to <- NULL
+  for (f in flags[is_to]) {
+    if (!is.null(to))           stop_input('--to is given twice.')
+    if (length(f$values) != 1L) stop_input('--to takes 1 value, not ', length(f$values), '.')
+    to <- f$values
+    if (!to %in% c('moxi', 'biom', 'table')) stop_input('--to must be "moxi", "biom" or "table", not "', to, '".')
+  }
+
+  # A command with the arguments that these functions have.
+  param <- function (nm, type, fn) Find(function (p) p$name == nm && p$type == type, schema_entry(fn)$params)
+  SCHEMA_CACHE[['entry:convert']] <- list(
+    params  = list(param('counts', 'counts', 'faith'), param('data', 'metadata', 'alpha_wilcoxon'), param('tree', 'tree', 'faith')),
+    returns = list() )
+  job <- cli_job('convert', flags[!is_to])
+  out <- job$out$out
+  if (!is.null(job$out$result) || !is.null(job$out$call) || length(job$out$parts)) stop_input('`mieco convert` writes one file, --out.')
+  if (is.null(job$record$inputs$counts)) stop_input('`mieco convert` needs --counts.', arg = 'counts')
+  if (is.null(to)) {
+    name <- sub('[.]gz$', '', out)
+    to <- if (grepl('.[.]moxi$', name)) 'moxi' else if (grepl('.[.](biom|json)$', name)) 'biom' else if (grepl('.[.](tsv|txt)$', name)) 'table'
+    if (is.null(to)) stop_input('Say what to write, with --to moxi, --to biom or --to table: the name of --out doesn\'t.')
+  }
+  if (to == 'moxi' && out == '-') stop_input('--out must be a file: a moxi file can\'t go to the standard output.')
+  cli_can_write(out)
+
+  specs <- job$specs
+  CLI$names <- names(specs)
+  given  <- job$record$inputs
+  read   <- lapply(stats::setNames(nm = names(given)), function (nm) cli_input(given[[nm]], specs[[nm]], nm))
+  values <- lapply(read, `[[`, 'value')
+  cli_check_sides(values, lapply(read, `[[`, 'input'), specs, cli_samples(values))
+
+  # The counts from the file itself, when it holds more than them.
+  file <- given$counts$file
+  open <- cli_open(file, 'counts')
+  from <- switch(open$kind,
+    moxi = list(file = file, matrix = given$counts$part, path = if (open$zipped) {
+      path <- tempfile(fileext = '.moxi')
+      on.exit(unlink(path), add = TRUE)
+      writeBin(open$bytes, path)
+      path
+    }),
+    biom = list(file = file, matrix = given$counts$part, text = cli_text(file, 'counts', open)),
+    list(counts = values$counts) )
+  from$data <- if (!is.null(values$data)) sample_data(values$data)
+  from$tree <- if (!is.null(values$tree)) moxi_tree(values$tree)
+  from <- c(from, list(arg = 'counts', label = '--counts'))
+  if (to == 'moxi') {
+    cli_put(out, function (tmp) {
+      if (!grepl('[.]gz$', out)) return (biom_convert(from, 'moxi', tmp))
+      plain <- tempfile(fileext = '.moxi')
+      on.exit(unlink(plain))
+      biom_convert(from, 'moxi', plain)
+      con <- gzfile(tmp, 'wb')
+      on.exit(close(con), add = TRUE)
+      writeBin(readBin(plain, 'raw', file.size(plain)), con)
+    })
+  }
+  else {
+    text <- biom_convert(from, c(biom = 'json', table = 'table')[[to]])
+    cli_write(out, function (add) add(text))
+  }
+  0L
 }
 
 

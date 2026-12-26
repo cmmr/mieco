@@ -55,8 +55,12 @@ def same_lines(got, want):
     return True
 
 
+# (The time that files say they were written.)
+ENV = dict(os.environ, SOURCE_DATE_EPOCH="1700000000")
+
+
 def run(folder, words, **more):
-    p = subprocess.run([PROGRAM] + words, cwd=folder, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120, **more)
+    p = subprocess.run([PROGRAM] + words, cwd=folder, env=ENV, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120, **more)
     return p.returncode, p.stdout, p.stderr.decode("utf-8")
 
 
@@ -76,6 +80,8 @@ def bare(lines):
 
 
 def lines_of(data):
+    if b"\0" in data:  # no text
+        return ["base64:" + base64.b64encode(data).decode("ascii")]
     text = data.decode("utf-8")
     if not text:
         return []
@@ -113,8 +119,12 @@ def test_cases(folder):
         check(files == sorted(case.get("files", {})), what, "files:", files)
         for name in files:
             path = os.path.join(folder, name)
-            got = lines_of(content(path)) + ["end"]
+            data = content(path)
+            got = lines_of(data) + ([] if b"\0" in data else ["end"])
             want = case.get("files", {}).get(name)
+            if not EXACT and b"\0" in data and want is not None:
+                # (Compressed: a last digit that differs changes all of it.)
+                want = got if data[:5] == base64.b64decode(want[0][7:])[:5] else want
             check(want is not None and same_lines(got, want), what, name + ":", got, "should be", want)
             os.remove(path)
         check(not [x for x in os.listdir(folder) if x.startswith(".mieco")], what, "an unfinished file is left")
@@ -206,6 +216,9 @@ def test_bad_files(folder):
         "JSON, a tree with odd numbers": node + b'{"type":"list","class":["phylo"],"names":["edge","Nnode","tip.label","edge.length"],"values":[{"type":"integer","dim":[4,2],"values":[null,4,5,5,5,3,1,2]},'
                                          b'{"type":"integer","values":[2147483647]},{"type":"string","values":["F1","F2","F3"]},{"type":"double","values":[1,2,3,4]}]}}',
         "JSON, nodes deep": node + b'{"type":"list","values":[' * 400 + b"]}" * 400 + b"}",
+        "BIOM, no table": b'{"a": 1}', "BIOM, a shape that lies": b'{"matrix_type": "sparse", "matrix_element_type": "int", "shape": [4000000000, 1], "rows": [], "columns": [], "data": []}',
+        "BIOM, a cell outside": b'{"matrix_type": "sparse", "matrix_element_type": "int", "shape": [1, 1], "rows": [{"id": "a", "metadata": null}], "columns": [{"id": "b", "metadata": null}], "data": [[0, 7, 1]]}',
+        "BIOM, a name twice": b"#OTU ID\tS1\tS1\nF1\t1\t2\n", "BIOM, text": b"#OTU ID\tS1\nF1\tx\n", "BIOM, HDF5": b"\x89HDF\r\n\x1a\n" + bytes(100),
         "a table that is a tree": tree, "a tree without an end": b"(" * 3000000, "a comment without an end": b"[" * 1000, "a name without an end": b"('F1",
     }
     # Moxi files, cut short and changed.

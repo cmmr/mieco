@@ -1,7 +1,7 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// The parts of a moxi file (moxi_read.h). What an array's values become
+// moxi files and BIOM tables, and their parts (moxi_read.h). What an array's values become
 // (numbers(), storage(), narrow(), read_array()) follows moxi's R package, r/src/
 // moxi_r_read.c of github.com/cmmr/moxi (MIT, Copyright (c) 2026 moxi authors;
 // its licence is in moxi/LICENSE.txt and inst/COPYRIGHTS); the rest is
@@ -10,16 +10,91 @@
 #include "moxi_read.h"
 #include "frame.h"
 #include "frame_data.h"
-#include "moxi/moxi.h"
+#include "text_table.h"   // mi_is_taxonomy_name()
+#include "moxi/moxi_biom.h"
 
-// The library's memory is safe_malloc()'s, a few blocks at a time, so that
-// whatever ends the call frees it. Zstandard's own, a decoder, is freed when the
-// file is closed, which bad() does before every error raised here.
-#define MOST_BLOCKS 256
+#include <stdio.h>   // snprintf()
 
-static void *lib_alloc   (void *ctx, size_t size) { (void) ctx; return safe_malloc(size ? size : 1); }
-static void  lib_release (void *ctx, void *ptr)   { (void) ctx; free_one(ptr); }
 
+//======================================================
+// What is open, and its memory, until the call ends.
+//======================================================
+
+// A block that moxi's library asked for, in a list of all of them. (Only the
+// thread of the call reads and writes moxi files.)
+typedef struct block {
+  struct block *next, *prev;
+} block_t;
+#define HEAD ((sizeof(block_t) + 15) & ~(size_t) 15)
+
+// What is kept open. A list of blocks of its own.
+typedef struct kept {
+  struct kept *next;
+  moxi_file   *f;
+  moxi_writer *w;
+} kept_t;
+
+static block_t *blocks = NULL;
+static kept_t  *kept   = NULL;
+
+static void *lib_alloc (void *ctx, size_t size) {
+  (void) ctx;
+  if (size > SIZE_MAX - HEAD) return NULL;
+  block_t *b = (block_t *) malloc(HEAD + size);
+  if (!b) return NULL;
+  b->prev = NULL;
+  b->next = blocks;
+  if (blocks) blocks->prev = b;
+  blocks = b;
+  return (char *) b + HEAD;
+}
+
+static void lib_release (void *ctx, void *ptr) {
+  (void) ctx;
+  if (!ptr) return;
+  block_t *b = (block_t *) ((char *) ptr - HEAD);
+  if (b->prev) b->prev->next = b->next; else blocks = b->next;
+  if (b->next) b->next->prev = b->prev;
+  free(b);
+}
+
+moxi_allocator mi_moxi_memory (void) {
+  moxi_allocator al = { lib_alloc, lib_release, NULL };
+  return al;
+}
+
+static void keep (moxi_file *f, moxi_writer *w) {
+  kept_t *k = (kept_t *) malloc(sizeof(kept_t));
+  if (!k) { // # nocov start
+    moxi_close(f);
+    if (w) moxi_writer_close(w);
+    mi_error("Insufficient memory.");
+  }         // # nocov end
+  k->f    = f;
+  k->w    = w;
+  k->next = kept;
+  kept    = k;
+}
+
+moxi_file   *mi_moxi_keep        (moxi_file *f)   { keep(f, NULL); return f; }
+moxi_writer *mi_moxi_keep_writer (moxi_writer *w) { keep(NULL, w); return w; }
+
+void mi_moxi_let_go (void) {
+  while (kept) {
+    kept_t *k = kept;
+    kept = k->next;
+    if (k->f) moxi_close(k->f);
+    if (k->w) moxi_writer_close(k->w);
+    free(k);
+  }
+  // (What an error left of an array that was being read.)
+  while (blocks) { block_t *b = blocks; blocks = b->next; free(b); }
+}
+
+
+//======================================================
+// Reading: errors, and text.
+//======================================================
 typedef struct {
   moxi_file          *f;
   const mi_source_t  *src;
@@ -32,23 +107,21 @@ typedef struct {
   int                 n[2];
 } reader_t;
 
-// Closes the file and ends the call with an input error.
+// Ends the call with an input error.
 MI_NORET static void bad (const reader_t *r, const char *msg) {
-  const char *arg = r->src->arg;
-  moxi_close(r->f);
-  mi_input_error(arg, NULL, "%s", msg);
+  mi_input_error(r->src->arg, NULL, "%s", msg);
 }
 
 #define NO_ROOM(r) bad(r, mi_text("Can't read %s (\"%s\"): it holds more than mieco can take.", (r)->src->label, (r)->src->file))
 
-MI_NORET static void cant_read (const reader_t *r, int rc, const char *why) {
-  const char *msg = mi_text("Can't read %s (\"%s\"): %s: %s.", r->src->label, r->src->file, moxi_strerror(rc), why);
-  if (rc == MOXI_E_NOMEM) { moxi_close(r->f); mi_error("%s", msg); } // # nocov
-  bad(r, msg);
+MI_NORET static void cant_read (const mi_source_t *src, int rc, const char *why) {
+  const char *msg = mi_text("Can't read %s (\"%s\"): %s: %s.", src->label, src->file, moxi_strerror(rc), why);
+  if (rc == MOXI_E_NOMEM) mi_error("%s", msg); // # nocov
+  mi_input_error(src->arg, NULL, "%s", msg);
 }
 
 static void ok (const reader_t *r, int rc) {
-  if (rc != MOXI_OK) cant_read(r, rc, moxi_errmsg(r->f));
+  if (rc != MOXI_OK) cant_read(r->src, rc, moxi_errmsg(r->f));
 }
 
 static int int_of (const reader_t *r, uint64_t n) {
@@ -182,20 +255,6 @@ static const char *names_of (const reader_t *r) {
   const char *all = "";
   for (uint32_t k = 0; k < r->info.n_matrices; k++) all = mi_text("%s%s\"%s\"", all, k ? ", " : "", name_of(r, k));
   return all;
-}
-
-static void open_file (reader_t *r, const char *bytes, size_t n) {
-  char              why[256] = "";
-  moxi_open_options opt;
-  memset(&opt, 0, sizeof opt);
-  opt.allocator.alloc   = lib_alloc;
-  opt.allocator.release = lib_release;
-  opt.errbuf            = why;
-  opt.errbuf_size       = sizeof why;
-  int rc = bytes ? moxi_open_memory(bytes, n, &opt, &r->f) : moxi_open_path(r->src->file, &opt, &r->f);
-  if (rc != MOXI_OK) cant_read(r, rc, why);
-  ok(r, moxi_validate(r->f));
-  moxi_get_info(r->f, &r->info);
 }
 
 static void choose_matrix (reader_t *r, const char *matrix) {
@@ -489,16 +548,133 @@ static mi_node *read_tree_of (const reader_t *r, int side, const char **several)
 
 
 //======================================================
+// Opening.
+//======================================================
+moxi_file *mi_moxi_open (const char *path, const char *bytes, size_t n, const mi_source_t *src) {
+  char              why[512] = "";
+  moxi_file        *f;
+  moxi_open_options opt;
+  memset(&opt, 0, sizeof opt);
+  opt.allocator   = mi_moxi_memory();
+  opt.errbuf      = why;
+  opt.errbuf_size = sizeof why;
+  int rc = bytes ? moxi_open_memory(bytes, n, &opt, &f) : moxi_open_path(path, &opt, &f);
+  if (rc != MOXI_OK) cant_read(src, rc, why);
+  mi_moxi_keep(f);
+  rc = moxi_validate(f);
+  if (rc != MOXI_OK) cant_read(src, rc, moxi_errmsg(f));
+  return f;
+}
+
+// The line at s, up to `end`, and the start of the next one.
+static const char *line_end (const char *s, const char *end) {
+  while (s < end && *s != '\n' && *s != '\r') s++;
+  return s;
+}
+
+// The header of a table of text: the first line that is not empty, nor a comment
+// (a `#` and no tab). NULL: none.
+static const char *header_of (const char *s, const char *end) {
+  while (s < end) {
+    const char *stop = line_end(s, end);
+    if (stop > s && !(*s == '#' && !memchr(s, '\t', (size_t) (stop - s)))) return s;
+    s = stop + 1;
+  }
+  return NULL;
+}
+
+int mi_biom_form (const char *s, size_t n) {
+  const char *end = s + n;
+  if (n >= 8 && memcmp(s, "\x89HDF\r\n\x1a\n", 8) == 0) return MI_BIOM_HDF5;
+  if (n >= 3 && memcmp(s, "\xEF\xBB\xBF", 3) == 0) s += 3;
+  const char *at = s;
+  while (at < end && (*at == ' ' || *at == '\t' || *at == '\r' || *at == '\n')) at++;
+  if (at < end && *at == '{') return MI_BIOM_JSON;
+  const char *head = header_of(s, end);
+  if (!head) return 0;
+  static const char *const CORNERS[] = { "#OTU ID\t", "#OTUID\t" };
+  for (int k = 0; k < 2; k++) {
+    size_t m = strlen(CORNERS[k]);
+    if ((size_t) (end - head) >= m && memcmp(head, CORNERS[k], m) == 0) return MI_BIOM_TABLE;
+  }
+  return 0;
+}
+
+// The last name of the header, when it is one of those that mieco has for a
+// taxonomy, as it is written; else NULL: moxi's own names.
+static const char *taxonomy_column (const char *text, size_t n) {
+  const char *end = text + n, *head = header_of(text, end);
+  if (!head) return NULL; // # nocov: mi_biom_form() has seen it
+  const char *stop = line_end(head, end);
+  while (stop > head && (stop[-1] == '\t' || stop[-1] == ' ')) stop--;
+  const char *name = stop;
+  while (name > head && name[-1] != '\t') name--;
+  const char *out = mi_text("%.*s", stop - name < 32 ? (int) (stop - name) : 32, name);
+  return mi_is_taxonomy_name(out) ? out : NULL;
+}
+
+moxi_file *mi_moxi_biom (const char *text, size_t n, const mi_source_t *src) {
+  char                why[512] = "";
+  moxi_writer        *w;
+  moxi_file          *f;
+  moxi_writer_options opt;
+  moxi_biom_options   biom;
+  int                 table = mi_biom_form(text, n) == MI_BIOM_TABLE;
+  moxi_writer_options_init(&opt);
+  opt.allocator   = mi_moxi_memory();
+  opt.errbuf      = why;
+  opt.errbuf_size = sizeof why;
+  if (moxi_writer_open_dataset(&opt, &w) != MOXI_OK) mi_error("%s", why); // # nocov
+  mi_moxi_keep_writer(w);
+
+  // (`store` stays 0: numbers written as 5.0 are no integers.)
+  memset(&biom, 0, sizeof biom);
+  biom.allocator   = opt.allocator;
+  biom.errbuf      = why;
+  biom.errbuf_size = sizeof why;
+  biom.form        = table ? MOXI_BIOM_TABLE : 0;
+  biom.taxonomy    = table ? taxonomy_column(text, n) : NULL;
+  int rc = moxi_read_biom(text, n, &biom, w);
+  if (rc == MOXI_OK) {
+    rc = moxi_writer_finish_dataset(w, &f);
+    if (rc != MOXI_OK) snprintf(why, sizeof why, "%s", moxi_writer_errmsg(w));
+  }
+  if (rc != MOXI_OK) {
+    if (rc == MOXI_E_NOMEM) mi_error("Can't read %s (\"%s\"): %s.", src->label, src->file, why); // # nocov
+    mi_input_error(src->arg, NULL, "%s: the file \"%s\" can't be read as a BIOM table: %s.", src->label, src->file, why);
+  }
+  mi_moxi_keep(f);
+
+  // Names that repeat, in words of mieco's; then the format's other rules.
+  reader_t r;
+  memset(&r, 0, sizeof r);
+  r.f   = f;
+  r.src = src;
+  for (uint32_t a = 0; a < 2; a++) {
+    moxi_axis axis;
+    ok(&r, moxi_get_axis(f, a, &axis));
+    const mi_node     *ids = read_array(&r, axis.ids_array);
+    int               *first;
+    mi_match_names(ids->v.s, (int) ids->n, ids->v.s, (int) ids->n, &first);
+    for (int k = 0; k < (int) ids->n; k++)
+      if (first[k] != k) mi_input_error(src->arg, NULL, "%s: the BIOM table \"%s\" has two %s with the name \"%s\".", src->label, src->file, a ? "features" : "samples", ids->v.s[k]);
+  }
+  ok(&r, moxi_validate(f));
+  return f;
+}
+
+
+//======================================================
 // moxi_part().
 //======================================================
-void mi_moxi_read (const char *bytes, size_t n, const char *matrix, int want, const mi_source_t *src, mi_moxi_t *out) {
+void mi_moxi_parts (moxi_file *f, const char *matrix, int want, const mi_source_t *src, mi_moxi_t *out) {
 
   reader_t r;
   memset(&r,  0, sizeof r);
   memset(out, 0, sizeof *out);
   r.src = src;
-  init_n_ptrs(MOST_BLOCKS);
-  open_file(&r, bytes, n);
+  r.f   = f;
+  moxi_get_info(f, &r.info);
   choose_matrix(&r, matrix);
   out->matrix = name_of(&r, r.number);
 
@@ -544,7 +720,4 @@ void mi_moxi_read (const char *bytes, size_t n, const char *matrix, int want, co
   if (want & MI_MOXI_DATA)     out->data     = read_data(&r, out->matrix, side);
   if (want & MI_MOXI_TREE)     out->tree     = read_tree_of(&r, 1 - side, &out->more_trees);
   if (want & MI_MOXI_TAXONOMY) out->taxonomy = read_taxonomy(&r, 1 - side, &out->more_taxonomies);
-
-  moxi_close(r.f);
-  free_all();
 }

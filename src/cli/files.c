@@ -171,10 +171,16 @@ char *cli_read_file (const char *path, size_t *n, char *md5, const mi_source_t *
 
 int cli_kind_of_file (const char *s, size_t n) {
   if (n >= 9 && memcmp(s, "\x89MOXI\r\n\x1A\n", 9) == 0) return FILE_MOXI;
+  // (A result file: JSON whose first member says so. Other JSON is a BIOM table.)
+  int form = mi_biom_form(s, n);
   if (n > 512) n = 512;
   size_t k = n >= 3 && memcmp(s, "\xEF\xBB\xBF", 3) == 0 ? 3 : 0;
   while (k < n && (s[k] == ' ' || s[k] == '\t' || s[k] == '\r' || s[k] == '\n')) k++;
-  if (k < n && s[k] == '{') return FILE_JSON;
+  if (form == MI_BIOM_JSON) {
+    for (k++; k < n && (s[k] == ' ' || s[k] == '\t' || s[k] == '\r' || s[k] == '\n'); k++) {}
+    return n - k >= 14 && memcmp(s + k, "\"mieco_result\"", 14) == 0 ? FILE_JSON : FILE_BIOM;
+  }
+  if (form) return FILE_BIOM;
   if (k < n && (s[k] == '(' || s[k] == '[')) return FILE_NEWICK;
   return FILE_TABLE;
 }

@@ -657,15 +657,15 @@
     of the shared argument checks no longer start with R's `stopifnot()`
     text (such as `cpus > 0 is not TRUE`).
 
-* mieco runs from the command line, without a line of R: 366 of its 387
+* mieco runs from the command line, without a line of R: 366 of its 389
   functions, on files. `mieco permanova --dm bray.json --groups site --data
   meta.tsv --out test.tsv`.
   * The program is a script in the package,
     `system.file("exec", "mieco", package = "mieco")`, which calls the new
     `mieco_cli()`. Every argument is a flag of its name; `mieco <function>
     --help` lists them, from the same description as `mieco_schema()`.
-  * It reads count tables, metadata and distances as tab-separated text (a
-    BIOM table written as text too), moxi files and Newick trees, gzipped
+  * It reads count tables, metadata and distances as tab-separated text, BIOM
+    tables (JSON or text), moxi files and Newick trees, gzipped
     or not; a gzipped file that is damaged is an error,
     not the rows before the damage. A count
     table has its samples in columns, as pipelines write them, or in rows
@@ -2605,6 +2605,21 @@
   0.2 of the format. moxi's
   C library (MIT, 0.5.0) and Zstandard (BSD-3-Clause) are included, so no
   other package is needed.
+
+* New `read_biom(file)` and `write_biom(counts, file)` read and write tables in
+  the BIOM format (<https://biom-format.org>): JSON (BIOM 1.0) and the classic
+  table that begins with `#OTU ID`. BIOM 2, which is HDF5, is refused with the
+  command that converts it. `read_biom()` returns what `read_moxi()` does, with
+  the sample metadata and the taxonomy of the file, taken apart into ranks, so
+  the object goes straight into mieco's functions. `mieco convert` turns moxi
+  files, BIOM tables and tables of text into one another on the command line,
+  where a BIOM table is now read wherever a moxi file is. What differs there for a
+  table that begins with `#OTU ID`:
+  * its taxonomy is kept, as that of a moxi file is (it was left out);
+  * `NaN` in it is a missing value, as an empty cell is;
+  * a table without rows is a table, which the functions refuse in their own words;
+  * its errors have new words, which name the line, and it isn't read as metadata or
+    distances any more.
 
 * New `root_midpoint()` roots a tree at its midpoint, halfway along the
   longest path between two tips, as QIIME 2 roots the unrooted trees that

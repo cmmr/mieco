@@ -343,6 +343,7 @@ OBJECTS = \
   core/moxi_biom_lib.o \
   core/moxi_lib.o \
   core/moxi_read.o \
+  core/moxi_write.o \
   core/moxi_zstd.o \
   core/mrpp.o \
   core/nb_glm.o \

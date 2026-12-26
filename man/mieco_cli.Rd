@@ -46,6 +46,9 @@ the one inside a result file.
 \item \verb{mieco check <function> [--argument value ...]} says, as JSON, whether
 the call is valid, without running it.
 \item \verb{mieco schema [<function> ...]} writes \code{\link[=mieco_schema]{mieco_schema()}} as JSON.
+\item \verb{mieco convert --counts <file> --out <file>} writes a count table, with
+what is known of its samples and features, as a moxi file or as a BIOM table:
+\verb{mieco convert --help}.
 \item \code{mieco --version} writes mieco's version.
 }
 }
@@ -61,7 +64,7 @@ as \code{NULL}. Text is never split or evaluated. A formula is text:
 
 An argument that is an R object takes a file: a count table, metadata or
 distances as tab-separated text, a moxi file (\code{\link[=read_moxi]{read_moxi()}}; \code{file::matrix}
-names one of its matrices), a tree in Newick format, or a result file that
+names one of its matrices), a BIOM table (\code{\link[=read_biom]{read_biom()}}), a tree in Newick format, or a result file that
 an earlier command wrote. Any of them may be gzipped. Where an argument also takes column names or
 other values, a file is written \verb{@file}, and \verb{@file::column} is one of its
 columns. The first column of a table holds the names of its rows.

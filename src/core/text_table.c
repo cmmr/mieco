@@ -78,7 +78,7 @@ static int is_any (const char *s, const char *a, const char *b) {
   return 0;
 }
 
-static int is_taxonomy (const char *name) {
+int mi_is_taxonomy_name (const char *name) {
   return is_any(name, "taxonomy", "consensus lineage");
 }
 
@@ -156,13 +156,6 @@ mi_text_table_t *mi_table_text_read (char *text, size_t n, const mi_source_t *sr
   }
 
   if (!t->n_rows) BAD("has a header and no rows.");
-
-  // A BIOM table as text: features in rows, and perhaps their taxonomy last.
-  t->biom = strcmp(t->corner, "#OTU ID") == 0 || strcmp(t->corner, "#OTUID") == 0;
-  if (t->biom && is_taxonomy(t->columns[t->n_cols - 1])) {
-    if (t->n_cols == 1) no_columns(t, src);
-    t->n_cols--;
-  }
 
   // One row per pair, as a table of distances is written: its ids repeat.
   t->pairs = strcmp(t->corner, "item1") == 0 && strcmp(t->columns[0], "item2") == 0;
@@ -272,7 +265,7 @@ mi_node *mi_table_text_matrix (const mi_text_table_t *t, int turn, const mi_sour
 mi_node *mi_table_text_counts (const mi_text_table_t *t, int columns, const mi_source_t *src) {
   mi_text_table_t own = *t;
   int             p   = t->n_cols - 1;
-  if (!t->biom && is_taxonomy(t->columns[p])) {
+  if (mi_is_taxonomy_name(t->columns[p])) {
     if (columns) {
       if (!p) no_columns(t, src);
       own.n_cols--;

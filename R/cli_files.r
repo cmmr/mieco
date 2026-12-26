@@ -26,7 +26,8 @@ BOM        <- as.raw(c(0xEF, 0xBB, 0xBF))
 # those in it: from the core's reader (src/core/gzip.c), as gzfile() gives what
 # comes before the damage in a file, and no error. The kind is worked out from
 # how the file starts (names say nothing in Galaxy, where every file is a
-# .dat): 'moxi', 'json', 'newick' or 'tsv'.
+# .dat): 'moxi', 'json' (a result file), 'biom' (its `form` is biom_form()'s),
+# 'newick' or 'tsv'.
 cli_open <- function (file, arg) {
 
   bad <- function (...) stop_input(msg_arg(arg), ': the file "', file, '" ', ..., arg = arg)
@@ -52,8 +53,12 @@ cli_open <- function (file, arg) {
   head <- bytes[seq_len(min(512L, length(bytes)))]
   if (starts(head, BOM)) head <- head[-(1:3)]
   head <- head[!head %in% charToRaw(' \t\r\n')]
-  kind <- if (starts(bytes, MOXI_START)) 'moxi' else switch(if (length(head) && head[[1L]] != 0) rawToChar(head[[1L]]) else '', '{' = 'json', '(' = , '[' = 'newick', 'tsv')
-  list(bytes = bytes, zipped = zipped, kind = kind)
+  form <- biom_form(bytes)
+  kind <- if (starts(bytes, MOXI_START)) 'moxi'
+          else if (form == 'json' && starts(head[-1L], charToRaw('"mieco_result"'))) 'json'
+          else if (nzchar(form)) 'biom'
+          else if (length(head) && head[[1L]] %in% charToRaw('([')) 'newick' else 'tsv'
+  list(bytes = bytes, zipped = zipped, kind = kind, form = form)
 }
 
 
@@ -84,6 +89,16 @@ cli_read <- function (input, wants, arg, open = cli_open(input$file, arg)) {
     return (cli_moxi(input, arg, open))
   }
 
+  if (what == 'biom') {
+    if (!any(c('counts', 'metadata') %in% wants)) bad('is a BIOM table, which this argument doesn\'t take.')
+    if (open$form == 'table' && identical(input$samples, 'rows'))
+      bad('is a BIOM table, by its first header field, whose samples are in columns: leave out --samples rows. ',
+          'If the table was turned, and its samples are in rows, give that field another name.')
+    x <- cli_moxi(input, arg, open)
+    if (open$form == 'table') attr(x, 'side') <- 'columns'
+    return (x)
+  }
+
   if (what == 'newick') {
     if (!'tree' %in% wants) bad('looks like a Newick tree, which this argument doesn\'t take.')
     return (tryCatch(
@@ -107,11 +122,16 @@ cli_read <- function (input, wants, arg, open = cli_open(input$file, arg)) {
 }
 
 
-# A moxi file. (A gzipped one is unpacked to a file, as moxi's reader takes no
-# bytes from R.)
+# A moxi file, or a BIOM table. (A gzipped one is unpacked to a file, as moxi's
+# reader takes no bytes from R.)
 cli_moxi <- function (input, arg, open) {
   file <- path <- input$file
-  if (open$zipped) {
+  if (open$kind == 'biom') {
+    path <- tempfile(fileext = '.moxi')
+    on.exit(unlink(path))
+    biom_to_moxi(if (open$form == 'hdf5') open$bytes else cli_text(file, arg, open), path, file, arg, msg_arg(arg))
+  }
+  else if (open$zipped) {
     path <- tempfile(fileext = '.moxi')
     on.exit(unlink(path))
     writeBin(open$bytes, path)
@@ -135,12 +155,11 @@ cli_moxi <- function (input, arg, open) {
 
 
 # A table of counts without its last column when that is a taxonomy, by its
-# name, and the samples are in columns, as pipelines write it. (Under "#OTU ID"
-# cli_table_read() has left it out.) With the samples in rows the column is a
-# feature, and one of text is refused.
+# name, and the samples are in columns, as pipelines write it. With the samples in
+# rows the column is a feature, and one of text is refused.
 cli_taxonomy <- function (tab, said, arg, file) {
   p <- length(tab$columns)
-  if (tab$biom || !tolower(tab$columns[[p]]) %in% CLI_TAXONOMY) return (tab)
+  if (!tolower(tab$columns[[p]]) %in% CLI_TAXONOMY) return (tab)
   if (!identical(said, 'rows')) {
     if (p == 1L) stop_input(msg_arg(arg), ': the table "', file, '" has no column but its taxonomy, "', tab$columns, '".', arg = arg)
     tab$columns <- tab$columns[-p]
@@ -161,9 +180,6 @@ CLI_TAXONOMY <- c('taxonomy', 'consensus lineage')
 # the file as the attribute `side`. `said` is what --samples or a call record
 # says, or NULL.
 cli_side <- function (x, tab, said, ordination, bad) {
-  if (tab$biom && identical(said, 'rows'))
-    bad('starts with "', tab$corner, '", as a BIOM table does, whose samples are in columns: leave out --samples rows. ',
-        'If the table was turned, and its samples are in rows, give its first header field another name.')
   # What --out writes of an ordination could be either.
   if (ordination && is.null(said) && tab$corner == 'sample')
     bad('starts with "sample", as a table with a row per sample does: say where its samples are, with --samples rows or --samples columns.')
@@ -236,14 +252,6 @@ cli_table_read <- function (file, arg, open = cli_open(file, arg)) {
   }
   if (!length(ids)) bad('has a header and no rows.')
 
-  # A BIOM table as text: features in rows, and perhaps their taxonomy last.
-  biom <- corner %in% c('#OTU ID', '#OTUID')
-  if (biom && tolower(head[[length(head)]]) %in% CLI_TAXONOMY) {
-    if (length(head) == 1L) bad('has no column but its taxonomy, "', head, '".')
-    head  <- head[-length(head)]
-    cells <- cells[, -ncol(cells), drop = FALSE]
-  }
-
   # One row per pair, as a table of distances is written: its ids repeat.
   pairs <- corner == 'item1' && head[[1L]] == 'item2'
 
@@ -253,7 +261,7 @@ cli_table_read <- function (file, arg, open = cli_open(file, arg)) {
     if (anyDuplicated(k[[1L]])) bad('has two ', k[[2L]], ' with the ', k[[3L]], ' "', k[[1L]][duplicated(k[[1L]])][[1L]], '".')
   }
 
-  list(ids = ids, columns = head, cells = cells, corner = corner, types = types, biom = biom, pairs = pairs)
+  list(ids = ids, columns = head, cells = cells, corner = corner, types = types, pairs = pairs)
 }
 
 

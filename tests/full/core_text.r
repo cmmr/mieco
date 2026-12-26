@@ -29,9 +29,7 @@ text_by_r <- function (text, wants, ...) {
   text_outcome(suppressWarnings(cli_read(list(file = text_file, samples = 'rows', ...), wants, 'x')))
 }
 r_matrix <- function (text) {
-  x <- text_by_r(text, 'matrix')
-  attr(x, 'biom') <- NULL
-  x
+  text_by_r(text, 'matrix')
 }
 
 same_text <- function (core, r, info) {
@@ -62,6 +60,17 @@ same_moxi <- function (file, matrix) {
   core <- text_outcome(suppressWarnings(core_text('.read_moxi', file = file, matrix = matrix)))
   if (!is.null(core$counts)) { expect_identical(attr(core$counts, '.margin'), core$margin); attr(core$counts, '.margin') <- NULL }
   for (k in names(r)) same_text(core[[k]], r[[k]], paste(basename(file), matrix, k))
+}
+
+same_biom <- function (text) {
+  text_put(text)
+  r <- text_outcome({
+    x <- read_biom(text_file)
+    list(matrix = 'counts', margin = moxi_part(x, 'margin'), counts = moxi_part(x, 'counts'), data = moxi_part(x, 'data'), taxonomy = moxi_part(x, 'taxonomy'), tree = NULL)
+  })
+  core <- text_outcome(core_text('.read_biom', text = text, arg = 'file', label = '`file`', file = text_file))
+  if (!is.null(core$counts)) attr(core$counts, '.margin') <- NULL
+  same_text(core, r, text)
 }
 
 r_json    <- function (text, indent) json_text(json_parse(text), indent)

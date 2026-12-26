@@ -8,6 +8,7 @@
 #include "mieco_core.h"
 #include "mieco_api.h"
 #include "call.h"
+#include "moxi_read.h"   // mi_moxi_let_go()
 #include "version.h"
 
 
@@ -229,4 +230,5 @@ void mi_call_reset (void) {
   mi_call_depth = 0;
   result_pool   = NULL;
   mi_try_reset();
+  mi_moxi_let_go();
 }

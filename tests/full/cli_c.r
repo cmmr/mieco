@@ -34,16 +34,32 @@ differs <- function (lines) {
   lines
 }
 
+# Bytes as base64.
+cli_base64 <- function (b) {
+  pad <- (3L - length(b) %% 3L) %% 3L
+  v   <- matrix(c(as.integer(b), integer(pad)), 3L)
+  v   <- v[1L, ] * 65536L + v[2L, ] * 256L + v[3L, ]
+  out <- BASE64[1L + rbind(v %/% 262144L, v %/% 4096L %% 64L, v %/% 64L %% 64L, v %% 64L)]
+  if (pad) out[length(out) + 1L - seq_len(pad)] <- charToRaw('=')
+  rawToChar(out)
+}
+
+# The lines of a file; one that is no text is one line of base64.
 cli_lines <- function (raw) {
-  txt <- rawToChar(raw)
-  c(differs(strsplit(txt, '\n', fixed = TRUE, useBytes = TRUE)[[1L]]), if (endsWith(txt, '\n')) 'end' else 'no end')
+  if (any(raw == 0)) return (paste0('base64:', cli_base64(raw)))
+  txt   <- rawToChar(raw)
+  lines <- strsplit(txt, '\n', fixed = TRUE, useBytes = TRUE)[[1L]]
+  Encoding(lines) <- 'UTF-8'
+  c(differs(lines), if (endsWith(txt, '\n')) 'end' else 'no end')
 }
 
 # Runs the words in the folder `dir`, by "R" or by "C": list(status, out,
 # said, files), `files` the content of those that it wrote there.
 cli_run_in <- function (dir, by, words) {
-  old <- setwd(dir)
-  on.exit(setwd(old))
+  old  <- setwd(dir)
+  time <- Sys.getenv('SOURCE_DATE_EPOCH', NA)
+  on.exit({ setwd(old); if (is.na(time)) Sys.unsetenv('SOURCE_DATE_EPOCH') else Sys.setenv(SOURCE_DATE_EPOCH = time) })
+  Sys.setenv(SOURCE_DATE_EPOCH = '1700000000')   # (The time that files say they were written.)
   if (by == 'R') r <- cli_try(words)
   else {
     err <- tempfile()
@@ -185,6 +201,16 @@ cli_case_files <- function () {
   moxi <- c('../expected/read_moxi.moxi', 'tests/full/expected/read_moxi.moxi')
   list(
     biom.tsv    = c('# Constructed from biom file', paste0(cli_table_lines(t(x), '#OTU ID'), '\t', c('taxonomy', rep('k__A; p__B', 6L)))),
+    study.biom  = paste0('{"id": "A1", "format": "Biological Observation Matrix 1.0.0", "type": "OTU table", "matrix_type": "sparse", "matrix_element_type": "int",',
+                         '"shape": [2, 3], "data": [[0,0,5],[0,2,1],[1,1,7],[1,2,null]], "rows": [{"id": "F1", "metadata": {"taxonomy": ["k__A", "p__B"]}},',
+                         '{"id": "F2", "metadata": {"taxonomy": ["k__A", "p__"]}}], "columns": [{"id": "S1", "metadata": {"site": "gut", "ph": 6.5}},',
+                         '{"id": "S2", "metadata": {"site": "skin", "ph": null}}, {"id": "S3", "metadata": {"site": "gut", "ph": 7}}]}'),
+    twice.biom  = c('#OTU ID\tS1\tS1', 'F1\t1\t2'),
+    norows.biom = '#OTU ID\tS1\tS2',
+    words.biom  = c('#OTU ID\tS1\tS2', 'F1\t1\tx'),
+    two.biom    = as.raw(c(0x89, 0x48, 0x44, 0x46, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 1)),
+    small.tsv   = c('id\tsite\tday', 'S3\tgut\t1', 'S1\t\t2'),
+    small.nwk   = '((F1:1,F2:2)x:0.5,F9:1);',
     cols.tsv    = cli_table_lines(t(x), ''),
     rows.tsv    = cli_table_lines(x),
     parts.tsv   = cli_table_lines(t(x / 8), 'feature'),
@@ -336,6 +362,21 @@ cli_cases <- function () {
     c('faith', '--counts', 'cols.tsv', '--tree', 'study.moxi'), c('faith', b, '--tree', 'edge.moxi::genes'), c('faith', b, '--tree', 'study.moxi', '--data.numeric', 'age'),
     c('alpha_kruskal', '--x', 'body.tsv', '--data', 'study.moxi', '--groups', 'habitat', '--result', '-'), c('alpha_kruskal', '--x', 'body.tsv', '--data', 'study.moxi', '--groups', 'collected', '--result', '-'), c('alpha_kruskal', '--x', 'groups.tsv', '--data', 'study.moxi', '--groups', 'habitat'), c('alpha_kruskal', '--x', 'edge.tsv', '--data', 'edge.moxi', '--groups', 'site'), c('alpha_kruskal', '--x', 'edge.tsv', '--data', 'edge.moxi::whole', '--groups', 'site', '--result', '-'),
     c('alpha_kruskal', '--x', 'edge.tsv', '--data', 'edge.moxi::whole', '--groups', 'control'), c('alpha_kruskal', '--x', 'edge.tsv', '--data', 'edge.moxi::whole', '--groups', 'zz'),
+    # BIOM tables, JSON and text, and what is none.
+    c('shannon', '--counts', 'study.biom', all), c('bray', '--counts', 'twice.biom'), c('bray', '--counts', 'norows.biom', '--messages', 'json'), c('bray', '--counts', 'words.biom', '--messages', 'json'),
+    c('bray', '--counts', 'two.biom'), c('bray', '--counts', 'plain.json'), c('faith', b, '--tree', 'study.biom'), c('mpd', b, '--taxa_dm', 'biom.tsv'), c('check', 'bray', '--counts', 'study.biom'),
+    c('alpha_kruskal', '--x', 'alpha.tsv', '--data', 'study.biom', '--groups', 'site'), c('alpha_kruskal', '--x', 'study.biom', '--groups', 'site', '--data', 'meta.tsv'),
+    # From one form to another.
+    c('convert', '--counts', 'study.biom', '--out', 'new.moxi'), c('convert', '--counts', 'study.biom', '--out', 'new.tsv'), c('convert', b, '--out', 'new.biom'), c('convert', b, '--to', 'biom', '--out', '-'),
+    c('convert', b, '--out', 'new.moxi.gz'), c('convert', '--counts', 'study.biom', '--data', 'small.tsv', '--tree', 'small.nwk', '--out', 'new.moxi', '--data.categorical', 'site'),
+    c('convert', r, '--data', 'study.moxi', '--tree', 'tree.nwk', '--to', 'moxi', '--out', 'new.dat'), c('convert', '--counts', 'na.tsv', '--out', 'new.json'), c('convert', '--counts', 'parts.tsv', '--to', 'table', '--out', 'new.x.gz'),
+    c('convert', '--counts', 'study.moxi', '--out', 'new.json'), c('convert', '--counts', 'study.moxi', '--out', 'new.moxi'), c('convert', '--counts', 'edge.moxi::whole', '--out', 'new.json'),
+    c('convert', '--counts', 'edge.moxi::missing', '--out', 'new.txt'), c('convert', '--counts', 'edge.moxi::present', '--tree', 'study.moxi', '--out', 'new.moxi'), c('convert', '--counts', 'edge.moxi'),
+    c('convert', '--counts', 'edge.moxi', '--out', 'new.moxi'), c('convert', '--counts', 'cut.moxi', '--out', 'new.moxi'), c('convert', '--counts', 'two.biom', '--out', 'new.moxi'), c('convert', '--counts', 'twice.tsv', '--out', 'new.moxi'),
+    c('convert', '--help'), 'convert', c('convert', b), c('convert', b, '--out', 'new.dat'), c('convert', b, '--out', '-', '--to', 'moxi'), c('convert', b, '--to', 'x', '--out', 'new.x'), c('convert', b, '--to', '--out', 'new.x'),
+    c('convert', b, '--to', 'moxi', '--to', 'biom'), c('convert', b, '--out', 'new.moxi', '--call', 'new.json'), c('convert', b, '--out', 'new.moxi', '--cutoff', '2'), c('convert', b, '--out', 'no folder/new.moxi'),
+    c('convert', '--counts', 'biom.tsv', '--samples', 'rows', '--out', 'new.moxi'), c('convert', '--counts', 'rows.tsv', '--data', 'body.tsv', '--tree', 'study.biom', '--out', 'new.moxi'),
+    c('convert', '--counts', 'cols.tsv', '--samples', 'rows', '--tree', 'tree.nwk', '--out', 'new.moxi'), c('convert', b, '--tree', 'bad.nwk', '--out', 'new.moxi'), c('convert', '--counts', 'text.tsv', '--out', 'new.moxi'),
     # Gzipped files, whole and damaged.
     c('bray', '--counts', 'gz.dat', '--result', '-'), c('bray', '--counts', 'cut.dat', '--messages', 'json'), c('bray', '--counts', 'end.dat'), c('bray', '--counts', 'bz2.dat'), c('run', 'cut.dat'),
     # The schema.

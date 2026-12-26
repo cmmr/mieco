@@ -2505,6 +2505,55 @@ static void test_files (void) {
 
 
 //======================================================
+// BIOM tables and moxi files, written and read
+// (moxi_write.c, moxi_read.c).
+//======================================================
+static mi_node *biom_study (mi_pool *pool, const char *text, const char *to, const char *out) {
+  mi_node *args = mi_node_new(pool, MI_T_LIST, 4);
+  mi_node_set(pool, args, 0, "text", mi_node_string(pool, text));
+  mi_node_set(pool, args, 1, "to",   mi_node_string(pool, to));
+  mi_node_set(pool, args, 2, "date", mi_node_double(pool, 1.7e15));
+  mi_node_set(pool, args, 3, "out",  out ? mi_node_string(pool, out) : mi_node_null(pool));
+  return args;
+}
+
+static void test_biom (void) {
+
+  static const char TABLE[] = "# made up\n#OTU ID\tS1\tS2\ttaxonomy\nF1\t1\t0\tk__A; p__B\nF2\t0.1\t3e300\tk__A; p__\nF3\tNA\t7\t\n";
+  static const char AGAIN[] = "# Constructed from biom file\n#OTU ID\tS1\tS2\ttaxonomy\nF1\t1\t0\tk__A; p__B\nF2\t0.1\t3e+300\tk__A; p__\nF3\tNA\t7\tk__; p__\n";
+  mi_pool *pool = mi_pool_new();
+  mi_node *x = NULL;
+  CHECK(mieco_call(".read_biom", biom_study(pool, TABLE, "", NULL), pool, &x) == MIECO_OK && x);
+  if (x) {
+    const mi_node *counts = mi_node_get(x, "counts"), *tax = mi_node_get(x, "taxonomy");
+    CHECK(counts->type == MI_T_DOUBLE && counts->n == 6 && counts->v.d[0] == 1 && counts->v.d[2] == 0.1 && counts->v.d[3] == 3e300);
+    CHECK(mi_node_is_na(counts->v.d[4]) && counts->v.d[5] == 7);
+    CHECK(tax->n == 6 && strcmp(tax->v.s[3], "B") == 0 && !tax->v.s[4] && !tax->v.s[2]);
+  }
+
+  // JSON and text, and a moxi file between them: the same table.
+  const char *json = NULL, *path = "test_core.moxi";
+  CHECK(mieco_call(".convert", biom_study(pool, TABLE, "json", NULL), pool, &x) == MIECO_OK);
+  if (x) {
+    json = x->v.s[0];
+    CHECK(strstr(json, "\"date\": \"2023-11-14T22:13:20\"") && strstr(json, "[1,0],\n[0.1,3e+300],\n[null,7]],"));
+    CHECK(mieco_call(".convert", biom_study(pool, json, "table", NULL), pool, &x) == MIECO_OK && strcmp(x->v.s[0], AGAIN) == 0);
+  }
+  CHECK(mieco_call(".convert", biom_study(pool, TABLE, "moxi", path), pool, &x) == MIECO_OK);
+  mi_node *file = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node_set(pool, file, 0, "file", mi_node_string(pool, path));
+  mi_node_set(pool, file, 1, "to",   mi_node_string(pool, "table"));
+  CHECK(mieco_call(".convert", file, pool, &x) == MIECO_OK && strcmp(x->v.s[0], AGAIN) == 0);
+  remove(path);
+
+  CHECK(mieco_call(".read_biom", biom_study(pool, "#OTU ID\tS1\tS1\nF1\t1\t2\n", "", NULL), pool, &x) == MIECO_INPUT_ERROR && strstr(mieco_error(), "two samples with the name \"S1\""));
+  CHECK(mieco_call(".read_biom", biom_study(pool, "\x89HDF\r\n\x1a\n", "", NULL), pool, &x) == MIECO_INPUT_ERROR && strstr(mieco_error(), "biom convert"));
+  CHECK(mieco_call(".read_biom", biom_study(pool, "{\"rows\":", "", NULL), pool, &x) == MIECO_INPUT_ERROR);
+  mi_pool_free(pool);
+}
+
+
+//======================================================
 // Functions of sample metadata by name (frame_data.h,
 // frame_split.c, call_alpha_tests.c), against R's
 // results: data frames, factors, the rule for missing
@@ -3749,6 +3798,7 @@ int main (void) {
   test_formula();
   test_text();
   test_files();
+  test_biom();
   test_frame();
   test_features();
   test_models();

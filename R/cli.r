@@ -38,6 +38,9 @@
 #' * `mieco check <function> [--argument value ...]` says, as JSON, whether
 #'   the call is valid, without running it.
 #' * `mieco schema [<function> ...]` writes [mieco_schema()] as JSON.
+#' * `mieco convert --counts <file> --out <file>` writes a count table, with
+#'   what is known of its samples and features, as a moxi file or as a BIOM table:
+#'   `mieco convert --help`.
 #' * `mieco --version` writes mieco's version.
 #'
 #' @section Flags:
@@ -51,7 +54,7 @@
 #'
 #' An argument that is an R object takes a file: a count table, metadata or
 #' distances as tab-separated text, a moxi file ([read_moxi()]; `file::matrix`
-#' names one of its matrices), a tree in Newick format, or a result file that
+#' names one of its matrices), a BIOM table ([read_biom()]), a tree in Newick format, or a result file that
 #' an earlier command wrote. Any of them may be gzipped. Where an argument also takes column names or
 #' other values, a file is written `@file`, and `@file::column` is one of its
 #' columns. The first column of a table holds the names of its rows.
@@ -192,6 +195,7 @@ cli_main <- function (args) {
 
   if (word == '--version') { cli_print('mieco ', as.character(utils::packageVersion('mieco'))); return (0L) }
   if (word == 'schema')    return (cli_schema(rest))
+  if (word == 'convert')   return (cli_convert(rest))
   if (startsWith(word, '-'))
     stop_input('The first word must be a function or a command, not "', word, '": see `mieco --help`.')
 
@@ -240,7 +244,8 @@ CLI_REASONS <- local({
     match_alpha_test = schema, match_da_test = schema, match_feature_assoc = schema, match_zero_replacement = schema,
     match_batch_correction = schema,
     is_mieco = session, result_parts = session, n_cpus = session, blas_threads = session, mieco_cli = session,
-    read_moxi = reads, read_tree = reads )
+    read_moxi = reads, read_biom = reads, read_tree = reads,
+    write_biom = 'use `mieco convert`.' )
 })
 
 cli_reason <- function (fn) if (fn %in% names(CLI_REASONS)) CLI_REASONS[[fn]]
