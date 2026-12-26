@@ -1418,6 +1418,24 @@ For the owner; none is settled.
     `alpha_clme()` with a term of many values (a warning or a refusal).
   **Queued as one package for the next free worker** (mieco), and one for
   moxi.
+- 2026-12-26: **family B6, models of counts** ([core_call.md](core_call.md),
+  "Family B6, as built"): `deseq2`, `deseq2_lrt`, `edger`, `edger_lrt`,
+  `edger_exact`, `limma`, `limma_voom`, `metagenomeseq`,
+  `metagenomeseq_zig`, `corncob`, `linda`, `maaslin2`, `maaslin3`,
+  `fastancom`, `ancom`, `ancombc`, `ancombc2` and their four post-hoc
+  tests, `structural_zeros`, `lefse` are native with every argument:
+  **175 native functions**, identical to R's in some 30,000 random calls
+  (two `corncob()` differences found, fixed). `da_test()` waits for
+  four methods (`dirmult_ttest`, `dirmult_lm`, `indicator_species`,
+  `rademu`). `deseq2()`'s prior is solved exactly (moves by up to 6e-7
+  with 3 or fewer residual degrees of freedom). Six faults of R's
+  functions fixed (NEWS). `src/core` +75 kB compressed. **The tarball by
+  the script, roxygen left out: 4,391,425 bytes.** Faults of the command
+  line seen: `--contrast` checked against the first variable; `--norm
+  iterate` refused for `deseq2`; `lefse --taxonomy <file>` refused;
+  `--sensitivity` takes no pseudocounts. The machine's disk had filled
+  (45 GB of finished workers' scratch, removed). The build tier with
+  both programs, 65,552 results (14 minutes now); Python as below.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
