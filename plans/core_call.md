@@ -1565,16 +1565,107 @@ sanitizers, Windows (Wine), Arm (QEMU). In Python, 52 fixtures.
 families: 4,695,315 bytes, and 4,912,600 with `main`'s moxi files and plots.
 
 **Seen, not changed:** the validation tier's `test-feast.r` holds `feast()` and `sourcetracker()` within 0.05 of each other on
-one simulated table, where they are 0.09 apart since the random numbers' streams changed (`main` too); the command line reads `--given "~ a"` as a
+one simulated table, where they are 0.09 apart (as they always were: "Family B11, as built"); the command line reads `--given "~ a"` as a
 column's name.
 
 ### Open decisions, each with a recommendation
 
 1. **VALENCIA's centroids in the core** (16 kB compressed, MIT), so that `valencia()` needs no `centroids` in
-   Python. *Not now*: Python's package can carry them as a file of its own, which costs CRAN's tarball nothing.
+   Python. *Not now*: Python's package can carry them as a file of its own, which costs CRAN's tarball nothing. (Done so in B11.)
 2. **`alpha_gam()`** calls mgcv. *Leave it R's*: `alpha_test(test = "gam")` says so elsewhere.
 3. **`rpca()`, `rpca_phylo()`, `rpca_joint()` and `ctf()`** belong to no family yet. *Next*, together: their
-   kernels are in C, and `count_ord()` is then whole.
+   kernels are in C, and `count_ord()` is then whole. (Done in B11.)
+
+
+## Family B11, as built
+
+2026-12-26: the last functions that the core lacked, what a fitted model says of new samples, an
+upper bound for every number that sizes memory, and a test that had failed. 286 native functions. All of
+it is mieco's own R code, ported.
+
+| Functions | File | Native |
+|:--|:--|:--|
+| `rpca()`, `rpca_phylo()`, `rpca_joint()`, `ctf()` | `call_rpca.c` | all of it |
+| `feature_volatility()` | `call_longitudinal.c`, on `mi_forest_run()` (`call_forest.c`) | all of it, recursive feature elimination too |
+| `predict()` of `random_forest()`, `splsda()`, `diablo()`, `elastic_net()`, `coda_lasso()`, `coda_lasso_pairwise()` | `.predict`: `call_predict.c`, `call_forest.c`, `call_diablo.c` | all of it; R's methods are calls of it |
+| `valencia()` without `centroids` | the bindings | below |
+
+**What is left to R:** `alpha_gam()` and what calls it (`alpha_test(test = "gam")`), whose fits are mgcv's. Every method
+of `count_ord()` is the core's. `taxonomy_tree()` is no function of the package's; what native `lefse()` needs of it is in
+`call_lefse.c`, and its other caller is `plot_tree()`.
+
+**`.predict`** takes `object` (the model), `counts`, and what the method of the model's kind takes, and runs that
+kind's (`.predict_splsda`, ...). It has a name with a dot because it is no exported function: R has it as `predict()`'s methods
+(`native_predict()`, `R/native_call.r`), Python as `result.predict(counts, ...)`. A model may come from a file or from
+another program, so its parts are checked before they are followed (a forest's nodes, the sizes of matrices). `learn.h` has
+the pieces: `mi_fit_columns()` (the new table's features among the fit's), `mi_fit_table()`, `mi_project()`. In the C program
+it waits for a command: `mieco predict` (cli.md, "Not done").
+
+**VALENCIA's centroids** are data of the R package. For the others they are
+`data-raw/reference/valencia_centroids.moxi`, a result file of 21,016 bytes, written by `data-raw/valencia_centroids.r` with
+the R package's: in the Python package as a file (21 kB of a wheel), and in the C program itself, 21 kB of it, made into C by
+`CMakeLists.txt` (`MIECO_CLI_CENTROIDS`, on; off, `mieco valencia` needs `--centroids`). *In* the program and not beside it, for a
+program of one file is copied as one. The core has none, and CRAN's tarball is as it was. To have them in the core
+instead (the owner has not answered), `centroids_of()` in `call_community.c` is the one place that says they are not there.
+
+### Numbers that size memory
+
+`COUNT_LIMITS` and `COUNT_LIMITS_OF` (`R/validate.r`) are the most that each argument that counts something may be; the
+comment there has the rule, and `NEWS.md` the numbers. A bound is against typing errors. Checked by
+`check_count()` in `mieco_begin()`, and in the core by `check_sizes()` in `mi_frame_begin()` with the table that
+`data-raw/frame_tables.r` writes: so before anything else in both, with the same words, and **a new function needs no line for it if
+its arguments have the usual names**. `mieco_schema()` shows it as `max`. `COUNT_CAPPED` has those that need none, for more
+than there are samples is taken as that many before anything is allocated (`pcoa(n_axes = 1e10)`, which people write for "all").
+
+- **How they were found:** each of the 713 numbers without a `max` that native functions took, one at a time in the function's
+  probe call (`tests/full/schema_probes.r`), as 2^31 - 1, for 8 seconds. 22 asked for memory that Linux refused, up to
+  1,600 GB (`rarefy(times =)`, `sparcc(n_draws =)`, `spiec_easi_*(n_subsamples =, n_lambdas =)`, `secom_*(n_splits =, n_thresholds =)`,
+  `maaslin3(n_draws =)`, `nodf_test()`, `niche_breadth_test()`, `hill_*()`, `rarefaction_curve(n_depths =)`, `species_pool(cutoff =)`, `n_axes` of
+  `dca()`, `splsda()` and `diablo()`), and 14 were still running; the other 677 ended, with a result or an error. With the bounds, the 564 numbers
+  still without one all ended. (Not tried: a run at the bounds' own values. On large data those may still ask for more than there is, and get the error below.)
+- **`test-native_sizes.r`** gives each of the bounded arguments (one row for each function) more than its bound, and the bound itself, in R and natively; and
+  has the numbers that have none, each in a list that says why (the data bound it; it is a measure). A new one has to go into one.
+- **Where memory is refused**, `mi_no_memory()` ends the whole call: `mi_error()` was caught by `mi_try()`, so that a level of a
+  `split` without memory became a level without a result (in Python and the C program; not in R). `test_core` makes
+  each of its calls by name again with one allocation refused, or that one and all after it, at six random places (a long call at one)
+  (`starved_call()`; the linker's `--wrap`, so not on macOS): the call must end with an error that says so, or give the same result.
+  It found that; `spiec_easi_*()` calling it an input error; and **results that were wrong without a word**: a worker of
+  `hill_standardize()` and `hill_extrapolation()`, `dmm()`, `dirmult_lm()` (more than 16 coefficients) or `pacmap()` (more than 64 axes) that got no scratch memory left
+  its share undone. Such a worker now calls `mi_worker_no_memory()`, and `run_parallel()` ends the call.
+
+### `test-feast.r`
+
+It did not fail since the random streams changed: **it has failed since it was written** (805293cc, 2026-12-22:
+`feast()` and `sourcetracker()` 0.0976 apart on that mixture, 0.05 allowed; 0.0976 before the streams changed, 0.0920 since). Over 40 seeds
+of `sourcetracker()` it is 0.094 (sd 0.003). SourceTracker2 itself (2.0.1-dev, four seeds) gives `sourcetracker()`'s
+answer: 0.437 (0.438) for the share whose truth is 0.34, where `feast()` has 0.35. Neither is off; the methods differ, by SourceTracker's prior of its
+unknown source (`alpha2`), which is smooth where the simulator's is sparse. Over 100 mixtures the largest difference is 0.013 to 0.24, median
+0.06, so the test asked for what about half of all mixtures don't have. It now asks for the mean difference (median 0.015, at most 0.044), for
+each method's distance from the truth, and for SourceTracker2's answer on the mixture that failed.
+
+**In the recipe:**
+
+- *Step 5*: a list of tables whose errors say which one: `of_table()` (`call_rpca.c`) passes on what was said, `of_block()` (`call_diablo.c`)
+  makes one warning of it, as their R functions do.
+- *Step 6*: `rep()` of a factor sets its class before its levels, where `[` has them the other way; `$<-` with a vector that has
+  names keeps none of them in a column; `set_mieco()` puts `.mieco` last (`mi_mieco_last()`).
+- A result that isn't in a registry of methods needs its title in `method_name()` (`call_ord.c`).
+
+**Changed in R** (NEWS.md): the sums and means of `ctf()`, of `rpca()` and its kin and of the recursive elimination are the core's (250 random calls
+of each function against the code before: the same bits, but for `global_variance` and what is made of it in 2 calls of `feature_volatility()`, 1.3e-16 of themselves); `rfe_step` beyond R's integers; `rpca_joint()` of a table of one feature; the bounds, and the words of some that were there;
+`predict()`'s errors for a `type` that is none and for missing values.
+
+**Tested**: `test-native_rpca.r` and `test-native_feature_volatility.r` in both tiers (chosen cases, and 1,000 random calls of each
+function, 77 to 97 % of which give a result), all `identical()`; `test-native_predict.r`: 700 calls of 24 models against what the R code gave (3,000
+in scratch: the same bits). In `test_core`, 15 calls with R's numbers, and every bound. In Python, 23 fixtures.
+
+### Open decisions, each with a recommendation
+
+1. **`mieco predict`** in the command-line programs: *next*, `mieco predict --model fit.moxi --counts new.tsv`; the core and the files are ready.
+2. **`feature_volatility()`'s `...`** has no flags there (cli.md: `to = "random_forest"` in the schema). *With 1.*
+3. **R's own `split_run()`** still takes memory that R refuses for a level's failure, with a warning that quotes it. *Leave it*: it goes when the
+   functions become calls of the native ones.
+4. **VALENCIA's centroids**: as above, until the owner says otherwise.
 
 
 ## R functions as calls of the native ones
@@ -1926,6 +2017,8 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
   functions with B6's. See "Family B8, as built".
 - 2026-12-26: **family B10**: what the others left (`dirmult_ttest()`, `rademu()`, `da_test()`, `forward_select()`, ...),
   the embeddings, and the learning functions, `lda()` to `random_forest()`: 281 native functions with the others. See "Family B10, as built".
+- 2026-12-26: **family B11**: `rpca()` and its kin, `ctf()`, `feature_volatility()`, `predict()`, VALENCIA's centroids outside R, and an
+  upper bound for every number that sizes memory: 286 native functions. See "Family B11, as built".
 - 2026-12-25: **every alpha and beta metric and both wrappers are
   native**: 93 functions, in R and in Python (637 tests). With `clust`
   native too, nothing of the two families is left to R.
