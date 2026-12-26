@@ -9,6 +9,8 @@
 
 #include "da_model.h"
 #include "call.h"
+#include "call_tables.h"
+#include "size_factors.h"
 #include "dist.h"
 #include "ebayes.h"
 #include "limma.h"
@@ -57,6 +59,20 @@ void mi_da_model (const mi_frame_t *f, const mi_da_input_t *in, const char *what
   mi_node_attr(m->node, "dimnames")->v.list[0] = mi_strings(m->lm.rows, m->n);
   mi_set(m->node, "term.labels", labels);
   mi_set(m->node, "xlevels",     mi_lm_levels(&m->lm));
+}
+
+int *mi_da_random (const mi_da_model_t *m, const char *msg) {
+  if (!m->lm.rnd.found) return NULL;
+  const char    *v = m->lm.rnd.group;
+  const mi_node *x = mi_lm_column(&m->lm, v);
+  int           *codes, J;
+  if (!x) mi_input_error("formula", NULL, "Not found in `data`: %s", mi_name_list(&v, 1));
+  J = mi_lm_codes(x, v, &codes);
+  if (J < 2) mi_input_error("formula", NULL, "The random intercept's `%s` must have at least two values.", v);
+  if (J >= m->n)
+    mi_input_error("formula", NULL, "The random intercept's `%s` must have fewer values than there are samples (%d values, %d samples).", v, J, m->n);
+  if (msg && mi_da_rank(m->X, m->n, m->P) < m->P) mi_input_error("formula", NULL, "%s", msg);
+  return codes;
 }
 
 int mi_da_rank (const double *x, int n, int p) {
@@ -242,6 +258,26 @@ void mi_da_squeeze (int G, const double *var, const double *df, const double *co
 //======================================================
 // Arguments, and errors.
 //======================================================
+const char *mi_da_log_input (mi_frame_t *f, const char *what, int zero_ok, mi_da_input_t *in) {
+  static const char *const COUNTS[] = { "counts", NULL }, *const VARS[] = { "groups", "formula", NULL };
+  memset(in, 0, sizeof(*in));
+  const char *kept = mi_na_rule(f, COUNTS, VARS, 0);
+  mi_check_arg(f, "counts");
+  mi_check_arg(f, "margin");
+  mi_check_arg(f, "cpus");
+  mi_check_values(f, MI_V_NUMERIC | MI_V_FINITE);
+  mi_da_names(f, in);
+  if (in->D < 2) mi_input_error("counts", NULL, "`counts` must have at least 2 features for %s.", what);
+  f->pseudocount = mi_log_pseudocount(f, mi_frame_value(f, "pseudocount"), what, MI_PC_CONSTANT | (zero_ok ? MI_PC_ZERO : 0));
+  return kept;
+}
+
+double mi_da_fraction (const mi_frame_t *f, const char *arg) {
+  double v;
+  MI_DA_NUMBER(f, arg, v, v > 0 && v < 1, "`%s` must be a single number strictly between 0 and 1.", arg);
+  return v;
+}
+
 void mi_da_names (const mi_frame_t *f, mi_da_input_t *in) {
   in->D = f->margin == 1 ? f->counts.n_cols : f->counts.n_rows;
   in->n = f->margin == 1 ? f->counts.n_rows : f->counts.n_cols;
@@ -255,6 +291,11 @@ int mi_da_word (const mi_frame_t *f, const char *arg, const char *opts, const ch
   const mi_node *x = mi_frame_value(f, arg);
   if (x->type == MI_T_STRING && x->n == 1 && x->v.s[0])
     for (int k = 0; mi_word(opts, k); k++) if (strlen(x->v.s[0]) == strlen(mi_word(opts, k)) && mi_starts(x->v.s[0], mi_word(opts, k))) return k;
+  if (!msg) {
+    const char *all = "";
+    for (int k = 0; mi_word(opts, k); k++) all = mi_text("%s%s%s'%s'", all, k ? ", " : "", k && !mi_word(opts, k + 1) ? "or " : "", mi_word(opts, k));
+    msg = mi_text("`%s` must be %s.", arg, all);
+  }
   mi_input_error(arg, NULL, "%s", msg);
 }
 
@@ -265,7 +306,7 @@ void mi_da_size_norm (mi_frame_t *f) {
 }
 
 void mi_da_nonneg (const mi_frame_t *f) {
-  if (f->norm == NORM_NONE && mi_any_negative(f)) mi_input_error("counts", NULL, "`counts` must not contain negative values.");
+  if (f->norm == NORM_NONE) mi_check_values(f, MI_V_NONNEG);
 }
 
 typedef struct { const mi_frame_t *f; const double *X; int P, filter; lim_prep_t *pp; } prepare_t;
@@ -397,6 +438,17 @@ double *mi_da_full (const double *x, const int *keep, int G, int D, int k) {
   return out;
 }
 
+mi_node *mi_da_covariances (const double *x, const mi_da_input_t *in, int P, const char *const *cols) {
+  const int dim[] = { in->D, P, P };
+  mi_node  *v = mi_da_named(x, in->D * P * P, NULL), *dn = mi_node_new(mi_result_pool(), MI_T_LIST, 3);
+  dn->v.list[0] = mi_strings(in->features, in->D);
+  dn->v.list[1] = mi_strings(cols, P);
+  dn->v.list[2] = mi_strings(cols, P);
+  mi_set(v, "dim", mi_ints(dim, 3));
+  mi_set(v, "dimnames", dn);
+  return v;
+}
+
 mi_node *mi_da_by_feature (const double *x, const mi_da_input_t *in) { return mi_named_dbls(x, in->D, in->features); }
 
 mi_node *mi_da_flags (const int *x, const mi_da_input_t *in) {
@@ -415,6 +467,26 @@ mi_node *mi_da_named (const double *x, int n, const char *const *names) {
 double *mi_da_nan (double *x, int n) {
   for (int i = 0; i < n; i++) if (mi_isnan(x[i])) x[i] = NAN;
   return x;
+}
+
+mi_node *mi_da_bare_table (const mi_node *x) {
+  mi_node *out = mi_node_new(mi_result_pool(), MI_T_NULL, 0);
+  int      turned = mi_table_turned(x);
+  *out = *x;
+  out->n_attr = 0;
+  for (int a = 0; a < x->n_attr; a++) {
+    const char *nm = x->attr_name[a];
+    if (strcmp(nm, ".given") != 0 && strcmp(nm, ".found") != 0 && strcmp(nm, ".object") != 0 && (turned || strcmp(nm, ".margin") != 0)) mi_node_set_attr(mi_result_pool(), out, nm, x->attr[a]);
+  }
+  return out;
+}
+
+mi_node *mi_da_with (mi_node *args, const char *name, const mi_node *value) {
+  size_t   n    = args ? args->n : 0;
+  mi_node *out  = mi_node_new(NULL, MI_T_LIST, n + 1), *names = args ? mi_node_attr(args, "names") : NULL;
+  for (size_t k = 0; k < n; k++) mi_node_set(NULL, out, k, names->v.s[k], args->v.list[k]);
+  mi_node_set(NULL, out, n, name, (mi_node *) value);
+  return out;
 }
 
 mi_node *mi_kept (const mi_frame_t *f, const char *arg) { return mi_result_node(mi_frame_value(f, arg)); }

@@ -3,10 +3,19 @@
 # attributes in the same order, the same errors, warnings and messages
 # (plans/core_call.md, "Parity is the test"). native_differ() is in helper.r.
 
-fns <- c('deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'edger_exact', 'limma', 'limma_voom')
+fns <- c('deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'edger_exact', 'limma', 'limma_voom', 'metagenomeseq', 'metagenomeseq_zig', 'corncob',
+         'linda', 'maaslin2', 'maaslin3', 'fastancom', 'ancom', 'ancombc', 'ancombc2', 'lefse')
 expect_true(all(fns %in% native_functions()))
 
-takes  <- function (fn, a) a[names(a) %in% names(formals(fn))]
+takes  <- function (fn, a) {
+  a <- a[names(a) %in% names(formals(fn))]
+  # (A result's formulas have the environment of `formula`, or none: native_formula().)
+  if (inherits(a$phi_formula, 'formula')) {
+    environment(a$phi_formula) <- globalenv()
+    if (inherits(a$formula, 'formula')) environment(a$formula) <- globalenv()
+  }
+  a
+}
 differ <- function (args, of = fns, ...) {
   more  <- list(...)
   cases <- list()
@@ -189,7 +198,7 @@ bad <- list(
 SHARED <- c('counts', 'formula', 'data', 'groups', 'term', 'contrast', 'split')
 for (fn in fns) for (a in setdiff(names(formals(fn)), SHARED)) for (more in list(list(), list(split = 'site'))) {
   if (a == 'split_adjust' && length(more)) next
-  cases <- lapply(bad, function (v) c(list(fn, counts = X, groups = 'two', data = meta), stats::setNames(list(v), a), more))
+  cases <- lapply(bad, function (v) c(list(fn), takes(fn, c(list(counts = X, groups = 'two', data = meta), stats::setNames(list(v), a), more))))
   expect_identical(native_differ(cases), character(0), info = paste(fn, a, names(more)))
 }
 for (p in stats::p.adjust.methods) agree(list(
@@ -275,6 +284,138 @@ agree(list(
   level = list(conf_level = 0.5), span = list(span = 0.7), whole = list(span = 1), half = list(span = 0.5, filter = FALSE), one = list(counts = more[, 2L, drop = FALSE], trend = TRUE),
   constant = list(counts = cbind(more[, 1:9], 7L, 9L)), constants = list(counts = cbind(more[, 1:3], matrix(5L, n, 9L)), norm = 'percent') ),
   counts = more, groups = 'three', data = meta, of = c('limma', 'limma_voom'))
+
+
+# metagenomeseq(), metagenomeseq_zig(), corncob() ============================
+
+agree(list(
+  plain = list(), flat = list(shrink_positive = FALSE), both = list(shrink_zero = TRUE), alpha = list(alpha = 0.5), pair = list(groups = 'three', contrast = c('c', 'a')), three = list(groups = 'three'),
+  values = list(groups = meta$three, contrast = factor(c('b', 'a'))), few = list(counts = more[7:12, ], data = meta[7:12, ]), three_each = list(counts = more[1:3, ], data = meta[1:3, ]), dense = list(counts = more + 1L),
+  threads = list(cpus = 1L), rare = list(counts = more %% 2L), bare = list(counts = unname(more)), empty = list(counts = tables$empty), quoted = list(counts = tables$quoted), split = list(split = 'site', p_adjust = 'holm'),
+  no_css = list(css_offset = FALSE), default = list(df_method = 'default'), one_iter = list(max_iters = 1), loose = list(tol = 1), exact = list(tol = 0, max_iters = 50L) ),
+  counts = more, groups = 'two', data = meta, of = c('metagenomeseq', 'metagenomeseq_zig'))
+for (norm in c('css', 'tmm', 'rle', 'rle_poscounts', 'gmpr', 'PERCENT', 'none')) agree(list(
+  plain = list(), split = list(split = 'site'), empty = list(counts = tables$empty), bare = list(counts = tables$bare * (row(X) != 5L)), binary = list(counts = tables$binary) ),
+  counts = more, groups = 'two', data = meta, norm = norm, of = 'metagenomeseq', info = norm)
+agree(lapply(formulas[c('both', 'cross', 'only', 'no_int', 'spline', 'alias', 'many', 'fac', 'gap')], function (f) list(formula = f)), counts = more, data = meta, of = c('metagenomeseq_zig', 'corncob'))
+agree(lapply(formulas[c('both', 'cross', 'no_int', 'alias', 'fac')], function (f) list(formula = f)), counts = more, data = meta, split = 'site', p_adjust = 'holm', of = c('metagenomeseq_zig', 'corncob'))
+
+agree(list(
+  plain = list(), lrt = list(lrt = TRUE), phi = list(variability = TRUE), phi_lrt = list(variability = TRUE, lrt = TRUE), draws = list(n_draws = 9), draws_seed = list(n_draws = 9, seed = 5, lrt = TRUE, variability = TRUE),
+  flat = list(phi_formula = ~ 1), day = list(phi_formula = ~ day, variability = TRUE), day_only = list(phi_formula = ~ day), text = list(phi_formula = '~ day + two', variability = TRUE), bare = list(phi_formula = 'day'),
+  nothing = list(phi_formula = ~ 1, variability = TRUE), only_phi = list(groups = NULL, formula = ~ 1, phi_formula = ~ two, variability = TRUE), random = list(phi_formula = ~ (1 | site)), lost = list(phi_formula = ~ nothing),
+  gap = list(phi_formula = ~ gap), alias = list(phi_formula = ~ day + twice), lhs = list(phi_formula = y ~ day), wide = list(phi_formula = ~ three * site * day), few_iters = list(max_iters = 2), tol = list(tol = 0.01),
+  no_int = list(groups = NULL, formula = ~ 0 + two, phi_formula = ~ 0 + two, variability = TRUE), split = list(split = 'site'), split_phi = list(split = 'site', variability = TRUE), level = list(split = 'site', split_adjust = 'level', variability = TRUE, n_draws = 9),
+  split_formula = list(split = 'site', phi_formula = ~ day, variability = TRUE), itself = list(split = 'site', phi_formula = ~ site), empty = list(counts = tables$empty), bare_empty = list(counts = tables$bare * (row(X) != 5L)), full = list(counts = cbind(a = 0L, b = X[, 5L])),
+  sep = list(groups = 'three'), threads = list(cpus = 1L) ),
+  counts = more[, 1:12], groups = 'two', data = meta, of = 'corncob')
+
+
+# linda(), maaslin2(), maaslin3(), fastancom(), ancom() ======================
+
+rest <- c('linda', 'maaslin2', 'maaslin3', 'fastancom', 'ancom')
+agree(list(
+  plain = list(), three = list(groups = 'three'), given = list(pseudocount = 1), none = list(pseudocount = 0), full = list(pseudocount = 0, counts = more + 1L), parts = list(counts = more / 7), zeros = list(zeros = 'mult'),
+  both = list(zeros = 'sq', pseudocount = 1), few = list(counts = more[7:12, ], data = meta[7:12, ]), rare = list(counts = more %% 2L), empty = list(counts = tables$empty), quoted = list(counts = tables$quoted),
+  bare = list(counts = tables$bare * (row(X) != 5L)), eight = list(counts = more[, 1:8]), twice = list(counts = tables$twice), as_is = list(standardize = FALSE), alpha = list(alpha = 0.5), threads = list(cpus = 1L),
+  impute = list(zero_handling = 'imp'), pc = list(zero_handling = 'Pseudocount', outlier_pct = 0), cut = list(corr_cut = 0.9), wide = list(outlier_pct = 0.2),
+  clr = list(norm = 'clr', transform = 'none'), css = list(norm = 'css'), tmm = list(norm = 'TMM'), css_empty = list(norm = 'css', counts = tables$empty), tmm_bare = list(norm = 'tmm', counts = tables$bare * (row(X) != 5L)),
+  logit = list(transform = 'logit'), ast = list(transform = 'ast'), logit_none = list(norm = 'none', transform = 'logit'), ast_none = list(norm = 'none', transform = 'ast'), prop = list(norm = 'none', transform = 'logit', counts = tables$relative),
+  prop_ast = list(norm = 'none', transform = 'ast', counts = tables$relative), clr_log = list(norm = 'clr'), css_ast = list(norm = 'css', transform = 'ast'), negative = list(norm = 'none', transform = 'none', counts = more - 5L),
+  cplm = list(analysis_method = 'CPLM'), strict = list(min_prevalence = 1), varied = list(min_variance = 5), abundant = list(min_abundance = 0.05),
+  rclr = list(norm = 'rclr', transform = 'none', warn_prevalence = FALSE), rclr_log = list(norm = 'rclr'), rclr_warn = list(norm = 'rclr', transform = 'none'), raw = list(norm = 'none', transform = 'none', warn_prevalence = FALSE), raw_log = list(norm = 'none'),
+  plain_fit = list(augment = FALSE), medians = list(median_comparison_prevalence = TRUE, subtract_median = TRUE, n_draws = 100), no_medians = list(median_comparison_abundance = FALSE), cuts = list(median_comparison_abundance_threshold = 1, n_draws = 50L, seed = 4),
+  no_warn = list(warn_prevalence = FALSE), small = list(small_random_effects = TRUE), rate = list(detect_rate = 0.3, ref_rate = 0.5), kruskal = list(sig_test = 'kr'), oneway = list(sig_test = 'F_oneway'), tau = list(tau = 0.2, theta = 0.5), high = list(theta = 0.99),
+  single = list(groups = rownames(meta)) ), counts = more, groups = 'two', data = meta, of = rest)
+random <- list(
+  id = ~ two + (1 | three), alone = ~ (1 | three), values = ~ day + (1 | dose), each = ~ two + (1 | day), one = ~ two + (1 | same), lost = ~ two + (1 | nothing), itself = ~ dose + (1 | dose), gap = ~ two + (1 | gap),
+  site = ~ two + (1 | `Body Site`), text = '~ two + (1 | three)', deficient = ~ day + twice + (1 | three), no_int = ~ 0 + two + (1 | three) )
+agree(lapply(random, function (f) list(formula = f)), counts = more, data = meta, of = rest[1:4])
+agree(lapply(random[1:3], function (f) list(formula = f)), counts = more, data = meta, split = 'site', of = rest[1:4])
+agree(list(small = list(small_random_effects = TRUE), small_split = list(small_random_effects = TRUE, split = 'site')), counts = more, formula = ~ day + (1 | three), data = meta, of = 'maaslin3')
+agree(lapply(formulas[c('both', 'cross', 'only', 'no_int', 'spline', 'alias', 'many', 'fac', 'gap', 'factor')], function (f) list(formula = f)), counts = more, data = meta, of = rest)
+agree(lapply(formulas[c('both', 'cross', 'no_int', 'alias', 'fac')], function (f) list(formula = f)), counts = more, data = meta, split = 'site', p_adjust = 'holm', of = rest)
+for (term in c('two', 'three', 'fac', 'day', 'three:site', 'poly')) agree(list(
+  plain = list(), split = list(split = 'site')), counts = more, formula = ~ two + three * site + fac + day, data = meta, term = term, of = 'fastancom', info = term)
+for (p in c('holm', 'bonferroni', 'BH', 'BY', 'fdr', 'none', 'hommel', 'b', 'BO', 'n')) agree(list(plain = list(), split = list(split = 'site'), all = list(split = 'site', split_adjust = 'all')),
+  counts = more, groups = 'three', data = meta, p_adjust = p, of = 'ancom', info = p)
+
+
+# ancombc(), ancombc2(), and their post-hoc tests ===========================
+
+bcs    <- c('ancombc', 'ancombc2')
+bias   <- cbind(more[, 1:20], other = rowSums(more[, 21:40]))
+colnames(bias) <- NULL
+agree(list(
+  plain = list(), none = list(sensitivity = FALSE), some = list(sensitivity = c(1, 2L)), one = list(sensitivity = 0.3), bad = list(sensitivity = -1), text = list(sensitivity = 'a'), na = list(sensitivity = NA), empty = list(sensitivity = numeric(0)),
+  zeros = list(zeros = 'mult'), zeros_no = list(zeros = 'mult', sensitivity = FALSE), zeros_yes = list(zeros = 'mult', sensitivity = TRUE), parts = list(counts = more / 7, sensitivity = TRUE), given = list(pseudocount = 1), full = list(counts = more + 1L, pseudocount = 0),
+  stopped = list(max_iters = 2), stopped_all = list(max_iters = 2, sensitivity = TRUE), loose = list(tol = 1), quantile = list(var_quantile = 0), most = list(var_quantile = 1), alpha = list(alpha = 0.5, p_adjust = 'holm'),
+  few = list(counts = more[7:12, ], data = meta[7:12, ]), same = list(counts = matrix(rep(1:8, each = n), n), data = `rownames<-`(meta, NULL)), rare = list(counts = more %% 2L), hole = list(groups = 'gap'), no_int = list(groups = NULL, formula = ~ 0 + three),
+  threads = list(cpus = 1L), factors = list(groups = NULL, formula = ~ fac + two, term = 'fac'), cross = list(groups = NULL, formula = ~ two * day), alias = list(groups = NULL, formula = ~ day + twice) ),
+  counts = more, groups = 'two', data = meta, of = bcs)
+agree(list(
+  plain = list(), turned = list(bias_counts = t(bias)), columns = list(counts = t(more), bias_counts = t(bias), margin = 2L), parts = list(bias_counts = bias / 3), bare = list(bias_counts = unname(bias)), other = list(bias_counts = bias[n:1, ]),
+  less = list(bias_counts = bias[-1L, ]), extra = list(counts = more[-1L, ], data = meta[-1L, ]), hole = list(groups = 'gap'), hole_bare = list(groups = 'gap', bias_counts = unname(bias)), hole_split = list(groups = 'gap', split = 'site'),
+  split = list(split = 'site'), split_bare = list(split = 'site', bias_counts = unname(bias)), zeros = list(zeros = 'sq'), one = list(bias_counts = bias[, 1L, drop = FALSE]), bad = list(bias_counts = 'a'), negative = list(bias_counts = -bias),
+  missing = list(bias_counts = replace(bias, 3L, NA)), text = list(bias_counts = matrix('a', n, 3L)), numbered = list(bias_counts = `rownames<-`(bias, 1:n)), constant = list(bias_counts = bias * 0L + 3L), stopped = list(max_iters = 2),
+  moxi = list(bias_counts = moxi_object(bias, data = meta)), rbiom = list(counts = objs$rbiom, bias_counts = objs$rbiom), frame = list(bias_counts = as.data.frame(bias)) ),
+  counts = more, groups = 'two', data = meta, bias_counts = bias, of = 'ancombc2')
+agree(lapply(formulas[c('both', 'cross', 'only', 'no_int', 'spline', 'alias', 'many', 'fac', 'gap', 'factor')], function (f) list(formula = f)), counts = more, data = meta, sensitivity = 1, of = bcs)
+agree(lapply(formulas[c('both', 'cross', 'no_int', 'alias', 'fac')], function (f) list(formula = f)), counts = more, data = meta, split = 'site', p_adjust = 'holm', of = bcs)
+
+# (Fits of three groups, where some features have none.)
+some <- more; some[meta$three == 'a', 9:12] <- 0L
+quiet <- function (expr) suppressWarnings(suppressMessages(expr))
+fits <- list(
+  bc = quiet(ancombc(some, ~ three + day, meta, term = 'three')), bc2 = quiet(ancombc2(some, ~ three + day, meta, term = 'three')), plain = quiet(ancombc2(some, groups = 'three', data = meta, sensitivity = FALSE)),
+  sens = quiet(ancombc(some, ~ 0 + three, meta, sensitivity = c(1, 2))), two = quiet(ancombc(some, ~ two + three, meta, p_adjust = 'holm', alpha = 0.5)), number = quiet(ancombc(some, ~ day, meta)),
+  site = quiet(ancombc(some, ~ `Body Site` * three, meta)), split = quiet(ancombc(some, groups = 'three', data = meta, split = 'site')), none = NULL, other = quiet(deseq2(some, groups = 'three', data = meta)), table = meta )
+posthoc <- paste0('ancombc_', c('global', 'pairwise', 'dunnett', 'trend'))
+expect_true(all(posthoc %in% native_functions()))
+agree(lapply(fits, function (f) list(fit = f)), of = posthoc)
+agree(lapply(fits, function (f) list(fit = f)), groups = 'three', of = posthoc)
+for (fn in posthoc) for (a in setdiff(names(formals(fn)), 'fit')) {
+  vals  <- c(bad, list(three = 'three', day = 'day', text_day = 'two', hundred = 100, big = 3e9))
+  cases <- lapply(vals, function (v) c(list(fn, fit = fits$plain), stats::setNames(list(v), a)))
+  expect_identical(native_differ(cases), character(0), info = paste(fn, a))
+}
+up <- matrix(c(1, 0, -1, 1), 2L, byrow = TRUE)
+agree(list(
+  one = list(patterns = up), list = list(patterns = list(up, -up)), named = list(patterns = list(up = up, down = -up)), some = list(patterns = list(up = up, -up)), rows = list(patterns = list(a = up[1L, , drop = FALSE])), whole = list(patterns = matrix(1:2, 1L)),
+  wide = list(patterns = diag(3)), empty = list(patterns = list()), text = list(patterns = list('a')), na = list(patterns = list(up * NA)), nodes = list(nodes = c(1, 2)), nodes_named = list(nodes = c(decreasing = 1, increasing = 2)),
+  nodes_other = list(nodes = c(a = 1, b = 2)), nodes_short = list(nodes = 1), nodes_far = list(nodes = c(1, 3)), nodes_half = list(nodes = c(1, 1.5)), nodes_part = list(patterns = list(up = up, down = -up), nodes = c(up = 1)), seed = list(seed = 7, n_bootstraps = 20) ),
+  fit = fits$bc2, of = 'ancombc_trend')
+agree(list(default = list(alpha = 0.05), holm = list(p_adjust = 'holm'), same = list(p_adjust = 'BH', groups = 'three'), other = list(alpha = 0.4, seed = 5L, n_bootstraps = 10)), fit = fits$bc2, of = posthoc)
+
+agree(cases <- lapply(tables, function (x) list(counts = x)), groups = 'three', data = meta, of = 'structural_zeros')
+agree(g <- lapply(groups, function (g) list(groups = g)), counts = X, data = meta, neg_lb = TRUE, of = 'structural_zeros')
+agree(lapply(objs, function (o) list(counts = o)), groups = 'three', of = 'structural_zeros')
+agree(lapply(bad, function (v) list(neg_lb = v)), counts = X, groups = 'two', data = meta, of = 'structural_zeros')
+
+
+# lefse() ====================================================================
+
+wide <- cbind(more, more[, 1:6] * 3L); wide[1:9, 41:43] <- wide[1:9, 41:43] * 40L; colnames(wide) <- paste0('f', 1:46)
+taxa <- cbind(Phylum = rep(c('P1', 'p2', 'P3', 'P1'), length.out = 46L), Class = rep(paste0('C', 1:6), length.out = 46L), Genus = paste0('G', 1:46))
+taxa[c(7, 9), 'Phylum'] <- NA; taxa[c(3, 12), 'Class'] <- ''; taxa[20:22, 'Genus'] <- NA
+rownames(taxa) <- colnames(wide)
+trees <- list(
+  matrix = taxa, bare = unname(taxa), order = taxa[46:1, ], frame = as.data.frame(taxa), lineage = stats::setNames(apply(taxa, 1L, paste, collapse = '; '), rownames(taxa)), factor = factor(taxa[, 1L]), one = taxa[, 1L, drop = FALSE],
+  otu = data.frame(.otu = rownames(taxa), taxa), same = replace(taxa, col(taxa) == 1L, 'P'), none = replace(taxa, col(taxa) == 1L, NA), bar = rbind(c('a|b', NA, NA), c('a', 'b', NA), taxa[-(1:2), ]), short = taxa[1:3, ], twice = `rownames<-`(taxa, c('f1', rownames(taxa)[-46L])),
+  number = 1:46, yes = TRUE, no = FALSE, text = 'a', list = list(1), empty = taxa[, 0L], wrong = `rownames<-`(taxa, letters[c(1:26, 1:20)]) )
+agree(lapply(trees, function (v) list(taxonomy = v)), counts = wide, groups = 'three', data = meta, lda_threshold = 0, of = 'lefse')
+agree(lapply(trees, function (v) list(taxonomy = v)), counts = wide, groups = 'two', data = meta, split = 'site', of = 'lefse')
+agree(list(turned = list(counts = t(wide), margin = 2L), named = list(counts = unname(wide)), total = list(total = NULL), sparse = list(counts = if (requireNamespace('Matrix', quietly = TRUE)) Matrix::Matrix(wide, sparse = TRUE) else wide), gap = list(groups = 'gap')),
+      counts = wide, groups = 'two', data = meta, taxonomy = taxa, of = 'lefse')
+moxi <- moxi_object(wide, data = meta, taxonomy = as.data.frame(taxa))
+agree(list(moxi = list(counts = moxi), split = list(counts = moxi, split = 'site')), groups = 'two', taxonomy = TRUE, of = 'lefse')
+agree(list(
+  plain = list(), subgroups = list(subgroups = 'site'), sub_same = list(subgroups = 'site', same_subgroups = TRUE), sub_gap = list(subgroups = 'gap'), sub_one = list(subgroups = 'same'), sub_factor = list(subgroups = 'fac', groups = 'two', min_subgroup = 0),
+  sub_number = list(subgroups = 'dose'), sub_values = list(subgroups = rep(1:3, 6)), sub_short = list(subgroups = 1:3), sub_none = list(subgroups = 'nothing'), sub_split = list(subgroups = 'two', split = 'site', min_subgroup = 1),
+  all_pairs = list(one_against_one = TRUE), few = list(min_subgroup = 3), loose = list(min_subgroup = 3, wilcoxon_alpha = 0.5, alpha = 0.9), only = list(wilcoxon = FALSE), all = list(boot_fraction = 1), half = list(boot_fraction = 0.5, n_bootstraps = 3),
+  least = list(boot_fraction = 0.1), zeros = list(zeros = 'mult'), raw = list(total = NULL), one = list(total = 1), low = list(lda_threshold = -1), high = list(lda_threshold = 1e9), seed = list(seed = 9), holm = list(p_adjust = 'holm', alpha = 0.5),
+  groups = list(groups = 'same'), missing = list(groups = NULL), number = list(groups = 'dose'), split = list(split = 'site', split_adjust = 'level'), taken = list(groups = 'ord') ),
+  counts = wide, groups = 'three', data = meta, of = 'lefse')
 
 
 # Any number of threads.

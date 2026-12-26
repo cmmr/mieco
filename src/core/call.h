@@ -38,6 +38,13 @@ extern const mi_fn_t FNS_ORD_PAIRS[]; // call_ord_pairs.c
 extern const mi_fn_t FNS_DESEQ2[];   // call_deseq2.c
 extern const mi_fn_t FNS_EDGER[];    // call_edger.c
 extern const mi_fn_t FNS_LIMMA[];    // call_limma.c
+extern const mi_fn_t FNS_METAGENOMESEQ[];   // call_metagenomeseq.c
+extern const mi_fn_t FNS_CORNCOB[];  // call_corncob.c
+extern const mi_fn_t FNS_LINDA[];    // call_linda.c
+extern const mi_fn_t FNS_MAASLIN[];  // call_maaslin.c
+extern const mi_fn_t FNS_FASTANCOM[];   // call_fastancom.c
+extern const mi_fn_t FNS_ANCOMBC[];  // call_ancombc.c
+extern const mi_fn_t FNS_LEFSE[];    // call_lefse.c
 extern const mi_fn_t FNS_FRAME_TEST[];  // frame_test.c: the parts of the frame, for their tests
 
 // The arguments of function `fn`, or NULL.

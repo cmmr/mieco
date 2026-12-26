@@ -95,3 +95,11 @@ SEXP C_corncob_summary (SEXP sexp_counts, SEXP sexp_margin, SEXP sexp_M) {
   UNPROTECT(1);
   return result;
 }
+
+
+// corncob_separated(w, M, X, variability); with NA for that, corncob_nnls(X, w).
+SEXP C_corncob_separated (SEXP sexp_w, SEXP sexp_M, SEXP sexp_X, SEXP sexp_variability) {
+  int n = nrows(sexp_X), P = ncols(sexp_X), v = asLogical(sexp_variability);
+  if (v == NA_LOGICAL) return ScalarReal(corncob_nnls(REAL(sexp_X), n, P, REAL(sexp_w)));
+  return ScalarLogical(corncob_separated(REAL(sexp_w), REAL(sexp_M), REAL(sexp_X), n, P, v));
+}

@@ -30,6 +30,11 @@ void mi_da_formula(const mi_frame_t *f, int random, mi_da_model_t *m);
 // `data`, `groups` and the design, of the samples of `in`. `what`: "DESeq2".
 void mi_da_model(const mi_frame_t *f, const mi_da_input_t *in, const char *what, int warn, mi_da_model_t *m);
 
+// The random intercept of the model (mi_da_formula() with `random`): each
+// sample's group from 1, or NULL without one; a design of less than full rank is
+// then the error `msg`.
+int *mi_da_random(const mi_da_model_t *m, const char *msg);
+
 // The rank of n x p columns, as la_rank() has it.
 int  mi_da_rank(const double *x, int n, int p);
 
@@ -77,10 +82,19 @@ void mi_da_squeeze(int G, const double *var, const double *df, const double *cov
 // Arguments.
 //======================================================
 
+// log_ratio_input() (R/log_ratio_transforms.r) after na_rule(), and the names:
+// for logs of `counts`, of `what` ("fastANCOM"). In f->pseudocount, what is added,
+// 0 where `zero_ok` lets it. Returns mi_na_rule()'s.
+const char    *mi_da_log_input(mi_frame_t *f, const char *what, int zero_ok, mi_da_input_t *in);
+
+// A number strictly between 0 and 1, or an error.
+double         mi_da_fraction(const mi_frame_t *f, const char *arg);
+
 // The features and samples of `counts`, for a function without da_input().
 void           mi_da_names(const mi_frame_t *f, mi_da_input_t *in);
 
-// One of the words `opts` ("wald lrt"), in any case, or the error `msg`: which.
+// One of the words `opts` ("wald lrt"), in any case, or the error `msg` (NULL: "`arg`
+// must be 'wald', or 'lrt'."): which.
 int            mi_da_word(const mi_frame_t *f, const char *arg, const char *opts, const char *msg);
 // A number within limits that `ok` has checked, or the error `msg`.
 #define MI_DA_NUMBER(f, arg, v, ok, ...) do { \
@@ -121,6 +135,9 @@ mi_node *mi_da_joint(const mi_da_input_t *in, const mi_da_tested_t *t, const cha
 // x (G x k, of the features `keep` marks) as D x k, NaN for the others.
 double  *mi_da_full(const double *x, const int *keep, int G, int D, int k);
 
+// An array of D x P x P: each feature's covariances, by the columns' names.
+mi_node *mi_da_covariances(const double *x, const mi_da_input_t *in, int P, const char *const *cols);
+
 // Values with names: of the features (D) or the samples, if these have any.
 mi_node *mi_da_by_feature(const double *x, const mi_da_input_t *in);
 mi_node *mi_da_flags(const int *x, const mi_da_input_t *in);
@@ -129,6 +146,12 @@ mi_node *mi_da_named(const double *x, int n, const char *const *names);   // nam
 double  *mi_da_nan(double *x, int n);                                     // NaN for NA, in place
 
 mi_node *mi_kept(const mi_frame_t *f, const char *arg);   // The argument as given.
+
+// For a call of another function (or of this one again): the count table `x` as
+// R's environment has it after reading it, without what a binding said of the
+// object that it was; and a list with one more argument.
+mi_node *mi_da_bare_table(const mi_node *x);
+mi_node *mi_da_with(mi_node *args, const char *name, const mi_node *value);
 
 // The attributes that these results have in one order: `method`, `formula`,
 // `term`, `contrast`, `design`; `filtered`, `lib_size`, `norm_factors`; and

@@ -9,6 +9,7 @@
 
 #include "lm_model.h"
 #include "dist.h"
+#include "stats.h"
 #include "call.h"
 
 static int is_null (const mi_node *x) { return !x || x->type == MI_T_NULL; }
@@ -137,7 +138,7 @@ void mi_lm_design (mi_lm_t *lm, const char *what, int warn) {
     if (mi_formula_read(lm->formula, lm->data, MSG, &fo, &err)) mi_formula_raise(&err);
     lm->formula = mi_formula_text(&fo);
   }
-  if (mi_da_design(lm->formula, lm->data, lm->groups, NULL, 0, what, 0, &lm->d, &err)) mi_formula_raise(&err);
+  if (mi_da_design(lm->formula, lm->data, lm->groups, NULL, 0, what, lm->standardize, &lm->d, &err)) mi_formula_raise(&err);
   if (lm->d.deficient && warn)
     mi_warning("The design is rank deficient: some of its columns are combinations of others, so their coefficients are not unique.");
 
@@ -151,6 +152,12 @@ void mi_lm_design (mi_lm_t *lm, const char *what, int warn) {
       const mi_column_t *c = &lm->d.frame.col[v];
       mi_factor_t g = { lm->n, (int *) c->code, c->n_levels, c->levels, 0, NULL, -1 };
       x = mi_factor_node(&g);
+    }
+    else if (lm->standardize && mi_is_numeric(x)) for (int j = 0; j < lm->d.terms.n_vars; j++) if (lm->d.terms.vars[j].kind == MI_V_COLUMN && strcmp(lm->d.terms.vars[j].text, nm) == 0) {
+      mi_node *z = mi_node_new(mi_result_pool(), MI_T_DOUBLE, x->n);
+      double   c, s;
+      mi_scale(mi_doubles(x), x->n, 1, 1, 1, z->v.d, &c, &s);
+      x = z;
     }
     mi_df_add(data, nm, x);
   }

@@ -124,3 +124,20 @@ SEXP C_linda_mode(SEXP sexp_B, SEXP sexp_start, SEXP sexp_h, SEXP sexp_tol, SEXP
   UNPROTECT(1);
   return result;
 }
+
+
+// The steps around the fits, by number: 0, the shorth of x; 1, the least p-value
+// of all but the first coefficient of y on x; 2, the modes of x's columns.
+SEXP C_linda_steps(SEXP sexp_step, SEXP sexp_x, SEXP sexp_y) {
+  int step = asInteger(sexp_step), m = LENGTH(sexp_x);
+  if (step == 0) {
+    double *x = (double *) R_alloc((size_t) m + 1, sizeof(double));
+    if (m) memcpy(x, REAL(sexp_x), (size_t) m * sizeof(double));
+    return ScalarReal(linda_shorth(x, m));
+  }
+  if (step == 1) return ScalarReal(linda_lm_least_p(REAL(sexp_x), REAL(sexp_y), nrows(sexp_x), ncols(sexp_x)));
+  SEXP out = PROTECT(allocVector(REALSXP, ncols(sexp_x)));
+  linda_modes(REAL(sexp_x), nrows(sexp_x), ncols(sexp_x), REAL(out));
+  UNPROTECT(1);
+  return out;
+}

@@ -753,7 +753,7 @@ m3_median <- function (tab, xsd, threshold, subtract, n_draws, seed, model, sims
         as.integer(model * 65536L + k), z, as.double(m), cpus )
       cvl[[k]] <- mc$cov
 
-      offsets <- abs(m - b) * sqrt(s^2 / (s^2 + sd_median^2 - 2 * mc$cov)) + b
+      offsets <- abs(m - b) * suppressWarnings(sqrt(s^2 / (s^2 + sd_median^2 - 2 * mc$cov))) + b
       thr <- ifelse(is.na(xsd[ok, k]), threshold, threshold / xsd[ok, k])
       tt  <- (b - offsets) / s
       pn  <- 2 * core_pt(-abs(tt), tab$df[ok, k])

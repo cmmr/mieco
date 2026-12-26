@@ -197,14 +197,21 @@ OBJECTS = \
   core/call.o \
   core/call_alpha.o \
   core/call_alpha_tests.o \
+  core/call_ancombc.o \
   core/call_beta.o \
   core/call_clust.o \
+  core/call_corncob.o \
   core/call_da_tests.o \
   core/call_deseq2.o \
   core/call_edger.o \
+  core/call_fastancom.o \
+  core/call_lefse.o \
   core/call_letters.o \
   core/call_limma.o \
+  core/call_linda.o \
   core/call_log_ratio.o \
+  core/call_maaslin.o \
+  core/call_metagenomeseq.o \
   core/call_ord.o \
   core/call_ord_model.o \
   core/call_ord_pairs.o \
@@ -222,6 +229,7 @@ OBJECTS = \
   core/composition_power.o \
   core/core_occupancy.o \
   core/corncob.o \
+  core/corncob_separated.o \
   core/cpus.o \
   core/cqr_simplex.o \
   core/cross_assoc.o \

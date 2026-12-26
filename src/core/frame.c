@@ -294,6 +294,12 @@ static int step_is_default (const mi_node *x, const mi_arg_t *a) {
   return 0;
 }
 
+// ... or that value itself.
+static int same_value (const mi_node *x, const mi_node *own) {
+  double a, b;
+  return mi_node_identical(x, own) || (mi_one_number(x, &a) && mi_one_number(own, &b) && a == b && !mi_node_attr(x, "names") && !mi_node_attr(own, "names"));
+}
+
 // Whether the function reads a result of several levels: SPLIT_READERS
 // (R/split.r), those of them that are here.
 static int reads_split (const char *fn) { return strcmp(fn, "pairwise_letters") == 0 || strcmp(fn, "ord_biplot") == 0; }
@@ -333,7 +339,8 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
   for (int a = 0; a < f->n_args; a++) {
     
     const mi_arg_t *arg = &f->table[a];
-    if (!f->given[a]) { f->value[a] = mi_arg_default(arg); continue; }
+    const mi_node  *own = arg->def == MI_DEF_OF_FIRST ? mi_node_attr(f->value[0], arg->str) : NULL;
+    if (!f->given[a]) { f->value[a] = own ? own : mi_arg_default(arg); continue; }
     // How to compute, not what: never recorded. Nor what the binding found in
     // another argument (the metadata of an object that `counts` was).
     const mi_node *val  = f->value[a];
@@ -360,7 +367,7 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
     const mi_node *given = mi_node_attr(val, ".given");
     mi_node       *keep  = step_value(formula ? formula : given ? given : val);
     if (!keep) omitted[n_omit++] = arg->name;
-    else if (!step_is_default(keep, arg)) f->kept = list_add(f->kept, arg->name, keep);
+    else if (own ? !same_value(keep, own) : !step_is_default(keep, arg)) f->kept = list_add(f->kept, arg->name, keep);
   }
   
   if (lhs && !f->prior && !f->prior_norm) {   // mieco_adopt()
@@ -594,7 +601,7 @@ int mi_is_auto (const mi_node *x) {
 }
 
 // log_pseudocount() (R/validate.r).
-double mi_log_pseudocount (mi_frame_t *f, const mi_node *x, const char *what, int constant_ok) {
+double mi_log_pseudocount (mi_frame_t *f, const mi_node *x, const char *what, int ok) {
 
   // (A matrix of lists: R's own message, from where it adds or takes the least.)
   static const char *const LIST = "invalid 'type' (list) of argument";
@@ -616,13 +623,13 @@ double mi_log_pseudocount (mi_frame_t *f, const mi_node *x, const char *what, in
   if (!finite)  mi_input_error("counts", NULL, "`counts` contains non-finite values; cannot perform %s.", what);
   if (lo < 0)   mi_input_error("counts", NULL, "`counts` contains negative values; cannot perform %s.", what);
   if (hi == 0)  mi_input_error("counts", NULL, "`counts` contains only zeros; cannot perform %s.", what);
-  if (lo == hi && !constant_ok)
+  if (lo == hi && !(ok & MI_PC_CONSTANT))
                 mi_input_error("counts", NULL, "`counts` contains a single unique value; cannot perform %s.", what);
 
   if (!mi_is_auto(x)) {
     double pc;
-    if (!mi_one_number(x, &pc) || !mi_isfinite(pc) || pc <= 0)
-      mi_input_error("pseudocount", NULL, "`pseudocount` must be a single positive number, or \"auto\".");
+    if (!mi_one_number(x, &pc) || !mi_isfinite(pc) || pc < 0 || (pc == 0 && !(ok & MI_PC_ZERO)))
+      mi_input_error("pseudocount", NULL, "`pseudocount` must be a single %s number, or \"auto\".", ok & MI_PC_ZERO ? "non-negative" : "positive");
     return pc;
   }
 

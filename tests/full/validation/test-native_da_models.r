@@ -31,7 +31,28 @@ MORE <- list(
     norm = list(0.7, 'none', 'percent', 'chord', 'hellinger', 'binary', 'clr', 'rclr', 'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr'), trend = list(0.4, TRUE), zeros = list(0.15, 'mult', 'czm', 'sq'),
     pseudocount = list(0.1, 0.5, 1), conf_level = list(0.2, 0.5, 0.99) ),
   limma_voom = list(
-    norm = list(0.4, 'none', 'rle', 'rle_poscounts', 'css', 'gmpr'), filter = list(0.4, FALSE), span = list(0.3, 0.5, 1), conf_level = list(0.2, 0.5, 0.99) ) )
+    norm = list(0.4, 'none', 'rle', 'rle_poscounts', 'css', 'gmpr'), filter = list(0.4, FALSE), span = list(0.3, 0.5, 1), conf_level = list(0.2, 0.5, 0.99) ),
+  metagenomeseq = list(norm = list(0.5, 'tmm', 'rle', 'rle_poscounts', 'gmpr', 'percent'), shrink_positive = list(0.3, FALSE), shrink_zero = list(0.3, TRUE)),
+  metagenomeseq_zig = list(css_offset = list(0.4, FALSE), df_method = list(0.3, 'default'), max_iters = list(0.3, 1L, 3, 30), tol = list(0.2, 0, 0.1)),
+  corncob = list(
+    phi_formula = list(0.4, ~ 1, ~ u, '~ g', ~ h + u), variability = list(0.4, TRUE), lrt = list(0.4, TRUE), n_draws = list(0.15, 5, 20L), seed = list(0.2, 3L), max_iters = list(0.15, 3, 500), tol = list(0.15, 1e-4) ),
+  linda = list(
+    zero_handling = list(0.5, 'pseudocount', 'imputation'), pseudocount = list(0.2, 0.5, 1), zeros = list(0.15, 'mult', 'czm'), corr_cut = list(0.2, 0.5), outlier_pct = list(0.3, 0, 0.1), standardize = list(0.3, FALSE) ),
+  maaslin2 = list(
+    norm = list(0.6, 'clr', 'css', 'tmm', 'none'), transform = list(0.4, 'none', 'none', 'logit', 'ast'), min_abundance = list(0.2, 0.01), min_prevalence = list(0.3, 0, 0.5), min_variance = list(0.2, 0.1), standardize = list(0.3, FALSE),
+    zeros = list(0.1, 'mult') ),
+  maaslin3 = list(
+    norm = list(0.2, 'none', 'rclr'), transform = list(0.1, 'none'), warn_prevalence = list(0.5, FALSE), standardize = list(0.3, FALSE), augment = list(0.3, FALSE), median_comparison_abundance = list(0.3, FALSE),
+    median_comparison_prevalence = list(0.3, TRUE), median_comparison_abundance_threshold = list(0.2, 0.5), subtract_median = list(0.3, TRUE), small_random_effects = list(0.05, TRUE), n_draws = list(1, 20, 100L), seed = list(0.3, 5L) ),
+  fastancom = list(pseudocount = list(0.2, 0.5, 1), zeros = list(0.15, 'mult', 'czm'), detect_rate = list(0.4, 0.2, 0.5), ref_rate = list(0.3, 0.2, 0.5)),
+  ancom = list(pseudocount = list(0.2, 0.5, 1), zeros = list(0.15, 'mult', 'czm'), sig_test = list(0.4, 'kruskal'), tau = list(0.2, 0.1), theta = list(0.2, 0.3)),
+  ancombc = list(pseudocount = list(0.2, 0.5, 1), zeros = list(0.1, 'mult'), sensitivity = list(0.3, TRUE, 1), max_iters = list(0.4, 5, 1000L), tol = list(0.2, 1e-3)),
+  ancombc2 = list(
+    bias_counts = list(0.2, 'table'), pseudocount = list(0.3, 0.5, 1), zeros = list(0.1, 'mult'), sensitivity = list(0.3, FALSE, c(0.2, 1)), max_iters = list(0.4, 5, 1000L), tol = list(0.2, 1e-3), var_quantile = list(0.2, 0, 0.5) ),
+  lefse = list(
+    subgroups = list(0.4, 'z', 's'), taxonomy = list(0.4, 'taxa'), zeros = list(0.1, 'mult'), total = list(0.3, 1, 1e3), wilcoxon = list(0.2, FALSE), wilcoxon_alpha = list(0.3, 0.2, 0.5), lda_threshold = list(0.5, 0, 3, -1),
+    n_bootstraps = list(0.5, 1, 5L), boot_fraction = list(0.3, 0.5, 0.9, 1), min_subgroup = list(0.5, 0, 3L), one_against_one = list(0.3, TRUE), same_subgroups = list(0.3, TRUE), seed = list(0.3, 7) ) )
+MIXED <- c('linda', 'maaslin2', 'maaslin3')
 
 random_call <- function (fn) {
 
@@ -65,6 +86,8 @@ random_call <- function (fn) {
   if (yes(0.3)) { args$counts <- t(x); args$margin <- 2L }
   args$counts <- switch(form, dgC = sparse(args$counts), dgT = methods::as(sparse(args$counts), 'TsparseMatrix'), slam = slam::as.simple_triplet_matrix(args$counts), args$counts)
 
+
+
   # The groups, or a model.
   if (!'formula' %in% names(formals(fn)) || yes(0.35)) {
     g    <- pick(c('g', 'h'))
@@ -72,6 +95,7 @@ random_call <- function (fn) {
   }
   else {
     f <- pick(list(~ g, ~ g + u, ~ u + g, ~ g + h, ~ g * u, ~ g + z, ~ 0 + g, ~ g + log(v), '~ g + u + v', ~ u, ~ h + splines::ns(v, 2), ~ factor(z) + u))[[1L]]
+    if (fn %in% MIXED && yes(0.3)) f <- pick(list(~ g + (1 | z), ~ g + u + (1 | h), '~ u + (1 | z)'))[[1L]]
     if (inherits(f, 'formula')) environment(f) <- globalenv()
     args <- c(args, list(formula = f, data = data))
     if (yes(0.4)) args$term <- intersect(if (inherits(f, 'formula')) all.vars(f) else c('g', 'u'), names(data))[[1L]]
@@ -88,7 +112,19 @@ random_call <- function (fn) {
     if (!yes(v[[1L]])) next
     v <- v[-1L][[sample.int(length(v) - 1L, 1L)]]
     if (inherits(v, 'formula')) environment(v) <- globalenv()
-    args[[a]] <- if (identical(v, 'given')) round(exp(rnorm(n)), 3) else v
+    if (identical(v, 'given')) v <- round(exp(rnorm(n)), 3)
+    if (identical(v, 'table')) {
+      v <- cbind(x, x[, 1L] + rpois(n, 5))[, sample(D + 1L), drop = FALSE]
+      if (!is.null(rownames(v)) && yes(0.3)) v <- v[sample(n), , drop = FALSE]
+      if (!is.null(args$margin)) v <- t(v)
+    }
+    if (identical(v, 'taxa')) {
+      v <- cbind(Phylum = pick(c('P1', 'P2', 'p3', NA), D, replace = TRUE, prob = c(4, 4, 4, 1)), Family = pick(c(letters[1:5], NA), D, replace = TRUE), Genus = paste0('G', seq_len(D)))
+      rownames(v) <- if (yes(0.8)) colnames(x)
+      if (yes(0.3)) v <- as.data.frame(v)
+      if (yes(0.2)) v <- stats::setNames(paste(v[, 1L], v[, 2L], sep = '; '), rownames(v))
+    }
+    args[[a]] <- v
   }
   args
 }
@@ -105,6 +141,27 @@ for (fn in names(MORE)) {
       result[[fn]] <- mean(got)
     }
   }
+}
+# The post-hoc tests of random fits, and structural_zeros().
+quiet <- function (expr) suppressWarnings(suppressMessages(tryCatch(expr, error = function (e) NULL)))
+for (batch in seq_len(CALLS %/% 50L)) {
+  cases <- list()
+  for (i in 1:50) {
+    fn   <- pick(c('ancombc', 'ancombc2'))
+    args <- random_call(fn)[-1L]
+    args$split <- args$split_adjust <- NULL
+    cases[[paste(i, 'zeros')]] <- c(list('structural_zeros'), args[names(args) %in% c('counts', 'margin', 'data')], list(groups = args$groups %||% 'g', neg_lb = yes(0.5)))
+    fit  <- quiet(do.call(fn, args, quote = TRUE))
+    if (is.null(fit)) next
+    for (test in paste0('ancombc_', c('global', 'pairwise', 'dunnett', 'trend'))) {
+      more <- c(if (yes(0.4)) list(groups = pick(c('g', 'h', 'z', 'u', 'factor(z)'))), if (yes(0.3)) list(p_adjust = pick(stats::p.adjust.methods)), if (yes(0.3)) list(alpha = 0.5),
+                if (test %in% c('ancombc_dunnett', 'ancombc_trend')) list(n_bootstraps = pick(c(5, 20)), seed = pick(1:9)))
+      if (test == 'ancombc_trend' && yes(0.3)) more$patterns <- list(up = matrix(c(1, 0, -1, 1), 2L, byrow = TRUE), peak = matrix(c(1, 0, 1, -1), 2L, byrow = TRUE))
+      cases[[paste(i, test)]] <- c(list(test, fit = fit), more)
+    }
+  }
+  expect_identical(native_differ(cases), character(0), info = paste('post-hoc', batch))
+  if (batch == 1L) result[['posthoc']] <- mean(vapply(cases, function (case) is.null(call_outcome(do.call(case[[1L]], case[-1L], quote = TRUE))$error), NA))
 }
 print(round(unlist(result), 2))
 # Most give a result, and some an error.

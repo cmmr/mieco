@@ -23,9 +23,10 @@ for (fn in all_fns) {
   expect_identical(own$name, names(fmls), info = fn)
   expect_identical(own$name, vapply(mieco_schema(fn)$params, `[[`, '', 'name'), info = fn)
   expect_identical(own$required, unname(vapply(fmls, identical, NA, quote(expr = ))), info = fn)
-  # (That of `cpus` is n_cpus(), a call; a choice's is a call of c().)
+  # (That of `cpus` is n_cpus(), a call; a choice's is a call of c(); one that is an
+  # attribute of the first argument is NULL without it.)
   k <- which(!own$required & own$name != 'cpus')
-  expect_identical(own$default[k], unname(lapply(as.list(fmls)[k], eval, envir = globalenv())), info = fn)
+  expect_identical(own$default[k], unname(lapply(as.list(fmls)[k], function (d) tryCatch(eval(d, globalenv()), error = function (e) NULL))), info = fn)
 }
 expect_error(native_call('.args', name = '.echo'), 'no arguments of a function ".echo"', fixed = TRUE)
 

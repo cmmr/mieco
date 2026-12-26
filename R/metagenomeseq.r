@@ -719,7 +719,7 @@ mgs_zig_fit <- function (env, details = FALSE) {
   tstat <- mod$t
   dft   <- mod$df_total
   pval  <- 2 * core_pt(-abs(tstat), dft)
-  se    <- sduM * sqrt(eb$var_post)
+  se    <- sduM * suppressWarnings(sqrt(eb$var_post))  # (NaN where the EM left negative residual df.)
 
   D <- info$D
   K <- length(tst)
