@@ -223,3 +223,22 @@ place, a cell say, is what the result then has.
 **Tests' files.** `Rscript python/tests/make_data.r` writes the result files of the Python
 tests, and `Rscript data-raw/cli_cases.r` those of the C program's: a family that was
 merged with JSON files needs only these two run again.
+
+### Built (2026-12-26)
+
+- **Every kind of result comes back identical**: the results of all 349 probes of the
+  functions that a file can hold (`match_*()` and `ord_surface()`'s model have functions in
+  them), and the 491 files of the Python tests. moxi's own program finds all of them valid,
+  and none needed its values written twice.
+- **Size and time:** 1,999,000 distances are 12.6 MB (JSON: 21.3), written in 0.4 s and
+  read in 0.25. The 491 small files are 2.8 MB (3.5 as JSON).
+- **The CRAN tarball** is 217 kB larger with all four stages: 4,819,732 bytes, from
+  4,602,912 of main.
+
+### Not built
+
+- **An argument can't name an earlier result in a file.** `permanova.moxi` still has the
+  `bray` that it was computed from, for other programs, but `--dm permanova.moxi::bray` is an
+  error: `::name` is a count table. `mieco` reads the one result that made the file.
+- **R has no function** that reads or writes a result file outside the command line
+  (`cli_result_read()` is internal). Python has `read_result()` and `Result.save()`.
