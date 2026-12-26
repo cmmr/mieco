@@ -90,179 +90,51 @@ plot_fill_arg <- function (fill) {
 
 
 #--------------------------------------------------
-# Centres and scatters.
+# The regions, hulls and centres: the core's
+# (src/core/overlays.c, whose comments say how each
+# is found). `Z`: points, m x p with p 1 or 2; `w`:
+# their weights, or NULL.
 #--------------------------------------------------
-
-# The mean and covariance of the rows of `Z` (m x p): divisor m - 1, or,
-# with weights `w` (normalized to sum to 1), the weighted mean and
-# stats::cov.wt()'s unbiased weighted covariance, divisor 1 - sum(w^2).
-plot_moments <- function (Z, w = NULL) {
-  if (is.null(w))
-    return (list(center = colMeans(Z), cov = core_cov_matrix(Z)))
-  w   <- w / sum(w)
-  ctr <- colSums(w * Z)
-  D   <- sweep(Z, 2L, ctr)
-  list(center = ctr, cov = crossprod(D * sqrt(w)) / (1 - sum(w ^ 2)))
-}
+core_overlay <- function (.what, .z = NULL, ...)
+  .Call(C_mieco_call, '.overlay', list(what = .what, z = if (!is.null(.z)) unname(.z) * 1, ...), cpu_limits())
 
 
-# Location and scatter of a multivariate t distribution with `nu` degrees of
-# freedom (Kent, Tyler & Vardi 1994), as MASS::cov.trob() returns them by
-# default (the iteration settled from its outputs): from the mean and the
-# covariance of divisor m, each step reweights the points by (nu + p) / (nu
-# + d2), d2 their squared Mahalanobis distances; the scatter it reports is
-# the reweighted one about the previous centre, of divisor m, and the next
-# step's is about the new centre, of divisor sum(w). It stops when no weight
-# moves by `tol` or more, or after `maxit` steps.
-plot_trob <- function (Z, nu = 5, tol = 0.01, maxit = 25L) {
-  m   <- nrow(Z)
-  p   <- ncol(Z)
-  mu  <- colMeans(Z)
-  V   <- crossprod(sweep(Z, 2L, mu)) / m
-  w   <- rep(1, m)
-  for (it in seq_len(maxit)) {
-    D    <- sweep(Z, 2L, mu)
-    wold <- w
-    w    <- (nu + p) / (nu + rowSums((D %*% la_inverse(V)) * D))
-    S    <- crossprod(D * sqrt(w)) / m
-    mu   <- colSums(w * Z) / sum(w)
-    if (it > 1L && max(abs(w - wold)) < tol) break
-    V    <- crossprod(sweep(Z, 2L, mu) * sqrt(w)) / sum(w)
-  }
-  list(center = mu, cov = S)
-}
+# The mean and covariance: list(center, cov); of the weighted points,
+# stats::cov.wt()'s unbiased one.
+plot_moments <- function (Z, w = NULL) core_overlay('moments', Z, w = w)
 
+# Those of a multivariate t distribution with `nu` degrees of freedom (as
+# MASS::cov.trob()), and of the spanning ellipse (as cluster::ellipsoidhull()).
+plot_trob      <- function (Z, nu = 5, tol = 0.01, maxit = 25L) core_overlay('trob', Z, nu = nu, tol = tol, maxit = as.integer(maxit))
+plot_ehull_fit <- function (Z, tol = 0.01, maxit = 5000L)       core_overlay('ehull', Z, tol = tol, maxit = as.integer(maxit))
 
-# The spanning ellipse of the rows of `Z` by Titterington's (1976)
-# multiplicative algorithm, as cluster::ellipsoidhull() computes it for
-# vegan's ordiellipse(kind = "ehull") (settled from its outputs): design
-# weights u start equal; with c = sum(u z) and S = sum(u (z - c)(z - c)'),
-# each step multiplies u by d2 / p, until the largest d2 is within `tol` of
-# p. The ellipse is d2 = p: the points lie inside it or within `tol` of its
-# edge.
-plot_ehull_fit <- function (Z, tol = 0.01, maxit = 5000L) {
-  m <- nrow(Z)
-  p <- ncol(Z)
-  u <- rep(1 / m, m)
-  for (it in 0:maxit) {
-    ctr <- colSums(u * Z)
-    D   <- sweep(Z, 2L, ctr)
-    S   <- crossprod(D * sqrt(u))
-    d2  <- rowSums((D %*% la_inverse(S)) * D)
-    if (max(d2) - p <= tol) break
-    u   <- u * d2 / p
-  }
-  list(center = ctr, cov = S)
-}
-
-
-# Whether a p x p covariance is usable: finite, and (for p = 2) its smaller
-# eigenvalue above 1e-10 times its larger.
-plot_cov_ok <- function (S) {
-  if (!all(is.finite(S))) return (FALSE)
-  if (length(S) == 1L) return (S[[1]] > 0)
-  ev <- la_eigenvalues(S)
-  ev[[1]] > 0 && ev[[2]] > ev[[1]] * 1e-10
-}
-
-
-
-#--------------------------------------------------
-# Ellipses and intervals.
-#--------------------------------------------------
 
 # The squared Mahalanobis radius of a `kind` region for m points in p
 # dimensions, at `conf_level` (NULL: one standard deviation or error), with
 # `sw2` = sum(w^2) of the normalized weights (1 / m unweighted), which 'se'
 # uses: the covariance of the (weighted) mean is S * sw2.
-plot_ellipse_r2 <- function (m, kind, conf_level, p = 2L, sw2 = 1 / m) {
-  switch(
-    kind,
-    confidence = {
-      f <- core_qf(conf_level, p, m - p)
-      p * (m - 1) / (m * (m - p)) * f },
-    prediction = {
-      f <- core_qf(conf_level, p, m - p)
-      p * (m + 1) * (m - 1) / (m * (m - p)) * f },
-    data   = ,
-    data_t = p * core_qf(conf_level, p, m - 1),
-    sd     = if (is.null(conf_level)) 1 else core_qchisq(conf_level, p),
-    se     = sw2 * (if (is.null(conf_level)) 1 else core_qchisq(conf_level, p)),
-    ehull  = p )
-}
+plot_ellipse_r2 <- function (m, kind, conf_level, p = 2L, sw2 = 1 / m)
+  core_overlay('radius2', m = as.integer(m), kind = kind, conf_level = conf_level, p = p, sw2 = sw2)
 
 
-# The `kind` ellipse of the points `Z` (m x 2), with optional weights `w`
-# (used by the moment kinds), as list(xy = 200 points (200 x 2), center,
-# cov, r2): the curve (z - center)' cov^-1 (z - center) = r2. NULL for
+# The `kind` ellipse of the points `Z` (m x 2): list(xy = 200 points (200 x 2),
+# center, cov, r2), the curve (z - center)' cov^-1 (z - center) = r2. NULL for
 # fewer than 3 points or a singular covariance.
-plot_ellipse <- function (Z, kind, conf_level, w = NULL) {
+plot_ellipse <- function (Z, kind, conf_level, w = NULL)
+  core_overlay('region', Z, kind = kind, conf_level = conf_level, w = w)
 
-  m <- nrow(Z)
-  if (m < 3L) return (NULL)
-
-  mo <- plot_moments(Z, if (kind %in% c('data_t', 'ehull')) NULL else w)
-  if (!plot_cov_ok(mo$cov)) return (NULL)
-  if (kind == 'data_t') mo <- plot_trob(Z)
-  if (kind == 'ehull')  mo <- plot_ehull_fit(Z)
-
-  sw2 <- if (is.null(w) || kind %in% c('data_t', 'ehull')) 1 / m else sum((w / sum(w)) ^ 2)
-  r2  <- plot_ellipse_r2(m, kind, conf_level, 2L, sw2)
-  R   <- la_chol(mo$cov)
-  th  <- seq(0, 2 * pi, length.out = 201L)[-201L]
-  U   <- cbind(cos(th), sin(th))
-  xy  <- sweep(sqrt(r2) * U %*% R, 2L, mo$center, '+')
-  list(xy = xy, center = mo$center, cov = mo$cov, r2 = r2)
-}
+# The one-axis form, of the values `z`: list(range = c(low, high), center, var,
+# r2), or NULL for fewer than 2 values or none apart. 'ehull' gives the range.
+plot_interval <- function (z, kind, conf_level, w = NULL)
+  core_overlay('region', matrix(z, ncol = 1L), kind = kind, conf_level = conf_level, w = w)
 
 
-# The `kind` interval of the values `z`, the one-axis form of
-# plot_ellipse(): list(range = c(low, high), center, var, r2), or NULL for
-# fewer than 2 values or none apart. 'ehull' gives the range, the smallest
-# interval holding them all.
-plot_interval <- function (z, kind, conf_level, w = NULL) {
-
-  m <- length(z)
-  if (m < 2L) return (NULL)
-  Z  <- matrix(z, ncol = 1L)
-  mo <- plot_moments(Z, if (kind %in% c('data_t', 'ehull')) NULL else w)
-  if (!plot_cov_ok(mo$cov)) return (NULL)
-
-  if (kind == 'ehull') {
-    rng <- range(z)
-    return (list(range = rng, center = mean(rng), var = (diff(rng) / 2) ^ 2, r2 = 1))
-  }
-  if (kind == 'data_t') mo <- plot_trob(Z)
-
-  sw2  <- if (is.null(w) || kind == 'data_t') 1 / m else sum((w / sum(w)) ^ 2)
-  r2   <- plot_ellipse_r2(m, kind, conf_level, 1L, sw2)
-  half <- sqrt(r2 * mo$cov[[1]])
-  list(range = mo$center[[1]] + c(-half, half), center = mo$center[[1]], var = mo$cov[[1]], r2 = r2)
-}
-
-
-
-#--------------------------------------------------
-# Hulls and spiders.
-#--------------------------------------------------
-
-# The convex hull of the points `Z` (m x 2), as its vertices in order
-# (grDevices::chull()); the segment between the two points furthest apart
-# when the hull has no area (two points, or collinear ones); NULL for one
-# point.
+# The convex hull of the points `Z` (m x 2), as its vertices in order; the
+# segment between the two points furthest apart when it has no area (two points,
+# or collinear ones); NULL for one point.
 plot_hull <- function (Z) {
-  if (nrow(Z) < 2L) return (NULL)
-  H <- Z[grDevices::chull(Z), , drop = FALSE]
-  if (nrow(H) >= 3L) {
-    x <- H[, 1]; y <- H[, 2]
-    j <- c(seq_len(nrow(H))[-1L], 1L)
-    area <- abs(sum(x * y[j] - x[j] * y)) / 2
-    ext  <- max(diff(range(Z[, 1])), diff(range(Z[, 2])))
-    if (area > 1e-10 * ext ^ 2) return (H)
-  }
-  d <- as.matrix(stats::dist(H))
-  k <- which(d == max(d), arr.ind = TRUE)[1L, ]
-  H[k, , drop = FALSE]
+  i <- core_overlay('hull', Z)
+  if (length(i)) Z[i, , drop = FALSE]
 }
 
 
@@ -271,24 +143,8 @@ plot_hull <- function (Z) {
 # sum of (weighted) Euclidean distances to them (on one axis, the ordinary
 # or weighted median). NULL for one point, which draws no spider.
 plot_spider_center <- function (Z, how, w = NULL) {
-  m <- nrow(Z)
-  if (m < 2L) return (NULL)
-  if (how == 'centroid') return (plot_moments(Z, w)$center)
-  if (ncol(Z) == 1L) return (plot_median_1d(Z[, 1], w))
-  .Call(C_spatial_median, Z * 1, if (is.null(w)) NULL else as.double(w))
-}
-
-
-# The median of `z`: the midpoint of the middle two values for an even
-# count; with weights, the smallest value with at least half the weight at
-# or below it (the midpoint, when exactly half).
-plot_median_1d <- function (z, w = NULL) {
-  if (is.null(w)) return (core_median(z))
-  o  <- order(z)
-  z  <- z[o]
-  cw <- cumsum(w[o]) / sum(w)
-  i  <- which(cw >= 0.5 - 1e-12)[[1]]
-  if (abs(cw[[i]] - 0.5) <= 1e-12 && i < length(z)) (z[[i]] + z[[i + 1L]]) / 2 else z[[i]]
+  ctr <- core_overlay('center', Z, median = as.integer(how == 'median'), w = w)
+  if (!is.null(ctr)) stats::setNames(ctr, colnames(Z))
 }
 
 

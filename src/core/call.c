@@ -137,6 +137,7 @@ static const mi_fn_t *const FAMILIES[] = {
   FNS_CORE,
   FNS_NEUTRAL,
   FNS_CURVES,
+  FNS_PLOT,
   FNS_FRAME_TEST,
 };
 

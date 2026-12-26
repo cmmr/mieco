@@ -3550,6 +3550,28 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+Files: src/core/figure_widths.c
+Copyright: 2010-2014 Google Inc.
+Comment: The widths of the characters of the font Arimo 1.31, plain and bold, read
+ from the font files of Chromium OS's release croscorefonts-1.31.0 by
+ data-raw/figure_widths.py: numbers alone, with nothing of the outlines (Apache
+ License 2.0, by the fonts' own licence entry; its full text is in the
+ src/core/pcg_basic.c stanza above). Arimo is a trademark of Google Inc.
+License:
+   Copyright 2010-2014 Google Inc.
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
 Files: src/core/linalg_qr.c
 Comment: Ported from LINPACK's dqrdc and dqrsl (G. W. Stewart, University of
  Maryland and Argonne National Laboratory, 1978;
