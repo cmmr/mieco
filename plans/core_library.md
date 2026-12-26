@@ -1650,6 +1650,29 @@ For the owner; none is settled.
     "pcoa")` is investigated; `test-feast.r`'s limit is set from the
     data if both methods are within their references; the next free
     worker takes more plot families.
+- 2026-12-26: **the Python package made complete, and the recipes the
+  field installs from** ([packaging.md](packaging.md), with the steps to
+  publish each and the open decisions). Nothing is published.
+  - `data-raw/bindings/` reads the schema, the help pages and the
+    references, and writes: Python's 286 functions with types, help and
+    an example each (`python/mieco/_functions/`); 187 Galaxy tools
+    (`galaxy/`); nf-core modules (`permanova` worked, 184 by the
+    generator); the examples are one call per function on a made-up
+    study, which are every wrapper's tests. **After a merge that changes
+    the schema, `man/*.Rd` or `src/cli/schema_data.c`:
+    `python3 data-raw/bindings/python_functions.py`, `galaxy_tools.py`,
+    `nfcore_modules.py`** (each takes `--check`; a test fails if stale).
+  - The wheel carries the C program as `mieco`. `Result.to_frame(part=)`
+    gives every table R's `as.data.frame()` gives.
+  - `conda/`: one recipe, two packages (`mieco`, `python-mieco`), built
+    here and by `conda.yaml` on Linux and macOS. `q2/`: a QIIME 2 plugin
+    that makes its actions from the installed schema.
+  - Proven on Linux x86-64 only: conda-build, bioconda's linter, planemo
+    (190 tests in Galaxy 26.0), nf-test (13 modules), QIIME 2 2026.10
+    (138 tests). The new workflows had not run.
+  - The nf-core module's `authors` is `@cmmr` until the owner names a
+    GitHub handle.
+  The build tier with both programs, 71,833 results; Python 2,385 passed.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
