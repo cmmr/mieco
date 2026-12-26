@@ -400,6 +400,7 @@ OBJECTS = \
   core/phylo_signal.o \
   core/phylo_structure.o \
   core/plot_alpha.o \
+  core/plot_curve.o \
   core/plot_da.o \
   core/plot_data.o \
   core/plot_fitted.o \

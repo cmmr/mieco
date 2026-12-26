@@ -185,7 +185,7 @@ typedef struct {
   pl_make_t   make;                 // A chart; or else
   pl_draw_t   draw;                 // a figure in a way of its own.
 } pl_plot_t;
-extern const pl_plot_t PLOTS_DA[], PLOTS_SCATTER[], PLOTS_FITTED[], PLOTS_ALPHA[];
+extern const pl_plot_t PLOTS_DA[], PLOTS_SCATTER[], PLOTS_FITTED[], PLOTS_ALPHA[], PLOTS_CURVE[];
 // A figure of one chart, drawn as the one panel of a split result is: `title` is
 // added to the chart's (", Split by site"), and the notes to its caption.
 mi_node        *pl_plain(const fig_chart_t *c, const fig_args_t *a, fig_dev_t *d, const char *title, const char *p_note, const char *note);

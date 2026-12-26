@@ -34,7 +34,23 @@ PLOT_MORE <- list(
   decay = quote(distance_decay(bc, xy, data = meta, split = 'site')), decay_groups = quote(distance_decay(bc, xy, groups = 'arm', data = meta, split = 'site', permutations = 9)),
   partition = quote(beta_partition(cts, data = meta, split = 'site')), cohesion = quote(assoc_cohesion(cts, data = meta, split = 'site', n_draws = 5)),
   alpha_cor = quote(alpha_cor(al, 'ph', meta)), alpha_pearson = quote(alpha_cor(al, 'ph', meta, method = 'pearson', split = 'site')), alpha_gam = quote(alpha_gam(al, 'ph', meta, split = 'site')),
-  alpha_slope = quote(alpha_lm(al, 'ph', meta)), alpha_mixed = quote(alpha_lm(al, ~ ph + (1 | subj), meta)), alpha_two = quote(alpha_lm(al, ~ ph + diet, meta)) )
+  alpha_slope = quote(alpha_lm(al, 'ph', meta)), alpha_mixed = quote(alpha_lm(al, ~ ph + (1 | subj), meta)), alpha_two = quote(alpha_lm(al, ~ ph + diet, meta)),
+  # Curves.
+  titan = quote(titan(tab, grad, n_bootstraps = 20, permutations = 19)), titan_plain = quote(titan(tab, grad, n_bootstraps = 0, permutations = 19)),
+  rarefaction = quote(rarefaction_curve(cts, c('observed', 'shannon'), times = 2, n_depths = 9)), rarefaction_split = quote(rarefaction_curve(cts[1:24, ], data = meta[1:24, ], split = 'arm', n_depths = 9)),
+  accumulation = quote(species_accumulation(cts, method = 'random', permutations = 20)), accumulation_groups = quote(species_accumulation(cts, groups = 'site', data = meta)),
+  accumulation_split = quote(species_accumulation(cts, data = meta, split = 'site')), pool = quote(species_pool_accumulation(cts, permutations = 9)), pool_groups = quote(species_pool_accumulation(cts, groups = 'site', data = meta, permutations = 9)),
+  gam_groups = quote(alpha_gam(al, ~ diet + s(ph, by = diet), meta)), extrapolation = quote(hill_extrapolation(cts[1:4, ], n_bootstraps = 5)),
+  extrapolation_units = quote(hill_extrapolation(cts, groups = 'site', data = meta, incidence = TRUE, n_bootstraps = 5)),
+  forest = quote(random_forest(cts, 'site', meta, n_trees = 30, n_folds = 3)), forest_two = quote(random_forest(cts, 'arm', meta, n_trees = 30, n_folds = 0)),
+  forest_split = quote(random_forest(cts, 'arm', meta, n_trees = 30, n_folds = 2, split = 'site')), forest_grid = quote(random_forest(cts, 'site', meta, n_trees = 20, n_folds = 2, max_features = c(2, 5), min_samples_leaf = c(1, 3))),
+  lasso = quote(coda_lasso(cts + 1, 'arm', meta)), volatility = quote(volatility(al[, 1], state = 'day', subject = 'subj', group = 'arm', data = meta)), prc = quote(principal_response_curves(cts, 'arm', 'day', meta, permutations = 9)),
+  correlogram = quote(mantel_correlogram(bc, stats::dist(xy), permutations = 9)), correlogram_split = quote(mantel_correlogram(bc, stats::dist(xy), permutations = 9, data = meta, split = 'site')),
+  core_one = quote(core_features(cts)), core_sites = quote(core_features(cts, 'site', meta)), occupancy_one = quote(core_occupancy(cts)), enterotype = quote(enterotype(cts)),
+  bioenv = quote(bioenv(bc, meta[, c('ph', 'day')])), forward = quote(forward_select(cts, ~ ph + diet + arm, meta, norm = 'hellinger', permutations = 9, alpha = 1)), power = quote(permanova_power(bc, 'diet', meta, sizes = c(5, 10, 20), n_draws = 20)),
+  robustness = quote(assoc_network_robustness(assoc_network(sparcc(cts[, 6:30], n_draws = 3), threshold = 0.1), cts)), rmt = quote(assoc_rmt(sparcc(cts, n_draws = 3))),
+  sensitivity = quote(da_sensitivity(cts, 'da_ttest', groups = 'arm', data = meta, pseudocount = c(0.1, 0.5, 1))),
+  sensitivity_two = quote(da_sensitivity(cts, 'da_lm', formula = ~ diet, data = meta, norm = c('clr', 'log'), pseudocount = c(0.5, 1), crossed = TRUE)) )
 
 # Those that the core draws: list(name, x, type). `more`: with PLOT_MORE.
 plot_jobs <- function (more = TRUE) {

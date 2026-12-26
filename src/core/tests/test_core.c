@@ -4251,6 +4251,9 @@ static void test_charts (void) {
     { "da_ttest",          "GROUPS",       "rank",       "las",    1,   5, 4,   124, 1447.0893506089781 },
     { "abundance_classes", "",             "scatter",    "cex",    2,   7, 5,   172, 570.45346694396062 },
     { "neutral_model",     "",             "neutral",    "las",    1,   7, 7,   4145, 9610.160003986115 },
+    { "rarefaction_curve",         "",       "curve", "lwd", 2,   7, 7,   747, 276202.94869214203 },
+    { "species_accumulation",      "GROUPS", "curve", "las", 1,   7, 5,   264, 5321.8564343210965 },
+    { "species_accumulation",      "SPLIT",  "curve", "ci",  1,   9, 5,   298, 6517.892022755218 },
     { NULL, NULL, NULL, NULL, 0, 0, 0, 0, 0 }
   };
   double   x[24 * 9], ph[24];

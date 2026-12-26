@@ -386,6 +386,29 @@ alpha diversity against a number (`plot_alpha.c`). Alone and split.
 | 9 | `diablo()`'s: a long title is wrapped (it ran off the page), `caption` is drawn (it was a warning), and `pch`, `cex`, `xlab`, `ylab` are taken (they were errors) | | a fault |
 | 10 | A tick label across an axis that just clears its neighbour, or just doesn't (see above) | | the core's measure is the font's, not a PDF's |
 
+### The curves
+
+Drawn by the core (`plot_curve.c`; of the ordinations in `plot_ord.c`, of `alpha_gam()` in `plot_alpha.c`):
+`rarefaction_curve()`, `hill_extrapolation()`, `species_accumulation()` and its pool, the power of a design,
+`random_forest()`'s ROC, precision-recall and tuning curves (of a split result, one figure with a curve per level),
+`coda_lasso()`'s and `elastic_net()`'s path, cross-validation and precision-recall, `principal_response_curves()`,
+`mantel_correlogram()`, `phylo_signal()`, `volatility()`, `feature_volatility()` (bars and a chart, the page
+divided 1 to 2), `core_features()` and `core_occupancy()`, `assoc_rmt()`, `assoc_network_robustness()` (up to three side by
+side), `spiec_easi_*()`'s path, `bioenv()`, `forward_select()`, community types by number, the
+tuning of `splsda()` and `diablo()`, `da_sensitivity()`, `titan()`, `alpha_gam()`'s smooths, `ctf()`'s trajectories, `rpca_joint()`'s
+cross-validation error.
+
+**Compared:** 1,500 random figures while it was written, then with the scatters in the same two test files. The same marks to
+0.01 points, but for these.
+
+| | What differs | Points | Which |
+|--:|:--|--:|:--|
+| 1 | `rarefaction_curve(x_scale = "sqrt")` with `groups`: the groups' median curves had only the depths whose square root has 15 digits or fewer; now all | | a fault of the old code |
+| 2 | `feature_volatility()` on a page under about 7 inches wide: the right panel's margins were shrunk as if it were as narrow as the left one | to 8 | a fault |
+| 3 | `principal_response_curves()`: the weights' names are spread by the height of the type, which on a PDF is of whole points | to 1.5 | the core's measure is the font's |
+| 4 | `phylo_signal()`: a title too long for the figure is wrapped (it ran off the page) | | a fault |
+| 5 | A panel that says why its level wasn't tested has tick labels of the user's `cex.axis` as the others do, and the user's `bty` | to 8 | a fault |
+
 ### What the recipe got wrong
 
 - "An `xcat`, a frame": most of these plots have no frame (`plot_do(frame = FALSE)`): their margins are the device's. That took

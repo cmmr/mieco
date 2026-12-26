@@ -1271,6 +1271,121 @@ static mi_node *split_scatter (const mi_node *x, opts_t *o, fig_dev_t *d) {
 //======================================================
 // plot_scatter().
 //======================================================
+//======================================================
+// plot_curve() of an ordination: the trajectories of
+// ctf()'s subjects, or rpca_joint()'s cross-validation.
+//======================================================
+static void trajectories (const mi_node *x, const opts_t *o, pl_ctx_t *k, fig_chart_t *c) {   // ord_plot_trajectories()
+  const mi_node     *tr = pl_attr(x, "trajectories"), *ax = mi_node_get(k->args, "axes"), *sl = pl_attr(x, "state_loadings"), *state = pl_column(tr, "state");
+  const char *const *pcs = pl_columns(sl);
+  pl_matrix_t        z, lm;
+  double             at = 1;
+  if (!pl_matrix(x, &z) || !pl_matrix(sl, &lm) || !z.rows || !lm.rows || !pcs || !state) mi_input_error("x", NULL, "`x` has no trajectories to draw.");
+  if (ax) at = mi_is_numeric(ax) && ax->n ? mi_doubles(ax)[0] : NAN;
+  if (!(at >= 1 && at <= lm.p) || at != floor(at)) mi_input_error("axes", NULL, "`axes` must be a component number from 1 to %d.", lm.p);
+  const char      *pc = pcs[(int) at - 1], *title = pl_title(x, "CTF Subject Trajectories"), *old = strstr(title, "Compositional Tensor Factorization");
+  opts_t           own = *o;
+  const mi_node   *sg = subject_groups(x, z.rows, z.n, o);
+  pl_groups_t      g;
+  pl_look_t       *l = (pl_look_t *) mi_alloc(1, sizeof(pl_look_t));
+  mi_formula_err_t err = { 0 };
+  if (sg) { own.groups = sg; own.data = NULL; }
+  if (pl_groups(pl_attr(x, "groups"), z.rows, z.n, own.groups, own.data, &g, &err)) mi_formula_raise(&err);
+  pl_used(&g, NULL, z.n);
+  pl_look(&g, z.n, o->col, NULL, k->d, l);
+  if (g.code || g.values) {
+    pl_legend(c, o->legend, l->legend, l->n_legend, l->legend_color, g.title);
+    c->legend.shape   = l->legend_shape;
+    c->legend.n_shape = l->n_legend;
+  }
+  int          n = pl_height(tr), number = mi_is_numeric(state) && !mi_node_inherits(state, "factor"), *of, *next = (int *) mi_alloc((size_t) n + 1, sizeof(int));
+  double      *xs, *ys = pl_numbers(tr, pc, NULL, n);
+  const char **color = pl_words(n), **who = pl_strings(tr, "subject", NULL, n);
+  if (number) xs = pl_numbers(tr, "state", NULL, n);
+  else {
+    int *code;
+    (void) mi_match_names(pl_strings(tr, "state", NULL, n), n, lm.rows, lm.n, &code);
+    xs = pl_doubles((size_t) n);
+    for (int i = 0; i < n; i++) xs[i] = code[i] < 0 ? MI_NA_REAL : code[i] + 1;
+    double     *place = pl_doubles((size_t) lm.n);
+    fig_cats_t *cats  = (fig_cats_t *) mi_alloc(1, sizeof(fig_cats_t)), q = { place, lm.rows, lm.n, 0, 0, 0, NULL, 0 };
+    for (int i = 0; i < lm.n; i++) place[i] = i + 1;
+    *cats   = q;
+    c->xcat = cats;
+  }
+  (void) mi_match_names(who, n, z.rows, z.n, &of);
+  for (int i = 0; i < n; i++) color[i] = of[i] < 0 ? NULL : l->color[of[i]];
+  fig_limits_none(c->xlim);
+  fig_limits_none(c->ylim);
+  fig_limits(c->xlim, xs, n);
+  fig_limits(c->ylim, ys, n);
+  c->las    = 1;
+  c->framed = 1;
+  c->text[FIG_MAIN]    = old ? mi_text("%.*sCTF Subject Trajectories%s", (int) (old - title), title, old + strlen("Compositional Tensor Factorization")) : title;
+  c->text[FIG_CAPTION] = mi_text("One line per subject (%d), through its samples in order of state; component %s of the factorization, not the biplot's axis", z.n, pc);
+  c->text[FIG_XLAB]    = "State";
+  c->text[FIG_YLAB]    = mi_text("%s trajectory", pc);
+  int    *first = (int *) mi_alloc((size_t) z.n + 1, sizeof(int)), *last = (int *) mi_alloc((size_t) z.n + 1, sizeof(int));
+  double *v = pl_doubles(2 * (size_t) n), *w = v + n;
+  for (int s = 0; s < z.n; s++) first[s] = -1;
+  for (int i = 0; i < n; i++) { next[i] = -1; if (of[i] < 0) continue; if (first[of[i]] < 0) first[of[i]] = i; else next[last[of[i]]] = i; last[of[i]] = i; }
+  for (int i = 0; i < n; i++) if (of[i] >= 0 && first[of[i]] == i) {
+    int m = 0;
+    for (int j = i; j >= 0; j = next[j]) {   // (In order of state, ties as they come.)
+      int q = m++;
+      for (; q > 0 && v[q - 1] > xs[j]; q--) { v[q] = v[q - 1]; w[q] = w[q - 1]; }
+      v[q] = xs[j];
+      w[q] = ys[j];
+    }
+    if (color[i]) fig_line_of(c, "subjects", v, w, m, color[i], 1, NULL);
+  }
+  fig_add(c, 0, "points", "samples", 1, "x", fig_vec(xs, n), "y", fig_vec(ys, n), "shape", mi_int(16), "size", mi_dbl(0.7), "color", fig_strs(color, n), "width", mi_dbl(1), NULL);
+}
+
+void plot_ord_curve (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {
+  opts_t o;
+  read_opts(k->args, &o);
+  const mi_node *tr = pl_attr(x, "trajectories"), *cv = pl_attr(x, "cv_error");
+  if (tr && mi_node_inherits(tr, "data.frame")) { trajectories(x, &o, k, c); return; }
+
+  // ord_plot_cv()
+  int n = cv && mi_node_inherits(cv, "data.frame") ? pl_height(cv) : 0, any = 0, m = 0;
+  if (!n) mi_input_error("x", NULL, "plot_curve() draws the cross-validation error of rpca_joint(); this ordination has none.");
+  double        *it = pl_numbers(cv, "iteration", NULL, n), *mean = pl_numbers(cv, "mean", NULL, n), *sd = pl_numbers(cv, "sd", NULL, n), *v = pl_doubles(3 * (size_t) n), *lo = v + n, *hi = lo + n;
+  const mi_node *test = pl_attr(x, "test"), *load = pl_attr(x, "loadings"), *tab = load ? mi_node_attr(pl_attr(load, "table"), "levels") : NULL;
+  pl_matrix_t    z;
+  for (int i = 0; i < n; i++) if (mi_isfinite(mean[i])) any = i + 1;
+  if (!any) mi_input_error("x", NULL, "There were no test samples, so there is no cross-validation error to draw.");
+  (void) pl_matrix(x, &z);
+  int n_tab = tab ? (int) tab->n : 0, n_test = 0;
+  for (size_t i = 0; test && i < test->n; i++) n_test += test->type == MI_T_LOGICAL && test->v.i[i] == 1;
+  fig_limits_none(c->xlim);
+  fig_limits_none(c->ylim);
+  fig_limits(c->xlim, it, n);
+  for (int i = 0; i < n; i++) {
+    double e = mi_isnan(sd[i]) ? 0 : sd[i], q[2] = { mean[i] - e, mean[i] + e };
+    fig_limits(c->ylim, q, 2);
+    if (mi_isfinite(q[0]) && mi_isfinite(q[1]) && q[1] > q[0]) { v[m] = it[i]; lo[m] = q[0]; hi[m++] = q[1]; }
+  }
+  c->las         = 1;
+  c->no_ticks[0] = 1;
+  c->text[FIG_MAIN]    = mi_text("Cross-validation error of %s", pl_title(x, "Joint-RPCA"));
+  c->text[FIG_SUB]     = mi_text("After iteration %s: %s", mi_as_character(it[any - 1]), pl_num(mean[any - 1], 3));
+  c->text[FIG_CAPTION] = mi_text("Root mean squared error of the test samples' reconstruction%s; %d test samples, %d axes",
+                                 n_tab > 1 ? mi_text(", mean over %d tables with bars of 1 SD", n_tab) : "", n_test, z.p);
+  c->text[FIG_XLAB]    = "Iteration";
+  c->text[FIG_YLAB]    = "Cross-validation error";
+  fig_style_t s = { mi_int(16), NULL, NULL, NULL, NULL };
+  fig_args_t  a   = *k->a;
+  pl_ctx_t    own_k = *k;
+  a.col = a.pch = NULL;   // (Those are of the samples' groups.)
+  own_k.a = &a;
+  pl_points_joined(c, &own_k, it, mean, n, s);
+  if (k->a->x_axis) fig_axis_at(c, 1, it, NULL, n);
+  if (n_tab > 1 && m) pl_error_bars(c, "interval", v, lo, hi, m, FIG_MUTED);
+}
+
+
 typedef struct { opts_t o; plan_t p; fig_args_t a; } drawn_t;
 
 void *plot_ord_plan (const mi_node *x, const mi_node *args, const fig_dev_t *d) {

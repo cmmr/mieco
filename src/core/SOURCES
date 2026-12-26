@@ -218,6 +218,7 @@ philr.c
 phylo_signal.c
 phylo_structure.c
 plot_alpha.c
+plot_curve.c
 plot_da.c
 plot_data.c
 plot_fitted.c

@@ -116,6 +116,11 @@
   * `diablo()`'s plots take `caption`, `xlab`, `ylab`, `pch` and `cex`, and wrap a long title.
   * A rank plot's subtitle names the comparison as the other plots do ("diet = b").
 
+* The curves too: rarefaction, extrapolation and accumulation curves, power, ROC and
+  precision-recall, the paths and tuning of models, response curves, volatility,
+  correlograms, and the rest of `plot_curve()`. With `x_scale = "sqrt"` the groups'
+  median rarefaction curves are whole (depths whose square root isn't a round number were left out).
+
 * Formulas mean the same in R, in Python and on the command line: every
   function that takes a `formula` now has it read, and its design matrix
   made, by mieco's own C core, not by R (`?mieco_formula`).

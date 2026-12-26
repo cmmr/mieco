@@ -48,6 +48,12 @@ def others():
     yield "decay", mieco.distance_decay(mieco.bray(X), np.column_stack([META["ph"], np.arange(N)])).plot()
     yield "variables", mieco.envfit(mieco.pcoa(mieco.bray(X)), META, permutations=9, seed=1).plot()
     yield "correlation", mieco.alpha_cor(mieco.shannon(X), "ph", META).plot("scatter")
+    # Curves.
+    yield "rarefaction", mieco.rarefaction_curve(X, ["observed"], n_depths=6, times=2).plot(groups="site", data=META, x_scale="sqrt")
+    yield "extrapolation", mieco.hill_extrapolation(X[:3], n_bootstraps=3).plot()
+    yield "accumulation", mieco.species_accumulation(X, groups="site", data=META).plot()
+    yield "levels", mieco.species_accumulation(X, data=META, split="site").plot(width=9, height=4)
+    yield "correlogram", mieco.mantel_correlogram(mieco.bray(X), mieco.euclidean(X), permutations=9).plot()
 
 
 FIGURES = dict(figures())

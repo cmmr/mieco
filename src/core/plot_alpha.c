@@ -164,7 +164,63 @@ static void make_scatter (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {   // 
 }
 
 
+// alpha_gam_plot_curve(): the fitted smooths over the values.
+static void make_smooth (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {
+  alpha_t a;
+  (void) pl_limit_arg(k->args, "p_max", 0, 1, 0.05);
+  (void) pl_flag_arg(k->args, "letters", 0);
+  read_alpha(x, k, c, &a);
+  const mi_node *cv = pl_attr(x, "curves"), *along = pl_need(mi_node_get(a.vals, "along"), "values", 2), *user = k->a->col, *f = pl_attr(x, "formula");
+  const char    *name = mi_labels(mi_node_get(along, "name"))[0], *form = f && f->n && f->v.s[0] ? f->v.s[0] : "", **lev = NULL;
+  const double  *xs = mi_doubles(mi_node_get(along, "values"));
+  int           *row, m = pl_rows(cv, "metric", a.metric, &row), grp = pl_column(cv, "group") != NULL, K = 1, n = 0, *of = NULL, *own = NULL;
+  double        *gx = pl_numbers(cv, name, row, m), *est = pl_numbers(cv, "estimate", row, m), *lo = pl_numbers(cv, "ci_lower", row, m), *hi = pl_numbers(cv, "ci_upper", row, m);
+  const char *const *keys = NULL;
+  if (grp) {
+    const char **g = pl_strings(cv, "group", row, m);
+    int          n_lev = pl_unique(g, m, &lev);
+    keys = pl_keys(k, lev, n_lev, &K);
+    (void) mi_match_names(g, m, keys, K, &of);
+    if (a.groups) (void) mi_match_names(mi_labels(a.groups), a.n, keys, K, &own);
+  }
+  const char **cols = pl_colors(user ? user : grp ? NULL : mi_string(FIG_MUTED), K), **color = pl_words(a.n);
+  double      *v = pl_doubles(4 * (size_t) (a.n + m)), *w = v + a.n + m, *bl = w + a.n + m, *bh = bl + a.n + m;
+  for (int i = 0; i < a.n; i++) if (!mi_isnan(a.y[i])) { v[n] = xs[i]; w[n] = a.y[i]; color[n++] = own ? own[i] >= 0 ? fig_fade(cols[own[i]], 0.6) : NULL : fig_fade("#000000", 0.45); }
+  fig_limits_none(c->xlim);
+  fig_limits_none(c->ylim);
+  fig_limits(c->xlim, v, n);
+  fig_limits(c->ylim, w, n);
+  fig_limits(c->ylim, lo, m);
+  fig_limits(c->ylim, hi, m);
+  c->las               = 1;
+  c->text[FIG_MAIN]    = a.title;
+  c->text[FIG_SUB]     = a.sub;
+  c->text[FIG_XLAB]    = name;
+  c->text[FIG_YLAB]    = a.label;
+  c->text[FIG_CAPTION] = mi_text("Bands: %g%% confidence intervals%s", 100 * pl_number(x, "conf_level"), strstr(form, "bs = \"re\"") || strstr(form, "bs = \"fs\"") ? "; random effects left out" : "");
+  if (grp) {
+    const char **dash = pl_words(K);
+    for (int j = 0; j < K; j++) dash[j] = "solid";
+    pl_legend(c, 1, keys, K, cols, pl_text(x, "term"));
+    c->legend.dash  = dash;
+    c->legend.width = 2;
+  }
+  mi_node *px = fig_vec(v, n), *py = fig_vec(w, n);
+  for (int pass = 0; pass < 2; pass++) {
+    for (int j = 0; j < K; j++) {
+      int q = 0;
+      for (int i = 0; i < m; i++) if ((!of || of[i] == j) && mi_isfinite(est[i])) { v[q] = gx[i]; w[q] = est[i]; bl[q] = lo[i]; bh[q++] = hi[i]; }
+      if (q < 2) continue;
+      if (pass) fig_line_of(c, "smooth", v, w, q, cols[j], 2, NULL);
+      else      fig_band(c, "interval", v, bl, bh, q, fig_fade(cols[j], 0.2));
+    }
+    if (!pass) fig_add(c, 0, "points", "samples", 1, "x", px, "y", py, "shape", mi_int(16), "size", mi_dbl(0.6), "color", fig_strs(color, n), "width", mi_dbl(1), NULL);
+  }
+}
+
+
 const pl_plot_t PLOTS_ALPHA[] = {
+  { "alpha_gam", "curve", make_smooth, NULL },
   { "alpha_test alpha_gam", "scatter", make_scatter, NULL },
   { NULL, NULL, NULL, NULL }
 };
