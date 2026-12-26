@@ -709,6 +709,9 @@ schema_param <- function (fn, name, fml, plot = NULL, text = NULL) {
     spec$when <- if (any(!on_type)) spec$when[!on_type]  # nocov: no argument has a condition on `type` and another
   }
 
+  # The most that an argument that counts may be (validate.r).
+  if (is.null(plot) && !startsWith(fn, 'plot_') && is.null(spec[['max']])) spec$max <- count_limit(fn, name)
+
   out  <- list(name = name, type = spec$type)
   if (is.null(plot)) text <- rd_param_text(fn, name)
   out$desc <- first_sentence(text)

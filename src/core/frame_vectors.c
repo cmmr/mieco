@@ -512,7 +512,14 @@ mi_node *mi_frame_registries (void) {
                              { "tables", s->tables }, { "keep", s->keep }, { "draws", s->draws }, { "more", s->more }, { NULL, NULL } };
     mi_node_set(mi_result_pool(), split, k, s->fn, words_node(w));
   }
-  return mi_list(5, "titles", titles, "plots", words_node(MI_PLOTS), "parts", words_node(MI_PARTS),
+  size_t   q = 0;
+  while (MI_COUNT_LIMITS[q].fn) q++;
+  mi_node *counts = mi_df_new((int) q), *of = mi_node_new(mi_result_pool(), MI_T_STRING, q), *arg = mi_node_new(mi_result_pool(), MI_T_STRING, q), *most = mi_node_new(mi_result_pool(), MI_T_DOUBLE, q);
+  for (size_t k = 0; k < q; k++) { of->v.s[k] = MI_COUNT_LIMITS[k].fn; arg->v.s[k] = MI_COUNT_LIMITS[k].arg; most->v.d[k] = MI_COUNT_LIMITS[k].most; }
+  mi_df_add(counts, "fn", of);
+  mi_df_add(counts, "arg", arg);
+  mi_df_add(counts, "most", most);
+  return mi_list(6, "counts", counts, "titles", titles, "plots", words_node(MI_PLOTS), "parts", words_node(MI_PARTS),
                  "split_plots", words_node(MI_SPLIT_PLOTS), "split", split);
 }
 

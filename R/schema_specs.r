@@ -577,7 +577,7 @@ PARAM_SPECS <- list(
   replicates   = arg('choice', choices = c('error', 'drop', 'random')),
   repulsion_strength = NUM0,
   rfe          = LGL,
-  rfe_folds    = INT2,
+  rfe_folds    = arg('integer', min = 2, max = 63),
   rfe_step     = POS,
   robust       = LGL,
   role_cutoffs = arg('number', max_n = 2),
