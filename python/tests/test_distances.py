@@ -26,7 +26,7 @@ def test_groups_and_models():
     assert p(r) == p(mieco.permanova(D, "~ g", DATA, permutations=99, seed=3)) == p(mieco.permanova(D, "g", DATA, permutations=99, seed=3))
     assert r["statistic"].names == ["F"] and np.shape(r.attrs["f_perm"]) == (99,)
     pairs = mieco.anosim(D, "g", DATA, permutations=19, pairwise=True)["pairwise"]
-    assert pairs.attrs["row.names"].values == ["a-b", "a-c", "b-c"]
+    assert pairs.dimnames[0] == ["a-b", "a-c", "b-c"]
     with pytest.raises(mieco.InputError, match="Not found in `data`: 'x'") as e:
         mieco.permanova(D, "~ x", DATA)
     assert e.value.arg == "formula"
