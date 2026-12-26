@@ -321,6 +321,9 @@ of_results('mantel-dist',         'mantel',             two, method = 'spearman'
 of_results('mantel_partial-dist', 'mantel_partial',     c(two, given = 'mantel_given.json'), permutations = 99L, seed = 3L)
 of_results('correlogram-dist',    'mantel_correlogram', two, permutations = 99L)
 of_results('regression-dist',     'mantel_regression',  two, permutations = 99L)
+
+
+#------------------------------------------------------------------------------
 # Phylogenetic structure and turnover against null models; trees.
 #------------------------------------------------------------------------------
 phylo <- function (name, fn, ...) result(name, fn, '--counts', 'counts.tsv', '--n_draws', '29', ...)
@@ -336,6 +339,8 @@ phylo('raup_crick_null',    'raup_crick_null', '--pairs', '1', '4', '9')
 phylo('assembly_processes', 'assembly_processes', '--tree', 'tree.nwk', '--data', 'meta.tsv', '--groups', 'site', '--nti_threshold', '1')
 phylo('assembly_processes-split', 'assembly_processes', '--tree', 'tree.nwk', '--data', 'meta.tsv', '--split', 'site', '--rc_threshold', '0.5')
 phylo('icamp',              'icamp', '--tree', 'tree.nwk', '--data', 'meta.tsv', '--groups', 'site', '--max_distance', '1.5', '--min_bin_size', '2', '--index', 'ses_rc')
+result('phylo_signal',       'phylo_signal', '--counts', 'counts.tsv', '--tree', 'tree.nwk', '--data', 'meta.tsv', '--formula', '~ dose + day', '--n_classes', '3', '--permutations', '99')
+result('phylo_signal-split', 'phylo_signal', '--counts', 'counts.tsv', '--taxa_dm', 'features.json', '--data', 'meta.tsv', '--n_classes', 'auto', '--method', 'spearman', '--p_adjust', 'BH', '--split', 'site', '--permutations', '19')
 phylo('icamp-dm',           'icamp', '--taxa_dm', 'features.json', '--min_bin_size', '1', '--conf_threshold', '0.6')
 # (The command line has no functions whose result is a tree: test_trees.py.)
 tree <- read_tree(newick)

@@ -4551,3 +4551,5 @@
 * In `core_features()`, `core_abundance()`, `core_occupancy()`, `abundance_classes()`,
   `shared_features()`, `neutral_model()` and `niche_breadth()`, a factor's level `NA`
   (`addNA()`) is a group called "NA", as in the tests; its rows had no group.
+* `phylo_signal()` takes the metadata and the tree of a moxi object, as the other
+  functions of phylogeny do.

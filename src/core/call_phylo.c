@@ -9,8 +9,11 @@
 
 #include "eco.h"
 #include "call.h"
+#include "dist_tests.h"
 #include "hclust.h"
 #include "icamp.h"
+#include "mantel.h"
+#include "phylo_signal.h"
 #include "phylo_structure.h"
 #include "prune_tree.h"
 #include "root_midpoint.h"
@@ -666,6 +669,172 @@ static const mi_arg_t ARGS_ICAMP[] = {
   MI_ARG_DBL("conf_threshold", 0.975), MI_ARG_INT("n_draws", 1000), MI_ARG_INT("margin", 1), MI_ARG_INT("seed", 0), MI_ARG_NULL("split"),
   MI_ARG_CPUS, MI_ARGS_END };
 
+//======================================================
+// phylo_signal() (R/phylo_signal.r), whose correlogram is
+// call_mantel.c's.
+//======================================================
+
+// columns_formula(): names of columns of `data`, as the formula that adds them.
+static const mi_node *columns_formula (const mi_node *x, const mi_node *data) {
+  const char *text = "~";
+  if (x->type != MI_T_STRING || !x->n) return x;
+  for (size_t k = 0; k < x->n; k++) {
+    if (!x->v.s[k] || strchr(x->v.s[k], '~') || !mi_data_column(data, x->v.s[k])) return x;
+    text = mi_text("%s%s%s", text, k ? " + " : "", mi_name_code(x->v.s[k]));
+  }
+  return dt_formula(text);
+}
+
+// as.data.frame(x, part = "optima"): a row per taxon.
+const mi_node *mi_optima_table (const mi_node *x) {
+  const mi_node *names = mi_node_attr(x, "dimnames");
+  int            p = mi_int_of(mi_node_attr(x, "dim"), 0);
+  mi_node       *out = mi_df_new(p);
+  mi_df_add(out, "feature", mi_strings(names->v.list[0]->v.s, p));
+  for (size_t j = 0; j < names->v.list[1]->n; j++) mi_df_add(out, names->v.list[1]->v.s[j], mi_numbers(x->v.d + j * (size_t) p, p, NULL));
+  mi_df_built(out);
+  return out;
+}
+
+// ps_phylo_dist(): the distances among the `p` taxa `keep` of the table's D.
+static const double *signal_dm (const mi_frame_t *f, const char *const *features, int D, const int *keep, int p) {
+  const mi_node *x = mi_frame_value(f, "taxa_dm"), *lab;
+  const char   **used = (const char **) mi_alloc((size_t) p, sizeof(char *));
+  mi_taxa_t      taxa;
+  mi_table_t     t;
+  size_t         m = 0;
+  if (features) for (int j = 0; j < p; j++) used[j] = features[keep[j]];
+  if (x->type != MI_T_NULL) {
+    // With labels, only the taxa used need be among them; without, its rows are
+    // all the taxa, in order.
+    if (mi_node_inherits(x, "dist")) lab = mi_node_attr(x, "Labels");
+    else { mi_table_read(x, &t); lab = mi_table_names(&t, 1); }
+    if (features && lab && lab->type != MI_T_NULL) { mi_taxa_of(f, used, p, 0, &taxa); return taxa.dm; }
+    mi_taxa_of(f, features, D, 0, &taxa);
+    if (p == D) return taxa.dm;
+  }
+  double *out = dbls((size_t) p * ((size_t) p - 1) / 2);
+  if (x->type != MI_T_NULL) {
+    for (int b = 0; b < p; b++) for (int a = b + 1; a < p; a++) out[m++] = taxa.dm[dt_pair(D, keep[a], keep[b])];
+    return out;
+  }
+  mi_taxa_of(f, used, p, 0, &taxa);
+  patristic(p, taxa.epar, taxa.echd, taxa.elen, f->cpus, out);
+  return out;
+}
+
+static mi_node *run_phylo_signal (const mi_node *args) {
+
+  static const mi_arg_t    INNER[]  = { MI_ARG("counts"), MI_ARG("data"), MI_ARG("na_vars"), MI_ARG("margin"), MI_ARG("permutations"), MI_ARGS_END };
+  static const char *const COUNTS[] = { "counts", NULL }, *const VARS[] = { "na_vars", NULL }, *const KIND[] = { "phylo_signal", "mantel_correlogram", NULL };
+  mi_frame_t       f;
+  mi_dims_t        d;
+  mi_data_t        df;
+  mi_formula_err_t err = { 0 };
+  dt_perm_t        pm;
+  dt_classes_t     o = { 0 };
+  mi_frame_begin(&f, "phylo_signal", args);
+  if (mi_split_given(&f)) return mi_split_run(&f);
+  mi_tree_or_dm(&f);
+  mi_check_arg(&f, "counts");
+  mi_check_arg(&f, "margin");
+  mi_check_arg(&f, "seed");
+  mi_check_arg(&f, "cpus");
+  o.method      = dt_choice(&f, "method", "pearson spearman kendall");
+  o.p_adjust    = dt_correlogram_adjust(&f);
+  int scale     = mi_flag_arg(&f, "scale");
+  o.progressive = mi_flag_arg(&f, "progressive");
+  if (mi_frame_value(&f, "breaks")->type != MI_T_NULL && mi_given(&f, "n_classes")) mi_input_error(NULL, NULL, "Give `breaks` or `n_classes`, not both.");
+
+  // The variables: those of `formula`, or every numeric column that varies among
+  // the samples.
+  const mi_node *data = mi_frame_value(&f, "data"), *dim = mi_node_attr(data, "dim"), *formula = mi_frame_value(&f, "formula"), *vars = formula;
+  mi_node       *left_out = NULL;
+  if (data->type == MI_T_NULL) mi_input_error("data", NULL, "`data` is required: a data frame of the environmental variables, one row per sample.");
+  if (!mi_node_inherits(data, "data.frame") && !(dim && dim->n == 2)) mi_input_error("data", NULL, "`data` must be a data frame, with one row per sample.");
+  if (mi_data_read(data, &df, &err)) mi_formula_raise(&err);
+  if (formula->type == MI_T_NULL) vars = dt_numeric_columns(&f, &df, NULL, "`data` has no numeric column.", &left_out);
+  else vars = formula = columns_formula(formula, data);
+  mi_frame_t s = f;
+  s.table    = INNER;
+  s.n_args   = 5;
+  s.value[0] = mi_frame_value(&f, "counts");
+  s.value[1] = mi_frame_value(&f, "data");
+  s.value[2] = vars;
+  s.value[3] = mi_frame_value(&f, "margin");
+  s.value[4] = mi_frame_value(&f, "permutations");
+  if (mi_na_rule(&s, COUNTS, VARS, 0)) {
+    mi_frame_replace(&f, "counts", s.value[0]);
+    mi_check_arg(&f, "counts");
+    mi_check_arg(&f, "margin");
+  }
+  if (mi_data_read(s.value[1], &df, &err)) mi_formula_raise(&err);
+
+  mi_count_values(&f.counts, "`counts`", NULL);
+  mi_dims_read(&f, &d);
+  int                n = d.n, D = d.p, *rows, p = 0, k;
+  const char *const *features = d.features ? d.features->v.s : NULL;
+  if (!features && mi_frame_value(&f, "taxa_dm")->type == MI_T_NULL) mi_input_error("counts", NULL, "`counts` must have taxa names, to match them to the tips of `tree`.");
+  if (features && (k = mi_first_repeat(features, D)) >= 0) mi_input_error("counts", NULL, "`counts` has duplicated taxa names: \"%s\".", features[k] ? features[k] : "NA");
+  if (mi_match_rows(d.samples ? d.samples->v.s : NULL, n, df.rows, df.n, "`counts`", "`data`", "row", &rows, &err)) mi_formula_raise(&err);
+  mi_names_t name = { NULL, 0, 0 };
+  double    *env  = dt_env_vars(formula, &df, rows, n, NULL, "Niche optima are means of numeric variables; leave factors out of `formula`.", &name);
+
+  // The optima, and the taxa that have them.
+  size_t  V = (size_t) name.n, DD = (size_t) D;
+  double *opt = dbls(DD * V), *w = dbls(DD), *sds = dbls(V);
+  int    *keep = ints(DD);
+  init_n_ptrs(20);
+  ps_optima(mi_table_matrix(&f.counts, f.margin), env, name.n, opt, w);
+  free_all();
+  const char *const *labels = mi_names_or_numbers(d.features, D);
+  mi_names_t         gone = { NULL, 0, 0 };
+  const char        *said = "";
+  for (int j = 0; j < D; j++) {
+    if (w[j] > 0) { keep[p++] = j; continue; }
+    if (gone.n < 5) said = mi_text("%s%s%s", said, gone.n ? ", " : "", labels[j] ? labels[j] : "NA");
+    mi_names_add(&gone, labels[j]);
+  }
+  if (gone.n) {
+    if (gone.n > 5) said = mi_text("%s, and %d more", said, gone.n - 5);
+    mi_message_t m = { mi_text("Left out %d tax%s absent from every sample: %s.", gone.n, gone.n == 1 ? "on" : "a", said), NULL, NULL, NULL, NULL, 0 };
+    mi_message(&m);
+  }
+  if (p < 3) mi_input_error("counts", NULL, "`counts` must have at least 3 taxa present in some sample; it has %d.", p);
+  double      *own = dbls((size_t) p * V), *std = dbls((size_t) p * V), *x = dbls((size_t) p * ((size_t) p - 1) / 2);
+  const char **who = (const char **) mi_alloc((size_t) p, sizeof(char *));
+  for (size_t v = 0; v < V; v++) sds[v] = mi_sd(env + v * (size_t) n, (size_t) n, 0);
+  for (int j = 0; j < p; j++) who[j] = labels[keep[j]];
+  for (size_t v = 0; v < V; v++) for (size_t j = 0, at; j < (size_t) p; j++) {
+    at      = v * (size_t) p + j;
+    own[at] = opt[v * DD + (size_t) keep[j]];
+    std[at] = scale ? own[at] / sds[v] : own[at];
+  }
+  coord_dist(p, name.n, std, x);
+
+  const double *y = signal_dm(&f, features, D, keep, p);
+  dt_perms(&f, p, "taxon", &pm);
+  o.pm          = &pm;
+  o.alternative = -1;   // "sign"
+  o.cutoff      = 1;
+  o.unit        = "taxa";
+  mi_node *out = dt_correlogram(&f, x, y, p, &o);
+  mi_set(out, "optima",    mi_matrix(own, p, name.n, mi_strings(who, p), mi_strings(name.s, name.n)));
+  mi_set(out, "variables", mi_strings(name.s, name.n));
+  mi_set(out, "scale",     mi_arg_node(&f, "scale"));
+  mi_set(out, "dropped",   mi_strings(gone.s, gone.n));
+  mi_set(out, "left_out",  left_out);
+  mi_new_mieco(&f, out, KIND, NULL, NULL, FRAME);
+  return out;
+}
+
+
+static const mi_arg_t ARGS_SIGNAL[] = {
+  MI_ARG("counts"), MI_ARG_NULL("data"), MI_ARG_NULL("formula"), MI_ARG_NULL("tree"), MI_ARG_NULL("taxa_dm"), MI_ARG_LGL("scale", 1), MI_ARG_INT("margin", 1),
+  MI_ARG_NULL("breaks"), MI_ARG_INT("n_classes", 50), MI_ARG_STR("method", "pearson"), MI_ARG_INT("permutations", 999), MI_ARG_STR("p_adjust", "holm"),
+  MI_ARG_LGL("progressive", 1), MI_ARG_INT("seed", 0), MI_ARG_NULL("split"),
+  MI_ARG_CHOICES("split_adjust", "all level"), MI_ARG_CPUS, MI_ARGS_END };
+
 const mi_fn_t FNS_PHYLO[] = {
   { "mpd_ses",            run_mpd_ses,         ARGS_SES },
   { "mntd_ses",           run_mntd_ses,        ARGS_SES },
@@ -674,5 +843,6 @@ const mi_fn_t FNS_PHYLO[] = {
   { "raup_crick_null",    run_raup_crick_null, ARGS_RC },
   { "assembly_processes", run_assembly,        ARGS_ASSEMBLY },
   { "icamp",              run_icamp,           ARGS_ICAMP },
+  { "phylo_signal",       run_phylo_signal,    ARGS_SIGNAL },
   { NULL, NULL, NULL }
 };

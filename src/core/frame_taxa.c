@@ -27,7 +27,7 @@ static int match_all (const char *const *x, int n, const char *const *table, int
 }
 
 // anyDuplicated(x): the first that is like one before it, from 0, or -1.
-static int first_repeat (const char *const *x, int n) {
+int mi_first_repeat (const char *const *x, int n) {
   int *at;
   match_all(x, n, x, n, &at);
   for (int k = 0; k < n; k++) if (at[k] < k) return k;
@@ -88,9 +88,9 @@ void mi_cut_tree (const mi_node *tree, const char *const *features, int D, mi_cu
 
   const char *const *tips   = mi_labels(tip);
   int                n_tips = (int) tip->n, k;
-  if ((k = first_repeat(features, D)) >= 0)
+  if ((k = mi_first_repeat(features, D)) >= 0)
     mi_input_error("counts", NULL, "`counts` has duplicated feature names: %s.", quoted(features[k]));
-  if ((k = first_repeat(tips, n_tips)) >= 0)
+  if ((k = mi_first_repeat(tips, n_tips)) >= 0)
     mi_input_error("tree", NULL, "`tree` has duplicated tip labels: %s.", quoted(tips[k]));
 
   int *at, missing = match_all(features, D, tips, n_tips, &at);
@@ -336,9 +336,9 @@ static const double *taxa_dm (const mi_node *x, const char *const *features, int
   }
 
   int k;
-  if ((k = first_repeat(d.labels, d.n_labels)) >= 0)
+  if ((k = mi_first_repeat(d.labels, d.n_labels)) >= 0)
     mi_input_error("taxa_dm", NULL, "`taxa_dm` has duplicated labels: %s.", quoted(d.labels[k]));
-  if ((k = first_repeat(features, D)) >= 0)
+  if ((k = mi_first_repeat(features, D)) >= 0)
     mi_input_error("counts", NULL, "`counts` has duplicated taxa names: %s.", quoted(features[k]));
 
   int *at, missing = match_all(features, D, d.labels, d.n_labels, &at);
@@ -366,14 +366,15 @@ static const double *taxa_dm (const mi_node *x, const char *const *features, int
 }
 
 void mi_taxa_read (const mi_frame_t *f, int all, mi_taxa_t *out) {
+  const mi_node *names = mi_table_names(&f->counts, 3 - f->margin);
+  mi_taxa_of(f, names ? names->v.s : NULL, f->margin == 1 ? f->counts.n_cols : f->counts.n_rows, all, out);
+}
+
+void mi_taxa_of (const mi_frame_t *f, const char *const *features, int D, int all, mi_taxa_t *out) {
 
   static const double none = 0;
+  const mi_node      *dm   = mi_frame_value(f, "taxa_dm");
   memset(out, 0, sizeof(*out));
-
-  const mi_node     *names    = mi_table_names(&f->counts, 3 - f->margin), *dm = mi_frame_value(f, "taxa_dm");
-  const char *const *features = names ? names->v.s : NULL;
-  int                D        = f->margin == 1 ? f->counts.n_cols : f->counts.n_rows;
-
   out->n = D;
   if (dm->type != MI_T_NULL) { out->dm = taxa_dm(dm, features, &out->n, all); return; }
 

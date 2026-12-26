@@ -250,14 +250,14 @@ phylo_signal <- function (
   use_dm <- !is.null(taxa_dm)
 
   # The metadata of an object (phyloseq, rbiom, ...) given as `counts`.
-  if (is.null(data) && inherits(counts, c('rbiom', 'phyloseq', 'SummarizedExperiment')))
+  if (is.null(data) && inherits(counts, OBJECTS))
     data <- tryCatch(sample_data(counts), error = function (e) NULL)
 
   validate_counts()
   validate_margin()
   validate_seed()
   validate_cpus()
-  if (use_dm) tree <- NULL  # An embedded tree isn't used.
+  tree <- if (!use_dm) moxi_tree(tree)  # An embedded tree isn't used with taxa_dm.
 
   method   <- match.arg(method, c('pearson', 'spearman', 'kendall'))
   p_adjust <- correlogram_p_adjust(p_adjust)
@@ -410,8 +410,8 @@ ps_phylo_dist <- function (tree, taxa_dm, features, D, keep, cpus) {
   if (is.null(tree))
     stop_input(
       '`tree` or `taxa_dm` is required: a phylo object whose tips are the ',
-      'taxa of `counts` (or a phyloseq, rbiom or TreeSummarizedExperiment ',
-      'object that holds one), or the dissimilarities among the taxa.', arg = 'tree' )
+      'taxa of `counts` (or a phyloseq, rbiom, TreeSummarizedExperiment or ',
+      'moxi object that holds one), or the dissimilarities among the taxa.', arg = 'tree' )
   if (!inherits(tree, 'phylo') || is.null(tree$tip.label))
     stop_input('`tree` is not a valid phylo object.', arg = 'tree')
   if (is.null(tree$edge.length) || anyNA(tree$edge.length))

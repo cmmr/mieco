@@ -86,6 +86,8 @@ void mi_pair_groups(const mi_frame_t *f, const mi_dims_t *d, mi_pair_groups_t *g
 // as.data.frame(x, part = "fit") of a neutral_model() result, a row per group; NULL
 // for another.
 const mi_node *mi_neutral_table(const mi_node *x);
+// And part = "optima" of a phylo_signal() result, from that attribute, `x`.
+const mi_node *mi_optima_table(const mi_node *x);
 
 // tree_check() (R/root_midpoint.r): a tree as ape has it, whose edges can be
 // walked. `lengths`: it must have them; else tree.length may be NULL.

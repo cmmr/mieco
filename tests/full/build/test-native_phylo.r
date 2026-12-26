@@ -7,7 +7,7 @@
 ses   <- c('mpd_ses', 'mntd_ses')
 tests <- c(ses, 'beta_nti', 'raup_crick_bray', 'raup_crick_null', 'assembly_processes', 'icamp')
 trees <- c('read_tree', 'root_midpoint', 'prune_tree')
-expect_true(all(c(tests, trees) %in% native_functions()))
+expect_true(all(c(tests, 'phylo_signal', trees) %in% native_functions()))
 
 source('../native_eco.r', local = TRUE)
 agree <- eco_agree
@@ -99,6 +99,45 @@ agree(both, each('split', splits), counts = X, tree = tree, data = meta, n_draws
 agree(both, each('split', splits), counts = X, tree = tree, data = meta, groups = 'wet', n_draws = 9L, min_bin_size = 3L)
 agree('assembly_processes', each('split', splits), beta_nti = nti, rc_bray = rc, data = meta)
 agree(both, each('split', splits[1:2]), counts = tables$moxi, data = meta, n_draws = 9L)
+
+
+# phylo_signal() =============================================================
+
+meta$pH  <- c(6.1, 7.2, 5.5, 8.1, 6.6, 7.9, 5.2, 6.9, 7.4)
+meta$ppm <- (1:9)^2
+meta$`Body Temp` <- c(36, 37.5, 38, 36.2, 37, 39, 36.6, 37.1, 35.9)
+meta$hole <- replace(meta$pH, 5L, NA)
+signal <- function (...) agree('phylo_signal', ..., permutations = 29L)
+for (by in list(list(tree = tree), list(taxa_dm = dm), list()))
+  do.call(signal, c(list(each('counts', tables), data = meta, formula = 'pH', n_classes = 6L, seed = 3L), by))
+signal(each('counts', turned), data = meta, formula = ~ pH + ppm, tree = tree, margin = 2L)
+signal(each('taxa_dm', dms), counts = X, data = meta, n_classes = 5L)
+signal(each('taxa_dm', dms), counts = tables$gone, data = meta, n_classes = 5L)
+signal(each('taxa_dm', dms), counts = unname(tables$gone), data = meta, n_classes = 5L)
+signal(each('tree', odd), counts = tables$gone, data = meta, formula = 'pH')
+signal(list(both = list(taxa_dm = dm, tree = tree)), counts = X, data = meta)
+formulas <- list(
+  null = NULL, name = 'pH', names = c('pH', 'Body Temp'), twice = c('pH', 'pH'), text = '~ pH + log(ppm)', plain = pH ~ ppm, sum = ~ pH + ppm, sums = ~ pH + ppm + `Body Temp`, made = ~ I(pH * 2) + sqrt(ppm), join = ~ pH:ppm, cross = ~ pH * ppm, factor = ~ site, mixed = ~ pH + fac, hole = ~ hole, gap = 'gap', holes = c('pH', 'hole'),
+  lost = 'zz', some = c('pH', 'zz'), na = NA_character_, none = character(0), number = 3, const = ~ I(pH * 0), inf = ~ log(ppm - 1), empty = ~ 1, given = ~ pH + Condition(ppm), flag = ~ wet, list = list('pH') )
+signal(each('formula', formulas), counts = X, data = meta, tree = tree)
+signal(each('data', list(turned = meta[9:1, ], less = meta[-1L, ], bare = `rownames<-`(meta, NULL), matrix = as.matrix(meta[c('pH', 'ppm')]), unnamed = unname(as.matrix(meta[c('pH', 'ppm')])), text = meta['site'], one = cbind(meta['pH'], same = 1, void = NA_real_), same = data.frame(a = rep(1, 9)), none = meta[0], vector = meta$pH, list = as.list(meta), null = NULL, inf = data.frame(a = c(Inf, 1:8)))), counts = X, tree = tree)
+for (a in setdiff(names(formals('phylo_signal')), c('counts', 'tree', 'taxa_dm', 'data', 'formula', 'split', 'permutations')))
+  signal(each(a, if (a == 'method') bad[names(bad) != 'text'] else bad), counts = X, tree = tree, data = meta, formula = 'pH', info = a)
+perms <- t(vapply(1:7, function (i) (seq_len(14) * i + 3L) %% 15L + 0, numeric(14)))
+perms[perms == 0] <- 3
+agree('phylo_signal', each('permutations', c(bad, list(matrix = t(apply(perms, 1L, order)), odd = perms, narrow = matrix(1:9, 1L)))), counts = X, data = meta, formula = 'pH', tree = tree)
+# (match.arg()'s own words, which R's versions write in different quotes.)
+expect_identical(call_outcome(native_call('phylo_signal', counts = X, tree = tree, data = meta, method = 'x'))[2:3], list(message = "`method` must be one of 'pearson', 'spearman', 'kendall'.", arg = 'method'))
+for (method in c('pearson', 'spearman', 'kendall', 'k')) for (x in list(X, tables$gone, tables$nested))
+  signal(list(plain = list(), classes = list(n_classes = 4), auto = list(n_classes = 'auto'), breaks = list(breaks = c(0, 1, 2.5, 5)), raw = list(scale = FALSE), each = list(progressive = FALSE), sidak = list(p_adjust = 'sidak'), bh = list(p_adjust = 'BH', seed = 4), both = list(breaks = 1:3, n_classes = 3L), far = list(breaks = c(50, 60))),
+         counts = x, data = meta, formula = c('pH', 'ppm'), tree = tree, method = method, info = method)
+signal(list(two = list(counts = X[, 1:3]), flat = list(counts = X, tree = odd$zero), few = list(counts = X[, 1:3], n_classes = 1L)), data = meta, formula = 'pH', tree = tree)
+for (sa in c('all', 'level')) signal(each('split', splits), counts = X, tree = tree, data = meta, formula = 'pH', n_classes = 4L, split_adjust = sa, info = sa)
+signal(each('split', splits[1:4]), counts = X, tree = tree, data = meta, n_classes = 4L, p_adjust = 'none')
+full <- moxi_object(X, meta)   # Its own metadata and tree.
+full$trees <- mox$trees
+signal(list(own = list(), one = list(formula = 'pH'), given = list(data = meta['ppm']), object = list(data = full), split = list(split = 'half', formula = 'pH')), counts = full)
+signal(list(none = list(counts = mox)))
 
 
 # Trees ======================================================================

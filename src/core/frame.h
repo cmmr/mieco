@@ -283,8 +283,10 @@ typedef struct {
   const double *dm;            // D (D - 1) / 2
 } mi_taxa_t;
 
+int  mi_first_repeat(const char *const *x, int n);   // anyDuplicated(x) - 1
 void mi_tree_or_dm(const mi_frame_t *f);
 void mi_taxa_read(const mi_frame_t *f, int all, mi_taxa_t *out);
+void mi_taxa_of(const mi_frame_t *f, const char *const *features, int D, int all, mi_taxa_t *out);   // ... of these features
 
 // The value of argument `name`; NULL when the function has none of that name,
 // or it was not given and has no default (as `cpus` hasn't).

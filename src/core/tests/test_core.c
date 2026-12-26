@@ -1184,7 +1184,7 @@ static void test_alpha (void) {
     CHECK(mi_node_get(table, "required")->v.i[0] == (strcmp(fn, "assembly_processes") != 0));
     // Those that need more: below, test_taxa(), test_features(), test_models(), test_tables() and test_eco().
     const mi_node *args_of = mi_node_get(table, "name"), *need = mi_node_get(table, "required");
-    int            more = strcmp(args_of->v.s[1], "tree") == 0 || strcmp(args_of->v.s[1], "formula") == 0, cpus = 0;
+    int            more = strcmp(args_of->v.s[1], "tree") == 0 || strcmp(args_of->v.s[1], "formula") == 0 || strcmp(fn, "phylo_signal") == 0, cpus = 0;
     for (size_t j = 1; j < need->n; j++) { more |= need->v.i[j]; cpus |= strcmp(args_of->v.s[j], "cpus") == 0; }
     if (more || !cpus) continue;
     CHECK(mieco_call(fn, few,  pool, &one) == MIECO_OK);
@@ -3402,6 +3402,8 @@ static void test_eco (void) {
   static const char *const site[12] = { "e", "e", "e", "e", "e", "e", "n", "n", "n", "n", "n", "n" };
   static const char *const taxa[6]  = { "t1", "t2", "t3", "t4", "t5", "t6" };
   static const struct { const char *fn, *arg, *value, *arg2, *value2; double n, sum; } CASES[] = {
+    { "phylo_signal", "formula", "num", 0, 0, 380, 8247.2801683212401 },
+    { "phylo_signal", "method", "kendall", "split", "two", 1438, 41107.087110823792 },
     { "mpd_ses", 0, 0, 0, 0, 122, 2264.6894673418196 },
     { "mpd_ses", "null_model", "exact", "weighted", "TRUE", 85, 819.5249291006902 },
     { "mpd_ses", "null_model", "phylogeny_pool", 0, 0, 122, 2201.3942837705731 },

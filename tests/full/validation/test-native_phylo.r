@@ -3,7 +3,7 @@
 
 # The functions of phylogenetic structure and turnover, and those of trees, by name
 # in the C core against the R functions, over random tables, trees, distances and
-# arguments: 5,000 calls. Each must give the same object to the last bit, or the same
+# arguments: 6,500 calls. Each must give the same object to the last bit, or the same
 # error, and the same warnings and messages.
 source('../native_eco.r', local = TRUE)
 set.seed(20261226)
@@ -72,6 +72,31 @@ random_call <- function (fn) {
 }
 
 eco_random(c(mpd_ses = 8L, mntd_ses = 8L, beta_nti = 7L, raup_crick_bray = 4L, raup_crick_null = 4L, assembly_processes = 7L, icamp = 7L, root_midpoint = 2L, prune_tree = 3L), random_call)
+
+# phylo_signal(): the taxa that some sample has, their optima and distances.
+random_signal <- function (fn) {
+  n    <- pick(c(3:12, 5:12, 20)); p <- pick(c(3, 5:20, 30))
+  args <- list(fn, counts = eco_table(n, p, whole = FALSE))
+  if (maybe(0.3)) args$counts[, pick(seq_len(p), pick(1:2))] <- 0L
+  if (maybe(0.6)) args$tree <- random_tree(p) else args$taxa_dm <- random_dm(p)
+  data   <- eco_data(n, rownames(args$counts))
+  data$i <- sample.int(5L, nrow(data), replace = TRUE)
+  if (maybe(0.15)) data$x[pick(seq_len(n))] <- NA
+  if (maybe(0.98)) args$data <- data
+  args$formula <- one(list(NULL, 'x', 'y', c('x', 'y'), ~ x + y, ~ log(y), ~ i + x, '~ x', 'g', ~ s, ~ x + y + i))
+  args$permutations <- pick(c(0, 1, 9, 29, 99))
+  if (maybe(0.7)) args$n_classes <- one(list(1, 2, 5L, 12L, 'auto'))
+  else if (maybe(0.4)) args$breaks <- sort(c(0, round(rexp(pick(1:5), 0.3), 2)))
+  if (maybe(0.6)) args$method   <- pick(c('pearson', 'spearman', 'kendall'))
+  if (maybe(0.4)) args$p_adjust <- pick(c(stats::p.adjust.methods, 'sidak'))
+  if (maybe(0.3)) args$scale    <- maybe(0.5)
+  if (maybe(0.3)) args$progressive <- FALSE
+  if (maybe(0.5)) args$seed <- pick(c(1L, 5, -2, 2e9))
+  if (maybe(0.2)) args$cpus <- 2L
+  if (maybe(0.2)) { args$split <- one(list('s', 'h', data$s)); if (maybe(0.5)) args$split_adjust <- 'level' }
+  eco_form(args)
+}
+eco_random(c(phylo_signal = 15L), random_signal)
 
 # The text of trees.
 random_text <- function (fn) {

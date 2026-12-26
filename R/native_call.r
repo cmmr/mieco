@@ -182,7 +182,8 @@ native_data <- function (fn, args) {
   if (!is.null(args[['data']]) || !inherits(args[['counts']], OBJECTS) || fn %in% FROM_COUNTS_SKIP) return (args)
   if (!fn %in% native_functions() || !'data' %in% native_call('.args', name = fn)$name) return (args)
   meta <- tryCatch(sample_data(args$counts), error = function (e) NULL)
-  if (!is.data.frame(meta) || !ncol(meta)) return (args)
+  if (fn == 'phylo_signal' && is.data.frame(meta)) args$data <- structure(meta, .found = TRUE)
+  if (fn == 'phylo_signal' || !is.data.frame(meta) || !ncol(meta)) return (args)
   for (nm in setdiff(names(args), c('counts', 'data', ''))) {
     spec <- tryCatch(schema_spec(fn, nm), error = function (e) NULL)
     if (identical(spec$type, 'choice') || !is.null(spec$from)) next

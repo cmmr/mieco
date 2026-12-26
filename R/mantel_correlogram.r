@@ -469,6 +469,7 @@ correlogram_breaks <- function (breaks, n_classes, yv, unit = 'samples') {
            'there are no distance classes.')
 
   # seq(lo, hi, length.out = n_classes + 1), in every version of R.
+  n_classes <- as.vector(n_classes)
   c(lo, lo + seq_len(n_classes - 1) * ((hi - lo) / n_classes), hi)
 }
 

@@ -18,7 +18,7 @@
 #include "two_sample.h"
 
 static const char *const FRAME[] = { "data.frame", NULL }, *const DM[] = { "dm", NULL };
-enum { PEARSON, SPEARMAN, KENDALL };
+enum { PEARSON = DT_PEARSON, SPEARMAN = DT_SPEARMAN, KENDALL = DT_KENDALL };
 static const char METHODS[] = "pearson spearman kendall";
 
 #define ARGS_SPLIT MI_ARG_NULL("split"), MI_ARG_CHOICES("split_adjust", "all level"), MI_ARG_CPUS, MI_ARGS_END
@@ -424,7 +424,7 @@ static const char *commas (size_t x) {
 
 // correlogram_breaks(): those given, or classes of equal width over the range
 // of y's distances. Returns how many classes.
-static int class_breaks (mi_frame_t *f, const double *y, size_t N, const double **out) {
+static int class_breaks (mi_frame_t *f, const double *y, size_t N, const char *unit, const double **out) {
   const mi_node *x = mi_frame_value(f, "breaks"), *k = mi_frame_value(f, "n_classes");
   if (!IS_NULL(x)) {
     const double *v = mi_is_numeric(x) ? mi_doubles(x) : NULL;
@@ -438,12 +438,13 @@ static int class_breaks (mi_frame_t *f, const double *y, size_t N, const double 
   if (mi_is_auto(k)) {
     K = 1;
     for (size_t p = 1; p < N; p *= 2) K++;   // ceiling(log2(N) + 1)
-    mi_say_auto(f, "n_classes", K, mi_text("Sturges' rule for %s pairs of samples", commas(N)), K);
+    mi_say_auto(f, "n_classes", K, mi_text("Sturges' rule for %s pairs of %s", commas(N), unit ? unit : "samples"), K);
   }
   else if (!mi_one_number(k, &K) || !mi_isfinite(K) || K < 1 || K != floor(K))
     mi_input_error("n_classes", NULL, "`n_classes` must be a whole number of at least 1.");
   double lo = y[0], hi = y[0], *v = dt_doubles((size_t) K + 1);
   for (size_t j = 1; j < N; j++) { if (y[j] < lo) lo = y[j]; if (y[j] > hi) hi = y[j]; }
+  if (!(hi > lo) && unit) mi_input_error(NULL, NULL, "Every pair of %s is at the same phylogenetic distance, so there are no distance classes.", unit);
   if (!(hi > lo)) mi_input_error("y", NULL, "`y` has the same distance between every pair of samples, so it has no distance classes.");
   v[0] = lo;
   for (int j = 1; j < (int) K; j++) v[j] = lo + j * ((hi - lo) / K);
@@ -457,40 +458,28 @@ static void adjust (const double *p, int n, const char *method, double *out) {
   else mi_p_adjust(p, n, mi_p_adjust_method(method), 0, out, dt_doubles(mi_p_adjust_wlen(n)));
 }
 
-static mi_node *run_correlogram (const mi_node *args) {
+const char *dt_correlogram_adjust (const mi_frame_t *f) {
+  return dt_one_of(f, "p_adjust", "holm hochberg hommel bonferroni BH BY fdr none sidak", " (see stats::p.adjust())");
+}
 
-  mi_frame_t f;
-  mi_frame_begin(&f, "mantel_correlogram", args);
-  if (mi_split_given(&f)) return mi_split_run(&f);
-  mi_check_arg(&f, "seed");
-  mi_check_arg(&f, "cpus");
-  int         method   = dt_choice(&f, "method", METHODS), alternative = dt_choice(&f, "alternative", "sign greater less two.sided") - 1;
-  const char *p_adjust = dt_one_of(&f, "p_adjust", "holm hochberg hommel bonferroni BH BY fdr none sidak", " (see stats::p.adjust())");
-  int         cutoff   = mi_flag_arg(&f, "cutoff"), progressive = mi_flag_arg(&f, "progressive");
-  if (!IS_NULL(mi_frame_value(&f, "breaks")) && !mi_is_auto(mi_frame_value(&f, "n_classes")))
-    mi_input_error(NULL, NULL, "Give `breaks` or `n_classes`, not both.");
-  inputs_t  in;
-  dt_perm_t pm;
-  read_inputs(&f, mi_frame_value(&f, "y"), "y", NULL, 1, &in);
-  int    n = in.dm.n;
-  size_t N = in.dm.N;
-  dt_perm_matrix(&f, n, &pm);
-  dt_not_both(&pm, in.strata);
-  int    B = pm.n_perm;
+mi_node *dt_correlogram (mi_frame_t *f, const double *x, const double *y, int n, const dt_classes_t *o) {
+
+  size_t N = (size_t) n * ((size_t) n - 1) / 2;
+  int    B = o->pm->n_perm;
 
   // The classes: each pair's, and which are tested.
-  const double *breaks, *x = in.dm.dm;
-  int           K = class_breaks(&f, in.y, N, &breaks), T = 0;
+  const double *breaks;
+  int           K = class_breaks(f, y, N, o->unit, &breaks), T = 0;
   int          *cls = (int *) mi_alloc(N + 1, sizeof(int)), *n_pairs = (int *) mi_alloc((size_t) K + 1, sizeof(int)), *idx = (int *) mi_alloc((size_t) K + 1, sizeof(int));
   memset(n_pairs, 0, (size_t) K * sizeof(int));
   for (size_t k = 0; k < N; k++) {
-    cls[k] = in.y[k] == breaks[0] ? 0 : mi_find_interval(in.y[k], breaks, K + 1, 1, 0, 0) - 1;
+    cls[k] = y[k] == breaks[0] ? 0 : mi_find_interval(y[k], breaks, K + 1, 1, 0, 0) - 1;
     if (cls[k] < 0 || cls[k] >= K) cls[k] = -1; else n_pairs[cls[k]]++;
   }
   char *seen = (char *) mi_alloc((size_t) n + 1, 1);
   for (int c = 0; c < K; c++) {
     int ok = n_pairs[c] > 0 && (size_t) n_pairs[c] < N, all = 0;
-    if (ok && cutoff && c + 1 > K / 2) {   // Every sample must have a pair in it.
+    if (ok && o->cutoff && c + 1 > K / 2) {   // Every sample must have a pair in it.
       memset(seen, 0, (size_t) n);
       size_t k = 0;
       for (int j = 0; j < n; j++) for (int i = j + 1; i < n; i++) if (cls[k++] == c) seen[i] = seen[j] = 1;
@@ -500,7 +489,8 @@ static mi_node *run_correlogram (const mi_node *args) {
     if (ok) idx[T++] = c;
   }
   if (constant(x, N)) {
-    mi_warning("`dm` has the same distance between every pair of samples, so it has no correlation with anything.");
+    if (o->unit) mi_warning("Every pair of %s has the same niche difference, so it has no correlation with anything.", o->unit);
+    else         mi_warning("`dm` has the same distance between every pair of samples, so it has no correlation with anything.");
     T = 0;
   }
 
@@ -514,7 +504,7 @@ static mi_node *run_correlogram (const mi_node *args) {
     for (int c = 0; c < K; c++) to[c] = -1;
     for (int t = 0; t < T; t++) to[idx[t]] = t;
     for (size_t k = 0; k < N; k++) code[k] = cls[k] < 0 ? -1 : to[cls[k]];
-    if (method == KENDALL) {
+    if (o->method == KENDALL) {
       // Twice each distance's midrank, less N + 1: their sum over a class is
       // its Kendall score, concordant less discordant pairs.
       double n0 = M * (M - 1) / 2, n1;
@@ -531,7 +521,7 @@ static mi_node *run_correlogram (const mi_node *args) {
     else {
       // Standardized: the correlation with a class's indicator is its centred
       // sum over the class, scaled.
-      dt_std(x, N, method == SPEARMAN, v);
+      dt_std(x, N, o->method == SPEARMAN, v);
       double all = mi_sum(v, N, 0);
       for (int t = 0; t < T; t++) {
         double nk = n_pairs[idx[t]];
@@ -539,8 +529,8 @@ static mi_node *run_correlogram (const mi_node *args) {
         cen[t] = nk / M * all;
       }
     }
-    perm_source_t ps = dt_source(&pm, n, in.strata, f.seed);
-    mantel_class_sums(n, T, vi ? NULL : v, vi, code, &ps, B, f.cpus, s);
+    perm_source_t ps = dt_source(o->pm, n, o->strata, f->seed);
+    mantel_class_sums(n, T, vi ? NULL : v, vi, code, &ps, B, f->cpus, s);
     // vegan's sign: the model matrix is 0 in the class, 1 elsewhere.
     double *own = dt_doubles((size_t) B), *pt = dt_doubles((size_t) T), *qt = dt_doubles((size_t) T);
     for (int t = 0; t < T; t++) {
@@ -548,14 +538,14 @@ static mi_node *run_correlogram (const mi_node *args) {
       r[c] = -(s[t] - cen[t]) / den[t];
       for (int b = 0; b < B; b++) own[b] = r_perm[(size_t) b * (size_t) K + (size_t) c] = -(s[((size_t) b + 1) * (size_t) T + (size_t) t] - cen[t]) / den[t];
       // The direction of r's sign; r within rounding of 0 counts as 0.
-      p[c] = pt[t] = dt_perm_p(r[c], own, B, alternative >= 0 ? alternative : r[c] > 1e-12 ? DT_GREATER : DT_LESS, DT_TOL);
+      p[c] = pt[t] = dt_perm_p(r[c], own, B, o->alternative >= 0 ? o->alternative : r[c] > 1e-12 ? DT_GREATER : DT_LESS, DT_TOL);
     }
     // Adjusted over the classes tested, in order of distance; the first alone
     // is unadjusted, exactly.
-    adjust(pt, T, p_adjust, qt);
+    adjust(pt, T, o->p_adjust, qt);
     for (int t = 0; t < T; t++) {
-      if (progressive && t) adjust(pt, t + 1, p_adjust, qt);
-      q[idx[t]] = progressive && !t ? pt[t] : qt[t];
+      if (o->progressive && t) adjust(pt, t + 1, o->p_adjust, qt);
+      q[idx[t]] = o->progressive && !t ? pt[t] : qt[t];
     }
   }
 
@@ -571,13 +561,36 @@ static mi_node *run_correlogram (const mi_node *args) {
   mi_df_add(out, "p_adjusted", dt_nums(q, (size_t) K));
   mi_df_built(out);
   mi_set(out, "breaks",      dt_nums(breaks, (size_t) K + 1));
-  mi_set(out, "method",      mi_result_node(mi_frame_value(&f, "method")));
-  mi_set(out, "alternative", mi_result_node(mi_frame_value(&f, "alternative")));
-  mi_set(out, "p_adjust",    mi_string(p_adjust));
-  mi_set(out, "progressive", mi_result_node(mi_frame_value(&f, "progressive")));
+  mi_set(out, "method",      mi_result_node(mi_frame_value(f, "method")));
+  mi_set(out, "alternative", mi_frame_value(f, "alternative") ? mi_result_node(mi_frame_value(f, "alternative")) : mi_string("sign"));
+  mi_set(out, "p_adjust",    mi_string(o->p_adjust));
+  mi_set(out, "progressive", mi_result_node(mi_frame_value(f, "progressive")));
   mi_set(out, "n_perm",      mi_int(B));
-  mi_set(out, "permutation", mi_string(dt_how(&pm, in.strata)));
+  mi_set(out, "permutation", mi_string(dt_how(o->pm, o->strata)));
   mi_set(out, "r_perm",      dt_matrix(r_perm, K, B, NULL));
+  return out;
+}
+
+static mi_node *run_correlogram (const mi_node *args) {
+
+  mi_frame_t f;
+  mi_frame_begin(&f, "mantel_correlogram", args);
+  if (mi_split_given(&f)) return mi_split_run(&f);
+  mi_check_arg(&f, "seed");
+  mi_check_arg(&f, "cpus");
+  int         method   = dt_choice(&f, "method", METHODS), alternative = dt_choice(&f, "alternative", "sign greater less two.sided") - 1;
+  const char *p_adjust = dt_correlogram_adjust(&f);
+  int         cutoff   = mi_flag_arg(&f, "cutoff"), progressive = mi_flag_arg(&f, "progressive");
+  if (!IS_NULL(mi_frame_value(&f, "breaks")) && !mi_is_auto(mi_frame_value(&f, "n_classes")))
+    mi_input_error(NULL, NULL, "Give `breaks` or `n_classes`, not both.");
+  inputs_t  in;
+  dt_perm_t pm;
+  read_inputs(&f, mi_frame_value(&f, "y"), "y", NULL, 1, &in);
+  int n = in.dm.n;
+  dt_perm_matrix(&f, n, &pm);
+  dt_not_both(&pm, in.strata);
+  const dt_classes_t o = { method, alternative, cutoff, progressive, p_adjust, NULL, &pm, in.strata };
+  mi_node           *out = dt_correlogram(&f, in.dm.dm, in.y, n, &o);
   const char *const kind[] = { "mantel_correlogram", NULL };
   mi_new_mieco(&f, out, kind, mi_title_of("Mantel correlogram", in.from), NULL, FRAME);
   return out;
@@ -973,6 +986,73 @@ MI_NORET static void refuse (const mi_names_t *v, const mi_node *data, int all, 
   mi_raise(&c);
 }
 
+const mi_node *dt_numeric_columns (mi_frame_t *f, const mi_data_t *d, const char *g_col, const char *none, mi_node **left_out) {
+  mi_names_t num = { NULL, 0, 0 };
+  for (int j = 0; j < (int) d->node->n; j++) {
+    const char *nm = mi_data_name(d->node, j);
+    if (flat_numeric(d->node->v.list[j]) && !(g_col && strcmp(nm, g_col) == 0)) mi_names_add(&num, nm);
+  }
+  if (!num.n && none) mi_input_error("data", NULL, "%s", none);
+  dt_assign(f, "data", d->node);
+  mi_node *vars = dt_default_columns(f, mi_strings(num.s, num.n), left_out);
+  mi_node *own  = mi_df_new(d->n), *cols = mi_node_new(mi_result_pool(), MI_T_LIST, vars->n + 1), *names = mi_node_new(mi_result_pool(), MI_T_STRING, vars->n + 1);
+  size_t   m    = 0;
+  for (; m < vars->n; m++) { names->v.s[m] = vars->v.s[m]; cols->v.list[m] = (mi_node *) mi_data_column(d->node, vars->v.s[m]); }
+  if (g_col) { names->v.s[m] = g_col; cols->v.list[m++] = (mi_node *) mi_data_column(d->node, g_col); }
+  own->v.list = cols->v.list;
+  own->n      = names->n = m;
+  mi_node_set_attr(mi_result_pool(), own, "names", names);
+  if (mi_node_attr(d->node, "row.names")) mi_node_set_attr(mi_result_pool(), own, "row.names", mi_node_attr(d->node, "row.names"));
+  dt_assign(f, "data", own);
+  return vars;
+}
+
+double *dt_env_vars (const mi_node *formula, const mi_data_t *d, const int *rows, int n, const char *g_col, const char *why, mi_names_t *name) {
+
+  mi_names_t      bad = { NULL, 0, 0 };
+  const mi_node **col  = NULL;
+  int             p    = 0;
+  if (IS_NULL(formula)) {
+    col = (const mi_node **) mi_alloc(d->node->n + 1, sizeof(mi_node *));
+    for (int j = 0; j < (int) d->node->n; j++) {
+      const char *nm = mi_data_name(d->node, j);
+      if (!flat_numeric(d->node->v.list[j]) || (g_col && strcmp(nm, g_col) == 0)) continue;
+      mi_names_add(name, nm);
+      if (name->n > p) col[p++] = mi_take(d->node->v.list[j], rows, n);
+    }
+    if (!p) mi_input_error("data", NULL, "`data` has no numeric column that varies among the samples to search.");
+  }
+  else {
+    mi_terms_t       t;
+    mi_model_frame_t mf;
+    formula_terms(formula_text(formula), d->node, rows, n, "`formula` must be a formula, such as `~ N + P + pH`.",
+                  ": give the distances to partial out as `given`", &t, &mf);
+    col = (const mi_node **) mi_alloc((size_t) t.n_terms + 1, sizeof(mi_node *));
+    for (; p < t.n_terms; p++) {
+      const char *nm;
+      variable_of(&t, &mf, p, d->node, rows, n, &nm, &col[p]);
+      mi_names_add(name, nm);
+      if (!flat_numeric(col[p])) mi_names_add(&bad, nm);
+    }
+    if (bad.n) refuse(&bad, d->node, 0, "formula", NULL, "Not numeric: ", mi_text(" %s", why));
+  }
+  double *z = dt_doubles((size_t) n * (size_t) p);
+  for (int what = 0; what < 3; what++) {
+    for (int j = 0; j < p; j++) {
+      double *v = z + (size_t) j * (size_t) n;
+      int     hit = what == 2;
+      if (!what) memcpy(v, mi_doubles(col[j]), (size_t) n * sizeof(double));
+      for (int i = 0; i < n; i++) hit = what == 0 ? hit | mi_isnan(v[i]) : what == 1 ? hit | (!mi_isfinite(v[i]) && !mi_isnan(v[i])) : hit & (v[i] == v[0]);
+      if (hit) mi_names_add(&bad, name->s[j]);
+    }
+    if (!bad.n) continue;
+    if (what == 0) refuse(&bad, d->node, 1, "data", "mieco_na_error", "Missing values (NA) in ", "");
+    if (what == 1) refuse(&bad, d->node, 0, "data", NULL, "Infinite values in ", "");
+    refuse(&bad, d->node, 0, "formula", NULL, "The same value for every sample, so it cannot be standardized: ", "");
+  }
+  return z;
+}
+
 static mi_node *run_bioenv (const mi_node *args) {
 
   static const int METHOD[] = { BE_SPEARMAN, BE_PEARSON, BE_KENDALL }, METRIC[] = { BE_EUCLIDEAN, BE_MAHALANOBIS, BE_MANHATTAN, BE_GOWER };
@@ -1001,22 +1081,7 @@ static mi_node *run_bioenv (const mi_node *args) {
   const mi_node *dn = mi_node_attr(data, "dimnames");
   if (IS_NULL(fo) && is_table(data) && (!dim || (dn && dn->v.list[1]->type != MI_T_NULL)) && !mi_data_read(data, &d, &err)) {
     const char *g_col = one_string(given) && given->v.s[0] && mi_data_column(d.node, given->v.s[0]) ? given->v.s[0] : NULL;
-    mi_names_t  num   = { NULL, 0, 0 };
-    for (int j = 0; j < (int) d.node->n; j++) {
-      const char *nm = mi_data_name(d.node, j);
-      if (flat_numeric(d.node->v.list[j]) && !(g_col && strcmp(nm, g_col) == 0)) mi_names_add(&num, nm);
-    }
-    dt_assign(&f, "data", d.node);
-    vars = dt_default_columns(&f, mi_strings(num.s, num.n), &left_out);
-    mi_node *own  = mi_df_new(d.n), *cols = mi_node_new(mi_result_pool(), MI_T_LIST, vars->n + 1), *names = mi_node_new(mi_result_pool(), MI_T_STRING, vars->n + 1);
-    size_t   m    = 0;
-    for (; m < vars->n; m++) { names->v.s[m] = vars->v.s[m]; cols->v.list[m] = (mi_node *) mi_data_column(d.node, vars->v.s[m]); }
-    if (g_col) { names->v.s[m] = g_col; cols->v.list[m++] = (mi_node *) mi_data_column(d.node, g_col); }
-    own->v.list = cols->v.list;
-    own->n      = names->n = m;
-    mi_node_set_attr(mi_result_pool(), own, "names", names);
-    if (mi_node_attr(d.node, "row.names")) mi_node_set_attr(mi_result_pool(), own, "row.names", mi_node_attr(d.node, "row.names"));
-    dt_assign(&f, "data", own);
+    vars = dt_numeric_columns(&f, &d, g_col, NULL, &left_out);
   }
   static const mi_arg_t    ARGS[] = { MI_ARG("dm"), MI_ARG("data"), MI_ARG("na_vars"), MI_ARG("given"), MI_ARGS_END };
   static const char *const VARS[] = { "na_vars", "given", NULL };
@@ -1059,49 +1124,11 @@ static mi_node *run_bioenv (const mi_node *args) {
     g = aligned(&own, "given", &dm);
   }
 
-  // The candidate variables (bioenv_vars()).
-  mi_names_t      name = { NULL, 0, 0 }, bad = { NULL, 0, 0 };
-  const mi_node **col  = NULL;
-  int             p    = 0;
-  if (IS_NULL(mi_frame_value(&f, "formula"))) {
-    col = (const mi_node **) mi_alloc(d.node->n + 1, sizeof(mi_node *));
-    for (int j = 0; j < (int) d.node->n; j++) {
-      const char *nm = mi_data_name(d.node, j);
-      if (!flat_numeric(d.node->v.list[j]) || (g_col && strcmp(nm, g_col) == 0)) continue;
-      mi_names_add(&name, nm);
-      if (name.n > p) col[p++] = mi_take(d.node->v.list[j], rows, n);
-    }
-    if (!p) mi_input_error("data", NULL, "`data` has no numeric column that varies among the samples to search.");
-  }
-  else {
-    mi_terms_t       t;
-    mi_model_frame_t mf;
-    formula_terms(formula_text(mi_frame_value(&f, "formula")), d.node, rows, n, "`formula` must be a formula, such as `~ N + P + pH`.",
-                  ": give the distances to partial out as `given`", &t, &mf);
-    col = (const mi_node **) mi_alloc((size_t) t.n_terms + 1, sizeof(mi_node *));
-    for (; p < t.n_terms; p++) {
-      const char *nm;
-      variable_of(&t, &mf, p, d.node, rows, n, &nm, &col[p]);
-      mi_names_add(&name, nm);
-      if (!flat_numeric(col[p])) mi_names_add(&bad, nm);
-    }
-    if (bad.n) refuse(&bad, d.node, 0, "formula", NULL, "Not numeric: ", " BIOENV standardizes numeric variables; leave factors out of `formula`.");
-  }
-  size_t  P = (size_t) p, NP = (size_t) n * P;
-  double *z = dt_doubles(NP), *z2 = dt_doubles(NP);
-  for (int what = 0; what < 3; what++) {
-    for (int j = 0; j < p; j++) {
-      double *v = z + (size_t) j * (size_t) n;
-      int     hit = what == 2;
-      if (!what) memcpy(v, mi_doubles(col[j]), (size_t) n * sizeof(double));
-      for (int i = 0; i < n; i++) hit = what == 0 ? hit | mi_isnan(v[i]) : what == 1 ? hit | (!mi_isfinite(v[i]) && !mi_isnan(v[i])) : hit & (v[i] == v[0]);
-      if (hit) mi_names_add(&bad, name.s[j]);
-    }
-    if (!bad.n) continue;
-    if (what == 0) refuse(&bad, d.node, 1, "data", "mieco_na_error", "Missing values (NA) in ", "");
-    if (what == 1) refuse(&bad, d.node, 0, "data", NULL, "Infinite values in ", "");
-    refuse(&bad, d.node, 0, "formula", NULL, "The same value for every sample, so it cannot be standardized: ", "");
-  }
+  mi_names_t name = { NULL, 0, 0 };
+  double    *z    = dt_env_vars(mi_frame_value(&f, "formula"), &d, rows, n, g_col, "BIOENV standardizes numeric variables; leave factors out of `formula`.", &name);
+  int        p    = name.n;
+  size_t     P    = (size_t) p, NP = (size_t) n * P;
+  double    *z2   = dt_doubles(NP);
 
   int            most = p;
   double         v;

@@ -716,6 +716,7 @@ static const mi_node *part_of (split_t *s, const mi_node *fit, const char *part)
     if (strcmp(part, s->spec->main) == 0) return fit;
     const mi_node *t = mi_node_attr(fit, part);
     if (!t && strcmp(part, "fit") == 0) t = mi_neutral_table(fit);
+    if (t && strcmp(part, "optima") == 0) return mi_optima_table(t);
     if (!t || mi_node_inherits(t, "data.frame")) return t;   // (Pairs of samples aren't one yet.)
   }
   for (int k = 0; k < s->n_made; k++) if (s->made[k].fit == fit && strcmp(s->made[k].part, part) == 0) return s->made[k].tb;

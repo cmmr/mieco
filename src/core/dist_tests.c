@@ -180,7 +180,7 @@ void dt_dm (const mi_frame_t *f, int min, dt_dist_t *d) {
 //======================================================
 // Permutations: perm_matrix() (R/design.r).
 //======================================================
-void dt_perm_matrix (const mi_frame_t *f, int n, dt_perm_t *pm) {
+void dt_perms (const mi_frame_t *f, int n, const char *unit, dt_perm_t *pm) {
 
   const mi_node *x = mi_frame_value(f, "permutations"), *dim = mi_node_attr(x, "dim");
   pm->perms = NULL;
@@ -189,7 +189,7 @@ void dt_perm_matrix (const mi_frame_t *f, int n, dt_perm_t *pm) {
     const double *v = ok ? mi_doubles(x) : NULL;
     for (size_t k = 0; ok && k < x->n; k++) ok = v[k] >= 1 && v[k] <= n && floor(v[k]) == v[k];
     if (!ok)
-      mi_input_error(NULL, NULL, "A `permutations` matrix must have %d columns (one per sample) of whole numbers, with one permutation of 1 to %d per row.", n, n);
+      mi_input_error(NULL, NULL, "A `permutations` matrix must have %d columns (one per %s) of whole numbers, with one permutation of 1 to %d per row.", n, unit, n);
     int *p = (int *) mi_alloc((size_t) B * (size_t) n + 1, sizeof(int)), *seen = (int *) mi_alloc((size_t) n + 1, sizeof(int));
     for (int i = 0; i < n; i++) seen[i] = -1;
     for (int b = 0; b < B; b++) for (int i = 0; i < n; i++) {
@@ -466,7 +466,8 @@ mi_node *dt_default_columns (mi_frame_t *f, const mi_node *cols, mi_node **left_
   mi_formula_err_t err;
   int             *rows, p = (int) cols->n;
   *left_out = NULL;
-  if (!p || !mi_samples_read(f, mi_frame_value(f, "dm"), "dm", 0, &s) || mi_data_read(mi_frame_value(f, "data"), &data, &err) ||
+  const char      *in = mi_frame_value(f, "dm") ? "dm" : "counts";
+  if (!p || !mi_samples_read(f, mi_frame_value(f, in), in, 0, &s) || mi_data_read(mi_frame_value(f, "data"), &data, &err) ||
       mi_match_rows(s.labels, s.n, data.rows, data.n, "`dm`", "`data`", "row", &rows, &err)) return (mi_node *) cols;
 
   // First each column on its own; then among the samples that have every
