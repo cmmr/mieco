@@ -33,7 +33,7 @@
       a <- cl[[2]]
       if (!identical(a[[1]]$name, 'C_text') || !is.character(a[[3]])) next
       adj <- as.numeric(a[[4]])
-      if (identical(adj, c(0, 1)) && identical(a[[9]], 'grey30')) out$caption <- a[[3]]
+      if (identical(adj, c(0, 1)) && a[[9]] %in% c('grey30', '#4D4D4D')) out$caption <- a[[3]]
       else if (identical(adj, c(0, 0)) && isTRUE(a[[10]] == 1)) out$sub <- a[[3]]
     }
     out

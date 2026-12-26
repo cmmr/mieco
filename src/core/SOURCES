@@ -53,6 +53,7 @@ call_ord.c
 call_ord_model.c
 call_ord_pairs.c
 call_phylo.c
+call_plot.c
 call_power.c
 call_prc.c
 call_tables.c
@@ -114,6 +115,13 @@ feast.c
 feature_lm.c
 feature_lmm.c
 feature_prevalence.c
+figure.c
+figure_color.c
+figure_frame.c
+figure_panels.c
+figure_svg.c
+figure_text.c
+figure_widths.c
 fixed_math.c
 formula_design.c
 formula_frame.c
@@ -186,6 +194,7 @@ norm_css.c
 normalize.c
 null_models.c
 oplsda.c
+overlays.c
 p_adjust.c
 pacmap.c
 pam.c
@@ -203,6 +212,7 @@ phate.c
 philr.c
 phylo_signal.c
 phylo_structure.c
+plot_ord.c
 plot_tree.c
 plsda.c
 power.c

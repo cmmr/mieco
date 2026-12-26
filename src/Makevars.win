@@ -142,6 +142,7 @@ OBJECTS = \
   r_philr.o \
   r_phylo_signal.o \
   r_phylo_structure.o \
+  r_plot.o \
   r_plot_tree.o \
   r_plsda.o \
   r_power.o \
@@ -234,6 +235,7 @@ OBJECTS = \
   core/call_ord_model.o \
   core/call_ord_pairs.o \
   core/call_phylo.o \
+  core/call_plot.o \
   core/call_power.o \
   core/call_prc.o \
   core/call_tables.o \
@@ -295,6 +297,13 @@ OBJECTS = \
   core/feature_lm.o \
   core/feature_lmm.o \
   core/feature_prevalence.o \
+  core/figure.o \
+  core/figure_color.o \
+  core/figure_frame.o \
+  core/figure_panels.o \
+  core/figure_svg.o \
+  core/figure_text.o \
+  core/figure_widths.o \
   core/fixed_math.o \
   core/formula_design.o \
   core/formula_frame.o \
@@ -367,6 +376,7 @@ OBJECTS = \
   core/normalize.o \
   core/null_models.o \
   core/oplsda.o \
+  core/overlays.o \
   core/p_adjust.o \
   core/pacmap.o \
   core/pam.o \
@@ -384,6 +394,7 @@ OBJECTS = \
   core/philr.o \
   core/phylo_signal.o \
   core/phylo_structure.o \
+  core/plot_ord.o \
   core/plot_tree.o \
   core/plsda.o \
   core/power.o \

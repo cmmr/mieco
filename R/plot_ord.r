@@ -477,6 +477,14 @@ plot_mieco_ord <- function (
     conf_level = 0.95, hulls = FALSE, spiders = FALSE, fill = 0, arrows = NULL, ... ) {
 
   if (identical(type, c('scatter', 'rank', 'curve')) || identical(type, c('scatter', 'rank'))) type <- 'scatter'
+
+  # The core draws the scatter (R/plot_core.r). The rest of this function is what
+  # it replaces, for options(mieco.old_plots = TRUE), and the other plots.
+  if (!identical(type, 'rank') && !identical(type, 'curve')) {
+    own <- core_given(environment())
+    own['type'] <- if (!identical(type, 'scatter')) list(type)
+    if (core_draws(x, 'scatter', own)) return (core_plot(x, 'scatter', own))
+  }
   args     <- list(...)
   att      <- attributes(x)
   # (In a panel, of the 10, those whose names have room: ord_loading_room().)

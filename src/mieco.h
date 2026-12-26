@@ -25,6 +25,7 @@
 // Points the core's hooks at R: memory from R_alloc(), errors as R's
 // errors, interrupts as R's. Called when the package is loaded.
 void init_r_hooks(void);
+void init_plot_hooks(void);   // r_plot.c
 
 ecomatrix_t* new_ecomatrix(SEXP sexp_matrix, SEXP sexp_margin);
 ecotree_t* new_ecotree(SEXP sexp_phylo_tree);

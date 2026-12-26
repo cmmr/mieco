@@ -622,6 +622,7 @@ void R_init_mieco(DllInfo *dll) {
   R_registerRoutines(dll, NULL, CallEntries, NULL, NULL);
   R_useDynamicSymbols(dll, FALSE);
   init_r_hooks();
+  init_plot_hooks();
   init_blas_threads();
   init_cpu_info();
 }
