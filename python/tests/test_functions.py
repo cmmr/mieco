@@ -64,8 +64,9 @@ def test_the_code_of_the_readme_runs(tmp_path, monkeypatch):
             exec(compile(block, "README.md:\n" + block, "exec"), space)
 
 
-def test_the_functions_are_as_the_generator_writes_them():
+def test_the_functions_are_as_the_generator_writes_them(monkeypatch):
     """When this fails: python data-raw/bindings/python_functions.py."""
+    monkeypatch.setattr(sys, "dont_write_bytecode", True)
     folder = ROOT / "data-raw" / "bindings"
     if not folder.is_dir():
         pytest.skip("not in mieco's repository")
@@ -136,6 +137,14 @@ def test_names_for_a_table_that_has_none():
     assert e.value.arg == "samples"
     with pytest.raises(mieco.InputError, match="`counts` is required"):
         mieco.Dataset()
+
+
+def test_a_sparse_table_stays_so_in_a_study():
+    sparse = pytest.importorskip("scipy.sparse")
+    x = np.where(np.arange(12 * 400).reshape(12, 400) * 7919 % 101 < 5, np.arange(12 * 400).reshape(12, 400) % 90 + 1, 0)
+    study = mieco.Dataset(sparse.csr_array(x), samples=[f"S{i}" for i in range(12)], features=[f"F{i}" for i in range(400)])
+    assert sparse.issparse(study.counts) and np.array_equal(study.counts.toarray(), x)
+    assert np.array_equal(mieco.bray(study).values, mieco.bray(x).values)
 
 
 def test_studies_as_blocks():

@@ -234,7 +234,7 @@ def make(counts, data, taxonomy, tree, matrix, margin, samples=None, features=No
     if counts is None:
         raise InputError("`counts` is required: the table of the study.", arg="counts")
     table = named(_convert.argument("counts", counts, lambda x: _convert.matrix(x)[0]), samples, features, margin)
-    args = {"counts": table, "margin": int(margin), "matrix": matrix}
+    args = {"counts": table, "margin": int(margin), "matrix": matrix, "sparse": True if is_sparse(table) else None}
     if data is not None:
         args["data"] = _convert.argument("data", data, _convert.metadata)
     if taxonomy is not None:
