@@ -486,7 +486,9 @@ int cli_convert (char *const *words, int n) {
   // Its arguments are those of other functions of the same names.
   static const char *const NAMES[] = { "counts", "data", "tree" };
   static const int         TYPES[] = { P_COUNTS, P_METADATA, P_TREE };
-  cli_fn_t fn;
+  // (Static: an error's message is worded with the function's parameters
+  // after this has returned.)
+  static cli_fn_t fn;
   memset(&fn, 0, sizeof fn);
   fn.name     = "convert";
   fn.kind     = KIND_ALPHA;

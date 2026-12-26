@@ -86,12 +86,12 @@ unreached <- list(
     'the file changed, or its disk failed, while it was read' = list(
       c('        if (f->src.read_at(f->src.ctx, b->offset, stored, (size_t)b->stored_size) != 0) {', NA,
         '            mx_free(call->al, stored);',
-        '            return mx_fail(&call->err, MOXI_E_IO, "cannot read %llu bytes at offset %llu", MX_U(b->stored_size), MX_U(b->offset));'),
+        '            return mx_fail(&call->err, MOXI_E_IO, "cannot read %" PRIu64 " bytes at offset %" PRIu64, MX_U(b->stored_size), MX_U(b->offset));'),
       '        return mx_fail(e, MOXI_E_IO, "cannot read the header");',
       '        return mx_fail(e, MOXI_E_IO, "cannot read the trailer");',
       c('        if (f->src.read_at(f->src.ctx, pos, buf, (size_t)n) != 0) {', NA,
         '            mx_free(call->al, buf);',
-        '            return mx_fail(&call->err, MOXI_E_IO, "cannot read %llu bytes at offset %llu", MX_U(n), MX_U(pos));') ),
+        '            return mx_fail(&call->err, MOXI_E_IO, "cannot read %" PRIu64 " bytes at offset %" PRIu64, MX_U(n), MX_U(pos));') ),
 
     'no message is longer than its buffer' = list(
       c('    if (n >= 0 && (size_t)n < size) return;', NA,
@@ -120,9 +120,9 @@ unreached <- list(
         '    default: return 0;'),
       c('        *len = m->matrices[owner].n_cols;', '        return 1;', NA,
         '    default: return 0;'),
-      '        return mx_fail(&call->err, MOXI_E_ARG, "matrix %u has %llu rows, and not all that are asked for", number, MX_U(x->n_rows));',
+      '        return mx_fail(&call->err, MOXI_E_ARG, "matrix %u has %" PRIu64 " rows, and not all that are asked for", number, MX_U(x->n_rows));',
       '        return mx_fail(&call->err, MOXI_E_LIMIT, "matrix %u is too large to hold densely", number);',
-      '        return mx_fail(&call->err, MOXI_E_LIMIT, "matrix %u is %llu x %llu, which exceeds the limit", number, MX_U(x->n_rows), MX_U(x->n_cols));' ),
+      '        return mx_fail(&call->err, MOXI_E_LIMIT, "matrix %u is %" PRIu64 " x %" PRIu64 ", which exceeds the limit", number, MX_U(x->n_rows), MX_U(x->n_cols));' ),
 
     'read_moxi() reads integers as int32 or float64, and the rest as float64' = list(
       'static int mx_double_to_i64(double v, int64_t *out) { ... }',
