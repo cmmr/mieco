@@ -133,7 +133,9 @@ invisible(.Call(mieco:::C_search_as_reference, TRUE))
   if (isTRUE(grepl('/blas/libblas\\.so', tryCatch(utils::sessionInfo()$BLAS, error = function (e) ''))))
     expect_true(maxrel(rb$fit$fitzero[, 1:3], unname(G)) < 1e-4)
   sep <- rb$fit$n_pos[, 1] %in% c(0L, sum(x == 0)) | rb$fit$n_pos[, 2] %in% c(0L, sum(x == 1))
-  expect_true(maxrel(rb$fit$fitzero[!sep, 1:3], unname(G[!sep, ])) < 1e-12)
+  # (1e-8: glm.fit() stops at a tolerance of that size, and where depends on
+  # the last bits of its BLAS and exp().)
+  expect_true(maxrel(rb$fit$fitzero[!sep, 1:3], unname(G[!sep, ])) < 1e-8)
 
   # The flags and the result's columns.
   o <- rb$result
