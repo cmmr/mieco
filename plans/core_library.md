@@ -1707,6 +1707,32 @@ For the owner; none is settled.
 - 2026-12-26: from GitHub's first runs of the new workflows: the wheel's
   check for the program reads the wheel with Python (Windows);
   `channel-priority` belongs to conda's setup, not `conda create`.
+- 2026-12-26: **family B11: the last functions, and numbers that size
+  memory** ([core_call.md](core_call.md), "Family B11, as built").
+  - Native: `rpca()`, `rpca_phylo()`, `rpca_joint()`, `ctf()` (every
+    method of `count_ord()` now), `feature_volatility()`, and
+    `predict()` of the six learning functions as the core's `.predict`
+    (Python: `result.predict()`; no command yet). `valencia()` has its
+    centroids in Python and the C program. Not native, and staying so:
+    `alpha_gam()`, `ord_surface()` (mgcv).
+  - **Every argument that sizes memory has an upper bound**
+    (`COUNT_LIMITS` in `R/validate.r`; the schema's `max`), checked
+    first in R and the core. Of 713 unbounded arguments given 2^31 - 1,
+    22 had asked for memory Linux refused and 14 ran on. Refused memory
+    is an error of mieco's everywhere: five functions could return wrong
+    numbers silently when a thread got none (`hill_standardize()`,
+    `hill_extrapolation()`, `dmm()`, `dirmult_lm()`, `pacmap()`).
+    `max_iters = 1e12` is refused now.
+  - `test-feast.r` had failed since it was written: SourceTracker2
+    itself gives `sourcetracker()`'s answer and `feast()` is within 0.021
+    of the truth; the methods differ by up to 0.24 over 100 mixtures.
+    Its limits are from those.
+  - New exports `write_result()`, `read_result()`.
+    `principal_response_curves()` takes an ordered treatment;
+    `conqur_tune()`'s input error; one word starting with `~` is a
+    formula on the command line.
+  The build tier with both programs, 75,092 results; Python 2,475
+  passed. The tarball: 5,748,735 bytes (the roxygen comments in).
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
