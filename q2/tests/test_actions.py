@@ -145,7 +145,7 @@ def test_differentials_as_qiime_2_has_them(made):
 
 
 @pytest.mark.parametrize("fn, args", [
-    ("da_lm", dict(formula="~ site", pairwise=True)), ("ancombc", dict(formula="~ diet + ph", split="site")), ("da_wilcoxon", dict(groups="diet")),
+    ("da_lm", dict(groups="site", pairwise=True)), ("da_lm", dict(formula="~ site + ph")), ("ancombc", dict(formula="~ diet + ph", split="site")), ("da_wilcoxon", dict(groups="diet")),
     ("lefse", dict(groups="diet")), ("indicator_species", dict(groups="site")), ("maaslin3", dict(formula="~ diet")), ("ancom", dict(groups="diet")),
 ])  # fmt: skip
 def test_a_row_per_feature(fn, args):
