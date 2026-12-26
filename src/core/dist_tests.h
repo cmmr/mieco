@@ -31,7 +31,8 @@ void        dt_dm(const mi_frame_t *f, int min, dt_dist_t *d);
 
 // perm_matrix(): `permutations`, a number or a matrix of them.
 typedef struct { int n_perm; const int *perms; } dt_perm_t;   // perms: n x n_perm, from 0, or NULL
-void        dt_perm_matrix(const mi_frame_t *f, int n, dt_perm_t *pm);
+void        dt_perms(const mi_frame_t *f, int n, const char *unit, dt_perm_t *pm);
+#define     dt_perm_matrix(f, n, pm) dt_perms(f, n, "sample", pm)
 void        dt_not_both(const dt_perm_t *pm, const int *strata);   // "Give `strata` or a `permutations` matrix, not both."
 const char *dt_how(const dt_perm_t *pm, const int *strata);
 perm_source_t dt_source(const dt_perm_t *pm, int n, const int *strata, int seed);
@@ -105,5 +106,20 @@ void        dt_formula_dm(mi_frame_t *f);
 // something about the samples of `dm`; the others in a message and in
 // *left_out (by name, why; or NULL). Returns the columns kept, a string node.
 mi_node    *dt_default_columns(mi_frame_t *f, const mi_node *cols, mi_node **left_out);
+
+// What phylo_signal() (call_phylo.c) shares with bioenv() and
+// mantel_correlogram() (call_mantel.c). The numeric columns of `data`, but for
+// `g_col`, that say something about the samples: `data` becomes these (and
+// g_col); `none`: the error when none is numeric, or NULL.
+const mi_node *dt_numeric_columns(mi_frame_t *f, const mi_data_t *d, const char *g_col, const char *none, mi_node **left_out);
+// bioenv_vars(): the variables of `formula` (NULL: every numeric column), n rows
+// by name->n; `why` ends the error of one that isn't numeric.
+double     *dt_env_vars(const mi_node *formula, const mi_data_t *d, const int *rows, int n, const char *g_col, const char *why, mi_names_t *name);
+// correlogram_core(), without its class: of the pairs of n `unit`s (NULL: of
+// samples) whose distances are x and y.
+typedef struct { int method, alternative, cutoff, progressive; const char *p_adjust, *unit; const dt_perm_t *pm; const int *strata; } dt_classes_t;
+enum { DT_PEARSON, DT_SPEARMAN, DT_KENDALL };
+mi_node    *dt_correlogram(mi_frame_t *f, const double *x, const double *y, int n, const dt_classes_t *o);
+const char *dt_correlogram_adjust(const mi_frame_t *f);   // correlogram_p_adjust()
 
 #endif

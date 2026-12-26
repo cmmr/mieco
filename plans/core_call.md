@@ -1118,8 +1118,131 @@ and 22; `mantel_regression()` 74 and 64; `bioenv()` 13 both; `distance_decay()` 
    them;* `decay_choice()` is there for it, and the core says them already.
 2. **The faults above.** *Name the row "Between groups" where a group has the name, and an input
    error for the others,* in R and in the core.
-3. **`phylo_signal()`** needs only its niche differences and the correlogram. *With the
-   phylogeny family (B8).*
+3. **`phylo_signal()`:** native since family B8.
+
+
+## Family B8, as built
+
+2026-12-26: phylogenetic structure, trees and community ecology. mieco's own R code,
+ported (MIT, the owner's); no new code from elsewhere.
+
+| Function | File | Native |
+|:--|:--|:--|
+| `mpd_ses()`, `mntd_ses()`, `beta_nti()`, `raup_crick_bray()`, `raup_crick_null()` | `call_phylo.c` | all of it, every null model |
+| `assembly_processes()`, `icamp()` | `call_phylo.c` | all of it, groups and `split`, results given |
+| `phylo_signal()` | `call_phylo.c` | all of it, `split` too; its correlogram is `call_mantel.c`'s |
+| `read_tree()`, `root_midpoint()`, `prune_tree()` | `call_trees.c` | all of it, but the binding reads a file or an address: `read_tree()` of one is `MIECO_NOT_NATIVE` in the core alone |
+| `nodf()`, `weighted_nodf()`, `nodf_test()` | `call_ecology.c` | all of it |
+| `niche_breadth()`, `niche_breadth_test()`, `niche_breadth_community()`, `simper()`, `indicator_species()` | `call_ecology.c` | all of it |
+| `core_features()`, `core_abundance()`, `abundance_classes()`, `core_occupancy()`, `shared_features()` | `call_core.c` | all of it, `split` too |
+| `neutral_model()`, `stochasticity_ratio()`, `titan()` | `call_neutral.c` | all of it, `split` too; the option `mieco.titan_store` (how much memory `titan()` keeps, never its numbers) isn't read |
+| `species_accumulation()`, `species_pool()`, `species_pool_accumulation()`, `hill_extrapolation()`, `hill_standardize()` | `call_curves.c` | all of it, `split` too |
+| `rarefaction_curve()`, `alpha_div_rarefied()` | `call_curves.c` | all of it, every alpha metric |
+
+That is 186 native functions (209 with B6's). The phylogenetic Hill numbers (`hill_phylo()`, `faith()`,
+`bwpd()`) were native before. **Left to R:** `beta_div_rarefied()` (its iterations are
+`draw()`'s of `call_curves.c` with a beta metric; the medians and medoids go by blocks of
+pairs, and the result takes the attributes of the first draw's) and `taxonomy_tree()`, which
+isn't exported and whose callers aren't native either.
+
+**The pieces** (`eco.h`; `dist_tests.h` for the last three):
+
+| R | Core |
+|:--|:--|
+| `assembly_n_draws()`; "must be a whole number from ..." | `mi_draws_arg()`; `mi_num_arg()` |
+| `niche_match()` | `mi_choice_arg()` |
+| `niche_values()` | `mi_count_values()` |
+| `data`, and each sample's row of it; one group per sample | `mi_rows_read()`; `mi_groups_of()` |
+| "samples with no counts were left out" | `mi_empty_samples_out()` |
+| `validate_pairs()`, `assembly_dist()`; pairs within groups | `mi_pairs_read()`, `mi_pairs_dist()`; `mi_pair_groups()` |
+| `tree_check()`, `warn_unrooted()` | `mi_tree_check()`, `mi_warn_unrooted_tree()` |
+| `phylo_taxa_dm()` of some features, or with all the tips | `mi_taxa_of()`, `mi_taxa_read(f, all, )` |
+| `rarefied_draw()`, `sample_sums()`, `say_auto_depth()` | `mi_rarefied()`, `mi_sample_sums()`, `mi_auto_depth()` (`call_tables.h`) |
+| the numeric columns of `data`; `bioenv_vars()` | `dt_numeric_columns()`; `dt_env_vars()` |
+| `correlogram_core()` | `dt_correlogram()` |
+| `perm_matrix(unit = )` | `dt_perms()` |
+
+**The recipe, corrected:**
+
+- **A kernel called in a loop** needs `init_n_ptrs()` and its table made anew for each call,
+  and `free_all()` after it ("Insufficient n_ptrs").
+- **Another function by name, again and again** (`draw()`, `call_curves.c`): `mi_call()` inside
+  `mi_try()`, its nodes in the call's memory (`mi_result_pool_swap(NULL)`), freed after each
+  (`mi_mark()`, `mi_release()`) unless it said something new. Without the swap a hundred
+  rarefied tables stay until the end.
+- **Which order `row.names` and `class` have** (`mi_df_built()`): a column put in or taken out
+  with `$<-` or `[<-`, and rows taken with `[`, leave the other one; the tests of parity
+  name it.
+- **"auto" where it isn't the default** (`n_classes` of `phylo_signal()`) keeps its place in
+  the history (`mi_say_auto()`); a default that is several numbers (`q = c(0, 1, 2)`) is
+  `MI_ARG_SEQ` and is compared as one (`step_is_default()`).
+- **Name the test cases.** `native_differ()` gives the names of what differs, and an unnamed
+  list has none: it passes.
+- **`permutations` a matrix, a number that is a 1 x 1 matrix, a factor with a level `NA`**
+  (`addNA()`): each found a difference in most functions. `ECO_BAD` and the generators of
+  `tests/full/native_eco.r` have them, for any function of features and groups.
+- **Integers and doubles** in a Python fixture's arguments aren't told apart (a record
+  is JSON): leave out an argument whose history would differ by that.
+
+**`split` has more** (`frame_split.c`): `main` = `pairs`, `features`, `groups`, `curves` and
+`size`; the words `input` (the samples are those of a result given), `empty` (a level whose
+table has no rows failed, for the reason that it gave) and `alone` (an argument that isn't
+passed on); a list's tables, those with rows alone; and the parts `fit` and `optima`, which
+are made (`mi_neutral_table()`, `mi_optima_table()`).
+
+**Changed in R** (each in NEWS.md; the old functions' results against the new ones', 1,000
+random calls each, 400 to 500 of the curves'):
+
+- `neutral_model()`'s fit is a kernel now (`neutral_fit()`): 7 results of 1,000 changed, by at
+  most 2.8e-12 of their size. `titan()`: 1, a sum of z near 0. `rarefaction_curve()` with
+  `average = "median"`: `sd`, by at most 8.1e-14. `simper()`, `niche_breadth()`,
+  `shared_features()`, `species_accumulation()`, `hill_standardize()`: none.
+- `core_occupancy()`: the depth of proportions that add up to 1 (23 of 1,000 had `NA`).
+- `assembly_processes()` with `taxa_dm` and a table that has a tree of its own: it stopped.
+- `hill_extrapolation()` with `split`, a level of empty samples: its asymptotes were stacked
+  into the table of sizes (`split_empty()` looked at the first table with rows).
+- A factor's level `NA` is a group called "NA" in all of these, as in the tests.
+- `icamp()` and `phylo_signal()` take a moxi object's tree.
+- Refused where they went wrong: thresholds that are 1 x 1 matrices, `beta_nti` and `rc_bray`
+  that aren't square, `min_bin_size` above the largest integer, `max_order` that is infinite or
+  huge, and over 2^31 - 1 pooled reads in `species_accumulation(method = "rarefaction")`.
+
+**Where the two differ,** beyond "Parity is the test": `phylo_signal()`'s `method` that is
+none of the choices (`match.arg()`'s words, as in B4); a table of slam's with a cell given twice,
+in `nodf_test()`'s `fill`.
+
+**Tested:** build tier: `test-native_phylo.r`, `_ecology.r`, `_core.r`, `_neutral.r` and
+`_curves.r`: every argument at some 25 good and bad values, 25 forms of the table, 20 of the
+groups, 35 of the tree. Validation tier: 21,500 random calls of the 34 functions, eight in ten of which
+give a result (and 20,400 more, run once with another seed): each `identical()` to the R function's, seeded draws and all, errors,
+warnings and messages. `test_core.c`'s `test_eco()`: 55 calls against R's numbers. In Python,
+60 fixtures and `test_trees.py`. The R tests with R
+3.6.3, 4.3.3 and 4.5.2, in the C locale and in UTF-8; `test_core` on x86-64, plain and with the
+sanitizers, on Arm (QEMU) and Windows (Wine, which needs a clean environment: `env -i HOME=...`,
+or it aborts by itself). R's own tests on Windows, Arm or a Mac: not run.
+
+**Speed** (CPU time, medians of five, one thread, 200 samples of 300 features, or 60 where
+marked *; R's function, then the native call, in ms): most of
+the time is the kernel's, which both share: `mpd_ses()` 106 and 107 and `mntd_ses()` 145 and 144 (99 draws),
+`beta_nti()`* 56 both, `raup_crick_bray()`* 130 both, `assembly_processes()`* 155 and 150, `icamp()`* 207
+both, `phylo_signal()` 26 and 20, `nodf()` 7 both, `nodf_test()` 1,817 and 1,812, `simper()` 516 and 510 (99
+permutations), `indicator_species()` 3 and 2, `core_features()` 7 and 5, split in four 19 and 6,
+`shared_features()` 4 and 3, `neutral_model()` 20 and 18, `titan()` 15,912 and 16,037 (100 features),
+`species_accumulation()` 4 both, `hill_extrapolation()`* 373 and 361, `rarefaction_curve()` 306 and 268,
+`alpha_div_rarefied()` 425 and 394. The trees take less than a millisecond, natively two or three
+times R's (0.2 and 0.5): the tree is copied in and out.
+
+**Size:** 70 kB of a compressed `src/core` without its tests (1,651,984 bytes before,
+1,722,259 after). The CRAN tarball
+(`data-raw/cran_tarball.sh`): 4,389,027 bytes.
+
+### Open decisions, each with a recommendation
+
+1. **The command-line program** doesn't run these yet: they are in `CLI_C_LATER`. *Take them
+   out family by family, as the program learns numbers without limits in the schema and
+   results of several tables.*
+2. **`beta_div_rarefied()`.** *With whoever next works on the distances:* `draw()` is ready for it.
+3. **`match.arg()`'s words** (B4's first decision) are `phylo_signal()`'s too. *The same answer.*
 
 
 ## Family B6, as built
@@ -1470,6 +1593,10 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
   `dist_test()`: 152 native functions with B3's and B5's. See "Family B4, as built".
 - 2026-12-26: **family B6**: the models of counts, `deseq2()` to `corncob()`, with ANCOM, ANCOM-BC and
   LEfSe: 175 native functions. See "Family B6, as built".
+- 2026-12-26: **family B8**: phylogenetic structure, trees, assembly processes,
+  `phylo_signal()`, niches, `simper()`, `indicator_species()`, the core microbiome, the neutral
+  model, TITAN, species accumulation, Hill numbers and rarefaction curves: 209 native
+  functions with B6's. See "Family B8, as built".
 - 2026-12-25: **every alpha and beta metric and both wrappers are
   native**: 93 functions, in R and in Python (637 tests). With `clust`
   native too, nothing of the two families is left to R.

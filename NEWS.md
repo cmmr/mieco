@@ -4555,3 +4555,33 @@
 * `mantel_regression()` takes a factor's level `NA` (from `addNA()`) as a
   category like any other. It gave missing distances, and an error about
   collinear terms.
+* Fixed in `assembly_processes()` and `icamp()`:
+  * `assembly_processes()` with `taxa_dm` stopped when the table carried a tree of
+    its own, which isn't used then; a matrix of one number is a threshold like any
+    other; and `beta_nti` or `rc_bray` that is no square matrix is an error with
+    `groups` as without.
+  * `icamp()` takes the tree of a moxi object, and a `min_bin_size` beyond
+    2,147,483,647 is an error of that argument.
+* Fixed: `niche_breadth()` and `niche_breadth_test()` counted a sample without
+  counts among those whose group is a factor's level `NA` (`addNA()`); and a
+  `min_order` or `max_order` beyond 2,147,483,647 is an error of that argument in
+  `indicator_species()`. The sums of `simper()` (`cumsum`) and of `resources` are
+  mieco's own, the same on every platform.
+* `neutral_model()` is fitted in C: `m` and the rest are the same numbers in 993 of
+  1,000 random calls, and within 3e-12 of them in the others. The sums of
+  `core_occupancy()`, `shared_features()` and `titan()` are mieco's own, the same on
+  every platform.
+* `core_occupancy()` of proportions takes samples whose values add up to 1 as equally
+  deep (`depth` is 1); a sum's last bit made them unequal in some tables.
+* In `core_features()`, `core_abundance()`, `core_occupancy()`, `abundance_classes()`,
+  `shared_features()`, `neutral_model()` and `niche_breadth()`, a factor's level `NA`
+  (`addNA()`) is a group called "NA", as in the tests; its rows had no group.
+* `phylo_signal()` takes the metadata and the tree of a moxi object, as the other
+  functions of phylogeny do.
+* `hill_extrapolation()` split by a variable: a level whose samples are all empty has
+  the reason in the tables, not rows of the asymptotes in the table of sizes. Two
+  samples of one name keep the rows of both in `coverage`.
+* `species_accumulation(method = "rarefaction")` of over 2,147,483,647 pooled reads is
+  an error that says so.
+* `rarefaction_curve(average = "median")`: `sd` is found as it is for the mean, within
+  1e-13 of what it was.

@@ -255,6 +255,8 @@ species_accumulation <- function (
 
     pooled <- .Call(C_species_pooled, counts, margin, inp$code, G)
     reads  <- rowSums(pooled)
+    if (any(reads > .Machine$integer.max))
+      stop_input('The pooled samples have over 2147483647 reads, too many for `method = "rarefaction"`.', arg = 'counts')
     gi     <- rep(seq_len(G), N)
     m      <- sequence(N)
     ind    <- round(m * reads[gi] / N[gi])
@@ -639,9 +641,9 @@ sa_choice <- function (v, choices, arg) {
 
 # A single TRUE or FALSE.
 sa_flag <- function (v, arg) {
-  if (!(identical(v, TRUE) || identical(v, FALSE)))
+  if (!isTRUE(v) && !isFALSE(v))
     stop_input('`', arg, '` must be TRUE or FALSE.', arg = arg)
-  v
+  isTRUE(v)
 }
 
 
@@ -695,7 +697,7 @@ sa_input <- function (env, integer = FALSE) {
   if (grouped) {
     src <- if (!is.null(data) && is.character(groups) && length(groups) == 1 &&
                !is.na(groups) && groups %in% names(data)) groups
-    g <- per_sample(groups, 'groups', data, idx, labels, n, ref = '`counts`')
+    g <- name_na_level(per_sample(groups, 'groups', data, idx, labels, n, ref = '`counts`'))
     f <- if (is.factor(g)) droplevels(g) else sorted_factor(g)
     if (nlevels(f) == 0)
       # nocov start: na_rule() stops when every sample's group is NA

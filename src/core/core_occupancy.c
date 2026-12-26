@@ -55,6 +55,7 @@
 
 #include "mieco_core.h"
 #include "core_occupancy.h"
+#include "stats.h"
 
 
 static const da_table_t *co_tab;
@@ -128,4 +129,10 @@ void occupancy_bc(const da_table_t *tab, const int *use, int n_thr, double *out)
   co_out = out;
 
   run_parallel(co_worker, nt, D < 100 ? 100 : D);
+}
+
+
+void occupancy_depths (const ecomatrix_t *em, double *out) {
+  for (int i = 0; i < em->n_samples; i++)
+    out[i] = mi_sum(em->val_vec + em->pos_vec[i], (size_t) (em->pos_vec[i + 1] - em->pos_vec[i]), 0);
 }

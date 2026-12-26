@@ -296,7 +296,7 @@ neutral_model <- function (
     src <- if (!is.null(info$data) && is.character(groups) && length(groups) == 1 &&
                !is.na(groups) && groups %in% names(info$data)) groups
     g <- per_sample(groups, 'groups', info$data, info$idx, info$labels, n, ref = '`counts`')
-    f <- if (is.factor(g)) droplevels(g) else sorted_factor(g)
+    f <- if (is.factor(g)) droplevels(name_na_level(g)) else sorted_factor(g)
     if (nlevels(f) == 0)
       # nocov start: na_rule() stops when every sample's group is NA
       stop_input(
@@ -345,7 +345,7 @@ neutral_model <- function (
         if (n_g == 1L) 'there is 1.' else 'there are none.' )
 
     d_g <- depth[in_g]
-    N   <- mean(d_g)
+    N   <- core_mean(d_g)
     if (any(d_g != d_g[[1]])) uneq <- c(uneq, if (grouped) gl else '')
 
     occ <- st$occ[k, ] / n_g
@@ -538,21 +538,29 @@ NEUTRAL_M_RANGE <- c(1e-12, 1e4)
 
 neutral_fit <- function (p, occ, N, n, conf_level, what = '') {
 
-  K   <- length(p)
-  fit <- neutral_fit_m(p, occ, N, what)
-  m   <- fit$m
+  # (C_neutral_fit(), src/core/neutral_model.c.)
+  fit   <- .Call(C_neutral_fit, as.double(p), as.double(occ), as.double(N), as.double(n), as.double(conf_level))
+  x     <- fit[[1L]]
+  stats <- fit[[3L]]
+  flags <- fit[[4L]]
+  m     <- stats[[1L]]
 
-  pred <- neutral_curve(p, N, m)
-  res  <- occ - pred
-  rss  <- sum(res ^ 2)
-  sst  <- sum((occ - mean(occ)) ^ 2)
-
-  if (!(rss > 0))
+  if (flags[[1L]])
+    warning(
+      'The residual sum of squares', what, ' has more than one minimum in m ',
+      'that fit equally well (within 1e-8); m is the best of them.', call. = FALSE )
+  if (flags[[2L]])
+    warning(
+      'The least-squares m', what, ' is at the edge of the search interval [',
+      format(NEUTRAL_M_RANGE[[1]]), ', ', format(NEUTRAL_M_RANGE[[2]]), ']: ',
+      'the fit keeps improving as m ', if (flags[[2L]] < 0) 'falls' else 'grows',
+      ', so m is not identifiable.', call. = FALSE )
+  if (flags[[3L]])
     warning(
       'The model fits every occurrence', what, ' exactly (every feature ',
       'that is in every sample is predicted to be), so m is not identifiable: ',
       'any larger m fits as well. Its interval is NA.', call. = FALSE )
-  if (!(sst > 0))
+  if (flags[[4L]])
     warning(
       'Every feature', what, ' has the same occurrence (', format(occ[[1]]),
       '), so R-squared is undefined (NA).', call. = FALSE )
@@ -562,35 +570,26 @@ neutral_fit <- function (p, occ, N, n, conf_level, what = '') {
       ', above 1: the occurrences are closer to random sampling than the ',
       'model allows (near-saturated data?).', call. = FALSE )
 
-  ci <- neutral_m_interval(p, occ, N, m, rss, conf_level)
-  band <- neutral_wilson(pred, n, conf_level)
-
-  partition <- neutral_partition(occ, band)
-
-  pred_b <- -expm1(N * log1p(-p))
-  pred_p <- -expm1(-N * p)
-
+  gof <- as.list(stats[5:16])
+  names(gof) <- paste0(c('r_squared', 'rmse', 'aic', 'bic'), rep(c('', '_binomial', '_poisson'), each = 4L))
   c(
     list(
-      predicted          = pred,
-      lower              = band$lower,
-      upper              = band$upper,
-      partition          = factor(partition, levels = c('above', 'neutral', 'below')),
-      predicted_binomial = pred_b,
-      predicted_poisson  = pred_p,
+      predicted          = x[, 1L],
+      lower              = x[, 2L],
+      upper              = x[, 3L],
+      partition          = factor(c('above', 'neutral', 'below')[fit[[2L]]], levels = c('above', 'neutral', 'below')),
+      predicted_binomial = x[, 4L],
+      predicted_poisson  = x[, 5L],
       m                  = m,
-      m_lower            = ci$lower,
-      m_upper            = ci$upper,
-      m_se               = ci$se,
+      m_lower            = stats[[2L]],
+      m_upper            = stats[[3L]],
+      m_se               = stats[[4L]],
       nm                 = N * m,
       n_individuals      = N,
       detection          = 1 / N,
       n_samples          = n ),
-    neutral_gof(res, sst, K, mu = FALSE, ''),
-    neutral_gof(occ - pred_b, sst, K, mu = TRUE, '_binomial'),
-    neutral_gof(occ - pred_p, sst, K, mu = TRUE, '_poisson') )
+    gof )
 }
-
 
 # Above or below the band by more than NEUTRAL_EDGE, else neutral: at
 # occurrence 1, the band's upper end is 1 to within rounding, and the strict
@@ -612,24 +611,6 @@ neutral_curve <- function (p, N, m) {
 }
 
 
-# R-squared, RMSE, AIC and BIC of residuals `r` (a Gaussian likelihood:
-# with mean 0 for the neutral model, whose parameters are m and the
-# variance; with a fitted mean for the binomial and Poisson models, whose
-# parameters are the mean and the variance; 2 in each case).
-neutral_gof <- function (r, sst, K, mu, suffix) {
-  ss <- sum(r ^ 2)
-  s2 <- if (mu) sum((r - mean(r)) ^ 2) / K else ss / K
-  ll <- if (s2 > 0) -K / 2 * (log(2 * pi * s2) + 1) else NA_real_
-  out <- list(
-    r_squared = if (sst > 0) 1 - ss / sst else NA_real_,
-    rmse      = if (K > 1) sqrt(ss / (K - 1)) else NA_real_,
-    aic       = -2 * ll + 2 * 2,
-    bic       = -2 * ll + 2 * log(K) )
-  names(out) <- paste0(names(out), suffix)
-  out
-}
-
-
 # The Wilson interval of a proportion `pred` among n trials (Wilson 1927),
 # as statsmodels' proportion_confint(method = 'wilson') and Hmisc's
 # binconf() give it. The lower end of x successes, (x + z^2/2 - z sqrt(S))
@@ -643,103 +624,6 @@ neutral_wilson <- function (pred, n, conf_level) {
   low <- function (x) x * x / (n * (x + z2 / 2 + z * sqrt(pmax(0, x * (n - x) / n) + z2 / 4)))
   x  <- pred * n
   list(lower = low(x), upper = 1 - low(n - x))
-}
-
-
-# The least-squares m: the best of a grid over log m, refined by Brent's
-# method around each of the grid's local minima, then polished by solving
-# for the zero of the gradient. Returns list(m).
-neutral_fit_m <- function (p, occ, N, what) {
-
-  rss <- function (u) sum((occ - neutral_curve(p, N, exp(u))) ^ 2)
-
-  lim  <- log(NEUTRAL_M_RANGE)
-  grid <- seq(lim[[1]], lim[[2]], length.out = 61L)
-  vals <- vapply(grid, rss, double(1))
-  L    <- length(grid)
-
-  # The grid's local minima (plateaus count once, at their first point).
-  is_min <- vapply(seq_len(L), function (i) {
-    v <- vals[[i]]
-    (i == 1L || v < vals[[i - 1L]]) && (i == L || v <= vals[[i + 1L]])
-  }, logical(1))
-  cand <- which(is_min)
-
-  opt <- lapply(cand, function (i) {
-    br <- grid[c(max(1L, i - 1L), min(L, i + 1L))]
-    u  <- la_optimize(rss, br[[1]], br[[2]], 1e-12)
-    ss <- rss(u)
-    if (vals[[i]] < ss) list(minimum = grid[[i]], objective = vals[[i]]) else list(minimum = u, objective = ss)
-  })
-  obj  <- vapply(opt, `[[`, double(1), 'objective')
-  best <- which.min(obj)
-  u    <- opt[[best]]$minimum
-  r0   <- obj[[best]]
-
-  # Another minimum, elsewhere, as good.
-  far <- abs(vapply(opt, `[[`, double(1), 'minimum') - u) > 1e-3
-  if (any(far & obj <= r0 + 1e-8 * max(r0, .Machine$double.xmin)))
-    warning(
-      'The residual sum of squares', what, ' has more than one minimum in m ',
-      'that fit equally well (within 1e-8); m is the best of them.', call. = FALSE )
-
-  if (u <= lim[[1]] + 1e-6 || u >= lim[[2]] - 1e-6) {
-    warning(
-      'The least-squares m', what, ' is at the edge of the search interval [',
-      format(NEUTRAL_M_RANGE[[1]]), ', ', format(NEUTRAL_M_RANGE[[2]]), ']: ',
-      'the fit keeps improving as m ', if (u < 0) 'falls' else 'grows',
-      ', so m is not identifiable.', call. = FALSE )
-    return (list(m = exp(u)))
-  }
-
-  # The gradient, d SS / d log m (up to a factor -2), with each feature's
-  # dF / d log m by central differences with Richardson extrapolation.
-  grad <- function (u) {
-    h  <- 1e-3
-    d1 <- (neutral_curve(p, N, exp(u + h))     - neutral_curve(p, N, exp(u - h)))     / (2 * h)
-    d2 <- (neutral_curve(p, N, exp(u + h / 2)) - neutral_curve(p, N, exp(u - h / 2))) / h
-    sum((occ - neutral_curve(p, N, exp(u))) * (4 * d2 - d1) / 3)
-  }
-  br <- u + c(-1e-3, 1e-3)
-  gb <- c(grad(br[[1]]), grad(br[[2]]))
-  if (all(is.finite(gb)) && gb[[1]] > 0 && gb[[2]] < 0) {
-    root <- la_uniroot(grad, br[[1]], br[[2]], 1e-15, gb[[1]], gb[[2]])
-    if (rss(root) <= r0 * (1 + 1e-12)) u <- root
-  }
-
-  list(m = exp(u))
-}
-
-
-# The profile interval for m: where (SS(m) - SS(m_hat)) / s2 reaches the
-# conf_level quantile of F(1, K - 1); and the delta method's standard
-# error, sqrt(s2 / sum((dF / dm)^2)). NA with fewer than 2 features or a
-# perfect fit.
-neutral_m_interval <- function (p, occ, N, m, rss, conf_level) {
-
-  K  <- length(p)
-  na <- list(lower = NA_real_, upper = NA_real_, se = NA_real_)
-  if (K < 2L || !(rss > 0)) return (na)
-
-  s2  <- rss / (K - 1)
-  cut <- core_qf(conf_level, 1, K - 1)
-  tau <- function (u) sum((occ - neutral_curve(p, N, exp(u))) ^ 2) / s2 - (K - 1) - cut
-
-  u   <- log(m)
-  lim <- log(NEUTRAL_M_RANGE)
-  end <- function (a, b, out) {
-    fa <- tau(a); fb <- tau(b)
-    if (!(fa * fb < 0)) return (out)
-    exp(la_uniroot(tau, a, b, 1e-13, fa, fb))
-  }
-  lower <- if (u > lim[[1]]) end(lim[[1]], u, 0)   else 0
-  upper <- if (u < lim[[2]]) end(u, lim[[2]], Inf) else Inf
-
-  h  <- 1e-4 * m
-  J  <- (neutral_curve(p, N, m + h) - neutral_curve(p, N, m - h)) / (2 * h)
-  se <- sqrt(s2 / sum(J ^ 2))
-
-  list(lower = lower, upper = upper, se = se)
 }
 
 

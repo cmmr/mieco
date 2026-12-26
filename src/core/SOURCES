@@ -22,10 +22,13 @@ call_ancombc.c
 call_beta.c
 call_clme.c
 call_clust.c
+call_core.c
 call_corncob.c
+call_curves.c
 call_da_tests.c
 call_deseq2.c
 call_dist_tests.c
+call_ecology.c
 call_edger.c
 call_fastancom.c
 call_lefse.c
@@ -38,12 +41,15 @@ call_maaslin.c
 call_mantel.c
 call_metagenomeseq.c
 call_mirkat.c
+call_neutral.c
 call_ord.c
 call_ord_model.c
 call_ord_pairs.c
+call_phylo.c
 call_power.c
 call_tables.c
 call_text.c
+call_trees.c
 call_varpart.c
 capda.c
 cca.c
@@ -86,6 +92,7 @@ distance_decay.c
 dmm.c
 dpcoa.c
 ebayes.c
+eco.c
 ecomatrix.c
 ecotree.c
 edger.c

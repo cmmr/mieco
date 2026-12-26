@@ -852,7 +852,7 @@ split_run <- function (env) {
     if (is.null(why)) c(run, list(n = n)) else split_error(why, n)
   })
   if (spec$main == 'test')    runs <- lapply(runs, split_untestable)
-  else if (isTRUE(spec$empty)) runs <- lapply(runs, split_empty)
+  else if (isTRUE(spec$empty)) runs <- lapply(runs, split_empty, main = spec$main)
   by   <- if (!is.null(src)) src$info$by
           else if (is.character(env$split) && length(env$split) == 1L && !is.null(scan$df) && env$split %in% names(scan$df)) env$split
   what <- if (is.null(by)) '`split`' else paste0("'", by, "'")
@@ -1169,8 +1169,10 @@ split_untestable <- function (run) {
 
 # A level's run whose table has no rows (its samples are empty, or too few to
 # start a curve): one without a result, for the same reason.
-split_empty <- function (run) {
-  if (is.null(run$fit) || nrow(as.data.frame(run$fit))) return (run)
+split_empty <- function (run, main) {
+  # (as.data.frame() of a result of several tables is the first with rows.)
+  tb <- if (is.data.frame(run$fit)) run$fit else unclass(run$fit)[[main]]
+  if (is.null(run$fit) || nrow(tb)) return (run)
   split_said_why(run, 'It has nothing to compute from.')
 }
 

@@ -566,6 +566,7 @@ static mi_node *label_node (const newick_t *nw, const newick_label_t *lab, size_
 
 mi_node *mi_tree_text_read (const char *text, size_t n, int underscores, const mi_source_t *src) {
 
+  if (n > INT_MAX && !src) mi_input_error(NULL, NULL, "Invalid Newick string: it is too large for a tree.");
   if (n > INT_MAX) mi_input_error(src->arg, NULL, "%s: the file \"%s\" is too large for a tree.", src->label, src->file);
   newick_t nw;
   newick_open_from(&nw, text, n, 1, src);

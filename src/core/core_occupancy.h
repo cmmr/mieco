@@ -8,6 +8,8 @@
 
 #include "mieco_core.h"
 
+// Each sample's total.
+void occupancy_depths(const ecomatrix_t *em, double *out);
 void occupancy_bc(const da_table_t *tab, const int *use, int n_thr, double *out);
 
 #endif

@@ -469,7 +469,7 @@ titan_run <- function (env) {
     z <- res$z[rows, , drop = FALSE]
     if (!is.null(grp_only)) z[!(res$grp[rows, , drop = FALSE] %in% grp_only)] <- 0
     z[is.na(z)] <- 0
-    colSums(z)
+    core_col_sums(z)
   }
   s1 <- zsum(use, 1L)
   s2 <- zsum(use, 2L)

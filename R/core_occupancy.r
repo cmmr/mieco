@@ -292,7 +292,7 @@ co_compute <- function (info, max_rank, rule, increase) {
   n_g <- st$n_samples
   np  <- matrix(st$n_present[, , 1L], G)                 # G x D
   occupancy <- colSums(np) / n
-  mean_ab   <- colSums(matrix(st$sum, G)) / n
+  mean_ab   <- core_col_sums(matrix(st$sum, G)) / n
 
   # The ranking: by Shade & Stopnisek's index over the groups that have
   # samples (summed in the groups' order, as the script's dplyr summarise()
@@ -301,7 +301,7 @@ co_compute <- function (info, max_rank, rule, increase) {
   if (info$grouped) {
     keep  <- n_g > 0L
     Fg    <- np[keep, , drop = FALSE] / n_g[keep]
-    index <- (colSums(Fg) + colSums(Fg == 1)) / (2 * sum(keep))
+    index <- (core_col_sums(Fg) + colSums(Fg == 1)) / (2 * sum(keep))
   }
   key  <- if (is.null(index)) occupancy else index
   ord  <- order(key, decreasing = TRUE, method = 'radix')
@@ -311,7 +311,7 @@ co_compute <- function (info, max_rank, rule, increase) {
   # Each feature's sum over the pairs of |x_i - x_j|: of the counts at
   # equal depth (the script's numerator, exact for whole counts), else of
   # relative abundances.
-  depth <- sample_totals(info$counts, info$margin)[use]
+  depth <- .Call(C_occupancy_depths, info$counts, info$margin)[use]
   equal <- all(depth == depth[[1]])
   if (!equal && max(depth) / min(depth) - 1 > 1e-9)
     warning(
@@ -324,8 +324,8 @@ co_compute <- function (info, max_rank, rule, increase) {
   pairs <- n * (n - 1) / 2
   denom <- 2 * pairs * (if (equal) depth[[1]] else 1)
 
-  bc    <- cumsum(d[ord[seq_len(K)]]) / denom
-  total <- sum(d) / denom
+  bc    <- core_cumsum(d[ord[seq_len(K)]]) / denom
+  total <- core_sum(d) / denom
   inc   <- c(NA_real_, bc[-1L] / bc[-K])
   pos   <- seq_len(K)
   fo    <- (bc - bc[[1]]) / pos - (bc[[K]] - bc) / (K - pos)

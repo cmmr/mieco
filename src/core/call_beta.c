@@ -9,7 +9,7 @@
 #include "call_tables.h"
 #include "beta_div.h"
 #include "unifrac.h"
-#include "assembly.h"
+#include "eco.h"
 
 
 //======================================================
@@ -88,12 +88,7 @@ static mi_node *unifrac_kernel (const mi_frame_t *f, int algorithm) {
 
 // bphylo_metric() (R/assembly_processes.r), up to its dist_result(): the mean
 // distance between the features of two samples (stat 0), or to the nearest one
-// (1). (assembly_dist() sets the class after the other attributes.)
-static int cmp_double (const void *a, const void *b) {
-  double x = *(const double *) a, y = *(const double *) b;
-  return (x > y) - (x < y);
-}
-
+// (1).
 static mi_node *bphylo_kernel (mi_frame_t *f, int stat, int weighted) {
 
   mi_check_arg(f, "clust");
@@ -104,29 +99,15 @@ static mi_node *bphylo_kernel (mi_frame_t *f, int stat, int weighted) {
   mi_check_arg(f, "pairs");
   mi_assert_numeric_counts(f);
   mi_taxa_t taxa;
-  mi_taxa_read(f, &taxa);
+  mi_taxa_read(f, 0, &taxa);
 
   asm_csr_t x;
   init_n_ptrs(20);
   assembly_table(mi_table_matrix(&f->counts, f->margin), &x);
 
-  // The pairs in order, each once.
-  double *at = f->pairs ? (double *) mi_alloc((size_t) f->n_pairs + 1, sizeof(double)) : NULL;
-  int     P  = 0;
-  for (int k = 0; k < f->n_pairs; k++) at[k] = f->pairs[k];
-  if (at) qsort(at, (size_t) f->n_pairs, sizeof(double), cmp_double);
-  for (int k = 0; k < f->n_pairs; k++) if (k == 0 || at[k] != at[P - 1]) at[P++] = at[k];
   asm_pairs_t pr;
-  assembly_pairs(at, P, x.n, &pr);
-
-  mi_node *d    = bare_dist(x.n);
-  mi_pool *pool = mi_result_pool();
-  const mi_node *ids = mi_table_names(&f->counts, f->margin);
-  mi_node_set_attr(pool, d, "Size",  mi_node_integer(pool, x.n));
-  if (ids) mi_node_set_attr(pool, d, "Labels", mi_result_node(ids));
-  mi_node_set_attr(pool, d, "Diag",  mi_node_logical(pool, 0));
-  mi_node_set_attr(pool, d, "Upper", mi_node_logical(pool, 0));
-  set_dist_class(d);
+  mi_pairs_read(f, x.n, &pr);
+  mi_node *d = mi_pairs_dist(x.n, mi_table_names(&f->counts, f->margin));
 
   // (Of the null model, which observed values have none of.)
   double *none = (double *) mi_alloc(d->n + 1, 2 * sizeof(double));

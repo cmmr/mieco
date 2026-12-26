@@ -31,4 +31,11 @@ mi_node *mi_named(mi_node *x, const mi_node *names);
 // are the arguments, or a string.
 mi_node *mi_philr(mi_frame_t *f, const mi_node *part_weights, const mi_node *ilr_weights);
 
+// .Call(C_rarefy, ...): the table with every sample of more than its `depth` (one,
+// or one per sample) drawn down to it; `drop`: without those of less. The samples'
+// totals; and say_auto_depth(), the depth chosen for them.
+mi_node *mi_rarefied(const mi_frame_t *f, const int *depth, int n_depth, int seed, int drop);
+double  *mi_sample_sums(const mi_frame_t *f);
+int      mi_auto_depth(mi_frame_t *f, const double *sums, int n);
+
 #endif

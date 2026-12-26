@@ -307,7 +307,7 @@ simper <- function (
     pv[avg == 0] <- NA_real_
 
     ord  <- order(avg, decreasing = TRUE)
-    tot  <- sum(avg)
+    tot  <- core_sum(avg)
     overall[[k]] <<- tot
 
     data.frame(
@@ -318,7 +318,7 @@ simper <- function (
       ratio      = avg[ord] / sd[ord],
       mean_a     = res$means[ord, combos[1, k]],
       mean_b     = res$means[ord, combos[2, k]],
-      cumsum     = cumsum(avg[ord]) / tot,
+      cumsum     = core_cumsum(avg[ord]) / tot,
       p_value    = pv[ord],
       p_adjusted = core_p_adjust(pv[ord], p_adjust),
       stringsAsFactors = FALSE )
