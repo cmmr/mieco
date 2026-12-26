@@ -21,6 +21,13 @@ expect_silent(write_result(1:3, file))   # In its place.
 expect_identical(read_result(file), 1:3)
 expect_identical(names(shannon(X)), names({ write_result(shannon(X), file); read_result(file) }))
 
+# A split result.
+meta <- data.frame(row.names = rownames(X), g = rep_len(c('a', 'b'), nrow(X)))
+by   <- alpha_ttest(shannon(X), rep_len(c('u', 'u', 'v', 'v'), nrow(X)), meta, split = 'g')
+write_result(by, file)
+expect_identical(read_result(file), by)
+write_result(shannon(X), file)
+
 # What is none.
 expect_error(write_result(ord), '`file` must be the name of a file.', class = 'mieco_input_error')
 expect_error(write_result(file = file), '`x` is required', class = 'mieco_input_error')
