@@ -4751,3 +4751,13 @@
   The models of a numeric covariate are fitted to the last digits: the log fold change of a
   feature with an outlying count could be 0.001 off.
 * `as.data.frame()` of a `zero_pattern()` result names its samples; they were numbered.
+* `clust = "pcoa"`, of every distance and association: samples at the same place on the first
+  axis keep their input order, and where no axis is the first, the one nearest to the input
+  order is taken: an association without edges, or distances that are all the same, stay as they
+  are. Rounding errors decided both, so that the order could differ between computers.
+  Other orders are the same as before.
+* `spiec_easi_mb()` and `spiec_easi_glasso()`: no edge is a rounding error. At the first
+  lambda, the largest correlation, nothing is linked (a pair could have a weight of 1e-17), and
+  nor are, by rounding, features with the same counts or in proportion, whose edges, and
+  so the stability of a network and the lambda chosen, differed between computers.
+  Of other tables, networks are the same, and weights to 1e-5.

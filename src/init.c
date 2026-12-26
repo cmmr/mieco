@@ -54,6 +54,7 @@ extern SEXP C_core_fprec(SEXP, SEXP);
 extern SEXP C_core_stats(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_core_test(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_core_dist(SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_core_clust_pcoa(SEXP, SEXP, SEXP);
 extern SEXP C_core_hclust(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_core_hclust_cut(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_core_hclust_cophenetic(SEXP, SEXP);
@@ -360,6 +361,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_core_stats", (DL_FUNC) &C_core_stats, 4},
   {"C_core_test", (DL_FUNC) &C_core_test, 4},
   {"C_core_dist", (DL_FUNC) &C_core_dist, 4},
+  {"C_core_clust_pcoa", (DL_FUNC) &C_core_clust_pcoa, 3},
   {"C_core_hclust", (DL_FUNC) &C_core_hclust, 4},
   {"C_core_hclust_cut", (DL_FUNC) &C_core_hclust_cut, 4},
   {"C_core_hclust_cophenetic", (DL_FUNC) &C_core_hclust_cophenetic, 2},

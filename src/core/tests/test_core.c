@@ -16,6 +16,7 @@
 #include "wilcoxon_values.h"
 #include "hclust.h"
 #include "clust.h"
+#include "spiec_easi.h"
 #include "hclust_values.h"
 #include "linalg.h"
 #include "feature_lm.h"
@@ -4316,7 +4317,7 @@ static void test_associations (void) {
     { "", "phi_s", "counts=$W;pseudocount=0.5", 39, 290.72034693319739 },
     { "", "sparcc", "counts=$W;n_draws=10;permutations=9;clust=complete;seed=4", 94, 581.59557094489719 },
     { "mb", "spiec_easi_mb", "counts=$W;n_subsamples=6", 100, 154.38812875295181 },
-    { "", "spiec_easi_glasso", "counts=$W;n_subsamples=6;clust=pcoa", 109, 312.8449188764086 },
+    { "", "spiec_easi_glasso", "counts=$W;n_subsamples=6;clust=pcoa", 109, 320.17825220974191 },
     { "sec", "secom_pearson", "counts=$W;bias_counts=$O;n_splits=4;n_thresholds=20", 177, 2727.3511080719363 },
     { "", "secom_spearman", "counts=$W;pseudocount=1", 337, 5337.0958785814482 },
     { "", "secom_dcor", "counts=$W;permutations=9", 136, 2279.9441755433377 },
@@ -4411,6 +4412,67 @@ static void test_associations (void) {
   mi_set_hooks(&others);
   mi_pool_free(copy);
   mi_pool_free(pool);
+}
+
+
+//======================================================
+// Orders and edges that rounding errors decided once
+// (plans/spiec_easi.md, "What rounding decided"): the
+// last bits of the input change neither.
+//======================================================
+
+// The order of clust = 'pcoa' for `n` points, distance `far` apart but for
+// those of one group (`group[i]`), `near`; `noise` changes the last bits.
+static int pcoa_order_is (int n, const int *group, double near, double far, const int *want) {
+  int ok = 1, ord[12];
+  for (int noise = 0; noise < 4; noise++) {
+    double d[66];
+    for (int i = 0, k = 0; i < n; i++) for (int j = i + 1; j < n; j++, k++)
+      d[k] = (group[i] && group[i] == group[j] ? near : far) * (1 + noise * DBL_EPSILON * ((k * 7 + noise) % 5 - 2));
+    clust_by_pcoa(d, n, 1, ord);
+    for (int i = 0; i < n; i++) if (ord[i] != want[i]) {
+      if (ok) fprintf(stderr, "clust_by_pcoa(), %d points, noise %d: point %d in place %d, not %d\n", n, noise, ord[i], i + 1, want[i]);
+      ok = 0;
+    }
+  }
+  return ok;
+}
+
+static void test_ties_inner (void) {
+
+  // No axis is the first: the one nearest to the input's order.
+  static const int none[9] = { 0 }, asis[9] = { 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+  static const int three[12] = { 1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3 }, by_three[12] = { 1, 4, 7, 10, 2, 5, 8, 11, 3, 6, 9, 12 };
+  CHECK(pcoa_order_is(9,  none,  1,   1, asis));
+  CHECK(pcoa_order_is(12, three, 0.2, 1, by_three));
+  // One, on which most points are at the same place: in the input's order.
+  static const int pair[12] = { 0, 0, 0, 1, 0, 0, 0, 1 }, near[12] = { 1, 2, 3, 5, 6, 7, 9, 10, 11, 12, 4, 8 }, apart[12] = { 8, 1, 2, 3, 5, 6, 7, 9, 10, 11, 12, 4 };
+  CHECK(pcoa_order_is(12, pair, 0.5, 1, near));
+  CHECK(pcoa_order_is(12, pair, 1.3, 1, apart));
+
+  // The path of lambdas starts at the largest correlation, not a bit below
+  // it, and there nothing is linked. Features 4 and 5 are the same, and 6 is
+  // like 1: at every lambda, an edge is of more than a rounding error.
+  enum { N = 14, D = 6, L = 12, P = D * (D - 1) / 2 };
+  for (int noise = 0; noise < 4; noise++) {
+    double Z[N * D], path[L], wt[P];
+    int    constant[D], nonconv[L], n_const;
+    for (int j = 0; j < D; j++) for (int i = 0; i < N; i++) Z[i + j * N] = ((i + 1) * (7 + 12 * (j == 4 ? 3 : j)) * 13 % 29) / 7.0;
+    for (int i = 0; i < N; i++) Z[i + 5 * N] = 3 * Z[i] * (1 + noise * DBL_EPSILON * ((i * 7 + noise) % 5 - 2));
+    double most = spiec_easi_lambda_max(N, D, Z, &n_const);
+    spiec_easi_path(most, 0.01, L, path);
+    CHECK(path[0] == most && path[L - 1] == most * 0.01);
+    for (int glasso = 0; glasso < 2; glasso++) for (int l = 1; l <= L; l++) {
+      int fitted = spiec_easi_fit(N, D, Z, path, l, glasso ? SE_GLASSO : SE_MB, 0, 1, 1000, 1e-4, wt, constant, nonconv, NULL, NULL), bad = 0;
+      for (int e = 0; e < P; e++) bad += wt[e] != 0 && (l == 1 || !(fabs(wt[e]) > 1e-12));
+      if (fitted != l || bad) { n_fail++; fprintf(stderr, "FAILED spiec_easi_fit(), %s, noise %d, lambda %d: %d edges of rounding errors\n", glasso ? "glasso" : "MB", noise, l, bad); }
+    }
+  }
+}
+
+static void test_ties (void) {
+  if (MI_GUARD()) test_ties_inner();
+  CHECK(mi_end() == MI_OK);
 }
 
 
@@ -4618,6 +4680,7 @@ int main (void) {
   test_eco();
   test_by_name();
   test_associations();
+  test_ties();
   test_plots();
   stop_thread_pool();
   if (n_fail) {
