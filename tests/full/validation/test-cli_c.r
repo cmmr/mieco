@@ -13,7 +13,10 @@ if (!nzchar(CLI_C)) exit_file('MIECO_CLI does not name the program in C')
 set.seed(20261225)
 dir <- tempfile('cli_c')
 dir.create(dir)
-fns   <- Filter(function (fn) 'counts' %in% names(cli_specs(fn)), native_functions())
+# (Those that the program says it runs, of all that are native.)
+fns   <- names(json_parse(paste(system2(CLI_C, 'schema', stdout = TRUE), collapse = '\n')))
+fns   <- Filter(function (fn) 'counts' %in% names(cli_specs(fn)), fns)
+expect_true(length(fns) > 80L)
 norms <- list_norms('id')
 
 for (round in 1:3) {

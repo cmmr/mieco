@@ -589,11 +589,18 @@ cli_result_read <- function (file, arg, open = cli_open(file, arg), value = TRUE
 # the study: one of a kind that it is for, or any where it takes no study or, as
 # counts, the file has none (`alone`).
 cli_takes <- function (x, wants, alone) {
+  if (!any(c('counts', 'metadata', 'tree') %in% wants)) return (TRUE)
   kind <- mieco_kind(x)
-  if ('counts' %in% wants) alone || any(c('table', 'batch') %in% kind) || inherits(x, 'dist') && 'dist' %in% wants || 'ord' %in% kind && 'ordination' %in% wants
-  else if ('metadata' %in% wants) 'types' %in% kind
-  else if ('tree' %in% wants) inherits(x, 'phylo')
-  else TRUE
+  fits <- c(
+    counts     = alone || any(c('table', 'batch') %in% kind),
+    metadata   = 'types' %in% kind,
+    tree       = inherits(x, 'phylo'),
+    dist       = inherits(x, 'dist'),
+    ordination = 'ord' %in% kind,
+    matrix     = is.matrix(x),
+    values     = is.atomic(x) && is.null(dim(x)) && !inherits(x, 'dist'),
+    result     = 'tree' %in% mieco_plots(x) )   # (Those of plot_tree(), beside trees.)
+  any(fits[intersect(wants, names(fits))])
 }
 
 

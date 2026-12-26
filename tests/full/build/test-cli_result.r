@@ -60,6 +60,10 @@ expect_error(seen(bc, 'bray'), '"bray" is a table of "sample" by "sample"', fixe
 takes <- function (x, wants, alone = FALSE) cli_takes(x, wants, alone)
 expect_true(takes(bc, 'dist') && takes(pc, 'counts') && !takes(bc, 'counts') && takes(bc, 'counts', TRUE) && takes(bc, c('counts', 'dist')))
 expect_true(!takes(bc, 'metadata') && takes(eval(SCHEMA_PROBES$enterotype, fx), 'metadata') && !takes(bc, 'tree') && takes(fx$tree, 'tree') && takes(1, 'values'))
+expect_true(takes(shannon(fx$counts), c('values', 'counts')) && !takes(shannon(fx$counts), 'counts') && takes(pcoa(bc), c('tree', 'matrix')) && !takes(bc, c('tree', 'result')))
+# (A LEfSe result of features with a taxonomy has a cladogram, for plot_tree().)
+clades <- suppressWarnings(lefse(fx$cz, 'grp', fx$meta, n_bootstraps = 5L, taxonomy = paste0('k__K;p__P', rep(1:3, 4), ';g__', colnames(fx$cz))))
+expect_true(takes(clades, c('tree', 'ordination', 'result')))
 
 trip(bc)
 expect_true(cli_result_read(to, 'x')$alone)
