@@ -69,11 +69,11 @@ def to_table(result):
 
 
 def write_table(table, path):
-    """{column: values} as tab-separated text, a missing value as nothing."""
+    """{column: values} as tab-separated text, as the command line writes it; a missing value is nothing."""
     with open(path, "w", encoding="utf-8", newline="") as f:
         write = csv.writer(f, delimiter="\t", lineterminator="\n")
         write.writerow(table)
-        write.writerows(["" if v is None or v != v else v for v in row] for row in zip(*table.values()))
+        write.writerows(["" if v is None or v != v else str(v).upper() if isinstance(v, (bool, np.bool_)) else v for v in row] for row in zip(*table.values()))
 
 
 # The columns by which a differential abundance table has several rows of a feature.
