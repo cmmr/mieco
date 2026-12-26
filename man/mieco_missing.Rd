@@ -15,7 +15,8 @@ One rule for every function that takes sample metadata (\code{groups},
 \item A variable is \emph{used} when the call names it: a column of \code{data} given
 as \code{groups}, \code{given}, \code{strata} and the like, every variable of
 \code{formula} that is a column of \code{data} (random effects such as
-\code{(1 | subject)} included), or values given directly, such as
+\code{(1 | subject)} included, and with a \code{.}, which stands for all the
+other columns, every column), or values given directly, such as
 \code{groups = meta$site}. Other columns of \code{data} don't matter, and
 neither do rows of \code{data} for samples that aren't in the input.
 Functions that take the columns of \code{data} without a \code{formula} use

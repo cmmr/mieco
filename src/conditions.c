@@ -52,6 +52,17 @@ NORET void mieco_not_native (const char *arg, const char *msg) {
   error("%s", msg);
 }                                         // # nocov end
 
+// mi_error() in a call by name: a plain error, with the user's call
+// (R/native_call.r).
+NORET void mieco_plain_error (const char *msg) {
+  SEXP ns   = PROTECT(R_FindNamespace(PROTECT(mkString("mieco"))));
+  SEXP smsg = PROTECT(text_or_null(msg));
+  SEXP call = PROTECT(lang2(install("native_stop"), smsg));
+  eval(call, ns);
+  UNPROTECT(4);                           // # nocov start
+  error("%s", msg);
+}                                         // # nocov end
+
 // mi_class_warning(): a warning of class `cls`, with the samples it is about.
 void mieco_class_warning (const char *cls, const char *const *samples, size_t n, const char *msg) {
   SEXP ns   = PROTECT(R_FindNamespace(PROTECT(mkString("mieco"))));

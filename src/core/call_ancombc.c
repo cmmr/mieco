@@ -118,7 +118,7 @@ static void read_bias (const mi_frame_t *first, const mi_da_input_t *in, const c
 typedef struct { const char *fn; mi_node *args, *result; } again_t;
 static void run_again (void *arg) { again_t *a = (again_t *) arg; a->result = mi_call(a->fn, a->args, mi_result_pool()); }
 
-static void sensitivity (const mi_frame_t *f, mi_node *out, const mi_da_model_t *m, const bias_t *bias, const double *pcs, int n_pcs, mi_names_t *stuck) {
+static void sensitivity (const mi_frame_t *f, mi_node *out, const mi_da_model_t *m, const bias_t *bias, const double *pcs, int n_pcs) {
 
   static const char *const PASSED[] = { "formula", "data", "max_iters", "tol", "alpha", "p_adjust", "var_quantile" };
   size_t   N = mi_node_get(out, "reject")->n;
@@ -150,41 +150,14 @@ static void sensitivity (const mi_frame_t *f, mi_node *out, const mi_da_model_t 
     int          status = mi_try(run_again, &a, &o);
     if (status == MI_ERROR)       mi_error("%s", o.error.text);
     if (status == MI_INPUT_ERROR) mi_raise(&o.error);
-    // The main fit has already warned about its design; which covariates' EMs
-    // stopped is said once.
-    for (const mi_said_t *s = o.said; s; s = s->next) {
-      if (s->is_message) mi_message(&s->message);
-      else if (s->warning.cls && strcmp(s->warning.cls, "mieco_not_converged") == 0)
-        for (size_t j = 0; j < s->warning.columns->n; j++) mi_names_add(stuck, s->warning.columns->v.s[j]);
-    }
+    // The main fit has already warned about its design.
+    for (const mi_said_t *s = o.said; s; s = s->next) if (s->is_message) mi_message(&s->message);
     const mi_node *was = mi_node_get(out, "reject"), *now = mi_node_get(a.result, "reject");
     for (size_t i = 0; i < N; i++) passed[i] &= was->v.i[i] == now->v.i[i];
     fits->v.list[k] = a.result;
   }
   add_passed(out, passed);
   mi_set(out, "sensitivity", mi_list(2, "pseudocounts", mi_dbls(pcs, n_pcs), "fits", fits));
-}
-
-// ancombc_stopped_warning(): one warning a call for the covariates whose EM
-// stopped before it converged, of the fit itself, and of the analysis's fits.
-static void stopped_warning (const char *what, const mi_names_t *stuck, const mi_names_t *sens, int max_iters, double tol) {
-  mi_names_t more = { NULL, 0, 0 };
-  for (int k = 0; k < sens->n; k++) if (mi_names_find(stuck, sens->s[k]) < 0) mi_names_add(&more, sens->s[k]);
-  const char *where = "";
-#define COVARIATES(x) mi_text("covariate%s %s", (x)->n > 1 ? "s" : "", mi_name_list((x)->s, (x)->n))
-  if (stuck->n) where = mi_text("for %s%s", COVARIATES(stuck), sens->n && !more.n ? " (in the sensitivity analysis too)" : "");
-  if (more.n)   where = mi_text("%s%sin the sensitivity analysis for %s", where, stuck->n ? ", and " : "", COVARIATES(&more));
-#undef COVARIATES
-  mi_names_t all = { NULL, 0, 0 };
-  for (int k = 0; k < stuck->n; k++) mi_names_add(&all, stuck->s[k]);
-  for (int k = 0; k < more.n; k++)   mi_names_add(&all, more.s[k]);
-  mi_condition_t c;
-  memset(&c, 0, sizeof(c));
-  c.cls     = "mieco_not_converged";
-  c.columns = mi_strings(all.s, all.n);
-  c.text    = mi_text("%s's EM stopped at `max_iters` = %d before it converged, %s. The bias can then be far from the one it was approaching, and `log_fc` and the "
-                      "p-values with it. Raise `max_iters` (10000 is usually enough), or raise `tol` (%s) to accept a less exact bias.", what, max_iters, where, mi_format(tol));
-  mi_warn(&c);
 }
 
 
@@ -289,7 +262,6 @@ static mi_node *fit (const char *fn, const mi_node *args, int v2) {
   o.mean      = doubles((size_t) D);
   o.bias      = doubles(3 * (size_t) P);
   o.n_iters   = ints((size_t) P);
-  o.converged = ints((size_t) P);
   o.n_used    = ints((size_t) P);
   o.theta     = doubles((size_t) n);
   init_n_ptrs(60);
@@ -298,8 +270,8 @@ static mi_node *fit (const char *fn, const mi_node *args, int v2) {
   if (msg) mi_error("%s", msg);
   free_all();
 
-  mi_names_t bad = { NULL, 0, 0 }, stuck = { NULL, 0, 0 }, sens_stuck = { NULL, 0, 0 };
-  for (int p = 0; p < P; p++) { if (!o.n_used[p]) mi_names_add(&bad, m.columns[p]); if (!o.converged[p]) mi_names_add(&stuck, m.columns[p]); }
+  mi_names_t bad = { NULL, 0, 0 };
+  for (int p = 0; p < P; p++) { if (!o.n_used[p]) mi_names_add(&bad, m.columns[p]); }
   if (bad.n)
     mi_input_error(NULL, NULL, "No estimable features remain for covariate %s. Consider a simpler model or a positive `pseudocount`.", mi_name_list(bad.s, bad.n));
 
@@ -393,8 +365,7 @@ static mi_node *fit (const char *fn, const mi_node *args, int v2) {
   SET("n_samples",    mi_int(n));
   mi_da_end(&f, out, "ancombc", NULL);
 
-  if (n_pcs) sensitivity(&f, out, &m, has_bias ? &bias : NULL, pcs, n_pcs, &sens_stuck);
-  if (stuck.n || sens_stuck.n) stopped_warning(what, &stuck, &sens_stuck, (int) iters, tol);
+  if (n_pcs) sensitivity(&f, out, &m, has_bias ? &bias : NULL, pcs, n_pcs);
   return out;
 }
 

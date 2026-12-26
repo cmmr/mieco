@@ -53,6 +53,7 @@ results <- suppressWarnings(suppressMessages(list(
   split_part = alpha_kruskal(X, 'g', replace(meta, 'g', list(replace(meta$g, 17:32, 'low'))), pairwise = TRUE, split = 'site'),
   split_none = alpha_kruskal(X, 'g', meta, split = 'site'),
   split_group = alpha_kruskal(X, 'g', cbind(meta, group = meta$site), pairwise = TRUE, split = 'group'),
+  split_letters = da_lm(tab, ~ g, cbind(meta, letters = meta$site), term = 'g', pairwise = TRUE, split = 'letters'),
   lost       = alpha_kruskal(X, 'g', meta, pairwise = TRUE, split = 'site')[1:4, ],
   shannon    = shannon(tab), dist = dm, ord = pcoa(dm) )))
 results$titled <- results$dunn
@@ -69,6 +70,13 @@ agree(x, order_by = 'median', decreasing = FALSE, alpha = 0.9)
 agree(x, order_by = c('mid', 'low'), alpha = 0.9)
 agree(x, order_by = c(high = 3, mid = NA, low = 1, ctrl = 1), alpha = 0.9)
 agree(x, order_by = factor('mid'))
+# A split column called as one of the table's own.
+for (nm in c('group', 'letters')) {
+  r <- pairwise_letters(results[[paste0('split_', nm)]])
+  expect_identical(names(r), c(paste0('split_', nm), if (nm == 'group') 'metric' else 'feature', 'group', 'letters'), info = nm)
+  expect_identical(sort(unique(r[[1L]])), sort(unique(as.character(meta$site))), info = nm)
+  expect_true(all(r$group %in% c('low', 'mid', 'high', 'ctrl')), info = nm)
+}
 expect_error(native_call('shannon', counts = results$split), 'is a split result', fixed = TRUE)
 
 # Lists of results.

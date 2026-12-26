@@ -4490,13 +4490,6 @@
   in the middle of it: scratch memory was used again after it had been
   released. Results of a run without that are unchanged.
 
-* `ancombc()` and `ancombc2()` warn when their EM algorithm stops at
-  `max_iters` before it has converged, which at the default of 100 (the
-  references') it does for most data. The bias can then be far from the one it
-  was approaching. There is one warning a call, of the new class
-  `mieco_not_converged` (`?mieco_conditions`), with the `covariates`. Raise
-  `max_iters` (`10000` is usually enough), or `tol`. Results are as before.
-
 * `metagenomeseq()`'s logistic regressions are now exactly those of R's
   `glm.fit()`, as metagenomeSeq's are. With `shrink_zero = TRUE` its prior
   moves by up to 2e-8, and fold changes and p-values by up to 4e-10; without
@@ -4579,6 +4572,48 @@
 * `mantel_regression()` takes a factor's level `NA` (from `addNA()`) as a
   category like any other. It gave missing distances, and an error about
   collinear terms.
+
+* `pairwise_letters()` of a result that is split by a column called `group` or
+  `letters` lost the groups (or the letters): their columns held the levels. The
+  split column is now `split_group` or `split_letters` there.
+
+* A `.` in a formula ("all the other columns") now counts for the rule of
+  missing metadata (`?mieco_missing`): samples with a missing value in any of
+  those columns are left out, with one warning, as for a column that is named.
+  Most functions stopped with "Missing values (NA) in `data` columns"; `alpha_lm()`
+  and `backward_select()` left the samples out, with a warning that had no class.
+
+* `alpha_lm()` and `backward_select()` are run by mieco's C core alone, as in
+  Python and on the command line, and no longer by R code of their own. Results,
+  errors, warnings and messages are the same, held to what the R code gave in
+  5,000 stored calls. `alpha_lm()` of 50 metrics takes 1 ms in place of 25, and
+  `backward_select()` of 10 metrics 10 ms in place of 215. An argument that fails
+  to evaluate stops with its own error, without base R's warnings of
+  "restarting interrupted promise evaluation" before it.
+
+* Fixed:
+  * `rarefy()` (and `qmp_rarefy()`) of a sample of more than 2147483647
+    observations gave rows of `NA` or numbers without meaning, and `rarefy()` of a
+    table with negative whole numbers too, unless `coverage` was given. Both are
+    input errors.
+  * `mieco rarefy --coverage 0.9` was refused as if `--depth` were given.
+  * `anosim()` with a group called "Between" stopped with "duplicate row.names".
+    The row of `ranks` for the distances between groups is then called "Between
+    groups"; it is "Between" otherwise, as before.
+  * `permanova()` with a term called "Residual" or "Total" (or "Conditional",
+    beside a `Condition()`) stopped in the same words of base R's. It now says which
+    column of `data` needs another name.
+  * `pairwise = TRUE` in the tests of distances, with groups such as "a", "a-b",
+    "b-c" and "c", whose pairs are "a-b-c" twice, stopped in base R's words after
+    testing every pair. It now stops before, and names the two pairs.
+  * `mirkat()` of a numeric outcome too large or too small to square (1e200,
+    1e-200) gave p = 0. The unit of an outcome now makes no difference. Other
+    results are the same to the last bit.
+* `alpha_clme()` warns, before it starts, when the ordered term is a number of more
+  than 10 different values, each of which it takes as a group: its bootstrap can
+  then take hours. The warning says how many groups there are, and how to say what
+  was meant.
+
 * Fixed in `assembly_processes()` and `icamp()`:
   * `assembly_processes()` with `taxa_dm` stopped when the table carried a tree of
     its own, which isn't used then; a matrix of one number is a threshold like any

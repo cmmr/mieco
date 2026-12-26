@@ -619,14 +619,21 @@ static int is_distances (const mi_node *v, int n) {
     (dim && dim->n == 2 && mi_is_numeric(v) && mi_int_of(dim, 0) == n && mi_int_of(dim, 1) == n && n > 1);
 }
 
-// The columns of `data` that a formula names.
+// The columns of `data` that a formula uses (formula_columns()): those that it
+// names, and with a `.` every other but its left side's.
 static void formula_columns (mi_scan_t *s, const char *text) {
   mi_formula_t     fo;
   mi_formula_err_t err;
   mi_names_t       names = { NULL, 0, 0 };
   if (!s->data.node || mi_formula_parse(text, &fo, &err)) return;
   if (fo.lhs) mi_expr_names(fo.lhs, &names);
-  mi_expr_names(fo.rhs, &names);
+  mi_names_t right = { NULL, 0, 0 };
+  mi_expr_names(fo.rhs, &right);
+  for (int k = 0; k < right.n; k++) mi_names_add(&names, right.s[k]);
+  if (mi_names_find(&right, ".") >= 0) for (size_t c = 0; c < s->data.node->n; c++) {
+    const char *nm = mi_data_name(s->data.node, (int) c);
+    if (nm) mi_names_add(&names, nm);
+  }
   for (int k = 0; k < names.n; k++) if (mi_data_column(s->data.node, names.s[k])) mi_names_add(&s->columns, names.s[k]);
 }
 

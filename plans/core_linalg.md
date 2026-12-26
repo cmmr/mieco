@@ -351,8 +351,11 @@ of 200 x 2,000 takes 0.12 s for 0.26.
 
 The owner's answers to the open decisions 1 and 2 below, and the quantiles.
 
-**`ancombc()` and `ancombc2()` warn when the EM stops at `max_iters`.** The
-defaults stay. One warning a call, class `mieco_not_converged` (new; fields
+**`ancombc()` and `ancombc2()` warn when the EM stops at `max_iters`.**
+*(Taken out on 2026-12-26, by the owner's decision, in R and the core: the default
+stays 100 and nothing is said, as in the references. `n_iters` and `max_iters` of
+the result show it, and the help says so. The kernel's output `converged`, and the
+class, are gone.)* The defaults stay. One warning a call, class `mieco_not_converged` (new; fields
 `covariates`, `max_iters`, `tol`), made by R from the kernel's new output
 `converged`: an EM that converges in its last iteration is not named. The fits
 of the sensitivity analysis give none of their own; their covariates are in

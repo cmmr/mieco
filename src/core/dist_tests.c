@@ -312,6 +312,19 @@ const char **dt_pair_names (const mi_factor_t *g) {
   int K = g->n_levels, k = 0;
   const char **s = (const char **) mi_alloc((size_t) K * (size_t) K / 2 + 1, sizeof(char *));
   for (int a = 0; a < K; a++) for (int b = a + 1; b < K; b++) s[k++] = mi_text("%s-%s", g->levels[a], g->levels[b]);
+
+  // Two may come out alike, of groups with a "-" in their names (pair_names()).
+  int *first;
+  if (mi_match_names(s, k, s, k, &first)) return s; // # nocov: no name is missing
+  for (int b = 0; b < k; b++) if (first[b] != b) {
+    const char *who[2];
+    for (int side = 0; side < 2; side++) {
+      int at = side ? b : first[b], a = 0;
+      while (at >= K - 1 - a) { at -= K - 1 - a; a++; }
+      who[side] = mi_text("'%s' with '%s'", g->levels[a], g->levels[a + 1 + at]);
+    }
+    mi_input_error("groups", NULL, "Two pairs of groups have the same name, \"%s\": %s, and %s. Give a group another name.", s[b], who[0], who[1]);
+  }
   return s;
 }
 

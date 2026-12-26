@@ -57,7 +57,8 @@
 #'   * the columns that tell the tests apart, if there are several:
 #'     `test` (the names of a list), `metric` (for tests of several alpha
 #'     diversity metrics), the variables `at` sets ([alpha_lm()],
-#'     [da_lm()]) and `feature` ([ancombc_pairwise()], [da_lm()]);
+#'     [da_lm()]), `feature` ([ancombc_pairwise()], [da_lm()]) and the
+#'     column that `split` named (`split_group` when it is called `group`);
 #'   * `group`: the group;
 #'   * `letters`: its letters.
 #'
@@ -256,9 +257,10 @@ cld_tests <- function (x, column, alpha) {
   # over the levels.
   if (is_mieco(x, 'split')) {
     info <- split_info(x)
+    by   <- split_column(info$column, c('group', 'letters'))  # The table has columns of its own by these names.
     out  <- lapply(which(info$levels$tested), function (i)
       lapply(cld_tests(split_fit(x, i), column, alpha), function (t) {
-        key     <- stats::setNames(data.frame(split_names(info)[[i]], stringsAsFactors = FALSE), info$column)
+        key     <- stats::setNames(data.frame(split_names(info)[[i]], stringsAsFactors = FALSE), by)
         t$keys  <- if (is.null(t$keys)) key else cbind(key, t$keys)
         t$label <- cld_label(t$keys)
         t

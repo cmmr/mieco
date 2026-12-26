@@ -517,11 +517,14 @@ static void read_tests (cld_tests_t *all, const mi_node *x, const char *column, 
       mi_input_error("x", NULL, "`x` has lost its `split` attribute: use the result as returned.");
     const mi_node *levels = mi_node_get(info, "levels"), *tested = mi_node_get(levels, "tested");
     const char *const *name = column_text(levels->v.list[0]);
+    // (The table has columns "group" and "letters" of its own.)
+    const char *by = mi_node_get(info, "column")->v.s[0];
+    if (strcmp(by, "group") == 0 || strcmp(by, "letters") == 0) by = mi_text("split_%s", by);
     for (size_t l = 0; l < tested->n; l++) {
       if (tested->v.i[l] != 1) continue;
       first = all->n;
       read_tests(all, split_fit(x, info, name[l]), column, alpha);
-      for (int k = first; k < all->n; k++) key_before(&all->t[k], mi_node_get(info, "column")->v.s[0], mi_string(name[l]));
+      for (int k = first; k < all->n; k++) key_before(&all->t[k], by, mi_string(name[l]));
     }
     return;
   }

@@ -365,7 +365,7 @@ permdisp <- function (
   if (pairwise && ng >= 2) {
 
     combos <- utils::combn(ng, 2)
-    labs   <- paste(levels(grp_f)[combos[1, ]], levels(grp_f)[combos[2, ]], sep = '-')
+    labs   <- pair_names(levels(grp_f), combos)
 
     t_obs <- apply(combos, 2, function (uv) {
       x <- z[grp == uv[[1]] - 1L]

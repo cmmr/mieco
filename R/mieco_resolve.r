@@ -1430,7 +1430,7 @@ split_outlook <- function (fn, st, info) {
   # The variables of the call, for samples without a value.
   cols <- function (nm) {
     a <- st$value(nm)
-    if (grepl('formula$', nm) && is.character(a)) a <- tryCatch(all.vars(stats::as.formula(a, env = baseenv())), error = function (e) NULL)
+    if (grepl('formula$', nm) && is.character(a)) a <- tryCatch(formula_columns(stats::as.formula(a, env = baseenv()), names(info$columns)), error = function (e) NULL)
     if (is.character(a)) a[a %in% names(info$columns)]
   }
   if (!is.null(v)) {

@@ -157,6 +157,15 @@ for (x in intersect(names(turned), kinds)) agree('rarefy', depths[if (old) setdi
 agree('rarefy', each('coverage', list(0.5, 0.9, 0.99, 1, 0, 1.1, NA, 'a', 1:2, NULL, matrix(0.5))), counts = X, warn = TRUE)
 agree('rarefy', each('coverage', list(0.5, NULL)), counts = X, depth = 10)
 agree('rarefy', each('coverage', list(0.9)), counts = tables$negative)
+agree('rarefy', depths[some], counts = tables$negative)
+agree('qmp_rarefy', each('counts', list(X * 1e8, unname(X) * 1e8)), load = 1:n)
+# A library larger than an integer: an error, whatever the depth.
+huge <- list(all = X * 1e8, one = replace(X + 0, 3L, 2^31), bare = unname(X) * 1e8, most = replace(X * 0 + 1, 3L, 2^31 - 7), turned = t(X) * 1e8)
+if (!is.null(tables$dgC)) huge$dgC <- tables$dgC * 1e8
+for (more in list(list(), list(depth = 30), list(depth = 30, times = 2), list(coverage = 0.5), list(margin = 2L)))
+  agree('rarefy', lapply(each('counts', huge[setdiff(names(huge), if (is.null(more$depth)) 'most')]), c, more), info = names(more))
+expect_error(rarefy(huge$all, 30), "A sample of more than 2147483647 observations can't be rarefied: ", class = 'mieco_input_error')
+expect_error(rarefy(tables$negative, 30), '`counts` must not contain negative values.', class = 'mieco_input_error')
 agree('rarefy', each('coverage', list(0.5, 0.99)), counts = X[1L, , drop = FALSE], warn = TRUE)
 agree('rarefy', each('times', list(1, 3L, 0, 1.5, NA, 'a', NULL, 1:2, Inf)), counts = X)
 for (seed in c(2^31 - 1, 2^31 - 2, -7)) agree('rarefy', each('counts', tables[intersect(c('ints', 'dgC', 'dgT', 'slam', 'extra'), names(tables))]), seed = seed, times = 3, depth = 40)
@@ -296,5 +305,3 @@ expect_error(native_call('replace_zeros', counts = X, method = 'mult', frac = 0.
 # that depends on its version.
 expect_error(filter_features(), 'argument "counts" is missing, with no default', fixed = TRUE)
 expect_error(native_call('filter_features'), 'argument "counts" is missing, with no default', fixed = TRUE)
-# A library too large for an integer: R takes the depth as NA.
-expect_error(native_call('rarefy', counts = matrix(3e9, 2, 2)), 'give `depth`', class = 'mieco_input_error')

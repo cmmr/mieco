@@ -69,6 +69,13 @@ static mi_node *run_anosim (const mi_node *args) {
   // The mean rank of each class.
   const char **names = (const char **) mi_alloc((size_t) K + 1, sizeof(char *));
   names[0] = "Between";
+  // ("Between groups" where a group is called "Between".)
+  for (int j = 0; j < 1000; j++) {
+    int taken = 0;
+    for (int k = 0; k < K; k++) taken |= strcmp(g.levels[k], names[0]) == 0;
+    if (!taken) break;
+    names[0] = j ? mi_text("Between groups.%d", j) : "Between groups";
+  }
   pairs[0] = M - within;
   mean[0]  = (M * (M + 1) - sw[0]) / 2 / pairs[0];
   for (int k = 0; k < K; k++) { names[k + 1] = g.levels[k]; mean[k + 1] = pairs[k + 1] > 0 ? gsw[k] / 2 / pairs[k + 1] : MI_NA_REAL; }
@@ -625,6 +632,19 @@ static mi_node *run_permanova (const mi_node *args) {
       scope[S] = k;
       mi_design_basis(less, n, p, &cond, &set[S++]);
     }
+  }
+
+  // The table has rows of its own.
+  static const char *const OWN[] = { "Conditional", "Residual", "Total" };
+  for (int o = rz ? 0 : 1; o < 3 && rank; o++) {
+    int taken = 0;
+    for (int k = 0; k < T && by == TERMS; k++)       taken |= strcmp(des.terms.terms[k].label, OWN[o]) == 0;
+    for (int s = 1; s < S && by == MARGIN; s++)      taken |= strcmp(des.terms.terms[scope[s]].label, OWN[o]) == 0;
+    for (int j = 0; j < rank && by == ONEDF; j++)    taken |= strcmp(des.x.columns[set[0].keep[j]], OWN[o]) == 0;
+    if (!taken) continue;
+    mi_condition_t c = { mi_text("A term of the model is called \"%s\", as a row of the result's own is. Give the column of `data` another name.", OWN[o]),
+                         NULL, "data", NULL, mi_node_string(NULL, OWN[o]), 0, 0 };
+    mi_raise(&c);
   }
 
   //--------------------------------------------------------

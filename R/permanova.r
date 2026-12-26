@@ -444,6 +444,15 @@ permanova <- function (
   }
 
 
+  # The table has rows of its own.
+  own   <- c(if (rz > 0) 'Conditional', 'Residual', 'Total')
+  taken <- intersect(own, if (full$rank > 0) switch(by, terms = des$term_labels, margin = scope, onedf = colnames(full$cols)))
+  if (length(taken))
+    stop_input(
+      'A term of the model is called "', taken[[1L]], '", as a row of the result\'s own is. Give the column of ',
+      '`data` another name.', arg = 'data', columns = taken[[1L]] )
+
+
   #--------------------------------------------------------
   # Sums of squares for the identity and each permutation.
   # One factor: the fast within-group path.

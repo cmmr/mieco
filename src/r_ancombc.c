@@ -49,14 +49,13 @@
 //   n_missing  D integer, or NULL.
 //   bias       P x 3: delta_em, delta_wls, var_delta.
 //   n_iters    P integer: EM iterations.
-//   converged  P logical: FALSE where the EM stopped at max_iters.
 //   n_used     P integer: features in each covariate's EM.
 //   theta      n sampling fractions (ANCOM-BC2), else NULL.
 //   rss        D residual sums of squares of the fit whose variances
 //              these are (NaN for failed fits).
 //   mean       D mean clr values (rclr with missing values).
-// With bias_counts, bias, n_iters, converged, n_used and theta are of its
-// fit, the rest of counts'; when a covariate has no features for its EM (n_used
+// With bias_counts, bias, n_iters, n_used and theta are of its fit, the
+// rest of counts'; when a covariate has no features for its EM (n_used
 // 0), the rest are NULL.
 //======================================================
 SEXP C_ancombc(
@@ -89,7 +88,6 @@ SEXP C_ancombc(
   SEXP sexp_mclr  = PROTECT(allocVector(REALSXP, D));
   SEXP sexp_bias  = PROTECT(allocMatrix(REALSXP, P, 3));
   SEXP sexp_iters = PROTECT(allocVector(INTSXP, P));
-  SEXP sexp_conv  = PROTECT(allocVector(LGLSXP, P));
   SEXP sexp_used  = PROTECT(allocVector(INTSXP, P));
   SEXP sexp_theta = PROTECT(allocVector(REALSXP, n));
 
@@ -102,7 +100,6 @@ SEXP C_ancombc(
   out.mean    = REAL(sexp_mclr);
   out.bias    = REAL(sexp_bias);
   out.n_iters = INTEGER(sexp_iters);
-  out.converged = LOGICAL(sexp_conv);
   out.n_used  = INTEGER(sexp_used);
   out.theta   = REAL(sexp_theta);
 
@@ -139,21 +136,21 @@ SEXP C_ancombc(
 
   const char *nms[] = {
     "beta", "var", "vcov", "valid", "rank", "n_missing", "bias", "n_iters",
-    "converged", "n_used", "theta", "rss", "mean" };
+    "n_used", "theta", "rss", "mean" };
   SEXP vals[] = {
     sexp_beta, sexp_var, sexp_cov, sexp_valid, sexp_rank, sexp_nmiss,
-    sexp_bias, sexp_iters, sexp_conv, sexp_used, sexp_theta, sexp_rss, sexp_mclr };
+    sexp_bias, sexp_iters, sexp_used, sexp_theta, sexp_rss, sexp_mclr };
 
-  SEXP result = PROTECT(allocVector(VECSXP, 13));
-  SEXP names  = PROTECT(allocVector(STRSXP, 13));
-  for (int i = 0; i < 13; i++) {
+  SEXP result = PROTECT(allocVector(VECSXP, 12));
+  SEXP names  = PROTECT(allocVector(STRSXP, 12));
+  for (int i = 0; i < 12; i++) {
     SET_VECTOR_ELT(result, i, vals[i]);
     SET_STRING_ELT(names, i, mkChar(nms[i]));
   }
   setAttrib(result, R_NamesSymbol, names);
 
   free_all();
-  UNPROTECT(15);
+  UNPROTECT(14);
   return result;
 }
 

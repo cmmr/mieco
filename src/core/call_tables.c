@@ -482,11 +482,26 @@ int mi_auto_depth (mi_frame_t *f, const double *sums, int n) {
 double *mi_sample_sums (const mi_frame_t *f) {
   int     ns = mi_n_samples(f);
   double *sums = (double *) mi_alloc((size_t) ns + 1, sizeof(double));
+  cells_t c;
+  if (f->counts.form != MI_TABLE_DENSE) read_cells(mi_frame_value(f, "counts"), &c);   // (An error if it is damaged.)
   init_n_ptrs(10);
   ecomatrix_t *em = mi_table_matrix(&f->counts, f->margin);
   for (int s = 0; s < ns; s++) sums[s] = mi_sum(em->val_vec + em->pos_vec[s], (size_t) (em->pos_vec[s + 1] - em->pos_vec[s]), 0);
   free_all();
   return sums;
+}
+
+// rarefy_sizes(): the kernel numbers a sample's observations by integers.
+static void rarefy_sizes (const mi_frame_t *f, const double *sums) {
+  const mi_node *names = mi_table_names(&f->counts, f->margin);
+  int ns = mi_n_samples(f), m = 0, *at = ints((size_t) ns);
+  for (int s = 0; s < ns; s++) if (sums[s] > INT_MAX) at[m++] = s;
+  if (!m) return;
+  mi_node *who = mi_node_new(NULL, names ? MI_T_STRING : MI_T_INTEGER, (size_t) m);
+  for (int k = 0; k < m; k++) if (names) who->v.s[k] = names->v.s[at[k]]; else who->v.i[k] = at[k] + 1;
+  mi_condition_t c = { mi_text("A sample of more than %d observations can't be rarefied: %s. Are these counts of reads?", INT_MAX, mi_whose(at, m, names)),
+                       NULL, "counts", who, NULL, 0, 0 };
+  mi_raise(&c);
 }
 
 static mi_node *run_rarefy (const mi_node *args) {
@@ -501,11 +516,13 @@ static mi_node *run_rarefy (const mi_node *args) {
   int ns = mi_n_samples(&f), n_depth = 1, chosen = mi_is_auto(want), covered = cover->type != MI_T_NULL;
   int drop = mi_frame_value(&f, "drop")->v.i[0], warn = mi_frame_value(&f, "warn")->v.i[0], *depth = ints((size_t) ns);
   if (covered && !chosen) mi_input_error(NULL, NULL, "Give `depth` or `coverage`, not both.");
+  if (mi_any_negative(&f)) mi_input_error("counts", NULL, "`counts` must not contain negative values.");
+  const double *sums = mi_sample_sums(&f);
+  rarefy_sizes(&f, sums);
 
   if (covered) {
     double cov;
     mi_one_number(cover, &cov);
-    if (mi_any_negative(&f)) mi_input_error("counts", NULL, "`counts` must not contain negative values.");
     init_n_ptrs(10);
     coverage_depth(mi_table_matrix(&f.counts, f.margin), cov, f.cpus, depth);
     free_all();
@@ -516,7 +533,6 @@ static mi_node *run_rarefy (const mi_node *args) {
     n_depth = (int) want->n;
     memcpy(depth, mi_integers(want), want->n * sizeof(int));
   }
-  const double *sums = (chosen && !covered) || warn ? mi_sample_sums(&f) : NULL;
   if (chosen && !covered) depth[0] = mi_auto_depth(&f, sums, ns);
   if (warn) {
     const char *action = drop ? "dropped" : "returned unrarefied";
@@ -653,6 +669,7 @@ static mi_node *run_qmp_rarefy (const mi_node *args) {
   mi_assert_integer_counts(&f);
   const double *totals = mi_sample_sums(&f);
   none_empty(&f, totals);
+  rarefy_sizes(&f, totals);
 
   // The reads to keep of each sample: as many per unit of its load as the
   // sample with the fewest has. A hair below a whole number is that number.

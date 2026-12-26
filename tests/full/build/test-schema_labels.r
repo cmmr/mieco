@@ -17,7 +17,7 @@
   err  <- function (expr) tryCatch({ expr; NA_character_ }, error = function (e) conditionMessage(e))
   msgs <- function (r) vapply(r$problems, `[[`, '', 'message')
   expect_identical(err(mieco_check('rarefy', list(depth = 10, coverage = 0.9))),
-                   "`coverage` can't be given when `depth` is given.")
+                   "`coverage` can't be given when `depth` is given and `depth` is not \"auto\".")
   expect_identical(err(mieco_check('decontam', list(norm = 'clr'))),
                    "`norm` must be one of: none, percent, not \"clr\".")
   expect_identical(err(mieco_check('pcoa', list(foo = 1))), "`pcoa()` has no argument `foo`.")
@@ -97,7 +97,7 @@
                "Normalization can't be CLR when Transform is Log.", fixed = TRUE, class = 'mieco_input_error')
   expect_identical(err(mieco_check('pcoa', list(n_axes = 0), labels = labs)), "Axes must be at least 1.")
   expect_identical(err(mieco_check('rarefy', list(depth = 10, coverage = 0.9), labels = labs)),
-                   "Coverage can't be given when Depth is given.")
+                   "Coverage can't be given when Depth is given and Depth is not \"auto\".")
   expect_identical(err(mieco_check('decontam', list(norm = 'clr'), labels = labs)),
                    "Normalization must be one of: None, Percent, not \"clr\".")
   w <- mieco_resolve('alpha_test', list(test = 'alpha_wilcoxon', groups = 'treatment'), meta, labels = labs)
@@ -115,7 +115,7 @@
                    "PCoA takes no `groups`: it has no model of the samples.")
   # An argument without a label keeps R's name.
   expect_identical(err(mieco_check('rarefy', list(depth = 10, coverage = 0.9), labels = list(depth = 'Depth'))),
-                   "`coverage` can't be given when Depth is given.")
+                   "`coverage` can't be given when Depth is given and Depth is not \"auto\".")
   # labels = list(): R's names for the arguments, the registries' for
   # their choices.
   expect_identical(mieco_resolve('varpart', list(chisquare = TRUE), labels = list())$choices$norm$hellinger,
