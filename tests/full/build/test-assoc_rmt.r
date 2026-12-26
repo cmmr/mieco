@@ -1,3 +1,5 @@
+# The kernels as the function calls them (src/core/assoc_rmt.c).
+rmt_spacings <- function (ev, unfold) .Call(C_rmt_spacings, as.double(ev), unfold == 'gaussian')
 # (Build tier. The validation tier's tests/full/validation/test-assoc_rmt.r has the rest.)
 
 #test_that("assoc_rmt", {
@@ -97,11 +99,12 @@
   s  <- rmt_spacings(ev, 'spline')
   n  <- length(s)
   K  <- max(2, min(ceiling(2 * n^0.4), floor(n / 5)))
-  for (q in list(function (u) -log(1 - u), function (u) sqrt(-4 * log(1 - u) / pi))) {
+  for (goe in c(FALSE, TRUE)) {
+    q  <- if (goe) function (u) sqrt(-4 * log(1 - u) / pi) else function (u) -log(1 - u)
     br <- c(0, q((1:(K - 1)) / K), Inf)
     o  <- table(cut(s, br, right = FALSE))
     ct <- suppressWarnings(stats::chisq.test(as.vector(o), p = rep(1 / K, K)))
-    expect_equal(rmt_chisq(s, q), c(unname(ct$statistic), K - 1, ct$p.value), tolerance = 1e-12)
+    expect_equal(.Call(C_rmt_chisq, s, goe), c(unname(ct$statistic), K - 1, ct$p.value), tolerance = 1e-12)
   }
 
   # Equal eigenvalues at the spline's points make one point each; all

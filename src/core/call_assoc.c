@@ -68,6 +68,17 @@ void mi_stop (const char *fmt, ...) {
 }
 
 
+void mi_outcome_raise (const mi_outcome_t *o) {
+  if (!o->error.cls && o->status == MI_INPUT_ERROR && !o->error.samples) mi_input_error(o->error.arg, NULL, "%s", o->error.text);
+  if (!o->error.cls && o->status != MI_INPUT_ERROR) mi_error("%s", o->error.text);
+  mi_raise(&o->error);
+}
+
+void mi_outcome_say (const mi_outcome_t *o) {
+  for (mi_said_t *w = o->said; w; w = w->next) if (w->is_message) mi_message(&w->message); else mi_warn(&w->warning);
+}
+
+
 //======================================================
 // The methods (FEATURE_ASSOCS), and their results.
 //======================================================

@@ -1,3 +1,9 @@
+# The kernel, given the clusters (src/core/network_analyze.c).
+network_roles <- function (n, from, to, w, cluster, cutoffs) {
+  res <- .Call(C_network_roles, as.integer(from - 1L), as.integer(to - 1L), as.double(w), as.integer(cluster), cutoffs)
+  res$role <- factor(NETWORK_ROLES[replace(res$role, res$role == 0L, NA)], levels = NETWORK_ROLES)
+  res
+}
 # (Build tier. The validation tier's tests/full/validation/test-network_roles.r has the rest.)
 
 #test_that("network roles", {

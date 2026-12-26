@@ -35,6 +35,7 @@ enum {
   MI_DEF_CHOICES,   // c("all", "level"): several, the first of them the default
   MI_DEF_SEQ,       // seq(0.1, 0.9, 0.05)
   MI_DEF_TWO,       // c(0.05, 0.95)
+  MI_DEF_LIST,      // list()
   MI_DEF_CPUS       // n_cpus()
 };
 
@@ -55,6 +56,7 @@ typedef struct {
 #define MI_ARG_CHOICES(name, s) { name, MI_DEF_CHOICES, 0, s, 0, 0 }
 #define MI_ARG_SEQ(name, from, to, by) { name, MI_DEF_SEQ, from, NULL, to, by }
 #define MI_ARG_TWO(name, a, b) { name, MI_DEF_TWO, a, NULL, b, 0 }
+#define MI_ARG_LIST(name)     { name, MI_DEF_LIST,    0, NULL, 0, 0 }
 #define MI_ARG_CPUS           { "cpus", MI_DEF_CPUS,  0, NULL, 0, 0 }
 #define MI_ARGS_END           { NULL, 0, 0, NULL, 0, 0 }
 

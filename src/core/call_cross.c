@@ -50,11 +50,9 @@ static void check_as (mi_frame_t *g, const char *name, const char *arg) {
     const char *at = strstr(o.error.text, "`counts`");
     if (at) o.error.text = mi_text("%.*s`%s`%s", (int) (at - o.error.text), o.error.text, arg, at + 8);
     if (o.error.arg && strcmp(o.error.arg, "counts") == 0) o.error.arg = arg;
-    if (!o.error.cls && o.status == MI_INPUT_ERROR) mi_input_error(o.error.arg, NULL, "%s", o.error.text);
-    if (!o.error.cls) mi_error("%s", o.error.text);
-    mi_raise(&o.error);
+    mi_outcome_raise(&o);
   }
-  for (mi_said_t *w = o.said; w; w = w->next) if (w->is_message) mi_message(&w->message); else mi_warn(&w->warning);
+  mi_outcome_say(&o);
 }
 
 void mi_cross_x (mi_frame_t *f, const char *arg, mi_cross_x_t *x) {

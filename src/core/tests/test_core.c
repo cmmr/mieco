@@ -3474,6 +3474,20 @@ static void test_associations (void) {
     { "", "cross_assoc", "x=$W;y=$O;method=kendall;norm=none;y_norm=clr", 164, 1776.1733512781279 },
     { "", "halla", "x=$W;y=$O;alpha=0.5", 241, 2450.6860407010431 },
     { "", "halla", "x=$W;y=$O;alpha=0.5;rank_by=average;linkage=single;method=pearson", 241, 2444.0296774334183 },
+    { "net", "assoc_network", "x=@sp;threshold=0.2;hubs=degree,closeness;hub_quantile=0.5", 311, 2630.9694385182279 },
+    { "nt2", "assoc_network", "x=@pe;threshold=0.2;weighted_degree=TRUE;sign=unsigned", 311, 2639.9011000831301 },
+    { "sp2", "assoc_spearman", "counts=$W;norm=none", 76, 157.03771353107294 },
+    { "nt3", "assoc_network", "x=@sp2;threshold=0.2", 262, 1888.300964131065 },
+    { "", "assoc_network_compare", "x=@net;y=@nt3;permutations=99", 600, 7060.6670449226613 },
+    { "", "assoc_network_compare", "x=@net;y=@nt3;permutations=9;counts=$W;groups=batch;data=$M", 683, 6952.2974290454194 },
+    { "", "assoc_network_diff", "x=@sp;y=@sp2", 250, 2801.6490214119744 },
+    { "", "assoc_network_random", "net=@net;n_random=10", 71, 620.45744699977115 },
+    { "", "assoc_network_random", "net=@net;n_random=10;model=gnm", 69, 481.54602915994172 },
+    { "", "assoc_network_robustness", "net=@net;counts=$W;n_draws=5", 282, 1546.5275281342342 },
+    { "", "assoc_network_robustness", "net=@net;weighted=FALSE;removal=keystone", 144, 1502.6006205875858 },
+    { "", "assoc_network_vulnerability", "net=@nt2;lengths=distance", 20, 171.13796788611768 },
+    { "", "assoc_cohesion", "counts=$W;n_draws=5;split=batch;data=$M", 330, 3687.123461162108 },
+    { "", "assoc_cohesion", "counts=$W;x=@sp;null_model=row_shuffle", 99, 1345.7767896585992 },
     { NULL, NULL, NULL, 0, 0 }
   };
   mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };

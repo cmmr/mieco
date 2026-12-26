@@ -146,6 +146,10 @@ extern SEXP C_mgs_density_mode(SEXP);
 extern SEXP C_lda_loo(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_log_ratio(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_log_ratio_coords(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_rmt_spacings(SEXP, SEXP);
+extern SEXP C_rmt_chisq(SEXP, SEXP);
+extern SEXP C_network_analyze(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_network_roles(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_cross_assoc(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_halla_linkage(SEXP, SEXP, SEXP);
 extern SEXP C_halla_pairwise(SEXP, SEXP, SEXP, SEXP);
@@ -440,6 +444,10 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_lda_loo",   (DL_FUNC) &C_lda_loo,   5},
   {"C_log_ratio", (DL_FUNC) &C_log_ratio, 5},
   {"C_log_ratio_coords", (DL_FUNC) &C_log_ratio_coords, 6},
+  {"C_rmt_spacings", (DL_FUNC) &C_rmt_spacings, 2},
+  {"C_rmt_chisq", (DL_FUNC) &C_rmt_chisq, 2},
+  {"C_network_analyze", (DL_FUNC) &C_network_analyze, 11},
+  {"C_network_roles", (DL_FUNC) &C_network_roles, 5},
   {"C_cross_assoc", (DL_FUNC) &C_cross_assoc, 11},
   {"C_halla_linkage",  (DL_FUNC) &C_halla_linkage,  3},
   {"C_halla_pairwise", (DL_FUNC) &C_halla_pairwise, 4},

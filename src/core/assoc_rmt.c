@@ -10,7 +10,9 @@
 // values below t (and the zeros) set to 0 and 1 on the diagonal, over the
 // features with at least one value left off the diagonal, and its
 // eigenvalues (lz_sym_eigenvalues(), lanczos.c: dense, O(k^3) for k
-// features). The unfolding and the tests of the spacings are done in R.
+// features). The unfolding and the tests of the
+// spacings are below: rmt_spacings() and rmt_chisq(), ported from mieco's own R
+// code (MIT, the owner's), R/assoc_rmt.r, which calls them now.
 //
 // Threads: one task per cutoff, each writing its own result vector, so
 // results are identical for any number of threads.
@@ -18,10 +20,14 @@
 // Luo, F., Yang, Y., Zhong, J., et al. (2007). Constructing gene
 //   co-expression networks and predicting functions of unknown genes by
 //   random matrix theory. BMC Bioinformatics, 8, 299.
+// Fritsch, F. N., & Carlson, R. E. (1980). Monotone piecewise cubic
+//   interpolation. SIAM Journal on Numerical Analysis, 17, 238-246.
 // Deng, Y., Jiang, Y.-H., Yang, Y., He, Z., Luo, F., & Zhou, J. (2012).
 //   Molecular ecological network analyses. BMC Bioinformatics, 13, 113.
 
 #include "assoc_rmt.h"
+#include "select.h"
+#include "stats.h"
 
 #include <math.h>
 
@@ -157,4 +163,112 @@ void assoc_rmt_eigenvalues(
 
     if (rm_failed) mi_warning("An eigenvalue did not converge."); // # nocov
   }
+}
+
+
+//======================================================
+// The spacings.
+//======================================================
+double mi_round_even (double x) {
+  double f = floor(x), r = x - f;
+  return r > 0.5 || (r == 0.5 && fmod(f, 2) != 0) ? f + 1 : f;
+}
+
+// The monotone cubic through n points of increasing x (Fritsch & Carlson 1980):
+// the slopes at the points are the means of the secants on either side, or 0
+// beside a flat one, and shortened together, onto a circle of radius 3 of the
+// secant, where they would make the curve turn. Its values at the m increasing
+// `at`, all within the points, into `y`.
+static void monotone_cubic (const double *x, const double *f, int n, const double *at, int m, double *y, double *work) {
+  double *slope = work, *sec = work + n;
+  for (int i = 0; i < n - 1; i++) sec[i] = (f[i + 1] - f[i]) / (x[i + 1] - x[i]);
+  slope[0] = sec[0];
+  slope[n - 1] = sec[n - 2];
+  for (int i = 1; i < n - 1; i++) slope[i] = (sec[i - 1] + sec[i]) / 2;
+  for (int i = 0; i < n - 1; i++) {
+    if (sec[i] == 0) { slope[i] = slope[i + 1] = 0; continue; }
+    double a = slope[i] / sec[i], b = slope[i + 1] / sec[i], p = 2 * a + b - 3, q = a + 2 * b - 3;
+    if (p > 0 && q > 0 && a * (p + q) < p * p) {
+      double t = 3 * sec[i] / sqrt(a * a + b * b);
+      slope[i] = t * a;
+      slope[i + 1] = t * b;
+    }
+  }
+  for (int k = 0, i = 0; k < m; k++) {
+    while (i < n - 2 && at[k] >= x[i + 1]) i++;
+    double h = x[i + 1] - x[i], t = (at[k] - x[i]) / h, u = t - 1, h01 = t * t * (3 - 2 * t);
+    y[k] = (1 - h01) * f[i] + h * slope[i] * (t * u * u) + h01 * f[i + 1] + h * slope[i + 1] * (t * t * u);
+  }
+}
+
+int rmt_spacings (const double *ev, int n, int gaussian, double *s, int *n_out) {
+
+  static const double Q[2] = { 0.25, 0.75 };
+  size_t  N = (size_t) n + 1;
+  double *v = (double *) mi_alloc(N, sizeof(double)), *e = (double *) mi_alloc(N, sizeof(double)), *work = (double *) mi_alloc(2 * N, sizeof(double)), q[2];
+  int     k = 0;
+
+  // Outliers: beyond Tukey's fences, 1.5 interquartile ranges from the
+  // quartiles.
+  memcpy(v, ev, (size_t) n * sizeof(double));
+  sort_values(v, n);
+  for (int j = 0; j < 2; j++) q[j] = n ? mi_quantile_sorted(v, n, Q[j]) : 0;
+  double lo = q[0] - 1.5 * (q[1] - q[0]), hi = q[1] + 1.5 * (q[1] - q[0]);
+  for (int i = 0; i < n; i++) if (!(v[i] < lo || v[i] > hi)) v[k++] = v[i];
+  *n_out = n - k;
+  if (k < 11) return 0;
+
+  if (!gaussian) {
+    // Equal eigenvalues at two ranks: one point, at their mean rank.
+    int     m = (int) ceil(k / 20.) + 1, p = 0, c = 0, last = 0;
+    double *x = (double *) mi_alloc((size_t) k + 1, sizeof(double)), *y = (double *) mi_alloc((size_t) k + 1, sizeof(double)), sum = 0;
+    if (m < 4) m = 4;
+    if (m > k) m = k;   // # nocov
+    for (int i = 0; i < m; i++) {
+      int j = (int) mi_round_even(1 + (k - 1) * (double) i / (m - 1));
+      if (j == last) continue; // # nocov
+      last = j;
+      if (!p || v[j - 1] != x[p - 1]) { x[p++] = v[j - 1]; sum = c = 0; }
+      sum += j;
+      y[p - 1] = sum / ++c;
+    }
+    if (p < 2) return 0;
+    monotone_cubic(x, y, p, v, k, e, work);
+  }
+  else {
+    // The cumulative count of the kernel density.
+    double h = mi_bw_nrd0(v, k, work);
+    for (int i = 0; i < k; i++) {
+      mi_sum_t sum = { 0, 0 };
+      for (int j = 0; j < k; j++) mi_sum_add(&sum, mi_pnorm((v[i] - v[j]) / h, 0, 1, 1, 0));
+      e[i] = mi_sum_get(sum);
+    }
+  }
+
+  // (Both curves increase: a step down is rounding's, between two eigenvalues that
+  // are the same but for theirs, and would be in no bin of the test.)
+  for (int i = 0; i < k - 1; i++) s[i] = e[i + 1] > e[i] ? e[i + 1] - e[i] : 0;
+  if (!(mi_sum(s, (size_t) k - 1, 0) > 0)) return 0;
+  double mean = mi_mean(s, (size_t) k - 1, 0);
+  for (int i = 0; i < k - 1; i++) s[i] /= mean;
+  return k - 1;
+}
+
+// On K bins equally likely under the distribution.
+void rmt_chisq (const double *s, int n, int goe, double out[3]) {
+  int K = (int) ceil(2 * pow(n, 0.4)), most = n / 5;
+  if (K > most) K = most;
+  if (K < 2) K = 2;
+  double *brk = (double *) mi_alloc((size_t) K + 1, sizeof(double)), *obs = (double *) mi_alloc((size_t) K + 1, sizeof(double)), ex = (double) n / K;
+  for (int b = 0; b < K; b++) {
+    double l = log1p(-((double) b / K));
+    brk[b] = b == 0 ? 0 : goe ? sqrt(-4 * l / 3.14159265358979323846) : -l;
+    obs[b] = 0;
+  }
+  brk[K] = INFINITY;
+  for (int i = 0; i < n; i++) { int b = mi_find_interval(s[i], brk, K + 1, 0, 0, 0); if (b >= 1 && b <= K) obs[b - 1]++; }
+  for (int b = 0; b < K; b++) obs[b] = (obs[b] - ex) * (obs[b] - ex);
+  out[0] = mi_sum(obs, (size_t) K, 0) / ex;
+  out[1] = K - 1;
+  out[2] = mi_pchisq(out[0], K - 1, 0, 0);
 }

@@ -277,7 +277,9 @@ cli_cases <- function () {
                        'distance_decay', 'mirkat', 'dist_test',
                        'ca', 'capda', 'capscale', 'cca', 'coinertia', 'dbrda', 'dca', 'dpcoa', 'mds', 'nmds', 'ord_biplot', 'pca', 'pcoa', 'procrustes', 'procrustes_test', 'rda',
                        'vlr', 'rho_p', 'phi_s', 'sparcc', 'spiec_easi_mb', 'spiec_easi_glasso', 'secom_pearson', 'secom_spearman', 'secom_dcor', 'assoc_spearman', 'assoc_pearson',
-                       'feature_assoc', 'assoc_pairs', 'cross_assoc', 'halla')))
+                       'feature_assoc', 'assoc_pairs', 'cross_assoc', 'halla',
+                       'assoc_network', 'assoc_network_compare', 'assoc_network_diff', 'assoc_network_random', 'assoc_network_robustness', 'assoc_network_vulnerability',
+                       'assoc_cohesion', 'assoc_rmt')))
   tree_fns <- Filter(function (fn) 'tree' %in% names(cli_specs(fn)), c_fns)
 
   # Every function: its table, its result file and its record.

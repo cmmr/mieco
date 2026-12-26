@@ -101,6 +101,7 @@ mi_node *mi_arg_default (const mi_arg_t *a) {
       for (size_t k = 0; k < n; k++) x->v.s[k] = mi_word(a->str, (int) k);
       return x;
     }
+    case MI_DEF_LIST:    return mi_node_new(NULL, MI_T_LIST, 0);
     case MI_DEF_TWO: {
       mi_node *x = mi_node_new(NULL, MI_T_DOUBLE, 2);
       x->v.d[0] = a->num;

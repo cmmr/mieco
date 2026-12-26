@@ -1110,7 +1110,7 @@ mi_node *mi_split_run (mi_frame_t *f) {
   s.f = f;
   for (int k = 0; MI_SPLIT_FNS[k].fn; k++) if (strcmp(MI_SPLIT_FNS[k].fn, f->fn) == 0) s.spec = &MI_SPLIT_FNS[k];
   // (Functions whose result is a data frame, their own table.)
-  static const char *const MAIN[] = { "tests", "power", "scores", "test", "arrows", "classes", "fits", NULL };
+  static const char *const MAIN[] = { "tests", "power", "scores", "test", "arrows", "classes", "fits", "samples", NULL };
   // (What of the rest of its row is known here; `more` is a row of EXTRAS.)
   static const char *const MORE[] = { "refuse", "makes", "follows", "rows", "own", "adjusts", "floor", NULL };
   int known = s.spec && in_words(MAIN, s.spec->main);

@@ -36,6 +36,10 @@ static inline int *mi_int_alloc (size_t n) { return (int *) mi_alloc(n + 1, size
 // Raises an error that no argument caused (stop_mieco()).
 MI_NORET void mi_stop(const char *fmt, ...) MI_PRINTF(1, 2);
 
+// The error that a call of mi_try()'s ended with, for its caller; and what it said.
+MI_NORET void mi_outcome_raise(const mi_outcome_t *o);
+void          mi_outcome_say(const mi_outcome_t *o);
+
 //======================================================
 // Associations among a table's features: a `dist` (call_assoc.c).
 //======================================================

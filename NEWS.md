@@ -461,7 +461,15 @@
     `assoc_spearman()`, `assoc_pearson()`, `feature_assoc()` and
     `assoc_pairs()`, and those between two tables, `cross_assoc()` and
     `halla()`, run in mieco's C core by name too, so that Python has them,
-    with the results of the R functions.
+    with the results of the R functions. So do the networks of them:
+    `assoc_network()`, the `assoc_network_*()` functions, `assoc_cohesion()` and
+    `assoc_rmt()`.
+  * `assoc_rmt()` (and `assoc_network(threshold = "rmt")`) counts the spacing of
+    two eigenvalues that are equal but for rounding as 0. Where rounding put
+    it below 0, the spacing was left out of the chi-square tests, so their
+    statistics (and, rarely, the cutoff) can change for small or symmetric
+    networks. Of one cutoff, the result's row is called 1, not
+    `"chisq_poisson"`.
   * Fixed: `cross_assoc()`, `halla()`, `assoc_spearman()` and `assoc_pearson()`
     of a sparse table with negative values and `norm = "rclr"`, whose logs
     are undefined, read or wrote outside their table, or stopped in base R's

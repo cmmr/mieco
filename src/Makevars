@@ -209,6 +209,7 @@ OBJECTS = \
   core/call_log_ratio.o \
   core/call_mantel.o \
   core/call_mirkat.o \
+  core/call_network.o \
   core/call_ord.o \
   core/call_ord_model.o \
   core/call_ord_pairs.o \
@@ -329,6 +330,7 @@ OBJECTS = \
   core/mrpp.o \
   core/nb_glm.o \
   core/nestedness.o \
+  core/network_analyze.o \
   core/network_random.o \
   core/network_robustness.o \
   core/neutral_model.o \

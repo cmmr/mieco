@@ -30,6 +30,7 @@ call_lm.c
 call_log_ratio.c
 call_mantel.c
 call_mirkat.c
+call_network.c
 call_ord.c
 call_ord_model.c
 call_ord_pairs.c
@@ -150,6 +151,7 @@ moxi_zstd.c
 mrpp.c
 nb_glm.c
 nestedness.c
+network_analyze.c
 network_random.c
 network_robustness.c
 neutral_model.c
