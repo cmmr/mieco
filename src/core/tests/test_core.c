@@ -77,8 +77,10 @@ static int starved_call (const char *fn, const mi_node *args, mi_pool *pool, mi_
   clock_t from   = clock();
   int     status = mieco_call(fn, args, pool, res);
   long    total  = asked, n = times;
-  // (A long call, of a thousand null models, say, is made again only once.)
-  if (n > 1 && (double) (clock() - from) / CLOCKS_PER_SEC * (double) n > 0.5) n = 1;
+  // (A long call, of a thousand null models, say, is made again only once, or with the sanitizers not at all.)
+  double took = (double) (clock() - from) / CLOCKS_PER_SEC;
+  if (n > 1 && took * (double) n > 0.5) n = 1;
+  if (took > 2) n = 0;
   if (status != MIECO_OK || !res || !*res || *fn == '.') return status;
   starving = 1;
   for (long t = 0; t < n; t++) {

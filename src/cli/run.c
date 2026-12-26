@@ -483,8 +483,7 @@ mi_node *cli_prepare (cli_job_t *job, cli_problems_t *problems, const mi_node *g
 }
 
 // valencia() without `centroids`: VALENCIA's own, which R has as data and this program in
-// itself (CMakeLists.txt, MIECO_CLI_CENTROIDS). History doesn't mention them (`.found`).
-#ifdef CLI_CENTROIDS
+// itself (CMakeLists.txt). History doesn't mention them (`.found`).
 extern const unsigned char cli_centroids[];
 extern const unsigned long cli_centroids_size;
 static mi_node *with_centroids (const cli_job_t *job, mi_node *args) {
@@ -496,9 +495,6 @@ static mi_node *with_centroids (const cli_job_t *job, mi_node *args) {
   mi_node_set(NULL, all, args->n, "centroids", x);
   return all;
 }
-#else
-static mi_node *with_centroids (const cli_job_t *job, mi_node *args) { (void) job; return args; }
-#endif
 
 static mi_node *prepare_and_run (cli_job_t *job, input_t *in) {
   cli_problems_t problems = { NULL, 0, 0 };
