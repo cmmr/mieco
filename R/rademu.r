@@ -7,7 +7,6 @@
 # zero_comparison_check().
 
 
-
 #' Fold Differences Relative to the Typical Feature, with Robust Score Tests (radEmu)
 #'
 #' Estimates how many times more abundant each feature is with one unit
@@ -276,7 +275,6 @@ rademu <- function (
 }
 
 
-
 # The pipeline.
 rademu_fit <- function (env) {
 
@@ -497,7 +495,6 @@ rademu_fit <- function (env) {
 }
 
 
-
 # What the warning says of the score tests (named `which`, of `n`) whose null
 # fits did not converge.
 rademu_lost_text <- function (which, n, alpha) {
@@ -555,7 +552,6 @@ rademu_tests <- function (tests, covs, X, features) {
 }
 
 
-
 # Whether each coefficient (features x covariates) compares two groups
 # without counts of the feature: for a term with several columns that code
 # groups (0 or 1, at most one 1 in a row), the group of each column and the
@@ -573,7 +569,6 @@ rademu_zero_comparisons <- function (counts, margin, X, D) {
   }
   out
 }
-
 
 
 #' Plots of radEmu Results
@@ -638,42 +633,32 @@ rademu_zero_comparisons <- function (counts, margin, X, D) {
 NULL
 
 
-
 # The plots of rademu() results (?rademu_plots).
 plot_mieco_rademu <- function (
     x, covariate = NULL, type = c('forest', 'volcano', 'ma', 'rank'),
     labels = 10, n_features = 30, numerator = NULL, denominator = NULL, ... ) {
 
-  type      <- test_plot_type(type, c('forest', 'volcano', 'ma', 'rank'))
   tested    <- rademu_tested(x)
   # By default the term of interest's, or if only others were tested, those.
   if (is.null(covariate) && length(tested) && !da_rank_covariate(x, NULL) %in% tested) covariate <- tested[[1L]]
   covariate <- da_rank_covariate(x, covariate)
   r <- x[x$covariate == covariate, , drop = FALSE]
 
-  if (type == 'volcano' && !covariate %in% tested)
-    stop_input(
-      '`covariate` "', covariate, '" was not tested, so it has no p-values to plot',
-      if (length(tested)) paste0('; `score_tests` asked for ', name_list(tested), ' only'), '. To test it, run ',
-      '`rademu()` with "', covariate, '" in `score_tests`, or with `score_tests = TRUE` for every covariate. ',
-      'Its estimates alone are in the forest, MA and rank plots.', arg = 'covariate' )
-
   # Untested, the features with the clearest estimates come first in the
   # forest plot.
   p     <- r$p_adjusted
   extra <- NULL
-  if (type == 'forest' && !covariate %in% tested) {
+  if (!covariate %in% tested) {
     p     <- -abs(r$estimate / r$se)
     extra <- 'features with the largest estimates for their standard errors'
   }
 
   da_plot(
-    x, type, labels, n_features, list(...),
+    x, labels, n_features, list(...),
     est = r$estimate, p = p, reject = r$reject, feature = r$feature,
-    mean = attr(x, 'mean', exact = TRUE), lo = r$ci_lower, hi = r$ci_upper,
+    lo = r$ci_lower, hi = r$ci_upper,
     what     = covariate,
     est_lab  = 'Log fold difference (natural log), relative to the typical feature',
-    mean_lab = 'Mean relative abundance (log10)',
     interval = sprintf('robust Wald %s confidence intervals', plot_pct(attr(x, 'conf_level', exact = TRUE))),
     num = numerator, den = denominator, extra = extra,
     tested = rademu_was_tested(r, attr(x, 'converged', exact = TRUE)) )

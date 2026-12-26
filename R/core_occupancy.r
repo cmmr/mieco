@@ -55,7 +55,6 @@
 #   SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-
 #' Abundance-Occupancy Core (Shade & Stopnisek)
 #'
 #' Ranks the features by how consistently they occur, then finds how many
@@ -272,7 +271,6 @@ core_occupancy <- function (
 }
 
 
-
 #------------------------------------------------------------------------------
 # The result, from core_input()'s list.
 #------------------------------------------------------------------------------
@@ -365,7 +363,6 @@ co_compute <- function (info, max_rank, rule, increase) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # print(): the header's lines, e.g. "Abundance-Occupancy Core: 34 of 706
 # features (last 2% increase; elbow at 12)", then how they were ranked.
@@ -428,7 +425,6 @@ has_parts_mieco_core_occupancy <- function (x, part) {
 }
 
 
-
 #' Plots of an Abundance-Occupancy Core
 #'
 #' `plot()` of a [core_occupancy()] result draws [plot_occurrence()] by
@@ -477,139 +473,4 @@ NULL
 
 # Draws a core_occupancy() result (see ?core_occupancy_plots).
 plot_mieco_core_occupancy <- function (
-    x, type = c('occurrence', 'curve'), neutral = NULL, legend = 'right', ...) {
-
-  type <- match.arg(type)
-  pos  <- plot_legend_pos(legend)
-  args <- list(...)
-  crv  <- attr(x, 'curve', exact = TRUE)
-  ns   <- attr(x, 'n_samples', exact = TRUE)
-  if (!is.data.frame(crv) || is.null(ns) || !all(c('occupancy', 'mean_abundance', 'core') %in% names(x)))
-    stop_input(
-      '`x` has lost the attributes its plots read (rows taken with `[` drop ',
-      'them): plot the whole core_occupancy() result.', arg = 'x' )
-
-  last  <- attr(x, 'last_increase', exact = TRUE)
-  elbow <- attr(x, 'elbow', exact = TRUE)
-  rule  <- attr(x, 'rule', exact = TRUE)
-  inc   <- attr(x, 'increase', exact = TRUE)
-  title <- plot_title(x, 'Abundance-Occupancy Core')
-  sub   <- sprintf(
-    'Core: %d feature%s (%s)', sum(x$core), if (sum(x$core) == 1) '' else 's',
-    co_rule_text(rule, inc) )
-
-  if (type == 'curve')
-    co_plot_curve(x, crv, last, elbow, inc, title, sub, pos, args)
-  else
-    co_plot_occurrence(x, neutral, title, sub, pos, args)
-
-  invisible(x)
-}
-
-
-co_plot_curve <- function (x, crv, last, elbow, inc, title, sub, pos, args) {
-
-  cols <- c(last = PLOT_HIGHLIGHT, elbow = plot_palette(4L)[[4]])
-  one  <- panel_is_one()  # its numbers are in its subtitle
-  leg  <- plot_legend_spec(
-    pos, if (one) c(sprintf('Last %s increase', core_pct(inc - 1)), 'Elbow')
-         else c(sprintf('Last %s increase (%d)', core_pct(inc - 1), last), sprintf('Elbow (%d)', elbow)),
-    col = cols, lty = c(2, 3), lwd = 2 )
-  cap <- plot_capitalise(co_rank_text(x))
-  if (!one) cap <- paste0(cap, '; the top ', nrow(crv), ' of ', nrow(x), ' features')
-
-  plot_do(
-    graphics::plot.default, c(list(crv$rank, crv$proportion_bc), args),
-    list(
-      main = title, sub = sub, caption = cap, las = 1, pch = 16, cex = 0.7,
-      type = if (nrow(crv) > 1) 'b' else 'p', ylim = c(0, max(1, crv$proportion_bc, na.rm = TRUE)),
-      xlab = 'Features added, by rank', ylab = 'Share of Bray-Curtis dissimilarity' ),
-    legend = leg )
-  graphics::abline(v = last,  lty = 2, lwd = 2, col = cols[['last']])
-  graphics::abline(v = elbow, lty = 3, lwd = 2, col = cols[['elbow']])
-}
-
-
-co_plot_occurrence <- function (x, neutral, title, sub, pos, args) {
-
-  ranked <- co_rank_text(x)
-  seen <- x$mean_abundance > 0
-  if (!any(seen)) stop_input('`x` has no features to plot.', arg = 'x')   # nocov: core_input() refuses empty tables
-  n_absent <- sum(!seen)
-  x <- x[seen, , drop = FALSE]
-
-  # The neutral model's fit, its partition of the core features.
-  fit <- NULL
-  if (!is.null(neutral)) {
-    if (!is_mieco(neutral, 'neutral_model') || is.null(attr(neutral, 'm', exact = TRUE)))
-      stop_input('`neutral` must be a neutral_model() result.', arg = 'neutral')
-    if ('group' %in% names(neutral))
-      stop_input('`neutral` must be a neutral_model() result made without `groups`.', arg = 'neutral')
-    fit <- neutral
-  }
-
-  muted <- 'grey60'
-  if (is.null(fit)) {
-    cls  <- ifelse(x$core, 'core', 'other')
-    cols <- c(core = PLOT_HIGHLIGHT, other = muted)
-    labs <- c(core = 'Core', other = 'Other')
-  }
-  else {
-    part <- as.character(fit$partition[match(x$feature, fit$feature)])
-    cls  <- ifelse(!x$core, 'other', ifelse(is.na(part), 'unfitted', part))
-    pal  <- plot_palette(2L)
-    cols <- c(above = pal[[1]], neutral = 'grey25', below = pal[[2]], unfitted = 'black', other = muted)
-    labs <- c(above = 'Core, above', neutral = 'Core, neutral', below = 'Core, below',
-              unfitted = 'Core, not fitted', other = 'Other')
-  }
-  lv  <- names(cols)[names(cols) %in% cls]
-  tab <- table(factor(cls, levels = lv))
-
-  leg <- NULL
-  if (!is.null(pos)) {
-    lab <- if (panel_is_one()) labs[lv] else sprintf('%s (%d)', labs[lv], as.integer(tab))
-    if (is.null(fit)) {
-      leg <- plot_legend_spec(pos, lab, col = cols[lv], pch = ifelse(lv == 'other', 1, 16))
-    }
-    else {
-      leg <- plot_legend_spec(
-        pos, c(lab, 'Neutral model'), col = c(cols[lv], 'black'),
-        pch = c(ifelse(lv == 'other', 1, 16), NA), lty = c(rep(NA, length(lv)), 1),
-        lwd = c(rep(NA, length(lv)), 2) )
-    }
-  }
-
-  cap <- paste(c(
-    ranked,
-    if (n_absent && !panel_is_one()) sprintf('%d absent feature%s not drawn', n_absent, if (n_absent == 1) '' else 's'),
-    if (!is.null(fit)) sprintf('neutral model: m = %s, band at %s',
-                               plot_num(attr(fit, 'm', exact = TRUE), 3L),
-                               core_pct(attr(fit, 'conf_level', exact = TRUE))) ),
-    collapse = '; ' )
-
-  xr <- range(x$mean_abundance)
-  if (!is.null(fit)) {
-    grid  <- 10 ^ seq(log10(min(fit$mean_abundance, xr[[1]]) / 10), 0, length.out = 400L)
-    curve <- neutral_curve(grid, attr(fit, 'n_individuals', exact = TRUE), attr(fit, 'm', exact = TRUE))
-    band  <- neutral_wilson(curve, attr(fit, 'n_samples', exact = TRUE), attr(fit, 'conf_level', exact = TRUE))
-    xr    <- range(grid)
-  }
-
-  plot_do(
-    graphics::plot, c(list(x$mean_abundance, x$occupancy), args),
-    list(
-      main = title, sub = sub, caption = plot_capitalise(cap), log = 'x', type = 'n', las = 1,
-      xlim = xr, ylim = c(0, 1),
-      xlab = 'Mean relative abundance', ylab = 'Occupancy (share of samples)' ),
-    legend = leg )
-  if (!is.null(fit)) {
-    graphics::polygon(c(grid, rev(grid)), c(band$lower, rev(band$upper)), col = 'grey92', border = NA)
-    graphics::lines(grid, band$lower, lty = 2, col = 'grey40')
-    graphics::lines(grid, band$upper, lty = 2, col = 'grey40')
-    graphics::lines(grid, curve, lwd = 2, col = 'black')
-  }
-  o <- order(cls != 'other')   # the core on top
-  graphics::points(
-    x$mean_abundance[o], x$occupancy[o], pch = ifelse(cls[o] == 'other', 1, 16),
-    cex = plot_arg(args, 'cex', 1), col = cols[cls[o]] )
-}
+    x, type = c('occurrence', 'curve'), neutral = NULL, legend = 'right', ...) drawn_by_core()

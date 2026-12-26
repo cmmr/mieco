@@ -43,7 +43,6 @@
 #   SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-
 # The indices, in the order of src/core/niche_breadth.c's codes, with display
 # names.
 NICHE_INDICES <- c(
@@ -64,7 +63,6 @@ NICHE_NULL_ALIASES <- c(quasiswap = 'quasiswap_count', quasiswapcount = 'quasisw
 # The memory for the n_draws x features null values, in bytes, beyond which
 # features are processed in blocks (each drawing the same null tables).
 NICHE_MEM_LIMIT <- 256 * 2^20
-
 
 
 #' Niche Breadth, and Generalists and Specialists
@@ -342,7 +340,6 @@ niche_breadth <- function (
 }
 
 
-
 #' @rdname niche_breadth
 #' @export
 niche_breadth_test <- function (
@@ -459,7 +456,6 @@ niche_test_core <- function (
 }
 
 
-
 #' @rdname niche_breadth
 #' @export
 niche_breadth_community <- function (
@@ -511,7 +507,6 @@ niche_breadth_community <- function (
   names(res) <- smp$labels
   res
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -689,7 +684,6 @@ niche_null_tables <- function (counts, null_model = 'quasiswap_count', n_draws =
 }
 
 
-
 #------------------------------------------------------------------------------
 # print(): the header lines.
 #------------------------------------------------------------------------------
@@ -714,7 +708,6 @@ niche_breadth_test_label <- function (x) {
       tab[['generalist']], if (tab[['generalist']] == 1) '' else 's',
       tab[['neutral']], tab[['specialist']], if (tab[['specialist']] == 1) '' else 's' ) )
 }
-
 
 
 #' Plots of Niche Breadth
@@ -755,80 +748,9 @@ NULL
 
 
 # Draws a niche_breadth() result (see ?niche_breadth_plots).
-plot_mieco_niche_breadth <- function (x, index = NULL, ...) {
-
-  args <- list(...)
-  K    <- attr(x, 'n_states', exact = TRUE)
-  ixs  <- intersect(names(x), names(NICHE_INDICES))
-  if (is.null(K) || length(ixs) == 0)
-    stop_input(
-      '`x` has lost its attributes (rows taken with `[` drop them): plot ',
-      'the whole niche_breadth() result.', arg = 'x' )
-  if (is.null(index)) {
-    index <- setdiff(ixs, 'occurrence')[1]
-    if (is.na(index)) index <- 'occurrence'
-  }
-  else if (!is.character(index) || length(index) != 1L || !index %in% ixs) {
-    stop_input('`index` must be one of the columns ', name_list(ixs), '.', arg = 'index')
-  }
-
-  ok <- !is.na(x[[index]]) & x$total > 0
-  if (!any(ok)) stop_input('`x` has no features to plot.', arg = 'x')
-  plot_do(
-    graphics::plot, c(list(x$total[ok] / K, x[[index]][ok]), args),
-    list(
-      main = 'Niche Breadth', log = 'x', las = 1, pch = 16,
-      col = grDevices::adjustcolor('black', 0.6),
-      xlab = niche_abundance_label(x), ylab = NICHE_INDICES[[index]] ))
-  invisible(x)
-}
+plot_mieco_niche_breadth <- function (x, index = NULL, ...) drawn_by_core()
 
 
 # Draws a niche_breadth_test() result (see ?niche_breadth_plots).
 plot_mieco_niche_breadth_test <- function (
-    x, type = c('occurrence', 'breadth'), legend = 'right', ...) {
-
-  type <- match.arg(type)
-  pos  <- plot_legend_pos(legend)
-  args <- list(...)
-  K    <- attr(x, 'n_states', exact = TRUE)
-  ix   <- attr(x, 'index', exact = TRUE)
-  if (is.null(K) || is.null(ix))
-    stop_input(
-      '`x` has lost its attributes (rows taken with `[` drop them): plot ',
-      'the whole niche_breadth_test() result.', arg = 'x' )
-
-  ok <- !is.na(x$obs) & x$total > 0
-  if (!any(ok)) stop_input('`x` has no features to plot.', arg = 'x')
-  res <- x
-  x  <- x[ok, , drop = FALSE]
-  y  <- if (type == 'occurrence') x$occurrence / K else x$obs
-  cols <- c(specialist = plot_palette(2L)[[2]], neutral = PLOT_MUTED, generalist = plot_palette(2L)[[1]])
-  cl  <- as.character(x$class)
-  col <- ifelse(is.na(cl), 'grey80', cols[cl])
-
-  # The index (unless the y axis names it) and the null model: a caption.
-  cap <- sprintf(
-    '%s null model, %d draws',
-    attr(x, 'null_model', exact = TRUE), attr(x, 'n_draws', exact = TRUE) )
-  if (type == 'occurrence') cap <- paste0(NICHE_INDICES[[ix]], '; ', cap)
-  tab <- table(factor(x$class, levels = names(cols)))
-  plot_do(
-    graphics::plot, c(list(x$total / K, y), args),
-    list(
-      main = 'Generalists and Specialists', caption = plot_capitalise(cap), log = 'x', las = 1,
-      pch = 16, col = col, xlab = niche_abundance_label(x),
-      ylab = if (type == 'occurrence') 'Occurrence (share of states)' else NICHE_INDICES[[ix]] ),
-    legend = plot_legend_spec(
-      pos, sprintf('%s (%d)', c('Specialist', 'Neutral', 'Generalist'), as.integer(tab)),
-      col = cols, pch = 16 ))
-  invisible(res)
-}
-
-
-niche_abundance_label <- function (x) {
-  norm <- attr(x, 'norm', exact = TRUE)
-  if (identical(norm, 'percent')) 'Mean relative abundance'
-  else if (identical(norm, 'none')) 'Mean abundance'
-  else paste0('Mean abundance (', norm, ')')
-}
+    x, type = c('occurrence', 'breadth'), legend = 'right', ...) drawn_by_core()

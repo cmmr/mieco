@@ -16,25 +16,16 @@
 # (core_plot_widths()). src/r_plot.c calls the last two.
 
 
-# Whether the core draws plot `type` of `x` with the user's arguments `args`.
-# Not when options(mieco.old_plots = TRUE) asks for the drawing code in R that
-# it replaces, in a panel which that code draws, or for what plot.default()
-# took through `...` and the core doesn't have: a logarithmic axis where the plot
-# has none, a `type` other than none (or points, of points), expressions to run
-# before or after.
-core_draws <- function (x, type, args) {
-  if (isTRUE(getOption('mieco.old_plots')) || plot_in_panel()) return (FALSE)
+# Whether the core draws plot `type` of `x`.
+core_draws <- function (x, type) {
   if (is.null(PLOT_CORE$plots)) PLOT_CORE$plots <- .Call(C_mieco_call, '.plots', list(), 1L)
-  own <- names(args)
-  if (length(args) && (is.null(own) || any(!nzchar(own)))) return (FALSE)
-  # (Over several panels, panel_add() goes through them.)
-  if (isTRUE(args[['add']]) && is_mieco(x, 'split')) return (FALSE)
-  if (any(c('panel.first', 'panel.last') %in% own) || !is.null(args[['log']]) && !is_mieco(x, 'batch')) return (FALSE)
-  if (type %in% c('box', 'log_ratio') && any(CORE_BOX_ARGS %in% own)) return (FALSE)
-  for (k in mieco_kind(x)) if (type %in% PLOT_CORE$plots[[k]])
-    return (is.null(args[['type']]) || is.character(args$type) && length(args$type) == 1L && args$type %in% c('n', if (type == 'scatter') 'p', type))
+  for (k in mieco_kind(x)) if (type %in% PLOT_CORE$plots[[k]]) return (TRUE)
   FALSE
 }
+
+# The body of a drawing function whose every plot is the core's: its arguments are
+# still what R's are matched and checked by (core_own_args()).
+drawn_by_core <- function () stop('Internal error: the core draws this.', call. = FALSE)  # nocov
 
 # What is kept between calls: the plots that the core has, by kind of result; and
 # while one is drawn, the user's titles that are expressions (core_args()).
@@ -44,6 +35,7 @@ PLOT_CORE$math  <- list()
 
 
 core_plot <- function (x, type, args) {
+  core_check_args(type, args)
   op  <- graphics::par(no.readonly = TRUE)
   own <- core_own_args(x)
   on.exit(PLOT_CORE$math <- list())
@@ -121,7 +113,7 @@ core_hex <- function (col) {
 # The user's arguments for the core: colours in one form, and values that only R
 # can put in order with their order (native_order()).
 core_args <- function (args, own = character()) {
-  for (nm in intersect(names(args), c('col', 'bg', 'col.main', 'col.sub', 'col.lab', 'col.axis')))
+  for (nm in intersect(names(args), c('col', 'bg', 'border', 'col.main', 'col.sub', 'col.lab', 'col.axis')))
     if (!(nm == 'col' && is_gradient(args[[nm]])) && !is.null(args[[nm]])) args[[nm]] <- core_colors(args[[nm]])
   # (A title that is an expression is drawn as such: the core has its name.)
   for (nm in c('main', 'sub', 'caption', 'xlab', 'ylab')) if (is.language(args[[nm]])) {
@@ -132,9 +124,23 @@ core_args <- function (args, own = character()) {
   native_order(args)
 }
 
+# What plot.default() and boxplot() took and the core has nothing for, which would
+# be lost without a word. (The core checks `type` and `log` itself.)
+core_check_args <- function (type, args) {
+  own <- names(args) %||% rep('', length(args))
+  if (any(!nzchar(own)))
+    stop_input('An argument of plot_', type, '() has no name, and it isn\'t one that goes by its place.', arg = '...')
+  bad <- intersect(own, c('panel.first', 'panel.last', if (type %in% c('box', 'log_ratio')) CORE_BOX_ARGS))
+  if (length(bad))
+    stop_input(
+      '`', bad[[1L]], '` is not an argument of plot_', type, '(). ',
+      if (startsWith(bad[[1L]], 'panel.')) 'To draw over a plot, do so after it.'
+      else 'Its boxes take `boxwex`, and `col`, `border` and the like.', arg = bad[[1L]] )
+}
+
 # What boxplot() takes that the core's boxes don't.
 CORE_BOX_ARGS <- c(
-  'notch', 'varwidth', 'horizontal', 'width', 'staplewex', 'outwex', 'outline', 'range', 'pars', 'add', 'at', 'names', 'show.names', 'plot', 'log', 'boxfill',
+  'notch', 'varwidth', 'horizontal', 'width', 'staplewex', 'outwex', 'outline', 'range', 'pars', 'add', 'at', 'names', 'show.names', 'plot', 'boxfill',
   'boxlty', 'boxlwd', 'boxcol', 'medlty', 'medlwd', 'medcol', 'medpch', 'medcex', 'medbg', 'whisklty', 'whisklwd', 'whiskcol', 'staplelty', 'staplelwd', 'staplecol',
   'outlty', 'outlwd', 'outcol', 'outpch', 'outcex', 'outbg' )
 
@@ -146,7 +152,7 @@ CORE_PLOT_ARGS <- c(
   'main', 'sub', 'caption', 'xlab', 'ylab', 'xlim', 'ylim', 'asp', 'cex', 'bg', 'lwd', 'lty', 'ann', 'xaxt', 'yaxt', 'frame.plot',
   'las', 'cex.main', 'cex.sub', 'cex.lab', 'cex.axis', 'font.main', 'font.sub', 'font.lab', 'font.axis',
   'col.main', 'col.sub', 'col.lab', 'col.axis' )
-core_extras <- function (args, own = character()) args[!names(args) %in% c(CORE_PLOT_ARGS, own, 'panel.first', 'panel.last')]
+core_extras <- function (args, own = character()) args[!names(args) %in% c(CORE_PLOT_ARGS, own)]
 
 
 # The current device's settings. (Its size is asked for when it is needed.)

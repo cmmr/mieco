@@ -8,7 +8,6 @@
 # source was read. See plans/network_null_models.md and src/core/assoc_rmt.c.
 
 
-
 #' Random-Matrix-Theory Threshold
 #'
 #' Chooses the cutoff of an association network from the data, as the
@@ -274,7 +273,6 @@ assoc_rmt <- function (
 }
 
 
-
 # Why a scan `x` (made at level `alpha`) has no cutoff, when it tested some;
 # with the advice to scan lower `thresholds` where it helps (`advice`).
 rmt_none <- function (x, alpha, advice = TRUE) {
@@ -333,7 +331,6 @@ network_rmt <- function (x, cpus) {
 }
 
 
-
 # The header of print().
 assoc_rmt_label <- function (x) {
   title <- plot_title(x, 'RMT Threshold')
@@ -349,7 +346,6 @@ assoc_rmt_label <- function (x) {
       format(thr), as.integer(x$n_nodes[[i]]), as.integer(x$n_edges[[i]]),
       plot_p(x$p_poisson[[i]]) ))
 }
-
 
 
 #' Plots of a Random-Matrix-Theory Threshold
@@ -399,52 +395,8 @@ NULL
 
 # Draws an assoc_rmt() result (see ?assoc_rmt_plots).
 plot_mieco_assoc_rmt <- function (x, type = c('curve', 'histogram'), ...) {
-  type <- test_plot_type(type, c('curve', 'histogram'))
-  if (type == 'curve') rmt_plot_curve(x, ...) else rmt_plot_spacings(x, ...)
+  rmt_plot_spacings(x, ...)
   invisible(x)
-}
-
-
-rmt_plot_curve <- function (x, ...) {
-
-  args  <- list(...)
-  df    <- as.data.frame(unclass(x))
-  alpha <- attr(x, 'alpha', exact = TRUE)
-  thr   <- attr(x, 'threshold', exact = TRUE)
-  goe   <- attr(x, 'threshold_goe', exact = TRUE)
-  ok    <- !is.na(df$p_poisson)
-  if (!any(ok)) rmt_nothing(x)
-
-  lp   <- function (p) -log10(pmax(p, 1e-16))
-  cols <- plot_palette(2L)
-  yl   <- c(0, max(lp(c(df$p_poisson[ok], df$p_goe[ok], alpha)), 1))
-  i    <- match(thr, df$threshold)
-
-  sub <- if (is.na(thr)) 'No cutoff at which the spacings follow the Poisson distribution'
-         else sprintf('Cutoff %s (Poisson p = %s)', format(thr), plot_p(df$p_poisson[[i]]))
-  cap <- sprintf(
-    'Chi-square tests of the unfolded eigenvalue spacings (%s unfolding); dashed line: alpha = %s%s',
-    attr(x, 'unfold', exact = TRUE), format(alpha),
-    if (is.na(thr)) '' else sprintf('; %d features, %d edges at the cutoff',
-                                    as.integer(df$n_nodes[[i]]), as.integer(df$n_edges[[i]])) )
-
-  plot_do(
-    graphics::plot, args,
-    list(
-      x = range(df$threshold[ok]), y = yl, type = 'n',
-      xlab = 'Cutoff (|r|)', ylab = expression(-log[10] ~ p), las = 1,
-      main = plot_title(x, 'RMT Threshold'), sub = sub, caption = cap ),
-    legend = plot_legend_spec(
-      'right', c('Poisson', 'GOE'), col = cols, lty = 1, lwd = 2, pch = 19 ))
-
-  graphics::abline(h = lp(alpha), lty = 2, col = PLOT_MUTED)
-  if (!is.na(goe)) graphics::abline(v = goe, lty = 3, col = PLOT_MUTED)
-  if (!is.na(thr)) graphics::abline(v = thr, col = PLOT_HIGHLIGHT, lwd = 2)
-  graphics::lines(df$threshold[ok], lp(df$p_poisson[ok]), col = cols[[1]], lwd = 2)
-  graphics::points(df$threshold[ok], lp(df$p_poisson[ok]), col = cols[[1]], pch = 19, cex = 0.6)
-  graphics::lines(df$threshold[ok], lp(df$p_goe[ok]), col = cols[[2]], lwd = 2)
-  graphics::points(df$threshold[ok], lp(df$p_goe[ok]), col = cols[[2]], pch = 19, cex = 0.6)
-  invisible(NULL)
 }
 
 

@@ -10,7 +10,6 @@
 # plans/hill_extrapolation.md and plans/hill_incidence.md.
 
 
-
 #' Interpolated and extrapolated Hill numbers
 #'
 #' Diversity grows with sequencing depth, so samples of unequal depth can't
@@ -429,7 +428,6 @@ hill_extrapolation <- function (
 }
 
 
-
 #' @rdname hill_extrapolation
 #'
 #' @param coverage  The sample coverage to compare the samples at, a number
@@ -565,8 +563,6 @@ hill_standardize <- function (
   out <- new_mieco(out, 'hill_standardize', base = c('matrix', 'array'))
   out
 }
-
-
 
 
 #------------------------------------------------------------------------------
@@ -832,8 +828,6 @@ hx_check_conf <- function (conf_level) {
 }
 
 
-
-
 #------------------------------------------------------------------------------
 # Printing.
 #------------------------------------------------------------------------------
@@ -890,8 +884,6 @@ print_mieco_hill_standardize <- function (x, n = NULL, width = NULL, digits = 3L
     sep = '\n' )
   invisible(x)
 }
-
-
 
 
 #------------------------------------------------------------------------------
@@ -957,126 +949,4 @@ NULL
 # Draws a hill_extrapolation() result (see ?hill_extrapolation_plots).
 plot_mieco_hill_extrapolation <- function (
     x, by = 'depth', q = NULL, samples = NULL, legend = 'right',
-    col = NULL, x_max = NULL, x_scale = 'linear', ... ) {
-
-  pos  <- plot_legend_pos(legend)
-  type <- hx_plot_type(by)
-  inc  <- isTRUE(attr(x, 'incidence', exact = TRUE))
-  x0   <- x
-  if (inc) {
-    # Incidence data's tables, under the abundance names used below.
-    for (tb in c('size', 'coverage')) {
-      nm <- names(x[[tb]])
-      nm[nm == 'group'] <- 'sample'
-      nm[nm == 'units'] <- 'depth'
-      names(x[[tb]]) <- nm
-    }
-    names(x$info)[names(x$info) == 'group'] <- 'sample'
-  }
-
-  have <- unique(x$size$q)
-  if (length(have) == 0)
-    stop_input('`x` has no rows: there is nothing to draw.', arg = 'x')
-  if (is.null(q)) q <- have[[1]]
-  if (!is.numeric(q) || length(q) != 1 || !q %in% have)
-    stop_input('`q` must be one of ', paste(have, collapse = ', '), ', the orders in `x`.', arg = 'q')
-
-  labs <- x$info$sample
-  if (is.null(samples)) {
-    keep <- labs
-  }
-  else {
-    keep <- if (is.numeric(samples)) labs[samples] else as.character(samples)
-    if (anyNA(keep) || !all(keep %in% labs))
-      stop_input('`samples` must name samples of `x`, or give their positions.', arg = 'samples')
-    keep <- unique(keep)
-  }
-  keep <- keep[keep %in% x$size$sample]
-  if (length(keep) == 0)
-    stop_input('None of the samples has any rows to draw.')
-  # (In panels, the groups of every panel; samples are each panel's own.)
-  keys <- if (inc) panel_keys(keep) else keep
-  k    <- length(keys)
-  cols <- if (is.null(col)) plot_palette(k) else rep_len(col, k)
-
-  tab <- if (type == 'coverage') x$coverage else x$size
-  tab <- tab[tab$q == q & tab$sample %in% keep, , drop = FALSE]
-  tab <- tab[is.finite(tab$depth), , drop = FALSE]
-
-  if (type == 'completeness') {
-    xv <- tab$depth; yv <- tab$coverage; lo <- tab$coverage_lower; hi <- tab$coverage_upper
-  }
-  else if (type == 'coverage') {
-    xv <- tab$coverage; yv <- tab$estimate; lo <- tab$lower; hi <- tab$upper
-  }
-  else {
-    xv <- tab$depth; yv <- tab$estimate; lo <- tab$lower; hi <- tab$upper
-  }
-  bands <- any(is.finite(lo)) && any(is.finite(hi))
-
-  lab  <- hx_plot_labels(type, q, attr(x, 'conf_level', exact = TRUE), bands, inc)
-  args <- list(...)
-  cx   <- plot_curve_x(xv, x_max, x_scale, 'plot_mieco_hill_extrapolation')
-  w    <- cx$within
-  yr   <- range(c(yv[w], if (bands) c(lo[w], hi[w])), finite = TRUE)
-  xv   <- cx$x
-  plot_do(
-    graphics::plot.default, c(list(NA, NA), args),
-    c(list(
-      type = 'n',
-      ylim = yr,
-      main = lab$main, caption = lab$caption, xlab = lab$xlab, ylab = lab$ylab ), cx$defaults),
-    legend = if (k <= 10 && (inc || !panel_is_one())) plot_legend_spec(pos, keys, col = cols, lty = 1, lwd = 2) )
-  cx$axis()
-
-  lwd <- plot_arg(args, 'lwd', 2)
-  for (i in seq_len(k)) {
-    j <- which(tab$sample == keys[[i]])
-    j <- j[order(xv[j])]
-    if (length(j) == 0) next
-    if (bands) {
-      b <- j[is.finite(lo[j]) & is.finite(hi[j])]
-      if (length(b) > 1)
-        graphics::polygon(
-          c(xv[b], rev(xv[b])), c(lo[b], rev(hi[b])),
-          col = grDevices::adjustcolor(cols[[i]], alpha.f = 0.2), border = NA )
-    }
-    r <- j[tab$method[j] != 'extrapolation']
-    e <- j[tab$method[j] != 'rarefaction']
-    if (length(r) > 1) graphics::lines(xv[r], yv[r], col = cols[[i]], lwd = lwd, lty = 1)
-    if (length(e) > 1) graphics::lines(xv[e], yv[e], col = cols[[i]], lwd = lwd, lty = 2)
-    o <- j[tab$method[j] == 'observed']
-    if (length(o)) graphics::points(xv[o], yv[o], col = cols[[i]], pch = 19)
-  }
-
-  invisible(x0)
-}
-
-
-# The default title, caption and axis labels of plot(x, by = type, q = q).
-hx_plot_labels <- function (type, q, conf, bands, inc = FALSE) {
-  list(
-    main = switch(
-      type,
-      depth        = 'Sample-size-based Rarefaction and Extrapolation',
-      completeness = 'Sample Completeness Curves',
-      coverage     = 'Coverage-based Rarefaction and Extrapolation' ),
-    caption = if (bands) sprintf('Bands: %g%% confidence intervals', 100 * conf),
-    xlab = if (type == 'coverage') 'Sample Coverage'
-           else if (inc) 'Number of sampling units' else 'Depth',
-    ylab = if (type == 'completeness') 'Sample Coverage'
-           else c('Species richness', 'Shannon diversity', 'Simpson diversity')[q + 1] )
-}
-
-
-# `by`, matched (exactly, else by a unique prefix, ignoring case); "size"
-# is "depth".
-hx_plot_type <- function (type) {
-  choices <- c('depth', 'size', 'completeness', 'coverage')
-  if (is.character(type) && length(type) == 1 && !is.na(type) && nzchar(type)) {
-    needle <- tolower(type)
-    hit    <- if (needle %in% choices) needle else choices[startsWith(choices, needle)]
-    if (length(hit) == 1) return (if (hit == 'size') 'depth' else hit)
-  }
-  stop_input('`by` must be one of "depth" (or "size"), "completeness", "coverage".', arg = 'by')
-}
+    col = NULL, x_max = NULL, x_scale = 'linear', ... ) drawn_by_core()

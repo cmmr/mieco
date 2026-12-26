@@ -2,7 +2,6 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-
 #' Plots of Per-feature Test Results
 #'
 #' `plot()` of a [da_ttest()] or [da_lm()] result draws [plot_volcano()] by
@@ -145,24 +144,18 @@
 NULL
 
 
-
 # The plots of da_ttest() results (?da_ttest_plots).
 plot_mieco_da_ttest <- function (
     x, type = c('volcano', 'effect', 'ma', 'forest', 'rank'), labels = 10,
     n_features = 30, numerator = NULL, denominator = NULL, ... ) {
 
-  type <- test_plot_type(type, c('volcano', 'effect', 'ma', 'forest', 'rank'))
-  da_plot_need(x, type, c(effect = 'pooled_sd', ma = 'mean'), column = TRUE)
 
-  units <- da_norm_units(x)
   da_plot(
-    x, type, labels, n_features, list(...),
+    x, labels, n_features, list(...),
     est = x$diff, p = x$p_adjusted, reject = x$reject, feature = x$feature,
-    sd = x$pooled_sd, mean = x$mean, lo = x$ci_lower, hi = x$ci_upper,
+    lo = x$ci_lower, hi = x$ci_upper,
     what     = da_plot_contrast(x),
     est_lab  = da_effect_label(x, 'Difference in means'),
-    sd_lab   = sprintf('Pooled within-group standard deviation (%s)', units),
-    mean_lab = sprintf('Mean abundance (%s)', units),
     interval = sprintf('%s confidence intervals', plot_pct(attr(x, 'conf_level', exact = TRUE))),
     num = numerator, den = denominator )
 
@@ -173,22 +166,7 @@ plot_mieco_da_ttest <- function (
 # The plots of da_wilcoxon() results (?da_ttest_plots).
 plot_mieco_da_wilcoxon <- function (
     x, type = c('volcano', 'ma', 'rank'), labels = 10, numerator = NULL,
-    denominator = NULL, ... ) {
-
-  type <- test_plot_type(type, c('volcano', 'ma', 'rank'))
-  da_plot_need(x, type, c(ma = 'mean'), column = TRUE)
-
-  da_plot(
-    x, type, labels, 30, list(...),
-    est = x$median_diff, p = x$p_adjusted, reject = x$reject, feature = x$feature,
-    mean     = x$mean,
-    what     = da_plot_contrast(x),
-    est_lab  = da_effect_label(x, 'Difference in medians'),
-    mean_lab = sprintf('Mean abundance (%s)', da_norm_units(x)),
-    num = numerator, den = denominator )
-
-  invisible(x)
-}
+    denominator = NULL, ... ) drawn_by_core()
 
 
 # The plots of da_lm() results (?da_ttest_plots).
@@ -196,24 +174,17 @@ plot_mieco_da_lm <- function (
     x, covariate = NULL, type = c('volcano', 'effect', 'ma', 'forest', 'rank'),
     labels = 10, n_features = 30, numerator = NULL, denominator = NULL, ... ) {
 
-  type <- test_plot_type(type, c('volcano', 'effect', 'ma', 'forest', 'rank'))
-  da_plot_need(x, type, c(effect = 'resid_sd', ma = 'mean'), column = FALSE)
-  if (da_ftests(x)) return (da_plot_ftests(x, covariate, type, labels, list(...)))
+  if (da_ftests(x)) da_need_coef(x, '`type = "forest"`')
 
   covariate <- da_rank_covariate(x, covariate)
-  if (type == 'effect') da_plot_binary(x, covariate)
 
   r     <- x[x$covariate == covariate, , drop = FALSE]
-  units <- da_norm_units(x)
   da_plot(
-    x, type, labels, n_features, list(...),
+    x, labels, n_features, list(...),
     est = r$estimate, p = r$p_adjusted, reject = r$reject, feature = r$feature,
-    sd = attr(x, 'resid_sd', exact = TRUE), mean = attr(x, 'mean', exact = TRUE),
     lo = r$ci_lower, hi = r$ci_upper,
     what     = covariate,
     est_lab  = da_effect_label(x, 'Coefficient'),
-    sd_lab   = sprintf('Residual standard deviation (%s)', units),
-    mean_lab = sprintf('Mean abundance (%s)', units),
     interval = sprintf('%s confidence intervals', plot_pct(attr(x, 'conf_level', exact = TRUE))),
     num = numerator, den = denominator )
 
@@ -228,145 +199,22 @@ plot_mieco_da_lm <- function (
 # `covariate`, else the first.
 plot_mieco_da_table <- function (
     x, type = c('volcano', 'rank'), labels = 10, covariate = NULL,
-    numerator = NULL, denominator = NULL, ... ) {
-
-  type <- test_plot_type(type, c('volcano', 'rank'))
-
-  covs <- if (!is.null(x[['covariate']])) unique(as.character(x[['covariate']]))
-  covs <- covs[!is.na(covs)]
-  r    <- x
-  if (length(covs)) {
-    if (is.null(covariate)) covariate <- covs[[1]]
-    if (!is.character(covariate) || length(covariate) != 1 || !covariate %in% covs)
-      stop_input('`covariate` must be one of ', name_list(covs), '.', arg = 'covariate')
-    r <- x[x[['covariate']] %in% covariate, , drop = FALSE]
-  }
-  else if (!is.null(covariate))
-    stop_input('`covariate` is for a table with a `covariate` column.', arg = 'covariate')
-
-  est <- suppressWarnings(as.double(r[['effect']]))
-  if (!any(is.finite(est)))
-    stop_input('`x` has no finite `effect` to plot.', arg = 'x')
-
-  da_plot(
-    x, type, labels, 30, list(...),
-    est = est, p = as.double(r[['p_adjusted']]), reject = r[['reject']] %in% TRUE,
-    feature = as.character(r[['feature']]), what = covariate,
-    est_lab = da_table_effect_label(x), num = numerator, den = denominator )
-
-  invisible(x)
-}
+    numerator = NULL, denominator = NULL, ... ) drawn_by_core()
 
 
-# The effect's axis label for a da_table(): "Log2 fold change" from its
-# `log_base`, else "Effect (lda_score)" from its `effect_name`, else
-# "Effect".
-da_table_effect_label <- function (x) {
-  b  <- attr(x, 'log_base', exact = TRUE)
-  nm <- attr(x, 'effect_name', exact = TRUE)
-  if (is.numeric(b) && length(b) == 1L && is.finite(b)) lfc_label(x)
-  else if (is.character(nm) && length(nm) == 1L && !is.na(nm)) sprintf('Effect (%s)', nm)
-  else 'Effect'
-}
-
-
-
-# The volcano and MA plots of da_lm()'s F-tests (by other than 'onedf'):
-# the F statistic of one term (`covariate`, else the term of interest, else
-# the first term; every row for by = 'overall'), which has no direction.
-da_plot_ftests <- function (x, covariate, type, labels, args) {
-
-  if (!type %in% c('volcano', 'ma'))
-    da_need_coef(x, sprintf('`type = "%s"`', type))
-
-  terms <- if (!is.null(x$term)) unique(as.character(x$term))
-  if (is.null(terms)) {
-    if (!is.null(covariate))
-      stop_input("`covariate` names a term, and `by = 'overall'` tests none.", arg = 'covariate')
-    r    <- x
-    what <- 'the whole model'
-  }
-  else {
-    # The terms are labels: a column whose name is not syntactic is in
-    # backticks there ("`Body Site`"), and may be named as it is.
-    if (is.null(covariate)) {
-      g <- attr(x, 'term', exact = TRUE)
-      covariate <- if (is.character(g) && length(g) == 1L && name_code(g) %in% terms) name_code(g) else terms[[1]]
-    }
-    else if (is.character(covariate) && length(covariate) == 1L && !covariate %in% terms &&
-             name_code(covariate) %in% terms)
-      covariate <- name_code(covariate)
-    if (!is.character(covariate) || length(covariate) != 1L || !covariate %in% terms)
-      stop_input(
-        'For F-tests, `covariate` must name a term: one of ', name_list(terms), '.',
-        arg = 'covariate' )
-    r    <- x[x$term == covariate, , drop = FALSE]
-    what <- covariate
-  }
-
-  st <- intersect(c('lrt', 'chisq', 'f'), names(x))[1]
-  da_plot(
-    x, type, labels, 30, args,
-    est = r[[st]], p = r$p_adjusted, reject = r$reject, feature = r$feature,
-    mean = attr(x, 'mean', exact = TRUE),
-    what     = what,
-    est_lab  = switch(st, lrt = 'Likelihood ratio statistic', chisq = 'Wald chi-square statistic', 'F statistic'),
-    mean_lab = sprintf('Mean abundance (%s)', da_norm_units(x)) )
-
-  invisible(x)
-}
-
-
-
-# Draws a DA result's plot of `type` ('volcano', 'effect', 'ma', 'forest'
-# or 'rank') from per-feature vectors: the effects `est`, adjusted p-values
-# `p`, decisions `reject` (and `robust`, with a sensitivity analysis),
-# names `feature`, dispersions `sd`, mean abundances `mean`, and interval
-# bounds `lo`, `hi`. `what` is the comparison (for the subtitle), the
-# `*_lab` are axis labels and `interval` describes the forest plot's bars
-# (in its caption). `num` and `den` are the rank plot's numerator and
-# denominator, as the user gave them. `extra` is added to the caption
-# (dirmult_lm()'s scale model, maaslin3()'s null value). `tested`: which
-# features were tested, of a method that can leave some out (rademu()).
-# The title is da_plot_title()'s.
+# The forest plot of a differential abundance test: `est` with its interval from
+# `lo` to `hi`, by feature. (The core draws the volcano, effect, MA and rank plots.)
 da_plot <- function (
-    x, type, labels, n_features, args, est, p, reject, feature,
-    sd = NULL, mean = NULL, lo = NULL, hi = NULL, robust = NULL, what = NULL,
-    est_lab = 'Log fold change', sd_lab = NULL, mean_lab = NULL,
-    interval = NULL, num = NULL, den = NULL, extra = NULL,
-    tested = NULL ) {
+    x, labels, n_features, args, est, p, reject, feature, lo = NULL, hi = NULL,
+    robust = NULL, what = NULL, est_lab = 'Log fold change', interval = NULL,
+    num = NULL, den = NULL, extra = NULL, tested = NULL ) {
 
-  labels <- plot_count(labels, 'labels')
-  rank_only(type, num, den)
-  if (type == 'rank')
-    return (da_plot_rank(x, est, reject, feature, labels, args, num, den, what, est_lab, extra, tested))
-  main   <- da_plot_title(x, type)
-  sub    <- da_plot_sub(what, reject, robust, x, tested)
-  cap    <- da_plot_caption(robust, extra)
-  rob    <- function (i) if (!is.null(robust)) robust[i]
-
-  if (type == 'volcano') {
-    i <- which(is.finite(est))
-    draw_volcano(
-      est[i], p[i], reject[i], feature[i], attr(x, 'alpha', exact = TRUE),
-      labels, args, main = main, xlab = est_lab, sub = sub, robust = rob(i),
-      caption = cap )
-  }
-  else if (type == 'forest') {
-    draw_forest(
-      est, lo, hi, p, reject, feature, n_features, args, main = main,
-      xlab = est_lab, sub = sub, robust = robust, bars = interval,
-      caption = c(if (!is.null(robust)) 'filled: robust to the pseudocount', extra) )
-  }
-  else {
-    xv <- if (type == 'effect') sd else mean
-    i  <- which(is.finite(est) & is.finite(xv))
-    plot_da_scatter(
-      xv[i], est[i], p[i], reject[i], feature[i], labels, args, main = main,
-      xlab = if (type == 'effect') sd_lab else mean_lab, ylab = est_lab,
-      sub = sub, guides = type, robust = rob(i), caption = cap )
-  }
-
+  plot_count(labels, 'labels')
+  rank_only('forest', num, den)
+  draw_forest(
+    est, lo, hi, p, reject, feature, n_features, args, main = da_plot_title(x, 'forest'),
+    xlab = est_lab, sub = da_plot_sub(what, reject, robust, x, tested), robust = robust, bars = interval,
+    caption = c(if (!is.null(robust)) 'filled: robust to the pseudocount', extra) )
   invisible()
 }
 
@@ -398,18 +246,6 @@ da_plot_contrast <- function (x) {
 }
 
 
-# The units of a da_*() result's values: "clr, natural log" for a log norm
-# (from `log_base`), else the norm's name ("percent").
-da_norm_units <- function (x) {
-  norm <- attr(x, 'norm', exact = TRUE)
-  if (!is.character(norm) || length(norm) != 1L) norm <- 'none'
-  b <- attr(x, 'log_base', exact = TRUE)
-  if (is.numeric(b) && length(b) == 1L && isTRUE(abs(b - exp(1)) < 1e-12))
-    sprintf('%s, natural log', norm)
-  else norm
-}
-
-
 # The effect's axis label for a da_*() result: "Log fold change (difference
 # in means, clr)" for a log norm, else "Difference in means (percent)".
 da_effect_label <- function (x, what) {
@@ -420,33 +256,4 @@ da_effect_label <- function (x, what) {
     sprintf('%s (%s, %s)', lfc_label(x), tolower(what), norm)
   else if (norm == 'none') what
   else sprintf('%s (%s)', what, norm)
-}
-
-
-# Stops unless the result has what the plot of `type` reads: `needs` names
-# a column (column = TRUE) or attribute per type. Results made before
-# these were added have neither.
-da_plot_need <- function (x, type, needs, column) {
-  if (!type %in% names(needs)) return (invisible())
-  nm  <- needs[[type]]
-  has <- if (column) nm %in% names(x) else !is.null(attr(x, nm, exact = TRUE))
-  if (!has)
-    stop_input(
-      'This result has no `', nm, '` ', if (column) 'column' else 'attribute',
-      ', which `type = "', type, '"` plots: fit it again with this version ',
-      'of mieco.' )
-  invisible()
-}
-
-
-# Stops unless `covariate`'s design column is 0 or 1 (a factor's level
-# against its reference), which the effect plot needs.
-da_plot_binary <- function (x, covariate) {
-  X   <- attr(x, 'design', exact = TRUE)
-  col <- if (!is.null(X) && covariate %in% colnames(X)) X[, covariate]
-  if (is.null(col) || !all(col %in% c(0, 1)) || length(unique(col)) != 2L)
-    stop_input(
-      '`type = "effect"` needs a two-level comparison (a design column of ',
-      '0s and 1s), and `', covariate, '` isn\'t one; use "ma" or "forest".', arg = 'type' )
-  invisible()
 }

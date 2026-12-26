@@ -322,7 +322,6 @@ coda_lasso_pairwise <- function (
 }
 
 
-
 #------------------------------------------------------------------------------
 # The shared front end. `zero_sum = FALSE` is elastic_net(): the same solver
 # without the constraint, on the table normalized by `norm`.
@@ -624,7 +623,6 @@ cl_count <- function (x, arg, lo) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # `given`: the covariates' design (given_design()), in x's sample order (NAs
 # kept). Returns NULL or list(mm (n x k, NAs kept), formula (as text), xlevels,
@@ -728,7 +726,6 @@ cl_fold_auc <- function (link, y, fold, K, fun = cl_auc) {
   if (ncol(link) == 1) fm <- matrix(fm, ncol = 1)
   cl_fold_summary(fm, tabulate(fold, K))
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -861,7 +858,6 @@ cl_zs_lambda_max <- function (L, y, Z, binom, alpha, standardize, zero_sum) {
   }
   m
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -997,7 +993,6 @@ cl_pw_lambda_max <- function (L, y, off, binom, alpha, standardize) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # predict()
 #------------------------------------------------------------------------------
@@ -1076,7 +1071,6 @@ cl_predict_given <- function (object, eta, data, given) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # print()
 #------------------------------------------------------------------------------
@@ -1147,7 +1141,6 @@ cl_perf_text <- function (perf, fam) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # plot()
 #------------------------------------------------------------------------------
@@ -1212,11 +1205,7 @@ plot_mieco_coda_lasso <- function (x, type = c('signature', 'path', 'cv', 'pr'),
     stop_input('`n_features` must be a positive number.', arg = 'n_features')
   main <- cl_name(x)
   if (is.null(main)) stop_input('`x` is not a whole coda_lasso() result.', arg = 'x')
-  switch(type,
-    signature = cl_plot_signature(x, as.integer(n_features), main, args),
-    path      = cl_plot_path(x, main, args),
-    cv        = cl_plot_cv(x, main, args),
-    pr        = cl_plot_pr(x, main, args) )
+  cl_plot_signature(x, as.integer(n_features), main, args)
   invisible(x)
 }
 
@@ -1289,55 +1278,4 @@ cl_plot_signature <- function (x, n_features, main, args) {
       x = fit$link[ok], y = y[ok], las = 1, xlab = 'Signature score', ylab = 'Observed y',
       col = PLOT_MUTED, sub = cl_perf_text(perf, fam), main = 'Observed by signature score' ))
   }
-}
-
-
-cl_plot_path <- function (x, main, args) {
-  cp  <- attr(x, 'coef_path', exact = TRUE)
-  lam <- attr(x, 'path', exact = TRUE)$lambda
-  if (length(lam) < 2) stop_input('The fit has a single lambda: no path to plot.')
-  nz  <- rowSums(cp != 0) > 0
-  col <- ifelse(x$coefficient > 0, PLOT_HIGHLIGHT,
-                ifelse(x$coefficient < 0, 'royalblue3', PLOT_MUTED))
-  plot_do(
-    graphics::matplot, c(list(log(lam), t(cp[nz, , drop = FALSE])), args),
-    list(type = 'l', lty = 1, col = col[nz], las = 1, main = main,
-         xlab = 'log(lambda)', ylab = 'Coefficient',
-         xlim = rev(range(log(lam)))) )
-  graphics::abline(h = 0, col = 'grey70')
-  graphics::abline(v = log(attr(x, 'lambda', exact = TRUE)), lty = 2, col = 'grey40')
-}
-
-
-cl_plot_cv <- function (x, main, args) {
-  path <- attr(x, 'path', exact = TRUE)
-  if (all(is.na(path$cv_error)))
-    stop_input('The fit has no cross-validation to plot.')
-  ll <- log(path$lambda)
-  lo <- path$cv_error - path$cv_se
-  hi <- path$cv_error + path$cv_se
-  ylab <- switch(attr(x, 'cv_measure', exact = TRUE),
-                 mse = 'Mean squared error', deviance = 'Binomial deviance', auc = 'AUC')
-  plot_do(
-    graphics::plot.default, c(list(ll, path$cv_error), args),
-    list(pch = 20, col = PLOT_HIGHLIGHT, las = 1, main = main,
-         xlab = 'log(lambda)', ylab = ylab,
-         ylim = range(c(lo, hi), na.rm = TRUE), xlim = rev(range(ll))) )
-  graphics::segments(ll, lo, ll, hi, col = 'grey60')
-  graphics::abline(v = log(attr(x, 'lambda', exact = TRUE)), lty = 2, col = 'grey40')
-  graphics::axis(3, at = ll, labels = path$n_selected, tick = FALSE, cex.axis = 0.7,
-                 line = -0.8)
-}
-
-
-cl_plot_pr <- function (x, main, args) {
-  pr <- attr(x, 'pr', exact = TRUE)
-  if (is.null(pr))
-    stop_input('The fit has no cross-validated predictions of two classes to plot.')
-  perf <- attr(x, 'performance', exact = TRUE)
-  sub  <- sprintf('AP = %s (pooled); folds %s +/- %s', plot_num(pr_curve_aps(pr)[[1]]),
-                  plot_num(perf[['cv_auprc']]), plot_num(perf[['cv_auprc_se']]))
-  cap  <- sprintf('Cross-validated linear predictors, %d folds',
-                  max(attr(x, 'folds', exact = TRUE)))
-  plot_pr_curves(pr, paste(main, 'Precision-Recall'), sub, cap, args)
 }

@@ -126,7 +126,7 @@
 #' whose score is `NA` are left out. Given to `plot()` or to [plot_box()],
 #' after `x`:
 #'
-#' * `...`: graphical parameters for [graphics::boxplot()], such as
+#' * `...`: graphical parameters, such as
 #'   `main`, `sub`, `caption`, `ylab` or `col`.
 #'
 #' @section Controls of each level:
@@ -306,30 +306,4 @@ as_data_frame_mieco_dysbiosis_score <- function (x, ...) {
 
 # Draws a dysbiosis_score() result (see ?dysbiosis_score): a box per group,
 # the controls first, and the cut-off.
-plot_mieco_dysbiosis_score <- function (x, type = 'box', ...) {
-
-  args <- list(...)
-  y    <- alpha_plain(x)
-  grp  <- attr(x, 'groups', exact = TRUE)
-  ctrl <- as.character(attr(x, 'control', exact = TRUE))
-  ok   <- !is.na(y)
-  if (!any(ok))
-    stop_input('`x` has no scores to draw: every score is NA.', arg = 'x')
-
-  lev <- if (is.factor(grp)) levels(grp) else sort(unique(as.character(grp)), method = 'radix')
-  g   <- factor(as.character(grp), levels = c(ctrl, setdiff(lev, ctrl)))
-
-  cutoff <- attr(x, 'cutoff', exact = TRUE)
-  dys    <- attr(x, 'dysbiotic', exact = TRUE)
-  sub    <- sprintf('Dysbiotic: %d of %d samples', sum(dys %in% TRUE), sum(ok))
-  if (!'caption' %in% names(args) && !is.na(cutoff))
-    args$caption <- sprintf(
-      'Dashed line: the cut-off, the %s quantile of the controls\' scores',
-      format(attr(x, 'quantile', exact = TRUE)) )
-
-  do.call(alpha_plot_box, c(
-    list(y[ok], g[ok], NULL, plot_title(x, 'Dysbiosis Score'), 'Dysbiosis score', sub), args ))
-  if (!is.na(cutoff)) graphics::abline(h = cutoff, lty = 2, col = PLOT_MUTED)
-
-  invisible(x)
-}
+plot_mieco_dysbiosis_score <- function (x, type = 'box', ...) drawn_by_core()

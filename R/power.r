@@ -67,7 +67,6 @@
 #   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-
 #' Power and Sample Size for PERMANOVA
 #'
 #' How many subjects per group does a study need for PERMANOVA to detect
@@ -329,7 +328,6 @@ permanova_power <- function (
     omega_squared = pilot$omega_squared,
     title         = title_of('PERMANOVA Power', dv$title) )
 }
-
 
 
 #' Power and Sample Size for Tests of Alpha Diversity
@@ -680,7 +678,6 @@ alpha_power <- function (
 }
 
 
-
 #------------------------------------------------------------------------------
 # alpha_power(): the p-values of n_draws studies of one size, drawn from
 # values v in groups g (a factor), tested all at once by the kernels behind
@@ -712,7 +709,6 @@ alpha_power_draws <- function (v, g, size, s, n_draws, id, seed, cpus) {
       core_pf((ss / df) / (fit$rss / dfres), df, dfres, lower.tail = FALSE)
     } )
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -948,7 +944,6 @@ print_mieco_power <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 }
 
 
-
 #' Plots of Power
 #'
 #' `plot()` of a [permanova_power()], [alpha_power()] or
@@ -982,57 +977,4 @@ NULL
 
 
 # Draws a power result (see ?power_plots).
-plot_mieco_power <- function (x, legend = 'right', col = NULL, ...) {
-
-  pos <- plot_legend_pos(legend)
-  if (nrow(x) == 0)
-    stop_input('`x` has no rows: there is nothing to draw.', arg = 'x')
-
-  df    <- as.data.frame(unclass(x), stringsAsFactors = FALSE)
-  args  <- list(...)
-  xs    <- if ('size' %in% names(df)) df$size else df$n_total
-  xlab  <- if ('size' %in% names(df)) 'Samples per group' else 'Samples in all'
-  met   <- if ('metric' %in% names(df)) factor(df$metric, levels = unique(df$metric)) else factor(rep('all', nrow(df)))
-  lev   <- panel_keys(levels(met))
-  k     <- length(lev)
-  cols  <- if (is.null(col)) plot_palette(k) else rep_len(col, k)
-  alpha <- attr(x, 'alpha', exact = TRUE)
-  tgt   <- attr(x, 'power_target', exact = TRUE)
-  req   <- attr(x, 'size_required', exact = TRUE)
-
-  # A plain string (an expression would be drawn under the plot).
-  sub <- power_effect_label(x)
-  if (is.null(sub) && !is.null(attr(x, 'effect_size', exact = TRUE)) && k > 1)
-    sub <- paste0(
-      if (identical(attr(x, 'effect_type', exact = TRUE), 'cohen_d')) 'd' else 'f', ': ',
-      paste0(lev, ' ', vapply(attr(x, 'effect_size', exact = TRUE), plot_num, ''), collapse = ', ') )
-
-  plot_do(
-    graphics::plot.default, c(list(NA, NA), args),
-    list(
-      type = 'n', xlim = range(xs), ylim = c(0, 1),
-      main = plot_title(x, 'Power'), sub = sub,
-      xlab = xlab, ylab = 'Power' ),
-    legend = if (k > 1) plot_legend_spec(pos, lev, col = cols, pch = 19, lty = 1) )
-
-  if (is.numeric(alpha)) graphics::abline(h = alpha, lty = 2, col = PLOT_MUTED)
-  if (is.numeric(tgt))   graphics::abline(h = tgt, lty = 3, col = PLOT_MUTED)
-
-  lwd <- plot_arg(args, 'lwd', 2)
-  for (i in seq_len(k)) {
-    j <- which(met == lev[[i]])
-    if (!length(j)) next  # nocov: every level has the call's metrics
-    j <- j[order(xs[j])]
-    if (length(j) > 1 && any(is.finite(df$lower[j])))
-      graphics::polygon(
-        c(xs[j], rev(xs[j])), c(df$lower[j], rev(df$upper[j])),
-        col = grDevices::adjustcolor(cols[[i]], alpha.f = 0.2), border = NA )
-    graphics::lines(xs[j], df$power[j], col = cols[[i]], lwd = lwd)
-    graphics::points(xs[j], df$power[j], col = cols[[i]], pch = 19)
-    if (is.numeric(tgt) && length(req) >= i && is.finite(req[[i]]) && 'size' %in% names(df)) {
-      graphics::abline(v = req[[i]], lty = 3, col = cols[[i]])
-      graphics::points(req[[i]], tgt, pch = 4, cex = 1.5, col = cols[[i]], lwd = 2)
-    }
-  }
-  invisible(x)
-}
+plot_mieco_power <- function (x, legend = 'right', col = NULL, ...) drawn_by_core()

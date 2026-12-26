@@ -148,18 +148,14 @@
 NULL
 
 
-
 # The plots of ancombc() and ancombc2() results (?ancombc_plots).
 plot_mieco_ancombc <- function (
     x, covariate = NULL, type = c('volcano', 'effect', 'ma', 'forest', 'rank'),
     labels = 10, n_features = 30, conf_level = 0.95, numerator = NULL,
     denominator = NULL, ... ) {
 
-  type <- test_plot_type(type, c('volcano', 'effect', 'ma', 'forest', 'rank'))
-  da_plot_need(x, type, c(effect = 'resid_sd', ma = 'mean'), column = FALSE)
 
   covariate <- da_rank_covariate(x, covariate)
-  if (type == 'effect') da_plot_binary(x, covariate)
 
   if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
       !(conf_level > 0 && conf_level < 1))
@@ -172,19 +168,13 @@ plot_mieco_ancombc <- function (
          else suppressWarnings(core_qt((1 + conf_level) / 2, dof))
   v2  <- !is.null(dof)
 
-  mean_lab <- sprintf(
-    'Mean abundance (%s, natural log)',
-    if (v2 && isTRUE(attr(x, 'pseudocount', exact = TRUE) == 0)) 'rclr' else 'clr' )
 
   da_plot(
-    x, type, labels, n_features, list(...),
+    x, labels, n_features, list(...),
     est = r$log_fc, p = r$p_adjusted, reject = r$reject, feature = r$feature,
-    sd = attr(x, 'resid_sd', exact = TRUE), mean = attr(x, 'mean', exact = TRUE),
     lo = r$log_fc - q * r$se, hi = r$log_fc + q * r$se, robust = r$reject_robust,
     what     = covariate,
     est_lab  = lfc_label(x),
-    sd_lab   = 'Residual standard deviation (natural log)',
-    mean_lab = mean_lab,
     interval = sprintf('unadjusted %s Wald intervals', plot_pct(conf_level)),
     num = numerator, den = denominator )
 
@@ -235,7 +225,6 @@ plot_mieco_ancombc_trend <- function (x, n_features = 30, ...) {
 }
 
 
-
 # "ANCOM-BC" or "ANCOM-BC2", from the result's `method` attribute.
 ancombc_plot_name <- function (x) {
   m <- attr(x, 'method', exact = TRUE)
@@ -249,7 +238,6 @@ ancombc_plot_groups <- function (x) {
   g <- attr(x, 'term', exact = TRUE)
   if (is.character(g) && length(g) == 1 && !is.na(g)) g else 'the groups'
 }
-
 
 
 # A heatmap of the log fold changes of ancombc_pairwise() and

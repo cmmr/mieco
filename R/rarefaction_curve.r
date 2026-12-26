@@ -10,7 +10,6 @@
 # plans/rarefaction_curves.md.
 
 
-
 #' Rarefaction Curves
 #'
 #' Alpha diversity against sequencing depth: each sample's diversity when it
@@ -372,7 +371,6 @@ rarefaction_curve <- function (
 }
 
 
-
 # The alpha metrics named by `metric`, each matched as alpha_div() matches
 # one, without duplicates (by ID). A list of match_metric() results.
 rc_match_metrics <- function (metric) {
@@ -458,8 +456,6 @@ rc_grid <- function (depths, n_depths, max_depth, totals) {
 }
 
 
-
-
 #' Plots of Rarefaction Curves
 #'
 #' `plot()` of a [rarefaction_curve()] result draws [plot_curve()]: one
@@ -537,133 +533,4 @@ NULL
 # Draws a rarefaction_curve() result (see ?rarefaction_curve_plots).
 plot_mieco_rarefaction_curve <- function (
     x, metric = NULL, groups = NULL, data = NULL, by = 'depth',
-    depth = NULL, legend = 'right', col = NULL, x_max = NULL, x_scale = 'linear', ... ) {
-
-  pos  <- plot_legend_pos(legend)
-  type <- rc_plot_type(by)
-
-  have <- unique(x$metric)
-  if (length(have) == 0)
-    stop_input('`x` has no rows: there is nothing to draw.', arg = 'x')
-  if (is.null(metric)) {
-    id <- have[[1]]
-  }
-  else {
-    id <- match_metric(metric, div = 'alpha')$id
-    if (!id %in% have)
-      stop_input(
-        '`metric = "', metric, '"` is not in `x`, which has ',
-        paste0('"', have, '"', collapse = ', '), '.', arg = 'metric' )
-  }
-
-  if (!is.null(depth)) {
-    if (type == 'coverage')
-      stop_input(
-        '`depth` marks a depth on the x axis, which is coverage here; ',
-        'use by = "depth" or "completeness".', arg = 'depth' )
-    if (!is.numeric(depth) || length(depth) != 1 || is.na(depth) || depth < 0)
-      stop_input('`depth` must be a single number of at least 0, or NULL.', arg = 'depth')
-  }
-
-  totals <- attr(x, 'totals', exact = TRUE)
-  labs   <- names(totals)
-  n      <- length(totals)
-  unnamed <- identical(labs, as.character(seq_len(n)))
-
-  df  <- x[x$metric == id, , drop = FALSE]
-  sam <- match(df$sample, labs)
-  xv  <- if (type == 'coverage') df$coverage else df$depth
-  yv  <- if (type == 'completeness') df$coverage else df$value
-
-  lab <- rc_plot_labels(x, id, type)
-  cx  <- plot_curve_x(xv, x_max, x_scale, 'plot_mieco_rarefaction_curve')
-  yr  <- range(yv[cx$within], finite = TRUE)
-  xv  <- cx$x
-
-  g    <- draw_groups(n, if (unnamed) NULL else labs, groups, data)
-  if (!is.null(g$values)) g <- list(f = sorted_factor(g$values), values = NULL, title = g$title)
-  look <- ord_plot_look(g, col, NULL)
-  lcol <- if (is.null(g$f)) {
-            if (is.null(col)) rep(PLOT_MUTED, n) else rep_len(col, n)
-          } else look$col
-
-  args <- list(...)
-  plot_do(
-    graphics::plot.default, c(list(NA, NA), args),
-    c(list(
-      type = 'n',
-      ylim = yr,
-      xlab = lab$xlab, ylab = lab$ylab, main = lab$main, caption = lab$caption ), cx$defaults),
-    legend = if (!is.null(g$f)) plot_legend_spec(
-      pos, look$legend, col = look$legend_col, lty = 1, lwd = 3, title = g$title ))
-  cx$axis()
-
-  lwd <- plot_arg(args, 'lwd', 1)
-  lty <- plot_arg(args, 'lty', 1)
-  for (s in unique(sam)) {
-    i <- which(sam == s)
-    graphics::lines(xv[i], yv[i], col = lcol[[s]], lwd = lwd, lty = lty)
-  }
-
-  # Each group's median curve.
-  if (!is.null(g$f)) {
-    f <- g$f[sam]
-    for (lv in seq_along(levels(g$f))) {
-      i <- which(as.integer(f) == lv)
-      if (length(i) == 0) next
-      key  <- if (type == 'coverage') df$depth[i] else xv[i]
-      tab  <- table(key)
-      ns   <- length(unique(sam[i]))
-      keep <- if (ns > 1) as.numeric(names(tab)[tab >= 2]) else as.numeric(names(tab))
-      keep <- sort(keep)
-      if (length(keep) == 0) next
-      mx <- vapply(keep, function (k) core_median(xv[i][key == k]), 0)
-      my <- vapply(keep, function (k) core_median(yv[i][key == k]), 0)
-      graphics::lines(mx, my, col = look$pal[[lv]], lwd = 3 * lwd)
-    }
-  }
-
-  # A planned depth, and the samples it keeps.
-  if (!is.null(depth)) {
-    graphics::abline(v = cx$at(depth), lty = 2, col = PLOT_HIGHLIGHT)
-    usr <- graphics::par('usr')
-    plot_label(
-      cx$at(depth), usr[4] - 0.03 * diff(usr[3:4]),
-      sprintf('%d of %d samples', sum(totals >= depth), n),
-      col = PLOT_HIGHLIGHT, pos = 4, cex = 0.8 )
-  }
-
-  invisible(x)
-}
-
-
-# The default title, caption and axis labels of plot(x, metric = id, by =
-# type): from the metric's display name (METRICS) and x's attributes.
-rc_plot_labels <- function (x, id, type) {
-  name <- METRICS$name[match(id, METRICS$id)]
-  if (is.na(name)) name <- id
-  analytic <- attr(x, 'analytic', exact = TRUE)
-  times    <- attr(x, 'times',    exact = TRUE)
-  average  <- attr(x, 'average',  exact = TRUE)
-  list(
-    main = if (type == 'completeness') 'Sample Completeness Curves'
-           else paste('Rarefaction Curves of', name),
-    caption = if (type == 'completeness' || id %in% analytic) 'Expected values'
-              else sprintf(
-                '%s of %s rarefaction%s', plot_cap(average),
-                format(times, scientific = FALSE), if (identical(as.integer(times), 1L)) '' else 's' ),
-    xlab = if (type == 'coverage') 'Sample Coverage' else 'Depth',
-    ylab = if (type == 'completeness') 'Sample Coverage' else name )
-}
-
-
-# `by`, matched (exactly, else by a unique prefix, ignoring case).
-rc_plot_type <- function (type) {
-  choices <- c('depth', 'coverage', 'completeness')
-  if (is.character(type) && length(type) == 1 && !is.na(type) && nzchar(type)) {
-    needle <- tolower(type)
-    hit    <- if (needle %in% choices) needle else choices[startsWith(choices, needle)]
-    if (length(hit) == 1) return (hit)
-  }
-  stop_input('`by` must be one of ', paste0('"', choices, '"', collapse = ', '), '.', arg = 'by')
-}
+    depth = NULL, legend = 'right', col = NULL, x_max = NULL, x_scale = 'linear', ... ) drawn_by_core()

@@ -134,7 +134,6 @@ weighted_beta_mntd <- function (
 }
 
 
-
 #' Beta Nearest Taxon Index
 #'
 #' Whether the phylogenetic turnover between two samples is greater or
@@ -236,7 +235,6 @@ beta_nti <- function (
   mieco_begin('beta_nti')
   beta_nti_core(counts, tree, taxa_dm, weighted, n_draws, margin, pairs, seed, cpus)
 }
-
 
 
 #' Raup-Crick Dissimilarity from Null Communities
@@ -377,7 +375,6 @@ raup_crick_null <- function (
   mieco_begin('raup_crick_null')
   raup_crick_core(counts, 1L, n_draws, margin, pairs, seed, cpus)
 }
-
 
 
 #' Community Assembly Processes (QPEN)
@@ -525,7 +522,6 @@ assembly_processes <- function (
     counts, tree, taxa_dm, groups, data, n_draws, nti_threshold,
     rc_threshold, beta_nti, rc_bray, margin, seed, cpus )
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -937,7 +933,6 @@ assembly_core <- function (
 }
 
 
-
 #------------------------------------------------------------------------------
 # plot()
 #------------------------------------------------------------------------------
@@ -964,40 +959,23 @@ plot_mieco_assembly <- function (x, type = c('bar', 'scatter'), ...) {
   cols <- ASSEMBLY_COLOURS
   main <- plot_title(x, 'Community Assembly Processes')
 
-  if (type == 'bar') {
-    props <- attr(x, 'proportions', exact = TRUE)
-    if (!is.data.frame(props) || nrow(props) == 0)
-      stop_input('`x` has no proportions to plot.', arg = 'x')
-    if (nrow(props) > 1) props <- props[-1, , drop = FALSE]  # the groups
-    m <- t(as.matrix(props[, gsub(' ', '_', ASSEMBLY_PROCESSES), drop = FALSE]))
-    m[is.na(m)] <- 0
-    colnames(m) <- props$group
-    if (nrow(props) == 1 && identical(as.character(props$group), 'all')) colnames(m) <- 'All pairs'
-    b   <- panel_bars(m)
-    nms <- colnames(b$values)
-    mp  <- plot_do(
-      graphics::barplot, c(list(b$values), args),
-      c(list(col = cols, border = NA, ylim = c(0, 1), las = 1,
-             ylab = 'Proportion of pairs', main = main,
-             names.arg = nms, axisnames = FALSE), if (!is.null(b$xlim)) list(xlim = b$xlim)),
-      xcat = b$xcat, legend = plot_legend_spec('right', rev(ASSEMBLY_PROCESSES), fill = rev(cols)) )
-    if (is.null(b$xcat) && plot_x_axis(args)) plot_axis(1, at = mp, labels = nms, tick = FALSE)
-    return (invisible(x))
-  }
-
-  if (!all(c('beta_nti', 'rc_bray', 'process') %in% names(x)) || nrow(x) == 0)
-    stop_input('`x` has no pairs to plot.', arg = 'x')
-  t1 <- attr(x, 'nti_threshold', exact = TRUE)
-  t2 <- attr(x, 'rc_threshold', exact = TRUE)
-  k  <- as.integer(x$process)
-  plot_do(
-    graphics::plot, c(list(x$rc_bray, x$beta_nti), args),
-    list(col = ifelse(is.na(k), PLOT_MUTED, cols[k]), pch = 19, las = 1,
-         xlim = c(-1, 1), xlab = expression(RC[bray]), ylab = expression(beta * NTI),
-         main = main),
-    legend = plot_legend_spec('right', ASSEMBLY_PROCESSES, col = cols, pch = 19) )
-  if (is.numeric(t1)) graphics::abline(h = c(-t1, t1), lty = 2, col = PLOT_MUTED)
-  if (is.numeric(t2)) graphics::abline(v = c(-t2, t2), lty = 2, col = PLOT_MUTED)
+  props <- attr(x, 'proportions', exact = TRUE)
+  if (!is.data.frame(props) || nrow(props) == 0)
+    stop_input('`x` has no proportions to plot.', arg = 'x')
+  if (nrow(props) > 1) props <- props[-1, , drop = FALSE]  # the groups
+  m <- t(as.matrix(props[, gsub(' ', '_', ASSEMBLY_PROCESSES), drop = FALSE]))
+  m[is.na(m)] <- 0
+  colnames(m) <- props$group
+  if (nrow(props) == 1 && identical(as.character(props$group), 'all')) colnames(m) <- 'All pairs'
+  b   <- panel_bars(m)
+  nms <- colnames(b$values)
+  mp  <- plot_do(
+    graphics::barplot, c(list(b$values), args),
+    c(list(col = cols, border = NA, ylim = c(0, 1), las = 1,
+           ylab = 'Proportion of pairs', main = main,
+           names.arg = nms, axisnames = FALSE), if (!is.null(b$xlim)) list(xlim = b$xlim)),
+    xcat = b$xcat, legend = plot_legend_spec('right', rev(ASSEMBLY_PROCESSES), fill = rev(cols)) )
+  if (is.null(b$xcat) && plot_x_axis(args)) plot_axis(1, at = mp, labels = nms, tick = FALSE)
   invisible(x)
 }
 
