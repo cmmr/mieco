@@ -120,6 +120,9 @@ static const mi_fn_t *const FAMILIES[] = {
   FNS_FASTANCOM,
   FNS_ANCOMBC,
   FNS_LEFSE,
+  FNS_DIST_TESTS,
+  FNS_MANTEL,
+  FNS_MIRKAT,
   FNS_FRAME_TEST,
 };
 
@@ -191,6 +194,23 @@ mi_node *mi_call (const char *fn, const mi_node *args, mi_pool *pool) {
   mi_call_depth--;
   if (mi_call_depth == 0) result_pool = outer;
   return res;
+}
+
+typedef struct { const char *fn; const mi_node *args; mi_node *result; } apart_t;
+
+static void run_apart (void *arg) {
+  apart_t *a = (apart_t *) arg;
+  a->result = mi_call(a->fn, a->args, NULL);
+}
+
+int mi_call_apart (const char *fn, const mi_node *args, mi_node **result, mi_outcome_t *out) {
+  apart_t  a   = { fn, args, NULL };
+  mi_pool *was = result_pool;
+  result_pool = NULL;
+  mi_try(run_apart, &a, out);
+  result_pool = was;
+  *result     = a.result;
+  return out->status;
 }
 
 void mi_call_reset (void) {

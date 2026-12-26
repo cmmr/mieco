@@ -273,6 +273,8 @@ cli_cases <- function () {
                         'alpha_lm', 'da_lm', 'backward_select', 'alpha_clme', 'varpart', 'varpart_hierarchical', 'vif',
                        'normalize', 'rarefy', 'qmp_scale', 'qmp_rarefy', 'count_rollup', 'filter_features', 'percentile_norm', 'alr', 'ilr', 'philr',
                        'replace_zeros', 'replace_zeros_mult', 'replace_zeros_czm', 'replace_zeros_gbm', 'replace_zeros_sq', 'replace_zeros_bl',
+                       'permanova', 'anosim', 'mrpp', 'permdisp', 'mantel', 'mantel_partial', 'mantel_correlogram', 'mantel_regression', 'bioenv',
+                       'distance_decay', 'mirkat', 'dist_test',
                        'ca', 'capda', 'capscale', 'cca', 'coinertia', 'dbrda', 'dca', 'dpcoa', 'mds', 'nmds', 'ord_biplot', 'pca', 'pcoa', 'procrustes', 'procrustes_test', 'rda',
                        'deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'edger_exact', 'limma', 'limma_voom',
                        'metagenomeseq', 'metagenomeseq_zig', 'corncob', 'linda', 'maaslin2', 'maaslin3', 'fastancom', 'ancom', 'ancombc', 'ancombc2',

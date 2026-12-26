@@ -39,49 +39,47 @@ static int cmp_text (const void *a, const void *b) {
   return strcmp(*(const char *const *) a, *(const char *const *) b);
 }
 
-// match_alpha_test()
-static const char *match_test (const mi_node *x) {
+// Whether `needle` is a whole name of a method of registry `reg`.
+int mi_is_method (const char *reg, const char *needle) {
+  for (int k = 0; MI_METHODS[k].id; k++) if (strcmp(MI_METHODS[k].div, reg) == 0 && mi_is_name(&MI_METHODS[k], needle)) return 1;
+  return 0;
+}
 
-  static const char *const REG = "ALPHA_TESTS";
+// match_alpha_test() and match_dist_test(): the test of `reg` that `x` names.
+// `other`: what a name is that is none here, but of another wrapper, or NULL.
+const char *mi_match_test (const mi_node *x, const char *reg, const char *(*other)(const char *needle)) {
+
   if (x->type != MI_T_STRING) mi_input_error("test", NULL, "`test` must be a character vector");
   if (x->n != 1)              mi_input_error("test", NULL, "`test` must be length 1");
-  const char *test = x->v.s[0];
+  const char *test = x->v.s[0], *what;
   if (!test)                  mi_input_error("test", NULL, "`test` must not be NA");
-  int n = 0, rows = 0;
-  for (; MI_METHODS[rows].id; rows++) {
-    if (strcmp(MI_METHODS[rows].div, REG) != 0) continue;
-    if (strcmp(MI_METHODS[rows].id, test) == 0) return MI_METHODS[rows].id;
-    n++;
-  }
+  int n = 0, first = 0;       // (A registry's rows are together.)
+  while (strcmp(MI_METHODS[first].div, reg) != 0) first++;
+  for (; MI_METHODS[first + n].id && strcmp(MI_METHODS[first + n].div, reg) == 0; n++) if (strcmp(MI_METHODS[first + n].id, test) == 0) return MI_METHODS[first + n].id;
   const char *needle = mi_letters(test, strlen(test));
   if (!*needle) mi_input_error("test", NULL, "`test` must contain alphabetic characters");
+  if (!mi_is_method(reg, needle) && (what = other(needle)) != NULL) mi_input_error("test", NULL, "`test = \"%s\"` is %s", test, what);
 
-  // The other wrappers' methods, unless also a name here.
-  static const struct { const char *reg, *what; } OTHERS[] = {
-    { "DIST_TESTS",  "a test of a distance matrix, not of alpha diversity values: use dist_test()." },
-    { "DA_TESTS",    "a differential abundance test of a count table: use da_test()." },
-    { "COUNT_ORDS",  "an ordination, not a test: use count_ord()." },
-    { "ORDINATIONS", "an ordination, not a test: use dist_ord()." } };
-  int own = 0;
-  for (int k = 0; k < rows; k++) own |= strcmp(MI_METHODS[k].div, REG) == 0 && mi_is_name(&MI_METHODS[k], needle);
-  if (!own) {
-    for (size_t r = 0; r < N_OF(OTHERS); r++) for (int k = 0; k < rows; k++)
-      if (strcmp(MI_METHODS[k].div, OTHERS[r].reg) == 0 && mi_is_name(&MI_METHODS[k], needle)) mi_input_error("test", NULL, "`test = \"%s\"` is %s", test, OTHERS[r].what);
-    if (mi_is_metric_name(needle))
-      mi_input_error("test", NULL, "`test = \"%s\"` is a diversity metric, not a test: compute it with alpha_div(), then test the values with alpha_test().", test);
-  }
-
-  // (The registry's rows come first, together.)
   const char **ids  = (const char **) mi_alloc((size_t) n + 1, sizeof(char *)), *list = "";
-  int          hits = mi_match_name(MI_METHODS, n, needle, REG, ids);
+  int          hits = mi_match_name(MI_METHODS + first, n, needle, reg, ids);
   if (hits == 1) return ids[0];
   int m = hits ? hits : n;
-  if (!hits) for (int k = 0; k < n; k++) ids[k] = MI_METHODS[k].id;
+  if (!hits) for (int k = 0; k < n; k++) ids[k] = MI_METHODS[first + k].id;
   qsort(ids, (size_t) m, sizeof(char *), cmp_text);
   for (int k = 0; k < m; k++) list = mi_text("%s%s%s", list, k ? ", " : "", ids[k]);
   if (hits) mi_input_error("test", NULL, "`test = \"%s\"` matches multiple options: %s", test, list);
   mi_input_error("test", NULL, "`test = \"%s\"` does not match any option: %s", test, list);
 }
+
+static const char *no_alpha_test (const char *needle) {
+  return mi_is_method("DIST_TESTS", needle) ? "a test of a distance matrix, not of alpha diversity values: use dist_test()."
+    : mi_is_method("DA_TESTS", needle)      ? "a differential abundance test of a count table: use da_test()."
+    : mi_is_method("COUNT_ORDS", needle)    ? "an ordination, not a test: use count_ord()."
+    : mi_is_method("ORDINATIONS", needle)   ? "an ordination, not a test: use dist_ord()."
+    : mi_is_metric_name(needle)             ? "a diversity metric, not a test: compute it with alpha_div(), then test the values with alpha_test()." : NULL;
+}
+
+static const char *match_test (const mi_node *x) { return mi_match_test(x, "ALPHA_TESTS", no_alpha_test); }
 
 
 //======================================================

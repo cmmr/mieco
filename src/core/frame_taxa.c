@@ -157,7 +157,7 @@ static int all_equal (double n, double diff, double size, double tol) {
 // what its author knew of the documented behaviour of isSymmetric() and
 // all.equal(), without the help pages open, and held to R's answers for
 // 60,000 matrices near those limits; R's source was not read.)
-static int is_symmetric (const double *x, int n) {
+int mi_is_symmetric (const double *x, int n) {
 
   const double tol = 100 * 2.220446049250313e-16;
   size_t       N   = (size_t) n;
@@ -248,7 +248,7 @@ static void pack (const mi_node *x, const char *arg, mi_distances_t *d) {
       a = m;
     }
   }
-  if (!a || !is_symmetric(a, d->n))
+  if (!a || !mi_is_symmetric(a, d->n))
     mi_input_error(arg, NULL, "`%s` must be a dist object or a symmetric numeric matrix.", arg);
 
   size_t  n = (size_t) d->n, p = 0;

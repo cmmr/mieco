@@ -4548,3 +4548,10 @@
     produced".
   * `linda()` says in mieco's own words that `zero_handling` is no choice, and
     `fastancom()` that a formula without terms has nothing to test.
+* `permanova()`, `mrpp()`, `permdisp()`, the Mantel tests, `bioenv()`,
+  `distance_decay()` and `mirkat()` add up and multiply matrices with mieco's
+  own code, the same on every platform. Of 19,500 random results 57 changed, by
+  at most 2e-14 of their size, and no p-value did.
+* `mantel_regression()` takes a factor's level `NA` (from `addNA()`) as a
+  category like any other. It gave missing distances, and an error about
+  collinear terms.

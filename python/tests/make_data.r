@@ -330,6 +330,51 @@ result('vif',                'vif', '--ord', 'gut-dbrda.json')
 
 
 #------------------------------------------------------------------------------
+# Tests of distances: groups and models, pairs, strata, whole plots, splits, and
+# what distances are compared with.
+#------------------------------------------------------------------------------
+result('gut-bray',      'bray',      '--counts', 'gut.tsv')
+result('gut-euclidean', 'euclidean', '--counts', 'gut.tsv')
+result('mantel_given',  'jaccard',   '--counts', 'gut.tsv')
+dt <- function (name, fn, ...) result(name, fn, '--dm', 'gut-bray.json', '--data', 'cohort.tsv', if (fn != 'bioenv') c('--permutations', '99'), ...)
+for (fn in c('permanova', 'anosim', 'mrpp', 'permdisp')) {
+  dt(paste0(fn, '-groups'), fn, '--groups', 'two', '--seed', '4')
+  dt(paste0(fn, '-pairs'),  fn, '--groups', 'three', '--pairwise', 'true', '--strata', 'block')
+  dt(paste0(fn, '-gap'),    fn, '--groups', 'gap', '--split', 'day')
+}
+dt('permanova-terms',     'permanova', '--formula', '~ three * dose + Condition(`Body Site`)', '--by', 'terms')
+dt('permanova-margin',    'permanova', '--formula', '~ three + subject', '--by', 'margin', '--strata', 'block')
+dt('permanova-plots',     'permanova', '--groups', 'day', '--plots', 'subject')
+dt('mrpp-weights',        'mrpp',      '--groups', 'three', '--weights', 'n-1')
+dt('permdisp-median',     'permdisp',  '--groups', 'three', '--type', 'median', '--bias_adjust', 'true', '--pairwise', 'true')
+dt('mantel-column',       'mantel',    '--y', 'subject', '--method', 'kendall', '--strata', 'block', '--alternative', 'two.sided')
+dt('mantel-split',        'mantel',    '--y', 'subject', '--method', 'spearman', '--split', 'day')
+dt('mantel_partial',      'mantel_partial', '--y', 'subject', '--given', 'dose')
+dt('mantel_correlogram',  'mantel_correlogram', '--y', 'subject', '--method', 'spearman')
+dt('mantel_correlogram-split', 'mantel_correlogram', '--y', 'subject', '--split', 'block', '--progressive', 'false', '--n_classes', '3')
+dt('mantel_regression',   'mantel_regression', '--formula', '~ subject + three + dose', '--backward', 'true', '--alpha', '0.2')
+dt('bioenv',              'bioenv', '--formula', '~ subject + dose + day')
+dt('bioenv-all',          'bioenv', '--metric', 'gower', '--method', 'pearson')
+dt('distance_decay',      'distance_decay', '--space', 'subject', '--groups', 'two', '--n_draws', '50')
+dt('distance_decay-glm',  'distance_decay', '--space', 'subject', '--model', 'exponential', '--fit', 'glm', '--split', 'day')
+dt('mirkat',              'mirkat', '--groups', 'two', '--formula', '~ subject')
+dt('mirkat-permutation',  'mirkat', '--groups', 'subject', '--p_method', 'permutation', '--split', 'day')
+dt('dist_test',           'dist_test', '--test', 'adonis', '--groups', 'two', '--given', 'subject')
+# (Two matrices of distances, which the command line doesn't take.)
+of_results <- function (name, fn, files, ...) {
+  x <- do.call(fn, c(lapply(files, function (f) mieco:::cli_result_read(f, 'dm')$value), list(...)))
+  mieco:::cli_result_write(x, list(
+    mieco_call = 1, mieco_version = as.character(utils::packageVersion('mieco')), fn = fn,
+    inputs = lapply(files, function (f) list(file = f)), args = list(...) ), paste0(name, '.json'))
+}
+two <- list(dm = 'gut-bray.json', y = 'gut-euclidean.json')
+of_results('mantel-dist',         'mantel',             two, method = 'spearman', permutations = 99L)
+of_results('mantel_partial-dist', 'mantel_partial',     c(two, given = 'mantel_given.json'), permutations = 99L, seed = 3L)
+of_results('correlogram-dist',    'mantel_correlogram', two, permutations = 99L)
+of_results('regression-dist',     'mantel_regression',  two, permutations = 99L)
+
+
+#------------------------------------------------------------------------------
 # Results of other shapes: a table of counts, a matrix with attributes, data
 # frames and lists.
 #------------------------------------------------------------------------------

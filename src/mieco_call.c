@@ -260,7 +260,7 @@ static SEXP node_sexp (const mi_node *node) {
   return node ? from_node(node) : R_NilValue;
 }
 
-// mi_message(): what "auto" chose, as signal_line() signals and prints it; or
+// mi_message(): what "auto" chose, as native_said() signals and prints it; or
 // a line of text, or a message that split_run() passes on, as message() does.
 void mieco_message (const mi_message_t *m) {
   SEXP ns   = PROTECT(R_FindNamespace(PROTECT(mkString("mieco"))));
@@ -269,7 +269,7 @@ void mieco_message (const mi_message_t *m) {
   SEXP fn   = PROTECT(text_sexp(m->fn));
   SEXP arg  = PROTECT(text_sexp(m->arg));
   SEXP val  = PROTECT(node_sexp(m->value));
-  SEXP call = PROTECT(lang6(install(m->cls && !m->relayed ? "signal_line" : "native_message"), text, cls, fn, arg, val));
+  SEXP call = PROTECT(lang6(install(m->cls && !m->relayed ? "native_said" : "native_message"), text, cls, fn, arg, val));
   eval(call, ns);
   UNPROTECT(8);
 }
