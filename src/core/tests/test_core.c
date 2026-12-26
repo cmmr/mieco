@@ -3018,6 +3018,112 @@ static void test_tables (void) {
 }
 
 
+//======================================================
+// The tests of distances by name (call_dist_tests.c,
+// call_mantel.c, call_mirkat.c), against R's results:
+// the statistic, its p-value by seeded permutations, z.
+//======================================================
+static mi_node *formula_node (mi_pool *pool, const char *text) {
+  mi_node *x = mi_node_string(pool, text);
+  x->type = MI_T_FORMULA;
+  return x;
+}
+
+static void test_distances (void) {
+
+  static const char *const ids[12] = { "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12" };
+  static const char *const names[5] = { "two", "three", "v", "w", "block" }, *const pos[2] = { "v", "w" };
+  mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };
+  mi_set_hooks(&mine);
+  mi_pool    *pool = mi_pool_new(), *copy = mi_pool_new();
+  const char *two[12], *three[12], *block[12];
+  mi_node    *dm[2], *data = mi_node_new(pool, MI_T_LIST, 5), *v = mi_node_new(pool, MI_T_DOUBLE, 12), *w = mi_node_new(pool, MI_T_DOUBLE, 12), *res = NULL;
+  for (int k = 0; k < 2; k++) {
+    dm[k] = mi_node_new(pool, MI_T_DOUBLE, 66);
+    for (int i = 0; i < 66; i++) dm[k]->v.d[i] = k ? (i * 53) % 97 / 64. + 0.5 : (i * 37) % 101 / 128. + 0.0625;
+    mi_node_set_attr(pool, dm[k], "Size",   mi_node_integer(pool, 12));
+    mi_node_set_attr(pool, dm[k], "Labels", strings(pool, 12, ids));
+    mi_node_set_attr(pool, dm[k], "class",  mi_node_string(pool, "dist"));
+  }
+  for (int i = 0; i < 12; i++) {
+    two[i]    = i % 2 ? "gut" : "skin";
+    three[i]  = i % 3 == 0 ? "c" : i % 3 == 1 ? "b" : "a";
+    block[i]  = i < 6 ? "p" : "q";
+    v->v.d[i] = (i + 1) * 7 % 11 / 4.;
+    w->v.d[i] = (i + 1) * 5 % 13 / 2.;
+  }
+  mi_node *cols[5] = { strings(pool, 12, two), strings(pool, 12, three), v, w, strings(pool, 12, block) };
+  for (int j = 0; j < 5; j++) mi_node_set(pool, data, (size_t) j, names[j], cols[j]);
+  mi_node_set_attr(pool, data, "row.names", strings(pool, 12, ids));
+  mi_node_set_attr(pool, data, "class",     mi_node_string(pool, "data.frame"));
+
+  mi_node *base = mi_node_new(pool, MI_T_LIST, 4), *pair = mi_node_new(pool, MI_T_LIST, 2);
+#define TEXT(s) mi_node_string(pool, s)
+#define FORMULA(s) formula_node(pool, s)
+#define RUN(fn, args) CHECK(mieco_call(fn, more_args args, pool, &res) == MIECO_OK && mi_node_identical(mi_node_copy(copy, res), res))
+#define ROW(x, row, from, n, ...) do { static const double want[n] = { __VA_ARGS__ }; CHECK(near_row(x, row, from, want, n)); } while (0)
+  mi_node_set(pool, base, 0, "dm",           dm[0]);
+  mi_node_set(pool, base, 1, "data",         data);
+  mi_node_set(pool, base, 2, "seed",         mi_node_integer(pool, 5));
+  mi_node_set(pool, base, 3, "permutations", mi_node_integer(pool, 99));
+
+  RUN("permanova", (pool, base, "groups", TEXT("three"), "pairwise", mi_node_logical(pool, 1), NULL));
+  ROW(res, 0, 0, 5, -0.4603623682668383, 0.99, -1.3685824561498894, 99, 12);
+  ROW(mi_node_get(res, "pairwise"), 2, 0, 7, -1.1272456161278779, -0.23133643260551848, -1.52412623625876, 8, 99, 1, 1);
+  RUN("permanova", (pool, base, "formula", FORMULA("~ v * two + Condition(w)"), "by", TEXT("margin"), NULL));
+  ROW(mi_node_get(res, "table"), 1, 0, 5, 1, -0.099936286296403609, -0.070089299031731375, -0.93973487738220973, 0.94);
+  RUN("anosim", (pool, base, "groups", TEXT("three"), "strata", TEXT("block"), NULL));
+  ROW(res, 0, 0, 5, -0.38888888888888895, 0.98, -2.0032981145729636, 99, 12);
+  RUN("mrpp", (pool, base, "groups", TEXT("three"), "weights", TEXT("n-1"), NULL));
+  ROW(res, 0, 0, 5, 0.56727430555555547, 1, 2.43999759769047, 99, 12);
+  RUN("permdisp", (pool, base, "groups", TEXT("two"), "type", TEXT("median"), "pairwise", mi_node_logical(pool, 1), NULL));
+  ROW(res, 0, 0, 5, 0.41748994876965673, 0.56, -0.37003552513801707, 99, 12);
+  ROW(mi_node_get(res, "pairwise"), 0, 0, 7, 0.64613462124363585, 10, 0.36563226186681397, 12, 99, 0.53273916597166027, 0.6);
+
+  RUN("mantel", (pool, base, "y", dm[1], "method", TEXT("kendall"), NULL));
+  ROW(res, 0, 0, 5, 0.13566433566433564, 0.05, 1.6105080109538286, 99, 12);
+  RUN("mantel_partial", (pool, base, "y", TEXT("v"), "given", dm[1], "method", TEXT("spearman"), NULL));
+  ROW(res, 0, 0, 5, -0.16441075051804036, 0.88, -1.3177142746681818, 99, 12);
+  RUN("mantel_correlogram", (pool, base, "y", strings(pool, 2, pos), "n_classes", mi_node_integer(pool, 4), "cutoff", mi_node_logical(pool, 0), NULL));
+  ROW(res, 1, 0, 7, 1.795682467377788, 3.0323479403806286, 2.4140152038792082, 19, 0.023309191517210993, 0.48, 0.48);
+  RUN("mantel_regression", (pool, base, "formula", FORMULA("~ v + two"), "far", dm[1], NULL));
+  ROW(mi_node_get(res, "coefficients"), 3, 1, 4, 0.073516158621257613, 0.14060784974682647, 1.1294913057027898, 0.24);
+  ROW(res, 0, 1, 3, 0.059685154912630101, 1.3117874379757113, 0.24);
+  mi_node *own = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node_set(pool, own, 0, "dm",   dm[0]);
+  mi_node_set(pool, own, 1, "data", data);
+  RUN("bioenv", (pool, own, "metric", TEXT("gower"), NULL));
+  ROW(res, 1, 2, 1, -0.026813964940298016);
+  RUN("distance_decay", (pool, base, "space", strings(pool, 2, pos), "groups", TEXT("two"), "model", TEXT("exponential"), "fit", TEXT("glm"),
+                         "n_draws", mi_node_integer(pool, 50), NULL));
+  ROW(res, 1, 1, 8, 6, 15, -0.52771529911325765, 0.018385123130717287, 0.81, 0.0038677460266272057, 0.069503453471823268, NAN);
+  ROW(mi_node_attr(res, "comparisons"), 0, 2, 4, -0.088738782537393465, -0.89117810988053248, 0.37283362598702791, 0.37283362598702791);
+
+  RUN("mirkat", (pool, base, "groups", TEXT("two"), "formula", FORMULA("~ v"), NULL));
+  ROW(res, 0, 0, 2, 1.0163393464532962, 0.10359931381443931);
+  mi_node_set(pool, pair, 0, "a", dm[0]);
+  mi_node_set(pool, pair, 1, "b", dm[1]);
+  base->v.list[0] = pair;
+  RUN("mirkat", (pool, base, "groups", TEXT("w"), "p_method", TEXT("moment"), NULL));
+  ROW(res, 0, 0, 5, 0.03, 0.055, NAN, 99, 12);
+  ROW(mi_node_get(res, "kernels"), 1, 1, 2, 6.4144186516757378, 0.84553379682900121);
+  base->v.list[0] = dm[0];
+
+  RUN("dist_test", (pool, base, "test", TEXT("adonis"), "groups", TEXT("two"), "given", TEXT("v"), "split", TEXT("block"), NULL));
+  ROW(res, 1, 3, 6, 1.1027016434865864, 0.18635045028709837, 0.6, 0.6, -0.3786156740933716, 99);
+  CHECK(mieco_call("permanova", more_args(pool, base, "formula", FORMULA("~ nothing"), NULL), pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(mieco_call("anosim", more_args(pool, base, "groups", TEXT("w"), "pairwise", mi_node_logical(pool, 1), NULL), pool, &res) == MIECO_INPUT_ERROR);
+#undef RUN
+#undef ROW
+#undef FORMULA
+#undef TEXT
+
+  mi_set_hooks(&others);
+  mi_pool_free(copy);
+  mi_pool_free(pool);
+}
+
+
 int main (void) {
   test_guard();
   test_x87();
@@ -3051,6 +3157,7 @@ int main (void) {
   test_frame();
   test_features();
   test_tables();
+  test_distances();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

@@ -4496,3 +4496,12 @@
   platform: 1 sum in 7,000 of decimals changes, in its last bit, and none of
   whole numbers. A table of slam's without names, with its samples in columns,
   got dimnames of the wrong length with `other = TRUE`.
+
+* `permanova()`, `mrpp()`, `permdisp()`, the Mantel tests, `bioenv()`,
+  `distance_decay()` and `mirkat()` add up and multiply matrices with mieco's
+  own code, the same on every platform. Of 19,500 random results 57 changed, by
+  at most 2e-14 of their size, and no p-value did.
+
+* `mantel_regression()` takes a factor's level `NA` (from `addNA()`) as a
+  category like any other. It gave missing distances, and an error about
+  collinear terms.

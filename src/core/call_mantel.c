@@ -15,6 +15,7 @@
 #include "mantel.h"
 #include "bioenv.h"
 #include "distance_decay.h"
+#include "two_sample.h"
 
 static const char *const FRAME[] = { "data.frame", NULL }, *const DM[] = { "dm", NULL };
 enum { PEARSON, SPEARMAN, KENDALL };
@@ -167,7 +168,7 @@ static void metadata (const mi_node *x, const mi_node *strata, const dt_dist_t *
   }
   if (mi_match_rows(dm->labels, dm->n, data->rows, data->n, "`dm`", "`data`", "row", rows, &err)) mi_formula_raise(&err);
   int *own = NULL;
-  if (v && mi_level_codes(mi_take(v, *rows, dm->n), "strata", &own, &err)) mi_formula_raise(&err);
+  if (v && mi_level_codes(mi_take(v, *rows, dm->n), "x", &own, &err)) mi_formula_raise(&err);
   *codes = own;
   mi_model_design_t des;
   if (mi_model_design(formula, data->node, NULL, *rows, dm->n, 1, &des, &err)) mi_formula_raise(&err);
@@ -228,7 +229,7 @@ static void read_inputs (const mi_frame_t *from, const mi_node *y, const char *n
     metadata(data, strata, &in->dm, "~ 1", &d, &rows, &in->strata);
 
     // Several column names: coordinates.
-    if (coords && is_values(v[0]) && v[0]->type == MI_T_STRING && v[0]->n > 1) {
+    if (coords && v[0]->type == MI_T_STRING && v[0]->n > 1) {
       int        p = (int) v[0]->n;
       mi_names_t lost = { NULL, 0, 0 };
       mi_node   *tab  = mi_df_new(n), *cols = mi_node_new(mi_result_pool(), MI_T_LIST, (size_t) p);
@@ -356,6 +357,7 @@ static mi_node *mantel_core (mi_frame_t *f, const mi_node *given) {
 
   const double *targets[] = { in.y, in.given };
   const char   *who       = NULL;
+  int           beyond    = 0;
   if (!bad) {
     double *all = correlations(in.dm.dm, targets, 1 + partial, n, N, method, &pm, in.strata, f->seed, f->cpus);
     if (!partial) r = all;
@@ -367,9 +369,11 @@ static mi_node *mantel_core (mi_frame_t *f, const mi_node *given) {
       if (who) mi_warning("`%s` and `given` are perfectly correlated, so there is no partial correlation.", who);
       else for (size_t b = 0; b < B1; b++) {
         double rxy = all[2 * b], rxg = all[2 * b + 1];
+        beyond |= rxg * rxg > 1;
         r[b] = (rxy - rxg * ryg) / sqrt(1 - rxg * rxg) / sqrt(1 - ryg * ryg);   // As vegan.
         if (!mi_isfinite(r[b]) || fabs(rxg) >= 1 - 1e-12) r[b] = MI_NA_REAL;
       }
+      if (beyond) mi_warning("NaNs produced");   // (As R's sqrt() says.)
     }
   }
 
@@ -448,13 +452,9 @@ static int class_breaks (mi_frame_t *f, const double *y, size_t N, const double 
   return (int) K;
 }
 
-// p.adjust(), or vegan's Sidak: 1 - (1 - p)^n.
 static void adjust (const double *p, int n, const char *method, double *out) {
-  if (strcmp(method, "sidak") != 0) mi_p_adjust(p, n, mi_p_adjust_method(method), 0, out, dt_doubles(mi_p_adjust_wlen(n)));
-  else for (int k = 0; k < n; k++) {
-    double q = 1 - p[k];
-    out[k] = mi_isnan(q) ? MI_NA_REAL : 1 - (n == 1 ? q : n == 2 ? q * q : pow(q, n));
-  }
+  if (strcmp(method, "sidak") == 0) mi_sidak(p, n, out);
+  else mi_p_adjust(p, n, mi_p_adjust_method(method), 0, out, dt_doubles(mi_p_adjust_wlen(n)));
 }
 
 static mi_node *run_correlogram (const mi_node *args) {
@@ -616,12 +616,12 @@ static const double *term_distances (const mi_node *v, const char *arg, int n) {
   }
   if (mi_node_inherits(v, "factor") || v->type == MI_T_STRING || v->type == MI_T_LOGICAL) {
     const char **s = mi_labels(v);
-    for (int i = 0; i < n; i++) if (!s[i]) {
+    for (int i = 0; i < n; i++) if (mi_is_missing(v, (size_t) i)) {
       mi_condition_t c = { mi_text("Term %s must not contain NAs.", q), "mieco_na_error", "formula", NULL, NULL, 0, 0 };
       mi_raise(&c);
     }
     d = dt_doubles(N);
-    for (int j = 0; j < n; j++) for (int i = j + 1; i < n; i++) d[k++] = strcmp(s[i], s[j]) != 0;
+    for (int j = 0; j < n; j++) for (int i = j + 1; i < n; i++) d[k++] = s[i] && s[j] ? strcmp(s[i], s[j]) != 0 : s[i] != s[j];   // (A factor's level NA is one like any other.)
     return d;
   }
   if (!mi_is_numeric(v)) mi_input_error(NULL, NULL, "Term %s must be numeric, a factor, character, or logical.", q);
@@ -841,7 +841,7 @@ static mi_node *run_regression (const mi_node *args) {
   const char      *text  = formula_text(fo);
   if (!IS_NULL(fo)) {
     if (IS_NULL(data)) mi_input_error("data", NULL, "`data` is required with `formula`: the sample metadata.");
-    if (mi_data_read(data, &d, &err)) mi_formula_raise(&err);
+    if (mi_data_read(data, &d, &err)) mi_input_error("data", NULL, "`data` must be a data.frame.");
     formula_terms(text, d.node, NULL, 0, MSG, GIVEN, &t, &mf);
     p = t.n_terms;
   }
@@ -934,6 +934,7 @@ static mi_node *run_regression (const mi_node *args) {
     mi_df_add(elim, "step", mi_ints(step, steps));
     mi_df_add(elim, "term", mi_strings(gone, steps));
     for (int j = 0; j < 4; j++) mi_df_add(elim, COLS[j], dt_nums(el[j], (size_t) steps));
+    if (!steps) mi_df_built(elim);
   }
   mi_node *out = mi_list(11, "coefficients", r.coef, "r_squared", mi_dbl(r.r2), "F", mi_dbl(r.F), "p_value", mi_dbl(r.p), "df", dt_nums(r.df, 2),
     "n_perm", mi_int(pm.n_perm), "method", mi_string(ranks ? "spearman" : "pearson"), "n", mi_int(n), "permutation", mi_string(dt_how(&pm, codes)),

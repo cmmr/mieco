@@ -77,6 +77,7 @@ mi_node    *dt_pairwise(const mi_frame_t *f, const dt_dist_t *d, const mi_factor
 // "Pair a-b" names, and p.adjust().
 const char **dt_pair_names(const mi_factor_t *g);
 void        dt_row_names(mi_node *df, const char *const *names);   // data.frame()'s error of two alike
+void        dt_warning(const char *text);   // Of any length.
 mi_node    *dt_p_adjust(const double *p, int n, const char *method);
 
 // new_mieco_test(). `fields`: the method's own, a list with names.

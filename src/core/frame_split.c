@@ -355,7 +355,9 @@ static const mi_node *drop_levels (const mi_node *x) {
   if (all == lev->n) return x;
   mi_factor_t g;
   mi_factor_read(x, "split", &g);
-  return mi_factor_node(&g);
+  mi_node *out = mi_factor_node(&g);
+  if (g.na_level >= 0) mi_node_attr(out, "levels")->v.s[g.na_level] = NULL;
+  return out;
 }
 
 //--------------------------------------------------------
@@ -755,7 +757,7 @@ static void floor_warning (const split_t *s, mi_node *const *tables, const char 
   for (int p = 0; parts[p]; p++) for (int k = 0; mi_word(s->spec->tables, k); k++) {
     const char *w = mi_word(s->spec->tables, k), *family = strchr(w, ':') + 1;
     size_t      len = (size_t) (family - 1 - w);
-    if (strlen(parts[p]) != len || strncmp(w, parts[p], len) != 0 || (strstr(s->extra->built, "floor") && p)) continue;
+    if (strlen(parts[p]) != len || strncmp(w, parts[p], len) != 0 || (strstr(s->extra->built, "floor") && p) || !tables[p]) continue;
     int           n = mi_df_rows(tables[p]), *by = families(tables[p], family);
     const double *v = mi_node_get(tables[p], "p_value")->v.d;
     double       *m = (double *) mi_alloc((size_t) n + 1, sizeof(double));
@@ -858,6 +860,8 @@ static mi_node *split_stack (const split_t *s, const mi_node *const *tab, const 
 
   int *times = (int *) mi_alloc((size_t) L + 1, sizeof(int)), total = 0;
   for (int l = 0; l < L; l++) total += times[l] = why[l] ? blank : tab[l] ? mi_df_rows(tab[l]) : 0;
+
+  if (!total) return NULL;   // (rbind() of no rows; attr<- then sets nothing.)
 
   mi_node *out = mi_df_new(total);
   mi_df_add(out, column, level_column(&s->before, times));
@@ -1000,8 +1004,9 @@ static const char *split_reason (const split_t *s, const run_t *run, const char 
         one     = mi_format(x);
       }
       else {
-        several = one && strcmp(one, text[at]) != 0;
-        one     = text[at];
+        const char *x = text[at] ? text[at] : "NA";   // (A factor's level NA.)
+        several = one && strcmp(one, x) != 0;
+        one     = x;
       }
     }
     if (several || !one) continue;
@@ -1057,7 +1062,9 @@ mi_node *mi_split_run (mi_frame_t *f) {
   const char    *input = s.spec->input;
   const mi_node *x     = mi_frame_value(f, input), *split = mi_frame_value(f, "split");
   // (R's binding has evaluated a formula's left side, if anyone can.)
-  if (x && x->type == MI_T_FORMULA)
+  mi_formula_t     two;
+  mi_formula_err_t err;
+  if (x && x->type == MI_T_FORMULA && (strcmp(input, "dm") != 0 || (!mi_formula_parse(x->v.s[0], &two, &err) && two.lhs)))
     mi_not_native(input, "`%s` is a formula, whose variables only R can look up: give the values themselves.", input);
 
   if (s.spec->tables) {

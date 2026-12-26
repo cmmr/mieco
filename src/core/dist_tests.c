@@ -96,6 +96,11 @@ void dt_row_names (mi_node *df, const char *const *names) {
   mi_df_row_names(df, names);
 }
 
+void dt_warning (const char *text) {
+  mi_condition_t c = { text, NULL, NULL, NULL, NULL, 0, 0 };
+  mi_warn(&c);
+}
+
 mi_node *dt_p_adjust (const double *p, int n, const char *method) {
   mi_node *q = mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) n);
   mi_p_adjust(p, n, mi_p_adjust_method(method), 0, q->v.d, dt_doubles(mi_p_adjust_wlen(n)));
@@ -380,10 +385,10 @@ mi_node *dt_pairwise (const mi_frame_t *f, const dt_dist_t *d, const mi_factor_t
 
     mi_outcome_t o;
     int          status = mi_call_apart(f->fn, args, &res, &o);
-    for (const mi_said_t *w = o.said; w; w = w->next) if (!w->is_message) mi_warning("Pair %s: %s", labs[k], w->warning.text);
+    for (const mi_said_t *w = o.said; w; w = w->next) if (!w->is_message) dt_warning(mi_text("Pair %s: %s", labs[k], w->warning.text));
     n_of[k] = m;
     if (status != MI_OK) {
-      mi_warning("Pair %s could not be tested: %s", labs[k], o.error.text);
+      dt_warning(mi_text("Pair %s could not be tested: %s", labs[k], o.error.text));
       for (int j = 0; j < 4; j++) v[j][k] = MI_NA_REAL;
       n_perm[k] = pm->n_perm;
       continue;

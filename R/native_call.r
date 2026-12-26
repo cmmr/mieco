@@ -180,7 +180,7 @@ native_distances <- function (fn, args, exprs) {
   if (!fn %in% native_functions()) return (args)
   takes <- native_call('.args', name = fn)$name
   if (!'dm' %in% takes) return (args)
-  form  <- function (x) if (isS4(x) && !inherits(x, c('dgCMatrix', 'dgTMatrix', 'dgeMatrix'))) native_dm(x) else x
+  form  <- function (x) if (isS4(x) && !inherits(x, c('dgCMatrix', 'dgTMatrix', 'dgeMatrix'))) structure(native_dm(x), .object = TRUE) else x
   dots  <- if ('...' %in% takes) setdiff(seq_along(args), match(takes, names(args)))
   nms   <- names(args) %||% rep('', length(args))
   for (i in union(which(nms %in% c('dm', 'y', 'given', 'space')), dots)) {

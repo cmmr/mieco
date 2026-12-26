@@ -160,9 +160,11 @@ static void null_model (const double *y, const double *Z, int n, int d, int bina
     if (status) mi_error("glm.fit: no fit (status %d)", status); // # nocov
     const char *why = !g.converged ? "algorithm did not converge" : g.boundary ? "algorithm stopped at boundary value"
       : g.fitted_01 ? "fitted probabilities numerically 0 or 1 occurred" : NULL;
-    if (why)
-      mi_class_error("mieco_error", NULL, "The logistic regression of the outcome on the covariates failed (%s): the groups may be completely separated by "
-                     "the covariates.", why);
+    if (why) {
+      mi_condition_t c = { mi_text("The logistic regression of the outcome on the covariates failed (%s): the groups may be completely separated by the "
+                                   "covariates.", why), "mieco_error", NULL, NULL, NULL, 0, 0 };
+      mi_raise(&c);
+    }
     double *W = dt_doubles(S * (size_t) d);
     null->v = dt_doubles(S);
     for (size_t i = 0; i < S; i++) {
@@ -188,7 +190,9 @@ static double p_davies (const double *lam, int m, double c, int df) {
   int     r = 0, ok;
   if (m > df) m = df;
   for (int k = 0; k <= m; k++) { w[k] = k < m ? lam[k] - c : -c; h[k] = k < m ? 1 : df - m; if (fabs(w[k]) > top) top = fabs(w[k]); }
-  for (int k = 0; k <= m; k++) if (h[k] > 0 && fabs(w[k]) > 1e-12 * top) { w[r] = w[k]; h[r++] = h[k]; }
+  // (An outcome too large to square has no `c`, and R's NA for each.)
+  int none = mi_isnan(c);
+  for (int k = 0; k <= m; k++) if (h[k] > 0 && (none || fabs(w[k]) > 1e-12 * top)) { w[r] = w[k]; h[r++] = none ? MI_NA_REAL : h[k]; }
   if (!r) return 1;
   double p = mirkat_qf(w, h, r, &ok);
   if (!ok) mi_warning("The p-value of the chi-squared mixture did not converge fully."); // # nocov
@@ -299,7 +303,6 @@ static void rank_numer (const double *x, int n, double *out) {
 static mi_node *run_mirkat (const mi_node *args) {
 
   static const char *const VARS[] = { "groups", "formula", "strata", NULL }, *const DM[] = { "dm", NULL };
-  static const char *const P_METHODS[] = { "davies", "liu", "moment", "permutation" };
   mi_frame_t f;
   mi_frame_begin(&f, "mirkat", args);
   if (mi_split_given(&f)) return mi_split_run(&f);
@@ -464,9 +467,8 @@ static mi_node *run_mirkat (const mi_node *args) {
   t.perm        = perm;
   t.n_kept      = kept;
   t.permutation = B ? dt_how(&pm, strata) : NULL;
-  mi_node *omnibus = mi_node_new(mi_result_pool(), MI_T_STRING, 1);
-  omnibus->v.s[0] = m > 1 ? (cauchy ? "cauchy" : "permutation") : NULL;
-  return dt_result(&f, &t, mi_list(6, "outcome", mi_string(binary ? "binary" : "continuous"), "p_method", mi_string(P_METHODS[p_method]), "omnibus", omnibus,
+  mi_node *omnibus = m > 1 ? mi_result_node(mi_frame_value(&f, "omnibus")) : mi_node_new(mi_result_pool(), MI_T_STRING, 1);
+  return dt_result(&f, &t, mi_list(6, "outcome", mi_string(binary ? "binary" : "continuous"), "p_method", mi_result_node(mi_frame_value(&f, "p_method")), "omnibus", omnibus,
                                    "kernels", kernels, "n", mi_int(n), "n_covariates", mi_int(rank - 1)));
 }
 

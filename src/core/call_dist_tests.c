@@ -237,8 +237,8 @@ static mi_node *t_tests (const mi_factor_t *g, const double *z, const double *pe
     const char *who = "";
     int m = 0;
     for (k = 0; k < P; k++) if (mi_isnan(v[T][k]) && small[k] == s) who = mi_text("%s%s%s", who, m++ ? ", " : "", labs[k]);
-    if (m) mi_warning("%s %s could not be tested: %s", m == 1 ? "Pair" : "Pairs", who,
-                      s ? "a group has only one sample, so it has no variance." : "the distances to the group centres do not vary within the two groups.");
+    if (m) dt_warning(mi_text("%s %s could not be tested: %s", m == 1 ? "Pair" : "Pairs", who,
+                      s ? "a group has only one sample, so it has no variance." : "the distances to the group centres do not vary within the two groups."));
   }
   return out;
 }
@@ -322,7 +322,7 @@ static mi_node *run_permdisp (const mi_node *args) {
 
   dt_test_t t = { "permdisp", "Homogeneity of multivariate dispersions (PERMDISP)", d.title, "F", F, p, dt_perm_z(F, perm, B), B, n, perm, B, dt_how(&pm, strata), NULL };
   mi_node *out = dt_result(&f, &t, mi_list(7, "table", anova_table(tbl, NULL, NULL), "distances", dt_named(z, n, d.labels), "dispersions", dt_named(disp, K, g.levels),
-    "type", mi_string(median ? "median" : "centroid"), "bias_adjust", mi_flag(bias), "pairwise", pw, "p_adjust", text_or_null(p_adjust)));
+    "type", mi_string(median ? "median" : "centroid"), "bias_adjust", mi_result_node(mi_frame_value(&f, "bias_adjust")), "pairwise", pw, "p_adjust", text_or_null(p_adjust)));
   mi_set(out, "t_perm", tp);
   return out;
 }
@@ -366,7 +366,8 @@ static int same_value (const mi_node *x, int i, int j) {
 // The first sample (from 0) of a plot in which `x` has another value than in
 // the first of its samples, or -1 (changed_within()); *text: how.
 static int changed_within (const mi_node *x, const mi_node *plots, const char **text) {
-  int n = (int) x->n, bad = -1, first = -1;
+  int          n = (int) x->n, bad = -1, first = -1;
+  const char **label = mi_labels(x), **plot = mi_labels(plots);
 #define THERE(i) (!mi_is_missing(x, (size_t) (i)) && !mi_is_missing(plots, (size_t) (i)))
   for (int i = 0; i < n && bad < 0; i++) {
     if (!THERE(i)) continue;
@@ -374,13 +375,12 @@ static int changed_within (const mi_node *x, const mi_node *plots, const char **
     if (!same_value(x, first, i)) bad = i;
   }
   if (bad < 0) return -1;
-  const char **label = mi_labels(x);
-  mi_names_t   v     = { NULL, 0, 0 };
-  for (int i = 0; i < n; i++) if (THERE(i) && same_value(plots, i, bad)) mi_names_add(&v, label[i]);
+  mi_names_t v = { NULL, 0, 0 };
+  for (int i = 0; i < n; i++) if (THERE(i) && same_value(plots, i, bad)) mi_names_add(&v, label[i] ? label[i] : "NA");   // (A factor's level NA.)
 #undef THERE
   const char *all = "";
   for (int k = 0; k < v.n && k < 3; k++) all = mi_text("%s%s\"%s\"", all, k ? ", " : "", v.s[k]);
-  *text = mi_text(" changes within plot \"%s\" (%s%s)", mi_labels(plots)[bad], all, v.n > 3 ? ", ..." : "");
+  *text = mi_text(" changes within plot \"%s\" (%s%s)", plot[bad] ? plot[bad] : "NA", all, v.n > 3 ? ", ..." : "");
   return bad;
 }
 
@@ -578,7 +578,7 @@ static mi_node *run_permanova (const mi_node *args) {
     data = table.node;
     text = fo->v.s[0];
   }
-  if (strata_v && mi_level_codes(strata_v, "strata", &strata, &err)) mi_formula_raise(&err);
+  if (strata_v && mi_level_codes(strata_v, "x", &strata, &err)) mi_formula_raise(&err);
   mi_model_design_t des;
   if (mi_model_design(text, data, NULL, rows, n, 0, &des, &err)) mi_formula_raise(&err);
 

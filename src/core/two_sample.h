@@ -59,6 +59,10 @@ void mi_rank_strata(const ysrc_t *src, const int *side, const int *block, int me
 double mi_ranksum_ci_rank(double a2, int m, int n);
 double mi_signrank_ci_rank(double a2, int n);
 
+// Sidak's adjustment, 1 - (1 - p)^n: vegan's of a correlogram, and none of
+// p.adjust()'s. (mi_adjust_by() has it for "sidak".)
+void mi_sidak(const double *p, int n, double *out);
+
 // p.adjust() within each family (`by`: a number each) of the p-values that are
 // not missing.
 void mi_adjust_by(const double *p, const int *by, int n, const char *method, double *out);
