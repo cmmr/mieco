@@ -1549,7 +1549,7 @@ words itself. `pairs` as a formula, or beyond 2^31 - 1, warns in R. The words of
 `dirmult_lm()` and `rademu()`, 1,500 of `forward_select()`, 1,000 of `beta_div_rarefied()`, 500 of each embedding, and 500 of
 each of the 16 of the last six rows. None differs. `MIECO_NATIVE_CALLS` and `MIECO_NATIVE_FNS` set how many and of which.
 R 3.6.3 and 4.5.2 (in the C locale) too, with 100 random calls of each. `test_core` has 70 calls with R's numbers: Linux, with the
-sanitizers, Windows (Wine), Arm (QEMU). In Python, 53 fixtures.
+sanitizers, Windows (Wine), Arm (QEMU). In Python, 52 fixtures.
 
 **Speed** (one thread, 60 samples, 100 features, ms; R's function, native): `diablo_tune()` 62, 6.0;
 `splsda_tune()` 31, 6.6; `rademu()` 3.2, 0.9; `da_test()` 4.6, 1.4; `forward_select()` 4.1, 1.3; `diablo()` 3.3, 1.2;
