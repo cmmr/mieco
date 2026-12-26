@@ -787,6 +787,138 @@ static mi_node *run_diablo_tune (const mi_node *args) {
 //======================================================
 // The functions.
 //======================================================
+//======================================================
+// predict() of a diablo() result (predict_mieco_diablo()):
+// `.predict` calls it.
+//======================================================
+typedef struct { const mi_frame_t *f; const mi_node *counts, *margin; int h; mi_projection_t *o; double *t; int n; const mi_node *samples; } projects_t;
+
+static void project_block (void *arg) {   // diablo_project()
+  static const char *const NAMES[] = { "counts", "margin" };
+  projects_t *a = (projects_t *) arg;
+  mi_frame_t  f;
+  mi_dims_t   d;
+  mi_node    *args = mi_node_new(NULL, MI_T_LIST, 2);
+  if (!a->o->ok) mi_input_error("object", NULL, "`object` must be a diablo() result.");
+  mi_check_local_norm(a->o->norm);
+  args->v.list[0] = (mi_node *) a->counts;
+  args->v.list[1] = (mi_node *) a->margin;
+  mi_node_set_attr(NULL, args, "names", mi_node_wrap(NULL, MI_T_STRING, NAMES, 2));
+  mi_frame_begin(&f, "diablo", args);
+  f.cpus = a->f->cpus;
+  mi_check_arg(&f, "counts");
+  mi_check_arg(&f, "margin");
+  a->t = mi_project(&f, a->o, a->h);
+  mi_dims_read(&f, &d);
+  a->n       = d.n;
+  a->samples = d.samples;
+}
+
+static mi_node *predict_diablo (const mi_node *args) {
+
+  static const char *const TYPES[] = { "class", "blocks", "scores", "dummy", NULL };
+  mi_frame_t f;
+  mi_frame_begin(&f, ".predict_diablo", args);
+  const mi_node *counts = mi_frame_value(&f, "counts"), *object = mi_frame_value(&f, "object"), *scores = mi_node_get(object, "scores"), *bn = mi_node_attr(scores, "names"), *own;
+  if (!counts) mi_input_error("counts", NULL, "`counts` (the new samples) is required.");
+  int how = mi_match_word(&f, "prediction", MI_PREDICTIONS), majority = mi_match_word(&f, "vote", VOTES), type = mi_match_word(&f, "type", TYPES);
+  mi_check_arg(&f, "cpus");
+  if (!scores || scores->type != MI_T_LIST || !scores->n || !bn) mi_input_error("object", NULL, "`object` must be a diablo() result.");
+  own = mi_node_attr(counts, "names");
+  if (counts->type != MI_T_LIST || mi_node_inherits(counts, "data.frame") || mi_node_attr(counts, "dim") || !own) mi_input_error("counts", NULL, "`counts` must be a named list of tables, named as the fit's blocks.");
+  int          B = (int) scores->n, N = (int) counts->n, Q = 0, m = 0, *of, *use = ints((size_t) B);
+  const char **lost = (const char **) mi_alloc((size_t) (B > N ? B : N) + 1, sizeof(char *)), **names = (const char **) mi_alloc((size_t) B + 1, sizeof(char *));
+  if (mi_match_names(own->v.s, N, bn->v.s, B, &of)) {
+    mi_names_t extra = { NULL, 0, 0 };
+    for (int k = 0; k < N; k++) if (of[k] < 0) mi_names_add(&extra, own->v.s[k] ? own->v.s[k] : "NA");
+    mi_input_error("counts", NULL, "`counts` has blocks the fit doesn't: %s.", mi_name_list(extra.s, extra.n));
+  }
+  for (int q = 0; q < B; q++) {
+    int at = -1;
+    for (int k = N - 1; k >= 0; k--) if (of[k] == q) at = k;
+    if (at < 0) { lost[m++] = bn->v.s[q]; continue; }
+    use[Q]     = q;
+    names[Q++] = bn->v.s[q];
+  }
+  if (m) mi_warning("Block%s %s %s not in `counts`, so %s left out.", m > 1 ? "s" : "", mi_name_list(lost, m), m > 1 ? "are" : "is", m > 1 ? "they are" : "it is");
+  if (!Q) mi_input_error("counts", NULL, "`counts` must be a named list of tables, named as the fit's blocks.");
+  const mi_node **margin = setting(mi_frame_value(&f, "margin"), "margin", own->v.s, N);
+
+  mi_projection_t *o = (mi_projection_t *) mi_alloc((size_t) Q, sizeof(mi_projection_t)), first;
+  mi_project_read(scores->v.list[0], &first);
+  if (!first.ok) mi_input_error("object", NULL, "`object` must be a diablo() result.");
+  int h = mi_project_axes(&f, first.k), nn, G = first.g, scale = 0, all = 1;
+  double         **t = (double **) mi_alloc((size_t) Q, sizeof(double *));
+  const mi_node  **ids = (const mi_node **) mi_alloc((size_t) Q, sizeof(mi_node *)), *s1;
+  int             *n = ints((size_t) Q);
+  for (int q = 0; q < Q; q++) {
+    int at = 0;
+    while (!own->v.s[at] || strcmp(own->v.s[at], names[q]) != 0) at++;
+    mi_project_read(scores->v.list[use[q]], &o[q]);
+    if (o[q].k != first.k || o[q].g != G || o[q].n != first.n) o[q].ok = 0;
+    projects_t a = { &f, counts->v.list[at], margin[at], h, &o[q], NULL, 0, NULL };
+    of_block(project_block, &a, names[q]);
+    t[q]   = a.t;
+    n[q]   = a.n;
+    ids[q] = a.samples;
+    all   &= a.samples != NULL;
+  }
+
+  // The samples: matched by name across blocks.
+  s1 = ids[0];
+  nn = n[0];
+  for (int q = 1; q < Q; q++) {
+    if (!all) { if (n[q] != nn) mi_input_error(NULL, NULL, "The blocks of `counts` have different numbers of samples."); continue; }
+    int *at, *back, differ = n[q] != nn;
+    differ |= mi_match_names(s1->v.s, nn, ids[q]->v.s, n[q], &at) > 0;
+    differ |= mi_match_names(ids[q]->v.s, n[q], s1->v.s, nn, &back) > 0;
+    if (differ) mi_input_error(NULL, NULL, "Blocks \"%s\" and \"%s\" of `counts` have different samples.", names[0], names[q]);
+    double *x = cells(nn, h);
+    for (int a = 0; a < h; a++) for (int i = 0; i < nn; i++) x[i + (size_t) a * nn] = t[q][at[i] + (size_t) a * nn];
+    t[q]   = x;
+    ids[q] = s1;
+  }
+
+  mi_node *out = mi_node_new(mi_result_pool(), MI_T_LIST, (size_t) Q);
+  if (type == 2) {
+    for (int q = 0; q < Q; q++) out->v.list[q] = mi_named_matrix(t[q], nn, h, ids[q], o[q].axes ? mi_strings(o[q].axes->v.s, h) : NULL);
+    mi_set(out, "names", mi_strings(names, Q));
+    return out;
+  }
+  mi_dummy_t ys;
+  for (int q = 0; q < B; q++) scale |= !is_null(mi_node_attr(scores->v.list[q], "scale"));
+  mi_dummy(first.code, first.n, G, scale, &ys);
+  if (type == 3) {
+    for (int q = 0; q < Q; q++) out->v.list[q] = mi_dummy_predicted(t[q], nn, h, &o[q], &ys, s1);
+    mi_set(out, "names", mi_strings(names, Q));
+    return out;
+  }
+  int *cls = ints((size_t) nn * (size_t) Q), *res = ints((size_t) nn);
+  for (int q = 0; q < Q; q++) if (!mi_classify(t[q], nn, o[q].tr, o[q].q, h, first.code, &ys, how, cls + (size_t) q * nn)) mi_input_error("prediction", NULL, "%s", MI_SINGULAR);
+  if (type == 1) {
+    mi_node *df = mi_df_new(nn);
+    for (int q = 0; q < Q; q++) mi_df_add(df, names[q], mi_classes_node(cls + (size_t) q * nn, nn, first.levels, NULL));
+    if (s1) {
+      if (any_twice(s1)) mi_error("duplicate 'row.names' are not allowed");   // (R's own words.)
+      mi_df_row_names(df, s1->v.s);
+    }
+    mi_df_built(df);
+    return df;
+  }
+  int           rows = 0, cols = 0;
+  const double *each = mi_fit_matrix(mi_node_get(object, "block_weights"), &rows, &cols, NULL, NULL);
+  double       *w = doubles((size_t) B), *wq = doubles((size_t) Q);
+  if (!each || rows != B) mi_input_error("object", NULL, "`object` must be a diablo() result.");
+  mi_row_sums(each, (size_t) rows, (size_t) cols, 1, 0, w);
+  for (int q = 0; q < Q; q++) wq[q] = w[use[q]];
+  vote_of(cls, nn, Q, wq, majority, first.levels->v.s, G, res);
+  return mi_classes_node(res, nn, first.levels, s1);
+}
+
+static const mi_arg_t ARGS_PREDICT[] = {
+  MI_ARG("object"), MI_ARG("counts"), MI_ARG_INT("margin", 1), MI_ARG_NULL("n_axes"), MI_ARG_STR("prediction", "max"), MI_ARG_STR("vote", "weighted"), MI_ARG_STR("type", "class"), MI_ARG_CPUS, MI_ARGS_END };
+
+
 static const mi_arg_t ARGS_DIABLO[] = {
   MI_ARG("counts"), MI_ARG("groups"), MI_ARG_NULL("data"), MI_ARG_NULL("n_features"), MI_ARG_DBL("design", 0.1), MI_ARG_INT("margin", 1), MI_ARG_STR("norm", "none"),
   MI_ARG_STR("pseudocount", "auto"), MI_ARG_LGL("scale", 1), MI_ARG_INT("n_axes", 2), MI_ARG_INT("max_iters", 500), MI_ARG_DBL("tol", 1e-6), MI_ARG_CPUS, MI_ARGS_END };
@@ -799,4 +931,5 @@ static const mi_arg_t ARGS_DIABLO_TUNE[] = {
 const mi_fn_t FNS_DIABLO[] = {
   { "diablo",      run_diablo,      ARGS_DIABLO },
   { "diablo_tune", run_diablo_tune, ARGS_DIABLO_TUNE },
+  { ".predict_diablo", predict_diablo, ARGS_PREDICT },
   { NULL, NULL, NULL } };

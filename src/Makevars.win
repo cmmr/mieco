@@ -245,7 +245,9 @@ OBJECTS = \
   core/call_plot.o \
   core/call_power.o \
   core/call_prc.o \
+  core/call_predict.o \
   core/call_rademu.o \
+  core/call_rpca.o \
   core/call_source.o \
   core/call_tables.o \
   core/call_text.o \

@@ -63,7 +63,9 @@ call_phylo.c
 call_plot.c
 call_power.c
 call_prc.c
+call_predict.c
 call_rademu.c
+call_rpca.c
 call_source.c
 call_tables.c
 call_text.c

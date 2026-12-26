@@ -491,7 +491,7 @@ fv_run <- function (env, dots, numpy_random_state = NULL, sparse = NULL, details
       stringsAsFactors = FALSE )
     lr <- rf_linregress(obs, pred)
     performance <- c(
-      mse = mean((pred - obs)^2), r_squared = rf_r2(obs, pred),
+      mse = core_mean((pred - obs)^2), r_squared = rf_r2(obs, pred),
       slope = lr[[1]], intercept = lr[[2]], r = lr[[3]], oob_r_squared = oob_r2 )
   }
   else {
@@ -566,12 +566,12 @@ fv_stats <- function (rel, st) {
   n    <- nrow(rel)
 
   one <- function (v) {
-    sm  <- vapply(seq_along(st_u), function (s) { w <- v[si == s]; sum(w) / length(w) }, 0)
+    sm  <- vapply(seq_along(st_u), function (s) { w <- v[si == s]; core_sum(w) / length(w) }, 0)
     d   <- diff(sm)
-    dec <- sum(d[d < 0])
-    inc <- sum(d[d > 0])
-    gm  <- sum(v) / n
-    gv  <- sum((gm - v)^2) / (n - 1)
+    dec <- core_sum(d[d < 0])
+    inc <- core_sum(d[d > 0])
+    gm  <- core_sum(v) / n
+    gv  <- core_sum((gm - v)^2) / (n - 1)
     gs  <- sqrt(gv)
     c(dec, inc, dec + inc, gv, gm, core_median(v), gs, gs / gm)
   }

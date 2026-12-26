@@ -410,7 +410,7 @@ rpca_finish <- function (res, k, method, samples, features, what, distances, ...
 
   n     <- length(samples)
   s2    <- res$eig    # s^2, largest first
-  total <- sum(s2)
+  total <- core_sum(s2)
 
   # Axes with rounding-error variance (rpca_keep_axes(), rpca_joint.r).
   keep <- rpca_keep_axes(s2, res$ss)

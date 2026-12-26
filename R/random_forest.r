@@ -1017,7 +1017,7 @@ rf_rfe <- function (x, rows, y, env, seed, np_seeds, cpus, step, n_folds) {
 
   p  <- rf_ncol(x)
   n  <- length(rows)
-  st <- if (step < 1) as.integer(max(1, floor(step * p))) else as.integer(step)
+  st <- if (step < 1) as.integer(max(1, floor(step * p))) else as.integer(min(step, .Machine$integer.max))
 
   # KFold(n_folds) without shuffling: the first n %% n_folds folds have one more.
   size  <- rep(n %/% n_folds, n_folds)
@@ -1087,10 +1087,10 @@ rf_rfe <- function (x, rows, y, env, seed, np_seeds, cpus, step, n_folds) {
 
   final <- one_rfe(seq_len(n), NULL, n_select, 0L)
 
-  mu <- rowMeans(sc)
+  mu <- core_row_means(sc)
   scores <- data.frame(
     n_features = rev(nf), mean = rev(mu),
-    sd = rev(sqrt(rowMeans((sc - mu)^2))) )
+    sd = rev(sqrt(core_row_means((sc - mu)^2))) )
   for (f in seq_len(n_folds)) scores[[paste0('fold_', f)]] <- rev(sc[, f])
 
   list(support = final$support, ranking = final$ranking, scores = scores)
@@ -1385,80 +1385,7 @@ pr_frame <- function (curves, prevalence) {
 # predict() of a random_forest() result (see ?random_forest, "Predictions").
 predict_mieco_random_forest <- function (
     object, counts, type = c('class', 'prob'), margin = 1L, cpus = n_cpus(), ... ) {
-
-  if (is.null(object$forest))
-    stop_input('The forest was not kept: grow it with `keep_forest = TRUE`.')
-  if (missing(counts)) stop_input('`counts` is required.', arg = 'counts')
-  type <- match.arg(type)
-
-  validate_counts()
-  validate_margin()
-  validate_cpus()
-
-  fo  <- object$forest
-  pkg <- get_matrix_package(counts)
-  vals <- switch(pkg, base = counts, slam = counts$v, Matrix = counts@x)
-  if (!all(is.finite(vals)))
-    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
-  remove('vals')
-
-  switch(
-    EXPR = pkg,
-    'base'   = { dims <- dim(counts);                 dn <- dimnames(counts) },
-    'slam'   = { dims <- c(counts$nrow, counts$ncol); dn <- counts$dimnames  },
-    'Matrix' = { dims <- counts@Dim;                  dn <- counts@Dimnames  } )
-  if (is.null(dn)) dn <- list(NULL, NULL)
-  if (margin == 2L) { dims <- rev(dims); dn <- rev(dn) }
-  n <- as.integer(dims[[1]])
-  feats <- fo$features
-  p <- length(feats)
-
-  if (is.null(dn[[2]])) {
-    if (dims[[2]] != p)
-      stop_input(sprintf('`counts` has no feature names, and %d features where the forest has %d.',
-                   dims[[2]], p), arg = 'counts')
-    col <- seq_len(p)
-  }
-  else col <- match(dn[[2]], feats)
-  n_missing <- p - length(unique(col[!is.na(col)]))
-  if (n_missing == p)
-    stop_input('`counts` has none of the forest\'s features.', arg = 'counts')
-  if (n_missing > 0)
-    warning(sprintf('%d of the forest\'s %d features %s not in `counts`; taken as 0.',
-                    n_missing, p, if (n_missing == 1) 'is' else 'are'), call. = FALSE)
-
-  # The forest's features only (as triplets), then normalized as before.
-  if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
-  tr <- .Call(C_normalize, counts, margin, NORM_NONE, NA_real_, FALSE, cpus)
-  ri <- if (margin == 2L) tr$j else tr$i
-  rj <- if (margin == 2L) tr$i else tr$j
-  cj <- col[rj + 1L]
-  ok <- !is.na(cj)
-  stm <- structure(
-    list(i = as.integer(ri[ok] + 1L), j = as.integer(cj[ok]), v = as.double(tr$x[ok]),
-         nrow = n, ncol = p, dimnames = list(dn[[1]], feats)),
-    class = 'simple_triplet_matrix' )
-  norm <- switch(fo$norm,
-    none = NORM_NONE, percent = NORM_PERCENT, chord = NORM_CHORD,
-    hellinger = NORM_HELLINGER, binary = NORM_BINARY, clr = NORM_CLR,
-    rclr = NORM_RCLR, log = NORM_LOG )
-  clr <- fo$norm %in% c('clr', 'log')
-  x <- rf_table(stm, 1L, norm, fo$pseudocount, !clr, n, p, cpus)
-
-  pr <- .Call(C_rf_predict, fo$trees, x, seq_len(n) - 1L, FALSE, cpus)
-  nms <- dn[[1]]
-
-  if (fo$type == 'regression') {
-    out <- as.vector(pr$value)
-    names(out) <- nms
-    return (out)
-  }
-  probs <- t(pr$value)
-  dimnames(probs) <- list(nms, fo$classes)
-  if (type == 'prob') return (probs)
-  out <- factor(fo$classes[max.col(probs, ties.method = 'first')], levels = fo$classes)
-  names(out) <- nms
-  out
+  native_predict()
 }
 
 

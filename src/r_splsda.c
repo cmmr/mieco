@@ -95,48 +95,6 @@ SEXP C_splsda(
 
 
 //======================================================
-// Scores of new samples. `counts` is any table (samples
-// by `margin`) with the fit's features in order; norm and pseudocount as the fit's; center,
-// weight from C_splsda(); Ws (p x k) the rotations
-// W (P'W)^-1. Returns the n x k scores.
-//======================================================
-SEXP C_splsda_project(
-    SEXP sexp_counts, SEXP sexp_margin, SEXP sexp_norm,
-    SEXP sexp_pseudocount, SEXP sexp_center, SEXP sexp_weight,
-    SEXP sexp_ws, SEXP sexp_n_threads ) {
-
-  int    norm        = asInteger(sexp_norm);
-  double pseudocount = asReal(sexp_pseudocount);
-  int    n_threads   = asInteger(sexp_n_threads);
-  int    p           = length(sexp_center);
-  int    k           = ncols(sexp_ws);
-
-  if (n_threads < 1 || nrows(sexp_ws) != p || length(sexp_weight) != p)
-    error("Invalid arguments to C_splsda_project()."); // # nocov
-
-  init_n_ptrs(10);
-
-  ecomatrix_t *em = new_ecomatrix(sexp_counts, sexp_margin);
-  spls_new_table(em, norm, pseudocount, n_threads);
-  if (em->n_otus != p) {
-    free_all();                                         // # nocov
-    error("Invalid arguments to C_splsda_project().");  // # nocov
-  }
-
-  int     n = em->n_samples;
-  double *a = (double *) R_alloc(((size_t) p + 2) * (k > 0 ? k : 1), sizeof(double));
-
-  SEXP sexp_out = PROTECT(allocMatrix(REALSXP, n, k));
-  spls_project(em, REAL(sexp_center), REAL(sexp_weight), REAL(sexp_ws), p, k, REAL(sexp_out), a);
-
-  free_all();
-  UNPROTECT(1);
-  return sexp_out;
-}
-
-
-
-//======================================================
 // One cross-validation fold of splsda_tune(), for component h = length(keep_prev) + 1.
 // Fits components 1..h-1 to the training table with
 // keep_prev, then component h once for each number of

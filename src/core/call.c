@@ -148,6 +148,8 @@ static const mi_fn_t *const FAMILIES[] = {
   FNS_SOURCE,
   FNS_LASSO,
   FNS_FOREST,
+  FNS_RPCA,
+  FNS_PREDICT,
   FNS_PLOT,
   FNS_FRAME_TEST,
 };
