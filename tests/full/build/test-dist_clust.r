@@ -31,6 +31,19 @@
   expect_identical(attr(d, 'order'), order(pcoa(d0, n_axes = 1, cpus = cpus)[, 1]))
   expect_equal(unname(as.matrix(d)), unname(m0[attr(d, 'order'), attr(d, 'order')]))
 
+  # Not by rounding errors: samples at one place on the axis keep their input
+  # order, and where no axis is the first (distances all the same, or groups
+  # equally far apart), it is the one nearest to the input order.
+  noisy <- function (m, k) stats::as.dist(m * (1 + k * .Machine$double.eps * outer(1:12, 1:12, function (i, j) (i * j) %% 5 - 2)))
+  g     <- rep(1:3, 4)
+  same  <- matrix(1, 12, 12)
+  pair  <- replace(same, cbind(c(4, 8), c(8, 4)), 0.5)
+  for (k in 0:3) {
+    expect_identical(dist_clust_order(noisy(same, k), 'pcoa'), 1:12)
+    expect_identical(dist_clust_order(noisy(ifelse(outer(g, g, '=='), 0.2, 1), k), 'pcoa'), order(g))
+    expect_identical(dist_clust_order(noisy(pair, k), 'pcoa'), c(1:3, 5:7, 9:12, 4L, 8L))
+  }
+
   # The same for any number of threads.
   expect_identical(bray(x, clust = 'pcoa', cpus = 1L), bray(x, clust = 'pcoa', cpus = 2L))
 

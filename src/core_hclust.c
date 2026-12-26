@@ -1,13 +1,15 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// The R binding of core/hclust.c, for hclust_core() (R/dist_clust.r) and the
+// The R binding of core/clust.c, for dist_clust_order() (R/dist_clust.r); of
+// core/hclust.c, for hclust_core() (the same file) and the
 // tests that hold it to stats::hclust()
 // (tests/full/{build,validation}/test-core_hclust.r); and of
 // core/hclust_cut.c, for the tests alone.
 
 #include "mieco.h"
 #include "hclust.h"
+#include "clust.h"
 
 
 //======================================================
@@ -43,6 +45,23 @@ SEXP C_core_hclust (SEXP sexp_dist, SEXP sexp_n, SEXP sexp_method, SEXP sexp_mem
 
   if (status != HCLUST_OK) error("%s", hclust_problem(status));
 
+  UNPROTECT(1);
+  return res;
+}
+
+
+//======================================================
+// The order that clust = 'pcoa' gives the samples of a
+// dist object, 3 or more (sexp_dist and sexp_n as above).
+//======================================================
+SEXP C_core_clust_pcoa (SEXP sexp_dist, SEXP sexp_n, SEXP sexp_cpus) {
+
+  int n = asInteger(sexp_n);
+  if (n < 3 || !isReal(sexp_dist) || XLENGTH(sexp_dist) != (R_xlen_t) n * (n - 1) / 2)
+    error("Invalid arguments to C_core_clust_pcoa()."); // # nocov
+
+  SEXP res = PROTECT(allocVector(INTSXP, n));
+  clust_by_pcoa(REAL(sexp_dist), n, asInteger(sexp_cpus), INTEGER(res));
   UNPROTECT(1);
   return res;
 }

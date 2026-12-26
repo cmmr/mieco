@@ -120,9 +120,12 @@ dist_metric_of <- function (d) {
 # The order of the samples of `d` (a vector of their positions) that `clust`
 # gives: the leaf order of stats::hclust() with that linkage (from the core's
 # own clustering, src/core/hclust.c, which every binding uses), or for 'pcoa',
-# their order along the first axis of pcoa(). Similarities over features
-# (rho_p(), sparcc(): kind 'similarity' in FEATURE_ASSOCS) are clustered as
-# the dissimilarities 1 - x.
+# their order along the first axis of pcoa() (the core's too, src/core/clust.c).
+# Samples at the same place on the axis keep their input order; where several
+# axes share the first eigenvalue (all distances equal, say), it is the axis
+# nearest to the input order: none of it is left to rounding errors.
+# Similarities over features (rho_p(), sparcc(): kind 'similarity' in
+# FEATURE_ASSOCS) are clustered as the dissimilarities 1 - x.
 dist_clust_order <- function (d, clust, cpus = 1L) {
 
   n <- attr(d, 'Size', exact = TRUE)
@@ -136,9 +139,8 @@ dist_clust_order <- function (d, clust, cpus = 1L) {
   }
 
   if (identical(clust, 'pcoa')) {
-    p <- pcoa(d, n_axes = 1L, cpus = cpus)
-    if (ncol(p) == 0) return (seq_len(n))
-    return (order(p[, 1]))
+    if (!is.double(d)) storage.mode(d) <- 'double'
+    return (.Call(C_core_clust_pcoa, d, n, cpus))
   }
 
   hclust_core(d, clust)$order
