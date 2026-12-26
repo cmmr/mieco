@@ -53,5 +53,11 @@ mi_node *mi_philr(mi_frame_t *f, const mi_node *part_weights, const mi_node *ilr
 // table, checked, for `what` ("proportionality"). `id`, `step`: of
 // mi_step_gate(), or NULL. (call_log_ratio.c)
 void mi_log_ratio_table(mi_frame_t *f, const char *id, const char *step, const char *what);
+// .Call(C_rarefy, ...): the table with every sample of more than its `depth` (one,
+// or one per sample) drawn down to it; `drop`: without those of less. The samples'
+// totals; and say_auto_depth(), the depth chosen for them.
+mi_node *mi_rarefied(const mi_frame_t *f, const int *depth, int n_depth, int seed, int drop);
+double  *mi_sample_sums(const mi_frame_t *f);
+int      mi_auto_depth(mi_frame_t *f, const double *sums, int n);
 
 #endif

@@ -131,6 +131,12 @@ static const mi_fn_t *const FAMILIES[] = {
   FNS_BATCH,
   FNS_PRC,
   FNS_ENVFIT,
+  FNS_PHYLO,
+  FNS_TREES,
+  FNS_ECOLOGY,
+  FNS_CORE,
+  FNS_NEUTRAL,
+  FNS_CURVES,
   FNS_FRAME_TEST,
 };
 
@@ -181,6 +187,12 @@ static mi_pool *result_pool = NULL;
 
 mi_pool *mi_result_pool (void) {
   return result_pool;
+}
+
+mi_pool *mi_result_pool_swap (mi_pool *pool) {
+  mi_pool *was = result_pool;
+  result_pool  = pool;
+  return was;
 }
 
 mi_node *mi_call (const char *fn, const mi_node *args, mi_pool *pool) {

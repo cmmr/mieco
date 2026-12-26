@@ -64,7 +64,7 @@ int    mi_is_number_text(const char *s);
 double mi_number_of_text(const char *s);
 
 // The first tree of Newick text as a node of class "phylo", as read_tree()
-// makes it.
+// makes it. `src`: the file that it is of, for the errors, or NULL.
 mi_node *mi_tree_text_read(const char *text, size_t n, int underscores, const mi_source_t *src);
 
 // The table `part` of a result that has several (as.data.frame(part = )): the

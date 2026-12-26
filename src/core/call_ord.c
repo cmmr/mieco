@@ -503,7 +503,7 @@ static mi_node *run_dpcoa (const mi_node *args) {
   // The tree's edges, or the distances, in the taxa's order.
   mi_taxa_t taxa;
   memset(&taxa, 0, sizeof(taxa));
-  if (mi_frame_value(&f, "taxa_dm")->type != MI_T_NULL || !f.tree_node || f.tree_node->type == MI_T_NULL) mi_taxa_read(&f, &taxa);
+  if (mi_frame_value(&f, "taxa_dm")->type != MI_T_NULL || !f.tree_node || f.tree_node->type == MI_T_NULL) mi_taxa_read(&f, 0, &taxa);
   else {
     mi_cut_tree_t tr;
     mi_cut_tree(f.tree_node, d.features ? d.features->v.s : NULL, d.p, &tr);

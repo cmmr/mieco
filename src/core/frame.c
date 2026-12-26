@@ -299,6 +299,12 @@ static int step_is_default (const mi_node *x, const mi_arg_t *a) {
   }
   if (a->def == MI_DEF_FLAGS) return x->type == MI_T_LOGICAL && x->n == 2 && !mi_node_attr(x, "names") && !x->v.i[0] && x->v.i[1] == 1;
   if (a->def == MI_DEF_TWO) return mi_is_numeric(x) && x->n == 2 && !mi_node_attr(x, "names") && number_of(x, 0) == a->num && number_of(x, 1) == a->to;
+  if (a->def == MI_DEF_SEQ && mi_is_numeric(x) && !mi_node_attr(x, "names")) {
+    const mi_node *own  = mi_arg_default(a);
+    int            same = own->n == x->n;
+    for (size_t k = 0; same && k < x->n; k++) same = number_of(x, k) == own->v.d[k];
+    return same;
+  }
   if (x->n != 1 || mi_node_attr(x, "names")) return 0;
   
   switch (a->def) {

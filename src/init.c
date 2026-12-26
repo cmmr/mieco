@@ -62,6 +62,7 @@ extern SEXP C_cord_cross(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_dbrda(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_dpcoa(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_decontam(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_neutral_fit(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_neutral_stats(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_niche_breadth(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_niche_breadth_test(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -72,6 +73,7 @@ extern SEXP C_nodf_test(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SE
 extern SEXP C_nodf_null_tables(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rng_hypergeom(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_feature_prevalence(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_occupancy_depths(SEXP, SEXP);
 extern SEXP C_occupancy_bc(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_batch_combat(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rq_simplex(SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -364,6 +366,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_dbrda",     (DL_FUNC) &C_dbrda,     8},
   {"C_dpcoa",     (DL_FUNC) &C_dpcoa,     8},
   {"C_decontam",  (DL_FUNC) &C_decontam,  8},
+  {"C_neutral_fit",   (DL_FUNC) &C_neutral_fit,   5},
   {"C_neutral_stats", (DL_FUNC) &C_neutral_stats, 5},
   {"C_niche_breadth", (DL_FUNC) &C_niche_breadth, 7},
   {"C_niche_breadth_test", (DL_FUNC) &C_niche_breadth_test, 15},
@@ -374,6 +377,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_nodf_null_tables", (DL_FUNC) &C_nodf_null_tables, 9},
   {"C_rng_hypergeom", (DL_FUNC) &C_rng_hypergeom, 5},
   {"C_feature_prevalence", (DL_FUNC) &C_feature_prevalence, 8},
+  {"C_occupancy_depths", (DL_FUNC) &C_occupancy_depths, 2},
   {"C_occupancy_bc", (DL_FUNC) &C_occupancy_bc, 5},
   {"C_batch_combat",  (DL_FUNC) &C_batch_combat,  13},
   {"C_batch_combat_seq", (DL_FUNC) &C_batch_combat_seq, 14},

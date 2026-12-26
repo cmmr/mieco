@@ -284,7 +284,7 @@ icamp_core <- function (
   if (conf_threshold > 1)
     stop_input('`conf_threshold` must be from 0 to 1.', arg = 'conf_threshold')
   if (!is.numeric(min_bin_size) || length(min_bin_size) != 1 || !is.finite(min_bin_size) ||
-      min_bin_size < 1 || min_bin_size %% 1 != 0)
+      min_bin_size < 1 || min_bin_size %% 1 != 0 || min_bin_size > .Machine$integer.max)
     stop_input('`min_bin_size` must be a whole number, 1 or more.', arg = 'min_bin_size')
   min_bin_size <- as.integer(min_bin_size)
   n_draws <- assembly_n_draws(n_draws, min = 2)
@@ -340,8 +340,9 @@ icamp_core <- function (
     if (is.null(tree))
       stop_input(
         '`tree` or `taxa_dm` is required: a phylo object whose tips are the ',
-        'taxa of `counts` (or a phyloseq, rbiom or TreeSummarizedExperiment ',
-        'object that holds one), or the dissimilarities among the taxa.', arg = 'tree' )
+        'taxa of `counts` (or a phyloseq, rbiom, TreeSummarizedExperiment or ',
+        'moxi object that holds one), or the dissimilarities among the taxa.', arg = 'tree' )
+    tree <- moxi_tree(tree)
     if (!inherits(tree, 'phylo') || is.null(tree$tip.label))
       stop_input('`tree` is not a valid phylo object.', arg = 'tree')
     if (is.null(features))

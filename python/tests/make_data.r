@@ -375,6 +375,86 @@ of_results('regression-dist',     'mantel_regression',  two, permutations = 99L)
 
 
 #------------------------------------------------------------------------------
+# Phylogenetic structure and turnover against null models; trees.
+#------------------------------------------------------------------------------
+phylo <- function (name, fn, ...) result(name, fn, '--counts', 'counts.tsv', '--n_draws', '29', ...)
+for (fn in c('mpd_ses', 'mntd_ses')) {
+  phylo(fn,                    fn, '--tree', 'tree.nwk')
+  phylo(paste0(fn, '-swap'),   fn, '--tree', 'tree.nwk', '--null_model', 'independent_swap', '--n_swaps', '50', '--seed', '3')
+}
+phylo('mpd_ses-exact',      'mpd_ses',  '--taxa_dm', 'features.json', '--null_model', 'exact', '--weighted', 'true')
+phylo('beta_nti',           'beta_nti', '--tree', 'tree.nwk')
+phylo('beta_nti-pairs',     'beta_nti', '--taxa_dm', 'features.json', '--pairs', '7', '2', '--weighted', 'false', '--seed', '5')
+phylo('raup_crick_bray',    'raup_crick_bray')
+phylo('raup_crick_null',    'raup_crick_null', '--pairs', '1', '4', '9')
+phylo('assembly_processes', 'assembly_processes', '--tree', 'tree.nwk', '--data', 'meta.tsv', '--groups', 'site', '--nti_threshold', '1')
+phylo('assembly_processes-split', 'assembly_processes', '--tree', 'tree.nwk', '--data', 'meta.tsv', '--split', 'site', '--rc_threshold', '0.5')
+phylo('icamp',              'icamp', '--tree', 'tree.nwk', '--data', 'meta.tsv', '--groups', 'site', '--max_distance', '1.5', '--min_bin_size', '2', '--index', 'ses_rc')
+result('phylo_signal',       'phylo_signal', '--counts', 'counts.tsv', '--tree', 'tree.nwk', '--data', 'meta.tsv', '--formula', '~ dose + day', '--n_classes', '3', '--permutations', '99')
+result('phylo_signal-split', 'phylo_signal', '--counts', 'counts.tsv', '--taxa_dm', 'features.json', '--data', 'meta.tsv', '--n_classes', 'auto', '--method', 'spearman', '--p_adjust', 'BH', '--split', 'site', '--permutations', '19')
+phylo('icamp-dm',           'icamp', '--taxa_dm', 'features.json', '--min_bin_size', '1', '--conf_threshold', '0.6')
+# (The command line has no functions whose result is a tree: test_trees.py.)
+tree <- read_tree(newick)
+tree$node.label <- c('root', paste0('n', 2:tree$Nnode))
+trees <- list(
+  given = tree, midpoint = root_midpoint(tree), by_edge = root_midpoint(tree, edge_labels = TRUE), pruned = prune_tree(tree, c('OTU5', 'OTU1', 'OTU2')),
+  kept = prune_tree(tree, 'OTU4', root = 'keep'), table = prune_tree(tree, m[, c(1, 6, 7)]) )
+for (nm in names(trees)) mieco:::cli_result_write(trees[[nm]], list(fn = 'prune_tree'), paste0('tree-', nm, '.json'))
+
+
+#------------------------------------------------------------------------------
+# Community ecology: features and samples.
+#------------------------------------------------------------------------------
+eco <- function (name, fn, ...) result(name, fn, '--counts', 'gut.tsv', ...)
+eco('nodf',               'nodf')
+eco('weighted_nodf',      'weighted_nodf', '--order', 'false', '--wbinary', 'true')
+eco('nodf_test',          'nodf_test', '--n_draws', '49')
+eco('nodf_test-weighted', 'nodf_test', '--n_draws', '29', '--weighted', 'true', '--null_model', 'r1', '--alternative', 'two.sided', '--seed', '2')
+eco('niche_breadth',      'niche_breadth', '--index', 'hurlbert', '--groups', 'three', '--data', 'cohort.tsv')
+eco('niche_breadth-binary', 'niche_breadth', '--index', 'feinsinger', '--norm', 'binary')
+eco('niche_breadth_test', 'niche_breadth_test', '--n_draws', '49', '--groups', 'gap', '--data', 'cohort.tsv')
+eco('niche_breadth_community', 'niche_breadth_community', '--index', 'shannon')
+eco('simper',             'simper', '--groups', 'three', '--data', 'cohort.tsv', '--permutations', '49', '--norm', 'percent')
+eco('simper-strata',      'simper', '--groups', 'two', '--data', 'cohort.tsv', '--permutations', '49', '--strata', 'block', '--p_adjust', 'holm')
+eco('indicator_species',  'indicator_species', '--groups', 'three', '--data', 'cohort.tsv', '--permutations', '49')
+eco('indicator_species-combinations', 'indicator_species', '--groups', 'three', '--data', 'cohort.tsv', '--permutations', '49', '--index', 'r', '--combinations', 'a', 'b+c', '--negative', 'true')
+eco('indicator_species-split', 'indicator_species', '--groups', 'two', '--data', 'cohort.tsv', '--permutations', '99', '--split', 'day')
+
+# The core microbiome, and models of how communities change.
+eco('core_features',         'core_features')
+eco('core_features-groups',  'core_features', '--groups', 'three', '--data', 'cohort.tsv', '--detection', '0.05', '--prevalence', '0.6', '--detections', '0.01', '0.1', '--prevalences', '0.5', '3')
+eco('core_features-split',   'core_features', '--data', 'cohort.tsv', '--split', 'two', '--detection', '10')
+eco('core_abundance',        'core_abundance', '--groups', 'two', '--data', 'cohort.tsv')
+eco('abundance_classes',     'abundance_classes', '--groups', 'day', '--data', 'cohort.tsv', '--abundant', '0.3', '--rare', '0.1')
+eco('abundance_classes-mean', 'abundance_classes', '--rule', 'mean', '--abundant', '0.15')
+eco('core_occupancy',        'core_occupancy')
+eco('core_occupancy-groups', 'core_occupancy', '--groups', 'three', '--data', 'cohort.tsv', '--rule', 'elbow', '--max_rank', '5')
+eco('shared_features',       'shared_features', '--groups', 'three', '--data', 'cohort.tsv', '--detection', '12', '--prevalence', '0.5')
+eco('neutral_model',         'neutral_model')
+eco('neutral_model-groups',  'neutral_model', '--groups', 'two', '--data', 'cohort.tsv', '--conf_level', '0.8')
+eco('neutral_model-split',   'neutral_model', '--split', 'two', '--data', 'cohort.tsv')
+eco('stochasticity_ratio',   'stochasticity_ratio', '--groups', 'two', '--data', 'cohort.tsv', '--n_draws', '29', '--n_bootstraps', '19')
+eco('stochasticity_ratio-bray', 'stochasticity_ratio', '--metric', 'bray', '--null_model', 'ff', '--n_draws', '19', '--compare', 'false', '--split', 'block', '--data', 'cohort.tsv')
+eco('titan',                 'titan', '--gradient', 'subject', '--data', 'cohort.tsv', '--permutations', '29', '--n_bootstraps', '19')
+
+
+#------------------------------------------------------------------------------
+# Curves of species and of diversity against sampling effort.
+#------------------------------------------------------------------------------
+eco('species_accumulation',             'species_accumulation')
+eco('species_accumulation-random',      'species_accumulation', '--method', 'random', '--groups', 'two', '--data', 'cohort.tsv', '--permutations', '19', '--split', 'day')
+eco('species_accumulation-rarefaction', 'species_accumulation', '--method', 'rarefaction', '--groups', 'three', '--data', 'cohort.tsv')
+eco('species_pool',                     'species_pool', '--groups', 'three', '--data', 'cohort.tsv', '--conf_level', '0.8')
+eco('species_pool_accumulation',        'species_pool_accumulation', '--permutations', '19', '--abundance', 'true', '--groups', 'two', '--data', 'cohort.tsv')
+eco('hill_extrapolation',               'hill_extrapolation', '--n_depths', '6', '--n_bootstraps', '9')
+eco('hill_extrapolation-incidence',     'hill_extrapolation', '--n_depths', '6', '--n_bootstraps', '9', '--incidence', 'true', '--groups', 'two', '--data', 'cohort.tsv', '--split', 'day', '--conf_level', '0.8')
+eco('hill_standardize',                 'hill_standardize', '--n_bootstraps', '9')
+eco('rarefaction_curve',                'rarefaction_curve', '--metric', 'observed', 'shannon', '--times', '3', '--n_depths', '4', '--split', 'two', '--data', 'cohort.tsv')
+eco('alpha_div_rarefied',               'alpha_div_rarefied', '--metric', 'chao1', '--times', '5', '--sd', 'true', '--average', 'median')
+eco('hill_standardize-incidence',       'hill_standardize', '--n_bootstraps', '0', '--incidence', 'true', '--groups', 'three', '--data', 'cohort.tsv', '--depth', '6')
+
+
+#------------------------------------------------------------------------------
 # Results of other shapes: a table of counts, a matrix with attributes, data
 # frames and lists.
 #------------------------------------------------------------------------------

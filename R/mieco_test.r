@@ -127,14 +127,7 @@ test_groups <- function (groups, data, n, labels, strata = NULL, ref = '`dm`') {
       else paste0('Missing values (NA) in `data` column ', name_list(src), '.'),
       arg = if (is.null(src)) 'groups' else 'data', columns = src, class = 'mieco_na_error' )
 
-  # A factor's NA level (from addNA()) is a group like any other, as in
-  # model.matrix(); anyNA() is FALSE for it. Name it "NA", so that it can
-  # label results.
-  if (is.factor(val) && anyNA(levels(val))) {
-    lev <- levels(val)
-    lev[is.na(lev)] <- make.unique(c(lev[!is.na(lev)], 'NA'))[[sum(!is.na(lev)) + 1L]]
-    levels(val) <- lev
-  }
+  val <- name_na_level(val)
 
   strata <- per_sample(strata, 'strata', data, idx, labels, n, ref = ref)
 
@@ -152,6 +145,18 @@ test_groups <- function (groups, data, n, labels, strata = NULL, ref = '`dm`') {
 # dist's samples. Returns list(groups (the values, with unused factor levels
 # dropped), strata (0-based codes, or NULL), col).
 #------------------------------------------------------------------------------
+# A factor's NA level (from addNA()) is a group like any other, as in
+# model.matrix(); anyNA() is FALSE for it. Named "NA", so that it can label
+# results.
+name_na_level <- function (val) {
+  if (is.factor(val) && anyNA(levels(val))) {
+    lev <- levels(val)
+    lev[is.na(lev)] <- make.unique(c(lev[!is.na(lev)], 'NA'))[[sum(!is.na(lev)) + 1L]]
+    levels(val) <- lev
+  }
+  val
+}
+
 test_group_values <- function (groups, data, n, labels, strata = NULL, ref = '`dm`') {
 
   g   <- test_groups(groups, data, n, labels, strata, ref)
