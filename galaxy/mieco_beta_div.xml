@@ -232,7 +232,7 @@ mieco beta_div
             <validator type="in_range" min="0" exclude_min="true"/>
         </param>
         <section name="advanced" title="More options" expanded="false">
-            <param argument="--clust" type="select" optional="true" label="Clust" help="Whether and how to cluster the samples (rows and columns) before returning the distance matrix: nothing (the default) or no to keep them in their input order, or one of stats::hclust()'s linkage methods, average (UPGMA), complete, single, ward.D, ward.D2, mcquitty (WPGMA), median or centroid, or pcoa to order them along the first axis of pcoa().">
+            <param argument="--clust" type="select" optional="true" label="Clust" help="Whether and how to cluster the samples (rows and columns) before returning the distance matrix: nothing (the default) or no to keep them in their input order, or one of stats::hclust()'s linkage methods, average (UPGMA), complete, single, ward.D, ward.D2, mcquitty (WPGMA), median or centroid, or pcoa to order them along the first axis of pcoa() (those at one place on it, and all of them when every distance is the same, stay in their input order).">
                 <option value="average">average</option>
                 <option value="complete">complete</option>
                 <option value="single">single</option>
