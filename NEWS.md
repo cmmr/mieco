@@ -121,6 +121,10 @@
   correlograms, and the rest of `plot_curve()`. With `x_scale = "sqrt"` the groups'
   median rarefaction curves are whole (depths whose square root isn't a round number were left out).
 
+* And the box plots: alpha diversity by group with brackets or letters, `log_ratio()`, `dysbiosis_score()`,
+  `first_differences()`, `first_distances()` (which now take `main` and `ylab`), `stochasticity_ratio()` and
+  `species_accumulation()`. In panels that share a y axis the left margin fits the tick labels that are drawn.
+
 * Formulas mean the same in R, in Python and on the command line: every
   function that takes a `formula` now has it read, and its design matrix
   made, by mieco's own C core, not by R (`?mieco_formula`).

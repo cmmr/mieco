@@ -403,7 +403,7 @@ expect_true(endsWith(alpha_plot_sub(sure, 'alpha_clme', sure$metric), ', p < 0.0
 expect_identical(alpha_fmt_p(0, 1e-5), 'p < 0.001')
 # Other results print their p-values as they are.
 expect_null(clme_p_bounds(alpha_kruskal(Y, d$dose, cpus = 1L), Y))
-# The plot's line is solid (lty 1) only where the bound is 0.05 or less.
+# The plot's line is solid only where the bound is 0.05 or less.
 line_types <- function (B) {
   pdf(NULL)
   on.exit(dev.off())
@@ -412,9 +412,9 @@ line_types <- function (B) {
   unlist(lapply(grDevices::recordPlot()[[1]], function (cl)
     if (identical(cl[[2]][[1]]$name, 'C_segments') && identical(cl[[2]][[6]], '#B2182B')) cl[[2]][[7]]))
 }
-expect_equal(line_types(100), c(1, 1, 1))
-expect_equal(line_types(60),  c(1, 1, 1))   # 3 / 60 = 0.05
-expect_equal(line_types(50),  c(2, 2, 2))
+expect_equal(line_types(100), rep('solid', 3))
+expect_equal(line_types(60),  rep('solid', 3))   # 3 / 60 = 0.05
+expect_equal(line_types(50),  rep('dashed', 3))
 
 # The levels in the order tested, in the history and the methods text.
 expect_identical(attr(res, '.mieco')$history[[1]]$levels, list(dose = levels(d$dose)))

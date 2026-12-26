@@ -4254,6 +4254,9 @@ static void test_charts (void) {
     { "rarefaction_curve",         "",       "curve", "lwd", 2,   7, 7,   747, 276202.94869214203 },
     { "species_accumulation",      "GROUPS", "curve", "las", 1,   7, 5,   264, 5321.8564343210965 },
     { "species_accumulation",      "SPLIT",  "curve", "ci",  1,   9, 5,   298, 6517.892022755218 },
+    { "alpha_kruskal",             "ALPHA GROUPS",       "box", "p_max",  1,   7, 7,   290, 5571.2457315974516 },
+    { "alpha_kruskal",             "ALPHA GROUPS",       "box", "metric", 3,   3, 4,   290, 3690.3583100806977 },
+    { "alpha_kruskal",             "ALPHA GROUPS SPLIT", "box", "p_max",  1,   9, 5,   536, 9890.6616784891048 },
     { NULL, NULL, NULL, NULL, 0, 0, 0, 0, 0 }
   };
   double   x[24 * 9], ph[24];

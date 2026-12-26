@@ -54,6 +54,11 @@ def others():
     yield "accumulation", mieco.species_accumulation(X, groups="site", data=META).plot()
     yield "levels", mieco.species_accumulation(X, data=META, split="site").plot(width=9, height=4)
     yield "correlogram", mieco.mantel_correlogram(mieco.bray(X), mieco.euclidean(X), permutations=9).plot()
+    # Boxes.
+    div = mieco.shannon(X)
+    yield "brackets", mieco.alpha_kruskal(div, "site", META, pairwise=True).plot(p_max=1)
+    yield "letters", mieco.alpha_kruskal(div, "site", META, pairwise=True).plot(letters=True)
+    yield "boxes", mieco.alpha_wilcoxon(div, "arm", META, split="site").plot(width=9, height=4)
 
 
 FIGURES = dict(figures())

@@ -409,6 +409,47 @@ cross-validation error.
 | 4 | `phylo_signal()`: a title too long for the figure is wrapped (it ran off the page) | | a fault |
 | 5 | A panel that says why its level wasn't tested has tick labels of the user's `cex.axis` as the others do, and the user's `bty` | to 8 | a fault |
 
+### The boxes
+
+Drawn by the core (`plot_box.c`; the tests of alpha diversity in `plot_alpha.c`): `plot_box()` of `alpha_wilcoxon()`,
+`alpha_ttest()`, `alpha_kruskal()`, `alpha_lm()`, `alpha_gam()` and `alpha_clme()` (with its line of constrained means), with points,
+brackets or letters; `dysbiosis_score()`, `stochasticity_ratio()`'s bootstrap values, `first_differences()` and
+`first_distances()`, `log_ratio()` and `balance()` (by group, or against a number), `species_accumulation()` in random orders,
+`valencia()`'s scores. A box's numbers are the core's: Tukey's hinges, whiskers to the furthest value within 1.5 times
+their distance (`?boxplot.stats`). The letters are `pairwise_letters()`'s own code. The room for brackets is worked out once the
+margins are there (`fig_chart_t.room`), and panels that share a y axis have the most that one of them needs.
+
+**Measured of `boxplot()`:** a box is `boxwex` wide, and half that when it is the only one; its whiskers' ends are half as wide as it. It is
+drawn in this order: its fill, the median (three times the width, with ends that don't stick out: `cap` "butt"), the
+whiskers (dashed), their ends, its outline, the values outside.
+
+**Compared:** in the same two test files (now some 640 figures, and 4,000 random ones). The same marks to 0.01 points, but for these.
+
+| | What differs | Points | Which |
+|--:|:--|--:|:--|
+| 1 | Panels that share a y axis, and plots with `ylim`: the left margin was made for the tick labels of the panel's own values, not for those drawn; it is now made for those | to 17 | a fault of the old code |
+| 2 | Letters in panels: the room above the boxes was that of type of full size, in panels whose type is smaller | to 5 | a fault |
+| 3 | The names of groups under boxes: number 1 of the scatters | to 9 | a fault |
+| 4 | `species_accumulation()`'s outliers where type is smaller (`par(mfrow = c(2, 2))`, small panels): their size was reduced twice | 0.5 | a fault, of `boxplot()`'s defaults |
+| 5 | `bty` works in a box plot (it was left out); `first_differences()` and `first_distances()` take `main` and `ylab` (they were errors) | | a fault |
+
+`boxplot()`'s own arguments that the core's boxes don't have (`notch`, `horizontal`, `varwidth`, `outline`, ...: `CORE_BOX_ARGS`,
+`R/plot_core.r`) go to the old code. `border` and `boxwex` the core has.
+
+### Bytes, and what is left
+
+Compressed (`tar | gzip -9` of `src/core`): the scatters and what is shared 72 kB, the curves 31 kB, the boxes 12 kB.
+
+Left to the old code: `type` other than the plot's own, `log`, `panel.first`; for boxes the arguments above.
+
+**Open decisions**
+
+1. **The size of the tarball.** These three families add 115 kB to it while the R code they replace stays (some 250 kB
+   of R source, about 60 compressed). *Take the old code out of the package soon,* keeping its figures as marks (step 6 of the recipe).
+2. **Faults of the old code that the new one doesn't repeat** (the tables above). *Keep the new figures.*
+3. **`plot_frequency()` and `plot_ternary()` have no result object**; the first is drawn as a kind of its own,
+   "frequency", that only the drawing knows. *Leave it so* until such functions are native.
+
 ### What the recipe got wrong
 
 - "An `xcat`, a frame": most of these plots have no frame (`plot_do(frame = FALSE)`): their margins are the device's. That took

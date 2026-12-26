@@ -8,7 +8,7 @@ op <- options(mieco.plot_note = FALSE)
 ns <- asNamespace('mieco')
 
 jobs <- plot_jobs()
-expect_true(length(jobs) >= 250L)
+expect_true(length(jobs) >= 300L)
 agree <- function (job, args = list(), ...) {
   d <- charts_differ(job, args, ...)
   # (The weights' names beside response curves are spread by a PDF's height of type, or the font's.)

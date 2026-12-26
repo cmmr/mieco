@@ -50,7 +50,19 @@ PLOT_MORE <- list(
   bioenv = quote(bioenv(bc, meta[, c('ph', 'day')])), forward = quote(forward_select(cts, ~ ph + diet + arm, meta, norm = 'hellinger', permutations = 9, alpha = 1)), power = quote(permanova_power(bc, 'diet', meta, sizes = c(5, 10, 20), n_draws = 20)),
   robustness = quote(assoc_network_robustness(assoc_network(sparcc(cts[, 6:30], n_draws = 3), threshold = 0.1), cts)), rmt = quote(assoc_rmt(sparcc(cts, n_draws = 3))),
   sensitivity = quote(da_sensitivity(cts, 'da_ttest', groups = 'arm', data = meta, pseudocount = c(0.1, 0.5, 1))),
-  sensitivity_two = quote(da_sensitivity(cts, 'da_lm', formula = ~ diet, data = meta, norm = c('clr', 'log'), pseudocount = c(0.5, 1), crossed = TRUE)) )
+  sensitivity_two = quote(da_sensitivity(cts, 'da_lm', formula = ~ diet, data = meta, norm = c('clr', 'log'), pseudocount = c(0.5, 1), crossed = TRUE)),
+  # Boxes.
+  kruskal = quote(alpha_kruskal(al, 'diet', meta)), kruskal_split = quote(alpha_kruskal(al, 'diet', meta, split = 'site')), wilcoxon = quote(alpha_wilcoxon(al, 'arm', meta)),
+  wilcoxon_split = quote(alpha_wilcoxon(al, 'arm', meta, split = 'site')), ttest = quote(alpha_ttest(al, 'site', meta, pairwise = TRUE)), others = quote(alpha_wilcoxon(al, 'site', meta, contrast = 'gut')),
+  model = quote(alpha_lm(al, 'site', meta)), model_split = quote(alpha_lm(al, 'diet', meta, split = 'site')), model_two = quote(alpha_lm(al, ~ arm + diet, meta)),
+  twelve = quote(alpha_kruskal(al, rep(letters[1:12], 5))), eight = quote(alpha_ttest(al, rep(paste('Group', letters[1:8]), length.out = 60), pairwise = TRUE)), missing = quote(alpha_kruskal(al, rep(c('a', 'b', NA), 20))),
+  gam_boxes = quote(alpha_gam(al, ~ diet + s(ph), meta)), ordered = quote(alpha_clme(al, 'day', meta, n_bootstraps = 50)), ordered_split = quote(alpha_clme(al, 'day', meta, split = 'site', n_bootstraps = 50)),
+  ratio = quote(log_ratio(cts + 1, 1:3, 4:9)), ratio_missing = quote(log_ratio(cts, 1:3, 4:9)), balance = quote(balance(cts + 1, 1:5, 6:9)), dysbiosis = quote(dysbiosis_score(bc, 'arm', control = 'x', data = meta)),
+  differences = quote(first_differences(al, state = 'day', subject = 'subj', data = meta)), from_first = quote(first_differences(al, state = 'day', subject = 'subj', baseline = 1, data = meta)),
+  distances = quote(first_distances(bc, state = 'day', subject = 'subj', data = meta)), stochasticity = quote(stochasticity_ratio(cts, 'diet', meta, n_draws = 20, compare = TRUE, n_bootstraps = 20)),
+  stochasticity_split = quote(stochasticity_ratio(cts, data = meta, split = 'site', n_draws = 20, compare = TRUE, n_bootstraps = 20)),
+  accumulation_random = quote(species_accumulation(cts, groups = 'site', data = meta, method = 'random', permutations = 9)),
+  accumulation_random_split = quote(species_accumulation(cts, data = meta, split = 'site', method = 'random', permutations = 9)) )
 
 # Those that the core draws: list(name, x, type). `more`: with PLOT_MORE.
 plot_jobs <- function (more = TRUE) {

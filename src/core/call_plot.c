@@ -38,7 +38,7 @@ static const pl_plot_t PLOTS_ORD[] = {
   { "ord coinertia procrustes_test", "scatter", NULL, draw_ord },
   { NULL, NULL, NULL, NULL }
 };
-static const pl_plot_t *const PLOTS[] = { PLOTS_ORD, PLOTS_DA, PLOTS_SCATTER, PLOTS_FITTED, PLOTS_ALPHA, PLOTS_CURVE };
+static const pl_plot_t *const PLOTS[] = { PLOTS_ORD, PLOTS_DA, PLOTS_SCATTER, PLOTS_FITTED, PLOTS_ALPHA, PLOTS_CURVE, PLOTS_BOX };
 #define N_PLOTS (sizeof(PLOTS) / sizeof(PLOTS[0]))
 
 static mi_node *run_plot (const mi_node *args) {

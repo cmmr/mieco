@@ -6,6 +6,7 @@
 
 #include "plot.h"
 #include "stats.h"
+#include "two_sample.h"
 
 //======================================================
 // One metric of a test (alpha_plot()).
@@ -219,7 +220,104 @@ static void make_smooth (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {
 }
 
 
+// alpha_plot_pairs(): the pairwise tests of the metric; 0 for none, or for those
+// of slopes or at several values, which have no brackets.
+static int read_pairs (const mi_node *x, const alpha_t *a, pl_pairs_t *out) {
+  const mi_node *df = pairs_of(x, a->id);
+  int           *row, n = df ? pl_rows(df, "metric", a->metric, &row) : 0;
+  memset(out, 0, sizeof(*out));
+  if (!df || !n) return 0;
+  if (is(a->id, "alpha_lm") || is(a->id, "alpha_gam")) {
+    const mi_node *names = mi_node_attr(df, "names");
+    if (pl_attr(x, "trend")) return 0;
+    for (size_t j = 0; j < names->n; j++)
+      if (!pl_among(names->v.s[j], "metric group1 group2 estimate se dof t z ci_lower ci_upper cohen_d p_value p_adjusted")) return 0;
+  }
+  out->n      = n;
+  out->group1 = pl_strings(df, "group1", row, n);
+  out->group2 = pl_strings(df, "group2", row, n);
+  out->p      = pl_numbers(df, pl_column(df, "p_adjusted") ? "p_adjusted" : "p_value", row, n);
+  return 1;
+}
+
+static void alpha_box (const mi_node *x, pl_ctx_t *k, fig_chart_t *c, alpha_t *a, const char *const **places, int *n_places) {
+  pl_pairs_t  pairs;
+  pl_groups_t g;
+  pl_box_t    o;
+  memset(&o, 0, sizeof(o));
+  o.p_max   = pl_limit_arg(k->args, "p_max", 0, 1, 0.05);
+  o.letters = pl_flag_arg(k->args, "letters", 0);
+  o.points  = 1;
+  read_alpha(x, k, c, a);
+  int has = read_pairs(x, a, &pairs), n = 0;
+  memset(&g, 0, sizeof(g));
+  pl_categories(a->groups, "groups", &g);
+  double      *y = pl_doubles((size_t) a->n);
+  const char **s = pl_words(a->n);
+  int          K = g.n_levels;
+  for (int i = 0; i < a->n; i++) if (!mi_isnan(a->y[i])) { y[n] = a->y[i]; s[n++] = g.levels[g.code[i]]; }
+  if (K && !g.levels[K - 1]) K--;   // (Those without a group are in no box.)
+  o.title = a->title;
+  o.label = a->label;
+  o.sub   = a->sub;
+  pl_box(k, c, y, s, n, g.levels, K, has ? &pairs : NULL, &o, places, n_places);
+}
+
+static void make_box (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {
+  alpha_t a;
+  alpha_box(x, k, c, &a, NULL, NULL);
+}
+
+// plot_mieco_alpha_clme(): and a line through the means under the constraints.
+static void make_ordered (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {
+  static const char *const RED = "#B2182B";
+  alpha_t            a;
+  const char *const *places;
+  int                P, *row, *at;
+  alpha_box(x, k, c, &a, &places, &P);
+  const char    *pa = pl_text(x, "p_adjust");
+  const mi_node *off = mi_node_get(a.vals, "offset"), *mn = pl_attr(x, "means"), *cs = pl_attr(x, "constraints");
+  if (off && off->type == MI_T_NULL) off = NULL;
+  c->text[FIG_CAPTION] = mi_text("Line: the constrained means%s; solid where the constraint between neighbouring levels has p <= 0.05%s, dashed where not", off ? " at the covariates' averages" : "",
+                                 pa && !is(pa, "none") ? mi_text(" (%s)", pl_adjust_name(pa)) : "");
+  int n = mn ? pl_rows(mn, "metric", a.metric, &row) : 0;
+  if (!n) return;
+  double      *est = pl_numbers(mn, "estimate", row, n), *px = pl_doubles((size_t) n);
+  const char **lev = pl_strings(mn, "group", row, n);
+  for (int i = 0; i < n; i++) if (!mi_isfinite(est[i])) return;
+  if (off) {
+    const mi_node *m = mi_node_get(a.vals, "x");
+    int            j = pl_find(pl_columns(m), mi_int_of(mi_node_attr(m, "dim"), 1), a.metric);
+    for (int i = 0; i < n; i++) est[i] += mi_doubles(off)[j];
+  }
+  (void) mi_match_names(lev, n, places, P, &at);
+  for (int i = 0; i < n; i++) px[i] = at[i] < 0 ? NAN : at[i] + 1;
+
+  // The constraints' p-values; one of 0 is known to be under a bound alone.
+  int          m = pl_rows(cs, "metric", a.metric, &row);
+  double      *p0 = pl_numbers(cs, "p_value", row, m), *p = pl_numbers(cs, "p_adjusted", row, m), *up = pl_maybe(cs, "p_adjusted_bound", row, m), B = pl_number(x, "n_bootstraps");
+  const char **contrast = pl_strings(cs, "contrast", row, m);
+  if (!up && B > 0 && m) {
+    double *q  = pl_doubles((size_t) m);
+    int    *by = (int *) mi_alloc((size_t) m + 1, sizeof(int));
+    up = pl_doubles((size_t) m);
+    for (int i = 0; i < m; i++) { by[i] = 0; q[i] = fmax(p0[i], 1 / B); if (mi_isnan(p0[i])) q[i] = p0[i]; }
+    mi_adjust_by(q, by, m, pa ? pa : "none", up);
+  }
+  for (int i = 0; i + 1 < n; i++) {
+    const char *fwd = mi_text("%s - %s", lev[i + 1], lev[i]), *back = mi_text("%s - %s", lev[i], lev[i + 1]);
+    int         yes = 0;
+    for (int j = 0; j < m; j++) if (is(contrast[j], fwd) || is(contrast[j], back)) { double v = p0[j] == 0 && up ? up[j] : p[j]; yes |= !mi_isnan(v) && v <= 0.05 + 1e-12; }
+    fig_add(c, 0, "segments", "means", 1, "x", mi_dbl(px[i]), "y", mi_dbl(est[i]), "x1", mi_dbl(px[i + 1]), "y1", mi_dbl(est[i + 1]), "color", mi_string(RED), "width", mi_dbl(2),
+            "dash", yes ? NULL : mi_string("dashed"), NULL);
+  }
+  fig_dots(c, "means", px, est, n, 18, 1.4, RED, 1);
+}
+
+
 const pl_plot_t PLOTS_ALPHA[] = {
+  { "alpha_clme", "box", make_ordered, NULL },
+  { "alpha_test alpha_gam", "box", make_box, NULL },
   { "alpha_gam", "curve", make_smooth, NULL },
   { "alpha_test alpha_gam", "scatter", make_scatter, NULL },
   { NULL, NULL, NULL, NULL }
