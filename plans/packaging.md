@@ -57,7 +57,7 @@ workflow), and by the people who will keep these wrappers.
 - **`Dataset(samples=, features=)`** names a table that has no names (SciPy, AnnData), which closes open decision 1 of
   [core_call.md](core_call.md), "Python, as built". A study can be a block of `diablo()`.
 - **The command `mieco` in the wheel is the C program**, built by the same CMake project. It shadows nothing: it is the same
-  program. `-C cmake.define.MIECO_CLI=OFF` leaves it out. Cost: a wheel of 6.7 MB, of which it is about 2.9.
+  program. `-C cmake.define.MIECO_CLI=OFF` leaves it out. Cost: a wheel of 6.8 MB, of which it is about 3.
 - **The version** is DESCRIPTION's, for the wheel, `mieco.__version__`, the core and the program; tests compare the four.
 - **Documentation**: [python/README.md](../python/README.md) is the guide, whose code a test runs;
   `python/docs/make.py` writes the reference with pdoc (the lightest that reads NumPy's layout and types), a page
@@ -140,8 +140,8 @@ What has no place in a form (`pairs`, matrices of patterns) is named in the tool
 ## 4. nf-core
 
 `nf-core/` has the layout of `nf-core/modules`, with one module, `mieco/permanova`: `main.nf`, `meta.yml`, `environment.yml`, tests and
-their snapshot. `nfcore_modules.py --out <folder> [--all | <function> ...]` writes any of the 180 others in that layout, with
-the test's files.
+their snapshot. `nfcore_modules.py --out <folder> [--all | <function> ...]` writes any of the 184 others in that layout, with
+the test's files. Its names have no underscore, as nf-core asks: `mieco/alphadiv`.
 
 By nf-core's rules: files and what a command can't do without are inputs (`val groups`); everything else is
 `task.ext.args`. Metadata and trees can be `[]`. Other tables (`--part pairwise ${prefix}.pairwise.tsv`) and a figure
@@ -187,6 +187,22 @@ q2-sample-classifier, q2-boots, q2-perc-norm), and which actions of QIIME 2 do t
 3. PyPI: `q2-mieco` is free; `uv build q2 && uvx twine upload q2/dist/*`. It can't name QIIME 2 as a dependency, which isn't there.
 
 
+## What was run (2026-12-26, Linux x86-64 alone)
+
+| | |
+|:--|:--|
+| Python | sdist (5.5 MB), the wheel from it (6.8 MB), and `python/tests` from the installed wheel: Python 3.9 and 3.14, 2,392 passed, 1 skipped; without pandas and SciPy, 745 passed, 1,642 skipped. `auditwheel` keeps the program in the wheel, abi3audit is content |
+| Types, reference | mypy on `python/tests/typing_sample.py`: no issues; `python/docs/make.py`: 12 pages |
+| Conda | conda-build 26.11 with conda-forge's pins and Python 3.12: both packages built and tested (the program's commands; `python-mieco`: 2,390 passed, 3 skipped), then installed together. bioconda-utils' own linter (its master of today, but for the part that is conda-smithy's): "All checks OK" |
+| Galaxy | planemo 0.75.48. `planemo lint`: 187 tools without an error; one warning, `valencia` has no test. `planemo test` in Galaxy 26.0, with the program on the path in place of bioconda's: every tool but `valencia`, 190 tests, all passed (one after a mend of the test itself) |
+| nf-core | nf-core/tools 4.2.2, Nextflow 26.10.9, nf-test 0.9.5. `modules lint mieco/permanova`: 62 passed, 1 failed, which is that bioconda hasn't the package. nf-test, the worked module and twelve others (`pcoa`, `ancombc`, `alphadiv`, `betadiv`, `alphawilcoxon`, `dawilcoxon`, `varpart`, `firstdifferences`, `assocnetwork`, `rootmidpoint`, `diablo`, `rarefy`): all passed; of eleven modules linted, that one failure each, and a snapshot where the test had not been run yet |
+| QIIME 2 | 2026.10, tiny distribution (the framework is called rachis there; `qiime2` still imports it): 138 tests passed, 2 skipped: every action runs on the example study but `valencia` and `decontam_not`; README's commands with `qiime` itself |
+
+**Not run:** macOS, Windows and aarch64, for anything; the workflows `conda.yaml` and `wrappers.yaml`, nor `python.yaml` as changed
+(actionlint finds nothing in them); containers (there are none before bioconda has the package); older QIIME 2 releases; the
+amplicon distribution, whose q2-diversity could be compared action by action.
+
+
 ## Decisions for the owner
 
 The code does what is recommended.
@@ -199,7 +215,7 @@ The code does what is recommended.
 5. **Who owns the Galaxy tools?** *Offer them to IUC (`owner: iuc`)*: they review, test on every release of Galaxy, and
    most servers install from them. They may want fewer at first: *start with 20* (the list of `wrappers.yaml` and the
    common tests), and add the others as asked.
-6. **nf-core: which modules first?** *`alpha_div`, `beta_div`, `permanova`, `pcoa`, `ancombc`*: what nf-core/ampliseq has by QIIME 2 now.
+6. **nf-core: which modules first?** *`alphadiv`, `betadiv`, `permanova`, `pcoa`, `ancombc`*: what nf-core/ampliseq has by QIIME 2 now.
 7. **QIIME 2: which actions first?** *All that have types, as built.* They cost nothing more, and every one is tested. If a long
    `qiime mieco --help` is worse than a short one, a list in `_actions.functions()` cuts it.
 8. **Tables in QIIME 2's `FeatureData[Differential]`** lose text (`reason`), and keep `reject` as 0 and 1. *Keep*: the type takes

@@ -41,6 +41,11 @@ FILES = {
 SKIP = {"pairs", "margin", "cpus", "taxa_dm", "centroids", "patterns", "assoc_args", "network_args", "permutations"}
 
 
+def module_name(fn):
+    """nf-core's names have no punctuation: alphadiv."""
+    return fn.replace("_", "")
+
+
 def in_files(fn):
     """The arguments that are files, as the module's inputs: [(name, schema's argument, type)]."""
     out = []
@@ -108,7 +113,7 @@ def main_nf(fn):
     files = [f"touch ${{prefix}}.{out}", *([] if is_tree(fn) else ["touch ${prefix}.moxi"])]
     label = "process_medium" if any(a in arguments(fn) for a in ("permutations", "n_draws", "n_bootstraps", "n_trees")) else "process_low"
     return f"""\
-process MIECO_{fn.upper()} {{
+process MIECO_{module_name(fn).upper()} {{
     tag "$meta.id"
     label '{label}'
 
@@ -167,7 +172,7 @@ def meta_yml(fn):
     words = [w for w in ("microbiome", "statistics", common.headings()[common.group(fn)].lower(), fn.replace("_", " "))]
     out = f"""\
 # yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
-name: "mieco_{fn}"
+name: "mieco_{module_name(fn)}"
 description: {block(f"{title(fn)}. {about}", 2)}
 keywords:
 {chr(10).join(f"  - {w}" for w in dict.fromkeys(words))}
@@ -293,7 +298,7 @@ def nf_test(fn):
     )
     config = f"""\
 process {{
-    withName: 'MIECO_{fn.upper()}' {{
+    withName: 'MIECO_{module_name(fn).upper()}' {{
         ext.args = params.module_args
     }}
 }}
@@ -301,15 +306,15 @@ process {{
     test = f"""\
 nextflow_process {{
 
-    name "Test Process MIECO_{fn.upper()}"
+    name "Test Process MIECO_{module_name(fn).upper()}"
     script "../main.nf"
-    process "MIECO_{fn.upper()}"
+    process "MIECO_{module_name(fn).upper()}"
     config "./nextflow.config"
 
     tag "modules"
     tag "modules_nfcore"
     tag "mieco"
-    tag "mieco/{fn}"
+    tag "mieco/{module_name(fn)}"
 
     test("{fn} of a study") {{
 
@@ -364,7 +369,7 @@ nextflow_process {{
 
 def module(fn):
     """{path: content} of a module, and of the files that its test reads (which go to nf-core/test-datasets)."""
-    base = f"modules/nf-core/mieco/{fn}"
+    base = f"modules/nf-core/mieco/{module_name(fn)}"
     test, config = nf_test(fn)
     data = {f"test-data/mieco/{name}": (common.ROOT / "galaxy/test-data" / name).read_bytes() for name in re.findall(r"'mieco/([^']+)'", test)}
     return data | {

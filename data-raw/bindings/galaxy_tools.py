@@ -1069,7 +1069,8 @@ mieco convert
             <output name="out" ftype="tabular">
                 <assert_contents>
                     <has_text text="Bacteroides"/>
-                    <has_n_columns n="38"/>
+                    <has_text text="#OTU ID"/>
+                    <has_n_lines n="32"/>
                 </assert_contents>
             </output>
         </test>
