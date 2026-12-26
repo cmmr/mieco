@@ -1561,8 +1561,8 @@ sanitizers, Windows (Wine), Arm (QEMU). In Python, 52 fixtures.
 `enterotype()` 7.0, 4.8; `random_forest()` of 100 trees 28, 24; `elastic_net()` 47, 43. The embeddings, `dmm()`, `feast()` and
 `coda_lasso()` are as they were: their time is the kernels'. None is slower.
 
-**Size:** 99,200 bytes of a compressed `src/core` without its tests (102,300 with them). The CRAN tarball with all
-families: 4,695,315 bytes.
+**Size:** 98,400 bytes of a compressed `src/core` without its tests (101,900 with them). The CRAN tarball with all
+families: 4,695,315 bytes, and 4,912,600 with `main`'s moxi files and plots.
 
 **Seen, not changed:** the validation tier's `test-feast.r` holds `feast()` and `sourcetracker()` within 0.05 of each other on
 one simulated table, where they are 0.09 apart since the random numbers' streams changed (`main` too); the command line reads `--given "~ a"` as a
