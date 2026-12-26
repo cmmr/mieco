@@ -277,7 +277,7 @@ static int shape_at (const mi_node *pch, size_t k, int dflt) {
   k %= pch->n;
   if (pch->type == MI_T_STRING) return pch->v.s[k] && *pch->v.s[k] ? fig_code(pch->v.s[k]) : MI_NA_INT;
   double v = mi_doubles(pch) ? mi_doubles(pch)[k] : NAN;
-  return mi_isfinite(v) ? (int) v : MI_NA_INT;
+  return v > -1 && v < 0x110000 ? (int) v : MI_NA_INT;
 }
 
 static const char *color_at (const mi_node *col, size_t k) {
@@ -1223,6 +1223,7 @@ static void draw_plan (fig_t *f, const plan_t *p, const fig_args_t *user) {
       if (p->group[q].has_region) widen(ylim, p->group[q].region.range, 2, 1);
       if (p->group[q].has_center) widen(ylim, p->group[q].center, 1, 1);
     }
+    if (!(ylim[1] >= ylim[0])) mi_input_error("x", NULL, "`x` has no samples to plot.");
     if (!p->g.code) a.x_axis = 0;
     if (a.has_xlim) memcpy(xlim, a.xlim, sizeof(xlim));
     if (a.has_ylim) memcpy(ylim, a.ylim, sizeof(ylim));
@@ -1498,6 +1499,7 @@ static mi_node *split_scatter (const mi_node *x, opts_t *o, fig_dev_t *d) {
   const mi_node *tested = mi_node_get(lev, "tested"), *reason = mi_node_get(lev, "reason"), *size = mi_node_get(lev, "n_samples");
   const mi_node *smp = mi_node_get(info, "samples"), *by = given(info, "by"), *adjust = given(info, "p_adjust"), *scope = given(info, "adjust");
   int            n = (int) lev->v.list[0]->n, all = smp ? (int) smp->n : 0;
+  if (!tested || tested->type != MI_T_LOGICAL || (int) tested->n != n || !smp) mi_input_error("x", NULL, "`x` has lost its `split` attribute: use the result as returned.");
   const char   **names = mi_labels(lev->v.list[0]), **sample_of = smp ? mi_labels(smp) : NULL;
   const mi_node *sn = smp ? mi_node_attr(smp, "names") : NULL;
   const char *const *labels = sn && sn->type == MI_T_STRING ? sn->v.s : NULL;

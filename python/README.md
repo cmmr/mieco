@@ -96,6 +96,22 @@ or a DataFrame's index), else in their order. Samples with a missing value in a
 variable that the call uses are left out, with a warning. Text is put in order
 by its characters' codes, as in R's mieco; a categorical column has its own.
 
+## Plots
+
+```python
+ord = mieco.pcoa(mieco.bray(counts))
+fig = ord.plot(groups="site", data=meta, ellipses="data")     # R's plot_scatter(), a mieco.Figure
+fig.save("pcoa.svg")                                          # needs nothing else
+fig.save("pcoa.png", dpi=200)                                 # drawn by matplotlib, if installed
+ax = fig.draw().axes[0]                                       # its Axes, to add to
+```
+
+mieco's core lays the figure out, the same as in R, and a notebook shows it. The
+scatter of an ordination is there so far, with all of R's arguments
+(`help(mieco.Result.plot)`); a result's `.plots` names those that R draws of it.
+Colours are `"#RRGGBB"` or some thirty names with R's meaning (`"green"` is
+`#00FF00`). `col={"gut": "tomato", "skin": "navy"}` gives them by group.
+
 ## Errors and warnings
 
 | | |
