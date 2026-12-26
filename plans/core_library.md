@@ -1457,6 +1457,26 @@ For the owner; none is settled.
   and before). The move of two vignettes and the split of NEWS are held;
   whether the roxygen comments stay out, and the job's threshold, wait
   for the owner.
+- 2026-12-26: **the owner's answers of this morning, built**
+  ([core_call.md](core_call.md), "R functions as calls of the native
+  ones"): no warning of `ancombc()`'s EM; `split_group` (and
+  `split_letters`); a formula's `.` counts for the rule of missing values
+  (104 of 61,216 parity calls moved, most of which had stopped);
+  **`alpha_lm()` and `backward_select()` are calls of the core** (their
+  old R code's outcomes in 5,095 calls stored first and matched to the
+  bit; 17 kB of R gone; 25 ms to 1.0 ms and 215 ms to 9.7 ms); the faults
+  (`rarefy()`'s, `--coverage`, the reserved names, `mirkat()`'s scale,
+  `alpha_clme()`'s warning). `da_lm()` is next for the pattern. The move
+  of the vignettes and the split of NEWS are built on the worker's branch
+  (commit 375c60bf, on hold, not merged).
+- 2026-12-26: **R CMD check passed on every platform for the first time
+  since the split** (at ac95aff; the tarball by GitHub's job, roxygen left
+  out: 4,411,467 bytes). The core's test on Windows with UCRT: one case,
+  `maaslin3()` with a random intercept of three levels in twelve samples
+  and 20 draws, ends 1e-3 from Linux's (not seen under Wine, on Arm, or
+  with msvcrt): allowed there for now, **to look into** with that
+  toolchain.
+  The build tier with both programs, 66,454 results; Python as below.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
