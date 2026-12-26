@@ -68,7 +68,8 @@ sdist.include = [
   "/python/tests/*.py",
   "/python/tests/make_data.r",
   "/python/tests/data/*",
-  "/src/cli/*",
+  "/src/cli/*.c",
+  "/src/cli/*.h",
   "/src/core/**",
 ]
 

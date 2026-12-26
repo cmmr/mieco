@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       all:
-        description: Test every Galaxy tool (an hour), not a few
+        description: Test every Galaxy tool (half an hour), not a few
         type: boolean
         default: false
   push:
@@ -72,6 +72,9 @@ jobs:
       - name: Test in Galaxy
         env:
           ALL: ${{ inputs.all }}
+          # A job's metadata set by a process that stays: seven seconds a test, not thirty.
+          GALAXY_CONFIG_OVERRIDE_METADATA_STRATEGY: celery_extended
+          GALAXY_CONFIG_OVERRIDE_ENABLE_CELERY_TASKS: 'true'
         run: |
           cd galaxy
           tools="mieco_alpha_div.xml mieco_beta_div.xml mieco_convert.xml mieco_pcoa.xml mieco_permanova.xml mieco_da_wilcoxon.xml mieco_ancombc.xml mieco_count_rollup.xml mieco_diablo.xml mieco_varpart.xml mieco_first_differences.xml mieco_root_midpoint.xml"
