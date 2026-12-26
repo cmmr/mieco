@@ -1,0 +1,60 @@
+name: Conda packages
+
+# The recipe that is to go to bioconda (conda/mieco/), built of this tree on
+# the platforms that bioconda builds for, and tested as conda tests it: so that
+# a release is known to build before the pull request there is opened
+# (plans/packaging.md, "Bioconda"). Nothing is uploaded but to the run.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: &paths
+      - conda/**
+      - CMakeLists.txt
+      - pyproject.toml
+      - DESCRIPTION
+      - .github/workflows/conda.yaml
+  pull_request:
+    paths: *paths
+  schedule:
+    - cron: '17 5 * * 1'   # the C code changes daily: once a week is often enough
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel]
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          channels: conda-forge,bioconda
+          channel-priority: strict
+      - name: Tools
+        run: conda create -y -n build conda-build conda-forge-pinning python
+      - name: The recipe, of this tree
+        run: python3 conda/recipe.py --out recipe
+      - name: Build and test both packages
+        run: |
+          conda activate build
+          if [ "$RUNNER_OS" = macOS ]; then export CONDA_BUILD_SYSROOT="$(xcrun --show-sdk-path)"; fi
+          conda-build recipe -m "$CONDA_PREFIX/conda_build_config.yaml" --variants "{python: ['3.12.* *_cpython']}" \
+            --override-channels -c conda-forge -c bioconda --output-folder channel --no-anaconda-upload
+      - name: Install them together
+        run: |
+          conda create -y -n use --override-channels -c "file://$PWD/channel" -c conda-forge -c bioconda mieco python-mieco pandas
+          conda activate use
+          mieco --version
+          python -c "import mieco; print(mieco.shannon(mieco.example()).to_frame().head())"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: conda-${{ matrix.os }}
+          path: channel/*/*mieco*
