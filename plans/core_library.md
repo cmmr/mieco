@@ -1562,6 +1562,28 @@ For the owner; none is settled.
   `data-raw/cli_cases.r`). **For the owner:** R has no exported function
   to read or write a result file (Python has). The build tier with both
   programs, 69,072 results; Python as below.
+- 2026-12-26: **family B10, the last** ([core_call.md](core_call.md),
+  "Family B10, as built"): `dirmult_ttest`, `dirmult_lm`, `rademu`;
+  `da_test`, `alpha_test`, `count_ord`, `dist_ord`; `alpha_power`'s
+  resampling, `permanova_power`; `beta_div_rarefied`; `forward_select`;
+  `tsne`, `umap`, `largevis`, `pacmap`, `phate`, `diffusion_map`,
+  `isomap`; `lda`, `plsda`, `oplsda`, `splsda`, `splsda_tune`, `diablo`,
+  `diablo_tune`; `dmm`, `enterotype`, `valencia`; `sourcetracker`,
+  `feast`; `random_forest`; `elastic_net`, `coda_lasso`,
+  `coda_lasso_pairwise`: **281 native functions**, identical to R's in
+  some 40,000 random calls. Upper bounds on every number that sizes
+  memory in them. Nine faults of R's functions fixed (NEWS). Not
+  native: the methods `rpca`, `rpca_phylo` (with `rpca_joint` and `ctf`:
+  in no family yet), `alpha_gam` (mgcv), `predict()`, `valencia()`'s own
+  centroids (R's data), `feature_volatility()`, `taxonomy_tree()`.
+  `src/core` +100 kB compressed; the tarball 4,912,600 bytes.
+  `test-feast.r` line 183 (validation tier) has failed since the random
+  streams changed (0.092 apart, 0.05 allowed). The build tier with both
+  programs, 69,971 results; Python as below.
+- 2026-12-26: the `tarball` job and `data-raw/cran_tarball.sh` fail above
+  **10,000,000** bytes now (warning above 8,000,000): CRAN's limit, as
+  looked up. Whether the roxygen comments stay out, and the held move of
+  two vignettes, are still the owner's to say.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
