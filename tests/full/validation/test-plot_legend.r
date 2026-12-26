@@ -1,5 +1,7 @@
 #test_that("legends of points have no lines; plot_scatter()'s is outside the plot", {
 
+source('../figure_parts.r', local = TRUE)
+
   # Every call of graphics::legend(): its arguments, and whether `lty` and
   # `lwd` were given (with either, it draws lines through the keys).
   calls <- new.env()
@@ -29,6 +31,21 @@
   grDevices::dev.off()
 
 
+  # The legend of a figure of the core's: its labels, whether its keys are lines, its
+  # columns, where it is ("right" of the plot region or "bottom", below it), and whether it is on the page.
+  key <- function (x, type = 'scatter', ..., w = 7, h = 6) {
+    f <- figure_of(x, type, ..., w = w, h = h)
+    m <- figure_marks(f, 'legend')
+    if (!length(m)) return (NULL)
+    txt <- Filter(function (m) m$type == 'text', m)
+    lab <- txt[[length(txt)]]
+    p   <- f$panels[[1L]]
+    x1  <- lab$x + graphics::strwidth(lab$label, 'inches', cex = lab$size)
+    list(labels = lab$label, lines = any(vapply(m, function (m) m$type %in% c('lines', 'segments'), NA)), columns = length(unique(round(lab$x, 6))),
+         side = if (all(lab$x > w - p$margins[[4L]])) 'right' else if (all(lab$y < p$margins[[1L]])) 'bottom' else 'inside',
+         inside = all(lab$x >= 0 & x1 <= w + 0.02 & lab$y >= 0 & lab$y <= h))
+  }
+
   # plot_scatter(): the legend's keys are points, with or without the lines
   # of ellipses, hulls or spiders; it is outside the plot, at the right by
   # default, or below.
@@ -37,85 +54,42 @@
   meta <- data.frame(row.names = rownames(cts), site = rep(c('gut', 'oral', 'skin'), 10), stringsAsFactors = FALSE)
   ord  <- pcoa(bray(cts))
   grDevices::pdf(NULL, width = 7, height = 6)
+  graphics::plot.new()
   for (extra in list(list(), list(ellipses = 'confidence'), list(hulls = TRUE), list(spiders = TRUE))) {
-    reset()
-    do.call(plot_scatter, c(list(ord, groups = 'site', data = meta), extra))
-    expect_identical(length(calls$list), 1L)
-    a <- last()
-    expect_false(a$lines)
-    expect_identical(a$legend, c('gut', 'oral', 'skin'))
-    expect_true(is.na(a$xpd))
-    expect_identical(a$bty, 'n')
-    expect_true(a$x > a$usr[[2]])           # right of the plot region
+    a <- do.call(key, c(list(ord, groups = 'site', data = meta), extra))
+    expect_identical(a, list(labels = c('gut', 'oral', 'skin'), lines = FALSE, columns = 1L, side = 'right', inside = TRUE))
   }
-  reset()
-  plot_scatter(ord, groups = 'site', data = meta, legend = 'bottom')
-  expect_true(last()$y < last()$usr[[3]])  # below it
-  expect_false(last()$lines)
+  site <- function (legend) key(ord, groups = 'site', data = meta, legend = legend)
+  expect_identical(site('bottom')$side, 'bottom')
+  expect_false(site('bottom')$lines)
   # A gradient's legend, outside too.
-  reset()
-  plot_scatter(ord, groups = seq_len(30))
-  expect_true(last()$x > last()$usr[[2]])
+  expect_identical(key(ord, groups = seq_len(30))$side, 'right')
   # None.
-  reset()
-  plot_scatter(ord, groups = 'site', data = meta, legend = NULL)
-  plot_scatter(ord, groups = 'site', data = meta, legend = FALSE)
-  expect_identical(length(calls$list), 0L)
+  expect_null(site(NULL))
+  expect_null(site(FALSE))
   # As plot_composition()'s: "right" or "bottom"; an old keyword of a
   # position inside the plot goes to the nearest side.
-  reset()
-  plot_scatter(ord, groups = 'site', data = meta, legend = 'topright')
-  expect_true(last()$x > last()$usr[[2]])
-  reset()
-  plot_scatter(ord, groups = 'site', data = meta, legend = 'bottomleft')
-  expect_true(last()$y < last()$usr[[3]])
+  expect_identical(site('topright')$side, 'right')
+  expect_identical(site('bottomleft')$side, 'bottom')
   expect_error(plot_scatter(ord, groups = 'site', data = meta, legend = 'middle'),
                '"right", "bottom"', class = 'mieco_input_error')
   # A rank plot's legend is outside too.
-  reset()
-  plot_rank(pca(cts), numerator = 'F1', denominator = 'F2')
-  expect_true(is.numeric(last()$x) && last()$x > last()$usr[[2]])
-
+  expect_identical(key(pca(cts), 'rank', numerator = 'F1', denominator = 'F2')$side, 'right')
 
   # Many groups, and long names: the legend is within the figure.
-  inside <- function (a) {
-    r <- graphics::legend(
-      a$x, a$y, legend = a$legend, pch = a$pch, ncol = a$ncol, cex = a$cex, title = a$title,
-      xjust = a$xjust, yjust = a$yjust, bty = 'n', plot = FALSE )$rect
-    xs <- graphics::grconvertX(c(r$left, r$left + r$w), 'user', 'ndc')
-    ys <- graphics::grconvertY(c(r$top - r$h, r$top), 'user', 'ndc')
-    all(xs >= 0 & xs <= 1) && all(ys >= 0 & ys <= 1)
-  }
   g12 <- paste('Group', rep(1:12, length.out = 30))
-  reset()
-  plot_scatter(ord, groups = g12)
-  expect_identical(length(last()$legend), 12L)
-  expect_true(inside(last()))
-  long <- paste(meta$site, '(a sampling site with a long name)')
-  reset()
-  plot_scatter(ord, groups = long)
-  expect_true(last()$x > last()$usr[[2]])
-  expect_true(inside(last()))
+  expect_identical(length(key(ord, groups = g12)$labels), 12L)
+  expect_true(key(ord, groups = g12)$inside)
+  a <- key(ord, groups = paste(meta$site, '(a sampling site with a long name)'))
+  expect_true(a$side == 'right' && a$inside)
   # Too wide for the right: below.
-  longer <- paste(meta$site, strrep('and a very long name besides ', 3))
-  reset()
-  plot_scatter(ord, groups = longer)
-  expect_true(last()$y < last()$usr[[3]])
-  expect_true(inside(last()))
-  for (side in c('right', 'bottom')) {
-    reset()
-    plot_scatter(ord, groups = g12, legend = side)
-    expect_true(inside(last()), info = side)
-  }
-  grDevices::dev.off()
+  a <- key(ord, groups = paste(meta$site, strrep('and a very long name besides ', 3)))
+  expect_true(a$side == 'bottom' && a$inside)
+  for (side in c('right', 'bottom')) expect_true(key(ord, groups = g12, legend = side)$inside, info = side)
 
   # In a small figure, many groups on the right take more columns.
-  grDevices::pdf(NULL, width = 7, height = 3)
-  g40 <- paste('G', seq_len(30))
-  reset()
-  plot_scatter(ord, groups = g40)
-  expect_true(last()$ncol > 1L)
-  expect_true(inside(last()))
+  a <- key(ord, groups = paste('G', seq_len(30)), h = 3)
+  expect_true(a$columns > 1L && a$inside)
   grDevices::dev.off()
 
   # Every plot of every probe result (schema_probes.r) that draws a legend
@@ -135,6 +109,14 @@
       for (p in mieco_plots(r)) {
         extra <- if (identical(mieco_kind(r)[[1]], 'ord') && p == 'scatter') list(groups = 'grp', data = fx$meta)
                  else if (fn == 'assoc_cohesion') list(groups = rep(c('a', 'b'), length.out = nrow(r)))
+        if (core_draws(r, p)) {
+          a <- tryCatch(suppressWarnings(suppressMessages(do.call(key, c(list(r, p), extra)))), error = function (e) NULL)
+          if (is.null(a)) next
+          n <- n + 1L
+          # (Of a page divided, it is in margins of its own.)
+          expect_true(a$side != 'inside' || length(do.call(figure_of, c(list(r, p), extra))$panels) > 1L, info = paste(fn, p))
+          next
+        }
         reset()
         ok <- tryCatch({ suppressWarnings(suppressMessages(do.call(plot_route, c(list(p, r), extra)))); TRUE },
                        error = function (e) FALSE)

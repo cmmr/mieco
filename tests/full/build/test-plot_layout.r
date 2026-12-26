@@ -162,24 +162,6 @@
   }
 
 
-  # Brackets of the box plot. ====
-
-  pairs <- data.frame(
-    group1 = c('a', 'c', 'a'), group2 = c('b', 'd', 'd'),
-    p = c(0.01, 0.2, 0.5), stringsAsFactors = FALSE )
-  br <- mieco:::alpha_bracket_layout(pairs, c('a', 'b', 'c', 'd'), 5, 4)
-  # a-b and c-d don't overlap, so share the bottom level; a-d goes above.
-  lv <- function (a, b) br$pairs$level[br$pairs$x1 == a & br$pairs$x2 == b]
-  expect_identical(c(lv(1, 2), lv(3, 4), lv(1, 4)), c(1L, 1L, 2L))
-  expect_false(br$squeezed)
-  expect_equal(br$height, br$gap + 2 * br$step)
-  # A short plot shrinks the labels, then squeezes the levels.
-  br <- mieco:::alpha_bracket_layout(pairs, c('a', 'b', 'c', 'd'), 5, 0.3)
-  expect_true(br$squeezed)
-  expect_true(br$height <= 0.6 * 0.3 + 1e-9)
-  expect_identical(nrow(mieco:::alpha_bracket_layout(NULL, 'a', 1, 1)$pairs), 0L)
-
-
   # Plots in panels. ====
 
   # Every plot that fits its labels draws without warnings, four to a page,
@@ -269,7 +251,6 @@
   expect_identical(plot_lim(list(c(2, 4)), 'y'), c(2, 4))
   expect_identical(plot_lim(list(x = 1), 'x'), NULL)
   expect_identical(plot_lim(list(NA_real_), 'x'), NULL)
-  expect_null(plot_spread_labels(numeric(0), numeric(0), character(0), 1))
   # Several panels, with the legend below them.
   f <- function () {
     plot_legend_outer_reserve(leg)
@@ -280,6 +261,5 @@
   expect_true(f() > 0)
   expect_identical(graphics::par('omi')[[1]], 0)
   grDevices::dev.off()
-  expect_error(plot_curve_x(c(0, 0), NULL, 'log', 'f'), '`x` has no values to draw on this axis.', fixed = TRUE)
 
 #})

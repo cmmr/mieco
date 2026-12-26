@@ -2,7 +2,6 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-
 #' edgeR: Likelihood-Ratio and Exact Tests per Feature
 #'
 #' edgeR's classic tests with per-feature negative binomial dispersions,
@@ -169,7 +168,6 @@ edger_exact <- function (
   if (missing(groups)) groups <- NULL
   edger_disp_fit(environment(), 'exact')
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -383,7 +381,6 @@ edger_disp_details <- function (counts, ..., test = 'lrt') {
 }
 
 
-
 #' Plots of edgeR Likelihood-Ratio and Exact Test Results
 #'
 #' `plot()` of an [edger_lrt()] or [edger_exact()] result draws
@@ -434,28 +431,10 @@ edger_disp_details <- function (counts, ..., test = 'lrt') {
 NULL
 
 
-
 # The plots of edger_lrt() and edger_exact() results (?edger_lrt_plots).
 plot_mieco_edger_lrt <- function (
     x, covariate = NULL, type = c('volcano', 'ma', 'rank', 'dispersion'),
-    labels = 10, numerator = NULL, denominator = NULL, ... ) {
-
-  type <- test_plot_type(type, c('volcano', 'ma', 'rank', 'dispersion'))
-  if (type == 'dispersion') {
-    rank_only(type, numerator, denominator)
-    edger_plot_bcv(x, list(...))
-    return (invisible(x))
-  }
-  covariate <- da_rank_covariate(x, covariate)
-  r <- x[x$covariate == covariate, , drop = FALSE]
-  da_plot(
-    x, type, labels, 30L, list(...),
-    est = r$log2_fc, p = r$p_adjusted, reject = r$reject, feature = r$feature,
-    mean = r$log_cpm, what = covariate, est_lab = lfc_label(x),
-    mean_lab = 'Average log2 counts per million',
-    num = numerator, den = denominator )
-  invisible(x)
-}
+    labels = 10, numerator = NULL, denominator = NULL, ... ) drawn_by_core()
 
 
 plot_mieco_edger_exact <- plot_mieco_edger_lrt

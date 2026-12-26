@@ -9,7 +9,6 @@
 # relative abundance, and its sum; the classes follow from those.
 
 
-
 #' Abundant, Rare and Conditionally Rare or Abundant Taxa
 #'
 #' Classes each feature (taxon, OTU, ASV) by its relative abundance in
@@ -198,7 +197,6 @@ abundance_classes <- function (
 }
 
 
-
 # The largest double below each of `x` (positive, normal numbers): a value
 # is at least x exactly when it is above this, so the kernel's strict
 # detection limits count values at or above a threshold.
@@ -304,7 +302,6 @@ ac_compute <- function (info, abundant, rare, rule) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # print(): the header's lines, e.g. "Abundance Classes: abundant at least 1%,
 # rare below 0.01%, in each sample", then the count of each class.
@@ -343,7 +340,6 @@ abundance_classes_label <- function (x) {
 }
 
 print_mieco_abundance_classes <- function (x, ...) print_table_result(x, ...)
-
 
 
 #' Plots of Abundance Classes
@@ -387,123 +383,6 @@ print_mieco_abundance_classes <- function (x, ...) print_table_result(x, ...)
 NULL
 
 
-AC_COLS <- c(
-  AAT = '#B2182B', CAT = '#EF8A62', CRAT = '#9970AB', MT = 'grey55',
-  CRT = '#67A9CF', ART = '#2166AC',
-  abundant = '#B2182B', moderate = 'grey55', rare = '#2166AC' )
-
-
 # Draws an abundance_classes() result (see ?abundance_classes_plots).
 plot_mieco_abundance_classes <- function (
-    x, type = c('occurrence', 'scatter'), group = NULL, legend = 'right', ...) {
-
-  type <- match.arg(type)
-  pos  <- plot_legend_pos(legend)
-  args <- list(...)
-  ns   <- attr(x, 'n_samples', exact = TRUE)
-  a    <- attr(x, 'abundant',  exact = TRUE)
-  r    <- attr(x, 'rare',      exact = TRUE)
-  if (is.null(ns) || is.null(a) || is.null(r) || !all(c('pooled', 'min', 'max', 'mean') %in% names(x)))
-    stop_input(
-      '`x` has lost the attributes its plots read (rows taken with `[` drop ',
-      'them): plot the whole abundance_classes() result.', arg = 'x' )
-
-  grouped <- 'group' %in% names(x)
-  lev     <- if (grouped) names(ns) else NULL
-  k       <- 1L
-  if (!is.null(group)) {
-    if (!grouped)
-      stop_input('`group` is only for a result made with `groups`.', arg = 'group')
-    k <- if (is.numeric(group)) group else match(group, lev)
-    if (length(k) != 1 || is.na(k) || k < 1 || k > length(lev) || k != round(k))
-      stop_input('`group` must name one group of `x`: ', name_list(lev), '.', arg = 'group')
-  }
-  res <- x
-  if (grouped) x <- x[x$group == lev[[k]], , drop = FALSE]
-
-  by  <- if ('class' %in% names(x)) 'class' else 'pooled'
-  cl  <- as.character(x[[by]])
-  ok  <- !is.na(cl)
-  if (!any(ok))
-    stop_input(
-      '`x` has no features to plot', if (grouped) paste0(' in group ', name_list(lev[[k]])), '.',
-      arg = 'x' )
-  n_absent <- sum(!ok)
-  x   <- x[ok, , drop = FALSE]
-  cl  <- cl[ok]
-  ng  <- ns[[k]]
-
-  one <- panel_is_one()  # what is only this panel's isn't for the figure's caption
-  cap <- paste(c(
-    if (!one) sprintf('%d sample%s', ng, if (ng == 1) '' else 's'),
-    if (grouped) paste('group', lev[[k]]),
-    if (!one) core_left_out(res),
-    sprintf('dashed lines: %s and %s', core_pct(r), core_pct(a)),
-    if (n_absent && !one) sprintf('%d absent feature%s not drawn', n_absent, if (n_absent == 1) '' else 's') ),
-    collapse = '; ' )
-
-  # The legend of the classes, outside the plot.
-  leg <- NULL
-  if (!is.null(pos)) {
-    levs <- if (by == 'class') AC_CLASSES else AC_POOLED
-    levs <- if (one) levs[levs %in% panel_keys(levs[levs %in% cl])] else levs[levs %in% cl]
-    tab  <- table(factor(cl, levels = levs))
-    lab  <- if (by == 'class') levs else plot_cap(levs)
-    if (!one) lab <- sprintf('%s (%d)', lab, as.integer(tab))
-    leg  <- plot_legend_spec(pos, lab, col = AC_COLS[levs], pch = 16)
-  }
-
-  if (type == 'occurrence') {
-    # log10 of the abundances on a linear axis, labelled in percent.
-    xv   <- log10(x$mean)
-    yv   <- x$n_present / ng
-    xlim <- plot_arg(args, 'xlim', range(xv, log10(c(r, a))))  # (panels': shared)
-    plot_do(
-      graphics::plot.default, c(list(xv, yv), args),
-      list(
-        main = plot_title(res, 'Abundance Classes'), caption = plot_capitalise(cap),
-        las = 1, pch = 16, xlim = xlim, ylim = c(0, 1),
-        col = grDevices::adjustcolor(AC_COLS[cl], 0.75),
-        xlab = 'Mean relative abundance', ylab = 'Occurrence (share of samples)' ),
-      xcat = ac_pct_ticks(xlim, c(r, a)), legend = leg )
-    graphics::abline(v = log10(c(r, a)), lty = 2, col = PLOT_MUTED)
-  }
-  else {
-    # Zeros (the smallest value is often 0) sit at a floor below the
-    # smallest positive value, marked 0.
-    pos_v <- c(x$min[x$min > 0], x$max, r)
-    flr   <- panel_least(min(pos_v) / 4)
-    xv    <- log10(ifelse(x$min > 0, x$min, flr))
-    yv    <- log10(x$max)
-    xlim  <- log10(range(flr, pos_v, a))
-    ylim  <- plot_arg(args, 'ylim', c(min(yv, log10(r)), xlim[[2]]))
-    xlim  <- plot_arg(args, 'xlim', xlim)
-    plot_do(
-      graphics::plot.default, c(list(xv, yv), args),
-      list(
-        main = plot_title(res, 'Abundance Classes'), caption = plot_capitalise(cap),
-        las = 1, pch = 16, xlim = xlim, ylim = ylim,
-        col = grDevices::adjustcolor(AC_COLS[cl], 0.75),
-        xlab = 'Smallest relative abundance', ylab = 'Largest relative abundance' ),
-      xcat = ac_pct_ticks(xlim, c(r, a), zero = if (any(x$min == 0) || panel_is_one()) log10(flr)),
-      ycat = ac_pct_ticks(ylim, c(r, a)), legend = leg )
-    graphics::abline(v = log10(c(r, a)), h = log10(c(r, a)), lty = 2, col = PLOT_MUTED)
-    graphics::abline(0, 1, col = 'grey80')
-  }
-
-  invisible(res)
-}
-
-
-# The ticks of an axis of log10 relative abundances over `lim`, labelled in
-# percent ("0.01%", "1%"): at each power of 10 (the thresholds `thr` when
-# fewer than two fall within), with a tick marked 0 at `zero` (the floor,
-# in log10, where zeros are drawn), if given.
-ac_pct_ticks <- function (lim, thr, zero = NULL) {
-  k  <- seq(ceiling(lim[[1]] - 1e-9), floor(lim[[2]] + 1e-9))
-  at <- if (length(k) >= 2 && k[[1]] <= k[[length(k)]]) k else log10(thr)
-  if (!is.null(zero)) at <- at[at > zero + log10(2.5)]
-  lab <- vapply(100 * 10 ^ at, function (v) paste0(format(v, scientific = FALSE, drop0trailing = TRUE, digits = 3L), '%'), '')
-  if (!is.null(zero)) { at <- c(zero, at); lab <- c('0', lab) }
-  list(at = at, labels = lab)
-}
+    x, type = c('occurrence', 'scatter'), group = NULL, legend = 'right', ...) drawn_by_core()

@@ -311,7 +311,6 @@ dirmult_lm <- function (
 }
 
 
-
 # dirmult_lm() for the tests: the same arguments, plus `gamma_draws` (an
 # n x D x n_draws array of Gamma draws to use instead of sampling, samples
 # and features as in `counts`' default orientation) and `scale_draws` (an
@@ -335,7 +334,6 @@ dirmult_lm_details <- function (
       scale_model = !missing(scale_model), scale_sd = !missing(scale_sd),
       se_type = !missing(se_type) ))
 }
-
 
 
 dirmult_lm_fit <- function (
@@ -637,17 +635,14 @@ dirmult_lm_fit <- function (
 NULL
 
 
-
 # The plots of dirmult_lm() results (?dirmult_lm_plots).
 plot_mieco_dirmult_lm <- function (
     x, covariate = NULL, type = c('volcano', 'effect', 'ma', 'forest', 'rank'),
     labels = 10, n_features = 30, conf_level = 0.95, numerator = NULL,
     denominator = NULL, ... ) {
 
-  type <- test_plot_type(type, c('volcano', 'effect', 'ma', 'forest', 'rank'))
 
   covariate <- da_rank_covariate(x, covariate)
-  if (type == 'effect') da_plot_binary(x, covariate)
 
   if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
       !(conf_level > 0 && conf_level < 1))
@@ -657,14 +652,11 @@ plot_mieco_dirmult_lm <- function (
   q <- suppressWarnings(core_qt((1 + conf_level) / 2, r$dof))
 
   da_plot(
-    x, type, labels, n_features, list(...),
+    x, labels, n_features, list(...),
     est = r$estimate, p = r$p_adjusted, reject = r$reject, feature = r$feature,
-    sd = attr(x, 'resid_sd', exact = TRUE), mean = attr(x, 'mean', exact = TRUE),
     lo = r$estimate - q * r$se, hi = r$estimate + q * r$se,
     what     = covariate,
     est_lab  = lfc_label(x),
-    sd_lab   = 'Residual standard deviation (log2)',
-    mean_lab = 'Mean abundance (clr, log2)',
     interval = sprintf('approximate %s confidence intervals', plot_pct(conf_level)),
     num = numerator, den = denominator, extra = dirmult_lm_scale_label(x) )
 

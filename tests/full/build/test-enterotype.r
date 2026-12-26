@@ -359,7 +359,8 @@
     class = c('mieco', 'data.frame'), method = 'valencia', scores = matrix(0),
     types = data.frame(type = 'I-A', n_samples = 0L) )
   expect_false('box' %in% types_plots_of(sc))
-  expect_error(plot_mieco_types(sc, 'box'), 'No sample was assigned a type')
+  attr(sc, '.mieco') <- list(kind = 'types', fn = 'valencia')
+  expect_error(core_figure(sc, 'box'), 'No sample was assigned a type')
   grDevices::dev.off()
 
 #})

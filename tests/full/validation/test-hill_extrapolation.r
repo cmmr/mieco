@@ -2,6 +2,8 @@
 
 # The alpha metrics' values as plain named vectors (their class and
 # attributes are tested in test-alpha_values.r).
+source('../figure_parts.r', local = TRUE)
+
 plain_alpha_metrics()
 
 #test_that("hill extrapolation", {
@@ -464,20 +466,23 @@ plain_alpha_metrics()
   expect_error(plot(hill_extrapolation(fx$tables$ex, q = 0, n_bootstraps = 0), q = 1), '`q` must be one of')
   grDevices::dev.off()
 
-  lab <- mieco:::hx_plot_labels('depth', 0, 0.95, TRUE)
+  hx   <- function (n_bootstraps, conf_level) hill_extrapolation(fx$tables$ex, n_bootstraps = n_bootstraps, conf_level = conf_level, cpus = cpus)
+  hx1  <- hx(5, 0.95); hx0 <- hx(0, 0.95)
+  says <- function (x, by, q) lapply(c(main = 'title', sub = 'subtitle', caption = 'caption', xlab = 'x-title', ylab = 'y-title'), figure_text, x, 'curve', by = by, q = q)
+  lab  <- says(hx1, 'depth', 0)
   expect_identical(lab$main, 'Sample-size-based Rarefaction and Extrapolation')
   expect_identical(lab$ylab, 'Species richness')
   expect_identical(lab$xlab, 'Depth')
   expect_identical(lab$caption, 'Bands: 95% confidence intervals')
   expect_null(lab$sub)
-  lab <- mieco:::hx_plot_labels('completeness', 1, 0.9, FALSE)
+  lab <- says(hx0, 'completeness', 1)
   expect_identical(lab$main, 'Sample Completeness Curves')
   expect_identical(lab$ylab, 'Sample Coverage')
   expect_null(lab$caption)
-  lab <- mieco:::hx_plot_labels('coverage', 2, 0.9, TRUE)
+  lab <- says(hx1, 'coverage', 2)
   expect_identical(lab$main, 'Coverage-based Rarefaction and Extrapolation')
   expect_identical(lab$xlab, 'Sample Coverage')
   expect_identical(lab$ylab, 'Simpson diversity')
-  expect_identical(mieco:::hx_plot_labels('depth', 1, 0.95, FALSE)$ylab, 'Shannon diversity')
+  expect_identical(says(hx0, 'depth', 1)$ylab, 'Shannon diversity')
 
 #})

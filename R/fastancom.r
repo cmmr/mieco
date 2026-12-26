@@ -7,7 +7,6 @@
 # from outputs is recorded in plans/fastancom.md.
 
 
-
 #' ANCOM from Marginal Models (fastANCOM)
 #'
 #' Tests each feature for differential abundance as ANCOM does, by testing
@@ -251,7 +250,6 @@ fastancom <- function (
 }
 
 
-
 fastancom_fit <- function (env) {
 
   #--------------------------------------------------------
@@ -419,7 +417,6 @@ fastancom_fit <- function (env) {
 }
 
 
-
 # Whether a table has zeros (stored or, for a sparse table, unstored).
 fastancom_has_zeros <- function (counts) {
   vals <- stored_values(counts)
@@ -430,7 +427,6 @@ fastancom_has_zeros <- function (counts) {
     'slam'   = length(vals) < as.double(counts$nrow) * counts$ncol,
     'Matrix' = length(vals) < prod(as.double(dim(counts))) )
 }
-
 
 
 # The comparisons for the term of interest (columns `tcols` of the design
@@ -465,7 +461,6 @@ fastancom_comparisons <- function (X, term, tcols) {
 }
 
 
-
 # The original ANCOM's empirical cutoff (Mandal et al. 2015), as
 # fastANCOM applies it: the smallest W detected, or NA when nothing is
 # (fewer than 10 features, or max(W) / K below 0.26).
@@ -489,7 +484,6 @@ fastancom_detect <- function (W, K) {
 }
 
 
-
 # fastANCOM's REJECT from the W of K features: W >= detect_rate * K, or
 # detected by ANCOM's cutoff with W >= K / 2. Returns list(reject, cutoff),
 # the cutoff being the smallest W that is rejected.
@@ -501,7 +495,6 @@ fastancom_reject <- function (W, K, detect_rate) {
     reject = W >= thr | (W >= up & W >= 0.5 * K),
     cutoff = min(thr, max(up, 0.5 * K)) )
 }
-
 
 
 #' Plots of fastANCOM Results
@@ -571,15 +564,14 @@ fastancom_reject <- function (W, K, detect_rate) {
 NULL
 
 
-
 # The plots of fastancom() results (?fastancom_plots).
 plot_mieco_fastancom <- function (
     x, covariate = NULL, type = c('dotchart', 'volcano', 'ma', 'forest', 'rank'),
     labels = 10, n_features = 30, conf_level = 0.95, numerator = NULL,
     denominator = NULL, ... ) {
 
-  type <- test_plot_type(type, c('dotchart', 'volcano', 'ma', 'forest', 'rank'))
 
+  type <- test_plot_type(type, c('dotchart', 'volcano', 'ma', 'forest', 'rank'))
   if (is.null(covariate)) {
     g <- attr(x, 'term', exact = TRUE)
     covariate <- if (is.character(g) && length(g) == 1L && g %in% x$covariate) g
@@ -615,13 +607,11 @@ plot_mieco_fastancom <- function (
   q <- core_qt((1 + conf_level) / 2, attr(x, 'dof', exact = TRUE))
 
   da_plot(
-    x, type, labels, n_features, list(...),
+    x, labels, n_features, list(...),
     est = r$log2_fc, p = r$p_adjusted, reject = r$reject, feature = r$feature,
-    mean = attr(x, 'mean', exact = TRUE),
     lo = r$log2_fc - q * r$se, hi = r$log2_fc + q * r$se,
     what     = covariate,
     est_lab  = lfc_label(x),
-    mean_lab = 'Mean abundance (log2)',
     interval = sprintf('unadjusted %s confidence intervals', plot_pct(conf_level)),
     num = numerator, den = denominator )
 

@@ -7,7 +7,6 @@
 # only run, to make test fixtures. See plans/species_accumulation.md.
 
 
-
 #' Species Accumulation Curves
 #'
 #' How the number of features found grows as **samples** are added: the
@@ -290,8 +289,6 @@ species_accumulation <- function (
 }
 
 
-
-
 #' Species Pool Estimates
 #'
 #' How many features the habitat that a set of samples came from holds in
@@ -495,8 +492,6 @@ species_pool <- function (
 }
 
 
-
-
 #' @rdname species_pool
 #'
 #' @param abundance  For `species_pool_accumulation()`: `FALSE` (the default)
@@ -610,8 +605,6 @@ species_pool_accumulation <- function (
   out <- new_mieco(out, 'species_pool_accumulation', base = 'data.frame')
   out
 }
-
-
 
 
 #------------------------------------------------------------------------------
@@ -753,8 +746,6 @@ sa_interval <- function (obs, est, se, z) {
 }
 
 
-
-
 #------------------------------------------------------------------------------
 # Plots.
 #------------------------------------------------------------------------------
@@ -782,8 +773,7 @@ sa_interval <- function (obs, est, se, z) {
 #' * `legend`: where to put the legend, outside the plot: `"right"` (the default) or `"bottom"`, or `NULL` (or `FALSE`) for none.
 #' * `col`: the lines' colours, one per group (or estimator). Defaults to
 #'   the Okabe-Ito palette (see [mieco_plots]).
-#' * `...`: passed on to [graphics::plot.default()] (or
-#'   [graphics::boxplot()]), such as `main`, `sub`, `caption`, `xlab`,
+#' * `...`: graphical parameters, as of [graphics::plot.default()], such as `main`, `sub`, `caption`, `xlab`,
 #'   `ylab`, `xlim` or `ylim`. They replace the defaults made from `x`.
 #'
 #' @details
@@ -812,154 +802,10 @@ NULL
 # Draws a species_accumulation() result (see ?species_accumulation_plots).
 plot_mieco_species_accumulation <- function (
     x, type = c('curve', 'box'), ci = 2, group = NULL, legend = 'right',
-    col = NULL, ... ) {
-
-  pos  <- plot_legend_pos(legend)
-  type <- if (missing(type)) 'curve' else sa_choice(type, c('curve', 'box'), 'type')
-  if (!is.numeric(ci) || length(ci) != 1 || is.na(ci) || ci < 0)
-    stop_input('`ci` must be a single number of at least 0.', arg = 'ci')
-  if (nrow(x) == 0)
-    stop_input('`x` has no rows: there is nothing to draw.', arg = 'x')
-
-  acc  <- attr(x, 'accumulator', exact = TRUE)
-  lab  <- sa_plot_labels(x)
-  args <- list(...)
-  grouped <- 'group' %in% names(x)
-  lev  <- if (grouped) levels(x$group) else 'all'
-
-  if (type == 'box') {
-    if (!identical(acc, 'random'))
-      stop_input('`type = "box"` needs `method = "random"`.', arg = 'type')
-    perm <- attr(x, 'richness_perm', exact = TRUE)
-    g    <- sa_plot_group(group, lev)
-    if (is.list(perm)) perm <- perm[[g]]
-    colnames(perm) <- seq_len(ncol(perm))
-    plot_do(
-      graphics::boxplot, c(list(perm), args),
-      list(
-        main = lab$main, caption = lab$caption, xlab = lab$xlab, ylab = lab$ylab,
-        xlim = c(0.5, ncol(perm) + 0.5), col = if (is.null(col)) 'grey90' else col[[1]] ))
-    return (invisible(x))
-  }
-
-  lev  <- panel_keys(lev)  # those of every panel
-  gi   <- if (grouped) match(as.character(x$group), lev) else rep(1L, nrow(x))
-  k    <- length(lev)
-  cols <- if (is.null(col)) plot_palette(k) else rep_len(col, k)
-  sdv  <- ifelse(is.finite(x$sd), x$sd, 0)
-  lo   <- x$richness - ci * sdv
-  hi   <- x$richness + ci * sdv
-
-  plot_do(
-    graphics::plot.default, c(list(NA, NA), args),
-    list(
-      type = 'n',
-      xlim = range(x$sites),
-      ylim = range(c(x$richness, if (ci > 0) c(lo, hi)), finite = TRUE),
-      main = lab$main, caption = lab$caption, xlab = lab$xlab, ylab = lab$ylab ),
-    legend = if (grouped) plot_legend_spec(pos, lev, col = cols, lty = 1, lwd = 2) )
-
-  lwd <- plot_arg(args, 'lwd', 2)
-  for (i in seq_len(k)) {
-    j <- which(gi == i)
-    if (!length(j)) next  # a group that only another panel has
-    if (ci > 0 && length(j) > 1 && any(sdv[j] > 0))
-      graphics::polygon(
-        c(x$sites[j], rev(x$sites[j])), c(lo[j], rev(hi[j])),
-        col = grDevices::adjustcolor(cols[[i]], alpha.f = 0.2), border = NA )
-    if (length(j) > 1) graphics::lines(x$sites[j], x$richness[j], col = cols[[i]], lwd = lwd)
-    else               graphics::points(x$sites[j], x$richness[j], col = cols[[i]], pch = 19)
-  }
-
-  invisible(x)
-}
+    col = NULL, ... ) drawn_by_core()
 
 
 # Draws a species_pool_accumulation() result (see ?species_accumulation_plots).
 plot_mieco_species_pool_accumulation <- function (
     x, group = NULL, estimators = NULL, legend = 'right',
-    col = NULL, ... ) {
-
-  pos <- plot_legend_pos(legend)
-  if (nrow(x) == 0)
-    stop_input('`x` has no rows: there is nothing to draw.', arg = 'x')
-  x0 <- x
-
-  if ('group' %in% names(x)) {
-    g <- sa_plot_group(group, levels(x$group))
-    x <- x[as.integer(x$group) == g, , drop = FALSE]
-  }
-  have <- levels(x$estimator)
-  if (is.null(estimators)) estimators <- have
-  if (!is.character(estimators) || length(estimators) == 0 || !all(estimators %in% have))
-    stop_input('`estimators` must be some of ', paste0('"', have, '"', collapse = ', '), '.', arg = 'estimators')
-  estimators <- unique(estimators)
-  x <- x[as.character(x$estimator) %in% estimators, , drop = FALSE]
-  if (nrow(x) == 0)
-    stop_input('There are no rows to draw.')  # nocov: every group with rows has every estimator
-
-  k    <- length(estimators)
-  cols <- if (is.null(col)) plot_palette(k) else rep_len(col, k)
-  args <- list(...)
-  n_perm <- attr(x, 'n_perm', exact = TRUE)
-  conf   <- attr(x, 'conf_level', exact = TRUE)
-
-  plot_do(
-    graphics::plot.default, c(list(NA, NA), args),
-    list(
-      type = 'n',
-      xlim = range(x$sites),
-      ylim = range(c(x$mean, x$lower, x$upper), finite = TRUE),
-      main = 'Accumulated Species Pool Estimates',
-      caption = if (!is.null(n_perm))
-                  sprintf('Mean of %s orders; bands: %g%% of orders',
-                          format(n_perm, scientific = FALSE), 100 * conf),
-      xlab = 'Samples', ylab = 'Features' ),
-    legend = plot_legend_spec(pos, estimators, col = cols, lty = 1, lwd = 2) )
-
-  lwd <- plot_arg(args, 'lwd', 2)
-  for (i in seq_len(k)) {
-    j <- which(as.character(x$estimator) == estimators[[i]])
-    b <- j[is.finite(x$lower[j]) & is.finite(x$upper[j])]
-    if (length(b) > 1)
-      graphics::polygon(
-        c(x$sites[b], rev(x$sites[b])), c(x$lower[b], rev(x$upper[b])),
-        col = grDevices::adjustcolor(cols[[i]], alpha.f = 0.15), border = NA )
-    j <- j[is.finite(x$mean[j])]
-    if (length(j) > 1) graphics::lines(x$sites[j], x$mean[j], col = cols[[i]], lwd = lwd)
-    else if (length(j)) graphics::points(x$sites[j], x$mean[j], col = cols[[i]], pch = 19)
-  }
-  invisible(x0)
-}
-
-
-# The position of `group` (a name or a number) among `lev`; the first by
-# default.
-sa_plot_group <- function (group, lev) {
-  if (is.null(group)) return (1L)
-  g <- if (is.numeric(group)) as.integer(group) else match(as.character(group), lev)
-  if (length(g) != 1 || is.na(g) || g < 1 || g > length(lev))
-    stop_input('`group` must be one of ', paste0('"', lev, '"', collapse = ', '),
-         ', or its position.', arg = 'group')
-  g
-}
-
-
-# The default title, caption and axis labels of plot(species_accumulation()).
-sa_plot_labels <- function (x) {
-  acc    <- attr(x, 'accumulator', exact = TRUE)
-  n_perm <- attr(x, 'n_perm', exact = TRUE)
-  list(
-    main = 'Species Accumulation Curve',
-    caption = switch(
-      if (is.null(acc)) '' else acc,
-      exact       = 'Exact (expected over all orders)',
-      random      = sprintf('Random (%s order%s)', format(n_perm, scientific = FALSE),
-                            if (identical(as.integer(n_perm), 1L)) '' else 's'),
-      collector   = 'Collector',
-      coleman     = 'Coleman',
-      rarefaction = 'Rarefaction of pooled reads',
-      NULL ),
-    xlab = 'Samples',
-    ylab = 'Features' )
-}
+    col = NULL, ... ) drawn_by_core()

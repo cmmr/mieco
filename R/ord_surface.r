@@ -2,7 +2,6 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-
 #' Smooth Surfaces of Variables over an Ordination (ordisurf)
 #'
 #' Fits each variable as a smooth function of two ordination axes, with a
@@ -457,7 +456,6 @@ ord_surface <- function (
 }
 
 
-
 #------------------------------------------------------------------------------
 # The name of `y` given as values: the symbol (`salinity`), or the column
 # of `meta$salinity` or `meta[['salinity']]`; else "y".
@@ -470,7 +468,6 @@ surface_label <- function (expr) {
     return (as.character(expr[[3]]))
   'y'
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -489,7 +486,6 @@ surface_method <- function (method) {
                name_list(method), '.', arg = 'method')
   SURFACE_METHODS[[i]]
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -519,7 +515,6 @@ surface_family <- function (family) {
     '`family` must be a family object, such as poisson(), or one of ',
     name_list(SURFACE_FAMILIES, max = 10), '.', arg = 'family' )
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -577,7 +572,6 @@ surface_spec <- function (n_knots, bs, fx, isotropic, select) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # The model formula, as vegan's ordisurf() writes it. Its environment holds
 # mgcv's s() and te() (and stats' poly()), with mgcv's namespace above, so
@@ -606,7 +600,6 @@ surface_formula <- function (spec) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # Fits one variable with mgcv::gam(). The frame holds y, x1, x2 and, with
 # weights, w. An error from mgcv names the variable.
@@ -622,7 +615,6 @@ surface_gam <- function (formula, frame, family, w, method, select, variable) {
         'mgcv::gam() could not fit the surface of ', name_list(variable), ': ',
         conditionMessage(e) ))
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -672,7 +664,6 @@ surface_row <- function (m, spec, variable) {
     scale         = as.double(sm$scale),
     stringsAsFactors = FALSE, check.names = FALSE )
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -745,7 +736,6 @@ surface_data <- function (y, data, weights, ord, x, y_label) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # Which of the points (px, py) are inside vegan's hull of the samples
 # (x1, x2): their convex hull, with each vertex moved one grid step (`step`,
@@ -773,7 +763,6 @@ surface_in_hull <- function (px, py, x1, x2, step) {
   }
   inside
 }
-
 
 
 # The state of R's random number generator: `.Random.seed` (NULL when
@@ -804,9 +793,7 @@ surface_rng_restore <- function (state) {
 }
 
 
-
 print_mieco_ord_surface <- function (x, ...) print_table_result(x, ...)
-
 
 
 #' Plots of Smooth Surfaces
@@ -867,89 +854,7 @@ print_mieco_ord_surface <- function (x, ...) print_table_result(x, ...)
 NULL
 
 
-
 # The plot of ord_surface() results (?ord_surface_plots).
 plot_mieco_ord_surface <- function (
     x, variable = 1, add = FALSE, levels = NULL, n_levels = 10,
-    labels = TRUE, col = '#D55E00', ... ) {
-
-  if (!isTRUE(add) && !isFALSE(add))
-    stop_input('`add` must be TRUE or FALSE.', arg = 'add')
-  if (!isTRUE(labels) && !isFALSE(labels))
-    stop_input('`labels` must be TRUE or FALSE.', arg = 'labels')
-  if (!is.numeric(n_levels) || length(n_levels) != 1 || !is.finite(n_levels) || n_levels < 1)
-    stop_input('`n_levels` must be a number of at least 1.', arg = 'n_levels')
-  if (!is.null(levels) && (!is.numeric(levels) || !length(levels) || anyNA(levels)))
-    stop_input('`levels` must be numbers, or NULL.', arg = 'levels')
-
-  vars <- as.character(x$variable)
-  i <- if (is.character(variable) && length(variable) == 1 && !is.na(variable)) match(variable, vars)
-       else if (is.numeric(variable) && length(variable) == 1 && is.finite(variable) &&
-                variable %% 1 == 0 && variable >= 1 && variable <= length(vars)) as.integer(variable)
-       else NA_integer_
-  if (is.na(i))
-    stop_input('`variable` must be one of ', name_list(vars), ', or a number from 1 to ',
-               length(vars), '.', arg = 'variable')
-
-  g    <- attr(x, 'grid', exact = TRUE)[[i]]
-  row  <- x[i, , drop = FALSE]
-  zr   <- suppressWarnings(range(g$z, na.rm = TRUE))
-  flat <- !all(is.finite(zr)) || diff(zr) <= 1e-12 * max(1, abs(zr))
-
-  args  <- list(...)
-  c_nms <- c('lwd', 'lty', 'labcex', 'method', 'vfont')
-  cargs <- args[intersect(names(args), c_nms)]
-  pargs <- args[setdiff(names(args), c_nms)]
-
-  if (!add) {
-    co  <- attr(x, 'coords', exact = TRUE)
-    ax  <- attr(x, 'axes', exact = TRUE)
-    stat <- if (!is.na(row$F)) paste0('F = ', plot_num(row$F)) else paste0('chi-square = ', plot_num(row$chisq))
-    # (A level of a split result has p-values adjusted over the levels.)
-    p   <- plot_p(row$p_adjusted %||% row$p_value)
-    panel_shows_p()
-    sub <- sprintf(
-      'edf %s, %s, p %s, deviance explained %s%%',
-      plot_num(row$edf), stat, if (startsWith(p, '<')) p else paste('=', p),
-      plot_num(100 * row$dev_explained) )
-    plot_do(
-      graphics::plot.default, c(list(co[, 1], co[, 2]), pargs),
-      list(
-        asp = 1, xlab = ax[[1]], ylab = ax[[2]], col = 'grey55',
-        main = if (nrow(x) == 1L) plot_title(x, paste('Surface of', vars[[i]]))
-               else paste('Surface of', vars[[i]]),
-        sub = sub,
-        caption = surface_caption(x, flat) ))
-  }
-
-  if (!flat) {
-    cl <- list(x = g$x, y = g$y, z = g$z, add = TRUE, col = col, drawlabels = labels)
-    if (is.null(levels)) cl$nlevels <- n_levels else cl$levels <- levels
-    do.call(graphics::contour, c(cl, cargs))
-  }
-
-  invisible(x)
-}
-
-
-
-# The caption of a surface's plot: the model, and the grid.
-surface_caption <- function (x, flat = FALSE) {
-  bs <- attr(x, 'bs', exact = TRUE)
-  k  <- attr(x, 'n_knots', exact = TRUE)
-  basis <- c(
-    tp = 'thin plate regression spline', ts = 'thin plate spline with shrinkage',
-    ds = 'Duchon spline', cr = 'cubic regression spline',
-    cs = 'cubic regression spline with shrinkage', ps = 'P-spline' )[[bs]]
-  model <- if (length(k) == 1L && k <= 1L) 'linear trend surface'
-           else if (length(k) == 1L && k == 2L) 'quadratic trend surface'
-           else paste0(
-             if (isTRUE(attr(x, 'isotropic', exact = TRUE))) '' else 'tensor product ',
-             basis, ', k = ', paste(k, collapse = ' x '))
-  n_grid <- attr(x, 'n_grid', exact = TRUE)
-  plot_join_notes(c(
-    sprintf('GAM (%s, %s): %s', attr(x, 'family', exact = TRUE), attr(x, 'method', exact = TRUE), model),
-    sprintf('%d x %d grid%s', n_grid, n_grid,
-            if (isTRUE(attr(x, 'hull', exact = TRUE))) ' within the samples\' convex hull' else ''),
-    if (flat) 'the surface is flat: no contours' ))
-}
+    labels = TRUE, col = '#D55E00', ... ) drawn_by_core()

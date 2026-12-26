@@ -8,7 +8,6 @@
 # src/core/network_robustness.c.
 
 
-
 #' Network vulnerability
 #'
 #' How much each feature holds an association network together: the drop
@@ -122,7 +121,6 @@ assoc_network_vulnerability <- function (net, lengths = 'hops', cpus = n_cpus())
   attr(res, 'lengths')       <- lengths
   set_mieco(res, title = title_of('Vulnerability', mieco_title(net)))
 }
-
 
 
 #' Network robustness
@@ -281,7 +279,6 @@ assoc_network_robustness <- function (
 }
 
 
-
 # assoc_network_robustness(), with an internal hook: `orders`, a matrix of
 # removal orders (one column per draw, of the linked features' positions in
 # net$nodes, 1-based), replacing the random ones (for exact comparisons
@@ -417,7 +414,6 @@ network_robustness_core <- function (
 }
 
 
-
 # Stops unless `net` is a network from assoc_network().
 network_check <- function (net) {
   if (!is_mieco(net, 'network') || !is.list(net) ||
@@ -465,7 +461,6 @@ feature_mean_rel <- function (counts, margin = 1L, cpus = n_cpus()) {
 }
 
 
-
 # The header lines of the two results' print().
 network_vulnerability_label <- function (x) {
   title <- plot_title(x, 'Vulnerability')
@@ -491,7 +486,6 @@ network_robustness_label <- function (x) {
     plot_num(rob),
     if (is.null(hf)) '' else sprintf(', surviving at half removed %s', plot_num(hf)) ))
 }
-
 
 
 #' Plots of Network Robustness and Vulnerability
@@ -544,70 +538,7 @@ NULL
 
 # Draws an assoc_network_robustness() result (see ?network_robustness_plots).
 plot_mieco_network_robustness <- function (
-    x, which = c('surviving', 'lcc_fraction', 'natural_connectivity'), ... ) {
-
-  args  <- list(...)
-  cols  <- c('surviving', 'lcc_fraction', 'natural_connectivity')
-  if (!is.character(which) || length(which) < 1L || anyNA(which) || !all(which %in% cols))
-    stop_input('`which` must name one or more of ', paste0('"', cols, '"', collapse = ', '), '.', arg = 'which')
-  which <- unique(which)
-  labs  <- c(
-    surviving = 'Surviving fraction', lcc_fraction = 'Largest component fraction',
-    natural_connectivity = 'Natural connectivity' )
-
-  title <- plot_arg(args, 'main', plot_title(x, 'Robustness'))
-  sub   <- plot_arg(args, 'sub', sprintf('Robustness index %s', plot_num(attr(x, 'robustness', exact = TRUE))))
-  cap   <- plot_arg(args, 'caption', NULL)
-  args  <- plot_drop(args, c('main', 'sub', 'caption'))
-  multi <- length(which) > 1L
-  if (multi) {
-    # The panels side by side, under one title with the subtitle under it,
-    # and over one caption, in the outer margins.
-    ann <- !isFALSE(args[['ann']])
-    ts  <- plot_text_par(args, 'sub')
-    tc  <- plot_caption_par()
-    sh  <- if (ann && plot_has_text(sub)) 1.2 * ts$cex else 0
-    ch  <- if (ann && plot_has_text(cap)) 0.5 + 1.1 * tc$cex else 0
-    old <- graphics::par(mfrow = c(1L, length(which)), oma = c(ch, 0, 2.5 + sh, 0))
-    on.exit(graphics::par(old))
-  }
-
-  df <- as.data.frame(unclass(x))
-  for (w in which) {
-    m  <- df[[w]]
-    s  <- df[[paste0(w, '_sd')]]
-    ok <- !is.na(m)
-    lo <- m - ifelse(is.na(s), 0, s)
-    hi <- m + ifelse(is.na(s), 0, s)
-    yl <- range(c(lo[ok], hi[ok], 0), finite = TRUE)
-    if (!all(is.finite(yl))) yl <- c(0, 1) # nocov: the 0 keeps range() finite
-    plot_do(graphics::plot, args, list(
-      x = df$fraction, y = m, type = 'n', xlim = c(0, 1), ylim = yl,
-      xlab = 'Fraction of features removed', ylab = labs[[w]],
-      main = if (multi) labs[[w]] else title,
-      sub  = if (!multi) sub, caption = if (!multi) cap ))
-    if (w == which[[1]]) x0 <- plot_outer_left()
-    if (any(ok & !is.na(s)))
-      graphics::polygon(
-        c(df$fraction[ok], rev(df$fraction[ok])), c(lo[ok], rev(hi[ok])),
-        col = grDevices::adjustcolor(PLOT_MUTED, 0.3), border = NA )
-    graphics::lines(df$fraction[ok], m[ok], lwd = 2, col = plot_arg(args, 'col', PLOT_HIGHLIGHT))
-    graphics::points(df$fraction[ok], m[ok], pch = 19, cex = 0.6, col = plot_arg(args, 'col', PLOT_HIGHLIGHT))
-  }
-  if (multi) {
-    # From the first panel's left edge, as a single plot's title is.
-    graphics::mtext(title, side = 3, outer = TRUE, line = 0.5 + sh, font = 2, cex = 1.2, adj = 0, at = x0)
-    if (sh > 0)
-      graphics::mtext(sub, side = 3, outer = TRUE, line = 0.3, adj = 0, at = x0,
-                      cex = ts$cex, font = ts$font, col = ts$col )
-    if (ch > 0)
-      graphics::mtext(cap, side = 1, outer = TRUE, line = 0.1, adj = 0, at = x0,
-                      cex = tc$cex, font = tc$font, col = tc$col )
-  }
-
-  invisible(x)
-}
-
+    x, which = c('surviving', 'lcc_fraction', 'natural_connectivity'), ... ) drawn_by_core()
 
 
 # Draws an assoc_network_vulnerability() result (see

@@ -86,7 +86,6 @@
 #   SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-
 #' Core Features (the Core Microbiome)
 #'
 #' The **core microbiome**: the features (taxa, ASVs, genes) found in most
@@ -362,7 +361,6 @@ core_abundance <- function (
 }
 
 
-
 #------------------------------------------------------------------------------
 # Checks the arguments of core_features(), core_abundance(),
 # shared_features() and abundance_classes() (in the caller's environment),
@@ -511,7 +509,6 @@ core_input <- function (env = parent.frame(), grids = TRUE) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # One pass of C_feature_prevalence() over the table of core_input()'s list
 # `info`: each group's and feature's samples at or above each detection
@@ -535,7 +532,6 @@ core_kernel <- function (info, det_k, probs = numeric(0), sums = TRUE) {
   }
   st
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -652,7 +648,6 @@ core_compute <- function (info, grids) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # print(): the header's line for each group, e.g. "Core features: 23 of 412
 # features, > 0 in >= 50% of samples (30 of 60)".
@@ -685,7 +680,6 @@ core_features_label <- function (x) {
 core_pct <- function (p) {
   paste0(trimws(formatC(100 * p, digits = 3L, format = 'g')), '%')
 }
-
 
 
 #' Plots of Core Features
@@ -743,29 +737,6 @@ core_pct <- function (p) {
 NULL
 
 
-# Draws a core_features() result (see ?core_features_plots).
-# (Of a split result without `groups`: one plot with the levels as its groups,
-# plot_split_merged(): a strip, or a curve at `detection`, per level. The
-# other limits that the curves are drawn at are each level's own.)
-split_merge_mieco_core_features <- function (x, type) {
-  fits <- attr(x, 'fits', exact = TRUE)
-  if ('group' %in% names(x)) return (NULL)
-  at  <- function (l, a) attr(fits[[l]], a, exact = TRUE)
-  det <- at(1L, 'detection')
-  function (nms) {
-    y    <- split_with_rows(fits[[1L]], cbind(group = nms[[1L]], as.data.frame(fits[[1L]]), stringsAsFactors = FALSE))
-    each <- function (f, none) stats::setNames(lapply(nms, function (l) if (is.null(fits[[l]])) none else f(l)), nms)
-    prev <- at(1L, 'prevalences')
-    attr(y, 'n_samples')      <- unlist(each(function (l) at(l, 'n_samples'), NA_integer_))
-    attr(y, 'n_left_out')     <- sum(vapply(fits, attr, 0, 'n_left_out', exact = TRUE))
-    attr(y, 'detections')     <- det
-    attr(y, 'core_abundance') <- each(function (l) at(l, 'core_abundance'), NA_real_)
-    attr(y, 'core_sizes')     <- each(
-      function (l) at(l, 'core_sizes')[match(det, at(l, 'detections')), , drop = FALSE], matrix(NA_real_, 1L, length(prev)) )
-    y
-  }
-}
-
 plot_mieco_core_features <- function (
     x, type = c('detection', 'groups', 'curve', 'scatter'), group = NULL,
     n_features = 30L, col = NULL, ...) {
@@ -803,13 +774,10 @@ plot_mieco_core_features <- function (
   switch(
     type,
     detection = core_plot_detection(x, k, lev, n_features, args),
-    groups    = core_plot_groups(x, lev, n_features, args),
-    curve     = core_plot_size(x, lev, args),
-    scatter   = core_plot_abundance(x, lev, args) )
+    groups    = core_plot_groups(x, lev, n_features, args) )
 
   invisible(x)
 }
-
 
 
 # A caption's note of the samples left out (no group, or all zeros).
@@ -936,82 +904,4 @@ core_plot_groups <- function (x, lev, n_features, args) {
   ij <- which(C, arr.ind = TRUE)
   if (nrow(ij))
     graphics::points(ij[, 2], R + 1 - ij[, 1], pch = 16, cex = 0.6, col = PLOT_HIGHLIGHT)
-}
-
-
-core_plot_size <- function (x, lev, args) {
-
-  det   <- attr(x, 'detections', exact = TRUE)
-  prev  <- attr(x, 'prevalences', exact = TRUE)
-  sizes <- attr(x, 'core_sizes', exact = TRUE)
-  ns    <- attr(x, 'n_samples', exact = TRUE)
-  t0    <- match(attr(x, 'detection', exact = TRUE), det)
-
-  # Each prevalence as the share of the samples it asks for (a fraction or
-  # a number of samples: fr_need()), by group.
-  share <- function (n) if (!is.na(n) && n > 0) fr_need(prev, n) / n else rep(NA_real_, length(prev))  # (a level of a split without a result)
-
-  if (is.null(lev)) {
-    # Up to 5 detection limits spread over the grid, with `detection`.
-    ts  <- unique(round(seq(1, length(det), length.out = min(5L, length(det)))))
-    if (!t0 %in% ts) ts[[which.min(abs(ts - t0))]] <- t0
-    ts  <- sort(unique(ts))
-    Y   <- t(sizes[ts, , drop = FALSE])
-    X   <- matrix(share(ns[[1]]), length(prev), ncol(Y))
-    lab <- ifelse(det[ts] == 0, '> 0', paste('>=', fr_det_label(det[ts])))
-    ttl <- 'Detection limit'
-  }
-  else {
-    Y   <- vapply(sizes, function (m) as.double(m[t0, ]), double(length(prev)))
-    Y   <- matrix(Y, length(prev))
-    X   <- vapply(ns, share, double(length(prev)))
-    X   <- matrix(X, length(prev))
-    lab <- lev
-    ttl <- paste('Detected:', fr_det_text(det[[t0]]))
-  }
-  # In panels: a colour for each group of every panel.
-  keys <- if (is.null(lev)) lab else panel_keys(lab)
-  cols <- plot_palette(length(keys))
-  xr   <- range(X, na.rm = TRUE)
-  if (!all(is.finite(xr))) xr <- c(0, 1)  # nocov: as above
-  if (xr[[1L]] == xr[[2L]]) xr[[1L]] <- max(0, xr[[1L]] - 0.5)  # one sample, so one threshold
-
-  plot_do(
-    graphics::plot.default, c(list(xr, c(0, max(Y, 1, na.rm = TRUE))), args),
-    list(
-      type = 'n', las = 1, main = plot_title(x, 'Core features'),
-      caption = core_left_out(x),
-      xlab = 'Prevalence threshold (share of samples)', ylab = 'Number of core features' ),
-    legend = plot_legend_spec('right', keys, col = cols, pch = 16, lty = 1, title = ttl) )
-  for (i in seq_len(ncol(Y))) {
-    o <- order(X[, i], method = 'radix')
-    graphics::lines(X[o, i], Y[o, i], type = 'o', pch = 16, col = cols[[match(lab[[i]], keys)]], lwd = 1.5)
-  }
-}
-
-
-core_plot_abundance <- function (x, lev, args) {
-
-  cab <- attr(x, 'core_abundance', exact = TRUE)
-  if (!is.list(cab)) cab <- list(cab)
-  strip <- rep(seq_along(cab), lengths(cab))
-  y     <- unlist(cab, use.names = FALSE)
-  ok    <- !is.na(y)
-  strip <- strip[ok]
-  y     <- y[ok]
-  # In panels, a place for the groups of every panel.
-  all   <- if (panel_is_one()) panel_places(lev) else lev
-  at    <- if (is.null(all)) seq_along(cab) else match(lev, all)
-  cols  <- plot_palette(max(length(all), length(cab)))
-  strip <- at[strip]
-
-  plot_do(
-    graphics::plot.default, c(list(strip, y), args),
-    list(
-      col = cols[strip], pch = 16, xaxt = if (!plot_in_panel()) 'n', las = 1,
-      xlim = c(0.5, max(length(all), length(cab)) + 0.5), ylim = c(0, max(y, 0.01)),
-      main = plot_title(x, 'Core features'), caption = core_left_out(x),
-      xlab = '', ylab = 'Core abundance (share of each sample)' ),
-    xcat = if (plot_in_panel() && !is.null(all)) list(at = seq_along(all), labels = all))
-  if (!plot_in_panel() && !is.null(lev)) plot_axis(1, at = seq_along(lev), labels = lev)
 }

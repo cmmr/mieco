@@ -2,6 +2,16 @@
 
 #test_that("ord_ellipses", {
 
+source('../figure_parts.r', local = TRUE)
+
+# The overlays of an ordination's samples as plot_scatter() has them, by R's
+# plot_overlays(): the geometry that plot_ternary() draws.
+ord_overlays <- function (x, groups = NULL, data = NULL, axes = c(1, 2), scaling = NULL, ellipses = 'none', conf_level = 0.95, hulls = FALSE, spiders = FALSE) {
+  g <- draw_groups(nrow(x), rownames(x), groups, data, attr(x, 'groups', exact = TRUE))
+  Z <- if (ncol(x) == 1L) matrix(unclass(x)[, 1L], ncol = 1L) else ord_scaled(x, axes, scaling, 0)$rows
+  plot_overlays(Z, g, ord_plot_look(g, NULL, NULL), NULL, plot_ellipses_arg(ellipses, conf_level), conf_level, plot_hulls_arg(hulls), plot_spiders_arg(spiders), as.vector(attr(x, 'weights')))
+}
+
   # Group overlays of plot_scatter() (ordinations) and plot_ternary():
   # ellipses, intervals, hulls and spiders. The references (vegan, ggplot2, car,
   # MASS) were run by data-raw/expected/ord_ellipses.r.
@@ -361,7 +371,7 @@
   # Overlays follow `scaling` and `axes`.
   r  <- rda(iris[, 1:4])
   o1 <- ord_overlays(r, iris$Species, scaling = 1, spiders = TRUE)
-  p1 <- ord_plot_scaling(r, 1:2, 1, 0)$rows
+  p1 <- ord_scaled(r, 1:2, 1, 0)$rows
   expect_equal(o1$setosa$center, colMeans(p1[iris$Species == 'setosa', ]))
   o3 <- ord_overlays(ord, iris$Species, axes = c(1, 3), spiders = TRUE)
   expect_equal(unname(o3$setosa$center), unname(colMeans(ord[iris$Species == 'setosa', c(1, 3)])))
@@ -385,16 +395,11 @@
   expect_equal(unname(ow$a$ellipse$cov), unname(cw$cov))
   expect_identical(pl_info(dn, gx, ellipses = 'sd')$caption, '95% sd ellipses; weighted by sample totals')
   expect_identical(pl_info(dn, gx, ellipses = 'data_t')$caption, '95% robust data ellipses')
-  expect_null(ord_plot_weights(dn, 'ehull', NULL))
-  expect_null(ord_plot_weights(dn, 'none', NULL))
-  expect_identical(ord_plot_weights(dn, 'none', 'median'), unname(w))
   du <- dn
   attr(du, 'weights') <- NULL
-  expect_null(ord_plot_weights(du, 'sd', NULL))
   ou <- ord_overlays(du, gx, ellipses = 'sd')
   expect_equal(unname(ou$a$ellipse$cov), unname(stats::cov(unclass(dn)[i, 1:2])))
   attr(du, 'weights') <- -w
-  expect_null(ord_plot_weights(du, 'sd', NULL))
 
   # One axis (a strip chart): intervals, hulls and spiders per strip.
   l1 <- lda(iris[1:100, 1:4], factor(iris$Species[1:100]))

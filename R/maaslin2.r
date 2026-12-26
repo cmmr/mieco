@@ -468,7 +468,6 @@ maaslin2 <- function (
 }
 
 
-
 # A single choice among `opts`, by name (case ignored).
 m2_choice <- function (x, what, opts) {
   opts <- unique(opts)
@@ -480,7 +479,6 @@ m2_choice <- function (x, what, opts) {
          '.', arg = what)
   tolower(x)
 }
-
 
 
 #' Plots of MaAsLin 2 Results
@@ -561,13 +559,11 @@ m2_choice <- function (x, what, opts) {
 NULL
 
 
-
 # The plots of maaslin2() results (?maaslin2_plots).
 plot_mieco_maaslin2 <- function (
     x, covariate = NULL, type = c('volcano', 'ma', 'forest', 'rank'), labels = 10,
     n_features = 30, conf_level = 0.95, numerator = NULL, denominator = NULL, ... ) {
 
-  type <- test_plot_type(type, c('volcano', 'ma', 'forest', 'rank'))
   covariate <- da_rank_covariate(x, covariate)
 
   if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
@@ -585,13 +581,11 @@ plot_mieco_maaslin2 <- function (
     else 'Coefficient'
 
   da_plot(
-    x, type, labels, n_features, list(...),
+    x, labels, n_features, list(...),
     est = r$coef, p = r$p_adjusted, reject = r$reject, feature = r$feature,
-    mean = attr(x, 'mean', exact = TRUE),
     lo = r$coef - q * r$se, hi = r$coef + q * r$se,
     what     = covariate,
     est_lab  = est_lab,
-    mean_lab = 'Mean abundance (transformed)',
     interval = sprintf('unadjusted %s confidence intervals', plot_pct(conf_level)),
     num = numerator, den = denominator )
 

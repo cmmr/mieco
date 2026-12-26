@@ -191,8 +191,8 @@ p <- attr(r, 'pairwise')
 expect_identical(is.nan(p$estimate), p$metric == 'half' & (p$group1 == 'v' | p$group2 == 'v'))
 grDevices::pdf(NULL)
 expect_silent(suppressMessages(plot(r, metric = 'half')))
-expect_identical(plot_mieco_alpha_gam(r), r)
-expect_error(plot_mieco_alpha_gam(r, letters = 'x'), '`letters` must be TRUE or FALSE')
+expect_identical(plot(r), r)
+expect_error(plot(r, letters = 'x'), '`letters` must be TRUE or FALSE')
 grDevices::dev.off()
 
 # R's sample.kind before 3.6.0 changes nothing, and is left as it was.

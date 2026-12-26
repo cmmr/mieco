@@ -32,8 +32,8 @@ of the tested \code{x}, or its number. Default: the first.
 \item \code{p_max}: \code{\link[=plot_box]{plot_box()}} only, as for \link{alpha_test_plots}. Default: \code{0.05}.
 \item \code{letters}: \code{\link[=plot_box]{plot_box()}} only, as for \link{alpha_test_plots}. Default:
 \code{FALSE}.
-\item \code{...}: passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}} (or
-\code{\link[graphics:boxplot]{graphics::boxplot()}}), such as \code{main}, \code{sub}, \code{xlab}, \code{ylab}, \code{col}
+\item \code{...}: graphical parameters, as of \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as
+\code{main}, \code{sub}, \code{xlab}, \code{ylab}, \code{col}
 (the groups' colours) or \code{ylim}; they replace the defaults made from
 \code{x}. \code{caption} adds a note under the plot.
 }

@@ -6,6 +6,8 @@
 # boot.coefs.decay() and zdep()), on vegan's oribatid mites. Least squares
 # and the GLM are also checked against stats::lm() and stats::glm() here.
 
+source('../figure_parts.r', local = TRUE)
+
 fx <- readRDS(file.path('..', 'expected', 'distance_decay.rds'))
 
 # 20 samples on a plane, whose communities change along it, in two groups.
@@ -334,24 +336,25 @@ expect_silent(plot(distance_decay(dm, xy, similarity = FALSE, permutations = 0))
 expect_error(plot_scatter(res, points = NA), '`points` must be TRUE or FALSE')
 bad <- res
 attr(bad, 'pairs') <- NULL
-expect_error(mieco:::plot_mieco_distance_decay(bad), 'distance_decay\\(\\) result')
+expect_error(plot_scatter(bad), 'distance_decay\\(\\) result')
 bad <- res
 attr(bad, 'pairs')$distance[] <- NA
-expect_error(mieco:::plot_mieco_distance_decay(bad), 'no pairs')
+expect_error(plot_scatter(bad), 'no pairs')
 grDevices::dev.off()
 
 # Distances that carry their units (geo_dist()'s): on the x axis, and in
 # the printout; arithmetic on the distances drops them.
+dist_says <- function (x) figure_text('x-title', x)
 gd  <- geo_dist(cbind(lon = xy[, 1] / 10, lat = 40 + xy[, 2] / 10))
 res <- distance_decay(dm, gd, permutations = 0)
 expect_identical(attr(res, 'units'), 'km')
-expect_identical(decay_xlab(res), 'Distance (km)')
-expect_identical(decay_xlab(distance_decay(dm, geo_dist(cbind(xy[, 1] / 10, 40 + xy[, 2] / 10), units = 'm'),
+expect_identical(dist_says(res), 'Distance (km)')
+expect_identical(dist_says(distance_decay(dm, geo_dist(cbind(xy[, 1] / 10, 40 + xy[, 2] / 10), units = 'm'),
                                            log_space = TRUE, permutations = 0)), 'Distance (m, log scale)')
 expect_true(any(grepl('Distances in km', capture.output(print(res)), fixed = TRUE)))
 expect_null(attr(distance_decay(dm, xy, permutations = 0), 'units'))
-expect_identical(decay_xlab(distance_decay(dm, xy, log_space = TRUE, permutations = 0)), 'Distance (log scale)')
-expect_identical(decay_xlab(distance_decay(dm, xy, permutations = 0)), 'Distance')
+expect_identical(dist_says(distance_decay(dm, xy, log_space = TRUE, permutations = 0)), 'Distance (log scale)')
+expect_identical(dist_says(distance_decay(dm, xy, permutations = 0)), 'Distance')
 expect_null(attr(gd * 1000, 'units'))
 expect_null(attr(distance_decay(dm, gd * 1000, permutations = 0), 'units'))
 grDevices::pdf(NULL)

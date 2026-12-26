@@ -294,7 +294,6 @@ plot_fn_names <- function (types) {
 }
 
 
-
 #' Plot a mieco Result
 #'
 #' `plot()` draws a mieco result with one of mieco's `plot_*()` functions:
@@ -378,7 +377,6 @@ plot.mieco <- function (x, type = NULL, ...) {
 }
 
 
-
 # Draws `x` as plot `type`: with the drawing function of its kind,
 # plot_mieco_<kind>(), which is given `type` when it has more than one
 # plot. An `x` that isn't a mieco result is made one first, when it has the
@@ -416,7 +414,15 @@ plot_route <- function (.plot, x, ...) {
   args  <- list(...)
   typed <- 'type' %in% names(formals(f)) && !'type' %in% names(args)
   if (typed) args$type <- type
+  else if (length(plots) > 1L && 'type' %in% names(formals(f)) && !identical(args$type, 'n') && !identical(args$type, 'p')) test_plot_type(args$type, plots)
   args <- plot_sample_data(f, args)
+  # The core draws most (R/plot_core.r), and what follows is for the others.
+  if (!parts && core_draws(x, type)) {
+    own <- plot_name_args(f, args)
+    if (typed) own$type <- NULL
+    core_plot(x, type, own)
+    return (invisible(if (plain) given else x))
+  }
   if (parts) {
     if (typed) args$type <- NULL
     own <- (names(args) %||% rep('', length(args))) %in% SPLIT_PLOT_ARGS

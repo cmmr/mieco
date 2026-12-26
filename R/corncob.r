@@ -7,7 +7,6 @@
 # plans/corncob.md. The per-feature fits are in src/core/corncob.c.
 
 
-
 #' Beta-binomial Regression of Abundance and Variability (corncob)
 #'
 #' Tests each feature for differential abundance, and optionally for
@@ -241,7 +240,6 @@ corncob <- function (
   groups <- da_term(formula, groups, term)
   corncob_fit(environment())
 }
-
 
 
 # The pipeline.
@@ -507,7 +505,6 @@ corncob_fit <- function (env) {
 }
 
 
-
 # A design as a plain double matrix, of full rank.
 corncob_matrix <- function (X, arg) {
   Xd <- X
@@ -521,13 +518,11 @@ corncob_matrix <- function (X, arg) {
 }
 
 
-
 # Whether a feature (counts w, totals M) is separated in design X, and the
 # non-negative least squares behind it (src/core/corncob_separated.c).
 corncob_separated <- function (w, M, X, variability)
   .Call(C_corncob_separated, as.double(w), as.double(M), la_mat(X), variability)
 corncob_nnls <- function (A, b) .Call(C_corncob_separated, as.double(b), NULL, la_mat(A), NA)
-
 
 
 #' Plots of corncob Results
@@ -590,14 +585,12 @@ corncob_nnls <- function (A, b) .Call(C_corncob_separated, as.double(b), NULL, l
 NULL
 
 
-
 # The plots of corncob() results (?corncob_plots).
 plot_mieco_corncob <- function (
     x, covariate = NULL, model = c('abundance', 'variability'),
     type = c('volcano', 'ma', 'forest', 'rank'), labels = 10, n_features = 30,
     conf_level = 0.95, numerator = NULL, denominator = NULL, ... ) {
 
-  type  <- test_plot_type(type, c('volcano', 'ma', 'forest', 'rank'))
   model <- test_plot_type(model, c('abundance', 'variability'))
   ab    <- model == 'abundance'
   if (!ab && !isTRUE(attr(x, 'variability', exact = TRUE)))
@@ -617,13 +610,12 @@ plot_mieco_corncob <- function (
   q   <- core_qnorm((1 + conf_level) / 2)
 
   da_plot(
-    x, type, labels, n_features, list(...),
+    x, labels, n_features, list(...),
     est = est, p = r[[paste0(pre, 'p_adjusted')]], reject = r[[paste0(pre, 'reject')]],
-    feature = r$feature, mean = attr(x, 'mean', exact = TRUE),
+    feature = r$feature,
     lo = est - q * se, hi = est + q * se,
     what     = if (ab) covariate else paste0(covariate, ', variability'),
     est_lab  = if (ab) 'Log odds ratio (abundance)' else 'Log odds ratio (over-dispersion)',
-    mean_lab = 'Mean relative abundance (log10)',
     interval = sprintf('Wald %s confidence intervals', plot_pct(conf_level)),
     num = numerator, den = denominator )
 

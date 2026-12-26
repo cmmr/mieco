@@ -8,7 +8,6 @@
 # run for fixtures only). See plans/pairwise_letters.md.
 
 
-
 #' Compact Letter Display of Pairwise Tests
 #'
 #' Summarizes all the pairwise comparisons of a test as letters, one string
@@ -235,7 +234,6 @@ pairwise_letters <- function (
   new_mieco(out, 'pairwise_letters',
             title = title_of('Compact Letter Display', mieco_title(x)))
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -600,7 +598,6 @@ cld_list <- function (s) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # `order_by`, checked against the tests' groups. Returns NULL (own order),
 # 'mean', 'median', list(names = <character>), or list(values = <named
@@ -670,7 +667,6 @@ cld_group_order <- function (t, rank_by, decreasing) {
   key <- if (decreasing) -v else v
   order(is.na(key), key, seq_len(k))
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -762,40 +758,4 @@ cld_symbols <- function (n) {
   base <- c(base::letters, base::LETTERS)
   i    <- seq_len(n) - 1L
   paste0(strrep('.', i %/% length(base)), base[i %% length(base) + 1L])
-}
-
-
-
-#------------------------------------------------------------------------------
-# Letters on a box plot of an alpha test (plot_box(letters = TRUE); see
-# alpha_plot_box() in R/plot_alpha.r). `pairs` are its compared pairs
-# (group1, group2, p), `lev` its boxes. Returns list(letters (one per box),
-# caption, cex, gap, height (inches above the data)), or an error when there
-# are no pairs among the boxes.
-#------------------------------------------------------------------------------
-box_letters <- function (pairs, lev, p_max) {
-
-  if (!is.null(pairs))
-    pairs <- pairs[pairs$group1 %in% lev & pairs$group2 %in% lev, , drop = FALSE]
-  if (is.null(pairs) || !nrow(pairs))
-    stop_input(
-      '`letters = TRUE` needs pairwise comparisons of the boxes: run the ',
-      'test with `pairwise = TRUE`.', arg = 'letters' )
-
-  t <- suppressWarnings(
-    cld_pairs_test(pairs$group1, pairs$group2, pairs$p <= p_max, groups = lev) )
-  lt <- cld_letters(t$differs, TRUE)
-  cex <- 0.85
-  list(
-    letters = lt,
-    caption = paste0('Groups differ (p <= ', format(p_max), ') when they share no letter'),
-    cex = cex, gap = 0.08, height = 0.08 + plot_line_h(cex) * 1.2 )
-}
-
-
-# Draws the letters above the boxes, at the plot's data maximum `top`.
-box_letters_draw <- function (lt, top) {
-  y0 <- graphics::grconvertY(top, 'user', 'nfc') * graphics::par('fin')[[2]]
-  graphics::text(seq_along(lt$letters), plot_fy(y0 + lt$gap), lt$letters,
-                 adj = c(0.5, 0), cex = lt$cex, xpd = NA)
 }

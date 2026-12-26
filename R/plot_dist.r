@@ -120,15 +120,6 @@ plot_mieco_dist <- function (
 
   type <- match.arg(type)
   args <- list(...)
-  if (type == 'curve') {
-    if (!'curve' %in% mieco_plots(x))
-      stop_input(
-        'plot_curve() cannot draw a result of ', get_mieco(x, 'fn'), '(), which has ',
-        plot_fn_names(mieco_plots(x)), ': only a network from spiec_easi_mb() or ',
-        'spiec_easi_glasso() that kept its StARS path has one.', arg = 'type' )
-    spiec_easi_plot_stability(x, args)
-    return (invisible(x))
-  }
   if (!isTRUE(key) && !isFALSE(key))
     stop_input('`key` must be TRUE or FALSE.', arg = 'key')
 
@@ -246,7 +237,6 @@ plot_mieco_dist <- function (
 }
 
 
-
 # The groups of the samples of `x`, for `groups` and `data` as draw_groups()
 # takes them. When `clust` reordered `x`, metadata is in the input's order,
 # so the groups are found for the samples in that order (by their labels, or
@@ -286,7 +276,6 @@ dist_plot_name <- function (x) {
     unit  = if (features) 'features' else if (identical(m, 'nmit')) 'subjects' else 'samples',
     key   = if (features) m else if (!is.null(assembly_dist_info(m))) assembly_dist_info(m)$key else 'Distance' )
 }
-
 
 
 # A vertical colour key in the right margin: one box per colour of `pal`

@@ -6,7 +6,6 @@
 # TITAN2 (GPL-2; no code from it). See plans/titan.md.
 
 
-
 #' Threshold Indicator Taxa Analysis (TITAN)
 #'
 #' Finds where along an environmental gradient each feature (taxon)
@@ -319,7 +318,6 @@ titan <- function (
 }
 
 
-
 #------------------------------------------------------------------------------
 # The checks, the C calls, and the result.
 #------------------------------------------------------------------------------
@@ -561,7 +559,6 @@ titan_label <- function (x) {
 }
 
 
-
 print_mieco_titan <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 
   cm <- attr(x, 'community', exact = TRUE)
@@ -586,7 +583,6 @@ print_mieco_titan <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
   cat(print_table_lines(df, head, n = n, width = width, digits = digits), sep = '\n')
   invisible(x)
 }
-
 
 
 #' Plots of TITAN Results
@@ -635,7 +631,6 @@ print_mieco_titan <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
 NULL
 
 
-
 # The plots of titan() results (?titan_plots).
 plot_mieco_titan <- function (
     x, type = c('forest', 'curve'), filter = FALSE, n_features = 60, col = NULL, ...) {
@@ -647,61 +642,6 @@ plot_mieco_titan <- function (
   if (is.null(nb)) nb <- 0L
   labs <- c('z- (decreasers)', 'z+ (increasers)')
 
-  if (type == 'curve') {
-
-    if (!isTRUE(filter) && !isFALSE(filter))
-      stop_input('`filter` must be TRUE or FALSE.', arg = 'filter')
-    sz <- attr(x, 'sumz', exact = TRUE)
-    cm <- attr(x, 'community', exact = TRUE)
-    if (is.null(sz) || is.null(cm))
-      stop_input('This TITAN result has lost its sums of z (subsetting drops them).')
-    y1 <- if (filter) sz$fsumz_minus else sz$sumz_minus
-    y2 <- if (filter) sz$fsumz_plus  else sz$sumz_plus
-    if (filter && all(is.na(c(y1, y2))))
-      stop_input('There are no filtered sums: they need bootstrap resamples and indicator features.', arg = 'filter')
-    rows <- if (filter) c('fsumz-', 'fsumz+') else c('sumz-', 'sumz+')
-    yr   <- range(c(0, y1, y2), na.rm = TRUE)
-    top  <- yr[[2]] + 0.12 * diff(yr) + 1e-9
-    cap  <- sprintf('Sum of the z scores of the %s features that are z- or z+ at each split%s',
-                    if (filter) 'indicator' else 'analysed',
-                    if (nb > 0) sprintf('; bars: 5%%-95%% of %d bootstrap maxima', nb) else '')
-    sub  <- sprintf('Change points: z- %s, z+ %s',
-                    plot_num(cm[rows[[1]], 'change_point']), plot_num(cm[rows[[2]], 'change_point']))
-
-    xr <- range(c(sz$split, unlist(cm[rows, c('q05', 'q95')])), na.rm = TRUE)
-
-    plot_do(
-      graphics::plot.default, c(list(sz$split, ifelse(is.na(y1), 0, y1)), args),
-      list(
-        type = 'n', xlim = xr, ylim = c(min(yr[[1]], 0), top), las = 1,
-        main = plot_title(x, 'Community change (TITAN)'), sub = sub, caption = cap, xlab = 'Gradient',
-        ylab = if (filter) 'Filtered sum(z)' else 'sum(z)' ),
-      frame = TRUE,
-      legend = plot_legend_spec('right', labs, col = cols, pch = c(16, 1), lty = 1) )
-
-    if (!all(is.na(y1))) {
-      graphics::lines(sz$split, y1, col = cols[[1]])
-      graphics::points(sz$split, y1, col = cols[[1]], pch = 16, cex = 0.7)
-    }
-    if (!all(is.na(y2))) {
-      graphics::lines(sz$split, y2, col = cols[[2]])
-      graphics::points(sz$split, y2, col = cols[[2]], pch = 1, cex = 0.7)
-    }
-    for (j in 1:2) {
-      cp <- cm[rows[[j]], 'change_point']
-      if (is.na(cp)) next
-      graphics::abline(v = cp, col = cols[[j]], lty = 2)
-      lo <- cm[rows[[j]], 'q05']
-      hi <- cm[rows[[j]], 'q95']
-      yy <- top - (j - 1) * 0.05 * diff(yr)
-      if (!is.na(lo)) graphics::segments(lo, yy, hi, yy, col = cols[[j]], lwd = 3)
-      graphics::points(cp, yy, col = cols[[j]], pch = 16)
-    }
-    return (invisible(x))
-  }
-
-
-  # Forest: the features' change points.
   nmax <- plot_count(n_features, 'n_features')
   if (nmax < 1) stop_input('`n_features` must be at least 1.', arg = 'n_features')
   alpha <- attr(x, 'alpha', exact = TRUE)

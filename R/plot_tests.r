@@ -168,32 +168,12 @@ plot_mieco_permdisp <- function (x, type = c('bar', 'null'), ...) {
 }
 
 
-# Draws a procrustes_test() result: plot_scatter() (its rotation, drawn as
-# an ordination, with that plot's arguments) or plot_null().
-split_args_mieco_procrustes_test <- function (x, levels, args) {
-  attr(x, 'fits') <- lapply(attr(x, 'fits', exact = TRUE), function (f) f$procrustes)
-  split_args_mieco_ord(x, levels, args)
-}
-
 plot_mieco_procrustes_test <- function (
     x, type = c('scatter', 'null'), groups = NULL, data = NULL, axes = c(1, 2),
     target = TRUE, legend = 'right', col = NULL, pch = NULL, ellipses = 'none',
     conf_level = 0.95, hulls = FALSE, spiders = FALSE, fill = 0, ... ) {
 
-  type <- test_plot_type(type, c('scatter', 'null'))
-  if (type == 'null') return (do.call(test_plot_null, c(list(x), null_plot_args(col, axes), list(...))))
-
-  # The defaults, which the user's own `main` and `sub` replace. (Given to
-  # plot_route() itself, so that the margins are sized for them.)
-  args <- utils::modifyList(list(main = test_title(x), sub = test_subtitle(x)), list(...))
-  do.call(plot_route, c(
-    list(
-      'scatter', x$procrustes, groups = groups, data = data, axes = axes, target = target,
-      legend = legend, col = col, pch = pch, ellipses = ellipses, conf_level = conf_level,
-      hulls = hulls, spiders = spiders, fill = fill ),
-    args ))
-
-  invisible(x)
+  do.call(test_plot_null, c(list(x), null_plot_args(col, axes), list(...)))
 }
 
 
@@ -202,7 +182,6 @@ plot_mieco_procrustes_test <- function (
 null_plot_args <- function (col, axes) {
   c(if (!is.null(col)) list(col = col), if (is.logical(axes)) list(axes = axes))
 }
-
 
 
 # Checks `type` against `choices`; returns it.
@@ -293,7 +272,6 @@ panel_bars <- function (v) {
   if (is.matrix(v)) { v[is.na(v)] <- 0; colnames(v) <- lev }
   list(values = v, xcat = list(at = at, labels = lev, tick = FALSE), xlim = c(0.2, 1.2 * length(lev)))
 }
-
 
 
 #------------------------------------------------------------------------------

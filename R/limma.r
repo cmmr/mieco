@@ -2,7 +2,6 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-
 #' limma and limma-voom: Moderated t-tests per Feature
 #'
 #' Linear models per feature with limma's empirical Bayes moderation of
@@ -276,7 +275,6 @@ limma <- function (
 }
 
 
-
 #------------------------------------------------------------------------------
 # limma() and limma_voom(): checks, the C fits, empirical Bayes, the result.
 #------------------------------------------------------------------------------
@@ -543,7 +541,6 @@ limma_details <- function (counts, ..., voom = TRUE) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # limma's squeezeVar(var, df, covariate) (src/core/ebayes.c), with its
 # warnings. For limma(), limma_voom(), edger() and metagenomeseq().
@@ -568,7 +565,6 @@ ebayes_squeeze <- function (var, df, covariate = NULL, method = 'legacy') {
       '1e-5 times the median to estimate the prior (as limma does).', call. = FALSE )
   r
 }
-
 
 
 #' Plots of limma and limma-voom Results
@@ -627,19 +623,13 @@ ebayes_squeeze <- function (var, df, covariate = NULL, method = 'legacy') {
 NULL
 
 
-
 # The plots of limma_voom() and limma() results (?limma_voom_plots).
 plot_mieco_limma_voom <- function (
     x, covariate = NULL, type = c('volcano', 'ma', 'forest', 'rank', 'voom'),
     labels = 10, n_features = 30, numerator = NULL, denominator = NULL, ... ) {
 
   type <- test_plot_type(type, c('volcano', 'ma', 'forest', 'rank', 'voom'))
-  if (type == 'voom') {
-    rank_only(type, numerator, denominator)
-    limma_plot_voom(x, list(...))
-    return (invisible(x))
-  }
-  limma_plot(x, covariate, type, labels, n_features, numerator, denominator, list(...))
+  limma_plot(x, covariate, labels, n_features, numerator, denominator, list(...))
   invisible(x)
 }
 
@@ -649,43 +639,23 @@ plot_mieco_limma <- function (
     labels = 10, n_features = 30, numerator = NULL, denominator = NULL, ... ) {
 
   type <- test_plot_type(type, c('volcano', 'ma', 'forest', 'rank'))
-  limma_plot(x, covariate, type, labels, n_features, numerator, denominator, list(...))
+  limma_plot(x, covariate, labels, n_features, numerator, denominator, list(...))
   invisible(x)
 }
 
 
 # The shared DA plots of a limma result.
-limma_plot <- function (x, covariate, type, labels, n_features, num, den, args) {
+limma_plot <- function (x, covariate, labels, n_features, num, den, args) {
   voom      <- is_mieco(x, 'limma_voom')
   covariate <- da_rank_covariate(x, covariate)
   r   <- x[x$covariate == covariate, , drop = FALSE]
   est <- if (voom) r$log2_fc else r$estimate
   da_plot(
-    x, type, labels, n_features, args,
+    x, labels, n_features, args,
     est = est, p = r$p_adjusted, reject = r$reject, feature = r$feature,
-    mean = attr(x, 'mean', exact = TRUE), lo = r$ci_lower, hi = r$ci_upper,
+    lo = r$ci_lower, hi = r$ci_upper,
     what     = covariate,
     est_lab  = if (voom) lfc_label(x) else da_effect_label(x, 'Coefficient'),
-    mean_lab = if (voom) 'Average log2 counts per million' else
-               sprintf('Mean abundance (%s)', da_norm_units(x)),
     interval = sprintf('%s confidence intervals', plot_pct(attr(x, 'conf_level', exact = TRUE))),
     num = num, den = den )
-}
-
-
-# voom's mean-variance plot.
-limma_plot_voom <- function (x, args) {
-  xy <- attr(x, 'voom_xy', exact = TRUE)
-  ln <- attr(x, 'voom_line', exact = TRUE)
-  if (is.null(xy) || is.null(ln))  # nocov start
-    stop_input('This result has no voom trend: fit it again with this version of mieco.')  # nocov end
-  plot_do(
-    graphics::plot.default, c(list(xy$x, xy$y), args),
-    list(
-      pch = 16, cex = 0.45, col = 'black', las = 1,
-      main = plot_title(x, paste('Mean-variance trend of', da_method_name(attr(x, 'method', exact = TRUE)))),
-      xlab = 'log2( count size + 0.5 )', ylab = 'Sqrt( standard deviation )',
-      caption = sprintf('Lowess span %s', format(attr(x, 'span', exact = TRUE), digits = 3)) ))
-  graphics::lines(ln$x, ln$y, col = 'red', lwd = 2)
-  invisible()
 }

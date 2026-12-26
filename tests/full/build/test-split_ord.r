@@ -2,6 +2,8 @@
 # is fitted to them; and their panels. The shared machinery is in
 # test-split.r and test-plot_panels.r; sweeps in the validation tier.
 
+source('../figure_parts.r', local = TRUE)
+
 ns <- asNamespace('mieco')
 op <- options(mieco.plot_note = FALSE)
 
@@ -323,37 +325,45 @@ for (sh in c('both', 'x', 'y')) expect_identical(pages(plot_scatter(x, 'diet', m
 
 # Each level's part of what is given for all the samples, with one colour
 # for a group in every panel, and one scale for numbers.
-args <- function (r, ...) ns$split_args_mieco_ord(r, seq_len(nrow(ns$split_info(r)$levels)), list(...))
-a  <- args(x, groups = 'diet', data = meta)
-expect_identical(as.character(a$each[['1']]$groups$f), meta$diet[site == 'gut'])
-expect_identical(levels(a$each[['1']]$groups$f), c('a', 'b', 'c'))
-expect_identical(a$args, structure(list(), names = character(0)))
-expect_identical(args(x, groups = meta$diet)$each[['3']]$groups$f, factor(meta$diet[site == 'skin']))
-expect_identical(args(um, groups = meta$diet)$each[['3']]$groups$f, factor(meta$diet[site == 'skin']))
+look <- function (r, level, ...) {
+  f <- figure_of(r, 'scatter', ...)
+  p <- Find(function (p) p$name == level, f$panels)
+  s <- Find(function (m) m$role == 'samples', p$marks)
+  k <- figure_marks(f, 'legend', 'text')
+  list(col = rep_len(s$color, length(s$x)), pch = s$shape, size = s$size, keys = if (length(k)) k[[length(k)]]$label)
+}
+pal  <- stats::setNames(ns$plot_palette(3), c('a', 'b', 'c'))
+of   <- function (diet) unname(pal[diet])
+for (r in list(x, um)) for (g in list(list(groups = 'diet', data = meta), list(groups = meta$diet))) {
+  expect_identical(do.call(look, c(list(r, 'gut'), g))$col, of(meta$diet[site == 'gut']))
+  expect_identical(do.call(look, c(list(r, 'skin'), g))$col, of(meta$diet[site == 'skin']))
+}
 m5 <- meta
 m5$diet[site == 'gut' & meta$diet == 'c'] <- 'b'
 m5$diet[site == 'skin' & meta$diet == 'c'] <- NA
-a <- args(x, groups = 'diet', data = m5)
-expect_identical(a$each[['1']]$groups$used, c(TRUE, TRUE, TRUE, TRUE))
-expect_identical(ns$ord_plot_look(a$each[['1']]$groups, NULL, NULL)$legend, c('a', 'b', 'c', 'NA'))
-expect_identical(args(x, groups = 'ph', data = meta)$each[['2']]$groups$range, range(meta$ph))
+expect_identical(look(x, 'gut', groups = 'diet', data = m5)$keys, c('a', 'b', 'c', 'NA'))
+# (One scale for numbers, as over all the samples.)
+all <- stats::setNames(ord_look(pcoa(dm), 'ph', meta)$col, rownames(meta))
+for (l in unique(site)) expect_identical(look(x, l, groups = 'ph', data = meta)$col, unname(all[site == l]))
 nas <- transform(meta, ph = NA_real_)
-expect_null(args(x, groups = 'ph', data = nas)$each[['1']]$groups$range)
-a <- args(x, col = site, cex = 2, pch = 1:n)
-expect_identical(a$each[['2']]$col, rep('oral', 18))
-expect_identical(a$each[['2']]$pch, which(site == 'oral'))
-expect_identical(a$args, list(cex = 2))
+expect_null(look(x, 'gut', groups = 'ph', data = nas)$keys)
+hues <- stats::setNames(c('#FF0000', '#0000FF', '#00FF00'), unique(site))
+a    <- look(x, 'oral', col = unname(hues[site]), cex = 2, pch = rep_len(1:9, n))
+expect_identical(a$col, unname(hues[site])[site == 'oral'])
+expect_identical(a$pch, rep_len(1:9, n)[site == 'oral'])
+expect_identical(unique(a$size), 2)
 # The samples left out may be given or not.
 s5 <- suppressWarnings(pcoa(dm, data = m2, split = 'Body Site'))
 kept <- !is.na(m2$`Body Site`)
-expect_identical(args(s5, groups = m2$diet)$each, args(s5, groups = m2$diet[kept])$each)
-expect_identical(args(s5, groups = 'diet', data = m2[kept, ])$each[['1']]$groups$f, factor(m2$diet[which(m2$`Body Site` == 'gut')]))
+for (l in c('gut', 'skin')) {
+  expect_identical(look(s5, l, groups = m2$diet), look(s5, l, groups = m2$diet[kept]))
+  expect_identical(look(s5, l, groups = 'diet', data = m2[kept, ]), look(s5, l, groups = m2$diet))
+}
 expect_error(plot_scatter(s5, m2$diet[1:9]), '`groups`')
 expect_error(plot_scatter(x, 'nope', meta), '`groups`')
 # The method's own groups.
-expect_identical(levels(args(res$capda)$each[['1']]$groups$f), c('a', 'b', 'c'))
+expect_identical(look(res$capda, 'gut')$keys, c('a', 'b', 'c'))
 expect_identical(pages(plot_scatter(res$capda)), 1L)
-expect_identical(args(x)$each, list(`1` = list(), `2` = list(), `3` = list()))
 
 # A level with fewer axes than are drawn; ordinations of one axis.
 m6 <- meta

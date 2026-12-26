@@ -232,10 +232,10 @@
   # The drawer: `type` is the plot, 'scatter' by default; another value is
   # plot.default()'s.
   expect_identical(eval(formals(plot_mieco_ord)$type), c('scatter', 'rank', 'curve'))
-  expect_silent(plot_mieco_ord(x, type = 'n'))
-  expect_silent(plot_mieco_ord(x, type = 'scatter'))
+  expect_silent(plot_scatter(x, type = 'n'))
+  expect_silent(plot_scatter(x))
   expect_identical(plot(x, type = 'n'), x)
-  expect_error(plot_mieco_ord(x, numerator = 1), 'are for `type = "rank"`')
+  expect_error(plot_scatter(x, numerator = 1), 'are for `type = "rank"`')
   expect_error(plot_heatmap(x), 'cannot draw a result of pca\\(\\), which has plot_scatter\\(\\), plot_rank\\(\\)')
   # An ordination without loadings has no rank plot.
   p <- pcoa(bray(iris[, 1:4]))

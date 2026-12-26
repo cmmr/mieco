@@ -6,7 +6,6 @@
 # outputs. The computation is in src/core/dbmem.c.
 
 
-
 #' Distance-Based Moran's Eigenvector Maps
 #'
 #' Turns the samples' positions into a set of uncorrelated spatial
@@ -246,7 +245,6 @@ dbmem <- function (
 }
 
 
-
 #------------------------------------------------------------------------------
 # Printing and plotting.
 #------------------------------------------------------------------------------
@@ -326,93 +324,29 @@ plot_mieco_dbmem <- function (x, coords = NULL, mems = NULL, type = c('bar', 'ma
   nms  <- colnames(x)
   if (is.null(nms) && k > 0) nms <- paste0('MEM', seq_len(k))
 
-  if (type == 'bar') {
-
-    if (!is.null(coords) || !is.null(mems)) {
-      arg <- if (!is.null(coords)) 'coords' else 'mems'
-      stop_input(
-        '`', arg, '` is for plot_map(), which maps MEMs over the samples\' ',
-        'coordinates: plot_map(x, coords), or plot(x, type = "map", coords = coords).',
-        arg = arg )
-    }
-
-    mi <- attr(x, 'moran_i', exact = TRUE)
-    if (is.null(mi))
-      stop_input(
-        '`x` has lost its Moran\'s I (parts taken with `[` drop it): ',
-        'plot the whole result.', arg = 'x' )
-    if (k == 0)
-      stop_input('`x` has no MEMs to plot.', arg = 'x')
-
-    mp <- plot_do(
-      graphics::barplot, c(list(unname(mi)), args),
-      list(
-        main = main, names.arg = nms, las = 2, axisnames = FALSE,
-        ylab = "Moran's I", col = ifelse(mi >= 0, 'grey40', 'grey80'),
-        border = NA ))
-    if (plot_x_axis(args)) plot_axis(1, at = mp, labels = nms, las = 2, tick = FALSE)
-    graphics::abline(h = 0, col = PLOT_MUTED)
-    return (invisible(x))
+  if (!is.null(coords) || !is.null(mems)) {
+    arg <- if (!is.null(coords)) 'coords' else 'mems'
+    stop_input(
+      '`', arg, '` is for plot_map(), which maps MEMs over the samples\' ',
+      'coordinates: plot_map(x, coords), or plot(x, type = "map", coords = coords).',
+      arg = arg )
   }
 
-
-  #--------------------------------------------------------
-  # Maps over the coordinates.
-  #--------------------------------------------------------
-  if (is.null(coords))
+  mi <- attr(x, 'moran_i', exact = TRUE)
+  if (is.null(mi))
     stop_input(
-      'plot_map() needs `coords`: the samples\' coordinates, one row per ',
-      'sample of `x`, such as plot_map(x, coords).', arg = 'coords' )
+      '`x` has lost its Moran\'s I (parts taken with `[` drop it): ',
+      'plot the whole result.', arg = 'x' )
   if (k == 0)
     stop_input('`x` has no MEMs to plot.', arg = 'x')
 
-  if (!is.data.frame(coords) && !is.matrix(coords))
-    stop_input('`coords` must be a matrix or data frame of the samples\' coordinates.', arg = 'coords')
-  cd  <- as.data.frame(coords, stringsAsFactors = FALSE)
-  num <- which(vapply(cd, is.numeric, logical(1)))
-  if (length(num) < 2 || nrow(cd) != nrow(x))
-    stop_input(
-      '`coords` must have one row per sample of `x` (', nrow(x), ') and ',
-      'at least two numeric columns.', arg = 'coords' )
-  xy <- as.matrix(cd[, num[1:2]])
-  if (!all(is.finite(xy)))
-    stop_input('`coords` must not contain NA, NaN, or infinite values.', arg = 'coords')
-  lab <- colnames(xy)
-
-  if (is.null(mems)) mems <- seq_len(min(4L, k))
-  if (is.character(mems)) {
-    idx <- match(mems, nms)
-    if (anyNA(idx))
-      stop_input('`mems` names MEMs that are not in `x`: ', name_list(mems[is.na(idx)]), arg = 'mems')
-    mems <- idx
-  }
-  if (!is.numeric(mems) || !length(mems) || anyNA(mems) || any(mems %% 1 != 0) ||
-      any(mems < 1) || any(mems > k))
-    stop_input('`mems` must be column numbers or names of `x`, from 1 to ', k, '.', arg = 'mems')
-  mems <- as.integer(mems)
-
-  if (length(mems) > 1) {
-    nr  <- floor(sqrt(length(mems)))
-    nc  <- ceiling(length(mems) / nr)
-    old <- graphics::par(mfrow = c(nr, nc), mar = c(2.5, 2.5, 2.5, 1), mgp = c(1.5, 0.5, 0))
-    on.exit(graphics::par(old), add = TRUE)
-  }
-
-  m   <- unclass(x)
-  col <- plot_arg(args, 'col', 'black')
-  cex <- plot_arg(args, 'cex', 2)
-
-  for (j in mems) {
-    v  <- m[, j]
-    sz <- cex * sqrt(abs(v) / max(abs(v), .Machine$double.xmin))
-    plot_do(
-      graphics::plot, c(list(xy[, 1], xy[, 2]), plot_drop(args, c('col', 'cex', 'pch'))),
-      list(
-        main = if (length(mems) == 1) paste0(main, ': ', nms[[j]]) else nms[[j]],
-        type = 'n', asp = 1, las = 1, xlab = lab[[1]], ylab = lab[[2]] ))
-    graphics::points(
-      xy[, 1], xy[, 2], pch = ifelse(v >= 0, 15, 0), cex = sz, col = col )
-  }
-
+  mp <- plot_do(
+    graphics::barplot, c(list(unname(mi)), args),
+    list(
+      main = main, names.arg = nms, las = 2, axisnames = FALSE,
+      ylab = "Moran's I", col = ifelse(mi >= 0, 'grey40', 'grey80'),
+      border = NA ))
+  if (plot_x_axis(args)) plot_axis(1, at = mp, labels = nms, las = 2, tick = FALSE)
+  graphics::abline(h = 0, col = PLOT_MUTED)
   invisible(x)
 }

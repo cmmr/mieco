@@ -2,7 +2,6 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-
 #' Sensitivity of a Differential Abundance Analysis
 #'
 #' Reruns a differential-abundance (DA) method of [da_test()] over the
@@ -386,7 +385,6 @@ da_sensitivity <- function (counts, test, ..., crossed = FALSE) {
 }
 
 
-
 # `...` with each name completed to the method's argument it partially
 # matches (`pseudo = 1` becomes `pseudocount = 1`), so that a run's setting
 # replaces it instead of being given twice.
@@ -764,7 +762,6 @@ da_term_covariate <- function (fit) {
 }
 
 
-
 #' Plots of Differential Abundance Sensitivity Analyses
 #'
 #' `plot()` of a [da_sensitivity()] result calls [plot_heatmap()] by
@@ -842,7 +839,6 @@ da_term_covariate <- function (fit) {
 NULL
 
 
-
 # The plots of da_sensitivity() results (?da_sensitivity_plots).
 plot_mieco_da_sensitivity <- function (
     x, type = c('heatmap', 'curve'), covariate = NULL, parameter = NULL,
@@ -874,7 +870,7 @@ plot_mieco_da_sensitivity <- function (
     if (!is.character(covariate) || length(covariate) != 1 || !covariate %in% covs)
       stop_input('`covariate` must be one of ', name_list(covs), '.', arg = 'covariate')
   }
-  if (type == 'heatmap' && !is.na(covariate) && !covariate %in% tested)
+  if (!is.na(covariate) && !covariate %in% tested)
     stop_input(
       '`covariate` "', covariate, '" was not tested, so no run has a decision to show',
       if (length(tested)) paste0('; `score_tests` asked for ', name_list(tested), ' only'), '. To test it, run ',
@@ -895,9 +891,7 @@ plot_mieco_da_sensitivity <- function (
   args <- list(...)
   main <- da_sens_plot_title(x)
 
-  if (type == 'heatmap') da_sens_plot_tiles(d, runs, summ, covariate, parameter, n, args, main, info)
-  else                   da_sens_plot_traces(d, runs, attr(x, 'settings', exact = TRUE), summ, covariate, parameter, n, args, main, info)
-
+  da_sens_plot_tiles(d, runs, summ, covariate, parameter, n, args, main, info)
   invisible(x)
 }
 
@@ -1031,124 +1025,4 @@ da_sens_plot_tiles <- function (x, runs, summ, covariate, parameter, n, args, ma
   graphics::mtext(grp[starts], side = 3, line = 0.2, at = (starts + ends) / 2, cex = 0.8)
 
   invisible(n_feat)
-}
-
-
-da_sens_plot_traces <- function (x, runs, settings, summ, covariate, parameter, n, args, main, info) {
-
-  eff_name <- info$effect_name
-  if (is.null(eff_name) || is.na(eff_name))
-    stop_input(
-      'plot_curve() draws effect sizes, and `',
-      info$method, '` gives none: use plot_heatmap().' )
-
-  varied <- setdiff(names(runs), c('run', 'parameter', 'setting'))
-  if (is.null(parameter)) {
-    num <- varied[vapply(varied, function (p) is.numeric(runs[[p]]), logical(1))]
-    parameter <- if (length(num)) num[[1L]] else varied[[1L]]
-  }
-  if (!is.character(parameter) || length(parameter) != 1 || !parameter %in% varied)
-    stop_input('`parameter` must be one of ', name_list(varied), '.', arg = 'parameter')
-
-  # The runs of this setting, with the other settings held at their values
-  # in the first run that sets it; among them, those that keep the base
-  # run's value of it (the base run itself, one at a time) are drawn at
-  # that value, when it is known.
-  numeric <- is.numeric(runs[[parameter]])
-  others  <- setdiff(varied, parameter)
-  key     <- rep('', nrow(runs))
-  for (o in others) key <- paste(key, runs[[o]], sep = '\r')
-  first   <- which(!is.na(runs[[parameter]]))[[1L]]
-  base_v  <- settings[[parameter]]$base
-  if (numeric && !is.numeric(base_v)) base_v <- NULL
-  if (!is.null(base_v) && parameter == 'pseudocount' && base_v <= 0) base_v <- NULL
-  set <- !is.na(runs[[parameter]])
-  sel <- key == key[[first]] & (set | (!numeric || !is.null(base_v)))
-  held <- NULL
-  for (o in others)
-    if (!is.na(runs[[o]][[first]])) held <- c(held, paste(o, '=', as.character(runs[[o]][[first]])))
-  if (length(held)) held <- paste(held, collapse = ', ')
-
-  r <- runs[sel, , drop = FALSE]
-  if (numeric) {
-    xv <- ifelse(is.na(r[[parameter]]), if (is.null(base_v)) NA_real_ else base_v, r[[parameter]])
-    labs <- NULL
-  }
-  else {
-    # Categories in the order given; the base run's where it was given,
-    # else first.
-    lv <- settings[[parameter]]$values
-    if (is.null(lv)) lv <- unique(r[[parameter]][!is.na(r[[parameter]])])
-    if (any(is.na(r[[parameter]])) && !anyNA(lv)) lv <- c(NA, lv)
-    xv   <- match(r[[parameter]], lv)
-    labs <- ifelse(is.na(lv), if (is.character(base_v)) base_v else 'base', lv)
-  }
-  o  <- order(xv)
-  r  <- r[o, , drop = FALSE]
-  xv <- xv[o]
-
-  # Features rejected in the base run, else in any run, else all; the
-  # largest base effects first.
-  eff0 <- da_sens_base_effect(x, summ)
-  base_rej <- vapply(summ$feature, function (f) any(x$reject[x$run == 0L & x$feature == f] %in% TRUE), NA)
-  pick <- if (any(base_rej)) base_rej else if (any(summ$n_reject > 0L)) summ$n_reject > 0L else rep(TRUE, nrow(summ))
-  ord  <- order(-abs(eff0), seq_len(nrow(summ)), na.last = TRUE)
-  ord  <- ord[pick[ord]]
-  keep <- utils::head(ord, n)
-  feats <- summ$feature[keep]
-
-  y   <- matrix(NA_real_, length(feats), nrow(r))
-  rej <- matrix(FALSE,    length(feats), nrow(r))
-  i   <- x$feature %in% feats & x$run %in% r$run
-  ij  <- cbind(match(x$feature[i], feats), match(x$run[i], r$run))
-  y[ij]   <- x$effect[i]
-  rej[ij] <- x$reject[i] %in% TRUE
-
-  lb    <- info$log_base
-  units <- if (is.null(lb) || is.na(lb)) '' else if (isTRUE(all.equal(lb, exp(1)))) ' (natural log)'
-           else sprintf(' (log%s)', plot_num(lb))
-  ylab  <- sprintf('%s%s%s', eff_name, units, if (is.na(covariate)) '' else paste(',', covariate))
-  xlab  <- switch(parameter,
-    pseudocount = 'Pseudocount', zeros = 'Zero replacement', scale_sd = 'scale_sd (gamma)',
-    norm = 'Normalization', parameter )
-  cap   <- sprintf(
-    '%s%s%s',
-    if (all(is.na(summ$passed))) 'Not tested: estimates only' else 'Filled: rejected; bold: the same decision in every run',
-    if (is.null(held)) '' else sprintf('; with %s', held),
-    if (length(keep) < sum(pick)) sprintf('; top %d of %d shown', length(keep), sum(pick)) else '' )
-
-  colr <- plot_palette(max(length(feats), 1L))
-  yr   <- range(c(0, y[is.finite(y)]))
-
-  # Room for the names on the right.
-  opar  <- graphics::par('mai', 'mar')
-  on.exit(graphics::par(opar))
-  rinch <- max(graphics::strwidth(feats, 'inch', cex = 0.7, font = 2), 0, na.rm = TRUE)
-  mai   <- graphics::par('mai')
-  mai[4L] <- max(mai[4L], rinch + 0.2)
-  graphics::par(mai = mai)
-
-  plot_do(
-    graphics::plot, c(list(if (numeric) range(xv) else c(1, length(labs)), yr), args),
-    list(
-      type = 'n', xlab = xlab, ylab = ylab, main = main, caption = cap,
-      log  = if (parameter == 'pseudocount') 'x' else '',
-      xaxt = if (numeric) 's' else 'n' ))
-  if (!numeric) plot_axis(1, at = seq_along(labs), labels = labs)
-  graphics::abline(h = 0, lty = 3)
-
-  bold <- summ$passed[keep] %in% TRUE
-  for (k in seq_along(feats)) {
-    graphics::lines(xv, y[k, ], col = colr[[k]])
-    graphics::points(xv, y[k, ], col = colr[[k]], pch = ifelse(rej[k, ], 19, 1))
-  }
-  last <- y[, ncol(y)]
-  ok   <- is.finite(last)
-  if (any(ok))
-    graphics::text(
-      if (graphics::par('xlog')) 10^graphics::par('usr')[[2L]] else graphics::par('usr')[[2L]],
-      last[ok], feats[ok], pos = 4, xpd = TRUE,
-      cex = 0.7, col = colr[ok], font = ifelse(bold[ok], 2, 1) )
-
-  invisible()
 }

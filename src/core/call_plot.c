@@ -7,11 +7,12 @@
 //
 //   .plot      x, type, args, device: the figure of a result, as a display list
 //   .svg       figure: that as SVG, one string
+//   .plots     none: the kinds of result that .plot draws, and the types of each
 //   .overlay   the parts of overlays.c, one at a time (R/plot_overlays.r)
 //   .scale     ticks and colours, for the bindings' tests
 
 #include "call.h"
-#include "figure.h"
+#include "plot.h"
 #include "linalg.h"
 
 static const mi_node *arg (const mi_node *args, const char *name) {
@@ -28,18 +29,56 @@ static const char *string (const mi_node *args, const char *name) {
   return x && x->type == MI_T_STRING && x->n == 1 && x->v.s[0] ? x->v.s[0] : "";
 }
 
-static int is_kind (const mi_node *x, const char *kind) {
-  const mi_node *k = mi_node_get(mi_node_attr(x, ".mieco"), "kind");
-  for (size_t i = 0; k && k->type == MI_T_STRING && i < k->n; i++) if (k->v.s[i] && strcmp(k->v.s[i], kind) == 0) return 1;
-  return 0;
+// Which plot is whose: tables of the plot_*.c files.
+static mi_node *draw_ord (const mi_node *x, const char *type, const mi_node *args, const mi_node *device) {
+  (void) type;
+  return plot_ord_scatter(x, args, device);
+}
+static const pl_plot_t PLOTS_ORD[] = {
+  { "ord coinertia procrustes_test", "scatter", NULL, draw_ord },
+  { NULL, NULL, NULL, NULL }
+};
+static const pl_plot_t *const PLOTS[] = { PLOTS_ORD, PLOTS_DA, PLOTS_SCATTER, PLOTS_FITTED, PLOTS_ALPHA, PLOTS_CURVE, PLOTS_BOX };
+#define N_PLOTS (sizeof(PLOTS) / sizeof(PLOTS[0]))
+
+// `type` and `log` as plot.default() had them, where they apply: points or none, and
+// the axes to make logarithmic (frequency's own `log` is a flag).
+static void check_args (const mi_node *user, const char *kind, const char *type, int ord) {
+  const mi_node *t = user ? arg(user, "type") : NULL, *l = user ? arg(user, "log") : NULL;
+  const char    *s = t && t->type == MI_T_STRING && t->n == 1 ? t->v.s[0] : NULL, *p = strcmp(type, "scatter") == 0 ? "p" : "n";
+  if (t && !(s && (strcmp(s, "n") == 0 || strcmp(s, p) == 0 || strcmp(s, type) == 0)))
+    mi_input_error("type", NULL, "`type` of a plot_%s() can be %s\"n\", which leaves the %s out.", type, *p == 'p' ? "\"p\", points, or " : "", *p == 'p' ? "points" : "data");
+  if (!l || strcmp(kind, "frequency") == 0) return;
+  s = l->type == MI_T_STRING && l->n == 1 ? l->v.s[0] : NULL;
+  if (!s || strspn(s, "xy") != strlen(s) || strlen(s) > 2 || (strlen(s) == 2 && s[0] == s[1])) mi_input_error("log", NULL, "`log` must be \"x\", \"y\" or \"xy\": the axes to make logarithmic.");
+  if (*s && ord) mi_input_error("log", NULL, "`log` is not for an ordination, whose scores are above and below 0.");
 }
 
 static mi_node *run_plot (const mi_node *args) {
-  const mi_node *x = arg(args, "x");
+  const mi_node *x = arg(args, "x"), *user = mi_node_get(args, "args"), *device = arg(args, "device"), *kind = x ? mi_node_get(mi_node_attr(x, ".mieco"), "kind") : NULL;
   const char    *type = string(args, "type");
-  if (x && strcmp(type, "scatter") == 0 && (is_kind(x, "ord") || is_kind(x, "coinertia") || is_kind(x, "procrustes_test")))
-    return plot_ord_scatter(x, mi_node_get(args, "args"), arg(args, "device"));
+  for (size_t i = 0; kind && kind->type == MI_T_STRING && i < kind->n; i++) for (size_t t = 0; t < N_PLOTS; t++)
+    for (const pl_plot_t *p = PLOTS[t]; p->kinds; p++) if (pl_among(kind->v.s[i], p->kinds) && pl_among(type, p->types)) {
+      check_args(user, kind->v.s[i], type, PLOTS[t] == PLOTS_ORD);
+      return p->draw ? p->draw(x, type, user, device) : pl_figure(x, kind->v.s[i], type, user, device, p->make);
+    }
   mi_not_native("type", "mieco's core doesn't draw plot_%s() of this result yet: R does.", type);
+}
+
+// The plots that .plot has: the kinds of result, and for each its types.
+static mi_node *run_plots (const mi_node *args) {
+  mi_names_t kinds = { NULL, 0, 0 };
+  (void) args;
+  for (size_t t = 0; t < N_PLOTS; t++) for (const pl_plot_t *p = PLOTS[t]; p->kinds; p++)
+    for (int k = 0; mi_word(p->kinds, k); k++) mi_names_add(&kinds, mi_word(p->kinds, k));
+  mi_node *out = mi_node_new(mi_result_pool(), MI_T_LIST, (size_t) kinds.n);
+  for (int j = 0; j < kinds.n; j++) {
+    mi_names_t types = { NULL, 0, 0 };
+    for (size_t t = 0; t < N_PLOTS; t++) for (const pl_plot_t *p = PLOTS[t]; p->kinds; p++)
+      for (int k = 0; pl_among(kinds.s[j], p->kinds) && mi_word(p->types, k); k++) mi_names_add(&types, mi_word(p->types, k));
+    mi_node_set(mi_result_pool(), out, (size_t) j, kinds.s[j], mi_strings(types.s, types.n));
+  }
+  return out;
 }
 
 static mi_node *run_svg (const mi_node *args) {
@@ -92,6 +131,7 @@ static mi_node *run_scale (const mi_node *args) {
   double         lo = number(args, "lo", 0), hi = number(args, "hi", 1);
   const mi_node *col = arg(args, "colors"), *x = arg(args, "x");
   if (strcmp(what, "ticks") == 0)  { double *at = fig_ticks(lo, hi, n, &k);     return fig_vec(at, k); }
+  if (strcmp(what, "log ticks") == 0) { double *at = fig_log_ticks(lo, hi, n, &k); return fig_vec(at, k); }
   if (strcmp(what, "pretty") == 0) { double *at = fig_pretty(lo, hi, n, &k); return fig_vec(at, k); }
   if (strcmp(what, "format") == 0) return mi_strings(fig_format(mi_doubles(x), (int) x->n), (int) x->n);
   if (strcmp(what, "palette") == 0) return mi_strings(fig_palette(n), n);
@@ -102,6 +142,7 @@ static mi_node *run_scale (const mi_node *args) {
     fig_device(NULL, &d);
     d.pad_x = d.pad_y = number(args, "pad", 0.04);
     fig_new(&f, &d, number(args, "w", 1), number(args, "h", 1), 1);
+    for (int j = 0; j < 2; j++) f.log[j] = strchr(string(args, "log"), "xy"[j]) != NULL;
     fig_window(&f, mi_doubles(arg(args, "xlim")), mi_doubles(arg(args, "ylim")), number(args, "asp", NAN));
     return fig_vec(f.usr, 4);
   }
@@ -112,6 +153,7 @@ static mi_node *run_scale (const mi_node *args) {
 const mi_fn_t FNS_PLOT[] = {
   { ".plot",    run_plot,    NULL },
   { ".svg",     run_svg,     NULL },
+  { ".plots",   run_plots,   NULL },
   { ".overlay", run_overlay, NULL },
   { ".scale",   run_scale,   NULL },
   { NULL, NULL, NULL }
