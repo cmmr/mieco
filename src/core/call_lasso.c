@@ -7,6 +7,7 @@
 // are coda_lasso.c's and coda_lasso_pairwise.c's.
 
 #include "learn.h"
+#include "assoc.h"
 #include "call.h"
 #include "dist_tests.h"
 #include "eco.h"
@@ -344,7 +345,7 @@ static void fit_zerosum (mi_frame_t *f, problem_t *q, fit_t *o) {
       for (int k = 0; k <= q->K; k++) hit |= out.maxit[k] != 0;
       if (out.n_fit < 1) {
         if (hit) mi_input_error("max_iters", NULL, "`max_iters` was reached at the first `lambda`.");
-        mi_error("The fit failed at the first `lambda`."); // # nocov
+        mi_stop("The fit failed at the first `lambda`."); // # nocov
       }
       mi_warning(hit ? "`max_iters` was reached at lambda %d of %d; the path stops there." : "The fit diverged at lambda %d of %d; the path stops there.", out.n_fit + 1, nl);
       nl = out.n_fit;
@@ -704,7 +705,7 @@ static mi_node *run (const mi_node *args, const char *fn, int how) {
     if (how != PLAIN) e = log(e + pc);
     if (!mi_isfinite(e)) {
       if (how == PLAIN) mi_input_error("counts", NULL, "The normalized `counts` contain NA, NaN, or infinite values.");
-      mi_error("The log `counts` contain NA, NaN, or infinite values."); // # nocov
+      mi_stop("The log `counts` contain NA, NaN, or infinite values."); // # nocov
     }
     L[i + (size_t) j * n] = e;
   }

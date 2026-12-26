@@ -9,6 +9,7 @@
 // plsda.c's, oplsda.c's and splsda.c's.
 
 #include "learn.h"
+#include "assoc.h"
 #include "call.h"
 #include "call_tables.h"
 #include "ecomatrix.h"
@@ -560,7 +561,7 @@ static mi_node *run_lda (const mi_node *args) {
   if (f.norm) normalize(em, f.norm, f.cpus, f.pseudocount, NULL);
   ecomatrix_dense(em, 1, f.norm == NORM_CLR || f.norm == NORM_LOG ? em->clr_vec : NULL, x);
   free_all();
-  for (size_t e = 0; e < (size_t) n * (size_t) p; e++) if (!mi_isfinite(x[e])) mi_error("The normalized `counts` contain NA, NaN, or infinite values."); // # nocov
+  for (size_t e = 0; e < (size_t) n * (size_t) p; e++) if (!mi_isfinite(x[e])) mi_stop("The normalized `counts` contain NA, NaN, or infinite values."); // # nocov
 
   lda_fit_t fit;
   if (lda_fit(x, n, p, g.code, G, prior, f.cpus, &fit) < p) singular(n, p, G);

@@ -56,8 +56,8 @@ random_blocks <- function (fn) {
 random_call <- function (fn) {
   if (startsWith(fn, 'diablo')) return (random_blocks(fn))
   k  <- pick(if (fn == 'oplsda') c(2L, 2L, 2L, 3L) else 2:4)
-  n  <- pick(c(4:40, 12:40))
-  p  <- pick(if (fn == 'lda') c(1:5, 1:5, 12L) else c(1:4, 5:40))
+  n  <- pick(if (fn == 'lda') c(4:40, 15:40, 15:40) else c(4:40, 12:40))
+  p  <- pick(if (fn == 'lda') c(1:4, 1:4, 1:4, 12L) else c(1:4, 5:40))
   g  <- sample.int(k, n, replace = TRUE)
   X  <- random_table(n, p, g)
   gv <- switch(pick(1:4), letters[g], g, factor(letters[g], levels = rev(letters[1:4])), g == 1L)

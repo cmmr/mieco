@@ -7,6 +7,7 @@
 // random_forest.c's.
 
 #include "learn.h"
+#include "assoc.h"
 #include "call.h"
 #include "call_tables.h"
 #include "dist_tests.h"
@@ -293,7 +294,7 @@ static void read_table (const mi_frame_t *f, int n, int p, rf_table_t *t) {
     t->val = v;
   }
   free_all();
-  for (size_t e = 0; e < len; e++) if (!mi_isfinite(v[e])) mi_error("The normalized `counts` contain NA, NaN, or infinite values."); // # nocov
+  for (size_t e = 0; e < len; e++) if (!mi_isfinite(v[e])) mi_stop("The normalized `counts` contain NA, NaN, or infinite values."); // # nocov
 }
 
 typedef struct {

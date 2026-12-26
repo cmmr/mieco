@@ -1550,8 +1550,8 @@ words itself. `pairs` as a formula, or beyond 2^31 - 1, warns in R. The words of
 **Tested**: in both tiers, `test-native_wrappers.r`, `test-native_embed.r`, `test-native_learn.r`,
 `test-native_types.r` and `test-native_forest.r`, and more of `test-native_da_models.r`, `test-native_curves.r`,
 `test-native_varpart.r` and `test-native_power.r`: some thousands of chosen cases, and random calls: 600 each of `dirmult_ttest()`,
-`dirmult_lm()` and `rademu()`, 1,500 of `forward_select()`, 1,000 of `beta_div_rarefied()`, 500 of each embedding, and 500 of
-each of the 16 of the last six rows. None differs. `MIECO_NATIVE_CALLS` and `MIECO_NATIVE_FNS` set how many and of which.
+`dirmult_lm()` and `rademu()`, 1,500 of `forward_select()`, 1,000 of `beta_div_rarefied()`, 500 of each embedding, and 2,000 of
+each of the 16 of the last six rows. None differs (one did: the class of an error that R marked as out of reach, fixed). `MIECO_NATIVE_CALLS` and `MIECO_NATIVE_FNS` set how many and of which.
 R 3.6.3 and 4.5.2 (in the C locale) too, with 100 random calls of each. `test_core` has 70 calls with R's numbers: Linux, with the
 sanitizers, Windows (Wine), Arm (QEMU). In Python, 52 fixtures.
 

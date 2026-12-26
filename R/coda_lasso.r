@@ -783,7 +783,7 @@ cl_zerosum <- function (L, y, Z, fold, K, binom, alpha, lambda, n_lambdas, lmr,
       hit <- any(out$maxit)
       if (out$n_fit < 1) {
         if (hit) stop_input('`max_iters` was reached at the first `lambda`.', arg = 'max_iters')
-        stop_mieco('The fit failed at the first `lambda`.') # nocov
+        stop_mieco('The fit failed at the first `lambda`.')
       }
       if (hit)
         warning(sprintf('`max_iters` was reached at lambda %d of %d; the path stops there.',
