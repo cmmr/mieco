@@ -1,12 +1,13 @@
-# alpha_power()'s closed forms as the C core runs them by name (native_call(),
-# R/native_call.r) against the R function: the same object, its attributes in the
-# same order, the same errors, warnings and messages (plans/core_call.md, "Parity is
-# the test"). What resamples a pilot is R's.
+# alpha_power() and permanova_power() as the C core runs them by name
+# (native_call(), R/native_call.r) against the R functions: the same object, its
+# attributes in the same order, the same errors, warnings and messages
+# (plans/core_call.md, "Parity is the test").
 
-expect_true('alpha_power' %in% native_functions())
-agree <- function (args, ..., info = NULL) {
+expect_true(all(c('alpha_power', 'permanova_power') %in% native_functions()))
+agree <- function (args, ..., info = NULL, fn = 'alpha_power') {
   more  <- list(...)
-  cases <- lapply(args, function (a) c(list('alpha_power'), a, more[setdiff(names(more), names(a))]))
+  if (is.null(names(args))) names(args) <- seq_along(args)
+  cases <- lapply(args, function (a) c(list(fn), a, more[setdiff(names(more), names(a))]))
   expect_identical(native_differ(cases), character(0), info = info)
 }
 
@@ -56,9 +57,8 @@ expect_identical(suppressMessages(native_call('alpha_power', x = some_values, gr
 bad <- list(null = NULL, na = NA, na_real = NA_real_, na_text = NA_character_, two = c(1, 2), none = integer(0), text = 'a', flag = TRUE, not = FALSE, half = 0.5, zero = 0, one = 1, whole = 7L, inf = Inf, minus = -1,
             list = list(1), factor = factor('a'), named = c(a = 0.5), auto = 'auto', formula = y ~ x, large = 3e9, date = as.Date('2024-01-01'))
 for (a in c('test', 'effect_size', 'sizes', 'power', 'alpha', 'analytic', 'n_draws', 'conf_level', 'seed', 'cpus')) {
-  # (With a pilot, `analytic = FALSE` is R's.)
   agree(lapply(bad, function (v) stats::setNames(list(v), a)), groups = 3, effect_size = 0.4, info = a)
-  agree(lapply(bad[setdiff(names(bad), if (a == 'analytic') 'not')], function (v) stats::setNames(list(v), a)), x = X, groups = 'two', data = meta, info = paste(a, 'pilot'))
+  agree(lapply(bad, function (v) stats::setNames(list(v), a)), x = X, groups = 'two', data = meta, info = paste(a, 'pilot'))
 }
 # Every name of a test, and of what is none.
 tests <- unique(c(ALPHA_TESTS$id, names(exact_names('ALPHA_TESTS')), substr(names(exact_names('ALPHA_TESTS')), 1L, 3L), names(exact_names('DIST_TESTS')), names(exact_names('DA_TESTS')), names(exact_names('COUNT_ORDS')),
@@ -66,11 +66,26 @@ tests <- unique(c(ALPHA_TESTS$id, names(exact_names('ALPHA_TESTS')), substr(name
 agree(lapply(stats::setNames(nm = tests), function (t) list(test = t)), effect_size = 0.5)
 
 
-# What only R can do =========================================================
+# Resampling =================================================================
 
-for (more in list(list(test = 'kruskal'), list(test = 'wilcoxon'), list(analytic = FALSE), list(analytic = FALSE, split = 'block'))) {
-  e <- call_outcome(do.call(native_call, c(list('alpha_power', x = X, groups = 'two', data = meta, n_draws = 5), more)))
-  expect_identical(e$error, c('mieco_not_native', 'mieco_error', 'error', 'condition'), info = names(more))
-  expect_identical(e$arg, names(more)[[1L]])
-}
-agree(list(draws = list(n_draws = 0), many = list(n_draws = 1e8), text = list(n_draws = 'a')), x = X, groups = 'two', data = meta, test = 'kruskal')
+draws <- list(
+  plain = list(), one = list(x = X[, 1L]), holed = list(x = holed), three = list(groups = 'three'), grid = list(sizes = c(2, 5, 11)), matrix = list(sizes = sized(5, 10, 6, 7)), columns = list(sizes = sized(5, 10, 6, 7, names = c('skin', 'gut'))), over = list(sizes = 13), few = list(sizes = 1),
+  lone = list(x = replace(X, 1:22, NA)), side = list(x = replace(X, seq(1L, 23L, 2L), NA)), tiny = list(x = X[1:4, ], data = meta[1:4, ]), flat = list(x = X * 0 + 1), seed = list(seed = 9, n_draws = 40), loose = list(alpha = 0.5, conf_level = 0.8), split = list(split = 'block'), split_sizes = list(split = 'block', sizes = 3),
+  each = list(groups = 'each'), power = list(power = 0.8), effect = list(effect_size = 1), none = list(x = NULL, effect_size = 1), default = list(n_draws = 1000L), zero = list(n_draws = 0), lots = list(n_draws = 1e8), text = list(n_draws = 'a') )
+for (test in c('kruskal', 'wilcoxon', 'ttest', 'lm')) agree(draws, x = X, groups = 'two', data = meta, test = test, analytic = FALSE, n_draws = 12, info = test)
+agree(list(kruskal = list(test = 'kruskal'), wilcoxon = list(test = 'wilcoxon'), auto = list(analytic = FALSE), auto_three = list(analytic = FALSE, groups = 'three')), x = X, groups = 'two', data = meta, n_draws = 20L)
+
+
+# permanova_power() ==========================================================
+
+Y  <- matrix((1:(6L * n) * 104729L) %% 97L, n, 6L, dimnames = list(rownames(X), NULL)) + 30 * (meta$two == 'gut')
+dm <- euclidean(Y)
+part <- factor(meta$three, levels = c('c', 'none', 'b', 'a'))
+agree(fn = 'permanova_power', list(
+  plain = list(), matrix = list(dm = as.matrix(dm)), base = list(dm = stats::dist(Y)), frame = list(dm = as.data.frame(as.matrix(dm))), bare = list(dm = `attr<-`(dm, 'Labels', NULL), groups = meta$two, data = NULL), three = list(groups = 'three'), factor = list(groups = part), logical = list(groups = meta$two == 'gut'),
+  values = list(groups = stats::setNames(rev(meta$two), rev(rownames(meta)))), gap = list(groups = 'gap'), same = list(groups = 'same'), each = list(groups = 'each'), number = list(groups = 1:n), date = list(groups = as.Date('2024-01-01') + rep(1:2, 12)), lost = list(groups = 'nothing'), no_groups = list(groups = NULL),
+  zero = list(dm = dm * 0), two = list(dm = as.matrix(dm)[1:2, 1:2], data = meta[1:2, ]), four = list(dm = as.matrix(dm)[1:4, 1:4], data = meta[1:4, ]), text = list(dm = 'a'), replace = list(replace = TRUE), replace_more = list(replace = TRUE, sizes = 30), over = list(sizes = 30), grid = list(sizes = c(2, 5, 11)), columns = list(sizes = sized(5, 10, 6, 7, names = c('skin', 'gut'))),
+  few = list(sizes = 1), seed = list(seed = 5L), low = list(permutations = 9), matrix_perms = list(permutations = matrix(1:n, 1L)), half = list(permutations = 9.5), split = list(split = 'block'), split_vector = list(split = meta$block, sizes = 3), split_gap = list(split = 'gap'), itself = list(split = 'two') ),
+  dm = dm, groups = 'two', data = meta, n_draws = 10, permutations = 19L, alpha = 0.2)
+for (a in c('sizes', 'n_draws', 'alpha', 'permutations', 'replace', 'conf_level', 'seed', 'cpus'))
+  agree(fn = 'permanova_power', lapply(bad, function (v) c(stats::setNames(list(v), a), list(n_draws = 5, permutations = 29)[setdiff(c('n_draws', 'permutations'), a)])), dm = dm, groups = 'two', data = meta, info = a)

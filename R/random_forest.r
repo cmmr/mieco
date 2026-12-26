@@ -506,7 +506,7 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
   # The folds.
   if (!is.null(fv)) {
     if (anyNA(fv)) stop_input('`folds` must not contain NAs.', arg = 'folds', class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in `folds`
-    ff <- if (is.factor(fv)) fv else factor(fv, levels = sort(unique(fv), method = 'radix'))
+    ff <- if (is.factor(fv)) fv else sorted_factor(fv)
     if (any(tabulate(as.integer(ff), nlevels(ff)) == 0))
       stop_input('Every fold in `folds` must have samples.', arg = 'folds')
     fold <- as.integer(ff)
@@ -522,7 +522,7 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
     if (!is.numeric(n_folds) || length(n_folds) != 1 || is.na(n_folds) ||
         n_folds < 0 || n_folds != floor(n_folds))
       stop_input('`n_folds` must be a whole number, at least 0.', arg = 'n_folds')
-    n_folds <- as.integer(n_folds)
+    n_folds <- as.integer(min(n_folds, .Machine$integer.max))
     if (n_folds == 1L) n_folds <- 0L
     if (n_folds > nk)
       stop_input(sprintf('`n_folds` (%d) must be at most the number of samples (%d).', n_folds, nk), arg = 'n_folds')
@@ -633,9 +633,9 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
   imp <- data.frame(
     feature          = feats,
     impurity         = imp_full,
-    impurity_cv_mean = if (is.null(imp_cv)) NA_real_ else rowMeans(imp_cv),
+    impurity_cv_mean = if (is.null(imp_cv)) NA_real_ else core_row_means(imp_cv),
     impurity_cv_sd   = if (is.null(imp_cv)) NA_real_ else
-                         sqrt(rowMeans((imp_cv - rowMeans(imp_cv))^2)),
+                         sqrt(core_row_means((imp_cv - core_row_means(imp_cv))^2)),
     stringsAsFactors = FALSE )
   if (imp_type != 'impurity') {
     pm <- .Call(C_rf_permutation, full$forest, x, rows, ycode, k, seed, cpus)
@@ -708,10 +708,10 @@ rf_settings <- function (env, p, cls, classes) {
   whole <- function (v, arg, lo) {
     if (!is.numeric(v) || length(v) != 1 || is.na(v) || v < lo || v != floor(v) || !is.finite(v))
       stop_input('`', arg, '` must be a whole number, at least ', lo, '.', arg = arg)
-    as.integer(v)
+    as.integer(min(v, .Machine$integer.max))
   }
 
-  n_trees <- whole(env$n_trees, 'n_trees', 1)
+  n_trees <- at_most(whole(env$n_trees, 'n_trees', 1), 'n_trees')
   min_samples_split <- whole(env$min_samples_split, 'min_samples_split', 2)
   max_depth <- if (is.null(env$max_depth)) NA_integer_ else whole(env$max_depth, 'max_depth', 1)
 
@@ -740,7 +740,7 @@ rf_settings <- function (env, p, cls, classes) {
     if (v != floor(v))
       stop_input('`max_features` must be a whole number (a count), or a fraction below 1.', arg = 'max_features')
     if (v > p)
-      stop_input(sprintf('`max_features` (%d) must be at most the number of features (%d).', as.integer(v), p), arg = 'max_features')
+      stop_input(sprintf('`max_features` (%d) must be at most the number of features (%d).', as.integer(min(v, .Machine$integer.max)), p), arg = 'max_features')
     as.integer(v)
   }, 1L)
 
@@ -748,7 +748,7 @@ rf_settings <- function (env, p, cls, classes) {
   if (!is.numeric(msl) || length(msl) == 0 || anyNA(msl) || any(msl < 1) ||
       any(msl != floor(msl)) || any(!is.finite(msl)))
     stop_input('`min_samples_leaf` must be whole numbers, at least 1.', arg = 'min_samples_leaf')
-  msl <- as.integer(msl)
+  msl <- as.integer(pmin(msl, .Machine$integer.max))
 
   grid <- expand.grid(
     max_features = unique(mf_count), min_samples_leaf = unique(msl),
@@ -797,7 +797,7 @@ rf_settings <- function (env, p, cls, classes) {
   # max_samples
   ms <- env$max_samples
   if (!is.null(ms)) {
-    if (!is.numeric(ms) || length(ms) != 1 || is.na(ms) || !is.finite(ms) || ms <= 0 ||
+    if (!is.numeric(ms) || length(ms) != 1 || is.na(ms) || ms > .Machine$integer.max || ms <= 0 ||
         (ms >= 1 && ms != floor(ms)))
       stop_input('`max_samples` must be a count, or a fraction below 1.', arg = 'max_samples')
     ms <- if (ms >= 1) c(1, ms) else c(2, ms)
@@ -1110,7 +1110,7 @@ rf_oob <- function (fr, x, rows, y, k, cpus) {
   }
   else {
     pred  <- as.vector(v)
-    err   <- if (any(ok)) mean((pred[ok] - y[ok])^2) else NA_real_
+    err   <- if (any(ok)) core_mean((pred[ok] - y[ok])^2) else NA_real_
     score <- if (any(ok)) rf_r2(y[ok], pred[ok]) else NA_real_
   }
   list(value = v, n_trees = pr$n_trees, pred = pred, error = err, score = score)
@@ -1119,8 +1119,8 @@ rf_oob <- function (fr, x, rows, y, k, cpus) {
 
 # sklearn's r2_score(): 1 - SS_res / SS_tot.
 rf_r2 <- function (obs, pred) {
-  ss_tot <- sum((obs - mean(obs))^2)
-  ss_res <- sum((obs - pred)^2)
+  ss_tot <- core_sum((obs - core_mean(obs))^2)
+  ss_res <- core_sum((obs - pred)^2)
   if (ss_tot == 0) return (if (ss_res == 0) 1 else 0)
   1 - ss_res / ss_tot
 }
@@ -1151,10 +1151,12 @@ rf_summaries <- function (cls, classes, yv, ycode, cvv, fold, n_folds, oob, sam_
     use_pred <- if (has_cv) pred_cv else oob_pred
     ok <- !is.na(use_pred)
 
+    # (By number: an ordered factor doesn't compare with a plain one.)
+    obs      <- as.integer(yv)
     acc_fold <- if (has_cv) vapply(seq_len(n_folds), function (f)
-      mean(pred_cv[fold == f] == yv[fold == f]), 0) else NA_real_
-    acc  <- if (has_cv) mean(pred_cv == yv) else NA_real_
-    bacc <- if (has_cv) mean(vapply(classes, function (c) mean(pred_cv[yv == c] == c), 0)) else NA_real_
+      mean(cv_code[fold == f] == obs[fold == f]), 0) else NA_real_
+    acc  <- if (has_cv) mean(cv_code == obs) else NA_real_
+    bacc <- if (has_cv) core_mean(vapply(seq_len(k), function (c) mean(cv_code[obs == c] == c), 0)) else NA_real_
     base <- max(tabulate(as.integer(yv), k)) / nk
 
     roc  <- rf_roc(ycode[ok], use_p[ok, , drop = FALSE], classes)
@@ -1166,8 +1168,8 @@ rf_summaries <- function (cls, classes, yv, ycode, cvv, fold, n_folds, oob, sam_
 
     perf <- c(
       accuracy           = acc,
-      accuracy_fold_mean = if (has_cv) mean(acc_fold) else NA_real_,
-      accuracy_fold_sd   = if (has_cv) sqrt(mean((acc_fold - mean(acc_fold))^2)) else NA_real_,
+      accuracy_fold_mean = if (has_cv) core_mean(acc_fold) else NA_real_,
+      accuracy_fold_sd   = if (has_cv) sqrt(core_mean((acc_fold - core_mean(acc_fold))^2)) else NA_real_,
       balanced_accuracy  = bacc,
       baseline_accuracy  = base,
       accuracy_ratio     = acc / base )
@@ -1193,13 +1195,13 @@ rf_summaries <- function (cls, classes, yv, ycode, cvv, fold, n_folds, oob, sam_
     fold = if (has_cv) fold else NA_integer_, oob_predicted = oob$pred,
     stringsAsFactors = FALSE )
   mse_fold <- if (has_cv) vapply(seq_len(n_folds), function (f)
-    mean((pred_cv[fold == f] - yv[fold == f])^2), 0) else NA_real_
+    core_mean((pred_cv[fold == f] - yv[fold == f])^2), 0) else NA_real_
   lr <- if (has_cv) rf_linregress(yv, pred_cv) else c(NA_real_, NA_real_, NA_real_)
   perf <- c(
-    mse           = if (has_cv) mean((pred_cv - yv)^2) else NA_real_,
+    mse           = if (has_cv) core_mean((pred_cv - yv)^2) else NA_real_,
     r_squared     = if (has_cv) rf_r2(yv, pred_cv) else NA_real_,
-    mse_fold_mean = if (has_cv) mean(mse_fold) else NA_real_,
-    mse_fold_sd   = if (has_cv) sqrt(mean((mse_fold - mean(mse_fold))^2)) else NA_real_,
+    mse_fold_mean = if (has_cv) core_mean(mse_fold) else NA_real_,
+    mse_fold_sd   = if (has_cv) sqrt(core_mean((mse_fold - core_mean(mse_fold))^2)) else NA_real_,
     slope         = lr[[1]],
     intercept     = lr[[2]],
     r             = lr[[3]],
@@ -1210,8 +1212,8 @@ rf_summaries <- function (cls, classes, yv, ycode, cvv, fold, n_folds, oob, sam_
 
 # scipy.stats.linregress(observed, predicted): slope, intercept, r.
 rf_linregress <- function (x, y) {
-  mx <- mean(x); my <- mean(y)
-  ssxm <- mean((x - mx)^2); ssym <- mean((y - my)^2); ssxym <- mean((x - mx) * (y - my))
+  mx <- core_mean(x); my <- core_mean(y)
+  ssxm <- core_mean((x - mx)^2); ssym <- core_mean((y - my)^2); ssxym <- core_mean((x - mx) * (y - my))
   slope <- if (ssxm == 0) NA_real_ else ssxym / ssxm
   r <- if (ssxm == 0 || ssym == 0) 0 else max(-1, min(1, ssxym / sqrt(ssxm * ssym)))
   c(slope, my - slope * mx, r)
@@ -1244,7 +1246,7 @@ rf_roc_curve <- function (truth, score) {
 # The trapezoid rule, as sklearn's auc().
 rf_auc <- function (x, y) {
   if (length(x) < 2 || anyNA(x) || anyNA(y)) return (NA_real_)
-  sum(diff(x) * (y[-1] + y[-length(y)]) / 2)
+  core_sum(diff(x) * (y[-1] + y[-length(y)]) / 2)
 }
 
 
@@ -1327,7 +1329,7 @@ rf_pr_curve <- function (truth, score) {
 # the lowest threshold). NA without positives.
 rf_ap <- function (recall, precision) {
   if (anyNA(recall)) return (NA_real_)
-  max(0, sum(rev(diff(recall) * precision[-1])))
+  max(0, core_sum(rev(diff(recall) * precision[-1])))
 }
 
 
@@ -1351,11 +1353,11 @@ rf_pr <- function (ycode, probs, classes) {
   curves <- lapply(seq_len(k), function (c) rf_pr_curve(bin[, c], probs[, c]))
   names(curves) <- classes
   aps  <- vapply(curves, function (r) rf_ap(r$recall, r$precision), 0)
-  prev <- stats::setNames(colMeans(bin), classes)
+  prev <- stats::setNames(core_col_means(bin), classes)
   if (k > 2) {
     micro  <- rf_pr_curve(as.vector(t(bin)), as.vector(t(probs)))
     curves <- c(curves, list(micro = micro))
-    aps    <- c(aps, micro = rf_ap(micro$recall, micro$precision), macro = mean(aps))
+    aps    <- c(aps, micro = rf_ap(micro$recall, micro$precision), macro = core_mean(aps))
     prev   <- c(prev, micro = 1 / k)
   }
   else {

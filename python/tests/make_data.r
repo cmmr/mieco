@@ -464,6 +464,78 @@ eco('hill_standardize-incidence',       'hill_standardize', '--n_bootstraps', '0
 
 
 #------------------------------------------------------------------------------
+# Dirichlet-multinomial models, radEmu, and the wrappers that run a method by name;
+# forward selection, power by resampling, and distances of rarefied tables.
+#------------------------------------------------------------------------------
+model('dirmult_ttest',       'dirmult_ttest', '--groups', 'two', '--n_draws', '9')
+model('dirmult_ttest-scale', 'dirmult_ttest', '--groups', 'three', '--contrast', 'c', 'b', '--scale_sd', '0.5', '--n_draws', '9', '--split', 'day', '--alpha', '0.5')
+model('dirmult_lm',          'dirmult_lm',    '--formula', '~ dose + three', '--n_draws', '9', '--seed', '3')
+model('dirmult_lm-load',     'dirmult_lm',    '--groups', 'two', '--n_draws', '9', '--load', 'dose', '--load_sd', '0.3', '--se_type', 'hc0')
+model('dirmult_lm-random',   'dirmult_lm',    '--formula', '~ two + (1 | three)', '--n_draws', '9', '--scale_model', 'tss')
+few <- reads[, 5:12] + 1L; few[1:9, 2L] <- 0L
+table_file(few, 'few.tsv')
+few_model <- function (name, fn, ...) result(name, fn, '--counts', 'few.tsv', '--data', 'cohort.tsv', ...)
+few_model('rademu',          'rademu',  '--groups', 'two')
+few_model('rademu-some',     'rademu',  '--formula', '~ day + two', '--score_tests', 'day', '--subjects', 'three')
+few_model('rademu-split',    'rademu',  '--groups', 'two', '--split', 'day', '--score_tests', 'false')
+few_model('da_test-given',   'da_test', '--test', 'limma', '--groups', 'two', '--given', 'day', '--norm', 'clr')
+few_model('da_test-formula', 'da_test', '--test', 'da_ttest', '--formula', '~ two', '--split', 'day')
+result('alpha_test-given',   'alpha_test', '--x', 'metrics.tsv', '--data', 'cohort.tsv', '--test', 'lm', '--groups', 'three', '--given', 'day')
+result('alpha_power-draws',  'alpha_power', '--x', 'metrics.tsv', '--data', 'cohort.tsv', '--groups', 'two', '--test', 'wilcoxon', '--n_draws', '20')
+result('alpha_power-kruskal', 'alpha_power', '--x', 'metrics.tsv', '--data', 'cohort.tsv', '--groups', 'three', '--test', 'kruskal', '--n_draws', '20', '--sizes', '4', '7')
+result('few-bray',           'bray', '--counts', 'few.tsv')
+result('permanova_power',    'permanova_power', '--dm', 'few-bray.moxi', '--data', 'cohort.tsv', '--groups', 'two', '--n_draws', '9', '--permutations', '29', '--sizes', '5', '9')
+result('forward_select',     'forward_select', '--x', 'few.tsv', '--samples', 'rows', '--data', 'cohort.tsv', '--norm', 'hellinger', '--permutations', '19', '--alpha', '1')
+result('forward_select-dist', 'forward_select', '--x', 'few-bray.moxi', '--data', 'cohort.tsv', '--formula', '~ two + dose + Condition(day)', '--permutations', '19', '--alpha', '1')
+result('beta_div_rarefied',  'beta_div_rarefied', '--counts', 'counts.tsv', '--metric', 'bray', '--times', '5', '--sd', 'true', '--clust', 'average')
+result('beta_div_rarefied-medoid', 'beta_div_rarefied', '--counts', 'counts.tsv', '--metric', 'weighted_unifrac', '--tree', 'tree.nwk', '--times', '5', '--average', 'medoid', '--depth', '40')
+
+
+# Embeddings of distances.
+embed <- function (name, fn, ...) result(name, fn, '--dm', 'few-bray.moxi', ...)
+embed('tsne',                 'tsne',          '--max_iters', '40')
+embed('tsne-hut',             'tsne',          '--max_iters', '40', '--gradient', 'barnes_hut', '--init', 'random', '--seed', '4')
+embed('umap',                 'umap',          '--n_epochs', '20')
+embed('umap-pcoa',            'umap',          '--n_epochs', '20', '--init', 'pcoa', '--n_neighbors', '6', '--split', 'day', '--data', 'cohort.tsv')
+embed('largevis',             'largevis',      '--n_epochs', '20')
+embed('pacmap',               'pacmap',        '--n_iters', '20', '20', '40')
+embed('phate',                'phate')
+embed('phate-t',              'phate',         '--t', '4', '--gamma', '0', '--n_axes', '3')
+embed('diffusion_map',        'diffusion_map')
+embed('diffusion_map-kernel', 'diffusion_map', '--kernel', 'adaptive', '--t', '2')
+embed('isomap',               'isomap',        '--n_neighbors', '4')
+embed('isomap-radius',        'isomap',        '--radius', '0.5')
+embed('dist_ord-mds',         'dist_ord',      '--method', 'mds')
+embed('dist_ord-dbrda',       'dist_ord',      '--method', 'dbrda', '--formula', '~ two + dose', '--data', 'cohort.tsv', '--split', 'day')
+few_model('count_ord-pca',    'count_ord',     '--method', 'pca', '--norm', 'clr', '--split', 'day')
+few_model('count_ord-rda',    'count_ord',     '--method', 'rda', '--formula', '~ two + dose')
+
+
+# Discriminant analysis, community types and source tracking.
+table_file(reads[, 1:6] + 1L, 'first.tsv')
+result('lda',                 'lda',           '--counts', 'first.tsv', '--data', 'cohort.tsv', '--groups', 'three', '--norm', 'log')
+few_model('plsda',            'plsda',         '--groups', 'three', '--norm', 'clr', '--split', 'day')
+few_model('oplsda',           'oplsda',        '--groups', 'two', '--n_orthogonal', '2')
+few_model('splsda',           'splsda',        '--groups', 'three', '--n_features', '5', '3')
+few_model('splsda_tune',      'splsda_tune',   '--groups', 'two', '--n_features', '2', '5', '--n_repeats', '3', '--prediction', 'centroids')
+blocks <- c('--counts', 'few=few.tsv', 'first=first.tsv', '--data', 'cohort.tsv', '--groups', 'two')
+result('diablo',              'diablo',        blocks, '--n_features', '4', '--design', 'full')
+result('diablo_tune',         'diablo_tune',   blocks, '--n_features', '2', '4', '--n_repeats', '1', '--n_folds', '3')
+result('dmm',                 'dmm',           '--counts', 'few.tsv', '--n_types', '1', '2', '--max_iters', '100')
+result('enterotype',          'enterotype',    '--x', 'few-bray.moxi', '--counts', 'few.tsv', '--n_types', '2', '3')
+table_file(mieco::valencia_centroids[c(1, 3, 8), 1:12], 'centroids.tsv')
+table_file(structure(reads[, 1:6], dimnames = list(rownames(reads), colnames(mieco::valencia_centroids)[c(1:5, 30)])), 'vaginal.tsv')
+result('valencia',            'valencia',      '--counts', 'vaginal.tsv', '--centroids', 'centroids.tsv')
+few_model('sourcetracker',    'sourcetracker', '--sources', 'three', '--loo', 'true', '--depth', '30', '--n_restarts', '3', '--n_burnin', '10', '--features', 'true')
+result('random_forest',       'random_forest', '--counts', 'few.tsv', '--data', 'cohort.tsv', '--y', 'three', '--n_trees', '5', '--max_features', '2', '4', '--importance', 'both')
+result('random_forest-split', 'random_forest', '--counts', 'few.tsv', '--data', 'cohort.tsv', '--y', 'dose', '--n_trees', '5', '--split', 'day', '--n_folds', '2')
+result('elastic_net',         'elastic_net',   '--counts', 'few.tsv', '--data', 'cohort.tsv', '--y', 'two', '--n_lambdas', '5', '--n_folds', '3', '--given', 'day', 'three')
+result('coda_lasso',          'coda_lasso',    '--counts', 'few.tsv', '--data', 'cohort.tsv', '--y', 'dose', '--n_lambdas', '5', '--n_folds', '3', '--given', 'day', 'three')
+result('coda_lasso_pairwise', 'coda_lasso_pairwise', '--counts', 'few.tsv', '--data', 'cohort.tsv', '--y', 'two', '--n_lambdas', '5', '--n_folds', '3')
+few_model('feast',            'feast',         '--sources', 'gap', '--depth', '20', '--split', 'day')
+
+
+#------------------------------------------------------------------------------
 # Results of other shapes: a table of counts, a matrix with attributes, data
 # frames and lists.
 #------------------------------------------------------------------------------

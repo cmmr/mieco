@@ -29,6 +29,8 @@ mi_node *mi_axis_names(const char *prefix, int k);
 mi_node *mi_ord_new(const char *method, const double *x, int n, int k, const mi_node *rows, const mi_node *cols,
                     const double *eig, const double *prop);
 void     mi_ord_end(const mi_frame_t *f, mi_node *x, const char *from, const char *norm);
+// The same of a result with other kinds than "ord" too (they end with NULL).
+void     mi_ord_end_as(const mi_frame_t *f, mi_node *x, const char *const *kind, const char *from, const char *norm);
 
 // mieco_title(): the title of a mieco result, unless it is a default one.
 const char *mi_own_title(const mi_node *x);
@@ -79,6 +81,17 @@ const mi_node *mi_dist_labels(const mi_distances_t *d);
 typedef struct { int n, m; double *points, *eig, trace, constant; const mi_node *labels; } mi_pcoa_t;
 void     mi_pcoa_read(const mi_frame_t *f, const char *arg, int k, int correction, mi_pcoa_t *out);
 
+// smacof_solve() (R/nmds.r) of n samples' distances in k dimensions, from `init` (n x k)
+// or, NULL, their PCoA, and `starts` random ones: the best into `points`.
+typedef struct {
+  int           starts, maxit, seed, cpus, metric, primary, relax;
+  double        tol;
+  const double *init;
+  double       *points, stress;
+  int           converged, iters, best, n_best;
+} mi_smacof_t;
+void     mi_smacof(const double *dm, int n, int k, mi_smacof_t *s);
+
 //======================================================
 // Tests by permutation (R/mieco_test.r, R/design.r), for a test of an
 // ordination: short for what dist_tests.h has.
@@ -112,6 +125,10 @@ mi_node *mi_test_new(const mi_frame_t *f, const mi_perm_test_t *t);
 // or NULL when it has no such part.
 //======================================================
 const mi_node *mi_result_table(const mi_node *fit, const char *part);
+const mi_node *mi_source_table(const mi_node *x, const char *part);   // (call_source.c)
+const mi_node *mi_forest_table(const mi_node *x, const char *part);   // (call_forest.c)
+// id_frame(): a matrix as a data frame, its rows' names (or numbers) first, as the column `id`.
+mi_node       *mi_id_frame(const mi_node *m, const char *id);
 const mi_node *mi_dysbiosis_table(const mi_node *fit);   // (call_longitudinal.c)
 
 #endif

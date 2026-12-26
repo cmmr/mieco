@@ -70,3 +70,27 @@ for (fn in names(sizes)) {
   # About half of them give a result.
   expect_true(min(kinds) > 0.25 * sum(kinds), info = paste(fn, paste(kinds, collapse = ' ')))
 }
+
+
+# forward_select(): random candidates, of which some count.
+random_forward <- function () {
+  a <- random_call('varpart')
+  a <- c(list('forward_select'), a[names(a) %in% c('x', 'data', 'margin', 'norm', 'pseudocount', 'seed')])
+  if (is.null(a$data)) return (a)
+  if (is.matrix(a$x) && is.null(a$margin) && nrow(a$x) == nrow(a$data) && runif(1) < 0.6) a$x[, 1L] <- a$x[, 1L] + round(9 * (a$data$g %in% 'a') + 20 * pmax(a$data$lon, 0, na.rm = TRUE))
+  if (runif(1) < 0.7) a$formula <- one(list(~ g + lon + ph, ~ ph + temp + g + h + wet, ~ g * lon + ph, '~ g + lon', ~ lon + g + Condition(ph), ~ twice + ph + g, ~ poly(lon, 2) + g + temp, ~ wet, ~ nothing, ~ g:h + lon))
+  if (inherits(a$formula, 'formula')) environment(a$formula) <- globalenv()
+  a$permutations <- one(list(0, 19L, 49L, 99))
+  if (runif(1) < 0.6) a$alpha <- pick(c(0.2, 0.5, 1))
+  if (runif(1) < 0.3) a$global_test <- FALSE
+  if (runif(1) < 0.2) a$max_vars <- pick(1:3)
+  if (runif(1) < 0.2) a$strata <- pick(c('wet', 'h'))
+  a
+}
+kinds <- 0L
+for (batch in 1:15) {
+  cases <- lapply(stats::setNames(nm = 1:100), function (i) random_forward())
+  expect_identical(native_differ(cases), character(0), info = paste('forward_select', batch))
+  for (case in cases[1:20]) kinds <- kinds + is.null(call_outcome(do.call(case[[1L]], case[-1L], quote = TRUE))$error)
+}
+expect_true(kinds > 100L, info = paste(kinds, 'results of 300'))

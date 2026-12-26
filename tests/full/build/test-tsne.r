@@ -501,7 +501,7 @@
   expect_error(tsne(d60, n_axes = NA),       '`n_axes` must be a whole number')
   expect_error(tsne(d60, n_axes = 'a'),      '`n_axes` must be a whole number')
   expect_error(tsne(d60, n_axes = 1:2),      '`n_axes` must be a whole number')
-  expect_error(tsne(d60, n_axes = 1e10),     '`n_axes` is too large')
+  expect_error(tsne(d60, n_axes = 1e10),     '`n_axes` must be at most')
   expect_error(tsne(d60, perplexity = 0.5), '`perplexity` must be a number of at least 1')
   expect_error(tsne(d60, perplexity = -1),  '`perplexity` must be a number of at least 1')
   expect_error(tsne(d60, perplexity = NA),  '`perplexity` must be a number of at least 1')

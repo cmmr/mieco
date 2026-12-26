@@ -297,7 +297,7 @@ valencia <- function (
     cst         = factor(cst_of, levels = levels(cst)),
     score_mean  = vapply(seq_len(K), function (k) {
       s <- score[which(best == k)]
-      if (length(s)) mean(s) else NA_real_ }, 0),
+      if (length(s)) core_mean(s) else NA_real_ }, 0),
     reference_score_mean = ref$mean,
     reference_score_sd   = ref$sd )
   rownames(types) <- NULL

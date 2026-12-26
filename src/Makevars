@@ -205,6 +205,7 @@ OBJECTS = \
   core/call_beta.o \
   core/call_clme.o \
   core/call_clust.o \
+  core/call_community.o \
   core/call_core.o \
   core/call_corncob.o \
   core/call_cross.o \
@@ -212,11 +213,17 @@ OBJECTS = \
   core/call_da_tests.o \
   core/call_decontam.o \
   core/call_deseq2.o \
+  core/call_diablo.o \
+  core/call_dirmult.o \
+  core/call_discrim.o \
   core/call_dist_tests.o \
   core/call_ecology.o \
   core/call_edger.o \
+  core/call_embed.o \
   core/call_envfit.o \
   core/call_fastancom.o \
+  core/call_forest.o \
+  core/call_lasso.o \
   core/call_lefse.o \
   core/call_letters.o \
   core/call_limma.o \
@@ -237,11 +244,14 @@ OBJECTS = \
   core/call_plot.o \
   core/call_power.o \
   core/call_prc.o \
+  core/call_rademu.o \
   core/call_ratios.o \
+  core/call_source.o \
   core/call_tables.o \
   core/call_text.o \
   core/call_trees.o \
   core/call_varpart.o \
+  core/call_wrappers.o \
   core/capda.o \
   core/cca.o \
   core/clust.o \

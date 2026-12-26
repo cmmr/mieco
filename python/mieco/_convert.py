@@ -93,7 +93,7 @@ def typed(x, type):
     numbers take the type that the argument has, as on the command line.
     """
     out = node(x)
-    if type == "number" and out.type == "integer" and not out.attrs:
+    if type in ("number", "list") and out.type == "integer" and not out.attrs:
         return vector_node(np.ma.MaskedArray(out.values, out.values == NA_INT).astype(np.float64))
     if type == "integer" and out.type == "double" and not out.attrs:
         v = out.values

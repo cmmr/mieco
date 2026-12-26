@@ -46,8 +46,7 @@ def test_letters_of_p_values_and_of_results():
     assert e.value.arg == "x"
 
 
-def test_a_pilot_is_not_resampled():
+def test_power():
     assert mieco.alpha_power(effect_size=0.5, power=0.8).attrs["size_required"] == 64
-    with pytest.raises(mieco.NotNativeError) as e:
-        mieco.alpha_power(X[:, 0].astype(float), TWO, test="wilcoxon")
-    assert e.value.arg == "test"
+    drawn = mieco.alpha_power(X[:, 0].astype(float), TWO, test="wilcoxon", n_draws=5)
+    assert drawn.attrs["n_draws"] == 5

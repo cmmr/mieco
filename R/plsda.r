@@ -246,9 +246,7 @@ plsda <- function (
   if (ng < 2)
     stop_input('`groups` must have at least two different values.', arg = 'groups')
 
-  y <- outer(as.integer(grp), seq_len(ng), '==') + 0
-  y <- sweep(y, 2L, colMeans(y))
-  if (scale) y <- sweep(y, 2L, sqrt(colSums(y^2) / (n - 1)), '/')
+  y <- splsda_dummy(grp, scale)$y
 
   k_max <- min(k, n - 1L, p)
 
@@ -265,16 +263,11 @@ plsda <- function (
   axes <- if (kk > 0) paste0('PLSDA', seq_len(kk)) else NULL
 
 
-  # VIP for the first a components, a = 1..kk: each component weighted by
-  # the sum of squares of Y it explains, |t|^2 |q|^2.
   w   <- res$weights
-  ssy <- colSums(res$scores^2) * colSums(res$y_loadings^2)
-  num <- w^2 * rep(ssy, each = p)
-  for (a in seq_len(kk)[-1]) num[, a] <- num[, a - 1L] + num[, a]
-  vip <- sqrt(p * sweep(num, 2L, cumsum(ssy), '/'))
+  vip <- pls_vip(res$scores, res$y_loadings, w)
 
   # The mean score of each group.
-  centroids <- rowsum(res$scores, grp, reorder = TRUE) / as.vector(table(grp))
+  centroids <- core_group_means(res$scores, grp)
 
   feat <- list(dn[[2]], axes)
   dimnames(res$loadings)   <- feat
@@ -298,4 +291,15 @@ plsda <- function (
     groups     = grp,
     centroids  = centroids,
     stamp_norm = NORM_NAMES[[norm + 1L]] )
+}
+
+
+# VIP for the first a components, a = 1..k: each component weighted by the sum
+# of squares of Y it explains, |t|^2 |q|^2.
+pls_vip <- function (scores, y_loadings, w) {
+  p   <- nrow(w)
+  ssy <- core_col_sums(scores^2) * core_col_sums(y_loadings^2)
+  num <- w^2 * rep(ssy, each = p)
+  for (a in seq_len(ncol(w))[-1]) num[, a] <- num[, a - 1L] + num[, a]
+  sqrt(p * sweep(num, 2L, core_cumsum(ssy), '/'))
 }
