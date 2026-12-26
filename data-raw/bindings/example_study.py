@@ -16,6 +16,7 @@ text in ``galaxy/test-data/`` (``counts.tsv``, ``metadata.tsv``, ``tree.nwk``,
 import math
 import os
 import random
+import shutil
 from pathlib import Path
 
 os.environ["SOURCE_DATE_EPOCH"] = "1766707200"  # 2025-12-26
@@ -139,6 +140,8 @@ def main():
     table(taxonomy, "taxonomy.tsv", "feature")
     (out / "tree.nwk").write_text(tree + "\n", encoding="utf-8", newline="\n")
     study.save(out / "study.biom")
+    for name in ("counts.tsv", "metadata.tsv"):  # the recipe's test
+        shutil.copy(out / name, ROOT / "conda/mieco-split" / name)
     print(study)
 
 
