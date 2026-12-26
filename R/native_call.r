@@ -23,6 +23,7 @@ native_call <- function (fn, ...) {
   args   <- native_data(fn, args)
   left   <- native_left(fn, args)
   if (!is.null(left)) args[left$arg] <- list(left$value)
+  formula_env <- if (inherits(args[['formula']], 'formula')) environment(args[['formula']])
   method <- native_method(fn, args[['metric']])
   takes  <- if (method %in% native_functions()) native_call('.args', name = method)$name
   has    <- function (arg) arg %in% takes && !is.null(args[[arg]])
@@ -279,8 +280,12 @@ native_text <- function (x) {
 
 native_language <- function (text) str2lang(text)
 
+# (Its environment is that of the argument `formula`, when that is a formula,
+# as the R functions have it: in the frame of native_call(), which called.)
 native_formula <- function (text) {
-  x <- str2lang(text)
-  attr(x, '.Environment') <- globalenv()
+  x   <- str2lang(text)
+  env <- NULL
+  for (i in rev(seq_len(sys.nframe()))) if (!is.null(env <- get0('formula_env', envir = sys.frame(i), inherits = FALSE))) break
+  attributes(x) <- list(class = 'formula', .Environment = if (is.null(env)) globalenv() else env)
   x
 }

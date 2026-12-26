@@ -406,7 +406,7 @@
   expect_true(all(is.na(f0$p_adjusted)) && is.na(f0$threshold))
   f1 <- mieco:::deseq2_filter(c(0.01, 0.2, rep(NA, 98)), c(5, 6, rep(0, 98)), 0.1, 'BH')
   expect_identical(f1$theta, 0.98)
-  expect_null(mieco:::deseq2_parametric(c(1, 1e-6, 1e-6, 1e6), 1:4))
+  expect_identical(mieco:::deseq2_step(0L, c(1, 1e-6, 1e-6, 1e6), as.double(1:4), rep(FALSE, 4), FALSE)$status, 1L)
   cs <- deseq2(ref$c_counts, ~ g, ref$c_meta, shrink = 'apeglm', cpus = 1L)
   expect_true(all(is.finite(cs$log2_fc_shrunk[cs$feature %in% names(which(attr(cs, 'refitted')))])))
   Kc <- ref$a_counts; Kc[, 1] <- 0

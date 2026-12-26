@@ -4510,3 +4510,11 @@
     package as `dm` stopped when they were to split it, or to leave out samples with
     missing metadata.
   * `ord_biplot()` stopped for a `pcoa()` result whose axes had lost their names.
+* The steps of `deseq2()` and `deseq2_lrt()` between the fits (the dispersions'
+  trend and prior, independent filtering, the scale of the shrinkage's prior),
+  and the matrix products and sums of `edger()`, `edger_lrt()`, `limma()` and
+  `limma_voom()`, are now mieco's own, the same on every platform. With 3 or fewer
+  residual degrees of freedom, the prior variance of `deseq2()`'s log dispersions
+  is solved to all digits, where a search used to end within 1e-7 of it, in
+  half the time: statistics and p-values change by less than 1e-6 of
+  themselves. Everything else changes in the last digits, if at all.

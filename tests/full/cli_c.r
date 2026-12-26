@@ -272,7 +272,8 @@ cli_cases <- function () {
                      setdiff(native_functions(), c('da_wilcoxon', 'da_ttest', 'alpha_cor', 'pairwise_letters', 'alpha_power',
                        'normalize', 'rarefy', 'qmp_scale', 'qmp_rarefy', 'count_rollup', 'filter_features', 'percentile_norm', 'alr', 'ilr', 'philr',
                        'replace_zeros', 'replace_zeros_mult', 'replace_zeros_czm', 'replace_zeros_gbm', 'replace_zeros_sq', 'replace_zeros_bl',
-                       'ca', 'capda', 'capscale', 'cca', 'coinertia', 'dbrda', 'dca', 'dpcoa', 'mds', 'nmds', 'ord_biplot', 'pca', 'pcoa', 'procrustes', 'procrustes_test', 'rda')))
+                       'ca', 'capda', 'capscale', 'cca', 'coinertia', 'dbrda', 'dca', 'dpcoa', 'mds', 'nmds', 'ord_biplot', 'pca', 'pcoa', 'procrustes', 'procrustes_test', 'rda',
+                       'deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'edger_exact', 'limma', 'limma_voom')))
   tree_fns <- Filter(function (fn) 'tree' %in% names(cli_specs(fn)), c_fns)
 
   # Every function: its table, its result file and its record.

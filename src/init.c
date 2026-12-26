@@ -117,6 +117,7 @@ extern SEXP C_deseq2_shrink(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP
 extern SEXP C_deseq2_iterate_sf(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_deseq2_sample_totals(SEXP, SEXP);
 extern SEXP C_deseq2_cr(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_deseq2_steps(SEXP, SEXP);
 extern SEXP C_deseq2_fit(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_deseq2_gene(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_lowess(SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -408,6 +409,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_deseq2_iterate_sf", (DL_FUNC) &C_deseq2_iterate_sf, 6},
   {"C_deseq2_sample_totals", (DL_FUNC) &C_deseq2_sample_totals, 2},
   {"C_deseq2_cr", (DL_FUNC) &C_deseq2_cr, 6},
+  {"C_deseq2_steps", (DL_FUNC) &C_deseq2_steps, 2},
   {"C_deseq2_fit",  (DL_FUNC) &C_deseq2_fit, 12},
   {"C_deseq2_gene", (DL_FUNC) &C_deseq2_gene, 6},
   {"C_lowess",      (DL_FUNC) &C_lowess, 5},

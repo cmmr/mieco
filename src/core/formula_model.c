@@ -142,6 +142,7 @@ static int fail_read (const char *text, const mi_node *data, const char *msg, mi
 
 int mi_formula_read (const char *text, const mi_node *data, const char *msg, mi_formula_t *f, mi_formula_err_t *err) {
   int status;
+  if (!text) return mi_formula_fail(err, MI_F_PARSE, "formula", msg);
   if (!strchr(text, '~')) {
     if (mi_data_column(data, text)) {
       memset(f, 0, sizeof(*f));

@@ -44,6 +44,8 @@ int mi_is_atomic(const mi_node *x);
 // `margin` 2 the columns) of a matrix, x[at, , drop = FALSE].
 mi_node *mi_take(const mi_node *x, const int *at, int n);
 mi_node *mi_take_rows(const mi_node *x, const int *at, int n, int margin);
+// The rows `at` of a data frame, numbered, or named `names`.
+mi_node *mi_take_frame(const mi_node *x, const int *at, int n, const char *const *names);
 
 // is.na(x[[k]]).
 int mi_is_missing(const mi_node *x, size_t k);

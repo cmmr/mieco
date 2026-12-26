@@ -426,12 +426,22 @@ static void drop_features (const split_t *s, mi_frame_t *sub, int l) {
 }
 
 // split_da_reasons(): why a row has no p-value.
-static mi_node *own_reasons (const mi_node *tb) {
-  int            n   = mi_df_rows(tb);
-  const mi_node *p   = mi_node_get(tb, "p_value"), *adj = mi_node_get(tb, "p_adjusted");
+static mi_node *own_reasons (const mi_node *fit) {
+  int            n   = mi_df_rows(fit);
+  const mi_node *p   = mi_node_get(fit, "p_value"), *adj = mi_node_get(fit, "p_adjusted"), *feature = mi_node_get(fit, "feature");
   mi_node       *out = mi_node_new(mi_result_pool(), MI_T_STRING, (size_t) n);
+  // (Attributes by feature, as the rows are: the last that holds, says why.)
+  static const char *const FLAGS[][2] = { { "filtered", "Filtered: too few counts in this level." }, { "cooks_outlier", "It has an outlier (Cook's distance)." } };
+  const mi_node *flag[2];
+  int           *at[2];
+  for (int k = 0; k < 2; k++) if ((flag[k] = mi_node_attr(fit, FLAGS[k][0])) != NULL && flag[k]->type == MI_T_LOGICAL)
+    mi_match_names(feature->v.s, n, mi_node_attr(flag[k], "names")->v.s, (int) flag[k]->n, &at[k]);
+  else flag[k] = NULL;
   for (int i = 0; p && i < n; i++) {
-    if (mi_is_missing(p, (size_t) i)) out->v.s[i] = "It could not be tested in this level.";
+    if (mi_is_missing(p, (size_t) i)) {
+      out->v.s[i] = "It could not be tested in this level.";
+      for (int k = 0; k < 2; k++) if (flag[k] && at[k][i] >= 0 && flag[k]->v.i[at[k][i]] == 1) out->v.s[i] = FLAGS[k][1];
+    }
     else if (adj && mi_is_missing(adj, (size_t) i)) out->v.s[i] = "Left out of the adjustment by independent filtering.";
   }
   return out;
@@ -486,16 +496,50 @@ static const char *some_names (const char *const *s, int n, int most) {
   return n > most ? mi_text("%s, and %d more", all, n - most) : all;
 }
 
-// split_reference_warning(): two groups are compared that aren't the same in
-// every level. (Its other half, the references of a model's variables, is for
-// the first function with a `design`.)
+// split_reference_warning(): the reference of a model's variable is its first
+// group with samples in the level.
+static void model_references (const split_t *s, const run_t *runs) {
+
+  int             L = s->before.n_levels, n = 0;
+  mi_names_t      vars = { NULL, 0, 0 };
+  const mi_node **refs = (const mi_node **) mi_alloc((size_t) L + 1, sizeof(mi_node *));
+  const char    **r = (const char **) mi_alloc((size_t) L + 1, sizeof(char *)), **at = (const char **) mi_alloc((size_t) L + 1, sizeof(char *));
+  for (int l = 0; l < L; l++) {
+    const mi_node *by = runs[l].fit ? mi_node_attr(runs[l].fit, "by") : NULL, *own = runs[l].fit ? mi_node_attr(runs[l].fit, "design") : NULL;
+    n      += runs[l].fit != NULL;
+    refs[l] = own ? mi_node_attr(own, "xlevels") : NULL;
+    // (Tests of whole terms have no reference: da_ftests().)
+    if (by && strcmp(mi_label(mi_node_attr(runs[l].fit, "method"), 0), "da_lm") == 0 && strcmp(by->v.s[0], "onedf") != 0) refs[l] = NULL;
+    for (size_t k = 0; refs[l] && k < refs[l]->n; k++) mi_names_add(&vars, mi_data_name(refs[l], (int) k));
+  }
+  for (int v = 0; v < vars.n; v++) {
+    mi_names_t kinds = { NULL, 0, 0 }, odd = kinds;
+    int best = -1, most = 0, m = 0;
+    for (int l = 0; l < L; l++) {
+      const mi_node *lev = refs[l] ? mi_node_get(refs[l], vars.s[v]) : NULL;
+      if ((r[l] = lev ? lev->v.s[0] : NULL) != NULL) mi_names_add(&kinds, r[l]);
+    }
+    for (int k = 0; k < kinds.n; k++) {
+      int c = 0;
+      for (int l = 0; l < L; l++) c += r[l] && strcmp(r[l], kinds.s[k]) == 0;
+      if (c > most) { most = c; best = k; }
+    }
+    for (int l = 0; l < L; l++) if (r[l] && strcmp(r[l], kinds.s[best]) != 0) { at[m++] = s->before.levels[l]; mi_names_add(&odd, r[l]); }
+    if (m)
+      mi_warning("In %s of %s (%s), the coefficients of '%s' are differences from %s, as '%s' has no samples there: they are not the comparisons of the "
+                 "other levels.", n > 1 ? mi_text("%d of the %d levels", m, n) : "the level", s->what, mi_name_list(at, m), vars.s[v],
+                 mi_name_list(odd.s, odd.n), kinds.s[best]);
+  }
+}
+
+// ... and two groups are compared that aren't the same in every level.
 static void reference_warning (const split_t *s, const run_t *runs) {
   int L = s->before.n_levels;
   mi_names_t   kinds = { NULL, 0, 0 };
   const char **text  = (const char **) mi_alloc((size_t) L + 1, sizeof(char *));
   for (int l = 0; l < L; l++) {
     if (!runs[l].fit) { text[l] = NULL; continue; }
-    const mi_node *ct = mi_node_attr(runs[l].fit, "contrast");
+    const mi_node *ct = mi_node_attr(runs[l].fit, "design") ? NULL : mi_node_attr(runs[l].fit, "contrast");
     text[l] = !ct || ct->n != 2 ? "NA"
       : mi_text("'%s' with %s", ct->v.s[0], ct->v.s[1] ? mi_text("'%s'", ct->v.s[1]) : "all others");
     mi_names_add(&kinds, text[l]);
@@ -849,7 +893,9 @@ static void split_p_adjust (const split_t *s, mi_node *tb, const char *family, c
     const mi_node *reject = column_of(tb, "reject");
     if (reject && alpha) {
       mi_node *again = mi_node_new(mi_result_pool(), MI_T_LOGICAL, (size_t) n);
-      for (int i = 0; i < n; i++) again->v.i[i] = reject->v.i[i] == MI_NA_INT ? MI_NA_INT : !mi_isnan(adj[i]) && adj[i] <= alpha->v.d[0];
+      // (DA_REJECTS_BELOW: those that reject below `alpha`, not at it.)
+      int below = strncmp(s->f->fn, "deseq2", 6) == 0 || strcmp(s->f->fn, "corncob") == 0;
+      for (int i = 0; i < n; i++) again->v.i[i] = reject->v.i[i] == MI_NA_INT ? MI_NA_INT : below ? adj[i] < alpha->v.d[0] : adj[i] <= alpha->v.d[0];
       mi_df_add(tb, "reject", again);
     }
   }
@@ -951,8 +997,9 @@ static const char *split_reason (const split_t *s, const run_t *run, const char 
         one     = mi_format(x);
       }
       else {
-        several = one && strcmp(one, text[at]) != 0;
-        one     = text[at];
+        const char *own = text[at] ? text[at] : "NA";   // (A factor's level NA.)
+        several = one && strcmp(one, own) != 0;
+        one     = own;
       }
     }
     if (several || !one) continue;
@@ -1228,7 +1275,7 @@ mi_node *mi_split_run (mi_frame_t *f) {
     "adjust", s.scope ? mi_string(s.scope) : NULL, "p_adjust", s.method ? mi_string(s.method) : NULL,
     "orders", split_orders(&s.scan), "samples", own);
   if (strstr(s.spec->more ? s.spec->more : "", "draws")) floor_warning(&s, runs[first].fit, most);
-  if (s.gone) reference_warning(&s, runs);
+  if (s.gone) { model_references(&s, runs); reference_warning(&s, runs); }
 
 
   //--------------------------------------------------------

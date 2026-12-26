@@ -93,6 +93,12 @@ mi_node *mi_arg_default (const mi_arg_t *a) {
     case MI_DEF_INTEGER: return mi_node_integer(NULL, (int) a->num);
     case MI_DEF_DOUBLE:  return mi_node_double(NULL, a->num);
     case MI_DEF_STRING:  return mi_node_string(NULL, a->str);
+    case MI_DEF_FORMULA: {
+      mi_node *x = mi_node_string(NULL, a->str);
+      x->type = MI_T_FORMULA;
+      mi_node_set_attr(NULL, x, "class", mi_node_string(NULL, "formula"));
+      return x;
+    }
     case MI_DEF_CHOICES: {
       size_t n = 0;
       while (mi_word(a->str, (int) n)) n++;

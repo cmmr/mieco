@@ -674,7 +674,7 @@ mgs_zig_fit <- function (env, details = FALSE) {
   if (!is.character(dfm) || length(dfm) != 1L || is.na(dfm) || !dfm %in% c('modified', 'default'))
     stop_input("`df_method` must be 'modified' or 'default'.", arg = 'df_method')
   mi <- env$max_iters
-  if (!is.numeric(mi) || length(mi) != 1L || is.na(mi) || mi < 1 || mi != round(mi))
+  if (!is.numeric(mi) || length(mi) != 1L || is.na(mi) || mi < 1 || mi != round(mi) || mi > .Machine$integer.max)
     stop_input('`max_iters` must be a whole number, 1 or more.', arg = 'max_iters')
   tol <- env$tol
   if (!is.numeric(tol) || length(tol) != 1L || is.na(tol) || tol < 0)

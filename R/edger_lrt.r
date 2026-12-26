@@ -278,7 +278,7 @@ edger_disp_fit <- function (env, test, details = FALSE) {
     lr   <- res$lr
     lrK  <- lr[, seq_len(K), drop = FALSE]
     pval <- core_pchisq(lrK, 1, lower.tail = FALSE)
-    lfc  <- (res$coef %*% tst$cw) / log(2)
+    lfc  <- la_matmul(res$coef, tst$cw) / log(2)
     lr_m <- full(lrK)
   }
   else {

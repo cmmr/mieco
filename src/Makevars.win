@@ -200,7 +200,10 @@ OBJECTS = \
   core/call_beta.o \
   core/call_clust.o \
   core/call_da_tests.o \
+  core/call_deseq2.o \
+  core/call_edger.o \
   core/call_letters.o \
+  core/call_limma.o \
   core/call_log_ratio.o \
   core/call_ord.o \
   core/call_ord_model.o \
@@ -223,12 +226,14 @@ OBJECTS = \
   core/cqr_simplex.o \
   core/cross_assoc.o \
   core/ctf.o \
+  core/da_model.o \
   core/da_tests.o \
   core/dbmem.o \
   core/dbrda.o \
   core/dca.o \
   core/decontam.o \
   core/deseq2.o \
+  core/deseq2_steps.o \
   core/diablo.o \
   core/diffusion_map.o \
   core/dirmult.o \
@@ -296,6 +301,7 @@ OBJECTS = \
   core/linalg_qr.o \
   core/linalg_solve.o \
   core/linda.o \
+  core/lm_model.o \
   core/lmm_slopes.o \
   core/log_ratio.o \
   core/log_ratio_transforms.o \

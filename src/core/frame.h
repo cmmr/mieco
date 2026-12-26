@@ -34,14 +34,15 @@ enum {
   MI_DEF_STRING,
   MI_DEF_CHOICES,   // c("all", "level"): several, the first of them the default
   MI_DEF_SEQ,       // seq(0.1, 0.9, 0.05)
-  MI_DEF_CPUS       // n_cpus()
+  MI_DEF_CPUS,      // n_cpus()
+  MI_DEF_FORMULA    // ~ 1
 };
 
 typedef struct {
   const char *name;
   int         def;   // MI_DEF_*
   double      num;   // The default, of the first three types with one.
-  const char *str;   // Of MI_DEF_STRING, and MI_DEF_CHOICES ("all level").
+  const char *str;   // Of MI_DEF_STRING, MI_DEF_CHOICES ("all level") and MI_DEF_FORMULA.
   double      to, by;   // Of MI_DEF_SEQ, whose first value is `num`.
 } mi_arg_t;
 
@@ -54,6 +55,7 @@ typedef struct {
 #define MI_ARG_CHOICES(name, s) { name, MI_DEF_CHOICES, 0, s, 0, 0 }
 #define MI_ARG_SEQ(name, from, to, by) { name, MI_DEF_SEQ, from, NULL, to, by }
 #define MI_ARG_CPUS           { "cpus", MI_DEF_CPUS,  0, NULL, 0, 0 }
+#define MI_ARG_FORMULA(name, s) { name, MI_DEF_FORMULA, 0, s, 0, 0 }
 #define MI_ARGS_END           { NULL, 0, 0, NULL, 0, 0 }
 
 #define MI_MAX_ARGS 32

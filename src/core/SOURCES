@@ -21,7 +21,10 @@ call_alpha_tests.c
 call_beta.c
 call_clust.c
 call_da_tests.c
+call_deseq2.c
+call_edger.c
 call_letters.c
+call_limma.c
 call_log_ratio.c
 call_ord.c
 call_ord_model.c
@@ -44,12 +47,14 @@ cpus.c
 cqr_simplex.c
 cross_assoc.c
 ctf.c
+da_model.c
 da_tests.c
 dbmem.c
 dbrda.c
 dca.c
 decontam.c
 deseq2.c
+deseq2_steps.c
 diablo.c
 diffusion_map.c
 dirmult.c
@@ -117,6 +122,7 @@ linalg_glm.c
 linalg_qr.c
 linalg_solve.c
 linda.c
+lm_model.c
 lmm_slopes.c
 log_ratio.c
 log_ratio_transforms.c

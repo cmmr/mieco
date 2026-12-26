@@ -1182,10 +1182,10 @@ static void test_alpha (void) {
     CHECK(mieco_call(".args", name, pool, &table) == MIECO_OK);
     if (strcmp(mi_node_get(table, "name")->v.s[0], "counts") != 0) continue;   // Of other data: test_frame().
     CHECK(mi_node_get(table, "required")->v.i[0] == 1);
-    // Those that need more: below, test_taxa(), test_features() and test_tables().
+    // Those that need more: below, test_taxa(), test_features(), test_tables() and test_da_models().
     const mi_node *args_of = mi_node_get(table, "name"), *need = mi_node_get(table, "required");
     int            more = strcmp(args_of->v.s[1], "tree") == 0, cpus = 0;
-    for (size_t j = 1; j < need->n; j++) { more |= need->v.i[j]; cpus |= strcmp(args_of->v.s[j], "cpus") == 0; }
+    for (size_t j = 1; j < need->n; j++) { more |= need->v.i[j]; cpus |= strcmp(args_of->v.s[j], "cpus") == 0; more |= strcmp(args_of->v.s[j], "term") == 0; }
     if (more || !cpus) continue;
     CHECK(mieco_call(fn, few,  pool, &one) == MIECO_OK);
     CHECK(mieco_call(fn, args, pool, &res) == MIECO_OK);
@@ -2983,6 +2983,83 @@ static void test_ord (void) {
 
 
 //======================================================
+// The models of counts by name (call_deseq2.c,
+// call_edger.c, ...), as test_ord(): digest() of each
+// result, and R's. The arguments: "name=value|...".
+//======================================================
+static void test_da_models (void) {
+  static const struct { const char *fn, *args; double n, sum; } CASES[] = {
+    { "deseq2", "", 233, 2836.8186423116872 },
+    { "deseq2", "shrink=apeglm|min_replicates=3|formula=~ num + two", 388, 14511.185145543042 },
+    { "deseq2", "norm=iterate|fit_type=mean", 233, 2719.4354131601294 },
+    { "deseq2", "norm=gmpr|split=site", 571, 26863.163889120977 },
+    { "deseq2", "lfc_threshold=0.5|alternative=greater", 233, 2833.412036487885 },
+    { "deseq2_lrt", "formula=~ two * num", 274, 5954.8560563134088 },
+    { "deseq2_lrt", "formula=~ two + num|reduced=~ num|shrink=apeglm|independent_filter=FALSE", 277, 5810.4511039225472 },
+    { "edger", "", 200, 35077.460515610364 },
+    { "edger", "robust=TRUE|filter=FALSE|formula=~ two * num", 465, 64712.388886529647 },
+    { "edger", "abundance_trend=FALSE|split=site|norm=rle_poscounts", 478, 97350.3668998106 },
+    { "edger_lrt", "formula=~ num + two", 269, 30994.637497015312 },
+    { "edger_lrt", "filter=FALSE|split=site|p_adjust=holm", 465, 35895.964649372989 },
+    { "edger_exact", "", 129, 29169.00846610366 },
+    { "edger_exact", "norm=none|filter=FALSE|p_adjust=hommel", 159, 61462.008710986338 },
+    { "limma", "", 284, 3408.7467434722762 },
+    { "limma", "trend=TRUE|norm=clr|formula=~ two + num", 432, 5404.3659663927365 },
+    { "limma", "zeros=mult|split=site", 760, 11618.68019636614 },
+    { "limma_voom", "", 315, 29761.584803957623 },
+    { "limma_voom", "span=0.6|filter=FALSE|formula=~ two * num", 661, 42193.281252400106 },
+  };
+  enum { N = 16, D = 12 };
+  static const int dim[2] = { N, D }, by[4] = { 1, 3, 20, 2 };
+  mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };
+  mi_set_hooks(&mine);
+  mi_pool    *pool = mi_pool_new(), *copy = mi_pool_new();
+  double      x[N * D], num[N];
+  const char *two[N], *site[N];
+  for (int k = 0; k < N * D; k++) {
+    int v = (k + 1) * 7919 % 61 * by[k / N % 4];
+    x[k] = k == 3 + 2 * N ? 9000 : v % 5 == 0 || (k >= 5 * N && k < 5 * N + 8) ? 0 : v;
+  }
+  for (int i = 0; i < N; i++) { two[i] = i % 2 ? "b" : "a"; site[i] = i < 8 ? "e" : "n"; num[i] = (i * i) % 7; }
+  mi_node *tab = mi_node_wrap(pool, MI_T_DOUBLE, x, N * D), *data = mi_node_new(pool, MI_T_LIST, 3), *none = mi_node_new(pool, MI_T_LIST, 0), *res = NULL;
+  mi_node_set_attr(pool, tab, "dim", integers(pool, 2, dim));
+  mi_node_set(pool, data, 0, "two",  strings(pool, N, two));
+  mi_node_set(pool, data, 1, "site", strings(pool, N, site));
+  mi_node_set(pool, data, 2, "num",  mi_node_wrap(pool, MI_T_DOUBLE, num, N));
+  mi_node_set_attr(pool, data, "class", mi_node_string(pool, "data.frame"));
+
+  for (size_t c = 0; c < sizeof(CASES) / sizeof(CASES[0]); c++) {
+    const char *fn = CASES[c].fn;
+    mi_node    *args = more_args(pool, none, "counts", tab, "data", data, NULL);
+    double      n = 0, sum = 0, size = 0;
+    char        text[256], *end;
+    snprintf(text, sizeof(text), "%s", CASES[c].args);
+    if (!strstr(text, "formula=")) args = more_args(pool, args, "groups", mi_node_string(pool, "two"), NULL);
+    for (char *a = strtok(text, "|"); a; a = strtok(NULL, "|")) {
+      char    *v = strchr(a, '=');
+      *v++ = '\0';
+      double   d = strtod(v, &end);
+      mi_node *x = strcmp(v, "TRUE") == 0 || strcmp(v, "FALSE") == 0 ? mi_node_logical(pool, *v == 'T') : *end ? mi_node_string(pool, v) : mi_node_double(pool, d);
+      args = more_args(pool, args, a, x, NULL);
+    }
+    int status = mieco_call(fn, args, pool, &res);
+    if (status == MIECO_OK) {
+      digest(res, &n, &sum, &size);
+      CHECK(mi_node_identical(mi_node_copy(copy, res), res));
+    }
+    if (n != CASES[c].n || !(fabs(sum - CASES[c].sum) <= 1e-9 * size)) {
+      n_fail++;
+      fprintf(stderr, "FAILED %s(%s): %g numbers, sum %.17g; not %g, %.17g (sizes add up to %g)%s\n", fn, CASES[c].args, n, sum, CASES[c].n, CASES[c].sum, size,
+              status == MIECO_OK ? "" : mieco_error());
+    }
+  }
+  mi_set_hooks(&others);
+  mi_pool_free(copy);
+  mi_pool_free(pool);
+}
+
+
+//======================================================
 // Draws whose order or stream was settled late, and the
 // type 7 quantile in its two steps. Values from R's
 // package on x86-64 (gcc).
@@ -3172,6 +3249,7 @@ int main (void) {
   test_features();
   test_tables();
   test_ord();
+  test_da_models();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);
