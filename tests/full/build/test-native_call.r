@@ -113,6 +113,19 @@ expect_identical(
 expect_identical(utils::capture.output(native_call('.fail', how = 'message')), c('how = 2: it was asked for.', '[1] TRUE'))
 expect_silent(suppressMessages(native_call('.fail', how = 'message')))
 
+# The core's text is UTF-8, and says so in any locale.
+local({
+  old <- Sys.getlocale('LC_CTYPE')
+  on.exit(suppressWarnings(Sys.setlocale('LC_CTYPE', old)))
+  suppressWarnings(Sys.setlocale('LC_CTYPE', 'C'))
+  text <- paste0('no column "', intToUtf8(233L), '"')
+  for (how in c('input', 'error', 'warning')) {
+    msg <- tryCatch(.Call(C_mieco_call, '.fail', list(how = how, text = text), cpu_limits()), condition = conditionMessage)
+    expect_identical(Encoding(msg), 'UTF-8', info = how)
+    expect_identical(charToRaw(msg), charToRaw(text), info = how)
+  }
+})
+
 # What the core has no way to do, though the arguments are valid.
 expect_identical(
   call_outcome(native_call('.fail', how = 'not_native'))[1:3],
