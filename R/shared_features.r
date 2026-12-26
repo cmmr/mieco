@@ -246,7 +246,7 @@ shared_compute <- function (info) {
   # samples). Each group counts equally, whatever its number of samples.
   has   <- n_g > 0
   gm    <- st$sum / ifelse(has, n_g, 1)
-  abund <- colSums(gm * t(presence)) / sum(has)
+  abund <- core_col_sums(gm * t(presence)) / sum(has)
   P      <- presence[in_any, , drop = FALSE]
 
   # Each feature's pattern as a number (exact in a double up to 52 groups),
@@ -265,7 +265,7 @@ shared_compute <- function (info) {
   dimnames(M) <- list(NULL, lev)
   deg <- as.integer(rowSums(M))
   f   <- factor(idx, levels = seq_along(u))
-  ab  <- vapply(split(abund[in_any], f), sum, numeric(1), USE.NAMES = FALSE)
+  ab  <- vapply(split(abund[in_any], f), core_sum, numeric(1), USE.NAMES = FALSE)
   mem <- split(info$features[in_any], f)
 
   # Largest first, then by degree, then combinations of earlier groups first.
@@ -275,7 +275,7 @@ shared_compute <- function (info) {
   nm  <- apply(M, 1L, function (r) paste(lev[r], collapse = ' & '))
   if (length(nm) == 0) nm <- character(0)
   n   <- n[o]
-  tot <- sum(abund[in_any])
+  tot <- core_sum(abund[in_any])
 
   res <- data.frame(
     groups          = nm,

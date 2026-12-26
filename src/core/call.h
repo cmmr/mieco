@@ -51,6 +51,12 @@ extern const mi_fn_t FNS_LEFSE[];    // call_lefse.c
 extern const mi_fn_t FNS_DIST_TESTS[];  // call_dist_tests.c
 extern const mi_fn_t FNS_MANTEL[];      // call_mantel.c
 extern const mi_fn_t FNS_MIRKAT[];      // call_mirkat.c
+extern const mi_fn_t FNS_PHYLO[];    // call_phylo.c
+extern const mi_fn_t FNS_TREES[];    // call_trees.c
+extern const mi_fn_t FNS_ECOLOGY[];  // call_ecology.c
+extern const mi_fn_t FNS_CORE[];     // call_core.c
+extern const mi_fn_t FNS_NEUTRAL[];  // call_neutral.c
+extern const mi_fn_t FNS_CURVES[];   // call_curves.c
 extern const mi_fn_t FNS_FRAME_TEST[];  // frame_test.c: the parts of the frame, for their tests
 
 // The arguments of function `fn`, or NULL.
@@ -59,6 +65,9 @@ const mi_arg_t *mi_fn_args(const char *fn);
 // Where the running call's result goes: the binding's pool, or NULL for
 // the call's own memory.
 mi_pool *mi_result_pool(void);
+// Another one, or NULL for the call's own memory, until the old one is put back;
+// between, only what mi_try() runs may fail.
+mi_pool *mi_result_pool_swap(mi_pool *pool);
 
 // mi_call() of a function within another's, by mi_try(): its status, and its
 // result, in the call's own memory, which mi_release() frees, not the pool.

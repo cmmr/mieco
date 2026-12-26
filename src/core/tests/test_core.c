@@ -1181,10 +1181,10 @@ static void test_alpha (void) {
     mi_node_set(pool, name, 0, "name", mi_node_string(pool, fn));
     CHECK(mieco_call(".args", name, pool, &table) == MIECO_OK);
     if (strcmp(mi_node_get(table, "name")->v.s[0], "counts") != 0) continue;   // Of other data: test_frame().
-    CHECK(mi_node_get(table, "required")->v.i[0] == 1);
-    // Those that need more: below, test_taxa(), test_features(), test_models(), test_tables() and test_da_models().
+    CHECK(mi_node_get(table, "required")->v.i[0] == (strcmp(fn, "assembly_processes") != 0));
+    // Those that need more: below, test_taxa(), test_features(), test_models(), test_tables(), test_da_models() and test_eco().
     const mi_node *args_of = mi_node_get(table, "name"), *need = mi_node_get(table, "required");
-    int            more = strcmp(args_of->v.s[1], "tree") == 0 || strcmp(args_of->v.s[1], "formula") == 0, cpus = 0;
+    int            more = strcmp(args_of->v.s[1], "tree") == 0 || strcmp(args_of->v.s[1], "formula") == 0 || strcmp(fn, "phylo_signal") == 0, cpus = 0;
     for (size_t j = 1; j < need->n; j++) { more |= need->v.i[j]; cpus |= strcmp(args_of->v.s[j], "cpus") == 0; more |= strcmp(args_of->v.s[j], "term") == 0; }
     if (more || !cpus) continue;
     CHECK(mieco_call(fn, few,  pool, &one) == MIECO_OK);
@@ -3588,6 +3588,129 @@ static void test_decided_calls (void) {
 }
 
 
+//======================================================
+// The functions of phylogeny and of community ecology by
+// name (call_phylo.c and the others that eco.h names):
+// of each result, as in test_ord(), how many finite
+// numbers it holds, and their weighted sum: R's too.
+//======================================================
+static void test_eco (void) {
+
+  // 12 samples of 6 features, a tree of them, and two more tips.
+  static const int counts[72] = {
+    14, 28, 11, 25, 8, 22, 1, 19, 0, 16, 30, 13, 0, 5, 0, 2, 0, 0, 18, 0, 15, 29, 12, 26, 9, 23, 0, 20, 0, 17, 0, 14, 28, 11, 25, 8, 22, 0, 19, 0, 16, 30, 13, 27,
+    10, 24, 0, 21, 0, 18, 0, 15, 29, 12, 26, 9, 23, 0, 20, 0, 3, 0, 7, 1, 0, 0, 2, 9, 0, 4, 1, 0 };
+  static const int dim[2] = { 12, 6 };
+  static const char *const two[12]  = { "a", "b", "a", "b", "a", "b", "a", "b", "a", "b", "a", "b" };
+  static const char *const site[12] = { "e", "e", "e", "e", "e", "e", "n", "n", "n", "n", "n", "n" };
+  static const char *const taxa[6]  = { "t1", "t2", "t3", "t4", "t5", "t6" };
+  static const struct { const char *fn, *arg, *value, *arg2, *value2; double n, sum; } CASES[] = {
+    { "phylo_signal", "formula", "num", 0, 0, 380, 8247.2801683212401 },
+    { "phylo_signal", "method", "kendall", "split", "two", 1438, 41107.087110823792 },
+    { "species_accumulation", "gamma", "ice", "conditioned", "FALSE", 50, 983.11770341076965 },
+    { "species_accumulation", "method", "random", "groups", "two", 295, 6336.8243865199129 },
+    { "species_accumulation", "method", "rarefaction", 0, 0, 61, 23136.107362990828 },
+    { "species_pool", "groups", "site", 0, 0, 38, 592.54662893607406 },
+    { "species_pool_accumulation", "split", "two", 0, 0, 749, 18097.789377018584 },
+    { "species_pool_accumulation", "abundance", "TRUE", "groups", "two", 244, 5447.7265987182727 },
+    { "hill_extrapolation", "incidence", "TRUE", "groups", "two", 891, 22486.731910633331 },
+    { "hill_standardize", "incidence", "TRUE", 0, 0, 20, 290.48684865490605 },
+    { "rarefaction_curve", "metric", "shannon", "times", "3", 968, 105783.52492013792 },
+    { "rarefaction_curve", "split", "two", 0, 0, 2192, 187753.47723517998 },
+    { "alpha_div_rarefied", "metric", "faith", "times", "4", 13, 509.27500000000003 },
+    { "mpd_ses", 0, 0, 0, 0, 122, 2264.6894673418196 },
+    { "mpd_ses", "null_model", "exact", "weighted", "TRUE", 85, 819.5249291006902 },
+    { "mpd_ses", "null_model", "phylogeny_pool", 0, 0, 122, 2201.3942837705731 },
+    { "mntd_ses", "null_model", "independent_swap", "weighted", "TRUE", 123, 5364.9058873025406 },
+    { "mntd_ses", "null_model", "richness", 0, 0, 122, 2337.3154590931917 },
+    { "mntd_ses", "null_model", "frequency", 0, 0, 122, 2297.3620867157397 },
+    { "beta_nti", 0, 0, 0, 0, 269, 367.07659921412761 },
+    { "raup_crick_bray", 0, 0, 0, 0, 136, 300.09092169277437 },
+    { "raup_crick_null", 0, 0, 0, 0, 136, 1079.9000000000001 },
+    { "assembly_processes", "groups", "two", "nti_threshold", "1", 144, 2540.4862493920505 },
+    { "assembly_processes", "split", "site", 0, 0, 330, 4568.1447334624136 },
+    { "icamp", "groups", "two", "min_bin_size", "2", 391, 3442.0841687233524 },
+    { "icamp", "max_distance", "0.9", "index", "ses_rc", 441, 9777.2834848484836 },
+    { "root_midpoint", 0, 0, 0, 0, 42, 1143.5 },
+    { "prune_tree", "tips", "t2", 0, 0, 6, 29 },
+    { "nodf", 0, 0, 0, 0, 160, 2792.8138951240803 },
+    { "weighted_nodf", "order", "FALSE", 0, 0, 161, 5728.8035090766571 },
+    { "nodf_test", "null_model", "quasiswap", 0, 0, 80, 14968.588251113169 },
+    { "nodf_test", "null_model", "c0", "weighted", "TRUE", 79, 9420.6551364005118 },
+    { "niche_breadth", "index", "hurlbert", "groups", "num", 29, 208.10827037058954 },
+    { "niche_breadth_test", "index", "shannon", "norm", "hellinger", 69, 764.7701532448491 },
+    { "niche_breadth_test", "null_model", "r2dtable", "groups", "site", 69, 276.20833455163171 },
+    { "niche_breadth_community", 0, 0, 0, 0, 12, 25.151441949923608 },
+    { "simper", "groups", "num", "norm", "percent", 331, 3313.2155195944547 },
+    { "simper", "groups", "two", "strata", "site", 56, 909.79056682448527 },
+    { "indicator_species", "groups", "num", 0, 0, 94, 2147.929471615188 },
+    { "indicator_species", "groups", "two", "index", "r_g", 61, 991.40089436703113 },
+    { "indicator_species", "groups", "two", "split", "site", 258, 3097.5203069796221 },
+    { "core_features", 0, 0, 0, 0, 451, 5753.1013185154316 },
+    { "core_features", "groups", "num", "detection", "9", 1711, 13983.896876174389 },
+    { "core_features", "detection", "0.1", "split", "site", 1031, 9262.2678573218 },
+    { "core_abundance", "detection", "0.2", 0, 0, 12, 29.147613581824107 },
+    { "abundance_classes", "groups", "two", "abundant", "0.2", 125, 1173.5826538118213 },
+    { "core_occupancy", 0, 0, 0, 0, 70, 527.32264773816132 },
+    { "core_occupancy", "groups", "two", "rule", "elbow", 77, 575.73855053180387 },
+    { "shared_features", "groups", "num", "detection", "0.15", 84, 497.27342702604517 },
+    { "neutral_model", 0, 0, 0, 0, 75, 424.52470331354084 },
+    { "neutral_model", "groups", "two", 0, 0, 161, 1398.8250386440884 },
+    { "stochasticity_ratio", "groups", "two", "null_model", "pe", 297, 2858.9970908277387 },
+    { "stochasticity_ratio", "metric", "bray", "abundance_weighted", "FALSE", 402, 9955.79626848097 },
+    { "titan", "gradient", "num", "min_split", "3", 414, 11437.457899549061 },
+    { "titan", "gradient", "num", "permute", "gradient", 298, 6882.8119458198589 },
+  };
+  mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };
+  mi_set_hooks(&mine);
+  mi_pool *pool = mi_pool_new(), *copy = mi_pool_new();
+  double   x[72], num[12];
+  for (int k = 0; k < 72; k++) x[k] = counts[k];
+  for (int i = 0; i < 12; i++) num[i] = (i * i) % 7;
+  mi_node *tab = mi_node_wrap(pool, MI_T_DOUBLE, x, 72), *dn = mi_node_new(pool, MI_T_LIST, 2), *none = mi_node_new(pool, MI_T_LIST, 0), *res = NULL, *tree = NULL;
+  mi_node_set(pool, dn, 1, NULL, strings(pool, 6, taxa));
+  mi_node_set_attr(pool, tab, "dim", integers(pool, 2, dim));
+  mi_node_set_attr(pool, tab, "dimnames", dn);
+  mi_node *data = mi_node_new(pool, MI_T_LIST, 3);
+  mi_node_set(pool, data, 0, "two",  strings(pool, 12, two));
+  mi_node_set(pool, data, 1, "site", strings(pool, 12, site));
+  mi_node_set(pool, data, 2, "num",  mi_node_wrap(pool, MI_T_DOUBLE, num, 12));
+  mi_node_set_attr(pool, data, "class", mi_node_string(pool, "data.frame"));
+  CHECK(mieco_call("read_tree", more_args(pool, none, "newick", mi_node_string(pool, "(((t1:1,t2:1.5):0.5,(t3:0.3,t4:0.6):1.2):0.4,((t5:2,x1:0.7):0.3,(t6:0.2,x2:3):0.5):0.1);"), NULL), pool, &tree) == MIECO_OK);
+  CHECK(mieco_call("read_tree", more_args(pool, none, "newick", mi_node_string(pool, "tree.nwk"), NULL), pool, &res) == MIECO_NOT_NATIVE);
+  mi_node *all[] = { tab, tree, data, mi_node_integer(pool, 19), mi_node_integer(pool, 19), mi_node_integer(pool, 9) };
+  static const char *const NAMES[] = { "counts", "tree", "data", "n_draws", "permutations", "n_bootstraps" };
+
+  for (size_t c = 0; c < sizeof(CASES) / sizeof(CASES[0]); c++) {
+    const char     *fn = CASES[c].fn, *more[] = { CASES[c].arg, CASES[c].value, CASES[c].arg2, CASES[c].value2 };
+    mi_node        *args = none;
+    double          n = 0, sum = 0, size = 0;
+    CHECK(mieco_call(".args", more_args(pool, none, "name", mi_node_string(pool, fn), NULL), pool, &res) == MIECO_OK);
+    const mi_node  *table = mi_node_get(res, "name");
+    for (size_t k = 0; k < sizeof(NAMES) / sizeof(NAMES[0]); k++) for (size_t a = 0; a < table->n; a++)
+      if (strcmp(table->v.s[a], NAMES[k]) == 0) args = more_args(pool, args, NAMES[k], all[k], NULL);
+    for (int k = 0; k < 4; k += 2) if (more[k]) {
+      char       *end;
+      const char *s   = more[k + 1];
+      double      v   = strtod(s, &end);
+      mi_node    *val = !*end ? mi_node_double(pool, v) : strcmp(s, "TRUE") == 0 || strcmp(s, "FALSE") == 0 ? mi_node_logical(pool, *s == 'T') : mi_node_string(pool, s);
+      args = more_args(pool, args, more[k], val, NULL);
+    }
+    int status = mieco_call(fn, args, pool, &res);
+    if (status != MIECO_OK) { n_fail++; fprintf(stderr, "FAILED %s(%s): %s\n", fn, more[0] ? more[1] : "", mieco_error()); continue; }
+    digest(res, &n, &sum, &size);
+    CHECK(mi_node_identical(mi_node_copy(copy, res), res));
+    if (n != CASES[c].n || !(fabs(sum - CASES[c].sum) <= 1e-9 * size)) {
+      n_fail++;
+      fprintf(stderr, "FAILED %s(%s): %g numbers, sum %.17g; not %g, %.17g (sizes add up to %g)\n", fn, more[0] ? more[1] : "", n, sum, CASES[c].n, CASES[c].sum, size);
+    }
+  }
+  mi_set_hooks(&others);
+  mi_pool_free(copy);
+  mi_pool_free(pool);
+}
+
+
 int main (void) {
   test_guard();
   test_x87();
@@ -3626,6 +3749,7 @@ int main (void) {
   test_da_models();
   test_distances();
   test_decided_calls();
+  test_eco();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

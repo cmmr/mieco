@@ -423,6 +423,7 @@ static mi_node *stack_columns (const mi_node *const *x, int n) {
     mi_node_set_attr(pool, out, "levels", mi_strings(lev.s, lev.n));
     mi_node_set_attr(pool, out, "class",  mi_result_node(mi_node_attr(x[first], "class")));
   }
+  else if (n && mi_node_inherits(x[0], "Date")) mi_node_set_attr(pool, out, "class", mi_node_string(pool, "Date"));
   return out;
 }
 

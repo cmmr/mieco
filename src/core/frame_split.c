@@ -13,6 +13,7 @@
 #include "call.h"
 #include "dist_tests.h"
 #include "ord.h"
+#include "eco.h"
 
 
 //======================================================
@@ -796,12 +797,15 @@ static const mi_node *part_of (split_t *s, const mi_node *fit, const char *part)
   if (mi_node_inherits(fit, "data.frame")) {
     if (strcmp(part, s->spec->main) == 0) return fit;
     const mi_node *t = mi_node_attr(fit, part);
+    if (!t && strcmp(part, "fit") == 0) t = mi_neutral_table(fit);
+    if (t && strcmp(part, "optima") == 0) return mi_optima_table(t);
     if (!t || mi_node_inherits(t, "data.frame")) return t;   // (Pairs of samples aren't one yet.)
   }
   for (int k = 0; k < s->n_made; k++) if (s->made[k].fit == fit && strcmp(s->made[k].part, part) == 0) return s->made[k].tb;
   s->made[s->n_made].fit  = fit;
   s->made[s->n_made].part = part;
   const mi_node *tb = mi_result_table(fit, part);
+  if (tb && !mi_df_rows(tb) && !mi_node_inherits(fit, "data.frame") && strcmp(part, s->spec->main) != 0) tb = NULL;   // (has_list_part())
   if (tb && s->extra && strcmp(part, s->spec->main) == 0) {   // Its own column, after the statistic.
     mi_node *out = mi_df_new(mi_df_rows(tb));
     for (size_t c = 0; c < tb->n; c++) {
@@ -818,6 +822,19 @@ static const mi_node *part_of (split_t *s, const mi_node *fit, const char *part)
 // sample, or without axes, shows nothing (`refuse`: split_no_axes()); and a test
 // that returned a result with nothing in it, with a warning that says why,
 // counts as one that failed (split_untestable()).
+static void said_why (run_t *r, const char *why) {   // split_said_why()
+  mi_said_t *kept = NULL, **last = &kept;
+  for (mi_said_t *w = r->said; w; w = w->next) if (w->is_message) { *last = w; last = &w->next; } else why = w->warning.text;
+  *last = NULL;
+  *r = no_run(why, r->n);
+  r->said = kept;
+}
+static int is_true (const mi_node *x) { return x && x->type == MI_T_LOGICAL && x->n == 1 && x->v.i[0] == 1; }
+static int in_words_of (const char *words, const char *w) {
+  const char *one;
+  for (int k = 0; (one = mi_word(words, k)) != NULL; k++) if (strcmp(one, w) == 0) return 1;
+  return 0;
+}
 static void judge (const split_t *s, run_t *r) {
   if (!r->fit) return;
   if (strcmp(s->spec->main, "scores") == 0) {
@@ -825,15 +842,15 @@ static void judge (const split_t *s, run_t *r) {
     if (mi_int_of(dim, 0) < 2)  *r = no_run("It has one sample, and an ordination needs at least two.", r->n);
     else if (!mi_int_of(dim, 1)) *r = no_run("Its samples don't differ, so the ordination has no axes.", r->n);
   }
+  // split_empty()
+  if (in_words_of(s->spec->more, "empty")) {
+    const mi_node *tab = mi_node_inherits(r->fit, "data.frame") ? r->fit : mi_node_get(r->fit, s->spec->main);
+    if (!mi_df_rows(tab)) said_why(r, "It has nothing to compute from.");
+  }
   if (strcmp(s->spec->main, "test") == 0) {
     const mi_node *stat = mi_node_get(r->fit, "statistic"), *sizes = mi_node_get(r->fit, "class_n");
     if (!stat || !(mi_is_missing(stat, 0) || (sizes && sizes->n == 1))) return;
-    const char *why  = "Its statistic is undefined.";
-    mi_said_t  *kept = NULL, **last = &kept;
-    for (mi_said_t *w = r->said; w; w = w->next) if (w->is_message) { *last = w; last = &w->next; } else why = w->warning.text;
-    *last = NULL;
-    *r = no_run(why, r->n);
-    r->said = kept;
+    said_why(r, "Its statistic is undefined.");
   }
 }
 
@@ -1277,10 +1294,10 @@ mi_node *mi_split_run (mi_frame_t *f) {
   s.f = f;
   for (int k = 0; MI_SPLIT_FNS[k].fn; k++) if (strcmp(MI_SPLIT_FNS[k].fn, f->fn) == 0) s.spec = &MI_SPLIT_FNS[k];
   // (Functions whose result is a data frame, their own table.)
-  static const char *const MAIN[] = { "tests", "power", "scores", "test", "arrows", "classes", "fits", NULL };
+  static const char *const MAIN[] = { "tests", "power", "scores", "test", "arrows", "classes", "fits", "pairs", "features", "groups", "curves", "size", NULL };
   // (What of the rest of its row is known here; `more` is a row of EXTRAS.)
   static const char *const DECIDES[] = { "maaslin3", "ancombc", "ancombc2", NULL };
-  static const char *const MORE[] = { "refuse", "makes", "follows", "rows", "own", "adjusts", "floor", "columns", NULL };
+  static const char *const MORE[] = { "refuse", "makes", "follows", "rows", "own", "adjusts", "floor", "columns", "input", "empty", "alone", NULL };
   int known = s.spec && in_words(MAIN, s.spec->main);
   for (int k = 0; EXTRAS[k].fn; k++) if (strcmp(EXTRAS[k].fn, f->fn) == 0) s.extra = &EXTRAS[k];
   for (int k = 0; known && mi_word(s.spec->more, k); k++) {
@@ -1289,6 +1306,11 @@ mi_node *mi_split_run (mi_frame_t *f) {
   }
   if (!known)
     mi_not_native("split", "mieco's core can't split `%s()` yet: run it on the samples of each level, or use R's mieco.", f->fn);
+  // (assembly_processes(): its samples are those of its table or, without one, of
+  // the results given.)
+  mi_split_fn_t row = *s.spec;
+  if (!row.input) row.input = mi_frame_value(f, "counts")->type == MI_T_NULL && mi_frame_value(f, "beta_nti")->type != MI_T_NULL ? "beta_nti" : "counts";
+  s.spec = &row;
   const char    *input = s.spec->input;
   const mi_node *x     = mi_frame_value(f, input), *split = mi_frame_value(f, "split");
   // (R's binding has evaluated a formula's left side, if anyone can.)
@@ -1335,11 +1357,12 @@ mi_node *mi_split_run (mi_frame_t *f) {
 
   // The arguments to pass on: those given.
   const mi_node *pw = mi_frame_value(f, "pairwise");
-  int pairs = pw && pw->type == MI_T_LOGICAL && pw->n == 1 && pw->v.i[0] == 1;
+  int pairs = is_true(pw);
   for (int a = 0; a < f->n_args; a++) {
     const char *nm = f->table[a].name;
     if (!f->given[a] || strcmp(nm, "split") == 0 || strcmp(nm, "split_adjust") == 0) continue;
     if (strcmp(nm, "p_adjust") == 0 && !s.spec->p_always && !pairs) continue;
+    if (strcmp(nm, "data") == 0 && in_words_of(s.spec->more, "alone") && !is_true(mi_frame_value(f, "incidence"))) continue;
     s.given[s.n_given++] = nm;
   }
 

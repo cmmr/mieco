@@ -377,10 +377,7 @@ correlogram_core <- function (
 
   p_adj <- rep(NA_real_, K)
   if (length(idx)) {
-    adj <- function (pv) {
-      if (p_adjust == 'sidak') 1 - (1 - pv) ^ length(pv)
-      else core_p_adjust(pv, p_adjust)
-    }
+    adj <- function (pv) unname(core_p_adjust(pv, p_adjust))
     if (progressive) {
       # The first class's p-value is unadjusted, exactly.
       p_adj[idx[[1]]] <- p[idx[[1]]]
@@ -469,6 +466,7 @@ correlogram_breaks <- function (breaks, n_classes, yv, unit = 'samples') {
            'there are no distance classes.')
 
   # seq(lo, hi, length.out = n_classes + 1), in every version of R.
+  n_classes <- as.vector(n_classes)
   c(lo, lo + seq_len(n_classes - 1) * ((hi - lo) / n_classes), hi)
 }
 

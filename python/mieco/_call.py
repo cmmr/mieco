@@ -176,6 +176,8 @@ def convert(fn, args, specs, turn):
         elif name not in specs and isinstance(value, str) and "~" in value:
             # One of R's `...` (a set of varpart()): a formula, which is text here.
             node = Node("formula", [value], {"class": strings(["formula"])})
+        elif fn == "read_tree" and name == "newick":
+            node = _convert.argument(name, value, _convert.newick)
         elif type == "metadata":
             node = _convert.argument(name, value, _convert.metadata)
         else:

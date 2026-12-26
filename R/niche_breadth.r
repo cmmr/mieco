@@ -614,12 +614,12 @@ niche_input <- function (whole, env = parent.frame()) {
   }
   else {
     g <- per_sample(groups, 'groups', data, idx, smp$labels, n, ref = '`counts`')
-    f <- if (is.factor(g)) g else sorted_factor(g)
-    f[!keep] <- NA
-    f <- droplevels(f)
+    f <- if (is.factor(g)) name_na_level(g) else sorted_factor(g)
+    f <- droplevels(f[keep])
     if (nlevels(f) == 0)
       stop_input('No sample with counts has a group: every value of `groups` is NA.', arg = 'groups', class = 'mieco_na_error')  # nocov: na_rule() stops when every sample's group is NA
-    state  <- ifelse(is.na(f), -1L, as.integer(f) - 1L)
+    state  <- rep(-1L, n)
+    state[keep] <- ifelse(is.na(f), -1L, as.integer(f) - 1L)
     states <- levels(f)
   }
   K <- length(states)
@@ -659,7 +659,7 @@ niche_resources <- function (resources, states) {
       '`resources` must have one value per state (', K, '), or be named by ',
       'state.', arg = 'resources' )
   }
-  as.double(resources) / sum(resources)
+  as.double(resources) / core_sum(resources)
 }
 
 

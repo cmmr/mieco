@@ -284,6 +284,12 @@ static int step_is_default (const mi_node *x, const mi_arg_t *a) {
     }
     return x->n == 1 || !mi_word(a->str, (int) x->n);
   }
+  if (a->def == MI_DEF_SEQ && mi_is_numeric(x) && !mi_node_attr(x, "names")) {
+    const mi_node *own  = mi_arg_default(a);
+    int            same = own->n == x->n;
+    for (size_t k = 0; same && k < x->n; k++) same = number_of(x, k) == own->v.d[k];
+    return same;
+  }
   if (x->n != 1 || mi_node_attr(x, "names")) return 0;
   
   switch (a->def) {
@@ -408,7 +414,12 @@ void mi_say_auto (mi_frame_t *f, const char *arg, double shown, const char *why,
   f->said = arg;
   // (R appends `args` to a step that has none.)
   if (!f->kept) f->kept_last = 1;
-  f->kept = list_add(f->kept, arg, mi_node_double(mi_result_pool(), value));
+  // ("auto", given where it isn't the default, has its place already.)
+  int at = -1;
+  const mi_node *names = f->kept ? mi_node_attr(f->kept, "names") : NULL;
+  for (int k = 0; names && k < (int) names->n; k++) if (strcmp(names->v.s[k], arg) == 0) at = k;
+  if (at >= 0) f->kept->v.list[at] = mi_node_double(mi_result_pool(), value);
+  else f->kept = list_add(f->kept, arg, mi_node_double(mi_result_pool(), value));
   mi_message_t m = {
     mi_text("%s = %s: %s.", arg, mi_format(shown), why), "mieco_auto", f->caller, arg, mi_node_double(NULL, shown), 0 };
   mi_message(&m);

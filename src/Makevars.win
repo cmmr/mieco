@@ -203,10 +203,13 @@ OBJECTS = \
   core/call_beta.o \
   core/call_clme.o \
   core/call_clust.o \
+  core/call_core.o \
   core/call_corncob.o \
+  core/call_curves.o \
   core/call_da_tests.o \
   core/call_deseq2.o \
   core/call_dist_tests.o \
+  core/call_ecology.o \
   core/call_edger.o \
   core/call_fastancom.o \
   core/call_lefse.o \
@@ -219,12 +222,15 @@ OBJECTS = \
   core/call_mantel.o \
   core/call_metagenomeseq.o \
   core/call_mirkat.o \
+  core/call_neutral.o \
   core/call_ord.o \
   core/call_ord_model.o \
   core/call_ord_pairs.o \
+  core/call_phylo.o \
   core/call_power.o \
   core/call_tables.o \
   core/call_text.o \
+  core/call_trees.o \
   core/call_varpart.o \
   core/capda.o \
   core/cca.o \
@@ -267,6 +273,7 @@ OBJECTS = \
   core/dmm.o \
   core/dpcoa.o \
   core/ebayes.o \
+  core/eco.o \
   core/ecomatrix.o \
   core/ecotree.o \
   core/edger.o \

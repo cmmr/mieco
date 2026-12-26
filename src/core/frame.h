@@ -145,6 +145,9 @@ typedef struct {
 // "a", "b", "c", "d", "e", and 2 more: those of the n names whose match[] is -1.
 const char *mi_unmatched(const char *const *x, int n, const int *match);
 
+// tree$<name>: the element, or the only one whose name begins so; NULL for none.
+const mi_node *mi_element(const mi_node *tree, const char *name);
+
 void mi_cut_tree(const mi_node *tree, const char *const *features, int n_features, mi_cut_tree_t *out);
 
 // dist_vector(): distances from a node, whose error is of argument `arg`.
@@ -276,14 +279,19 @@ void mi_warn_unrooted(const mi_frame_t *f);
 // binary tree over the features, the second their distances; the other is
 // NULL. Both are for a table of one feature. mi_tree_or_dm() is the check that
 // comes before all others, mi_taxa_read() after those of `counts` and `margin`.
+// `all`: after the features, in their order, the tips (or labels) that the
+// table lacks, for a null model that draws from every one.
 typedef struct {
+  int           n;             // D, the taxa
   const int    *epar, *echd;   // 2 D - 2 edges
   const double *elen;
   const double *dm;            // D (D - 1) / 2
 } mi_taxa_t;
 
+int  mi_first_repeat(const char *const *x, int n);   // anyDuplicated(x) - 1
 void mi_tree_or_dm(const mi_frame_t *f);
-void mi_taxa_read(const mi_frame_t *f, mi_taxa_t *out);
+void mi_taxa_read(const mi_frame_t *f, int all, mi_taxa_t *out);
+void mi_taxa_of(const mi_frame_t *f, const char *const *features, int D, int all, mi_taxa_t *out);   // ... of these features
 
 // The value of argument `name`; NULL when the function has none of that name,
 // or it was not given and has no default (as `cpus` hasn't).

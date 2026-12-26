@@ -323,7 +323,7 @@ static const double *numbers (const mi_node *x) {
 // .Call(C_rarefy, ...): the table with every sample of more than its `depth` (one,
 // or one per sample) drawn down to it. With `drop`, without the samples of
 // less, as m[sums >= depth, ] leaves it.
-static mi_node *rarefied (const mi_frame_t *f, const int *depth, int n_depth, int seed, int drop) {
+mi_node *mi_rarefied (const mi_frame_t *f, const int *depth, int n_depth, int seed, int drop) {
 
   const mi_node    *x = mi_frame_value(f, "counts");
   const mi_table_t *t = &f->counts;
@@ -409,17 +409,18 @@ static int cmp_double (const void *a, const void *b) {
   return (x > y) - (x < y);
 }
 
-static int auto_depth (mi_frame_t *f, const double *sums, int n) {
+int mi_auto_depth (mi_frame_t *f, const double *sums, int n) {
   double *s = (double *) mi_alloc((size_t) n + 1, sizeof(double)), total = mi_sum(sums, (size_t) n, 0);
   int     k = 0;
   memcpy(s, sums, (size_t) n * sizeof(double));
   qsort(s, (size_t) n, sizeof(double), cmp_double);
   while (k < n - 1 && !(s[k] * (n - k) >= 0.1 * total)) k++;
+  if (fabs(s[k]) > INT_MAX) mi_input_error("depth", NULL, "The depth that mieco would choose is above %d: give `depth`.", INT_MAX);
   mi_say_chosen(f, "depth", mi_text("depth = %d: the smallest that keeps 10%% of the observations.", (int) s[k]), mi_int((int) s[k]));
   return (int) s[k];
 }
 
-static double *sample_sums (const mi_frame_t *f) {
+double *mi_sample_sums (const mi_frame_t *f) {
   int     ns = mi_n_samples(f);
   double *sums = (double *) mi_alloc((size_t) ns + 1, sizeof(double));
   cells_t c;
@@ -457,7 +458,7 @@ static mi_node *run_rarefy (const mi_node *args) {
   int drop = mi_frame_value(&f, "drop")->v.i[0], warn = mi_frame_value(&f, "warn")->v.i[0], *depth = ints((size_t) ns);
   if (covered && !chosen) mi_input_error(NULL, NULL, "Give `depth` or `coverage`, not both.");
   if (mi_any_negative(&f)) mi_input_error("counts", NULL, "`counts` must not contain negative values.");
-  const double *sums = sample_sums(&f);
+  const double *sums = mi_sample_sums(&f);
   rarefy_sizes(&f, sums);
 
   if (covered) {
@@ -473,7 +474,7 @@ static mi_node *run_rarefy (const mi_node *args) {
     n_depth = (int) want->n;
     memcpy(depth, mi_integers(want), want->n * sizeof(int));
   }
-  if (chosen && !covered) depth[0] = auto_depth(&f, sums, ns);
+  if (chosen && !covered) depth[0] = mi_auto_depth(&f, sums, ns);
   if (warn) {
     const char *action = drop ? "dropped" : "returned unrarefied";
     double      cov;
@@ -484,13 +485,13 @@ static mi_node *run_rarefy (const mi_node *args) {
     else if (few) mi_warning("%d samples have fewer observations than their `depth` and will be %s.", few, action);
   }
 
-  if (times->type == MI_T_NULL) return mi_table_result(&f, rarefied(&f, depth, n_depth, f.seed, drop), "rarefy");
+  if (times->type == MI_T_NULL) return mi_table_result(&f, mi_rarefied(&f, depth, n_depth, f.seed, drop), "rarefy");
   int      R   = mi_int_of(times, 0);
   mi_node *all = mi_node_new(mi_result_pool(), MI_T_LIST, (size_t) R);
   for (int r = 0; r < R; r++) {
     double seed = fmod(f.seed + 2147483647.0 + (r + 1), 4294967296.0) - 2147483648.0;
     if (seed == -2147483648.0) mi_warning("NAs introduced by coercion to integer range");
-    all->v.list[r] = mi_table_result(&f, rarefied(&f, depth, n_depth, (int) seed, drop), "rarefy");
+    all->v.list[r] = mi_table_result(&f, mi_rarefied(&f, depth, n_depth, (int) seed, drop), "rarefy");
   }
   return all;
 }
@@ -607,7 +608,7 @@ static mi_node *run_qmp_rarefy (const mi_node *args) {
   const double *load = read_load(&f, 1);
   mi_check_arg(&f, "seed");
   mi_assert_integer_counts(&f);
-  const double *totals = sample_sums(&f);
+  const double *totals = mi_sample_sums(&f);
   none_empty(&f, totals);
   rarefy_sizes(&f, totals);
 
@@ -632,7 +633,7 @@ static mi_node *run_qmp_rarefy (const mi_node *args) {
     mi_input_error(NULL, NULL, "%d sample%s would be rarefied to 0 reads (%s): %s load is too small for the smallest sampling depth (%g reads per unit of "
                    "load). Check %s load, or remove %s.", m, S(m), mi_whose(at, m, samples), m == 1 ? "its" : "their", least, m == 1 ? "its" : "their", m == 1 ? "it" : "them");
 
-  mi_node *out = scaled(&f, rarefied(&f, target, n, f.seed, 0), load, (double *) mi_alloc((size_t) n + 1, sizeof(double)));
+  mi_node *out = scaled(&f, mi_rarefied(&f, target, n, f.seed, 0), load, (double *) mi_alloc((size_t) n + 1, sizeof(double)));
   mi_set(out, "sampling_depth", mi_named(depths, samples));
   mi_set(out, "target",         mi_named(mi_ints(target, n), samples));
   f.prior_norm = mi_norm_and(f.prior_norm, "rarefy");
