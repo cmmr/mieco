@@ -47,8 +47,11 @@ for (i in 1:300) {
 invisible(grDevices::dev.off())
 
 for (k in c(1, 3, 8, 9, 12, 40)) expect_identical(scale_of(what = 'palette', n = k), plot_palette(k))
+# (To one step of a channel: where R has no long double, its own ramp rounds
+# a colour or two of a hundred the other way.)
+near_colors <- function (a, b) length(a) == length(b) && all(abs(grDevices::col2rgb(a, alpha = TRUE) - grDevices::col2rgb(b, alpha = TRUE)) <= 1L)
 for (g in c(GRADIENTS$id, '-viridis', '-Blues', '-batlow')) for (n in c(2L, 9L, 100L))
-  expect_identical(scale_of(what = 'ramp', colors = g, n = n), gradient_colors(g, n), info = paste(g, n))
+  expect_true(near_colors(scale_of(what = 'ramp', colors = g, n = n), gradient_colors(g, n)), info = paste(g, n))
 expect_identical(scale_of(what = 'ramp', colors = c('red', '#00FF00', 'grey30'), n = 17L), grDevices::colorRampPalette(c('red', '#00FF00', 'grey30'))(17))
 expect_null(scale_of(what = 'ramp', colors = 'no colour', n = 3L))
 for (v in c(paste0('grey', c(0, 7, 50, 90, 100)), 'firebrick', 'maroon', '#ABC', '#11223344', 'green'))

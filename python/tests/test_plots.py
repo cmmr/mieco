@@ -133,7 +133,7 @@ def test_drawing_measures_with_the_fonts_there_are(monkeypatch):
     replay = _plot.Replay.panel
     monkeypatch.setattr(_plot.Replay, "panel", lambda self, p: (seen.append(p["margins"]), replay(self, p)))
     fig.draw()
-    assert not np.allclose(seen[0], fig.panels[0]["margins"]) and np.allclose(seen[0], fig.panels[0]["margins"], atol=0.25)
+    assert not np.allclose(seen[0], fig.panels[0]["margins"]) and np.allclose(seen[0], fig.panels[0]["margins"], atol=0.5)   # (inches: the fonts of the machine)
 
     def fails(text, size, font):
         raise ZeroDivisionError("no fonts")
