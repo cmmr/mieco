@@ -92,7 +92,8 @@
 #'        have few samples each (fewer than about 4). Default `FALSE`.
 #'
 #' @param n_draws  The number of Monte Carlo draws for the median
-#'        comparison's covariances. Default `10000`, as maaslin3.
+#'        comparison's covariances: 2 to 10,000,000. Default `10000`, as
+#'        maaslin3.
 #'
 #' @param alpha  The significance level for `reject`, `reject_abundance`
 #'        and `reject_prevalence` (maaslin3's `max_significance`). Default
@@ -465,8 +466,8 @@ maaslin3_fit <- function (env, sims = NULL) {
 
   n_draws <- env$n_draws
   if (!is.numeric(n_draws) || length(n_draws) != 1L || !is.finite(n_draws) ||
-      n_draws < 2 || n_draws %% 1 != 0 || n_draws > .Machine$integer.max)
-    stop_input('`n_draws` must be a single integer, at least 2.', arg = 'n_draws')
+      n_draws < 2 || n_draws %% 1 != 0 || n_draws > 1e7)
+    stop_input('`n_draws` must be a whole number from 2 to 10,000,000.', arg = 'n_draws')
   n_draws <- as.integer(n_draws)
 
   validate_seed(env)

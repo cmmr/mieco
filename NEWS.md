@@ -4700,6 +4700,7 @@
   * `alpha_lm()` and `da_lm()`: a likelihood ratio that is 0 but for rounding is 0, with
     `p_value` 1; and with random slopes, the correlation of effects one of which has no
     variance is `NaN`, not one of two rounding errors.
+* `maaslin3()`: `n_draws` is at most 10,000,000, as a number that sizes memory has a limit.
 * `log_ratio()`, `balance()`, `log_ratio_features()`, `variation_array()` and
   `zero_pattern()` are in the C library, and in Python: the same results. The sums of
   `variation_array()` (`clr_var`, `total_var`) are mieco's own, the same on every platform.

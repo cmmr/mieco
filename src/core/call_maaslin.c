@@ -367,7 +367,7 @@ static mi_node *run_maaslin3 (const mi_node *args) {
   for (int k = 0; k < N_FLAGS; k++) flag[k] = mi_flag_arg(&f, FLAGS[k]);
   MI_DA_NUMBER(&f, "median_comparison_abundance_threshold",  cut_ab, cut_ab >= 0, "`median_comparison_abundance_threshold` must be a single non-negative number.");
   MI_DA_NUMBER(&f, "median_comparison_prevalence_threshold", cut_pr, cut_pr >= 0, "`median_comparison_prevalence_threshold` must be a single non-negative number.");
-  MI_DA_NUMBER(&f, "n_draws", draws, draws >= 2 && draws <= INT_MAX && draws == floor(draws), "`n_draws` must be a single integer, at least 2.");
+  MI_DA_NUMBER(&f, "n_draws", draws, draws >= 2 && draws <= 1e7 && draws == floor(draws), "`n_draws` must be a whole number from 2 to 10,000,000.");
   mi_check_arg(&f, "seed");
   read_model(&f, &in, flag[STANDARDIZE], NULL, &d);
   if (!d.codes && flag[SMALL])
