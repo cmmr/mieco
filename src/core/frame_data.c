@@ -50,8 +50,7 @@ static int all_different (const char *const *s, int n) {
   return 1;
 }
 
-// make.unique(): those that repeat an earlier one get ".1", ".2", ...
-static const char *const *different (const char *const *s, int n) {
+const char *const *mi_make_unique (const char *const *s, int n) {
   if (all_different(s, n)) return s;
   mi_names_t   own = { NULL, 0, 0 };
   const char **out = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
@@ -111,7 +110,7 @@ int mi_data_read (const mi_node *x, mi_data_t *d, mi_formula_err_t *err) {
     df->v.list = cols->v.list;
     df->n      = (size_t) p;
     mi_node_set_attr(mi_result_pool(), df, "names", names);
-    if (rn && rn->type == MI_T_STRING) mi_df_row_names(df, different(rn->v.s, n));
+    if (rn && rn->type == MI_T_STRING) mi_df_row_names(df, mi_make_unique(rn->v.s, n));
     d->node = df;
   }
   else {
@@ -120,6 +119,32 @@ int mi_data_read (const mi_node *x, mi_data_t *d, mi_formula_err_t *err) {
   }
   read_rows(d->node, d);
   return MI_F_OK;
+}
+
+const mi_node *mi_df_matrix (const mi_node *x) {
+  mi_data_t        d;
+  mi_formula_err_t err;
+  int              dbl = 0;
+  if (mi_data_read(x, &d, &err)) return NULL; // # nocov: a data frame can be read
+  for (size_t j = 0; j < x->n; j++) {
+    const mi_node *c = x->v.list[j];
+    if (!(mi_is_numeric(c) || c->type == MI_T_LOGICAL) || mi_node_attr(c, "dim") || c->n != (size_t) d.n) return NULL;
+    dbl |= c->type == MI_T_DOUBLE;
+  }
+  int      n = d.n, p = (int) x->n;
+  mi_node *m = mi_node_new(mi_result_pool(), dbl ? MI_T_DOUBLE : MI_T_INTEGER, (size_t) n * (size_t) p), *dn = mi_node_new(mi_result_pool(), MI_T_LIST, 2);
+  const int dim[] = { n, p };
+  for (int j = 0; j < p && n; j++) {
+    const mi_node *c = x->v.list[j];
+    if (!dbl) memcpy(m->v.i + (size_t) j * (size_t) n, c->v.i, (size_t) n * sizeof(int));
+    else for (int i = 0; i < n; i++)
+      m->v.d[i + (size_t) j * (size_t) n] = c->type == MI_T_DOUBLE ? c->v.d[i] : c->v.i[i] == MI_NA_INT ? MI_NA_REAL : c->v.i[i];
+  }
+  if (d.rows) dn->v.list[0] = mi_strings(d.rows, n);
+  if (mi_node_attr(x, "names")) dn->v.list[1] = mi_result_node(mi_node_attr(x, "names"));
+  mi_set(m, "dim",      mi_ints(dim, 2));
+  mi_set(m, "dimnames", dn);
+  return m;
 }
 
 const mi_node *mi_sample_data (const mi_node *x) {
@@ -206,8 +231,10 @@ static const mi_node *input_order (const mi_node *x, int n) {
 int mi_samples_read (const mi_frame_t *f, const mi_node *x, const char *name, int margin, mi_samples_t *s) {
 
   memset(s, 0, sizeof(*s));
-  s->x = x;
   if (!x || x->type == MI_T_NULL) return 0;
+  // (Distances as a data frame.)
+  if (strcmp(name, "dm") == 0 && mi_node_inherits(x, "data.frame") && mi_df_matrix(x)) x = mi_df_matrix(x);
+  s->x = x;
   const mi_node *dim = mi_node_attr(x, "dim"), *names = mi_node_attr(x, "dimnames");
   int is_dm = strcmp(name, "dm") == 0, is_counts = strcmp(name, "counts") == 0;
   int plain = x->type == MI_T_LIST && !mi_node_inherits(x, "data.frame") && !dim;
@@ -863,13 +890,6 @@ int mi_flag_arg (const mi_frame_t *f, const char *name) {
   if (!x || x->type != MI_T_LOGICAL || x->n != 1 || x->v.i[0] == MI_NA_INT)
     mi_input_error(name, NULL, "`%s` must be TRUE or FALSE.", name);
   return x->v.i[0];
-}
-
-int mi_seed_arg (const mi_frame_t *f) {
-  double v, lo = -INT_MAX, hi = INT_MAX;
-  if (!mi_one_number(mi_frame_value(f, "seed"), &v) || !(v >= lo && v <= hi) || floor(v) != v)
-    mi_input_error("seed", NULL, "`seed` must be an integer between %.0f and %.0f.", lo, hi);
-  return (int) v;
 }
 
 double mi_conf_level (const mi_frame_t *f) {

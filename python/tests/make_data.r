@@ -186,6 +186,67 @@ da('da_ttest-var_equal',  'da_ttest',    '--groups', 'day', '--var_equal', 'true
 
 
 #------------------------------------------------------------------------------
+# Tables made of tables: norms, rarefying, loads, sums, filters, log ratios, zeros.
+#------------------------------------------------------------------------------
+tab <- function (name, fn, ...) result(name, fn, '--counts', 'gut.tsv', ...)
+for (norm in c('percent', 'clr', 'tmm')) tab(paste0('normalize-', norm), 'normalize', '--norm', norm)
+result('normalize-decimals', 'normalize', '--counts', 'decimals.tsv', '--norm', 'log')
+turned('normalize-turned',   'normalize', 'turned.tsv', norm = 'hellinger')
+tab('rarefy-auto',           'rarefy', '--seed', '3')
+turned('rarefy-turned',      'rarefy', 'turned.tsv', depth = 60L)
+turned('rarefy-coverage',    'rarefy', 'turned.tsv', coverage = 0.9, drop = FALSE)
+tab('qmp_scale',             'qmp_scale',  '--load', 'dose', '--data', 'cohort.tsv')
+tab('qmp_rarefy',            'qmp_rarefy', '--load', 'subject', '--data', 'cohort.tsv', '--seed', '11')
+turned('count_rollup',       'count_rollup', 'turned.tsv', feature_groups = c('b', 'A', 'a', NA, 'b', 'Unassigned', 'A'))
+tab('filter_features',       'filter_features', '--prevalence', '0.75', '--detection', '0.05')
+tab('filter_features-other', 'filter_features', '--prevalence', '20', '--other', 'true')
+tab('filter_features-names', 'filter_features', '--total', '0.1', '--value', 'names')
+tab('percentile_norm',       'percentile_norm', '--groups', 'two', '--control', 'gut', '--batch', 'day', '--data', 'cohort.tsv', '--min_controls', '5')
+tab('alr',                   'alr', '--denominator', 'OTU3')
+tab('ilr',                   'ilr', '--pseudocount', '0.5')
+tab('philr',                 'philr', '--tree', 'tree.nwk')
+tab('philr-weights',         'philr', '--tree', 'tree.nwk', '--part_weights', 'enorm.x.gm.counts', '--ilr_weights', 'blw')
+for (method in c('mult', 'czm', 'gbm', 'sq', 'bl')) tab(paste0('replace_zeros_', method), paste0('replace_zeros_', method))
+tab('replace_zeros',         'replace_zeros', '--method', 'geom')
+
+
+#------------------------------------------------------------------------------
+# Ordinations: of a table and of distances, with a model and without, of two
+# configurations, and splits.
+#------------------------------------------------------------------------------
+result('gut_dist', 'bray', '--counts', 'gut.tsv')
+ord <- function (name, fn, ...) result(name, fn, '--counts', 'gut.tsv', '--data', 'cohort.tsv', ...)
+dm  <- function (name, fn, ...) result(name, fn, '--dm', 'gut_dist.json', '--data', 'cohort.tsv', ...)
+for (fn in c('pca', 'ca', 'dca')) {
+  result(fn, fn, '--counts', 'gut.tsv')
+  ord(paste0(fn, '-split'), fn, '--split', 'block', '--n_axes', '2')
+}
+result('pca-clr',         'pca',        '--counts', 'counts.tsv', '--norm', 'clr', '--scale', 'true')
+result('dpcoa',           'dpcoa',      '--counts', 'counts.tsv', '--tree', 'tree.nwk')
+for (fn in c('rda', 'cca')) {
+  ord(fn,                    fn, '--formula', '~ two + dose + Condition(day)', '--n_axes', '5')
+  ord(paste0(fn, '-split'),  fn, '--groups', 'two', '--split', 'block')
+  ord(paste0(fn, '-gap'),    fn, '--groups', 'gap')
+}
+for (fn in c('dbrda', 'capscale')) {
+  dm(fn,                     fn, '--formula', '~ `Body Site` * day')
+  dm(paste0(fn, '-split'),   fn, '--groups', 'two', '--split', 'day')
+}
+dm('capda',               'capda',      '--groups', 'three', '--strata', 'block', '--permutations', '19')
+dm('capda-split',         'capda',      '--groups', 'two', '--split', 'day', '--permutations', '19')
+dm('pcoa-cailliez',       'pcoa',       '--correction', 'cailliez', '--n_axes', '30')
+dm('pcoa-split',          'pcoa',       '--split', 'part')
+dm('nmds',                'nmds',       '--n_starts', '2')
+dm('mds',                 'mds',        '--n_starts', '1', '--max_iters', '50', '--split', 'day')
+result('procrustes',      'procrustes', '--ord', 'pca.json', '--target', 'gut_dist.json')
+result('procrustes_test', 'procrustes_test', '--ord', 'pca.json', '--target', 'gut_dist.json', '--data', 'cohort.tsv', '--split', 'day', '--permutations', '99')
+result('coinertia',       'coinertia',  '--x', 'gut_dist.json', '--y', '@pca.json', '--permutations', '19')
+result('coinertia-names', 'coinertia',  '--x', 'pca.json', '--y', 'dose', 'day', 'subject', '--data', 'cohort.tsv', '--permutations', '19', '--split', 'two')
+result('ord_biplot',       'ord_biplot', '--ord', 'pca.json', '--counts', 'gut.tsv')
+result('ord_biplot-split', 'ord_biplot', '--ord', 'pcoa-split.json', '--counts', 'gut.tsv', '--norm', 'percent')
+
+
+#------------------------------------------------------------------------------
 # Linear and mixed models, selection, an ordered term, and variance
 # partitioning.
 #------------------------------------------------------------------------------
@@ -212,9 +273,8 @@ vary <- function (name, ...) result(name, ..., '--x', 'gut.tsv', '--samples', 'r
 vary('varpart',              'varpart', '--sets', 'who=two', 'who=three', 'when=day', '--norm', 'hellinger')
 vary('varpart-cca',          'varpart', '--sets', 'who=two', 'who=three', 'when=day', 'dose=dose', '--chisquare', 'true', '--permutations', '19')
 vary('varpart_hierarchical', 'varpart_hierarchical', '--sets', 'who=two', 'who=three', 'when=day', 'dose=subject', '--test_permutations', '29', '--seed', '3')
-result('gut-bray',           'bray', '--counts', 'gut.tsv')
-result('varpart-dist',       'varpart', '--x', 'gut-bray.json', '--data', 'cohort.tsv', '--sets', 'who=two', 'who=three', 'when=day')
-result('gut-dbrda',          'dbrda', '--dm', 'gut-bray.json', '--data', 'cohort.tsv', '--formula', '~ three + day')
+result('varpart-dist',       'varpart', '--x', 'gut_dist.json', '--data', 'cohort.tsv', '--sets', 'who=two', 'who=three', 'when=day')
+result('gut-dbrda',          'dbrda', '--dm', 'gut_dist.json', '--data', 'cohort.tsv', '--formula', '~ three + day')
 result('vif',                'vif', '--ord', 'gut-dbrda.json')
 
 

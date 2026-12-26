@@ -104,6 +104,12 @@ static const mi_fn_t *const FAMILIES[] = {
   FNS_LM,
   FNS_CLME,
   FNS_VARPART,
+  FNS_TABLES,
+  FNS_LOG_RATIO,
+  FNS_ZEROS,
+  FNS_ORD,
+  FNS_ORD_MODEL,
+  FNS_ORD_PAIRS,
   FNS_FRAME_TEST,
 };
 

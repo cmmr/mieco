@@ -259,7 +259,7 @@ static mi_node *run_clme (const mi_node *args) {
   mi_lm_term(&f);
 
   mi_check_arg(&f, "cpus");
-  int            seed      = mi_seed_arg(&f);
+  int            seed      = (mi_check_arg(&f, "seed"), f.seed);
   double         conf      = mi_conf_level(&f), B_;
   int            var_equal = mi_flag_arg(&f, "var_equal"), williams;
   const mi_node *st        = mi_frame_value(&f, "statistic"), *all = NULL;

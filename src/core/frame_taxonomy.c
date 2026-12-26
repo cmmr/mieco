@@ -50,7 +50,7 @@ void mi_taxonomy_read (const mi_node *x, const mi_node *counts, const char *cons
   memset(t, 0, sizeof(*t));
 
   if (x->type == MI_T_LOGICAL && x->n == 1 && x->v.i[0] == 1) {
-    x = mi_node_attr(counts, "taxonomy");
+    x = mi_node_attr(counts, ".taxonomy");
     const mi_node *dim = mi_node_attr(x, "dim");
     if (!x || !x->n || x->type == MI_T_LOGICAL || (dim && !mi_int_of(dim, 1)))
       mi_input_error(ARG, NULL, "`taxonomy = TRUE` needs a taxonomy table in `counts` (a phyloseq, rbiom, TreeSummarizedExperiment or moxi object with one).");
@@ -172,32 +172,33 @@ static int cmp_word (const void *a, const void *b) {
   return c ? c : strcmp(x->s, y->s);
 }
 
+static const char *const ARG = "feature_groups";
+
+const mi_node *mi_feature_rank (const mi_node *x, const mi_node *counts) {
+  const mi_node *tax = mi_node_attr(counts, ".taxonomy"), *dim = mi_node_attr(tax, "dim");
+  if (!tax || x->type != MI_T_STRING || x->n != 1 || !x->v.s[0] || mi_node_attr(x, "names")) return x;
+  if (!tax->n || tax->type == MI_T_LOGICAL || (dim && !mi_int_of(dim, 1)))
+    mi_input_error(ARG, NULL, "`feature_groups` names a rank (\"%s\"), but `counts` holds no taxonomy.", x->v.s[0]);
+  mi_taxonomy_t t;
+  mi_taxonomy_read(tax, NULL, NULL, 0, &t);
+  int         r   = 0;
+  const char *all = "", *want = lower(x->v.s[0]);
+  while (r < t.n_ranks && strcmp(lower(t.ranks[r]), want) != 0) r++;
+  if (r == t.n_ranks) {
+    for (r = 0; r < t.n_ranks; r++) all = mi_text("%s%s\"%s\"", all, r ? ", " : "", t.ranks[r]);
+    mi_input_error(ARG, NULL, "`feature_groups` must name a rank of the taxonomy in `counts` (%s), not \"%s\".", all, x->v.s[0]);
+  }
+  if (!t.features) mi_input_error(ARG, NULL, "The taxonomy in `counts` has no feature names to match `feature_groups` by.");
+  mi_node *v = mi_node_wrap(NULL, MI_T_STRING, t.name + (size_t) r * (size_t) t.n, (size_t) t.n);
+  mi_node_set_attr(NULL, v, "names", mi_node_wrap(NULL, MI_T_STRING, t.features, (size_t) t.n));
+  return v;
+}
+
 void mi_feature_groups (const mi_node *x, const mi_node *counts, const char *const *features, int D, mi_feature_groups_t *g) {
 
-  static const char *const ARG = "feature_groups";
-  const mi_node *tax = mi_node_attr(counts, "taxonomy"), *names = mi_node_attr(x, "names");
+  x = mi_feature_rank(x, counts);
+  const mi_node *names = mi_node_attr(x, "names");
   memset(g, 0, sizeof(*g));
-
-  // The name of a rank of the table's own taxonomy.
-  if (tax && x->type == MI_T_STRING && x->n == 1 && x->v.s[0] && !names) {
-    const mi_node *dim = mi_node_attr(tax, "dim");
-    if (!tax->n || tax->type == MI_T_LOGICAL || (dim && !mi_int_of(dim, 1)))
-      mi_input_error(ARG, NULL, "`feature_groups` names a rank (\"%s\"), but `counts` holds no taxonomy.", x->v.s[0]);
-    mi_taxonomy_t t;
-    mi_taxonomy_read(tax, NULL, NULL, 0, &t);
-    int         r   = 0;
-    const char *all = "", *want = lower(x->v.s[0]);
-    while (r < t.n_ranks && strcmp(lower(t.ranks[r]), want) != 0) r++;
-    if (r == t.n_ranks) {
-      for (r = 0; r < t.n_ranks; r++) all = mi_text("%s%s\"%s\"", all, r ? ", " : "", t.ranks[r]);
-      mi_input_error(ARG, NULL, "`feature_groups` must name a rank of the taxonomy in `counts` (%s), not \"%s\".", all, x->v.s[0]);
-    }
-    if (!t.features) mi_input_error(ARG, NULL, "The taxonomy in `counts` has no feature names to match `feature_groups` by.");
-    mi_node *v = mi_node_wrap(NULL, MI_T_STRING, t.name + (size_t) r * (size_t) t.n, (size_t) t.n);
-    names = mi_node_wrap(NULL, MI_T_STRING, t.features, (size_t) t.n);
-    mi_node_set_attr(NULL, v, "names", (mi_node *) names);
-    x = v;
-  }
 
   // One value per feature: by name, when every feature has one, else in order.
   if (!mi_is_atomic(x) || mi_node_attr(x, "dim") || !x->n)
@@ -228,7 +229,7 @@ void mi_feature_groups (const mi_node *x, const mi_node *counts, const char *con
     for (int i = 0; i < D; i++) f.code[i] = x->v.i[i] == MI_NA_INT ? -1 : x->v.i[i] - 1;
   }
   else {
-    mi_factor_read(x, ARG, &f);
+    if (mi_is_numeric(x)) mi_groups_read(x, ARG, &f); else mi_factor_read(x, ARG, &f);
     if (!mi_is_numeric(x)) {
       word_t *w  = (word_t *) mi_alloc((size_t) f.n_levels + 1, sizeof(word_t));
       int    *to = (int *) mi_alloc((size_t) f.n_levels + 1, sizeof(int)), *of;

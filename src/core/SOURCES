@@ -24,7 +24,12 @@ call_clust.c
 call_da_tests.c
 call_letters.c
 call_lm.c
+call_log_ratio.c
+call_ord.c
+call_ord_model.c
+call_ord_pairs.c
 call_power.c
+call_tables.c
 call_text.c
 call_varpart.c
 capda.c

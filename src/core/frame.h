@@ -138,6 +138,9 @@ typedef struct {
   mi_tree_t    whole;      // The tree as it was given; no lengths: NULL.
 } mi_cut_tree_t;
 
+// "a", "b", "c", "d", "e", and 2 more: those of the n names whose match[] is -1.
+const char *mi_unmatched(const char *const *x, int n, const int *match);
+
 void mi_cut_tree(const mi_node *tree, const char *const *features, int n_features, mi_cut_tree_t *out);
 
 // dist_vector(): distances from a node, whose error is of argument `arg`.
@@ -195,6 +198,7 @@ typedef struct {
   int        n_pairs;
   double     power;
   double     q;
+  int        seed;
   double     theta;
   const mi_node *tree_node;     // `tree`, or the one that `counts` carries
   mi_tree_t  tree;
@@ -202,7 +206,7 @@ typedef struct {
 
 // mieco_begin(): the arguments of the call, and its record. An argument may
 // have attributes by which a binding speaks to the core (plans/core_call.md,
-// "Nodes"): `.given`, `.margin`, `.error`. (Those of `...` aren't recorded:
+// "Nodes"): `.given`, `.margin`, `.error`, `.lhs`. (Those of `...` aren't recorded:
 // that is their function's.)
 void mi_frame_begin(mi_frame_t *f, const char *fn, const mi_node *args);
 
@@ -230,6 +234,7 @@ int  mi_any_negative(const mi_frame_t *f);
 // `norm` starts (its code, or -1).
 const char *mi_norm_id(int norm);
 int         mi_norm_starting(const mi_node *x);
+int         mi_starts(const char *x, const char *id);   // `x`, in lower case, is `id` or its start.
 
 // norm_gate() for a step that is no `norm`: `id` ("philr"), which the error
 // calls `step` ("the PhILR transform").

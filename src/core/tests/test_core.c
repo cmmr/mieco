@@ -1182,8 +1182,11 @@ static void test_alpha (void) {
     CHECK(mieco_call(".args", name, pool, &table) == MIECO_OK);
     if (strcmp(mi_node_get(table, "name")->v.s[0], "counts") != 0) continue;   // Of other data: test_frame().
     CHECK(mi_node_get(table, "required")->v.i[0] == 1);
-    const char *second = mi_node_get(table, "name")->v.s[1];
-    if (strcmp(second, "tree") == 0 || strcmp(second, "metric") == 0 || strcmp(second, "groups") == 0 || strcmp(second, "formula") == 0) continue;   // Below, test_taxa(), test_features() and test_models().
+    // Those that need more: below, test_taxa(), test_features(), test_models() and test_tables().
+    const mi_node *args_of = mi_node_get(table, "name"), *need = mi_node_get(table, "required");
+    int            more = strcmp(args_of->v.s[1], "tree") == 0 || strcmp(args_of->v.s[1], "formula") == 0, cpus = 0;
+    for (size_t j = 1; j < need->n; j++) { more |= need->v.i[j]; cpus |= strcmp(args_of->v.s[j], "cpus") == 0; }
+    if (more || !cpus) continue;
     CHECK(mieco_call(fn, few,  pool, &one) == MIECO_OK);
     CHECK(mieco_call(fn, args, pool, &res) == MIECO_OK);
     CHECK(one && res && mi_node_identical(one, res));
@@ -3001,6 +3004,126 @@ static void test_models (void) {
 
 
 //======================================================
+// The ordinations by name (call_ord.c, call_ord_model.c,
+// call_ord_pairs.c): of each result, R's too, how many
+// finite numbers it holds, its attributes' included, and
+// their sum, each times 1 .. 7 in turn.
+//======================================================
+static void digest (const mi_node *x, double *n, double *sum, double *size) {
+  for (size_t k = 0; k < x->n; k++) {
+    double v = NAN;
+    if (x->type == MI_T_LIST) { digest(x->v.list[k], n, sum, size); continue; }
+    if (x->type == MI_T_DOUBLE) v = x->v.d[k];
+    if ((x->type == MI_T_INTEGER || x->type == MI_T_LOGICAL) && x->v.i[k] != MI_NODE_NA_INT) v = x->v.i[k];
+    if (!mi_isfinite(v)) continue;
+    *sum  += v * (1 + fmod(*n, 7));
+    *size += fabs(v);
+    ++*n;
+  }
+  for (int a = 0; a < x->n_attr; a++) if (strcmp(x->attr_name[a], ".mieco") != 0) digest(x->attr[a], n, sum, size);
+}
+
+static void test_ord (void) {
+
+  // 12 samples of 5 features; their distances; and distances of the features.
+  static const int counts[60] = {
+    14, 28, 11, 25, 8, 22, 1, 19, 0, 16, 30, 13, 0, 5, 0, 2, 0, 0, 18, 0, 15, 29, 12, 26, 9, 23, 0, 20, 0, 17, 0, 14, 28, 11, 25, 8, 22, 0, 19, 0, 16, 30, 13, 27,
+    10, 24, 0, 21, 0, 18, 0, 15, 29, 12, 26, 9, 23, 0, 20, 0 };
+  static const int at[5] = { 0, 1, 3, 7, 12 }, dim[2] = { 12, 5 };
+  static const char *const two[12] = { "a", "b", "a", "b", "a", "b", "a", "b", "a", "b", "a", "b" };
+  static const char *const site[12] = { "e", "e", "e", "e", "e", "e", "n", "n", "n", "n", "n", "n" };
+  static const struct { const char *fn, *arg, *value; double n, sum; } CASES[] = {
+    { "pca", NULL, NULL, 63, 4064.5639198546978 },
+    { "pca", "norm", "hellinger", 63, 86.259601887501375 },
+    { "pca", "split", "site", 246, 12093.617830089255 },
+    { "ca", NULL, NULL, 74, 83.443774291833989 },
+    { "dca", NULL, NULL, 79, 95.85036591658627 },
+    { "dpcoa", NULL, NULL, 36, 992.20388213442004 },
+    { "rda", NULL, NULL, 69, 7263.6856418433226 },
+    { "rda", "formula", "~ two + Condition(num)", 83, 7231.6617155463518 },
+    { "rda", "formula", "~ two * num", 92, 5902.6897557066586 },
+    { "cca", "formula", "~ two + num", 99, 129.77208697110606 },
+    { "cca", "formula", "~ num + Condition(two)", 87, 134.07399104591485 },
+    { "cca", "groups", "two", 94, 148.50352312374372 },
+    { "dbrda", "groups", "two", 65, 7372.8360780242856 },
+    { "dbrda", "formula", "~ poly(num, 2) + two", 75, 6426.2013762430579 },
+    { "capscale", "formula", "~ num", 58, 6815.5412141156994 },
+    { "capda", NULL, NULL, 99, 657.79305393759319 },
+    { "capda", "split", "site", 216, 1737.3350197144646 },
+    { "pcoa", "correction", "lingoes", 46, 42916.959913563674 },
+    { "pcoa", "correction", "cailliez", 46, 42916.959913563674 },
+    { "pcoa", NULL, NULL, 46, 42916.959913563674 },
+    { "nmds", NULL, NULL, 32, 269.35645135767811 },
+    { "nmds", "ties", "secondary", 32, 254.08959213177474 },
+    { "mds", NULL, NULL, 32, 89.017579454830155 },
+    { "procrustes", NULL, NULL, 105, 4787.3970403660251 },
+    { "procrustes", "split", "site", 226, 6469.1709317961477 },
+    { "procrustes_test", NULL, NULL, 132, 438.10305893831168 },
+    { "coinertia", NULL, NULL, 221, 1239133.040350666 },
+    { "coinertia", "x_method", "ca", 243, 2119.5168464415742 },
+    { "coinertia", "x_method", "pca_scaled", 221, 13163.85129372986 },
+    { "coinertia", "split", "site", 687, 2700981.4698697799 },
+    { "ord_biplot", NULL, NULL, 22, 45.045469874137844 },
+    { "ord_biplot", "norm", "percent", 22, 38.669626685425555 },
+  };
+  mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };
+  mi_set_hooks(&mine);
+  mi_pool *pool = mi_pool_new(), *copy = mi_pool_new();
+  double   x[60], d[66], t[10], num[12];
+  for (int k = 0; k < 60; k++) x[k] = counts[k];
+  for (int j = 0, e = 0; j < 12; j++) for (int i = j + 1; i < 12; i++) {
+    double s = 0;
+    for (int c = 0; c < 5; c++) s += (x[i + 12 * c] - x[j + 12 * c]) * (x[i + 12 * c] - x[j + 12 * c]);
+    d[e++] = sqrt(s);
+  }
+  for (int j = 0, e = 0; j < 5; j++) for (int i = j + 1; i < 5; i++) t[e++] = at[i] - at[j];
+  for (int i = 0; i < 12; i++) num[i] = (i * i) % 7;
+  mi_node *tab = mi_node_wrap(pool, MI_T_DOUBLE, x, 60), *dm = mi_node_wrap(pool, MI_T_DOUBLE, d, 66), *taxa = mi_node_wrap(pool, MI_T_DOUBLE, t, 10);
+  mi_node_set_attr(pool, tab, "dim", integers(pool, 2, dim));
+  mi_node_set_attr(pool, dm,   "Size",  mi_node_integer(pool, 12));
+  mi_node_set_attr(pool, dm,   "class", mi_node_string(pool, "dist"));
+  mi_node_set_attr(pool, taxa, "Size",  mi_node_integer(pool, 5));
+  mi_node_set_attr(pool, taxa, "class", mi_node_string(pool, "dist"));
+  mi_node *data = mi_node_new(pool, MI_T_LIST, 3), *none = mi_node_new(pool, MI_T_LIST, 0), *res = NULL, *ord = NULL;
+  mi_node_set(pool, data, 0, "two",  strings(pool, 12, two));
+  mi_node_set(pool, data, 1, "site", strings(pool, 12, site));
+  mi_node_set(pool, data, 2, "num",  mi_node_wrap(pool, MI_T_DOUBLE, num, 12));
+  mi_node_set_attr(pool, data, "class", mi_node_string(pool, "data.frame"));
+  mi_node *all[] = { tab, dm, taxa, data, tab, dm, dm, tab, mi_node_integer(pool, 19), mi_node_integer(pool, 2) };
+  static const char *const NAMES[] = { "counts", "dm", "taxa_dm", "data", "x", "y", "ord", "target", "permutations", "n_starts" };
+
+  for (size_t c = 0; c < sizeof(CASES) / sizeof(CASES[0]); c++) {
+    // Those of these arguments that the function has, and the case's own.
+    const char     *fn    = CASES[c].fn;
+    mi_node        *args  = more_args(pool, none, "name", mi_node_string(pool, fn), NULL);
+    double          n = 0, sum = 0, size = 0;
+    CHECK(mieco_call(".args", args, pool, &res) == MIECO_OK);
+    const mi_node  *table = mi_node_get(res, "name");
+    args = none;
+    for (int k = 0; k < 10; k++) for (size_t a = 0; a < table->n; a++)
+      if (strcmp(table->v.s[a], NAMES[k]) == 0) args = more_args(pool, args, NAMES[k], k == 6 && strcmp(fn, "ord_biplot") == 0 ? ord : all[k], NULL);
+    if (CASES[c].arg) args = more_args(pool, args, CASES[c].arg, mi_node_string(pool, CASES[c].value), NULL);
+    if (strcmp(fn, "capda") == 0) args = more_args(pool, args, "groups", mi_node_string(pool, "two"), NULL);
+    CHECK(mieco_call(fn, args, pool, &res) == MIECO_OK);
+    if (strcmp(fn, "pcoa") == 0) ord = res;
+    digest(res, &n, &sum, &size);
+    CHECK(mi_node_identical(mi_node_copy(copy, res), res));
+    if (n != CASES[c].n || !(fabs(sum - CASES[c].sum) <= 1e-9 * size)) {
+      n_fail++;
+      fprintf(stderr, "FAILED %s(%s): %g numbers, sum %.17g; not %g, %.17g (sizes add up to %g)\n", fn, CASES[c].arg ? CASES[c].value : "", n, sum, CASES[c].n, CASES[c].sum, size);
+    }
+  }
+  CHECK(mieco_call("rda", more_args(pool, none, "counts", tab, "groups", mi_node_string(pool, "two"), NULL), pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(mieco_call("coinertia", more_args(pool, none, "x", tab, "y", dm, "y_method", mi_node_string(pool, "ca"), NULL), pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(strcmp(mieco_error(), "`y` is a distance matrix, so `y_method` must be 'pcoa' (or NULL).") == 0);
+
+  mi_set_hooks(&others);
+  mi_pool_free(copy);
+  mi_pool_free(pool);
+}
+
+
+//======================================================
 // Draws whose order or stream was settled late, and the
 // type 7 quantile in its two steps. Values from R's
 // package on x86-64 (gcc).
@@ -3043,6 +3166,119 @@ static void test_decided (void) {
 }
 
 
+//======================================================
+// The functions that return a table, against R's values
+// (sprintf("%.17g"), R 4.3.3): row `row` of each, dense
+// and, where the table is the input's class, sparse.
+//======================================================
+
+// The values of row `row` (from 0) of a table, of a matrix or of a dgCMatrix.
+static int near_cells (const mi_node *x, int row, const double *want, int p) {
+  const mi_node *dim = mi_node_attr(x, "dim"), *i = mi_node_get(x, "i"), *q = mi_node_get(x, "p"), *v = mi_node_get(x, "x");
+  if (dim ? dim->v.i[1] != p : !q || q->n != (size_t) p + 1) return 0;
+  for (int j = 0; j < p; j++) {
+    double got = 0;
+    if (dim) got = x->type == MI_T_INTEGER ? x->v.i[row + j * dim->v.i[0]] : x->v.d[row + j * dim->v.i[0]];
+    else for (int e = q->v.i[j]; e < q->v.i[j + 1]; e++) if (i->v.i[e] == row) got = v->v.d[e];
+    if (!(fabs(got - want[j]) <= 1e-13 * (fabs(want[j]) > 1 ? fabs(want[j]) : 1))) return 0;
+  }
+  return 1;
+}
+
+static void test_tables (void) {
+
+  static const int counts[60] = {
+    14, 28, 11, 25, 8, 22, 0, 19, 0, 16, 30, 13, 0, 0, 0, 0, 0, 0, 18, 0, 15, 29, 12, 26, 9, 23, 0, 20, 0, 17, 0, 14, 28, 11, 25, 8, 22, 0, 19, 0, 16, 30, 13, 27,
+    10, 24, 0, 21, 0, 18, 0, 15, 29, 12, 26, 9, 23, 0, 20, 0 };
+  static const char *const ids[12] = { "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "S12" }, *const names[5] = { "f1", "f2", "f3", "f4", "f5" };
+  static const char *const two[12] = { "skin", "gut", "skin", "gut", "skin", "gut", "skin", "gut", "skin", "gut", "skin", "gut" }, *const part[5] = { "b", "a", NULL, "b", "a" };
+  static const char *const tips[5] = { "f1", "f2", "f5", "f3", "f4" }, *const inner[4] = { "D", "B", "A", "C" };
+  static const int    dim[2] = { 12, 5 }, edim[2] = { 8, 2 }, edge[16] = { 6, 7, 8, 8, 7, 6, 9, 9, 7, 8, 1, 2, 3, 9, 4, 5 };
+  static const double len[8] = { 1, 0.5, 1, 2, 3, 0.5, 1, 2 };
+
+  mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };
+  mi_set_hooks(&mine);
+  mi_pool *pool = mi_pool_new(), *copy = mi_pool_new();
+  mi_node *m = mi_node_wrap(pool, MI_T_INTEGER, counts, 60), *dn = mi_node_new(pool, MI_T_LIST, 2), *sp = mi_node_new(pool, MI_T_LIST, 5);
+  dn->v.list[0] = strings(pool, 12, ids);
+  dn->v.list[1] = strings(pool, 5, names);
+  mi_node_set_attr(pool, m, "dim",      integers(pool, 2, dim));
+  mi_node_set_attr(pool, m, "dimnames", dn);
+
+  // The same by compressed columns.
+  int     n = 0;
+  mi_node *i = mi_node_new(pool, MI_T_INTEGER, 60), *q = mi_node_new(pool, MI_T_INTEGER, 6), *x = mi_node_new(pool, MI_T_DOUBLE, 60);
+  for (int j = 0; j < 5; j++) {
+    for (int r = 0; r < 12; r++) if (counts[r + 12 * j]) { i->v.i[n] = r; x->v.d[n++] = counts[r + 12 * j]; }
+    q->v.i[j + 1] = n;
+  }
+  i->n = x->n = (size_t) n;
+  mi_node_set(pool, sp, 0, "i", i);
+  mi_node_set(pool, sp, 1, "p", q);
+  mi_node_set(pool, sp, 2, "x", x);
+  mi_node_set(pool, sp, 3, "Dim", integers(pool, 2, dim));
+  mi_node_set(pool, sp, 4, "Dimnames", dn);
+  mi_node_set_attr(pool, sp, "class", mi_node_string(pool, "dgCMatrix"));
+
+  mi_node *load = mi_node_new(pool, MI_T_DOUBLE, 12), *tree = mi_node_new(pool, MI_T_LIST, 5), *e = integers(pool, 16, edge);
+  for (int k = 0; k < 12; k++) load->v.d[k] = 100 * (k + 1);
+  mi_node_set_attr(pool, e, "dim", integers(pool, 2, edim));
+  mi_node_set(pool, tree, 0, "edge",        e);
+  mi_node_set(pool, tree, 1, "edge.length", mi_node_wrap(pool, MI_T_DOUBLE, len, 8));
+  mi_node_set(pool, tree, 2, "Nnode",       mi_node_integer(pool, 4));
+  mi_node_set(pool, tree, 3, "tip.label",   strings(pool, 5, tips));
+  mi_node_set(pool, tree, 4, "node.label",  strings(pool, 4, inner));
+  mi_node_set_attr(pool, tree, "class", mi_node_string(pool, "phylo"));
+
+#define TEXT(s) mi_node_string(pool, s)
+#define NUM(v)  mi_node_double(pool, v)
+  for (int form = 0; form < 2; form++) {
+    mi_node *base = mi_node_new(pool, MI_T_LIST, 1), *res = NULL;
+    mi_node_set(pool, base, 0, "counts", form ? sp : m);
+#define SAME(fn, row, p, args, ...) do { static const double want[] = { __VA_ARGS__ }; \
+    CHECK(mieco_call(fn, more_args args, pool, &res) == MIECO_OK && near_cells(res, row, want, p)); \
+    CHECK(res && mi_node_identical(mi_node_copy(copy, res), res)); } while (0)
+
+    SAME("normalize", 2, 5, (pool, base, "norm", TEXT("tmm"), NULL), 235584.87916520951, 0, 0, 406919.33673990733, 0);
+    SAME("normalize", 2, 5, (pool, base, "norm", TEXT("clr"), NULL), 0.70756470102400337, -0.61419113895831612, -0.61419113895831612, 1.135008715850943, -0.61419113895831612);
+    SAME("rarefy",    2, 5, (pool, base, "depth", NUM(30), "seed", NUM(7), NULL), 11, 0, 0, 19, 0);
+    CHECK(mieco_call("rarefy", more_args(pool, base, "depth", NUM(30), "seed", NUM(7), "times", NUM(2), NULL), pool, &res) == MIECO_OK && res->n == 2);
+    static const double again[5] = { 12, 0, 7, 0, 11 };
+    CHECK(near_cells(res->v.list[1], 3, again, 5));
+    SAME("qmp_rarefy", 11, 5, (pool, base, "load", load, "seed", NUM(5), NULL), 229.41176470588235, 458.8235294117647, 141.1764705882353, 370.58823529411768, 0);
+    CHECK(mi_node_attr(res, "target")->v.i[11] == 68 && mi_node_get(mi_node_attr(res, ".mieco"), "norm")->n == 2);
+    SAME("count_rollup", 7, 3, (pool, base, "feature_groups", strings(pool, 5, part), NULL), 9, 46, 14);
+    SAME("filter_features", 6, 5, (pool, base, "detection", NUM(0.2), "prevalence", NUM(0.5), "other", mi_node_logical(pool, 1), NULL), 0, 0, 13, 26, 18);
+    CHECK(is_string(mi_node_attr(res, "rule"), ">= 20% of the sample in >= 50% of samples (6 of 12)"));
+    SAME("percentile_norm", 8, 5, (pool, base, "groups", strings(pool, 12, two), "control", TEXT("gut"), "min_controls", NUM(3), "seed", NUM(2), NULL),
+         0, 66.666666666666671, 100, 33.333333333333336, 100);
+    SAME("alr",   1, 4, (pool, base, "denominator", TEXT("f3"), NULL), 0.16989903679539742, -1.9095425048844386, -1.9095425048844386, -0.20479441264601306);
+    SAME("ilr",   1, 4, (pool, base, "margin", NUM(1), NULL), 1.470387215202821, -0.7102064718639769, 1.1515205065385032, -0.63280909857528989);
+    SAME("philr", 1, 4, (pool, base, "tree", tree, "part_weights", TEXT("anorm.x.gm.counts"), "ilr_weights", TEXT("blw.sqrt"), NULL),
+         5.4048720125130201, -3.1306457709190658, 11.224036417833624, 15.727256649884595);
+    SAME("replace_zeros", 0, 5, (pool, base, "method", TEXT("mult"), NULL), 0.28622222222222221, 0.040000000000000008, 0.184, 0.44977777777777772, 0.040000000000000008);
+    SAME("replace_zeros_gbm", 0, 5, (pool, base, "adjust", mi_node_logical(pool, 1), NULL),
+         0.3002104377929069, 0.013903920048729852, 0.19299242429544017, 0.47175925938885366, 0.021133958474069375);
+    CHECK(mi_node_attr(res, "n_replaced")->v.d[0] == 19);
+
+    // A table that is no longer counts isn't rarefied.
+    CHECK(mieco_call("normalize", more_args(pool, base, "norm", TEXT("percent"), NULL), pool, &res) == MIECO_OK);
+    mi_node *done = mi_node_new(pool, MI_T_LIST, 1);
+    mi_node_set(pool, done, 0, "counts", res);
+    CHECK(mieco_call("rarefy", done, pool, &res) == MIECO_INPUT_ERROR && strcmp(mieco_error_class(), "mieco_norm_error") == 0);
+    if (form) i->v.i[3] = 12;   // No such row.
+    if (form) CHECK(mieco_call("rarefy", more_args(pool, base, "depth", NUM(30), NULL), pool, &res) == MIECO_ERROR && strstr(mieco_error(), "damaged") != NULL);
+  }
+#undef SAME
+#undef NUM
+#undef TEXT
+
+  mi_set_hooks(&others);
+  mi_pool_free(copy);
+  mi_pool_free(pool);
+}
+
+
 int main (void) {
   test_guard();
   test_x87();
@@ -3076,6 +3312,8 @@ int main (void) {
   test_frame();
   test_features();
   test_models();
+  test_tables();
+  test_ord();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

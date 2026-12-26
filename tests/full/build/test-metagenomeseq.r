@@ -123,7 +123,10 @@
   # separated feature's coefficients hang on their last bits.)
   X <- cbind(1, x, scl)
   G <- suppressWarnings(t(apply(B$x > 0, 2L, function (y) stats::glm.fit(X, as.double(y), family = stats::binomial())$coefficients)))
-  expect_true(maxrel(rb$fit$fitzero[, 1:3], unname(G)) < 1e-4)
+  # (Those only on R's reference BLAS: another library's last bits send a
+  # separated feature's coefficients elsewhere, in R's own fit.)
+  if (isTRUE(grepl('/blas/libblas\\.so', tryCatch(utils::sessionInfo()$BLAS, error = function (e) ''))))
+    expect_true(maxrel(rb$fit$fitzero[, 1:3], unname(G)) < 1e-4)
   sep <- rb$fit$n_pos[, 1] %in% c(0L, sum(x == 0)) | rb$fit$n_pos[, 2] %in% c(0L, sum(x == 1))
   expect_true(maxrel(rb$fit$fitzero[!sep, 1:3], unname(G[!sep, ])) < 1e-12)
 

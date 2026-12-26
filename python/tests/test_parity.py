@@ -37,27 +37,42 @@ RECORDS = {
 # same bytes. Elsewhere the C library's exp(), log() and pow() may differ in
 # their last bit, which a metric built on them shows (mountford() on macOS
 # and Windows): then the numbers are held to 1e-12 of themselves, and all
-# else to the same.
+# else to the same. An ordination's are the end of long sums, some of them of
+# what cancels: they are held to 1e-7 of the largest beside them.
 SAME_BITS = sys.platform.startswith("linux") and platform.machine() in ("x86_64", "AMD64")
 
 
-def close(a, b):
+ORDINATIONS = {"ord", "coinertia", "procrustes_test", "ord_biplot"}
+
+
+def tolerance(node):
+    """The two of numpy.allclose(), the second by the largest number."""
+    kind = node.attrs[".mieco"].get("kind")
+    return (1e-7, 1e-7) if ORDINATIONS & set(kind.values) else (1e-12, 0)
+
+
+def close(a, b, tol):
     if a.type != b.type or set(a.attrs) != set(b.attrs):
         return False
-    if not all(close(a.attrs[k], b.attrs[k]) for k in a.attrs):
+    if not all(close(a.attrs[k], b.attrs[k], tol) for k in a.attrs):
         return False
     if a.type == "null":
         return True
     if a.type == "list":
-        return len(a.values) == len(b.values) and all(close(x, y) for x, y in zip(a.values, b.values))
+        return len(a.values) == len(b.values) and all(close(x, y, tol) for x, y in zip(a.values, b.values))
     if a.type == "double":
         x, y = np.asarray(a.values, np.float64), np.asarray(b.values, np.float64)
         if x.shape != y.shape or not np.array_equal(mieco.is_na(x), mieco.is_na(y)):
             return False
-        return bool(np.allclose(x, y, rtol=1e-12, atol=0, equal_nan=True))
+        return near(x, y, tol)
     if isinstance(a.values, np.ndarray):
         return np.array_equal(np.asarray(a.values), np.asarray(b.values))
     return list(a.values) == list(b.values)
+
+
+def near(x, y, tol):
+    size = np.abs(y[np.isfinite(y)]).max(initial=0)
+    return bool(np.allclose(x, y, rtol=tol[0], atol=tol[1] * size, equal_nan=True))
 
 
 def compared(path):
@@ -116,11 +131,15 @@ def test_the_same_call_gives_the_same_file(name, order, tmp_path):
     if SAME_BITS:
         assert compared(tmp_path / "x.json") == compared(DATA / f"{name}.json")
     else:
-        assert close(result.node, mieco.read_result(DATA / f"{name}.json").node)
+        expected = mieco.read_result(DATA / f"{name}.json").node
+        assert close(result.node, expected, tolerance(expected))
 
 
 @pytest.mark.parametrize("format", ["csc", "csr"])
-@pytest.mark.parametrize("name", [n for n, c in RECORDS.items() if list(c["inputs"]) == ["counts"]])
+@pytest.mark.parametrize(
+    "name",
+    [n for n, c in RECORDS.items() if list(c["inputs"]) == ["counts"] and n not in ("alr", "filter_features-names")],  # These need names.
+)
 def test_sparse_tables_give_the_same_values(name, format):
     """SciPy's tables have no names, so a result has none: its values and history are compared."""
     sp = pytest.importorskip("scipy.sparse")
@@ -141,7 +160,7 @@ def test_sparse_tables_give_the_same_values(name, format):
         else:
             x, y = np.asarray(result.node.values, np.float64), np.asarray(expected.node.values, np.float64)
             assert x.shape == y.shape and np.array_equal(mieco.is_na(x), mieco.is_na(y))
-            assert np.allclose(x, y, rtol=1e-12, atol=0, equal_nan=True)
+            assert near(x, y, tolerance(expected.node))
     assert result.node.attrs[".mieco"] == expected.node.attrs[".mieco"]  # the title, kinds, norm and history
 
 

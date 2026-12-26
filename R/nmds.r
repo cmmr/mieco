@@ -363,7 +363,10 @@ smacof_solve <- function (
   # scale exactly with a power of 2, so they are computed from dm itself
   # and then scaled, unless dm's squares could underflow (or come near
   # overflow): then from a scaled copy of dm.
-  dscale <- 2^-max(min(ceiling(log2(mx)), 1023), -1022)
+  # (Held to `mx` itself: log2()'s last bit differs between platforms.)
+  e <- ceiling(log2(mx))
+  if (mx > 2^e) e <- e + 1 else if (mx <= 2^(e - 1)) e <- e - 1
+  dscale <- 2^-max(min(e, 1023), -1022)
 
   init <- if (!is.null(init)) {
     init * dscale

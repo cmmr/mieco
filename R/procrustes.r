@@ -342,8 +342,8 @@ procrustes_test <- function (
 
   # Both centred and scaled to unit sum of squares, one sample per column.
   std <- function (m) {
-    m <- sweep(m, 2L, colMeans(m))
-    t(m / sqrt(sum(m * m)))
+    m <- sweep(m, 2L, core_col_means(m))
+    t(m / sqrt(core_sum(m * m)))
   }
 
   r_all  <- .Call(
@@ -516,13 +516,13 @@ procrustes_fit <- function (cf, symmetric, dilate) {
   x <- cf$x
   y <- cf$y
 
-  xmean <- colMeans(x)
-  ymean <- colMeans(y)
+  xmean <- core_col_means(x)
+  ymean <- core_col_means(y)
   x <- sweep(x, 2L, xmean)
   y <- sweep(y, 2L, ymean)
 
-  ssx <- sum(x * x)
-  ssy <- sum(y * y)
+  ssx <- core_sum(x * x)
+  ssy <- core_sum(y * y)
 
   if (!(ssx > 0)) stop_input('`target` has no variation: every sample is at the same point.', arg = 'target')
   if (!(ssy > 0)) stop_input('`ord` has no variation: every sample is at the same point.', arg = 'ord')
@@ -530,26 +530,26 @@ procrustes_fit <- function (cf, symmetric, dilate) {
   if (symmetric) {
     x <- x / sqrt(ssx)
     y <- y / sqrt(ssy)
-    ssy <- sum(y * y)
+    ssy <- core_sum(y * y)
   }
 
   # SciPy's orthogonal_procrustes(): X'Y = U S V', rotation V U'.
-  s   <- la_svd(crossprod(x, y))
-  rot <- s$v %*% t(s$u)
-  dil <- if (dilate) sum(s$d) / ssy else 1
+  s   <- la_svd(la_crossprod(x, y))
+  rot <- la_tcrossprod(s$v, s$u)
+  dil <- if (dilate) core_sum(s$d) / ssy else 1
 
-  yrot <- dil * y %*% rot
+  yrot <- dil * la_matmul(y, rot)
   res  <- x - yrot
-  ss   <- sum(res * res)
+  ss   <- core_sum(res * res)
 
-  trans <- if (symmetric) rep(0, ncol(x)) else drop(xmean - dil * ymean %*% rot)
+  trans <- if (symmetric) rep(0, ncol(x)) else drop(xmean - dil * la_matmul(matrix(ymean, 1L), rot))
 
   cols <- cf$cols
   dimnames(rot) <- list(cols, cols)
   names(trans)  <- cols
   dimnames(x)   <- list(cf$labels, cols)
 
-  resid <- sqrt(rowSums(res * res))
+  resid <- sqrt(core_row_sums(res * res))
   names(resid) <- cf$labels
 
   ord_result(

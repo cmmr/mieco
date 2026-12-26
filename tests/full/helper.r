@@ -118,11 +118,18 @@ call_outcome <- function (expr) {
 # does (R/native_call.r): the same object to the last bit, its attributes
 # in the same order, or the same error; and the same warnings and messages.
 native_agrees <- function (fn, args) {
-  identical(
-    call_outcome(do.call(fn, args, quote = TRUE)),
-    call_outcome(do.call('native_call', c(list(fn), args), quote = TRUE)),
-    attrib.as.set = FALSE )
+  r <- call_outcome(do.call(fn, args, quote = TRUE))
+  n <- call_outcome(do.call('native_call', c(list(fn), args), quote = TRUE))
+  if (identical(r, n, attrib.as.set = FALSE)) return (TRUE)
+  # R's own sqrt() on Windows before R 4.6 rounds twice (the x87's fsqrt,
+  # then to a double), so what an R function still computes with it can be a
+  # last bit from the core's, which is the right one: sqrt of
+  # 0.015624999999999998 is 0.12499999999999999, and R's there 0.125. There
+  # the same but for last bits is asked.
+  NATIVE_LAST_BIT && isTRUE(all.equal(r, n, tolerance = 1e-15))
 }
+NATIVE_LAST_BIT <- .Platform$OS.type == 'windows' && getRversion() < '4.6.0'
+
 
 # The names of the cases (lists of a function and its arguments) in which the
 # two differ.
@@ -135,6 +142,18 @@ native_differ <- function (cases) {
     n <- call_outcome(do.call('native_call', c(list(case[[1L]]), case[-1L]), quote = TRUE))
     cat('native_differ:', case[[1L]], names(cases)[[i]], '\n')
     cat(paste0('  ', utils::head(utils::capture.output(print(all.equal(r, n))), 6L)), sep = '\n')
+    # (Equal to all.equal(): then where the bits differ, a number at a time.)
+    where <- function (a, b, at) {
+      if (is.list(a) && is.list(b) && length(a) == length(b)) {
+        for (k in seq_along(a)) where(a[[k]], b[[k]], paste0(at, '$', if (is.null(names(a))) k else names(a)[[k]]))
+      } else if (is.double(a) && is.double(b) && length(a) == length(b)) {
+        d <- which(!mapply(identical, a, b))
+        if (length(d)) cat('   ', at, utils::head(sprintf('[%d] R %.17g native %.17g', d, a[d], b[d]), 3L), sep = '\n      ')
+      } else if (!identical(a, b)) cat('   ', at, ': not the same (', class(a)[[1L]], ', ', class(b)[[1L]], ')\n', sep = '')
+      for (k in union(names(attributes(a)), names(attributes(b))))
+        if (!identical(attr(a, k), attr(b, k)) && !k %in% c('names', 'row.names')) where(attr(a, k), attr(b, k), paste0(at, '@', k))
+    }
+    if (isTRUE(all.equal(r, n))) tryCatch(where(r, n, ''), error = function (e) cat('    (', conditionMessage(e), ')\n'))
     for (part in c('warnings', 'messages', 'error', 'message'))
       if (!identical(r[[part]], n[[part]])) {
         cat('  R\'s', part, ':', utils::head(utils::capture.output(utils::str(r[[part]], give.attr = FALSE)), 6L), sep = '\n    ')

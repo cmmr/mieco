@@ -660,7 +660,7 @@ static mi_node *run_varpart (const mi_node *args) {
   model_t    mod;
   mi_frame_begin(&f, "varpart", args);
   mi_check_arg(&f, "cpus");
-  int seed = mi_seed_arg(&f);
+  int seed = (mi_check_arg(&f, "seed"), f.seed);
   if (!is_matrix(mi_frame_value(&f, "permutations"))) count_of(&f, "permutations", 0);
   int chisquare = flag(&f, "chisquare");
   read_model(&f, chisquare, -1, &mod);
@@ -806,7 +806,7 @@ static mi_node *run_hierarchical (const mi_node *args) {
   model_t    mod;
   mi_frame_begin(&f, "varpart_hierarchical", args);
   mi_check_arg(&f, "cpus");
-  int            seed = mi_seed_arg(&f), testing;
+  int            seed = (mi_check_arg(&f, "seed"), f.seed), testing;
   const mi_node *tp   = mi_frame_value(&f, "test_permutations");
   testing = is_matrix(tp) || count_of(&f, "test_permutations", 0) > 0;
   int chisquare = flag(&f, "chisquare"), adjusted = flag(&f, "adjusted");
