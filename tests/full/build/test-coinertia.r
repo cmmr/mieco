@@ -6,6 +6,8 @@
 # their outputs only; hoggorm 0.13.3's RVcoeff() and scikit-learn 1.10.0's
 # PLSSVD), on vegan's varespec and varechem and a simulated pair.
 
+source('../figure_parts.r', local = TRUE)
+
 ci <- function (...) coinertia(..., cpus = 1L)
 A  <- function (x, a) attr(x, a, exact = TRUE)
 plain <- function (m) { m <- unclass(m); attributes(m) <- attributes(m)['dim']; m }
@@ -335,9 +337,9 @@ expect_identical(plot_rank(res$y_scores), res$y_scores)
 expect_error(plot_null(sw), 'plot_null\\(\\) cannot draw', class = 'mieco_input_error')
 expect_error(mieco:::plot_mieco_coinertia(sw, type = 'null'), 'no RV test to plot', class = 'mieco_input_error')
 grDevices::dev.off()
-expect_identical(mieco:::ord_subtitle(res$x_scores), sprintf('RV = %s', mieco:::plot_num(res$rv)))
-expect_null(mieco:::ord_caption(res$x_scores))
-expect_identical(mieco:::ord_caption(structure(res$x_scores, unit_variance = TRUE)),
+expect_identical(ord_subtitle(res$x_scores), sprintf('RV = %s', mieco:::plot_num(res$rv)))
+expect_null(ord_caption(res$x_scores))
+expect_identical(ord_caption(structure(res$x_scores, unit_variance = TRUE)),
                  "Each sample's place in the first table, at unit variance")
 
 txt <- methods_text(res)[['text']]

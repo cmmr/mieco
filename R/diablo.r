@@ -2,7 +2,6 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-
 #' DIABLO: Multi-Block Sparse PLS Discriminant Analysis
 #'
 #' Supervised integration of several tables measured on the same samples
@@ -375,7 +374,6 @@ diablo <- function (
 }
 
 
-
 #------------------------------------------------------------------------------
 # Internals of diablo()
 #------------------------------------------------------------------------------
@@ -657,7 +655,6 @@ diablo_n_features <- function (x, bn, p) {
 }
 
 
-
 # predict() of a diablo() result (see ?diablo, "Predictions").
 predict_mieco_diablo <- function (
     object, counts, margin = 1L, n_axes = NULL, prediction = 'max',
@@ -696,7 +693,6 @@ diablo_vote <- function (cls, w, vote, lev) {
   res[none] <- NA_integer_
   res
 }
-
 
 
 #' Choose DIABLO's Numbers of Features and Components by Cross-Validation
@@ -1070,7 +1066,6 @@ diablo_performance <- function (fits, best, n, R, grp, lev, h, measure, bn) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # print(), as.data.frame() and plot() of diablo()
 #------------------------------------------------------------------------------
@@ -1256,77 +1251,6 @@ plot_mieco_diablo <- function (
     as.integer(a)
   }
 
-  if (type == 'scatter') {
-    if (k > 1 && (!is.numeric(axes) || length(axes) != 2 || any(!axes %in% seq_len(k))))
-      stop_input(sprintf('`axes` must be two component numbers from 1 to %d.', k), arg = 'axes')
-    op <- graphics::par(mfrow = grDevices::n2mfrow(length(use)), oma = c(0, 0, 2, 0))
-    on.exit(graphics::par(op))
-    for (b in use) {
-      s <- sc[[b]]
-      # An ordination's legend is outside the plot, on the right unless
-      # `legend` is "bottom" (plot_mieco_ord()): on the first panel.
-      side <- if (is.null(pos)) NULL else if (pos == 'bottom') 'bottom' else 'right'
-      do.call(plot_route, c(list(
-        'scatter', s, axes = axes, legend = if (b == use[[1]]) side,
-        col = if (is.null(col)) NULL else gcol, main = b ), args))
-    }
-    graphics::mtext(title, outer = TRUE, font = 2, cex = 1.2)
-    return (invisible(x))
-  }
-
-  if (type == 'diablo') {
-    a  <- ax1(axis)
-    Q  <- length(use)
-    if (Q < 2) stop_input('plot_diablo() needs at least two blocks.', arg = 'type')
-    op <- graphics::par(mfrow = c(Q, Q), mar = c(1.5, 1.5, 0.5, 0.5), oma = c(1, 1, 3, 1))
-    on.exit(graphics::par(op))
-    # The groups' legend, outside the panels.
-    leg <- plot_legend_spec(pos, lev, col = gcol, pch = 16)
-    plot_legend_outer_reserve(leg, environment())
-    pc <- gcol[as.integer(grp)]
-    for (i in seq_len(Q)) for (j in seq_len(Q)) {
-      ti <- unclass(sc[[use[[i]]]])[, a]
-      tj <- unclass(sc[[use[[j]]]])[, a]
-      if (i == j) {
-        graphics::plot.new()
-        graphics::text(0.5, 0.5, use[[i]], cex = 1.3, font = 2)
-      }
-      else if (i < j) {
-        do.call(graphics::plot, c(list(tj, ti, col = pc, pch = 16, xlab = '', ylab = '', cex = 0.8), args))
-      }
-      else {
-        graphics::plot.new()
-        r <- x$correlation[use[[i]], use[[j]], a]
-        graphics::text(0.5, 0.5, sprintf('%.2f', r), cex = 1 + abs(r))
-      }
-    }
-    graphics::mtext(sprintf('%s: component %d', title, a), outer = TRUE, font = 2, cex = 1.1)
-    plot_legend_outer_draw(leg)
-    return (invisible(x))
-  }
-
-  if (type == 'variables') {
-    if (k < 2) stop_input('plot_variables() needs at least two components.', arg = 'type')
-    if (!is.numeric(axes) || length(axes) != 2 || any(!axes %in% seq_len(k)))
-      stop_input(sprintf('`axes` must be two component numbers from 1 to %d.', k), arg = 'axes')
-    th <- seq(0, 2 * pi, length.out = 200)
-    leg <- plot_legend_spec(pos, use, col = bcol[use], pch = 15)
-    plot_legend_reserve(leg, environment())
-    do.call(graphics::plot, c(list(
-      0, 0, type = 'n', xlim = c(-1, 1), ylim = c(-1, 1), asp = 1,
-      xlab = colnames(sc[[1]])[[axes[[1]]]], ylab = colnames(sc[[1]])[[axes[[2]]]],
-      main = title ), args))
-    graphics::lines(cos(th), sin(th), col = 'grey60')
-    graphics::lines(0.5 * cos(th), 0.5 * sin(th), col = 'grey80', lty = 2)
-    graphics::abline(h = 0, v = 0, col = 'grey85')
-    for (b in use) {
-      fc <- attr(sc[[b]], 'feature_cor')
-      graphics::text(fc[, axes[[1]]], fc[, axes[[2]]], rownames(fc), col = bcol[[b]], cex = 0.7)
-    }
-    plot_legend_outside(leg)
-    return (invisible(x))
-  }
-
   if (type == 'bar') {
     a  <- ax1(axis)
     op <- graphics::par(mfrow = grDevices::n2mfrow(length(use)), oma = c(0, 0, 2, 0),
@@ -1421,7 +1345,6 @@ diablo_similarity <- function (x, use, comps) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # print() and plot() of diablo_tune()
 #------------------------------------------------------------------------------
@@ -1458,39 +1381,4 @@ print_mieco_diablo_tune <- function (x, ...) {
 
 
 # Draws a diablo_tune() result (see ?diablo_tune, "Plots").
-plot_mieco_diablo_tune <- function (x, ...) {
-
-  err  <- x$error
-  bn   <- names(x$n_features)
-  args <- list(...)
-  H    <- ncol(x$error_repeats)
-  col  <- plot_palette(H)
-  lab  <- do.call(paste, c(lapply(bn, function (b) err[[b]]), sep = '_'))
-  m    <- max(tabulate(err$component))
-  same <- all(vapply(seq_len(H), function (h)
-    identical(lab[err$component == h], lab[err$component == 1]), logical(1)))
-  hi   <- err$error + ifelse(is.na(err$error_sd), 0, err$error_sd)
-  lo   <- err$error - ifelse(is.na(err$error_sd), 0, err$error_sd)
-
-  defaults <- list(
-    x = c(1, m), y = range(c(lo, hi), na.rm = TRUE), type = 'n',
-    xaxt = if (same) 'n' else 's',
-    xlab = paste0('Features (', paste(bn, collapse = '_'), ')'),
-    ylab = if (attr(x, 'measure') == 'ber') 'Balanced error rate' else 'Error rate',
-    main = 'DIABLO tuning' )
-  plot_do(graphics::plot, args, defaults,
-          legend = plot_legend_spec('right', colnames(x$error_repeats), col = col, lty = 1, pch = 19))
-  if (same)
-    plot_axis(1, at = seq_len(m), labels = lab[err$component == 1], las = 2, cex.axis = 0.7)
-
-  for (h in seq_len(H)) {
-    i <- which(err$component == h)
-    graphics::lines(seq_along(i), err$error[i], col = col[[h]], type = 'b', pch = 1)
-    if (any(!is.na(err$error_sd[i])))
-      graphics::segments(seq_along(i), lo[i], seq_along(i), hi[i], col = col[[h]])
-    ok <- Reduce(`&`, lapply(bn, function (b) err[[b]][i] == x$n_features[[b]][[h]]))
-    b1 <- which(ok)[[1]]
-    graphics::points(b1, err$error[i][[b1]], col = col[[h]], pch = 19)
-  }
-  invisible(x)
-}
+plot_mieco_diablo_tune <- function (x, ...) drawn_by_core()

@@ -136,7 +136,7 @@ the cut-off. The subtitle gives the number of dysbiotic samples; samples
 whose score is \code{NA} are left out. Given to \code{plot()} or to \code{\link[=plot_box]{plot_box()}},
 after \code{x}:
 \itemize{
-\item \code{...}: graphical parameters for \code{\link[graphics:boxplot]{graphics::boxplot()}}, such as
+\item \code{...}: graphical parameters, such as
 \code{main}, \code{sub}, \code{caption}, \code{ylab} or \code{col}.
 }
 }

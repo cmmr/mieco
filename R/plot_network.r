@@ -2,7 +2,6 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-
 #' Plots of Association Networks
 #'
 #' `plot()` of an [assoc_network()] result draws [plot_network()], the
@@ -88,10 +87,6 @@ plot_mieco_network <- function (
     x, type = c('network', 'scatter'), layout = NULL, isolated = FALSE,
     curved = FALSE, labels = TRUE, legend = 'right', ... ) {
 
-  type <- test_plot_type(type, c('network', 'scatter'))
-  if (type == 'scatter')
-    return (network_plot_roles(x, labels, legend, list(...)))
-
   args  <- list(...)
   nodes <- x$nodes
   edges <- x$edges
@@ -120,7 +115,6 @@ plot_mieco_network <- function (
 
   invisible(x)
 }
-
 
 
 # Draws an assoc_network_compare() result: the two networks side by side.
@@ -174,7 +168,6 @@ plot_mieco_network_compare <- function (
 }
 
 
-
 # Draws an assoc_network_diff() result: its significant pairs as a network.
 plot_mieco_network_diff <- function (
     x, layout = NULL, isolated = FALSE, curved = FALSE, labels = TRUE,
@@ -212,64 +205,12 @@ plot_mieco_network_diff <- function (
 }
 
 
-
-# The Zi-Pi plot of a network's roles.
-network_plot_roles <- function (x, labels, legend, args) {
-
-  nodes  <- x$nodes
-  cut    <- attr(x, 'role_cutoffs', exact = TRUE)
-  legend <- plot_legend_pos(legend)
-  if (is.null(cut) || !network_has_roles(nodes))
-    stop_input(
-      'The network has no Zi-Pi roles: make it with assoc_network() and ',
-      '`clusters = "greedy"`.' )
-
-  nd   <- nodes[!is.na(nodes$role), , drop = FALSE]
-  lev  <- levels(nodes$role)
-  col  <- c(PLOT_MUTED, plot_palette(3L))[match(nd$role, lev)]
-  tab  <- table(nodes$role)
-  sub  <- paste(tab, gsub('_', ' ', names(tab)), collapse = ', ')
-  ylim <- range(c(nd$within_module, cut[[1]], 0), finite = TRUE) + c(-0.3, 0.3)
-
-  plot_do(graphics::plot, args, list(
-    x = nd$participation, y = nd$within_module, pch = 21, bg = col,
-    col = 'grey30', xlim = c(0, 1), ylim = ylim,
-    xlab = 'Among-module connectivity (Pi)',
-    ylab = 'Within-module connectivity (Zi)',
-    main = paste(plot_title(x, 'Association Network'), '(Zi-Pi roles)'),
-    sub  = sub ),
-    legend = if (nrow(nd) > 0) plot_legend_spec(
-      legend, gsub('_', ' ', lev), col = 'grey30', pt.bg = c(PLOT_MUTED, plot_palette(3L)), pch = 21 ))
-  graphics::abline(v = cut[[2]], h = cut[[1]], lty = 2, col = 'grey40')
-
-  # Quadrant labels, in the corners.
-  usr <- graphics::par('usr')
-  dx  <- 0.01 * diff(usr[1:2])
-  dy  <- 0.04 * diff(usr[3:4])
-  qx  <- c(usr[1] + dx, usr[2] - dx)
-  qy  <- c(usr[3] + dy, usr[4] - dy)
-  for (q in 1:4)
-    graphics::text(
-      qx[[2 - q %% 2]], qy[[(q + 1) %/% 2]],
-      c('Peripherals', 'Connectors', 'Module hubs', 'Network hubs')[[q]],
-      adj = c(1 - q %% 2, 0.5), col = 'grey40', cex = 0.8 )
-
-  key <- nd$role != 'peripheral'
-  if (isTRUE(labels) && any(key))
-    plot_label(nd$participation[key], nd$within_module[key], nd$feature[key], col = 'black', pos = 3, cex = 0.75)
-
-  invisible(x)
-}
-
-
-
 # Red for positive, blue for negative: from near the ends of "Blue-Red 3"
 # (its very ends are almost black at the widths of thin edges).
 network_sign_col <- function (sign) {
   pal <- grDevices::hcl.colors(11L, 'Blue-Red 3')
   ifelse(sign > 0, pal[[10]], pal[[2]])
 }
-
 
 
 # Node positions: a matrix (rows named by feature) for the features drawn.
@@ -320,7 +261,6 @@ network_isolated_note <- function (pos) {
   if (!isTRUE(k > 0)) return (NULL)
   sprintf('%d %s without edges not shown', k, if (k == 1) 'feature' else 'features')
 }
-
 
 
 # Draws nodes and edges. `nodes` has feature, cluster, hub; edges are given

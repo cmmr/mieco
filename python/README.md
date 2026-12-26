@@ -153,10 +153,11 @@ ax = fig.draw().axes[0]                                       # its Axes, to add
 ```
 
 mieco's core lays the figure out, the same as in R, and a notebook shows it. The
-scatter of an ordination is there so far, with all of R's arguments
+scatter plots, curves and box plots are there so far, with all of R's arguments
 (`help(mieco.Result.plot)`); a result's `.plots` names those that R draws of it.
-Colours are `"#RRGGBB"` or some thirty names with R's meaning (`"green"` is
-`#00FF00`). `col={"fibre": "tomato", "control": "navy"}` gives them by group.
+Colours are named as in CSS and matplotlib (`"green"` is `#008000`, where R's is
+`#00FF00`), or `"#RRGGBB"`; with matplotlib installed, also as it writes them (`"C0"`,
+a tuple). `col={"fibre": "tomato", "control": "navy"}` gives them by group.
 
 ## Errors and warnings
 

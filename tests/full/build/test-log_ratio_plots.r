@@ -2,6 +2,10 @@
 
 #test_that("log_ratio_plots", {
 
+source('../figure_parts.r', local = TRUE)
+lr_caption <- function (x) figure_text('caption', x, 'log_ratio')
+lr_ylab    <- function (x) figure_text('y-title', x, 'log_ratio')
+
   # log_ratio_features() against Qurro 0.9.0's autoselection, and the log
   # ratios of its features against qarcoal() and the sample plot's
   # computeBalance() (data-raw/expected/log_ratio_plots.r, .py, .js); the
@@ -200,30 +204,16 @@
     identical(v$value, x) && !v$visible
   }
 
-  # The layout: ascending, ties in feature order, non-finite left out.
-  lay <- rank_layout(e, names(e), reject = c(TRUE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE, FALSE), labels = 10)
-  expect_identical(lay$x, 1:6)
-  expect_identical(lay$feature, c('d', 'g', 'b', 'f', 'a', 'c'))
-  expect_identical(lay$effect, c(-2, -2, 0, 0, 1, 1))
-  expect_identical(lay$class, c('Rejected', 'None', 'None', 'None', 'Rejected', 'None'))
-  expect_identical(lay$col, c('grey30', 'grey85', 'grey85', 'grey85', 'grey30', 'grey85'))
-  expect_identical(lay$labelled, c(TRUE, FALSE, FALSE, FALSE, TRUE, FALSE))
-  expect_identical(attr(lay, 'omitted'), 2L)
-  expect_identical(rank_omitted(lay), '2 features with no estimate not shown')
-  expect_identical(rank_omitted(rank_layout(c(1, NA, 2), 1:3, labels = 0)), '1 feature with no estimate not shown')
-
-  # A selection replaces the decisions; labels go to its largest |effect|.
-  lay <- rank_layout(e, names(e), reject = rep(TRUE, 8), num = c(1, 3), den = 4, labels = 2)
-  expect_identical(lay$class, c('Denominator', 'None', 'None', 'None', 'Numerator', 'Numerator'))
-  expect_identical(lay$col, c('royalblue3', 'grey85', 'grey85', 'grey85', 'firebrick', 'firebrick'))
-  expect_identical(lay$labelled, c(TRUE, FALSE, FALSE, FALSE, TRUE, FALSE))
-
-  # No decisions (ordinations): all mid-grey, the largest |loading| named.
-  lay <- rank_layout(c(p = 0.1, q = -0.5, r = 0.3), c('p', 'q', 'r'), labels = 1, name_any = TRUE)
-  expect_identical(lay$col, rep('grey50', 3))
-  expect_identical(lay$labelled, c(TRUE, FALSE, FALSE))
-  expect_identical(rank_layout(1:3, 1:3, labels = 5)$labelled, rep(FALSE, 3))
-
+  # The bars: ascending, ties in feature order, non-finite left out.
+  bars <- function (x, ...) figure_marks(figure_of(x, 'rank', ...), 'bars', 'rect')[[1L]]
+  one  <- data.frame(feature = names(e), effect = e, p_value = 0.5, p_adjusted = 0.5, reject = c(TRUE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE, FALSE), stringsAsFactors = FALSE)
+  b <- bars(plot_input('rank', one), labels = 10)
+  expect_identical(b$y1, c(-2, -2, 0, 0, 1, 1))
+  expect_identical(b$fill, core_hex(c('grey30', 'grey85', 'grey85', 'grey85', 'grey30', 'grey85')))
+  expect_true(grepl('2 features with no estimate not shown', figure_text('caption', plot_input('rank', one), 'rank'), fixed = TRUE))
+  # A selection replaces the decisions.
+  b <- bars(plot_input('rank', one), numerator = c('a', 'c'), denominator = 'd', labels = 2)
+  expect_identical(b$fill, core_hex(c('royalblue3', 'grey85', 'grey85', 'grey85', 'firebrick', 'firebrick')))
   # Every DA result with a signed effect, and ordinations with loadings.
   sel <- log_ratio_features(fit_dm, 3)
   expect_true(invisibly(fit_dm, 'rank'))
@@ -263,7 +253,7 @@
     plot(pcoa(bray(x)), type = 'rank'),
     'plot_rank() cannot draw a result of pcoa(), which has plot_scatter().',
     fixed = TRUE, class = 'mieco_input_error' )
-  expect_error(plot_mieco_ord(pcoa(bray(x)), type = 'rank'), 'no feature loadings')
+  expect_error(core_figure(pcoa(bray(x)), 'rank'), 'no feature loadings')
   expect_error(plot(fit_dm, 'rank', numerator = 'f1', denominator = c('f2', 'f1')),
     "must not share features, but they share 1 feature: 'f1'")
   expect_error(plot(fit_dm, 'rank', numerator = c('f1', 'f2'), denominator = c('f2', 'f1')),
@@ -304,20 +294,20 @@
   expect_true(invisibly(z, c(1, 2, 3, 4)))
   # The caption counts them; it lists the features only when the y axis
   # label doesn't name them all.
-  expect_identical(log_ratio_plot_caption(z), '2 samples with an undefined log ratio not shown')
+  expect_identical(lr_caption(z), '2 samples with an undefined log ratio not shown')
   expect_identical(
-    log_ratio_plot_caption(suppressWarnings(log_ratio(xz, 'a', 'b', pseudocount = 0))),
+    lr_caption(suppressWarnings(log_ratio(xz, 'a', 'b', pseudocount = 0))),
     '1 sample with an undefined log ratio not shown' )
-  expect_null(log_ratio_plot_caption(lr))
-  expect_identical(log_ratio_ylab(z), 'log((a + b) / (c + d))')
-  expect_identical(log_ratio_ylab(lr), 'log(Petal.Width / (Sepal.Length + Sepal.Width))')
-  expect_identical(log_ratio_ylab(bl), 'Balance of Petal.Length + Petal.Width vs Sepal.Length + Sepal.Width')
+  expect_null(lr_caption(lr))
+  expect_identical(lr_ylab(z), 'log((a + b) / (c + d))')
+  expect_identical(lr_ylab(lr), 'log(Petal.Width / (Sepal.Length + Sepal.Width))')
+  expect_identical(lr_ylab(bl), 'Balance of Petal.Length + Petal.Width vs Sepal.Length + Sepal.Width')
   zb <- suppressWarnings(balance(xz, 1, 2:4, pseudocount = 0))
-  expect_identical(log_ratio_plot_caption(zb), '2 samples with an undefined balance not shown')
+  expect_identical(lr_caption(zb), '2 samples with an undefined balance not shown')
   w  <- matrix(1:80, 2, 40, dimnames = list(NULL, paste0('f', 1:40)))
-  expect_identical(log_ratio_ylab(log_ratio(w, 1:4, 5:40)), 'log(4 features / 36 features)')
+  expect_identical(lr_ylab(log_ratio(w, 1:4, 5:40)), 'log(4 features / 36 features)')
   expect_identical(
-    log_ratio_plot_caption(log_ratio(w, 1:4, 5:40)),
+    lr_caption(log_ratio(w, 1:4, 5:40)),
     "Numerator: 'f1', 'f2', 'f3', 'f4'; denominator: 'f5', 'f6', 'f7', 'f8', 'f9', and 31 more" )
   # Drawn under the plot, in grey; no subtitle.
   grDevices::pdf(NULL)

@@ -44,7 +44,6 @@
 #   SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-
 #' First Differences Within Subjects
 #'
 #' For repeated measures: how much a value changes within each subject from
@@ -225,7 +224,6 @@ first_differences <- function (
 }
 
 
-
 #' First Distances Within Subjects
 #'
 #' For repeated measures: how far each subject's community moves from one
@@ -328,7 +326,6 @@ first_distances <- function (
   res <- new_mieco(res, 'first_distances', base = 'data.frame')
   set_mieco(res, title = title_of('First Distances', dv$title))
 }
-
 
 
 #' Volatility of a Variable Over Time
@@ -515,7 +512,6 @@ volatility <- function (
     res, title = 'Volatility', ylab = inp$name, xlab = md$states_col,
     legend = if (!is.null(g)) g$col )
 }
-
 
 
 #' Nonparametric Microbial Interdependence Test (NMIT) Distances
@@ -705,7 +701,6 @@ nmit <- function (
 }
 
 
-
 #------------------------------------------------------------------------------
 # Plots
 #------------------------------------------------------------------------------
@@ -761,147 +756,16 @@ NULL
 
 
 # Draws a first_differences() result (see ?longitudinal_plots).
-plot_mieco_first_differences <- function (x, feature = NULL, ...) {
-
-  keys <- c('sample', 'subject', 'state_from', 'state')
-  vcol <- setdiff(names(x), keys)
-  if (length(vcol) == 0)
-    stop_input('`x` has no values to draw.', arg = 'x')
-  if (is.null(feature)) {
-    col <- vcol[[1]]
-  }
-  else {
-    if (!is.character(feature) || length(feature) != 1 || !feature %in% vcol)
-      stop_input('`feature` must be the name of one of the value columns of `x`: ',
-           name_list(vcol), '.', arg = 'feature')
-    col <- feature
-  }
-
-  b <- attr(x, 'baseline', exact = TRUE)
-  long_plot_pairs(
-    x, x[[col]], zero = TRUE,
-    main = 'First Differences',
-    note = if (!is.null(b)) paste('Differences from state', format(b)) else 'Consecutive states',
-    ylab = if (col == 'difference') 'Difference' else paste('Difference in', col),
-    ... )
-}
+plot_mieco_first_differences <- function (x, feature = NULL, ...) drawn_by_core()
 
 
 # Draws a first_distances() result (see ?longitudinal_plots).
-plot_mieco_first_distances <- function (x, ...) {
-  b <- attr(x, 'baseline', exact = TRUE)
-  long_plot_pairs(
-    x, x$distance, zero = FALSE,
-    main = plot_title(x, 'First Distances'),
-    note = if (!is.null(b)) paste('Distances from state', format(b)) else 'Consecutive states',
-    ylab = 'Distance', ... )
-}
-
-
-# Values v of a first_differences() or first_distances() result x against
-# its states: boxes per state and a faint line per subject.
-long_plot_pairs <- function (x, v, zero, main, note, ylab, ...) {
-
-  if (nrow(x) == 0)
-    stop_input('`x` has no rows: there is nothing to draw.', arg = 'x')
-
-  st   <- x$state
-  st_u <- sort(unique(st))
-  w    <- if (length(st_u) > 1) 0.5 * min(diff(st_u)) else 1
-  ok   <- is.finite(v)
-  yl   <- range(c(v[ok], if (zero) 0))
-  if (!all(is.finite(yl))) yl <- c(-1, 1)
-
-  args <- list(...)
-  plot_do(
-    graphics::plot.default, c(list(NA, NA), args),
-    list(
-      type = 'n', xlim = range(st_u) + c(-w, w), ylim = yl,
-      xlab = 'State', ylab = ylab, main = main, caption = note ))
-
-  if (zero) graphics::abline(h = 0, lty = 2, col = PLOT_MUTED)
-
-  line_col <- grDevices::adjustcolor(PLOT_MUTED, alpha.f = 0.4)
-  subj     <- as.character(x$subject)
-  for (s in unique(subj)) {
-    i <- which(subj == s & ok)
-    i <- i[order(st[i], method = 'radix')]
-    if (length(i) > 1) graphics::lines(st[i], v[i], col = line_col)
-  }
-
-  f <- factor(st[ok], levels = st_u)
-  graphics::boxplot(
-    split(v[ok], f), at = st_u, boxwex = w, add = TRUE, axes = FALSE,
-    outline = TRUE, col = NA, border = 'black', pch = 20, cex = 0.6 )
-
-  invisible(x)
-}
+plot_mieco_first_distances <- function (x, ...) drawn_by_core()
 
 
 # Draws a volatility() result (see ?longitudinal_plots): its control chart.
 plot_mieco_volatility <- function (
-    x, spaghetti = TRUE, limits = TRUE, legend = 'right', col = NULL, ... ) {
-
-  pos  <- plot_legend_pos(legend)
-  m    <- x$means
-  gl   <- x$global
-  tr   <- if (isTRUE(spaghetti)) x$trajectories
-  lev  <- panel_keys(levels(m$group))
-  k    <- length(lev)
-  pal  <- if (is.null(col)) plot_palette(k) else rep_len(col, k)
-
-  ys <- c(m$mean, m$lower, m$upper, if (!is.null(tr)) tr$value,
-          if (isTRUE(limits)) gl[c('lower_3sd', 'upper_3sd')])
-  yl <- range(ys[is.finite(ys)])
-  if (!all(is.finite(yl))) yl <- c(-1, 1)
-  xs <- c(m$state, if (!is.null(tr)) tr$state)
-
-  xlab <- get_mieco(x, 'xlab')
-  ylab <- get_mieco(x, 'ylab')
-
-  args <- list(...)
-  plot_do(
-    graphics::plot.default, c(list(NA, NA), args),
-    list(
-      type = 'n', xlim = range(xs), ylim = yl,
-      xlab = if (is.null(xlab)) 'State' else xlab,
-      ylab = if (is.null(ylab)) 'Value' else ylab,
-      main = plot_title(x, 'Volatility') ),
-    legend = if (k > 1) plot_legend_spec(pos, lev, col = pal, pch = 19, lty = 1, title = get_mieco(x, 'legend')) )
-
-  if (isTRUE(limits) && is.finite(gl[['mean']])) {
-    graphics::abline(h = gl[['mean']], lty = 2, col = PLOT_MUTED)
-    graphics::abline(
-      h = gl[c('lower_3sd', 'lower_2sd', 'upper_2sd', 'upper_3sd')],
-      lty = 3, col = PLOT_MUTED )
-  }
-
-  if (!is.null(tr)) {
-    gi  <- match(as.character(tr$group), lev)
-    key <- paste(as.character(tr$subject), gi, sep = '\r')
-    for (s in unique(key)) {
-      i <- which(key == s & is.finite(tr$value))
-      if (length(i) > 1)
-        graphics::lines(
-          tr$state[i], tr$value[i],
-          col = grDevices::adjustcolor(pal[[gi[i[[1]]]]], alpha.f = 0.3) )
-    }
-  }
-
-  for (g in seq_len(k)) {
-    i <- which(as.character(m$group) == lev[[g]] & is.finite(m$mean))
-    if (length(i) == 0) next
-    graphics::lines(m$state[i], m$mean[i], col = pal[[g]], lwd = 2)
-    graphics::points(m$state[i], m$mean[i], col = pal[[g]], pch = 19)
-    j <- i[is.finite(m$lower[i]) & m$upper[i] > m$lower[i]]
-    if (length(j))
-      graphics::arrows(
-        m$state[j], m$lower[j], m$state[j], m$upper[j],
-        angle = 90, code = 3, length = 0.04, col = pal[[g]] )
-  }
-
-  invisible(x)
-}
+    x, spaghetti = TRUE, limits = TRUE, legend = 'right', col = NULL, ... ) drawn_by_core()
 
 
 print_mieco_volatility <- function (x, n = NULL, width = NULL, digits = 3L, ...) {
@@ -923,7 +787,6 @@ print_mieco_volatility <- function (x, n = NULL, width = NULL, digits = 3L, ...)
     cat(sprintf('Trajectories of %d subjects ($trajectories)\n', length(unique(tr$subject))))
   invisible(x)
 }
-
 
 
 #------------------------------------------------------------------------------

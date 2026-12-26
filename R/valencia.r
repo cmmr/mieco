@@ -314,7 +314,6 @@ valencia <- function (
 }
 
 
-
 #' VALENCIA's reference centroids
 #'
 #' The 13 reference centroids of VALENCIA (France et al. 2020), against which
@@ -370,7 +369,6 @@ valencia <- function (
 "valencia_centroids"
 
 
-
 # VALENCIA's sub-CSTs (MIT; from Valencia.py's plot): the mean and standard
 # deviation of the reference samples' scores against their own sub-CST
 # (`ref_ave`, `ref_std`), and the colours of `CST_color_scheme`.
@@ -395,15 +393,6 @@ valencia_cst <- function (sub) {
     'IV-C0' = 'IV-C', 'IV-C1' = 'IV-C', 'IV-C2' = 'IV-C', 'IV-C3' = 'IV-C',
     'IV-C4' = 'IV-C' )
   ifelse(sub %in% names(map), map[sub], sub)
-}
-
-
-# The colour of each sub-CST name: VALENCIA's, or else from plot_palette().
-valencia_colours <- function (sub) {
-  col   <- VALENCIA_SUBCST$colour[match(sub, VALENCIA_SUBCST$id)]
-  other <- which(is.na(col))
-  if (length(other)) col[other] <- plot_palette(length(other))
-  col
 }
 
 

@@ -90,7 +90,7 @@
   #--------------------------------------------------
 
   grDevices::pdf(NULL)
-  expect_error(plot_mieco_batch(a1, type = 'shrinkage'), 'estimates no batch effects')
+  expect_error(core_figure(a1, 'shrinkage'), 'estimates no batch effects')
   grDevices::dev.off()
 
 

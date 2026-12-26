@@ -2,7 +2,6 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-
 #' Principal Response Curves (PRC)
 #'
 #' How the communities of treated samples diverge from those of a control
@@ -422,7 +421,6 @@ principal_response_curves <- function (
 }
 
 
-
 # The first k axes of an rda() result, with its per-axis attributes.
 prc_keep_axes <- function (ord, k) {
   at  <- attributes(ord)
@@ -453,7 +451,6 @@ prc_flip <- function (ord, flip) {
   }
   ord
 }
-
 
 
 # The tests of the first axis and of all axes, with C_prc_perm().
@@ -524,7 +521,6 @@ prc_test <- function (
 }
 
 
-
 # Permutations of whole plots: each plot's series moves to another plot,
 # keeping its time points, and `trt`, one treatment. Returns perm_matrix()'s list.
 prc_plot_perms <- function (plots, tim, n_perm, seed, trt = NULL) {
@@ -549,7 +545,6 @@ prc_plot_perms <- function (plots, tim, n_perm, seed, trt = NULL) {
 
   block_perms(list(pos), n, n_perm, seed)
 }
-
 
 
 print_mieco_prc <- function (x, digits = 4L, ...) {
@@ -617,7 +612,6 @@ print_mieco_prc <- function (x, digits = 4L, ...) {
 }
 
 
-
 #' Plot of Principal Response Curves
 #'
 #' `plot()` of a [principal_response_curves()] result draws [plot_prc()],
@@ -667,93 +661,4 @@ NULL
 
 # Draws a principal_response_curves() result: plot_prc() (?prc_plots).
 plot_mieco_prc <- function (
-    x, axis = 1L, species = 10L, legend = 'right', col = NULL, ... ) {
-
-  k <- ncol(x$weights)
-  if (!is.numeric(axis) || length(axis) != 1 || !is.finite(axis) ||
-      axis != round(axis) || axis < 1 || axis > k)
-    stop_input(sprintf('`axis` must be an axis number from 1 to %d.', k), arg = 'axis')
-  axis <- as.integer(axis)
-  pos  <- plot_legend_pos(legend)
-  n_sp <- plot_count(species, 'species')
-  ticks <- !isFALSE(species)
-
-  cf   <- x$coefficients
-  nm   <- colnames(x$weights)[[axis]]
-  tlev <- levels(cf$treatment)
-  wlev <- levels(cf$time)
-
-  xt <- suppressWarnings(as.numeric(wlev))
-  if (anyNA(xt)) xt <- seq_along(wlev)
-  xv <- xt[as.integer(cf$time)]
-  yv <- cf[[nm]]
-
-  if (is.null(col)) {
-    col <- rep(PLOT_MUTED, length(tlev))
-    oth <- which(tlev != x$control)
-    col[oth] <- plot_palette(length(oth))
-  }
-  col <- rep_len(col, length(tlev))
-
-  w    <- x$weights[, axis]
-  xr   <- range(xt)
-  span <- if (diff(xr) > 0) diff(xr) else 1
-  xlim <- c(xr[[1]], xr[[2]] + if (ticks) 0.3 * span else 0)
-  yr   <- range(c(0, yv, if (ticks) w), finite = TRUE)
-
-  sub <- sprintf('%s explains %.1f%% of the variance within time points', nm, 100 * x$prop[[axis]])
-  if (x$n_perm > 0 && axis == 1L)
-    sub <- sprintf('%s; p = %s', sub, plot_p(x$test['PRC1', 'p_value']))
-
-  args <- list(...)
-  plot_do(
-    graphics::plot.default, c(list(NA, NA), plot_drop(args, c('lwd', 'lty'))),
-    list(
-      type = 'n', xlim = xlim, ylim = yr, xaxt = 'n',
-      xlab = 'Time', ylab = sprintf('Canonical coefficient (%s)', nm),
-      main = 'Principal Response Curves', sub = sub, las = 1 ),
-    legend = plot_legend_spec(pos, tlev, col = col, pch = 16, lty = 1, title = 'Treatment') )
-
-  if (plot_x_axis(args)) plot_axis(1, at = xt, labels = wlev)
-  graphics::abline(h = 0, col = 'grey85')
-
-  lwd <- plot_arg(args, 'lwd', 1.5)
-  lty <- plot_arg(args, 'lty', 1)
-  for (i in seq_along(tlev)) {
-    j <- which(cf$treatment == tlev[[i]])
-    j <- j[order(xv[j])]
-    graphics::lines(xv[j], yv[j], col = col[[i]], lwd = lwd, lty = lty)
-    graphics::points(xv[j], yv[j], col = col[[i]], pch = 16, cex = 0.7)
-  }
-
-  # The weights: ticks on a scale at the right, the largest labelled.
-  if (ticks && length(w)) {
-    x0 <- xr[[2]] + 0.06 * span
-    graphics::segments(x0, w, x0 + 0.03 * span, w, col = PLOT_MUTED)
-    graphics::segments(x0, yr[[1]], x0, yr[[2]], col = 'grey85')
-    graphics::text(x0, graphics::par('usr')[[4]], 'Weights', pos = 1, cex = 0.7, col = 'grey40')
-    top <- order(-abs(w))[seq_len(min(n_sp, length(w)))]
-    if (length(top)) {
-      lab <- if (is.null(names(w))) as.character(top) else names(w)[top]
-      ly  <- prc_spread(w[top], 1.1 * graphics::strheight('M', cex = 0.7))
-      graphics::segments(x0 + 0.03 * span, w[top], x0 + 0.06 * span, ly, col = 'grey70')
-      plot_label(x0 + 0.06 * span, ly, lab, col = 'grey20', pos = 4, cex = 0.7)
-    }
-  }
-
-  invisible(x)
-}
-
-
-# Label positions near y, at least `gap` apart, in the same order.
-prc_spread <- function (y, gap) {
-  o  <- order(y)
-  v  <- y[o]
-  if (length(v) > 1)
-    for (i in 2:length(v)) if (v[[i]] - v[[i - 1]] < gap) v[[i]] <- v[[i - 1]] + gap
-  # Centre the shifted block on the original values.
-  v <- v - (mean(v) - mean(y))
-  out <- numeric(length(y))
-  out[o] <- v
-  out
-}
+    x, axis = 1L, species = 10L, legend = 'right', col = NULL, ... ) drawn_by_core()

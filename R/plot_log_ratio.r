@@ -9,7 +9,6 @@
 # `-x` or `x - mean(x)` is no longer log(N / D).
 
 
-
 print_mieco_log_ratio <- function (x, ...) {
   cat(log_ratio_header(x), sep = '\n')
   print(log_ratio_plain(x), ...)
@@ -58,7 +57,6 @@ log_ratio_header <- function (x) {
 log_ratio_what <- function (x) {
   if (identical(attr(x, 'method', exact = TRUE), 'balance')) 'Balance' else 'Log ratio'
 }
-
 
 
 #' Plots of Log Ratios
@@ -139,85 +137,7 @@ NULL
 
 # Draws a log_ratio() or balance() result (see ?log_ratio_plots).
 plot_mieco_log_ratio <- function (
-    x, groups = NULL, data = NULL, legend = 'right', col = NULL, pch = NULL, ... ) {
-
-  args <- list(...)
-  pos  <- plot_legend_pos(legend)
-  v    <- log_ratio_plain(x)
-  nms  <- names(v)
-  v    <- unname(as.double(v))
-  n    <- length(v)
-  if (n == 0) stop_input('`x` has no samples to plot.', arg = 'x')
-
-  g    <- draw_groups(n, nms, groups, data)
-  look <- ord_plot_look(g, col, pch)
-  ok   <- is.finite(v)
-  main <- plot_title(x, log_ratio_what(x))
-  ylab <- log_ratio_ylab(x)
-  cap  <- log_ratio_plot_caption(x)
-
-  if (!any(ok)) stop_input('`x` has no defined values to plot.', arg = 'x')
-
-
-  # A numeric variable: a scatter plot.
-  if (isTRUE(g$numeric)) {
-    pc <- if (is.null(col)) graphics::par('fg') else col
-    pp <- if (is.null(pch)) 1 else pch
-    plot_do(
-      graphics::plot.default, c(list(g$values[ok], v[ok]), args),
-      list(
-        col = if (length(pc) == n) pc[ok] else pc,
-        pch = if (length(pp) == n) pp[ok] else pp, las = 1,
-        main = main, caption = cap, ylab = ylab,
-        xlab = if (is.null(g$title)) '' else g$title ))
-    return (invisible(x))
-  }
-
-
-  # Groups (or none): a box per group, with the samples over it.
-  if (is.null(g$f)) {
-    box  <- rep(1L, n)
-    labs <- 'All samples'
-    pcol <- if (is.null(col)) PLOT_MUTED else col
-    pcol <- rep_len(pcol, n)
-    ppch <- rep_len(if (is.null(pch)) 1 else pch, n)
-  }
-  else {
-    used <- which(tabulate(as.integer(g$f)[ok], nlevels(g$f)) > 0)
-    box  <- match(as.integer(g$f), used)
-    labs <- ifelse(is.na(levels(g$f)), 'NA', levels(g$f))[used]
-    pcol <- rep_len(look$col, n)
-    ppch <- rep_len(look$pch, n)
-  }
-
-  xy <- log_ratio_spread(box[ok], v[ok])
-
-  leg <- NULL
-  if (!is.null(g$f)) {
-    lpch <- if (length(pch) == nlevels(g$f)) pch[used] else ppch[[1]]
-    leg  <- plot_legend_spec(pos, labs, col = look$pal[used], pch = lpch, title = g$title)
-  }
-
-  plot_do(
-    graphics::plot.default, c(list(NA_real_, NA_real_), args),
-    list(
-      xlim = c(0.5, length(labs) + 0.5), ylim = range(v[ok]), xaxt = 'n',
-      las = 1, main = main, caption = cap, ylab = ylab,
-      xlab = if (is.null(g$title)) '' else g$title ),
-    legend = leg )
-
-  graphics::boxplot(
-    split(v[ok], factor(box[ok], levels = seq_along(labs))), add = TRUE,
-    at = seq_along(labs), outline = FALSE, border = 'grey60', col = NA,
-    names = labs, axes = FALSE, boxwex = 0.6 )
-
-  if (plot_x_axis(args))
-    plot_axis(1, at = seq_along(labs), labels = labs)
-
-  graphics::points(xy$x, xy$y, col = pcol[ok], pch = ppch[ok])
-
-  invisible(x)
-}
+    x, groups = NULL, data = NULL, legend = 'right', col = NULL, pch = NULL, ... ) drawn_by_core()
 
 
 # The points of a box plot: at x = `box` (a group number per sample), each
@@ -231,39 +151,4 @@ log_ratio_spread <- function (box, v) {
     off[i] <- 0.6 * ((seq_along(i) * 0.618034) %% 1 - 0.5)
   }
   list(x = box + off, y = v)
-}
-
-
-# The y axis label: "log((a + b) / c)" for a log ratio, "Balance of a + b
-# vs c" for a balance; more than three features on a side are counted.
-log_ratio_ylab <- function (x) {
-  side <- function (f, paren) {
-    if (length(f) > 3L) return (sprintf('%d features', length(f)))
-    s <- paste(f, collapse = ' + ')
-    if (paren && length(f) > 1L) sprintf('(%s)', s) else s
-  }
-  num <- attr(x, 'numerator',   exact = TRUE)
-  den <- attr(x, 'denominator', exact = TRUE)
-  if (identical(attr(x, 'method', exact = TRUE), 'balance'))
-    sprintf('Balance of %s vs %s', side(num, FALSE), side(den, FALSE))
-  else
-    sprintf('log(%s / %s)', side(num, TRUE), side(den, TRUE))
-}
-
-
-# The caption: "Numerator: 'a', 'b', ...; denominator: 'c'" (up to five
-# on each side) when the y axis label (log_ratio_ylab()) doesn't name them
-# all (more than three on a side), then the number of samples with no
-# value; NULL when there is neither.
-log_ratio_plot_caption <- function (x) {
-  num <- attr(x, 'numerator',   exact = TRUE)
-  den <- attr(x, 'denominator', exact = TRUE)
-  na  <- sum(!is.finite(log_ratio_plain(x)))
-  plot_join_notes(c(
-    if (length(num) > 3L || length(den) > 3L)
-      sprintf('Numerator: %s; denominator: %s', name_list(num), name_list(den)),
-    if (na > 0)
-      sprintf(
-        '%d %s with an undefined %s not shown', na,
-        if (na == 1L) 'sample' else 'samples', tolower(log_ratio_what(x)) ) ))
 }

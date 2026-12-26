@@ -230,7 +230,6 @@
 #   OF THE PACKAGE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-
 #' Contaminant Identification (decontam)
 #'
 #' Find the features (ASVs, OTUs, taxa, ...) that come from contaminating
@@ -596,7 +595,6 @@ decontam_result <- function (res, kind, info, core) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # Checks decontam()'s and decontam_not()'s `counts`, `margin`, `cpus`, `norm`
 # and `data` (in the caller's environment, as validate_*() do). Returns
@@ -905,7 +903,6 @@ decontam_combine <- function (m, how) {
 }
 
 
-
 #' Plots of decontam() Results
 #'
 #' `plot()` of a [decontam()] or [decontam_not()] result draws
@@ -954,9 +951,7 @@ NULL
 
 # Draws a decontam() or decontam_not() result (see ?decontam_plots).
 plot_mieco_decontam <- function (x, type = c('histogram', 'scatter'), legend = 'right', ...) {
-  type <- test_plot_type(type, c('histogram', 'scatter'))
-  if (type == 'histogram') decontam_plot_scores(x, legend, ...)
-  else                     decontam_plot_prevalence(x, legend, ...)
+  decontam_plot_scores(x, legend, ...)
   invisible(x)
 }
 
@@ -1032,36 +1027,6 @@ decontam_plot_scores <- function (x, legend, ...) {
   graphics::abline(v = thr, col = cols, lwd = 2, lty = 2)
   invisible(NULL)
 }
-
-
-decontam_plot_prevalence <- function (x, legend, ...) {
-
-  info  <- decontam_plot_info(x)
-  n_neg <- attr(x, 'n_neg', exact = TRUE)
-  n_pos <- attr(x, 'n_pos', exact = TRUE)
-  if (all(is.na(x$prev_neg)) || !isTRUE(n_neg > 0) || !isTRUE(n_pos > 0))
-    stop_input(
-      'The prevalence plot needs negative controls and true samples: run ',
-      'decontam() with `neg`.' )
-
-  args <- list(...)
-  pos  <- plot_legend_pos(legend)
-  col  <- ifelse(info$call, PLOT_HIGHLIGHT, PLOT_MUTED)
-
-  plot_do(
-    graphics::plot, c(list(x$prev_pos / n_pos, x$prev_neg / n_neg), args),
-    list(
-      main = plot_title(x, sprintf('Prevalence in controls and samples (%s)', info$name)),
-      xlab = sprintf('Prevalence in true samples (of %d)', n_pos),
-      ylab = sprintf('Prevalence in negative controls (of %d)', n_neg),
-      xlim = c(0, 1), ylim = c(0, 1), col = col, pch = 16, las = 1 ),
-    legend = plot_legend_spec(
-      pos, c(info$label, if (info$not) 'Contaminant' else 'Not a contaminant'),
-      col = c(PLOT_HIGHLIGHT, PLOT_MUTED), pch = 16 ))
-  graphics::abline(0, 1, lty = 2, col = 'grey60')
-  invisible(NULL)
-}
-
 
 
 #' Plot Feature Frequency against DNA Concentration (decontam)
@@ -1196,70 +1161,7 @@ plot_frequency <- function (
   fnames  <- if (is.null(info$features)) as.character(idx) else info$features[idx]
   samples <- if (is.null(info$labels)) which(keep) else info$labels[keep]
 
-  args <- list(...)
   k    <- length(idx)
-  if (k > 1L) {
-    old <- graphics::par(mfrow = rev(grDevices::n2mfrow(k)))
-    on.exit(graphics::par(old), add = TRUE)
-  }
-
-  ctrl_col <- plot_palette(2L)[[2]]
-  ylab     <- if (info$norm == NORM_PERCENT) 'Frequency' else 'Abundance'
-  any_neg  <- any(negv %in% TRUE)
-
-  for (j in seq_len(k)) {
-
-    f    <- sub[, j]
-    show <- if (log) f > 0 else rep(TRUE, length(f))
-    col  <- ifelse(negv %in% TRUE, ctrl_col, 'black')
-
-    fit_rows <- negv %in% FALSE & f > 0
-    lines_ok <- models && sum(fit_rows) > 1L
-    if (lines_ok) {
-      lf  <- log(f[fit_rows])
-      lc  <- log(cval[fit_rows])
-      a0  <- mean(lf)
-      a1  <- mean(lf + lc)
-      cc  <- exp(seq(log(min(cval)), log(max(cval)), length.out = 200))
-      yc  <- exp(a1) / cc
-    }
-
-    # Nothing to draw (no counts, on log axes): empty axes over the
-    # concentrations.
-    yv <- c(f[show], if (lines_ok) c(exp(a0), yc))
-    yv <- yv[is.finite(yv)]
-    xr <- NULL
-    if (length(yv)) yr <- range(yv)
-    else            { yr <- c(0.1, 1); xr <- range(cval) }
-
-    # The legend, on the first panel, outside it.
-    leg <- NULL
-    if (!is.null(pos) && j == 1L && (lines_ok || any_neg)) {
-      lab <- c(if (any_neg) c('True sample', 'Negative control'),
-               if (lines_ok) c('Contaminant model', 'Non-contaminant model'))
-      cl  <- c(if (any_neg) c('black', ctrl_col), if (lines_ok) c(PLOT_HIGHLIGHT, 'black'))
-      leg <- plot_legend_spec(
-        pos, lab, col = cl,
-        pch = c(if (any_neg) c(16, 16), if (lines_ok) c(NA, NA)),
-        lty = c(if (any_neg) c(NA, NA), if (lines_ok) c(1, 2)),
-        lwd = c(if (any_neg) c(NA, NA), if (lines_ok) c(2, 2)) )
-    }
-
-    plot_do(
-      graphics::plot, c(list(cval[show], f[show]), args),
-      list(
-        main = fnames[[j]], xlab = 'DNA concentration', ylab = ylab,
-        log = if (log) 'xy' else '', xlim = xr, ylim = yr, col = col[show],
-        pch = 16, las = 1 ),
-      legend = leg )
-
-    if (lines_ok) {
-      graphics::lines(cc, yc, col = PLOT_HIGHLIGHT, lwd = 2)
-      graphics::abline(h = exp(a0), col = 'black', lwd = 2, lty = 2)
-    }
-
-  }
-
   out <- data.frame(
     feature   = rep(fnames, each = length(samples)),
     sample    = rep(samples, k),
@@ -1267,5 +1169,8 @@ plot_frequency <- function (
     neg       = rep(negv, k),
     abundance = as.vector(sub),
     stringsAsFactors = FALSE )
+  core_plot(
+    structure(out, norm = if (info$norm == NORM_PERCENT) 'percent' else 'none', .mieco = list(kind = 'frequency')), 'frequency',
+    list(models = models, log = log, legend = legend, ...) )
   invisible(out)
 }

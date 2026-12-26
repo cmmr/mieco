@@ -16,34 +16,52 @@
 # (core_plot_widths()). src/r_plot.c calls the last two.
 
 
-# Whether the core draws plot `type` of `x` with the user's arguments `args`.
-# Not when options(mieco.old_plots = TRUE) asks for the drawing code in R that
-# it replaces, in a panel which that code draws, or for what plot.default()
-# took through `...` and the core doesn't have: a logarithmic axis, a `type` other
-# than points or none.
-core_draws <- function (x, type, args) {
-  type == 'scatter' && !isTRUE(getOption('mieco.old_plots')) && !plot_in_panel() &&
-    is_mieco(x, c('ord', 'procrustes_test', 'coinertia')) && is.null(args[['log']]) &&
-    (is.null(args[['type']]) || is.character(args$type) && length(args$type) == 1L && args$type %in% c('n', 'p', 'scatter'))
+# Whether the core draws plot `type` of `x`.
+core_draws <- function (x, type) {
+  if (is.null(PLOT_CORE$plots)) PLOT_CORE$plots <- .Call(C_mieco_call, '.plots', list(), 1L)
+  for (k in mieco_kind(x)) if (type %in% PLOT_CORE$plots[[k]]) return (TRUE)
+  FALSE
 }
 
+# The body of a drawing function whose every plot is the core's: its arguments are
+# still what R's are matched and checked by (core_own_args()).
+drawn_by_core <- function () stop('Internal error: the core draws this.', call. = FALSE)  # nocov
 
-# The arguments that the function whose environment is `env` was given, but `x`:
-# those of its `...` too. Those left out have the core's defaults, which are the
-# same.
-core_given <- function (env) {
-  has <- setdiff(names(formals(sys.function(sys.parent()))), c('x', '...'))
-  has <- has[!vapply(has, function (nm) eval(call('missing', as.name(nm)), env), NA)]
-  c(mget(has, envir = env), eval(quote(list(...)), env))
-}
+# What is kept between calls: the plots that the core has, by kind of result; and
+# while one is drawn, the user's titles that are expressions (core_args()).
+PLOT_CORE <- new.env(parent = emptyenv())
+PLOT_CORE$plots <- NULL
+PLOT_CORE$math  <- list()
 
 
 core_plot <- function (x, type, args) {
-  split <- is_mieco(x, 'split')
-  op    <- graphics::par(no.readonly = TRUE)
-  if (split) on.exit(graphics::par(op[c('mfrow', 'oma', 'mar', 'cex', 'mgp')]))
-  core_replay(core_figure(x, type, args), core_extras(args))
+  core_check_args(type, args)
+  op  <- graphics::par(no.readonly = TRUE)
+  own <- core_own_args(x)
+  on.exit(PLOT_CORE$math <- list())
+  fig <- core_figure(x, type, args)
+  more <- core_extras(args, own)
+  # (boxplot() took what it doesn't know without a word.)
+  if (type == 'box' && !is_mieco(x, c('first_differences', 'first_distances'))) more <- more[names(more) %in% c(names(op), 'family')]
+  if (isTRUE(fig$over)) {
+    for (m in fig$panels[[1L]]$marks) core_mark(m, plot_fx, plot_fy, more)
+    return (invisible(x))
+  }
+  if (length(fig$panels) != 1L || length(fig$marks)) on.exit(graphics::par(op[c('mfrow', 'oma', 'mar', 'cex', 'mgp')]), add = TRUE)
+  core_replay(fig, more)
+  # (The room of a legend beside a plot in the user's own margins isn't the next plot's.)
+  # And margins that are as they were are in lines again, so that they follow a par(cex = ) or par(mfrow = ).
+  p <- fig$panels[[1L]]
+  if (length(fig$panels) == 1L && isTRUE(p$own_margins) &&
+      (any(vapply(p$marks, function (m) m$role == 'legend', NA)) || isTRUE(all.equal(p$margins, op$mai))))
+    graphics::par(mar = op$mar)
   invisible(x)
+}
+
+# The names of the arguments of the function that draws `x` in R: the core's too.
+core_own_args <- function (x) {
+  if (is_mieco(x, 'frequency')) return (c('models', 'log', 'legend'))
+  c(setdiff(names(formals(mieco_method('plot', x))), c('x', '...')), if (is_mieco(x, 'ord_surface')) c('labcex', 'method', 'vfont'))
 }
 
 
@@ -55,7 +73,7 @@ core_figure <- function (x, type, args = list(), device = core_device()) {
   if (is.character(args[['xaxs']])) device$pad[[1L]] <- if (args$xaxs == 'i') 0 else 0.04
   if (is.character(args[['yaxs']])) device$pad[[2L]] <- if (args$yaxs == 'i') 0 else 0.04
   if (is.numeric(args[['lab']]) && length(args$lab) > 1L) device$lab <- args$lab
-  .Call(C_mieco_call, '.plot', list(x = x, type = type, args = core_args(args), device = device), cpu_limits())
+  .Call(C_mieco_call, '.plot', list(x = x, type = type, args = core_args(args, core_own_args(x)), device = device), cpu_limits())
 }
 
 core_svg <- function (figure) .Call(C_mieco_call, '.svg', list(figure = figure), cpu_limits())
@@ -94,54 +112,102 @@ core_hex <- function (col) {
 
 # The user's arguments for the core: colours in one form, and values that only R
 # can put in order with their order (native_order()).
-core_args <- function (args) {
-  for (nm in intersect(names(args), c('col', 'bg', 'col.main', 'col.sub', 'col.lab', 'col.axis')))
+core_args <- function (args, own = character()) {
+  for (nm in intersect(names(args), c('col', 'bg', 'border', 'col.main', 'col.sub', 'col.lab', 'col.axis')))
     if (!(nm == 'col' && is_gradient(args[[nm]])) && !is.null(args[[nm]])) args[[nm]] <- core_colors(args[[nm]])
-  for (nm in c('main', 'sub', 'caption', 'xlab', 'ylab')) if (is.language(args[[nm]])) args[nm] <- list(NULL)
-  native_order(args[!names(args) %in% names(core_extras(args))])
+  # (A title that is an expression is drawn as such: the core has its name.)
+  for (nm in c('main', 'sub', 'caption', 'xlab', 'ylab')) if (is.language(args[[nm]])) {
+    PLOT_CORE$math[[nm]] <- args[[nm]]
+    args[[nm]] <- paste0('\001\002', nm)
+  }
+  args <- args[!names(args) %in% names(core_extras(args, own))]
+  native_order(args)
 }
+
+# What plot.default() and boxplot() took and the core has nothing for, which would
+# be lost without a word. (The core checks `type` and `log` itself.)
+core_check_args <- function (type, args) {
+  own <- names(args) %||% rep('', length(args))
+  if (any(!nzchar(own)))
+    stop_input('An argument of plot_', type, '() has no name, and it isn\'t one that goes by its place.', arg = '...')
+  bad <- intersect(own, c('panel.first', 'panel.last', if (type %in% c('box', 'log_ratio')) CORE_BOX_ARGS))
+  if (length(bad))
+    stop_input(
+      '`', bad[[1L]], '` is not an argument of plot_', type, '(). ',
+      if (startsWith(bad[[1L]], 'panel.')) 'To draw over a plot, do so after it.'
+      else 'Its boxes take `boxwex`, and `col`, `border` and the like.', arg = bad[[1L]] )
+}
+
+# What boxplot() takes that the core's boxes don't.
+CORE_BOX_ARGS <- c(
+  'notch', 'varwidth', 'horizontal', 'width', 'staplewex', 'outwex', 'outline', 'range', 'pars', 'add', 'at', 'names', 'show.names', 'plot', 'boxfill',
+  'boxlty', 'boxlwd', 'boxcol', 'medlty', 'medlwd', 'medcol', 'medpch', 'medcex', 'medbg', 'whisklty', 'whisklwd', 'whiskcol', 'staplelty', 'staplelwd', 'staplecol',
+  'outlty', 'outlwd', 'outcol', 'outpch', 'outcex', 'outbg' )
 
 # What the core doesn't know among them: settings of R's devices (`family`, `bty`,
 # `mgp`, `tck`, ...), which the base functions that draw the marks are given, as
 # plot.default() gave them its `...`.
 CORE_PLOT_ARGS <- c(
-  'groups', 'data', 'axes', 'loadings', 'biplot', 'centroids', 'target', 'legend', 'col', 'pch', 'scaling', 'links',
-  'numerator', 'denominator', 'ellipses', 'conf_level', 'hulls', 'spiders', 'fill', 'arrows', 'type',
-  'panels', 'max_panels', 'shared_axes',
-  'main', 'sub', 'caption', 'xlab', 'ylab', 'xlim', 'ylim', 'asp', 'cex', 'bg', 'lwd', 'ann', 'xaxt', 'yaxt', 'frame.plot',
+  'axes', 'col', 'pch', 'type', 'border', 'boxwex', 'panels', 'max_panels', 'shared_axes', 'log',
+  'main', 'sub', 'caption', 'xlab', 'ylab', 'xlim', 'ylim', 'asp', 'cex', 'bg', 'lwd', 'lty', 'ann', 'xaxt', 'yaxt', 'frame.plot',
   'las', 'cex.main', 'cex.sub', 'cex.lab', 'cex.axis', 'font.main', 'font.sub', 'font.lab', 'font.axis',
   'col.main', 'col.sub', 'col.lab', 'col.axis' )
-core_extras <- function (args) args[!names(args) %in% c(CORE_PLOT_ARGS, 'panel.first', 'panel.last')]
+core_extras <- function (args, own = character()) args[!names(args) %in% c(CORE_PLOT_ARGS, own)]
 
 
 # The current device's settings. (Its size is asked for when it is needed.)
 core_device <- function () {
   p <- graphics::par(c(
-    'cin', 'cex', 'mex', 'mgp', 'tcl', 'las', 'lab', 'fg', 'bg', 'xaxs', 'yaxs',
+    'cin', 'cex', 'mex', 'mai', 'usr', 'mgp', 'tcl', 'las', 'lab', 'fg', 'bg', 'col', 'xaxs', 'yaxs',
     'cex.main', 'cex.sub', 'cex.lab', 'cex.axis', 'font.main', 'font.sub', 'font.lab', 'font.axis',
     'col.main', 'col.sub', 'col.lab', 'col.axis' ))
-  for (nm in c('fg', 'bg', 'col.main', 'col.sub', 'col.lab', 'col.axis')) p[[nm]] <- core_colors(p[[nm]])
+  for (nm in c('fg', 'bg', 'col', 'col.main', 'col.sub', 'col.lab', 'col.axis')) p[[nm]] <- core_colors(p[[nm]])
   if (identical(p$bg, '#FFFFFF00')) p$bg <- NA_character_
+  # (par('mai') is what it was before a par(cex = ), until the next plot begins.)
+  p$mai       <- graphics::par('mar') * p$cin[[2L]] * p$cex * p$mex
   p$pad       <- ifelse(c(p$xaxs, p$yaxs) == 'i', 0, 0.04)
   p$pointsize <- graphics::par('ps')
   p$ascii     <- !isTRUE(l10n_info()[['UTF-8']])
   p
 }
 
-# Begins the figure, or with `page` a new page for all of it, and leaves it to be
-# drawn in: its width, its height, and the heights of a capital letter and of a
-# line, in inches. (par('csi') is right only after plot.new().)
+# Begins the figure, or with `page` 1 a new page for all of it, and leaves it to be
+# drawn in (or with 2 begins nothing: it is drawn over the plot that is there): its
+# width, its height, and the heights of a capital letter and of a line, in inches.
+# (par('csi') is right only after plot.new().)
 core_plot_open <- function (page) {
-  if (page) graphics::par(mfrow = c(1L, 1L), omi = numeric(4L), cex = 1)
-  graphics::par(mai = numeric(4L))
-  graphics::plot.new()
-  graphics::par(new = TRUE)
-  c(graphics::par(if (page) 'din' else 'fin'), c(graphics::strheight('M', units = 'inches', cex = 1), graphics::par('csi')) / graphics::par('cex'))
+  if (page == 1L) graphics::par(mfrow = c(1L, 1L), omi = numeric(4L), cex = 1)
+  if (page != 2L) {
+    graphics::par(mai = numeric(4L))
+    graphics::plot.new()
+    graphics::par(new = TRUE)
+  }
+  c(graphics::par(if (page == 1L) 'din' else 'fin'), c(graphics::strheight('M', units = 'inches', cex = 1), graphics::par('csi')) / graphics::par('cex'))
 }
 
 # (`size` counts par('cex') in, which strwidth() does too.)
-core_plot_widths <- function (s, size, font)
-  as.double(graphics::strwidth(s, units = 'inches', cex = size / graphics::par('cex'), font = font))
+core_plot_widths <- function (s, size, font) {
+  out <- as.double(graphics::strwidth(s, units = 'inches', cex = size / graphics::par('cex'), font = font))
+  for (i in which(startsWith(s, '\001')))
+    out[[i]] <- graphics::strwidth(core_math(substring(s[[i]], 2L)), units = 'inches', cex = size / graphics::par('cex'), font = font)
+  out
+}
+
+# Text with parts below, above or slanted, "-log_{10} (adjusted *p*)", as an
+# expression of plotmath's; or the user's own expression, by its name.
+core_math <- function (s) {
+  if (startsWith(s, '\002')) return (PLOT_CORE$math[[substring(s, 2L)]])
+  # (Two plain words are one string: "Cumulative adjusted" ~ R^2.)
+  s <- strsplit(gsub('([[:alpha:]]{3,}( [[:alpha:]]{3,})+)', '"\\1"', s), '"', fixed = TRUE)[[1L]]
+  i <- seq_along(s) %% 2L == 1L
+  p <- gsub('_\\{([^}]*)\\}', '[\\1]', s[i])
+  p <- gsub('\\^\\{([^}]*)\\}', '^\\1', p)
+  p <- gsub('\\*([^*]+)\\*', 'italic(\\1)', p)
+  p <- gsub('\u03b2', 'beta*', p, fixed = TRUE)
+  s[i]  <- gsub(' ', ' ~ ', p, fixed = TRUE)
+  s[!i] <- paste0('"', s[!i], '"')
+  parse(text = paste(s, collapse = ''), keep.source = FALSE)
+}
 
 
 #------------------------------------------------------------------------------
@@ -169,7 +235,7 @@ core_replay <- function (fig, extras = list()) {
     panel_cell(rect, page, p$text_size)
     graphics::par(mai = p$margins)
     core_replay_panel(p, extras)
-    has <- any(vapply(p$marks, function (m) m$role == 'samples', NA))
+    has <- !any(vapply(p$marks, function (m) m$role == 'reason', NA))
     last[[p$name]] <- list(rect = rect, mai = p$margins, usr = graphics::par('usr'), ok = has)
   }
   # What panel_add() needs to draw over these panels.
@@ -180,15 +246,41 @@ core_replay <- function (fig, extras = list()) {
 
 core_replay_panel <- function (p, extras) {
   graphics::plot.new()
-  do.call(graphics::plot.window, c(list(p$x_limits, p$y_limits, asp = p$aspect), extras))
+  do.call(graphics::plot.window, c(list(p$x_limits, p$y_limits, log = p$log, asp = p$aspect), extras, core_padding(p, extras)))
   for (m in p$marks) core_mark(m, plot_fx, plot_fy, extras)
   invisible()
 }
 
 
+# Whether an axis ends at its limits, where the core says so and the user doesn't.
+core_padding <- function (p, extras) {
+  f   <- function (v, log) if (grepl(log, p$log, fixed = TRUE)) log10(v) else v
+  end <- function (w, l) isTRUE(all.equal(w, l, tolerance = 1e-9))
+  out <- list(
+    xaxs = if (end(f(p$window[1:2], 'x'), f(p$x_limits, 'x'))) 'i',
+    yaxs = if (end(f(p$window[3:4], 'y'), f(p$y_limits, 'y'))) 'i' )
+  out[!vapply(out, is.null, NA) & !names(out) %in% names(extras)]
+}
+
+
+# `args` with `more` over those of the same names.
+core_over <- function (args, more) c(args[!names(args) %in% names(more)], more[!duplicated(names(more), fromLast = TRUE)])
+
+# The device's `mgp` for an axis whose labels are as far out as the mark says, where
+# that isn't what the device has.
+core_gap <- function (m) {
+  gap <- m$gap / (graphics::par('csi') * graphics::par('mex'))
+  if (!isTRUE(all.equal(gap, graphics::par('mgp')[[2L]], tolerance = 1e-6))) list(mgp = c(3, gap, 0))
+}
+
+
 # One mark. `fx`, `fy`: from its inches to the coordinates of the plot.
 core_mark <- function (m, fx, fy, extras) {
-  if (m$units == 'inches') { m$x <- fx(m$x); m$y <- fy(m$y) }
+  if (m$units == 'inches') {
+    m$x <- fx(m$x)
+    m$y <- fy(m$y)
+    if (!is.null(m$x1)) { m$x1 <- fx(m$x1); m$y1 <- fy(m$y1) }
+  }
   none <- function (col) if (is.null(col)) NA else col
   xpd  <- if (m$clip) graphics::par('xpd') else NA
   switch(
@@ -210,25 +302,30 @@ core_mark <- function (m, fx, fy, extras) {
     rect = graphics::rect(m$x, m$y, m$x1, m$y1, col = none(m$fill), border = none(m$color), lwd = m$width, xpd = xpd),
 
     segments =
-      if (is.null(m$head)) graphics::segments(m$x, m$y, m$x1, m$y1, col = m$color, lwd = m$width, lty = m$dash %||% 'solid', xpd = xpd)
+      if (is.null(m$head)) graphics::segments(m$x, m$y, m$x1, m$y1, col = m$color, lwd = m$width, lty = m$dash %||% 'solid', lend = m$cap %||% graphics::par('lend'), xpd = xpd)
       else graphics::arrows(m$x, m$y, m$x1, m$y1, length = m$head, angle = m$head_angle, code = m$ends, col = m$color,
                             lwd = m$width, lty = m$dash %||% 'solid', xpd = xpd),
 
     text = {
+      if (isTRUE(m$markup)) m$label <- core_math(m$label)
       if (!is.null(m$halo)) {
-        # (`halo_width`, as this device has it.)
-        dx <- graphics::strwidth('x', cex = m$size) * 0.15
-        dy <- graphics::strheight('x', cex = m$size) * 0.15
-        for (a in seq(0, 2 * pi, length.out = 13)[-13])
-          graphics::text(m$x + dx * cos(a), m$y + dy * sin(a), m$label, adj = c(m$h, m$v), srt = m$angle, cex = m$size, font = m$font, col = m$halo, xpd = xpd)
+        # (`halo_width`: one distance in inches; or two, as this device has them.)
+        n <- if (length(m$halo_width) > 1L) 12L else 8L
+        x <- graphics::grconvertX(m$x, 'user', 'inches')
+        y <- graphics::grconvertY(m$y, 'user', 'inches')
+        dx <- if (n == 12L) graphics::strwidth('x', units = 'inches', cex = m$size) * 0.15 else m$halo_width
+        dy <- if (n == 12L) graphics::strheight('x', units = 'inches', cex = m$size) * 0.15 else m$halo_width
+        for (a in if (n == 12L) seq(0, 2 * pi, length.out = 13)[-13] else seq(0, 2 * pi, length.out = 9)[-1])
+          graphics::text(graphics::grconvertX(x + dx * cos(a), 'inches', 'user'), graphics::grconvertY(y + dy * sin(a), 'inches', 'user'), m$label,
+                         adj = c(m$h, m$v), srt = m$angle, cex = m$size, font = m$font, col = m$halo, xpd = xpd)
       }
       graphics::text(m$x, m$y, m$label, adj = c(m$h, m$v), srt = m$angle, cex = m$size, font = m$font, col = m$color, xpd = xpd)
     },
 
-    axis = do.call(graphics::axis, c(
+    axis = do.call(graphics::axis, core_over(
       # (A missing label is none; an empty one would keep others away.)
       list(m$side, at = m$at, labels = if (all(m$labels == '')) FALSE else ifelse(m$labels == '', NA, m$labels), las = if (m$perpendicular) 2 else 0,
-           cex.axis = m$size, font.axis = m$font, col.axis = m$color, col = extras$fg %||% m$line_color), extras )),
+           cex.axis = m$size, font.axis = m$font, col.axis = m$color, col = extras$fg %||% m$line_color), c(core_gap(m), extras) )),
 
     frame = do.call(graphics::box, c(list(col = extras$fg %||% m$color, lwd = m$width), extras)) )
   invisible()

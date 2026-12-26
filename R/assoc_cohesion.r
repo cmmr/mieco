@@ -7,7 +7,6 @@
 # plans/network_roles.md and src/core/assoc_cohesion.c.
 
 
-
 #' Cohesion
 #'
 #' Two numbers per sample that summarise how connected its community is
@@ -274,7 +273,6 @@ assoc_cohesion <- function (
 }
 
 
-
 # The associations `x` of assoc_cohesion(), as a square matrix with the
 # features' names; dissimilarities are refused.
 cohesion_input <- function (x) {
@@ -298,7 +296,6 @@ cohesion_input <- function (x) {
 }
 
 
-
 # The header lines of print().
 cohesion_label <- function (x) {
   title <- plot_title(x, 'Cohesion')
@@ -311,7 +308,6 @@ cohesion_label <- function (x) {
     if (identical(nm, 'custom')) 'associations given'
     else sprintf('null model: %s, %d draws', gsub('_', ' ', nm), attr(x, 'n_draws', exact = TRUE)) ))
 }
-
 
 
 #' Plots of Cohesion
@@ -351,35 +347,4 @@ NULL
 
 
 # Draws an assoc_cohesion() result (see ?cohesion_plots).
-plot_mieco_cohesion <- function (x, groups = NULL, labels = FALSE, legend = 'right', data = NULL, ...) {
-
-  args   <- list(...)
-  legend <- plot_legend_pos(legend)
-  df     <- as.data.frame(unclass(x), stringsAsFactors = FALSE)
-
-  col <- PLOT_HIGHLIGHT
-  lev <- NULL
-  if (!is.null(groups)) {
-    if (is.null(data) && !inherits(groups, 'mieco_draw_groups') && length(groups) != nrow(df))
-      stop_input('`groups` must have one value per sample.', arg = 'groups')
-    g   <- if (is.null(data) && !inherits(groups, 'mieco_draw_groups')) sorted_factor(groups)
-           else { g <- draw_groups(nrow(df), df$sample, groups, data); g$f %||% sorted_factor(g$values) }
-    lev <- levels(g)
-    col <- plot_palette(length(lev))[as.integer(g)]
-  }
-
-  ok  <- !is.na(df$positive)
-  conn <- attr(x, 'connectedness', exact = TRUE)
-  plot_do(graphics::plot, args, list(
-    x = df$positive[ok], y = df$negative[ok], pch = 19,
-    col = if (length(col) > 1L) col[ok] else col,
-    xlab = 'Positive cohesion', ylab = 'Negative cohesion',
-    main = plot_title(x, 'Cohesion'),
-    caption = if (is.null(conn) || panel_is_one()) NULL else sprintf('%d features', nrow(conn)) ),
-    legend = if (!is.null(lev)) plot_legend_spec(legend, lev, col = plot_palette(length(lev)), pch = 19))
-
-  if (isTRUE(labels) && any(ok))
-    plot_label(df$positive[ok], df$negative[ok], df$sample[ok], col = 'black', pos = 3, cex = 0.75)
-
-  invisible(x)
-}
+plot_mieco_cohesion <- function (x, groups = NULL, labels = FALSE, legend = 'right', data = NULL, ...) drawn_by_core()

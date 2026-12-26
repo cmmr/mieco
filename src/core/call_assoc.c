@@ -170,7 +170,7 @@ static int stored_whole (const mi_node *x) {
 //======================================================
 // feature_set() (R/log_ratio.r)
 //======================================================
-int mi_feature_set (const mi_node *x, const mi_node *features, int D, const char *arg, int **out) {
+int mi_feature_set_of (const mi_node *x, const mi_node *features, int D, const char *arg, const char *src, int **out) {
 
   const char *msg = mi_text("`%s` must select features: their names, their 1-based indices, or a logical vector with one value per feature.", arg);
   int         n   = IS_NULL(x) ? 0 : (int) x->n, text = !IS_NULL(x) && (x->type == MI_T_STRING || mi_node_inherits(x, "factor")), m = 0;
@@ -184,17 +184,17 @@ int mi_feature_set (const mi_node *x, const mi_node *features, int D, const char
   mi_names_t bad = { NULL, 0, 0 }, dup = { NULL, 0, 0 };
 
   if (x->type == MI_T_LOGICAL) {
-    if (n != D) mi_input_error(NULL, NULL, "A logical `%s` needs one value per feature: `counts` has %d features, not %d.", arg, D, n);
+    if (n != D) mi_input_error(NULL, NULL, "A logical `%s` needs one value per feature: %s has %d features, not %d.", arg, src, D, n);
     for (int k = 0; k < n; k++) in[k] = x->v.i[k] != 0;
   }
   else {
     const char  **name = mi_labels(x);
     const double *v    = text ? NULL : mi_doubles(x);
     if (text) {
-      if (!features) mi_input_error(NULL, NULL, "`counts` has no feature names; give `%s` as indices.", arg);
+      if (!features) mi_input_error(NULL, NULL, "%s has no feature names; give `%s` as indices.", *src == 't' ? "The result" : src, arg);
       mi_match_names(name, n, features->v.s, D, &at);
       for (int k = 0; k < n; k++) if (at[k] < 0) mi_names_add(&bad, name[k]);
-      if (bad.n) mi_input_error(arg, NULL, "`%s` names %s not in `counts`: %s.", arg, bad.n == 1 ? "a feature" : mi_text("%d features", bad.n), mi_name_list(bad.s, bad.n));
+      if (bad.n) mi_input_error(arg, NULL, "`%s` names %s not in %s: %s.", arg, bad.n == 1 ? "a feature" : mi_text("%d features", bad.n), src, mi_name_list(bad.s, bad.n));
     }
     else {
       for (int k = 0; k < n; k++) if (!mi_isfinite(v[k]) || floor(v[k]) != v[k]) mi_input_error(NULL, NULL, "%s", msg);
@@ -204,12 +204,16 @@ int mi_feature_set (const mi_node *x, const mi_node *features, int D, const char
     const mi_names_t *w    = bad.n ? &bad : &dup;
     const char       *list = "";
     for (int k = 0; k < w->n && k < 5; k++) list = mi_text("%s%s%s", list, k ? ", " : "", w->s[k]);
-    if (bad.n) mi_input_error(arg, NULL, "`%s` has %s outside 1 to %d (`counts` has %d features): %s.", arg, bad.n == 1 ? "an index" : "indices", D, D, list);
+    if (bad.n) mi_input_error(arg, NULL, "`%s` has %s outside 1 to %d (%s has %d features): %s.", arg, bad.n == 1 ? "an index" : "indices", D, src, D, list);
     if (dup.n) mi_input_error(arg, NULL, "`%s` selects %s more than once: %s.", arg, dup.n == 1 ? "a feature" : "features", text ? mi_name_list(dup.s, dup.n) : list);
   }
   for (int j = 0; j < D; j++) if (in[j]) (*out)[m++] = j;
   if (!m) mi_input_error(arg, NULL, "`%s` selects no features: it is all FALSE.", arg);
   return m;
+}
+
+int mi_feature_set (const mi_node *x, const mi_node *features, int D, const char *arg, int **out) {
+  return mi_feature_set_of(x, features, D, arg, "`counts`", out);
 }
 
 

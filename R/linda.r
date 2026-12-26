@@ -6,7 +6,6 @@
 # each step was settled from outputs is recorded in plans/linda.md.
 
 
-
 #' Linear Models for Differential Abundance (LinDA)
 #'
 #' Tests each feature for differential abundance with LinDA (Zhou et al.
@@ -266,7 +265,6 @@ linda <- function (
 }
 
 
-
 linda_fit <- function (env) {
 
   #--------------------------------------------------------
@@ -510,10 +508,8 @@ linda_fit <- function (env) {
 }
 
 
-
 # The shorth of `x`, the mean shift's start (src/core/linda.c).
 linda_shorth <- function (x) .Call(C_linda_steps, 0L, as.double(x), 0)
-
 
 
 #' Plots of LinDA Results
@@ -598,17 +594,14 @@ linda_shorth <- function (x) .Call(C_linda_steps, 0L, as.double(x), 0)
 NULL
 
 
-
 # The plots of linda() results (?linda_plots).
 plot_mieco_linda <- function (
     x, covariate = NULL, type = c('volcano', 'effect', 'ma', 'forest', 'rank'),
     labels = 10, n_features = 30, conf_level = 0.95, numerator = NULL,
     denominator = NULL, ... ) {
 
-  type <- test_plot_type(type, c('volcano', 'effect', 'ma', 'forest', 'rank'))
 
   covariate <- da_rank_covariate(x, covariate)
-  if (type == 'effect') da_plot_binary(x, covariate)
 
   if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
       !(conf_level > 0 && conf_level < 1))
@@ -618,14 +611,11 @@ plot_mieco_linda <- function (
   q <- suppressWarnings(core_qt((1 + conf_level) / 2, r$dof))
 
   da_plot(
-    x, type, labels, n_features, list(...),
+    x, labels, n_features, list(...),
     est = r$log2_fc, p = r$p_adjusted, reject = r$reject, feature = r$feature,
-    sd = attr(x, 'resid_sd', exact = TRUE), mean = attr(x, 'mean', exact = TRUE),
     lo = r$log2_fc - q * r$se, hi = r$log2_fc + q * r$se,
     what     = covariate,
     est_lab  = lfc_label(x),
-    sd_lab   = 'Residual standard deviation (log2)',
-    mean_lab = 'Mean abundance (clr, log2)',
     interval = sprintf('unadjusted %s confidence intervals', plot_pct(conf_level)),
     num = numerator, den = denominator )
 

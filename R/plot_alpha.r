@@ -2,7 +2,6 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-
 #' Plots of Alpha Diversity Tests
 #'
 #' `plot()` of an [alpha_test()] result ([alpha_wilcoxon()], [alpha_ttest()],
@@ -32,10 +31,9 @@
 #' * `letters`: [plot_box()] only: `TRUE` draws each box's compact letter
 #'   display ([pairwise_letters()] at level `p_max`) above it, instead of
 #'   the brackets: boxes that share no letter differ. Default: `FALSE`.
-#' * `...`: passed on to [graphics::boxplot()] ([plot_box()]) or
-#'   [graphics::plot.default()] ([plot_forest()], [plot_scatter()]), such
-#'   as `main`, `sub`, `xlab`, `ylab`, `col` or `ylim`; they replace the
-#'   defaults made from `x`. `sub` is the subtitle, under the title;
+#' * `...`: graphical parameters, as of [graphics::plot.default()], such as
+#'   `main`, `sub`, `xlab`, `ylab`, `col` or `ylim`, and for [plot_box()]
+#'   `border` and `boxwex`; they replace the defaults made from `x`. `sub` is the subtitle, under the title;
 #'   `caption` adds a note under the plot.
 #'
 #' @details
@@ -103,15 +101,13 @@ NULL
 
 # Draws one metric of an alpha test (see ?alpha_test_plots).
 plot_mieco_alpha_test <- function (x, metric = NULL, type = c('box', 'forest', 'scatter'), p_max = 0.05, letters = FALSE, ...) {
-  if (missing(type)) type <- NULL
   p_max <- check_limits(p_max, 'p_max', 'plot_mieco_alpha_test')
   if (!isTRUE(letters) && !isFALSE(letters)) stop_input('`letters` must be TRUE or FALSE.', arg = 'letters')
-  alpha_plot(x, metric, type, p_max = p_max, letters = letters, ...)
+  alpha_plot(x, metric, ...)
 }
 
 
-
-alpha_plot <- function (x, metric, type, p_max = 0.05, letters = FALSE, ...) {
+alpha_plot <- function (x, metric, ...) {
 
   id   <- attr(x, 'method', exact = TRUE)
   vals <- attr(x, 'values', exact = TRUE)
@@ -124,28 +120,17 @@ alpha_plot <- function (x, metric, type, p_max = 0.05, letters = FALSE, ...) {
   j       <- alpha_metric_index(metric, metrics)
   mname   <- metrics[[j]]
 
-  g       <- vals$groups
   pairs   <- alpha_plot_pairs(x, id, mname)
   choices <- alpha_plot_choices(x, id, mname)
   if (!length(choices))
     stop_input('This result has no variable to plot the values by.')
-  if (is.null(type)) type <- choices[[1]]
-  if (!is.character(type) || length(type) != 1L || !type %in% choices)
+  if (!'forest' %in% choices)
     stop_input('`type` must be ', paste0('"', choices, '"', collapse = ' or '), ' for this result.', arg = 'type')
 
   # The metric by its name ("Shannon Diversity Index", not "shannon"), in
   # the title and on the axis.
   label <- alpha_metric_name(mname)
-  title <- paste(alpha_print_label_short(x), 'of', label)
-  y     <- vals$x[, j]
-  ok    <- !is.na(y)
-
-  switch(type,
-    curve   = alpha_gam_plot_curve(x, mname, y, title, label, alpha_plot_sub(x, id, mname), ...),
-    box     = alpha_plot_box(y[ok], g[ok], pairs, title, label, alpha_plot_sub(x, id, mname), p_max = p_max, letters = letters, ...),
-    forest  = alpha_plot_forest(pairs, title, label, ...),
-    scatter = alpha_plot_scatter(y[ok], g[ok], title, label, vals$name, alpha_plot_sub(x, id, mname), ...) )
-
+  alpha_plot_forest(pairs, paste(alpha_print_label_short(x), 'of', label), label, ...)
   invisible(x)
 }
 
@@ -233,237 +218,6 @@ alpha_plot_pairs <- function (x, id, mname) {
     attr(out, 'trend') <- attr(x, 'trend', exact = TRUE)
   }
   out
-}
-
-
-# The subtitle: the overall test of the metric.
-alpha_plot_sub <- function (x, id, mname) {
-  row <- x[x$metric == mname, , drop = FALSE]
-  if (!nrow(row)) return (NULL)
-  if (!is.null(row$p_adjusted)) row$p_value <- row$p_adjusted  # a level of a split, adjusted over the levels
-  if (id == 'alpha_kruskal')
-    return (sprintf('H = %s, %s', alpha_fmt(row$h[[1]]), alpha_fmt_p(row$p_value[[1]])))
-  if (id == 'alpha_cor')
-    return (sprintf(
-      '%s = %s, %s',
-      if (identical(attr(x, 'correlation', exact = TRUE), 'spearman')) 'rho' else 'r',
-      alpha_fmt(row$estimate[[1]]), alpha_fmt_p(row$p_value[[1]]) ))
-  if (id == 'alpha_clme')
-    return (sprintf(
-      '%s: %s = %s, %s', row$pattern[[1]],
-      if (!is.null(row$lrt)) 'LRT-type statistic' else "Williams' W",
-      alpha_fmt(if (!is.null(row$lrt)) row$lrt[[1]] else row$w[[1]]),
-      alpha_fmt_p(row$p_value[[1]], row$p_adjusted_bound %||% attr(x, 'p_value_bound', exact = TRUE)) ))
-  if (id == 'alpha_gam') {
-    de <- attr(x, 'dev_expl', exact = TRUE)[[mname]]
-    r2 <- attr(x, 'adj_r_squared', exact = TRUE)[[mname]]
-    return (sprintf('Deviance explained %s%%, adjusted R-squared %s',
-                    alpha_fmt(100 * de), alpha_fmt(r2)))
-  }
-  if (id == 'alpha_lm') {
-    # The statistic: F, a likelihood ratio, or a Wald chi-square.
-    stat <- function (r) {
-      if (!is.null(r$lrt))   return (sprintf('LR = %s', alpha_fmt(r$lrt[[1]])))
-      if (!is.null(r$chisq)) return (sprintf('Wald chi-sq = %s', alpha_fmt(r$chisq[[1]])))
-      sprintf('F = %s', alpha_fmt(r$f[[1]]))
-    }
-    g <- attr(x, 'term', exact = TRUE)
-    if (!is.null(row$term) && !is.null(g) && name_code(g) %in% row$term) {
-      r <- row[row$term == name_code(g), , drop = FALSE]
-      return (sprintf('%s: %s, %s', g, stat(r), alpha_fmt_p(r$p_value[[1]])))
-    }
-    if (identical(attr(x, 'by', exact = TRUE), 'joint')) {
-      r <- row[row$term != '<none>', , drop = FALSE]
-      return (sprintf('%s: %s, %s', term_label(r$term[[1]]), stat(r), alpha_fmt_p(r$p_value[[1]])))
-    }
-    if (identical(attr(x, 'by', exact = TRUE), 'overall'))
-      return (sprintf('%s, %s', stat(row), alpha_fmt_p(row$p_value[[1]])))
-  }
-  NULL
-}
-
-
-alpha_fmt <- function (v) trimws(formatC(v, digits = 3, format = 'g'))
-
-# `bound`: what a p-value of 0 is below (alpha_clme()'s bootstrap).
-alpha_fmt_p <- function (p, bound = NULL) {
-  panel_shows_p()
-  if (is.na(p)) return ('p = NA')
-  if (p == 0 && !is.null(bound) && bound > 0.001) return (paste('p <', formatC(bound, digits = 2, format = 'g')))
-  if (p < 0.001) return ('p < 0.001')
-  paste('p =', trimws(formatC(p, digits = 2, format = 'g')))
-}
-
-
-# (`stats` is the subtitle; the user's own `sub` comes in `...`.)
-alpha_plot_box <- function (y, g, pairs, title, mname, stats, p_max = 0.05, letters = FALSE, points = TRUE, ...) {
-
-  g <- droplevels(sorted_factor(g))
-  if (!is.null(pairs) && (!is.null(pairs$at) || !is.null(attr(pairs, 'trend')))) pairs <- NULL
-
-  # A two-group test of one group against the rest: those two boxes.
-  if (!is.null(pairs) && nrow(pairs) == 1L && is.na(pairs$group2)) {
-    rest <- make.unique(c(levels(g), 'others'))[[nlevels(g) + 1L]]
-    g    <- factor(ifelse(g == pairs$group1, pairs$group1, rest), levels = c(pairs$group1, rest))
-    pairs$group2 <- rest
-  }
-  else if (!is.null(pairs) && nrow(pairs) == 1L) {
-    keep <- g %in% c(pairs$group1, pairs$group2)
-    y <- y[keep]
-    g <- droplevels(g[keep])
-  }
-
-  if (!is.null(pairs)) panel_shows_p()
-  own <- levels(g)
-  lev <- panel_places(own)
-  g   <- factor(g, levels = lev)
-  args <- list(...)
-  # Letters instead of brackets (R/pairwise_letters.r), from all the pairs.
-  lt <- if (letters) box_letters(pairs, own, p_max)
-  if (!is.null(lt)) lt$letters <- replace(rep('', length(lev)), match(own, lev), lt$letters)
-  # Brackets for the pairs with a p-value of at most `p_max`; the caption
-  # says when some are left out.
-  note <- NULL
-  if (!is.null(pairs)) {
-    pairs <- pairs[!is.na(pairs$p) & pairs$group1 %in% lev & pairs$group2 %in% lev, , drop = FALSE]
-    if (any(pairs$p > p_max)) {
-      pairs <- pairs[pairs$p <= p_max, , drop = FALSE]
-      note  <- paste('Brackets for p <=', format(p_max), 'only')
-    }
-  }
-  if (!is.null(lt)) { pairs <- NULL; note <- lt$caption }
-  nb <- if (is.null(pairs)) 0L else nrow(pairs)
-
-  rng  <- range(y)
-  span <- diff(rng)
-  if (!(span > 0)) span <- max(1, abs(rng[[1]]))
-  k    <- length(lev)
-
-  # The margins, sized to the title and the groups' names.
-  main <- plot_arg(args, 'main', title)
-  ylab <- plot_arg(args, 'ylab', mname)
-  defs <- list(col = 'grey90', outline = FALSE, las = 1)
-  all  <- c(args, defs[setdiff(names(defs), names(args))])
-  fr   <- plot_frame(
-    main, plot_arg(args, 'sub', stats), plot_arg(args, 'xlab', ''), ylab, all,
-    caption = if ('caption' %in% names(args)) args$caption else note, xlim = c(0.5, k + 0.5), ylim = rng,
-    xcat = list(at = seq_len(k), labels = lev) )
-
-  # The brackets' levels, and the room above the boxes they need.
-  rg <- plot_region()
-  br <- alpha_bracket_layout(pairs, lev, rg[[2]] - rg[[1]], rg[[4]] - rg[[3]])
-  if (!is.null(lt)) br$height <- lt$height
-
-  # Too many brackets for the plot's height (with `p_max` above 0.05): those
-  # with p <= 0.05 only, as the caption then says.
-  if (br$squeezed && any(pairs$p > 0.05) && !'caption' %in% names(args)) {
-    pairs <- pairs[pairs$p <= 0.05, , drop = FALSE]
-    if (plot_in_panel()) panel_note('Brackets for p <= 0.05 only')
-    else {
-      fr$caption <- plot_fit_text(
-        'Brackets for p <= 0.05 only', plot_title_w(), fr$tc$cex, fr$tc$font )
-      mai    <- graphics::par('mai')
-      mai[[1]] <- mai[[1]] + plot_n_lines(fr$caption) * plot_line_h(fr$tc$cex) + 0.3 * fr$lu
-      mai[[1]] <- min(mai[[1]], 0.85 * graphics::par('fin')[[2]] - mai[[3]])
-      graphics::par(mai = mai)
-    }
-    rg <- plot_region()
-    br <- alpha_bracket_layout(pairs, lev, rg[[2]] - rg[[1]], rg[[4]] - rg[[3]])
-  }
-  panel_above(rng[[2]], br$height)
-  if (!'ylim' %in% names(args)) {
-    # boxplot() pads the y range by 4% at each end (yaxs = 'r'): solve for
-    # the extra range E that leaves br$height inches above the data.
-    a <- br$height
-    E <- if (a > 0) 1.08 * a * span / (rg[[4]] - rg[[3]] - 1.08 * a) else 0
-    all$ylim <- c(rng[[1]], rng[[2]] + E)
-  }
-
-  do.call(graphics::boxplot, c(list(split(y, g)), plot_frame_args(all, fr)))
-
-  # The points, spread across each box by rank (no random jitter); not for
-  # thousands of bootstrap values (stochasticity_ratio()).
-  for (b in if (points) seq_along(lev)) {
-    v <- y[g == lev[[b]]]
-    if (!length(v)) next  # a group that only another panel has
-    off <- if (length(v) > 1) seq(-0.15, 0.15, length.out = length(v))[rank(v, ties.method = 'first')] else 0
-    graphics::points(b + off, v, pch = 16, cex = 0.6, col = '#00000099')
-  }
-
-  if (!is.null(lt)) box_letters_draw(lt, rng[[2]])
-
-  # The brackets, each level a line of text above the last.
-  if (nrow(br$pairs)) {
-    y0   <- graphics::grconvertY(rng[[2]], 'user', 'nfc') * graphics::par('fin')[[2]]
-    tick <- 0.04
-    for (i in seq_len(nrow(br$pairs))) {
-      x1 <- br$pairs$x1[[i]]; x2 <- br$pairs$x2[[i]]
-      h  <- plot_fy(y0 + br$gap + (br$pairs$level[[i]] - 1) * br$step + tick)
-      ht <- plot_fy(y0 + br$gap + (br$pairs$level[[i]] - 1) * br$step)
-      graphics::segments(c(x1, x1, x2), c(ht, h, h), c(x1, x2, x2), c(h, h, ht), xpd = NA)
-      graphics::text((x1 + x2) / 2, plot_fy(y0 + br$gap + (br$pairs$level[[i]] - 1) * br$step + tick + 0.03),
-                     br$pairs$label[[i]], adj = c(0.5, 0), cex = br$cex, xpd = NA)
-    }
-  }
-
-  plot_annotate(fr)
-}
-
-
-# Where the brackets of a box plot's compared `pairs` go: a level each
-# (1 at the bottom), shortest pairs first, and as low as each can go without
-# its bracket or label touching another on that level. `w` and `h` are the
-# plot region's size in inches. The labels shrink (down to cex 0.5) when
-# the levels would take more than 60% of the plot's height, and then the
-# levels move closer together (`squeezed`). Returns
-# list(pairs = data.frame(x1, x2, label, level), cex, step (inches per
-# level), gap (inches from the data to the first level), height (inches
-# all the levels take)).
-alpha_bracket_layout <- function (pairs, lev, w, h) {
-
-  none <- list(
-    pairs = data.frame(x1 = numeric(0), x2 = numeric(0), label = character(0), level = integer(0)),
-    cex = 0.75, step = 0, gap = 0, height = 0, squeezed = FALSE )
-  if (is.null(pairs) || !nrow(pairs)) return (none)
-
-  x1  <- match(pairs$group1, lev)
-  x2  <- match(pairs$group2, lev)
-  lo  <- pmin(x1, x2); hi <- pmax(x1, x2)
-  lab <- vapply(pairs$p, alpha_fmt_p, '')
-  ord <- order(hi - lo, lo)
-  per <- 1.08 * length(lev) / w     # user x units per inch
-
-  for (cex in c(0.75, 0.65, 0.55, 0.5)) {
-    lw   <- plot_text_w(lab, cex) * per
-    mid  <- (lo + hi) / 2
-    a    <- pmin(lo, mid - lw / 2) - 0.08
-    b    <- pmax(hi, mid + lw / 2) + 0.08
-    lvl  <- integer(length(lo))
-    used <- list()
-    clash <- function (i, L) any(a[[i]] < b[used[[L]]] & a[used[[L]]] < b[[i]])
-    for (i in ord) {
-      L <- 1L
-      while (L <= length(used) && clash(i, L)) L <- L + 1L
-      if (L > length(used)) used[[L]] <- integer(0)
-      used[[L]] <- c(used[[L]], i)
-      lvl[[i]]  <- L
-    }
-    step   <- plot_line_h(cex) * 1.1 + 0.06
-    gap    <- 0.06
-    height <- gap + max(lvl) * step
-    if (height <= 0.6 * h) break
-  }
-
-  # Still too tall: the levels closer together, to fit.
-  squeezed <- height > 0.6 * h
-  if (squeezed) {
-    step   <- max((0.6 * h - gap) / max(lvl), 0.02)
-    height <- gap + max(lvl) * step
-  }
-
-  list(
-    pairs = data.frame(x1 = lo, x2 = hi, label = lab, level = lvl, stringsAsFactors = FALSE)[ord, , drop = FALSE],
-    cex = cex, step = step, gap = gap, height = height, squeezed = squeezed )
 }
 
 
@@ -591,13 +345,4 @@ alpha_metric_index <- function (metric, metrics) {
       '`metric` must be one of ', paste0('"', metrics, '"', collapse = ', '),
       ', or a number from 1 to ', length(metrics), '.', arg = 'metric' )
   j
-}
-
-
-alpha_plot_scatter <- function (y, v, title, mname, vname, stats, ...) {
-  args <- list(...)
-  defs <- list(
-    main = title, sub = stats, xlab = if (is.null(vname)) 'groups' else vname,
-    ylab = mname, pch = 16, las = 1 )
-  plot_do(graphics::plot.default, c(list(v, y), args), defs)
 }

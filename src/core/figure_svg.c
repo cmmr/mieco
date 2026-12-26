@@ -14,7 +14,8 @@ typedef struct {
   double    w, h;            // The page, in inches.
   double    x0, y0;          // The cell's lower left corner,
   double    rx, ry, rw, rh;  // the plot region, in the page,
-  double    usr[4], scale;   // its window, and the size of its type.
+  double    usr[4], scale;   // its window (of a logarithmic axis, log10 of it), and
+  int       log[2];          // the size of its type.
   int       clip;            // Its number.
 } svg_t;
 
@@ -83,9 +84,11 @@ static size_t items (const mi_node *m) {
 // A place of the mark's, in points from the page's upper left corner.
 static int in_data (const mi_node *m) { const char *u = word(m, "units", 0); return u && strcmp(u, "data") == 0; }
 static double at_x (const svg_t *s, int data, double x) {
+  if (data && s->log[0]) x = log10(x);
   return 72 * (data ? s->rx + (x - s->usr[0]) / (s->usr[1] - s->usr[0]) * s->rw : s->x0 + x);
 }
 static double at_y (const svg_t *s, int data, double y) {
+  if (data && s->log[1]) y = log10(y);
   return 72 * (s->h - (data ? s->ry + (y - s->usr[2]) / (s->usr[3] - s->usr[2]) * s->rh : s->y0 + y));
 }
 
@@ -108,9 +111,9 @@ static void stroke (svg_t *s, const mi_node *m, size_t k, const char *color) {
   for (int j = 0; dash && j < 5; j++) if (strcmp(dash, DASH[j][0]) == 0) dash = DASH[j][1];
   if (dash && dash[0] >= '1' && dash[0] <= '9') {
     // (Round ends add a line's width to a dash.)
-    double u = 0.75 * (w > 1 ? w : 1);
+    double u = 0.75 * (w > 1 ? w : 1), e = word(m, "cap", 0) ? 0 : 1;
     put(s, " stroke-dasharray=\"");
-    for (int j = 0; dash[j]; j++) { if (j) put(s, " "); num(s, u * (dash[j] - '0' + (j % 2 ? 1 : -1)) + (j % 2 ? 0 : 0.01)); }
+    for (int j = 0; dash[j]; j++) { if (j) put(s, " "); num(s, u * (dash[j] - '0' + (j % 2 ? e : -e)) + (j % 2 ? 0 : 0.01)); }
     put(s, "\"");
   }
 }
@@ -251,6 +254,7 @@ static void draw_segments (svg_t *s, const mi_node *m) {
     line(s, x0, y0, x1, y1);
     put(s, "\" fill=\"none\"");
     stroke(s, m, k, word(m, "color", k));
+    if (word(m, "cap", 0)) put(s, " stroke-linecap=\"butt\"");
     put(s, "/>\n");
     if (len > 0) {
       put(s, "<path d=\"");
@@ -271,8 +275,34 @@ static void draw_segments (svg_t *s, const mi_node *m) {
 //======================================================
 #define CAP (1409.0 / 2048)
 
+// One line of text, whose parts written _{below}, ^{above} and *slanted* are drawn
+// so (FIG_MARKUP).
+static void marked_up (svg_t *s, const char *t) {
+  int slant = 0, off = 0;
+  for (; *t; t++) {
+    int down = t[0] == '_' && t[1] == '{', up = t[0] == '^' && t[1] == '{';
+    if (*t == '*') { put(s, slant ? "</tspan>" : "<tspan font-style=\"italic\">"); slant = !slant; }
+    else if (down || up) {
+      const char *end = strchr(t, '}');
+      if (!end) return;
+      off = down ? 1 : -1;
+      put(s, "<tspan font-size=\"70%%\" dy=\"%s\">", down ? "0.25em" : "-0.5em");
+      escaped(s, t + 2, (size_t) (end - t - 2));
+      put(s, "</tspan><tspan dy=\"%s\">", off > 0 ? "-0.175em" : "0.35em");
+      t = end + 1;
+      size_t rest = strcspn(t, "*_^");
+      escaped(s, t, rest);
+      put(s, "</tspan>");
+      t += rest;
+      t--;
+    }
+    else escaped(s, t, 1);
+  }
+  if (slant) put(s, "</tspan>");
+}
+
 static void draw_string (svg_t *s, const char *t, double x, double y, double size, int font, const char *color,
-                         double h, double v, double angle, double halo_w) {
+                         double h, double v, double angle, double halo_w, int markup) {
   if (!t || !*t || !color) return;
   double em = size * s->scale * s->points, leading = 1.2 * em;
   int    n  = fig_lines(t);
@@ -291,7 +321,7 @@ static void draw_string (svg_t *s, const char *t, double x, double y, double siz
   for (int k = 0; k < n; k++) {
     size_t len = strcspn(t, "\n");
     if (n > 1) { put(s, "<tspan"); attr(s, "x", ox); attr(s, "y", oy + k * leading); put(s, ">"); }
-    escaped(s, t, len);
+    if (markup) marked_up(s, mi_text("%.*s", (int) len, t)); else escaped(s, t, len);
     if (n > 1) put(s, "</tspan>");
     t += len + (t[len] != 0);
   }
@@ -309,7 +339,7 @@ static void draw_text (svg_t *s, const mi_node *m) {
     // reads SVG knows `paint-order`.)
     for (int halo = word(m, "halo", 0) != NULL; halo >= 0; halo--)
       draw_string(s, word(m, "label", k), x, y, field(m, "size", k, 1), (int) field(m, "font", k, 1), word(m, halo ? "halo" : "color", halo ? 0 : k),
-                  field(m, "h", 0, 0.5), field(m, "v", 0, NAN), field(m, "angle", 0, 0), halo ? 72 * field(m, "halo_width", 0, 0) : 0);
+                  field(m, "h", 0, 0.5), field(m, "v", 0, NAN), field(m, "angle", 0, 0), halo ? 72 * field(m, "halo_width", 0, 0) : 0, field(m, "markup", 0, 0) == 1);
   }
 }
 
@@ -323,11 +353,13 @@ static void draw_axis (svg_t *s, const mi_node *m) {
   const char *color = word(m, "line_color", 0);
   if (!n) return;
   put(s, "<path d=\"");
-  double p0 = 0, p1 = 0;
+  // (A tick out of the window is none, but the line goes there as far as the window does.)
+  double p0 = 0, p1 = 0, e0 = low ? 72 * s->rx : 72 * (s->h - s->ry - s->rh), e1 = e0 + 72 * (low ? s->rw : s->rh);
   for (size_t k = 0; k < n; k++) {
-    double v = field(m, "at", k, NAN), p = low ? at_x(s, 1, v) : at_y(s, 1, v);
-    if (!k) p0 = p;
-    p1 = p;
+    double v = field(m, "at", k, NAN), p = low ? at_x(s, 1, v) : at_y(s, 1, v), q = fmin(fmax(p, e0), e1);
+    if (!k) p0 = q;
+    p1 = q;
+    if (fabs(p - q) > 0.01) continue;
     if (low) line(s, p, edge, p, edge + out * tick); else line(s, edge, p, edge + out * tick, p);
   }
   if (low) line(s, p0, edge, p1, edge); else line(s, edge, p0, edge, p1);
@@ -339,7 +371,7 @@ static void draw_axis (svg_t *s, const mi_node *m) {
     double angle = across == low ? 90 : 0, h = 0.5, vj = 0, q;
     if (across) { h = side == 1 || side == 2 ? 1 : 0; vj = 0.5; q = edge + out * gap; }
     else        q = edge + out * gap + (side == 1 || side == 4 ? 0.8 : -0.2) * lead;
-    draw_string(s, word(m, "labels", k), low ? p : q, low ? q : p, size, (int) field(m, "font", 0, 1), word(m, "color", 0), h, vj, angle, 0);
+    draw_string(s, word(m, "labels", k), low ? p : q, low ? q : p, size, (int) field(m, "font", 0, 1), word(m, "color", 0), h, vj, angle, 0, 0);
   }
 }
 
@@ -408,7 +440,8 @@ const char *fig_svg (const mi_node *fig) {
     s.ry = s.y0 + field(p, "margins", 0, 0);
     s.rw = x1 - field(p, "margins", 3, 0) - s.rx;
     s.rh = y1 - field(p, "margins", 2, 0) - s.ry;
-    for (int j = 0; j < 4; j++) s.usr[j] = field(p, "window", (size_t) j, j % 2);
+    for (int j = 0; j < 2; j++) s.log[j] = word(p, "log", 0) && strchr(word(p, "log", 0), "xy"[j]);
+    for (int j = 0; j < 4; j++) { s.usr[j] = field(p, "window", (size_t) j, j % 2); if (s.log[j / 2]) s.usr[j] = log10(s.usr[j]); }
     s.scale = field(p, "text_size", 0, 1);
     s.clip  = (int) k;
     put(&s, "<clipPath id=\"region%d\"><rect", s.clip);

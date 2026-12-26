@@ -28,7 +28,7 @@ Given to \code{plot()} or to \code{plot_box()}, after \code{x}:
 \itemize{
 \item \code{metric}: which metric to plot, for a result of several: a column name
 of the tested \code{x}, or its number. Default: the first.
-\item \code{...}: passed on to \code{\link[graphics:boxplot]{graphics::boxplot()}}, such as \code{main}, \code{sub},
+\item \code{...}: graphical parameters, such as \code{main}, \code{sub}, \code{col}, \code{border},
 \code{xlab}, \code{ylab} or \code{ylim}; they replace the defaults made from \code{x}.
 \code{caption} replaces the note under the plot.
 }

@@ -16,7 +16,6 @@ COINERTIA_METHODS <- c(
   pcoa       = 'PCoA' )
 
 
-
 #' Co-inertia Analysis of Two Tables of the Same Samples
 #'
 #' Finds the axes along which two tables of the same samples vary
@@ -419,7 +418,6 @@ coinertia <- function (
 }
 
 
-
 #------------------------------------------------------------------------------
 # One of coinertia()'s inputs, `v` (argument `arg`, 'x' or 'y'), with its
 # analysis `method` (x_method or y_method; NULL for the default):
@@ -499,7 +497,6 @@ coin_input <- function (v, arg, method, cpus) {
 }
 
 
-
 # A table that split_run() is to divide by sample: one that isn't a matrix, a
 # data frame, distances, column names or a vector (a sparse table, an object)
 # as a matrix with a row per sample.
@@ -564,7 +561,6 @@ coin_table <- function (v, arg, cpus) {
 
   list(m = m, labels = dn[[1]])
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -635,7 +631,6 @@ coin_ca_weights <- function (s, arg) {
 
 # `v` (a vector) padded with zeros to length k, or its first k values.
 coin_pad <- function (v, k) c(v, rep(0, max(0, k - length(v))))[seq_len(k)]
-
 
 
 #------------------------------------------------------------------------------
@@ -720,7 +715,6 @@ coin_factor <- function (s, w, arg) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # The numerators of the RV coefficient of the factors fx and fy (n x rx and
 # n x ry), for the observed samples and each permutation of pm (from
@@ -736,7 +730,6 @@ coin_rv_num <- function (fx, fy, pm, n, seed, cpus) {
   else
     .Call(C_coinertia_rv, NULL, NULL, la_tcrossprod(fx), la_tcrossprod(fy), pm$perms, opts)
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -783,7 +776,6 @@ as_data_frame_mieco_coinertia <- function (x, part = 'axes', ...) {
     test       = as.data.frame(v$test) )
 }
 has_parts_mieco_coinertia <- function (x, part) part != 'test' || !is.null(x$test)
-
 
 
 #' Plots of a Co-inertia Analysis
@@ -836,14 +828,6 @@ has_parts_mieco_coinertia <- function (x, part) part != 'test' || !is.null(x$tes
 NULL
 
 
-# Draws a coinertia() result: plot_scatter() (the samples, x to y, with an
-# ordination's arguments), or plot_null() (the RV test).
-# The panels of a split result: the arguments of its scatter, as an
-# ordination's; and its chart, a row per level (?test_plots).
-split_args_mieco_coinertia <- function (x, levels, args) {
-  attr(x, 'fits') <- lapply(attr(x, 'fits', exact = TRUE), function (f) f$x_scores)
-  split_args_mieco_ord(x, levels, args)
-}
 plot_combined_mieco_coinertia <- function (x, ...) plot_combined_mieco_test(x, ...)
 
 plot_mieco_coinertia <- function (
@@ -851,60 +835,10 @@ plot_mieco_coinertia <- function (
     target = TRUE, legend = 'right', col = NULL, pch = NULL, ellipses = 'none',
     conf_level = 0.95, hulls = FALSE, spiders = FALSE, fill = 0, ... ) {
 
-  type <- test_plot_type(type, c('scatter', 'null'))
-  if (type == 'null') {
-    if (is.null(x$test))
-      stop_input('There is no RV test to plot: run coinertia() with `permutations` above 0.', arg = 'x')
-    test <- x$test
-    test['p_adjusted'] <- list(x$p_adjusted)  # (of a split, over the levels)
-    do.call(test_plot_null, c(list(test), null_plot_args(col, axes), list(...)))
-    return (invisible(x))
-  }
-  if (!isTRUE(target) && !isFALSE(target))
-    stop_input('`target` must be TRUE or FALSE.', arg = 'target')
-
-  # Both tables' scores at unit variance (with the samples' weights).
-  sx <- x$x_scores
-  sy <- x$y_scores
-  w  <- coin_weights(x)
-  nrm <- function (s) {
-    m <- unclass(mieco_plain(s))
-    attributes(m) <- attributes(s)[c('dim', 'dimnames')]
-    sweep(m, 2, sqrt(colSums(w * m^2)), '/')
-  }
-  mx <- nrm(sx)
-  my <- nrm(sy)
-
-  ord <- ord_result(
-    mx, 'coinertia', rownames(mx), cols = colnames(mx),
-    eig = attr(sx, 'eig'), prop = attr(sx, 'prop'), target = if (target) my, unit_variance = TRUE )
-
-  sub <- sprintf('RV = %s', plot_num(x$rv))
-  if (!is.null(x$test)) {
-    panel_shows_p()
-    sub <- sprintf('%s, p = %s', sub, plot_p(x$p_adjusted %||% x$test$p_value))  # (of a split, over the levels)
-  }
-
-  # The defaults, which the user's own `main` and `sub` replace. (Given to
-  # plot_route() itself, so that the margins are sized for them; the
-  # caption is ord_caption()'s.)
-  args <- utils::modifyList(list(main = mieco_title(x), sub = sub), list(...))
-  do.call(plot_route, c(
-    list(
-      'scatter', ord, groups = groups, data = data, axes = axes, legend = legend, col = col,
-      pch = pch, ellipses = ellipses, conf_level = conf_level, hulls = hulls,
-      spiders = spiders, fill = fill ),
-    args ))
-
+  if (is.null(x$test))
+    stop_input('There is no RV test to plot: run coinertia() with `permutations` above 0.', arg = 'x')
+  test <- x$test
+  test['p_adjusted'] <- list(x$p_adjusted)  # (of a split, over the levels)
+  do.call(test_plot_null, c(list(test), null_plot_args(col, axes), list(...)))
   invisible(x)
-}
-
-
-# The samples' weights of a coinertia() result, from its scores: those
-# for which the scores from x and from y have the covariances stored.
-# (Uniform unless one table was analysed by CA, whose weights are its
-# samples' shares; kept in the x scores' attribute `weights`.)
-coin_weights <- function (x) {
-  w <- attr(x$x_scores, 'weights', exact = TRUE)
-  if (is.null(w)) rep(1 / x$n, x$n) else unname(w)
 }

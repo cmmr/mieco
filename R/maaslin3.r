@@ -377,7 +377,6 @@ maaslin3 <- function (
 }
 
 
-
 # maaslin3() for the tests: the same arguments, plus `sims`, a list with
 # elements `abundance` and `prevalence`, each NULL or a list named by
 # covariate of matrices of standard normal draws (one row per feature
@@ -397,7 +396,6 @@ maaslin3_details <- function (
 
   maaslin3_fit(environment(), sims = sims)
 }
-
 
 
 # maaslin3's error texts, by the status src/core/maaslin3.c returns.
@@ -420,7 +418,6 @@ M3_TEXT <- c(
   common          = 'A large coefficient (>15 in absolute value) or small p-value (< 10^-10) was obtained from a feature present in >95% of samples. Check this is intended.',
   induced         = 'Prevalence association possibly induced by stronger abundance association',
   small_groups    = '<4 average observations per random effect group often inflates coefficients and deflates p-values: consider setting small_random_effects=TRUE and see tutorial' )
-
 
 
 maaslin3_fit <- function (env, sims = NULL) {
@@ -682,7 +679,6 @@ maaslin3_fit <- function (env, sims = NULL) {
 }
 
 
-
 # A single choice among `opts`, by name.
 m3_choice <- function (x, what, opts) {
   if (!is.character(x) || length(x) != 1L || is.na(x) || !tolower(x) %in% opts)
@@ -801,7 +797,6 @@ m3_median <- function (tab, xsd, threshold, subtract, n_draws, seed, model, sims
 }
 
 
-
 #' Plots of MaAsLin 3 Results
 #'
 #' `plot()` of a [maaslin3()] result draws [plot_volcano()] by default;
@@ -884,14 +879,12 @@ m3_median <- function (tab, xsd, threshold, subtract, n_draws, seed, model, sims
 NULL
 
 
-
 # The plots of maaslin3() results (?maaslin3_plots).
 plot_mieco_maaslin3 <- function (
     x, covariate = NULL, model = c('abundance', 'prevalence'),
     type = c('volcano', 'ma', 'forest', 'rank'), labels = 10, n_features = 30,
     conf_level = 0.95, numerator = NULL, denominator = NULL, ... ) {
 
-  type  <- test_plot_type(type, c('volcano', 'ma', 'forest', 'rank'))
   model <- test_plot_type(model, c('abundance', 'prevalence'))
 
   covariate <- da_rank_covariate(x, covariate)
@@ -918,15 +911,13 @@ plot_mieco_maaslin3 <- function (
     }
 
   da_plot(
-    x, type, labels, n_features, list(...),
+    x, labels, n_features, list(...),
     est = est, p = if (ab) r$q_abundance else r$q_prevalence,
     reject = if (ab) r$reject_abundance else r$reject_prevalence,
     feature = r$feature,
-    mean = attr(x, 'mean', exact = TRUE),
     lo = est - q * se, hi = est + q * se,
     what     = paste0(covariate, ', ', model),
     est_lab  = est_lab,
-    mean_lab = 'Mean abundance where present (transformed)',
     interval = sprintf('unadjusted %s confidence intervals', plot_pct(conf_level)),
     num = numerator, den = denominator,
     extra = if (length(nul) == 1L && nul != 0) { if (panel_is_one()) 'tested against the median of each level' else sprintf('tested against the median, %.3g', nul) } )

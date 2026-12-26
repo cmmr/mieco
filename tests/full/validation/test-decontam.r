@@ -313,7 +313,7 @@
       if (!nm %in% c('C_text', 'C_mtext')) next
       lab <- if (nm == 'C_text') a[[3]] else a[[2]]
       col <- if (nm == 'C_text') a[[9]] else a[[10]]
-      k   <- if (identical(col, 'grey30')) 'caption' else 'sub'
+      k   <- if (isTRUE(col %in% c('grey30', '#4D4D4D'))) 'caption' else 'sub'
       if (is.character(lab)) out[[k]] <- c(out[[k]], gsub('\n', ' ', lab))
     }
     out
@@ -327,7 +327,7 @@
   expect_identical(attr(decontam(X, t$conc), '.mieco')$plots, 'histogram')
   expect_identical(attr(base, '.mieco')$plots, c('histogram', 'scatter'))
   expect_error(plot_scatter(decontam(X, t$conc)), 'cannot draw a result of decontam')
-  expect_error(plot_mieco_decontam(base, 'nope'), '`type`')
+  expect_error(plot(base, type = 'nope'), '`type`')
   expect_identical(plot_histogram(base_not), base_not)
   expect_identical(plot_scatter(base_not), base_not)
   expect_identical(attr(base_not, '.mieco')$plots, c('histogram', 'scatter'))

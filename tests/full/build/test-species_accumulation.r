@@ -2,6 +2,8 @@
 
 # The alpha metrics' values as plain named vectors (their class and
 # attributes are tested in test-alpha_values.r).
+source('../figure_parts.r', local = TRUE)
+
 plain_alpha_metrics()
 
 #test_that("species accumulation", {
@@ -160,7 +162,7 @@ plain_alpha_metrics()
 
   # One order: no sd.
   e <- species_accumulation(sim, 'random', permutations = 1, cpus = cpus)
-  expect_identical(sa_plot_labels(e)$caption, 'Random (1 order)')
+  expect_identical(figure_text('caption', e, 'curve'), 'Random (1 order)')
 
 
 
@@ -183,11 +185,10 @@ plain_alpha_metrics()
   e <- species_accumulation(sim, groups = grp, cpus = cpus)
   pa <- species_pool_accumulation(simn, 'arm', meta, permutations = 5, cpus = cpus)
 
-  labs <- function (me) sa_plot_labels(species_accumulation(sim, me, permutations = 5, cpus = cpus))
-  expect_identical(labs('collector')$caption, 'Collector')
-  expect_identical(labs('coleman')$caption, 'Coleman')
-  expect_identical(labs('rarefaction')$caption, 'Rarefaction of pooled reads')
-  expect_null(sa_plot_labels(data.frame())$caption)
+  labs <- function (me) figure_text('caption', species_accumulation(sim, me, permutations = 5, cpus = cpus), 'curve')
+  expect_identical(labs('collector'), 'Collector')
+  expect_identical(labs('coleman'), 'Coleman')
+  expect_identical(labs('rarefaction'), 'Rarefaction of pooled reads')
 
   grDevices::pdf(NULL)
   r1 <- species_accumulation(sim, 'random', groups = grp, permutations = 5, cpus = cpus)
@@ -200,7 +201,7 @@ plain_alpha_metrics()
   expect_identical(plot(pa, group = 'c', estimators = c('chao2', 'ice'), col = 2:3), pa)
   pa1 <- species_pool_accumulation(sim, permutations = 3, min_sites = 60, cpus = cpus)
   expect_identical(plot(pa1), pa1)
-  expect_error(mieco:::plot_mieco_species_accumulation(e, type = 'box'), 'needs `method = "random"`')
+  expect_error(plot_box(e), 'plot_box() cannot draw a result of species_accumulation()', fixed = TRUE)
   expect_error(plot(e, ci = -1), '`ci`')
   expect_error(plot(r1, type = 'box', group = 'z'), '`group` must be one of "a", "b", "c"')
   expect_error(plot(e[0, ]), 'no rows')

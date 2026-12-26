@@ -2,6 +2,8 @@
 
 # The alpha metrics' values as plain named vectors (their class and
 # attributes are tested in test-alpha_values.r).
+source('../figure_parts.r', local = TRUE)
+
 plain_alpha_metrics()
 
 #test_that("species accumulation", {
@@ -525,11 +527,10 @@ plain_alpha_metrics()
   expect_identical(attr(e, 'conditioned'), TRUE)
   expect_null(attr(e, 'gamma'))
 
-  labs <- function (me) sa_plot_labels(species_accumulation(sim, me, permutations = 5, cpus = cpus))
-  expect_identical(labs('exact'), list(
-    main = 'Species Accumulation Curve', caption = 'Exact (expected over all orders)',
-    xlab = 'Samples', ylab = 'Features' ))
-  expect_identical(labs('random')$caption, 'Random (5 orders)')
+  labs <- function (me, role) figure_text(role, species_accumulation(sim, me, permutations = 5, cpus = cpus), 'curve')
+  expect_identical(vapply(c('title', 'caption', 'x-title', 'y-title'), function (r) labs('exact', r), ''), c(
+    title = 'Species Accumulation Curve', caption = 'Exact (expected over all orders)', `x-title` = 'Samples', `y-title` = 'Features' ))
+  expect_identical(labs('random', 'caption'), 'Random (5 orders)')
 
   grDevices::pdf(NULL)
   expect_identical(plot(e), e)
@@ -548,7 +549,7 @@ plain_alpha_metrics()
   expect_identical(plot(pa), pa)
   expect_error(plot_box(e), 'cannot draw')
   expect_error(plot(e, type = 'pie'))
-  expect_error(mieco:::plot_mieco_species_accumulation(e, type = 'pie'), '`type`')
+  expect_error(plot(e, type = 'pie'), '`type`')
   grDevices::dev.off()
 
 #})

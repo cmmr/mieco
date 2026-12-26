@@ -37,7 +37,6 @@ BATCH_CORRECTIONS <- local({
 })
 
 
-
 #' Batch Correction
 #'
 #' Removes batch effects (study, sequencing run, extraction kit) from a
@@ -165,7 +164,6 @@ batch_correct <- function (counts, method, batch = NULL, formula = NULL, data = 
       if (takes_formula) list(formula = quote(formula)),
       list(data = quote(data)), list(...)) )
 }
-
 
 
 #' Find and Browse Batch Correction Methods
@@ -303,7 +301,6 @@ batch_method_name <- function (method) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # Checks the caller's `counts`, `margin` and `cpus` (as validate_*() do, in
 # the caller's environment), and that the steps `steps` may follow what
@@ -350,7 +347,6 @@ batch_input <- function (env = parent.frame(), nonneg = TRUE, steps = 'batch') {
     vals     = vals,
     sparse   = pkg != 'base' && length(vals) < prod(as.double(dims)) )
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -469,7 +465,6 @@ batch_covariates <- function (formula, data, idx, n) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # The corrected table, from the C code's list `res`: dense, in the
 # orientation of `counts` with its dimnames, a mieco result of kind 'batch',
@@ -552,7 +547,6 @@ batch_flag <- function (v, arg) {
     stop_input('`', arg, '` must be TRUE or FALSE.', arg = arg)
   v[[1L]]
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -658,102 +652,4 @@ NULL
 
 
 # Draws a batch correction (see ?batch_plots).
-plot_mieco_batch <- function (x, type = c('shrinkage', 'means'), legend = 'right', ...) {
-
-  eff <- attr(x, 'batch_effects', exact = TRUE)
-  m0  <- attr(x, 'batch_means', exact = TRUE)
-  m1  <- attr(x, 'batch_means_adjusted', exact = TRUE)
-  ov  <- attr(x, 'overall_means', exact = TRUE)
-  if (is.null(m0) || is.null(m1) || is.null(ov))
-    stop_input(
-      '`x` has lost the attributes of its correction (parts taken with `[` ',
-      'drop them): plot the whole result.', arg = 'x' )
-
-  # ConQuR and percentile normalization estimate no batch effects: their
-  # default is the means.
-  if (missing(type) && is.null(eff)) type <- 'means'
-  type <- test_plot_type(type, c('shrinkage', 'means'))
-  pos  <- plot_legend_pos(legend)
-  args <- list(...)
-  if (type == 'shrinkage' && is.null(eff))
-    stop_input(
-      'This correction estimates no batch effects (ConQuR matches quantiles), ',
-      'so there is nothing to shrink: use type = "means".' )
-
-  method <- attr(x, 'method', exact = TRUE)
-  main   <- plot_title(x, batch_method_name(method))
-  if (is.null(main)) main <- 'Batch Correction'
-
-  if (type == 'shrinkage') {
-
-    ok  <- !is.na(eff$gamma_hat) & !is.na(eff$gamma_star)
-    lev <- levels(eff$batch)
-    col <- plot_arg(args, 'col', plot_palette(length(lev)))
-    col <- rep_len(col, length(lev))
-    cap <- if (isTRUE(attr(x, 'mean_only', exact = TRUE))) 'Locations only (mean_only)'
-           else if (any(ok) && identical(eff$gamma_hat[ok], eff$gamma_star[ok])) 'Not shrunk (shrink = FALSE)'
-           else NULL
-    rng <- range(c(eff$gamma_hat[ok], eff$gamma_star[ok]), finite = TRUE)
-    if (!all(is.finite(rng))) rng <- c(-1, 1)
-
-    plot_do(
-      graphics::plot, c(list(eff$gamma_hat[ok], eff$gamma_star[ok]), plot_drop(args, 'col')),
-      list(
-        main = main, caption = cap, type = 'p', las = 1, pch = 16,
-        col  = col[as.integer(eff$batch[ok])],
-        xlim = rng, ylim = rng,
-        xlab = 'Batch location effect (gamma hat)',
-        ylab = 'Shrunken (gamma star)' ),
-      legend = plot_legend_spec(pos, lev, col = col, pch = 16, title = 'Batch') )
-    graphics::abline(0, 1, col = PLOT_MUTED, lty = 2)
-  }
-
-  else {
-
-    what <- BATCH_CORRECTIONS$means[match(method, BATCH_CORRECTIONS$id)]
-    if (is.na(what)) what <- 'value'
-    col  <- plot_arg(args, 'col', c('black', PLOT_HIGHLIGHT))
-    col  <- rep_len(col, 2L)
-    D    <- length(ov)
-    B    <- ncol(m0)
-    logx <- grepl('x', plot_arg(args, 'log', ''), fixed = TRUE)
-    logy <- grepl('y', plot_arg(args, 'log', ''), fixed = TRUE)
-
-    # MMUPHin draws the adjusted means 1% of the largest overall mean to the
-    # right, so that the two sets don't overlap.
-    x0 <- ov
-    x1 <- if (logx) ov * 1.02 else ov + 0.01 * max(abs(ov[is.finite(ov)]), 0)
-    xx <- c(rep(x0, B), rep(x1, B))
-    yy <- c(as.vector(m0), as.vector(m1))
-    ok <- is.finite(xx) & is.finite(yy)
-    if (logx) ok <- ok & xx > 0
-    if (logy) ok <- ok & yy > 0
-
-    plot_do(
-      graphics::plot, c(list(xx[ok], yy[ok]), plot_drop(args, 'col')),
-      list(
-        main = main, type = 'n', las = 1,
-        caption = if (identical(method, 'percentile_norm'))
-          'Original: percentiles against the controls of every batch pooled; adjusted: against the batch\'s own',
-        xlab = paste('Overall mean', what),
-        ylab = paste('Batch mean', what) ),
-      legend = plot_legend_spec(pos, c('Original', 'Adjusted'), col = col, pch = 16) )
-    graphics::abline(0, 1, col = PLOT_MUTED, lty = 2)
-
-    for (f in seq_len(D)) {
-      for (k in 1:2) {
-        xv <- if (k == 1) x0[[f]] else x1[[f]]
-        yv <- if (k == 1) m0[f, ] else m1[f, ]
-        keep <- is.finite(yv) & is.finite(xv)
-        if (logx) keep <- keep & xv > 0
-        if (logy) keep <- keep & yv > 0
-        if (sum(keep) > 1) graphics::lines(c(xv, xv), range(yv[keep]), col = col[[k]])
-      }
-    }
-    graphics::points(
-      xx[ok], yy[ok], col = rep(rep(col, each = D * B))[ok],
-      pch = plot_arg(args, 'pch', 16), cex = plot_arg(args, 'cex', 0.7) )
-  }
-
-  invisible(x)
-}
+plot_mieco_batch <- function (x, type = c('shrinkage', 'means'), legend = 'right', ...) drawn_by_core()

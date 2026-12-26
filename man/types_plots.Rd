@@ -41,9 +41,8 @@ Given to \code{plot()} or to the \verb{plot_*()} function, after \code{x}:
 \itemize{
 \item \code{n_features}: for \code{\link[=plot_bar]{plot_bar()}}, the number of features to show.
 Default \code{10}.
-\item \code{...}: passed on to \code{\link[graphics:barplot]{graphics::barplot()}},
-\code{\link[graphics:plot.default]{graphics::plot.default()}} or \code{\link[graphics:boxplot]{graphics::boxplot()}}, such as \code{main},
-\code{ylab} or \code{col}.
+\item \code{...}: passed on to \code{\link[graphics:barplot]{graphics::barplot()}}, or graphical parameters of
+the other plots, such as \code{main}, \code{ylab} or \code{col}.
 }
 }
 

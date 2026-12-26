@@ -35,8 +35,7 @@ draw. Default: all.
 \item \code{legend}: where to put the legend, outside the plot: \code{"right"} (the default) or \code{"bottom"}, or \code{NULL} (or \code{FALSE}) for none.
 \item \code{col}: the lines' colours, one per group (or estimator). Defaults to
 the Okabe-Ito palette (see \link{mieco_plots}).
-\item \code{...}: passed on to \code{\link[graphics:plot.default]{graphics::plot.default()}} (or
-\code{\link[graphics:boxplot]{graphics::boxplot()}}), such as \code{main}, \code{sub}, \code{caption}, \code{xlab},
+\item \code{...}: graphical parameters, as of \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as \code{main}, \code{sub}, \code{caption}, \code{xlab},
 \code{ylab}, \code{xlim} or \code{ylim}. They replace the defaults made from \code{x}.
 }
 }

@@ -2,7 +2,6 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-
 #' Sparse Partial Least Squares Discriminant Analysis (sPLS-DA)
 #'
 #' Supervised ordination that selects features: the components of a
@@ -330,14 +329,12 @@ splsda <- function (
 }
 
 
-
 # predict() of an splsda() result (see ?splsda, "Predictions").
 predict_mieco_splsda <- function (
     object, counts, margin = 1L, n_axes = NULL, prediction = 'max',
     type = 'class', cpus = n_cpus(), ... ) {
   native_predict()
 }
-
 
 
 #' Choose sPLS-DA's Number of Features and Components by Cross-Validation
@@ -646,7 +643,6 @@ splsda_tune <- function (
 }
 
 
-
 #------------------------------------------------------------------------------
 # print() and plot() of splsda_tune()
 #------------------------------------------------------------------------------
@@ -679,36 +675,7 @@ print_mieco_splsda_tune <- function (x, ...) {
 
 
 # Draws a splsda_tune() result (see ?splsda_tune, "Plots").
-plot_mieco_splsda_tune <- function (x, ...) {
-
-  err  <- x$error
-  args <- list(...)
-  H    <- length(x$n_features)
-  col  <- plot_palette(H)
-  hi   <- err$error + ifelse(is.na(err$error_sd), 0, err$error_sd)
-  lo   <- err$error - ifelse(is.na(err$error_sd), 0, err$error_sd)
-
-  defaults <- list(
-    x = range(err$n_features), y = range(c(lo, hi), na.rm = TRUE), type = 'n',
-    log = if (length(unique(err$n_features)) > 1 && min(err$n_features) > 0) 'x' else '',
-    xlab = 'Number of features',
-    ylab = if (attr(x, 'measure') == 'ber') 'Balanced error rate' else 'Error rate',
-    main = 'sPLS-DA tuning' )
-  plot_do(graphics::plot, args, defaults,
-          legend = plot_legend_spec('right', names(x$n_features), col = col, lty = 1, pch = 19))
-
-  for (h in seq_len(H)) {
-    e <- err[err$component == h, , drop = FALSE]
-    graphics::lines(e$n_features, e$error, col = col[[h]], type = 'b', pch = 1)
-    if (any(!is.na(e$error_sd)))
-      graphics::segments(e$n_features, e$error - e$error_sd,
-                         e$n_features, e$error + e$error_sd, col = col[[h]])
-    b <- e[e$n_features == x$n_features[[h]], , drop = FALSE][1, ]
-    graphics::points(b$n_features, b$error, col = col[[h]], pch = 19)
-  }
-  invisible(x)
-}
-
+plot_mieco_splsda_tune <- function (x, ...) drawn_by_core()
 
 
 #------------------------------------------------------------------------------

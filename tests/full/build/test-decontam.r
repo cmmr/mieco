@@ -207,12 +207,12 @@
       if (!nm %in% c('C_text', 'C_mtext')) next
       lab <- if (nm == 'C_text') a[[3]] else a[[2]]
       col <- if (nm == 'C_text') a[[9]] else a[[10]]
-      k   <- if (identical(col, 'grey30')) 'caption' else 'sub'
+      k   <- if (isTRUE(col %in% c('grey30', '#4D4D4D'))) 'caption' else 'sub'
       if (is.character(lab)) out[[k]] <- c(out[[k]], gsub('\n', ' ', lab))
     }
     out
   }
-  expect_error(plot_mieco_decontam(decontam(X, t$conc), 'scatter'), 'needs negative controls')
+  expect_error(core_figure(decontam(X, t$conc), 'scatter'), 'needs negative controls')
   expect_error(plot(q(decontam(e$X[-3, 10:11], e$conc[-3]))), 'no scores')
   expect_warning(plot_frequency(e$X, 1:3, e$conc, e$neg), 'Removed 1 sample with')
   X2 <- X; X2[1:2, ] <- 0L

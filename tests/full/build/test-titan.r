@@ -248,7 +248,7 @@
   cmn <- r0
   cm  <- attr(cmn, 'community'); cm[, 'change_point'] <- NA
   attr(cmn, 'community') <- cm
-  expect_silent(plot_mieco_titan(cmn, type = 'curve'))
+  expect_silent(plot_curve(cmn))
   grDevices::dev.off()
 
 # Other tables: sparse (slam, Matrix) and logical tables, and an unnamed

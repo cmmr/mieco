@@ -15,7 +15,7 @@ static SEXP call_mieco (SEXP call) {
 }
 
 static void r_open (double size[4], int page) {
-  SEXP arg  = PROTECT(ScalarLogical(page));
+  SEXP arg  = PROTECT(ScalarInteger(page));
   SEXP call = PROTECT(lang2(install("core_plot_open"), arg));
   SEXP res  = PROTECT(call_mieco(call));
   for (int k = 0; k < 4; k++) size[k] = REAL(res)[k];

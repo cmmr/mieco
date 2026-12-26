@@ -2,6 +2,8 @@
 
 #test_that("pacmap", {
 
+source('../figure_parts.r', local = TRUE)
+
   # Reference results from PaCMAP 0.9.1, from data-raw/expected/pacmap.r
   # and pacmap.py.
   ref <- readRDS('../expected/pacmap.rds')

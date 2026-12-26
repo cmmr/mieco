@@ -2,6 +2,9 @@
 
 #test_that("log_ratio_plots", {
 
+source('../figure_parts.r', local = TRUE)
+lr_caption <- function (x) figure_text('caption', x, 'log_ratio')
+
   # log_ratio_features() against Qurro 0.9.0's autoselection, and the log
   # ratios of its features against qarcoal() and the sample plot's
   # computeBalance() (data-raw/expected/log_ratio_plots.r, .py, .js); the
@@ -133,7 +136,7 @@
     plot(pcoa(bray(x)), type = 'rank'),
     'plot_rank() cannot draw a result of pcoa(), which has plot_scatter().',
     fixed = TRUE, class = 'mieco_input_error' )
-  expect_error(plot_mieco_ord(pcoa(bray(x)), type = 'rank'), 'no feature loadings')
+  expect_error(core_figure(pcoa(bray(x)), 'rank'), 'no feature loadings')
   expect_error(plot(fit_dm, 'rank', numerator = 'f1', denominator = c('f2', 'f1')),
     "must not share features, but they share 1 feature: 'f1'")
   expect_error(plot(fit_dm, 'rank', numerator = c('f1', 'f2'), denominator = c('f2', 'f1')),
@@ -180,8 +183,8 @@
   for (cl in grDevices::recordPlot()[[1]])
     if (identical(cl[[2]][[1]]$name, 'C_text')) txt[[length(txt) + 1L]] <- cl[[2]]
   grDevices::dev.off()
-  cap <- Filter(function (a) identical(a[[9]], 'grey30') && identical(as.numeric(a[[4]]), c(0, 1)), txt)
-  expect_identical(lapply(cap, `[[`, 3L), list(log_ratio_plot_caption(z)))
+  cap <- Filter(function (a) identical(a[[9]], '#4D4D4D') && identical(as.numeric(a[[4]]), c(0, 1)), txt)
+  expect_identical(lapply(cap, `[[`, 3L), list(lr_caption(z)))
   expect_false(any(vapply(txt, function (a) identical(as.numeric(a[[4]]), c(0, 0)), TRUE)))
 
   # The spread within a box: by value, from the golden ratio, no RNG.

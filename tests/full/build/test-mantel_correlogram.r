@@ -286,8 +286,7 @@
   # plot() of something that isn't a correlogram.
   grDevices::pdf(NULL)
   expect_error(
-    plot_mieco_mantel_correlogram(data.frame(a = 1)),
-    '`x` must be a mantel_correlogram\\(\\) result' )
+    plot_correlogram(data.frame(a = 1)), class = 'mieco_input_error' )
   grDevices::dev.off()
 
 #})

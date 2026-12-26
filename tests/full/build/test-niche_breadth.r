@@ -454,7 +454,7 @@ expect_error(plot_occurrence(r1), 'cannot draw')
 expect_true(drawn(t2, legend = 'topleft'))
 expect_error(plot(r1, 'nope'), '`index` must be one of the columns')
 expect_error(plot(t1, 'nope'))
-expect_error(mieco:::plot_mieco_niche_breadth_test(t1, 'nope'), "'arg' should be one of")
+expect_error(plot(t1, type = 'nope'), '`type`')
 y <- r1; attr(y, 'n_states') <- NULL
 expect_error(plot(y), 'lost its attributes')
 y <- t1; attr(y, 'index') <- NULL

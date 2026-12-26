@@ -4,11 +4,9 @@
 # The marks that `draw()` leaves on a page of `w` by `h` inches: a list of
 # list(what, style, at): "text" with its string, or a path's operators; the colours,
 # width and dashes it is drawn with; and its numbers, in points (to 0.01).
-# `old`: by the drawing code in R that the core replaces.
-pdf_marks <- function (draw, w = 7, h = 7, old = FALSE, ...) {
+pdf_marks <- function (draw, w = 7, h = 7, ...) {
   file <- tempfile(fileext = '.pdf')
-  op   <- options(mieco.old_plots = old)
-  on.exit({ options(op); unlink(file) })
+  on.exit(unlink(file))
   grDevices::pdf(file, w, h, useDingbats = FALSE, compress = FALSE, useKerning = FALSE, encoding = 'ISOLatin1.enc', ...)
   tryCatch(draw(), finally = grDevices::dev.off())
   x <- readBin(file, 'raw', file.size(file))

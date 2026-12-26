@@ -1,7 +1,7 @@
 # Plots from the core: the display list
 
 **Status:** designed and built for the first family, the ordination scatter
-(2026-12-26). The design was written before any code; ["As built"](#as-built)
+(2026-12-26), and then for [the families after it](#families-2-to-4-as-built). The design was written before any code; ["As built"](#as-built)
 says what came of it, and ["The recipe"](#the-recipe-the-other-families) how the
 other plots follow. Roadmap C of [core_library.md](core_library.md)
 ("Plots", "What lies ahead"). Read [core_call.md](core_call.md) for nodes and
@@ -98,6 +98,8 @@ panel
   margins         bottom, left, top, right, in inches, inside the cell
   text_size       what sizes of type in it are multiplied by
   x_limits, y_limits   the data's range, in data units
+  log             the logarithmic axes: "", "x", "y" or "xy"
+  own_margins     TRUE: the margins began as the device's own (par(mar))
   aspect          units of y as long as one of x, or missing: free
   window          x0, x1, y0, y1: what the plot region spans, in data units
                   (the limits with 4% more, widened for `aspect`)
@@ -118,8 +120,8 @@ mark
 | `lines` | `x`, `y` (a missing one ends a line and begins another), `color`, `width`, `dash` |
 | `polygon` | the same, closed; `fill` |
 | `rect` | `x`, `y`, `x1`, `y1`; `color`, `fill`, `width` |
-| `segments` | `x`, `y`, `x1`, `y1`; `color`, `width`, `dash`; `head` (an arrow's, in inches), `head_angle`, `ends` |
-| `text` | `x`, `y`, `label` (lines by `\n`), `size`, `font` (1 plain, 2 bold, 3 italic, 4 both), `color`; `h`, `v` (0 to 1: left to right, bottom to top; `v` missing: centred on the letters), `angle`; `halo` (a colour) with `halo_width` |
+| `segments` | `x`, `y`, `x1`, `y1`; `color`, `width`, `dash`; `cap` (`"butt"`: ends that don't stick out); `head` (an arrow's, in inches), `head_angle`, `ends` |
+| `text` | (`markup` TRUE: parts of it are written `_{below}`, `^{above}` and `*slanted*`) `x`, `y`, `label` (lines by `\n`), `size`, `font` (1 plain, 2 bold, 3 italic, 4 both), `color`; `h`, `v` (0 to 1: left to right, bottom to top; `v` missing: centred on the letters), `angle`; `halo` (a colour) with `halo_width` |
 | `axis` | `side` (1 to 4: below, left, above, right), `at`, `labels` (`""`: a tick alone), `perpendicular`, `size`, `font`, `color`, `line_color`, `tick`, `gap` (inches out to the labels) |
 | `frame` | the box round the plot region: `color`, `width` |
 
@@ -194,9 +196,17 @@ data's coordinates current; `add = TRUE` of `envfit()` and `ord_surface()`.
 Arguments that only R's devices know (`family`, `bty`, `tck`, `tcl`, `mgp`,
 `fg`) go to the base function that draws the mark, as before.
 
-**Lost**, when the old code goes: `type` other than `"p"` and `"n"`, and
-`log`, for an ordination (both are accidents of passing `...` to
-`plot.default()`); colours in `recordPlot()` are hexadecimal, not names.
+**Lost**, now that R's own drawing code is gone (each is an error of class
+`mieco_input_error` that names the argument):
+
+- `type` other than the plot's own, `"n"` and, for points, `"p"`; `log` for an ordination, for an
+  axis of names, and for one that reaches 0. Elsewhere `log` works, as it did (a rarefaction curve with
+  `log = "x"`): of the plots of the validation tier with `log = "x"` and `"y"`, 212 have the same marks as before to 0.01
+  points; a rank plot's bars differ by 0.6. An axis that began at 0 was drawn by R from `1e-307`, or without the values at 0, and is refused.
+- The arguments of `boxplot()` that the core's boxes don't have (`CORE_BOX_ARGS`, `R/plot_core.r`: `notch`, `horizontal`, `outline`, ...),
+  `panel.first` and `panel.last`, and an argument without a name.
+
+Colours in `recordPlot()` are hexadecimal, not names.
 
 **New:** the display list itself. `role` and the styles are data, so a figure
 can be restyled or taken apart where before it was a picture.
@@ -248,8 +258,7 @@ begin with a dot, so that no binding shows them as functions: `.plot` takes `x`,
 **R** draws the scatter of an ordination, of `procrustes_test()` and of
 `coinertia()`, alone or split, from the list. `R/plot_overlays.r` calls the core
 for its regions (`plot_ternary()` uses them too), 170 lines less. The drawing
-code it had stays, behind `options(mieco.old_plots = TRUE)`, and draws two cases the core
-leaves to it: `type` other than `"p"` and `"n"`, and `log`. A figure takes from 1.2 ms (2.2
+code it had is gone (below, "The old code"). A figure takes from 1.2 ms (2.2
 before) to 6.6 ms for six panels (41).
 
 **Python:** `ord.plot(groups="site", data=meta)` is a `mieco.Figure`: shown by a
@@ -263,8 +272,8 @@ matplotlib, and the figure is laid out again.
 
 ### What differs from the figures before
 
-`test-core_plots.r` draws each figure twice into a PDF, by the old code and the
-new, and compares the marks one by one: the text and its size, face and colour, each
+Each figure was drawn twice into a PDF, by the old code and the
+new, which compared the marks one by one: the text and its size, face and colour, each
 path, its colours, width and dashes, and every coordinate. **In 1,453 figures no
 coordinate is more than 0.01 points off** (the PDF's last digit): 30 ordinations with
 seven kinds of ellipse, four scalings, 19 kinds of groups, 48 sets of arguments of
@@ -318,75 +327,242 @@ does differ:
 - **Measuring three times is cheap in C:** a figure of six panels takes 6.6 ms, where it took 41.
 
 
+## Families 2 to 4, as built
+
+2026-12-26. The other scatters; the curves and the boxes follow. What they share came first.
+
+### What was added for all of them
+
+| File | What |
+|:--|:--|
+| `figure_chart.c` | **a chart** (`fig_chart_t`): a plot of one region described before the device is known. A maker fills in its limits, texts, legend and a list of what to draw: marks in the data's coordinates, or a function that is called when the window is there. Lines, steps, bands, segments, lines across, `type = "b"`, text beside points, axes with given ticks, points in the user's style; and a page divided into a grid of cells |
+| `plot.h`, `plot_data.c` | what a plot reads of a result (columns, attributes, groups) and of the user's arguments, with R's errors; names, numbers and plurals in the plots' words |
+| `plot_split.c` | a split result for any chart: `pl_figure()` makes the chart of each level, gathers what all panels have (`panel_keys()`, `panel_places()`), and gives them to `fig_panels()` |
+| `figure_frame.c` | `fig_plain()`: `plot_do()` without a frame, whose margins are the device's; logarithmic axes; categories on the y axis; keys of lines and of boxes in a legend |
+| `figure.c`, `figure_svg.c` | windows and ticks of logarithmic axes; text with parts below, above or slanted |
+
+**A plot is one function**, `void make(const mi_node *x, pl_ctx_t *k, fig_chart_t *c)`, and one
+row of a table that names the kinds of result and the types it draws (`PLOTS_DA`, ...).
+`call_plot.c` looks them up; the entry `.plots` (new) gives the table to the bindings, and R asks it in
+`core_draws()`, which `plot_route()` and `plot_split()` call for every plot. So R needs no line
+of its own for a new one. `.plot`, `.svg`, `.overlay` and `.scale` keep their names and
+arguments; `.plot`'s `device` may have `mai`, `usr` (for `add = TRUE`) and `col`; `.scale` has
+`what = "log ticks"` and takes `log` for a window.
+
+### What was measured of base graphics
+
+With *lu* a line of the margin (`par("csi")` x `par("mex")`), from uncompressed PDFs:
+
+- The baseline of an x title is (`mgp[1]` + 0.8) lu under the plot region, of a y title (`mgp[1]` + 0.2) lu to
+  its left. A title alone is centred in the top margin; with `line = l` its baseline is l lu above.
+  `mtext(outer = TRUE)`: (line + 0.2) lu above, (line + 0.8) lu below.
+- `legend()`: a character is `cin[1]` x `cex` wide. A point's key is at 1 and its text at 2 of them; a line's from 1 to 3, text
+  at 4; with both, the line from 0.3 to 2.3, the point at 1.3, text at 3.3; a box's from 1 to 1.8, a quarter of a line
+  up and down, text at 2.8.
+- `type = "b"` leaves half a lu free at each end, and draws nothing between points closer than one.
+  `text(pos = )` is half a lu away. A straight line (`abline()`) goes from edge to edge of the region.
+- **Logarithmic ticks**, for a window of lo to hi in powers of ten with d = floor(hi) - ceil(lo): below one decade the linear
+  rule; d to 2, the 1, 2 and 5 of each decade; 3, the 1 and 5; from 4, every max(1, d / n)-th power. (Of 20,000 random windows 397 differ,
+  where `par("lab")` asks for nine ticks or more.)
+- Labels across an axis are left out when they are closer than 1.25 of a capital's height; the device's height,
+  which on a PDF is that of type of whole points.
+
+### The other scatters
+
+Drawn by the core: volcano, effect, MA, rank, dispersion and voom plots of every differential abundance
+test (`plot_da.c`), and the rank plot of an ordination's loadings; `abundance_classes()`, `core_occupancy()`,
+`core_features()`, `neutral_model()`, `niche_breadth()` and its test, `distance_decay()`,
+`beta_partition()`, `assoc_cohesion()`, an `assoc_network()`'s roles, `assembly_processes()`,
+`decontam()`, `random_forest()`'s predictions, the two plots of a batch correction (`plot_scatter.c`); `envfit()`
+and `ord_surface()`, also with `add = TRUE`, `dbmem()`'s maps, `diablo()`'s three, `plot_frequency()` (`plot_fitted.c`);
+alpha diversity against a number (`plot_alpha.c`). Alone and split.
+
+**Compared:** 289 figures in the build tier (145 plots, twice), 2,500 random ones in the validation tier (arguments of `...`, sizes,
+`par()`): the same marks to 0.01 points, but for these.
+
+| | What differs | Points | Which |
+|--:|:--|--:|:--|
+| 1 | Category labels at 45 degrees, or on their side, or of a smaller size, although the margin was made for them as they are: whether they fitted in it was a matter of rounding. `abundance_classes()`, `core_features()` with `cex.axis` | to 23 | a fault of the old code |
+| 2 | A rank plot in a figure too small for its margins (3.5 inches): they were shrunk twice | to 7 | a fault |
+| 3 | The subtitle of a rank plot was "grpb: ..." where the volcano plot has "grp = b: ..." (both now, in the old code too) | | a fault |
+| 4 | `par(cex = )` set, and a legend, subtitle or caption: the margins were of `cex` 1, else of the other | to 15 | a fault: now always of the `cex` |
+| 5 | A split `distance_decay()` with `las = 1` and free y axes: no room for the tick labels | 23 | a fault |
+| 6 | `neutral_model()` of two groups: the second panel had the room of the first's title too. And `par(oma = )` is not kept by plots that divide the page | 14 | a fault; as split plots do |
+| 7 | `ord_surface()`: the labels of the contours are elsewhere on their lines, on the straightest stretch; and at a saddle of a grid's cell the two pieces may be joined the other way (84 of 300 grids of random numbers; none that was fitted) | | R's rules for these are not documented |
+| 8 | `plot_frequency(models = FALSE)`: the legend's text is closer to its points | 6 | a fault: room for lines without any |
+| 9 | `diablo()`'s: a long title is wrapped (it ran off the page), `caption` is drawn (it was a warning), and `pch`, `cex`, `xlab`, `ylab` are taken (they were errors) | | a fault |
+| 10 | A tick label across an axis that just clears its neighbour, or just doesn't (see above) | | the core's measure is the font's, not a PDF's |
+
+### The curves
+
+Drawn by the core (`plot_curve.c`; of the ordinations in `plot_ord.c`, of `alpha_gam()` in `plot_alpha.c`):
+`rarefaction_curve()`, `hill_extrapolation()`, `species_accumulation()` and its pool, the power of a design,
+`random_forest()`'s ROC, precision-recall and tuning curves (of a split result, one figure with a curve per level),
+`coda_lasso()`'s and `elastic_net()`'s path, cross-validation and precision-recall, `principal_response_curves()`,
+`mantel_correlogram()`, `phylo_signal()`, `volatility()`, `feature_volatility()` (bars and a chart, the page
+divided 1 to 2), `core_features()` and `core_occupancy()`, `assoc_rmt()`, `assoc_network_robustness()` (up to three side by
+side), `spiec_easi_*()`'s path, `bioenv()`, `forward_select()`, community types by number, the
+tuning of `splsda()` and `diablo()`, `da_sensitivity()`, `titan()`, `alpha_gam()`'s smooths, `ctf()`'s trajectories, `rpca_joint()`'s
+cross-validation error.
+
+**Compared:** 1,500 random figures while it was written, then with the scatters in the same two test files. The same marks to
+0.01 points, but for these.
+
+| | What differs | Points | Which |
+|--:|:--|--:|:--|
+| 1 | `rarefaction_curve(x_scale = "sqrt")` with `groups`: the groups' median curves had only the depths whose square root has 15 digits or fewer; now all | | a fault of the old code |
+| 2 | `feature_volatility()` on a page under about 7 inches wide: the right panel's margins were shrunk as if it were as narrow as the left one | to 8 | a fault |
+| 3 | `principal_response_curves()`: the weights' names are spread by the height of the type, which on a PDF is of whole points | to 1.5 | the core's measure is the font's |
+| 4 | `phylo_signal()`: a title too long for the figure is wrapped (it ran off the page) | | a fault |
+| 5 | A panel that says why its level wasn't tested has tick labels of the user's `cex.axis` as the others do, and the user's `bty` | to 8 | a fault |
+
+### The boxes
+
+Drawn by the core (`plot_box.c`; the tests of alpha diversity in `plot_alpha.c`): `plot_box()` of `alpha_wilcoxon()`,
+`alpha_ttest()`, `alpha_kruskal()`, `alpha_lm()`, `alpha_gam()` and `alpha_clme()` (with its line of constrained means), with points,
+brackets or letters; `dysbiosis_score()`, `stochasticity_ratio()`'s bootstrap values, `first_differences()` and
+`first_distances()`, `log_ratio()` and `balance()` (by group, or against a number), `species_accumulation()` in random orders,
+`valencia()`'s scores. A box's numbers are the core's: Tukey's hinges, whiskers to the furthest value within 1.5 times
+their distance (`?boxplot.stats`). The letters are `pairwise_letters()`'s own code. The room for brackets is worked out once the
+margins are there (`fig_chart_t.room`), and panels that share a y axis have the most that one of them needs.
+
+**Measured of `boxplot()`:** a box is `boxwex` wide, and half that when it is the only one; its whiskers' ends are half as wide as it. It is
+drawn in this order: its fill, the median (three times the width, with ends that don't stick out: `cap` "butt"), the
+whiskers (dashed), their ends, its outline, the values outside.
+
+**Compared:** in the same two test files (now some 640 figures, and 4,000 random ones). The same marks to 0.01 points, but for these.
+
+| | What differs | Points | Which |
+|--:|:--|--:|:--|
+| 1 | Panels that share a y axis, and plots with `ylim`: the left margin was made for the tick labels of the panel's own values, not for those drawn; it is now made for those | to 17 | a fault of the old code |
+| 2 | Letters in panels: the room above the boxes was that of type of full size, in panels whose type is smaller | to 5 | a fault |
+| 3 | The names of groups under boxes: number 1 of the scatters | to 9 | a fault |
+| 4 | `species_accumulation()`'s outliers where type is smaller (`par(mfrow = c(2, 2))`, small panels): their size was reduced twice | 0.5 | a fault, of `boxplot()`'s defaults |
+| 5 | `bty` works in a box plot (it was left out); `first_differences()` and `first_distances()` take `main` and `ylab` (they were errors) | | a fault |
+
+### The old code, and what is kept of it
+
+R's drawing code of the four families is gone, and `options(mieco.old_plots = TRUE)` with it: 5,900 lines of `R/` (71 kB compressed)
+fewer. What stays in R draws what the core doesn't yet (bars, histograms, forests, dot charts, heat maps, networks, trees, ...), or is
+theirs too (`plot_layout.r`, `plot_panels.r`, and `plot_overlays.r` for `plot_ternary()`). A function `plot_mieco_<kind>()` all of whose plots are the core's
+is its arguments alone, `drawn_by_core()`: R matches and checks a call by them.
+Comments in `src/core` name the R functions that were ported; those that are gone are in commit `3b99393b`, the last with both.
+
+**The evidence, taken before it went** (2026-12-26, R 4.3 on Linux, `pdf()`'s Helvetica):
+
+- The last comparison of random figures of families 2 to 4, by the code as it is now: 4,000, of which 3,999 have the same marks to 0.01 points
+  (the worst 0.0100), and one a tick label fewer (number 10 of the scatters).
+- The first family: 1,453 figures (above), and once more with these.
+- **931 calls with the marks of each**, `tests/full/expected/plot_marks.rds` (1.5 MB, not in the tarball; `tests/full/plot_marks.r` says how they
+  are packed): each plot of 145 results, half of them with arguments too, 260 with random arguments, sizes and `par()`, and 127 of ordinations.
+  913 are the marks that both codes drew. The other 18 are the core's, since they differ as the tables above say (contours 2, the names beside
+  response curves 4, boxes of panels that share an axis 5, and seven random ones on small pages or in small type).
+- **290 mistakes** with what was said of each: the same words as before, but for `xlim` (now an error of mieco's) and
+  `rpca_joint()`'s curve with a wrong `legend` (now refused).
+
+The build tier draws half of them, the validation tier all, and 3,000 random figures that must be drawn, or refused by an error of mieco's, with
+finite marks and an SVG of the same texts. `data-raw/plot_marks.r` lists what a change of the code
+changes, and keeps new marks for what is meant to.
+
+### Bytes, and what is left
+
+Compressed (`tar | gzip -9` of `src/core`): the scatters and what is shared 72 kB, the curves 31 kB, the boxes 12 kB.
+
+**Open decisions**
+
+1. **Faults of the old code that the new one doesn't repeat** (the tables above). *Keep the new figures.*
+2. **`plot_frequency()` and `plot_ternary()` have no result object**; the first is drawn as a kind of its own,
+   "frequency", that only the drawing knows. *Leave it so* until such functions are native.
+
+### What the recipe got wrong
+
+- "An `xcat`, a frame": most of these plots have no frame (`plot_do(frame = FALSE)`): their margins are the device's. That took
+  `fig_plain()`, and the positions above.
+- A plan and a drawing function for each plot is more than they need. A chart has the
+  plan; only what depends on the window (labels, contours, text beside points) is a function.
+- "`core_draws()` gets the kind; the drawing function calls `core_plot()` first" would have been 60 edits. One in `plot_route()` does.
+- The estimate of 900 lines was 3,100, half of them the texts of 30 plots.
+- Comparing default figures finds a third of the differences. The random arguments found the rest, and more
+  faults of the old code than of the new.
+
+
 ## The recipe: the other families
 
-A family is one file, `src/core/plot_<family>.c`, with a function that `run_plot()`
-(`call_plot.c`) calls by kind and type, and the R drawing function's first lines
-replaced as `plot_mieco_ord()`'s are. Do them in the table's order: each adds what a later
-one needs.
+**Corrected after families 2 to 4** (above, "What the recipe got wrong"). A family is one file, `src/core/plot_<family>.c`:
+a maker for each plot, `void make(x, k, chart)`, and a table of them at its end, which
+`call_plot.c` lists. Nothing in R changes. Do them in the table's order: each adds what a later one needs.
 
 1. **Read** the R function and list its marks, its high-level call, and what it
    measures. Everything it says (titles, notes) is ported with it.
-2. **Plan, then draw.** One function works out all that doesn't depend on the
-   device (`make_plan()`), so that errors and warnings come first and once; another
-   draws it (`draw_plan()`), which `fig_panels()` calls four times for each panel (thrice to measure):
+2. **Describe, then draw.** The maker works out all that doesn't depend on the device and fills in the chart
+   (`fig_chart_t`), so that errors and warnings come first and once. What depends on the window is an item with a function
+   (`fig_paint()`), which is called four times for each panel (thrice to measure):
 
    | The R code has | Write |
    |:--|:--|
    | `list(...)`, `plot_arg()` | `fig_args_read()`; what is the plot's own, its own reader |
-   | `plot_do(fun, ..., frame = TRUE)` | `fig_frame()`; `fig_window()`; the marks of `fun`; `fig_axes()`; `fig_annotate()` |
-   | `xcat = list(at, labels)` | `fig_cats_t` for `fig_frame()` |
-   | `points()`, `segments()`, `polygon()`, `text()`, ... | `fig_mark(f, "points", role, FIG_DATA, 1, "x", ..., NULL)` |
+   | `plot_do(fun, ...)`, its limits and texts | the chart's fields; `framed` for `frame = TRUE` |
+   | `xcat = list(at, labels)` | `c->xcat` |
+   | `points()`, `segments()`, `polygon()`, `text()`, ... | `fig_points()` with the user's style, `fig_dots()`, `fig_line_of()`, `fig_band()`, `fig_beside()`, or `fig_add(c, 0, "points", role, 1, "x", ..., NULL)` |
+   | `abline()`, `type = "b"`, `axis(1, at = )`, `plot_axis()` | `fig_hline()`, `fig_joined()`, `fig_axis_at()`, `fig_axis_names()` |
+   | `x$column`, `attr(x, "...")` | `pl_numbers()`, `pl_strings()`, `pl_need()`: an error when it isn't there |
+   | `panel_is_one()`, `panel_keys()`, `panel_places()`, `panel_note()`, `panel_above()` | `k->one`, `pl_keys()`, `pl_places()`, `c->note`, `c->room` |
    | `plot_label()`, `plot_spread_labels()` | `fig_label()`; `fig_place()` and `fig_draw_placed()` |
-   | `plot_legend_spec()`, `plot_legend_outside()` | `fig_legend_layout()` before the frame, `fig_legend_draw()` last |
+   | `plot_legend_spec()` | `pl_legend()`, and the keys' shapes and dashes in `c->legend` |
    | `plot_fx(v)`, `grconvertX(v, 'user', 'inches')` | `FIG_INCHES`, or `fig_ux()`; `fig_x()` |
    | `plot_text_w()`, `plot_line_h()`, `plot_fit_text()` | `fig_width()`, `fig_line()`, `fig_wrap()` |
    | `plot_palette()`, `gradient_colors()` | `fig_palette()`, `fig_gradient()` |
-   | `panel_shows_p()`, `panel_text()` | `f->seen->seen_p`; done by `fig_frame()` |
-   | a `split` result | `fig_panels()`, with a plan per level |
+   | `panel_shows_p()` | `c->shows_p` |
+   | a `split` result | nothing; levels that are groups of one plot, or one curve each: a function of its own (`pl_plain()`) |
 
 3. **A figure whose parts divide the page** (`layout()`): several `fig_new()` with
    cells of their own, `fig_panel()` for each, `fig_figure()` for all. No `layout()` in R.
-4. **R:** `core_draws()` gets the kind; the drawing function calls `core_plot()` first. Nothing in the
-   replay changes unless there is a new type of mark.
-5. **Tests:** copy the two `test-core_plots.r`: `agree(name, function () plot(...))` over the
-   family's probes (`tests/full/schema_probes.r` has a result of every kind), sizes, arguments
-   and splits. Expect 0.01 points; look at each difference in the PDF's text
-   (`stream_marks()`), not at pictures. Then one figure in `test_core.c` by its digest, and one in
-   `python/tests/test_plots.py`'s `figures()`.
-6. **Take the old code out** when the owner has looked, with the marks that it drew
-   kept first (`pdf_marks()` of the validation tier's figures, as `.rds`).
+4. **R:** nothing. The replay changes only for a new type of mark. Tests that read R's display list by colour
+   (`'grey30'`), by line type or by a function's arguments need a change.
+5. **Tests:** `test-core_charts.r` of both tiers takes a new plot by itself, from `schema_probes.r`; add results with more groups and
+   levels to `PLOT_MORE` (`tests/full/plot_results.r`). Expect 0.01 points; look at each difference in the PDF's text
+   (`stream_marks()`), not at pictures. **Take a column, an attribute or an element out of every result** and plot it: 12,000 such
+   calls found 42 ways to crash R, all closed (`pl_need()`). Then one row in `test_charts()` of `test_core.c`, and one figure in
+   `python/tests/test_plots.py`'s `others()`.
+6. **Take the old code out in the same series of commits,** once the comparison passes and its differences are listed here. First add
+   the family's figures to `tests/full/expected/plot_marks.rds`, with the marks that the old code drew. Then delete the functions
+   that nothing reaches any more (from the exports, the methods and top-level code), and
+   turn tests of deleted internals into tests of the figure (`tests/full/figure_parts.r`).
 
 | Order | Family | Needs, beyond what is there | C, about |
 |--:|:--|:--|--:|
-| 1 | Other scatters: volcano, MA, occurrence, alpha against a number, distance decay, dispersion, `envfit` | logarithmic axes (window, ticks 1-2-5, `x_log`, `y_log` in the panel, both replays); legend keys of lines and boxes; `add`; contour lines for `ord_surface` (marching squares) | 900 lines |
-| 2 | Curves: rarefaction, accumulation, Hill, GAM, power, ROC, PR, correlograms | square-root axes; bands (polygons); in `fig_panels()`, `places` and `keys` (one colour for a group in every panel) | 900 |
-| 3 | Boxes and strips | the five numbers of a box (`stats.h` has quantiles; the hinges are R's `fivenum()`), brackets and letters, and room above the data in inches (`panel_above()`, `panel_ylim()`) | 700 |
+| done | Other scatters: volcano, MA, occurrence, alpha against a number, distance decay, dispersion, `envfit` | logarithmic axes (window, ticks 1-2-5, `x_log`, `y_log` in the panel, both replays); legend keys of lines and boxes; `add`; contour lines for `ord_surface` (marching squares) | 900 lines |
+| done | Curves: rarefaction, accumulation, Hill, GAM, power, ROC, PR, correlograms | square-root axes; bands (polygons); in `fig_panels()`, `places` and `keys` (one colour for a group in every panel) | 900 |
+| done | Boxes and strips | the five numbers of a box (`stats.h` has quantiles; the hinges are R's `fivenum()`), brackets and letters, and room above the data in inches (`panel_above()`, `panel_ylim()`) | 700 |
 | 4 | Bars, and histograms | an axis that ends at its limits (`panel_exact()`); bars with error bars, stacked, by group with brackets under the axis (`composition_barplot.c` has the layout); the breaks of a histogram | 800 |
 | 5 | Dot charts, forests, ranks, signatures | category labels on the y axis, with headings (`ycat` of `plot_frame()`, `fig_fit_rows()` is there) | 700 |
 | 6 | Heat maps, with dendrograms, tracks and keys | a mark `image` (a matrix of colours in a rectangle: `rasterImage()`, `imshow()`, one `<image>` or rectangles); the segments of a dendrogram (`hclust.c` has the tree); a colour key; margins of its own | 1,300 |
 | 7 | Trees | text turned by an angle for each label (`angle` as a vector); `plot_tree.c` has the layout | 800 |
 | 8 | Diagrams: Venn, Euler, UpSet, circos, networks, ternary, balances | nothing new; the layouts are in C or a page of trigonometry each | 1,500 |
 
-One worker can take a row; rows 1 to 3 touch `figure_frame.c` and `figure_panels.c` and are better
-done one after another, 4 to 8 in parallel after them.
+One worker can take a row; 4 to 8 in parallel.
+
+
+## Decided by the owner (2026-12-26)
+
+1. **The font** is Arimo 1.31: Apache-2.0, and the widths of Helvetica, which R's PDFs use, and of Arial.
+2. **A bad `log`, or a `type` that doesn't apply,** is an input error of mieco's.
+3. **A figure's layout is fixed** at the size it was made for: margins and type keep their size, and the data's coordinates
+   follow the window.
+4. **Old drawing code goes as each family lands.** Done for these four.
+5. **Python's `Result.plot()` returns a `mieco.Figure`,** which draws itself as SVG; `.draw()` gives a matplotlib figure.
+6. **Names of colours are each binding's own.** R's meanings are not imposed elsewhere. R looks its names up and sends hexadecimal
+   (`core_colors()`), so `"green"` is `#00FF00` there, and all 657 names work. The core itself knows the 148 names of CSS, which SVG has: for the
+   command line, for whoever calls it from C, and for Python, where they are matplotlib's too (`_plot.py` has matplotlib read its other
+   ways to write a colour: `"C0"`, `"tab:blue"`, `"k"`, a tuple). The two tables differ in four colours: gray (R `#BEBEBE`, CSS `#808080`), green (`#00FF00`, `#008000`),
+   maroon (`#B03060`, `#800000`) and purple (`#A020F0`, `#800080`). The core also reads `grey0` to `grey100`, which CSS doesn't have.
+7. **The C program gets `plot_*` commands as families land.** Every plot is drawn from the result alone: `.plots` lists the kinds and
+   types, `.plot(x, type, args, device)` makes the figure, `.svg(figure)` the file. What isn't in a result file and must
+   be given: `coords` for `dbmem()`'s map, and the metadata table (`data`) where `groups` names a column. `add = TRUE` needs a plot to draw over,
+   and `plot_frequency()` has no result object: neither is for a file.
 
 
 ## Open decisions, each with a recommendation
 
-1. **The font.** *Arimo 1.31's widths*, as built: Apache-2.0, and the widths of Helvetica, which R's
-   PDFs use, and of Arial. (Later Arimo is under the OFL, whose terms for what is derived from a font
-   would need a reading; DejaVu Sans, matplotlib's default, is about an eighth wider.)
-2. **What users lose** when the old code goes: `type = "l"` and the like, and `log`, of an ordination.
-   *Make them input errors then.* Until then they work.
-3. **Resize.** *A fixed layout*, as before: margins and type keep their size, and the data's
-   coordinates follow the window.
-4. **When the old drawing code goes.** *As soon as the owner has compared a few figures* with
-   `options(mieco.old_plots = TRUE)`: roughly 700 lines (an estimate) of `plot_ord.r`, `plot_overlays.r`, `coinertia.r`; the
-   shared `plot_layout.r` and `plot_panels.r` go with the last family.
-5. **`Result.plot()` returns a `mieco.Figure`,** which draws itself as SVG, and not a matplotlib
-   figure. *Keep it:* it needs no dependency, and `.draw()` is one call.
-6. **Colours by name outside R** are X11's, as in R: `"green"` is `#00FF00`, where CSS and matplotlib have a darker one.
-   *Keep one meaning in every binding,* and take 30 names; hexadecimal for the rest.
-7. **The names with a dot.** *When the C program draws*, `plot_scatter` becomes a function of the
+1. **The names with a dot.** *When the C program draws*, `plot_scatter` becomes a function of the
    core's that a user can name, with its arguments in a table as the others'.

@@ -2,6 +2,8 @@
 
 #test_that("alpha_curves", {
 
+source('../figure_parts.r', local = TRUE)
+
   # Curves over time in alpha_lm(): natural spline terms, ns(day, 3), in
   # linear models against lm(), anova(), drop1() and summary(), and in
   # mixed models with a random intercept against lmerTest and emmeans
@@ -180,8 +182,8 @@
   out <- utils::capture.output(print(alpha_lm(y, fint, meta, by = 'joint', cpus = 1)))
   expect_true(any(grepl('Linear Model: joint F-test of a term and its interactions', out, fixed = TRUE)))
   expect_identical(
-    alpha_plot_sub(r1, 'alpha_lm', 'm1'),
-    sprintf('%s: F = %s, %s', jlab, alpha_fmt(r1$f[[1]]), alpha_fmt_p(r1$p_value[[1]])) )
+    alpha_says(r1, 'm1'),
+    sprintf('%s: F = %s, p = %s', jlab, plot_num(r1$f[[1]]), format(signif(r1$p_value[[1]], 2))) )
   pdf(NULL)
   expect_silent(plot(r1, metric = 'm2'))
   dev.off()

@@ -130,6 +130,7 @@ feature_lm.c
 feature_lmm.c
 feature_prevalence.c
 figure.c
+figure_chart.c
 figure_color.c
 figure_frame.c
 figure_panels.c
@@ -229,7 +230,15 @@ phate.c
 philr.c
 phylo_signal.c
 phylo_structure.c
+plot_alpha.c
+plot_box.c
+plot_curve.c
+plot_da.c
+plot_data.c
+plot_fitted.c
 plot_ord.c
+plot_scatter.c
+plot_split.c
 plot_tree.c
 plsda.c
 power.c

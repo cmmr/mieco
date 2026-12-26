@@ -126,8 +126,6 @@ part_metric <- function (code, metric, env = parent.frame()) {
 }
 
 
-
-
 #' Turnover and nestedness of presence/absence dissimilarity
 #'
 #' Baselga's partition of the Sorensen and Jaccard dissimilarities between
@@ -231,8 +229,6 @@ jaccard_nestedness <- function (counts, margin = 1L, pairs = NULL, clust = NULL,
 }
 
 
-
-
 #' Balanced variation and abundance gradients of abundance dissimilarity
 #'
 #' Baselga's partition of the Bray-Curtis and Ruzicka (Soergel)
@@ -333,8 +329,6 @@ soergel_gradient <- function (counts, margin = 1L, norm = 'none', pairs = NULL, 
   validate_args()
   part_metric(BDIV_SOERGEL_GRADIENT, 'soergel_gradient')
 }
-
-
 
 
 #' Partition beta diversity into turnover and nestedness
@@ -469,8 +463,6 @@ beta_partition <- function (
   names(res) <- c(fam$part1, fam$part2, 'total')
   new_mieco(structure(res, index = fam$index), 'beta_partition', norm = nrm)
 }
-
-
 
 
 #' Multiple-site partition of beta diversity
@@ -627,8 +619,6 @@ beta_partition_multi <- function (
 }
 
 
-
-
 print_mieco_beta_partition <- function (x, digits = 3L, ...) {
   fam  <- part_index(attr(x, 'index', exact = TRUE))
   size <- attr(x[[3]], 'Size', exact = TRUE)
@@ -674,8 +664,6 @@ print_mieco_beta_partition_multi <- function (x, digits = 3L, ...) {
 }
 
 
-
-
 #' Plots of Partitions of Beta Diversity
 #'
 #' `plot()` of a [beta_partition()] result draws [plot_scatter()]: each
@@ -719,58 +707,7 @@ NULL
 
 
 # Draws a beta_partition() result (see ?beta_partition_plots).
-plot_mieco_beta_partition <- function (x, groups = NULL, data = NULL, col = NULL, legend = 'right', ...) {
-
-  fam    <- part_index(attr(x, 'index', exact = TRUE))
-  legend <- plot_legend_pos(legend)
-  tu     <- as.vector(x[[1]])
-  ne     <- as.vector(x[[2]])
-  n      <- attr(x[[3]], 'Size', exact = TRUE)
-
-  # Each pair's group, NA between groups.
-  pair_grp <- NULL
-  if (!is.null(groups)) {
-    # A column of `data`, or one value per sample, matched by name.
-    g      <- dist_plot_groups(x[[3]], n, attr(x[[3]], 'Labels', exact = TRUE), groups, data)
-    groups <- if (!is.null(g$f)) g$f else sorted_factor(g$values)
-    ij     <- which(lower.tri(matrix(0, n, n)), arr.ind = TRUE)
-    gi     <- groups[ij[, 2]]
-    gj     <- groups[ij[, 1]]
-    pair_grp <- factor(ifelse(as.character(gi) == as.character(gj), as.character(gi), NA),
-                       levels = levels(groups))
-  }
-
-  args <- list(...)
-  pcol <- PLOT_MUTED
-  if (!is.null(pair_grp)) {
-    k <- nlevels(pair_grp)
-    if (is.null(col)) col <- plot_palette(k)
-    col  <- rep_len(col, k)
-    pcol <- ifelse(is.na(pair_grp), PLOT_MUTED, col[as.integer(pair_grp)])
-  }
-  else if (!is.null(col)) pcol <- col[[1]]
-
-  ok  <- is.finite(tu) & is.finite(ne)
-  lim <- c(0, max(1, tu[ok], ne[ok]))
-
-  plot_do(
-    graphics::plot.default, c(list(tu[ok], ne[ok]), plot_drop(args, 'col')),
-    list(
-      xlim = lim, ylim = lim, asp = 1,
-      xlab = fam$label1, ylab = fam$label2, pch = 19,
-      col  = if (length(pcol) > 1) pcol[ok] else pcol,
-      main = paste('Partition of', fam$name),
-      caption = if (panel_is_one()) 'Each point: a pair of samples; dashed: equal totals'
-                else sprintf('%d pairs of samples%s', sum(ok),
-                             if (any(!ok)) sprintf(' (%d undefined left out)', sum(!ok)) else '') ),
-    legend = if (!is.null(pair_grp)) plot_legend_spec(
-      legend, c(levels(pair_grp), 'Between groups'), col = c(col, PLOT_MUTED), pch = 19 ))
-
-  for (tot in c(0.25, 0.5, 0.75, 1))
-    graphics::segments(0, tot, tot, 0, lty = 2, col = 'grey70')
-
-  invisible(x)
-}
+plot_mieco_beta_partition <- function (x, groups = NULL, data = NULL, col = NULL, legend = 'right', ...) drawn_by_core()
 
 
 # Draws a beta_partition_multi() result (see ?beta_partition_plots).

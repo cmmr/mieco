@@ -2,6 +2,8 @@
 
 #test_that("ctf", {
 
+source('../figure_parts.r', local = TRUE)
+
   # Subjects in two groups, sampled at each state; zeros where a count was
   # dropped; samples named S<i>.
   repeated <- function (n_subj, states, p, dropout = 0.25, seed = 1) {
@@ -255,7 +257,7 @@
   # ====================================================================
 
   grp <- c(p01 = 'x', p02 = 'y', p03 = 'x', p04 = 'y', p05 = 'x', p06 = 'y')
-  by  <- function (groups, data = NULL) as.character(ord_plot_groups(ord, groups, data)$f)
+  by  <- function (groups, data = NULL) { l <- ord_look(ord, groups, data); l$legend[match(l$col, l$legend_col)] }
   expect_identical(by('group', meta), unname(grp))                          # a row per sample
   expect_identical(by('g', data.frame(g = rev(grp))), unname(grp))          # a row per subject
   expect_identical(by(grp[6:1]), unname(grp))                               # by subject
@@ -263,9 +265,6 @@
   expect_identical(by(meta$group), unname(grp))                             # by sample
   expect_error(by('group', list(1)), '`data` must be a data.frame')
   expect_error(by(c('x', 'y')))
-
-  # Values named by subject are per subject, whatever their number.
-  expect_null(ctf_subject_groups(ord, stats::setNames(seq_len(17), c(sub, letters[1:11])), NULL))
 
   grDevices::pdf(NULL)
   grDevices::dev.control('enable')

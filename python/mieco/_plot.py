@@ -10,6 +10,7 @@ matplotlib is needed only by ``Figure.draw()`` and to save as anything but SVG.
 
 import math
 import os
+import re
 
 import numpy as np
 
@@ -23,6 +24,7 @@ from ._result import Dataset
 SAME_WIDTHS = ("Arimo", "Liberation Sans", "Arial", "Helvetica", "Nimbus Sans")
 
 MAPPINGS = ("col",)  # Arguments that can be a dict: a value by group.
+COLORS = ("col", "bg", "border")  # And col.main, col.lab, ...: colours.
 
 
 def plot(result, type, width, height, args):
@@ -45,11 +47,40 @@ def argument(name, value):
             raise InputError("The study has no metadata.", arg=name)
     if name == "data":
         return _convert.argument(name, value, _convert.metadata)
+    if name in COLORS or name.startswith("col."):
+        value = {key: color(v) for key, v in value.items()} if isinstance(value, dict) else colors(value)
     if name in MAPPINGS and isinstance(value, dict):
         return Node("string", list(value.values()), {"names": strings(value)})
     if name == "arrows":
         return _convert.argument(name, value, lambda x: _convert.matrix(x)[0])
     return _convert.argument(name, value)
+
+
+def colors(value):
+    if isinstance(value, (list, tuple)) and not is_rgb(value):
+        return [color(v) for v in value]
+    return color(value)
+
+
+def is_rgb(value):
+    return isinstance(value, tuple) and len(value) in (3, 4) and all(isinstance(v, (int, float)) for v in value)
+
+
+def color(value):
+    """A colour for the core, which has CSS's names, as matplotlib does (and not R's: "green" is #008000).
+
+    matplotlib's other ways to write one ("C0", "tab:blue", "k", a tuple) are made hexadecimal by it.
+    """
+    if isinstance(value, str) and value.lower() == "none":
+        return "transparent"
+    if is_rgb(value) or isinstance(value, str) and (len(value) == 1 or not value.isalpha()) and value[:1] not in ("#", "-"):
+        try:
+            from matplotlib.colors import to_hex
+
+            return to_hex(value, keep_alpha=True)
+        except (ImportError, ValueError):
+            pass
+    return value
 
 
 def layout(x, type, args, width, height, measure=False):
@@ -230,6 +261,12 @@ def symbol(shape):
     return Path.make_compound_path(*parts)
 
 
+def marked_up(s):
+    """Text whose parts are written _{below}, ^{above} and *slanted*, for matplotlib."""
+    s = re.sub(r"([_^])\{([^}]*)\}", r"$\1{\\mathregular{\2}}$", s.replace("$", r"\$"))
+    return re.sub(r"\*([^*]+)\*", r"$\\mathit{\1}$", s)
+
+
 def each(x, n):
     """The values of a style, one for each of n items."""
     v = [x] if x is None or isinstance(x, (str, int, float)) else list(x)
@@ -261,6 +298,12 @@ class Replay:
         x0, y0, x1, y1 = p["cell"] * np.array([w, h, w, h])
         bottom, left, top, right = p["margins"]
         ax = self.figure.add_axes([(x0 + left) / w, (y0 + bottom) / h, (x1 - x0 - left - right) / w, (y1 - y0 - bottom - top) / h])
+        self.log = p["log"]
+        if "x" in self.log:
+            ax.set_xscale("log")
+        if "y" in self.log:
+            ax.set_yscale("log")
+        ax.minorticks_off()
         ax.set_xlim(p["window"][0], p["window"][1])
         ax.set_ylim(p["window"][2], p["window"][3])
         ax.set_facecolor("none")
@@ -309,7 +352,7 @@ class Replay:
     def lines_style(self, m, n):
         widths = [0.75 * w for w in each(m.get("width", 1), n)]
         dashes = [(0, [v * 1.0 for v in DASHES[d]]) if d in DASHES else "solid" for d in each(m.get("dash"), n)]
-        return {"colors": [c or "none" for c in each(m.get("color"), n)], "linewidths": widths, "linestyles": dashes, "capstyle": "round"}
+        return {"colors": [c or "none" for c in each(m.get("color"), n)], "linewidths": widths, "linestyles": dashes, "capstyle": m.get("cap", "round")}
 
     def points(self, m):
         from matplotlib.collections import PathCollection
@@ -413,18 +456,16 @@ class Replay:
                     self.add_collection(m, LineCollection(heads, transform=self.ax.transData, **style), transform)
 
     # From the data to inches in the axes, and back.
-    def scales(self):
-        box = self.ax.get_position()
-        x, y = self.ax.get_xlim(), self.ax.get_ylim()
-        return x[0], (x[1] - x[0]) / (box.width * self.fig["width"]), y[0], (y[1] - y[0]) / (box.height * self.fig["height"])
-
     def window(self):
-        x0, x, y0, y = self.scales()
-        return lambda a, b: ((a - x0) / x, (b - y0) / y)
+        inches = self.ax.transAxes.inverted()
+        box = self.ax.get_position()
+        size = np.array([box.width * self.fig["width"], box.height * self.fig["height"]])
+        return lambda a, b: tuple((inches.transform(self.ax.transData.transform(np.column_stack([a, b]))) * size).T)
 
     def unwindow(self, a, b):
-        x0, x, y0, y = self.scales()
-        return x0 + a * x, y0 + b * y
+        box = self.ax.get_position()
+        at = np.column_stack([a / (box.width * self.fig["width"]), b / (box.height * self.fig["height"])])
+        return tuple(self.ax.transData.inverted().transform(self.ax.transAxes.transform(at)).T)
 
     def text(self, m):
         transform, (x, y) = self.place(m, "x", "y")
@@ -435,7 +476,8 @@ class Replay:
         for k in range(n):
             if labels[k] and np.isfinite(x[k]) and np.isfinite(y[k]):
                 halo = (m["halo"], 72 * float(m["halo_width"][0] if np.ndim(m["halo_width"]) else m["halo_width"])) if m.get("halo") else None
-                self.string(m, labels[k], x[k], y[k], transform, size[k], font[k], color[k], m["h"], m["v"], m["angle"], halo)
+                label = marked_up(labels[k]) if m.get("markup") else labels[k]
+                self.string(m, label, x[k], y[k], transform, size[k], font[k], color[k], m["h"], m["v"], m["angle"], halo)
 
     def string(self, m, s, x, y, transform, size, font, color, h, v, angle, halo=None):
         """Lines of text, each placed by its baseline as the core has it, so that no other metrics of the font count."""
@@ -463,6 +505,7 @@ class Replay:
                 va="baseline",
                 rotation=angle,
                 rotation_mode="anchor",
+                parse_math=bool(m.get("markup")),
             )
             if halo:
                 t.set_path_effects([patheffects.withStroke(linewidth=2 * halo[1], foreground=halo[0])])

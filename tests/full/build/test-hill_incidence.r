@@ -2,6 +2,8 @@
 
 #test_that("hill extrapolation of incidence data", {
 
+source('../figure_parts.r', local = TRUE)
+
   # hill_extrapolation(incidence = TRUE) and hill_standardize(incidence =
   # TRUE): point estimates against iNEXT 3.0.2's iNEXT(), estimateD() and
   # DataInfo() with datatype = 'incidence_freq'; the bootstrap's standard
@@ -80,7 +82,7 @@
     hill_standardize(b$x, incidence = TRUE, groups = b$groups, depth = 1, n_bootstraps = 0, cpus = cpus) )))))
 
   he  <- hill_extrapolation(b$x, incidence = TRUE, groups = b$groups, n_bootstraps = 5, cpus = cpus)
-  expect_identical(mieco:::hx_plot_labels('depth', 0, 0.95, TRUE, TRUE)$xlab, 'Number of sampling units')
+  expect_identical(figure_text('x-title', he, 'curve'), 'Number of sampling units')
   grDevices::pdf(NULL)
   expect_identical(plot(he), he)
   grDevices::dev.off()
