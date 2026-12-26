@@ -308,6 +308,19 @@ for (flip in c(FALSE, TRUE)) {
   a <- da_wilcoxon(m12, 'site', contrast = c('a', 'b'))
   same(a, da_wilcoxon(cts, 'site', meta, contrast = c('a', 'b')))
   expect_false('data' %in% c(names(attr(a, '.mieco')$history[[1]]$args), attr(a, '.mieco')$history[[1]]$omitted))
+  # A column that its metadata hasn't: that is what is said, not that `data`
+  # is missing.
+  no_col <- '`groups` must be the name of a column of `data`, but \'zzz\' is not one.'
+  expect_error(da_wilcoxon(m12, groups = 'zzz'), no_col, fixed = TRUE, class = 'mieco_input_error')
+  expect_error(da_wilcoxon(m12, 'site', split = 'zzz'), sub('groups', 'split', no_col), fixed = TRUE)
+  expect_error(da_lm(m12, '~ zzz'), 'Not found in `data`: \'zzz\'', fixed = TRUE)
+  expect_error(da_lm(m12, ~ zzz),   'Not found in `data`: \'zzz\'', fixed = TRUE)
+  expect_error(da_lm(m12, ~ site + zzz), 'Not found in `data`: \'zzz\'', fixed = TRUE)
+  # What needs no `data` still has none: values, and a formula of variables
+  # that are there.
+  arm <- meta$site
+  same(da_wilcoxon(m12, groups = arm, contrast = c('a', 'b')), da_wilcoxon(cts, groups = arm, contrast = c('a', 'b')))
+  same(da_lm(m12, formula = ~ arm), da_lm(cts, formula = ~ arm))
   ord <- pcoa(dm)
   expect_identical(plot_scatter(ord, groups = 'site', data = m12), ord)
   expect_equal(plot_composition(m12, groups = 'site', feature_groups = 'Phylum'),

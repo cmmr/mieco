@@ -185,6 +185,26 @@ static int names_columns (const mi_node *x, const mi_node *data) {
   return 1;
 }
 
+// The arguments that take columns of `data`, one or `given`'s several, or a
+// formula of them: text there can mean nothing else. (names_none() of R's;
+// not `test_samples`, which may name a sample. test-native_data.r holds the
+// list to the schema.)
+static const char *const COLUMN_ARGS[] = {
+  "batch", "conc", "folds", "given", "gradient", "groups", "load", "load_sd", "neg", "plots", "sources", "split", "states",
+  "strata", "subgroups", "subjects", "time", "treatment", "trend", "y", "formula", "phi_formula", "reduced"
+};
+#define N_COLUMN_ARGS ((int) (sizeof(COLUMN_ARGS) / sizeof(COLUMN_ARGS[0])))
+
+// Whether an argument names a column that `data` hasn't, which the function
+// is to say, and not that `data` is missing.
+static int names_none (const char *name, const mi_node *x, const mi_node *data) {
+  const mi_node *rows = mi_node_attr(data, "row.names");
+  if (!is_one_of(name, COLUMN_ARGS, N_COLUMN_ARGS)) return 0;
+  if (x->type == MI_T_FORMULA) return 1;
+  if (x->type != MI_T_STRING || !x->n) return 0;
+  return strcmp(name, "given") == 0 || (x->n == 1 && !(rows && rows->n == 1));
+}
+
 const mi_node *mi_dataset_args (const char *fn, const mi_arg_t *table, const mi_node *args) {
 
   int found = 0;
@@ -219,7 +239,8 @@ const mi_node *mi_dataset_args (const char *fn, const mi_arg_t *table, const mi_
     mi_node_set(NULL, out, n++, name, (mi_node *) x);
   }
 
-  // The metadata of the counts, when an argument names a column of it.
+  // The metadata of the counts, when an argument names a column of it, or
+  // one that it hasn't.
   if (counts && counts->part.data && (!data || data->type == MI_T_NULL) && has_arg(table, "data") && !is_one_of(fn, SKIP, 3)) {
     int take = strcmp(fn, "phylo_signal") == 0;
     for (size_t k = 0; k < args->n && !take; k++) {
@@ -227,6 +248,11 @@ const mi_node *mi_dataset_args (const char *fn, const mi_arg_t *table, const mi_
       while (a->name && strcmp(a->name, names->v.s[k]) != 0) a++;
       if (a->name && (a->def == MI_DEF_STRING || a->def == MI_DEF_CHOICES)) continue;   // (The name of a method.)
       take = strcmp(names->v.s[k], "counts") != 0 && strcmp(names->v.s[k], "data") != 0 && names_columns(args->v.list[k], counts->part.data);
+    }
+    for (size_t k = 0; k < args->n && !take; k++) {
+      const mi_arg_t *a = table;
+      while (a->name && strcmp(a->name, names->v.s[k]) != 0) a++;
+      if (a->name && a->def != MI_DEF_STRING && a->def != MI_DEF_CHOICES) take = names_none(a->name, args->v.list[k], counts->part.data);
     }
     if (take) {
       mi_node *own = own_node(counts->part.data);

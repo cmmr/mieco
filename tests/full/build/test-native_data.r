@@ -178,3 +178,24 @@ same   <- list(none = character(0), groups = c("'Body Site'" = "'gut'"), values 
 for (n in c(1L, 2L, 5L)) for (s in names(same)) expect_identical(
   vapply(messages, function (msg) native_call('.split_why', msg = msg, labels = labels, same = same[[s]], n = n), ''),
   vapply(messages, function (msg) split_why(msg, list(labels = labels, same = same[[s]], n = n)), ''), info = paste(n, s) )
+
+
+# The arguments for which the core takes a study's metadata though they name
+# no column of it (COLUMN_ARGS, src/core/dataset.c) are those by which R does
+# (names_none(), R/design.r), of the functions that take both.
+local({
+  file <- file.path('..', '..', '..', 'src', 'core', 'dataset.c')
+  if (!file.exists(file)) return ()
+  text  <- paste(readLines(file), collapse = ' ')
+  text  <- sub('.*COLUMN_ARGS\\[\\] = \\{([^}]*)\\}.*', '\\1', text)
+  known <- gsub('[" ]', '', strsplit(text, ',')[[1L]])
+  schema <- mieco_schema()
+  wanted <- character(0)
+  for (fn in intersect(native_functions(), names(schema))) {
+    ps  <- schema[[fn]]$params
+    nms <- vapply(ps, `[[`, '', 'name')
+    if (!all(c('counts', 'data') %in% nms) || fn %in% FROM_COUNTS_SKIP) next
+    wanted <- c(wanted, nms[vapply(ps, function (p) p$type %in% c('samples', 'columns', 'model'), NA)])
+  }
+  expect_identical(sort(known), sort(setdiff(unique(wanted), 'test_samples')))
+})

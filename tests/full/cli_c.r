@@ -366,7 +366,7 @@ cli_cases <- function () {
     # Result files: the result where an argument takes its kind, else the study in it.
     c('bray', b, '--result', '-'), c('faith', b, '--tree', 'tree.moxi', all), c('faith', '--counts', 'norm.moxi', '--tree', 'tree.moxi'), c('shannon', '--counts', 'alpha.moxi', '--result', 'new.moxi'),
     c('shannon', '--counts', 'norm.moxi::counts', '--result', 'new.moxi'), c('shannon', '--counts', 'norm.moxi::normalize'), c('mpd', b, '--taxa_dm', 'alpha.moxi'), c('run', 'alpha.moxi', '--counts', 'cols.tsv', '--result', 'new.moxi'),
-    c('run', 'study.moxi'), c('alpha_kruskal', '--x', 'alpha.moxi', '--data', 'alpha.moxi', '--groups', 'arm'), c('convert', '--counts', 'norm.moxi', '--out', 'new.biom'), c('convert', '--counts', 'alpha.moxi', '--out', 'new.moxi'),
+    c('da_wilcoxon', '--counts', 'study.moxi', '--groups', 'zzz', '--messages', 'json'), c('da_lm', '--counts', 'study.moxi', '--formula', '~ zzz'), c('run', 'study.moxi'), c('alpha_kruskal', '--x', 'alpha.moxi', '--data', 'alpha.moxi', '--groups', 'arm'), c('convert', '--counts', 'norm.moxi', '--out', 'new.biom'), c('convert', '--counts', 'alpha.moxi', '--out', 'new.moxi'),
     # BIOM tables, JSON and text, and what is none.
     c('shannon', '--counts', 'study.biom', all), c('bray', '--counts', 'twice.biom'), c('bray', '--counts', 'norows.biom', '--messages', 'json'), c('bray', '--counts', 'words.biom', '--messages', 'json'),
     c('bray', '--counts', 'two.biom'), c('bray', '--counts', 'plain.json'), c('faith', b, '--tree', 'study.biom'), c('mpd', b, '--taxa_dm', 'biom.tsv'), c('check', 'bray', '--counts', 'study.biom'),
