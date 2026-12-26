@@ -18,6 +18,7 @@
 #include "frame.h"        // mi_text()
 #include "gzip.h"
 #include "moxi_result.h"
+#include "result_table.h"
 #include "json.h"
 #include "text_out.h"
 #include "text_table.h"
@@ -34,7 +35,9 @@
 //======================================================
 typedef struct {
   int             json;       // --messages json
-  const cli_fn_t *fn;         // Its arguments are flags in messages.
+  cli_specs_t     specs;      // The arguments that are flags in messages (a copy: an
+                              // error is said when the call's memory is gone),
+  const char     *prefix;     // and "plot." for a figure's, or NULL.
   int             own_error;  // The mi_error() to come is the program's.
   int             checking;   // `mieco check`: an input error is a problem.
   char           *unfinished; // A file being written (malloc()ed), or NULL.
@@ -57,6 +60,7 @@ void cli_say(const char *level, const char *text);
 int    cli_same(const char *a, const char *b);   // Whatever the case of a letter.
 int    cli_is_number(const char *s);             // CLI_NUMBER
 double cli_number(const char *s);
+const char *cli_flag_name(const char *arg);      // "--groups", or a figure's "--plot.groups"
 const char *cli_listed(const char *words);       // "a b" as "a, b"
 
 // Up to three of `words` that are near `word`, as ". Did you mean a, b?", each
@@ -103,18 +107,34 @@ typedef struct {
 
 typedef struct { const char *name, *file; } cli_part_t;
 
+// A figure (--plot), and the flags of its own arguments, without "plot.".
 typedef struct {
-  const cli_fn_t *fn;
+  const char *file, *type;            // `type` NULL: the default one.
+  double      width, height;
+  cli_flag_t *flags;
+  int         n_flags;
+} cli_plot_t;
+
+typedef struct {
+  const cli_specs_t *specs;           // The function, and the arguments it has here.
   mi_json_t      *record;             // The call record (plans/cli.md).
   const char     *out, *result, *call;
   cli_part_t     *parts;              // --part
   int             n_parts;
+  cli_plot_t      plot;               // `file` NULL: none.
+  const char     *side;               // --samples, or NULL.
   int             cpus;               // 0: not given
 } cli_job_t;
 
 const cli_fn_t *cli_function(const char *word);
 int  cli_flags(char *const *words, int n, cli_flag_t **out);
-void cli_job(const cli_fn_t *fn, const cli_flag_t *flags, int n, const mi_json_t *record, cli_job_t *job);
+// `specs`: the arguments of what is no function (`mieco convert`), or NULL.
+void cli_job(const cli_fn_t *fn, const cli_specs_t *specs, const cli_flag_t *flags, int n, const mi_json_t *record, cli_job_t *job);
+
+// The flags of arguments, each put with its words in a record's `inputs` or `args`.
+void cli_give(const cli_specs_t *specs, const cli_flag_t *flags, int n, mi_json_t *inputs, mi_json_t *args);
+
+int  cli_any_sided(const cli_specs_t *specs);
 
 // "rows" or "columns", where a table of text has its samples; and the error
 // for `margin`, which R's functions have for that.
@@ -127,8 +147,25 @@ mi_json_t *cli_call_check(const mi_json_t *doc);
 
 
 //======================================================
+// Figures (plot.c): whether this program draws the plot `type`
+// (NULL: the default one) of a function's results, and
+// whether that has an argument `arg`.
+//======================================================
+int cli_draws(const cli_fn_t *fn, const char *type);
+int cli_plot_has(const cli_fn_t *fn, const char *type, const char *arg);
+
+// Draws the result `x` of a job, whose metadata is `data` (or NULL).
+void cli_draw(cli_job_t *job, const mi_node *x, const mi_node *data);
+
+
+//======================================================
 // Running (run.c), and the help (help.c).
 //======================================================
+// A job's files read and its arguments checked, as the arguments of the call;
+// `given`: others, that are at hand (a figure's result). NULL when there are
+// problems.
+mi_node *cli_prepare(cli_job_t *job, cli_problems_t *problems, const mi_node *given);
+
 int  cli_run(cli_job_t *job);
 int  cli_check(cli_job_t *job);
 int  cli_convert(char *const *words, int n);
@@ -136,6 +173,6 @@ void cli_check_out(const cli_problems_t *problems, const mi_json_t *record);
 void cli_schema(char *const *words, int n);
 void cli_help(void);
 void cli_help_convert(void);
-void cli_help_function(const cli_fn_t *fn);
+void cli_help_function(const cli_specs_t *specs, int chosen);
 
 #endif

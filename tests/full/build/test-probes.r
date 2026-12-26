@@ -128,6 +128,12 @@ for (fn in names(results)) {
   for (part in c(list(NULL), as.list(result_parts(r)))) {
     d <- if (is.null(part)) as.data.frame(r) else as.data.frame(r, part = part)
     expect_true(is.data.frame(d) && ncol(d) > 0L, info = paste0(fn, ': as.data.frame(part = ', part %||% 'NULL', ')'))
+    # The core makes the same tables of a result, as text, with the same parts, for the
+    # program that has no R. (zero_pattern()'s samples lose their names in R's.)
+    if (fn != 'zero_pattern') for (side in if (is.null(part) && any(c('table', 'batch') %in% m$kind)) CLI_SIDES else 'columns') expect_identical(
+      .Call(C_mieco_call, '.write_table', c(list(x = r, samples = side), if (!is.null(part)) list(part = part)), cpu_limits()),
+      paste(cli_table_text(cli_table(r, part, side)), collapse = ''), info = paste0(fn, ': the core\'s table, part ', part %||% 'NULL') )
   }
+  expect_identical(.Call(C_mieco_call, '.result_parts', list(x = r), cpu_limits()), result_parts(r), info = paste0(fn, ': the core\'s parts'))
 }
 grDevices::dev.off()

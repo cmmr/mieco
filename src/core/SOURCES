@@ -243,6 +243,7 @@ rarefied.c
 rarefy.c
 read_tree.c
 replace_zeros.c
+result_table.c
 rng_binomial.c
 root_midpoint.c
 root_min.c

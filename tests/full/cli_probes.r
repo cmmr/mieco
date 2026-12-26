@@ -21,7 +21,9 @@ CLI_PROBES <- list(
   alpha_gam            = quote(alpha_gam(adiv, ~ grp + s(x, k = 5), meta, term = 'grp', cpus = cpus)),
   bioenv               = quote(bioenv(dm, ~ x + day, meta, cpus = cpus)),
   geo_dist             = quote(geo_dist(cbind(lon = c(a = 0, b = 10, c = 20), lat = c(0, 5, 10)), cpus = cpus)),
-  ord_surface          = quote(ord_surface(ord, 'F1', as.data.frame(counts), n_knots = 4L, n_grid = 11L, keep_gam = FALSE)) )
+  ord_surface          = quote(ord_surface(ord, 'F1', as.data.frame(counts), n_knots = 4L, n_grid = 11L, keep_gam = FALSE)),
+  # (Its own centroids are data of the R package, which the program in C hasn't.)
+  valencia             = quote(valencia(counts, centroids = mieco::valencia_centroids[, 1:12], cpus = cpus)) )
 
 
 # schema_fixtures(), with names for the values per sample that it has none
@@ -82,7 +84,8 @@ cli_command <- function (fn, cl, env, dir, side = 'columns') {
     if (nm == 'cpus') { words <- c(words, '--cpus', text_of(v)); next }
     s    <- specs[[nm]]
     form <- cli_file_form(c(s, list(name = nm)))
-    words <- c(words, paste0('--', nm), if (form == 'tables')
+    several <- form == 'tables' || (form == 'path' && is.list(v) && !is.object(v))
+    words <- c(words, paste0('--', nm), if (several)
       paste0(names(v), '=', mapply(file_of, v, paste0(nm, '-', names(v)), MoreArgs = list(spec = s)))
     else if (form == 'path') file_of(v, nm, s)
     else if (is.list(v) && !is.data.frame(v)) unlist(Map(function (k, e) paste0(k, '=', text_of(e)), names(v), v))
