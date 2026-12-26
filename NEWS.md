@@ -4523,3 +4523,10 @@
     package as `dm` stopped when they were to split it, or to leave out samples with
     missing metadata.
   * `ord_biplot()` stopped for a `pcoa()` result whose axes had lost their names.
+* `permanova()`, `mrpp()`, `permdisp()`, the Mantel tests, `bioenv()`,
+  `distance_decay()` and `mirkat()` add up and multiply matrices with mieco's
+  own code, the same on every platform. Of 19,500 random results 57 changed, by
+  at most 2e-14 of their size, and no p-value did.
+* `mantel_regression()` takes a factor's level `NA` (from `addNA()`) as a
+  category like any other. It gave missing distances, and an error about
+  collinear terms.

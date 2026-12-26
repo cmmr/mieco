@@ -264,7 +264,7 @@ mrpp <- function (
 
   delta      <- res$delta[[1]]
   delta_perm <- res$delta[-1]
-  e_delta    <- mean(dv$dm)
+  e_delta    <- core_mean(dv$dm)
 
   if (!any(keep)) {
     delta      <- NA_real_

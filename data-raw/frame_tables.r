@@ -85,7 +85,8 @@ table('mi_split_fn_t', 'MI_SPLIT_FNS', vapply(names(sfn), function (fn) {
     else paste0(p, ':', paste(fam, collapse = ','))
   }, '')
   if (is.function(s$input)) { more <- c(more, 'input'); s$input <- NULL }
-  if (!is.null(names(s$keep))) { more <- c(more, 'keep'); s$keep <- NULL }
+  # ("correlation:method": the field `method`, kept as `correlation`.)
+  if (!is.null(names(s$keep))) s$keep <- ifelse(nzchar(names(s$keep)), paste0(names(s$keep), ':', s$keep), s$keep)
   rows(text(fn), text(s$input), some(s$vars), text(s$main), some(s$unit), some(tabs), some(s$keep), as.integer(s$p_always), as.integer(isTRUE(s$absent)), text(if (length(s$draws)) paste(s$draws, collapse = ' ')), some(more))
 }, ''), 'NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, NULL, NULL')
 

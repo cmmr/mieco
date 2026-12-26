@@ -168,7 +168,7 @@ void mi_test_groups(const mi_frame_t *f, const char *const *labels, int n, const
 // The rule for missing metadata (?mieco_missing):
 // sample_scan(), na_rule() and sample_subset().
 //======================================================
-#define MI_MAX_VARS 24
+#define MI_MAX_VARS 40
 
 typedef struct {
   int                 n;
@@ -370,6 +370,8 @@ extern const mi_split_fn_t MI_SPLIT_FNS[];
 // The methods of the wrappers (alpha_test() and the like), each registry's rows
 // together: `div` is its name, "ALPHA_TESTS".
 extern const mi_registry_t MI_METHODS[];
+int         mi_is_method(const char *reg, const char *needle);   // (call_power.c)
+const char *mi_match_test(const mi_node *x, const char *reg, const char *(*other)(const char *needle));
 
 const char *mi_words_of(const mi_words_t *table, const char *name);   // Or NULL.
 // Word k of `words`, or NULL past the last.

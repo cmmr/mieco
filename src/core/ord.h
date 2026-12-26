@@ -71,9 +71,10 @@ typedef struct { int n, m; double *points, *eig, trace, constant; const mi_node 
 void     mi_pcoa_read(const mi_frame_t *f, const char *arg, int k, int correction, mi_pcoa_t *out);
 
 //======================================================
-// Tests by permutation (R/mieco_test.r, R/design.r).
+// Tests by permutation (R/mieco_test.r, R/design.r), for a test of an
+// ordination: short for what dist_tests.h has.
 //======================================================
-typedef struct { int n; const int *perms; const int *strata; int given; } mi_perms_t;
+typedef struct { int n; const int *perms; const int *strata; } mi_perms_t;
 
 // perm_matrix(): `permutations`, for n samples; and strata_codes(), of the
 // values `strata` or NULL, in either order into a *p of zeros. *ps gets the
@@ -82,9 +83,8 @@ void mi_perms_read(const mi_frame_t *f, int n, mi_perms_t *p);
 void mi_perms_strata(mi_perms_t *p, const mi_node *strata);
 void mi_perms_source(const mi_frame_t *f, const mi_perms_t *p, int n, perm_source_t *ps);
 
-// perm_p() (larger is more extreme) and perm_z() of one statistic.
+// perm_p() of one statistic, of which larger is more extreme.
 double mi_perm_p(double stat, const double *perm, int n);
-double mi_perm_z(double stat, const double *perm, int n);
 
 // new_mieco_test(): `more` are the method's own fields, a list with names.
 typedef struct {

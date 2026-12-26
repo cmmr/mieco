@@ -262,7 +262,7 @@ static mi_node *run_procrustes_test (const mi_node *args) {
   procrustes_protest(standard(p.x, n, p.k), standard(p.y, n, p.k), p.k, n, &ps, pm.n, f.cpus, all);
   mi_perm_test_t t = {
     "procrustes_test", "Procrustes randomization test (PROTEST)", NULL, "r", r, pm.n, n, all + 1,
-    pm.given ? "supplied matrix" : pm.strata ? "within strata" : "free",
+    pm.perms ? "supplied matrix" : pm.strata ? "within strata" : "free",
     mi_list(4, "ss", mi_dbl(ss), "n", mi_int(n), "n_axes", mi_int(p.k), "procrustes", fit) };
   return mi_test_new(&f, &t);
 }
@@ -679,7 +679,7 @@ static mi_node *run_coinertia (const mi_node *args) {
   const char *both = sx.title && sy.title ? mi_text("%s and %s", sx.title, sy.title) : NULL;
   mi_node    *test = NULL;
   if (pm.n) {
-    mi_perm_test_t t = { "rv_test", "RV Test", both, "RV", num[0], pm.n, n, num + 1, pm.given ? "supplied matrix" : "free", NULL };
+    mi_perm_test_t t = { "rv_test", "RV Test", both, "RV", num[0], pm.n, n, num + 1, pm.perms ? "supplied matrix" : "free", NULL };
     test = mi_test_new(&f, &t);
   }
 

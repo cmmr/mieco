@@ -188,25 +188,21 @@ static mi_node *append (mi_node *list, const char *name, mi_node *value) {
   return out;
 }
 
-// The history's record (varpart_record(), mieco_step_record(), and of `...`,
-// mieco_begin()): `sets` as given; else the formulas in `...`, as `sets` would
-// give them; else that there were some.
+// Whether the history has `name` as a set: the names in `...`, which
+// mi_frame_begin() recorded one by one, are then in `sets`.
+static int is_set (const mi_frame_t *f, const mi_node *given, const char *name) {
+  if (strcmp(name, "sets") == 0) return 1;
+  for (size_t k = 0; f->dots && !given && k < f->dots->n; k++) if (strcmp(mi_node_attr(f->dots, "names")->v.s[k], name) == 0) return 1;
+  return 0;
+}
+
+// The history's record (varpart_record(), mieco_step_record()): `sets` as given;
+// else the formulas in `...`, as `sets` would give them; else that there were
+// some.
 static void record_sets (mi_frame_t *f, const mi_node *given, const sets_t *s, const mi_node *data) {
 
   mi_pool *pool = mi_result_pool();
   mi_node *val  = NULL, *kept = NULL;
-  mi_node *inputs = NULL;
-  for (size_t k = 0; f->dots && k < f->dots->n; k++) {
-    const mi_node *nm   = mi_node_attr(f->dots, "names"), *info = mi_node_attr(f->dots->v.list[k], ".mieco"), *history = mi_node_get(info, "history");
-    int            own  = nm && nm->v.s[k] && *nm->v.s[k];
-    if (!info || info->type != MI_T_LIST) continue;
-    if (history && !history->n) history = NULL;
-    if (own && !f->prior && !f->prior_norm) { f->prior = history; f->prior_norm = mi_node_get(info, "norm"); }
-    else if (history && own) f->inputs = append(f->inputs, nm->v.s[k], mi_result_node(history));
-    else if (history) inputs = append(inputs, mi_text("..%d", (int) k + 1), mi_result_node(history));
-  }
-  for (size_t k = 0; inputs && f->inputs && k < f->inputs->n; k++) inputs = append(inputs, mi_data_name(f->inputs, (int) k), f->inputs->v.list[k]);
-  if (inputs) f->inputs = inputs;
 
   int all = s->k > 0;
   for (int k = 0; k < s->k && !given; k++) all = all && s->set[k]->type == MI_T_FORMULA && !is_two_sided(s->set[k]->v.s[0]);
@@ -231,11 +227,11 @@ static void record_sets (mi_frame_t *f, const mi_node *given, const sets_t *s, c
     }
   }
   for (size_t k = 0; f->kept && k < f->kept->n; k++)
-    if (strcmp(mi_data_name(f->kept, (int) k), "sets") != 0) kept = append(kept, mi_data_name(f->kept, (int) k), f->kept->v.list[k]);
+    if (!is_set(f, given, mi_data_name(f->kept, (int) k))) kept = append(kept, mi_data_name(f->kept, (int) k), f->kept->v.list[k]);
   f->kept      = val ? append(kept, "sets", val) : kept;
   f->kept_last = 0;
   mi_names_t omit = { NULL, 0, 0 };
-  for (size_t k = 0; f->omitted && k < f->omitted->n; k++) if (strcmp(f->omitted->v.s[k], "sets") != 0) mi_names_add(&omit, f->omitted->v.s[k]);
+  for (size_t k = 0; f->omitted && k < f->omitted->n; k++) if (!is_set(f, given, f->omitted->v.s[k])) mi_names_add(&omit, f->omitted->v.s[k]);
   if (!val) mi_names_add(&omit, "sets");
   f->omitted = omit.n ? mi_strings(omit.s, omit.n) : NULL;
 }

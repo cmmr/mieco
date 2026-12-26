@@ -783,8 +783,7 @@ code, ported.
 to R. The scores, loadings, biplot scores, centroids, inertia, R-squared and
 inflation factors are attributes of these results. **Not here:** `ellipses`, `hulls`
 and `scaling` are arguments of `plot_scatter()`, not functions: they come with the
-plots (C1). `envfit()` needs `columns_informing()` and factors as variables; its
-regressions on a table are in `run_ord_biplot()`. `count_ord()` and `dist_ord()`
+plots (C1). `envfit()`: see the open decisions, below. `count_ord()` and `dist_ord()`
 wait for their other methods (LDA, PLS-DA, robust PCA; t-SNE and its kin: B10).
 
 **What there is now for others:**
@@ -792,15 +791,14 @@ wait for their other methods (LDA, PLS-DA, robust PCA; t-SNE and its kin: B10).
 - **`ord.h`**: an ordination's result (`mi_ord_new()`, `mi_ord_end()`), numbers and
   matrices whose NA stay NA and whose dimnames R sets to two NULLs
   (`mi_numbers()`, `mi_named_matrix()`), coordinates (`mi_coords_read()`), and for
-  the tests of distances (B4) `perm_matrix()`, `strata_codes()`, `perm_p()`,
-  `perm_z()` and `new_mieco_test()` (`mi_perms_read()`, `mi_perms_strata()`,
-  `mi_perms_source()`, `mi_perm_p()`, `mi_perm_z()`, `mi_test_new()`).
+  a test of an ordination `perm_matrix()`, `strata_codes()`, `perm_p()` and
+  `new_mieco_test()` (`mi_perms_read()`, `mi_perms_strata()`, `mi_perms_source()`,
+  `mi_perm_p()`, `mi_test_new()`), which are B4's (`dist_tests.h`) in fewer words.
 - **`split` of results that are no data frames.** `mi_result_table()` is
   `as.data.frame(fit, part = )`, to extend with a kind of result. Of a row of
   `SPLIT_FNS`, `mi_split_run()` now knows `main` = `scores`, `test` and `arrows`, and
   `refuse`, `draws` (permutations), `makes`, `follows` and `rows`: the list `MORE`
-  there, so that `frame_tables.c` needed no change. B4 still needs `more`, `columns`,
-  a named `keep`, and the parts `table`, `pairwise` and `kernels`.
+  there, so that `frame_tables.c` needed no change. What B4 added: its section.
 - **`seed`** is checked by `mi_check_arg(&f, "seed")`, and in `f.seed`.
 - **`.lhs`, `.rhs`** (attributes of a table or of distances): R's binding has looked up
   the left side of the formula that the user gave as `counts` or `dm`; the first is
@@ -861,7 +859,14 @@ four 28 and 5 ms, `pcoa()` split 24 and 9, `dbrda()` 1.6 and 0.4.
 
 1. **`plot_scatter()`'s ellipses in the core.** Their formulas are 200 lines of R, and only a plot
    asks for them. *With C1's display list, as marks.*
-2. **`envfit()`.** *Next, with B4*: it is a test by permutation on what `ord.h` has.
+2. **`envfit()`** is still R's: not small. Its R code is 400 lines, of which the core has the kernel
+   (`envfit.c`), `coords` and `axes` (`mi_coords_read()`, `read_axes()`), the regressions on a
+   table (`run_ord_biplot()`), the permutations, and `default_columns()`' choice
+   (`dt_default_columns()`, which reads `dm` and must be told of `ord`). It lacks:
+   `formula_variables()`, the factors' centroids and codes, both kinds of rows in the order of
+   `data`, its own `na.rm`, and in `split` the word `repeats` (`split_p_adjust()`,
+   `floor_warning()`) and a `data` and `strata` that follow the levels of `ord`. *A task of
+   its own, some 300 lines of C, with `ord_surface()`, which follows an ordination too.*
 3. **Four files have their own `doubles()`,** `mi_alloc()` of numbers. *Make it one, in
    `frame_data.h`,* when the three branches are merged.
 
@@ -980,6 +985,139 @@ Nothing says so.
    helpers, 700 lines, would go.
 3. **`forward_select()`** belongs to no family yet. *With the constrained
    ordinations*, whose permutation tests it runs.
+
+
+## Family B4, as built
+
+2026-12-25: the tests of distances. mieco's own R code, ported (with what
+`bioenv()` follows of scikit-bio, BSD-3; the notice is in `bioenv.c` and in
+`inst/COPYRIGHTS`).
+
+| Function | File | Native |
+|:--|:--|:--|
+| `permanova()` | `call_dist_tests.c` | all of it: groups and models, every `by`, `Condition()`, pairs, strata, whole plots, a matrix of permutations, `split`, `dm ~ a + b` |
+| `anosim()`, `mrpp()`, `permdisp()` | `call_dist_tests.c` | all of it, pairs and `split` too |
+| `mantel()`, `mantel_partial()`, `mantel_correlogram()` | `call_mantel.c` | all of it, the three correlations, `y` in every form |
+| `mantel_regression()` | `call_mantel.c` | all of it; up to 36 terms in `...` (more: `MIECO_NOT_NATIVE`) |
+| `bioenv()` | `call_mantel.c` | all of it |
+| `distance_decay()` | `call_mantel.c` | all of it |
+| `mirkat()` | `call_mirkat.c` | all of it: one matrix or several, the four p-values, both omnibus tests |
+| `dist_test()` | `call_dist_tests.c` | all of it, but arguments in `...` by position or by the start of a name |
+
+That is 152 native functions with B3's and B5's. Everywhere: groups, strata or plots that are times
+(`POSIXct`) are `MIECO_NOT_NATIVE`, and so is `dm ~ a` in the functions that have no
+`formula`, with `split`. **Left to R:** `permanova_power()` (it draws studies, as
+`alpha_power()`'s resampling) and `phylo_signal()`, whose kernel is now
+`run_correlogram()`: take the part from "The classes" on out of it.
+
+**The pieces,** for whoever tests or compares distances (`dist_tests.h`):
+
+| R | Core |
+|:--|:--|
+| `dist_vector()` with its `title` | `dt_dist()`, `dt_dm()` (a data frame too: `dt_as_matrix()`) |
+| `perm_matrix()`; "within strata" and the like | `dt_perm_matrix()`, `dt_source()`; `dt_how()` |
+| `test_group_values()`; `strata_codes()`; `test_groups()$data` | `dt_groups()`; `dt_strata()`; `dt_data()` |
+| `match.arg()`; `decay_choice()` | `dt_choice()`; `dt_one_of()` |
+| `perm_p()`, `perm_z()`, `mantel_std()` | `dt_perm_p()`, `dt_perm_z()`, `dt_std()` |
+| `pairwise_table()` | `dt_pairwise()` |
+| `new_mieco_test()` | `dt_result()` |
+| `default_columns()`, `say_left_out()` | `dt_default_columns()` (`envfit()` and `forward_select()` need it too) |
+| `formula_dm()` | `dt_formula_dm()` |
+
+- **An argument that the R function assigns** (`by <- match.arg(by)`,
+  `groups <- formula`) counts as given from then on, which `split` passes to its
+  levels, whose histories have it: `dt_assign()`, in the same order.
+- **A pair of groups** is a call of the function itself (`mi_call_apart()`,
+  `call.c`), by `mi_try()`, whose nodes are the call's memory and not the result's:
+  freed after each pair, unless it said something.
+- **`dm ~ a + b`:** R's binding looks the left side up and gives it as the attribute
+  `.left` of the formula (or `.error`, the text of what went wrong). (For `rda()` and its
+  kin, B3's, it is the other way round: the value has the formula, `.lhs`.)
+- **`...`** (`f.dots`): arguments that the table lacks, for a function whose table has
+  "...": recorded in the history as R does. In `.label`, how it was written, for
+  `mantel_regression()`'s names of terms.
+- **What "auto" says beside its value:** attributes of the value, `.columns` (the
+  columns left out) and `.record` (its form in the history), which R's binding takes off.
+- **An S4 matrix** that nodes have no form for, given as `y`, `given` or `space`, comes as a
+  base matrix with `.object`: R's functions can't read its samples (`split`, missing values),
+  and nor does the core then. As `dm`, they can (since B3).
+- **An error of class `mieco_error` that is no input error** (`stop_mieco()`):
+  `mi_raise()` with that class.
+
+**`split` has more** (`frame_split.c`), beside B3's: `main` = `classes` and `fits`; the words
+`own`, `adjusts` and `floor`; `more`, a column of the test's own (the table `EXTRAS`); `columns`,
+a second pair of p-value columns; `keep` by another name ("correlation:method" in
+`frame_tables.c`). The parts `table`, `pairwise`, `kernels` and `pairs` are `dt_table()`'s, which
+`mi_result_table()` asks. A function with any other word isn't native with `split`.
+
+**Faults of the shared code found here, fixed:** a formula's error could have a number of
+`samples` that nobody had set (`mi_formula_fail()`); a level of `split` whose tables have no
+rows in any level read memory that wasn't its own, and so did the reasons where a factor has
+the level `NA` (`addNA()`), which the levels' histories called "NA" (`frame_split.c`).
+
+**Changed in R:** sums, means and matrix products are the core's (NEWS.md): of 19,500
+results (1,500 random data sets by 13 calls) 57 have a number that changed, by at most
+1.7e-14 of its size: `mantel()` 3, the correlograms 47, `mantel_regression()` 2,
+`mirkat()` 5; `permanova()`, `mrpp()`, `permdisp()`, `bioenv()`, `distance_decay()` none.
+No p-value changed. The breaks of a correlogram are worked out without `seq()`: the
+same bits in 200,000 tries. `mantel_regression()` with a factor that has the level `NA`:
+NEWS.md.
+
+**Where the two differ,** beyond what is listed above:
+
+- `by`, `type`, `method`, `alternative` and `metric` that are none of the choices: R has
+  `match.arg()`'s words; the core, "`by` must be one of ...".
+- `y` or a term that is one number, without `data`: R stops in `rep.int()`'s words.
+- Pairs of groups whose names come out alike ("a-b" and "c", "a" and "b-c"): the same
+  error, but R warns too.
+- `mantel()` and its kin without `dm`: R warns of "restarting interrupted promise
+  evaluation" too.
+- `permanova(plots = )` with `data` that is a plain list: other words.
+- A warning longer than the 8,191 bytes that R's `warning()` keeps, as the reason why no level
+  of `split` could be tested (`permdisp()` with 25 groups): whole natively.
+- `dist_test()`: an argument that the test lacks is "`anosim()` has no argument `x`", where
+  R's evaluator has words of its own.
+
+**Tested:** `test-native_dist_tests.r`, build tier: some 35 forms of `dm`, 25 of the groups and
+strata, 15 of the metadata, 20 of formulas, 30 of what distances are compared with, every
+argument at 45 good and bad values. Validation tier: 6,000 random calls of the 12 functions
+(60,000 more were run once, with other seeds: one differed, by the length of a warning,
+above), 62 in 100 of which give a result: each
+`identical()` to the R function's result, permuted statistics and all, errors, warnings and
+messages; with R 3.6.3, 4.3.3 and 4.5.2, in the C locale and in UTF-8. `test_core.c`'s
+`test_distances()`: 15 calls against R's numbers, on x86-64, Arm (QEMU) and Windows (Wine).
+In Python 37 fixtures and a file of tests.
+
+**Speed** (CPU time, medians, one thread, 100 samples, 999 permutations; R's function, then the
+native call, in ms): `permanova()` 4 and 2, with 6 pairs of groups 29 and 8, split in four 27
+and 2, by margin 30 and 27; `anosim()` 4 and 3, with pairs 26 and 7; `mrpp()` 4 and 3;
+`permdisp()` with pairs 5 and 1; `mantel()` 11 and 11, Kendall's 195 both; the correlogram 25
+and 22; `mantel_regression()` 74 and 64; `bioenv()` 13 both; `distance_decay()` 35 and 32;
+`mirkat()` 6 and 4, of three matrices 28 and 21.
+
+**Size:** 53 kB of a compressed `src/core` without its tests. The CRAN tarball with it, B3 and B5
+(`data-raw/cran_tarball.sh`): 5,046,919 bytes, 46,919 over the limit; before it, 4,998,134.
+
+**Bugs seen, not fixed here:**
+
+- `anosim()` stops ("duplicate row.names") for a group called "Between"; `permanova()` for a
+  term called "Residual" or "Total" (`by = "terms"`); and the pairs of groups for names that come out alike.
+- `mirkat()` of an outcome whose squares overflow (1e200) has p = 0; it should refuse it.
+- `mantel(d, 5)`, one number without `data`: "invalid 'times' value".
+- `dist_test(test = "mirkat")` with two columns as `groups` and no `given`: "attempt to use
+  zero-length variable name".
+- `mantel_regression(backward = TRUE)` of terms that fit exactly, one without effect: "missing
+  value where TRUE/FALSE needed".
+
+### Open decisions, each with a recommendation
+
+1. **`match.arg()`'s words** in `permanova()`, `permdisp()`, `bioenv()` and the Mantel tests
+   depend on R's version and language. *Give the R functions mieco's own, as `norm_id()` has
+   them;* `decay_choice()` is there for it, and the core says them already.
+2. **The faults above.** *Name the row "Between groups" where a group has the name, and an input
+   error for the others,* in R and in the core.
+3. **`phylo_signal()`** needs only its niche differences and the correlogram. *With the
+   phylogeny family (B8).*
 
 
 ## Parity is the test
@@ -1216,6 +1354,8 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
 - 2026-12-25: **family B5**: `alpha_lm()`, `da_lm()`, `backward_select()`,
   `alpha_clme()`, `varpart()`, `varpart_hierarchical()` and `vif()`: 140 native
   functions. See "Family B5, as built".
+- 2026-12-25: **family B4**: the tests of distances, `permanova()` to `mirkat()`, and
+  `dist_test()`: 152 native functions with B3's and B5's. See "Family B4, as built".
 - 2026-12-25: **every alpha and beta metric and both wrappers are
   native**: 93 functions, in R and in Python (637 tests). With `clust`
   native too, nothing of the two families is left to R.

@@ -354,6 +354,13 @@ static int cmp_family (const void *a, const void *b) {
   return (x->at > y->at) - (x->at < y->at);
 }
 
+void mi_sidak (const double *p, int n, double *out) {
+  for (int k = 0; k < n; k++) {
+    double q = 1 - p[k];
+    out[k] = mi_isnan(q) ? MI_NA_REAL : 1 - (n == 1 ? q : n == 2 ? q * q : pow(q, n));
+  }
+}
+
 void mi_adjust_by (const double *p, const int *by, int n, const char *method, double *out) {
   int       code = mi_p_adjust_method(method), m = 0;
   family_t *f    = (family_t *) mi_alloc((size_t) n + 1, sizeof(family_t));
@@ -365,7 +372,7 @@ void mi_adjust_by (const double *p, const int *by, int n, const char *method, do
   qsort(f, (size_t) m, sizeof(family_t), cmp_family);
   for (int a = 0, b; a < m; a = b) {
     for (b = a; b < m && f[b].by == f[a].by; b++) q[b - a] = p[f[b].at];
-    mi_p_adjust(q, b - a, code, b - a, q, work);
+    if (code < 0) mi_sidak(q, b - a, q); else mi_p_adjust(q, b - a, code, b - a, q, work);
     for (int k = a; k < b; k++) out[f[k].at] = q[k - a];
   }
 }

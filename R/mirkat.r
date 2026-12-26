@@ -372,7 +372,7 @@ mirkat <- function (
   if (pm$n_perm > 0) {
 
     packed <- unlist(lapply(kern, function (B) {
-      K <- tcrossprod(B)
+      K <- la_tcrossprod(B)
       K[lower.tri(K, diag = TRUE)] }), use.names = FALSE)
     storage.mode(packed) <- 'double'
 
@@ -417,7 +417,7 @@ mirkat <- function (
     from <- dvs[[1]]$title
   }
   else if (omnibus == 'cauchy') {
-    tc   <- mean(tan((0.5 - pk) * pi))
+    tc   <- core_mean(tan((0.5 - pk) * pi))
     stat <- c(cauchy = tc)
     p    <- core_pcauchy(tc, lower.tail = FALSE)
     from <- NULL
@@ -538,8 +538,8 @@ mirkat_full <- function (v, n) {
 mirkat_kernel <- function (dm, n) {
 
   d2 <- mirkat_full(dm, n)^2
-  rm <- rowMeans(d2)
-  G  <- -0.5 * (d2 - rm - rep(rm, each = n) + mean(rm))
+  rm <- core_col_means(d2)
+  G  <- -0.5 * (d2 - rm - rep(rm, each = n) + core_mean(rm))
 
   e   <- la_eigen(G)
   pos <- e$values > 0
@@ -561,8 +561,8 @@ mirkat_null <- function (y, Z, outcome) {
 
   if (outcome == 'continuous') {
     qz <- la_qr_q(la_qr(Z), d)
-    r  <- y - drop(qz %*% crossprod(qz, y))
-    rss <- sum(r^2)
+    r  <- y - drop(la_matmul(qz, la_crossprod(qz, y)))
+    rss <- core_sum(r^2)
     return (list(r = r, rss = rss, s2 = rss / (n - d), qz = qz, d = d))
   }
 
@@ -579,7 +579,7 @@ mirkat_null <- function (y, Z, outcome) {
   qw <- la_qr_q(la_qr(sqrt(v) * Z), d)
   r  <- y - mu
 
-  list(r = r, rss = sum(r^2), mu = mu, v = v, qw = qw, d = d)
+  list(r = r, rss = core_sum(r^2), mu = mu, v = v, qw = qw, d = d)
 }
 
 
@@ -591,24 +591,24 @@ mirkat_null <- function (y, Z, outcome) {
 mirkat_stat <- function (B, null, outcome, p_method, n, d) {
 
   r   <- null$r
-  raw <- sum(crossprod(B, r)^2)
+  raw <- core_sum(la_crossprod(B, r)^2)
 
   # A: the kernel's factor on the residual space, so that its eigenvalues
   # are those of A A' = P K P (continuous) or P_w V^1/2 K V^1/2 P_w (binary).
   if (outcome == 'continuous') {
-    A <- B - null$qz %*% crossprod(null$qz, B)
+    A <- B - la_matmul(null$qz, la_crossprod(null$qz, B))
     Q <- raw / null$s2
   }
   else {
     A <- sqrt(null$v) * B
-    A <- A - null$qw %*% crossprod(null$qw, A)
+    A <- A - la_matmul(null$qw, la_crossprod(null$qw, A))
     Q <- raw
   }
 
   if (p_method == 'permutation')
     return (list(Q = Q, raw = raw, p = NA_real_))
 
-  C    <- crossprod(A)
+  C    <- la_crossprod(A)
   vecs <- p_method == 'moment' && outcome == 'binary'
   e    <- if (vecs && ncol(C)) la_eigen(C)
   vals <- if (vecs) e$values else la_eigenvalues(C)
@@ -633,15 +633,15 @@ mirkat_stat <- function (B, null, outcome, p_method, n, d) {
 
     moment = {
       if (outcome == 'continuous') {
-        E   <- sum(vals) / 2
+        E   <- core_sum(vals) / 2
         iss <- (n - d) / 2
-        itt <- sum(C^2) / 2
+        itt <- core_sum(C^2) / 2
         eff <- itt - E^2 / iss
         if (!(E > 0 && eff > 0)) 1
         else core_pchisq(Q * E / eff, 2 * E^2 / eff, lower.tail = FALSE)
       }
       else {
-        mirkat_moment_binary(Q, lam, A %*% e$vectors[, keep, drop = FALSE], null$mu)
+        mirkat_moment_binary(Q, lam, la_matmul(A, e$vectors[, keep, drop = FALSE]), null$mu)
       }
     })
 
@@ -672,9 +672,9 @@ mirkat_liu <- function (q, lam) {
 
   if (length(lam) == 0) return (1)
 
-  c1 <- sum(lam)
-  c2 <- sum(lam^2)
-  c3 <- sum(lam^3)
+  c1 <- core_sum(lam)
+  c2 <- core_sum(lam^2)
+  c3 <- core_sum(lam^3)
   s1 <- c3 / c2^1.5
 
   # The chi-squared is central: s1^2 <= s2, as c3^2 <= c2 c4
@@ -704,13 +704,13 @@ mirkat_moment_binary <- function (Q, lam, AV, mu) {
   U2 <- U^2
   gm <- (3 * mu^2 - 3 * mu + 1) / (mu * (1 - mu))
 
-  C <- crossprod(U2, gm * U2) - 3 * crossprod(U2) + 1
+  C <- la_crossprod(U2, gm * U2) - 3 * la_crossprod(U2) + 1
   diag(C) <- diag(C) + 2
 
-  EQ <- sum(lam)
-  VQ <- drop(crossprod(lam, C %*% lam)) - EQ^2
+  EQ <- core_sum(lam)
+  VQ <- drop(la_crossprod(lam, la_matmul(C, lam))) - EQ^2
   lt <- lam * sqrt((diag(C) - 1) / 2)
-  df <- sum(lt^2)^2 / sum(lt^4)
+  df <- core_sum(lt^2)^2 / core_sum(lt^4)
 
   if (!(VQ > 0)) return (1) # nocov (a degenerate Bernoulli model)
 
