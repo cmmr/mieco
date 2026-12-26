@@ -195,7 +195,7 @@ q2-sample-classifier, q2-boots, q2-perc-norm), and which actions of QIIME 2 do t
 | Types, reference | mypy on `python/tests/typing_sample.py`: no issues; `python/docs/make.py`: 12 pages |
 | Conda | conda-build 26.11 with conda-forge's pins and Python 3.12: both packages built and tested (the program's commands; `python-mieco`: 2,390 passed, 3 skipped), then installed together. bioconda-utils' own linter (its master of today, but for the part that is conda-smithy's): "All checks OK" |
 | Galaxy | planemo 0.75.48. `planemo lint`: 187 tools without an error; one warning, `valencia` has no test. `planemo test` in Galaxy 26.0, with the program on the path in place of bioconda's: every tool but `valencia`, 190 tests, all passed (one after a mend of the test itself) |
-| nf-core | nf-core/tools 4.2.2, Nextflow 26.10.9, nf-test 0.9.5. `modules lint mieco/permanova`: 62 passed, 1 failed, which is that bioconda hasn't the package. nf-test, the worked module and twelve others (`pcoa`, `ancombc`, `alphadiv`, `betadiv`, `alphawilcoxon`, `dawilcoxon`, `varpart`, `firstdifferences`, `assocnetwork`, `rootmidpoint`, `diablo`, `rarefy`): all passed; of eleven modules linted, that one failure each, and a snapshot where the test had not been run yet |
+| nf-core | nf-core/tools 4.2.2, Nextflow 26.10.9, nf-test 0.9.5. `modules lint mieco/permanova`: 62 passed, 1 failed, which is that bioconda hasn't the package. nf-test, the worked module and twelve others (`pcoa`, `ancombc`, `alphadiv`, `betadiv`, `alphawilcoxon`, `dawilcoxon`, `varpart`, `firstdifferences`, `assocnetwork`, `rootmidpoint`, `diablo`, `rarefy`): all passed, run before the underscores were taken out of their names but for `rootmidpoint`, which was run again after; of ten modules linted, that one failure each, and a missing snapshot where the test had not been run yet |
 | QIIME 2 | 2026.10, tiny distribution (the framework is called rachis there; `qiime2` still imports it): 138 tests passed, 2 skipped: every action runs on the example study but `valencia` and `decontam_not`; README's commands with `qiime` itself |
 
 **Not run:** macOS, Windows and aarch64, for anything; the workflows `conda.yaml` and `wrappers.yaml`, nor `python.yaml` as changed
@@ -220,6 +220,15 @@ The code does what is recommended.
    `qiime mieco --help` is worse than a short one, a list in `_actions.functions()` cuts it.
 8. **Tables in QIIME 2's `FeatureData[Differential]`** lose text (`reason`), and keep `reject` as 0 and 1. *Keep*: the type takes
    numbers alone, and it goes into `qiime metadata tabulate`.
+
+
+## Found on the way, not mended
+
+- The schema says that `q` of `alpha_div()` is used with the metric `hill` alone; `renyi`, `tsallis` and `hill_phylo` take it too
+  (`mieco alpha_div --metric renyi --q 3` works). The Galaxy form goes by each metric's own arguments instead.
+- With a study as `counts` and a column that its metadata doesn't have, the core says that `data` is not given, not that the
+  column isn't there.
+- What `q2/` says of QIIME 2's own actions ("see also q2-diversity's pcoa") is from their documentation as known, not compared here.
 
 
 ## Not built
