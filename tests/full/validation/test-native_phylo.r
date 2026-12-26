@@ -13,7 +13,7 @@ random_tree <- function (p) {
   tips <- paste0('t', seq_len(p))
   if (maybe(0.5))  tips <- c(tips, paste0('x', 1:3))
   if (maybe(0.05)) tips <- tips[-1L]
-  if (length(tips) < 2L) tips <- c(tips, 'x9')
+  if (length(tips) < 2L) tips <- c(tips, 'x8', 'x9')
   tree <- read_tree(eco_newick(tips, lengths = maybe(0.95)))
   if (maybe(0.2)) tree$node.label <- paste0('n', seq_len(tree$Nnode))
   tree
