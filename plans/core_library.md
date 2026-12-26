@@ -1379,6 +1379,21 @@ For the owner; none is settled.
   native ones (`backward_select()`, `alpha_lm()` first: about 700 lines of
   R could go). The build tier with both programs, 64,544 results;
   Python as below.
+- 2026-12-26: **family B4, tests of distances** ([core_call.md](core_call.md),
+  "Family B4, as built"): `permanova()`, `anosim()`, `mrpp()`,
+  `permdisp()`, `mantel()`, `mantel_partial()`, `mantel_correlogram()`,
+  `mantel_regression()`, `bioenv()`, `distance_decay()`, `mirkat()`,
+  `dist_test()` are native: **152 native functions**, identical to R's,
+  seeded permutations too, in 78,000 random calls. Its worker merged B3
+  and B5 into its branch (eleven regions of `frame_split.c`: B3's frame
+  kept, the tables of this family moved to `dt_table()`; one "too few
+  draws" warning for three families; `ord.h`'s permutation helpers call
+  `dist_tests.h`'s). `envfit()` is not small (about 300 lines of C): a
+  task of its own, with `ord_surface()`. Seen, to fix: a group called
+  "Between" stops `anosim()`; a term "Residual" or "Total" stops
+  `permanova(by = "terms")`; `mirkat()` gives p = 0 where squares
+  overflow. **The tarball: 5,046,919 bytes, 46,919 over.** The build
+  tier with both programs, 64,922 results; Python as below.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
