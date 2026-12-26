@@ -53,7 +53,9 @@
                        info = paste(ch$id, 'links'))
       fits <- !inherits(try(suppressWarnings(ord_biplot(x, d$counts, cpus = 1L)), silent = TRUE), 'try-error')
       expect_identical(fits, ch$id %in% PLOT_ARG_METHODS$ord$arrows, info = paste(ch$id, 'arrows'))
-      takes <- !inherits(try(core_figure(x, 'scatter', list(scaling = 'form'), list(width = 7, height = 7)), silent = TRUE), 'try-error')
+      # (Of one axis, a strip chart, the core has nothing to scale.)
+      takes <- if (ncol(x) > 1L) !inherits(try(core_figure(x, 'scatter', list(scaling = 'form'), list(width = 7, height = 7)), silent = TRUE), 'try-error')
+               else as.character(attr(x, 'method')) %in% c(ORD_PCA_FAMILY, ORD_VEGAN_FAMILY)
       expect_identical(takes, ch$id %in% PLOT_ARG_METHODS$ord$scaling, info = paste(ch$id, 'scaling'))
     }
   }
