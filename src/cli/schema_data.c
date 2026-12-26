@@ -3444,11 +3444,13 @@ const cli_other_t CLI_OTHERS[] = {
   { "plot_voom", NULL },
   { "read_biom", "the functions that take such a file read it themselves." },
   { "read_moxi", "the functions that take such a file read it themselves." },
+  { "read_result", "the functions that take such a file read it themselves." },
   { "read_tree", "the functions that take such a file read it themselves." },
   { "result_parts", "it is about a session of R." },
   { "split_level", NULL },
   { "subject_summary", NULL },
   { "write_biom", "use `mieco convert`." },
+  { "write_result", "every command writes its result with --result." },
   { NULL, NULL }
 };
 
