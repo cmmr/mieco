@@ -37,8 +37,7 @@ The extras `pandas`, `scipy` and `plot` install what they are named for:
 
 **The command `mieco` comes along**: the C program of the same library, whose
 commands are these functions (`mieco permanova --help`) and whose files
-Python reads. To leave it out, as conda's package does, which has it as a package of
-its own: `pip install . -C cmake.define.MIECO_CLI=OFF`.
+Python reads. To leave it out: `pip install . -C cmake.define.MIECO_CLI=OFF`.
 
 ## A study
 

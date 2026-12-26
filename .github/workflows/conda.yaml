@@ -1,6 +1,6 @@
-name: Conda packages
+name: Conda package
 
-# The recipe that is to go to bioconda (conda/mieco-split/), built of this tree on
+# The recipe that is to go to bioconda (conda/mieco/), built of this tree on
 # the platforms that bioconda builds for, and tested as conda tests it: so that
 # a release is known to build before the pull request there is opened
 # (plans/packaging.md, "Bioconda"). Nothing is uploaded but to the run.
@@ -42,15 +42,15 @@ jobs:
         run: conda create -y -n build conda-build conda-forge-pinning python
       - name: The recipe, of this tree
         run: python3 conda/recipe.py --out recipe
-      - name: Build and test both packages
+      - name: Build and test it
         run: |
           conda activate build
           if [ "$RUNNER_OS" = macOS ]; then export CONDA_BUILD_SYSROOT="$(xcrun --show-sdk-path)"; fi
           conda-build recipe -m "$CONDA_PREFIX/conda_build_config.yaml" --variants "{python: ['3.12.* *_cpython']}" \
             --override-channels -c conda-forge -c bioconda --output-folder channel --no-anaconda-upload
-      - name: Install them together
+      - name: Install it
         run: |
-          conda create -y -n use --override-channels -c "file://$PWD/channel" -c conda-forge -c bioconda mieco python-mieco pandas
+          conda create -y -n use --override-channels -c "file://$PWD/channel" -c conda-forge -c bioconda mieco pandas
           conda activate use
           mieco --version
           python -c "import mieco; print(mieco.shannon(mieco.example()).to_frame().head())"

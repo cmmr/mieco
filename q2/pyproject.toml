@@ -2,7 +2,7 @@
 # from conda and not from PyPI (plans/packaging.md, "QIIME 2").
 #
 #   conda activate <a QIIME 2 environment>
-#   pip install mieco  (or conda's python-mieco)
+#   pip install mieco  (or `conda install -c bioconda mieco`)
 #   pip install --no-deps "git+https://github.com/cmmr/mieco#subdirectory=q2"
 #   qiime dev refresh-cache
 

@@ -141,7 +141,7 @@ def main():
     (out / "tree.nwk").write_text(tree + "\n", encoding="utf-8", newline="\n")
     study.save(out / "study.biom")
     for name in ("counts.tsv", "metadata.tsv"):  # the recipe's test
-        shutil.copy(out / name, ROOT / "conda/mieco-split" / name)
+        shutil.copy(out / name, ROOT / "conda/mieco" / name)
     print(study)
 
 
