@@ -34,14 +34,16 @@ enum {
   MI_DEF_STRING,
   MI_DEF_CHOICES,   // c("all", "level"): several, the first of them the default
   MI_DEF_SEQ,       // seq(0.1, 0.9, 0.05)
-  MI_DEF_CPUS       // n_cpus()
+  MI_DEF_CPUS,      // n_cpus()
+  MI_DEF_FORMULA,   // ~ 1
+  MI_DEF_OF_FIRST   // attr(fit, "term"), of the function's first argument
 };
 
 typedef struct {
   const char *name;
   int         def;   // MI_DEF_*
   double      num;   // The default, of the first three types with one.
-  const char *str;   // Of MI_DEF_STRING, and MI_DEF_CHOICES ("all level").
+  const char *str;   // Of MI_DEF_STRING, MI_DEF_CHOICES ("all level"), MI_DEF_FORMULA and MI_DEF_OF_FIRST.
   double      to, by;   // Of MI_DEF_SEQ, whose first value is `num`.
 } mi_arg_t;
 
@@ -54,6 +56,8 @@ typedef struct {
 #define MI_ARG_CHOICES(name, s) { name, MI_DEF_CHOICES, 0, s, 0, 0 }
 #define MI_ARG_SEQ(name, from, to, by) { name, MI_DEF_SEQ, from, NULL, to, by }
 #define MI_ARG_CPUS           { "cpus", MI_DEF_CPUS,  0, NULL, 0, 0 }
+#define MI_ARG_FORMULA(name, s) { name, MI_DEF_FORMULA, 0, s, 0, 0 }
+#define MI_ARG_OF_FIRST(name, s) { name, MI_DEF_OF_FIRST, 0, s, 0, 0 }
 #define MI_ARGS_END           { NULL, 0, 0, NULL, 0, 0 }
 
 #define MI_MAX_ARGS 48
@@ -243,8 +247,9 @@ void mi_step_gate(const mi_frame_t *f, const char *id, const char *step);
 
 // log_pseudocount(): what the argument `pseudocount`, `x`, adds before the
 // logs of `what` ("CLR normalization"), 0 for a table without zeros.
-// `constant_ok`: one value repeated is a table too.
-double mi_log_pseudocount(mi_frame_t *f, const mi_node *x, const char *what, int constant_ok);
+// `ok`: one value repeated is a table too; 0 may be given.
+enum { MI_PC_CONSTANT = 1, MI_PC_ZERO = 2 };
+double mi_log_pseudocount(mi_frame_t *f, const mi_node *x, const char *what, int ok);
 
 // 1 for a `pseudocount` that is left to be chosen, and check_limits()'s check
 // that a number above 0 was given for argument `name`.

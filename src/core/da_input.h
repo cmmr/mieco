@@ -19,7 +19,7 @@ typedef struct {
 } mi_da_input_t;
 
 // da_input(): the arguments, checked in its order, and the samples with a
-// missing value left out.
+// missing value left out. The norm is mi_frame_norm()'s, where that was called.
 void mi_da_input(mi_frame_t *f, mi_da_input_t *in);
 
 // da_source(): the normalized table, by feature.

@@ -744,7 +744,7 @@ structural_zeros <- function (counts, groups, data = NULL, margin = 1L, neg_lb =
   nz   <- .Call(C_ancombc_nonzero, counts, margin, gi - 1L, length(lev))
   size <- rep(tabulate(gi, length(lev)), each = D)
   p    <- nz / size
-  if (neg_lb) p <- p - 1.96 * (p * (1 - p) / size)^0.5
+  if (neg_lb) p <- p - 1.96 * sqrt(p * (1 - p) / size)
 
   out <- matrix(p <= 0, D, length(lev), dimnames = list(features, as.character(lev)))
   out

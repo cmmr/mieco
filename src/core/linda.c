@@ -27,6 +27,9 @@
 // order, so results are identical for any number of threads.
 
 #include "linda.h"
+#include "dist.h"
+#include "linalg.h"
+#include "select.h"
 #include "stats.h"
 
 #define LD_BLOCK 64
@@ -386,4 +389,60 @@ void linda_mode(
     mode[j]    = x;
     n_iters[j] = it > max_i ? max_i : it;
   }
+}
+
+
+//======================================================
+// What stands before the fits and after them, moved here
+// from mieco's own R code (MIT, the owner's).
+//======================================================
+double linda_shorth (double *x, int m) {
+  int      k = (m + 1) / 2 - 1, count = 0;
+  double   least = INFINITY, at = 0;
+  mi_sum_t t = { 0, 0 };
+  sort_values(x, m);
+  for (int i = 0; i + k < m; i++) {
+    double w = x[i + k] - x[i];
+    if (w < least) { least = w; at = 0; count = 0; }
+    if (w == least) { at += i + 1; count++; }
+  }
+  int from = (int) floor(at / count) - 1;
+  for (int i = from; i <= from + k; i++) mi_sum_add(&t, x[i]);
+  return mi_sum_div(t, k + 1);
+}
+
+double linda_lm_least_p (const double *X, const double *y, int n, int p) {
+  la_qr_t  q;
+  int      at;
+  double  *coef = (double *) mi_alloc((size_t) p, sizeof(double)), *res = (double *) mi_alloc((size_t) n, sizeof(double));
+  double  *eff = (double *) mi_alloc((size_t) n, sizeof(double)), best = INFINITY;
+  la_qr_new(&q, X, n, p, 1e-7);
+  int      r = q.rank, df = n - r;
+  double  *V = (double *) mi_alloc((size_t) r * (size_t) r + 1, sizeof(double));
+  mi_sum_t rss = { 0, 0 };
+  la_lm_fit(&q, y, MI_NA_REAL, coef, eff, res, NULL);
+  if (df <= 0 || r < 1) return best;  // # nocov: linda() needs more samples than design columns
+  for (int i = 0; i < n; i++) mi_sum_add(&rss, res[i] * res[i]);
+  la_chol2inv(q.qr, n, r, V, &at);
+  double s2 = mi_sum_get(rss) / df;
+  for (int j = 0; j < r; j++) if (q.pivot[j]) {
+    double t = coef[q.pivot[j]] / sqrt(V[j + (size_t) j * (size_t) r] * s2), pv = 2 * mi_pt(-fabs(t), df, 1, 0);
+    if (pv < best) best = pv;
+  }
+  return best;
+}
+
+void linda_modes (const double *B, int D, int K, double *mode) {
+  double *start = (double *) mi_alloc((size_t) K + 1, sizeof(double)), *h = (double *) mi_alloc((size_t) K + 1, sizeof(double));
+  double *x = (double *) mi_alloc((size_t) D + 1, sizeof(double)), *work = (double *) mi_alloc((size_t) D + 1, sizeof(double));
+  int    *iters = (int *) mi_alloc((size_t) K + 1, sizeof(int));
+  for (int j = 0; j < K; j++) {
+    int m = 0;
+    for (int f = 0; f < D; f++) if (!mi_isnan(B[(size_t) j * (size_t) D + (size_t) f])) x[m++] = B[(size_t) j * (size_t) D + (size_t) f];
+    start[j] = h[j] = NAN;
+    if (m < 2) continue;
+    h[j]     = mi_bw_nrd0(x, m, work);
+    start[j] = linda_shorth(x, m);
+  }
+  linda_mode(B, D, K, start, h, sqrt(DBL_EPSILON), 1000, mode, iters);
 }

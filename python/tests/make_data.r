@@ -186,6 +186,57 @@ da('da_ttest-var_equal',  'da_ttest',    '--groups', 'day', '--var_equal', 'true
 
 
 #------------------------------------------------------------------------------
+# Models of counts: 20 features of 24 samples, one absent, one from some levels,
+# and one with an outlier.
+#------------------------------------------------------------------------------
+reads <- matrix((1:(24 * 20) * 7919L) %% 61L, 24, 20, dimnames = list(ids, sprintf('T%02d', 1:20))) * rep(rep(c(1L, 3L, 20L, 2L), 5), each = 24)
+reads[reads %% 5L == 0L] <- 0L
+reads[, 4L]    <- 0L
+reads[1:12, 6] <- 0L
+reads[4L, 3L]  <- 9000L
+table_file(reads, 'reads.tsv')
+model <- function (name, fn, ...) result(name, fn, '--counts', 'reads.tsv', '--data', 'cohort.tsv', ...)
+for (fn in c('deseq2', 'edger', 'edger_lrt', 'limma', 'limma_voom')) {
+  model(fn,                      fn, '--groups', 'two')
+  model(paste0(fn, '-model'),    fn, '--formula', '~ day + three', '--term', 'three', '--p_adjust', 'holm')
+  model(paste0(fn, '-contrast'), fn, '--formula', '~ gap + three', '--term', 'three', '--contrast', 'c', 'b')
+  model(paste0(fn, '-split'),    fn, '--groups', 'two', '--split', 'day')
+}
+model('deseq2-shrunk',      'deseq2',      '--groups', 'three', '--shrink', 'apeglm', '--norm', 'css', '--min_replicates', '3')
+model('deseq2-threshold',   'deseq2',      '--groups', 'two', '--lfc_threshold', '1', '--alternative', 'greater', '--norm', 'gmpr', '--independent_filter', 'false')
+model('deseq2_lrt',         'deseq2_lrt',  '--formula', '~ day + three', '--reduced', '~ day')
+model('deseq2_lrt-default', 'deseq2_lrt',  '--groups', 'two', '--fit_type', 'mean', '--split', 'day')
+model('edger-robust',       'edger',       '--groups', 'three', '--robust', 'true', '--filter', 'false')
+model('edger_exact',        'edger_exact', '--groups', 'two')
+model('edger_exact-pair',   'edger_exact', '--groups', 'three', '--contrast', 'a', 'c', '--norm', 'none', '--split', 'day')
+model('limma-trend',        'limma',       '--groups', 'three', '--trend', 'true', '--norm', 'clr', '--zeros', 'czm')
+model('limma_voom-span',    'limma_voom',  '--groups', 'two', '--span', '0.7', '--filter', 'false')
+for (fn in c('metagenomeseq_zig', 'corncob', 'linda', 'maaslin2', 'fastancom', 'ancombc', 'ancombc2')) {
+  model(paste0(fn, '-model'),  fn, '--formula', '~ day + three', '--term', 'three', '--p_adjust', 'holm')
+  model(paste0(fn, '-split'),  fn, '--groups', 'two', '--split', 'day')
+}
+for (fn in c('metagenomeseq', 'ancom', 'lefse')) model(fn, fn, '--groups', 'two', '--split', 'day')
+model('metagenomeseq_zig-default', 'metagenomeseq_zig', '--groups', 'three', '--df_method', 'default', '--css_offset', 'false')
+model('corncob-lrt',        'corncob',     '--formula', '~ day', '--phi_formula', '~ two', '--lrt', 'true', '--variability', 'true')
+model('corncob-draws',      'corncob',     '--groups', 'two', '--n_draws', '5', '--seed', '3')
+model('linda-random',       'linda',       '--formula', '~ two + (1 | day)', '--zero_handling', 'imputation')
+model('maaslin2-random',    'maaslin2',    '--formula', '~ two + (1 | day)', '--norm', 'clr', '--transform', 'none')
+model('maaslin3',           'maaslin3',    '--formula', '~ two + day', '--n_draws', '20', '--seed', '4')
+model('maaslin3-random',    'maaslin3',    '--formula', '~ two + (1 | day)', '--n_draws', '20')
+model('maaslin3-split',     'maaslin3',    '--groups', 'two', '--split', 'day', '--n_draws', '20', '--warn_prevalence', 'false')
+model('fastancom-zeros',    'fastancom',   '--groups', 'three', '--zeros', 'czm')
+model('ancom-kruskal',      'ancom',       '--groups', 'three', '--sig_test', 'kruskal', '--pseudocount', '0.5')
+model('ancombc-sensitive',  'ancombc',     '--groups', 'three', '--sensitivity', 'true', '--split', 'day')
+model('lefse-subgroups',    'lefse',       '--groups', 'three', '--subgroups', 'two', '--min_subgroup', '2', '--alpha', '0.5', '--wilcoxon_alpha', '0.4', '--lda_threshold', '1')
+result('ancombc2-three',    'ancombc2', '--counts', 'reads.tsv', '--data', 'cohort.tsv', '--groups', 'three')
+for (fn in c('ancombc_global', 'ancombc_pairwise', 'ancombc_dunnett', 'ancombc_trend'))
+  result(fn, fn, '--fit', 'ancombc2-three.json', '--alpha', '0.2', if (fn %in% c('ancombc_dunnett', 'ancombc_trend')) c('--n_bootstraps', '20'))
+clades <- paste(rep(c('P1', 'P2'), 10), rep(paste0('C', 1:5), each = 4), c('G1', 'G2', rep('', 2), paste0('G', 5:20)), sep = ';')
+model('lefse-taxonomy',     'lefse',       '--groups', 'two', '--taxonomy', clades, '--alpha', '0.5', '--wilcoxon', 'false', '--lda_threshold', '1')
+model('structural_zeros',   'structural_zeros', '--groups', 'three', '--neg_lb', 'true')
+
+
+#------------------------------------------------------------------------------
 # Tables made of tables: norms, rarefying, loads, sums, filters, log ratios, zeros.
 #------------------------------------------------------------------------------
 tab <- function (name, fn, ...) result(name, fn, '--counts', 'gut.tsv', ...)
