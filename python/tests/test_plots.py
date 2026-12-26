@@ -186,6 +186,24 @@ def test_drawing_measures_with_the_fonts_there_are(monkeypatch):
         fig.draw()
 
 
+def test_colours_mean_what_they_do_in_css_and_matplotlib():
+    from matplotlib.colors import CSS4_COLORS, to_hex
+
+    ord = mieco.pcoa(mieco.bray(X))
+
+    def drawn(**args):
+        fig = ord.plot(**args)
+        return next(m for m in fig.panels[0]["marks"] if m["role"] == "samples")["color"]
+
+    for name, value in CSS4_COLORS.items():
+        assert drawn(col=name) == value, name
+    assert drawn(col="green") == "#008000"  # (R's is #00FF00.)
+    for value in ("C1", "tab:blue", "k", (0.2, 0.4, 0.6), (1.0, 0.0, 0.0, 0.5)):
+        assert drawn(col=value).lower() == to_hex(value, keep_alpha=True)[: 9 if len(value) == 4 else 7]
+    assert set(drawn(groups="site", data=META, col=["C0", "g", "0.5"])) == {to_hex(c).upper() for c in ("C0", "g", "0.5")}
+    assert ord.plot(col="gray", **{"col.main": "maroon"}).title
+
+
 def test_arguments_that_are_wrong():
     ord = mieco.pcoa(mieco.bray(X))
     with pytest.raises(mieco.InputError, match="`axes` must be two different axis numbers from 1 to") as e:
@@ -195,6 +213,11 @@ def test_arguments_that_are_wrong():
         mieco.shannon(X).plot("scatter")
     with pytest.raises(mieco.InputError, match="`col` must be colours"):
         ord.plot(groups="site", data=META, col="no such colour")
+    with pytest.raises(mieco.InputError, match="`type` of a plot_scatter"):
+        mieco._plot.plot(ord, "scatter", 7, 7, {"type": "l"})
+    with pytest.raises(mieco.InputError, match="`log` is not for an ordination") as e:
+        ord.plot(log="x")
+    assert e.value.arg == "log"
     with pytest.raises(mieco.NotNativeError):
         mieco.permanova(mieco.bray(X), "site", META, permutations=9).plot()  # (Only R draws this one yet.)
     with pytest.raises(mieco.InputError, match="inches"):

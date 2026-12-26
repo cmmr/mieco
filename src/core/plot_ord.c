@@ -120,7 +120,9 @@ static const mi_node *subject_groups (const mi_node *x, const char *const *subje
     }
   }
   (void) mi_match_names(subjects, n, of, m, &first);
-  return mi_take(v, first, n);
+  mi_node *out = mi_take(v, first, n);
+  if (mi_node_attr(out, "names")) mi_set(out, "names", mi_strings(subjects, n));   // (Not of the samples.)
+  return out;
 }
 
 

@@ -401,6 +401,13 @@ void fig_chart_draw (fig_t *f, const fig_chart_t *c, const fig_args_t *user) {
     c->cats(c->cats_ctx, k, k ? ylim : xlim, &cats[k]);
     if (cats[k].n) cat[k] = &cats[k];
   }
+  // (Of the user's: the charts' own are of what is above 0.)
+  for (int k = 0; a.log && k < 2; k++) if (f->log[k]) {
+    const double *lim = k ? ylim : xlim;
+    if (cat[k] || c->no_ticks[k]) mi_input_error("log", NULL, "`log`: the %s axis has names, not numbers.", k ? "y" : "x");
+    if (lim[0] <= 0 || lim[1] <= 0)
+      mi_input_error("log", NULL, "`log`: the %s axis reaches 0 or below, which a logarithmic axis doesn't have. (`%slim` can begin it above 0.)", k ? "y" : "x", k ? "y" : "x");
+  }
   if (c->sub && !a.has[FIG_SUB]) text[FIG_SUB] = c->sub(f, &a, c->sub_ctx);
 
   // (An axis whose ticks an item draws has none of its own.)

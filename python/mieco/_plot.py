@@ -24,6 +24,7 @@ from ._result import Dataset
 SAME_WIDTHS = ("Arimo", "Liberation Sans", "Arial", "Helvetica", "Nimbus Sans")
 
 MAPPINGS = ("col",)  # Arguments that can be a dict: a value by group.
+COLORS = ("col", "bg", "border")  # And col.main, col.lab, ...: colours.
 
 
 def plot(result, type, width, height, args):
@@ -46,11 +47,40 @@ def argument(name, value):
             raise InputError("The study has no metadata.", arg=name)
     if name == "data":
         return _convert.argument(name, value, _convert.metadata)
+    if name in COLORS or name.startswith("col."):
+        value = {key: color(v) for key, v in value.items()} if isinstance(value, dict) else colors(value)
     if name in MAPPINGS and isinstance(value, dict):
         return Node("string", list(value.values()), {"names": strings(value)})
     if name == "arrows":
         return _convert.argument(name, value, lambda x: _convert.matrix(x)[0])
     return _convert.argument(name, value)
+
+
+def colors(value):
+    if isinstance(value, (list, tuple)) and not is_rgb(value):
+        return [color(v) for v in value]
+    return color(value)
+
+
+def is_rgb(value):
+    return isinstance(value, tuple) and len(value) in (3, 4) and all(isinstance(v, (int, float)) for v in value)
+
+
+def color(value):
+    """A colour for the core, which has CSS's names, as matplotlib does (and not R's: "green" is #008000).
+
+    matplotlib's other ways to write one ("C0", "tab:blue", "k", a tuple) are made hexadecimal by it.
+    """
+    if isinstance(value, str) and value.lower() == "none":
+        return "transparent"
+    if is_rgb(value) or isinstance(value, str) and (len(value) == 1 or not value.isalpha()) and value[:1] not in ("#", "-"):
+        try:
+            from matplotlib.colors import to_hex
+
+            return to_hex(value, keep_alpha=True)
+        except (ImportError, ValueError):
+            pass
+    return value
 
 
 def layout(x, type, args, width, height, measure=False):

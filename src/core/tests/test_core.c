@@ -4459,6 +4459,13 @@ static void test_plots (void) {
   at = scale_call(pool, "palette", 1, N, NINE, NULL);
   CHECK(at && strcmp(at->v.s[1], "#CB7F2F") == 0 && strcmp(at->v.s[8], "#DA65C3") == 0);
 
+  // Names of colours are CSS's (R sends hexadecimal), and "grey90" that of R's greys.
+  static const char *const COLORS[][2] = { { "green", "#008000" }, { "gray", "#808080" }, { "maroon", "#800000" }, { "purple", "#800080" }, { "grey90", "#E5E5E5" }, { "transparent", "#FFFFFF00" }, { "#abc", "#AABBCC" } };
+  for (size_t k = 0; k < sizeof(COLORS) / sizeof(COLORS[0]); k++) {
+    at = scale_call(pool, "color", 0, NULL, NULL, COLORS[k][0]);
+    CHECK(at && at->type == MI_T_STRING && strcmp(at->v.s[0], COLORS[k][1]) == 0);
+  }
+
   // Regions of eight points: the 95% data ellipse, the robust and the spanning
   // one, by their radius and covariance; and the hull.
   static const double Z[] = { 0.1, 1.2, -0.7, 2.5, 0.4, -1.9, 1.1, 0.3, 2.2, 0.8, -0.4, 1.7, 0.9, -1.1, 0.2, 0.5 };
@@ -4609,6 +4616,20 @@ static void test_charts (void) {
     mi_node *one = mi_node_new(pool, MI_T_LIST, 1);
     mi_node_set(pool, one, 0, "figure", fig);
     CHECK(mieco_call(".svg", one, pool, &svg) == MIECO_OK && svg && !strstr(svg->v.s[0], "nan") && !strstr(svg->v.s[0], "inf"));
+
+    // A logarithmic axis is drawn, or refused where there is no such thing; and so is a `type`.
+    static const char *const LOGS[] = { "x", "y", "xy", "z" };
+    for (int k = 0; k < 4; k++) {
+      user = mi_node_new(pool, MI_T_LIST, 1);
+      mi_node_set(pool, user, 0, "log", mi_node_string(pool, LOGS[k]));
+      mi_node_set(pool, args, 2, "args", user);
+      int s = mieco_call(".plot", args, pool, &fig);
+      CHECK((k < 3 && s == MIECO_OK) || (s == MIECO_INPUT_ERROR && strstr(mieco_error(), "`log`")));
+    }
+    mi_node *bad = mi_node_new(pool, MI_T_LIST, 1);
+    mi_node_set(pool, bad, 0, "type", mi_node_string(pool, "h"));
+    mi_node_set(pool, args, 2, "args", bad);
+    CHECK(mieco_call(".plot", args, pool, &fig) == MIECO_INPUT_ERROR);
   }
   mi_pool_free(pool);
 }

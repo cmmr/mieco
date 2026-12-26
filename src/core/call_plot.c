@@ -41,12 +41,27 @@ static const pl_plot_t PLOTS_ORD[] = {
 static const pl_plot_t *const PLOTS[] = { PLOTS_ORD, PLOTS_DA, PLOTS_SCATTER, PLOTS_FITTED, PLOTS_ALPHA, PLOTS_CURVE, PLOTS_BOX };
 #define N_PLOTS (sizeof(PLOTS) / sizeof(PLOTS[0]))
 
+// `type` and `log` as plot.default() had them, where they apply: points or none, and
+// the axes to make logarithmic (frequency's own `log` is a flag).
+static void check_args (const mi_node *user, const char *kind, const char *type, int ord) {
+  const mi_node *t = user ? arg(user, "type") : NULL, *l = user ? arg(user, "log") : NULL;
+  const char    *s = t && t->type == MI_T_STRING && t->n == 1 ? t->v.s[0] : NULL, *p = strcmp(type, "scatter") == 0 ? "p" : "n";
+  if (t && !(s && (strcmp(s, "n") == 0 || strcmp(s, p) == 0 || strcmp(s, type) == 0)))
+    mi_input_error("type", NULL, "`type` of a plot_%s() can be %s\"n\", which leaves the %s out.", type, *p == 'p' ? "\"p\", points, or " : "", *p == 'p' ? "points" : "data");
+  if (!l || strcmp(kind, "frequency") == 0) return;
+  s = l->type == MI_T_STRING && l->n == 1 ? l->v.s[0] : NULL;
+  if (!s || strspn(s, "xy") != strlen(s) || strlen(s) > 2 || (strlen(s) == 2 && s[0] == s[1])) mi_input_error("log", NULL, "`log` must be \"x\", \"y\" or \"xy\": the axes to make logarithmic.");
+  if (*s && ord) mi_input_error("log", NULL, "`log` is not for an ordination, whose scores are above and below 0.");
+}
+
 static mi_node *run_plot (const mi_node *args) {
   const mi_node *x = arg(args, "x"), *user = mi_node_get(args, "args"), *device = arg(args, "device"), *kind = x ? mi_node_get(mi_node_attr(x, ".mieco"), "kind") : NULL;
   const char    *type = string(args, "type");
   for (size_t i = 0; kind && kind->type == MI_T_STRING && i < kind->n; i++) for (size_t t = 0; t < N_PLOTS; t++)
-    for (const pl_plot_t *p = PLOTS[t]; p->kinds; p++) if (pl_among(kind->v.s[i], p->kinds) && pl_among(type, p->types))
+    for (const pl_plot_t *p = PLOTS[t]; p->kinds; p++) if (pl_among(kind->v.s[i], p->kinds) && pl_among(type, p->types)) {
+      check_args(user, kind->v.s[i], type, PLOTS[t] == PLOTS_ORD);
       return p->draw ? p->draw(x, type, user, device) : pl_figure(x, kind->v.s[i], type, user, device, p->make);
+    }
   mi_not_native("type", "mieco's core doesn't draw plot_%s() of this result yet: R does.", type);
 }
 
