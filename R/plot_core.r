@@ -188,15 +188,14 @@ core_plot_widths <- function (s, size, font) {
 # expression of plotmath's; or the user's own expression, by its name.
 core_math <- function (s) {
   if (startsWith(s, '\002')) return (PLOT_CORE$math[[substring(s, 2L)]])
-  s <- gsub('_\\{([^}]*)\\}', '[\\1]', s)
-  s <- gsub('\\^\\{([^}]*)\\}', '^\\1', s)
-  s <- gsub('\\*([^*]+)\\*', 'italic(\\1)', s)
-  s <- gsub('\u03b2', 'beta*', s, fixed = TRUE)
   # (Two plain words are one string: "Cumulative adjusted" ~ R^2.)
-  s <- gsub('([[:alpha:]]{3,}( [[:alpha:]]{3,})+)', '"\\1"', s)
-  s <- strsplit(s, '"', fixed = TRUE)[[1L]]
+  s <- strsplit(gsub('([[:alpha:]]{3,}( [[:alpha:]]{3,})+)', '"\\1"', s), '"', fixed = TRUE)[[1L]]
   i <- seq_along(s) %% 2L == 1L
-  s[i]  <- gsub(' ', ' ~ ', s[i], fixed = TRUE)
+  p <- gsub('_\\{([^}]*)\\}', '[\\1]', s[i])
+  p <- gsub('\\^\\{([^}]*)\\}', '^\\1', p)
+  p <- gsub('\\*([^*]+)\\*', 'italic(\\1)', p)
+  p <- gsub('\u03b2', 'beta*', p, fixed = TRUE)
+  s[i]  <- gsub(' ', ' ~ ', p, fixed = TRUE)
   s[!i] <- paste0('"', s[!i], '"')
   parse(text = paste(s, collapse = ''), keep.source = FALSE)
 }

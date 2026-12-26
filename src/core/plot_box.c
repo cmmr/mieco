@@ -565,10 +565,12 @@ static const char *side_text (const mi_node *f, int paren) {
 
 static void make_ratio_plot (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {
 
-  const mi_node *num = pl_need(pl_attr(x, "numerator"), "numerator", 0), *den = pl_need(pl_attr(x, "denominator"), "denominator", 0), *names = mi_node_attr(x, "names"), *u_col = pl_given(k->args, "col"), *u_pch = pl_given(k->args, "pch");
+  const mi_node *num = pl_attr(x, "numerator"), *den = pl_attr(x, "denominator"), *names = mi_node_attr(x, "names"), *u_col = pl_given(k->args, "col"), *u_pch = pl_given(k->args, "pch");
   int            side = pl_legend_arg(mi_node_get(k->args, "legend")), n = (int) x->n, balance = is(pl_text(x, "method"), "balance"), n_ok = 0;
   const double  *v = mi_doubles(x);
   if (!n) mi_input_error("x", NULL, "`x` has no samples to plot.");
+  (void) pl_need(num, "numerator", 0);
+  (void) pl_need(den, "denominator", 0);
   pl_groups_t      g;
   pl_look_t        look;
   mi_formula_err_t err = { 0 };

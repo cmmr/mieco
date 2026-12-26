@@ -44,7 +44,7 @@ PLOT_MORE <- list(
   extrapolation_units = quote(hill_extrapolation(cts, groups = 'site', data = meta, incidence = TRUE, n_bootstraps = 5)),
   forest = quote(random_forest(cts, 'site', meta, n_trees = 30, n_folds = 3)), forest_two = quote(random_forest(cts, 'arm', meta, n_trees = 30, n_folds = 0)),
   forest_split = quote(random_forest(cts, 'arm', meta, n_trees = 30, n_folds = 2, split = 'site')), forest_grid = quote(random_forest(cts, 'site', meta, n_trees = 20, n_folds = 2, max_features = c(2, 5), min_samples_leaf = c(1, 3))),
-  lasso = quote(coda_lasso(cts + 1, 'arm', meta)), volatility = quote(volatility(al[, 1], state = 'day', subject = 'subj', group = 'arm', data = meta)), prc = quote(principal_response_curves(cts, 'arm', 'day', meta, permutations = 9)),
+  lasso = quote(coda_lasso(cts[, 1:6] + 1, 'arm', meta)), volatility = quote(volatility(al[, 1], state = 'day', subject = 'subj', group = 'arm', data = meta)), prc = quote(principal_response_curves(cts, 'arm', 'day', meta, permutations = 9)),
   correlogram = quote(mantel_correlogram(bc, stats::dist(xy), permutations = 9)), correlogram_split = quote(mantel_correlogram(bc, stats::dist(xy), permutations = 9, data = meta, split = 'site')),
   core_one = quote(core_features(cts)), core_sites = quote(core_features(cts, 'site', meta)), occupancy_one = quote(core_occupancy(cts)), enterotype = quote(enterotype(cts)),
   bioenv = quote(bioenv(bc, meta[, c('ph', 'day')])), forward = quote(forward_select(cts, ~ ph + diet + arm, meta, norm = 'hellinger', permutations = 9, alpha = 1)), power = quote(permanova_power(bc, 'diet', meta, sizes = c(5, 10, 20), n_draws = 20)),

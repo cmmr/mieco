@@ -22,6 +22,7 @@ META = {"site": SITE, "ph": [float(i * 7919 % 101) for i in range(N)], "arm": AR
 X = 1 + (np.arange(N * 12) * 7919 % 101).reshape(N, 12) % 17
 X[np.array(SITE) == "gut", :3] *= 4
 X[np.array(SITE) == "skin", 4:7] *= 3
+VISITS = {"who": [f"p{i // 4}" for i in range(N)], "day": [i % 4 for i in range(N)], "arm": ["a" if i // 4 % 2 else "b" for i in range(N)]}
 SVG = "{http://www.w3.org/2000/svg}"
 
 
@@ -53,12 +54,17 @@ def others():
     yield "extrapolation", mieco.hill_extrapolation(X[:3], n_bootstraps=3).plot()
     yield "accumulation", mieco.species_accumulation(X, groups="site", data=META).plot()
     yield "levels", mieco.species_accumulation(X, data=META, split="site").plot(width=9, height=4)
+    yield "roc", mieco.random_forest(X, "site", META, n_trees=20).plot("roc")
+    yield "path", mieco.coda_lasso(X[:, :6], "arm", META).plot("path")
+    yield "volatility", mieco.volatility(mieco.shannon(X), states="day", subjects="who", groups="arm", data=VISITS).plot()
     yield "correlogram", mieco.mantel_correlogram(mieco.bray(X), mieco.euclidean(X), permutations=9).plot()
     # Boxes.
     div = mieco.shannon(X)
     yield "brackets", mieco.alpha_kruskal(div, "site", META, pairwise=True).plot(p_max=1)
     yield "letters", mieco.alpha_kruskal(div, "site", META, pairwise=True).plot(letters=True)
     yield "boxes", mieco.alpha_wilcoxon(div, "arm", META, split="site").plot(width=9, height=4)
+    yield "changes", mieco.first_differences(mieco.shannon(X), states="day", subjects="who", data=VISITS).plot()
+    yield "ratio", mieco.log_ratio(X, [1, 2, 3], [4, 5]).plot(groups="site", data=META)
 
 
 FIGURES = dict(figures())

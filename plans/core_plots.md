@@ -464,56 +464,57 @@ Left to the old code: `type` other than the plot's own, `log`, `panel.first`; fo
 
 ## The recipe: the other families
 
-A family is one file, `src/core/plot_<family>.c`, with a function that `run_plot()`
-(`call_plot.c`) calls by kind and type, and the R drawing function's first lines
-replaced as `plot_mieco_ord()`'s are. Do them in the table's order: each adds what a later
-one needs.
+**Corrected after families 2 to 4** (above, "What the recipe got wrong"). A family is one file, `src/core/plot_<family>.c`:
+a maker for each plot, `void make(x, k, chart)`, and a table of them at its end, which
+`call_plot.c` lists. Nothing in R changes. Do them in the table's order: each adds what a later one needs.
 
 1. **Read** the R function and list its marks, its high-level call, and what it
    measures. Everything it says (titles, notes) is ported with it.
-2. **Plan, then draw.** One function works out all that doesn't depend on the
-   device (`make_plan()`), so that errors and warnings come first and once; another
-   draws it (`draw_plan()`), which `fig_panels()` calls four times for each panel (thrice to measure):
+2. **Describe, then draw.** The maker works out all that doesn't depend on the device and fills in the chart
+   (`fig_chart_t`), so that errors and warnings come first and once. What depends on the window is an item with a function
+   (`fig_paint()`), which is called four times for each panel (thrice to measure):
 
    | The R code has | Write |
    |:--|:--|
    | `list(...)`, `plot_arg()` | `fig_args_read()`; what is the plot's own, its own reader |
-   | `plot_do(fun, ..., frame = TRUE)` | `fig_frame()`; `fig_window()`; the marks of `fun`; `fig_axes()`; `fig_annotate()` |
-   | `xcat = list(at, labels)` | `fig_cats_t` for `fig_frame()` |
-   | `points()`, `segments()`, `polygon()`, `text()`, ... | `fig_mark(f, "points", role, FIG_DATA, 1, "x", ..., NULL)` |
+   | `plot_do(fun, ...)`, its limits and texts | the chart's fields; `framed` for `frame = TRUE` |
+   | `xcat = list(at, labels)` | `c->xcat` |
+   | `points()`, `segments()`, `polygon()`, `text()`, ... | `fig_points()` with the user's style, `fig_dots()`, `fig_line_of()`, `fig_band()`, `fig_beside()`, or `fig_add(c, 0, "points", role, 1, "x", ..., NULL)` |
+   | `abline()`, `type = "b"`, `axis(1, at = )`, `plot_axis()` | `fig_hline()`, `fig_joined()`, `fig_axis_at()`, `fig_axis_names()` |
+   | `x$column`, `attr(x, "...")` | `pl_numbers()`, `pl_strings()`, `pl_need()`: an error when it isn't there |
+   | `panel_is_one()`, `panel_keys()`, `panel_places()`, `panel_note()`, `panel_above()` | `k->one`, `pl_keys()`, `pl_places()`, `c->note`, `c->room` |
    | `plot_label()`, `plot_spread_labels()` | `fig_label()`; `fig_place()` and `fig_draw_placed()` |
-   | `plot_legend_spec()`, `plot_legend_outside()` | `fig_legend_layout()` before the frame, `fig_legend_draw()` last |
+   | `plot_legend_spec()` | `pl_legend()`, and the keys' shapes and dashes in `c->legend` |
    | `plot_fx(v)`, `grconvertX(v, 'user', 'inches')` | `FIG_INCHES`, or `fig_ux()`; `fig_x()` |
    | `plot_text_w()`, `plot_line_h()`, `plot_fit_text()` | `fig_width()`, `fig_line()`, `fig_wrap()` |
    | `plot_palette()`, `gradient_colors()` | `fig_palette()`, `fig_gradient()` |
-   | `panel_shows_p()`, `panel_text()` | `f->seen->seen_p`; done by `fig_frame()` |
-   | a `split` result | `fig_panels()`, with a plan per level |
+   | `panel_shows_p()` | `c->shows_p` |
+   | a `split` result | nothing; levels that are groups of one plot, or one curve each: a function of its own (`pl_plain()`) |
 
 3. **A figure whose parts divide the page** (`layout()`): several `fig_new()` with
    cells of their own, `fig_panel()` for each, `fig_figure()` for all. No `layout()` in R.
-4. **R:** `core_draws()` gets the kind; the drawing function calls `core_plot()` first. Nothing in the
-   replay changes unless there is a new type of mark.
-5. **Tests:** copy the two `test-core_plots.r`: `agree(name, function () plot(...))` over the
-   family's probes (`tests/full/schema_probes.r` has a result of every kind), sizes, arguments
-   and splits. Expect 0.01 points; look at each difference in the PDF's text
-   (`stream_marks()`), not at pictures. Then one figure in `test_core.c` by its digest, and one in
-   `python/tests/test_plots.py`'s `figures()`.
+4. **R:** nothing. The replay changes only for a new type of mark. Tests that read R's display list by colour
+   (`'grey30'`), by line type or by a function's arguments need a change.
+5. **Tests:** `test-core_charts.r` of both tiers takes a new plot by itself, from `schema_probes.r`; add results with more groups and
+   levels to `PLOT_MORE` (`tests/full/plot_results.r`). Expect 0.01 points; look at each difference in the PDF's text
+   (`stream_marks()`), not at pictures. **Take a column, an attribute or an element out of every result** and plot it: 12,000 such
+   calls found 42 ways to crash R, all closed (`pl_need()`). Then one row in `test_charts()` of `test_core.c`, and one figure in
+   `python/tests/test_plots.py`'s `others()`.
 6. **Take the old code out** when the owner has looked, with the marks that it drew
    kept first (`pdf_marks()` of the validation tier's figures, as `.rds`).
 
 | Order | Family | Needs, beyond what is there | C, about |
 |--:|:--|:--|--:|
-| 1 | Other scatters: volcano, MA, occurrence, alpha against a number, distance decay, dispersion, `envfit` | logarithmic axes (window, ticks 1-2-5, `x_log`, `y_log` in the panel, both replays); legend keys of lines and boxes; `add`; contour lines for `ord_surface` (marching squares) | 900 lines |
-| 2 | Curves: rarefaction, accumulation, Hill, GAM, power, ROC, PR, correlograms | square-root axes; bands (polygons); in `fig_panels()`, `places` and `keys` (one colour for a group in every panel) | 900 |
-| 3 | Boxes and strips | the five numbers of a box (`stats.h` has quantiles; the hinges are R's `fivenum()`), brackets and letters, and room above the data in inches (`panel_above()`, `panel_ylim()`) | 700 |
+| done | Other scatters: volcano, MA, occurrence, alpha against a number, distance decay, dispersion, `envfit` | logarithmic axes (window, ticks 1-2-5, `x_log`, `y_log` in the panel, both replays); legend keys of lines and boxes; `add`; contour lines for `ord_surface` (marching squares) | 900 lines |
+| done | Curves: rarefaction, accumulation, Hill, GAM, power, ROC, PR, correlograms | square-root axes; bands (polygons); in `fig_panels()`, `places` and `keys` (one colour for a group in every panel) | 900 |
+| done | Boxes and strips | the five numbers of a box (`stats.h` has quantiles; the hinges are R's `fivenum()`), brackets and letters, and room above the data in inches (`panel_above()`, `panel_ylim()`) | 700 |
 | 4 | Bars, and histograms | an axis that ends at its limits (`panel_exact()`); bars with error bars, stacked, by group with brackets under the axis (`composition_barplot.c` has the layout); the breaks of a histogram | 800 |
 | 5 | Dot charts, forests, ranks, signatures | category labels on the y axis, with headings (`ycat` of `plot_frame()`, `fig_fit_rows()` is there) | 700 |
 | 6 | Heat maps, with dendrograms, tracks and keys | a mark `image` (a matrix of colours in a rectangle: `rasterImage()`, `imshow()`, one `<image>` or rectangles); the segments of a dendrogram (`hclust.c` has the tree); a colour key; margins of its own | 1,300 |
 | 7 | Trees | text turned by an angle for each label (`angle` as a vector); `plot_tree.c` has the layout | 800 |
 | 8 | Diagrams: Venn, Euler, UpSet, circos, networks, ternary, balances | nothing new; the layouts are in C or a page of trigonometry each | 1,500 |
 
-One worker can take a row; rows 1 to 3 touch `figure_frame.c` and `figure_panels.c` and are better
-done one after another, 4 to 8 in parallel after them.
+One worker can take a row; 4 to 8 in parallel.
 
 
 ## Open decisions, each with a recommendation

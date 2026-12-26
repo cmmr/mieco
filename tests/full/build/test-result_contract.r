@@ -555,7 +555,7 @@ local({
   net <- assoc_network(s, threshold = 0.3)
   rb  <- assoc_network_robustness(net, rc_rare[, 1:20], n_draws = 5, seed = 1)
   p   <- rc_png(plot(rb))
-  expect_true(length(rc_calls_with(p$dl, '^Robustness')) >= 1L)
+  expect_true(any(grepl('^Robustness', rc_strings(p$dl))))
   f   <- core_figure(rb, 'curve', list(), list(width = 9, height = 4))
   at  <- Filter(function (m) m$role == 'title', f$marks)[[1]]$x
   expect_equal(at, f$panels[[1]]$margins[[2]])
