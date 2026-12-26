@@ -254,18 +254,18 @@ mieco's `rarefy(seed = 1)` and gave the result to vegan and `lm()`:
 ```{r alpha-exact}
 ref_exact <- read.table(header = TRUE, text = '
 metric   covariate   estimate      se
-Observed (Intercept) 22.28021980   0.6209054
-Observed groupG2      0.35393933   0.8328704
-Observed groupG3     -0.07815832   0.7692001
-Observed groupG4     -0.91741590   0.9650087
-Observed abx_useyes  -0.99875129   0.6058024
-Shannon  (Intercept)  1.21783076   0.03209978
-Shannon  groupG2      0.02362975   0.04305801
-Shannon  groupG3     -0.02041121   0.03976637
-Shannon  groupG4     -0.02982273   0.04988934
-Shannon  abx_useyes   0.02170464   0.03131898
+Observed (Intercept) 22.4651906    0.6140886
+Observed groupG2      0.2138316    0.8237265
+Observed groupG3     -0.2946729    0.7607552
+Observed groupG4     -1.1768311    0.9544141
+Observed abx_useyes  -1.0689030    0.5991515
+Shannon  (Intercept)  1.21757985   0.03227706
+Shannon  groupG2      0.02576831   0.04329582
+Shannon  groupG3     -0.01847711   0.03998600
+Shannon  groupG4     -0.03001502   0.05016489
+Shannon  abx_useyes   0.02165298   0.03149195
 ')
-ref_sums <- c(Observed = 4694, Shannon = 263.977781589905)   # vegan: specnumber(), diversity()
+ref_sums <- c(Observed = 4695, Shannon = 264.166347300662)   # vegan: specnumber(), diversity()
 cbind(reference = ref_sums, mieco = colSums(adiv[, 1:2]))
 k <- match(paste(ref_exact$metric, ref_exact$covariate), paste(alm$metric, alm$covariate))
 max(abs(alm$estimate[k] - ref_exact$estimate) / abs(ref_exact$estimate))
@@ -323,17 +323,17 @@ iteration run until it no longer changes (`em.eps = -1e10, em.iter =
 ```{r clme-exact}
 clme_ref <- data.frame(
   metric = c('Observed', 'Shannon'),
-  G1  = c(22.450521176724, 1.22920044923), G2 = c(22.450521176724, 1.22920044923),
-  G3  = c(22.204040446273, 1.19755167680), G4 = c(21.365373083359, 1.18817955787),
-  lrt = c(0.960362020156, 3.26553764458e-06) )
+  G1  = c(22.5680778050, 1.2299785195792), G2 = c(22.5680778050, 1.2299785195792),
+  G3  = c(22.1717133383, 1.1992468112441), G4 = c(21.2899117343, 1.1877518710531),
+  lrt = c(1.24883540412, 3.47929685958e-06) )
 clme_est  <- matrix(attr(down, 'means')$estimate, 2, byrow = TRUE)
 clme_diff <- c(means     = max(abs(clme_est / as.matrix(clme_ref[, 2:5]) - 1)),
                statistic = max(abs(down$lrt / clme_ref$lrt - 1)))
 clme_diff
 ```
 
-With its default settings CLME stops a little earlier (richness 22.449,
-22.449, 22.202 and 21.363): its stopping rule counts the change of a
+With its default settings CLME stops a little earlier (richness 22.567,
+22.567, 22.171 and 21.288): its stopping rule counts the change of a
 negative coefficient, here that of antibiotic use, as negative.
 
 A remark on the statistic: CLME's default does not hold its false positive
@@ -396,20 +396,20 @@ on mieco's subsample:
 ```{r beta-exact}
 ref_beta <- read.table(header = TRUE, text = '
 test     F             R2
-overall  1.6286110319  0.0225272118
-G1-G2    0.5168011908  0.0048067017
-G1-G3    2.6273587647  0.0199605826
-G1-G4    2.4669956122  0.0272695649
+overall  1.6371755872  0.0226429957
+G1-G2    0.5038119317  0.0046864564
+G1-G3    2.6256261013  0.0199476818
+G1-G4    2.4112169444  0.0266694446
 ')
-ref_prop <- c(68.1441865413, 8.0350968233, 5.6450581792)   # ape::pcoa, %
+ref_prop <- c(68.0784547177, 8.0970574154, 5.6927795428)   # ape::pcoa, %
 mieco_beta <- rbind(overall = pm$table['Model', c('F', 'R2')],
                     pw[c('G1-G2', 'G1-G3', 'G1-G4'), c('F', 'R2')])
 cbind(ref_beta, mieco_F = mieco_beta$F, mieco_R2 = mieco_beta$R2)
 rbind(reference = ref_prop, mieco = 100 * attr(ord, 'prop')[1:3])
 ```
 
-The reference script's permutation p-values on this subsample were 0.115
-overall and 0.632, 0.076 and 0.068 for the three pairs; mieco's, with its
+The reference script's permutation p-values on this subsample were 0.113
+overall and 0.643, 0.074 and 0.073 for the three pairs; mieco's, with its
 own permutations, are `r pm$table['Model', 'Pr(>F)']` and
 `r paste(pw[c('G1-G2', 'G1-G3', 'G1-G4'), 'p_value'], collapse = ', ')`.
 

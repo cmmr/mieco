@@ -72,38 +72,39 @@ g4 0.088 0.117 0.907
 BH q, G1 vs G2, G3, G4: 0.657 0.132 0.132 
 
 ==== Same rarefied table as the article (mieco::rarefy, seed 1) ====
+(This part was run again on 2026-12-26, on the table that mieco has drawn since its random streams changed:
+vegan 2.7.8, ape 5.8.1 and CLME 2.0-13 on R 4.3.3.)
 rarefied: 218 samples
 n = 216 
 Observed (first 6): 25 20 24 16 25 24 
-Shannon  (first 6): 1.147488144406 1.212267904494 1.376891246591 0.951492215226 1.521359227570 1.271414103599 
-sum Observed: 4694  sum Shannon: 263.977781589905 
+Shannon  (first 6): 1.135335072908 1.225732908828 1.389119947097 0.950222733984 1.526930535571 1.281733712878 
+sum Observed: 4695  sum Shannon: 264.166347300662 
 
 Observed: estimate, std. error, p (lm)
-               Estimate Std. Error     Pr(>|t|)
-(Intercept) 22.28021980  0.6209054 8.875914e-92
-gG2          0.35393933  0.8328704 6.712965e-01
-gG3         -0.07815832  0.7692001 9.191628e-01
-gG4         -0.91741590  0.9650087 3.428538e-01
-abxyes      -0.99875129  0.6058024 1.007091e-01
+              Estimate Std. Error     Pr(>|t|)
+(Intercept) 22.4651906  0.6140886 2.647503e-93
+gG2          0.2138316  0.8237265 7.954327e-01
+gG3         -0.2946729  0.7607552 6.988930e-01
+gG4         -1.1768311  0.9544141 2.189327e-01
+abxyes      -1.0689030  0.5991515 7.585616e-02
 
 Shannon: estimate, std. error, p (lm)
                Estimate Std. Error     Pr(>|t|)
-(Intercept)  1.21783076 0.03209978 3.356589e-96
-gG2          0.02362975 0.04305801 5.837308e-01
-gG3         -0.02041121 0.03976637 6.082937e-01
-gG4         -0.02982273 0.04988934 5.506294e-01
-abxyes       0.02170464 0.03131898 4.890597e-01
-(The next four lines were added 2026-12-22: the script's CLME block on the same table, CLME 2.0-13 on R 4.6.2.)
-Observed CLME decreasing, default : theta 22.449071587418 22.449071587418 22.202061474979 21.362803892556 -1.000712443263  statistic 0.962210815114
-Observed CLME decreasing, converged : theta 22.450521176724 22.450521176724 22.204040446273 21.365373083359 -1.002605079584  statistic 0.960362020156
-Shannon CLME decreasing, default : theta 1.22915292066 1.22915292066 1.19748679106 1.18809532024 0.0215737141750  statistic 3.27124253847e-06
-Shannon CLME decreasing, converged : theta 1.22920044923 1.22920044923 1.19755167680 1.18817955787 0.0214473577297  statistic 3.26553764458e-06
+(Intercept)  1.21757985 0.03227706 9.605859e-96
+gG2          0.02576831 0.04329582 5.523687e-01
+gG3         -0.01847711 0.03998600 6.444932e-01
+gG4         -0.03001502 0.05016489 5.502632e-01
+abxyes       0.02165298 0.03149195 4.924776e-01
+Observed CLME decreasing, default : theta 22.56720203905 22.56720203905 22.17051774744 21.28835956367 -1.07008780599  statistic 1.25010773601 
+Observed CLME decreasing, converged : theta 22.5680778050 22.5680778050 22.1717133383 21.2899117343 -1.0712312378  statistic 1.24883540412 
+Shannon CLME decreasing, default : theta 1.2299266895333 1.2299266895333 1.1991760531525 1.1876600096710 0.0215101969218  statistic 3.48581227916e-06 
+Shannon CLME decreasing, converged : theta 1.2299785195792 1.2299785195792 1.1992468112441 1.1877518710531 0.0213724048487  statistic 3.47929685958e-06 
 
-ape::pcoa relative eigenvalues (%): 68.1441865413 8.0350968233 5.6450581792 
-adonis2, all four groups: F = 1.6286110319  R2 = 0.0225272118  p = 0.115 
-adonis2 G1 vs G2: F = 0.5168011908  R2 = 0.0048067017  p = 0.632
-adonis2 G1 vs G3: F = 2.6273587647  R2 = 0.0199605826  p = 0.076
-adonis2 G1 vs G4: F = 2.4669956122  R2 = 0.0272695649  p = 0.068
+ape::pcoa relative eigenvalues (%): 68.0784547177 8.0970574154 5.6927795428 
+adonis2, all four groups: F = 1.6371755872  R2 = 0.0226429957  p = 0.113 
+adonis2 G1 vs G2: F = 0.5038119317  R2 = 0.0046864564  p = 0.643
+adonis2 G1 vs G3: F = 2.6256261013  R2 = 0.0199476818  p = 0.074
+adonis2 G1 vs G4: F = 2.4112169444  R2 = 0.0266694446  p = 0.073
 
 ==== ANCOM-BC2, HIV status, the authors' call (tax_level = "Species") ====
 time: 5.247906 mins 

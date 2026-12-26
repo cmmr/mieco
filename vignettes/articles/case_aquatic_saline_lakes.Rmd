@@ -214,8 +214,8 @@ fit <- envfit(ord, env_vars, permutations = 1000, seed = 1)
 The warning matters: with `na.rm = TRUE`, both vegan and mieco drop a sample
 that lacks *any* of the 16 variables, and TOC and DOC are missing for most
 samples. The published vectors therefore rest on 58 of the 375 samples. On
-those 58, the sampling depth is the same for every sample, so its r² is 0;
-vegan reports p = 1 for it, mieco reports no p-value (`NA`).
+those 58, the sampling depth is the same for every sample, which can't be
+fitted: mieco leaves it out, and says so; vegan reports r² = 0 and p = 1.
 
 ```{r envfit-table, echo = FALSE}
 # vegan 2.7.8 envfit() on its own metaMDS ordination (reference_output.txt)
@@ -225,7 +225,7 @@ ref_fit <- data.frame(
   p  = c(0.000999001, 0.000999001, 0.000999001, 0.006993007, 0.004995005, 0.001998002,
          0.001998002, 0.000999001, 0.000999001, 0.001998002, 1, 0.004995005,
          0.357642358, 0.813186813, 0.000999001, 0.010989011),
-  row.names = names(env_vars))
+  row.names = names(env_vars))[rownames(fit), ]
 # Variables drawn in the paper's Fig. 2B as significant (p < 0.05); TOC was
 # fitted but left off the figure because it overlaps DOC.
 published_sig <- c('Salinity', 'pH', 'Na', 'K', 'Ca', 'Mg', 'Cl', 'SO4', 'HCO3_CO3',
@@ -260,7 +260,7 @@ ref_fit_pc <- c(Salinity = 0.2349948189, pH = 0.2822583218, Na = 0.4293108953,
   SO4 = 0.3866926841, HCO3_CO3 = 0.4760013790, Depth = 0.2572696606,
   SamplingDepth = 0, Temperature = 0.3430848916, DO = 0.0218605234,
   Chl.a = 0.0540405563, TOC = 0.1391738213, DOC = 0.0329090209)
-max(abs(fit_pc$r2 - ref_fit_pc))
+max(abs(fit_pc$r2 - ref_fit_pc[rownames(fit_pc)]))
 ```
 
 The r² values agree with vegan to the 10 digits printed.
@@ -803,7 +803,7 @@ from the reference implementations.
 tol <- 1e-9
 
 # envfit r2 on PCoA axes 1-2 (vegan::envfit)
-stopifnot(all.equal(unname(fit_pc$r2), unname(ref_fit_pc), tolerance = tol))
+stopifnot(all.equal(unname(fit_pc$r2), unname(ref_fit_pc[rownames(fit_pc)]), tolerance = tol))
 
 # Salinity surface on PCoA axes 1-2 (vegan::ordisurf, printed to 10 decimals)
 stopifnot(all.equal(mieco_surf_pc, ref_surf_pc, tolerance = tol))
