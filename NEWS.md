@@ -4836,3 +4836,6 @@
   metadata doesn't have: the message names the column, where it said that `data` is not given.
 * `mieco_schema()`: `q` of `alpha_div()` is used by `renyi`, `tsallis` and `hill_phylo` too, not
   by `hill` alone; and `write_biom()` says which values its table may hold.
+* Distances given as a table of counts (`plsda(d, groups, split = )`) are the square matrix that
+  they are at every level of a split too, with the same columns: only the rows are the level's
+  samples. R took the level's columns alone; the command-line program and a call with `as.matrix(d)` didn't.

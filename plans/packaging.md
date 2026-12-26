@@ -222,20 +222,25 @@ q2-sample-classifier, q2-boots, q2-perc-norm), and which actions of QIIME 2 do t
 3. PyPI: `q2-mieco` is free; `uv build q2 && uvx twine upload q2/dist/*`. It can't name QIIME 2 as a dependency, which isn't there.
 
 
-## What was run (2026-12-26, Linux x86-64 alone)
+## What was run (2026-12-26)
+
+Here, on Linux x86-64:
 
 | | |
 |:--|:--|
-| Python | sdist (5.5 MB), the wheel from it (6.8 MB), and `python/tests` from the installed wheel: Python 3.9 and 3.14, 2,392 passed, 1 skipped; without pandas and SciPy, 745 passed, 1,642 skipped. `auditwheel` keeps the program in the wheel, abi3audit is content |
+| Python | sdist (5.5 MB), the wheel from it (6.8 MB), and `python/tests` from the installed wheel, Python 3.9 and 3.14, with and without pandas and SciPy. `auditwheel` keeps the program in the wheel, abi3audit is content |
 | Types, reference | mypy on `python/tests/typing_sample.py`: no issues; `python/docs/make.py`: 12 pages |
-| Conda | conda-build 26.11 with conda-forge's pins and Python 3.12: both packages built and tested (the program's commands; `python-mieco`: 2,390 passed, 3 skipped), then installed together. bioconda-utils' own linter (its master of today, but for the part that is conda-smithy's): "All checks OK" |
-| Galaxy | planemo 0.75.48. `planemo lint`: 187 tools without an error; one warning, `valencia` has no test. `planemo test` in Galaxy 26.0, with the program on the path in place of bioconda's: every tool but `valencia`, 190 tests, all passed (one after a mend of the test itself) |
-| nf-core | nf-core/tools 4.2.2, Nextflow 26.10.9, nf-test 0.9.5. `modules lint mieco/permanova`: 62 passed, 1 failed, which is that bioconda hasn't the package. nf-test, the worked module and twelve others (`pcoa`, `ancombc`, `alphadiv`, `betadiv`, `alphawilcoxon`, `dawilcoxon`, `varpart`, `firstdifferences`, `assocnetwork`, `rootmidpoint`, `diablo`, `rarefy`): all passed, run before the underscores were taken out of their names but for `rootmidpoint`, which was run again after; of ten modules linted, that one failure each, and a missing snapshot where the test had not been run yet |
-| QIIME 2 | 2026.10, tiny distribution (the framework is called rachis there; `qiime2` still imports it): 138 tests passed, 2 skipped: every action runs on the example study but `valencia` and `decontam_not`; README's commands with `qiime` itself |
+| Conda | conda-build with conda-forge's pins and Python 3.12: the one package built (6.2 MB) and its tests passed (the program's commands; the Python package's, 2,507 passed, 2 skipped), then installed into a new environment, the program and `import mieco` both. bioconda-utils 6.1.1, `lint`: "All checks OK" |
+| Galaxy | planemo. `planemo lint`: 192 tools without an error; one warning, `valencia` has no test. `planemo shed_build` makes 193 repositories. `planemo test` in Galaxy 26.0 of the 187 tools there were then, with the program on the path in place of bioconda's: all passed. Not `shed_lint`: the Tool Shed couldn't be reached from here |
+| nf-core | Nextflow 26.10.9, nf-test 0.9.5: @NFT@. nf-core/tools 4.2.2, `modules lint` of a few: one failure each, which is that bioconda hasn't the package |
+| QIIME 2 | 2026.10, tiny distribution, with the conda package above: 151 tests passed, 2 skipped: every action runs on the example study but `valencia` and `decontam_not`; the new type is saved, read, exported, imported, shown as metadata, and made a `FeatureData[Differential]` with `qiime` itself |
 
-**Not run:** macOS, Windows and aarch64, for anything; the workflows `conda.yaml` and `wrappers.yaml`, nor `python.yaml` as changed
-(actionlint finds nothing in them); containers (there are none before bioconda has the package); older QIIME 2 releases; the
-amplicon distribution, whose q2-diversity could be compared action by action.
+On GitHub (runs of 1a5a7519 and b4daed50): wheels for Linux (x86-64, aarch64), macOS (both) and Windows are built and pass their tests;
+the recipe with its two packages of then was built and tested on Linux (both) and macOS on Intel; the Galaxy tools, `permanova` of nf-core and the
+QIIME 2 plugin passed. macOS on arm64 for conda was never run: no runner was free ("The job was not acquired by Runner").
+
+**Not run:** the workflows as changed since (one conda package, eight nf-core modules); containers (there are none before bioconda has
+the package); older QIIME 2 releases; the amplicon distribution, whose q2-diversity could be compared action by action.
 
 
 ## Decisions for the owner
