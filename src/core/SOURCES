@@ -28,6 +28,7 @@ call_dist_tests.c
 call_letters.c
 call_lm.c
 call_log_ratio.c
+call_longitudinal.c
 call_mantel.c
 call_mirkat.c
 call_network.c

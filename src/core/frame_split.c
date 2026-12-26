@@ -175,11 +175,12 @@ const char *mi_split_why (const char *msg, const mi_node *labels, const mi_node 
 // What a row of SPLIT_FNS that says `more` adds to the main table: the column
 // `add`, the field `of` of the level's result.
 typedef struct { const char *fn, *add, *of; } extra_t;
-static const extra_t EXTRAS[] = { { "permanova", "r_squared", "r2" }, { "mrpp", "a", "A" }, { NULL, NULL, NULL } };
+static const extra_t EXTRAS[] = { { "permanova", "r_squared", "r2" }, { "mrpp", "a", "A" }, { "dysbiosis_score", "cutoff", "cutoff" }, { NULL, NULL, NULL } };
 
 typedef struct {
   mi_frame_t          *f;
   const mi_split_fn_t *spec;
+  int                  margin;   // Of an input `x` that is a table, or 0.
   const char *const   *vars;     // The per-sample arguments, without `split`,
   const char *const   *with;     // and with it.
   const extra_t       *extra;    // Its row of EXTRAS, or NULL.
@@ -314,7 +315,7 @@ MI_NORET static void no_table (void) {
 static int split_values (const split_t *s, mi_factor_t *g) {
   const char  *input = s->spec->input, *ref = mi_text("`%s`", input);
   mi_samples_t xs;
-  if (!mi_samples_read(s->f, mi_frame_value(s->f, input), input, 0, &xs)) {
+  if (!mi_samples_read(s->f, mi_frame_value(s->f, input), input, s->margin, &xs)) {
     mi_table_t t;
     mi_table_read(mi_frame_value(s->f, input), &t);
     if (strcmp(input, "counts") == 0 && t.form == MI_TABLE_NONE) no_table();
@@ -720,7 +721,7 @@ static const mi_node *part_of (split_t *s, const mi_node *fit, const char *part)
   s->made[s->n_made].fit  = fit;
   s->made[s->n_made].part = part;
   const mi_node *tb = mi_result_table(fit, part);
-  if (tb && s->extra && strcmp(part, s->spec->main) == 0) {   // Its own column, after the statistic.
+  if (tb && s->extra && strcmp(part, s->spec->main) == 0 && !mi_node_get(tb, s->extra->add)) {   // Its own column, after the statistic.
     mi_node *out = mi_df_new(mi_df_rows(tb));
     for (size_t c = 0; c < tb->n; c++) {
       const char *nm = mi_data_name(tb, (int) c);
@@ -1110,9 +1111,9 @@ mi_node *mi_split_run (mi_frame_t *f) {
   s.f = f;
   for (int k = 0; MI_SPLIT_FNS[k].fn; k++) if (strcmp(MI_SPLIT_FNS[k].fn, f->fn) == 0) s.spec = &MI_SPLIT_FNS[k];
   // (Functions whose result is a data frame, their own table.)
-  static const char *const MAIN[] = { "tests", "power", "scores", "test", "arrows", "classes", "fits", "samples", NULL };
+  static const char *const MAIN[] = { "tests", "power", "scores", "test", "arrows", "classes", "fits", "samples", "differences", "means", NULL };
   // (What of the rest of its row is known here; `more` is a row of EXTRAS.)
-  static const char *const MORE[] = { "refuse", "makes", "follows", "rows", "own", "adjusts", "floor", NULL };
+  static const char *const MORE[] = { "refuse", "makes", "follows", "rows", "own", "adjusts", "floor", "input", "na_ok", "table_x", NULL };
   int known = s.spec && in_words(MAIN, s.spec->main);
   for (int k = 0; EXTRAS[k].fn; k++) if (strcmp(EXTRAS[k].fn, f->fn) == 0) s.extra = &EXTRAS[k];
   for (int k = 0; known && mi_word(s.spec->more, k); k++) {
@@ -1121,6 +1122,12 @@ mi_node *mi_split_run (mi_frame_t *f) {
   }
   if (!known)
     mi_not_native("split", "mieco's core can't split `%s()` yet: run it on the samples of each level, or use R's mieco.", f->fn);
+  mi_split_fn_t spec = *s.spec;
+  s.spec = &spec;
+  if (!spec.input) {   // (split_x_input(): `x` can name a column of `data`, whose rows are then the samples.)
+    const mi_node *v = mi_frame_value(f, "x"), *data = mi_frame_value(f, "data");
+    spec.input = v && v->type == MI_T_STRING && v->n == 1 && data->type != MI_T_NULL ? "data" : "x";
+  }
   const char    *input = s.spec->input;
   const mi_node *x     = mi_frame_value(f, input), *split = mi_frame_value(f, "split");
   // (R's binding has evaluated a formula's left side, if anyone can.)
@@ -1146,14 +1153,17 @@ mi_node *mi_split_run (mi_frame_t *f) {
   }
   s.vars = words(s.spec->vars, NULL, input);
   s.with = words(vars, "split", input);
-  const char *const inputs[] = { input, NULL };
+  const char *const inputs[] = { input, NULL }, *const alone[] = { "split", NULL };
   const char *kept = NULL;
+  double      side;
+  // (An `x` that is a table may have its samples in columns.)
+  if (more_has(&s, "table_x") && strcmp(input, "x") == 0 && !(mi_is_atomic(x) && !mi_node_attr(x, "dim")) && mi_one_number(mi_frame_value(f, "margin"), &side)) s.margin = (int) side;
   int         read = 1;
   if (split) {
     split_check(&s);
     s.named = split_values(&s, &s.before);
-    kept    = mi_na_rule(f, inputs, s.with, 0);
-    read    = mi_sample_scan(f, inputs, s.with, 0, &s.scan);
+    kept    = mi_na_rule(f, inputs, more_has(&s, "na_ok") ? alone : s.with, s.margin);   // (These may all be missing.)
+    read    = mi_sample_scan(f, inputs, s.with, s.margin, &s.scan);
     split_values(&s, &s.levels);
   }
   else follow(&s, x);

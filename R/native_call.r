@@ -57,7 +57,8 @@ native_call <- function (fn, ...) {
   if (fn == 'coinertia') for (nm in intersect(c('x', 'y'), names(args)))
     if (!is.atomic(args[[nm]]) && !is.data.frame(args[[nm]])) args[nm] <- list(native_counts(args[[nm]]) %||% args[[nm]])
   # (Of these a vector is one variable, and a data frame has columns that they check.)
-  tables <- list(cross_assoc = c('x', 'y'), halla = c('x', 'y'), secom_pearson = 'bias_counts', secom_spearman = 'bias_counts', secom_dcor = 'bias_counts')[[fn]]
+  tables <- list(cross_assoc = c('x', 'y'), halla = c('x', 'y'), secom_pearson = 'bias_counts', secom_spearman = 'bias_counts', secom_dcor = 'bias_counts',
+                 first_differences = if (!is.atomic(args[['x']]) || !is.null(dim(args[['x']]))) 'x')[[fn]]
   for (nm in intersect(tables, names(args))) if (nm != 'y' || inherits(args$y, c('rbiom', 'phyloseq', 'SummarizedExperiment', 'Matrix', 'simple_triplet_matrix')))
     args[nm] <- list(native_table(args[[nm]]))
   if (!is.null(left)) {

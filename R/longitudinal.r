@@ -991,7 +991,8 @@ long_x <- function (x, data, margin = 1L, norm = 'none', pseudocount = 'auto', t
   }
 
   # A vector, one value per sample.
-  if (is.atomic(x) && is.null(dim(x))) {
+  # (NULL is no vector in R 4.4 and later: the same error in each.)
+  if (is.null(x) || is.atomic(x) && is.null(dim(x))) {
     if (!is.numeric(x) || is.factor(x))
       stop_input(
         '`x` must be a numeric vector with one value per sample',
@@ -1197,7 +1198,7 @@ long_vol_cells <- function (ys, st, grp, n_bootstraps, seed, alpha, stream_hi = 
   pos  <- c(0L, cumsum(cnt))
 
   mean_v <- vapply(seq_along(cnt), function (k) {
-    if (cnt[[k]] == 0) NA_real_ else sum(vals[seq_len(cnt[[k]]) + pos[[k]]]) / cnt[[k]]
+    if (cnt[[k]] == 0) NA_real_ else core_sum(vals[seq_len(cnt[[k]]) + pos[[k]]]) / cnt[[k]]
   }, numeric(1))
 
   args <- c(n_bootstraps, seed, stream_hi)
@@ -1215,8 +1216,8 @@ long_vol_cells <- function (ys, st, grp, n_bootstraps, seed, alpha, stream_hi = 
   global <- t(vapply(seq_len(ncol(ys)), function (j) {
     yy <- ys[, j]
     yy <- as.double(yy[!is.na(yy)])
-    gm <- if (length(yy)) sum(yy) / length(yy) else NA_real_
-    gs <- if (length(yy) > 1) sqrt(sum((yy - gm)^2) / (length(yy) - 1)) else if (length(yy)) 0 else NA_real_
+    gm <- if (length(yy)) core_sum(yy) / length(yy) else NA_real_
+    gs <- if (length(yy) > 1) sqrt(core_sum((yy - gm)^2) / (length(yy) - 1)) else if (length(yy)) 0 else NA_real_
     c(mean = gm, sd = gs,
       lower_3sd = gm - 3 * gs, lower_2sd = gm - 2 * gs,
       upper_2sd = gm + 2 * gs, upper_3sd = gm + 3 * gs )

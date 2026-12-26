@@ -3488,6 +3488,17 @@ static void test_associations (void) {
     { "", "assoc_network_vulnerability", "net=@nt2;lengths=distance", 20, 171.13796788611768 },
     { "", "assoc_cohesion", "counts=$W;n_draws=5;split=batch;data=$M", 330, 3687.123461162108 },
     { "", "assoc_cohesion", "counts=$W;x=@sp;null_model=row_shuffle", 99, 1345.7767896585992 },
+    { "", "first_differences", "x=$W;subjects=subject;states=day;data=$M;norm=clr;baseline=1", 217, 891.95412491074808 },
+    { "", "first_differences", "x=$W;subjects=batch;states=day;data=$M;replicates=random;seed=5", 72, 2733 },
+    { "", "first_differences", "x=ph;subjects=subject;states=day;data=$M;split=batch", 195, 2353.25 },
+    { "dm", "bray", "counts=$W", 279, 626.39239727384211 },
+    { "", "first_distances", "dm=@dm;subjects=subject;states=day;data=$M", 72, 1072.6877549783094 },
+    { "", "volatility", "x=ph;subjects=subject;states=day;groups=batch;data=$M;n_bootstraps=20", 160, 2692.3599485402519 },
+    { "", "volatility", "x=age;subjects=subject;states=day;data=$M;n_bootstraps=20;split=batch", 403, 16246.458526918672 },
+    { "", "nmit", "counts=$W;subjects=subject;data=$M;clust=average", 24, 411.6087015908484 },
+    { "", "nmit", "counts=$W;subjects=subject;data=$M;method=pearson;matrix_norm=nuclear;norm=none", 18, 789.72594514365517 },
+    { "", "dysbiosis_score", "dm=@dm;groups=site;control=gut;data=$M;subjects=subject", 50, 55.998595470864466 },
+    { "", "dysbiosis_score", "dm=@dm;groups=site;control=gut;data=$M;split=batch;average=mean", 230, 1867.535820014838 },
     { NULL, NULL, NULL, 0, 0 }
   };
   mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };

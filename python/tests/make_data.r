@@ -400,6 +400,20 @@ result('assoc_rmt',             'assoc_rmt', '--x', 'broad.json', '--thresholds'
 result('assoc_rmt-gaussian',    'assoc_rmt', '--x', 'broad.json', '--thresholds', '0', '0.1', '0.2', '0.3', '--unfold', 'gaussian')
 of_values('secom-bias',          'secom_pearson', list(counts = 'wide.tsv', bias_counts = 'other.tsv'), n_splits = 3L)
 
+# Samples of subjects over time, and dysbiosis scores, of the same tables.
+long <- c('--subjects', 'subject', '--states', 'day', '--data', 'wide_meta.tsv')
+result('first_differences',        'first_differences', '--x', 'ph', long)
+result('first_differences-split',  'first_differences', '--x', 'age', long, '--baseline', '1', '--split', 'batch')
+result('wide_dm',                  'bray', '--counts', 'wide.tsv')
+result('first_distances',          'first_distances', '--dm', 'wide_dm.json', long)
+result('first_distances-random',   'first_distances', '--dm', 'wide_dm.json', '--subjects', 'batch', '--states', 'day', '--data', 'wide_meta.tsv', '--replicates', 'random', '--seed', '3')
+result('volatility',               'volatility', '--x', 'ph', long, '--groups', 'batch', '--n_bootstraps', '50')
+result('volatility-split',         'volatility', '--x', 'age', long, '--n_bootstraps', '20', '--split', 'batch')
+wide('nmit',                       'nmit', '--subjects', 'subject', '--data', 'wide_meta.tsv')
+wide('nmit-nuclear',               'nmit', '--subjects', 'subject', '--data', 'wide_meta.tsv', '--method', 'spearman', '--matrix_norm', 'nuclear', '--norm', 'clr', '--clust', 'average')
+result('dysbiosis_score',          'dysbiosis_score', '--dm', 'wide_dm.json', '--groups', 'site', '--control', 'gut', '--data', 'wide_meta.tsv', '--subjects', 'subject')
+result('dysbiosis_score-split',    'dysbiosis_score', '--dm', 'wide_dm.json', '--groups', 'site', '--control', 'gut', '--data', 'wide_meta.tsv', '--average', 'mean', '--split', 'batch')
+
 
 #------------------------------------------------------------------------------
 # What nodes can hold, whether or not a result has it.

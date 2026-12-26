@@ -116,6 +116,7 @@ static const mi_fn_t *const FAMILIES[] = {
   FNS_ASSOC,
   FNS_CROSS,
   FNS_NETWORK,
+  FNS_LONGITUDINAL,
   FNS_FRAME_TEST,
 };
 

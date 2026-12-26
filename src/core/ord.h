@@ -103,5 +103,6 @@ mi_node *mi_test_new(const mi_frame_t *f, const mi_perm_test_t *t);
 // or NULL when it has no such part.
 //======================================================
 const mi_node *mi_result_table(const mi_node *fit, const char *part);
+const mi_node *mi_dysbiosis_table(const mi_node *fit);   // (call_longitudinal.c)
 
 #endif

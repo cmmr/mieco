@@ -894,6 +894,13 @@ const mi_node *mi_result_table (const mi_node *fit, const char *part) {
     return !v ? NULL : mi_node_inherits(v, "data.frame") ? v : id_frame(v, strstr(part, "scores") ? "sample" : "feature");
   }
 
+  if (strcmp(own, "dysbiosis_score") == 0) return strcmp(part, "samples") == 0 ? mi_dysbiosis_table(fit) : NULL;
+  if (strcmp(own, "volatility") == 0 && strcmp(part, "global") == 0) {   // one_row() of a named vector.
+    const mi_node *v = mi_node_get(fit, part), *names = mi_node_attr(v, "names");
+    mi_node       *df = mi_df_new(1);
+    for (size_t k = 0; k < v->n; k++) mi_df_add(df, names->v.s[k], mi_numbers(v->v.d + k, 1, NULL));
+    return df;
+  }
   return strcmp(part, "test") == 0 ? test_row(fit) : dt_table(fit, part);
 }
 

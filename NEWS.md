@@ -463,7 +463,8 @@
     `halla()`, run in mieco's C core by name too, so that Python has them,
     with the results of the R functions. So do the networks of them:
     `assoc_network()`, the `assoc_network_*()` functions, `assoc_cohesion()` and
-    `assoc_rmt()`.
+    `assoc_rmt()`; and `first_differences()`, `first_distances()`,
+    `volatility()`, `nmit()` and `dysbiosis_score()`.
   * `assoc_rmt()` (and `assoc_network(threshold = "rmt")`) counts the spacing of
     two eigenvalues that are equal but for rounding as 0. Where rounding put
     it below 0, the spacing was left out of the chi-square tests, so their

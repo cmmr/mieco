@@ -46,6 +46,7 @@ extern const mi_fn_t FNS_CROSS[];       // call_cross.c
 extern const mi_fn_t FNS_NETWORK[];     // call_network.c
 extern const mi_fn_t FNS_CROSS[];       // call_cross.c
 extern const mi_fn_t FNS_NETWORK[];     // call_network.c
+extern const mi_fn_t FNS_LONGITUDINAL[]; // call_longitudinal.c
 extern const mi_fn_t FNS_FRAME_TEST[];  // frame_test.c: the parts of the frame, for their tests
 
 // The arguments of function `fn`, or NULL.
