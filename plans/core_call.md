@@ -470,7 +470,8 @@ Read "The frame, as built" and this section, `frame.h`, `frame_data.h`, and
    What two files of a family share goes in a file with a header of its own.
 4. **The table of arguments**, in the R function's order: `MI_ARG` (no default),
    `MI_ARG_NULL`, `MI_ARG_LGL`, `_INT`, `_DBL`, `_STR`, `MI_ARG_CHOICES` for
-   `c("a", "b")`, `MI_ARG_SEQ` for `seq(from, to, by)`, `MI_ARG_CPUS`. A test
+   `c("a", "b")`, `MI_ARG_SEQ` for `seq(from, to, by)`, `MI_ARG_FORMULA` for `~ 1`,
+   `MI_ARG_OF_FIRST` for `attr(fit, 'term')`, `MI_ARG_CPUS`. A test
    compares it with the R function's.
 5. **The handler, line by line.** Keep R's order of checks: which error comes
    first, and whether a warning comes before it, are compared. The kernels raise
@@ -521,7 +522,8 @@ Read "The frame, as built" and this section, `frame.h`, `frame_data.h`, and
    data frame) gets a line there, with `.given` if history would keep it. For
    `taxonomy` and `feature_groups`, the binding gives what
    `taxonomy_embedded(counts)` finds as the attribute `.taxonomy` of the table
-   (`NA` for an object without one): `native_taxonomy()`, for `count_rollup()`.
+   (`NA` for an object without one): `native_taxonomy()`, for `count_rollup()` and
+   `lefse()`.
    (`native_call()` makes numbers of text, as `as.numeric()`, for a metric's
    `alpha` and `power` alone: other functions refuse it.)
 9. **Tests.** Copy `tests/full/build/test-native_alpha_tests.r` and its twin in
@@ -1137,7 +1139,7 @@ ported (MIT, the owner's); no new code from elsewhere.
 | `species_accumulation()`, `species_pool()`, `species_pool_accumulation()`, `hill_extrapolation()`, `hill_standardize()` | `call_curves.c` | all of it, `split` too |
 | `rarefaction_curve()`, `alpha_div_rarefied()` | `call_curves.c` | all of it, every alpha metric |
 
-That is 186 native functions. The phylogenetic Hill numbers (`hill_phylo()`, `faith()`,
+That is 186 native functions (209 with B6's). The phylogenetic Hill numbers (`hill_phylo()`, `faith()`,
 `bwpd()`) were native before. **Left to R:** `beta_div_rarefied()` (its iterations are
 `draw()`'s of `call_curves.c` with a beta metric; the medians and medoids go by blocks of
 pairs, and the result takes the attributes of the first draw's) and `taxonomy_tree()`, which
@@ -1241,6 +1243,116 @@ times R's (0.2 and 0.5): the tree is copied in and out.
    results of several tables.*
 2. **`beta_div_rarefied()`.** *With whoever next works on the distances:* `draw()` is ready for it.
 3. **`match.arg()`'s words** (B4's first decision) are `phylo_signal()`'s too. *The same answer.*
+
+
+## Family B6, as built
+
+2026-12-26: differential abundance by models of counts, with ANCOM, ANCOM-BC's
+post-hoc tests and LEfSe. 25 functions, 175 native ones. All of it is mieco's own R code, ported.
+
+| Functions | File | Native |
+|:--|:--|:--|
+| `deseq2()`, `deseq2_lrt()` | `call_deseq2.c`, `deseq2_steps.c` | all of it |
+| `edger()`, `edger_lrt()`, `edger_exact()` | `call_edger.c` | all of it |
+| `limma()`, `limma_voom()` | `call_limma.c` | all of it |
+| `metagenomeseq()`, `metagenomeseq_zig()` | `call_metagenomeseq.c` | all of it |
+| `corncob()` | `call_corncob.c`, `corncob_separated.c` | all of it, its bootstrap by `seed` too |
+| `linda()` | `call_linda.c` | all of it |
+| `maaslin2()`, `maaslin3()` | `call_maaslin.c` | all of it |
+| `fastancom()`, `ancom()` | `call_fastancom.c` | all of it |
+| `ancombc()`, `ancombc2()`, `ancombc_global()`, `ancombc_pairwise()`, `ancombc_dunnett()`, `ancombc_trend()`, `structural_zeros()` | `call_ancombc.c` | all of it; the sensitivity analysis calls the handler again, as R's does |
+| `lefse()` | `call_lefse.c` | all of it, `taxonomy` too (`taxonomy_tree()` is there) |
+
+Every argument, random effects and `split` where the function has them; no path
+falls back but those of the frame itself. **Not here:** `da_test()` waits for
+`dirmult_ttest()`, `dirmult_lm()`, `indicator_species()` and `rademu()`.
+
+**The pieces** (`da_model.h`), on top of B5's `lm_model.h` and `da_input.h`, for the
+next functions of a table and a model:
+
+| R | Core |
+|:--|:--|
+| the formula or `groups`, then `da_design()` with the checks of its rank | `mi_da_formula()`, `mi_da_model()`, `mi_da_random()`, `mi_da_rank()` |
+| `contrast`; `reduced`; which coefficients are tested | `mi_da_contrast()`, `mi_da_pair()`, `mi_da_sides()`; `mi_da_reduced()`; `mi_da_tested()` |
+| `ebayes_squeeze()` | `mi_da_squeeze()` |
+| the input of a function of logs (`zeros`, `pseudocount`) | `mi_da_log_input()`, and `mi_log_pseudocount()`'s flags `MI_PC_*` |
+| a kernel's error for a sample | `mi_da_try()` (which has no `arg`, as `c_sample_error()`) |
+| the table, a row per feature or per feature and coefficient | `mi_da_rows()`, `mi_da_add()`, `mi_da_tests()` |
+| `coef`, `vcov`, `design` and the other attributes, `new_mieco()` | `mi_da_by_feature()`, `mi_da_covariances()`, `mi_da_end()` |
+| numbers with limits; a choice in the function's own words | `MI_DA_NUMBER()`, `mi_da_fraction()`; `mi_da_word()` |
+| the arguments of another call | `mi_da_with()`, `mi_da_bare_table()` |
+
+**In the frame:** the default `~ 1` (`MI_ARG_FORMULA`), and a default that is an
+attribute of the first argument, `attr(fit, 'term')` (`MI_ARG_OF_FIRST`).
+
+**In `split`:** `columns` (several sets, as `corncob()`'s), `own` and `decide`
+(`maaslin3()`, `ancombc()`), the reasons that a method's own flags give, clades that
+other levels have, and `bias_counts`. *`decide` is let through for every function*: one
+with a rule of its own, as `dirmult_ttest()`, needs its code before it is made native.
+
+**The recipe needed:**
+
+- *Step 2*: an estimate that a search ends on is as good as its tolerance. The prior of
+  `deseq2()` with 3 or fewer residual degrees of freedom was 1e-7 off, and not the same
+  in two languages; it is now the zero of the derivative. Small iterations in R (separation,
+  the shorth, a pseudoinverse) became kernels that both call.
+- *Step 6*: `data.frame()` takes row names from the first column that has names:
+  `lefse()`'s are its features'.
+- *Step 7*: a string of `mi_text()` in the call's *record* (`norm`) is as wrong as one in
+  the result. Only the sanitizer showed it.
+- *Step 8*: a second table (`bias_counts`) has a line in `native_call()`; `lefse()` has
+  `.taxonomy`. What a binding `.found` in another argument must not go on to a call within a
+  call (`mi_da_bare_table()`).
+- *Step 9*: `identical()` takes 0 for -0. Python's fixtures, compared as text, don't.
+
+**Changed in R** (NEWS.md): the steps above. 150 random calls of each function before
+and after: `deseq2()` by up to 6e-7 of a number, only with 3 or fewer residual degrees
+of freedom; `limma()` and `limma_voom()` 1.1e-14; `ancombc2()`, 13 calls, 2.7e-13 (and a
+covariance that is 0 but for rounding); nothing else but the faults: `corncob()` gave
+p-values where the null fit of a likelihood-ratio test hadn't converged, and stopped for
+integers as `max_iters` and `tol`; `lefse()` stopped for a feature without a name and
+for `wilcoxon = matrix(TRUE)`; a level NA in its `subgroups` is "NA"; a formula without
+terms in `fastancom()`; `zero_handling` of `linda()`; two of base R's "NaNs produced". In the core, a factor
+with the level NA in a `split` crashed it (`split_reason()`).
+
+**Where the two differ:** a result's formulas have the environment of the argument
+`formula`; `phi_formula` of `corncob()` has in R that of its own.
+
+**Tested**: `test-native_da_models.r` in both tiers: 536 results over some
+thousands of chosen cases, and 7,200 random calls (400 of each of 18 functions, half or
+more of which give results), 400 of `structural_zeros()`, and the four post-hoc tests of 400
+random fits, where these work (`MIECO_NATIVE_CALLS` sets how many). None differs. With two other
+seeds, 1,200 of each of the 18, and the post-hoc tests of 1,200 fits: 2 of `corncob()` differed
+(a standard error that is NaN, not NA), fixed. R 3.6.3 and 4.5.2 too, with
+fewer random calls. `test_core` has 50 cases with R's numbers: Linux, with the sanitizers, Windows (Wine), Arm (QEMU).
+In Python, 65 fixtures.
+
+**Speed** (one thread, 60 samples, 400 features, ms; R's function, native): `deseq2()`
+46, 33; `edger()` 36, 35; `edger_exact()` 82, 75; `limma()` 5.1, 2.3; `limma_voom()` 13, 11;
+`metagenomeseq()` 30, 27; `corncob()` 28, 26; `linda()` 5.7, 3.8; `maaslin2()` 2.6, 1.3;
+`maaslin3()` 92, 89; `fastancom()` 5.4, 3.4; `ancom()` 69, 66; `ancombc()` 29, 29; `ancombc2()` 68,
+57; `lefse()` 3.5, 1.7; `ancombc_pairwise()` 19, 4.7. The kernels were in C already.
+
+**Size:** 75,300 bytes of a compressed `src/core` without its tests (77,800 with them). The CRAN
+tarball with this family and B3 to B5: 5,113,572 bytes with R's roxygen comments, 4,391,519
+without them, as `data-raw/cran_tarball.sh` now makes it.
+
+**To take out with R's**: `stopped_warning()` of `call_ancombc.c`, the warning of an EM stopped
+at `max_iters`, which the owner has decided against (core_library.md, 2026-12-26).
+
+**Seen, not changed** (the command line): `mieco deseq2 --formula "~ gap + three"
+--contrast c b` checks the contrast against the formula's first variable, so it needs
+`--term three`; `--norm iterate` isn't taken; `--taxonomy` of `lefse` takes lineages but not the
+file that its help promises; `--sensitivity` takes no pseudocounts.
+
+### Open decisions, each with a recommendation
+
+1. **`da_test()`.** *With the next family*: `dirmult_ttest()`, `dirmult_lm()`,
+   `indicator_species()` and `rademu()`, with `split_decide_dirmult_ttest()`; the wrapper
+   itself is `alpha_test()`'s twin.
+2. **The command line's four gaps** (above). *Fix them with the C program's second
+   table arguments*, so that both programs have one rule.
+3. **The environment of `phi_formula`.** *Leave it*: no function of mieco reads it.
 
 
 ## Parity is the test
@@ -1479,10 +1591,12 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
   functions. See "Family B5, as built".
 - 2026-12-25: **family B4**: the tests of distances, `permanova()` to `mirkat()`, and
   `dist_test()`: 152 native functions with B3's and B5's. See "Family B4, as built".
+- 2026-12-26: **family B6**: the models of counts, `deseq2()` to `corncob()`, with ANCOM, ANCOM-BC and
+  LEfSe: 175 native functions. See "Family B6, as built".
 - 2026-12-26: **family B8**: phylogenetic structure, trees, assembly processes,
   `phylo_signal()`, niches, `simper()`, `indicator_species()`, the core microbiome, the neutral
-  model, TITAN, species accumulation, Hill numbers and rarefaction curves: 186 native
-  functions. See "Family B8, as built".
+  model, TITAN, species accumulation, Hill numbers and rarefaction curves: 209 native
+  functions with B6's. See "Family B8, as built".
 - 2026-12-25: **every alpha and beta metric and both wrappers are
   native**: 93 functions, in R and in Python (637 tests). With `clust`
   native too, nothing of the two families is left to R.

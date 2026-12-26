@@ -296,6 +296,7 @@ corncob_fit <- function (env) {
   alpha <- env$alpha
   if (!is.numeric(alpha) || length(alpha) != 1L || is.na(alpha) || !(alpha > 0 && alpha < 1))
     stop_input('`alpha` must be a single number strictly between 0 and 1.', arg = 'alpha')
+  alpha    <- as.double(alpha)
   p_adjust <- pairwise_method(TRUE, env$p_adjust, TRUE)
 
   whole <- function (arg, lo) {
@@ -393,7 +394,7 @@ corncob_fit <- function (env) {
   #--------------------------------------------------------
   fit <- .Call(
     C_corncob, counts, margin, depth, X, Z, as.integer(zero | sep), tests, lrt,
-    c(max_iters, tol), n_draws, env$seed, cpus )
+    as.double(c(max_iters, tol)), n_draws, env$seed, cpus )
 
   p  <- ncol(X)
   T  <- nrow(tests)
@@ -406,7 +407,8 @@ corncob_fit <- function (env) {
   pval <- if (n_draws > 0L) (fit$n_ge + 1) / (fit$n_ok + 1)
           else if (lrt) core_pchisq(stat, 1, lower.tail = FALSE)
           else 2 * core_pnorm(-abs(stat))
-  bad  <- !conv | is.na(stat) | (n_draws > 0L & !(fit$n_ok > 0))
+  bad  <- !conv | is.na(stat)
+  if (n_draws > 0L) bad <- bad | !(fit$n_ok > 0)
   pval[bad] <- NA_real_
 
   reason <- rep(NA_character_, D)
@@ -494,8 +496,8 @@ corncob_fit <- function (env) {
   attr(out, 'mean')        <- by_feat(ifelse(mean > 0, log10(mean), NaN))
   if (n_draws > 0L) {
     used <- fit$n_ok
-    dimnames(used) <- list(features, ifelse(tests[, 'model'] == 0L, xcols[tests[, 'col'] + 1L],
-                                            paste0('phi:', zcols[tests[, 'col'] + 1L])))
+    dimnames(used) <- list(features, unname(ifelse(tests[, 'model'] == 0L, xcols[tests[, 'col'] + 1L],
+                                                   paste0('phi:', zcols[tests[, 'col'] + 1L]))))
     attr(out, 'n_draws_used') <- used
   }
   attr(out, 'n_samples') <- env_n_samples(env)
@@ -520,70 +522,11 @@ corncob_matrix <- function (X, arg) {
 
 
 
-# Whether a feature (counts w, totals M) is separated in design X: whether
-# some direction d of the coefficients leaves the fit of the samples with
-# 0 < w < M unchanged (X_int d = 0) and moves the others one way, without
-# bound: the mean down where w = 0 and up where w = M (variability =
-# FALSE), or the over-dispersion up at both (TRUE), each of which raises
-# their likelihood. With N a basis of X_int's null space and V the other
-# samples' rows of X N (signs as above), that is d = N e with V e <= 0, not
-# all 0, which exists unless some y > 0 has V'y = 0 (Stiemke's lemma):
-# whether min over z >= 0 of |V'(1 + z)| is positive.
-corncob_separated <- function (w, M, X, variability) {
-
-  int <- w > 0 & w < M
-  Xi  <- X[int, , drop = FALSE]
-  P   <- ncol(X)
-  if (any(int)) {
-    # (With rows of 0, so that there are P vectors.)
-    sv <- la_svd(rbind(Xi, matrix(0, max(0L, P - nrow(Xi)), P)))
-    r  <- sum(sv$d > max(dim(Xi)) * max(sv$d) * 1e-10)
-    if (r == P) return (FALSE)  # (from corncob_fit(), never: the scan found a lower rank)
-    N <- sv$v[, seq.int(r + 1L, P), drop = FALSE]
-  }
-  else N <- diag(P)
-
-  V <- X[!int, , drop = FALSE] %*% N
-  if (!variability) V[w[!int] > 0, ] <- -V[w[!int] > 0, ]
-  scale <- max(1, abs(V))
-  V <- V[rowSums(abs(V)) > 1e-9 * scale, , drop = FALSE]
-  if (!nrow(V)) return (FALSE)  # nocov: then X N = 0, and X has full rank
-
-  A <- t(V)
-  b <- -rowSums(A)
-  corncob_nnls(A, b) > 1e-8 * scale * nrow(V)
-}
-
-
-
-# The residual norm |A z - b| of the non-negative least squares fit z >= 0
-# (Lawson & Hanson 1974, chapter 23).
-corncob_nnls <- function (A, b, tol = 1e-12) {
-
-  m <- ncol(A)
-  z <- numeric(m)
-  P <- logical(m)
-  w <- drop(crossprod(A, b))
-  for (it in seq_len(3L * m)) {
-    if (all(P) || max(w[!P]) <= tol * max(1, abs(w))) break
-    j <- which(!P)[which.max(w[!P])]
-    P[j] <- TRUE
-    repeat {
-      s <- numeric(m)
-      s[P] <- la_qr_coef(la_qr(A[, P, drop = FALSE]), b)
-      s[is.na(s)] <- 0
-      if (all(s[P] > 0)) break
-      q <- P & s <= 0
-      a <- min(z[q] / (z[q] - s[q]))
-      z <- z + a * (s - z)
-      P <- P & z > tol
-      z[!P] <- 0
-    }
-    z <- s
-    w <- drop(crossprod(A, b - A %*% z))
-  }
-  sqrt(sum((b - A %*% z)^2))
-}
+# Whether a feature (counts w, totals M) is separated in design X, and the
+# non-negative least squares behind it (src/core/corncob_separated.c).
+corncob_separated <- function (w, M, X, variability)
+  .Call(C_corncob_separated, as.double(w), as.double(M), la_mat(X), variability)
+corncob_nnls <- function (A, b) .Call(C_corncob_separated, as.double(b), NULL, la_mat(A), NA)
 
 
 

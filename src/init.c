@@ -24,6 +24,7 @@ extern SEXP C_ancombc(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP
 extern SEXP C_ancombc_global(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_ancombc_dunnett(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_ancombc_trend(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_ancombc_pinv(SEXP);
 extern SEXP C_ancombc_nonzero(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_anosim(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_mieco_call(SEXP, SEXP, SEXP);
@@ -110,6 +111,7 @@ extern SEXP C_isomap(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_helmert_basis(SEXP);
 extern SEXP C_lda(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_corncob(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_corncob_separated(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_corncob_scan(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_corncob_summary(SEXP, SEXP, SEXP);
 extern SEXP C_rademu_center(SEXP, SEXP);
@@ -121,6 +123,7 @@ extern SEXP C_deseq2_shrink(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP
 extern SEXP C_deseq2_iterate_sf(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_deseq2_sample_totals(SEXP, SEXP);
 extern SEXP C_deseq2_cr(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_deseq2_steps(SEXP, SEXP);
 extern SEXP C_deseq2_fit(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_deseq2_gene(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_lowess(SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -138,6 +141,7 @@ extern SEXP C_limma(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_limma_voom(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_linda_prep(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_linda_fit(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_linda_steps(SEXP, SEXP, SEXP);
 extern SEXP C_linda_mode(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_maaslin2_fit(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_maaslin3_fit(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -322,6 +326,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_ancombc_global",  (DL_FUNC) &C_ancombc_global,   4},
   {"C_ancombc_dunnett", (DL_FUNC) &C_ancombc_dunnett,  6},
   {"C_ancombc_trend",   (DL_FUNC) &C_ancombc_trend,   10},
+  {"C_ancombc_pinv", (DL_FUNC) &C_ancombc_pinv, 1},
   {"C_ancombc_nonzero", (DL_FUNC) &C_ancombc_nonzero,  4},
   {"C_anosim",    (DL_FUNC) &C_anosim,    6},
   {"C_beta_div",  (DL_FUNC) &C_beta_div,  8},
@@ -405,6 +410,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_isomap",    (DL_FUNC) &C_isomap,    7},
   {"C_lda",       (DL_FUNC) &C_lda,       5},
   {"C_corncob",      (DL_FUNC) &C_corncob,      12},
+  {"C_corncob_separated", (DL_FUNC) &C_corncob_separated, 4},
   {"C_corncob_scan", (DL_FUNC) &C_corncob_scan,  6},
   {"C_corncob_summary", (DL_FUNC) &C_corncob_summary, 3},
   {"C_rademu",       (DL_FUNC) &C_rademu,       9},
@@ -416,6 +422,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_deseq2_iterate_sf", (DL_FUNC) &C_deseq2_iterate_sf, 6},
   {"C_deseq2_sample_totals", (DL_FUNC) &C_deseq2_sample_totals, 2},
   {"C_deseq2_cr", (DL_FUNC) &C_deseq2_cr, 6},
+  {"C_deseq2_steps", (DL_FUNC) &C_deseq2_steps, 2},
   {"C_deseq2_fit",  (DL_FUNC) &C_deseq2_fit, 12},
   {"C_deseq2_gene", (DL_FUNC) &C_deseq2_gene, 6},
   {"C_lowess",      (DL_FUNC) &C_lowess, 5},
@@ -433,6 +440,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_limma_voom",       (DL_FUNC) &C_limma_voom,       8},
   {"C_linda_prep", (DL_FUNC) &C_linda_prep, 5},
   {"C_linda_fit",  (DL_FUNC) &C_linda_fit, 12},
+  {"C_linda_steps", (DL_FUNC) &C_linda_steps, 3},
   {"C_linda_mode", (DL_FUNC) &C_linda_mode, 5},
   {"C_maaslin2_fit",    (DL_FUNC) &C_maaslin2_fit,    10},
   {"C_maaslin3_fit",    (DL_FUNC) &C_maaslin3_fit,    10},

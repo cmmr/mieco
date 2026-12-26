@@ -20,4 +20,15 @@ void linda_mode(
     const double *B, int D, int P, const double *start, const double *hs,
     double tol, int max_i, double *mode, int *n_iters );
 
+// The shorth: the mean of the shortest interval holding ceiling(m / 2) of the m
+// values x (sorted here); among equally short ones, the one starting at the
+// (rounded down) mean of their positions. MicrobiomeStat's start for the mean
+// shift (modeest's shorth(), whose results this matches).
+double linda_shorth(double *x, int m);
+// The least p-value of the t-tests of all but the first of the p coefficients
+// of y on X (n x p), aliased ones left out; Inf without any.
+double linda_lm_least_p(const double *X, const double *y, int n, int p);
+// The modes of the columns of B (D x K), from there.
+void   linda_modes(const double *B, int D, int K, double *mode);
+
 #endif

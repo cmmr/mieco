@@ -197,18 +197,28 @@ OBJECTS = \
   core/call.o \
   core/call_alpha.o \
   core/call_alpha_tests.o \
+  core/call_ancombc.o \
   core/call_beta.o \
   core/call_clme.o \
   core/call_clust.o \
   core/call_core.o \
+  core/call_corncob.o \
   core/call_curves.o \
   core/call_da_tests.o \
+  core/call_deseq2.o \
   core/call_dist_tests.o \
   core/call_ecology.o \
+  core/call_edger.o \
+  core/call_fastancom.o \
+  core/call_lefse.o \
   core/call_letters.o \
+  core/call_limma.o \
+  core/call_linda.o \
   core/call_lm.o \
   core/call_log_ratio.o \
+  core/call_maaslin.o \
   core/call_mantel.o \
+  core/call_metagenomeseq.o \
   core/call_mirkat.o \
   core/call_neutral.o \
   core/call_ord.o \
@@ -231,16 +241,19 @@ OBJECTS = \
   core/composition_power.o \
   core/core_occupancy.o \
   core/corncob.o \
+  core/corncob_separated.o \
   core/cpus.o \
   core/cqr_simplex.o \
   core/cross_assoc.o \
   core/ctf.o \
+  core/da_model.o \
   core/da_tests.o \
   core/dbmem.o \
   core/dbrda.o \
   core/dca.o \
   core/decontam.o \
   core/deseq2.o \
+  core/deseq2_steps.o \
   core/diablo.o \
   core/diffusion_map.o \
   core/dirmult.o \

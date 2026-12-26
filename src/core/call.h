@@ -38,6 +38,16 @@ extern const mi_fn_t FNS_ZEROS[];    // frame_zeros.c
 extern const mi_fn_t FNS_ORD[];      // call_ord.c
 extern const mi_fn_t FNS_ORD_MODEL[]; // call_ord_model.c
 extern const mi_fn_t FNS_ORD_PAIRS[]; // call_ord_pairs.c
+extern const mi_fn_t FNS_DESEQ2[];   // call_deseq2.c
+extern const mi_fn_t FNS_EDGER[];    // call_edger.c
+extern const mi_fn_t FNS_LIMMA[];    // call_limma.c
+extern const mi_fn_t FNS_METAGENOMESEQ[];   // call_metagenomeseq.c
+extern const mi_fn_t FNS_CORNCOB[];  // call_corncob.c
+extern const mi_fn_t FNS_LINDA[];    // call_linda.c
+extern const mi_fn_t FNS_MAASLIN[];  // call_maaslin.c
+extern const mi_fn_t FNS_FASTANCOM[];   // call_fastancom.c
+extern const mi_fn_t FNS_ANCOMBC[];  // call_ancombc.c
+extern const mi_fn_t FNS_LEFSE[];    // call_lefse.c
 extern const mi_fn_t FNS_DIST_TESTS[];  // call_dist_tests.c
 extern const mi_fn_t FNS_MANTEL[];      // call_mantel.c
 extern const mi_fn_t FNS_MIRKAT[];      // call_mirkat.c

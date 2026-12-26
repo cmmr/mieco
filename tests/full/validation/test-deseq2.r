@@ -145,7 +145,7 @@
   set.seed(5)
   # Dispersions rising with the mean: a1 < 0 (-0.0026). Constant ones gave
   # a1 = 0 only to rounding, whose sign depends on the BLAS (ATLAS: > 0).
-  expect_null(mieco:::deseq2_parametric(c(1e-3, 2e-3, 3e-3), c(1, 2, 3)))
+  expect_identical(mieco:::deseq2_step(0L, c(1e-3, 2e-3, 3e-3), c(1, 2, 3), rep(FALSE, 3), FALSE)$status, 1L)
 
 
   # -----------------------------------------------------------------------

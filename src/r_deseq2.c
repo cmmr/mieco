@@ -217,3 +217,60 @@ SEXP C_deseq2_cr (
   UNPROTECT(1);
   return result;
 }
+
+
+// The steps between the passes (core/deseq2_steps.c), by number: 0, the trend
+// of the dispersions (args: disp, m, zero, mean), list(status, coef, values);
+// 1, their prior (disp, trend, zero, df), c(var_log, prior_var); 2, independent
+// filtering (p, m, alpha, method), list(p_adjusted, threshold, thetas,
+// rejections, at (from 0)); 3, the prior scale of the shrinkage (b, s).
+SEXP C_deseq2_steps (SEXP sexp_step, SEXP sexp_args) {
+
+#define ARG(k) VECTOR_ELT(sexp_args, k)
+  const double *a = REAL(ARG(0)), *b = REAL(ARG(1));
+  int  D = LENGTH(ARG(0));
+  SEXP out;
+
+  switch (asInteger(sexp_step)) {
+
+    case 0: {
+      const char *nms[] = { "status", "coef", "values", "" };
+      out = PROTECT(mkNamed(VECSXP, nms));
+      SET_VECTOR_ELT(out, 1, allocVector(REALSXP, 2));
+      SET_VECTOR_ELT(out, 2, allocVector(REALSXP, D));
+      SET_VECTOR_ELT(out, 0, ScalarInteger(deseq2_trend(
+        a, b, LOGICAL(ARG(2)), D, asLogical(ARG(3)), REAL(VECTOR_ELT(out, 1)), REAL(VECTOR_ELT(out, 2)))));
+      break;
+    }
+
+    case 1:
+      out = PROTECT(allocVector(REALSXP, 2));
+      deseq2_prior(a, b, LOGICAL(ARG(2)), D, asInteger(ARG(3)), REAL(out), REAL(out) + 1);
+      break;
+
+    case 2: {
+      const char *nms[] = { "p_adjusted", "threshold", "thetas", "rejections", "at", "" };
+      double theta[DESEQ2_THETAS], rej[DESEQ2_THETAS], cut;
+      int    at;
+      out = PROTECT(mkNamed(VECSXP, nms));
+      SET_VECTOR_ELT(out, 0, allocVector(REALSXP, D));
+      int n = deseq2_filter(a, b, D, asReal(ARG(2)), mi_p_adjust_method(CHAR(asChar(ARG(3)))), REAL(VECTOR_ELT(out, 0)), &cut, theta, rej, &at);
+      SET_VECTOR_ELT(out, 1, ScalarReal(cut));
+      SET_VECTOR_ELT(out, 2, allocVector(REALSXP, n));
+      SET_VECTOR_ELT(out, 3, allocVector(REALSXP, n));
+      if (n) {
+        memcpy(REAL(VECTOR_ELT(out, 2)), theta, (size_t) n * sizeof(double));
+        memcpy(REAL(VECTOR_ELT(out, 3)), rej,   (size_t) n * sizeof(double));
+      }
+      SET_VECTOR_ELT(out, 4, ScalarInteger(at));
+      break;
+    }
+
+    default:
+      out = PROTECT(ScalarReal(deseq2_prior_scale(a, b, D)));
+  }
+#undef ARG
+
+  UNPROTECT(1);
+  return out;
+}

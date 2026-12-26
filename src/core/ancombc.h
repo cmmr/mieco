@@ -53,5 +53,6 @@ void ancombc_trend (
 double ancombc_kappa (
     const double *var, const double *sq, const double *resp, int m, double x0 );
 void ancombc_nonzero (const ecomatrix_t *em, const int *g, int G, int *out);
+int  ancombc_pinv (const double *X, int n, int P, double *Xinv, double *gsum);
 
 #endif

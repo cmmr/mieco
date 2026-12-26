@@ -29,4 +29,19 @@ void corncob_fit (
     const corncob_fit_t *out );
 void corncob_summary (const da_table_t *tab, const double *M, double *lc, double *mn);
 
+/* --- corncob_separated.c --- */
+
+// Whether a feature (counts w, totals M, n) is separated in the design X (n x
+// P): whether some direction d of the coefficients leaves the fit of the samples
+// with 0 < w < M unchanged (X_int d = 0) and moves the others one way, without
+// bound: the mean down where w = 0 and up where w = M, or with `variability`
+// the over-dispersion up at both, each of which raises their likelihood. With N
+// a basis of X_int's null space and V the other samples' rows of X N (signs as
+// above), that is d = N e with V e <= 0, not all 0, which exists unless some y >
+// 0 has V'y = 0 (Stiemke's lemma): whether min over z >= 0 of |V'(1 + z)| is
+// positive. X has full rank.
+int    corncob_separated(const double *w, const double *M, const double *X, int n, int P, int variability);
+// The residual norm |A z - b| of the non-negative least squares fit z >= 0 (A: n x m).
+double corncob_nnls(const double *A, int n, int m, const double *b);
+
 #endif

@@ -286,7 +286,10 @@ linda_fit <- function (env) {
   zh <- env$zero_handling
   if (!is.character(zh) || length(zh) != 1L || is.na(zh))
     stop_input("`zero_handling` must be 'adaptive', 'pseudocount', or 'imputation'.", arg = 'zero_handling')
-  zh <- match.arg(tolower(zh), c('adaptive', 'pseudocount', 'imputation'))
+  zh_all <- c('adaptive', 'pseudocount', 'imputation')
+  zh <- zh_all[pmatch(tolower(zh), zh_all)]
+  if (is.na(zh))
+    stop_input("`zero_handling` must be 'adaptive', 'pseudocount', or 'imputation'.", arg = 'zero_handling')
 
   for (arg in c('corr_cut', 'outlier_pct')) {
     v <- env[[arg]]
@@ -368,7 +371,7 @@ linda_fit <- function (env) {
         p   <- (2 * core_pt(-abs(fit$coef / fit$se), fit$df))[-1L]
       }
       else {
-        p <- linda_lm_p(la_lm_fit(Xk, log(prep$depth_w)))
+        p <- .Call(C_linda_steps, 1L, Xk, log(prep$depth_w))  # (The least of them.)
       }
       zh  <- if (any(p <= corr_cut, na.rm = TRUE)) 'imputation' else 'pseudocount'
     }
@@ -417,15 +420,7 @@ linda_fit <- function (env) {
   dof <- if (mixed) res$df[, keep, drop = FALSE] else info$n - res$rank
   B   <- res$coef[, keep, drop = FALSE]
 
-  start <- h <- rep(NaN, length(keep))
-  for (j in seq_along(keep)) {
-    b <- B[, j]
-    b <- b[!is.na(b)]
-    if (length(b) < 2L) next
-    start[[j]] <- linda_shorth(b)
-    h[[j]]     <- core_bw_nrd0(b)
-  }
-  mode <- .Call(C_linda_mode, B, start, h, sqrt(.Machine$double.eps), 1000L)$mode
+  mode <- .Call(C_linda_steps, 2L, B, 0)
   covariates <- colnames(X)[keep]
   names(mode) <- covariates
 
@@ -513,38 +508,8 @@ linda_fit <- function (env) {
 
 
 
-# The shorth: the mean of the shortest interval holding ceiling(n / 2) of
-# the sorted values; among equally short ones, the one starting at the
-# (rounded down) mean of their positions. MicrobiomeStat's start for the
-# mean shift (modeest's shorth(), whose results this matches).
-linda_shorth <- function (x) {
-  y <- sort(x)
-  n <- length(y)
-  k <- ceiling(n / 2) - 1
-  w <- y[(k + 1):n] - y[1:(n - k)]
-  i <- which(w == min(w))
-  j <- floor(mean(i))
-  mean(y[j:(j + k)])
-}
-
-
-# The t-test p-values of the non-intercept coefficients of lm.fit()'s fit
-# (summary.lm()'s), NaN where aliased or without residual degrees of freedom.
-linda_lm_p <- function (fit) {
-  r   <- fit$rank
-  dfr <- length(fit$residuals) - r
-  p   <- length(fit$coefficients)
-  out <- rep(NaN, p - 1L)
-  if (dfr <= 0 || r < 1) return (out)  # nocov: linda() needs more samples than design columns
-  piv <- fit$qr$pivot[seq_len(r)]
-  rinv <- la_qr_xtxi(fit$qr)
-  s2  <- sum(fit$residuals^2) / dfr
-  se  <- sqrt(diag(rinv) * s2)
-  tt  <- fit$coefficients[piv] / se
-  pv  <- rep(NaN, p)
-  pv[piv] <- 2 * core_pt(-abs(tt), dfr)
-  pv[-1L]
-}
+# The shorth of `x`, the mean shift's start (src/core/linda.c).
+linda_shorth <- function (x) .Call(C_linda_steps, 0L, as.double(x), 0)
 
 
 

@@ -31,6 +31,7 @@ typedef struct {
                                  // mi_lm_design() on with its categories as
                                  // factors.
   mi_da_design_t     d;
+  int                standardize;  // Before mi_lm_design(): numbers to mean 0 and sd 1.
 } mi_lm_t;
 
 // da_term(): `term` in place of `groups`.

@@ -370,7 +370,9 @@ limma_fit <- function (env, voom, details = FALSE) {
   est  <- qx$pivot[seq_len(qx$rank)]
   V    <- matrix(NA_real_, P, P)
   V[est, est] <- la_qr_xtxi(qx)
-  Rcor <- suppressWarnings(stats::cov2cor(V))
+  sds  <- sqrt(diag(V))
+  Rcor <- V / outer(sds, sds)
+  diag(Rcor) <- 1
 
   coef <- res$coef
   sdu  <- res$stdev_unscaled
@@ -381,9 +383,9 @@ limma_fit <- function (env, voom, details = FALSE) {
     # from each feature's SDs and the design's correlations.
     w    <- ct$vec
     j    <- which(w != 0)
-    cf   <- coef[, j, drop = FALSE] %*% w[j]
+    cf   <- la_matmul(coef[, j, drop = FALSE], w[j])
     S    <- sdu[, j, drop = FALSE] * rep(w[j], each = nrow(sdu))
-    su   <- sqrt(rowSums((S %*% Rcor[j, j, drop = FALSE]) * S))
+    su   <- sqrt(core_row_sums(la_matmul(S, Rcor[j, j, drop = FALSE]) * S))
     coefM <- matrix(cf, ncol = 1L)
     sduM  <- matrix(su, ncol = 1L)
     covs  <- ct$label
