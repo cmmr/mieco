@@ -1,0 +1,33 @@
+# The QIIME 2 plugin: Python alone, a distribution of its own, as QIIME 2 comes
+# from conda and not from PyPI (plans/packaging.md, "QIIME 2").
+#
+#   conda activate <a QIIME 2 environment>
+#   pip install mieco  (or conda's python-mieco)
+#   pip install --no-deps "git+https://github.com/cmmr/mieco#subdirectory=q2"
+#   qiime dev refresh-cache
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "q2-mieco"
+version = "0.1.0"
+description = "QIIME 2 plugin for mieco: microbial ecology statistics in parallel C"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Daniel P. Smith", email = "dansmith01@gmail.com" }]
+requires-python = ">=3.9"
+# And qiime2 (rachis), q2-types, biom-format, scikit-bio and pandas, which are QIIME 2's own.
+dependencies = ["mieco"]
+classifiers = ["Framework :: QIIME 2", "Topic :: Scientific/Engineering :: Bio-Informatics"]
+
+[project.urls]
+Homepage = "https://cmmr.github.io/mieco/"
+Repository = "https://github.com/cmmr/mieco"
+
+[project.entry-points."qiime2.plugins"]
+q2-mieco = "q2_mieco.plugin_setup:plugin"
+
+[tool.setuptools]
+packages = ["q2_mieco"]
