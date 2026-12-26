@@ -1697,12 +1697,14 @@ License:
    OF THE PACKAGE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 Files: src/core/valencia.c src/r_valencia.c R/valencia.r data/valencia_centroids.rda
+   data-raw/reference/valencia_centroids.moxi
    tests/full/expected/valencia.rds
 Copyright: 2023 ravel-lab
 Comment: valencia() in src/core/valencia.c and R/valencia.r is a C and R port of
  the similarity, assignment and score steps of Valencia.py from VALENCIA
  (github.com/ravel-lab/VALENCIA, commit 8559d45), with the reference scores
- and colours of its plot. data/valencia_centroids.rda holds VALENCIA's
+ and colours of its plot. data/valencia_centroids.rda (and in the source
+ repository data-raw/reference/valencia_centroids.moxi) holds VALENCIA's
  reference centroids, CST_centroids_012920.csv at the same commit (the means
  of 13,160 profiles; no individual data). tests/full/expected/valencia.rds
  holds 50 samples of VALENCIA's publication data

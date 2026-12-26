@@ -509,6 +509,9 @@ mieco_begin <- function (fn) {
     args[nm] <- list(kept)
   }
 
+  for (nm in intersect(names(fmls), COUNT_ARGS)) if (!eval(call('missing', as.name(nm)), env))
+    check_count(fn, nm, tryCatch(get(nm, envir = env, inherits = FALSE), error = function (e) NULL))
+
   if (length(args))    step$args    <- args
   if (length(omitted)) step$omitted <- omitted
   if (length(inputs))  step$inputs  <- inputs

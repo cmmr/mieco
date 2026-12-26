@@ -110,13 +110,13 @@ mieco sourcetracker
         <param argument="--beta" type="float" value="10" min="0" label="Beta" help="The prior count of the sink's reads in each source (the unknown included).">
             <validator type="in_range" min="0" exclude_min="true"/>
         </param>
-        <param argument="--n_draws" type="integer" value="1" min="1" label="The number of draws taken from each chain"/>
-        <param argument="--thin" type="integer" value="1" min="1" label="The number of passes between draws"/>
+        <param argument="--n_draws" type="integer" value="1" min="1" max="100000000" label="The number of draws taken from each chain"/>
+        <param argument="--thin" type="integer" value="1" min="1" max="100000000" label="The number of passes between draws"/>
         <param argument="--loo" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Leave one out" help="Instead of the sinks, track each pooled and rarefied source environment in turn against the others."/>
         <param argument="--features" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Features" help="Also return each sink's reads by source and feature (attribute features)."/>
         <section name="advanced" title="More options" expanded="false">
-            <param argument="--n_restarts" type="integer" value="10" min="1" label="The number of independent Gibbs chains for each sink"/>
-            <param argument="--n_burnin" type="integer" value="100" min="0" label="The number of passes over the sink's reads before the first draw"/>
+            <param argument="--n_restarts" type="integer" value="10" min="1" max="16777215" label="The number of independent Gibbs chains for each sink"/>
+            <param argument="--n_burnin" type="integer" value="100" min="0" max="100000000" label="The number of passes over the sink's reads before the first draw"/>
             <param argument="--seed" type="integer" value="0" label="Random seed for the rarefaction and the Gibbs chains" help="Any integer."/>
         </section>
         <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">

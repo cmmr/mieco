@@ -144,7 +144,7 @@ mieco envfit
             <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
         </param>
         <param name="na_rm" argument="--na.rm" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Na rm" help="Leave out samples with missing values (NA) in ord, in any column of data or in strata, as vegan::envfit(na.rm = yes) does, with a warning of class mieco_na_dropped that names them (see mieco_missing)."/>
-        <param argument="--permutations" type="integer" value="999" min="0" label="The number of permutations"/>
+        <param argument="--permutations" type="integer" value="999" min="0" max="100000000" label="The number of permutations"/>
         <param argument="--p_adjust" type="select" label="P adjust" help="When ord is a split ordination (see mieco_split), which fits the variables within each level: how to adjust each variable's p-values over the levels, any method of stats::p.adjust() (holm, the default; BH; none; ...).">
             <option value="holm" selected="true">holm</option>
             <option value="hochberg">hochberg</option>

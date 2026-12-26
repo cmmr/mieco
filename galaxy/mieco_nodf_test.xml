@@ -62,8 +62,8 @@ mieco nodf_test
             <option value="r2">r2</option>
             <option value="c0">c0</option>
         </param>
-        <param argument="--n_draws" type="integer" value="999" min="1" label="The number of null tables"/>
-        <param argument="--n_swaps" type="integer" optional="true" min="0" label="N swaps" help="For the sequential models, the steps each null table takes from the observed table: curveball trades, successful swaps (independent_swap) or attempted swaps (trial_swap). Empty: chosen from the data. auto (the default) picks 20 × the number of samples (curveball trades), 10 × the number of presences (independent swaps) or 1,000 × it (trial swaps), and at least 1,000, and says how many (see mieco_conditions); nothing is the same."/>
+        <param argument="--n_draws" type="integer" value="999" min="1" max="10000000" label="The number of null tables"/>
+        <param argument="--n_swaps" type="integer" optional="true" min="0" max="1000000000" label="N swaps" help="For the sequential models, the steps each null table takes from the observed table: curveball trades, successful swaps (independent_swap) or attempted swaps (trial_swap). Empty: chosen from the data. auto (the default) picks 20 × the number of samples (curveball trades), 10 × the number of presences (independent swaps) or 1,000 × it (trial swaps), and at least 1,000, and says how many (see mieco_conditions); nothing is the same."/>
         <param argument="--alternative" type="select" label="Alternative" help="Greater (more nested than the null tables), less or two.sided.">
             <option value="two.sided">two.sided</option>
             <option value="less">less</option>

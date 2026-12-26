@@ -95,7 +95,7 @@ mieco tsne
                 </param>
             </when>
         </conditional>
-        <param argument="--n_axes" type="integer" value="2" min="1" label="The number of dimensions"/>
+        <param argument="--n_axes" type="integer" value="2" min="1" max="1000000" label="The number of dimensions"/>
         <param argument="--perplexity" type="float" optional="true" min="0" label="Roughly, how many neighbors each sample's neighborhood counts" help="Empty: chosen from the data. auto uses 30, or (n - 1) / 3 when that is smaller, and says which (see mieco_conditions).">
             <validator type="in_range" min="0" exclude_min="true"/>
         </param>
@@ -113,7 +113,7 @@ mieco tsne
                 <option value="exact">exact</option>
                 <option value="barnes_hut">barnes_hut</option>
             </param>
-            <param argument="--max_iters" type="integer" value="1000" min="1" label="Max iters" help="The most iterations to run, including the first 250 with early exaggeration."/>
+            <param argument="--max_iters" type="integer" value="1000" min="1" max="1000000" label="Max iters" help="The most iterations to run, including the first 250 with early exaggeration."/>
             <param argument="--learning_rate" type="text" optional="true" label="The step size" help="A positive number, or auto (the default) for max(n / early_exaggeration / 4, 50), as in scikit-learn, said in a message (see mieco_conditions). Or one of: auto.">
                 <expand macro="sanitize"/>
             </param>

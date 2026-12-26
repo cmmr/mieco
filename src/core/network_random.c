@@ -431,5 +431,5 @@ void network_random(
 
   run_parallel(nr_worker, nt, nt > 1 ? 100 : 1);
 
-  if (nr_failed) mi_error("Out of memory in C_network_random()."); // # nocov
+  if (nr_failed) mi_no_memory("Out of memory in C_network_random()."); // # nocov
 }

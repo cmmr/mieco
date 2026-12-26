@@ -104,15 +104,15 @@ mieco umap
                 </param>
             </when>
         </conditional>
-        <param argument="--n_axes" type="integer" value="2" min="1" label="The number of dimensions"/>
+        <param argument="--n_axes" type="integer" value="2" min="1" max="1000000" label="The number of dimensions"/>
         <param argument="--n_neighbors" type="integer" optional="true" min="2" label="N neighbors" help="How many nearest neighbours of each sample (counting the sample itself) to use. Empty: chosen from the data. auto uses 15, or the number of samples when there are fewer, and says which (see mieco_conditions)."/>
         <param argument="--min_dist" type="float" value="0.1" min="0" label="Min dist" help="How close samples can be packed together on the plot, relative to spread."/>
         <param argument="--spread" type="float" value="1" min="0" label="The scale of the plot's distances, together with min_dist">
             <validator type="in_range" min="0" exclude_min="true"/>
         </param>
-        <param argument="--n_epochs" type="integer" optional="true" min="0" label="The number of optimization epochs; 0 returns the starting layout" help="Empty: chosen from the data. auto uses 500 for up to 10,000 samples and 200 for more, as uwot::umap() does, and says which (see mieco_conditions); nothing is the same."/>
-        <param argument="--negative_sample_rate" type="float" value="5" min="0" label="Negative sample rate" help="How many non-neighbours (negative samples) to push away for each neighbour pulled closer.">
-            <validator type="in_range" min="0" exclude_min="true"/>
+        <param argument="--n_epochs" type="integer" optional="true" min="0" max="1000000" label="The number of optimization epochs; 0 returns the starting layout" help="Empty: chosen from the data. auto uses 500 for up to 10,000 samples and 200 for more, as uwot::umap() does, and says which (see mieco_conditions); nothing is the same."/>
+        <param argument="--negative_sample_rate" type="float" value="5" min="0" max="1000000" label="Negative sample rate" help="How many non-neighbours (negative samples) to push away for each neighbour pulled closer.">
+            <validator type="in_range" min="0" exclude_min="true" max="1000000"/>
         </param>
         <param argument="--repulsion_strength" type="float" value="1" min="0" label="Repulsion strength" help="The weight of the repulsion from negative samples, relative to the attraction of neighbours."/>
         <param argument="--set_op_mix_ratio" type="float" value="1" min="0" max="1" label="Set op mix ratio" help="How the neighbour graphs of the samples are combined, from 0 (fuzzy intersection) to 1 (fuzzy union)."/>

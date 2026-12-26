@@ -1,0 +1,260 @@
+<tool id="mieco_feature_volatility" name="mieco feature_volatility" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Feature Volatility</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco feature_volatility
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        --subjects "\$(column '$samples_data.data' $samples_data.subjects)"
+        --states "\$(column '$samples_data.data' $samples_data.states)"
+        #if $samples_data.groups
+            --groups "\$(column '$samples_data.data' $samples_data.groups)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        --subjects '$samples_data.subjects'
+        --states '$samples_data.states'
+        #if str($samples_data.groups).strip()
+            --groups '$samples_data.groups'
+        #end if
+    #end if
+    #if float(str($n_features)) != 100
+        --n_features $n_features
+    #end if
+    #if float(str($test_size)) != 0.2
+        --test_size $test_size
+    #end if
+    #if str($rfe) != 'false'
+        --rfe $rfe
+    #end if
+    #if float(str($rfe_step)) != 0.05
+        --rfe_step $rfe_step
+    #end if
+    #if str($rfe_folds) != ''
+        --rfe_folds $rfe_folds
+    #end if
+    #if str($importance) != 'impurity'
+        --importance '$importance'
+    #end if
+    #if str($norm_options.norm) != 'percent'
+        --norm '$norm_options.norm'
+    #end if
+    #if str($norm_options.norm) in ['clr', 'log']
+        #if str($norm_options.pseudocount) != ''
+            --pseudocount $norm_options.pseudocount
+        #end if
+    #end if
+    #if float(str($n_trees)) != 100
+        --n_trees $n_trees
+    #end if
+    #if float(str($n_bootstraps)) != 1000
+        --n_bootstraps $n_bootstraps
+    #end if
+    #if float(str($advanced.conf_level)) != 0.95
+        --conf_level $advanced.conf_level
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'means' in str($outputs).split(',')
+        --part means '$part_means'
+    #end if
+    #if $outputs and 'samples' in str($outputs).split(',')
+        --part samples '$part_samples'
+    #end if
+    #if $outputs and 'predictions' in str($outputs).split(',')
+        --part predictions '$part_predictions'
+    #end if
+    #if $outputs and 'performance' in str($outputs).split(',')
+        --part performance '$part_performance'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--subjects" type="data_column" data_ref="data" use_header_names="true" label="Subjects" help="Optional: the subject (individual) of each sample, for the chart's trajectories (q2's individual_id_column): one value per sample, or a column name of data."/>
+                <param argument="--states" type="data_column" data_ref="data" use_header_names="true" label="The state (time point) of each sample, the forest's target" help="Numeric, such as days or visit numbers (q2's state_column), one value per sample or a column name of data."/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Groups" help="Optional: the group of each sample, a mean line per group in the chart, given as states is."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--subjects" type="text" optional="false" label="Subjects" help="Optional: the subject (individual) of each sample, for the chart's trajectories (q2's individual_id_column): one value per sample, or a column name of data. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--states" type="text" optional="false" label="The state (time point) of each sample, the forest's target" help="Numeric, such as days or visit numbers (q2's state_column), one value per sample or a column name of data. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--groups" type="text" optional="true" label="Groups" help="Optional: the group of each sample, a mean line per group in the chart, given as states is. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--n_features" type="integer" value="100" min="1" label="N features" help="How many of the most important features to keep (q2's feature_count), of those recursive feature elimination selected: a whole number, or Inf for all of them."/>
+        <param argument="--test_size" type="float" value="0.2" min="0" max="1" label="Test size" help="The fraction of the samples held out of the forest, to measure its accuracy on (q2's test_size): ⌈ test_size × n ⌉ samples, drawn at random.">
+            <validator type="in_range" min="0" max="1" exclude_max="true"/>
+        </param>
+        <param argument="--rfe" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Rfe" help="Whether to select features first by recursive feature elimination with cross-validation (scikit-learn's RFECV), as q2's pipeline always does (its optimize_feature_selection)."/>
+        <param argument="--rfe_step" type="float" value="0.05" min="0" label="How many features recursive feature elimination drops at each round" help="A fraction of the features (below 1) or a count.">
+            <validator type="in_range" min="0" exclude_min="true"/>
+        </param>
+        <param argument="--rfe_folds" type="integer" optional="true" min="2" max="63" label="Rfe folds" help="The number of cross-validation folds that choose how many features to keep. Empty: chosen from the data. auto uses 5, as q2, or fewer when the training set is too small for each fold to keep two samples (but at least 2)."/>
+        <param argument="--importance" type="select" label="What ranks the features" help="Impurity (the forest's mean decrease in impurity, scikit-learn's feature_importances_, as q2; the default) or permutation (out-of-bag permutation importance, slower).">
+            <option value="impurity" selected="true">impurity</option>
+            <option value="permutation">permutation</option>
+        </param>
+        <conditional name="norm_options">
+            <param argument="--norm" type="select" label="How the forest's table is normalized" help="Percent (relative abundances, the default), none (the values as given, as q2 does), or any other norm of normalize() except chisq and the size-factor ones (see random_forest()).">
+                <option value="none">none</option>
+                <option value="percent" selected="true">percent: Relative Abundance</option>
+                <option value="chord">chord</option>
+                <option value="hellinger">hellinger</option>
+                <option value="binary">binary: Presence/Absence</option>
+                <option value="clr">clr: Centered Log Ratio</option>
+                <option value="rclr">rclr: Robust Centered Log Ratio</option>
+                <option value="log">log: Log Relative Abundance</option>
+            </param>
+            <when value="none"/>
+            <when value="percent"/>
+            <when value="chord"/>
+            <when value="hellinger"/>
+            <when value="binary"/>
+            <when value="clr">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="Pseudocount" help="Value added to counts to handle zeros when norm = 'clr' or log; ignored for other normalizations. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+            <when value="rclr"/>
+            <when value="log">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="Pseudocount" help="Value added to counts to handle zeros when norm = 'clr' or log; ignored for other normalizations. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--n_trees" type="integer" value="100" min="1" max="1000000" label="The number of trees"/>
+        <param argument="--n_bootstraps" type="integer" value="1000" min="1" max="10000000" label="The number of bootstrap resamples for each interval"/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--conf_level" type="float" value="0.95" min="0" max="1" label="The confidence level of the chart's intervals" help="A number strictly between 0 and 1.">
+                <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
+            </param>
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the split, the forest and the bootstrap intervals"/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="means">means</option>
+            <option value="samples">samples</option>
+            <option value="predictions">predictions</option>
+            <option value="performance">performance</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_means" format="tabular" label="${tool.name} on ${on_string}: means">
+            <filter>outputs and 'means' in outputs</filter>
+        </data>
+        <data name="part_samples" format="tabular" label="${tool.name} on ${on_string}: samples">
+            <filter>outputs and 'samples' in outputs</filter>
+        </data>
+        <data name="part_predictions" format="tabular" label="${tool.name} on ${on_string}: predictions">
+            <filter>outputs and 'predictions' in outputs</filter>
+        </data>
+        <data name="part_performance" format="tabular" label="${tool.name} on ${on_string}: performance">
+            <filter>outputs and 'performance' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="subjects" value="3"/>
+                <param name="states" value="4"/>
+            </conditional>
+            <param name="n_trees" value="20"/>
+            <param name="n_bootstraps" value="20"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--subjects "/>
+                <has_text text="--states "/>
+                <has_text text="--data "/>
+                <has_text text="--n_trees "/>
+                <has_text text="--n_bootstraps "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Feature Volatility
+====================
+
+Which features change most predictably over time, and how: q2-longitudinal's ``feature-volatility`` pipeline. A random-forest regression of each sample's state (time point) on its features ranks the features by importance; the most important ones are summarized (their mean change between states, global mean, spread and so on), and ``plot()`` draws the importances beside the volatility chart of a chosen feature.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A list, a mieco result of kind ``feature_volatility`` (see mieco):
+
+- ``features``: A data frame of the ``n_features`` most important features, most important first (q2's ``feature_metadata.tsv``): ``feature``, ``importance``, ``cumulative_avg_decrease`` and ``cumulative_avg_increase`` (the sums of the negative and of the positive differences between the mean relative abundances at consecutive states), ``net_avg_change`` (their sum: the last state's mean minus the first's), and over all the samples ``global_variance``, ``global_mean``, ``global_median``, ``global_sd`` and ``global_cv`` (SD / mean).
+- ``means``: A data frame, one row per feature, group and state: ``feature``, ``group``, ``state``, ``mean`` (of the relative abundances), ``lower`` and ``upper`` (the bootstrap interval of the mean, as ``volatility()``'s) and ``n``.
+- ``abundances``: The relative abundances of those features: a samples × features matrix.
+- ``samples``: A data frame, one row per sample, in the input order: ``sample``, ``subject`` (with ``subjects``), ``group``, ``state`` and ``set`` (``train`` or ``test``).
+- ``predictions``: A data frame of the held-out samples (in the input order): ``sample``, ``observed`` (the state) and ``predicted`` (by the forest). ``nothing`` with ``test_size = 0``.
+- ``performance``: A named numeric vector: of the held-out samples' predictions, ``mse``, ``r_squared`` (1 - SS\_(res)/SS\_(tot)), ``slope``, ``intercept`` and ``r`` (of the predicted on the observed states, as q2's scatter plot); and ``oob_r_squared``, the forest's out of bag. The held-out values are ``NA`` with ``test_size = 0``.
+- ``rfe``: With ``rfe = yes``, recursive feature elimination's results: ``ranking``, a named integer vector over every feature (1 for the selected ones, then 2, 3, ... for those dropped later to earlier), and ``scores``, a data frame of each number of features tried (``n_features``), the mean and SD (divisor n, as scikit-learn's) of the folds' R², and each fold's (``fold_1``, ...). ``nothing`` with ``rfe = no`` (the default).
+- ``forest``: The ``random_forest()`` result, trained on the training samples (with ``rfe``, on the selected features only): every feature's importances (0 for the features not selected), out-of-bag predictions, and (with ``keep_forest``, the default) the forest for ``predict()``.
+
+Attributes ``conf_level`` and ``n_bootstraps`` describe the intervals, and ``test_size`` the held-out samples. Its title (see mieco) is "Feature Volatility". ``plot()`` draws the volatility chart of a feature (``plot_volatility()``; see feature_volatility_plots).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/feature_volatility.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1128/mSystems.00219-18</citation>
+        <citation type="doi">10.21105/joss.00934</citation>
+        <citation type="doi">10.1023/A:1010933404324</citation>
+    </expand>
+</tool>

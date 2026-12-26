@@ -127,7 +127,7 @@ mieco corncob
         </param>
         <param argument="--lrt" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Lrt" help="No (the default) for Wald tests of the coefficients (from the observed information), yes for likelihood ratio tests, each refitting the model without the coefficient (corncob's test = &quot;Wald&quot; and LRT)."/>
         <param argument="--variability" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Variability" help="Yes to also test the coefficients of phi_formula (differential variability), reported in the columns phi_*."/>
-        <param argument="--n_draws" type="integer" value="0" min="0" label="N draws" help="0 (the default) for the tests' asymptotic p-values, or the number of parametric bootstrap draws (corncob's boot = yes with B): each test's statistic is recomputed on data drawn from the model fitted without the coefficient, and the p-value is (b + 1) / (B + 1), b the draws at least as extreme as the data."/>
+        <param argument="--n_draws" type="integer" value="0" min="0" max="10000000" label="N draws" help="0 (the default) for the tests' asymptotic p-values, or the number of parametric bootstrap draws (corncob's boot = yes with B): each test's statistic is recomputed on data drawn from the model fitted without the coefficient, and the p-value is (b + 1) / (B + 1), b the draws at least as extreme as the data."/>
         <param argument="--alpha" type="float" value="0.05" min="0" max="1" label="The significance level behind reject (and phi_reject)">
             <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
         </param>
@@ -142,7 +142,7 @@ mieco corncob
             <option value="none">none</option>
         </param>
         <section name="advanced" title="More options" expanded="false">
-            <param argument="--max_iters" type="integer" value="100" min="1" label="The most Newton iterations of each fit"/>
+            <param argument="--max_iters" type="integer" value="100" min="1" max="1000000000" label="The most Newton iterations of each fit"/>
             <param argument="--tol" type="float" value="1e-10" min="0" label="Tol" help="The fits stop when a Newton step would raise the log-likelihood by less than tol (and take that step).">
                 <validator type="in_range" min="0" exclude_min="true"/>
             </param>

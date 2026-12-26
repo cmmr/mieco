@@ -58,8 +58,8 @@ mieco mntd_ses
             <option value="independent_swap">independent_swap</option>
             <option value="trial_swap">trial_swap</option>
         </param>
-        <param argument="--n_draws" type="integer" value="999" min="1" label="The number of random communities per sample (picante's runs)"/>
-        <param argument="--n_swaps" type="integer" value="1000" min="0" label="For the two swap models" help="The number of swaps that make each random table from the observed one (picante's iterations)."/>
+        <param argument="--n_draws" type="integer" value="999" min="1" max="100000000" label="The number of random communities per sample (picante's runs)"/>
+        <param argument="--n_swaps" type="integer" value="1000" min="0" max="1000000000" label="For the two swap models" help="The number of swaps that make each random table from the observed one (picante's iterations)."/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--seed" type="integer" value="0" label="An integer seed for the random communities"/>
         </section>

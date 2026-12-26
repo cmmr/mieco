@@ -361,7 +361,7 @@ void permdisp_dist(
     pd_iters = (int *)    mi_alloc(2 * (size_t) ng, sizeof(int));
 
     double *G = (double *) malloc((size_t) n * n * sizeof(double));
-    if (!G) mi_error("Not enough memory for a %d x %d matrix.", n, n); // # nocov
+    if (!G) mi_no_memory("Not enough memory for a %d x %d matrix.", n, n); // # nocov
 
     for (int i = 0; i < n; i++) rmean[i] = 0;
     for (int j = 0; j < n; j++) {
@@ -382,7 +382,7 @@ void permdisp_dist(
         G[(size_t) j * n + i] = -0.5 * (G[(size_t) j * n + i] - rmean[i] - rmean[j] + gmean);
 
     double *vecs = (double *) malloc((size_t) n * n * sizeof(double));
-    if (!vecs) { free(G); mi_error("Not enough memory for a %d x %d matrix.", n, n); } // # nocov
+    if (!vecs) { free(G); mi_no_memory("Not enough memory for a %d x %d matrix.", n, n); } // # nocov
 
     int ql_failed = lz_sym_eigen(G, n, vals, vecs, tmp);
     free(G);
@@ -419,7 +419,7 @@ void permdisp_dist(
     run_parallel(median_worker, nt, 100);
 
     free(vecs);
-    if (pd_failed) mi_error("Out of memory in C_permdisp()."); // # nocov
+    if (pd_failed) mi_no_memory("Out of memory in C_permdisp()."); // # nocov
 
     for (int t = 0; t < 2 * ng; t++)
       if (pd_iters[t] < 0) converged = 0;

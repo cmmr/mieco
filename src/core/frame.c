@@ -10,6 +10,7 @@
 #include "frame_data.h"
 #include "call.h"
 #include "cpus.h"
+#include "eco.h"
 #include "root_midpoint.h"
 
 #include <stdarg.h>
@@ -353,6 +354,22 @@ static int same_value (const mi_node *x, const mi_node *own) {
 // (R/split.r), those of them that are here.
 static int reads_split (const char *fn) { return strcmp(fn, "pairwise_letters") == 0 || strcmp(fn, "ord_biplot") == 0 || strcmp(fn, "envfit") == 0; }
 
+// check_count() (R/validate.r) of every argument given that counts something: before
+// anything is allocated for it.
+static void check_sizes (const mi_frame_t *f) {
+  for (const mi_count_t *c = MI_COUNT_LIMITS; c->fn; c++) {
+    if (strcmp(c->fn, f->fn) != 0) continue;
+    for (int a = 0; a < f->n_args; a++) {
+      const mi_node *x = f->value[a];
+      if (!f->given[a] || strcmp(f->table[a].name, c->arg) != 0 || !mi_is_numeric(x) || mi_node_attr(x, "dim")) continue;
+      for (size_t k = 0; k < x->n; k++) {
+        double v = number_of(x, k);
+        if (mi_isfinite(v) && v > c->most) mi_input_error(c->arg, NULL, "`%s` must be at most %s.", c->arg, mi_big_number(c->most));
+      }
+    }
+  }
+}
+
 void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
   
   memset(f, 0, sizeof(*f));
@@ -364,7 +381,8 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
   int has_dots = 0;
   while (f->table[f->n_args].name) has_dots |= strcmp(f->table[f->n_args++].name, "...") == 0;
   
-  // The arguments, by name.
+  // The arguments, by name. (`.predict_splsda` is a method of predict().)
+  const char    *shown = strncmp(fn, ".predict", 8) == 0 ? "predict" : fn;
   const mi_node *names = mi_node_attr(args, "names");
   for (size_t k = 0; args && k < args->n; k++) {
     const char *nm = names && names->v.s[k] ? names->v.s[k] : "";
@@ -375,11 +393,11 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
       continue;
     }
     if (!*nm)
-      mi_input_error("args", NULL, "`%s()`: every argument must be named.", fn);
+      mi_input_error("args", NULL, "`%s()`: every argument must be named.", shown);
     if (a == f->n_args)
-      mi_input_error(nm, NULL, "`%s()` has no argument `%s`.", fn, nm);
+      mi_input_error(nm, NULL, "`%s()` has no argument `%s`.", shown, nm);
     if (f->given[a])
-      mi_input_error(nm, NULL, "`%s()`: the argument `%s` is given twice.", fn, nm);
+      mi_input_error(nm, NULL, "`%s()`: the argument `%s` is given twice.", shown, nm);
     f->value[a] = args->v.list[k];
     f->given[a] = 1;
   }
@@ -436,6 +454,8 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
     else if (own ? !same_value(keep, own) : !step_is_default(keep, arg)) f->kept = list_add(f->kept, arg->name, keep);
   }
   
+  check_sizes(f);
+
   if (lhs && !f->prior && !f->prior_norm) {   // mieco_adopt()
     const mi_node *history = mi_node_get(lhs, "history");
     f->prior      = history && history->n ? history : NULL;

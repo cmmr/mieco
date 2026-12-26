@@ -159,7 +159,7 @@ mieco principal_response_curves
             <option value="species">species</option>
             <option value="symmetric" selected="true">symmetric</option>
         </param>
-        <param argument="--permutations" type="integer" value="999" min="0" label="Permutations" help="The number of random permutations for the tests, or a matrix with one permutation of the samples per row (such as permute::shuffleSet() returns)."/>
+        <param argument="--permutations" type="integer" value="999" min="0" max="100000000" label="Permutations" help="The number of random permutations for the tests, or a matrix with one permutation of the samples per row (such as permute::shuffleSet() returns)."/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--seed" type="integer" value="0" label="The random seed for the permutations" help="An integer."/>
         </section>

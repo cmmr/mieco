@@ -229,7 +229,8 @@ def ancombc(
         (`"mult"`, `"czm"`, `"gbm"`, `"sq"` or `"bl"`; flexible matching). `None`: Default: `None` (no
         replacement).
     max_iters : int, default 100
-        The most iterations of the bias-estimating EM algorithm, per covariate. At least 1.
+        The most iterations of the bias-estimating EM algorithm, per covariate. At least 1 and at most
+        1e+09.
     tol : float, default 1e-05
         The EM's convergence tolerance, on the Euclidean norm of the change in its eight parameters.
         Above 0.
@@ -416,7 +417,8 @@ def ancombc2(
         variance of that covariate, which keeps rare features with tiny standard errors from looking
         significant (ANCOMBC's `s0_perc`). At least 0 and at most 1.
     max_iters : int, default 100
-        The most iterations of the bias-estimating EM algorithm, per covariate. At least 1.
+        The most iterations of the bias-estimating EM algorithm, per covariate. At least 1 and at most
+        1e+09.
     tol : float, default 1e-05
         The EM's convergence tolerance, on the Euclidean norm of the change in its eight parameters.
         Above 0.
@@ -563,7 +565,7 @@ def ancombc_dunnett(
         `ancombc_global()` and `ancombc_trend()`; within each feature, as the family-wise error control
         of mdFDR, for `ancombc_pairwise()` and `ancombc_dunnett()`. Default: that of `fit`.
     n_bootstraps : int, default 100
-        The number of bootstrap draws of the null statistics, per feature. At least 1.
+        The number of bootstrap draws of the null statistics, per feature. At least 1 and at most 1e+07.
     seed : int, default 0
         An integer seed for the random draws.
     cpus : int, optional
@@ -825,7 +827,7 @@ def ancombc_trend(
         the reference and with the last level gives the test statistic. `None`: The last coefficient,
         for every pattern. At least 1.
     n_bootstraps : int, default 100
-        The number of bootstrap draws of the null statistics, per feature. At least 1.
+        The number of bootstrap draws of the null statistics, per feature. At least 1 and at most 1e+07.
     seed : int, default 0
         An integer seed for the random draws.
     cpus : int, optional
@@ -943,7 +945,7 @@ def corncob(
         `0` (the default) for the tests' asymptotic p-values, or the number of parametric bootstrap
         draws (corncob's `boot=True` with `B`): each test's statistic is recomputed on data drawn from
         the model fitted without the coefficient, and the p-value is (b + 1) / (B + 1), b the draws at
-        least as extreme as the data. At least 0.
+        least as extreme as the data. At least 0 and at most 1e+07.
     margin : {1, 2}, default 1
         The margin containing samples.
     alpha : float, default 0.05
@@ -952,7 +954,7 @@ def corncob(
         How to adjust the p-values over features, per covariate (and separately for the variability
         tests): `"BH"` (the default; corncob's `fdr="fdr"`) or any other method of `stats::p.adjust()`.
     max_iters : int, default 100
-        The most Newton iterations of each fit. At least 1.
+        The most Newton iterations of each fit. At least 1 and at most 1e+09.
     tol : float, default 1e-10
         The fits stop when a Newton step would raise the log-likelihood by less than `tol` (and take
         that step). Above 0.
@@ -2226,7 +2228,7 @@ def dirmult_lm(
         given (it is needed with `load`).
     n_draws : int, default 1000
         The number of Monte Carlo draws from the Dirichlet posterior and the scale model (ALDEx3's
-        `nsample`). At least 1.
+        `nsample`). At least 1 and at most 1e+06.
     se_type : {"hc3", "hc0", "classical"}, default "hc3"
         The standard errors of each draw's coefficients: `"hc3"` (the default, as ALDEx3) or `"hc0"`,
         heteroskedasticity- consistent ones (Long & Ervin 2000), or `"classical"` (ordinary least
@@ -2364,7 +2366,8 @@ def dirmult_ttest(
         The scale model's uncertainty: the standard deviation, in log2 units, of a random difference in
         total load between the two sides, drawn afresh for each draw (see Details). At least 0.
     n_draws : int, default 128
-        The number of Monte Carlo draws from the Dirichlet posterior (scikit-bio's `draws`). At least 1.
+        The number of Monte Carlo draws from the Dirichlet posterior (scikit-bio's `draws`). At least 1
+        and at most 1e+06.
     alpha : float, default 0.05
         The significance level for `reject`, applied to the adjusted p-values. Above 0 and below 1.
     conf_level : float, default 0.95
@@ -3122,7 +3125,7 @@ def indicator_species(
         the default, as mieco's DA methods; `"holm"`, `"hochberg"`, `"hommel"`, `"bonferroni"`, `"BY"`,
         `"fdr"`, or `"none"`, as `indicspecies::multipatt()`).
     permutations : int or Result or array, default 999
-        The number of permutations. At least 0.
+        The number of permutations. At least 0 and at most 1e+08.
     strata : name of a column of the metadata, or one value per sample, default None
         Permute samples only within these groups (blocks), for designs such as repeated measures.
         `None`: Permute freely.
@@ -3276,7 +3279,8 @@ def lefse(
     lda_threshold : float, default 2
         Features are reported (`reject`) when their LDA score is above this (LEfSe's `-l`).
     n_bootstraps : int, default 30
-        The number of bootstrap subsamples the LDA is fitted to (LEfSe's `-b`). At least 1.
+        The number of bootstrap subsamples the LDA is fitted to (LEfSe's `-b`). At least 1 and at most
+        1e+07.
     boot_fraction : float, default 0.67
         The size of each bootstrap subsample, as a fraction of the samples (LEfSe's `-f`), above 0 and
         at most 1. Above 0 and at most 1.
@@ -4441,7 +4445,7 @@ def metagenomeseq_zig(
     max_iters : int, default 10
         The EM algorithm's cap on iterations (default 10) and tolerance (default `1e-4`): a feature
         stops being refitted when its negative log likelihood improves by a smaller proportion
-        (`zigControl()`'s `maxit` and `tol`). At least 1.
+        (`zigControl()`'s `maxit` and `tol`). At least 1 and at most 1e+09.
     tol : float, default 0.0001
         The EM algorithm's cap on iterations (default 10) and tolerance (default `1e-4`): a feature
         stops being refitted when its negative log likelihood improves by a smaller proportion
@@ -4761,7 +4765,7 @@ def simper(
         (`"holm"`, `"hochberg"`, `"hommel"`, `"bonferroni"`, `"BH"`, `"BY"`, `"fdr"`, or `"none"`),
         matched as `stats::p.adjust()` matches them.
     permutations : int or Result or array, default 999
-        The number of permutations. At least 0.
+        The number of permutations. At least 0 and at most 1e+08.
     strata : name of a column of the metadata, or one value per sample, default None
         Permute samples only within these groups (blocks), for designs such as repeated measures.
         `None`: Permute freely.
@@ -4934,7 +4938,8 @@ def titan(
     min_split : int, default 5
         The fewest samples on either side of a split. At least 1.
     permutations : int or Result or array, default 250
-        The number of permutations for each feature's z scores and p-values, at least 2. At least 2.
+        The number of permutations for each feature's z scores and p-values, at least 2. At least 2 and
+        at most 1e+08.
     permute : {"split", "gradient"}, default "split"
         How the samples are permuted: `"split"` (the default, as TITAN2): for each split apart, the
         samples are put at random into two groups of the split's sizes; `"gradient"`: the samples are
@@ -4942,7 +4947,7 @@ def titan(
         faster (by about the number of splits, for features present in most samples).
     n_bootstraps : int, default 500
         The number of bootstrap resamples: `0` for none (TITAN2's `boot=False`), which leaves the
-        bootstrap columns `NA`. At least 0.
+        bootstrap columns `NA`. At least 0 and at most 1e+07.
     change_point : {"z", "indval"}, default "z"
         How a feature's change point is chosen: `"z"`, the split of its largest z score (the default,
         TITAN2's `imax=False`), or `"indval"`, the split of its largest IndVal (`imax=True`).

@@ -365,6 +365,9 @@ conqur_tune <- function (
   band[band >= length(prevalence)] <- 0L
   bands <- sort(unique(band[band > 0]))
   labs  <- sprintf('%g-%g', prevalence[-length(prevalence)], prevalence[-1])
+  if (!length(bands)) stop_input(
+    'No feature is in a band of `prevalence`, which goes from ', sprintf('%g to %g', prevalence[[1L]], prevalence[[length(prevalence)]]),
+    ': the features are present in ', sprintf('%g to %g', min(pres), max(pres)), ' of the samples.', arg = 'prevalence')
 
   # R^2 of batch for a corrected sub-table (samples x taxa, dense).
   r2 <- function (tab) {

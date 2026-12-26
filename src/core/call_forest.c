@@ -176,7 +176,8 @@ static int once (int *x, int n) {
   return m;
 }
 
-static void read_settings (mi_frame_t *f, int p, int cls, const char *const *classes, int k, settings_t *s) {
+// `quiet`: what "auto" chose has been said.
+static void read_settings (mi_frame_t *f, int p, int cls, const char *const *classes, int k, int quiet, settings_t *s) {
 
   memset(s, 0, sizeof(*s));
   s->n_trees   = mi_at_most(whole(f, "n_trees", 1), "n_trees", 1000000);
@@ -186,7 +187,7 @@ static void read_settings (mi_frame_t *f, int p, int cls, const char *const *cla
   const mi_node *mf = mi_frame_value(f, "max_features"), *msl = mi_frame_value(f, "min_samples_leaf"), *crit = mi_frame_value(f, "criterion"), *cw = mi_frame_value(f, "class_weight"), *ms = mi_frame_value(f, "max_samples");
   if (is_null(mf) || mi_is_auto(mf)) {
     mf = mi_string(cls ? "sqrt" : "all");
-    mi_say_chosen(f, "max_features", mi_text("max_features = %s: %s.", mf->v.s[0], what), mi_result_node(mf));
+    if (!quiet) mi_say_chosen(f, "max_features", mi_text("max_features = %s: %s.", mf->v.s[0], what), mi_result_node(mf));
   }
   if (!((mf->type == MI_T_STRING && !mi_node_inherits(mf, "factor")) || mi_is_numeric(mf)) || !mf->n || mi_any_missing(mf)) not_features();
   int *a = ints(mf->n), na, *b, nb, ok;
@@ -208,7 +209,7 @@ static void read_settings (mi_frame_t *f, int p, int cls, const char *const *cla
 
   if (is_null(crit) || mi_is_auto(crit)) {
     crit = mi_string(cls ? "gini" : "squared_error");
-    mi_say_chosen(f, "criterion", mi_text("criterion = %s: %s.", crit->v.s[0], what), mi_result_node(crit));
+    if (!quiet) mi_say_chosen(f, "criterion", mi_text("criterion = %s: %s.", crit->v.s[0], what), mi_result_node(crit));
   }
   if (crit->type != MI_T_STRING || mi_node_inherits(crit, "factor") || crit->n != 1 || !crit->v.s[0]) mi_input_error("criterion", NULL, "`criterion` must be one string.");
   const char *c = crit->v.s[0];
@@ -266,17 +267,15 @@ static void read_settings (mi_frame_t *f, int p, int cls, const char *const *cla
 //======================================================
 // The table (rf_table()), and forests (rf_grow(), rf_oob()).
 //======================================================
-static void read_table (const mi_frame_t *f, int n, int p, rf_table_t *t) {
-  int logs = f->norm == NORM_CLR || f->norm == NORM_LOG;
+static void read_table (ecomatrix_t *em, int norm, double pseudocount, int dense, int cpus, rf_table_t *t) {   // (Frees `em`.)
+  int logs = norm == NORM_CLR || norm == NORM_LOG, n = em->n_samples, p = em->n_otus;
   memset(t, 0, sizeof(*t));
   t->n = n;
   t->p = p;
-  init_n_ptrs(10);
-  ecomatrix_t *em = mi_table_matrix(&f->counts, f->margin);
-  if (f->norm) normalize(em, f->norm, f->cpus, f->pseudocount, NULL);
+  if (norm) normalize(em, norm, cpus, pseudocount, NULL);
   size_t  len;
   double *v;
-  if (logs || f->counts.form == MI_TABLE_DENSE) {
+  if (logs || dense) {
     len = (size_t) n * (size_t) p;
     t->dense = v = doubles(len);
     ecomatrix_dense(em, 1, logs ? em->clr_vec : NULL, v);
@@ -301,6 +300,7 @@ typedef struct {
   rf_forest_t   F;
   int           n_nodes, *off, *left, *right, *feature;
   double       *threshold, *value, *impurity, *weighted;
+  double       *importance;   // Of a forest of some features alone (grow_some()): all p; else NULL.
   // Out of bag (rf_oob()): k x n, how many trees, the prediction (a class from 0).
   double       *oob, *pred, error, score;
   int          *used;
@@ -337,10 +337,51 @@ static void grow (const rf_table_t *t, const int *rows, int n, const double *y, 
   rf_trees_free(trees, s->n_trees);
   rf_forest_t F = { s->n_trees, one, o->off, o->left, o->right, o->feature, o->threshold, o->value, inbag, n };
   o->F   = F;
-  o->oob = NULL;
+  o->oob = o->importance = NULL;
 }
 
-static double r_squared (const double *obs, const double *pred, int n) {   // rf_r2()
+// ... on the m features `sel` alone (rf_grow()'s `sel`): as a forest of the whole
+// table, whose importances are those among these features, and 0 for the others.
+static void grow_some (const rf_table_t *t, const int *sel, int m, const int *rows, int n, const double *y, int k, const settings_t *s, int g, int seed, double stream, int cpus, forest_t *o) {
+  if (!sel) { grow(t, rows, n, y, k, s, g, seed, stream, cpus, o); return; }
+  rf_table_t part = *t;
+  part.p = m;
+  if (t->dense) {
+    double *x = cells(t->n, m);
+    for (int j = 0; j < m; j++) memcpy(x + (size_t) j * t->n, t->dense + (size_t) sel[j] * t->n, (size_t) t->n * sizeof(double));
+    part.dense = x;
+  }
+  else {
+    int *ptr = ints((size_t) m + 1), *row;
+    ptr[0] = 0;
+    for (int j = 0; j < m; j++) ptr[j + 1] = ptr[j] + t->col_ptr[sel[j] + 1] - t->col_ptr[sel[j]];
+    double *val = doubles((size_t) ptr[m]);
+    row = ints((size_t) ptr[m]);
+    for (int j = 0; j < m; j++) {
+      size_t len = (size_t) (ptr[j + 1] - ptr[j]);
+      if (!len) continue;
+      memcpy(row + ptr[j], t->row + t->col_ptr[sel[j]], len * sizeof(int));
+      memcpy(val + ptr[j], t->val + t->col_ptr[sel[j]], len * sizeof(double));
+    }
+    part.col_ptr = ptr;
+    part.row     = row;
+    part.val     = val;
+  }
+  grow(&part, rows, n, y, k, s, g, seed, stream, cpus, o);
+  double *imp = doubles((size_t) m);
+  o->importance = doubles((size_t) t->p);
+  for (int j = 0; j < t->p; j++) o->importance[j] = 0;
+  rf_importance(&o->F, o->impurity, o->weighted, m, imp);
+  for (int j = 0; j < m; j++) o->importance[sel[j]] = imp[j];
+  for (int e = 0; e < o->n_nodes; e++) if (o->feature[e] >= 0) o->feature[e] = sel[o->feature[e]];
+}
+
+static void importance (const forest_t *o, int p, double *out) {
+  if (o->importance) memcpy(out, o->importance, (size_t) p * sizeof(double));
+  else rf_importance(&o->F, o->impurity, o->weighted, p, out);
+}
+
+double mi_r_squared (const double *obs, const double *pred, int n) {   // rf_r2()
   double *a = doubles((size_t) n), *b = doubles((size_t) n), m = mi_mean(obs, (size_t) n, 0), tot, res;
   for (int i = 0; i < n; i++) { double d = obs[i] - m, e = obs[i] - pred[i]; a[i] = d * d; b[i] = e * e; }
   tot = mi_sum(a, (size_t) n, 0);
@@ -348,10 +389,23 @@ static double r_squared (const double *obs, const double *pred, int n) {   // rf
   return tot == 0 ? (res == 0 ? 1 : 0) : 1 - res / tot;
 }
 
-static double mean_square (const double *a, const double *b, int n) {
+double mi_mean_square (const double *a, const double *b, int n) {
   double *v = doubles((size_t) n);
   for (int i = 0; i < n; i++) { double d = a[i] - b[i]; v[i] = d * d; }
   return mi_mean(v, (size_t) n, 0);
+}
+
+void mi_line_fit (const double *x, const double *y, int n, double *slope, double *intercept, double *r) {   // rf_linregress()
+  double *a = doubles((size_t) n), *b = doubles((size_t) n), *d = doubles((size_t) n), mx = mi_mean(x, (size_t) n, 0), my = mi_mean(y, (size_t) n, 0), xx, yy, xy;
+  for (int i = 0; i < n; i++) { a[i] = (x[i] - mx) * (x[i] - mx); b[i] = (y[i] - my) * (y[i] - my); d[i] = (x[i] - mx) * (y[i] - my); }
+  xx = mi_mean(a, (size_t) n, 0);
+  yy = mi_mean(b, (size_t) n, 0);
+  xy = mi_mean(d, (size_t) n, 0);
+  *slope     = xx == 0 ? MI_NA_REAL : xy / xx;
+  *intercept = my - *slope * mx;
+  *r         = xx == 0 || yy == 0 ? 0 : xy / sqrt(xx * yy);
+  if (*r > 1)  *r = 1;
+  if (*r < -1) *r = -1;
 }
 
 // max.col() of one sample's k values, from 0.
@@ -376,8 +430,8 @@ static void out_of_bag (const rf_table_t *t, const int *rows, int n, const doubl
     yy[m]   = y[i];
     pp[m++] = o->pred[i];
   }
-  o->error = !m ? MI_NA_REAL : k > 0 ? wrong / (double) m : mean_square(pp, yy, m);
-  o->score = !m ? MI_NA_REAL : k > 0 ? 1 - o->error : r_squared(yy, pp, m);
+  o->error = !m ? MI_NA_REAL : k > 0 ? wrong / (double) m : mi_mean_square(pp, yy, m);
+  o->score = !m ? MI_NA_REAL : k > 0 ? 1 - o->error : mi_r_squared(yy, pp, m);
 }
 
 
@@ -387,7 +441,7 @@ static void out_of_bag (const rf_table_t *t, const int *rows, int n, const doubl
 static double sd_of (const double *x, int n) {   // sqrt(mean((x - mean(x))^2))
   double *m = doubles((size_t) n), mu = mi_mean(x, (size_t) n, 0);
   for (int i = 0; i < n; i++) m[i] = mu;
-  return sqrt(mean_square(x, m, n));
+  return sqrt(mi_mean_square(x, m, n));
 }
 
 static double interp (double x, const mi_curve_t *c) {   // rf_interp()
@@ -580,27 +634,17 @@ static mi_node *numbers_of (const summary_t *s) {
   mi_df_built(pr);
   if (has) {
     const double *x = s->y, *y = s->cv;
-    double       *a = doubles((size_t) n), *b = doubles((size_t) n), *d = doubles((size_t) n);
+    double       *a = doubles((size_t) n), *b = doubles((size_t) n);
     for (int f = 1; f <= s->n_folds; f++) {
       int m = 0;
       for (int i = 0; i < n; i++) if (s->fold[i] == f) { a[m] = y[i]; b[m++] = x[i]; }
-      fold[f - 1] = mean_square(a, b, m);
+      fold[f - 1] = mi_mean_square(a, b, m);
     }
-    // rf_linregress()
-    double mx = mi_mean(x, (size_t) n, 0), my = mi_mean(y, (size_t) n, 0), xx, yy, xy;
-    for (int i = 0; i < n; i++) { a[i] = (x[i] - mx) * (x[i] - mx); b[i] = (y[i] - my) * (y[i] - my); d[i] = (x[i] - mx) * (y[i] - my); }
-    xx = mi_mean(a, (size_t) n, 0);
-    yy = mi_mean(b, (size_t) n, 0);
-    xy = mi_mean(d, (size_t) n, 0);
-    v[0] = mean_square(y, x, n);
-    v[1] = r_squared(x, y, n);
+    v[0] = mi_mean_square(y, x, n);
+    v[1] = mi_r_squared(x, y, n);
     v[2] = mi_mean(fold, (size_t) s->n_folds, 0);
     v[3] = sd_of(fold, s->n_folds);
-    v[4] = xx == 0 ? na : xy / xx;
-    v[5] = my - v[4] * mx;
-    v[6] = xx == 0 || yy == 0 ? 0 : xy / sqrt(xx * yy);
-    if (v[6] > 1)  v[6] = 1;
-    if (v[6] < -1) v[6] = -1;
+    mi_line_fit(x, y, n, &v[4], &v[5], &v[6]);
   }
   v[7] = s->full->score;
   static const char *const NAMES[] = { "mse", "r_squared", "mse_fold_mean", "mse_fold_sd", "slope", "intercept", "r", "oob_r_squared" };
@@ -609,17 +653,125 @@ static mi_node *numbers_of (const summary_t *s) {
 
 
 //======================================================
+// Recursive feature elimination (rf_rfe(), which has what
+// it does): scikit-learn 1.9.1's RFECV (BSD-3,
+// Copyright (c) 2007-2026 The scikit-learn developers),
+// of regression forests.
+//======================================================
+typedef struct {
+  mi_frame_t       *f;
+  const rf_table_t *t;
+  const int        *rows;
+  const double     *y;
+  int               n, step;
+} rfe_t;
+
+// sklearn's r2_score().
+static double numpy_r2 (const double *obs, const double *pred, int n) {
+  double *a = doubles((size_t) n), *b = doubles((size_t) n), mean = rf_sum(obs, n) / n, num, den;
+  for (int i = 0; i < n; i++) { a[i] = (obs[i] - pred[i]) * (obs[i] - pred[i]); b[i] = (obs[i] - mean) * (obs[i] - mean); }
+  num = rf_sum(a, n);
+  den = rf_sum(b, n);
+  return den != 0 ? 1 - num / den : num == 0 ? 1 : 0;
+}
+
+// one_rfe(): the features from all p down to `most`; trained on the samples whose
+// `fold` isn't f (0: on all), and scored on the others after each round, into
+// `score`, with how many features there were into `size`. Returns the rounds scored.
+static int eliminate (const rfe_t *a, const int *fold, int f, int most, char *support, int *ranking, int *size, double *score) {
+  int     p = a->t->p, left = p, rounds = 0, *tr = ints((size_t) a->n), *te = ints((size_t) a->n), nt = 0, ne = 0;
+  double *y = doubles((size_t) a->n), *obs = doubles((size_t) a->n);
+  for (int j = 0; j < p; j++) { support[j] = 1; ranking[j] = 1; }
+  for (int i = 0; i < a->n; i++) if (!f || fold[i] != f) { tr[nt] = a->rows[i]; y[nt++] = a->y[i]; } else { te[ne] = a->rows[i]; obs[ne++] = a->y[i]; }
+  for (int r = 0; left > most || (score && left == most); r++) {
+    void      *mark = mi_mark();
+    int       *sel = ints((size_t) left), *o = ints((size_t) left), m = 0;
+    forest_t   fr;
+    settings_t s;
+    for (int j = 0; j < p; j++) if (support[j]) sel[m++] = j;
+    read_settings(a->f, m, 0, NULL, 0, 1, &s);
+    grow_some(a->t, sel, m, tr, nt, y, 0, &s, 0, a->f->seed, 288230376151711744.0 + (f * 1048576.0 + r) * 4294967296.0, a->f->cpus, &fr);   // 2^58 + (f 2^20 + r) 2^32
+    if (score) {
+      double *pred = doubles((size_t) ne);
+      rf_predict(&fr.F, a->t, te, ne, 0, a->f->cpus, pred, ints((size_t) ne));
+      size[rounds]    = m;
+      score[rounds++] = numpy_r2(obs, pred, ne);
+    }
+    int drop = left - most < a->step ? left - most : a->step;
+    if (drop > 0) {
+      double  *sq = doubles((size_t) m);
+      mi_key_t key = { sq, NULL, 0 };
+      for (int j = 0; j < m; j++) sq[j] = fr.importance[sel[j]] * fr.importance[sel[j]];
+      mi_order(&key, 1, m, o, ints((size_t) m));
+      for (int j = 0; j < drop; j++) support[sel[o[j]]] = 0;
+      for (int j = 0; j < p; j++) ranking[j] += !support[j];
+    }
+    mi_release(mark);
+    if (drop < 1) break;
+    left -= drop;
+  }
+  return rounds;
+}
+
+// The features kept, from 0 (NULL: all of them); `*m` how many.
+static int *selected (const rfe_t *a, int folds, const char *const *feats, int *m, mi_node **out) {
+
+  int   n = a->n, p = a->t->p, *fold = ints((size_t) n), rounds = 0, best = -1, *size = ints((size_t) p + 1), *ranking = ints((size_t) p), *sel = ints((size_t) p);
+  char *support = (char *) mi_alloc((size_t) p + 1, 1);
+  if (n / folds < 2)
+    mi_input_error("rfe_folds", NULL, "Recursive feature elimination needs at least two samples in each of its %d folds, but the training set has %d samples.", folds, n);
+  for (int b = 0, e = 0; b < folds; b++) for (int k = n / folds + (b < n % folds); k > 0; k--) fold[e++] = b + 1;
+  double *sc = NULL, *one = doubles((size_t) p + 1);
+  for (int b = 0; b < folds; b++) {
+    rounds = eliminate(a, fold, b + 1, 1, support, ranking, size, one);
+    if (!sc) sc = cells(rounds, folds);
+    memcpy(sc + (size_t) b * rounds, one, (size_t) rounds * sizeof(double));
+  }
+  // The largest sum over the folds, of the fewest features where several have it.
+  double *mean = doubles((size_t) rounds), *sd = doubles((size_t) rounds), *sq = cells(rounds, folds), top = 0;
+  for (int r = rounds - 1; r >= 0; r--) {
+    double tot = sc[r];
+    for (int b = 1; b < folds; b++) tot += sc[r + (size_t) b * rounds];
+    if (!mi_isnan(tot) && (best < 0 || tot > top)) { best = r; top = tot; }
+  }
+  if (best < 0) best = rounds - 1; // # nocov: scores are numbers
+  eliminate(a, NULL, 0, size[best], support, ranking, NULL, NULL);
+  mi_row_sums(sc, (size_t) rounds, (size_t) folds, 1, 0, mean);
+  for (int b = 0; b < folds; b++) for (int r = 0; r < rounds; r++) { size_t e = r + (size_t) b * rounds; sq[e] = (sc[e] - mean[r]) * (sc[e] - mean[r]); }
+  mi_row_sums(sq, (size_t) rounds, (size_t) folds, 1, 0, sd);
+  mi_node *tab = mi_df_new(rounds), *of = mi_node_new(mi_result_pool(), MI_T_INTEGER, (size_t) rounds);
+  for (int c = -2; c < folds; c++) {
+    mi_node *v = mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) rounds);
+    for (int r = 0; r < rounds; r++) { int e = rounds - 1 - r; of->v.i[r] = size[e]; v->v.d[r] = c == -2 ? mean[e] : c == -1 ? sqrt(sd[e]) : sc[e + (size_t) c * rounds]; }
+    if (c == -2) mi_df_add(tab, "n_features", of);
+    mi_df_add(tab, c == -2 ? "mean" : c == -1 ? "sd" : mi_pool_string(mi_result_pool(), mi_text("fold_%d", c + 1)), v);
+  }
+  mi_node *rank = mi_ints(ranking, p);
+  mi_set(rank, "names", mi_strings(feats, p));
+  *out = mi_list(2, "ranking", rank, "scores", tab);
+  *m   = 0;
+  for (int j = 0; j < p; j++) if (support[j]) sel[(*m)++] = j;
+  return *m < p ? sel : NULL;
+}
+
+
+//======================================================
 // random_forest() (rf_run())
 //======================================================
 static mi_node *run_random_forest (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "random_forest", args);
+  if (mi_split_given(&f)) return mi_split_run(&f);
+  return mi_forest_run(&f, NULL);
+}
+
+mi_node *mi_forest_run (mi_frame_t *whole_frame, mi_forest_opts_t *opts) {
 
   static const char *const COUNTS[] = { "counts", NULL }, *const VARS[] = { "y", "folds", NULL }, *const ORDER[] = { "counts", "norm", "pseudocount", "margin", "cpus", "seed" };
-  mi_frame_t       f;
+  mi_frame_t       f = *whole_frame;
   mi_dims_t        d;
   mi_rows_t        r;
   mi_formula_err_t err = { 0 };
-  mi_frame_begin(&f, "random_forest", args);
-  if (mi_split_given(&f)) return mi_split_run(&f);
   mi_na_rule(&f, COUNTS, VARS, 0);
   for (int a = 0; a < 6; a++) mi_check_arg(&f, ORDER[a]);
   if (f.norm == NORM_CHISQ)
@@ -640,8 +792,14 @@ static mi_node *run_random_forest (const mi_node *args) {
   if (mi_per_sample(yn, "y", &r.d, r.at, ids, n0, "`counts`", &yv, &err)) mi_formula_raise(&err);
   if (!is_null(fn) && mi_per_sample(fn, "folds", &r.d, r.at, ids, n0, "`counts`", &fv, &err)) mi_formula_raise(&err);
   int *rows = ints((size_t) n0);
-  for (int i = 0; i < n0; i++) if (!mi_is_missing(yv, (size_t) i)) rows[n++] = i;
-  if (n < n0) {   // # nocov start: mi_na_rule() has left them out
+  if (opts) {   // The given samples, in their order.
+    n = opts->n_train;
+    memcpy(rows, opts->train, (size_t) n * sizeof(int));
+    yv = mi_take(yv, rows, n);
+    if (fv) fv = mi_take(fv, rows, n); // # nocov: feature_volatility() takes no `folds`
+  }
+  else for (int i = 0; i < n0; i++) if (!mi_is_missing(yv, (size_t) i)) rows[n++] = i;
+  if (!opts && n < n0) {   // # nocov start: mi_na_rule() has left them out
     mi_warning("Left out %d sample%s whose `y` is NA.", n0 - n, n0 - n == 1 ? "" : "s");
     if (n < 2) mi_input_error(NULL, NULL, "Fewer than two samples have a `y`.");
     yv = mi_take(yv, rows, n);
@@ -680,7 +838,7 @@ static mi_node *run_random_forest (const mi_node *args) {
   }
 
   settings_t s;
-  read_settings(&f, p, cls, g.levels, k, &s);
+  read_settings(&f, p, cls, g.levels, k, 0, &s);
   int            how  = dt_choice(&f, "importance", "impurity permutation both");
   const mi_node *kf   = mi_frame_value(&f, "keep_forest");
   if (is_null(kf) || kf->type != MI_T_LOGICAL || kf->n != 1 || kf->v.i[0] == MI_NA_INT) mi_input_error("keep_forest", NULL, "`keep_forest` must be TRUE or FALSE.");
@@ -714,7 +872,18 @@ static mi_node *run_random_forest (const mi_node *args) {
   }
 
   rf_table_t t;
-  read_table(&f, n0, p, &t);
+  init_n_ptrs(10);
+  read_table(mi_table_matrix(&f.counts, f.margin), f.norm, f.pseudocount, f.counts.form == MI_TABLE_DENSE, f.cpus, &t);
+
+  // Recursive feature elimination: the forests then use the features `sel` only.
+  int *sel = NULL, n_sel = p;
+  if (opts && opts->rfe_step > 0) {
+    if (s.n_grid > 1) mi_input_error("rfe", NULL, "With recursive feature elimination, `max_features` and `min_samples_leaf` must be single values.");
+    double step = opts->rfe_step < 1 ? floor(opts->rfe_step * p) : opts->rfe_step;
+    rfe_t  a    = { &f, &t, rows, y, n, step < 1 ? 1 : step > INT_MAX ? INT_MAX : (int) step };
+    sel = selected(&a, opts->rfe_folds, feats, &n_sel, &opts->rfe);
+    if (sel) read_settings(&f, n_sel, cls, g.levels, k, 1, &s);
+  }
 
   // The forests: of all the samples, and without each fold.
   int       one = cls ? k : 1, sets = K + 1, n_tune = s.n_grid > 1 ? sets * s.n_grid : 0, *chosen = ints((size_t) sets), never = 0;
@@ -730,7 +899,7 @@ static mi_node *run_random_forest (const mi_node *args) {
     for (int e = 0; e < s.n_grid; e++) {
       forest_t one_of;
       double   bad = MI_NA_REAL;
-      grow(&t, pos, m, yy, k, &s, e, f.seed, b * 4294967296.0, f.cpus, &one_of);
+      grow_some(&t, sel, n_sel, pos, m, yy, k, &s, e, f.seed, b * 4294967296.0, f.cpus, &one_of);
       if (s.n_grid > 1 || !b) {
         out_of_bag(&t, pos, m, yy, k, f.cpus, &one_of);
         bad = one_of.error;
@@ -755,14 +924,14 @@ static mi_node *run_random_forest (const mi_node *args) {
       double *v = cells(one, m);
       rf_predict(&fr[b].F, &t, te, m, 0, f.cpus, v, ints((size_t) m));
       for (int i = 0; i < m; i++) memcpy(cv + (size_t) pos[i] * one, v + (size_t) i * one, (size_t) one * sizeof(double));
-      rf_importance(&fr[b].F, fr[b].impurity, fr[b].weighted, p, each + (size_t) (b - 1) * p);
+      importance(&fr[b], p, each + (size_t) (b - 1) * p);
     }
     mi_row_sums(each, (size_t) p, (size_t) K, 1, 0, mean);
     for (int b = 0; b < K; b++) for (int j = 0; j < p; j++) { double *e = each + j + (size_t) b * p; *e = (*e - mean[j]) * (*e - mean[j]); }
     mi_row_sums(each, (size_t) p, (size_t) K, 1, 0, sd);
     for (int j = 0; j < p; j++) sd[j] = sqrt(sd[j]);
   }
-  rf_importance(&full->F, full->impurity, full->weighted, p, imp);
+  importance(full, p, imp);
 
   // The features by falling importance.
   double *pm = doubles((size_t) p), *ps = doubles((size_t) p), *down = doubles((size_t) p);
@@ -814,6 +983,16 @@ static mi_node *run_random_forest (const mi_node *args) {
     mi_node_set(mi_result_pool(), out, (size_t) m++, "forest", mi_list(6, "trees", trees, "classes", cls ? mi_strings(g.levels, k) : none, "features", mi_strings(feats, p),
                                                                         "norm", mi_string(mi_norm_id(f.norm)), "pseudocount", mi_dbl(f.pseudocount), "type", mi_string(cls ? "classification" : "regression")));
   }
+  if (opts) {   // The other samples, by the forest of the training ones.
+    char *in = (char *) mi_alloc((size_t) n0 + 1, 1);
+    memset(in, 0, (size_t) n0 + 1);
+    for (int i = 0; i < n; i++) in[rows[i]] = 1;
+    opts->out   = ints((size_t) n0);
+    opts->n_out = 0;
+    for (int i = 0; i < n0; i++) if (!in[i]) opts->out[opts->n_out++] = i;
+    opts->value = doubles((size_t) opts->n_out);
+    if (opts->n_out) rf_predict(&full->F, &t, opts->out, opts->n_out, 0, f.cpus, opts->value, ints((size_t) opts->n_out));
+  }
   static const char *const KIND[] = { "random_forest", "model", NULL }, *const BASE[] = { NULL };
   const char *plots[6];
   m = 0;
@@ -831,6 +1010,7 @@ static mi_node *run_random_forest (const mi_node *args) {
   mi_set(out, "criterion",        mi_string(s.crit_name));
   if (s.weight_label) mi_set(out, "class_weight", mi_result_node(s.weight_label));
   mi_set(out, "n_folds",          mi_int(K));
+  *whole_frame = f;
   return out;
 }
 
@@ -868,6 +1048,74 @@ const mi_node *mi_forest_table (const mi_node *x, const char *part) {
 
 
 //======================================================
+// predict() of a random_forest() result (predict_mieco_
+// random_forest()): `.predict` calls it.
+//======================================================
+
+// The trees of a fit, checked: rf_predict() follows them where they lead.
+static int read_trees (const mi_node *x, int p, int k, rf_forest_t *F) {
+  static const char *const INTS[] = { "offsets", "left", "right", "feature" };
+  const mi_node *v[4], *thr = mi_node_get(x, "threshold"), *value = mi_node_get(x, "value");
+  for (int a = 0; a < 4; a++) { v[a] = mi_node_get(x, INTS[a]); if (!v[a] || v[a]->type != MI_T_INTEGER) return 0; }
+  size_t N = v[1]->n;
+  int    T = (int) v[0]->n - 1, ok = T >= 1 && v[2]->n == N && v[3]->n == N && thr && thr->type == MI_T_DOUBLE && thr->n == N && value && value->type == MI_T_DOUBLE && value->n == N * (size_t) k && v[0]->v.i[0] == 0 && (size_t) v[0]->v.i[T] == N;
+  for (int t = 0; ok && t < T; t++) {
+    int from = v[0]->v.i[t], len = v[0]->v.i[t + 1] - from;
+    ok = len >= 1 && (size_t) from + (size_t) len <= N;
+    for (int e = 0; ok && e < len; e++) {
+      int l = v[1]->v.i[from + e], r = v[2]->v.i[from + e], g = v[3]->v.i[from + e];
+      ok = l == RF_LEAF || (l > e && l < len && r > e && r < len && g >= 0 && g < p);
+    }
+  }
+  if (!ok) return 0;
+  rf_forest_t out = { T, k, v[0]->v.i, v[1]->v.i, v[2]->v.i, v[3]->v.i, thr->v.d, value->v.d, NULL, 0 };
+  *F = out;
+  return 1;
+}
+
+static mi_node *predict_random_forest (const mi_node *args) {
+
+  mi_frame_t  f;
+  mi_dims_t   d;
+  rf_forest_t F;
+  rf_table_t  t;
+  mi_frame_begin(&f, ".predict_random_forest", args);
+  const mi_node *fo = mi_node_get(mi_frame_value(&f, "object"), "forest");
+  if (is_null(fo)) mi_input_error(NULL, NULL, "The forest was not kept: grow it with `keep_forest = TRUE`.");
+  if (!mi_frame_value(&f, "counts")) mi_input_error("counts", NULL, "`counts` is required.");
+  int type = dt_choice(&f, "type", "class prob");
+  mi_check_arg(&f, "counts");
+  mi_check_arg(&f, "margin");
+  mi_check_arg(&f, "cpus");
+  mi_check_values(&f, MI_V_FINITE);
+  mi_dims_read(&f, &d);
+  const mi_node *feats = mi_node_get(fo, "features"), *classes = mi_node_get(fo, "classes");
+  int            p = feats ? (int) feats->n : 0, n = d.n, cls = !is_null(classes), k = cls ? (int) classes->n : 1, norm = mi_norm_code(mi_node_get(fo, "norm"));
+  double         pc = 0;
+  mi_one_number(mi_node_get(fo, "pseudocount"), &pc);
+  if (!feats || feats->type != MI_T_STRING || !p || (cls && (classes->type != MI_T_STRING || !k)) || norm < 0 || norm >= NORM_CHISQ || !read_trees(mi_node_get(fo, "trees"), p, k, &F))
+    mi_input_error("object", NULL, "`object` must be a random_forest() result.");
+  int *col = mi_fit_columns(&d, feats, p, "forest");
+  if (!col) mi_input_error("counts", NULL, "`counts` has no feature names, and %d features where the forest has %d.", d.p, p);
+  read_table(mi_fit_table(&f, col, p), norm, pc, 0, f.cpus, &t);
+  double *v = cells(k, n);
+  int    *rows = ints((size_t) n), *best = ints((size_t) n);
+  for (int i = 0; i < n; i++) rows[i] = i;
+  rf_predict(&F, &t, rows, n, 0, f.cpus, v, ints((size_t) n));
+  if (!cls) return mi_numbers(v, n, d.samples);
+  if (type == 1) {
+    double *x = cells(n, k);
+    for (int i = 0; i < n; i++) for (int l = 0; l < k; l++) x[i + (size_t) l * n] = v[l + (size_t) i * k];
+    return mi_named_matrix(x, n, k, d.samples, classes);
+  }
+  for (int i = 0; i < n; i++) best[i] = top_of(v + (size_t) i * k, k);
+  return mi_classes_node(best, n, classes, d.samples);
+}
+
+static const mi_arg_t ARGS_PREDICT[] = { MI_ARG("object"), MI_ARG("counts"), MI_ARG_CHOICES("type", "class prob"), MI_ARG_INT("margin", 1), MI_ARG_CPUS, MI_ARGS_END };
+
+
+//======================================================
 // The function.
 //======================================================
 static const mi_arg_t ARGS_RANDOM_FOREST[] = {
@@ -877,4 +1125,5 @@ static const mi_arg_t ARGS_RANDOM_FOREST[] = {
 
 const mi_fn_t FNS_FOREST[] = {
   { "random_forest", run_random_forest, ARGS_RANDOM_FOREST },
+  { ".predict_random_forest", predict_random_forest, ARGS_PREDICT },
   { NULL, NULL, NULL } };

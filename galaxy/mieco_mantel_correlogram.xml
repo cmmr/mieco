@@ -114,14 +114,14 @@ mieco mantel_correlogram
         <param argument="--breaks" type="text" optional="true" label="The boundaries of the distance classes" help="An increasing numeric vector, n_classes + 1 values from the start of the first class to the end of the last. Numbers, separated by spaces.">
             <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
         </param>
-        <param argument="--n_classes" type="integer" optional="true" min="1" label="The number of classes of equal width, when breaks isn't given" help="Not with breaks. Empty: chosen from the data. auto (the default) uses Sturges' rule, ⌈ log_2 N + 1 ⌉ for N pairs of samples, as vegan::mantel.correlog() does, and says which (see mieco_conditions); nothing is the same."/>
+        <param argument="--n_classes" type="integer" optional="true" min="1" max="1000000" label="The number of classes of equal width, when breaks isn't given" help="Not with breaks. Empty: chosen from the data. auto (the default) uses Sturges' rule, ⌈ log_2 N + 1 ⌉ for N pairs of samples, as vegan::mantel.correlog() does, and says which (see mieco_conditions); nothing is the same."/>
         <param argument="--cutoff" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Cutoff" help="Yes to test, in the second half of the classes, only the classes whose pairs include every sample, as vegan::mantel.correlog() does; no to test every class."/>
         <param argument="--method" type="select" label="The correlation coefficient" help="Pearson, spearman, or kendall (tau-b), as in stats::cor().">
             <option value="pearson" selected="true">pearson</option>
             <option value="spearman">spearman</option>
             <option value="kendall">kendall</option>
         </param>
-        <param argument="--permutations" type="integer" value="999" min="0" label="The number of permutations"/>
+        <param argument="--permutations" type="integer" value="999" min="0" max="100000000" label="The number of permutations"/>
         <param argument="--p_adjust" type="select" label="How to adjust the classes' p-values for multiple testing" help="Any method of stats::p.adjust() (none for no adjustment), or sidak.">
             <option value="holm" selected="true">holm</option>
             <option value="hochberg">hochberg</option>

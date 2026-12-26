@@ -24,7 +24,7 @@ moxi_writer *mi_moxi_new (void) {
   moxi_writer_options_init(&opt);
   opt.allocator = mi_moxi_memory();
   opt.validate  = 1;
-  if (moxi_writer_open_dataset(&opt, &w) != MOXI_OK) mi_error("Insufficient memory."); // # nocov
+  if (moxi_writer_open_dataset(&opt, &w) != MOXI_OK) mi_no_memory("Insufficient memory."); // # nocov
   return mi_moxi_keep_writer(w);
 }
 

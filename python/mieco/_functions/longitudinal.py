@@ -9,19 +9,163 @@
 
 from __future__ import annotations
 
-from typing import Literal, Union
+from typing import Any, Literal, Union
 
 from .._call import native
 from .._result import Result
 from .._types import DEFAULT, Columns, Counts, Distances, Metadata, Samples, Values
 
 __all__ = [
+    "ctf",
     "dysbiosis_score",
+    "feature_volatility",
     "first_differences",
     "first_distances",
     "nmit",
     "volatility",
 ]
+
+
+@native
+def ctf(
+    counts: Counts,
+    subjects: Samples,
+    states: Samples,
+    data: Union[Metadata, None] = None,
+    margin: Literal[1, 2] = 1,
+    n_axes: int = 3,
+    max_iters: int = 25,
+    max_power_iters: int = 25,
+    n_starts: int = 25,
+    tol: float = 1e-07,
+    min_sample_count: float = 0,
+    min_feature_count: float = 0,
+    min_feature_frequency: float = 0,
+    cpus: int = DEFAULT,
+) -> Result:
+    """Compositional Tensor Factorization (CTF).
+
+    Ordinates the **subjects** of a study with repeated measures (time points, or other conditions, of
+    the same subjects): compositional tensor factorization (Martino et al. 2021), as gemelli's `ctf()`
+    and QIIME 2's `gemelli ctf` run it. The samples are arranged in a tensor of subjects × features ×
+    states, robust-clr transformed, and factorized by a CP (PARAFAC) decomposition that treats zeros and
+    the missing samples as missing values, as `rpca()` does for a table. It separates the differences
+    **between subjects** (a subject ordination, with feature loadings) from the **changes over states**
+    (state loadings, and each subject's trajectory), which an ordination of all the samples confounds.
+
+    Parameters
+    ----------
+    counts : table (array, DataFrame or sparse matrix) or Dataset
+        A numeric matrix of counts (samples × features, or features × samples with `margin=2`), or any
+        of the other objects listed in "Input Types": every sample of every subject, at every state.
+    subjects : name of a column of the metadata, or one value per sample
+        Which subject each sample comes from: a vector with one value per sample, or the name of a
+        column of `data` (gemelli's `individual_id_column`).
+    states : name of a column of the metadata, or one value per sample
+        The state (time point, or other condition) of each sample: a vector with one value per sample,
+        or the name of a column of `data` (gemelli's `state_column`).
+    data : DataFrame, dict of columns or Dataset, default None
+        A data frame of sample metadata with a row per sample, matched to the samples by row name (or
+        else in the same order), when `subjects` or `states` name its columns; or an rbiom or phyloseq
+        object, whose sample data is used. `None`: No metadata: variables are given as values, one per
+        sample, not as column names.
+    margin : {1, 2}, default 1
+        The margin containing samples.
+    n_axes : int, default 3
+        The rank of the factorization (gemelli's `n_components`), which is also the number of axes
+        returned: a whole number from 1 to 10, and at most the largest of the numbers of subjects,
+        features and states. At least 1 and at most 10.
+    max_iters : int, default 25
+        The most iterations of alternating least squares (gemelli's `max_iterations_als`). At least 1
+        and at most 1e+06.
+    max_power_iters : int, default 25
+        The most iterations of the power method from each random start (gemelli's
+        `max_iterations_rptm`). At least 1 and at most 1e+06.
+    n_starts : int, default 25
+        The number of random starts of the power method, for each component (gemelli's
+        `n_initializations`). At least 1 and at most 1e+06.
+    tol : float, default 1e-07
+        Alternating least squares stops when the relative error of the model, ‖T - mask odot hatT‖ / ‖T‖
+        over the observed values, is below `tol` (gemelli's `tol_als`). At least 0.
+    min_sample_count : float, default 0
+        Drop samples whose total count (after the feature filters) is not above this. At least 0.
+    min_feature_count : float, default 0
+        Drop features whose total count is not above this. At least 0.
+    min_feature_frequency : float, default 0
+        Drop features that are non-zero in no more than this percentage of samples (0 to 100). At least
+        0 and at most 100.
+    cpus : int, optional
+        How many threads to use, by default all the cores that the process may use. The results are the
+        same for any number.
+
+    Returns
+    -------
+    Result
+        Of kind `ord`. Its tables, for `to_frame()`: `"scores"`, `"axes"`, `"loadings"`,
+        `"state_loadings"`, `"trajectories"`, `"feature_trajectories"`.
+
+        A numeric matrix with one row per **subject** and one column per axis, named `"PC1"`, `"PC2"`,
+        etc. (as gemelli's subject biplot), as described in "Ordination result" below. Its attributes:
+
+        - `method`: `"ctf"`.
+        - `eig`, `prop`, `trace`: as `rpca()`'s, from the subject ordination: `eig` is s² / (n - 1) for
+          n subjects, and `prop` is s² / Σs² over the axes (see "Differences from gemelli").
+        - `loadings`: One row per feature and one column per axis: the unit-length feature loadings of
+          the subject biplot.
+        - `state_loadings`: One row per state and one column per component of the factorization: the
+          unit-length state factors.
+        - `trajectories`: A data frame with one row per sample: `sample`, `subject`, `state`, and one
+          column per component (`PC1`, ...): the product of the subject's and the state's factors,
+          centred over the (subject, state) cells that have samples. Each subject's rows are its
+          trajectory over the states.
+        - `feature_trajectories`: A data frame with one row per feature and state: `feature`, `state`
+          and one column per component, the product of the feature's and the state's factors, centred.
+        - `dm`: A `dist` object: the Euclidean distances between the samples' rows of `trajectories`
+          (gemelli's distance matrix).
+        - `factors`: The CP decomposition itself: a list of `lambda` (the eigenvalues, decreasing), and
+          the factor matrices `subjects`, `features` and `states` (one column per component).
+        - `cost`: The relative error of the model after each iteration of alternating least squares (see
+          `tol`).
+        - `n_iters`: The number of iterations run.
+
+    References
+    ----------
+    Martino, C., Shenhav, L., Marotz, C. A., Armstrong, G., McDonald, D., Vázquez-Baeza, Y., Morton, J.
+    T., Jiang, L., Dominguez-Bello, M. G., Swafford, A. D., Halperin, E., & Knight, R. (2021).
+    Context-aware dimensionality reduction deconvolutes gut microbial community dynamics. *Nature
+    Biotechnology*, 39, 165--168. https://doi.org/10.1038/s41587-020-0660-7
+
+    Anandkumar, A., Ge, R., Hsu, D., Kakade, S. M., & Telgarsky, M. (2014). Tensor decompositions for
+    learning latent variable models. *Journal of Machine Learning Research*, 15, 2773--2832.
+    https://jmlr.org/papers/v15/anandkumar14b.html
+
+    Matsumoto, M., & Nishimura, T. (1998). Mersenne twister: a 623-dimensionally equidistributed uniform
+    pseudo-random number generator. *ACM Transactions on Modeling and Computer Simulation*, 8, 3--30.
+    https://doi.org/10.1145/272991.272995
+
+    Martino, C., Morton, J. T., Marotz, C. A., Thompson, L. R., Tripathi, A., Knight, R., & Zengler, K.
+    (2019). A novel sparse compositional technique reveals microbial perturbations. *mSystems*, 4(1),
+    e00016-19. https://doi.org/10.1128/mSystems.00016-19
+
+    Schloss, P. D. (2026). Rarefaction is better than robust Aitchison PCA and other compositional data
+    analysis methods at controlling for uneven sequencing effort. *mSystems*, 11, e00930-26.
+    https://doi.org/10.1128/msystems.00930-26
+
+    Schloss, P. D. (2024). Rarefaction is currently the best approach to control for uneven sequencing
+    effort in amplicon sequence analyses. *mSphere*, 9, e00354-23.
+    https://doi.org/10.1128/msphere.00354-23
+
+    Examples
+    --------
+    >>> import mieco
+    >>> study = mieco.example()
+    >>> r = mieco.ctf(study, subjects="subject", states="day")
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/ctf.html
+    """
 
 
 @native
@@ -114,6 +258,170 @@ def dysbiosis_score(
     Notes
     -----
     R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/dysbiosis_score.html
+    """
+
+
+@native
+def feature_volatility(
+    counts: Counts,
+    subjects: Samples,
+    states: Samples,
+    groups: Union[Samples, None] = None,
+    data: Union[Metadata, None] = None,
+    n_features: int = 100,
+    test_size: float = 0.2,
+    rfe: bool = False,
+    rfe_step: float = 0.05,
+    rfe_folds: Union[int, Literal["auto"]] = "auto",
+    importance: Literal["impurity", "permutation"] = "impurity",
+    margin: Literal[1, 2] = 1,
+    norm: str = "percent",
+    pseudocount: Union[float, Literal["auto"]] = "auto",
+    n_trees: int = 100,
+    conf_level: float = 0.95,
+    n_bootstraps: int = 1000,
+    seed: int = 0,
+    cpus: int = DEFAULT,
+    **kwargs: Any,
+) -> Result:
+    """Feature Volatility.
+
+    Which features change most predictably over time, and how: q2-longitudinal's `feature-volatility`
+    pipeline. A random-forest regression of each sample's state (time point) on its features ranks the
+    features by importance; the most important ones are summarized (their mean change between states,
+    global mean, spread and so on), and `plot()` draws the importances beside the volatility chart of a
+    chosen feature.
+
+    Parameters
+    ----------
+    counts : table (array, DataFrame or sparse matrix) or Dataset
+        A count table: samples × features, or any of the table types listed under Input Types (sparse
+        tables stay sparse).
+    subjects : name of a column of the metadata, or one value per sample
+        Optional: the subject (individual) of each sample, for the chart's trajectories (q2's
+        `individual_id_column`): one value per sample, or a column name of `data`.
+    states : name of a column of the metadata, or one value per sample
+        The state (time point) of each sample, the forest's target: numeric, such as days or visit
+        numbers (q2's `state_column`), one value per sample or a column name of `data`.
+    groups : name of a column of the metadata, or one value per sample, default None
+        Optional: the group of each sample, a mean line per group in the chart, given as `states` is.
+        `None`: one group of every sample.
+    data : DataFrame, dict of columns or Dataset, default None
+        Optional sample metadata: a data frame with one row per sample, holding the columns named in
+        `subjects`, `states` and `groups`. `None`: No metadata: variables are given as values, one per
+        sample, not as column names.
+    n_features : int, default 100
+        How many of the most important features to keep (q2's `feature_count`), of those recursive
+        feature elimination selected: a whole number, or `Inf` for all of them. At least 1.
+    test_size : float, default 0.2
+        The fraction of the samples held out of the forest, to measure its accuracy on (q2's
+        `test_size`): ⌈ `test_size` × n ⌉ samples, drawn at random. At least 0 and below 1.
+    rfe : bool, default False
+        Whether to select features first by recursive feature elimination with cross-validation
+        (scikit-learn's `RFECV`), as q2's pipeline always does (its `optimize_feature_selection`).
+    rfe_step : float, default 0.05
+        How many features recursive feature elimination drops at each round: a fraction of the features
+        (below 1) or a count. Above 0.
+    rfe_folds : int or "auto", default "auto"
+        The number of cross-validation folds that choose how many features to keep. `"auto"` uses 5, as
+        q2, or fewer when the training set is too small for each fold to keep two samples (but at least
+        2). At least 2 and at most 63.
+    importance : {"impurity", "permutation"}, default "impurity"
+        What ranks the features: `"impurity"` (the forest's mean decrease in impurity, scikit-learn's
+        `feature_importances_`, as q2; the default) or `"permutation"` (out-of-bag permutation
+        importance, slower).
+    margin : {1, 2}, default 1
+        The margin containing samples.
+    norm : {"none", "percent", "chord", "hellinger", "binary", "clr", "rclr", "log"}, default "percent"
+        How the forest's table is normalized: `"percent"` (relative abundances, the default), `"none"`
+        (the values as given, as q2 does), or any other `norm` of `normalize()` except `"chisq"` and the
+        size-factor ones (see `random_forest()`).
+    pseudocount : float or "auto", default "auto"
+        Value added to counts to handle zeros when `norm="clr"` or `"log"`; ignored for other
+        normalizations. `"auto"` (the default) adds nothing when `counts` has no zeros, else half the
+        smallest value above zero, to two significant digits (0.5 for counts), and says so (see
+        mieco_conditions); `None` is the same. Above 0.
+    n_trees : int, default 100
+        The number of trees. At least 1 and at most 1e+06.
+    conf_level : float, default 0.95
+        The confidence level of the chart's intervals: a number strictly between 0 and 1. Above 0 and
+        below 1.
+    n_bootstraps : int, default 1000
+        The number of bootstrap resamples for each interval. At least 1 and at most 1e+07.
+    seed : int, default 0
+        An integer seed for the split, the forest and the bootstrap intervals.
+    cpus : int, optional
+        How many threads to use, by default all the cores that the process may use. The results are the
+        same for any number.
+    **kwargs
+        More settings of the forest, passed to `random_forest()`: `max_features`, `min_samples_leaf`,
+        `min_samples_split`, `max_depth`, `criterion`, `max_samples`, `n_folds` (default `0`: no
+        cross-validation, as q2's fit; the held-out samples measure the accuracy) and `keep_forest`.
+
+    Returns
+    -------
+    Result
+        Of kind `feature_volatility`. Its tables, for `to_frame()`: `"features"`, `"means"`,
+        `"samples"`, `"predictions"`, `"performance"`.
+
+        A list, a mieco result of kind `feature_volatility`:
+
+        - `features`: A data frame of the `n_features` most important features, most important first
+          (q2's `feature_metadata.tsv`): `feature`, `importance`, `cumulative_avg_decrease` and
+          `cumulative_avg_increase` (the sums of the negative and of the positive differences between
+          the mean relative abundances at consecutive states), `net_avg_change` (their sum: the last
+          state's mean minus the first's), and over all the samples `global_variance`, `global_mean`,
+          `global_median`, `global_sd` and `global_cv` (SD / mean).
+        - `means`: A data frame, one row per feature, group and state: `feature`, `group`, `state`,
+          `mean` (of the relative abundances), `lower` and `upper` (the bootstrap interval of the mean,
+          as `volatility()`'s) and `n`.
+        - `abundances`: The relative abundances of those features: a samples × features matrix.
+        - `samples`: A data frame, one row per sample, in the input order: `sample`, `subject` (with
+          `subjects`), `group`, `state` and `set` (`"train"` or `"test"`).
+        - `predictions`: A data frame of the held-out samples (in the input order): `sample`, `observed`
+          (the state) and `predicted` (by the forest). `None` with `test_size=0`.
+        - `performance`: A named numeric vector: of the held-out samples' predictions, `mse`,
+          `r_squared` (1 - SS_(res)/SS_(tot)), `slope`, `intercept` and `r` (of the predicted on the
+          observed states, as q2's scatter plot); and `oob_r_squared`, the forest's out of bag. The
+          held-out values are `NA` with `test_size=0`.
+        - `rfe`: With `rfe=True`, recursive feature elimination's results: `ranking`, a named integer
+          vector over every feature (1 for the selected ones, then 2, 3, ... for those dropped later to
+          earlier), and `scores`, a data frame of each number of features tried (`n_features`), the mean
+          and SD (divisor n, as scikit-learn's) of the folds' R², and each fold's (`fold_1`, ...).
+          `None` with `rfe=False` (the default).
+        - `forest`: The `random_forest()` result, trained on the training samples (with `rfe`, on the
+          selected features only): every feature's importances (0 for the features not selected),
+          out-of-bag predictions, and (with `keep_forest`, the default) the forest for `predict()`.
+
+        Attributes `conf_level` and `n_bootstraps` describe the intervals, and `test_size` the held-out
+        samples. Its title is "Feature Volatility". `plot()` draws the volatility chart of a feature
+        (`plot_volatility()`; see feature_volatility_plots).
+
+    References
+    ----------
+    Bokulich, N. A., Dillon, M. R., Zhang, Y., Rideout, J. R., Bolyen, E., Li, H., Albert, P. S., &
+    Caporaso, J. G. (2018). q2-longitudinal: longitudinal and paired-sample analyses of microbiome data.
+    *mSystems*, 3, e00219-18. https://doi.org/10.1128/mSystems.00219-18
+
+    Bokulich, N. A., Dillon, M. R., Bolyen, E., Kaehler, B. D., Huttley, G. A., & Caporaso, J. G.
+    (2018). q2-sample-classifier: machine-learning tools for microbiome classification and regression.
+    *Journal of Open Source Software*, 3, 934. https://doi.org/10.21105/joss.00934
+
+    Breiman, L. (2001). Random forests. *Machine Learning*, 45, 5-32.
+    https://doi.org/10.1023/A:1010933404324
+
+    Examples
+    --------
+    >>> import mieco
+    >>> study = mieco.example()
+    >>> r = mieco.feature_volatility(
+    ...     study, subjects="subject", states="day", n_trees=20, n_bootstraps=20
+    ... )
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/feature_volatility.html
     """
 
 
@@ -428,7 +736,7 @@ def volatility(
     conf_level : float, default 0.95
         The confidence level of the intervals: a number strictly between 0 and 1. Above 0 and below 1.
     n_bootstraps : int, default 1000
-        The number of bootstrap resamples for each interval. At least 1.
+        The number of bootstrap resamples for each interval. At least 1 and at most 1e+07.
     seed : int, default 0
         An integer seed for the bootstrap resamples.
     split : name of a column of the metadata, or one value per sample, default None

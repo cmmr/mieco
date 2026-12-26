@@ -167,7 +167,7 @@ static void *estep_worker (void *arg) {
   int n = dm_n, S = dm_S, K = dm_K;
 
   double *ll = (double *) malloc((size_t) (K + 1) * sizeof(double));
-  if (ll == NULL) return NULL; // # nocov
+  if (ll == NULL) { mi_worker_no_memory(); return NULL; } // # nocov
 
   for (int i = thread_i; i < n; i += n_threads) {
 

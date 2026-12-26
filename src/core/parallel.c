@@ -246,7 +246,21 @@ void stop_thread_pool (void) {}
 #endif
 
 
-void run_parallel_ctx(pthread_func_t func, void *ctx, int n_threads, int n_tasks) {
+// Set by a worker without memory for its scratch, which can't end the call itself:
+// run_parallel() does, once every share is done (or given up).
+static int starved = 0;
+
+#if defined(__GNUC__) || defined(__clang__)
+#define STARVED(x) __atomic_store_n(&starved, x, __ATOMIC_RELAXED)
+#else
+#define STARVED(x) (starved = (x))
+#endif
+
+void mi_worker_no_memory (void) {
+  STARVED(1);
+}
+
+static void run_job (pthread_func_t func, void *ctx, int n_threads, int n_tasks) {
 
   #ifdef MIECO_POOL
     // Threads only pay off for enough work.
@@ -288,6 +302,15 @@ void run_parallel_ctx(pthread_func_t func, void *ctx, int n_threads, int n_tasks
   // ---------------------------------------------------
   worker_t args = { .i = 0, .n = 1, .ctx = ctx };
   func((void*)&args);
+}
+
+void run_parallel_ctx(pthread_func_t func, void *ctx, int n_threads, int n_tasks) {
+  STARVED(0);
+  run_job(func, ctx, n_threads, n_tasks);
+  if (starved) {
+    free_all();
+    mi_no_memory("Insufficient memory.");
+  }
 }
 
 void run_parallel(pthread_func_t func, int n_threads, int n_tasks) {

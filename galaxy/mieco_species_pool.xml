@@ -69,7 +69,7 @@ mieco species_pool
         </conditional>
         <param argument="--small_sample" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Small sample" help="Yes (the default) to multiply Chao2's added term by (N - 1)/N (Chiu et al. 2014; vegan's smallsample)."/>
         <param argument="--bias_corrected" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Bias corrected" help="No (the default) for Chao2's classic form, Q_1^2 / (2 Q_2), switching to the bias-corrected one only when Q_2 = 0 (as vegan and iNEXT); yes for the bias-corrected form, Q_1 (Q_1 - 1) / (2 (Q_2 + 1)), always."/>
-        <param argument="--cutoff" type="integer" value="10" min="1" label="Cutoff" help="The largest number of samples (for ICE) or reads (for ACE) that counts as rare."/>
+        <param argument="--cutoff" type="integer" value="10" min="1" max="1000000" label="Cutoff" help="The largest number of samples (for ICE) or reads (for ACE) that counts as rare."/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--conf_level" type="float" value="0.95" min="0" max="1" label="Conf level" help="The confidence level of the intervals (and of the envelopes of species_pool_accumulation()).">
                 <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>

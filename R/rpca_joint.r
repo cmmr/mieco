@@ -367,6 +367,8 @@ rpca_joint <- function (
       sum(test), n ), arg = if (is.null(test_samples)) 'n_test_samples' else 'test_samples' )
 
   r <- min(k, n_tr - 1L, m - 1L)
+  if (r < 1L)
+    stop_input('Every table in `counts` must have at least 2 features (after filtering).', arg = 'counts')
   if (r < k)
     warning(
       call. = FALSE,
@@ -392,7 +394,7 @@ rpca_joint_finish <- function (res, k, tabs, test, distances) {
 
   samples <- tabs$samples
   s2      <- res$eig
-  total   <- sum(s2)
+  total   <- core_sum(s2)
   # The model's scale is not the data's (gemelli normalizes S at every
   # iteration), so rounding-error axes are judged against the first alone.
   keep    <- rpca_keep_axes(s2, 0)

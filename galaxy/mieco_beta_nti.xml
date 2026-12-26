@@ -46,7 +46,7 @@ mieco beta_nti
         <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
         <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="Instead of tree" help="The dissimilarities among the taxa, as a dist object or symmetric matrix (picante's dis, which may be functional-trait distances, for instance)."/>
         <param argument="--weighted" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Use the abundance-weighted beta MNTD, as Stegen et al" help="And iCAMP do (weighted_beta_mntd()), or the unweighted one (beta_mntd())."/>
-        <param argument="--n_draws" type="integer" value="999" min="1" label="The number of shuffles (null draws)"/>
+        <param argument="--n_draws" type="integer" value="999" min="1" max="100000000" label="The number of shuffles (null draws)"/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--seed" type="integer" value="0" label="An integer seed for the shuffles"/>
         </section>
