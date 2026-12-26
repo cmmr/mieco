@@ -22,6 +22,7 @@ call_beta.c
 call_clme.c
 call_clust.c
 call_core.c
+call_curves.c
 call_da_tests.c
 call_dist_tests.c
 call_ecology.c

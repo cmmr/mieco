@@ -383,7 +383,10 @@ hill_extrapolation <- function (
     stringsAsFactors = FALSE )))
   coverage <- hx_order(coverage, csam, length(q), cdep)
   # Where coverage is flat over a range of depths, one row (the smallest).
-  coverage <- coverage[!duplicated(coverage[c('sample', 'q', 'coverage')]), , drop = FALSE]
+  if (nrow(coverage)) {
+    block    <- rep(seq_len(n * length(q)), rep(lengths(cov_sam), each = length(q)))
+    coverage <- coverage[!unlist(lapply(split(coverage$coverage, block), duplicated), use.names = FALSE), , drop = FALSE]
+  }
   rownames(coverage) <- NULL
 
 
@@ -642,19 +645,26 @@ hx_grid <- function (N, depths, max_depth, n_depths) {
   M <- if (is.null(max_depth)) 2 * N else max_depth
   K <- n_depths
   if (M <= N) {
-    d <- floor(seq(1, M, length.out = K))
+    d <- floor(hx_steps(1, M, K))
   }
   else {
     h  <- K %/% 2
-    lo <- if (N > 1 && h > 1) floor(seq(1, N - 1, length.out = h - 1)) else numeric(0)
-    d  <- c(lo, N, floor(seq(N + 1, M, length.out = h)))
+    lo <- if (N > 1 && h > 1) floor(hx_steps(1, N - 1, h - 1)) else numeric(0)
+    d  <- c(lo, N, floor(hx_steps(N + 1, M, h)))
   }
   as.double(unique(d))
 }
 
 
 hx_method <- function (depth, N) {
-  ifelse(depth < N, 'rarefaction', ifelse(depth == N, 'observed', 'extrapolation'))
+  as.character(ifelse(depth < N, 'rarefaction', ifelse(depth == N, 'observed', 'extrapolation')))
+}
+
+
+# `n` steps, `from` to `to`.
+hx_steps <- function (from, to, n) {
+  if (n == 1L) return (from)
+  c(from + (seq_len(n - 1L) - 1) * ((to - from) / (n - 1)), to)
 }
 
 

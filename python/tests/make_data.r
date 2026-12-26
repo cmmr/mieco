@@ -388,6 +388,20 @@ eco('titan',                 'titan', '--gradient', 'subject', '--data', 'cohort
 
 
 #------------------------------------------------------------------------------
+# Curves of species and of diversity against sampling effort.
+#------------------------------------------------------------------------------
+eco('species_accumulation',             'species_accumulation')
+eco('species_accumulation-random',      'species_accumulation', '--method', 'random', '--groups', 'two', '--data', 'cohort.tsv', '--permutations', '19', '--split', 'day')
+eco('species_accumulation-rarefaction', 'species_accumulation', '--method', 'rarefaction', '--groups', 'three', '--data', 'cohort.tsv')
+eco('species_pool',                     'species_pool', '--groups', 'three', '--data', 'cohort.tsv', '--conf_level', '0.8')
+eco('species_pool_accumulation',        'species_pool_accumulation', '--permutations', '19', '--abundance', 'true', '--groups', 'two', '--data', 'cohort.tsv')
+eco('hill_extrapolation',               'hill_extrapolation', '--n_depths', '6', '--n_bootstraps', '9')
+eco('hill_extrapolation-incidence',     'hill_extrapolation', '--n_depths', '6', '--n_bootstraps', '9', '--incidence', 'true', '--groups', 'two', '--data', 'cohort.tsv', '--split', 'day', '--conf_level', '0.8')
+eco('hill_standardize',                 'hill_standardize', '--n_bootstraps', '9')
+eco('hill_standardize-incidence',       'hill_standardize', '--n_bootstraps', '0', '--incidence', 'true', '--groups', 'three', '--data', 'cohort.tsv', '--depth', '6')
+
+
+#------------------------------------------------------------------------------
 # Results of other shapes: a table of counts, a matrix with attributes, data
 # frames and lists.
 #------------------------------------------------------------------------------

@@ -201,6 +201,7 @@ OBJECTS = \
   core/call_clme.o \
   core/call_clust.o \
   core/call_core.o \
+  core/call_curves.o \
   core/call_da_tests.o \
   core/call_dist_tests.o \
   core/call_ecology.o \

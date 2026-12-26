@@ -278,7 +278,8 @@ cli_cases <- function () {
                        'ca', 'capda', 'capscale', 'cca', 'coinertia', 'dbrda', 'dca', 'dpcoa', 'mds', 'nmds', 'ord_biplot', 'pca', 'pcoa', 'procrustes', 'procrustes_test', 'rda',
                        'mpd_ses', 'mntd_ses', 'beta_nti', 'raup_crick_bray', 'raup_crick_null', 'assembly_processes', 'icamp', 'phylo_signal', 'read_tree', 'root_midpoint', 'prune_tree',
                        'nodf', 'weighted_nodf', 'nodf_test', 'niche_breadth', 'niche_breadth_test', 'niche_breadth_community', 'simper', 'indicator_species',
-                       'core_features', 'core_abundance', 'abundance_classes', 'core_occupancy', 'shared_features', 'neutral_model', 'stochasticity_ratio', 'titan')))
+                       'core_features', 'core_abundance', 'abundance_classes', 'core_occupancy', 'shared_features', 'neutral_model', 'stochasticity_ratio', 'titan',
+                       'species_accumulation', 'species_pool', 'species_pool_accumulation', 'hill_extrapolation', 'hill_standardize')))
   tree_fns <- Filter(function (fn) 'tree' %in% names(cli_specs(fn)), c_fns)
 
   # Every function: its table, its result file and its record.

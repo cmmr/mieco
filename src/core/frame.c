@@ -278,6 +278,12 @@ static int step_is_default (const mi_node *x, const mi_arg_t *a) {
     }
     return x->n == 1 || !mi_word(a->str, (int) x->n);
   }
+  if (a->def == MI_DEF_SEQ && mi_is_numeric(x) && !mi_node_attr(x, "names")) {
+    const mi_node *own  = mi_arg_default(a);
+    int            same = own->n == x->n;
+    for (size_t k = 0; same && k < x->n; k++) same = number_of(x, k) == own->v.d[k];
+    return same;
+  }
   if (x->n != 1 || mi_node_attr(x, "names")) return 0;
   
   switch (a->def) {

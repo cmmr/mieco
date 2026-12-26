@@ -4553,3 +4553,8 @@
   (`addNA()`) is a group called "NA", as in the tests; its rows had no group.
 * `phylo_signal()` takes the metadata and the tree of a moxi object, as the other
   functions of phylogeny do.
+* `hill_extrapolation()` split by a variable: a level whose samples are all empty has
+  the reason in the tables, not rows of the asymptotes in the table of sizes. Two
+  samples of one name keep the rows of both in `coverage`.
+* `species_accumulation(method = "rarefaction")` of over 2,147,483,647 pooled reads is
+  an error that says so.
