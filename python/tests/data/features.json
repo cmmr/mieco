@@ -1,9 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"jaccard",
-"kind":["dist"],
-"title":"Jaccard Distance",
-"plots":["heatmap"],
-"methods":{"text":"Dissimilarities between samples were measured by Jaccard Distance (jaccard(); Jaccard 1912). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"jaccard1912":"Jaccard, P. (1912). The distribution of the flora in the alpine zone. New Phytologist, 11(2), 37-50. https://doi.org/10.1111/j.1469-8137.1912.tb05611.x"}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"jaccard","inputs":{"counts":{"file":"turned.tsv","md5":"161bec9960b71de9f49051b3fd094554"}},"args":{}},
-"value":{"type":"double","class":["mieco","dist"],"values":[0.5714285714285714,0.875,0.75,0,0.5714285714285714,0.875,0.5,0.75,0.5714285714285714,0,0.5,0.5,0.875,0.5,0,0.75,0.75,0.5,0.5714285714285714,0.875,0.5],"attributes":{"Size":{"type":"integer","values":[7]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["OTU1","OTU2","OTU3","OTU4","OTU5","OTU6","OTU7"]},"method":{"type":"string","values":["jaccard"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["jaccard"]},{"type":"string","values":["dist"]},{"type":"string","values":["Jaccard Distance"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["jaccard"]},{"type":"string","values":["counts"]}]}]}]}}}}

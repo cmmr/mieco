@@ -1535,6 +1535,15 @@ For the owner; none is settled.
   code goes; `Result.plot()` returning mieco's own figure; colour names
   with R's meaning everywhere. The build tier with both programs,
   68,811 results; Python as below.
+- 2026-12-26: **what ended R on Windows** in `test-native_phylo.r`:
+  `phylo_signal(n_classes = 3e9)`, a case of the tests' odd values, asks
+  for 22 GB. Linux refuses the allocation and R says so; Windows grants
+  it and the machine dies. `n_classes` is a whole number from 1 to
+  1,000,000 now, in R and the core (`mantel_correlogram()` too). **A
+  rule: a number that sizes memory has an upper bound checked before the
+  allocation.** `secom_pearson()`'s p-value on Windows before R 4.6 is
+  ten last bits from the core's (R's `sqrt()` there): the helper allows
+  1e-13.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 

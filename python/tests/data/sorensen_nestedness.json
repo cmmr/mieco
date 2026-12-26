@@ -1,9 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"sorensen_nestedness",
-"kind":["dist"],
-"title":"Sorensen Nestedness",
-"plots":["heatmap"],
-"methods":{"text":"Dissimilarities between samples were measured by Sorensen Nestedness (sorensen_nestedness(); Baselga 2010). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"baselga2010":"Baselga, A. (2010). Partitioning the turnover and nestedness components of beta diversity. Global Ecology and Biogeography, 19, 134-143. https://doi.org/10.1111/j.1466-8238.2009.00490.x"}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"sorensen_nestedness","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
-"value":{"type":"double","class":["mieco","dist"],"values":[0.08333333333333337,0.09523809523809529,1.1102230246251565e-16,0.22222222222222227,0,0.08333333333333337,0.09523809523809529,0.05555555555555558,0.25,0.0727272727272727,0.08333333333333337,0,0.05555555555555558,0,0.19999999999999996,0.09523809523809529,0.05555555555555558,0,0.22222222222222227,1.1102230246251565e-16,0.25,0,0.22222222222222227,0.0727272727272727,0.19999999999999996,0.08333333333333337,0.09523809523809529,0.05555555555555558],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["sorensen_nestedness"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["sorensen_nestedness"]},{"type":"string","values":["dist"]},{"type":"string","values":["Sorensen Nestedness"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["sorensen_nestedness"]},{"type":"string","values":["counts"]}]}]}]}}}}

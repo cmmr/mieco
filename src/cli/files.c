@@ -171,10 +171,10 @@ char *cli_read_file (const char *path, size_t *n, char *md5, const mi_source_t *
 
 int cli_kind_of_file (const char *s, size_t n) {
   if (n >= 9 && memcmp(s, "\x89MOXI\r\n\x1A\n", 9) == 0) return FILE_MOXI;
+  if (mi_biom_form(s, n)) return FILE_BIOM;
   if (n > 512) n = 512;
   size_t k = n >= 3 && memcmp(s, "\xEF\xBB\xBF", 3) == 0 ? 3 : 0;
   while (k < n && (s[k] == ' ' || s[k] == '\t' || s[k] == '\r' || s[k] == '\n')) k++;
-  if (k < n && s[k] == '{') return FILE_JSON;
   if (k < n && (s[k] == '(' || s[k] == '[')) return FILE_NEWICK;
   return FILE_TABLE;
 }

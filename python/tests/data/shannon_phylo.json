@@ -1,8 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"shannon_phylo",
-"kind":["alpha"],
-"title":"Phylogenetic Entropy (Allen)",
-"methods":{"text":"Alpha diversity was measured by Phylogenetic Entropy (Allen; shannon_phylo(); Allen et al. 2009). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"allen2009":"Allen, B., Kon, M., & Bar-Yam, Y. (2009). A new phylogenetic diversity measure generalizing the Shannon index and its application to phyllostomid bats. American Naturalist, 174(2), 236-243. https://doi.org/10.1086/600101"}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"shannon_phylo","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"},"tree":{"file":"tree.nwk","md5":"95ad5f870e56defc5124623f4eabeb0d"}},"args":{}},
-"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[0.8833439049044836,1.5523139780696318,1.0637908034978758,1.247668333411261,1.4732438158487122,0.8900729212200243,1.5904131532139154,1.0697904572699262],"attributes":{"method":{"type":"string","values":["shannon_phylo"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["shannon_phylo"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Phylogenetic Entropy (Allen)"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["shannon_phylo"]},{"type":"string","values":["counts","tree"]}]}]}]}}}}

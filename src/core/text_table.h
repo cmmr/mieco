@@ -20,13 +20,16 @@ typedef struct {
   const char  *corner;
   const char **types;     // By column, of a line #q2:types; NULL without one.
   const char **cells;     // By row: its cells, one after another, each ending
-                          // in a NUL. (Of a BIOM table, perhaps one more.)
-  int          biom;      // 1: a BIOM table as text, features in rows.
+                          // in a NUL.
   int          pairs;     // 1: a row per pair of items.
 } mi_text_table_t;
 
 // The table that `text` holds (mi_text_check()'s, which is written over).
 mi_text_table_t *mi_table_text_read(char *text, size_t n, const mi_source_t *src);
+
+// 1 for the names that a last column of taxonomies has: "taxonomy", "Consensus
+// Lineage", in any case.
+int mi_is_taxonomy_name(const char *name);
 
 // Its numbers as a matrix: integers when every one is written as one and
 // fits, else doubles. `turn`: 1 to make the table's columns the matrix's rows.

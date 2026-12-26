@@ -1,5 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"read_tree",
-"call":{"fn":"read_tree"},
-"value":{"type":"list","class":["phylo"],"names":["edge","Nnode","tip.label","edge.length"],"values":[{"type":"integer","dim":[12,2],"values":[8,9,10,10,9,8,11,12,12,11,13,13,9,10,1,2,3,11,12,4,5,13,6,7]},{"type":"integer","values":[6]},{"type":"string","values":["OTU1","OTU2","OTU3","OTU4","OTU5","OTU6","OTU7"]},{"type":"double","values":[0.3,0.125,0.5,0.25,1.1,0.45,0.4,0.7,0.2,0.35,0.6,0.9]}],"attributes":{"order":{"type":"string","values":["cladewise"]}}}}

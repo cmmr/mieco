@@ -89,6 +89,7 @@ cross_patterns.c
 ctf.c
 da_model.c
 da_tests.c
+dataset.c
 dbmem.c
 dbrda.c
 dca.c
@@ -188,8 +189,11 @@ metagenomeseq.c
 metrics.c
 mirkat.c
 moran_i.c
+moxi_biom_lib.c
 moxi_lib.c
 moxi_read.c
+moxi_result.c
+moxi_write.c
 moxi_zstd.c
 mrpp.c
 nb_glm.c
@@ -239,7 +243,6 @@ rarefied.c
 rarefy.c
 read_tree.c
 replace_zeros.c
-result_file.c
 rng_binomial.c
 root_midpoint.c
 root_min.c

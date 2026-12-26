@@ -64,7 +64,8 @@ enum {
   MI_T_STRING,     // const char *, NULL for a missing one
   MI_T_LIST,       // mi_node *
   MI_T_FORMULA,    // one string: the formula as R writes it
-  MI_T_LANGUAGE    // one string: a call as R writes it
+  MI_T_LANGUAGE,   // one string: a call as R writes it
+  MI_T_DATASET     // one mi_dataset_t: see "Datasets"
 };
 
 typedef struct mi_node mi_node;
@@ -147,6 +148,36 @@ mi_node *mi_node_copy(mi_pool *pool, const mi_node *node);
 // 1 if two nodes are the same: types, values (bit for bit, so NA and NaN
 // are told apart), and attributes whatever their order.
 int      mi_node_identical(const mi_node *a, const mi_node *b);
+
+
+//======================================================
+// Datasets: a study that is held between calls.
+//
+// A count table with the metadata of its samples, and
+// the taxonomy and the tree of its features, read once
+// from a moxi file or a BIOM table, or made of nodes:
+//
+//   .dataset(file)                     a moxi file,
+//   .dataset(text)                     a BIOM table,
+//   .dataset(counts, margin, data, taxonomy, tree)
+//                                      or these
+//     (matrix: which of a file, or how that is called;
+//     sparse: a matrix stored as sparse stays so)
+//   .dataset_parts(x)                  what it holds
+//   .convert(x, to, out, date)         as a file
+//
+// The first gives a node of the type MI_T_DATASET, whose
+// `v.any` is a mi_dataset_t: the caller's, until
+// mieco_dataset_free(). A node over it
+// (mi_node_wrap(pool, MI_T_DATASET, d, 1)) can be given
+// as `counts` and other tables, `data` and `tree` of any
+// function. It never changes, and calls of any thread
+// can share it. With a dataset as `counts`, and no
+// `data`, its metadata is used when another argument
+// names a column of it.
+//======================================================
+typedef struct mi_dataset mi_dataset_t;
+void mieco_dataset_free(mi_dataset_t *dataset);   // From any thread; NULL: nothing.
 
 
 //======================================================

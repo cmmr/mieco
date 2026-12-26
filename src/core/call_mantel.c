@@ -440,8 +440,9 @@ static int class_breaks (mi_frame_t *f, const double *y, size_t N, const char *u
     for (size_t p = 1; p < N; p *= 2) K++;   // ceiling(log2(N) + 1)
     mi_say_auto(f, "n_classes", K, mi_text("Sturges' rule for %s pairs of %s", commas(N), unit ? unit : "samples"), K);
   }
-  else if (!mi_one_number(k, &K) || !mi_isfinite(K) || K < 1 || K != floor(K))
-    mi_input_error("n_classes", NULL, "`n_classes` must be a whole number of at least 1.");
+  // (At most a million: 3e9 classes asked for 22 GB, which ended R on Windows.)
+  else if (!mi_one_number(k, &K) || !mi_isfinite(K) || K < 1 || K > 1e6 || K != floor(K))
+    mi_input_error("n_classes", NULL, "`n_classes` must be a whole number from 1 to 1,000,000.");
   double lo = y[0], hi = y[0], *v = dt_doubles((size_t) K + 1);
   for (size_t j = 1; j < N; j++) { if (y[j] < lo) lo = y[j]; if (y[j] > hi) hi = y[j]; }
   if (!(hi > lo) && unit) mi_input_error(NULL, NULL, "Every pair of %s is at the same phylogenetic distance, so there are no distance classes.", unit);

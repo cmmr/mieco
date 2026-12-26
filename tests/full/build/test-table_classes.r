@@ -30,6 +30,7 @@ for (fn in names(SCHEMA_PROBES)) {
   cl   <- SCHEMA_PROBES[[fn]]
   args <- names(formals(get(fn, asNamespace('mieco'))))
   if (!is.call(cl) || !identical(args[[1]], 'counts')) next
+  if (fn == 'write_biom') next   # (It returns the file's name. test-biom.r reads what it writes.)
   x <- eval(cl[[2]], fx)
   if (!is.matrix(x)) next
   ref <- quiet(eval(cl, fx))

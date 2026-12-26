@@ -1,8 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"menhinick",
-"kind":["alpha"],
-"title":"Menhinick's Richness Index",
-"methods":{"text":"Alpha diversity was measured by Menhinick's Richness Index (menhinick(); Menhinick 1964). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"menhinick1964":"Menhinick, E. F. (1964). A comparison of some species-individuals diversity indices applied to samples of field insects. Ecology, 45(4), 859-861. https://doi.org/10.2307/1934933"}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"menhinick","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
-"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[0.3061862178478973,0.44194173824159216,0.34299717028501764,0.3872983346207417,0.46709936649691375,0.29277002188455997,0.4181210050035454,0.3287979746107146],"attributes":{"method":{"type":"string","values":["menhinick"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["menhinick"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Menhinick's Richness Index"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["menhinick"]},{"type":"string","values":["counts"]}]}]}]}}}}

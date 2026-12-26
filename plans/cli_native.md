@@ -19,8 +19,8 @@ them all. Both follow one contract and one set of tests.
 | The program | `src/cli/`: `main.c` (a command, its errors and status), `args.c` (words to a job, call records), `run.c` (inputs, the call, outputs), `schema.c` (checks of arguments), `help.c`, `files.c`, `md5.c` |
 | What it knows of the functions: flags, types, limits, choices, defaults, help | `src/cli/schema_data.c`, written by `data-raw/cli_schema.r` from `mieco_schema()` |
 | What `mieco schema` prints | `src/cli/schema_json.c`, by the same script: the entries as JSON, gzipped |
-| Readers and writers that every binding can use | `src/core/`: `text_table.c` (tables of counts, metadata, values, distances; trees; results as tables), `moxi_read.c`, `gzip.c`, `json.c`, `result_file.c` (nodes), `text_out.c` (numbers, JSON strings, UTF-8) |
-| ... by name, for the bindings: `.read_table` (`as` "matrix", "counts", "data", "values", "dist"), `.read_tree`, `.read_moxi`, `.read_json`, `.read_result`, `.write_table`, `.write_node` | `src/core/call_text.c` |
+| Readers and writers that every binding can use | `src/core/`: `text_table.c` (tables of counts, metadata, values, distances; trees; results as tables), `moxi_read.c`, `gzip.c`, `json.c`, `moxi_result.c` (result files), `moxi_write.c`, `text_out.c` (numbers, JSON strings, UTF-8) |
+| ... by name, for the bindings: `.read_table` (`as` "matrix", "counts", "data", "values", "dist"), `.read_tree`, `.read_moxi`, `.read_json`, `.read_result`, `.write_result`, `.write_table` | `src/core/call_text.c` |
 | Tests without R | `src/cli/tests/run_cases.py` and `cases.json` (written by `data-raw/cli_cases.r` from the program on R), run by CTest |
 | Tests beside R's program | `tests/full/cli_c.r`, `test-cli_c.r` of both tiers, with `MIECO_CLI` naming the program |
 | Tests of the readers against R's | `tests/full/core_text.r`, `test-core_text.r` of both tiers |
@@ -78,7 +78,7 @@ The parts of [cli.md](cli.md), and where they stand:
 | Complete or absent: a file is renamed when done, a link stays a link | yes |
 | `methods` in a result file | left out (below) |
 | `--plot` | no: status 3; `--plot.*` without it is the contract's status 2 |
-| BIOM as JSON or HDF5 | no (the owner, 2026-12-25: JSON is to go from mieco, and result files to become moxi files) |
+| BIOM as JSON and as text; `mieco convert` | yes, through moxi's code ([core_moxi.md](core_moxi.md)); HDF5 is refused |
 | Several tables (`diablo()`), wrappers (`da_test()`), ordinations | no native function takes them |
 | Newick as output | no native function returns a tree |
 | The other 291 functions | status 3 |
@@ -94,7 +94,8 @@ mieco: error: This program, which needs no R, can't run permanova() yet: use mie
 
 ## Where the two programs differ
 
-By design; the tests take the first two out before they compare.
+By design; the tests leave the first out of R's files, and take the second out before they
+compare.
 
 1. **`methods`** is not in this program's result files. The paragraph says
    "with the R package mieco (version ...) in R 4.3.3", which is not so here,
@@ -105,13 +106,11 @@ By design; the tests take the first two out before they compare.
    the same.
 3. **`mieco schema`** without a name gives the 96 functions, and a function that
    this program doesn't run is status 3.
-4. **The bytes of a `.gz` file**: the text inside is the same.
-5. **A result file with a data frame** where a table of counts is wanted is
-   refused. No function of mieco's returns one that would be.
-6. **A list as a column of groups** (a moxi file can hold one) is an input
+4. **The bytes of a `.gz` file**: what is inside is the same.
+5. **A list as a column of groups** (a moxi file can hold one) is an input
    error; R's function ends with an error of `order()`'s
    ([core_call.md](core_call.md)).
-7. **A moxi file with a block that decodes to more than 1 GiB** (R: 16 GiB), and
+6. **A moxi file with a block that decodes to more than 1 GiB** (R: 16 GiB), and
    any table of more than 2^31 - 1 cells, are refused.
 
 
@@ -123,8 +122,9 @@ already, for `read_moxi()`) are now the core's, in `src/core/moxi/`.
 
 | File | From |
 |:--|:--|
-| `text_table.c`, `text_out.c`, `json.c`, `result_file.c`, `call_text.c` | `R/cli_files.r`, `R/cli_json.r`, `R/as_data_frame.r`, `R/read_tree.r`; well-formed UTF-8 by the table of the Unicode Standard |
+| `text_table.c`, `text_out.c`, `json.c`, `call_text.c` | `R/cli_files.r`, `R/cli_json.r`, `R/as_data_frame.r`, `R/read_tree.r`; well-formed UTF-8 by the table of the Unicode Standard |
 | `moxi_read.c` | `R/moxi_object.r`, `R/read_moxi.r`; the arrays' types as `src/moxi/moxi_r_read.c` (moxi, MIT) has them |
+| `moxi_result.c` | new; what is an ordination, a table or an axis of it by `R/as_data_frame.r` and moxi's specification |
 | `schema_json.c` | generated |
 | `args.c`, `run.c`, `main.c`, `help.c`, `schema.c` | `R/cli*.r`, `R/mieco_schema.r`, `R/mieco_resolve.r`, `R/norms.r`, `R/utils.r` |
 | `md5.c` | the text of RFC 1321, sections 3.1 to 3.5, not its appendix's program, whose licence is RSA's |
@@ -208,8 +208,6 @@ counts or a table of variables (`--y @file`), text makes a table metadata.
 3. Selectors, lists of tables, formulas: with the first native function that
    has one.
 4. Figures, with the core's plots.
-5. **Result files as moxi files**, in place of JSON, once moxi holds them; the
-   JSON readers and writers (`json.c`, `result_file.c`) go then.
 
 
 ## Decisions

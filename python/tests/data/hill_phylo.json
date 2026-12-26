@@ -1,8 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"hill_phylo",
-"kind":["alpha"],
-"title":"Phylogenetic Hill Number (q = 2)",
-"methods":{"text":"Alpha diversity was measured by Phylogenetic Hill Number (hill_phylo(); Chao et al. 2010). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"chao2010":"Chao, A., Chiu, C.-H., & Jost, L. (2010). Phylogenetic diversity measures based on Hill numbers. Philosophical Transactions of the Royal Society B, 365(1558), 3599-3609. https://doi.org/10.1098/rstb.2010.0272"}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"hill_phylo","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"},"tree":{"file":"tree.nwk","md5":"95ad5f870e56defc5124623f4eabeb0d"}},"args":{}},
-"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[2.3123006348189223,3.7291584687875208,2.6979413956365708,2.977369584362211,3.7122317871989154,2.3312576010089625,3.8264916102224906,2.7180298196097685],"attributes":{"method":{"type":"string","values":["hill_phylo"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["hill_phylo"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Phylogenetic Hill Number (q = 2)"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["hill_phylo"]},{"type":"string","values":["counts","tree"]}]}]}]}}}}

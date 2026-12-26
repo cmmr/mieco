@@ -1,5 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"prune_tree",
-"call":{"fn":"prune_tree"},
-"value":{"type":"list","class":["phylo"],"names":["edge","Nnode","tip.label","edge.length","node.label"],"values":[{"type":"integer","dim":[4,2],"values":[4,4,5,5,1,5,2,3]},{"type":"integer","values":[2]},{"type":"string","values":["OTU1","OTU6","OTU7"]},{"type":"double","values":[0.925,0.8,0.6,0.9]},{"type":"string","values":["root","n6"]}],"attributes":{"order":{"type":"string","values":["cladewise"]}}}}

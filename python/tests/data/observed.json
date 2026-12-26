@@ -1,8 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"observed",
-"kind":["alpha"],
-"title":"Observed Features",
-"methods":{"text":"Alpha diversity was measured by Observed Features (observed()). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"observed","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
-"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[3,5,4,3,6,3,5,4],"attributes":{"method":{"type":"string","values":["observed"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["observed"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Observed Features"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["observed"]},{"type":"string","values":["counts"]}]}]}]}}}}

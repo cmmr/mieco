@@ -2,7 +2,7 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 # The core's readers and writers of files (src/core/text_table.h, json.h,
-# result_file.h), which the program in C uses, against those of R's program
+# moxi_result.h), which the program in C uses, against those of R's program
 # (R/cli_files.r, R/cli_json.r). For test-core_text.r of both tiers.
 
 core_text <- function (fn, ...) .Call(C_mieco_call, fn, list(...), cpu_limits())
@@ -29,9 +29,7 @@ text_by_r <- function (text, wants, ...) {
   text_outcome(suppressWarnings(cli_read(list(file = text_file, samples = 'rows', ...), wants, 'x')))
 }
 r_matrix <- function (text) {
-  x <- text_by_r(text, 'matrix')
-  attr(x, 'biom') <- NULL
-  x
+  text_by_r(text, 'matrix')
 }
 
 same_text <- function (core, r, info) {
@@ -64,6 +62,17 @@ same_moxi <- function (file, matrix) {
   for (k in names(r)) same_text(core[[k]], r[[k]], paste(basename(file), matrix, k))
 }
 
+same_biom <- function (text) {
+  text_put(text)
+  r <- text_outcome({
+    x <- read_biom(text_file)
+    list(matrix = 'counts', margin = moxi_part(x, 'margin'), counts = moxi_part(x, 'counts'), data = moxi_part(x, 'data'), taxonomy = moxi_part(x, 'taxonomy'), tree = NULL)
+  })
+  core <- text_outcome(core_text('.read_biom', text = text, arg = 'file', label = '`file`', file = text_file))
+  if (!is.null(core$counts)) attr(core$counts, '.margin') <- NULL
+  same_text(core, r, text)
+}
+
 r_json    <- function (text, indent) json_text(json_parse(text), indent)
 same_json <- function (text) for (indent in c(FALSE, TRUE)) {
   core <- text_outcome(core_text('.read_json', text = text, indent = indent))
@@ -73,10 +82,10 @@ same_json <- function (text) for (indent in c(FALSE, TRUE)) {
   same_text(core, r, text)
 }
 
-r_node    <- function (x) { out <- character(0); node_write(x, function (...) out <<- c(out, paste0(..., collapse = ''))); paste(out, collapse = '') }
+# An object to a result file and back.
 same_node <- function (x, info) {
-  txt <- r_node(x)
-  same_text(core_text('.write_node', x = x), txt, info)
-  back <- core_text('.read_result', text = paste0('{"mieco_result":1,"value":', txt, '}'))$value
-  same_text(back, node_read(json_parse(txt)), info)
+  file <- tempfile(fileext = '.moxi')
+  on.exit(unlink(file))
+  core_text('.write_result', x = x, out = file, date = 1.7e15, call = '{"mieco_call":1,"fn":"f"}')
+  same_text(core_text('.read_result', file = file, arg = 'x', label = '`x`'), list(is_result = TRUE, value = x, call = '{"mieco_call":1,"fn":"f"}', alone = TRUE), info)
 }
