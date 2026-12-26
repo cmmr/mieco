@@ -44,6 +44,8 @@ int mi_is_atomic(const mi_node *x);
 // `margin` 2 the columns) of a matrix, x[at, , drop = FALSE].
 mi_node *mi_take(const mi_node *x, const int *at, int n);
 mi_node *mi_take_rows(const mi_node *x, const int *at, int n, int margin);
+// The rows `at` of a data frame, numbered, or named `names`.
+mi_node *mi_take_frame(const mi_node *x, const int *at, int n, const char *const *names);
 
 // is.na(x[[k]]).
 int mi_is_missing(const mi_node *x, size_t k);
@@ -352,10 +354,12 @@ typedef struct { const char *fn, *title; int values; } mi_title_t;   // values: 
 typedef struct { const char *name, *words; } mi_words_t;
 typedef struct {
   const char *fn, *input, *vars, *main, *unit;
-  const char *tables;      // "tests:metric,term pairwise:metric"
+  const char *tables;      // "tests:metric,term pairwise:metric"; "means:*":
+                           // by every column that sets a mean apart.
   const char *keep;
   int         p_always;
   int         absent;      // Features may be absent from a level (R/split_da.r).
+  const char *draws;       // "n_bootstraps bootstrap samples": behind a p-value.
   const char *more;        // What else its row has, that the core's split
 } mi_split_fn_t;           // doesn't know yet; NULL: nothing.
 

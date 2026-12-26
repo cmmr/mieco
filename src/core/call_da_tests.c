@@ -9,6 +9,7 @@
 #include "frame_data.h"
 #include "call.h"
 #include "two_sample.h"
+#include "da_input.h"
 #include "da_tests.h"
 
 static const char *const BASE[] = { "data.frame", NULL };
@@ -16,17 +17,8 @@ static const char *const BASE[] = { "data.frame", NULL };
 
 //======================================================
 // da_input(): the arguments that the tests of features
-// share, checked in its order.
+// share, checked in its order (da_input.h).
 //======================================================
-typedef struct {
-  int            D, n;
-  const char   **features;   // Their names, or numbers.
-  const mi_node *samples;    // Their names, or NULL.
-  double         alpha;
-  double         conf_level; // NaN for a function without it.
-  const char    *p_adjust;
-} da_input_t;
-
 // One of the norms that these tests take: every one but 'chisq'.
 static int one_norm (const mi_node *x) {
   static const char *const NORMS[] = { "none", "percent", "chord", "hellinger", "binary", "clr", "rclr", "log",
@@ -49,7 +41,7 @@ static double level (const mi_frame_t *f, const char *arg) {
   return v;
 }
 
-static void read_input (mi_frame_t *f, da_input_t *in) {
+void mi_da_input (mi_frame_t *f, mi_da_input_t *in) {
 
   static const char *const COUNTS[] = { "counts", NULL }, *const VARS[] = { "groups", "formula", "strata", "subjects", "subgroups", "load", NULL };
   mi_check_arg(f, "counts");
@@ -89,7 +81,7 @@ static void read_input (mi_frame_t *f, da_input_t *in) {
 
 // da_source(): the normalized table, by feature. (Its own errors, of a norm
 // that some sample can't have, come after those of the arguments.)
-static void read_source (const mi_frame_t *f, const da_input_t *in, ysrc_t *src) {
+void mi_da_source (const mi_frame_t *f, const mi_da_input_t *in, ysrc_t *src) {
   memset(src, 0, sizeof(*src));
   init_n_ptrs(10);
   da_table_set(mi_table_matrix(&f->counts, f->margin), f->norm, f->pseudocount, f->cpus, &src->tab);
@@ -104,11 +96,11 @@ static void read_source (const mi_frame_t *f, const da_input_t *in, ysrc_t *src)
 //======================================================
 static mi_node *two_sample (mi_frame_t *f, int ttest) {
 
-  da_input_t in;
+  mi_da_input_t in;
   int        method, var_equal = 0, mode;
   mi_zeros_arg(f);
   mode = mi_two_sample_mode(f, &method);
-  read_input(f, &in);
+  mi_da_input(f, &in);
 
   const mi_node *probs = mi_frame_value(f, "gfc_probs");
   if (ttest) {
@@ -144,7 +136,7 @@ static mi_node *two_sample (mi_frame_t *f, int ttest) {
     int *i1 = (int *) mi_alloc((size_t) n + 1, sizeof(int)), *i2 = (int *) mi_alloc((size_t) n + 1, sizeof(int));
     mi_factor_read(mi_sample_values(f, "subjects", samples, n, "`counts`"), "subjects", &extra);
     n1 = n2 = mi_paired_index(side, &extra, g1, g2, i1, i2);
-    read_source(f, &in, &src);
+    mi_da_source(f, &in, &src);
     if (ttest) mi_t_paired(&src, i1, i2, n1, in.conf_level, f->cpus, &r);
     else       mi_rank_paired(&src, NULL, i1, i2, n1, mi_doubles(probs), (int) probs->n, 0.95, f->cpus, &r);
   }
@@ -153,7 +145,7 @@ static mi_node *two_sample (mi_frame_t *f, int ttest) {
       mi_factor_read(mi_sample_values(f, "strata", samples, n, "`counts`"), "strata", &extra);
       mi_strata_check(side, &extra, g1, g2);
     }
-    read_source(f, &in, &src);
+    mi_da_source(f, &in, &src);
     if (mode == MI_STRATA) mi_rank_strata(&src, side, extra.code, method, f->cpus, &r);
     else if (ttest) mi_t_unpaired(&src.tab, side, var_equal, in.conf_level, f->cpus, &r);
     else            mi_rank_unpaired(&src.tab, NULL, side, 0.95, f->cpus, &r);

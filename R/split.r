@@ -1309,7 +1309,7 @@ split_stack <- function (tabs, lev, column, why, unit) {
       for (nm in names(units)) tb[[nm]] <- units[[nm]]
       tb$reason <- NULL
     }
-    if (is.null(tb) || !nrow(tb)) return (NULL)
+    if (is.null(tb)) return (NULL)
     for (nm in setdiff(cols, names(tb))) tb[[nm]] <- NA
     id <- data.frame(factor(rep(lev[[i]], nrow(tb)), levels = lev))
     names(id) <- column

@@ -494,7 +494,7 @@ mi_node *mi_frame_registries (void) {
   for (size_t k = 0; k < m; k++) {
     const mi_split_fn_t *s = &MI_SPLIT_FNS[k];
     const mi_words_t w[] = { { "input", s->input }, { "vars", s->vars }, { "main", s->main }, { "unit", s->unit },
-                             { "tables", s->tables }, { "keep", s->keep }, { "more", s->more }, { NULL, NULL } };
+                             { "tables", s->tables }, { "keep", s->keep }, { "draws", s->draws }, { "more", s->more }, { NULL, NULL } };
     mi_node_set(mi_result_pool(), split, k, s->fn, words_node(w));
   }
   return mi_list(5, "titles", titles, "plots", words_node(MI_PLOTS), "parts", words_node(MI_PARTS),

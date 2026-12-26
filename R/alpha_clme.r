@@ -638,7 +638,7 @@ alpha_clme_fit <- function (env, xname, boot_index) {
   tol  <- function (v) v - 1e-9 * abs(v)
   pval <- vapply(seq_len(M), function (j) {
     if (!valid[[j]]) return (NaN)
-    mean(res$boot_stat[j, ] >= tol(stat[[j]]), na.rm = TRUE)
+    clme_share(res$boot_stat[j, ] >= tol(stat[[j]]))
   }, 0)
 
   out <- data.frame(
@@ -671,7 +671,7 @@ alpha_clme_fit <- function (env, xname, boot_index) {
     r <- nrow(p$A)
     w <- if (valid[[j]]) res$ind[j, seq_len(r)] else rep(NaN, r)
     pv <- if (valid[[j]]) vapply(seq_len(r), function (i)
-      mean(res$boot_ind[j, , i] >= tol(w[[i]]), na.rm = TRUE), 0) else rep(NaN, r)
+      clme_share(res$boot_ind[j, , i] >= tol(w[[i]])), 0) else rep(NaN, r)
     data.frame(
       metric   = rep(metrics[[j]], r),
       contrast = paste(lev[p$A[, 2]], '-', lev[p$A[, 1]]),
@@ -698,7 +698,7 @@ alpha_clme_fit <- function (env, xname, boot_index) {
       se        = res$se[cbind(mi, ci)],
       stringsAsFactors = FALSE )
     offset <- vapply(seq_len(M), function (j)
-      sum(colMeans(X2[!is.na(Y[, j]), , drop = FALSE]) * res$theta[j, K + seq_len(p2)]), 0)
+      core_sum(core_col_means(X2[!is.na(Y[, j]), , drop = FALSE]) * res$theta[j, K + seq_len(p2)]), 0)
   }
 
   nm <- function (v) stats::setNames(v, metrics)
@@ -738,6 +738,10 @@ alpha_clme_fit <- function (env, xname, boot_index) {
       name   = groups,
       offset = if (!is.null(offset)) nm(offset) ))
 }
+
+
+# How many of the bootstrap's comparisons are TRUE, of those that can be made.
+clme_share <- function (hit) sum(hit, na.rm = TRUE) / sum(!is.na(hit))
 
 
 # `formula`'s random intercept: at most one, `(1 | subject)`.

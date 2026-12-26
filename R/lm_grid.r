@@ -77,6 +77,8 @@ lm_grid <- function (des, at, trend) {
   fm    <- des$terms$factors
   ord   <- des$terms$order
   vars  <- des$terms$columns
+  # (Dates are numbers to a model.)
+  for (v in vars) if (is.object(data[[v]]) && !is.factor(data[[v]])) data[[v]] <- as.double(data[[v]])
   isnum <- vapply(data[vars], is.numeric, logical(1))
   nums  <- vars[isnum]
   facs  <- vars[!isnum]
@@ -196,7 +198,7 @@ lm_grid <- function (des, at, trend) {
     nd[[v]] <- if (v %in% names(gvals))             grid[[v]][cb$.g]
                else if (!is.null(glev) && v == gname) factor(glev[cb$.k], levels = glev)
                else if (v %in% avg)                 factor(cb[[v]], levels = levels(data[[v]]))
-               else                                 rep(mean(data[[v]]), nrow(cb))
+               else                                 rep(core_mean(data[[v]]), nrow(cb))
 
   mm <- function (nd) {
     X <- formula_matrix(des$formula, nd, xlevels = attr(des$X, 'xlevels'), fit = des$fit)
@@ -230,27 +232,15 @@ lm_grid <- function (des, at, trend) {
 # it NaN); mixed models' degrees of freedom are Satterthwaite's.
 lm_contrast <- function (l, coef, V, fit, dfres, mixed) {
 
-  m  <- nrow(coef)
-  nz <- which(l != 0)
-  k  <- length(nz)
-  if (!k) return (list(est = numeric(m), se = numeric(m), dof = if (mixed) rep(NaN, m) else dfres))  # nocov: no two levels of a grid share a design row
-
-  ln  <- l[nz]
-  quad <- function (A) drop(matrix(matrix(A[, nz, nz, drop = FALSE], m * k, k) %*% ln, m, k) %*% ln)
-  est <- drop(coef[, nz, drop = FALSE] %*% ln)
-  v   <- quad(V)
-
-  if (mixed && !is.null(fit$kr_w)) d <- lmm_kr_df(l, fit)
-  else if (mixed) {
-    gt <- quad(fit$dvdt)
-    gs <- 2 * v / fit$sigma
-    A  <- fit$amat
-    q  <- gt^2 * A[, 1] + 2 * gt * gs * A[, 2] + gs^2 * A[, 3]
-    d  <- ifelse(q > 0, 2 * v^2 / q, NaN)
-  }
-  else d <- dfres
-
-  list(est = est, se = sqrt(v), dof = d)
+  l <- as.double(l)
+  if (!any(l != 0)) return (list(est = numeric(nrow(coef)), se = numeric(nrow(coef)), dof = if (mixed) rep(NaN, nrow(coef)) else dfres))  # nocov: no two levels of a grid share a design row
+  v <- .Call(C_lm_tests, 'quad', list(l, V))
+  list(
+    est = .Call(C_lm_tests, 'along', list(l, coef)),
+    se  = sqrt(v),
+    dof = if (!mixed) dfres
+          else if (!is.null(fit$kr_w)) lmm_kr_df(l, fit)
+          else .Call(C_lm_tests, 'df', list(l, fit$dvdt, v, fit$amat, fit$sigma)) )
 }
 
 
@@ -259,22 +249,7 @@ lm_contrast <- function (l, coef, V, fit, dfres, mixed) {
 # Phi l)^2 / (g' W g), g_k = l' Phi P_k Phi l, from C_alpha_lmm_slopes()'s
 # vcov (Phi), kr_p and kr_w. (Kenward & Roger's for one contrast, whose F
 # needs no scaling.)
-lmm_kr_df <- function (l, fit) {
-  nz <- which(l != 0)
-  k  <- length(nz)
-  m  <- nrow(fit$coef)
-  if (!k) return (rep(NaN, m))  # nocov: as lm_contrast()
-  ln   <- l[nz]
-  quad <- function (A) drop(matrix(matrix(A[, nz, nz, drop = FALSE], m * k, k) %*% ln, m, k) %*% ln)
-  v <- quad(fit$vcov)
-  P <- dim(fit$vcov)[2]
-  K <- dim(fit$kr_w)[2]
-  g <- vapply(seq_len(K), function (t) quad(array(fit$kr_p[, , , t], c(m, P, P))), numeric(m))
-  dim(g) <- c(m, K)
-  q <- numeric(m)
-  for (t in seq_len(K)) q <- q + g[, t] * rowSums(g * matrix(fit$kr_w[, , t], m, K))
-  ifelse(is.finite(q) & q > 0, 2 * v^2 / q, NaN)
-}
+lmm_kr_df <- function (l, fit) .Call(C_lm_tests, 'kr_df', list(as.double(l), fit$vcov, fit$kr_p, fit$kr_w))
 
 
 # t-tests of estimates against `mu`: list(t, p, lo, hi). One-sided tests

@@ -20,10 +20,12 @@
 native_call <- function (fn, ...) {
   args   <- list(...)
   args   <- native_label(args, substitute(list(...))$x)
+  args   <- native_dots(fn, args, as.list(substitute(list(...)))[-1L])
   args   <- native_data(fn, args)
+  formula_env <- if (inherits(args[['formula']], 'formula')) environment(args[['formula']])
   left   <- native_left(fn, args)
   if (!is.null(left)) args[left$arg] <- list(left$value)
-  args   <- native_distances(fn, args, as.list(substitute(list(...)))[-1L])
+  args   <- native_distances(fn, args)
   method <- native_method(fn, args[['metric']])
   takes  <- if (method %in% native_functions()) native_call('.args', name = method)$name
   has    <- function (arg) arg %in% takes && !is.null(args[[arg]])
@@ -153,6 +155,18 @@ native_label <- function (args, expr) {
 }
 
 
+# The arguments in place of `...` (the sets of varpart(), the terms of
+# mantel_regression()), with how each was written: `.label`.
+native_dots <- function (fn, args, exprs) {
+  fmls <- if (fn %in% c('varpart', 'varpart_hierarchical', 'mantel_regression')) names(formals(get(fn))) else return (args)
+  nms  <- if (is.null(names(args))) rep('', length(args)) else names(args)
+  for (i in which(!nms %in% fmls)) if (!is.null(args[[i]]))
+    attr(args[[i]], '.label') <- paste(deparse(exprs[[i]], width.cutoff = 500L), collapse = ' ')
+  if ('x' %in% fmls && 'x' %in% nms && !inherits(args$x, c('dist', 'formula'))) args['x'] <- list(native_counts(args$x))
+  args
+}
+
+
 # `data` as the core reads it, a data frame (or a matrix, or a vector): the
 # sample metadata of an rbiom, phyloseq, SummarizedExperiment or moxi object;
 # and, when it isn't given and `counts` is such an object, that of `counts`,
@@ -198,10 +212,8 @@ native_dm <- function (x) {
 # The arguments of the tests of distances that hold distances (`dm`, and what it
 # is compared with): an S4 object that nodes have no form for as a matrix; of
 # each, where there are several (mirkat()). `dm ~ a + b` with its left side
-# looked up, as formula_dm() does (`.left`, or its error's text, `.error`). And
-# the terms in mantel_regression()'s `...` without a name, `exprs`, as they
-# were written (`.expr`).
-native_distances <- function (fn, args, exprs) {
+# looked up, as formula_dm() does (`.left`, or its error's text, `.error`).
+native_distances <- function (fn, args) {
   if (!fn %in% native_functions()) return (args)
   takes <- native_call('.args', name = fn)$name
   if (!'dm' %in% takes) return (args)
@@ -221,7 +233,6 @@ native_distances <- function (fn, args, exprs) {
     }
     else if (nms[[i]] == 'dm' && is.list(x) && !is.object(x)) x[] <- lapply(x, form, dm = TRUE)
     else x <- form(x, dm = nms[[i]] == 'dm')
-    if (i %in% dots && !nzchar(nms[[i]])) attr(x, '.expr') <- paste(deparse(exprs[[i]], width.cutoff = 500L), collapse = ' ')
     args[[i]] <- x
   }
   args
@@ -324,8 +335,12 @@ native_text <- function (x) {
 
 native_language <- function (text) str2lang(text)
 
+# (Its environment is that of the argument `formula`, when that is a formula,
+# as the R functions have it: in the frame of native_call(), which called.)
 native_formula <- function (text) {
-  x <- str2lang(text)
-  attr(x, '.Environment') <- globalenv()
+  x   <- str2lang(text)
+  env <- NULL
+  for (i in rev(seq_len(sys.nframe()))) if (!is.null(env <- get0('formula_env', envir = sys.frame(i), inherits = FALSE))) break
+  attributes(x) <- list(class = 'formula', .Environment = if (is.null(env)) globalenv() else env)
   x
 }

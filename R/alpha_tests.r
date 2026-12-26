@@ -2046,7 +2046,7 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
       q  <- ncol(rz$Z)
       if (nk <= J * q)
         stop_input(
-          'Random slopes `', paste(deparse(random$term), collapse = ' '), '` need more samples ',
+          'Random slopes `', code_text(random$term), '` need more samples ',
           'than random effects (', J, ' subjects x ', q, ' = ', J * q, '; ', nk, ' samples).', arg = 'formula' )
       if (!reml && statistic == 'f' && (by != 'random' || pairwise || !is.null(emm$at) || !is.null(emm$trend)))
         stop_input(
@@ -2059,7 +2059,7 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
       if (by == 'random' && random$diag && q > 2L)
         stop_input(
           "`by = 'random'` with `||` takes one variable's slope, such as ",
-          "`(day || subject)`: lme4 writes `", paste(deparse(random$term), collapse = ' '),
+          "`(day || subject)`: lme4 writes `", code_text(random$term),
           "` as other terms than these fits.", arg = 'by' )
       fit <- .Call(C_alpha_lmm_slopes, dX, Y, codes, rz$Z, random$diag, NULL, reml, cpus)
       fit$z_names <- rz$names
@@ -2100,7 +2100,7 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
     dof   <- matrix(dfres, m, P)
 
     int_eff <- if (int) fit$effects[, 1L] else 0
-    mss     <- rowSums(fit$effects^2, na.rm = TRUE) - ifelse(is.na(int_eff), 0, int_eff^2)
+    mss     <- lm_squares(fit$effects) - ifelse(is.na(int_eff), 0, int_eff^2)
     r2      <- mss / (mss + fit$rss)
     adj_r2  <- 1 - (1 - r2) * ((fit$n - int) / dfres)
   }
@@ -2292,7 +2292,7 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
     parts <- lapply(seq_along(tl), function (t) {
       eff <- fit$effects[, asg == t, drop = FALSE]
       df  <- rowSums(!is.na(eff))
-      ss  <- rowSums(eff^2, na.rm = TRUE)
+      ss  <- lm_squares(eff)
       ss[df == 0] <- NaN
       term_row(tl[[t]], df, ss, (ss / df) / s2, dfres)
     })
@@ -2333,7 +2333,7 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
       ri  <- .Call(C_alpha_lmm, dX, Y, codes, reml, cpus)
       rhs <- paste(formula_model(paste('~', code_text(random$rhs)))$labels, collapse = ' + ')
       if (!random$diag) {
-        rows[[1]] <- list(term = paste(rhs, 'in', paste(deparse(random$term), collapse = ' ')),
+        rows[[1]] <- list(term = paste(rhs, 'in', code_text(random$term)),
                           dev = ri$deviance, npar = P + 2)
       }
       else {
@@ -2450,6 +2450,13 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
 }
 
 
+# Each row's sum of squares, without what is missing (aliased columns).
+lm_squares <- function (x) {
+  x[is.na(x)] <- 0
+  core_row_sums(x^2)
+}
+
+
 # Kenward & Roger's (1997) F-test of the contrasts L b (l x p) of one
 # metric's model with random slopes, from C_alpha_lmm_slopes()'s Phi
 # (Var(b)), PhiA (adjusted), PP (p x p x K: Phi P_k Phi) and W (K x K). As
@@ -2457,43 +2464,9 @@ lm_models <- function (Y, labels, des, random, by, conf_level, pairwise, p_metho
 # L, A1 = sum W_ij tr(Theta Phi P_i Phi) tr(Theta Phi P_j Phi), A2 = sum
 # W_ij tr(Theta Phi P_i Phi Theta Phi P_j Phi); F scaled by lambda, with
 # m denominator degrees of freedom. One contrast: F = t^2 with t's df
-# (lmm_kr_df()). Returns c(f, ddf).
-lmm_ftest_kr <- function (L, b, Phi, PhiA, PP, W) {
-
-  if (anyNA(b) || anyNA(PhiA) || anyNA(PP) || anyNA(W)) return (c(NaN, NaN))
-  l  <- nrow(L)
-  Lb <- drop(L %*% b)
-  f  <- tryCatch(drop(Lb %*% la_solve(L %*% PhiA %*% t(L), Lb)) / l, error = function (e) NaN)
-  if (l == 1L) {
-    v <- drop(L %*% Phi %*% t(L))
-    g <- vapply(seq_len(dim(PP)[3]), function (k) drop(L %*% PP[, , k] %*% t(L)), numeric(1))
-    q <- drop(g %*% W %*% g)
-    return (c(f, if (q > 0) 2 * v^2 / q else NaN))
-  }
-
-  Th <- tryCatch(t(L) %*% la_solve(L %*% Phi %*% t(L), L), error = function (e) NULL)
-  if (is.null(Th)) return (c(NaN, NaN))
-  K  <- dim(PP)[3]
-  TP <- lapply(seq_len(K), function (k) Th %*% PP[, , k])
-  tr <- vapply(TP, function (a) sum(diag(a)), numeric(1))
-  A1 <- drop(tr %*% W %*% tr)
-  A2 <- 0
-  for (i in seq_len(K)) for (j in seq_len(K)) A2 <- A2 + W[i, j] * sum(TP[[i]] * t(TP[[j]]))
-
-  B   <- (A1 + 6 * A2) / (2 * l)
-  g   <- ((l + 1) * A1 - (l + 4) * A2) / ((l + 2) * A2)
-  den <- 3 * l + 2 * (1 - g)
-  c1  <- g / den
-  c2  <- (l - g) / den
-  c3  <- (l + 2 - g) / den
-  Es  <- 1 / (1 - A2 / l)
-  Vs  <- (2 / l) * (1 + c1 * B) / ((1 - c2 * B)^2 * (1 - c3 * B))
-  rho <- Vs / (2 * Es^2)
-  ddf <- 4 + (l + 2) / (l * rho - 1)
-  lam <- ddf / (Es * (ddf - 2))
-  if (!is.finite(ddf) || !(ddf > 0) || !is.finite(lam)) return (c(NaN, NaN))
-  c(lam * f, ddf)
-}
+# (lmm_kr_df()). Returns c(f, ddf). (In C, as the next: src/core/lm_tests.c.)
+lmm_ftest_kr <- function (L, b, Phi, PhiA, PP, W)
+  .Call(C_lm_tests, 'ftest_kr', lapply(list(L, b, Phi, PhiA, PP, W), la_num))
 
 
 # The random slopes' standard deviations and correlations, per metric (or
@@ -2540,51 +2513,14 @@ random_effects_table <- function (fit, labels, unit) {
 # nu_k, E = sum nu_k / (nu_k - 2), and ddf = 2 E / (E - q); 2 when any
 # nu_k <= 2, and the common nu_k when they are all equal (within 1e-6), as
 # lmerTest's outputs show. Returns c(f, ddf).
-lmm_ftest <- function (L, b, V, dV, A, sigma) {
-
-  if (anyNA(b) || anyNA(V) || anyNA(dV) || anyNA(A) || !is.finite(sigma))
-    return (c(NaN, NaN))
-
-  Am  <- matrix(c(A[[1]], A[[2]], A[[2]], A[[3]]), 2L)
-  sat <- function (l) {
-    v <- drop(l %*% V %*% l)
-    g <- c(drop(l %*% dV %*% l), 2 * v / sigma)
-    q <- drop(g %*% Am %*% g)
-    if (q > 0) 2 * v^2 / q else NaN
-  }
-
-  q  <- nrow(L)
-  Lb <- drop(L %*% b)
-  if (q == 1L) {
-    l <- L[1, ]
-    return (c(Lb^2 / drop(l %*% V %*% l), sat(l)))
-  }
-
-  e  <- la_eigen(L %*% V %*% t(L))
-  PL <- t(e$vectors) %*% L
-  f  <- sum(drop(t(e$vectors) %*% Lb)^2 / e$values) / q
-  nu <- apply(PL, 1L, sat)
-  if (anyNA(nu)) return (c(f, NaN))
-
-  # Settled from lmerTest's outputs: equal nu_k (as a balanced design's
-  # between-subject contrasts have) give that df; otherwise any nu_k <= 2
-  # gives 2 (as does E <= q, which needs one).
-  if (max(nu) - min(nu) <= 1e-6 * max(nu)) return (c(f, mean(nu)))
-  if (any(nu <= 2)) return (c(f, 2))
-  E <- sum(nu / (nu - 2))
-  c(f, 2 * E / (E - q))
-}
-
+lmm_ftest <- function (L, b, V, dV, A, sigma)
+  .Call(C_lm_tests, 'ftest', lapply(list(L, b, V, dV, A, sigma), la_num))
 
 
 # The Wald chi-square statistic of the contrasts L b (q x p) of one
 # metric's mixed model, (L b)' (L V L')^-1 (L b), with V the fit's own
 # Var(b), as car's Anova() and linearHypothesis() (test = 'Chisq').
-lmm_wald <- function (L, b, V) {
-  if (anyNA(b) || anyNA(V)) return (NaN)
-  Lb <- drop(L %*% b)
-  tryCatch(drop(Lb %*% la_solve(L %*% V %*% t(L), Lb)), error = function (e) NaN)
-}
+lmm_wald <- function (L, b, V) .Call(C_lm_tests, 'wald', lapply(list(L, b, V), la_num))
 
 
 

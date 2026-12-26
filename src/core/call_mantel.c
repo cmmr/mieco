@@ -788,7 +788,7 @@ static mi_node *run_regression (const mi_node *args) {
     mi_input_error("alpha", NULL, "`alpha` must be a single number from 0 to 1.");
   int ranks = dt_choice(&f, "method", "pearson spearman");
 
-  // The terms in `...`: by name, or as they were written (`.expr`, the
+  // The terms in `...`: by name, or as they were written (`.label`, the
   // binding's).
   int             D    = f.dots ? (int) f.dots->n : 0, skip = 0, formula_in = mi_frame_value(&f, "data")->type == MI_T_FORMULA;
   const mi_node **dot  = (const mi_node **) mi_alloc((size_t) D + 1, sizeof(mi_node *));
@@ -797,7 +797,7 @@ static mi_node *run_regression (const mi_node *args) {
   for (int k = 0; k < D; k++) {
     dot[k]   = f.dots->v.list[k];
     given[k] = mi_node_attr(f.dots, "names")->v.s[k];
-    const mi_node *expr = mi_node_attr(dot[k], ".expr");
+    const mi_node *expr = mi_node_attr(dot[k], ".label");
     var[k]   = *given[k] ? given[k] : expr ? expr->v.s[0] : mi_text("..%d", k + 1);
     formula_in |= dot[k]->type == MI_T_FORMULA;
   }

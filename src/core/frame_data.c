@@ -316,9 +316,8 @@ int mi_samples_read (const mi_frame_t *f, const mi_node *x, const char *name, in
 // Some of them (na_input_subset()).
 //======================================================
 
-// The rows `at` of a data frame, with its other attributes; numbered, or named
-// `names`.
-static mi_node *take_frame (const mi_node *x, const int *at, int n, const char *const *names) {
+// (With its other attributes.)
+mi_node *mi_take_frame (const mi_node *x, const int *at, int n, const char *const *names) {
   mi_node *df = mi_df_new(n), *cols = mi_node_new(mi_result_pool(), MI_T_LIST, x->n);
   for (size_t k = 0; k < x->n; k++) {
     const mi_node *v = x->v.list[k], *dim = mi_node_attr(v, "dim");
@@ -463,7 +462,7 @@ const mi_node *mi_samples_keep (const mi_samples_t *s, const char *keep) {
         names = (const char **) mi_alloc((size_t) m + 1, sizeof(char *));
         for (int k = 0; k < m; k++) names[k] = s->labels[at[k]];
       }
-      out = take_frame(x, at, m, names);
+      out = mi_take_frame(x, at, m, names);
       // (Rows without names keep their numbers, which then count as names.)
       if (!names && m) {
         mi_node *rows = mi_node_new(mi_result_pool(), MI_T_INTEGER, (size_t) (at[m - 1] == m - 1 ? 2 : m));
@@ -770,7 +769,7 @@ void mi_sample_subset (mi_frame_t *f, const mi_scan_t *s, const char *keep) {
       mi_frame_replace(f, "data", v);
     }
     // (NULL: `data` that isn't passed on.)
-    else if (given->type != MI_T_NULL) mi_frame_replace(f, "data", take_frame(s->data.node, rows, m, labels));
+    else if (given->type != MI_T_NULL) mi_frame_replace(f, "data", mi_take_frame(s->data.node, rows, m, labels));
   }
 
   for (int k = 0; k < s->n_values; k++) {

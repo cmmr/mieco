@@ -168,18 +168,20 @@ typedef struct {
                                         // for `cpus` or a required one that
                                         // was not given.
   char            given[MI_MAX_ARGS];
+  mi_node        *dots;         // Of a function with `...` in its table: the
+                                // others, by name or without; NULL: none.
 
   // mieco_begin()'s record: the step of the history that mi_new_mieco()
   // writes, each part NULL when it has none.
   mi_node        *kept;         // `args`: those given other than the default,
   int             kept_last;    // ... and what "auto" chose; 1: after the rest
+  const char     *said;         // The argument that mi_say_auto() told of: once.
   mi_node        *omitted;      // The names of those too large to keep.
   mi_node        *inputs;       // The histories of further mieco results
   const mi_node  *prior;        // ... of the first among the arguments,
   const mi_node  *prior_norm;   // and its `norm`.
+  mi_node        *levels;       // The order of a variable's levels (alpha_clme()).
   mi_node        *split;        // What mi_split_run() adds to the step.
-  const mi_node  *dots;         // Of a function with `...`: what it was given
-                                // there, a list with names ("": none), or NULL.
 
   // What mi_validate_args() leaves: each argument that the function has, as
   // R's function has it after validate_args().
@@ -205,7 +207,8 @@ typedef struct {
 
 // mieco_begin(): the arguments of the call, and its record. An argument may
 // have attributes by which a binding speaks to the core (plans/core_call.md,
-// "Nodes"): `.given`, `.margin`, `.error`, `.lhs`.
+// "Nodes"): `.given`, `.margin`, `.error`, `.lhs`. Those of `...` are
+// recorded as mieco_begin() has them.
 void mi_frame_begin(mi_frame_t *f, const char *fn, const mi_node *args);
 
 // The check of one argument, as mi_validate_args() has it, for a function that

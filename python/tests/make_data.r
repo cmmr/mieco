@@ -247,6 +247,38 @@ result('ord_biplot-split', 'ord_biplot', '--ord', 'pcoa-split.json', '--counts',
 
 
 #------------------------------------------------------------------------------
+# Linear and mixed models, selection, an ordered term, and variance
+# partitioning.
+#------------------------------------------------------------------------------
+test('alpha_lm',             'alpha_lm', '--formula', '~ three * dose + day')
+test('alpha_lm-groups',      'alpha_lm', '--groups', 'three', '--by', 'terms')
+test('alpha_lm-onedf',       'alpha_lm', '--formula', '~ gap + `Body Site`', '--by', 'onedf', '--mu', '1', '--alternative', 'less')
+test('alpha_lm-pairs',       'alpha_lm', '--formula', '~ three * subject + day', '--term', 'three', '--pairwise', 'true', '--at', '2', '9')
+test('alpha_lm-trend',       'alpha_lm', '--formula', '~ two * poly(subject, 2)', '--term', 'two', '--trend', 'subject', '--at', '3')
+test('alpha_lm-lrt',         'alpha_lm', '--formula', '~ three + dose', '--statistic', 'lrt', '--by', 'overall')
+test('alpha_lm-mixed',       'alpha_lm', '--formula', '~ three + dose + (1 | subject)', '--by', 'onedf')
+test('alpha_lm-wald',        'alpha_lm', '--formula', '~ three + dose + (1 | subject)', '--statistic', 'wald', '--reml', 'false')
+test('alpha_lm-random',      'alpha_lm', '--formula', '~ three + (1 | subject)', '--by', 'random')
+test('alpha_lm-split',       'alpha_lm', '--formula', '~ gap', '--split', 'block')
+test('backward_select',      'backward_select', '--formula', '~ three * dose + day + (1 | subject)')
+test('backward_select-aic',  'backward_select', '--formula', '~ three * dose + day', '--criterion', 'aic', '--keep', 'dose')
+test('alpha_clme',           'alpha_clme', '--formula', '~ day + dose', '--term', 'day', '--n_bootstraps', '50')
+test('alpha_clme-patterns',  'alpha_clme', '--groups', 'subject', '--patterns', 'umbrella', 'tree', '--nodes', '3', '5', '--n_bootstraps', '40', '--statistic', 'lrt', '--seed', '4')
+test('alpha_clme-split',     'alpha_clme', '--groups', 'day', '--split', 'two', '--n_bootstraps', '100')
+da('da_lm',                  'da_lm', '--formula', '~ two + dose')
+da('da_lm-pairs',            'da_lm', '--formula', '~ three + day', '--term', 'three', '--pairwise', 'true', '--norm', 'percent', '--by', 'margin')
+da('da_lm-mixed',            'da_lm', '--formula', '~ three + (1 | subject)', '--norm', 'log', '--pseudocount', '1')
+da('da_lm-split',            'da_lm', '--groups', 'three', '--split', 'day', '--norm', 'percent')
+vary <- function (name, ...) result(name, ..., '--x', 'gut.tsv', '--samples', 'rows', '--data', 'cohort.tsv')
+vary('varpart',              'varpart', '--sets', 'who=two', 'who=three', 'when=day', '--norm', 'hellinger')
+vary('varpart-cca',          'varpart', '--sets', 'who=two', 'who=three', 'when=day', 'dose=dose', '--chisquare', 'true', '--permutations', '19')
+vary('varpart_hierarchical', 'varpart_hierarchical', '--sets', 'who=two', 'who=three', 'when=day', 'dose=subject', '--test_permutations', '29', '--seed', '3')
+result('varpart-dist',       'varpart', '--x', 'gut_dist.json', '--data', 'cohort.tsv', '--sets', 'who=two', 'who=three', 'when=day')
+result('gut-dbrda',          'dbrda', '--dm', 'gut_dist.json', '--data', 'cohort.tsv', '--formula', '~ three + day')
+result('vif',                'vif', '--ord', 'gut-dbrda.json')
+
+
+#------------------------------------------------------------------------------
 # Tests of distances: groups and models, pairs, strata, whole plots, splits, and
 # what distances are compared with.
 #------------------------------------------------------------------------------
