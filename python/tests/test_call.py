@@ -279,18 +279,21 @@ def test_numpy_is_enough():
 # ---------------------------------------------------------------- signatures and help
 
 
-def test_every_function_of_the_schema_has_a_signature():
-    for fn in _schema.schema()["functions"]:
-        function = _call.make_function(fn)
-        assert function.__name__ == fn and "Parameters" in function.__doc__
+def test_every_function_has_a_signature():
+    """That of the schema: _functions/ is made of it, and a call checks its arguments against it."""
+    for fn in mieco.functions():
+        function = getattr(mieco, fn)
+        assert function.__name__ == fn and "Parameters" in function.__doc__ and "Examples" in function.__doc__
         names = list(inspect.signature(function).parameters)
-        assert len(names) == len(_schema.arguments(fn)), fn
-    assert str(_schema.signature("shannon")) == "(counts, margin=1, cpus=<n_cpus()>)"
-    assert "Shannon" in _schema.documentation("shannon")
-    assert "lambda_" in _schema.signature("coda_lasso").parameters
+        assert sorted(names) == sorted("kwargs" if n == "..." else _schema.python_name(n) for n in _schema.arguments(fn)), fn
+    assert str(inspect.signature(mieco.shannon)) == "(counts: 'Counts', margin: 'Literal[1, 2]' = 1, cpus: 'int' = <default>) -> 'Result'"
+    assert "Shannon" in mieco.shannon.__doc__
+    assert "lambda_" in inspect.signature(mieco.coda_lasso).parameters
 
 
 def test_native_functions_are_in_the_module():
+    """When this fails, run data-raw/bindings/python_functions.py: the core has other functions than the package."""
+    assert sorted(mieco._functions.__all__) == mieco.functions()
     for fn in mieco.functions():
         assert callable(getattr(mieco, fn)) and fn in mieco.__all__ and mieco.has(fn)
     assert not any(fn.startswith(".") for fn in mieco.functions())
@@ -466,8 +469,8 @@ def test_types_of_arguments(fake):
     with pytest.raises(TypeError, match="has no argument 'depth'"):
         mieco.call("shannon", counts=np.eye(2), depth=1)
     with pytest.raises(TypeError, match=r"shannon\(\): missing a required argument: 'counts'"):
-        _call.make_function("shannon")()
+        mieco.shannon()
     with pytest.raises(mieco.InputError, match="'t' of the table does not hold numbers"):
         mieco.call("shannon", counts=pd.DataFrame({"t": ["a"]}))
-    _call.make_function("shannon")(np.eye(2), cpus=1)
+    mieco.shannon(np.eye(2), cpus=1)
     assert fake.calls[-1].names[-1] == "cpus" and fake.calls[-1].get("cpus").type == "integer"

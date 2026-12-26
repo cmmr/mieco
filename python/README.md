@@ -1,27 +1,25 @@
 # mieco for Python
 
-Microbial ecology statistics from [mieco](https://github.com/cmmr/mieco),
-computed by the C library that its R package uses, so with the same results.
-The package needs NumPy; pandas and SciPy are used when they are there.
+Microbial ecology statistics: diversity, distances, ordination, PERMANOVA and its
+kin, differential abundance, networks, community typing and more, computed in
+parallel C. The library is the one that the
+[mieco](https://github.com/cmmr/mieco) R package uses, so the results are the same.
 
-**In development.** So far the C library can run few of mieco's 389 functions
-by itself, and only those are here: `mieco.functions()` lists them. For the
-others, use the R package or its command line, whose results Python reads.
+**281 functions**, each with help and types of its own. The package needs NumPy alone;
+pandas and SciPy are used when they are there. What only R has so far: `plot_*()`
+beyond the ordinations' (`Result.plot()`), models that are fitted by mgcv, and some helpers.
+`mieco.has("alpha_gam")` tells.
 
-**What is native today:**
+```python
+import mieco
 
-- alpha diversity: all 32 metrics, `shannon()`, `hill()`, `chao1()`, `faith()`
-  and `mpd()` among them, and `alpha_div()`, which runs one by its name:
-  `mieco.alpha_div(counts, "simpson")`.
-- distances: all 59 metrics, `bray()`, `jaccard()`, `aitchison()`, the five
-  UniFracs, `beta_mpd()` and `philr_distance()` among them, and `beta_div()`,
-  which runs one by its name: `mieco.beta_div(counts, "bray")`.
-  `clust="average"`, another of R's `hclust()` methods or `"pcoa"` puts the
-  samples in the order of that clustering, as in R; `.attrs["order"]` has
-  each one's place in the input (from 1).
-- tests of alpha diversity: `alpha_wilcoxon()`, `alpha_ttest()` and
-  `alpha_kruskal()`, with their pairwise, paired and stratified forms and
-  `split=`; see "Sample metadata".
+study = mieco.example()                                   # or read_moxi(), read_biom(), Dataset()
+mieco.shannon(study).to_frame()                           # sample, shannon
+dm = mieco.bray(study)
+mieco.permanova(dm, "~ diet * day", data=study, by="terms").to_frame("table")
+mieco.linda(study, "~ diet + (1 | subject)").to_frame()   # a row per feature
+mieco.pcoa(dm).plot(groups="diet", data=study).save("pcoa.svg")
+```
 
 ## Install
 
@@ -30,96 +28,116 @@ pip install git+https://github.com/cmmr/mieco
 ```
 
 It is compiled as it is installed: that takes a C compiler (GCC or Clang) and
-about a minute. On Windows the compiler must be MinGW-w64 (UCRT), not
-Microsoft's.
+a minute or two. On Windows the compiler must be MinGW-w64 (UCRT), not
+Microsoft's. The wheels that the project's workflow builds (Linux and macOS, x86-64 and
+arm64; Windows) need no compiler, and serve every Python from 3.9 on.
 
-## Two minutes
+The extras `pandas`, `scipy` and `plot` install what they are named for:
+`pip install 'mieco[pandas,scipy,plot] @ git+https://github.com/cmmr/mieco'`.
+
+**The command `mieco` comes along**: the C program of the same library, whose
+commands are these functions (`mieco permanova --help`) and whose files
+Python reads. To leave it out, as conda's package does, which has it as a package of
+its own: `pip install . -C cmake.define.MIECO_CLI=OFF`.
+
+## A study
 
 ```python
-import mieco
-
-mieco.functions()  # what Python can run
-mieco.has("shannon")  # whether it can run this one
-
-# Samples in rows, features in columns: an array, a DataFrame, a sparse matrix.
+import numpy as np
 import pandas as pd
 
+# Samples in rows, features in columns: an array, a DataFrame, a sparse matrix.
 counts = pd.DataFrame(
     [[162, 2, 0, 0], [793, 4, 0, 0], [22, 2, 498, 2], [1, 611, 1, 1]],
     index=["Saliva", "Gums", "Nose", "Stool"],
     columns=["Streptococcus", "Bacteroides", "Corynebacterium", "Haemophilus"],
 )
+h = mieco.shannon(counts)             # any function takes the table itself
 
-if mieco.has("shannon"):
-    h = mieco.shannon(counts)  # or mieco.call("shannon", counts=counts)
-    h.values  # a NumPy array
-    h.names  # ['Saliva', 'Gums', 'Nose', 'Stool']
-    h.to_frame()  # a DataFrame: sample, shannon
-    h.title, h.history  # what it is, and how it was made
-    h.save("shannon.moxi")  # for R, or the mieco command line
-    help(mieco.shannon)
+meta = pd.DataFrame({"site": ["oral", "oral", "nasal", "gut"]}, index=counts.index)
+ranks = pd.DataFrame({"Phylum": ["Firmicutes", "Bacteroidota", "Actinobacteriota", "Proteobacteria"]}, index=counts.columns)
+tree = "((Streptococcus:1,Corynebacterium:2):0.5,(Bacteroides:1,Haemophilus:2):1);"  # or a file's path
 
-# A result that R wrote: mieco bray --counts table.tsv --result bray.moxi
-d = mieco.read_result("bray.moxi")
-d.to_square(), d.labels  # distances as a square array
+mine = mieco.Dataset(counts, data=meta, taxonomy=ranks, tree=tree)
+mieco.faith(mine)                     # with its tree
+mieco.count_rollup(mine, "Phylum")    # by its taxonomy
+
+mine.save("study.moxi")               # github.com/cmmr/moxi: all of it, in one file
+mine.save("table.biom")               # BIOM 1.0 (JSON), or its classic table: "table.tsv"
+mieco.read_moxi("study.moxi")
+mieco.read_biom("table.biom")         # not HDF5: `biom convert --to-json` first
+
+study.samples, study.features         # names
+study.counts, study.to_frame()        # an array, the samples in rows; a DataFrame
+study.data, study.taxonomy            # DataFrames; None for what it hasn't
+study.tree                            # a Result
 ```
 
-A `mieco.Result` works where NumPy takes an array (`np.log(h)`; for `h * 2`,
-write `h.values * 2`), and given to another mieco function it carries its
-history along. Distances are in the order
-of SciPy's condensed form, so `d.values` goes into
-`scipy.cluster.hierarchy.linkage()` as it is.
+A `mieco.Dataset` holds a study in the form that the C library reads, so nothing is
+converted from call to call. It never changes, and threads can share it. A SciPy matrix has
+no names: give them as `Dataset(x, samples=..., features=...)`. So AnnData goes in as
+`Dataset(a.X, data=a.obs, samples=a.obs_names, features=a.var_names)`.
 
-## Sample metadata
+## Groups, metadata and formulas
 
 ```python
-meta = pd.DataFrame({"site": ["gut", "skin", ...], "subject": [1, 1, 2, ...]}, index=samples)
-h = mieco.shannon(counts)
-mieco.alpha_wilcoxon(h, "site", meta)                         # a column of `data`,
-mieco.alpha_wilcoxon(h, meta["site"])                         # or its values
-mieco.alpha_wilcoxon(h, "site", {".sample": samples, "site": sites})   # without pandas
-r = mieco.alpha_kruskal(h, "site", meta, split="season")      # a test in each season
-r.to_frame()
+meta = study.data
+h = mieco.shannon(study)
+
+mieco.alpha_wilcoxon(h, "diet", meta)                    # a column of `data`,
+mieco.alpha_wilcoxon(h, meta["diet"])                    # or its values
+mieco.da_wilcoxon(study, "diet")                         # a study has its own metadata
+mieco.alpha_kruskal(h, "visit", meta, split="diet")      # a test in each diet
+
+r = mieco.alpha_lm(h, "~ diet * day + (1 | subject)", meta, term="diet", pairwise=True, at={"day": [0, 14]})
+r.parts                                                  # ['tests', 'pairwise']
+r.to_frame("pairwise")
+mieco.varpart(study, data=meta, design="~ diet + day", chemistry="~ ph")
 ```
 
 Models are formulas as text, and what R takes as `...` are arguments of any other
-name:
-
-```python
-r = mieco.alpha_lm(h, "~ site * day + (1 | subject)", meta, term="site", pairwise=True, at={"day": [0, 7]})
-mieco.Result(r.node.attrs["pairwise"]).to_frame()
-mieco.varpart(counts, data=meta, soil="~ ph + clay", place="~ x + y")
-```
-
-Samples are matched to the metadata by name when both have names (a Series'
+name. Samples are matched to the metadata by name when both have names (a Series'
 or a DataFrame's index), else in their order. Samples with a missing value in a
 variable that the call uses are left out, with a warning. Text is put in order
 by its characters' codes, as in R's mieco; a categorical column has its own.
 
-## Studies: moxi files and BIOM tables
+Arguments have R's names, but for the few that Python can't write: `lambda_`,
+`na_rm`. Where a choice is a method, its other names do too (`metric="Bray-Curtis"`).
+
+## Results
 
 ```python
-study = mieco.read_moxi("study.moxi")        # github.com/cmmr/moxi
-study = mieco.read_biom("table.biom")        # BIOM 1.0 (JSON) or its classic table, not HDF5
-study = mieco.Dataset(counts, data=meta, taxonomy=ranks, tree="tree.nwk")
+r = mieco.alpha_kruskal(h, "visit", meta, pairwise=True)
+r.kind, r.title               # what it is
+r.to_frame()                  # its table, as R's as.data.frame() and the command's --out give it
+r.parts                       # the names of all its tables
+r.to_dict("pairwise")         # one of them without pandas: a dict of columns
+r["p_value"].values           # R's result is a list here: its parts by name
+r.history                     # how it was made, from the first function on
+r.save("test.moxi")           # for R, the command line, and
+mieco.read_result("test.moxi")
 
-study.counts, study.samples, study.features  # an array, the samples in rows; and names
-study.data, study.taxonomy, study.tree       # DataFrames, and a Result; None for what it hasn't
+h.values, h.names             # a vector: an array, and the samples' names
+np.log(h)                     # a Result works where NumPy takes an array
 
-mieco.faith(study)                           # with its tree
-mieco.da_wilcoxon(study, "site")             # a column of its own metadata
-mieco.permanova(mieco.bray(study), "~ site + ph", data=study)
-study.save("study.moxi"), study.save("table.biom"), study.save("table.tsv")
+dm.to_square(), dm.labels     # distances as a square array
+dm.values                     # the lower triangle, in the order of SciPy's condensed form
+
+rare = mieco.rarefy(study, depth=1000)
+rare.to_frame()               # a table as a DataFrame,
+rare.to_sparse()              # as a SciPy csr array,
+rare.values                   # or as an array: sparse, when a sparse table was given
 ```
 
-A `mieco.Dataset` holds a study in the form that the C library reads, so nothing is
-converted from call to call. It never changes, and threads can share it.
+Every function returns a `mieco.Result`. Given to another function, it carries its history
+along. A table in any layout gives the same results, and a sparse one is not made dense where
+the method allows it.
 
 ## Plots
 
 ```python
-ord = mieco.pcoa(mieco.bray(counts))
-fig = ord.plot(groups="site", data=meta, ellipses="data")     # R's plot_scatter(), a mieco.Figure
+ord = mieco.pcoa(dm)
+fig = ord.plot(groups="diet", data=study, ellipses="data")    # R's plot_scatter(), a mieco.Figure
 fig.save("pcoa.svg")                                          # needs nothing else
 fig.save("pcoa.png", dpi=200)                                 # drawn by matplotlib, if installed
 ax = fig.draw().axes[0]                                       # its Axes, to add to
@@ -129,7 +147,7 @@ mieco's core lays the figure out, the same as in R, and a notebook shows it. The
 scatter of an ordination is there so far, with all of R's arguments
 (`help(mieco.Result.plot)`); a result's `.plots` names those that R draws of it.
 Colours are `"#RRGGBB"` or some thirty names with R's meaning (`"green"` is
-`#00FF00`). `col={"gut": "tomato", "skin": "navy"}` gives them by group.
+`#00FF00`). `col={"fibre": "tomato", "control": "navy"}` gives them by group.
 
 ## Errors and warnings
 
@@ -145,6 +163,13 @@ Where an argument is `"auto"` (its default), mieco says what it chose, such as
 goes to Python's `logging`, to the logger `mieco` at the level `INFO`
 (`logging.basicConfig(level=logging.INFO)` shows it), and it is in the result's
 `.history`.
+
+```python
+try:
+    mieco.da_wilcoxon(study, "colour", study)
+except mieco.InputError as e:
+    print(e.arg, e, sep=": ")      # groups: `groups` must be the name of a column of `data`, but 'colour' is not one.
+```
 
 Ctrl-C stops a call. Several threads may call mieco, and take turns: one call
 already uses all the cores (`cpus=`).
@@ -202,6 +227,12 @@ smallest integer, -2147483648, is R's missing value.
 ```
 pip install '.[test]' && pytest
 ```
+
+`python/mieco/_functions/` is written by `python data-raw/bindings/python_functions.py` from the
+schema and R's help pages: run it after a change of these, or of which functions are
+native. A test fails while it is stale, and others run every example of the help and every
+block of this page. `python python/docs/make.py site` writes the reference as
+web pages, with [pdoc](https://pdoc.dev).
 
 `python/tests/data/` was written by the R package's command line
 (`make_data.r`). `test_parity.py` makes the same calls in Python and compares

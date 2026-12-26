@@ -8,12 +8,15 @@ import gzip
 import os
 import time
 import uuid
+from importlib import resources
+from typing import Any, Optional
 
 from . import _convert
 from ._call import ask
 from ._errors import InputError
-from ._node import Node
-from ._result import Dataset, Result
+from ._node import Node, is_sparse
+from ._result import Dataset, Path, Result
+from ._types import Counts, Metadata
 
 GZIP = b"\x1f\x8b"
 HDF5 = b"\x89HDF\r\n\x1a\n"
@@ -72,7 +75,24 @@ def handle(**args):
     return Dataset(_node=ask(".dataset", **args))
 
 
-def read_moxi(path, matrix=None, sparse=False):
+def example() -> Dataset:
+    """A small study, made up, for trying things: 12 people on one of two diets, three visits each.
+
+    30 genera, with their taxonomy and a tree. The help's examples run on it.
+
+    >>> import mieco
+    >>> study = mieco.example()
+    >>> study.data[["diet", "subject", "day", "ph"]].head(3)
+               diet subject  day    ph
+    P01d00  control     P01    0  7.18
+    P01d07  control     P01    7  7.01
+    P01d14  control     P01   14  7.07
+    """
+    with resources.as_file(resources.files(__package__) / "example.moxi") as path:
+        return read_moxi(path)
+
+
+def read_moxi(path: Path, matrix: Optional[str] = None, sparse: bool = False) -> Dataset:
     """Read a moxi file (https://github.com/cmmr/moxi): a :class:`mieco.Dataset` of one of its matrices.
 
     ``matrix`` names the one, where the file has several and none that is to be used
@@ -82,7 +102,7 @@ def read_moxi(path, matrix=None, sparse=False):
     return unpacked(path, lambda own: handle(file=name, path=own, matrix=matrix, sparse=True if sparse else None))
 
 
-def read_biom(path, sparse=False):
+def read_biom(path: Path, sparse: bool = False) -> Dataset:
     """Read a table of the BIOM format, JSON (BIOM 1.0) or text: a :class:`mieco.Dataset`.
 
     The metadata of the samples and the taxonomy of the features come with the
@@ -107,7 +127,7 @@ def read_biom(path, sparse=False):
     return handle(text=text, file=name, arg="file", label="`path`", sparse=True if sparse else None)
 
 
-def read_result(path):
+def read_result(path: Path) -> Result:
     """Read a result file: one that R's mieco, its command line or :meth:`Result.save` wrote.
 
     It is a moxi file with the study that the result was made from, which
@@ -140,7 +160,9 @@ def save_result(result, path, study):
     write_file(path, lambda part: ask(".write_result", x=result.node, out=part, date=date, study=given))
 
 
-def write_biom(counts, path, data=None, taxonomy=None, format="json", margin=1):
+def write_biom(
+    counts: Counts, path: Path, data: Optional[Metadata] = None, taxonomy: Any = None, format: str = "json", margin: int = 1
+) -> None:
     """Write a table of counts in the BIOM format: ``"json"``, or ``"table"``, the classic table of text.
 
     ``counts`` is a :class:`mieco.Dataset`, whose metadata and taxonomy are written with it,
@@ -184,8 +206,35 @@ def taxonomy_node(x):
     return node
 
 
-def make(counts, data, taxonomy, tree, matrix, margin):
-    args = {"counts": _convert.argument("counts", counts, lambda x: _convert.matrix(x)[0]), "margin": int(margin), "matrix": matrix}
+def named(node, samples, features, margin):
+    """A table with the names of its samples and features, where these are given."""
+    if samples is None and features is None:
+        return node
+    sparse = is_sparse(node)
+    dim = [int(k) for k in node.get("Dim").values] if sparse else node.dim
+    if dim is None or len(dim) != 2:
+        raise InputError("`samples` and `features` name the rows and columns of a table.", arg="counts")
+    has = node.get("Dimnames") if sparse else node.attrs.get("dimnames")
+    names = list(has.values) if has is not None else [_convert.null(), _convert.null()]
+    for what, given, k in (("samples", samples, 0), ("features", features, 1)):
+        k = k if margin == 1 else 1 - k
+        if given is None:
+            continue
+        if len(given) != dim[k]:
+            raise InputError(f"`{what}` has {len(given)} names, and the table {dim[k]} {what}.", arg=what)
+        names[k] = _convert.strings(str(v) for v in given)
+    names = Node("list", names)
+    if sparse:
+        values = [names if name == "Dimnames" else v for name, v in zip(node.names, node.values)]
+        return Node("list", values, node.attrs)
+    return Node(node.type, node.values, {**node.attrs, "dimnames": names})
+
+
+def make(counts, data, taxonomy, tree, matrix, margin, samples=None, features=None):
+    if counts is None:
+        raise InputError("`counts` is required: the table of the study.", arg="counts")
+    table = named(_convert.argument("counts", counts, lambda x: _convert.matrix(x)[0]), samples, features, margin)
+    args = {"counts": table, "margin": int(margin), "matrix": matrix}
     if data is not None:
         args["data"] = _convert.argument("data", data, _convert.metadata)
     if taxonomy is not None:
