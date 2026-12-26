@@ -1544,6 +1544,24 @@ For the owner; none is settled.
   allocation.** `secom_pearson()`'s p-value on Windows before R 4.6 is
   ten last bits from the core's (R's `sqrt()` there): the helper allows
   1e-13.
+- 2026-12-26: **mieco has moxi 0.5.0** ([core_moxi.md](core_moxi.md)):
+  vendored with its writer and BIOM code; `read_biom()`, `write_biom()`
+  and `mieco convert` (BIOM as text and JSON; a `#OTU ID` table is a BIOM
+  table now and keeps its taxonomy); a study as a dataset
+  (`mi_dataset_t`; Python's `mieco.Dataset`) that can stand for the
+  counts, metadata or tree of any call, while calls with plain objects
+  keep their direct path (timed before and after on 200 by 2,000: within
+  noise either way); **results are moxi files** (the study, the result by
+  the specification's 15.6, a history row, the rest under `mieco:`):
+  all 349 storable probe results come back identical, both programs
+  write the same bytes, and the JSON result files are gone (old ones are
+  not read; the schema and the record of a call stay JSON). Not storable:
+  `match_*()` (functions), `ord_surface()` with its mgcv model. The
+  tarball: 4,819,732 bytes (+217 kB). A family merged later is migrated
+  by `python/tests/make_data.r` with `.moxi` names (and
+  `data-raw/cli_cases.r`). **For the owner:** R has no exported function
+  to read or write a result file (Python has). The build tier with both
+  programs, 69,072 results; Python as below.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
