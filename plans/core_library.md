@@ -1436,6 +1436,27 @@ For the owner; none is settled.
   `--sensitivity` takes no pseudocounts. The machine's disk had filled
   (45 GB of finished workers' scratch, removed). The build tier with
   both programs, 65,552 results (14 minutes now); Python as below.
+- 2026-12-26: **family B8, phylogeny and community ecology**
+  ([core_call.md](core_call.md), "Family B8, as built"): 34 functions —
+  `mpd_ses`, `mntd_ses`, `beta_nti`, the Raup-Crick pair,
+  `assembly_processes`, `icamp`, `root_midpoint`, `prune_tree`,
+  `read_tree`, `phylo_signal`, `nodf` and its kin, `niche_breadth` and
+  its kin, `simper`, `indicator_species`, the core-microbiome five,
+  `neutral_model`, `stochasticity_ratio`, `titan`, species accumulation
+  and pools, Hill extrapolation and standardization, `rarefaction_curve`,
+  `alpha_div_rarefied`: **209 native functions**, identical to R's in
+  41,900 random calls. Left: `beta_div_rarefied()`, `taxonomy_tree()`.
+  Five faults of R's functions fixed (NEWS); a factor's level `NA` is a
+  group "NA" in several functions now. `src/core` +73 kB compressed.
+  The build tier with both programs, 66,494 results (21 minutes on a busy
+  machine); Python as below.
+- 2026-12-26: **CRAN's limit is 10 MB, not 5** (the owner's doubt, checked):
+  the policy says "Source package tarballs should if possible not exceed
+  10MB" (5 MB is for data and documentation), and `R CMD check
+  --as-cran` notes a tarball above 1e7 bytes from R 4.6 on (5e6 in R 4.5
+  and before). The move of two vignettes and the split of NEWS are held;
+  whether the roxygen comments stay out, and the job's threshold, wait
+  for the owner.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
