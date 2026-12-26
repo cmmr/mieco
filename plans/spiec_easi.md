@@ -429,7 +429,7 @@ StARS chose the first lambda there, where the network has no edges, and two thin
 2. **An edge at the largest lambda** (`spiec_easi_path()`). `exp(log(lmax))` can be a bit below `lmax`, and then the pair with the largest correlation has an edge, of weight 5.6e-17. (huge has it too: "huge's 1e-16
    edge at lambda max", above.) The path's ends are `lmax` and `lmax * ratio` themselves now, and where lambda is not below the largest correlation the graphical lasso's estimate is the known one, diagonal.
 
-**The same fault nearby**, found by perturbing 48 calls (every function of associations and networks, and distances with `clust`) of random tables of four shapes and five kinds, two of them with
+**The same fault nearby**, found by perturbing 56 calls (every function of associations and networks, and distances with `clust`) of random tables of four shapes and five kinds, two of them with
 features that are the same, in proportion, or shifts of each other:
 
 | | What rounding decided | Now |
@@ -439,21 +439,21 @@ features that are the same, in proportion, or shifts of each other:
 | `assoc_network()` and what takes its networks | features in proportion have r = 1, or 1 - 2^-53, whose edge is 1e-8 long: a closeness of 1e7 | r within 1e-12 of 1 or -1 is that |
 | `secom_pearson()`, `secom_spearman()` | the grid of thresholds ends at the largest correlation other than 1: 0.56 or 1 - 2^-53. So the threshold (0.05 or 0.41) | other than 1 to 1e-12 |
 
-| Perturbed 6 ways, 120 tables each | Calls that moved by over 1e-8, before | Now |
+| 120 tables of all five kinds, perturbed 6 ways: 720 of each call | Moved by over 1e-8, before | Now |
 |:--|:--|:--|
-| `clust = "pcoa"`: `vlr()`, `rho_p()`, `aitchison()`, `jensen()`, `assoc_pearson()`, `secom_dcor()` | up to 1 in 4 | none |
-| both `spiec_easi_*()`, defaults | up to 1 in 3 | none (4,800 calls each: 3e-12) |
-| `spiec_easi_glasso(max_instability = 0.4)` | 1 in 5, to another network | 1 in 25, by 7e-6 at most: ill-conditioned fits that stop at `max_iters`, with the warning that says so, or (1 in 150) just before |
-| `assoc_network()` of Pearson correlations | 1 in 5 | 1 in 700, by 1.4e-8 (the length of an r near 1 has half its digits) |
+| `clust = "pcoa"`: `vlr()`, `rho_p()`, `aitchison()`, `jensen()`, `assoc_pearson()`, `secom_dcor()` | 30 to 219 | none |
+| both `spiec_easi_*()`, defaults | 36 to 253 | none, but for a linkage's order (below); 3e-12 at most in 4,800 calls with `clust = "pcoa"` |
+| `spiec_easi_glasso(max_instability = 0.4)` | 88 to 200 (of 678), some to another network | 28, by 2.7e-6 (6.7e-6 in 4,536 calls): ill-conditioned fits that stop at `max_iters`, 22 of them with the warning that says so |
+| `assoc_network()` of Pearson correlations | 109 | 1, by 1.4e-8 (the length of an r near 1 has half its digits) |
 
 **What moved in results.** Networks and weights of tables without such features: nothing, or 1.5e-6 (`max_instability = 0.4`). `clust = "pcoa"` of a network with no edges or few: its order. The comparisons with
 scikit-learn, SpiecEasi, NetCoMi and ANCOMBC hold at the tolerances they had: none needed a switch as edgeR's.
 
 **Left: the linkage methods.** `clust = "average"` and the like have `hclust()`'s tree to the last bit (`plans/core_hclust.md`), so distances that are equal but for rounding are merged as rounding has it, as in R. For metrics of
-logarithms that is not determined: 7 of 17,280 perturbed calls on tables of 0, 1 and 2, 65 of 14,400 with features in proportion, and up to 7 in 10 where features are shifts of each other.
-Rounding the distances to 2^-32 of the largest before clustering was tried, and ends it (0 of 7,200); but it also changes the tree where every machine agrees with
+logarithms that is not determined: 7 of 17,280 perturbed calls on tables of 0, 1 and 2, 65 of 17,280 with features in proportion, and up to 7 in 10 where features are shifts of each other.
+Rounding the distances to 2^-32 of the largest before clustering was tried, and ends it (none of 18 such calls on 80 tables); but it also changes the tree where every machine agrees with
 `hclust()`: iris's Bray-Curtis distances have 3,448 near ties, and their order differs then in 49 of 150 places. *Open: which of the two.* Recommended: leave `hclust()`'s tree. If the
 owner prefers the other, it is six lines in `clust_by_linkage()`, the same in `hclust_core()`'s callers, and tests that compare with `hclust()` of the rounded distances.
 
 **Seen, not changed:** `coda_lasso()`'s path begins at `exp(log(lmax))` too, and its number of selected features at a lambda, and with features that are the same the features selected, move under the same perturbations
-(51 and 102 of 300 calls, tables of all five kinds). `coda_lasso_pairwise()` doesn't. *Recommended: the two rules above, in `lambda_path()` and in its solver.*
+(51 to 102 of 240 calls, tables of all five kinds, by over 1e-7). `coda_lasso_pairwise()` doesn't. *Recommended: the two rules above, in `lambda_path()` and in its solver.*
