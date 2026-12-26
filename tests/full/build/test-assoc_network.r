@@ -591,6 +591,21 @@
   # print() of a comparison of groups.
   expect_true(any(grepl('^Groups: ', utils::capture.output(print(gr)))))
 
+  # A correlation of 1 (or -1) but for rounding is 1: it has distance 0, and
+  # paths don't use it. (At 1 - 2^-53 it was 1e-8 long, for a closeness of 1e7.)
+  one  <- matrix(c(1, 1, .6, .5, 1, 1, .4, .3, .6, .4, 1, -1, .5, .3, -1, 1), 4, dimnames = list(letters[1:4], letters[1:4]))
+  near <- one
+  near[1, 2] <- near[2, 1] <- 1 - 2 ^ -53
+  near[3, 4] <- near[4, 3] <- 2 ^ -53 - 1
+  for (s in c('signed', 'unsigned')) {
+    a <- assoc_network(one,  threshold = 0.2, sign = s, cpus = 1L)
+    b <- assoc_network(near, threshold = 0.2, sign = s, cpus = 1L)
+    expect_identical(b$nodes, a$nodes)
+    expect_identical(b$global, a$global)
+    expect_identical(b$edges$distance, a$edges$distance)
+    expect_identical(sum(a$edges$distance == 0), if (s == 'signed') 1L else 2L)
+  }
+
   # The adjusted Rand index of one sample, and of two labelings that are
   # both one cluster.
   expect_identical(adjusted_rand(1, 1), NA_real_)

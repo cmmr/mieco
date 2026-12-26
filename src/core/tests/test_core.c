@@ -4336,7 +4336,7 @@ static void test_associations (void) {
     { "sp2", "assoc_spearman", "counts=$W;norm=none", 76, 157.03771353107294 },
     { "nt3", "assoc_network", "x=@sp2;threshold=0.2", 262, 1888.300964131065 },
     { "", "assoc_network_compare", "x=@net;y=@nt3;permutations=99", 600, 7060.6670449226613 },
-    { "", "assoc_network_compare", "x=@net;y=@nt3;permutations=9;counts=$W;groups=batch;data=$M", 683, 6952.2974290454194 },
+    { "", "assoc_network_compare", "x=@net;y=@nt3;permutations=9;counts=$W;groups=batch;data=$M", 683, 6951.7974290454194 },
     { "", "assoc_network_diff", "x=@sp;y=@sp2", 250, 2801.6490214119744 },
     { "", "assoc_network_random", "net=@net;n_random=10", 71, 620.45744699977115 },
     { "", "assoc_network_random", "net=@net;n_random=10;model=gnm", 69, 481.54602915994172 },

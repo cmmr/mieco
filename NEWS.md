@@ -4761,3 +4761,7 @@
   nor are, by rounding, features with the same counts or in proportion, whose edges, and
   so the stability of a network and the lambda chosen, differed between computers.
   Of other tables, networks are the same, and weights to 1e-5.
+* `assoc_network()` and what is made of its networks: a correlation that is 1 or -1 but for
+  rounding, as of two features in proportion, is 1 or -1. Its edge had a length of 1e-8, and
+  the features a closeness of 1e7. `secom_pearson()` and `secom_spearman()` leave such a one out
+  of the grid of thresholds, as they do a 1.
