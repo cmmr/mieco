@@ -438,6 +438,7 @@ lefse_run <- function (env) {
   dimnames(means) <- list(lev, info$features)
   big      <- apply(means, 2L, max)
   enriched <- lev[max.col(t(means), ties.method = 'first')]
+  if (anyNA(names(big))) names(big) <- NULL   # (They name the result's rows.)
 
   #--------------------------------------------------------
   # Wilcoxon.
@@ -632,9 +633,11 @@ lefse_input <- function (env) {
   int('n_bootstraps', 1L)
   int('min_subgroup', 0L)
 
-  for (arg in c('wilcoxon', 'one_against_one', 'same_subgroups'))
+  for (arg in c('wilcoxon', 'one_against_one', 'same_subgroups')) {
     if (!isTRUE(env[[arg]]) && !isFALSE(env[[arg]]))
       stop_input('`', arg, '` must be TRUE or FALSE.', arg = arg)
+    env[[arg]] <- isTRUE(env[[arg]])
+  }
 
   env$p_adjust <- pairwise_method(TRUE, env$p_adjust, TRUE)
 
@@ -695,6 +698,7 @@ lefse_groups <- function (env, n, samples) {
   slev <- if (is.factor(sv)) levels(droplevels(sv)) else sort(unique(sv), method = 'radix')
   scode <- match(sv, slev)
   slev  <- as.character(slev)
+  slev[is.na(slev)] <- 'NA'   # (A factor's level NA, as `groups` has it.)
 
   # Subgroups: each class's subgroup values, in order.
   key  <- (cls - 1L) * length(slev) + scode

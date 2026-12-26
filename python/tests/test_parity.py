@@ -43,12 +43,14 @@ SAME_BITS = sys.platform.startswith("linux") and platform.machine() in ("x86_64"
 
 
 ORDINATIONS = {"ord", "coinertia", "procrustes_test", "ord_biplot"}
+LIBM = {"alpha_lm", "da_lm", "backward_select", "alpha_clme", "varpart", "varpart_hierarchical"}
 
 
 def tolerance(node):
     """The two of numpy.allclose(), the second by the largest number."""
-    kind = node.attrs[".mieco"].get("kind")
-    return (1e-7, 1e-7) if ORDINATIONS & set(kind.values) else (1e-12, 0)
+    about = node.attrs.get(".mieco")   # (A result that is no mieco object has none: names, say.)
+    kind = about.get("kind") if about is not None else None
+    return (1e-7, 1e-7) if kind is not None and ORDINATIONS & set(kind.values) else (1e-12, 0)
 
 
 def close(a, b, tol):
@@ -128,7 +130,10 @@ def test_the_same_call_gives_the_same_file(name, order, tmp_path):
     args = {arg: read(arg, record, order) for arg, record in call["inputs"].items()}
     result = mieco.call(call["fn"], **args, **call["args"])
     result.save(tmp_path / "x.json")
-    if SAME_BITS:
+    # (Models that take logs and exponentials of the C library are the same
+    # bits only where it is the one that made the fixtures: a wheel is built
+    # against an older one.)
+    if SAME_BITS and call["fn"] not in LIBM:
         assert compared(tmp_path / "x.json") == compared(DATA / f"{name}.json")
     else:
         expected = mieco.read_result(DATA / f"{name}.json").node

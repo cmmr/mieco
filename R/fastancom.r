@@ -313,6 +313,8 @@ fastancom_fit <- function (env) {
       'remove it (`- 1` or `+ 0`).', arg = 'formula' )
 
   labels <- attr(X, 'term.labels')
+  if (!length(labels))
+    stop_input('`formula` must have at least one term besides the intercept.', arg = 'formula')
   term   <- des$groups
   if (is.null(term)) {
     if (length(labels) != 1L)
@@ -341,7 +343,7 @@ fastancom_fit <- function (env) {
 
   cmp_c <- lapply(cmp, function (cm) {
     L <- cm$L
-    V <- crossprod(L, xtxi %*% L)
+    V <- la_crossprod(L, la_matmul(xtxi, L))
     list(L = L, A = la_inverse(V), crit = core_qf(1 - alpha, ncol(L), dof))
   })
 

@@ -1394,6 +1394,48 @@ For the owner; none is settled.
   `permanova(by = "terms")`; `mirkat()` gives p = 0 where squares
   overflow. **The tarball: 5,046,919 bytes, 46,919 over.** The build
   tier with both programs, 64,922 results; Python as below.
+- 2026-12-26: **the owner's answers:**
+  - **The tarball: both.** The roxygen comments of `R/` are left out of
+    the CRAN tarball (done: the default of `data-raw/cran_tarball.sh`);
+    the `ordination` and `stat_tests` vignettes go to the website
+    (`vignettes/articles/`) and NEWS is split. To do.
+  - **moxi's seven commits are pushed to its `main`** (73a4b2a).
+    `computed_from` and `method` as registered keys, the preferred field
+    names of results, a helper for a history row, and waiting as the
+    lock's default: all yes. To do, in moxi.
+  - **`ancombc()`: `max_iters` stays 100 and there is no warning** (the
+    references' behaviour): the warning built yesterday is taken out.
+  - `pairwise_letters()`: a split column called "group" is `split_group`.
+  - A formula's `.` is expanded for the rule of missing values, in R and
+    the core.
+  - **R's functions become calls of the native ones, `backward_select()`
+    and `alpha_lm()` first**; before an R body goes, its outputs are
+    stored, so that parity is still held to the old implementation.
+  - To fix, in R and the core together: `rarefy()`'s library sizes past
+    2^31 - 1 and negative counts with a depth (input errors), and
+    `mieco rarefy --coverage`; the reserved names ("Between", "Residual",
+    "Total", pairs' names that collide); `mirkat()`'s overflow;
+    `alpha_clme()` with a term of many values (a warning or a refusal).
+  **Queued as one package for the next free worker** (mieco), and one for
+  moxi.
+- 2026-12-26: **family B6, models of counts** ([core_call.md](core_call.md),
+  "Family B6, as built"): `deseq2`, `deseq2_lrt`, `edger`, `edger_lrt`,
+  `edger_exact`, `limma`, `limma_voom`, `metagenomeseq`,
+  `metagenomeseq_zig`, `corncob`, `linda`, `maaslin2`, `maaslin3`,
+  `fastancom`, `ancom`, `ancombc`, `ancombc2` and their four post-hoc
+  tests, `structural_zeros`, `lefse` are native with every argument:
+  **175 native functions**, identical to R's in some 30,000 random calls
+  (two `corncob()` differences found, fixed). `da_test()` waits for
+  four methods (`dirmult_ttest`, `dirmult_lm`, `indicator_species`,
+  `rademu`). `deseq2()`'s prior is solved exactly (moves by up to 6e-7
+  with 3 or fewer residual degrees of freedom). Six faults of R's
+  functions fixed (NEWS). `src/core` +75 kB compressed. **The tarball by
+  the script, roxygen left out: 4,391,425 bytes.** Faults of the command
+  line seen: `--contrast` checked against the first variable; `--norm
+  iterate` refused for `deseq2`; `lefse --taxonomy <file>` refused;
+  `--sensitivity` takes no pseudocounts. The machine's disk had filled
+  (45 GB of finished workers' scratch, removed). The build tier with
+  both programs, 65,552 results (14 minutes now); Python as below.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 

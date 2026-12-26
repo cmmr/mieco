@@ -260,3 +260,15 @@ SEXP C_ancombc_nonzero (SEXP sexp_counts, SEXP sexp_margin, SEXP sexp_groups, SE
   UNPROTECT(1);
   return res;
 }
+
+
+// ancombc_pinv() of a design: list(Xinv, gsum, rank).
+SEXP C_ancombc_pinv (SEXP sexp_X) {
+  int n = nrows(sexp_X), P = ncols(sexp_X);
+  SEXP res = PROTECT(allocVector(VECSXP, 3));
+  SET_VECTOR_ELT(res, 0, allocMatrix(REALSXP, P, n));
+  SET_VECTOR_ELT(res, 1, allocVector(REALSXP, P));
+  SET_VECTOR_ELT(res, 2, ScalarInteger(ancombc_pinv(REAL(sexp_X), n, P, REAL(VECTOR_ELT(res, 0)), REAL(VECTOR_ELT(res, 1)))));
+  UNPROTECT(1);
+  return res;
+}

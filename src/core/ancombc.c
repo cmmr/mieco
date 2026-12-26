@@ -136,6 +136,7 @@
 // alone, so results are identical for any number of threads.
 
 #include "ancombc.h"
+#include "linalg.h"
 #include <float.h> // DBL_EPSILON, DBL_MAX
 
 #define AB_BLK      64      // Features per block.
@@ -2002,4 +2003,30 @@ void ancombc_nonzero (const ecomatrix_t *em, const int *g, int G, int *out) {
   for (int s = 0; s < em->n_samples; s++)
     for (int e = em->pos_vec[s]; e < em->pos_vec[s + 1]; e++)
       if (em->val_vec[e] != 0) out[em->otu_vec[e] + (size_t) g[s] * D]++;
+}
+
+
+//======================================================
+// The design's pseudoinverse Xinv (P x n) and the inverse
+// Gram matrix's row sums gsum (P), from one SVD, with
+// numpy.linalg.pinv()'s cutoff (scikit-bio's
+// _lstsq_dense()). Returns the rank.
+//======================================================
+int ancombc_pinv (const double *X, int n, int P, double *Xinv, double *gsum) {
+  int     m = n < P ? n : P, rank = 0;
+  double *d = (double *) mi_alloc((size_t) m + 1, sizeof(double)), *u = (double *) mi_alloc((size_t) n * (size_t) m + 1, sizeof(double));
+  double *v = (double *) mi_alloc((size_t) P * (size_t) m + 1, sizeof(double)), *du = (double *) mi_alloc((size_t) n * (size_t) m + 1, sizeof(double));
+  double *s = (double *) mi_alloc((size_t) m + 1, sizeof(double));
+  la_svd(X, n, P, d, u, v);
+  for (int k = 0; k < m; k++) {
+    int keep = d[k] > 1e-15 * d[0];
+    rank += keep;
+    s[k] = 0;
+    for (int j = 0; j < P; j++) s[k] += v[j + (size_t) k * P];
+    for (int i = 0; i < n; i++) du[k + (size_t) i * m] = keep ? 1 / d[k] * u[i + (size_t) k * n] : 0;
+    s[k] = keep ? 1 / d[k] * (1 / d[k]) * s[k] : 0;
+  }
+  la_matmul(v, P, m, du, n, Xinv);
+  la_matmul(v, P, m, s, 1, gsum);
+  return rank;
 }

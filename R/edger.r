@@ -289,7 +289,7 @@ edger_fit <- function (env, details = FALSE, dispersion = NA_real_) {
   lr       <- res$lr
   fstat    <- pmax(lr[, seq_len(K), drop = FALSE], 0) / eb$var_post
   pval     <- core_pf(fstat, 1, df_total, lower.tail = FALSE)
-  lfc      <- (res$coef %*% cw) / log(2)
+  lfc      <- la_matmul(res$coef, cw) / log(2)
 
 
   #--------------------------------------------------------
@@ -412,7 +412,7 @@ edger_tests <- function (des, dX, contrast) {
   if (!is.null(ct)) {
     N <- la_qr_q(la_qr(ct$vec), P)[, -1L, drop = FALSE]
     return (list(
-      red = list(dX %*% N), cw = matrix(ct$vec, ncol = 1L), covs = ct$label,
+      red = list(la_matmul(dX, N)), cw = matrix(ct$vec, ncol = 1L), covs = ct$label,
       fcols = integer(0) ))
   }
   tst <- setdiff(seq_len(P), int)

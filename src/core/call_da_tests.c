@@ -51,7 +51,7 @@ void mi_da_input (mi_frame_t *f, mi_da_input_t *in) {
   mi_check_arg(f, "counts");   // (Those of the samples kept.)
   mi_check_arg(f, "margin");
 
-  if (!one_norm(mi_frame_value(f, "norm")))
+  if (!f->has_norm && !one_norm(mi_frame_value(f, "norm")))
     mi_input_error("norm", NULL, "`norm` must be one of 'clr', 'log', 'rclr', 'percent', 'chord', 'hellinger', 'binary', 'css', 'tmm', 'rle', "
                    "'rle_poscounts', 'gmpr', or 'none'.");
   mi_assert_numeric_counts(f);
@@ -62,7 +62,7 @@ void mi_da_input (mi_frame_t *f, mi_da_input_t *in) {
     else                        { finite &= x->v.i[k] != MI_NA_INT; negative |= x->v.i[k] < 0; }
   }
   if (!finite) mi_input_error("counts", NULL, "`counts` must not contain NA, NaN, or infinite values.");
-  if (negative && mi_norm_starting(mi_frame_value(f, "norm")) != NORM_NONE)
+  if (negative && (f->has_norm ? f->norm : mi_norm_starting(mi_frame_value(f, "norm"))) != NORM_NONE)
     mi_input_error("counts", NULL, "`counts` must not contain negative values (except with norm = 'none').");
   mi_check_arg(f, "norm");
   mi_check_arg(f, "pseudocount");

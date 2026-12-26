@@ -575,20 +575,15 @@ ancombc_fit <- function (env, v2) {
   P   <- ncol(X)
   covariates <- colnames(X)
 
-  # The global pseudoinverse and the inverse Gram matrix's row sums, from
-  # one SVD (_lstsq_dense()), with numpy.linalg.pinv()'s cutoff.
-  sv   <- la_svd(X)
-  dinv <- ifelse(sv$d > 1e-15 * max(sv$d), 1 / sv$d, 0)
-  Xinv <- sv$v %*% (dinv * t(sv$u))
-  gsum <- as.vector(sv$v %*% (dinv^2 * colSums(sv$v)))
-
   dX <- X
   attributes(dX) <- list(dim = dim(X))
   storage.mode(dX) <- 'double'
-  storage.mode(Xinv) <- 'double'
+
+  # The global pseudoinverse and the inverse Gram matrix's row sums.
+  inv <- .Call(C_ancombc_pinv, dX)
 
   res <- .Call(
-    C_ancombc, counts, margin, as.double(pseudocount), v2, dX, Xinv, gsum,
+    C_ancombc, counts, margin, as.double(pseudocount), v2, dX, inv[[1]], inv[[2]],
     des$factors, des$intercept, max_iters, tol, cpus,
     bias_in$counts, bias_in$margin, bias_in$idx )
 
@@ -700,7 +695,7 @@ ancombc_fit <- function (env, v2) {
   # The residual standard deviation of the fit behind the variances (the
   # initial, theta-centred fit for ANCOM-BC; the final fit for ANCOM-BC2),
   # with each feature's observed samples and the rank of its design.
-  rank_x   <- if (!is.null(res$rank)) res$rank else rep(sum(dinv > 0), D)
+  rank_x   <- if (!is.null(res$rank)) res$rank else rep(inv[[3]], D)
   n_obs    <- if (!is.null(res$n_missing)) n - res$n_missing else rep(n, D)
   resid_sd <- ifelse(n_obs > rank_x, sqrt(res$rss / (n_obs - rank_x)), NaN)
   resid_sd[is.na(resid_sd)] <- NaN

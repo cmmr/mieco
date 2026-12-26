@@ -388,6 +388,7 @@ deseq2_fit <- function (env, inject = NULL) {
   alpha <- env$alpha
   if (!is.numeric(alpha) || length(alpha) != 1L || is.na(alpha) || !(alpha > 0 && alpha < 1))
     stop_input('`alpha` must be a single number strictly between 0 and 1.', arg = 'alpha')
+  alpha    <- as.double(alpha)
   p_adjust <- pairwise_method(TRUE, env$p_adjust, TRUE)
 
   one_of <- function (arg, opts) {
@@ -405,10 +406,12 @@ deseq2_fit <- function (env, inject = NULL) {
   if (!is.numeric(min_rep) || length(min_rep) != 1L || is.na(min_rep) || min_rep < 1 ||
       (is.finite(min_rep) && min_rep != round(min_rep)))
     stop_input('`min_replicates` must be a whole number of at least 1, or Inf.', arg = 'min_replicates')
+  min_rep <- as.double(min_rep)
 
   lfc_t <- env$lfc_threshold
   if (!is.numeric(lfc_t) || length(lfc_t) != 1L || !is.finite(lfc_t) || lfc_t < 0)
     stop_input('`lfc_threshold` must be a single non-negative number.', arg = 'lfc_threshold')
+  lfc_t <- as.double(lfc_t)
   if (test == 'lrt' && (lfc_t > 0 || alternative != 'two.sided'))
     # nocov start: deseq2_lrt() takes neither `lfc_threshold` nor `alternative`
     stop_input(
@@ -537,7 +540,7 @@ deseq2_fit <- function (env, inject = NULL) {
     for (k in seq_along(idx)) {
       o <- out[, k]
       tm <- core_mean_trim(K[, k] / sf, 0.2)
-      K[o, k] <- as.integer(tm * sf[o])
+      K[o, k] <- trunc(tm * sf[o])
     }
     replaced <- list(features = idx, samples = out, counts = K)
 
@@ -684,6 +687,11 @@ deseq2_cells <- function (X) {
 }
 
 
+# The steps between the passes over the features are the core's
+# (src/core/deseq2_steps.c).
+deseq2_step <- function (step, ...) .Call(C_deseq2_steps, step, list(...))
+
+
 # The dispersion trend: list(fit_type (as used), coef, values (per
 # feature, NaN for all-zero ones), fun (the trend at given means)).
 # 'parametric': a0 + a1 / mean, a gamma GLM with identity link of the
@@ -693,84 +701,21 @@ deseq2_cells <- function (X) {
 # when that fails. 'mean': the 0.1%-trimmed mean of those dispersions.
 deseq2_trend <- function (disp, m, zero, fit_type) {
 
-  use <- !zero & disp >= 1e-7
-  if (!any(use))
+  r <- deseq2_step(0L, as.double(disp), as.double(m), zero, fit_type == 'mean')
+  if (r$status == 2L)
     stop_input(
       'Every gene-wise dispersion estimate is below 1e-7 (no counts vary ',
       'more than Poisson): DESeq2 can\'t fit a trend.' )
-
-  if (fit_type == 'parametric') {
-    coefs <- deseq2_parametric(disp[use], m[use])
-    if (is.null(coefs)) {
-      warning(
-        'The dispersions\' trend on the mean isn\'t captured by a0 + a1 / mean: ',
-        'using fit_type = "mean" instead (DESeq2 uses a local fit here).', call. = FALSE )
-      fit_type <- 'mean'
-    }
+  if (r$status == 1L) {
+    if (fit_type != 'mean') warning(
+      'The dispersions\' trend on the mean isn\'t captured by a0 + a1 / mean: ',
+      'using fit_type = "mean" instead (DESeq2 uses a local fit here).', call. = FALSE )
+    v <- r$coef[[1]]
+    return (list(fit_type = 'mean', coef = c(mean = v), values = r$values, fun = function (x) rep(v, length(x))))
   }
-  if (fit_type == 'mean') {
-    v   <- core_mean_trim(disp[use], 0.001)
-    fun <- function (x) rep(v, length(x))
-    coefs <- c(mean = v)
-  }
-  else {
-    fun <- function (x) coefs[[1]] + coefs[[2]] / x
-  }
-
-  vals <- rep(NaN, length(disp))
-  vals[!zero] <- fun(m[!zero])
-  list(fit_type = fit_type, coef = coefs, values = vals, fun = fun)
-}
-
-
-# The parametric trend's coefficients c(a0, a1), or NULL when its fit
-# fails (no convergence in 10 refits, or a coefficient not positive).
-deseq2_parametric <- function (disp, m) {
-  x <- cbind(1, 1 / m)
-  coefs <- c(0.1, 1)
-  for (it in seq_len(10)) {
-    r    <- disp / drop(x %*% coefs)
-    keep <- r > 1e-4 & r < 15
-    if (sum(keep) < 3L) return (NULL)
-    new  <- deseq2_gamma_glm(x[keep, , drop = FALSE], disp[keep], coefs)
-    if (is.null(new) || any(!(new > 0))) return (NULL)
-    done  <- sum(log(new / coefs)^2) < 1e-6
-    coefs <- new
-    if (done) return (stats::setNames(coefs, c('a0', 'a1')))
-  }
-  NULL  # nocov: no convergence in 10 refits
-}
-
-
-# glm(y ~ x - 1, family = Gamma(link = 'identity'), start = start)'s
-# coefficients, by its IRLS (Fisher scoring) as ?glm.control describes it:
-# weighted least squares with weights 1 / mu^2 and working response y,
-# until |dev - dev_old| / (|dev| + 0.1) < 1e-8, halving steps that leave
-# the fitted means non-positive. NULL if it fails.
-deseq2_gamma_glm <- function (x, y, start) {
-  dev_fn <- function (mu) sum(-2 * (log(y / mu) - (y - mu) / mu))
-  b   <- start
-  mu  <- drop(x %*% b)
-  if (any(!(mu > 0))) return (NULL)  # nocov: the start is the last fit
-  dev <- dev_fn(mu)
-  for (it in seq_len(25)) {
-    w   <- 1 / mu
-    new <- la_qr_coef(la_qr(x * w), y * w)
-    mun <- drop(x %*% new)
-    k   <- 0
-    while (any(!(mun > 0)) && k < 50) {
-      new <- (new + b) / 2
-      mun <- drop(x %*% new)
-      k   <- k + 1
-    }
-    if (any(!(mun > 0))) return (NULL)  # nocov
-    devn <- dev_fn(mun)
-    b    <- new
-    mu   <- mun
-    if (abs(devn - dev) / (abs(devn) + 0.1) < 1e-8) return (b)
-    dev <- devn
-  }
-  NULL
+  coefs <- r$coef
+  list(fit_type = 'parametric', coef = c(a0 = coefs[[1]], a1 = coefs[[2]]), values = r$values,
+       fun = function (x) coefs[[1]] + coefs[[2]] / x)
 }
 
 
@@ -783,37 +728,14 @@ deseq2_gamma_glm <- function (x, y, start) {
 # simulation; mieco takes the maximum likelihood sigma^2 under that
 # model instead (deterministic, from the exact density), with a warning.
 deseq2_prior <- function (disp, trend, zero, n, P) {
-  use <- !zero & disp >= 1e-6
-  r   <- log(disp[use]) - log(trend[use])
-  v   <- core_mad(r)^2
-  f   <- n - P
-  if (f > 3)
-    return (list(var_log = v, prior_var = max(v - core_trigamma(f / 2), 0.25)))
-
-  warning(
+  f <- n - P
+  if (f <= 3) warning(
     'With ', f, ' residual degree', if (f > 1) 's', ' of freedom (samples ',
     'less design columns), the prior variance of the log dispersions is ',
     'estimated by maximum likelihood; DESeq2 estimates it by simulation, so ',
     'the two differ slightly.', call. = FALSE )
-  list(var_log = v, prior_var = max(deseq2_prior_ml(r, f), 0.25))
-}
-
-
-# The maximum likelihood sigma^2 for residuals r ~ log(X / f) + N(0,
-# sigma^2), X ~ chi^2_f: the density of log(X / f) on a fine grid u,
-# convolved with the normal on a grid of r values and interpolated.
-deseq2_prior_ml <- function (r, f) {
-  u  <- seq(-45, 6, length.out = 4001)
-  du <- u[[2]] - u[[1]]
-  g  <- core_dchisq(f * exp(u), f) * f * exp(u)
-  rg <- seq(min(r) - 1e-6, max(r) + 1e-6, length.out = 801)
-  dif <- outer(rg, u, '-')
-  ll <- function (s) {
-    s <- max(s, 1e-6)
-    d <- drop(core_dnorm(dif, sd = s) %*% g) * du
-    sum(log(pmax(stats::approx(rg, d, r)$y, 1e-300)))
-  }
-  la_optimize(ll, 0, 10, 1e-8, maximum = TRUE)^2
+  r <- deseq2_step(1L, as.double(disp), as.double(trend), zero, f)
+  list(var_log = r[[1]], prior_var = r[[2]])
 }
 
 
@@ -857,32 +779,9 @@ deseq2_wald <- function (est, se, thr, alternative) {
 # square of its residuals (the first, when no number exceeds 10). Returns
 # list(p_adjusted (NA below the threshold), threshold, theta).
 deseq2_filter <- function (p, m, alpha, p_adjust) {
-
-  ok <- !is.na(p)
-  if (!any(ok))
-    return (list(p_adjusted = p, threshold = NA_real_, theta = NA_real_))
-  lo    <- mean(m == 0)
-  theta <- if (lo < 0.95) seq(lo, 0.95, length.out = 50) else lo
-  cuts  <- core_quantile(m, theta)
-  rej   <- vapply(cuts, function (cut) {
-    pass <- ok & m >= cut
-    q <- core_p_adjust(p[pass], p_adjust)
-    sum(q < alpha, na.rm = TRUE)
-  }, numeric(1))
-
-  j <- 1L
-  if (length(theta) > 1L && max(rej) > 10) {
-    fit <- deseq2_lowess(theta, rej, 1 / 5)
-    res <- rej - fit
-    thr <- max(fit) - sqrt(mean(res^2))
-    j   <- which(rej > thr)[[1]]
-  }
-
-  pass <- ok & m >= cuts[[j]]
-  padj <- rep(NA_real_, length(p))
-  padj[pass] <- core_p_adjust(p[pass], p_adjust)
-  list(p_adjusted = padj, threshold = cuts[[j]], theta = theta[[j]],
-       rejections = rej, thetas = theta)
+  r <- deseq2_step(2L, as.double(p), as.double(m), alpha, p_adjust)
+  c(list(p_adjusted = r$p_adjusted, threshold = r$threshold, theta = if (length(r$thetas)) r$thetas[[r$at + 1L]] else NA_real_),
+    if (length(r$thetas)) r[c('rejections', 'thetas')])
 }
 
 
@@ -988,12 +887,7 @@ deseq2_shrink <- function (t, counts, margin, sf, X, ctl, B, ct, des, replaced, 
 
   b  <- t$est * log(2)
   s  <- t$se * log(2)
-  ok <- is.finite(b) & is.finite(s)
-  score <- function (A) sum((b[ok]^2 - A - s[ok]^2) / (A + s[ok]^2)^2)
-  A <- if (!any(ok) || score(1e-6) <= 0) 1e-6
-       else if (score(400) >= 0) 400  # nocov
-       else la_uniroot(score, 1e-6, 400, 1e-12)
-  scale <- min(sqrt(A), 1)
+  scale <- deseq2_step(3L, b, s)
 
   beta <- B$beta
   Xs   <- X
@@ -1002,7 +896,7 @@ deseq2_shrink <- function (t, counts, margin, sf, X, ctl, B, ct, des, replaced, 
     rel <- deseq2_relevel(des, ct)
     Xs  <- rel$X
     j   <- rel$j
-    beta <- t(la_qr_coef(la_qr(Xs), X %*% t(beta)))
+    beta <- t(la_qr_coef(la_qr(Xs), la_matmul(X, t(beta))))
     beta[!is.finite(B$beta[, 1L]), ] <- NaN
   }
   storage.mode(beta) <- 'double'

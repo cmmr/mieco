@@ -51,4 +51,30 @@ void deseq2_iterate_sf (
 void deseq2_sample_totals (const da_table_t *tab, double *t);
 void deseq2_cr (const deseq2_data_t *d, const double *disp, double *value, double *slope);
 
+/* --- deseq2_steps.c: what comes between the passes --- */
+
+// The trend of the dispersions `disp` on the means `m`, of the D features but
+// those that are `zero`: a0 + a1 / m (coef), or with `mean`, or where that
+// can't be fitted, a constant (coef[0]). Fills values (D; NaN for zero ones).
+// NONE: every dispersion is below 1e-7.
+enum { DESEQ2_TREND_PARAMETRIC, DESEQ2_TREND_MEAN, DESEQ2_TREND_NONE };
+int    deseq2_trend(const double *disp, const double *m, const int *zero, int D, int mean, double *coef, double *values);
+double deseq2_trend_at(const double *coef, int mean, double m);
+
+// The prior on the log dispersions: the squared MAD of the log gene-wise ones
+// (>= 1e-6) about the trend, and that less the expected sampling variance
+// trigamma(df / 2), at least 0.25. With 3 or fewer residual degrees of freedom
+// df, where that approximation fails, Love et al. (2014) choose the variance
+// by simulation; here it is the maximum likelihood one under their model.
+void   deseq2_prior(const double *disp, const double *trend, const int *zero, int D, int df, double *var_log, double *prior_var);
+
+// Independent filtering: padj (D; NA below *threshold), the thetas tried (n of
+// them, returned; 0: every p-value is missing), the rejections at each, and
+// which was taken. method: MI_PADJ_*.
+#define DESEQ2_THETAS 50
+int    deseq2_filter(const double *p, const double *m, int D, double alpha, int method, double *padj, double *threshold, double *theta, double *rej, int *at);
+
+// The scale of the Cauchy prior for the estimates b with standard errors s.
+double deseq2_prior_scale(const double *b, const double *s, int D);
+
 #endif

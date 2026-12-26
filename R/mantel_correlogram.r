@@ -377,10 +377,7 @@ correlogram_core <- function (
 
   p_adj <- rep(NA_real_, K)
   if (length(idx)) {
-    adj <- function (pv) {
-      if (p_adjust == 'sidak') 1 - (1 - pv) ^ length(pv)
-      else core_p_adjust(pv, p_adjust)
-    }
+    adj <- function (pv) unname(core_p_adjust(pv, p_adjust))
     if (progressive) {
       # The first class's p-value is unadjusted, exactly.
       p_adj[idx[[1]]] <- p[idx[[1]]]

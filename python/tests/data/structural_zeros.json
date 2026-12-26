@@ -1,0 +1,5 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"structural_zeros",
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"structural_zeros","inputs":{"counts":{"file":"reads.tsv","samples":"rows","md5":"bb61f2164d5beffd2181a4a4cd5ee8cb"},"data":{"file":"cohort.tsv","md5":"063139a5494f72228a87f1e51ff4c79d"}},"args":{"groups":"three","neg_lb":true}},
+"value":{"type":"logical","dim":[20,3],"dimnames":[["T01","T02","T03","T04","T05","T06","T07","T08","T09","T10","T11","T12","T13","T14","T15","T16","T17","T18","T19","T20"],["a","b","c"]],"values":[false,false,true,true,false,false,true,false,false,false,true,false,false,false,true,false,false,false,true,false,false,false,true,true,false,false,true,false,false,false,true,false,false,false,true,false,false,false,true,false,false,false,true,true,false,true,true,false,false,false,true,false,false,false,true,false,false,false,true,false]}}

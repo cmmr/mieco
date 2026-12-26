@@ -25,6 +25,7 @@ native_call <- function (fn, ...) {
   formula_env <- if (inherits(args[['formula']], 'formula')) environment(args[['formula']])
   left   <- native_left(fn, args)
   if (!is.null(left)) args[left$arg] <- list(left$value)
+  formula_env <- if (inherits(args[['formula']], 'formula')) environment(args[['formula']])
   args   <- native_distances(fn, args)
   method <- native_method(fn, args[['metric']])
   takes  <- if (method %in% native_functions()) native_call('.args', name = method)$name
@@ -45,10 +46,14 @@ native_call <- function (fn, ...) {
       # (Of a data frame that is no table, these say which column.)
       if (is.data.frame(given) && native_assoc(fn, args[['method']]) %in% c('assoc_spearman', 'assoc_pearson')) args['counts'] <- list(native_table(given))
       # What only these read of an object: its taxonomy, and that it is a data frame.
-      if (fn == 'count_rollup' && !is.null(args$counts) && inherits(given, OBJECTS))
+      if (fn %in% c('count_rollup', 'lefse') && !is.null(args$counts) && inherits(given, OBJECTS))
         attr(args$counts, '.taxonomy') <- native_taxonomy(given)
       if (fn == 'filter_features' && is.data.frame(given) && !is.null(args$counts)) attr(args$counts, '.frame') <- given
     }
+  }
+  if (fn == 'ancombc2' && !is.null(b <- args[['bias_counts']])) {
+    args$bias_counts <- native_counts(b) %||% b
+    if (is.null(dim(b)) && !is.null(dim(args$bias_counts))) attr(args$bias_counts, '.object') <- TRUE   # (What `split` looks at.)
   }
   if (isS4(args[['basis']])) args$basis <- tryCatch(as.matrix(args$basis), error = function (e) args$basis)
   if (fn == 'rarefy' && !'warn' %in% names(args)) args$warn <- interactive()   # The default.

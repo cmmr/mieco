@@ -75,7 +75,7 @@ core_t_greater <- function (x) .Call(C_core_test, 't', as.double(x), NULL, c(2, 
 # stats::p.adjust(p, method, n), missing p-values left out (n = 0: as many
 # comparisons as there are p-values).
 core_p_adjust <- function (p, method, n = 0) {
-  method <- match.arg(method, stats::p.adjust.methods)
+  method <- match.arg(method, c(stats::p.adjust.methods, 'sidak'))   # (And Sidak's, 1 - (1 - p)^n, as vegan has it.)
   out    <- .Call(C_core_p_adjust, as.double(p), method, as.double(n))
   names(out) <- names(p)
   out

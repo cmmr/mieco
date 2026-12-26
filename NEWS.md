@@ -4547,6 +4547,31 @@
     package as `dm` stopped when they were to split it, or to leave out samples with
     missing metadata.
   * `ord_biplot()` stopped for a `pcoa()` result whose axes had lost their names.
+* The steps of `deseq2()` and `deseq2_lrt()` between the fits (the dispersions'
+  trend and prior, independent filtering, the scale of the shrinkage's prior),
+  and the matrix products and sums of `edger()`, `edger_lrt()`, `limma()` and
+  `limma_voom()`, are now mieco's own, the same on every platform. With 3 or fewer
+  residual degrees of freedom, the prior variance of `deseq2()`'s log dispersions
+  is solved to all digits, where a search used to end within 1e-7 of it, in
+  half the time: statistics and p-values change by less than 1e-6 of
+  themselves. Everything else changes in the last digits, if at all.
+* The steps around the fits of `corncob()` (which features are separated),
+  `linda()` (which covariates go with the depth, the mode of each coefficient),
+  `fastancom()` and `ancombc2()` (the design's pseudoinverse) are mieco's own too.
+  Of 150 random calls of each, only `ancombc2()` changes, by rounding: 1 call in 13,
+  by up to 3e-13 of the largest number beside it.
+* Fixed in the tests of differential abundance:
+  * `corncob()` with `lrt = TRUE` and no bootstrap gave p-values to tests whose
+    null model hadn't converged. They are now `NA`, with the reason.
+  * `corncob()` stopped for whole numbers of integer type as both `max_iters` and
+    `tol`, and its `n_draws_used` had names on its column names.
+  * `lefse()` stopped for a feature whose name is missing, and for `wilcoxon` as a
+    matrix. A factor's level `NA` in `subgroups` is a subgroup named "NA", as it is a
+    group in `groups`.
+  * `metagenomeseq_zig()` and `maaslin3()` no longer give base R's warning "NaNs
+    produced".
+  * `linda()` says in mieco's own words that `zero_handling` is no choice, and
+    `fastancom()` that a formula without terms has nothing to test.
 * `permanova()`, `mrpp()`, `permdisp()`, the Mantel tests, `bioenv()`,
   `distance_decay()` and `mirkat()` add up and multiply matrices with mieco's
   own code, the same on every platform. Of 19,500 random results 57 changed, by
