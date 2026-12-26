@@ -425,6 +425,8 @@ tsne <- function (
 tsne_scale <- function (dm) {
   top <- max(dm)
   e   <- if (top > 0) floor(log2(top)) else 0
+  # (Held to `top` itself: log2()'s last bit differs between platforms.)
+  if (top > 0) { if (2^e > top) e <- e - 1 else if (2^(e + 1) <= top) e <- e + 1 }
   2^-min(max(e, -1000), 1000)
 }
 

@@ -132,6 +132,7 @@ static const mi_fn_t *const FAMILIES[] = {
   FNS_DIRMULT,
   FNS_RADEMU,
   FNS_WRAPPERS,
+  FNS_EMBED,
   FNS_FRAME_TEST,
 };
 

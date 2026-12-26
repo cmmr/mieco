@@ -31,6 +31,7 @@ call_dirmult.c
 call_dist_tests.c
 call_ecology.c
 call_edger.c
+call_embed.c
 call_fastancom.c
 call_lefse.c
 call_letters.c

@@ -484,6 +484,18 @@ result('beta_div_rarefied-medoid', 'beta_div_rarefied', '--counts', 'counts.tsv'
 
 # Embeddings of distances.
 embed <- function (name, fn, ...) result(name, fn, '--dm', 'few-bray.json', ...)
+embed('tsne',                 'tsne',          '--max_iters', '40')
+embed('tsne-hut',             'tsne',          '--max_iters', '40', '--gradient', 'barnes_hut', '--init', 'random', '--seed', '4')
+embed('umap',                 'umap',          '--n_epochs', '20')
+embed('umap-pcoa',            'umap',          '--n_epochs', '20', '--init', 'pcoa', '--n_neighbors', '6', '--split', 'day', '--data', 'cohort.tsv')
+embed('largevis',             'largevis',      '--n_epochs', '20')
+embed('pacmap',               'pacmap',        '--n_iters', '20', '20', '40')
+embed('phate',                'phate')
+embed('phate-t',              'phate',         '--t', '4', '--gamma', '0', '--n_axes', '3')
+embed('diffusion_map',        'diffusion_map')
+embed('diffusion_map-kernel', 'diffusion_map', '--kernel', 'adaptive', '--t', '2')
+embed('isomap',               'isomap',        '--n_neighbors', '4')
+embed('isomap-radius',        'isomap',        '--radius', '0.5')
 embed('dist_ord-mds',         'dist_ord',      '--method', 'mds')
 embed('dist_ord-dbrda',       'dist_ord',      '--method', 'dbrda', '--formula', '~ two + dose', '--data', 'cohort.tsv', '--split', 'day')
 few_model('count_ord-pca',    'count_ord',     '--method', 'pca', '--norm', 'clr', '--split', 'day')

@@ -212,6 +212,7 @@ OBJECTS = \
   core/call_dist_tests.o \
   core/call_ecology.o \
   core/call_edger.o \
+  core/call_embed.o \
   core/call_fastancom.o \
   core/call_lefse.o \
   core/call_letters.o \

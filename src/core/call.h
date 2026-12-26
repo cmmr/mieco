@@ -60,6 +60,7 @@ extern const mi_fn_t FNS_CURVES[];   // call_curves.c
 extern const mi_fn_t FNS_DIRMULT[];  // call_dirmult.c
 extern const mi_fn_t FNS_RADEMU[];   // call_rademu.c
 extern const mi_fn_t FNS_WRAPPERS[]; // call_wrappers.c
+extern const mi_fn_t FNS_EMBED[];    // call_embed.c
 extern const mi_fn_t FNS_FRAME_TEST[];  // frame_test.c: the parts of the frame, for their tests
 
 // The arguments of function `fn`, or NULL.
