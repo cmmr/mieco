@@ -10,6 +10,7 @@ process MIECO_ENVFIT {
     input:
     tuple val(meta), path(ord)
     tuple val(meta2), path(data)
+    tuple val(meta3), path(counts)
 
     output:
     tuple val(meta), path("${prefix}.tsv"), emit: tsv
@@ -24,11 +25,13 @@ process MIECO_ENVFIT {
     def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
     def data_arg = data ? "--data ${data}" : ''
-    if ([ord, data].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
+    def counts_arg = counts ? "--counts ${counts}" : ''
+    if ([ord, data, counts].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
     """
     mieco envfit \\
         --ord ${ord} \\
         ${data_arg} \\
+        ${counts_arg} \\
         $args \\
         --cpus $task.cpus \\
         --out ${prefix}.tsv \\

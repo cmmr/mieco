@@ -10,6 +10,7 @@ process MIECO_NEUTRALMODEL {
     input:
     tuple val(meta), path(counts)
     tuple val(meta2), path(data)
+    tuple val(meta3), path(pool)
 
     output:
     tuple val(meta), path("${prefix}.tsv"), emit: tsv
@@ -24,11 +25,13 @@ process MIECO_NEUTRALMODEL {
     def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
     def data_arg = data ? "--data ${data}" : ''
-    if ([counts, data].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
+    def pool_arg = pool ? "--pool ${pool}" : ''
+    if ([counts, data, pool].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
     """
     mieco neutral_model \\
         --counts ${counts} \\
         ${data_arg} \\
+        ${pool_arg} \\
         $args \\
         --cpus $task.cpus \\
         --out ${prefix}.tsv \\

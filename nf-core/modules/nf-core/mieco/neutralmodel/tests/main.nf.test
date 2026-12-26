@@ -26,6 +26,10 @@ nextflow_process {
                     [ id:'study' ],
                     []
                 ]
+                input[2] = [
+                    [ id:'study' ],
+                    []
+                ]
                 """
             }
         }
@@ -60,6 +64,10 @@ nextflow_process {
                     file(params.modules_testdata_base_path + 'mieco/counts.tsv', checkIfExists: true)
                 ]
                 input[1] = [
+                    [ id:'study' ],
+                    []
+                ]
+                input[2] = [
                     [ id:'study' ],
                     []
                 ]

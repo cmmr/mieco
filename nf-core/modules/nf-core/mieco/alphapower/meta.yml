@@ -26,6 +26,19 @@ input:
         description: |
           Groovy Map containing sample information
           e.g. `[ id:'test' ]`
+    - x:
+        type: file
+        description: |
+          Alpha diversity: a moxi file of another mieco module, or a table. The pilot study's alpha diversity
+          values: a numeric vector, or a matrix or data frame with one column per metric, as alpha_test()
+          takes. Optional: [] for none.
+        pattern: "*.{moxi,tsv}"
+        ontologies: []
+  - - meta2:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
     - data:
         type: file
         description: |

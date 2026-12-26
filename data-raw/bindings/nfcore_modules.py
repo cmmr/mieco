@@ -55,7 +55,7 @@ def in_files(fn):
         type = a["type"]
         if type in ("object", "list") and a.get("required"):
             type = next((f for f in a.get("forms", ["counts"]) if f in FILES), "counts")
-        if type in FILES and (a.get("required") or name in ("data", "tree")):
+        if type in FILES:  # (Those that can be left out too: a file that is no input isn't there when the process runs.)
             out.append((name, a, type))
         elif other_forms(a) and a.get("required"):
             out.append((name, a, "table"))
@@ -192,7 +192,7 @@ input:
         said = plain(a.get("desc", ""))
         what = f"{what}. {said}" if name not in ("counts", "data", "tree", "dm") else what + "."
         if not a.get("required"):
-            what += " Optional: [] for none."
+            what = what.rstrip() + " Optional: [] for none."
         out += f"""\
   - - meta{n if n > 1 else ''}:
         type: map

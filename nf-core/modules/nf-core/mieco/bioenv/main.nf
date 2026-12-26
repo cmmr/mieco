@@ -10,6 +10,7 @@ process MIECO_BIOENV {
     input:
     tuple val(meta), path(dm)
     tuple val(meta2), path(data)
+    tuple val(meta3), path(given)
 
     output:
     tuple val(meta), path("${prefix}.tsv"), emit: tsv
@@ -24,11 +25,13 @@ process MIECO_BIOENV {
     def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
     def data_arg = data ? "--data ${data}" : ''
-    if ([dm, data].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
+    def given_arg = given ? "--given ${given}" : ''
+    if ([dm, data, given].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
     """
     mieco bioenv \\
         --dm ${dm} \\
         ${data_arg} \\
+        ${given_arg} \\
         $args \\
         --cpus $task.cpus \\
         --out ${prefix}.tsv \\

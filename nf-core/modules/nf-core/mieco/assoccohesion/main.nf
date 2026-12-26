@@ -9,7 +9,8 @@ process MIECO_ASSOCCOHESION {
 
     input:
     tuple val(meta), path(counts)
-    tuple val(meta2), path(data)
+    tuple val(meta2), path(x)
+    tuple val(meta3), path(data)
 
     output:
     tuple val(meta), path("${prefix}.tsv"), emit: tsv
@@ -23,11 +24,13 @@ process MIECO_ASSOCCOHESION {
     script:
     def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
+    def x_arg = x ? "--x ${x}" : ''
     def data_arg = data ? "--data ${data}" : ''
-    if ([counts, data].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
+    if ([counts, x, data].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
     """
     mieco assoc_cohesion \\
         --counts ${counts} \\
+        ${x_arg} \\
         ${data_arg} \\
         $args \\
         --cpus $task.cpus \\

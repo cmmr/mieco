@@ -8,7 +8,8 @@ process MIECO_ALPHAPOWER {
         'quay.io/biocontainers/mieco:0.1.0--py312h577a1d6_0' }"
 
     input:
-    tuple val(meta), path(data)
+    tuple val(meta), path(x)
+    tuple val(meta2), path(data)
 
     output:
     tuple val(meta), path("${prefix}.tsv"), emit: tsv
@@ -22,10 +23,12 @@ process MIECO_ALPHAPOWER {
     script:
     def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
+    def x_arg = x ? "--x ${x}" : ''
     def data_arg = data ? "--data ${data}" : ''
-    if ([data].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
+    if ([x, data].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
     """
     mieco alpha_power \\
+        ${x_arg} \\
         ${data_arg} \\
         $args \\
         --cpus $task.cpus \\

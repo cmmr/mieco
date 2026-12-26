@@ -36,6 +36,20 @@ input:
         description: |
           Groovy Map containing sample information
           e.g. `[ id:'test' ]`
+    - x:
+        type: file
+        description: |
+          Distances: a moxi file of another mieco module, or a table. Associations to use instead of the
+          null-corrected correlations: a result of an association method, such as sparcc(), rho_p() or
+          spiec_easi_mb(), or a symmetric matrix with the features' names, over the same features as counts
+          (matched by name; features missing from x are dropped with a warning). Optional: [] for none.
+        pattern: "*.{moxi,tsv}"
+        ontologies: []
+  - - meta3:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
     - data:
         type: file
         description: |

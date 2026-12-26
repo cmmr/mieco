@@ -9,6 +9,7 @@ process MIECO_ASSOCNETWORKROBUSTNESS {
 
     input:
     tuple val(meta), path(net)
+    tuple val(meta2), path(counts)
 
     output:
     tuple val(meta), path("${prefix}.tsv"), emit: tsv
@@ -22,10 +23,12 @@ process MIECO_ASSOCNETWORKROBUSTNESS {
     script:
     def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
-    if ([net].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
+    def counts_arg = counts ? "--counts ${counts}" : ''
+    if ([net, counts].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
     """
     mieco assoc_network_robustness \\
         --net ${net} \\
+        ${counts_arg} \\
         $args \\
         --cpus $task.cpus \\
         --out ${prefix}.tsv \\

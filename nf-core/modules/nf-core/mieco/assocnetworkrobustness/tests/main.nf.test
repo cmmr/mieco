@@ -14,13 +14,17 @@ nextflow_process {
 
         when {
             params {
-                module_args = "--counts counts.tsv --n_draws 10"
+                module_args = "--n_draws 10"
             }
             process {
                 """
                 input[0] = [
                     [ id:'test' ],
                     file(params.modules_testdata_base_path + 'mieco/net.moxi', checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'study' ],
+                    file(params.modules_testdata_base_path + 'mieco/counts.tsv', checkIfExists: true)
                 ]
                 """
             }
@@ -54,6 +58,10 @@ nextflow_process {
                 input[0] = [
                     [ id:'test' ],
                     file(params.modules_testdata_base_path + 'mieco/net.moxi', checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'study' ],
+                    file(params.modules_testdata_base_path + 'mieco/counts.tsv', checkIfExists: true)
                 ]
                 """
             }

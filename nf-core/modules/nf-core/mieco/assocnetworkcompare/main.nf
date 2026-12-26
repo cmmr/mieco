@@ -10,7 +10,8 @@ process MIECO_ASSOCNETWORKCOMPARE {
     input:
     tuple val(meta), path(x)
     tuple val(meta2), path(y)
-    tuple val(meta3), path(data)
+    tuple val(meta3), path(counts)
+    tuple val(meta4), path(data)
 
     output:
     tuple val(meta), path("${prefix}.tsv"), emit: tsv
@@ -24,12 +25,14 @@ process MIECO_ASSOCNETWORKCOMPARE {
     script:
     def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
+    def counts_arg = counts ? "--counts ${counts}" : ''
     def data_arg = data ? "--data ${data}" : ''
-    if ([x, y, data].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
+    if ([x, y, counts, data].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
     """
     mieco assoc_network_compare \\
         --x ${x} \\
         --y ${y} \\
+        ${counts_arg} \\
         ${data_arg} \\
         $args \\
         --cpus $task.cpus \\

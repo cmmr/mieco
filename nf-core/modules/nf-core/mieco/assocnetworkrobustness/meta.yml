@@ -31,6 +31,18 @@ input:
           Result of another mieco module. An association network from assoc_network().
         pattern: "*.moxi"
         ontologies: []
+  - - meta2:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - counts:
+        type: file
+        description: |
+          Table of counts: tab-separated text with samples in columns, a BIOM table (JSON) or a moxi file.
+          Optional: [] for none.
+        pattern: "*.{tsv,biom,moxi}"
+        ontologies: []
 output:
   tsv:
     - - meta:

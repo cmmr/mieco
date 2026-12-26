@@ -9,6 +9,7 @@ process MIECO_SECOMSPEARMAN {
 
     input:
     tuple val(meta), path(counts)
+    tuple val(meta2), path(bias_counts)
 
     output:
     tuple val(meta), path("${prefix}.tsv"), emit: tsv
@@ -22,10 +23,12 @@ process MIECO_SECOMSPEARMAN {
     script:
     def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
-    if ([counts].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
+    def bias_counts_arg = bias_counts ? "--bias_counts ${bias_counts}" : ''
+    if ([counts, bias_counts].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
     """
     mieco secom_spearman \\
         --counts ${counts} \\
+        ${bias_counts_arg} \\
         $args \\
         --cpus $task.cpus \\
         --out ${prefix}.tsv \\

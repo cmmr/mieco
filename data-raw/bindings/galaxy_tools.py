@@ -1164,7 +1164,7 @@ categories:
   - Statistics
 auto_tool_repositories:
   name_template: "{{{{ tool_id }}}}"
-  description_template: "{{{{ tool_name }}}}: {{{{ tool_description }}}}"
+  description_template: "{{{{ tool_name }}}}: {{{{ description }}}}"
 suite:
   name: suite_mieco
   description: "All of mieco's tools: microbial ecology statistics"

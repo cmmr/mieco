@@ -30,6 +30,10 @@ nextflow_process {
                     [ id:'study' ],
                     []
                 ]
+                input[3] = [
+                    [ id:'study' ],
+                    []
+                ]
                 """
             }
         }
@@ -68,6 +72,10 @@ nextflow_process {
                     file(params.modules_testdata_base_path + 'mieco/net2.moxi', checkIfExists: true)
                 ]
                 input[2] = [
+                    [ id:'study' ],
+                    []
+                ]
+                input[3] = [
                     [ id:'study' ],
                     []
                 ]

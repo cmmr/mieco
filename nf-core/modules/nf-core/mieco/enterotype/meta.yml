@@ -32,6 +32,18 @@ input:
           one from beta_div(), used as it is, so that other distances can be tried.
         pattern: "*.{tsv,biom,moxi}"
         ontologies: []
+  - - meta2:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - counts:
+        type: file
+        description: |
+          Table of counts: tab-separated text with samples in columns, a BIOM table (JSON) or a moxi file.
+          Optional: [] for none.
+        pattern: "*.{tsv,biom,moxi}"
+        ontologies: []
 output:
   tsv:
     - - meta:

@@ -26,13 +26,25 @@ input:
         description: |
           Groovy Map containing sample information
           e.g. `[ id:'test' ]`
+    - counts:
+        type: file
+        description: |
+          Table of counts: tab-separated text with samples in columns, a BIOM table (JSON) or a moxi file.
+          Optional: [] for none.
+        pattern: "*.{tsv,biom,moxi}"
+        ontologies: []
+  - - meta2:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
     - tree:
         type: file
         description: |
           Tree of the features, in Newick format. Optional: [] for none.
         pattern: "*.{nwk,newick,tree,moxi}"
         ontologies: []
-  - - meta2:
+  - - meta3:
         type: map
         description: |
           Groovy Map containing sample information
@@ -42,6 +54,32 @@ input:
         description: |
           Metadata, a row per sample: tab-separated text, or a moxi file that has it. Optional: [] for none.
         pattern: "*.{tsv,moxi}"
+        ontologies: []
+  - - meta4:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - beta_nti:
+        type: file
+        description: |
+          Distances: a moxi file of another mieco module, or a table. Optional: results of beta_nti() and
+          raup_crick_bray() (or any dist or square matrix of the values) to classify, instead of computing
+          them. Optional: [] for none.
+        pattern: "*.{moxi,tsv}"
+        ontologies: []
+  - - meta5:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - rc_bray:
+        type: file
+        description: |
+          Distances: a moxi file of another mieco module, or a table. Optional: results of beta_nti() and
+          raup_crick_bray() (or any dist or square matrix of the values) to classify, instead of computing
+          them. Optional: [] for none.
+        pattern: "*.{moxi,tsv}"
         ontologies: []
 output:
   tsv:

@@ -32,6 +32,20 @@ input:
           Table of counts: tab-separated text with samples in columns, a BIOM table (JSON) or a moxi file.
         pattern: "*.{tsv,biom,moxi}"
         ontologies: []
+  - - meta2:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - bias_counts:
+        type: file
+        description: |
+          Table of counts: tab-separated text with samples in columns, a BIOM table (JSON) or a moxi file. The
+          table to estimate the sample biases from: nothing (the default) for counts itself, or a table of the
+          same samples (matched by name when both have names, else in the same order) with other features,
+          read with the same margin. Optional: [] for none.
+        pattern: "*.{tsv,biom,moxi}"
+        ontologies: []
 output:
   tsv:
     - - meta:
