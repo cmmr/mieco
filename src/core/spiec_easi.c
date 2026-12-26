@@ -57,6 +57,9 @@
 //   - In the SPIEC-EASI pipeline, each column's lasso stops at a hundredth
 //     of the outer tolerance (SE_ENET_TOL); scikit-learn's default stops
 //     both at 1e-4.
+//   - What is 0 but for rounding is 0: a coefficient (SE_ZERO), a lasso's
+//     first gap that comes out just below it, and every coefficient of a
+//     graphical lasso whose lambda is no less than the largest correlation.
 //   - The neighbourhood-selection lasso (Meinshausen & Buhlmann 2006) uses
 //     the same coordinate descent, on the correlation matrix with one node
 //     left out: minimize (1/2) b'S_{-i,-i} b - S_{-i,i}'b + lambda |b|_1,
@@ -883,7 +886,7 @@ double spiec_easi_lambda_max (int n, int D, const double *Z, int *n_const) {
 //======================================================
 void spiec_easi_path (double lmax, double ratio, int L, double *lp) {
   double a = log(lmax), b = log(lmax * ratio), by = L > 1 ? (b - a) / (L - 1) : 0;
-  for (int k = 1; k < L - 1; k++) lp[k] = exp(a + k * by);
+  for (int k = 1; k < L - 1; k++) lp[k] = lmax > 0 ? exp(a + k * by) : 0;   // (0: nothing varies.)
   if (L > 1) lp[L - 1] = lmax * ratio;
   lp[0] = lmax;
 }

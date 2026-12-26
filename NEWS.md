@@ -4760,7 +4760,8 @@
   lambda, the largest correlation, nothing is linked (a pair could have a weight of 1e-17), and
   nor are, by rounding, features with the same counts or in proportion, whose edges, and
   so the stability of a network and the lambda chosen, differed between computers.
-  Of other tables, networks are the same, and weights to 1e-5.
+  Of other tables, networks are the same, and weights to 1e-5. Of one whose features don't
+  vary, `spiec_easi_glasso()` too returns a network without edges (it was an error).
 * `assoc_network()` and what is made of its networks: a correlation that is 1 or -1 but for
   rounding, as of two features in proportion, is 1 or -1. Its edge had a length of 1e-8, and
   the features a closeness of 1e7. `secom_pearson()` and `secom_spearman()` leave such a one out

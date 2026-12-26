@@ -253,6 +253,13 @@
     expect_true(all(p == 0 | abs(p) > 1e-12))
   }
 
+  # Features that don't vary: no edges, by either (the glasso's path was NaN).
+  for (fn in list(spiec_easi_mb, spiec_easi_glasso)) {
+    d <- suppressWarnings(fn(matrix(5, 12, 4), n_subsamples = 3L, cpus = 1L))
+    expect_identical(as.vector(d), numeric(6))
+    expect_identical(attr(d, 'lambda'), numeric(20))
+  }
+
   # plot(type = 'curve') takes logs, and a title-less result.
   grDevices::pdf(NULL)
   expect_error(plot(r0, type = 'curve'), 'needs positive lambdas')
