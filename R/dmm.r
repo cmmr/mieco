@@ -246,7 +246,7 @@ dmm_core <- function (
       name_list(samples[tot <= 0]), '.' )
 
   n_types   <- dmm_n_types(n_types, n, default_k)
-  n_starts  <- dmm_count(n_starts,  'n_starts')
+  n_starts  <- at_most(dmm_count(n_starts, 'n_starts'), 'n_starts')
   max_iters <- dmm_count(max_iters, 'max_iters')
   validate_seed()
   if (!is.numeric(tol) || length(tol) != 1 || !is.finite(tol) || tol < 0)

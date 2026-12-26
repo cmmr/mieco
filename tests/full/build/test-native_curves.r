@@ -127,3 +127,5 @@ for (av in c('mean', 'median', 'medoid', 'med', 'Mea', 'm', 'x')) for (sd in c(T
   agree(beta, wants, counts = X, metric = m, tree = tree, average = av, sd = sd, times = 4L, info = paste(av, sd, m))
 agree(beta, wants, counts = unname(X), metric = 'bray', average = 'median', sd = TRUE, times = 4L)
 agree(beta, list(text = list(power = '2'), alpha = list(metric = 'generalized_unifrac', alpha = '0.3')), counts = X, metric = 'minkowski', tree = tree, times = 2L)
+# (So many rarefactions are refused before anything is allocated.)
+agree('beta_div_rarefied', list(many = list(times = 2e6), more = list(times = 1e10)), counts = X, metric = 'bray')

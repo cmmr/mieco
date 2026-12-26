@@ -62,6 +62,7 @@ static double read_scale_sd (const mi_frame_t *f) {
 
 static void read_draws (const mi_frame_t *f, input_t *a) {
   MI_DA_NUMBER(f, "n_draws", a->draws, a->draws >= 1 && a->draws <= INT_MAX && a->draws == nearbyint(a->draws), "`n_draws` must be a single positive integer.");
+  (void) mi_at_most(a->draws, "n_draws", 1000000);
 }
 
 static mi_node *seed_node (const mi_frame_t *f) { return mi_frame_value(f, "seed")->type == MI_T_INTEGER ? mi_kept(f, "seed") : mi_int(f->seed); }

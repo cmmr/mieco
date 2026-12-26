@@ -613,7 +613,7 @@ static mi_node *run (const mi_node *args, const char *fn, int how) {
   q.one_se      = dt_choice(&f, "select", how == PAIRWISE ? "1se min" : "min 1se") == (how != PAIRWISE);
   if (!mi_one_number(mi_frame_value(&f, "tol"), &q.tol) || !mi_isfinite(q.tol) || q.tol <= 0) mi_input_error("tol", NULL, "`tol` must be a positive number.");
   q.max_iters = count_of(&f, "max_iters", 1);
-  q.n_lambdas = count_of(&f, "n_lambdas", 1);
+  q.n_lambdas = mi_at_most(count_of(&f, "n_lambdas", 1), "n_lambdas", 10000);
   const mi_node *lmr = mi_frame_value(&f, "lambda_min_ratio"), *lam = mi_frame_value(&f, "lambda");
   q.lmr = NAN;
   if (!is_null(lmr) && !mi_is_auto(lmr)) {

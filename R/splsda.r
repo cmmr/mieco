@@ -602,7 +602,7 @@ splsda_tune <- function (
     if (is.null(n_axes)) n_axes <- length(grids)
   }
   else grids <- list(splsda_n_features(n_features))
-  H <- if (is.null(n_axes)) ng else splsda_whole(n_axes, 'n_axes', 1)
+  H <- if (is.null(n_axes)) ng else at_most(splsda_whole(n_axes, 'n_axes', 1), 'n_axes')
   if (length(grids) == 1) grids <- rep(grids, H)
   if (length(grids) != H)
     stop_input(sprintf(
@@ -635,7 +635,7 @@ splsda_tune <- function (
   else {
     n_folds   <- if (is_auto(n_folds)) default_folds(5L, grp, TRUE, 'group')
                  else splsda_whole(n_folds, 'n_folds', 2)
-    n_repeats <- splsda_whole(n_repeats, 'n_repeats', 1)
+    n_repeats <- at_most(splsda_whole(n_repeats, 'n_repeats', 1), 'n_repeats')
     if (n_folds > n)
       stop_input(sprintf('`n_folds` (%d) must be at most the number of samples (%d).', n_folds, n), arg = 'n_folds')
     if (n_folds == n) fold <- matrix(seq_len(n), ncol = 1)

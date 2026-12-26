@@ -121,3 +121,8 @@ agree('diablo_tune', c(
   each('prediction', list(p_max = 'max', p_cen = 'centroids', p_mah = 'mahalanobis', p_m = 'm')), each('vote', list(v_major = 'majority', v_w = 'W', v_no = 'x')), each('measure', list(m_all = 'overall', m_no = 1)),
   each('alpha', list(a_half = 0.5, a_no = 1)), each('n_repeats', list(r_one = 1, r_four = 4)), each('n_folds', list(k_two = 2, k_most = 24, k_many = 25)), each('seed', list(s_two = 2, s_no = 'a')), each('folds', list(f_col = 'fold', f_gap = 'gap', f_matrix = cbind(meta$fold, rep(1:2, 12)), f_one = 'one')), each('n_axes', list(x_one = 1, x_null = NULL)) ),
   counts = bl, groups = 'three', data = meta, n_repeats = 1L)
+
+# What sizes memory has an upper bound, before anything is allocated.
+agree('splsda_tune', list(axes = list(n_axes = 2e6), repeats = list(n_repeats = 1e10)), counts = X, groups = meta$two, n_features = 2)
+agree('diablo_tune', list(axes = list(n_axes = 2e6), repeats = list(n_repeats = 2e6), combos = list(counts = `names<-`(rep(list(A), 8), letters[1:8]), n_features = 1:7, n_axes = 1L)), counts = bl, groups = meta$two, n_features = 2)
+expect_error(diablo_tune(`names<-`(rep(list(A), 8), letters[1:8]), meta$two, n_features = 1:7, n_axes = 1L), 'more than 1,000,000 combinations')

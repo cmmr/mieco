@@ -198,8 +198,10 @@ static int begin (embed_t *e, const char *fn, const mi_node *args) {
   mi_frame_begin(&e->f, fn, args);
   if (mi_split_given(&e->f)) return 1;
   mi_check_arg(&e->f, "cpus");
-  if (mi_frame_value(&e->f, "seed")) mi_check_arg(&e->f, "seed");
+  int random = mi_frame_value(&e->f, "seed") != NULL;
+  if (random) mi_check_arg(&e->f, "seed");
   e->k = mi_ord_axes(&e->f);
+  if (random) (void) mi_at_most(e->k, "n_axes", 1000000);   // (The others have fewer than there are samples.)
   return 0;
 }
 #define BEGIN(e, fn) do { if (begin(&(e), fn, args)) return mi_split_run(&(e).f); } while (0)

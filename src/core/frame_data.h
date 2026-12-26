@@ -223,6 +223,8 @@ void mi_frame_replace(mi_frame_t *f, const char *name, const mi_node *value);
 // Checks of arguments that several families have: each
 // ends the call with R's error.
 //======================================================
+// at_most() (R/validate.r): the most that the argument `arg`, which sizes memory, may be. Returns `v`.
+int         mi_at_most(double v, const char *arg, int most);
 int         mi_flag_arg(const mi_frame_t *f, const char *name);          // alpha_flag(): TRUE or FALSE
 double      mi_conf_level(const mi_frame_t *f);                          // alpha_conf_level()
 const char *mi_pairwise_method(const mi_frame_t *f, int pairwise, int given);   // pairwise_method(): NULL without pairwise

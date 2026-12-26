@@ -359,7 +359,7 @@ sourcetracker_fit <- function (env, details = FALSE) {
   cpus       <- env$cpus
 
   n_passes <- n_burnin + (n_draws - 1) * thin + 1
-  if (n_passes > .Machine$integer.max || (as.double(n_restarts) * n_draws) > .Machine$integer.max)
+  if (n_passes > 1e8 || as.double(n_restarts) * n_draws > .Machine$integer.max)   # (An integer a pass.)
     stop_input('`n_burnin`, `n_draws`, `thin` and `n_restarts` give too many passes or draws.', arg = 'n_burnin')
   passes <- st_draw_passes(n_burnin, n_draws, thin)
 
@@ -383,7 +383,7 @@ sourcetracker_fit <- function (env, details = FALSE) {
   sample_names <- if (is.null(samples)) as.character(seq_len(n)) else samples
 
   n_sinks <- if (loo) E else length(sink_rows)
-  if (as.double(n_sinks) * n_restarts * n_draws * (E + 1) > .Machine$integer.max)
+  if (as.double(n_sinks) * n_restarts * n_draws * (E + 1) > 5e8)   # (2 GB of integers.)
     stop_input('Too many sinks and draws: lower `n_restarts` or `n_draws`.', arg = 'n_restarts')
 
 

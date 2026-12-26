@@ -230,7 +230,7 @@ pacmap <- function (
   validate_cpus()
   validate_seed()
 
-  k           <- ord_k(n_axes)
+  k           <- at_most(ord_k(n_axes), 'n_axes')
   n_neighbors <- ord_arg(n_neighbors, '`n_neighbors` must be a whole number of at least 1.', whole = TRUE, lo = 1)
   mn_ratio    <- ord_arg(mn_ratio, '`mn_ratio` must be a number of at least 0.')
   fp_ratio    <- ord_arg(fp_ratio, '`fp_ratio` must be a number greater than 0.', lo = .Machine$double.xmin)

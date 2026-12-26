@@ -380,7 +380,7 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
   if (!is.numeric(tol) || length(tol) != 1 || !is.finite(tol) || tol <= 0)
     stop_input('`tol` must be a positive number.', arg = 'tol')
   max_iters <- cl_count(env$max_iters, 'max_iters', 1)
-  n_lambdas <- cl_count(env$n_lambdas, 'n_lambdas', 1)
+  n_lambdas <- at_most(cl_count(env$n_lambdas, 'n_lambdas', 1), 'n_lambdas', 1e4)
   lmr <- env$lambda_min_ratio
   if (is_auto(lmr)) lmr <- NULL
   if (!is.null(lmr) && (!is.numeric(lmr) || length(lmr) != 1 || !is.finite(lmr) ||

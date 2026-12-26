@@ -307,7 +307,7 @@ int *mi_tune_folds (mi_frame_t *f, const mi_factor_t *g, const char *const *ids,
   else {
     const mi_node *a = mi_frame_value(f, "n_folds");
     int folds = is_null(a) || mi_is_auto(a) ? mi_default_folds(f, 5, g->code, n, g->n_levels, "group") : mi_whole_least(f, "n_folds", 2);
-    r = mi_whole_least(f, "n_repeats", 1);
+    r = mi_at_most(mi_whole_least(f, "n_repeats", 1), "n_repeats", 1000000);
     if (folds > n) mi_input_error("n_folds", NULL, "`n_folds` (%d) must be at most the number of samples (%d).", folds, n);
     if (folds == n) {
       r    = 1;
@@ -789,7 +789,7 @@ static mi_node *run_splsda_tune (const mi_node *args) {
   if (many && !n_grids) mi_input_error("n_features", NULL, "`n_features` must not be empty.");
   grid_t *grids = (grid_t *) mi_alloc((size_t) n_grids, sizeof(grid_t));
   for (int k = 0; k < n_grids; k++) grids[k] = grid_of(many ? nf->v.list[k] : nf, p);
-  H = !is_null(na) ? mi_whole_least(&f, "n_axes", 1) : many ? n_grids : G;
+  H = !is_null(na) ? mi_at_most(mi_whole_least(&f, "n_axes", 1), "n_axes", 1000000) : many ? n_grids : G;
   if (n_grids != 1 && n_grids != H) mi_input_error("n_features", NULL, "`n_features` has %d grids; give one, or one per component (`n_axes` = %d).", n_grids, H);
 
   int R, *fold = mi_tune_folds(&f, &g, ids, n, &R);

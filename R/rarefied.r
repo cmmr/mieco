@@ -577,7 +577,7 @@ rarefied_times <- function (times) {
   if (!is.numeric(times) || length(times) != 1 || is.na(times) ||
       times < 1 || times %% 1 != 0 || times > .Machine$integer.max)
     stop_input('`times` must be a whole number of at least 1.', arg = 'times')
-  as.integer(times)
+  as.integer(at_most(times, 'times'))
 }
 
 

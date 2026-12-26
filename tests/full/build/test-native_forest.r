@@ -82,3 +82,8 @@ agree('elastic_net', list(default = list(), wide = list(counts = cbind(X, X * 2L
 moxi <- moxi_object(X, data = meta)
 for (fn in LASSO) agree(fn, list(object = list(y = 'two'), given = list(y = 'num', given = c('three', 'int'))), counts = moxi, n_lambdas = 8, n_folds = 3)
 agree('random_forest', list(object = list(y = 'two'), split = list(y = 'num', split = 'site')), counts = moxi, n_trees = 7)
+
+# What sizes memory has an upper bound, before anything is allocated.
+agree('random_forest', each('n_trees', list(a = 1e6 + 1, b = 1e10)), counts = X, y = meta$two)
+for (fn in LASSO) agree(fn, each('n_lambdas', list(a = 10001, b = 1e10)), counts = X, y = meta$two)
+expect_error(random_forest(X, meta$two, n_trees = 1e10), '`n_trees` must be at most 1,000,000.', fixed = TRUE)

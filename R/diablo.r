@@ -1014,7 +1014,7 @@ diablo_tune <- function (
   grids <- if (is.list(n_features)) diablo_setting(n_features, 'n_features', bn)
            else rep(list(n_features), Q)
   lens <- vapply(grids, function (g) if (is.list(g)) length(g) else NA_integer_, integer(1))
-  H <- if (!missing(n_axes) || all(is.na(lens))) splsda_whole(n_axes, 'n_axes', 1)
+  H <- if (!missing(n_axes) || all(is.na(lens))) at_most(splsda_whole(n_axes, 'n_axes', 1), 'n_axes')
        else max(lens, na.rm = TRUE)
   grids <- lapply(seq_len(Q), function (q) {
     g <- grids[[q]]
@@ -1026,6 +1026,8 @@ diablo_tune <- function (
     lapply(g, function (v) sort(unique(pmin(splsda_n_features(v), p[[q]])))) })
   names(grids) <- bn
   combos <- lapply(seq_len(H), function (h) {
+    if (prod(vapply(grids, function (g) length(g[[h]]), 1L)) > 1e6)
+      stop_input('`n_features` gives more than 1,000,000 combinations of the blocks\' numbers.', arg = 'n_features')
     cm <- t(as.matrix(expand.grid(lapply(grids, `[[`, h), KEEP.OUT.ATTRS = FALSE)))
     storage.mode(cm) <- 'integer'
     cm })
@@ -1144,7 +1146,7 @@ diablo_folds <- function (folds, data, n, n_folds, n_repeats, grp, seed, sams) {
   else {
     n_folds   <- if (is_auto(n_folds)) default_folds(5L, grp, TRUE, 'group')
                  else splsda_whole(n_folds, 'n_folds', 2)
-    n_repeats <- splsda_whole(n_repeats, 'n_repeats', 1)
+    n_repeats <- at_most(splsda_whole(n_repeats, 'n_repeats', 1), 'n_repeats')
     if (n_folds > n)
       stop_input(sprintf('`n_folds` (%d) must be at most the number of samples (%d).', n_folds, n), arg = 'n_folds')
     if (n_folds == n) fold <- matrix(seq_len(n), ncol = 1)

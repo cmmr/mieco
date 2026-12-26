@@ -614,7 +614,7 @@ static mi_node *run_diablo_tune (const mi_node *args) {
   for (int q = 0; each && q < Q; q++) if (each[q] && each[q]->type == MI_T_LIST && (int) each[q]->n > H) H = (int) each[q]->n;
   int any_list = 0;
   for (int q = 0; each && q < Q; q++) any_list |= each[q] && each[q]->type == MI_T_LIST;
-  if (mi_given(&f, "n_axes") || !any_list) H = mi_whole_least(&f, "n_axes", 1);
+  if (mi_given(&f, "n_axes") || !any_list) H = mi_at_most(mi_whole_least(&f, "n_axes", 1), "n_axes", 1000000);
   grid_t *grids = (grid_t *) mi_alloc((size_t) Q * (size_t) H + 1, sizeof(grid_t));
   for (int q = 0; q < Q; q++) {
     const mi_node *v = each ? each[q] : nf;
@@ -630,6 +630,11 @@ static mi_node *run_diablo_tune (const mi_node *args) {
       for (int k = 0; k < e->n; k++) if (!k || e->v[k] != e->v[k - 1]) e->v[m++] = e->v[k];
       e->n = m;
     }
+  }
+  for (int h = 0; h < H; h++) {
+    double m = 1;
+    for (int q = 0; q < Q; q++) m *= grids[q + (size_t) h * Q].n;
+    if (m > 1e6) mi_input_error("n_features", NULL, "`n_features` gives more than 1,000,000 combinations of the blocks' numbers.");
   }
   int R, *fold = mi_tune_folds(&f, &g, ids, n, &R), n_rows = 0;
   read_rows(&bl);

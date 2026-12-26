@@ -355,7 +355,7 @@ dirmult_lm_fit <- function (
   if (!is.numeric(n_draws) || length(n_draws) != 1L || !is.finite(n_draws) ||
       n_draws < 1 || n_draws %% 1 != 0 || n_draws > .Machine$integer.max)
     stop_input('`n_draws` must be a single positive integer.', arg = 'n_draws')
-  n_draws <- as.integer(n_draws)
+  n_draws <- as.integer(at_most(n_draws, 'n_draws'))
 
   alpha <- env$alpha
   if (!is.numeric(alpha) || length(alpha) != 1L || is.na(alpha) || !(alpha > 0 && alpha < 1))

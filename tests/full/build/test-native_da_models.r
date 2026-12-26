@@ -461,3 +461,5 @@ expect_identical(native_differ(list(few = list(
 
 # Any number of threads.
 for (fn in fns) expect_identical(native_call(fn, counts = more, groups = 'two', data = meta, cpus = 1L), native_call(fn, counts = more, groups = 'two', data = meta, cpus = 2L), info = fn)
+# (So many draws are refused before anything is allocated.)
+expect_identical(native_differ(list(ttest = list('dirmult_ttest', counts = X, groups = 'site', data = meta, n_draws = 2e6), lm = list('dirmult_lm', counts = X, groups = 'site', data = meta, n_draws = 1e6 + 1))), character(0))

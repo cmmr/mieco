@@ -43,14 +43,19 @@ SAME_BITS = os.environ.get("MIECO_SAME_BITS") == "1"
 
 
 ORDINATIONS = {"ord", "diablo", "coinertia", "procrustes_test", "ord_biplot"}
-LIBM = {"alpha_lm", "da_lm", "backward_select", "alpha_clme", "varpart", "varpart_hierarchical"}
+LIBM = {"alpha_lm", "da_lm", "backward_select", "alpha_clme", "varpart", "varpart_hierarchical", "alpha_test", "alpha_power"}
 # Fits by iteration, which end where the C library's exp() and log() take
 # them: the same to about 1e-8 from one platform to the next, not to the bit
 # anywhere but where the fixtures were made.
 FITS = {"deseq2", "deseq2_lrt", "edger", "edger_lrt", "edger_exact", "limma_voom", "metagenomeseq", "metagenomeseq_zig",
         "corncob", "linda", "maaslin2", "maaslin3", "fastancom", "ancom", "ancombc", "ancombc2", "ancombc_global",
         "ancombc_pairwise", "ancombc_dunnett", "ancombc_trend", "neutral_model", "hill_extrapolation", "titan",
-        "conqur", "conqur_tune", "combat", "combat_seq", "mmuphin", "sparcc", "spiec_easi_mb", "spiec_easi_glasso"}
+        "conqur", "conqur_tune", "combat", "combat_seq", "mmuphin", "sparcc", "spiec_easi_mb", "spiec_easi_glasso",
+        # Draws of gamma variates, and models of them; mixtures and other EMs; paths
+        # of penalized fits; sparse components; forests; embeddings by descent. (The
+        # core's own test has these on Arm and on Windows to 1e-9.)
+        "dirmult_ttest", "dirmult_lm", "rademu", "da_test", "dmm", "feast", "elastic_net", "coda_lasso", "coda_lasso_pairwise",
+        "splsda", "splsda_tune", "diablo", "diablo_tune", "random_forest", "tsne", "umap", "largevis", "pacmap", "phate"}
 # maaslin3() with a random intercept ends 1e-3 apart between platforms (the
 # core's own test has the same case): to look into; plans/core_library.md.
 # edger() with a model was more than 1e-6 apart off the fixtures' machine (how

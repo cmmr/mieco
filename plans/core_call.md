@@ -1539,6 +1539,10 @@ the first `lambda` of `coda_lasso(standardize = TRUE)` with several constant fea
 `dmm()`, `enterotype()` and `valencia()`; whole numbers beyond R's integers; `forward_select()` with an
 object's missing metadata; the row name of `permanova_power()` of one size; `umap()` and `pacmap()` of huge distances.
 
+**What sizes memory has an upper bound**, checked before anything is allocated: `at_most()` (`R/validate.r`) and
+`mi_at_most()` (`frame_data.h`), 1,000,000 but for `n_lambdas` (10,000) and `sourcetracker()`'s passes (1e8); NEWS.md lists them.
+Of what is capped by the samples or the features (axes, neighbours, types) nothing needed one.
+
 **Where the two differ:** without `counts`, `da_test()` in R also warns of "restarting interrupted
 promise evaluation". An argument in `...` that a method lacks is an error of R's evaluator, which the core
 words itself. `pairs` as a formula, or beyond 2^31 - 1, warns in R. The words of `match.arg()` are R's.

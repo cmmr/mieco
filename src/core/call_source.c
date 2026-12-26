@@ -161,7 +161,7 @@ static mi_node *run_sourcetracker (const mi_node *args) {
   int    n_restarts = integer(&f, "n_restarts", 1, (1 << 24) - 1), n_draws = integer(&f, "n_draws", 1, INT_MAX), n_burnin = integer(&f, "n_burnin", 0, INT_MAX), thin = integer(&f, "thin", 1, INT_MAX);
   int    depth = depth_arg(&f, "depth"), sink_depth = depth_arg(&f, "sink_depth"), loo = flag(&f, "loo"), features = flag(&f, "features"), n = in.d.n, F = in.d.p;
   double passes = n_burnin + (n_draws - 1.0) * thin + 1;
-  if (passes > INT_MAX || (double) n_restarts * n_draws > INT_MAX)
+  if (passes > 1e8 || (double) n_restarts * n_draws > INT_MAX)   // (An integer a pass.)
     mi_input_error("n_burnin", NULL, "`n_burnin`, `n_draws`, `thin` and `n_restarts` give too many passes or draws.");
   int n_passes = (int) passes, *rec = ints((size_t) n_passes);
   for (int p = 0; p < n_passes; p++) rec[p] = p >= n_burnin && (p - n_burnin) % thin == 0;
@@ -171,7 +171,7 @@ static mi_node *run_sourcetracker (const mi_node *args) {
   if (named_unknown(in.envs, E)) unknown_source("it in `sources`");
   for (int i = 0; i < n; i++) if (in.code[i] < 0) sinks[S++] = i;
   if (!loo && !S) mi_input_error("sources", NULL, "`sources` has no sinks (NA values). Use `loo = TRUE` to track each environment against the others.");
-  if ((double) (loo ? E : S) * n_restarts * n_draws * (E + 1) > INT_MAX) mi_input_error("n_restarts", NULL, "Too many sinks and draws: lower `n_restarts` or `n_draws`.");
+  if ((double) (loo ? E : S) * n_restarts * n_draws * (E + 1) > 5e8) mi_input_error("n_restarts", NULL, "Too many sinks and draws: lower `n_restarts` or `n_draws`.");
 
   double *src = doubles((size_t) E * (size_t) F), *sums = doubles((size_t) E), least = INFINITY;
   init_n_ptrs(10);

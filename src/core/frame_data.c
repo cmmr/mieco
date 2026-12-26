@@ -6,6 +6,7 @@
 // R code (MIT, the owner's), whose functions are named at each part:
 // R/design.r, R/alpha_tests.r, R/pairwise.r.
 
+#include "eco.h"
 #include "frame_data.h"
 #include "call.h"
 
@@ -602,6 +603,11 @@ void mi_test_groups (const mi_frame_t *f, const char *const *labels, int n, cons
 //======================================================
 // sample_scan(): what the call uses of its samples.
 //======================================================
+int mi_at_most (double v, const char *arg, int most) {
+  if (v > most) mi_input_error(arg, NULL, "`%s` must be at most %s.", arg, mi_big_number(most));
+  return (int) v;
+}
+
 void mi_frame_replace (mi_frame_t *f, const char *name, const mi_node *value) {
   for (int a = 0; a < f->n_args; a++) if (strcmp(f->table[a].name, name) == 0) f->value[a] = value;
 }

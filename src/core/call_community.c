@@ -168,7 +168,7 @@ static mi_node *run_dmm (const mi_node *args) {
     types = types_read(mi_frame_value(&f, "n_types"), &m);
     if (types[0] < 1 || types[m - 1] > n) mi_input_error("n_types", NULL, "`n_types` must be between 1 and %d (the number of samples).", n);
   }
-  int n_starts = count_arg(&f, "n_starts"), max_iters = count_arg(&f, "max_iters");
+  int n_starts = mi_at_most(count_arg(&f, "n_starts"), "n_starts", 1000000), max_iters = count_arg(&f, "max_iters");
   mi_check_arg(&f, "seed");
   double tol;
   if (!mi_one_number(mi_frame_value(&f, "tol"), &tol) || !mi_isfinite(tol) || tol < 0) mi_input_error("tol", NULL, "`tol` must be a single non-negative number.");

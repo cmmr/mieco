@@ -85,3 +85,7 @@ agree('feast', c(each('depth', c(list(d_mid = 60, d_more = 1e5), bad)), each('en
 moxi <- moxi_object(X, data = meta)
 agree('sourcetracker', list(object = list(), split = list(split = 'site')), counts = moxi, sources = 'env', depth = 20, n_restarts = 2)
 agree('feast', list(object = list(), split = list(split = 'site'), depth = list(depth = 20)), counts = moxi, sources = 'env')
+
+# What sizes memory has an upper bound, before anything is allocated.
+agree('dmm', each('n_starts', list(a = 2e6, b = 1e6 + 1)), counts = X, n_types = 1)
+agree('sourcetracker', list(passes = list(n_burnin = 2e8), thin = list(n_draws = 2000, thin = 1e6), draws = list(n_restarts = 1e4, n_draws = 1e5), cells = list(n_restarts = 1e4, n_draws = 5000)), counts = X, sources = rep(c('a', 'b', NA), n / 3), depth = NULL)

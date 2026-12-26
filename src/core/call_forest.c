@@ -178,7 +178,7 @@ static int once (int *x, int n) {
 static void read_settings (mi_frame_t *f, int p, int cls, const char *const *classes, int k, settings_t *s) {
 
   memset(s, 0, sizeof(*s));
-  s->n_trees   = whole(f, "n_trees", 1);
+  s->n_trees   = mi_at_most(whole(f, "n_trees", 1), "n_trees", 1000000);
   s->min_split = whole(f, "min_samples_split", 2);
   s->max_depth = is_null(mi_frame_value(f, "max_depth")) ? MI_NA_INT : whole(f, "max_depth", 1);
   const char    *what = cls ? "classification" : "regression";

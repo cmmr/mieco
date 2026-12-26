@@ -82,3 +82,5 @@ meta <- data.frame(row.names = rownames(X), site = rep(c('a', 'b'), n / 2), part
 agree(list(site = list(split = 'site'), part = list(split = 'part'), gap = list(split = 'gap'), values = list(split = meta$site), lost = list(split = 'nothing'), number = list(split = 1:n), start = list(split = 'site', init = X[, 1:2]), same = list(dm = D * 0, split = 'site'),
            neighbours = list(split = 'site', n_neighbors = 30)), dm = D, data = meta)
 for (fn in fns) expect_identical(do.call(native_call, c(list(fn, dm = D, cpus = 1L), QUICK[[fn]])), do.call(native_call, c(list(fn, dm = D, cpus = 2L), QUICK[[fn]])), info = fn)
+# (So many axes are refused before anything is allocated.)
+agree(list(axes = list(n_axes = 2e6)), dm = D, of = c('tsne', 'umap', 'largevis', 'pacmap'))

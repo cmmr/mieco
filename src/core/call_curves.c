@@ -828,7 +828,7 @@ static double seed_of (const mi_frame_t *f, int t) { return fmod(f->seed + 21474
 // rarefied_times(), rarefied_average() (of its words, which), and the metrics' own
 // arguments.
 enum { MEAN, MEDIAN, MEDOID };
-static int times_arg (const mi_frame_t *f) { return (int) mi_num_arg(f, "times", 1, 1, INT_MAX, "a whole number of at least 1"); }
+static int times_arg (const mi_frame_t *f) { return mi_at_most(mi_num_arg(f, "times", 1, 1, INT_MAX, "a whole number of at least 1"), "times", 1000000); }
 static int average_arg (const mi_frame_t *f, int beta) {
   static const char *const WORDS[] = { "mean", "median", "medoid" };
   const mi_node *x = mi_frame_value(f, "average");

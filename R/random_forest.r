@@ -711,7 +711,7 @@ rf_settings <- function (env, p, cls, classes) {
     as.integer(min(v, .Machine$integer.max))
   }
 
-  n_trees <- whole(env$n_trees, 'n_trees', 1)
+  n_trees <- at_most(whole(env$n_trees, 'n_trees', 1), 'n_trees')
   min_samples_split <- whole(env$min_samples_split, 'min_samples_split', 2)
   max_depth <- if (is.null(env$max_depth)) NA_integer_ else whole(env$max_depth, 'max_depth', 1)
 
