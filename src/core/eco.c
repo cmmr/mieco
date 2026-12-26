@@ -26,12 +26,17 @@ const char *mi_choice_key (const char *s) {
   return t;
 }
 
-int mi_choice_arg (const mi_frame_t *f, const char *name, const char *const *choices) {
+int mi_same_text (const char *s, const char *id) {
+  for (; *s; s++, id++) if ((*s >= 'A' && *s <= 'Z' ? *s - 'A' + 'a' : *s) != *id) return 0;
+  return !*id;
+}
+
+int mi_choice_arg (const mi_frame_t *f, const char *name, const char *const *choices, int n, int n_all) {
   const mi_node *x   = mi_frame_value(f, name);
   const char    *own = x->type == MI_T_STRING && x->n == 1 ? x->v.s[0] : NULL, *all = "";
-  for (int k = 0; choices[k]; k++) {
+  for (int k = 0; k < n_all; k++) {
     if (own && strcmp(mi_choice_key(own), mi_choice_key(choices[k])) == 0) return k;
-    all = mi_text("%s%s\"%s\"", all, k ? ", " : "", choices[k]);
+    if (k < n) all = mi_text("%s%s\"%s\"", all, k ? ", " : "", choices[k]);
   }
   mi_input_error(NULL, NULL, "`%s` must be one of %s%s", name, all, own ? mi_text(", not '%s'.", own) : ".");
 }
@@ -43,6 +48,83 @@ void mi_check_whole (const mi_frame_t *f, const char *why) {
   for (size_t k = 0; x->type == MI_T_DOUBLE && k < x->n; k++)
     if (mi_isfinite(x->v.d[k]) && floor(x->v.d[k]) != x->v.d[k])
       mi_input_error("counts", NULL, "`counts` must be whole numbers%s", why);
+}
+
+void mi_count_values (const mi_table_t *t, const char *what, const char *whole) {
+  const mi_node *x = t->values;
+  int            finite = 1, negative = 0, part = 0;
+  if (!mi_is_numeric(x) && !(x->type == MI_T_LOGICAL && t->form == MI_TABLE_DENSE)) mi_input_error(NULL, NULL, "%s must be numeric.", what);
+  for (size_t k = 0; k < x->n; k++) {
+    double v = x->type == MI_T_DOUBLE ? x->v.d[k] : x->v.i[k] == MI_NA_INT ? NAN : x->v.i[k];
+    finite   &= mi_isfinite(v);
+    negative |= v < 0;
+    part     |= floor(v) != v;
+  }
+  if (!finite)       mi_input_error(NULL, NULL, "%s must not contain NA, NaN, or infinite values.", what);
+  if (negative)      mi_input_error(NULL, NULL, "%s must not contain negative values.", what);
+  if (whole && part) mi_input_error(NULL, NULL, "%s must be %s", what, whole);
+}
+
+const char *mi_big_number (double x) {
+  const char *s = mi_text("%.0f", x), *out = "";
+  for (size_t n = strlen(s), k = 0; k < n; k++) out = mi_text("%s%c%s", out, s[k], (n - k) % 3 == 1 && k + 1 < n ? "," : "");
+  return out;
+}
+
+void mi_mieco_last (mi_node *x) {
+  mi_node *info = mi_node_attr(x, ".mieco");
+  mi_node_set_attr(mi_result_pool(), x, ".mieco", NULL);
+  mi_node_set_attr(mi_result_pool(), x, ".mieco", info);
+}
+
+void mi_rows_read (const mi_frame_t *f, const char *const *labels, int n, mi_rows_t *r) {
+  const mi_node   *data = mi_frame_value(f, "data"), *dim = mi_node_attr(data, "dim");
+  mi_formula_err_t err  = { 0 };
+  memset(r, 0, sizeof(*r));
+  if (!data || data->type == MI_T_NULL) return;
+  if (!mi_node_inherits(data, "data.frame") && !(dim && dim->n == 2)) mi_input_error("data", NULL, "`data` must be a data.frame.");
+  if (mi_data_read(data, &r->d, &err) || mi_match_rows(labels, n, r->d.rows, r->d.n, "`counts`", "`data`", "row", &r->at, &err)) mi_formula_raise(&err);
+}
+
+int mi_empty_samples_out (const mi_frame_t *f, int n, const char *const *labels, const int *code, char **empty) {
+  int         *has = (int *) mi_alloc((size_t) n + 1, sizeof(int)), m = 0, left = 0;
+  const char **who = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
+  *empty = (char *) mi_alloc((size_t) n + 1, 1);
+  mi_richness(f, n, has);
+  for (int i = 0; i < n; i++) {
+    int used    = !code || code[i] >= 0;
+    (*empty)[i] = (char) (used && !has[i]);
+    left += used && has[i];
+    if ((*empty)[i]) who[m++] = labels ? labels[i] : mi_text("%d", i + 1);
+  }
+  if (!left) mi_input_error(NULL, NULL, "Every sample in `counts` is empty (no counts).");
+  if (m) mi_warning("Left out %d sample%s with no counts: %s.", m, m == 1 ? "" : "s", mi_name_list(who, m));
+  return m;
+}
+
+void mi_groups_of (const mi_frame_t *f, const char *arg, const mi_rows_t *r, const char *const *labels, int n, const char *empty, mi_factor_t *g) {
+  const mi_node   *v;
+  mi_formula_err_t err = { 0 };
+  if (mi_per_sample(mi_frame_value(f, arg), arg, &r->d, r->at, labels, n, "`counts`", &v, &err)) mi_formula_raise(&err);
+  mi_factor_read(v, arg, g);
+  char *used = (char *) mi_alloc((size_t) g->n_levels + 1, 1);
+  memset(used, 0, (size_t) g->n_levels + 1);
+  for (int i = 0; i < n; i++) {
+    if (empty && empty[i]) g->code[i] = -1;
+    if (g->code[i] >= 0) used[g->code[i]] = 1;
+  }
+  mi_factor_keep(g, used, g);
+}
+
+const int *mi_ranks_of (const int *code, const int *idx, int m) {
+  int *out = (int *) mi_alloc((size_t) m + 1, sizeof(int)), most = 0;
+  for (int i = 0; i < m; i++) if (code[idx[i]] > most) most = code[idx[i]];
+  int *rank = (int *) mi_alloc((size_t) most + 1, sizeof(int)), next = 0;
+  memset(rank, 0, ((size_t) most + 1) * sizeof(int));
+  for (int i = 0; i < m; i++)     rank[code[idx[i]]] = 1;
+  for (int k = 0; k <= most; k++) if (rank[k]) rank[k] = next++;
+  for (int i = 0; i < m; i++)     out[i] = rank[code[idx[i]]];
+  return out;
 }
 
 void mi_richness (const mi_frame_t *f, int n, int *out) {

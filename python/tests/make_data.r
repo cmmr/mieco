@@ -305,6 +305,25 @@ for (nm in names(trees)) mieco:::cli_result_write(trees[[nm]], list(fn = 'prune_
 
 
 #------------------------------------------------------------------------------
+# Community ecology: features and samples.
+#------------------------------------------------------------------------------
+eco <- function (name, fn, ...) result(name, fn, '--counts', 'gut.tsv', ...)
+eco('nodf',               'nodf')
+eco('weighted_nodf',      'weighted_nodf', '--order', 'false', '--wbinary', 'true')
+eco('nodf_test',          'nodf_test', '--n_draws', '49')
+eco('nodf_test-weighted', 'nodf_test', '--n_draws', '29', '--weighted', 'true', '--null_model', 'r1', '--alternative', 'two.sided', '--seed', '2')
+eco('niche_breadth',      'niche_breadth', '--index', 'hurlbert', '--groups', 'three', '--data', 'cohort.tsv')
+eco('niche_breadth-binary', 'niche_breadth', '--index', 'feinsinger', '--norm', 'binary')
+eco('niche_breadth_test', 'niche_breadth_test', '--n_draws', '49', '--groups', 'gap', '--data', 'cohort.tsv')
+eco('niche_breadth_community', 'niche_breadth_community', '--index', 'shannon')
+eco('simper',             'simper', '--groups', 'three', '--data', 'cohort.tsv', '--permutations', '49', '--norm', 'percent')
+eco('simper-strata',      'simper', '--groups', 'two', '--data', 'cohort.tsv', '--permutations', '49', '--strata', 'block', '--p_adjust', 'holm')
+eco('indicator_species',  'indicator_species', '--groups', 'three', '--data', 'cohort.tsv', '--permutations', '49')
+eco('indicator_species-combinations', 'indicator_species', '--groups', 'three', '--data', 'cohort.tsv', '--permutations', '49', '--index', 'r', '--combinations', 'a', 'b+c', '--negative', 'true')
+eco('indicator_species-split', 'indicator_species', '--groups', 'two', '--data', 'cohort.tsv', '--permutations', '99', '--split', 'day')
+
+
+#------------------------------------------------------------------------------
 # Results of other shapes: a table of counts, a matrix with attributes, data
 # frames and lists.
 #------------------------------------------------------------------------------

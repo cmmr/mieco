@@ -26,10 +26,35 @@ void mi_check_whole(const mi_frame_t *f, const char *why);
 // phylo_richness(): each sample's number of values above 0.
 void mi_richness(const mi_frame_t *f, int n, int *out);
 
-// niche_match(): which of `choices` (that end with NULL) the argument `name` is,
-// in any case, with or without dots, spaces and underscores.
-int mi_choice_arg(const mi_frame_t *f, const char *name, const char *const *choices);
+// niche_match(): which of the n `choices` the argument `name` is, or of the `all`,
+// whose others are only accepted; in any case, with or without dots, spaces and
+// underscores.
+int mi_choice_arg(const mi_frame_t *f, const char *name, const char *const *choices, int n, int all);
 const char *mi_choice_key(const char *s);
+int mi_same_text(const char *s, const char *id);   // tolower(s) == id
+
+// The stored values of `what` ("`counts`"), which must be numbers, finite, at
+// least 0 and, with `whole` ("counts, not ..."), whole (niche_values()).
+void mi_count_values(const mi_table_t *t, const char *what, const char *whole);
+
+// 1000000 as "1,000,000"; and `.mieco`, last among the attributes again.
+const char *mi_big_number(double x);
+void mi_mieco_last(mi_node *x);
+
+// `data`, a table, and each sample's row of it (NULL: none given).
+typedef struct { mi_data_t d; int *at; } mi_rows_t;
+void mi_rows_read(const mi_frame_t *f, const char *const *labels, int n, mi_rows_t *r);
+
+// The samples (of those with a `code` of 0 or more, or NULL: of all) that have no
+// counts, marked in *empty, with a warning that says so; an error when none has.
+int  mi_empty_samples_out(const mi_frame_t *f, int n, const char *const *labels, const int *code, char **empty);
+
+// The groups of the samples, one per sample or a column of `data`, but of those
+// that `empty` marks; the levels that these leave unused are dropped.
+void mi_groups_of(const mi_frame_t *f, const char *arg, const mi_rows_t *r, const char *const *labels, int n, const char *empty, mi_factor_t *g);
+
+// The codes of the m samples `idx`, numbered again from 0, in their order.
+const int *mi_ranks_of(const int *code, const int *idx, int m);
 
 // The names, or "1", "2", ...
 const char *const *mi_names_or_numbers(const mi_node *names, int n);

@@ -431,7 +431,7 @@ static mi_node *own_reasons (const mi_node *tb) {
   const mi_node *p   = mi_node_get(tb, "p_value"), *adj = mi_node_get(tb, "p_adjusted");
   mi_node       *out = mi_node_new(mi_result_pool(), MI_T_STRING, (size_t) n);
   for (int i = 0; p && i < n; i++) {
-    if (mi_is_missing(p, (size_t) i)) out->v.s[i] = "It could not be tested in this level.";
+    if (mi_is_missing(p, (size_t) i)) out->v.s[i] = mi_node_get(tb, "combination") ? "Its best combination is every group, which has no test." : "It could not be tested in this level.";
     else if (adj && mi_is_missing(adj, (size_t) i)) out->v.s[i] = "Left out of the adjustment by independent filtering.";
   }
   return out;

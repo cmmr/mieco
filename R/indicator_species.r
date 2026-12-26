@@ -484,7 +484,7 @@ indsp_index <- function (index) {
 indsp_combos <- function (K, lev, index, min_order, max_order, combinations) {
 
   whole <- function (v, arg) {
-    if (!is.numeric(v) || length(v) != 1L || is.na(v) || v %% 1 != 0 || v < 1)
+    if (!is.numeric(v) || length(v) != 1L || is.na(v) || v < 1 || v > .Machine$integer.max || v %% 1 != 0)
       stop_input('`', arg, '` must be a whole number of at least 1.', arg = arg)
     as.integer(v)
   }

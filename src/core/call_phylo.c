@@ -482,7 +482,7 @@ static int bins_of_dm (const double *dm, const char *present, int D, double ds, 
 
 static mi_node *run_icamp (const mi_node *args) {
 
-  static const char *const INDEX[] = { "confidence", "ses_rc", NULL }, *const COUNTS[] = { "counts", NULL }, *const GROUPS[] = { "groups", NULL };
+  static const char *const INDEX[] = { "confidence", "ses_rc" }, *const COUNTS[] = { "counts", NULL }, *const GROUPS[] = { "groups", NULL };
   static const char *const LIMITS[] = { "nti_threshold", "rc_threshold", "conf_threshold", "max_distance" };
   mi_frame_t f;
   mi_dims_t  d;
@@ -491,7 +491,7 @@ static mi_node *run_icamp (const mi_node *args) {
   mi_frame_begin(&f, "icamp", args);
   if (mi_frame_value(&f, "split")->type != MI_T_NULL) return mi_split_run(&f);
   mi_tree_or_dm(&f);
-  int index = mi_choice_arg(&f, "index", INDEX);
+  int index = mi_choice_arg(&f, "index", INDEX, 2, 2);
   for (int k = 0; k < 4; k++) cuts[k] = mi_num_arg(&f, LIMITS[k], 0, 0, INFINITY, "a single non-negative number");
   if (cuts[2] > 1) mi_input_error("conf_threshold", NULL, "`conf_threshold` must be from 0 to 1.");
   int size  = (int) mi_num_arg(&f, "min_bin_size", 1, 1, INT_MAX, "a whole number, 1 or more");

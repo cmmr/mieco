@@ -4530,3 +4530,8 @@
     `groups` as without.
   * `icamp()` takes the tree of a moxi object, and a `min_bin_size` beyond
     2,147,483,647 is an error of that argument.
+* Fixed: `niche_breadth()` and `niche_breadth_test()` counted a sample without
+  counts among those whose group is a factor's level `NA` (`addNA()`); and a
+  `min_order` or `max_order` beyond 2,147,483,647 is an error of that argument in
+  `indicator_species()`. The sums of `simper()` (`cumsum`) and of `resources` are
+  mieco's own, the same on every platform.

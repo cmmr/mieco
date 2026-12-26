@@ -3311,6 +3311,19 @@ static void test_eco (void) {
     { "icamp", "max_distance", "0.9", "index", "ses_rc", 441, 9777.2834848484836 },
     { "root_midpoint", 0, 0, 0, 0, 42, 1143.5 },
     { "prune_tree", "tips", "t2", 0, 0, 6, 29 },
+    { "nodf", 0, 0, 0, 0, 160, 2792.8138951240803 },
+    { "weighted_nodf", "order", "FALSE", 0, 0, 161, 5728.8035090766571 },
+    { "nodf_test", "null_model", "quasiswap", 0, 0, 80, 14968.588251113169 },
+    { "nodf_test", "null_model", "c0", "weighted", "TRUE", 79, 9420.6551364005118 },
+    { "niche_breadth", "index", "hurlbert", "groups", "num", 29, 208.10827037058954 },
+    { "niche_breadth_test", "index", "shannon", "norm", "hellinger", 69, 764.7701532448491 },
+    { "niche_breadth_test", "null_model", "r2dtable", "groups", "site", 69, 276.20833455163171 },
+    { "niche_breadth_community", 0, 0, 0, 0, 12, 25.151441949923608 },
+    { "simper", "groups", "num", "norm", "percent", 331, 3313.2155195944547 },
+    { "simper", "groups", "two", "strata", "site", 56, 909.79056682448527 },
+    { "indicator_species", "groups", "num", 0, 0, 94, 2147.929471615188 },
+    { "indicator_species", "groups", "two", "index", "r_g", 61, 991.40089436703113 },
+    { "indicator_species", "groups", "two", "split", "site", 258, 3097.5203069796221 },
   };
   mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };
   mi_set_hooks(&mine);
