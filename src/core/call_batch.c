@@ -6,7 +6,9 @@
 // conqur_tune(), mmuphin() and percentile_norm(). Ported from mieco's own R
 // code (MIT, the owner's), R/batch_correct.r, R/batch_combat.r,
 // R/batch_combat_seq.r, R/batch_conqur.r, R/batch_mmuphin.r and
-// R/percentile_norm.r. The numbers are the kernels', with their notices.
+// R/percentile_norm.r. The numbers are the kernels'. combat(), combat_seq() and
+// mmuphin() follow sva and MMUPHin (Artistic License 2.0 and MIT, whose notices are in
+// batch_combat.c, batch_combat_seq.c and batch_mmuphin.c).
 
 #include "assoc.h"
 #include "batch_combat.h"

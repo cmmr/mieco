@@ -1358,7 +1358,7 @@ file that its help promises; `--sensitivity` takes no pseudocounts.
 ## Family B7, as built
 
 2026-12-26: associations and networks, samples over time, and the rest of what takes a
-table and gives one or describes it. 39 functions, 214 native ones. All of it is
+table and gives one or describes it. 39 functions, 214 native ones (248 with family B8). All of it is
 mieco's own R code, ported; `decontam.c` keeps decontam's notice (Artistic 2.0) for the two
 scores that moved there from `R/decontam.r`.
 
@@ -1702,7 +1702,7 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
 - 2026-12-26: **family B6**: the models of counts, `deseq2()` to `corncob()`, with ANCOM, ANCOM-BC and
   LEfSe: 175 native functions. See "Family B6, as built".
 - 2026-12-26: **family B7**: associations, networks, samples over time, contaminants, size factors,
-  batch corrections, response curves and `envfit()`: 214 native functions. See "Family B7, as built".
+  batch corrections, response curves and `envfit()`: 248 native functions with the others. See "Family B7, as built".
 - 2026-12-26: **family B8**: phylogenetic structure, trees, assembly processes,
   `phylo_signal()`, niches, `simper()`, `indicator_species()`, the core microbiome, the neutral
   model, TITAN, species accumulation, Hill numbers and rarefaction curves: 209 native
