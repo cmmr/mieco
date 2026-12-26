@@ -430,6 +430,24 @@ class Replay:
         )
         self.add_collection(m, out, transform)
 
+    def image(self, m):
+        from matplotlib.collections import PolyCollection, QuadMesh
+        from matplotlib.colors import to_rgba
+
+        transform, (x, y) = self.place(m, "x", "y")
+        nx, ny = len(x) - 1, len(y) - 1
+        cells = listed(m["cells"])
+        none = ~(cells >= 1)  # (A missing value of a whole number is far below 0.)
+        colors = np.array([to_rgba(c) if c else (0, 0, 0, 0) for c in each(m["colors"], 1 if isinstance(m["colors"], str) else len(m["colors"]))])
+        face = colors[np.where(none, 1, cells).astype(int) - 1]
+        face[none] = 0
+        if m.get("border"):
+            boxes = [[(x[i], y[j]), (x[i + 1], y[j]), (x[i + 1], y[j + 1]), (x[i], y[j + 1])] for j in range(ny) for i in range(nx) if not none[i + nx * j]]
+            out = PolyCollection(boxes, facecolors=face[~none], edgecolors=m["border"], linewidths=0.75 * m["width"], transform=transform)
+        else:
+            out = QuadMesh(np.dstack(np.meshgrid(x, y)), antialiased=False, facecolors=face, transform=transform)
+        self.add_collection(m, out, transform)
+
     def segments(self, m):
         from matplotlib.collections import LineCollection
 
@@ -525,11 +543,13 @@ class Replay:
         across = bool(m["perpendicular"])
         # Where the core has the baseline (figure_svg.c), and matplotlib, which
         # hangs a label from its top.
-        gap = 72 * m["gap"] - 72 * m["tick"]
+        bare = bool(m.get("bare"))
+        tick = 0 if bare else 72 * m["tick"]
+        gap = 72 * m["gap"] - tick
         pad = gap if across else gap + (0.8 if side in ("bottom", "right") else 0.2) * lead - (0.75 * em if side in ("bottom", "right") else 0)
         self.ax.tick_params(
             axis="x" if low else "y",
-            length=72 * m["tick"],
+            length=tick,
             width=0.75,
             pad=pad,
             labelsize=em,
@@ -542,6 +562,14 @@ class Replay:
             if not low and not across:
                 label.set_va("center")
         axis.set_gid(m["role"])
+        if not bare and len(at):
+            from matplotlib.lines import Line2D
+
+            ends = np.clip([at.min(), at.max()], *sorted(window))
+            edge = [1, 1] if side in ("top", "right") else [0, 0]
+            transform = self.ax.get_xaxis_transform() if low else self.ax.get_yaxis_transform()
+            xy = (ends, edge) if low else (edge, ends)
+            self.ax.add_artist(self.add(m, Line2D(*xy, transform=transform, color=m["line_color"], lw=0.75, solid_capstyle="round")))
 
     def frame(self, m):
         for side in self.ax.spines.values():

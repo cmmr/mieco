@@ -366,7 +366,7 @@ static void make_dysbiosis (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {
   fig_hline(c, "cutoff", cutoff, FIG_MUTED, 1, "dashed");
 }
 
-static const char *similarity (const mi_node *x) {   // sr_method_line()
+const char *pl_similarity (const mi_node *x) {   // sr_method_line()
   static const char *const NAMES[][2] = { { "ruzicka", "Ruzicka" }, { "jaccard", "Jaccard" }, { "bray", "1 - Bray-Curtis" }, { "sorensen", "Sorensen" } };
   const char *m = pl_text(x, "metric"), *nm = pl_text(x, "null_model"), *sim = "";
   char        up[64];
@@ -400,7 +400,7 @@ static void ratio_boxes (const mi_node *x, pl_ctx_t *k, fig_chart_t *c, const bo
     pairs.p      = pl_numbers(comp, "p_adjusted", row, pairs.n);
   }
   pl_box_t    o;
-  const char *how = similarity(x);
+  const char *how = pl_similarity(x);
   fig_args_t  a   = *k->a;
   pl_ctx_t    own = *k;
   memset(&o, 0, sizeof(o));

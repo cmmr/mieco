@@ -159,5 +159,5 @@ s <- core_svg(core_figure(o, 'scatter', list(main = 'a <b> & "c"\nd'), list(widt
 expect_true(grepl('a &lt;b&gt; &amp; &quot;c&quot;</tspan>', s, fixed = TRUE) && startsWith(s, '<svg ') && endsWith(s, '</svg>\n'))
 
 # What the core doesn't draw yet says so.
-expect_error(core_figure(permanova(dm, 'Species', iris, permutations = 9), 'null'), "doesn't draw plot_null() of this result yet", fixed = TRUE, class = 'mieco_not_native')
+expect_error(core_figure(dm, 'heatmap'), "doesn't draw plot_heatmap() of this result yet", fixed = TRUE, class = 'mieco_not_native')
 options(op)

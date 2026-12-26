@@ -1382,44 +1382,9 @@ plot_mieco_diablo <- function (
   args$main <- NULL
   grp   <- attr(sc[[1]], 'groups')
   lev   <- levels(grp)
-  gcol  <- if (!is.null(col) && type %in% c('scatter', 'diablo', 'bar')) rep_len(col, length(lev))
-           else plot_palette(length(lev))
-  bcol  <- if (!is.null(col) && type %in% c('variables', 'circos')) rep_len(col, length(bn))
+  bcol  <- if (!is.null(col)) rep_len(col, length(bn))
            else plot_palette(length(lev) + length(bn))[length(lev) + seq_along(bn)]
   names(bcol) <- bn
-
-  ax1 <- function (a, what) {
-    if (is.null(a)) a <- 1L
-    if (!is.numeric(a) || length(a) != 1 || !is.finite(a) || a %% 1 != 0 || a < 1 || a > k)
-      stop_input(sprintf('`axis` must be a component number from 1 to %d.', k), arg = 'axis')
-    as.integer(a)
-  }
-
-  if (type == 'bar') {
-    a  <- ax1(axis)
-    op <- graphics::par(mfrow = grDevices::n2mfrow(length(use)), oma = c(0, 0, 2, 0),
-                        mar = c(3, 7, 2, 1))
-    on.exit(graphics::par(op))
-    leg <- plot_legend_spec(pos, lev, col = gcol, pch = 15)
-    plot_legend_outer_reserve(leg, environment())
-    for (b in use) {
-      s   <- sc[[b]]
-      w   <- attr(s, 'weights')[, a]
-      sel <- attr(s, 'selected')[[a]]
-      ii  <- if (is.character(sel)) match(sel, rownames(attr(s, 'weights'))) else sel
-      gm  <- attr(s, 'group_means')
-      gmi <- gm[match(as.character(sel), rownames(gm)), , drop = FALSE]
-      top <- max.col(gmi, ties.method = 'first')
-      ord <- rev(seq_along(sel))
-      mp <- graphics::barplot(
-        w[ii][ord], names.arg = as.character(sel)[ord], horiz = TRUE, las = 1,
-        col = gcol[top][ord], border = NA, cex.names = 0.7, main = b, axisnames = FALSE )
-      plot_axis(2, at = mp, labels = as.character(sel)[ord], las = 1, tick = FALSE, cex.axis = 0.7)
-    }
-    graphics::mtext(sprintf('%s: component %d', title, a), outer = TRUE, font = 2, cex = 1.1)
-    plot_legend_outer_draw(leg)
-    return (invisible(x))
-  }
 
   # Circos.
   comps <- if (is.null(axis)) seq_len(k) else {

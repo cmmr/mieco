@@ -365,12 +365,21 @@ plot_composition <- function (
       table = cb_table(P, codes[ord], levels(g), parts$info, parts$level[samples], !is.na(x)),
       level = parts$level[samples], split = parts$info )))
   }
-  if (!'main' %in% names(args)) args$main <- title(m)
-  x <- cb_draw(P, cols, seg, clr, cb_runs(codes[ord], levels(g)), clust, !is.null(g), legend, args)
+  runs <- cb_runs(codes[ord], levels(g))
+  core_plot(cb_object(P, cols, seg, runs, title(m), cb_caption(P, seg, clust, !is.null(g)), clr = clr), 'composition', c(list(legend = legend), args))
 
-  out <- list(proportions = P, col = cols, order = samples, x = x, table = cb_table(P, codes[ord], levels(g)))
+  out <- list(proportions = P, col = cols, order = samples, x = cb_bars(m, runs)$mids, table = cb_table(P, codes[ord], levels(g)))
   if (heatmap) out$clr <- clr
   invisible(out)
+}
+
+
+# What the core draws (src/core/plot_table.c): the bars of the samples in `P`, whose
+# groups are `runs` (cb_runs()).
+cb_object <- function (P, cols, seg, runs, title, caption, title_all = title, clr = NULL, full = NULL) {
+  core_object(list(
+    proportions = P, col = unname(core_colors(cols)), entries = cb_legend_entries(seg, core_colors(cols)), runs = runs, clr = clr,
+    title = title, title_all = title_all, caption = caption, full = full ), 'composition')
 }
 
 
@@ -456,67 +465,19 @@ cb_draw_split <- function (P, cols, seg, codes, lev, part, info, clust, legend, 
   full <- list(
     most   = max(lengths(at[pick]), 0L),
     wide   = max(vapply(bars, function (b) diff(b$xlim), 0), 0),
-    groups = do.call(rbind, Map(function (b, r) {
-      if (!is.null(r)) data.frame(label = r$labels, span = cb_spans(b, r), of = diff(b$xlim), stringsAsFactors = FALSE)
-    }, bars, runs[pick])) )
+    label  = unlist(lapply(runs[pick], `[[`, 'labels')),
+    span   = unlist(Map(function (b, r) if (!is.null(r)) cb_spans(b, r), bars, runs[pick])),
+    of     = unlist(Map(function (b, r) rep(diff(b$xlim), length(r$labels)), bars, runs[pick])) )
 
-  x    <- rep(NA_real_, ncol(P))
-  draw <- function (i, a) {
-    p <- P[, at[[i]], drop = FALSE]
-    x[at[[i]]] <<- if (PANEL$now$pass == 'plain') cb_draw_level(p, cols, seg, runs[[i]], clust, legend, title(ncol(p)), caption, a)
-                   else cb_draw_panel(p, cols, seg, runs[[i]], full, legend, title(ncol(P)), caption, a)
-  }
+  fits <- lapply(seq_along(at), function (i) if (length(at[[i]]))
+    cb_object(P[, at[[i]], drop = FALSE], cols, seg, runs[[i]], title(length(at[[i]])), caption, title(ncol(P)), full = full))
+  fig  <- core_draw(
+    core_object(list(), 'composition', split = info, fits = stats::setNames(fits, split_names(info))), 'composition', c(list(legend = legend), args) )
 
-  if (!'ylim' %in% names(args)) args$ylim <- c(0, 1)
-  own <- names(args) %in% SPLIT_PLOT_ARGS
-  do.call(plot_split_panels, c(list(info, draw, args[!own], SPLIT_DRAWER_AXES[['plot_composition']]), args[own]))
+  # Each bar's place, in its panel; those of the levels that there was no room for have none.
+  x <- rep(NA_real_, ncol(P))
+  for (i in match(vapply(fig$panels, `[[`, '', 'name'), split_names(info))) if (length(at[[i]])) x[at[[i]]] <- cb_bars(length(at[[i]]), runs[[i]])$mids
   x
-}
-
-
-# The bars of the only level drawn, as an ordinary plot titled with it.
-cb_draw_level <- function (P, cols, seg, panels, clust, legend, main, caption, args) {
-  now <- PANEL$now
-  tt  <- panel_text(list(
-    main    = if ('main' %in% names(args)) args$main else main,
-    caption = if ('caption' %in% names(args)) args$caption else caption ))
-  args[c('main', 'caption')] <- list(tt$main, tt$caption)
-  PANEL$now <- NULL
-  on.exit(PANEL$now <- now)
-  cb_draw(P, cols, seg, NULL, panels, clust, !is.null(panels), legend, args)
-}
-
-
-# One panel: its bars, and under them the samples' names, where the panel of
-# the fullest level (`full`) has room for them, and the groups'. Returns the
-# bars' x positions.
-cb_draw_panel <- function (P, cols, seg, panels, full, legend, main, caption, args) {
-
-  bars <- cb_bars(ncol(P), panels)
-  ent  <- cb_legend_entries(seg, cols)
-  leg  <- plot_legend_spec(
-    legend, ent$text, fill = ent$fill, border = ifelse(is.na(ent$fill), NA, 'grey40'),
-    text.font = ent$font, cex = 0.7 )
-
-  side <- if (is.null(PANEL$now$mai)) c(0.6, 0.2) else PANEL$now$mai[c(2L, 4L)]
-  xlim <- if (is.numeric(args$xlim)) args$xlim else bars$xlim
-  pw   <- max(graphics::par('fin')[[1L]] - sum(side), 0.2)
-  fit  <- cb_fit_names(colnames(P), bars, pw / diff(xlim) / 1.08, panels, cb_group_slots(full$groups, pw, args$xlim))
-  fit$names_on <- fit$names_on && cb_names_cex(full$most, 1.1, pw / max(full$wide, diff(xlim)) / 1.08) >= 0.35
-  namew <- if (fit$names_on) fit$namew else 0
-
-  plot_do(
-    graphics::barplot, c(list(height = P), args),
-    list(
-      space = bars$space, width = 1, col = cols, border = NA, xlim = bars$xlim,
-      ylim = c(0, 1), names.arg = colnames(P), axisnames = FALSE, las = 1, xaxt = 'n',
-      ylab = 'Proportion', main = main, caption = caption ),
-    legend = leg, bottom = namew + fit$grph )
-  panel_see('names', fit$names_on || !is.null(panels))
-  if (fit$names_on) plot_draw_labels(1, bars$mids, list(labels = colnames(P), srt = 90, cex = fit$ncex), 0.05)
-  if (!is.null(panels))
-    plot_draw_labels(1, bars$centres, fit$gfit, namew + 0.1, font = 2, col = graphics::par('fg'))
-  bars$mids
 }
 
 
@@ -539,48 +500,10 @@ cb_bars <- function (m, panels) {
 # The room that each group of `panels` has for its name, in bar widths.
 cb_spans <- function (bars, panels) bars$right[panels$ends] - bars$left[panels$starts] + 1
 
-# Over the panels of a figure, the least room in inches that each group's
-# name has (named by group), of plot regions `pw` inches wide: `groups` has
-# the names' places (`span`, of panels `of` bar widths wide).
-cb_group_slots <- function (groups, pw, xlim = NULL) {
-  if (is.null(groups)) return (NULL)
-  of   <- if (is.numeric(xlim)) diff(xlim) else groups$of
-  slot <- groups$span * pw / of / 1.08
-  vapply(split(slot, factor(groups$label, unique(groups$label))), min, 0)
-}
 
 
-# The size of the names of `m` samples, at 90 degrees, as large as the bars'
-# spacing (`pitch` bar widths of `per` inches) allows, up to 0.6; 0 above 60
-# samples.
-cb_names_cex <- function (m, pitch, per) {
-  if (m > 60) return (0)
-  min(0.6, per * pitch / (1.05 * plot_line_h(1)))
-}
 
 
-# What goes under the bars: whether the samples have their names
-# (`names_on`; not when they would be too small to read), at which size
-# (`ncex`) and how high (`namew`, inches), and under those the groups' names,
-# fitted to their groups' widths (`gfit`, plot_fit_labels(), and `grph`).
-# `slots`: for a panel of a figure, the widths to fit every panel's groups
-# to (cb_group_slots()), so that all are written alike.
-cb_fit_names <- function (nms, bars, per, panels, slots = NULL) {
-  m     <- length(nms)
-  ncex  <- cb_names_cex(m, if (m > 1) min(1 + bars$space[-1L]) else 1.1, per)
-  on    <- ncex >= 0.35
-  gfit  <- NULL
-  if (!is.null(panels)) {
-    if (is.null(slots)) slots <- stats::setNames(cb_spans(bars, panels) * per, panels$labels)
-    gfit <- plot_fit_labels(names(slots), slots, cex = 0.8, font = 2, max_h = 0.25 * graphics::par('fin')[[2]])
-    own  <- match(panels$labels, names(slots))
-    for (nm in c('labels', 'left', 'right')) gfit[[nm]] <- gfit[[nm]][own]
-  }
-  list(
-    names_on = on, ncex = ncex,
-    namew = if (on) max(graphics::strwidth(nms, 'inch', cex = ncex), 0) + 0.1 else 0,
-    gfit = gfit, grph = if (is.null(gfit)) 0 else gfit$height + 0.1 )
-}
 
 
 # The caption: how the samples are ordered, and how much 'Other' holds.
@@ -818,176 +741,4 @@ cb_legend_entries <- function (seg, cols) {
     text <- c(text, seg$label[[k]]); fill <- c(fill, cols[[k]]); font <- c(font, 1L)
   }
   list(text = text, fill = fill, font = font)
-}
-
-
-# Draws the bars (and the heatmap, the legend and the group labels).
-# Returns the bars' x positions.
-cb_draw <- function (P, cols, seg, clr, panels, clust, grouped, legend, args) {
-
-  K <- nrow(P)
-  m <- ncol(P)
-  heatmap <- !is.null(clr)
-
-  bars  <- cb_bars(m, panels)
-  space <- bars$space
-  right <- bars$right
-  left  <- bars$left
-  mids  <- bars$mids
-  xlim  <- bars$xlim
-  lcex  <- 0.7
-
-  # No statistics for a subtitle; the caption says how the samples are
-  # ordered, and how much 'Other' holds.
-  sub     <- args[['sub']]
-  caption <- if ('caption' %in% names(args)) args[['caption']] else cb_caption(P, seg, clust, grouped)
-  args <- plot_drop(args, c('sub', 'caption'))
-
-
-  #--------------------------------------------------
-  # Margins, in inches: room for the names, group labels and legend.
-  #--------------------------------------------------
-  old <- graphics::par(c('mai', 'cex', 'mfrow'))
-  on.exit({
-    if (heatmap) graphics::par(mfrow = old$mfrow)
-    graphics::par(mai = old$mai, cex = old$cex)
-  })
-  if (heatmap) graphics::layout(matrix(1:2), heights = c(2, 1.4))
-
-  csi   <- graphics::par('csi')
-  fin   <- graphics::par('fin')
-  ent   <- cb_legend_entries(seg, cols)
-  entw  <- max(graphics::strwidth(ent$text, 'inch', cex = lcex, font = 2), 0) + 0.45
-  entw  <- entw + 0.15
-
-  mai <- graphics::par('mai')
-  if (heatmap) {
-    heatw    <- max(graphics::strwidth(rownames(clr), 'inch', cex = 0.7), 0) + 0.25
-    mai[[2]] <- max(mai[[2]], heatw)
-  }
-  if (identical(legend, 'right')) mai[[4]] <- max(mai[[4]], entw)
-  # The heatmap's key (dist_plot_key()) sits 4% to 8% of the plot's width
-  # right of it, with its labels after: room for all of that.
-  if (heatmap)
-    mai[[4]] <- max(mai[[4]], (0.1 * (fin[[1]] - mai[[2]]) + 0.55) / 1.1)
-
-  # The samples' names, at 90 degrees, as large as the bars' spacing
-  # allows (up to cex 0.6), or none at all when that is too small to read;
-  # and the groups' names under them, fitted to their groups' widths.
-  pw    <- max(fin[[1]] - mai[[2]] - mai[[4]], 0.2)
-  per   <- pw / diff(xlim) / 1.08          # barplot() pads xlim by 4% each side
-  fit   <- cb_fit_names(colnames(P), bars, per, panels)
-  names_on <- fit$names_on
-  ncex  <- fit$ncex
-  namew <- fit$namew
-  gfit  <- fit$gfit
-  grph  <- fit$grph
-
-  # The title and subtitle, above the plot and clear of the top y label
-  # (level, so half a line of it stands above the plot).
-  main <- args$main
-  args <- plot_drop(args, 'main')
-  top  <- plot_top_text(main, sub, plot_title_w(mai[[2]]), args)
-  topg <- 0.5 * plot_line_h(plot_arg(args, 'cex.axis', 1)) + 0.08
-  mai[[3]] <- top$height + topg + 0.15
-
-  lrows <- 0
-  lcols <- 1L
-  if (identical(legend, 'bottom')) {
-    pw    <- graphics::par('fin')[[1]] - mai[[2]] - mai[[4]]
-    lcols <- max(1L, floor(pw / entw))
-    lrows <- ceiling(length(ent$text) / lcols)
-  }
-  legh <- if (lrows) lrows * csi * lcex * 1.2 + 0.2 else 0
-  bot  <- namew + grph + 0.25
-  cap  <- plot_caption_text(caption, plot_title_w(mai[[2]]), args)
-
-  # The bars' panel: names, group labels and the legend below it unless the
-  # heatmap is.
-  mai1 <- mai
-  mai1[[1]] <- if (heatmap) 0.15 else max(mai[[1]], bot + legh + cap$height)
-  graphics::par(mai = plot_squash_mai(mai1))
-
-  plot_do(
-    graphics::barplot, c(list(height = P), args),
-    list(
-      space = space, width = 1, col = cols, border = NA, xlim = xlim,
-      ylim = c(0, 1), names.arg = colnames(P), axisnames = FALSE, las = 1,
-      ylab = 'Proportion', main = '' ))
-  if (names_on && !heatmap)
-    plot_draw_labels(1, mids, list(labels = colnames(P), srt = 90, cex = ncex), 0.05)
-  plot_draw_top(top, topg)
-
-  if (!is.null(legend) && identical(legend, 'right'))
-    cb_draw_legend(ent, lcex, 'right', 0)
-
-  bottom_panel <- function (offset) {
-    if (!is.null(panels))
-      plot_draw_labels(1, bars$centres, gfit, offset + 0.1, font = 2, col = graphics::par('fg'))
-    if (identical(legend, 'bottom'))
-      cb_draw_legend(ent, lcex, 'bottom', namew + grph + 0.15, lcols)
-    plot_draw_caption(cap$caption, cap$tc, plot_region()[[3]] - (bot - 0.15) - legh)
-  }
-
-  if (!heatmap) {
-    bottom_panel(namew)
-    return (invisible(mids))
-  }
-
-
-  #--------------------------------------------------
-  # The heatmap: one cell per bar, NA in the gaps.
-  #--------------------------------------------------
-  mai2 <- mai
-  mai2[[1]] <- max(0.3, bot + legh + cap$height)
-  mai2[[3]] <- 0.1
-  graphics::par(mai = plot_squash_mai(mai2))
-
-  # Cells: each bar's own [left, right], and an NA cell for each gap.
-  R    <- nrow(clr)
-  gap  <- c(FALSE, left[-1L] > right[-m] + 1e-9)
-  bnd  <- c(left[[1]], as.vector(rbind(ifelse(gap, left, NA), right)))
-  bnd  <- bnd[!is.na(bnd)]
-  idx  <- as.vector(rbind(ifelse(gap, NA_integer_, -1L), seq_len(m)))
-  idx  <- idx[is.na(idx) | idx > 0L]
-  z    <- t(clr)[idx, rev(seq_len(R)), drop = FALSE]   # first row at the top
-  fin <- is.finite(z)
-  top <- if (any(fin)) max(abs(z[fin])) else 0
-  if (!(top > 0)) top <- 1
-  pal <- grDevices::hcl.colors(65, 'Blue-Red 3')
-  brk <- seq(-top, top, length.out = length(pal) + 1L)
-
-  graphics::image(
-    x = bnd, y = seq(0.5, R + 0.5), z = z, col = pal, breaks = brk,
-    xlim = xlim, xaxs = 'r', axes = FALSE, xlab = '', ylab = '' )
-  rcex <- min(0.7, 0.9 * graphics::par('pin')[[2]] / R / csi)
-  graphics::axis(2, at = R:1, labels = rownames(clr), las = 1, tick = FALSE, cex.axis = rcex)
-  if (names_on)
-    plot_draw_labels(1, mids, list(labels = colnames(clr), srt = 90, cex = ncex), 0.05)
-  dist_plot_key(pal, brk, 'clr')
-
-  bottom_panel(namew)
-  invisible(mids)
-}
-
-
-# The legend, outside the plot region: on the right (top-aligned), or
-# below it, `below` inches under the plot region's bottom, in `ncol`
-# columns.
-cb_draw_legend <- function (ent, cex, where, below, ncol = 1L) {
-  usr <- graphics::par('usr')
-  border <- ifelse(is.na(ent$fill), NA, 'grey40')
-  if (where == 'right') {
-    x <- graphics::grconvertX(graphics::grconvertX(usr[[2]], 'user', 'inches') + 0.1, 'inches', 'user')
-    graphics::legend(
-      x, usr[[4]], legend = ent$text, fill = ent$fill, border = border,
-      text.font = ent$font, cex = cex, bty = 'n', xjust = 0, yjust = 1, xpd = NA )
-  }
-  else {
-    y <- graphics::grconvertY(graphics::grconvertY(usr[[3]], 'user', 'inches') - below, 'inches', 'user')
-    graphics::legend(
-      mean(usr[1:2]), y, legend = ent$text, fill = ent$fill, border = border,
-      text.font = ent$font, cex = cex, bty = 'n', xjust = 0.5, yjust = 1,
-      ncol = ncol, xpd = NA )
-  }
 }

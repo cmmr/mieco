@@ -74,6 +74,9 @@ ord_scaled <- function (x, axes, scaling = NULL, n_load = 10, links = NULL, arro
 }
 ord_text <- function (f, role) { m <- figure_marks(f, role, 'text'); if (length(m)) m[[1L]]$label }
 
+# A permutation test's subtitle, as print() has it.
+test_subtitle <- function (x) figure_text('subtitle', x, mieco_plots(x)[[1L]])
+
 # The subtitle of an alpha diversity test's plot.
 alpha_says <- function (x, metric = NULL, type = NULL, ...) {
   if (is.null(type)) type <- mieco_plots(x)[[1L]]

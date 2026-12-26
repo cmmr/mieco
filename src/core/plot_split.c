@@ -203,6 +203,13 @@ const mi_node *pl_split_fit (const mi_node *x, const pl_split_t *s, int level) {
   const char    *name = s->lv.name[level], *of = fn && fn->type == MI_T_STRING && fn->n ? fn->v.s[0] : "";
   int            decided = pl_among(of, "maaslin3 ancombc ancombc2 dirmult_ttest"), rejects = !pl_among(of, "fastancom lefse");
   const mi_node *out = with_adjusted(fit, x, name, decided, rejects);
+  if (fit->type == MI_T_LIST && !mi_node_inherits(fit, "data.frame") && (pl_is(x, "test") || pl_is(x, "coinertia"))) {   // (Of tests, one p-value each.)
+    int           *at;
+    const mi_node *p = pl_column(x, "p_adjusted"), *names = mi_node_attr(x, "names"), *own = pl_column(fit, "kernels"), *all = pl_attr(x, "kernels");
+    if (p && names && pl_rows(x, names->v.s[0], name, &at) > 0) out = pl_with(out, "p_adjusted", mi_take(p, at, 1));
+    if (own && all) out = pl_with(out, "kernels", with_adjusted(own, all, name, decided, rejects));
+    return out;
+  }
   for (int k = 0; k < 4; k++) {
     const mi_node *all = pl_attr(x, PARTS[k]), *own = pl_attr(fit, PARTS[k]), *with = all && own ? with_adjusted(own, all, name, decided, rejects) : own;
     if (with == own) continue;
@@ -355,7 +362,7 @@ mi_node *pl_figure (const mi_node *x, const char *kind, const char *type, const 
   const char    **why  = pl_words(n);
   const mi_node **fit  = (const mi_node **) mi_alloc((size_t) n, sizeof(mi_node *)), **keys = (const mi_node **) mi_alloc(2 * (size_t) n, sizeof(mi_node *)), **places = keys + n;
   fig_chart_t    *c    = (fig_chart_t *) mi_alloc((size_t) n, sizeof(fig_chart_t));
-  pl_shared_axes(args, free ? "none" : pl_is(x, "power") ? "y" : "both", lv);
+  pl_shared_axes(args, free ? "none" : pl_is(x, "power") ? "y" : strcmp(type, "null") == 0 ? "x" : strcmp(kind, "composition") == 0 ? "y" : "both", lv);
   lv->note = free ? "each panel is an ordination of its own, whose axes have an arbitrary direction" : NULL;
   for (int l = 0; l < n; l++) {
     fit[l] = s.shown[l] ? pl_split_fit(x, &s, l) : NULL;

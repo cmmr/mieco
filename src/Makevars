@@ -312,6 +312,7 @@ OBJECTS = \
   core/figure_chart.o \
   core/figure_color.o \
   core/figure_frame.o \
+  core/figure_image.o \
   core/figure_panels.o \
   core/figure_svg.o \
   core/figure_text.o \
@@ -410,6 +411,7 @@ OBJECTS = \
   core/phylo_signal.o \
   core/phylo_structure.o \
   core/plot_alpha.o \
+  core/plot_bar.o \
   core/plot_box.o \
   core/plot_curve.o \
   core/plot_da.o \
@@ -418,6 +420,7 @@ OBJECTS = \
   core/plot_ord.o \
   core/plot_scatter.o \
   core/plot_split.o \
+  core/plot_table.o \
   core/plot_tree.o \
   core/plsda.o \
   core/power.o \

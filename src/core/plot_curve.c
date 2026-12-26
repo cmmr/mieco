@@ -1334,6 +1334,15 @@ static void make_occupancy_curve (const mi_node *x, pl_ctx_t *k, fig_chart_t *c)
 //======================================================
 static double minus_log (double p) { return -log10(fmax(p, 1e-16)); }
 
+MI_NORET void pl_rmt_nothing (const mi_node *x) {   // rmt_nothing()
+  int     n = pl_height(x), lo = 0;
+  double *thr = pl_numbers(x, "threshold", NULL, n), *nodes = pl_numbers(x, "n_nodes", NULL, n);
+  for (int i = 1; i < n; i++) if (thr[i] < thr[lo]) lo = i;
+  if (!n) mi_input_error("x", NULL, "There is nothing to plot: the scan has no cutoffs.");
+  mi_input_error("x", NULL, "There is nothing to plot: No cutoff left 11 or more features with an association that strong, too few to test (the lowest, %s, left %d). Scan again with lower `thresholds`, or with more features.",
+                 plain_number(thr[lo]), (int) nodes[lo]);
+}
+
 static void make_rmt (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {   // rmt_plot_curve()
   int          n = pl_height(x), m = 0, at = -1;
   double      *thr = pl_numbers(x, "threshold", NULL, n), *pp = pl_numbers(x, "p_poisson", NULL, n), *pg = pl_numbers(x, "p_goe", NULL, n), *nodes = pl_numbers(x, "n_nodes", NULL, n), *edges = pl_numbers(x, "n_edges", NULL, n);
@@ -1341,13 +1350,7 @@ static void make_rmt (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {   // rmt_
   const char **cols = fig_palette(2);
   static const char *const LABS[] = { "Poisson", "GOE" };
   for (int i = 0; i < n; i++) if (!mi_isnan(pp[i])) { v[m] = thr[i]; a[m] = minus_log(pp[i]); b[m++] = minus_log(pg[i]); }
-  if (!m) {
-    int lo = 0;
-    for (int i = 1; i < n; i++) if (thr[i] < thr[lo]) lo = i;
-    if (!n) mi_input_error("x", NULL, "There is nothing to plot: the scan has no cutoffs.");
-    mi_input_error("x", NULL, "There is nothing to plot: No cutoff left 11 or more features with an association that strong, too few to test (the lowest, %s, left %d). Scan again with lower `thresholds`, or with more features.",
-                   plain_number(thr[lo]), (int) nodes[lo]);
-  }
+  if (!m) pl_rmt_nothing(x);
   for (int i = n - 1; i >= 0; i--) if (thr[i] == cut) at = i;
   double line = minus_log(alpha);
   c->ylim[0] = 0;

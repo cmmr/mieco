@@ -563,7 +563,7 @@ static mi_node *draw_diablo (const mi_node *x, const char *type, const mi_node *
   if (axes) {
     int bad = !mi_is_numeric(axes) || axes->n != 2;
     for (int j = 0; j < 2 && !bad; j++) { ax[j] = mi_doubles(axes)[j]; bad = !(ax[j] >= 1 && ax[j] <= K && ax[j] == floor(ax[j])); }
-    if (bad && !pairs && K > 1) mi_input_error("axes", NULL, "`axes` must be two component numbers from 1 to %d.", K);
+    if (bad && !pairs && K > 1 && strcmp(type, "bar") != 0) mi_input_error("axes", NULL, "`axes` must be two component numbers from 1 to %d.", K);
   }
 
   if (scatter) {
@@ -643,6 +643,69 @@ static mi_node *draw_diablo (const mi_node *x, const char *type, const mi_node *
     if (title) fig_grid_text(&g, 3, 0, 0.5, 0.5, mi_text("%s: component %d", title, (int) a), t);
     if (has) outer_legend(&g, &l);
     return fig_figure(&g.d, title, panel, n * n, &g.page);
+  }
+
+  if (strcmp(type, "bar") == 0) {   // The features that component `axis` selects, by their weights.
+    static const double OMA[4] = { 0, 0, 2, 0 }, MAR[4] = { 3, 7, 2, 1 };
+    if (one && (!mi_one_number(one, &a) || !(a >= 1 && a <= K && a == floor(a)))) mi_input_error("axis", NULL, "`axis` must be a component number from 1 to %d.", K);
+    const char  **pal = pl_colors(user, G);
+    fig_chart_t  *c   = (fig_chart_t *) mi_alloc((size_t) n, sizeof(fig_chart_t));
+    pl_ctx_t      k;
+    int           nr, nc;
+    fig_legend_t  l;
+    fig_grid_t    g;
+    ga.col = NULL;
+    for (int j = FIG_SUB; j < FIG_N_TEXTS; j++) { ga.has[j] = 1; ga.text[j] = NULL; }
+    memset(&k, 0, sizeof(k));
+    k.a = &ga;
+    k.d = &d;
+    for (int j = 0; j < n; j++) {
+      const mi_node *s = sc->v.list[use[j]], *all = pl_need(pl_attr(s, "selected"), "selected", 2), *sel = (int) all->n >= a ? all->v.list[(int) a - 1] : NULL;
+      pl_matrix_t    w, gm;
+      if (!sel || !pl_matrix(pl_attr(s, "weights"), &w) || w.p < a || !pl_matrix(pl_attr(s, "group_means"), &gm)) mi_input_error("x", NULL, "`x` has lost the weights of its components: plot the result as returned.");
+      int            m = (int) sel->n;
+      const char   **id = mi_labels(sel), **names = pl_words(m), **color = pl_words(m);
+      double        *v = pl_doubles((size_t) m);
+      for (int i = 0; i < m; i++) {   // (The first at the top.)
+        int    r  = m - 1 - i, at = sel->type == MI_T_STRING ? w.rows ? pl_find(w.rows, w.n, id[r]) : -1 : mi_int_of(sel, (size_t) r) - 1, q = gm.rows ? pl_find(gm.rows, gm.n, id[r]) : -1, top = -1;
+        for (int h = 0; q >= 0 && h < gm.p && h < G; h++) if (!mi_isnan(gm.x[q + (size_t) h * gm.n]) && (top < 0 || gm.x[q + (size_t) h * gm.n] > gm.x[q + (size_t) top * gm.n])) top = h;
+        v[i]     = at >= 0 && at < w.n ? w.x[at + (size_t) (a - 1) * w.n] : MI_NA_REAL;
+        names[i] = id[r];
+        color[i] = top >= 0 ? pal[top] : NULL;
+      }
+      pl_bars_t b;
+      memset(&b, 0, sizeof(b));
+      b.v       = v;
+      b.n       = 1;
+      b.K       = m;
+      b.names   = names;
+      b.color   = color;
+      b.n_color = m;
+      b.horiz   = b.fitted = b.las = 1;
+      b.size    = 0.7;
+      fig_chart_new(&c[j]);
+      pl_bars(&k, &c[j], &b);
+      c[j].las            = 1;
+      c[j].centered       = 1;
+      c[j].text[FIG_MAIN] = said[j];
+    }
+    mi_node  **panel = (mi_node **) mi_alloc((size_t) n, sizeof(mi_node *));
+    fig_grid_shape(n, &nr, &nc);
+    fig_open(&d, 1);
+    fig_grid(&g, &d, nr, nc, OMA, MAR);
+    int has = page_legend(&g, side, lev->v.s, G, pal, SQUARE, &l);
+    if (has) { if (l.right) g.omi[3] += l.w + 0.1; else g.omi[0] += l.h; }
+    for (int j = 0; j < n; j++) {
+      fig_t  f;
+      double cell[4];
+      fig_grid_cell(&g, j, &f, cell);
+      fig_chart_draw(&f, &c[j], &ga);
+      panel[j] = fig_panel(&f, said[j], cell);
+    }
+    fig_type_t t = { 1.1, 2, d.fg };
+    if (title) fig_grid_text(&g, 3, 0, 0.5, 0.5, mi_text("%s: component %d", title, (int) a), t);
+    if (has) outer_legend(&g, &l);
+    return fig_figure(&g.d, title, panel, n, &g.page);
   }
 
   // The features' correlations with their block's components.
@@ -773,7 +836,7 @@ const pl_plot_t PLOTS_FITTED[] = {
   { "envfit",      "envfit",                   make_envfit,  NULL },
   { "ord_surface", "contour",                  make_surface, NULL },
   { "dbmem",       "map",                      NULL,         draw_map },
-  { "diablo",      "scatter diablo variables", NULL,         draw_diablo },
+  { "diablo",      "scatter diablo variables bar", NULL,         draw_diablo },
   { "frequency",   "frequency",                NULL,         draw_frequency },
   { NULL, NULL, NULL, NULL }
 };

@@ -65,6 +65,15 @@ def others():
     yield "boxes", mieco.alpha_wilcoxon(div, "arm", META, split="site").plot(width=9, height=4)
     yield "changes", mieco.first_differences(mieco.shannon(X), states="day", subjects="who", data=VISITS).plot()
     yield "ratio", mieco.log_ratio(X, [1, 2, 3], [4, 5]).plot(groups="site", data=META)
+    # Bars and histograms.
+    dm = mieco.bray(X)
+    yield "permutations", mieco.permanova(dm, "site", META, permutations=99).plot()
+    yield "centroids", mieco.permdisp(dm, "site", META, permutations=9).plot("bar", col=["red", "gold", "teal"], names_arg=["one", "two", "three"][: len(set(META["site"]))])
+    yield "levels' groups", mieco.mrpp(dm, "arm", META, permutations=99, split="site").plot("bar", width=9, height=4)
+    yield "scores", mieco.decontam(X, neg=np.arange(N) < 5).plot("histogram")
+    yield "importance", mieco.random_forest(X, "site", META, n_trees=20).plot("bar", n_features=5)
+    yield "indicators", mieco.indicator_species(X, "arm", META, permutations=9).plot("bar")
+    yield "ratios", mieco.stochasticity_ratio(X, "arm", META, n_draws=5).plot("bar")
 
 
 FIGURES = dict(figures())
@@ -110,7 +119,7 @@ def test_a_figure_is_a_plain_node_and_its_svg(name, tmp_path):
     assert fig.node.classes == ["mieco_figure"]
     marks = fig.marks + [m for p in fig.panels for m in p["marks"]]
     assert {p["log"] for p in fig.panels} <= {"", "x", "y", "xy"}
-    kinds = {"points", "lines", "polygon", "rect", "segments", "text", "axis", "frame"}
+    kinds = {"points", "lines", "polygon", "rect", "segments", "text", "axis", "frame", "image"}
     assert {m["type"] for m in marks} <= kinds
     root, texts, points = svg_marks(fig)
     if name in FIGURES:
@@ -219,6 +228,6 @@ def test_arguments_that_are_wrong():
         ord.plot(log="x")
     assert e.value.arg == "log"
     with pytest.raises(mieco.NotNativeError):
-        mieco.permanova(mieco.bray(X), "site", META, permutations=9).plot()  # (Only R draws this one yet.)
+        mieco.nodf(X).plot()  # (Only R draws this one yet.)
     with pytest.raises(mieco.InputError, match="inches"):
         ord.plot(width=0)

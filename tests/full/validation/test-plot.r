@@ -436,7 +436,7 @@ source('../figure_parts.r', local = TRUE)
   # A `type` that is no plot's name reaches the drawing function: one with
   # several plots names its own; one with a single plot has no `type`, and
   # passes it on with its other graphical arguments.
-  expect_true(invisibly(res$permanova, type = 'groups2'))
+  expect_error(plot(res$permanova, type = 'groups2'), '`type` of a plot_null() can be "n"', fixed = TRUE, class = 'mieco_input_error')
   expect_error(plot(res$mrpp, type = 'fit'), '`type` must be "bar" or "null"')
   expect_error(plot(res$protest, type = 'fit'), '`type` must be "scatter" or "null"')
   # The plots of each result, and their functions.

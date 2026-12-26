@@ -55,6 +55,8 @@ stream_marks <- function (x) {
 # vertex, or the other way round, is the same mark; a segment from its left end.
 whole_path <- function (path, style, at) {
   ops <- path[!path %in% c('S', 'f', 'B', 'h')]
+  # (A rectangle from its lower left corner.)
+  if (identical(ops, 're')) for (k in 1:2) if (at[[k + 2L]] < 0) { at[[k]] <- at[[k]] + at[[k + 2L]]; at[[k + 2L]] <- -at[[k + 2L]] }
   shut <- 'h' %in% path || 'f' %in% path
   if (all(ops %in% c('m', 'l')) && sum(ops == 'm') == 1L && (shut || length(ops) == 2L)) {
     xy <- matrix(at, 2L)
@@ -72,6 +74,8 @@ whole_path <- function (path, style, at) {
 # The largest distance, in points, between the marks of two plots, mark by mark in
 # the order drawn; NA, with why as an attribute, when they are not the same ones.
 marks_differ <- function (a, b) {
+  flat <- function (m) lapply(m, function (p) if (startsWith(p$what, 're ')) whole_path(strsplit(p$what, ' ', fixed = TRUE)[[1L]], p$style, p$at) else p)
+  a <- flat(a); b <- flat(b)
   why <- function (...) structure(NA_real_, why = paste0(...))
   what <- function (m) vapply(m, `[[`, '', 'what')
   if (length(a) != length(b) || !identical(what(a), what(b))) {

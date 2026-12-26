@@ -4573,6 +4573,12 @@ static void test_charts (void) {
     { "alpha_kruskal",             "ALPHA GROUPS",       "box", "p_max",  1,   7, 7,   290, 5571.2457315974516 },
     { "alpha_kruskal",             "ALPHA GROUPS",       "box", "metric", 3,   3, 4,   290, 3690.3583100806977 },
     { "alpha_kruskal",             "ALPHA GROUPS SPLIT", "box", "p_max",  1,   9, 5,   536, 9890.6616784891048 },
+    { "permdisp",                  "DIST GROUPS",        "bar",       "las", 0,     7, 7,   85, 549.26067813643726 },
+    { "permdisp",                  "DIST GROUPS",        "null",      "breaks", 7,  7, 5,   127, 23587.38703811396 },
+    { "mrpp",                      "DIST GROUPS SPLIT",  "bar",       "las", 1,     9, 5,   212, 1258.8707953822916 },
+    { "mrpp",                      "DIST GROUPS SPLIT",  "null",      "las", 1,     9, 5,   257, 21053.551867439757 },
+    { "indicator_species",         "GROUPS",             "bar",       "n_features", 5, 7, 7, 82, 349.33000000000004 },
+    { "stochasticity_ratio",       "GROUPS",             "bar",       "las", 1,     5, 5,   89, 479.20775794073813 },
     { NULL, NULL, NULL, NULL, 0, 0, 0, 0, 0 }
   };
   double   x[24 * 9], ph[24];
@@ -4593,7 +4599,14 @@ static void test_charts (void) {
                           strstr(CHARTS[c].use, "NOLOG") ? mi_node_logical(pool, 0) : NULL, strstr(CHARTS[c].use, "SPLIT") ? split : NULL };
     mi_node *call = mi_node_new(pool, MI_T_LIST, 5), *args = mi_node_new(pool, MI_T_LIST, 4), *user = mi_node_new(pool, MI_T_LIST, 1), *device = mi_node_new(pool, MI_T_LIST, 2), *res = NULL, *fig = NULL, *svg = NULL;
     size_t   m = 0;
-    for (int k = 0; k < 5; k++) if (value[k]) mi_node_set(pool, call, m++, k ? NAMES[k] : strstr(CHARTS[c].use, "ALPHA") ? "x" : "counts", value[k]);
+    int      dist = strstr(CHARTS[c].use, "DIST") != NULL;
+    if (dist) {   // (Of distances: Bray-Curtis dissimilarities.)
+      mi_node *of = mi_node_new(pool, MI_T_LIST, 1), *dm = NULL;
+      mi_node_set(pool, of, 0, "counts", value[0]);
+      CHECK(mieco_call("bray", of, pool, &dm) == MIECO_OK);
+      value[0] = dm;
+    }
+    for (int k = 0; k < 5; k++) if (value[k]) mi_node_set(pool, call, m++, k ? NAMES[k] : dist ? "dm" : strstr(CHARTS[c].use, "ALPHA") ? "x" : "counts", value[k]);
     mi_node *given = mi_node_new(pool, MI_T_LIST, m);
     for (size_t k = 0; k < m; k++) mi_node_set(pool, given, k, mi_node_attr(call, "names")->v.s[k], call->v.list[k]);
     CHECK(mieco_call(CHARTS[c].fn, given, pool, &res) == MIECO_OK);

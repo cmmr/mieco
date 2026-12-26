@@ -610,45 +610,6 @@ has_parts_mieco_stochasticity_ratio <- function (x, part) {
 NULL
 
 
-# Draws a stochasticity_ratio() result (?stochasticity_ratio_plots).
-# (Of a split result without `groups`: a bar, or a box, per level,
-# plot_split_merged().)
-split_merge_mieco_stochasticity_ratio <- function (x, type) {
-  fits <- attr(x, 'fits', exact = TRUE)
-  if (!all(is.na(x$group))) return (NULL)
-  # (Bars; the core has the boxes.)
-  function (nms) split_with_rows(fits[[1L]], split_merge_rows(lapply(fits, function (f) as.data.frame(f)), nms))
-}
-
 plot_mieco_stochasticity_ratio <- function (
     x, type = c('bar', 'box'), index = c('nst', 'mst', 'st'), col = 'grey70',
-    p_max = 0.05, ... ) {
-
-  type  <- match.arg(type)
-  index <- match.arg(index)
-  args  <- list(...)
-  if (!is.numeric(p_max) || length(p_max) != 1 || is.na(p_max) || p_max < 0 || p_max > 1)
-    stop_input('`p_max` must be a number from 0 to 1.', arg = 'p_max')
-  if (!all(c('group', 'st', 'nst', 'mst') %in% names(x)))
-    stop_input('`x` must be a stochasticity_ratio() result.', arg = 'x')
-
-  nm   <- c(nst = 'NST', mst = 'MST', st = 'ST')[[index]]
-  full <- c(nst = 'Normalized stochasticity ratio', mst = 'Modified stochasticity ratio',
-            st = 'Stochasticity ratio')[[index]]
-  grp  <- if (all(is.na(x$group))) 'All samples' else as.character(x$group)
-  main <- plot_title(x, 'Stochasticity Ratios')
-  cap  <- paste0(sr_method_line(x), if (index != 'st') '; dashed line: 0.5')
-
-  v <- x[[index]]
-  b <- panel_bars(stats::setNames(v, grp))
-  mp <- plot_do(
-    graphics::barplot, c(list(b$values), args),
-    c(list(col = col, border = NA, las = 1,
-           ylim = c(0, max(1, v, na.rm = TRUE)),
-           ylab = full, main = main, caption = cap,
-           names.arg = names(b$values), axisnames = FALSE), if (!is.null(b$xlim)) list(xlim = b$xlim)),
-    xcat = b$xcat )
-  if (is.null(b$xcat) && plot_x_axis(args)) plot_axis(1, at = mp, labels = grp, tick = FALSE)
-  if (index != 'st') graphics::abline(h = 0.5, lty = 2, col = PLOT_MUTED)
-  invisible(x)
-}
+    p_max = 0.05, ... ) drawn_by_core()

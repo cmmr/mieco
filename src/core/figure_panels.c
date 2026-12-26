@@ -92,6 +92,7 @@ static void draw_reason (fig_t *f, const fig_args_t *a, const char *why) {
   b.frame  = 0;
   memcpy(f->log, f->facet->log, sizeof(f->log));
   for (int k = 0; k < 2; k++) if (!(k ? f->facet->ylim : f->facet->xlim)) f->log[k] = 0;
+  if (f->facet->exact) f->pad[1] = 0;
   fig_frame(f, &b, text, f->facet->xlim, f->facet->ylim, f->facet->xlim ? f->facet->xcat : NULL, f->facet->ylim ? f->facet->ycat : NULL, 0, 0, &fr);
   fig_window(f, f->facet->xlim ? f->facet->xlim : ANY, f->facet->ylim ? f->facet->ylim : ANY, NAN);
   fig_axes(f, &b, &fr);
@@ -210,13 +211,7 @@ mi_node *fig_panels (fig_dev_t *d, const fig_args_t *args, const fig_levels_t *l
         if (most) {
           fig_legend_t was = *most;   // (On the side asked for: a cell may have had no room for it there.)
           has_legend = fig_legend_layout(&page, was.asked_right, was.labels, was.n, was.title, was.size, was.dash != NULL, &legend);
-          legend.color      = was.color;
-          legend.shape      = was.shape;
-          legend.n_shape    = was.n_shape;
-          legend.dash       = was.dash;
-          legend.width      = was.width;
-          legend.fill       = was.fill;
-          legend.point_size = was.point_size;
+          fig_legend_keys(&legend, &was);
           if (legend.right) cell_w = (page_w - legend.w) / nc;
           else              cell_h = (page_h - HEAD - legend.h) / nr;
         }
@@ -242,11 +237,11 @@ mi_node *fig_panels (fig_dev_t *d, const fig_args_t *args, const fig_levels_t *l
     int          one_x, one_y, shows_p = 0;
     const char  *xlab = COMMON(seen, n, seen_xlab, &one_x), *ylab = COMMON(seen, n, seen_ylab, &one_y);
     const char  *main = NULL, *sub = own.has[FIG_SUB] ? own.text[FIG_SUB] : COMMON(seen, n, seen_about, &one), *cap;
-    const char **caps = (const char **) mi_alloc(2 * (size_t) n + 3, sizeof(char *));
+    const char **caps = (const char **) mi_alloc(3 * (size_t) n + 3, sizeof(char *));
     int          n_caps = 0;
     for (int k = n - 1; k >= 0; k--) if (seen[k].seen) { main = seen[k].facet.seen_main; shows_p |= seen[k].facet.seen_p; }
     main = own.has[FIG_MAIN] ? own.text[FIG_MAIN] : lv->by ? mi_text("%s, Split by %s", main ? main : "", lv->by) : mi_text("%s, Split", main ? main : "");
-    for (int k = 0; k < n; k++) if (seen[k].seen) { caps[n_caps++] = seen[k].facet.seen_note; caps[n_caps++] = seen[k].facet.seen_caption; }
+    for (int k = 0; k < n; k++) if (seen[k].seen) { caps[n_caps++] = seen[k].facet.seen_note; caps[n_caps++] = seen[k].facet.seen_caption; caps[n_caps++] = seen[k].facet.seen_after; }
     caps[n_caps++] = shows_p ? lv->p_note : NULL;
     caps[n_caps++] = n > 1 ? lv->note : NULL;
     caps[n_caps++] = left_out(lv, n);
@@ -280,7 +275,9 @@ mi_node *fig_panels (fig_dev_t *d, const fig_args_t *args, const fig_levels_t *l
     // Plot regions of one size on a grid, each with the margins its text
     // needs. With a shared axis, only the panels at its edge have tick labels:
     // those of the first column, and those with none below them.
-    int    tidy_x = lv->share_x && one_x, tidy_y = lv->share_y && one_y;
+    int    names = 0;
+    for (int k = 0; k < n; k++) names |= seen[k].seen && seen[k].facet.seen_names;
+    int    tidy_x = lv->share_x && one_x && !names, tidy_y = lv->share_y && one_y;
     double lefts = tidy_y ? mai[1] + (nc - 1) * BARE : nc * mai[1], feet = tidy_x ? mai[0] + (nr - 1) * BARE : nr * mai[0];
     double pw = (x_hi - x_lo - lefts - nc * mai[3]) / nc, ph = (y_hi - y_lo - feet - nr * mai[2]) / nr;
     if (pw < 0.25 || ph < 0.25) {
@@ -336,6 +333,7 @@ mi_node *fig_panels (fig_dev_t *d, const fig_args_t *args, const fig_levels_t *l
         memcpy(p.log, seen[j].facet.log, sizeof(p.log));
         p.xcat = seen[j].facet.xcat;
         p.ycat = seen[j].facet.ycat;
+        p.exact = seen[j].facet.exact;
         break;
       }
       fig_new(&f, d, cell[2] - cell[0], cell[3] - cell[1], cex);

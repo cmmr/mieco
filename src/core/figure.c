@@ -326,8 +326,13 @@ double *fig_log_ticks (double lo, double hi, int n, int *n_out) {
 }
 
 double *fig_axis_ticks (const fig_t *f, int axis, int *n_out) {
-  const double *u = f->usr + 2 * axis;
-  return (f->log[axis] ? fig_log_ticks : fig_ticks)(u[0], u[1], f->d->n_ticks[axis], n_out);
+  const double *u  = f->usr + 2 * axis;
+  double       *at = (f->log[axis] ? fig_log_ticks : fig_ticks)(u[0], u[1], f->d->n_ticks[axis], n_out);
+  int           m  = 0;
+  if (!f->whole || axis != 1) return at;
+  for (int k = 0; k < *n_out; k++) if (fabs(at[k] - rint(at[k])) < 1e-9) at[m++] = at[k];
+  *n_out = m;
+  return at;
 }
 
 

@@ -302,16 +302,6 @@ rmt_untested <- function (x) {
     x$n_nodes[[lo]], ')' )
 }
 
-# The error of a plot of a scan that tested no cutoff.
-rmt_nothing <- function (x) {
-  thr <- x$threshold
-  stop_input(
-    'There is nothing to plot: ',
-    if (length(thr)) paste0(rmt_untested(x), '. Scan again with lower `thresholds`, ',
-                            'or with more features.')
-    else 'the scan has no cutoffs.', arg = 'x' )
-}
-
 
 # The cutoff of assoc_network(threshold = 'rmt'): the scan, and its cutoff,
 # or an error when it has none.
@@ -394,45 +384,4 @@ NULL
 
 
 # Draws an assoc_rmt() result (see ?assoc_rmt_plots).
-plot_mieco_assoc_rmt <- function (x, type = c('curve', 'histogram'), ...) {
-  rmt_plot_spacings(x, ...)
-  invisible(x)
-}
-
-
-rmt_plot_spacings <- function (x, ...) {
-
-  args <- list(...)
-  s    <- attr(x, 'spacings', exact = TRUE)
-  at   <- attr(x, 'spacings_threshold', exact = TRUE)
-  if (!length(s)) rmt_nothing(x)
-
-  i    <- match(at, x$threshold)
-  wd   <- if (length(s) >= 400L) 0.1 else if (length(s) >= 100L) 0.2 else 0.25
-  top  <- max(4, ceiling(max(s) / wd) * wd)
-  brk  <- plot_arg(args, 'breaks', seq(0, top, by = wd))
-  args <- plot_drop(args, 'breaks')
-  h    <- graphics::hist(s, breaks = brk, plot = FALSE)
-  grid <- seq(0, top, length.out = 201)
-  cols <- plot_palette(2L)
-
-  plot_do(
-    graphics::hist, c(list(s, breaks = brk), args),
-    list(
-      freq = FALSE, col = 'grey85', border = 'grey45', las = 1,
-      ylim = c(0, max(1, h$density)),
-      xlab = 'Unfolded eigenvalue spacing', ylab = 'Density',
-      main = plot_title(x, 'RMT Threshold'),
-      sub  = sprintf(
-        'Cutoff %s: Poisson p = %s, GOE p = %s', format(at),
-        plot_p(x$p_poisson[[i]]), plot_p(x$p_goe[[i]]) ),
-      caption = sprintf(
-        '%d spacings of %d features (%s unfolding)', length(s),
-        as.integer(x$n_nodes[[i]]), attr(x, 'unfold', exact = TRUE)) ),
-    legend = plot_legend_spec(
-      'right', c('Poisson', 'GOE (Wigner)'), col = cols, lty = 1, lwd = 2 ))
-
-  graphics::lines(grid, exp(-grid), col = cols[[1]], lwd = 2)
-  graphics::lines(grid, pi * grid / 2 * exp(-pi * grid^2 / 4), col = cols[[2]], lwd = 2)
-  invisible(NULL)
-}
+plot_mieco_assoc_rmt <- function (x, type = c('curve', 'histogram'), ...) drawn_by_core()

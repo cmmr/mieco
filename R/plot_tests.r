@@ -114,74 +114,21 @@ NULL
 
 # Draws a test whose only plot is "null" (permanova(), anosim(), mantel(),
 # moran_i(), dist_test()).
-plot_mieco_test <- function (x, ...) {
-  test_plot_null(x, ...)
-}
+plot_mieco_test <- function (x, ...) drawn_by_core()
 
 
 # Draws an mrpp() result: plot_bar() or plot_null().
-plot_mieco_mrpp <- function (x, type = c('bar', 'null'), ...) {
-
-  type <- test_plot_type(type, c('bar', 'null'))
-  if (type == 'null') return (test_plot_null(x, ...))
-
-  d    <- x$class_delta
-  exp_ <- x$expected_delta
-  obs  <- x$statistic[[1]]
-  top  <- max(d, exp_, obs, na.rm = TRUE)
-
-  b <- panel_bars(d)
-  plot_do(
-    graphics::barplot, c(list(b$values), list(...)),
-    list(
-      main = test_title(x), sub = test_subtitle(x),
-      ylab = 'Mean within-group distance', col = 'grey85',
-      xlim = b$xlim, ylim = c(0, 1.5 * top), las = 1 ), xcat = b$xcat,
-    legend = plot_legend_spec(
-      'right', c('Observed delta', 'Expected delta'),
-      col = c(PLOT_HIGHLIGHT, 'black'), lty = c(1, 2), lwd = 2 ))
-
-  graphics::abline(h = obs, col = PLOT_HIGHLIGHT, lwd = 2)
-  graphics::abline(h = exp_, lty = 2, lwd = 2)
-
-  invisible(x)
-}
+plot_mieco_mrpp <- function (x, type = c('bar', 'null'), ...) drawn_by_core()
 
 
 # Draws a permdisp() result: plot_bar() or plot_null().
-plot_mieco_permdisp <- function (x, type = c('bar', 'null'), ...) {
-
-  type <- test_plot_type(type, c('bar', 'null'))
-  if (type == 'null') return (test_plot_null(x, ...))
-
-  d <- x$dispersions
-
-  b <- panel_bars(d)
-  plot_do(
-    graphics::barplot, c(list(b$values), list(...)), xcat = b$xcat,
-    list(
-      main = test_title(x), sub = test_subtitle(x),
-      ylab = sprintf('Mean distance to group %s', if (identical(x$type, 'median')) 'median' else 'centroid'),
-      col = 'grey85', xlim = b$xlim, ylim = c(0, 1.1 * max(d, na.rm = TRUE)), las = 1 ))
-
-  invisible(x)
-}
+plot_mieco_permdisp <- function (x, type = c('bar', 'null'), ...) drawn_by_core()
 
 
 plot_mieco_procrustes_test <- function (
     x, type = c('scatter', 'null'), groups = NULL, data = NULL, axes = c(1, 2),
     target = TRUE, legend = 'right', col = NULL, pch = NULL, ellipses = 'none',
-    conf_level = 0.95, hulls = FALSE, spiders = FALSE, fill = 0, ... ) {
-
-  do.call(test_plot_null, c(list(x), null_plot_args(col, axes), list(...)))
-}
-
-
-# hist()'s own `col` and `axes`, for plot_null() of a result whose drawing
-# function has arguments of those names for its other plot.
-null_plot_args <- function (col, axes) {
-  c(if (!is.null(col)) list(col = col), if (is.logical(axes)) list(axes = axes))
-}
+    conf_level = 0.95, hulls = FALSE, spiders = FALSE, fill = 0, ... ) drawn_by_core()
 
 
 # Checks `type` against `choices`; returns it.
@@ -198,79 +145,6 @@ test_plot_type <- function (type, choices) {
 test_title <- function (x) {
   kind <- mieco_kind(x)
   plot_title(x, if (length(kind)) kind[[1]] else 'Permutation test')
-}
-
-
-# "F = 533, p = 0.005, z = 551", as print_mieco_test() gives it.
-test_subtitle <- function (x) {
-  s <- sprintf('%s = %s', names(x$statistic), plot_num(x$statistic))
-  p <- x$p_adjusted %||% x$p_value  # a level of a split, adjusted over the levels
-  if (isTRUE(x$n_perm > 0) || !is.na(p)) {
-    panel_shows_p()
-    pv <- plot_p(p)
-    s  <- sprintf('%s, p %s', s, if (startsWith(pv, '<')) pv else paste('=', pv))
-  }
-  if (isTRUE(x$n_perm > 0) && !is.na(x$z))
-    s <- sprintf('%s, z = %s', s, plot_num(x$z))
-  s
-}
-
-
-# A histogram of the permuted statistics, with a line at the observed one.
-test_plot_null <- function (x, ...) {
-
-  stat <- x$statistic
-  nm   <- names(stat)
-  perm <- attr(x, paste0(tolower(nm), '_perm'), exact = TRUE)
-  perm <- perm[is.finite(perm)]
-
-  if (length(perm) == 0)
-    stop_input(
-      'There are no permutations to plot: run the test with `permutations` ',
-      'above 0.' )
-
-  obs  <- stat[[1]]
-  args <- list(...)
-
-  # The x axis spans the histogram's breaks, and the observed statistic.
-  brk  <- graphics::hist(perm, breaks = plot_arg(args, 'breaks', 'Sturges'), plot = FALSE)$breaks
-
-  # What the line is goes in the caption: beside the line, over the plot,
-  # it would meet the subtitle.
-  line <- if (is.finite(obs)) 'red line: observed'
-  own  <- plot_in_panel() && PANEL$now$pass != 'plain'
-
-  plot_do(
-    graphics::hist, c(list(perm), args),
-    list(
-      main = test_title(x), sub = test_subtitle(x),
-      xlab = nm,
-      caption = plot_join_notes(c(sprintf('%d permutations, %s', x$n_perm, x$permutation), if (!own) line)),
-      xlim = range(brk, if (is.finite(obs)) obs),
-      col = 'grey85', border = 'grey45', las = 1 ))
-
-  if (is.finite(obs)) {
-    graphics::abline(v = obs, col = PLOT_HIGHLIGHT, lwd = 2)
-    if (own) panel_note(line)
-  }
-
-  invisible(x)
-}
-
-
-# The bars `v` (named) of a plot. In a panel of a split result's figure, with
-# a place for the bars of every panel, and their names as plot_frame()'s
-# categories. Returns list(values, xcat, xlim).
-# (A matrix has a bar per column, of the parts in its rows.)
-panel_bars <- function (v) {
-  if (!plot_in_panel()) return (list(values = v))
-  panel_exact()
-  own <- if (is.matrix(v)) colnames(v) else names(v)
-  lev <- panel_places(own)
-  at  <- 0.7 + 1.2 * (seq_along(lev) - 1)  # barplot()'s
-  v   <- if (is.matrix(v)) v[, match(lev, own), drop = FALSE] else stats::setNames(unname(v[lev]), lev)
-  if (is.matrix(v)) { v[is.na(v)] <- 0; colnames(v) <- lev }
-  list(values = v, xcat = list(at = at, labels = lev, tick = FALSE), xlim = c(0.2, 1.2 * length(lev)))
 }
 
 

@@ -734,14 +734,6 @@ plot_top_text <- function (main, sub, width, args = list()) {
 }
 
 
-# Draws plot_top_text()'s title and subtitle, starting `gap` inches above
-# the plot region.
-plot_draw_top <- function (top, gap = 0.1) {
-  plot_draw_heads(top$main, top$sub, top$tm, top$ts, plot_region()[[4]] + gap)
-  invisible()
-}
-
-
 # Draws the titles and category labels of `frame` (from plot_frame()),
 # once the plot is drawn.
 plot_annotate <- function (frame) {

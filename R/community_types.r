@@ -286,60 +286,7 @@ NULL
 
 
 # Draws a community types result (see ?types_plots).
-plot_mieco_types <- function (x, type = c('bar', 'curve', 'box'), n_features = 10, ...) {
-
-  type <- match.arg(type)
-  args <- list(...)
-  reg  <- community_types_row(x)
-  main <- plot_title(x, if (!is.null(reg)) reg$name else 'Community types')
-
-  prof <- attr(x, 'profiles', exact = TRUE)
-  if (is.null(prof))
-    stop_input(
-      'This result has no profiles: give enterotype() a count table, ',
-      'or `counts` along with distances.' )
-
-  n_features <- plot_count(n_features, 'n_features')
-  if (n_features < 1) stop_input('`n_features` must be at least 1.', arg = 'n_features')
-  if (is.null(colnames(prof))) colnames(prof) <- as.character(seq_len(ncol(prof)))
-
-  top  <- apply(prof, 2L, max)
-  keep <- utils::head(order(-top, seq_along(top)), min(n_features, ncol(prof)))
-  bars <- prof[, keep, drop = FALSE]
-  rest <- 1 - rowSums(bars)
-  if (any(rest > 1e-12)) bars <- cbind(bars, Other = pmax(rest, 0))
-
-  types <- attr(x, 'types', exact = TRUE)
-  sizes <- if (is.data.frame(types)) types$n_samples else as.vector(table(x$type))
-  lab   <- sprintf('%s\n(n = %d)', rownames(prof), sizes)
-  cex_n <- if (nrow(prof) > 8) 0.7 else 1
-
-  col <- plot_palette(length(keep))
-  if (ncol(bars) > length(keep)) col <- c(col, 'grey85')
-
-  # Room for the legend in the right margin.
-  leg  <- rev(colnames(bars))
-  lcol <- rev(col)
-  mar  <- graphics::par('mar')
-  w    <- max(graphics::strwidth(leg, units = 'inches', cex = 0.8)) + 0.45
-  lines_w <- w / graphics::par('csi')
-  op <- graphics::par(mar = c(mar[1:3], max(mar[4], lines_w + 1)))
-  on.exit(graphics::par(op), add = TRUE)
-
-  mp <- plot_do(
-    graphics::barplot, c(list(t(bars)), args),
-    list(
-      col = col, names.arg = lab, las = 1, border = NA, cex.names = cex_n,
-      main = main, xlab = 'Type', ylab = 'Mean proportion',
-      ylim = c(0, 1), axisnames = FALSE ))
-  if (plot_x_axis(args)) plot_axis(1, at = mp, labels = lab, tick = FALSE, cex.axis = cex_n)
-
-  graphics::legend(
-    x = graphics::par('usr')[2], y = graphics::par('usr')[4],
-    legend = leg, fill = lcol, border = NA, bty = 'n', cex = 0.8, xpd = NA )
-
-  invisible(x)
-}
+plot_mieco_types <- function (x, type = c('bar', 'curve', 'box'), n_features = 10, ...) drawn_by_core()
 
 
 # `n_types` as given: whole numbers, in order, each once.

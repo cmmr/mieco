@@ -775,33 +775,4 @@ test_details_mieco_mirkat <- function (x, digits) {
 
 
 # Draws a mirkat() result: plot_bar() or plot_null() (?test_plots).
-plot_mieco_mirkat <- function (x, type = c('bar', 'null'), ...) {
-
-  type <- test_plot_type(type, c('bar', 'null'))
-  if (type == 'null') return (test_plot_null(x, ...))
-
-  # (Of a level of a split, the p-values adjusted over the levels.)
-  adj <- !is.null(x$p_adjusted)
-  p   <- if (adj) x$kernels$p_adjusted else x$kernels$p_value
-  all <- if (adj) x$p_adjusted else x$p_value
-  lp  <- -log10(pmax(p, 1e-300))
-  top <- max(c(lp, -log10(0.05), if (!is.na(all)) -log10(max(all, 1e-300))), na.rm = TRUE)
-
-  b <- panel_bars(stats::setNames(lp, x$kernels$metric))
-  plot_do(
-    graphics::barplot, c(list(b$values), list(...)), xcat = b$xcat,
-    list(
-      main = test_title(x), sub = test_subtitle(x),
-      ylab = if (adj) '-log10(adjusted p-value)' else '-log10(p-value)', col = 'grey85',
-      xlim = b$xlim, ylim = c(0, 1.15 * top), las = 1 ),
-    legend = if (nrow(x$kernels) > 1 && !is.na(all)) plot_legend_spec(
-      'right', c('Omnibus p-value', 'p = 0.05'), col = c(PLOT_HIGHLIGHT, 'black'),
-      lty = c(1, 2), lwd = c(2, 1) ))
-
-  graphics::abline(h = -log10(0.05), lty = 2)
-  if (nrow(x$kernels) > 1 && !is.na(all)) {
-    graphics::abline(h = -log10(max(all, 1e-300)), col = PLOT_HIGHLIGHT, lwd = 2)
-  }
-
-  invisible(x)
-}
+plot_mieco_mirkat <- function (x, type = c('bar', 'null'), ...) drawn_by_core()

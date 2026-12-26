@@ -131,6 +131,7 @@ figure.c
 figure_chart.c
 figure_color.c
 figure_frame.c
+figure_image.c
 figure_panels.c
 figure_svg.c
 figure_text.c
@@ -229,6 +230,7 @@ philr.c
 phylo_signal.c
 phylo_structure.c
 plot_alpha.c
+plot_bar.c
 plot_box.c
 plot_curve.c
 plot_da.c
@@ -237,6 +239,7 @@ plot_fitted.c
 plot_ord.c
 plot_scatter.c
 plot_split.c
+plot_table.c
 plot_tree.c
 plsda.c
 power.c

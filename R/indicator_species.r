@@ -706,8 +706,6 @@ plot_mieco_indicator_species <- function (x, type = c('bar', 'heatmap'), n_featu
   # the top down.
   rows <- rows[order(x$combination_id[rows], -abs(x$stat[rows]))]
   kk   <- length(rows)
-  cmbs <- unique(x$combination[rows])
-  bcol <- plot_palette(length(cmbs))[match(x$combination[rows], cmbs)]
 
   sub <- sprintf('%d of %d features', n_rep, nrow(x))
   cap <- sprintf('Alpha = %s', format(alpha))
@@ -722,31 +720,6 @@ plot_mieco_indicator_species <- function (x, type = c('bar', 'heatmap'), n_featu
   graphics::par(mai = mai)
 
   y <- rev(seq_len(kk))   # The first row at the top.
-
-  if (type == 'bar') {
-
-    val  <- x$stat[rows]
-    xlim <- c(min(0, val, na.rm = TRUE), max(0, val, 1e-9, na.rm = TRUE))
-
-    plot_do(
-      graphics::plot.default, c(list(0, 0), list(...)),
-      list(
-        type = 'n', yaxt = 'n', xlim = xlim, ylim = c(0.5, max(kk, 1) + 0.5),
-        main = main, xlab = base::sub('^Indicator species \\((.*)\\)$', '\\1', indsp_label(x)),
-        ylab = '', sub = sub, caption = cap ),
-      legend = if (kk) plot_legend_spec('right', cmbs, fill = plot_palette(length(cmbs))) )
-
-    if (kk) {
-      graphics::rect(0, y - 0.4, val, y + 0.4, col = bcol, border = NA)
-      plot_axis(2, at = y, labels = x$feature[rows], tick = FALSE, las = 1, cex.axis = 0.8)
-    }
-    else {
-      graphics::text(mean(xlim), 1, 'No features found', col = PLOT_MUTED)
-    }
-    graphics::abline(v = 0, col = 'grey70')
-    return (invisible(x))
-  }
-
 
   # Heatmap.
   k  <- length(grp)

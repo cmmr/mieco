@@ -89,11 +89,6 @@ panel_legend <- function (legend) {
   NULL
 }
 
-# That a p-value is shown, which the figure's caption then explains.
-panel_shows_p <- function () {
-  if (plot_in_panel()) panel_see('p', TRUE)
-  invisible()
-}
 
 # The panel's subtitle, as wrapped, with as many lines as any panel's, so
 # that the panels' titles are level.
@@ -105,17 +100,6 @@ panel_sub_lines <- function (sub) {
   if (more) paste(c(sub, rep(' ', more)), collapse = '\n') else sub
 }
 
-panel_places <- function (lev) {
-  if (!plot_in_panel()) return (lev)
-  panel_see('places', lev)
-  if (is.null(PANEL$now$places)) lev else PANEL$now$places
-}
-
-panel_keys <- function (lev) {
-  if (!plot_in_panel()) return (lev)
-  panel_see('keys', lev)
-  if (is.null(PANEL$now$keys)) lev else PANEL$now$keys
-}
 
 # The panel's axes, for those of a panel that has nothing to draw: ticks at
 # given places (`xcat`, `ycat`), or logarithmic.
@@ -124,11 +108,6 @@ panel_axes <- function (xcat, ycat, log) {
   invisible()
 }
 
-
-panel_exact <- function () {
-  if (plot_in_panel()) panel_see('exact', TRUE)
-  invisible()
-}
 
 panel_about <- function (text) {
   if (plot_in_panel() && plot_has_text(text)) panel_see('about', text)
@@ -177,18 +156,8 @@ plot_split <- function (x, type, args, panels = NULL, max_panels = 12L, shared_a
   shared <- panel_shared(shared_axes, split_axes(kind, type))
   attr(shown, 'of') <- NULL
 
-  # Levels of one group each: one figure of them, with a bar (say) per level
-  # rather than a panel with one bar.
-  merge <- mieco_method('split_merge', x)
-  one   <- if (tier == 'panels' && !is.null(merge) && length(shown) > 1L && is.null(shared_axes)) merge(x, type)
-
   if (tier == 'combined')
     do.call(mieco_method('plot_combined', x), c(list(x, type = type, .levels = shown, .of = n), args))
-  else if (!is.null(one)) {
-    # (Bars take less room than panels.)
-    if (missing(max_panels)) shown <- panel_choice(info, panels, SPLIT_MAX_ROWS)
-    plot_split_merged(x, type, one, shown, n, args)
-  }
   else {
     args <- named
     each <- list()
@@ -223,57 +192,9 @@ plot_split <- function (x, type, args, panels = NULL, max_panels = 12L, shared_a
 }
 
 
-# Draws a split result whose levels have one group each as the plot `type` of
-# the plain result of all of them: `one` (split_merge_mieco_<kind>()) is a
-# function of the levels' names that gives it, with the levels as its groups.
-plot_split_merged <- function (x, type, one, shown, of, args) {
-  info <- split_info(x)
-  nms  <- split_names(info)[shown]
-  bad  <- !info$levels$tested[shown]
-  if (all(bad)) stop_input('None of these levels has a result to plot: ', name_list(nms), '.', arg = 'panels')
-  on.exit({ PANEL$now <- PANEL$seen <- NULL })
-  PANEL$now <- list(
-    pass = 'plain', title = split_title('', info), p_note = split_adjust_text(info),
-    note = c(if (any(bad)) paste0(split_untested(info), ': ', name_list(nms[bad])),
-             panel_left_out(info, length(shown), of)) )
-  PANEL$seen <- list()
-  do.call(mieco_method('plot', x), c(list(one(nms), type = type), args))
-}
-
-# The rows of `tables` (each level's, by name; a data frame each, with the row
-# to take first) for the levels `nms`, as one table whose `group` is the
-# level: NA in one without a result.
-split_merge_rows <- function (tables, nms) {
-  out <- do.call(rbind, lapply(nms, function (l) if (is.null(tables[[l]])) tables[[1L]][NA_integer_, ] else tables[[l]][1L, ]))
-  out$group <- nms
-  rownames(out) <- NULL
-  out
-}
-
-# The result `fit` with `rows` as its table.
-split_with_rows <- function (fit, rows) {
-  a <- attributes(fit)
-  a$names     <- names(rows)
-  a$row.names <- seq_len(nrow(rows))
-  attributes(rows) <- a
-  rows
-}
-
-
 # The most levels of a figure with a row for each (fewer where the page is too
 # small).
 SPLIT_MAX_ROWS <- 50L
-
-
-# For a function that draws without making a result (plot_composition()): the
-# panels of the levels of `info`, which draw(i, args) draws. Their axes are
-# shared as `share` says, unless the user does.
-plot_split_panels <- function (info, draw, args, share, panels = NULL, max_panels = 12L, shared_axes = NULL) {
-  shown <- panel_choice(info, panels, max_panels)
-  n     <- attr(shown, 'of')
-  attr(shown, 'of') <- NULL
-  plot_panels(info, shown, n, draw, args, panel_shared(shared_axes, share))
-}
 
 
 # The levels to draw, for the user's `panels` and `max_panels`: their

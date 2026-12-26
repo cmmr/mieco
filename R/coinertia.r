@@ -833,12 +833,4 @@ plot_combined_mieco_coinertia <- function (x, ...) plot_combined_mieco_test(x, .
 plot_mieco_coinertia <- function (
     x, type = c('scatter', 'null'), groups = NULL, data = NULL, axes = c(1, 2),
     target = TRUE, legend = 'right', col = NULL, pch = NULL, ellipses = 'none',
-    conf_level = 0.95, hulls = FALSE, spiders = FALSE, fill = 0, ... ) {
-
-  if (is.null(x$test))
-    stop_input('There is no RV test to plot: run coinertia() with `permutations` above 0.', arg = 'x')
-  test <- x$test
-  test['p_adjusted'] <- list(x$p_adjusted)  # (of a split, over the levels)
-  do.call(test_plot_null, c(list(test), null_plot_args(col, axes), list(...)))
-  invisible(x)
-}
+    conf_level = 0.95, hulls = FALSE, spiders = FALSE, fill = 0, ... ) drawn_by_core()

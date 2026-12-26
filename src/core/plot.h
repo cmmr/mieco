@@ -41,6 +41,8 @@ double         *pl_numbers(const mi_node *df, const char *name, const int *at, i
 double         *pl_maybe(const mi_node *df, const char *name, const int *at, int n);
 const char    **pl_strings(const mi_node *df, const char *name, const int *at, int n);
 int            *pl_flags(const mi_node *df, const char *name, const int *at, int n);
+// The list `x` with the element `name` as well, or in place of its own.
+mi_node        *pl_with(const mi_node *x, const char *name, const mi_node *value);
 // Its rows where the column has this text: how many, their places in *at.
 int             pl_rows(const mi_node *df, const char *name, const char *value, int **at);
 // The different values of `s`, missing ones left out, in the order they come in.
@@ -185,7 +187,7 @@ typedef struct {
   pl_make_t   make;                 // A chart; or else
   pl_draw_t   draw;                 // a figure in a way of its own.
 } pl_plot_t;
-extern const pl_plot_t PLOTS_DA[], PLOTS_SCATTER[], PLOTS_FITTED[], PLOTS_ALPHA[], PLOTS_CURVE[], PLOTS_BOX[];
+extern const pl_plot_t PLOTS_DA[], PLOTS_SCATTER[], PLOTS_FITTED[], PLOTS_ALPHA[], PLOTS_CURVE[], PLOTS_BOX[], PLOTS_BAR[], PLOTS_TABLE[];
 // A figure of one chart, drawn as the one panel of a split result is: `title` is
 // added to the chart's (", Split by site"), and the notes to its caption.
 mi_node        *pl_plain(const fig_chart_t *c, const fig_args_t *a, fig_dev_t *d, const char *title, const char *p_note, const char *note);
@@ -229,6 +231,32 @@ typedef struct { int n; const char **group1, **group2; const double *p; } pl_pai
 typedef struct { const char *title, *label, *sub; double p_max; int letters, points; } pl_box_t;
 int             pl_box(pl_ctx_t *k, fig_chart_t *c, const double *y, const char *const *g, int n, const char *const *lev, int n_lev, const pl_pairs_t *pairs,
                        const pl_box_t *o, const char *const **places, int *n_places);
+// Bars (plot_bar.c): K of them, each of n parts one on another, 1 wide and 0.2 apart;
+// the limits, the axis of names, and the bars. In a panel, a place for the bars of every
+// panel.
+typedef struct {
+  const double      *v;             // n x K
+  int                n, K;
+  const char *const *names;         // Of the bars, or NULL.
+  const char *const *color;         // Of the parts; of the bars, where n is 1. (Recycled; the user's `col` comes first.)
+  int                n_color;
+  const char        *border;        // NULL: none
+  int                fitted;        // Their names as fig_axis_names() has them, `las` across or along; else barplot()'s own.
+  int                las;
+  double             size;          // Of the names; 0: the axis's.
+  int                horiz;
+  int                own_places;    // In a panel, these bars alone, with names or (names NULL) none.
+} pl_bars_t;
+void            pl_bars(pl_ctx_t *k, fig_chart_t *c, const pl_bars_t *b);
+// The features of indicator_species() to draw, grouped by combination: their rows, how
+// many, each one's combination, and those; and the chart's texts.
+int            *pl_indicators(const mi_node *x, const mi_node *args, fig_chart_t *c, int *K, const char ***combination, const char ***set, int *n_set);
+// "Similarity: Ruzicka; ..." of stochasticity_ratio(). A partition of beta diversity by its
+// index: that, its name, its two components' names, and those of their columns; or NULL.
+const char     *pl_similarity(const mi_node *x);
+MI_NORET void   pl_rmt_nothing(const mi_node *x);                // assoc_rmt() without a cutoff that was tested
+const char *const *pl_partition(const char *index);
+const char     *pl_varpart_how(const mi_node *x);                // "db-RDA"
 // The letters of k groups by n pairs that differ (1), don't (0), or have no value
 // (NA): groups that share one don't differ. (call_letters.c)
 const char    **mi_pair_letters(const char *const *g1, const char *const *g2, const int *differs, int n, const char *const *groups, int k);

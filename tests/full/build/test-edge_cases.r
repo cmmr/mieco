@@ -141,7 +141,7 @@ local(envir = fx, {
   expect_identical(test_title(structure(list(), class = 'mieco', .mieco = list(kind = 'permanova'))), 'permanova')
   expect_identical(test_title(structure(list(), class = 'mieco', .mieco = list())), 'Permutation test')
   p0 <- permanova(dm, 'grp', meta, permutations = 0)
-  err(test_plot_null(p0), 'There are no permutations to plot')
+  err(core_figure(p0, 'null'), 'There are no permutations to plot')
   expect_null(print_df_label(structure(data.frame(a = 1), class = c('mieco', 'data.frame'), .mieco = list(kind = 'ancombc'))))
   for (r in list(species_accumulation(counts), species_pool(counts), species_pool_accumulation(counts, permutations = 5)))
     expect_true(length(capture.output(print(r))) > 2)
@@ -284,7 +284,7 @@ local(envir = fx, {
   expect_silent(plot_mieco_shared_features(sf('grp', meta)))
   expect_silent(plot_mieco_shared_features(sf('g3', meta)))
   is_ <- indicator_species(cz, 'grp', meta, permutations = 29, cpus = 1L)
-  err(plot_mieco_indicator_species(is_, n_features = 0), '`n_features` must be at least 1.')
+  err(plot(is_, n_features = 0), '`n_features` must be at least 1.')
   # A clade whose name is longer than its arc gets a code in the key.
   tx <- cbind(Kingdom = 'k', Phylum = rep(c('A phylum with quite a long name, longer than its arc', 'p2', 'p3'), c(3, 13, 14)),
               Genus = paste0('g', 1:30))
@@ -293,9 +293,9 @@ local(envir = fx, {
   grDevices::pdf(NULL, width = 5, height = 4)
   expect_silent(plot_tree(lt))
   grDevices::dev.off()
-  err(plot_mieco_lefse(l1, n_features = 0), '`n_features` must be at least 1.')
+  err(plot_bar(l1, n_features = 0), '`n_features` must be at least 1.')
   et <- quiet(enterotype(counts, n_types = 2:3, cpus = 1L))
-  err(plot_mieco_types(et, n_features = 0), '`n_features` must be at least 1.')
+  err(plot(et, n_features = 0), '`n_features` must be at least 1.')
   attr(et, '.mieco')$title <- NULL
   expect_true(length(capture.output(print(et))) > 1)
   sa <- species_accumulation(counts)

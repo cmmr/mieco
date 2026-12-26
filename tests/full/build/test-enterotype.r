@@ -345,7 +345,7 @@
   expect_identical(plot_bar(et), et)
   expect_identical(plot_curve(et), et)
   expect_error(plot_bar(et2), 'cannot draw')
-  expect_error(plot_mieco_types(et2, 'bar'), 'no profiles')
+  expect_error(mieco:::core_figure(et2, 'bar'), 'no profiles')
   expect_identical(plot(et2, 'curve'), et2)
   expect_error(plot(et, 'box'), 'cannot draw')
   # Unnamed features are numbered.

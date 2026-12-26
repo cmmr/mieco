@@ -624,12 +624,4 @@ test_details_mieco_nodf_test <- function (x, digits) {
 
 
 # Draws a nodf_test() result's null distribution (see ?test_plots).
-plot_mieco_nodf_test <- function (x, ...) {
-  args <- list(...)
-  nm   <- if (isTRUE(x$weighted)) 'WNODF' else 'NODF'
-  dflt <- list(
-    xlab = sprintf('%s in %d null tables (%s)', nm, x$n_perm, x$null_model),
-    sub  = sprintf('%s = %s, p = %s, z = %s', nm, plot_num(x$statistic),
-                   plot_p(x$p_value), plot_num(x$z)) )
-  do.call(test_plot_null, c(list(x), args, dflt[setdiff(names(dflt), names(args))]))
-}
+plot_mieco_nodf_test <- function (x, ...) drawn_by_core()

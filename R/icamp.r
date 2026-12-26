@@ -602,21 +602,6 @@ has_parts_mieco_icamp     <- has_list_part
 NULL
 
 
-# A split result without `groups`: a bar per level (plot_split_merged()).
-split_merge_mieco_icamp <- function (x, type) {
-  fits <- attr(x, 'fits', exact = TRUE)
-  tabs <- lapply(fits, function (f) f$groups)
-  if (any(vapply(tabs, nrow, 0L) > 1L)) return (NULL)
-  function (nms) {
-    rows <- split_merge_rows(tabs, nms)
-    y    <- fits[[1L]]
-    y$groups <- rbind(rows[1L, ], rows)  # the first is for all the groups
-    y['taxa'] <- list(NULL)
-    y
-  }
-}
-
-
 # The plots of icamp() results (?icamp_plots).
 plot_mieco_icamp <- function (
     x, type = c('bar', 'heatmap'), group = 'all', n_bins = 30, col = NULL, ...) {
@@ -626,28 +611,6 @@ plot_mieco_icamp <- function (
   cols <- ASSEMBLY_COLOURS
   labs <- gsub('_', ' ', ICAMP_PROCESSES)
   main <- plot_title(x, 'iCAMP')
-
-  if (type == 'bar') {
-    gr <- x$groups
-    if (nrow(gr) > 1) gr <- gr[-1, , drop = FALSE]  # the groups
-    m <- t(as.matrix(gr[, ICAMP_PROCESSES, drop = FALSE]))
-    m[is.na(m)] <- 0
-    colnames(m) <- gr$group
-    if (nrow(gr) == 1 && identical(as.character(gr$group), 'all')) colnames(m) <- 'All pairs'
-    b   <- panel_bars(m)
-    nms <- colnames(b$values)
-    # (The levels of a split have bins of their own.)
-    how <- icamp_index_note(x)
-    if (!is.null(x$taxa) && !panel_is_one()) how <- sprintf('%d bins; %s', max(c(0L, x$taxa$bin), na.rm = TRUE), how)
-    mp  <- plot_do(
-      graphics::barplot, c(list(b$values), args),
-      c(list(col = cols, border = NA, ylim = c(0, 1), las = 1,
-             ylab = 'Relative importance', main = main,
-             names.arg = nms, axisnames = FALSE, caption = how), if (!is.null(b$xlim)) list(xlim = b$xlim)),
-      xcat = b$xcat, legend = plot_legend_spec('right', rev(labs), fill = rev(cols)) )
-    if (is.null(b$xcat) && plot_x_axis(args)) plot_axis(1, at = mp, labels = nms, tick = FALSE)
-    return (invisible(x))
-  }
 
   # Heatmap: the group's bins by the processes.
   if (!is.character(group) || length(group) != 1 || is.na(group) || !group %in% x$bins$group)
@@ -692,13 +655,4 @@ plot_mieco_icamp <- function (
   }
   plot_axis(1, at = 1:5, labels = labs, tick = FALSE, cex.axis = 0.8)
   invisible(x)
-}
-
-
-# The plots' note on the index.
-icamp_index_note <- function (x) {
-  if (identical(attr(x, 'index', exact = TRUE), 'ses_rc'))
-    sprintf('|betaNRI| > %s, |RC| > %s', format(attr(x, 'nti_threshold', exact = TRUE)),
-            format(attr(x, 'rc_threshold', exact = TRUE)))
-  else sprintf('confidence > %s', format(attr(x, 'conf_threshold', exact = TRUE)))
 }

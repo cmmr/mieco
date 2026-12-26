@@ -281,8 +281,6 @@ expect_identical(ns$split_own_plots('nope'), character(0))
 w  <- words(plot_null(res))
 expect_true(has(w, 'red line: observed') && !has(w, 'z = NA'))
 expect_true(has(words(plot_null(res, panels = 'gut')), 'Body Site: gut'))
-b  <- ns$panel_bars(c(a = 1, b = 2))
-expect_identical(b, list(values = c(a = 1, b = 2)))
 expect_identical(ns$split_axes(c('permanova', 'test'), 'null'), 'x')
 
 

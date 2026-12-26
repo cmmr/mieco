@@ -486,6 +486,67 @@ Compressed (`tar | gzip -9` of `src/core`): the scatters and what is shared 72 k
   faults of the old code than of the new.
 
 
+## Families 5 to 10, as built
+
+2026-12-26. Compared as the earlier ones were: the old code of the commit before (`1ec5091d`) and the new
+each drew the same calls into PDFs, whose marks were matched one by one (each with the nearest of its kind
+and style, as bars and axes are drawn in another order). "Points" is how far a mark moved.
+
+### What was added for all of them
+
+| File | What |
+|:--|:--|
+| `figure_image.c` | **the mark `image`**, a grid of coloured cells; which cell has which colour; keys of colours; dendrograms; names under a plot |
+| `figure_chart.c` | names beside the plot at the left; labels without an axis's line (`bare` of the mark `axis`); a chart with margins of its own (`margins`), or with something of its own under a panel's axis (`foot`) |
+| `figure_frame.c` | a legend of boxes (`box`), of labels in several faces (`font`), of lines of several widths |
+| `plot_split.c` | a test's p-values adjusted over the levels, in each level's result |
+
+### Bars and histograms
+
+Drawn by the core: `plot_null()` of every permutation test and of `assoc_network_random()`, `plot_bar()` of
+`mrpp()`, `permdisp()`, `mirkat()`, `assembly_processes()`, `icamp()`, `stochasticity_ratio()`, `sourcetracker()` and `feast()`, community
+types, `dbmem()`, `lefse()`, `indicator_species()`, `random_forest()`, `varpart_hierarchical()` and `diablo()`; `beta_partition_multi()`'s;
+the histograms of `decontam()` and `assoc_rmt()` (`plot_bar.c`); and `plot_composition()`, with its heat map (`plot_table.c`).
+
+**Measured of `barplot()` and `hist()`:** bars are 1 wide and 0.2 apart, the first from 0.2; their axis has 4% more at each end, that of
+their values none; where no limits are given, the values' axis goes from 0 to the longest bar, with a hundredth of that on 0's other
+side. A legend's boxes are 0.8 of a character wide and half a line high. A histogram that counts has no ticks between whole
+numbers (R 4.2 on; before that it had). The step of `pretty()` for one value is that of three quarters of it.
+
+**Compared:** 107 figures with their defaults, and 5,900 random ones (arguments, sizes, `par()`), and 380 of
+`plot_composition()`: the same marks to 0.01 points, but for these.
+
+| | What differs | Points | Which |
+|--:|:--|--:|:--|
+| 1 | Names of groups or samples under bars that would touch were left out by `axis()`: `permdisp()`, `mrpp()`, `mirkat()`, sources. All are there now, slanted, upright or smaller | | a fault of the old code |
+| 2 | `plot_null()` of a split result: its y axis had no title ("Frequency"), and the left margin was made for the values of the statistic, not the counts | to 40 | a fault |
+| 3 | `beta_partition_multi()`'s densities: `density()` approximates the sum of kernels, the core sums them | to 0.6 | the core's is exact |
+| 4 | `indicator_species()` that found nothing: an axis from 0 to 1, not to 1e-9 | | a fault |
+| 5 | `col` in `plot_bar()` of a random forest and of `icamp()`, and in the legends of these and of `assembly_processes()`: ignored | | a fault |
+| 6 | With `par(fg = )`: the dashed line's key is drawn in the line's colour | | a fault |
+| 7 | Names of categories in panels take the user's `col.axis`; `cex.names` works in every bar plot; `cex` doesn't change the numbers of an axis | | faults |
+| 8 | `freq = FALSE` for `decontam(method = "either")`: the axis fits the densities (it was made for the counts) | | a fault |
+| 9 | Panels of names slanted or not, sample names that just fit: numbers 1 and 10 of the scatters | to 16 | the core's measure is the font's |
+| 10 | `cex` and `horiz` no longer stop with "argument 3 matches multiple formal arguments"; a page too small for `plot_composition(heatmap = TRUE)`'s margins has smaller ones | | faults |
+
+**No longer taken** (input errors that name the argument): of `barplot()`, `width`, `space`, `beside`, `density`, `angle`, `legend.text` and the like; of `hist()`,
+`density`, `angle`, `labels`, `right`, `nclass` and the like (`CORE_BAR_ARGS`, `R/plot_core.r`), and a function as `breaks`.
+
+`plot_composition()` and `plot_abundance()` return no result object: R works out what to draw, and gives it to the core as an
+object that only the drawing knows ("composition", "abundance"; `src/core/plot_table.c` says what is in it), as `plot_frequency()` does.
+
+
+## Stored marks, on every platform
+
+The PDFs whose marks are stored were made by R 4.3 on Linux. Other versions of R place a text up to 0.2 points elsewhere
+(their metrics of Helvetica are rounded otherwise, and the layout is measured with them), and write letters that aren't ASCII
+differently, so a comparison of PDFs holds on one machine only. What is the core's own is **the figure**, laid out with its own
+tables of widths, and that is the same everywhere: `case_figures()` (`tests/full/plot_marks.r`) lays each stored call out for a
+device of the case's size, and compares a digest of every panel and mark (what it is, its text and colours, how many
+numbers it has and their weighted sum, to 1e-7) with the stored one. All cases are the same on R 3.6.3, 4.3.3 and 4.6.2, in the
+C locale and in UTF-8. Where `MIECO_SAME_BITS=1`, the PDFs are compared too, with the marks that R's code drew.
+
+
 ## The recipe: the other families
 
 **Corrected after families 2 to 4** (above, "What the recipe got wrong"). A family is one file, `src/core/plot_<family>.c`:

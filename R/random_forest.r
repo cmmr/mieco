@@ -1581,67 +1581,8 @@ plot_mieco_random_forest <- function (
   if (type == 'heatmap' && !cls)
     stop_input('plot_heatmap() is for classification forests.', arg = 'type')
 
-  if (type == 'bar') rf_plot_importance(x, n_features, importance, args)
-  else               rf_plot_confusion(x, how, args, col)
+  rf_plot_confusion(x, how, args, col)
   invisible(x)
-}
-
-
-rf_plot_importance <- function (x, n_features, importance, args) {
-
-  n   <- plot_count(n_features, 'n_features')
-  if (n < 1) stop_input('`n_features` must be at least 1.', arg = 'n_features')
-  imp <- x$importance
-  has_perm <- 'permutation' %in% names(imp)
-  if (is.null(importance))
-    importance <- if (has_perm && !is.unsorted(-imp$permutation)) 'permutation' else 'impurity'
-  importance <- match.arg(importance, c('impurity', 'permutation'))
-  if (importance == 'permutation' && !has_perm)
-    stop_input("The forest has no permutation importances: grow it with `importance = 'permutation'`.")
-
-  if (importance == 'impurity') {
-    val <- imp$impurity
-    err <- imp$impurity_cv_sd
-    lab <- 'Mean decrease in impurity'
-    cap <- 'Whiskers: SD over CV folds'
-  }
-  else {
-    val <- imp$permutation
-    err <- imp$permutation_sd / sqrt(attr(x, 'n_trees', exact = TRUE))
-    lab <- 'Out-of-bag permutation importance'
-    cap <- 'Whiskers: SE over trees'
-  }
-  rows <- utils::head(order(-val, seq_along(val)), n)
-  rows <- rev(rows)                 # bottom to top
-  kk   <- length(rows)
-  v    <- val[rows]
-  e    <- err[rows]
-  e[!is.finite(e)] <- 0
-
-  opar <- graphics::par('mai')
-  on.exit(graphics::par(mai = opar))
-  linch <- max(graphics::strwidth(imp$feature[rows], 'inch', cex = 0.8), 0, na.rm = TRUE)
-  mai   <- graphics::par('mai')
-  mai[2L] <- max(mai[2L], linch + 0.3)
-  graphics::par(mai = mai)
-
-  lo <- min(0, v - e, na.rm = TRUE)
-  hi <- max(0, v + e, na.rm = TRUE)
-  if (!(hi > lo)) hi <- lo + 1
-  y  <- seq_len(kk)
-
-  plot_do(
-    graphics::plot.default, c(list(0, 0), args),
-    list(
-      type = 'n', yaxt = 'n', xlim = c(lo, hi), ylim = c(0.5, max(kk, 1) + 0.5),
-      main = 'Random Forest Feature Importance', xlab = lab, ylab = '',
-      caption = cap ))
-  col <- plot_arg(args, 'col', PLOT_HIGHLIGHT)
-  graphics::rect(0, y - 0.35, v, y + 0.35, col = col, border = NA)
-  ok <- e > 0
-  if (any(ok)) graphics::segments(v[ok] - e[ok], y[ok], v[ok] + e[ok], y[ok], col = PLOT_MUTED)
-  plot_axis(2, at = y, labels = imp$feature[rows], tick = FALSE, las = 1, cex.axis = 0.8)
-  graphics::abline(v = 0, col = PLOT_MUTED)
 }
 
 

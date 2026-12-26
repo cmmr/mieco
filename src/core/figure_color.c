@@ -250,3 +250,9 @@ const char **fig_gradient (const char *const *colors, int n_colors, int n) {
   }
   return out;
 }
+
+int fig_dark (const char *color) {
+  int c[4];
+  if (!color || !read_color(color, c)) return 0;
+  return (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255 < 0.5;
+}

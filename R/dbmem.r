@@ -315,38 +315,4 @@ NULL
 
 # Draws a dbmem() result: plot_bar() (each MEM's Moran's I) or plot_map()
 # (MEMs over the samples' coordinates, `coords`) (?dbmem_plots).
-plot_mieco_dbmem <- function (x, coords = NULL, mems = NULL, type = c('bar', 'map'), ...) {
-
-  type <- match.arg(type)
-  args <- list(...)
-  main <- "Moran's Eigenvector Maps"
-  k    <- ncol(x)
-  nms  <- colnames(x)
-  if (is.null(nms) && k > 0) nms <- paste0('MEM', seq_len(k))
-
-  if (!is.null(coords) || !is.null(mems)) {
-    arg <- if (!is.null(coords)) 'coords' else 'mems'
-    stop_input(
-      '`', arg, '` is for plot_map(), which maps MEMs over the samples\' ',
-      'coordinates: plot_map(x, coords), or plot(x, type = "map", coords = coords).',
-      arg = arg )
-  }
-
-  mi <- attr(x, 'moran_i', exact = TRUE)
-  if (is.null(mi))
-    stop_input(
-      '`x` has lost its Moran\'s I (parts taken with `[` drop it): ',
-      'plot the whole result.', arg = 'x' )
-  if (k == 0)
-    stop_input('`x` has no MEMs to plot.', arg = 'x')
-
-  mp <- plot_do(
-    graphics::barplot, c(list(unname(mi)), args),
-    list(
-      main = main, names.arg = nms, las = 2, axisnames = FALSE,
-      ylab = "Moran's I", col = ifelse(mi >= 0, 'grey40', 'grey80'),
-      border = NA ))
-  if (plot_x_axis(args)) plot_axis(1, at = mp, labels = nms, las = 2, tick = FALSE)
-  graphics::abline(h = 0, col = PLOT_MUTED)
-  invisible(x)
-}
+plot_mieco_dbmem <- function (x, coords = NULL, mems = NULL, type = c('bar', 'map'), ...) drawn_by_core()

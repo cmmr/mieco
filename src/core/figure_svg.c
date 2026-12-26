@@ -230,6 +230,122 @@ static void draw_rects (svg_t *s, const mi_node *m) {
   }
 }
 
+//======================================================
+// A grid of cells: rectangles, one for neighbours of a
+// colour; of more than 4,000 of one size, a picture (PNG:
+// ISO/IEC 15948, with a palette, its data not compressed).
+//======================================================
+typedef struct { unsigned char *b; size_t n, cap; } bytes_t;
+static void byte (bytes_t *o, unsigned v) {
+  if (o->n == o->cap) {
+    o->cap = o->cap ? 2 * o->cap : 1024;
+    unsigned char *more = (unsigned char *) mi_alloc(o->cap, 1);
+    if (o->n) memcpy(more, o->b, o->n);
+    o->b = more;
+  }
+  o->b[o->n++] = (unsigned char) v;
+}
+static void word32 (bytes_t *o, uint32_t v) { for (int k = 3; k >= 0; k--) byte(o, v >> (8 * k) & 255); }
+
+// A chunk begins at `from`, its length still to be written there.
+static size_t chunk (bytes_t *o, const char *type) {
+  size_t from = o->n;
+  word32(o, 0);
+  for (int k = 0; k < 4; k++) byte(o, (unsigned char) type[k]);
+  return from;
+}
+static void chunk_end (bytes_t *o, size_t from) {
+  uint32_t n = (uint32_t) (o->n - from - 8), crc = 0xFFFFFFFFu;
+  for (int k = 0; k < 4; k++) o->b[from + (size_t) k] = (unsigned char) (n >> (24 - 8 * k) & 255);
+  for (size_t i = from + 4; i < o->n; i++) {
+    crc ^= o->b[i];
+    for (int k = 0; k < 8; k++) crc = crc & 1 ? 0xEDB88320u ^ crc >> 1 : crc >> 1;
+  }
+  word32(o, ~crc);
+}
+
+static void png (svg_t *s, const int *cell, size_t nx, size_t ny, const mi_node *pal) {
+  static const unsigned char SIGNATURE[] = { 137, 80, 78, 71, 13, 10, 26, 10 };
+  static const char          B64[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  bytes_t  o = { NULL, 0, 0 };
+  size_t   row = nx + 1, all = row * ny, at, left = all;
+  uint32_t a = 1, b = 0;
+  int      k = (int) pal->n;
+  for (int j = 0; j < 8; j++) byte(&o, SIGNATURE[j]);
+  at = chunk(&o, "IHDR");
+  word32(&o, (uint32_t) nx);
+  word32(&o, (uint32_t) ny);
+  byte(&o, 8); byte(&o, 3); byte(&o, 0); byte(&o, 0); byte(&o, 0);
+  chunk_end(&o, at);
+  // (Colour 0 is none.)
+  at = chunk(&o, "PLTE");
+  for (int j = 0; j < 3; j++) byte(&o, 255);
+  for (int j = 0; j < k; j++) { long v = pal->v.s[j] ? strtol(mi_text("%.6s", pal->v.s[j] + 1), NULL, 16) : 0xFFFFFF; byte(&o, (unsigned) (v >> 16)); byte(&o, (unsigned) (v >> 8 & 255)); byte(&o, (unsigned) (v & 255)); }
+  chunk_end(&o, at);
+  at = chunk(&o, "tRNS");
+  byte(&o, 0);
+  for (int j = 0; j < k; j++) byte(&o, !pal->v.s[j] ? 0 : strlen(pal->v.s[j]) == 9 ? (unsigned) strtol(pal->v.s[j] + 7, NULL, 16) : 255);
+  chunk_end(&o, at);
+  at = chunk(&o, "IDAT");
+  byte(&o, 0x78); byte(&o, 1);
+  // (From the top row down, each with a filter of 0 before it; in blocks of 65,535 at the most.)
+  for (size_t i = 0; i < all; i++) {
+    if (i % 65535 == 0) { size_t m = left < 65535 ? left : 65535; byte(&o, left <= 65535); byte(&o, m & 255); byte(&o, m >> 8); byte(&o, ~m & 255); byte(&o, ~m >> 8 & 255); left -= m; }
+    size_t   r = i / row, c = i % row;
+    int      q = c ? cell[c - 1 + nx * (ny - 1 - r)] : 0;
+    unsigned v = c && q != MI_NA_INT && q >= 1 && q <= k ? (unsigned) q : 0;
+    byte(&o, v);
+    a = (a + v) % 65521;
+    b = (b + a) % 65521;
+  }
+  word32(&o, b << 16 | a);
+  chunk_end(&o, at);
+  chunk_end(&o, chunk(&o, "IEND"));
+  char *t = (char *) mi_alloc(4 * ((o.n + 2) / 3) + 1, 1), *p = t;
+  for (size_t i = 0; i < o.n; i += 3) {
+    uint32_t v = (uint32_t) o.b[i] << 16 | (i + 1 < o.n ? (uint32_t) o.b[i + 1] << 8 : 0) | (i + 2 < o.n ? o.b[i + 2] : 0);
+    *p++ = B64[v >> 18];
+    *p++ = B64[v >> 12 & 63];
+    *p++ = i + 1 < o.n ? B64[v >> 6 & 63] : '=';
+    *p++ = i + 2 < o.n ? B64[v & 63] : '=';
+  }
+  *p = 0;
+  mi_text_adds(&s->out, t);
+}
+
+static void draw_image (svg_t *s, const mi_node *m) {
+  const mi_node *c = mi_node_get(m, "cells"), *pal = mi_node_get(m, "colors");
+  size_t         nx = count(m, "x") - 1, ny = count(m, "y") - 1;
+  int            data = in_data(m), even = 1;
+  const char    *border = word(m, "border", 0);
+  if (!c || !pal || c->type != MI_T_INTEGER || pal->type != MI_T_STRING || count(m, "x") < 2 || count(m, "y") < 2 || c->n != nx * ny) return;
+  double *x = (double *) mi_alloc(nx + ny + 2, sizeof(double)), *y = x + nx + 1;
+  for (size_t i = 0; i <= nx; i++) x[i] = at_x(s, data, field(m, "x", i, NAN));
+  for (size_t j = 0; j <= ny; j++) y[j] = at_y(s, data, field(m, "y", j, NAN));
+  for (size_t i = 1; i <= nx && even; i++) even = fabs(x[i] - x[i - 1] - (x[nx] - x[0]) / (double) nx) < 1e-6 * fabs(x[nx] - x[0]);
+  for (size_t j = 1; j <= ny && even; j++) even = fabs(y[j] - y[j - 1] - (y[ny] - y[0]) / (double) ny) < 1e-6 * fabs(y[ny] - y[0]);
+  if (c->n > 4000 && even && !border && pal->n < 256 && x[nx] > x[0] && y[0] > y[ny]) {
+    put(s, "<image");
+    attr(s, "x", x[0]); attr(s, "y", y[ny]); attr(s, "width", x[nx] - x[0]); attr(s, "height", y[0] - y[ny]);
+    put(s, " preserveAspectRatio=\"none\" image-rendering=\"pixelated\" href=\"data:image/png;base64,");
+    png(s, c->v.i, nx, ny, pal);
+    put(s, "\"/>\n");
+    return;
+  }
+  for (size_t j = 0; j < ny; j++) for (size_t i = 0; i < nx; ) {
+    int    q  = c->v.i[i + nx * j];
+    size_t to = i + 1;
+    while (to < nx && !border && c->v.i[to + nx * j] == q) to++;
+    if (q != MI_NA_INT && q >= 1 && (size_t) q <= pal->n && pal->v.s[q - 1]) {
+      put(s, "<rect"); attr(s, "x", fmin(x[i], x[to])); attr(s, "y", fmin(y[j], y[j + 1])); attr(s, "width", fabs(x[to] - x[i])); attr(s, "height", fabs(y[j + 1] - y[j]));
+      paint(s, "fill", pal->v.s[q - 1]);
+      if (border) stroke(s, m, 0, border); else put(s, " stroke=\"none\" shape-rendering=\"crispEdges\"");
+      put(s, "/>\n");
+    }
+    i = to;
+  }
+}
+
 static void line (svg_t *s, double x0, double y0, double x1, double y1) {
   put(s, "M"); pair(s, x0, y0); put(s, "L"); pair(s, x1, y1);
 }
@@ -352,6 +468,7 @@ static void draw_axis (svg_t *s, const mi_node *m) {
   size_t      n = count(m, "at");
   const char *color = word(m, "line_color", 0);
   if (!n) return;
+  if (field(m, "bare", 0, 0) == 1) { tick = 0; color = NULL; }
   put(s, "<path d=\"");
   // (A tick out of the window is none, but the line goes there as far as the window does.)
   double p0 = 0, p1 = 0, e0 = low ? 72 * s->rx : 72 * (s->h - s->ry - s->rh), e1 = e0 + 72 * (low ? s->rw : s->rh);
@@ -393,6 +510,7 @@ static void draw_marks (svg_t *s, const mi_node *marks) {
     else if (strcmp(type, "lines")    == 0) draw_path(s, m, 0);
     else if (strcmp(type, "polygon")  == 0) draw_path(s, m, 1);
     else if (strcmp(type, "rect")     == 0) draw_rects(s, m);
+    else if (strcmp(type, "image")    == 0) draw_image(s, m);
     else if (strcmp(type, "segments") == 0) draw_segments(s, m);
     else if (strcmp(type, "text")     == 0) draw_text(s, m);
     else if (strcmp(type, "axis")     == 0) draw_axis(s, m);
