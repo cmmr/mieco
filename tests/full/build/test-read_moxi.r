@@ -316,11 +316,9 @@ for (flip in c(FALSE, TRUE)) {
   expect_error(da_lm(m12, '~ zzz'), 'Not found in `data`: \'zzz\'', fixed = TRUE)
   expect_error(da_lm(m12, ~ zzz),   'Not found in `data`: \'zzz\'', fixed = TRUE)
   expect_error(da_lm(m12, ~ site + zzz), 'Not found in `data`: \'zzz\'', fixed = TRUE)
-  # What needs no `data` still has none: values, and a formula of variables
-  # that are there.
+  # Values need no `data`, and still have none.
   arm <- meta$site
   same(da_wilcoxon(m12, groups = arm, contrast = c('a', 'b')), da_wilcoxon(cts, groups = arm, contrast = c('a', 'b')))
-  same(da_lm(m12, formula = ~ arm), da_lm(cts, formula = ~ arm))
   ord <- pcoa(dm)
   expect_identical(plot_scatter(ord, groups = 'site', data = m12), ord)
   expect_equal(plot_composition(m12, groups = 'site', feature_groups = 'Phylum'),

@@ -413,12 +413,11 @@
   # stop in R ("subscript out of bounds").
   odd <- readRDS(file.path('..', 'expected', 'deseq2_filter.rds'))$cases
   expect_identical(sort(unique(vapply(odd, `[[`, '', 'kind'))), c('0.8', '0.9', 'first', 'rms'))
-  for (k in seq_along(odd)) {
-    x <- odd[[k]]
-    f <- mieco:::deseq2_filter(x$p, x$m, x$alpha, 'BH')
-    expect_equal(f$theta,      x$theta,     tolerance = 1e-12, info = paste(k, x$kind))
-    expect_equal(f$threshold,  x$threshold, tolerance = 1e-12, info = paste(k, x$kind))
-    expect_equal(f$p_adjusted, x$padj,      tolerance = 1e-12, info = paste(k, x$kind))
+  for (o in odd) {
+    f <- mieco:::deseq2_filter(o$p, o$m, o$alpha, 'BH')
+    expect_equal(f$theta,      o$theta,     tolerance = 1e-12, info = o$kind)
+    expect_equal(f$threshold,  o$threshold, tolerance = 1e-12, info = o$kind)
+    expect_equal(f$p_adjusted, o$padj,      tolerance = 1e-12, info = o$kind)
   }
   expect_identical(mieco:::deseq2_step(0L, c(1, 1e-6, 1e-6, 1e6), as.double(1:4), rep(FALSE, 4), FALSE)$status, 1L)
   cs <- deseq2(ref$c_counts, ~ g, ref$c_meta, shrink = 'apeglm', cpus = 1L)
