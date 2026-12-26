@@ -1363,6 +1363,22 @@ For the owner; none is settled.
   the value from the core, which comes with R's functions calling the
   native ones. The tarball by GitHub's job: 4,931,494 bytes at 9eaabf9,
   before B3's 38 kB.
+- 2026-12-26: **family B5, linear models** ([core_call.md](core_call.md),
+  "Family B5, as built"): `alpha_lm()`, `da_lm()`, `backward_select()`,
+  `alpha_clme()`, `varpart()`, `varpart_hierarchical()`, `vif()` are
+  native with every argument: **140 native functions**, identical to R's
+  in 50,000 random calls; from the same speed to 23 times as fast
+  (`backward_select()`). The R functions run the shared kernels
+  (`lm_tests.c`, `varpart.c`: worst movement 1.4e-11). Fixed on the way:
+  `da_lm(~ 1, by = "terms", split = )`; dates among a model's variables;
+  an R crash of `alpha_clme()` with a `formula` that is none. The worker
+  merged main itself before reporting (the rule from now on). **The
+  tarball by its measure: 4,998,134 bytes, 1,866 under the limit.**
+  **For the owner:** `--strip-roxygen` (4,275,335 for this tree); `.` in a
+  formula is not expanded by `na_rule()`; R's functions as calls of the
+  native ones (`backward_select()`, `alpha_lm()` first: about 700 lines of
+  R could go). The build tier with both programs, 64,544 results;
+  Python as below.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
