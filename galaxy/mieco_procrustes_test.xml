@@ -1,0 +1,208 @@
+<tool id="mieco_procrustes_test" name="mieco procrustes_test" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Procrustes Randomization Test (PROTEST)</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco procrustes_test
+    --ord '$ord'
+    --target '$target'
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if $samples_data.strata
+            --strata "\$(column '$samples_data.data' $samples_data.strata)"
+        #end if
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.strata).strip()
+            --strata '$samples_data.strata'
+        #end if
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if str($axes).strip() != ''
+        --axes $axes
+    #end if
+    #if float(str($n_axes)) != 3
+        --n_axes $n_axes
+    #end if
+    #if float(str($permutations)) != 999
+        --permutations $permutations
+    #end if
+    #if str($p_adjust) != 'holm'
+        --p_adjust '$p_adjust'
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    #if str($advanced.split_adjust) != 'all'
+        --split_adjust '$advanced.split_adjust'
+    #end if
+    #if str($figure.draw) == 'yes'
+        #if str($figure.groups).strip()
+            --plot.groups '$figure.groups'
+        #end if
+        #if $figure.ellipses
+            --plot.ellipses '$figure.ellipses'
+        #end if
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    #if str($figure.draw) == 'yes'
+        --plot '$figure_svg' --plot.format svg
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--ord" type="data" format="tabular,binary" label="The ordination to rotate onto target" help="A numeric matrix (or data frame) with one row per sample and one column per axis, such as from pcoa(), nmds(), pca(), or umap(); or a dist object, such as from beta_div(), which is first ordinated with pcoa()."/>
+        <param argument="--target" type="data" format="tabular,binary" label="The ordination that ord is fitted to, in any of the forms ord takes"/>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--strata" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Strata" help="Permute samples only within these groups (blocks), for designs such as repeated measures: a vector with one value per sample, matched to ord's samples by name when it has names, otherwise in the same order."/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To test the agreement separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--strata" type="text" optional="true" label="Strata" help="Permute samples only within these groups (blocks), for designs such as repeated measures: a vector with one value per sample, matched to ord's samples by name when it has names, otherwise in the same order. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--split" type="text" optional="true" label="Split" help="To test the agreement separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--axes" type="text" optional="true" label="Which axes (columns) of ord and target to use" help="Whole numbers, as in envfit(). Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <param argument="--n_axes" type="integer" value="3" min="1" label="N axes" help="When ord or target is a dist object, the number of PCoA axes to compute from it, as in pcoa()."/>
+        <param argument="--permutations" type="integer" value="999" min="0" label="The number of permutations"/>
+        <param argument="--p_adjust" type="select" label="With split, how to adjust the levels' p-values" help="Any method of stats::p.adjust(). Only with split.">
+            <option value="holm" selected="true">holm</option>
+            <option value="hochberg">hochberg</option>
+            <option value="hommel">hommel</option>
+            <option value="bonferroni">bonferroni</option>
+            <option value="BH">BH</option>
+            <option value="BY">BY</option>
+            <option value="fdr">fdr</option>
+            <option value="none">none</option>
+        </param>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the random permutations"/>
+            <param argument="--split_adjust" type="select" label="With split" help="All (the default) adjusts the p-values by p_adjust over all the levels together, level within each level alone. Only with split.">
+                <option value="all" selected="true">all</option>
+                <option value="level">level</option>
+            </param>
+        </section>
+        <conditional name="figure">
+            <param name="draw" type="select" label="Draw a figure" help="As SVG.">
+                <option value="no" selected="true">No</option>
+                <option value="yes">Yes</option>
+            </param>
+            <when value="no"/>
+            <when value="yes">
+                <param name="groups" type="text" optional="true" label="Color by" help="The name of a column of the metadata. Empty: one color.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param name="ellipses" type="select" optional="true" label="Ellipses of the groups">
+                    <option value="conf">Confidence of the group's center</option>
+                    <option value="data">Spread of the samples</option>
+                </param>
+            </when>
+        </conditional>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+        <data name="figure_svg" format="svg" label="${tool.name} on ${on_string}: figure">
+            <filter>figure['draw'] == 'yes'</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="ord" value="ord.moxi" ftype="binary"/>
+            <param name="target" value="ord2.moxi" ftype="binary"/>
+            <param name="permutations" value="99"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--ord "/>
+                <has_text text="--target "/>
+                <has_text text="--permutations "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Procrustes Randomization Test (PROTEST)
+=========================================
+
+Tests whether two ordinations of the same samples agree better than chance: PROTEST (Jackson 1995; Peres-Neto & Jackson 2001). The statistic is the symmetric Procrustes correlation, r = √(1 - m²), from ``procrustes()`` with ``symmetric = yes``, and its p-value comes from permutations of ``ord``'s samples. Gives the same statistic as ``vegan::protest()``, and the same p-values for the same permutations, computed in parallel C.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A list, a mieco result of kind ``c("procrustes_test", "test")`` (see mieco_kinds), with:
+
+- ``statistic``: The symmetric Procrustes correlation, ``c(r = ...)``: √(1 - m²). ``vegan::protest()``'s ``t0``.
+- ``p_value``: The permutation p-value: the proportion of permutations, counting the observed one, with r at least as large.
+- ``z``: The standardized effect size, ``(r - mean(r_perm)) / sd(r_perm)``.
+- ``n_perm``: The number of permutations.
+- ``ss``: The symmetric Procrustes sum of squares, m². ``vegan::protest()``'s ``ss``.
+- ``n``: The number of samples.
+- ``n_axes``: The number of axes compared (after any zero-padding).
+- ``procrustes``: The fit: ``procrustes()``'s result (an ordination), with ``symmetric = yes``, which ``plot_scatter()`` draws.
+- ``permutation``: How samples were permuted: ``free``, ``within strata``, or ``supplied matrix``.
+
+Attribute ``r_perm`` is a vector of the statistics of the permutations, as ``vegan::protest()``'s ``t``. The table gives the main results as one row.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/procrustes_test.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1080/11956860.1995.11682297</citation>
+        <citation type="doi">10.1007/s004420100720</citation>
+    </expand>
+</tool>

@@ -1,0 +1,177 @@
+<tool id="mieco_mantel_regression" name="mieco mantel_regression" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Multiple Regression on Distance Matrices</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco mantel_regression
+    --dm '$dm'
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if str($samples_data.formula).strip()
+            --formula '$samples_data.formula'
+        #end if
+        #if $samples_data.strata
+            --strata "\$(column '$samples_data.data' $samples_data.strata)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.formula).strip()
+            --formula '$samples_data.formula'
+        #end if
+        #if str($samples_data.strata).strip()
+            --strata '$samples_data.strata'
+        #end if
+    #end if
+    #if str($method) != 'pearson'
+        --method '$method'
+    #end if
+    #if float(str($permutations)) != 999
+        --permutations $permutations
+    #end if
+    #if str($backward_options.backward) != 'false'
+        --backward '$backward_options.backward'
+    #end if
+    #if str($backward_options.backward) == 'true'
+        #if float(str($backward_options.alpha)) != 0.05
+            --alpha $backward_options.alpha
+        #end if
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--dm" type="data" format="tabular,binary" label="Distances between the samples" help="A result file (moxi) of another mieco tool, or a table: square, or a row per pair of samples."/>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--formula" type="text" optional="true" label="Formula" help="A one-sided formula naming variables in data, each one term of the model, such as ~ ph + temp + cbind(lat, lon). Columns by their names, as in ~ diet * day; names with spaces between backticks.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--strata" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Strata" help="Permute samples only within these groups (blocks), for designs such as repeated measures."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--formula" type="text" optional="true" label="Formula" help="A one-sided formula naming variables in data, each one term of the model, such as ~ ph + temp + cbind(lat, lon). Columns by their names, as in ~ diet * day; names with spaces between backticks.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--strata" type="text" optional="true" label="Strata" help="Permute samples only within these groups (blocks), for designs such as repeated measures. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--method" type="select" label="Method" help="Pearson, for ordinary least squares regression of the distances, or spearman, for the same regression of their ranks: ecodist::MRM()'s mrank = no and mrank = yes.">
+            <option value="pearson" selected="true">pearson</option>
+            <option value="spearman">spearman</option>
+        </param>
+        <param argument="--permutations" type="integer" value="999" min="0" label="The number of permutations"/>
+        <conditional name="backward_options">
+            <param argument="--backward" type="select" label="Whether to simplify the model by backward elimination (Lichstein 2007)" help="Remove the least significant term, refit, and repeat until every term left has a p-value of at most alpha.">
+                <option value="true">true</option>
+                <option value="false" selected="true">false</option>
+            </param>
+            <when value="true">
+                <param argument="--alpha" type="float" value="0.05" min="0" max="1" label="Alpha" help="With backward = yes, the significance level a term's p-value must reach to stay in the model."/>
+            </when>
+            <when value="false"/>
+        </conditional>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the random permutations"/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="dm" value="dm.moxi" ftype="binary"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="formula" value="~ ph + age"/>
+            </conditional>
+            <param name="permutations" value="99"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--dm "/>
+                <has_text text="--data "/>
+                <has_text text="--formula "/>
+                <has_text text="--permutations "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Multiple Regression on Distance Matrices
+==========================================
+
+Regresses one distance matrix on several others: for instance, how much of the differences in community composition between samples is explained by their geographic distances and by their differences in pH and temperature, and which of these matter once the others are accounted for. This is multiple regression on distance matrices (MRM), the multiple-regression extension of the ``mantel()`` test. It gives the same coefficients, R², F, and permutation p-values as ``ecodist::MRM()``, computed in parallel C straight from the distances.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A list with:
+
+- ``coefficients``: A data frame with one row for the intercept and one per term, and columns: - ``term``: ``(Intercept)``, then the terms' names. - ``estimate``: The regression coefficient, in units of ``dm``'s distances per unit of the term's distances (of their ranks, for ``spearman``). ``ecodist::MRM()``'s ``coef``. - ``std_estimate``: The standardized coefficient, ``estimate * sd(term) / sd(dm)`` over the pairs, which can be compared between terms in different units. ``NA`` for the intercept. - ``t``: The pseudo-t statistic, ``estimate / se(estimate)``. - ``p_value``: The permutation p-value of ``t``, two-sided. ``ecodist::MRM()``'s ``pval``.
+- ``r_squared``: R², the proportion of the variance of ``dm``'s distances that the terms explain.
+- ``F``: The F statistic of the whole model.
+- ``p_value``: The permutation p-value of the whole model (of F, and equally of R²).
+- ``df``: The degrees of freedom of F: the number of terms, and the number of pairs less the number of terms less 1. They are not those of the test, which is by permutation: the pairs aren't independent.
+- ``n_perm``: The number of permutations.
+- ``method``: ``pearson`` or ``spearman``.
+- ``n``: The number of samples.
+- ``permutation``: How samples were permuted: ``free``, ``within strata``, or ``supplied matrix``.
+
+With ``backward = yes``, these describe the final model, and there are also:
+
+- ``alpha``: The significance level.
+- ``elimination``: A data frame with one row per term removed, in order (no rows if none was): ``step``, ``term``, its ``t`` and ``p_value`` in the model it was removed from, and that model's R² (``r_squared_before``) and the next one's (``r_squared_after``).
+
+Attribute ``f_perm`` is a vector of the F statistics of the permutations, and attribute ``t_perm`` a matrix of their pseudo-t statistics, one row per permutation and one column per coefficient. The table gives ``coefficients``, and ``plot()`` draws the standardized coefficients with ``plot_dotchart()`` (see mantel_regression_plots).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/mantel_regression.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1111/j.1558-5646.1994.tb02191.x</citation>
+        <citation type="doi">10.1007/s11258-006-9126-3</citation>
+        <citation type="doi">10.2307/2413122</citation>
+    </expand>
+</tool>

@@ -1,0 +1,232 @@
+<tool id="mieco_capda" name="mieco capda" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Discriminant Canonical Analysis of Principal Coordinates (CAP)</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco capda
+    --dm '$dm'
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        --groups "\$(column '$samples_data.data' $samples_data.groups)"
+        #if $samples_data.strata
+            --strata "\$(column '$samples_data.data' $samples_data.strata)"
+        #end if
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        --groups '$samples_data.groups'
+        #if str($samples_data.strata).strip()
+            --strata '$samples_data.strata'
+        #end if
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if str($n_pcoa_axes) != ''
+        --n_pcoa_axes $n_pcoa_axes
+    #end if
+    #if str($max_pcoa_axes) != ''
+        --max_pcoa_axes $max_pcoa_axes
+    #end if
+    #if str($n_axes) != ''
+        --n_axes $n_axes
+    #end if
+    #if float(str($permutations)) != 999
+        --permutations $permutations
+    #end if
+    #if str($p_adjust) != 'holm'
+        --p_adjust '$p_adjust'
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    #if str($advanced.split_adjust) != 'all'
+        --split_adjust '$advanced.split_adjust'
+    #end if
+    #if str($figure.draw) == 'yes'
+        #if str($figure.groups).strip()
+            --plot.groups '$figure.groups'
+        #end if
+        #if $figure.ellipses
+            --plot.ellipses '$figure.ellipses'
+        #end if
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'axes' in str($outputs).split(',')
+        --part axes '$part_axes'
+    #end if
+    #if $outputs and 'fit' in str($outputs).split(',')
+        --part fit '$part_fit'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    #if str($figure.draw) == 'yes'
+        --plot '$figure_svg' --plot.format svg
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--dm" type="data" format="tabular,binary" label="Distances between the samples" help="A result file (moxi) of another mieco tool, or a table: square, or a row per pair of samples."/>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" label="Each sample's group, which the axes separate" help="A vector or factor with one value per sample, matched to the samples in dm by name when both are named, else in the same order as dm."/>
+                <param argument="--strata" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Strata" help="Permute samples only within these groups (blocks), for designs such as repeated measures."/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To make a separate ordination of each level of a column of data (each body site, say): its name, or one value per sample."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--groups" type="text" optional="false" label="Each sample's group, which the axes separate" help="A vector or factor with one value per sample, matched to the samples in dm by name when both are named, else in the same order as dm. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--strata" type="text" optional="true" label="Strata" help="Permute samples only within these groups (blocks), for designs such as repeated measures. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--split" type="text" optional="true" label="Split" help="To make a separate ordination of each level of a column of data (each body site, say): its name, or one value per sample. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--n_pcoa_axes" type="integer" optional="true" min="1" label="N pcoa axes" help='The number of principal coordinates (PCoA axes), m, to run the discriminant analysis on. Empty: Default: nothing, which chooses the m with the highest leave-one-out classification success, as Anderson &amp; Willis (2003) do (see "Choosing m").'/>
+        <param argument="--max_pcoa_axes" type="integer" optional="true" min="1" label="With n_pcoa_axes = nothing, the largest m to consider" help="Empty: With n_pcoa_axes = nothing, the largest m to consider."/>
+        <param argument="--n_axes" type="integer" optional="true" min="1" label="The number of discriminant (canonical) axes to return" help="Empty: Default: nothing, which means as many as there are, up to 3."/>
+        <param argument="--permutations" type="integer" value="999" min="0" label="The number of permutations for the test of the trace statistic"/>
+        <param argument="--p_adjust" type="select" label="With split" help="How to adjust the p-values over the levels: any method of stats::p.adjust() (holm, the default; BH; none; ...). Only with split.">
+            <option value="holm" selected="true">holm</option>
+            <option value="hochberg">hochberg</option>
+            <option value="hommel">hommel</option>
+            <option value="bonferroni">bonferroni</option>
+            <option value="BH">BH</option>
+            <option value="BY">BY</option>
+            <option value="fdr">fdr</option>
+            <option value="none">none</option>
+        </param>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the random permutations"/>
+            <param argument="--split_adjust" type="select" label="With split" help="All (the default) adjusts the p-values by p_adjust over all the levels, level leaves each level's own p-value as it is. Only with split.">
+                <option value="all" selected="true">all</option>
+                <option value="level">level</option>
+            </param>
+        </section>
+        <conditional name="figure">
+            <param name="draw" type="select" label="Draw a figure" help="As SVG.">
+                <option value="no" selected="true">No</option>
+                <option value="yes">Yes</option>
+            </param>
+            <when value="no"/>
+            <when value="yes">
+                <param name="groups" type="text" optional="true" label="Color by" help="The name of a column of the metadata. Empty: one color.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param name="ellipses" type="select" optional="true" label="Ellipses of the groups">
+                    <option value="conf">Confidence of the group's center</option>
+                    <option value="data">Spread of the samples</option>
+                </param>
+            </when>
+        </conditional>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="axes">axes</option>
+            <option value="fit">fit</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_axes" format="tabular" label="${tool.name} on ${on_string}: axes">
+            <filter>outputs and 'axes' in outputs</filter>
+        </data>
+        <data name="part_fit" format="tabular" label="${tool.name} on ${on_string}: fit">
+            <filter>outputs and 'fit' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+        <data name="figure_svg" format="svg" label="${tool.name} on ${on_string}: figure">
+            <filter>figure['draw'] == 'yes'</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="dm" value="dm.moxi" ftype="binary"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="groups" value="2"/>
+            </conditional>
+            <param name="permutations" value="99"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--dm "/>
+                <has_text text="--groups "/>
+                <has_text text="--data "/>
+                <has_text text="--permutations "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Discriminant Canonical Analysis of Principal Coordinates (CAP)
+================================================================
+
+Supervised ordination of samples from any distances: linear discriminant analysis (``lda()``) of their first m principal coordinates (``pcoa()``), with m chosen by leave-one-out classification success, and a permutation test of the separation of the groups (Anderson & Willis 2003; "CAP" in PRIMER-PERMANOVA+). Gives the same number of axes, squared canonical correlations and classification success as ``BiodiversityR::CAPdiscrim()``. It is not ``vegan::capscale()``, which is distance-based redundancy analysis.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A numeric matrix with one row per sample and one column per canonical axis, named ``CAP1``, ``CAP2``, etc., as described in "Ordination result" below. The values are the discriminant scores of ``lda()`` run on the first m PCoA axes. Attributes:
+
+- ``method``: ``capda``.
+- ``eig``: Each axis's squared canonical correlation δ² between the m PCoA axes and the groups: the proportion of the variance of the axis's scores that lies between the groups (between 0 and 1).
+- ``prop``: Each axis's proportion of ``trace_stat``, the sum of δ² over all the canonical axes.
+- ``n_pcoa_axes``: m, the number of PCoA axes used.
+- ``success``: Leave-one-out classification success: a data frame with one row per m considered (every m from 1 to the maximum when it was chosen, else just the given one), and columns ``n_pcoa_axes`` (m), ``overall`` (the proportion of all samples classified correctly) and one per group (the proportion of that group's samples classified correctly), named by group.
+- ``loo_table``: The leave-one-out classification table at the chosen m: the number of samples of each group (rows) given to each group (columns), with a column ``NA`` for samples that couldn't be classified, if any.
+- ``loo_class``: Each sample's leave-one-out class at the chosen m: a factor with the levels of ``groups``, ``NA`` where it couldn't be classified.
+- ``trace_stat``: The trace statistic: the sum of δ² over all the canonical axes (Pillai's trace, for a MANOVA of the m PCoA axes).
+- ``p_value``: The permutation p-value of ``trace_stat``: the proportion of permutations, counting the observed one, with a trace at least as large. ``NA`` without permutations.
+- ``n_perm``: The number of permutations.
+- ``trace_perm``: The trace of each permutation.
+- ``scaling``: The coefficients of the canonical axes on the PCoA axes: one row per PCoA axis and one column per canonical axis, as ``lda()``'s ``scaling``.
+- ``groups``: Each sample's group, as a factor.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/capda.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1890/0012-9658(2003)084[0511:CAOPCA]2.0.CO;2</citation>
+    </expand>
+</tool>

@@ -1,0 +1,159 @@
+<tool id="mieco_dysbiosis_score" name="mieco dysbiosis_score" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Dysbiosis Score: Distance to the Controls</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco dysbiosis_score
+    --dm '$dm'
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        --groups "\$(column '$samples_data.data' $samples_data.groups)"
+        #if $samples_data.subjects
+            --subjects "\$(column '$samples_data.data' $samples_data.subjects)"
+        #end if
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        --groups '$samples_data.groups'
+        #if str($samples_data.subjects).strip()
+            --subjects '$samples_data.subjects'
+        #end if
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    --control
+    #for $word in [w.strip() for w in str($control).replace('__cn__', '\n').splitlines() if w.strip()]
+        '$word'
+    #end for
+    #if float(str($quantile)) != 0.9
+        --quantile $quantile
+    #end if
+    #if str($average) != 'median'
+        --average '$average'
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--dm" type="data" format="tabular,binary" label="Distances between the samples" help="A result file (moxi) of another mieco tool, or a table: square, or a row per pair of samples."/>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" label="Each sample's group, of which one is the controls (control)" help="A vector or factor with one value per sample, matched to the samples in dm by name when both are named, else in the same order as dm."/>
+                <param argument="--subjects" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Subjects" help="Optional: the subject (individual) of each sample, given as groups is."/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To score the samples separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--groups" type="text" optional="false" label="Each sample's group, of which one is the controls (control)" help="A vector or factor with one value per sample, matched to the samples in dm by name when both are named, else in the same order as dm. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--subjects" type="text" optional="true" label="Subjects" help="Optional: the subject (individual) of each sample, given as groups is. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--split" type="text" optional="true" label="Split" help="To score the samples separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--control" type="text" area="true" optional="false" label="Control" help="The value of groups that marks the control samples, such as nonIBD or healthy. One per line.">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--quantile" type="float" value="0.9" min="0" max="1" label="Quantile" help="The quantile of the controls' scores that a sample's score must be above to be called dysbiotic: a number from 0 to 1."/>
+        <param argument="--average" type="select" label="How a sample's dissimilarities to the controls are combined" help="Median (the default, as in the paper) or mean.">
+            <option value="mean">mean</option>
+            <option value="median" selected="true">median</option>
+        </param>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="dm" value="dm.moxi" ftype="binary"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="groups" value="2"/>
+            </conditional>
+            <param name="control" value="control"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--dm "/>
+                <has_text text="--groups "/>
+                <has_text text="--control "/>
+                <has_text text="--data "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Dysbiosis Score: Distance to the Controls
+===========================================
+
+How far each sample's community is from those of healthy controls: the median dissimilarity of the sample to the control samples, leaving out the controls of its own subject (Lloyd-Price et al. 2019, the iHMP study of inflammatory bowel disease). A sample is *dysbiotic* when its score is above the 90th percentile of the controls' own scores.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A named numeric vector, the score of each sample of ``dm``: a mieco result (see mieco) of kinds ``dysbiosis_score`` and ``alpha`` (sample values, see mieco_alpha), so that ``alpha_test()`` and its tests, ``alpha_lm()`` among them, take it as they take alpha diversity values. A sample with no control to compare it with (every control is of its own subject, or it is the only control) has the score ``NA``. Its title (see mieco) is "Dysbiosis Score of" and the title of ``dm``. Attributes:
+
+- ``method``: ``dysbiosis_score``.
+- ``cutoff``: The ``quantile`` quantile of the controls' scores (``NA`` when no control has a score).
+- ``quantile``, ``average``, ``control``: As given.
+- ``groups``: The group of each sample, named by sample.
+- ``dysbiotic``: Whether each sample's score is above ``cutoff`` (strictly), named by sample; ``NA`` where the score or the cut-off is.
+
+The table gives a row per sample: ``sample``, ``group``, ``control`` (whether the sample is a control), ``dysbiosis_score`` and ``dysbiotic``. Arithmetic and subsetting give a plain vector, as for alpha diversity values.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/dysbiosis_score.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1038/s41586-019-1237-9</citation>
+        <citation type="doi">10.1016/j.chom.2014.02.005</citation>
+    </expand>
+</tool>

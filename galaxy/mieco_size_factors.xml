@@ -1,0 +1,102 @@
+<tool id="mieco_size_factors" name="mieco size_factors" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Library Size Factors</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco size_factors
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    --norm '$norm'
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <param argument="--norm" type="select" label="Which size factors" help="Css: Cumulative-sum scaling (Paulson et al. 2013), as metagenomeSeq's cumNorm() with its default percentile (cumNormStatFast()).">
+            <option value="none">none</option>
+            <option value="percent">percent: Relative Abundance</option>
+            <option value="css">css: Cumulative Sum Scaling</option>
+            <option value="tmm">tmm: Trimmed Mean of M-values</option>
+            <option value="rle">rle: Relative Log Expression</option>
+            <option value="rle_poscounts">rle_poscounts: Relative Log Expression (poscounts)</option>
+            <option value="gmpr">gmpr: Geometric Mean of Pairwise Ratios</option>
+        </param>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <param name="norm" value="tmm"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--norm "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Library Size Factors
+======================
+
+The per-sample divisors behind the library-size normalizations of ``normalize()`` and every function with a ``norm`` argument: cumulative-sum scaling (CSS, metagenomeSeq), the trimmed mean of M-values (TMM, edgeR), relative log expression (RLE, DESeq2's median of ratios, and its ``poscounts`` variant), and the geometric mean of pairwise ratios (GMPR, GUniFrac). ``normalize(counts, norm)`` divides each sample by its factor.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A numeric vector of the samples' size factors, named by sample, with attribute ``norm`` (the method) and, for CSS and TMM, the values behind them:
+
+- ``norm``: Size factor d_n; ``normalize()`` then equals; Attributes
+- ``css``: normFactor_n / 1000; ``metagenomeSeq::MRcounts(obj, norm = yes)``; ``norm_factors`` (metagenomeSeq's ``normFactors()``), ``quantile`` (the percentile p)
+- ``tmm``: N_n f_n / 10^6; ``edgeR::cpm()`` with TMM-normalized library sizes; ``norm_factors`` (edgeR's ``norm.factors`` f_n, product 1), ``lib_size`` (N_n), ``reference`` (the reference sample's position)
+- ``rle``, ``rle_poscounts``: DESeq2's size factor; ``counts(dds, normalized = yes)``
+- ``gmpr``: GMPR's size factor; the counts divided by ``GMPR()``
+
+So edgeR's effective library sizes are ``attr(sf, 'lib_size') * attr(sf, 'norm_factors')``, which is ``sf * 1e6``. ``normalize(counts, norm)`` is ``identical()`` to dividing each sample by its factor (for ``percent``, unless every sample already sums to 1, which ``normalize()`` leaves as it is).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/size_factors.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1038/nmeth.2658</citation>
+        <citation type="doi">10.1186/gb-2010-11-3-r25</citation>
+        <citation type="doi">10.1186/gb-2010-11-10-r106</citation>
+        <citation type="doi">10.7717/peerj.4600</citation>
+    </expand>
+</tool>

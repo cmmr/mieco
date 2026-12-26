@@ -1,0 +1,229 @@
+<tool id="mieco_indicator_species" name="mieco indicator_species" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Indicator Species Analysis</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco indicator_species
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        --groups "\$(column '$samples_data.data' $samples_data.groups)"
+        #if $samples_data.strata
+            --strata "\$(column '$samples_data.data' $samples_data.strata)"
+        #end if
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        --groups '$samples_data.groups'
+        #if str($samples_data.strata).strip()
+            --strata '$samples_data.strata'
+        #end if
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if str($index_options.index) != 'indval_g'
+        --index '$index_options.index'
+    #end if
+    #if str($index_options.index) in ['r', 'r_g']
+        #if str($index_options.negative) != 'false'
+            --negative $index_options.negative
+        #end if
+    #end if
+    #if float(str($min_order)) != 1
+        --min_order $min_order
+    #end if
+    #if str($max_order) != ''
+        --max_order $max_order
+    #end if
+    #if str($combinations).strip()
+        --combinations
+        #for $word in [w.strip() for w in str($combinations).replace('__cn__', '\n').splitlines() if w.strip()]
+            '$word'
+        #end for
+    #end if
+    #if float(str($alpha)) != 0.05
+        --alpha $alpha
+    #end if
+    #if str($p_adjust) != 'BH'
+        --p_adjust '$p_adjust'
+    #end if
+    #if float(str($permutations)) != 999
+        --permutations $permutations
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    #if str($advanced.split_adjust) != 'all'
+        --split_adjust '$advanced.split_adjust'
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" label="Each sample's group" help="A vector or factor with one value per sample, matched to the samples in counts by name when both are named, else in the same order."/>
+                <param argument="--strata" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Strata" help="Permute samples only within these groups (blocks), for designs such as repeated measures."/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To run the method separately within each level of a column of data (each body site, say): its name, or one value per sample, as groups."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--groups" type="text" optional="false" label="Each sample's group" help="A vector or factor with one value per sample, matched to the samples in counts by name when both are named, else in the same order. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--strata" type="text" optional="true" label="Strata" help="Permute samples only within these groups (blocks), for designs such as repeated measures. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--split" type="text" optional="true" label="Split" help="To run the method separately within each level of a column of data (each body site, say): its name, or one value per sample, as groups. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <conditional name="index_options">
+            <param argument="--index" type="select" label="The association index" help="Indval_g (the default), the group-equalized indicator value; indval, the indicator value without equalization; r, the point-biserial correlation (the phi coefficient for presence-absence data); or r_g, its group-equalized form.">
+                <option value="indval_g" selected="true">indval_g</option>
+                <option value="indval">indval</option>
+                <option value="r">r</option>
+                <option value="r_g">r_g</option>
+            </param>
+            <when value="indval_g"/>
+            <when value="indval"/>
+            <when value="r">
+                <param argument="--negative" type="boolean" truevalue="true" falsevalue="false" checked="false" label="For r and r_g only" help="Whether a negative association (a feature avoiding the combination's samples) can be the best one, by the absolute value of the index."/>
+            </when>
+            <when value="r_g">
+                <param argument="--negative" type="boolean" truevalue="true" falsevalue="false" checked="false" label="For r and r_g only" help="Whether a negative association (a feature avoiding the combination's samples) can be the best one, by the absolute value of the index."/>
+            </when>
+        </conditional>
+        <param argument="--min_order" type="integer" value="1" min="1" label="The smallest and largest number of groups in a combination" help="Max_order = 1 considers single groups only, as Dufrêne &amp; Legendre (1997) did."/>
+        <param argument="--max_order" type="integer" optional="true" min="1" label="The smallest and largest number of groups in a combination" help="Max_order = 1 considers single groups only, as Dufrêne &amp; Legendre (1997) did. Empty: Defaults: 1 and nothing, all the groups (for r and r_g, all but one: see Combinations of groups)."/>
+        <param argument="--combinations" type="text" area="true" optional="true" label="Combinations" help="The combinations of groups to consider, when not all of them make sense: a character vector of names, such as c('a', 'b', 'a+b') (groups joined with +), or the combinations' combination_ids (see Value). One per line.">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--alpha" type="float" value="0.05" min="0" max="1" label="The significance level of the adjusted p-values" help="Reject is p_adjusted &lt;= alpha.">
+            <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
+        </param>
+        <param argument="--p_adjust" type="select" label="How to adjust the p-values for testing every feature" help="Any method of stats::p.adjust() (BH, the default, as mieco's DA methods; holm, hochberg, hommel, bonferroni, BY, fdr, or none, as indicspecies::multipatt()).">
+            <option value="holm">holm</option>
+            <option value="hochberg">hochberg</option>
+            <option value="hommel">hommel</option>
+            <option value="bonferroni">bonferroni</option>
+            <option value="BH" selected="true">BH</option>
+            <option value="BY">BY</option>
+            <option value="fdr">fdr</option>
+            <option value="none">none</option>
+        </param>
+        <param argument="--permutations" type="integer" value="999" min="0" label="The number of permutations"/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the random permutations"/>
+            <param argument="--split_adjust" type="select" label="With split" help="All (the default) adjusts the p-values by p_adjust over the features of all the levels together, level within each level alone. Only with split.">
+                <option value="all" selected="true">all</option>
+                <option value="level">level</option>
+            </param>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="groups" value="2"/>
+            </conditional>
+            <param name="permutations" value="99"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--groups "/>
+                <has_text text="--data "/>
+                <has_text text="--permutations "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Indicator Species Analysis
+============================
+
+Finds the features (species, taxa) that characterise a group of samples, or a combination of groups: found mostly in its samples (specificity) and in most of them (fidelity). For each feature, the association with every group and combination of groups is measured by the indicator value (IndVal, Dufrêne & Legendre 1997) or a correlation index (De Cáceres & Legendre 2009), the best one is kept, and a permutation test gives it a p-value: De Cáceres, Legendre & Moretti's (2010) multilevel pattern analysis. Gives the same results as ``indicspecies::multipatt()``, but in parallel C on sparse tables.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame with one row per feature, in the order of ``counts``, a mieco result (see mieco) of kind ``c("indicator_species", "da", "features")`` (see mieco_kinds; its plots are described in indicator_species_plots), with columns:
+
+- ``feature``: The feature's name (its column number, as text, when ``counts`` has no feature names).
+- ``combination``: The group, or combination of groups, the feature is most associated with, as ``a`` or ``a+b`` (groups in their order). ``NA`` when no index is defined: for a feature absent from every sample, or (correlations) with the same value in every sample.
+- ``combination_id``: The combination's number among all 2^K - 1 combinations of the K groups, numbered as ``indicspecies`` numbers them: the single groups first, then the pairs, and so on, each size in the groups' order (with three groups: 1 = a, 2 = b, 3 = c, 4 = a+b, 5 = a+c, 6 = b+c, 7 = a+b+c). These are the ids ``combinations`` takes.
+- ``n_groups``: How many groups the combination has.
+- ``stat``: The index for that combination (see **Indices**).
+- ``a``, ``b``: For the indicator values, its two parts: the specificity A and the fidelity B, with ``stat`` = √(A B). ``NA`` for the correlation indices.
+- ``p_value``: The permutation p-value (see **Permutation test**). ``NA`` when the combination is all the groups (there are no other samples to compare with), with ``permutations = 0``, and where ``combination`` is ``NA``.
+- ``p_adjusted``: ``p_value`` adjusted with ``p_adjust``.
+- ``reject``: ``p_adjusted <= alpha`` (``no`` where ``NA``).
+
+Attributes: ``method`` (``indicator_species``), ``index``, ``groups`` (the groups, in order), ``combinations`` (the combinations considered: their ``combination_id``\ s, named by combination), ``alpha``, ``p_adjust``, ``n_perm`` (the number of permutations), ``permutation`` (``free``, ``within strata`` or ``supplied matrix``), and ``means`` (each group's mean of each feature: a groups × features matrix, for ``plot()``).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/indicator_species.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1890/0012-9615(1997)067[0345:SAAIST]2.0.CO;2</citation>
+        <citation type="doi">10.1111/j.1600-0706.2010.18334.x</citation>
+    </expand>
+</tool>

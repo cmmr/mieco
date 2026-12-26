@@ -1,0 +1,89 @@
+<tool id="mieco_weighted_nodf" name="mieco weighted_nodf" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Nestedness: NODF and WNODF</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco weighted_nodf
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($order) != 'true'
+        --order $order
+    #end if
+    #if str($wbinary) != 'false'
+        --wbinary $wbinary
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <param argument="--order" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Order" help="Sort the samples and the features by decreasing fill (number of non-zero values) first, so that the result doesn't depend on the table's order (yes, vegan's default and bipartite's NODF2), or use them in the order given (no, bipartite's NODF), e.g. to test a hypothesis about an ordering such as samples along a gradient."/>
+        <param argument="--wbinary" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Wbinary" help="For WNODF: count a pair of non-zero values as nested when the first is at least as large as the second (yes, so that presence-absence data give NODF), rather than strictly larger (no, Almeida-Neto &amp; Ulrich's definition)."/>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Nestedness: NODF and WNODF
+============================
+
+How **nested** a table is: whether poorer samples hold subsets of the features of richer samples, and rarer features occur only where commoner ones do. ``nodf()`` gives NODF, the nestedness metric based on overlap and decreasing fill (Almeida-Neto et al. 2008), from presences and absences; ``weighted_nodf()`` gives WNODF, its quantitative form (Almeida-Neto & Ulrich 2011). Test either against null models with ``nodf_test()``.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A named numeric vector ``c(nodf, nodf_samples, nodf_features)`` (vegan's ``NODF``, ``N.rows`` and ``N.columns`` with samples as rows), that is a mieco result (see mieco) of kind ``nodf``, with attributes ``method`` (``nodf`` or ``weighted_nodf``), ``order``, ``fill`` (the share of non-zero cells), ``wbinary`` (``weighted_nodf()`` only), and what ``plot_heatmap()`` draws (nodf_plots): ``samples`` and ``features`` (labels, in the plotted order) and ``cells`` (a matrix of the non-zero cells' positions in that order and their values). A part is ``NA`` when there are no pairs (one sample, or one feature).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/nodf.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1111/j.0030-1299.2008.16644.x</citation>
+        <citation type="doi">10.1016/j.envsoft.2010.08.003</citation>
+        <citation type="doi">10.12688/f1000research.4831.1</citation>
+    </expand>
+</tool>

@@ -12,6 +12,11 @@ on:
     paths:
       - python/**
       - pyproject.toml
+      - data-raw/bindings/**
+      - man/**
+      - R/references.r
+      - R/topics.r
+      - src/cli/**
       - src/core/**
       - CMakeLists.txt
       - DESCRIPTION
@@ -21,6 +26,11 @@ on:
     paths:
       - python/**
       - pyproject.toml
+      - data-raw/bindings/**
+      - man/**
+      - R/references.r
+      - R/topics.r
+      - src/cli/**
       - src/core/**
       - CMakeLists.txt
       - DESCRIPTION
@@ -47,6 +57,29 @@ jobs:
           uv pip install --python env/bin/python '.[test]'
       - name: Test
         run: env/bin/pytest
+
+  # The types of the functions, for editors and type checkers, and the
+  # reference as web pages (an artifact; nothing is put on a site).
+  docs:
+    name: types and reference
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - name: Install
+        run: |
+          uv venv --python 3.13 env
+          uv pip install --python env/bin/python '.[test,docs]' mypy pandas-stubs scipy-stubs
+      - name: The functions are as the generator writes them
+        run: python3 data-raw/bindings/python_functions.py --check
+      - name: Types
+        run: env/bin/mypy --warn-unused-ignores python/tests/typing_sample.py
+      - name: Reference
+        run: env/bin/python python/docs/make.py site
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-reference
+          path: site
 
   # NumPy is the only package that it needs.
   numpy-only:
@@ -97,10 +130,12 @@ jobs:
         run: |
           tar tzf dist/*.tar.gz | sed 's|^[^/]*/||' | sort > files
           for f in DESCRIPTION LICENSE.md inst/COPYRIGHTS inst/schema/schema.json CMakeLists.txt pyproject.toml \
-                   src/core/SOURCES src/core/mieco_api.h python/mieco/_core.c python/mieco/__init__.py; do
+                   src/core/SOURCES src/core/mieco_api.h src/cli/main.c src/cli/schema_data.c \
+                   python/mieco/_core.c python/mieco/__init__.py python/mieco/_functions/__init__.py python/mieco/py.typed \
+                   python/mieco/example.moxi; do
             grep -qxF "$f" files || { echo "::error::$f is missing"; exit 1; }
           done
-          if grep -vxE '(src/core|python/(mieco|tests))/.*|python/README\.md|DESCRIPTION|LICENSE\.md|inst/COPYRIGHTS|inst/schema/schema\.json|CMakeLists\.txt|pyproject\.toml|PKG-INFO' files; then
+          if grep -vxE '(src/core|src/cli|python/(mieco|tests))/.*|python/README\.md|DESCRIPTION|LICENSE\.md|inst/COPYRIGHTS|inst/schema/schema\.json|CMakeLists\.txt|pyproject\.toml|PKG-INFO' files; then
             echo "::error::these files should not be in the source distribution (pyproject.toml, sdist.include)"
             exit 1
           fi
@@ -130,6 +165,8 @@ jobs:
         env:
           MACOSX_DEPLOYMENT_TARGET: '11.0'
         run: uvx cibuildwheel@4.4.0 --output-dir wheelhouse
+      - name: It carries the command-line program
+        run: unzip -l wheelhouse/*.whl | grep -E 'data/scripts/mieco$'
       - name: Only the stable ABI is used
         run: |
           ls wheelhouse/*-cp39-abi3-*.whl
@@ -144,9 +181,6 @@ jobs:
           name: wheel-${{ matrix.os }}
           path: wheelhouse/*.whl
 
-  # NOT YET SEEN TO WORK, so it blocks nothing (continue-on-error): remove
-  # that line once it has passed.
-  #
   # With MinGW-w64 (UCRT), as Rtools builds the R package: CMakeLists.txt
   # refuses Microsoft's compiler. Python itself is python.org's, built with
   # that one, which is no matter: the stable ABI is plain C, both use the
@@ -154,7 +188,6 @@ jobs:
   wheel-windows:
     name: wheel on windows-latest (MinGW-w64 UCRT)
     runs-on: windows-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v7
@@ -172,6 +205,9 @@ jobs:
           CMAKE_GENERATOR: Ninja
           CC: gcc
         run: uvx cibuildwheel@4.4.0 --output-dir wheelhouse
+      - name: It carries the command-line program
+        shell: bash
+        run: unzip -l wheelhouse/*.whl | grep -E 'data/scripts/mieco[.]exe$'
       - name: Only the stable ABI is used
         shell: bash
         run: uvx abi3audit --strict --report wheelhouse/*.whl

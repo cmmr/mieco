@@ -1,0 +1,122 @@
+{% set version = "0.1.0" %}
+# conda/recipe.py writes the checksum of a release's tarball here.
+{% set sha256 = "0000000000000000000000000000000000000000000000000000000000000000" %}
+
+package:
+  # The recipe of both packages. (An output of the same name would lose its tests.)
+  name: mieco-split
+  version: {{ version }}
+
+source:
+  url: https://github.com/cmmr/mieco/archive/refs/tags/v{{ version }}.tar.gz
+  sha256: {{ sha256 }}
+
+build:
+  number: 0
+
+outputs:
+
+  # The command-line program, which needs neither R nor Python.
+  - name: mieco
+    script: build_program.sh
+    build:
+      run_exports:
+        - {{ pin_subpackage('mieco', max_pin="x.x") }}
+    requirements:
+      build:
+        - {{ compiler('c') }}
+        - {{ stdlib('c') }}
+        - cmake >=3.15
+        - ninja
+    test:
+      files:
+        - counts.tsv
+        - metadata.tsv
+      commands:
+        - mieco --version | grep -F "mieco {{ version }}"
+        - mieco permanova --help | grep -F -- "--permutations"
+        - mieco bray --counts counts.tsv --result bray.moxi
+        - mieco permanova --dm bray.moxi --groups diet --data metadata.tsv | grep -F permanova
+        - mieco pcoa --dm bray.moxi --plot pcoa.svg --plot.groups diet --data metadata.tsv
+        - test -s pcoa.svg
+    about:
+      home: https://cmmr.github.io/mieco/
+      dev_url: https://github.com/cmmr/mieco
+      doc_url: https://cmmr.github.io/mieco/
+      license: MIT
+      license_family: MIT
+      license_file:
+        - LICENSE.md
+        - inst/COPYRIGHTS
+      summary: Microbial ecology statistics on the command line, computed in parallel C.
+      description: |
+        Diversity, distances, ordination, PERMANOVA and its kin, differential
+        abundance, networks and more, from tables of text, BIOM (JSON) or moxi
+        files: a command for each function of the mieco R package's C library.
+
+  # The Python package. The program is the package above, so it is left out here.
+  - name: python-mieco
+    script: build_python.sh
+    build:
+      run_exports:
+        - {{ pin_subpackage('python-mieco', max_pin="x.x") }}
+    requirements:
+      build:
+        - {{ compiler('c') }}
+        - {{ stdlib('c') }}
+        - cmake >=3.26
+        - ninja
+        - python                                 # [build_platform != target_platform]
+        - cross-python_{{ target_platform }}     # [build_platform != target_platform]
+      host:
+        - python
+        - pip
+        - scikit-build-core >=0.11
+      run:
+        - python
+        - numpy
+      run_constrained:
+        - pandas >=1.5
+        - scipy >=1.8
+        - matplotlib-base >=3.6
+    test:
+      requires:
+        - pip
+        - pytest
+        - pandas
+        - scipy
+        - matplotlib-base
+      source_files:
+        - python/tests
+        - python/README.md
+      imports:
+        - mieco
+      commands:
+        - pip check
+        - python -c "import mieco; assert mieco.has('permanova')"
+        - pytest -q python/tests -p no:cacheprovider
+    about:
+      home: https://github.com/cmmr/mieco
+      dev_url: https://github.com/cmmr/mieco
+      doc_url: https://github.com/cmmr/mieco/blob/v{{ version }}/python/README.md
+      license: MIT
+      license_family: MIT
+      license_file:
+        - LICENSE.md
+        - inst/COPYRIGHTS
+      summary: Microbial ecology statistics for Python, computed in parallel C.
+
+about:
+  home: https://cmmr.github.io/mieco/
+  dev_url: https://github.com/cmmr/mieco
+  license: MIT
+  license_family: MIT
+  license_file:
+    - LICENSE.md
+    - inst/COPYRIGHTS
+  summary: Microbial ecology statistics, computed in parallel C.
+
+extra:
+  additional-platforms:
+    - linux-aarch64
+    - osx-arm64

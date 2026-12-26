@@ -1,0 +1,119 @@
+<tool id="mieco_filter_features" name="mieco filter_features" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Filter Features by Abundance and Prevalence</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco filter_features
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if float(str($detection)) != 0
+        --detection $detection
+    #end if
+    #if float(str($prevalence)) != 1
+        --prevalence $prevalence
+    #end if
+    #if float(str($total)) != 0
+        --total $total
+    #end if
+    #if str($other) != 'false'
+        --other $other
+    #end if
+    #if str($value) != 'table'
+        --value '$value'
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <param argument="--detection" type="float" value="0" min="0" label="Detection" help="How abundant a feature must be in a sample to be detected there, at least (&gt;=): * a fraction, above 0 and below 1: a share of the sample's total over every feature of counts (its relative abundance), so 0.001 is at least 0.1%; * 1 or more: in the table's own units, such as reads, so 5 is at least 5 reads (need not be a whole number)."/>
+        <param argument="--prevalence" type="float" value="1" min="0" label="In how many samples a feature must be detected, at least (&gt;=)" help="* a fraction, above 0 and below 1: a share of the samples, at least prevalence * n of the n samples; * a whole number, 1 or more: a number of samples."/>
+        <param argument="--total" type="float" value="0" min="0" label="Total" help="How abundant a feature must be over all the samples together, at least (&gt;=): * a fraction, above 0 and below 1: a share of the table's total, the feature's sum over the sum of every value of counts (of all the reads), so 0.00005 is at least 0.005% of the reads; * 1 or more: the feature's sum over the samples, in the table's own units, so 2 drops the singletons (need not be a whole number)."/>
+        <param argument="--other" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Other" help="Yes to add a feature named Other, last, holding each sample's sum of the features dropped, so that every sample keeps its total."/>
+        <param argument="--value" type="select" label="What to return" help="Table (the default), the filtered table; logical, one yes or no per feature (yes for those kept), named by feature; names, the names of the features kept.">
+            <option value="table" selected="true">table</option>
+            <option value="logical">logical</option>
+            <option value="names">names</option>
+        </param>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <param name="detection" value="5"/>
+            <param name="prevalence" value="0.1"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--detection "/>
+                <has_text text="--prevalence "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Filter Features by Abundance and Prevalence
+=============================================
+
+Keeps the features (taxa, OTUs, ASVs, genes) of a table that reach an abundance, ``detection``, in enough samples, ``prevalence``, and optionally a ``total`` over all the samples. Each is a fraction when it is above 0 and below 1, and a count when it is 1 or more: ``detection = 0.1`` keeps the features that are at least 10% of the community in some sample, ``prevalence = 0.1`` those that are non-zero in at least 10% of the samples, ``detection = 0.1, prevalence = 4`` those that are at least 10% of the community in at least 4 samples, and ``total = 10`` those with at least 10 reads in all.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+With ``value = "table"``, the table with the features kept, in their order, and every sample:
+
+- the same class as ``counts`` (``matrix``, ``dgCMatrix``, ``dgTMatrix``, ``dgeMatrix``, ``simple_triplet_matrix`` or ``data.frame``), in the same orientation, sparse tables built from their stored values and kept sparse, with the names of ``counts``. An object (``rbiom``, ``phyloseq``, ``SummarizedExperiment``, ``moxi``) gives its filtered count table with the samples in rows, as every mieco function takes a table by default; to filter the object itself, give the names (``value = "names"``) to its own function, such as phyloseq's ``prune_taxa()``.
+- the values of ``counts``, unchanged (also with a fractional ``detection``), and with ``other = yes`` the feature ``Other``.
+- attributes ``n_kept`` and ``n_dropped``, the numbers of features kept and dropped, and ``rule``, the filter in words, such as ``>= 10% of the sample in >= 4 samples`` or ``> 0 in >= 3 samples, total >= 0.005% of the table``; ``print()`` and ``as.matrix()`` leave them out.
+- the ``tree`` attribute of ``counts`` (``attr(counts, "tree")``), when it has one, unchanged: tips that are not features count as absent and don't move the root (see ``tree`` in ``faith()``), so phylogenetic metrics of the result use the whole tree; prune it with ``prune_tree()`` for phyloseq's values. With ``other = yes`` (``Other`` is not a tip), no tree.
+- the ``.mieco`` record of ``counts`` (see mieco_norm): filtering changes no value, so it records no transformation. A base ``matrix`` has the class ``c("mieco", "matrix", "array")`` and prints as a plain matrix.
+
+When no feature passes, a table with no features (or only ``Other``), with a warning.
+
+With ``value = "logical"``, a logical vector with one value per feature, named by feature when they have names; with ``value = "names"``, a character vector.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/filter_features.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1371/journal.pone.0061217</citation>
+        <citation type="doi">10.1038/s41587-019-0209-9</citation>
+        <citation type="doi">10.1038/nmeth.2276</citation>
+    </expand>
+</tool>

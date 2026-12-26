@@ -1,0 +1,183 @@
+<tool id="mieco_assembly_processes" name="mieco assembly_processes" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Community Assembly Processes (QPEN)</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco assembly_processes
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if $samples_data.groups
+            --groups "\$(column '$samples_data.data' $samples_data.groups)"
+        #end if
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.groups).strip()
+            --groups '$samples_data.groups'
+        #end if
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if $counts
+        --counts '$counts'
+    #end if
+    #if $tree
+        --tree '$tree'
+    #end if
+    #if $taxa_dm
+        --taxa_dm '$taxa_dm'
+    #end if
+    #if float(str($n_draws)) != 999
+        --n_draws $n_draws
+    #end if
+    #if float(str($nti_threshold)) != 2
+        --nti_threshold $nti_threshold
+    #end if
+    #if float(str($rc_threshold)) != 0.95
+        --rc_threshold $rc_threshold
+    #end if
+    #if $beta_nti
+        --beta_nti '$beta_nti'
+    #end if
+    #if $rc_bray
+        --rc_bray '$rc_bray'
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'proportions' in str($outputs).split(',')
+        --part proportions '$part_proportions'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Groups" help="Optional: the samples' groups (one value per sample, or the name of a column of data)."/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To find the processes separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--groups" type="text" optional="true" label="Groups" help="Optional: the samples' groups (one value per sample, or the name of a column of data). The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--split" type="text" optional="true" label="Split" help="To find the processes separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" optional="true" label="Table of counts" help='Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file. A numeric matrix of counts (samples × taxa), or any of the other objects listed in "Input Types"; whole numbers, for raup_crick_bray() (rarefy first).'/>
+        <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+        <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="Instead of tree" help="The dissimilarities among the taxa, as a dist object or symmetric matrix (picante's dis, which may be functional-trait distances, for instance)."/>
+        <param argument="--n_draws" type="integer" value="999" min="1" label="The number of null draws for beta_nti() and raup_crick_bray()"/>
+        <param argument="--nti_threshold" type="float" value="2" min="0" label="|βNTI| above this is selection"/>
+        <param argument="--rc_threshold" type="float" value="0.95" min="0" label="|RC_bray| above this is dispersal"/>
+        <param argument="--beta_nti" type="data" format="tabular,binary" optional="true" label="Beta nti" help="Optional: results of beta_nti() and raup_crick_bray() (or any dist or square matrix of the values) to classify, instead of computing them."/>
+        <param argument="--rc_bray" type="data" format="tabular,binary" optional="true" label="Rc bray" help="Optional: results of beta_nti() and raup_crick_bray() (or any dist or square matrix of the values) to classify, instead of computing them."/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the shuffles"/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="proportions">proportions</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_proportions" format="tabular" label="${tool.name} on ${on_string}: proportions">
+            <filter>outputs and 'proportions' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <param name="tree" value="tree.nwk" ftype="newick"/>
+            <param name="n_draws" value="19"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--tree "/>
+                <has_text text="--n_draws "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Community Assembly Processes (QPEN)
+=====================================
+
+Estimates which ecological process most shaped the difference between each pair of samples, by Stegen et al.'s (2013, 2015) framework (iCAMP's "quantitative process estimation", QPEN): **selection** where the phylogenetic turnover differs from chance (``beta_nti()``), otherwise **dispersal** where the turnover of individuals does (``raup_crick_bray()``), and otherwise **drift** ("undominated"). The proportions of pairs in each class summarize a study, or each group.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame with one row per classified pair, a mieco result (see mieco) of kind ``assembly`` (see "Plots" below), with columns:
+
+- ``sample_1``, ``sample_2``: The pair's samples.
+- ``group``: Their group (with ``groups`` only).
+- ``beta_nti``, ``rc_bray``: The pair's βNTI and RC_(bray).
+- ``process``: A factor with levels ``homogeneous selection``, ``heterogeneous selection``, ``homogenizing dispersal``, ``dispersal limitation`` and ``undominated``.
+
+Attributes: ``proportions``, a data frame with one row for all the pairs (``group`` ``all``) and one per group, giving ``n_pairs`` and the proportion of pairs in each of the five classes; ``nti_threshold``, ``rc_threshold`` and ``n_draws`` (``NA`` when both were given).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/assembly_processes.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1038/ismej.2013.93</citation>
+        <citation type="doi">10.3389/fmicb.2015.00370</citation>
+        <citation type="doi">10.1128/MMBR.00002-17</citation>
+        <citation type="doi">10.1038/s41467-020-18560-z</citation>
+    </expand>
+</tool>

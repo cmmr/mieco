@@ -1166,6 +1166,35 @@ int mi_out_result_table (const mi_out_t *out, const mi_node *x, const char *part
   return 1;
 }
 
+// The same as a node, for a binding that has tables of its own: the values as
+// they are, not as text.
+mi_node *mi_result_frame (const mi_node *x, const char *part) {
+  const tab_t *t = is_table(x) && !part ? id_frame(x, "name") : table_of(x, part);
+  if (!t) return NULL;
+  mi_pool *pool = mi_result_pool();
+  mi_node *res  = mi_node_new(pool, MI_T_LIST, (size_t) t->n), *rows = mi_node_new(pool, MI_T_INTEGER, t->rows);
+  for (int k = 0; k < t->n; k++) mi_node_set(pool, res, (size_t) k, t->name[k], mi_node_copy(pool, t->col[k]));
+  for (size_t k = 0; k < t->rows; k++) rows->v.i[k] = (int) k + 1;
+  mi_node_set_attr(pool, res, "class", mi_node_string(pool, "data.frame"));
+  mi_node_set_attr(pool, res, "row.names", rows);
+  return res;
+}
+
+static mi_node *run_result_table (const mi_node *args) {
+  const mi_node *x = mi_node_get(args, "x"), *part = mi_node_get(args, "part");
+  if (!x) mi_input_error("x", NULL, "`x` is missing.");
+  if (part && part->type != MI_T_NULL && (part->type != MI_T_STRING || part->n != 1 || !part->v.s[0])) mi_input_error("part", NULL, "`part` must be a string.");
+  mi_node *res = mi_result_frame(x, part && part->type == MI_T_STRING ? part->v.s[0] : NULL);
+  if (!res) mi_not_native("x", "The core has no table for this kind of result.");
+  return res;
+}
+
+// The core's own functions for bindings begin with a dot, as those of call_text.c.
+const mi_fn_t FNS_RESULT[] = {
+  { ".result_table", run_result_table, NULL },
+  { NULL, NULL, NULL }
+};
+
 
 //======================================================
 // Newick: cli_newick().

@@ -1,0 +1,20 @@
+# Written by data-raw/bindings/galaxy_tools.py: do not edit by hand.
+# A repository of the Tool Shed for each tool, and one that installs them all.
+name: mieco
+owner: iuc
+description: Microbial ecology statistics
+long_description: |
+  Diversity, distances, ordination, PERMANOVA and its kin, differential abundance,
+  networks and more, computed in parallel C by mieco (https://github.com/cmmr/mieco).
+homepage_url: https://cmmr.github.io/mieco/
+remote_repository_url: https://github.com/cmmr/mieco/tree/main/galaxy
+type: unrestricted
+categories:
+  - Metagenomics
+  - Statistics
+auto_tool_repositories:
+  name_template: "{{ tool_id }}"
+  description_template: "{{ tool_name }}: {{ tool_description }}"
+suite:
+  name: suite_mieco
+  description: "All of mieco's tools: microbial ecology statistics"

@@ -1,0 +1,141 @@
+<tool id="mieco_core_abundance" name="mieco core_abundance" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Core Features (the Core Microbiome)</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco core_abundance
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if $samples_data.groups
+            --groups "\$(column '$samples_data.data' $samples_data.groups)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.groups).strip()
+            --groups '$samples_data.groups'
+        #end if
+    #end if
+    #if float(str($detection)) != 0
+        --detection $detection
+    #end if
+    #if float(str($prevalence)) != 0.5
+        --prevalence $prevalence
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Groups" help="Optional: find the core separately within each group of samples (a habitat, a body site, a host stage, ...)."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--groups" type="text" optional="true" label="Groups" help="Optional: find the core separately within each group of samples (a habitat, a body site, a host stage, ...). The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--detection" type="float" value="0" min="0" label="Detection" help="How abundant a feature must be in a sample for the sample to have it, at least (&gt;=): a fraction (above 0 and below 1) is a share of the sample's total (0.001 is 0.1%); 1 or more is in the table's own units, such as reads (exactly 1 is one read); 0 is any non-zero value (&gt; 0)."/>
+        <param argument="--prevalence" type="float" value="0.5" min="0" label="Prevalence" help="In how many samples (of its group) a feature must be for it to be core, at least (&gt;=): a fraction (above 0 and below 1) is a share of the samples; a whole number of 1 or more is a number of samples (exactly 1 is one sample); Inf is every sample (of each group); 0 makes every feature core."/>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Core Features (the Core Microbiome)
+=====================================
+
+The **core microbiome**: the features (taxa, ASVs, genes) found in most samples. A sample **has** a feature when the feature reaches ``detection`` there, and a feature is **core** when it is in at least ``prevalence`` of the samples: by default, non-zero in at least half of them. ``detection`` and ``prevalence`` mean what they mean in ``filter_features()``, fractions or counts (see **The rule**); only ``prevalence``'s default differs. ``core_features()`` reports every feature's prevalence and abundance with the core at one (``detection``, ``prevalence``) pair, and keeps how the core changes over a grid of both, which its plot() draws. ``core_abundance()`` returns only the core's share of each sample.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+``core_features()``: a data frame, a mieco result (see mieco) of kinds ``c("core_features", "features")`` (its plots: core_features_plots), with one row per feature that has a non-zero value in at least one sample (with ``groups``, per group and feature: in one of the group's samples). Rows are ordered by group, then core features first, then by prevalence and by mean abundance (both descending), ties in the table's order. Columns:
+
+- ``group``: The group (a factor; only with ``groups``).
+- ``feature``: The feature's name (its index if it has none).
+- ``n_present``: The number of samples that have the feature (at or above ``detection``; above 0 for ``detection = 0``).
+- ``prevalence``: ``n_present`` over the number of samples (of the group).
+- ``mean_abundance``, ``median_abundance``: The mean and median of the feature's relative abundances (each sample divided by its total) over the samples (of the group), zeros included.
+- ``core``: ``yes`` for a core feature.
+
+Attributes (with ``groups``, a value per group where it says so):
+
+- ``method``: ``core_features``.
+- ``detection``, ``prevalence``: As used.
+- ``n_samples``: The samples used (a named integer per group).
+- ``n_absent``: The features with no non-zero value, which have no row (per group).
+- ``n_left_out``: The samples left out: those whose values are all 0, and with ``groups``, those whose group is ``NA``.
+- ``core_abundance``: Each sample's sum of the relative abundances of the core features, named by sample (``NA`` for a sample whose values are all 0). With ``groups``, a list by group of its samples' values, each sample's from its own group's core.
+- ``quantiles``: q2-feature-table's seven-number summary of each row: a matrix with one row per row of the result and columns ``2%``, ``9%``, ``25%``, ``50%``, ``75%``, ``91%`` and ``98%``, the quantiles of the feature's relative abundances over the samples (of the group), zeros included, as ``stats::quantile()`` computes them (its default, type 7, is also pandas' linear interpolation). Like ``n_present_grid``, it is not subset with the rows.
+- ``detections``, ``prevalences``: The grids, sorted.
+- ``n_present_grid``: An integer matrix: the ``n_present`` of each row (rows as the result's) at each of ``detections`` (columns).
+- ``core_sizes``: An integer matrix: the number of core features at each detection (rows) and prevalence (columns) of the grids; with ``groups``, a list of such matrices, by group.
+
+``core_abundance()``: the core abundance of each sample, a numeric vector with one value per sample, in their order (named when they are), ``NA`` for samples left out. It is a mieco result of kinds ``core_abundance`` and ``alpha`` (sample values, see mieco_alpha), titled "Core Abundance", which ``alpha_test()`` can test. With ``groups``, each sample's from its own group's core.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/core_features.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1111/j.1462-2920.2011.02585.x</citation>
+        <citation type="doi">10.1073/pnas.2104429118</citation>
+        <citation type="doi">10.1038/s41587-019-0209-9</citation>
+    </expand>
+</tool>

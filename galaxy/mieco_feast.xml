@@ -1,0 +1,167 @@
+<tool id="mieco_feast" name="mieco feast" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>microbial source tracking (FEAST)</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco feast
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        --sources "\$(column '$samples_data.data' $samples_data.sources)"
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        --sources '$samples_data.sources'
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if str($environments) != 'false'
+        --environments $environments
+    #end if
+    #if str($depth) != ''
+        --depth $depth
+    #end if
+    #if float(str($advanced.max_iters)) != 1000
+        --max_iters $advanced.max_iters
+    #end if
+    #if float(str($advanced.tol)) != 1e-06
+        --tol $advanced.tol
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'fit' in str($outputs).split(',')
+        --part fit '$part_fit'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--sources" type="data_column" data_ref="data" use_header_names="true" label="Each sample's source environment" help="A vector with one value per sample (matched by name when both are named), or the name of a column of data."/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To track the sources separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--sources" type="text" optional="false" label="Each sample's source environment" help="A vector with one value per sample (matched by name when both are named), or the name of a column of data. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--split" type="text" optional="true" label="Split" help="To track the sources separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--environments" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Environments" help="Pool the source samples of each environment (the values of sources) into one source, by summing their counts."/>
+        <param argument="--depth" type="integer" optional="true" min="1" label="Depth" help="Rarefy every sample (sources and sinks) to this many reads first, or nothing (the default) not to rarefy. Empty: Rarefy every sample (sources and sinks) to this many reads first, or nothing (the default) not to rarefy."/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--max_iters" type="integer" value="1000" min="1" label="The most EM iterations for each sink"/>
+            <param argument="--tol" type="float" value="1e-06" min="0" label="Tol" help="The EM stops when the log-likelihood rises by less than this per iteration (checked every 10 iterations).">
+                <validator type="in_range" min="0" exclude_min="true"/>
+            </param>
+            <param argument="--seed" type="integer" value="0" label="Random seed for the rarefaction (used only with depth)" help="Any integer. Only with depth."/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="fit">fit</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_fit" format="tabular" label="${tool.name} on ${on_string}: fit">
+            <filter>outputs and 'fit' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="sources" value="13"/>
+            </conditional>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--sources "/>
+                <has_text text="--data "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Microbial source tracking (FEAST)
+===================================
+
+Estimates what share of each **sink** sample's community came from each **source**, and from an **unknown** source, by FEAST's expectation-maximization (Shenhav et al. 2019): a maximum-likelihood fit of the sink as a mixture of the sources, re-estimating the sources' distributions together with the mixing proportions.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A numeric matrix, a mieco result of kind ``source`` (class ``c("mieco", "matrix", "array")``; see mieco), as ``sourcetracker()``'s: one row per sink, and one column per source, then ``Unknown``. Each row holds the sink's estimated mixing proportions, and sums to 1. The sources are the source samples, in the order of ``counts``, named by sample; with ``environments = yes``, the environments (in the order of ``levels(sources)`` for a factor, otherwise sorted by name in the C locale).
+
+Attributes:
+
+- ``n_iters``: The EM iterations run for each sink.
+- ``converged``: For each sink, whether the EM stopped by ``tol`` (``no``: it reached ``max_iters``).
+- ``log_lik``: Each sink's log-likelihood at the estimates: of the sink and the sources together, multinomial coefficients included.
+- ``method``: ``feast``.
+
+It is still a matrix: ``x[, "Unknown"]``, ``rowSums(x)`` and ``barplot(t(x))`` work as for any other. ``plot()`` draws the usual stacked bar chart, with ``plot_bar()`` (see source_plots); ``as.data.frame(x, part = "fit")`` gives the attributes as a table.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/feast.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1038/s41592-019-0431-x</citation>
+    </expand>
+</tool>

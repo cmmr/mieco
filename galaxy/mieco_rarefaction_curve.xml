@@ -1,0 +1,235 @@
+<tool id="mieco_rarefaction_curve" name="mieco rarefaction_curve" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Rarefaction Curves</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco rarefaction_curve
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if $metric and str($metric) != 'observed'
+        --metric
+        #for $one in str($metric).split(',')
+            '$one'
+        #end for
+    #end if
+    #if str($depths).strip() != ''
+        --depths $depths
+    #end if
+    #if float(str($n_depths)) != 20
+        --n_depths $n_depths
+    #end if
+    #if str($max_depth) != ''
+        --max_depth $max_depth
+    #end if
+    #if float(str($times)) != 10
+        --times $times
+    #end if
+    #if $analytic
+        --analytic '$analytic'
+    #end if
+    #if str($average) != 'mean'
+        --average '$average'
+    #end if
+    #if float(str($cutoff)) != 10
+        --cutoff $cutoff
+    #end if
+    #if $tree
+        --tree '$tree'
+    #end if
+    #if float(str($q)) != 2
+        --q $q
+    #end if
+    #if str($bias_corrected) != 'true'
+        --bias_corrected $bias_corrected
+    #end if
+    #if float(str($advanced.digits)) != 3
+        --digits $advanced.digits
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    #if float(str($advanced.theta)) != 0.5
+        --theta $advanced.theta
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To compute the curves separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--split" type="text" optional="true" label="Split" help="To compute the curves separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--metric" type="select" multiple="true" label="One or more alpha diversity metrics, such as c('observed', 'shannon')" help="Any of alpha_div()'s, matched as it matches them (case-insensitive, with prefixes and aliases).">
+            <option value="ace">Abundance-based Coverage Estimator (ACE)</option>
+            <option value="weighted_mntd">Abundance-Weighted Mean Nearest Taxon Distance</option>
+            <option value="weighted_mpd">Abundance-Weighted Mean Pairwise Distance</option>
+            <option value="bwpd">Balance-Weighted Phylogenetic Diversity (BWPD)</option>
+            <option value="berger">Berger-Parker Index</option>
+            <option value="brillouin">Brillouin Index</option>
+            <option value="chao1">Chao1</option>
+            <option value="faith">Faith's Phylogenetic Diversity</option>
+            <option value="fisher">Fisher's Alpha</option>
+            <option value="gini">Gini Index</option>
+            <option value="simpson">Gini-Simpson Index</option>
+            <option value="goods_coverage">Good's Coverage</option>
+            <option value="heip">Heip's Evenness</option>
+            <option value="hill">Hill Number</option>
+            <option value="inv_simpson">Inverse Simpson Index</option>
+            <option value="margalef">Margalef's Richness Index</option>
+            <option value="mcintosh">McIntosh Index</option>
+            <option value="mcintosh_evenness">McIntosh's Evenness</option>
+            <option value="mntd">Mean Nearest Taxon Distance (MNTD)</option>
+            <option value="mpd">Mean Pairwise Distance (MPD)</option>
+            <option value="menhinick">Menhinick's Richness Index</option>
+            <option value="observed" selected="true">Observed Features</option>
+            <option value="shannon_phylo">Phylogenetic Entropy (Allen)</option>
+            <option value="hill_phylo">Phylogenetic Hill Number</option>
+            <option value="pielou">Pielou's Evenness</option>
+            <option value="renyi">Renyi Entropy</option>
+            <option value="shannon">Shannon Diversity Index</option>
+            <option value="dominance">Simpson's Dominance Index</option>
+            <option value="simpson_evenness">Simpson's Evenness</option>
+            <option value="squares">Squares Richness Estimator</option>
+            <option value="strong">Strong's Dominance Index</option>
+            <option value="tsallis">Tsallis Entropy</option>
+        </param>
+        <param argument="--depths" type="text" optional="true" label="The depths to compute the curves at" help="Whole numbers of at least 1 (sorted, and duplicates dropped). Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <param argument="--n_depths" type="integer" value="20" min="2" label="N depths" help="The number of depths in the default grid, a whole number of at least 2."/>
+        <param argument="--max_depth" type="integer" optional="true" min="1" label="The largest depth computed" help="Empty: Default: nothing, the largest library size (with depths, the largest of them)."/>
+        <param argument="--times" type="integer" value="10" min="1" label="Times" help="The number of rarefactions at each depth, for the metrics that are resampled, a whole number of at least 1."/>
+        <param argument="--analytic" type="select" optional="true" label="Which metrics to compute in closed form" help="None: nothing (the default): observed in closed form and every other metric by resampling.">
+            <option value="true">true</option>
+            <option value="false">false</option>
+        </param>
+        <param argument="--average" type="select" label="Average" help="How the rarefactions' values at a depth are combined, for the resampled metrics: mean (the default) or median.">
+            <option value="mean" selected="true">mean</option>
+            <option value="median">median</option>
+        </param>
+        <param argument="--cutoff" type="integer" value="10" min="1" label='The maximum number of observations to consider "rare"'/>
+        <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+        <param argument="--q" type="float" value="2" min="0" label="The order of a Hill number, or of Rényi's or Tsallis's entropy" help="A single number of at least 0, where Inf is allowed."/>
+        <param argument="--bias_corrected" type="boolean" truevalue="true" falsevalue="false" checked="true" label="For Chao1 only" help="Use the bias-corrected form (the default, as scikit-bio and QIIME 2), or the classic form when a sample has both singletons and doubletons (no)."/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--digits" type="integer" value="3" min="0" max="10" label="Precision of the returned values, in number of decimal places"/>
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the rarefactions" help='Rarefaction t at every depth uses seed + t - 1, as rarefy(times = ) does (see "Nested rarefactions").'/>
+            <param argument="--theta" type="float" value="0.5" min="0" max="1" label="The exponent of bwpd()'s balance weights" help="A single number between 0 and 1."/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Rarefaction Curves
+====================
+
+Alpha diversity against sequencing depth: each sample's diversity when it is subsampled (rarefied) to a range of depths. A curve that levels off says the sample was sequenced deeply enough to see most of its features; one still rising says deeper sequencing would find more. The curves also show which depth to rarefy to, and how many samples that depth keeps.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame, a mieco result (see mieco) of kind ``rarefaction_curve`` (see mieco_kinds) that ``plot_curve()`` draws (rarefaction_curve_plots), with one row per sample, metric and depth, ordered by sample, then metric (in the order given), then depth. Columns:
+
+- ``sample``: the sample's name, or its position (as text) in an unnamed table.
+- ``metric``: the metric's ID, as in ``list_metrics()``.
+- ``depth``: the depth (an integer).
+- ``value``: the metric's expected value (closed form), or the mean or median over the ``times`` rarefactions.
+- ``sd``: the standard deviation of a subsample's value: Heck et al.'s (closed form; 0 at the sample's total), or over the rarefactions (with n - 1 in the denominator; ``NA`` with ``times = 1``).
+- ``coverage``: the expected sample coverage at that depth. It does not depend on the metric.
+
+Attributes:
+
+- ``totals``: each sample's library size, named by sample.
+- ``analytic``: the IDs of the metrics computed in closed form (possibly none).
+- ``times`` and ``average``: how the resampled metrics' ``value`` and ``sd`` were made.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/rarefaction_curve.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.2307/1934145</citation>
+        <citation type="doi">10.2307/1934716</citation>
+        <citation type="doi">10.1890/11-1952.1</citation>
+        <citation type="doi">10.1890/13-0133.1</citation>
+        <citation type="doi">10.1038/s41587-019-0209-9</citation>
+    </expand>
+</tool>

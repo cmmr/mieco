@@ -82,7 +82,7 @@ class Node:
     def __eq__(self, other):
         return self.identical(other) if isinstance(other, Node) else NotImplemented
 
-    __hash__ = None
+    __hash__ = None  # type: ignore[assignment]
 
     def identical(self, other):
         """The same type, values (bit for bit, so NA is not NaN) and attributes, in any order."""
@@ -214,6 +214,19 @@ def is_factor(node):
 
 def is_frame(node):
     return node.type == "list" and "data.frame" in node.classes
+
+
+def is_sparse(node):
+    """Whether it is the Matrix package's dgCMatrix, compressed columns."""
+    return node.type == "list" and "dgCMatrix" in node.classes
+
+
+def sparse(node):
+    """The same as a SciPy csc array."""
+    from scipy.sparse import csc_array
+
+    shape = tuple(int(k) for k in node.get("Dim").values)
+    return csc_array((node.get("x").values, node.get("i").values, node.get("p").values), shape=shape)
 
 
 def plain(node, scalars=True):

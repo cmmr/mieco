@@ -1,0 +1,104 @@
+<tool id="mieco_assoc_pairs" name="mieco assoc_pairs" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Strongly Associated Pairs of Features</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco assoc_pairs
+    --x '$x'
+    #if str($threshold) != ''
+        --threshold $threshold
+    #end if
+    #if str($alpha) != ''
+        --alpha $alpha
+    #end if
+    #if str($p_adjust) != 'BH'
+        --p_adjust '$p_adjust'
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--x" type="data" format="tabular,binary" label="Correlations between features" help="A result of sparcc(), rho_p(), spiec_easi_mb() or spiec_easi_glasso(), or a symmetric matrix of correlations with 1 on the diagonal (such as from stats::cor())."/>
+        <param argument="--threshold" type="float" optional="true" min="0" label="Threshold" help="Keep the pairs whose correlation is at least this in absolute value (|r| ≥ threshold), both positive and negative ones. Empty: chosen from the data. auto (the default) is the result's own cutoff when its method chooses one, as for assoc_network(): the non-zero entries of a selected network (spiec_easi_mb(), spiec_easi_glasso()); otherwise 0.3, the SparCC paper's cutoff for a network."/>
+        <param argument="--alpha" type="float" optional="true" min="0" max="1" label="Also keep only the pairs whose adjusted p-value is at most this" help="Empty: nothing (the default) for no p-value filter.">
+            <validator type="in_range" min="0" exclude_min="true" max="1"/>
+        </param>
+        <param argument="--p_adjust" type="select" label="How to adjust the p-values for testing every pair" help="One of stats::p.adjust.methods.">
+            <option value="holm">holm</option>
+            <option value="hochberg">hochberg</option>
+            <option value="hommel">hommel</option>
+            <option value="bonferroni">bonferroni</option>
+            <option value="BH" selected="true">BH</option>
+            <option value="BY">BY</option>
+            <option value="fdr">fdr</option>
+            <option value="none">none</option>
+        </param>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="x" value="assoc.moxi" ftype="binary"/>
+            <param name="threshold" value="0.4"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--x "/>
+                <has_text text="--threshold "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Strongly Associated Pairs of Features
+=======================================
+
+Lists the pairs of features whose correlation is at least ``threshold`` in absolute value, and optionally significant, from a ``sparcc()`` or ``rho_p()`` result, or the edges of a ``spiec_easi_mb()`` or ``spiec_easi_glasso()`` network: one row per pair, strongest first.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame, a mieco result of kind ``assoc_pairs`` (see mieco; it has no plot), one row per pair kept, ordered from the largest \|r\| to the smallest, with columns:
+
+- ``from``, ``to``: the two features' names (their positions, as text, when the features have no names), ``from`` being the one that comes first in the input table.
+- ``association``: their correlation, with its sign.
+- ``p_value``, ``p_adjusted``: when ``x`` has p-values, the pair's p-value and its adjustment by ``p_adjust`` over all pairs.
+
+Attributes: ``method`` (the method that made ``x``, such as ``sparcc``; absent for a matrix), ``threshold``, and, when used, ``alpha`` and ``p_adjust``.
+
+With no pair kept, the data frame has no rows.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/assoc_pairs.html
+    ]]></help>
+    <expand macro="citations">
+    </expand>
+</tool>

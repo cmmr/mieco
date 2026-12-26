@@ -1,0 +1,143 @@
+<tool id="mieco_secom_spearman" name="mieco secom_spearman" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>SECOM (Spearman)</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco secom_spearman
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if float(str($pseudocount)) != 0
+        --pseudocount $pseudocount
+    #end if
+    #if $bias_counts
+        --bias_counts '$bias_counts'
+    #end if
+    #if str($winsorize).strip() != '0.05 0.95'
+        --winsorize $winsorize
+    #end if
+    #if float(str($max_bias_corr)) != 0.5
+        --max_bias_corr $max_bias_corr
+    #end if
+    #if float(str($n_thresholds)) != 100
+        --n_thresholds $n_thresholds
+    #end if
+    #if float(str($n_splits)) != 10
+        --n_splits $n_splits
+    #end if
+    #if $advanced.clust
+        --clust '$advanced.clust'
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'matrix' in str($outputs).split(',')
+        --part matrix '$part_matrix'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <param argument="--pseudocount" type="float" value="0" min="0" label="Added to every count of counts before the logs are taken"/>
+        <param argument="--bias_counts" type="data" format="tabular,biom1,binary" optional="true" label="The table to estimate the sample biases from" help="Nothing (the default) for counts itself, or a table of the same samples (matched by name when both have names, else in the same order) with other features, read with the same margin."/>
+        <param argument="--winsorize" type="text" value="0.05 0.95" optional="true" label="Winsorize" help="The lower and upper quantiles at which each feature's bias-corrected values are clamped before the correlations are taken, to limit the influence of outliers. Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <param argument="--max_bias_corr" type="float" value="0.5" min="0" label="Max bias corr" help="A pair of features whose values both correlate with the sample biases by more than this gets correlation 0 and p-value 1: such features have very small variances, and their correlation would be an artefact of the bias correction."/>
+        <param argument="--n_thresholds" type="integer" value="100" min="1" label="N thresholds" help="How many thresholds the cross-validation tries, evenly spaced from 0 to the largest absolute correlation below 1."/>
+        <param argument="--n_splits" type="integer" value="10" min="1" label="N splits" help="How many random splits of the samples the cross-validation averages over."/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--clust" type="select" optional="true" label="Clust" help="Whether and how to cluster the features (rows and columns) of the result, as for vlr() (see beta_div()'s clust). None: Not clustered: the features stay in their input order.">
+                <option value="average">average</option>
+                <option value="complete">complete</option>
+                <option value="single">single</option>
+                <option value="ward.D">ward.D</option>
+                <option value="ward.D2">ward.D2</option>
+                <option value="mcquitty">mcquitty</option>
+                <option value="median">median</option>
+                <option value="centroid">centroid</option>
+                <option value="pcoa">pcoa</option>
+            </param>
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the cross-validation splits and the permutations"/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="matrix">matrix: the distances as a square table</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_matrix" format="tabular" label="${tool.name} on ${on_string}: matrix">
+            <filter>outputs and 'matrix' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+SECOM (Spearman)
+==================
+
+Estimates the correlations between the features of a count table after removing the biases that sequencing puts into their abundances, with SECOM (Lin, Eggesbø & Peddada 2022). ``secom_pearson()`` and ``secom_spearman()`` estimate linear and rank correlations, sparsified by a cross-validated threshold; ``secom_dcor()`` estimates distance correlations, which detect any kind of dependence, with permutation p-values.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A ``dist`` object **over the features** (the packed lower triangle, as ``sparcc()`` returns), labelled with the feature names, a mieco result of kind ``dist`` (see mieco) that ``plot()`` draws as a heatmap (see dist_plots). Its title names the method, such as ``SECOM (Pearson)``. It holds every pair's correlation (Pearson's r, Spearman's ρ, or the distance correlation, from 0 to 1), unthresholded, with the false-positive filter applied: ANCOMBC's ``corr`` or ``dcorr``. Pairs with fewer than 2 samples in common are 0 (p-value 1), pairs with exactly 2 are ±1 (p-value 0, as ANCOMBC: see the warning about pairs with few samples), and pairs where a feature is constant on their common samples are ``NA`` (p-value 1; distance correlation 0). Besides ``dist``'s ``Size``, ``Labels``, ``Diag`` and ``Upper``, its attributes are:
+
+- ``method``: ``secom_pearson``, ``secom_spearman`` or ``secom_dcor``.
+- ``n_samples``: the number of samples.
+- ``bias``: the estimated sample biases ŝ_i, named by sample.
+- ``threshold``: ``secom_pearson()`` and ``secom_spearman()``: the cross-validated threshold (ANCOMBC's ``thresh_opt``). The sparse estimate keeps the correlations **above** it in absolute value, as ``assoc_network()`` and ``assoc_pairs()`` do by default.
+- ``thresholds``, ``cv_error``: the thresholds tried, and each one's mean cross-validation error (ANCOMBC's ``thresh_grid`` and ``cv_error``).
+- ``p_value``: one p-value per pair, **parallel to the triangle** (same length and order: ``p_value[k]`` belongs to ``x[k]``); Pearson's and Spearman's from the t distribution with n\_(ij) - 2 degrees of freedom, distance correlation's from permutations (absent with ``permutations = 0``). Not adjusted for testing every pair.
+- ``n_pairs``: each pair's number of samples in common (where neither is missing), parallel to the triangle (ANCOMBC's ``mat_cooccur``). ``assoc_network_diff()`` uses it for Fisher's z.
+- ``order``: with ``clust``, each feature's position in the input.
+
+The correlations are a **similarity** in a ``dist`` container: they must not be given as ``dm`` to an ordination or test.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/secom_pearson.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1038/s41467-022-32243-x</citation>
+    </expand>
+</tool>
