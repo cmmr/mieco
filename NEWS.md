@@ -94,8 +94,7 @@
   core, as a list of marks that R draws with base graphics, Python with
   matplotlib, and that the core writes as SVG. In R the figure is the one it was,
   to a hundredth of a point: `par(mfrow)`, the arguments in `...`, and drawing
-  over it afterwards work as before. `options(mieco.old_plots = TRUE)` brings the
-  earlier drawing code back, for comparison, until it is removed. What differs:
+  over it afterwards work as before. What differs:
   * A colour or an `xlim` that is none is an error of class `mieco_input_error`,
     and leaves no empty page.
   * Groups of which every sample has one value get no ellipse or interval with
@@ -124,6 +123,11 @@
 * And the box plots: alpha diversity by group with brackets or letters, `log_ratio()`, `dysbiosis_score()`,
   `first_differences()`, `first_distances()` (which now take `main` and `ylab`), `stochasticity_ratio()` and
   `species_accumulation()`. In panels that share a y axis the left margin fits the tick labels that are drawn.
+
+* In all of these plots, an argument of `...` that they have no use for is an error of class `mieco_input_error`: a
+  `type` other than `"n"` (or `"p"`, of points), a `log` for an axis that is of names or reaches 0, `panel.first`,
+  and what is `boxplot()`'s own, such as `notch` or `horizontal`. In Python, colours are named as in CSS and
+  matplotlib, whose gray, green, maroon and purple are not R's.
 
 * Formulas mean the same in R, in Python and on the command line: every
   function that takes a `formula` now has it read, and its design matrix

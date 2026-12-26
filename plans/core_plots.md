@@ -196,9 +196,17 @@ data's coordinates current; `add = TRUE` of `envfit()` and `ord_surface()`.
 Arguments that only R's devices know (`family`, `bty`, `tck`, `tcl`, `mgp`,
 `fg`) go to the base function that draws the mark, as before.
 
-**Lost**, when the old code goes: `type` other than `"p"` and `"n"`, and
-`log`, for an ordination (both are accidents of passing `...` to
-`plot.default()`); colours in `recordPlot()` are hexadecimal, not names.
+**Lost**, now that R's own drawing code is gone (each is an error of class
+`mieco_input_error` that names the argument):
+
+- `type` other than the plot's own, `"n"` and, for points, `"p"`; `log` for an ordination, for an
+  axis of names, and for one that reaches 0. Elsewhere `log` works, as it did (a rarefaction curve with
+  `log = "x"`): of the plots of the validation tier with `log = "x"` and `"y"`, 212 have the same marks as before to 0.01
+  points; a rank plot's bars differ by 0.6. An axis that began at 0 was drawn by R from `1e-307`, or without the values at 0, and is refused.
+- The arguments of `boxplot()` that the core's boxes don't have (`CORE_BOX_ARGS`, `R/plot_core.r`: `notch`, `horizontal`, `outline`, ...),
+  `panel.first` and `panel.last`, and an argument without a name.
+
+Colours in `recordPlot()` are hexadecimal, not names.
 
 **New:** the display list itself. `role` and the styles are data, so a figure
 can be restyled or taken apart where before it was a picture.
@@ -250,8 +258,7 @@ begin with a dot, so that no binding shows them as functions: `.plot` takes `x`,
 **R** draws the scatter of an ordination, of `procrustes_test()` and of
 `coinertia()`, alone or split, from the list. `R/plot_overlays.r` calls the core
 for its regions (`plot_ternary()` uses them too), 170 lines less. The drawing
-code it had stays, behind `options(mieco.old_plots = TRUE)`, and draws two cases the core
-leaves to it: `type` other than `"p"` and `"n"`, and `log`. A figure takes from 1.2 ms (2.2
+code it had is gone (below, "The old code"). A figure takes from 1.2 ms (2.2
 before) to 6.6 ms for six panels (41).
 
 **Python:** `ord.plot(groups="site", data=meta)` is a `mieco.Figure`: shown by a
@@ -265,8 +272,8 @@ matplotlib, and the figure is laid out again.
 
 ### What differs from the figures before
 
-`test-core_plots.r` draws each figure twice into a PDF, by the old code and the
-new, and compares the marks one by one: the text and its size, face and colour, each
+Each figure was drawn twice into a PDF, by the old code and the
+new, which compared the marks one by one: the text and its size, face and colour, each
 path, its colours, width and dashes, and every coordinate. **In 1,453 figures no
 coordinate is more than 0.01 points off** (the PDF's last digit): 30 ordinations with
 seven kinds of ellipse, four scalings, 19 kinds of groups, 48 sets of arguments of
@@ -433,21 +440,37 @@ whiskers (dashed), their ends, its outline, the values outside.
 | 4 | `species_accumulation()`'s outliers where type is smaller (`par(mfrow = c(2, 2))`, small panels): their size was reduced twice | 0.5 | a fault, of `boxplot()`'s defaults |
 | 5 | `bty` works in a box plot (it was left out); `first_differences()` and `first_distances()` take `main` and `ylab` (they were errors) | | a fault |
 
-`boxplot()`'s own arguments that the core's boxes don't have (`notch`, `horizontal`, `varwidth`, `outline`, ...: `CORE_BOX_ARGS`,
-`R/plot_core.r`) go to the old code. `border` and `boxwex` the core has.
+### The old code, and what is kept of it
+
+R's drawing code of the four families is gone, and `options(mieco.old_plots = TRUE)` with it: 5,900 lines of `R/`
+fewer. What stays in R draws what the core doesn't yet (bars, histograms, forests, dot charts, heat maps, networks, trees, ...), or is
+theirs too (`plot_layout.r`, `plot_panels.r`, and `plot_overlays.r` for `plot_ternary()`). A function `plot_mieco_<kind>()` all of whose plots are the core's
+is its arguments alone, `drawn_by_core()`: R matches and checks a call by them.
+
+**The evidence, taken before it went** (2026-12-26, R 4.3 on Linux, `pdf()`'s Helvetica):
+
+- The last comparison of random figures of families 2 to 4, by the code as it is now: 4,000, of which 3,999 have the same marks to 0.01 points
+  (the worst 0.0100), and one a tick label fewer (number 10 of the scatters).
+- The first family: 1,453 figures (above), and once more with these.
+- **931 calls with the marks of each**, `tests/full/expected/plot_marks.rds` (1.5 MB, not in the tarball; `tests/full/plot_marks.r` says how they
+  are packed): each plot of 145 results, half of them with arguments too, 260 with random arguments, sizes and `par()`, and 127 of ordinations.
+  913 are the marks that both codes drew. The other 18 are the core's, since they differ as the tables above say (contours 2, the names beside
+  response curves 4, boxes of panels that share an axis 5, and seven random ones on small pages or in small type).
+- **290 mistakes** with what was said of each: the same words as before, but for `xlim` (now an error of mieco's) and
+  `rpca_joint()`'s curve with a wrong `legend` (now refused).
+
+The build tier draws half of them, the validation tier all, and 3,000 random figures that must be drawn, or refused by an error of mieco's, with
+finite marks and an SVG of the same texts. `data-raw/plot_marks.r` lists what a change of the code
+changes, and keeps new marks for what is meant to.
 
 ### Bytes, and what is left
 
 Compressed (`tar | gzip -9` of `src/core`): the scatters and what is shared 72 kB, the curves 31 kB, the boxes 12 kB.
 
-Left to the old code: `type` other than the plot's own, `log`, `panel.first`; for boxes the arguments above.
-
 **Open decisions**
 
-1. **The size of the tarball.** These three families add 115 kB to it while the R code they replace stays (some 250 kB
-   of R source, about 60 compressed). *Take the old code out of the package soon,* keeping its figures as marks (step 6 of the recipe).
-2. **Faults of the old code that the new one doesn't repeat** (the tables above). *Keep the new figures.*
-3. **`plot_frequency()` and `plot_ternary()` have no result object**; the first is drawn as a kind of its own,
+1. **Faults of the old code that the new one doesn't repeat** (the tables above). *Keep the new figures.*
+2. **`plot_frequency()` and `plot_ternary()` have no result object**; the first is drawn as a kind of its own,
    "frequency", that only the drawing knows. *Leave it so* until such functions are native.
 
 ### What the recipe got wrong
@@ -500,8 +523,10 @@ a maker for each plot, `void make(x, k, chart)`, and a table of them at its end,
    (`stream_marks()`), not at pictures. **Take a column, an attribute or an element out of every result** and plot it: 12,000 such
    calls found 42 ways to crash R, all closed (`pl_need()`). Then one row in `test_charts()` of `test_core.c`, and one figure in
    `python/tests/test_plots.py`'s `others()`.
-6. **Take the old code out** when the owner has looked, with the marks that it drew
-   kept first (`pdf_marks()` of the validation tier's figures, as `.rds`).
+6. **Take the old code out in the same series of commits,** once the comparison passes and its differences are listed here. First add
+   the family's figures to `tests/full/expected/plot_marks.rds`, with the marks that the old code drew. Then delete the functions
+   that nothing reaches any more (from the exports, the methods and top-level code), and
+   turn tests of deleted internals into tests of the figure (`tests/full/figure_parts.r`).
 
 | Order | Family | Needs, beyond what is there | C, about |
 |--:|:--|:--|--:|
@@ -517,21 +542,26 @@ a maker for each plot, `void make(x, k, chart)`, and a table of them at its end,
 One worker can take a row; 4 to 8 in parallel.
 
 
+## Decided by the owner (2026-12-26)
+
+1. **The font** is Arimo 1.31: Apache-2.0, and the widths of Helvetica, which R's PDFs use, and of Arial.
+2. **A bad `log`, or a `type` that doesn't apply,** is an input error of mieco's.
+3. **A figure's layout is fixed** at the size it was made for: margins and type keep their size, and the data's coordinates
+   follow the window.
+4. **Old drawing code goes as each family lands.** Done for these four.
+5. **Python's `Result.plot()` returns a `mieco.Figure`,** which draws itself as SVG; `.draw()` gives a matplotlib figure.
+6. **Names of colours are each binding's own.** R's meanings are not imposed elsewhere. R looks its names up and sends hexadecimal
+   (`core_colors()`), so `"green"` is `#00FF00` there, and all 657 names work. The core itself knows the 148 names of CSS, which SVG has: for the
+   command line, for whoever calls it from C, and for Python, where they are matplotlib's too (`_plot.py` has matplotlib read its other
+   ways to write a colour: `"C0"`, `"tab:blue"`, `"k"`, a tuple). The two tables differ in four colours: gray (R `#BEBEBE`, CSS `#808080`), green (`#00FF00`, `#008000`),
+   maroon (`#B03060`, `#800000`) and purple (`#A020F0`, `#800080`). The core also reads `grey0` to `grey100`, which CSS doesn't have.
+7. **The C program gets `plot_*` commands as families land.** Every plot is drawn from the result alone: `.plots` lists the kinds and
+   types, `.plot(x, type, args, device)` makes the figure, `.svg(figure)` the file. What isn't in a result file and must
+   be given: `coords` for `dbmem()`'s map, and the metadata table (`data`) where `groups` names a column. `add = TRUE` needs a plot to draw over,
+   and `plot_frequency()` has no result object: neither is for a file.
+
+
 ## Open decisions, each with a recommendation
 
-1. **The font.** *Arimo 1.31's widths*, as built: Apache-2.0, and the widths of Helvetica, which R's
-   PDFs use, and of Arial. (Later Arimo is under the OFL, whose terms for what is derived from a font
-   would need a reading; DejaVu Sans, matplotlib's default, is about an eighth wider.)
-2. **What users lose** when the old code goes: `type = "l"` and the like, and `log`, of an ordination.
-   *Make them input errors then.* Until then they work.
-3. **Resize.** *A fixed layout*, as before: margins and type keep their size, and the data's
-   coordinates follow the window.
-4. **When the old drawing code goes.** *As soon as the owner has compared a few figures* with
-   `options(mieco.old_plots = TRUE)`: roughly 700 lines (an estimate) of `plot_ord.r`, `plot_overlays.r`, `coinertia.r`; the
-   shared `plot_layout.r` and `plot_panels.r` go with the last family.
-5. **`Result.plot()` returns a `mieco.Figure`,** which draws itself as SVG, and not a matplotlib
-   figure. *Keep it:* it needs no dependency, and `.draw()` is one call.
-6. **Colours by name outside R** are X11's, as in R: `"green"` is `#00FF00`, where CSS and matplotlib have a darker one.
-   *Keep one meaning in every binding,* and take 30 names; hexadecimal for the rest.
-7. **The names with a dot.** *When the C program draws*, `plot_scatter` becomes a function of the
+1. **The names with a dot.** *When the C program draws*, `plot_scatter` becomes a function of the
    core's that a user can name, with its arguments in a table as the others'.
