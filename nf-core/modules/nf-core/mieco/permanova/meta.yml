@@ -102,6 +102,6 @@ topics:
           type: eval
           description: The expression to obtain the version of the tool
 authors:
-  - "@dansmith01"
+  - "@cmmr"
 maintainers:
-  - "@dansmith01"
+  - "@cmmr"

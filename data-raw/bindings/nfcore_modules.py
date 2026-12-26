@@ -246,7 +246,7 @@ input:
           type: eval
           description: The expression to obtain the version of the tool
 """
-    return out + "  versions_mieco:\n" + version + "topics:\n  versions:\n" + version + 'authors:\n  - "@dansmith01"\nmaintainers:\n  - "@dansmith01"\n'
+    return out + "  versions_mieco:\n" + version + "topics:\n  versions:\n" + version + 'authors:\n  - "@cmmr"\nmaintainers:\n  - "@cmmr"\n'
 
 
 def environment(fn):
