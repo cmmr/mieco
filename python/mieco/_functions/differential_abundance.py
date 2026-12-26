@@ -792,7 +792,7 @@ def ancombc_trend(
     groups: str = DEFAULT,
     alpha: float = DEFAULT,
     p_adjust: Literal["holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none"] = DEFAULT,
-    patterns: Union[Union[Sequence[Any], Mapping[str, Any]], None] = None,
+    patterns: Union[Union[float, Sequence[Any], Mapping[str, Any]], None] = None,
     nodes: Union[int, Sequence[int], None] = None,
     n_bootstraps: int = 100,
     seed: int = 0,
@@ -816,7 +816,7 @@ def ancombc_trend(
         The adjustment of the p-values (any method of `stats::p.adjust()`): across the features for
         `ancombc_global()` and `ancombc_trend()`; within each feature, as the family-wise error control
         of mdFDR, for `ancombc_pairwise()` and `ancombc_dunnett()`. Default: that of `fit`.
-    patterns : list or dict, default None
+    patterns : one value, or a list or dict of them, default None
         The ordered patterns to test, as a named list of constraint matrices, each with one column per
         coefficient of `groups` (in the design's order) and one row per constraint `C %*% beta >= 0`.
         `None`: Two patterns: increasing and decreasing across the levels.
@@ -1044,7 +1044,7 @@ def da_lm(
     term: Union[str, None] = None,
     by: Literal["onedf", "margin", "terms", "joint", "overall", "random"] = "onedf",
     pairwise: bool = False,
-    at: Union[float, Union[Sequence[Any], Mapping[str, Any]], Sequence[float], None] = None,
+    at: Union[float, Union[float, Sequence[Any], Mapping[str, Any]], Sequence[float], None] = None,
     trend: Union[Columns, None] = None,
     mu: float = 0,
     alternative: Literal["two.sided", "less", "greater"] = "two.sided",
@@ -1094,7 +1094,7 @@ def da_lm(
         feature by feature, within each feature's fitted model, as `alpha_lm()`'s `pairwise` (emmeans'
         `pairs()`): the `pairwise` attribute, and each level's model mean in the `means` attribute (see
         "Model means, slopes and pairs" in `alpha_lm()`).
-    at : float or list or dict, or several, default None
+    at : float or one value, or a list or dict of them, or several, default None
         Where to take the model means and pairs, as `alpha_lm()`'s `at`: positions on the x-axis, such
         as `at=[7, 28]`, or a list naming variables, such as `at = list(day = [7, 28], diet = "high")`.
         `None` (the default): where the comparison depends on a numeric variable, at its median.

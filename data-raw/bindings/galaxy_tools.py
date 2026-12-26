@@ -83,7 +83,7 @@ class Rst(Text):
 
 def plain(s):
     """The schema's text for a line of a form."""
-    s = re.sub(r",? or any of the objects listed under Input Types", "", s)
+    s = re.sub(r",? or any of the objects listed under Input Types|; see Input Types", "", s)
     s = re.sub(r"(^|[.:] )\* `", r"\1`", s)  # the first item of a list
     s = re.sub(r"`([^`]+)`", lambda m: words(m[1]), s)
     return " ".join(s.replace("Default: nothing.", "").split())

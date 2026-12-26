@@ -1548,7 +1548,7 @@ def qmp_rarefy(
     Parameters
     ----------
     counts : table (array, DataFrame or sparse matrix) or Dataset
-        A count table (samples × features); see Input Types.
+        A count table (samples × features).
     load : name of a column of the metadata, or one value per sample
         The total microbial load of each sample, in any absolute unit (cells per gram, 16S copies per
         µl, ...): finite and greater than 0.
@@ -1629,7 +1629,7 @@ def qmp_scale(
     Parameters
     ----------
     counts : table (array, DataFrame or sparse matrix) or Dataset
-        A count table (samples × features); see Input Types.
+        A count table (samples × features).
     load : name of a column of the metadata, or one value per sample
         The total microbial load of each sample, in any absolute unit (cells per gram, 16S copies per
         µl, ...): finite and greater than 0.

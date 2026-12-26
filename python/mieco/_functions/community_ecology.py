@@ -1324,7 +1324,7 @@ def icamp(
         Attributes: `index`, `nti_threshold`, `rc_threshold`, `conf_threshold`, `n_draws`,
         `max_distance`, `min_bin_size`, and `cut`, the depth below the root at which the tree was cut.
 
-        `as.data.frame(x, part = )` gives each part; `plot()` draws them (see icamp_plots).
+        `to_frame(part)` gives each part; `plot()` draws them (see icamp_plots).
 
     References
     ----------

@@ -331,7 +331,7 @@ def beta_div_rarefied(
     Parameters
     ----------
     counts : table (array, DataFrame or sparse matrix) or Dataset
-        A count table (samples × features) of whole numbers; see Input Types.
+        A count table (samples × features) of whole numbers.
     metric : str
         The name of a diversity metric: for `beta_div_rarefied()`, one of `beta_div()`'s metrics, such
         as `"bray"`; for `alpha_div_rarefied()`, one of `alpha_div()`'s, such as `"shannon"`.

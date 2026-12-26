@@ -1009,15 +1009,15 @@ def dca(
 
 @native
 def diablo(
-    counts: Union[Sequence[Any], Mapping[str, Any]],
+    counts: Union[Sequence[Counts], Mapping[str, Counts]],
     groups: Samples,
     data: Union[Metadata, None] = None,
-    n_features: Union[Union[Sequence[Any], Mapping[str, Any]], None] = None,
+    n_features: Union[Union[float, Sequence[Any], Mapping[str, Any]], None] = None,
     design: Union[float, str, Matrix] = 0.1,
     margin: Literal[1, 2] = 1,
     norm: str = "none",
     pseudocount: Union[float, Literal["auto"]] = "auto",
-    scale: Union[bool, Union[Sequence[Any], Mapping[str, Any]], Sequence[bool]] = True,
+    scale: Union[bool, Union[float, Sequence[Any], Mapping[str, Any]], Sequence[bool]] = True,
     n_axes: int = 2,
     max_iters: int = 500,
     tol: float = 1e-06,
@@ -1035,7 +1035,7 @@ def diablo(
 
     Parameters
     ----------
-    counts : list or dict
+    counts : list or dict of tables
         A named list of two or more tables (one is allowed) over the same samples: count tables of any
         type mieco reads, or numeric matrices or data frames of other measurements (such as log
         intensities, which may be negative, with `norm="none"`).
@@ -1044,7 +1044,7 @@ def diablo(
     data : DataFrame, dict of columns or Dataset, default None
         A data frame with a column named by `groups`, its rows matched to the samples by name (or in
         order). `None`: No metadata: variables are given as values, one per sample, not as column names.
-    n_features : list or dict, default None
+    n_features : one value, or a list or dict of them, default None
         The number of features each block's components keep (`mixOmics`' `keepX`): a list with one
         element per block (matched by name, or in order), each one whole number for every component or
         one per component, or `None` for all of that block's features.
@@ -1062,7 +1062,7 @@ def diablo(
         A `pseudocount` of `"auto"` (the default) adds nothing to a block without zeros, else half its
         smallest value above zero, to two significant digits, and one message gives the blocks' values
         (see mieco_conditions); `None` is the same. Above 0.
-    scale : bool or list or dict, or several, default True
+    scale : bool or one value, or a list or dict of them, or several, default True
         As for `plsda()`: one value for every block, or a list (or vector) with one per block.
     n_axes : int, default 2
         The number of components of every block (`mixOmics`' `ncomp`). At least 1.
@@ -1147,15 +1147,15 @@ def diablo(
 
 @native
 def diablo_tune(
-    counts: Union[Sequence[Any], Mapping[str, Any]],
+    counts: Union[Sequence[Counts], Mapping[str, Counts]],
     groups: Samples,
     data: Union[Metadata, None] = None,
-    n_features: Union[Sequence[Any], Mapping[str, Any]] = (5, 10, 20),
+    n_features: Union[float, Sequence[Any], Mapping[str, Any]] = (5, 10, 20),
     design: Union[float, str, Matrix] = 0.1,
     margin: Literal[1, 2] = 1,
     norm: str = "none",
     pseudocount: Union[float, Literal["auto"]] = "auto",
-    scale: Union[bool, Union[Sequence[Any], Mapping[str, Any]], Sequence[bool]] = True,
+    scale: Union[bool, Union[float, Sequence[Any], Mapping[str, Any]], Sequence[bool]] = True,
     n_axes: int = 2,
     prediction: Literal["max", "centroids", "mahalanobis"] = "max",
     vote: Literal["weighted", "majority"] = "weighted",
@@ -1178,7 +1178,7 @@ def diablo_tune(
 
     Parameters
     ----------
-    counts : list or dict
+    counts : list or dict of tables
         A named list of two or more tables (one is allowed) over the same samples: count tables of any
         type mieco reads, or numeric matrices or data frames of other measurements (such as log
         intensities, which may be negative, with `norm="none"`).
@@ -1187,7 +1187,7 @@ def diablo_tune(
     data : DataFrame, dict of columns or Dataset, default None
         A data frame with a column named by `groups`, its rows matched to the samples by name (or in
         order). `None`: No metadata: variables are given as values, one per sample, not as column names.
-    n_features : list or dict, default (5, 10, 20)
+    n_features : one value, or a list or dict of them, default (5, 10, 20)
         The numbers of features to try (`mixOmics`' `test.keepX`): one vector of candidates for every
         block, or a list with one element per block (matched by name, or in order): a vector of
         candidates for every component, or a list of one vector per component (a single value fixes that
@@ -1206,7 +1206,7 @@ def diablo_tune(
         A `pseudocount` of `"auto"` (the default) adds nothing to a block without zeros, else half its
         smallest value above zero, to two significant digits, and one message gives the blocks' values
         (see mieco_conditions); `None` is the same. Above 0.
-    scale : bool or list or dict, or several, default True
+    scale : bool or one value, or a list or dict of them, or several, default True
         As for `plsda()`: one value for every block, or a list (or vector) with one per block.
     n_axes : int, default 2
         The number of components to tune. At least 1.
@@ -3647,7 +3647,7 @@ def splsda_tune(
     counts: Counts,
     groups: Samples,
     data: Union[Metadata, None] = None,
-    n_features: Union[int, Union[Sequence[Any], Mapping[str, Any]], Sequence[int]] = (5, 10, 15, 20, 30, 50),
+    n_features: Union[int, Union[float, Sequence[Any], Mapping[str, Any]], Sequence[int]] = (5, 10, 15, 20, 30, 50),
     margin: Literal[1, 2] = 1,
     norm: str = "none",
     pseudocount: Union[float, Literal["auto"]] = "auto",
@@ -3682,7 +3682,7 @@ def splsda_tune(
     data : DataFrame, dict of columns or Dataset, default None
         Sample metadata: a data frame with one row per sample, holding the column named in `groups`.
         `None`: No metadata: variables are given as values, one per sample, not as column names.
-    n_features : int or list or dict, or several, default (5, 10, 15, 20, 30, 50)
+    n_features : int or one value, or a list or dict of them, or several, default (5, 10, 15, 20, 30, 50)
         The numbers of features to try (`mixOmics`' `test.keepX`): a vector of whole numbers, tried for
         every component, or a list with one such vector per component (a single number fixes that
         component, as `mixOmics`' `already.tested.X`). At least 1.

@@ -205,7 +205,7 @@ def alpha_div_rarefied(
     Parameters
     ----------
     counts : table (array, DataFrame or sparse matrix) or Dataset
-        A count table (samples × features) of whole numbers; see Input Types.
+        A count table (samples × features) of whole numbers.
     metric : str
         The name of a diversity metric: for `beta_div_rarefied()`, one of `beta_div()`'s metrics, such
         as `"bray"`; for `alpha_div_rarefied()`, one of `alpha_div()`'s, such as `"shannon"`.
@@ -854,7 +854,7 @@ def hill_extrapolation(
     Parameters
     ----------
     counts : table (array, DataFrame or sparse matrix) or Dataset
-        A count table (samples × features) of whole numbers; see Input Types.
+        A count table (samples × features) of whole numbers.
     q : {0, 1, 2}, or several, default (0, 1, 2)
         The orders of the Hill numbers: any of `0` (richness), `1` (Shannon diversity) and `2` (Simpson
         diversity).
@@ -1077,7 +1077,7 @@ def hill_standardize(
     Parameters
     ----------
     counts : table (array, DataFrame or sparse matrix) or Dataset
-        A count table (samples × features) of whole numbers; see Input Types.
+        A count table (samples × features) of whole numbers.
     q : {0, 1, 2}, or several, default (0, 1, 2)
         The orders of the Hill numbers: any of `0` (richness), `1` (Shannon diversity) and `2` (Simpson
         diversity).
@@ -1529,7 +1529,7 @@ def rarefaction_curve(
     Parameters
     ----------
     counts : table (array, DataFrame or sparse matrix) or Dataset
-        A count table (samples × features) of whole numbers; see Input Types.
+        A count table (samples × features) of whole numbers.
     metric : str, or several, default "observed"
         One or more alpha diversity metrics, such as `["observed", "shannon"]`: any of `alpha_div()`'s,
         matched as it matches them (case-insensitive, with prefixes and aliases).

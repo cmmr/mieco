@@ -48,7 +48,7 @@ def alpha_clme(
     data: Union[Metadata, None] = None,
     groups: Union[Samples, None] = None,
     term: Union[str, None] = None,
-    patterns: Union[Literal["increasing", "decreasing", "umbrella", "valley", "tree", "tree_decreasing"], Matrix, Union[Sequence[Any], Mapping[str, Any]], Sequence[Literal["increasing", "decreasing", "umbrella", "valley", "tree", "tree_decreasing"]]] = ("increasing", "decreasing"),
+    patterns: Union[Literal["increasing", "decreasing", "umbrella", "valley", "tree", "tree_decreasing"], Matrix, Union[float, Sequence[Any], Mapping[str, Any]], Sequence[Literal["increasing", "decreasing", "umbrella", "valley", "tree", "tree_decreasing"]]] = ("increasing", "decreasing"),
     nodes: Union[Columns, int, None] = None,
     statistic: Literal["williams", "lrt"] = "williams",
     var_equal: bool = True,
@@ -89,7 +89,7 @@ def alpha_clme(
     term : str, default None
         With `formula`: the name of its ordered variable, as `groups` describes it, such as `"dose"` in
         `~ dose + age`. `None` (the default): the formula's first term, when it is a variable.
-    patterns : {"increasing", "decreasing", "umbrella", "valley", "tree", "tree_decreasing"} or Result or array or list or dict, or several, default ("increasing", "decreasing")
+    patterns : {"increasing", "decreasing", "umbrella", "valley", "tree", "tree_decreasing"} or Result or array or one value, or a list or dict of them, or several, default ("increasing", "decreasing")
         The patterns of the levels' means to test, as names, each against the null hypothesis that all
         the means are equal: `"increasing"` and `"decreasing"` (monotone), `"umbrella"` (rises to a peak
         at a node, then falls), `"valley"` (falls to a node, then rises), `"tree"` (every level at least
@@ -143,7 +143,7 @@ def alpha_clme(
         mieco_kinds), whose plot is `plot_box()` (alpha_clme_plots). A metric that can't be fitted (a
         level without values, a single value) has `NaN` results, with a warning.
 
-        `as.data.frame(x, part = )` gives the global tests (`"tests"`, the default), or the `"means"`,
+        `to_frame(part)` gives the global tests (`"tests"`, the default), or the `"means"`,
         `"constraints"` or `"coef"` table below. The tests' and constraints' tables have a last column
         more, `p_value_bound` (see "P-values of 0"), and the constraints' also `p_adjusted_bound`.
 
@@ -644,7 +644,7 @@ def alpha_lm(
     term: Union[str, None] = None,
     by: Literal["margin", "terms", "joint", "overall", "onedf", "random"] = "margin",
     pairwise: bool = False,
-    at: Union[float, Union[Sequence[Any], Mapping[str, Any]], Sequence[float], None] = None,
+    at: Union[float, Union[float, Sequence[Any], Mapping[str, Any]], Sequence[float], None] = None,
     trend: Union[Columns, None] = None,
     p_adjust: Literal["holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none"] = "holm",
     mu: float = 0,
@@ -701,7 +701,7 @@ def alpha_lm(
     pairwise : bool, default False
         If `True`, also compare every pair of groups, each with its p-values adjusted by `p_adjust`
         across the pairs of its metric.
-    at : float or list or dict, or several, default None
+    at : float or one value, or a list or dict of them, or several, default None
         Where to compare the groups, or where to report the model's means: positions on the x-axis, such
         as `at=[7, 28]` for days 7 and 28. `None` (the default): where the comparison depends on a
         numeric variable, at its median (see "Model means, slopes and pairs" below).
@@ -2752,7 +2752,7 @@ def mrpp(
 
 @native
 def pairwise_letters(
-    x: Union[Result, Union[Sequence[Any], Mapping[str, Any]], Table, Matrix, Values],
+    x: Union[Result, Union[float, Sequence[Any], Mapping[str, Any]], Table, Matrix, Values],
     alpha: float = 0.05,
     column: Union[str, None] = None,
     order_by: Union[str, Values, None] = None,
@@ -2767,7 +2767,7 @@ def pairwise_letters(
 
     Parameters
     ----------
-    x : Result or list or dict or DataFrame or array or Result or array or array
+    x : Result or one value, or a list or dict of them or DataFrame or array or Result or array or array
         The pairwise comparisons: a mieco result with pairs (one made with `split` gives letters for
         each level, see mieco_split), a named list of them, or plain p-values (see "Input").
     alpha : float, default 0.05

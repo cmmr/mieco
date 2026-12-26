@@ -277,8 +277,8 @@ def assoc_network_compare(
     counts: Union[Counts, None] = None,
     groups: Union[Samples, None] = None,
     data: Union[Metadata, None] = None,
-    assoc_args: Union[Sequence[Any], Mapping[str, Any]] = DEFAULT,
-    network_args: Union[Sequence[Any], Mapping[str, Any]] = DEFAULT,
+    assoc_args: Union[float, Sequence[Any], Mapping[str, Any]] = DEFAULT,
+    network_args: Union[float, Sequence[Any], Mapping[str, Any]] = DEFAULT,
     p_adjust: Literal["holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none"] = "BH",
     seed: int = 0,
     cpus: int = DEFAULT,
@@ -314,10 +314,10 @@ def assoc_network_compare(
     data : DataFrame, dict of columns or Dataset, default None
         A data frame with the samples' metadata, when `groups` is a column name. `None`: No metadata:
         variables are given as values, one per sample, not as column names.
-    assoc_args : list or dict, optional
+    assoc_args : one value, or a list or dict of them, optional
         A list of the arguments that made the associations of `x` and `y` (besides `counts`), for
         `feature_assoc()` with the networks' method: e.g. `list(n_draws = 20)` for `sparcc()`.
-    network_args : list or dict, optional
+    network_args : one value, or a list or dict of them, optional
         A list of the arguments that made `x` and `y` with `assoc_network()` (besides `x`), e.g.
         `list(threshold = 0.4)`.
     p_adjust : {"holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none"}, default "BH"

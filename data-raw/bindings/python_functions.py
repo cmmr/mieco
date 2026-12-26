@@ -70,9 +70,10 @@ TYPES = {
     "number": "float",
     "logical": "bool",
     "values": "Values",
-    "list": "Union[Sequence[Any], Mapping[str, Any]]",
+    "list": "Union[float, Sequence[Any], Mapping[str, Any]]",
     "function": "Callable[[int, int], Any]",
 }
+BLOCKS = "Union[Sequence[Counts], Mapping[str, Counts]]"  # several tables of the same samples
 WORDS = {
     "Counts": "table (array, DataFrame or sparse matrix) or Dataset",
     "Metadata": "DataFrame, dict of columns or Dataset",
@@ -87,7 +88,8 @@ WORDS = {
     "Values": "array",
     "Result": "Result",
     TYPES["column_sets"]: "dict of formulas or lists of columns",
-    TYPES["list"]: "list or dict",
+    TYPES["list"]: "one value, or a list or dict of them",
+    BLOCKS: "list or dict of tables",
     TYPES["function"]: "function of two positions",
 }
 
@@ -104,7 +106,7 @@ def types_of(a):
             continue
         if type == "object":
             continue
-        out.append(TYPES[type])
+        out.append(BLOCKS if type == "list" and a["name"] == "counts" else TYPES[type])
     if a["name"] == "x" and a["type"] == "object" and not out:
         out.append("Any")
     return list(dict.fromkeys(out))
@@ -177,6 +179,7 @@ def words(s):
     s = re.sub(r"\bFALSE\b", "False", s)
     s = re.sub(r"\b(\d+)L\b", r"\1", s)
     s = re.sub(r"as\.data\.frame\([a-z]*, part = (['\"][a-z_]+['\"])\)", r"to_frame(\1)", s)
+    s = re.sub(r"as\.data\.frame\([a-z]*, part = \)", "to_frame(part)", s)
     s = re.sub(r"as\.data\.frame\([a-z]*\)", "to_frame()", s)
     s = re.sub(r"attr\(([a-z_]+), (['\"][\w.]+['\"])\)", r"\1.attrs[\2]", s)
     s = re.sub(r"\bc\(((?:'[^']*'|\"[^\"]*\"|-?[\d.]+)(?:, *(?:'[^']*'|\"[^\"]*\"|-?[\d.]+))*)\)", r"[\1]", s)
@@ -244,7 +247,7 @@ def limits(a):
 
 def parameter(name, a):
     # ("Input Types" is a part of R's help, of R's objects.)
-    text = prose(re.sub(r",? or any of the objects listed under Input Types", "", a.get("desc", "")))
+    text = prose(re.sub(r",? or any of the objects listed under Input Types|; see Input Types", "", a.get("desc", "")))
     more = []
     if a.get("null"):
         said = re.sub(r"^Default: `NULL`[:,.] *", "", a["null"])
