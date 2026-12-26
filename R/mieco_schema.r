@@ -1527,6 +1527,12 @@ schema_value <- function (name, spec, value, args, info) {
   if (!is.null(maxn) && n > maxn && !is.list(value) && spec$type != 'samples')
     bad('takes at most ', maxn, ' value', if (maxn > 1) 's', ', not ', n, '.')
 
+  # One word that starts with `~` is a formula wherever one can be given, and no column's name.
+  if (is_formula_word(spec, value)) {
+    if (!inherits(tryCatch(str2lang(value), error = function (e) NULL), 'call')) bad('is not a formula.')
+    return (value)
+  }
+
   checked <- tryCatch(
     schema_type(name, spec$type, spec, value, args, info),
     mieco_input_error = function (e) e )
@@ -1543,6 +1549,11 @@ schema_value <- function (name, spec, value, args, info) {
   if (!is.null(other)) checked$message <- paste0(checked$message, ' It may also be ', other, '.')
   stop(checked)
 }
+
+
+# Whether a value for an argument of another type (`given`: columns) is a formula as text.
+is_formula_word <- function (spec, value) 'formula' %in% spec$forms && !identical(spec$type, 'model') && is.character(value) &&
+  length(value) == 1L && !is.na(value) && startsWith(value, '~')
 
 
 # The other forms of a value that a web form can give too, in words, for a

@@ -793,9 +793,23 @@ static const char *check_value (const cli_call_t *call, const cli_param_t *p, mi
   if (p->max_n && x->type != MI_J_OBJECT && cli_n_values(x) > (size_t) p->max_n && p->type != P_SAMPLES)
     return SAYS(p, " takes at most %d value%s, not %.0f.", p->max_n, p->max_n > 1 ? "s" : "", (double) cli_n_values(x));
 
+  // One word that starts with `~` is a formula wherever one can be given, and no column's
+  // name: is_formula_word().
+  int takes = 0;
+  for (int k = 0; p->forms[k]; k++) takes |= p->forms[k] == P_FORMULA;
+  if (takes && p->type != P_MODEL && all_are(x, MI_J_STRING) && cli_n_values(x) == 1 && *cli_value_at(x, 0)->v.s == '~') {
+    mi_formula_t     f;
+    mi_formula_err_t err;
+    *as = P_FORMULA;
+    return mi_formula_parse(cli_value_at(x, 0)->v.s, &f, &err) ? SAYS(p, " is not a formula.") : NULL;
+  }
+
   const char *why = check_type(&c, p->type, as);
   if (!why) return NULL;
-  for (int k = 0; p->forms[k]; k++) if (!check_type(&c, p->forms[k], as)) return NULL;
+  for (int k = 0; p->forms[k]; k++) if (!check_type(&c, p->forms[k], as)) {
+    if (*as == P_FORMULA) *as = p->type;   // (`y ~ x`: as it was given, for the function to refuse.)
+    return NULL;
+  }
   *as = p->type;
   const char *other = p->type == P_LOGICAL || p->type == P_INTEGER || p->type == P_NUMBER || p->type == P_STRING || p->type == P_CHOICE ? forms_text(p) : NULL;
   return other ? mi_text("%s It may also be %s.", why, other) : why;
@@ -874,6 +888,16 @@ mi_node *cli_arg_node (const cli_param_t *p, const mi_json_t *x, int as) {
     const mi_json_t *v = cli_value_at(x, k);
     whole = v->type == MI_J_NUMBER && floor(v->v.d) == v->v.d && fabs(v->v.d) <= INT_MAX;
   }
+  // A formula, written as R writes it. (The record has the user's words.)
+  mi_formula_t     f;
+  mi_formula_err_t err;
+  if (as == P_FORMULA && t == MI_J_STRING && n == 1 && !mi_formula_parse(cli_value_at(x, 0)->v.s, &f, &err)) {
+    mi_node *fo = mi_node_new(NULL, MI_T_FORMULA, 1);
+    fo->v.s[0] = mi_formula_text(&f);
+    mi_node_set_attr(NULL, fo, "class", mi_node_string(NULL, "formula"));
+    return fo;
+  }
+
   mi_node *out = mi_node_new(NULL, t == MI_J_STRING ? MI_T_STRING : t == MI_J_NUMBER ? (whole ? MI_T_INTEGER : MI_T_DOUBLE) : MI_T_LOGICAL, n);
   for (size_t k = 0; k < n; k++) {
     const mi_json_t *v    = cli_value_at(x, k);

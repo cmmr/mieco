@@ -26,7 +26,9 @@
 #' @param treatment  Each sample's treatment: a vector or factor with one
 #'        value per sample (matched to the samples by name when both are
 #'        named, else in the same order), or, with `data`, the name of one of
-#'        its columns. One of its values is the control (see `control`).
+#'        its columns. One of its values is the control (see `control`). An
+#'        ordered factor, such as a dose, is taken as a factor with its levels in
+#'        their order: each has its own curve.
 #'
 #' @param time  Each sample's time point, given as `treatment` is. A factor's
 #'        levels set the order of the time points; numbers are sorted, and
@@ -279,6 +281,7 @@ principal_response_curves <- function (
   }
 
   trt <- droplevels(sorted_factor(value(treatment, 'treatment')))
+  if (is.ordered(trt)) trt <- factor(trt, ordered = FALSE)   # Its levels, in their order.
   tim <- droplevels(sorted_factor(value(time, 'time')))
 
   if (is.null(control)) {

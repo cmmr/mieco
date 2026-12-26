@@ -75,6 +75,7 @@
   expect_error(conqur_tune(x, fx$batch, logistic_lasso = NA), '`logistic_lasso` must be TRUE, FALSE, or both')
   expect_error(conqur_tune(x, fx$batch, quantile_type = 'x'), '`quantile_type` must be one or more')
   expect_error(conqur_tune(x, fx$batch, lambda_quantile = 'x'), '`lambda_quantile` must be one or both')
+  expect_error(conqur_tune(x, fx$batch, prevalence = c(0.001, 0.002)), 'No feature is in a band of `prevalence`, which goes from 0.001 to 0.002: ', class = 'mieco_input_error')
   expect_error(conqur_tune(x, fx$batch, prevalence = 0.5), '`prevalence` must be two or more')
   expect_error(conqur_tune(x + 0.5, fx$batch), '`counts` must be whole numbers')
   expect_error(conqur_tune(x), '`batch` is required')

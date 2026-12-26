@@ -341,6 +341,12 @@
     principal_response_curves(dat$pyrifos, 'dose', 'week', `rownames<-`(meta, NULL), n_axes = 2, permutations = 0) )
 
 
+  # An ordered treatment is a factor with its levels in their order. ====
+  plain <- factor(dat$dose, levels = rev(levels(dat$dose)))
+  expect_identical(
+    principal_response_curves(dat$pyrifos, factor(plain, ordered = TRUE), dat$week, permutations = 0)[c('coefficients', 'weights', 'control')],
+    principal_response_curves(dat$pyrifos, plain, dat$week, permutations = 0)[c('coefficients', 'weights', 'control')] )
+
   # The result as mieco records it, with its `norm`. ====
 
   ph  <- principal_response_curves(dat$pyrifos, dat$dose, dat$week, norm = 'hellinger', permutations = 0)
