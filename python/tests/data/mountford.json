@@ -1,9 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"mountford",
-"kind":["dist"],
-"title":"Mountford Dissimilarity",
-"plots":["heatmap"],
-"methods":{"text":"Dissimilarities between samples were measured by Mountford Dissimilarity (mountford(); Mountford 1962). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"mountford1962":"Mountford, M. D. (1962). An index of similarity and its application to classification problems. In P. W. Murphy (Ed.), Progress in Soil Zoology (pp. 43-50). Butterworths."}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"mountford","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
-"value":{"type":"double","class":["mieco","dist"],"values":[0.6026651310887245,0.3109020947199097,0.5287145336984708,0.4701223652031668,0,0.6026651310887245,0.3109020947199097,0.5159561697701607,0,0.2419777361771952,0.6026651310887245,0,0.5159561697701607,0.6931471805599453,0,0.3109020947199097,0.5159561697701607,0,0.4701223652031668,0.5287145336984708,0,0.6931471805599453,0.4701223652031668,0.2419777361771952,0,0.6026651310887245,0.3109020947199097,0.5159561697701607],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["mountford"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["mountford"]},{"type":"string","values":["dist"]},{"type":"string","values":["Mountford Dissimilarity"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["mountford"]},{"type":"string","values":["counts"]}]}]}]}}}}

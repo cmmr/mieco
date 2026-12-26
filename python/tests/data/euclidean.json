@@ -1,9 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"euclidean",
-"kind":["dist"],
-"title":"Euclidean Distance",
-"plots":["heatmap"],
-"methods":{"text":"Dissimilarities between samples were measured by Euclidean Distance (euclidean(); Legendre & Legendre 2012). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"legendre2012":"Legendre, P., & Legendre, L. (2012). Numerical Ecology (3rd ed.). Elsevier."}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"euclidean","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
-"value":{"type":"double","class":["mieco","dist"],"values":[82.96987405076617,72.60853944268538,63.48228099241551,100.69260151570224,5.196152422706632,87.21811738394725,75.08661665037252,96.35351576356723,33.823069050575526,71.30918594402827,84.56358554366058,6.708203932499369,100.34938963441681,82.96987405076617,83.40863264674707,74.94664769020693,97.66780431646859,6,79.1012010022604,66.41535966928132,39.96248240537617,87.95453370918409,103.49879226348489,70.27090436304346,86.3075894692929,88.63407922464135,77.1167945391923,101.43470806385751],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["euclidean"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["euclidean"]},{"type":"string","values":["dist"]},{"type":"string","values":["Euclidean Distance"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["euclidean"]},{"type":"string","values":["counts"]}]}]}]}}}}

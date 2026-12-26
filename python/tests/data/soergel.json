@@ -1,9 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"soergel",
-"kind":["dist"],
-"title":"Soergel Distance",
-"plots":["heatmap"],
-"methods":{"text":"Dissimilarities between samples were measured by Soergel Distance (soergel(); Cha 2007). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"cha2007":"Cha, S.-H. (2007). Comprehensive survey on distance/similarity measures between probability density functions. International Journal of Mathematical Models and Methods in Applied Sciences, 1(4), 300–307."}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"soergel","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
-"value":{"type":"double","class":["mieco","dist"],"values":[0.9282296650717703,0.7724867724867726,0.8936170212765957,0.98046875,0.08571428571428574,0.9330357142857143,0.7487179487179487,0.9565217391304348,0.53125,0.6742081447963801,0.9162790697674419,0.1048951048951049,0.9584905660377359,1,0.7510373443983402,0.7828282828282829,0.9351145038167938,0.08108108108108103,0.8861386138613861,0.8775510204081632,0.5804195804195804,1,0.9811320754716981,0.625,0.7628458498023716,0.9217391304347826,0.7598039215686274,0.9379562043795621],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["soergel"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["soergel"]},{"type":"string","values":["dist"]},{"type":"string","values":["Soergel Distance"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["soergel"]},{"type":"string","values":["counts"]}]}]}]}}}}

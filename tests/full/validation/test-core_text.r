@@ -17,8 +17,8 @@ x <- c(bits(40000), 10^stats::runif(20000, -310, 308), round(stats::runif(20000,
        as.vector(outer(1:9, 10^(-30:30))), 1e15 + -3:3, 2^53 + -4:4)
 x <- x[is.finite(x)]
 few <- as.list(x[sample(length(x), 1000L)])
-expect_identical(core_text('.write_node', x = few), r_node(few))  # as decimal numbers
-expect_identical(core_text('.write_node', x = x), r_node(x))      # as base64
+same_node(few, 'numbers')
+same_node(x, 'a vector')
 text <- paste0(paste(c('id\tv', paste0('r', seq_along(x), '\t', number_text(x))), collapse = '\n'), '\n')
 expect_identical(as.vector(core_text('.read_table', text = text)), x)
 for (digits in c(3, 9, 15, 17, 20, 40)) {
@@ -42,7 +42,7 @@ random_table <- function () {
   if (stats::runif(1) < 0.1 && n) ids[sample(n, 1L)]  <- pick(c('S1', '', ids[[1L]], '"S1"'))
   if (stats::runif(1) < 0.1)      cols[sample(p, 1L)] <- pick(c('F1', '', 'taxonomy', '"x ""y"""', cols[[1L]]))
   if (stats::runif(1) < 0.1)      cols[[p]] <- pick(c('taxonomy', 'Taxonomy', 'Consensus Lineage'))
-  corner <- pick(c('id', '', '#OTU ID', '#OTUID', '#x', 'item1', '"#OTU ID"'))
+  corner <- pick(c('id', '', '#id', '#x', 'item1', '"#OTU ID"'))
   rows   <- if (n) paste(ids, apply(cells, 1L, paste, collapse = '\t'), sep = '\t')
   if (stats::runif(1) < 0.05 && n) rows[sample(n, 1L)] <- pick(c('S9', 'S9\t1\t2\t3\t4\t5\t6\t7\t8', 'x\ty'))
   if (stats::runif(1) < 0.1 && n) rows <- append(rows, pick(c('', '# c', '\r')), sample(0:n, 1L))

@@ -9,7 +9,7 @@ from conftest import DATA
 
 
 def same(result, name):
-    a, b = result.node, mieco.read_result(DATA / f"tree-{name}.json").node
+    a, b = result.node, mieco.read_result(DATA / f"tree-{name}.moxi").node
     assert a.names == b.names
     assert sorted(a.attrs) == sorted(b.attrs)
     for x, y in zip(a.values, b.values):
@@ -20,13 +20,13 @@ def same(result, name):
 
 @pytest.fixture
 def tree():
-    return mieco.read_result(DATA / "tree-given.json")
+    return mieco.read_result(DATA / "tree-given.moxi")
 
 
 def test_read_tree(tmp_path):
     text = (DATA / "tree.nwk").read_text()
     a = mieco.read_tree(text)
-    b = mieco.read_result(DATA / "tree.json")
+    b = mieco.read_result(DATA / "tree.moxi")
     assert list(a.node.get("tip.label").values) == list(b.node.get("tip.label").values)
     for given in (DATA / "tree.nwk", str(DATA / "tree.nwk")):
         assert list(mieco.read_tree(given).node.get("edge.length").values) == list(b.node.get("edge.length").values)

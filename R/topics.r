@@ -95,6 +95,8 @@ TOPICS <- utils::read.csv(
   text             = "
     name,                             page,                             section,                                                task,                        readme, note
     read_moxi,                        read_moxi,                        data_preparation,                                       \"Data preparation\",            5, 
+    read_biom,                        read_biom,                        data_preparation,                                       \"Data preparation\",            5, 
+    write_biom,                       read_biom,                        data_preparation,                                       \"Data preparation\",            5, 
     normalize,                        normalize,                        data_preparation,                                       \"Data preparation\",            3, \"also CSS, TMM, RLE and GMPR\"
     size_factors,                     size_factors,                     data_preparation,                                       \"Data preparation\",            4, 
     rarefy,                           rarefy,                           data_preparation,                                       \"Data preparation\",            1, 

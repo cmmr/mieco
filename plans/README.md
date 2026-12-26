@@ -192,9 +192,9 @@ particular), **the per-method plans and this README win.**
   `dbrda_core()`, `dbrda_r_squared()`, `dbrda_centroids()`) and
   `src/core/dbrda.c`.
 - **JSON, and numbers as text:** `R/cli_json.r` has a strict reader
-  (`json_parse()`), a writer (`json_text()`), an R object as JSON without
-  loss (`node_write()`, `node_read()`), and `number_text()` and `strtod()`,
-  which keep every bit of a double.
+  (`json_parse()`), a writer (`json_text()`), and `number_text()` and
+  `strtod()`, which keep every bit of a double. An R object without loss is
+  `cli_result_write()` and `cli_result_read()`, a moxi file.
 - **The command line** ([cli.md](cli.md)) needs nothing from a new
   function: its flags come from the schema, and the validation tier's
   `test-cli.r` runs its probe as a command. A probe that has no form on a

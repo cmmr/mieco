@@ -27,6 +27,8 @@
 #include "formula_values.h"
 #include "text_table.h"
 #include "gzip.h"
+#include "moxi_result.h"
+#include "call.h"
 
 #include <stdio.h>
 
@@ -2405,24 +2407,12 @@ static void test_text (void) {
   if (x) {
     CHECK(x->v.d[0] == 1.5 && x->v.d[1] == -20 && mi_node_is_na(x->v.d[2]) && x->v.d[3] == 7);
     CHECK(strcmp(mi_node_attr(x, "dimnames")->v.list[0]->v.s[1], "S 2") == 0);
-    CHECK(strcmp(text_of(".write_node", "x", x, NULL, pool),
-                 "{\"type\":\"double\",\"dim\":[2,2],\"dimnames\":[[\"S1\",\"S 2\"],[\"a\",\"b\"]],\"values\":[1.5,-20,null,7]}") == 0);
   }
   CHECK(strcmp(text_of(".read_json", "text", mi_node_string(pool, " {\"a\" : [1], \"b\":[1e3,null], \"c\":\"\\u00e9\"}"), NULL, pool),
                "{\"a\":1,\"b\":[1000,null],\"c\":\"\xc3\xa9\"}") == 0);
   CHECK(strstr(text_of(".read_json", "text", mi_node_string(pool, "[1,"), NULL, pool), "it ends too soon") != NULL);
   CHECK(strstr(text_of(".read_table", "text", mi_node_string(pool, "id\ta\nS1\tx\n"), NULL, pool), "has \"x\", which is not a number") != NULL);
 
-  // Base64: 1,001 numbers, there and back.
-  mi_node *many = mi_node_new(pool, MI_T_DOUBLE, 1001), *file = mi_node_new(pool, MI_T_LIST, 1);
-  for (int k = 0; k < 1001; k++) many->v.d[k] = k == 7 ? MI_NA_REAL : k == 8 ? -INFINITY : k / 7.0;
-  const char *node = text_of(".write_node", "x", many, NULL, pool);
-  CHECK(strncmp(node, "{\"type\":\"double\",\"base64\":\"AAAAAAAAAACSJEmSJEnCP5IkSZIkSdI/", 59) == 0);
-  char *doc = (char *) malloc(strlen(node) + 64);
-  sprintf(doc, "{\"mieco_result\":1,\"value\":%s}", node);
-  mi_node_set(pool, file, 0, "text", mi_node_string(pool, doc));
-  free(doc);
-  CHECK(mieco_call(".read_result", file, pool, &x) == MIECO_OK && mi_node_identical(mi_node_get(x, "value"), many));
   mi_pool_free(pool);
 }
 
@@ -2503,6 +2493,228 @@ static void test_files (void) {
   CHECK(mieco_call("ace", ace, pool, &x) == MIECO_OK && x && x->v.d[0] == at40 && at40 > 6);
   mi_pool_free(pool);
 }
+
+
+//======================================================
+// BIOM tables and moxi files, written and read
+// (moxi_write.c, moxi_read.c).
+//======================================================
+static mi_node *biom_study (mi_pool *pool, const char *text, const char *to, const char *out) {
+  mi_node *args = mi_node_new(pool, MI_T_LIST, 4);
+  mi_node_set(pool, args, 0, "text", mi_node_string(pool, text));
+  mi_node_set(pool, args, 1, "to",   mi_node_string(pool, to));
+  mi_node_set(pool, args, 2, "date", mi_node_double(pool, 1.7e15));
+  mi_node_set(pool, args, 3, "out",  out ? mi_node_string(pool, out) : mi_node_null(pool));
+  return args;
+}
+
+static void test_biom (void) {
+
+  static const char TABLE[] = "# made up\n#OTU ID\tS1\tS2\ttaxonomy\nF1\t1\t0\tk__A; p__B\nF2\t0.1\t3e300\tk__A; p__\nF3\tNA\t7\t\n";
+  static const char AGAIN[] = "# Constructed from biom file\n#OTU ID\tS1\tS2\ttaxonomy\nF1\t1\t0\tk__A; p__B\nF2\t0.1\t3e+300\tk__A; p__\nF3\tNA\t7\tk__; p__\n";
+  mi_pool *pool = mi_pool_new();
+  mi_node *x = NULL;
+  CHECK(mieco_call(".read_biom", biom_study(pool, TABLE, "", NULL), pool, &x) == MIECO_OK && x);
+  if (x) {
+    const mi_node *counts = mi_node_get(x, "counts"), *tax = mi_node_get(x, "taxonomy");
+    CHECK(counts->type == MI_T_DOUBLE && counts->n == 6 && counts->v.d[0] == 1 && counts->v.d[2] == 0.1 && counts->v.d[3] == 3e300);
+    CHECK(mi_node_is_na(counts->v.d[4]) && counts->v.d[5] == 7);
+    CHECK(tax->n == 6 && strcmp(tax->v.s[3], "B") == 0 && !tax->v.s[4] && !tax->v.s[2]);
+  }
+
+  // JSON and text, and a moxi file between them: the same table.
+  const char *json = NULL, *path = "test_core.moxi";
+  CHECK(mieco_call(".convert", biom_study(pool, TABLE, "json", NULL), pool, &x) == MIECO_OK);
+  if (x) {
+    json = x->v.s[0];
+    CHECK(strstr(json, "\"date\": \"2023-11-14T22:13:20\"") && strstr(json, "[1,0],\n[0.1,3e+300],\n[null,7]],"));
+    CHECK(mieco_call(".convert", biom_study(pool, json, "table", NULL), pool, &x) == MIECO_OK && strcmp(x->v.s[0], AGAIN) == 0);
+  }
+  CHECK(mieco_call(".convert", biom_study(pool, TABLE, "moxi", path), pool, &x) == MIECO_OK);
+  mi_node *file = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node_set(pool, file, 0, "file", mi_node_string(pool, path));
+  mi_node_set(pool, file, 1, "to",   mi_node_string(pool, "table"));
+  CHECK(mieco_call(".convert", file, pool, &x) == MIECO_OK && strcmp(x->v.s[0], AGAIN) == 0);
+  remove(path);
+
+  CHECK(mieco_call(".read_biom", biom_study(pool, "#OTU ID\tS1\tS1\nF1\t1\t2\n", "", NULL), pool, &x) == MIECO_INPUT_ERROR && strstr(mieco_error(), "two samples with the name \"S1\""));
+  CHECK(mieco_call(".read_biom", biom_study(pool, "\x89HDF\r\n\x1a\n", "", NULL), pool, &x) == MIECO_INPUT_ERROR && strstr(mieco_error(), "biom convert"));
+  CHECK(mieco_call(".read_biom", biom_study(pool, "{\"rows\":", "", NULL), pool, &x) == MIECO_INPUT_ERROR);
+  mi_pool_free(pool);
+}
+
+
+//======================================================
+// Datasets (dataset.c): a call with one gives what the
+// pieces give, from any thread, and after the file is
+// gone.
+//======================================================
+static mi_node *text_node (mi_pool *pool, const char *const *s, size_t n) {
+  mi_node *x = mi_node_new(pool, MI_T_STRING, n);
+  for (size_t k = 0; k < n; k++) x->v.s[k] = mi_pool_string(pool, s[k]);
+  return x;
+}
+
+static void test_datasets (void) {
+
+  static const char *const S[] = { "S1", "S2", "S3", "S4" }, *const F[] = { "F1", "F2", "F3" }, *const G[] = { "a", "b", "a", "b" };
+  static const double      X[] = { 5, 0, 2, 1, 1, 7, 0, 3, 0.5, 2, 4, 0 };
+  static const char        TREE[] = "((F1:1,F2:2):0.5,F3:1.5);";
+  mi_pool *pool = mi_pool_new();
+  mi_node *x = mi_node_new(pool, MI_T_DOUBLE, 12), *dim = mi_node_new(pool, MI_T_INTEGER, 2), *dn = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node *data = mi_node_new(pool, MI_T_LIST, 1), *args = mi_node_new(pool, MI_T_LIST, 3), *tree = NULL, *ds = NULL, *a = NULL, *b = NULL;
+  memcpy(x->v.d, X, sizeof X);
+  dim->v.i[0] = 4;
+  dim->v.i[1] = 3;
+  dn->v.list[0] = text_node(pool, S, 4);
+  dn->v.list[1] = text_node(pool, F, 3);
+  mi_node_set_attr(pool, x, "dim", dim);
+  mi_node_set_attr(pool, x, "dimnames", dn);
+  mi_node_set(pool, data, 0, "g", text_node(pool, G, 4));
+  mi_node_set_attr(pool, data, "row.names", dn->v.list[0]);
+  mi_node_set_attr(pool, data, "class", mi_node_string(pool, "data.frame"));
+  mi_node *nwk = mi_node_new(pool, MI_T_LIST, 1);
+  mi_node_set(pool, nwk, 0, "newick", mi_node_string(pool, TREE));
+  CHECK(mieco_call("read_tree", nwk, pool, &tree) == MIECO_OK);
+
+  mi_node_set(pool, args, 0, "counts", x);
+  mi_node_set(pool, args, 1, "data",   data);
+  mi_node_set(pool, args, 2, "tree",   tree);
+  CHECK(mieco_call(".dataset", args, pool, &ds) == MIECO_OK && ds && ds->type == MI_T_DATASET);
+  if (!ds) { mi_pool_free(pool); return; }
+
+  // From objects, and from the file that they make, which is then removed.
+  mi_node *keep = mi_node_new(pool, MI_T_LIST, 4), *file = mi_node_new(pool, MI_T_LIST, 1), *two = NULL;
+  mi_node_set(pool, keep, 0, "x",    ds);
+  mi_node_set(pool, keep, 1, "to",   mi_node_string(pool, "moxi"));
+  mi_node_set(pool, keep, 2, "out",  mi_node_string(pool, "test_core.moxi"));
+  mi_node_set(pool, keep, 3, "date", mi_node_double(pool, 0));
+  CHECK(mieco_call(".convert", keep, pool, &a) == MIECO_OK);
+  mi_node_set(pool, file, 0, "file", mi_node_string(pool, "test_core.moxi"));
+  CHECK(mieco_call(".dataset", file, pool, &two) == MIECO_OK && two);
+  remove("test_core.moxi");
+
+  static const char *const FNS[] = { "shannon", "bray", "faith", "normalize" };
+  for (int k = 0; k < 4 && two; k++) {
+    mi_node *plain = mi_node_new(pool, MI_T_LIST, k >= 2 ? 2 : 1), *norm = mi_node_string(pool, "percent");
+    mi_node_set(pool, plain, 0, "counts", x);
+    if (k >= 2) mi_node_set(pool, plain, 1, k == 2 ? "tree" : "norm", k == 2 ? tree : norm);
+    CHECK(mieco_call(FNS[k], plain, pool, &a) == MIECO_OK);
+    for (int j = 0; j < 2; j++) {
+      mi_node *held = mi_node_new(pool, MI_T_LIST, k == 3 ? 2 : 1);
+      mi_node_set(pool, held, 0, "counts", j ? two : ds);
+      if (k == 3) mi_node_set(pool, held, 1, "norm", norm);
+      CHECK(mieco_call(FNS[k], held, pool, &b) == MIECO_OK && b->n == a->n && b->type == a->type);
+      if (b && b->n == a->n) for (size_t i = 0; i < a->n; i++) CHECK(fabs(a->v.d[i] - b->v.d[i]) <= 1e-15 * fabs(a->v.d[i]));
+      CHECK(k != 3 || mi_node_identical(mi_node_attr(a, "dimnames"), mi_node_attr(b, "dimnames")));
+    }
+  }
+
+  // Its metadata, found by the name of a column; and no tree.
+  mi_node *test = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node_set(pool, test, 0, "counts", ds);
+  mi_node_set(pool, test, 1, "groups", mi_node_string(pool, "g"));
+  CHECK(mieco_call("da_wilcoxon", test, pool, &a) == MIECO_OK && a && a->n);
+  mi_node_set(pool, test, 1, "groups", mi_node_string(pool, "h"));
+  CHECK(mieco_call("da_wilcoxon", test, pool, &a) == MIECO_INPUT_ERROR);
+  mi_node *bare = mi_node_new(pool, MI_T_LIST, 1), *none = NULL;
+  mi_node_set(pool, bare, 0, "counts", x);
+  CHECK(mieco_call(".dataset", bare, pool, &none) == MIECO_OK);
+  mi_node *held = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node_set(pool, held, 0, "counts", x);
+  mi_node_set(pool, held, 1, "tree",   none);
+  CHECK(mieco_call("faith", held, pool, &a) == MIECO_INPUT_ERROR && strstr(mieco_error(), "has no tree"));
+
+  if (none) mieco_dataset_free((mi_dataset_t *) none->v.any);
+  if (two)  mieco_dataset_free((mi_dataset_t *) two->v.any);
+  mieco_dataset_free((mi_dataset_t *) ds->v.any);
+  mieco_dataset_free(NULL);
+  mi_pool_free(pool);
+}
+
+//======================================================
+// Result files, whole and damaged: list(a = c(1.5, 2), b = "x") as another
+// program might leave it. Its nodes: the list, its two elements, its names.
+//======================================================
+typedef struct { int version, n, type[4], length[4], n_attr[4], n_numbers, n_texts; const char *name[4], *from[4], *text[3], *attr; } odd_result_t;
+static const odd_result_t GOOD_RESULT = {
+  MI_RESULT_VERSION, 4, { MI_T_LIST, MI_T_DOUBLE, MI_T_STRING, MI_T_STRING }, { 2, 2, 1, 2 }, { 1, 0, 0, 0 }, 2, 3,
+  { NULL, NULL, NULL, "names" }, { NULL, NULL, NULL, NULL }, { "x", "a", "b" }, NULL };
+
+static void odd_column (moxi_writer *w, const char *key, uint32_t number) {
+  mi_moxi_ok(w, moxi_add_attr(w, MOXI_OWNER_FILE, 0, key, strlen(key), number, 0));
+}
+
+// The error that reading it gives, or "" when it is read.
+static const char *read_odd (const odd_result_t *o, int *same) {
+  static const double X[] = { 1.5, 2 };
+  static const mi_source_t src = { "x", "`x`", "odd.moxi" };
+  *same = 0;
+  if (MI_GUARD()) {
+    mi_call_reset();
+    moxi_writer *w = mi_moxi_new();
+    mi_moxi_ok(w, moxi_add_axis(w, "sample", 6, MOXI_ROLE_SAMPLE, mi_moxi_strings(w, NULL, 0), NULL));
+    if (o->version) odd_column(w, "mieco:result", mi_moxi_column(w, mi_node_integer(NULL, o->version)));
+    odd_column(w, "mieco:node_type",       mi_moxi_column(w, mi_node_wrap(NULL, MI_T_INTEGER, o->type,   (size_t) o->n)));
+    odd_column(w, "mieco:node_length",     mi_moxi_column(w, mi_node_wrap(NULL, MI_T_INTEGER, o->length, (size_t) o->n)));
+    odd_column(w, "mieco:node_attributes", mi_moxi_column(w, mi_node_wrap(NULL, MI_T_INTEGER, o->n_attr, (size_t) o->n)));
+    odd_column(w, "mieco:node_name",       mi_moxi_strings(w, o->name, (size_t) o->n));
+    odd_column(w, "mieco:node_from",       mi_moxi_strings(w, o->from, (size_t) o->n));
+    odd_column(w, "mieco:numbers",         mi_moxi_column(w, mi_node_wrap(NULL, MI_T_DOUBLE, X, (size_t) o->n_numbers)));
+    odd_column(w, "mieco:integers",        mi_moxi_column(w, mi_node_wrap(NULL, MI_T_INTEGER, o->type, 0)));
+    odd_column(w, "mieco:texts",           mi_moxi_strings(w, o->text, (size_t) o->n_texts));
+    moxi_file *f = mi_moxi_finish(w);
+    if (mi_result_in(f)) {
+      const mi_node *x = mi_result_take(f, &src), *a = mi_node_get(x, "a"), *b = mi_node_get(x, "b");
+      *same = x->type == MI_T_LIST && x->n == 2 && a && a->n == 2 && a->v.d[0] == 1.5 && a->v.d[1] == 2 && b && strcmp(b->v.s[0], "x") == 0;
+    }
+  }
+  mi_call_reset();
+  return mi_end() == MI_OK ? "" : mi_last_error();
+}
+
+static void test_results (void) {
+
+  int          same;
+  odd_result_t o = GOOD_RESULT;
+  CHECK(strcmp(read_odd(&o, &same), "") == 0 && same);
+  o.version = 0;
+  CHECK(strcmp(read_odd(&o, &same), "") == 0 && !same);   // No result.
+
+#define ODD(change, words) { o = GOOD_RESULT; change; const char *said = read_odd(&o, &same); CHECK(strstr(said, words) != NULL); if (!strstr(said, words)) printf("  %s: %s\n", #change, said); }
+  ODD(o.version = MI_RESULT_VERSION + 1, "which a later mieco wrote")
+  ODD(o.n = 0,                 "don't fit together")
+  ODD(o.n = 3,                 "don't fit together")
+  ODD(o.n_attr[0] = 0,         "don't fit together")      // A node that is no one's.
+  ODD(o.n_attr[0] = -1,        "don't fit together")
+  ODD(o.n_attr[0] = 2,         "don't fit together")
+  ODD(o.type[1] = 77,          "don't fit together")
+  ODD(o.type[1] = -5,          "don't fit together")
+  ODD(o.type[1] = MI_T_INTEGER, "don't fit together")
+  ODD(o.type[1] = MI_T_DATASET, "don't fit together")
+  ODD(o.length[1] = 3,         "don't fit together")
+  ODD(o.length[1] = MI_NA_INT, "don't fit together")
+  ODD(o.length[0] = 2147483647, "don't fit together")
+  ODD(o.n_numbers = 1,         "don't fit together")
+  ODD(o.n_texts = 2,           "don't fit together")
+  ODD(o.name[3] = NULL,        "don't fit together")
+  ODD(o.length[3] = 1,         "names of a value are none")
+  ODD(o.type[1] = MI_T_FORMULA; o.length[1] = 0, "a formula has no text")
+  ODD(o.name[3] = "dim",       "a table has no size")
+  ODD(o.name[3] = "dimnames",  "a table's names don't fit its size")
+  ODD(o.name[3] = ".mieco",    "its record (.mieco) is no list")
+  ODD(o.from[1] = "",          "changed after mieco wrote it")
+  ODD(o.from[1] = "matrix",    "is not there any more")
+  ODD(o.from[1] = "matrix\tm", "\"m\" is not there any more")
+  ODD(o.from[1] = "distances\tm", "\"m\" is not there any more")
+  ODD(o.from[1] = "entries\tsample", "changed after mieco wrote it")
+  ODD(o.from[2] = "entries\tsample", "changed after mieco wrote it")
+  ODD(o.from[2] = "entries\tx", "the axis \"x\" is not there")
+  ODD(o.from[2] = "field\tsample\tg", "the field \"g\" of \"sample\" is not there")
+  ODD(o.from[2] = "rows\tm",   "\"m\" is not there any more")
+#undef ODD
+}
+
 
 
 //======================================================
@@ -4172,6 +4384,9 @@ int main (void) {
   test_formula();
   test_text();
   test_files();
+  test_biom();
+  test_datasets();
+  test_results();
   test_frame();
   test_features();
   test_models();

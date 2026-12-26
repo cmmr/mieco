@@ -690,6 +690,7 @@ FN_PARAMS <- list(
     power = arg('number', min = 0, exclusive_min = TRUE, when = list(when_is('metric', 'minkowski'))) ),
   minkowski          = list(power = POS),
   normalize          = list(norm = arg('choice', from = 'norms')),
+  write_biom         = list(format = arg('choice', choices = FORMALS)),
   replace_zeros      = list(method = arg('choice', from = 'zero_replacements'), '...' = arg('dots', to = 'method')),
   batch_correct      = list(method = arg('choice', from = 'batch_corrections'), '...' = arg('dots', to = 'method'),
                             formula = c(model_arg(MODEL_PLAIN), list(when = list(when_not('method', 'percentile_norm'))))),
@@ -1719,6 +1720,7 @@ FN_RETURNS <- list(
   raup_crick_bray = list(class = c('mieco', 'dist'), kind = 'dist'),
   raup_crick_null = list(class = c('mieco', 'dist'), kind = 'dist'),
   rda = list(class = c('mieco', 'matrix', 'array'), kind = 'ord'),
+  read_biom = list(class = c('moxi', 'mieco')),
   read_moxi = list(class = c('moxi', 'mieco')),
   read_tree = list(class = 'phylo'),
   renyi = list(class = 'mieco', kind = 'alpha'),
@@ -1787,6 +1789,7 @@ FN_RETURNS <- list(
   weighted_mpd = list(class = 'mieco', kind = 'alpha'),
   weighted_nodf = list(class = 'mieco', kind = 'nodf'),
   weighted_unifrac = list(class = c('mieco', 'dist'), kind = 'dist'),
+  write_biom = list(class = 'character'),
   zero_pattern = list(class = 'mieco', kind = 'zero_pattern')
 )
 

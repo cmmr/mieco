@@ -216,6 +216,7 @@ static int run_words (int n, char *const *words) {
     return 0;
   }
   if (strcmp(word, "schema") == 0) { cli_schema(words, n); return 0; }
+  if (strcmp(word, "convert") == 0) return cli_convert(words, n);
   if (*word == '-') mi_input_error(NULL, NULL, "The first word must be a function or a command, not \"%s\": see `mieco --help`.", word);
 
   int              check = strcmp(word, "check") == 0;

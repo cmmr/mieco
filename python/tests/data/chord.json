@@ -1,9 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"chord",
-"kind":["dist"],
-"title":"Chord Distance",
-"plots":["heatmap"],
-"methods":{"text":"Dissimilarities between samples were measured by Chord Distance (chord(); Orlóci 1967). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"orloci1967":"Orlóci, L. (1967). An agglomerative method for classification of plant communities. Journal of Ecology, 55(1), 193-206. https://doi.org/10.2307/2257725"}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"chord","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
-"value":{"type":"double","class":["mieco","dist"],"values":[1.2653276987622366,1.0899228116375979,1.239452478295775,1.3850173937799855,0.0285231109211102,1.268805845251319,1.0684949918400852,1.3421195511425112,0.2648797628693832,0.908207007335062,1.248112748489996,0.051971329479933534,1.343055883113178,1.414213562373095,1.0596641418518291,1.0928550221399997,1.309598642755964,0.02652533410394002,1.1347307723784754,1.2189931748604237,0.30418235898065804,1.414213562373095,1.3852543030880882,0.8717239728554417,1.0637166126075066,1.2520205575234162,1.0716549685851395,1.3109721735268383],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["chord"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["chord"]},{"type":"string","values":["dist"]},{"type":"string","values":["Chord Distance"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["chord"]},{"type":"string","values":["counts"]}]}]}]}}}}

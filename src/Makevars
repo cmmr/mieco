@@ -1,4 +1,4 @@
-# Zstandard's decoder is in core/moxi/zstd.tar.gz, without its comments. It is unpacked
+# Zstandard is in core/moxi/zstd.tar.gz, without its comments. It is unpacked
 # to compile moxi_zstd.o, which holds it, and moxi_lib.o, which uses zstd.h, and
 # is removed again once the library is linked. No other file needs it, and
 # nothing depends on the unpacked files, so a second run of make does nothing.
@@ -13,7 +13,7 @@ core/moxi_lib.o: core/moxi_zstd.o
 	$(CC) $(ALL_CPPFLAGS) $(ALL_CFLAGS) -c core/moxi_lib.c -o core/moxi_lib.o
 
 zstd-clean: $(SHLIB)
-	rm -f core/moxi/zstddeclib.c core/moxi/zstd.h core/moxi/zstd_errors.h
+	rm -f core/moxi/zstd.c core/moxi/zstd.h core/moxi/zstd_errors.h
 
 .PHONY: all zstd-clean
 
@@ -260,6 +260,7 @@ OBJECTS = \
   core/ctf.o \
   core/da_model.o \
   core/da_tests.o \
+  core/dataset.o \
   core/dbmem.o \
   core/dbrda.o \
   core/dca.o \
@@ -359,8 +360,11 @@ OBJECTS = \
   core/metrics.o \
   core/mirkat.o \
   core/moran_i.o \
+  core/moxi_biom_lib.o \
   core/moxi_lib.o \
   core/moxi_read.o \
+  core/moxi_result.o \
+  core/moxi_write.o \
   core/moxi_zstd.o \
   core/mrpp.o \
   core/nb_glm.o \
@@ -410,7 +414,6 @@ OBJECTS = \
   core/rarefy.o \
   core/read_tree.o \
   core/replace_zeros.o \
-  core/result_file.o \
   core/rng_binomial.o \
   core/root_midpoint.o \
   core/root_min.o \

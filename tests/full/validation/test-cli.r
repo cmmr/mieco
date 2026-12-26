@@ -35,10 +35,10 @@ same <- function (cl, info, side = 'columns') {
   cmd <- cli_command(fn, cl, fx, '.', side)
   # (Without a table of counts, there is one side.)
   if (side == 'rows' && !'--samples' %in% cmd) return (invisible())
-  r  <- cli_try(cmd, '--result', 'out.json', if (cli_draws(fn)) c('--plot', 'f.pdf') else c('--out', 'out.tsv'))
+  r  <- cli_try(cmd, '--result', 'out.moxi', if (cli_draws(fn)) c('--plot', 'f.pdf') else c('--out', 'out.tsv'))
   expect_identical(r$status, 0L, info = paste(c(info, r$said), collapse = ' '))
   if (r$status != 0L) return (invisible())
-  got <- cli_plain(cli_result_read('out.json', 'x')$value)
+  got <- cli_plain(cli_result_read('out.moxi', 'x')$value)
   exp <- cli_plain(suppressWarnings(suppressMessages(eval(cl, fx))))
   # (A column of whole numbers is read as integers, and ctf() keeps it.)
   if (info %in% 'ctf') expect_equal(got, exp, tolerance = 0, info = info)
@@ -66,10 +66,10 @@ for (i in seq_along(probes)) {
   todo <- todo[!endsWith(todo, ' ')]
   if (!length(mieco_plots(x)) || !length(todo)) next
   seen <- c(seen, todo)
-  cli_result_write(x, list(fn = 'none'), 'x.json')
+  cli_result_write(x, list(fn = 'none'), 'x.moxi')
   for (plot in sub('^.* ', '', todo)) {
     unlink('f.svg')
-    r <- cli_try(paste0('plot_', plot), if (plot == 'tree') '--tree' else '--x', 'x.json', '--plot', 'f.svg')
+    r <- cli_try(paste0('plot_', plot), if (plot == 'tree') '--tree' else '--x', 'x.moxi', '--plot', 'f.svg')
     expect_true(r$status == 0L && file.exists('f.svg'), info = paste(c(kind, plot, r$said), collapse = ' '))
   }
 }

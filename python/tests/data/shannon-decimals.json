@@ -1,8 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"shannon",
-"kind":["alpha"],
-"title":"Shannon Diversity Index",
-"methods":{"text":"Alpha diversity was measured by Shannon Diversity Index (shannon(); Shannon 1948). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"shannon1948":"Shannon, C. E. (1948). A mathematical theory of communication. Bell System Technical Journal, 27, 379-423."}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"shannon","inputs":{"counts":{"file":"decimals.tsv","md5":"b0f9d0e33f63cd995e4196384e1b2617"}},"args":{}},
-"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[1.0181775048431776,1.3152570932351533,1.3169758659938025,0.9310163861208602,1.4522388213027413,1.0324113929255456,1.380563021272177,1.3279857032986846],"attributes":{"method":{"type":"string","values":["shannon"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["shannon"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Shannon Diversity Index"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["shannon"]},{"type":"string","values":["counts"]}]}]}]}}}}

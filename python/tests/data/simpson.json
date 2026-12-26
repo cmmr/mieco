@@ -1,8 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"simpson",
-"kind":["alpha"],
-"title":"Gini-Simpson Index",
-"methods":{"text":"Alpha diversity was measured by Gini-Simpson Index (simpson(); Simpson 1949). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"simpson1949":"Simpson, E. H. (1949). Measurement of diversity. Nature, 163, 688. https://doi.org/10.1038/163688a0"}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"simpson","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
-"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[0.6195746527777778,0.6912841796875,0.7161548442906573,0.546111111111111,0.7414508723599633,0.6273015873015872,0.7128954961122793,0.7214207450693937],"attributes":{"method":{"type":"string","values":["simpson"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["simpson"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Gini-Simpson Index"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["simpson"]},{"type":"string","values":["counts"]}]}]}]}}}}

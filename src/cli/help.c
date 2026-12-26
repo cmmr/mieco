@@ -15,13 +15,17 @@ static const char USAGE[] =
   "  mieco run <call.json> [--argument ...]    Run a recorded call again.\n"
   "  mieco check <function> [--argument ...]   Check a call without running it.\n"
   "  mieco schema [<function> ...]             Describe functions, as JSON.\n"
+  "  mieco convert --counts <file> --out <file>\n"
+  "                                            A moxi file, BIOM table or table of\n"
+  "                                            text, as another of these.\n"
   "  mieco --version\n";
 
 static const char FLAGS[] =
   "What to write (without any of these, the table, to the standard output):\n"
   "  --out <file>            The result's table, as tab-separated text.\n"
   "  --part <name> <file>    Another of its tables. Can be repeated.\n"
-  "  --result <file>         The whole result, as JSON, for another command.\n"
+  "  --result <file>         The whole result, with the study that it was made from,\n"
+  "                          as a moxi file, for another command, R or Python.\n"
   "  --call <file>           The call, as JSON, for `mieco run`.\n"
   "\n"
   "For any function:\n"
@@ -38,8 +42,36 @@ static const char SAMPLES[] =
   "For a table of counts:\n"
   "  --samples rows|columns  Where the samples are in a count table written as\n"
   "                          text. Default: columns, with the features in rows.\n"
-  "                          BIOM's text tables, moxi files and result files\n"
-  "                          say it themselves.\n";
+  "                          BIOM tables, moxi files and result files say it\n"
+  "                          themselves.\n";
+
+static const char CONVERT[] =
+  "mieco convert: a study as a moxi file or a BIOM table\n"
+  "\n"
+  "Usage: mieco convert --counts <file> --out <file> [--to moxi|biom|table]\n"
+  "\n"
+  "What to read:\n"
+  "  --counts <file>  (required)\n"
+  "      A count table: a moxi file (file::matrix names one of its matrices), a\n"
+  "      BIOM table, JSON or text, or another table of tab-separated text. What a\n"
+  "      moxi file or a BIOM table says of the samples and the features, their\n"
+  "      taxonomy among it, goes with the counts.\n"
+  "  --data <file>\n"
+  "      Sample metadata, in place of what the file of the counts has.\n"
+  "  --tree <file>\n"
+  "      A tree of the features, in Newick format. Only moxi files hold one.\n"
+  "\n"
+  "What to write:\n"
+  "  --out <file>  (required)\n"
+  "  --to moxi|biom|table\n"
+  "      A moxi file, a BIOM table in JSON (BIOM 1.0), or one as text, which\n"
+  "      holds the counts and the taxonomy alone. By default the name says it:\n"
+  "      .moxi; .biom or .json; .tsv or .txt. HDF5 (BIOM 2) is not written.\n"
+  "\n"
+  "Also --samples, --data.categorical, --data.numeric, --data.levels,\n"
+  "--data.missing and --tree.underscores, as for any function (`mieco --help`).\n"
+  "The time in the file is that of the environment variable SOURCE_DATE_EPOCH,\n"
+  "seconds since 1970, where it is set.\n";
 
 // Characters, not bytes.
 static size_t width_of (const char *s, size_t n) {
@@ -65,6 +97,13 @@ static void wrap (const mi_out_t *out, const char *s, int indent) {
     s += strspn(s, " \n");
   }
   mi_out(out, "\n");
+}
+
+void cli_help_convert (void) {
+  cli_file_t *f   = cli_create("-");
+  mi_out_t    out = cli_out(f);
+  mi_out(&out, CONVERT);
+  cli_close(f);
 }
 
 void cli_help (void) {

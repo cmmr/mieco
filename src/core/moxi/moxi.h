@@ -17,6 +17,26 @@
  * functions that take a file path. Define MOXI_NO_WRITER to build the reader
  * alone, which then needs only the decoding half of zstd.
  *
+ * Threads. The library starts none and has no lock, and its caller needs none
+ * to read:
+ *
+ *   - Any number of threads may read from one moxi_file at the same time, with
+ *     every function that takes one. An open file never changes.
+ *     Decoding runs in parallel, so that several threads that each read some
+ *     arrays, or some rows of a matrix, share the work.
+ *   - The status that a call returns is its own. The message of moxi_errmsg is not:
+ *     it is that of the last call on the file to fail, in whatever thread. So ask
+ *     for it when no other thread is reading; or give each thread a moxi_file of
+ *     its own, which is cheap to open.
+ *   - A moxi_file can be let go with moxi_close, and kept with moxi_retain, in any
+ *     thread. The memory that a caller has lent (`release`) is given back in the thread
+ *     that lets go last.
+ *   - A moxi_writer belongs to one thread at a time. Different writers have nothing
+ *     in common.
+ *   - The allocator and the moxi_source of the caller are called from every thread
+ *     that reads, and must allow it. malloc does; a read_at that moves a file
+ *     position and then reads does not. (moxi_open_path reads at a given place.)
+ *
  * SPDX-License-Identifier: MIT
  */
 #ifndef MOXI_H
@@ -31,7 +51,7 @@ extern "C" {
 
 #define MOXI_FORMAT_MAJOR 0
 #define MOXI_FORMAT_MINOR 2
-#define MOXI_LIBRARY_VERSION "0.3.0"
+#define MOXI_LIBRARY_VERSION "0.5.0"
 
 /* "None" wherever a record refers to another, or a node to its parent, by
  * number. */
@@ -53,7 +73,8 @@ enum {
     MOXI_E_LIMIT = 6,       /* a decoded size exceeds the caller's limit    */
     MOXI_E_ARG = 7,         /* the caller passed something invalid          */
     MOXI_E_CHECKSUM = 8,    /* a block's CRC-32 does not match              */
-    MOXI_E_RANGE = 9        /* a value does not fit the requested type      */
+    MOXI_E_RANGE = 9,       /* a value does not fit the requested type      */
+    MOXI_E_BUSY = 10        /* another writer is at the file; MOXI_LOCK_TRY */
 };
 
 /* A fixed description of a status code. Never NULL. */
@@ -66,7 +87,7 @@ const char *moxi_strerror(int status);
  *   "unsupported"  a newer reader may read it (MOXI_E_VERSION, MOXI_E_UNSUPPORTED)
  *   "limit"        MOXI_E_LIMIT
  *   "memory"       MOXI_E_NOMEM
- *   "io"           MOXI_E_IO
+ *   "io"           MOXI_E_IO, MOXI_E_BUSY
  *   "usage"        everything else: the caller asked for what cannot be done, or
  *                  handed over what cannot be stored (MOXI_E_ARG, MOXI_E_RANGE) */
 const char *moxi_status_class(int status);
@@ -201,16 +222,27 @@ typedef struct moxi_values {
      * which is how R tells NA_real_ from other NaNs; and when it is one of 4 bytes,
      * every NaN does. */
     const void *missing;
+    /* Non-NULL hands over the memory of data and validity, so that a dataset in
+     * memory need not copy it. The library calls it once, with release_ctx, when it has
+     * no more use for that memory: before the function returns when it has made a copy
+     * or written a file, and otherwise when the last dataset with these numbers is
+     * closed, in the thread that does so. Until then the memory must not change. When
+     * the function fails it is never called, and the memory is still the caller's. */
+    void (*release)(void *ctx);
+    void *release_ctx;
 } moxi_values;
 
 /* ======================================================================== */
 /*  Reading                                                                  */
 /* ======================================================================== */
 
+/* An open file; or a dataset in memory, see "Datasets in memory" below. Every function
+ * of this section takes either. */
 typedef struct moxi_file moxi_file;
 
 /* Random-access input. read_at fills buf with n bytes from offset and
- * returns 0, or returns non-zero on failure. */
+ * returns 0, or returns non-zero on failure. When several threads read from the
+ * file, it is called by all of them at the same time. */
 typedef struct moxi_source {
     int (*read_at)(void *ctx, uint64_t offset, void *buf, size_t n);
     void *ctx;
@@ -228,20 +260,37 @@ typedef struct moxi_open_options {
     /* Optional buffer that receives a message when moxi_open fails. */
     char *errbuf;
     size_t errbuf_size;
+    /* Optional. Called with release_ctx when nothing reads from the file any more: the
+     * memory of moxi_open_memory, or what a moxi_source reads from, can go. That may be
+     * later than moxi_close, since datasets hold on to the files they come from. Not
+     * called when opening fails. */
+    void (*release)(void *ctx);
+    void *release_ctx;
 } moxi_open_options;
 
 /* Opens a file, reads and decodes the directory, and checks every rule that
  * can be checked without decoding array data. options may be NULL. */
 int moxi_open(const moxi_source *source, const moxi_open_options *options, moxi_file **out);
+/* The memory is not copied, and must stay as it is until options->release is called or,
+ * without that, the file and all datasets that come from it are closed. Arrays that were
+ * written without a codec are read where they are, when data is at a multiple of 8 and the
+ * host is little-endian: moxi_read_array checks them and gives pointers into data. So a
+ * file that is mapped into memory (mmap, MapViewOfFile) is read without a copy, and parts
+ * that nobody asks for are never read. See moxi_writer_set_codec. */
 int moxi_open_memory(const void *data, size_t size, const moxi_open_options *options, moxi_file **out);
 #ifndef MOXI_NO_STDIO
 /* path is UTF-8 on Windows, and the bytes of the file name elsewhere. After
  * MOXI_E_IO, errno tells what the system refused. */
 int moxi_open_path(const char *path, const moxi_open_options *options, moxi_file **out);
 #endif
+/* Lets go of a file. It is closed when everyone has: the caller who opened it, those
+ * who asked for it with moxi_retain, and the datasets that have arrays in it. */
 void moxi_close(moxi_file *file);
+/* Makes one more owner of a file, who calls moxi_close as well. Returns file. */
+moxi_file *moxi_retain(moxi_file *file);
 
-/* The message that goes with the last failure on this file. Never NULL. */
+/* The message that goes with the last failure on this file, in any thread (see
+ * "Threads" at the top). Never NULL. */
 const char *moxi_errmsg(const moxi_file *file);
 
 /* Decodes every array and checks the rules that depend on array contents
@@ -368,8 +417,9 @@ void moxi_attrs_of(const moxi_file *file, uint8_t owner_type, uint32_t owner,
 
 /* ---- decoded arrays ------------------------------------------------------ */
 
-/* One array, decoded into memory in the Arrow layout for its type. Buffers
- * are aligned for their element type and owned by the structure.
+/* One array, decoded into memory in the Arrow layout for its type. Buffers are
+ * aligned for their element type. They are read only, and stay until moxi_free_array,
+ * which comes before moxi_close.
  *
  *   bool     data = bitmap of `length` bits
  *   numbers  data = `length` native-endian values
@@ -388,11 +438,16 @@ typedef struct moxi_array {
     uint64_t data_size;
     const uint8_t *extra;
     uint64_t extra_size;
-    void *owner_; /* private */
+    void *owner_; /* private: what holds the buffers, when the structure does not; and */
+    int borrowed_; /* which of them lie in the memory of the caller of moxi_open_memory */
 } moxi_array;
 
 /* Decodes one array and checks the rules for its type. The child of a list
- * or enum is not decoded; read it separately through child_array. */
+ * or enum is not decoded; read it separately through child_array.
+ *
+ * An array that is in memory already is not copied: the buffers are those of the
+ * dataset, and the call takes no time. An array in a file is decoded anew by every
+ * call. Nothing is kept behind the caller's back; see moxi_change.load. */
 int moxi_read_array(moxi_file *file, uint32_t number, moxi_array *out);
 void moxi_free_array(moxi_file *file, moxi_array *array);
 
@@ -417,7 +472,19 @@ int moxi_array_copy(const moxi_array *array, uint8_t type, void *out, const void
 
 /* ---- matrices ------------------------------------------------------------- */
 
-/* Both functions below read rows first_row up to first_row + n_rows - 1 of
+/* A matrix that is too large for memory can be read chunk by chunk. That decodes each
+ * chunk once and holds one at a time; a chunk that this library has made has up to 2^22
+ * stored cells, or one row. Several threads can take turns at the chunks.
+ *
+ *   for (k = 0; k < m.n_chunks; k++) {
+ *       moxi_get_chunk(file, m.first_chunk + k, &c);
+ *       moxi_read_matrix_dense(file, number, c.row_start, c.row_count, &rows);
+ *       ...
+ *   }
+ *
+ * (Not a symmetric matrix, whose rows go on in all later chunks.)
+ *
+ * Both functions below read rows first_row up to first_row + n_rows - 1 of
  * matrix `number`, whatever its stored layout. n_rows can be MOXI_ALL, for all
  * from first_row on. Only the chunks that hold the rows are decoded, each once;
  * for a symmetric matrix also those after them, where the other halves of the
@@ -441,6 +508,14 @@ typedef struct moxi_dense {
 
 int moxi_read_matrix_dense(moxi_file *file, uint32_t number, uint64_t first_row, uint64_t n_rows,
                            moxi_dense *out);
+
+/* The cells of a whole matrix as one array, without a copy: cell (r, c) is element
+ * r * n_cols + c of out->data. That works when the matrix is dense, not symmetric and of
+ * exactly this type, MOXI_INT8 to MOXI_FLOAT64, and its cells follow each other in memory
+ * or are one chunk; with several chunks, none may be missing. Otherwise the function returns
+ * MOXI_OK with out->data NULL, and moxi_read_matrix_dense makes what is wanted.
+ * moxi_free_array comes last, as always. */
+int moxi_read_matrix_array(moxi_file *file, uint32_t number, uint8_t type, moxi_array *out);
 
 /* A matrix in compressed rows, or with by_column in compressed columns. Row r
  * (column c) owns entries offsets[r] .. offsets[r+1]-1; indices are the numbers
@@ -478,6 +553,13 @@ typedef struct moxi_sink {
     void *ctx;
 } moxi_sink;
 
+/* What moxi_writer_open_path does when another writer is at the same path. */
+enum {
+    MOXI_LOCK_WAIT = 0, /* waits until it is done                                    */
+    MOXI_LOCK_TRY = 1,  /* fails at once, with MOXI_E_BUSY                           */
+    MOXI_LOCK_NONE = 2  /* goes ahead; the file is that of the writer to finish last */
+};
+
 typedef struct moxi_writer_options {
     moxi_allocator allocator;
     /* MOXI_CODEC_ZSTD (default when built with zstd) or MOXI_CODEC_NONE.
@@ -498,6 +580,8 @@ typedef struct moxi_writer_options {
     /* Optional buffer that receives a message when opening fails. */
     char *errbuf;
     size_t errbuf_size;
+    /* For moxi_writer_open_path: MOXI_LOCK_WAIT, MOXI_LOCK_TRY or MOXI_LOCK_NONE. */
+    int lock;
 } moxi_writer_options;
 
 /* Sets every member of options to its default. */
@@ -512,7 +596,28 @@ int moxi_writer_open(const moxi_sink *sink, const moxi_writer_options *options, 
  * moxi_writer_finish succeeds. When that fails, or the writer is closed
  * without it, the temporary file (.moxi-*.tmp) is removed and nothing else has
  * changed; only a program that is killed leaves it behind. A path that is not
- * a regular file, such as a pipe, is written directly and is not read back. */
+ * a regular file, such as a pipe, is written directly, is not read back, and is not
+ * locked.
+ *
+ * Several programs may use one path at the same time:
+ *   - Readers need no lock and never wait. A path leads to a complete file at any
+ *     time, and a program that has opened one goes on reading that one after it is
+ *     replaced. (On Windows this takes Windows 10 or later and a local NTFS volume.
+ *     Elsewhere an open file cannot be replaced there: moxi_writer_finish tries for a
+ *     second and then fails with MOXI_E_IO, and the older file stays.)
+ *   - Writers take turns, in no promised order. A writer has the path from
+ *     moxi_writer_open_path until it has finished or is closed, which it marks with a
+ *     lock on a file beside it, PATH.lock. The system drops the lock of a program that
+ *     is killed; the empty file may stay, and is no obstacle.
+ *   - To change a file without losing the changes of others, open the writer first,
+ *     and read the older file only then.
+ *   - A thread that opens a second writer on a path before it has closed the first
+ *     waits for itself, for ever.
+ * The lock is only between programs that ask for it, that is, writers of this library.
+ * Where a file system has none, writers go ahead without it. On network file systems a
+ * lock may hold on one machine alone. In both cases several writers can be at a path
+ * together. The file is then that of the last to finish, and complete, but what the
+ * others wrote is gone. */
 int moxi_writer_open_path(const char *path, const moxi_writer_options *options, moxi_writer **out);
 #endif
 /* Checks the whole directory, then writes it and the trailer. After a
@@ -526,6 +631,11 @@ int moxi_writer_finish(moxi_writer *writer);
 int moxi_writer_close(moxi_writer *writer);
 const char *moxi_writer_errmsg(const moxi_writer *writer);
 
+/* MOXI_CODEC_ZSTD or MOXI_CODEC_NONE for the arrays that are added from now on. Arrays
+ * without a codec take more room and can be read where they are, from a file in memory;
+ * see moxi_open_memory. */
+int moxi_writer_set_codec(moxi_writer *writer, int codec);
+
 /* ---- arrays -------------------------------------------------------------- */
 
 /* Every function that adds an array returns its number, which an object is then
@@ -535,7 +645,8 @@ const char *moxi_writer_errmsg(const moxi_writer *writer);
  * objects have in common, such as the levels of two enums or the map of two
  * matrices, are added twice. The one exception is the map of a symmetric matrix,
  * which serves both sides; see moxi_matrix_spec. moxi_writer_finish refuses a
- * file in which a number occurs twice. A call that fails has used none of the
+ * file in which a number occurs twice. (Only files have this rule. In a dataset in
+ * memory, objects may share arrays.) A call that fails has used none of the
  * numbers it was given, so they can go into another try, for example with
  * another `store` after MOXI_E_RANGE. */
 
@@ -551,6 +662,9 @@ typedef struct moxi_array_spec {
     const uint8_t *validity;
     const void *data;
     const uint8_t *extra;   /* text bytes for strings        */
+    /* As in moxi_values, for validity, data and extra. */
+    void (*release)(void *ctx);
+    void *release_ctx;
 } moxi_array_spec;
 
 /* Adds an array exactly as described and returns its number. */
@@ -604,7 +718,7 @@ int moxi_add_attr(moxi_writer *writer, uint8_t owner_type, uint32_t owner,
  *
  *   file_written  microseconds since 1970-01-01T00:00:00Z
  *   file_writer   the program writing the file, with its version, for
- *                 example "mieco 1.2.0 (moxi-c 0.3.0)" */
+ *                 example "mieco 1.2.0 (moxi-c 0.5.0)" */
 int moxi_set_file_written(moxi_writer *writer, int64_t microseconds);
 int moxi_set_file_writer(moxi_writer *writer, const char *program);
 
@@ -661,6 +775,9 @@ typedef struct moxi_cells {
     /* Non-zero: the cells are column by column, as in R and Fortran, and compressed
      * input is compressed columns. */
     int by_column;
+    /* With values.release, a dataset in memory takes the cells as they are when they
+     * are dense, in rows, of the stored type, and none is missing. To have that for sure,
+     * ask for MOXI_LAYOUT_DENSE. All others are copied. */
     /* Both NULL: `values` holds n_rows * n_cols cells. Otherwise it holds the
      * n_entries cells of compressed rows (columns); offsets has one element more
      * than there are rows (columns), and indices, the numbers of the columns
@@ -681,6 +798,122 @@ typedef struct moxi_cells {
  * lower triangle is read, and the upper one is not checked. */
 int moxi_write_matrix(moxi_writer *writer, const moxi_matrix_spec *spec, const moxi_cells *cells,
                       uint32_t *matrix_no);
+
+/* ---- datasets in memory ---------------------------------------------------- */
+
+/* A dataset has the same objects as a file, and its arrays are in memory, or still in
+ * the files that it comes from. It is a moxi_file: every function that reads takes it,
+ * from any number of threads. And it is made with a moxi_writer: every function that adds
+ * something works as for a file.
+ *
+ *   moxi_open_path("study.moxi", NULL, &study);         a file is a dataset that is
+ *                                                       decoded as it is read
+ *   moxi_writer_open_dataset(NULL, &w);                 a new one: all of the study,
+ *   moxi_add_dataset(w, study, NULL);                   without copying or decoding,
+ *   moxi_add_values(w, &shannon, n, MOXI_L_NONE, 0, &a);
+ *   moxi_add_field(w, MOXI_OWNER_AXIS, 0, "shannon", 7, a, MOXI_NONE, NULL);
+ *   moxi_add_step(w, &step);                            one more field, and a row in
+ *   moxi_writer_finish_dataset(w, &result);             the history that says so
+ *   moxi_writer_close(w);
+ *   moxi_close(study);                                  `result` holds on to the file
+ *
+ *   moxi_writer_open_path("result.moxi", NULL, &w);     writing it
+ *   moxi_add_dataset(w, result, NULL);
+ *   moxi_writer_finish(w);
+ *
+ * A dataset never changes. What looks like a change makes another one, which shares with
+ * the first all that is the same in both.
+ *
+ * What differs from a file: there are no blocks (n_blocks is 0, and the blocks of an array
+ * are MOXI_NONE), file_size is 0 and sha256 zero, and `file_written` and `file_writer` can
+ * be absent. moxi_validate leaves out the hash. */
+
+/* Starts a dataset. Of the options, the allocator, chunk_entries,
+ * allow_unregistered_keys, validate (by moxi_writer_finish_dataset) and errbuf apply. */
+int moxi_writer_open_dataset(const moxi_writer_options *options, moxi_writer **out);
+
+/* Checks what moxi_writer_finish checks, and hands over the dataset. What is left of the
+ * writer is for moxi_writer_close, before or after moxi_close. */
+int moxi_writer_finish_dataset(moxi_writer *writer, moxi_file **out);
+
+/* An object of a dataset: kind is MOXI_OWNER_AXIS, MOXI_OWNER_FIELD, MOXI_OWNER_MATRIX,
+ * MOXI_OWNER_TREE, MOXI_OWNER_HIERARCHY or MOXI_ATTRIBUTE. */
+#define MOXI_ATTRIBUTE 255
+typedef struct moxi_object {
+    uint8_t kind;
+    uint32_t number;
+} moxi_object;
+
+/* What moxi_add_dataset does other than add everything. Set all members to zero first. */
+typedef struct moxi_change {
+    /* Objects to leave out. What cannot be without them goes, too: with an axis (never
+     * the first) its fields, trees and hierarchies, the matrices over it, and the fields
+     * and attributes that refer to its entries; with a field, the level of a hierarchy
+     * that it is, and with its last level the hierarchy; with a matrix, the fields of its
+     * rows and columns and the attribute `default` that names it; and with any object its
+     * attributes. */
+    const moxi_object *drop;
+    uint32_t n_drop;
+
+    /* Non-NULL: entry i of the axis `axis` becomes what entry entries[i] was. An entry can
+     * be listed once, and those that are not listed go. All that is over this axis follows:
+     *   fields       have their elements in the new order.
+     *   matrices     that cover the axis (no map) do so again, with the rows or columns in
+     *                the new order. A matrix with a map keeps its rows in their order, but
+     *                for those whose entry goes, and the map has the new numbers. Fields of
+     *                rows and columns go with them. The type and the layout stay.
+     *   trees        lose the tips that go, and the internal nodes that have no tip left
+     *                below them. All others stay, with their lengths, labels and support,
+     *                also those that now have one child: distances between tips, and to the
+     *                root, are as before.
+     *   hierarchies  are fields, and stay. So do levels of enums that are no longer used.
+     *   refs         have the new numbers. One to an entry that goes is missing.
+     * Entries of other axes stay, also when nothing is left of them but zeros. A matrix
+     * of which rows or columns move or go is decoded and held in memory in whole. */
+    uint32_t axis;
+    const uint32_t *entries;
+    uint64_t n_entries;
+
+    /* Non-zero, for a dataset in memory: decodes all arrays now. The dataset then needs
+     * no file, and reading from it takes no time. Without it, arrays that are in a file
+     * stay there, and are decoded by every call that reads them. */
+    int load;
+
+    /* Non-zero: what is said about the file is kept (file_written, file_writer, file_author
+     * and derived_from), for a copy that is to be the same file. A file written like that by
+     * this library is the same, byte for byte, when it is written again from its dataset.
+     * Without it, these attributes stay behind and the new file or dataset names the
+     * old one in derived_from. Those of a dataset in memory always come along. */
+    int same_file;
+} moxi_change;
+
+/* Adds the objects of a dataset to a writer that has none yet; change may be NULL. They
+ * keep their order, and so, when none is dropped, their numbers; more can be added after
+ * them. (To add to a dataset without some of its objects, make that first, and look up the
+ * numbers there.) To replace an object, drop the old one.
+ *
+ * A writer in memory shares the arrays. A writer of a file copies compressed blocks as they
+ * are, after checking them, and writes an array that several objects share for each of
+ * them. Unregistered keys are kept. After a failure the writer can only be closed. */
+int moxi_add_dataset(moxi_writer *writer, moxi_file *from, const moxi_change *change);
+
+/* A processing step, for the history (spec 14). NULL is what is not known. */
+typedef struct moxi_step {
+    const int64_t *time;    /* when it ran: microseconds since 1970-01-01T00:00:00Z. The
+                             * library never looks at the clock for it */
+    const char *tool;       /* the software that ran it */
+    const char *version;    /* the version of that */
+    const char *action;     /* what was done, for example the function called */
+    const char *parameters; /* the settings, preferably as a JSON object */
+} moxi_step;
+
+/* Adds a row to the end of the history of a dataset in memory that is being made: after
+ * moxi_add_dataset, one more than the dataset had. Columns that are new get missing values in
+ * the rows before, and columns of other names a missing value in this one. MOXI_E_ARG when
+ * a column that would get a value has another type than the specification gives it, and for
+ * the writer of a file, which has the history on disk already: make a dataset, and write
+ * that. */
+int moxi_add_step(moxi_writer *writer, const moxi_step *step);
 
 #endif /* MOXI_NO_WRITER */
 

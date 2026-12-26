@@ -336,6 +336,8 @@ SCHEMA_PROBES <- list(
   rda = quote(rda(counts, cpus = cpus)),
   prune_tree = quote(prune_tree(tree, ec[, 1:4])),
   titan = quote(titan(counts, 'x', meta, permutations = 9L, n_bootstraps = 3L, cpus = cpus)),
+  read_biom = quote(read_biom({ file <- tempfile(); write_biom(mieco::ex_counts, file); file })),
+  write_biom = quote(write_biom(mieco::ex_counts, tempfile())),
   read_moxi = quote(read_moxi(system.file('extdata', 'example.moxi', package = 'mieco'))),
   read_tree = quote(read_tree('((A:1,B:2):1,C:3);')),
   renyi = quote(renyi(counts, cpus = cpus)),

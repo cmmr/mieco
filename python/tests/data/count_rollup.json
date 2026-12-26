@@ -1,8 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"count_rollup",
-"kind":["table"],
-"title":"Summed Counts",
-"methods":{"text":"The counts of the features in each group were summed (count_rollup(feature_groups = c('b', 'A', 'a', NA, 'b', 'Unassigned', 'A'))). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"count_rollup","inputs":{"counts":{"file":"turned.tsv"}},"args":{"margin":2,"feature_groups":["b","A","a",null,"b","Unassigned","A"]}},
-"value":{"type":"double","class":["mieco","matrix","array"],"dim":[4,8],"dimnames":[["A","a","b","Unassigned"],["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]],"values":[0,0,81,15,36,31,0,61,47,0,43,46,11,12,0,37,80,53,5,27,0,0,87,18,42,34,0,67,50,0,49,49],"attributes":{".mieco":{"type":"list","names":["fn","kind","title","history","auto_title"],"values":[{"type":"string","values":["count_rollup"]},{"type":"string","values":["table"]},{"type":"string","values":["Summed Counts"]},{"type":"list","values":[{"type":"list","names":["fn","args","omitted"],"values":[{"type":"string","values":["count_rollup"]},{"type":"list","names":["feature_groups","margin"],"values":[{"type":"string","values":["b","A","a",null,"b","Unassigned","A"]},{"type":"integer","values":[2]}]},{"type":"string","values":["counts"]}]}]},{"type":"string","values":["Summed Counts"]}]}}}}

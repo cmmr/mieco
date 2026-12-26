@@ -47,11 +47,12 @@ regression_walk <- function (v, path, out) {
 }
 
 # Functions whose probe result isn't a result of mieco's methods: the
-# registries and the schema (their own tests check them), and what the
-# machine decides (threads).
+# registries and the schema (their own tests check them), what the
+# machine decides (threads), and BIOM files, whose paths are temporary
+# (test-biom.r).
 REGRESSION_SKIP <- c(
   'blas_threads', 'n_cpus', 'is_mieco', 'methods_text', 'mieco_schema', 'mieco_check', 'mieco_cli', 'mieco_resolve',
-  'mieco_data', 'list_methods', 'list_references', 'list_wrappers' )
+  'mieco_data', 'list_methods', 'list_references', 'list_wrappers', 'read_biom', 'write_biom' )
 
 # The functions whose probe results have stored values: all but the
 # plot_*() functions, which return their input, the list_*() registries and

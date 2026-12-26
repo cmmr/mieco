@@ -17,6 +17,7 @@ from . import _convert, _core
 from ._call import finish, run_core
 from ._errors import Error, InputError
 from ._node import Node, named_list, strings
+from ._result import Dataset
 
 # Fonts with the widths that the core measures with (figure_widths.c).
 SAME_WIDTHS = ("Arimo", "Liberation Sans", "Arial", "Helvetica", "Nimbus Sans")
@@ -38,6 +39,10 @@ def plot(result, type, width, height, args):
 
 
 def argument(name, value):
+    if isinstance(value, Dataset):  # (Nested in the call, where the core looks for none.)
+        value = value.data
+        if value is None:
+            raise InputError("The study has no metadata.", arg=name)
     if name == "data":
         return _convert.argument(name, value, _convert.metadata)
     if name in MAPPINGS and isinstance(value, dict):
