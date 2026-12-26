@@ -12,6 +12,7 @@
 #include "ancombc.h"
 #include "call.h"
 #include "ord.h"
+#include "eco.h"
 
 
 //======================================================
@@ -695,6 +696,7 @@ static const mi_node *part_of (split_t *s, const mi_node *fit, const char *part)
   if (mi_node_inherits(fit, "data.frame")) {
     if (strcmp(part, s->spec->main) == 0) return fit;
     const mi_node *t = mi_node_attr(fit, part);
+    if (!t && strcmp(part, "fit") == 0) t = mi_neutral_table(fit);
     return t && mi_node_inherits(t, "data.frame") ? t : NULL;
   }
   for (int k = 0; k < s->n_made; k++) if (s->made[k].fit == fit && strcmp(s->made[k].part, part) == 0) return s->made[k].tb;
@@ -1072,7 +1074,7 @@ mi_node *mi_split_run (mi_frame_t *f) {
   s.f = f;
   for (int k = 0; MI_SPLIT_FNS[k].fn; k++) if (strcmp(MI_SPLIT_FNS[k].fn, f->fn) == 0) s.spec = &MI_SPLIT_FNS[k];
   // (Functions whose result is a data frame, their own table.)
-  static const char *const MAIN[] = { "tests", "power", "scores", "test", "arrows", "pairs", NULL };
+  static const char *const MAIN[] = { "tests", "power", "scores", "test", "arrows", "pairs", "features", "groups", NULL };
   // (What of the rest of its row is known here.)
   static const char *const MORE[] = { "refuse", "makes", "follows", "rows", "input", NULL };
   int known = s.spec && in_words(MAIN, s.spec->main);

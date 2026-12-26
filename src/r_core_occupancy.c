@@ -39,3 +39,14 @@ SEXP C_occupancy_bc(
   UNPROTECT(1);
   return sexp_out;
 }
+
+
+SEXP C_occupancy_depths(SEXP sexp_counts, SEXP sexp_margin) {
+  init_n_ptrs(10);
+  const ecomatrix_t *em = new_ecomatrix(sexp_counts, sexp_margin);
+  SEXP out = PROTECT(allocVector(REALSXP, em->n_samples));
+  occupancy_depths(em, REAL(out));
+  free_all();
+  UNPROTECT(1);
+  return out;
+}

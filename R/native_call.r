@@ -48,6 +48,7 @@ native_call <- function (fn, ...) {
     }
   }
   if (fn == 'prune_tree' && !is.null(args[['tips']]) && !is.atomic(args$tips)) args['tips'] <- list(native_counts(args$tips) %||% args$tips)
+  if (fn == 'neutral_model' && !is.null(args[['pool']])) args['pool'] <- list(native_pool(args$pool))
   if (fn == 'read_tree') args['newick'] <- list(native_newick(args[['newick']]))
   if (isS4(args[['basis']])) args$basis <- tryCatch(as.matrix(args$basis), error = function (e) args$basis)
   if (fn == 'rarefy' && !'warn' %in% names(args)) args$warn <- interactive()   # The default.
@@ -229,6 +230,15 @@ native_pairs <- function (args) {
   if (is.null(out)) out <- list()
   attr(out, '.given') <- list()
   out
+}
+
+
+# `pool`, another table of counts (neutral_model()). What is no table is the core's
+# to refuse.
+native_pool <- function (x) {
+  out <- tryCatch(
+    native_counts(x), error = function (e) restate_error(e, paste0('`pool`: ', conditionMessage(e)), arg = 'pool') )
+  out %||% x
 }
 
 

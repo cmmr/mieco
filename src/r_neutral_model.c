@@ -51,3 +51,29 @@ SEXP C_neutral_stats(
   UNPROTECT(4);
   return result;
 }
+
+
+// neutral_fit() of the abundances and occurrences: list(curves (K x 5),
+// partition (1 .. 3), stats (m, its interval and error, gof), flags).
+SEXP C_neutral_fit(SEXP sexp_p, SEXP sexp_occ, SEXP sexp_N, SEXP sexp_n, SEXP sexp_conf) {
+
+  int  K      = LENGTH(sexp_p);
+  SEXP result = PROTECT(allocVector(VECSXP, 4));
+  SEXP curves = allocMatrix(REALSXP, K, 5);  SET_VECTOR_ELT(result, 0, curves);
+  SEXP part   = allocVector(INTSXP, K);      SET_VECTOR_ELT(result, 1, part);
+  SEXP stats  = allocVector(REALSXP, 16);    SET_VECTOR_ELT(result, 2, stats);
+  SEXP flags  = allocVector(INTSXP, 4);      SET_VECTOR_ELT(result, 3, flags);
+
+  double       *x = REAL(curves);
+  neutral_fit_t f = { x, x + K, x + 2 * (size_t) K, x + 3 * (size_t) K, x + 4 * (size_t) K, INTEGER(part), 0, 0, 0, 0, { 0 }, 0, 0, 0, 0 };
+  neutral_fit(REAL(sexp_p), REAL(sexp_occ), K, asReal(sexp_N), asReal(sexp_n), asReal(sexp_conf), &f);
+
+  for (int k = 0; k < K; k++) INTEGER(part)[k]++;
+  double one[] = { f.m, f.lower, f.upper, f.se };
+  int    said[] = { f.several, f.edge, f.exact, f.flat };
+  memcpy(REAL(stats), one, sizeof(one));
+  memcpy(REAL(stats) + 4, f.gof, sizeof(f.gof));
+  memcpy(INTEGER(flags), said, sizeof(said));
+  UNPROTECT(1);
+  return result;
+}

@@ -614,7 +614,7 @@ niche_input <- function (whole, env = parent.frame()) {
   }
   else {
     g <- per_sample(groups, 'groups', data, idx, smp$labels, n, ref = '`counts`')
-    f <- if (is.factor(g)) g else sorted_factor(g)
+    f <- if (is.factor(g)) name_na_level(g) else sorted_factor(g)
     f <- droplevels(f[keep])
     if (nlevels(f) == 0)
       stop_input('No sample with counts has a group: every value of `groups` is NA.', arg = 'groups', class = 'mieco_na_error')  # nocov: na_rule() stops when every sample's group is NA

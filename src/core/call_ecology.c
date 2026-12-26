@@ -230,7 +230,7 @@ static void niche_input (mi_frame_t *f, int whole, niche_t *in) {
   char              *empty;
   mi_rows_read(f, labels, n, &rows);
   feature_table(f, &in->tab);
-  mi_empty_samples_out(f, n, labels, NULL, &empty);
+  mi_empty_samples_out(f, n, labels, NULL, 0, &empty);
 
   in->state = ints((size_t) n);
   if (mi_frame_value(f, "groups")->type == MI_T_NULL) {
@@ -248,7 +248,6 @@ static void niche_input (mi_frame_t *f, int whole, niche_t *in) {
     in->state  = g.code;
     in->K      = g.n_levels;
     in->states = g.levels;
-    if (g.na_level >= 0) in->states[g.na_level] = NULL;
   }
   in->q = resources(mi_frame_value(f, "resources"), in->states, in->K);
 }

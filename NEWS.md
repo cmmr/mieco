@@ -4535,3 +4535,12 @@
   `min_order` or `max_order` beyond 2,147,483,647 is an error of that argument in
   `indicator_species()`. The sums of `simper()` (`cumsum`) and of `resources` are
   mieco's own, the same on every platform.
+* `neutral_model()` is fitted in C: `m` and the rest are the same numbers in 993 of
+  1,000 random calls, and within 3e-12 of them in the others. The sums of
+  `core_occupancy()`, `shared_features()` and `titan()` are mieco's own, the same on
+  every platform.
+* `core_occupancy()` of proportions takes samples whose values add up to 1 as equally
+  deep (`depth` is 1); a sum's last bit made them unequal in some tables.
+* In `core_features()`, `core_abundance()`, `core_occupancy()`, `abundance_classes()`,
+  `shared_features()`, `neutral_model()` and `niche_breadth()`, a factor's level `NA`
+  (`addNA()`) is a group called "NA", as in the tests; its rows had no group.

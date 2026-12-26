@@ -47,7 +47,8 @@ void mi_rows_read(const mi_frame_t *f, const char *const *labels, int n, mi_rows
 
 // The samples (of those with a `code` of 0 or more, or NULL: of all) that have no
 // counts, marked in *empty, with a warning that says so; an error when none has.
-int  mi_empty_samples_out(const mi_frame_t *f, int n, const char *const *labels, const int *code, char **empty);
+// `zeros`: in core_input()'s words.
+int  mi_empty_samples_out(const mi_frame_t *f, int n, const char *const *labels, const int *code, int zeros, char **empty);
 
 // The groups of the samples, one per sample or a column of `data`, but of those
 // that `empty` marks; the levels that these leave unused are dropped.
@@ -81,6 +82,10 @@ typedef struct {
   int           *of;         // and that of each pair.
 } mi_pair_groups_t;
 void mi_pair_groups(const mi_frame_t *f, const mi_dims_t *d, mi_pair_groups_t *g);   // `groups` NULL: every pair
+
+// as.data.frame(x, part = "fit") of a neutral_model() result, a row per group; NULL
+// for another.
+const mi_node *mi_neutral_table(const mi_node *x);
 
 // tree_check() (R/root_midpoint.r): a tree as ape has it, whose edges can be
 // walked. `lengths`: it must have them; else tree.length may be NULL.

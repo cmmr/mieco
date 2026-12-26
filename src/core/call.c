@@ -113,6 +113,8 @@ static const mi_fn_t *const FAMILIES[] = {
   FNS_PHYLO,
   FNS_TREES,
   FNS_ECOLOGY,
+  FNS_CORE,
+  FNS_NEUTRAL,
   FNS_FRAME_TEST,
 };
 

@@ -86,7 +86,7 @@ void mi_rows_read (const mi_frame_t *f, const char *const *labels, int n, mi_row
   if (mi_data_read(data, &r->d, &err) || mi_match_rows(labels, n, r->d.rows, r->d.n, "`counts`", "`data`", "row", &r->at, &err)) mi_formula_raise(&err);
 }
 
-int mi_empty_samples_out (const mi_frame_t *f, int n, const char *const *labels, const int *code, char **empty) {
+int mi_empty_samples_out (const mi_frame_t *f, int n, const char *const *labels, const int *code, int zeros, char **empty) {
   int         *has = (int *) mi_alloc((size_t) n + 1, sizeof(int)), m = 0, left = 0;
   const char **who = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
   *empty = (char *) mi_alloc((size_t) n + 1, 1);
@@ -97,8 +97,8 @@ int mi_empty_samples_out (const mi_frame_t *f, int n, const char *const *labels,
     left += used && has[i];
     if ((*empty)[i]) who[m++] = labels ? labels[i] : mi_text("%d", i + 1);
   }
-  if (!left) mi_input_error(NULL, NULL, "Every sample in `counts` is empty (no counts).");
-  if (m) mi_warning("Left out %d sample%s with no counts: %s.", m, m == 1 ? "" : "s", mi_name_list(who, m));
+  if (!left) mi_input_error(NULL, NULL, "Every sample in `counts` is empty (%s).", zeros ? "all values are 0" : "no counts");
+  if (m) mi_warning("Left out %d sample%s %s: %s.", m, m == 1 ? "" : "s", zeros ? "whose values are all 0" : "with no counts", mi_name_list(who, m));
   return m;
 }
 

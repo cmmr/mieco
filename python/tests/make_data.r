@@ -322,6 +322,23 @@ eco('indicator_species',  'indicator_species', '--groups', 'three', '--data', 'c
 eco('indicator_species-combinations', 'indicator_species', '--groups', 'three', '--data', 'cohort.tsv', '--permutations', '49', '--index', 'r', '--combinations', 'a', 'b+c', '--negative', 'true')
 eco('indicator_species-split', 'indicator_species', '--groups', 'two', '--data', 'cohort.tsv', '--permutations', '99', '--split', 'day')
 
+# The core microbiome, and models of how communities change.
+eco('core_features',         'core_features')
+eco('core_features-groups',  'core_features', '--groups', 'three', '--data', 'cohort.tsv', '--detection', '0.05', '--prevalence', '0.6', '--detections', '0.01', '0.1', '--prevalences', '0.5', '3')
+eco('core_features-split',   'core_features', '--data', 'cohort.tsv', '--split', 'two', '--detection', '10')
+eco('core_abundance',        'core_abundance', '--groups', 'two', '--data', 'cohort.tsv')
+eco('abundance_classes',     'abundance_classes', '--groups', 'day', '--data', 'cohort.tsv', '--abundant', '0.3', '--rare', '0.1')
+eco('abundance_classes-mean', 'abundance_classes', '--rule', 'mean', '--abundant', '0.15')
+eco('core_occupancy',        'core_occupancy')
+eco('core_occupancy-groups', 'core_occupancy', '--groups', 'three', '--data', 'cohort.tsv', '--rule', 'elbow', '--max_rank', '5')
+eco('shared_features',       'shared_features', '--groups', 'three', '--data', 'cohort.tsv', '--detection', '12', '--prevalence', '0.5')
+eco('neutral_model',         'neutral_model')
+eco('neutral_model-groups',  'neutral_model', '--groups', 'two', '--data', 'cohort.tsv', '--conf_level', '0.8')
+eco('neutral_model-split',   'neutral_model', '--split', 'two', '--data', 'cohort.tsv')
+eco('stochasticity_ratio',   'stochasticity_ratio', '--groups', 'two', '--data', 'cohort.tsv', '--n_draws', '29', '--n_bootstraps', '19')
+eco('stochasticity_ratio-bray', 'stochasticity_ratio', '--metric', 'bray', '--null_model', 'ff', '--n_draws', '19', '--compare', 'false', '--split', 'block', '--data', 'cohort.tsv')
+eco('titan',                 'titan', '--gradient', 'subject', '--data', 'cohort.tsv', '--permutations', '29', '--n_bootstraps', '19')
+
 
 #------------------------------------------------------------------------------
 # Results of other shapes: a table of counts, a matrix with attributes, data

@@ -41,6 +41,8 @@ extern const mi_fn_t FNS_ORD_PAIRS[]; // call_ord_pairs.c
 extern const mi_fn_t FNS_PHYLO[];    // call_phylo.c
 extern const mi_fn_t FNS_TREES[];    // call_trees.c
 extern const mi_fn_t FNS_ECOLOGY[];  // call_ecology.c
+extern const mi_fn_t FNS_CORE[];     // call_core.c
+extern const mi_fn_t FNS_NEUTRAL[];  // call_neutral.c
 extern const mi_fn_t FNS_FRAME_TEST[];  // frame_test.c: the parts of the frame, for their tests
 
 // The arguments of function `fn`, or NULL.

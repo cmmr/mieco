@@ -3324,6 +3324,20 @@ static void test_eco (void) {
     { "indicator_species", "groups", "num", 0, 0, 94, 2147.929471615188 },
     { "indicator_species", "groups", "two", "index", "r_g", 61, 991.40089436703113 },
     { "indicator_species", "groups", "two", "split", "site", 258, 3097.5203069796221 },
+    { "core_features", 0, 0, 0, 0, 451, 5753.1013185154316 },
+    { "core_features", "groups", "num", "detection", "9", 1711, 13983.896876174389 },
+    { "core_features", "detection", "0.1", "split", "site", 1031, 9262.2678573218 },
+    { "core_abundance", "detection", "0.2", 0, 0, 12, 29.147613581824107 },
+    { "abundance_classes", "groups", "two", "abundant", "0.2", 125, 1173.5826538118213 },
+    { "core_occupancy", 0, 0, 0, 0, 70, 527.32264773816132 },
+    { "core_occupancy", "groups", "two", "rule", "elbow", 77, 575.73855053180387 },
+    { "shared_features", "groups", "num", "detection", "0.15", 84, 497.27342702604517 },
+    { "neutral_model", 0, 0, 0, 0, 75, 424.52470331354084 },
+    { "neutral_model", "groups", "two", 0, 0, 161, 1398.8250386440884 },
+    { "stochasticity_ratio", "groups", "two", "null_model", "pe", 297, 2858.9970908277387 },
+    { "stochasticity_ratio", "metric", "bray", "abundance_weighted", "FALSE", 402, 9955.79626848097 },
+    { "titan", "gradient", "num", "min_split", "3", 414, 11437.457899549061 },
+    { "titan", "gradient", "num", "permute", "gradient", 298, 6882.8119458198589 },
   };
   mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };
   mi_set_hooks(&mine);
