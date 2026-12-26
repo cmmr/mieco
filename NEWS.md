@@ -4656,3 +4656,29 @@
   an error that says so.
 * `rarefaction_curve(average = "median")`: `sd` is found as it is for the mean, within
   1e-13 of what it was.
+* Models with a random intercept are the best fit there is, or none, on every computer.
+  Some of their results depended on the last digits of the C library's logarithms:
+  * `maaslin3()` with `(1 | id)`: a feature that the covariates separate (present in
+    every sample of one group, say) has no finite prevalence estimate, and gave a
+    coefficient near 25 with a standard error of 60,000 (or of 20 million), wherever the
+    search stopped. Its prevalence columns are now `NaN`, with a flag that says so and
+    suggests `small_random_effects = TRUE`, whose estimates are finite. As with any
+    flagged fit, it leaves the adjustments, so that other features' `q_abundance`,
+    `q_prevalence` and `p_adjusted` change.
+  * `maaslin3()` with `(1 | id)`: a feature seen in too few samples to tell the random
+    intercept from the other terms or the residuals got an arbitrary standard error
+    (775 or 0.71), and now `NaN` and a flag, where maaslin3 has lme4's warning
+    ("Hessian is numerically singular") as its error.
+  * The prevalence model of `maaslin3()` is at the lowest value of its criterion: it could
+    stop at a higher minimum, or at none, about one feature in a thousand. Its standard
+    errors come from exact derivatives, and other estimates are the same to about 1e-9.
+  * `linda()`, `dirmult_lm()`, `maaslin2()`, `alpha_lm()` and `da_lm()`: the same, for
+    metrics or features that leave the random intercept undetermined (`NaN`, with
+    `alpha_lm()`'s and `da_lm()`'s warning), which take missing values or a very small
+    design; every other fit is the same to 1e-13.
+  * `maaslin3(warn_prevalence = TRUE)`: a prevalence coefficient that is 0 but for
+    rounding (as many samples of each group have the feature) has no direction, and is
+    not flagged as induced by the abundance association.
+  * `alpha_lm()` and `da_lm()`: a likelihood ratio that is 0 but for rounding is 0, with
+    `p_value` 1; and with random slopes, the correlation of effects one of which has no
+    variance is `NaN`, not one of two rounding errors.

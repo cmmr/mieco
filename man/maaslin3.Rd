@@ -279,12 +279,29 @@ model is a linear mixed model fitted by restricted maximum likelihood
 (REML), as lme4's \code{lmer()}, with Satterthwaite's degrees of freedom, as
 lmerTest; mieco finds the REML optimum exactly (see \code{\link[=linda]{linda()}}). The
 prevalence model is a logistic mixed model fitted by the Laplace
-approximation, as lme4's \code{glmer()}, minimised over the random
-intercept's standard deviation and the coefficients by Newton's method;
+approximation, as lme4's \code{glmer()}, at the lowest value of its criterion
+over the random intercept's standard deviation and the coefficients;
 its standard errors are those of glmer (from the criterion's Hessian, or
 for a singular fit, whose standard deviation is below \eqn{10^{-4}},
 from the penalized least squares). With few samples per group, consider
 \code{small_random_effects = TRUE}.
+
+Some features have no such fit, and get \code{NaN} and a flag:
+\itemize{
+\item "Too few samples to tell the random intercept from the other terms and
+the residuals": the samples with the feature are too few, or of too few
+groups, for the abundance model. Every value of the random intercept's
+variance fits them equally well (two subjects, one in each of the
+groups compared), or the residual variance would be 0.
+\item "The covariates separate presence from absence, so the mixed model has no
+finite estimate: consider setting small_random_effects=TRUE": some
+combination of the covariates has the feature on one of its sides
+only (it is in every sample of one group, say), so that the larger the
+coefficient, the better the prevalence model fits. \code{augment} doesn't
+help here: glmer's likelihood is of the samples alone. With
+\code{small_random_effects = TRUE} the groups are fixed effects, and
+\code{augment} keeps the estimates finite.
+}
 
 \strong{Differences from maaslin3.} The results are those of maaslin3 1.4.0
 with its filters off (to about \eqn{10^{-10}}; the median comparison's
@@ -319,8 +336,14 @@ files, \code{zero_threshold} (zero is absent), and the \code{PLOG} transform
 a little short (maaslin3 keeps the first optimizer's fit that gives no
 warning), so results differ from maaslin3's by about \eqn{10^{-6}} for
 abundance and \eqn{10^{-4}} to \eqn{10^{-3}} for prevalence, more
-where glmer's first optimizer stops early on a flat criterion. lme4's
-convergence warnings, which maaslin3 turns into flags, aren't
+where glmer's first optimizer stops early on a flat criterion, or at a
+minimum that isn't the lowest.
+\item Features without a fit (see \strong{Repeated measures}) have no numbers here.
+maaslin3 gives those that lme4's optimizer happened to stop at, which
+differ from computer to computer, with one of lme4's warnings as its
+\code{error} for the abundance model ("Hessian is numerically singular"), and
+often without one for the prevalence model: a coefficient of about 10
+with a standard error of 100 or more. lme4's other warnings aren't
 reproduced; a prevalence fit that doesn't converge here is flagged
 "The mixed model did not converge".
 \item The result is one data frame, a row per feature and covariate with

@@ -953,6 +953,9 @@ typedef struct {
   const double *xbar;   // J x p: group means of the design
   const double *xc;     // n x p: the design, centred within groups
   const double *wxx;    // p x p: xc' xc
+  const double *T;      // p x p, or NULL: xbar, xc and wxx are of the design times T
+  int           left;   // residual degrees of freedom within groups, <= 0 if none
+  int           flat;   // 1: REML can't tell the random intercept from the rest
 } lmm_design_t;
 
 void   lmm_design_init(lmm_design_t *d, const double *X, const int *grp,
@@ -961,6 +964,7 @@ size_t lmm_design_doubles(int n, int p, int J);
 void   lmm_design_init_mem(lmm_design_t *d, const double *X, const int *grp,
                            int n, int p, int J, double *mem, mi_sum_t *acc);
 size_t lmm_doubles(int n, int p, int J);
+double lmm_nothing(const double *y, int n);
 double lmm_fit(const lmm_design_t *d, const double *y, double theta,
                double *mem, double *coef, double *vcov, double *df,
                double *sigma, double *dev);

@@ -229,7 +229,7 @@ static mi_node *run_maaslin2 (const mi_node *args) {
 //======================================================
 
 // M3_TEXT, maaslin3's error texts, in the order of the kernel's status from 1.
-enum { E_NONE, E_SAME, E_BASELINE, E_ONE_GROUP, E_MANY_GROUPS, E_FAILED, E_NO_CONV, E_ONE_LEVEL,
+enum { E_NONE, E_SAME, E_BASELINE, E_ONE_GROUP, E_MANY_GROUPS, E_FAILED, E_NO_CONV, E_ONE_LEVEL, E_NO_VARIANCE, E_SEPARATED,
        E_SAME_PREVALENCE, E_GLM_CONV, E_GLM_01, E_NA_P, E_MEDIAN, E_RARE, E_COMMON, E_INDUCED, E_SMALL };
 static const char *const M3_TEXT[] = {
   NULL,
@@ -240,6 +240,8 @@ static const char *const M3_TEXT[] = {
   "The model could not be fitted",
   "The mixed model did not converge",
   "contrasts can be applied only to factors with 2 or more levels",
+  "Too few samples to tell the random intercept from the other terms and the residuals",
+  "The covariates separate presence from absence, so the mixed model has no finite estimate: consider setting small_random_effects=TRUE",
   "All logistic values are the same",
   "glm.fit: algorithm did not converge",
   "glm.fit: fitted probabilities numerically 0 or 1 occurred",
@@ -278,7 +280,7 @@ static void m3_fit (const m3_t *a, const double *X, int P, int model, const int 
     t->error[i] = warn[j] & 2 ? E_GLM_01 : warn[j] == 1 ? E_GLM_CONV : s == E_SAME && model ? E_SAME_PREVALENCE : s;
     if (!t->error[i] && mi_isnan(t->p[i])) t->error[i] = E_NA_P;
     // (A failed fit has no estimates.)
-    if (s && s != E_NO_CONV) t->coef[i] = t->se[i] = t->df[i] = t->p[i] = NAN;
+    if (s) t->coef[i] = t->se[i] = t->df[i] = t->p[i] = NAN;
   }
 }
 
@@ -331,7 +333,9 @@ static void m3_median (fits_t *t, int D, int K, double threshold, int subtract, 
   }
 }
 
-static int sign_of (double x) { return x > 0 ? 1 : x < 0 ? -1 : 0; }
+// (A coefficient that is 0 but for rounding, with as many samples of each group
+// having the feature, has no sign.)
+static int sign_of (const fits_t *t, size_t i) { return !(fabs(t->coef[i]) > 1e-6 * t->se[i]) ? 0 : t->coef[i] > 0 ? 1 : -1; }
 
 static mi_node *run_maaslin3 (const mi_node *args) {
 
@@ -426,7 +430,7 @@ static mi_node *run_maaslin3 (const mi_node *args) {
   if (flag[WARN]) {
     double *nq = m3_adjust(&nab, &pr, M, in.p_adjust);
     for (size_t i = 0; i < M; i++)
-      if (!pr.error[i] && !nab.error[i] && !mi_isnan(pr.p[i]) && !mi_isnan(nab.p[i]) && nq[i] < in.alpha && sign_of(pr.coef[i]) == sign_of(nab.coef[i]) &&
+      if (!pr.error[i] && !nab.error[i] && !mi_isnan(pr.p[i]) && !mi_isnan(nab.p[i]) && nq[i] < in.alpha && sign_of(&pr, i) == sign_of(&nab, i) &&
           fabs(nab.coef[i]) > fabs(pr.coef[i])) pr.error[i] = E_INDUCED;
   }
 

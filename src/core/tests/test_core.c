@@ -22,6 +22,7 @@
 #include "da_tests.h"
 #include "ancombc.h"
 #include "secom.h"
+#include "maaslin3.h"
 #include "metagenomeseq.h"
 #include "formula_values.h"
 #include "text_table.h"
@@ -3162,7 +3163,7 @@ static void test_da_models (void) {
     { "maaslin2", "formula=~ two * num", 385, 8073.2711193142004 },
     { "maaslin2", "formula=~ two + (1 | three);norm=clr;transform=none", 174, 2434.3884230820795 },
     { "maaslin3", "formula=~ num + two;n_draws=20", 459, 3389.355768889543 },
-    { "maaslin3", "formula=~ two + (1 | three);n_draws=20", 265, 1270878.1382454764 },
+    { "maaslin3", "formula=~ two + (1 | three);n_draws=20", 239, 1458.883327528381 },
     { "maaslin3", "n_draws=20;split=site;warn_prevalence=FALSE", 792, 4483.9689282744876 },
     { "fastancom", "", 175, 1126.6032672621345 },
     { "fastancom", "formula=~ num + two;term=two;zeros=mult;split=site", 485, 1952.1529523178392 },
@@ -3225,15 +3226,7 @@ static void test_da_models (void) {
       digest(res, &n, &sum, &size);
       CHECK(mi_node_identical(mi_node_copy(copy, res), res));
     }
-    // (A random intercept of three levels in twelve samples is at the edge of
-    // what can be fitted: on Windows and on macOS, whose exp() and log() are
-    // other libraries', maaslin3()'s draws end 1e-3 from here, each its own
-    // way. Looser off Linux until the fit is looked into: see the plan.)
-    double tol = 1e-9;
-#ifndef __linux__
-    if (strcmp(fn, "maaslin3") == 0 && strstr(CASES[c].args, "(1 | ")) tol = 1e-2;
-#endif
-    if (n != CASES[c].n || !(fabs(sum - CASES[c].sum) <= tol * size)) {
+    if (n != CASES[c].n || !(fabs(sum - CASES[c].sum) <= 1e-9 * size)) {
       n_fail++;
       fprintf(stderr, "FAILED %s(%s): %g numbers, sum %.17g; not %g, %.17g (sizes add up to %g)%s\n", fn, CASES[c].args, n, sum, CASES[c].n, CASES[c].sum, size,
               status == MIECO_OK ? "" : mieco_error());
@@ -3242,6 +3235,78 @@ static void test_da_models (void) {
   mi_set_hooks(&others);
   mi_pool_free(copy);
   mi_pool_free(pool);
+}
+
+
+//======================================================
+// Models with a random intercept at the edge of what can
+// be fitted: the estimate is the lowest of the criterion's
+// minima, or there is none, on every platform.
+//======================================================
+static double intercept_fit (const double *y, const double *x, const int *grp, int n, int p, int J, int reml, double *coef, double *se, double *df) {
+  double       X[32], vc[9], sigma, dev;
+  lmm_design_t d;
+  for (int i = 0; i < n; i++) { X[i] = 1; for (int k = 1; k < p; k++) X[i + n * k] = x[i + n * (k - 1)]; }
+  lmm_design_init(&d, X, grp, n, p, J);
+  double t = lmm_fit_crit(&d, y, -1, reml, (double *) mi_alloc(lmm_doubles(n, p, J), sizeof(double)), coef, vc, df, &sigma, &dev, NULL, NULL, NULL);
+  for (int k = 0; k < p; k++) se[k] = sqrt(vc[k + p * k]);
+  return t;
+}
+
+static void test_intercepts_inner (void) {
+
+  double coef[3], se[3], df[3];
+
+  // Two minima, at 0 and inside, which is lower. (lme4 2.1.0 is within 1e-6.)
+  static const int    g1[8] = { 0, 0, 0, 1, 1, 2, 2, 3 };
+  static const double x1[8] = { 0, 1, 0, 1, 0, 1, 0, 1 }, y1[8] = { 10, 15, 16, 10, 14, 13, 7, 27 };
+  CHECK(fabs(intercept_fit(y1, x1, g1, 8, 2, 4, 1, coef, se, df) - 1.3471833138937876) < 1e-12);
+  CHECK(fabs(coef[1] - 2.5856989890376156) < 1e-11 && fabs(se[1] - 3.0986230232850995) < 1e-11 && fabs(df[1] - 2.2522696530544457) < 1e-10);
+
+  // Nothing left within groups: a fit; the boundary; and a residual variance of 0.
+  static const int    g2[6] = { 0, 0, 1, 2, 3, 4 };
+  static const double x2[6] = { 0, 1, 0, 1, 1, 0 }, y2[3][6] = { { 13, 6, 10, 27, 16, 19 }, { 23, 11, 13, 27, 26, 17 }, { 4, 2, 26, 25, 14, 27 } };
+  CHECK(fabs(intercept_fit(y2[0], x2, g2, 6, 2, 5, 1, coef, se, df) - 0.56763758715872659) < 1e-12);
+  CHECK(fabs(coef[1] - 1.4281184863921526) < 1e-11 && fabs(se[1] - 6.277974622718328) < 1e-11 && fabs(df[1] - 2.4275341998975173) < 1e-10);
+  CHECK(intercept_fit(y2[1], x2, g2, 6, 2, 5, 1, coef, se, df) == 0);
+  CHECK(mi_isnan(intercept_fit(y2[2], x2, g2, 6, 2, 5, 1, coef, se, df)) && mi_isnan(coef[0]));
+  CHECK(mi_isnan(intercept_fit(y2[0], x2, g2, 6, 2, 5, 0, coef, se, df)));   // (By maximum likelihood, always.)
+
+  // Every value fits as well: two subjects, one in each group; and by REML alone.
+  static const int    g3[5] = { 0, 0, 0, 1, 1 };
+  static const double x3[5] = { 0, 0, 0, 1, 1 };
+  CHECK(mi_isnan(intercept_fit(y1, x3, g3, 5, 2, 2, 1, coef, se, df)));
+  CHECK(intercept_fit(y1, x3, g3, 5, 2, 2, 0, coef, se, df) == 0);
+  // Four samples and three coefficients, of three subjects.
+  static const int    g4[4] = { 0, 0, 1, 2 };
+  static const double x4[8] = { 0, 1, 1, 0, 0.3, -1, 0.5, 2 };
+  CHECK(mi_isnan(intercept_fit(y1, x4, g4, 4, 3, 3, 1, coef, se, df)));
+  // No difference within any subject.
+  static const double y5[8] = { 3, 3, 3, 5, 5, 4, 4, 9 };
+  CHECK(mi_isnan(intercept_fit(y5, x1, g1, 8, 2, 4, 1, coef, se, df)));
+
+  // The logistic model of presence, of 16 samples of 8 subjects, by feature: with
+  // minima at theta = 0, 1.8 and 10.1, which is the lowest (glmer() 2.1.0 from
+  // theta = 10 is within 1e-5 of it); in every sample of a group and in no other;
+  // in every sample of one and some of the other; and in as many of each.
+  static const char *const SEEN[4] = { "0001010100011010", "0101010110101010", "0101110110101011", "1100001111000011" };
+  int          pos[5] = { 0 }, sam[64], grp[16], status[4], warn[4], nz = 0;
+  double       vals[64], X[32], b[8], s[8], dof[8], xsd[8], n_obs[4], mean[4], rsd[4], theta[4];
+  da_table_t   tab = { 16, 4, pos, sam, vals, NULL };
+  for (int f = 0; f < 4; f++) {
+    for (int i = 0; i < 16; i++) if (SEEN[f][i] == '1') { sam[nz] = i; vals[nz++] = 1 + i % 3; }
+    pos[f + 1] = nz;
+  }
+  for (int i = 0; i < 16; i++) { grp[i] = i % 8 + 1; X[i] = 1; X[i + 16] = (i + i / 8) % 2; }
+  maaslin3_fit(&tab, 0, 0, X, 2, 1, grp, NULL, 0, 1 / 32.0, 2, b, s, dof, xsd, status, warn, n_obs, mean, rsd, theta);
+  CHECK(status[0] == 0 && fabs(theta[0] - 10.103557843266007) < 1e-9 && fabs(b[4] - 13.532752038776522) < 1e-9 && fabs(s[4] - 6.2593212222373724) < 1e-8);
+  CHECK(status[1] == 9 && status[2] == 9 && mi_isnan(b[5]) && mi_isnan(s[6]));   // (No finite estimate.)
+  CHECK(status[3] == 0 && fabs(b[7]) < 1e-14 && fabs(s[7] - 1.8300062563191708) < 1e-9);
+}
+
+static void test_intercepts (void) {
+  if (MI_GUARD()) test_intercepts_inner();
+  CHECK(mi_end() == MI_OK);
 }
 
 
@@ -4065,6 +4130,7 @@ int main (void) {
   test_tables();
   test_ord();
   test_da_models();
+  test_intercepts();
   test_distances();
   test_decided_calls();
   test_eco();

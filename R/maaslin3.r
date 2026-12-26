@@ -243,12 +243,28 @@
 #' (REML), as lme4's `lmer()`, with Satterthwaite's degrees of freedom, as
 #' lmerTest; mieco finds the REML optimum exactly (see [linda()]). The
 #' prevalence model is a logistic mixed model fitted by the Laplace
-#' approximation, as lme4's `glmer()`, minimised over the random
-#' intercept's standard deviation and the coefficients by Newton's method;
+#' approximation, as lme4's `glmer()`, at the lowest value of its criterion
+#' over the random intercept's standard deviation and the coefficients;
 #' its standard errors are those of glmer (from the criterion's Hessian, or
 #' for a singular fit, whose standard deviation is below \eqn{10^{-4}},
 #' from the penalized least squares). With few samples per group, consider
 #' `small_random_effects = TRUE`.
+#'
+#' Some features have no such fit, and get `NaN` and a flag:
+#'
+#' * "Too few samples to tell the random intercept from the other terms and
+#'   the residuals": the samples with the feature are too few, or of too few
+#'   groups, for the abundance model. Every value of the random intercept's
+#'   variance fits them equally well (two subjects, one in each of the
+#'   groups compared), or the residual variance would be 0.
+#' * "The covariates separate presence from absence, so the mixed model has no
+#'   finite estimate: consider setting small_random_effects=TRUE": some
+#'   combination of the covariates has the feature on one of its sides
+#'   only (it is in every sample of one group, say), so that the larger the
+#'   coefficient, the better the prevalence model fits. `augment` doesn't
+#'   help here: glmer's likelihood is of the samples alone. With
+#'   `small_random_effects = TRUE` the groups are fixed effects, and
+#'   `augment` keeps the estimates finite.
 #'
 #' **Differences from maaslin3.** The results are those of maaslin3 1.4.0
 #' with its filters off (to about \eqn{10^{-10}}; the median comparison's
@@ -283,8 +299,14 @@
 #'   a little short (maaslin3 keeps the first optimizer's fit that gives no
 #'   warning), so results differ from maaslin3's by about \eqn{10^{-6}} for
 #'   abundance and \eqn{10^{-4}} to \eqn{10^{-3}} for prevalence, more
-#'   where glmer's first optimizer stops early on a flat criterion. lme4's
-#'   convergence warnings, which maaslin3 turns into flags, aren't
+#'   where glmer's first optimizer stops early on a flat criterion, or at a
+#'   minimum that isn't the lowest.
+#' * Features without a fit (see **Repeated measures**) have no numbers here.
+#'   maaslin3 gives those that lme4's optimizer happened to stop at, which
+#'   differ from computer to computer, with one of lme4's warnings as its
+#'   `error` for the abundance model ("Hessian is numerically singular"), and
+#'   often without one for the prevalence model: a coefficient of about 10
+#'   with a standard error of 100 or more. lme4's other warnings aren't
 #'   reproduced; a prevalence fit that doesn't converge here is flagged
 #'   "The mixed model did not converge".
 #' * The result is one data frame, a row per feature and covariate with
@@ -387,6 +409,8 @@ M3_TEXT <- c(
   many_groups     = 'number of levels of each grouping factor must be < number of observations',
   failed          = 'The model could not be fitted',
   no_conv         = 'The mixed model did not converge',
+  no_variance     = 'Too few samples to tell the random intercept from the other terms and the residuals',
+  separated       = 'The covariates separate presence from absence, so the mixed model has no finite estimate: consider setting small_random_effects=TRUE',
   glm_conv        = 'glm.fit: algorithm did not converge',
   glm_01          = 'glm.fit: fitted probabilities numerically 0 or 1 occurred',
   na_p            = 'Fitting error (NA p-value returned from fitting procedure)',
@@ -562,7 +586,8 @@ maaslin3_fit <- function (env, sims = NULL) {
 
   # Prevalence associations that a stronger abundance association may have
   # induced: the abundance model as percent + log, without a median
-  # comparison.
+  # comparison. A coefficient that is 0 but for rounding (as many samples of
+  # each group with the feature) has no sign.
   if (env$warn_prevalence) {
     nab <- if (norm == 'percent' && transform == 'log') ab_raw
            else m3_table(
@@ -570,8 +595,9 @@ maaslin3_fit <- function (env, sims = NULL) {
              keep, 'abundance', mixed, covariates )
     nq  <- m3_adjust(nab, prt, p_adjust)$a
     tst <- !is.na(prt$coef) & !is.na(nab$coef) & !is.na(prt$p) & !is.na(nab$p)
+    way <- function (t) sign(t$coef) * (abs(t$coef) > 1e-6 * t$se)
     inner <- is.na(prt$error) & is.na(nab$error) & !is.na(nq) & nq < alpha &
-      sign(prt$coef) == sign(nab$coef) & abs(nab$coef) > abs(prt$coef)
+      way(prt) == way(nab) & abs(nab$coef) > abs(prt$coef)
     prt$error[tst & !is.na(inner) & inner] <- M3_TEXT[['induced']]
   }
 
@@ -685,6 +711,8 @@ m3_table <- function (fit, keep, model, mixed, names) {
   txt[st == 5L] <- M3_TEXT[['failed']]
   txt[st == 6L] <- M3_TEXT[['no_conv']]
   txt[st == 7L] <- M3_TEXT[['one_level']]
+  txt[st == 8L] <- M3_TEXT[['no_variance']]
+  txt[st == 9L] <- M3_TEXT[['separated']]
   txt[fit$warn == 1L] <- M3_TEXT[['glm_conv']]
   txt[bitwAnd(fit$warn, 2L) > 0L] <- M3_TEXT[['glm_01']]
 
@@ -692,7 +720,7 @@ m3_table <- function (fit, keep, model, mixed, names) {
   error[is.na(error) & is.na(p)] <- M3_TEXT[['na_p']]
 
   # A failed fit has no estimates.
-  fail <- st %in% c(1L, 2L, 3L, 4L, 5L, 7L)
+  fail <- st > 0L
   coef[fail, ] <- se[fail, ] <- df[fail, ] <- p[fail, ] <- NA
 
   out <- list(coef = coef, se = se, df = df, p = p, error = error, null = matrix(0, D, K))

@@ -185,9 +185,7 @@ native_differ <- function (cases) {
 # in which it no longer does, after printing the first few. Where another
 # machine's logarithms and powers have other last digits, the numbers may differ
 # by `tol` of their size, and nothing else may.
-# (1e-6: a model with random slopes ends where the C library's exp() and
-# log() take its search; Windows with R 3.6 was 4e-8 from here in one p-value.)
-native_stored_differ <- function (fn, tol = 1e-6) {
+native_stored_differ <- function (fn, tol = 1e-9) {
   ref  <- readRDS(file.path('..', 'expected', paste0('native_', fn, '.rds')))
   bare <- function (x) {   # All but the numbers.
     a <- attributes(x)
