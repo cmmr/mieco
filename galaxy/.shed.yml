@@ -1,7 +1,8 @@
 # Written by data-raw/bindings/galaxy_tools.py: do not edit by hand.
 # A repository of the Tool Shed for each tool, and one that installs them all.
+# Published from github.com/cmmr/mieco by its owner: plans/packaging.md, "Galaxy".
 name: mieco
-owner: iuc
+owner: dansmith01
 description: Microbial ecology statistics
 long_description: |
   Diversity, distances, ordination, PERMANOVA and its kin, differential abundance,
