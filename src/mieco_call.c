@@ -58,13 +58,14 @@ static mi_node *strings_node (SEXP x) {
 static void add_attributes (mi_node *node, SEXP x, const char *const *skip, SEXP keep) {
   SEXP att = call_r("attributes", x, keep);
   if (isNull(att)) return;
-  SEXP names = getAttrib(att, R_NamesSymbol);
+  SEXP names = PROTECT(getAttrib(att, R_NamesSymbol));
   for (int k = 0; k < length(att); k++) {
     const char *nm = CHAR(STRING_ELT(names, k));
     int         s  = 0;
     while (skip && skip[s] && strcmp(skip[s], nm) != 0) s++;
     if (!skip || !skip[s]) mi_node_set_attr(NULL, node, nm, to_node(VECTOR_ELT(att, k), keep));
   }
+  UNPROTECT(1);
   // Row names that are 1 .. n and yet count as names (of head(df), say), which
   // R tells by the sign of a number that attributes() doesn't give: c(NA, n).
   mi_node *rn = mi_node_attr(node, "row.names");
@@ -290,10 +291,11 @@ void mieco_condition (const mi_condition_t *c, int is_error) {
   INTEGER(num)[0] = c->n_dropped;
   INTEGER(num)[1] = c->n_used;
   SEXP last = PROTECT(lcons(num, R_NilValue));
-  SEXP call = PROTECT(lcons(install(is_error ? "native_error" : "native_warning"), list5(text, cls, arg, sam, col)));
+  SEXP args = PROTECT(list5(text, cls, arg, sam, col));   // (Before install(), which can allocate too.)
+  SEXP call = PROTECT(lcons(install(is_error ? "native_error" : "native_warning"), args));
   SETCDR(CDDR(CDDR(CDR(call))), last);
   eval(call, ns);
-  UNPROTECT(10);
+  UNPROTECT(11);
 }
 
 
