@@ -47,6 +47,7 @@ extern SEXP C_comp_bar_segments(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, 
 extern SEXP C_core_ancombc_kappa(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_core_linalg(SEXP, SEXP);
 extern SEXP C_core_math(SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_search_as_reference(SEXP);
 extern SEXP C_core_p_adjust(SEXP, SEXP, SEXP);
 extern SEXP C_core_sort(SEXP);
 extern SEXP C_core_fprec(SEXP, SEXP);
@@ -352,6 +353,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_core_ancombc_kappa", (DL_FUNC) &C_core_ancombc_kappa, 4},
   {"C_core_linalg", (DL_FUNC) &C_core_linalg, 2},
   {"C_core_math", (DL_FUNC) &C_core_math, 4},
+  {"C_search_as_reference", (DL_FUNC) &C_search_as_reference, 1},
   {"C_core_p_adjust", (DL_FUNC) &C_core_p_adjust, 3},
   {"C_core_sort", (DL_FUNC) &C_core_sort, 1},
   {"C_core_fprec", (DL_FUNC) &C_core_fprec, 2},

@@ -160,8 +160,8 @@ variation_array <- function (
   dimnames(tm) <- NULL
 
   # Each feature's clr variance, from the row sums of tau.
-  totvar  <- sum(tm) / (2 * D)
-  clr_var <- (rowSums(tm) - totvar) / D
+  totvar  <- core_sum(tm) / (2 * D)
+  clr_var <- (core_row_sums(tm) - totvar) / D
 
   res <- tm[ord, ord, drop = FALSE]
   lo  <- lower.tri(res)

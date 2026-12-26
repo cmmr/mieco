@@ -1602,6 +1602,34 @@ For the owner; none is settled.
   code, which is the `PRI` macros in moxi now (pushed to moxi's `main`,
   e2a99cb, and vendored again). The build tier with both programs, 71,600
   results; Python as below.
+- 2026-12-26: **fits that were not determined, made so** ([maaslin3.md](maaslin3.md),
+  [edger.md](edger.md)):
+  - `maaslin3()` with a random effect reported features that have no
+    finite estimate as if they had one (separated by the covariates in
+    the prevalence part; a random intercept the data cannot tell from
+    the rest in the abundance part): they are `NaN` with a flag now; the
+    criterion's every root is a candidate and the lowest is the
+    estimate. Moves under a last bit of `exp()`: from 2.8e-3 to 1e-11.
+    `glmer()` is never lower than mieco's criterion by more than 2.5e-10
+    in 721 fits, and higher in 102.
+  - `edger()`'s common dispersion, `edger_exact()`'s, and limma's prior
+    degrees of freedom with unequal df ended where a search stopped;
+    fits with a numeric covariate stopped up to 0.1 from the maximum for
+    outlying counts. All end at the maximum now: dispersions move by up
+    to 1e-4, p-values by 2.5e-4, log fold changes by 0.003; `limma()`,
+    `metagenomeseq()` and `combat_seq()` by the same causes. **The
+    comparisons with edgeR and limma keep their tolerances by a
+    test-only switch that makes mieco's searches stop where theirs do
+    (`eb_as_reference()`): for the owner to see.**
+  - `test_core` is at 1e-9 on every platform again and Python's `LOOSE`
+    is gone. (Shown by perturbations and cross builds: GitHub's macOS and
+    Windows are the last word.)
+  - `log_ratio()`, `balance()`, `log_ratio_features()`,
+    `variation_array()`, `zero_pattern()` are native: **286**.
+  - Seen: `spiec_easi_glasso(clust = "pcoa")` moves visibly under one
+    perturbation (not looked into).
+  The build tier with both programs, 71,820 results (42 minutes on a
+  machine with three workers); Python as below.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 

@@ -4712,3 +4712,42 @@
   `splsda()`, `diablo()`, `dmm()`, `enterotype()`, `valencia()`, `sourcetracker()`,
   `random_forest()`, `elastic_net()`, `coda_lasso()` and `coda_lasso_pairwise()` are the
   core's: their last digits may differ from before.
+* Models with a random intercept are the best fit there is, or none, on every computer.
+  Some of their results depended on the last digits of the C library's logarithms:
+  * `maaslin3()` with `(1 | id)`: a feature that the covariates separate (present in
+    every sample of one group, say) has no finite prevalence estimate, and gave a
+    coefficient near 25 with a standard error of 60,000 (or of 20 million), wherever the
+    search stopped. Its prevalence columns are now `NaN`, with a flag that says so and
+    suggests `small_random_effects = TRUE`, whose estimates are finite. As with any
+    flagged fit, it leaves the adjustments, so that other features' `q_abundance`,
+    `q_prevalence` and `p_adjusted` change.
+  * `maaslin3()` with `(1 | id)`: a feature seen in too few samples to tell the random
+    intercept from the other terms or the residuals got an arbitrary standard error
+    (775 or 0.71), and now `NaN` and a flag, where maaslin3 has lme4's warning
+    ("Hessian is numerically singular") as its error.
+  * The prevalence model of `maaslin3()` is at the lowest value of its criterion: it could
+    stop at a higher minimum, or at none, about one feature in a thousand. Its standard
+    errors come from exact derivatives, and other estimates are the same to about 1e-9.
+  * `linda()`, `dirmult_lm()`, `maaslin2()`, `alpha_lm()` and `da_lm()`: the same, for
+    metrics or features that leave the random intercept undetermined (`NaN`, with
+    `alpha_lm()`'s and `da_lm()`'s warning), which take missing values or a very small
+    design; every other fit is the same to 1e-13.
+  * `maaslin3(warn_prevalence = TRUE)`: a prevalence coefficient that is 0 but for
+    rounding (as many samples of each group have the feature) has no direction, and is
+    not flagged as induced by the abundance association.
+  * `alpha_lm()` and `da_lm()`: a likelihood ratio that is 0 but for rounding is 0, with
+    `p_value` 1; and with random slopes, the correlation of effects one of which has no
+    variance is `NaN`, not one of two rounding errors.
+* `maaslin3()`: `n_draws` is at most 10,000,000, as a number that sizes memory has a limit.
+* `log_ratio()`, `balance()`, `log_ratio_features()`, `variation_array()` and
+  `zero_pattern()` are in the C library, and in Python: the same results. The sums of
+  `variation_array()` (`clr_var`, `total_var`) are mieco's own, the same on every platform.
+* `edger()`, `edger_lrt()`, `edger_exact()`, `combat_seq()`, and `limma()` and
+  `metagenomeseq()` where features have different degrees of freedom: the common
+  dispersion and the prior's degrees of freedom are the maxima of their likelihoods, and
+  not where a search near them stops, which differed between computers by up to 5e-5 of a
+  number. The dispersion moves by up to 1e-4 of itself; the prior's degrees of freedom by
+  less than 0.1%, or a few percent when there are thousands of them; p-values by less than 0.001.
+  The models of a numeric covariate are fitted to the last digits: the log fold change of a
+  feature with an outlying count could be 0.001 off.
+* `as.data.frame()` of a `zero_pattern()` result names its samples; they were numbered.

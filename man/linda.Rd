@@ -243,11 +243,14 @@ value of \code{id} (a subject, say), fitted by restricted maximum likelihood
 correction (Zhou et al. 2022, Remark 1). Coefficients are tested with
 Satterthwaite's degrees of freedom, as by lmerTest (Kuznetsova et al.
 2017), from the variance parameters' REML covariance. The optimum is
-found exactly (the root of the REML criterion's derivative in the ratio
-of the two standard deviations, by Brent's method then bracketing), and
+found exactly (the lowest of the REML criterion's minima in the ratio of
+the two standard deviations: 0, or a root of its derivative), and
 every derivative is analytic. A random intercept whose variance is
 estimated as 0 (lme4's "boundary (singular) fit") gives the fixed-effects
-fit, with \eqn{n - p} degrees of freedom. With \code{zero_handling = 'adaptive'}, the samples' log totals get the same mixed model.
+fit, with \eqn{n - p} degrees of freedom. Data that leave the variance
+undetermined (every value of it fits as well, or the residual variance
+would be 0) give \code{NaN}, where lme4 warns and returns the point that its
+search stopped at. With \code{zero_handling = 'adaptive'}, the samples' log totals get the same mixed model.
 
 \strong{Computation.} The table is read by feature from its sparse form,
 winsorized and transformed per feature in parallel C, and every feature

@@ -909,13 +909,27 @@ static void *als_worker (void *arg) {
       for (int t = 0; t < Kt; t++) L[als_pos[t]] = th[t];
       dev = ls_dev(&w, L, NULL);
     }
-    if (!mi_isfinite(dev)) continue;
+    // (A fit without residuals is no fit: what is left of them, and all that is
+    // made of it, is rounding.)
+    if (!mi_isfinite(dev) || (!als_theta && !(w.r2 > lmm_nothing(yo, n_obs)))) continue;
 
     // lme4's theta: the Cholesky factor of T L~ L~' T' (zero columns where
     // it is singular), or its entries as given.
     double Pr[LS_QMAX * LS_QMAX], TL[LS_QMAX * LS_QMAX];
     mm(als_T, 0, L, 0, TL, q, q, q);
     mm(TL, 0, TL, 1, Pr, q, q, q);
+    // A standard deviation that is 0 but for rounding (1e-8 of the residuals'
+    // on the scaled columns, or of the sum it is left from) is 0, and has no
+    // correlation: that of what is left differs by its last bits.
+    if (!als_theta) for (int r = 0; r < q; r++) {
+      double size = 0;
+      for (int l = 0; l < q; l++) {
+        double v = 0;
+        for (int k = 0; k < q; k++) v += L[l + (size_t) q * k] * L[l + (size_t) q * k];
+        size += fabs(als_T[r + (size_t) q * l]) * (v > 1 ? sqrt(v) : 1);
+      }
+      if (!(Pr[r + (size_t) q * r] > 1e-16 * size * size)) for (int l = 0; l < q; l++) Pr[r + (size_t) q * l] = Pr[l + (size_t) q * r] = 0;
+    }
     double s2 = w.r2 / (als_reml ? n_obs - p : n_obs);
     for (size_t a = 0; a < qq; a++) als_psi[c + m * a] = s2 * Pr[a];
     int sing = 0;

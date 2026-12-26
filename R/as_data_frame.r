@@ -306,7 +306,7 @@ as_data_frame_mieco_zero_pattern <- function (x, part = 'samples', ...) {
   v <- unclass(mieco_plain(x))
   switch(
     part,
-    samples  = sample_frame(as.integer(v), 'pattern'),
+    samples  = sample_frame(stats::setNames(as.integer(v), names(v)), 'pattern'),
     patterns = {
       pat <- attr(x, 'patterns', exact = TRUE)
       data.frame(

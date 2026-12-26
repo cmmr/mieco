@@ -1,3 +1,8 @@
+# The references' searches stop within a tolerance of the maximum, and mieco's are at it:
+# here they stop where edgeR's and limma's do, so that all that follows is compared to
+# the digits it has. (test-edger_maximum.r has the maxima themselves.)
+invisible(.Call(mieco:::C_search_as_reference, TRUE))
+
 # (Build tier. The validation tier's tests/full/validation/test-limma.r has the rest.)
 
 #test_that("limma", {
@@ -339,3 +344,5 @@
   expect_identical(mieco:::da_plot_title(la, 'ma'), 'MA plot of limma')
 
 #})
+
+invisible(.Call(mieco:::C_search_as_reference, FALSE))

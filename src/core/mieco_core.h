@@ -862,6 +862,13 @@ double eb_moderated_f(int q, const double *t, const double *L, double *work);
 // Brent's minimizer of f(x, ctx) on [a, b] (R's optimize()).
 double eb_fmin(double (*f)(double, void *), void *ctx, double a, double b,
                double tol);
+// The maximum near x, from the sign of the slope df (above 0 below it): a
+// search by values is right to the square root of their last digits.
+int    eb_top(double (*df)(double, void *), void *ctx, double *x, double w,
+              double a, double b);
+// 1: eb_top() leaves the search's own answer, as edgeR's and limma's are: for the
+// tests that hold everything after it to those packages' numbers. Returns what it was.
+int    eb_as_reference(int on);
 // A lowess with prior weights (limma's weightedLowess(), iterations = 1):
 // fit (n) at x, any order; npts anchor points.
 void   eb_wlowess(const double *x, const double *y, const double *w, int n,
@@ -953,6 +960,9 @@ typedef struct {
   const double *xbar;   // J x p: group means of the design
   const double *xc;     // n x p: the design, centred within groups
   const double *wxx;    // p x p: xc' xc
+  const double *T;      // p x p, or NULL: xbar, xc and wxx are of the design times T
+  int           left;   // residual degrees of freedom within groups, <= 0 if none
+  int           flat;   // 1: REML can't tell the random intercept from the rest
 } lmm_design_t;
 
 void   lmm_design_init(lmm_design_t *d, const double *X, const int *grp,
@@ -961,6 +971,7 @@ size_t lmm_design_doubles(int n, int p, int J);
 void   lmm_design_init_mem(lmm_design_t *d, const double *X, const int *grp,
                            int n, int p, int J, double *mem, mi_sum_t *acc);
 size_t lmm_doubles(int n, int p, int J);
+double lmm_nothing(const double *y, int n);
 double lmm_fit(const lmm_design_t *d, const double *y, double theta,
                double *mem, double *coef, double *vcov, double *df,
                double *sigma, double *dev);

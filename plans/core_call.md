@@ -1375,7 +1375,7 @@ scores that moved there from `R/decontam.r`.
 
 No path falls back but those of the frame itself. **Not here:** `feature_volatility()`
 needs `random_forest()`, so it goes with that family. `log_ratio()`, `balance()`,
-`log_ratio_features()`, `variation_array()` and `zero_pattern()` are in nobody's list yet.
+`log_ratio_features()`, `variation_array()` and `zero_pattern()` were in nobody's list: see "Ratios and zeros, as built".
 
 **The pieces** (`assoc.h`), for the next functions:
 
@@ -1470,13 +1470,41 @@ in base R's; `conqur_tune()` without a feature in any band stops in `data.frame(
 ### Open decisions, each with a recommendation
 
 1. **`feature_volatility()`.** *With `random_forest()`* (family B10).
-2. **The functions of log ratios in nobody's list** (above). *With the next family that
-   touches tables*: their input, `mi_log_ratio_table()`, is there.
+2. **The functions of log ratios in nobody's list** (above): done, "Ratios and zeros, as built".
 3. **An ordered `treatment`** in `principal_response_curves()`. *Take it*, as an unordered
    factor in its order: a dose is one. One line in each language.
 4. **`conqur_tune()` with no feature in a band.** *An input error about `prevalence`.*
 
 
+## Ratios and zeros, as built
+
+2026-12-26: the five functions of log ratios that were in no family's list. `src/core/call_ratios.c`, all of
+it mieco's own R code, ported; the kernels are those that R calls.
+
+| Function | From | Native |
+|:--|:--|:--|
+| `log_ratio()`, `balance()` | `R/log_ratio.r` | all of it |
+| `log_ratio_features()` | `R/log_ratio.r`, `rank_source()` and `da_rank_covariate()` (`R/plot_rank.r`), `da_term_covariate()` | all of it; ordinations, results of differential abundance, vectors |
+| `variation_array()`, `zero_pattern()` | `R/coda_diagnostics.r` | all of it |
+
+**The pieces were there** (`mi_log_ratio_table()`, `mi_feature_set()`, `mi_assoc_new()`, whose `clust` orders a matrix by a
+`dist` that is thrown away). New: `mi_record_auto()` (`frame.h`), `record_auto()`'s record without a message. The effect column of each method
+whose effect has a direction (`DA_TESTS$effect` where `signed`) is a table of the file's own, `EFFECTS`: a test runs a table of
+every `id` of `DA_TESTS`, so a method added to R and not there fails it.
+
+**The recipe needed:** nothing new. *Step 2*: `variation_array()`'s `sum()` and `rowSums()` are the core's in R now. *Step 5*: `clust = FALSE` is "none" in the
+result, so the value to record is the frame's, not the argument.
+
+**Changed in R** (NEWS.md): `clr_var` and `total_var` by a last bit in some tables; `log_ratio_features()` without `x` has the words of anything that can't be ranked.
+
+**Where the two differ:** nowhere found.
+
+**Tested:** `test-native_ratios.r`: every form of a table, each argument with 34 odd values, 21 kinds of sides, all methods of `DA_TESTS`; validation tier, 6,000 random calls, more than
+half with a result: none differs. `test_core` has 6 digests, a ranking and an error. In Python, 8 fixtures.
+The program in C runs all five since its third stage, with nothing written for them.
+
+**Seen, not changed:** `plot_rank()` and `coda_dendrogram()` have `rank_source()` and `norm_gate()` in R still; the first can read `read_ranking()` here
+when its plot moves.
 ## Family B10, as built
 
 2026-12-26: what the other families left, the embeddings of distances, and the functions that
