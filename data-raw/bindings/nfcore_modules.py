@@ -3,12 +3,13 @@
 
 """Writes nf-core modules, one a command of the C program, from the schema.
 
-    python data-raw/bindings/nfcore_modules.py [--check]              # the worked one, in nf-core/
+    python data-raw/bindings/nfcore_modules.py [--check]              # all of them, in nf-core/
     python data-raw/bindings/nfcore_modules.py --out <folder> [--all | <function> ...]
 
-nf-core/ has the layout of nf-core/modules, with one module: permanova. A pull
-request there takes a folder that ``--out`` writes, once bioconda has the
-package: plans/packaging.md, "nf-core".
+nf-core/ has the layout of nf-core/modules. A pull request there takes what
+``--out`` writes of a few modules, with their snapshots, once bioconda has the
+package: plans/packaging.md, "nf-core". The snapshots
+(``tests/main.nf.test.snap``) are nf-test's own, and are left as they are.
 """
 
 import argparse
@@ -24,9 +25,8 @@ from test_inputs import one as file_name
 from test_inputs import word_list
 
 FOLDER = "nf-core"
-WORKED = ("permanova",)
 # The build of bioconda's package, which names the container: known once it is there.
-BUILD = "h577a1d6_0"
+BUILD = "py312h577a1d6_0"
 
 FILES = {
     "counts": ("*.{tsv,biom,moxi}", "Table of counts: tab-separated text with samples in columns, a BIOM table (JSON) or a moxi file"),
@@ -426,9 +426,14 @@ def functions():
 
 def files():
     out = {f"{FOLDER}/{path}": text for path, text in AROUND.items()}
-    for fn in WORKED:
+    for fn in functions():
         out |= {f"{FOLDER}/{path}": text for path, text in module(fn).items()}
     return out
+
+
+def snapshots():
+    """nf-test's record of each module's test, which is made by running it."""
+    return tuple(f"{FOLDER}/modules/nf-core/mieco/{module_name(fn)}/tests/main.nf.test.snap" for fn in functions())
 
 
 def main():
@@ -442,14 +447,17 @@ def main():
         for path, text in AROUND.items():
             (args.out / path).parent.mkdir(parents=True, exist_ok=True)
             (args.out / path).write_text(text, encoding="utf-8")
-        for fn in functions() if args.all else args.fn or WORKED:
+        for fn in functions() if args.all or not args.fn else args.fn:
             if fn not in functions():
                 raise SystemExit(f"{fn}: a metric is run by alpha_div or beta_div, a method by its own name; the modules: {', '.join(functions())}.")
             for path, text in module(fn).items():
                 (args.out / path).parent.mkdir(parents=True, exist_ok=True)
                 (args.out / path).write_bytes(text if isinstance(text, bytes) else text.encode("utf-8"))
+            snap = f"modules/nf-core/mieco/{module_name(fn)}/tests/main.nf.test.snap"
+            if (common.ROOT / FOLDER / snap).exists():
+                (args.out / snap).write_bytes((common.ROOT / FOLDER / snap).read_bytes())
         return
-    stale = common.write_all(files(), FOLDER, args.check, keep=tuple(f"{FOLDER}/{k}" for k in ("modules/nf-core/mieco/permanova/tests/main.nf.test.snap", ".nf-test")))
+    stale = common.write_all(files(), FOLDER, args.check, keep=(*snapshots(), f"{FOLDER}/.nf-test", f"{FOLDER}/.nextflow"))
     if args.check and stale:
         raise SystemExit("Not as data-raw/bindings/nfcore_modules.py writes them: " + ", ".join(stale) + ". Run it.")
 

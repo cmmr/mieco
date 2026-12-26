@@ -1,0 +1,79 @@
+nextflow_process {
+
+    name "Test Process MIECO_ANCOMBC2"
+    script "../main.nf"
+    process "MIECO_ANCOMBC2"
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_nfcore"
+    tag "mieco"
+    tag "mieco/ancombc2"
+
+    test("ancombc2 of a study") {
+
+        when {
+            params {
+                module_args = "--formula '~ diet + ph' --term diet"
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test' ],
+                    file(params.modules_testdata_base_path + 'mieco/counts.tsv', checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'study' ],
+                    file(params.modules_testdata_base_path + 'mieco/metadata.tsv', checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert path(process.out.tsv[0][1]).readLines().size() > 1 },
+                { assert file(process.out.moxi[0][1]).size() > 200 },
+                { assert snapshot(
+                    path(process.out.tsv[0][1]).readLines()[0],
+                    file(process.out.moxi[0][1]).name,
+                    process.out.findAll { key, val -> key.startsWith('versions') }
+                ).match() }
+            )
+        }
+
+    }
+
+    test("ancombc2 of a study - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                module_args = ""
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test' ],
+                    file(params.modules_testdata_base_path + 'mieco/counts.tsv', checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'study' ],
+                    file(params.modules_testdata_base_path + 'mieco/metadata.tsv', checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert snapshot(sanitizeOutput(process.out)).match() }
+            )
+        }
+
+    }
+
+}

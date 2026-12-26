@@ -1,0 +1,99 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "mieco_logratiofeatures"
+description: |
+  Features for a Log Ratio from a Ranking. The n highest- and n lowest-ranked features of a differential
+  abundance result or of an ordination's loadings, as the numerator and denominator of log_ratio() or
+  balance(): Qurro's "autoselection" (Fedarko et al. 2020), after the reference frames of Morton et al.
+  (2019).
+keywords:
+  - microbiome
+  - statistics
+  - compositional data
+  - log ratio features
+tools:
+  - "mieco":
+      description: "Microbial ecology statistics, computed in parallel C"
+      homepage: "https://cmmr.github.io/mieco/"
+      documentation: "https://cmmr.github.io/mieco/reference/log_ratio_features.html"
+      tool_dev_url: "https://github.com/cmmr/mieco"
+      doi: ""
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - x:
+        type: file
+        description: |
+          Result of another mieco module. What ranks the features: a differential abundance result with a
+          signed effect: from dirmult_ttest(), ancombc(), ancombc2(), da_ttest(), da_wilcoxon(), da_lm(), or
+          linda() (any method whose effect column list_da_tests() names); its effect column ranks them; an
+          ordination with feature loadings, such as pca(), rpca(), rpca_phylo() or rda(): the loadings on axis
+          axes rank them; a numeric vector of effects, named after the features.
+        pattern: "*.moxi"
+        ontologies: []
+output:
+  tsv:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.tsv":
+          type: file
+          description: |
+            The result's table
+          pattern: "*.tsv"
+          ontologies: []
+  moxi:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.moxi":
+          type: file
+          description: |
+            The whole result, for other mieco modules, R (mieco) and Python (mieco.read_result())
+          pattern: "*.moxi"
+          ontologies: []
+  parts:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.*.tsv":
+          type: file
+          description: |
+            Other tables of the result, where ext.args asks for them: --part name <prefix>.<name>.tsv
+          pattern: "*.*.tsv"
+          ontologies: []
+  versions_mieco:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@dansmith01"
+maintainers:
+  - "@dansmith01"

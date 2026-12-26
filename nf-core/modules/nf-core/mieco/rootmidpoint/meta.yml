@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "mieco_rootmidpoint"
+description: |
+  Root a phylogenetic tree at its midpoint. Puts the root halfway along the longest path between two tips (the
+  tree's diameter), so that the two most distant tips are equally far from it (midpoint rooting, Farris 1972).
+  This is how QIIME 2 roots the trees that FastTree, IQ-TREE and RAxML write, which are unrooted.
+keywords:
+  - microbiome
+  - statistics
+  - data preparation
+  - root midpoint
+tools:
+  - "mieco":
+      description: "Microbial ecology statistics, computed in parallel C"
+      homepage: "https://cmmr.github.io/mieco/"
+      documentation: "https://cmmr.github.io/mieco/reference/root_midpoint.html"
+      tool_dev_url: "https://github.com/cmmr/mieco"
+      doi: ""
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - tree:
+        type: file
+        description: |
+          Tree of the features, in Newick format.
+        pattern: "*.{nwk,newick,tree,moxi}"
+        ontologies: []
+output:
+  nwk:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.nwk":
+          type: file
+          description: |
+            Tree, in Newick format
+          pattern: "*.nwk"
+          ontologies: []
+  versions_mieco:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@dansmith01"
+maintainers:
+  - "@dansmith01"

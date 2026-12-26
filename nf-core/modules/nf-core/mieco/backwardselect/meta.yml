@@ -1,0 +1,116 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "mieco_backwardselect"
+description: |
+  Backward Elimination of Model Terms. Simplifies the linear or linear mixed model of alpha_lm() one term at a
+  time, as lmerTest::step(): first the random term, by a likelihood ratio test, then the fixed terms, dropping
+  the least significant (or the one whose removal lowers the AIC or BIC most) while it is not significant,
+  never a term inside an interaction that stays. Each column of x (each metric) is selected separately. **Read
+  "Why not to trust the final model" below before using it.**
+keywords:
+  - microbiome
+  - statistics
+  - hypothesis tests
+  - backward select
+tools:
+  - "mieco":
+      description: "Microbial ecology statistics, computed in parallel C"
+      homepage: "https://cmmr.github.io/mieco/"
+      documentation: "https://cmmr.github.io/mieco/reference/backward_select.html"
+      tool_dev_url: "https://github.com/cmmr/mieco"
+      doi: ""
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - x:
+        type: file
+        description: |
+          Alpha diversity: a moxi file of another mieco module, or a table. The alpha diversity values, as
+          alpha_lm()'s: a numeric vector with one value per sample, or a matrix or data frame with a row per
+          sample and a column per metric.
+        pattern: "*.{moxi,tsv}"
+        ontologies: []
+  - - meta2:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - data:
+        type: file
+        description: |
+          Metadata, a row per sample: tab-separated text, or a moxi file that has it.
+        pattern: "*.{tsv,moxi}"
+        ontologies: []
+  - formula:
+      type: string
+      description: |
+        The full model, a one-sided formula over the columns of data (or the same as a string), as
+        alpha_lm()'s: terms, interactions (~ diet * age), natural splines (splines::ns(day, 3)), and at most
+        one random term: a random intercept such as (1 | subject), or random slopes such as (day | subject) or
+        (day || subject).
+output:
+  tsv:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.tsv":
+          type: file
+          description: |
+            The result's table
+          pattern: "*.tsv"
+          ontologies: []
+  moxi:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.moxi":
+          type: file
+          description: |
+            The whole result, for other mieco modules, R (mieco) and Python (mieco.read_result())
+          pattern: "*.moxi"
+          ontologies: []
+  parts:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.*.tsv":
+          type: file
+          description: |
+            Other tables of the result, where ext.args asks for them: --part name <prefix>.<name>.tsv
+          pattern: "*.*.tsv"
+          ontologies: []
+  versions_mieco:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@dansmith01"
+maintainers:
+  - "@dansmith01"
