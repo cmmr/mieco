@@ -2,11 +2,13 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
 // Variance partitioning by name (plans/core_call.md): varpart(),
-// varpart_hierarchical() and vif(). Ported from mieco's own R code (MIT, the
-// owner's): R/varpart.r, R/varpart_hierarchical.r, R/vif.r, and perm_matrix(),
+// varpart_hierarchical(), vif() and forward_select(). Ported from mieco's own R code (MIT, the
+// owner's): R/varpart.r, R/varpart_hierarchical.r, R/vif.r, R/forward_select.r, and perm_matrix(),
 // R/design.r. The numbers are varpart.c's, dbrda.c's and cca.c's.
 
 #include "frame_data.h"
+#include "dist_tests.h"
+#include "permanova.h"
 #include "varpart.h"
 #include "pca.h"
 #include "cca.h"
@@ -947,9 +949,329 @@ static mi_node *run_vif (const mi_node *args) {
 }
 
 
+//======================================================
+// forward_select()
+//======================================================
+
+// The candidates' design: the terms' columns (with the term of each, from 0),
+// then the conditions'; the terms of the community that they explain.
+typedef struct {
+  const mi_frame_t  *f;
+  const response_t  *y;
+  mi_model_design_t  d;
+  int                n, m, T, rz;     // Samples; columns, terms', then conditions'; terms; the conditions' rank.
+  double            *X, *Xc;          // n x m, and centred.
+  double            *cross, total, r2z, adjz, ss_z;
+  const double      *dm;              // Of the tests; NULL: none is made.
+  mi_basis_t         cond;
+  perm_source_t      ps;
+  int                n_perm;
+} select_t;
+typedef struct { double r2, adj, ss; int rank; } fit_t;
+
+// The columns of the `k` terms `ts` (which `sorted`: in their formula's order) and,
+// with `z`, of the conditions before them. Returns how many.
+static int columns_of (const select_t *s, const int *ts, int k, int sorted, int z, int *cols) {
+  int p = 0, own = s->d.x.p;
+  for (int j = own; z && j < s->m; j++) cols[p++] = j;
+  if (sorted) {
+    for (int t = 0; t < s->T; t++) for (int a = 0; a < k; a++) if (ts[a] == t) for (int j = 0; j < own; j++) if (s->d.x.assign[j] == t + 1) cols[p++] = j;
+  }
+  else for (int a = 0; a < k; a++) for (int j = 0; j < own; j++) if (s->d.x.assign[j] == ts[a] + 1) cols[p++] = j;
+  return p;
+}
+
+// fit_terms(): the model of the terms `ts`, given the conditions.
+static fit_t fit_terms (const select_t *s, const int *ts, int k) {
+  int   *cols = ints((size_t) s->m), *kept = ints((size_t) s->m), rank, p = columns_of(s, ts, k, 1, 1, cols);
+  double ss = 0;
+  fit_t  f;
+  rank   = vp_inertia(s->Xc, s->n, s->m, cols, p, s->cross, &ss, kept);
+  f.ss   = ss;
+  f.rank = rank - s->rz;
+  f.r2   = ss / s->total - s->r2z;
+  f.adj  = vp_adjusted(ss / s->total, s->n, rank) - s->adjz;
+  return f;
+}
+
+// The pseudo-F of a model against a smaller one.
+static double f_of (const select_t *s, const fit_t *big, const fit_t *small) {
+  int q = big->rank - small->rank, df = s->n - 1 - s->rz - big->rank;
+  return q <= 0 || df <= 0 ? MI_NA_REAL : ((big->ss - small->ss) / q) / ((s->total - big->ss) / df);
+}
+
+// step_test(): the p-value of the F of the terms `ts` after the terms `given` (and the
+// conditions), with the same permutations every time.
+static double step_test (const select_t *s, const int *ts, int k, const int *given, int g) {
+  if (!s->dm) return MI_NA_REAL;
+  size_t      n = (size_t) s->n;
+  int        *cols = ints((size_t) s->m), first = columns_of(s, given, g, 0, 0, cols), p = first + columns_of(s, ts, k, 0, 0, cols + first), small = 0;
+  double     *x = dbls(n * (size_t) p), total;
+  mi_basis_t  b;
+  for (int j = 0; j < p; j++) memcpy(x + n * (size_t) j, s->X + n * (size_t) cols[j], n * sizeof(double));
+  mi_design_basis(x, s->n, p, &s->cond, &b);
+  for (int j = 0; j < b.rank; j++) small += b.keep[j] < first;
+  int q = b.rank - small, df = s->n - 1 - s->rz - b.rank, B = s->n_perm + 1;
+  if (!q || df <= 0) return MI_NA_REAL;
+  size_t  m  = (size_t) b.rank;
+  double *ss = dbls(m * (size_t) B), *stat = dbls((size_t) B);
+  int    *of = ints(m);
+  for (size_t j = 0; j < m; j++) of[j] = 1;
+  permanova_ss(s->n, s->dm, NULL, b.cols, b.rank, of, s->cond.rank ? s->cond.cols : NULL, s->cond.rank, &s->ps, s->n_perm, s->f->cpus, ss, &total);
+  for (int i = 0; i < B; i++) {
+    double all = mi_sum(ss + m * (size_t) i, m, 0), less = mi_sum(ss + m * (size_t) i, (size_t) small, 0);
+    stat[i] = ((all - less) / q) / ((total - s->ss_z - all) / df);
+  }
+  return dt_perm_p(stat[0], stat + 1, s->n_perm, DT_GREATER, DT_TOL);
+}
+
+// The steps of the selection as a table: `n` rows, each of a model after the last.
+typedef struct { const char *name; fit_t fit, prev; double F, p; } step_t;
+static mi_node *step_table (const step_t *s, int n) {
+  const char **name = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
+  int         *df   = ints((size_t) n);
+  double      *v[6];
+  static const char *const NAMES[] = { "r_squared", "r_squared_cum", "adj_r_squared", "adj_r_squared_cum", "F", "p_value" };
+  for (int k = 0; k < 6; k++) v[k] = dbls((size_t) n);
+  for (int i = 0; i < n; i++) {
+    const double all[] = { s[i].fit.r2 - s[i].prev.r2, s[i].fit.r2, s[i].fit.adj - s[i].prev.adj, s[i].fit.adj, s[i].F, s[i].p };
+    name[i] = s[i].name;
+    df[i]   = s[i].fit.rank - s[i].prev.rank;
+    for (int k = 0; k < 6; k++) v[k][i] = all[k];
+  }
+  mi_node *out = mi_df_new(n);
+  mi_df_add(out, "variable", mi_strings(name, n));
+  mi_df_add(out, "df", mi_ints(df, n));
+  for (int k = 0; k < 6; k++) mi_df_add(out, NAMES[k], raw(v[k], n));
+  return out;
+}
+
+static const mi_arg_t ARGS_FORWARD[] = {
+  MI_ARG("x"), MI_ARG_NULL("formula"), MI_ARG("data"), MI_ARG_STR("norm", "none"), MI_ARG_STR("pseudocount", "auto"), MI_ARG_INT("margin", 1), MI_ARG_DBL("alpha", 0.05),
+  MI_ARG_NULL("max_vars"), MI_ARG_LGL("global_test", 1), MI_ARG_INT("permutations", 999), MI_ARG_NULL("strata"), MI_ARG_INT("seed", 0), MI_ARG_CPUS, MI_ARGS_END };
+
+static mi_node *run_forward (const mi_node *args) {
+
+  static const char *const X[] = { "x", NULL }, *const VARS[] = { "na_vars", "strata", NULL }, *const KIND[] = { "forward_select", NULL };
+  static const mi_arg_t    OWN[] = { MI_ARG("x"), MI_ARG("data"), MI_ARG("margin"), MI_ARG("na_vars"), MI_ARG("strata"), MI_ARGS_END };
+  mi_frame_t f;
+  select_t   s;
+  double     alpha, most = INFINITY;
+  mi_frame_begin(&f, "forward_select", args);
+  mi_check_arg(&f, "seed");
+  mi_check_arg(&f, "cpus");
+  if (!mi_one_number(mi_frame_value(&f, "alpha"), &alpha) || !(alpha > 0 && alpha <= 1)) mi_input_error("alpha", NULL, "`alpha` must be a number greater than 0 and at most 1.");
+  int            overall = flag(&f, "global_test");
+  const mi_node *max_vars = mi_frame_value(&f, "max_vars"), *x = mi_frame_value(&f, "x"), *data = mi_frame_value(&f, "data"), *formula = mi_frame_value(&f, "formula"),
+                *strata = mi_frame_value(&f, "strata"), *vars = formula;
+  if (!is_null(max_vars) && (!mi_one_number(max_vars, &most) || !mi_isfinite(most) || most < 1 || floor(most) != most))
+    mi_input_error("max_vars", NULL, "`max_vars` must be a whole number, 1 or more, or NULL.");
+
+  // Without `formula`, every column of `data` (but `strata`) that can be a term is a
+  // candidate.
+  mi_node       *left  = NULL;
+  const mi_node *table = is_null(formula) ? table_of(data) : NULL, *dn = mi_node_attr(data, "dimnames");
+  if (table && (mi_node_inherits(data, "data.frame") || (dn && dn->v.list[1]->type == MI_T_STRING))) {
+    const char *by = strata->type == MI_T_STRING && strata->n == 1 && strata->v.s[0] && mi_data_column(table, strata->v.s[0]) ? strata->v.s[0] : NULL;
+    mi_names_t  all = { NULL, 0, 0 };
+    for (size_t k = 0; k < table->n; k++) if (!by || strcmp(mi_data_name(table, (int) k), by) != 0) mi_names_add(&all, mi_data_name(table, (int) k));
+    vars = dt_default_columns(&f, mi_strings(all.s, all.n), &left);
+    if (!vars->n) mi_input_error("data", NULL, "No column of `data` varies among the samples, so there are no candidates.");
+    mi_data_t        own;
+    mi_formula_err_t none = { 0 };
+    mi_data_read(data, &own, &none);
+    mi_node *some = mi_df_new(own.n);
+    for (size_t k = 0; k < vars->n + (by != NULL); k++) {
+      const char *nm = k < vars->n ? vars->v.s[k] : by;
+      mi_df_add(some, nm, mi_result_node(mi_data_column(table, nm)));
+    }
+    if (own.rows) mi_df_row_names(some, own.rows);
+    data = some;
+  }
+
+  // Samples with a missing value are left out.
+  mi_frame_t g = f;
+  g.table = OWN;
+  g.n_args = 5;
+  const mi_node *own[] = { x, data, mi_frame_value(&f, "margin"), vars, strata };
+  double margin = 0;
+  memcpy(g.value, own, sizeof(own));
+  int dist = mi_node_inherits(x, "dist");
+  if (x && (dist || (mi_one_number(own[2], &margin) && (margin == 1 || margin == 2)))) {   // (Or `margin` is refused, below.)
+    mi_na_rule(&g, X, VARS, dist ? 0 : (int) margin);
+    x      = g.value[0];
+    data   = g.value[1];
+    strata = g.value[4];
+  }
+  response_t y;
+  read_response(&f, x, g.value[2], 0, &y);
+  if (y.kind == RDA) { f.kept = y.f.kept; f.kept_last = y.f.kept_last; }
+  int n = y.n;
+  if (n < 3) mi_input_error("x", NULL, "`x` must have at least 3 samples.");
+  if (is_null(data)) mi_input_error("data", NULL, "`data` is required: a data.frame of the candidate variables.");
+  if (data->type == MI_T_FORMULA) mi_input_error(NULL, NULL, "Give `formula` before `data`: forward_select(x, ~ a + b, data).");
+  if (!mi_node_inherits(data, "data.frame") && !is_matrix(data)) mi_input_error("data", NULL, "`data` must be a data.frame.");
+
+  // model_design()
+  mi_data_t        d;
+  mi_formula_err_t err = { 0 };
+  int             *rows, *codes = NULL;
+  if (mi_data_read(data, &d, &err)) mi_formula_raise(&err);
+  const mi_node *by_row = dt_row_strata(strata, &d);
+  if (mi_match_rows(y.labels, n, d.rows, d.n, "`dm`", "`data`", "row", &rows, &err)) mi_formula_raise(&err);
+  if (by_row && mi_level_codes(mi_take(by_row, rows, n), "strata", &codes, &err)) mi_formula_raise(&err);
+  if (!is_null(formula) && ((formula->type != MI_T_FORMULA && formula->type != MI_T_STRING) || formula->n != 1 || !formula->v.s[0]))
+    mi_input_error("formula", NULL, "`formula` must be a formula, such as `~ treatment + ph`.");
+  memset(&s, 0, sizeof(s));
+  if (mi_model_design(is_null(formula) ? NULL : one_line(formula->v.s[0]), d.node, is_null(formula) && by_row && strata->n == 1 ? strata->v.s[0] : NULL, rows, n, 0, &s.d, &err))
+    mi_formula_raise(&err);
+  dt_perm_t pm;
+  dt_perm_matrix(&f, n, &pm);
+  dt_not_both(&pm, codes);
+
+  size_t N  = (size_t) n;
+  int    pz = s.d.has_z ? s.d.z.p : 0, T = s.d.terms.n_terms;
+  s.f      = &f;
+  s.y      = &y;
+  s.n      = n;
+  s.T      = T;
+  s.m      = s.d.x.p + pz;
+  s.n_perm = pm.n_perm;
+  s.X      = dbls(N * (size_t) s.m);
+  s.Xc     = dbls(N * (size_t) s.m);
+  s.cross  = dbls((size_t) s.m * (size_t) s.m);
+  if (s.d.x.p) memcpy(s.X, s.d.x.x, N * (size_t) s.d.x.p * sizeof(double));
+  if (pz)      memcpy(s.X + N * (size_t) s.d.x.p, s.d.z.x, N * (size_t) pz * sizeof(double));
+  for (int j = 0; j < s.m; j++) {
+    double *v = s.X + N * (size_t) j, mean = mi_mean(v, N, 0);
+    for (size_t i = 0; i < N; i++) s.Xc[N * (size_t) j + i] = v[i] - mean;
+  }
+  s.total = cross_products(&y, s.Xc, s.m, s.m, f.cpus, s.cross);
+  if (!(s.total > 0)) mi_input_error("x", NULL, "`x` has no variation: every sample is the same.");
+
+  fit_t base = fit_terms(&s, NULL, 0), full;   // (Of the conditions alone, with nothing taken off.)
+  s.rz   = base.rank;
+  s.r2z  = base.ss / s.total;
+  s.adjz = s.rz > 0 ? vp_adjusted(s.r2z, n, s.rz) : 0;
+  base.r2 = base.adj = base.rank = 0;
+
+  // The tests' distances, permutations, and conditions.
+  mi_condition_basis(NULL, n, 0, &s.cond);
+  if (pm.n_perm > 0) {
+    s.dm = y.dm;
+    if (y.kind == RDA) {
+      dt_dist_t    dist;
+      mi_node     *of, *call;
+      mi_outcome_t o;
+      // ("auto" without zeros chose none, 0, which euclidean() would refuse as given.)
+      call = mi_list(5, "counts", y.f.value[0], "margin", mi_int(y.f.margin), "norm", mi_string(mi_norm_id(y.f.norm)),
+                     "pseudocount", y.f.pseudocount == 0 ? mi_string("auto") : mi_dbl(y.f.pseudocount), "cpus", mi_int(f.cpus));
+      if (mi_call_apart("euclidean", call, &of, &o)) mi_raise(&o.error); // # nocov: the table was read before
+      dt_dist(of, "dm", &dist);
+      s.dm = dist.dm;
+    }
+    if (pz) mi_condition_basis(s.d.z.x, n, pz, &s.cond);
+    if (!s.cond.rank) mi_condition_basis(NULL, n, 0, &s.cond);
+    s.ps = dt_source(&pm, n, codes, f.seed);
+    if (s.cond.rank) {
+      double *ss = dbls((size_t) s.cond.rank), again;
+      int    *of = ints((size_t) s.cond.rank);
+      perm_source_t still = s.ps;
+      for (int j = 0; j < s.cond.rank; j++) of[j] = 1;
+      permanova_ss(n, s.dm, NULL, s.cond.cols, s.cond.rank, of, NULL, 0, &still, 0, f.cpus, ss, &again);
+      s.ss_z = mi_sum(ss, (size_t) s.cond.rank, 0);
+    }
+  }
+
+  // The global model.
+  int   *all = ints((size_t) T), *chosen = ints((size_t) T + 1), n_chosen = 0, testing = s.dm != NULL;
+  char  *in = (char *) mi_alloc((size_t) T + 1, 1), *can = (char *) mi_alloc((size_t) T + 1, 1);
+  for (int t = 0; t < T; t++) all[t] = t;
+  full = fit_terms(&s, all, T);
+  if (!full.rank) mi_input_error("formula", NULL, "No candidate varies among the samples (or all are aliased with the `Condition()` terms).");
+  double      F0 = f_of(&s, &full, &base), p0 = MI_NA_REAL;
+  const char *stop = NULL;
+  if (overall && testing && mi_isnan(p0 = step_test(&s, all, T, NULL, 0)))
+    mi_warning("The global model has no residual degrees of freedom, so it cannot be tested; selecting without the global test.");
+  if (mi_isnan(full.adj))
+    mi_warning("The global model has no residual degrees of freedom, so its adjusted R-squared is undefined and is not used as a stopping rule.");
+  if (overall && testing && p0 > alpha) {
+    stop = "global test not significant";
+    mi_warning("The global model is not significant (p = %s > alpha = %s), so no variable was selected.", mi_format_to(p0, 4), mi_format(alpha));
+  }
+
+  // Forward selection.
+  step_t *steps = (step_t *) mi_alloc((size_t) T + 1, sizeof(step_t));
+  int     next = 0;
+  fit_t   prev = base;
+  memset(in, 0, (size_t) T + 1);
+  while (!stop) {
+    int   t = -1, any = 0;   // Of the candidates that respect marginality, the best.
+    fit_t fit = base;
+    mi_terms_addable(&s.d.terms, in, can);
+    for (int k = 0; k < T; k++) if (can[k]) {
+      void *mark = mi_mark();
+      any = 1;
+      chosen[n_chosen] = k;
+      fit_t one = fit_terms(&s, chosen, n_chosen + 1);
+      if (!mi_isnan(one.adj) && (t < 0 || one.adj > fit.adj)) { t = k; fit = one; }
+      mi_release(mark);
+    }
+    if (!any) { stop = "no candidates left"; break; }
+    if (t < 0) { stop = "adjusted R-squared does not increase"; break; }
+    step_t *now = &steps[n_chosen];
+    now->name = s.d.terms.terms[t].label;
+    now->fit  = fit;
+    now->prev = prev;
+    now->F    = f_of(&s, &fit, &prev);
+    now->p    = MI_NA_REAL;
+    next      = 1;
+    if (n_chosen >= most) stop = "max_vars reached";
+    else if (!(fit.adj > prev.adj)) stop = "adjusted R-squared does not increase";
+    else if (!mi_isnan(full.adj) && fit.adj > full.adj) stop = "adjusted R-squared would exceed the global model's";
+    else {
+      now->p = step_test(&s, &t, 1, chosen, n_chosen);
+      if (testing && !(now->p <= alpha)) stop = "not significant";
+    }
+    if (stop) break;
+    chosen[n_chosen++] = t;
+    in[t] = 1;
+    prev  = fit;
+    next  = 0;
+  }
+
+  mi_node    *out = step_table(steps, n_chosen);
+  const char *rhs = n_chosen ? "~" : "~1", *norm = mi_norm_id(y.f.norm);
+  for (int k = 0; k < n_chosen; k++) rhs = mi_text("%s%s%s", rhs, k ? " + " : "", steps[k].name);
+  mi_node *global = mi_df_new(1), *best = next ? step_table(steps + n_chosen, 1) : NULL;
+  mi_df_add(global, "df",            mi_int(full.rank));
+  mi_df_add(global, "r_squared",     raw(&full.r2, 1));
+  mi_df_add(global, "adj_r_squared", raw(&full.adj, 1));
+  mi_df_add(global, "F",             raw(&F0, 1));
+  mi_df_add(global, "p_value",       raw(&p0, 1));
+  mi_df_built(global);
+  if (best) mi_df_built(best);
+  mi_node *selected = mi_node_copy(mi_result_pool(), dt_formula(rhs));
+  mi_set(selected, "class", mi_string("formula"));
+  mi_set(out, "selected",    selected);
+  mi_set(out, "global",      global);
+  mi_set(out, "stop",        mi_string(stop));
+  mi_set(out, "next_best",   best);
+  mi_set(out, "method",      mi_string(KINDS[y.kind]));
+  mi_set(out, "norm",        y.kind == RDA ? mi_string(norm) : NULL);
+  mi_set(out, "n",           mi_int(n));
+  mi_set(out, "n_perm",      mi_int(pm.n_perm));
+  mi_set(out, "permutation", mi_string(pm.perms ? "supplied matrix" : codes ? "within strata" : "free"));
+  mi_set(out, "left_out",    left);
+  static const char *const FRAME[] = { "data.frame", NULL };
+  mi_new_mieco(&f, out, KIND, NULL, y.kind == RDA && y.f.norm != NORM_NONE ? norm : NULL, FRAME);
+  return out;
+}
+
 const mi_fn_t FNS_VARPART[] = {
   { "varpart",              run_varpart,      ARGS_VARPART },
   { "varpart_hierarchical", run_hierarchical, ARGS_HIERARCHICAL },
   { "vif",                  run_vif,          ARGS_VIF },
+  { "forward_select",       run_forward,      ARGS_FORWARD },
   { NULL, NULL, NULL }
 };

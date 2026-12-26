@@ -1477,6 +1477,106 @@ in base R's; `conqur_tune()` without a feature in any band stops in `data.frame(
 4. **`conqur_tune()` with no feature in a band.** *An input error about `prevalence`.*
 
 
+## Family B10, as built
+
+2026-12-26: what the other families left, the embeddings of distances, and the functions that
+learn from a table. 33 functions, and the resampling of `alpha_power()`: 281 native ones. All of it is mieco's own R code, ported.
+
+| Functions | File | Native |
+|:--|:--|:--|
+| `dirmult_ttest()`, `dirmult_lm()` | `call_dirmult.c` | all of it |
+| `rademu()` | `call_rademu.c` | all of it |
+| `da_test()`, `alpha_test()`, `dist_test()`, `count_ord()`, `dist_ord()` | `call_wrappers.c` | every method but `alpha_gam` (mgcv's), `rpca` and `rpca_phylo` |
+| `alpha_power()`, `permanova_power()` | `call_power.c` | all of it, resampling too (not `alpha_gam`) |
+| `beta_div_rarefied()` | `call_curves.c` | all of it |
+| `forward_select()` | `call_varpart.c` | all of it |
+| `tsne()`, `umap()`, `largevis()`, `pacmap()`, `phate()`, `diffusion_map()`, `isomap()` | `call_embed.c` | all of it |
+| `lda()`, `plsda()`, `oplsda()`, `splsda()`, `splsda_tune()` | `call_discrim.c` | all of it |
+| `diablo()`, `diablo_tune()` | `call_diablo.c` | all of it |
+| `dmm()`, `enterotype()`, `valencia()` | `call_community.c` | all of it; `valencia()` without `centroids` only in R, whose data they are |
+| `sourcetracker()`, `feast()` | `call_source.c` | all of it |
+| `random_forest()` | `call_forest.c` | all of it |
+| `elastic_net()`, `coda_lasso()`, `coda_lasso_pairwise()` | `call_lasso.c` | all of it |
+
+What isn't native says so by its argument (`method`, `test`, `centroids`; `folds` as a data
+frame of text beside numbers that aren't whole). `predict()` stays R's.
+
+**The pieces**, for the next functions of this kind:
+
+| R | Core |
+|:--|:--|
+| `splsda_groups()`, `splsda_dummy()`, `splsda_classify()`, `splsda_error()`, `pls_vip()` | `learn.h`: `mi_learn_groups()`, `mi_dummy()`, `mi_classify()`, `mi_error_rate()`; `call_discrim.c` |
+| `default_folds()`, `rf_folds()`, the argument `folds` | `mi_default_folds()`, `mi_folds_new()`, `mi_tune_folds()` |
+| `splsda_triplets()`, `splsda_rows()`: a table of some of a table's samples | `mi_rows_table()`, `mi_rows_of()` |
+| `rf_pr_curve()`, `rf_roc_curve()`, their areas and tables | `mi_pr_curve()`, `mi_roc_curve()`, ... (`learn.h`) |
+| `match_da_test()` and its kin; a method run by name | `mi_match_row()`; `call_wrappers.c` |
+| `smacof_solve()`; `ord_result()` of more kinds | `mi_smacof()`; `mi_ord_end_as()` (`ord.h`) |
+| a list of tables: `mieco_step_tables()` | `mi_step_tables()`, and `counts` a list in `mi_samples_read()` |
+
+**In the frame:** the defaults `c(5, 10, 15)` (`MI_ARG_NUMBERS`) and another argument's value
+(`MI_ARG_OF`: `sink_depth = depth`); `mi_format_all()`, `format()` of several numbers at once.
+**In `split`:** `na_ok`'s variables are the function's own, `decide` of `dirmult_ttest()`, the
+reasons of `rademu()`, and the tables of source tracking and of forests. **In Python:** `diablo()` takes a dict of
+tables, or a list; an argument that is columns or a formula (`given`) is a formula when it has
+a tilde; `pairs` of `beta_div_rarefied()` can't be a function (its samples are those that rarefying keeps).
+
+**The recipe needed:**
+
+- *Step 2*: `mean()`, `colSums()`, `rowsum()`, `crossprod()` and `%*%` were in every one of these
+  functions. `core_group_means()` and `core_row_means()` (`R/core_stats.r`) stand for two more.
+  A power of two that R makes with `^` can be off by a bit (`tsne_scale()`).
+- *Step 4*: NaN decides which branch R takes: `max(m, NaN)` is NaN, `which(diff(s) != 0)` drops it,
+  `which.min()` has no answer. Random tables without empty or constant features never show it.
+- *Step 6*: `df$x <- v` moves `row.names` before `class`; `data.frame()`, `cbind()` and `rbind()` leave it last.
+- *Step 7*: `mi_result_node()` returns its argument itself where the result is the call's:
+  a node on the stack must be copied (`mi_node_copy()`).
+- *Step 9*: a digest of all of a result's numbers (`test_by_name()` in `test_core.c`; count, and a
+  weighted sum) checks a function with one line per call.
+
+**Changed in R** (NEWS.md): the sums and products above, whose last digits may differ; and faults:
+`random_forest()` of an ordered factor; `diablo_tune()` with a block of fewer features than components;
+the first `lambda` of `coda_lasso(standardize = TRUE)` with several constant features; samples of one name in
+`dmm()`, `enterotype()` and `valencia()`; whole numbers beyond R's integers; `forward_select()` with an
+object's missing metadata; the row name of `permanova_power()` of one size; `umap()` and `pacmap()` of huge distances.
+
+**What sizes memory has an upper bound**, checked before anything is allocated: `at_most()` (`R/validate.r`) and
+`mi_at_most()` (`frame_data.h`), 1,000,000 but for `n_lambdas` (10,000) and `sourcetracker()`'s passes (1e8); NEWS.md lists them.
+Of what is capped by the samples or the features (axes, neighbours, types) nothing needed one.
+
+**Where the two differ:** without `counts`, `da_test()` in R also warns of "restarting interrupted
+promise evaluation". An argument in `...` that a method lacks is an error of R's evaluator, which the core
+words itself. `pairs` as a formula, or beyond 2^31 - 1, warns in R. The words of `match.arg()` are R's.
+
+**Tested**: in both tiers, `test-native_wrappers.r`, `test-native_embed.r`, `test-native_learn.r`,
+`test-native_types.r` and `test-native_forest.r`, and more of `test-native_da_models.r`, `test-native_curves.r`,
+`test-native_varpart.r` and `test-native_power.r`: some thousands of chosen cases, and random calls: 600 each of `dirmult_ttest()`,
+`dirmult_lm()` and `rademu()`, 1,500 of `forward_select()`, 1,000 of `beta_div_rarefied()`, 500 of each embedding, and 2,000 of
+each of the 16 of the last six rows. None differs (one did: the class of an error that R marked as out of reach, fixed). `MIECO_NATIVE_CALLS` and `MIECO_NATIVE_FNS` set how many and of which.
+R 3.6.3 and 4.5.2 (in the C locale) too, with 100 random calls of each. `test_core` has 70 calls with R's numbers: Linux, with the
+sanitizers, Windows (Wine), Arm (QEMU). In Python, 52 fixtures.
+
+**Speed** (one thread, 60 samples, 100 features, ms; R's function, native): `diablo_tune()` 62, 6.0;
+`splsda_tune()` 31, 6.6; `rademu()` 3.2, 0.9; `da_test()` 4.6, 1.4; `forward_select()` 4.1, 1.3; `diablo()` 3.3, 1.2;
+`lda()`, `plsda()`, `oplsda()`, `splsda()` 1.2 to 1.5, 0.6 to 0.9; `valencia()` 2.2, 1.0; `sourcetracker()` 4.6, 2.9;
+`enterotype()` 7.0, 4.8; `random_forest()` of 100 trees 28, 24; `elastic_net()` 47, 43. The embeddings, `dmm()`, `feast()` and
+`coda_lasso()` are as they were: their time is the kernels'. None is slower.
+
+**Size:** 98,400 bytes of a compressed `src/core` without its tests (101,900 with them). The CRAN tarball with all
+families: 4,695,315 bytes, and 4,912,600 with `main`'s moxi files and plots.
+
+**Seen, not changed:** the validation tier's `test-feast.r` holds `feast()` and `sourcetracker()` within 0.05 of each other on
+one simulated table, where they are 0.09 apart since the random numbers' streams changed (`main` too); the command line reads `--given "~ a"` as a
+column's name.
+
+### Open decisions, each with a recommendation
+
+1. **VALENCIA's centroids in the core** (16 kB compressed, MIT), so that `valencia()` needs no `centroids` in
+   Python. *Not now*: Python's package can carry them as a file of its own, which costs CRAN's tarball nothing.
+2. **`alpha_gam()`** calls mgcv. *Leave it R's*: `alpha_test(test = "gam")` says so elsewhere.
+3. **`rpca()`, `rpca_phylo()`, `rpca_joint()` and `ctf()`** belong to no family yet. *Next*, together: their
+   kernels are in C, and `count_ord()` is then whole.
+
+
 ## R functions as calls of the native ones
 
 2026-12-26, on the owner's word, `alpha_lm()` and `backward_select()` first. The body of
@@ -1824,6 +1924,8 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
   `phylo_signal()`, niches, `simper()`, `indicator_species()`, the core microbiome, the neutral
   model, TITAN, species accumulation, Hill numbers and rarefaction curves: 209 native
   functions with B6's. See "Family B8, as built".
+- 2026-12-26: **family B10**: what the others left (`dirmult_ttest()`, `rademu()`, `da_test()`, `forward_select()`, ...),
+  the embeddings, and the learning functions, `lda()` to `random_forest()`: 281 native functions with the others. See "Family B10, as built".
 - 2026-12-25: **every alpha and beta metric and both wrappers are
   native**: 93 functions, in R and in Python (637 tests). With `clust`
   native too, nothing of the two families is left to R.

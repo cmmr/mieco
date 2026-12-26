@@ -355,7 +355,7 @@ dirmult_lm_fit <- function (
   if (!is.numeric(n_draws) || length(n_draws) != 1L || !is.finite(n_draws) ||
       n_draws < 1 || n_draws %% 1 != 0 || n_draws > .Machine$integer.max)
     stop_input('`n_draws` must be a single positive integer.', arg = 'n_draws')
-  n_draws <- as.integer(n_draws)
+  n_draws <- as.integer(at_most(n_draws, 'n_draws'))
 
   alpha <- env$alpha
   if (!is.numeric(alpha) || length(alpha) != 1L || is.na(alpha) || !(alpha > 0 && alpha < 1))
@@ -490,7 +490,7 @@ dirmult_lm_fit <- function (
 
   hc <- match(se_type, c('classical', 'hc0', 'hc3')) - 1L
   if (hc == 2L) {
-    h <- stats::hat(dX, intercept = FALSE)
+    h <- core_row_sums(la_qr_q(la_qr(dX))^2)
     if (any(1 - h <= 1e-10))
       warning(
         'A sample has leverage 1 (such as the only sample of a group), so ',

@@ -47,7 +47,7 @@ ids <- METRICS$id[METRICS$div %in% 'alpha']
 random_rare <- function (fn) {
   n    <- pick(c(1:4, 5:12)); p <- pick(c(1:3, 4:20))
   tips <- c(paste0('t', seq_len(p)), if (p < 2L || maybe(0.5)) c('x1', 'x2'))
-  args <- list(fn, counts = eco_table(n, p), metric = pick(ids, if (fn == 'rarefaction_curve') pick(1:3) else 1L), times = pick(1:5))
+  args <- list(fn, counts = eco_table(n, p), metric = pick(if (fn == 'beta_div_rarefied') METRICS$id[METRICS$div %in% 'beta'] else ids, if (fn == 'rarefaction_curve') pick(1:3) else 1L), times = pick(1:5))
   if (maybe(0.97)) args$tree <- read_tree(eco_newick(tips))
   if (maybe(0.5))  args$average <- pick(c('mean', 'median'))
   if (maybe(0.5))  args$seed    <- pick(c(1L, 5, -2, 2147483645))
@@ -57,9 +57,18 @@ random_rare <- function (fn) {
   if (maybe(0.3))  args$digits  <- pick(1:6)
   if (maybe(0.3))  args$bias_corrected <- FALSE
   if (maybe(0.2))  args$cpus    <- 2L
-  if (fn == 'alpha_div_rarefied') {
+  if (fn != 'rarefaction_curve') {
     if (maybe(0.5)) args$depth <- pick(c(1, 3, 10L, 40))
     if (maybe(0.5)) args$sd    <- TRUE
+    if (fn == 'beta_div_rarefied') {
+      args[c('q', 'theta', 'cutoff', 'digits', 'bias_corrected')] <- NULL
+      if (maybe(0.7)) args$average <- pick(c('median', 'medoid'))
+      if (maybe(0.2)) args$norm    <- pick(c('percent', 'clr', 'log', 'binary'))
+      if (maybe(0.2)) args$pairs   <- pick(1:6, pick(1:4))
+      if (maybe(0.3)) args$clust   <- pick(c('average', 'ward.D2', 'pcoa', 'none'))
+      if (maybe(0.2)) args$power   <- pick(c(1, 3))
+      if (maybe(0.2)) args$alpha   <- pick(c(0, 1))
+    }
     return (eco_form(args))
   }
   args$n_depths <- pick(2:9)
@@ -69,4 +78,4 @@ random_rare <- function (fn) {
   if (maybe(0.2)) { data <- eco_data(n, rownames(args$counts)); args$split <- one(list('s', 'h', data$s)); args$data <- data }
   eco_form(args)
 }
-eco_random(c(rarefaction_curve = 5L, alpha_div_rarefied = 5L), random_rare)
+eco_random(c(rarefaction_curve = 5L, alpha_div_rarefied = 5L, beta_div_rarefied = 10L), random_rare)

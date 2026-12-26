@@ -6,6 +6,7 @@
 // R code (MIT, the owner's), whose functions are named at each part:
 // R/design.r, R/alpha_tests.r, R/pairwise.r.
 
+#include "eco.h"
 #include "frame_data.h"
 #include "call.h"
 
@@ -247,6 +248,7 @@ int mi_samples_read (const mi_frame_t *f, const mi_node *x, const char *name, in
   // Several matrices of distances, or tables, of the first one's samples.
   if (plain && x->n && (is_dm || is_counts) && !mi_node_inherits(x, "dist") && !mi_node_inherits(x, "simple_triplet_matrix") &&
       !mi_node_inherits(x, "dgCMatrix") && !mi_node_inherits(x, "dgTMatrix") && !mi_node_inherits(x, "dgeMatrix")) {
+    if (is_counts && !margin) return 0;   // (`margin` by table)
     s->kind = MI_S_LIST;
     s->els  = (mi_samples_t *) mi_alloc(x->n, sizeof(mi_samples_t));
     for (size_t k = 0; k < x->n; k++) if (!mi_samples_read(f, x->v.list[k], is_dm ? "dm" : "x", is_dm ? 0 : margin, &s->els[k])) return 0;
@@ -601,6 +603,11 @@ void mi_test_groups (const mi_frame_t *f, const char *const *labels, int n, cons
 //======================================================
 // sample_scan(): what the call uses of its samples.
 //======================================================
+int mi_at_most (double v, const char *arg, int most) {
+  if (v > most) mi_input_error(arg, NULL, "`%s` must be at most %s.", arg, mi_big_number(most));
+  return (int) v;
+}
+
 void mi_frame_replace (mi_frame_t *f, const char *name, const mi_node *value) {
   for (int a = 0; a < f->n_args; a++) if (strcmp(f->table[a].name, name) == 0) f->value[a] = value;
 }

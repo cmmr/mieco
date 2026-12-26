@@ -360,7 +360,7 @@ diffusion_map <- function (
     eig  <- eig[keep]
 
     points <- res$vectors[, keep, drop = FALSE]
-    points <- ord_flip(sweep(points, 2L, eig ^ t, `*`))
+    points <- ord_flip(sweep(points, 2L, core_prob('pow', list(eig, t)), `*`))
   }
 
   names(membership) <- labels

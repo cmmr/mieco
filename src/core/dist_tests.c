@@ -531,9 +531,11 @@ mi_node *dt_default_columns (mi_frame_t *f, const mi_node *cols, mi_node **left_
   mi_data_t        data;
   mi_formula_err_t err;
   int             *rows, p = (int) cols->n;
-  const char      *in = mi_frame_value(f, "dm") ? "dm" : "counts";
+  const char      *in = mi_frame_value(f, "dm") ? "dm" : mi_frame_value(f, "counts") ? "counts" : "x";
+  double           margin = 0;
   *left_out = NULL;
-  if (!p || !mi_samples_read(f, mi_frame_value(f, in), in, 0, &s) || mi_data_read(mi_frame_value(f, "data"), &data, &err) ||
+  if (*in == 'x' && (!mi_one_number(mi_frame_value(f, "margin"), &margin) || (margin != 1 && margin != 2) || !mi_frame_value(f, "x"))) return (mi_node *) cols;
+  if (!p || !mi_samples_read(f, mi_frame_value(f, in), in, (int) margin, &s) || mi_data_read(mi_frame_value(f, "data"), &data, &err) ||
       mi_match_rows(s.labels, s.n, data.rows, data.n, "`dm`", "`data`", "row", &rows, &err)) return (mi_node *) cols;
   const mi_node **x = (const mi_node **) mi_alloc((size_t) p + 1, sizeof(mi_node *));
   for (int j = 0; j < p; j++) x[j] = mi_data_column(data.node, cols->v.s[j]);

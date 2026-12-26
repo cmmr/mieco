@@ -16,6 +16,7 @@
 // argument `name` must be. mi_draws_arg(): assembly_n_draws().
 double mi_num_arg(const mi_frame_t *f, const char *name, int whole, double lo, double hi, const char *what);
 int    mi_draws_arg(const mi_frame_t *f, int min);
+mi_node *mi_kept_number(const mi_frame_t *f, const char *name);   // as.vector() of the argument, a number
 
 // The argument `name` as it was given, for an attribute.
 mi_node *mi_arg_node(const mi_frame_t *f, const char *name);

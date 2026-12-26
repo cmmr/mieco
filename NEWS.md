@@ -4674,3 +4674,34 @@
   an error that says so.
 * `rarefaction_curve(average = "median")`: `sd` is found as it is for the mean, within
   1e-13 of what it was.
+
+* `forward_select()` leaves out the samples with a missing value in the metadata when
+  `x` is an rbiom, phyloseq, SummarizedExperiment or moxi object, as it did of a
+  matrix; `max_vars = Inf` is refused in mieco's words. `permanova_power()` of one size
+  no longer names its row by the first group. `umap()` and `pacmap()` of distances whose
+  squares are too large for PCoA start from random coordinates, as of other distances
+  without enough axes, and no longer stop with "missing value where TRUE/FALSE needed".
+  The sums, means and small matrix products of `forward_select()`, `permanova_power()`,
+  `beta_div_rarefied()`, `dirmult_lm()`, `rademu()` and `phate()` are the core's, so
+  that every binding gives the same numbers: their last digits may differ from before.
+
+* `random_forest()` of an ordered factor gives its performance, where it warned of
+  incompatible methods and then stopped or gave missing values. `diablo_tune()` with
+  `prediction = "centroids"`, and its `performance`, count a sample without scores (a
+  block of fewer features than components) as an error, where the call stopped with
+  "replacement has length zero". `coda_lasso(standardize = TRUE)` starts its path at the
+  smallest `lambda` that selects nothing also when several features are constant, where
+  it started at 1. `dmm()`, `enterotype()` and `valencia()` refuse samples of one name in
+  mieco's words. Whole-number arguments of these functions, of `splsda()` and of its kin
+  that are beyond R's integers are taken as the largest one, or refused, where they
+  became missing values. Dates as `folds` work in R 3.6 too. `max_samples` of `random_forest()` can't be more than 2^31 - 1.
+  Numbers that size memory have an upper bound, checked before anything is allocated:
+  1,000,000 for `n_trees`, `n_draws` of `dirmult_ttest()` and `dirmult_lm()`, `times` of
+  `beta_div_rarefied()`, `alpha_div_rarefied()` and `rarefaction_curve()`, `n_starts` of `dmm()`,
+  `n_repeats` and `n_axes` of `splsda_tune()` and `diablo_tune()`, and `n_axes` of `tsne()`,
+  `umap()`, `largevis()` and `pacmap()`; 10,000 for `n_lambdas`; 1,000,000 combinations of
+  numbers in `diablo_tune()`; and 1e8 passes, and 5e8 numbers drawn, of `sourcetracker()`.
+  The sums, means and small matrix products of `lda()`, `plsda()`, `oplsda()`,
+  `splsda()`, `diablo()`, `dmm()`, `enterotype()`, `valencia()`, `sourcetracker()`,
+  `random_forest()`, `elastic_net()`, `coda_lasso()` and `coda_lasso_pairwise()` are the
+  core's: their last digits may differ from before.
