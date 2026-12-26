@@ -80,6 +80,11 @@ def run(fn, args):
     if turned and done[0] in (ERROR, INPUT_ERROR):
         # Its words may be of rows and columns: those of the caller's table.
         done = run_core(fn, convert(fn, args, specs, turn=False)[0])
+    return outcome(fn, done)
+
+
+def outcome(fn, done):
+    """What a call gave, or its error; and what it said, as warnings and to the logger."""
     status, value, message, arg, sample, said, fields, kind = done
 
     for is_message, text, cls, samples, more in said:
@@ -103,6 +108,11 @@ def run(fn, args):
 
     out = Node("null") if value is None else unpack(value)
     return Result(out, {"fn": fn})
+
+
+def ask(fn, **args):
+    """One of the core's own functions for bindings (their names begin with a dot), as a node."""
+    return outcome(fn, run_core(fn, {name: _convert.argument(name, value) for name, value in args.items() if value is not None})).node
 
 
 def run_core(fn, nodes):
@@ -201,6 +211,9 @@ def pairs_from(function, counts, margin):
     """
     n = 0
     if counts is not None and counts.type != "null":
+        if counts.type == "dataset":
+            shape = ask(".dataset_parts", x=counts)
+            counts, margin = shape.get("counts"), 3 - int(shape.get("margin").values[0])
         dim = counts.dim or (counts.get("Dim").values.tolist() if "dgCMatrix" in counts.classes else None)
         own = counts.attrs.get(".margin")
         margin = int(own.values[0]) if own is not None else margin

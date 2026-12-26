@@ -206,6 +206,10 @@ static SEXP from_node (const mi_node *node) {
   
   switch (node->type) {
     case MI_T_NULL: return R_NilValue;
+    case MI_T_DATASET: // # nocov start: of other bindings (core/mieco_api.h, "Datasets")
+      mieco_dataset_free((mi_dataset_t *) node->v.any);
+      error("mieco's R package holds no datasets of its core's.");
+                       // # nocov end
     case MI_T_LOGICAL:
       x = PROTECT(allocVector(LGLSXP, n));
       if (n) memcpy(LOGICAL(x), node->v.i, node->n * sizeof(int));

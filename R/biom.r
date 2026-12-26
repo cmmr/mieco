@@ -107,15 +107,15 @@ read_biom <- function (file, sparse = FALSE) {
 #' @export
 write_biom <- function (counts, file, data = NULL, taxonomy = NULL, format = c('json', 'table'), margin = 1L) {
 
+  given <- counts
+  validate_counts()
+  validate_margin()
   if (!is.character(file) || length(file) != 1L || is.na(file) || !nzchar(file))
     stop_input('`file` must be the name of a file.', arg = 'file')
   if (missing(format)) format <- 'json'
   if (!is.character(format) || length(format) != 1L || !format %in% c('json', 'table'))
     stop_input('`format` must be "json" or "table".', arg = 'format')
 
-  given <- counts
-  validate_counts()
-  validate_margin()
   if (is.null(taxonomy)) {
     if (inherits(given, OBJECTS)) taxonomy <- native_taxonomy(given)
     if (identical(taxonomy, NA)) taxonomy <- NULL

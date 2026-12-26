@@ -22,6 +22,7 @@ enum { MI_MOXI_COUNTS = 1, MI_MOXI_DATA = 2, MI_MOXI_TREE = 4, MI_MOXI_TAXONOMY 
 typedef struct {
   const char *matrix;     // The matrix's name.
   int         margin;     // Where its samples are: 1 (rows) or 2 (columns).
+  mi_node    *samples, *features;   // Their names, in the matrix.
   mi_node    *counts;     // A matrix as it is stored, with names, and `margin`
                           // as its attribute `.margin`.
   mi_node    *data;       // A data frame (frame_data.h), a row per sample of the
@@ -55,6 +56,11 @@ moxi_file *mi_moxi_biom(const char *text, size_t n, const mi_source_t *src);
 // that is no table with samples on one side alone.
 void mi_moxi_parts(moxi_file *f, const char *matrix, int want, const mi_source_t *src, mi_moxi_t *out);
 
+// The values of an array of a file, whatever holds it, as a node of the type `type`:
+// numbers with their bits as they are, the codes of an enum as those of a factor,
+// references as the names that they stand for. NULL when it is of another kind.
+mi_node *mi_moxi_values(moxi_file *f, uint32_t array, int type);
+
 // Files and writers that are closed when the call ends, however it does (call.c,
 // mi_call_reset()), and the memory that moxi's library takes for them: it is freed
 // then, too. The files above are of these.
@@ -62,5 +68,11 @@ moxi_allocator mi_moxi_memory(void);
 moxi_file     *mi_moxi_keep(moxi_file *f);
 moxi_writer   *mi_moxi_keep_writer(moxi_writer *w);
 void           mi_moxi_let_go(void);
+
+// What outlives the call: after mi_moxi_lasting(1), mi_moxi_memory() is malloc()'s,
+// until the call ends or mi_moxi_lasting(0); and mi_moxi_take() gives a file that is
+// kept to the caller, who closes it.
+void       mi_moxi_lasting(int on);
+moxi_file *mi_moxi_take(moxi_file *f);
 
 #endif

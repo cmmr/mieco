@@ -34,8 +34,9 @@ typedef struct kept {
   moxi_writer *w;
 } kept_t;
 
-static block_t *blocks = NULL;
-static kept_t  *kept   = NULL;
+static block_t *blocks  = NULL;
+static kept_t  *kept    = NULL;
+static int      lasting = 0;
 
 static void *lib_alloc (void *ctx, size_t size) {
   (void) ctx;
@@ -59,9 +60,11 @@ static void lib_release (void *ctx, void *ptr) {
 }
 
 moxi_allocator mi_moxi_memory (void) {
-  moxi_allocator al = { lib_alloc, lib_release, NULL };
-  return al;
+  moxi_allocator al = { lib_alloc, lib_release, NULL }, plain = { NULL, NULL, NULL };
+  return lasting ? plain : al;
 }
+
+void mi_moxi_lasting (int on) { lasting = on; }
 
 static void keep (moxi_file *f, moxi_writer *w) {
   kept_t *k = (kept_t *) malloc(sizeof(kept_t));
@@ -79,7 +82,13 @@ static void keep (moxi_file *f, moxi_writer *w) {
 moxi_file   *mi_moxi_keep        (moxi_file *f)   { keep(f, NULL); return f; }
 moxi_writer *mi_moxi_keep_writer (moxi_writer *w) { keep(NULL, w); return w; }
 
+moxi_file *mi_moxi_take (moxi_file *f) {
+  for (kept_t *k = kept; k; k = k->next) if (k->f == f) k->f = NULL;
+  return f;
+}
+
 void mi_moxi_let_go (void) {
+  lasting = 0;
   while (kept) {
     kept_t *k = kept;
     kept = k->next;
@@ -238,6 +247,36 @@ static mi_node *read_array (const reader_t *r, uint32_t number) {
   else x = narrow(numbers(r, &a, storage(a.type)), a.type);
 
   moxi_free_array(r->f, &a);
+  return x;
+}
+
+
+mi_node *mi_moxi_values (moxi_file *f, uint32_t array, int type) {
+  moxi_array_info info;
+  moxi_array      a;
+  mi_source_t     src = { NULL, "", "" };
+  reader_t        r;
+  memset(&r, 0, sizeof r);
+  r.f   = f;
+  r.src = &src;
+  if (moxi_get_array(f, array, &info) != MOXI_OK || info.type == MOXI_LIST || info.length > INT_MAX) return NULL;
+  if (type == MI_T_STRING) return info.type == MOXI_STRING || info.logical == MOXI_L_REF ? read_array(&r, array) : NULL;
+  if (info.type == MOXI_STRING || info.logical == MOXI_L_REF || info.logical == MOXI_L_DATETIME) return NULL;
+  if (type == MI_T_DOUBLE) {
+    if (info.type != MOXI_FLOAT64 && info.logical != MOXI_L_DATE) return NULL;
+    ok(&r, moxi_read_array(f, array, &a));
+    mi_node *x = info.logical == MOXI_L_DATE ? numbers(&r, &a, MI_T_DOUBLE) : mi_node_new(NULL, MI_T_DOUBLE, (size_t) info.length);
+    if (info.logical != MOXI_L_DATE)
+      for (size_t k = 0; k < x->n; k++) x->v.d[k] = MOXI_IS_VALID(&a, k) ? ((const double *) a.data)[k] : MI_NA_REAL;
+    moxi_free_array(f, &a);
+    return x;
+  }
+  if (info.type >= MOXI_FLOAT32 || (type == MI_T_LOGICAL) != (info.type == MOXI_BOOL)) return NULL;
+  ok(&r, moxi_read_array(f, array, &a));
+  mi_node *x = numbers(&r, &a, MI_T_INTEGER);
+  if (info.logical == MOXI_L_ENUM) for (size_t k = 0; k < x->n; k++) if (x->v.i[k] != MI_NA_INT) x->v.i[k]++;
+  moxi_free_array(f, &a);
+  x->type = type;
   return x;
 }
 
@@ -716,6 +755,8 @@ void mi_moxi_parts (moxi_file *f, const char *matrix, int want, const mi_source_
   }
 
   int side = out->margin - 1;
+  out->samples  = mi_node_wrap(NULL, MI_T_STRING, r.ids[side],     (size_t) r.n[side]);
+  out->features = mi_node_wrap(NULL, MI_T_STRING, r.ids[1 - side], (size_t) r.n[1 - side]);
   if (want & MI_MOXI_COUNTS)   out->counts   = read_counts(&r, out->margin);
   if (want & MI_MOXI_DATA)     out->data     = read_data(&r, out->matrix, side);
   if (want & MI_MOXI_TREE)     out->tree     = read_tree_of(&r, 1 - side, &out->more_trees);

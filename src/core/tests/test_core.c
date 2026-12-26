@@ -2554,6 +2554,95 @@ static void test_biom (void) {
 
 
 //======================================================
+// Datasets (dataset.c): a call with one gives what the
+// pieces give, from any thread, and after the file is
+// gone.
+//======================================================
+static mi_node *text_node (mi_pool *pool, const char *const *s, size_t n) {
+  mi_node *x = mi_node_new(pool, MI_T_STRING, n);
+  for (size_t k = 0; k < n; k++) x->v.s[k] = mi_pool_string(pool, s[k]);
+  return x;
+}
+
+static void test_datasets (void) {
+
+  static const char *const S[] = { "S1", "S2", "S3", "S4" }, *const F[] = { "F1", "F2", "F3" }, *const G[] = { "a", "b", "a", "b" };
+  static const double      X[] = { 5, 0, 2, 1, 1, 7, 0, 3, 0.5, 2, 4, 0 };
+  static const char        TREE[] = "((F1:1,F2:2):0.5,F3:1.5);";
+  mi_pool *pool = mi_pool_new();
+  mi_node *x = mi_node_new(pool, MI_T_DOUBLE, 12), *dim = mi_node_new(pool, MI_T_INTEGER, 2), *dn = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node *data = mi_node_new(pool, MI_T_LIST, 1), *args = mi_node_new(pool, MI_T_LIST, 3), *tree = NULL, *ds = NULL, *a = NULL, *b = NULL;
+  memcpy(x->v.d, X, sizeof X);
+  dim->v.i[0] = 4;
+  dim->v.i[1] = 3;
+  dn->v.list[0] = text_node(pool, S, 4);
+  dn->v.list[1] = text_node(pool, F, 3);
+  mi_node_set_attr(pool, x, "dim", dim);
+  mi_node_set_attr(pool, x, "dimnames", dn);
+  mi_node_set(pool, data, 0, "g", text_node(pool, G, 4));
+  mi_node_set_attr(pool, data, "row.names", dn->v.list[0]);
+  mi_node_set_attr(pool, data, "class", mi_node_string(pool, "data.frame"));
+  mi_node *nwk = mi_node_new(pool, MI_T_LIST, 1);
+  mi_node_set(pool, nwk, 0, "newick", mi_node_string(pool, TREE));
+  CHECK(mieco_call("read_tree", nwk, pool, &tree) == MIECO_OK);
+
+  mi_node_set(pool, args, 0, "counts", x);
+  mi_node_set(pool, args, 1, "data",   data);
+  mi_node_set(pool, args, 2, "tree",   tree);
+  CHECK(mieco_call(".dataset", args, pool, &ds) == MIECO_OK && ds && ds->type == MI_T_DATASET);
+  if (!ds) { mi_pool_free(pool); return; }
+
+  // From objects, and from the file that they make, which is then removed.
+  mi_node *keep = mi_node_new(pool, MI_T_LIST, 4), *file = mi_node_new(pool, MI_T_LIST, 1), *two = NULL;
+  mi_node_set(pool, keep, 0, "x",    ds);
+  mi_node_set(pool, keep, 1, "to",   mi_node_string(pool, "moxi"));
+  mi_node_set(pool, keep, 2, "out",  mi_node_string(pool, "test_core.moxi"));
+  mi_node_set(pool, keep, 3, "date", mi_node_double(pool, 0));
+  CHECK(mieco_call(".convert", keep, pool, &a) == MIECO_OK);
+  mi_node_set(pool, file, 0, "file", mi_node_string(pool, "test_core.moxi"));
+  CHECK(mieco_call(".dataset", file, pool, &two) == MIECO_OK && two);
+  remove("test_core.moxi");
+
+  static const char *const FNS[] = { "shannon", "bray", "faith", "normalize" };
+  for (int k = 0; k < 4 && two; k++) {
+    mi_node *plain = mi_node_new(pool, MI_T_LIST, k >= 2 ? 2 : 1), *norm = mi_node_string(pool, "percent");
+    mi_node_set(pool, plain, 0, "counts", x);
+    if (k >= 2) mi_node_set(pool, plain, 1, k == 2 ? "tree" : "norm", k == 2 ? tree : norm);
+    CHECK(mieco_call(FNS[k], plain, pool, &a) == MIECO_OK);
+    for (int j = 0; j < 2; j++) {
+      mi_node *held = mi_node_new(pool, MI_T_LIST, k == 3 ? 2 : 1);
+      mi_node_set(pool, held, 0, "counts", j ? two : ds);
+      if (k == 3) mi_node_set(pool, held, 1, "norm", norm);
+      CHECK(mieco_call(FNS[k], held, pool, &b) == MIECO_OK && b->n == a->n && b->type == a->type);
+      if (b && b->n == a->n) for (size_t i = 0; i < a->n; i++) CHECK(fabs(a->v.d[i] - b->v.d[i]) <= 1e-15 * fabs(a->v.d[i]));
+      CHECK(k != 3 || mi_node_identical(mi_node_attr(a, "dimnames"), mi_node_attr(b, "dimnames")));
+    }
+  }
+
+  // Its metadata, found by the name of a column; and no tree.
+  mi_node *test = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node_set(pool, test, 0, "counts", ds);
+  mi_node_set(pool, test, 1, "groups", mi_node_string(pool, "g"));
+  CHECK(mieco_call("da_wilcoxon", test, pool, &a) == MIECO_OK && a && a->n);
+  mi_node_set(pool, test, 1, "groups", mi_node_string(pool, "h"));
+  CHECK(mieco_call("da_wilcoxon", test, pool, &a) == MIECO_INPUT_ERROR);
+  mi_node *bare = mi_node_new(pool, MI_T_LIST, 1), *none = NULL;
+  mi_node_set(pool, bare, 0, "counts", x);
+  CHECK(mieco_call(".dataset", bare, pool, &none) == MIECO_OK);
+  mi_node *held = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node_set(pool, held, 0, "counts", x);
+  mi_node_set(pool, held, 1, "tree",   none);
+  CHECK(mieco_call("faith", held, pool, &a) == MIECO_INPUT_ERROR && strstr(mieco_error(), "has no tree"));
+
+  if (none) mieco_dataset_free((mi_dataset_t *) none->v.any);
+  if (two)  mieco_dataset_free((mi_dataset_t *) two->v.any);
+  mieco_dataset_free((mi_dataset_t *) ds->v.any);
+  mieco_dataset_free(NULL);
+  mi_pool_free(pool);
+}
+
+
+//======================================================
 // Functions of sample metadata by name (frame_data.h,
 // frame_split.c, call_alpha_tests.c), against R's
 // results: data frames, factors, the rule for missing
@@ -3799,6 +3888,7 @@ int main (void) {
   test_text();
   test_files();
   test_biom();
+  test_datasets();
   test_frame();
   test_features();
   test_models();

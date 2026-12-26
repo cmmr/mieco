@@ -466,6 +466,16 @@ static int are_counts (const mi_node *x) {
   return 1;
 }
 
+void mi_moxi_add_data (moxi_writer *w, uint32_t axis, const mi_node *data, const mi_node *ids) {
+  add_data(w, axis, data, ids->v.s, (int) ids->n);
+}
+
+void mi_moxi_add_tree (moxi_writer *w, uint32_t axis, const mi_node *tree, const mi_node *ids) {
+  phylo_t p = phylo_of(tree);
+  int    *tip;
+  if (p.edge && !mi_match_names(p.tips, p.T, ids->v.s, (int) ids->n, &tip)) add_tree(w, axis, &p, tip, (int) ids->n);
+}
+
 void mi_moxi_add_study (moxi_writer *w, const mi_study_t *s, mi_study_at_t *at) {
 
   at->samples = at->features = at->matrix = MOXI_NONE;
@@ -484,6 +494,7 @@ void mi_moxi_add_study (moxi_writer *w, const mi_study_t *s, mi_study_at_t *at) 
   }
   else if (s->data) {
     const mi_node *rows = mi_node_attr(s->data, "row.names");
+    if (s->samples) rows = s->samples;
     n   = rows ? (int) rows->n : 0;
     ids = names_or_numbers(rows && rows->type == MI_T_STRING ? rows : NULL, n);
   }

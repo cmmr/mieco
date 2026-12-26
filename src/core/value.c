@@ -226,6 +226,7 @@ mi_node *mi_node_copy (mi_pool *pool, const mi_node *node) {
   if (!out) return NULL;
   switch (node->type) {
     case MI_T_NULL: break;
+    case MI_T_DATASET: out->v.any = node->v.any; break;   // The same one.
     case MI_T_LIST:
       for (size_t k = 0; k < node->n; k++) {
         out->v.list[k] = mi_node_copy(pool, node->v.list[k]);
@@ -255,6 +256,7 @@ int mi_node_identical (const mi_node *a, const mi_node *b) {
   if (a->type != b->type || a->n != b->n || a->n_attr != b->n_attr) return 0;
   switch (a->type) {
     case MI_T_NULL: break;
+    case MI_T_DATASET: if (a->v.any != b->v.any) return 0; break;
     case MI_T_LIST:
       for (size_t k = 0; k < a->n; k++)
         if (!mi_node_identical(a->v.list[k], b->v.list[k])) return 0;

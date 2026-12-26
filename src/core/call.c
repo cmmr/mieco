@@ -8,7 +8,7 @@
 #include "mieco_core.h"
 #include "mieco_api.h"
 #include "call.h"
-#include "moxi_read.h"   // mi_moxi_let_go()
+#include "dataset.h"
 #include "version.h"
 
 
@@ -202,7 +202,7 @@ mi_node *mi_call (const char *fn, const mi_node *args, mi_pool *pool) {
   if (mi_call_depth == 0) result_pool = pool;
   mi_call_depth++;
 
-  mi_node *res = e->run(args);
+  mi_node *res = e->run(mi_dataset_args(fn, e->args, args));
 
   mi_call_depth--;
   if (mi_call_depth == 0) result_pool = outer;

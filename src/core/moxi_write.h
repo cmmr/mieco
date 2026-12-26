@@ -22,6 +22,8 @@ typedef struct {
                              // the samples when it has none.
   const mi_node *taxonomy;   // Text: features by ranks, with row names or in order.
   const mi_node *tree;       // Of class "phylo".
+  const mi_node *samples;    // Without counts: their names, when they are not those of
+                             // the rows of `data`.
 } mi_study_t;
 
 // The study `s` as a dataset, and its matrix. With a file `f`, what `s` gives takes the
@@ -41,6 +43,11 @@ typedef struct {
 // name, say. Axes are named "sample" and "feature"; the tree "phylogeny", and the
 // classification "taxonomy".
 void mi_moxi_add_study(moxi_writer *w, const mi_study_t *s, mi_study_at_t *at);
+
+// The columns of a data frame as fields of an axis whose entries have the names `ids`;
+// and a tree over one. As above, but the tips must all be entries, or there is no tree.
+void mi_moxi_add_data(moxi_writer *w, uint32_t axis, const mi_node *data, const mi_node *ids);
+void mi_moxi_add_tree(moxi_writer *w, uint32_t axis, const mi_node *tree, const mi_node *ids);
 
 // A writer of a dataset in memory, and the dataset that it makes, both kept
 // until the call ends (mi_moxi_keep()).

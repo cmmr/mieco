@@ -250,6 +250,7 @@ OBJECTS = \
   core/ctf.o \
   core/da_model.o \
   core/da_tests.o \
+  core/dataset.o \
   core/dbmem.o \
   core/dbrda.o \
   core/dca.o \

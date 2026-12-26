@@ -3,6 +3,8 @@
 
 """What a function returns."""
 
+import os
+
 import numpy as np
 
 from ._node import Node, is_factor, is_frame, labels, plain
@@ -245,6 +247,119 @@ class Result:
         if others:
             info.append("attrs: " + ", ".join(others))
         return "\n  ".join([f"<{head}>", *info])
+
+
+class Dataset:
+    """A study: a count table, with what is known of its samples and features.
+
+    From :func:`mieco.read_moxi` or :func:`mieco.read_biom`, or made of objects:
+    ``counts``, any table that mieco's functions take, with its samples in rows
+    (``margin=2``: in columns); ``data``, a DataFrame (or a dict of columns) with a row per
+    sample; ``taxonomy``, a DataFrame with a row per feature and a column per rank;
+    and ``tree``, Newick text, the path of such a file, or a result that is a tree.
+
+    It is given to mieco's functions as ``counts``, as ``data`` and as ``tree``, and is
+    then read where it lies: nothing is converted from call to call. With a dataset as
+    ``counts``, its metadata need not be given when another argument names a column of it:
+    ``mieco.da_wilcoxon(study, groups="site")``. It never changes.
+    """
+
+    __slots__ = ("node", "_parts")
+
+    def __init__(self, counts=None, data=None, taxonomy=None, tree=None, matrix="counts", margin=1, _node=None):
+        from . import _dataset
+
+        self.node = _node if _node is not None else _dataset.make(counts, data, taxonomy, tree, matrix, margin)
+        self._parts = None
+
+    def _part(self, name):
+        if self._parts is None:
+            from . import _dataset
+
+            self._parts = _dataset.parts(self)
+        return self._parts.get(name)
+
+    @property
+    def matrix(self):
+        """The name of the matrix of counts."""
+        return self._part("matrix").values[0]
+
+    @property
+    def samples(self):
+        """The names of the samples."""
+        return list(self._part("samples").values)
+
+    @property
+    def features(self):
+        """The names of the features that have counts."""
+        return list(self._part("features").values)
+
+    @property
+    def counts(self):
+        """The counts as an array, the samples in rows; of a dataset read with ``sparse=True``, a SciPy csr array."""
+        node, turn = self._part("counts"), int(self._part("margin").values[0]) == 1
+        if node.type == "list":
+            from scipy.sparse import csc_array, csr_array
+
+            arrays = (node.get("x").values, node.get("i").values, node.get("p").values)
+            rows, cols = (int(k) for k in node.get("Dim").values)
+            return csr_array(arrays, shape=(cols, rows)) if turn else csc_array(arrays, shape=(rows, cols))
+        values = plain(Node(node.type, node.values, {"dim": node.attrs["dim"]}), scalars=False)
+        return values.T if turn else values
+
+    @property
+    def data(self):
+        """The metadata of the samples: a DataFrame (without pandas a dict of columns), or None."""
+        return self._view("data")
+
+    @property
+    def taxonomy(self):
+        """The taxonomy of the features, a DataFrame with a column per rank (without pandas an array), or None."""
+        node = self._part("taxonomy")
+        if node.type == "null":
+            return None
+        values, (rows, cols) = plain(node, scalars=False), node.dimnames
+        try:
+            import pandas as pd
+        except ImportError:
+            return values
+        return pd.DataFrame(values, index=rows, columns=cols)
+
+    @property
+    def tree(self):
+        """The tree of the features, a :class:`mieco.Result`, or None."""
+        node = self._part("tree")
+        return None if node.type == "null" else Result(node)
+
+    def _view(self, name):
+        node = self._part(name)
+        return None if node.type == "null" else Result(node).values
+
+    def save(self, path, format=None):
+        """Write it: ``format`` is ``"moxi"``, ``"json"`` (a BIOM table) or ``"table"`` (BIOM's text).
+
+        By default the name says it: ``.biom`` and ``.json``, ``.tsv`` and ``.txt``, else a
+        moxi file. Of a dataset that was read from a moxi file, all that the file has is written.
+        """
+        from . import _dataset
+
+        if format is None:
+            name = os.fsdecode(path)
+            name = name[:-3] if name.endswith(".gz") else name
+            format = "json" if name.endswith((".biom", ".json")) else "table" if name.endswith((".tsv", ".txt")) else "moxi"
+        if format != "moxi" and format not in ("json", "table"):
+            raise ValueError(f'`format` must be "moxi", "json" or "table", not {format!r}.')
+        _dataset.save(self, path, format)
+
+    def __repr__(self):
+        ranks = self._part("taxonomy").dimnames
+        data = self._part("data").names
+        lines = [f"<mieco.Dataset: {self.matrix}, {len(self.samples)} samples by {len(self.features)} features"]
+        lines += [f"samples{preview(self.samples)}", f"features{preview(self.features)}"]
+        lines += [f"data{preview(data)}"] if data else []
+        lines += [f"taxonomy{preview(ranks[1])}"] if ranks else []
+        lines += ["tree"] if self._part("tree").type != "null" else []
+        return "\n  ".join(lines) + ">"
 
 
 def preview(names, n=6):

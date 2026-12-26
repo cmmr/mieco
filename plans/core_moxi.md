@@ -1,6 +1,6 @@
 # moxi in the core: BIOM, a study as a dataset, and results as files
 
-**Status:** stages 1 and 2 built (2026-12-26); 3 and 4 designed below. Part of
+**Status:** stages 1 to 3 built (2026-12-26); 4 designed below. Part of
 [core_library.md](core_library.md); [cli.md](cli.md) is the contract of the
 command line, and moxi's own `spec/moxi-format.md` (section 15.6, "Results") and
 `docs/design.md` (sections 18 to 23) are what this builds on.
@@ -121,6 +121,38 @@ pays for a look at the types of its arguments. (Measured below.)
   parts, and `.save(path)` writes a moxi file or a BIOM table.
 - **Both programs** use a file once, so they take its parts and keep it open for the
   result file; no dataset is loaded.
+
+### Measured (2026-12-26)
+
+200 samples by 2,000 features, 60% zeros, one thread, the least of 60 runs, ms. "Before"
+is main at 8adf863. The first two columns are the same C program with plain matrices
+(R's order), built against each library; from R, by `native_call()`, `permanova()` (99
+permutations) takes 0.91 and 0.94 and `pcoa()` 10.8 and 10.4.
+
+| | before | plain matrix | loaded dataset |
+|:--|--:|--:|--:|
+| `shannon()` | 2.68 | 2.62 | 2.27 |
+| `chao1()` | 2.75 | 2.65 | 2.38 |
+| `alpha_div("simpson")` | 2.26 | 2.20 | 1.85 |
+| `bray()` | 136 | 129 | 129 to 164 |
+| `beta_div("jaccard")` | 127 | 131 | 132 |
+| `aitchison()` | 165 | 159 | 160 to 181 |
+| `normalize("percent")` | 3.4 | 3.3 | 3.2 |
+| `rarefy()` | 73 | 73 | 70 to 78 |
+| `da_lm(~ g)` | 12.5 | 12.6 | 12 to 17 |
+| a call with 3 numbers | 0.0040 | 0.0042 | |
+
+- **No function is slower with plain objects**: the differences go both ways, within the
+  noise of a machine that others use (3 to 5%). A look at the arguments' types is all
+  that is new.
+- **A dataset costs once**: 10 ms to make of these objects, 9 ms to load from a moxi
+  file, 18 ms to write. After that a call is as fast as with a plain matrix, or a
+  little faster (its samples lie together), and gives the same bits.
+- **From a file each time** (the command line): the whole of `mieco shannon` takes 19 ms
+  with the moxi file, and 37 with the same table as text.
+- With `sparse = TRUE` the per-sample functions take a quarter of the time (`shannon()`
+  0.98 ms), but tables that come back are sparse too: so it is asked for, as in
+  `read_moxi()`.
 
 
 ## 4. Results as moxi files: the design

@@ -8,6 +8,7 @@
 // (The command-line program calls the readers themselves.)
 
 #include "call.h"
+#include "dataset.h"
 #include "moxi_write.h"
 #include "result_file.h"
 #include "text_table.h"
@@ -110,7 +111,8 @@ static void types_arg (const mi_node *args, mi_column_types_t *say) {
 // .read_biom(text, matrix): the same, of a BIOM table
 // .convert(counts, margin, data, taxonomy, tree, or text, a
 //    BIOM table, or file, a moxi file, and matrix; to: "json",
-//    "table", or "moxi" with out; date)
+//    "table", or "moxi" with out; date), or of x, a dataset
+// .dataset(...), .dataset_parts(x): mieco_api.h, "Datasets"
 // .read_result(text): list(value, call), the second text
 // .read_json(text, indent): the same value, written again
 // .write_table(x, square, part), .write_node(x)
@@ -195,20 +197,33 @@ static const mi_node *node_arg (const mi_node *args, const char *name) {
   return x && x->type != MI_T_NULL ? x : NULL;
 }
 
+static const mi_dataset_t *dataset_arg (const mi_node *args, const char *name) {
+  const mi_dataset_t *d = mi_dataset_in(mi_node_get(args, name));
+  if (!d) mi_input_error(name, NULL, "`%s` must be a dataset.", name);
+  return d;
+}
+
 // A study in one form as a file in another: list(NULL), or the text of a BIOM
 // table.
 static mi_node *run_convert (const mi_node *args) {
   mi_source_t    src;
   mi_study_t     s    = { node_arg(args, "counts"), mi_int_of(node_arg(args, "margin"), 0), "counts",
-                          node_arg(args, "data"), node_arg(args, "taxonomy"), node_arg(args, "tree") };
+                          node_arg(args, "data"), node_arg(args, "taxonomy"), node_arg(args, "tree"), NULL };
   const char    *to   = string_arg(args, "to", "json"), *path = string_arg(args, "out", NULL);
   const mi_node *when = node_arg(args, "date");
   double         date = 0;
   if (when && !mi_one_number(when, &date)) mi_input_error("date", NULL, "`date` must be a number.");
   moxi_file *f = NULL;
   uint32_t   matrix;
-  if (!s.counts) f = node_arg(args, "text") ? biom_arg(args, &src) : file_arg(args, &src);
-  mi_study_file(f, string_arg(args, "matrix", NULL), &s, &src, &f, &matrix);
+  const char *which = string_arg(args, "matrix", NULL);
+  if (mi_node_get(args, "x")) {
+    const mi_dataset_t *d = dataset_arg(args, "x");
+    f     = d->f;
+    which = d->part.matrix;
+    src.arg = src.label = src.file = "x";
+  }
+  else if (!s.counts) f = node_arg(args, "text") ? biom_arg(args, &src) : file_arg(args, &src);
+  mi_study_file(f, which, &s, &src, &f, &matrix);
 
   if (strcmp(to, "moxi") == 0) {
     if (!path) mi_input_error("out", NULL, "`out` must be a string.");
@@ -219,6 +234,39 @@ static mi_node *run_convert (const mi_node *args) {
   mi_out_t out = { put, &b };
   mi_biom_write(&out, f, matrix, strcmp(to, "table") == 0, date);
   return mi_node_string(mi_result_pool(), b.s);
+}
+
+// A study that lasts.
+static mi_node *run_dataset (const mi_node *args) {
+  mi_source_t src = { "counts", "`counts`", "" };
+  mi_study_t  s   = { node_arg(args, "counts"), mi_int_of(node_arg(args, "margin"), 0), string_arg(args, "matrix", "counts"),
+                      node_arg(args, "data"), node_arg(args, "taxonomy"), node_arg(args, "tree"), NULL };
+  mi_moxi_lasting(1);
+  moxi_file *f = s.counts ? NULL : node_arg(args, "text") ? biom_arg(args, &src) : file_arg(args, &src), *loaded;
+  moxi_writer *w = mi_moxi_new();
+  if (f) {
+    moxi_change change;
+    memset(&change, 0, sizeof change);
+    change.load = 1;
+    int rc = moxi_add_dataset(w, f, &change);
+    if (rc != MOXI_OK) mi_input_error(src.arg, NULL, "Can't read %s (\"%s\"): %s.", src.label, src.file, moxi_writer_errmsg(w)); // # nocov: checked before
+  }
+  else {
+    mi_study_at_t at;
+    mi_moxi_add_study(w, &s, &at);
+  }
+  loaded = mi_moxi_finish(w);
+  mi_dataset_t *d = mi_dataset_new(loaded, f ? string_arg(args, "matrix", NULL) : NULL, flag_arg(args, "sparse"), &src);
+  return mi_node_wrap(mi_result_pool(), MI_T_DATASET, d, 1);
+}
+
+static mi_node *run_dataset_parts (const mi_node *args) {
+  const mi_moxi_t *x = &dataset_arg(args, "x")->part;
+  const char *const NAMES[] = { "matrix", "margin", "samples", "features", "counts", "data", "taxonomy", "tree" };
+  const mi_node *const PARTS[] = { mi_node_string(NULL, x->matrix), mi_node_integer(NULL, x->margin), x->samples, x->features, x->counts, x->data, x->taxonomy, x->tree };
+  mi_node *res = mi_node_new(mi_result_pool(), MI_T_LIST, 8);
+  for (size_t k = 0; k < 8; k++) mi_node_set(mi_result_pool(), res, k, NAMES[k], PARTS[k] ? mi_node_copy(mi_result_pool(), PARTS[k]) : mi_node_null(mi_result_pool()));
+  return res;
 }
 
 static mi_node *json_node (const mi_json_t *x, int indent) {
@@ -267,6 +315,8 @@ const mi_fn_t FNS_TEXT[] = {
   { ".read_moxi",   run_read_moxi,   NULL },
   { ".read_biom",   run_read_biom,   NULL },
   { ".convert",     run_convert,     NULL },
+  { ".dataset",     run_dataset,     NULL },
+  { ".dataset_parts", run_dataset_parts, NULL },
   { ".read_json",   run_read_json,   NULL },
   { ".read_result", run_read_result, NULL },
   { ".write_table", run_write_table, NULL },

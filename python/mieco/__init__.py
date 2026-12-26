@@ -6,21 +6,24 @@
 ``mieco.functions()`` lists the functions that Python can run so far. Each is
 a function here, with its arguments and help from R's; ``mieco.call(name, ...)``
 is the same by name. They return a :class:`Result`, which :func:`read_result`
-reads from the files that R's mieco and its command line write.
+reads from the files that R's mieco and its command line write. :class:`Dataset`
+is a study, from :func:`read_moxi`, :func:`read_biom` or objects.
 """
 
 from . import _core, _schema
 from ._call import call, functions, has, make_function
 from ._errors import Error, InputError, MiecoWarning, NotNativeError
+from ._dataset import read_biom, read_moxi, write_biom
 from ._file import read_result
 from ._node import NA, Node, is_na
-from ._result import Result
+from ._result import Dataset, Result
 from ._version import pep440
 
 __version__ = pep440(_core.version())
 
 __all__ = [
     "NA",
+    "Dataset",
     "Error",
     "InputError",
     "MiecoWarning",
@@ -31,7 +34,10 @@ __all__ = [
     "functions",
     "has",
     "is_na",
+    "read_biom",
+    "read_moxi",
     "read_result",
+    "write_biom",
 ]
 
 # A function for each of the core's. (No name of R's is one of those above.)

@@ -8,4 +8,11 @@
 // compiled.
 
 #include "moxi_hidden.h"
+
+// Under the address and memory sanitizers (CRAN runs both) Zstandard would call
+// their functions itself, which it declares where everything is hidden, so the
+// library couldn't be linked.
+#define ZSTD_ASAN_DONT_POISON_WORKSPACE 1
+#define ZSTD_MSAN_DONT_POISON_WORKSPACE 1
+
 #include "moxi/zstd.c"

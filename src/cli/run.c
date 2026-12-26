@@ -493,7 +493,7 @@ int cli_convert (char *const *words, int n) {
   cli_problems_t problems = { NULL, 0, 0 };
   input_t        in[MAX_PARAMS];
   prepare(&job, &problems, in);
-  mi_study_t s = { in[0].is_moxi ? NULL : in[0].value, 1, "counts", in[1].value, NULL, in[2].value };
+  mi_study_t s = { in[0].is_moxi ? NULL : in[0].value, 1, "counts", in[1].value, NULL, in[2].value, NULL };
   const mi_json_t *part = mi_json_get(mi_json_get(inputs, "counts"), "part");
   moxi_file       *f;
   uint32_t         matrix;

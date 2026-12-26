@@ -96,6 +96,25 @@ or a DataFrame's index), else in their order. Samples with a missing value in a
 variable that the call uses are left out, with a warning. Text is put in order
 by its characters' codes, as in R's mieco; a categorical column has its own.
 
+## Studies: moxi files and BIOM tables
+
+```python
+study = mieco.read_moxi("study.moxi")        # github.com/cmmr/moxi
+study = mieco.read_biom("table.biom")        # BIOM 1.0 (JSON) or its classic table, not HDF5
+study = mieco.Dataset(counts, data=meta, taxonomy=ranks, tree="tree.nwk")
+
+study.counts, study.samples, study.features  # an array, the samples in rows; and names
+study.data, study.taxonomy, study.tree       # DataFrames, and a Result; None for what it hasn't
+
+mieco.faith(study)                           # with its tree
+mieco.da_wilcoxon(study, "site")             # a column of its own metadata
+mieco.permanova(mieco.bray(study), "~ site + ph", data=study)
+study.save("study.moxi"), study.save("table.biom"), study.save("table.tsv")
+```
+
+A `mieco.Dataset` holds a study in the form that the C library reads, so nothing is
+converted from call to call. It never changes, and threads can share it.
+
 ## Errors and warnings
 
 | | |
@@ -133,6 +152,7 @@ What a function is given:
 | a dict of columns, for `data=` | a data frame. The samples' names, if any, are the column `".sample"`; otherwise the rows are the samples in their order |
 | a SciPy sparse matrix or array | the Matrix package's `dgCMatrix` |
 | a `mieco.Result` | itself, history included |
+| a `mieco.Dataset` | as a moxi object: the counts, the metadata or the tree in it, by the argument |
 | a function, for `pairs=` | a function: called with the positions of two samples, **from 1**, the lower one first, for each pair in the order of the distances. It returns whether the pair is wanted |
 
 **Not copied:** float64 and int32 arrays without gaps, whether they lie row by

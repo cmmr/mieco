@@ -15,7 +15,8 @@
 //               contiguous block (int32 or float64), which is not copied, and
 //               on the way out a bytearray, for numpy.frombuffer(); a list of
 //               str or None for strings, formulas and calls; a list of nodes
-//               for a list
+//               for a list; a capsule for a dataset, which the core frees when
+//               the last reference to it goes
 //   attributes  a dict of nodes, in R's order, or None
 //
 // The stable ABI of Python 3.9, so one build serves every later version. It
@@ -167,6 +168,9 @@ static void hook_print (const char *msg) {
 //======================================================
 // Python to nodes.
 //======================================================
+// What the capsule of a dataset is called.
+#define DATASET "mieco.dataset"
+
 static mi_node *no_memory (void) {
   PyErr_NoMemory();
   return NULL;
@@ -273,6 +277,14 @@ static mi_node *node_in (mi_pool *pool, PyObject *x, PyObject *keep) {
       break;
     }
 
+    case MI_T_DATASET: {
+      void *dataset = PyCapsule_GetPointer(values, DATASET);
+      if (!dataset || PyList_Append(keep, values) != 0) return NULL;
+      node = mi_node_wrap(pool, MI_T_DATASET, dataset, 1);
+      if (!node) return no_memory();
+      break;
+    }
+
     default:
       PyErr_Format(PyExc_ValueError, "%ld is not the type of a node", type);
       return NULL;
@@ -313,6 +325,10 @@ static PyObject *string_out (const char *s, const char *errors) {
   return PyUnicode_DecodeUTF8(s, (Py_ssize_t) strlen(s), errors);
 }
 
+static void free_dataset (PyObject *capsule) {
+  mieco_dataset_free((mi_dataset_t *) PyCapsule_GetPointer(capsule, DATASET));
+}
+
 static PyObject *node_out (const mi_node *node) {
 
   PyObject *values = NULL, *attrs = NULL;
@@ -345,6 +361,11 @@ static PyObject *node_out (const mi_node *node) {
         }
         if (!v || PyList_SetItem(values, (Py_ssize_t) k, v) != 0) { Py_DECREF(values); return NULL; }
       }
+      break;
+
+    case MI_T_DATASET:
+      values = PyCapsule_New(node->v.any, DATASET, free_dataset);
+      if (!values) mieco_dataset_free((mi_dataset_t *) node->v.any);
       break;
 
     default:

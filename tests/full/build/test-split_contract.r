@@ -58,7 +58,7 @@ expect_true(is_mieco(res, 'split'))
 # What isn't about results or data: the registries and the schema, names,
 # files and settings.
 free <- c(
-  grep('^(list|match)_', fns, value = TRUE), 'blas_threads', 'n_cpus', 'mieco_check', 'mieco_cli', 'mieco_resolve', 'mieco_schema', 'read_moxi', 'read_tree',
+  grep('^(list|match)_', fns, value = TRUE), 'blas_threads', 'n_cpus', 'mieco_check', 'mieco_cli', 'mieco_resolve', 'mieco_schema', 'read_biom', 'read_moxi', 'read_tree',
   # Of any result, a split one too.
   'is_mieco', 'methods_text', 'result_parts', 'split_level' )
 reads <- c(ns$SPLIT_READERS, 'split_level')
