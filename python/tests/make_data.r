@@ -476,15 +476,15 @@ result('alpha_test-given',   'alpha_test', '--x', 'metrics.tsv', '--data', 'coho
 result('alpha_power-draws',  'alpha_power', '--x', 'metrics.tsv', '--data', 'cohort.tsv', '--groups', 'two', '--test', 'wilcoxon', '--n_draws', '20')
 result('alpha_power-kruskal', 'alpha_power', '--x', 'metrics.tsv', '--data', 'cohort.tsv', '--groups', 'three', '--test', 'kruskal', '--n_draws', '20', '--sizes', '4', '7')
 result('few-bray',           'bray', '--counts', 'few.tsv')
-result('permanova_power',    'permanova_power', '--dm', 'few-bray.json', '--data', 'cohort.tsv', '--groups', 'two', '--n_draws', '9', '--permutations', '29', '--sizes', '5', '9')
+result('permanova_power',    'permanova_power', '--dm', 'few-bray.moxi', '--data', 'cohort.tsv', '--groups', 'two', '--n_draws', '9', '--permutations', '29', '--sizes', '5', '9')
 result('forward_select',     'forward_select', '--x', 'few.tsv', '--samples', 'rows', '--data', 'cohort.tsv', '--norm', 'hellinger', '--permutations', '19', '--alpha', '1')
-result('forward_select-dist', 'forward_select', '--x', 'few-bray.json', '--data', 'cohort.tsv', '--formula', '~ two + dose + Condition(day)', '--permutations', '19', '--alpha', '1')
+result('forward_select-dist', 'forward_select', '--x', 'few-bray.moxi', '--data', 'cohort.tsv', '--formula', '~ two + dose + Condition(day)', '--permutations', '19', '--alpha', '1')
 result('beta_div_rarefied',  'beta_div_rarefied', '--counts', 'counts.tsv', '--metric', 'bray', '--times', '5', '--sd', 'true', '--clust', 'average')
 result('beta_div_rarefied-medoid', 'beta_div_rarefied', '--counts', 'counts.tsv', '--metric', 'weighted_unifrac', '--tree', 'tree.nwk', '--times', '5', '--average', 'medoid', '--depth', '40')
 
 
 # Embeddings of distances.
-embed <- function (name, fn, ...) result(name, fn, '--dm', 'few-bray.json', ...)
+embed <- function (name, fn, ...) result(name, fn, '--dm', 'few-bray.moxi', ...)
 embed('tsne',                 'tsne',          '--max_iters', '40')
 embed('tsne-hut',             'tsne',          '--max_iters', '40', '--gradient', 'barnes_hut', '--init', 'random', '--seed', '4')
 embed('umap',                 'umap',          '--n_epochs', '20')
@@ -514,7 +514,7 @@ blocks <- c('--counts', 'few=few.tsv', 'first=first.tsv', '--data', 'cohort.tsv'
 result('diablo',              'diablo',        blocks, '--n_features', '4', '--design', 'full')
 result('diablo_tune',         'diablo_tune',   blocks, '--n_features', '2', '4', '--n_repeats', '1', '--n_folds', '3')
 result('dmm',                 'dmm',           '--counts', 'few.tsv', '--n_types', '1', '2', '--max_iters', '100')
-result('enterotype',          'enterotype',    '--x', 'few-bray.json', '--counts', 'few.tsv', '--n_types', '2', '3')
+result('enterotype',          'enterotype',    '--x', 'few-bray.moxi', '--counts', 'few.tsv', '--n_types', '2', '3')
 table_file(mieco::valencia_centroids[c(1, 3, 8), 1:12], 'centroids.tsv')
 table_file(structure(reads[, 1:6], dimnames = list(rownames(reads), colnames(mieco::valencia_centroids)[c(1:5, 30)])), 'vaginal.tsv')
 result('valencia',            'valencia',      '--counts', 'vaginal.tsv', '--centroids', 'centroids.tsv')
