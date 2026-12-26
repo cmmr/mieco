@@ -186,8 +186,8 @@ of w and n intervals wanted, with c = w / n in units of its power of 10:
 
 ## What users keep and what they lose
 
-**Kept:** `par(mfrow)`, `layout()` and `par(mar)`, `par(cex)`, `las`, `mgp`
-and the rest set before a plot; every argument in the table of `...` above;
+**Kept:** `par(mfrow)`, `layout()`, `par(cex)`, `las`, `mgp` and the rest set
+before a plot (margins always were the plot's own, whatever `par(mar)` said); every argument in the table of `...` above;
 drawing over a plot afterwards with base graphics, since the replay leaves the
 data's coordinates current; `add = TRUE` of `envfit()` and `ord_surface()`.
 Arguments that only R's devices know (`family`, `bty`, `tck`, `tcl`, `mgp`,
