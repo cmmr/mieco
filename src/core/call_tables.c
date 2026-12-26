@@ -4,8 +4,7 @@
 // The functions that take a count table and return one, by name
 // (plans/core_call.md, "Family B1, as built"). Ported from mieco's own R code
 // (MIT, the owner's): R/normalize.r, R/rarefy.r, R/qmp.r, R/count_rollup.r,
-// R/filter_features.r with R/feature_rule.r, R/percentile_norm.r with
-// batch_input(), batch_design() and batch_result() of R/batch_correct.r, and
+// R/filter_features.r with R/feature_rule.r, R/size_factors.r, and
 // mieco_table() and table_t() of R/mieco.r. The numbers are the kernels'.
 //
 // qmp_rarefy() ports the steps of rarefy_even_sampling_depth() in QMP.R
@@ -44,11 +43,11 @@
 // Modified port: R/qmp.r says how.
 
 #include "call_tables.h"
+#include "assoc.h"
 #include "call.h"
 #include "da_tests.h"
 #include "lefse.h"
 #include "normalize.h"
-#include "percentile_norm.h"
 #include "rarefaction_curve.h"
 #include "rarefy.h"
 #include "stats.h"
@@ -86,7 +85,7 @@ static void keep_attributes (const mi_node *x, mi_node *out, int all) {
 
 // Dimnames without those that have no names. For no names at all, NULL; or two
 // NULLs, which `[` leaves of a matrix with names (`part`).
-static mi_node *tidy (const mi_node *dn, int part) {
+mi_node *mi_tidy_names (const mi_node *dn, int part) {
   if (!dn || (!part && !dn->v.list[0]->n && !dn->v.list[1]->n)) return NULL;
   mi_node *out = mi_node_new(mi_result_pool(), MI_T_LIST, 2);
   for (int k = 0; k < 2; k++) if (dn->v.list[k]->n) out->v.list[k] = mi_result_node(dn->v.list[k]);
@@ -94,7 +93,7 @@ static mi_node *tidy (const mi_node *dn, int part) {
   return out;
 }
 
-static mi_node *two_names (const mi_node *rows, const mi_node *cols) {
+mi_node *mi_two_names (const mi_node *rows, const mi_node *cols) {
   mi_node *dn = mi_node_new(mi_result_pool(), MI_T_LIST, 2);
   if (rows) dn->v.list[0] = mi_result_node(rows);
   if (cols) dn->v.list[1] = mi_result_node(cols);
@@ -102,8 +101,8 @@ static mi_node *two_names (const mi_node *rows, const mi_node *cols) {
 }
 
 // Of the samples (on `margin`) and the features, with the names of `was`'s own.
-static mi_node *both_names (const mi_node *was, int margin, const mi_node *samples, const mi_node *features) {
-  mi_node *dn = margin == 1 ? two_names(samples, features) : two_names(features, samples);
+mi_node *mi_both_names (const mi_node *was, int margin, const mi_node *samples, const mi_node *features) {
+  mi_node *dn = margin == 1 ? mi_two_names(samples, features) : mi_two_names(features, samples);
   if (was && mi_node_attr(was, "names")) mi_set(dn, "names", mi_result_node(mi_node_attr(was, "names")));
   return dn;
 }
@@ -111,7 +110,7 @@ static mi_node *both_names (const mi_node *was, int margin, const mi_node *sampl
 // Those of `dn` with the names `at` of dimension `margin` (1 or 2).
 static mi_node *names_at (const mi_node *dn, int margin, const int *at, int m) {
   if (!dn) return NULL;
-  mi_node *out = two_names(dn->v.list[0], dn->v.list[1]);
+  mi_node *out = mi_two_names(dn->v.list[0], dn->v.list[1]);
   if (dn->v.list[margin - 1]->type != MI_T_NULL) out->v.list[margin - 1] = mi_take(dn->v.list[margin - 1], at, m);
   if (mi_node_attr(dn, "names")) mi_set(out, "names", mi_result_node(mi_node_attr(dn, "names")));
   return out;
@@ -147,7 +146,7 @@ static mi_node *sparse_table (const mi_node *x, int keep, const cells_t *c) {
 
   int      slam = is_slam(x), csc = mi_node_inherits(x, "dgCMatrix"), n = c->n, dims[2] = { c->nr, c->nc };
   mi_node *i  = mi_node_new(mi_result_pool(), MI_T_INTEGER, (size_t) n), *j = mi_node_new(mi_result_pool(), MI_T_INTEGER, csc ? (size_t) c->nc + 1 : (size_t) n);
-  mi_node *dn = c->dn ? mi_result_node(c->dn) : slam ? NULL : two_names(NULL, NULL), *v, *out;
+  mi_node *dn = c->dn ? mi_result_node(c->dn) : slam ? NULL : mi_two_names(NULL, NULL), *v, *out;
   int     *at = csc ? by_key(c->j, n, c->nc, NULL) : NULL;   // (In each column the rows increase.)
   for (int e = 0; e < n; e++) {
     i->v.i[e] = c->i[at ? at[e] : e] + slam;
@@ -173,7 +172,7 @@ static mi_node *dense_table (const mi_node *x, int keep, mi_node *m) {
   if (!mi_node_inherits(x, "dgeMatrix")) return m;
   const mi_node *dn  = mi_node_attr(m, "dimnames");
   mi_node       *out = mi_list(3, "x", mi_node_wrap(mi_result_pool(), MI_T_DOUBLE, m->v.any, m->n), "Dim", mi_node_attr(m, "dim"),
-                               "Dimnames", dn ? (mi_node *) dn : two_names(NULL, NULL));
+                               "Dimnames", dn ? (mi_node *) dn : mi_two_names(NULL, NULL));
   mi_set(out, "class", mi_string("dgeMatrix"));
   if (keep) keep_attributes(x, out, 0);
   return out;
@@ -196,7 +195,7 @@ static mi_node *turned (const mi_node *x) {
   mi_node *dn = NULL, *out;
   if (t.dimnames) {
     static const int BACK[2] = { 1, 0 };
-    dn = two_names(t.dimnames->v.list[1], t.dimnames->v.list[0]);
+    dn = mi_two_names(t.dimnames->v.list[1], t.dimnames->v.list[0]);
     if (mi_node_attr(t.dimnames, "names")) mi_set(dn, "names", mi_take(mi_node_attr(t.dimnames, "names"), BACK, 2));
   }
   if (mi_node_attr(x, "dim") || mi_node_inherits(x, "dgeMatrix")) {
@@ -265,7 +264,7 @@ static mi_node *table_output (const mi_node *x, const mi_table_t *t, int margin,
   if (plain || t->form == MI_TABLE_DENSE) {
     mi_node *m = mi_matrix(NULL, t->n_rows, t->n_cols, NULL, NULL);
     ecomatrix_dense(em, margin, z0, m->v.d);
-    mi_set(m, "dimnames", tidy(t->dimnames, 0));
+    mi_set(m, "dimnames", mi_tidy_names(t->dimnames, 0));
     return plain ? m : dense_table(x, 1, m);
   }
   int     *i = ints((size_t) em->nnz), *j = ints((size_t) em->nnz);
@@ -311,6 +310,61 @@ static mi_node *run_normalize (const mi_node *args) {
   mi_frame_begin(&f, "normalize", args);
   mi_node *out = mi_normalize(&f);
   return mi_table_result(&f, out, f.norm == NORM_NONE ? NULL : mi_norm_id(f.norm));
+}
+
+
+//======================================================
+// size_factors()
+//======================================================
+#define SF_LIST "'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr', 'percent', or 'none'."
+typedef struct { const mi_frame_t *f; double *sf; sf_info_t *info; } sf_arg_t;
+
+static void run_sf (void *arg) {
+  const sf_arg_t *a = (const sf_arg_t *) arg;
+  init_n_ptrs(10);
+  sf_compute(mi_table_matrix(&a->f->counts, a->f->margin), a->f->norm, a->f->cpus, NULL, a->sf, a->info);
+  free_all();
+}
+
+static mi_node *run_size_factors (const mi_node *args) {
+
+  mi_frame_t f;
+  mi_frame_begin(&f, "size_factors", args);
+  const mi_node *norm = mi_frame_value(&f, "norm");
+  if (!norm) mi_input_error("norm", NULL, "`norm` is required: " SF_LIST);
+  if (norm->type != MI_T_STRING || norm->n != 1 || !norm->v.s[0]) mi_input_error("norm", NULL, "`norm` must be one of " SF_LIST);
+  mi_check_arg(&f, "counts");
+  mi_check_values(&f, MI_V_FINITE);
+  mi_check_arg(&f, "norm");
+  int css = f.norm == NORM_CSS, tmm = f.norm == NORM_TMM, factors = css || tmm || f.norm == NORM_RLE || f.norm == NORM_RLE_POSCOUNTS || f.norm == NORM_GMPR;
+  if (!factors && f.norm != NORM_NONE && f.norm != NORM_PERCENT)
+    mi_input_error("norm", NULL, "`norm = '%s'` is not a size-factor normalization: use " SF_LIST, mi_norm_id(f.norm));
+  if (factors && mi_any_negative(&f))
+    mi_input_error("counts", NULL, "`counts` contains negative values; cannot perform %s normalization.",
+                   css ? "CSS" : tmm ? "TMM" : f.norm == NORM_GMPR ? "GMPR" : f.norm == NORM_RLE ? "RLE" : "RLE (poscounts)");
+  mi_check_arg(&f, "margin");
+  mi_check_arg(&f, "cpus");
+
+  int            n = mi_n_samples(&f);
+  const mi_node *samples = mi_table_names(&f.counts, f.margin);
+  mi_node       *out[3];
+  sf_info_t      info = { 0, MI_NA_REAL, NULL, NULL, -1 };
+  mi_outcome_t   o;
+  for (int k = 0; k < 3; k++) out[k] = mi_named(mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) n), samples);
+  info.norm_factors = out[1]->v.d;
+  info.lib_size     = out[2]->v.d;
+  sf_arg_t a = { &f, out[0]->v.d, &info };
+  if (mi_try(run_sf, &a, &o)) {
+    // (c_sample_error() restates that of a sample with a name.)
+    const char *name = strncmp(o.error.text, "Sample '", 8) == 0 ? o.error.text + 8 : "", *end = strchr(name, '\'');
+    if (end > name && end[1] == ' ') o.error.arg = NULL;
+    mi_outcome_raise(&o);
+  }
+  mi_set(out[0], "norm", mi_string(mi_norm_id(f.norm)));
+  if (css || tmm) mi_set(out[0], "norm_factors", out[1]);
+  if (css) mi_set(out[0], "quantile", mi_node_double(mi_result_pool(), info.quantile));
+  if (tmm) { mi_set(out[0], "lib_size", out[2]); mi_set(out[0], "reference", mi_int(info.reference + 1)); }
+  return out[0];
 }
 
 
@@ -365,7 +419,7 @@ static mi_node *rarefied (const mi_frame_t *f, const int *depth, int n_depth, in
     int      s4 = mi_node_inherits(x, "dgeMatrix");
     if (drop && !(s4 && m == ns)) {
       out = mi_take_rows(y, at, m, margin);
-      mi_node_set_attr(mi_result_pool(), out, "dimnames", tidy(mi_node_attr(out, "dimnames"), 1));
+      mi_node_set_attr(mi_result_pool(), out, "dimnames", mi_tidy_names(mi_node_attr(out, "dimnames"), 1));
       return dense_table(x, 0, out);
     }
     out = mi_node_copy(mi_result_pool(), mi_node_attr(x, "dim") ? v : y);
@@ -494,7 +548,7 @@ static const char *const *labels_of (const mi_frame_t *f) {
   return s ? s->v.s : NULL;
 }
 
-static const mi_node *sample_values (const mi_frame_t *f, const char *arg, const char *no_data) {
+const mi_node *mi_values_of (const mi_frame_t *f, const char *arg, const char *no_data) {
   const mi_node *data = mi_frame_value(f, "data");
   if (data->type != MI_T_NULL && !mi_node_inherits(data, "data.frame") && !mi_node_attr(data, "dim")) mi_input_error("data", NULL, "%s", no_data);
   return mi_sample_values(f, arg, labels_of(f), mi_n_samples(f), "`counts`");
@@ -510,13 +564,13 @@ static const char *column_of (const mi_frame_t *f, const char *arg) {
 }
 
 // ... or would name: `batch` and `groups` of one string.
-static const char *of_one (const mi_frame_t *f, const char *arg) {
+const char *mi_of_one (const mi_frame_t *f, const char *arg) {
   const mi_node *v = mi_frame_value(f, arg);
   return v->type == MI_T_STRING && v->n == 1 ? v->v.s[0] : NULL;
 }
 
 // The error for those that are missing: `what` ("`load`") has none, `why`.
-static void none_missing (const mi_frame_t *f, const mi_node *v, const char *arg, const char *what, const char *column, const char *why) {
+void mi_none_missing (const mi_frame_t *f, const mi_node *v, const char *arg, const char *what, const char *column, const char *why) {
   int *at = ints(v->n), m = 0;
   for (size_t k = 0; k < v->n; k++) if (mi_is_missing(v, k)) at[m++] = (int) k;
   if (!m) return;
@@ -555,10 +609,10 @@ static const double *read_load (mi_frame_t *f, int rare) {
 
   const mi_node *load = mi_frame_value(f, "load");
   if (!load || load->type == MI_T_NULL) mi_input_error("load", NULL, "`load` is required: one value per sample, or a column name of `data`.");
-  const mi_node *v   = sample_values(f, "load", "`data` must be a data.frame.");
+  const mi_node *v   = mi_values_of(f, "load", "`data` must be a data.frame.");
   const char    *col = column_of(f, "load"), *what = col ? mi_text("`data` column '%s'", col) : "`load`";
   if (!mi_is_numeric(v)) mi_input_error("load", NULL, "%s must be numeric: each sample's total microbial load.", what);
-  none_missing(f, v, col ? "data" : "load", what, col ? col : "load",
+  mi_none_missing(f, v, col ? "data" : "load", what, col ? col : "load",
                "Absolute abundances are returned for every sample of `counts`, so none is left out: give each sample its load, or remove those samples first.");
   const double *x = mi_doubles(v);
   int          *at = ints(v->n), m = 0;
@@ -653,7 +707,7 @@ static mi_node *run_rollup (const mi_node *args) {
   init_n_ptrs(10);
   lefse_clades(mi_table_matrix(&f.counts, f.margin), g.index, 1, g.n_groups, NULL, 0, f.cpus, &r, (double *) mi_alloc((size_t) n + 1, sizeof(double)));
   free_all();
-  mi_node *dn = both_names(NULL, f.margin, samples, mi_strings(g.labels, g.n_groups)), *out;
+  mi_node *dn = mi_both_names(NULL, f.margin, samples, mi_strings(g.labels, g.n_groups)), *out;
   int      nr = by_row ? n : g.n_groups, nc = by_row ? g.n_groups : n;
   int nnz = 0;   // (Values of both signs may add up to 0.)
   for (int e = 0; e < r.nnz; e++) if (r.v[e] != 0) { r.i[nnz] = r.i[e] - 1; r.j[nnz] = r.j[e] - 1; r.v[nnz++] = r.v[e]; }
@@ -758,7 +812,7 @@ static mi_node *kept_features (const mi_frame_t *f, const char *keep, const int 
       for (int s = 0; s < n; s++) all->v.d[by_row ? s + (size_t) K * (size_t) n : K + (size_t) s * (size_t) nr] = sum[s];
       out = all;
     }
-    mi_set(out, "dimnames", tidy(both_names(other ? NULL : t->dimnames, f->margin, samples, fn), t->dimnames && !other));
+    mi_set(out, "dimnames", mi_tidy_names(mi_both_names(other ? NULL : t->dimnames, f->margin, samples, fn), t->dimnames && !other));
     return dense_table(x, 1, out);
   }
 
@@ -780,7 +834,7 @@ static mi_node *kept_features (const mi_frame_t *f, const char *keep, const int 
   for (int e = left; e < k; e++) { if (w->type == MI_T_DOUBLE) w->v.d[e] = sum[from[e]]; else w->v.i[e] = mi_isnan(sum[from[e]]) ? MI_NA_INT : (int) sum[from[e]]; }
 
   cells_t out = { by_row ? n : K + other, by_row ? K + other : n, k, i, j, w, NULL };
-  if (t->dimnames || !slam || other) out.dn = both_names(t->dimnames, f->margin, samples, fn);
+  if (t->dimnames || !slam || other) out.dn = mi_both_names(t->dimnames, f->margin, samples, fn);
   return sparse_table(x, 1, &out);
 }
 
@@ -949,140 +1003,12 @@ static mi_node *run_filter (const mi_node *args) {
 
 
 //======================================================
-// percentile_norm()
-//======================================================
-#define GIVE_ALL "A batch correction returns every sample of `counts`, so it doesn't leave samples out: give each sample a %s, or remove those samples first."
-
-static mi_node *part_of (const double *x, int D, const int *at, int m, int B, const mi_node *rows, const mi_node *cols) {
-  mi_node *out = mi_matrix(NULL, m, B, rows, cols);
-  for (int b = 0; b < B; b++) for (int k = 0; k < m; k++) out->v.d[k + (size_t) b * (size_t) m] = x[at[k] + (size_t) b * (size_t) D];
-  return out;
-}
-
-static mi_node *run_percentile_norm (const mi_node *args) {
-
-  static const char *const NO_DATA = "`data` must be a data.frame of sample metadata.";
-  mi_frame_t f;
-  mi_frame_begin(&f, "percentile_norm", args);
-  const mi_node *groups = mi_frame_value(&f, "groups"), *control = mi_frame_value(&f, "control");
-  if (!groups || groups->type == MI_T_NULL) mi_input_error("groups", NULL, "`groups` is required: one value per sample, or a column name of `data`.");
-  if (!control) mi_input_error("control", NULL, "`control` is required: the value of `groups` that marks the control samples, such as \"healthy\".");
-  mi_check_arg(&f, "counts");
-  mi_check_arg(&f, "margin");
-  mi_check_arg(&f, "cpus");
-  mi_check_values(&f, MI_V_NUMERIC | MI_V_FINITE | MI_V_NONNEG | MI_V_SUMMED);
-  mi_check_arg(&f, "seed");
-  double share, least;
-  if (!mi_one_number(mi_frame_value(&f, "min_prevalence"), &share) || share < 0 || share > 1)
-    mi_input_error("min_prevalence", NULL, "`min_prevalence` must be a single number from 0 to 1.");
-  if (!mi_one_number(mi_frame_value(&f, "min_controls"), &least) || !mi_isfinite(least) || floor(least) != least || least < 1)
-    mi_input_error("min_controls", NULL, "`min_controls` must be a single whole number at least 1.");
-
-  // The batches, and the controls: the samples of one group.
-  int            n = mi_n_samples(&f), D = mi_n_features(&f), batched = mi_frame_value(&f, "batch")->type != MI_T_NULL;
-  const mi_node *features = mi_table_names(&f.counts, 3 - f.margin), *samples = mi_table_names(&f.counts, f.margin), *v;
-  mi_factor_t    b = { 0 }, g;
-  if (batched) {
-    v = sample_values(&f, "batch", NO_DATA);
-    none_missing(&f, v, "batch", "`batch`", of_one(&f, "batch"), mi_text(GIVE_ALL, "batch"));
-    mi_factor_read(v, "batch", &b);
-  }
-  else {
-    static const char *ALL[] = { "all" };
-    b.n        = n;
-    b.code     = ints((size_t) n);
-    b.levels   = ALL;
-    b.n_levels = 1;
-    b.na_level = -1;
-    memset(b.code, 0, (size_t) n * sizeof(int));
-  }
-  v = sample_values(&f, "groups", NO_DATA);
-  none_missing(&f, v, "groups", "`groups`", of_one(&f, "groups"), mi_text(GIVE_ALL, "group"));
-  mi_groups_read(v, "groups", &g);
-
-  const char *const *text = mi_labels(v), *who = mi_is_atomic(control) && control->n == 1 ? mi_labels(control)[0] : NULL;
-  int *ctrl = ints((size_t) n), *nc = ints((size_t) b.n_levels), n_ctrl = 0, B = b.n_levels, m = 0;
-  memset(nc, 0, (size_t) B * sizeof(int));
-  for (int s = 0; s < n; s++) {
-    ctrl[s] = who && text[s] && strcmp(text[s], who) == 0;
-    n_ctrl += ctrl[s];
-    nc[b.code[s]] += ctrl[s];
-  }
-  if (!n_ctrl) {
-    mi_names_t all = { NULL, 0, 0 };
-    if (mi_node_inherits(v, "factor")) for (size_t k = 0; k < mi_node_attr(v, "levels")->n; k++) mi_names_add(&all, mi_node_attr(v, "levels")->v.s[k]);
-    else {
-      const char **sorted = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
-      for (int s = 0; s < n; s++) sorted[s] = text[s];
-      qsort(sorted, (size_t) n, sizeof(char *), mi_cmp_text);
-      for (int s = 0; s < n; s++) mi_names_add(&all, sorted[s]);
-    }
-    mi_input_error("control", NULL, "`control` must be one of the values of `groups`: %s.", mi_name_list(all.s, all.n));
-  }
-  if (n_ctrl == n) mi_input_error("groups", NULL, "Every sample is a control: `groups` must have cases too, samples whose group is not '%s'.", who);
-  const char *few = "", *counts = "";
-  for (int k = 0; k < B; k++) if (nc[k] < least) {
-    if (m < 10) few = mi_text("%s%s'%s'", few, m ? ", " : "", b.levels[k]);
-    counts = mi_text("%s%s%d", counts, m++ ? ", " : "", nc[k]);
-  }
-  if (m > 10) few = mi_text("%s, and %d more", few, m - 10);
-  if (m) mi_input_error(batched ? "batch" : "groups", NULL, "Each batch needs at least %s controls (`min_controls`); %s fewer: %s (%s). Remove %s, or lower "
-                        "`min_controls`: a percentile of few controls is coarse.", mi_as_character(least), m == 1 ? "this one has" : "these have", few, counts, m == 1 ? "it" : "them");
-
-  // The kernel; and the features that any batch keeps.
-  size_t     cells = (size_t) D * (size_t) B;
-  double    *out = (double *) mi_alloc((size_t) n * (size_t) D + 1, sizeof(double)), *before = (double *) mi_alloc(3 * cells + (size_t) (D + B) + 1, sizeof(double));
-  double    *after = before + cells, *overall = after + cells;
-  da_table_t tab;
-  mi_node   *kept = mi_node_new(mi_result_pool(), MI_T_LOGICAL, cells);
-  init_n_ptrs(10);
-  da_table_set(mi_table_matrix(&f.counts, f.margin), NORM_PERCENT, 0, f.cpus, &tab);
-  free_all();
-  percentile_norm(&tab, b.code, ctrl, B, share, (uint64_t) (int64_t) f.seed, NULL, f.cpus, out, kept->v.i, before, after, overall, overall + D);
-  int *at = ints((size_t) D), dims[2] = { D, B };
-  m = 0;
-  for (int j = 0; j < D; j++) for (int k = 0; k < B; k++) if (kept->v.i[j + (size_t) k * (size_t) D]) { at[m++] = j; break; }
-  if (!m) mi_input_error("min_prevalence", NULL, "No feature is kept: none is non-zero in at least `min_prevalence` of a batch's controls or cases. Lower `min_prevalence`.");
-
-  // batch_result(): an object's table has its samples in rows.
-  int      by_row = f.margin == 1 || mi_node_attr(mi_frame_value(&f, "counts"), ".object");
-  mi_node *lev = mi_strings(b.levels, B), *names = features ? mi_take(features, at, m) : NULL, *res = mi_matrix(NULL, by_row ? n : m, by_row ? m : n, NULL, NULL);
-  mi_node *adjusted = mi_node_new(mi_result_pool(), MI_T_LOGICAL, (size_t) m), *own = mi_node_attr(f.counts.dimnames, "names"), *dn;
-  for (int j = 0; j < m; j++) {
-    for (int s = 0; s < n; s++) res->v.d[by_row ? s + (size_t) j * (size_t) n : j + (size_t) s * (size_t) m] = out[s + (size_t) at[j] * (size_t) n];
-    adjusted->v.i[j] = 1;
-  }
-  dn = tidy(both_names(NULL, by_row ? 1 : 2, samples, names), 0);
-  if (dn && own) {
-    static const int BACK[2] = { 1, 0 };
-    mi_set(dn, "names", by_row && f.margin == 2 ? mi_take(own, BACK, 2) : mi_result_node(own));
-  }
-  mi_set(kept, "dim", mi_ints(dims, 2));
-  mi_set(kept, "dimnames", two_names(features, lev));
-  mi_set(res, "dimnames",             dn);
-  mi_set(res, "method",               mi_string("percentile_norm"));
-  mi_set(res, "adjusted",             mi_named(adjusted, names));
-  mi_set(res, "control",              mi_node_inherits(control, "factor") ? mi_string(who) : mi_result_node(control));
-  mi_set(res, "groups",               mi_named(mi_node_copy(mi_result_pool(), v), samples));
-  mi_set(res, "batch",                mi_named(mi_factor_node(&b), samples));
-  mi_set(res, "kept",                 kept);
-  mi_set(res, "batch_means",          part_of(before, D, at, m, B, names, lev));
-  mi_set(res, "batch_means_adjusted", part_of(after,  D, at, m, B, names, lev));
-  mi_node *ov = part_of(overall, D, at, m, 1, NULL, NULL);
-  mi_node_set_attr(mi_result_pool(), ov, "dim", NULL);
-  mi_set(res, "overall_means",        mi_named(ov, names));
-  static const char *const KIND[] = { "batch", NULL }, *const BASE[] = { "matrix", "array", NULL }, *const PLOTS[] = { "means", NULL };
-  mi_stamp_t st = { KIND, BASE, NULL, NULL, PLOTS, "batch" };
-  mi_stamp(&f, res, &st);
-  return res;
-}
-
-
-//======================================================
 // The functions' arguments, in R's order.
 //======================================================
 static const mi_arg_t ARGS_NORMALIZE[] = {
   MI_ARG("counts"), MI_ARG("norm"), MI_ARG_INT("margin", 1), MI_ARG_STR("pseudocount", "auto"), MI_ARG_CPUS, MI_ARGS_END };
+
+static const mi_arg_t ARGS_SIZE_FACTORS[] = { MI_ARG("counts"), MI_ARG("norm"), MI_ARG_INT("margin", 1), MI_ARG_CPUS, MI_ARGS_END };
 
 // (R's default of `warn` is interactive().)
 static const mi_arg_t ARGS_RAREFY[] = {
@@ -1102,17 +1028,13 @@ static const mi_arg_t ARGS_FILTER[] = {
   MI_ARG("counts"), MI_ARG_DBL("detection", 0), MI_ARG_DBL("prevalence", 1), MI_ARG_DBL("total", 0), MI_ARG_LGL("other", 0),
   MI_ARG_STR("value", "table"), MI_ARG_INT("margin", 1), MI_ARG_CPUS, MI_ARGS_END };
 
-static const mi_arg_t ARGS_PERCENTILE[] = {
-  MI_ARG("counts"), MI_ARG_NULL("batch"), MI_ARG("groups"), MI_ARG("control"), MI_ARG_NULL("data"), MI_ARG_DBL("min_prevalence", 0.3),
-  MI_ARG_INT("min_controls", 10), MI_ARG_INT("margin", 1), MI_ARG_INT("seed", 0), MI_ARG_CPUS, MI_ARGS_END };
-
 const mi_fn_t FNS_TABLES[] = {
   { "normalize",       run_normalize,       ARGS_NORMALIZE },
+  { "size_factors",    run_size_factors,    ARGS_SIZE_FACTORS },
   { "rarefy",          run_rarefy,          ARGS_RAREFY },
   { "qmp_scale",       run_qmp_scale,       ARGS_QMP_SCALE },
   { "qmp_rarefy",      run_qmp_rarefy,      ARGS_QMP_RAREFY },
   { "count_rollup",    run_rollup,          ARGS_ROLLUP },
   { "filter_features", run_filter,          ARGS_FILTER },
-  { "percentile_norm", run_percentile_norm, ARGS_PERCENTILE },
   { NULL, NULL, NULL }
 };

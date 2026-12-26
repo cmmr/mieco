@@ -102,6 +102,12 @@ mi_node *mi_arg_default (const mi_arg_t *a) {
       return x;
     }
     case MI_DEF_LIST:    return mi_node_new(NULL, MI_T_LIST, 0);
+    case MI_DEF_FLAGS: {
+      mi_node *x = mi_node_new(NULL, MI_T_LOGICAL, 2);
+      x->v.i[0] = 0;
+      x->v.i[1] = 1;
+      return x;
+    }
     case MI_DEF_TWO: {
       mi_node *x = mi_node_new(NULL, MI_T_DOUBLE, 2);
       x->v.d[0] = a->num;
@@ -285,6 +291,7 @@ static int step_is_default (const mi_node *x, const mi_arg_t *a) {
     }
     return x->n == 1 || !mi_word(a->str, (int) x->n);
   }
+  if (a->def == MI_DEF_FLAGS) return x->type == MI_T_LOGICAL && x->n == 2 && !mi_node_attr(x, "names") && !x->v.i[0] && x->v.i[1] == 1;
   if (a->def == MI_DEF_TWO) return mi_is_numeric(x) && x->n == 2 && !mi_node_attr(x, "names") && number_of(x, 0) == a->num && number_of(x, 1) == a->to;
   if (x->n != 1 || mi_node_attr(x, "names")) return 0;
   
@@ -299,7 +306,7 @@ static int step_is_default (const mi_node *x, const mi_arg_t *a) {
 
 // Whether the function reads a result of several levels: SPLIT_READERS
 // (R/split.r), those of them that are here.
-static int reads_split (const char *fn) { return strcmp(fn, "pairwise_letters") == 0 || strcmp(fn, "ord_biplot") == 0; }
+static int reads_split (const char *fn) { return strcmp(fn, "pairwise_letters") == 0 || strcmp(fn, "ord_biplot") == 0 || strcmp(fn, "envfit") == 0; }
 
 void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
   
@@ -1050,10 +1057,12 @@ void mi_stamp (const mi_frame_t *f, mi_node *x, const mi_stamp_t *s) {
   
   // What was done to the counts: before this call, and by it.
   size_t np = f->prior_norm && f->prior_norm->type == MI_T_STRING ? f->prior_norm->n : 0;
-  if (np || s->norm) {
-    mi_node *done = mi_node_new(pool, MI_T_STRING, np + (s->norm ? 1 : 0));
+  int own = 0;   // (One step, or several: "clr batch".)
+  while (s->norm && mi_word(s->norm, own)) own++;
+  if (np || own) {
+    mi_node *done = mi_node_new(pool, MI_T_STRING, np + (size_t) own);
     for (size_t k = 0; k < np; k++) done->v.s[k] = mi_pool_string(pool, f->prior_norm->v.s[k]);
-    if (s->norm) done->v.s[np] = s->norm;
+    for (int k = 0; k < own; k++) done->v.s[np + (size_t) k] = mi_pool_string(pool, mi_word(s->norm, k));
     info = list_add(info, "norm", done);
   }
   

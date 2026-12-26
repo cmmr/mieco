@@ -27,7 +27,8 @@ CLI_C_LATER <- c('da_wilcoxon', 'da_ttest', 'alpha_cor', 'pairwise_letters', 'al
                  'feature_assoc', 'assoc_pairs', 'cross_assoc', 'halla',
                  'assoc_network', 'assoc_network_compare', 'assoc_network_diff', 'assoc_network_random', 'assoc_network_robustness', 'assoc_network_vulnerability',
                  'assoc_cohesion', 'assoc_rmt',
-                 'first_differences', 'first_distances', 'volatility', 'nmit', 'dysbiosis_score')
+                 'first_differences', 'first_distances', 'volatility', 'nmit', 'dysbiosis_score', 'decontam', 'decontam_not', 'size_factors',
+                 'batch_correct', 'combat', 'combat_seq', 'mmuphin', 'conqur', 'conqur_tune', 'principal_response_curves', 'envfit')
 
 cli_schema_c <- function () {
 

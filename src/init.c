@@ -75,7 +75,7 @@ extern SEXP C_occupancy_bc(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_batch_combat(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rq_simplex(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_combat_seq_glm(SEXP, SEXP, SEXP, SEXP);
-extern SEXP C_batch_conqur(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_batch_conqur(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_cqr_composite(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_batch_combat_seq(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_batch_mmuphin(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -374,7 +374,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_batch_combat_seq", (DL_FUNC) &C_batch_combat_seq, 14},
   {"C_rq_simplex", (DL_FUNC) &C_rq_simplex, 5},
   {"C_combat_seq_glm", (DL_FUNC) &C_combat_seq_glm, 4},
-  {"C_batch_conqur", (DL_FUNC) &C_batch_conqur, 16},
+  {"C_batch_conqur", (DL_FUNC) &C_batch_conqur, 11},
   {"C_cqr_composite", (DL_FUNC) &C_cqr_composite, 4},
   {"C_batch_mmuphin", (DL_FUNC) &C_batch_mmuphin, 11},
   {"C_percentile_norm", (DL_FUNC) &C_percentile_norm, 9},

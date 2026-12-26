@@ -1184,7 +1184,7 @@ static void test_alpha (void) {
     CHECK(mi_node_get(table, "required")->v.i[0] == 1);
     // Those that need more: below, test_taxa(), test_features(), test_models() and test_tables().
     const mi_node *args_of = mi_node_get(table, "name"), *need = mi_node_get(table, "required");
-    int            more = strcmp(args_of->v.s[1], "tree") == 0 || strcmp(args_of->v.s[1], "formula") == 0, cpus = 0;
+    int            more = strcmp(args_of->v.s[1], "tree") == 0 || strcmp(args_of->v.s[1], "formula") == 0 || strcmp(args_of->v.s[1], "conc") == 0, cpus = 0;
     for (size_t j = 1; j < need->n; j++) { more |= need->v.i[j]; cpus |= strcmp(args_of->v.s[j], "cpus") == 0; }
     if (more || !cpus) continue;
     CHECK(mieco_call(fn, few,  pool, &one) == MIECO_OK);
@@ -3392,7 +3392,7 @@ static void test_distances (void) {
 // "name=value", with ; between; $ is a table of these, @
 // the result of an earlier case, by its label.
 //======================================================
-static const char *const B7_COLUMNS[6] = { "age", "ph", "site", "day", "subject", "batch" };
+static const char *const B7_COLUMNS[7] = { "age", "ph", "site", "day", "subject", "batch", "neg" };
 
 static mi_node *b7_table (mi_pool *pool, char what, const double *w) {
   static const char *const SITE[3] = { "gut", "skin", "oral" };
@@ -3401,8 +3401,8 @@ static mi_node *b7_table (mi_pool *pool, char what, const double *w) {
   char        text[33][8];
   for (int i = 0; i < 24; i++) { snprintf(text[i], 8, "w%02d", i + 1); id[i] = mi_pool_string(pool, text[i]); }
   if (what == 'M') {
-    mi_node *data = mi_node_new(pool, MI_T_LIST, 6), *col[6];
-    for (int j = 0; j < 6; j++) { col[j] = mi_node_new(pool, j < 2 || j == 3 ? MI_T_DOUBLE : MI_T_STRING, 24); mi_node_set(pool, data, (size_t) j, B7_COLUMNS[j], col[j]); }
+    mi_node *data = mi_node_new(pool, MI_T_LIST, 7), *col[7];
+    for (int j = 0; j < 7; j++) { col[j] = mi_node_new(pool, j < 2 || j == 3 ? MI_T_DOUBLE : j == 6 ? MI_T_LOGICAL : MI_T_STRING, 24); mi_node_set(pool, data, (size_t) j, B7_COLUMNS[j], col[j]); }
     for (int i = 0; i < 24; i++) {
       col[0]->v.d[i] = (i + 1) * 37 % 53;
       col[1]->v.d[i] = (i + 1) * 17 % 23 / 4.;
@@ -3411,6 +3411,7 @@ static mi_node *b7_table (mi_pool *pool, char what, const double *w) {
       snprintf(text[32], 8, "p%d", i / 4 + 1);
       col[4]->v.s[i] = mi_pool_string(pool, text[32]);
       col[5]->v.s[i] = i < 12 ? "b1" : "b2";
+      col[6]->v.i[i] = i % 3 == 0;
     }
     mi_node_set_attr(pool, data, "row.names", strings(pool, 24, id));
     mi_node_set_attr(pool, data, "class", mi_node_string(pool, "data.frame"));
@@ -3499,6 +3500,24 @@ static void test_associations (void) {
     { "", "nmit", "counts=$W;subjects=subject;data=$M;method=pearson;matrix_norm=nuclear;norm=none", 18, 789.72594514365517 },
     { "", "dysbiosis_score", "dm=@dm;groups=site;control=gut;data=$M;subjects=subject", 50, 55.998595470864466 },
     { "", "dysbiosis_score", "dm=@dm;groups=site;control=gut;data=$M;split=batch;average=mean", 230, 1867.535820014838 },
+    { "", "decontam", "counts=$W;conc=day;neg=neg;data=$M;batch=batch;batch_combine=fisher", 124, 1946.5107522187602 },
+    { "", "decontam_not", "counts=$W;neg=neg;data=$M;norm=none", 75, 3622.1558067891187 },
+    { "", "size_factors", "counts=$W;norm=tmm", 73, 52379.171051968529 },
+    { "", "size_factors", "counts=$W;norm=css", 49, 15477.718000000001 },
+    { "", "combat", "counts=$W;batch=batch;formula=~ site;data=$M;norm=clr", 388, 1191.9716365075992 },
+    { "", "combat", "counts=$W;batch=site;data=$M;parametric=FALSE;ref_batch=skin", 457, 67514.792604612405 },
+    { "", "combat_seq", "counts=$W;batch=batch;data=$M;shrink=TRUE;seed=3", 395, 62708.373918165016 },
+    { "", "batch_correct", "counts=$W;method=mmuphin;batch=batch;formula=~ age;data=$M", 387, 51868.259495457634 },
+    { "", "conqur", "counts=$W;batch=batch;data=$M;taus=0.25,0.5,0.75;quantile_type=lasso;logistic_lasso=TRUE;interpolate=TRUE", 276, 50483.708333333328 },
+    { "", "conqur", "counts=$W;batch=batch;data=$M;taus=0.25,0.5,0.75;quantile_type=composite;libsize=TRUE", 276, 51462.041666666664 },
+    { "", "conqur_tune", "counts=$W;batch=batch;data=$M;taus=0.25,0.5,0.75;prevalence=0,0.8,1", 286, 53395.412373727719 },
+    { "", "principal_response_curves", "counts=$W;treatment=batch;time=day;data=$M;plots=subject;norm=hellinger;permutations=19;n_axes=2", 224, 1287.3250347588753 },
+    { "", "principal_response_curves", "counts=$W;treatment=site;time=batch;data=$M;strata=subject;permutations=9", 135, 296625.30233709165 },
+    { "od", "pcoa", "dm=@dm", 82, 115.47276728301382 },
+    { "", "envfit", "ord=@od;data=$M;counts=$W;norm=clr;permutations=19", 457, 574.5794122965176 },
+    { "", "envfit", "ord=@od;data=$M;formula=~ site + log(age + 1);strata=batch;permutations=19", 65, 189.92003009825922 },
+    { "os", "pcoa", "dm=@dm;split=batch;data=$M", 269, 1882.5967524775065 },
+    { "", "envfit", "ord=@os;data=$M;permutations=19", 598, 2091.409443555006 },
     { NULL, NULL, NULL, 0, 0 }
   };
   mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };

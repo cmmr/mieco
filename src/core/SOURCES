@@ -19,12 +19,15 @@ call.c
 call_alpha.c
 call_alpha_tests.c
 call_assoc.c
+call_batch.c
 call_beta.c
 call_clme.c
 call_clust.c
 call_cross.c
 call_da_tests.c
+call_decontam.c
 call_dist_tests.c
+call_envfit.c
 call_letters.c
 call_lm.c
 call_log_ratio.c
@@ -36,6 +39,7 @@ call_ord.c
 call_ord_model.c
 call_ord_pairs.c
 call_power.c
+call_prc.c
 call_tables.c
 call_text.c
 call_varpart.c

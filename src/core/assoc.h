@@ -31,6 +31,26 @@ double mi_limits(const mi_frame_t *f, const char *name, double lo, double hi, in
 // in any case.
 int    mi_one_of(const mi_node *x, const char *words, int fold);
 
+// The argument is one of the words, or the start of just one, in any case (or it
+// is all of them, a default, for the first): its place. The error's words have
+// `quote`s.
+int    mi_word_start(const mi_frame_t *f, const char *name, const char *words, char quote);
+
+// sort(unique(x)), of n values, none missing; and each one's place among them.
+double *mi_sort_unique(const double *x, int n, int *n_unique, int *at);
+
+// The samples of a table, distances or a variable, and their rows of the argument
+// `data`, which mi_samples_data() matches to them.
+typedef struct {
+  int                n;
+  const char *const *labels;     // Or NULL.
+  const char        *ref;        // "`x`"
+  mi_data_t          data;
+  const int         *rows;       // Each sample's row of `data`, or NULL.
+} mi_samples_of_t;
+int    mi_is_table(const mi_node *x);   // A data frame or a matrix.
+void   mi_samples_data(const mi_frame_t *f, mi_samples_of_t *s);
+
 static inline int *mi_int_alloc (size_t n) { return (int *) mi_alloc(n + 1, sizeof(int)); }
 
 // Raises an error that no argument caused (stop_mieco()).

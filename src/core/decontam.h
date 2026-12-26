@@ -13,4 +13,7 @@ void decontam_sums(
     const double *logc, int n_thr, double *freq, int *prev, int *k,
     double *ss0, double *ss1, int *pneg, int *ppos );
 
+double decontam_prev_score(double a, double n1, double c, double n2);
+double decontam_combine(const double *p, int B, int how);
+
 #endif

@@ -365,7 +365,7 @@ static int same_value (const mi_node *x, int i, int j) {
 
 // The first sample (from 0) of a plot in which `x` has another value than in
 // the first of its samples, or -1 (changed_within()); *text: how.
-static int changed_within (const mi_node *x, const mi_node *plots, const char **text) {
+int dt_changed_within (const mi_node *x, const mi_node *plots, const char **text) {
   int          n = (int) x->n, bad = -1, first = -1;
   const char **label = mi_labels(x), **plot = mi_labels(plots);
 #define THERE(i) (!mi_is_missing(x, (size_t) (i)) && !mi_is_missing(plots, (size_t) (i)))
@@ -399,7 +399,7 @@ static void check_whole_plots (const mi_model_design_t *des, const mi_node *data
   how = (const char **) mi_alloc((size_t) cols.n + 1, sizeof(char *));
   for (int k = 0; k < cols.n; k++) {
     const char *text;
-    if (changed_within(mi_take(mi_data_column(data, cols.s[k]), rows, n), plots, &text) >= 0) { how[bad.n] = text; mi_names_add(&bad, cols.s[k]); }
+    if (dt_changed_within(mi_take(mi_data_column(data, cols.s[k]), rows, n), plots, &text) >= 0) { how[bad.n] = text; mi_names_add(&bad, cols.s[k]); }
   }
   // (Of a formula: those of the terms made only of variables that change.)
   if (groups) first = bad.n ? 0 : -1;

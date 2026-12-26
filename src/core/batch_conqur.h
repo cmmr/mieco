@@ -14,8 +14,6 @@ typedef struct {
   int           P;
   const int    *bcol;        // nb: the batch columns (1-based)
   int           nb;
-  const int    *zcol;        // P: 1 for a column that may be dropped when 0 on
-                             // the non-zero samples (indicators)
   const double *taus;        // K: the quantile levels (increasing)
   int           K;
   const double *Zl, *Zlc;    // n x q: the lasso's standardised design without
@@ -29,6 +27,12 @@ typedef struct {
   const double **hook_U;     // J: per feature draws, or NULL (the tests)
   const int    **hook_fold;  // J: per feature folds, or NULL (the tests)
 } batch_conqur_in_t;
+
+// The presence probabilities of rule 1, which the caller then gives to
+// batch_conqur(): of in's tab, X, bcol and opts. It sets in's L, and, where
+// `logistic_lasso` asks for the lasso of some features, whose probabilities
+// batch_conqur() finds, Zl, Zlc and q. pio, pic: n x J.
+void conqur_presence (batch_conqur_in_t *in, int logistic_lasso, double *pio, double *pic);
 
 int batch_conqur (
     const batch_conqur_in_t *in, int n_thr, double *pio, double *pic,

@@ -31,6 +31,20 @@ mi_node *mi_normalize(mi_frame_t *f);
 // `x`, a value for each, with these names; NULL: none.
 mi_node *mi_named(mi_node *x, const mi_node *names);
 
+// Dimnames of two (NULL: no names); of the samples, on `margin`, and the
+// features, with the names of `was`'s own; and without what isn't there: of no
+// names at all, NULL, or two NULLs (`part`).
+mi_node *mi_two_names(const mi_node *rows, const mi_node *cols);
+mi_node *mi_both_names(const mi_node *was, int margin, const mi_node *samples, const mi_node *features);
+mi_node *mi_tidy_names(const mi_node *dn, int part);
+
+// The argument `arg`, a value per sample of `counts`; `no_data` says that `data`
+// is no table. The column that it names, or would, of one string. And the error
+// for those that are missing: `what` ("`load`") has none, `why`.
+const mi_node *mi_values_of(const mi_frame_t *f, const char *arg, const char *no_data);
+const char    *mi_of_one(const mi_frame_t *f, const char *arg);
+void           mi_none_missing(const mi_frame_t *f, const mi_node *v, const char *arg, const char *what, const char *column, const char *why);
+
 // philr_run() (R/philr.r): the coordinates with their attributes. The weights
 // are the arguments, or a string.
 mi_node *mi_philr(mi_frame_t *f, const mi_node *part_weights, const mi_node *ilr_weights);

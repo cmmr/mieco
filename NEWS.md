@@ -464,7 +464,12 @@
     with the results of the R functions. So do the networks of them:
     `assoc_network()`, the `assoc_network_*()` functions, `assoc_cohesion()` and
     `assoc_rmt()`; and `first_differences()`, `first_distances()`,
-    `volatility()`, `nmit()` and `dysbiosis_score()`.
+    `volatility()`, `nmit()` and `dysbiosis_score()`; `decontam()`,
+    `decontam_not()` and `size_factors()`; `batch_correct()` and its methods,
+    with `conqur_tune()`; `principal_response_curves()`; and `envfit()`, of a
+    split ordination too.
+  * `principal_response_curves(scaling = NULL)` is an input error (it stopped
+    in base R's words).
   * `assoc_rmt()` (and `assoc_network(threshold = "rmt")`) counts the spacing of
     two eigenvalues that are equal but for rounding as 0. Where rounding put
     it below 0, the spacing was left out of the chi-square tests, so their

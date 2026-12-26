@@ -414,6 +414,34 @@ wide('nmit-nuclear',               'nmit', '--subjects', 'subject', '--data', 'w
 result('dysbiosis_score',          'dysbiosis_score', '--dm', 'wide_dm.json', '--groups', 'site', '--control', 'gut', '--data', 'wide_meta.tsv', '--subjects', 'subject')
 result('dysbiosis_score-split',    'dysbiosis_score', '--dm', 'wide_dm.json', '--groups', 'site', '--control', 'gut', '--data', 'wide_meta.tsv', '--average', 'mean', '--split', 'batch')
 
+# Contaminants, by the concentration of DNA (`age`) and the negative controls.
+control <- function (name, fn, ...) of_values(name, fn, list(counts = 'wide.tsv'), neg = wide_meta$batch == 'b1' & wide_meta$day < 3, ...)
+control('decontam',                'decontam', conc = wide_meta$age + 1)
+control('decontam-batches',        'decontam', conc = wide_meta$age + 1, method = 'either', threshold = c(0.1, 0.5), batch = rep(c('u', 'v'), 12), batch_combine = 'fisher')
+wide('decontam-frequency',         'decontam', '--conc', 'day', '--data', 'wide_meta.tsv', '--batch', 'site', '--norm', 'none')
+control('decontam_not',            'decontam_not')
+wide('size_factors',               'size_factors', '--norm', 'tmm')
+wide('size_factors-css',           'size_factors', '--norm', 'css')
+
+# Batch corrections, principal response curves (batches as the treatments) and
+# fitted variables, of the same tables.
+batch <- c('--batch', 'batch', '--data', 'wide_meta.tsv')
+wide('combat',                     'combat', batch, '--formula', '~ site', '--norm', 'clr')
+wide('combat-mean',                'combat', '--batch', 'site', '--data', 'wide_meta.tsv', '--mean_only', '--ref_batch', 'skin')
+wide('combat_seq',                 'combat_seq', batch, '--shrink', '--seed', '3')
+wide('mmuphin',                    'mmuphin', batch, '--formula', '~ age')
+wide('conqur',                     'conqur', batch, '--taus', '0.25', '0.5', '0.75', '--ref_batch', 'b2')
+wide('conqur-lasso',               'conqur', batch, '--taus', '0.25', '0.5', '0.75', '--quantile_type', 'lasso', '--interpolate', '--seed', '2')
+wide('conqur_tune',                'conqur_tune', batch, '--taus', '0.25', '0.5', '0.75', '--prevalence', '0', '0.8', '1')
+wide('batch_correct',              'batch_correct', '--method', 'combat', batch)
+wide('principal_response_curves',  'principal_response_curves', '--treatment', 'batch', '--time', 'day', '--data', 'wide_meta.tsv', '--norm', 'hellinger', '--n_axes', '2', '--permutations', '19')
+wide('principal_response_curves-plots', 'principal_response_curves', '--treatment', 'batch', '--time', 'day', '--data', 'wide_meta.tsv', '--plots', 'subject', '--permutations', '19', '--control', 'b2')
+result('wide_ord',                 'pcoa', '--dm', 'wide_dm.json')
+result('envfit',                   'envfit', '--ord', 'wide_ord.json', '--data', 'wide_meta.tsv', '--permutations', '19')
+result('envfit-both',              'envfit', '--ord', 'wide_ord.json', '--data', 'wide_meta.tsv', '--formula', '~ site + log(age + 1)', '--strata', 'batch', '--counts', 'wide.tsv', '--norm', 'clr', '--permutations', '19')
+result('wide_ord-split',           'pcoa', '--dm', 'wide_dm.json', '--split', 'batch', '--data', 'wide_meta.tsv')
+result('envfit-split',             'envfit', '--ord', 'wide_ord-split.json', '--data', 'wide_meta.tsv', '--formula', '~ age + site', '--permutations', '99')
+
 
 #------------------------------------------------------------------------------
 # What nodes can hold, whether or not a result has it.

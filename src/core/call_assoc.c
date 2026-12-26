@@ -68,6 +68,47 @@ void mi_stop (const char *fmt, ...) {
 }
 
 
+int mi_word_start (const mi_frame_t *f, const char *name, const char *words, char quote) {
+  const mi_node *x = mi_frame_value(f, name);
+  const char    *w, *all = "";
+  int            hit = -1, hits = 0, same = x->type == MI_T_STRING && !x->n_attr, k;
+  for (k = 0; (w = mi_word(words, k)) != NULL; k++) {
+    all = mi_text("%s%s%c%s%c", all, k ? ", " : "", quote, w, quote);
+    same = same && (size_t) k < x->n && x->v.s[k] && strcmp(x->v.s[k], w) == 0;
+    if (x->type == MI_T_STRING && x->n == 1 && x->v.s[0] && *x->v.s[0] && mi_starts(x->v.s[0], w)) { hit = k; hits++; }
+  }
+  if (same && x->n == (size_t) k) return 0;
+  if (hits == 1) return hit;
+  mi_input_error(name, NULL, "`%s` must be one of %s.", name, all);
+}
+
+double *mi_sort_unique (const double *x, int n, int *n_unique, int *at) {
+  double  *u = dt_doubles((size_t) n);
+  int     *o = mi_int_alloc((size_t) n), k = 0;
+  mi_key_t key = { x, NULL, 0 };
+  mi_order(&key, 1, n, o, mi_int_alloc((size_t) n));
+  for (int i = 0; i < n; i++) { if (!k || x[o[i]] != u[k - 1]) u[k++] = x[o[i]]; at[o[i]] = k - 1; }
+  *n_unique = k;
+  return u;
+}
+
+int mi_is_table (const mi_node *x) {
+  const mi_node *dim = mi_node_attr(x, "dim");
+  return mi_node_inherits(x, "data.frame") || (dim && dim->n == 2);
+}
+
+void mi_samples_data (const mi_frame_t *f, mi_samples_of_t *s) {
+  const mi_node   *data = mi_frame_value(f, "data");
+  mi_formula_err_t err  = { 0 };
+  int             *rows;
+  memset(&s->data, 0, sizeof(s->data));
+  s->rows = NULL;
+  if (IS_NULL(data)) return;
+  if (!mi_is_table(data)) mi_input_error("data", NULL, "`data` must be a data.frame.");
+  if (mi_data_read(data, &s->data, &err) || mi_match_rows(s->labels, s->n, s->data.rows, s->data.n, s->ref, "`data`", "row", &rows, &err)) mi_formula_raise(&err);
+  s->rows = rows;
+}
+
 void mi_outcome_raise (const mi_outcome_t *o) {
   if (!o->error.cls && o->status == MI_INPUT_ERROR && !o->error.samples) mi_input_error(o->error.arg, NULL, "%s", o->error.text);
   if (!o->error.cls && o->status != MI_INPUT_ERROR) mi_error("%s", o->error.text);

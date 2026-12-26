@@ -161,7 +161,7 @@ def test_sparse_tables_give_the_same_values(name, format):
             x, y = np.asarray(result.node.values, np.float64), np.asarray(expected.node.values, np.float64)
             assert x.shape == y.shape and np.array_equal(mieco.is_na(x), mieco.is_na(y))
             assert near(x, y, tolerance(expected.node))
-    assert result.node.attrs[".mieco"] == expected.node.attrs[".mieco"]  # the title, kinds, norm and history
+    assert result.node.attrs.get(".mieco") == expected.node.attrs.get(".mieco")  # the title, kinds, norm and history (size_factors() has none)
 
 
 # ---------------------------------------------------------------- what a call says

@@ -200,12 +200,15 @@ OBJECTS = \
   core/call_alpha.o \
   core/call_alpha_tests.o \
   core/call_assoc.o \
+  core/call_batch.o \
   core/call_beta.o \
   core/call_clme.o \
   core/call_clust.o \
   core/call_cross.o \
   core/call_da_tests.o \
+  core/call_decontam.o \
   core/call_dist_tests.o \
+  core/call_envfit.o \
   core/call_letters.o \
   core/call_lm.o \
   core/call_log_ratio.o \
@@ -217,6 +220,7 @@ OBJECTS = \
   core/call_ord_model.o \
   core/call_ord_pairs.o \
   core/call_power.o \
+  core/call_prc.o \
   core/call_tables.o \
   core/call_text.o \
   core/call_varpart.o \
