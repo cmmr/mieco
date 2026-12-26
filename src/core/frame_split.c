@@ -841,6 +841,7 @@ static mi_node *split_stack (const split_t *s, const mi_node *const *tab, const 
     }
     mi_df_add(out, nm, mi_df_stack(tabs, k)->v.list[0]);
   }
+  if (!total) mi_df_built(out);   // (`rownames<-` changes nothing of a table without rows.)
   return out;
 }
 
@@ -1071,13 +1072,18 @@ mi_node *mi_split_run (mi_frame_t *f) {
   s.f = f;
   for (int k = 0; MI_SPLIT_FNS[k].fn; k++) if (strcmp(MI_SPLIT_FNS[k].fn, f->fn) == 0) s.spec = &MI_SPLIT_FNS[k];
   // (Functions whose result is a data frame, their own table.)
-  static const char *const MAIN[] = { "tests", "power", "scores", "test", "arrows", NULL };
+  static const char *const MAIN[] = { "tests", "power", "scores", "test", "arrows", "pairs", NULL };
   // (What of the rest of its row is known here.)
-  static const char *const MORE[] = { "refuse", "makes", "follows", "rows", NULL };
+  static const char *const MORE[] = { "refuse", "makes", "follows", "rows", "input", NULL };
   int known = s.spec && in_words(MAIN, s.spec->main);
   for (int k = 0; known && mi_word(s.spec->more, k); k++) known = in_words(MORE, mi_word(s.spec->more, k));
   if (!known)
     mi_not_native("split", "mieco's core can't split `%s()` yet: run it on the samples of each level, or use R's mieco.", f->fn);
+  // (assembly_processes(): its samples are those of its table or, without one, of
+  // the results given.)
+  mi_split_fn_t row = *s.spec;
+  if (!row.input) row.input = mi_frame_value(f, "counts")->type == MI_T_NULL && mi_frame_value(f, "beta_nti")->type != MI_T_NULL ? "beta_nti" : "counts";
+  s.spec = &row;
   const char    *input = s.spec->input;
   const mi_node *x     = mi_frame_value(f, input), *split = mi_frame_value(f, "split");
   // (R's binding has evaluated a formula's left side, if anyone can.)

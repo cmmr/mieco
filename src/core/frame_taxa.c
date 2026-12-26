@@ -56,7 +56,7 @@ const char *mi_unmatched (const char *const *x, int n, const int *match) {
 //======================================================
 
 // tree$<name>: the element, or the only one whose name begins so.
-static const mi_node *element (const mi_node *x, const char *name) {
+const mi_node *mi_element (const mi_node *x, const char *name) {
   if (x->type != MI_T_LIST) mi_error("$ operator is invalid for atomic vectors");
   const mi_node *hit = mi_node_get(x, name), *names = mi_node_attr(x, "names");
   if (!hit && names && names->type == MI_T_STRING) {
@@ -78,8 +78,8 @@ void mi_cut_tree (const mi_node *tree, const char *const *features, int D, mi_cu
 
   static const char *const NO_PHYLO = "`tree` is not a valid phylo object.";
   if (!mi_node_inherits(tree, "phylo")) mi_input_error("tree", NULL, "%s", NO_PHYLO);
-  const mi_node *edge = element(tree, "edge"), *dim = mi_node_attr(edge, "dim");
-  const mi_node *tip  = element(tree, "tip.label");
+  const mi_node *edge = mi_element(tree, "edge"), *dim = mi_node_attr(edge, "dim");
+  const mi_node *tip  = mi_element(tree, "tip.label");
   if (!dim || dim->n != 2 || mi_int_of(dim, 1) != 2 || !tip || mi_int_of(dim, 0) < 1)
     mi_input_error("tree", NULL, "%s", NO_PHYLO);
 
@@ -109,7 +109,7 @@ void mi_cut_tree (const mi_node *tree, const char *const *features, int D, mi_cu
   if (!whole) mi_input_error("tree", NULL, "`tree` is not a valid phylo object: malformed edge matrix.");
   if (large)  mi_warning("NAs introduced by coercion to integer range");
 
-  const mi_node *len = element(tree, "edge.length");
+  const mi_node *len = mi_element(tree, "edge.length");
   if (len && !mi_is_numeric(len)) mi_input_error("tree", NULL, "`tree`'s branch lengths must be numbers.");
   if (len && len->n != (size_t) E)
     mi_error("`tree` is not a valid phylo object: it has %d edges but %d edge lengths.", E, (int) len->n);
@@ -309,10 +309,24 @@ void mi_tree_or_dm (const mi_frame_t *f) {
     mi_input_error(NULL, NULL, "Give either `tree` or `taxa_dm`, not both.");
 }
 
-// phylo_taxa_dm(): the distances in the order of the features.
-static const double *taxa_dm (const mi_node *x, const char *const *features, int D) {
+// c(x, setdiff(y, x)): of *n names, n_y more.
+static const char *const *and_others (const char *const *x, int *n, const char *const *y, int n_y) {
+  const char **out = (const char **) mi_alloc((size_t) *n + (size_t) n_y + 1, sizeof(char *));
+  int *at, *once, m = *n;
+  match_all(y, n_y, x, m, &at);
+  match_all(y, n_y, y, n_y, &once);
+  if (m) memcpy(out, x, (size_t) m * sizeof(char *));
+  for (int k = 0; k < n_y; k++) if (at[k] < 0 && once[k] == k) out[m++] = y[k];
+  *n = m;
+  return out;
+}
+
+// phylo_taxa_dm(): the distances in the order of the *n features, and with `all`
+// of the other labels.
+static const double *taxa_dm (const mi_node *x, const char *const *features, int *n_taxa, int all) {
 
   mi_distances_t d;
+  int            D = *n_taxa;
   mi_dist_read(x, "taxa_dm", &d);
 
   if (!d.labels || !features) {
@@ -332,6 +346,10 @@ static const double *taxa_dm (const mi_node *x, const char *const *features, int
     mi_input_error(NULL, NULL, "%d tax%s of `counts` %s not in `taxa_dm`: %s.", missing, missing > 1 ? "a" : "on",
                    missing > 1 ? "are" : "is", mi_unmatched(features, D, at));
 
+  if (all) {
+    features = and_others(features, n_taxa, d.labels, d.n_labels);
+    match_all(features, D = *n_taxa, d.labels, d.n_labels, &at);
+  }
   int same = d.n == D;
   for (k = 0; k < D && same; k++) same = at[k] == k;
   if (same) return d.dm;
@@ -347,7 +365,7 @@ static const double *taxa_dm (const mi_node *x, const char *const *features, int
   return v;
 }
 
-void mi_taxa_read (const mi_frame_t *f, mi_taxa_t *out) {
+void mi_taxa_read (const mi_frame_t *f, int all, mi_taxa_t *out) {
 
   static const double none = 0;
   memset(out, 0, sizeof(*out));
@@ -356,19 +374,20 @@ void mi_taxa_read (const mi_frame_t *f, mi_taxa_t *out) {
   const char *const *features = names ? names->v.s : NULL;
   int                D        = f->margin == 1 ? f->counts.n_cols : f->counts.n_rows;
 
-  if (dm->type != MI_T_NULL) { out->dm = taxa_dm(dm, features, D); return; }
+  out->n = D;
+  if (dm->type != MI_T_NULL) { out->dm = taxa_dm(dm, features, &out->n, all); return; }
 
   const mi_node *tree = f->tree_node;
   if (tree == NULL || tree->type == MI_T_NULL)
     mi_input_error(
       "tree", NULL, "`tree` or `taxa_dm` is required: a phylo object whose tips are the taxa of `counts` (or a phyloseq, "
       "rbiom, TreeSummarizedExperiment or moxi object that holds one), or the dissimilarities among the taxa." );
-  const mi_node *tips = mi_node_inherits(tree, "phylo") ? element(tree, "tip.label") : NULL;
+  const mi_node *tips = mi_node_inherits(tree, "phylo") ? mi_element(tree, "tip.label") : NULL;
   if (!tips)
     mi_input_error("tree", NULL, "`tree` is not a valid phylo object.");
   if (!features)
     mi_input_error("counts", NULL, "`counts` must have taxa names, to match them to the tips of `tree`.");
-  const mi_node *len = element(tree, "edge.length");
+  const mi_node *len = mi_element(tree, "edge.length");
   if (!len || mi_any_missing(len))
     mi_input_error("tree", NULL, "`tree` must have branch lengths, with none missing.");
   int negative = !mi_is_numeric(len);
@@ -379,6 +398,8 @@ void mi_taxa_read (const mi_frame_t *f, mi_taxa_t *out) {
 
   // One feature has no distances: only that it is in the tree matters.
   int *at;
+  if (all) features = and_others(features, &out->n, mi_labels(tips), (int) tips->n);
+  D = out->n;
   if (D >= 2 || match_all(features, D, mi_labels(tips), (int) tips->n, &at)) {
     mi_cut_tree_t tr;
     mi_cut_tree(tree, features, D, &tr);

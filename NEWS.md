@@ -4523,3 +4523,10 @@
     package as `dm` stopped when they were to split it, or to leave out samples with
     missing metadata.
   * `ord_biplot()` stopped for a `pcoa()` result whose axes had lost their names.
+* Fixed in `assembly_processes()` and `icamp()`:
+  * `assembly_processes()` with `taxa_dm` stopped when the table carried a tree of
+    its own, which isn't used then; a matrix of one number is a threshold like any
+    other; and `beta_nti` or `rc_bray` that is no square matrix is an error with
+    `groups` as without.
+  * `icamp()` takes the tree of a moxi object, and a `min_bin_size` beyond
+    2,147,483,647 is an error of that argument.

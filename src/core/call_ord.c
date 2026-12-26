@@ -502,7 +502,7 @@ static mi_node *run_dpcoa (const mi_node *args) {
   // The tree's edges, or the distances, in the taxa's order.
   mi_taxa_t taxa;
   memset(&taxa, 0, sizeof(taxa));
-  if (mi_frame_value(&f, "taxa_dm")->type != MI_T_NULL || !f.tree_node || f.tree_node->type == MI_T_NULL) mi_taxa_read(&f, &taxa);
+  if (mi_frame_value(&f, "taxa_dm")->type != MI_T_NULL || !f.tree_node || f.tree_node->type == MI_T_NULL) mi_taxa_read(&f, 0, &taxa);
   else {
     mi_cut_tree_t tr;
     mi_cut_tree(f.tree_node, d.features ? d.features->v.s : NULL, d.p, &tr);
@@ -957,7 +957,10 @@ const mi_node *mi_result_table (const mi_node *fit, const char *part) {
   }
 
   if (mi_node_inherits(fit, "data.frame")) return NULL;
-  return strcmp(part, "test") == 0 ? test_row(fit) : NULL;
+  if (strcmp(part, "test") == 0) return test_row(fit);
+  // A list of tables (list_part()).
+  const mi_node *tab = mi_node_get(fit, part);
+  return mi_node_inherits(tab, "data.frame") && mi_df_rows(tab) ? tab : NULL;
 }
 
 

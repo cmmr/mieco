@@ -209,9 +209,11 @@ OBJECTS = \
   core/call_ord.o \
   core/call_ord_model.o \
   core/call_ord_pairs.o \
+  core/call_phylo.o \
   core/call_power.o \
   core/call_tables.o \
   core/call_text.o \
+  core/call_trees.o \
   core/call_varpart.o \
   core/capda.o \
   core/cca.o \
@@ -250,6 +252,7 @@ OBJECTS = \
   core/dmm.o \
   core/dpcoa.o \
   core/ebayes.o \
+  core/eco.o \
   core/ecomatrix.o \
   core/ecotree.o \
   core/edger.o \

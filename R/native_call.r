@@ -32,7 +32,7 @@ native_call <- function (fn, ...) {
   # What the core refuses before it looks at any of these: a metric of no such
   # name, and distances among the features given twice. (A result with several
   # levels comes first of all.)
-  if (is.null(takes) && method != fn || has('tree') && has('taxa_dm')) {
+  if (is.null(takes) && method != fn || has('tree') && has('taxa_dm') && fn != 'assembly_processes') {
     if (!is_mieco(args$counts, 'split')) args <- args[names(args) != 'counts']
   }
   else {
@@ -47,6 +47,8 @@ native_call <- function (fn, ...) {
       if (fn == 'filter_features' && is.data.frame(given) && !is.null(args$counts)) attr(args$counts, '.frame') <- given
     }
   }
+  if (fn == 'prune_tree' && !is.null(args[['tips']]) && !is.atomic(args$tips)) args['tips'] <- list(native_counts(args$tips) %||% args$tips)
+  if (fn == 'read_tree') args['newick'] <- list(native_newick(args[['newick']]))
   if (isS4(args[['basis']])) args$basis <- tryCatch(as.matrix(args$basis), error = function (e) args$basis)
   if (fn == 'rarefy' && !'warn' %in% names(args)) args$warn <- interactive()   # The default.
   if (!is.null(args[['dm']]) && (!is.list(args$dm) || is.data.frame(args$dm))) args['dm'] <- list(native_dm(args$dm))
@@ -227,6 +229,16 @@ native_pairs <- function (args) {
   if (is.null(out)) out <- list()
   attr(out, '.given') <- list()
   out
+}
+
+
+# The text of a tree: `newick`, or that of the file it names, which the core
+# doesn't read, with the attribute `.file`.
+native_newick <- function (x) {
+  if (!is.character(x) || length(x) != 1L || is.na(x)) return (x)
+  text <- trimws(x)
+  if (!nzchar(text) || startsWith(text, '(') || startsWith(text, '[')) return (x)
+  structure(paste(readLines(text, warn = FALSE), collapse = '\n'), .file = TRUE)
 }
 
 

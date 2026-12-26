@@ -784,7 +784,7 @@ raup_crick_core <- function (
 # A dist or square matrix of a statistic as a vector over the triangle,
 # with its labels.
 assembly_triangle <- function (x, what) {
-  if (inherits(x, 'dist')) {
+  if (inherits(x, 'dist') && is.numeric(x)) {
     n <- attr(x, 'Size', exact = TRUE)
     return (list(v = as.vector(unclass(x))[seq_len(n * (n - 1) / 2)], n = n,
                  labels = attr(x, 'Labels', exact = TRUE)))
@@ -806,14 +806,16 @@ assembly_core <- function (
       stop_input('`', a, '` must be a single non-negative number.', arg = a)
   }
   given <- !is.null(beta_nti) && !is.null(rc_bray)
+  both  <- !is.null(tree) && !is.null(taxa_dm)  # An error, below.
   if (!given) n_draws <- assembly_n_draws(n_draws)
 
   # Samples with a missing group are left out (?mieco_missing): of the
   # counts, and of the given results, which must then be distances over the
   # same samples.
   if (!is.null(groups)) {
-    if (is.matrix(beta_nti)) beta_nti <- stats::as.dist(beta_nti)
-    if (is.matrix(rc_bray))  rc_bray  <- stats::as.dist(rc_bray)
+    square <- function (x) is.matrix(x) && is.numeric(x) && nrow(x) == ncol(x)
+    if (square(beta_nti)) beta_nti <- stats::as.dist(beta_nti)
+    if (square(rc_bray))  rc_bray  <- stats::as.dist(rc_bray)
     if (!is.null(counts)) {
       validate_counts()
       validate_margin()
@@ -862,6 +864,7 @@ assembly_core <- function (
 
   # The statistics.
   if (is.null(beta_nti)) {
+    if (!both && !is.null(taxa_dm)) tree <- NULL  # An embedded tree isn't used.
     beta_nti <- beta_nti_core(counts, tree, taxa_dm, TRUE, n_draws, margin, pairs, seed, cpus)
   }
   if (is.null(rc_bray)) {
@@ -885,12 +888,14 @@ assembly_core <- function (
   b  <- t1$v[keep]
   rc <- t2$v[keep]
   k  <- rep(NA_integer_, length(keep))
-  k[b > nti_threshold]  <- 2L
-  k[b < -nti_threshold] <- 1L
+  t1 <- nti_threshold[[1L]]
+  t2 <- rc_threshold[[1L]]
+  k[b > t1]  <- 2L
+  k[b < -t1] <- 1L
   rest <- is.na(k)
-  k[rest & rc > rc_threshold]  <- 4L
-  k[rest & rc < -rc_threshold] <- 3L
-  k[rest & !is.na(rc) & abs(rc) <= rc_threshold] <- 5L
+  k[rest & rc > t2]  <- 4L
+  k[rest & rc < -t2] <- 3L
+  k[rest & !is.na(rc) & abs(rc) <= t2] <- 5L
   process <- factor(ASSEMBLY_PROCESSES[k], levels = ASSEMBLY_PROCESSES)
 
   lab <- if (is.null(labels)) as.character(seq_len(n)) else labels

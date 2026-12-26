@@ -4,6 +4,7 @@
 """Python's objects as nodes. README.md, "Types", has the rules for users."""
 
 import numbers
+import os
 import sys
 
 import numpy as np
@@ -97,6 +98,14 @@ def typed(x, type):
         if len(v) and np.isfinite(v).all() and (v == np.floor(v)).all() and np.abs(v).max() <= INT_MAX:
             return integers(v)
     return out
+
+
+def newick(x):
+    """The text of a tree or, for a path, that of the file, which the core doesn't read."""
+    if isinstance(x, os.PathLike) or (isinstance(x, str) and x.strip() and x.strip()[0] not in "(["):
+        with open(x if isinstance(x, os.PathLike) else x.strip(), encoding="utf-8-sig") as file:
+            return Node("string", ["\n".join(file.read().splitlines())], {".file": Node("logical", np.array([1], np.int32))})
+    return node(x)
 
 
 # ---------------------------------------------------------------- vectors

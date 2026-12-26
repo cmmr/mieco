@@ -48,7 +48,7 @@ static mi_node *phylo_observed (mi_frame_t *f, int stat, int weighted) {
   mi_check_arg(f, "cpus");
   mi_assert_numeric_counts(f);
   mi_taxa_t taxa;
-  mi_taxa_read(f, &taxa);
+  mi_taxa_read(f, 0, &taxa);
 
   int            by_row = f->margin == 1;
   int            n   = by_row ? f->counts.n_rows : f->counts.n_cols;

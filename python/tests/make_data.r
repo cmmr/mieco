@@ -279,6 +279,32 @@ result('vif',                'vif', '--ord', 'gut-dbrda.json')
 
 
 #------------------------------------------------------------------------------
+# Phylogenetic structure and turnover against null models; trees.
+#------------------------------------------------------------------------------
+phylo <- function (name, fn, ...) result(name, fn, '--counts', 'counts.tsv', '--n_draws', '29', ...)
+for (fn in c('mpd_ses', 'mntd_ses')) {
+  phylo(fn,                    fn, '--tree', 'tree.nwk')
+  phylo(paste0(fn, '-swap'),   fn, '--tree', 'tree.nwk', '--null_model', 'independent_swap', '--n_swaps', '50', '--seed', '3')
+}
+phylo('mpd_ses-exact',      'mpd_ses',  '--taxa_dm', 'features.json', '--null_model', 'exact', '--weighted', 'true')
+phylo('beta_nti',           'beta_nti', '--tree', 'tree.nwk')
+phylo('beta_nti-pairs',     'beta_nti', '--taxa_dm', 'features.json', '--pairs', '7', '2', '--weighted', 'false', '--seed', '5')
+phylo('raup_crick_bray',    'raup_crick_bray')
+phylo('raup_crick_null',    'raup_crick_null', '--pairs', '1', '4', '9')
+phylo('assembly_processes', 'assembly_processes', '--tree', 'tree.nwk', '--data', 'meta.tsv', '--groups', 'site', '--nti_threshold', '1')
+phylo('assembly_processes-split', 'assembly_processes', '--tree', 'tree.nwk', '--data', 'meta.tsv', '--split', 'site', '--rc_threshold', '0.5')
+phylo('icamp',              'icamp', '--tree', 'tree.nwk', '--data', 'meta.tsv', '--groups', 'site', '--max_distance', '1.5', '--min_bin_size', '2', '--index', 'ses_rc')
+phylo('icamp-dm',           'icamp', '--taxa_dm', 'features.json', '--min_bin_size', '1', '--conf_threshold', '0.6')
+# (The command line has no functions whose result is a tree: test_trees.py.)
+tree <- read_tree(newick)
+tree$node.label <- c('root', paste0('n', 2:tree$Nnode))
+trees <- list(
+  given = tree, midpoint = root_midpoint(tree), by_edge = root_midpoint(tree, edge_labels = TRUE), pruned = prune_tree(tree, c('OTU5', 'OTU1', 'OTU2')),
+  kept = prune_tree(tree, 'OTU4', root = 'keep'), table = prune_tree(tree, m[, c(1, 6, 7)]) )
+for (nm in names(trees)) mieco:::cli_result_write(trees[[nm]], list(fn = 'prune_tree'), paste0('tree-', nm, '.json'))
+
+
+#------------------------------------------------------------------------------
 # Results of other shapes: a table of counts, a matrix with attributes, data
 # frames and lists.
 #------------------------------------------------------------------------------
