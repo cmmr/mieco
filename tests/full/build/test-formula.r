@@ -175,9 +175,8 @@ expect_identical(which(is.na(now$x), arr.ind = TRUE)[, 'row'], rep(3L, 3L))
 #------------------------------------------------------------------------------
 # Terms.
 #------------------------------------------------------------------------------
+terms_at <- function (x, labels) formula_call('model', formula = paste('~', paste(labels, collapse = ' + ')), keep_order = 1L, find = x)$at
 expect_identical(terms_at(c('b:a', 'Body Site', 'Body Site:a', 'zz', 'I( x^2 )', '`Body Site`'), c('`Body Site`', 'a:b', '`Body Site`:a', 'I(x^2)')), c(2L, 1L, 3L, NA, 4L, 1L))
-expect_identical(terms_at(character(0), 'a'), integer(0))
-expect_identical(terms_at('a', character(0)), NA_integer_)
 upper <- c('~ a*b*c', '~ a:b + c', '~ a:b:c + a', '~ a/b', '~ a + b:c', '~ a:b:c + a:b + c', '~ a*ns(x, 2)')
 for (u in upper) {
   tt  <- stats::terms(eval(str2lang(u)))

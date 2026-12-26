@@ -21,7 +21,6 @@
 #                     input errors here.
 #   formula_text()    a formula as text for the core.
 #   formula_model()   its terms.
-#   terms_at()        which terms some labels name.
 #   terms_addable()   which terms can be added to some others (add.scope()).
 #   formula_matrix()  the design matrix of a formula and data.
 #   given_design()    that of the covariates `given`.
@@ -73,15 +72,6 @@ formula_model_or_null <- function (f, data = NULL) {
   txt <- formula_text(f)
   if (is.null(txt)) return (NULL)
   tryCatch(formula_model(txt, data), mieco_input_error = function (e) NULL)
-}
-
-
-# Which of a model's term labels each of `x` names, as a label ("a:b"), a
-# column's name ("Body Site"), or written another way ("b:a", "Body Site:a"):
-# numbers, NA for none.
-terms_at <- function (x, labels) {
-  if (!length(x) || !length(labels)) return (rep(NA_integer_, length(x)))
-  formula_call('model', formula = paste('~', paste(labels, collapse = ' + ')), keep_order = 1L, find = as.character(x))$at
 }
 
 

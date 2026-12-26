@@ -171,6 +171,35 @@ native_differ <- function (cases) {
   names(cases)[!ok]
 }
 
+# For a function whose R code is gone, whose body is a call of the native one
+# (native_fn(), R/native_call.r): what it did before, in every case that was
+# stored (data-raw/expected/native_stored.r). Returns the numbers of the cases
+# in which it no longer does, after printing the first few. Where another
+# machine's logarithms and powers have other last digits, the numbers may differ
+# by `tol` of their size, and nothing else may.
+native_stored_differ <- function (fn, tol = 1e-9) {
+  ref  <- readRDS(file.path('..', 'expected', paste0('native_', fn, '.rds')))
+  bare <- function (x) {   # All but the numbers.
+    a <- attributes(x)
+    if (is.double(x)) x <- is.na(x)
+    else if (is.list(x)) x <- lapply(unclass(x), bare)
+    c(list(x), if (!is.null(a)) list(lapply(a, bare)))
+  }
+  same <- function (a, b) identical(a, b, attrib.as.set = FALSE) || identical(bare(a), bare(b)) && isTRUE(all.equal(a, b, tolerance = tol))
+  ok <- vapply(ref$cases, function (case) {
+    args <- lapply(case$args, function (k) ref$pool[[k]])
+    same(call_outcome(do.call(fn, args, quote = TRUE)), case[names(case) != 'args'])
+  }, NA)
+  for (i in utils::head(which(!ok), 5L)) {
+    case <- ref$cases[[i]]
+    args <- lapply(case$args, function (k) ref$pool[[k]])
+    now  <- call_outcome(do.call(fn, args, quote = TRUE))
+    cat(fn, 'case', i, ':', substr(paste(deparse(args[setdiff(names(args), c('x', 'counts', 'data', 'dm'))]), collapse = ' '), 1, 200), '\n')
+    cat(paste0('  ', utils::head(utils::capture.output(print(all.equal(case[names(case) != 'args'], now))), 8L)), sep = '\n')
+  }
+  which(!ok)
+}
+
 # Where `a` (R's) and `b` (the core's) differ, for whoever makes a function
 # native: the path to each part that isn't the same, with both, and where only
 # the order of the attributes differs, both orders.

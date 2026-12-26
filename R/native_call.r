@@ -3,11 +3,14 @@
 
 
 # mieco's functions as its C core runs them, by name (plans/core_call.md):
-# what every binding of the core calls. Not exported: the R functions do not
-# use it yet, and tests/full/{build,validation}/test-native_call.r hold the
-# two to each other.
+# what every binding of the core calls. Not exported.
 #
-#   native_call()       runs one; its result is the R function's.
+#   native_fn()         the whole body of an R function that is a call of its
+#                       native one: alpha_lm(), backward_select().
+#   native_call()       runs one by name; its result is the R function's. For
+#                       the functions that still have an R body: tests/full/
+#                       {build,validation}/test-native_*.r hold the two to
+#                       each other.
 #   native_functions()  those the core has.
 #   native_version()    the core's version.
 #
@@ -15,13 +18,38 @@
 # mieco_not_native, with its `arg` (stop_not_native()).
 
 
+# The exported function `fn`, whose body this call is, run by the core with the
+# arguments that its caller gave.
+native_fn <- function (fn) {
+  env   <- parent.frame()
+  from  <- sys.call(-1L)
+  has   <- names(formals(sys.function(-1L)))
+  given <- has[vapply(has, function (nm) nm != '...' && !eval(call('missing', as.name(nm)), env), NA)]
+  args  <- lapply(stats::setNames(nm = given), get, envir = env, inherits = FALSE)
+  exprs <- lapply(args, function (a) NULL)
+  for (nm in intersect(given, 'x')) exprs[nm] <- list(eval(call('substitute', as.name(nm)), env))
+  if ('...' %in% has) {
+    args  <- c(args, eval(quote(list(...)), env))
+    exprs <- c(exprs, as.list(eval(quote(substitute(list(...))), env))[-1L])
+  }
+  native_run(fn, args, exprs, from, times = TRUE)
+}
+
+
 # native_call('shannon', counts = m): the arguments by name, as the R
 # function takes them; those not given keep their defaults.
-native_call <- function (fn, ...) {
-  args   <- list(...)
-  args   <- native_label(args, substitute(list(...))$x)
-  args   <- native_dots(fn, args, as.list(substitute(list(...)))[-1L])
+native_call <- function (fn, ...) native_run(fn, list(...), as.list(substitute(list(...)))[-1L])
+
+
+# Function `fn` with the list of arguments `args`; `exprs`, how each was written
+# (of `x` and those in place of `...`: what they are called by). `from`: the
+# user's call, for an error in base R's words (native_stop()). `times`: whether
+# values that only R can put in order are given with it (native_order()).
+native_run <- function (fn, args, exprs, from = NULL, times = FALSE) {
+  args   <- native_label(args, exprs[['x']])
+  args   <- native_dots(fn, args, exprs)
   args   <- native_data(fn, args)
+  if (times) args <- native_order(args)
   formula_env <- if (inherits(args[['formula']], 'formula')) environment(args[['formula']])
   left   <- native_left(fn, args)
   if (!is.null(left)) args[left$arg] <- list(left$value)
@@ -200,6 +228,26 @@ native_data <- function (fn, args) {
 }
 
 
+# Values of the samples of a class that the core doesn't know, times above all,
+# with their order and their text, by which it makes groups of them
+# (alpha_factor()): `.order`, of each such argument and column of `data`.
+native_order <- function (args) {
+  known <- c('factor', 'ordered', 'Date', 'AsIs', 'mieco', 'numeric', 'integer', 'character', 'logical', 'dist')
+  mark  <- function (v) {
+    if (!is.object(v) || !is.numeric(unclass(v)) || !is.null(dim(v)) || all(class(v) %in% known)) return (v)
+    lev <- tryCatch(sort(unique(v), method = 'radix'), error = function (e) NULL)
+    lab <- tryCatch(as.character(lev), error = function (e) NULL)
+    if (is.null(lev) || length(lab) != length(lev)) return (v)
+    attr(v, '.order') <- list(values = as.double(unclass(lev)), labels = lab)
+    v
+  }
+  for (nm in setdiff(names(args), c('x', 'data', 'counts', 'dm'))) if (is.object(args[[nm]])) args[[nm]] <- mark(args[[nm]])
+  d <- args[['data']]
+  if (is.data.frame(d)) for (k in which(vapply(d, is.object, NA))) args$data[[k]] <- mark(d[[k]])
+  args
+}
+
+
 # Distances among the features as the core reads them, a dist object or a
 # matrix: another object (a data frame, a matrix of the Matrix package, a mieco
 # result, ...) as the matrix that dist_vector() makes of it, with `.given` and
@@ -287,6 +335,14 @@ stop_not_native <- function (message, arg) {
 native_error <- function (message, class, arg, samples, columns, counted) {
   if (identical(class, 'mieco_error')) stop_mieco(message)
   stop_input(message, arg = arg, samples = samples, columns = columns, class = class)
+}
+
+# An error that is none of mieco's: in the core's words for base R's own, such as
+# that of an argument that is missing.
+native_stop <- function (message) {
+  from <- NULL
+  for (i in rev(seq_len(sys.nframe()))) if (exists('formula_env', envir = sys.frame(i), inherits = FALSE)) { from <- sys.frame(i)$from; break }
+  stop(simpleError(message, from))
 }
 
 native_warning <- function (message, class, arg, samples, columns, counted) {

@@ -31,6 +31,7 @@ ecotree_t* new_ecotree(SEXP sexp_phylo_tree);
 SEXP get(SEXP, const char *);
 NORET void mieco_class_error(const char *cls, const char *arg, const char *sample, const char *msg);
 NORET void mieco_not_native(const char *arg, const char *msg);
+NORET void mieco_plain_error(const char *msg);
 void mieco_class_warning(const char *cls, const char *const *samples, size_t n, const char *msg);
 void mieco_message(const mi_message_t *m);
 void mieco_condition(const mi_condition_t *c, int is_error);

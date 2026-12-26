@@ -4,6 +4,8 @@
 #include "mieco.h"
 #include "size_factors.h"
 
+extern MI_THREAD_LOCAL int mi_call_depth;   // core/value.c: how many calls by name run.
+
 
 //======================================================
 // The core's hooks (core/mieco_core.h), pointed at R. In
@@ -17,7 +19,10 @@ static void *r_alloc (size_t n, int size) {
   return (void *) R_alloc(n, size);
 }
 
+// (In a call by name, native_call(), a plain error or warning has no call of
+// mieco's own: R's functions name none either.)
 MI_NORET static void r_error (const char *msg) {
+  if (mi_call_depth > 0) mieco_plain_error(msg);
   error("%s", msg);
 }
 
@@ -39,6 +44,7 @@ static void r_warning (const char *msg) {
     const char *const *samples = mi_warning_samples(&n);
     mieco_class_warning(mi_warning_class(), samples, n, msg);
   }
+  else if (mi_call_depth > 0) warningcall(R_NilValue, "%s", msg);
   else warning("%s", msg);
 }
 

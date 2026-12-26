@@ -275,7 +275,7 @@ for (nm in names(calls)) {
 # The core has the same rule.
 mdot$day <- as.Date('2026-01-01') + mdot$age
 cases <- unlist(lapply(list(~ ., ~ ph + ., ~ . - g, g ~ ., '~ .', ~ .^2, ~ . + nothing, ~ log(.), ~ . + (1 | g)), function (f) list(
-  c('alpha_lm', list(x = a), list(formula = f)), c('backward_select', list(x = a), list(formula = f)), c('alpha_clme', list(x = a), list(formula = f, term = 'g', n_bootstraps = 9)),
+  c('alpha_clme', list(x = a), list(formula = f, term = 'g', n_bootstraps = 9)),
   c('da_lm', list(counts = cnt), list(formula = f)), c('linda', list(counts = cnt), list(formula = f)), c('ancombc', list(counts = cnt), list(formula = f)), c('corncob', list(counts = cnt), list(formula = '~ g', phi_formula = if (is.character(f)) f else `environment<-`(f, globalenv()))),
   c('rda', list(counts = cnt), list(formula = f)), c('dbrda', list(dm = dm), list(formula = f)), c('permanova', list(dm = dm), list(formula = f, permutations = 19)),
   c('mirkat', list(dm = dm), list(groups = 'g', formula = f, permutations = 19)), c('bioenv', list(dm = dm), list(formula = f)), c('varpart', list(x = dm), list(~ g, f, permutations = 0)) )), recursive = FALSE)

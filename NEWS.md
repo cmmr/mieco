@@ -4558,3 +4558,11 @@
   those columns are left out, with one warning, as for a column that is named.
   Most functions stopped with "Missing values (NA) in `data` columns"; `alpha_lm()`
   and `backward_select()` left the samples out, with a warning that had no class.
+
+* `alpha_lm()` and `backward_select()` are run by mieco's C core alone, as in
+  Python and on the command line, and no longer by R code of their own. Results,
+  errors, warnings and messages are the same, held to what the R code gave in
+  5,000 stored calls. `alpha_lm()` of 50 metrics takes 1 ms in place of 25, and
+  `backward_select()` of 10 metrics 10 ms in place of 215. An argument that fails
+  to evaluate stops with its own error, without base R's warnings of
+  "restarting interrupted promise evaluation" before it.
