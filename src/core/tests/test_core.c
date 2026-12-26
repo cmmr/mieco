@@ -3385,6 +3385,136 @@ static void test_distances (void) {
 }
 
 
+//======================================================
+// Associations, networks and the rest of family B7 by
+// name, against R's results: digest()'s count and sum of
+// each. The cases are text that R reads too: arguments
+// "name=value", with ; between; $ is a table of these, @
+// the result of an earlier case, by its label.
+//======================================================
+static const char *const B7_COLUMNS[6] = { "age", "ph", "site", "day", "subject", "batch" };
+
+static mi_node *b7_table (mi_pool *pool, char what, const double *w) {
+  static const char *const SITE[3] = { "gut", "skin", "oral" };
+  const int n = 24, p = what == 'O' ? 3 : 9, dim[2] = { n, p };
+  const char *id[24], *name[9];
+  char        text[33][8];
+  for (int i = 0; i < 24; i++) { snprintf(text[i], 8, "w%02d", i + 1); id[i] = mi_pool_string(pool, text[i]); }
+  if (what == 'M') {
+    mi_node *data = mi_node_new(pool, MI_T_LIST, 6), *col[6];
+    for (int j = 0; j < 6; j++) { col[j] = mi_node_new(pool, j < 2 || j == 3 ? MI_T_DOUBLE : MI_T_STRING, 24); mi_node_set(pool, data, (size_t) j, B7_COLUMNS[j], col[j]); }
+    for (int i = 0; i < 24; i++) {
+      col[0]->v.d[i] = (i + 1) * 37 % 53;
+      col[1]->v.d[i] = (i + 1) * 17 % 23 / 4.;
+      col[2]->v.s[i] = SITE[i % 3];
+      col[3]->v.d[i] = i % 4 + 1;
+      snprintf(text[32], 8, "p%d", i / 4 + 1);
+      col[4]->v.s[i] = mi_pool_string(pool, text[32]);
+      col[5]->v.s[i] = i < 12 ? "b1" : "b2";
+    }
+    mi_node_set_attr(pool, data, "row.names", strings(pool, 24, id));
+    mi_node_set_attr(pool, data, "class", mi_node_string(pool, "data.frame"));
+    return data;
+  }
+  mi_node *x = mi_node_new(pool, MI_T_DOUBLE, (size_t) (n * p)), *dn = mi_node_new(pool, MI_T_LIST, 2);
+  for (int j = 0; j < p; j++) {
+    snprintf(text[24], 8, "T%d", j + 1);
+    name[j] = mi_pool_string(pool, text[24]);
+    for (int i = 0; i < n; i++) x->v.d[i + j * n] = what == 'W' ? w[i + j * n] : j == 2 ? (i + 1) * 31 % 17 : 2 * w[i + 3 * j * n];
+  }
+  dn->v.list[0] = strings(pool, 24, id);
+  dn->v.list[1] = strings(pool, p, name);
+  mi_node_set_attr(pool, x, "dim", mi_node_copy(pool, integers(pool, 2, dim)));
+  mi_node_set_attr(pool, x, "dimnames", dn);
+  return x;
+}
+
+// "19", "0.5", "1,2", "TRUE", "a,b", "~ age", "$W", "@sp".
+static mi_node *b7_value (mi_pool *pool, const char *text, const double *w, char labels[][16], mi_node **kept, int n_kept) {
+  if (*text == '$') return b7_table(pool, text[1], w);
+  for (int k = 0; *text == '@' && k < n_kept; k++) if (strcmp(labels[k], text + 1) == 0) return kept[k];
+  if (*text == '~') return formula_node(pool, text);
+  if (strcmp(text, "TRUE") == 0 || strcmp(text, "FALSE") == 0) return mi_node_logical(pool, *text == 'T');
+  double   num[8];
+  char     word[8][32], *end;
+  int      n = 0, numbers = 1;
+  for (const char *at = text; n < 8; n++) {
+    size_t len = strcspn(at, ",");
+    memcpy(word[n], at, len); word[n][len] = 0;
+    num[n]   = strtod(word[n], &end);
+    numbers &= !*end;
+    at += len;
+    if (!*at++) { n++; break; }
+  }
+  mi_node *x = mi_node_new(pool, numbers ? MI_T_DOUBLE : MI_T_STRING, (size_t) n);
+  for (int k = 0; k < n; k++) if (numbers) x->v.d[k] = num[k]; else x->v.s[k] = mi_pool_string(pool, word[k]);
+  return x;
+}
+
+static void test_associations (void) {
+
+  static const struct { const char *label, *fn, *args; double n, sum; } CASES[] = {
+    // (B7 cases)
+    { "", "vlr", "counts=$W", 39, 1430.4193099004819 },
+    { "", "rho_p", "counts=$W;denominator=T3;clust=average", 39, 209.95007745570558 },
+    { "", "phi_s", "counts=$W;pseudocount=0.5", 39, 290.72034693319739 },
+    { "", "sparcc", "counts=$W;n_draws=10;permutations=9;clust=complete;seed=4", 94, 581.59557094489719 },
+    { "mb", "spiec_easi_mb", "counts=$W;n_subsamples=6", 100, 154.38812875295181 },
+    { "", "spiec_easi_glasso", "counts=$W;n_subsamples=6;clust=pcoa", 109, 312.8449188764086 },
+    { "sec", "secom_pearson", "counts=$W;bias_counts=$O;n_splits=4;n_thresholds=20", 177, 2727.3511080719363 },
+    { "", "secom_spearman", "counts=$W;pseudocount=1", 337, 5337.0958785814482 },
+    { "", "secom_dcor", "counts=$W;permutations=9", 136, 2279.9441755433377 },
+    { "sp", "assoc_spearman", "counts=$W;permutations=19", 77, 285.8352135016861 },
+    { "pe", "assoc_pearson", "counts=$W;norm=log;clust=ward.D2", 85, 340.81234298805657 },
+    { "", "assoc_pairs", "x=@sp;threshold=0.2", 113, 1750.4894904030662 },
+    { "", "assoc_pairs", "x=@mb", 2, 2 },
+    { "", "feature_assoc", "counts=$W;method=rhop", 39, -0.54874041559637377 },
+    { "", "cross_assoc", "x=$W;y=$O;permutations=19;seed=2", 165, 2046.5119463723993 },
+    { "", "cross_assoc", "x=$W;y=age,day;data=$M;given=~ ph + site;method=pearson", 110, 884.3043566732124 },
+    { "", "cross_assoc", "x=$W;y=$O;method=kendall;norm=none;y_norm=clr", 164, 1776.1733512781279 },
+    { "", "halla", "x=$W;y=$O;alpha=0.5", 241, 2450.6860407010431 },
+    { "", "halla", "x=$W;y=$O;alpha=0.5;rank_by=average;linkage=single;method=pearson", 241, 2444.0296774334183 },
+    { NULL, NULL, NULL, 0, 0 }
+  };
+  mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };
+  mi_set_hooks(&mine);
+  mi_pool *pool = mi_pool_new(), *copy = mi_pool_new();
+  double   w[216];
+  static char labels[64][16];
+  mi_node *kept[64];
+  int      n_kept = 0;
+  for (int k = 0; k < 216; k++) { w[k] = (k + 1) * 7919 % 211; if (w[k] > 150) w[k] = 0; }
+  for (int i = 0; i < 24; i++) { w[i + 24] = w[i] + i % 3 + 1; w[i + 96] = 160 - w[i + 72]; }
+
+  for (int c = 0; CASES[c].fn; c++) {
+    char        text[400], *next = text;
+    size_t      a = 0;
+    double      n = 0, sum = 0, size = 0;
+    mi_node    *args = mi_node_new(pool, MI_T_LIST, 24), *res = NULL;
+    snprintf(text, sizeof(text), "%s", CASES[c].args);
+    while (*next) {
+      char *name = next, *value = strchr(name, '=');
+      *value++ = 0;
+      next = value + strcspn(value, ";");
+      if (*next) *next++ = 0;
+      mi_node_set(pool, args, a++, name, b7_value(pool, value, w, labels, kept, n_kept));
+    }
+    args->n = mi_node_attr(args, "names")->n = a;
+    int status = mieco_call(CASES[c].fn, args, pool, &res);
+    if (status == MIECO_OK) digest(res, &n, &sum, &size);
+    if (status != MIECO_OK || !mi_node_identical(mi_node_copy(copy, res), res) || n != CASES[c].n || !(fabs(sum - CASES[c].sum) <= 1e-7 * size)) {
+      n_fail++;
+      fprintf(stderr, "FAILED %s(%s): %g numbers, sum %.17g; not %g, %.17g (sizes add up to %g) %s\n", CASES[c].fn, CASES[c].args, n, sum, CASES[c].n, CASES[c].sum, size,
+              status == MIECO_OK ? "" : mieco_error());
+    }
+    if (*CASES[c].label && res) { snprintf(labels[n_kept], 16, "%s", CASES[c].label); kept[n_kept++] = res; }
+  }
+  mi_set_hooks(&others);
+  mi_pool_free(copy);
+  mi_pool_free(pool);
+}
+
+
 int main (void) {
   test_guard();
   test_x87();
@@ -3421,6 +3551,7 @@ int main (void) {
   test_tables();
   test_ord();
   test_distances();
+  test_associations();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

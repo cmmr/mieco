@@ -18,9 +18,11 @@ bioenv.c
 call.c
 call_alpha.c
 call_alpha_tests.c
+call_assoc.c
 call_beta.c
 call_clme.c
 call_clust.c
+call_cross.c
 call_da_tests.c
 call_dist_tests.c
 call_letters.c
@@ -49,6 +51,7 @@ corncob.c
 cpus.c
 cqr_simplex.c
 cross_assoc.c
+cross_patterns.c
 ctf.c
 da_tests.c
 dbmem.c

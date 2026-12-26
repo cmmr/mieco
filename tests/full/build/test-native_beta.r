@@ -166,12 +166,10 @@ for (cl in c('average', 'pcoa')) expect_identical(native_differ(list(
   hair     = list('jsd', counts = hair, clust = cl) )), character(0), info = cl)
 expect_true(native_agrees('manhattan', list(counts = counts * 1e200, clust = 'ward.D2')))
 expect_error(native_call('manhattan', counts = counts * 1e200, clust = 'ward.D2'), 'too large to cluster')
-# (R's error has every sample of the infinite distances, the core's the first.)
 r <- call_outcome(euclidean(inf, clust = 'average'))
 n <- call_outcome(native_call('euclidean', counts = inf, clust = 'average'))
-expect_identical(n[names(n) != 'samples'], r[names(r) != 'samples'])
+expect_identical(n, r)
 expect_true(startsWith(n$message, 'The samples can\'t be clustered: '))
-expect_identical(n$samples, r$samples[[1L]])
 
 
 # `pairs` ====================================================================

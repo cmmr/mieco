@@ -24,11 +24,20 @@ void mi_check_values(const mi_frame_t *f, int what);
 int mi_n_features(const mi_frame_t *f);
 int mi_n_samples(const mi_frame_t *f);
 
+// What normalize() makes of the frame's `counts` by its `norm`, before it is a
+// result.
+mi_node *mi_normalize(mi_frame_t *f);
+
 // `x`, a value for each, with these names; NULL: none.
 mi_node *mi_named(mi_node *x, const mi_node *names);
 
 // philr_run() (R/philr.r): the coordinates with their attributes. The weights
 // are the arguments, or a string.
 mi_node *mi_philr(mi_frame_t *f, const mi_node *part_weights, const mi_node *ilr_weights);
+
+// log_ratio_input() (R/log_ratio_transforms.r), but for its pseudocount: the
+// table, checked, for `what` ("proportionality"). `id`, `step`: of
+// mi_step_gate(), or NULL. (call_log_ratio.c)
+void mi_log_ratio_table(mi_frame_t *f, const char *id, const char *step, const char *what);
 
 #endif

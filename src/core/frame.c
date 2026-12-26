@@ -101,6 +101,12 @@ mi_node *mi_arg_default (const mi_arg_t *a) {
       for (size_t k = 0; k < n; k++) x->v.s[k] = mi_word(a->str, (int) k);
       return x;
     }
+    case MI_DEF_TWO: {
+      mi_node *x = mi_node_new(NULL, MI_T_DOUBLE, 2);
+      x->v.d[0] = a->num;
+      x->v.d[1] = a->to;
+      return x;
+    }
     case MI_DEF_SEQ: {
       int      n = (int) ((a->to - a->num) / a->by + 1e-10);
       mi_node *x = mi_node_new(NULL, MI_T_DOUBLE, (size_t) n + 1);
@@ -278,6 +284,7 @@ static int step_is_default (const mi_node *x, const mi_arg_t *a) {
     }
     return x->n == 1 || !mi_word(a->str, (int) x->n);
   }
+  if (a->def == MI_DEF_TWO) return mi_is_numeric(x) && x->n == 2 && !mi_node_attr(x, "names") && number_of(x, 0) == a->num && number_of(x, 1) == a->to;
   if (x->n != 1 || mi_node_attr(x, "names")) return 0;
   
   switch (a->def) {
@@ -390,12 +397,18 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
   }
 }
 
+// What "auto" chose, in the history: in place of what was given, or last.
+static void record_auto (mi_frame_t *f, const char *arg, mi_node *value) {
+  const mi_node *names = f->kept ? mi_node_attr(f->kept, "names") : NULL;
+  for (size_t k = 0; names && k < names->n; k++) if (strcmp(names->v.s[k], arg) == 0) { f->kept->v.list[k] = value; return; }
+  if (!f->kept) f->kept_last = 1;   // (R appends `args` to a step that has none.)
+  f->kept = list_add(f->kept, arg, value);
+}
+
 void mi_say_auto (mi_frame_t *f, const char *arg, double shown, const char *why, double value) {
   if (f->said && strcmp(f->said, arg) == 0) return;
   f->said = arg;
-  // (R appends `args` to a step that has none.)
-  if (!f->kept) f->kept_last = 1;
-  f->kept = list_add(f->kept, arg, mi_node_double(mi_result_pool(), value));
+  record_auto(f, arg, mi_node_double(mi_result_pool(), value));
   mi_message_t m = {
     mi_text("%s = %s: %s.", arg, mi_format(shown), why), "mieco_auto", f->caller, arg, mi_node_double(NULL, shown), 0 };
   mi_message(&m);
@@ -405,10 +418,7 @@ void mi_say_chosen (mi_frame_t *f, const char *arg, const char *line, mi_node *v
   // (Of a value that history has in another form, `.record`.)
   const mi_node *record = mi_node_attr(value, ".record");
   mi_node       *keep   = record && record->type == MI_T_NULL ? NULL : step_value(record ? record : value);
-  if (keep) {
-    if (!f->kept) f->kept_last = 1;
-    f->kept = list_add(f->kept, arg, keep);
-  }
+  if (keep) record_auto(f, arg, keep);
   mi_message_t m = { line, "mieco_auto", f->caller, arg, value, 0 };
   mi_message(&m);
 }
@@ -636,8 +646,9 @@ double mi_log_pseudocount (mi_frame_t *f, const mi_node *x, const char *what, in
 
   if (!mi_is_auto(x)) {
     double pc;
-    if (!mi_one_number(x, &pc) || !mi_isfinite(pc) || pc <= 0)
-      mi_input_error("pseudocount", NULL, "`pseudocount` must be a single positive number, or \"auto\".");
+    int zero_ok = (constant_ok & MI_ZERO_OK) != 0;
+    if (!mi_one_number(x, &pc) || !mi_isfinite(pc) || !(pc > 0 || (zero_ok && pc == 0)))
+      mi_input_error("pseudocount", NULL, "`pseudocount` must be a single %s number, or \"auto\".", zero_ok ? "non-negative" : "positive");
     return pc;
   }
 

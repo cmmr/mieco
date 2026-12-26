@@ -281,30 +281,35 @@ static mi_node *table_output (const mi_node *x, const mi_table_t *t, int margin,
 //======================================================
 #define NORM_LIST "'percent', 'chord', 'hellinger', 'binary', 'clr', 'rclr', 'log', 'chisq', 'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr', or 'none'."
 
+mi_node *mi_normalize (mi_frame_t *f) {
+  const mi_node *norm = mi_frame_value(f, "norm");
+  if (!norm) mi_input_error("norm", NULL, "`norm` is required: " NORM_LIST);
+  if (norm->type != MI_T_STRING || norm->n != 1 || !norm->v.s[0]) mi_input_error("norm", NULL, "`norm` must be one of " NORM_LIST);
+  mi_check_arg(f, "counts");
+  mi_check_values(f, MI_V_FINITE);
+  mi_check_arg(f, "norm");
+  mi_check_arg(f, "pseudocount");
+  mi_check_arg(f, "margin");
+  mi_check_arg(f, "cpus");
+
+  int    logs  = f->norm == NORM_CLR || f->norm == NORM_LOG;
+  double cells = (double) f->counts.n_rows * f->counts.n_cols;
+  if (logs && cells > 1e8) // # nocov start: a table of gigabytes
+    mi_warning("normalize(norm = \"%s\") gives a dense %d x %d matrix (%.1f GB). beta_div(), pca() and envfit() accept it as `norm` without the copy.",
+               mi_norm_id(f->norm), f->counts.n_rows, f->counts.n_cols, cells * 8 / 1e9); // # nocov end
+
+  init_n_ptrs(10);
+  ecomatrix_t *em = mi_table_matrix(&f->counts, f->margin);
+  if (f->norm) normalize(em, f->norm, f->cpus, f->pseudocount, NULL);
+  mi_node *out = table_output(mi_frame_value(f, "counts"), &f->counts, f->margin, em, logs, logs ? em->clr_vec : NULL);
+  free_all();
+  return out;
+}
+
 static mi_node *run_normalize (const mi_node *args) {
   mi_frame_t f;
   mi_frame_begin(&f, "normalize", args);
-  const mi_node *norm = mi_frame_value(&f, "norm");
-  if (!norm) mi_input_error("norm", NULL, "`norm` is required: " NORM_LIST);
-  if (norm->type != MI_T_STRING || norm->n != 1 || !norm->v.s[0]) mi_input_error("norm", NULL, "`norm` must be one of " NORM_LIST);
-  mi_check_arg(&f, "counts");
-  mi_check_values(&f, MI_V_FINITE);
-  mi_check_arg(&f, "norm");
-  mi_check_arg(&f, "pseudocount");
-  mi_check_arg(&f, "margin");
-  mi_check_arg(&f, "cpus");
-
-  int    logs  = f.norm == NORM_CLR || f.norm == NORM_LOG;
-  double cells = (double) f.counts.n_rows * f.counts.n_cols;
-  if (logs && cells > 1e8) // # nocov start: a table of gigabytes
-    mi_warning("normalize(norm = \"%s\") gives a dense %d x %d matrix (%.1f GB). beta_div(), pca() and envfit() accept it as `norm` without the copy.",
-               mi_norm_id(f.norm), f.counts.n_rows, f.counts.n_cols, cells * 8 / 1e9); // # nocov end
-
-  init_n_ptrs(10);
-  ecomatrix_t *em = mi_table_matrix(&f.counts, f.margin);
-  if (f.norm) normalize(em, f.norm, f.cpus, f.pseudocount, NULL);
-  mi_node *out = table_output(mi_frame_value(&f, "counts"), &f.counts, f.margin, em, logs, logs ? em->clr_vec : NULL);
-  free_all();
+  mi_node *out = mi_normalize(&f);
   return mi_table_result(&f, out, f.norm == NORM_NONE ? NULL : mi_norm_id(f.norm));
 }
 

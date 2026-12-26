@@ -92,12 +92,10 @@ for (fn in c('morisita', 'chao_jaccard')) {
   expect_identical(n, r, info = fn)
 }
 
-# Every clustering of every table. (R's error for infinite distances names
-# every sample in `samples`, the core's the first.)
+# Every clustering of every table.
 clust_agrees <- function (case) {
   r <- call_outcome(do.call(case[[1L]], case[-1L]))
   n <- call_outcome(do.call('native_call', case))
-  if (!is.null(r$error) && grepl('^The samples can.t be clustered', r$message)) r['samples'] <- list(r$samples[[1L]])
   identical(r, n, attrib.as.set = FALSE)
 }
 for (b in names(base)) {

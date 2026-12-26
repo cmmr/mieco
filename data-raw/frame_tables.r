@@ -91,7 +91,7 @@ table('mi_split_fn_t', 'MI_SPLIT_FNS', vapply(names(sfn), function (fn) {
 }, ''), 'NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, NULL, NULL')
 
 # The methods' names, by registry.
-regs <- c('ALPHA_TESTS', 'DIST_TESTS', 'DA_TESTS', 'COUNT_ORDS', 'ORDINATIONS')
+regs <- c('ALPHA_TESTS', 'DIST_TESTS', 'DA_TESTS', 'COUNT_ORDS', 'ORDINATIONS', 'FEATURE_ASSOCS', 'BATCH_CORRECTIONS')
 table('mi_registry_t', 'MI_METHODS', unlist(lapply(regs, function (r) {
   df <- get_(r)
   vapply(seq_len(nrow(df)), function (i) rows(text(df$id[[i]]), text(r), text(df$name[[i]]), text(df$alt_ids[[i]])), '')

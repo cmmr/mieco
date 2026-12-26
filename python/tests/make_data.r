@@ -340,6 +340,49 @@ run('da_test', '--counts', 'counts.tsv', '--samples', 'rows', '--groups', 'site'
 
 
 #------------------------------------------------------------------------------
+# Associations among features and between two tables, and networks. (counts.tsv
+# has too few samples for most of a network; this has 24, of 9 features.)
+#------------------------------------------------------------------------------
+W <- matrix((1:216 * 7919L) %% 211L, 24, 9, dimnames = list(sprintf('w%02d', 1:24), paste0('T', 1:9)))
+W[W > 150L] <- 0L
+W[, 2L]     <- W[, 1L] + 1:3
+W[, 5L]     <- 160L - W[, 4L]
+table_file(W, 'wide.tsv')
+wide_meta <- data.frame(age = (1:24 * 37) %% 53, ph = replace((1:24 * 17) %% 23 / 4, 5L, NA), site = rep(c('gut', 'skin', 'oral'), 8), day = rep(1:4, 6),
+                        subject = rep(paste0('p', 1:6), each = 4), batch = rep(c('b1', 'b2'), each = 12), row.names = rownames(W))
+table_file(wide_meta, 'wide_meta.tsv')
+wide <- function (name, fn, ...) result(name, fn, '--counts', 'wide.tsv', ...)
+wide('vlr',             'vlr')
+wide('rho_p',           'rho_p', '--denominator', 'T3', '--clust', 'average')
+wide('phi_s',           'phi_s', '--pseudocount', '0.5')
+wide('sparcc',          'sparcc', '--n_draws', '10', '--permutations', '19', '--clust', 'complete', '--seed', '4')
+wide('spiec_easi_mb',   'spiec_easi_mb', '--n_subsamples', '6', '--rule', 'and')
+wide('spiec_easi_glasso', 'spiec_easi_glasso', '--n_subsamples', '6')
+wide('secom_pearson',   'secom_pearson', '--n_splits', '4', '--n_thresholds', '20')
+wide('secom_spearman',  'secom_spearman', '--pseudocount', '1', '--clust', 'pcoa')
+wide('secom_dcor',      'secom_dcor', '--permutations', '19', '--winsorize', '0.1', '0.9')
+wide('assoc_spearman',  'assoc_spearman', '--permutations', '19')
+wide('assoc_pearson',   'assoc_pearson', '--norm', 'log', '--clust', 'ward.D2')
+wide('feature_assoc',   'feature_assoc', '--method', 'sparcc')
+result('assoc_pairs',   'assoc_pairs', '--x', 'assoc_spearman.json', '--threshold', '0.2')
+result('assoc_pairs-p', 'assoc_pairs', '--x', 'assoc_pearson.json', '--threshold', '0', '--alpha', '0.5')
+# (The command line has no two tables of one call: made here.)
+of_values <- function (name, fn, files, ...) {
+  x <- do.call(fn, c(lapply(files, function (f) if (endsWith(f, 'json')) mieco:::cli_result_read(f, 'x')$value else as.matrix(utils::read.delim(f, row.names = 1L))), list(...)))
+  mieco:::cli_result_write(x, list(
+    mieco_call = 1, mieco_version = as.character(utils::packageVersion('mieco')), fn = fn,
+    inputs = lapply(files, function (f) list(file = f)), args = list(...) ), paste0(name, '.json'))
+}
+table_file(cbind(W[, c(1L, 4L)] * 2L, new = (1:24 * 31L) %% 17L), 'other.tsv')
+both <- list(x = 'wide.tsv', y = 'other.tsv')
+of_values('cross_assoc',         'cross_assoc', both, permutations = 19L, seed = 2L)
+of_values('cross_assoc-kendall', 'cross_assoc', both, method = 'kendall', norm = 'none', y_norm = 'clr')
+of_values('halla',               'halla',       both, alpha = 0.5)
+of_values('halla-mean',          'halla',       both, alpha = 0.5, rank_by = 'average', linkage = 'single', method = 'pearson')
+of_values('secom-bias',          'secom_pearson', list(counts = 'wide.tsv', bias_counts = 'other.tsv'), n_splits = 3L)
+
+
+#------------------------------------------------------------------------------
 # What nodes can hold, whether or not a result has it.
 #------------------------------------------------------------------------------
 x <- seq(0.1, 200, length.out = 1001)

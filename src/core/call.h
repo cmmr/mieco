@@ -41,6 +41,10 @@ extern const mi_fn_t FNS_ORD_PAIRS[]; // call_ord_pairs.c
 extern const mi_fn_t FNS_DIST_TESTS[];  // call_dist_tests.c
 extern const mi_fn_t FNS_MANTEL[];      // call_mantel.c
 extern const mi_fn_t FNS_MIRKAT[];      // call_mirkat.c
+extern const mi_fn_t FNS_ASSOC[];       // call_assoc.c
+extern const mi_fn_t FNS_CROSS[];       // call_cross.c
+extern const mi_fn_t FNS_NETWORK[];     // call_network.c
+extern const mi_fn_t FNS_CROSS[];       // call_cross.c
 extern const mi_fn_t FNS_FRAME_TEST[];  // frame_test.c: the parts of the frame, for their tests
 
 // The arguments of function `fn`, or NULL.

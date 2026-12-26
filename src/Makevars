@@ -197,9 +197,11 @@ OBJECTS = \
   core/call.o \
   core/call_alpha.o \
   core/call_alpha_tests.o \
+  core/call_assoc.o \
   core/call_beta.o \
   core/call_clme.o \
   core/call_clust.o \
+  core/call_cross.o \
   core/call_da_tests.o \
   core/call_dist_tests.o \
   core/call_letters.o \
@@ -228,6 +230,7 @@ OBJECTS = \
   core/cpus.o \
   core/cqr_simplex.o \
   core/cross_assoc.o \
+  core/cross_patterns.o \
   core/ctf.o \
   core/da_tests.o \
   core/dbmem.o \

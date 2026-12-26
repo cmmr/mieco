@@ -275,23 +275,17 @@ halla <- function (
   p  <- ncol(xm)
   q  <- ncol(ym)
   code <- CA_METHOD_CODES[[method]]
-  pm0  <- perm_matrix(0L, n)
 
 
   #--------------------------------------------------
   # Every pair (AllA): cross_assoc()'s kernel, with
   # HAllA's 0 and p = 1 where there is no correlation.
   #--------------------------------------------------
-  pats <- cross_assoc_patterns(ym, seq_len(n), NULL, method, 3L, pm0, NULL, 0L)
-  res  <- .Call(C_cross_assoc, list(n, p, xm, NULL, NULL, NULL), pats$c_pats, code, q, 0L, FALSE, cpus)
-
-  r <- res[[1]]
-  r[is.nan(r)] <- NA_real_
-  col_of <- rep(seq_len(q), times = p)
-  r[col_of %in% c(pats$const_y, pats$few)] <- NA_real_
-  sp   <- cross_assoc_p(r, res, method, pats$df[col_of], 0L)
-  stat <- sp$statistic
-  pval <- sp$p_value
+  res  <- .Call(
+    C_cross_assoc, list(n, p, xm, NULL, NULL, NULL), ym, seq_len(n), NULL, code, 3L, perm_matrix(0L, n), NULL, 0L, FALSE, cpus )
+  r    <- res$r
+  stat <- res$statistic
+  pval <- res$p_value
   none <- is.na(r)
   r[none] <- 0; stat[none] <- 0; pval[none] <- 1
   padj <- core_p_adjust(pval, p_adjust)
@@ -306,7 +300,7 @@ halla <- function (
     p_adjusted  = padj,
     reject      = rej,
     stringsAsFactors = FALSE )
-  if (length(unique(pats$n)) > 1) assoc$n <- pats$n[col_of]
+  if (length(unique(res$n)) > 1) assoc$n <- rep(res$n, times = p)
   attr(assoc, 'method')     <- method
   attr(assoc, 'alpha')      <- alpha
   attr(assoc, 'p_adjust')   <- p_adjust
@@ -343,7 +337,7 @@ halla <- function (
   yi   <- lapply(seq_len(nb), function (k) ty$order[(ty$lo[bl[k, 2] + 1L] + 1L):ty$hi[bl[k, 2] + 1L]])
   key  <- vapply(seq_len(nb), function (k) {
     v <- qmat[xi[[k]], yi[[k]], drop = FALSE]
-    if (rank_by == 'best') min(v) else mean(v) }, numeric(1))
+    if (rank_by == 'best') min(v) else core_mean(v) }, numeric(1))
   o  <- order(key, method = 'radix')
   xi <- xi[o]; yi <- yi[o]; key <- key[o]
 
@@ -354,8 +348,8 @@ halla <- function (
   blocks$n_y <- lengths(yi)
   blocks[[if (rank_by == 'best') 'best_q' else 'mean_q']] <- key
   rjm <- matrix(rej, p, q, byrow = TRUE)
-  blocks$fraction_significant <- vapply(seq_len(nb), function (k) mean(rjm[xi[[k]], yi[[k]]]), numeric(1))
-  blocks$mean_association     <- vapply(seq_len(nb), function (k) mean(rmat[xi[[k]], yi[[k]]]), numeric(1))
+  blocks$fraction_significant <- vapply(seq_len(nb), function (k) core_mean(rjm[xi[[k]], yi[[k]]]), numeric(1))
+  blocks$mean_association     <- vapply(seq_len(nb), function (k) core_mean(rmat[xi[[k]], yi[[k]]]), numeric(1))
 
   attr(blocks, 'associations') <- assoc
   attr(blocks, 'x_tree')       <- tx$hclust
@@ -406,9 +400,9 @@ halla_dist <- function (m, method, cpus) {
     r <- .Call(C_halla_pairwise, m, code, 3L, cpus)
   }
   else {
-    n    <- nrow(m)
-    pats <- cross_assoc_patterns(m, seq_len(n), NULL, method, 3L, perm_matrix(0L, n), NULL, 0L)
-    r    <- .Call(C_cross_assoc, list(n, k, m, NULL, NULL, NULL), pats$c_pats, code, k, 0L, TRUE, cpus)[[1]]
+    n <- nrow(m)
+    r <- .Call(
+      C_cross_assoc, list(n, k, m, NULL, NULL, NULL), m, seq_len(n), NULL, code, 3L, perm_matrix(0L, n), NULL, 0L, TRUE, cpus )$r
   }
   r[is.na(r)] <- 0
   d <- 1 - abs(r)

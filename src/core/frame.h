@@ -34,6 +34,7 @@ enum {
   MI_DEF_STRING,
   MI_DEF_CHOICES,   // c("all", "level"): several, the first of them the default
   MI_DEF_SEQ,       // seq(0.1, 0.9, 0.05)
+  MI_DEF_TWO,       // c(0.05, 0.95)
   MI_DEF_CPUS       // n_cpus()
 };
 
@@ -42,7 +43,7 @@ typedef struct {
   int         def;   // MI_DEF_*
   double      num;   // The default, of the first three types with one.
   const char *str;   // Of MI_DEF_STRING, and MI_DEF_CHOICES ("all level").
-  double      to, by;   // Of MI_DEF_SEQ, whose first value is `num`.
+  double      to, by;   // Of MI_DEF_SEQ, whose first value is `num`; `to` of MI_DEF_TWO.
 } mi_arg_t;
 
 #define MI_ARG(name)          { name, MI_DEF_NONE,    0, NULL, 0, 0 }
@@ -53,6 +54,7 @@ typedef struct {
 #define MI_ARG_STR(name, s)   { name, MI_DEF_STRING,  0, s, 0, 0 }
 #define MI_ARG_CHOICES(name, s) { name, MI_DEF_CHOICES, 0, s, 0, 0 }
 #define MI_ARG_SEQ(name, from, to, by) { name, MI_DEF_SEQ, from, NULL, to, by }
+#define MI_ARG_TWO(name, a, b) { name, MI_DEF_TWO, a, NULL, b, 0 }
 #define MI_ARG_CPUS           { "cpus", MI_DEF_CPUS,  0, NULL, 0, 0 }
 #define MI_ARGS_END           { NULL, 0, 0, NULL, 0, 0 }
 
@@ -154,6 +156,7 @@ typedef struct {
 
 void mi_dist_read(const mi_node *x, const char *arg, mi_distances_t *out);
 int  mi_is_symmetric(const double *x, int n);   // isSymmetric(), of an n x n matrix
+int  mi_is_transpose(const double *x, int n, double tol);   // all.equal(x, t(x), tolerance = tol)
 
 
 //======================================================
@@ -243,7 +246,9 @@ void mi_step_gate(const mi_frame_t *f, const char *id, const char *step);
 
 // log_pseudocount(): what the argument `pseudocount`, `x`, adds before the
 // logs of `what` ("CLR normalization"), 0 for a table without zeros.
-// `constant_ok`: one value repeated is a table too.
+// `constant_ok`: one value repeated is a table too; or MI_ZERO_OK, and so is
+// a `pseudocount` of 0.
+#define MI_ZERO_OK 2
 double mi_log_pseudocount(mi_frame_t *f, const mi_node *x, const char *what, int constant_ok);
 
 // 1 for a `pseudocount` that is left to be chosen, and check_limits()'s check

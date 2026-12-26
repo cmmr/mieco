@@ -113,6 +113,8 @@ static const mi_fn_t *const FAMILIES[] = {
   FNS_DIST_TESTS,
   FNS_MANTEL,
   FNS_MIRKAT,
+  FNS_ASSOC,
+  FNS_CROSS,
   FNS_FRAME_TEST,
 };
 

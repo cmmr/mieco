@@ -173,7 +173,12 @@ int mi_is_symmetric (const double *x, int n) {
     }
     if (!all_equal(m, diff, size, 8 * tol)) return 0;
   }
+  return mi_is_transpose(x, n, tol);
+}
 
+// all.equal(x, t(x), tolerance = tol), without their names.
+int mi_is_transpose (const double *x, int n, double tol) {
+  size_t N = (size_t) n;
   double m = 0, diff = 0, size = 0;
   for (size_t j = 0; j < N; j++)
     for (size_t i = j + 1; i < N; i++) {
