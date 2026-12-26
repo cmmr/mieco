@@ -7,157 +7,191 @@
 #   R_LIBS=<where mieco is installed> Rscript data-raw/cli_schema.r
 #
 # Run it with a package installed from the same sources, after a change to
-# the schema of a native function, or to which functions are native.
-# tests/full/build/test-cli_c.r fails while a file is stale.
+# the schema of a native function, or to which functions are native: it is all
+# that a new native function needs, and it writes src/cli/tests/cases.json too
+# (data-raw/cli_cases.r). tests/full/build/test-cli_c.r fails while a file is stale.
 
-# Native functions that the program in C does not run yet (plans/cli_native.md:
-# splits that are not the basic one, the zeros' methods, a result as an input,
-# tables as results, distances with metadata).
-# tests/full/cli_c.r has the same list. Empty it as the program learns them.
-CLI_C_LATER <- c('da_wilcoxon', 'da_ttest', 'alpha_cor', 'pairwise_letters', 'alpha_power',
-                 'alpha_lm', 'da_lm', 'backward_select', 'alpha_clme', 'varpart', 'varpart_hierarchical', 'vif',
-                 'normalize', 'rarefy', 'qmp_scale', 'qmp_rarefy', 'count_rollup', 'filter_features', 'percentile_norm', 'alr', 'ilr', 'philr',
-                 'replace_zeros', 'replace_zeros_mult', 'replace_zeros_czm', 'replace_zeros_gbm', 'replace_zeros_sq', 'replace_zeros_bl',
-                 'permanova', 'anosim', 'mrpp', 'permdisp', 'mantel', 'mantel_partial', 'mantel_correlogram', 'mantel_regression', 'bioenv',
-                 'distance_decay', 'mirkat', 'dist_test',
-                 # The ordinations: tables with a model or none, distances, and pairs of either.
-                 'ca', 'capda', 'capscale', 'cca', 'coinertia', 'dbrda', 'dca', 'dpcoa', 'mds', 'nmds', 'ord_biplot', 'pca', 'pcoa', 'procrustes', 'procrustes_test', 'rda',
-                 # Associations and networks, and the rest of family B7.
-                 'vlr', 'rho_p', 'phi_s', 'sparcc', 'spiec_easi_mb', 'spiec_easi_glasso', 'secom_pearson', 'secom_spearman', 'secom_dcor', 'assoc_spearman', 'assoc_pearson',
-                 'feature_assoc', 'assoc_pairs', 'cross_assoc', 'halla',
-                 'assoc_network', 'assoc_network_compare', 'assoc_network_diff', 'assoc_network_random', 'assoc_network_robustness', 'assoc_network_vulnerability',
-                 'assoc_cohesion', 'assoc_rmt',
-                 # Log ratios of sets of features, and zeros.
-                 'log_ratio', 'balance', 'log_ratio_features', 'variation_array', 'zero_pattern',
-                 'first_differences', 'first_distances', 'volatility', 'nmit', 'dysbiosis_score', 'decontam', 'decontam_not', 'size_factors',
-                 'batch_correct', 'combat', 'combat_seq', 'mmuphin', 'conqur', 'conqur_tune', 'principal_response_curves', 'envfit',
-                 # Phylogenetic structure, trees.
-                 'mpd_ses', 'mntd_ses', 'beta_nti', 'raup_crick_bray', 'raup_crick_null', 'assembly_processes', 'icamp', 'phylo_signal', 'read_tree', 'root_midpoint', 'prune_tree',
-                 # Community ecology.
-                 'nodf', 'weighted_nodf', 'nodf_test', 'niche_breadth', 'niche_breadth_test', 'niche_breadth_community', 'simper', 'indicator_species',
-                 'core_features', 'core_abundance', 'abundance_classes', 'core_occupancy', 'shared_features', 'neutral_model', 'stochasticity_ratio', 'titan',
-                 'species_accumulation', 'species_pool', 'species_pool_accumulation', 'hill_extrapolation', 'hill_standardize', 'rarefaction_curve', 'alpha_div_rarefied',
-                 # Differential abundance by models of counts.
-                 'deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'edger_exact', 'limma', 'limma_voom',
-                 'metagenomeseq', 'metagenomeseq_zig', 'corncob', 'linda', 'maaslin2', 'maaslin3', 'fastancom', 'ancom', 'ancombc', 'ancombc2',
-                 'ancombc_global', 'ancombc_pairwise', 'ancombc_dunnett', 'ancombc_trend', 'structural_zeros', 'lefse',
-                 # Their wrapper and the last of its methods; power, and selection by permutations.
-                 'dirmult_ttest', 'dirmult_lm', 'rademu', 'da_test', 'alpha_test', 'permanova_power', 'forward_select', 'beta_div_rarefied',
-                 # Embeddings.
-                 'tsne', 'umap', 'largevis', 'pacmap', 'phate', 'diffusion_map', 'isomap', 'dist_ord', 'count_ord',
-                 # Learning.
-                 'lda', 'plsda', 'oplsda', 'splsda', 'splsda_tune', 'diablo', 'diablo_tune', 'dmm', 'enterotype', 'valencia', 'sourcetracker', 'feast',
-                 'random_forest', 'elastic_net', 'coda_lasso', 'coda_lasso_pairwise')
+# Native functions that the program in C does not run yet, each with what it
+# lacks for them. (tests/full/cli_c.r reads the list from here.) None now: a
+# function that becomes native is in the program once this script has run,
+# unless its schema has something that the script stops at.
+CLI_C_LATER <- character(0)
+
+# The functions the program runs: the native ones, but those above, and those
+# that no command runs (CLI_REASONS, R/cli.r).
+cli_c_functions <- function (ns = asNamespace('mieco')) setdiff(ns$native_functions(), c(CLI_C_LATER, names(ns$CLI_REASONS)))
 
 cli_schema_c <- function () {
 
   ns    <- asNamespace('mieco')
-  said_of <- ns$MSG_LABELS
-  # The functions the program runs: the native ones, but those named in
-  # CLI_C_LATER (below), which became native after its second stage.
-  fns   <- setdiff(ns$native_functions(), CLI_C_LATER)
-  str   <- function (x) if (is.null(x) || is.na(x)) 'NULL' else
+  fns   <- cli_c_functions(ns)
+  str   <- function (x) if (is.null(x) || !length(x) || is.na(x)) 'NULL' else
     paste0('"', gsub('\n', '\\n', gsub('"', '\\"', gsub('\\', '\\\\', enc2utf8(x), fixed = TRUE), fixed = TRUE), fixed = TRUE), '"')
-  num   <- function (x) if (is.null(x)) 'NONE' else ns$number_text(as.double(x))
-  words <- function (x) str(paste(x, collapse = ' '))
+  num   <- function (x) if (is.null(x)) 'NONE' else if (is.infinite(x)) paste0(if (x < 0) '-', 'INFINITY') else ns$number_text(as.double(x))
+  lower <- function (x) if (is.logical(x)) tolower(x) else x
+  words <- function (x) {
+    if (any(grepl(' ', x, fixed = TRUE))) stop('src/cli has no values with a space: ', x)
+    if (length(x)) str(paste(lower(x), collapse = ' ')) else 'NULL'
+  }
   flag  <- function (x) as.integer(isTRUE(x))
+  row   <- function (...) paste0('  { ', paste(c(...), collapse = ', '), ' },')
+  known <- function (x, what, of) { if (length(bad <- setdiff(x, names(what)))) stop('src/cli has no ', of, ' "', bad[[1L]], '"'); unname(what[x]) }
 
+  #--------------------------------------------------------
   # The arguments, each kind of one once.
-  TYPES <- c(counts = 'P_COUNTS', metadata = 'P_METADATA', tree = 'P_TREE', dist = 'P_DIST', alpha = 'P_ALPHA', choice = 'P_CHOICE',
-             integer = 'P_INTEGER', number = 'P_NUMBER', logical = 'P_LOGICAL', samples = 'P_SAMPLES', levels = 'P_LEVELS')
-  FROM  <- c(norms = 'FROM_NORMS', 'metrics:alpha' = 'FROM_ALPHA', 'metrics:beta' = 'FROM_BETA')
-  param <- function (s) {
-    if (!s$type %in% names(TYPES)) stop('src/cli has no type "', s$type, '", of `', s$name, '`')
-    if (length(bad <- setdiff(s$forms, c('integer', 'choice', 'logical', 'function')))) stop('src/cli has no form ', bad)
-    if (s$type %in% c('samples', 'levels') && (length(s$forms) || identical(s$class, 'numeric'))) stop('src/cli has no such `', s$name, '`')
-    if (s$type == 'samples' && !is.null(s$max_n)) stop('src/cli has no such `', s$name, '`')
-    ids  <- if (is.null(s$from)) s$choices else vapply(s$choices, `[[`, '', 'id')
-    dflt <- s[['default']]
+  #--------------------------------------------------------
+  TYPES <- c('counts', 'metadata', 'dist', 'tree', 'result', 'ordination', 'alpha', 'table', 'object', 'choice', 'integer', 'number', 'logical',
+             'string', 'samples', 'columns', 'features', 'levels', 'rank', 'model', 'formula', 'column_sets', 'list', 'values', 'matrix', 'function')
+  TYPES <- stats::setNames(paste0('P_', toupper(TYPES)), TYPES)
+  CLASS <- c(any = 'CLASS_ANY', numeric = 'CLASS_NUMERIC', categorical = 'CLASS_CATEGORICAL')
+  params <- character(0)
+  param  <- function (s) {
+    forms <- setdiff(s$forms, s$type)
+    if (length(forms) > 6L) stop('src/cli: `', s$name, '` has too many forms')
+    ids   <- if (is.null(s$from)) s$choices else vapply(s$choices, `[[`, '', 'id')
+    if (anyNA(ids)) stop('src/cli has no choice NA, of `', s$name, '`')
+    dflt  <- s[['default']]
     # (`margin` is for matrices in R.)
     if (ns$cli_sided(s)) s$desc <- gsub('[,;]? [(]?see `margin`[)]?', '', s$desc)
-    paste0('  { ', paste(c(
-      str(s$name), TYPES[[s$type]], if (is.null(s$from)) 'FROM_NONE' else FROM[[s$from]],
-      if (is.null(ids)) 'NULL' else words(ids), flag(is.numeric(ids)),
+    model <- unlist(lapply(names(s$model), function (k) if (is.character(s$model[[k]])) paste0(k, '=', s$model[[k]]) else if (isTRUE(s$model[[k]])) k))
+    x <- paste0('  { ', paste(c(
+      str(s$name), known(s$type, TYPES, 'type'), if (length(forms)) paste0('{ ', paste(known(forms, TYPES, 'form'), collapse = ', '), ' }') else '{ 0 }',
+      str(s$from), if (is.null(ids)) 'NULL' else words(ids), flag(is.numeric(ids)),
       num(s[['min']]), num(s[['max']]), flag(s$exclusive_min), flag(s$exclusive_max),
-      flag('logical' %in% s$forms), if (is.null(s$max_n)) 0 else s$max_n, flag(s$required), flag(s$r_only),
-      flag(!is.null(s$null)), flag(!is.null(s$auto)), str(s$of),
-      if (!length(dflt)) 'NULL' else str(paste(if (is.logical(dflt)) tolower(dflt) else dflt, collapse = ' ')),
+      if (is.null(s$min_n)) 0 else s$min_n, if (is.null(s$max_n) || is.infinite(s$max_n)) 0 else s$max_n, flag(s$required), flag(s$r_only),
+      flag(!is.null(s$null)), flag(!is.null(s$auto)), if (is.null(s$class)) 'CLASS_ANY' else known(s$class, CLASS, 'class'), str(s$of), str(if (length(model)) paste(model, collapse = ' ')),
+      if (length(dflt)) c(character = 'DFLT_TEXT', numeric = 'DFLT_NUMBER', integer = 'DFLT_NUMBER', logical = 'DFLT_LOGICAL')[[class(dflt)[[1L]]]]
+      else if (!is.null(s$default_expr)) 'DFLT_SET' else 'DFLT_NONE',
+      if (length(dflt)) str(paste(lower(dflt), collapse = ' ')) else 'NULL',
       paste0('\n    ', str(s$desc)) ), collapse = ', '), ' },')
+    if (!x %in% params) params <<- c(params, x)
+    match(x, params) - 1L
+  }
+  args <- integer(0)
+  give <- function (specs) {
+    at   <- length(args)
+    args <<- c(args, vapply(specs, param, 0))
+    c(at, length(specs))
   }
 
-  # The rules between arguments: conditions, and what then can't be, with its
-  # message.
-  no_rule <- function () stop('src/cli has no such rule')
-  only    <- function (c, ...) setequal(names(c), c('param', ...))
-  rule    <- function (r) {
-    if (length(setdiff(names(r), c('when', 'forbids', 'requires', 'why'))) || length(r$when) > 3L) no_rule()
-    if (length(c(r$forbids, r$requires)) != 1L) no_rule()
-    x    <- c(r$forbids, r$requires)[[1L]]
-    arg  <- if (is.list(x)) x$param else x
-    when <- vapply(r$when, function (c) paste0('{ ', str(c$param), ', ', paste(
-      if (only(c, 'is')) c('WHEN_ONE_OF', words(if (is.logical(c$is)) tolower(c$is) else c$is))
-      else if (only(c, 'not_null')) c('WHEN_GIVEN', 'NULL') else if (only(c, 'is_null')) c('WHEN_NULL', 'NULL') else no_rule(),
-      collapse = ', '), ' }'), '')
-    must <- if (length(r$requires)) { if (!only(x, 'n_levels')) no_rule(); c('RULE_N_LEVELS', str(arg), 'NULL', x$n_levels) }
-            else if (!is.list(x)) c('RULE_NOT_GIVEN', str(arg), 'NULL', 0)
-            else { if (!only(x, 'is')) no_rule(); c('RULE_NOT_ONE_OF', str(arg), words(if (is.logical(x$is)) tolower(x$is) else x$is), 0) }
-    # Said of values that break it.
-    broken <- list()
-    for (c in r$when) broken[c$param] <- list(if (!is.null(c[['is']])) c[['is']][[1L]] else if (isTRUE(c[['is_null']])) NULL else 1)
-    if (is.list(x)) broken[[arg]] <- if (is.null(x$is)) letters[seq_len(x$n_levels + 1L)] else x$is[[1L]]
-    yes  <- function (nm) TRUE
-    said <- ns$rule_problems(list(r), given = yes, set = yes, r_only = function (nm) FALSE, value = function (nm) broken[[nm]])
-    said <- said[[1L]]$message
-    if (length(r$requires)) said <- sub(': it has [0-9]+ levels[.]$', '', said)
-    paste0('  { { ', paste(c(when, rep('{ 0 }', max(0L, 1L - length(when)))), collapse = ', '), ' }, ', paste(must, collapse = ', '), ',\n    ', str(said), ' },')
+  #--------------------------------------------------------
+  # Conditions, and the rules made of them.
+  #--------------------------------------------------------
+  conds <- character(0)
+  cond  <- function (x) {
+    row <- function (is, words = NULL, x = 0, y = 0, strict = 0L, from = 0L, n = 0L) list(is, words, x, y, strict, from, n)
+    if (!is.list(x)) return (row_of_cond(x, row('C_NAMED')))
+    if (!is.null(x$any)) { at <- put(x$any); return (row_of_cond(NULL, row('C_ANY', from = at[[1L]], n = at[[2L]]))) }
+    keys <- sort(setdiff(names(x), 'param'))
+    one  <- if (length(keys) == 1L) keys else if (all(keys %in% c('min', 'max', 'exclusive_min', 'exclusive_max'))) 'range' else 'several'
+    v    <- x[[keys[[1L]]]]
+    row_of_cond(x$param, switch(
+      one,
+      is = row('C_IS', v), not = row('C_NOT', v), some = row('C_SOME', v), none = row('C_NONE', v),
+      not_null = row('C_GIVEN'), is_null = row('C_NULL'), above = row('C_ABOVE', v), class = row('C_CLASS', v),
+      n_levels = row('C_LEVELS', x = v), min_levels = row('C_MIN_LEVELS', x = v), max_levels = row('C_MAX_LEVELS', x = v),
+      min_per_level = row('C_PER_LEVEL', x = v), complete = row('C_COMPLETE'), ordered = row('C_ORDERED'),
+      levels_below_samples = if (is.character(v)) row('C_BELOW_SAMPLES', v) else row('C_BELOW_SAMPLES', x = v),
+      constant_within = row('C_CONSTANT', v),
+      min = , max = , range = row('C_RANGE', x = x[['min']], y = x[['max']], strict = flag(x$exclusive_min) + 2L * flag(x$exclusive_max)),
+      stop('src/cli has no such condition: ', paste(keys, collapse = ', ')) ))
+  }
+  row_of_cond <- function (param, r) row(
+    str(param), r[[1L]], words(r[[2L]]), flag(is.character(r[[2L]])), num(r[[3L]]), num(r[[4L]]), r[[5L]], r[[6L]], r[[7L]])
+  # The conditions of a list one after another, those that they have inside
+  # before them: where they are, and how many.
+  put <- function (l) {
+    if (!length(l)) return (c(0L, 0L))
+    rows  <- vapply(as.list(l), cond, '')
+    n     <- length(rows)
+    if (n == 1L && rows %in% conds) return (c(match(rows, conds) - 1L, 1L))
+    conds <<- c(conds, rows)
+    c(length(conds) - n, n)
+  }
+  rules <- character(0)
+  lists <- list()
+  rule  <- function (r) {
+    if (length(bad <- setdiff(names(r), c('when', 'one_of', 'any_of', 'requires', 'forbids', 'why')))) stop('src/cli has no such rule: ', bad)
+    at <- vapply(c('when', 'one_of', 'any_of', 'requires', 'forbids'), function (k) paste0('{ ', paste(put(r[[k]]), collapse = ', '), ' }'), '')
+    paste0('  { ', paste(at, collapse = ', '), if (!is.null(r$why)) ',\n    ' else ', ', str(r$why), ' },')
+  }
+  # Rules that are the same for several functions, once.
+  rule_list <- function (l) {
+    if (!length(l)) return (c(0L, 0L))
+    for (k in lists) if (identical(k$rules, l)) return (c(k$at, length(l)))
+    at    <- length(rules)
+    rules <<- c(rules, vapply(l, rule, ''))
+    lists <<- c(lists, list(list(rules = l, at = at)))
+    c(at, length(l))
   }
 
-  params <- character(0)
-  rules  <- character(0)
-  rows   <- character(0)
+  # What a level of a split needs (split_outlook()).
+  split_of <- function (fn) {
+    na_ok <- ns$SPLIT_FNS[[fn]]$na_ok
+    c(if (is.na(ns$SPLIT_LEAST[fn])) 2L else ns$SPLIT_LEAST[[fn]], flag(fn %in% ns$SPLIT_ONE_GROUP), if (length(na_ok)) words(na_ok) else 'NULL')
+  }
+  least_of <- function (needs) if (is.null(needs$min_samples)) 0L else needs$min_samples
+
+  rows    <- character(0)
+  methods <- character(0)
+  froms   <- character(0)
   for (fn in fns) {
     entry <- ns$schema_entry(fn)
-    if (!is.null(ns$cli_selector(fn)) || !is.null(entry$plot) || 'min_samples' %in% names(entry$needs)) stop('src/cli can\'t run ', fn, '()')
-    kind  <- entry$returns$kind
-    kind  <- if (kind[[1L]] %in% c('alpha', 'dist')) kind[[1L]] else if ('alpha_test' %in% kind) 'test' else stop('src/cli has no table for ', fn, '()')
-    parts <- if (kind == 'dist') 'matrix' else entry$returns$parts
-    # What a level of a split needs (split_outlook()).
-    least <- 0L
-    if (!is.null(entry$split)) {
-      own   <- vapply(entry$params, `[[`, '', 'name')
-      other <- setdiff(intersect(ns$SPLIT_OTHER_ARGS, own), c('groups', 'strata', 'subjects'))
-      if (length(other) || fn %in% ns$SPLIT_ONE_GROUP || length(ns$SPLIT_FNS[[fn]]$na_ok)) stop('src/cli has no such split, of ', fn, '()')
-      least <- if (is.na(ns$SPLIT_LEAST[fn])) 2L else ns$SPLIT_LEAST[[fn]]
+    sel   <- ns$cli_selector(fn)
+    dots  <- Find(function (p) p$name == '...', entry$params)
+    if (!is.null(entry$plot) || !is.null(dots$via) || isTRUE(dots$vary)) stop('src/cli can\'t run ', fn, '()')
+    specs <- ns$cli_specs(fn, if (!is.null(sel)) '')
+    froms <- union(froms, unlist(lapply(specs, `[[`, 'from')))
+    at    <- give(specs)
+    own   <- rule_list(entry$rules)
+
+    # The methods of a wrapper.
+    from  <- length(methods)
+    if (!is.null(sel)) for (ch in specs[[sel]]$choices) {
+      if (is.na(ch$fn)) next
+      more <- ns$cli_specs(fn, ch$id)
+      more <- more[setdiff(names(more), names(specs))]
+      froms <- union(froms, unlist(lapply(more, `[[`, 'from')))
+      mr   <- ns$method_rules(fn, ch)
+      methods <- c(methods, row(str(ch$id), str(ch$name), str(ch$fn), if (is.na(ns$DESIGN_WRAPPERS[fn])) c('NULL', 'NULL') else c(str(ch$design), str(ch$random)),
+                                give(more), rule_list(mr), least_of(ch$needs), split_of(ch$fn)))
     }
 
-    specs <- ns$cli_specs(fn)
-    labs  <- as.list(stats::setNames(paste0('--', names(specs)), names(specs)))
-    at    <- integer(0)
-    for (s in specs) {
-      p <- param(s)
-      if (!p %in% params) params <- c(params, p)
-      at <- c(at, match(p, params) - 1L)
-    }
-    # Rules that are the same for several functions, once.
-    from <- length(rules)
-    own  <- ns$with_msg_labels(labs, {
-      said_of$specs <- specs
-      vapply(entry$rules, rule, '')
-    })
-    if (length(own)) {
-      if (length(own) == 1L && own %in% rules) from <- match(own, rules) - 1L else rules <- c(rules, own)
-    }
+    ret   <- entry$returns
+    parts <- c(ret$parts, if ('dist' %in% ret$kind) 'matrix')
+    split <- if (!is.null(entry$split) && entry$split$max_columns > 0L) split_of(fn) else c(0L, 0L, 'NULL')
     title <- Find(function (x) identical(attr(x, 'Rd_tag'), '\\title'), ns$rd_page(fn))
     title <- trimws(gsub('\\s+', ' ', ns$rd_text(title)))
-    rows  <- c(rows, paste0('  { ', paste(c(
-      str(fn), c(alpha = 'KIND_ALPHA', dist = 'KIND_DIST', test = 'KIND_TEST')[[kind]], length(at), paste0('{ ', paste(at, collapse = ', '), ' }'),
-      if (length(own)) from else 0, length(own), if (length(parts)) words(parts) else 'NULL', least, str(title) ), collapse = ', '), ' },'))
+    rows  <- c(rows, row(str(fn), if (length(ret$kind)) words(ret$kind) else 'NULL', at, own, if (length(parts)) words(parts) else 'NULL',
+                         if (length(ret$plots)) words(ret$plots) else 'NULL', least_of(entry$needs), split, str(sel), from, length(methods) - from, str(title)))
   }
 
-  norms  <- ns$NORMS
+  # The figures that the core draws (core_draws(), R/plot_core.r): the arguments of
+  # each plot by kind of result; the split's own and the graphical ones come last.
+  plots <- vapply(c('ord', 'coinertia', 'procrustes_test'), function (kind) {
+    entry <- ns$schema_entry('plot_scatter')
+    specs <- ns$cli_specs('plot_scatter', kinds = kind)
+    specs <- lapply(stats::setNames(nm = names(specs)), function (nm) c(specs[[nm]], if (is.null(specs[[nm]]$name)) list(name = nm)))
+    split <- vapply(entry$kinds[[kind]]$split$args, `[[`, '', 'name')
+    more  <- names(ns$CLI_GRAPHICS)
+    froms <<- union(froms, unlist(lapply(specs, `[[`, 'from')))
+    at    <- give(specs[c(setdiff(names(specs), c(split, more)), split, more)])
+    row(str(kind), str('scatter'), paste0('{ ', paste(c(str('plot_scatter'), str(kind), at, rule_list(c(entry$rules, entry$kinds[[kind]]$rules)),
+        'NULL, NULL, 0, 0, 0, NULL, NULL, 0, 0, NULL'), collapse = ', '), ' }'), length(split), length(more))
+  }, '')
+
   # (In the order of the bytes, whatever the locale's.)
   others <- sort(setdiff(ns$schema_functions(), fns), method = 'radix')
   reason <- vapply(others, function (fn) if (is.null(ns$cli_reason(fn))) NA_character_ else ns$cli_reason(fn), '')
+  topics <- ns$TOPICS[ns$TOPICS$name %in% fns, , drop = FALSE]
+  tasks  <- intersect(ns$TOPIC_TASKS$task, topics$task)
+  names  <- unlist(lapply(froms, function (from) {
+    df <- ns$registry_rows(from)
+    all <- get(ns$REGISTRY_TABLES[[from]], envir = ns)
+    c(vapply(seq_len(nrow(df)), function (i) row(str(df$id[[i]]), str(from), str(df$name[[i]]), str(all$alt_ids[match(df$id[[i]], all$id)])), ''),
+      # (Names whose digits say which.)
+      if (from == 'da_tests') vapply(names(ns$DA_DIGIT_ALIASES), function (nm) row(str(ns$DA_DIGIT_ALIASES[[nm]]), str('da_digits'), str(nm), 'NULL'), ''))
+  }))
 
   c('// Copyright (c) 2026 mieco authors',
     '// Licensed under the MIT License: https://opensource.org/license/mit',
@@ -166,24 +200,35 @@ cli_schema_c <- function () {
     '',
     '#include "schema.h"',
     '',
+    '#include <math.h>',
+    '',
     '#define NONE NAN   // No limit.',
     '',
-    '// The arguments: name, type, registry, choices and whether they are',
-    '// numbers, limits and whether each is excluded, forms, most values,',
-    '// required, a file (or not recorded), NULL allowed, "auto", whose levels,',
-    '// default, description.',
+    '// The arguments: name, type, forms, registry, choices and whether they are',
+    '// numbers, limits and whether each is excluded, fewest and most values,',
+    '// required, a file (or not recorded), NULL allowed, "auto", class of column,',
+    '// whose levels, what a model may hold, default, description.',
     'const cli_param_t CLI_PARAMS[] = {', params, '};', '',
-    '// When it holds; what then must be, or can\'t: the argument, its values or',
-    '// number of levels; the message.',
+    'const short CLI_ARGS[] = {', paste0('  ', vapply(split(args, (seq_along(args) - 1L) %/% 30L), paste, '', collapse = ', '), ','), '};', '',
+    '// The argument, the condition, its values and whether they are text, numbers,',
+    '// which of these are excluded, and the conditions of which one must hold.',
+    'const cli_cond_t CLI_CONDS[] = {', conds, '};', '',
+    '// When it holds; then what is needed: one of these, any of these, all of these;',
+    '// and what can\'t be; and why.',
     'const cli_rule_t CLI_RULES[] = {', rules, '};', '',
-    'const cli_fn_t CLI_FNS[] = {', rows, '  { NULL, 0, 0, { 0 }, 0, 0, NULL, 0, NULL }', '};', '',
+    'const cli_method_t CLI_METHODS[] = {', methods, '};', '',
+    'const cli_fn_t CLI_FNS[] = {', rows, '  { 0 }', '};', '',
+    '// The figures of each kind of result: the plot, what it takes, and how many of',
+    '// its arguments, the last, are a split\'s and any figure\'s.',
+    'const cli_figure_t CLI_FIGURES[] = {', plots, '  { 0 }', '};', '',
     '// Those that only the program on R runs, and why some have no command.',
     'const cli_other_t CLI_OTHERS[] = {',
     paste0('  { ', vapply(others, str, ''), ', ', vapply(reason, str, ''), ' },'), '  { NULL, NULL }', '};', '',
-    '// NORMS (R/norms.r): id, name, other names.',
-    'const cli_name_t CLI_NORMS[] = {',
-    paste0('  { ', vapply(norms$id, str, ''), ', ', vapply(norms$name, str, ''), ', ', vapply(norms$alt_ids, str, ''), ' },'),
-    '  { NULL, NULL, NULL }', '};')
+    '// By task (R/topics.r).',
+    'const cli_task_t CLI_TASKS[] = {',
+    vapply(tasks, function (t) row(str(t), str(paste(topics$name[topics$task == t], collapse = ' '))), ''), '  { NULL, NULL }', '};', '',
+    '// The registries: id, whose, name, other names.',
+    'const cli_name_t CLI_NAMES[] = {', names, '  { NULL, NULL, NULL, NULL }', '};')
 }
 
 # The entries of the functions that the program runs, as `mieco schema <fn>`
@@ -191,7 +236,7 @@ cli_schema_c <- function () {
 # each: a character that JSON's text never holds.
 cli_schema_text <- function () {
   ns <- asNamespace('mieco')
-  paste0(vapply(setdiff(ns$native_functions(), CLI_C_LATER), function (fn) enc2utf8(ns$json_text(ns$mieco_schema(fn), indent = TRUE)), ''), '\036', collapse = '')
+  paste0(vapply(cli_c_functions(ns), function (fn) enc2utf8(ns$json_text(ns$mieco_schema(fn), indent = TRUE)), ''), '\036', collapse = '')
 }
 
 # ... gzipped, as C's array. (The bytes are zlib's, and depend on its version:
@@ -229,4 +274,6 @@ if (sys.nframe() == 0L) {
   con <- file('src/cli/schema_json.c', 'wb')
   writeLines(cli_schema_json_c(), con, sep = '\n', useBytes = TRUE)
   close(con)
+  # ... and what the program is tested on, from the same package.
+  quit(status = system2(file.path(R.home('bin'), 'Rscript'), 'data-raw/cli_cases.r'))
 }

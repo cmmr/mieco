@@ -9,6 +9,11 @@ source('../cli_probes.r', local = TRUE)
 source('../cli_c.r', local = TRUE)
 
 
+# The shared commands, and what R's program gives for each, once.
+shared <- cli_shared()
+by_r   <- cli_shared_run(shared, 'R')
+
+
 # What the program in C knows of the functions is what the schema says. Only
 # where the sources are, not in an installed package's tests.
 script <- file.path('..', '..', '..', 'data-raw', 'cli_schema.r')
@@ -24,16 +29,31 @@ if (file.exists(script)) {
   # numbers' last digits are those of Linux on x86-64).
   if (Sys.info()[['sysname']] == 'Linux' && R.version$arch == 'x86_64') {
     sys.source(file.path('..', '..', '..', 'data-raw', 'cli_cases.r'), env)
-    expect_identical(readLines(file.path('..', '..', '..', 'src', 'cli', 'tests', 'cases.json'), encoding = 'UTF-8'), env$cli_cases_json(),
+    expect_identical(readLines(file.path('..', '..', '..', 'src', 'cli', 'tests', 'cases.json'), encoding = 'UTF-8'), env$cli_cases_json(shared, by_r, environment()),
                      info = 'src/cli/tests/cases.json is stale: run data-raw/cli_cases.r')
   }
 }
 
 if (!nzchar(CLI_C)) exit_file('MIECO_CLI does not name the program in C')
 
-dir <- tempfile('cli_c')
-dir.create(dir)
-files <- cli_case_files()
-for (nm in names(files)) cli_put_file(dir, nm, files[[nm]])
-for (words in cli_cases()) expect_both(dir, words)
-unlink(dir, recursive = TRUE)
+by_c <- cli_shared_run(shared, 'C')
+for (k in seq_along(by_r)) {
+  expect_identical(by_c[[k]], by_r[[k]], info = paste0(paste(c('mieco', shared$cases[[k]]), collapse = ' '), '\n', cli_first(list(R = by_r[[k]], C = by_c[[k]]))))
+}
+
+
+#------------------------------------------------------------------------------
+# Figures: the same points, colours and letters, and the samples in the same places.
+#------------------------------------------------------------------------------
+if (cli_cairo()) {
+  dir <- tempfile('cli_svg')
+  dir.create(dir)
+  for (nm in c('bray20.moxi', 'm20.tsv', 'n20.tsv')) cli_put_file(dir, nm, shared$files[[nm]])
+  pc <- c('pcoa', '--dm', 'bray20.moxi', '--data', 'm20.tsv')
+  for (words in list(pc, c(pc, '--split', 'grp', '--plot.groups', 'g3', '--plot.ellipses', 'conf', '--plot.width', '9'),
+                     c('rda', '--counts', 'n20.tsv', '--data', 'm20.tsv', '--formula', '~ grp + x', '--plot.groups', 'grp'))) {
+    d <- svg_differ(dir, words)
+    expect_true(d == '' && attr(d, 'far') < 0.02, info = paste(c(words, d, attr(d, 'far')), collapse = ' '))
+  }
+  unlink(dir, recursive = TRUE)
+}

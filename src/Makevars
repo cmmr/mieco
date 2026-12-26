@@ -425,6 +425,7 @@ OBJECTS = \
   core/rarefy.o \
   core/read_tree.o \
   core/replace_zeros.o \
+  core/result_table.o \
   core/rng_binomial.o \
   core/root_midpoint.o \
   core/root_min.o \

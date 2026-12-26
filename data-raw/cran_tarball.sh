@@ -1,7 +1,9 @@
 #!/bin/sh
 # Builds the CRAN tarball, as small as it gets without leaving anything out,
 # and says where its bytes are (plans/tarball_size.md). Fails above CRAN's
-# 5,000,000 bytes. Run from the package root, with the vignettes' packages
+# 10,000,000 bytes (the policy's "should if possible not exceed 10MB", and
+# what R CMD check --as-cran notes from R 4.6 on; it was 5,000,000 here
+# until that was looked up). Run from the package root, with the vignettes' packages
 # (knitr, rmarkdown) and pandoc installed:
 #
 #     sh data-raw/cran_tarball.sh [--keep-roxygen] [folder for the tarball]
@@ -61,4 +63,4 @@ done | sort -rn
 echo "The largest files:"
 find unpacked -type f -exec wc -c {} + | grep -v ' total$' | sort -rn | head -15
 echo "$out/$tarball: $bytes bytes"
-if [ "$bytes" -ge 5000000 ]; then echo "That is not under 5,000,000 bytes." >&2; exit 1; fi
+if [ "$bytes" -ge 10000000 ]; then echo "That is not under 10,000,000 bytes." >&2; exit 1; fi

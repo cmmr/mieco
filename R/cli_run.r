@@ -151,6 +151,9 @@ cli_check_sides <- function (values, inputs, specs, data) {
 # is written out in it.
 cli_compute <- function (job) {
   fn   <- job$record$fn
+  # (A result file with a table that isn't of numbers alone, where counts are wanted.)
+  for (nm in names(job$values)) if (identical(job$specs[[nm]]$type, 'counts') && is.data.frame(job$values[[nm]]) && !all(vapply(job$values[[nm]], is.numeric, NA)))
+    stop_input('`', nm, '` must be a valid numeric matrix, with at least one sample and one feature.', arg = nm)
   env  <- list2env(job$values, parent = asNamespace('mieco'))
   args <- c(sapply(names(job$values), as.name, simplify = FALSE), job$record$args)
   if (!is.null(job$cpus) && 'cpus' %in% c(names(job$specs), names(formals(schema_fun(fn))))) args$cpus <- job$cpus

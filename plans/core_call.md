@@ -1501,6 +1501,7 @@ result, so the value to record is the frame's, not the argument.
 
 **Tested:** `test-native_ratios.r`: every form of a table, each argument with 34 odd values, 21 kinds of sides, all methods of `DA_TESTS`; validation tier, 6,000 random calls, more than
 half with a result: none differs. `test_core` has 6 digests, a ranking and an error. In Python, 8 fixtures.
+The program in C runs all five since its third stage, with nothing written for them.
 
 **Seen, not changed:** `plot_rank()` and `coda_dendrogram()` have `rank_source()` and `norm_gate()` in R still; the first can read `read_ranking()` here
 when its plot moves.
