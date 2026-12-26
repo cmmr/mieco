@@ -20,7 +20,9 @@
 native_call <- function (fn, ...) {
   args   <- list(...)
   args   <- native_label(args, substitute(list(...))$x)
+  args   <- native_dots(fn, args, as.list(substitute(list(...)))[-1L])
   args   <- native_data(fn, args)
+  formula_env <- if (inherits(args[['formula']], 'formula')) environment(args[['formula']])
   left   <- native_left(fn, args)
   if (!is.null(left)) args[left$arg] <- list(left$value)
   formula_env <- if (inherits(args[['formula']], 'formula')) environment(args[['formula']])
@@ -152,6 +154,18 @@ native_label <- function (args, expr) {
   x <- args[['x']]
   if (is.name(expr) && is.atomic(x) && !is.null(x) && is.null(dim(x)) && !inherits(x, 'dist'))
     attr(args[['x']], '.label') <- as.character(expr)
+  args
+}
+
+
+# The arguments in place of `...` (the sets of varpart()), with how each was
+# written: `.label`. A function that has them takes its table as `x`.
+native_dots <- function (fn, args, exprs) {
+  fmls <- if (fn %in% c('varpart', 'varpart_hierarchical')) names(formals(get(fn))) else return (args)
+  nms  <- if (is.null(names(args))) rep('', length(args)) else names(args)
+  for (i in which(!nms %in% fmls)) if (!is.null(args[[i]]))
+    attr(args[[i]], '.label') <- paste(deparse(exprs[[i]], width.cutoff = 500L), collapse = ' ')
+  if ('x' %in% nms && !inherits(args$x, c('dist', 'formula'))) args['x'] <- list(native_counts(args$x))
   args
 }
 

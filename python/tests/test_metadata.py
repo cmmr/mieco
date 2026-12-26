@@ -110,6 +110,32 @@ def test_a_split():
     assert r.to_frame().shape == (3, 10)
 
 
+def test_a_model():
+    """A formula is text, and the values of other variables a dict."""
+    data = {"g": ["p", "q", "r"] * 8, "day": [0, 1, 4, 9] * 6, "id": [k // 4 for k in range(24)]}
+    x = np.arange(24) * 37 % 97 / 97
+    r = mieco.alpha_lm(x, "~ g * day", data, term="g", pairwise=True, at={"day": [0, 9]})
+    pairs = mieco.Result(r.node.attrs["pairwise"])
+    assert pairs["day"].values.tolist() == [0, 0, 0, 9, 9, 9] and pairs["group2"].values == ["q", "r", "r"] * 2
+    assert r.history[-1]["args"] == {"formula": "~ g * day", "term": "g", "pairwise": True}
+    assert mieco.alpha_lm(x, "~ g + (1 | id)", data).attrs["random"] == "id"
+    with pytest.raises(mieco.InputError, match="has a smooth term") as e:
+        mieco.alpha_lm(x, "~ g + s(day)", data)
+    assert e.value.arg == "formula"
+
+
+def test_sets_by_name():
+    """The sets of varpart(), as `sets` or as arguments of any other name (R's `...`)."""
+    data = {"g": ["p", "q", "r"] * 8, "day": [0, 1, 4, 9] * 6, "age": [k * 31 % 23 for k in range(24)]}
+    counts = np.arange(120).reshape(24, 5) * 7919 % 41
+    a = mieco.varpart(counts, data=data, sets={"who": ["g", "day"], "age": ["age"]}, norm="hellinger")
+    b = mieco.varpart(counts, data=data, who="~ g + day", age=np.array(data["age"]), norm="hellinger")
+    assert a["sets"].values == ["who", "age", "who & age", "residuals"]
+    assert a["r_squared"].values.tolist() == pytest.approx(b["r_squared"].values.tolist(), abs=1e-12)
+    pytest.importorskip("pandas")
+    assert a.to_frame().shape == (4, 6)
+
+
 def test_only_r_orders_times():
     with pytest.raises(mieco.NotNativeError) as e:
         mieco.alpha_ttest(X, mieco.Node("double", np.array([1.0, 2.0] * 4), {"class": mieco.Node("string", ["POSIXct", "POSIXt"])}))

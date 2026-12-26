@@ -168,7 +168,7 @@ void mi_test_groups(const mi_frame_t *f, const char *const *labels, int n, const
 // The rule for missing metadata (?mieco_missing):
 // sample_scan(), na_rule() and sample_subset().
 //======================================================
-#define MI_MAX_VARS 16
+#define MI_MAX_VARS 24
 
 typedef struct {
   int                 n;
@@ -354,10 +354,12 @@ typedef struct { const char *fn, *title; int values; } mi_title_t;   // values: 
 typedef struct { const char *name, *words; } mi_words_t;
 typedef struct {
   const char *fn, *input, *vars, *main, *unit;
-  const char *tables;      // "tests:metric,term pairwise:metric"
+  const char *tables;      // "tests:metric,term pairwise:metric"; "means:*":
+                           // by every column that sets a mean apart.
   const char *keep;
   int         p_always;
   int         absent;      // Features may be absent from a level (R/split_da.r).
+  const char *draws;       // "n_bootstraps bootstrap samples": behind a p-value.
   const char *more;        // What else its row has, that the core's split
 } mi_split_fn_t;           // doesn't know yet; NULL: nothing.
 

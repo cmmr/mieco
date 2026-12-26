@@ -82,6 +82,15 @@ r = mieco.alpha_kruskal(h, "site", meta, split="season")      # a test in each s
 r.to_frame()
 ```
 
+Models are formulas as text, and what R takes as `...` are arguments of any other
+name:
+
+```python
+r = mieco.alpha_lm(h, "~ site * day + (1 | subject)", meta, term="site", pairwise=True, at={"day": [0, 7]})
+mieco.Result(r.node.attrs["pairwise"]).to_frame()
+mieco.varpart(counts, data=meta, soil="~ ph + clay", place="~ x + y")
+```
+
 Samples are matched to the metadata by name when both have names (a Series'
 or a DataFrame's index), else in their order. Samples with a missing value in a
 variable that the call uses are left out, with a warning. Text is put in order

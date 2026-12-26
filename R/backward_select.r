@@ -531,10 +531,10 @@ bsel_reduce <- function (rt, label) {
   id    <- inner[[3L]]
   if (startsWith(label, '(1 |'))
     stop_input(
-      'The random intercept of `', paste(deparse(rt), collapse = ' '), '` is less ',
+      'The random intercept of `', code_text(rt), '` is less ',
       'significant than its slopes, so backward elimination would remove it and ',
       'leave the slopes alone, `(0 + ...)`, which alpha_lm() does not fit. Use ',
-      '`(', paste(deparse(inner[[2L]]), collapse = ' '), ' | ', as.character(id),
+      '`(', code_text(inner[[2L]]), ' | ', as.character(id),
       ')` (correlated), or `alpha_random = NULL` to keep the random term.',
       arg = 'formula' )
   call('(', call('|', 1, id))

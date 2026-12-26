@@ -20,6 +20,7 @@ call_alpha.c
 call_alpha_tests.c
 call_ancombc.c
 call_beta.c
+call_clme.c
 call_clust.c
 call_corncob.c
 call_da_tests.c
@@ -30,6 +31,7 @@ call_lefse.c
 call_letters.c
 call_limma.c
 call_linda.c
+call_lm.c
 call_log_ratio.c
 call_maaslin.c
 call_metagenomeseq.c
@@ -39,6 +41,7 @@ call_ord_pairs.c
 call_power.c
 call_tables.c
 call_text.c
+call_varpart.c
 capda.c
 cca.c
 clust.c
@@ -131,6 +134,8 @@ linalg_qr.c
 linalg_solve.c
 linda.c
 lm_model.c
+lm_tables.c
+lm_tests.c
 lmm_slopes.c
 log_ratio.c
 log_ratio_transforms.c
@@ -227,4 +232,5 @@ umap.c
 unifrac.c
 valencia.c
 value.c
+varpart.c
 wilcox_dist.c

@@ -13,6 +13,8 @@ extern SEXP C_alpha_hl(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_paired_hl(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_alpha_lm(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_alpha_lmm(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_lm_tests(SEXP, SEXP);
+extern SEXP C_varpart(SEXP, SEXP);
 extern SEXP C_alpha_lmm_slopes(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_alpha_ranks(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_alpha_clme(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -311,6 +313,8 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_paired_hl",   (DL_FUNC) &C_paired_hl,   5},
   {"C_alpha_lm",    (DL_FUNC) &C_alpha_lm,    4},
   {"C_alpha_lmm",   (DL_FUNC) &C_alpha_lmm,   5},
+  {"C_lm_tests",    (DL_FUNC) &C_lm_tests,    2},
+  {"C_varpart",     (DL_FUNC) &C_varpart,     2},
   {"C_alpha_lmm_slopes", (DL_FUNC) &C_alpha_lmm_slopes, 8},
   {"C_alpha_ranks", (DL_FUNC) &C_alpha_ranks, 4},
   {"C_alpha_clme",  (DL_FUNC) &C_alpha_clme,  13},

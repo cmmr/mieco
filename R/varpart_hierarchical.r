@@ -405,29 +405,7 @@ hp_reduce <- function (xc) {
 # vegan decides the rank), the inertia is trace(R^-T C_KK R^-1) =
 # sum(C_KK * R^-1 R^-T): one weighted sum per union and permutation.
 #------------------------------------------------------------------------------
-hp_unions <- function (M, owner, k, cross) {
-
-  m     <- ncol(M)
-  q     <- ncol(cross)
-  nmask <- 2^k - 1
-  bits  <- 2^(seq_len(k) - 1)
-  inertia <- matrix(0, nmask, q)
-  rank    <- integer(nmask)
-
-  for (mask in seq_len(nmask)) {
-    cols <- which(owner %in% which(bitwAnd(mask, bits) > 0))
-    qq   <- la_qr(M[, cols, drop = FALSE])
-    r    <- qq$rank
-    rank[[mask]] <- r
-    if (r == 0) next
-    kept <- cols[qq$pivot[seq_len(r)]]
-    ri   <- la_qr_rinv(qq)
-    at   <- rep(kept, times = r) + (rep(kept, each = r) - 1L) * m
-    inertia[mask, ] <- crossprod(cross[at, , drop = FALSE], as.vector(tcrossprod(ri)))
-  }
-
-  list(inertia = inertia, rank = rank)
-}
+hp_unions <- function (M, owner, k, cross) .Call(C_varpart, 'unions', list(M, owner, k, cross))  # src/core/varpart.c
 
 
 
@@ -450,35 +428,14 @@ hp_adjust <- function (r2, n, rank) {
 # The Möbius inversion of g over the subset lattice, one set at a time:
 # O(k 2^k).
 #------------------------------------------------------------------------------
-hp_commonality <- function (v, k) {
-  all_ <- 2^k - 1
-  # Rows 1 .. 2^k are masks 0 .. 2^k - 1.
-  v0 <- rbind(0, v)
-  h  <- v0[rep(all_ + 1, all_ + 1), , drop = FALSE] - v0[(all_ - 0:all_) + 1, , drop = FALSE]
-  for (b in 2^(seq_len(k) - 1)) {
-    hit <- which(bitwAnd(0:all_, b) > 0)
-    h[hit, ] <- h[hit, , drop = FALSE] - h[hit - b, , drop = FALSE]
-  }
-  h[-1, , drop = FALSE]
-}
+hp_commonality <- function (v, k) .Call(C_varpart, 'commonality', list(v, k))
 
 
 
 # Each set's individual importance (rows; one column per permutation): the
 # sum of the commonalities it is part of (`comm`, from hp_commonality()),
 # each divided by the number of sets that share it.
-hp_individual <- function (comm, k) {
-  masks <- seq_len(2^k - 1)
-  size  <- integer(length(masks))
-  for (b in 2^(seq_len(k) - 1)) size <- size + (bitwAnd(masks, b) > 0)
-  share <- comm / size
-  out   <- matrix(0, k, ncol(comm))
-  for (j in seq_len(k)) {
-    hit <- bitwAnd(masks, 2^(j - 1)) > 0
-    out[j, ] <- colSums(share[hit, , drop = FALSE])
-  }
-  out
-}
+hp_individual <- function (comm, k) .Call(C_varpart, 'individual', list(comm, k))
 
 
 
@@ -505,6 +462,7 @@ hp_test <- function (y, model, owner, k, n, adjusted, test_permutations, split, 
 
   pm     <- perm_matrix(test_permutations, n)
   n_perm <- pm$n_perm
+  if (n_perm < 1L) stop_input('`test_permutations` is a matrix without rows: it needs a permutation in each.', arg = 'test_permutations')
   xc     <- model$xc
   m      <- ncol(xc)
 

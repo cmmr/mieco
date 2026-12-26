@@ -300,7 +300,7 @@ def tidy(node):
     """The same with its row names, when no column has them, as a first column ``name``, as as.data.frame() gives a result."""
     out, rows = frame(node), node.row_names
     if isinstance(rows, list):
-        if "name" not in out.columns and not any(as_text(v) == rows for v in node.values):
+        if "name" not in out.columns and not any(list(as_text(v)) == rows for v in node.values):
             out.insert(0, "name", rows)
         out = out.reset_index(drop=True)
     return out
