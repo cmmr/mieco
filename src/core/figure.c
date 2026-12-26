@@ -65,6 +65,10 @@ void fig_device (const mi_node *device, fig_dev_t *d) {
   d->mex    = number_of(device, "mex", 0, 1);
   for (int k = 0; k < 3; k++) d->mgp[k] = number_of(device, "mgp", (size_t) k, k ? (k == 1 ? 1 : 0) : 3);
   d->tcl    = number_of(device, "tcl", 0, -0.5);
+  static const double MAR[] = { 5.1, 4.1, 4.1, 2.1 };
+  for (int k = 0; k < 4; k++) d->mai[k] = number_of(device, "mai", (size_t) k, MAR[k] * d->line * d->cex * d->mex);
+  d->has_plot = mi_node_get(device, "usr") != NULL;
+  for (int k = 0; k < 4; k++) d->usr[k] = number_of(device, "usr", (size_t) k, k % 2);
   d->pad_x  = number_of(device, "pad", 0, 0.04);
   d->pad_y  = number_of(device, "pad", 1, 0.04);
   d->las    = (int) number_of(device, "las",   0, 0);
@@ -78,6 +82,7 @@ void fig_device (const mi_node *device, fig_dev_t *d) {
   d->lab    = type_of(device, "lab",  OTHER);
   d->axis   = type_of(device, "axis", OTHER);
   d->fg     = color_of(device, "fg", "#000000");
+  d->col    = color_of(device, "col", d->fg);
   d->bg     = color_of(device, "bg", "#FFFFFF");
 }
 
@@ -85,7 +90,10 @@ void fig_open (fig_dev_t *d, int page) {
   if (!d->hooked) return;
   double size[4] = { d->width, d->height, d->cap, d->line };
   plot_hooks.open(size, page);
-  if (page) d->cex = 1;
+  if (page == 1) {   // (The margins are of so many lines.)
+    for (int k = 0; k < 4; k++) d->mai[k] /= d->cex;
+    d->cex = 1;
+  }
   d->width  = size[0];
   d->height = size[1];
   d->cap    = size[2];
@@ -140,6 +148,7 @@ void fig_args_read (const mi_node *args, const fig_dev_t *d, fig_args_t *a) {
   }
   int axes       = !is_flag(args, "axes", 0);
   a->ann         = !is_flag(args, "ann", 0);
+  a->plain       = d->col;
   a->x_axis      = axes && !is_word(args, "xaxt", "n");
   a->y_axis      = axes && !is_word(args, "yaxt", "n");
   a->frame       = is_flag(args, "frame.plot", 1) || (axes && !is_flag(args, "frame.plot", 0));
@@ -157,6 +166,11 @@ void fig_args_read (const mi_node *args, const fig_dev_t *d, fig_args_t *a) {
   a->cex         = mi_node_get(args, "cex");
   a->bg          = mi_node_get(args, "bg");
   a->lwd         = mi_node_get(args, "lwd");
+  a->col         = mi_node_get(args, "col");
+  a->pch         = mi_node_get(args, "pch");
+  a->lty         = mi_node_get(args, "lty");
+  const mi_node *lg = mi_node_get(args, "log");
+  a->log         = lg && lg->type == MI_T_STRING && lg->n == 1 ? lg->v.s[0] : NULL;
 }
 
 
@@ -170,6 +184,8 @@ void fig_new (fig_t *f, const fig_dev_t *d, double w, double h, double cex) {
   f->h   = h;
   f->cex = cex;
   f->asp = NAN;
+  f->pad[0] = d->pad_x;
+  f->pad[1] = d->pad_y;
   f->usr[1] = f->usr[3] = 1;
 }
 
@@ -186,27 +202,31 @@ void fig_region (const fig_t *f, double r[4]) {
 double fig_x (const fig_t *f, double x) {
   double r[4];
   fig_region(f, r);
+  if (f->log[0]) x = log10(x);
   return r[0] + (x - f->usr[0]) / (f->usr[1] - f->usr[0]) * (r[1] - r[0]);
 }
 double fig_y (const fig_t *f, double y) {
   double r[4];
   fig_region(f, r);
+  if (f->log[1]) y = log10(y);
   return r[2] + (y - f->usr[2]) / (f->usr[3] - f->usr[2]) * (r[3] - r[2]);
 }
 double fig_ux (const fig_t *f, double x) {
   double r[4];
   fig_region(f, r);
-  return f->usr[0] + (x - r[0]) / (r[1] - r[0]) * (f->usr[1] - f->usr[0]);
+  x = f->usr[0] + (x - r[0]) / (r[1] - r[0]) * (f->usr[1] - f->usr[0]);
+  return f->log[0] ? pow(10, x) : x;
 }
 double fig_uy (const fig_t *f, double y) {
   double r[4];
   fig_region(f, r);
-  return f->usr[2] + (y - r[2]) / (r[3] - r[2]) * (f->usr[3] - f->usr[2]);
+  y = f->usr[2] + (y - r[2]) / (r[3] - r[2]) * (f->usr[3] - f->usr[2]);
+  return f->log[1] ? pow(10, y) : y;
 }
 
 void fig_window (fig_t *f, const double *xlim, const double *ylim, double asp) {
   double r[4], lo[2] = { xlim[0], ylim[0] }, hi[2] = { xlim[1], ylim[1] };
-  double pad[2] = { f->d->pad_x, f->d->pad_y };
+  for (int k = 0; k < 2; k++) if (f->log[k]) { lo[k] = log10(lo[k]); hi[k] = log10(hi[k]); }
   fig_region(f, r);
   double pin[2] = { r[1] - r[0], r[3] - r[2] };
   memcpy(f->xlim, xlim, sizeof(f->xlim));
@@ -232,7 +252,7 @@ void fig_window (fig_t *f, const double *xlim, const double *ylim, double asp) {
     lo[k] = lo[k] - half;
   }
   for (int k = 0; k < 2; k++) {
-    double more = pad[k] * (hi[k] - lo[k]);
+    double more = f->pad[k] * (hi[k] - lo[k]);
     f->usr[2 * k]     = lo[k] - more;
     f->usr[2 * k + 1] = hi[k] + more;
   }
@@ -279,6 +299,37 @@ double *fig_pretty (double lo, double hi, int n, int *n_out) {
   return ticks(lo, hi, (hi - lo) / n, BELOW, 1, n_out);
 }
 
+// Of less than a power of 10, the ticks of any axis; else 1, 2 and 5 times the
+// powers of 10, with four of these in the range 1 and 5 times, and with more
+// every power, or one in so many. With one power in the range, the ticks begin at
+// that before it where it is the nearer to the low end: out of sight, but the axis's
+// line then begins at the edge. (Found from axTicks() and axis(): plans/core_plots.md.)
+double *fig_log_ticks (double lo, double hi, int n, int *n_out) {
+  int back = hi < lo;
+  if (back) { double t = lo; lo = hi; hi = t; }
+  double *at;
+  if (hi - lo < 1) at = fig_ticks(pow(10, lo), pow(10, hi), n, n_out);
+  else {
+    static const int OF[3][3] = { { 1, 2, 5 }, { 1, 5, 0 }, { 1, 0, 0 } };
+    int first = (int) ceil(lo - 1e-9), last = (int) floor(hi + 1e-9), d = last - first, kind = d <= 2 ? 0 : d == 3 ? 1 : 2, m = 0;
+    int by = kind == 2 && d / n > 1 ? d / n : 1;
+    at = (double *) mi_alloc(3 * (size_t) (d + 3), sizeof(double));
+    double least = d == 0 && lo - floor(lo) < 0.5 ? floor(lo) : lo;
+    for (int e = kind == 2 ? first : first - 1; e <= last; e += by) for (int k = 0; k < 3 && OF[kind][k]; k++) {
+      double v = strtod(mi_text("%de%d", OF[kind][k], e), NULL), l = log10(v);
+      if (l >= least - 1e-9 && l <= hi + 1e-9) at[m++] = v;
+    }
+    *n_out = m;
+  }
+  if (back) for (int i = 0, j = *n_out - 1; i < j; i++, j--) { double t = at[i]; at[i] = at[j]; at[j] = t; }
+  return at;
+}
+
+double *fig_axis_ticks (const fig_t *f, int axis, int *n_out) {
+  const double *u = f->usr + 2 * axis;
+  return (f->log[axis] ? fig_log_ticks : fig_ticks)(u[0], u[1], f->d->n_ticks[axis], n_out);
+}
+
 
 //======================================================
 // Marks.
@@ -306,7 +357,7 @@ mi_node *fig_strs (const char *const *x, int n) {
   return mi_strings(x, same ? 1 : n);
 }
 
-void fig_mark (fig_t *f, const char *type, const char *role, int units, int clip, ...) {
+mi_node *fig_mark_node (const char *type, const char *role, int units, int clip, va_list ap) {
   const char *name[24] = { "type", "role", "units", "clip" };
   mi_node    *value[24];
   value[0] = mi_string(type);
@@ -314,16 +365,24 @@ void fig_mark (fig_t *f, const char *type, const char *role, int units, int clip
   value[2] = mi_string(units == FIG_DATA ? "data" : "inches");
   value[3] = mi_flag(clip);
   int     n = 4;
-  va_list ap;
-  va_start(ap, clip);
   for (const char *nm = va_arg(ap, const char *); nm; nm = va_arg(ap, const char *)) {
     mi_node *v = va_arg(ap, mi_node *);
     if (v && n < 24) { name[n] = nm; value[n++] = v; }
   }
-  va_end(ap);
-
   mi_node *mark = mi_node_new(mi_result_pool(), MI_T_LIST, (size_t) n);
   for (int k = 0; k < n; k++) mi_node_set(mi_result_pool(), mark, (size_t) k, name[k], value[k]);
+  return mark;
+}
+
+void fig_mark (fig_t *f, const char *type, const char *role, int units, int clip, ...) {
+  va_list ap;
+  va_start(ap, clip);
+  mi_node *mark = fig_mark_node(type, role, units, clip, ap);
+  va_end(ap);
+  fig_mark_add(f, mark);
+}
+
+void fig_mark_add (fig_t *f, mi_node *mark) {
   if (f->n == f->cap) {
     f->cap = f->cap ? 2 * f->cap : 16;
     mi_node **more = (mi_node **) mi_alloc((size_t) f->cap, sizeof(mi_node *));
@@ -334,9 +393,10 @@ void fig_mark (fig_t *f, const char *type, const char *role, int units, int clip
 }
 
 void fig_text (fig_t *f, const char *role, double x, double y, const char *s, fig_type_t t, fig_anchor_t a) {
+  int marked = s && s[0] == FIG_MARKUP[0];
   fig_mark(f, "text", role, FIG_INCHES, 0, "x", mi_node_double(mi_result_pool(), x), "y", mi_node_double(mi_result_pool(), y),
-           "label", mi_string(s), "size", mi_dbl(t.size), "font", mi_int(t.font), "color", mi_string(t.color),
-           "h", mi_dbl(a.h), "v", mi_dbl(a.v), "angle", mi_dbl(a.angle), NULL);
+           "label", mi_string(s + marked), "size", mi_dbl(t.size), "font", mi_int(t.font), "color", mi_string(t.color),
+           "h", mi_dbl(a.h), "v", mi_dbl(a.v), "angle", mi_dbl(a.angle), "markup", marked ? mi_flag(1) : NULL, NULL);
 }
 
 static mi_node *marks_of (const fig_t *f) {
@@ -353,10 +413,12 @@ mi_node *fig_vec (const double *x, int n) {
 
 mi_node *fig_panel (const fig_t *f, const char *name, const double cell[4]) {
   double part[4] = { cell[0] / f->d->width, cell[1] / f->d->height, cell[2] / f->d->width, cell[3] / f->d->height };
-  double asp     = mi_isfinite(f->asp) && f->asp > 0 ? f->asp : MI_NA_REAL;
-  return mi_list(9, "name", mi_string(name), "cell", fig_vec(part, 4), "margins", fig_vec(f->mai, 4),
+  double asp     = mi_isfinite(f->asp) && f->asp > 0 ? f->asp : MI_NA_REAL, usr[4];
+  for (int k = 0; k < 4; k++) usr[k] = f->log[k / 2] ? pow(10, f->usr[k]) : f->usr[k];
+  return mi_list(11, "name", mi_string(name), "cell", fig_vec(part, 4), "margins", fig_vec(f->mai, 4),
                  "text_size", mi_dbl(f->cex), "x_limits", fig_vec(f->xlim, 2), "y_limits", fig_vec(f->ylim, 2),
-                 "aspect", fig_vec(&asp, 1), "window", fig_vec(f->usr, 4), "marks", marks_of(f));
+                 "aspect", fig_vec(&asp, 1), "window", fig_vec(usr, 4), "log", mi_string(f->log[0] ? f->log[1] ? "xy" : "x" : f->log[1] ? "y" : ""),
+                 "own_margins", mi_flag(f->own_margins), "marks", marks_of(f));
 }
 
 mi_node *fig_figure (const fig_dev_t *d, const char *title, mi_node **panels, int n, const fig_t *page) {

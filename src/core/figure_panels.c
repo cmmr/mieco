@@ -31,13 +31,31 @@ static void grid_of (int n, double w, double h, int *nr, int *nc) {
 }
 
 // What the measuring passes saw of one panel.
-typedef struct { fig_facet_t facet; double mai[4], x[2], y[2]; int seen; } seen_t;
+typedef struct { fig_facet_t facet; double mai[4], x[2], y[2], tall; int seen; } seen_t;
 
 // The limits that give an axis its window: without what it adds at each end.
-static void unpadded (const double *usr, double pad, double *lim) {
-  double by = (usr[1] - usr[0]) * pad / (1 + 2 * pad);
+static void unpadded (const fig_t *f, int axis, double *lim) {
+  const double *usr = f->usr + 2 * axis;
+  double        by  = (usr[1] - usr[0]) * f->pad[axis] / (1 + 2 * f->pad[axis]);
   lim[0] = usr[0] + by;
   lim[1] = usr[1] - by;
+  if (f->log[axis]) for (int k = 0; k < 2; k++) lim[k] = pow(10, lim[k]);
+}
+
+// panel_ylim(): the y limits that hold every panel's: the lowest and highest, and
+// above them the room that each panel's brackets take over its data, in inches, in
+// plots `tall` inches high (NAN: the lowest of the panels').
+static void hold_all (const seen_t *s, int n, double tall, double *lim) {
+  double lo = INFINITY, hi = -INFINITY;
+  if (mi_isnan(tall)) for (int k = 0; k < n; k++) if (s[k].seen) tall = mi_isnan(tall) ? s[k].tall : fmin(tall, s[k].tall);
+  for (int k = 0; k < n; k++) if (s[k].seen) lo = fmin(lo, fmin(s[k].y[0], s[k].y[1]));
+  for (int k = 0; k < n; k++) if (s[k].seen) {
+    // top + inches * (hi - lo) * 1.08 / height = hi
+    double f = fmin(1.08 * s[k].facet.above / tall, 0.8);
+    hi = fmax(hi, s[k].facet.above > 0 ? (s[k].facet.top - f * lo) / (1 - f) : fmax(s[k].y[0], s[k].y[1]));
+  }
+  lim[0] = lo;
+  lim[1] = hi;
 }
 
 static int same_text (const char *a, const char *b) { return a == b || (a && b && strcmp(a, b) == 0); }
@@ -72,7 +90,9 @@ static void draw_reason (fig_t *f, const fig_args_t *a, const char *why) {
   b.y_axis = a->y_axis && f->facet->ylim;
   b.las    = a->has_las ? a->las : 1;
   b.frame  = 0;
-  fig_frame(f, &b, text, f->facet->xlim, f->facet->ylim, NULL, 0, 0, &fr);
+  memcpy(f->log, f->facet->log, sizeof(f->log));
+  for (int k = 0; k < 2; k++) if (!(k ? f->facet->ylim : f->facet->xlim)) f->log[k] = 0;
+  fig_frame(f, &b, text, f->facet->xlim, f->facet->ylim, f->facet->xlim ? f->facet->xcat : NULL, f->facet->ylim ? f->facet->ycat : NULL, 0, 0, &fr);
   fig_window(f, f->facet->xlim ? f->facet->xlim : ANY, f->facet->ylim ? f->facet->ylim : ANY, NAN);
   fig_axes(f, &b, &fr);
   fig_mark(f, "frame", "frame", FIG_DATA, 0, "color", mi_string("#CCCCCC"), "width", mi_dbl(1), NULL);
@@ -131,7 +151,10 @@ mi_node *fig_panels (fig_dev_t *d, const fig_args_t *args, const fig_levels_t *l
       grid_of(n, page_w, page_h - HEAD, &nr, &nc);
       if (page_w / nc >= MIN_W && (page_h - HEAD) / nr >= MIN_H) break;
     }
-    if (n == 1) nr = nc = 1;
+    if (n == 1) {
+      if (lv->ok[shown[0]]) continue;
+      nr = nc = 1;
+    }
     for (int k = 0; k < n; k++) any |= lv->ok[shown[k]];
     if (!any) {
       const char **names = (const char **) mi_alloc((size_t) n, sizeof(char *));
@@ -152,8 +175,8 @@ mi_node *fig_panels (fig_dev_t *d, const fig_args_t *args, const fig_levels_t *l
     int          has_legend = 0, own_x = 0, own_y = 0, lines = 0, one;
     double       xlim[2], ylim[2], mai[4] = { 0, 0, 0, 0 };
     const double *sx = NULL, *sy = NULL;
-    seen_t      *seen = (seen_t *) mi_alloc((size_t) n, sizeof(seen_t));
-    memset(seen, 0, (size_t) n * sizeof(seen_t));
+    seen_t      *seen = (seen_t *) mi_alloc(2 * (size_t) n, sizeof(seen_t)), *sized = seen + n;
+    memset(seen, 0, 2 * (size_t) n * sizeof(seen_t));
     fig_new(&page, d, page_w, page_h, 1);
     for (int pass = 1; pass <= 3; pass++) {
       for (int k = 0; k < n; k++) if (lv->ok[shown[k]]) {
@@ -172,8 +195,10 @@ mi_node *fig_panels (fig_dev_t *d, const fig_args_t *args, const fig_levels_t *l
         f.facet = f.seen = p;
         draw(&f, shown[k], &inner, ctx);
         memcpy(seen[k].mai, f.mai, sizeof(f.mai));
-        unpadded(f.usr,     d->pad_x, seen[k].x);
-        unpadded(f.usr + 2, d->pad_y, seen[k].y);
+        unpadded(&f, 0, seen[k].x);
+        unpadded(&f, 1, seen[k].y);
+        seen[k].tall = f.h - f.mai[0] - f.mai[2];
+        if (pass == 2) sized[k] = seen[k];
         seen[k].seen = 1;
       }
       if (pass == 1) {
@@ -184,10 +209,14 @@ mi_node *fig_panels (fig_dev_t *d, const fig_args_t *args, const fig_levels_t *l
         for (int k = 0; k < n; k++) if (seen[k].facet.has_legend && (!most || seen[k].facet.legend.n > most->n)) most = &seen[k].facet.legend;
         if (most) {
           fig_legend_t was = *most;   // (On the side asked for: a cell may have had no room for it there.)
-          has_legend = fig_legend_layout(&page, was.asked_right, was.labels, was.n, was.title, was.size, &legend);
-          legend.color   = was.color;
-          legend.shape   = was.shape;
-          legend.n_shape = was.n_shape;
+          has_legend = fig_legend_layout(&page, was.asked_right, was.labels, was.n, was.title, was.size, was.dash != NULL, &legend);
+          legend.color      = was.color;
+          legend.shape      = was.shape;
+          legend.n_shape    = was.n_shape;
+          legend.dash       = was.dash;
+          legend.width      = was.width;
+          legend.fill       = was.fill;
+          legend.point_size = was.point_size;
           if (legend.right) cell_w = (page_w - legend.w) / nc;
           else              cell_h = (page_h - HEAD - legend.h) / nr;
         }
@@ -196,10 +225,10 @@ mi_node *fig_panels (fig_dev_t *d, const fig_args_t *args, const fig_levels_t *l
         for (int k = 0, any2 = 0; k < n; k++) if (seen[k].seen) {
           const seen_t *s = &seen[k];
           if (s->facet.seen_lines > lines) lines = s->facet.seen_lines;
-          if (!any2) { memcpy(xlim, s->x, sizeof(xlim)); memcpy(ylim, s->y, sizeof(ylim)); any2 = 1; }
+          if (!any2) { memcpy(xlim, s->x, sizeof(xlim)); any2 = 1; }
           xlim[0] = fmin(xlim[0], fmin(s->x[0], s->x[1])); xlim[1] = fmax(xlim[1], fmax(s->x[0], s->x[1]));
-          ylim[0] = fmin(ylim[0], fmin(s->y[0], s->y[1])); ylim[1] = fmax(ylim[1], fmax(s->y[0], s->y[1]));
         }
+        hold_all(seen, n, NAN, ylim);
         if (lv->share_x && !own.has_xlim) { sx = inner.xlim; memcpy(inner.xlim, xlim, sizeof(xlim)); inner.has_xlim = 1; }
         if (lv->share_y && !own.has_ylim) { sy = inner.ylim; memcpy(inner.ylim, ylim, sizeof(ylim)); inner.has_ylim = 1; }
       }
@@ -212,12 +241,12 @@ mi_node *fig_panels (fig_dev_t *d, const fig_args_t *args, const fig_levels_t *l
     // The texts around the panels.
     int          one_x, one_y, shows_p = 0;
     const char  *xlab = COMMON(seen, n, seen_xlab, &one_x), *ylab = COMMON(seen, n, seen_ylab, &one_y);
-    const char  *main = NULL, *sub = own.has[FIG_SUB] ? own.text[FIG_SUB] : NULL, *cap;
-    const char **caps = (const char **) mi_alloc((size_t) n + 3, sizeof(char *));
+    const char  *main = NULL, *sub = own.has[FIG_SUB] ? own.text[FIG_SUB] : COMMON(seen, n, seen_about, &one), *cap;
+    const char **caps = (const char **) mi_alloc(2 * (size_t) n + 3, sizeof(char *));
     int          n_caps = 0;
     for (int k = n - 1; k >= 0; k--) if (seen[k].seen) { main = seen[k].facet.seen_main; shows_p |= seen[k].facet.seen_p; }
     main = own.has[FIG_MAIN] ? own.text[FIG_MAIN] : lv->by ? mi_text("%s, Split by %s", main ? main : "", lv->by) : mi_text("%s, Split", main ? main : "");
-    for (int k = 0; k < n; k++) if (seen[k].seen) caps[n_caps++] = seen[k].facet.seen_caption;
+    for (int k = 0; k < n; k++) if (seen[k].seen) { caps[n_caps++] = seen[k].facet.seen_note; caps[n_caps++] = seen[k].facet.seen_caption; }
     caps[n_caps++] = shows_p ? lv->p_note : NULL;
     caps[n_caps++] = n > 1 ? lv->note : NULL;
     caps[n_caps++] = left_out(lv, n);
@@ -262,6 +291,9 @@ mi_node *fig_panels (fig_dev_t *d, const fig_args_t *args, const fig_levels_t *l
       continue;
     }
 
+    // The limits again, for panels of this height.
+    if (sy == inner.ylim) hold_all(sized, n, ph, inner.ylim);
+
     fig_anchor_t TOP = { 0, 1, 0 }, FOOT = { 0, 0, 0 }, ABOVE = { 0.5, 1, 0 }, ASIDE = { 0.5, 0, 90 };
     double y = page_h - EDGE / 2;
     if (main) {
@@ -300,6 +332,12 @@ mi_node *fig_panels (fig_dev_t *d, const fig_args_t *args, const fig_levels_t *l
       p.mai     = m;
       p.xlim    = tidy_x ? sx : NULL;   // (Of a panel with nothing to draw.)
       p.ylim    = tidy_y ? sy : NULL;
+      for (int j = 0; j < n && !lv->ok[level]; j++) if (seen[j].seen) {
+        memcpy(p.log, seen[j].facet.log, sizeof(p.log));
+        p.xcat = seen[j].facet.xcat;
+        p.ycat = seen[j].facet.ycat;
+        break;
+      }
       fig_new(&f, d, cell[2] - cell[0], cell[3] - cell[1], cex);
       f.facet = f.seen = &p;
       if (lv->ok[level]) draw(&f, level, &inner, ctx);

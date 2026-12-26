@@ -629,7 +629,7 @@ network_roles <- function (n, from, to, w, cluster, cutoffs) {
       if (!nm %in% c('C_text', 'C_mtext')) next
       lab <- if (nm == 'C_text') a[[3]] else a[[2]]
       col <- if (nm == 'C_text') a[[9]] else a[[10]]
-      k   <- if (identical(col, 'grey30')) 'caption' else 'sub'
+      k   <- if (isTRUE(col %in% c('grey30', '#4D4D4D'))) 'caption' else 'sub'
       if (is.character(lab)) out[[k]] <- c(out[[k]], lab)
     }
     out

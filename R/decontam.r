@@ -1196,8 +1196,23 @@ plot_frequency <- function (
   fnames  <- if (is.null(info$features)) as.character(idx) else info$features[idx]
   samples <- if (is.null(info$labels)) which(keep) else info$labels[keep]
 
-  args <- list(...)
   k    <- length(idx)
+  out <- data.frame(
+    feature   = rep(fnames, each = length(samples)),
+    sample    = rep(samples, k),
+    conc      = rep(cval, k),
+    neg       = rep(negv, k),
+    abundance = as.vector(sub),
+    stringsAsFactors = FALSE )
+  if (!isTRUE(getOption('mieco.old_plots'))) {
+    core_plot(
+      structure(out, norm = if (info$norm == NORM_PERCENT) 'percent' else 'none', .mieco = list(kind = 'frequency')), 'frequency',
+      list(models = models, log = log, legend = legend, ...) )
+    return (invisible(out))
+  }
+
+  # What the core replaced, for options(mieco.old_plots = TRUE).
+  args <- list(...)
   if (k > 1L) {
     old <- graphics::par(mfrow = rev(grDevices::n2mfrow(k)))
     on.exit(graphics::par(old), add = TRUE)
@@ -1260,12 +1275,5 @@ plot_frequency <- function (
 
   }
 
-  out <- data.frame(
-    feature   = rep(fnames, each = length(samples)),
-    sample    = rep(samples, k),
-    conc      = rep(cval, k),
-    neg       = rep(negv, k),
-    abundance = as.vector(sub),
-    stringsAsFactors = FALSE )
   invisible(out)
 }

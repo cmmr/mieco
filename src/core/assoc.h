@@ -79,6 +79,8 @@ void     mi_assoc_end(const mi_frame_t *f, mi_node *r, const char *id, const cha
 // feature_set() (R/log_ratio.r): the features that `x` selects, from 0, in
 // increasing order; returns how many.
 int      mi_feature_set(const mi_node *x, const mi_node *features, int D, const char *arg, int **at);
+// ... of another table than `counts`, called `src` ("the result").
+int      mi_feature_set_of(const mi_node *x, const mi_node *features, int D, const char *arg, const char *src, int **at);
 
 //======================================================
 // The table of assoc_pairs() and assoc_network() (R/assoc_pairs.r).

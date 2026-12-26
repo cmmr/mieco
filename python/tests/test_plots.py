@@ -34,7 +34,25 @@ def figures():
     yield "panels", mieco.pcoa(mieco.bray(X), data=META, split="arm").plot(groups="site", data=META, pch=[0, 2, 21], bg="gold", width=9, height=5)
 
 
+def others():
+    """The scatter plots that are not of an ordination."""
+    da = mieco.da_wilcoxon(X, "arm", META)
+    yield "volcano", da.plot("volcano", labels=4)
+    yield "effect", mieco.da_ttest(X, "arm", META).plot("effect", width=5, height=4)
+    yield "ma", mieco.limma(X, "arm", META).plot("ma", legend="bottom")
+    yield "rank", da.plot("rank", labels=3)
+    yield "volcanoes", mieco.da_lm(X, "arm", META, split="site").plot("volcano", width=9, height=4)
+    yield "occurrence", mieco.abundance_classes(X).plot("occurrence")
+    yield "classes", mieco.abundance_classes(X).plot("scatter")
+    yield "neutral", mieco.neutral_model(X).plot()
+    yield "decay", mieco.distance_decay(mieco.bray(X), np.column_stack([META["ph"], np.arange(N)])).plot()
+    yield "variables", mieco.envfit(mieco.pcoa(mieco.bray(X)), META, permutations=9, seed=1).plot()
+    yield "correlation", mieco.alpha_cor(mieco.shannon(X), "ph", META).plot("scatter")
+
+
 FIGURES = dict(figures())
+OTHERS = dict(others())
+ALL = {**FIGURES, **OTHERS}
 
 
 def numbers(text):
@@ -45,34 +63,41 @@ def svg_marks(fig):
     """The marks of the SVG: the texts with where each is anchored, and the symbols' centres, in points from the top left."""
     root = ET.fromstring(fig.svg())
     texts, points = [], []
-    for g in root.iter(SVG + "g"):
-        role = g.get("class")
+    marks = [m for m in fig.marks + [m for p in fig.panels for m in p["marks"]]]
+    groups = [g for g in root.iter(SVG + "g") if g.get("class") != "panel"]
+    assert [g.get("class") for g in groups] == [m["role"] for m in marks]
+    for g, m in zip(groups, marks):
+        role = m["role"]
         for t in g.findall(SVG + "text"):
             if t.get("stroke"):
                 continue  # a halo
-            for part in t.findall(SVG + "tspan") or [t]:
-                turned = numbers(t.get("transform")) if t.get("transform") else [0, 0]
+            for part in [t] if t.get("x") else t.findall(SVG + "tspan"):
+                if part.get("x") is None:  # a slanted part, or one below
+                    continue
                 x, y = float(part.get("x")), float(part.get("y"))
-                if t.get("transform"):  # only ever by a right angle here
-                    x, y = turned[0] + y, turned[1]
-                texts.append((role, part.text, round(x, 1), round(y, 1)))
-        if role in ("samples", "centroids") or (role == "legend" and g.find(SVG + "path") is not None):
+                if t.get("transform"):
+                    a, b, turn = numbers(t.get("transform"))
+                    turn = np.radians(turn)
+                    x, y = a + x * np.cos(turn) - y * np.sin(turn), b + x * np.sin(turn) + y * np.cos(turn)
+                texts.append((role + " ticks" * (m["type"] == "axis"), "".join(part.itertext()), round(x, 1), round(y, 1)))
+        if m["type"] == "points":
             for p in g.findall(SVG + "path"):
                 v = np.array([float(a) for a in re.findall(r"[MLA ,]?(-?\d+\.?\d*)", re.sub(r"A[^A-Z]*? 0 1 0 ", "L", p.get("d")))]).reshape(-1, 2)
                 points.append((role, *(v.min(0) + v.max(0)) / 2))
     return root, texts, points
 
 
-@pytest.mark.parametrize("name", FIGURES)
+@pytest.mark.parametrize("name", ALL)
 def test_a_figure_is_a_plain_node_and_its_svg(name, tmp_path):
-    fig = FIGURES[name]
+    fig = ALL[name]
     assert fig.node.classes == ["mieco_figure"]
     marks = fig.marks + [m for p in fig.panels for m in p["marks"]]
+    assert {p["log"] for p in fig.panels} <= {"", "x", "y", "xy"}
     kinds = {"points", "lines", "polygon", "rect", "segments", "text", "axis", "frame"}
     assert {m["type"] for m in marks} <= kinds
-    drawn = sum(np.size(m["x"]) for m in marks if m["role"] == "samples")
     root, texts, points = svg_marks(fig)
-    assert sum(p[0] == "samples" for p in points) == drawn == N
+    if name in FIGURES:
+        assert sum(p[0] == "samples" for p in points) == sum(np.size(m["x"]) for m in marks if m["role"] == "samples") == N
     assert [float(v) for v in root.get("viewBox").split()] == [0, 0, 72 * fig.width, 72 * fig.height]
     # Text stays on the page.
     assert all(0 <= x <= 72 * fig.width and 0 <= y <= 72 * fig.height for _, _, x, y in texts)
@@ -80,14 +105,14 @@ def test_a_figure_is_a_plain_node_and_its_svg(name, tmp_path):
     assert (tmp_path / "x.svg").read_text(encoding="utf-8") == fig.svg() == fig._repr_svg_()
 
 
-@pytest.mark.parametrize("name", FIGURES)
+@pytest.mark.parametrize("name", ALL)
 def test_matplotlib_draws_the_same_marks(name):
     pytest.importorskip("matplotlib")
     from matplotlib.backends.backend_agg import FigureCanvasAgg
     from matplotlib.collections import PathCollection
     from matplotlib.text import Text
 
-    fig = FIGURES[name]
+    fig = ALL[name]
     fig = mieco.Figure(fig.node)  # Without its source it is drawn as laid out, whatever the fonts here.
     out = fig.draw()
     FigureCanvasAgg(out)
@@ -102,14 +127,15 @@ def test_matplotlib_draws_the_same_marks(name):
     got = []
     for t in out.findobj(Text):
         if t.get_text() and t.get_visible() and t not in ticks and t.get_gid():
-            got.append((t.get_gid(), t.get_text(), *points_of(t.get_transform().transform(t.get_position()))))
-    want = [t for t in texts if t[0] not in ("x-axis", "y-axis") or (name == "strips" and t[0] == "x-axis")]
+            said = re.sub(r"\$[_^]?\{?\\math\w+\{(\w+)\}+\$", r"\1", t.get_text())  # (parts slanted, or below)
+            got.append((t.get_gid(), said, *points_of(t.get_transform().transform(t.get_position()))))
+    want = [t for t in texts if not t[0].endswith(" ticks")]
     assert sorted(g[:2] for g in got) == sorted(w[:2] for w in want)
     for g, w in zip(sorted(got, key=lambda v: (v[0], v[1], round(v[2]))), sorted(want, key=lambda v: (v[0], v[1], round(v[2])))):
         assert np.allclose(g[2:], w[2:], atol=0.12), (g, w)
 
     # The tick labels, by where their middles are along the axis.
-    named = sorted((t[1], round(t[2] if t[0] == "x-axis" else t[3])) for t in texts if t[0] in ("x-axis", "y-axis") and t not in want)
+    named = sorted((t[1], round(t[2] if t[0] == "x-axis ticks" else t[3])) for t in texts if t not in want)
     drawn = [t for t in ticks if t.get_text()]
     assert sorted(t[0] for t in named) == sorted(t.get_text() for t in drawn)
 
@@ -119,7 +145,7 @@ def test_matplotlib_draws_the_same_marks(name):
     assert len(symbols) == len(points)
     # (A triangle's box is not about its centre.)
     a, b = np.array(sorted(symbols)), np.array(sorted(p[1:] for p in points))
-    assert np.abs(a - b).max() < 1.1
+    assert np.abs(a - b).max(initial=0) < 1.1
 
 
 def test_drawing_measures_with_the_fonts_there_are(monkeypatch):
@@ -153,7 +179,6 @@ def test_arguments_that_are_wrong():
     with pytest.raises(mieco.InputError, match="`col` must be colours"):
         ord.plot(groups="site", data=META, col="no such colour")
     with pytest.raises(mieco.NotNativeError):
-        mieco.shannon(X)  # (There is a plot of a test of it, which only R draws.)
-        mieco.alpha_kruskal(mieco.shannon(X), "site", META).plot()
+        mieco.permanova(mieco.bray(X), "site", META, permutations=9).plot()  # (Only R draws this one yet.)
     with pytest.raises(mieco.InputError, match="inches"):
         ord.plot(width=0)

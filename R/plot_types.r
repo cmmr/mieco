@@ -417,6 +417,16 @@ plot_route <- function (.plot, x, ...) {
   typed <- 'type' %in% names(formals(f)) && !'type' %in% names(args)
   if (typed) args$type <- type
   args <- plot_sample_data(f, args)
+  # The core draws most (R/plot_core.r); what follows is for the others, and what
+  # it replaced for options(mieco.old_plots = TRUE).
+  if (!parts) {
+    own <- plot_name_args(f, args)
+    if (typed) own$type <- NULL
+    if (core_draws(x, type, own)) {
+      core_plot(x, type, own)
+      return (invisible(if (plain) given else x))
+    }
+  }
   if (parts) {
     if (typed) args$type <- NULL
     own <- (names(args) %||% rep('', length(args))) %in% SPLIT_PLOT_ARGS

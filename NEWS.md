@@ -102,6 +102,20 @@
     weights either (a sliver of rounding errors was drawn, for `ca()` and `cca()`).
   * Each warning of a split ordination is given once, not once per drawing pass.
 
+* The other scatter plots are laid out by the core too, and so are to be had in
+  Python and as SVG: volcano, effect, MA, rank, dispersion and voom plots;
+  `abundance_classes()`, `core_occupancy()`, `core_features()`, `neutral_model()`,
+  `niche_breadth()`, `distance_decay()`, `beta_partition()`, `assoc_cohesion()`,
+  `assembly_processes()`, `decontam()`, `plot_frequency()`, `envfit()`, `ord_surface()`,
+  `dbmem()`'s maps, `diablo()`, batch corrections, and alpha diversity against a number.
+  What differs from the figures before:
+  * The labels of `ord_surface()`'s contours are at other places on their lines.
+  * With `par(cex = )` set, margins are always of that size.
+  * Labels of categories that fit in the margin made for them are not turned or
+    shrunk; those of a split `distance_decay()` with `las = 1` have room.
+  * `diablo()`'s plots take `caption`, `xlab`, `ylab`, `pch` and `cex`, and wrap a long title.
+  * A rank plot's subtitle names the comparison as the other plots do ("diet = b").
+
 * Formulas mean the same in R, in Python and on the command line: every
   function that takes a `formula` now has it read, and its design matrix
   made, by mieco's own C core, not by R (`?mieco_formula`).

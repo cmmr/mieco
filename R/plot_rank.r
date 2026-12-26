@@ -327,7 +327,7 @@ da_plot_rank <- function (x, est, reject, feature, labels, args, num, den, what,
   lay <- rank_layout(est, feature, reject, sel$num, sel$den, labels)
   plot_rank_bars(
     lay, args, main = da_plot_title(x, 'rank'), ylab = est_lab,
-    sub     = da_plot_sub(what, reject[is.finite(est)], tested = tested[is.finite(est)]),
+    sub     = da_plot_sub(what, reject[is.finite(est)], x = x, tested = tested[is.finite(est)]),
     caption = plot_join_notes(c(rank_omitted(lay), extra)) )
   invisible()
 }

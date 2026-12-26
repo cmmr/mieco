@@ -1,0 +1,81 @@
+# For test-core_charts.r of both tiers: results with plots, of every function that
+# has one (schema_probes.r) and of more groups, levels and features than its probes
+# have; and how a plot by the C core is compared with that of the R code it
+# replaces. (test-core_plots.r has the ordinations.)
+
+source('../schema_probes.r', local = TRUE)
+source('../core_plots.r', local = TRUE)
+quiet <- function (expr) suppressWarnings(suppressMessages(expr))
+
+# Samples of three sites and three diets, whose counts differ by diet; repeated
+# measures of 15 subjects; and coordinates.
+PLOT_DATA <- local({
+  set.seed(8); n <- 60
+  meta <- data.frame(
+    row.names = paste0('S', 1:n), site = rep(c('oral', 'gut', 'skin'), c(24, 24, 12)), diet = rep(c('b', 'a', 'c'), 20), arm = rep(c('x', 'y'), 30),
+    ph = round(stats::rnorm(n, 7), 2), subj = rep(paste0('p', 1:15), 4), day = rep(1:4, each = 15), stringsAsFactors = FALSE )
+  cts <- matrix(stats::rpois(n * 30, rep(c(1:30) / 2, each = n)), n, 30, dimnames = list(rownames(meta), paste0('Feature_', 1:30)))
+  cts[meta$diet == 'a', 1:5] <- cts[meta$diet == 'a', 1:5] * 5L + 3L
+  grad <- stats::runif(40)
+  tab  <- vapply(1:12, function (j) stats::rpois(40, 1 + 8 * (if (j %% 2) grad > 0.5 else grad < 0.4) * (j < 9)), double(40))
+  dimnames(tab) <- list(paste0('S', 1:40), paste0('t', 1:12))
+  list2env(list(
+    meta = meta, cts = cts, xy = matrix(stats::runif(2 * n), n, 2, dimnames = list(rownames(meta), c('lon', 'lat'))), bc = bray(cts),
+    al = cbind(shannon = shannon(cts), observed = observed(cts), simpson = simpson(cts)), arms = rep(c('u', 'v', 'w'), c(29, 29, 2)),
+    grad = grad, tab = tab ), parent = asNamespace('mieco'))
+})
+PLOT_MORE <- list(
+  da_lm = quote(da_lm(cts, 'diet', meta, split = 'site')), da_ttest = quote(da_ttest(cts, 'arm', meta, split = 'site')), linda = quote(linda(cts, ~ diet + ph, meta, split = 'site')),
+  limma = quote(limma(cts, 'diet', meta, split = 'site')), edger = quote(edger(cts, 'arm', meta, split = 'site')), ancombc2 = quote(ancombc2(cts, 'arm', meta, split = 'site')),
+  fastancom = quote(fastancom(cts, 'arm', meta, split = 'site')), maaslin3 = quote(maaslin3(cts, 'arm', meta, split = 'site')), few = quote(da_ttest(cts, 'arm', meta, split = arms)),
+  neutral_groups = quote(neutral_model(cts, 'arm', meta, split = 'site')), neutral = quote(neutral_model(cts, data = meta, split = 'site')), neutral_two = quote(neutral_model(cts, 'arm', meta)),
+  classes = quote(abundance_classes(cts, data = meta, split = 'site')), classes_groups = quote(abundance_classes(cts, 'arm', meta, split = 'site')),
+  occupancy = quote(core_occupancy(cts, data = meta, split = 'site')), core = quote(core_features(cts, data = meta, split = 'site')), core_groups = quote(core_features(cts, 'arm', meta, split = 'site')),
+  decay = quote(distance_decay(bc, xy, data = meta, split = 'site')), decay_groups = quote(distance_decay(bc, xy, groups = 'arm', data = meta, split = 'site', permutations = 9)),
+  partition = quote(beta_partition(cts, data = meta, split = 'site')), cohesion = quote(assoc_cohesion(cts, data = meta, split = 'site', n_draws = 5)),
+  alpha_cor = quote(alpha_cor(al, 'ph', meta)), alpha_pearson = quote(alpha_cor(al, 'ph', meta, method = 'pearson', split = 'site')), alpha_gam = quote(alpha_gam(al, 'ph', meta, split = 'site')),
+  alpha_slope = quote(alpha_lm(al, 'ph', meta)), alpha_mixed = quote(alpha_lm(al, ~ ph + (1 | subj), meta)), alpha_two = quote(alpha_lm(al, ~ ph + diet, meta)) )
+
+# Those that the core draws: list(name, x, type). `more`: with PLOT_MORE.
+plot_jobs <- function (more = TRUE) {
+  fx  <- schema_fixtures()
+  can <- .Call(asNamespace('mieco')$C_mieco_call, '.plots', list(), 1L)
+  try_all <- function (probes, env) Filter(Negate(is.null), lapply(probes, function (e) tryCatch(quiet(eval(e, env)), error = function (e) NULL)))
+  invisible(utils::capture.output(   # (One prints.)
+    res <- c(try_all(SCHEMA_PROBES, fx), try_all(SCHEMA_PLOT_PROBES, fx), split = try_all(SPLIT_PROBES, fx), more = if (more) try_all(PLOT_MORE, PLOT_DATA)) ))
+  out <- list()
+  for (nm in names(res)) {
+    x <- res[[nm]]
+    if (!is_mieco(x)) next
+    for (type in setdiff(intersect(mieco_plots(x), unlist(can[mieco_kind(x)])), if (is_mieco(x, c('ord', 'coinertia', 'procrustes_test'))) c('scatter', 'null'))) out <- c(out, list(list(name = paste(nm, type), x = x, type = type)))
+  }
+  out
+}
+
+# (Of diablo() and of network robustness, the paths of a lasso, and boxes, marks are drawn in
+# another order; the core's contours are compared by themselves.)
+unordered <- function (m) {
+  at <- t(vapply(m, function (p) c(p$at, numeric(6))[1:6], numeric(6)))
+  m[order(vapply(m, `[[`, '', 'what'), round(at[, 5]), round(at[, 6]), round(at[, 1]), round(at[, 2]), vapply(m, function (p) paste(p$style, collapse = ''), ''))]
+}
+
+# The largest difference between the marks that plot() draws of a job, by the core
+# and by the old code, in points; 0 when both raise the same error, NA with the
+# reason when the marks, or the warnings, are others. `par`: set before.
+charts_differ <- function (job, args = list(), par = list(), ...) {
+  # (A panel's margin was made for the ticks of its own box plot, not those it shares.)
+  if (job$type == 'box' && is_mieco(job$x, 'split') && is.null(args$shared_axes)) args$shared_axes <- 'none'
+  got <- lapply(c(TRUE, FALSE), function (old) {
+    said <- character()
+    m <- withCallingHandlers(
+      tryCatch(pdf_marks(function () { graphics::par(par); do.call(plot, c(list(job$x, type = job$type), args)) }, old = old, ...), error = function (e) paste('error:', conditionMessage(e))),
+      warning = function (w) { said <<- c(said, conditionMessage(w)); invokeRestart('muffleWarning') }, message = function (m) invokeRestart('muffleMessage') )
+    list(m, sort(unique(said)))
+  })
+  a <- got[[1L]][[1L]]; b <- got[[2L]][[1L]]
+  if (is.character(a) || is.character(b))
+    return (if (identical(a, b)) 0 else structure(NA_real_, why = paste(if (is.character(a)) a else 'drawn', '| new:', if (is.character(b)) b else 'drawn')))
+  if (!identical(got[[1L]][[2L]], got[[2L]][[2L]])) return (structure(NA_real_, why = paste('warnings:', toString(got[[1L]][[2L]]), '| new:', toString(got[[2L]][[2L]]))))
+  if (is_mieco(job$x, c('diablo', 'network_robustness')) || job$type %in% c('path', 'box')) { a <- unordered(a); b <- unordered(b) }
+  marks_differ(a, b)
+}

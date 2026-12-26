@@ -173,7 +173,7 @@ plot_split <- function (x, type, args, panels = NULL, max_panels = 12L, shared_a
   kind   <- mieco_kind(x)
   # The core draws some (R/plot_core.r).
   f      <- mieco_method('plot', x)
-  if (type == 'scatter' && core_draws(x, type, named <- plot_name_args(f, args))) {
+  if (core_draws(x, type, named <- plot_name_args(f, args))) {
     own <- list(panels = panels, shared_axes = shared_axes)
     if (!missing(max_panels)) own['max_panels'] <- list(max_panels)
     return (core_plot(x, type, c(named, own)))
@@ -224,6 +224,7 @@ plot_split <- function (x, type, args, panels = NULL, max_panels = 12L, shared_a
     draw <- function (i, a) {
       if ('type' %in% names(formals(f))) a$type <- a$type %||% type
       a[names(each[[as.character(i)]])] <- each[[as.character(i)]]
+      if (isTRUE(a$add) && core_draws(split_fit(x, i), type, a)) return (core_plot(split_fit(x, i), type, a))
       do.call(f, c(list(split_fit(x, i)), a))
     }
     if (split_free(kind, type)) info$note <- 'each panel is an ordination of its own, whose axes have an arbitrary direction'

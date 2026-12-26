@@ -830,6 +830,21 @@ static mi_node *stacked (const mi_node *const *x, const int *times, int n) {
   return out;
 }
 
+const char **mi_pair_letters (const char *const *g1, const char *const *g2, const int *differs, int n, const char *const *groups, int k) {
+  mi_names_t   own = { NULL, 0, 0 };
+  const char **out = (const char **) mi_alloc((size_t) k + 1, sizeof(char *));
+  for (int j = 0; j < k; j++) mi_names_add(&own, groups[j]);
+  cld_test_t t = pairs_test(g1, g2, differs, n, &own, 0);
+  letters_t  L = letter_matrix(t.differs, t.k, 1);
+  for (int j = 0; j < k; j++) {
+    mi_text_t s = { NULL, 0, 0 };
+    mi_text_adds(&s, "");
+    for (int c = 0; c < L.n; c++) if (L.m[(size_t) c * (size_t) t.k + (size_t) j]) add_symbol(&s, c);
+    out[j] = mi_text_end(&s);
+  }
+  return out;
+}
+
 static const mi_arg_t ARGS_LETTERS[] = {
   MI_ARG("x"), MI_ARG_DBL("alpha", 0.05), MI_ARG_NULL("column"), MI_ARG_NULL("order_by"), MI_ARG_LGL("decreasing", 1), MI_ARG_LGL("sweep", 1), MI_ARGS_END };
 
