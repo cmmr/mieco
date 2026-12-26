@@ -7,7 +7,6 @@
 # code was not read. The draws are in src/core/stochasticity_ratio.c.
 
 
-
 #' Stochasticity Ratios (NST, MST)
 #'
 #' How stochastic was the assembly of a group of communities? Compares the
@@ -259,7 +258,6 @@ stochasticity_ratio <- function (
     counts, groups, data, metric, null_model, abundance_weighted, n_draws,
     compare, n_bootstraps, p_adjust, margin, seed, cpus )
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -517,7 +515,6 @@ sr_boot_p <- function (v1, v2, d) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # Printing and tables.
 #------------------------------------------------------------------------------
@@ -575,7 +572,6 @@ has_parts_mieco_stochasticity_ratio <- function (x, part) {
 }
 
 
-
 #' Plots of Stochasticity Ratios
 #'
 #' `plot()` of a [stochasticity_ratio()] result draws [plot_bar()]: each
@@ -594,7 +590,7 @@ has_parts_mieco_stochasticity_ratio <- function (x, part) {
 #' * `col`: The bars' colour (bar plot). Default: grey.
 #' * `p_max`: In the box plot, brackets are drawn for the comparisons whose
 #'   adjusted p-value is at most this. Default: `0.05`.
-#' * `...`: Passed on to [graphics::barplot()] or [graphics::boxplot()]:
+#' * `...`: Passed on to [graphics::barplot()], or graphical parameters of the boxes:
 #'   `main`, `ylab`, `ylim`, and so on.
 #'
 #' @return `x`, invisibly.
@@ -620,14 +616,8 @@ NULL
 split_merge_mieco_stochasticity_ratio <- function (x, type) {
   fits <- attr(x, 'fits', exact = TRUE)
   if (!all(is.na(x$group))) return (NULL)
-  function (nms) {
-    y  <- split_with_rows(fits[[1L]], split_merge_rows(lapply(fits, function (f) as.data.frame(f)), nms))
-    bv <- lapply(fits, attr, 'bootstrap_values', exact = TRUE)
-    if (is.list(bv[[1L]]))
-      attr(y, 'bootstrap_values') <- lapply(stats::setNames(nm = names(bv[[1L]])), function (ix)
-        do.call(cbind, lapply(nms, function (l) if (is.null(bv[[l]])) bv[[1L]][[ix]] * NA else bv[[l]][[ix]])) )
-    y
-  }
+  # (Bars; the core has the boxes.)
+  function (nms) split_with_rows(fits[[1L]], split_merge_rows(lapply(fits, function (f) as.data.frame(f)), nms))
 }
 
 plot_mieco_stochasticity_ratio <- function (
@@ -648,30 +638,6 @@ plot_mieco_stochasticity_ratio <- function (
   grp  <- if (all(is.na(x$group))) 'All samples' else as.character(x$group)
   main <- plot_title(x, 'Stochasticity Ratios')
   cap  <- paste0(sr_method_line(x), if (index != 'st') '; dashed line: 0.5')
-
-  if (type == 'box') {
-    bv <- attr(x, 'bootstrap_values', exact = TRUE)
-    if (!is.list(bv))
-      stop_input('`x` has no bootstrap values: use `compare = TRUE`.', arg = 'x')
-    m  <- bv[[index]]
-    g  <- factor(rep(grp, each = nrow(m)), levels = grp)
-    y  <- as.vector(m)
-    ok <- !is.na(y)
-    if (!any(ok)) stop_input('`x` has no bootstrap values to draw: every value is NA.', arg = 'x')
-    comp  <- attr(x, 'comparisons', exact = TRUE)
-    pairs <- NULL
-    if (is.data.frame(comp)) {
-      cc    <- comp[comp$index == index, , drop = FALSE]
-      pairs <- data.frame(group1 = cc$group1, group2 = cc$group2, p = cc$p_adjusted,
-                          stringsAsFactors = FALSE)
-    }
-    if (!'caption' %in% names(args))
-      args$caption <- paste0(cap, sprintf('; %d bootstrap resamples', attr(x, 'n_bootstraps', exact = TRUE)))
-    do.call(alpha_plot_box, c(
-      list(y[ok], g[ok], pairs, main, full, NULL, p_max = p_max, points = FALSE), args ))
-    if (index != 'st') graphics::abline(h = 0.5, lty = 2, col = PLOT_MUTED)
-    return (invisible(x))
-  }
 
   v <- x[[index]]
   b <- panel_bars(stats::setNames(v, grp))

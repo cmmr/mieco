@@ -629,7 +629,7 @@ network_roles <- function (n, from, to, w, cluster, cutoffs) {
       if (!nm %in% c('C_text', 'C_mtext')) next
       lab <- if (nm == 'C_text') a[[3]] else a[[2]]
       col <- if (nm == 'C_text') a[[9]] else a[[10]]
-      k   <- if (identical(col, 'grey30')) 'caption' else 'sub'
+      k   <- if (isTRUE(col %in% c('grey30', '#4D4D4D'))) 'caption' else 'sub'
       if (is.character(lab)) out[[k]] <- c(out[[k]], lab)
     }
     out
@@ -646,10 +646,10 @@ network_roles <- function (n, from, to, w, cluster, cutoffs) {
   h  <- heads(coh)
   expect_true(sprintf('%d features', nrow(attr(coh, 'connectedness'))) %in% h$caption)
   expect_false(any(grepl('features', h$sub)))
-  expect_error(plot_mieco_network(net, type = 'x'), '`type` must be')
+  expect_error(plot(net, type = 'x'), '`type` must be')
   nn <- assoc_network(sparcc(counts, n_draws = 5, cpus = 1), clusters = 'none')
   expect_error(plot_scatter(nn), 'cannot draw')
-  expect_error(plot_mieco_network(nn, type = 'scatter'), 'has no Zi-Pi roles')
+  expect_error(core_figure(nn, 'scatter'), 'has no Zi-Pi roles')
   expect_error(plot(rob, which = 'x'), '`which` must name one or more')
   expect_error(plot(v, n_features = 0), '`n_features` must be at least 1')
   v0 <- assoc_network_vulnerability(assoc_network(eye(3)))

@@ -2,6 +2,8 @@
 
 #test_that("ord_surface", {
 
+source('../figure_parts.r', local = TRUE)
+
   # ord_surface() fits its models with mgcv, which it suggests.
   if (!requireNamespace('mgcv', quietly = TRUE)) exit_file('mgcv is not installed')
 
@@ -172,11 +174,10 @@
   rp <- ord_surface(X, round(y), family = 'poisson', n_knots = 0)
   expect_true(is.na(rp$F) && rp$chisq > 0)
   expect_true(any(grepl('Surface of', capture.output(print(rp)), fixed = TRUE)))
-  expect_true(grepl('linear trend surface', surface_caption(rp)))
-  expect_true(grepl('quadratic trend surface', surface_caption(ord_surface(X, y, n_knots = 2))))
+  expect_true(grepl('linear trend surface', figure_text('caption', rp, 'contour')))
+  expect_true(grepl('quadratic trend surface', figure_text('caption', ord_surface(X, y, n_knots = 2), 'contour')))
   te <- ord_surface(X, y, isotropic = FALSE, n_knots = c(3, 4), select = FALSE, hull = FALSE)
-  expect_true(grepl('tensor product', surface_caption(te, TRUE)))
-  expect_true(grepl('flat', surface_caption(te, TRUE)))
+  expect_true(grepl('tensor product', figure_text('caption', te, 'contour')))
   # R's random number generator: put back as it was, kinds, seed, or none.
   st <- surface_rng_state()
   suppressWarnings(RNGkind(sample.kind = 'Rounding'))

@@ -585,7 +585,6 @@ fv_stats <- function (rel, st) {
 }
 
 
-
 #' Plots of a Feature Volatility Result
 #'
 #' `plot()` of a [feature_volatility()] result draws [plot_volatility()]:
@@ -634,88 +633,7 @@ NULL
 # Draws a feature_volatility() result (see ?feature_volatility_plots).
 plot_mieco_feature_volatility <- function (
     x, feature = 1L, n_bars = 20L, spaghetti = TRUE, limits = TRUE,
-    legend = 'right', col = NULL, ... ) {
-
-  ft <- x$features
-  if (nrow(ft) == 0) stop_input('`x` has no features to draw.', arg = 'x') # nocov
-  if (is.character(feature) && length(feature) == 1 && feature %in% ft$feature) {
-    f <- match(feature, ft$feature)
-  }
-  else if (is.numeric(feature) && length(feature) == 1 && !is.na(feature) &&
-           feature >= 1 && feature <= nrow(ft) && feature == floor(feature)) {
-    f <- as.integer(feature)
-  }
-  else {
-    stop_input('`feature` must be the name of one of the features of `x` or its ',
-         'rank, from 1 to ', nrow(ft), '.', arg = 'feature')
-  }
-  nb  <- plot_count(n_bars, 'n_bars')
-  if (nb < 1) stop_input('`n_bars` must be at least 1.', arg = 'n_bars')
-  pos <- plot_legend_pos(legend)
-  fname <- ft$feature[[f]]
-
-  # The chosen feature's volatility result.
-  m <- x$means[x$means$feature == fname, -1L]
-  rownames(m) <- NULL
-  gm <- ft$global_mean[[f]]; gs <- ft$global_sd[[f]]
-  global <- c(
-    mean = gm, sd = gs, lower_3sd = gm - 3 * gs, lower_2sd = gm - 2 * gs,
-    upper_2sd = gm + 2 * gs, upper_3sd = gm + 3 * gs )
-  smp <- x$samples
-  tr  <- NULL
-  if (!is.null(smp$subject)) {
-    sc <- match(as.character(smp$subject), long_levels(smp$subject))
-    o  <- order(sc, smp$state, seq_len(nrow(smp)), method = 'radix')
-    tr <- data.frame(
-      sample = smp$sample[o], subject = smp$subject[o], group = smp$group[o],
-      state = smp$state[o], value = unname(x$abundances[o, f]),
-      stringsAsFactors = FALSE )
-  }
-  vol <- structure(
-    list(means = m, global = global, trajectories = tr),
-    class = 'mieco', .mieco = mieco_stamp('volatility', step = list()),
-    conf_level = attr(x, 'conf_level', exact = TRUE),
-    n_bootstraps = attr(x, 'n_bootstraps', exact = TRUE) )
-  vol <- set_mieco(
-    vol, title = fname, ylab = 'Relative abundance',
-    xlab = get_mieco(x, 'xlab'), legend = get_mieco(x, 'legend') )
-
-  old <- graphics::par(c('mfrow', 'mai'))
-  on.exit({
-    graphics::par(mfrow = old$mfrow)
-    graphics::par(mai = old$mai)
-  })
-  graphics::layout(matrix(1:2, 1), widths = c(1, 2))
-
-  # The importance bars, most important at the top, in the left third:
-  # the features' names as a category axis (plot_frame() sizes the margin
-  # to them), cut short with "..." to at most half the panel's width, so
-  # that the bars keep room at any size.
-  rows <- rev(seq_len(min(nb, nrow(ft))))
-  kk   <- length(rows)
-  v    <- ft$importance[rows]
-  y    <- seq_len(kk)
-  pw   <- (graphics::par('din')[[1]] - sum(graphics::par('omi')[c(2L, 4L)])) / 3
-  labs <- plot_ellipsize(ft$feature[rows], max(0.5 * pw - 0.3, 0.3), 0.8)
-  lo <- min(0, v, na.rm = TRUE)
-  hi <- max(0, v, na.rm = TRUE)
-  if (!(hi > lo)) hi <- lo + 1
-  plot_do(
-    graphics::plot.default, list(0, 0),
-    list(type = 'n', xlim = c(lo, hi), ylim = c(0.5, kk + 0.5),
-         main = plot_title(x, 'Feature Volatility'), xlab = 'Importance', ylab = '' ),
-    ycat = list(at = y, labels = labs, cex = 0.8) )
-  bcol <- ifelse(rows == f, PLOT_HIGHLIGHT, PLOT_MUTED)
-  graphics::rect(0, y - 0.35, v, y + 0.35, col = bcol, border = NA)
-  graphics::abline(v = 0, col = PLOT_MUTED)
-
-  # The chart.
-  graphics::par(mai = old$mai)
-  plot_mieco_volatility(vol, spaghetti = spaghetti, limits = limits, legend = legend,
-                          col = col, ...)
-
-  invisible(x)
-}
+    legend = 'right', col = NULL, ... ) drawn_by_core()
 
 
 print_mieco_feature_volatility <- function (x, n = NULL, width = NULL, digits = 3L, ...) {

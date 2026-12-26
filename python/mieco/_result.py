@@ -304,13 +304,15 @@ class Result:
         save_result(self, path, study)
 
     def plot(self, type: Optional[str] = None, *, width: float = 7, height: float = 7, **args: Any) -> Figure:
-        """The plot of it, as R's ``plot_<type>()`` draws it: a :class:`mieco.Figure`.
+        """The plot of it, as R's ``plot_<type>()`` lays it out: a :class:`mieco.Figure`.
 
         ``type`` is one of ``plots``, by default the first, and ``args`` are
         that function's: ``ord.plot(groups="site", data=meta, ellipses="data")``. A
         notebook shows the figure; ``.save(path)`` writes it, and ``.draw()``
-        gives it as a matplotlib figure. The core draws the scatter of an
-        ordination so far (:class:`mieco.NotNativeError` for the others).
+        gives it as a matplotlib figure. The core draws scatter plots, curves and
+        box plots so far (:class:`mieco.NotNativeError` for the others). Colours
+        are named as in CSS and matplotlib, whose "gray", "green", "maroon" and
+        "purple" are not R's.
         """
         from ._plot import plot
 

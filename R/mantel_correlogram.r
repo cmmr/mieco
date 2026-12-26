@@ -2,7 +2,6 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-
 #' Mantel Correlogram
 #'
 #' How does community similarity change with distance? Splits the distances
@@ -260,7 +259,6 @@ mantel_correlogram <- function (
 }
 
 
-
 #------------------------------------------------------------------------------
 # The work of mantel_correlogram() (and phylo_signal(), whose "samples" are
 # taxa), from checked inputs: the classes of `yv` and a Mantel test of `x`
@@ -413,7 +411,6 @@ correlogram_core <- function (
 }
 
 
-
 #------------------------------------------------------------------------------
 # `p_adjust`: a method of stats::p.adjust(), or vegan's 'sidak'.
 #------------------------------------------------------------------------------
@@ -428,7 +425,6 @@ correlogram_p_adjust <- function (p_adjust) {
       ' (see stats::p.adjust()).', arg = 'p_adjust' )
   opts[[m]]
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -471,7 +467,6 @@ correlogram_breaks <- function (breaks, n_classes, yv, unit = 'samples') {
 }
 
 
-
 #' Plot of a Mantel Correlogram
 #'
 #' `plot()` of a [mantel_correlogram()] result draws [plot_correlogram()]:
@@ -508,42 +503,4 @@ NULL
 
 # Draws a mantel_correlogram() result: plot_correlogram()
 # (?mantel_correlogram_plots).
-plot_mieco_mantel_correlogram <- function (x, alpha = 0.05, ...) {
-
-  if (!is.numeric(alpha) || length(alpha) != 1 || is.na(alpha) || alpha < 0 || alpha > 1)
-    stop_input('`alpha` must be a single number from 0 to 1.', arg = 'alpha')
-
-  if (!all(c('class_mid', 'r', 'p_value', 'p_adjusted') %in% names(x)))
-    stop_input('`x` must be a mantel_correlogram() result.', arg = 'x')
-
-  ok <- !is.na(x$r)
-  if (!any(ok))
-    stop_input('`x` has no tested classes to plot.', arg = 'x')
-
-  mid <- x$class_mid[ok]
-  r   <- x$r[ok]
-  p   <- if (any(!is.na(x$p_adjusted[ok]))) x$p_adjusted[ok] else x$p_value[ok]
-  sig <- !is.na(p) & p <= alpha
-
-  # (In panels, what the filled points are, which the help says of one.)
-  if (panel_is_one()) { panel_note(sprintf('filled: p <= %s', format(alpha))); panel_shows_p() }
-
-  args <- list(...)
-  col  <- plot_arg(args, 'col', 'black')
-  meth <- attr(x, 'method', exact = TRUE)
-
-  plot_do(graphics::plot, plot_drop(args, 'col'), list(
-    x    = mid,
-    y    = r,
-    type = 'n',
-    main = plot_title(x, 'Mantel correlogram'),
-    xlab = 'Distance class',
-    ylab = if (is.character(meth) && length(meth) == 1)
-             sprintf('Mantel r (%s)', plot_cap(meth)) else 'Mantel r' ))
-
-  graphics::abline(h = 0, col = PLOT_MUTED, lty = 2)
-  graphics::lines(mid, r, col = col)
-  graphics::points(mid, r, pch = ifelse(sig, 15, 0), col = col, bg = col)
-
-  invisible(x)
-}
+plot_mieco_mantel_correlogram <- function (x, alpha = 0.05, ...) drawn_by_core()

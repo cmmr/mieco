@@ -221,7 +221,6 @@
 #   OF THE PACKAGE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-
 #' metagenomeSeq: Zero-Inflated Log-Normal and Gaussian Models
 #'
 #' The two differential abundance models of metagenomeSeq (Paulson et al.
@@ -506,7 +505,6 @@ metagenomeseq_zig <- function (
 }
 
 
-
 #------------------------------------------------------------------------------
 # Checks shared by the two: TRUE / FALSE flags, and the counts.
 #------------------------------------------------------------------------------
@@ -539,7 +537,6 @@ mgs_eb_warn <- function (flags) {
       'Some residual variances are exactly zero; they were raised to ',
       '1e-5 times the median to estimate the prior (as limma does).', call. = FALSE )
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -660,7 +657,6 @@ mgs_ffm_fit <- function (env, details = FALSE, v_post = NULL) {
   if (details) return (list(result = out, fit = fit))
   out
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -795,7 +791,6 @@ metagenomeseq_details <- function (counts, ..., zig = FALSE, squeeze = NULL) {
 }
 
 
-
 #' Plots of metagenomeSeq Results
 #'
 #' `plot()` of a [metagenomeseq()] or [metagenomeseq_zig()] result draws
@@ -854,22 +849,19 @@ metagenomeseq_details <- function (counts, ..., zig = FALSE, squeeze = NULL) {
 NULL
 
 
-
 # The plots of metagenomeseq() results (?metagenomeseq_plots), and below,
 # of metagenomeseq_zig() results.
 plot_mieco_metagenomeseq <- function (
     x, type = c('volcano', 'ma', 'forest', 'rank'), labels = 10,
     n_features = 30, conf_level = 0.95, numerator = NULL, denominator = NULL, ... ) {
 
-  type <- test_plot_type(type, c('volcano', 'ma', 'forest', 'rank'))
   q <- mgs_plot_q(conf_level, Inf)
   da_plot(
-    x, type, labels, n_features, list(...),
+    x, labels, n_features, list(...),
     est = x$log_fc, p = x$p_adjusted, reject = x$reject, feature = x$feature,
-    mean = attr(x, 'mean', exact = TRUE), lo = x$log_fc - q * x$se,
+    lo = x$log_fc - q * x$se,
     hi = x$log_fc + q * x$se,
     est_lab  = lfc_label(x),
-    mean_lab = 'Mean log normalized abundance (positive values)',
     interval = sprintf('%s normal confidence intervals', plot_pct(conf_level)),
     num = numerator, den = denominator )
   invisible(x)
@@ -881,18 +873,16 @@ plot_mieco_metagenomeseq_zig <- function (
     labels = 10, n_features = 30, conf_level = 0.95, numerator = NULL,
     denominator = NULL, ... ) {
 
-  type <- test_plot_type(type, c('volcano', 'ma', 'forest', 'rank'))
   covariate <- da_rank_covariate(x, covariate)
   r <- x[x$covariate == covariate, , drop = FALSE]
   q <- mgs_plot_q(conf_level, r$df_total)
   da_plot(
-    x, type, labels, n_features, list(...),
+    x, labels, n_features, list(...),
     est = r$log2_fc, p = r$p_adjusted, reject = r$reject, feature = r$feature,
-    mean = attr(x, 'mean', exact = TRUE), lo = r$log2_fc - q * r$se,
+    lo = r$log2_fc - q * r$se,
     hi = r$log2_fc + q * r$se,
     what     = covariate,
     est_lab  = lfc_label(x),
-    mean_lab = 'Mean log2(count + 1)',
     interval = sprintf('%s moderated t intervals', plot_pct(conf_level)),
     num = numerator, den = denominator )
   invisible(x)

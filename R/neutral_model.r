@@ -45,7 +45,6 @@
 #   SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-
 #' Sloan's Neutral Community Model
 #'
 #' Fits Sloan et al.'s (2006) neutral community model to a count table, as
@@ -410,7 +409,6 @@ neutral_model <- function (
 }
 
 
-
 #------------------------------------------------------------------------------
 # Checks neutral_model()'s `counts`, `margin`, `cpus` and `data` (in the
 # caller's environment, as validate_*() do). Returns list(counts, margin,
@@ -527,7 +525,6 @@ neutral_pool <- function (pool, info, features, present) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # The fit, for K features with mean abundances p (> 0) and occurrences occ
 # (> 0), N reads per sample and n samples. `what` (" in group 'A'", or "")
@@ -603,31 +600,6 @@ neutral_partition <- function (occ, band) {
 }
 
 
-# The neutral model's occurrence: the probability that a feature with
-# metacommunity abundance p exceeds the detection limit 1/N (neufit's
-# beta_cdf(), Sloan et al. 2006).
-neutral_curve <- function (p, N, m) {
-  core_pbeta(1 / N, N * m * p, N * m * (1 - p), lower.tail = FALSE)
-}
-
-
-# The Wilson interval of a proportion `pred` among n trials (Wilson 1927),
-# as statsmodels' proportion_confint(method = 'wilson') and Hmisc's
-# binconf() give it. The lower end of x successes, (x + z^2/2 - z sqrt(S))
-# / (n + z^2) with S = x (n - x) / n + z^2 / 4, is computed as x^2 / (n (x
-# + z^2/2 + z sqrt(S))), the same without cancellation; the upper end is 1
-# minus the lower end of n - x. So the ends are exactly 0 and 1 at x = 0
-# and x = n.
-neutral_wilson <- function (pred, n, conf_level) {
-  z  <- core_qnorm(1 - (1 - conf_level) / 2)
-  z2 <- z * z
-  low <- function (x) x * x / (n * (x + z2 / 2 + z * sqrt(pmax(0, x * (n - x) / n) + z2 / 4)))
-  x  <- pred * n
-  list(lower = low(x), upper = 1 - low(n - x))
-}
-
-
-
 #------------------------------------------------------------------------------
 # print(): the header lines.
 #------------------------------------------------------------------------------
@@ -657,7 +629,6 @@ neutral_model_label <- function (x) {
 
   c('Neutral Community Model', lines)
 }
-
 
 
 #' Plots of a Neutral Community Model Fit
@@ -705,118 +676,5 @@ neutral_model_label <- function (x) {
 NULL
 
 
-# Draws a neutral_model() result (see ?neutral_model_plots).
-# In a split result's figure, each panel shows one group: the same, and none for
-# a level that lacks it.
-split_args_mieco_neutral_model <- function (x, levels, args) {
-  fits <- attr(x, 'fits', exact = TRUE)
-  nms  <- split_names(split_info(x))
-  has  <- lapply(stats::setNames(nm = nms), function (l) if ('group' %in% names(fits[[l]])) names(attr(fits[[l]], 'm', exact = TRUE)))
-  all  <- unique(unlist(has))
-  g    <- args[['group']]
-  if (is.null(all)) return (list(args = args))  # (a `group` is the function's own error)
-  if (is.null(g)) {
-    if (all(lengths(has) < 2L)) return (list(args = args))
-    stop_input('Each panel shows one group: choose it in `group`, one of ', name_list(all), '.', arg = 'group')
-  }
-  if (is.numeric(g) && all(g %in% seq_along(all))) g <- all[g]
-  if (length(g) != 1L || !g %in% all)
-    stop_input('Each panel shows one group: `group` must be one of ', name_list(all), '.', arg = 'group')
-  args[['group']] <- g <- as.character(g)
-  lacks <- vapply(nms, function (l) !is.null(fits[[l]]) && !g %in% has[[l]], NA)
-  if (all(lacks[levels] | vapply(nms[levels], function (l) is.null(fits[[l]]), NA)))
-    stop_input("None of these levels has the group '", g, "': ", name_list(nms[levels]), '.', arg = 'group')
-  list(args = args, skip = if (any(lacks)) ifelse(lacks, sprintf("Not drawn: it has no samples of the group '%s'.", g), NA_character_))
-}
-
 plot_mieco_neutral_model <- function (
-    x, type = c('neutral', 'binomial'), group = NULL, legend = 'right', ...) {
-
-  type <- match.arg(type)
-  pos  <- plot_legend_pos(legend)
-
-  m <- attr(x, 'm', exact = TRUE)
-  if (is.null(m) || is.null(attr(x, 'n_individuals', exact = TRUE)))
-    stop_input(
-      '`x` has lost the attributes of its fit (rows taken with `[` drop ',
-      'them): plot the whole neutral_model() result.', arg = 'x' )
-
-  grouped <- 'group' %in% names(x)
-  lev     <- if (grouped) names(m) else NULL
-  ks      <- if (grouped) which(lev %in% as.character(x$group)) else 1L
-  if (!is.null(group)) {
-    if (!grouped)
-      stop_input('`group` is only for a result made with `groups`.', arg = 'group')
-    ks <- if (is.numeric(group)) group else match(group, lev)
-    if (length(ks) == 0 || anyNA(ks) || any(ks < 1 | ks > length(lev) | ks != round(ks)))
-      stop_input('`group` must name groups of `x`: ', name_list(lev), '.', arg = 'group')
-  }
-  if (length(ks) == 0 || nrow(x) == 0)
-    stop_input('`x` has no rows to plot.', arg = 'x')
-
-  if (length(ks) > 1L) {
-    old <- graphics::par(mfrow = rev(grDevices::n2mfrow(length(ks))))
-    on.exit(graphics::par(old), add = TRUE)
-  }
-
-  for (k in ks)
-    neutral_plot_one(
-      x = if (grouped) x[x$group == lev[[k]], , drop = FALSE] else x,
-      at = function (nm) attr(x, nm, exact = TRUE)[[k]],
-      cl = attr(x, 'conf_level', exact = TRUE),
-      title = if (grouped) paste0('Neutral Community Model: ', lev[[k]]) else 'Neutral Community Model',
-      type = type, pos = pos, ... )
-
-  invisible(x)
-}
-
-
-neutral_plot_one <- function (x, at, cl, title, type, pos, ...) {
-
-  args <- list(...)
-  N <- at('n_individuals'); m <- at('m'); n <- at('n_samples')
-
-  cols <- c(above = plot_palette(2L)[[1]], neutral = PLOT_MUTED, below = plot_palette(2L)[[2]])
-  pmin_ <- min(x$mean_abundance)
-  grid  <- 10 ^ seq(log10(pmin_ / 10), 0, length.out = 400L)
-  curve <- neutral_curve(grid, N, m)
-  band  <- neutral_wilson(curve, n, cl)
-
-  sub <- sprintf(
-    'm = %s, Nm = %s, R2 = %s', plot_num(m, 3L), plot_num(at('nm'), 3L),
-    plot_num(at('r_squared'), 3L) )
-
-  if (panel_is_one()) sub <- sprintf('m = %s, R2 = %s', plot_num(m, 3L), plot_num(at('r_squared'), 3L))  # one line
-
-  leg <- NULL
-  if (!is.null(pos)) {
-    tab <- table(factor(x$partition, levels = names(cols)))
-    lab <- c('Above', 'Neutral', 'Below')
-    if (!panel_is_one()) lab <- sprintf('%s (%d)', lab, as.integer(tab))
-    leg <- plot_legend_spec(
-      pos, c(lab, 'Neutral model', if (type == 'binomial') 'Binomial model'),
-      col = c(cols, 'black', if (type == 'binomial') PLOT_HIGHLIGHT),
-      pch = c(16, 16, 16, NA, if (type == 'binomial') NA),
-      lty = c(NA, NA, NA, 1, if (type == 'binomial') 3),
-      lwd = c(NA, NA, NA, 2, if (type == 'binomial') 2) )
-  }
-
-  plot_do(
-    graphics::plot, c(list(x$mean_abundance, x$occurrence), args),
-    list(
-      main = title, sub = sub, log = 'x', type = 'n', las = 1,
-      xlim = range(grid), ylim = c(0, 1),
-      xlab = 'Mean relative abundance', ylab = 'Occurrence frequency' ),
-    legend = leg )
-  graphics::polygon(c(grid, rev(grid)), c(band$lower, rev(band$upper)), col = 'grey90', border = NA)
-  graphics::lines(grid, band$lower, lty = 2, col = 'grey40')
-  graphics::lines(grid, band$upper, lty = 2, col = 'grey40')
-  graphics::points(
-    x$mean_abundance, x$occurrence, pch = plot_arg(args, 'pch', 16),
-    cex = plot_arg(args, 'cex', 1), col = cols[as.character(x$partition)] )
-  graphics::lines(grid, curve, lwd = 2, col = 'black')
-  if (type == 'binomial')
-    graphics::lines(grid, -expm1(N * log1p(-grid)), lwd = 2, lty = 3, col = PLOT_HIGHLIGHT)
-
-  invisible(NULL)
-}
+    x, type = c('neutral', 'binomial'), group = NULL, legend = 'right', ...) drawn_by_core()

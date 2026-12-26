@@ -2,6 +2,8 @@
 
 #test_that("dca", {
 
+source('../figure_parts.r', local = TRUE)
+
   # Inputs and vegan::decorana()'s results, written by data-raw/expected/dca.r.
   ref  <- readRDS(file.path('..', 'expected', 'dca.rds'))
   case <- function (name) {
@@ -97,10 +99,10 @@
   dev.off()
 
   # Species are drawn where they are, as points.
-  sc <- mieco:::ord_plot_scaling(ord, c(1, 2), n_load = 5)
+  sc <- ord_scaled(ord, c(1, 2), n_load = 5)
   expect_identical(sc$style, 'points')
-  expect_equal(sc$cols, u[rownames(sc$cols), 1:2])
-  expect_identical(mieco:::ord_subtitle(ord), 'Gradient lengths = 3.70, 3.12, 1.30 SD')
+  expect_equal(sc$cols, u[rownames(sc$cols), 1:2], check.attributes = FALSE)
+  expect_identical(ord_subtitle(ord), 'Gradient lengths = 3.70, 3.12, 1.30 SD')
 
 
   # Table types, the wrapper, and arguments. ====

@@ -4,6 +4,8 @@
 # functions called without a type, results stripped of attributes, and
 # formulas given as text.
 
+source('../figure_parts.r', local = TRUE)
+
 source('../schema_probes.r', local = TRUE)
 fx <- schema_fixtures()
 parent.env(fx) <- environment()
@@ -257,7 +259,6 @@ local(envir = fx, {
   ac <- abundance_classes(counts, cpus = 1L)
   expect_identical(abundance_classes_label(structure(ac, abundant = NULL)), mieco_title(ac))
   expect_silent(plot(quiet(abundance_classes(counts, groups = rep(c('a', 'b'), c(1, 19))))))
-  expect_identical(ac_pct_ticks(c(-0.5, -0.4), 0.35)$labels, '35%')
   ap <- quiet(assoc_pairs(assoc, threshold = 0))
   expect_silent(plot(ap, n_pairs = 2))
   expect_silent(plot(structure(ap[1, ], alpha = 0.05, p_adjust = 'BH')))
@@ -272,9 +273,7 @@ local(envir = fx, {
   expect_silent(plot_mieco_core_features(core_features(counts)))
   hc <- bray(counts, clust = 'average')
   expect_silent(plot(hc, groups = 'x', data = meta))
-  err(plot_mieco_dist(assoc, type = 'curve'), 'plot_curve() cannot draw a result of sparcc()')
-  graphics::plot(1)
-  expect_silent(decay_density(c(1, 1, 1), c(1, 1, 1), FALSE))
+  err(plot_curve(assoc), 'plot_curve() cannot draw a result of sparcc()')
   expect_silent(plot(nv <- assoc_network_vulnerability(net, cpus = 1L)))
   nv$vulnerability <- NA_real_
   err(plot(nv), 'No feature has a vulnerability')
@@ -300,8 +299,8 @@ local(envir = fx, {
   attr(et, '.mieco')$title <- NULL
   expect_true(length(capture.output(print(et))) > 1)
   sa <- species_accumulation(counts)
-  expect_silent(plot_mieco_species_accumulation(sa))
-  expect_silent(plot_mieco_species_accumulation(sa, type = 'curve'))
+  expect_silent(plot(sa))
+  expect_silent(plot_curve(sa))
   ses <- quiet(mpd_ses(ec, tree, n_draws = 9L, cpus = 1L))
   expect_silent(plot(ses, sub = 'Mine'))
 
@@ -311,14 +310,10 @@ local(envir = fx, {
   expect_silent(plot(o1, 'x', meta, legend = 'bottom'))
   expect_silent(plot(o1, 'x', meta))
   ar <- matrix(1:4 / 4, 2)
-  expect_identical(dim(ord_plot_arrows(data.frame(PCoA1 = 1:3, PCoA2 = 3:1), ord, 1:2)), 3:2)
-  expect_identical(rownames(ord_plot_arrows(ar, ord, 1:2)), c('1', '2'))
-  expect_identical(ord_formula_vars(ord), NULL)
-  h <- function (f) ord_formula_vars(structure(1, .mieco = list(history = list(list(args = list(formula = f))))))
-  expect_identical(h('Body Site'), 'Body Site')
-  expect_identical(h('~ a + b'), c('a', 'b'))
-  gb <- list(f = factor(c('u', 'v')), title = 'Body Site')
-  expect_identical(ord_centroid_labels(c('`Body Site`u', '`Body Site`v'), gb, list(pal = 1:2))$labels, c('u', 'v'))
+  expect_identical(nrow(ord_scaled(ord, 1:2, arrows = as.matrix(data.frame(PCoA1 = 1:3, PCoA2 = 3:1)))$cols), 3L)
+  expect_identical(sort(rownames(ord_scaled(ord, 1:2, arrows = ar)$cols)), c('1', '2'))
+  gb <- quiet(dbrda(dm, ~ `Body Site`, data.frame(`Body Site` = rep_len(c('u', 'v'), nrow(ord)), check.names = FALSE)))
+  expect_identical(ord_look(gb)$centroids, c('Body Site = u', 'Body Site = v'))
 
   # da_lm()'s F-tests: a term by its bare name, one named by `term`; the
   # effect's name without a log base.
@@ -329,8 +324,6 @@ local(envir = fx, {
   expect_silent(plot(quiet(da_lm(counts, ~ `Body Site` + x, bs, term = 'x', by = 'margin', cpus = 1L))))
   err(da_need_coef(df, 'This'), 'has F-tests')
   err(da_need_coef(quiet(da_lm(counts, ~ grp + x, meta, by = 'margin', statistic = 'lrt', cpus = 1L)), 'This'), 'has tests of whole terms')
-  expect_identical(da_table_effect_label(structure(1, effect_name = 'W')), 'Effect (W)')
-  expect_identical(da_table_effect_label(1), 'Effect')
   # The log base of a result that lost it: its method's.
   lb <- function (x) { attr(x, 'log_base') <- NULL; attr(da_table(x), 'log_base') }
   expect_identical(lb(fit), exp(1))

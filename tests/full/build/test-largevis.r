@@ -2,6 +2,8 @@
 
 #test_that("largevis", {
 
+source('../figure_parts.r', local = TRUE)
+
   quiet <- function (expr) suppressMessages(expr)
   plain <- function (x) unname(unclass(no_mieco(x))[, , drop = FALSE])
 

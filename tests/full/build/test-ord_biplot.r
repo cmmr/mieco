@@ -2,6 +2,8 @@
 
 #test_that("ord_biplot", {
 
+source('../figure_parts.r', local = TRUE)
+
   # ord_biplot(): features regressed on an ordination's axes; the arrows
   # of plot_scatter(arrows =).
 
@@ -93,23 +95,23 @@
   # -----------------------------------------------------------------------
 
   # The longest on the plotted axes, as arrows, in place of the loadings.
-  sc <- ord_plot_scaling(p, 1:2, NULL, 2, NULL, ord_biplot(p, g, cpus = 1L))
+  sc <- ord_scaled(p, 1:2, NULL, 2, NULL, ord_biplot(p, g, cpus = 1L))
   ab <- plain(ord_biplot(p, g, cpus = 1L))[, 1:2]
   expect_identical(sc$style, 'arrows')
   expect_identical(rownames(sc$cols), names(sort(rowSums(ab ^ 2), decreasing = TRUE))[1:2])
   expect_identical(sc$caption, 'Arrows: features fitted to the axes')
   # In a covariance biplot, per unit of each drawn axis: for the PCA's own
   # table, its loadings as that biplot draws them.
-  s1 <- ord_plot_scaling(p, 1:2, 'covariance', Inf, NULL, ap)
-  s0 <- ord_plot_scaling(p, 1:2, 'covariance', Inf)
+  s1 <- ord_scaled(p, 1:2, 'covariance', Inf, NULL, ap)
+  s0 <- ord_scaled(p, 1:2, 'covariance', Inf)
   expect_equal(s1$cols / s1$mult, s0$cols[rownames(s1$cols), ] / s0$mult, tolerance = 1e-10)
   # A plain matrix of scores works too; by position without column names.
   pb <- pcoa_biplot(ord, g)
-  expect_identical(rownames(ord_plot_scaling(ord, 2:3, NULL, 1, NULL, pb)$cols),
+  expect_identical(rownames(ord_scaled(ord, 2:3, NULL, 1, NULL, pb)$cols),
                    names(which.max(rowSums(pb[, 2:3] ^ 2))))
   nn <- unname(plain(a))
   rownames(nn) <- colnames(g)
-  expect_equal(ord_plot_scaling(ord, 1:2, NULL, 3, NULL, nn)$cols, ord_plot_scaling(ord, 1:2, NULL, 3, NULL, a)$cols)
+  expect_equal(ord_scaled(ord, 1:2, NULL, 3, NULL, nn)$cols, ord_scaled(ord, 1:2, NULL, 3, NULL, a)$cols)
 
   grDevices::pdf(NULL)
   expect_identical(plot(ord, arrows = a, loadings = 2), ord)
@@ -121,9 +123,5 @@
   expect_error(plot(ord, arrows = 'G1'), 'must be the result of ord_biplot()', fixed = TRUE)
   grDevices::dev.off()
 
-  # The arrows keep inside the samples' extent on each side of the origin.
-  e <- plot_arrow_ext(cbind(c(-1, 4), c(-3, 0.5)))
-  expect_identical(e, rbind(c(4 / 3, 4), c(3, 1)))
-  expect_equal(plot_arrow_mul(cbind(c(-2, 1), c(0, 1)), e), 0.8 * min(4 / 3 / 2, 4 / 1, 1 / 1))
 
 #})

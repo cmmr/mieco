@@ -7,7 +7,6 @@
 # ?types_plots.
 
 
-
 #' Community types
 #'
 #' [enterotype()], [valencia()] and [dmm()] assign each
@@ -70,7 +69,6 @@
 NULL
 
 
-
 # Facts about each method that makes community types (README: "Facts about a
 # method live in a registry keyed by `method`"): its display name, and the
 # `selection` column that chose the number of types, with its label and
@@ -111,7 +109,6 @@ community_types_row <- function (x) {
 }
 
 
-
 # The result: `df` (sample, type, method columns) with its attributes, in
 # the order listed in ?mieco_types, titled with the method's name, and
 # listing the plots it can draw (see types_plots_of()).
@@ -150,7 +147,6 @@ types_plots_of <- function (x) {
 }
 
 
-
 # Each type's mean proportions, from the samples' proportions `p` (samples x
 # features) and their types `type` (a factor). A types x features matrix.
 types_profiles <- function (p, type) {
@@ -172,7 +168,6 @@ types_top_feature <- function (profiles, k) {
   if (is.null(nms)) nms <- as.character(seq_len(ncol(profiles)))
   nms[apply(profiles, 1L, which.max)]
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -232,7 +227,6 @@ print_range <- function (v) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # plot()
 #------------------------------------------------------------------------------
@@ -269,9 +263,8 @@ print_range <- function (v) {
 #'
 #' * `n_features`: for [plot_bar()], the number of features to show.
 #'   Default `10`.
-#' * `...`: passed on to [graphics::barplot()],
-#'   [graphics::plot.default()] or [graphics::boxplot()], such as `main`,
-#'   `ylab` or `col`.
+#' * `...`: passed on to [graphics::barplot()], or graphical parameters of
+#'   the other plots, such as `main`, `ylab` or `col`.
 #'
 #' @return `x`, invisibly.
 #'
@@ -300,34 +293,6 @@ plot_mieco_types <- function (x, type = c('bar', 'curve', 'box'), n_features = 1
   reg  <- community_types_row(x)
   main <- plot_title(x, if (!is.null(reg)) reg$name else 'Community types')
 
-  if (type == 'box') return (invisible(plot_types_scores(x, args, main)))
-
-  if (type == 'curve') {
-
-    sel <- attr(x, 'selection', exact = TRUE)
-    if (is.null(reg) || !is.data.frame(sel) || !reg$criterion %in% names(sel))
-      stop_input('This result has no criterion to plot.')
-
-    v <- sel[[reg$criterion]]
-    i <- which(sel$selected)
-
-    plot_do(
-      graphics::plot.default, c(list(sel$n_types, v), args),
-      list(
-        type = 'b', pch = 16, xaxt = 'n', las = 1, main = main,
-        sub  = sprintf('Chosen: %d types', sel$n_types[i]),
-        xlab = 'Number of types',
-        ylab = reg$criterion_label ))
-
-    if (plot_x_axis(args)) graphics::axis(1, at = sel$n_types)
-    if (length(i))
-      graphics::points(sel$n_types[i], v[i], cex = 2.5, lwd = 2, col = PLOT_HIGHLIGHT)
-
-    return (invisible(x))
-  }
-
-
-  # Profiles: stacked bars.
   prof <- attr(x, 'profiles', exact = TRUE)
   if (is.null(prof))
     stop_input(
@@ -374,50 +339,6 @@ plot_mieco_types <- function (x, type = c('bar', 'curve', 'box'), n_features = 1
     legend = leg, fill = lcol, border = NA, bty = 'n', cex = 0.8, xpd = NA )
 
   invisible(x)
-}
-
-
-
-# plot(type = 'box'), for valencia(): each sub-CST's scores (boxes, in
-# VALENCIA's colours), beside VALENCIA's reference mean +/- sd (diamond and
-# bar), for the sub-CSTs with samples, as Valencia.py's plot draws them.
-plot_types_scores <- function (x, args, main) {
-
-  types <- attr(x, 'types', exact = TRUE)
-  if (is.null(attr(x, 'scores', exact = TRUE)) || !is.data.frame(types) ||
-      !'score' %in% names(x))
-    stop_input('Only valencia() results have scores to plot.')
-
-  lev <- as.character(types$type[types$n_samples > 0])
-  if (!length(lev))
-    stop_input('No sample was assigned a type, so there are no scores to plot.')
-
-  vals <- lapply(lev, function (l) x$score[which(x$type == l)])
-  at   <- seq_along(lev)
-  i    <- match(lev, as.character(types$type))
-  m    <- types$reference_score_mean[i]
-  s    <- types$reference_score_sd[i]
-  col  <- valencia_colours(lev)
-
-  plot_do(
-    graphics::boxplot, c(list(vals), args),
-    list(
-      at = at - 0.15, boxwex = 0.4, col = col, names = lev, xaxt = 'n',
-      xlim = c(0.5, length(lev) + 0.5), ylim = c(0, 1), las = 1,
-      main = main, xlab = 'Sub-CST', ylab = 'Similarity to assigned sub-CST' ),
-    legend = if (any(!is.na(m))) plot_legend_spec(
-      'right', c('These samples', 'VALENCIA reference: mean +/- sd'),
-      pch = c(22, 23), pt.bg = 'grey85', pt.cex = c(2, 1.2), lty = c(NA, 1) ))
-
-  if (plot_x_axis(args)) plot_axis(1, at = at, labels = lev)
-
-  ref <- which(!is.na(m))
-  if (length(ref)) {
-    graphics::segments(at[ref] + 0.25, m[ref] - s[ref], at[ref] + 0.25, m[ref] + s[ref], lwd = 1.5)
-    graphics::points(at[ref] + 0.25, m[ref], pch = 23, bg = col[ref], cex = 1.2)
-  }
-
-  x
 }
 
 

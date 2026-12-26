@@ -13,7 +13,9 @@
 //   figure_panels.c   a panel per level of a split result
 //   figure_svg.c      the node as SVG
 //   overlays.c        groups' ellipses, hulls and spiders
-//   plot_ord.c        the scatter of an ordination
+//   figure_chart.c    a plot of one region, described before it is laid out
+//   plot.h            what the plots read of a result (plot_data.c, plot_split.c)
+//   plot_ord.c        the scatter of an ordination; plot_*.c, the other plots
 //   call_plot.c       the entries of mi_call(): .plot, .svg, ...
 //
 // Sizes are in inches, and type is measured in multiples ("size") of the
@@ -36,7 +38,8 @@ typedef struct {
   // The figure is about to be laid out (its arguments have been checked): its
   // width and height, and at size 1 the heights of a capital letter and of a
   // line. `page`: it takes the whole page, not the next part of one that is
-  // divided. All are set beforehand to what the core would have.
+  // divided; 2: nothing is begun, as it is drawn over the plot that is there. All
+  // are set beforehand to what the core would have.
   void (*open)(double size[4], int page);
   // The widths of n strings at `size` and in face `font` (1 plain, 2 bold, 3
   // italic, 4 both); of one with several lines, of the widest.
@@ -60,11 +63,14 @@ typedef struct {
   double     line, cap;          // Its line's height, and a capital's.
   double     char_w, char_h;     // par('cin'): what a legend is measured in.
   double     cex, mex, mgp[3], tcl;
+  double     mai[4];             // The margins that the device has,
+  double     usr[4];             // and the window of the plot on it, or has_plot 0.
+  int        has_plot;
   double     pad_x, pad_y;       // What an axis adds at each end of its limits.
   int        las, n_ticks[2], hooked;   // (About how many intervals between them.)
   int        ascii;              // The text can't have a times sign.
   fig_type_t main, sub, lab, axis;
-  const char *fg, *bg;
+  const char *fg, *bg, *col;     // (`col`: of what a plot gives no colour.)
 } fig_dev_t;
 
 // The device of a call: the node `device` (a list, or NULL), whose size is
@@ -84,7 +90,9 @@ typedef struct {
   fig_type_t     main, sub, lab, axis;
   int            has_xlim, has_ylim, has_asp;
   double         xlim[2], ylim[2], asp;
-  const mi_node *cex, *bg, *lwd;
+  const mi_node *cex, *bg, *lwd, *col, *pch, *lty;
+  const char    *log;            // "x", "y", "xy", or NULL.
+  const char    *plain;          // The device's `col`.
 } fig_args_t;
 void fig_args_read(const mi_node *args, const fig_dev_t *d, fig_args_t *a);
 
@@ -101,16 +109,23 @@ typedef struct {
   double           w, h;          // Its size,
   double           cex;           // and what sizes of type are multiplied by.
   double           mai[4];        // Bottom, left, top, right.
+  double           grown[4];      // Without a legend: fig_plain()'s.
   double           usr[4];        // x0, x1, y0, y1
   double           xlim[2], ylim[2], asp;
+  double           pad[2];        // What each axis adds at its ends (fig_dev_t).
+  int              log[2];        // Logarithmic axes, whose `usr` is of log10.
+  int              own_margins;   // They began as the device's (fig_plain()).
+  int              x_item;        // An item draws the x axis, where a panel has its labels.
   const fig_facet_t *facet;       // Of a panel; else NULL.
   fig_facet_t      *seen;         // The same, for what it notes.
   const char       *title;        // As it was drawn.
+  const fig_args_t *args;         // The user's, while a chart is drawn.
   mi_node         **marks;
   int               n, cap;
 } fig_t;
 
 void   fig_new(fig_t *f, const fig_dev_t *d, double w, double h, double cex);
+double fig_title_width(const fig_t *f);              // From the plot region to the edge: plot_title_w()
 double fig_line(const fig_t *f, double size);        // A line's height: plot_line_h()
 double fig_lu(const fig_t *f);                       // A margin's line
 void   fig_region(const fig_t *f, double r[4]);      // left, right, bottom, top: plot_region()
@@ -119,12 +134,17 @@ double fig_y(const fig_t *f, double y);
 double fig_ux(const fig_t *f, double x);             // and back
 double fig_uy(const fig_t *f, double y);
 
-// plot.window(): the window of the limits, and `asp` (NAN: free).
+// plot.window(): the window of the limits, and `asp` (NAN: free), with f->log
+// and f->pad.
 void   fig_window(fig_t *f, const double *xlim, const double *ylim, double asp);
 // The ticks of an axis over lo to hi, and pretty()'s, both for about n
 // intervals; *n_out of them, mi_alloc()ed.
 double *fig_ticks(double lo, double hi, int n, int *n_out);
 double *fig_pretty(double lo, double hi, int n, int *n_out);
+// Those of a logarithmic axis from 10^lo to 10^hi.
+double *fig_log_ticks(double lo, double hi, int n, int *n_out);
+// Those of the window's axis 0 (x) or 1 (y).
+double *fig_axis_ticks(const fig_t *f, int axis, int *n_out);
 
 
 //======================================================
@@ -135,6 +155,8 @@ enum { FIG_DATA, FIG_INCHES };
 // A mark: its type, role and units, and pairs of a name and a node up to a
 // NULL name; those whose node is NULL are left out.
 void     fig_mark(fig_t *f, const char *type, const char *role, int units, int clip, ...);
+mi_node *fig_mark_node(const char *type, const char *role, int units, int clip, va_list ap);
+void     fig_mark_add(fig_t *f, mi_node *mark);
 mi_node *fig_vec(const double *x, int n);
 // Values, as one when all are the same; NULL for a NULL.
 mi_node *fig_dbls(const double *x, int n);
@@ -145,7 +167,11 @@ mi_node *fig_strs(const char *const *x, int n);
 mi_node *fig_panel(const fig_t *f, const char *name, const double cell[4]);
 mi_node *fig_figure(const fig_dev_t *d, const char *title, mi_node **panels, int n, const fig_t *page);
 
-// Text at (x, y) in the figure's inches; h, v: which part of it is there.
+// Text at (x, y) in the figure's inches; h, v: which part of it is there. Text
+// that begins with FIG_MARKUP has parts written as _{below}, ^{above} and *slanted*
+// (its mark has `markup`), or is a binding's own (FIG_OWN), which only it can draw.
+#define FIG_MARKUP "\x01"
+#define FIG_OWN    "\x02"
 typedef struct { double h, v, angle; } fig_anchor_t;
 void     fig_text(fig_t *f, const char *role, double x, double y, const char *s, fig_type_t t, fig_anchor_t a);
 
@@ -227,38 +253,63 @@ typedef struct fig_legend {
   double             size;
   const char *const *labels;
   const char        *title;
-  // Its keys: points, one of each per label or one for all.
+  // Its keys: points, one of each per label or one for all, and lines.
   const char *const *color;
-  const int         *shape;
+  const int         *shape;       // MI_NA_INT for none; NULL: no points at all.
   int                n_shape;
+  const char *const *dash;        // By label, NULL for no line; NULL: no lines at all.
+  double             width;       // Of the lines, and the points' own.
+  const char *const *fill;        // Of points that have one,
+  const double      *point_size;  // and their sizes, by label; NULL: as the text's.
 } fig_legend_t;
-// plot_legend_layout() for a figure of w by h inches; 0 for no legend.
-int  fig_legend_layout(const fig_t *f, int right, const char *const *labels, int n, const char *title, double size, fig_legend_t *l);
+// plot_legend_layout() for a figure of w by h inches; 0 for no legend. With the
+// keys above set already or not: `lines` says whether it has lines.
+int  fig_legend_layout(const fig_t *f, int right, const char *const *labels, int n, const char *title, double size, int lines, fig_legend_t *l);
 void fig_legend_draw(fig_t *f, const fig_legend_t *l);                       // Outside the plot region.
 void fig_legend_at(fig_t *f, const fig_legend_t *l, double x, double y);     // Its upper left corner, or centre below.
 
+// Categories along an axis. (A bare 0 is the usual: of the axis's size, plain,
+// with ticks.)
 typedef struct {
   const double      *at;
   const char *const *labels;
   int                n;
+  double             size;        // 0: the axis labels'.
+  int                font, bare;  // `bare`: no ticks.
+  const char *const *heads;       // Names in bold among them that the plot draws itself.
+  int                n_heads;
 } fig_cats_t;
 
 typedef struct {
   const char      *text[FIG_N_TEXTS];
   fig_type_t       main, sub, lab, axis;
-  const fig_cats_t *xcat;
+  const fig_cats_t *xcat, *ycat;
   fig_fit_t        xfit;
+  double           ysize;         // Of the y axis's categories, as they fit,
+  double           ywidth;        // and the widest of them.
   double           tick_gap, xtick_h, ytick_w;
   int              x_axis, y_axis, x_bare, y_bare, las;
+  int              x_item;        // The labelled x axis is drawn by an item (fig_t).
+  int              plain;         // fig_plain() made it:
+  double           title_at, caption_at;   // where these lie, and whether the
+  int              title_mid;              // title is in the margin's middle
+  int              centered;               // and centred on the plot.
 } fig_frame_t;
 // plot_frame(): the margins that hold the texts (NULL: none), the ticks of
 // the limits, a legend's `right` or `bottom`; and what plot.default() and
 // plot_annotate() draw of it. The points go in between.
 void fig_frame(fig_t *f, const fig_args_t *a, const char *const *text, const double *xlim, const double *ylim,
-               const fig_cats_t *xcat, double right, double bottom, fig_frame_t *fr);
+               const fig_cats_t *xcat, const fig_cats_t *ycat, double right, double bottom, fig_frame_t *fr);
+// plot_do() without a frame: the device's margins (at least `left` lines at the
+// left, `right` inches at the right), grown for the title over a subtitle, the caption, and the legend `l` (or
+// NULL).
+void fig_plain(fig_t *f, const fig_args_t *a, const char *const *text, double left, double right, const fig_legend_t *l, fig_frame_t *fr);
 void fig_axes(fig_t *f, const fig_args_t *a, const fig_frame_t *fr);
 void fig_annotate(fig_t *f, const fig_frame_t *fr);
 fig_type_t fig_caption_type(void);
+// The axis `side` (1 or 2) with ticks at `at`; of the labels (NULL: none) those that
+// would touch the one before them are left out.
+void fig_ticks_draw(fig_t *f, const fig_frame_t *fr, int side, const double *at, const char **labels, int n);
 // A title over a subtitle (either NULL): their height, and drawing them with
 // their foot at y. `x`: where they start, or NAN: at the plot region.
 double fig_heads_h(const fig_t *f, const char *main, const char *sub, fig_type_t tm, fig_type_t ts);
@@ -282,6 +333,11 @@ struct fig_facet {
   int           seen_lines, seen_p;
   int           has_legend;
   fig_legend_t  legend;
+  const char   *seen_about;     // What every panel compares (panel_about()),
+  const char   *seen_note;      // and a note for the caption beside it (panel_note()).
+  double        above, top;     // Inches kept above the data, whose largest is `top`.
+  int           log[2], exact;  // Its axes, for a panel with nothing to draw.
+  const fig_cats_t *xcat, *ycat;
 };
 
 typedef struct {
@@ -340,8 +396,116 @@ const char *ov_pct(double level);                                             //
 
 
 //======================================================
+// A chart (figure_chart.c): a plot of one region, as it is
+// described before the device is known, so that a mistake
+// opens none; it is then laid out as often as panels
+// need. What plot_do() is given, and what R draws over it:
+// marks in the data's coordinates, and others that are
+// worked out from the window when it is there.
+//======================================================
+typedef void (*fig_paint_t)(fig_t *f, const void *ctx);
+typedef struct { mi_node *mark; fig_paint_t paint; const void *ctx; int under; } fig_item_t;
+
+typedef struct {
+  const char       *text[FIG_N_TEXTS];   // Where the user gives none.
+  double            xlim[2], ylim[2], asp;
+  int               log[2], exact[2];    // `exact`: no more than the limits.
+  int               las;                 // -1: the device's.
+  int               no_ticks[2];         // The axis is drawn by an item, or not at all. 2 (of x): as
+                                         // far as the margins and the panels go, it is one like others.
+  int               no_axes;             // Neither axes nor the box.
+  int               over;                // Drawn over the plot that the device has.
+  int               framed;              // Margins of its own, alone too.
+  int               centered;            // Its title, unframed.
+  const fig_cats_t *xcat, *ycat;
+  int               has_legend, legend_right;
+  fig_legend_t      legend;              // Its keys and labels.
+  int               shows_p;             // A p-value is shown (panel_shows_p()).
+  const char       *about, *note;        // For the figure of panels.
+  double            above, top;          // Inches kept above the data (panel_above()).
+  double            left;                // Lines of the left margin, at the least, unframed.
+  const char *const *right;              // Names that an item writes beside the plot, which
+  int               n_right, right_font; // the right margin holds.
+  double            right_size;
+  // What is worked out as the plot is laid out (or NULL): the room above the data,
+  // once the region is known, which widens ylim; the categories of axis 0 or 1 for
+  // its limits; and the subtitle, by the width there is.
+  double          (*room)(fig_t *f, fig_frame_t *fr, const fig_args_t *a, const void *ctx, double *ylim);   // (It may change the frame's caption.)
+  void            (*cats)(const void *ctx, int axis, const double *lim, fig_cats_t *out);
+  const char     *(*sub)(fig_t *f, const fig_args_t *a, const void *ctx);
+  const void       *room_ctx, *cats_ctx, *sub_ctx;
+  fig_item_t       *item;
+  int               n, cap;
+} fig_chart_t;
+void     fig_chart_new(fig_chart_t *c);
+void     fig_chart_draw(fig_t *f, const fig_chart_t *c, const fig_args_t *a);
+// The figure of one chart on the device (opened now).
+mi_node *fig_chart_figure(const fig_chart_t *c, const fig_args_t *a, fig_dev_t *d);
+void     fig_limits(double lim[2], const double *v, int n);   // Widened to hold the finite ones of v: range().
+void     fig_limits_none(double lim[2]);
+
+// What it draws, in order. `under`: before the axes, as plot.default() has its
+// points; `clip` 0: over the margins too. Data's coordinates.
+void fig_add(fig_chart_t *c, int under, const char *type, const char *role, int clip, ...);
+void fig_paint(fig_chart_t *c, int under, fig_paint_t paint, const void *ctx);
+void fig_line_of(fig_chart_t *c, const char *role, const double *x, const double *y, int n, const char *color, double width, const char *dash);
+void fig_steps_of(fig_chart_t *c, const char *role, const double *x, const double *y, int n, const char *color, double width, const char *dash);   // Up, then along: type = "S"
+void fig_band(fig_chart_t *c, const char *role, const double *x, const double *lo, const double *hi, int n, const char *fill);
+void fig_dots(fig_chart_t *c, const char *role, const double *x, const double *y, int n, int shape, double size, const char *color, double width);
+void fig_segments_of(fig_chart_t *c, const char *role, const double *x0, const double *y0, const double *x1, const double *y1, int n, const char *color, double width);
+// Across the whole region: abline(h = ), abline(v = ), abline(a, b).
+void fig_hline(fig_chart_t *c, const char *role, double y, const char *color, double width, const char *dash);
+void fig_vline(fig_chart_t *c, const char *role, double x, const char *color, double width, const char *dash);
+void fig_abline(fig_chart_t *c, const char *role, double a, double b, const char *color, double width, const char *dash);
+// The lines of type = "b", which stop short of the points.
+void fig_joined(fig_chart_t *c, int under, const char *role, const double *x, const double *y, int n, const char *color, double width, const char *dash);
+// Text beside points: text(pos = 1 to 4: below, left, above, right).
+void fig_beside(fig_chart_t *c, const char *role, const double *x, const double *y, const char *const *label, int n, int pos, double size, int font,
+                const char *const *color, int clip);
+void fig_beside_halo(fig_chart_t *c, const char *role, const double *x, const double *y, const char *const *label, int n, int pos, double size, const char *color);
+void fig_beside_now(fig_t *f, const char *role, const double *x, const double *y, const char *const *label, int n, int pos, double size, int font,
+                    const char *const *color, int halo);   // The same, in an item that is being drawn.
+// An axis whose ticks are given: axis(side, at, labels) (labels NULL: the
+// numbers). And plot_axis(): categories, in the margin that there is.
+void fig_axis_at(fig_chart_t *c, int side, const double *at, const char *const *labels, int n);
+void fig_axis_above(fig_chart_t *c, const double *at, const char *const *labels, int n, double size, double line);   // axis(3, tick = FALSE, line = )
+void fig_axis_names(fig_chart_t *c, int side, const double *at, const char *const *labels, int n, double size, int las, int tick);
+
+// A page divided into rows and columns of one size (par(mfrow = ), `oma`: lines
+// of the page's own margins, bottom, left, top and right; `mar`: of the cells',
+// NULL: the device's), its cells filled by row; and text in those margins,
+// `line` lines out (mtext(outer = TRUE)), from the share `at` of the width.
+typedef struct {
+  fig_dev_t d;                    // The device in a cell.
+  fig_t     page;
+  double    omi[4], w, h;
+  int       nr, nc;
+} fig_grid_t;
+void     fig_grid_shape(int n, int *nr, int *nc);                     // n2mfrow()
+void     fig_grid(fig_grid_t *g, const fig_dev_t *d, int nr, int nc, const double oma[4], const double *mar);
+void     fig_grid_cell(fig_grid_t *g, int k, fig_t *f, double cell[4]);
+void     fig_grid_text(fig_grid_t *g, int side, double line, double at, double h, const char *s, fig_type_t t);
+
+// The points of plot.default(), with the user's `col`, `pch`, `cex`, `bg` and
+// `lwd` over these (NULL: 1, black, ...); recycled as R does.
+typedef struct {
+  const mi_node *shape, *size, *color, *fill, *width;
+} fig_style_t;
+void fig_points(fig_chart_t *c, const fig_args_t *a, const double *x, const double *y, int n, fig_style_t s);
+mi_node *fig_colors(const mi_node *col, const char *arg);   // As a mark has them; an error for none.
+mi_node *fig_shapes(const mi_node *pch);
+// ... the user's, else these.
+const char *fig_user_color(const fig_args_t *a, const char *dflt);
+const char *fig_dash(const mi_node *lty, const char *dflt);   // "dashed", for 2 or that; NULL: no line
+double      fig_user_number(const mi_node *x, double dflt);
+
+
+//======================================================
 // The scatter of an ordination (plot_ord.c).
 //======================================================
 mi_node *plot_ord_scatter(const mi_node *x, const mi_node *args, const mi_node *device);
+// The same in two steps, for a page of several.
+void    *plot_ord_plan(const mi_node *x, const mi_node *args, const fig_dev_t *d);
+void     plot_ord_draw(fig_t *f, const void *plan);
 
 #endif

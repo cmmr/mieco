@@ -55,7 +55,6 @@
 NULL
 
 
-
 # A level of a split result whose ordination has fewer axes than are drawn.
 split_args_mieco_envfit <- function (x, levels, args) {
   info <- split_info(x)
@@ -71,72 +70,7 @@ envfit_axes <- function (x) setdiff(names(x), c('variable', 'level', 'r2', 'p_va
 
 # The plot of envfit() results (?envfit_plots).
 plot_mieco_envfit <- function (
-    x, add = FALSE, axes = c(1, 2), p_max = 1, col = 'blue3', ... ) {
-
-  if (!isTRUE(add) && !isFALSE(add))
-    stop_input('`add` must be TRUE or FALSE.', arg = 'add')
-  p_max <- check_limits(p_max, 'p_max', 'plot_mieco_envfit')
-
-  cols <- envfit_axes(x)
-  if (length(cols) < 2)
-    stop_input('`x` has only one axis: there is nothing to draw in two dimensions.', arg = 'x')
-  cols <- cols[plot_axes(axes, length(cols))]
-
-  # (A level of a split result has p-values adjusted over the levels.)
-  p    <- x$p_adjusted %||% x$p_value
-  if (p_max < 1) panel_shows_p()
-  keep <- if (p_max >= 1) rep(TRUE, nrow(x)) else !is.na(p) & p <= p_max
-  df   <- x[keep, , drop = FALSE]
-
-  is_vec <- is.na(df$level)
-
-  arr <- as.matrix(df[is_vec, cols, drop = FALSE]) * sqrt(df$r2[is_vec])
-  rownames(arr) <- rownames(df)[is_vec]
-  attributes(arr) <- list(dim = dim(arr), dimnames = list(rownames(df)[is_vec], cols))
-
-  cen <- as.matrix(df[!is_vec, cols, drop = FALSE])
-  lev <- df$level[!is_vec]
-  attributes(cen) <- list(dim = dim(cen), dimnames = list(
-    if (anyDuplicated(x$level[!is.na(x$level)])) term_label(rownames(df)[!is_vec]) else lev, cols ))
-
-  if (!add) {
-    # Arrows to 80% of the furthest centroid, or their own lengths.
-    ext <- rep(if (nrow(cen)) max(abs(cen)) else 1.25, 2)
-    mul <- if (nrow(arr) && nrow(cen)) plot_arrow_mul(arr, ext) else 1
-    lim <- range(0, arr * mul * 1.15, cen, finite = TRUE)
-    # (Room for the names in a small panel.)
-    if (plot_in_panel()) lim <- lim + c(-0.08, 0.08) * diff(lim)
-    plot_do(
-      graphics::plot.default, c(list(NA, NA), list(...)),
-      list(
-        type = 'n', asp = 1, xlim = lim, ylim = lim,
-        xlab = cols[[1]], ylab = cols[[2]],
-        main = plot_title(x, 'Fitted variables'),
-        caption = sprintf('%d permutations', attr(x, 'n_perm', exact = TRUE)) ))
-    graphics::abline(h = 0, v = 0, lty = 3, col = 'grey70')
-  }
-  else {
-    # Arrows to 80% of the way to the plot's nearest edge.
-    usr <- graphics::par('usr')
-    ext <- c(
-      if (usr[1] < 0 && usr[2] > 0) min(-usr[1], usr[2]) else diff(usr[1:2]) / 2,
-      if (usr[3] < 0 && usr[4] > 0) min(-usr[3], usr[4]) else diff(usr[3:4]) / 2 )
-    mul <- if (nrow(arr)) plot_arrow_mul(arr, ext) else 1
-  }
-
-  pl <- if (nrow(cen)) plot_place_labels(cen[, 1], cen[, 2], rownames(cen), font = 2)
-
-  if (nrow(arr))
-    plot_arrows(arr * mul, col = col, taken = if (nrow(cen)) rbind(pl$boxes, plot_mark_boxes(cen[, 1], cen[, 2])))
-
-  if (nrow(cen)) {
-    graphics::points(cen[, 1], cen[, 2], pch = 3, col = col, cex = 1.2, lwd = 2)
-    plot_draw_placed(pl, col)
-  }
-
-  invisible(x)
-}
-
+    x, add = FALSE, axes = c(1, 2), p_max = 1, col = 'blue3', ... ) drawn_by_core()
 
 
 #' Plots of SIMPER Results
@@ -179,7 +113,6 @@ plot_mieco_envfit <- function (
 #'     plot(res)
 #'     plot_dotchart(res, pairs = 'setosa-virginica')
 NULL
-
 
 
 # The plot of simper() results (?simper_plots).
@@ -234,7 +167,6 @@ plot_mieco_simper <- function (x, n_taxa = 10, pairs = NULL, alpha = 0.05, ...) 
 }
 
 
-
 # How many taxa of each pair (`n_taxa`, else fewer, down to 5) and how many
 # of the pairs (with `sizes` taxa each) a dot chart at `cex` has room for
 # in the current figure: each row of dotchart() at least a line of text
@@ -269,7 +201,6 @@ simper_plot_rows <- function (pair, pairs, n) {
     idx    = unlist(rows),
     groups = factor(rep(rev(pairs), lengths(rows)), levels = pairs) )
 }
-
 
 
 #' Plots of Dirichlet-multinomial t-tests
@@ -358,30 +289,24 @@ simper_plot_rows <- function (pair, pairs, n) {
 NULL
 
 
-
 # The plots of dirmult_ttest() results (?dirmult_ttest_plots).
 plot_mieco_dirmult_ttest <- function (
     x, type = c('volcano', 'effect', 'ma', 'forest', 'rank'), labels = 10,
     n_features = 30, numerator = NULL, denominator = NULL, ... ) {
 
-  type <- test_plot_type(type, c('volcano', 'effect', 'ma', 'forest', 'rank'))
-  da_plot_need(x, type, c(effect = 'pooled_sd', ma = 'mean'), column = TRUE)
 
   conf <- attr(x, 'conf_level', exact = TRUE)
   da_plot(
-    x, type, labels, n_features, list(...),
+    x, labels, n_features, list(...),
     est = x$log2_fc, p = x$p_adjusted, reject = x$reject, feature = x$feature,
-    sd = x$pooled_sd, mean = x$mean, lo = x$ci_lower, hi = x$ci_upper,
+    lo = x$ci_lower, hi = x$ci_upper,
     what     = da_plot_contrast(x),
     est_lab  = lfc_label(x),
-    sd_lab   = 'Pooled within-group standard deviation (log2)',
-    mean_lab = 'Mean clr abundance (log2)',
     interval = sprintf("envelope of the draws' %s intervals", plot_pct(conf)),
     num = numerator, den = denominator )
 
   invisible(x)
 }
-
 
 
 # "Log2 fold change", "Log fold change" (natural logs) or "Log10 fold
@@ -479,119 +404,6 @@ da_plot_marks <- function (reject, robust, pch = 16) {
 }
 
 
-# Names the `labels` features with the smallest `p` among `named`, at
-# (x, y).
-da_plot_labels <- function (x, y, p, feature, named, labels) {
-  if (labels > 0 && any(named)) {
-    i <- which(named)
-    i <- i[order(p[i])]
-    if (plot_in_panel() && PANEL$now$pass != 'plain')
-      return (panel_point_labels(x[i], y[i], feature[i], labels))
-    i <- utils::head(i, labels)
-    graphics::text(x[i], y[i], feature[i], pos = 3, cex = 0.75, xpd = NA)
-  }
-}
-
-
-# The names of up to `n` points of a panel, the first ones that have room:
-# each above its point, within the plot region, cut short when it is wider
-# than it, and clear of the names before it.
-panel_point_labels <- function (x, y, name, n, cex = 0.75) {
-  usr  <- graphics::par('usr')
-  pin  <- graphics::par('pin')
-  px   <- diff(usr[1:2]) / pin[[1L]]
-  py   <- diff(usr[3:4]) / pin[[2L]]
-  h    <- plot_line_h(cex) * py
-  used <- NULL
-  for (i in seq_along(x)) {
-    if (n < 1 || !is.finite(x[[i]]) || !is.finite(y[[i]])) next
-    s  <- plot_ellipsize(name[[i]], 0.9 * pin[[1L]], cex)
-    w  <- plot_text_w(s, cex) * px
-    x0 <- min(max(x[[i]] - w / 2, usr[[1L]] + 0.03 * px), usr[[2L]] - w - 0.03 * px)
-    # (Below the point, when there is no room above it.)
-    y0 <- y[[i]] + 0.05 * py
-    if (y0 + h > usr[[4L]]) y0 <- y[[i]] - 0.05 * py - h
-    if (any(used[, 1L] < x0 + w & used[, 2L] > x0 & used[, 3L] < y0 + h & used[, 4L] > y0)) next
-    # (With a white edge, to be read over other points.)
-    for (a in seq(0, 2 * pi, length.out = 9L)[-1L])
-      graphics::text(x0 + 0.012 * px * cos(a), y0 + 0.012 * py * sin(a), s, adj = c(0, 0), cex = cex, col = 'white')
-    graphics::text(x0, y0, s, adj = c(0, 0), cex = cex)
-    used <- rbind(used, c(x0, x0 + w, y0, y0 + h))
-    n    <- n - 1
-  }
-  invisible()
-}
-
-
-# A volcano plot: log fold changes `lfc` against -log10 of the adjusted
-# p-values `p`, with the features that `reject` highlighted, the `labels`
-# most significant of them named, and dashed lines at `alpha` and 0. `args`
-# are the user's arguments for graphics::plot.default(). `sub` is the
-# subtitle (da_plot_sub()), `caption` the caption (da_plot_caption()).
-draw_volcano <- function (
-    lfc, p, reject, feature, alpha, labels, args, main, xlab, sub,
-    robust = NULL, caption = NULL ) {
-
-  y  <- -log10(pmax(p, .Machine$double.xmin))
-  mk <- da_plot_marks(reject, robust)
-
-  # The most significant features are named above their points, at the
-  # top of the plot: room for a line of names there, clear of the
-  # subtitle.
-  panel_shows_p()
-  # (In a panel, the line at `alpha` is always in view.)
-  ylim <- range(0, y, if (plot_in_panel() && length(alpha)) -log10(alpha), finite = TRUE)
-  if (labels > 0 && any(mk$named)) ylim[[2]] <- ylim[[2]] + 0.12 * diff(ylim)
-
-  plot_do(
-    graphics::plot.default, c(list(lfc, y), args),
-    list(
-      col  = mk$col, pch = mk$pch, las = 1,
-      ylim = ylim, main = main, xlab = xlab, sub = sub,
-      caption = caption,
-      ylab = if (plot_in_panel()) '-log10(adjusted p)' else expression(-log[10] ~ (adjusted ~ italic(p))) ))
-
-  graphics::abline(v = 0, lty = 3, col = 'grey70')
-  if (length(alpha) && is.finite(alpha) && alpha > 0)
-    graphics::abline(h = -log10(alpha), lty = 2, col = 'grey40')
-
-  da_plot_labels(lfc, y, p, feature, mk$named, labels)
-
-  invisible()
-}
-
-
-# The effect and MA plots: log fold changes `y` against `x` (a dispersion,
-# from 0, with dashed lines at y = x and y = -x, for `guides = 'effect'`;
-# a mean abundance for 'ma'), with a dotted line at y = 0, highlighting
-# and names as draw_volcano().
-plot_da_scatter <- function (
-    x, y, p, reject, feature, labels, args, main, xlab, ylab, sub,
-    guides = c('effect', 'ma'), robust = NULL, caption = NULL ) {
-
-  guides <- match.arg(guides)
-  if (!all(is.na(p))) panel_shows_p()
-  mk     <- da_plot_marks(reject, robust)
-  xlim   <- if (guides == 'effect') range(0, x, finite = TRUE) else range(x, finite = TRUE)
-
-  plot_do(
-    graphics::plot.default, c(list(x, y), args),
-    list(
-      col = mk$col, pch = mk$pch, las = 1, xlim = xlim,
-      main = main, xlab = xlab, ylab = ylab, sub = sub, caption = caption ))
-
-  graphics::abline(h = 0, lty = 3, col = 'grey70')
-  if (guides == 'effect') {
-    graphics::abline(0,  1, lty = 2, col = 'grey40')
-    graphics::abline(0, -1, lty = 2, col = 'grey40')
-  }
-
-  da_plot_labels(x, y, p, feature, mk$named, labels)
-
-  invisible()
-}
-
-
 # The x axis of a forest plot of the estimates `est` and bars `lo` to `hi`:
 # list(xlim, wide (the bars it cuts off), note (for the caption, or NULL)).
 # It is fitted to all but the bars that are more than FOREST_WIDE times as
@@ -681,7 +493,6 @@ draw_forest <- function (
 }
 
 
-
 #' Plots of ANCOM Results
 #'
 #' `plot()` of an [ancom()] result calls [plot_dotchart()]: a dot chart of the
@@ -722,7 +533,6 @@ draw_forest <- function (
 NULL
 
 
-
 # The plot of ancom() results (?ancom_plots).
 plot_mieco_ancom <- function (x, n_features = 30, ...) {
 
@@ -738,7 +548,6 @@ plot_mieco_ancom <- function (x, n_features = 30, ...) {
 
   invisible(x)
 }
-
 
 
 # A dot chart of the `n` features with the largest `stat` (largest at the
@@ -787,7 +596,6 @@ plot_ranked <- function (
 }
 
 
-
 #' Plots of BIO-ENV Results
 #'
 #' `plot()` of a [bioenv()] result calls [plot_curve()]: the correlation
@@ -811,30 +619,8 @@ plot_ranked <- function (
 NULL
 
 
-
 # The plot of bioenv() results (?bioenv_plots).
-plot_mieco_bioenv <- function (x, ...) {
-
-  args <- list(...)
-  best <- attr(x, 'best', exact = TRUE)
-  i    <- match(length(best), x$size)
-
-  plot_do(
-    graphics::plot.default, c(list(x$size, x$correlation), args),
-    list(
-      type = 'b', pch = 16, xaxt = 'n', las = 1,
-      main = plot_title(x, if (isTRUE(attr(x, 'partial', exact = TRUE))) 'BIO-ENV (partial)' else 'BIO-ENV'),
-      sub  = paste('Best:', paste(best, collapse = ', ')),
-      xlab = 'Number of variables',
-      ylab = sprintf('%s correlation with distances', plot_cap(attr(x, 'method', exact = TRUE))) ))
-
-  if (plot_x_axis(args)) graphics::axis(1, at = x$size)
-  if (!is.na(i))
-    graphics::points(x$size[[i]], x$correlation[[i]], cex = 2.5, lwd = 2, col = PLOT_HIGHLIGHT)
-
-  invisible(x)
-}
-
+plot_mieco_bioenv <- function (x, ...) drawn_by_core()
 
 
 #' Plots of Forward Selections
@@ -864,53 +650,5 @@ plot_mieco_bioenv <- function (x, ...) {
 NULL
 
 
-
 # The plot of forward_select() results (?forward_select_plots).
-plot_mieco_forward_select <- function (x, ...) {
-
-  args <- list(...)
-  g    <- attr(x, 'global', exact = TRUE)
-  nb   <- attr(x, 'next_best', exact = TRUE)
-  k    <- nrow(x)
-  step <- 0:k
-  y    <- c(0, x$adj_r_squared_cum)
-  labs <- c('(none)', x$variable)
-
-  nb_y <- if (!is.null(nb) && nrow(nb)) nb$adj_r_squared_cum[[1]]
-  glob <- if (!is.null(g)) g$adj_r_squared[[1]]
-
-  plot_do(
-    graphics::plot.default, c(list(step, y), args),
-    list(
-      type = 'b', pch = 16, xaxt = 'n', las = 1,
-      xlim = c(-0.3, k + if (!is.null(nb_y)) 1.3 else 0.3),
-      ylim = range(y, nb_y, glob, finite = TRUE) + c(-0.06, 0.06) * max(abs(c(y, nb_y, glob)), na.rm = TRUE),
-      main = plot_title(x, sprintf('Forward selection by %s', forward_select_how(x))),
-      sub  = sprintf('Stopped: %s', attr(x, 'stop', exact = TRUE)),
-      xlab = 'Variables selected', ylab = expression('Cumulative adjusted' ~ R^2) ))
-
-  if (plot_x_axis(args)) graphics::axis(1, at = c(step, if (!is.null(nb_y)) k + 1))
-  graphics::text(step, y, labs, pos = 1, cex = 0.8, xpd = NA)
-
-  if (!is.null(nb_y) && is.finite(nb_y)) {
-    graphics::segments(k, y[[k + 1]], k + 1, nb_y, lty = 3)
-    graphics::points(k + 1, nb_y, pch = 1)
-    graphics::text(k + 1, nb_y, sprintf('%s\n(next best)', nb$variable[[1]]), pos = 1, cex = 0.8, col = PLOT_MUTED, xpd = NA)
-  }
-
-  if (length(glob) && is.finite(glob)) {
-    graphics::abline(h = glob, lty = 2, col = 'grey40')
-    graphics::text(graphics::par('usr')[1], glob, 'global model', adj = c(-0.05, -0.4), cex = 0.8, col = 'grey40')
-  }
-
-  invisible(x)
-}
-
-
-# "RDA (hellinger)" or "db-RDA", as print_mieco_forward_select() says it.
-forward_select_how <- function (x) {
-  switch(
-    attr(x, 'method', exact = TRUE),
-    rda   = sprintf('RDA%s', if (!identical(attr(x, 'norm'), 'none')) sprintf(' (%s)', attr(x, 'norm')) else ''),
-    dbrda = 'db-RDA' )
-}
+plot_mieco_forward_select <- function (x, ...) drawn_by_core()

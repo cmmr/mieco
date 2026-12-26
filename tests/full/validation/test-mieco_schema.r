@@ -306,8 +306,16 @@
 
   # Each kind's arguments under each of its plots, through the plot_*()
   # function. Arguments listed for a plot are read by it: given as an
-  # error, they fail the drawing function's call.
+  # error, they fail the drawing function's call. Of a plot of the core's: one of
+  # these values is refused, or changes the figure.
   forced <- function (k, p, x, a) {
+    if (core_draws(x, p)) {
+      fig  <- function (args) tryCatch(suppressWarnings(suppressMessages(core_figure(x, p, args, list(width = 7, height = 7)))), error = conditionMessage)
+      base <- fig(list())
+      for (v in list('zz_no_such', -7.5, list(1), 0, 1, 2, TRUE, FALSE, 'x', NULL))
+        if (!identical(fig(stats::setNames(list(v), a)), base)) return (TRUE)
+      return (FALSE)
+    }
     d  <- get(paste0('plot_mieco_', k), ns)
     cl <- c(list(d, x), if ('type' %in% names(formals(d))) list(type = p),
             stats::setNames(list(quote(stop('mieco_schema_forced'))), a))

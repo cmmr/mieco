@@ -2,7 +2,6 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-
 #' Generalized Additive Models of Alpha Diversity
 #'
 #' Fits a generalized additive model (GAM) to each metric (column) of `x`
@@ -320,7 +319,6 @@ alpha_gam <- function (
 }
 
 
-
 #' Plots of Generalized Additive Models of Alpha Diversity
 #'
 #' `plot()` of an [alpha_gam()] result draws one metric: [plot_curve()]
@@ -339,8 +337,8 @@ alpha_gam <- function (
 #' * `p_max`: [plot_box()] only, as for [alpha_test_plots]. Default: `0.05`.
 #' * `letters`: [plot_box()] only, as for [alpha_test_plots]. Default:
 #'   `FALSE`.
-#' * `...`: passed on to [graphics::plot.default()] (or
-#'   [graphics::boxplot()]), such as `main`, `sub`, `xlab`, `ylab`, `col`
+#' * `...`: graphical parameters, as of [graphics::plot.default()], such as
+#'   `main`, `sub`, `xlab`, `ylab`, `col`
 #'   (the groups' colours) or `ylim`; they replace the defaults made from
 #'   `x`. `caption` adds a note under the plot.
 #'
@@ -367,7 +365,6 @@ alpha_gam <- function (
 #'     plot_box(res)
 #'
 NULL
-
 
 
 #------------------------------------------------------------------------------
@@ -717,7 +714,6 @@ gam_own_labels <- function (x, safe) {
     x <- gsub(safe[[i]], paste0('`', names(safe)[[i]], '`'), x, fixed = TRUE)
   x
 }
-
 
 
 # An environment, child of `env` (the formula's), in which mgcv's smooth
@@ -1251,70 +1247,12 @@ gam_predict <- function (metric, fit, dj, d, grid, pv, pcat, hide, isnum, conf_l
 }
 
 
-
 #------------------------------------------------------------------------------
 # Plots (see ?alpha_gam_plots): the curves here; the box, forest and scatter
 # plots are alpha_test()'s (R/plot_alpha.r).
 #------------------------------------------------------------------------------
 plot_mieco_alpha_gam <- function (x, metric = NULL, type = c('curve', 'box', 'forest', 'scatter'), p_max = 0.05, letters = FALSE, ...) {
-  if (missing(type)) type <- NULL
   p_max <- check_limits(p_max, 'p_max', 'plot_mieco_alpha_gam')
   if (!isTRUE(letters) && !isFALSE(letters)) stop_input('`letters` must be TRUE or FALSE.', arg = 'letters')
-  alpha_plot(x, metric, type, p_max = p_max, letters = letters, ...)
+  alpha_plot(x, metric, ...)
 }
-
-
-# One metric's curves: the samples' values as points, each group's curve
-# and its band.
-alpha_gam_plot_curve <- function (x, mname, y, title, label, stats, ...) {
-
-  vals  <- attr(x, 'values', exact = TRUE)
-  along <- vals$along
-  cv    <- attr(x, 'curves', exact = TRUE)
-  cv    <- cv[cv$metric == mname, , drop = FALSE]
-  xv    <- along$values
-  ok    <- !is.na(y)
-  g     <- vals$groups
-  grp   <- 'group' %in% names(cv)
-  lev   <- if (grp) panel_keys(unique(cv$group)) else NULL
-  k     <- if (grp) length(lev) else 1L
-
-  args <- list(...)
-  cols <- if (!is.null(args$col)) rep_len(args$col, k) else if (grp) plot_palette(k) else PLOT_MUTED
-  args$col <- NULL
-  pcol <- if (grp && !is.null(g)) grDevices::adjustcolor(cols[match(as.character(g[ok]), lev)], alpha.f = 0.6)
-          else grDevices::adjustcolor('black', alpha.f = 0.45)
-
-  conf <- attr(x, 'conf_level', exact = TRUE)
-  term <- attr(x, 'term', exact = TRUE)
-  cap  <- sprintf('Bands: %g%% confidence intervals', 100 * conf)
-  if (!is.null(attr(x, 'formula', exact = TRUE)) &&
-      any(grepl('bs = "(re|fs)"', deparse(attr(x, 'formula', exact = TRUE)))))
-    cap <- paste0(cap, '; random effects left out')
-
-  yr <- range(c(y[ok], cv$ci_lower, cv$ci_upper), finite = TRUE)
-  plot_do(
-    graphics::plot.default, c(list(xv[ok], y[ok]), args),
-    list(type = 'n', ylim = yr, main = title, sub = stats, caption = cap,
-         xlab = along$name, ylab = label, las = 1),
-    legend = if (grp) plot_legend_spec('right', lev, col = cols, lty = 1, lwd = 2, title = term) )
-
-  for (i in seq_len(k)) {
-    r <- if (grp) which(cv$group == lev[[i]]) else seq_len(nrow(cv))
-    r <- r[is.finite(cv$estimate[r])]
-    if (length(r) < 2L) next
-    xs <- cv[[along$name]][r]
-    graphics::polygon(
-      c(xs, rev(xs)), c(cv$ci_lower[r], rev(cv$ci_upper[r])),
-      col = grDevices::adjustcolor(cols[[i]], alpha.f = 0.2), border = NA )
-  }
-  graphics::points(xv[ok], y[ok], pch = 16, cex = 0.6, col = pcol)
-  for (i in seq_len(k)) {
-    r <- if (grp) which(cv$group == lev[[i]]) else seq_len(nrow(cv))
-    r <- r[is.finite(cv$estimate[r])]
-    if (length(r) < 2L) next
-    graphics::lines(cv[[along$name]][r], cv$estimate[r], col = cols[[i]], lwd = 2)
-  }
-  invisible(x)
-}
-

@@ -1,21 +1,14 @@
 # Plots laid out by the C core (plans/core_plots.md): the ordination scatter that
 # base graphics draw from its display list is the one that R's own code drew, mark
-# by mark; the ticks, windows, labels and colours are R's; and the SVG that the
+# by mark (tests/full/plot_marks.r); the ticks, windows, labels and colours are R's; and the SVG that the
 # core writes has the marks that R's device draws. More of each in the validation
 # tier.
 
-source('../core_plots.r')
+source('../plot_marks.r', local = TRUE)
 op <- options(mieco.plot_note = FALSE)
 ns <- asNamespace('mieco')
 scale_of <- function (...) .Call(ns$C_mieco_call, '.scale', list(...), ns$cpu_limits())
 quiet    <- function (expr) suppressWarnings(suppressMessages(expr))
-
-# The same marks: to 0.01 points, which is the last digit of the PDF.
-agree <- function (name, draw, ...) {
-  m <- lapply(c(TRUE, FALSE), function (old) quiet(pdf_marks(draw, old = old, ...)))
-  d <- marks_differ(m[[1L]], m[[2L]])
-  expect_true(length(m[[2L]]) > 0L && isTRUE(d < 0.0101), info = paste(name, format(as.vector(d)), attr(d, 'why'), attr(d, 'at')))
-}
 
 
 # Scales. ====
@@ -54,96 +47,57 @@ for (g in c(GRADIENTS$id, '-viridis', '-Blues', '-batlow')) for (n in c(2L, 9L, 
   expect_true(near_colors(scale_of(what = 'ramp', colors = g, n = n), gradient_colors(g, n)), info = paste(g, n))
 expect_identical(scale_of(what = 'ramp', colors = c('red', '#00FF00', 'grey30'), n = 17L), grDevices::colorRampPalette(c('red', '#00FF00', 'grey30'))(17))
 expect_null(scale_of(what = 'ramp', colors = 'no colour', n = 3L))
-for (v in c(paste0('grey', c(0, 7, 50, 90, 100)), 'firebrick', 'maroon', '#ABC', '#11223344', 'green'))
+for (v in c(paste0('grey', c(0, 7, 50, 90, 100)), 'firebrick', '#ABC', '#11223344'))
   expect_identical(scale_of(what = 'color', colors = v), core_hex(if (v == '#ABC') '#AABBCC' else v), info = v)
+# (Names of colours are CSS's in the core: R sends its own as hexadecimal.)
+expect_identical(vapply(c('gray', 'green', 'maroon', 'purple'), function (v) scale_of(what = 'color', colors = v), ''), c(gray = '#808080', green = '#008000', maroon = '#800000', purple = '#800080'))
+expect_identical(core_args(list(col = 'green', border = 'gray'))[c('col', 'border')], list(col = '#00FF00', border = '#BEBEBE'))
 expect_identical(core_colors(c(a = 'red', b = NA, c = 'x')), c(a = '#FF0000', b = NA, c = 'x'))
 expect_identical(core_colors(factor(c('b', 'a'))), core_hex(2:1))
 
 
-# The scatter, by the old code and the new. ====
+# The scatter, alone and split: the marks that R's own code drew. ====
 
-dm  <- bray(iris[, 1:4])
-cnt <- round(iris[, 1:4] * 10)
-two <- droplevels(subset(iris, Species != 'setosa'))
-ords <- list(
-  pcoa = pcoa(dm, correction = 'cailliez'), nmds = nmds(dm), isomap = isomap(dm, n_neighbors = 50), tsne = quiet(tsne(dm, max_iters = 20)),
-  capscale = capscale(dm, ~ Species + Sepal.Width, iris), rda = rda(cnt, ~ Species * Sepal.Length, iris, norm = 'hellinger'), cca = cca(cnt, 'Species', iris),
-  ca = ca(cnt), dca = dca(cnt), pca = pca(iris[, 1:4], scale = TRUE), clr = pca(mieco::ex_counts, norm = 'clr', pseudocount = 1), plsda = plsda(cnt, 'Species', iris),
-  oplsda = oplsda(round(two[, 1:4] * 10), 'Species', two), procrustes = procrustes(pcoa(dm, n_axes = 2), pca(iris[, 1:4], n_axes = 2)),
-  lda1 = lda(two[, 1:4], 'Species', two), one = pca(iris[, 1:4], n_axes = 1) )
-for (nm in names(ords)) {
-  o <- ords[[nm]]
-  g <- if (nrow(o) == 150) iris$Species else rep(c('b', 'a', 'c'), length.out = nrow(o))
-  agree(nm, function () plot(o))
-  agree(paste(nm, 'groups'), function () plot(o, g, ellipses = 'confidence', hulls = TRUE, spiders = TRUE, fill = 0.3, legend = 'bottom'), w = 6, h = 5)
+expect_marks('^(ord|split) ', by = 2L)
+expect_refused(by = 2L)
+
+
+# What plot.default() and boxplot() took and the core doesn't. ====
+
+dm   <- bray(iris[, 1:4])
+o    <- pcoa(dm, correction = 'cailliez')
+caps <- capscale(dm, ~ Species + Sepal.Width, iris)
+says <- function (expr) { grDevices::pdf(NULL); on.exit(grDevices::dev.off()); tryCatch({ quiet(expr); NULL }, error = identity) }
+refused <- function (expr, arg, words) {
+  err <- says(expr)
+  expect_inherits(err, 'mieco_input_error', info = words)
+  expect_identical(err$arg, arg, info = words)
+  expect_true(grepl(words, conditionMessage(err), fixed = TRUE), info = conditionMessage(err))
 }
-o <- ords$pcoa
-b <- ord_biplot(ords$clr, count_rollup(mieco::ex_counts, substr(colnames(mieco::ex_counts), 1, 3)))
-calls <- list(
-  gradient = quote(plot(o, 'Sepal.Length', iris, col = '-batlow', las = 1)), axes = quote(plot(o, iris$Species, axes = c(3, 1), pch = 1:3, cex = 1:3 / 2)),
-  names = quote(plot(o, 'Species', iris, col = c(virginica = 'red', setosa = 'blue', versicolor = 'green'), legend = NULL)),
-  missing = quote(plot(o, c(NA, as.character(iris$Species[-1])))), dates = quote(plot(o, as.Date('2020-01-01') + iris$Petal.Width %/% 1)), many = quote(plot(o, rep(LETTERS, length.out = 150))),
-  text = quote(plot(o, main = 'A long title that has to be wrapped onto more than the one line it is written on', sub = 's', caption = 'c', xlab = 'x', cex.main = 1.5, font.lab = 2, col.lab = 'navy')),
-  limits = quote(plot(o, xlim = c(1, -1), ylim = c(-0.2, 0.3), xaxt = 'n')), plain = quote(plot(o, ann = FALSE, asp = NA, bty = 'l', tck = 0.02)),
-  letters = quote(plot(o, pch = c('a', 'b'), col = 2:4)), fill = quote(plot(o, pch = 21, bg = 'gold', lwd = 2)), none = quote(plot(o, type = 'n')),
-  small = quote({ graphics::par(mfrow = c(2, 3), mar = c(2, 2, 2, 1)); for (k in 1:4) plot(ords[[k]], 'Species', iris, sub = '', legend = NULL) }),
-  set = quote({ graphics::par(cex = 0.8, las = 1, mgp = c(2, 0.5, 0), bg = 'ivory', fg = 'grey20', ps = 11); plot(ords$capscale, iris$Species) }),
-  added = quote({ plot(o, iris$Species); graphics::abline(h = 0); graphics::points(0, 0); plot(envfit(o, iris, permutations = 9), add = TRUE) }),
-  covariance = quote(plot(ords$pca, scaling = 'covariance', links = c('Sepal.Length', 'Petal.Width', 'Sepal.Width'))), contribution = quote(plot(ords$clr, scaling = 'contribution', loadings = 20)),
-  scaling = quote(plot(ords$cca, scaling = 1)), arrows = quote(plot(ords$clr, arrows = b)), 
-  test = quote(plot(procrustes_test(pcoa(dm, n_axes = 2), pca(iris[, 1:4], n_axes = 2), permutations = 9, seed = 1), 'Species', iris)),
-  coinertia = quote(plot(coinertia(iris[, 1:2], iris[, 3:4], permutations = 9, seed = 1), iris$Species)), plane = quote(plot(coinertia(iris[, 1:2], iris[, 3:4]), target = FALSE)) )
-for (nm in names(calls)) agree(nm, function () eval(calls[[nm]]))
-agree('narrow', function () plot(ords$capscale, 'Species', iris), w = 3, h = 4)
+refused(plot(o, type = 'l'), 'type', '`type` of a plot_scatter() can be "p", points, or "n"')
+refused(plot(o, type = 1), 'type', 'can be "p"')
+refused(plot(o, log = 'x'), 'log', 'above and below 0')
+refused(plot(o, log = 'z'), 'log', 'must be "x", "y" or "xy"')
+refused(plot(o, panel.first = NULL), 'panel.first', 'To draw over a plot, do so after it.')
+refused(core_check_args('box', list(1)), '...', 'has no name')
+refused(plot(o, col = 'nocolour'), 'col', '"nocolour" is none')
+expect_null(says(plot(o, type = 'p', log = '')))
+al <- alpha_wilcoxon(alpha_div(mieco::ex_counts, 'shannon'), rep(c('a', 'b'), length.out = nrow(mieco::ex_counts)))
+refused(plot_box(al, notch = TRUE), 'notch', 'is not an argument of plot_box()')
+refused(plot_box(al, log = 'x'), 'log', 'has names, not numbers')
+refused(plot_box(al, log = 'y', ylim = c(0, 5)), 'log', 'reaches 0 or below')
+expect_null(says(plot_box(al, border = 'red', col = 'grey')))
 
-
-# A panel per level. ====
-
-set.seed(8)
-n    <- 54
-meta <- data.frame(row.names = paste0('S', 1:n), site = rep(c('oral', 'gut', 'skin'), c(26, 26, 2)), diet = rep(c('b', 'a', 'c'), 18), ph = round(stats::rnorm(n, 7), 2))
-cts  <- matrix(stats::rpois(n * 9, 9) + 1, n, 9, dimnames = list(rownames(meta), paste0('f', 1:9)))
-cts[meta$diet == 'a', 1:3] <- cts[meta$diet == 'a', 1:3] * 4
-half <- rep(c('u', 'v'), each = 27)
-S <- quiet(list(
-  pcoa = pcoa(bray(cts), data = meta, split = 'site'), pca = pca(cts, norm = 'clr', split = half), rda = rda(cts, 'diet', meta, norm = 'hellinger', split = half),
-  lda = lda(cts[, 1:4], rep(c('x', 'y', 'y'), 18), split = half),
-  test = procrustes_test(pcoa(bray(cts), n_axes = 2), pca(cts, n_axes = 2), permutations = 99, seed = 1, split = half),
-  coinertia = coinertia(cts[, 1:4], cts[, 5:9], permutations = 99, seed = 1, split = half) ))
-for (nm in names(S)) {
-  agree(paste('split', nm), function () plot_scatter(S[[nm]], 'diet', meta), w = 9, h = 5)
-  agree(paste('split', nm, 'shared'), function () plot_scatter(S[[nm]], 'ph', meta, shared_axes = 'both', main = 'M', legend = 'bottom'), w = 6, h = 6)
-}
-agree('split, small', function () plot_scatter(S$pcoa, 'diet', meta, ellipses = 'data', caption = ''), w = 3.2, h = 3)
-agree('split, one', function () plot_scatter(S$pcoa, 'diet', meta, panels = 'gut', max_panels = 1))
-agree('split, by sample', function () plot_scatter(S$pca, col = rep(c('red', 'blue'), 27), pch = rep(1:3, 18), axes = c(2, 1)))
-agree('split, added', function () { plot_scatter(S$rda, 'diet', meta); plot_envfit(envfit(S$rda, meta['ph'], permutations = 99, seed = 1), add = TRUE) })
-
-
-# What is refused leaves no page, in the words that it had. ====
-
-pages <- function (expr) {
-  file <- tempfile(fileext = '.pdf')
-  grDevices::pdf(file, compress = FALSE)
-  on.exit(unlink(file))
-  err <- tryCatch({ expr; NULL }, error = identity)
-  grDevices::dev.off()
-  list(n = sum(grepl('/Type /Page ', readLines(file, warn = FALSE), fixed = TRUE)), err = err)
-}
-for (a in list(list(axes = c(1, 9)), list(ellipses = 's'), list(ellipses = 'data', conf_level = NULL), list(hulls = 1), list(legend = 'x'), list(scaling = 1),
-               list(groups = 'x', data = iris), list(groups = 1:3), list(loadings = -1), list(fill = 2), list(links = 1:2), list(numerator = 1), list(col = 'nocolour'))) {
-  new <- pages(do.call(plot, c(list(o), a)))
-  expect_inherits(new$err, 'mieco_input_error', info = names(a)[[1L]])
-  expect_identical(new$err$arg, utils::tail(names(a)[names(a) != 'data'], 1L), info = names(a)[[1L]])
-  expect_identical(new$n, 0L, info = names(a)[[1L]])
-  if (names(a)[[1L]] != 'col') expect_identical(conditionMessage(new$err), conditionMessage(tryCatch({ op2 <- options(mieco.old_plots = TRUE); do.call(plot, c(list(o), a)) }, error = identity, finally = options(op2))))
-}
-invisible(grDevices::graphics.off())
+# A logarithmic axis where the values allow one.
+curve <- rarefaction_curve(mieco::ex_counts)
+fig   <- core_figure(curve, 'curve', list(log = 'x'), list(width = 6, height = 5))
+expect_identical(fig$panels[[1L]]$log, 'x')
 
 
 # The display list, and its SVG. ====
 
-fig <- core_figure(ords$capscale, 'scatter', list(groups = iris$Species, ellipses = 'data'), list(width = 6, height = 5))
+invisible(grDevices::graphics.off())
+fig <- core_figure(caps, 'scatter', list(groups = iris$Species, ellipses = 'data'), list(width = 6, height = 5))
 expect_inherits(fig, 'mieco_figure')
 expect_identical(c(fig$width, fig$height, fig$pointsize), c(6, 5, 12))
 p <- fig$panels[[1L]]
@@ -151,7 +105,7 @@ expect_identical(p$cell, c(0, 0, 1, 1))
 expect_identical(sort(unique(vapply(p$marks, `[[`, '', 'role'))),
                  sort(c('samples', 'x-axis', 'y-axis', 'frame', 'x-title', 'y-title', 'title', 'subtitle', 'caption', 'ellipse', 'centroids', 'constraints', 'legend')))
 s <- Filter(function (m) m$role == 'samples', p$marks)[[1L]]
-expect_equal(cbind(s$x, s$y), unname(unclass(ords$capscale)[, 1:2]), check.attributes = FALSE)
+expect_equal(cbind(s$x, s$y), unname(unclass(caps)[, 1:2]), check.attributes = FALSE)
 expect_identical(s$color, plot_palette(3)[as.integer(iris$Species)])
 # (On no device: nothing was opened.)
 expect_identical(unname(grDevices::dev.cur()), 1L)

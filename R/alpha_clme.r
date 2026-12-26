@@ -2,7 +2,6 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-
 #' Order-Restricted Trend Tests of Alpha Diversity (CLME)
 #'
 #' Tests whether the means of ordered groups (doses, stages, exposure
@@ -363,7 +362,6 @@ alpha_clme <- function (
 }
 
 
-
 #' Plots of Order-Restricted Trend Tests (CLME)
 #'
 #' `plot()` of an [alpha_clme()] result draws one metric with
@@ -382,7 +380,7 @@ alpha_clme <- function (
 #'
 #' * `metric`: which metric to plot, for a result of several: a column name
 #'   of the tested `x`, or its number. Default: the first.
-#' * `...`: passed on to [graphics::boxplot()], such as `main`, `sub`,
+#' * `...`: graphical parameters, such as `main`, `sub`, `col`, `border`,
 #'   `xlab`, `ylab` or `ylim`; they replace the defaults made from `x`.
 #'   `caption` replaces the note under the plot.
 #'
@@ -406,7 +404,6 @@ alpha_clme <- function (
 NULL
 
 
-
 # alpha_clme() with given resampling indices (tests): `boot_index` is a
 # (subjects + samples) x n_bootstraps integer matrix, 1-based, for one
 # metric without missing values: each sample's draws of the random
@@ -421,7 +418,6 @@ alpha_clme_details <- function (
   groups <- da_term(formula, groups, term)
   alpha_clme_fit(environment(), alpha_label(substitute(x)), boot_index)
 }
-
 
 
 # A numeric term of more values than this was probably not meant as groups.
@@ -971,38 +967,4 @@ has_parts_mieco_alpha_clme <- function (x, part)
 # Plots (see ?alpha_clme_plots): alpha_test()'s box plot (R/plot_alpha.r),
 # with the constrained means over the boxes.
 #------------------------------------------------------------------------------
-plot_mieco_alpha_clme <- function (x, metric = NULL, type = 'box', ...) {
-  args <- list(...)
-  vals <- attr(x, 'values', exact = TRUE)
-  mets <- colnames(vals$x)
-  pa   <- attr(x, 'p_adjust', exact = TRUE)
-  if (!'caption' %in% names(args))
-    args$caption <- paste0(
-      'Line: the constrained means', if (!is.null(vals$offset)) " at the covariates' averages",
-      '; solid where the constraint between ',
-      'neighbouring levels has p <= 0.05',
-      if (!is.null(pa) && pa != 'none') paste0(' (', p_adjust_name(pa), ')'), ', dashed where not' )
-  do.call(alpha_plot, c(list(x, metric, type), args))
-
-  # The metric alpha_plot() drew (it has checked `metric`).
-  j  <- if (is.null(metric)) 1L else if (is.character(metric)) match(metric, mets) else as.integer(metric)
-  mn <- attr(x, 'means', exact = TRUE)
-  mn <- mn[mn$metric == mets[[j]], , drop = FALSE]
-  if (!nrow(mn) || !all(is.finite(mn$estimate))) return (invisible(x))
-  cs  <- attr(x, 'constraints', exact = TRUE)
-  cs  <- cs[cs$metric == mets[[j]], , drop = FALSE]
-  # A p-value of 0 is below its bound: solid only if that is.
-  p   <- ifelse(cs$p_value %in% 0, clme_p_bounds(x, cs)$p_adjusted, cs$p_adjusted)
-  lev <- mn$group
-  est <- mn$estimate + if (is.null(vals$offset)) 0 else vals$offset[[j]]
-  col <- '#B2182B'
-  at  <- if (is.null(xk <- PANEL$seen$places)) seq_along(lev) else match(lev, PANEL$now$places %||% xk)
-  for (k in seq_len(length(lev) - 1L)) {
-    hit <- cs$contrast %in% c(paste(lev[[k + 1L]], '-', lev[[k]]), paste(lev[[k]], '-', lev[[k + 1L]]))
-    sig <- any(hit) && any(!is.na(p[hit]) & p[hit] <= 0.05 + 1e-12)
-    graphics::segments(at[[k]], est[[k]], at[[k + 1L]], est[[k + 1L]],
-                       col = col, lwd = 2, lty = if (sig) 1 else 2)
-  }
-  graphics::points(at, est, pch = 18, cex = 1.4, col = col)
-  invisible(x)
-}
+plot_mieco_alpha_clme <- function (x, metric = NULL, type = 'box', ...) drawn_by_core()

@@ -2,7 +2,6 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-
 #' edgeR: Quasi-Likelihood F-tests per Feature
 #'
 #' Negative binomial generalized linear models per feature with edgeR's
@@ -221,7 +220,6 @@ edger <- function (
 }
 
 
-
 #------------------------------------------------------------------------------
 # edger(): checks, the C pipeline, empirical Bayes, F-tests, the result.
 # dispersion: NA to estimate (only edger_details() sets it).
@@ -438,7 +436,6 @@ edger_tests <- function (des, dX, contrast) {
 }
 
 
-
 #' Plots of edgeR Results
 #'
 #' `plot()` of an [edger()] result draws [plot_volcano()] by default;
@@ -488,28 +485,10 @@ edger_tests <- function (des, dX, contrast) {
 NULL
 
 
-
 # The plots of edger() results (?edger_plots).
 plot_mieco_edger <- function (
     x, covariate = NULL, type = c('volcano', 'ma', 'rank', 'dispersion'),
-    labels = 10, numerator = NULL, denominator = NULL, ... ) {
-
-  type <- test_plot_type(type, c('volcano', 'ma', 'rank', 'dispersion'))
-  if (type == 'dispersion') {
-    rank_only(type, numerator, denominator)
-    edger_plot_ql(x, list(...))
-    return (invisible(x))
-  }
-  covariate <- da_rank_covariate(x, covariate)
-  r <- x[x$covariate == covariate, , drop = FALSE]
-  da_plot(
-    x, type, labels, 30L, list(...),
-    est = r$log2_fc, p = r$p_adjusted, reject = r$reject, feature = r$feature,
-    mean = r$log_cpm, what = covariate, est_lab = lfc_label(x),
-    mean_lab = 'Average log2 counts per million',
-    num = numerator, den = denominator )
-  invisible(x)
-}
+    labels = 10, numerator = NULL, denominator = NULL, ... ) drawn_by_core()
 
 
 # edgeR's plotQLDisp(): quarter-roots of the raw and squeezed

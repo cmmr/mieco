@@ -2,6 +2,8 @@
 
 #test_that("phate", {
 
+source('../figure_parts.r', local = TRUE)
+
   # phate() is written from Moon et al. (2019) and from a specification of
   # what the reference implementation, PHATE, computes. PHATE is under a
   # non-commercial licence, so none of its outputs are stored (the owner's

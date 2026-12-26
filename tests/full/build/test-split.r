@@ -2,6 +2,8 @@
 # combined into one result. The figures are in test-plot_panels.r; sweeps
 # over levels, tests and plots in the validation tier.
 
+source('../figure_parts.r', local = TRUE)
+
 set.seed(3)
 n    <- 60
 meta <- data.frame(
@@ -289,7 +291,7 @@ expect_equal(k$p_adjusted_bound[i], p.adjust(pmax(k$p_value[i], 0.01), 'holm'))
 expect_true(grepl('<0.03', paste(capture.output(print(cb, width = 200)), collapse = ' '), fixed = TRUE))
 f  <- asNamespace('mieco')$split_fit(cb, 1L)
 expect_equal(f$p_adjusted_bound[1], 0.03)
-expect_true(grepl('p < 0.03', asNamespace('mieco')$alpha_plot_sub(f, 'alpha_clme', 'shannon'), fixed = TRUE))
+expect_true(grepl('p < 0.03', alpha_says(f, 'shannon'), fixed = TRUE))
 c1 <- suppressWarnings(alpha_clme(hi, groups = 'dose', data = m3, n_bootstraps = 100, split = 'Body Site', split_adjust = 'level', cpus = 1))
 expect_equal(as.data.frame(c1)$p_adjusted_bound, pmax(as.data.frame(c1)$p_value, 0.01))
 k1 <- as.data.frame(c1, part = 'constraints')

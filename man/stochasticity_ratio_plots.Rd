@@ -24,7 +24,7 @@ Given to \code{plot()} or to \code{\link[=plot_bar]{plot_bar()}} or \code{\link[
 \item \code{col}: The bars' colour (bar plot). Default: grey.
 \item \code{p_max}: In the box plot, brackets are drawn for the comparisons whose
 adjusted p-value is at most this. Default: \code{0.05}.
-\item \code{...}: Passed on to \code{\link[graphics:barplot]{graphics::barplot()}} or \code{\link[graphics:boxplot]{graphics::boxplot()}}:
+\item \code{...}: Passed on to \code{\link[graphics:barplot]{graphics::barplot()}}, or graphical parameters of the boxes:
 \code{main}, \code{ylab}, \code{ylim}, and so on.
 }
 }

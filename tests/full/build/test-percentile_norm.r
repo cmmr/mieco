@@ -209,7 +209,7 @@ grDevices::pdf(NULL)
 expect_identical(plot(res), res)
 expect_identical(plot_means(res, legend = NULL), res)
 # Its drawing function: the means by default, as it has no batch effects.
-expect_identical(plot_mieco_batch(res), res)
+expect_identical(plot(res), res)
 expect_error(plot(res, type = 'shrinkage'), 'cannot draw', class = 'mieco_input_error')
 grDevices::dev.off()
 txt <- methods_text(res)

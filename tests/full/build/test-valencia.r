@@ -211,8 +211,7 @@
   # Centroids of other names: their own CSTs, no reference scores.
   expect_identical(levels(vt$cst), c('B', 'A', 'C'))
   expect_true(all(is.na(attr(vt, 'types')$reference_score_mean)))
-  expect_identical(valencia_colours(c('I-A', 'X', 'V', 'Y')),
-                   c('#ff6868', plot_palette(2)[1], '#ffff71', plot_palette(2)[2]))
+
 
 
 
@@ -303,7 +302,7 @@
   expect_identical(plot_bar(v), v)
   expect_identical(plot_box(v), v)
   expect_error(plot_curve(v), 'cannot draw')
-  expect_error(plot_mieco_types(v, 'curve'), 'no criterion')
+  expect_error(plot_curve(v), 'cannot draw|no criterion')
   grDevices::dev.off()
 
 

@@ -6,6 +6,8 @@
 # given. Term labels write a column in backticks, as alpha_lm()'s do
 # ("`Body Site`gb"); columns and attributes name it as it is.
 
+source('../figure_parts.r', local = TRUE)
+
 set.seed(1)
 counts <- matrix(rpois(20 * 12, 5) + 1L, 20, 12,
                  dimnames = list(paste0('S', 1:20), paste0('F', 1:12)))
@@ -149,11 +151,11 @@ r <- with(N, da_lm(cz, ~ `Body Site` + `Age (yr)`, meta))
 expect_identical(unique(r$covariate), c('(Intercept)', '`Body Site`gb', '`Age (yr)`'))
 r <- with(N, alpha_lm(adiv, ~ `Age (yr)` + `Gut Region`, meta, term = 'Gut Region'))
 expect_identical(A(r, 'term'), 'Gut Region')
-expect_true(startsWith(alpha_plot_sub(r, 'alpha_lm', 'shannon'), 'Gut Region: F = '))
+expect_true(startsWith(alpha_says(r, 'shannon'), 'Gut Region: F = '))
 
 r <- with(N, dbrda(dm, ~ `Body Site` + `Age (yr)`, meta))
 expect_identical(rownames(A(r, 'centroids')), c('`Body Site`ga', '`Body Site`gb'))
-expect_identical(ord_centroid_labels(rownames(A(r, 'centroids')), list(), list())$labels,
+expect_identical(ord_look(r)$centroids,
                  c('Body Site = ga', 'Body Site = gb'))
 r <- with(N, envfit(ord, meta[, c('Age (yr)', 'Body Site')], permutations = 9))
 expect_identical(rownames(r), c('Age (yr)', '`Body Site`ga', '`Body Site`gb'))

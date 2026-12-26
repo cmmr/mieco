@@ -365,7 +365,7 @@
     grDevices::dev.control('enable')
     plot(x, ...)
     unlist(lapply(grDevices::recordPlot()[[1]], function (cl)
-      if (identical(cl[[2]][[1]]$name, 'C_text') && identical(cl[[2]][[9]], 'grey30')) cl[[2]][[3]] ))
+      if (identical(cl[[2]][[1]]$name, 'C_text') && isTRUE(cl[[2]][[9]] %in% c('grey30', '#4D4D4D'))) cl[[2]][[3]] ))
   }
   expect_identical(captions(bp), '741 pairs of samples (39 undefined left out)')
   expect_identical(captions(bm), '30 draws of 5 samples')

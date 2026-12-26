@@ -11,42 +11,8 @@
 
 #include "figure.h"
 #include "ord.h"
+#include "plot.h"
 #include "stats.h"
-
-static double *doubles (size_t n) { return (double *) mi_alloc(n ? n : 1, sizeof(double)); }
-static const char **words (int n) { return (const char **) mi_alloc((size_t) (n > 0 ? n : 1), sizeof(char *)); }
-
-static const mi_node *attr_of (const mi_node *x, const char *name) {
-  const mi_node *a = mi_node_attr(x, name);
-  return a && a->type != MI_T_NULL ? a : NULL;
-}
-static const char *text_attr (const mi_node *x, const char *name) {
-  const mi_node *a = attr_of(x, name);
-  return a && a->type == MI_T_STRING && a->n == 1 ? a->v.s[0] : NULL;
-}
-static double number_attr (const mi_node *x, const char *name) {
-  const mi_node *a = attr_of(x, name);
-  const double  *v = a && a->n ? mi_doubles(a) : NULL;
-  return v ? v[0] : NAN;
-}
-static int true_attr (const mi_node *x, const char *name) {
-  const mi_node *a = attr_of(x, name);
-  return a && a->type == MI_T_LOGICAL && a->n == 1 && a->v.i[0] == 1;
-}
-
-// A matrix of numbers among the attributes: its size, and row names or NULL.
-typedef struct { int n, p; const double *x; const char *const *rows; } matrix_t;
-static int matrix_of (const mi_node *a, matrix_t *m) {
-  memset(m, 0, sizeof(*m));
-  const mi_node *dim = a ? mi_node_attr(a, "dim") : NULL, *dn = a ? mi_node_attr(a, "dimnames") : NULL;
-  if (!dim || dim->n != 2 || !mi_is_numeric(a)) return 0;
-  m->n = mi_int_of(dim, 0);
-  m->p = mi_int_of(dim, 1);
-  m->x = mi_doubles(a);
-  if (dn && dn->type == MI_T_LIST && dn->n == 2 && dn->v.list[0]->type == MI_T_STRING) m->rows = dn->v.list[0]->v.s;
-  return 1;
-}
-
 
 //======================================================
 // The user's arguments.
@@ -65,28 +31,6 @@ typedef struct {
 } opts_t;
 
 enum { SC_NONE, SC_FORM, SC_COVARIANCE, SC_SYMMETRIC, SC_CONTRIBUTION };
-
-static const mi_node *given (const mi_node *args, const char *name) {
-  const mi_node *x = mi_node_get(args, name);
-  return x && x->type != MI_T_NULL ? x : NULL;
-}
-static int flag_of (const mi_node *x) { return x && x->type == MI_T_LOGICAL && x->n == 1 && x->v.i[0] != MI_NA_INT ? x->v.i[0] : -1; }
-
-static int flag_arg (const mi_node *args, const char *name, int dflt) {
-  const mi_node *x = mi_node_get(args, name);
-  if (!x) return dflt;
-  if (flag_of(x) < 0) mi_input_error(name, NULL, "`%s` must be TRUE or FALSE.", name);
-  return flag_of(x);
-}
-
-static int legend_arg (const mi_node *x) {
-  static const char *const INSIDE[] = { "right", "left", "topleft", "top", "topright", "center", "bottom", "bottomright", "bottomleft" };
-  if (!x) return 1;
-  if (x->type == MI_T_NULL || flag_of(x) == 0 || (x->type == MI_T_LOGICAL && x->n == 1 && x->v.i[0] == MI_NA_INT)) return 0;
-  const char *s = x->type == MI_T_STRING && x->n == 1 ? x->v.s[0] : NULL;
-  for (int k = 0; s && k < 9; k++) if (strcmp(s, INSIDE[k]) == 0) return k < 6 ? 1 : 2;
-  mi_input_error("legend", NULL, "`legend` must be \"right\", \"bottom\", or NULL for none.");
-}
 
 // ord_scaling_arg(): a name, its beginning, or vegan's number.
 static int scaling_arg (const mi_node *x) {
@@ -109,42 +53,42 @@ static void read_opts (const mi_node *args, opts_t *o) {
   double         v;
   memset(o, 0, sizeof(*o));
   o->args     = args;
-  o->groups   = given(args, "groups");
-  o->data     = given(args, "data");
-  o->col      = given(args, "col");
-  o->pch      = given(args, "pch");
-  o->arrows   = given(args, "arrows");
-  o->links    = given(args, "links");
+  o->groups   = pl_given(args, "groups");
+  o->data     = pl_given(args, "data");
+  o->col      = pl_given(args, "col");
+  o->pch      = pl_given(args, "pch");
+  o->arrows   = pl_given(args, "arrows");
+  o->links    = pl_given(args, "links");
   o->loadings = 10;
   if ((x = mi_node_get(args, "loadings")) != NULL) {
-    if (flag_of(x) >= 0) v = flag_of(x) ? INFINITY : 0;
+    if (pl_flag(x) >= 0) v = pl_flag(x) ? INFINITY : 0;
     else if (!mi_one_number(x, &v) || v < 0) mi_input_error("loadings", NULL, "`loadings` must be a number of at least 0, Inf, TRUE or FALSE.");
     o->loadings = floor(v);
   }
   else o->few = 1;
   o->kind = ov_kind(mi_node_get(args, "ellipses"), mi_node_get(args, "conf_level"), &o->conf_level);
-  o->hulls = flag_arg(args, "hulls", 0);
+  o->hulls = pl_flag_arg(args, "hulls", 0);
   if ((x = mi_node_get(args, "spiders")) != NULL) {
     const char *s = x->type == MI_T_STRING && x->n == 1 ? x->v.s[0] : NULL;
-    if (flag_of(x) >= 0) o->spiders = flag_of(x);
+    if (pl_flag(x) >= 0) o->spiders = pl_flag(x);
     else if (s && *s && strncmp(s, "centroid", strlen(s)) == 0) o->spiders = 1;
     else if (s && *s && strncmp(s, "median", strlen(s)) == 0) o->spiders = 2;
     else mi_input_error("spiders", NULL, "`spiders` must be TRUE, FALSE, \"centroid\" or \"median\".");
   }
   if ((x = mi_node_get(args, "fill")) != NULL) {
-    if (flag_of(x) >= 0) o->fill = 0.25 * flag_of(x);
+    if (pl_flag(x) >= 0) o->fill = 0.25 * pl_flag(x);
     else if (!mi_one_number(x, &o->fill) || o->fill < 0 || o->fill > 1)
       mi_input_error("fill", NULL, "`fill` must be TRUE, FALSE, or an opacity from 0 to 1.");
   }
-  o->legend = legend_arg(mi_node_get(args, "legend"));
-  if (given(args, "numerator") || given(args, "denominator"))
+  o->legend = pl_legend_arg(mi_node_get(args, "legend"));
+  if (pl_given(args, "numerator") || pl_given(args, "denominator"))
     mi_input_error("numerator", NULL, "`numerator` and `denominator` are for `type = \"rank\"`.");
-  o->biplot    = flag_arg(args, "biplot",    1);
-  o->centroids = flag_arg(args, "centroids", 1);
-  o->target    = flag_arg(args, "target",    1);
+  o->biplot    = pl_flag_arg(args, "biplot",    1);
+  o->centroids = pl_flag_arg(args, "centroids", 1);
+  o->target    = pl_flag_arg(args, "target",    1);
   o->axes[0] = 0;
   o->axes[1] = 1;
-  if ((x = mi_node_get(args, "axes")) != NULL && flag_of(x) != 0) {
+  if ((x = mi_node_get(args, "axes")) != NULL && pl_flag(x) != 0) {
     const double *a = mi_is_numeric(x) && x->n == 2 ? mi_doubles(x) : NULL;
     o->axes_ok = a && mi_isfinite(a[0]) && mi_isfinite(a[1]) && a[0] == floor(a[0]) && a[1] == floor(a[1]) && a[0] >= 1 && a[1] >= 1 && a[0] != a[1];
     for (int k = 0; k < 2 && o->axes_ok; k++) o->axes[k] = a[k] < 1e6 ? (int) a[k] - 1 : 1000000;
@@ -153,64 +97,10 @@ static void read_opts (const mi_node *args, opts_t *o) {
 }
 
 
-//======================================================
-// The samples' groups (draw_groups()): categories, with
-// a missing value as the last of them; or numbers.
-//======================================================
-typedef struct {
-  int                n, n_levels;
-  int               *code;        // From 0; NULL: no categories.
-  const char       **levels;      // NULL: the missing ones'.
-  char              *used;        // By level: drawn in some panel.
-  const double      *values;      // Numbers, for a gradient; or NULL.
-  double             lo, hi;      // Their range, in every panel.
-  const char        *title;
-} groups_t;
-
-static void set_used (groups_t *g, const int *rows, int n) {
-  if (g->code) {
-    g->used = (char *) mi_alloc((size_t) g->n_levels + 1, 1);
-    memset(g->used, 0, (size_t) g->n_levels + 1);
-  }
-  g->lo = INFINITY;
-  g->hi = -INFINITY;
-  for (int k = 0; k < n; k++) {
-    int i = rows ? rows[k] : k;
-    if (i < 0) continue;
-    if (g->code) g->used[g->code[i]] = 1;
-    else if (g->values && mi_isfinite(g->values[i])) { g->lo = fmin(g->lo, g->values[i]); g->hi = fmax(g->hi, g->values[i]); }
-  }
-}
-
-static void categories (const mi_node *v, const char *what, groups_t *g) {
-  int missing = 0;
-  g->n    = (int) v->n;
-  g->code = (int *) mi_alloc(v->n + 1, sizeof(int));
-  if (mi_node_inherits(v, "factor")) {   // (It keeps its unused levels, for their colours.)
-    const mi_node *lev = mi_node_attr(v, "levels");
-    g->n_levels = lev ? (int) lev->n : 0;
-    g->levels   = words(g->n_levels + 1);
-    for (int k = 0; k < g->n_levels; k++) g->levels[k] = lev->v.s[k];
-    for (int i = 0; i < g->n; i++) g->code[i] = v->v.i[i] == MI_NA_INT ? -1 : v->v.i[i] - 1;
-  }
-  else {
-    mi_factor_t f;
-    mi_factor_read(v, what, &f);
-    g->n_levels = f.n_levels;
-    g->levels   = words(g->n_levels + 1);
-    for (int k = 0; k < g->n_levels; k++) g->levels[k] = f.levels[k];
-    for (int i = 0; i < g->n; i++) g->code[i] = f.code[i];
-  }
-  int na = g->n_levels;
-  for (int k = 0; k < g->n_levels; k++) if (!g->levels[k]) na = k;
-  for (int i = 0; i < g->n; i++) if (g->code[i] < 0) { g->code[i] = na; missing = 1; }
-  if (missing && na == g->n_levels) g->levels[g->n_levels++] = NULL;
-}
-
 // ctf_subject_groups(): the groups of a ctf() result's subjects, given per
 // sample of its trajectories: each subject's first. NULL when they aren't.
 static const mi_node *subject_groups (const mi_node *x, const char *const *subjects, int n, const opts_t *o) {
-  const mi_node *tr = attr_of(x, "trajectories"), *s = tr ? mi_node_get(tr, "sample") : NULL, *u = tr ? mi_node_get(tr, "subject") : NULL;
+  const mi_node *tr = pl_attr(x, "trajectories"), *s = tr ? mi_node_get(tr, "sample") : NULL, *u = tr ? mi_node_get(tr, "subject") : NULL;
   if (!s || !u || !o->groups || !subjects) return NULL;
   const char    **samples = mi_labels(s), **of = mi_labels(u);
   int             m = (int) s->n, *at, *first = (int *) mi_alloc((size_t) n + 1, sizeof(int));
@@ -230,138 +120,16 @@ static const mi_node *subject_groups (const mi_node *x, const char *const *subje
     }
   }
   (void) mi_match_names(subjects, n, of, m, &first);
-  return mi_take(v, first, n);
-}
-
-// `kept`, or NULL: the n samples among those that `labels` and `groups` are of.
-static int read_groups (const mi_node *stored, const char *const *labels, int n, const opts_t *o, groups_t *g, mi_formula_err_t *err) {
-  const mi_node *v = o->groups;
-  memset(g, 0, sizeof(*g));
-  if (!v) {
-    if (!stored) return 0;
-    v = stored;
-  }
-  else {
-    mi_data_t d = { NULL, 0, NULL };
-    int      *rows = NULL, bad;
-    if (o->data) {
-      if (!mi_node_inherits(o->data, "data.frame") && !mi_node_attr(o->data, "dim")) return mi_formula_fail(err, MI_F_DATA, "data", "`data` must be a data.frame.");
-      if ((bad = mi_data_read(o->data, &d, err)) != 0) return bad;
-      if ((bad = mi_match_rows(labels, n, d.rows, d.n, "`x`", "`data`", "row", &rows, err)) != 0) return bad;
-      if (v->type == MI_T_STRING && v->n == 1 && v->v.s[0] && mi_node_get(d.node, v->v.s[0])) g->title = v->v.s[0];
-    }
-    if ((bad = mi_per_sample(v, "groups", &d, rows, labels, n, "`x`", &v, err)) != 0) return bad;
-  }
-  if (mi_is_numeric(v) && !mi_node_attr(v, "class")) { g->n = (int) v->n; g->values = mi_doubles(v); }
-  else categories(v, "groups", g);
-  return 0;
-}
-
-
-//======================================================
-// Colours and symbols of the points, and of the legend
-// (ord_plot_look()).
-//======================================================
-typedef struct {
-  const char **color;             // One per sample,
-  int         *shape;             // likewise.
-  const char **pal;               // By level; NULL without categories.
-  int          n_legend;
-  const char **legend, **legend_color;
-  int         *legend_shape;
-  int          one_color;         // The user gave one, without groups.
-} look_t;
-
-static int shape_at (const mi_node *pch, size_t k, int dflt) {
-  if (!pch || !pch->n) return dflt;
-  k %= pch->n;
-  if (pch->type == MI_T_STRING) return pch->v.s[k] && *pch->v.s[k] ? fig_code(pch->v.s[k]) : MI_NA_INT;
-  double v = mi_doubles(pch) ? mi_doubles(pch)[k] : NAN;
-  return v > -1 && v < 0x110000 ? (int) v : MI_NA_INT;
-}
-
-static const char *color_at (const mi_node *col, size_t k) {
-  const char *s = col->type == MI_T_STRING ? col->v.s[k % col->n] : NULL, *c = fig_color(s);
-  if (s && !c) mi_input_error("col", NULL, "`col` must be colours: \"%s\" is none.", s);
-  return c;
-}
-
-static void read_look (const groups_t *g, int n, const opts_t *o, const fig_dev_t *d, look_t *l) {
-  memset(l, 0, sizeof(*l));
-  const mi_node *col = o->col && o->col->n ? o->col : NULL, *pch = o->pch && o->pch->n ? o->pch : NULL;
-  l->color = words(n);
-  l->shape = (int *) mi_alloc((size_t) n + 1, sizeof(int));
-  int plain = !g->code && !g->values;
-  for (int i = 0; i < n; i++) l->shape[i] = shape_at(pch, (size_t) i, plain ? 1 : 16);
-
-  if (plain) {
-    for (int i = 0; i < n; i++) l->color[i] = col ? color_at(col, (size_t) i) : d->fg;
-    l->one_color = col && col->n == 1;
-    return;
-  }
-
-  // A gradient in 100 steps; its legend has a few round values in the range.
-  if (g->values) {
-    const char **ramp;
-    static const char *const VIRIDIS = "viridis";
-    if (!(g->hi >= g->lo)) { for (int i = 0; i < n; i++) l->color[i] = FIG_MUTED; return; }
-    ramp = !col ? fig_gradient(&VIRIDIS, 1, 100) : col->type == MI_T_STRING ? fig_gradient(col->v.s, (int) col->n, 100) : NULL;
-    if (!ramp) mi_input_error("col", NULL, "`col` must be the name of a gradient (list_gradients(): \"ylorrd\", \"ylgnbu\", \"blues\", \"viridis\", "
-                              "\"acton\", \"bamako\", ...), with \"-\" before it to reverse it, or colours.");
-    double wide = g->hi - g->lo;
-    #define RAMP(v) ramp[(int) rint(99 * (wide > 0 ? ((v) - g->lo) / wide : 0.5))]
-    for (int i = 0; i < n; i++) l->color[i] = mi_isfinite(g->values[i]) ? RAMP(g->values[i]) : FIG_MUTED;
-    double ends[2] = { g->lo, g->hi }, *at = ends;
-    int    m = 1;
-    if (wide > 0) {
-      int k, lo = 0;
-      at = fig_pretty(g->lo, g->hi, 4, &k);
-      while (lo < k && at[lo] < g->lo) lo++;
-      while (k > lo && at[k - 1] > g->hi) k--;
-      at += lo;
-      m   = k - lo;
-      if (m < 2) { at = ends; m = 2; }
-    }
-    l->n_legend     = m;
-    l->legend       = fig_format(at, m);
-    l->legend_color = words(m);
-    l->legend_shape = (int *) mi_alloc((size_t) m, sizeof(int));
-    for (int k = 0; k < m; k++) { l->legend_color[k] = RAMP(at[k]); l->legend_shape[k] = shape_at(pch, 0, 16); }
-    #undef RAMP
-    return;
-  }
-
-  int k = g->n_levels, by_name = 0, *at = NULL, each = pch && (int) pch->n == k;
-  const mi_node *nms = col ? mi_node_attr(col, "names") : NULL;
-  if (nms && nms->type == MI_T_STRING) {
-    by_name = 1;
-    (void) mi_match_names(g->levels, k, nms->v.s, (int) nms->n, &at);
-    for (int j = 0; j < k; j++) if (g->levels[j] && at[j] < 0) by_name = 0;
-  }
-  l->pal = col ? words(k) : fig_palette(k);
-  for (int j = 0; j < k; j++) {
-    if (col) l->pal[j] = by_name ? (at[j] < 0 ? NULL : color_at(col, (size_t) at[j])) : color_at(col, (size_t) j);
-    if (!l->pal[j]) l->pal[j] = FIG_MUTED;
-  }
-  for (int i = 0; i < n; i++) {
-    l->color[i] = l->pal[g->code[i]];
-    if (each) l->shape[i] = shape_at(pch, (size_t) g->code[i], 16);
-  }
-  l->legend       = words(k);
-  l->legend_color = words(k);
-  l->legend_shape = (int *) mi_alloc((size_t) k + 1, sizeof(int));
-  for (int j = 0; j < k; j++) if (g->used[j]) {
-    l->legend[l->n_legend]         = g->levels[j] ? g->levels[j] : "NA";
-    l->legend_color[l->n_legend]   = l->pal[j];
-    l->legend_shape[l->n_legend++] = shape_at(pch, each ? (size_t) j : 0, 16);
-  }
+  mi_node *out = mi_take(v, first, n);
+  if (mi_node_attr(out, "names")) mi_set(out, "names", mi_strings(subjects, n));   // (Not of the samples.)
+  return out;
 }
 
 
 //======================================================
 // The texts: of the method, its fit and its settings.
 //======================================================
-static const char *method_title (const char *id) {   // ord_method_name()
+const char *pl_ord_method (const char *id) {   // ord_method_name()
   static const char *const MORE[][2] = {
     { "procrustes", "Procrustes Rotation" }, { "coinertia", "Co-inertia Analysis" },
     { "rpca_joint", "Joint Robust Aitchison PCA" }, { "ctf", "Compositional Tensor Factorization" } };
@@ -373,10 +141,10 @@ static const char *method_title (const char *id) {   // ord_method_name()
 }
 
 static const char **axis_labels (const mi_node *x, int k) {   // ord_axis_labels()
-  const mi_node *dn = mi_node_attr(x, "dimnames"), *prop = attr_of(x, "prop");
+  const mi_node *dn = mi_node_attr(x, "dimnames"), *prop = pl_attr(x, "prop");
   const mi_node *cols = dn && dn->type == MI_T_LIST && dn->n == 2 && dn->v.list[1]->type == MI_T_STRING ? dn->v.list[1] : NULL;
   const double  *p = prop && (int) prop->n == k ? mi_doubles(prop) : NULL;
-  const char   **out = words(k);
+  const char   **out = pl_words(k);
   for (int j = 0; j < k; j++) {
     out[j] = cols ? cols->v.s[j] : mi_text("Axis %d", j + 1);
     if (p && !mi_isnan(p[j])) out[j] = mi_text("%s (%.1f%%)", out[j], 100 * p[j]);
@@ -384,61 +152,54 @@ static const char **axis_labels (const mi_node *x, int k) {   // ord_axis_labels
   return out;
 }
 
-static int is_method (const char *m, const char *among) {
-  size_t n = m ? strlen(m) : 0;
-  for (const char *s = among; n && (s = strstr(s, m)) != NULL; s += n)
-    if ((s == among || s[-1] == ' ') && (s[n] == ' ' || !s[n])) return 1;
-  return 0;
-}
-
 static const char *subtitle_of (const mi_node *x) {   // ord_subtitle()
-  const char *m = text_attr(x, "method");
-  if (is_method(m, "mds phate nmds")) return mi_text("Stress = %s", fig_num(number_attr(x, "stress")));
-  if (is_method(m, "tsne"))           return mi_text("KL divergence = %s", fig_num(number_attr(x, "kl_divergence")));
-  if (is_method(m, "dbrda capscale rda cca"))
-    return attr_of(x, "constrained_eig") && attr_of(x, "constrained_eig")->n
-      ? mi_text("R-squared = %s, adj. R-squared = %s", fig_num(number_attr(x, "r_squared")), fig_num(number_attr(x, "adj_r_squared"))) : NULL;
-  if (is_method(m, "dca")) {
-    const mi_node *len = attr_of(x, "axis_lengths");
+  const char *m = pl_text(x, "method");
+  if (pl_among(m, "mds phate nmds")) return mi_text("Stress = %s", fig_num(pl_number(x, "stress")));
+  if (pl_among(m, "tsne"))           return mi_text("KL divergence = %s", fig_num(pl_number(x, "kl_divergence")));
+  if (pl_among(m, "dbrda capscale rda cca"))
+    return pl_attr(x, "constrained_eig") && pl_attr(x, "constrained_eig")->n
+      ? mi_text("R-squared = %s, adj. R-squared = %s", fig_num(pl_number(x, "r_squared")), fig_num(pl_number(x, "adj_r_squared"))) : NULL;
+  if (pl_among(m, "dca")) {
+    const mi_node *len = pl_attr(x, "axis_lengths");
     const double  *v   = len ? mi_doubles(len) : NULL;
     const char    *all = "";
     for (size_t k = 0; v && k < len->n; k++) all = mi_text("%s%s%.2f", all, k ? ", " : "", v[k]);
     return mi_text("Gradient lengths = %s SD", all);
   }
-  if (is_method(m, "oplsda")) return mi_text("R2X = %s, R2Y = %s", fig_num(number_attr(x, "r2x")), fig_num(number_attr(x, "r2y")));
-  if (is_method(m, "procrustes"))
-    return mi_text("Procrustes sum of squares = %s%s", fig_num(number_attr(x, "ss")), true_attr(x, "symmetric") ? " (symmetric)" : "");
-  if (is_method(m, "coinertia") && attr_of(x, "rv")) return mi_text("RV = %s", fig_num(number_attr(x, "rv")));
+  if (pl_among(m, "oplsda")) return mi_text("R2X = %s, R2Y = %s", fig_num(pl_number(x, "r2x")), fig_num(pl_number(x, "r2y")));
+  if (pl_among(m, "procrustes"))
+    return mi_text("Procrustes sum of squares = %s%s", fig_num(pl_number(x, "ss")), pl_true(x, "symmetric") ? " (symmetric)" : "");
+  if (pl_among(m, "coinertia") && pl_attr(x, "rv")) return mi_text("RV = %s", fig_num(pl_number(x, "rv")));
   return NULL;
 }
 
-static const char *caption_of (const mi_node *x) {   // ord_caption()
-  const char *m = text_attr(x, "method");
-  int nn = attr_of(x, "n_neighbors") ? (int) number_attr(x, "n_neighbors") : -1;
+static const char *caption_of (const mi_node *x, int target) {   // ord_caption()
+  const char *m = pl_text(x, "method");
+  int nn = pl_attr(x, "n_neighbors") ? (int) pl_number(x, "n_neighbors") : -1;
   const char *near = nn < 0 ? NULL : mi_text("%d nearest neighbours", nn);
-  if (is_method(m, "pcoa")) {
-    const char *c = text_attr(x, "correction");
+  if (pl_among(m, "pcoa")) {
+    const char *c = pl_text(x, "correction");
     if (!c || strcmp(c, "none") == 0) return NULL;
-    return mi_text("%c%s correction, constant %s", c[0] >= 'a' && c[0] <= 'z' ? c[0] - 32 : c[0], c + 1, fig_num(number_attr(x, "constant")));
+    return mi_text("%c%s correction, constant %s", c[0] >= 'a' && c[0] <= 'z' ? c[0] - 32 : c[0], c + 1, fig_num(pl_number(x, "constant")));
   }
-  if (is_method(m, "dca") && attr_of(x, "downweights")) return "Rare features downweighted";
-  if (is_method(m, "coinertia")) {
-    if (attr_of(x, "target")) return "Arrows: from each sample's place in the first table to its place in the second, at unit variance";
-    return true_attr(x, "unit_variance") ? "Each sample's place in the first table, at unit variance" : NULL;
+  if (pl_among(m, "dca") && pl_attr(x, "downweights")) return "Rare features downweighted";
+  if (pl_among(m, "coinertia")) {
+    if (target && pl_attr(x, "target")) return "Arrows: from each sample's place in the first table to its place in the second, at unit variance";
+    return pl_true(x, "unit_variance") ? "Each sample's place in the first table, at unit variance" : NULL;
   }
-  if (is_method(m, "isomap")) {
-    double r = number_attr(x, "radius");
+  if (pl_among(m, "isomap")) {
+    double r = pl_number(x, "radius");
     return mi_isnan(r) ? near : mi_text("Neighbours within a radius of %s", fig_num(r));
   }
-  if (is_method(m, "tsne largevis") && attr_of(x, "perplexity")) {
-    const char *p = fig_num(number_attr(x, "perplexity"));
-    return is_method(m, "tsne") ? mi_text("Perplexity = %s", p) : mi_text("Perplexity = %s, %s", p, near ? near : "");
+  if (pl_among(m, "tsne largevis") && pl_attr(x, "perplexity")) {
+    const char *p = fig_num(pl_number(x, "perplexity"));
+    return pl_among(m, "tsne") ? mi_text("Perplexity = %s", p) : mi_text("Perplexity = %s, %s", p, near ? near : "");
   }
-  if (is_method(m, "umap")) return near;
-  if (is_method(m, "pacmap") && near)
-    return mi_text("%s, %d mid-near and %d further pairs", near, (int) number_attr(x, "n_mid_near"), (int) number_attr(x, "n_further"));
-  if (is_method(m, "phate") && near)
-    return mi_text("%s, decay %s, %d diffusion steps", near, fig_num(number_attr(x, "decay")), (int) number_attr(x, "t"));
+  if (pl_among(m, "umap")) return near;
+  if (pl_among(m, "pacmap") && near)
+    return mi_text("%s, %d mid-near and %d further pairs", near, (int) pl_number(x, "n_mid_near"), (int) pl_number(x, "n_further"));
+  if (pl_among(m, "phate") && near)
+    return mi_text("%s, decay %s, %d diffusion steps", near, fig_num(pl_number(x, "decay")), (int) pl_number(x, "t"));
   return NULL;
 }
 
@@ -456,26 +217,10 @@ static void overlay_notes (const opts_t *o, int weighted, const char *word, cons
   out[3] = weighted ? "weighted by sample totals" : NULL;
 }
 
-// term_label(): a term as R names it, for a plot: "`Body Site`gut" is "Body
-// Site = gut".
-static const char *term_text (const char *s) {
-  mi_text_t t = { NULL, 0, 0 };
-  for (size_t k = 0; s && s[k]; k++) {
-    const char *end = s[k] == '`' && (k == 0 || s[k - 1] == ':') ? strchr(s + k + 1, '`') : NULL;
-    if (end && end > s + k + 1 && end[1] && end[1] != '`' && end[1] != ':') {
-      mi_text_add(&t, s + k + 1, (size_t) (end - (s + k + 1)));
-      mi_text_adds(&t, " = ");
-      k = (size_t) (end - s);
-    }
-    else if (s[k] != '`') mi_text_add(&t, s + k, 1);
-  }
-  return mi_text_end(&t);
-}
-
 // ord_formula_vars(): the variables of the formula that a constrained
 // ordination was fit with, from its history.
 static void formula_vars (const mi_node *x, mi_names_t *vars) {
-  const mi_node *info = attr_of(x, ".mieco"), *steps = info ? mi_node_get(info, "history") : NULL;
+  const mi_node *info = pl_attr(x, ".mieco"), *steps = info ? mi_node_get(info, "history") : NULL;
   for (size_t k = steps && steps->type == MI_T_LIST ? steps->n : 0; k-- > 0; ) {
     const mi_node *args = mi_node_get(steps->v.list[k], "args"), *f = args ? mi_node_get(args, "formula") : NULL;
     if (!f || f->n != 1 || (f->type != MI_T_STRING && f->type != MI_T_FORMULA) || !f->v.s[0]) continue;
@@ -492,14 +237,14 @@ static void formula_vars (const mi_node *x, mi_names_t *vars) {
 
 // ord_centroid_labels(): the centroids of the plotted groups have the group's
 // name and colour; others are "variable = level".
-static void centroid_labels (const mi_node *x, const matrix_t *cen, const groups_t *g, const look_t *l, const char **lab, const char **color) {
+static void centroid_labels (const mi_node *x, const pl_matrix_t *cen, const pl_groups_t *g, const pl_look_t *l, const char **lab, const char **color) {
   int   n = cen->n, any = 0, *at = NULL;
   char *done = (char *) mi_alloc((size_t) n + 1, 1);
   memset(done, 0, (size_t) n + 1);
   for (int i = 0; i < n; i++) { lab[i] = cen->rows ? cen->rows[i] : mi_text("%d", i + 1); color[i] = FIG_HIGHLIGHT; }
   for (int how = 0; how < 3 && g->code && !any; how++) {
     if (how && !g->title) break;
-    const char **lev = words(g->n_levels);
+    const char **lev = pl_words(g->n_levels);
     for (int k = 0; k < g->n_levels; k++)
       lev[k] = !how || !g->levels[k] ? g->levels[k] : mi_text(how == 1 ? "%s%s" : "`%s`%s", g->title, g->levels[k]);
     any = mi_match_names(lab, n, lev, g->n_levels, &at) < n;
@@ -516,7 +261,7 @@ static void centroid_labels (const mi_node *x, const matrix_t *cen, const groups
     }
     if (best >= 0) lab[i] = mi_text("%s = %s", vars.s[best], lab[i] + strlen(vars.s[best]));
   }
-  for (int i = 0; i < n; i++) lab[i] = term_text(lab[i]);
+  for (int i = 0; i < n; i++) lab[i] = pl_term(lab[i]);
 }
 
 
@@ -539,9 +284,9 @@ typedef struct {
   const char  *sub, *caption;
 } biplot_t;
 
-// plot_arrow_ext() and plot_arrow_mul(): the factor that scales arrows to 0.8 of
+// plot_arrow_ext() and plot_pl_arrow_mul(): the factor that scales arrows to 0.8 of
 // the samples' extents, below and above the origin on each axis.
-static void extents (const double *p, int n, double ext[4]) {
+void pl_extents (const double *p, int n, double ext[4]) {
   memset(ext, 0, 4 * sizeof(double));
   for (int j = 0; j < 2; j++) for (int i = 0; i < n; i++) {
     double v = p[i + j * n];
@@ -554,7 +299,7 @@ static void extents (const double *p, int n, double ext[4]) {
     ext[2 * j + 1] = fmax(ext[2 * j + 1], least);
   }
 }
-static double arrow_mul (const double *a, int n, const double ext[4]) {
+double pl_arrow_mul (const double *a, int n, const double ext[4]) {
   double top[4] = { 0, 0, 0, 0 }, m = INFINITY;
   for (int j = 0; j < 2; j++) for (int i = 0; i < n; i++) {
     top[2 * j]     = fmax(top[2 * j], -a[i + j * n]);
@@ -573,10 +318,10 @@ static double round_mult (double m) {
 }
 
 // ord_plot_arrows(): the features of ord_biplot(), or of any matrix of numbers.
-static void read_arrows (const mi_node *a, const mi_node *x, const int axes[2], matrix_t *out, double **at) {
+static void read_arrows (const mi_node *a, const mi_node *x, const int axes[2], pl_matrix_t *out, double **at) {
   const mi_node *m = mi_node_inherits(a, "data.frame") ? mi_df_matrix(a) : a;
-  matrix_t       in;
-  if (!m || !matrix_of(m, &in) || in.n == 0)
+  pl_matrix_t       in;
+  if (!m || !pl_matrix(m, &in) || in.n == 0)
     mi_input_error("arrows", NULL, "`arrows` must be the result of ord_biplot() for this ordination: a numeric matrix of features by axes.");
   const mi_node *dn = mi_node_attr(m, "dimnames"), *own = mi_node_attr(x, "dimnames");
   const mi_node *cn = dn && dn->type == MI_T_LIST && dn->n == 2 && dn->v.list[1]->type == MI_T_STRING ? dn->v.list[1] : NULL;
@@ -591,8 +336,8 @@ static void read_arrows (const mi_node *a, const mi_node *x, const int axes[2], 
   else if (in.p <= (axes[0] > axes[1] ? axes[0] : axes[1]))
     mi_input_error("arrows", NULL, "`arrows` must have a column for each axis of the ordination.");
   // Those with a place.
-  const char **rows = words(in.n);
-  double      *v = doubles(2 * (size_t) in.n);
+  const char **rows = pl_words(in.n);
+  double      *v = pl_doubles(2 * (size_t) in.n);
   int          n = 0;
   for (int i = 0; i < in.n; i++) {
     double p = in.x[i + (size_t) col[0] * in.n], q = in.x[i + (size_t) col[1] * in.n];
@@ -634,7 +379,7 @@ static int *link_pairs (const mi_node *links, const char *const *names, int p, i
   const double  *num  = text ? NULL : mi_is_numeric(x) ? mi_doubles(x) : NULL;
   if (bad || (!text && !num) || mi_any_missing(x))
     mi_input_error("links", NULL, "`links` must be a vector of at least two features (names or positions in the loadings), or a two-column matrix of pairs of them.");
-  const char **said = mi_labels(x), **not = words(m);
+  const char **said = mi_labels(x), **not = pl_words(m);
   int         *at, n_not = 0;
   if (text) (void) mi_match_names(said, m, names, p, &at);
   else {
@@ -670,8 +415,8 @@ static int *link_pairs (const mi_node *links, const char *const *names, int p, i
 
 // The warnings of what the links' lengths mean (ord_links_norm_msg()).
 static void link_warnings (const mi_node *x, const char *method, double plane) {
-  const char *norm = text_attr(x, "norm");
-  int         scaled = true_attr(x, "scale");
+  const char *norm = pl_text(x, "norm");
+  int         scaled = pl_true(x, "scale");
   if (strcmp(method, "pca") == 0 && !(norm && strcmp(norm, "clr") == 0 && !scaled)) {
     if (!norm) mi_warning("links of this pca() result may not show standard deviations of log ratios.");
     else {
@@ -687,8 +432,8 @@ static void link_warnings (const mi_node *x, const char *method, double plane) {
 
 static void read_biplot (const mi_node *x, const double *z, int n, const int axes[2], const opts_t *o, const mi_node *arrows, int ascii, biplot_t *b) {
 
-  const char *method = text_attr(x, "method");
-  int         s = o->scaling, was = s, pca = is_method(method, "pca rpca rpca_phylo"), veg = is_method(method, "rda cca ca");
+  const char *method = pl_text(x, "method");
+  int         s = o->scaling, was = s, pca = pl_among(method, "pca rpca rpca_phylo"), veg = pl_among(method, "rda cca ca");
   const char *fn = method ? mi_text("%s()", method) : "this one";
   memset(b, 0, sizeof(*b));
 
@@ -704,7 +449,7 @@ static void read_biplot (const mi_node *x, const double *z, int n, const int axe
   // What the result holds is vegan's scaling 2, or else a form biplot.
   if (!was) s = veg ? SC_COVARIANCE : SC_FORM;
 
-  const mi_node *e = attr_of(x, "eig"), *pr = attr_of(x, "prop");
+  const mi_node *e = pl_attr(x, "eig"), *pr = pl_attr(x, "prop");
   int            top = axes[0] > axes[1] ? axes[0] : axes[1];
   double         eig[2] = { NAN, NAN }, plane = NAN, *mul = b->row_mul, cmul[2] = { 1, 1 };
   for (int j = 0; j < 2; j++) if (e && (size_t) top < e->n) eig[j] = mi_doubles(e)[axes[j]];
@@ -712,21 +457,21 @@ static void read_biplot (const mi_node *x, const double *z, int n, const int axe
   mul[0] = mul[1] = 1;
   for (int j = 0; j < 2; j++) {
     if (veg) {
-      double f = sqrt(strcmp(method, "rda") == 0 ? eig[j] / number_attr(x, "trace") : eig[j]);
+      double f = sqrt(strcmp(method, "rda") == 0 ? eig[j] / pl_number(x, "trace") : eig[j]);
       mul[j]  = s == SC_FORM ? f : s == SC_COVARIANCE ? 1 : sqrt(f);
       cmul[j] = 1 / mul[j];
     }
     else if (pca && s == SC_COVARIANCE) { mul[j] = 1 / sqrt(eig[j]); cmul[j] = sqrt(eig[j]); }
   }
-  b->rows = doubles(2 * (size_t) n);
+  b->rows = pl_doubles(2 * (size_t) n);
   for (int j = 0; j < 2; j++) for (int i = 0; i < n; i++) b->rows[i + j * n] = z[i + (size_t) axes[j] * n] * mul[j];
-  b->style = arrows ? ST_ARROWS : (veg && strcmp(method, "rda") != 0) || is_method(method, "dca") ? ST_POINTS : pca && s != SC_FORM ? ST_RAYS : ST_ARROWS;
+  b->style = arrows ? ST_ARROWS : (veg && strcmp(method, "rda") != 0) || pl_among(method, "dca") ? ST_POINTS : pca && s != SC_FORM ? ST_RAYS : ST_ARROWS;
 
   // The features: those furthest from the origin (or contributing most to the
   // plane), and those that `links` names.
-  matrix_t load;
+  pl_matrix_t load;
   double  *given_at;
-  int      col[2] = { axes[0], axes[1] }, has = matrix_of(attr_of(x, "loadings"), &load) && load.n && load.p > top;
+  int      col[2] = { axes[0], axes[1] }, has = pl_matrix(pl_attr(x, "loadings"), &load) && load.n && load.p > top;
   if (arrows) {
     if (s == SC_CONTRIBUTION)
       mi_input_error("scaling", NULL, "`scaling = 'contribution'` draws the loadings' contributions, which `arrows` replace: use 'form' or 'covariance'.");
@@ -739,8 +484,8 @@ static void read_biplot (const mi_node *x, const double *z, int n, const int axe
   double mult = 1;
   if (has) {
     int           p = load.n, n_sel = 0, *order = (int *) mi_alloc(4 * (size_t) p + 4, sizeof(int)), *place = order + 2 * p, n_pairs = 0;
-    const char  **names = words(p);
-    double       *v = doubles(3 * (size_t) p), *score = v + 2 * (size_t) p;
+    const char  **names = pl_words(p);
+    double       *v = pl_doubles(3 * (size_t) p), *score = v + 2 * (size_t) p;
     const int    *pairs;
     for (int i = 0; i < p; i++) names[i] = load.rows ? load.rows[i] : mi_text("%d", i + 1);
     pairs = o->links ? link_pairs(o->links, names, p, &n_pairs) : NULL;
@@ -763,9 +508,9 @@ static void read_biplot (const mi_node *x, const double *z, int n, const int axe
     }
     b->n_cols = n_sel;
     b->place  = place;
-    b->cols   = doubles(2 * (size_t) n_sel);
-    b->names  = words(n_sel);
-    b->color  = words(n_sel);
+    b->cols   = pl_doubles(2 * (size_t) n_sel);
+    b->names  = pl_words(n_sel);
+    b->color  = pl_words(n_sel);
     b->label  = (char *) mi_alloc((size_t) n_sel + 1, 1);
     for (int k = 0; k < n_sel; k++) {
       b->cols[k]         = v[place[k]];
@@ -782,8 +527,8 @@ static void read_biplot (const mi_node *x, const double *z, int n, const int axe
     }
     if (n_sel && (b->style == ST_ARROWS || s == SC_CONTRIBUTION)) {
       double ext[4];
-      extents(b->rows, n, ext);
-      mult = arrow_mul(b->cols, n_sel, ext);
+      pl_extents(b->rows, n, ext);
+      mult = pl_arrow_mul(b->cols, n_sel, ext);
       if (s == SC_CONTRIBUTION) mult = round_mult(mult);
       for (int k = 0; k < 2 * n_sel; k++) b->cols[k] *= mult;
     }
@@ -823,7 +568,7 @@ typedef struct {
   double      center[2];
 } group_t;
 
-static group_t *read_overlays (const double *z, int n, int p, const groups_t *g, const look_t *l, const opts_t *o, const double *w, const fig_dev_t *d, int *n_out) {
+static group_t *read_overlays (const double *z, int n, int p, const pl_groups_t *g, const pl_look_t *l, const opts_t *o, const double *w, const fig_dev_t *d, int *n_out) {
   *n_out = 0;
   if (o->kind == OV_NONE && !o->hulls && !o->spiders) return NULL;
   if (g->values) {
@@ -838,7 +583,7 @@ static group_t *read_overlays (const double *z, int n, int p, const groups_t *g,
   }
   int          sets = g->code ? g->n_levels : 1, m = 0, n_none = 0;
   group_t     *out  = (group_t *) mi_alloc((size_t) sets, sizeof(group_t));
-  const char **none = words(sets);
+  const char **none = pl_words(sets);
   for (int s = 0; s < sets; s++) {
     if (g->code && !g->levels[s]) continue;   // (The missing ones are no group.)
     group_t *q = &out[m];
@@ -850,7 +595,7 @@ static group_t *read_overlays (const double *z, int n, int p, const groups_t *g,
     q->level = s;
     q->name  = g->code ? g->levels[s] : "all";
     q->color = g->code ? l->pal[s] : l->one_color ? l->color[0] : d->fg;
-    double *zi = doubles((size_t) q->n * (size_t) p), *wi = w ? doubles((size_t) q->n) : NULL;
+    double *zi = pl_doubles((size_t) q->n * (size_t) p), *wi = w ? pl_doubles((size_t) q->n) : NULL;
     for (int k = 0; k < q->n; k++) {
       for (int j = 0; j < p; j++) zi[k + j * q->n] = z[q->rows[k] + j * n];
       if (w) wi[k] = w[q->rows[k]];
@@ -860,7 +605,7 @@ static group_t *read_overlays (const double *z, int n, int p, const groups_t *g,
       if (!q->has_region) none[n_none++] = q->name;
     }
     if (o->hulls && p == 1 && q->n > 1) {
-      q->hull   = doubles(2);
+      q->hull   = pl_doubles(2);
       q->n_hull = 2;
       q->hull[0] = q->hull[1] = zi[0];
       for (int k = 1; k < q->n; k++) { q->hull[0] = fmin(q->hull[0], zi[k]); q->hull[1] = fmax(q->hull[1], zi[k]); }
@@ -868,7 +613,7 @@ static group_t *read_overlays (const double *z, int n, int p, const groups_t *g,
     else if (o->hulls && p == 2) {
       int *at = (int *) mi_alloc((size_t) q->n + 2, sizeof(int));
       q->n_hull = ov_hull(zi, q->n, at);
-      q->hull   = doubles(2 * (size_t) q->n_hull);
+      q->hull   = pl_doubles(2 * (size_t) q->n_hull);
       for (int k = 0; k < q->n_hull; k++) { q->hull[k] = zi[at[k]]; q->hull[q->n_hull + k] = zi[q->n + at[k]]; }
     }
     if (o->spiders) q->has_center = ov_center(zi, q->n, p, o->spiders == 2, wi, q->center);
@@ -891,15 +636,15 @@ typedef struct {
   const double  *z;
   const opts_t  *o;
   int            axes[2];
-  groups_t       g;
-  look_t         l;
+  pl_groups_t       g;
+  pl_look_t         l;
   const mi_node *cex, *lwd, *bg;
   const char    *main, *sub, *caption;
   int            shows_p, own_sub;   // own_sub: a test's, as it is.
   const char   **labels;          // Of the axes.
   double        *strip;           // One axis: each sample's strip, from 1.
   biplot_t       b;
-  matrix_t       cen, con, tgt;   // Centroids, constraints and targets, on the axes.
+  pl_matrix_t       cen, con, tgt;   // Centroids, constraints and targets, on the axes.
   const char   **cen_labels, **cen_color;
   const char   **dash;            // Of the features' arrows, or NULL.
   int            n_groups;
@@ -907,10 +652,10 @@ typedef struct {
 } plan_t;
 
 // A matrix's two columns, times `mul` (or NULL).
-static int on_axes (const mi_node *a, const int axes[2], const double *mul, matrix_t *out) {
-  matrix_t m;
-  if (!matrix_of(a, &m) || !m.n || m.p <= axes[0] || m.p <= axes[1]) { memset(out, 0, sizeof(*out)); return 0; }
-  double *v = doubles(2 * (size_t) m.n);
+static int on_axes (const mi_node *a, const int axes[2], const double *mul, pl_matrix_t *out) {
+  pl_matrix_t m;
+  if (!pl_matrix(a, &m) || !m.n || m.p <= axes[0] || m.p <= axes[1]) { memset(out, 0, sizeof(*out)); return 0; }
+  double *v = pl_doubles(2 * (size_t) m.n);
   for (int j = 0; j < 2; j++) for (int i = 0; i < m.n; i++) v[i + j * m.n] = m.x[i + (size_t) axes[j] * m.n] * (mul ? mul[j] : 1);
   *out   = m;
   out->p = 2;
@@ -920,9 +665,9 @@ static int on_axes (const mi_node *a, const int axes[2], const double *mul, matr
 
 // ord_plot_biplot(): the constraints' arrows without those of factor levels
 // whose centroids are drawn (vegan names both alike).
-static void drop_levels (matrix_t *con, const matrix_t *cen) {
-  double      *v = doubles(2 * (size_t) con->n);
-  const char **rows = words(con->n);
+static void drop_levels (pl_matrix_t *con, const pl_matrix_t *cen) {
+  double      *v = pl_doubles(2 * (size_t) con->n);
+  const char **rows = pl_words(con->n);
   int          n = 0, *keep = (int *) mi_alloc((size_t) con->n + 1, sizeof(int));
   for (int i = 0; i < con->n; i++) {
     const char *nm = con->rows ? con->rows[i] : mi_text("%d", i + 1);
@@ -931,7 +676,7 @@ static void drop_levels (matrix_t *con, const matrix_t *cen) {
     mi_text_end(&bare);
     int drop = 0;
     for (int j = 0; j < cen->n && cen->rows; j++) drop |= strcmp(cen->rows[j], nm) == 0 || strcmp(cen->rows[j], bare.s) == 0;
-    if (!drop) { keep[n] = i; rows[n++] = term_text(nm); }
+    if (!drop) { keep[n] = i; rows[n++] = pl_term(nm); }
   }
   for (int k = 0; k < n; k++) { v[k] = con->x[keep[k]]; v[n + k] = con->x[con->n + keep[k]]; }
   con->n    = n;
@@ -943,12 +688,12 @@ static void drop_levels (matrix_t *con, const matrix_t *cen) {
 // names them.
 static const char *table_dashes (const mi_node *x, plan_t *p) {
   static const char *const DASH[] = { "solid", "dashed", "dotted", "dotdash", "longdash", "twodash" };
-  const mi_node *load = attr_of(x, "loadings"), *tab = load ? attr_of(load, "table") : NULL, *lev = tab ? mi_node_attr(tab, "levels") : NULL;
-  matrix_t       m;
-  if (!lev || lev->n < 2 || tab->type != MI_T_INTEGER || !matrix_of(load, &m) || tab->n != (size_t) m.n) return NULL;
+  const mi_node *load = pl_attr(x, "loadings"), *tab = load ? pl_attr(load, "table") : NULL, *lev = tab ? mi_node_attr(tab, "levels") : NULL;
+  pl_matrix_t       m;
+  if (!lev || lev->n < 2 || tab->type != MI_T_INTEGER || !pl_matrix(load, &m) || tab->n != (size_t) m.n) return NULL;
   char *seen = (char *) mi_alloc(lev->n, 1);
   memset(seen, 0, lev->n);
-  p->dash = words(p->b.n_cols);
+  p->dash = pl_words(p->b.n_cols);
   for (int k = 0; k < p->b.n_cols; k++) {
     int t = tab->v.i[p->b.place[k]] - 1;
     p->dash[k] = DASH[t % 6];
@@ -963,8 +708,8 @@ static const char *table_dashes (const mi_node *x, plan_t *p) {
 static void make_plan (const mi_node *x, const opts_t *o, const mi_node *arrows, const fig_dev_t *d, plan_t *p) {
 
   // The test samples of rpca_joint(): triangles, unless `pch` says otherwise.
-  const mi_node *test = attr_of(x, "test");
-  const char    *notes[12] = { caption_of(x) };
+  const mi_node *test = pl_attr(x, "test");
+  const char    *notes[12] = { caption_of(x, o->target) };
   int            n_test = 0;
   if (test && test->type == MI_T_LOGICAL && (int) test->n == p->n && !o->pch)
     for (int i = 0; i < p->n; i++) if (test->v.i[i] == 1) {
@@ -974,19 +719,19 @@ static void make_plan (const mi_node *x, const opts_t *o, const mi_node *arrows,
   if (n_test) notes[1] = mi_text("Triangles: the %d test samples, projected on a scale of their own", n_test);
 
   if (!p->main) p->main = mi_own_title(x);
-  if (!p->main) p->main = method_title(text_attr(x, "method"));
+  if (!p->main) p->main = pl_ord_method(pl_text(x, "method"));
   if (!p->sub)  p->sub  = subtitle_of(x);
   p->labels = axis_labels(x, p->k);
 
   // The samples' weights (cca(), ca()): for the centres and covariances.
-  const mi_node *w = attr_of(x, "weights");
+  const mi_node *w = pl_attr(x, "weights");
   const double  *wt = w && mi_is_numeric(w) && (int) w->n == p->n && ((o->kind != OV_NONE && o->kind != OV_DATA_T && o->kind != OV_EHULL) || o->spiders) ? mi_doubles(w) : NULL;
   for (int i = 0; wt && i < p->n; i++) if (!mi_isfinite(wt[i]) || wt[i] <= 0) wt = NULL;
 
   if (p->k == 1) {
     int *place = (int *) mi_alloc((size_t) p->g.n_levels + 1, sizeof(int)), m = 0;
     for (int j = 0; j < p->g.n_levels; j++) if (p->g.used[j]) place[j] = ++m;
-    p->strip = doubles((size_t) p->n);
+    p->strip = pl_doubles((size_t) p->n);
     for (int i = 0; i < p->n; i++) p->strip[i] = p->g.code ? place[p->g.code[i]] : 1;
     p->group = read_overlays(p->z, p->n, 1, &p->g, &p->l, o, wt, d, &p->n_groups);
     for (int q = 0; q < p->n_groups; q++) p->group[q].level = p->g.code ? place[p->group[q].level] : 1;
@@ -1004,17 +749,17 @@ static void make_plan (const mi_node *x, const opts_t *o, const mi_node *arrows,
   overlay_notes(o, wt != NULL, "ellipses", notes + 4);
   p->caption = fig_notes(notes, 8);
 
-  if (o->centroids && on_axes(attr_of(x, "centroids"), p->axes, p->b.row_mul, &p->cen)) {
-    p->cen_labels = words(p->cen.n);
-    p->cen_color  = words(p->cen.n);
+  if (o->centroids && on_axes(pl_attr(x, "centroids"), p->axes, p->b.row_mul, &p->cen)) {
+    p->cen_labels = pl_words(p->cen.n);
+    p->cen_color  = pl_words(p->cen.n);
     centroid_labels(x, &p->cen, &p->g, &p->l, p->cen_labels, p->cen_color);
   }
-  if (o->biplot && on_axes(attr_of(x, "biplot"), p->axes, p->b.row_mul, &p->con)) {
-    matrix_t cen;
-    if (!o->centroids || !matrix_of(attr_of(x, "centroids"), &cen)) memset(&cen, 0, sizeof(cen));
+  if (o->biplot && on_axes(pl_attr(x, "biplot"), p->axes, p->b.row_mul, &p->con)) {
+    pl_matrix_t cen;
+    if (!o->centroids || !pl_matrix(pl_attr(x, "centroids"), &cen)) memset(&cen, 0, sizeof(cen));
     drop_levels(&p->con, &cen);
   }
-  if (o->target) on_axes(attr_of(x, "target"), p->axes, NULL, &p->tgt);
+  if (o->target) on_axes(pl_attr(x, "target"), p->axes, NULL, &p->tgt);
 }
 
 
@@ -1029,7 +774,7 @@ static void draw_samples (fig_t *f, const plan_t *p, const double *x, const doub
   const mi_node *cex = p->cex && mi_is_numeric(p->cex) ? p->cex : NULL, *lwd = p->lwd && mi_is_numeric(p->lwd) ? p->lwd : NULL;
   const char   **fill = NULL;
   if (p->bg && p->bg->type == MI_T_STRING && p->bg->n) {
-    fill = words((int) p->bg->n);
+    fill = pl_words((int) p->bg->n);
     for (size_t k = 0; k < p->bg->n; k++) fill[k] = fig_color(p->bg->v.s[k]);
   }
   fig_mark(f, "points", "samples", FIG_DATA, 1, "x", fig_vec(x, p->n), "y", fig_vec(y, p->n),
@@ -1051,7 +796,7 @@ static void draw_segments (fig_t *f, const char *role, int n, const double *x0, 
 
 // Arrows of the rows `a` (n x 2) from `from`, or the origin; only those of at
 // least 1/100 inch (plot_arrow_keep()). Returns how many, their places in `keep`.
-static int long_enough (const fig_t *f, const double *from, const double *a, int n, int *keep) {
+int pl_long_enough (const fig_t *f, const double *from, const double *a, int n, int *keep) {
   int m = 0;
   for (int i = 0; i < n; i++) {
     double dx = fig_x(f, a[i]) - fig_x(f, from ? from[i] : 0), dy = fig_y(f, a[n + i]) - fig_y(f, from ? from[n + i] : 0);
@@ -1061,11 +806,11 @@ static int long_enough (const fig_t *f, const double *from, const double *a, int
   return m;
 }
 
-static void draw_arrows (fig_t *f, const char *role, const double *from, const double *a, int n, const int *keep, int m,
+void pl_draw_arrows (fig_t *f, const char *role, const double *from, const double *a, int n, const int *keep, int m,
                          const char *const *color, const char *const *dash, double head) {
   if (!m) return;
-  double      *v = doubles(4 * (size_t) m);
-  const char **c = words(m), **d = words(m);
+  double      *v = pl_doubles(4 * (size_t) m);
+  const char **c = pl_words(m), **d = pl_words(m);
   for (int k = 0; k < m; k++) {
     int i = keep[k];
     v[k]         = from ? from[i] : 0;
@@ -1086,10 +831,10 @@ static void draw_arrows (fig_t *f, const char *role, const double *from, const d
 static void draw_features (fig_t *f, const plan_t *p, const fig_boxes_t *taken, int few) {
   const biplot_t *b = &p->b;
   int n = b->n_cols, tips = b->style != ST_POINTS, m, l = 0, *keep = (int *) mi_alloc(2 * (size_t) n + 2, sizeof(int)), *named = keep + n + 1;
-  if (tips) m = long_enough(f, NULL, b->cols, n, keep);
+  if (tips) m = pl_long_enough(f, NULL, b->cols, n, keep);
   else for (m = 0; m < n; m++) keep[m] = m;
-  double      *v = doubles(2 * (size_t) n);
-  const char **names = words(n), **color = words(n);
+  double      *v = pl_doubles(2 * (size_t) n);
+  const char **names = pl_words(n), **color = pl_words(n);
   for (int k = 0; k < m; k++) if (b->label[keep[k]]) named[l++] = keep[k];
   for (int k = 0; k < l; k++) { v[k] = b->cols[named[k]]; v[l + k] = b->cols[n + named[k]]; names[k] = b->names[named[k]]; color[k] = b->color[named[k]]; }
   fig_placed_t pl;
@@ -1112,10 +857,10 @@ static void draw_features (fig_t *f, const plan_t *p, const fig_boxes_t *taken, 
     for (int k = 0; k < m; k++) if (!out[keep[k]]) keep[j++] = keep[k];
     m = j;
   }
-  if (tips) draw_arrows(f, "features", NULL, b->cols, n, keep, m, b->color, p->dash, b->style == ST_RAYS ? 0.06 : 0.08);
+  if (tips) pl_draw_arrows(f, "features", NULL, b->cols, n, keep, m, b->color, p->dash, b->style == ST_RAYS ? 0.06 : 0.08);
   else if (m) {
-    double      *w = doubles(2 * (size_t) m);
-    const char **c = words(m);
+    double      *w = pl_doubles(2 * (size_t) m);
+    const char **c = pl_words(m);
     for (int k = 0; k < m; k++) { w[k] = b->cols[keep[k]]; w[m + k] = b->cols[n + keep[k]]; c[k] = b->color[keep[k]]; }
     fig_mark(f, "points", "features", FIG_DATA, 1, "x", fig_vec(w, m), "y", fig_vec(w + m, m), "shape", mi_int(4), "size", mi_dbl(1),
              "color", fig_strs(c, m), "width", mi_dbl(1), NULL);
@@ -1125,8 +870,8 @@ static void draw_features (fig_t *f, const plan_t *p, const fig_boxes_t *taken, 
 
 static void draw_links (fig_t *f, const biplot_t *b) {
   int          m = b->n_links;
-  double      *v = doubles(6 * (size_t) m);
-  const char **lab = words(m), **color = words(m);
+  double      *v = pl_doubles(6 * (size_t) m);
+  const char **lab = pl_words(m), **color = pl_words(m);
   for (int k = 0; k < m; k++) {
     double x0 = b->cols[b->from[k]], y0 = b->cols[b->n_cols + b->from[k]], x1 = b->cols[b->to[k]], y1 = b->cols[b->n_cols + b->to[k]];
     v[k] = x0; v[m + k] = y0; v[2 * m + k] = x1; v[3 * m + k] = y1;
@@ -1145,7 +890,7 @@ static void draw_groups (fig_t *f, const plan_t *p) {
   for (int q = 0; q < p->n_groups; q++) {
     const group_t *g = &p->group[q];
     if (!g->has_center) continue;
-    double *v = doubles(2 * (size_t) g->n);
+    double *v = pl_doubles(2 * (size_t) g->n);
     for (int k = 0; k < g->n; k++) { v[k] = p->b.rows[g->rows[k]]; v[g->n + k] = p->b.rows[p->n + g->rows[k]]; }
     fig_mark(f, "segments", "spider", FIG_DATA, 1, "x", fig_vec(v, g->n), "y", fig_vec(v + g->n, g->n), "x1", mi_dbl(g->center[0]), "y1", mi_dbl(g->center[1]),
              "color", mi_string(g->color), "width", mi_dbl(1), NULL);
@@ -1169,7 +914,7 @@ static void draw_strips (fig_t *f, const plan_t *p) {
       fig_mark(f, "rect", "hull", FIG_DATA, 1, "x", mi_dbl(x - 0.12), "y", mi_dbl(g->hull[0]), "x1", mi_dbl(x + 0.12), "y1", mi_dbl(g->hull[1]),
                "color", mi_string(g->color), "fill", p->o->fill > 0 ? mi_string(fig_fade(g->color, p->o->fill)) : NULL, "width", mi_dbl(1), NULL);
     if (g->has_center) {
-      double *v = doubles((size_t) g->n), y = g->center[0], x0 = x - 0.2, x1 = x + 0.2;
+      double *v = pl_doubles((size_t) g->n), y = g->center[0], x0 = x - 0.2, x1 = x + 0.2;
       for (int k = 0; k < g->n; k++) v[k] = p->z[g->rows[k]];
       fig_mark(f, "segments", "spider", FIG_DATA, 1, "x", mi_dbl(x), "y", fig_vec(v, g->n), "x1", mi_dbl(x), "y1", mi_dbl(y),
                "color", mi_string(g->color), "width", mi_dbl(1), NULL);
@@ -1197,7 +942,7 @@ static void draw_plan (fig_t *f, const plan_t *p, const fig_args_t *user) {
   // The legend, outside the plot: of the groups, or of a gradient's values. (The
   // strips of one axis name their groups themselves.)
   if (o->legend && ((p->g.code && !strips) || p->g.values)) {
-    has_legend = fig_legend_layout(f, o->legend == 1, p->l.legend, p->l.n_legend, p->g.title, 0.8, &legend);
+    has_legend = fig_legend_layout(f, o->legend == 1, p->l.legend, p->l.n_legend, p->g.title, 0.8, 0, &legend);
     legend.color   = p->l.legend_color;
     legend.shape   = p->l.legend_shape;
     legend.n_shape = p->l.n_legend;
@@ -1212,8 +957,8 @@ static void draw_plan (fig_t *f, const plan_t *p, const fig_args_t *user) {
   text[FIG_YLAB]    = a.has[FIG_YLAB]    ? a.text[FIG_YLAB]    : p->labels[strips ? 0 : p->axes[1]];
 
   if (strips) {
-    double     *at   = doubles((size_t) p->l.n_legend);
-    fig_cats_t  cats = { at, p->l.legend, p->l.n_legend };
+    double     *at   = pl_doubles((size_t) p->l.n_legend);
+    fig_cats_t  cats = { at, p->l.legend, p->l.n_legend, 0, 0, 0, NULL, 0 };
     for (int k = 0; k < cats.n; k++) at[k] = k + 1;
     xlim[0] = 0.5;
     xlim[1] = 1.5;
@@ -1227,7 +972,7 @@ static void draw_plan (fig_t *f, const plan_t *p, const fig_args_t *user) {
     if (!p->g.code) a.x_axis = 0;
     if (a.has_xlim) memcpy(xlim, a.xlim, sizeof(xlim));
     if (a.has_ylim) memcpy(ylim, a.ylim, sizeof(ylim));
-    fig_frame(f, &a, text, xlim, ylim, p->g.code ? &cats : NULL, right, bottom, &fr);
+    fig_frame(f, &a, text, xlim, ylim, p->g.code ? &cats : NULL, NULL, right, bottom, &fr);
     fig_window(f, xlim, ylim, a.has_asp ? a.asp : NAN);
     if (a.draw_points) draw_samples(f, p, p->strip, p->z);
     fig_axes(f, &a, &fr);
@@ -1257,7 +1002,7 @@ static void draw_plan (fig_t *f, const plan_t *p, const fig_args_t *user) {
   if (a.has_xlim) memcpy(xlim, a.xlim, sizeof(xlim));
   if (a.has_ylim) memcpy(ylim, a.ylim, sizeof(ylim));
 
-  fig_frame(f, &a, text, xlim, ylim, NULL, right, bottom, &fr);
+  fig_frame(f, &a, text, xlim, ylim, NULL, NULL, right, bottom, &fr);
   fig_window(f, xlim, ylim, a.has_asp ? a.asp : 1);
   int under = 0;   // Fills go under the points.
   for (int q = 0; q < p->n_groups; q++) under |= o->fill > 0 && (p->group[q].has_region || p->group[q].n_hull >= 3);
@@ -1276,9 +1021,9 @@ static void draw_plan (fig_t *f, const plan_t *p, const fig_args_t *user) {
 
   int *keep = (int *) mi_alloc((size_t) p->n + (size_t) p->con.n + 1, sizeof(int));
   if (p->tgt.n) {
-    const char **c = words(p->n);
+    const char **c = pl_words(p->n);
     for (int i = 0; i < p->n; i++) c[i] = FIG_MUTED;
-    draw_arrows(f, "target", b->rows, p->tgt.x, p->n, keep, long_enough(f, b->rows, p->tgt.x, p->n, keep), c, NULL, 0.05);
+    pl_draw_arrows(f, "target", b->rows, p->tgt.x, p->n, keep, pl_long_enough(f, b->rows, p->tgt.x, p->n, keep), c, NULL, 0.05);
   }
   draw_groups(f, p);
 
@@ -1287,7 +1032,7 @@ static void draw_plan (fig_t *f, const plan_t *p, const fig_args_t *user) {
   fig_boxes_t  taken = { NULL, 0, 0 };
   fig_placed_t cen, con;
   int          m = 0;
-  double      *tip = doubles(2 * (size_t) p->con.n);
+  double      *tip = pl_doubles(2 * (size_t) p->con.n);
   if (p->cen.n) {
     fig_place(f, p->cen.x, p->cen.x + p->cen.n, p->cen_labels, p->cen.n, 0.85, 2, 0, NULL, &cen);
     for (int k = 0; k < cen.n; k++) fig_boxes_add(&taken, cen.box[k]);
@@ -1299,12 +1044,12 @@ static void draw_plan (fig_t *f, const plan_t *p, const fig_args_t *user) {
   }
   if (p->con.n) {
     double ext[4];
-    extents(b->rows, p->n, ext);
-    double mul = arrow_mul(p->con.x, p->con.n, ext);
+    pl_extents(b->rows, p->n, ext);
+    double mul = pl_arrow_mul(p->con.x, p->con.n, ext);
     for (int k = 0; k < 2 * p->con.n; k++) tip[k] = p->con.x[k] * mul;
-    m = long_enough(f, NULL, tip, p->con.n, keep);
-    double      *v = doubles(2 * (size_t) m);
-    const char **names = words(m);
+    m = pl_long_enough(f, NULL, tip, p->con.n, keep);
+    double      *v = pl_doubles(2 * (size_t) m);
+    const char **names = pl_words(m);
     for (int k = 0; k < m; k++) { v[k] = tip[keep[k]]; v[m + k] = tip[p->con.n + keep[k]]; names[k] = p->con.rows[keep[k]]; }
     fig_place(f, v, v + m, names, m, 0.8, 1, 1, &taken, &con);
     for (int k = 0; k < m; k++) fig_boxes_add(&taken, con.box[k]);
@@ -1312,9 +1057,9 @@ static void draw_plan (fig_t *f, const plan_t *p, const fig_args_t *user) {
   if (b->n_cols) draw_features(f, p, &taken, o->few && f->facet);
   if (b->n_links) draw_links(f, b);
   if (m) {
-    const char **c = words(p->con.n);
+    const char **c = pl_words(p->con.n);
     for (int k = 0; k < p->con.n; k++) c[k] = FIG_HIGHLIGHT;
-    draw_arrows(f, "constraints", NULL, tip, p->con.n, keep, m, c, NULL, 0.08);
+    pl_draw_arrows(f, "constraints", NULL, tip, p->con.n, keep, m, c, NULL, 0.08);
     fig_draw_placed(f, "constraints", &con, c);
   }
   if (p->cen.n) {
@@ -1339,13 +1084,13 @@ static const char *p_text (double p) {
 // A coinertia() result: both tables' scores at unit variance, with the
 // samples' weights, the second's as the target.
 static void coinertia_source (const mi_node *x, double p_adjusted, source_t *s) {
-  const mi_node *sx = mi_node_get(x, "x_scores"), *sy = mi_node_get(x, "y_scores"), *w = sx ? attr_of(sx, "weights") : NULL, *t = mi_node_get(x, "test");
-  matrix_t       m[2];
-  if (!sx || !sy || !matrix_of(sx, &m[0]) || !matrix_of(sy, &m[1])) mi_input_error("x", NULL, "`x` has lost its scores: use the result as returned.");
+  const mi_node *sx = mi_node_get(x, "x_scores"), *sy = mi_node_get(x, "y_scores"), *w = sx ? pl_attr(sx, "weights") : NULL, *t = mi_node_get(x, "test");
+  pl_matrix_t       m[2];
+  if (!sx || !sy || !pl_matrix(sx, &m[0]) || !pl_matrix(sy, &m[1])) mi_input_error("x", NULL, "`x` has lost its scores: use the result as returned.");
   mi_node *v[2];
   for (int k = 0; k < 2; k++) {
     int     n = m[k].n;
-    double *z = doubles((size_t) n * (size_t) m[k].p);
+    double *z = pl_doubles((size_t) n * (size_t) m[k].p);
     for (int j = 0; j < m[k].p; j++) {
       double sum = 0;
       for (int i = 0; i < n; i++) sum += (w ? mi_doubles(w)[i] : 1.0 / n) * (m[k].x[i + j * n] * m[k].x[i + j * n]);
@@ -1355,8 +1100,8 @@ static void coinertia_source (const mi_node *x, double p_adjusted, source_t *s) 
     v[k] = mi_named_matrix(z, n, m[k].p, dn && dn->n == 2 ? dn->v.list[0] : NULL, dn && dn->n == 2 ? dn->v.list[1] : NULL);
   }
   mi_set(v[0], "method", mi_string("coinertia"));
-  mi_set(v[0], "eig",  (mi_node *) attr_of(sx, "eig"));
-  mi_set(v[0], "prop", (mi_node *) attr_of(sx, "prop"));
+  mi_set(v[0], "eig",  (mi_node *) pl_attr(sx, "eig"));
+  mi_set(v[0], "prop", (mi_node *) pl_attr(sx, "prop"));
   mi_set(v[0], "target", v[1]);
   mi_set(v[0], "unit_variance", mi_flag(1));
   s->x    = v[0];
@@ -1395,8 +1140,8 @@ static void source_of (const mi_node *x, double p_adjusted, source_t *s) {
 
 // What the plan of `s` needs before make_plan(): its coordinates.
 static void read_source (const source_t *s, plan_t *p, const char *const **rows) {
-  matrix_t m;
-  if (!s->x || !matrix_of(s->x, &m)) mi_input_error("x", NULL, "`x` must be an ordination.");
+  pl_matrix_t m;
+  if (!s->x || !pl_matrix(s->x, &m)) mi_input_error("x", NULL, "`x` must be an ordination.");
   p->x = s->x;
   p->n = m.n;
   p->k = m.p;
@@ -1430,180 +1175,68 @@ static const mi_node *only (const mi_node *x, const int *rows, int n, int all) {
   return x && (int) x->n == all && all > 1 ? mi_take(x, rows, n) : x;
 }
 
-// panel_choice() and split_pick(): the levels to draw.
-static const int *panels_of (const mi_node *args, const char *const *names, int n, const char *by, int *n_shown, int *of) {
-  const mi_node *x = given(args, "panels"), *m = mi_node_get(args, "max_panels");
-  int           *at = (int *) mi_alloc((size_t) (x && x->n > (size_t) n ? x->n : (size_t) n) + 1, sizeof(int)), k = 0;
-  double         most = 12;
-  if (!x) for (; k < n; k++) at[k] = k;
-  else {
-    int bad = !mi_is_atomic(x) || !x->n || mi_any_missing(x), *hit = NULL;
-    const double *num = !bad && mi_is_numeric(x) && !mi_node_attr(x, "class") ? mi_doubles(x) : NULL;
-    if (!bad && mi_match_names(mi_labels(x), (int) x->n, names, n, &hit)) {
-      bad = !num;
-      for (size_t i = 0; num && i < x->n; i++) { bad |= !(num[i] >= 1 && num[i] <= n && num[i] == floor(num[i])); hit[i] = (int) num[i] - 1; }
-    }
-    if (bad) {
-      const char *what = by ? by : "split", *all = "";
-      for (int j = 0; j < n && j < 10; j++) all = mi_text("%s%s'%s'", all, j ? ", " : "", names[j]);
-      if (n > 10) all = mi_text("%s, and %d more", all, n - 10);
-      mi_input_error("panels", NULL, "`panels` must be levels of %s (%s), by name or by number.", mi_name_list(&what, 1), all);
-    }
-    for (size_t i = 0; i < x->n; i++) {
-      int had = 0;
-      for (int j = 0; j < k; j++) had |= at[j] == hit[i];
-      if (!had) at[k++] = hit[i];
-    }
-  }
-  if (m && (!mi_one_number(m, &most) || most < 1)) mi_input_error("max_panels", NULL, "`max_panels` must be a number of at least 1.");
-  *of      = k;
-  *n_shown = most < k ? (int) floor(most) : k;
-  return at;
-}
-
-// panel_union(): the levels of several panels, in the first of `orders` that has
-// the most of them.
-static int union_of (const mi_node *const *own, int n, const mi_node *orders, const char ***out) {
-  mi_names_t all = { NULL, 0, 0 };
-  for (int k = 0; k < n; k++) for (size_t j = 0; own[k] && j < own[k]->n; j++) if (own[k]->v.s[j]) mi_names_add(&all, own[k]->v.s[j]);
-  const char **s = words(all.n);
-  int          m = 0, best = 0;
-  const mi_node *order = NULL;
-  for (size_t k = 0; orders && orders->type == MI_T_LIST && k < orders->n; k++) {
-    const mi_node *o = orders->v.list[k];
-    int known = 0;
-    for (int j = 0; o->type == MI_T_STRING && j < all.n; j++) for (size_t i = 0; i < o->n; i++) if (o->v.s[i] && strcmp(o->v.s[i], all.s[j]) == 0) { known++; break; }
-    if (known > best) { best = known; order = o; }
-  }
-  for (size_t i = 0; order && i < order->n; i++) if (order->v.s[i] && mi_names_find(&all, order->v.s[i]) >= 0) s[m++] = order->v.s[i];
-  for (int j = 0; j < all.n; j++) {
-    int had = 0;
-    for (int i = 0; i < m; i++) had |= strcmp(s[i], all.s[j]) == 0;
-    if (!had) s[m++] = all.s[j];
-  }
-  *out = s;
-  return m;
-}
-
-static const char *adjusted_by (const char *m) {   // p_adjust_name()
-  static const char *const NAMES[][2] = { { "holm", "Holm's method" }, { "hochberg", "Hochberg's method" }, { "hommel", "Hommel's method" },
-    { "bonferroni", "Bonferroni" }, { "BH", "Benjamini-Hochberg" }, { "fdr", "Benjamini-Hochberg" }, { "BY", "Benjamini-Yekutieli" } };
-  for (int k = 0; k < 7; k++) if (strcmp(NAMES[k][0], m) == 0) return NAMES[k][1];
-  return m;
-}
-
 static mi_node *split_scatter (const mi_node *x, opts_t *o, fig_dev_t *d) {
 
-  const mi_node *info = attr_of(x, "split"), *fits = attr_of(x, "fits"), *lev = info ? mi_node_get(info, "levels") : NULL;
-  if (!lev || lev->type != MI_T_LIST || !lev->n || !fits) mi_input_error("x", NULL, "`x` has lost its `split` attribute: use the result as returned.");
-  const mi_node *tested = mi_node_get(lev, "tested"), *reason = mi_node_get(lev, "reason"), *size = mi_node_get(lev, "n_samples");
-  const mi_node *smp = mi_node_get(info, "samples"), *by = given(info, "by"), *adjust = given(info, "p_adjust"), *scope = given(info, "adjust");
-  int            n = (int) lev->v.list[0]->n, all = smp ? (int) smp->n : 0;
-  if (!tested || tested->type != MI_T_LOGICAL || (int) tested->n != n || !smp) mi_input_error("x", NULL, "`x` has lost its `split` attribute: use the result as returned.");
-  const char   **names = mi_labels(lev->v.list[0]), **sample_of = smp ? mi_labels(smp) : NULL;
-  const mi_node *sn = smp ? mi_node_attr(smp, "names") : NULL;
-  const char *const *labels = sn && sn->type == MI_T_STRING ? sn->v.s : NULL;
-
-  fig_levels_t lv;
-  memset(&lv, 0, sizeof(lv));
-  lv.n        = n;
-  lv.name     = names;
-  lv.by       = by && by->type == MI_T_STRING ? by->v.s[0] : NULL;
-  lv.untested = adjust ? "Not tested" : "No result";
-  lv.note     = "each panel is an ordination of its own, whose axes have an arbitrary direction";
-  lv.shown    = panels_of(o->args, names, n, lv.by, &lv.n_shown, &lv.of);
-  const mi_node *share = given(o->args, "shared_axes");
-  if (share) {
-    const char *s = share->type == MI_T_STRING && share->n == 1 ? share->v.s[0] : NULL;
-    if (!s || !is_method(s, "both x y none")) mi_input_error("shared_axes", NULL, "`shared_axes` must be 'both', 'x', 'y' or 'none'.");
-    lv.share_x = strcmp(s, "both") == 0 || strcmp(s, "x") == 0;
-    lv.share_y = strcmp(s, "both") == 0 || strcmp(s, "y") == 0;
-  }
-  int n_tested = 0;
-  for (int k = 0; k < n; k++) n_tested += tested->v.i[k] == 1;
-  if (adjust && adjust->type == MI_T_STRING && adjust->v.s[0]) {   // split_adjust_text()
-    const char *m = adjust->v.s[0];
-    if (strcmp(m, "none") == 0) lv.p_note = "p-values not adjusted";
-    else if (scope && scope->type == MI_T_STRING && scope->v.s[0] && strcmp(scope->v.s[0], "level") == 0) lv.p_note = mi_text("p-values adjusted by %s within each level", adjusted_by(m));
-    else lv.p_note = mi_text("p-values adjusted by %s over the %s%s", adjusted_by(m), n_tested != 1 ? mi_text("%d levels", n_tested) : "level", n_tested < n ? " tested" : "");
-  }
+  pl_split_t s;
+  pl_split_read(x, o->args, &s);
+  const mi_node     *info   = s.info;
+  int                n      = s.n, all = s.all;
+  const int         *tested = s.tested;
+  const char       **names  = (const char **) s.lv.name;
+  fig_levels_t       lv     = s.lv;
+  lv.note = "each panel is an ordination of its own, whose axes have an arbitrary direction";
+  if (pl_given(o->args, "shared_axes")) pl_shared_axes(o->args, "none", &lv);
 
   int                *ok     = (int *) mi_alloc((size_t) n, sizeof(int)), any = 0;
-  const char        **why    = words(n);
+  const char        **why    = pl_words(n);
   source_t           *source = (source_t *) mi_alloc((size_t) n, sizeof(source_t));
   int               **rows   = (int **) mi_alloc((size_t) n, sizeof(int *));
   const mi_node     **levels = (const mi_node **) mi_alloc((size_t) n, sizeof(mi_node *)), *padj = mi_node_get(x, "p_adjusted");
   split_t             ctx    = { (plan_t *) mi_alloc((size_t) n, sizeof(plan_t)) };
   int                *drawn  = (int *) mi_alloc((size_t) all + 1, sizeof(int)), n_drawn = 0, n_own = 0;
-  char               *shown  = (char *) mi_alloc((size_t) n, 1);
-  memset(shown, 0, (size_t) n);
   memset(ctx.plan, 0, (size_t) n * sizeof(plan_t));
-  for (int k = 0; k < lv.n_shown; k++) shown[lv.shown[k]] = 1;
 
   for (int k = 0; k < n; k++) {
-    const mi_node *fit = tested->v.i[k] == 1 ? mi_node_get(fits, names[k]) : NULL;
+    const mi_node *fit = tested[k] == 1 ? pl_split_own(&s, k) : NULL;
     plan_t        *p   = &ctx.plan[k];
-    ok[k]     = fit && fit->type != MI_T_NULL && shown[k];
+    ok[k]     = fit && s.shown[k];
     levels[k] = NULL;
-    why[k]    = mi_text("%s: %s", lv.untested, reason && reason->type == MI_T_STRING && reason->v.s[k] ? reason->v.s[k] : "");
+    why[k]    = pl_split_why(&s, k);
     if (!ok[k]) continue;
     const char *const *own;
     source_of(fit, padj && padj->n == (size_t) n ? mi_doubles(padj)[k] : NAN, &source[k]);
     read_source(&source[k], p, &own);
     p->o = o;
     any |= p->k > 1;
-    // Its samples among all of them, in its own order.
-    if (labels && own) (void) mi_match_names(own, p->n, labels, all, &rows[k]);
-    else {
-      rows[k] = (int *) mi_alloc((size_t) p->n + 1, sizeof(int));
-      for (int i = 0, j = 0; i < all && j < p->n; i++) if (sample_of[i] && strcmp(sample_of[i], names[k]) == 0) rows[k][j++] = i;
-    }
+    rows[k] = pl_split_rows(&s, k, own, p->n);   // Its samples among all of them.
     for (int i = 0; i < p->n; i++) if (n_drawn < all) drawn[n_drawn++] = rows[k][i];
-    const mi_node *g = attr_of(p->x, "groups");
+    const mi_node *g = pl_attr(p->x, "groups");
     if (g && mi_node_inherits(g, "factor")) { levels[k] = mi_node_attr(g, "levels"); n_own++; }
   }
 
   // The samples' groups: the user's, for every sample there was, or else for
   // those that the analysis used; or the method's own.
-  groups_t g;
+  pl_groups_t g;
   memset(&g, 0, sizeof(g));
-  mi_formula_err_t err = { 0 };
-  if (o->groups) {
-    if (read_groups(NULL, labels, all, o, &g, &err)) {
-      mi_formula_err_t two = { 0 };
-      groups_t         part;
-      int             *kept = (int *) mi_alloc((size_t) all + 1, sizeof(int)), m = 0;
-      const char     **some = words(all);
-      for (int i = 0; i < all; i++) if (sample_of[i]) { if (labels) some[m] = labels[i]; kept[m++] = i; }
-      if (m == all || read_groups(NULL, labels ? some : NULL, m, o, &part, &two)) mi_formula_raise(&err);
-      g   = part;
-      g.n = all;
-      double *v = part.values ? doubles((size_t) all) : NULL;
-      int    *c = part.code ? (int *) mi_alloc((size_t) all + 1, sizeof(int)) : NULL;
-      for (int i = 0; i < all; i++) { if (v) v[i] = MI_NA_REAL; if (c) c[i] = 0; }
-      for (int j = 0; j < m; j++) { if (v) v[kept[j]] = part.values[j]; if (c) c[kept[j]] = part.code[j]; }
-      g.values = v;
-      g.code   = c;
-    }
-  }
+  if (o->groups) pl_split_groups(&s, o->groups, o->data, &g);
   else if (n_own) {
     g.n        = all;
     g.code     = (int *) mi_alloc((size_t) all + 1, sizeof(int));
-    g.n_levels = union_of(levels, n, mi_node_get(info, "orders"), &g.levels);
+    g.n_levels = pl_union(levels, n, mi_node_get(info, "orders"), &g.levels);
     memset(g.code, 0, ((size_t) all + 1) * sizeof(int));
     for (int k = 0; k < n; k++) if (levels[k]) {
       int *at;
       (void) mi_match_names(levels[k]->v.s, (int) levels[k]->n, g.levels, g.n_levels, &at);
-      const mi_node *own = attr_of(ctx.plan[k].x, "groups");
+      const mi_node *own = pl_attr(ctx.plan[k].x, "groups");
       for (int i = 0; i < ctx.plan[k].n; i++) if (own->v.i[i] != MI_NA_INT) g.code[rows[k][i]] = at[own->v.i[i] - 1];
     }
   }
   int grouped = g.code || g.values;
-  if (grouped) set_used(&g, drawn, n_drawn);
+  if (grouped) pl_used(&g, drawn, n_drawn);
 
-  if (o->arrows && !attr_of(o->arrows, "split"))
+  if (o->arrows && !pl_attr(o->arrows, "split"))
     mi_input_error("arrows", NULL, "`arrows` must be the result of ord_biplot() for this split ordination: arrows for the axes of each level.");
-  const mi_node *more = o->arrows ? attr_of(o->arrows, "fits") : NULL;
+  const mi_node *more = o->arrows ? pl_attr(o->arrows, "fits") : NULL;
 
   fig_args_t a;
   fig_args_read(o->args, d, &a);
@@ -1612,7 +1245,7 @@ static mi_node *split_scatter (const mi_node *x, opts_t *o, fig_dev_t *d) {
     // (Of one axis each, every level is drawn as strips.)
     int need = o->axes[0] > o->axes[1] ? o->axes[0] : o->axes[1];
     if (any && o->axes_ok && p->k <= (need > 1 ? need : 1)) {
-      why[k] = mi_text("Not drawn: its %d samples give %d ax%s.", size ? mi_int_of(size, (size_t) k) : p->n, p->k, p->k == 1 ? "is" : "es");
+      why[k] = mi_text("Not drawn: its %d samples give %d ax%s.", s.size ? mi_int_of(s.size, (size_t) k) : p->n, p->k, p->k == 1 ? "is" : "es");
       ok[k]  = 0;
       continue;
     }
@@ -1621,15 +1254,15 @@ static mi_node *split_scatter (const mi_node *x, opts_t *o, fig_dev_t *d) {
     if (grouped) {
       p->g.n = p->n;
       if (g.code)   { p->g.code = (int *) mi_alloc((size_t) p->n + 1, sizeof(int)); for (int i = 0; i < p->n; i++) p->g.code[i] = g.code[rows[k][i]]; }
-      if (g.values) { double *v = doubles((size_t) p->n); for (int i = 0; i < p->n; i++) v[i] = g.values[rows[k][i]]; p->g.values = v; }
+      if (g.values) { double *v = pl_doubles((size_t) p->n); for (int i = 0; i < p->n; i++) v[i] = g.values[rows[k][i]]; p->g.values = v; }
     }
     opts_t own = *o;
     if (!grouped) { own.col = only(o->col, rows[k], p->n, all); own.pch = only(o->pch, rows[k], p->n, all); }
     p->cex = grouped ? a.cex : only(a.cex, rows[k], p->n, all);
     p->lwd = grouped ? a.lwd : only(a.lwd, rows[k], p->n, all);
     p->bg  = grouped ? a.bg  : only(a.bg,  rows[k], p->n, all);
-    read_look(&p->g, p->n, &own, d, &p->l);
-    make_plan(p->x, o, more ? given(more, names[k]) : NULL, d, p);
+    pl_look(&p->g, p->n, own.col, own.pch, d, &p->l);
+    make_plan(p->x, o, more ? pl_given(more, names[k]) : NULL, d, p);
   }
   lv.ok  = ok;
   lv.why = why;
@@ -1640,45 +1273,170 @@ static mi_node *split_scatter (const mi_node *x, opts_t *o, fig_dev_t *d) {
 //======================================================
 // plot_scatter().
 //======================================================
-mi_node *plot_ord_scatter (const mi_node *x, const mi_node *args, const mi_node *device) {
-
-  fig_dev_t d;
-  opts_t    o;
-  fig_device(device, &d);
-  read_opts(args, &o);
-  if (attr_of(x, "split") && attr_of(x, "fits")) {
-    o.scaling = scaling_arg(given(args, "scaling"));
-    return split_scatter(x, &o, &d);
+//======================================================
+// plot_curve() of an ordination: the trajectories of
+// ctf()'s subjects, or rpca_joint()'s cross-validation.
+//======================================================
+static void trajectories (const mi_node *x, const opts_t *o, pl_ctx_t *k, fig_chart_t *c) {   // ord_plot_trajectories()
+  const mi_node     *tr = pl_attr(x, "trajectories"), *ax = mi_node_get(k->args, "axes"), *sl = pl_attr(x, "state_loadings"), *state = pl_column(tr, "state");
+  const char *const *pcs = pl_columns(sl);
+  pl_matrix_t        z, lm;
+  double             at = 1;
+  if (!pl_matrix(x, &z) || !pl_matrix(sl, &lm) || !z.rows || !lm.rows || !pcs || !state) mi_input_error("x", NULL, "`x` has no trajectories to draw.");
+  if (ax) at = mi_is_numeric(ax) && ax->n ? mi_doubles(ax)[0] : NAN;
+  if (!(at >= 1 && at <= lm.p) || at != floor(at)) mi_input_error("axes", NULL, "`axes` must be a component number from 1 to %d.", lm.p);
+  const char      *pc = pcs[(int) at - 1], *title = pl_title(x, "CTF Subject Trajectories"), *old = strstr(title, "Compositional Tensor Factorization");
+  opts_t           own = *o;
+  const mi_node   *sg = subject_groups(x, z.rows, z.n, o);
+  pl_groups_t      g;
+  pl_look_t       *l = (pl_look_t *) mi_alloc(1, sizeof(pl_look_t));
+  mi_formula_err_t err = { 0 };
+  if (sg) { own.groups = sg; own.data = NULL; }
+  if (pl_groups(pl_attr(x, "groups"), z.rows, z.n, own.groups, own.data, &g, &err)) mi_formula_raise(&err);
+  pl_used(&g, NULL, z.n);
+  pl_look(&g, z.n, o->col, NULL, k->d, l);
+  if (g.code || g.values) {
+    pl_legend(c, o->legend, l->legend, l->n_legend, l->legend_color, g.title);
+    c->legend.shape   = l->legend_shape;
+    c->legend.n_shape = l->n_legend;
   }
+  int          n = pl_height(tr), number = mi_is_numeric(state) && !mi_node_inherits(state, "factor"), *of, *next = (int *) mi_alloc((size_t) n + 1, sizeof(int));
+  double      *xs, *ys = pl_numbers(tr, pc, NULL, n);
+  const char **color = pl_words(n), **who = pl_strings(tr, "subject", NULL, n);
+  if (number) xs = pl_numbers(tr, "state", NULL, n);
+  else {
+    int *code;
+    (void) mi_match_names(pl_strings(tr, "state", NULL, n), n, lm.rows, lm.n, &code);
+    xs = pl_doubles((size_t) n);
+    for (int i = 0; i < n; i++) xs[i] = code[i] < 0 ? MI_NA_REAL : code[i] + 1;
+    double     *place = pl_doubles((size_t) lm.n);
+    fig_cats_t *cats  = (fig_cats_t *) mi_alloc(1, sizeof(fig_cats_t)), q = { place, lm.rows, lm.n, 0, 0, 0, NULL, 0 };
+    for (int i = 0; i < lm.n; i++) place[i] = i + 1;
+    *cats   = q;
+    c->xcat = cats;
+  }
+  (void) mi_match_names(who, n, z.rows, z.n, &of);
+  for (int i = 0; i < n; i++) color[i] = of[i] < 0 ? NULL : l->color[of[i]];
+  fig_limits_none(c->xlim);
+  fig_limits_none(c->ylim);
+  fig_limits(c->xlim, xs, n);
+  fig_limits(c->ylim, ys, n);
+  c->las    = 1;
+  c->framed = 1;
+  c->text[FIG_MAIN]    = old ? mi_text("%.*sCTF Subject Trajectories%s", (int) (old - title), title, old + strlen("Compositional Tensor Factorization")) : title;
+  c->text[FIG_CAPTION] = mi_text("One line per subject (%d), through its samples in order of state; component %s of the factorization, not the biplot's axis", z.n, pc);
+  c->text[FIG_XLAB]    = "State";
+  c->text[FIG_YLAB]    = mi_text("%s trajectory", pc);
+  int    *first = (int *) mi_alloc((size_t) z.n + 1, sizeof(int)), *last = (int *) mi_alloc((size_t) z.n + 1, sizeof(int));
+  double *v = pl_doubles(2 * (size_t) n), *w = v + n;
+  for (int s = 0; s < z.n; s++) first[s] = -1;
+  for (int i = 0; i < n; i++) { next[i] = -1; if (of[i] < 0) continue; if (first[of[i]] < 0) first[of[i]] = i; else next[last[of[i]]] = i; last[of[i]] = i; }
+  for (int i = 0; i < n; i++) if (of[i] >= 0 && first[of[i]] == i) {
+    int m = 0;
+    for (int j = i; j >= 0; j = next[j]) {   // (In order of state, ties as they come.)
+      int q = m++;
+      for (; q > 0 && v[q - 1] > xs[j]; q--) { v[q] = v[q - 1]; w[q] = w[q - 1]; }
+      v[q] = xs[j];
+      w[q] = ys[j];
+    }
+    if (color[i]) fig_line_of(c, "subjects", v, w, m, color[i], 1, NULL);
+  }
+  fig_add(c, 0, "points", "samples", 1, "x", fig_vec(xs, n), "y", fig_vec(ys, n), "shape", mi_int(16), "size", mi_dbl(0.7), "color", fig_strs(color, n), "width", mi_dbl(1), NULL);
+}
 
-  plan_t             p;
+void plot_ord_curve (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {
+  opts_t o;
+  read_opts(k->args, &o);
+  const mi_node *tr = pl_attr(x, "trajectories"), *cv = pl_attr(x, "cv_error");
+  if (tr && mi_node_inherits(tr, "data.frame")) { trajectories(x, &o, k, c); return; }
+
+  // ord_plot_cv()
+  int n = cv && mi_node_inherits(cv, "data.frame") ? pl_height(cv) : 0, any = 0, m = 0;
+  if (!n) mi_input_error("x", NULL, "plot_curve() draws the cross-validation error of rpca_joint(); this ordination has none.");
+  double        *it = pl_numbers(cv, "iteration", NULL, n), *mean = pl_numbers(cv, "mean", NULL, n), *sd = pl_numbers(cv, "sd", NULL, n), *v = pl_doubles(3 * (size_t) n), *lo = v + n, *hi = lo + n;
+  const mi_node *test = pl_attr(x, "test"), *load = pl_attr(x, "loadings"), *tab = load ? mi_node_attr(pl_attr(load, "table"), "levels") : NULL;
+  pl_matrix_t    z;
+  for (int i = 0; i < n; i++) if (mi_isfinite(mean[i])) any = i + 1;
+  if (!any) mi_input_error("x", NULL, "There were no test samples, so there is no cross-validation error to draw.");
+  (void) pl_matrix(x, &z);
+  int n_tab = tab ? (int) tab->n : 0, n_test = 0;
+  for (size_t i = 0; test && i < test->n; i++) n_test += test->type == MI_T_LOGICAL && test->v.i[i] == 1;
+  fig_limits_none(c->xlim);
+  fig_limits_none(c->ylim);
+  fig_limits(c->xlim, it, n);
+  for (int i = 0; i < n; i++) {
+    double e = mi_isnan(sd[i]) ? 0 : sd[i], q[2] = { mean[i] - e, mean[i] + e };
+    fig_limits(c->ylim, q, 2);
+    if (mi_isfinite(q[0]) && mi_isfinite(q[1]) && q[1] > q[0]) { v[m] = it[i]; lo[m] = q[0]; hi[m++] = q[1]; }
+  }
+  c->las         = 1;
+  c->no_ticks[0] = 1;
+  c->text[FIG_MAIN]    = mi_text("Cross-validation error of %s", pl_title(x, "Joint-RPCA"));
+  c->text[FIG_SUB]     = mi_text("After iteration %s: %s", mi_as_character(it[any - 1]), pl_num(mean[any - 1], 3));
+  c->text[FIG_CAPTION] = mi_text("Root mean squared error of the test samples' reconstruction%s; %d test samples, %d axes",
+                                 n_tab > 1 ? mi_text(", mean over %d tables with bars of 1 SD", n_tab) : "", n_test, z.p);
+  c->text[FIG_XLAB]    = "Iteration";
+  c->text[FIG_YLAB]    = "Cross-validation error";
+  fig_style_t s = { mi_int(16), NULL, NULL, NULL, NULL };
+  fig_args_t  a   = *k->a;
+  pl_ctx_t    own_k = *k;
+  a.col = a.pch = NULL;   // (Those are of the samples' groups.)
+  own_k.a = &a;
+  pl_points_joined(c, &own_k, it, mean, n, s);
+  if (k->a->x_axis) fig_axis_at(c, 1, it, NULL, n);
+  if (n_tab > 1 && m) pl_error_bars(c, "interval", v, lo, hi, m, FIG_MUTED);
+}
+
+
+typedef struct { opts_t o; plan_t p; fig_args_t a; } drawn_t;
+
+void *plot_ord_plan (const mi_node *x, const mi_node *args, const fig_dev_t *d) {
+  drawn_t           *w = (drawn_t *) mi_alloc(1, sizeof(drawn_t));
+  opts_t            *o = &w->o;
+  plan_t            *p = &w->p;
   source_t           s;
   const char *const *rows;
-  memset(&p, 0, sizeof(p));
+  memset(w, 0, sizeof(*w));
+  read_opts(args, o);
   source_of(x, NAN, &s);
-  read_source(&s, &p, &rows);
-  check_axes(&o, &p);
-  o.scaling = scaling_arg(given(args, "scaling"));
-  opts_t         own = o;
-  const mi_node *sg  = subject_groups(p.x, rows, p.n, &o);
+  read_source(&s, p, &rows);
+  check_axes(o, p);
+  o->scaling = scaling_arg(pl_given(args, "scaling"));
+  opts_t         own = *o;
+  const mi_node *sg  = subject_groups(p->x, rows, p->n, o);
   if (sg) { own.groups = sg; own.data = NULL; }
   mi_formula_err_t err = { 0 };
-  if (read_groups(attr_of(p.x, "groups"), rows, p.n, &own, &p.g, &err)) mi_formula_raise(&err);
-  set_used(&p.g, NULL, p.n);
+  if (pl_groups(pl_attr(p->x, "groups"), rows, p->n, own.groups, own.data, &p->g, &err)) mi_formula_raise(&err);
+  pl_used(&p->g, NULL, p->n);
+  fig_args_read(args, d, &w->a);
+  p->o   = o;
+  p->cex = w->a.cex;
+  p->lwd = w->a.lwd;
+  p->bg  = w->a.bg;
+  pl_look(&p->g, p->n, o->col, o->pch, d, &p->l);
+  make_plan(p->x, o, o->arrows, d, p);
+  return w;
+}
 
-  fig_args_t a;
-  fig_args_read(args, &d, &a);
-  p.o   = &o;
-  p.cex = a.cex;
-  p.lwd = a.lwd;
-  p.bg  = a.bg;
-  read_look(&p.g, p.n, &o, &d, &p.l);
-  make_plan(p.x, &o, o.arrows, &d, &p);
+void plot_ord_draw (fig_t *f, const void *plan) {
+  const drawn_t *w = (const drawn_t *) plan;
+  draw_plan(f, &w->p, &w->a);
+}
 
+mi_node *plot_ord_scatter (const mi_node *x, const mi_node *args, const mi_node *device) {
+  fig_dev_t d;
+  fig_device(device, &d);
+  if (pl_attr(x, "split") && pl_attr(x, "fits")) {
+    opts_t o;
+    read_opts(args, &o);
+    o.scaling = scaling_arg(pl_given(args, "scaling"));
+    return split_scatter(x, &o, &d);
+  }
+  void *plan = plot_ord_plan(x, args, &d);
   fig_t f;
   fig_open(&d, 0);
   fig_new(&f, &d, d.width, d.height, d.cex);
-  draw_plan(&f, &p, &a);
+  plot_ord_draw(&f, plan);
   double   cell[4] = { 0, 0, d.width, d.height };
   mi_node *panel   = fig_panel(&f, "", cell);
   return fig_figure(&d, f.title, &panel, 1, NULL);

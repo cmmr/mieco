@@ -73,10 +73,9 @@ Default: \code{0.05}.
 \item \code{letters}: \code{\link[=plot_box]{plot_box()}} only: \code{TRUE} draws each box's compact letter
 display (\code{\link[=pairwise_letters]{pairwise_letters()}} at level \code{p_max}) above it, instead of
 the brackets: boxes that share no letter differ. Default: \code{FALSE}.
-\item \code{...}: passed on to \code{\link[graphics:boxplot]{graphics::boxplot()}} (\code{\link[=plot_box]{plot_box()}}) or
-\code{\link[graphics:plot.default]{graphics::plot.default()}} (\code{\link[=plot_forest]{plot_forest()}}, \code{\link[=plot_scatter]{plot_scatter()}}), such
-as \code{main}, \code{sub}, \code{xlab}, \code{ylab}, \code{col} or \code{ylim}; they replace the
-defaults made from \code{x}. \code{sub} is the subtitle, under the title;
+\item \code{...}: graphical parameters, as of \code{\link[graphics:plot.default]{graphics::plot.default()}}, such as
+\code{main}, \code{sub}, \code{xlab}, \code{ylab}, \code{col} or \code{ylim}, and for \code{\link[=plot_box]{plot_box()}}
+\code{border} and \code{boxwex}; they replace the defaults made from \code{x}. \code{sub} is the subtitle, under the title;
 \code{caption} adds a note under the plot.
 }
 }

@@ -94,13 +94,40 @@
   core, as a list of marks that R draws with base graphics, Python with
   matplotlib, and that the core writes as SVG. In R the figure is the one it was,
   to a hundredth of a point: `par(mfrow)`, the arguments in `...`, and drawing
-  over it afterwards work as before. `options(mieco.old_plots = TRUE)` brings the
-  earlier drawing code back, for comparison, until it is removed. What differs:
+  over it afterwards work as before. What differs:
   * A colour or an `xlim` that is none is an error of class `mieco_input_error`,
     and leaves no empty page.
   * Groups of which every sample has one value get no ellipse or interval with
     weights either (a sliver of rounding errors was drawn, for `ca()` and `cca()`).
   * Each warning of a split ordination is given once, not once per drawing pass.
+
+* The other scatter plots are laid out by the core too, and so are to be had in
+  Python and as SVG: volcano, effect, MA, rank, dispersion and voom plots;
+  `abundance_classes()`, `core_occupancy()`, `core_features()`, `neutral_model()`,
+  `niche_breadth()`, `distance_decay()`, `beta_partition()`, `assoc_cohesion()`,
+  `assembly_processes()`, `decontam()`, `plot_frequency()`, `envfit()`, `ord_surface()`,
+  `dbmem()`'s maps, `diablo()`, batch corrections, and alpha diversity against a number.
+  What differs from the figures before:
+  * The labels of `ord_surface()`'s contours are at other places on their lines.
+  * With `par(cex = )` set, margins are always of that size.
+  * Labels of categories that fit in the margin made for them are not turned or
+    shrunk; those of a split `distance_decay()` with `las = 1` have room.
+  * `diablo()`'s plots take `caption`, `xlab`, `ylab`, `pch` and `cex`, and wrap a long title.
+  * A rank plot's subtitle names the comparison as the other plots do ("diet = b").
+
+* The curves too: rarefaction, extrapolation and accumulation curves, power, ROC and
+  precision-recall, the paths and tuning of models, response curves, volatility,
+  correlograms, and the rest of `plot_curve()`. With `x_scale = "sqrt"` the groups'
+  median rarefaction curves are whole (depths whose square root isn't a round number were left out).
+
+* And the box plots: alpha diversity by group with brackets or letters, `log_ratio()`, `dysbiosis_score()`,
+  `first_differences()`, `first_distances()` (which now take `main` and `ylab`), `stochasticity_ratio()` and
+  `species_accumulation()`. In panels that share a y axis the left margin fits the tick labels that are drawn.
+
+* In all of these plots, an argument of `...` that they have no use for is an error of class `mieco_input_error`: a
+  `type` other than `"n"` (or `"p"`, of points), a `log` for an axis that is of names or reaches 0, `panel.first`,
+  and what is `boxplot()`'s own, such as `notch` or `horizontal`. In Python, colours are named as in CSS and
+  matplotlib, whose gray, green, maroon and purple are not R's.
 
 * Formulas mean the same in R, in Python and on the command line: every
   function that takes a `formula` now has it read, and its design matrix

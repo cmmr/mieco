@@ -4521,6 +4521,13 @@ static void test_plots (void) {
   at = scale_call(pool, "palette", 1, N, NINE, NULL);
   CHECK(at && strcmp(at->v.s[1], "#CB7F2F") == 0 && strcmp(at->v.s[8], "#DA65C3") == 0);
 
+  // Names of colours are CSS's (R sends hexadecimal), and "grey90" that of R's greys.
+  static const char *const COLORS[][2] = { { "green", "#008000" }, { "gray", "#808080" }, { "maroon", "#800000" }, { "purple", "#800080" }, { "grey90", "#E5E5E5" }, { "transparent", "#FFFFFF00" }, { "#abc", "#AABBCC" } };
+  for (size_t k = 0; k < sizeof(COLORS) / sizeof(COLORS[0]); k++) {
+    at = scale_call(pool, "color", 0, NULL, NULL, COLORS[k][0]);
+    CHECK(at && at->type == MI_T_STRING && strcmp(at->v.s[0], COLORS[k][1]) == 0);
+  }
+
   // Regions of eight points: the 95% data ellipse, the robust and the spanning
   // one, by their radius and covariance; and the hull.
   static const double Z[] = { 0.1, 1.2, -0.7, 2.5, 0.4, -1.9, 1.1, 0.3, 2.2, 0.8, -0.4, 1.7, 0.9, -1.1, 0.2, 0.5 };
@@ -4545,10 +4552,10 @@ static void test_plots (void) {
   // Whole figures, as in R (core_figure()): how many numbers they hold and their
   // sum; their SVG, and that a copy of a figure gives the same.
   static const struct { const char *title, *extra; double extra_value, width, height, n, sum; } FIGURES[] = {
-    { "Three groups", "las", 1, 7, 7, 2696, 11261.085060343896 },
-    { "A narrow one whose title is wrapped, with a gene & a name", "cex", 0.5, 3, 4, 2694, 10930.625341101371 },
-    { "Arrows", "loadings", 5, 6, 5, 2732, 11342.655563056167 },
-    { "Strips", "strips", 0, 5, 4, 250, 1824.4041530296165 },
+    { "Three groups", "las", 1, 7, 7, 2697, 11191.324725590679 },
+    { "A narrow one whose title is wrapped, with a gene & a name", "cex", 0.5, 3, 4, 2695, 11043.473965168001 },
+    { "Arrows", "loadings", 5, 6, 5, 2733, 11562.12761447209 },
+    { "Strips", "strips", 0, 5, 4, 251, 1955.6561530296162 },
     { NULL, NULL, 0, 0, 0, 0, 0 }
   };
   double x[48];
@@ -4608,6 +4615,84 @@ static void test_plots (void) {
   CHECK(mieco_call(".plot", bad, pool, &res) == MIECO_NOT_NATIVE);
 
   mi_pool_free(copy);
+  mi_pool_free(pool);
+}
+
+// The figures of other results, by the same digest: a call on 24 samples of 9
+// features, and its plot. (That R draws them as it did before is tested from R.)
+static void test_charts (void) {
+  mi_pool *pool = mi_pool_new();
+  static const char *const G[] = { "gut", "skin", "oral" }, *const NAMES[] = { "x", "groups", "axis", "log", "split" };
+  static const struct { const char *fn, *use, *type, *arg; double value, width, height, n, sum; } CHARTS[] = {
+    { "da_ttest",          "GROUPS",       "volcano",    "labels", 4,   7, 7,   123, 734.4204697035218 },
+    { "da_ttest",          "GROUPS SPLIT", "volcano",    "labels", 2,   9, 5,   242, 1070.0546532073665 },
+    { "da_ttest",          "GROUPS",       "rank",       "las",    1,   5, 4,   124, 1447.0893506089781 },
+    { "abundance_classes", "",             "scatter",    "cex",    2,   7, 5,   172, 570.45346694396062 },
+    { "neutral_model",     "",             "neutral",    "las",    1,   7, 7,   4145, 9610.160003986115 },
+    { "rarefaction_curve",         "",       "curve", "lwd", 2,   7, 7,   747, 276202.94869214203 },
+    { "species_accumulation",      "GROUPS", "curve", "las", 1,   7, 5,   264, 5321.8564343210965 },
+    { "species_accumulation",      "SPLIT",  "curve", "ci",  1,   9, 5,   298, 6517.892022755218 },
+    { "alpha_kruskal",             "ALPHA GROUPS",       "box", "p_max",  1,   7, 7,   290, 5571.2457315974516 },
+    { "alpha_kruskal",             "ALPHA GROUPS",       "box", "metric", 3,   3, 4,   290, 3690.3583100806977 },
+    { "alpha_kruskal",             "ALPHA GROUPS SPLIT", "box", "p_max",  1,   9, 5,   536, 9890.6616784891048 },
+    { NULL, NULL, NULL, NULL, 0, 0, 0, 0, 0 }
+  };
+  double   x[24 * 9], ph[24];
+  mi_node *rows = mi_node_new(pool, MI_T_STRING, 24), *cols = mi_node_new(pool, MI_T_STRING, 9), *groups = mi_node_new(pool, MI_T_STRING, 24), *split = mi_node_new(pool, MI_T_STRING, 24);
+  char     name[33][8];
+  for (int i = 0; i < 24; i++) {
+    ph[i] = 5 + (i * 37 % 24) / 8.0;
+    for (int j = 0; j < 9; j++) x[i + 24 * j] = (i * 31 + j * 17 + i * j) % 11 * (j + 1) * (i % 3 == j % 4 ? 4 : 1);
+    groups->v.s[i] = G[i % 3];
+    split->v.s[i]  = i < 12 ? "early" : "late";
+  }
+  for (int k = 0; k < 33; k++) snprintf(name[k], sizeof(name[k]), "%s%d", k < 24 ? "s" : "f", k < 24 ? k + 1 : k - 23);
+  for (int i = 0; i < 24; i++) rows->v.s[i] = name[i];
+  for (int j = 0; j < 9; j++)  cols->v.s[j] = name[24 + j];
+
+  for (int c = 0; CHARTS[c].fn; c++) {
+    mi_node *value[5] = { matrix_of(pool, x, 24, 9, rows, cols), strstr(CHARTS[c].use, "GROUPS") ? groups : NULL, strstr(CHARTS[c].use, "AXIS") ? mi_node_wrap(pool, MI_T_DOUBLE, ph, 24) : NULL,
+                          strstr(CHARTS[c].use, "NOLOG") ? mi_node_logical(pool, 0) : NULL, strstr(CHARTS[c].use, "SPLIT") ? split : NULL };
+    mi_node *call = mi_node_new(pool, MI_T_LIST, 5), *args = mi_node_new(pool, MI_T_LIST, 4), *user = mi_node_new(pool, MI_T_LIST, 1), *device = mi_node_new(pool, MI_T_LIST, 2), *res = NULL, *fig = NULL, *svg = NULL;
+    size_t   m = 0;
+    for (int k = 0; k < 5; k++) if (value[k]) mi_node_set(pool, call, m++, k ? NAMES[k] : strstr(CHARTS[c].use, "ALPHA") ? "x" : "counts", value[k]);
+    mi_node *given = mi_node_new(pool, MI_T_LIST, m);
+    for (size_t k = 0; k < m; k++) mi_node_set(pool, given, k, mi_node_attr(call, "names")->v.s[k], call->v.list[k]);
+    CHECK(mieco_call(CHARTS[c].fn, given, pool, &res) == MIECO_OK);
+    if (!res) { fprintf(stderr, "  %s: %s\n", CHARTS[c].fn, mieco_error()); continue; }
+    mi_node_set(pool, user, 0, CHARTS[c].arg, mi_node_double(pool, CHARTS[c].value));
+    mi_node_set(pool, device, 0, "width",  mi_node_double(pool, CHARTS[c].width));
+    mi_node_set(pool, device, 1, "height", mi_node_double(pool, CHARTS[c].height));
+    mi_node_set(pool, args, 0, "x", res);
+    mi_node_set(pool, args, 1, "type", mi_node_string(pool, CHARTS[c].type));
+    mi_node_set(pool, args, 2, "args", user);
+    mi_node_set(pool, args, 3, "device", device);
+    CHECK(mieco_call(".plot", args, pool, &fig) == MIECO_OK);
+    if (!fig) { fprintf(stderr, "  %s: %s\n", CHARTS[c].fn, mieco_error()); continue; }
+    double n = 0, sum = 0, size = 0;
+    digest(fig, &n, &sum, &size);
+    if (n != CHARTS[c].n || !(fabs(sum - CHARTS[c].sum) <= 1e-9 * size)) {
+      n_fail++;
+      fprintf(stderr, "FAILED chart %d (%s): %g, %.17g (sizes add up to %g)\n", c, CHARTS[c].fn, n, sum, size);
+    }
+    mi_node *one = mi_node_new(pool, MI_T_LIST, 1);
+    mi_node_set(pool, one, 0, "figure", fig);
+    CHECK(mieco_call(".svg", one, pool, &svg) == MIECO_OK && svg && !strstr(svg->v.s[0], "nan") && !strstr(svg->v.s[0], "inf"));
+
+    // A logarithmic axis is drawn, or refused where there is no such thing; and so is a `type`.
+    static const char *const LOGS[] = { "x", "y", "xy", "z" };
+    for (int k = 0; k < 4; k++) {
+      user = mi_node_new(pool, MI_T_LIST, 1);
+      mi_node_set(pool, user, 0, "log", mi_node_string(pool, LOGS[k]));
+      mi_node_set(pool, args, 2, "args", user);
+      int s = mieco_call(".plot", args, pool, &fig);
+      CHECK((k < 3 && s == MIECO_OK) || (s == MIECO_INPUT_ERROR && strstr(mieco_error(), "`log`")));
+    }
+    mi_node *bad = mi_node_new(pool, MI_T_LIST, 1);
+    mi_node_set(pool, bad, 0, "type", mi_node_string(pool, "h"));
+    mi_node_set(pool, args, 2, "args", bad);
+    CHECK(mieco_call(".plot", args, pool, &fig) == MIECO_INPUT_ERROR);
+  }
   mi_pool_free(pool);
 }
 
@@ -4682,6 +4767,7 @@ int main (void) {
   test_associations();
   test_ties();
   test_plots();
+  test_charts();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

@@ -8,7 +8,6 @@
 # src/core/deseq2.c.
 
 
-
 #' Negative Binomial Models for Differential Abundance (DESeq2)
 #'
 #' Tests each feature for differential abundance with DESeq2 (Love, Huber &
@@ -309,7 +308,6 @@ deseq2 <- function (
 }
 
 
-
 #' @rdname deseq2
 #' @export
 deseq2_lrt <- function (
@@ -329,7 +327,6 @@ deseq2_lrt <- function (
   alternative   <- 'two.sided'
   deseq2_fit(environment())$result
 }
-
 
 
 # The pipeline. `inject` (for the tests): list(dispersions =, size_factors =)
@@ -678,7 +675,6 @@ deseq2_fit <- function (env, inject = NULL) {
 }
 
 
-
 # Each sample's cell: its distinct row of the design (1-based, in order of
 # first appearance).
 deseq2_cells <- function (X) {
@@ -961,7 +957,6 @@ deseq2_iterate_sf <- function (counts, margin, fit_type, cpus) {
 }
 
 
-
 #' Plots of DESeq2 Results
 #'
 #' `plot()` of a [deseq2()] or [deseq2_lrt()] result draws [plot_volcano()]
@@ -1029,19 +1024,11 @@ deseq2_iterate_sf <- function (counts, margin, fit_type, cpus) {
 NULL
 
 
-
 # The plots of deseq2() results (?deseq2_plots).
 plot_mieco_deseq2 <- function (
     x, covariate = NULL, type = c('volcano', 'ma', 'forest', 'rank', 'dispersion'),
     labels = 10, n_features = 30, shrunk = TRUE, conf_level = 0.95,
     numerator = NULL, denominator = NULL, ... ) {
-
-  type <- test_plot_type(type, c('volcano', 'ma', 'forest', 'rank', 'dispersion'))
-  if (type == 'dispersion') {
-    rank_only(type, numerator, denominator)
-    deseq2_plot_dispersion(x, list(...))
-    return (invisible(x))
-  }
 
   if (!isTRUE(shrunk) && !isFALSE(shrunk))
     stop_input('`shrunk` must be TRUE or FALSE.', arg = 'shrunk')
@@ -1057,60 +1044,16 @@ plot_mieco_deseq2 <- function (
   q   <- core_qnorm((1 + conf_level) / 2)
 
   da_plot(
-    x, type, labels, n_features, list(...),
+    x, labels, n_features, list(...),
     est = est, p = r$p_adjusted, reject = r$reject, feature = r$feature,
-    mean = attr(x, 'mean', exact = TRUE), lo = est - q * se, hi = est + q * se,
+    lo = est - q * se, hi = est + q * se,
     what     = covariate,
     est_lab  = if (shr) 'Log2 fold change (shrunk)' else lfc_label(x),
-    mean_lab = 'Mean of normalized counts (log2)',
     interval = sprintf('%s %s', plot_pct(conf_level),
                        if (shr) 'posterior intervals' else 'Wald confidence intervals'),
     num = numerator, den = denominator )
 
   invisible(x)
-}
-
-
-# DESeq2's plotDispEsts(): gene-wise, trend and final dispersions against
-# the base mean, log-log.
-deseq2_plot_dispersion <- function (x, args) {
-  m  <- 2^attr(x, 'mean', exact = TRUE)
-  dg <- attr(x, 'disp_gene', exact = TRUE)
-  dt <- attr(x, 'disp_trend', exact = TRUE)
-  df <- attr(x, 'dispersion', exact = TRUE)
-  out <- attr(x, 'disp_outlier', exact = TRUE)
-  if (is.null(dg) || is.null(df) || is.null(m))  # nocov start
-    stop_input('This result has no dispersions: fit it again with this version of mieco.')  # nocov end
-  ok <- is.finite(m) & m > 0 & is.finite(dg) & is.finite(df)
-  if (!any(ok))
-    stop_input('No feature has dispersions to plot.')
-  ylim <- range(dg[ok], df[ok], dt[ok & is.finite(dt)], finite = TRUE)
-
-  # Room for the y axis's labels (1e-08).
-  opar <- graphics::par('mar')
-  on.exit(graphics::par(mar = opar))
-  graphics::par(mar = pmax(opar, c(0, 5.1, 0, 0)))
-
-  plot_do(
-    graphics::plot.default, c(list(m[ok], dg[ok]), args),
-    list(
-      log = 'xy', pch = 16, cex = 0.45, col = 'black', las = 1, ylim = ylim,
-      main = da_plot_title(x, 'dispersion'), xlab = 'Mean of normalized counts',
-      ylab = 'Dispersion',
-      sub     = sprintf('%d dispersion outliers', sum(out[ok] %in% TRUE)),
-      caption = sprintf('Fit: %s', attr(x, 'fit_type', exact = TRUE)) ),
-    legend = plot_legend_spec(
-      'right', c('gene-wise', 'trend', 'final'), col = c('black', 'red', 'dodgerblue'),
-      pch = c(16, NA, 16), lty = c(NA, 1, NA), lwd = c(NA, 2, NA) ))
-  graphics::points(m[ok], df[ok], pch = 16, cex = 0.45, col = 'dodgerblue')
-  o <- ok & out %in% TRUE
-  if (any(o)) graphics::points(m[o], df[o], pch = 1, cex = 1.6, col = 'dodgerblue')
-  t <- ok & is.finite(dt)
-  if (any(t)) {
-    i <- which(t)[order(m[t])]
-    graphics::lines(m[i], dt[i], col = 'red', lwd = 2)
-  }
-  invisible()
 }
 
 

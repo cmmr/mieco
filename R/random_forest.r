@@ -379,7 +379,6 @@ random_forest_details <- function (
 }
 
 
-
 # train: NULL, or the 1-based positions of the samples to train on, in that
 # order (feature_volatility()'s split); the others' predictions by the
 # full-data forest are then returned as `holdout`, list(index, value).
@@ -697,7 +696,6 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
 }
 
 
-
 # Checks and resolves the forest's settings. Returns list(n_trees, grid
 # (data frame of max_features and min_samples_leaf counts), max_features
 # (the values as given, per grid row), min_samples_split, max_depth (NA:
@@ -811,7 +809,6 @@ rf_settings <- function (env, p, cls, classes) {
 }
 
 
-
 # The normalized table, as C_rf_grow() reads it: a dense samples x
 # features double matrix, or list(i (0-based rows), p (column pointers),
 # x, n) for a CSC table.
@@ -838,7 +835,6 @@ rf_table <- function (counts, margin, norm, pseudocount, sparse, n, p, cpus) {
   list(i = as.integer(ri), p = c(0L, cumsum(tabulate(rj + 1L, nbins = p))),
        x = as.double(rx), n = as.integer(n))
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -910,7 +906,6 @@ rf_folds <- function (yv, cls, n_folds, seed) {
 }
 
 
-
 # Grows one forest. Returns list(forest, rows).
 rf_grow <- function (x, rows, y, k, set, g, seed, stream_base, np_seeds, cpus, classes,
                      sel = NULL, p = NULL) {
@@ -958,7 +953,6 @@ rf_grow <- function (x, rows, y, k, set, g, seed, stream_base, np_seeds, cpus, c
 
   list(forest = forest, rows = rows)
 }
-
 
 
 # Out-of-bag predictions of a forest's training rows. Returns list(value (k
@@ -1126,7 +1120,6 @@ rf_r2 <- function (obs, pred) {
 }
 
 
-
 # The predictions data frame, performance, confusion and ROC.
 rf_summaries <- function (cls, classes, yv, ycode, cvv, fold, n_folds, oob, sam_out) {
 
@@ -1220,7 +1213,6 @@ rf_linregress <- function (x, y) {
 }
 
 
-
 # scikit-learn's roc_curve(y_true, y_score) (drop_intermediate = TRUE):
 # returns list(fpr, tpr, threshold).
 rf_roc_curve <- function (truth, score) {
@@ -1305,7 +1297,6 @@ rf_roc <- function (ycode, probs, classes) {
 }
 
 
-
 # scikit-learn's precision_recall_curve(truth, score) (drop_intermediate =
 # FALSE), in the order of decreasing threshold: list(recall, precision,
 # threshold), from (recall 0, precision 1, threshold Inf), the point that
@@ -1379,7 +1370,6 @@ pr_frame <- function (curves, prevalence) {
   attr(df, 'prevalence') <- prevalence
   df
 }
-
 
 
 # predict() of a random_forest() result (see ?random_forest, "Predictions").
@@ -1462,7 +1452,6 @@ predict_mieco_random_forest <- function (
 }
 
 
-
 print_mieco_random_forest <- function (x, n = 10L, ...) {
 
   type <- attr(x, 'type', exact = TRUE)
@@ -1517,7 +1506,6 @@ print_mieco_random_forest <- function (x, n = 10L, ...) {
   }
   invisible(x)
 }
-
 
 
 #' Plots of a Random Forest
@@ -1580,55 +1568,6 @@ print_mieco_random_forest <- function (x, n = 10L, ...) {
 NULL
 
 
-# Draws a random_forest() result (see ?random_forest_plots).
-# The ROC or precision-recall curves of a split result, one per level: of the
-# second class of two, or else the average of the classes that has a curve
-# (the macro-average ROC curve; the micro-average precision-recall curve).
-plot_combined_mieco_random_forest <- function (x, type = 'roc', .levels, .of, ...) {
-
-  info <- split_info(x)
-  nms  <- split_names(info)[.levels]
-  fits <- attr(x, 'fits', exact = TRUE)[nms]
-  bad  <- vapply(fits, is.null, logical(1))
-  if (all(bad)) stop_input('None of these levels has a result to plot: ', name_list(nms), '.', arg = 'panels')
-  fits <- fits[!bad]
-  roc  <- type == 'roc'
-
-  # Each level's curve: x, y, and the area under it.
-  curves <- lapply(fits, function (f) {
-    tb <- unclass(f)[[type]]
-    of <- unique(tb$class)
-    cl <- if (length(of) == 1L) of else if (roc) 'macro' else 'micro'
-    tb <- tb[tb$class == cl, , drop = FALSE]
-    if (roc) list(x = tb$fpr, y = tb$tpr, area = rf_auc(tb$fpr, tb$tpr), class = cl)
-    else     list(x = tb$recall, y = tb$precision, area = rf_ap(tb$recall, tb$precision), class = cl)
-  })
-  of   <- unique(vapply(curves, `[[`, '', 'class'))
-  k    <- length(curves)
-  cols <- plot_palette(length(nms))[!bad]
-  labs <- sprintf('%s (%s = %s)', names(curves), if (roc) 'AUC' else 'AP', vapply(curves, function (v) plot_num(v$area), ''))
-  what <- if (length(of) > 1L) 'curves of the average of the classes, or of the second of two'
-          else if (of %in% c('macro', 'micro')) paste0(of, '-average of the classes') else sprintf("of the class '%s'", of)
-  cv   <- all(vapply(fits, function (f) attr(f, 'n_folds', exact = TRUE) >= 2, NA))
-
-  plot_do(
-    graphics::plot.default, c(list(c(0, 1), c(0, 1)), list(...)),
-    list(
-      type = 'n', xlim = c(0, 1), ylim = c(0, 1), xaxs = 'i', yaxs = 'i',
-      main = split_title(paste('Random Forest', if (roc) 'ROC' else 'Precision-Recall'), info),
-      xlab = if (roc) 'False positive rate' else 'Recall', ylab = if (roc) 'True positive rate' else 'Precision',
-      caption = panel_captions(c(
-        paste0(if (cv) 'cross-validated' else 'out-of-bag', ' predictions'), what,
-        if (roc) 'dashed: chance',
-        if (any(bad)) paste0('No result: ', name_list(nms[bad])), panel_left_out(info, length(nms), .of) )) ),
-    legend = plot_legend_spec('right', labs, col = cols, lty = 1, lwd = 2, title = info$by), frame = TRUE )
-  if (roc) graphics::abline(0, 1, col = PLOT_MUTED, lty = 2)
-  for (i in seq_len(k))
-    graphics::lines(curves[[i]]$x, curves[[i]]$y, type = if (roc) 'l' else 'S', col = cols[[i]], lwd = 2, xpd = NA)
-  invisible(x)
-}
-
-
 plot_mieco_random_forest <- function (
     x, type = c('bar', 'roc', 'pr', 'heatmap', 'scatter', 'curve'),
     n_features = 20, importance = NULL, col = NULL, ... ) {
@@ -1639,21 +1578,11 @@ plot_mieco_random_forest <- function (
   cv   <- attr(x, 'n_folds', exact = TRUE) >= 2
   how  <- if (cv) 'cross-validated' else 'out of bag'
 
-  if (type %in% c('roc', 'pr', 'heatmap') && !cls)
-    stop_input('plot_', type, '() is for classification forests.', arg = 'type')
-  if (type == 'scatter' && cls)
-    stop_input('plot_scatter() is for regression forests; use plot_heatmap() or plot_roc().', arg = 'type')
-  if (type == 'curve' && is.null(x$tuning))
-    stop_input('plot_curve() needs a grid of `max_features` or `min_samples_leaf` values.', arg = 'type')
+  if (type == 'heatmap' && !cls)
+    stop_input('plot_heatmap() is for classification forests.', arg = 'type')
 
-  switch(type,
-    bar     = rf_plot_importance(x, n_features, importance, args),
-    roc     = rf_plot_roc(x, how, args),
-    pr      = rf_plot_pr(x, how, args),
-    heatmap = rf_plot_confusion(x, how, args, col),
-    scatter = rf_plot_predictions(x, cv, how, args),
-    curve   = rf_plot_tuning(x, args) )
-
+  if (type == 'bar') rf_plot_importance(x, n_features, importance, args)
+  else               rf_plot_confusion(x, how, args, col)
   invisible(x)
 }
 
@@ -1716,103 +1645,6 @@ rf_plot_importance <- function (x, n_features, importance, args) {
 }
 
 
-rf_plot_roc <- function (x, how, args) {
-  roc  <- x$roc
-  perf <- x$performance
-  cl   <- levels(x$predictions$observed)
-  k    <- length(cl)
-  curves <- unique(roc$class)
-  aucs <- vapply(curves, function (c) {
-    r <- roc[roc$class == c, ]
-    rf_auc(r$fpr, r$tpr)
-  }, 0)
-
-  cols <- if (k == 2) PLOT_HIGHLIGHT else c(plot_palette(k), 'navy', 'lightblue3')
-  ltys <- if (k == 2) 1 else c(rep(1, k), 3, 3)
-  names(cols) <- names(ltys) <- if (k == 2) curves else c(cl, 'micro', 'macro')
-  lab <- sprintf('%s (AUC = %s)',
-    ifelse(curves %in% c('micro', 'macro'), paste0(curves, '-average'), curves),
-    vapply(aucs, plot_num, ''))
-
-  plot_do(
-    graphics::plot.default, c(list(c(0, 1), c(0, 1)), args),
-    list(
-      type = 'n', xlim = c(0, 1), ylim = c(0, 1), xaxs = 'i', yaxs = 'i',
-      main = sprintf('Random Forest ROC (%s)', how),
-      xlab = 'False positive rate', ylab = 'True positive rate' ),
-    legend = plot_legend_spec('right', lab, col = cols[curves], lty = ltys[curves], lwd = 2) )
-  graphics::abline(0, 1, col = PLOT_MUTED, lty = 2)
-  for (c in curves) {
-    r <- roc[roc$class == c, ]
-    graphics::lines(r$fpr, r$tpr, col = cols[[c]], lty = ltys[[c]], lwd = 2)
-  }
-}
-
-
-# plot_pr() of a random_forest() result: its `pr` curves, with the average
-# precision of each (from the curve, so also out of bag) in the legend.
-rf_plot_pr <- function (x, how, args) {
-  pr  <- x[['pr']]
-  if (!nrow(pr)) stop_input('No sample has an out-of-bag prediction to draw.')
-  aps <- pr_curve_aps(pr)
-  sub <- if ('micro' %in% names(aps))
-    sprintf('AP: macro %s, micro %s', plot_num(mean(aps[names(aps) != 'micro'])),
-            plot_num(aps[['micro']]))
-  else sprintf('AP = %s', plot_num(aps[[1]]))
-  nf  <- attr(x, 'n_folds', exact = TRUE)
-  cap <- if (how == 'cross-validated') sprintf('Cross-validated predictions, %d folds', nf)
-         else 'Out-of-bag predictions'
-  plot_pr_curves(pr, 'Random Forest Precision-Recall', sub, cap, args)
-}
-
-
-# The average precision of each curve of a `pr` data frame.
-pr_curve_aps <- function (pr) {
-  curves <- unique(pr$class)
-  vapply(curves, function (c) {
-    r <- pr[pr$class == c, ]
-    rf_ap(r$recall, r$precision)
-  }, 0)
-}
-
-
-# plot_pr(), for random_forest() and the lasso models: one step curve per
-# class (precision is the class's from each recall up to the next, as the
-# average precision integrates it), the micro average dotted, and each
-# class's prevalence (a random classifier's precision) dashed.
-plot_pr_curves <- function (pr, main, sub, caption, args) {
-  aps    <- pr_curve_aps(pr)
-  curves <- names(aps)
-  prev   <- attr(pr, 'prevalence', exact = TRUE)
-  cls    <- setdiff(curves, 'micro')
-  k      <- length(cls)
-  cols   <- stats::setNames(if (k == 1) PLOT_HIGHLIGHT else plot_palette(k), cls)
-  ltys   <- stats::setNames(rep(1, k), cls)
-  if ('micro' %in% curves) {
-    cols[['micro']] <- 'navy'
-    ltys[['micro']] <- 3
-  }
-  lab <- sprintf('%s (AP = %s)', ifelse(curves == 'micro', 'micro-average', curves),
-                 vapply(aps, plot_num, ''))
-  cap <- paste0(caption, '. Dashed: ',
-                if (k == 1) 'the prevalence' else "each class's prevalence",
-                " (a random classifier's precision)")
-
-  plot_do(
-    graphics::plot.default, c(list(c(0, 1), c(0, 1)), args),
-    list(
-      type = 'n', xlim = c(0, 1), ylim = c(0, 1), main = main, sub = sub, caption = cap,
-      xlab = 'Recall', ylab = 'Precision' ),
-    legend = plot_legend_spec('right', lab, col = cols[curves], lty = ltys[curves], lwd = 2) )
-  for (c in cls)
-    graphics::abline(h = prev[[c]], col = if (k == 1) PLOT_MUTED else cols[[c]], lty = 2)
-  for (c in curves) {
-    r <- pr[pr$class == c, ]
-    graphics::lines(r$recall, r$precision, type = 'S', col = cols[[c]], lty = ltys[[c]], lwd = 2)
-  }
-}
-
-
 rf_plot_confusion <- function (x, how, args, col = NULL) {
   cm   <- x$confusion
   k    <- nrow(cm)
@@ -1847,46 +1679,4 @@ rf_plot_confusion <- function (x, how, args, col = NULL) {
   graphics::text(rep(seq_len(k), k), rep(seq_len(k), each = k), labels = as.vector(cz),
                  col = ifelse(as.vector(z) > 0.6, 'white', 'black'),
                  cex = plot_cell_cex(as.character(cz), k, k, 0.9))
-}
-
-
-rf_plot_predictions <- function (x, cv, how, args) {
-  pr   <- x$predictions
-  pred <- if (cv) pr$predicted else pr$oob_predicted
-  perf <- x$performance
-  # The title says how the predictions were made.
-  sub  <- if (cv) sprintf('R^2 = %s, MSE = %s', plot_num(perf[['r_squared']]),
-                          plot_num(perf[['mse']]))
-          else sprintf('R^2 = %s', plot_num(perf[['oob_r_squared']]))
-  rng  <- range(c(pr$observed, pred), na.rm = TRUE)
-  plot_do(
-    graphics::plot.default, c(list(pr$observed, pred), args),
-    list(
-      xlim = rng, ylim = rng, pch = 19, col = PLOT_HIGHLIGHT,
-      main = sprintf('Random Forest Predictions (%s)', how),
-      xlab = 'Observed', ylab = 'Predicted', sub = sub ))
-  graphics::abline(0, 1, col = PLOT_MUTED, lty = 2)
-}
-
-
-rf_plot_tuning <- function (x, args) {
-  tu  <- x$tuning
-  lab <- sprintf('%d / %d', tu$max_features, tu$min_samples_leaf)
-  pts <- unique(lab)
-  sets <- unique(tu$training_set)
-  cols <- c(PLOT_HIGHLIGHT, rep(PLOT_MUTED, length(sets) - 1))
-  xi <- match(lab, pts)
-  plot_do(
-    graphics::plot.default, c(list(xi, tu$oob_error), args),
-    list(
-      type = 'n', xaxt = 'n', xlim = c(0.5, length(pts) + 0.5),
-      main = 'Random Forest Tuning', xlab = 'max_features / min_samples_leaf',
-      ylab = 'Out-of-bag error',
-      caption = 'Red: the full data; grey: each CV fold\'s training samples; filled: chosen' ))
-  plot_axis(1, at = seq_along(pts), labels = pts, cex.axis = 0.8)
-  for (s in rev(seq_along(sets))) {
-    r <- tu$training_set == sets[[s]]
-    graphics::lines(xi[r], tu$oob_error[r], col = cols[[s]], type = 'b',
-                    pch = ifelse(tu$chosen[r], 19, 1))
-  }
 }

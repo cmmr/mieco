@@ -15,7 +15,6 @@
 # functions' documentation and outputs only.
 
 
-
 # The kinds of `ellipses`, in the order the docs list them.
 PLOT_ELLIPSE_KINDS <- c('confidence', 'prediction', 'data', 'data_t', 'sd', 'se', 'ehull')
 
@@ -88,7 +87,6 @@ plot_fill_arg <- function (fill) {
 }
 
 
-
 #--------------------------------------------------
 # The regions, hulls and centres: the core's
 # (src/core/overlays.c, whose comments say how each
@@ -146,7 +144,6 @@ plot_spider_center <- function (Z, how, w = NULL) {
   ctr <- core_overlay('center', Z, median = as.integer(how == 'median'), w = w)
   if (!is.null(ctr)) stats::setNames(ctr, colnames(Z))
 }
-
 
 
 #--------------------------------------------------
@@ -258,7 +255,6 @@ plot_overlay_caption <- function (kind, conf_level, hulls, spiders, weighted = F
 }
 
 
-
 # Parts of a subtitle or caption (character, NULL or empty parts left
 # out) joined by "; ", with the first letter in upper case; NULL when
 # there are none.
@@ -267,79 +263,4 @@ plot_join_notes <- function (parts) {
   parts <- parts[!is.na(parts) & nzchar(parts)]
   if (length(parts) == 0L) return (NULL)
   plot_capitalise(paste(parts, collapse = '; '))
-}
-
-
-
-#--------------------------------------------------
-# Drawing.
-#--------------------------------------------------
-
-# Translucent fills of the ellipses and hulls of `ov` (two axes), with
-# opacity `fill`, drawn before the points.
-plot_overlay_fills <- function (ov, fill) {
-  for (o in ov) {
-    fc <- grDevices::adjustcolor(o$col, alpha.f = fill)
-    if (!is.null(o$hull) && nrow(o$hull) >= 3L)
-      graphics::polygon(o$hull[, 1], o$hull[, 2], col = fc, border = NA)
-    if (!is.null(o$ellipse))
-      graphics::polygon(o$ellipse$xy[, 1], o$ellipse$xy[, 2], col = fc, border = NA)
-  }
-  invisible()
-}
-
-
-# The outlines of `ov` on two axes, over the points `Z`: spiders, then
-# hulls, then ellipses.
-plot_overlay_lines <- function (ov, Z) {
-  for (o in ov) {
-    if (!is.null(o$center))
-      graphics::segments(
-        Z[o$idx, 1], Z[o$idx, 2], o$center[[1]], o$center[[2]], col = o$col, lwd = 1 )
-  }
-  for (o in ov) {
-    if (is.null(o$hull)) next
-    if (nrow(o$hull) >= 3L) graphics::polygon(o$hull[, 1], o$hull[, 2], border = o$col, col = NA)
-    else graphics::segments(o$hull[1, 1], o$hull[1, 2], o$hull[2, 1], o$hull[2, 2], col = o$col)
-  }
-  for (o in ov) {
-    if (!is.null(o$ellipse))
-      graphics::polygon(o$ellipse$xy[, 1], o$ellipse$xy[, 2], border = o$col, col = NA, lwd = 1.5)
-  }
-  invisible()
-}
-
-
-# The overlays of `ov` on a strip chart: each group's points at x = its
-# strip `at`, values `z`. Hulls are boxes around the strip (filled with
-# opacity `fill`), spiders lines from each point to a tick at the centre,
-# and intervals bars with end caps beside the strip.
-plot_overlay_strips <- function (ov, z, at, fill) {
-  for (nm in names(ov)) {
-    o <- ov[[nm]]
-    x <- at[[nm]]
-    if (!is.null(o$hull)) {
-      fc <- if (fill > 0) grDevices::adjustcolor(o$col, alpha.f = fill) else NA
-      graphics::rect(x - 0.12, o$hull[[1]], x + 0.12, o$hull[[2]], border = o$col, col = fc)
-    }
-    if (!is.null(o$center)) {
-      graphics::segments(x, z[o$idx], x, o$center, col = o$col)
-      graphics::segments(x - 0.2, o$center, x + 0.2, o$center, col = o$col, lwd = 2)
-    }
-    if (!is.null(o$ellipse)) {
-      r <- o$ellipse$range
-      graphics::segments(x + 0.25, r[[1]], x + 0.25, r[[2]], col = o$col, lwd = 1.5)
-      graphics::segments(x + 0.21, r, x + 0.29, r, col = o$col, lwd = 1.5)
-    }
-  }
-  invisible()
-}
-
-
-# The coordinates of every overlay of `ov` (two axes: an n x 2 matrix; one
-# axis: a vector), so that the plot's limits hold them.
-plot_overlay_xy <- function (ov) {
-  do.call(rbind, lapply(ov, function (o) rbind(
-    if (!is.null(o$ellipse)) { if (is.null(o$ellipse$xy)) cbind(o$ellipse$range) else o$ellipse$xy },
-    if (!is.null(o$center)) matrix(o$center, nrow = 1L) )))
 }
