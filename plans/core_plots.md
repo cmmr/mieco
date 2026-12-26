@@ -442,7 +442,7 @@ whiskers (dashed), their ends, its outline, the values outside.
 
 ### The old code, and what is kept of it
 
-R's drawing code of the four families is gone, and `options(mieco.old_plots = TRUE)` with it: 5,900 lines of `R/`
+R's drawing code of the four families is gone, and `options(mieco.old_plots = TRUE)` with it: 5,900 lines of `R/` (71 kB compressed)
 fewer. What stays in R draws what the core doesn't yet (bars, histograms, forests, dot charts, heat maps, networks, trees, ...), or is
 theirs too (`plot_layout.r`, `plot_panels.r`, and `plot_overlays.r` for `plot_ternary()`). A function `plot_mieco_<kind>()` all of whose plots are the core's
 is its arguments alone, `drawn_by_core()`: R matches and checks a call by them.
