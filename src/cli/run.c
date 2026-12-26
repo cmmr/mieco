@@ -482,13 +482,31 @@ mi_node *cli_prepare (cli_job_t *job, cli_problems_t *problems, const mi_node *g
   return prepare(job, problems, (input_t *) mi_alloc(MAX_PARAMS, sizeof(input_t)), given);
 }
 
+// valencia() without `centroids`: VALENCIA's own, which R has as data and this program in
+// itself (CMakeLists.txt, MIECO_CLI_CENTROIDS). History doesn't mention them (`.found`).
+#ifdef CLI_CENTROIDS
+extern const unsigned char cli_centroids[];
+extern const unsigned long cli_centroids_size;
+static mi_node *with_centroids (const cli_job_t *job, mi_node *args) {
+  if (strcmp(job->specs->fn->name, "valencia") != 0 || mi_node_get(args, "centroids")) return args;
+  static const mi_source_t src = { "centroids", "--centroids", "valencia_centroids.moxi" };
+  mi_node *all = mi_node_new(NULL, MI_T_LIST, args->n + 1), *x = mi_result_take(mi_moxi_open(NULL, (const char *) cli_centroids, cli_centroids_size, &src), &src);
+  for (size_t k = 0; k < args->n; k++) mi_node_set(NULL, all, k, mi_data_name(args, (int) k), args->v.list[k]);
+  mi_node_set_attr(NULL, x, ".found", mi_flag(1));
+  mi_node_set(NULL, all, args->n, "centroids", x);
+  return all;
+}
+#else
+static mi_node *with_centroids (const cli_job_t *job, mi_node *args) { (void) job; return args; }
+#endif
+
 static mi_node *prepare_and_run (cli_job_t *job, input_t *in) {
   cli_problems_t problems = { NULL, 0, 0 };
   if (!in) in = (input_t *) mi_alloc(MAX_PARAMS, sizeof(input_t));
   mi_node *args = prepare(job, &problems, in, NULL);
   if (problems.n) mi_input_error(problems.all[0].arg, NULL, "%s", problems.all[0].message);
   check_trees(job->specs, in);
-  return mi_call(job->specs->fn->name, args, NULL);
+  return mi_call(job->specs->fn->name, with_centroids(job, args), NULL);
 }
 
 

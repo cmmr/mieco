@@ -96,6 +96,14 @@ or a DataFrame's index), else in their order. Samples with a missing value in a
 variable that the call uses are left out, with a warning. Text is put in order
 by its characters' codes, as in R's mieco; a categorical column has its own.
 
+## Fitted models and new samples
+
+```python
+model = mieco.random_forest(train, "disease", meta)           # or splsda(), diablo(), elastic_net(), coda_lasso(), ...
+model.predict(test)                                           # as R's predict()
+model.predict(test, type="prob")
+```
+
 ## Studies: moxi files and BIOM tables
 
 ```python

@@ -3,11 +3,13 @@
 
 """Calls into the core."""
 
+import functools
 import logging
 import os
 import sys
 import threading
 import warnings
+from importlib import resources
 
 from . import _convert, _core, _schema
 from ._errors import Error, InputError, MiecoWarning, NotNativeError
@@ -64,11 +66,16 @@ def call(fn, /, **args):
     return run(fn, args)
 
 
+# predict() is a method of a result (Result.predict()), so the schema of functions
+# doesn't have it: the types of its arguments, of whatever model.
+PREDICT = {"object": {"type": "result"}, "counts": {"type": "counts"}, "data": {"type": "metadata"}, "given": {"type": "metadata"}}
+
+
 def run(fn, args):
     if not has(fn):
         raise NotNativeError(fn, _schema.known(fn))
-    specs = _schema.arguments(fn)
-    if specs is not None:
+    specs = PREDICT if fn == ".predict" else _schema.arguments(fn)
+    if specs is not None and fn != ".predict":
         names = {_schema.python_name(name): name for name in specs}
         args = {names.get(name, name): value for name, value in args.items()}
         for name in args:
@@ -76,11 +83,25 @@ def run(fn, args):
                 raise TypeError(f"{fn}() has no argument {name!r}. Its arguments: {', '.join(specs)}.")
 
     nodes, turned = convert(fn, args, specs or {}, turn=True)
+    if fn == "valencia" and "centroids" not in args:
+        nodes["centroids"] = valencia_centroids()
     done = run_core(fn, nodes)
     if turned and done[0] in (ERROR, INPUT_ERROR):
         # Its words may be of rows and columns: those of the caller's table.
-        done = run_core(fn, convert(fn, args, specs, turn=False)[0])
+        nodes = {**nodes, **convert(fn, args, specs, turn=False)[0]}
+        done = run_core(fn, nodes)
     return Result(finish(fn, done), fn)
+
+
+@functools.lru_cache(maxsize=None)
+def valencia_centroids():
+    """VALENCIA's own centroids, data of the package as they are of R's: where none are given."""
+    from ._dataset import read_result
+
+    with resources.as_file(resources.files(__package__) / "valencia_centroids.moxi") as path:
+        node = read_result(path).node
+    node.attrs[".found"] = _convert.argument("found", True)  # history doesn't mention them
+    return node
 
 
 def finish(fn, done):
@@ -150,7 +171,7 @@ MATRICES = ("counts", "dist", "ordination", "alpha")
 
 # The functions whose `counts` is several tables of the same samples: a dict of
 # them by name, or a list.
-TABLE_LISTS = ("diablo", "diablo_tune")
+TABLE_LISTS = ("diablo", "diablo_tune", "rpca_joint")
 
 
 def tables(name, value):
@@ -185,7 +206,7 @@ def convert(fn, args, specs, turn):
             type = "counts"  # or distances (varpart())
         if name == "pairs" and callable(value):
             continue  # once there is a table
-        if fn in TABLE_LISTS and name == "counts" and isinstance(value, (dict, list, tuple)):
+        if name == "counts" and (isinstance(value, (dict, list, tuple)) if fn in TABLE_LISTS else fn == ".predict" and isinstance(value, dict)):
             node = tables(name, value)
         elif type in MATRICES:
             node, flip = _convert.argument(name, value, lambda x, t=turn and name == "counts": _convert.matrix(x, t))

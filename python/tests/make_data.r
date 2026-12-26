@@ -521,9 +521,42 @@ result('valencia',            'valencia',      '--counts', 'vaginal.tsv', '--cen
 few_model('sourcetracker',    'sourcetracker', '--sources', 'three', '--loo', 'true', '--depth', '30', '--n_restarts', '3', '--n_burnin', '10', '--features', 'true')
 result('random_forest',       'random_forest', '--counts', 'few.tsv', '--data', 'cohort.tsv', '--y', 'three', '--n_trees', '5', '--max_features', '2', '4', '--importance', 'both')
 result('random_forest-split', 'random_forest', '--counts', 'few.tsv', '--data', 'cohort.tsv', '--y', 'dose', '--n_trees', '5', '--split', 'day', '--n_folds', '2')
+result('valencia-own',        'valencia',      '--counts', 'vaginal.tsv')   # (The package's own centroids.)
+
+
+# Robust Aitchison PCA.
+result('rpca',                'rpca',          '--counts', 'counts.tsv', '--n_axes', '2', '--distances', 'true')
+few_model('rpca-split',       'rpca',          '--n_axes', '2', '--split', 'day')
+result('rpca_phylo',          'rpca_phylo',    '--counts', 'counts.tsv', '--tree', 'tree.nwk', '--n_axes', '2', '--node_counts', 'true')
+result('rpca_joint',          'rpca_joint',    '--counts', 'few=few.tsv', 'first=first.tsv', '--shared_names', 'suffix', '--n_test_samples', '3', '--n_axes', '2', '--distances', 'true')
+result('count_ord-rpca_phylo', 'count_ord',    '--method', 'rpca_phylo', '--counts', 'counts.tsv', '--tree', 'tree.nwk', '--n_axes', '2')
 result('elastic_net',         'elastic_net',   '--counts', 'few.tsv', '--data', 'cohort.tsv', '--y', 'two', '--n_lambdas', '5', '--n_folds', '3', '--given', 'day', 'three')
 result('coda_lasso',          'coda_lasso',    '--counts', 'few.tsv', '--data', 'cohort.tsv', '--y', 'dose', '--n_lambdas', '5', '--n_folds', '3', '--given', 'day', 'three')
 result('coda_lasso_pairwise', 'coda_lasso_pairwise', '--counts', 'few.tsv', '--data', 'cohort.tsv', '--y', 'two', '--n_lambdas', '5', '--n_folds', '3')
+
+
+# What fitted models say of new samples: predict-<model>-<type>.moxi, of the model in
+# <model>.moxi and the table in new.tsv (test_results.py).
+few_model('elastic_net-given', 'elastic_net',  '--y', 'dose', '--given', 'day', 'two', '--n_lambdas', '5', '--n_folds', '3')
+new <- (reads[c(3, 1, 7, 5, 2), ncol(reads):1] * 3L + 2L) %/% 2L
+rownames(new) <- paste0('new', 1:5)
+table_file(new, 'new.tsv')
+new_meta <- utils::read.delim('cohort.tsv', row.names = 1L, stringsAsFactors = FALSE)[c(2, 9, 4, 1, 7), c('day', 'two', 'three')]
+rownames(new_meta) <- rownames(new)
+table_file(new_meta, 'new_meta.tsv')
+predicted <- function (model, ...) {
+  fit  <- mieco:::cli_result_read(paste0(model, '.moxi'), 'x')$value
+  args <- list(...)
+  x    <- if (is.list(fit) && is.list(fit$scores)) list(few = new, first = new) else new
+  out  <- suppressMessages(suppressWarnings(do.call(predict, c(list(fit, x), args))))
+  mieco:::cli_result_write(out, list(fn = 'predict'), paste0('predict-', model, '-', args$type, '.moxi'))
+}
+for (type in c('class', 'prob'))                       predicted('random_forest', type = type)
+for (type in c('class', 'scores', 'dummy'))           predicted('splsda', type = type, prediction = 'centroids')
+for (type in c('class', 'blocks', 'scores', 'dummy')) predicted('diablo', type = type, vote = 'majority')
+predicted('coda_lasso', type = 'link', data = new_meta)
+for (type in c('link', 'response'))                   predicted('coda_lasso_pairwise', type = type)
+predicted('elastic_net-given', type = 'link', data = new_meta)
 few_model('feast',            'feast',         '--sources', 'gap', '--depth', '20', '--split', 'day')
 
 
@@ -613,6 +646,9 @@ result('first_distances',          'first_distances', '--dm', 'wide_dm.moxi', lo
 result('first_distances-random',   'first_distances', '--dm', 'wide_dm.moxi', '--subjects', 'batch', '--states', 'day', '--data', 'wide_meta.tsv', '--replicates', 'random', '--seed', '3')
 result('volatility',               'volatility', '--x', 'ph', long, '--groups', 'batch', '--n_bootstraps', '50')
 result('volatility-split',         'volatility', '--x', 'age', long, '--n_bootstraps', '20', '--split', 'batch')
+result('ctf',                      'ctf', '--counts', 'wide.tsv', long, '--n_axes', '2', '--n_starts', '3')
+result('feature_volatility',       'feature_volatility', '--counts', 'wide.tsv', long, '--groups', 'batch', '--n_trees', '5', '--n_bootstraps', '20', '--n_features', '4')
+result('feature_volatility-rfe',   'feature_volatility', '--counts', 'wide.tsv', long, '--n_trees', '3', '--n_bootstraps', '20', '--rfe', 'true', '--rfe_step', '4', '--rfe_folds', '3', '--importance', 'permutation', '--norm', 'clr')
 wide('nmit',                       'nmit', '--subjects', 'subject', '--data', 'wide_meta.tsv')
 wide('nmit-nuclear',               'nmit', '--subjects', 'subject', '--data', 'wide_meta.tsv', '--method', 'spearman', '--matrix_norm', 'nuclear', '--norm', 'clr', '--clust', 'average')
 result('dysbiosis_score',          'dysbiosis_score', '--dm', 'wide_dm.moxi', '--groups', 'site', '--control', 'gut', '--data', 'wide_meta.tsv', '--subjects', 'subject')

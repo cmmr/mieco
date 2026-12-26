@@ -167,6 +167,23 @@ class Result:
         x = self._info("history")
         return [] if x is None else plain(x)
 
+    # ------------------------------------------------ new samples
+
+    def predict(self, counts, **args):
+        """What a fitted model says of new samples, as R's ``predict()`` does.
+
+        For the results of ``random_forest()``, ``splsda()``, ``diablo()``,
+        ``elastic_net()``, ``coda_lasso()`` and ``coda_lasso_pairwise()``. ``counts`` has
+        the features that the model was fitted to, matched by name (a dict of tables, by
+        block, for ``diablo()``), normalized as they were. The other arguments are those
+        of the model's kind, which the section "Predictions" of its help in R has:
+        ``type``, ``margin`` and ``cpus``, ``n_axes``, ``prediction`` and ``vote``, or the new
+        samples' ``data`` (or ``given``) for a fit with covariates.
+        """
+        from ._call import run
+
+        return run(".predict", {"object": self, "counts": counts, **args})
+
     # ------------------------------------------------ other forms
 
     def to_square(self):
