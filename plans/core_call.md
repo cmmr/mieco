@@ -392,9 +392,9 @@ they need, once each, to `frame_split.c`, and its name to `KNOWN` in
 |:--|:--|:--|
 | (Since B3, built: `main` of ordinations and tests, `refuse`, `draws`, `makes`, `follows`, `rows`.) `main` other than `tests` and `power`: where the result is a data frame, a name in `FRAMES` (`mi_split_run()`); where it is a list, `split_table()`'s `as.data.frame()` | tests of distances, ordinations | `part_of()` |
 | `more`, `makes`, `refuse`, `empty` | tests of distances, ordinations, curves | a function per name, beside `part_of()` |
-| `draws`, `floor` (`split_floor_warning()`) | permutation tests | after the tables |
+| `floor` (of `split_floor_warning()`; `draws` is built) | distance decay | `floor_warning()` |
 | `repeats` | `envfit()` | `split_p_adjust()` |
-| `columns`, `decide` (`R/split_da.r`); a model's references in `split_reference_warning()`; other methods' flags in `split_da_reasons()`; `taxonomy`, `bias_counts` | differential abundance by models and counts | `split_p_adjust()`, and after it; `reference_warning()`; `own_reasons()`; before the runs |
+| `columns`, `decide` (`R/split_da.r`); other methods' flags in `split_da_reasons()`; `taxonomy`, `bias_counts` | differential abundance by models and counts | `split_p_adjust()`, and after it; `reference_warning()`; `own_reasons()`; before the runs |
 | `follows`, `rows` | `envfit()`, `ord_biplot()`, `ord_surface()` | before the levels |
 | `na_ok`, `whole`, `alone`, `table_x`, `named`, `own`, `adjusts` | a few functions each | where `split_run()` has them |
 
@@ -866,6 +866,122 @@ four 28 and 5 ms, `pcoa()` split 24 and 9, `dbrda()` 1.6 and 0.4.
    `frame_data.h`,* when the three branches are merged.
 
 
+## Family B5, as built
+
+2026-12-25: linear models, selection, the ordered trend test and variance
+partitioning. All of it is mieco's own R code, ported. 140 native functions.
+
+| Function | File | Native |
+|:--|:--|:--|
+| `alpha_lm()`, `da_lm()` | `call_lm.c` | all of it: every `by`, `statistic`, `reml`, random intercepts and slopes, `pairwise`, `at`, `trend`, `norm`, `zeros`, `split` |
+| `backward_select()` | `call_lm.c` | all of it; each step is a call of the native `alpha_lm()`, as in R |
+| `alpha_clme()` | `call_clme.c` | all of it, its bootstrap too: the kernel draws from the core's generator, by `seed`, so the stream is the one that R's function has |
+| `varpart()`, `varpart_hierarchical()` | `call_varpart.c` | all of it: distances, tables, CCA, both kinds of permutations, `sets` and R's `...` |
+| `vif()` | `call_varpart.c` | all of it (of a result that has them) |
+
+No path falls back but those of the frame itself (times as groups). Left to R:
+`alpha_gam()` (mgcv), and `forward_select()`, which is an ordination's: what it
+shares with `varpart()` is `varpart.c`'s now, and `read_model()` of
+`call_varpart.c` reads its response.
+
+**The pieces**, for the next functions with a model:
+
+| R | Core |
+|:--|:--|
+| `da_term()`; `formula_random()`; the alignment of `data`, `groups` and the formula's text in `alpha_lm_fit()` and `da_design()`; `da_design()` | `lm_model.h`: `mi_lm_term()`; `mi_lm_formula()`; `mi_lm_data()`; `mi_lm_design()`, whose `mi_lm_t` is the list that `da_design()` returns |
+| `formula_with_random()`, `attr(X, 'xlevels')` | `mi_lm_formula_node()`, `mi_lm_levels()` |
+| `lm_models()`, `lm_grid()`, `lm_emm_tables()`, `random_effects_table()` | `mi_lm_models()` (`lm_tables.c`), `mi_lm_random()` for its checks of a random term |
+| `lmm_ftest()`, `lmm_ftest_kr()`, `lmm_wald()`, `lm_contrast()`, `lmm_kr_df()` | `lm_tests.c`, **which the R functions call too** |
+| `subset_inertia()`, `hp_unions()`, `hp_commonality()`, `hp_individual()` | `varpart.c`, which the R functions call too |
+| `da_input()`, `da_source()` | `mi_da_input()`, `mi_da_source()` (`da_input.h`) |
+| `validate_seed()`; `alpha_missing_warning()`; the title of an alpha test | `mi_check_arg(&f, "seed")`, which sets `f.seed`; `mi_alpha_missing()`; `mi_alpha_title()` |
+| `mieco_step_levels()` | `f.levels` |
+| `...` | an `MI_ARG("...")` in the table: what no other argument is, is in `f.dots`, with how it was written as `.label` |
+
+**In `split`**, for all families: `draws` (`split_floor_warning()`), a table whose
+family is every column that sets a row apart (`means:*`), and the references of a
+model's variables (`model_references()`).
+
+**The recipe needed:**
+
+- *An error struct is the caller's to clear*: `mi_formula_err_t err = { 0 };`.
+  Only `mi_data_read()` and `mi_per_sample()` clear it; a stale `cls` crashes
+  `mi_formula_raise()`.
+- *Step 2 (R's arithmetic)*: `%*%` is one more. With a NaN anywhere R leaves the
+  BLAS for a loop in `long double`, so one metric that can't be fitted changed the
+  last bits of the others. Small dense algebra is best moved to a kernel that both
+  call: less R code, and no parity to win. So is `mean()` of TRUE and FALSE: sum
+  over count, in `long double`, then rounded twice.
+- *Step 4*: a function with `...` has it in its table (above).
+- *Step 6*: which of `mi_df_new()`'s two orders of attributes a result has can
+  depend on the arguments (`out$p_value <- ` after `data.frame()`).
+- *Step 9*: give the cases names. `native_differ()` returns the names of those that
+  differ, and of a list without names that is NULL. A formula of a random call needs
+  the global environment, or none is `identical()`; a result's formulas have the
+  environment of the argument `formula` (`native_formula()`).
+- *Step 11*: text in place of `...` that holds a `~` is a formula in Python.
+
+**Changed in R** (NEWS.md): the kernels above. Of 6,000 random calls (1,000 of
+each function), the results before and these are the same bits in all but 121, 11 of
+them for the dates below. In the others the numbers differ by rounding, most by 1e-13
+or less and with random slopes, the furthest by 1.4e-11 (an interval's end, of
+`da_lm()`); `varpart()` and `alpha_clme()` have none. Fixed, as parity needed them: `lm_grid()`
+took a date for a category, and stopped in base R's words; the rule for missing
+metadata passed over an object given as `x` to `varpart()`; `alpha_clme(formula =
+<no formula>)` crashed R (`mi_formula_read()` of NULL); a `test_permutations` matrix
+without rows is an input error; history keeps `sets` without the class that the
+command line's lists have. Long random terms in messages are on one line.
+
+A split of `da_lm(~ 1, by = 'terms')`, which has no row in any level, is a table
+without rows (R stopped with "subscript out of bounds", and the core crashed).
+
+**Random calls found what the chosen cases had not**, in the validation tier's last
+full run: that crash, and base R's warning "NaNs produced" of a standard error from a
+variance below zero (random slopes of 8 samples). Run all of that tier's files before
+a family is called done, and with seeds of its own.
+
+**Where the two differ:** `nodes` above 2^31 - 1 in `alpha_clme()`, where R warns of
+the conversion too (as `pairs`); a list as the `x` of `varpart()` with a norm of
+logs, where the core has another of base R's errors.
+
+**Tested**: `test-native_lm.r` and `test-native_varpart.r` (build), and in the
+validation tier `test-native_lm.r`, `test-native_clme.r`, `test-native_varpart.r`:
+10,000 random calls, half of which give results, and the same with three other seeds
+(40,000 in all, none differs): 2,500 each of `alpha_lm()` and
+`da_lm()`, 1,000 of `backward_select()`, 2,000 of `alpha_clme()`, 2,000 of variance
+partitioning. In Python, 25 fixtures.
+
+**Speed** (medians of 5, one thread, 200 samples, ms; R's function as it was, as it
+is, native): `alpha_lm()` of 50 metrics 21, 22, 1.3, with pairs 28, 30, 1.8, with a
+random intercept 30, 29, 7.5, random slopes 115, 70, 46; `da_lm()` of 2,000 features
+35, 28, 22, split in two 90, 70, 55, F-tests with a random intercept 618, 326, 271;
+`backward_select()` of 10 metrics 206, 174, 9; `alpha_clme()` of 10 with 1,000
+bootstraps 157, 151, 142; `varpart()` 5.7, 5.6, 1.5; `varpart_hierarchical()` of 8
+sets with 99 permutations 33, 24, 17.
+
+**Seen, not changed:** `na_rule()` doesn't know the columns that a `.` in a formula
+stands for. `alpha_lm()` leaves those samples out itself, in older words and without
+the class `mieco_na_dropped` (its code is marked `# nocov` as if it weren't
+reached); `da_lm()` and `alpha_clme()` stop. The core does the same.
+
+`alpha_clme()` of a term with many values is slow, in R as natively: `~ age +
+dose` without `term` tests `age`, and its 25 values as groups in a valley take 3.7 s
+a bootstrap (of two metrics, on a busy machine), so an hour for the default 1,000.
+Nothing says so.
+
+### Open decisions, each with a recommendation
+
+1. **`.` and missing metadata** (above). *Expand it in `na_rule()` and
+   `formula_columns()`* (`frame_data.c`), and drop `alpha_keep()` and
+   `complete_cases()` (`call_lm.c`).
+2. **The R functions as calls of these.** `backward_select()` is 20 times as fast
+   natively, and `alpha_lm()` 15. *First of all for these two*, when their plots and
+   `print()` need nothing else of the R code: `lm_models()`, `lm_grid()` and their
+   helpers, 700 lines, would go.
+3. **`forward_select()`** belongs to no family yet. *With the constrained
+   ordinations*, whose permutation tests it runs.
+
+
 ## Parity is the test
 
 `R/native_call.r` has `native_call(fn, ...)` (not exported: for tests and
@@ -1097,6 +1213,9 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
   replacement: 117 native functions. See "Family B1, as built".
 - 2026-12-25: **family B3**: the ordinations, `ord_biplot()`, Procrustes and
   co-inertia: 133 native functions. See "Family B3, as built".
+- 2026-12-25: **family B5**: `alpha_lm()`, `da_lm()`, `backward_select()`,
+  `alpha_clme()`, `varpart()`, `varpart_hierarchical()` and `vif()`: 140 native
+  functions. See "Family B5, as built".
 - 2026-12-25: **every alpha and beta metric and both wrappers are
   native**: 93 functions, in R and in Python (637 tests). With `clust`
   native too, nothing of the two families is left to R.

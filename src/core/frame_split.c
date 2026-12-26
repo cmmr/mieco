@@ -486,16 +486,50 @@ static const char *some_names (const char *const *s, int n, int most) {
   return n > most ? mi_text("%s, and %d more", all, n - most) : all;
 }
 
-// split_reference_warning(): two groups are compared that aren't the same in
-// every level. (Its other half, the references of a model's variables, is for
-// the first function with a `design`.)
+// split_reference_warning(): the reference of a model's variable is its first
+// group with samples in the level.
+static void model_references (const split_t *s, const run_t *runs) {
+
+  int             L = s->before.n_levels, n = 0;
+  mi_names_t      vars = { NULL, 0, 0 };
+  const mi_node **refs = (const mi_node **) mi_alloc((size_t) L + 1, sizeof(mi_node *));
+  const char    **r = (const char **) mi_alloc((size_t) L + 1, sizeof(char *)), **at = (const char **) mi_alloc((size_t) L + 1, sizeof(char *));
+  for (int l = 0; l < L; l++) {
+    const mi_node *by = runs[l].fit ? mi_node_attr(runs[l].fit, "by") : NULL, *own = runs[l].fit ? mi_node_attr(runs[l].fit, "design") : NULL;
+    n      += runs[l].fit != NULL;
+    refs[l] = own ? mi_node_attr(own, "xlevels") : NULL;
+    // (Tests of whole terms have no reference: da_ftests().)
+    if (by && strcmp(mi_label(mi_node_attr(runs[l].fit, "method"), 0), "da_lm") == 0 && strcmp(by->v.s[0], "onedf") != 0) refs[l] = NULL;
+    for (size_t k = 0; refs[l] && k < refs[l]->n; k++) mi_names_add(&vars, mi_data_name(refs[l], (int) k));
+  }
+  for (int v = 0; v < vars.n; v++) {
+    mi_names_t kinds = { NULL, 0, 0 }, odd = kinds;
+    int best = -1, most = 0, m = 0;
+    for (int l = 0; l < L; l++) {
+      const mi_node *lev = refs[l] ? mi_node_get(refs[l], vars.s[v]) : NULL;
+      if ((r[l] = lev ? lev->v.s[0] : NULL) != NULL) mi_names_add(&kinds, r[l]);
+    }
+    for (int k = 0; k < kinds.n; k++) {
+      int c = 0;
+      for (int l = 0; l < L; l++) c += r[l] && strcmp(r[l], kinds.s[k]) == 0;
+      if (c > most) { most = c; best = k; }
+    }
+    for (int l = 0; l < L; l++) if (r[l] && strcmp(r[l], kinds.s[best]) != 0) { at[m++] = s->before.levels[l]; mi_names_add(&odd, r[l]); }
+    if (m)
+      mi_warning("In %s of %s (%s), the coefficients of '%s' are differences from %s, as '%s' has no samples there: they are not the comparisons of the "
+                 "other levels.", n > 1 ? mi_text("%d of the %d levels", m, n) : "the level", s->what, mi_name_list(at, m), vars.s[v],
+                 mi_name_list(odd.s, odd.n), kinds.s[best]);
+  }
+}
+
+// ... and two groups are compared that aren't the same in every level.
 static void reference_warning (const split_t *s, const run_t *runs) {
   int L = s->before.n_levels;
   mi_names_t   kinds = { NULL, 0, 0 };
   const char **text  = (const char **) mi_alloc((size_t) L + 1, sizeof(char *));
   for (int l = 0; l < L; l++) {
     if (!runs[l].fit) { text[l] = NULL; continue; }
-    const mi_node *ct = mi_node_attr(runs[l].fit, "contrast");
+    const mi_node *ct = mi_node_attr(runs[l].fit, "design") ? NULL : mi_node_attr(runs[l].fit, "contrast");
     text[l] = !ct || ct->n != 2 ? "NA"
       : mi_text("'%s' with %s", ct->v.s[0], ct->v.s[1] ? mi_text("'%s'", ct->v.s[1]) : "all others");
     mi_names_add(&kinds, text[l]);
@@ -782,7 +816,7 @@ static mi_node *split_stack (const split_t *s, const mi_node *const *tab, const 
     const char *nm = c < cols.n ? cols.s[c] : "reason";
     int         k  = 0;
     for (int l = 0; l < L; l++) {
-      if (!times[l]) continue;
+      if (!times[l] && (total || k || !tab[l])) continue;   // (With no row at all, one table says what the columns are.)
       mi_node       *own = NULL;
       const mi_node *has = why[l] ? NULL : column_of(tab[l], nm);
       if (has) own = (mi_node *) has;
@@ -810,17 +844,19 @@ static mi_node *split_stack (const split_t *s, const mi_node *const *tab, const 
   return out;
 }
 
-// split_families(): each row's family, those that agree in the columns `family`:
-// the first row of it.
+// split_families(): each row's, by the first row of it. The rows of a family
+// agree in the columns `family`, "metric,term" (or none: one family), or, "*",
+// in all that aren't da_lm()'s own of a pair or mean (SPLIT_PAIR_COLUMNS).
 static int *families (const mi_node *tb, const char *family) {
-  int           n    = mi_df_rows(tb), m = 0, *by;
-  const char  **keys = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
-  const char ***cols = (const char ***) mi_alloc(MI_MAX_VARS, sizeof(char **));
-  for (const char *w = family; *w;) {
-    size_t len = strcspn(w, ",");
-    const mi_node *c = column_of(tb, mi_text("%.*s", (int) len, w));
-    if (c) cols[m++] = mi_labels(c);
-    w += len + (w[len] == ',');
+  static const char *const OWN[] = { "feature", "estimate", "se", "dof", "t", "z", "ci_lower", "ci_upper", "cohen_d", "p_value", "p_adjusted", "reject",
+                                     "reason", NULL };
+  int            n = mi_df_rows(tb), m = 0, *by, every = strcmp(family, "*") == 0;
+  const char   **keys = (const char **) mi_alloc((size_t) n + 1, sizeof(char *)), *all = mi_text(",%s,", family);
+  const char  ***cols = (const char ***) mi_alloc(tb->n + 1, sizeof(char **));
+  for (size_t c = 0; c < tb->n; c++) {
+    const char *nm = mi_data_name(tb, (int) c);
+    // (The first column is the split's.)
+    if (every ? c && !in_words(OWN, nm) : strstr(all, mi_text(",%s,", nm)) != NULL) cols[m++] = mi_labels(tb->v.list[c]);
   }
   for (int i = 0; i < n; i++) {
     keys[i] = "";
@@ -876,19 +912,22 @@ static void split_p_adjust (const split_t *s, mi_node *tb, const char *family, c
   }
 }
 
-// split_floor_warning(): with too few permutations behind each p-value, none can
-// be small enough once adjusted over the levels. `most`: the tests of the
+// split_floor_warning(): with too few draws behind each p-value, none above 0
+// can be small enough once adjusted over the levels. `most`: the tests of the
 // largest family.
 static void floor_warning (const split_t *s, const mi_node *fit, int most) {
-  double         B, low;
+  const char    *arg    = mi_word(s->spec->draws, 0);
   const mi_node *n_perm = mi_node_inherits(fit, "data.frame") || fit->type != MI_T_LIST ? mi_node_attr(fit, "n_perm") : mi_node_get(fit, "n_perm");
+  int            perm   = strcmp(arg, "permutations") == 0;
+  double         B, low;
   if (!n_perm && fit->type == MI_T_LIST) n_perm = mi_node_get(mi_node_get(fit, "test"), "n_perm");
   if (!s->scope || strcmp(s->scope, "all") != 0 || (strcmp(s->method, "holm") != 0 && strcmp(s->method, "bonferroni") != 0) ||
-      !mi_one_number(mi_frame_value(s->f, "permutations"), &B) || !n_perm || !(mi_int_of(n_perm, 0) > 0)) return;
-  low = 1 / (B + 1);
+      !mi_one_number(mi_frame_value(s->f, arg), &B) || (perm && (!n_perm || !(mi_int_of(n_perm, 0) > 0)))) return;
+  low = 1 / (B + perm);
   if (most * low <= 0.05 * (1 + 1e-9)) return;
-  mi_warning("With %s permutations, p-values are known to %s at best: adjusted over %d tests, none is below 0.05. Give at least `permutations = %.0f`, "
-             "or `split_adjust = \"level\"`.", mi_as_character(B), mi_format(mi_fprec(low, 2)), most, ceil(most / 0.05 - 1e-9) - 1);
+  mi_warning("With %s %s, p-values are known to %s at best: adjusted over %d tests, none %sis below 0.05. Give at least `%s = %.0f`, or "
+             "`split_adjust = \"level\"`.", mi_as_character(B), s->spec->draws + strlen(arg) + 1, mi_format(mi_fprec(low, 2)), most,
+             perm ? "" : "above 0 ", arg, ceil(most / 0.05 - 1e-9) - perm);
 }
 
 // split_facts(): what each argument is called (`labels`), and the variables of
@@ -1033,8 +1072,8 @@ mi_node *mi_split_run (mi_frame_t *f) {
   for (int k = 0; MI_SPLIT_FNS[k].fn; k++) if (strcmp(MI_SPLIT_FNS[k].fn, f->fn) == 0) s.spec = &MI_SPLIT_FNS[k];
   // (Functions whose result is a data frame, their own table.)
   static const char *const MAIN[] = { "tests", "power", "scores", "test", "arrows", NULL };
-  // (What of the rest of its row is known here; `draws` are permutations.)
-  static const char *const MORE[] = { "refuse", "draws", "makes", "follows", "rows", NULL };
+  // (What of the rest of its row is known here.)
+  static const char *const MORE[] = { "refuse", "makes", "follows", "rows", NULL };
   int known = s.spec && in_words(MAIN, s.spec->main);
   for (int k = 0; known && mi_word(s.spec->more, k); k++) known = in_words(MORE, mi_word(s.spec->more, k));
   if (!known)
@@ -1227,8 +1266,8 @@ mi_node *mi_split_run (mi_frame_t *f) {
   mi_node *info = mi_list(8, "fn", mi_string(f->fn), "by", by, "column", mi_string(column), "levels", levels,
     "adjust", s.scope ? mi_string(s.scope) : NULL, "p_adjust", s.method ? mi_string(s.method) : NULL,
     "orders", split_orders(&s.scan), "samples", own);
-  if (strstr(s.spec->more ? s.spec->more : "", "draws")) floor_warning(&s, runs[first].fit, most);
-  if (s.gone) reference_warning(&s, runs);
+  if (s.spec->draws) floor_warning(&s, runs[first].fit, most);
+  if (s.gone) { model_references(&s, runs); reference_warning(&s, runs); }
 
 
   //--------------------------------------------------------
@@ -1264,6 +1303,13 @@ mi_node *mi_split_run (mi_frame_t *f) {
     mi_node_set(mi_result_pool(), fits, (size_t) k++, s.before.levels[l], runs[l].fit);
   }
   mi_set(out, "fits", fits);
+  // (The order that alpha_clme() tested, where it is that of every level.)
+  for (size_t k = 0; k < fits->n; k++) {
+    const mi_node *history = mi_node_get(mi_node_attr(fits->v.list[k], ".mieco"), "history");
+    mi_node       *lev     = mi_node_get(history->v.list[history->n - 1], "levels");
+    if (!k) f->levels = lev;
+    else if (f->levels && !(lev && mi_node_identical(lev, f->levels))) f->levels = NULL;
+  }
   f->split = mi_list(5, "by", by, "n_levels", mi_int(L), "n_tested", mi_int(n_ok),
                      "adjust", s.scope ? mi_string(s.scope) : NULL, "p_adjust", s.method ? mi_string(s.method) : NULL);
 

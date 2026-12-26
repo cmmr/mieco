@@ -300,7 +300,8 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
   const mi_node *caller = mi_node_attr(args, ".caller");
   f->caller = caller ? caller->v.s[0] : fn;
   f->table = mi_fn_args(fn);
-  while (f->table[f->n_args].name) f->n_args++;
+  int has_dots = 0;
+  while (f->table[f->n_args].name) has_dots |= strcmp(f->table[f->n_args++].name, "...") == 0;
   
   // The arguments, by name.
   const mi_node *names = mi_node_attr(args, "names");
@@ -308,6 +309,10 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
     const char *nm = names && names->v.s[k] ? names->v.s[k] : "";
     int         a  = 0;
     while (a < f->n_args && strcmp(f->table[a].name, nm) != 0) a++;
+    if (a == f->n_args && has_dots) {
+      f->dots = list_add(f->dots, nm, args->v.list[k]);
+      continue;
+    }
     if (!*nm)
       mi_input_error("args", NULL, "`%s()`: every argument must be named.", fn);
     if (a == f->n_args)
@@ -374,6 +379,8 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
 }
 
 void mi_say_auto (mi_frame_t *f, const char *arg, double shown, const char *why, double value) {
+  if (f->said && strcmp(f->said, arg) == 0) return;
+  f->said = arg;
   // (R appends `args` to a step that has none.)
   if (!f->kept) f->kept_last = 1;
   f->kept = list_add(f->kept, arg, mi_node_double(mi_result_pool(), value));
@@ -1029,6 +1036,7 @@ void mi_stamp (const mi_frame_t *f, mi_node *x, const mi_stamp_t *s) {
   if (f->omitted)               step = list_add(step, "omitted", f->omitted);
   if (f->inputs)                step = list_add(step, "inputs",  f->inputs);
   if (f->kept &&  f->kept_last) step = list_add(step, "args", f->kept);
+  if (f->levels)                step = list_add(step, "levels", f->levels);
   if (f->split)                 step = list_add(step, "split", f->split);
   mi_node *history = f->prior ? mi_result_node(f->prior) : NULL;
   info = list_add(info, "history", list_add(history, NULL, step));

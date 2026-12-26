@@ -96,10 +96,21 @@ void mi_alpha_input (mi_frame_t *f, const char *extra, int categorical, mi_alpha
   else
     mi_input_error("groups", NULL, "`groups` must be numeric for a correlation; for categorical groups, use alpha_wilcoxon(), alpha_kruskal(), or alpha_lm().");
 
-  for (int j = 0; j < in->x.m; j++) {
+  mi_alpha_missing(&in->x);
+}
+
+// alpha_missing_warning()
+void mi_alpha_missing (const mi_alpha_x_t *x) {
+  for (int j = 0; j < x->m; j++) {
     int m = 0;
-    for (int i = 0; i < in->x.n; i++) m += mi_isnan(in->x.x[(size_t) j * (size_t) in->x.n + (size_t) i]);
+    for (int i = 0; i < x->n; i++) m += mi_isnan(x->x[(size_t) j * (size_t) x->n + (size_t) i]);
     if (m) mi_warning("Metric \"%s\": %d sample%s with a missing or non-finite value (NA, NaN, or Inf) %s left out of its test.",
-                      in->x.metrics[j], m, m > 1 ? "s" : "", m > 1 ? "were" : "was");
+                      x->metrics[j], m, m > 1 ? "s" : "", m > 1 ? "were" : "was");
   }
+}
+
+const char *mi_alpha_title (const char *name, const char *const *metrics, int m) {
+  const char *names = "";
+  for (int j = 0; j < m; j++) names = mi_text("%s%s%s", names, j ? ", " : "", mi_value_title(metrics[j]));
+  return mi_title_of(name, names);
 }

@@ -1182,9 +1182,9 @@ static void test_alpha (void) {
     CHECK(mieco_call(".args", name, pool, &table) == MIECO_OK);
     if (strcmp(mi_node_get(table, "name")->v.s[0], "counts") != 0) continue;   // Of other data: test_frame().
     CHECK(mi_node_get(table, "required")->v.i[0] == 1);
-    // Those that need more: below, test_taxa(), test_features() and test_tables().
+    // Those that need more: below, test_taxa(), test_features(), test_models() and test_tables().
     const mi_node *args_of = mi_node_get(table, "name"), *need = mi_node_get(table, "required");
-    int            more = strcmp(args_of->v.s[1], "tree") == 0, cpus = 0;
+    int            more = strcmp(args_of->v.s[1], "tree") == 0 || strcmp(args_of->v.s[1], "formula") == 0, cpus = 0;
     for (size_t j = 1; j < need->n; j++) { more |= need->v.i[j]; cpus |= strcmp(args_of->v.s[j], "cpus") == 0; }
     if (more || !cpus) continue;
     CHECK(mieco_call(fn, few,  pool, &one) == MIECO_OK);
@@ -2691,18 +2691,20 @@ static void test_noncentral (void) {
 // call_alpha_tests.c, call_letters.c, call_power.c),
 // against R's results.
 //======================================================
-static int near_row (const mi_node *df, size_t row, size_t from, const double *x, size_t n) {
+static int within_row (const mi_node *df, size_t row, size_t from, const double *x, size_t n, double tol) {
   if (!df || df->type != MI_T_LIST || df->n < from + n) return 0;
   for (size_t k = 0; k < n; k++) {
     const mi_node *c = df->v.list[from + k];
     double v = c->type == MI_T_INTEGER ? c->v.i[row] : c->type == MI_T_DOUBLE ? c->v.d[row] : NAN;
-    if (v != x[k] && !(v != v && x[k] != x[k]) && !(fabs(v - x[k]) <= 1e-12 * fabs(x[k]))) {
+    if (v != x[k] && !(v != v && x[k] != x[k]) && !(fabs(v - x[k]) <= tol * fabs(x[k]))) {
       fprintf(stderr, "  column %d: %.17g, not %.17g\n", (int) (from + k), v, x[k]);
       return 0;
     }
   }
   return 1;
 }
+
+static int near_row (const mi_node *df, size_t row, size_t from, const double *x, size_t n) { return within_row(df, row, from, x, n, 1e-12); }
 
 // The base arguments (3 of them), and what else is given: name, value, ..., NULL.
 static mi_node *more_args (mi_pool *pool, const mi_node *base, ...) {
@@ -2859,6 +2861,145 @@ static void test_features (void) {
   free(y);
   free(day);
   free(v);
+}
+
+
+//======================================================
+// Linear and mixed models, and variance partitioning, by
+// name (call_lm.c, call_clme.c, call_varpart.c), against
+// R's results. The fits of mixed models end where a
+// search does: 1e-8.
+//======================================================
+static void test_models (void) {
+
+  static const char *const metrics[2] = { "a", "b" }, *const features[5] = { "f1", "f2", "f3", "f4", "f5" }, *const doses[3] = { "p", "q", "r" };
+  static const int dx[2] = { 24, 2 }, dc[2] = { 24, 5 };
+  double x[48], day[24], age[24];
+  int    counts[120], id[24], dose[24];
+  char   name[24][4];
+  const char *ids[24], *g[24], *ear[24];
+  for (int k = 0; k < 24; k++) {
+    x[k]      = k * 37 % 97 / 97.0 + k / 4;
+    x[24 + k] = k * 53 % 89 / 89.0 + k % 3;
+    day[k]    = (k % 4) * (k % 4);
+    age[k]    = k * 31 % 23 + 20;
+    id[k]     = k / 4 + 1;
+    dose[k]   = k % 3 + 1;
+    g[k]      = doses[k % 3];
+    ear[k]    = k < 12 ? "ear" : "nose";
+    snprintf(name[k], sizeof(name[k]), "S%d", k + 1);
+    ids[k]    = name[k];
+  }
+  for (int k = 0; k < 120; k++) counts[k] = k * 7919 % 41;
+
+  mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };
+  mi_set_hooks(&mine);
+  mi_pool *pool = mi_pool_new(), *copy = mi_pool_new();
+#define TEXT(s) mi_node_string(pool, s)
+#define NUM(v)  mi_node_double(pool, v)
+#define RUN(fn, base, ...) (mieco_call(fn, more_args(pool, base, __VA_ARGS__, NULL), pool, &res) == MIECO_OK && mi_node_identical(mi_node_copy(copy, res), res))
+  mi_node *m = mi_node_wrap(pool, MI_T_DOUBLE, x, 48), *c = mi_node_wrap(pool, MI_T_INTEGER, counts, 120), *dn = mi_node_new(pool, MI_T_LIST, 2), *dn5 = mi_node_new(pool, MI_T_LIST, 2);
+  dn->v.list[0]  = dn5->v.list[0] = strings(pool, 24, ids);
+  dn->v.list[1]  = strings(pool, 2, metrics);
+  dn5->v.list[1] = strings(pool, 5, features);
+  mi_node_set_attr(pool, m, "dim",      integers(pool, 2, dx));
+  mi_node_set_attr(pool, m, "dimnames", dn);
+  mi_node_set_attr(pool, c, "dim",      integers(pool, 2, dc));
+  mi_node_set_attr(pool, c, "dimnames", dn5);
+  mi_node *data = mi_node_new(pool, MI_T_LIST, 6), *factor = integers(pool, 24, dose), *res = NULL;
+  mi_node_set_attr(pool, factor, "levels", strings(pool, 3, doses));
+  mi_node_set_attr(pool, factor, "class",  TEXT("factor"));
+  mi_node_set(pool, data, 0, "g",    strings(pool, 24, g));
+  mi_node_set(pool, data, 1, "id",   integers(pool, 24, id));
+  mi_node_set(pool, data, 2, "day",  mi_node_wrap(pool, MI_T_DOUBLE, day, 24));
+  mi_node_set(pool, data, 3, "age",  mi_node_wrap(pool, MI_T_DOUBLE, age, 24));
+  mi_node_set(pool, data, 4, "s",    strings(pool, 24, ear));
+  mi_node_set(pool, data, 5, "dose", factor);
+  mi_node_set_attr(pool, data, "row.names", strings(pool, 24, ids));
+  mi_node_set_attr(pool, data, "class",     TEXT("data.frame"));
+  mi_node *lm = mi_node_new(pool, MI_T_LIST, 2), *da = mi_node_new(pool, MI_T_LIST, 2), *vp = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node_set(pool, lm, 0, "x", m);      mi_node_set(pool, lm, 1, "data", data);
+  mi_node_set(pool, da, 0, "counts", c); mi_node_set(pool, da, 1, "data", data);
+  mi_node_set(pool, vp, 0, "x", c);      mi_node_set(pool, vp, 1, "data", data);
+
+  // F-tests, and the model's means and pairs at two days.
+  double nine[2] = { 0, 9 };
+  mi_node *yes = mi_node_logical(pool, 1), *at = mi_node_wrap(pool, MI_T_DOUBLE, nine, 2);
+  CHECK(RUN("alpha_lm", lm, "formula", TEXT("~ g * day + age"), "term", TEXT("g"), "pairwise", yes, "at", at));
+  static const double f2[6] = { 2, 2.42381106413076, 1.21190553206538, 0.31097815049902172, 17, 0.73681051019555655 };
+  static const double m8[6] = { 1.5956678632758488, 0.13898151209017667, 17, 11.481151984017245, 1.3024425040371646, 1.888893222514533 };
+  static const double p5[9] = { -0.3029766328463035, 2.0031303098927067, 17, -0.15125158425790672, -4.5292121650880146, 3.9232588993954076, -0.15347572333979007,
+                                0.88155759686117541, 1 };
+  CHECK(near_row(res, 1, 2, f2, 6) && near_row(mi_node_attr(res, "means"), 7, 3, m8, 6) && near_row(mi_node_attr(res, "pairwise"), 4, 4, p5, 9));
+  CHECK(fabs(mi_node_attr(res, "adj_r_squared")->v.d[1] - 0.90724012708280632) < 1e-14 && mi_node_attr(res, "formula")->type == MI_T_FORMULA);
+  CHECK(RUN("alpha_lm", lm, "formula", TEXT("~ g * day"), "term", TEXT("g"), "trend", TEXT("day")));
+  static const double t2[7] = { 0.062223858615610569, 0.2007375863015769, 18, 0.30997612236967387, -0.35951016075015985, 0.48395787798138101, 0.76013921790684613 };
+  CHECK(within_row(mi_node_attr(res, "means"), 1, 2, t2, 7, 1e-10));
+  CHECK(RUN("alpha_lm", lm, "formula", TEXT("~ g + day"), "by", TEXT("terms"), "statistic", TEXT("lrt")));
+  static const double l3[6] = { 4, -47.241905840926464, 102.48381168185293, 0.0061533910847799689, 1, 0.93747522956570561 };
+  CHECK(within_row(res, 2, 2, l3, 6, 1e-10));
+
+  // Random intercepts (Satterthwaite's degrees of freedom) and slopes (Kenward
+  // and Roger's).
+  CHECK(RUN("alpha_lm", lm, "formula", TEXT("~ g + day + (1 | id)"), "by", TEXT("onedf")));
+  static const double i2[7] = { 0.13531327590766754, 0.16866119605451876, 0.80227864543263583, 15.015964070967708, -0.22414626892478831, 0.49477282074012341, 0.43490598396619734 };
+  CHECK(within_row(res, 1, 2, i2, 7, 1e-8));
+  CHECK(RUN("alpha_lm", lm, "formula", TEXT("~ g + day + (1 | id)"), "term", TEXT("g"), "by", TEXT("joint")));
+  static const double j1[6] = { 2, 0.12153071132981778, 0.060765355664908892, 0.56934795327815035, 15.01596407096771, 0.57764644667166731 };
+  CHECK(within_row(res, 0, 2, j1, 6, 1e-8));
+  CHECK(RUN("alpha_lm", lm, "formula", TEXT("~ g + day + (day | id)"), "term", TEXT("g"), "by", TEXT("joint")));
+  static const double k2[6] = { 2, 13.961016709680525, 6.9805083548402624, 69.303093272364023, 13.199536224415848, 9.986917381684399e-08 };
+  CHECK(within_row(res, 1, 2, k2, 6, 1e-6) && mi_node_attr(mi_node_attr(res, "random_effects"), "row.names")->n == 6);
+
+  // Features, split; selection; and an ordered term.
+  CHECK(RUN("da_lm", da, "formula", TEXT("~ g + age"), "by", TEXT("margin"), "norm", TEXT("percent"), "split", TEXT("s")));
+  static const double d12[7] = { 1, 0.0029263111709297712, 0.0029263111709297712, 0.22517040850490255, 8, 0.64781100863813468, 0.64781100863813468 };
+  CHECK(near_row(res, 11, 3, d12, 7) && mi_node_attr(res, "row.names")->n == 20);
+  CHECK(RUN("da_lm", da, "formula", TEXT("~ 1"), "by", TEXT("terms"), "split", TEXT("s")) && mi_node_attr(res, "row.names")->n == 0);   // No term in any level.
+  CHECK(RUN("backward_select", lm, "formula", TEXT("~ g * day + age + (1 | id)")));
+  static const double b4[3] = { 2, 0.97021480286635298, 15.022141073460329 };
+  CHECK(within_row(res, 3, 3, b4, 3, 1e-8) && mi_node_attr(res, "row.names")->n == 8 && mi_node_is_na(res->v.list[6]->v.d[3]));
+  CHECK(strcmp(mi_node_attr(res, "stop")->v.s[1], "no term above alpha") == 0 && strcmp(mi_node_attr(res, "final_formula")->v.list[1]->v.s[0], "~g + day + g:day") == 0);
+  CHECK(RUN("alpha_clme", lm, "formula", TEXT("~ dose + age + (1 | id)"), "n_bootstraps", mi_node_integer(pool, 100), "seed", mi_node_integer(pool, 3)));
+  static const double c2[2] = { 9.0346961265531931, 0 }, c4[6] = { 0.60378323108384546, 0.60378323108383825, 1.6462119819550725, 0.34599647260796695,
+                                                                    -0.074357394005668986, 1.2819238561733599 };
+  CHECK(within_row(res, 1, 2, c2, 2, 1e-8) && within_row(mi_node_attr(res, "means"), 3, 2, c4, 6, 1e-8));
+  CHECK(mi_node_attr(res, "constraints")->v.list[4]->v.d[0] == 0.13 && mi_node_attr(res, "constraints")->v.list[4]->v.d[1] == 0.32);
+
+  // Variance partitioning: by RDA, with permutations, and by CCA.
+  static const char *const both[2] = { "g", "day" };
+  mi_node *sets = mi_node_new(pool, MI_T_LIST, 2), *three = mi_node_new(pool, MI_T_LIST, 3);
+  mi_node_set(pool, sets, 0, "a", strings(pool, 2, both));
+  mi_node_set(pool, sets, 1, "b", TEXT("age"));
+  for (size_t k = 0; k < 2; k++) mi_node_set(pool, three, k, k ? "b" : "a", sets->v.list[k]);
+  mi_node_set(pool, three, 2, "c", TEXT("s"));
+  CHECK(RUN("varpart", vp, "sets", sets, "norm", TEXT("hellinger")));
+  static const double v1[3] = { 3, 0.014512667911515606, -0.13565701945224717 }, v3[2] = { 0.029018568806842754, 0.035717941678359177 };
+  CHECK(within_row(res, 0, 1, v1, 3, 1e-11) && within_row(res, 2, 2, v3, 2, 1e-11) && strcmp(mi_node_attr(res, "row.names")->v.s[2], "[c]") == 0);
+  CHECK(RUN("varpart_hierarchical", vp, "sets", three, "test_permutations", mi_node_integer(pool, 99), "seed", mi_node_integer(pool, 2)));
+  static const double h2[6] = { 1, -0.010472059864895522, 0.0081999400731551653, -0.0022721197917403568, 1.3554695369964149, 0.43 };
+  CHECK(within_row(res, 1, 1, h2, 6, 1e-10));
+  CHECK(RUN("varpart", vp, "sets", sets, "chisquare", yes, "permutations", mi_node_integer(pool, 99), "seed", mi_node_integer(pool, 1)));
+  static const double q2[3] = { 1, 0.049442484508283945, -0.0021390588410163947 };
+  CHECK(within_row(res, 1, 1, q2, 3, 1e-10) && mi_node_attr(res, "n_perm")->v.i[0] == 99);
+  mi_node *ord = NUM(1.5), *one = mi_node_new(pool, MI_T_LIST, 1), *info = mi_node_new(pool, MI_T_LIST, 1);
+  mi_node_set(pool, info, 0, "kind", TEXT("ord"));
+  mi_node_set_attr(pool, ord, "class",  TEXT("mieco"));
+  mi_node_set_attr(pool, ord, "method", TEXT("rda"));
+  mi_node_set_attr(pool, ord, "vif",    NUM(2.5));
+  mi_node_set_attr(pool, ord, ".mieco", info);
+  mi_node_set(pool, one, 0, "ord", ord);
+  CHECK(mieco_call("vif", one, pool, &res) == MIECO_OK && res->v.d[0] == 2.5);
+  mi_node_set_attr(pool, ord, "method", TEXT("pcoa"));
+  CHECK(mieco_call("vif", one, pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(strcmp(mieco_error(), "`ord` must be a result of rda(), cca(), dbrda() or capscale(), not of pcoa().") == 0);
+#undef TEXT
+#undef NUM
+#undef RUN
+
+  mi_set_hooks(&others);
+  mi_pool_free(copy);
+  mi_pool_free(pool);
 }
 
 
@@ -3170,6 +3311,7 @@ int main (void) {
   test_files();
   test_frame();
   test_features();
+  test_models();
   test_tables();
   test_ord();
   stop_thread_pool();

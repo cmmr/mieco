@@ -103,7 +103,7 @@ split_da_rows <- function (tabs, fits, features, clades = FALSE) {
     tb <- tabs[[l]]
     tb$reason <- split_da_reasons(tb, fits[[l]])
     lost <- setdiff(all, own[[l]])
-    if (!length(lost)) return (tb)
+    if (!length(lost) || !nrow(tb)) return (tb)
     # (lefse()'s clades say what they are: their rank and name.)
     says <- intersect(c('rank', 'clade'), names(tb))
     one <- which(tb$feature == tb$feature[[1L]])

@@ -406,11 +406,12 @@ varpart_setup <- function (
   #--------------------------------------------------------
   if (!any(nms %in% c('x', 'data', 'margin'))) {
     e <- new.env(parent = emptyenv())
-    e$x      <- x
+    # (Of an object, its table: na_rule() reads objects as `counts` only.)
+    e$x      <- if (y$kind == 'dbrda') x else y$counts
     e$data   <- data
-    e$margin <- margin
+    e$margin <- if (y$kind == 'dbrda') margin else y$margin
     for (i in seq_len(k)) e[[nms[[i]]]] <- sets[[i]]
-    kept <- na_rule(e, 'x', nms, margin = margin)   # (unread for a dist)
+    kept <- na_rule(e, 'x', nms, margin = e$margin)   # (unread for a dist)
     if (!is.null(kept)) {
       x      <- e$x
       data   <- e$data
@@ -487,7 +488,7 @@ varpart_split <- function (s, name, data) {
 varpart_record <- function (dots, given, nms, data) {
 
   if (!is.null(given)) {
-    val <- lapply(given, function (s) if (inherits(s, 'formula')) step_value(s) else s)
+    val <- lapply(given, function (s) if (inherits(s, 'formula')) step_value(s) else as.vector(s))
     return (list(value = val, drop = character(0)))
   }
 
@@ -598,7 +599,7 @@ varpart_set <- function (s, name, data, n, labels, env) {
 #------------------------------------------------------------------------------
 response_cross <- function (y, X, cpus) {
 
-  xc <- X - rep(colMeans(X), each = nrow(X))
+  xc <- X - rep(core_col_means(X), each = nrow(X))
   attributes(xc) <- list(dim = dim(X), dimnames = list(NULL, colnames(X)))
 
   res <- cord_cross(y, xc, 0L, cpus)
@@ -626,23 +627,8 @@ cord_cross <- function (y, xc, block, cpus) {
 # so trace(Q' B Q) = trace(R^-T (P' Xc_S' B Xc_S P) R^-1). Returns
 # list(inertia, rank, kept), `kept` being the columns of the basis.
 #------------------------------------------------------------------------------
-subset_inertia <- function (model, cols, tol = 1e-7) {
-
-  if (length(cols) == 0)
-    return (list(inertia = 0, rank = 0L, kept = integer(0)))
-
-  q <- la_qr(model$xc[, cols, drop = FALSE], tol)
-  r <- q$rank
-  if (r == 0)
-    return (list(inertia = 0, rank = 0L, kept = integer(0)))
-
-  kept <- cols[q$pivot[seq_len(r)]]
-  ri   <- la_qr_rinv(q)
-  list(
-    inertia = sum(ri * (model$cross[kept, kept, drop = FALSE] %*% ri)),
-    rank    = r,
-    kept    = kept )
-}
+subset_inertia <- function (model, cols)
+  .Call(C_varpart, 'inertia', list(model$xc, as.integer(cols), model$cross))  # src/core/varpart.c
 
 
 
@@ -685,6 +671,7 @@ varpart_cca <- function (y, X, masks, mask_cols, permutations, seed, cpus, adjus
     if (!is.null(res$empty))
       stop_input(cca_empty_msg(res$empty, y$labels))
 
+    if (pm$n_perm) res$perm_inertia <- core_mean(res$perm_inertia)
     r2 <- cca_r_squared(res, pm$n_perm, d, n)
     list(
       r2 = r2[[1]], adj = r2[[2]], rank = as.integer(sum(res$kept)),
@@ -726,7 +713,7 @@ varpart_fractions <- function (k, nms, r2, adj, rank) {
     }), recursive = FALSE)
   }
   fraction <- function (v, w) {
-    sum(vapply(subsets(w), function (s) {
+    core_sum(vapply(subsets(w), function (s) {
       (-1)^(length(w) - length(s) + 1) * value(v, all_mask - mask_of(s))
     }, 0))
   }

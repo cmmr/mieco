@@ -18,6 +18,11 @@ typedef struct {
 } mi_alpha_x_t;
 void mi_alpha_values(const mi_frame_t *f, mi_alpha_x_t *v);
 
+// A warning of each metric with missing values; and the default title of a
+// result: "Linear Model of Shannon Diversity Index".
+void        mi_alpha_missing(const mi_alpha_x_t *x);
+const char *mi_alpha_title(const char *name, const char *const *metrics, int m);
+
 // The values and their groups, or numbers (`categorical` 0), and those of one
 // more argument, `extra` ("subjects", "strata"; NULL: none), of the samples
 // without a missing value; with a warning of each metric that has some.
