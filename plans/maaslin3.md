@@ -467,3 +467,111 @@ article `vignettes/articles/compositional.Rmd` doesn't mention
   singular fits come from RX, not the Hessian; maaslin3's CLR filter drops
   features whose CLR values are all <= 0; letters-only matching sent
   'MaAsLin2' to maaslin3 (now an error).
+
+
+## The random-effects fit, 2026-12-26
+
+**The finding looked into.** `maaslin3(formula = ~ two + (1 | three))` ended about 1e-3 apart on
+Linux, Windows and macOS. It was not the draws (`n_draws`), which only the abundance model's
+median comparison uses, and which are the same bits in the test's case. It was features that have no finite
+estimate, reported as if they had one; and beside them, found by the same perturbations, a second kind
+that moved much more.
+
+**How it was measured** (none of it needs another machine): the core linked with `-Wl,--wrap=exp,...`,
+which moves the last bit of `exp()`, `log()`, `log1p()`, `expm1()`, `log2()`, `log10()` and `pow()` up,
+down or not at all by a hash of the argument (a quarter of the calls each way); a build with fused
+multiply-add (`-march=haswell -ffp-contract=fast`, what Arm Macs' compiler does); and builds for Arm
+(QEMU) and Windows (MinGW under Wine). The perturbed `exp()` shows what the real platforms showed: a
+standard error of the test's case moves by 2.8e-3 of itself, a coefficient by 1.5e-4. The cross builds did
+**not** show it on that case (the same bits on Arm, 1e-11 under Wine): their `exp()` is as good as
+glibc's. Tables: the test's own; and 48 simulated ones of 40 features, `~ g` and `~ g + num` with
+`(1 | id)`, 12 to 200 samples, 3, 5 and 20 subjects, some present in few samples.
+
+| Of 2,880 rows (features x covariates) | Before: moved by over 1e-9 | Now without a fit, flagged | Now: the largest move |
+|:--|--:|--:|--:|
+| Prevalence | 338, by up to all of the number | 513 (separated) | 1e-11 |
+| Abundance | 84, by up to all of the number, or from a number to `NaN` | 117 (undetermined) | 1e-11 |
+
+Every abundance fit that was the same under the perturbations before is the same now, to 1e-9; the others are the
+undetermined ones. The thread count changes nothing (as before).
+
+### The causes, and what was done
+
+1. **Prevalence: separation** (`m3_separated()`, `maaslin3.c`). glmer's likelihood is of the samples
+   without the augmentation (above: "glmer's criterion with the augmentation"), so a feature that some
+   combination of the covariates separates (present in every sample of a group, say) has a criterion that falls
+   for ever, and Newton's method stopped where rounding stopped it: a coefficient of 26 with a standard error of
+   59,018. Found from the data alone, by Stiemke's lemma with Lawson and Hanson's non-negative least
+   squares, as `corncob()` does, on an orthonormal basis of the design, in the worker's own memory. **The feature gets
+   `NaN` and a flag**, as `corncob()`'s, and leaves the adjustments like any flagged one. What maaslin3
+   does with such a feature is what its optimizer does: in 165 of them, no warning for 151, a coefficient of 8 to 12 with a
+   standard error of 15 to 300 (p near 1), and lme4's text in 14.
+2. **Abundance: a random intercept that can't be told from the rest** (`lmm_theta()`,
+   `feature_lmm.c`). By REML every contrast free of the fixed effects can have the same variance: the
+   criterion is flat in theta (two subjects, one in each group; or nothing left within groups and the
+   groups' contrasts alike). Or the residual variance's estimate is 0, theta infinite. Both are common in maaslin3,
+   which fits each feature to the samples that have it, and theta was then a root of rounding errors (a standard error of 775
+   or 0.71). lmer's Hessian is singular there and it says so, which maaslin3 keeps as the feature's `error`. The design decides
+   the first (ranks, and (n - p) tr(S^2) = tr(S)^2), the sums of squares within groups the second, and the fit is `NaN`: **flagged here**, `NaN`
+   in the other functions, which already had words for it.
+3. **Several minima.** Both criteria can have one at 0 and one inside (the REML criterion in 1%
+   of random small designs, ML in 3%; the logistic one up to three, in 0.1%). REML's derivative is now followed from 0 upward, by factors of 2, and
+   every root it has is a candidate, with 0; no Brent search is left. In the logistic model the minimum over the coefficients is
+   followed the same way, and every change of sign starts Newton's method over both. The lowest is the estimate.
+4. **The conditional modes** of the logistic model came from Newton's method without a bracket, which cycled
+   for ever at a large theta; a criterion with wrong modes has false minima. Bracketed now.
+5. **The logistic criterion's Hessian** was a difference of gradients: now exact (derivation in the comment of
+   `glmm_eval()`), and so are the standard errors.
+6. **`warn_prevalence`** compared the signs of coefficients, one of which can be 0 but for rounding ("The flag's tie", above): |b| below 1e-6 standard
+   errors has no sign now.
+
+### Against the references
+
+- `glmer()` 2.1.0 (three optimizers) on 721 fits of the simulated tables: its criterion is never lower
+  than mieco's by more than 2.5e-10. Its best is higher by over 1e-6 in 5, at another minimum (by 0.004 to 0.09); its default
+  optimizer's, the one that maaslin3 keeps, in 102, by up to 1.37. Where both are at one minimum, coefficients agree
+  to 6e-7 in 90% and to 7e-3 at worst, on a flat criterion. glmer's standard errors are off by over 1e-3 in 6 fits with theta above 1.8 (by up to 65%);
+  `numDeriv::hessian()` of glmer's own criterion gives mieco's there to 1e-4.
+- `lmer()`: the fixtures as before (coefficients 8.3e-7). By brute force over 12,000 small designs of 4 to 40 samples (the criterion in the contrasts'
+  eigenvalues): the optimum in every one that has it, `NaN` in every one that has not.
+- The 10 stored cases of maaslin3 1.4.0 pass at the tolerances they had.
+
+### The other functions with a random intercept
+
+| | Largest move, perturbed (5 ways) and with fused multiply-add |
+|:--|:--|
+| `da_lm()`, `maaslin2()`, `(1 \| id)`, all samples | below 1e-11 before and after |
+| `alpha_lm()`, `(1 \| id)`, F-tests | 1e-11 |
+| `alpha_lm()`, `backward_select()`, `(num \| id)`, `(num \|\| id)`, `(day \| id)` | 1e-12, but for the correlation of effects one of which has no variance: 0 / 0, up to 1.8. Now `NaN`, as lme4's |
+| likelihood ratios near 0 | p moves by 4e-11 (the difference of two deviances, whose square root p goes by). One that is 0 but for rounding is 0 now |
+
+The outcome of `backward_select()` with `(w || id)` that was 4e-8 off on Windows with R 3.6 is most likely of the last kind: stored case 664, that formula, had p = 0.99999977, a likelihood
+ratio of 1e-13 in place of 0, and has 1 now. `native_stored_differ()` allows 1e-9 again, which all 5,095 stored cases meet under four perturbations; 23 of them were stored again
+(`data-raw/expected/native_stored_again.r` says why).
+
+**Speed.** 2,000 features, 200 samples, one thread, without the median comparison: `~ g + num + (1 | id)` 2.8 s (2.5 before), the logistic part; the REML
+fits are a little faster (`da_lm()` 0.13 s, 0.16).
+
+**Checked where:** Linux x86-64, plain, perturbed, with fused multiply-add and under the sanitizers; Arm (QEMU);
+Windows (Wine). `test_core`'s case is held to 1e-9 on every platform again, `LOOSE` is gone from Python's parity tests,
+and `test_intercepts()` has the edge cases by themselves. **Neither macOS nor real Windows was run: GitHub's runs are
+the last word.**
+
+**Seen, not changed:** without `augment`, the *fixed-effects* prevalence model of a separated feature is what `glm()` returns after its 25 iterations, with `glm()`'s warning
+as its flag, and moves by up to 2e-6 under the perturbations. `alpha_lm()` with random slopes has no test of whether the data determine the slopes' variances, as
+the random intercept has now; none of 5,095 stored and 432 simulated calls was seen to move for it.
+
+**On the way**, in the kernel of every random intercept: a column that is almost the intercept (a time in seconds: 1.7e9 and a few days) left 7 to 9 right digits of a fit, whose last ones
+differed between machines. Such a column is now replaced by what is its own (`lmm_condition()`), and the fits are those of the same time in hours. A constant metric had a fit with
+p-values made of rounding (`(day | id)`: p = 0.0065); it has none now.
+
+### Open decisions, each with a recommendation
+
+1. **The augmentation doesn't reach the mixed logistic model's likelihood** (glmer rounds its weights to 0 trials), which is why separated features have no
+   estimate there and have one in the fixed-effects model. mieco could count it, as MaAsLin 3's authors
+   meant to: every feature would have a finite estimate, and none would be glmer's any more. *Leave it, with the flag's
+   advice*: `small_random_effects = TRUE` is maaslin3's own way to a finite one.
+2. **`linda()` has no warning** for features without a fit (`NaN` in their rows). *Add one with `alpha_lm()`'s words, if anyone meets it*: its designs use all samples, so it takes a design
+   confounded with the subjects.
+3. **`corncob_separated()` and `m3_separated()`** are two implementations of one test. *Make them one* (`m3_separated()`'s, which needs no allocation) when
+   `corncob.c` is next touched.

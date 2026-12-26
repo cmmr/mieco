@@ -27,6 +27,17 @@ static inline double sp_digamma (double x) {
   return r + log(x) - 0.5 / x + t;
 }
 
+// digamma(x + k) - digamma(x), k >= 0, without the cancellation of the
+// difference at a large x.
+static inline double sp_digamma_diff (double x, double k) {
+  double r = 0, y = x + k;
+  while (x < 10) { r += k / (x * y); x += 1; y += 1; }
+  double f = 1 / (x * x), g = 1 / (y * y);
+  double t = f * (-1.0 / 12 + f * (1.0 / 120 + f * (-1.0 / 252 + f * (1.0 / 240 + f * (-1.0 / 132 + f * (691.0 / 32760 + f * (-1.0 / 12)))))));
+  double u = g * (-1.0 / 12 + g * (1.0 / 120 + g * (-1.0 / 252 + g * (1.0 / 240 + g * (-1.0 / 132 + g * (691.0 / 32760 + g * (-1.0 / 12)))))));
+  return r + log1p(k / x) + 0.5 * k / (x * y) + (u - t);
+}
+
 static inline double sp_trigamma (double x) {
   double r = 0;
   while (x < 10) { r += 1 / (x * x); x += 1; }

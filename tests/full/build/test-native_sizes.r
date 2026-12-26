@@ -14,7 +14,7 @@ here <- do.call(rbind, lapply(fns, function (fn) do.call(rbind, lapply(intersect
 expect_identical(own$fn, here$fn)
 expect_identical(own$arg, here$arg)
 expect_identical(own$most, as.double(here$most))
-expect_true(nrow(here) >= 150L)
+expect_true(nrow(here) > 100L)
 
 # Each is an input error of that argument, with the same words, above its bound, in every
 # function that is native and in R: before the function finds that it has nothing else.

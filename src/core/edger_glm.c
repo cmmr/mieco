@@ -404,7 +404,7 @@ static int egl_fit_core (
         accepted = 1;
         double g = 0;
         for (int j = 0; j < p; j++) g += del[j] * U[j];
-        if (g < 1e-12 * (dev + 1) || dev - dn < 1e-14 * (dev + 1)) conv = 1;
+        if (g < 1e-8 * (dev + 1) || dev - dn < 1e-14 * (dev + 1)) conv = 1;
         memcpy(bt, bn, (size_t) p * sizeof(double));
         memcpy(mu, mt, (size_t) n * sizeof(double));
         dev = dn;
@@ -413,6 +413,43 @@ static int egl_fit_core (
       else lambda = (lambda == 0) ? 1e-6 : lambda * 10;
     }
     if (!accepted) break;          // # nocov: no descent direction left
+  }
+
+  // Those steps go by the expected information, and near the end gain by a
+  // factor: where they stop is as good as the rule that stops them, which left a
+  // coefficient of an outlying count 2e-5 off at a large dispersion. The last ones
+  // are Newton's, by the observed information (always positive definite), whose
+  // digits double, until they gain no more. (Where a group has no counts, and its
+  // mean goes to 0 by a factor of e each time, one is all.)
+  double gain = INFINITY;
+  for (int k = 0; k < 20; k++) {
+    for (int j = 0; j < p; j++) {
+      mi_sum_t s = { 0, 0 };
+      for (int i = 0; i < n; i++) mi_sum_add(&s, X[i + (size_t) n * j] * (y[i] - mu[i]) / (1 + phi[(size_t) i * ps] * mu[i]));
+      U[j] = del[j] = mi_sum_get(s);
+      for (int l = 0; l <= j; l++) {
+        mi_sum_t t = { 0, 0 };
+        for (int i = 0; i < n; i++) {
+          double q = 1 + phi[(size_t) i * ps] * mu[i];
+          mi_sum_add(&t, X[i + (size_t) n * j] * X[i + (size_t) n * l] * (mu[i] * (1 + phi[(size_t) i * ps] * y[i]) / (q * q)));
+        }
+        A[j + (size_t) p * l] = A[l + (size_t) p * j] = mi_sum_get(t);
+      }
+    }
+    int nf;
+    egl_chol(A, p, 1e-14, 1e-300, &nf);
+    if (nf) break;
+    egl_chol_solve(A, p, del);
+    double g = 0;
+    for (int j = 0; j < p; j++) g += del[j] * U[j];
+    if (!(g < 0.01 * gain) || !(g > 0)) break;
+    gain = g;
+    for (int j = 0; j < p; j++) bt[j] += del[j];
+    for (int i = 0; i < n; i++) {
+      double s = off[i];
+      for (int j = 0; j < p; j++) s += X[i + (size_t) n * j] * bt[j];
+      mu[i] = exp(fmin(s, 700));
+    }
   }
 
   if (beta) memcpy(beta, bt, (size_t) p * sizeof(double));
@@ -504,9 +541,95 @@ double egl_apl_from (
 
 
 
+// The slope of egl_apl() in phi, all of it: the log-likelihood's at the fitted
+// means (which are its maximum, so that their own movement counts for nothing),
+// less half the trace of the information's, sum_i h_i (e_i - mu_i) / (1 + phi mu_i)
+// / 2, with h the leverages and e_i = x_i'b' how the linear predictors move: J b' =
+// -X'[(y - mu) mu / (1 + phi mu)^2], J = X'diag(mu (1 + phi y) / (1 + phi mu)^2) X. A
+// column that egl_apl() finds dependent, at nearly no counts, has no part in either.
+static double egl_apl_slope (
+    const egl_design_t *d, const double *y, const double *off, double phi, double *work ) {
+
+  int n = d->n, p = d->p, *out;
+  const double *X = d->X;
+  double *mu = work + 5 * (size_t) n + 4 * (size_t) p + 2 * (size_t) p * p;
+  double *A  = mu + n, *J = A + (size_t) p * p, *b = J + (size_t) p * p, *v = b + p;
+  egl_fit(d, y, off, phi, NULL, mu, work);
+
+  double r = 1 / phi;
+  mi_sum_t t = { 0, 0 };
+  for (int i = 0; i < n; i++) if (mu[i] > 0) {
+    double q = phi * mu[i];
+    mi_sum_add(&t, r * r * (log1p(q) - sp_digamma_diff(r, y[i])));
+    mi_sum_add(&t, r * (y[i] - mu[i]) / (1 + q));
+  }
+
+  // The information's Cholesky factor, as egl_apl()'s, and J, of the columns that
+  // are left.
+  out = (int *) (v + p);
+  double dmax = 0;
+  for (int j = 0; j < p; j++) for (int k = 0; k <= j; k++) {
+    mi_sum_t a = { 0, 0 }, c = { 0, 0 };
+    for (int i = 0; i < n; i++) {
+      double q = 1 + phi * mu[i], xx = X[i + (size_t) n * j] * X[i + (size_t) n * k] * mu[i] / q;
+      mi_sum_add(&a, xx);
+      mi_sum_add(&c, xx * (1 + phi * y[i]) / q);
+    }
+    A[j + (size_t) p * k] = mi_sum_get(a);
+    J[j + (size_t) p * k] = mi_sum_get(c);
+    if (j == k && A[j + (size_t) p * j] > dmax) dmax = A[j + (size_t) p * j];
+  }
+  for (int j = 0; j < p; j++) {
+    double s = A[j + (size_t) p * j], u = J[j + (size_t) p * j];
+    for (int k = 0; k < j; k++) { s -= A[j + (size_t) p * k] * A[j + (size_t) p * k]; u -= J[j + (size_t) p * k] * J[j + (size_t) p * k]; }
+    out[j] = !(s > 1e-10 * dmax) || !(u > 0);
+    s = out[j] ? 1 : sqrt(s);
+    u = out[j] ? 1 : sqrt(u);
+    A[j + (size_t) p * j] = s;
+    J[j + (size_t) p * j] = u;
+    for (int i = j + 1; i < p; i++) {
+      double a = A[i + (size_t) p * j], c = J[i + (size_t) p * j];
+      for (int k = 0; k < j; k++) { a -= A[i + (size_t) p * k] * A[j + (size_t) p * k]; c -= J[i + (size_t) p * k] * J[j + (size_t) p * k]; }
+      A[i + (size_t) p * j] = out[j] ? 0 : a / s;
+      J[i + (size_t) p * j] = out[j] ? 0 : c / u;
+    }
+    if (out[j]) for (int k = 0; k < j; k++) A[j + (size_t) p * k] = J[j + (size_t) p * k] = 0;
+  }
+
+  for (int j = 0; j < p; j++) {
+    mi_sum_t s = { 0, 0 };
+    for (int i = 0; i < n && !out[j]; i++) {
+      double q = 1 + phi * mu[i];
+      mi_sum_add(&s, -X[i + (size_t) n * j] * (y[i] - mu[i]) * mu[i] / (q * q));
+    }
+    b[j] = mi_sum_get(s);
+  }
+  egl_chol_solve(J, p, b);
+
+  for (int i = 0; i < n; i++) if (mu[i] > 0) {
+    double move = 0, h = 0, q = 1 + phi * mu[i];
+    for (int j = 0; j < p; j++) {
+      if (!out[j]) move += X[i + (size_t) n * j] * b[j];
+      double s = out[j] ? 0 : X[i + (size_t) n * j];
+      for (int k = 0; k < j; k++) s -= A[j + (size_t) p * k] * v[k];
+      v[j] = s / A[j + (size_t) p * j];
+      h += v[j] * v[j];
+    }
+    mi_sum_add(&t, -0.5 * h * mu[i] / q * (move - mu[i]) / q);
+  }
+  return mi_sum_get(t);
+}
+
+
+
 //======================================================
 // The common dispersion (dispCoxReid()): maximize the
-// summed APL over phi = t^4, t in [0, 4^(1/4)].
+// summed APL over phi = t^4, t in [0, 4^(1/4)]. edgeR's
+// search by values stops at 1e-5 of t, and on a flat
+// sum anywhere within that; here the maximum is made
+// exact by the slope's zero (eb_top()). At an end (0: no
+// more than Poisson's variance; or 4), where edgeR's
+// search does.
 //======================================================
 typedef struct {
   const egl_design_t *d;
@@ -516,7 +639,7 @@ typedef struct {
   double       *apl;            // G
   double       *work;           // per thread
   size_t        wsz;
-  int           n_threads;
+  int           n_threads, slope;
 } egl_cd_t;
 
 static egl_cd_t EGL_CD;
@@ -529,20 +652,22 @@ static void *egl_cd_worker (void *arg) {
   double *y = w + s->wsz;
   for (int g = ti; g < s->G; g += nt) {
     for (int i = 0; i < n; i++) y[i] = s->Y[g + (size_t) s->G * i];
-    s->apl[g] = egl_apl(s->d, y, s->off, s->phi, w);
+    s->apl[g] = s->slope ? egl_apl_slope(s->d, y, s->off, s->phi, w) : egl_apl(s->d, y, s->off, s->phi, w);
   }
   return NULL;
 }
 
-static double egl_cd_obj (double t, void *ctx) {
-  egl_cd_t *s = ctx;
-  s->phi = t * t * t * t;
+static double egl_cd_sum (double t, egl_cd_t *s, int slope) {
+  s->phi   = t * t * t * t;
+  s->slope = slope;
   int nt = threads_for(s->n_threads, (double) s->G * s->d->n * (s->d->p + 2) * 8, 1e6);
   run_parallel(egl_cd_worker, nt, s->G < 100 ? 100 : s->G);
   mi_sum_t tot = { 0, 0 };
   for (int g = 0; g < s->G; g++) mi_sum_add(&tot, s->apl[g]);
-  return -mi_sum_get(tot);
+  return mi_sum_get(tot);
 }
+static double egl_cd_obj   (double t, void *ctx) { return -egl_cd_sum(t, ctx, 0); }
+static double egl_cd_slope (double t, void *ctx) { return egl_cd_sum(t, ctx, 1); }
 
 double egl_common_disp (
     const egl_design_t *d, int G, const double *Y, const double *off,
@@ -554,7 +679,8 @@ double egl_common_disp (
   s->wsz  = egl_work_doubles(d->n, d->p);
   s->apl  = (double *) mi_alloc((size_t) G + 1, sizeof(double));
   s->work = (double *) mi_alloc((size_t) s->n_threads * (s->wsz + d->n), sizeof(double));
-  double t = eb_fmin(egl_cd_obj, s, 0, sqrt(2.0), 1e-5);
+  double t = eb_fmin(egl_cd_obj, s, 0, sqrt(2.0), 1e-3);
+  if (t < 0.01 || !eb_top(egl_cd_slope, s, &t, 2e-3, 0.01, sqrt(2.0))) t = eb_fmin(egl_cd_obj, s, 0, sqrt(2.0), 1e-5);
   return t * t * t * t;
 }
 

@@ -109,7 +109,9 @@
 #' its iterations at a tolerance of \eqn{10^{-6}}), so for such designs
 #' the dispersions and statistics can differ from edgeR's by about
 #' \eqn{10^{-4}} relative (for one-way layouts and `edger_exact()`, they
-#' agree to about \eqn{10^{-8}}). Not offered: `robust = TRUE` for the
+#' agree to about \eqn{10^{-6}}: edgeR's searches for `edger_exact()`'s
+#' common dispersion and the prior's degrees of freedom stop near the maxima,
+#' and mieco's are at them). Not offered: `robust = TRUE` for the
 #' dispersions, other trend methods, prior or observation weights,
 #' `glmTreat()`, and the TMMwsp normalization.
 #'

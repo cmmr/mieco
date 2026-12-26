@@ -31,6 +31,7 @@ OBJECTS = \
   core_hclust.o \
   core_linalg.o \
   core_math.o \
+  core_search.o \
   core_stats.o \
   get.o \
   init.o \
@@ -245,6 +246,7 @@ OBJECTS = \
   core/call_prc.o \
   core/call_predict.o \
   core/call_rademu.o \
+  core/call_ratios.o \
   core/call_rpca.o \
   core/call_source.o \
   core/call_tables.o \

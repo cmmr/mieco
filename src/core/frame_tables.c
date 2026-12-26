@@ -247,7 +247,6 @@ const mi_count_t MI_COUNT_LIMITS[] = {
   { "largevis", "n_epochs", 1000000 },
   { "largevis", "negative_sample_rate", 1000000 },
   { "lefse", "n_bootstraps", 10000000 },
-  { "maaslin3", "n_draws", 1000000 },
   { "mantel", "permutations", 100000000 },
   { "mantel_correlogram", "n_classes", 1000000 },
   { "mantel_correlogram", "permutations", 100000000 },

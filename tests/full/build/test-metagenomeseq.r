@@ -1,3 +1,8 @@
+# limma's search for the prior's degrees of freedom stops within a tolerance of the
+# maximum, and mieco's is at it: here it stops where limma's does, so that all that
+# follows is compared to the digits it has. (test-edger_maximum.r has the maxima.)
+invisible(.Call(mieco:::C_search_as_reference, TRUE))
+
 # (Build tier. The validation tier's tests/full/validation/test-metagenomeseq.r has the rest.)
 
 #test_that("metagenomeseq", {
@@ -353,3 +358,5 @@
   grDevices::dev.off()
 
 #})
+
+invisible(.Call(mieco:::C_search_as_reference, FALSE))

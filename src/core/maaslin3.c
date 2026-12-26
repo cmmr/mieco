@@ -51,15 +51,17 @@
 //     The logit's inverse and derivative saturate beyond |eta| = 30, as R's
 //     binomial() family's do (settled from their outputs).
 //   * Prevalence, a random intercept: the Laplace approximation of lme4's
-//     glmer() (nAGQ = 1), minimised exactly over (theta, beta) by Newton's
-//     method with analytic gradients. With the augmentation's fractional
+//     glmer() (nAGQ = 1), at its lowest minimum over (theta, beta)
+//     (glmm_minimum(), Newton's method with exact derivatives). With the augmentation's fractional
 //     weights, glmer's criterion (found from its devFunOnly outputs) is
 //     -2 log L of the original samples only (the copies' binomial
 //     likelihood has round(a) = 0 trials), plus |u|^2 and log det(I +
 //     theta^2 Z'WZ), with the conditional modes u and the working weights
 //     W of the augmented data. Standard errors: the fixed-effects block of
 //     2 Hess^-1 of that criterion in (theta, beta), as glmer's (also
-//     settled from outputs).
+//     settled from outputs). A feature that the design separates has no
+//     finite estimate (m3_separated()): glmer() returns where its
+//     optimizer stopped.
 //   * The median comparison's Monte Carlo: maaslin3 draws 10,000 sets of
 //     coefficients from R's rnorm(); here each draw has its own PCG stream
 //     (random.c), keyed by (seed, covariate, draw), so the results are
@@ -82,6 +84,8 @@
 #define M3_FAILED      5   // the fit failed
 #define M3_NO_CONV     6   // the mixed logistic model did not converge
 #define M3_ONE_LEVEL   7   // a factor with one level among the samples fitted
+#define M3_NO_VARIANCE 8   // the random intercept can't be told from the rest
+#define M3_SEPARATED   9   // the design tells presence from absence
 
 
 //======================================================
@@ -151,18 +155,10 @@ static void m3_column (int f, double *y, int prevalence) {
 
 
 //======================================================
-// The logistic model's inverse link, as R's binomial()
-// family's (its outputs): it saturates beyond |eta| = 30.
-//======================================================
-static inline double lg_inv (double eta) {
-  double e = eta < -30 ? DBL_EPSILON : (eta > 30 ? 1 / DBL_EPSILON : exp(eta));
-  return e / (1 + e);
-}
-
-//======================================================
 // Shared state of the workers.
 //======================================================
 static const double *m3_X;          // n x P design (all samples)
+static const double *m3_Q;          // a basis of X, for m3_separated()
 static int           m3_P;
 static const int    *m3_grp;        // n: random intercept groups (0-based), or NULL
 static int           m3_J;
@@ -253,6 +249,128 @@ static int m3_glm (
 
 
 //======================================================
+// Whether the design tells the samples with y = 1 from
+// those with y = 0: some b has x_s'b >= 0 where y = 1
+// and <= 0 where y = 0, and not 0 everywhere. The
+// likelihood then rises for ever along b, and the mixed
+// model, whose likelihood is of the samples without the
+// augmentation, has no finite estimate.
+//
+// By Stiemke's lemma there is no such b if and only if
+// sum_s w_s a_s = 0 for some weights w > 0, with a_s =
+// x_s where y = 1 and -x_s where y = 0; scaled, w >= 1.
+// So |sum_s (1 + v_s) a_s| is minimised over v >= 0, by
+// Lawson & Hanson's (1974, ch. 23) active sets: it
+// comes to 0, or its negative gradient is such a b.
+//
+// q: n x P, a basis of the design's columns, orthonormal
+// (m3_basis()). work: n + 2 P^2 + 4 P doubles; iwork: n + P.
+//======================================================
+static int m3_separated (const double *q, int n, int P, const double *y, double *work, int *iwork) {
+
+  double *v  = work;  work += n;                  // the weights above 1
+  double *A  = work;  work += (size_t) P * P;     // the free ones' a_s, made orthonormal
+  double *R  = work;  work += (size_t) P;         // one's coefficients in them
+  double *to = work;  work += P;                  // -sum_s a_s
+  double *r  = work;  work += P;                  // the residual, to - sum_s v_s a_s
+  double *z  = work;                              // P, then P^2: the free ones' solution
+  int    *on = iwork, k = 0;                      // P: the free ones
+  int    *is   = iwork + P;                       // n: whether free
+
+  double scale = 0;
+  for (int c = 0; c < P; c++) to[c] = 0;
+  for (int s = 0; s < n; s++) {
+    double sum = 0;
+    v[s] = is[s] = 0;
+    for (int c = 0; c < P; c++) { double x = q[s + (size_t) n * c]; to[c] -= y[s] ? x : -x; sum += x * x; }
+    scale += sqrt(sum);
+  }
+  memcpy(r, to, (size_t) P * sizeof(double));
+
+  for (int it = 0; it < 10 * (n + P); it++) {
+
+    double left = 0;
+    for (int c = 0; c < P; c++) left += r[c] * r[c];
+    if (sqrt(left) <= 1e-9 * scale) return 0;
+
+    // The sample that gains most; none, and r is the least there is.
+    int    add  = -1;
+    double best = 1e-9 * sqrt(left);
+    for (int s = 0; s < n; s++) if (!is[s]) {
+      double g = 0;
+      for (int c = 0; c < P; c++) g += q[s + (size_t) n * c] * r[c];
+      if (!y[s]) g = -g;
+      if (g > best) { best = g; add = s; }
+    }
+    if (add < 0 || k == P) return 1;
+    on[k++] = add; is[add] = 1;
+
+    // Least squares over the free ones; back to where the first of them
+    // would go below 0, which is then no longer free, until none does.
+    for (;;) {
+      double *Rk = z + P;                         // k x k, by column
+      memcpy(r, to, (size_t) P * sizeof(double));
+      for (int j = 0; j < k; j++) {
+        double *a = A + (size_t) P * j, norm = 0;
+        double  sg = y[on[j]] ? 1 : -1;
+        for (int c = 0; c < P; c++) a[c] = sg * q[on[j] + (size_t) n * c];
+        for (int i = 0; i < k; i++) Rk[i + (size_t) P * j] = 0;
+        for (int pass = 0; pass < 2; pass++) for (int i = 0; i < j; i++) {
+          double dot = 0;
+          for (int c = 0; c < P; c++) dot += A[c + (size_t) P * i] * a[c];
+          for (int c = 0; c < P; c++) a[c] -= dot * A[c + (size_t) P * i];
+          Rk[i + (size_t) P * j] += dot;
+        }
+        for (int c = 0; c < P; c++) norm += a[c] * a[c];
+        norm = sqrt(norm);
+        Rk[j + (size_t) P * j] = norm;
+        for (int c = 0; c < P; c++) a[c] = norm > 0 ? a[c] / norm : 0;
+        R[j] = 0;
+        for (int c = 0; c < P; c++) R[j] += a[c] * r[c];
+        for (int c = 0; c < P; c++) r[c] -= R[j] * a[c];
+      }
+      for (int j = k - 1; j >= 0; j--) {
+        double x = R[j];
+        for (int i = j + 1; i < k; i++) x -= Rk[j + (size_t) P * i] * z[i];
+        z[j] = x / Rk[j + (size_t) P * j];
+      }
+      double t = 1;
+      int    out = -1;
+      for (int j = 0; j < k; j++) if (!(z[j] > 0)) {
+        double was = v[on[j]], u = was > 0 ? was / (was - z[j]) : 0;
+        if (out < 0 || u < t) { t = u; out = j; }
+      }
+      for (int j = 0; j < k; j++) v[on[j]] += t * (z[j] - v[on[j]]);
+      if (out < 0) break;
+      v[on[out]] = 0; is[on[out]] = 0;
+      for (int j = out; j + 1 < k; j++) on[j] = on[j + 1];
+      k--;
+    }
+  }
+  return 0;   // # nocov (the sets end)
+}
+
+
+// An orthonormal basis of X's columns (Gram and Schmidt, twice), into q.
+static void m3_basis (const double *X, int n, int P, double *q) {
+  memcpy(q, X, (size_t) n * P * sizeof(double));
+  for (int j = 0; j < P; j++) {
+    double *a = q + (size_t) n * j, was = 0, norm = 0;
+    for (int s = 0; s < n; s++) was += a[s] * a[s];
+    for (int pass = 0; pass < 2; pass++) for (int i = 0; i < j; i++) {
+      const double *b = q + (size_t) n * i;
+      double dot = 0;
+      for (int s = 0; s < n; s++) dot += a[s] * b[s];
+      for (int s = 0; s < n; s++) a[s] -= dot * b[s];
+    }
+    for (int s = 0; s < n; s++) norm += a[s] * a[s];
+    for (int s = 0; s < n; s++) a[s] = norm > 1e-14 * was ? a[s] / sqrt(norm) : 0;
+  }
+}
+
+
+
+//======================================================
 // One feature's logistic model with a random intercept
 // (glmer(), Laplace). par = (theta, beta).
 //======================================================
@@ -265,90 +383,149 @@ typedef struct {
   double  a;           // augmentation weight
   double *u;           // J: conditional modes (warm starts)
   double *xb;          // n
-  double *g2;          // P + 1 scratch
-  double *ub;          // P scratch
+  double *mu, *nu;     // n: the probabilities at the modes, and 1 less these
+  double *sums;        // 6 (P + 2) scratch
 } glmm_t;
 
 
-// The criterion at par; its gradient in g (if not NULL).
-static double glmm_eval (glmm_t *m, const double *par, double *g) {
+// mu and 1 - mu at eta, each to the last digits; e: exp(-|eta|).
+static inline double lg_both (double eta, double *nu, double *exp_e) {
+  double e = *exp_e = exp(-fabs(eta)), small = e / (1 + e), large = 1 / (1 + e);
+  *nu = eta > 0 ? small : large;
+  return eta > 0 ? large : small;
+}
 
-  int n = m->n, P = m->P, J = m->J;
-  double th = par[0];
-  const double *beta = par + 1;
-  double W = 1 + 2 * m->a;
+
+// The conditional mode of group j: the root of F(u) = u - theta sum (y + a -
+// W mu), W = 1 + 2 a, which only rises. By Newton from the last mode, within
+// the bracket seen so far, or halving it: a step from where the probabilities
+// are near 0 or 1 can go anywhere.
+static double glmm_mode (const glmm_t *m, int j, double th) {
+  double u = m->u[j], below = -INFINITY, above = INFINITY, last = INFINITY, W = 1 + 2 * m->a;
+  for (int it = 0; it < 200; it++) {
+    double F = u, Fu = 1, nu, e;
+    for (int i = m->gpos[j]; i < m->gpos[j + 1]; i++) {
+      int    s  = m->gidx[i];
+      double mu = lg_both(m->xb[s] + th * u, &nu, &e);
+      F  -= th * (m->y[s] ? W * nu - m->a : m->a - W * mu);
+      Fu += th * th * W * mu * nu;
+    }
+    if (F < 0) below = u; else if (F > 0) above = u; else break;
+    double was = u, step;
+    u -= F / Fu;
+    if (!(u > below && u < above))
+      u = below > -INFINITY && above < INFINITY ? 0.5 * (below + above) : F < 0 ? 2 * fabs(below) + 1 : -2 * fabs(above) - 1;
+    step = fabs(u - was);
+    if (step <= 1e-15 * (1 + fabs(u)) || (step < 1e-12 * (1 + fabs(u)) && step >= last)) break;
+    last = step;
+  }
+  return u;
+}
+
+
+// The criterion at par, C = sum_j K_j(par, u_j(par)) with
+//
+//   K = -2 log L + u^2 + log(1 + l),  l = theta^2 S,  S = W sum v,  v = mu (1 - mu);
+//
+// its gradient in g and, unless H is NULL, its Hessian in H (k x k, k = P + 1).
+// The modes u_j move with par: with F(par, u) = 0 their equation (glmm_mode()),
+// u_a = -F_a / F_u and u_ab = -(F_ab + F_au u_b + F_bu u_a + F_uu u_a u_b) / F_u, so
+//
+//   C_a  = K_a + K_u u_a,
+//   C_ab = K_ab + K_au u_b + K_bu u_a + K_uu u_a u_b + K_u u_ab.
+//
+// Everything is a sum over the group's samples of the derivatives of log L and
+// of v in eta = x'beta + theta u (v' = v (1 - 2 mu), v'' = v (1 - 6 v)), times
+// the derivative of eta: x in beta, u in theta and theta in u.
+static double glmm_eval (glmm_t *m, const double *par, double *g, double *H) {
+
+  int n = m->n, P = m->P, k = P + 1;
+  double th = par[0], W = 1 + 2 * m->a, tt = th * th;
+
+  // By variable: beta's, then what stands for 1 (times u: theta's; times
+  // theta: u's). Sums of r = -2 (y - mu), W v, W v', W v'' times them.
+  double *sr = m->sums, *s0 = sr + P + 2, *s1 = s0 + P + 2, *s2 = s1 + P + 2;
+  double *ua = s2 + P + 2, *la = ua + P + 2;       // u_a and l_a, theta's first; l_u last
 
   for (int s = 0; s < n; s++) {
     double e = 0;
-    for (int k = 0; k < P; k++) e += m->X[s + (size_t) n * k] * beta[k];
+    for (int c = 0; c < P; c++) e += m->X[s + (size_t) n * c] * par[c + 1];
     m->xb[s] = e;
   }
-  if (g) for (int k = 0; k <= P; k++) g[k] = 0;
+  for (int c = 0; c < k; c++) g[c] = 0;
+  if (H) for (int c = 0; c < k * k; c++) H[c] = 0;
 
   mi_sum_t D = { 0, 0 };
+  for (int j = 0; j < m->J; j++) {
+    int    lo = m->gpos[j], hi = m->gpos[j + 1];
+    double u  = m->u[j] = glmm_mode(m, j, th), R = 0, nu, e;
 
-  for (int j = 0; j < J; j++) {
-    int lo = m->gpos[j], hi = m->gpos[j + 1];
-
-    // The conditional mode: u = theta sum W (yt - mu), by Newton.
-    double u = m->u[j];
-    for (int it = 0; it < 100; it++) {
-      double F = u, Fu = 1;
-      for (int i = lo; i < hi; i++) {
-        int s = m->gidx[i];
-        double mu = lg_inv(m->xb[s] + th * u);
-        F  -= th * ((m->y[s] + m->a) - W * mu);
-        Fu += th * th * W * mu * (1 - mu);
-      }
-      double st = F / Fu;
-      if (st > 5) st = 5; else if (st < -5) st = -5;
-      u -= st;
-      if (fabs(st) <= 1e-15 * (1 + fabs(u))) break;
-    }
-    m->u[j] = u;
-
-    // The criterion and the pieces of its gradient.
-    mi_sum_t ll = { 0, 0 }, S = { 0, 0 }, Swr = { 0, 0 };
-    for (int k = 0; k < P; k++) m->ub[k] = 0;
+    mi_sum_t ll = { 0, 0 };
+    for (int c = 0; c < 4 * (P + 2); c++) sr[c] = 0;
     for (int i = lo; i < hi; i++) {
-      int s = m->gidx[i];
-      double mu = lg_inv(m->xb[s] + th * u);
-      mi_sum_add(&ll, m->y[s] ? log(mu) : log(1 - mu));
-      double v = mu * (1 - mu);
-      mi_sum_add(&S, W * v);
-      mi_sum_add(&Swr, (m->y[s] + m->a) - W * mu);
-      if (g) for (int k = 0; k < P; k++) m->ub[k] += W * v * m->X[s + (size_t) n * k];
-    }
-    double Sd = mi_sum_get(S);
-    double L  = 1 + th * th * Sd;
-    mi_sum_add(&D, -2 * mi_sum_get(ll) + u * u + log(L));
-
-    if (g) {
-      double Fu  = L;
-      double c   = th * th / L;
-      double u_t = (mi_sum_get(Swr) - th * u * Sd) / Fu;
-      // u_beta = -theta ub / Fu
-      for (int k = 0; k < P; k++) m->ub[k] *= -th / Fu;
-
-      // sum_s r_s (x_s + theta u_beta) and sum_s r_s (u + theta u_theta),
-      // with r_s = -2 (y - mu) + c W v (1 - 2 mu).
-      double gt = 0;
-      for (int k = 0; k < P; k++) m->g2[k] = 0;
-      double rsum = 0;
-      for (int i = lo; i < hi; i++) {
-        int s = m->gidx[i];
-        double mu = lg_inv(m->xb[s] + th * u);
-        double v  = mu * (1 - mu);
-        double r  = -2 * (m->y[s] - mu) + c * W * v * (1 - 2 * mu);
-        rsum += r;
-        for (int k = 0; k < P; k++) m->g2[k] += r * m->X[s + (size_t) n * k];
+      int    s   = m->gidx[i], y = m->y[s] != 0;
+      double eta = m->xb[s] + th * u, mu = lg_both(eta, &nu, &e);
+      double r = y ? -2 * nu : 2 * mu, v = W * mu * nu, v1 = v * (nu - mu), v2 = v * (1 - 6 * mu * nu);
+      m->mu[s] = mu; m->nu[s] = nu;
+      mi_sum_add(&ll, -log1p(e) - ((eta < 0) == y ? fabs(eta) : 0));   // -log(1 + exp(-eta)), or of eta
+      R += y ? W * nu - m->a : m->a - W * mu;
+      for (int c = 0; c <= P; c++) {
+        double x = c < P ? m->X[s + (size_t) n * c] : 1;
+        sr[c] += r * x; s0[c] += v * x; s1[c] += v1 * x; s2[c] += v2 * x;
       }
-      for (int k = 0; k < P; k++)
-        g[k + 1] += m->g2[k] + rsum * th * m->ub[k] + 2 * u * m->ub[k];
-      gt = rsum * (u + th * u_t) + 2 * u * u_t + 2 * th * Sd / L;
-      g[0] += gt;
+    }
+
+    double S = s0[P], L = 1 + tt * S;
+    mi_sum_add(&D, -2 * mi_sum_get(ll) + u * u + log1p(tt * S));
+
+    // F_u = L; u_a; l_a.
+    double lu = tt * th * s1[P], Ku = th * sr[P] + 2 * u + lu / L;
+    ua[0] = (R - th * u * S) / L;
+    la[0] = tt * u * s1[P] + 2 * th * S;
+    for (int c = 0; c < P; c++) { ua[c + 1] = -th * s0[c] / L; la[c + 1] = tt * s1[c]; }
+    g[0] += u * sr[P] + la[0] / L + Ku * ua[0];
+    for (int c = 0; c < P; c++) g[c + 1] += sr[c] + la[c + 1] / L + Ku * ua[c + 1];
+    if (!H) continue;
+
+    // 2 sum v = 2 s0 / W: the second derivative of -2 log L.
+    double Fuu = tt * th * s1[P], q = 2 / W;
+    double Kuu = q * tt * S + 2 + tt * tt * s2[P] / L - lu * lu / (L * L);
+    for (int a = 0; a < k; a++) {
+      // Of a with u: eta_theta,u = 1.
+      double sa0 = a ? s0[a - 1] : u * S, sa1 = a ? s1[a - 1] : u * s1[P], sa2 = a ? s2[a - 1] : u * s2[P];
+      double Fau = tt * sa1 + (a ? 0 : 2 * th * S);
+      double lau = tt * th * sa2 + (a ? 0 : 2 * tt * s1[P] + tt * s1[P]);
+      double Kau = q * th * sa0 + lau / L - la[a] * lu / (L * L) + (a ? 0 : sr[P]);
+      for (int b = 0; b <= a; b++) {
+        double sb0 = b ? s0[b - 1] : u * S, sb1 = b ? s1[b - 1] : u * s1[P], sb2 = b ? s2[b - 1] : u * s2[P];
+        double Fbu = tt * sb1 + (b ? 0 : 2 * th * S);
+        double lbu = tt * th * sb2 + (b ? 0 : 3 * tt * s1[P]);
+        double Kbu = q * th * sb0 + lbu / L - la[b] * lu / (L * L) + (b ? 0 : sr[P]);
+        // What isn't a sum of x x' (those are added below).
+        double Kab = -la[a] * la[b] / (L * L), Fab = 0;
+        if (!a) {        // theta, theta
+          Kab += q * u * u * S + (tt * u * u * s2[P] + 4 * th * u * s1[P] + 2 * S) / L;
+          Fab  = 2 * u * S + th * u * u * s1[P];
+        }
+        else if (!b) {   // beta, theta
+          Kab += q * u * sa0 + (tt * u * sa2 + 2 * th * sa1) / L;
+          Fab  = sa0 + th * u * sa1;
+        }
+        double uab = -(Fab + Fau * ua[b] + Fbu * ua[a] + Fuu * ua[a] * ua[b]) / L;
+        H[a + (size_t) k * b] += Kab + Kau * ua[b] + Kbu * ua[a] + Kuu * ua[a] * ua[b] + Ku * uab;
+      }
+    }
+    for (int i = lo; i < hi; i++) {
+      int    s = m->gidx[i];
+      double mu = m->mu[s], v = mu * (nu = m->nu[s]);
+      double w = 2 * v + W * v * (tt * (1 - 6 * v) - Ku * th * (nu - mu)) / L;
+      for (int a = 0; a < P; a++) {
+        double x = w * m->X[s + (size_t) n * a];
+        for (int b = 0; b <= a; b++) H[a + 1 + (size_t) k * (b + 1)] += x * m->X[s + (size_t) n * b];
+      }
     }
   }
+  if (H) for (int a = 0; a < k; a++) for (int b = 0; b < a; b++) H[b + (size_t) k * a] = H[a + (size_t) k * b];
 
   return mi_sum_get(D);
 }
@@ -385,153 +562,163 @@ static int m3_chol_solve (double *H, int k, double *b) {
 }
 
 
-// The Hessian by central differences of the analytic gradient.
-static void glmm_hess (glmm_t *m, const double *par, double *H, double *p2, double *gp, double *gm) {
-  int k = m->P + 1;
-  for (int c = 0; c < k; c++) {
-    double h = 1e-5 * (1 + fabs(par[c]));
-    memcpy(p2, par, (size_t) k * sizeof(double));
-    p2[c] = par[c] + h; glmm_eval(m, p2, gp);
-    p2[c] = par[c] - h; glmm_eval(m, p2, gm);
-    for (int r = 0; r < k; r++) H[r + (size_t) k * c] = (gp[r] - gm[r]) / (2 * h);
-  }
-  for (int r = 0; r < k; r++)
-    for (int c = 0; c < r; c++) {
-      double v = 0.5 * (H[r + (size_t) k * c] + H[c + (size_t) k * r]);
-      H[r + (size_t) k * c] = H[c + (size_t) k * r] = v;
+// Newton's method with a line search, from par, which gets the minimum: over
+// (theta, beta), or over beta alone (`fixed`). 1 at the minimum, which is when
+// a step is below `tol` (the next would be its square), 0 if it stopped short.
+// *crit: the criterion there; g, H: its gradient and Hessian there. work: 2 k + k^2 doubles, k = P + 1.
+static int glmm_newton (glmm_t *m, double *par, int fixed, double tol, double *g, double *H, double *work, double *crit) {
+
+  int k = m->P + 1, f = fixed ? 1 : 0, K = k - f;
+  double *d  = work;  work += k;
+  double *pn = work;  work += k;
+  double *A  = work;
+
+  double C = *crit = glmm_eval(m, par, g, H);
+  for (int it = 0; it < 200; it++) {
+    if (!mi_isfinite(C)) return 0;
+
+    // Newton's direction, regularized until H is positive definite.
+    double lam = 0, dmax = 0;
+    for (int c = f; c < k; c++) if (fabs(H[c + (size_t) k * c]) > dmax) dmax = fabs(H[c + (size_t) k * c]);
+    for (int tries = 0; ; tries++) {
+      for (int a = 0; a < K; a++) {
+        for (int b = 0; b < K; b++) A[a + (size_t) K * b] = H[a + f + (size_t) k * (b + f)];
+        A[a + (size_t) K * a] += lam;
+        d[a + f] = -g[a + f];
+      }
+      if (m3_chol_solve(A, K, d + f)) break;
+      if (tries == 60) return 0;
+      lam = lam > 0 ? lam * 10 : 1e-8 * (dmax > 0 ? dmax : 1);
     }
+
+    // Half as far, until the criterion falls (it is flat to rounding when the
+    // step should gain less than its last digits).
+    double slope = 0, t = 1, Cn = NAN, smax = 0;
+    int    ok = 0;
+    for (int c = f; c < k; c++) slope += g[c] * d[c];
+    for (int ls = 0; ls < 60 && !ok; ls++) {
+      if (ls) t /= 2;
+      pn[0] = par[0];
+      for (int c = f; c < k; c++) pn[c] = par[c] + t * d[c];
+      pn[0] = fabs(pn[0]);
+      Cn = glmm_eval(m, pn, g, H);
+      ok = mi_isfinite(Cn) && (Cn <= C + 1e-4 * t * slope || -slope < 1e-12 * (1 + fabs(C)));
+    }
+    if (!ok) { *crit = glmm_eval(m, par, g, H); return 0; }
+    for (int c = f; c < k; c++) { double v = fabs(t * d[c]) / (1 + fabs(par[c])); if (v > smax) smax = v; }
+    memcpy(par, pn, (size_t) k * sizeof(double));
+    *crit = C = Cn;
+    if (smax < tol && !(lam > 0)) return 1;
+  }
+  return 0;
+}
+
+
+// The minimum over (theta, beta), into best (theta >= 0), from the fixed
+// effects' fit in par. The criterion can have several: theta = 0, where its
+// derivative is always 0, and up to two seen inside, when a feature is rare or
+// the groups are nearly all of one kind. So the criterion's minimum over beta
+// is followed from theta = 0 upward, by factors of 2, and every theta between
+// two of these where its derivative turns from below 0 to above is taken as a
+// start for Newton's method over both: the lowest is the estimate, whatever a
+// search from one start would find. 0 when there is none.
+// work: 5 k + 2 k^2 doubles.
+static int glmm_minimum (glmm_t *m, double *par, double *best, double *work, double *crit) {
+
+  int k = m->P + 1, missed = 0;
+  double *g   = work;  work += k;
+  double *H   = work;  work += (size_t) k * k;
+  double *was = work;  work += k;
+  double *at  = work;  work += k;
+  double  C, slope;
+
+  *crit = INFINITY;
+  for (int j = 0; j < m->J; j++) m->u[j] = 0;
+
+  par[0] = 0;
+  if (!glmm_newton(m, par, 1, 1e-9, g, H, work, &C)) return 0;   // # nocov (a logistic regression's minimum)
+  slope = H[0];                       // (H is diagonal between theta and beta there.)
+  memcpy(best, par, (size_t) k * sizeof(double));   // (If it is a saddle, a minimum near it is lower.)
+  *crit = C;
+
+  for (double th = 0.125; th < 5000; th *= 2) {
+    memcpy(was, par, (size_t) k * sizeof(double));
+    par[0] = th;
+    glmm_newton(m, par, 1, 1e-3, g, H, work, &C);  // (Where it stops short, on a ridge, it goes on from there.)
+    if (!mi_isfinite(C)) return 0;                 // # nocov
+    if (slope < 0 && g[0] >= 0) {
+      double w = was[0] > 0 ? -slope / (g[0] - slope) : 0.5;
+      for (int c = 0; c < k; c++) at[c] = was[c] + w * (par[c] - was[c]);
+      slope = g[0];
+      double Ct;
+      int    ok = glmm_newton(m, at, 0, 1e-9, g, H, work, &Ct);
+      if (Ct < *crit) { memcpy(best, at, (size_t) k * sizeof(double)); *crit = Ct; missed = !ok; }
+    }
+    else slope = g[0];
+    if (th >= 32 && slope > 0) break;
+  }
+  return !missed;
 }
 
 
 // Fits; writes coef, se (P) and *theta; returns a status.
+// work: 9 k + 4 k^2 doubles, k = P + 1.
 static int m3_glmm (glmm_t *m, double *par, double *work, double *coef, double *se, double *theta) {
 
   int P = m->P, k = P + 1;
-  double *g  = work;  work += k;
-  double *H  = work;  work += (size_t) k * k;
-  double *d  = work;  work += k;
-  double *p2 = work;  work += k;
-  double *gp = work;  work += k;
-  double *gm = work;  work += k;
-  double *pn = work;  work += k;
+  double *best = work;  work += k;
+  double *d    = work;  work += k;
+  double *H    = work;  work += (size_t) k * k;
+  double *A    = work;  work += (size_t) k * k;
+  double *g    = work;
 
-  for (int j = 0; j < m->J; j++) m->u[j] = 0;
-  for (int c = 0; c < P; c++) { coef[c] = se[c] = NAN; }
+  for (int c = 0; c < P; c++) coef[c] = se[c] = NAN;
   *theta = NAN;
 
-  int conv = 0;
-  double D = glmm_eval(m, par, g);
-  if (!mi_isfinite(D)) return M3_FAILED;
+  double crit;
+  if (!glmm_minimum(m, par, best, work, &crit)) return M3_NO_CONV;
+  for (int c = 1; c < k; c++) if (!(fabs(best[c]) < 1e3)) return M3_NO_CONV;
 
-  for (int it = 0; it < 200; it++) {
-
-    double gmax = 0;
-    for (int c = 0; c < k; c++) if (fabs(g[c]) > gmax) gmax = fabs(g[c]);
-    if (gmax < 1e-9) { conv = 1; break; }
-
-    glmm_hess(m, par, H, p2, gp, gm);
-    glmm_eval(m, par, g);   // restore the modes at par
-
-    // Newton's direction, regularized until H is positive definite.
-    double lam = 0, dmax = 0;
-    for (int c = 0; c < k; c++) if (fabs(H[c + (size_t) k * c]) > dmax) dmax = fabs(H[c + (size_t) k * c]);
-    for (int tries = 0; tries < 60; tries++) {
-      double *A = work;
-      memcpy(A, H, (size_t) k * k * sizeof(double));
-      for (int c = 0; c < k; c++) { A[c + (size_t) k * c] += lam; d[c] = -g[c]; }
-      if (m3_chol_solve(A, k, d)) break;
-      lam = lam ? lam * 10 : 1e-8 * (dmax > 0 ? dmax : 1);
-      if (tries == 59) return M3_NO_CONV;
-    }
-
-    // Backtracking line search.
-    double slope = 0;
-    for (int c = 0; c < k; c++) slope += g[c] * d[c];
-    double t = 1, Dn = NAN;
-    int ok = 0;
-    for (int ls = 0; ls < 60; ls++) {
-      for (int c = 0; c < k; c++) pn[c] = par[c] + t * d[c];
-      pn[0] = fabs(pn[0]);
-      Dn = glmm_eval(m, pn, NULL);
-      if (mi_isfinite(Dn) && Dn <= D + 1e-4 * t * slope) { ok = 1; break; }
-      t /= 2;
-    }
-    double smax = 0;
-    for (int c = 0; c < k; c++) { double v = fabs(t * d[c]) / (1 + fabs(par[c])); if (v > smax) smax = v; }
-    if (!ok) {
-      // No decrease along the direction: at the optimum to rounding.
-      // # nocov start: the gradient and step tests stop the loop first
-      glmm_eval(m, par, g);
-      conv = smax < 1e-6 || fabs(slope) < 1e-12 * (1 + fabs(D));
-      break;
-      // # nocov end
-    }
-    memcpy(par, pn, (size_t) k * sizeof(double));
-    D = glmm_eval(m, par, g);
-    if (smax < 1e-12) { conv = 1; break; }
-  }
-
-  for (int c = 1; c < k; c++) if (!(fabs(par[c]) < 1e3)) conv = 0;
-
-  double *A = work;
+  glmm_eval(m, best, g, H);
+  int f = 0;
 
   // A singular fit (theta < 1e-4, lme4's isSingular()): glmer computes no
   // Hessian, and its standard errors are those of the penalized least
   // squares at the conditional modes, the fixed effects' Schur complement
   // X'WX - sum_j theta^2 / (1 + theta^2 S_j) (X'W 1_j)(X'W 1_j)'.
-  if (par[0] < 1e-4) {
-    glmm_eval(m, par, g);
-    int n = m->n, J = m->J;
-    double th = par[0], W = 1 + 2 * m->a;
+  if (best[0] < 1e-4) {
+    int    n = m->n;
+    double th = best[0], W = 1 + 2 * m->a;
+    f = 1;
     for (int r = 0; r < P * P; r++) H[r] = 0;
-    for (int j = 0; j < J; j++) {
+    for (int j = 0; j < m->J; j++) {
       double S = 0;
-      for (int c = 0; c < P; c++) p2[c] = 0;
+      for (int c = 0; c < P; c++) d[c] = 0;
       for (int i = m->gpos[j]; i < m->gpos[j + 1]; i++) {
-        int s = m->gidx[i];
-        double mu = lg_inv(m->xb[s] + th * m->u[j]);
-        double w  = W * mu * (1 - mu);
+        int    s = m->gidx[i];
+        double w = W * m->mu[s] * m->nu[s];
         S += w;
         for (int c = 0; c < P; c++) {
-          p2[c] += w * m->X[s + (size_t) n * c];
-          for (int r = c; r < P; r++)
-            H[r + (size_t) P * c] += w * m->X[s + (size_t) n * c] * m->X[s + (size_t) n * r];
+          d[c] += w * m->X[s + (size_t) n * c];
+          for (int r = 0; r < P; r++) H[r + (size_t) P * c] += w * m->X[s + (size_t) n * c] * m->X[s + (size_t) n * r];
         }
       }
-      double f = th * th / (1 + th * th * S);
-      for (int c = 0; c < P; c++) for (int r = c; r < P; r++) H[r + (size_t) P * c] -= f * p2[c] * p2[r];
+      double q = th * th / (1 + th * th * S);
+      for (int c = 0; c < P; c++) for (int r = 0; r < P; r++) H[r + (size_t) P * c] -= q * d[c] * d[r];
     }
-    for (int c = 0; c < P; c++) for (int r = 0; r < c; r++) H[r + (size_t) P * c] = H[c + (size_t) P * r];
-    memcpy(A, H, (size_t) P * P * sizeof(double));
-    if (m3_chol_solve(A, P, NULL)) {
-      for (int c = 0; c < P; c++) {
-        for (int r = 0; r < P; r++) d[r] = r == c ? 1 : 0;
-        memcpy(A, H, (size_t) P * P * sizeof(double));
-        m3_chol_solve(A, P, d);
-        se[c] = sqrt(d[c]);
-      }
-    }
-    for (int c = 1; c < k; c++) coef[c - 1] = par[c];
-    *theta = par[0];
-    return conv ? M3_OK : M3_NO_CONV;
   }
 
   // Otherwise the fixed-effects block of 2 H^-1.
-  glmm_hess(m, par, H, p2, gp, gm);
-  glmm_eval(m, par, g);
-  memcpy(A, H, (size_t) k * k * sizeof(double));
-  if (m3_chol_solve(A, k, NULL)) {
-    for (int c = 1; c < k; c++) {
-      for (int r = 0; r < k; r++) d[r] = r == c ? 1 : 0;
-      memcpy(A, H, (size_t) k * k * sizeof(double));
-      m3_chol_solve(A, k, d);
-      se[c - 1] = sqrt(2 * d[c]);
-    }
+  int K = k - f;
+  for (int c = 0; c < P; c++) {
+    for (int r = 0; r < K; r++) d[r] = r == c + 1 - f;
+    memcpy(A, H, (size_t) K * K * sizeof(double));
+    if (!m3_chol_solve(A, K, d)) return M3_NO_CONV;
+    se[c]   = sqrt((f ? 1 : 2) * d[c + 1 - f]);
+    coef[c] = best[c + 1];
   }
-  for (int c = 1; c < k; c++) coef[c - 1] = par[c];
-  *theta = par[0];
-
-  return conv ? M3_OK : M3_NO_CONV;
+  *theta = best[0];
+  return M3_OK;
 }
 
 
@@ -575,7 +762,7 @@ static void *m3_worker (void *arg) {
 
   // Prevalence, a random intercept.
   glmm_t gm;
-  double *gpar = NULL, *gwork = NULL;
+  double *gpar = NULL, *gwork = NULL, *swork = NULL;
   int    *gidx = NULL, *gpos = NULL;
   if (m3_prev && m3_grp) {
     gidx = imem; imem += n;
@@ -588,10 +775,12 @@ static void *m3_worker (void *arg) {
     gm.X = m3_X; gm.gidx = gidx; gm.gpos = gpos; gm.n = n; gm.P = P; gm.J = J; gm.a = m3_a;
     gm.u  = mem; mem += J;
     gm.xb = mem; mem += n;
-    gm.g2 = mem; mem += P + 1;
-    gm.ub = mem; mem += P;
+    gm.mu = mem; mem += n;
+    gm.nu = mem; mem += n;
+    gm.sums = mem; mem += 6 * ((size_t) P + 2);
     gpar  = mem; mem += P + 1;
-    gwork = mem; mem += 8 * ((size_t) P + 1) + 2 * ((size_t) P + 1) * (P + 1);
+    gwork = mem; mem += 9 * ((size_t) P + 1) + 4 * ((size_t) P + 1) * (P + 1);
+    swork = mem; mem += n + 2 * (size_t) P * P + 4 * (size_t) P;
   }
 
   // Abundance, a random intercept.
@@ -677,7 +866,7 @@ static void *m3_worker (void *arg) {
           lmm_design_init_mem(&des, Xr, gr, no, r, Jo, lxd, acc);
           double sigma, dev;
           double t = lmm_fit(&des, yo, -1, lmm, coef, vc, df, &sigma, &dev);
-          if (mi_isnan(t)) status = M3_FAILED;
+          if (mi_isnan(t)) status = M3_NO_VARIANCE;
           else {
             // Back to the design's columns.
             for (int j = P - 1, cc = r - 1; j >= 0; j--) {
@@ -700,15 +889,14 @@ static void *m3_worker (void *arg) {
       for (int j = 0; j < P; j++) df[j] = INFINITY;
     }
 
+    else if (!status && m3_separated(m3_Q, n, P, y, swork, rows)) status = M3_SEPARATED;
+
     else if (!status) {
-      // Start at the fixed-effects fit, theta = 1.
-      warn = m3_glm(m3_X, n, P, y, m3_a, &gw, coef, se);
-      gpar[0] = 1;
-      for (int j = 0; j < P; j++) gpar[j + 1] = mi_isnan(coef[j]) || !mi_isfinite(coef[j]) ? 0 : coef[j];
-      warn = 0;
+      // From the fixed-effects fit.
+      m3_glm(m3_X, n, P, y, m3_a, &gw, coef, se);
+      for (int j = 0; j < P; j++) gpar[j + 1] = mi_isfinite(coef[j]) ? coef[j] : 0;
       gm.y = y;
       status = m3_glmm(&gm, gpar, gwork, coef, se, &th);
-      if (status == M3_FAILED) for (int j = 0; j < P; j++) coef[j] = se[j] = NAN;
       for (int j = 0; j < P; j++) df[j] = INFINITY;
     }
 
@@ -769,6 +957,11 @@ void maaslin3_fit(
   int n = m3_tab.n, D = m3_tab.D;
   m3_X = X;
   m3_P = P;
+  if (model && groups) {
+    double *q = (double *) mi_alloc((size_t) n * P + 1, sizeof(double));
+    m3_basis(X, n, P, q);
+    m3_Q = q;
+  }
 
   int *grp = NULL, J = 0;
   if (groups) {
@@ -785,7 +978,7 @@ void maaslin3_fit(
 
   m3_mem_sz = 3 * (size_t) n + 3 * (size_t) P + (size_t) P * P + (size_t) n * P + flm_doubles(n, P, 0) + 16;
   if (m3_prev) m3_mem_sz += m3_glm_doubles(n, P);
-  if (m3_prev && grp) m3_mem_sz += J + n + 3 * ((size_t) P + 1) + 8 * ((size_t) P + 1) + 2 * ((size_t) P + 1) * (P + 1);
+  if (m3_prev && grp) m3_mem_sz += J + 4 * (size_t) n + 20 * ((size_t) P + 2) + 6 * ((size_t) P + 1) * (P + 1);
   if (!m3_prev && grp) m3_mem_sz += lmm_design_doubles(n, P, J) + lmm_doubles(n, P, J);
   m3_imem_sz = 4 * (size_t) n + 2 * ((size_t) J + 1) + 2 * (size_t) P + 8;
 
