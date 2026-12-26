@@ -48,10 +48,10 @@ static mi_node *take_values (const mi_node *x, const int *at, size_t n) {
 // with the attributes that say what the values mean.
 static void keep_class (const mi_node *x, mi_node *out) {
   static const char *const CLASSES[] = { "factor", "Date", "POSIXct", "difftime", "AsIs", NULL };
-  static const char *const KEPT[]    = { "levels", "units", "tzone", "class", NULL };
+  static const char *const KEPT[]    = { "levels", "units", "class", "tzone", ".order", NULL };
   int k = 0;
   while (CLASSES[k] && !mi_node_inherits(x, CLASSES[k])) k++;
-  if (!CLASSES[k]) return;
+  if (!CLASSES[k] && !mi_node_attr(x, ".order")) return;
   for (int a = 0; KEPT[a]; a++) {
     const mi_node *v = mi_node_attr(x, KEPT[a]);
     if (v) mi_node_set_attr(mi_result_pool(), out, KEPT[a], mi_result_node(v));
@@ -209,11 +209,22 @@ static int has_level (const char *const *s, size_t n, const char *x) {
   return 0;
 }
 
+// The text of the value `v` of an object that only its binding can read
+// (`.order`: its values in order, `values`, with their `labels`).
+static const char *ordered_label (const mi_node *order, double v) {
+  const mi_node *all = mi_node_get(order, "values");
+  const double  *s   = mi_doubles(all);
+  size_t lo = 0, hi = all->n;
+  while (lo < hi) { size_t mid = lo + (hi - lo) / 2; if (s[mid] < v) lo = mid + 1; else hi = mid; }
+  return lo < all->n ? mi_node_get(order, "labels")->v.s[lo] : NULL;
+}
+
 // `merge`: numbers of one text are one level (alpha_factor()).
 static void read_factor (const mi_node *x, const char *what, int merge, mi_factor_t *g) {
 
-  const char *odd = mi_is_atomic(x) ? odd_class(x) : NULL;
-  if (odd)
+  const char    *odd   = mi_is_atomic(x) ? odd_class(x) : NULL;
+  const mi_node *order = odd ? mi_node_attr(x, ".order") : NULL;
+  if (odd && !order)
     mi_not_native(what, "`%s` has values of the class \"%s\", which only R's mieco can put in order. Give them as numbers, as text or as a factor.", what, odd);
   if (!mi_is_atomic(x))
     mi_input_error(what, NULL, "`%s` must have one number, text or logical value per sample.", what);
@@ -254,9 +265,12 @@ static void read_factor (const mi_node *x, const char *what, int merge, mi_facto
     for (int k = 0; k < m; k++) if (!u || s[u - 1] != s[k]) s[u++] = s[k];
     g->levels = (const char **) mi_alloc((size_t) u + 1, sizeof(char *));
     for (int k = 0; k < u; k++) {
-      const char *t = date ? mi_date_text(s[k]) : whole ? mi_text("%.0f", s[k]) : mi_as_character(s[k]);
-      if (!merge || !g->n_levels || strcmp(g->levels[g->n_levels - 1], t) != 0) g->levels[g->n_levels++] = t;
-      of[k] = g->n_levels - 1;
+      const char *t = order ? ordered_label(order, s[k]) : date ? mi_date_text(s[k]) : whole ? mi_text("%.0f", s[k]) : mi_as_character(s[k]);
+      int at = g->n_levels - 1;
+      // (An hour of autumn comes twice, by the clock.)
+      for (int j = order && merge ? at - 1 : -1; j >= 0; j--) if (strcmp(g->levels[j], t) == 0) { at = j; break; }
+      if (!merge || at < 0 || strcmp(g->levels[at], t) != 0) { at = g->n_levels; g->levels[g->n_levels++] = t; }
+      of[k] = at;
     }
     g->code = (int *) mi_alloc(x->n + 1, sizeof(int));
     for (int i = 0; i < g->n; i++) {

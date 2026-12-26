@@ -1,10 +1,10 @@
 # The linear and mixed models as the C core runs them by name (native_call(),
-# R/native_call.r) against the R functions: alpha_lm(), da_lm(), backward_select()
-# and alpha_clme(). The same object, its attributes in the same order, the same
+# R/native_call.r) against the R functions: da_lm() and alpha_clme(). (alpha_lm()
+# and backward_select() are calls of the native ones: test-native_stored.r.) The same object, its attributes in the same order, the same
 # errors, warnings and messages (plans/core_call.md, "Parity is the test").
 # native_differ() is in helper.r. The validation tier has thousands of random calls.
 
-fns <- c('alpha_lm', 'da_lm', 'backward_select', 'alpha_clme')
+fns <- c('da_lm', 'alpha_clme')
 expect_true(all(fns %in% native_functions()))
 
 # Each of the lists of arguments `args`, with the others.
@@ -44,19 +44,10 @@ formulas <- c(
   '~ g + (g | id)', '~ g + (0 + day | id)', '~ (1 | id)', '~ g + (1 | id) + (1 | s)', '~ g + (1 | same)', '~ g + (when | id)', '~ g + (', '', '~ g + offset(age)', '~ g + Condition(age)', '~ a ~ b' )
 for (by in MI_BY <- c('terms', 'margin', 'joint', 'overall', 'onedf', 'random')) for (st in c('f', 'lrt', 'wald')) {
   cases <- each('formula', formulas)
-  agree('alpha_lm', cases, x = Y, data = meta, by = by, statistic = st, info = paste(by, st))
   agree('da_lm', cases[c(1:6, 13, 18, 29)], counts = X, data = meta, by = by, statistic = st, info = paste(by, st))
 }
-objects <- lapply(Filter(function (f) grepl('~', f) && !is.null(tryCatch(str2lang(f), error = function (e) NULL)), formulas), code)
-agree('alpha_lm', each('formula', objects), x = Y, data = meta, term = 'g')
-agree('alpha_lm', each('formula', formulas), x = Y[, 1L], data = meta, reml = FALSE, pairwise = TRUE, term = 'g')
 odd <- list(null = NULL, na = NA_character_, two = c('~ g', '~ h'), number = 1, list = list(~ g), call = quote(g + h), named = c(a = '~ g'), long = code(paste('~', paste0('I(age * ', 1:90 / 7, ')', collapse = ' + '))))
-for (fn in c('alpha_lm', 'da_lm', 'backward_select', 'alpha_clme')) agree(fn, lapply(each('formula', odd), function (a) c(stats::setNames(list(if (fn == 'da_lm') X else Y), if (fn == 'da_lm') 'counts' else 'x'), a)), data = meta)
-
-# A formula's environment is the caller's, in every part of the result.
-f <- ~ g + (1 | id)
-expect_true(native_agrees('alpha_lm', list(x = Y, formula = f, data = meta)))
-expect_true(native_agrees('backward_select', list(x = Y, formula = f, data = meta)))
+for (fn in fns) agree(fn, lapply(each('formula', odd), function (a) c(stats::setNames(list(if (fn == 'da_lm') X else Y), if (fn == 'da_lm') 'counts' else 'x'), a)), data = meta)
 
 
 # Means, slopes and pairs ====================================================
@@ -67,17 +58,9 @@ ats <- list(
   twice = list(day = 1, day = 2), na = list(day = NA), frame = data.frame(day = 1), string = 'a', missing = NA_real_, infinite = Inf, matrix = matrix(1), nothing = numeric(0), null = NULL )
 models <- c('~ g * day', '~ g * day + age', '~ g * h + day', '~ g * h * day + (1 | id)', '~ g * day + (day | id)', '~ g * ns(day, 2) + h', '~ g + age + used', '~ h * day * age', '~ g + when')
 for (m in models) {
-  for (more in list(list(), list(pairwise = TRUE), list(trend = 'day'), list(pairwise = TRUE, trend = 'day', statistic = 'wald')))
-    agree('alpha_lm', lapply(each('at', ats), c, more), x = Y, formula = m, data = meta, term = if (grepl('g', m)) 'g' else 'h', info = paste(m, names(more)))
   agree('da_lm', lapply(each('at', ats[1:8]), c, list(pairwise = TRUE)), counts = X, formula = m, data = meta, term = if (grepl('g', m)) 'g' else 'h', info = m)
 }
-agree('alpha_lm', lapply(each('trend', list('day', 'age', 'g', 'nobody', '', NA_character_, c('day', 'age'), 1, NULL, c(x = 'day'))), c, list(at = 7)), x = Y, formula = '~ g * day + age', data = meta, term = 'g')
-agree('alpha_lm', each('groups', c('day', 'g', 'when', 'used')), x = Y, data = meta, pairwise = TRUE, at = 7)
-own <- stats::setNames(meta[c('g', 'day', 'day')], c('g', 'estimate', 'z'))
-for (v in c('estimate', 'z')) agree('alpha_lm', list(list(at = stats::setNames(list(1), v))), x = Y, formula = paste('~ g *', v), data = own, term = 'g')
 for (st in c('f', 'wald')) for (side in c('two.sided', 'less', 'greater')) for (model in c('~ g * day', '~ g * day + (1 | id)', '~ g * day + (day | id)')) {
-  agree('alpha_lm', list(coef = list(by = 'onedf'), means = list(pairwise = TRUE), slopes = list(trend = 'day', p_adjust = 'BH', pairwise = TRUE)),
-        x = Y, formula = model, data = meta, term = 'g', statistic = st, alternative = side, mu = 0.3, conf_level = 0.9, info = paste(st, side, model))
   agree('da_lm', list(coef = list(), means = list(pairwise = TRUE, by = 'margin')), counts = X, formula = model, data = meta, term = 'g', statistic = st, alternative = side, mu = -1, info = paste(st, side, model))
 }
 
@@ -88,16 +71,14 @@ xs <- list(
   matrix = Y, bare = unname(Y), frame = as.data.frame(Y), vector = Y[, 1L], ints = round(10 * Y), none = Y[0L, ], one = Y[1L, , drop = FALSE], text = matrix('a', n, 1L), flags = Y > 1, missing = replace(Y, TRUE, NA),
   gone = replace(Y, cbind(1:34, 1L), NA), constant = Y * 0 + 1, inf = replace(Y, 1L, Inf), twice = `colnames<-`(Y, c('a', 'b', 'a')), blank = `colnames<-`(Y, c('', NA, 'a')), same = `rownames<-`(Y, rep('a', n)),
   turned = Y[n:1, ], others = `rownames<-`(Y, paste0('T', 1:n)), fewer = Y[5:30, ], alpha = suppressMessages(alpha_div(X, 'shannon')), list = list(1, 2), null = NULL )
-for (fn in c('alpha_lm', 'backward_select', 'alpha_clme')) for (m in c('~ dose + age', '~ dose + age + (1 | id)')) {
+for (fn in 'alpha_clme') for (m in c('~ dose + age', '~ dose + age + (1 | id)')) {
   agree(fn, each('x', xs), formula = m, data = meta, info = m)
   agree(fn, each('x', xs), formula = m, data = `rownames<-`(meta, NULL), info = m)
 }
-agree('alpha_lm', each('x', xs), formula = '~ g * day + (day | id)', data = meta, pairwise = TRUE, term = 'g', at = 7)
 datas <- list(
   turned = meta[n:1, ], less = meta[-(3:4), ], short = `rownames<-`(meta, NULL)[-1L, ], sample = `rownames<-`(cbind(.sample = rev(rownames(meta)), meta[n:1, ]), NULL), matrix = as.matrix(meta[c('g', 'gap')]),
   numbers = as.matrix(meta[c('day', 'age')]), vector = stats::setNames(meta$g, rownames(meta)), factor = meta$h, list = as.list(meta), null = NULL, empty = meta[0L, ], none = meta[0L], text = 'a' )
 for (g in c('g', 'gap', 'day', 'group', 'nobody')) {
-  agree('alpha_lm', each('data', datas), x = Y, groups = g, info = g)
   agree('da_lm', each('data', datas), counts = X, groups = g, info = g)
   agree('alpha_clme', each('data', datas), x = Y, groups = g, n_bootstraps = 5, info = g)
 }
@@ -105,14 +86,9 @@ groups <- list(
   text = meta$g, factor = meta$h, number = meta$day, date = meta$when, flag = meta$used, named = stats::setNames(meta$g, rev(rownames(meta))), named_numbers = stats::setNames(meta$day, rownames(meta)),
   dose = meta$dose, twice = stats::setNames(meta$g, rep('a', n)), short = meta$g[-1L], na = replace(meta$g, 2L, NA), all_na = rep(NA, n), one = 'a', same = meta$same, list = as.list(meta$g), matrix = matrix(meta$g), null = NULL, formula = ~ g )
 for (y in list(Y, unname(Y))) {
-  agree('alpha_lm', each('groups', groups), x = y)
-  agree('alpha_lm', each('groups', groups), x = y, data = meta, pairwise = TRUE)
   agree('alpha_clme', each('groups', groups), x = y, n_bootstraps = 5)
 }
 for (y in list(X, unname(X))) for (d in list(NULL, meta, `rownames<-`(meta, NULL))) agree('da_lm', each('groups', groups), counts = y, data = d)
-agree('alpha_lm', each('groups', groups), x = Y, data = cbind(meta, group = 1))
-agree('alpha_lm', list(both = list(term = 'g', groups = 'g'), all = list(term = 'g', groups = 'g', formula = ~ g), groups = list(formula = ~ g, groups = 'g'), term = list(term = 'g'), number = list(formula = ~ g, term = 1),
-                       log = list(formula = '~ log(age)', term = 'log(age)'), pair = list(formula = '~ g:h', term = 'g:h'), site = list(formula = '~ `Body Site`', term = 'Body Site')), x = Y, data = meta)
 
 # Tables, norms, and zeros replaced.
 tables <- list(
@@ -134,7 +110,6 @@ small <- meta
 small$g[small$s == 'gut' & small$g == 'a'] <- 'b'   # Another reference in one of the levels.
 for (more in list(list(), list(by = 'margin'), list(pairwise = TRUE, term = 'g', at = 7), list(by = 'onedf', statistic = 'wald'), list(split_adjust = 'level', by = 'onedf'))) for (d in list(meta, small)) {
   forms <- each('formula', c('~ g * day', '~ g + (1 | id)', '~ g + s', '~ nothing', '~ g + day + (day | id)', '~ h'))
-  agree('alpha_lm', lapply(forms, c, more), x = Y, data = d, split = 's')
   agree('da_lm', lapply(forms, c, more), counts = X, data = d, split = 's', norm = 'percent')
 }
 agree('alpha_clme', list(plain = list(), few = list(n_bootstraps = 100L), level = list(split_adjust = 'level'), none = list(p_adjust = 'none'), lrt = list(statistic = 'lrt'), all = list(patterns = c('increasing', 'umbrella', 'valley'))),
@@ -150,24 +125,18 @@ bad <- list(
   g = 'g', day = 'day', f = 'f', lrt = c(a = 'lrt'), wald = 'wald', choices = c('f', 'lrt', 'wald'), williams = 'williams', criteria = c('p_value', 'aic', 'bic'), aic = 'aic', bic = c(a = 'bic'), terms = c(a = 'terms'),
   joint = 'joint', tree = 'tree', keep = c('g', 'age'), pair = 'day:g', low = 'low', all = 'all', level = 'level', date = as.Date('2024-01-01'), big = 3e9 )
 base <- list(
-  alpha_lm        = list(x = Y, formula = '~ g * day', data = meta), da_lm = list(counts = X, formula = '~ g * day', data = meta),
-  backward_select = list(x = Y[, 1:2], formula = '~ g * day + age + (1 | id)', data = meta), alpha_clme = list(x = Y[, 1:2], formula = '~ dose + age', data = meta, n_bootstraps = 5) )
+  da_lm = list(counts = X, formula = '~ g * day', data = meta),
+  alpha_clme = list(x = Y[, 1:2], formula = '~ dose + age', data = meta, n_bootstraps = 5) )
 for (fn in fns) for (a in setdiff(names(formals(fn)), c('x', 'counts', 'formula', 'data', 'at', 'zeros', 'split')))
-  for (more in c(list(list()), if (fn %in% c('alpha_lm', 'da_lm')) list(list(pairwise = TRUE, term = 'g'), list(split = 's', by = 'onedf'))))
+  for (more in c(list(list()), if (fn == 'da_lm') list(list(pairwise = TRUE, term = 'g'), list(split = 's', by = 'onedf'))))
     # (Of a node beyond 2^31 - 1, R warns of the conversion too.)
     if (!a %in% names(more)) agree(fn, lapply(each(a, bad[setdiff(names(bad), if (a == 'nodes') c('inf', 'big'))]), c, more[setdiff(names(more), a)], base[[fn]][setdiff(names(base[[fn]]), a)]), info = paste(a, names(more)))
 for (fn in fns) agree(fn, list(none = list(), cpus = list(cpus = 1L)))
 
 
-# Selection, and patterns ====================================================
+# Patterns ==================================================================
 
-full <- c('~ g * day + age', '~ g * day + age + (1 | id)', '~ g + age + (day | id)', '~ g + (day || id)', '~ 0 + g + age', '~ 1 + (1 | id)', '~ 1', 'g', 'Body Site', '~ `Body Site` * age', '~ g + gap + hole', '~ .', '~ g + ns(day, 2)', 'y ~ g')
-for (more in list(list(), list(statistic = 'lrt'), list(statistic = 'wald', reml = FALSE), list(criterion = 'aic'), list(criterion = 'bic', reml = FALSE), list(alpha = 1), list(alpha = 1e-9, alpha_random = 1), list(alpha_random = NULL, keep = 'g'),
-                  list(alpha_random = 1, reml = FALSE), list(keep = c('day:g', 'age'), alpha = 1e-9)))
-  agree('backward_select', each('formula', full), x = Y, data = meta, alpha = more$alpha %||% 0.05, statistic = more$statistic %||% c('f', 'lrt', 'wald'), info = names(more))
-for (more in list(list(criterion = 'aic'), list(criterion = 'bic', keep = 'age'), list(alpha_random = 1, reml = FALSE), list(alpha_random = NULL, keep = 'g'), list(keep = c('day:g', 'age'), alpha = 1e-9)))
-  agree('backward_select', lapply(each('formula', full), c, more), x = Y, data = meta, info = names(more))
-
+agree('alpha_clme', list(first = list(formula = '~ age + dose'), second = list(formula = '~ day + age', term = 'age'), groups = list(groups = 'age')), x = Y[, 1:2], data = transform(meta, age = rep(1:12, 3)), n_bootstraps = 5)
 lev      <- levels(meta$dose)
 patterns <- list(
   'increasing', 'umbrella', 'valley', 'tree', c('tree_decreasing', 'decreasing'), c(up = 'increasing', up = 'umbrella', 'tree'), list(a = diff(diag(3)), 'decreasing'), `colnames<-`(diff(diag(3)), rev(lev)), diag(3), matrix(1, 1, 2),
@@ -181,11 +150,6 @@ agree('alpha_clme', each('formula', c('~ dose + age + (1 | id)', '~ day + g', '~
 # A split whose levels have no term to test: a table without rows, as without `split`.
 agree('da_lm', each('formula', c('~ 1', 'y ~ 1')), counts = X, data = meta, by = 'terms', split = 's')
 expect_identical(nrow(da_lm(X, '~ 1', meta, by = 'terms', split = 's')), 0L)
-
-# Too few samples for random slopes: a variance below zero, of which sqrt() warns.
-few <- data.frame(day = c(7, 3, 1, 7, 3, 1, 7, 3), id = rep(1:3, length.out = 8), g = rep(c('a', 'b'), 4))
-agree('alpha_lm', list(means = list(at = 2), pairs = list(pairwise = TRUE), wald = list(statistic = 'wald', at = 2)), x = matrix(c(-0.79, -1.94, 0.09, 1.99, -0.54, 0.38, 0.03, 1.67)), formula = '~ g + day + (day || id)', data = few, by = 'onedf', term = 'g')
-
 
 # Any number of threads.
 for (fn in fns) expect_identical(do.call(native_call, c(list(fn), base[[fn]], cpus = 1L)), do.call(native_call, c(list(fn), base[[fn]], cpus = 2L)), info = fn)

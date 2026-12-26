@@ -928,12 +928,12 @@ alpha_lm <- function (
     pairwise = FALSE, at = NULL, trend = NULL, p_adjust = 'holm', mu = 0,
     alternative = 'two.sided', conf_level = 0.95, statistic = c('f', 'lrt', 'wald'),
     reml = TRUE, split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
-  mieco_begin('alpha_lm')
-  if (split_given(split, split_adjust)) return (split_run(environment()))
-  groups <- da_term(formula, groups, term)
-
-  p_given  <- !missing(p_adjust)
-  alpha_lm_fit(environment(), alpha_label(substitute(x)))
+  # (`shannon ~ treatment` with `split`: only R can look its left side up.)
+  if (!is.null(split) && !missing(x) && inherits(x, 'formula')) {
+    mieco_begin('alpha_lm')
+    return (split_run(environment()))
+  }
+  native_fn('alpha_lm')
 }
 
 
@@ -1746,142 +1746,9 @@ kw_stat <- function (rk) {
 
 
 #------------------------------------------------------------------------------
-# alpha_lm().
+# Linear models: da_lm()'s arguments and tables (alpha_lm()'s are the core's,
+# src/core/lm_tables.c).
 #------------------------------------------------------------------------------
-alpha_lm_fit <- function (env, xname) {
-
-  validate_cpus(env)
-  conf_level <- alpha_conf_level(env$conf_level)
-  pairwise   <- alpha_flag(env$pairwise, 'pairwise')
-  p_method   <- pairwise_method(pairwise, env$p_adjust, env$p_given)
-  by         <- lm_by(env$by)
-  emm        <- lm_emm_args(env$at, env$trend, env$mu, env$alternative)
-  reml       <- alpha_flag(env$reml, 'reml')
-  statistic  <- lm_statistic(env$statistic)
-
-  na_rule(env, 'x', c('formula', 'groups'))
-  vals    <- alpha_values(env$x, xname)
-  n       <- nrow(vals$X)
-  samples <- vals$samples
-  metrics <- vals$metrics
-
-  # mgcv's smooth terms are alpha_gam()'s.
-  sm <- gam_smooth_calls(env$formula)
-  if (length(sm))
-    stop_input(
-      '`formula` has a smooth term (', sm[[1]], '): smooth terms (s(), te(), ',
-      'ti(), t2()) are mgcv\'s, fitted by alpha_gam(), which chooses the ',
-      'smoothness from the data. In alpha_lm(), use a natural spline, such as ',
-      '`splines::ns(day, 3)`, for a curve whose flexibility you choose.', arg = 'formula' )
-
-  rnd   <- formula_random(env$formula, slopes = TRUE)
-  mixed <- !is.null(rnd$random)
-  by    <- lm_by_mixed(by, mixed, statistic)
-
-  emm_used <- pairwise || !is.null(emm$at) || !is.null(emm$trend)
-  lm_statistic_check(statistic, by, emm_used)
-  lm_mu_check(emm, by, statistic, emm_used)
-
-
-  #--------------------------------------------------------
-  # `data` aligned with the samples; `groups` values as its
-  # column `group`; samples with NA in a variable left out.
-  #--------------------------------------------------------
-  formula <- rnd$fixed
-  groups  <- env$groups
-  if (is.null(formula) && is.null(groups))
-    stop_input(
-      '`formula` or `groups` is required, such as `formula = ~ treatment + age` ',
-      'or `groups = "treatment"`.', arg = 'formula' )
-
-  data <- alpha_data(env$data)
-  idx  <- NULL
-  if (!is.null(data)) {
-    dn  <- if (.row_names_info(data) > 0) rownames(data) else NULL
-    idx <- match_rows(samples, n, dn, nrow(data), ref = '`x`')
-  }
-  al <- if (!is.null(data)) data[idx, , drop = FALSE]
-
-  if (!is.null(groups)) {
-    if (!is.atomic(groups) || !is.null(dim(groups)))
-      stop_input(
-        '`groups` must be the name of a column of `data`, or a vector with ',
-        'one value per sample.', arg = 'groups' )
-    is_name <- is.character(groups) && length(groups) == 1L && !is.na(groups) &&
-      !is.null(data) && groups %in% names(data)
-    if (!is_name) {
-      if (!is.null(formula))
-        stop_input(
-          '`term` must name the term of interest: a ',
-          'column of `data` in `formula`.', arg = 'term' )
-      if (!is.null(data) && 'group' %in% names(data))
-        stop_input(
-          '`data` already has a column named "group": give `groups` as the ',
-          'name of a column of `data`.', arg = 'data' )
-      gv <- per_sample(groups, 'groups', data, idx, samples, n, ref = '`x`')
-      if (is.null(al)) al <- data.frame(group = gv, stringsAsFactors = FALSE)
-      else             al[['group']] <- gv
-      groups <- 'group'
-    }
-    if (is.null(formula))
-      formula <- text_formula(paste('~', name_code(groups)))
-  }
-  if (is.null(al))
-    stop_input('`data` is required: a data.frame of sample metadata.', arg = 'data')
-
-  vars <- intersect(unique(c(formula_model_or_null(formula, al)$columns, rnd$random, all.vars(rnd$rhs))), names(al))
-  vna  <- vars[vapply(al[vars], anyNA, logical(1))]
-  miss <- if (length(vna)) !stats::complete.cases(al[vna]) else logical(n)                           # nocov: na_rule() has left out the samples with NA
-  keep <- alpha_keep(miss, paste0('`data` column', if (length(vna) > 1) 's', ' ', name_list(vna)))  # nocov: as above
-
-  Y  <- vals$X[keep, , drop = FALSE]
-  al <- al[keep, , drop = FALSE]
-  ss <- if (!is.null(samples)) samples[keep]
-  rownames(al) <- ss
-
-  des <- da_design(formula, al, groups, ss, nrow(Y), 'A linear model')
-  alpha_missing_warning(Y, metrics)
-
-  res <- lm_models(Y, metrics, des, rnd, by, conf_level, pairwise, p_method, env$cpus, 'metric', emm, reml, statistic)
-  fit <- res$fit
-
-  # What plots show: the term of interest, or else the first term if it is
-  # a variable.
-  tl <- attr(des$X, 'term.labels')
-  pv <- if (!is.null(des$groups)) des$groups else if (length(tl) && label_name(tl[[1]]) %in% names(des$data)) label_name(tl[[1]])
-
-  nm <- function (v) stats::setNames(v, metrics)
-  alpha_result(
-    res$out, 'alpha_lm',
-    n_samples     = nrow(Y),
-    formula       = if (mixed) formula_with_random(des$formula, rnd$random, rnd$term) else des$formula,
-    term          = des$groups,
-    by            = by,
-    statistic     = if (statistic != 'f' && by != 'random') statistic,
-    conf_level    = conf_level,
-    p_adjust      = p_method,
-    mu            = if (emm$mu != 0) emm$mu,
-    alternative   = if (emm$alternative != 'two.sided') emm$alternative,
-    trend         = emm$trend,
-    means         = res$means,
-    pairwise      = res$pairwise,
-    r_squared     = if (!mixed) nm(res$r2),
-    adj_r_squared = if (!mixed) nm(res$adj_r2),
-    random        = if (mixed) rnd$random,
-    random_sd     = if (mixed && is.null(rnd$rhs)) nm(fit$theta * fit$sigma),
-    random_effects = if (!is.null(rnd$rhs)) random_effects_table(fit, metrics, 'metric'),
-    resid_sd      = if (mixed) nm(fit$sigma),
-    reml          = if (mixed) reml,
-    log_lik       = nm(res$lik$log_lik),
-    n_params      = nm(res$lik$n_params),
-    aic           = nm(res$lik$aic),
-    bic           = nm(res$lik$bic),
-    values        = list(
-      x      = alpha_x(Y, metrics),
-      groups = if (!is.null(pv)) des$data[[pv]],
-      name   = pv ))
-}
-
 
 # `by` of alpha_lm() and da_lm(), checked.
 lm_by <- function (by) {

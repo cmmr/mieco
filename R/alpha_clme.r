@@ -28,7 +28,9 @@
 #' @param groups  One ordered variable, as the whole model `~ groups`: the
 #'        name of a column of `data`, or a vector with one value per sample.
 #'        A factor is tested in the order of its levels (ordered or not); a
-#'        numeric variable in the order of its sorted values. Character and
+#'        numeric variable in the order of its sorted values, each of them a
+#'        group: more than 10 are probably not meant as groups, and slow, so
+#'        a warning says so before the bootstrap. Character and
 #'        logical values have no order, and are an error. Not with
 #'        `formula`.
 #'
@@ -422,6 +424,10 @@ alpha_clme_details <- function (
 
 
 
+# A numeric term of more values than this was probably not meant as groups.
+CLME_MANY <- 10L
+
+
 #------------------------------------------------------------------------------
 # alpha_clme()'s work: the model, the patterns, the fits and bootstrap in C
 # (src/core/alpha_clme.c), the tables.
@@ -490,6 +496,7 @@ alpha_clme_fit <- function (env, xname, boot_index) {
 
   # The formula's variables; the term of interest (`term`, else the first
   # term when it is a variable).
+  first <- is.null(groups)
   tm    <- formula_model_or_null(formula, al)
   tl    <- tm$labels
   fvars <- tm$columns
@@ -540,6 +547,12 @@ alpha_clme_fit <- function (env, xname, boot_index) {
       '` ha', if (length(empty) > 1) 've' else 's', ' no samples: every level of the ',
       'order needs some. Drop unused levels (droplevels()) first.', arg = 'term' )
   mieco_step_levels(groups, lev)
+  # (Said at once, and not when the bootstrap is over.)
+  if (is.numeric(tv) && K > CLME_MANY)
+    warning(
+      '`', groups, '` has ', K, ' different values, and each of them is a group to put in order, which makes the bootstrap slow.',
+      if (first) ' It was taken as the first term of `formula`: name the variable whose groups have an order with `term`.',
+      ' For the trend of a number, use alpha_lm(); for fewer groups, cut().', call. = FALSE, immediate. = TRUE )
 
   # Its warning of a rank deficient design is an error here, below.
   des <- withCallingHandlers(

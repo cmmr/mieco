@@ -183,9 +183,14 @@ static const mi_arg_t ARGS_CLME[] = {
   MI_ARG_NULL("nodes"), MI_ARG_CHOICES("statistic", "williams lrt"), MI_ARG_LGL("var_equal", 1), MI_ARG_INT("n_bootstraps", 1000), MI_ARG_STR("p_adjust", "holm"),
   MI_ARG_DBL("conf_level", 0.95), MI_ARG_INT("seed", 0), MI_ARG_NULL("split"), MI_ARG_CHOICES("split_adjust", "all level"), MI_ARG_CPUS, MI_ARGS_END };
 
-// The ordered term, `lm->groups`: the model's first when none was named; and
+// A numeric term of more values than this was probably not meant as groups
+// (CLME_MANY).
+#define MANY 10
+
+// The ordered term, `lm->groups`: the model's first when none was named (then
+// *first is 1); and
 // its levels, in their order (clme_levels()).
-static const char **read_term (mi_lm_t *lm, int *n_levels) {
+static const char **read_term (mi_lm_t *lm, int *n_levels, int *first) {
 
   static const char *const MSG = "`formula` must be a formula, such as `~ a + b`.";
   mi_formula_t      fo;
@@ -196,6 +201,7 @@ static const char **read_term (mi_lm_t *lm, int *n_levels) {
   mi_formula_own(&own, NULL, 0);
   int ok = !mi_formula_read(lm->formula, lm->data, MSG, &fo, &err) && !mi_formula_terms(&fo, lm->data, &own, &t, &err);
   if (ok) mi_terms_names(&t, &vars);
+  *first = !lm->groups;
   if (!lm->groups) {
     if (!ok) mi_formula_raise(&err);
     lm->groups = t.n_terms ? mi_label_column(t.terms[0].label) : NULL;
@@ -278,8 +284,8 @@ static mi_node *run_clme (const mi_node *args) {
 
   // The ordered term.
   size_t       n = (size_t) x.n;
-  int          K, M = x.m, n_empty = 0;
-  const char **lev = read_term(&lm, &K), *g = lm.groups;
+  int          K, M = x.m, n_empty = 0, first;
+  const char **lev = read_term(&lm, &K, &first), *g = lm.groups;
   if (K < 2) mi_input_error("term", NULL, "`%s` needs at least two levels; it has %d.", g, K);
   int         *code, *count = ints((size_t) K);
   const char **empty = (const char **) mi_alloc((size_t) K, sizeof(char *));
@@ -290,6 +296,10 @@ static mi_node *run_clme (const mi_node *args) {
   if (n_empty)
     mi_input_error("term", NULL, "Level%s %s of `%s` ha%s no samples: every level of the order needs some. Drop unused levels (droplevels()) first.",
                    n_empty > 1 ? "s" : "", mi_name_list(empty, n_empty), g, n_empty > 1 ? "ve" : "s");
+  if (K > MANY && !mi_node_inherits(mi_lm_column(&lm, g), "factor"))
+    mi_warning("`%s` has %d different values, and each of them is a group to put in order, which makes the bootstrap slow.%s For the trend of a number, "
+               "use alpha_lm(); for fewer groups, cut().", g, K,
+               first ? " It was taken as the first term of `formula`: name the variable whose groups have an order with `term`." : "");
   f.levels = mi_node_new(mi_result_pool(), MI_T_LIST, 1);
   mi_node_set(mi_result_pool(), f.levels, 0, g, mi_strings(lev, K));
 

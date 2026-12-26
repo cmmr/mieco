@@ -1,8 +1,9 @@
 # (Validation tier. The build tier's tests/full/build/test-native_lm.r has every
 # argument, error and awkward input.)
 
-# alpha_lm(), da_lm() and backward_select() by name in the C core against the R
-# functions, over random data, models and arguments: 6,000 calls. Each must give the
+# da_lm() by name in the C core against the R function, over random data, models and
+# arguments: 2,500 calls. (alpha_lm() and backward_select() are calls of the native
+# ones: tests/full/build/test-native_stored.r.) Each must give the
 # same object to the last bit, or the same error, and the same warnings and messages.
 set.seed(20261227)
 accent <- if (l10n_info()[['UTF-8']]) '\u00e9' else 'e'
@@ -66,16 +67,6 @@ random_call <- function (fn) {
   args[[if (da) 'counts' else 'x']] <- if (da) y else if (runif(1) < 0.2) as.data.frame(y) else if (runif(1) < 0.2) y[, 1L] else y
   if (da && runif(1) < 0.2) { args$counts <- t(y); args$margin <- 2L }
 
-  if (fn == 'backward_select') {
-    args <- c(args, list(formula = random_formula(), data = data))
-    if (runif(1) < 0.6) args$statistic <- pick(c('f', 'lrt', 'wald')) else if (runif(1) < 0.6) args$criterion <- pick(c('aic', 'bic'))
-    if (runif(1) < 0.4) args$alpha        <- pick(c(0.01, 0.2, 0.5, 1))
-    if (runif(1) < 0.5) args['alpha_random'] <- list(one(list(NULL, 0.5, 1, 1)))
-    if (runif(1) < 0.3) args$keep         <- one(list('g', 'age', c('g', 'day'), 'day:g', 'Body Site', 'none'))
-    if (runif(1) < 0.3) args$reml         <- FALSE
-    return (args)
-  }
-
   if (runif(1) < 0.8) {
     args <- c(args, list(formula = random_formula(), data = data))
     # (A variable of the formula, but for a few.)
@@ -112,7 +103,7 @@ random_call <- function (fn) {
   args
 }
 
-sizes <- c(alpha_lm = 25L, da_lm = 25L, backward_select = 10L)
+sizes <- c(da_lm = 25L)
 for (fn in names(sizes)) {
   kinds <- c(result = 0L, error = 0L)
   for (batch in seq_len(sizes[[fn]])) {

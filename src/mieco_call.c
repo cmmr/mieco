@@ -240,7 +240,7 @@ static SEXP from_node (const mi_node *node) {
   // `dimnames` needs `dim` first.
   set_attribute(x, node, "dim");
   for (int k = 0; k < node->n_attr; k++)
-    if (strcmp(node->attr_name[k], "dim") != 0) set_attribute(x, node, node->attr_name[k]);
+    if (strcmp(node->attr_name[k], "dim") != 0 && strcmp(node->attr_name[k], ".order") != 0) set_attribute(x, node, node->attr_name[k]);
   
   UNPROTECT(np);
   return x;

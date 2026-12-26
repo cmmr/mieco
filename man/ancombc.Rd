@@ -103,9 +103,7 @@ given with \code{pseudocount}. \code{\link[=da_sensitivity]{da_sensitivity()}} v
 \code{NULL} (no replacement).}
 
 \item{max_iters}{The most iterations of the bias-estimating EM
-algorithm, per covariate. Default: \code{100}, as in scikit-bio and
-ANCOMBC, which many covariates reach before the EM has converged:
-a warning then names them (see \strong{Details}).}
+algorithm, per covariate. Default: \code{100}.}
 
 \item{tol}{The EM's convergence tolerance, on the Euclidean norm of the
 change in its eight parameters. Default: \code{1e-5}.}
@@ -316,15 +314,13 @@ everything from the aggregated table, which is what \code{ancombc()} on the
 sums does.
 
 The EM stops after \code{max_iters} iterations even if it hasn't converged
-(\code{attr(, 'n_iters')} shows how many ran). Its estimate can then differ
+(as in scikit-bio and ANCOMBC, without a warning): where \code{attr(, 'n_iters')}
+is as large as \code{attr(, 'max_iters')}, it stopped there. Its estimate can then differ
 from ANCOMBC's by much more than when it converges (by 0.02 in one test),
 and from the one it was approaching by up to 0.7 in another (a small table).
-One warning a call, of class \code{mieco_not_converged} (see
-\link{mieco_conditions}), names the covariates that this happened to, in the
-fit itself or in the sensitivity analysis's. To go on, raise \code{max_iters}
-until the warning goes, or raise \code{tol} for a less exact bias. In simulated
-tables with three covariates, 93\% of calls stopped at the default \code{100},
-45\% at \code{1000} and 3\% at \code{10000}, which took 10 times as long.
+In simulated tables with three covariates, some covariate stopped in 93\% of
+calls at the default \code{100}, 45\% at \code{1000} and 3\% at \code{10000}, which took 10
+times as long.
 
 In each iteration the variances of the two non-null components are found
 by maximizing their likelihood numerically: with the Nelder-Mead method, as

@@ -284,10 +284,36 @@ expect_identical(get_mieco(native_call('mantel', dm = own, y = euclidean(x), per
 expect_identical(get_mieco(native_call('permanova', dm = own ~ ph, data = meta, permutations = 9), 'history')[[1L]]$fn, 'bray')
 expect_error(do.call(native_call, c(list('mantel_regression', dm = d), stats::setNames(rep(list(e), 40), paste0('t', 1:40)))), class = 'mieco_not_native')
 
+# Names that a result has rows of its own by, and pairs of groups that would
+# have the same name.
+alike <- rep(c('a', 'a-b', 'b-c', 'c'), 6L)
+between <- list(one = rep(c('Between', 'b'), 12L), both = rep(c('Between', 'b', 'Between groups'), 8L), all = rep(c('Between', 'Between groups', 'Between groups.1'), 8L), other = rep(c('between', 'b'), 12L))
+agree(lapply(between, function (g) list(groups = g)), groups_of, dm = d, permutations = 9)
+agree(lapply(between, function (g) list(groups = g)), 'anosim', dm = d, permutations = 9, pairwise = TRUE)
+agree(lapply(between, function (g) list(groups = g)), 'anosim', dm = d, permutations = 9, split = rep(1:2, 12L))
+expect_identical(rownames(anosim(d, between$one, permutations = 9)$ranks), c('Between groups', 'Between', 'b'))
+expect_identical(rownames(anosim(d, between$all, permutations = 9)$ranks)[1L], 'Between groups.2')
+expect_identical(rownames(anosim(d, between$other, permutations = 9)$ranks), c('Between', 'b', 'between'))
+agree(list(pairs = list(pairwise = TRUE), none = list(), split = list(pairwise = TRUE, split = rep(1:2, each = 12L))), groups_of, dm = d, groups = alike, permutations = 9)
+for (fn in groups_of)
+  expect_error(do.call(fn, list(d, alike, pairwise = TRUE, permutations = 9)), "Two pairs of groups have the same name, \"a-b-c\": 'a' with 'b-c', and 'a-b' with 'c'. Give a group another name.", fixed = TRUE, class = 'mieco_input_error', info = fn)
+own_rows <- cbind(meta, Residual = meta$ph, Total = meta$two, Conditional = meta$dose)
+agree(unlist(lapply(c(o = 'overall', t = 'terms', m = 'margin', d = 'onedf'), function (by) lapply(list(a = ~ Residual, b = ~ Total, c = ~ two + Residual, d = ~ ph + Total, e = ~ Conditional, f = ~ Conditional + Condition(ph), g = ~ ph * Residual, h = ~ ph + Condition(Residual), i = ~ Residual + Total),
+  function (f) list(formula = f, by = by))), recursive = FALSE), 'permanova', dm = d, data = own_rows, permutations = 9)
+agree(list(name = list(groups = 'Total'), values = list(groups = own_rows$Total), split = list(groups = 'Total', split = 'three')), 'permanova', dm = d, data = own_rows, permutations = 9)
+e <- tryCatch(permanova(d, ~ two + Residual, own_rows, by = 'terms', permutations = 9), error = identity)
+expect_identical(e[c('arg', 'columns')], list(arg = 'data', columns = 'Residual'))
+
+# An outcome whose squares overflow, or vanish: its unit makes no difference.
+for (p in c('davies', 'liu', 'moment', 'permutation')) for (f in list(NULL, ~ lat)) {
+  agree(lapply(c(up = 2^900, down = 2^-900, big = 1e200, small = 1e-200, most = 1e305), function (u) list(groups = meta$ph * u)), 'mirkat', dm = d, data = meta, formula = f, p_method = p, permutations = B, info = p)
+  same <- function (u) no_mieco(mirkat(d, meta$ph * u, meta, formula = f, p_method = p, permutations = 19))
+  expect_identical(same(2^900), same(1), info = p)
+  expect_identical(same(2^-900), same(1), info = p)
+  expect_equal(same(1e200), same(1), info = p)
+}
+
 # What isn't the same (plans/core_call.md, "Family B4, as built"): base R's own words.
 expect_error(mantel(d, 5), 'times')
 expect_error(native_call('mantel', dm = d, y = 5), '`y` has 1 samples, but `dm` has 24.', fixed = TRUE)
-alike <- rep(c('a', 'a-b', 'b-c', 'c'), 6L)
-expect_error(suppressWarnings(anosim(d, alike, pairwise = TRUE, permutations = 9)), "duplicate 'row.names' are not allowed", fixed = TRUE)
-expect_error(native_call('anosim', dm = d, groups = alike, pairwise = TRUE, permutations = 9), "duplicate 'row.names' are not allowed", fixed = TRUE)
 expect_error(native_call('dist_test', dm = d, test = 'anosim', groups = 'two', data = meta, nothing = 1), '`anosim()` has no argument `nothing`.', fixed = TRUE)

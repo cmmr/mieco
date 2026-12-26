@@ -504,3 +504,20 @@ expect_error(mieco_check('alpha_clme', list(groups = 'a'), data = list(columns =
 expect_true(grepl('is a factor (its levels in order) or numeric', rule_text(when_ordered('groups')), fixed = TRUE))
 bad(term = 'dose', msg = 'at least one of')
 bad(formula = '~ dose + (age | subj)', term = 'dose', msg = 'a random intercept only')
+
+
+#--------------------------------------------------
+# A number of many values as the ordered term: said
+# before the bootstrap.
+#--------------------------------------------------
+said <- function (expr) { w <- character(0); withCallingHandlers(expr, warning = function (e) { w <<- c(w, conditionMessage(e)); invokeRestart('muffleWarning') }); w }
+many <- data.frame(age = rep(1:11, 3), h = factor(rep(1:11, 3)), dose = rep(1:3, each = 11))
+out  <- (1:33 * 17) %% 23 + many$age / 5
+w <- said(alpha_clme(out, ~ age + dose, many, n_bootstraps = 5, cpus = 1))
+expect_identical(w, paste0(
+  '`age` has 11 different values, and each of them is a group to put in order, which makes the bootstrap slow. It was taken as the first term of `formula`: ',
+  'name the variable whose groups have an order with `term`. For the trend of a number, use alpha_lm(); for fewer groups, cut().' ))
+expect_true(grepl('slow. For the trend', said(alpha_clme(out, groups = 'age', data = many, n_bootstraps = 5, cpus = 1)), fixed = TRUE))
+expect_identical(said(alpha_clme(out, ~ age + dose, many, term = 'dose', n_bootstraps = 5, cpus = 1)), character(0))
+expect_identical(said(alpha_clme(out, groups = 'h', data = many, n_bootstraps = 5, cpus = 1)), character(0))
+expect_identical(said(alpha_clme(out[-c(11, 22, 33)], groups = 'age', data = many[-c(11, 22, 33), ], n_bootstraps = 5, cpus = 1)), character(0))

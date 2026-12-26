@@ -367,7 +367,8 @@ per_sample <- function (v, arg, data, idx, labels, n, ref = '`dm`') {
 #' * A variable is *used* when the call names it: a column of `data` given
 #'   as `groups`, `given`, `strata` and the like, every variable of
 #'   `formula` that is a column of `data` (random effects such as
-#'   `(1 | subject)` included), or values given directly, such as
+#'   `(1 | subject)` included, and with a `.`, which stands for all the
+#'   other columns, every column), or values given directly, such as
 #'   `groups = meta$site`. Other columns of `data` don't matter, and
 #'   neither do rows of `data` for samples that aren't in the input.
 #'   Functions that take the columns of `data` without a `formula` use
@@ -588,7 +589,7 @@ say_left_out <- function (cols) {
 #            row per sample). Several inputs must have the same samples.
 #   vars     The per-sample arguments. Each may be NULL; a column name of
 #            `data`; a formula (or formula string), whose variables that
-#            are columns of `data` are used; a vector of values (one per
+#            are columns of `data` are used (formula_columns()); a vector of values (one per
 #            sample, or with `data` one per row of `data`); or distances
 #            between the samples (subset, not checked for NA).
 #   data     The name of the metadata argument.
@@ -727,7 +728,7 @@ sample_scan <- function (env, input, vars, data = 'data', margin = NULL) {
     if (is_formula_string(v))
       v <- tryCatch(eval(str2lang(v)), error = skip)
     if (inherits(v, 'formula')) {
-      if (!is.null(df)) datacols <- c(datacols, intersect(all.vars(v), names(df)))
+      if (!is.null(df)) datacols <- c(datacols, formula_columns(v, names(df)))
       next
     }
 
@@ -1237,6 +1238,15 @@ perm_ss <- function (
 # TRUE for a formula written as a string, such as '~ a + b'.
 is_formula_string <- function (x) {
   is.character(x) && length(x) == 1L && !is.na(x) && grepl('~', x, fixed = TRUE)
+}
+
+
+# Those of the columns `cols` (of `data`) that the formula `f` uses: the ones
+# it names, and with a `.` on its right side all the others too.
+formula_columns <- function (f, cols) {
+  named <- all.vars(f)
+  if ('.' %in% all.vars(f[[length(f)]])) named <- c(named, cols)
+  intersect(named, cols)
 }
 
 

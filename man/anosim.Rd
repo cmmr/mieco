@@ -93,8 +93,8 @@ permuted statistics: \eqn{(R - mean(R_{perm})) / sd(R_{perm})}, as
 or when they are all equal.
 \item \code{n_perm}: The number of permutations.
 \item \code{ranks}: A data frame with one row for the pairs of samples in
-different groups (\code{"Between"}) and one for each group, with the number
-of \code{pairs} and their \code{mean_rank}: the averages behind
+different groups (\code{"Between"}, or \code{"Between groups"} where a group has
+that name) and one for each group, with the number of \code{pairs} and their \code{mean_rank}: the averages behind
 \code{summary(anosim(...))}'s quantiles. A group of one sample has no pairs
 and an \code{NA} mean rank.
 \item \code{pairwise}: With \code{pairwise = TRUE}, a data frame with one row per pair

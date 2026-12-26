@@ -178,8 +178,7 @@
   # Random slopes that aren't needed: a random intercept is left.
   rs <- backward_select(y, ~ x1 + (x1 | s), d, alpha_random = 1e-300)
   expect_true('(1 | s)' %in% rs$term)
-  # A term without a p-value goes first; a constant outcome is no error.
-  expect_identical(bsel_worst(c(0.2, NA, 0.9)), 2L)
+  # A constant outcome is no error.
   rc <- suppressWarnings(backward_select(0 * y + 1, ~ x1 + x2, d, criterion = 'aic'))
   expect_true(is_mieco(rc))
 

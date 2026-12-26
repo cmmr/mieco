@@ -1272,7 +1272,8 @@ FN_RULES <- c(
     varpart_hierarchical = list(list(any_of = c('...', 'sets'))),
     mirkat             = list(list(when = list(when_null('split')), requires = list(when_max_levels('groups', 2)))),
     principal_response_curves = list(at_most_one('strata', 'plots')),
-    rarefy             = list(at_most_one('depth', 'coverage')),
+    # ("auto", the default depth, gives way to `coverage`.)
+    rarefy             = list(list(when = list(when_set('depth'), when_not('depth', 'auto')), forbids = 'coverage')),
     alpha_test         = c(WRAPPER_RULES, list(GIVEN_NEEDS_GROUPS)),
     da_test            = c(WRAPPER_RULES, list(GIVEN_NEEDS_GROUPS)),
     dist_test          = c(WRAPPER_RULES, list(

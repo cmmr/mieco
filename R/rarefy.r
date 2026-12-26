@@ -163,6 +163,10 @@ rarefy <- function (
   
   if (!is.null(coverage) && !is_auto(depth))
     stop_input('Give `depth` or `coverage`, not both.')
+  if (any(stored_values(counts) < 0))
+    stop_input('`counts` must not contain negative values.', arg = 'counts')
+  sums <- sample_sums(counts, margin)
+  rarefy_sizes(sums, count_samples(counts, margin)$labels)
   
   
   # Ensure counts are double
@@ -179,8 +183,6 @@ rarefy <- function (
   # than its total if even the whole sample's estimated coverage falls short
   # (so that it is dropped, or returned unrarefied, as for a depth).
   if (!is.null(coverage)) {
-    if (any(stored_values(counts) < 0))
-      stop_input('`counts` must not contain negative values.', arg = 'counts')
     depth <- .Call(C_coverage_depth, counts, margin, coverage, cpus)
     names(depth) <- count_samples(counts, margin)$labels
   }
@@ -196,11 +198,9 @@ rarefy <- function (
   }
   
   
-  # Calculate library sizes first, as they are needed for both
-  # auto-selection AND the warning check.
+  # The library sizes are needed for both auto-selection AND the warning
+  # check.
   if (is_auto(depth) || isTRUE(warn)) {
-    
-    sums <- sample_sums(counts, margin)
     
     if (is_auto(depth)) depth <- say_auto_depth(sums)
     
@@ -298,6 +298,18 @@ sample_sums <- function (counts, margin) {
     # Matrix package objects
     if (margin == 1L) Matrix::rowSums(counts) else Matrix::colSums(counts)
   }
+}
+
+
+# The kernel draws whole observations one by one, numbered by integers: a
+# larger sample is an error, as a depth beyond them is.
+rarefy_sizes <- function (sums, labels) {
+  at <- unname(which(sums > .Machine$integer.max))
+  if (!length(at)) return (invisible())
+  who <- if (is.null(labels)) at else labels[at]
+  stop_input(
+    'A sample of more than ', .Machine$integer.max, ' observations can\'t be rarefied: ', name_list(who),
+    '. Are these counts of reads?', arg = 'counts', samples = who )
 }
 
 

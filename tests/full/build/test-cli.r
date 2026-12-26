@@ -482,6 +482,11 @@ local({
   # is written with samples in columns, or as the flag says.
   want <- text(as.data.frame(shannon(rarefy(fx$counts, 30))))
   runs('rarefy', '--depth', '30', cols, '--out', 'r1.tsv', '--result', 'r1.json')
+  # `--coverage` in place of the default depth, but not beside one.
+  runs('rarefy', '--coverage', '0.9', rows, '--out', 'r3.tsv')
+  expect_true(file.exists('r3.tsv'))
+  expect_identical(mieco_resolve('rarefy', list(coverage = 0.9, depth = 'auto'))$problems, list())
+  expect_identical(mieco_resolve('rarefy', list(coverage = 0.9, depth = 30))$problems[[1L]]$arg, 'coverage')
   runs('rarefy', '--depth', '30', rows, '--out', 'r2.tsv')
   expect_identical(runs('shannon', '--counts', 'r1.tsv')$out, want)
   expect_identical(runs('shannon', '--counts', 'r2.tsv', '--samples', 'rows')$out, want)

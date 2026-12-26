@@ -243,6 +243,7 @@ qmp_rarefy <- function (
   # Steps 1-3: sampling depths and the number of reads to keep.
   totals <- sample_totals(counts, margin)
   qmp_empty(totals, info$labels)
+  rarefy_sizes(totals, info$labels)
 
   load   <- info$load
   depths <- totals / load

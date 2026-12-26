@@ -651,7 +651,7 @@ The rule by which `data-raw/cli_schema.r` leaves out functions of `data` read
 1. **`alpha_power()`'s resampling.** *Native as soon as the generator is settled* (A2):
    its draws are `power_draws()`, a kernel of the core with a stream of its own,
    and its tests are all here.
-2. **A split column called "group" in `pairwise_letters()`.** *Name it `split_group`*, as
+2. (Built 2026-12-26, for "letters" too.) **A split column called "group" in `pairwise_letters()`.** *Name it `split_group`*, as
    the tables of a split do (`split_column()`), in R and here.
 3. **Python copies a C-ordered array for the tests of features,** where it gives it to a
    metric as it lies. *Leave it*: a copy costs little beside a test, and the core
@@ -761,7 +761,7 @@ function, then the native call, in ms): `normalize(norm = "clr")` 18 and 14, 19 
 
 ### Open decisions, each with a recommendation
 
-1. **`rarefy()`'s two faults above.** *An input error for both,* in R and in the core:
+1. (Built 2026-12-26.) **`rarefy()`'s two faults above.** *An input error for both,* in R and in the core:
    negative counts can't be rarefied, and a depth must be an integer.
 2. **`size_factors()`.** *With the next family that needs a slot:* 40 lines.
 3. **Python's tables are copied** for these functions, as their results lie as the input
@@ -978,10 +978,10 @@ Nothing says so.
 
 ### Open decisions, each with a recommendation
 
-1. **`.` and missing metadata** (above). *Expand it in `na_rule()` and
+1. (Built 2026-12-26.) **`.` and missing metadata** (above). *Expand it in `na_rule()` and
    `formula_columns()`* (`frame_data.c`), and drop `alpha_keep()` and
    `complete_cases()` (`call_lm.c`).
-2. **The R functions as calls of these.** `backward_select()` is 20 times as fast
+2. (Built 2026-12-26: ["R functions as calls of the native ones"](#r-functions-as-calls-of-the-native-ones).) **The R functions as calls of these.** `backward_select()` is 20 times as fast
    natively, and `alpha_lm()` 15. *First of all for these two*, when their plots and
    `print()` need nothing else of the R code: `lm_models()`, `lm_grid()` and their
    helpers, 700 lines, would go.
@@ -1116,7 +1116,7 @@ and 22; `mantel_regression()` 74 and 64; `bioenv()` 13 both; `distance_decay()` 
 1. **`match.arg()`'s words** in `permanova()`, `permdisp()`, `bioenv()` and the Mantel tests
    depend on R's version and language. *Give the R functions mieco's own, as `norm_id()` has
    them;* `decay_choice()` is there for it, and the core says them already.
-2. **The faults above.** *Name the row "Between groups" where a group has the name, and an input
+2. (Built 2026-12-26, but for the last three.) **The faults above.** *Name the row "Between groups" where a group has the name, and an input
    error for the others,* in R and in the core.
 3. **`phylo_signal()`:** native since family B8.
 
@@ -1337,7 +1337,7 @@ In Python, 65 fixtures.
 tarball with this family and B3 to B5: 5,113,572 bytes with R's roxygen comments, 4,391,519
 without them, as `data-raw/cran_tarball.sh` now makes it.
 
-**To take out with R's**: `stopped_warning()` of `call_ancombc.c`, the warning of an EM stopped
+**Taken out with R's** (2026-12-26): `stopped_warning()` of `call_ancombc.c`, the warning of an EM stopped
 at `max_iters`, which the owner has decided against (core_library.md, 2026-12-26).
 
 **Seen, not changed** (the command line): `mieco deseq2 --formula "~ gap + three"
@@ -1353,6 +1353,101 @@ file that its help promises; `--sensitivity` takes no pseudocounts.
 2. **The command line's four gaps** (above). *Fix them with the C program's second
    table arguments*, so that both programs have one rule.
 3. **The environment of `phi_formula`.** *Leave it*: no function of mieco reads it.
+
+
+## R functions as calls of the native ones
+
+2026-12-26, on the owner's word, `alpha_lm()` and `backward_select()` first. The body of
+such a function is one line:
+
+```r
+backward_select <- function (x, formula, data, statistic = c('f', 'lrt', 'wald'), ..., cpus = n_cpus() ) {
+  native_fn('backward_select')
+}
+```
+
+`native_fn()` (`R/native_call.r`) gives the core the arguments that the caller gave, and
+only those (`missing()`, by the function's own formals), so that history records them as
+`mieco_begin()` did; how `x` was written, for a vector is called by its variable; what is in
+`...`; and the user's call. The function keeps its signature, its help and its place in the
+schema. It checks nothing.
+
+### The pattern, step by step
+
+1. **See that nothing is left to R.** Run the parity tests of both tiers, and read "Where the
+   two differ" for the function. Each entry is something a user would see change: make the core
+   do it, or say it in NEWS. `grep mi_not_native src/core` for what the core refuses.
+2. **Store what the R code gives, before touching it.** Commit first; install that commit; then
+
+   ```sh
+   Rscript data-raw/expected/native_stored.r 300 test-native_<family>.r <function> ...
+   ```
+
+   runs the family's parity tests with `native_differ()` and `native_agrees()` replaced by one that
+   takes notes: every case, 300 random ones of the validation tier, and those that
+   `more` in the script adds (what the parity tests could not hold, because the core left it to R). Add
+   the commit to the script's header. The files are self-contained (each distinct argument once), so the
+   cases can leave the parity tests. 4,222 calls of `alpha_lm()` are 479 kB, 873 of
+   `backward_select()` 357 kB (its results hold their last models); `tests/full` is not in the tarball.
+3. **Replace the body**, and delete what only it used: its `_fit()`, its helpers. A name that nothing
+   refers to any more is found by comparing the installed package before and after (all names in all
+   functions' bodies, formals and text).
+4. **Add the function to the loop in `tests/full/build/test-native_stored.r`**, take it out of the
+   family's `agree()` lists in both tiers (there it would be compared with itself), and add by hand what a stored
+   case can't say: the variable's name, the formula's environment.
+5. **Run every test that mentions the function**, not only the family's: wrappers, split, schema, plots.
+   A test of a deleted helper goes, or tests what the helper was for.
+6. **Compare a user's session**, errors with their calls: a script of 30 calls written as people write
+   them (`f(y)`, `f(y * 2)`, `lapply(l, f)`, a misspelled argument, an argument that fails) in both
+   versions, and `diff`.
+7. **Measure** (below), and say in `NEWS.md` what a user may notice.
+
+**An R body that must stay for some calls** goes before `native_fn()`, by a test of the arguments, not after a
+failure. `alpha_lm()` has the only one: `alpha_lm(shannon ~ g, data = d, split = "site")`, whose left side only R can look
+up, runs R's `split_run()`, whose levels are native calls again. (Without `split`, a formula as `x` is an error. Nobody
+documented that it works with it.)
+
+### What was learned
+
+- **The core's "not native" would have kept the whole R code.** `(1 | when)`, or `split = "when"`, of times
+  (`POSIXct`) was R's, because the text of a time goes by its zone and by R's version. Now R's binding says it:
+  the attribute `.order` of such a column or argument, `list(values, labels)`, its values in
+  order with their text, which `read_factor()` (`frame_vectors.c`) takes and which no result carries out. It holds
+  for any class of numbers with an order and a text. **Only `native_fn()` gives it** (`native_order()`), not yet
+  `native_call()`, as the parity tests of several families expect the refusal: turn it on there
+  (`times = TRUE`) when those are merged, and take the expectations out.
+- **`Error in native_call(fn, ...)`** is what a user would have read: a plain warning or error raised in C has the
+  innermost R call. Within a call by name a warning now has none, and an error has the user's own
+  (`mieco_plain_error()`, `native_stop()`). The parity tests don't compare calls, and `call_outcome()` still doesn't.
+- **Forcing the arguments first is better than what was there.** `mieco_begin()` tried each argument and let
+  the function fail on it later, with one to three warnings of "restarting interrupted promise evaluation" before the error.
+- **A missing argument without a default** is now said in mieco's words where the core has a message
+  (`backward_select(formula = , data = )` without `x`), and base R's error is gone. That is the one error whose class changed.
+- **`[.POSIXct` has `class` before `tzone`**, and the core had them the other way round: found by the stored cases of
+  times, the first that compared one in a result.
+- **What of the R code can go is less than it looked:** `lm_models()`, `lm_grid()` and their helpers are `da_lm()`'s too, and
+  stay until it follows. A family's functions should go together.
+
+| | Before | After |
+|:--|--:|--:|
+| `R/alpha_tests.r` and `R/backward_select.r` | 153,162 bytes | 135,752 (`R/native_call.r` has 2,836 more) |
+| `alpha_lm()` of one metric, 200 samples | 3.0 ms | 0.7 |
+| of 50 metrics; with pairs of 4 groups | 25; 33 ms | 1.0; 1.7 |
+| with a random intercept; random slopes | 30; 78 ms | 6; 44 |
+| split in four | 95 ms | 2.3 |
+| `backward_select()` of 10 metrics; with a random intercept | 215; 144 ms | 9.7; 10.3 |
+
+(Medians, one thread, on a busy machine.) **Tested** by 5,095 stored calls, 1,277 of which give a result: the same bits,
+attributes and their order, errors, warnings and messages. On a platform with other logarithms, numbers may differ by 1e-9 of
+their size, and nothing else may.
+
+### Which next, with a recommendation
+
+1. **`da_lm()`**, whose R code is all that keeps `lm_models()` and `lm_grid()` (about 700 lines): *next, alone.*
+2. **The tests of alpha diversity and of features** (`alpha_wilcoxon()` to `da_ttest()`): *together*, as they share
+   `alpha_two_sample()`; `split_run()` stays while any function that isn't native is split.
+3. **The metrics, last:** their R bodies are one `.Call()` and give nothing back but `metric_values.r`.
+4. *Turn `.order` on for `native_call()`* with the next family.
 
 
 ## Parity is the test
@@ -1593,6 +1688,14 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
   `dist_test()`: 152 native functions with B3's and B5's. See "Family B4, as built".
 - 2026-12-26: **family B6**: the models of counts, `deseq2()` to `corncob()`, with ANCOM, ANCOM-BC and
   LEfSe: 175 native functions. See "Family B6, as built".
+- 2026-12-26: **decided and built** (the owner's answers of that day): no warning of
+  `ancombc()`; `split_group`; a formula's `.` in the rule of missing metadata (of the
+  61,216 calls of the parity tests of models, ordinations and distances 104 come to something else: most
+  stopped with "Missing values (NA)" and now leave the samples out); the faults listed under B1, B4 and
+  B5 (`rarefy()`, "Between", "Residual", pairs of one name, `mirkat()`'s unit, `alpha_clme()`'s
+  many values), each in R and the core, each with its parity cases; and `alpha_lm()` and
+  `backward_select()` as calls of the native ones (above). Not changed: `simper()`, which gives two
+  pairs of one name without a word.
 - 2026-12-26: **family B8**: phylogenetic structure, trees, assembly processes,
   `phylo_signal()`, niches, `simper()`, `indicator_species()`, the core microbiome, the neutral
   model, TITAN, species accumulation, Hill numbers and rarefaction curves: 209 native

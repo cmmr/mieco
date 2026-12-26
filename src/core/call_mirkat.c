@@ -190,7 +190,7 @@ static double p_davies (const double *lam, int m, double c, int df) {
   int     r = 0, ok;
   if (m > df) m = df;
   for (int k = 0; k <= m; k++) { w[k] = k < m ? lam[k] - c : -c; h[k] = k < m ? 1 : df - m; if (fabs(w[k]) > top) top = fabs(w[k]); }
-  // (An outcome too large to square has no `c`, and R's NA for each.)
+  // (Distances too large to square have no `c`, and R's NA for each.)
   int none = mi_isnan(c);
   for (int k = 0; k <= m; k++) if (h[k] > 0 && (none || fabs(w[k]) > 1e-12 * top)) { w[r] = w[k]; h[r++] = none ? MI_NA_REAL : h[k]; }
   if (!r) return 1;
@@ -347,6 +347,12 @@ static mi_node *run_mirkat (const mi_node *args) {
       if (fabs(y[i]) > top) top = fabs(y[i]);
     }
     if (hi - lo <= 1e-12 * top) mi_input_error("groups", NULL, "The outcome (`groups`) is constant: there is nothing to test.");
+    // Its unit makes no difference; in one of a power of 2 (which is exact)
+    // that makes the largest value 1 to 2, its squares are numbers.
+    int e;
+    frexp(top, &e);
+    e = e - 1 > 1000 ? 1000 : e - 1 < -1000 ? -1000 : e - 1;
+    for (int i = 0; i < n; i++) y[i] *= ldexp(1, -e);
   }
   else
     mi_input_error("groups", NULL, "`groups` must be numeric (a continuous outcome), or a factor, character, or logical vector with two categories (a "
