@@ -81,3 +81,105 @@ metadata that an argument is checked against is that of the samples in them.
 from the environment variable `SOURCE_DATE_EPOCH` where it is set
 (reproducible-builds.org), so that the same command gives the same bytes; the tests
 set it.
+
+
+## 3. A study as a dataset: the design
+
+**What it is.** `mi_dataset_t` (`src/core/dataset.h`): a loaded `moxi_file *` and,
+beside it, the parts that mieco's functions take, as nodes: the counts of one
+matrix, the metadata of its samples, the taxonomy and the tree of its features. It is
+made once, never changes, and any number of calls and threads read it.
+
+| | |
+|:--|:--|
+| Opened with | `mi_moxi_open()` (a file), `mi_moxi_biom()` (a table's text), or `mi_moxi_add_study()` (objects in memory); then `moxi_add_dataset()` with `load = 1`, so that nothing stays in a file |
+| Owned by | the binding that asked for it, until `mieco_dataset_free()`. `moxi_file`s are counted (`moxi_retain()`, `moxi_close()`), so a dataset that is made from another shares its arrays |
+| Its memory | `malloc()`'s, not a call's (`mi_moxi_lasting()`) |
+| The counts | where moxi has them, not copied, when `moxi_read_matrix_array()` gives a pointer (dense, float64 or int32, none missing); else from `moxi_read_matrix_dense()`; a sparse matrix as compressed columns, from `_sparse()`. moxi's rows are samples, one after another, so the node is features by samples with `.margin = 2`, which is what the kernels read fastest |
+| In a call | a node of the type `MI_T_DATASET`. `mi_call()` looks for one among the arguments and puts the part in its place that the argument takes: `counts` and other tables get the counts (with the tree, where the function has `tree` and was given none), `data` the metadata, `tree` the tree. Metadata that isn't given is taken from the counts' dataset when another argument names a column of it, as in R (`data_from_counts()`) |
+
+**What the loose pieces cost: nothing changes for them.** The first idea was one way
+in: wrap what the caller has in a dataset, and have every function read that. It can't
+be free. R's matrix has a sample's values far apart, and moxi's rows are samples, so
+the wrap would be a copy, turned, of every table; counts held as doubles are searched
+for missing values to be recorded in a bitmap; names become arrays of text with
+offsets; and what the kernels want of all this is what the caller had. So **the
+direct path stays**, a dataset is a second kind of argument, and a call without one
+pays for a look at the types of its arguments. (Measured below.)
+
+**Each binding:**
+
+- **R:** the list of class `"moxi"` that `read_moxi()` returns, as today. Its parts are
+  R's own vectors, which a user can look at and change, so there is nothing for a
+  handle to save: the first use of a file is its reading, and every call after it is
+  one with plain objects. An external pointer would not survive `saveRDS()`. R lends
+  no memory to a dataset that outlives a call, so the release of R's objects on
+  another thread does not arise.
+- **Python:** `mieco.Dataset`, which holds the core's (in a capsule). `read_moxi()` and
+  `read_biom()` return one, and `Dataset(counts, data=, taxonomy=, tree=)` makes one of
+  objects; `.counts`, `.data`, `.taxonomy`, `.tree`, `.samples`, `.features` are its
+  parts, and `.save(path)` writes a moxi file or a BIOM table.
+- **Both programs** use a file once, so they take its parts and keep it open for the
+  result file; no dataset is loaded.
+
+
+## 4. Results as moxi files: the design
+
+**A result file is a moxi file that any reader of the format can use, and from which
+mieco makes the same object again.** It has four layers:
+
+1. **The study** that the call was given: the counts, the metadata, the tree, or all of
+   the file that was given (moxi, BIOM, or a result file with the study in it, whose
+   results stay in it too: `bray` in the file of its `pcoa`).
+2. **The result by the format's conventions** (section 15.6), where it has a place:
+
+   | A result of | is |
+   |:--|:--|
+   | distances (class `dist`) | a symmetric matrix over the samples, `value_type` `distance`, `method` the metric. Of features, over theirs |
+   | an ordination (kind `ord`) | an axis of role "other", `feature_type` `component`, with the fields `eigenvalue` and `variance_explained`; a matrix of samples by it, `value_type` `coordinate`; its loadings, a matrix of features by it |
+   | a table of tests, or any data frame | an axis of role "other" with an entry per row and a field per column: `p_value`, `p_adjusted`, `statistic` are mieco's own names for them. A column of samples or features is a `ref` to their axis |
+   | a table of the input's kind (`table`, `batch`) | a matrix of samples by features, with `value_type`, `normalization` and `transform` by the steps of its record |
+   | alpha diversity (`alpha`) | a field of the samples |
+   | a list (`permanova()`, `icamp()`, ...) | its data frames, matrices and distances, each as above, called `<name>_<element>` |
+
+   Each has the function's `title` as `description`, its `method`, and `computed_from`:
+   the names of the matrices that the call used. An object is called by its method
+   (`bray`), or by the function; `_2` when that is taken.
+3. **One row of the history** per call: `time`, `tool` "mieco", `version`, `action` the
+   function, `parameters` its arguments as the record of the call has them. The rows of
+   the file that was given come before it.
+4. **The namespace `mieco:`**, attributes of the file: `result` (the version of this
+   layout, 2), `version`, `fn`, `kind`, `title`, `plots`, `norm`, `object` (the name of
+   the matrix or axis of the main result), `call` (the record, JSON), `methods`,
+   `references` and `reference_keys` (R only), and the nodes.
+
+**The nodes** are the whole of the R object, as columns: `node_type`, `node_length`,
+`node_attributes`, `node_name`, one element per node, a node before its elements and
+these before its attributes, in R's order; and the values of all of them one after
+another in `numbers`, `integers` and `texts`. **Values that are in layers 1 and 2 are
+not written twice:** `node_from` then says where they are (`distances<TAB>bray`,
+`rows<TAB>pcoa`, `field<TAB>permanova_table<TAB>r2`). No JSON, no base64: every number
+is the file's own float64, its sign and a NaN's bits among them.
+
+**Exact by construction.** After a dataset is made, the core reads the result back from
+it and compares. Where the file's own objects can't give the values to the bit (a
+negative zero in a table that is stored as sparse), the file is made with all of the
+values in the namespace. A NaN's sign means nothing in moxi, nor in R.
+
+**Trees** (`root_midpoint()`, `prune_tree()`, `read_tree()`) are a `phylo` list in the
+namespace. moxi's tree has no order of siblings, so it can't stand for one; where a
+file has a study with features, the tree is also written as one over them. No native
+function returns a dendrogram: `clust = ` orders the samples.
+
+**One writer.** `mi_result_dataset()` and `mi_moxi_save()` make every result file: of the
+C program, of R's (`.write_result` by name) and of Python's `Result.save()`. So both
+programs write the same bytes for the same call, but for `methods`, which only R has.
+
+**Read by:** `mi_result_take()`, wherever a JSON result file was read. A file is a moxi
+file either way, so an argument takes **the result when it is of a kind that the
+argument takes, and the study in it otherwise**: `--dm` takes the distances of
+`bray.moxi`, and `--data bray.moxi`, or `--counts bray.moxi`, the metadata, or the counts,
+that they were made from. `file::name` is always a matrix of the study.
+
+**What goes:** `result_file.c`, the nodes as JSON of `R/cli_json.r`, `python/mieco/_file.py`.
+`json.c` stays, for the record of a call and `mieco schema`.
