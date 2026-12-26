@@ -47,7 +47,7 @@ expect_silent(permanova(bray(X), rep(1:2, 4), permutations = rbind(1:8, 8:1)))
 # Every other number that a native function takes is here, with why it needs none: a new
 # argument belongs in one of the two lists.
 BY_DATA <- c(            # More than there are samples, features, groups or reads is an error, or is that many.
-  'axes', 'n_axes', 'n_neighbors', 'n_orthogonal', 'max_pcoa_axes', 'max_exclusions', 'n_folds', 'combinations', 'depth', 'depths', 'max_depth', 'sink_depth', 'fp_ratio', 'mn_ratio', 'max_features', 'max_order', 'min_order', 'max_rank', 'max_vars', 'max_samples', 'min_samples_leaf', 'min_samples_split', 'min_split', 'min_bin_size',
+  'axes', 'n', 'n_axes', 'n_neighbors', 'n_orthogonal', 'max_pcoa_axes', 'max_exclusions', 'n_folds', 'combinations', 'depth', 'depths', 'max_depth', 'sink_depth', 'fp_ratio', 'mn_ratio', 'max_features', 'max_order', 'min_order', 'max_rank', 'max_vars', 'max_samples', 'min_samples_leaf', 'min_samples_split', 'min_split', 'min_bin_size',
   'min_controls', 'min_depth', 'min_replicates', 'min_samples', 'min_sites', 'min_subgroup', 'n_features', 'n_shrink_features', 'n_test_samples', 'n_types', 'nodes', 'pairs', 'perplexity', 'rfe_folds', 'rfe_step', 'subsample_size', 'seed', 'cpus', 'margin' )
 MEASURES <- c(           # A threshold, a weight, a rate: it is compared, or computed with.
   'alpha1', 'alpha2', 'at', 'bandwidth', 'baseline', 'beta', 'breaks', 'cutoff', 'decay', 'detection', 'detections', 'early_exaggeration', 'effect_size', 'epsilon', 'eta', 'exclusion_threshold', 'gini_tolerance', 'increase', 'lambda', 'lda_threshold', 'learning_rate', 'lfc_threshold', 'load_sd',
