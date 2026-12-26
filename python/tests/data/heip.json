@@ -1,8 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"heip",
-"kind":["alpha"],
-"title":"Heip's Evenness",
-"methods":{"text":"Alpha diversity was measured by Heip's Evenness (heip(); Heip 1974). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"heip1974a":"Heip, C. (1974). A new index measuring evenness. Journal of the Marine Biological Association of the UK, 54, 555-557. https://doi.org/10.1017/S0025315400022736"}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"heip","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
-"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[0.8840726163544199,0.6814271791600025,0.9107059565499389,0.7685432635692226,0.6545339117575851,0.9039142277139016,0.7442850529479983,0.9244783032613563],"attributes":{"method":{"type":"string","values":["heip"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["heip"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Heip's Evenness"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["heip"]},{"type":"string","values":["counts"]}]}]}]}}}}

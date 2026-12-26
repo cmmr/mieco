@@ -12,7 +12,7 @@ import numpy as np
 from ._errors import InputError
 from ._node import NA, NA_INT, Node, integers, named_list, null, strings
 from ._numbers import number_text
-from ._result import Result
+from ._result import Dataset, Result
 
 INT_MAX = 2**31 - 1
 
@@ -52,6 +52,8 @@ def node(x):
         return x.node
     if isinstance(x, Node):
         return x
+    if isinstance(x, Dataset):
+        return x.node
     if isinstance(x, (np.ndarray, np.generic)):
         return array_node(x)
     if isinstance(x, (str, numbers.Real)):  # (bool and int are Real)
@@ -229,7 +231,7 @@ def matrix(x, transpose=False):
     With ``transpose``, an array that lies row by row in memory, and SciPy's
     csr, are given as they lie: as the transposed matrix, not copied.
     """
-    if isinstance(x, (Result, Node)):
+    if isinstance(x, (Result, Node, Dataset)):
         return node(x), False
     pd = loaded("pandas")
     if pd is not None and isinstance(x, pd.Series):

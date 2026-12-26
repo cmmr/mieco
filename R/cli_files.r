@@ -26,7 +26,8 @@ BOM        <- as.raw(c(0xEF, 0xBB, 0xBF))
 # those in it: from the core's reader (src/core/gzip.c), as gzfile() gives what
 # comes before the damage in a file, and no error. The kind is worked out from
 # how the file starts (names say nothing in Galaxy, where every file is a
-# .dat): 'moxi', 'json', 'newick' or 'tsv'.
+# .dat): 'moxi' (a result file, too), 'biom' (its `form` is biom_form()'s),
+# 'newick' or 'tsv'.
 cli_open <- function (file, arg) {
 
   bad <- function (...) stop_input(msg_arg(arg), ': the file "', file, '" ', ..., arg = arg)
@@ -52,8 +53,11 @@ cli_open <- function (file, arg) {
   head <- bytes[seq_len(min(512L, length(bytes)))]
   if (starts(head, BOM)) head <- head[-(1:3)]
   head <- head[!head %in% charToRaw(' \t\r\n')]
-  kind <- if (starts(bytes, MOXI_START)) 'moxi' else switch(if (length(head) && head[[1L]] != 0) rawToChar(head[[1L]]) else '', '{' = 'json', '(' = , '[' = 'newick', 'tsv')
-  list(bytes = bytes, zipped = zipped, kind = kind)
+  form <- biom_form(bytes)
+  kind <- if (starts(bytes, MOXI_START)) 'moxi'
+          else if (nzchar(form)) 'biom'
+          else if (length(head) && head[[1L]] %in% charToRaw('([')) 'newick' else 'tsv'
+  list(bytes = bytes, zipped = zipped, kind = kind, form = form)
 }
 
 
@@ -84,6 +88,16 @@ cli_read <- function (input, wants, arg, open = cli_open(input$file, arg)) {
     return (cli_moxi(input, arg, open))
   }
 
+  if (what == 'biom') {
+    if (!any(c('counts', 'metadata') %in% wants)) bad('is a BIOM table, which this argument doesn\'t take.')
+    if (open$form == 'table' && identical(input$samples, 'rows'))
+      bad('is a BIOM table, by its first header field, whose samples are in columns: leave out --samples rows. ',
+          'If the table was turned, and its samples are in rows, give that field another name.')
+    x <- cli_moxi(input, arg, open)
+    if (open$form == 'table') attr(x, 'side') <- 'columns'
+    return (x)
+  }
+
   if (what == 'newick') {
     if (!'tree' %in% wants) bad('looks like a Newick tree, which this argument doesn\'t take.')
     return (tryCatch(
@@ -107,11 +121,16 @@ cli_read <- function (input, wants, arg, open = cli_open(input$file, arg)) {
 }
 
 
-# A moxi file. (A gzipped one is unpacked to a file, as moxi's reader takes no
-# bytes from R.)
+# A moxi file, or a BIOM table. (A gzipped one is unpacked to a file, as moxi's
+# reader takes no bytes from R.)
 cli_moxi <- function (input, arg, open) {
   file <- path <- input$file
-  if (open$zipped) {
+  if (open$kind == 'biom') {
+    path <- tempfile(fileext = '.moxi')
+    on.exit(unlink(path))
+    biom_to_moxi(if (open$form == 'hdf5') open$bytes else cli_text(file, arg, open), path, file, arg, msg_arg(arg))
+  }
+  else if (open$zipped) {
     path <- tempfile(fileext = '.moxi')
     on.exit(unlink(path))
     writeBin(open$bytes, path)
@@ -135,12 +154,11 @@ cli_moxi <- function (input, arg, open) {
 
 
 # A table of counts without its last column when that is a taxonomy, by its
-# name, and the samples are in columns, as pipelines write it. (Under "#OTU ID"
-# cli_table_read() has left it out.) With the samples in rows the column is a
-# feature, and one of text is refused.
+# name, and the samples are in columns, as pipelines write it. With the samples in
+# rows the column is a feature, and one of text is refused.
 cli_taxonomy <- function (tab, said, arg, file) {
   p <- length(tab$columns)
-  if (tab$biom || !tolower(tab$columns[[p]]) %in% CLI_TAXONOMY) return (tab)
+  if (!tolower(tab$columns[[p]]) %in% CLI_TAXONOMY) return (tab)
   if (!identical(said, 'rows')) {
     if (p == 1L) stop_input(msg_arg(arg), ': the table "', file, '" has no column but its taxonomy, "', tab$columns, '".', arg = arg)
     tab$columns <- tab$columns[-p]
@@ -161,9 +179,6 @@ CLI_TAXONOMY <- c('taxonomy', 'consensus lineage')
 # the file as the attribute `side`. `said` is what --samples or a call record
 # says, or NULL.
 cli_side <- function (x, tab, said, ordination, bad) {
-  if (tab$biom && identical(said, 'rows'))
-    bad('starts with "', tab$corner, '", as a BIOM table does, whose samples are in columns: leave out --samples rows. ',
-        'If the table was turned, and its samples are in rows, give its first header field another name.')
   # What --out writes of an ordination could be either.
   if (ordination && is.null(said) && tab$corner == 'sample')
     bad('starts with "sample", as a table with a row per sample does: say where its samples are, with --samples rows or --samples columns.')
@@ -236,14 +251,6 @@ cli_table_read <- function (file, arg, open = cli_open(file, arg)) {
   }
   if (!length(ids)) bad('has a header and no rows.')
 
-  # A BIOM table as text: features in rows, and perhaps their taxonomy last.
-  biom <- corner %in% c('#OTU ID', '#OTUID')
-  if (biom && tolower(head[[length(head)]]) %in% CLI_TAXONOMY) {
-    if (length(head) == 1L) bad('has no column but its taxonomy, "', head, '".')
-    head  <- head[-length(head)]
-    cells <- cells[, -ncol(cells), drop = FALSE]
-  }
-
   # One row per pair, as a table of distances is written: its ids repeat.
   pairs <- corner == 'item1' && head[[1L]] == 'item2'
 
@@ -253,7 +260,7 @@ cli_table_read <- function (file, arg, open = cli_open(file, arg)) {
     if (anyDuplicated(k[[1L]])) bad('has two ', k[[2L]], ' with the ', k[[3L]], ' "', k[[1L]][duplicated(k[[1L]])][[1L]], '".')
   }
 
-  list(ids = ids, columns = head, cells = cells, corner = corner, types = types, biom = biom, pairs = pairs)
+  list(ids = ids, columns = head, cells = cells, corner = corner, types = types, pairs = pairs)
 }
 
 
@@ -514,48 +521,86 @@ cli_newick <- function (tree) {
 
 
 #------------------------------------------------------------------------------
-# Result files (plans/cli.md, "Result files").
+# Result files: moxi files, which the core writes and reads
+# (src/core/moxi_result.c; plans/cli.md, "Result files").
 #------------------------------------------------------------------------------
-CLI_RESULT_VERSION <- 1L
 
-cli_result_write <- function (x, record, path) {
+# The error for what a result file can't hold.
+stop_unsupported <- function (...) stop_mieco(..., class = 'mieco_cli_unsupported')
 
-  info <- mieco_info(x)
-  text <- if (length(info$history)) tryCatch(methods_text(x), error = function (e) NULL)
-  kind <- info$kind
-  head <- list(
-    mieco_result  = CLI_RESULT_VERSION,
-    mieco_version = as.character(utils::packageVersion('mieco')),
-    fn            = info$fn %||% record$fn,
-    kind          = if (length(kind))       I(kind),
-    title         = info$title,
-    plots         = if (length(info$plots)) I(info$plots),
-    norm          = if (length(info$norm))  I(info$norm),
-    methods       = if (!is.null(text)) list(
-      text       = text[['text']],
-      references = as.list(stats::setNames(as.character(text)[-1L], names(text)[-1L])) ),
-    call          = record )
-  head <- head[!vapply(head, is.null, NA)]
+# Stops at an object of a type that the core has none for, in `x` or anywhere in it.
+result_check <- function (x) {
+  att <- attributes(x)
+  if (is.expression(x)) stop_unsupported('A result file can\'t hold an R expression vector.')
+  if (is.language(x)) att <- att[setdiff(names(att), c('.Environment', 'srcref'))]
+  else if (isS4(x) && inherits(x, c('dgCMatrix', 'dgTMatrix', 'dgeMatrix'))) return (invisible())
+  else {
+    type <- if (isS4(x)) 'S4' else typeof(x)
+    if (!type %in% c('NULL', 'logical', 'integer', 'double', 'character', 'list')) stop_unsupported(
+      'A result file can\'t hold an R object of type "', type, '" (class "', class(x)[[1L]], '"), which this result has.')
+    if (type == 'list') for (v in unclass(x)) result_check(v)
+  }
+  for (a in att) result_check(a)
+}
 
-  cli_write(path, function (add) {
-    add('{')
-    for (nm in names(head)) add(json_string(nm), ':', json_text(head[[nm]]), ',\n')
-    add('"value":')
-    node_write(x, add)
-    add('}\n')
+# `study`: what the call was given, for the core's `.write_result` (cli_study()).
+cli_result_write <- function (x, record, path, study = list()) {
+
+  result_check(x)
+  text <- if (length(mieco_info(x)$history) && getOption('mieco.cli_methods', TRUE)) tryCatch(methods_text(x), error = function (e) NULL)
+  args <- c(study, list(
+    date       = file_time(),
+    call       = json_text(record),
+    methods    = if (!is.null(text)) text[['text']],
+    references = if (length(text) > 1L) stats::setNames(as.character(text)[-1L], names(text)[-1L]) ))
+  args <- c(list(x = x), args[!vapply(args, is.null, NA)])
+  cli_put_moxi(path, function (file) .Call(C_mieco_call, '.write_result', c(args, list(out = enc2utf8(normalizePath(file, mustWork = FALSE)))), cpu_limits()))
+}
+
+# `make(file)` writes a moxi file: that one, or one that is then gzipped.
+cli_put_moxi <- function (path, make) {
+  cli_put(path, function (tmp) {
+    if (!grepl('[.]gz$', path)) return (make(tmp))
+    plain <- tempfile(fileext = '.moxi')
+    on.exit(unlink(plain))
+    make(plain)
+    con <- gzfile(tmp, 'wb')
+    on.exit(close(con), add = TRUE)
+    writeBin(readBin(plain, 'raw', file.size(plain)), con)
   })
 }
 
 
-# A result file as list(value, call).
-cli_result_read <- function (file, arg, txt = cli_text(file, arg)) {
-  doc <- json_parse(txt, paste0(msg_arg(arg), ': the file "', file, '"'))
-  if (!is.list(doc) || is.null(doc$mieco_result))
-    stop_input(msg_arg(arg), ': the file "', file, '" is JSON, but not a result file of mieco.', arg = arg)
-  if (doc$mieco_result > CLI_RESULT_VERSION)
-    stop_input(msg_arg(arg), ': the result file "', file, '" has version ', doc$mieco_result, ' of the format, which a later mieco wrote: this one reads version ',
-               CLI_RESULT_VERSION, '.', arg = arg)
-  list(value = node_read(doc$value), call = doc$call)
+# The result in a moxi file as list(value, alone, call), or NULL when it holds none; `alone`,
+# whether the file has no counts beside it. Without `value`, the call only.
+cli_result_read <- function (file, arg, open = cli_open(file, arg), value = TRUE) {
+  path <- file
+  if (open$zipped) {
+    path <- tempfile(fileext = '.moxi')
+    on.exit(unlink(path))
+    writeBin(open$bytes, path)
+  }
+  r <- .Call(C_mieco_call, '.read_result', list(
+    file = enc2utf8(file), path = enc2utf8(path), arg = arg, label = msg_arg(arg), only_call = !value), cpu_limits())
+  if (r$is_result) list(value = r$value, alone = r$alone, call = if (!is.null(r$call)) json_parse(r$call, paste0(msg_arg(arg), ': the call in the file "', file, '"')))
+}
+
+# Whether an argument that takes `wants` takes the result `x` in a moxi file, and not
+# the study: one of a kind that it is for, or any where it takes no study or, as
+# counts, the file has none (`alone`).
+cli_takes <- function (x, wants, alone) {
+  if (!any(c('counts', 'metadata', 'tree') %in% wants)) return (TRUE)
+  kind <- mieco_kind(x)
+  fits <- c(
+    counts     = alone || any(c('table', 'batch') %in% kind),
+    metadata   = 'types' %in% kind,
+    tree       = inherits(x, 'phylo'),
+    dist       = inherits(x, 'dist'),
+    ordination = 'ord' %in% kind,
+    matrix     = is.matrix(x),
+    values     = is.atomic(x) && is.null(dim(x)) && !inherits(x, 'dist'),
+    result     = 'tree' %in% mieco_plots(x) )   # (Those of plot_tree(), beside trees.)
+  any(fits[intersect(wants, names(fits))])
 }
 
 

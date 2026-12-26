@@ -4,7 +4,7 @@ Microbial ecology statistics from [mieco](https://github.com/cmmr/mieco),
 computed by the C library that its R package uses, so with the same results.
 The package needs NumPy; pandas and SciPy are used when they are there.
 
-**In development.** So far the C library can run few of mieco's 387 functions
+**In development.** So far the C library can run few of mieco's 389 functions
 by itself, and only those are here: `mieco.functions()` lists them. For the
 others, use the R package or its command line, whose results Python reads.
 
@@ -56,11 +56,11 @@ if mieco.has("shannon"):
     h.names  # ['Saliva', 'Gums', 'Nose', 'Stool']
     h.to_frame()  # a DataFrame: sample, shannon
     h.title, h.history  # what it is, and how it was made
-    h.save("shannon.json")  # for R, or the mieco command line
+    h.save("shannon.moxi")  # for R, or the mieco command line
     help(mieco.shannon)
 
-# A result that R wrote: mieco bray --counts table.tsv --result bray.json
-d = mieco.read_result("bray.json")
+# A result that R wrote: mieco bray --counts table.tsv --result bray.moxi
+d = mieco.read_result("bray.moxi")
 d.to_square(), d.labels  # distances as a square array
 ```
 
@@ -95,6 +95,25 @@ Samples are matched to the metadata by name when both have names (a Series'
 or a DataFrame's index), else in their order. Samples with a missing value in a
 variable that the call uses are left out, with a warning. Text is put in order
 by its characters' codes, as in R's mieco; a categorical column has its own.
+
+## Studies: moxi files and BIOM tables
+
+```python
+study = mieco.read_moxi("study.moxi")        # github.com/cmmr/moxi
+study = mieco.read_biom("table.biom")        # BIOM 1.0 (JSON) or its classic table, not HDF5
+study = mieco.Dataset(counts, data=meta, taxonomy=ranks, tree="tree.nwk")
+
+study.counts, study.samples, study.features  # an array, the samples in rows; and names
+study.data, study.taxonomy, study.tree       # DataFrames, and a Result; None for what it hasn't
+
+mieco.faith(study)                           # with its tree
+mieco.da_wilcoxon(study, "site")             # a column of its own metadata
+mieco.permanova(mieco.bray(study), "~ site + ph", data=study)
+study.save("study.moxi"), study.save("table.biom"), study.save("table.tsv")
+```
+
+A `mieco.Dataset` holds a study in the form that the C library reads, so nothing is
+converted from call to call. It never changes, and threads can share it.
 
 ## Plots
 
@@ -149,6 +168,7 @@ What a function is given:
 | a dict of columns, for `data=` | a data frame. The samples' names, if any, are the column `".sample"`; otherwise the rows are the samples in their order |
 | a SciPy sparse matrix or array | the Matrix package's `dgCMatrix` |
 | a `mieco.Result` | itself, history included |
+| a `mieco.Dataset` | as a moxi object: the counts, the metadata or the tree in it, by the argument |
 | a function, for `pairs=` | a function: called with the positions of two samples, **from 1**, the lower one first, for each pair in the order of the distances. It returns whether the pair is wanted |
 
 **Not copied:** float64 and int32 arrays without gaps, whether they lie row by

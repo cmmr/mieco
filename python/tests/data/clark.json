@@ -1,9 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"clark",
-"kind":["dist"],
-"title":"Clark's Divergence Distance",
-"plots":["heatmap"],
-"methods":{"text":"Dissimilarities between samples were measured by Clark's Divergence Distance (clark(); Clark 1952). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"clark1952":"Clark, P. J. (1952). An extension of the coefficient of divergence for use with multiple characters. Copeia, 1952(2), 61-64. https://doi.org/10.2307/1438598"}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"clark","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
-"value":{"type":"double","class":["mieco","dist"],"values":[2.5166377534769975,1.7854892414717192,2.044258810141279,2.5621205812575316,0.10400273117492956,2.5206234807922248,1.7667114969102817,2.4989444761278703,1.5658009845219019,2.0079632564187353,2.502737726682721,0.31358048150566964,2.5062462211876175,2.6457513110645907,1.8417220144005282,1.7970184121513924,2.440421702550561,0.10233497486519823,2.41275821382884,2.0296154421405075,1.5909905155180497,2.6457513110645907,2.5673140195167643,1.9120800055355216,1.8699388251206626,2.5066953690331144,1.776581888951949,2.4495504029750244],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["clark"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["clark"]},{"type":"string","values":["dist"]},{"type":"string","values":["Clark's Divergence Distance"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["clark"]},{"type":"string","values":["counts"]}]}]}]}}}}

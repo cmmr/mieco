@@ -21,6 +21,7 @@ reference:
   desc: Get a count table and tree ready for analysis. Filter the features by abundance and prevalence, normalize or rarefy the counts, handle zeros, take log ratios, remove contaminants and batch effects.
   contents:
   - read_moxi
+  - read_biom
   - normalize
   - size_factors
   - rarefy

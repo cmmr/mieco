@@ -16,8 +16,7 @@ for (text in list(
   lines('id\ta\tb', 'S1\t1\t0', 'S2\t3\t4'),
   lines('a\tb', 'S1\t1\t0', 'S2\t3\t4'),                       # R's own header, one field short
   'id\ta\nS1\t1.0',                                            # no last line's end
-  lines('# a comment', '#', '#OTU ID\tS1\tS2\ttaxonomy', 'F1\t1\t2\tk__B; p__F'),
-  lines('#OTUID\tS1\tConsensus Lineage', 'F1\t1\tx'), lines('#OTU ID\tS1\ttax', 'F1\t1\t2'),
+  lines('# a comment', '#', '#id\tS1\tS2', 'F1\t1\t2'), lines('"#OTU ID"\tS1\ttax', 'F1\t1\t2'),
   lines('id\ta\tb\r', 'S1\t1\t0\r', '\r', '', 'S2\t3\t4\r'),
   lines('"id"\t"a ""x"""\t"b\tc"', 'S1\t"1"\t2\t3'), lines('id\ta', '"\t1'), lines('id\ta', '"""\t1'), lines('id\ta', '""\t1'),
   lines('id\ta\tb', 'S1\t\tNA', 'S2\t"NA"\t1'), lines('id\ta', 'S1\t'), lines('id\ta\tb', 'S1\t1e3\t+5', 'S2\t.5\t5.', 'S3\t-0\t-7'),
@@ -36,17 +35,22 @@ x <- core_text('.read_table', text = lines('id\ta\tb\tc', 'S1\t1\t2\t3', 'S2\t4\
 expect_identical(x, matrix(1:6, 3, dimnames = list(c('a', 'b', 'c'), c('S1', 'S2'))))
 
 same_matrix(lines('id\ta', '#q2:types\tnumeric'))
-same_matrix(lines('#OTU ID\ttaxonomy', 'F1\tk__A'))
 
 # Counts: a last column that is a taxonomy is no sample.
-for (text in c(lines('id\tS1\ttaxonomy', 'F1\t1\tk__A'), lines('id\tS1\tTaxonomy', 'F1\t1\t2'), lines('id\ttaxonomy\tS1', 'F1\t1\t2'), lines('id\tConsensus Lineage', 'F1\t1'), lines('#OTU ID\tS1\ttaxonomy', 'F1\t1\tk__A')))
+for (text in c(lines('id\tS1\ttaxonomy', 'F1\t1\tk__A'), lines('id\tS1\tTaxonomy', 'F1\t1\t2'), lines('id\ttaxonomy\tS1', 'F1\t1\t2'), lines('id\tConsensus Lineage', 'F1\t1'), lines('"#OTU ID"\tS1\ttaxonomy', 'F1\t1\tk__A')))
   for (side in c('rows', 'columns')) {
-    if (startsWith(text, '#') && side == 'rows') next
     text_put(text)
     r <- text_outcome(cli_read(list(file = text_file, samples = side), 'counts', 'x'))
     attr(r, 'side') <- NULL
     same_text(text_outcome(core_text('.read_table', text = text, as = 'counts', turn = side == 'columns', arg = 'x', label = '`x`', file = text_file)), r, paste(side, text))
   }
+
+# BIOM tables: the core's parts, and those of read_biom()'s object.
+for (text in list(
+  lines('# a comment', '#', '#OTU ID\tS1\tS2\ttaxonomy', 'F1\t1\t2\tk__B; p__F', 'F2\t0\t\t'), lines('#OTUID\tS1\tConsensus Lineage', 'F1\t1\tx'), lines('#OTU ID\tS1\ttax', 'F1\t1\t2'),
+  lines('#OTU ID\tS1\ttaxonomy', 'F1\t1.5\t'), lines('#OTU ID\ttaxonomy', 'F1\tk__A'), lines('#OTU ID\tS1\tS1', 'F1\t1\t2'), lines('#OTU ID\tS1', 'F1\tx'), '{"a":1}', '{',
+  '{"matrix_type":"dense","matrix_element_type":"float","shape":[1,2],"data":[[0.1,null]],"rows":[{"id":"F1","metadata":{"taxonomy":"a;b","n":[1,2]}}],"columns":[{"id":"S1","metadata":{"x":1}},{"id":"S2","metadata":{"x":"b"}}]}' ))
+  same_biom(text)
 
 # Text that is none.
 byte <- function (...) { x <- rawToChar(as.raw(c(...))); Encoding(x) <- 'bytes'; x }
@@ -146,7 +150,7 @@ expect_error(core_text('.read_json', text = deep(1e5)), 'too deep', class = 'mie
 
 
 #------------------------------------------------------------------------------
-# The nodes of result files.
+# Result files.
 #------------------------------------------------------------------------------
 long <- c(seq(0, 1, length.out = 1501), NA, NaN, Inf, -Inf)
 f    <- ~ a + `b c`
@@ -160,31 +164,8 @@ xs <- list(
   c(0.1, 1/3, pi * 1e-300, 5e-324, 1.7976931348623157e308, 1e15, 123456789, -0.3, 2^53 + 2, 100, 0.1 + 0.2, -0, 1e-5, 123456.7),
   bray(ex_counts), shannon(ex_counts), normalize(ex_counts, 'percent') )
 for (i in seq_along(xs)) same_node(xs[[i]], i)
-
-for (value in c(
-  '{"values":[1]}', '1', '{"type":"tensor"}', '{"type":"double","dim":[2,2],"values":[1]}', '{"type":"double","names":["a"],"values":[1,2]}',
-  '{"type":1}', '{"type":"formula"}', '{"type":"double","values":["x"]}', '{"type":"double","values":{}}', '{"type":"integer","values":[1.5]}',
-  '{"type":"logical","values":[1]}', '{"type":"string","values":[1]}', '{"type":"double","base64":1}', '{"type":"double","dim":[-1],"values":[]}',
-  '{"type":"double","dim":[1],"dimnames":[],"values":[1]}', '{"type":"double","dim":[1],"dimnames":[["a","b"]],"values":[1]}',
-  '{"type":"double","dim":[1],"dimnames":[["a"]],"axes":[],"values":[1]}', '{"type":"double","values":[1],"attributes":1}',
-  '{"type":"double","values":[1],"attributes":{"dim":{"type":"string","values":["a"]}}}', '{"type":"list","values":[{"type":"double","values":[1]}],"row_names":2}',
-  '{"type":"double","values":[],"attributes":{".mieco":{"type":"null"}}}', '{"type":"double","values":[],"attributes":{".mieco":{"type":"list","names":["history"],"values":[{"type":"null"}]}}}',
-  paste0('{"type":"double","values":[],"attributes":{', paste0('"a', 1:1001, '":{"type":"null"}', collapse = ','), '}}') ))
-  expect_error(core_text('.read_result', text = paste0('{"mieco_result":1,"value":', value, '}')), 'The result file is damaged', class = 'mieco_input_error', info = value)
-sparse <- function (dim, names) paste0('{"mieco_result":1,"value":{"type":"list","class":["dgCMatrix"],"names":["i","p","x","Dim","Dimnames"],"values":[{"type":"integer","values":[0]},',
-  '{"type":"integer","values":[0,1]},{"type":"double","values":[5]},{"type":"integer","values":', dim, '},{"type":"list","values":[', names, ',{"type":"null"}]}]}}')
-expect_error(core_text('.read_result', text = sparse('[2147483647,1]', '{"type":"null"}')), 'names don\'t fit its size', class = 'mieco_input_error')
-if (requireNamespace('Matrix', quietly = TRUE)) expect_identical(core_text('.read_result', text = sparse('[2,1]', '{"type":"string","values":["a","b"]}'))$value@Dimnames[[1L]], c('a', 'b'))
-for (b in c('', 'AAA', 'AA*A', 'AAAA'))
-  expect_error(core_text('.read_result', text = paste0('{"mieco_result":1,"value":{"type":"double","base64":"', b, '"}}')), 'does not hold doubles', class = 'mieco_input_error', info = b)
-expect_error(core_text('.read_result', text = '{"mieco_result":1}'), 'it has no value')
-expect_error(core_text('.read_result', text = '{"a":1}'), 'not a result file', class = 'mieco_input_error')
-expect_error(core_text('.read_result', text = '[1]'), 'not a result file', class = 'mieco_input_error')
-expect_error(core_text('.read_result', text = '{"mieco_result":1.5,"value":1}'), 'has version 1.5', class = 'mieco_input_error')
-expect_error(core_text('.read_result', text = '{"mieco_result":"1","value":1}'), 'has version ?', fixed = TRUE)
-x <- core_text('.read_result', text = '{"mieco_result":1,"value":{"type":"null"},"call":{"fn":["bray"]}}')
-expect_identical(x, list(value = NULL, call = '{"fn":["bray"]}'))
-expect_null(core_text('.read_result', text = '{"mieco_result":1,"value":{"type":"null"},"call":3}')$call)
+expect_identical(core_text('.read_result', file = system.file('extdata', 'example.moxi', package = 'mieco'), arg = 'x', label = '`x`'), list(is_result = FALSE, value = NULL, call = NULL, alone = FALSE))
+# (Those that are damaged: src/core/tests/test_core.c, which can make them.)
 
 
 #------------------------------------------------------------------------------

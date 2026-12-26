@@ -1,9 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"canberra",
-"kind":["dist"],
-"title":"Canberra Distance",
-"plots":["heatmap"],
-"methods":{"text":"Dissimilarities between samples were measured by Canberra Distance (canberra(); Lance & Williams 1966). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"lance1966":"Lance, G. N., & Williams, W. T. (1966). Computer programs for hierarchical polythetic classification (\"similarity analyses\"). The Computer Journal, 9(1), 60-64. https://doi.org/10.1093/comjnl/9.1.60"}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"canberra","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
-"value":{"type":"double","class":["mieco","dist"],"values":[6.577464788732394,3.613062711423367,4.423076923076923,6.768398268398268,0.16234778686940277,6.594594594594595,3.492424242424242,6.577506474287828,3.1095761745314374,4.8647562683610035,6.513513513513514,0.5506290810638637,6.6005291005291005,7,4.099694262457813,3.677083333333333,6.382275132275133,0.19300323632067667,6.2815628815628815,4.345454545454546,3.207427536231884,7,6.783451536643026,4.4982908727330635,4.20339309812994,6.532467532467532,3.5589444083928186,6.414213499851323],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["canberra"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["canberra"]},{"type":"string","values":["dist"]},{"type":"string","values":["Canberra Distance"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["canberra"]},{"type":"string","values":["counts"]}]}]}]}}}}

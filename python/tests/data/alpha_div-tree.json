@@ -1,8 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"mpd",
-"kind":["alpha"],
-"title":"Mean Pairwise Distance (MPD)",
-"methods":{"text":"Alpha diversity was measured by Mean Pairwise Distance (MPD; mpd(); Webb et al. 2002). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"webb2002":"Webb, C. O., Ackerly, D. D., McPeek, M. A., & Donoghue, M. J. (2002). Phylogenies and community ecology. Annual Review of Ecology and Systematics, 33, 475-505. https://doi.org/10.1146/annurev.ecolsys.33.010802.150448"}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"alpha_div","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"},"tree":{"file":"tree.nwk","md5":"95ad5f870e56defc5124623f4eabeb0d"}},"args":{"metric":"mpd"}},
-"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[1.7833333333333332,2.29,1.7333333333333332,2.8000000000000003,2.02,1.7833333333333332,2.29,1.7333333333333332],"attributes":{"method":{"type":"string","values":["mpd"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["mpd"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Mean Pairwise Distance (MPD)"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["mpd"]},{"type":"string","values":["counts","tree"]}]}]}]}}}}

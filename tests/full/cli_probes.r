@@ -54,7 +54,7 @@ cli_command <- function (fn, cl, env, dir, side = 'columns') {
     path <- function (ext) file.path(dir, paste0(fn, '-', name, '.', ext))
     out  <- function (ext, text) { writeLines(enc2utf8(text), path(ext), sep = '', useBytes = TRUE); path(ext) }
     if (inherits(v, 'phylo')) return (out('nwk', cli_newick(v)))
-    if (is_mieco(v))          { cli_result_write(v, list(fn = 'none'), path('json')); return (path('json')) }
+    if (is_mieco(v))          { cli_result_write(v, list(fn = 'none'), path('moxi')); return (path('moxi')) }
     if (inherits(v, 'dist')) {
       if (is.null(attr(v, 'Labels'))) attr(v, 'Labels') <- ids %||% paste0('i', seq_len(attr(v, 'Size')))
       return (out('tsv', cli_table_text(cli_table(v, 'matrix'))))

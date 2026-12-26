@@ -1,8 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"pielou",
-"kind":["alpha"],
-"title":"Pielou's Evenness",
-"methods":{"text":"Alpha diversity was measured by Pielou's Evenness (pielou(); Pielou 1966). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"pielou1966":"Pielou, E. C. (1966). The measurement of diversity in different types of biological collections. Journal of Theoretical Biology, 13, 131-144. https://doi.org/10.1016/0022-5193(66)90013-0"}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"pielou","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
-"value":{"type":"double","class":["mieco"],"names":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"],"values":[0.9267851045772969,0.8172151799543292,0.9499972754198535,0.8474476352795653,0.8105099184593177,0.9397413478572847,0.857792034477568,0.9579391942602272],"attributes":{"method":{"type":"string","values":["pielou"]},".mieco":{"type":"list","names":["fn","kind","title","history"],"values":[{"type":"string","values":["pielou"]},{"type":"string","values":["alpha"]},{"type":"string","values":["Pielou's Evenness"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["pielou"]},{"type":"string","values":["counts"]}]}]}]}}}}

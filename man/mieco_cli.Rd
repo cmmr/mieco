@@ -46,6 +46,9 @@ the one inside a result file.
 \item \verb{mieco check <function> [--argument value ...]} says, as JSON, whether
 the call is valid, without running it.
 \item \verb{mieco schema [<function> ...]} writes \code{\link[=mieco_schema]{mieco_schema()}} as JSON.
+\item \verb{mieco convert --counts <file> --out <file>} writes a count table, with
+what is known of its samples and features, as a moxi file or as a BIOM table:
+\verb{mieco convert --help}.
 \item \code{mieco --version} writes mieco's version.
 }
 }
@@ -61,7 +64,7 @@ as \code{NULL}. Text is never split or evaluated. A formula is text:
 
 An argument that is an R object takes a file: a count table, metadata or
 distances as tab-separated text, a moxi file (\code{\link[=read_moxi]{read_moxi()}}; \code{file::matrix}
-names one of its matrices), a tree in Newick format, or a result file that
+names one of its matrices), a BIOM table (\code{\link[=read_biom]{read_biom()}}), a tree in Newick format, or a result file that
 an earlier command wrote. Any of them may be gzipped. Where an argument also takes column names or
 other values, a file is written \verb{@file}, and \verb{@file::column} is one of its
 columns. The first column of a table holds the names of its rows.
@@ -80,8 +83,11 @@ What the command writes:
 tab-separated. Without any of these flags it goes to the standard output.
 \item \verb{--part <name> <file>}: another of its tables (\code{\link[=result_parts]{result_parts()}}); \code{matrix}
 for distances as a square table.
-\item \verb{--result <file>}: the whole result as JSON, for the next command, or for
-a program in another language. With a name ending in \code{.gz}, compressed.
+\item \verb{--result <file>}: the whole result, for the next command, for R or Python,
+or for any program that reads moxi files (\url{https://github.com/cmmr/moxi}): the
+study that the command was given and, beside it, the result as matrices and
+tables of the format. Where an argument takes such a file, it takes the result
+when that is of its kind (\verb{--dm bray.moxi}), else the study (\verb{--data bray.moxi}).
 \item \verb{--plot <file>}: a figure, \code{.svg}, \code{.pdf} or \code{.png}. \code{--plot.type}
 chooses which, and \verb{--plot.<argument>} gives the plot's own arguments
 (\verb{--plot.groups site}).
@@ -100,14 +106,14 @@ when all of their values are numbers; \verb{--data.categorical year},
     dir    <- tempfile()
     dir.create(dir)
     counts <- file.path(dir, 'counts.tsv')
-    dm     <- file.path(dir, 'bray.json')
+    dm     <- file.path(dir, 'bray.moxi')
     write.table(t(ex_counts), counts, sep = '\t', quote = FALSE, col.names = NA)
 
     # mieco shannon --counts counts.tsv
     mieco_cli(c('shannon', '--counts', counts))
 
-    # mieco bray --counts counts.tsv --result bray.json
-    # mieco pcoa --dm bray.json --n_axes 2
+    # mieco bray --counts counts.tsv --result bray.moxi
+    # mieco pcoa --dm bray.moxi --n_axes 2
     mieco_cli(c('bray', '--counts', counts, '--result', dm))
     mieco_cli(c('pcoa', '--dm', dm, '--n_axes', '2'))
 

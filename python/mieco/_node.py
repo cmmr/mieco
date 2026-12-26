@@ -13,7 +13,7 @@ import struct
 import numpy as np
 
 # In the order of the core's MI_T_*.
-TYPES = ("null", "logical", "integer", "double", "string", "list", "formula", "language")
+TYPES = ("null", "logical", "integer", "double", "string", "list", "formula", "language", "dataset")
 CODES = {name: code for code, name in enumerate(TYPES)}
 
 #: The missing value of a logical or an integer: R's ``NA_integer_``.
@@ -54,7 +54,8 @@ class Node:
 
     type
         One of "null", "logical", "integer", "double", "string", "list",
-        "formula" and "language".
+        "formula" and "language"; or "dataset", whose values are the core's
+        handle of a :class:`mieco.Dataset`.
     values
         A vector: an int32 array for a logical (0, 1) or an integer, whose
         missing values are ``NA_INT``; a float64 array; a list of str, None for
@@ -72,7 +73,7 @@ class Node:
         self.attrs = {} if attrs is None else attrs
 
     def __len__(self):
-        return 0 if self.values is None else len(self.values)
+        return 0 if self.values is None else 1 if self.type == "dataset" else len(self.values)
 
     def __repr__(self):
         attrs = f", attributes {', '.join(self.attrs)}" if self.attrs else ""
@@ -92,6 +93,9 @@ class Node:
                 return False
         elif self.type in NUMERIC:
             if not np.array_equal(self.values, other.values):
+                return False
+        elif self.type == "dataset":
+            if self.values is not other.values:
                 return False
         elif self.values != other.values:
             return False

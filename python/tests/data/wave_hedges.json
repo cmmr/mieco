@@ -1,9 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"wave_hedges",
-"kind":["dist"],
-"title":"Wave Hedges Distance",
-"plots":["heatmap"],
-"methods":{"text":"Dissimilarities between samples were measured by Wave Hedges Distance (wave_hedges(); Cha 2007). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"cha2007":"Cha, S.-H. (2007). Comprehensive survey on distance/similarity measures between probability density functions. International Journal of Mathematical Models and Methods in Applied Sciences, 1(4), 300–307."}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"wave_hedges","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{}},
-"value":{"type":"double","class":["mieco","dist"],"values":[6.732142857142858,3.9384146341463415,4.594594594594595,6.876829268292683,0.30461592670894994,6.745762711864407,3.790243902439024,6.763644773358002,3.5855222734254992,5.438700363228666,6.678571428571429,0.93832517598719,6.777959183673469,7,4.585697065808074,4.011627906976744,6.634597594819612,0.3662244897959184,6.562046444121916,4.513513513513514,3.6866068461282815,7,6.885306553911205,5.1061503136974835,4.685646258503402,6.694915254237288,3.8736786469344606,6.656734693877551],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["wave_hedges"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history"],"values":[{"type":"string","values":["wave_hedges"]},{"type":"string","values":["dist"]},{"type":"string","values":["Wave Hedges Distance"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","omitted"],"values":[{"type":"string","values":["wave_hedges"]},{"type":"string","values":["counts"]}]}]}]}}}}

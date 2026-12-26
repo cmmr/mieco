@@ -1,14 +1,15 @@
-# Copies moxi's reader from a checkout of github.com/cmmr/moxi: into
-# src/core/moxi/ the C library and the decoder of the Zstandard library it
+# Copies moxi's C library from a checkout of github.com/cmmr/moxi: into
+# src/core/moxi/ the library, its BIOM code and the Zstandard library it
 # bundles, and into src/moxi/ the file that turns a moxi file into R lists.
-# src/core/moxi_lib.c, src/core/moxi_zstd.c and src/moxi_glue.c compile them. The copies differ from moxi's files only in the
-# comments that this script adds at the end of some lines: covr's markers
+# src/core/moxi_lib.c, src/core/moxi_biom_lib.c, src/core/moxi_zstd.c and
+# src/moxi_glue.c compile them. The copies differ from moxi's files only in
+# the comments that this script adds at the end of some lines: covr's markers
 # (`# nocov`) for the lines that no test of read_moxi() can reach, listed in
-# `unreached` below. Lines keep their numbers.
-# Zstandard's decoder and its two headers are in moxi's zstd-decoder.tar.gz,
-# which becomes src/core/moxi/zstd.tar.gz, without its comments (two thirds
-# of its compressed size: plans/tarball_size.md), and which src/Makevars
-# unpacks when the package is built.
+# `unreached` below, and for the parts that moxi's own tests cover, `upstream`.
+# Lines keep their numbers.
+# Zstandard and its two headers become src/core/moxi/zstd.tar.gz, without
+# their comments (two thirds of the compressed size: plans/tarball_size.md),
+# which src/Makevars and CMakeLists.txt unpack when mieco is built.
 # Never edit the copies: change moxi, then run this from the package root:
 #
 #     Rscript data-raw/sync_moxi.r            copy
@@ -29,8 +30,10 @@ stopifnot(length(from) == 1L, file.exists('DESCRIPTION'), dir.exists(from))
 files <- c(
   'moxi.c'           = 'c/moxi.c',
   'moxi.h'           = 'c/moxi.h',
+  'moxi_biom.c'      = 'c/moxi_biom.c',
+  'moxi_biom.h'      = 'c/moxi_biom.h',
   'moxi_r_read.c'    = 'r/src/moxi_r_read.c',
-  'zstd.tar.gz'      = 'c/vendor/zstd/zstd-decoder.tar.gz',
+  'zstd.tar.gz'      = 'c/vendor/zstd',
   'LICENSE.txt'      = 'LICENSE',
   'LICENSE-zstd.txt' = 'c/vendor/zstd/LICENSE' )
 
@@ -64,31 +67,31 @@ unreached <- list(
       c('    if (keys == NULL || level_keys == NULL) {', NA,
         '        rc = mx_fail(e, MOXI_E_NOMEM, "out of memory");'),
       c('        if (plain == NULL) {', NA,
-        '            mx_free(&f->al, stored);',
-        '            return mx_fail(&f->err, MOXI_E_NOMEM, "out of memory");'),
+        '            mx_free(call->al, stored);',
+        '            return mx_fail(&call->err, MOXI_E_NOMEM, "out of memory");'),
       c('        if (result == NULL) {', NA,
-        '            mx_free(&f->al, plain);',
-        '            return mx_fail(&f->err, MOXI_E_NOMEM, "out of memory");'),
+        '            mx_free(call->al, plain);',
+        '            return mx_fail(&call->err, MOXI_E_NOMEM, "out of memory");'),
       c('        !m->hiers || !m->levels || !m->attrs)', NA,
         '        return mx_fail(e, MOXI_E_NOMEM, "out of memory");'),
-      c('        mx_reserve(&f->al, &out->validity, &g->c_validity, mx_bitmap_bytes(n), mx_bitmap_bytes(need), 1) != MOXI_OK)', NA,
-        '        return mx_fail(&f->err, MOXI_E_NOMEM, "out of memory");'),
-      c('        mx_free(&f->al, offsets);',
-        '        mx_free(&f->al, indices);',
-        '        mx_fail(&f->err, rc, "out of memory");'),
-      c('            mx_fail(&f->err, rc, "out of memory");',
-        '            mx_free(&f->al, offsets);',
-        '            mx_free(&f->al, indices);') ),
+      c('        mx_reserve(call->al, &out->validity, &g->c_validity, mx_bitmap_bytes(n), mx_bitmap_bytes(need), 1) != MOXI_OK)', NA,
+        '        return mx_fail(&call->err, MOXI_E_NOMEM, "out of memory");'),
+      c('        mx_free(call->al, offsets);',
+        '        mx_free(call->al, indices);',
+        '        mx_fail(&call->err, rc, "out of memory");'),
+      c('            mx_fail(&call->err, rc, "out of memory");',
+        '            mx_free(call->al, offsets);',
+        '            mx_free(call->al, indices);') ),
 
     'the file changed, or its disk failed, while it was read' = list(
       c('        if (f->src.read_at(f->src.ctx, b->offset, stored, (size_t)b->stored_size) != 0) {', NA,
-        '            mx_free(&f->al, stored);',
-        '            return mx_fail(&f->err, MOXI_E_IO, "cannot read %llu bytes at offset %llu", MX_U(b->stored_size), MX_U(b->offset));'),
+        '            mx_free(call->al, stored);',
+        '            return mx_fail(&call->err, MOXI_E_IO, "cannot read %llu bytes at offset %llu", MX_U(b->stored_size), MX_U(b->offset));'),
       '        return mx_fail(e, MOXI_E_IO, "cannot read the header");',
       '        return mx_fail(e, MOXI_E_IO, "cannot read the trailer");',
       c('        if (f->src.read_at(f->src.ctx, pos, buf, (size_t)n) != 0) {', NA,
-        '            mx_free(&f->al, buf);',
-        '            return mx_fail(&f->err, MOXI_E_IO, "cannot read %llu bytes at offset %llu", MX_U(n), MX_U(pos));') ),
+        '            mx_free(call->al, buf);',
+        '            return mx_fail(&call->err, MOXI_E_IO, "cannot read %llu bytes at offset %llu", MX_U(n), MX_U(pos));') ),
 
     'no message is longer than its buffer' = list(
       c('    if (n >= 0 && (size_t)n < size) return;', NA,
@@ -101,7 +104,7 @@ unreached <- list(
         "    if (lead >= 0xC0 && have < (size_t)(lead >= 0xF0 ? 4 : lead >= 0xE0 ? 3 : 2)) buf[i - 1] = '\\0';") ),
 
     'a big-endian computer' = list(
-      'static void mx_swap(uint8_t *p, uint64_t n, unsigned s) { ... }' ),
+      'static void mx_swap_bytes(uint8_t *p, uint64_t n, unsigned s) { ... }' ),
 
     'a directory of more than 4 GiB' = list(
       c('        } else if (count > (id == MX_T_NAMES ? 0xFFFFFFFFu : MX_MAX_RECORDS)) {', NA,
@@ -117,9 +120,9 @@ unreached <- list(
         '    default: return 0;'),
       c('        *len = m->matrices[owner].n_cols;', '        return 1;', NA,
         '    default: return 0;'),
-      '        return mx_fail(&f->err, MOXI_E_ARG, "matrix %u has %llu rows, and not all that are asked for", number, MX_U(x->n_rows));',
-      '        return mx_fail(&f->err, MOXI_E_LIMIT, "matrix %u is too large to hold densely", number);',
-      '        return mx_fail(&f->err, MOXI_E_LIMIT, "matrix %u is %llu x %llu, which exceeds the limit", number, MX_U(x->n_rows), MX_U(x->n_cols));' ),
+      '        return mx_fail(&call->err, MOXI_E_ARG, "matrix %u has %llu rows, and not all that are asked for", number, MX_U(x->n_rows));',
+      '        return mx_fail(&call->err, MOXI_E_LIMIT, "matrix %u is too large to hold densely", number);',
+      '        return mx_fail(&call->err, MOXI_E_LIMIT, "matrix %u is %llu x %llu, which exceeds the limit", number, MX_U(x->n_rows), MX_U(x->n_cols));' ),
 
     'read_moxi() reads integers as int32 or float64, and the rest as float64' = list(
       'static int mx_double_to_i64(double v, int64_t *out) { ... }',
@@ -176,8 +179,15 @@ unreached <- list(
       c('        memset(out->validity, 0xFF, (size_t)mx_bitmap_bytes(cells));',
         '        if (cells % 8 != 0) out->validity[cells / 8] = (uint8_t)((1u << (cells % 8)) - 1u);') )))
 
-# `bytes`, the text of a C file, with the markers for `runs`.
-mark <- function (bytes, runs, name) {
+# What moxi's own tests cover, in full: from one line to another, each once in
+# its file. (All of moxi_biom.c is, too: .covrignore names it.)
+upstream <- list(
+  'moxi.c' = c(
+    '/*  Writer                                                                   */',
+    '#endif /* MOXI_NO_WRITER */' ))
+
+# `bytes`, the text of a C file, with the markers for `runs` and `part`.
+mark <- function (bytes, runs, part, name) {
 
   # (The last element is what follows the last line's end: nothing.)
   lines <- strsplit(paste0(rawToChar(bytes), '\n'), '\n', fixed = TRUE)[[1L]]
@@ -198,6 +208,14 @@ mark <- function (bytes, runs, name) {
     why   <- c(why, reason)
   }
 
+  if (length(part)) {
+    ends <- lapply(part, function (x) which(lines == x))
+    if (any(lengths(ends) != 1L)) stop(name, ' has other lines than those that `upstream` names.')
+    first <- c(first, ends[[1L]])
+    last  <- c(last,  ends[[2L]])
+    why   <- c(why, "moxi's own tests cover it")
+  }
+
   o <- order(first)
   if (any(first[o][-1L] <= last[o][-length(o)])) stop(name, ': two runs of lines overlap.')
   one <- first == last
@@ -211,19 +229,25 @@ mark <- function (bytes, runs, name) {
 
 read_bytes <- function (path) if (file.exists(path)) readBin(path, 'raw', file.size(path))
 
-# The files of the archive `path`, each as one string; `path` NULL: none.
+# Zstandard's files in the folder `dir`, each as one string.
+zstd_in <- function (dir)
+  sapply(c('zstd.c', 'zstd.h', 'zstd_errors.h'), function (f)
+    readChar(file.path(dir, f), file.size(file.path(dir, f)), useBytes = TRUE) )
+
+# Those of the archive `path`; NULL when there is none, or it has others.
 unpack <- function (path) {
   if (!file.exists(path)) return (NULL)
   dir <- tempfile('zstd')
   dir.create(dir)
   on.exit(unlink(dir, recursive = TRUE))
   utils::untar(path, exdir = dir, tar = 'internal')
-  sapply(c('zstddeclib.c', 'zstd.h', 'zstd_errors.h'), function (f)
-    readChar(file.path(dir, f), file.size(file.path(dir, f)), useBytes = TRUE) )
+  if (!file.exists(file.path(dir, 'zstd.c'))) return (NULL)
+  zstd_in(dir)
 }
 
 # C code without its comments, trailing blanks and empty lines, under a notice
-# of its own. (It compiles to the same object code, to the byte.)
+# of its own. (It compiles to the same object code, to the byte. An empty line
+# after one that ends with a backslash ends a macro, and stays.)
 ZSTD_NOTICE <- paste0(
   '/* From Zstandard (github.com/facebook/zstd), without its comments, which\n',
   ' * mieco\'s data-raw/sync_moxi.r took out.\n',
@@ -239,7 +263,7 @@ no_comments <- function (code) {
     '(?s)("(?:[^"\\\\\n]|\\\\.)*+"|\'(?:[^\'\\\\\n]|\\\\.)*+\')|//[^\n]*+|/\\*.*?\\*/',
     '\\1', code, perl = TRUE, useBytes = TRUE )
   code <- gsub('[ \t]+\n', '\n', code, useBytes = TRUE)
-  paste0(ZSTD_NOTICE, gsub('\n{2,}', '\n', code, useBytes = TRUE))
+  paste0(ZSTD_NOTICE, gsub('(?<![\\\\\n])\n{2,}', '\n', code, perl = TRUE, useBytes = TRUE))
 }
 
 # Writes the texts `code` (by file name) to the archive `path`: the same bytes
@@ -263,17 +287,17 @@ pack <- function (code, path) {
 
 differ <- character(0)
 for (to in names(files)) {
-  src  <- read_bytes(file.path(from, files[[to]]))
+  src  <- if (to != 'zstd.tar.gz') read_bytes(file.path(from, files[[to]]))
   copy <- if (to == 'moxi_r_read.c') file.path('src', 'moxi', to) else file.path('src', 'core', 'moxi', to)
-  if (is.null(src)) stop('There is no file ', file.path(from, files[[to]]))
+  if (!file.exists(file.path(from, files[[to]]))) stop('There is no file ', file.path(from, files[[to]]))
   if (to == 'zstd.tar.gz') {
-    code <- vapply(unpack(file.path(from, files[[to]])), no_comments, '')
+    code <- vapply(zstd_in(file.path(from, files[[to]])), no_comments, '')
     if (identical(code, unpack(copy))) next
     differ <- c(differ, copy)
     if (!check) pack(code, copy)
     next
   }
-  if (to %in% names(unreached)) src <- mark(src, unreached[[to]], to)
+  if (to %in% names(unreached)) src <- mark(src, unreached[[to]], upstream[[to]], to)
   if (identical(src, read_bytes(copy))) next
   differ <- c(differ, copy)
   if (check) next

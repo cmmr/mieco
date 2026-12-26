@@ -4,7 +4,6 @@
 """Result files: R's read and written back the same, and what Result gives of them."""
 
 import gzip
-import json
 import os
 import pickle
 import shutil
@@ -21,11 +20,14 @@ from mieco._numbers import number
 
 @pytest.mark.parametrize("name", result_files())
 def test_r_files_are_written_back_byte_for_byte(name, tmp_path):
-    path = DATA / f"{name}.json"
+    path = DATA / f"{name}.moxi"
     result = mieco.read_result(path)
-    result.save(tmp_path / "back.json")
-    assert (tmp_path / "back.json").read_bytes() == path.read_bytes()
-    assert mieco.read_result(tmp_path / "back.json") == result
+    result.save(tmp_path / "back.moxi")
+    assert (tmp_path / "back.moxi").read_bytes() == path.read_bytes()
+    # The result alone, written anew: the same object.
+    mieco.Result(result.node).save(tmp_path / "new.moxi")
+    again = mieco.read_result(tmp_path / "new.moxi")
+    assert again == result and again.call is None and result.call["fn"]
     # Through the core, too.
     assert mieco.call(".echo", x=result)["x"] == result
     assert pickle.loads(pickle.dumps(result)) == result
@@ -33,7 +35,7 @@ def test_r_files_are_written_back_byte_for_byte(name, tmp_path):
 
 
 def test_every_kind_of_node(data):
-    x = mieco.read_result(data / "nodes.json")
+    x = mieco.read_result(data / "nodes.moxi")
     assert x["logical"].values.tolist() == [True, None, False]
     assert x["integer"].values.tolist() == [1, None, -5, 100000] and x["integer"].names == ["a", "b", "c", ""]
     v = x["double"].values
@@ -65,89 +67,81 @@ def test_numbers():
     ]  # fmt: skip
 
 
-def test_a_result_made_here(tmp_path):
+def test_a_result_made_here(tmp_path, monkeypatch):
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
     result = mieco.call(".echo", x=np.array([1.5, NA, np.nan]), y="é")
-    result.save(tmp_path / "x.json")
-    assert (tmp_path / "x.json").read_text("utf-8") == (
-        f'{{"mieco_result":1,\n"mieco_version":"{mieco._core.version()}",\n"fn":".echo",\n'
-        '"value":{"type":"list","names":["x","y"],"values":'
-        '[{"type":"double","values":[1.5,null,"NaN"]},{"type":"string","values":["é"]}]}}\n'
-    )
-    assert mieco.read_result(tmp_path / "x.json") == result
+    result.save(tmp_path / "x.moxi")
+    assert (tmp_path / "x.moxi").read_bytes()[:5] == b"\x89MOXI"
+    assert mieco.read_result(tmp_path / "x.moxi") == result
 
     # Gzipped by its name, and read whatever that is.
-    result.save(tmp_path / "x.json.gz")
-    assert gzip.decompress((tmp_path / "x.json.gz").read_bytes()) == (tmp_path / "x.json").read_bytes()
-    os.rename(tmp_path / "x.json.gz", tmp_path / "x.dat")
+    result.save(tmp_path / "x.moxi.gz")
+    assert gzip.decompress((tmp_path / "x.moxi.gz").read_bytes()) == (tmp_path / "x.moxi").read_bytes()
+    os.rename(tmp_path / "x.moxi.gz", tmp_path / "x.dat")
     assert mieco.read_result(str(tmp_path / "x.dat")) == result
+    # What came from a gzipped file is saved by its new name.
+    mieco.read_result(tmp_path / "x.dat").save(tmp_path / "y.moxi")
+    assert (tmp_path / "y.moxi").read_bytes() == (tmp_path / "x.moxi").read_bytes()
     # Complete or absent: nothing else is left.
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["x.dat", "x.json"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["x.dat", "x.moxi", "y.moxi"]
 
 
-def test_members_that_a_later_mieco_adds_are_kept(data, tmp_path):
-    text = (data / "shannon.json").read_text("utf-8").replace('"kind"', '"new":{"a":[1,0.5,true,null]},\n"kind"', 1)
-    (tmp_path / "x.json").write_bytes(text.encode())
-    mieco.read_result(tmp_path / "x.json").save(tmp_path / "y.json")
-    assert (tmp_path / "y.json").read_text("utf-8") == text
+def test_a_result_with_its_study(tmp_path):
+    study = mieco.Dataset([[4, 0, 2], [1, 3, 5]], data={"site": ["a", "b"]}, tree=None)
+    for fn in ("shannon", "bray", "rarefy"):
+        result = mieco.call(fn, counts=study)
+        result.save(tmp_path / "x.moxi", study=study)
+        assert mieco.read_result(tmp_path / "x.moxi") == result
+        back = mieco.read_moxi(tmp_path / "x.moxi")
+        assert back.counts.tolist() == study.counts.tolist() and back.samples == study.samples
+    with pytest.raises(TypeError, match="must be a mieco.Dataset"):
+        result.save(tmp_path / "x.moxi", study=[[1, 2]])
 
 
-@pytest.mark.parametrize(
-    "text, words",
-    [
-        ("", "not valid JSON"),
-        ("{", "not valid JSON"),
-        ('{"a":1,"a":2}', "used twice"),
-        ('{"mieco_result":NaN}', "not valid JSON"),
-        ('{"a":1}', "not a result file"),
-        ("[1]", "not a result file"),
-        ('{"mieco_result":2,"value":{"type":"null"}}', "version 2 of the format, which a later mieco wrote"),
-        ('{"mieco_result":1}', "damaged"),
-        ('{"mieco_result":1,"value":3}', "damaged"),
-        ('{"mieco_result":1,"value":{"type":"odd"}}', 'unknown type "odd"'),
-        ('{"mieco_result":1,"value":{"type":"double","values":["x"]}}', "damaged"),
-        ('{"mieco_result":1,"value":{"type":"integer","values":[3e9]}}', "damaged"),
-        ('{"mieco_result":1,"value":{"type":"logical","values":[1]}}', "damaged"),
-        ('{"mieco_result":1,"value":{"type":"string","values":[1]}}', "damaged"),
-        ('{"mieco_result":1,"value":{"type":"double","base64":"AAAA"}}', "damaged"),
-        ('{"mieco_result":1,"value":{"type":"double","dim":[2,2],"values":[1]}}', "wrong number of values"),
-        ('{"mieco_result":1,"value":{"type":"double","names":["a","b"],"values":[1]}}', "differ in number"),
-    ],
-)
-def test_files_that_are_not_results(text, words, tmp_path):
-    (tmp_path / "x.json").write_bytes(text.encode())
-    with pytest.raises(mieco.InputError, match=words):
-        mieco.read_result(tmp_path / "x.json")
+def test_files_that_are_not_results(tmp_path):
+    mieco.Dataset([[4, 0, 2], [1, 3, 5]]).save(tmp_path / "study.moxi")
+    whole = (DATA / "shannon.moxi").read_bytes()
+    for data, words in (
+        (b"", "not a result file"),
+        (b'{"a":1}', "not a result file"),
+        ((tmp_path / "study.moxi").read_bytes(), "not a result file"),
+        (whole[:900], "moxi file"),
+        (whole[:1200] + bytes([whole[1200] ^ 1]) + whole[1201:], "checksum mismatch"),
+    ):
+        (tmp_path / "x.moxi").write_bytes(data)
+        with pytest.raises(mieco.InputError, match=words):
+            mieco.read_result(tmp_path / "x.moxi")
 
 
 # ---------------------------------------------------------------- what a result gives
 
 
 def test_alpha(data):
-    x = mieco.read_result(data / "shannon.json")
+    x = mieco.read_result(data / "shannon.moxi")
     assert (x.fn, x.kind, x.title, x.plots, x.norm) == ("shannon", ["alpha"], "Shannon Diversity Index", [], [])
     assert x.history == [{"fn": "shannon", "omitted": "counts"}]
     assert x.names[:2] == ["Saliva", "Gums"] and x.attrs == {"method": "shannon"} and x.r_class == ["mieco"]
     assert np.mean(x) == x.values.mean() and len(x) == 8 and x[0] == x.values[0]
     assert (np.asarray(x) == x.values).all() and np.array(x, dtype="f4").dtype == np.float32
-    assert x == mieco.read_result(data / "shannon.json") and x != mieco.read_result(data / "simpson.json")
+    assert x == mieco.read_result(data / "shannon.moxi") and x != mieco.read_result(data / "simpson.moxi")
 
 
 def test_distances(data):
-    x = mieco.read_result(data / "bray-turned.json")
+    x = mieco.read_result(data / "bray-turned.moxi")
     assert x.norm == ["percent"] and x.plots == ["heatmap"] and x.history[0]["args"] == {"margin": 2, "norm": "percent"}
     m = x.to_square()
     assert m.shape == (8, 8) and (m == m.T).all() and (np.diag(m) == 0).all() and m[1, 0] == x.values[0] and m[2, 1] == x.values[7]
     distance = pytest.importorskip("scipy.spatial.distance")
     assert (distance.squareform(x.values) == m).all()
     with pytest.raises(TypeError, match="for distances"):
-        mieco.read_result(data / "shannon.json").to_square()
+        mieco.read_result(data / "shannon.moxi").to_square()
 
 
 @pytest.mark.parametrize("name", ["shannon", "bray", "da_test"])
 def test_to_frame_is_the_table_of_the_command_line(name, data):
     pytest.importorskip("pandas")
     lines = (data / f"{name}.out.tsv").read_text("utf-8").splitlines()
-    df = mieco.read_result(data / f"{name}.json").to_frame()
+    df = mieco.read_result(data / f"{name}.moxi").to_frame()
 
     def cell(v):
         return str(v).upper() if isinstance(v, (bool, np.bool_)) else v if isinstance(v, str) else number(v)
@@ -157,14 +151,14 @@ def test_to_frame_is_the_table_of_the_command_line(name, data):
 
 def test_other_frames(data):
     pytest.importorskip("pandas")
-    x = mieco.read_result(data / "rarefy.json")
+    x = mieco.read_result(data / "rarefy.moxi")
     assert list(x.to_frame().index)[:2] == ["Saliva", "Gums"] and x.to_frame().loc["Gums"].sum() == 50
-    x = mieco.read_result(data / "nodes.json")
+    x = mieco.read_result(data / "nodes.moxi")
     assert x["frame"].to_frame()["t"].isna().tolist() == [False, True, False]
     assert x["frame"].values["f"].tolist() == ["u", "v", "u"]
     assert list(x["rows"].to_frame().index) == ["r1", "r2"] and len(x["no_rows"].to_frame()) == 0
     # A list has none of its own, and its parts do.
-    x = mieco.read_result(data / "permanova.json")
+    x = mieco.read_result(data / "permanova.moxi")
     with pytest.raises(NotImplementedError, match="permanova"):
         x.to_frame()
     with pytest.raises(TypeError, match="not an array"):
@@ -184,21 +178,21 @@ def test_r_reads_what_python_writes(data, tmp_path):
         subprocess.run([os.environ["MIECO_CLI"], *map(str, words)], check=True, cwd=tmp_path)
 
     # Distances without the members that only R writes, as a result made here has none.
-    x = mieco.Result(mieco.read_result(data / "bray.json").node)
-    x.save(tmp_path / "python.json")
-    assert not {"call", "methods"} & set(json.loads((tmp_path / "python.json").read_text("utf-8")))
-    shutil.copy(data / "bray.json", tmp_path / "r.json")
+    x = mieco.Result(mieco.read_result(data / "bray.moxi").node)
+    x.save(tmp_path / "python.moxi")
+    assert mieco.read_result(tmp_path / "python.moxi").call is None
+    shutil.copy(data / "bray.moxi", tmp_path / "r.moxi")
     for name in ("python", "r"):
-        run("pcoa", "--dm", f"{name}.json", "--n_axes", "2", "--result", f"{name}.pcoa.json")
-    ours, theirs = (mieco.read_result(tmp_path / f"{name}.pcoa.json") for name in ("python", "r"))
-    assert ours == theirs == mieco.read_result(data / "pcoa.json")
+        run("pcoa", "--dm", f"{name}.moxi", "--n_axes", "2", "--result", f"{name}.pcoa.moxi")
+    ours, theirs = (mieco.read_result(tmp_path / f"{name}.pcoa.moxi") for name in ("python", "r"))
+    assert ours == theirs == mieco.read_result(data / "pcoa.moxi")
 
     # R's reader and writer give every node back as it was.
-    x = mieco.read_result(data / "nodes.json")
-    x.save(tmp_path / "nodes.json")
+    x = mieco.read_result(data / "nodes.moxi")
+    x.save(tmp_path / "nodes.moxi")
     code = (
-        "x <- mieco:::cli_result_read('nodes.json', 'x')$value; mieco:::cli_result_write(x, list(fn = 'nodes'), 'back.json');"
-        "y <- mieco:::node_read(mieco:::json_parse(mieco:::cli_text('nodes.json', 'x'))$value); stopifnot(identical(x, y))"
+        "x <- mieco:::cli_result_read('nodes.moxi', 'x')$value; mieco:::cli_result_write(x, list(fn = 'nodes'), 'back.moxi');"
+        "y <- mieco:::cli_result_read('back.moxi', 'x')$value; stopifnot(identical(x, y))"
     )
     subprocess.run(["Rscript", "-e", code], check=True, cwd=tmp_path)
-    assert mieco.read_result(tmp_path / "back.json") == x
+    assert mieco.read_result(tmp_path / "back.moxi") == x

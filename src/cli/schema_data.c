@@ -513,6 +513,7 @@ const cli_other_t CLI_OTHERS[] = {
   { "raup_crick_bray", NULL },
   { "raup_crick_null", NULL },
   { "rda", NULL },
+  { "read_biom", "the functions that take such a file read it themselves." },
   { "read_moxi", "the functions that take such a file read it themselves." },
   { "read_tree", "the functions that take such a file read it themselves." },
   { "replace_zeros", NULL },
@@ -557,6 +558,7 @@ const cli_other_t CLI_OTHERS[] = {
   { "vlr", NULL },
   { "volatility", NULL },
   { "weighted_nodf", NULL },
+  { "write_biom", "use `mieco convert`." },
   { "zero_pattern", NULL },
   { NULL, NULL }
 };

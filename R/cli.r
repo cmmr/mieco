@@ -38,6 +38,9 @@
 #' * `mieco check <function> [--argument value ...]` says, as JSON, whether
 #'   the call is valid, without running it.
 #' * `mieco schema [<function> ...]` writes [mieco_schema()] as JSON.
+#' * `mieco convert --counts <file> --out <file>` writes a count table, with
+#'   what is known of its samples and features, as a moxi file or as a BIOM table:
+#'   `mieco convert --help`.
 #' * `mieco --version` writes mieco's version.
 #'
 #' @section Flags:
@@ -51,7 +54,7 @@
 #'
 #' An argument that is an R object takes a file: a count table, metadata or
 #' distances as tab-separated text, a moxi file ([read_moxi()]; `file::matrix`
-#' names one of its matrices), a tree in Newick format, or a result file that
+#' names one of its matrices), a BIOM table ([read_biom()]), a tree in Newick format, or a result file that
 #' an earlier command wrote. Any of them may be gzipped. Where an argument also takes column names or
 #' other values, a file is written `@file`, and `@file::column` is one of its
 #' columns. The first column of a table holds the names of its rows.
@@ -71,8 +74,11 @@
 #'   tab-separated. Without any of these flags it goes to the standard output.
 #' * `--part <name> <file>`: another of its tables ([result_parts()]); `matrix`
 #'   for distances as a square table.
-#' * `--result <file>`: the whole result as JSON, for the next command, or for
-#'   a program in another language. With a name ending in `.gz`, compressed.
+#' * `--result <file>`: the whole result, for the next command, for R or Python,
+#'   or for any program that reads moxi files (<https://github.com/cmmr/moxi>): the
+#'   study that the command was given and, beside it, the result as matrices and
+#'   tables of the format. Where an argument takes such a file, it takes the result
+#'   when that is of its kind (`--dm bray.moxi`), else the study (`--data bray.moxi`).
 #' * `--plot <file>`: a figure, `.svg`, `.pdf` or `.png`. `--plot.type`
 #'   chooses which, and `--plot.<argument>` gives the plot's own arguments
 #'   (`--plot.groups site`).
@@ -92,14 +98,14 @@
 #'     dir    <- tempfile()
 #'     dir.create(dir)
 #'     counts <- file.path(dir, 'counts.tsv')
-#'     dm     <- file.path(dir, 'bray.json')
+#'     dm     <- file.path(dir, 'bray.moxi')
 #'     write.table(t(ex_counts), counts, sep = '\t', quote = FALSE, col.names = NA)
 #'
 #'     # mieco shannon --counts counts.tsv
 #'     mieco_cli(c('shannon', '--counts', counts))
 #'
-#'     # mieco bray --counts counts.tsv --result bray.json
-#'     # mieco pcoa --dm bray.json --n_axes 2
+#'     # mieco bray --counts counts.tsv --result bray.moxi
+#'     # mieco pcoa --dm bray.moxi --n_axes 2
 #'     mieco_cli(c('bray', '--counts', counts, '--result', dm))
 #'     mieco_cli(c('pcoa', '--dm', dm, '--n_axes', '2'))
 #'
@@ -192,6 +198,7 @@ cli_main <- function (args) {
 
   if (word == '--version') { cli_print('mieco ', as.character(utils::packageVersion('mieco'))); return (0L) }
   if (word == 'schema')    return (cli_schema(rest))
+  if (word == 'convert')   return (cli_convert(rest))
   if (startsWith(word, '-'))
     stop_input('The first word must be a function or a command, not "', word, '": see `mieco --help`.')
 
@@ -240,7 +247,8 @@ CLI_REASONS <- local({
     match_alpha_test = schema, match_da_test = schema, match_feature_assoc = schema, match_zero_replacement = schema,
     match_batch_correction = schema,
     is_mieco = session, result_parts = session, n_cpus = session, blas_threads = session, mieco_cli = session,
-    read_moxi = reads, read_tree = reads )
+    read_moxi = reads, read_biom = reads, read_tree = reads,
+    write_biom = 'use `mieco convert`.' )
 })
 
 cli_reason <- function (fn) if (fn %in% names(CLI_REASONS)) CLI_REASONS[[fn]]
@@ -387,6 +395,7 @@ cli_job <- function (fn, flags, record = NULL) {
     stop_input('--part: a result of ', fn, '() has no part "', p[[1L]], '"',
                if (length(have)) paste0('. Its parts: ', paste(have, collapse = ', ')), '.')
   out <- list(out = values('out'), parts = parts, result = values('result'), call = values('call'))
+  if (identical(out$result, '-')) stop_input('--result must be a file: a moxi file can\'t go to the standard output.')
 
   plot <- NULL
   if (!is.null(file <- values('plot'))) {
@@ -649,8 +658,9 @@ CLI_CALL_VERSION <- 1L
 # The record in a file: a call that --call wrote, or that of a result file.
 cli_call_read <- function (file) {
   if (!file.exists(file) || dir.exists(file)) stop_input('There is no file "', file, '".')
-  doc <- json_parse(cli_text(file, 'file'), paste0('The file "', file, '"'))
-  if (is.list(doc) && !is.null(doc$mieco_result)) doc <- doc$call
+  open <- cli_open(file, 'file')
+  doc  <- if (open$kind == 'moxi') cli_result_read(file, 'file', open, value = FALSE)$call
+          else json_parse(cli_text(file, 'file', open), paste0('The file "', file, '"'))
   if (!is.list(doc) || is.null(doc$mieco_call)) stop_input('The file "', file, '" holds no call of mieco.')
   cli_call_check(doc)
 }
@@ -684,20 +694,29 @@ cli_input <- function (input, spec, arg) {
 
   if (!is.null(input$tables)) {
     got <- lapply(input$tables, cli_input, spec = spec, arg = arg)
-    return (list(value = lapply(got, `[[`, 'value'), input = list(tables = lapply(got, `[[`, 'input'))))
+    return (list(value = lapply(got, `[[`, 'value'), input = list(tables = lapply(got, `[[`, 'input')), file = list()))
   }
   if (!is.character(input$file) || length(input$file) != 1L) stop_input('The call\'s input "', arg, '" names no file.', arg = arg)
 
   if (!file.exists(input$file) && !is.null(input$call)) {
     cli_say('note', simpleCondition(paste0(msg_arg(arg), ': there is no file "', input$file, '": making it again with ', input$call$fn, '().')))
     job <- cli_job(cli_call_check(input$call)$fn, list(), cli_call_check(input$call))
-    return (list(value = cli_compute(cli_prepare(job)), input = input))
+    return (list(value = cli_compute(cli_prepare(job)), input = input, file = list()))
   }
 
-  # A result file has the object, and the call that made it.
+  # A moxi file may have a result, and the call that made it. (`file` is what its own
+  # result file takes from this one: cli_study().)
   open <- cli_open(input$file, arg)
-  got  <- if (open$kind == 'json') cli_result_read(input$file, arg, cli_text(input$file, arg, open))
-          else list(value = cli_read(input, cli_wants(spec), arg, open))
+  file <- if (open$kind %in% c('moxi', 'biom')) list(kind = open$kind, file = input$file, path = input$file, part = input$part)
+  if (open$kind == 'moxi' && open$zipped) {
+    file$path <- tempfile(fileext = '.moxi')   # (Until R ends.)
+    writeBin(open$bytes, file$path)
+  }
+  got  <- if (open$kind == 'moxi' && is.null(input$part) && !length(unlist(input[c('categorical', 'numeric', 'levels', 'missing')])))
+    cli_result_read(input$file, arg, open)
+  if (!is.null(got) && cli_takes(got$value, cli_wants(spec), got$alone)) file$taken <- TRUE
+  else got <- list(value = cli_read(input, cli_wants(spec), arg, open))
+  if (open$kind == 'biom') file$text <- cli_text(input$file, arg, open)
   input$samples <- attr(got$value, 'side', exact = TRUE)
   if (!is.null(input$samples)) attr(got$value, 'side') <- NULL
   sum   <- unname(tools::md5sum(input$file))
@@ -705,5 +724,5 @@ cli_input <- function (input, spec, arg) {
     warning('The file "', input$file, '" is not the one that the call was made with: its MD5 differs.', call. = FALSE)
   input$md5  <- sum
   input$call <- got$call
-  list(value = got$value, input = input)
+  list(value = got$value, input = input, file = file %||% list())
 }

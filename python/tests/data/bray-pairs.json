@@ -1,9 +1,0 @@
-{"mieco_result":1,
-"mieco_version":"0.1.0",
-"fn":"bray",
-"kind":["dist"],
-"title":"Bray-Curtis Dissimilarity",
-"plots":["heatmap"],
-"methods":{"text":"Dissimilarities between samples were measured by Bray-Curtis Dissimilarity (bray(pairs = c(1, 9, 2), clust = FALSE); Bray & Curtis 1957). Analyses were run with the R package mieco (version 0.1.0) in R 4.3.3.","references":{"bray1957":"Bray, J. R., & Curtis, J. T. (1957). An ordination of the upland forest communities of southern Wisconsin. Ecological Monographs, 27(4), 325-349. https://doi.org/10.2307/1942268"}},
-"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"bray","inputs":{"counts":{"file":"counts.tsv","md5":"57b26128ed04007bf251a21acd22fe3d"}},"args":{"pairs":[1,9,2],"clust":false}},
-"value":{"type":"double","class":["mieco","dist"],"values":[0.8660714285714286,0.6293103448275862,null,null,null,null,null,null,0.3617021276595745,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"attributes":{"Size":{"type":"integer","values":[8]},"Diag":{"type":"logical","values":[false]},"Upper":{"type":"logical","values":[false]},"Labels":{"type":"string","values":["Saliva","Gums","Nose","Stool","S 5","Sé","S7","S8"]},"method":{"type":"string","values":["bray"]},".mieco":{"type":"list","names":["fn","kind","title","plots","history","clust"],"values":[{"type":"string","values":["bray"]},{"type":"string","values":["dist"]},{"type":"string","values":["Bray-Curtis Dissimilarity"]},{"type":"string","values":["heatmap"]},{"type":"list","values":[{"type":"list","names":["fn","args","omitted"],"values":[{"type":"string","values":["bray"]},{"type":"list","names":["pairs","clust"],"values":[{"type":"integer","values":[1,9,2]},{"type":"logical","values":[false]}]},{"type":"string","values":["counts"]}]}]},{"type":"string","values":["none"]}]}}}}

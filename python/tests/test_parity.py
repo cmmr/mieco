@@ -4,18 +4,14 @@
 """The functions that the core has give what R gives.
 
 Each result file in data/ was written by R's command line and holds the call
-that made it (its ``call`` member, plans/cli.md, "Call records"). For a function
-that the core has, the same call is made here, and the file that its result is
-saved in must be R's, byte for byte, but for two members: ``call``, which
-records the files that the command line read, and ``methods``, a text that only R
-writes. What is compared is thus the version, fn, kind, title, plots, norm and
-the whole of ``value``: every bit of the values, names, attributes and
-``.mieco``, its history included, in their order.
+that made it (plans/cli.md, "Call records"). For a function that the core has, the
+same call is made here, and its result, saved and read again, must be the one in
+R's file: every bit of the values, names, attributes and ``.mieco``, its history
+included. (The files differ: R's has the study and the call too.)
 
 A function that the core lacks is skipped; nothing here changes when it comes.
 """
 
-import json
 import platform
 import sys
 import logging
@@ -29,7 +25,7 @@ import mieco
 RECORDS = {
     name: call
     for name in result_files()
-    if (call := json.loads((DATA / f"{name}.json").read_text("utf-8")).get("call", {})).get("mieco_call")
+    if (call := mieco.read_result(DATA / f"{name}.moxi").call or {}).get("mieco_call")
 }
 
 
@@ -91,12 +87,6 @@ def near(x, y, tol):
     return bool(np.allclose(x, y, rtol=tol[0], atol=tol[1] * size, equal_nan=True))
 
 
-def compared(path):
-    """The lines of a result file that must be the same."""
-    lines = path.read_bytes().split(b"\n")
-    return [line for line in lines if not line.startswith((b'"call":', b'"methods":'))]
-
-
 def table(name, order="C"):
     """A table of numbers, as the command line reads it: integers when all are."""
     pd = pytest.importorskip("pandas")
@@ -124,10 +114,10 @@ def metadata(name):
 
 def read(arg, record, order):
     name = record["file"]
-    if name.endswith(".json"):
+    if name.endswith(".moxi"):
         return mieco.read_result(DATA / name)
     if name.endswith(".nwk"):  # the same tree as a result file: Python has no read_tree()
-        return mieco.read_result((DATA / name).with_suffix(".json"))
+        return mieco.read_result((DATA / name).with_suffix(".moxi"))
     return metadata(name) if arg == "data" else table(name, order)
 
 
@@ -143,14 +133,14 @@ def test_the_same_call_gives_the_same_file(name, order, tmp_path):
     skip_unless_native(call)
     args = {arg: read(arg, record, order) for arg, record in call["inputs"].items()}
     result = mieco.call(call["fn"], **args, **call["args"])
-    result.save(tmp_path / "x.json")
     # (Models that take logs and exponentials of the C library are the same
     # bits only where it is the one that made the fixtures: a wheel is built
     # against an older one.)
+    expected = mieco.read_result(DATA / f"{name}.moxi").node
     if SAME_BITS and call["fn"] not in LIBM and call["fn"] not in FITS:
-        assert compared(tmp_path / "x.json") == compared(DATA / f"{name}.json")
+        result.save(tmp_path / "x.moxi")
+        assert mieco.read_result(tmp_path / "x.moxi").node == expected
     else:
-        expected = mieco.read_result(DATA / f"{name}.json").node
         assert close(result.node, expected, tolerance(expected, call["fn"]))
 
 
@@ -166,7 +156,7 @@ def test_sparse_tables_give_the_same_values(name, format):
     skip_unless_native(call)
     counts = table(call["inputs"]["counts"]["file"]).to_numpy()
     result = mieco.call(call["fn"], counts=getattr(sp, f"{format}_array")(counts), **call["args"])
-    expected = mieco.read_result(DATA / f"{name}.json")
+    expected = mieco.read_result(DATA / f"{name}.moxi")
     if result.node.type == "double":
         # Bit for bit, but for which NaN a value is: a file has one NaN, and
         # 0 / 0 gives another on some machines. NA stays apart from NaN.
@@ -241,7 +231,7 @@ def test_a_norm_is_known_by_the_start_of_its_name():
 def test_distances_among_features_in_any_form():
     mpd = native("mpd")
     x = table(COUNTS)
-    d = mieco.read_result(DATA / "features.json")
+    d = mieco.read_result(DATA / "features.moxi")
     square = pytest.importorskip("pandas").DataFrame(d.to_square(), d.labels, d.labels)
     expected = mpd(x, taxa_dm=d).values
     turned = square.iloc[::-1, ::-1]
