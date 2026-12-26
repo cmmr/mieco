@@ -3311,6 +3311,54 @@ static void test_intercepts (void) {
 
 
 //======================================================
+// Log ratios of sets of features, and zeros
+// (call_ratios.c), as test_ord(): R's digests.
+//======================================================
+static void test_ratios (void) {
+  static const struct { const char *fn, *clust; double pc, n, sum; } CASES[] = {
+    { "log_ratio", NULL, -1, 7, -16.301819325763226 }, { "log_ratio", NULL, 1.5, 7, -7.8779210981926049 }, { "balance", NULL, -1, 7, -0.64942333093022508 },
+    { "variation_array", NULL, -1, 30, 284.22026670927664 }, { "variation_array", "average", 1, 35, 280.38373084125641 }, { "zero_pattern", NULL, 0, 39, 190 } };
+  static const char *const features[5] = { "a", "b", "c", "d", "e" }, *const samples[6] = { "s1", "s2", "s3", "s4", "s5", "s6" }, *const top[1] = { "b" }, *const low[2] = { "d", "a" };
+  static const int  counts[30] = { 14, 0, 11, 25, 8, 22, 1, 19, 0, 16, 30, 13, 0, 0, 0, 2, 0, 9, 18, 0, 15, 29, 12, 26, 9, 23, 0, 20, 7, 17 }, dim[2] = { 6, 5 };
+  mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };
+  mi_set_hooks(&mine);
+  mi_pool *pool = mi_pool_new(), *copy = mi_pool_new();
+  mi_node *tab = integers(pool, 30, counts), *dn = mi_node_new(pool, MI_T_LIST, 2), *none = mi_node_new(pool, MI_T_LIST, 0), *res = NULL;
+  dn->v.list[0] = strings(pool, 6, samples);
+  dn->v.list[1] = strings(pool, 5, features);
+  mi_node_set_attr(pool, tab, "dim",      integers(pool, 2, dim));
+  mi_node_set_attr(pool, tab, "dimnames", dn);
+  for (size_t c = 0; c < sizeof(CASES) / sizeof(CASES[0]); c++) {
+    const char *fn   = CASES[c].fn;
+    mi_node    *args = more_args(pool, none, "counts", tab, NULL);
+    double      n = 0, sum = 0, size = 0;
+    if (strcmp(fn, "log_ratio") == 0 || strcmp(fn, "balance") == 0) args = more_args(pool, args, "numerator", strings(pool, 1, top), "denominator", strings(pool, 2, low), NULL);
+    if (CASES[c].pc > 0) args = more_args(pool, args, "pseudocount", mi_node_double(pool, CASES[c].pc), NULL);
+    if (CASES[c].clust)  args = more_args(pool, args, "clust", mi_node_string(pool, CASES[c].clust), NULL);
+    CHECK(mieco_call(fn, args, pool, &res) == MIECO_OK);
+    digest(res, &n, &sum, &size);
+    CHECK(mi_node_identical(mi_node_copy(copy, res), res));
+    if (n != CASES[c].n || !(fabs(sum - CASES[c].sum) <= 1e-12 * size)) {
+      n_fail++;
+      fprintf(stderr, "FAILED %s, case %d: %g numbers, sum %.17g; not %g, %.17g\n", fn, (int) c, n, sum, CASES[c].n, CASES[c].sum);
+    }
+  }
+  // The features at the ends of a ranking; equal ones in their order.
+  double   v[6] = { 1, -2, NAN, 5, -2, 1 };
+  mi_node *x = mi_node_wrap(pool, MI_T_DOUBLE, v, 6);
+  mi_node_set_attr(pool, x, "names", strings(pool, 6, samples));
+  CHECK(mieco_call("log_ratio_features", more_args(pool, none, "x", x, "n", mi_node_integer(pool, 2), NULL), pool, &res) == MIECO_OK);
+  CHECK(strcmp(mi_node_get(res, "numerator")->v.s[0], "s4") == 0 && strcmp(mi_node_get(res, "numerator")->v.s[1], "s6") == 0);
+  CHECK(strcmp(mi_node_get(res, "denominator")->v.s[0], "s2") == 0 && strcmp(mi_node_get(res, "denominator")->v.s[1], "s5") == 0);
+  CHECK(mieco_call("balance", more_args(pool, none, "counts", tab, "numerator", strings(pool, 2, low), "denominator", strings(pool, 1, low), NULL), pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(strcmp(mieco_error(), "`numerator` and `denominator` must not share features, but they share 1 feature: 'd'.") == 0);
+  mi_set_hooks(&others);
+  mi_pool_free(copy);
+  mi_pool_free(pool);
+}
+
+
+//======================================================
 // Draws whose order or stream was settled late, and the
 // type 7 quantile in its two steps. Values from R's
 // package on x86-64 (gcc).
@@ -4131,6 +4179,7 @@ int main (void) {
   test_ord();
   test_da_models();
   test_intercepts();
+  test_ratios();
   test_distances();
   test_decided_calls();
   test_eco();

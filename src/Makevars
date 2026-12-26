@@ -236,6 +236,7 @@ OBJECTS = \
   core/call_plot.o \
   core/call_power.o \
   core/call_prc.o \
+  core/call_ratios.o \
   core/call_tables.o \
   core/call_text.o \
   core/call_trees.o \

@@ -275,6 +275,8 @@ int mi_any_missing(const mi_node *x);
 // say_auto(): a message of what "auto" chose for `arg`, `shown` (and why),
 // and the history's record of it, `value`.
 void mi_say_auto(mi_frame_t *f, const char *arg, double shown, const char *why, double value);
+// record_auto(): the record alone, of a choice that changes nothing.
+void mi_record_auto(mi_frame_t *f, const char *arg, mi_node *value);
 // The same of any value, in a line of the caller's.
 void mi_say_chosen(mi_frame_t *f, const char *arg, const char *line, mi_node *value);
 

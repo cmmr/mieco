@@ -280,6 +280,7 @@ cli_cases <- function () {
                        'feature_assoc', 'assoc_pairs', 'cross_assoc', 'halla',
                        'assoc_network', 'assoc_network_compare', 'assoc_network_diff', 'assoc_network_random', 'assoc_network_robustness', 'assoc_network_vulnerability',
                        'assoc_cohesion', 'assoc_rmt',
+                       'log_ratio', 'balance', 'log_ratio_features', 'variation_array', 'zero_pattern',
                  'first_differences', 'first_distances', 'volatility', 'nmit', 'dysbiosis_score', 'decontam', 'decontam_not', 'size_factors',
                  'batch_correct', 'combat', 'combat_seq', 'mmuphin', 'conqur', 'conqur_tune', 'principal_response_curves', 'envfit',
                        'mpd_ses', 'mntd_ses', 'beta_nti', 'raup_crick_bray', 'raup_crick_null', 'assembly_processes', 'icamp', 'phylo_signal', 'read_tree', 'root_midpoint', 'prune_tree',

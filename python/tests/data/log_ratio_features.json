@@ -1,0 +1,5 @@
+{"mieco_result":1,
+"mieco_version":"0.1.0",
+"fn":"log_ratio_features",
+"call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"log_ratio_features","inputs":{"x":{"file":"pca.json","md5":"5a5df92908b1efbd0b6805703b4450e1","call":{"mieco_call":1,"mieco_version":"0.1.0","fn":"pca","inputs":{"counts":{"file":"gut.tsv","samples":"rows","md5":"97a226e6d9144faa37b057c6891828e2"}},"args":{}}}},"args":{"n":2,"axes":2}},
+"value":{"type":"list","names":["numerator","denominator"],"values":[{"type":"string","values":["OTU3","OTU2"]},{"type":"string","values":["OTU6","OTU7"]}]}}

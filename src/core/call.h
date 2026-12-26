@@ -34,6 +34,7 @@ extern const mi_fn_t FNS_CLME[];     // call_clme.c
 extern const mi_fn_t FNS_VARPART[];  // call_varpart.c
 extern const mi_fn_t FNS_TABLES[];   // call_tables.c
 extern const mi_fn_t FNS_LOG_RATIO[]; // call_log_ratio.c
+extern const mi_fn_t FNS_RATIOS[];   // call_ratios.c
 extern const mi_fn_t FNS_ZEROS[];    // frame_zeros.c
 extern const mi_fn_t FNS_ORD[];      // call_ord.c
 extern const mi_fn_t FNS_ORD_MODEL[]; // call_ord_model.c

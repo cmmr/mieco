@@ -56,6 +56,7 @@ call_phylo.c
 call_plot.c
 call_power.c
 call_prc.c
+call_ratios.c
 call_tables.c
 call_text.c
 call_trees.c
