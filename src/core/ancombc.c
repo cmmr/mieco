@@ -193,7 +193,6 @@ typedef struct {
   // The bias EM.
   double       *em_out;   // P x 3
   int          *em_iters; // P
-  int          *em_conv;  // P: 1, or 0 where the EM stopped at em_max_iter
   int          *em_m;     // P: features used
   int           em_max_iter;
   double        em_tol;
@@ -412,12 +411,11 @@ double ancombc_kappa (
 // The bias EM for one covariate's m coefficients (beta)
 // and variances (var). w: 14 m doubles of scratch.
 // out: delta_em, delta_wls, var_delta; returns the
-// number of EM iterations run, and in *converged whether
-// the last one moved the parameters by no more than tol.
+// number of EM iterations run.
 //======================================================
 static int bias_em (
     const double *beta, const double *var, int m, double tol, int max_iter,
-    double *w, double *out, int *converged ) {
+    double *w, double *out ) {
 
   double *nu_inv = w;           // 3 x m
   double *sd_inv = w + 3 * m;   // 3 x m
@@ -567,7 +565,6 @@ static int bias_em (
     for (int k = 0; k < 8; k++) params[k] = updated[k];
     it++;
   }
-  *converged = !(loss > tol);
 
 
   //--------------------------------------------------------
@@ -917,8 +914,8 @@ static void *em_worker (void *arg) {
       m++;
     }
     ab->em_m[i] = m;
-    if (m == 0) { ab->em_iters[i] = 0; ab->em_conv[i] = 1; continue; }
-    ab->em_iters[i] = bias_em(b, v, m, ab->em_tol, ab->em_max_iter, w, ab->em_out + 3 * i, ab->em_conv + i);
+    if (m == 0) { ab->em_iters[i] = 0; continue; }
+    ab->em_iters[i] = bias_em(b, v, m, ab->em_tol, ab->em_max_iter, w, ab->em_out + 3 * i);
   }
 
   free(buf);
@@ -1390,7 +1387,6 @@ const char *ancombc_fit (
 
   ab->em_out      = bias3;
   ab->em_iters    = out->n_iters;
-  ab->em_conv     = out->converged;
   ab->em_m        = out->n_used;
   ab->em_max_iter = max_iters;
   ab->em_tol      = tol;

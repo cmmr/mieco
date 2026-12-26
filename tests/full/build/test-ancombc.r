@@ -332,42 +332,17 @@
   expect_error(ancombc2(xs, ~ status, m3, sensitivity = FALSE, cpus = 1L),
                'No estimable features remain for covariate')
 
-  # An EM that stops at `max_iters`: one warning a call, of a class of its
-  # own, that names the covariates; none for one that converges in its last
-  # iteration.
-  heard <- function (expr) {
-    w <- list()
-    withCallingHandlers(expr, warning = function (e) { w[[length(w) + 1L]] <<- e; invokeRestart('muffleWarning') })
-    w
-  }
+  # An EM that stops at `max_iters` says so in `n_iters` alone: no warning, of
+  # the fit or of the sensitivity analysis's.
   run <- function (fn = ancombc, ...) fn(x3, ~ status, m3, cpus = 1L, ...)
-  far <- run(max_iters = 100000L)
-  n   <- attr(far, 'n_iters')
+  n   <- attr(run(max_iters = 100000L), 'n_iters')
   expect_true(all(n < 100000L) && min(n) < max(n))
-  expect_identical(length(heard(run(max_iters = 100000L))), 0L)
-  expect_identical(length(heard(run(max_iters = max(n)))), 0L)
-  w <- heard(run(max_iters = min(n)))
-  expect_identical(length(w), 1L)
-  expect_identical(class(w[[1L]]), c('mieco_not_converged', 'mieco_warning', 'warning', 'condition'))
-  expect_identical(w[[1L]][c('covariates', 'max_iters', 'tol')],
-                   list(covariates = names(n)[n > min(n)], max_iters = min(n), tol = 1e-5))
-  expect_null(w[[1L]]$call)
-  for (part in c(paste0('ANCOM-BC\'s EM stopped at `max_iters` = ', min(n), ' before it converged, for covariate'),
-                 name_list(names(n)[n > min(n)]), 'Raise `max_iters`', 'raise `tol` (1e-05)'))
-    expect_true(grepl(part, conditionMessage(w[[1L]]), fixed = TRUE), info = part)
-  # The sensitivity analysis's fits: in the same warning.
-  w <- heard(run(ancombc2, max_iters = 1L, sensitivity = 1))
-  expect_identical(length(w), 1L)
-  expect_identical(w[[1L]]$covariates, names(n))
-  expect_true(grepl('ANCOM-BC2\'s EM .*\\(in the sensitivity analysis too\\)[.] ', conditionMessage(w[[1L]])))
-  w <- heard(ancombc_stopped_warning('ANCOM-BC2', c('a', 'b'), c('b', 'c'), 100L, 1e-5))[[1L]]
-  expect_true(grepl("for covariates 'a', 'b', and in the sensitivity analysis for covariate 'c'.", conditionMessage(w), fixed = TRUE))
-  expect_identical(w$covariates, c('a', 'b', 'c'))
-  w <- heard(ancombc_stopped_warning('ANCOM-BC2', character(0), 'c', 100L, 1e-5))[[1L]]
-  expect_true(grepl("converged, in the sensitivity analysis for covariate 'c'.", conditionMessage(w), fixed = TRUE))
-  # By level, one warning each at most.
-  w <- heard(ancombc(x3, ~ age, m3, split = rep(c('u', 'v'), length.out = 15), max_iters = 2L, cpus = 1L))
-  expect_identical(sum(vapply(w, inherits, NA, 'mieco_not_converged')), 1L)
+  expect_silent(res <- run(max_iters = min(n)))
+  expect_identical(attr(res, 'n_iters'), pmin(n, min(n)))
+  expect_identical(attr(res, 'max_iters'), min(n))
+  expect_silent(res <- run(ancombc2, max_iters = 1L, sensitivity = 1))
+  expect_true(all(attr(res, 'n_iters') == 1L))
+  expect_silent(ancombc(x3, ~ age, m3, split = rep(c('u', 'v'), length.out = 15), max_iters = 2L, cpus = 1L))
 
   # numpy's nanquantile(): no values, and q = 1.
   expect_identical(np_quantile(c(NA, NA), 0.5), NaN)

@@ -3,8 +3,7 @@
 # Kernels that take their fits and quantiles from the core's shared ones
 # (linalg.h, stats.h), against R's: metagenomeseq()'s logistic regressions
 # (glm.fit()), the quantiles of species_accumulation(), core_features() and
-# volatility() (quantile(type = 7)). And which covariates ancombc() says
-# stopped at `max_iters`. plans/core_linalg.md, "Decided and built".
+# volatility() (quantile(type = 7)). plans/core_linalg.md, "Decided and built".
 
 quiet <- function (expr) suppressMessages(suppressWarnings(expr))
 q7    <- function (x, p) stats::quantile(x, p, names = FALSE)
@@ -67,23 +66,3 @@ for (i in 1:300) {
   if (!identical(as.vector(a), as.vector(t(apply(x / rowSums(x), 2L, q7, p))))) bad[[2L]] <- bad[[2L]] + 1L
 }
 expect_identical(bad, c(summary = 0L, prevalence = 0L, volatility = 0L))
-
-
-# ancombc(): the covariates named are those that go on when they may.
-for (i in 1:25) {
-  n <- 4L * sample(5:12, 1)
-  D <- sample(c(30L, 100L), 1)
-  x <- matrix(stats::rnbinom(n * D, mu = rep(exp(stats::rnorm(D, 2)), each = n), size = 0.8), n) + 1
-  dimnames(x) <- list(paste0('s', seq_len(n)), paste0('f', seq_len(D)))
-  d <- data.frame(g = rep(c('a', 'b'), n / 2), z = stats::rnorm(n), row.names = rownames(x))
-  run <- function (m) {
-    stuck <- character(0)
-    r <- withCallingHandlers(ancombc(x, ~ g + z, d, max_iters = m, cpus = 1L), mieco_not_converged = function (w) {
-      stuck <<- c(stuck, w$covariates)
-      invokeRestart('muffleWarning') })
-    list(n = attr(r, 'n_iters'), stuck = stuck)
-  }
-  a <- run(60L)
-  b <- run(61L)
-  expect_identical(a$stuck, names(b$n)[b$n == 61L], info = i)
-}

@@ -54,11 +54,7 @@
 #' | `mieco_warning` | The parent of mieco's classed warnings. | `message` |
 #' | `mieco_na_dropped` | Samples with a missing value in a variable the call uses were left out (see [mieco_missing]). A `mieco_warning`. | `samples`, `columns`, `n_dropped`, `n_used` |
 #' | `mieco_sinks_dropped` | Sinks with fewer reads than [sourcetracker()]'s `sink_depth` or [feast()]'s `depth` (or with no reads) were left out. A `mieco_warning`. | `samples` |
-#' | `mieco_not_converged` | An iterative fit stopped at its limit before it had converged: the EM of [ancombc()] and [ancombc2()] at their `max_iters`. A `mieco_warning`. | `covariates`, `max_iters`, `tol` |
 #' | `mieco_invalid_distances` | Distances computed by a metric (see [beta_div()]) are not finite (NaN or infinite), or are negative for a metric that can't be: the metric isn't defined for some of the values, as an abundance metric isn't for negative ones. A `mieco_warning`. | `samples` |
-#'
-#' `covariates` are the model's coefficients whose fit stopped, and `max_iters`
-#' and `tol` the limits it had.
 #'
 #' `samples` are the samples left out, `columns` the variables (columns of
 #' `data`, or argument names) whose missing values left them out, and
@@ -91,7 +87,7 @@
 #' @seealso [mieco_missing] for the rule on missing values.
 #'
 #' @name mieco_conditions
-#' @aliases mieco_error mieco_input_error mieco_match_error mieco_na_error mieco_dependency_error mieco_warning mieco_na_dropped mieco_sinks_dropped mieco_not_converged mieco_invalid_distances mieco_auto
+#' @aliases mieco_error mieco_input_error mieco_match_error mieco_na_error mieco_dependency_error mieco_warning mieco_na_dropped mieco_sinks_dropped mieco_invalid_distances mieco_auto
 #'
 #' @examples
 #'

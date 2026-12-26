@@ -1898,7 +1898,7 @@ static void test_ancombc_inner (void) {
 
   for (int n_thr = 1; n_thr <= 2; n_thr++) {
     double val[42], beta[14], var[14], vcov[28], rss[7], mean[7], bias[6], theta[6];
-    int    pos[7] = { 0 }, otu[42], sam[42], n_iters[2], n_used[2], conv[2], k = 0;
+    int    pos[7] = { 0 }, otu[42], sam[42], n_iters[2], n_used[2], k = 0;
     for (int s = 0; s < 6; s++) {
       for (int f = 0; f < 7; f++) if (x[s * 7 + f]) { sam[k] = s; otu[k] = f; val[k++] = x[s * 7 + f]; }
       pos[s + 1] = k;
@@ -1910,19 +1910,19 @@ static void test_ancombc_inner (void) {
     ancombc_fit_t out;
     memset(&out, 0, sizeof out);
     out.beta = beta; out.var = var; out.vcov = vcov; out.rss = rss; out.mean = mean; out.bias = bias;
-    out.n_iters = n_iters; out.converged = conv; out.n_used = n_used; out.theta = theta;
+    out.n_iters = n_iters; out.n_used = n_used; out.theta = theta;
     init_n_ptrs(60);
     CHECK(ancombc_fit(&em, NULL, NULL, 1, 0, X, 2, Xinv, gsum, NULL, 0, 0, 100, 1e-5, n_thr, &out) == NULL);
     free_all();
     double t[6];
     for (int p = 0; p < 2; p++) for (int j = 0; j < 3; j++) t[3 * p + j] = bias[p + 2 * j];
     CHECK(within(t, want, 6, 1e-13));
-    CHECK(n_iters[0] == 91 && n_iters[1] == 96 && conv[0] == 1 && conv[1] == 1);
-    // With 91 iterations allowed, the first still converges, in its last.
+    CHECK(n_iters[0] == 91 && n_iters[1] == 96);
+    // With 91 iterations allowed, the second stops there.
     init_n_ptrs(60);
     CHECK(ancombc_fit(&em, NULL, NULL, 1, 0, X, 2, Xinv, gsum, NULL, 0, 0, 91, 1e-5, n_thr, &out) == NULL);
     free_all();
-    CHECK(n_iters[0] == 91 && n_iters[1] == 91 && conv[0] == 1 && conv[1] == 0);
+    CHECK(n_iters[0] == 91 && n_iters[1] == 91);
   }
 }
 

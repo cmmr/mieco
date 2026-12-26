@@ -20,7 +20,6 @@ typedef struct {
   double *mean;        // D mean clr values (rclr with missing values)
   double *bias;        // P x 3: delta_em, delta_wls, var_delta
   int    *n_iters;     // P: EM iterations
-  int    *converged;   // P: 1, or 0 where the EM stopped at max_iters
   int    *n_used;      // P: features in each covariate's EM
   double *theta;       // n sampling fractions (ANCOM-BC2)
   int     has_theta;   // 0: theta not set

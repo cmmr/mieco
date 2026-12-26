@@ -99,9 +99,7 @@
 #'        and 1; `0` turns it off. Default: `0.05`.
 #'
 #' @param max_iters  The most iterations of the bias-estimating EM
-#'        algorithm, per covariate. Default: `100`, as in scikit-bio and
-#'        ANCOMBC, which many covariates reach before the EM has converged:
-#'        a warning then names them (see **Details**).
+#'        algorithm, per covariate. Default: `100`.
 #'
 #' @param tol  The EM's convergence tolerance, on the Euclidean norm of the
 #'        change in its eight parameters. Default: `1e-5`.
@@ -272,15 +270,13 @@
 #' sums does.
 #'
 #' The EM stops after `max_iters` iterations even if it hasn't converged
-#' (`attr(, 'n_iters')` shows how many ran). Its estimate can then differ
+#' (as in scikit-bio and ANCOMBC, without a warning): where `attr(, 'n_iters')`
+#' is as large as `attr(, 'max_iters')`, it stopped there. Its estimate can then differ
 #' from ANCOMBC's by much more than when it converges (by 0.02 in one test),
 #' and from the one it was approaching by up to 0.7 in another (a small table).
-#' One warning a call, of class `mieco_not_converged` (see
-#' [mieco_conditions]), names the covariates that this happened to, in the
-#' fit itself or in the sensitivity analysis's. To go on, raise `max_iters`
-#' until the warning goes, or raise `tol` for a less exact bias. In simulated
-#' tables with three covariates, 93% of calls stopped at the default `100`,
-#' 45% at `1000` and 3% at `10000`, which took 10 times as long.
+#' In simulated tables with three covariates, some covariate stopped in 93% of
+#' calls at the default `100`, 45% at `1000` and 3% at `10000`, which took 10
+#' times as long.
 #'
 #' In each iteration the variances of the two non-null components are found
 #' by maximizing their likelihood numerically: with the Nelder-Mead method, as
@@ -730,36 +726,9 @@ ancombc_fit <- function (env, v2) {
   attr(out, 'n_samples') <- env_n_samples(env)
   out <- new_mieco(out, c('ancombc', 'da', 'features'), base = 'data.frame')
 
-  stuck <- covariates[!res$converged]
-  sens  <- character(0)
-  if (length(sens_pc)) {
-    sens <- ancombc_sensitivity(out, env, v2, sens_pc, bias_in)
-    out  <- sens$out
-    sens <- sens$stuck
-  }
-  if (length(stuck) || length(sens)) ancombc_stopped_warning(what, stuck, sens, max_iters, tol)
+  if (length(sens_pc)) out <- ancombc_sensitivity(out, env, v2, sens_pc, bias_in)
 
   out
-}
-
-
-# One warning a call for the covariates whose EM stopped at `max_iters`
-# before it converged: those of the fit itself (`stuck`), and those of the
-# sensitivity analysis's fits (`sens`), whose own warnings are not given.
-ancombc_stopped_warning <- function (what, stuck, sens, max_iters, tol) {
-  covs  <- function (x) paste0('covariate', if (length(x) > 1L) 's', ' ', name_list(x))
-  more  <- setdiff(sens, stuck)
-  where <- c(
-    if (length(stuck)) paste0('for ', covs(stuck), if (length(sens) && !length(more)) ' (in the sensitivity analysis too)'),
-    if (length(more)) paste0('in the sensitivity analysis for ', covs(more)) )
-  warning(mieco_condition(
-    paste0(
-      what, '\'s EM stopped at `max_iters` = ', max_iters, ' before it converged, ',
-      paste(where, collapse = ', and '), '. The bias can then be far from the one it was approaching, and ',
-      '`log_fc` and the p-values with it. Raise `max_iters` (10000 is usually enough), or raise `tol` (',
-      format(tol), ') to accept a less exact bias.' ),
-    c('mieco_not_converged', 'mieco_warning', 'warning', 'condition'),
-    covariates = c(stuck, more), max_iters = max_iters, tol = tol ))
 }
 
 
@@ -845,8 +814,7 @@ ancombc_sensitivity_arg <- function (x) {
 # 2.10.1 and later): the same call at each pseudocount in `pcs` (added to
 # every value), then `passed_ss` (the decision is the same in every fit,
 # the main one included) and `reject_robust` (reject & passed_ss). The fits
-# are kept for the post-hoc tests. Returns list(out, stuck): the result, and
-# the covariates whose EM stopped at `max_iters` in some fit.
+# are kept for the post-hoc tests.
 ancombc_sensitivity <- function (out, env, v2, pcs, bias_in = NULL) {
 
   args <- list(
@@ -861,13 +829,8 @@ ancombc_sensitivity <- function (out, env, v2, pcs, bias_in = NULL) {
   f <- if (v2) ancombc2 else ancombc
 
   # The main fit has already warned about its design.
-  stuck <- character(0)
-  fits  <- withCallingHandlers(
-    lapply(pcs, function (pc) do.call(f, c(args, list(pseudocount = pc)))),
-    warning = function (w) {
-      if (inherits(w, 'mieco_not_converged')) stuck <<- union(stuck, w$covariates)
-      invokeRestart('muffleWarning')
-    })
+  fits <- lapply(pcs, function (pc)
+    suppressWarnings(do.call(f, c(args, list(pseudocount = pc)))) )
 
   passed <- rep(TRUE, nrow(out))
   for (r in fits) passed <- passed & (r$reject == out$reject)
@@ -875,7 +838,7 @@ ancombc_sensitivity <- function (out, env, v2, pcs, bias_in = NULL) {
   out$reject_robust <- out$reject & passed
 
   attr(out, 'sensitivity') <- list(pseudocounts = pcs, fits = fits)
-  list(out = out, stuck = stuck)
+  out
 }
 
 
