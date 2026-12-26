@@ -53,7 +53,8 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE) {
   formula_env <- if (inherits(args[['formula']], 'formula')) environment(args[['formula']])
   left   <- native_left(fn, args)
   if (!is.null(left)) args[left$arg] <- list(left$value)
-  formula_env <- if (inherits(args[['formula']], 'formula')) environment(args[['formula']])
+  formula_env <- if (fn == 'forward_select') parent.frame(2L)   # (What it selects is a formula of the caller's.)
+                 else if (inherits(args[['formula']], 'formula')) environment(args[['formula']])
   args   <- native_distances(fn, args)
   method <- native_method(fn, args[['metric']])
   takes  <- if (method %in% native_functions()) native_call('.args', name = method)$name
@@ -72,7 +73,7 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE) {
       given <- args$counts
       args['counts'] <- list(native_counts(given, 'tree' %in% takes, args[['tree']]))
       # What only these read of an object: its taxonomy, and that it is a data frame.
-      if (fn %in% c('count_rollup', 'lefse') && !is.null(args$counts) && inherits(given, OBJECTS))
+      if (fn %in% c('count_rollup', 'lefse', 'da_test') && !is.null(args$counts) && inherits(given, OBJECTS))
         attr(args$counts, '.taxonomy') <- native_taxonomy(given)
       if (fn == 'filter_features' && is.data.frame(given) && !is.null(args$counts)) attr(args$counts, '.frame') <- given
     }
@@ -80,7 +81,7 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE) {
   if (fn == 'prune_tree' && !is.null(args[['tips']]) && !is.atomic(args$tips)) args['tips'] <- list(native_counts(args$tips) %||% args$tips)
   if (fn == 'neutral_model' && !is.null(args[['pool']])) args['pool'] <- list(native_pool(args$pool))
   if (fn == 'read_tree') args['newick'] <- list(native_newick(args[['newick']]))
-  if (fn == 'ancombc2' && !is.null(b <- args[['bias_counts']])) {
+  if (fn %in% c('ancombc2', 'da_test') && !is.null(b <- args[['bias_counts']])) {
     args$bias_counts <- native_counts(b) %||% b
     if (is.null(dim(b)) && !is.null(dim(args$bias_counts))) attr(args$bias_counts, '.object') <- TRUE   # (What `split` looks at.)
   }
@@ -94,9 +95,11 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE) {
     if (is.null(args[[left$arg]])) args[[left$arg]] <- list()
     for (nm in names(left$said)) attr(args[[left$arg]], nm) <- left$said[[nm]]
   }
-  if (is.function(args[['pairs']])) args$pairs <- native_pairs(args)
+  if (is.function(args[['pairs']])) args$pairs <- native_pairs(args, fn)
   if (method %in% METRICS$id)
     for (nm in intersect(intersect(c('alpha', 'power'), takes), names(args))) args[nm] <- list(native_number(args[[nm]]))
+  if (fn == 'beta_div_rarefied')   # (Whose metric, not itself, reads these.)
+    for (nm in intersect(c('alpha', 'power'), names(args))) args[nm] <- list(suppressWarnings(native_number(args[[nm]])))
   .Call(C_mieco_call, fn, args, cpu_limits())
 }
 
@@ -172,7 +175,7 @@ native_taxonomy <- function (counts) {
 # and `.error`, why it has none, which the core raises in its turn. NULL for any
 # other call.
 native_left <- function (fn, args) {
-  arg <- c(rda = 'counts', cca = 'counts', dbrda = 'dm', capscale = 'dm')[fn]
+  arg <- c(rda = 'counts', cca = 'counts', count_ord = 'counts', dbrda = 'dm', capscale = 'dm', dist_ord = 'dm')[fn]
   f   <- if (!is.na(arg)) args[[arg]]
   if (!inherits(f, 'formula') || length(f) != 3L) return (NULL)
   said  <- list(.lhs = f, .rhs = f[-2L])
@@ -194,7 +197,7 @@ native_label <- function (args, expr) {
 # The arguments in place of `...` (the sets of varpart(), the terms of
 # mantel_regression()), with how each was written: `.label`.
 native_dots <- function (fn, args, exprs) {
-  fmls <- if (fn %in% c('varpart', 'varpart_hierarchical', 'mantel_regression')) names(formals(get(fn))) else return (args)
+  fmls <- if (fn %in% c('varpart', 'varpart_hierarchical', 'mantel_regression', 'forward_select')) names(formals(get(fn))) else return (args)
   nms  <- if (is.null(names(args))) rep('', length(args)) else names(args)
   for (i in which(!nms %in% fmls)) if (!is.null(args[[i]]))
     attr(args[[i]], '.label') <- paste(deparse(exprs[[i]], width.cutoff = 500L), collapse = ' ')
@@ -302,10 +305,14 @@ native_distances <- function (fn, args) {
 # The core checks `pairs` after most of the other arguments, so an error of
 # the function's is left for it to raise (`.error`); and where the samples
 # can't be counted, the core has an error of its own to raise first.
-native_pairs <- function (args) {
+native_pairs <- function (args, fn = '') {
   margin <- attr(args$counts, '.margin', exact = TRUE)
   if (is.null(margin)) margin <- if (is.null(args$margin)) 1L else args$margin
   n   <- tryCatch(dim(args$counts)[[margin]], error = function (e) 0L)
+  if (fn == 'beta_div_rarefied') n <- tryCatch({   # (Of the samples that rarefying keeps.)
+    sums <- sample_sums(args$counts, margin)
+    sum(sums >= if (is_auto(args$depth %||% 'auto')) auto_depth(sums) else args$depth)
+  }, error = function (e) 0L)
   out <- if (isTRUE(n >= 2)) tryCatch(
     pairs_from(args$pairs, n),
     error = function (e) {

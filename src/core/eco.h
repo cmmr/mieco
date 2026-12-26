@@ -16,6 +16,11 @@
 // argument `name` must be. mi_draws_arg(): assembly_n_draws().
 double mi_num_arg(const mi_frame_t *f, const char *name, int whole, double lo, double hi, const char *what);
 int    mi_draws_arg(const mi_frame_t *f, int min);
+// check_limits() (R/validate.r): the number that argument `name` must be, from lo to
+// hi (INFINITY: no limit), or without one of these. NULL_OK, AUTO_OK: NaN for one of these.
+enum { MI_LIM_WHOLE = 1, MI_LIM_ABOVE = 2, MI_LIM_BELOW = 4, MI_LIM_OPEN = 6, MI_LIM_NULL = 8, MI_LIM_AUTO = 16 };
+double mi_limits(const mi_frame_t *f, const char *name, int flags, double lo, double hi);
+mi_node *mi_kept_number(const mi_frame_t *f, const char *name);   // as.vector() of the argument, a number
 
 // The argument `name` as it was given, for an attribute.
 mi_node *mi_arg_node(const mi_frame_t *f, const char *name);

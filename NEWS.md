@@ -4620,3 +4620,13 @@
   an error that says so.
 * `rarefaction_curve(average = "median")`: `sd` is found as it is for the mean, within
   1e-13 of what it was.
+
+* `forward_select()` leaves out the samples with a missing value in the metadata when
+  `x` is an rbiom, phyloseq, SummarizedExperiment or moxi object, as it did of a
+  matrix; `max_vars = Inf` is refused in mieco's words. `permanova_power()` of one size
+  no longer names its row by the first group. `umap()` and `pacmap()` of distances whose
+  squares are too large for PCoA start from random coordinates, as of other distances
+  without enough axes, and no longer stop with "missing value where TRUE/FALSE needed".
+  The sums, means and small matrix products of `forward_select()`, `permanova_power()`,
+  `beta_div_rarefied()`, `dirmult_lm()`, `rademu()` and `phate()` are the core's, so
+  that every binding gives the same numbers: their last digits may differ from before.

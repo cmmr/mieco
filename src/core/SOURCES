@@ -27,6 +27,7 @@ call_corncob.c
 call_curves.c
 call_da_tests.c
 call_deseq2.c
+call_dirmult.c
 call_dist_tests.c
 call_ecology.c
 call_edger.c
@@ -47,10 +48,12 @@ call_ord_model.c
 call_ord_pairs.c
 call_phylo.c
 call_power.c
+call_rademu.c
 call_tables.c
 call_text.c
 call_trees.c
 call_varpart.c
+call_wrappers.c
 capda.c
 cca.c
 clust.c

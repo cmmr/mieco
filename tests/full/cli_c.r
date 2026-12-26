@@ -282,7 +282,10 @@ cli_cases <- function () {
                        'species_accumulation', 'species_pool', 'species_pool_accumulation', 'hill_extrapolation', 'hill_standardize', 'rarefaction_curve', 'alpha_div_rarefied',
                        'deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'edger_exact', 'limma', 'limma_voom',
                        'metagenomeseq', 'metagenomeseq_zig', 'corncob', 'linda', 'maaslin2', 'maaslin3', 'fastancom', 'ancom', 'ancombc', 'ancombc2',
-                       'ancombc_global', 'ancombc_pairwise', 'ancombc_dunnett', 'ancombc_trend', 'structural_zeros', 'lefse')))
+                       'ancombc_global', 'ancombc_pairwise', 'ancombc_dunnett', 'ancombc_trend', 'structural_zeros', 'lefse',
+                 # Their wrapper and the last of its methods; power, and selection by permutations.
+                 'dirmult_ttest', 'dirmult_lm', 'rademu', 'da_test', 'alpha_test', 'permanova_power', 'forward_select', 'beta_div_rarefied',
+                 'dist_ord', 'count_ord')))
   tree_fns <- Filter(function (fn) 'tree' %in% names(cli_specs(fn)), c_fns)
 
   # Every function: its table, its result file and its record.

@@ -250,6 +250,51 @@ static mi_node *run_pcoa (const mi_node *args) {
 //======================================================
 // nmds() and mds() (smacof_fit(), R/nmds.r).
 //======================================================
+
+// smacof_solve(): from PCoA's coordinates, or those given, in units of a power of 2
+// that brings the largest distance to (1/2, 1].
+void mi_smacof (const double *dm, int n, int k, mi_smacof_t *s) {
+  double mx = 0;
+  size_t len = (size_t) n * (size_t) (n - 1) / 2, N = (size_t) n * (size_t) k;
+  for (size_t p = 0; p < len; p++) if (dm[p] > mx) mx = dm[p];
+  int    e;
+  if (frexp(mx, &e) == 0.5) e--;
+  double scale = ldexp(1, -(e > 1023 ? 1023 : e < -1022 ? -1022 : e)), *init = doubles(N), *eig = doubles((size_t) k);
+  int    in_range = mx >= ldexp(1, -200) && mx <= ldexp(1, 200), steps, ok;
+  const double *from = dm;
+  if (s->init) memcpy(init, s->init, N * sizeof(double));
+  else {
+    if (!in_range) {
+      double *v = doubles(len);
+      for (size_t p = 0; p < len; p++) v[p] = dm[p] * scale;
+      from = v;
+    }
+    (void) pcoa_axes(from, n, k, s->cpus, init, eig, doubles((size_t) k), &steps, &ok);
+  }
+  if (in_range || s->init) for (size_t p = 0; p < N; p++) init[p] *= scale;
+
+  nmds_opts_t o = {
+    .n = n, .k = k, .dist = dm, .init = init, .m0 = 1, .tries = s->starts, .seed = s->seed, .maxit = s->maxit, .n_threads = s->cpus,
+    .primary = s->primary, .par_mem = 1024 * 1048576.0, .relax = s->relax, .metric = s->metric,
+    .check = 67108864, .par_min = 262144, .eps = s->tol, .dscale = scale };
+  int     n_sample, m = s->starts + 1;
+  double *sample = nmds_sample(dm, n, s->metric, &n_sample);
+  sort_values(sample, n_sample);
+  nmds_result_t r;
+  memset(&r, 0, sizeof(r));
+  r.points        = s->points;
+  r.stress_all    = doubles((size_t) m);
+  r.raw_all       = doubles((size_t) m);
+  r.iters_all     = (int *) mi_alloc((size_t) m, sizeof(int));
+  r.converged_all = (int *) mi_alloc((size_t) m, sizeof(int));
+  nmds_run(&o, sample, &r);
+  s->best      = r.best;
+  s->stress    = r.stress_all[r.best];
+  s->iters     = r.iters_all[r.best];
+  s->converged = r.converged_all[r.best];
+  s->n_best    = 0;
+  for (int j = 0; j < m; j++) s->n_best += r.stress_all[j] <= s->stress * (1 + 1e-3);
+}
 static mi_node *smacof (const mi_node *args, int metric) {
 
   mi_frame_t f;
@@ -281,42 +326,13 @@ static mi_node *smacof (const mi_node *args, int metric) {
     for (size_t p = 0; p < len; p++) if (d.dm[p] > mx) mx = d.dm[p];
     if (mx <= 0) mi_input_error("dm", NULL, "`dm` must have at least one distance greater than 0.");
 
-    // smacof_solve(): from PCoA's coordinates, in units of a power of 2 that
-    // brings the largest distance to (1/2, 1].
-    int    e;
-    if (frexp(mx, &e) == 0.5) e--;
-    double scale = ldexp(1, -(e > 1023 ? 1023 : e < -1022 ? -1022 : e)), *init = doubles((size_t) n * (size_t) k), *eig = doubles((size_t) k);
-    int    in_range = mx >= ldexp(1, -200) && mx <= ldexp(1, 200), steps, ok;
-    const double *from = d.dm;
-    if (!in_range) {
-      double *v = doubles(len);
-      for (size_t p = 0; p < len; p++) v[p] = d.dm[p] * scale;
-      from = v;
-    }
-    (void) pcoa_axes(from, n, k, f.cpus, init, eig, doubles((size_t) k), &steps, &ok);
-    if (in_range) for (size_t p = 0; p < (size_t) n * (size_t) k; p++) init[p] *= scale;
-
-    nmds_opts_t o = {
-      .n = n, .k = k, .dist = d.dm, .init = init, .m0 = 1, .tries = starts, .seed = f.seed, .maxit = maxit, .n_threads = f.cpus,
-      .primary = ties && strcmp(ties->v.s[0], "primary") == 0, .par_mem = 1024 * 1048576.0, .relax = 1, .metric = metric,
-      .check = 67108864, .par_min = 262144, .eps = tol, .dscale = scale };
-    int     n_sample, m = starts + 1;
-    double *sample = nmds_sample(d.dm, n, metric, &n_sample);
-    sort_values(sample, n_sample);
-    nmds_result_t r;
-    memset(&r, 0, sizeof(r));
-    r.points        = points;
-    r.stress_all    = doubles((size_t) m);
-    r.raw_all       = doubles((size_t) m);
-    r.iters_all     = (int *) mi_alloc((size_t) m, sizeof(int));
-    r.converged_all = (int *) mi_alloc((size_t) m, sizeof(int));
-    nmds_run(&o, sample, &r);
-    best      = r.best;
-    stress    = r.stress_all[best];
-    iters     = r.iters_all[best];
-    converged = r.converged_all[best];
-    n_best    = 0;
-    for (int s = 0; s < m; s++) n_best += r.stress_all[s] <= stress * (1 + 1e-3);
+    mi_smacof_t s = { starts, maxit, f.seed, f.cpus, metric, ties && strcmp(ties->v.s[0], "primary") == 0, 1, tol, NULL, points, 0, 0, 0, 0, 0 };
+    mi_smacof(d.dm, n, k, &s);
+    best      = s.best;
+    stress    = s.stress;
+    iters     = s.iters;
+    converged = s.converged;
+    n_best    = s.n_best;
     mi_ord_flip(points, n, k);
   }
 

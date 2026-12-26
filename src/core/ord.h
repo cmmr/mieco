@@ -70,6 +70,17 @@ const mi_node *mi_dist_labels(const mi_distances_t *d);
 typedef struct { int n, m; double *points, *eig, trace, constant; const mi_node *labels; } mi_pcoa_t;
 void     mi_pcoa_read(const mi_frame_t *f, const char *arg, int k, int correction, mi_pcoa_t *out);
 
+// smacof_solve() (R/nmds.r) of n samples' distances in k dimensions, from `init` (n x k)
+// or, NULL, their PCoA, and `starts` random ones: the best into `points`.
+typedef struct {
+  int           starts, maxit, seed, cpus, metric, primary, relax;
+  double        tol;
+  const double *init;
+  double       *points, stress;
+  int           converged, iters, best, n_best;
+} mi_smacof_t;
+void     mi_smacof(const double *dm, int n, int k, mi_smacof_t *s);
+
 //======================================================
 // Tests by permutation (R/mieco_test.r, R/design.r), for a test of an
 // ordination: short for what dist_tests.h has.

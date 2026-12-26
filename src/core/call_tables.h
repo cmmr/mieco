@@ -38,4 +38,7 @@ mi_node *mi_rarefied(const mi_frame_t *f, const int *depth, int n_depth, int see
 double  *mi_sample_sums(const mi_frame_t *f);
 int      mi_auto_depth(mi_frame_t *f, const double *sums, int n);
 
+// qmp_load() (R/qmp.r): the argument `load`, a value above 0 for each sample.
+const double *mi_load_read(const mi_frame_t *f);
+
 #endif

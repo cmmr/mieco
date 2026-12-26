@@ -102,8 +102,11 @@ const mi_node *dt_table(const mi_node *fit, const char *part);
 mi_node    *dt_formula(const char *text);
 void        dt_formula_dm(mi_frame_t *f);
 
+// The argument `strata` of model_design() (R/ord_utils.r), by the rows of `data`; NULL: none.
+const mi_node *dt_row_strata(const mi_node *strata, const mi_data_t *data);
+
 // default_columns() (R/design.r) for `cols`, columns of `data`: those that say
-// something about the samples of `dm`; the others in a message and in
+// something about the samples of `dm` (or `counts`, or `x`); the others in a message and in
 // *left_out (by name, why; or NULL). Returns the columns kept, a string node.
 mi_node    *dt_default_columns(mi_frame_t *f, const mi_node *cols, mi_node **left_out);
 

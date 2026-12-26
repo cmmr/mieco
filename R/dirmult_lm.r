@@ -490,7 +490,7 @@ dirmult_lm_fit <- function (
 
   hc <- match(se_type, c('classical', 'hc0', 'hc3')) - 1L
   if (hc == 2L) {
-    h <- stats::hat(dX, intercept = FALSE)
+    h <- core_row_sums(la_qr_q(la_qr(dX))^2)
     if (any(1 - h <= 1e-10))
       warning(
         'A sample has leverage 1 (such as the only sample of a group), so ',

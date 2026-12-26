@@ -188,6 +188,9 @@ def convert(fn, args, specs, turn):
         # `margin` stays as the caller gave it, which is what history keeps.
         out["counts"].attrs[".margin"] = integers([3 - int(margin)])
     if callable(args.get("pairs")):
+        if fn == "beta_div_rarefied":  # Its samples are those that rarefying keeps, which only the core finds.
+            message = "`pairs` of beta_div_rarefied() can't be a function in Python: give the positions of the pairs."
+            raise NotNativeError(fn, True, "pairs", message)
         out["pairs"] = pairs_from(args["pairs"], out.get("counts"), margin)
     return out, turned
 

@@ -410,7 +410,7 @@ rarefied_beta_fit <- function (
         else                       ssq      <- .Call(C_medoid_accum, M, ssq, s$cpus)
 
         if (s$sd && times > 1L) {
-          mu <- rowMeans(M)
+          mu <- .Call(C_core_stats, 'rowMeans', M, NULL, 0)
           s2 <- numeric(length(blk))
           for (t in seq_len(times)) s2 <- s2 + (M[, t] - mu)^2
           sds[blk] <- sqrt(s2 / (times - 1L))
@@ -421,7 +421,7 @@ rarefied_beta_fit <- function (
       if (s$average == 'medoid') {
         # The iteration with the smallest sum of Euclidean distances to the
         # others (the first, if tied), and its whole distance matrix.
-        medoid   <- which.min(rowSums(sqrt(ssq)))
+        medoid   <- which.min(core_row_sums(sqrt(ssq)))
         template <- dist_t(medoid, pairs)
         val      <- as.vector(template)
       }

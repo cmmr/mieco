@@ -395,6 +395,9 @@ def test_a_function_for_pairs(fake):
     assert fake.calls[-1].get("pairs").type == "integer"
     with pytest.raises(ZeroDivisionError):
         mieco.call("bray", counts=np.ones((4, 3)), pairs=lambda i, j: 1 / 0)
+    with pytest.raises(mieco.NotNativeError) as e:
+        mieco.call("beta_div_rarefied", counts=np.ones((4, 3)), pairs=lambda i, j: True)
+    assert e.value.arg == "pairs"
 
 
 def test_a_result_that_has_the_shape_of_the_table_is_not_turned(fake):

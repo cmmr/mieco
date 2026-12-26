@@ -2832,7 +2832,7 @@ static void test_features (void) {
   static const double n10[3] = { 24, 96, 0.91154795158255897 };
   CHECK(near_row(res, 9, 0, n10, 3) && mi_node_attr(res, "size_required")->v.d[0] == 24);
   CHECK(mi_node_identical(mi_node_copy(copy, res), res));
-  CHECK(mieco_call("alpha_power", more_args(pool, pilot, "test", TEXT("wilcoxon"), NULL), pool, &res) == MIECO_NOT_NATIVE);
+  CHECK(mieco_call("alpha_power", more_args(pool, pilot, "test", TEXT("wilcoxon"), "n_draws", mi_node_integer(pool, 9), NULL), pool, &res) == MIECO_OK);
 
   // Letters: of p-values, and of a result.
   static const char *const pair[6] = { "a-b", "a-c", "b-c", "a-d", "b-d", "c-d" }, *const letters[4] = { "a", "bc", "ab", "c" };
@@ -3718,6 +3718,121 @@ static void test_eco (void) {
   mi_pool_free(pool);
 }
 
+// Family B10 (call_dirmult.c, call_rademu.c, call_wrappers.c, call_power.c, ...): each
+// call, its arguments as "name=value name=value", with the count and the weighted
+// sum of all its result's numbers, R's.
+typedef struct { const char *call; double n, sum; } digest_t;
+
+static void run_digests (const digest_t *c, size_t m, mi_pool *pool, const char *const *names, mi_node *const *values) {
+  mi_pool *copy = mi_pool_new();
+  mi_node *none = mi_node_new(pool, MI_T_LIST, 0), *res = NULL;
+  for (size_t k = 0; k < m; k++) {
+    char     fn[400], *next;
+    mi_node *args = none;
+    double   n = 0, sum = 0, size = 0;
+    snprintf(fn, sizeof(fn), "%s", c[k].call);
+    next = strchr(fn, ' ');
+    if (next) *next++ = 0;
+    if (mieco_call(".args", more_args(pool, none, "name", mi_node_string(pool, fn), NULL), pool, &res) != MIECO_OK) { n_fail++; fprintf(stderr, "FAILED: no %s()\n", fn); continue; }
+    const mi_node *table = mi_node_get(res, "name");
+    for (size_t a = 0; a < table->n; a++) for (int j = 0; names[j]; j++) if (strcmp(table->v.s[a], names[j]) == 0) args = more_args(pool, args, names[j], values[j], NULL);
+    while (next) {
+      char *arg = next, *v = strchr(arg, '='), *end;
+      next = strchr(v, ' ');
+      if (next) *next++ = 0;
+      *v++ = 0;
+      double   d   = strtod(v, &end);
+      mi_node *val = !*end ? (strchr(v, '.') || d != floor(d) ? mi_node_double(pool, d) : mi_node_integer(pool, (int) d))
+        : strcmp(v, "TRUE") == 0 || strcmp(v, "FALSE") == 0 ? mi_node_logical(pool, *v == 'T') : mi_node_string(pool, v);
+      args = more_args(pool, args, arg, val, NULL);
+    }
+    int status = mieco_call(fn, args, pool, &res);
+    if (status != MIECO_OK) { n_fail++; fprintf(stderr, "FAILED %s: %s\n", c[k].call, mieco_error()); continue; }
+    digest(res, &n, &sum, &size);
+    CHECK(mi_node_identical(mi_node_copy(copy, res), res));
+    if (n != c[k].n || !(fabs(sum - c[k].sum) <= 1e-9 * size)) {
+      n_fail++;
+      fprintf(stderr, "FAILED    { \"%s\", %.0f, %.17g },   (not %.0f, %.17g; sizes add up to %g)\n", c[k].call, n, sum, c[k].n, c[k].sum, size);
+    }
+  }
+  mi_pool_free(copy);
+}
+
+static void test_by_name (void) {
+
+  // 12 samples of 8 features, and their distances.
+  static const int dim[2] = { 12, 8 };
+  static const char *const two[12]  = { "a", "b", "a", "b", "a", "b", "a", "b", "a", "b", "a", "b" };
+  static const char *const site[12] = { "e", "e", "e", "e", "e", "e", "n", "n", "n", "n", "n", "n" };
+  static const char *const taxa[8]  = { "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8" };
+  static const digest_t TABLES[] = {
+    { "dirmult_ttest groups=two n_draws=20 scale_sd=0.5", 98, 507.6377827248902 },
+    { "dirmult_ttest groups=two n_draws=9 split=site alpha=0.5", 415, 1302.7998624293571 },
+    { "dirmult_lm formula=~two+num n_draws=20 scale_model=tss", 232, 2293.9061446781016 },
+    { "dirmult_lm groups=two n_draws=20 load=num2 load_sd=0.2 se_type=hc0", 174, 1531.2010852836452 },
+    { "dirmult_lm formula=~num+(1|site) n_draws=20", 163, 1635.3648356656811 },
+    { "rademu groups=two", 163, 613.70993055742019 },
+    { "rademu formula=~two+num score_tests=num subjects=site", 240, 1101.2110117277066 },
+    { "da_test test=ttest groups=two", 96, 608.29486302897021 },
+    { "da_test test=limma groups=two given=num", 280, 5664.5124251840734 },
+    { "da_test test=aldex2 formula=~two n_draws=5 split=site", 415, 1508.6526341973658 },
+    { "beta_div_rarefied metric=bray times=5 sd=TRUE clust=average", 100, 745.74767119645605 },
+    { "beta_div_rarefied metric=euclidean times=5 average=medoid norm=log", 44, 700.69539127189159 },
+    { "beta_div_rarefied metric=jaccard times=5 average=median sd=TRUE depth=30", 67, 281.65723335869785 },
+    { "count_ord method=pca norm=hellinger split=two", 294, 1493.5683180001363 },
+    { "count_ord method=rda formula=~two+num", 96, 22301.726367802286 },
+    { "forward_select norm=hellinger permutations=19 alpha=1", 31, 143.95040801556766 },
+    { "forward_select formula=~two+num+Condition(site) permutations=19 alpha=1", 15, 136.3227151417818 },
+  };
+  static const digest_t DISTANCES[] = {
+    { "permanova_power groups=two n_draws=9 permutations=29", 35, 275.42291702991992 },
+    { "permanova_power groups=two n_draws=9 permutations=29 replace=TRUE sizes=5", 17, 241.08092786933162 },
+    { "dist_ord method=nmds split=two", 124, 1185.8519973388732 },
+    { "dist_ord method=dbrda formula=~two+num", 70, 122.05687530655621 },
+    { "forward_select permutations=0 max_vars=1", 14, 100.26072459935138 },
+  };
+  static const digest_t VALUES[] = {
+    { "alpha_test test=lm groups=two given=num", 80, 2308.4445232837502 },
+    { "alpha_test test=wilcoxon formula=~two split=site", 138, 1334.0379089313058 },
+    { "alpha_power groups=two test=wilcoxon n_draws=20", 42, 448.66071593170483 },
+    { "alpha_power groups=two test=kruskal n_draws=20", 42, 448.13770830456826 },
+    { "alpha_power groups=site analytic=FALSE n_draws=20 sizes=4", 18, 121.28558434047234 },
+    { "alpha_power groups=site analytic=FALSE test=lm n_draws=20 sizes=4", 18, 117.00233362292541 },
+  };
+  mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };
+  mi_set_hooks(&mine);
+  mi_pool *pool = mi_pool_new();
+  double   x[96], num[12], num2[12], y[24];
+  for (int k = 0; k < 96; k++) x[k] = (k * 7919 % 41) * (k % 3 != 1) + (k % 12) * (k / 12 % 2) * (k % 2) + (k < 12);
+  for (int i = 0; i < 12; i++) { num[i] = (i * i) % 7; num2[i] = i + 1; y[i] = (i * 31) % 17 + (i % 2) * 3.5; y[12 + i] = sqrt(i + 1) - (i % 2); }
+  mi_node *tab = mi_node_wrap(pool, MI_T_DOUBLE, x, 96), *dn = mi_node_new(pool, MI_T_LIST, 2), *none = mi_node_new(pool, MI_T_LIST, 0), *dm = NULL, *alpha, *names = mi_node_new(pool, MI_T_LIST, 2);
+  static const int         shape[2] = { 12, 2 };
+  static const char *const two_of[2] = { "first", "second" };
+  mi_node_set(pool, dn, 1, NULL, strings(pool, 8, taxa));
+  mi_node_set_attr(pool, tab, "dim", integers(pool, 2, dim));
+  mi_node_set_attr(pool, tab, "dimnames", dn);
+  alpha = mi_node_wrap(pool, MI_T_DOUBLE, y, 24);
+  mi_node_set(pool, names, 1, NULL, strings(pool, 2, two_of));
+  mi_node_set_attr(pool, alpha, "dim", integers(pool, 2, shape));
+  mi_node_set_attr(pool, alpha, "dimnames", names);
+  mi_node *data = mi_node_new(pool, MI_T_LIST, 4);
+  mi_node_set(pool, data, 0, "two",  strings(pool, 12, two));
+  mi_node_set(pool, data, 1, "site", strings(pool, 12, site));
+  mi_node_set(pool, data, 2, "num",  mi_node_wrap(pool, MI_T_DOUBLE, num, 12));
+  mi_node_set(pool, data, 3, "num2", mi_node_wrap(pool, MI_T_DOUBLE, num2, 12));
+  mi_node_set_attr(pool, data, "class", mi_node_string(pool, "data.frame"));
+  CHECK(mieco_call("bray", more_args(pool, none, "counts", tab, NULL), pool, &dm) == MIECO_OK);
+  static const char *const NAMES[] = { "counts", "x", "data", NULL }, *const OF_DM[] = { "dm", "x", "data", NULL };
+  mi_node *const table[] = { tab, tab, data }, *const dist[] = { dm, dm, data }, *const values[] = { NULL, alpha, data };
+#define DIGESTS(cases, names, of) run_digests(cases, sizeof(cases) / sizeof(cases[0]), pool, names, of)
+  DIGESTS(TABLES,    NAMES, table);
+  DIGESTS(DISTANCES, OF_DM, dist);
+  DIGESTS(VALUES,    NAMES, values);
+#undef DIGESTS
+  mi_set_hooks(&others);
+  mi_pool_free(pool);
+}
+
 
 int main (void) {
   test_guard();
@@ -3758,6 +3873,7 @@ int main (void) {
   test_distances();
   test_decided_calls();
   test_eco();
+  test_by_name();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

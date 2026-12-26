@@ -429,7 +429,11 @@ void mi_say_chosen (mi_frame_t *f, const char *arg, const char *line, mi_node *v
   // (Of a value that history has in another form, `.record`.)
   const mi_node *record = mi_node_attr(value, ".record");
   mi_node       *keep   = record && record->type == MI_T_NULL ? NULL : step_value(record ? record : value);
-  if (keep) {
+  const mi_node *names = keep && f->kept ? mi_node_attr(f->kept, "names") : NULL;
+  int at = -1;   // ("auto", given where it isn't the default, has its place already.)
+  for (int k = 0; names && k < (int) names->n; k++) if (strcmp(names->v.s[k], arg) == 0) at = k;
+  if (at >= 0) f->kept->v.list[at] = keep;
+  else if (keep) {
     if (!f->kept) f->kept_last = 1;
     f->kept = list_add(f->kept, arg, keep);
   }

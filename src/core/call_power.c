@@ -1,16 +1,22 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// alpha_power() by name: the closed forms' power, and the size that a power
-// asks for (plans/core_call.md). Resampling a pilot draws random numbers, and
-// is R's for now. Ported from mieco's own R code (MIT, the owner's):
-// alpha_power(), power_sizes(), power_effect(), power_analytic(),
-// power_solve() and the like, R/power.r, and match_alpha_test(),
-// R/alpha_test.r. The distributions are dist_noncentral.c's.
+// alpha_power() by name: the closed forms' power, the size that a power asks
+// for, and the power that resampling a pilot finds; and permanova_power()
+// (plans/core_call.md). Ported from mieco's own R code (MIT, the owner's):
+// R/power.r, and match_alpha_test(), R/alpha_test.r. The distributions are
+// dist_noncentral.c's, the draws power.c's.
 
 #include "alpha_input.h"
+#include "alpha_tests.h"
 #include "call.h"
+#include "da_tests.h"
+#include "dist_tests.h"
+#include "ecomatrix.h"
 #include "linalg.h"
+#include "permanova.h"
+#include "power.h"
+#include "two_sample.h"
 #include "stats.h"
 
 #define N_OF(a) (sizeof(a) / sizeof(a[0]))
@@ -28,11 +34,12 @@ static double level (const mi_frame_t *f, const char *arg) {
 
 static int given (const mi_node *x) { return x && x->type != MI_T_NULL; }
 
-static void check_seed (const mi_frame_t *f) {
+static void check_seed (mi_frame_t *f) {
   double v, lo = 0, hi = 0;
   for (int k = 0; MI_LIMITS[k].name; k++) if (strcmp(MI_LIMITS[k].name, "seed") == 0) { lo = MI_LIMITS[k].min; hi = MI_LIMITS[k].max; }
   if (!mi_one_number(mi_frame_value(f, "seed"), &v) || v < lo || v > hi || floor(v) != v)
     mi_input_error("seed", NULL, "`seed` must be an integer between %.0f and %.0f.", lo, hi);
+  f->seed = (int) v;
 }
 
 static int cmp_text (const void *a, const void *b) {
@@ -45,33 +52,47 @@ int mi_is_method (const char *reg, const char *needle) {
   return 0;
 }
 
-// match_alpha_test() and match_dist_test(): the test of `reg` that `x` names.
-// `other`: what a name is that is none here, but of another wrapper, or NULL.
-const char *mi_match_test (const mi_node *x, const char *reg, const char *(*other)(const char *needle)) {
+int mi_exact_method (const char *reg, const char *id) {
+  for (int k = 0; MI_METHODS[k].id; k++) if (strcmp(MI_METHODS[k].div, reg) == 0 && strcmp(MI_METHODS[k].id, id) == 0) return 1;
+  return 0;
+}
 
-  if (x->type != MI_T_STRING) mi_input_error("test", NULL, "`test` must be a character vector");
-  if (x->n != 1)              mi_input_error("test", NULL, "`test` must be length 1");
+// match_alpha_test(), match_dist_ord() and the like: the method of `reg` that `x`, the
+// argument `arg`, names. `other`: what a name is that is none here, but of another
+// wrapper (or, from a colon on, the rest of the message), or NULL.
+const char *mi_match_method (const mi_node *x, const char *arg, const char *reg, const char *(*other)(const char *needle)) {
+
+  if (x->type != MI_T_STRING) mi_input_error(arg, NULL, "`%s` must be a character vector", arg);
+  if (x->n != 1)              mi_input_error(arg, NULL, "`%s` must be length 1", arg);
   const char *test = x->v.s[0], *what;
-  if (!test)                  mi_input_error("test", NULL, "`test` must not be NA");
+  if (!test)                  mi_input_error(arg, NULL, "`%s` must not be NA", arg);
   int n = 0, first = 0;       // (A registry's rows are together.)
   while (strcmp(MI_METHODS[first].div, reg) != 0) first++;
   for (; MI_METHODS[first + n].id && strcmp(MI_METHODS[first + n].div, reg) == 0; n++) if (strcmp(MI_METHODS[first + n].id, test) == 0) return MI_METHODS[first + n].id;
   const char *needle = mi_letters(test, strlen(test));
-  if (!*needle) mi_input_error("test", NULL, "`test` must contain alphabetic characters");
-  if (!mi_is_method(reg, needle) && (what = other(needle)) != NULL) mi_input_error("test", NULL, "`test = \"%s\"` is %s", test, what);
+  if (!*needle) mi_input_error(arg, NULL, "`%s` must contain alphabetic characters", arg);
+  if (!mi_is_method(reg, needle) && (what = other(needle)) != NULL) mi_input_error(arg, NULL, "`%s = \"%s\"`%s%s", arg, test, *what == ':' ? "" : " is ", what);
 
   const char **ids  = (const char **) mi_alloc((size_t) n + 1, sizeof(char *)), *list = "";
   int          hits = mi_match_name(MI_METHODS + first, n, needle, reg, ids);
+  // (match_da_test(): "MaAsLin" without its digit names both.)
+  for (int k = 0, two = 0; strcmp(reg, "DA_TESTS") == 0 && strncmp("maaslin", needle, strlen(needle)) == 0 && k < hits; k++) if (strncmp(ids[k], "maaslin", 7) == 0) {
+    for (int j = 0; j < hits; j++) two += strncmp(ids[j], "maaslin", 7) == 0;
+    if (two == 1) ids[hits++] = ids[k][7] == '2' ? "maaslin3" : "maaslin2";
+    break;
+  }
   if (hits == 1) return ids[0];
   int m = hits ? hits : n;
   if (!hits) for (int k = 0; k < n; k++) ids[k] = MI_METHODS[first + k].id;
   qsort(ids, (size_t) m, sizeof(char *), cmp_text);
   for (int k = 0; k < m; k++) list = mi_text("%s%s%s", list, k ? ", " : "", ids[k]);
-  if (hits) mi_input_error("test", NULL, "`test = \"%s\"` matches multiple options: %s", test, list);
-  mi_input_error("test", NULL, "`test = \"%s\"` does not match any option: %s", test, list);
+  if (hits) mi_input_error(arg, NULL, "`%s = \"%s\"` matches multiple options: %s", arg, test, list);
+  mi_input_error(arg, NULL, "`%s = \"%s\"` does not match any option: %s", arg, test, list);
 }
 
-static const char *no_alpha_test (const char *needle) {
+const char *mi_match_test (const mi_node *x, const char *reg, const char *(*other)(const char *needle)) { return mi_match_method(x, "test", reg, other); }
+
+const char *mi_no_alpha_test (const char *needle) {
   return mi_is_method("DIST_TESTS", needle) ? "a test of a distance matrix, not of alpha diversity values: use dist_test()."
     : mi_is_method("DA_TESTS", needle)      ? "a differential abundance test of a count table: use da_test()."
     : mi_is_method("COUNT_ORDS", needle)    ? "an ordination, not a test: use count_ord()."
@@ -79,7 +100,7 @@ static const char *no_alpha_test (const char *needle) {
     : mi_is_metric_name(needle)             ? "a diversity metric, not a test: compute it with alpha_div(), then test the values with alpha_test()." : NULL;
 }
 
-static const char *match_test (const mi_node *x) { return mi_match_test(x, "ALPHA_TESTS", no_alpha_test); }
+static const char *match_test (const mi_node *x) { return mi_match_test(x, "ALPHA_TESTS", mi_no_alpha_test); }
 
 
 //======================================================
@@ -88,8 +109,37 @@ static const char *match_test (const mi_node *x) { return mi_match_test(x, "ALPH
 //======================================================
 typedef struct { int S, G, equal; double *n; } sizes_t;
 
-static sizes_t read_sizes (const mi_node *x, const char *const *lev, int G) {
+// The default grid: 10 whole numbers from `from` to `top`, evenly spaced; said
+// for the first metric (`say`).
+static const mi_node *auto_sizes (mi_frame_t *f, double from, double top, const char *why, int say) {
+  mi_node *v = mi_node_new(mi_result_pool(), MI_T_DOUBLE, 10);
+  const char *line = "sizes = ";
+  double by = (top - from) / 9;
+  v->n = 0;
+  for (int k = 0; k < 10; k++) {
+    double x = k < 9 ? from + k * by : top;
+    x = floor(x + 0.5);
+    if (v->n && v->v.d[v->n - 1] == x) continue;
+    line = mi_text("%s%s%.0f", line, v->n ? ", " : "", x);
+    v->v.d[v->n++] = x;
+  }
+  if (say) mi_say_chosen(f, "sizes", mi_text("%s: %s.", line, why), v);
+  return v;
+}
 
+// `ng`: the groups' samples, from which studies are drawn, or NULL. `top`: the
+// largest default. `replace`: these may be drawn more than once.
+static sizes_t read_sizes (mi_frame_t *f, const mi_node *x, const char *const *lev, int G, const int *ng, double top, int replace, const char *why, int say) {
+
+  if (mi_is_auto(x)) {
+    if (top < 2) {
+      int small = 0;
+      for (int g = 1; g < G; g++) if (ng[g] < ng[small]) small = g;
+      mi_input_error("sizes", NULL, "Group \"%s\" has only %d sample%s: the default `sizes` draw at least 2, and fewer than a group has. Give `sizes`, or `replace = TRUE`.",
+                     lev[small] ? lev[small] : "NA", ng[small], ng[small] == 1 ? "" : "s");
+    }
+    x = auto_sizes(f, top < 3 ? top : 3, top, why, say);
+  }
   const double *v  = mi_is_numeric(x) ? mi_doubles(x) : NULL;
   int           ok = v != NULL && x->n > 0;
   for (size_t k = 0; ok && k < x->n; k++) ok = mi_isfinite(v[k]) && v[k] >= 1 && floor(v[k]) == v[k] && v[k] <= 1e6;
@@ -112,24 +162,85 @@ static sizes_t read_sizes (const mi_node *x, const char *const *lev, int G) {
     if (N <= G) ok = 0;
   }
   if (!ok) mi_input_error("sizes", NULL, "Each study needs more samples in all than groups (%d), to leave residual degrees of freedom.", G);
+  for (int g = 0; ng && !replace && g < G; g++) {
+    double most = 0;
+    for (int r = 0; r < s.S; r++) most = s.n[r + (size_t) g * (size_t) s.S] > most ? s.n[r + (size_t) g * (size_t) s.S] : most;
+    if (most > ng[g])
+      mi_input_error("sizes", NULL, "Group \"%s\" has %d samples, fewer than the %.0f in `sizes`: draw with `replace = TRUE`, or give smaller `sizes`.",
+                     lev[g] ? lev[g] : "NA", ng[g], most);
+  }
   return s;
 }
 
-// The default grid: 10 whole numbers from 2 to `top`, evenly spaced, said.
-static const mi_node *auto_sizes (mi_frame_t *f, double top, const char *why) {
-  mi_node *v = mi_node_new(mi_result_pool(), MI_T_DOUBLE, 10);
-  const char *line = "sizes = ";
-  double by = (top - 2) / 9;
-  v->n = 0;
-  for (int k = 0; k < 10; k++) {
-    double x = k < 9 ? 2 + k * by : top;
-    x = floor(x + 0.5);
-    if (v->n && v->v.d[v->n - 1] == x) continue;
-    line = mi_text("%s%s%.0f", line, v->n ? ", " : "", x);
-    v->v.d[v->n++] = x;
+
+//======================================================
+// The table (power_table()): a row for each size of each
+// metric.
+//======================================================
+typedef struct { int R, G, equal; int *metric, *n; double *power, *lower, *upper; } table_t;   // n: R x G by row
+
+static table_t table_new (size_t rows, int G, int equal) {
+  table_t t = { 0, G, equal, (int *) mi_alloc(rows + 1, sizeof(int)), (int *) mi_alloc(rows * (size_t) G + 1, sizeof(int)), NULL, NULL, NULL };
+  double **to[] = { &t.power, &t.lower, &t.upper };
+  for (int k = 0; k < 3; k++) *to[k] = (double *) mi_alloc(rows + 1, sizeof(double));
+  return t;
+}
+
+// The rows of one metric's sizes. `power`: of each; or `hits`, of n_draws, with
+// their interval (power_wilson()).
+static void table_add (table_t *t, int metric, const sizes_t *s, const double *power, const double *hits, double n, double conf_level) {
+  double z = mi_qnorm(1 - (1 - conf_level) / 2, 0, 1, 1, 0), z2 = z * z;
+  for (int i = 0; i < s->S; i++) {
+    int r = t->R++;
+    t->metric[r] = metric;
+    for (int g = 0; g < t->G; g++) t->n[(size_t) r * (size_t) t->G + (size_t) g] = (int) s->n[(size_t) i + (size_t) g * (size_t) s->S];
+    t->power[r] = power ? power[i] : hits[i] / n;
+    t->lower[r] = t->upper[r] = MI_NA_REAL;
+    if (power) continue;
+    double p = hits[i] / n, ce = (p + z2 / (2 * n)) / (1 + z2 / n), hw = z * sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / (1 + z2 / n);
+    t->lower[r] = ce - hw > 0 ? ce - hw : 0;
+    t->upper[r] = ce + hw < 1 ? ce + hw : 1;
   }
-  mi_say_chosen(f, "sizes", mi_text("%s: %s.", line, why), v);
-  return v;
+}
+
+static mi_node *table_frame (const table_t *t, const char *const *metrics, const char *const *lev) {
+  mi_node *out = mi_df_new(t->R), *names, *total = mi_node_new(mi_result_pool(), MI_T_INTEGER, (size_t) t->R);
+  if (metrics) {
+    mi_node *metric = mi_node_new(mi_result_pool(), MI_T_STRING, (size_t) t->R);
+    for (int r = 0; r < t->R; r++) metric->v.s[r] = mi_pool_string(mi_result_pool(), metrics[t->metric[r]]);
+    mi_df_add(out, "metric", metric);
+  }
+  for (int g = 0; g < (t->equal ? 1 : t->G); g++) {
+    mi_node *size = mi_node_new(mi_result_pool(), MI_T_INTEGER, (size_t) t->R);
+    for (int r = 0; r < t->R; r++) size->v.i[r] = t->n[(size_t) r * (size_t) t->G + (size_t) g];
+    // (Two groups of one name are two columns.)
+    mi_df_add(out, t->equal ? "size" : mi_text("n_%d", g), size);
+    names = mi_node_attr(out, "names");
+    if (!t->equal) names->v.s[names->n - 1] = mi_pool_string(mi_result_pool(), mi_text("\r%d", g));
+  }
+  size_t first = mi_node_attr(out, "names")->n - (t->equal ? 0 : (size_t) t->G);
+  for (int r = 0; r < t->R; r++) for (int g = 0; g < t->G; g++) total->v.i[r] += t->n[(size_t) r * (size_t) t->G + (size_t) g];
+  mi_df_add(out, "n_total", total);
+  mi_df_add(out, "power",   dt_nums(t->power, (size_t) t->R));
+  mi_df_add(out, "lower",   dt_nums(t->lower, (size_t) t->R));
+  mi_df_add(out, "upper",   dt_nums(t->upper, (size_t) t->R));
+  names = mi_node_attr(out, "names");
+  for (int g = 0; g < t->G && !t->equal; g++) names->v.s[first + (size_t) g] = mi_pool_string(mi_result_pool(), mi_text("n_%s", lev[g] ? lev[g] : "NA"));
+  return out;
+}
+
+static void power_end (const mi_frame_t *f, mi_node *out, const char *title) {
+  static const char *const KIND[] = { "power", NULL }, *const BASE[] = { "data.frame", NULL };
+  mi_stamp_t stamp = { KIND, BASE, title, NULL, NULL, NULL };
+  mi_stamp(f, out, &stamp);
+}
+
+// power_n_draws()
+static int read_draws (const mi_frame_t *f) {
+  double n;
+  if (!mi_one_number(mi_frame_value(f, "n_draws"), &n) || !(n >= 1 && n <= 1e7) || floor(n) != n)
+    mi_input_error("n_draws", NULL, "`n_draws` must be a whole number from 1 to 1e7.");
+  return (int) n;
 }
 
 
@@ -206,6 +317,74 @@ static double solve (double es, int G, double alpha, double target, int two) {
 
 
 //======================================================
+// Resampling (alpha_power_draws()): how many of n_draws
+// studies of size[g] samples of each group, drawn from
+// the n values v, have a p-value below alpha.
+//======================================================
+enum { TTEST, WILCOXON, KRUSKAL, LM };
+
+static double count_hits (const double *v, const int *code, int n, int G, const int *size, int s, int n_draws, int test, double alpha, int seed, int cpus) {
+
+  int N = 0, k = 0, hits = 0;
+  for (int g = 0; g < G; g++) N += size[g];
+  size_t  M     = (size_t) N * (size_t) n_draws;
+  int    *idx   = (int *) mi_alloc(M + 1, sizeof(int)), *codes = (int *) mi_alloc((size_t) N + 1, sizeof(int));
+  double *V     = (double *) mi_alloc(M + 1, sizeof(double));
+  const double *p;
+  power_draws(n, code, G, size, s, n_draws, seed, 0, idx);
+  for (size_t i = 0; i < M; i++) V[i] = v[idx[i] - 1];
+  for (int g = 0; g < G; g++) for (int i = 0; i < size[g]; i++) codes[k++] = g + 1;
+
+  if (test == TTEST || test == WILCOXON) {
+    da_table_t      tab;
+    mi_two_sample_t r;
+    em_values_t     x = { V, NULL };
+    init_n_ptrs(10);
+    da_table_set(ecomatrix_from_dense(x, (int) M, N, n_draws, 1), NORM_NONE, 0, cpus, &tab);
+    free_all();
+    if (test == TTEST) mi_t_unpaired(&tab, codes, 0, 0.95, cpus, &r);
+    else               mi_rank_unpaired(&tab, NULL, codes, 0.95, cpus, &r);
+    p = r.p_value;
+  }
+  else if (test == KRUSKAL) {
+    size_t  m = (size_t) n_draws;
+    double *w = (double *) mi_alloc(m * (2 * (size_t) G + 5) + 1, sizeof(double)), *a = w + 2 * m * (size_t) G;
+    alpha_ranks(N, n_draws, V, codes, G, cpus, w, w + m * (size_t) G, a);
+    mi_kruskal_h(n_draws, G, w, w + m * (size_t) G, a, a + m, a + 2 * m, a + 3 * m, a + 4 * m);
+    p = a + 4 * m;
+  }
+  else {
+    size_t            m = (size_t) n_draws, P = (size_t) G;
+    double           *X = (double *) mi_alloc((size_t) N * P, sizeof(double)), *q = (double *) mi_alloc(m + 1, sizeof(double)), *eff = (double *) mi_alloc(P, sizeof(double));
+    alpha_lm_result_t fit;
+    ysrc_t            src;
+    for (size_t i = 0; i < (size_t) N * P; i++) X[i] = i < (size_t) N ? 1 : (size_t) codes[i % (size_t) N] == i / (size_t) N + 1;
+    memset(&src, 0, sizeof(src));
+    src.n       = N;
+    src.m       = n_draws;
+    src.Y       = V;
+    fit.coef    = (double *) mi_alloc(m * P, sizeof(double));
+    fit.effects = (double *) mi_alloc(m * P, sizeof(double));
+    fit.xtxi    = (double *) mi_alloc(m * P * P, sizeof(double));
+    fit.rss     = (double *) mi_alloc(m, sizeof(double));
+    fit.mean    = (double *) mi_alloc(m, sizeof(double));
+    fit.rank    = (int *) mi_alloc(m, sizeof(int));
+    fit.n       = (int *) mi_alloc(m, sizeof(int));
+    alpha_lm_fits(&src, G, X, 1e-7, cpus, &fit);
+    for (size_t j = 0; j < m; j++) {
+      int    df    = 0;
+      double dfres = fit.n[j] - fit.rank[j] > 0 ? fit.n[j] - fit.rank[j] : NAN;
+      for (size_t c = 1; c < P; c++) if (!mi_isnan(fit.effects[j + c * m])) { eff[df] = fit.effects[j + c * m]; eff[df] *= eff[df]; df++; }
+      q[j] = df ? mi_pf(mi_sum(eff, (size_t) df, 0) / df / (fit.rss[j] / dfres), df, dfres, 0, 0) : NAN;
+    }
+    p = q;
+  }
+  for (int b = 0; b < n_draws; b++) hits += p[b] < alpha;
+  return hits;
+}
+
+
+//======================================================
 // alpha_power()
 //======================================================
 static const mi_arg_t ARGS_POWER[] = {
@@ -273,15 +452,10 @@ static mi_node *run_power (const mi_node *args) {
   if (analytic && !ttest && !lm)
     mi_input_error("analytic", NULL, "`%s` has no closed-form power: use `analytic = FALSE` (or NULL) to resample the pilot's values.", id);
   if (!analytic) {
-    double n;
     if (!given(x))
       mi_input_error("analytic", NULL, "Resampling (`analytic = FALSE`) needs the pilot's values `x`; an `effect_size` alone needs the closed form.");
     if (given(aim)) mi_input_error("power", NULL, "`power` (solving for the size) needs the closed form (`analytic = TRUE`).");
     if (given(own)) mi_input_error("effect_size", NULL, "`effect_size` is for the closed form: resampling uses the pilot's values.");
-    if (!mi_one_number(mi_frame_value(&f, "n_draws"), &n) || !(n >= 1 && n <= 1e7) || floor(n) != n)
-      mi_input_error("n_draws", NULL, "`n_draws` must be a whole number from 1 to 1e7.");
-    mi_not_native(given(flag) ? "analytic" : "test", "mieco's core can't resample a pilot yet, which is how the power of `%s` is found: use R's mieco, or the closed form of "
-                  "\"alpha_ttest\" (two groups) or \"alpha_lm\".", id);
   }
 
   // Effect sizes, by metric; and the size that a power asks for.
@@ -290,7 +464,9 @@ static mi_node *run_power (const mi_node *args) {
   for (int j = 0; j < n_es; j++) es[j] = given(own) ? es_own : effect(in.x.x + (size_t) j * (size_t) in.x.n, in.g.code, in.x.n, G, two);
   for (int j = 0; j < n_es && given(aim); j++) req[j] = solve(es[j], G, alpha, target, two);
 
-  if (mi_is_auto(sizes)) {
+  table_t tab;
+  int     n_draws = MI_NA_INT;
+  if (analytic && mi_is_auto(sizes)) {
     double top = 3;
     for (int j = 0; j < n_es; j++) {
       double n = given(aim) ? req[j] : solve(es[j], G, alpha, 0.95, two);
@@ -298,44 +474,44 @@ static mi_node *run_power (const mi_node *args) {
       if (mi_isnan(n) || n > top) top = mi_isnan(n) ? INFINITY : n;
     }
     if (!mi_isfinite(top)) top = 100;
-    sizes = auto_sizes(&f, top, mi_text("to a power of %s", mi_format(given(aim) ? target : 0.95)));
+    sizes = auto_sizes(&f, 2, top, mi_text("to a power of %s", mi_format(given(aim) ? target : 0.95)), 1);
   }
-  sizes_t s = read_sizes(sizes, lev, G);
-
-  // power_table(), of each metric.
-  int       rows = s.S * n_es;
-  mi_node  *out  = mi_df_new(rows), *power = mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) rows), *total = mi_node_new(mi_result_pool(), MI_T_INTEGER, (size_t) rows),
-           *none[2], *names;
-  double   *n    = (double *) mi_alloc((size_t) G + 1, sizeof(double));
-  for (int k = 0; k < 2; k++) none[k] = mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) rows);
-  for (int j = 0, r = 0; j < n_es; j++) for (int i = 0; i < s.S; i++, r++) {
-    double N = 0;
-    for (int g = 0; g < G; g++) N += n[g] = s.n[(size_t) i + (size_t) g * (size_t) s.S];
-    total->v.i[r]   = (int) N;
-    power->v.d[r]   = power_of(es[j], n, G, alpha, two);
-    none[0]->v.d[r] = none[1]->v.d[r] = MI_NA_REAL;
+  if (analytic) {
+    sizes_t s  = read_sizes(&f, sizes, lev, G, NULL, 0, 1, NULL, 0);
+    double *pw = (double *) mi_alloc((size_t) s.S + 1, sizeof(double)), *n = (double *) mi_alloc((size_t) G + 1, sizeof(double));
+    tab = table_new((size_t) s.S * (size_t) n_es, G, s.equal);
+    for (int j = 0; j < n_es; j++) {
+      for (int i = 0; i < s.S; i++) {
+        for (int g = 0; g < G; g++) n[g] = s.n[(size_t) i + (size_t) g * (size_t) s.S];
+        pw[i] = power_of(es[j], n, G, alpha, two);
+      }
+      table_add(&tab, j, &s, pw, NULL, 0, conf);
+    }
   }
-  if (m > 1) {
-    mi_node *metric = mi_node_new(mi_result_pool(), MI_T_STRING, (size_t) rows);
-    for (int r = 0; r < rows; r++) metric->v.s[r] = mi_pool_string(mi_result_pool(), in.x.metrics[r / s.S]);
-    mi_df_add(out, "metric", metric);
+  else {
+    n_draws = read_draws(&f);
+    int     N = in.x.n, *code = (int *) mi_alloc((size_t) N + 1, sizeof(int)), *ng = (int *) mi_alloc((size_t) G + 1, sizeof(int)), *size = (int *) mi_alloc((size_t) G + 1, sizeof(int));
+    double *v = (double *) mi_alloc((size_t) N + 1, sizeof(double));
+    for (int j = 0; j < m; j++) {
+      const double *y = in.x.x + (size_t) j * (size_t) N;
+      int           k = 0, small = INT_MAX;
+      memset(ng, 0, (size_t) G * sizeof(int));
+      for (int i = 0; i < N; i++) if (mi_isfinite(y[i])) { ng[code[k] = in.g.code[i]]++; v[k++] = y[i]; }
+      for (int g = 0; g < G; g++) {
+        if (!ng[g]) mi_input_error(NULL, NULL, "Group \"%s\" has no values for metric %s.", lev[g], in.x.metrics[j]);
+        if (ng[g] < small) small = ng[g];
+      }
+      sizes_t s = read_sizes(&f, sizes, lev, G, ng, small - 1, 0, "to one less than the smallest group", !j);
+      if (!j) tab = table_new((size_t) m * (mi_is_auto(sizes) ? 10 : (size_t) s.S), G, s.equal);
+      double *hits = (double *) mi_alloc((size_t) s.S + 1, sizeof(double));
+      for (int i = 0; i < s.S; i++) {
+        for (int g = 0; g < G; g++) size[g] = (int) s.n[(size_t) i + (size_t) g * (size_t) s.S];
+        hits[i] = count_hits(v, code, k, G, size, i, n_draws, ttest ? TTEST : wilcoxon ? WILCOXON : lm ? LM : KRUSKAL, alpha, f.seed, f.cpus);
+      }
+      table_add(&tab, j, &s, NULL, hits, n_draws, conf);
+    }
   }
-  for (int g = 0; g < (s.equal ? 1 : G); g++) {
-    mi_node *size = mi_node_new(mi_result_pool(), MI_T_INTEGER, (size_t) rows);
-    for (int r = 0; r < rows; r++) size->v.i[r] = (int) s.n[(size_t) (r % s.S) + (size_t) g * (size_t) s.S];
-    // (Two groups of one name are two columns.)
-    mi_df_add(out, s.equal ? "size" : mi_text("n_%d", g), size);
-    names = mi_node_attr(out, "names");
-    if (!s.equal) names->v.s[names->n - 1] = mi_pool_string(mi_result_pool(), mi_text("\r%d", g));
-  }
-  names = mi_node_attr(out, "names");
-  size_t first = names->n - (s.equal ? 0 : (size_t) G);
-  mi_df_add(out, "n_total", total);
-  mi_df_add(out, "power",   power);
-  mi_df_add(out, "lower",   none[0]);
-  mi_df_add(out, "upper",   none[1]);
-  names = mi_node_attr(out, "names");
-  for (int g = 0; g < G && !s.equal; g++) names->v.s[first + (size_t) g] = mi_pool_string(mi_result_pool(), mi_text("n_%s", lev[g] ? lev[g] : "NA"));
+  mi_node *out = table_frame(&tab, m > 1 ? in.x.metrics : NULL, lev);
 
   // power_result()
   mi_node *sizes_of = mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) n_es), *needed = mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) n_es);
@@ -350,9 +526,9 @@ static mi_node *run_power (const mi_node *args) {
   }
   mi_set(out, "method",        mi_string(f.fn));
   mi_set(out, "test",          mi_string(id));
-  mi_set(out, "analytic",      given(flag) ? mi_result_node(flag) : mi_flag(1));
+  mi_set(out, "analytic",      given(flag) ? mi_result_node(flag) : mi_flag(analytic));
   mi_set(out, "alpha",         mi_dbl(alpha));
-  mi_set(out, "n_draws",       mi_int(MI_NA_INT));
+  mi_set(out, "n_draws",       mi_int(n_draws));
   mi_set(out, "conf_level",    mi_dbl(conf));
   mi_set(out, "effect_size",   sizes_of);
   mi_set(out, "effect_type",   mi_string(two ? "cohen_d" : "cohen_f"));
@@ -360,13 +536,99 @@ static mi_node *run_power (const mi_node *args) {
     mi_set(out, "power_target",  mi_dbl(target));
     mi_set(out, "size_required", needed);
   }
-  static const char *const KIND[] = { "power", NULL }, *const BASE[] = { "data.frame", NULL };
-  mi_stamp_t stamp = { KIND, BASE, ttest ? "Power of Student's t-test" : "Power of One-Way ANOVA", NULL, NULL, NULL };
-  mi_stamp(&f, out, &stamp);
+  const char *name = analytic && ttest ? "Student's t-test" : analytic ? "One-Way ANOVA" : NULL;
+  for (int k = 0; MI_METHODS[k].id && !name; k++) if (strcmp(MI_METHODS[k].id, id) == 0) name = MI_METHODS[k].name;
+  power_end(&f, out, mi_text("Power of %s", name));
+  return out;
+}
+
+
+//======================================================
+// permanova_power()
+//======================================================
+static const mi_arg_t ARGS_PERMANOVA_POWER[] = {
+  MI_ARG("dm"), MI_ARG("groups"), MI_ARG_NULL("data"), MI_ARG_STR("sizes", "auto"), MI_ARG_INT("n_draws", 500), MI_ARG_DBL("alpha", 0.05),
+  MI_ARG_INT("permutations", 999), MI_ARG_LGL("replace", 0), MI_ARG_DBL("conf_level", 0.95), MI_ARG_INT("seed", 0), MI_ARG_NULL("split"), MI_ARG_CPUS, MI_ARGS_END };
+
+static mi_node *run_permanova_power (const mi_node *args) {
+
+  static const char *const DM[] = { "dm", NULL }, *const VARS[] = { "groups", NULL };
+  mi_frame_t f;
+  double     perms;
+  mi_frame_begin(&f, "permanova_power", args);
+  if (mi_split_given(&f)) return mi_split_run(&f);
+  mi_check_arg(&f, "seed");
+  mi_check_arg(&f, "cpus");
+  int            n_draws = read_draws(&f), replace, least = INT_MAX;
+  double         alpha = level(&f, "alpha"), conf = level(&f, "conf_level");
+  const mi_node *flag  = mi_frame_value(&f, "replace"), *pm = mi_frame_value(&f, "permutations"), *dim = mi_node_attr(pm, "dim");
+  if (flag->type != MI_T_LOGICAL || flag->n != 1 || flag->v.i[0] == MI_NA_INT) mi_input_error("replace", NULL, "`replace` must be TRUE or FALSE.");
+  replace = flag->v.i[0];
+  if ((dim && dim->n == 2) || !mi_one_number(pm, &perms) || !(perms >= 1 && perms <= 1e8) || floor(perms) != perms)
+    mi_input_error("permutations", NULL, "`permutations` must be a whole number from 1 to 1e8.");
+  if (1 / (perms + 1) >= alpha)
+    mi_input_error("permutations", NULL, "With %.0f permutations, no p-value can be below `alpha` = %s: use at least %s permutations.", perms, mi_as_character(alpha), mi_as_character(ceil(1 / alpha)));
+
+  dt_dist_t     d;
+  mi_variable_t v;
+  mi_factor_t   g;
+  mi_na_rule(&f, DM, VARS, 0);
+  dt_dm(&f, 3, &d);
+  mi_test_groups(&f, d.labels, d.n, "`dm`", &v);
+  if (!mi_node_inherits(v.values, "factor") && v.values->type != MI_T_STRING && v.values->type != MI_T_LOGICAL)
+    mi_input_error("groups", NULL, "`groups` must be categorical: a factor, character, or logical vector.");
+  mi_factor_read(v.values, "groups", &g);
+  int n = d.n, G = g.n_levels, *ng = (int *) mi_alloc((size_t) G + 1, sizeof(int));
+  if (G < 2) mi_input_error("groups", NULL, "`groups` must have at least two different values.");
+  memset(ng, 0, (size_t) G * sizeof(int));
+  for (int i = 0; i < n; i++) ng[g.code[i]]++;
+  for (int k = 0; k < G; k++) if (ng[k] < least) least = ng[k];
+  sizes_t s = read_sizes(&f, mi_frame_value(&f, "sizes"), g.levels, G, ng, replace ? 2.0 * least : least - 1, replace,
+                         replace ? "to twice the smallest group" : "to one less than the smallest group", 1);
+
+  // The pilot's effect size, from permanova()'s kernel.
+  double        ssa, sst;
+  dt_perm_t     none = { 0, NULL };
+  perm_source_t ps   = dt_source(&none, n, NULL, 0);
+  permanova_ss(n, d.dm, g.code, NULL, 0, NULL, NULL, 0, &ps, 0, f.cpus, &ssa, &sst);
+  double ssw = sst - ssa, df1 = G - 1, df2 = n - G;
+  if (!(sst > 0)) mi_input_error(NULL, NULL, "All distances in `dm` are 0, so there is nothing to test.");
+
+  // The studies.
+  size_t  S = (size_t) s.S, B = (size_t) n_draws;
+  int    *sizes = (int *) mi_alloc(S * (size_t) G + 1, sizeof(int));
+  double *res[4], *hits = (double *) mi_alloc(S + 1, sizeof(double)), *mean = (double *) mi_alloc(S + 1, sizeof(double));
+  for (int k = 0; k < 4; k++) res[k] = (double *) mi_alloc(S * B + 1, sizeof(double));
+  for (size_t i = 0; i < S * (size_t) G; i++) sizes[i] = (int) s.n[i];
+  permanova_power(n, d.dm, g.code, G, s.S, sizes, n_draws, (int) perms, f.seed, replace, f.cpus, res[0], res[1], res[2], res[3]);
+  for (size_t i = 0; i < S; i++) {
+    hits[i] = 0;
+    for (size_t b = 0; b < B; b++) hits[i] += res[0][i * B + b] < alpha;
+  }
+  table_t t = table_new(S, G, s.equal);
+  table_add(&t, 0, &s, NULL, hits, n_draws, conf);
+  mi_node *out = table_frame(&t, NULL, g.levels);
+  static const char *const STATS[] = { "statistic", "r_squared", "omega_squared" };
+  for (int k = 0; k < 3; k++) {
+    mi_col_sums(res[k + 1], B, S, 1, 1, mean);
+    for (size_t i = 0; i < S; i++) if (mi_isnan(mean[i])) mean[i] = MI_NA_REAL;
+    mi_df_add(out, STATS[k], dt_nums(mean, S));
+  }
+  mi_set(out, "method",        mi_string(f.fn));
+  mi_set(out, "alpha",         mi_dbl(alpha));
+  mi_set(out, "n_draws",       mi_int(n_draws));
+  mi_set(out, "permutations",  mi_int((int) perms));
+  mi_set(out, "replace",       mi_result_node(flag));
+  mi_set(out, "conf_level",    mi_dbl(conf));
+  mi_set(out, "statistic",     mi_dbl(df2 > 0 ? (ssa / df1) / (ssw / df2) : MI_NA_REAL));
+  mi_set(out, "r_squared",     mi_dbl(ssa / sst));
+  mi_set(out, "omega_squared", mi_dbl(df2 > 0 ? (ssa - df1 * ssw / df2) / (sst + ssw / df2) : MI_NA_REAL));
+  power_end(&f, out, mi_title_of("PERMANOVA Power", d.title));
   return out;
 }
 
 const mi_fn_t FNS_POWER[] = {
+  { "permanova_power", run_permanova_power, ARGS_PERMANOVA_POWER },
   { "alpha_power", run_power, ARGS_POWER },
   { NULL, NULL, NULL }
 };

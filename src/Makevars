@@ -206,6 +206,7 @@ OBJECTS = \
   core/call_curves.o \
   core/call_da_tests.o \
   core/call_deseq2.o \
+  core/call_dirmult.o \
   core/call_dist_tests.o \
   core/call_ecology.o \
   core/call_edger.o \
@@ -226,10 +227,12 @@ OBJECTS = \
   core/call_ord_pairs.o \
   core/call_phylo.o \
   core/call_power.o \
+  core/call_rademu.o \
   core/call_tables.o \
   core/call_text.o \
   core/call_trees.o \
   core/call_varpart.o \
+  core/call_wrappers.o \
   core/capda.o \
   core/cca.o \
   core/clust.o \

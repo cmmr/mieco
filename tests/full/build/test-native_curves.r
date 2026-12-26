@@ -6,7 +6,7 @@
 
 curves <- c('species_accumulation', 'species_pool', 'species_pool_accumulation')
 hills  <- c('hill_extrapolation', 'hill_standardize')
-expect_true(all(c(curves, hills, 'rarefaction_curve', 'alpha_div_rarefied') %in% native_functions()))
+expect_true(all(c(curves, hills, 'rarefaction_curve', 'alpha_div_rarefied', 'beta_div_rarefied') %in% native_functions()))
 
 source('../native_eco.r', local = TRUE)
 agree <- eco_agree
@@ -110,3 +110,20 @@ agree(rare[1], each('split', splits), counts = X, data = meta, metric = c('obser
 agree(rare[1], each('split', splits), counts = replace(X, row(X) > 7L, 0L), data = meta, times = 2L, n_depths = 4L)
 agree(rare[1], list(own = list(split = 'half')), counts = mox, times = 2L, n_depths = 4L)
 agree(rare[2], list(low = list(depth = 1), all = list(depth = 20L), most = list(depth = 58), over = list(depth = 1e6), two = list(depth = c(5, 6)), max = list(seed = 2147483647)), counts = X, metric = 'shannon', times = 3L, sd = TRUE)
+
+# Distances: the metrics of beta diversity, and the draws' medians and medoids.
+betas <- METRICS$id[METRICS$div == 'beta' & !is.na(METRICS$div)]
+beta  <- 'beta_div_rarefied'
+agree(beta, each('counts', tables), metric = 'bray', times = 3L)
+agree(beta, each('counts', turned), metric = 'jaccard', times = 3L, margin = 2L)
+agree(beta, each('counts', c(tables[c('int', 'twice', 'moxi', 'dgC', 'slam')], list(carried = structure(X, tree = tree)))), metric = 'unweighted_unifrac', times = 2L)
+agree(beta, each('metric', c(stats::setNames(nm = betas), list(none = NULL, two = c('bray', 'jaccard'), na = NA_character_, number = 1, text = 'zzz', name = 'Bray-Curtis', b = 'b', blank = ''))), counts = X, tree = tree, times = 3L, sd = TRUE)
+# (Of a formula, and of numbers past the integers, as `pairs`, R warns too.)
+for (a in setdiff(names(formals(beta)), c('counts', 'metric', 'tree')))
+  for (av in c('mean', 'medoid')) agree(beta, each(a, c(if (a == 'pairs') bad[setdiff(names(bad), c('formula', 'big'))] else bad, list(pair = c(1, 3), log = 'clr', linkage = 'average'))), counts = X, metric = 'generalized_unifrac', tree = tree, times = 3L, average = av, info = paste(a, av))
+wants <- list(all = NULL, some = list(pairs = c(1, 5, 3)), one = list(pairs = 2), chosen = list(pairs = function (i, j) j - i < 3), wards = list(clust = 'ward.D2'), pcoa = list(clust = 'pcoa'), none = list(clust = 'none'), named = list(clust = c(a = 'none')), no = list(clust = FALSE),
+  once = list(times = 1L), many = list(times = 7), last = list(seed = 2147483647), low = list(depth = 1), deep = list(depth = 58), over = list(depth = 1e6), both = list(pairs = 1:3, clust = 'average'), log = list(norm = 'clr'), logs = list(norm = 'log', pseudocount = 2), small = list(counts = X[1:2, ], depth = 5))
+for (av in c('mean', 'median', 'medoid', 'med', 'Mea', 'm', 'x')) for (sd in c(TRUE, FALSE)) for (m in c('bray', 'euclidean', 'minkowski', 'weighted_unifrac'))
+  agree(beta, wants, counts = X, metric = m, tree = tree, average = av, sd = sd, times = 4L, info = paste(av, sd, m))
+agree(beta, wants, counts = unname(X), metric = 'bray', average = 'median', sd = TRUE, times = 4L)
+agree(beta, list(text = list(power = '2'), alpha = list(metric = 'generalized_unifrac', alpha = '0.3')), counts = X, metric = 'minkowski', tree = tree, times = 2L)

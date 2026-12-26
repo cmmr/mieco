@@ -5,13 +5,14 @@
 // from mieco's own R code (MIT, the owner's): species_accumulation(),
 // species_pool() and species_pool_accumulation(), R/species_accumulation.r;
 // hill_extrapolation() and hill_standardize(), R/hill_extrapolation.r;
-// rarefaction_curve(), R/rarefaction_curve.r; and alpha_div_rarefied(),
-// R/rarefied.r. The numbers
+// rarefaction_curve(), R/rarefaction_curve.r; and alpha_div_rarefied()
+// and beta_div_rarefied(), R/rarefied.r. The numbers
 // are those files' of src/core/, with the notices of what they follow.
 
 #include "eco.h"
 #include "call.h"
 #include "call_tables.h"
+#include "clust.h"
 #include "dist.h"
 #include "dist_tests.h"
 #include "hill_extrapolation.h"
@@ -753,8 +754,9 @@ static mi_node *run_standardize (const mi_node *args) {
 //======================================================
 
 // The metrics `id` of a table drawn to `depth` with `seed`, or of the samples
-// `keep` of the frame's as they are: metric k's values into out[k].
-typedef struct { mi_frame_t *f; const char *const *id; int n_id, depth; double seed; const char *keep; double **out; } draw_t;
+// `keep` of the frame's as they are: metric k's values into out[k]. Of distances
+// (`beta`), those of the `pairs` (or NULL: all); the first of them is kept, `first`.
+typedef struct { mi_frame_t *f; const char *const *id; int n_id, depth; double seed; const char *keep; double **out; int beta; const mi_node *pairs; const mi_node **first; } draw_t;
 
 static void run_draw (void *arg) {
   draw_t     *d = (draw_t *) arg;
@@ -778,13 +780,15 @@ static void run_draw (void *arg) {
     for (int j = 0; j < n; j++) {
       const char    *nm = a[j].name;
       const mi_node *v  = strcmp(nm, "counts") == 0 ? table : strcmp(nm, "margin") == 0 ? mi_node_integer(NULL, f->margin) : strcmp(nm, "cpus") == 0 ? mi_node_integer(NULL, f->cpus)
-                        : strcmp(nm, "tree") == 0 ? (f->tree_node ? f->tree_node : mi_node_null(NULL)) : mi_frame_value(f, nm);
+                        : strcmp(nm, "tree") == 0 ? (f->tree_node ? f->tree_node : mi_node_null(NULL))
+                        : d->beta && strcmp(nm, "clust") == 0 ? NULL : d->beta && strcmp(nm, "pairs") == 0 ? d->pairs : mi_frame_value(f, nm);
       if (v) mi_node_set(NULL, args, (size_t) m++, nm, (mi_node *) v);
     }
     args->n = (size_t) m;
     ((mi_node *) mi_node_attr(args, "names"))->n = (size_t) m;
     res = mi_call(d->id[k], args, NULL);
     memcpy(d->out[k], mi_doubles(res), res->n * sizeof(double));
+    if (d->first && !*d->first) *d->first = res;
   }
 }
 
@@ -795,10 +799,19 @@ static void draw (draw_t *d, store_t *store) {
   mi_outcome_t o;
   void        *mark = mi_mark();
   mi_pool     *pool = mi_result_pool_swap(NULL);
-  int          status = mi_try(run_draw, d, &o), stays = 0;
+  int          stays = d->first && !*d->first, status = mi_try(run_draw, d, &o);
   mi_result_pool_swap(pool);
   for (mi_said_t *w = o.said; w; w = w->next) {
-    if (w->is_message) { mi_message(&w->message); continue; }
+    if (w->is_message) {   // (What "auto" chose for the first draw.)
+      const char *of = w->message.arg;
+      if (!of || !w->message.value) mi_message(&w->message); // # nocov: "auto" says more
+      else if (!d->f->said || strcmp(d->f->said, of) != 0) {
+        d->f->said = of;
+        mi_say_chosen(d->f, of, w->message.text, (mi_node *) w->message.value);
+        stays = 1;
+      }
+      continue;
+    }
     int k = 0;
     while (k < store->n && strcmp(store->text[k], w->warning.text) != 0) k++;
     if (k == store->n && store->n < store->room) { store->text[store->n++] = w->warning.text; stays = 1; }
@@ -812,19 +825,21 @@ static void store_warn (const store_t *s) { for (int k = 0; k < s->n; k++) dt_wa
 
 static double seed_of (const mi_frame_t *f, int t) { return fmod(f->seed + 2147483647.0 + t, 4294967296.0) - 2147483648.0; }   // rarefied_seeds()
 
-// rarefied_times(), rarefied_average() ("mean" 0, "median" 1), and the metrics'
-// own arguments.
+// rarefied_times(), rarefied_average() (of its words, which), and the metrics' own
+// arguments.
+enum { MEAN, MEDIAN, MEDOID };
 static int times_arg (const mi_frame_t *f) { return (int) mi_num_arg(f, "times", 1, 1, INT_MAX, "a whole number of at least 1"); }
-static int average_arg (const mi_frame_t *f) {
+static int average_arg (const mi_frame_t *f, int beta) {
+  static const char *const WORDS[] = { "mean", "median", "medoid" };
   const mi_node *x = mi_frame_value(f, "average");
-  const char    *s = x->type == MI_T_STRING && x->n == 1 ? x->v.s[0] : NULL;
-  if (!s || !*s) mi_input_error("average", NULL, "`average` must be one of \"mean\", \"median\".");
-  size_t n    = strlen(s);
-  int    mean = n <= 4 && mi_same_text(s, mi_text("%.*s", (int) n, "mean")), median = n <= 6 && mi_same_text(s, mi_text("%.*s", (int) n, "median"));
-  if (mean + median == 1) return median;
-  if (n >= 4 && n <= 6 && mi_same_text(s, mi_text("%.*s", (int) n, "medoid")))
+  const char    *s = x->type == MI_T_STRING && x->n == 1 ? x->v.s[0] : NULL, *all = beta ? "\"mean\", \"median\", \"medoid\"" : "\"mean\", \"median\"";
+  if (!s || !*s) mi_input_error("average", NULL, "`average` must be one of %s.", all);
+  int hits = 0, hit = 0;
+  for (int k = 0; k < 2 + beta; k++) if (mi_starts(s, WORDS[k])) { hits++; hit = k; }
+  if (hits == 1) return hit;
+  if (!beta && strlen(s) >= 4 && mi_starts(s, "medoid"))
     mi_input_error("average", NULL, "`average = \"medoid\"` is only for beta diversity; use \"mean\" or \"median\" for alpha diversity.");
-  mi_input_error("average", NULL, "`average = \"%s\"` must be one of \"mean\", \"median\"%s.", s, mean ? " (it matches several)" : "");
+  mi_input_error("average", NULL, "`average = \"%s\"` must be one of %s%s.", s, all, hits ? " (it matches several)" : "");
 }
 static void metric_args (mi_frame_t *f) {
   static const char *const OWN[] = { "cutoff", "digits", "q", "bias_corrected", "theta" };
@@ -873,7 +888,7 @@ static mi_node *run_curve (const mi_node *args) {
   }
   if (*none) mi_input_error("analytic", NULL, "`analytic = TRUE` needs a closed form, which only \"observed\" has; not %s. "
                                               "Use `analytic = NULL` to resample the other metrics.", none);
-  int median = average_arg(&f);
+  int median = average_arg(&f, 0);
   metric_args(&f);
 
   // The depths (rc_grid()), and each sample's.
@@ -929,11 +944,11 @@ static mi_node *run_curve (const mi_node *args) {
     for (int k = 0; k < m; k++) { got[k] = dbls((size_t) n); base[k] = dbls((size_t) n); }
     for (int i = 0; i < n; i++) some |= alone[i];
     // (rarefy() returns a sample at its own total as it is.)
-    if (some) { draw_t w = { &f, mine, m, 0, 0, alone, base }; draw(&w, &store); }
+    if (some) { draw_t w = { &f, mine, m, 0, 0, alone, base, 0, NULL, NULL }; draw(&w, &store); }
     for (int t = 1; t <= times; t++) for (int j = 0; j < G_used + some; j++) {
       int n_rows = 0;
       for (int i = 0; i < n; i++) if (j == G_used ? alone[i] : totals[i] >= grid[j]) rows[n_rows++] = j == G_used ? pos[i + 1] - 1 : pos[i] + j;
-      if (j < G_used) { draw_t w = { &f, mine, m, (int) grid[j], seed_of(&f, t), NULL, got }; draw(&w, &store); }
+      if (j < G_used) { draw_t w = { &f, mine, m, (int) grid[j], seed_of(&f, t), NULL, got, 0, NULL, NULL }; draw(&w, &store); }
       for (int k = 0; k < m; k++) for (int r = 0; r < n_rows; r++) {
         size_t c = (size_t) k * RR + (size_t) rows[r];
         double a = (j == G_used ? base : got)[k][r], delta = a - mean[c];
@@ -985,52 +1000,69 @@ static mi_node *run_curve (const mi_node *args) {
 }
 
 
+// rarefied_setup(): the metric, and the samples that are kept (m of them, `kept`),
+// those with `depth` observations or more.
+typedef struct { const char *id; int times, depth, average, sd, m, few, *kept, *at; mi_dims_t d; } setup_t;
+
+static void rarefied_setup (mi_frame_t *f, int beta, setup_t *s) {
+  s->id    = mi_match_metric(mi_frame_value(f, "metric") ? mi_frame_value(f, "metric") : mi_node_null(NULL), beta ? "beta" : "alpha");
+  read_whole(f);
+  s->times = times_arg(f);
+  const mi_node *x = mi_frame_value(f, "depth");
+  if (!mi_is_auto(x)) {
+    if (mi_is_numeric(x) && x->n > 1)
+      mi_input_error("depth", NULL, "`depth` must be a single whole number: one depth for every sample. To rarefy each sample to a depth of its own, use rarefy().");
+    s->depth = whole_arg(f, "depth", 1, "NULL or a single whole number of at least 1");
+  }
+  s->average = average_arg(f, beta);
+  s->sd      = mi_flag_arg(f, "sd");
+  double *sums = mi_sample_sums(f);
+  mi_dims_read(f, &s->d);
+  int n = s->d.n;
+  s->at   = ints((size_t) n);
+  s->kept = ints((size_t) n);
+  s->m    = s->few = 0;
+  if (mi_is_auto(x)) s->depth = mi_auto_depth(f, sums, n);
+  for (int i = 0; i < n; i++) if (sums[i] >= s->depth) s->kept[s->m++] = i; else s->at[s->few++] = i;
+  if (s->m < 1 + beta)
+    mi_input_error("depth", NULL, "Only %d of the %d samples %s at least %d observations; at least %s needed.", s->m, n, s->m == 1 ? "has" : "have", s->depth, beta ? "two are" : "one is");
+  if (s->few)
+    mi_warning("%d of the %d samples %s fewer than %d observations and %s dropped.", s->few, n, s->few == 1 ? "has" : "have", s->depth, s->few == 1 ? "was" : "were");
+}
+
+static void set_dropped (mi_node *out, const setup_t *s) {
+  mi_set(out, "depth",   mi_int(s->depth));
+  for (int i = 0; i < s->few && !s->d.samples; i++) s->at[i]++;
+  mi_set(out, "dropped", s->d.samples ? mi_take(s->d.samples, s->at, s->few) : mi_ints(s->at, s->few));
+}
+
 static mi_node *run_alpha_rarefied (const mi_node *args) {
 
   static const char *const KIND[] = { "alpha", NULL };
   mi_frame_t f;
-  mi_dims_t  d;
-  int        few = 0, m = 0, depth = 0;
+  setup_t    s;
   mi_frame_begin(&f, "alpha_div_rarefied", args);
-  const char *id = mi_match_metric(mi_frame_value(&f, "metric") ? mi_frame_value(&f, "metric") : mi_node_null(NULL), "alpha");
-  read_whole(&f);
-
-  // rarefied_setup()
-  int            times = times_arg(&f);
-  const mi_node *x = mi_frame_value(&f, "depth");
-  if (!mi_is_auto(x)) {
-    if (mi_is_numeric(x) && x->n > 1)
-      mi_input_error("depth", NULL, "`depth` must be a single whole number: one depth for every sample. To rarefy each sample to a depth of its own, use rarefy().");
-    depth = whole_arg(&f, "depth", 1, "NULL or a single whole number of at least 1");
-  }
-  int     median = average_arg(&f), with_sd = mi_flag_arg(&f, "sd");
-  double *sums = mi_sample_sums(&f);
-  mi_dims_read(&f, &d);
-  int n = d.n, *at = ints((size_t) n), *kept = ints((size_t) n);
-  if (mi_is_auto(x)) depth = mi_auto_depth(&f, sums, n);
-  for (int i = 0; i < n; i++) if (sums[i] >= depth) kept[m++] = i; else at[few++] = i;
-  if (!m) mi_input_error("depth", NULL, "Only %d of the %d samples have at least %d observations; at least one is needed.", m, n, depth);
-  if (few) mi_warning("%d of the %d samples %s fewer than %d observations and %s dropped.", few, n, few == 1 ? "has" : "have", depth, few == 1 ? "was" : "were");
+  rarefied_setup(&f, 0, &s);
   metric_args(&f);
+  const char *id = s.id;
+  int         m = s.m, times = s.times;
 
   size_t   M = (size_t) m;
   double  *all = dbls(M * (size_t) times), *v = dbls(M), *acc = dbls(M), *own = dbls((size_t) times), *got[1];
   store_t  store = store_new();
   for (int t = 1; t <= times; t++) {
     got[0] = all + M * (size_t) (t - 1);
-    draw_t w = { &f, &id, 1, depth, seed_of(&f, t), NULL, got };
+    draw_t w = { &f, &id, 1, s.depth, seed_of(&f, t), NULL, got, 0, NULL, NULL };
     draw(&w, &store);
     for (size_t i = 0; i < M; i++) acc[i] = t == 1 ? got[0][i] : acc[i] + got[0][i];
   }
-  if (median) row_medians(all, m, times, f.cpus, v);
+  if (s.average == MEDIAN) row_medians(all, m, times, f.cpus, v);
   else for (size_t i = 0; i < M; i++) v[i] = acc[i] / times;
 
-  const mi_node *names = d.samples ? mi_take(d.samples, kept, m) : NULL;
+  const mi_node *names = s.d.samples ? mi_take(s.d.samples, s.kept, m) : NULL;
   mi_node       *out = mi_numbers(v, m, names);
-  mi_set(out, "depth",   mi_int(depth));
-  for (int i = 0; i < few && !d.samples; i++) at[i]++;
-  mi_set(out, "dropped", d.samples ? mi_take(d.samples, at, few) : mi_ints(at, few));
-  if (with_sd) {
+  set_dropped(out, &s);
+  if (s.sd) {
     for (size_t i = 0; i < M; i++) { for (int t = 0; t < times; t++) own[t] = all[i + M * (size_t) t]; v[i] = mi_sd(own, (size_t) times, 0); }
     mi_set(out, "sd", mi_numbers(v, m, names));
   }
@@ -1042,6 +1074,120 @@ static mi_node *run_alpha_rarefied (const mi_node *args) {
   else if (strcmp(id, "bwpd") == 0 && off > 1.490116119384765625e-8) order = mi_text("theta = %s, ", mi_format(f.theta));
   mi_set(out, "method", mi_string(id));
   mi_new_mieco(&f, out, KIND, mi_text("%s (%srarefied %d\xC3\x97)", mi_metric_name(id), order, times), NULL, NOTHING);
+  return out;
+}
+
+
+// beta_div_rarefied() (rarefied_beta_fit())
+static mi_node *run_beta_rarefied (const mi_node *args) {
+
+  static const char *const KIND[] = { "dist", NULL }, *const BASE[] = { "dist", NULL };
+  mi_frame_t f;
+  setup_t    s;
+  mi_frame_begin(&f, "beta_div_rarefied", args);
+  mi_check_arg(&f, "clust");
+  rarefied_setup(&f, 1, &s);
+  int     times = s.times, medoid = 0;
+  size_t  N = (size_t) s.m * (size_t) (s.m - 1) / 2, T = (size_t) times;
+
+  // `pairs` counts among the samples kept.
+  const mi_node *pairs = mi_frame_value(&f, "pairs");
+  if (pairs->type != MI_T_NULL) {
+    mi_frame_t g = f;
+    mi_table_read(mi_matrix(NULL, s.m, 1, NULL, NULL), &g.counts);
+    g.margin = 1;
+    mi_check_arg(&g, "pairs");
+    pairs = mi_ints(g.pairs, g.n_pairs);
+  }
+
+  double        *v = dbls(N), *val = dbls(N), *sd = dbls(N), *got[1] = { v };
+  const mi_node *first = NULL;
+  store_t        store = store_new();
+#define DRAW(t, of) do { draw_t w = { &f, &s.id, 1, s.depth, seed_of(&f, t), NULL, got, 1, of, &first }; draw(&w, &store); } while (0)
+  if (s.average == MEAN) {   // A running sum, and Welford's mean and squares.
+    double *mean = dbls(N);
+    for (int t = 1; t <= times; t++) {
+      DRAW(t, pairs);
+      for (size_t i = 0; i < N; i++) {
+        if (t == 1) { val[i] = mean[i] = v[i]; sd[i] = 0; continue; }
+        val[i] += v[i];
+        double delta = v[i] - mean[i];
+        mean[i] += delta / t;
+        sd[i]   += delta * (v[i] - mean[i]);
+      }
+    }
+    for (size_t i = 0; i < N; i++) { val[i] /= times; sd[i] = times > 1 ? sqrt(sd[i] / (times - 1)) : MI_NA_REAL; }
+  }
+  else {
+    // Every draw's value of a pair at once, in blocks of pairs, whose draws are
+    // made again for each.
+    size_t  n = N, size = (size_t) (256.0 * 1048576 / 8 / times);
+    int    *todo = ints(N);
+    char   *in   = (char *) mi_alloc(N + 1, 1);
+    if (size < 1) size = 1; // # nocov
+    memset(in, pairs->type == MI_T_NULL, N);
+    for (size_t k = 0; pairs->type != MI_T_NULL && k < pairs->n; k++) in[pairs->v.i[k] - 1] = 1;
+    n = 0;
+    for (size_t i = 0; i < N; i++) { if (in[i]) todo[n++] = (int) i + 1; val[i] = sd[i] = MI_NA_REAL; }
+    double *M = dbls((n < size ? n : size) * T), *ssq = dbls(T * T), *mu = dbls(size < n ? size : n);
+    memset(ssq, 0, T * T * sizeof(double));
+    for (size_t from = 0; from == 0 || from < n; from += size) {
+      size_t   b = n - from < size ? n - from : size;
+      mi_node *blk = mi_ints(todo + from, (int) b);
+      for (int t = 1; t <= times; t++) {
+        DRAW(t, blk);
+        for (size_t i = 0; i < b; i++) M[i + (size_t) (t - 1) * b] = v[todo[from + i] - 1];
+      }
+      if (s.average == MEDIAN) {
+        row_medians(M, (int) b, times, f.cpus, mu);
+        for (size_t i = 0; i < b; i++) val[todo[from + i] - 1] = mu[i];
+      }
+      else medoid_accum(M, (int) b, times, f.cpus, ssq);
+      if (!s.sd || times < 2) continue;
+      mi_row_sums(M, b, T, 1, 0, mu);
+      for (size_t i = 0; i < b; i++) {
+        double s2 = 0;
+        for (size_t t = 0; t < T; t++) { double e = M[i + t * b] - mu[i]; s2 += e * e; }
+        sd[todo[from + i] - 1] = sqrt(s2 / (times - 1));
+      }
+    }
+    if (s.average == MEDOID) {   // The draw nearest to the others, whole.
+      double *far = dbls(T);
+      for (size_t i = 0; i < T * T; i++) ssq[i] = sqrt(ssq[i]);
+      mi_row_sums(ssq, T, T, 0, 0, far);
+      for (int t = 0; t < times; t++) if (!mi_isnan(far[t]) && (!medoid || far[t] < far[medoid - 1])) medoid = t + 1;
+      DRAW(medoid, pairs);
+      memcpy(val, v, N * sizeof(double));
+    }
+  }
+#undef DRAW
+
+  // The first draw's labels and attributes, with the new values.
+  mi_node    *out   = mi_node_copy(mi_result_pool(), first), *dev;
+  const char *title = mi_text("%s (rarefied %d\xC3\x97)", mi_metric_name(s.id), times);
+  memcpy(out->v.d, val, N * sizeof(double));
+  dev = mi_node_copy(mi_result_pool(), out);
+  mi_dist_clust(&f, out);
+  mi_node *clust = mi_node_get(mi_node_attr(out, ".mieco"), "clust"), *ord = mi_node_attr(out, "order");
+  mi_node_set_attr(mi_result_pool(), out, ".mieco", NULL);
+  set_dropped(out, &s);
+  if (s.sd) {
+    memcpy(dev->v.d, sd, N * sizeof(double));
+    mi_node_set_attr(mi_result_pool(), dev, "method", NULL);
+    mi_node_set_attr(mi_result_pool(), dev, ".mieco", NULL);
+    if (ord) {
+      clust_reorder(dev->v.d, s.m, ord->v.i);
+      mi_set(dev, "Labels", mi_node_attr(out, "Labels"));
+      mi_set(dev, "order",  ord);
+    }
+    mi_new_mieco(&f, dev, KIND, mi_title_of("SD", title), NULL, BASE);
+    if (clust) mi_set_mieco(dev, "clust", clust);
+    mi_set(out, "sd", dev);
+  }
+  if (medoid) mi_set(out, "medoid", mi_int(medoid));
+  mi_new_mieco(&f, out, KIND, title, NULL, BASE);
+  if (clust) mi_set_mieco(out, "clust", clust);
+  store_warn(&store);
   return out;
 }
 
@@ -1072,6 +1218,10 @@ static const mi_arg_t ARGS_CURVE[] = {
   MI_ARG_NULL("analytic"), MI_ARG_STR("average", "mean"), MI_ARG_INT("cutoff", 10), MI_ARG_INT("digits", 3), MI_ARG_NULL("tree"), MI_ARG_DBL("q", 2),
   MI_ARG_LGL("bias_corrected", 1), MI_ARG_INT("margin", 1), MI_ARG_INT("seed", 0), MI_ARG_NULL("data"), MI_ARG_NULL("split"), MI_ARG_CPUS, MI_ARG_DBL("theta", 0.5),
   MI_ARGS_END };
+static const mi_arg_t ARGS_BETA_RAREFIED[] = {
+  MI_ARG("counts"), MI_ARG("metric"), MI_ARG_STR("depth", "auto"), MI_ARG_INT("times", 100), MI_ARG_STR("average", "mean"), MI_ARG_LGL("sd", 0), MI_ARG_INT("margin", 1),
+  MI_ARG_STR("norm", "none"), MI_ARG_STR("pseudocount", "auto"), MI_ARG_DBL("power", 1.5), MI_ARG_DBL("alpha", 0.5), MI_ARG_NULL("tree"), MI_ARG_NULL("pairs"),
+  MI_ARG_NULL("clust"), MI_ARG_INT("seed", 0), MI_ARG_CPUS, MI_ARGS_END };
 static const mi_arg_t ARGS_ALPHA_RAREFIED[] = {
   MI_ARG("counts"), MI_ARG("metric"), MI_ARG_STR("depth", "auto"), MI_ARG_INT("times", 100), MI_ARG_STR("average", "mean"), MI_ARG_LGL("sd", 0), MI_ARG_INT("cutoff", 10),
   MI_ARG_INT("digits", 3), MI_ARG_NULL("tree"), MI_ARG_INT("margin", 1), MI_ARG_DBL("q", 2), MI_ARG_LGL("bias_corrected", 1), MI_ARG_INT("seed", 0), MI_ARG_CPUS,
@@ -1085,5 +1235,6 @@ const mi_fn_t FNS_CURVES[] = {
   { "hill_standardize",          run_standardize,       ARGS_STANDARDIZE },
   { "rarefaction_curve",         run_curve,             ARGS_CURVE },
   { "alpha_div_rarefied",        run_alpha_rarefied,    ARGS_ALPHA_RAREFIED },
+  { "beta_div_rarefied", run_beta_rarefied, ARGS_BETA_RAREFIED },
   { NULL, NULL, NULL }
 };

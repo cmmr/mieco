@@ -371,6 +371,9 @@ extern const mi_split_fn_t MI_SPLIT_FNS[];
 // together: `div` is its name, "ALPHA_TESTS".
 extern const mi_registry_t MI_METHODS[];
 int         mi_is_method(const char *reg, const char *needle);   // (call_power.c)
+int         mi_exact_method(const char *reg, const char *id);   // ... by its id
+const char *mi_no_alpha_test(const char *needle);               // match_alpha_test()'s `other`
+const char *mi_match_method(const mi_node *x, const char *arg, const char *reg, const char *(*other)(const char *needle));
 const char *mi_match_test(const mi_node *x, const char *reg, const char *(*other)(const char *needle));
 
 const char *mi_words_of(const mi_words_t *table, const char *name);   // Or NULL.

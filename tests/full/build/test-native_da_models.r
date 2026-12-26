@@ -4,10 +4,11 @@
 # (plans/core_call.md, "Parity is the test"). native_differ() is in helper.r.
 
 fns <- c('deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'edger_exact', 'limma', 'limma_voom', 'metagenomeseq', 'metagenomeseq_zig', 'corncob',
-         'linda', 'maaslin2', 'maaslin3', 'fastancom', 'ancom', 'ancombc', 'ancombc2', 'lefse')
+         'linda', 'maaslin2', 'maaslin3', 'fastancom', 'ancom', 'ancombc', 'ancombc2', 'lefse', 'dirmult_ttest', 'dirmult_lm', 'rademu')
 expect_true(all(fns %in% native_functions()))
 
 takes  <- function (fn, a) {
+  if (startsWith(fn, 'dirmult') && !'n_draws' %in% names(a)) a$n_draws <- 5L   # (Hundreds by default.)
   a <- a[names(a) %in% names(formals(fn))]
   # (A result's formulas have the environment of `formula`, or none: native_formula().)
   if (inherits(a$phi_formula, 'formula')) {
@@ -418,10 +419,43 @@ agree(list(
   counts = wide, groups = 'three', data = meta, of = 'lefse')
 
 
+# dirmult_ttest(), dirmult_lm(), rademu() =====================================
+
+agree(list(
+  plain = list(), scaled = list(scale_sd = 0.5), turned = list(contrast = c('b', 'a'), scale_sd = 0.5), pair = list(contrast = c('a', 'b'), scale_sd = 0.5), rest = list(contrast = c('c', NA), scale_sd = 1), many = list(n_draws = 60, seed = 9),
+  prior = list(pseudocount = 0.1), level = list(conf_level = 0.5, alpha = 0.6), one = list(n_draws = 1), parts = list(counts = more / 7), empty = list(counts = tables$empty), bare = list(counts = unname(more)),
+  single = list(groups = replace(meta$three, 1:17, 'a')), split = list(split = 'site', groups = 'two', alpha = 0.6), level_split = list(split = 'site', groups = 'two', split_adjust = 'level', alpha = 0.6), default = list(n_draws = 128L), real = list(seed = 5),
+  no_groups = list(groups = NULL), two = list(counts = more[, 1:2]) ), counts = more, groups = 'three', data = meta, of = 'dirmult_ttest')
+load <- exp(seq_len(n) / 5)
+agree(list(
+  plain = list(), tss = list(scale_model = 'TSS'), clr = list(scale_model = 'c', scale_sd = 0), both = list(scale_model = c('tss', 'clr')), hc0 = list(se_type = 'HC0'), classical = list(se_type = 'cl'), ambiguous = list(se_type = 'hc'), words = list(se_type = c('hc0', 'x')),
+  load = list(load = load, load_sd = 0.2), loads = list(load = 'day', load_sd = 'dose'), load_values = list(load = stats::setNames(rev(load), rev(rownames(X))), load_sd = seq_len(n) / 9), load_alone = list(load = 'day'), sd_alone = list(load_sd = 1), load_scale = list(load = 'day', load_sd = 1, scale_sd = 1),
+  load_model = list(load = 'day', load_sd = 1, scale_model = 'clr'), load_zero = list(load = replace(load, 2, 0), load_sd = 1), load_text = list(load = 'two', load_sd = 1), load_lost = list(load = 'nothing', load_sd = 1), load_na = list(load = 'hole', load_sd = 0.1), load_short = list(load = load[-1L], load_sd = 1),
+  sd_minus = list(load = load, load_sd = -1), sd_na = list(load = load, load_sd = 'hole'), sd_text = list(load = load, load_sd = 'two'), sd_factor = list(load = load, load_sd = factor(1)), sd_short = list(load = load, load_sd = 1:2), sd_list = list(load = load, load_sd = list(1)), sd_none = list(load = load, load_sd = numeric(0)),
+  load_vector = list(data = NULL, groups = meta$two, load = load, load_sd = 1), load_data = list(data = meta$two, groups = meta$two, load = load, load_sd = 1), load_bare = list(counts = unname(more), data = `rownames<-`(meta, NULL), load = 'day', load_sd = 'dose'),
+  random = list(groups = NULL, formula = ~ two + (1 | three)), random_se = list(groups = NULL, formula = ~ two + (1 | three), se_type = 'hc3'), random_classical = list(groups = NULL, formula = '~ day + (1 | three)', se_type = 'classical'), each = list(groups = NULL, formula = ~ two + (1 | day)),
+  one_value = list(groups = NULL, formula = ~ two + (1 | same)), lost = list(groups = NULL, formula = ~ two + (1 | nothing)), day = list(groups = NULL, formula = ~ day * two, term = 'day'), leverage = list(groups = replace(meta$two, 3, 'alone')), alias = list(groups = NULL, formula = ~ day + twice),
+  only = list(groups = NULL, formula = ~ 1), no_int = list(groups = NULL, formula = ~ 0 + three, p_adjust = 'holm', alpha = 0.5), split = list(split = 'site', scale_model = 'tss'), split_load = list(split = 'site', load = 'day', load_sd = 'dose'), split_random = list(split = 'site', groups = NULL, formula = ~ day + (1 | three)),
+  default = list(n_draws = 1000L, counts = X), real = list(seed = 5) ), counts = more, groups = 'two', data = meta, of = 'dirmult_lm')
+
+few  <- more[, 1:8]
+mark <- data.frame(covariate = c('twoskin', 'two', 'day'), feature = c('f1', 'f2', 'f5'))
+few  <- `colnames<-`(few, colnames(X))
+agree(list(
+  plain = list(), flat = list(penalize = FALSE), wald = list(score_tests = FALSE), none = list(score_tests = character(0)), one = list(score_tests = 'day'), term = list(score_tests = c('two', 'day')), own = list(score_tests = 'twoskin'), lost = list(score_tests = c('two', 'nothing', 'x')),
+  some = list(score_tests = mark), some_lost = list(score_tests = replace(mark, 'feature', 'f99')), some_wrong = list(score_tests = replace(mark, 'covariate', 'x')), some_empty = list(score_tests = mark[0L, ]), some_bare = list(score_tests = mark['feature']), some_factor = list(score_tests = data.frame(covariate = factor('day'), feature = factor('f2'))),
+  na = list(score_tests = NA_character_), subjects = list(subjects = 'three'), paired = list(subjects = rep(1:9, 2)), dates = list(subjects = 'when'), one_subject = list(subjects = 'same'), hole = list(subjects = 'gap'), levels = list(subjects = 'level'), few_iters = list(max_iters = 3), low = list(max_abs_coef = 10),
+  loose = list(tol = 0.1), wide = list(constraint_param = 5), alpha = list(alpha = 0.5, p_adjust = 'holm', conf_level = 0.5), zeros = list(counts = X), empty = list(counts = tables$empty), bare = list(counts = unname(X)), split = list(split = 'site'), split_some = list(split = 'site', score_tests = 'day'),
+  split_level = list(split = 'site', split_adjust = 'level', subjects = 'three') ), counts = few, formula = ~ two + day, data = meta, of = 'rademu')
+agree(lapply(list(year = ~ I(day + 2000), years = ~ two + I(day * 100 + 2000), random = ~ two + (1 | three), three = ~ three, no_int = ~ 0 + two, only = ~ 1, many = ~ three * site, alias = ~ day + twice, spline = ~ splines::ns(day, 2), site = ~ `Body Site`), function (f) list(formula = f)),
+      counts = few, data = meta, of = 'rademu')
+agree(list(site = list(score_tests = 'Body Site'), code = list(score_tests = '`Body Site`'), both = list(score_tests = 'Body Siteskin'), full = list(score_tests = '`Body Site`skin')), counts = few, formula = ~ `Body Site` + three, data = meta, of = 'rademu')
+
+
 # corncob()'s estimates without a standard error: NaN, where other tests have NA.
-few <- cbind(a = c(3, 0, 1, 0, 12, 0, 0, 0, 0, 0), b = c(7193, 6800, 7424, 8251, 7273, 7315, 6640, 7755, 7410, 6519))
+tiny <- cbind(a = c(3, 0, 1, 0, 12, 0, 0, 0, 0, 0), b = c(7193, 6800, 7424, 8251, 7273, 7315, 6640, 7755, 7410, 6519))
 expect_identical(native_differ(list(few = list(
-  'corncob', counts = few, formula = ~ h + splines::ns(v, 2),
+  'corncob', counts = tiny, formula = ~ h + splines::ns(v, 2),
   data = data.frame(h = c('p', 'q')[c(1, 2, 2, 1, 2, 1, 1, 1, 1, 2)], v = c(5, 3, 6, 7, 8, 2, 9, 1, 4, 10) / 7) ))), character(0))
 
 

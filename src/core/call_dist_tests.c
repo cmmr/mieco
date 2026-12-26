@@ -4,8 +4,8 @@
 // The tests of distances between groups by name (plans/core_call.md):
 // permanova(), anosim(), mrpp() and permdisp(), ported from mieco's own R code
 // (MIT, the owner's), R/permanova.r, R/anosim.r, R/mrpp.r and R/permdisp.r,
-// with the whole plots of R/design.r; and dist_test() (R/stat_tests.r). The
-// statistics are the kernels' (permanova.c, ...).
+// with the whole plots of R/design.r. The statistics are the kernels'
+// (permanova.c, ...). dist_test() is in call_wrappers.c.
 
 #include "dist_tests.h"
 #include "call.h"
@@ -481,7 +481,7 @@ static double *sums_of (const double *ss, int m, int B1, int from, int n, const 
 
 // The strata of `data`'s rows as model_design() takes them: a column's name,
 // or a value per row.
-static const mi_node *row_strata (const mi_node *strata, const mi_data_t *data) {
+const mi_node *dt_row_strata (const mi_node *strata, const mi_data_t *data) {
   if (strata->type == MI_T_NULL) return NULL;
   const mi_node *col = strata->type == MI_T_STRING && strata->n == 1 && strata->v.s[0] ? mi_data_column(data->node, strata->v.s[0]) : NULL;
   if (!col && (strata->n != (size_t) data->n || mi_node_attr(strata, "dim")))
@@ -579,7 +579,7 @@ static mi_node *run_permanova (const mi_node *args) {
         ? "`groups` is required: one value per sample, or a column name of `data`. " : "`groups` is NULL (a misspelled column, such as meta$tretment?). ");
     if (mi_frame_value(&f, "data")->type == MI_T_NULL) mi_input_error("data", NULL, "`data` is required with `formula`: the sample metadata.");
     if (mi_data_read(mi_frame_value(&f, "data"), &table, &err)) mi_formula_raise(&err);
-    by_row = row_strata(mi_frame_value(&f, "strata"), &table);
+    by_row = dt_row_strata(mi_frame_value(&f, "strata"), &table);
     if (mi_match_rows(d.labels, n, table.rows, table.n, "`dm`", "`data`", "row", &rows, &err)) mi_formula_raise(&err);
     if (by_row) strata_v = mi_take(by_row, rows, n);
     data = table.node;
@@ -762,169 +762,7 @@ static mi_node *run_permanova (const mi_node *args) {
 }
 
 
-//======================================================
-// dist_test(): a test by its name, with the arguments
-// that every test has (R/stat_tests.r; wrapper_design(),
-// R/wrappers.r).
-//======================================================
-static const mi_arg_t ARGS_DIST_TEST[] = {
-  MI_ARG("dm"), MI_ARG("test"), MI_ARG_NULL("groups"), MI_ARG_NULL("data"), MI_ARG_NULL("given"), MI_ARG("..."), MI_ARG_NULL("formula"), MI_ARG_NULL("split"), MI_ARGS_END };
-
-// DIST_TESTS' columns `groups` (what it tests: categories, numbers) and
-// `design` (1: a model).
-static const struct { const char *id; int categories, numbers, model; } TESTS[] = {
-  { "anosim", 1, 0, 0 }, { "mantel", 0, 1, 0 }, { "mantel_partial", 0, 1, 1 }, { "mirkat", 1, 1, 1 }, { "mrpp", 1, 0, 0 }, { "permanova", 1, 1, 1 },
-  { "permdisp", 1, 0, 0 } };
-#define N_TESTS ((int) (sizeof(TESTS) / sizeof(TESTS[0])))
-
-static const char *no_dist_test (const char *needle) {
-  int da = mi_is_method("DA_TESTS", needle), alpha = mi_is_method("ALPHA_TESTS", needle);
-  return da && alpha ? "a test of a count table (use da_test()) or of alpha diversity values (use alpha_test())."
-    : da    ? "a differential abundance test of a count table: use da_test()."
-    : alpha ? "a test of alpha diversity values: use alpha_test()." : NULL;
-}
-
-// test_group_type(): whether `groups` is of a kind that test `t` tests.
-static void check_type (const mi_node *groups, const mi_node *data, int t, int split) {
-
-  mi_data_t        d;
-  mi_formula_err_t err;
-  const mi_node   *v = NULL;
-  const char      *what = "`groups`", *type, *col = groups->type == MI_T_STRING && groups->n == 1 ? groups->v.s[0] : NULL, *others = "";
-  int              one = groups->type == MI_T_STRING && groups->n == 1, table = 0;
-  if (data->type == MI_T_NULL) { if (mi_is_atomic(groups) && !one) v = groups; }
-  else {
-    if (mi_data_read(data, &d, &err)) return;
-    table = !mi_is_atomic(data) || mi_node_attr(data, "dim");
-    if (table && col && mi_data_column(d.node, col)) {
-      v    = mi_data_column(d.node, col);
-      what = mi_text("`data` column %s", mi_name_list(&col, 1));
-    }
-    else if (mi_is_atomic(groups) && groups->n == (size_t) d.n) v = groups;
-  }
-  if (!v) return;
-
-  const mi_node *cls = mi_node_attr(v, "class");
-  int categories = mi_node_inherits(v, "factor") || v->type == MI_T_STRING || v->type == MI_T_LOGICAL, numbers = !categories && mi_is_numeric(v), k = 0;
-  if (categories) {
-    mi_names_t   u = { NULL, 0, 0 };
-    const char **s = mi_labels(v);
-    for (size_t i = 0; i < v->n; i++) if (s[i]) mi_names_add(&u, s[i]);
-    k = u.n;
-  }
-  if (strcmp(TESTS[t].id, "mirkat") == 0 && categories && !split && k != 2)
-    mi_input_error("test", NULL, "`test = \"mirkat\"` tests numeric values or a binary outcome (two categories), but %s has %d categories.", what, k);
-  if ((categories && TESTS[t].categories) || (numbers && TESTS[t].numbers)) return;
-
-  type = categories ? "categorical" : numbers ? "numeric" : cls && cls->type == MI_T_STRING ? cls->v.s[0] : "list";
-  for (int j = 0; j < N_TESTS; j++)
-    if (((categories && TESTS[j].categories) || (numbers && TESTS[j].numbers)) && !(categories && k != 2 && strcmp(TESTS[j].id, "mirkat") == 0))
-      others = mi_text("%s%s%s", others, *others ? ", " : "", TESTS[j].id);
-  mi_input_error("test", NULL, "`test = \"%s\"` tests %s%s%s, but %s is %s%s.%s", TESTS[t].id,
-    TESTS[t].categories ? "categorical groups (a factor, character, or logical vector)" : "", TESTS[t].categories && TESTS[t].numbers ? " or " : "",
-    TESTS[t].numbers ? "numeric values" : "", what, categories || numbers ? "" : "of class ", type, *others ? mi_text(" For %s values, use: %s.", type, others) : "");
-}
-
-// The names of columns of `data` in `x`, the argument `arg`, once each, added
-// to `out`.
-static void column_names (const mi_node *x, const char *arg, const mi_data_t *d, mi_names_t *out) {
-  mi_names_t lost = { NULL, 0, 0 };
-  int        text = x->type == MI_T_STRING && !mi_node_inherits(x, "factor"), ok = text && d->node, na = text && mi_any_missing(x);
-  const char *not_found = "";
-  for (size_t k = 0; text && !na && d->node && k < x->n; k++) if (!mi_data_column(d->node, x->v.s[k])) { ok = 0; mi_names_add(&lost, x->v.s[k]); }
-  for (int k = 0; k < lost.n; k++) not_found = mi_text("%s%s%s", not_found, k ? ", " : " Not found: ", lost.s[k]);
-  if (!ok || na)
-    mi_input_error(NULL, NULL, "%s must name columns of `data`.%s%s", strcmp(arg, "given") == 0 ? "`given`" : "With `given` or several `groups`, `groups`", not_found,
-                   lost.n ? "." : text && d->node && !na ? " Not found: ." : "");
-  for (size_t k = 0; k < x->n; k++) {
-    if (strchr(x->v.s[k], '`')) mi_input_error(NULL, NULL, "Column names with a backtick can't be used in `%s`.", arg);
-    mi_names_add(out, x->v.s[k]);
-  }
-}
-
-static const char *sum_text (const mi_names_t *x) {
-  const char *s = "";
-  for (int k = 0; k < x->n; k++) s = mi_text("%s%s%s", s, k ? " + " : "", mi_name_code(x->s[k]));
-  return s;
-}
-
-static mi_node *run_dist_test (const mi_node *args) {
-
-  mi_frame_t f;
-  mi_frame_begin(&f, "dist_test", args);
-  const mi_node *x = mi_frame_value(&f, "test"), *dm = mi_frame_value(&f, "dm"), *groups = mi_frame_value(&f, "groups"), *data = mi_frame_value(&f, "data"),
-                *given = mi_frame_value(&f, "given"), *formula = mi_frame_value(&f, "formula"), *split = mi_frame_value(&f, "split"), *none = mi_node_null(NULL);
-  if (!x) mi_error("argument \"test\" is missing, with no default");   // (R's own words.)
-  const char *id = mi_match_test(x, "DIST_TESTS", no_dist_test), *y = "groups", *design = NULL;
-  int         t  = 0, own_given = 0, is_split = split->type != MI_T_NULL;
-  while (strcmp(TESTS[t].id, id) != 0) t++;
-#define GIVEN(v) ((v)->type != MI_T_NULL)
-
-  // mantel() and mantel_partial() call the variable `y`; the latter's `given`
-  // is distances, or a column, in any form it takes.
-  if (strncmp(id, "mantel", 6) == 0) {
-    if (GIVEN(formula)) mi_input_error(NULL, NULL, "`%s` takes one variable, as `groups`, not a `formula`.", id);
-    if (!TESTS[t].model && GIVEN(given)) mi_input_error("mantel", NULL, "`mantel` takes no `given`: `mantel_partial` does.");
-    y         = "y";
-    own_given = 1;
-  }
-  else {
-    if (given->type == MI_T_FORMULA || (given->type == MI_T_STRING && given->n == 1 && given->v.s[0] && strchr(given->v.s[0], '~')))
-      mi_input_error("given", NULL, "`given` names columns of `data`, such as `given = c(\"age\", \"sex\")`. Give a formula by name: `formula = ~ ...`.");
-    if (!TESTS[t].model) {
-      if (GIVEN(given))
-        mi_input_error(id, NULL, "`%s` takes one variable, `groups`, and no `given`. The methods whose `design` is \"model\" take both.", id);
-      if (GIVEN(formula)) mi_input_error(id, NULL, "`%s` takes one variable, as `groups`, not a `formula`.", id);
-    }
-    else {
-      mi_data_t        d;
-      mi_formula_err_t err;
-      mi_names_t       g = { NULL, 0, 0 }, c = { NULL, 0, 0 };
-      const mi_node   *dim = mi_node_attr(data, "dim"), *dn = mi_node_attr(data, "dimnames");
-      memset(&d, 0, sizeof(d));
-      if (GIVEN(data) && !(mi_is_atomic(data) && !dim) && !(dim && !(dn && dn->v.list[1]->type != MI_T_NULL))) mi_data_read(data, &d, &err);
-      int several = groups->type == MI_T_STRING && groups->n > 1 && d.node;
-      for (size_t k = 0; several && k < groups->n; k++) several = groups->v.s[k] && mi_data_column(d.node, groups->v.s[k]);
-      if (GIVEN(given) || several) {
-        if (GIVEN(formula)) mi_input_error(NULL, NULL, "Give `formula`, or column names as `groups` and `given`, not both.");
-        if (GIVEN(given)) column_names(given, "given", &d, &c);
-        // mirkat(): `groups` stays the outcome, in any form it takes.
-        if (strcmp(id, "mirkat") == 0) {
-          if (!c.n) mi_error("attempt to use zero-length variable name");   // (R's own words, of a formula without a term.)
-          design = mi_text("~%s", sum_text(&c));
-        }
-        else {
-          if (GIVEN(groups)) column_names(groups, "groups", &d, &g);
-          mi_names_t both = { NULL, 0, 0 };
-          const char *all = "";
-          for (int k = 0; k < g.n; k++) if (mi_names_find(&c, g.s[k]) >= 0) { mi_names_add(&both, g.s[k]); all = mi_text("%s%s%s", all, *all ? ", " : "", g.s[k]); }
-          if (both.n) mi_input_error(NULL, NULL, "In both `groups` and `given`: %s.", all);
-          design = mi_text("~%s%s%s", sum_text(&g), g.n && c.n ? " + " : "", c.n ? mi_text("Condition(%s)", sum_text(&c)) : "");
-          groups = none;
-        }
-        formula = dt_formula(design);
-      }
-    }
-  }
-  if (GIVEN(groups)) check_type(groups, data, t, is_split);
-
-  // The method's own call: what it has been given, and the arguments in `...`.
-  const struct { const char *name; const mi_node *value; } OWN[] = {
-    { "dm", dm }, { y, groups }, { "given", own_given ? given : none }, { "data", data }, { "formula", own_given ? none : formula }, { "split", split } };
-  size_t   n = 0, n_dots = f.dots ? f.dots->n : 0;
-  mi_node *call = mi_node_new(NULL, MI_T_LIST, n_dots + 6);
-  for (int k = 0; k < 5; k++) if (OWN[k].value && GIVEN(OWN[k].value)) mi_node_set(NULL, call, n++, OWN[k].name, (mi_node *) OWN[k].value);
-  for (size_t k = 0; k < n_dots; k++) mi_node_set(NULL, call, n++, mi_node_attr(f.dots, "names")->v.s[k], f.dots->v.list[k]);
-  if (is_split) mi_node_set(NULL, call, n++, "split", (mi_node *) split);
-  call->n = n;
-  if (n) mi_node_attr(call, "names")->n = n;
-#undef GIVEN
-  return mi_call(id, call, NULL);
-}
-
-
 const mi_fn_t FNS_DIST_TESTS[] = {
-  { "dist_test", run_dist_test, ARGS_DIST_TEST },
   { "permanova", run_permanova, ARGS_PERMANOVA },
   { "anosim",    run_anosim,    ARGS_ANOSIM },
   { "mrpp",      run_mrpp,      ARGS_MRPP },

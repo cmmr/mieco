@@ -206,7 +206,7 @@ pcoa_start <- function (dm, n, k, cpus) {
 
   res <- .Call(C_pcoa, dm, n, k, cpus)
   eig <- res$eig
-  if (length(eig) < k || !all(eig > max(0, sqrt(.Machine$double.eps) * eig[[1]])))
+  if (length(eig) < k || !isTRUE(all(eig > max(0, sqrt(.Machine$double.eps) * eig[[1]]))))   # (NaN: squares too large.)
     return (NULL)
 
   res$points
