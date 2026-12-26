@@ -3,3 +3,4 @@
 *.so
 *.dll
 *.a
+__pycache__/
