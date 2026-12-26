@@ -553,6 +553,8 @@ cli_fixture_cases <- function () {
     c('dist_test', dm, '--test', 'mantel_partial', '--groups', 'x', '--given', 'day', m, p, r), c('dist_test', dm, '--test', 'perman', '--groups', 'grp', '--by', 'terms', m, p, r), c('dist_test', dm, '--test', 'xx', '--groups', 'grp'),
     c('dist_test', dm, '--groups', 'grp', m), c('dist_test', dm, '--test', 'permanova', '--groups', 'grp', '--weights', 'n'), c('dist_test', '--help'), c('dist_test', '--test', 'mrpp', '--help'), c('feature_assoc', s, '--method', 'spearman', p, '--out', '-'),
     c('check', 'dist_test', dm, '--test', 'mirkat', '--groups', 'grp', '--formula', '~ (1|subj)', m), c('check', 'dist_test', dm, '--test', 'anosim', '--formula', '~ grp + x', '--given', 'x', m), c('check', 'dist_test', dm, '--test', 'mantel', '--groups', 'grp', '--split', 'subj', m),
+    # A note that names columns.
+    c('envfit', '--ord', 'pcoa20.moxi', m, p, '--messages', 'json', r),
     # A formula where columns are usual: one word that starts with `~`.
     c('cross_assoc', '--x', 'n20.tsv', '--y', 'x', m, '--given', '~ grp', r), c('cross_assoc', '--x', 'n20.tsv', '--y', 'x', m, '--given', '~  log(day+1)+ grp', '--call', '-', r), c('cross_assoc', '--x', 'n20.tsv', '--y', 'x', m, '--given', 'grp ~ day'),
     c('elastic_net', s, '--y', 'x', '--given', '~ grp', '--n_lambdas', '4', '--n_folds', '3', r), c('coda_lasso', s, '--y', 'x', '--given', '~ nope'), c('coda_lasso_pairwise', s, '--y', 'x', '--given', '~ grp +'), c('check', 'coda_lasso', s, '--y', 'x', '--given', '~ grp', 'day'),
