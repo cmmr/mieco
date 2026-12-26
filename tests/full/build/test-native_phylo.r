@@ -9,6 +9,10 @@ tests <- c(ses, 'beta_nti', 'raup_crick_bray', 'raup_crick_null', 'assembly_proc
 trees <- c('read_tree', 'root_midpoint', 'prune_tree')
 expect_true(all(c(tests, 'phylo_signal', trees) %in% native_functions()))
 
+# (On Windows from R 4.5 on, R ended without a word two thirds through this
+# file on GitHub's machines: until it is found, the cases name themselves there.)
+if (.Platform$OS.type == 'windows') options(mieco.trace_cases = TRUE)
+
 source('../native_eco.r', local = TRUE)
 agree <- eco_agree
 each  <- eco_each
@@ -161,3 +165,4 @@ file <- tempfile(fileext = '.nwk')
 writeLines(newick$tree, file)
 agree('read_tree', list(file = list(newick = file)))
 unlink(file)
+options(mieco.trace_cases = NULL)

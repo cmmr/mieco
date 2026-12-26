@@ -379,16 +379,15 @@ static void read_side (const mi_frame_t *f, const char *arg, side_t *s) {
 
 // cross_y() (R/cross_assoc.r): `y` as names of columns of `data`: their table,
 // for x's samples, whose rows of `data` are `rows`.
-static void named_columns (mi_frame_t *f, const mi_data_t *data, const int *rows, const side_t *x) {
-  const mi_node *y = mi_frame_value(f, "y");
+mi_node *mi_named_columns (const mi_node *y, const mi_data_t *data, const int *rows, int n, const mi_node *samples) {
   if (!data->node) mi_input_error("y", NULL, "`y` names columns, but `data` is not given.");
   mi_names_t miss = { NULL, 0, 0 }, used = { NULL, 0, 0 };
-  int        p = (int) y->n, n = x->n;
+  int        p = (int) y->n;
   for (int j = 0; j < p; j++) if (!y->v.s[j] || !mi_data_column(data->node, y->v.s[j])) mi_names_add(&miss, y->v.s[j] ? y->v.s[j] : "NA");
   if (miss.n) mi_input_error("y", NULL, "`y` names %s, not column%s of `data`.", mi_name_list(miss.s, miss.n), miss.n > 1 ? "s" : "");
   if (!p) mi_input_error("y", NULL, "`y` has no columns.");
   // (A column named twice has a name of its own each time, as `[` gives it.)
-  mi_node *cols = mi_node_new(NULL, MI_T_STRING, (size_t) p), *out;
+  mi_node *cols = mi_node_new(NULL, MI_T_STRING, (size_t) p);
   for (int j = 0; j < p; j++) mi_names_add(&used, y->v.s[j]);
   for (int j = 0; j < p; j++) {
     int again = 0;
@@ -409,8 +408,7 @@ static void named_columns (mi_frame_t *f, const mi_data_t *data, const int *rows
     for (int i = 0; i < n; i++) m[i + (size_t) j * n] = c->type == MI_T_DOUBLE ? c->v.d[rows[i]] : c->v.i[rows[i]] == MI_NA_INT ? NAN : c->v.i[rows[i]];
   }
   for (size_t e = 0; e < (size_t) n * (size_t) p; e++) if (!mi_isnan(m[e]) && !mi_isfinite(m[e])) mi_input_error("y", NULL, "`y` must not contain infinite values.");
-  out = mi_named_matrix(m, n, p, x->labels, cols);
-  mi_frame_replace(f, "y", out);
+  return mi_named_matrix(m, n, p, samples, cols);
 }
 
 
@@ -579,7 +577,7 @@ static mi_node *run_coinertia (const mi_node *args) {
   if (d.node && mi_match_rows(sx.labels ? sx.labels->v.s : NULL, n, d.rows, d.n, "`x`", "`data`", "row", &rows, &err)) mi_formula_raise(&err);
   y = mi_frame_value(&f, "y");
   if (!y) mi_error("argument \"y\" is missing, with no default");
-  if (y->type == MI_T_STRING && !mi_node_attr(y, "dim")) named_columns(&f, &d, rows, &sx);
+  if (y->type == MI_T_STRING && !mi_node_attr(y, "dim")) mi_frame_replace(&f, "y", mi_named_columns(y, &d, rows, sx.n, sx.labels));
   read_side(&f, "y", &sy);
   if (sx.method == CA && sy.method == CA)
     mi_input_error("y_method", NULL, "Only one of `x_method` and `y_method` can be 'ca': co-inertia needs one set of sample weights, and each CA has its own. "

@@ -387,21 +387,21 @@ network_robustness_core <- function (
   out <- data.frame(
     fraction                = fractions,
     n_removed               = k_frac,
-    surviving               = rowMeans(surv),
+    surviving               = core_row_means(surv),
     surviving_sd            = row_sd(surv),
-    lcc_fraction            = rowMeans(lcc),
+    lcc_fraction            = core_row_means(lcc),
     lcc_fraction_sd         = row_sd(lcc),
-    natural_connectivity    = rowMeans(nat),
+    natural_connectivity    = core_row_means(nat),
     natural_connectivity_sd = row_sd(nat) )
 
   # The robustness index: the area under the mean surviving fraction, over
   # [0, 1], from no node removed to all removed.
   xs   <- c(0, fractions, 1)
-  ys   <- rowMeans(res[[1]])[match(c(0L, k_frac, n), k_all)]
+  ys   <- core_row_means(res[[1]])[match(c(0L, k_frac, n), k_all)]
   keep <- !duplicated(xs)
   xs   <- xs[keep]
   ys   <- ys[keep]
-  area <- sum(diff(xs) * (ys[-1] + ys[-length(ys)]) / 2)
+  area <- core_sum(diff(xs) * (ys[-1] + ys[-length(ys)]) / 2)
 
   half <- which(abs(fractions - 0.5) < 1e-12)
 

@@ -1477,6 +1477,64 @@ For the owner; none is settled.
   with msvcrt): allowed there for now, **to look into** with that
   toolchain.
   The build tier with both programs, 66,454 results; Python as below.
+- 2026-12-26: **family B7, associations, networks and the rest**
+  ([core_call.md](core_call.md), "Family B7, as built"): 39 functions —
+  `vlr`, `rho_p`, `phi_s`, `sparcc`, the two SPIEC-EASI, the three SECOM,
+  `assoc_spearman/_pearson`, `feature_assoc`, `assoc_pairs`,
+  `cross_assoc`, `halla`; `assoc_network` and its five, `assoc_cohesion`,
+  `assoc_rmt`; `first_differences`, `first_distances`, `volatility`,
+  `nmit`, `dysbiosis_score`; `decontam`, `decontam_not`, `size_factors`,
+  `batch_correct`, `combat`, `combat_seq`, `mmuphin`, `conqur`,
+  `conqur_tune`, `principal_response_curves`, `envfit`: **248 native
+  functions**, identical to R's in 23,650 random calls. Left:
+  `feature_volatility()` (with random forest, B10); `log_ratio()`,
+  `balance()`, `log_ratio_features()`, `variation_array()`,
+  `zero_pattern()`, which were in nobody's list. `assoc_rmt()`'s
+  spacings move by 3e-14, and one that rounding had put below 0 is 0
+  now: 41 of 149 scans have other chi-square p-values, 2 another cutoff.
+  `src/core` +97 kB compressed. The build tier with both programs,
+  67,321 results; Python as below.
+- 2026-12-26: **moxi 0.5.0** is on its `main` (01ed281), green on every
+  platform: `computed_from`, `method`, the results' field names,
+  `moxi_add_step()`; the format's version stays 0.2. mieco's taking of
+  it is under way ([core_moxi.md](core_moxi.md) to come), and so is the
+  display list for plots ([core_plots.md](core_plots.md) to come).
+- 2026-12-26: from GitHub's runs after B6, B8 and the owner's answers:
+  - **`maaslin3()` with a random intercept is determined to 1e-3 only**:
+    Linux, Windows and macOS each end elsewhere (the core's test and
+    Python's fixture both show it). As with `deseq2()` and `ancombc()`
+    before: a search that stops early, most likely. **To look into and
+    solve exactly**; allowed for off Linux until then.
+  - Python's parity tests compare fits by iteration (`FITS` in
+    `test_parity.py`) to 1e-6 everywhere, not to the bit.
+  - On Arm, R's `mean()` refines a quotient that was right (no long
+    double): `icamp()`'s shares differ from the core's in a last bit.
+    The parity helper allows a last bit there, as on Windows before
+    R 4.6; the cure is R's function calling the native one.
+  - **Windows with R 4.5 and later ends without a word two thirds
+    through `test-native_phylo.r`** (R 3.6 there runs it through). Not
+    found: the cases name themselves there now, for the next run's log.
+  - A stored outcome of `backward_select()` with random slopes was 4e-8
+    off on Windows with R 3.6: the stored comparison allows 1e-6.
+- 2026-12-26: **plots from the core, first family** ([core_plots.md](core_plots.md):
+  the survey of 11,563 lines and 10 families, the design, the recipe and
+  estimates for the other families): a figure is a node of panels and
+  marks (points, lines, polygon, rect, segments, text, axis, frame;
+  legends are marks) that the core lays out (`figure*.c`, `plot_ord.c`,
+  `overlays.c`); R replays it on base graphics, Python on matplotlib, and
+  the core writes SVG with the widths of Arimo 1.31 (Apache-2.0)
+  compiled in. **The ordination scatter is drawn by it**, with its
+  ellipses, hulls and splits: in 1,453 figures no coordinate is more
+  than 0.01 points from the old code's. The old code stays behind
+  `options(mieco.old_plots = TRUE)` (and still draws `log =` and line
+  types). Seen and now otherwise: split figures after `par(ps = )`
+  (margins up to 13 points: the old code measured with one line height
+  and drew with another); hulls start at another vertex. `src/core` +64
+  kB compressed. **For the owner:** the font; `log` and `type = "l"` of
+  an ordination as input errors; a fixed layout on resize; when the old
+  code goes; `Result.plot()` returning mieco's own figure; colour names
+  with R's meaning everywhere. The build tier with both programs,
+  68,811 results; Python as below.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 

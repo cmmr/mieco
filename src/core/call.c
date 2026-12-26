@@ -123,6 +123,14 @@ static const mi_fn_t *const FAMILIES[] = {
   FNS_DIST_TESTS,
   FNS_MANTEL,
   FNS_MIRKAT,
+  FNS_ASSOC,
+  FNS_CROSS,
+  FNS_NETWORK,
+  FNS_LONGITUDINAL,
+  FNS_DECONTAM,
+  FNS_BATCH,
+  FNS_PRC,
+  FNS_ENVFIT,
   FNS_PHYLO,
   FNS_TREES,
   FNS_ECOLOGY,
@@ -139,6 +147,7 @@ static const mi_fn_t *const FAMILIES[] = {
   FNS_SOURCE,
   FNS_LASSO,
   FNS_FOREST,
+  FNS_PLOT,
   FNS_FRAME_TEST,
 };
 

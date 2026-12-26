@@ -134,6 +134,19 @@ mi_node *mi_arg_default (const mi_arg_t *a) {
       for (int k = 0; k < n; k++) x->v.d[k] = atof(mi_word(a->str, k));   // (Whole numbers.)
       return x;
     }
+    case MI_DEF_LIST:    return mi_node_new(NULL, MI_T_LIST, 0);
+    case MI_DEF_FLAGS: {
+      mi_node *x = mi_node_new(NULL, MI_T_LOGICAL, 2);
+      x->v.i[0] = 0;
+      x->v.i[1] = 1;
+      return x;
+    }
+    case MI_DEF_TWO: {
+      mi_node *x = mi_node_new(NULL, MI_T_DOUBLE, 2);
+      x->v.d[0] = a->num;
+      x->v.d[1] = a->to;
+      return x;
+    }
     case MI_DEF_SEQ: {
       int      n = (int) ((a->to - a->num) / a->by + 1e-10);
       mi_node *x = mi_node_new(NULL, MI_T_DOUBLE, (size_t) n + 1);
@@ -311,6 +324,8 @@ static int step_is_default (const mi_node *x, const mi_arg_t *a) {
     }
     return x->n == 1 || !mi_word(a->str, (int) x->n);
   }
+  if (a->def == MI_DEF_FLAGS) return x->type == MI_T_LOGICAL && x->n == 2 && !mi_node_attr(x, "names") && !x->v.i[0] && x->v.i[1] == 1;
+  if (a->def == MI_DEF_TWO) return mi_is_numeric(x) && x->n == 2 && !mi_node_attr(x, "names") && number_of(x, 0) == a->num && number_of(x, 1) == a->to;
   if ((a->def == MI_DEF_SEQ || a->def == MI_DEF_NUMBERS) && mi_is_numeric(x) && !mi_node_attr(x, "names")) {
     const mi_node *own  = mi_arg_default(a);
     int            same = own->n == x->n;
@@ -336,7 +351,7 @@ static int same_value (const mi_node *x, const mi_node *own) {
 
 // Whether the function reads a result of several levels: SPLIT_READERS
 // (R/split.r), those of them that are here.
-static int reads_split (const char *fn) { return strcmp(fn, "pairwise_letters") == 0 || strcmp(fn, "ord_biplot") == 0; }
+static int reads_split (const char *fn) { return strcmp(fn, "pairwise_letters") == 0 || strcmp(fn, "ord_biplot") == 0 || strcmp(fn, "envfit") == 0; }
 
 void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
   
@@ -437,17 +452,18 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
   }
 }
 
+// What "auto" chose, in the history: in place of what was given, or last.
+static void record_auto (mi_frame_t *f, const char *arg, mi_node *value) {
+  const mi_node *names = f->kept ? mi_node_attr(f->kept, "names") : NULL;
+  for (size_t k = 0; names && k < names->n; k++) if (strcmp(names->v.s[k], arg) == 0) { f->kept->v.list[k] = value; return; }
+  if (!f->kept) f->kept_last = 1;   // (R appends `args` to a step that has none.)
+  f->kept = list_add(f->kept, arg, value);
+}
+
 void mi_say_auto (mi_frame_t *f, const char *arg, double shown, const char *why, double value) {
   if (f->said && strcmp(f->said, arg) == 0) return;
   f->said = arg;
-  // (R appends `args` to a step that has none.)
-  if (!f->kept) f->kept_last = 1;
-  // ("auto", given where it isn't the default, has its place already.)
-  int at = -1;
-  const mi_node *names = f->kept ? mi_node_attr(f->kept, "names") : NULL;
-  for (int k = 0; names && k < (int) names->n; k++) if (strcmp(names->v.s[k], arg) == 0) at = k;
-  if (at >= 0) f->kept->v.list[at] = mi_node_double(mi_result_pool(), value);
-  else f->kept = list_add(f->kept, arg, mi_node_double(mi_result_pool(), value));
+  record_auto(f, arg, mi_node_double(mi_result_pool(), value));
   mi_message_t m = {
     mi_text("%s = %s: %s.", arg, mi_format(shown), why), "mieco_auto", f->caller, arg, mi_node_double(NULL, shown), 0 };
   mi_message(&m);
@@ -457,14 +473,7 @@ void mi_say_chosen (mi_frame_t *f, const char *arg, const char *line, mi_node *v
   // (Of a value that history has in another form, `.record`.)
   const mi_node *record = mi_node_attr(value, ".record");
   mi_node       *keep   = record && record->type == MI_T_NULL ? NULL : step_value(record ? record : value);
-  const mi_node *names = keep && f->kept ? mi_node_attr(f->kept, "names") : NULL;
-  int at = -1;   // ("auto", given where it isn't the default, has its place already.)
-  for (int k = 0; names && k < (int) names->n; k++) if (strcmp(names->v.s[k], arg) == 0) at = k;
-  if (at >= 0) f->kept->v.list[at] = keep;
-  else if (keep) {
-    if (!f->kept) f->kept_last = 1;
-    f->kept = list_add(f->kept, arg, keep);
-  }
+  if (keep) record_auto(f, arg, keep);
   mi_message_t m = { line, "mieco_auto", f->caller, arg, value, 0 };
   mi_message(&m);
 }
@@ -1110,10 +1119,12 @@ void mi_stamp (const mi_frame_t *f, mi_node *x, const mi_stamp_t *s) {
   
   // What was done to the counts: before this call, and by it.
   size_t np = f->prior_norm && f->prior_norm->type == MI_T_STRING ? f->prior_norm->n : 0;
-  if (np || s->norm) {
-    mi_node *done = mi_node_new(pool, MI_T_STRING, np + (s->norm ? 1 : 0));
+  int own = 0;   // (One step, or several: "clr batch".)
+  while (s->norm && mi_word(s->norm, own)) own++;
+  if (np || own) {
+    mi_node *done = mi_node_new(pool, MI_T_STRING, np + (size_t) own);
     for (size_t k = 0; k < np; k++) done->v.s[k] = mi_pool_string(pool, f->prior_norm->v.s[k]);
-    if (s->norm) done->v.s[np] = s->norm;
+    for (int k = 0; k < own; k++) done->v.s[np + (size_t) k] = mi_pool_string(pool, mi_word(s->norm, k));
     info = list_add(info, "norm", done);
   }
   

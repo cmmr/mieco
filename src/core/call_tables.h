@@ -24,13 +24,35 @@ void mi_check_values(const mi_frame_t *f, int what);
 int mi_n_features(const mi_frame_t *f);
 int mi_n_samples(const mi_frame_t *f);
 
+// What normalize() makes of the frame's `counts` by its `norm`, before it is a
+// result.
+mi_node *mi_normalize(mi_frame_t *f);
+
 // `x`, a value for each, with these names; NULL: none.
 mi_node *mi_named(mi_node *x, const mi_node *names);
+
+// Dimnames of two (NULL: no names); of the samples, on `margin`, and the
+// features, with the names of `was`'s own; and without what isn't there: of no
+// names at all, NULL, or two NULLs (`part`).
+mi_node *mi_two_names(const mi_node *rows, const mi_node *cols);
+mi_node *mi_both_names(const mi_node *was, int margin, const mi_node *samples, const mi_node *features);
+mi_node *mi_tidy_names(const mi_node *dn, int part);
+
+// The argument `arg`, a value per sample of `counts`; `no_data` says that `data`
+// is no table. The column that it names, or would, of one string. And the error
+// for those that are missing: `what` ("`load`") has none, `why`.
+const mi_node *mi_values_of(const mi_frame_t *f, const char *arg, const char *no_data);
+const char    *mi_of_one(const mi_frame_t *f, const char *arg);
+void           mi_none_missing(const mi_frame_t *f, const mi_node *v, const char *arg, const char *what, const char *column, const char *why);
 
 // philr_run() (R/philr.r): the coordinates with their attributes. The weights
 // are the arguments, or a string.
 mi_node *mi_philr(mi_frame_t *f, const mi_node *part_weights, const mi_node *ilr_weights);
 
+// log_ratio_input() (R/log_ratio_transforms.r), but for its pseudocount: the
+// table, checked, for `what` ("proportionality"). `id`, `step`: of
+// mi_step_gate(), or NULL. (call_log_ratio.c)
+void mi_log_ratio_table(mi_frame_t *f, const char *id, const char *step, const char *what);
 // .Call(C_rarefy, ...): the table with every sample of more than its `depth` (one,
 // or one per sample) drawn down to it; `drop`: without those of less. The samples'
 // totals; and say_auto_depth(), the depth chosen for them.

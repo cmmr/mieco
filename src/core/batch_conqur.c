@@ -16,7 +16,7 @@
 //   1. Per taxon, the presence probabilities pi (logistic regression on
 //      the intercept, covariates and batch indicators, the reference batch
 //      the baseline) for the original samples and with every sample moved
-//      to the reference batch (pi*), computed in R by glm.fit(), or here by
+//      to the reference batch (pi*), by la_glm_fit() (conqur_presence()), or by
 //      the logistic lasso (lambda.min of 10-fold CV, then refitted).
 //   2. The non-zero counts are jittered, W = Y + U, U ~ Uniform(0, 1)
 //      (none for the library-size model, which uses log(Y / libsize)), and
@@ -49,6 +49,8 @@
 // depend on the number of threads.
 
 #include "batch_conqur.h"
+#include "linalg.h"
+#include "stats.h"
 #include <float.h>
 
 #define CQ_STANDARD  0
@@ -65,7 +67,6 @@ typedef struct {
   const da_table_t *tab;
   const double *X;             // n x P: intercept, covariates, batch indicators
   const int    *bcol;          // nb: the batch columns (0-based)
-  const int    *zcol;          // P: column may be dropped when all 0 on the subset
   const double *taus;          // K
   const double *pio, *pic;     // n x J: presence probabilities (NaN: lasso here)
   int     qtype, interp, libsize, lasso_logit, lambda_kind;
@@ -475,7 +476,7 @@ static void cq_taxon (const cq_t *s, int j, double *buf, int *ibuf) {
   int p = 0;
   for (int c = 0; c < P; c++) {
     int keep = 1;
-    if (c > 0 && s->zcol[c]) {
+    if (c > 0) {
       keep = 0;
       for (int a = 0; a < m && !keep; a++) if (s->X[rows[a] + (size_t) n * c] != 0) keep = 1;
     }
@@ -655,6 +656,74 @@ static void *cql_worker (void *arg) {
 //
 // Returns the number of features whose fit failed.
 //======================================================
+void conqur_presence (batch_conqur_in_t *in, int logistic_lasso, double *pio, double *pic) {
+
+  const da_table_t *tab = in->tab;
+  int    n = tab->n, J = tab->D, P = in->P, qt = (int) in->opts[0], libsize = (int) in->opts[2], m = P + (libsize != 0), any = 0;
+  size_t cells = (size_t) n * (size_t) J, nx = (size_t) n * (size_t) m;
+
+  in->L = in->Zl = in->Zlc = NULL;
+  in->q = 0;
+  for (size_t k = 0; k < cells; k++) pio[k] = pic[k] = 0;
+  if (qt < 0) return;
+
+  // The logistic design (with the library sizes for libsize), and with every
+  // sample moved to the reference batch.
+  double *X = (double *) mi_alloc(3 * nx + 1, sizeof(double)), *Xc = X + nx, *L = X + (size_t) n * (size_t) P;
+  memcpy(X, in->X, (size_t) n * (size_t) P * sizeof(double));
+  if (libsize) {
+    for (int s = 0; s < n; s++) L[s] = 0;
+    for (int e = 0; e < tab->fpos[J]; e++) L[tab->fsam[e]] += tab->fval[e];
+    in->L = L;
+  }
+  memcpy(Xc, X, nx * sizeof(double));
+  for (int c = 0; c < in->nb; c++) for (int s = 0; s < n; s++) Xc[s + (size_t) (in->bcol[c] - 1) * (size_t) n] = 0;
+
+  int      *iwork = (int *) mi_alloc((size_t) m + 1, sizeof(int));
+  double   *work = (double *) mi_alloc(la_glm_wlen(n, m) + 1, sizeof(double)), *y = (double *) mi_alloc(4 * (size_t) n + (size_t) m + 1, sizeof(double));
+  double   *mu = y + n, *eta = mu + n, *w = eta + n, *coef = w + n;
+  for (int j = 0; j < J; j++) {
+    double *o = pio + (size_t) j * (size_t) n, *c = pic + (size_t) j * (size_t) n;
+    int     nnz = 0;
+    for (int s = 0; s < n; s++) y[s] = 0;
+    for (int e = tab->fpos[j]; e < tab->fpos[j + 1]; e++) if (tab->fval[e] > 0) { y[tab->fsam[e]] = 1; nnz++; }
+    if (qt == CQ_LASSO ? nnz < 2 : nnz <= P) continue;
+    if (logistic_lasso && nnz >= 9 && n - nnz >= 9) {
+      any = 1;
+      for (int s = 0; s < n; s++) o[s] = NAN;
+      continue;
+    }
+    la_glm_t g;
+    memset(&g, 0, sizeof(g));
+    g.family = &la_binomial_logit;
+    g.x = X; g.y = y; g.n = n; g.p = m;
+    g.epsilon = 1e-8; g.maxit = 25;
+    g.coef = coef; g.mu = mu; g.eta = eta; g.w = w;   // (An aliased column's is 0.)
+    if (la_glm_fit(&g, work, iwork)) mi_error("glm.fit: no fit"); // # nocov
+    la_matmul(X,  n, m, coef, 1, eta);
+    for (int s = 0; s < n; s++) o[s] = la_binomial_logit.linkinv(eta[s]);
+    la_matmul(Xc, n, m, coef, 1, eta);
+    for (int s = 0; s < n; s++) c[s] = la_binomial_logit.linkinv(eta[s]);
+  }
+
+  // The lasso's designs: without the intercept and constant columns, by the
+  // first's means and standard deviations.
+  if (!any) return;
+  double *Z = X + 2 * nx, *Zc = (double *) mi_alloc(nx + 1, sizeof(double));
+  for (int j = 1; j < m; j++) {
+    const double *x = X + (size_t) j * (size_t) n, *xc = Xc + (size_t) j * (size_t) n;
+    double        mean = mi_mean(x, (size_t) n, 0), sd = mi_sd(x, (size_t) n, 0);
+    if (!(sd > 0)) continue;
+    for (int s = 0; s < n; s++) {
+      Z [s + (size_t) in->q * (size_t) n] = (x[s]  - mean) / sd;
+      Zc[s + (size_t) in->q * (size_t) n] = (xc[s] - mean) / sd;
+    }
+    in->q++;
+  }
+  in->Zl = Z; in->Zlc = Zc;
+}
+
+
 int batch_conqur (
     const batch_conqur_in_t *in, int n_thr, double *pio, double *pic,
     double *out, int *fitted ) {
@@ -693,7 +762,6 @@ int batch_conqur (
   int *bcol = (int *) mi_alloc((size_t) s->nb + 1, sizeof(int));
   for (int c = 0; c < s->nb; c++) bcol[c] = in->bcol[c] - 1;
   s->bcol = bcol;
-  s->zcol = in->zcol;
   s->taus = in->taus;
   s->pio = pio; s->pic = pic;
   s->qtype   = (int) opts[0];

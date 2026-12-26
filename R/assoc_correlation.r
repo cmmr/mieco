@@ -269,34 +269,19 @@ assoc_cor_fit <- function (env, method) {
   # The table as its own y: every feature, ranked (Spearman),
   # centred and scaled, for cross_assoc()'s kernel.
   #--------------------------------------------------------
-  ym <- assoc_cor_dense(xt)[used, , drop = FALSE]
-  pats <- cross_assoc_patterns(ym, used, NULL, method, 3L, pm, strata, seed)
-  remove('ym')
-
   res <- .Call(
-    C_cross_assoc, xt$x, pats$c_pats, CA_METHOD_CODES[[method]], p,
-    pm$n_perm, TRUE, cpus )
+    C_cross_assoc, xt$x, assoc_cor_dense(xt)[used, , drop = FALSE], used, NULL,
+    CA_METHOD_CODES[[method]], 3L, pm, strata, seed, TRUE, cpus )
+  r    <- res$r
+  pval <- res$p_value
 
-  r <- res[[1]]
-  r[is.nan(r)] <- NA_real_
-
-  # A constant feature: NaN as the row (from C), 0 as the column.
-  const <- pats$const_y
-  if (length(const)) {
-    is_const <- logical(p)
-    is_const[const] <- TRUE
-    col_of <- rep.int(seq_len(p - 1L), (p - 1L):1)
-    r[is_const[col_of]] <- NA_real_
-    remove('col_of')
+  n_const <- sum(res$why == 1L)
+  if (n_const)
     warning(sprintf(
       paste0(
         'The correlations of %d feature%s are NA: constant over the ',
         'samples (the standard deviation is zero).' ),
-      length(const), if (length(const) == 1L) '' else 's' ), call. = FALSE )
-  }
-
-  pval <- cross_assoc_p(r, res, method, rep(n_used - 2, length(r)), pm$n_perm)$p_value
-  remove('res')
+      n_const, if (n_const == 1L) '' else 's' ), call. = FALSE )
 
 
   #--------------------------------------------------------

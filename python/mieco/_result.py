@@ -218,6 +218,19 @@ class Result:
 
         write_result(self, path)
 
+    def plot(self, type=None, *, width=7, height=7, **args):
+        """The plot of it, as R's ``plot_<type>()`` draws it: a :class:`mieco.Figure`.
+
+        ``type`` is one of ``plots``, by default the first, and ``args`` are
+        that function's: ``ord.plot(groups="site", data=meta, ellipses="data")``. A
+        notebook shows the figure; ``.save(path)`` writes it, and ``.draw()``
+        gives it as a matplotlib figure. The core draws the scatter of an
+        ordination so far (:class:`mieco.NotNativeError` for the others).
+        """
+        from ._plot import plot
+
+        return plot(self, type, width, height, args)
+
     # ------------------------------------------------ printing
 
     def __repr__(self):

@@ -1,0 +1,622 @@
+// Copyright (c) 2026 mieco authors
+// Licensed under the MIT License: https://opensource.org/license/mit
+//
+// Samples of subjects over time, by name (plans/core_call.md, "Family B7, as
+// built"): first_differences(), first_distances(), volatility(), nmit(); and
+// dysbiosis_score(). Ported from mieco's own R code (MIT, the owner's),
+// R/longitudinal.r and R/dysbiosis_score.r. The first of these follows
+// q2-longitudinal 2026.10.0, Copyright (c) 2017-2026, QIIME 2 development team,
+// under the BSD-3 license that longitudinal.c gives.
+
+#include "assoc.h"
+#include "call.h"
+#include "call_tables.h"
+#include "longitudinal.h"
+#include "normalize.h"
+#include "ord.h"
+#include "stats.h"
+
+static const char *const FRAME[] = { "data.frame", NULL }, *const LIST[] = { NULL };
+
+static mi_node *bare (const mi_node *x) {   // Without its names.
+  mi_node *y = mi_node_new(mi_result_pool(), MI_T_NULL, 0);
+  *y = *x;
+  y->n_attr = 0;
+  for (int a = 0; a < x->n_attr; a++) if (strcmp(x->attr_name[a], "names") != 0) mi_node_set_attr(mi_result_pool(), y, x->attr_name[a], x->attr[a]);
+  return y;
+}
+
+
+//======================================================
+// The samples: long_x(), long_data(), long_var() and
+// long_meta().
+//======================================================
+typedef struct {
+  mi_samples_of_t    of;         // And their `data`.
+  const double      *y;          // n x p values, by column,
+  int                p;
+  const char *const *features;   // of a table; NULL: of one variable,
+  const char        *name;       // which is this column of `data`, or NULL.
+} samples_t;
+
+static void read_x (mi_frame_t *f, int table, samples_t *s) {
+
+  const mi_node   *x    = mi_frame_value(f, "x"), *data = mi_frame_value(f, "data");
+  mi_formula_err_t err  = { 0 };
+  int              have = !IS_NULL(data), *all;
+  memset(s, 0, sizeof(*s));
+  if (!x) mi_error("argument \"x\" is missing, with no default");   // (R's own words.)
+  s->p   = 1;
+  s->of.ref = "`x`";
+
+  // A column of `data`: its rows are the samples.
+  if (x->type == MI_T_STRING && x->n == 1 && have) {
+    if (!mi_is_table(data)) mi_input_error("data", NULL, "`data` must be a data.frame.");
+    if (mi_data_read(data, &s->of.data, &err)) mi_formula_raise(&err);
+    const char    *name = x->v.s[0] ? x->v.s[0] : "NA";
+    const mi_node *v    = x->v.s[0] ? mi_data_column(s->of.data.node, name) : NULL;
+    if (!v) mi_input_error("x", NULL, "`x` must be the name of a column of `data`, but %s is not one.", mi_name_list(&name, 1));
+    if (!mi_is_numeric(v)) mi_input_error("data", NULL, "`data` column %s must be numeric.", mi_name_list(&name, 1));
+    s->of.n = s->of.data.n; s->of.labels = s->of.data.rows; s->of.ref = "`data`"; s->name = name; s->y = mi_doubles(v);
+    s->of.rows = all = mi_int_alloc((size_t) s->of.n);
+    for (int i = 0; i < s->of.n; i++) all[i] = i;
+    return;
+  }
+
+  // A vector, one value per sample.
+  if (IS_NULL(x) || (mi_is_atomic(x) && !mi_node_attr(x, "dim"))) {
+    if (IS_NULL(x) || !mi_is_numeric(x))
+      mi_input_error("x", NULL, "`x` must be a numeric vector with one value per sample%s%s.", have ? ", or the name of a numeric column of `data`" : "", table ? ", or a count table" : "");
+    const mi_node *names = mi_node_attr(x, "names");
+    int           *at, own = names != NULL;
+    s->of.n = (int) x->n;
+    if (own) mi_match_names(names->v.s, s->of.n, names->v.s, s->of.n, &at);
+    for (int i = 0; i < s->of.n && own; i++) own = at[i] == i && *names->v.s[i];
+    s->of.labels = own ? names->v.s : NULL;
+    if (!s->of.n) mi_input_error("x", NULL, "`x` has no values.");
+    s->y = mi_doubles(x);
+    mi_samples_data(f, &s->of);
+    return;
+  }
+  if (!table) mi_input_error("x", NULL, "`x` must be a numeric vector with one value per sample, or the name of a numeric column of `data`.");
+
+  // A count table.
+  static const mi_arg_t ARGS[] = { MI_ARG("counts"), MI_ARG("margin"), MI_ARG("norm"), MI_ARG("pseudocount"), MI_ARG_CPUS, MI_ARGS_END };
+  const mi_node *value[] = { x, mi_frame_value(f, "margin"), mi_frame_value(f, "norm"), mi_frame_value(f, "pseudocount"), mi_int(1) };
+  mi_frame_t     g = *f;
+  g.table = ARGS; g.n_args = 5;
+  for (int a = 0; a < 5; a++) { g.value[a] = value[a]; g.given[a] = 1; }
+  mi_check_arg(&g, "counts");
+  mi_check_arg(&g, "margin");
+  const mi_node *ids = mi_table_names(&g.counts, g.margin), *own = mi_table_names(&g.counts, 3 - g.margin);
+  s->of.n = mi_n_samples(&g); s->p = mi_n_features(&g);
+  s->of.labels = ids ? ids->v.s : NULL;
+  mi_table_t t;
+  double    *y = dt_doubles((size_t) s->of.n * (size_t) s->p);
+  mi_table_read(mi_normalize(&g), &t);
+  f->kept = g.kept; f->kept_last = g.kept_last; f->said = g.said; f->norm = g.norm;
+  init_n_ptrs(10);
+  ecomatrix_dense(mi_table_matrix(&t, g.margin), 1, NULL, y);
+  free_all();
+  const char **features = (const char **) mi_alloc((size_t) s->p + 1, sizeof(char *));
+  for (int j = 0; j < s->p; j++) features[j] = own ? own->v.s[j] : mi_text("%d", j + 1);
+  s->y = y; s->features = features;
+  mi_samples_data(f, &s->of);
+}
+
+// long_var(): one per-sample variable, without missing values, and its column.
+static const mi_node *variable (const mi_node *v, const char *arg, const samples_t *s, const char **column) {
+  const mi_node   *out;
+  mi_formula_err_t err = { 0 };
+  *column = NULL;
+  if (IS_NULL(v)) mi_input_error(arg, NULL, "`%s` is required: one value per sample, or a column name of `data`.", arg);
+  if (mi_per_sample(v, arg, &s->of.data, s->of.rows, s->of.labels, s->of.n, s->of.ref, &out, &err)) mi_formula_raise(&err);
+  if (s->of.data.node && v->type == MI_T_STRING && v->n == 1 && v->v.s[0] && mi_data_column(s->of.data.node, v->v.s[0])) *column = v->v.s[0];
+
+  // An exception to ?mieco_missing: a sample is compared with its subject's
+  // other samples, so none is left out.
+  int          m = 0, *at = mi_int_alloc((size_t) s->of.n);
+  const char **who = (const char **) mi_alloc((size_t) s->of.n + 1, sizeof(char *));
+  for (int i = 0; i < s->of.n; i++) if (mi_is_missing(out, (size_t) i)) { at[m] = i + 1; who[m++] = s->of.labels ? s->of.labels[i] : mi_text("%d", i + 1); }
+  if (m) {
+    const mi_node *names   = s->of.labels ? NULL : mi_node_attr(out, "names");
+    mi_node       *samples = s->of.labels ? mi_strings(who, m) : mi_ints(at, m);
+    if (names) { for (int k = 0; k < m; k++) at[k]--; mi_set(samples, "names", mi_take(names, at, m)); }
+    mi_condition_t c = { mi_text("Missing values (NA) in %s for %d sample%s: %s. A longitudinal method pairs each sample with its subject's other samples, so it doesn't leave "
+      "samples out: remove them from the input first, or fill in the values.", *column ? mi_text("`data` column %s", mi_name_list(column, 1)) : mi_text("`%s`", arg), m,
+      m > 1 ? "s" : "", mi_name_list(who, m)), "mieco_na_error", *column ? "data" : arg, samples, mi_string(*column ? *column : arg), 0, 0 };
+    mi_raise(&c);
+  }
+  return out;
+}
+
+typedef struct { const mi_node *subjects; const double *states; const char *column; } meta_t;
+static void read_meta (const samples_t *s, const mi_node *subjects, const mi_node *states, int subjects_ok, meta_t *m) {
+  const char *own;
+  if (!IS_NULL(subjects) && !IS_NULL(states) && subjects->type == MI_T_STRING && states->type == MI_T_STRING && subjects->n == 1 && states->n == 1 && mi_node_identical(subjects, states))
+    mi_input_error("subjects", NULL, "`subjects` and `states` must be different columns.");
+  m->subjects = IS_NULL(subjects) && subjects_ok ? NULL : variable(subjects, "subjects", s, &own);
+  const mi_node *v = variable(states, "states", s, &m->column);
+  if (!mi_is_numeric(v)) mi_input_error("states", NULL, "`states` must be numeric, such as days or visit numbers.");
+  int several = 0;
+  m->states = mi_doubles(v);
+  for (int i = 0; i < s->of.n; i++) if (!mi_isfinite(m->states[i])) mi_input_error("states", NULL, "`states` must be finite numbers.");
+  for (int i = 1; i < s->of.n; i++) several |= m->states[i] != m->states[0];
+  if (!several) mi_input_error("states", NULL, "`states` must have at least two distinct values (every sample has %s).", mi_format(m->states[0]));
+}
+
+
+//======================================================
+// The pairs of samples (long_pairs()).
+//======================================================
+typedef struct { int n, *from, *to; const double *baseline; } pairs_t;
+
+MI_NORET static void no_pairs (void) {
+  mi_input_error("states", NULL, "No pairs of samples: no subject has samples at two states that are compared (or they were dropped as replicates, or their values are NA). Check "
+                 "`subjects`, `states`, `baseline` and `replicates`.");
+}
+
+static void make_pairs (const mi_frame_t *f, const samples_t *s, const meta_t *m, int replicates, pairs_t *p) {
+
+  enum { ERROR, DROP };
+  const mi_node *base = mi_frame_value(f, "baseline");
+  int            n = s->of.n, T, *ti = mi_int_alloc((size_t) n), first = -1, k = 0;
+  double        *u = mi_sort_unique(m->states, n, &T, ti), b;
+  p->baseline = NULL;
+  if (!IS_NULL(base)) {
+    if (!mi_one_number(base, &b) || !mi_isfinite(b)) mi_input_error("baseline", NULL, "`baseline` must be NULL or one of the states (a number).");
+    for (int t = 0; t < T; t++) if (u[t] == b) first = t;
+    if (first < 0) {
+      const char *all = "";
+      for (int t = 0; t < T; t++) all = mi_text("%s%s%s", all, t ? ", " : "", mi_format(u[t]));
+      mi_input_error("baseline", NULL, "`baseline` must be one of the states: %s is not in %s.", mi_format(b), all);
+    }
+    p->baseline = &u[first];
+  }
+
+  // Each (subject, state) cell's samples, in input order.
+  mi_factor_t g;
+  mi_factor_read(m->subjects, "subjects", &g);
+  int  S = g.n_levels, C = S * T, *cnt = mi_int_alloc((size_t) C + 1), *start = mi_int_alloc((size_t) C + 1), *in = mi_int_alloc((size_t) n);
+  memset(cnt, 0, ((size_t) C + 1) * sizeof(int));
+  for (int i = 0; i < n; i++) cnt[ti[i] * S + g.code[i]]++;
+  start[0] = 0;
+  for (int c = 0; c < C; c++) start[c + 1] = start[c] + cnt[c];
+  for (int i = 0; i < n; i++) in[start[ti[i] * S + g.code[i]]++] = i;
+  for (int c = 0; c < C; c++) {
+    start[c] -= cnt[c];
+    if (cnt[c] > 1 && replicates == ERROR)
+      mi_input_error("replicates", NULL, "Detected replicate samples for subject %s at state %s (%d samples). Remove the replicate samples, or set `replicates` to \"drop\" or "
+                     "\"random\" to select how replicates are handled.", g.levels[c % S], mi_format(u[c / S]), cnt[c]);
+  }
+
+  p->from = mi_int_alloc((size_t) S * (size_t) T); p->to = mi_int_alloc((size_t) S * (size_t) T);
+  p->n    = 0;
+  for (int t = 0; t < T; t++) {
+    if (first >= 0 ? t == first : t == 0) continue;
+    const int cell[2] = { (first >= 0 ? first : t - 1) * S, t * S };
+    for (int i = 0; i < S; i++) {
+      int a = cnt[cell[0] + i], c = cnt[cell[1] + i];
+      if (replicates == DROP ? a != 1 || c != 1 : !a || !c) continue;
+      for (int side = 0; side < 2; side++) {
+        int at = cell[side] + i, m1 = cnt[at], one = 0;
+        if (m1 > 1) {
+          rng_t r;
+          rng_seed(&r, (uint64_t) f->seed, ((uint64_t) k * (uint64_t) S + (uint64_t) i) * 2 + (uint64_t) side);
+          one = (int) floor(rng_unif(&r) * m1);
+          if (one >= m1) one = m1 - 1; // # nocov
+        }
+        (side ? p->to : p->from)[p->n] = in[start[at] + one];
+      }
+      p->n++;
+    }
+    k++;
+  }
+  if (!p->n) no_pairs();
+}
+
+// long_frame()
+static mi_node *pair_frame (const samples_t *s, const meta_t *m, const pairs_t *p) {
+  mi_node *df = mi_df_new(p->n), *st[2];
+  int     *at = mi_int_alloc((size_t) p->n);
+  const char **who = (const char **) mi_alloc((size_t) p->n + 1, sizeof(char *));
+  for (int side = 0; side < 2; side++) {
+    st[side] = mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) p->n);
+    for (int k = 0; k < p->n; k++) st[side]->v.d[k] = m->states[(side ? p->to : p->from)[k]];
+  }
+  for (int k = 0; k < p->n; k++) { at[k] = p->to[k] + 1; if (s->of.labels) who[k] = s->of.labels[p->to[k]]; }
+  mi_df_add(df, "sample",     s->of.labels ? mi_strings(who, p->n) : mi_ints(at, p->n));
+  mi_df_add(df, "subject",    mi_result_node(bare(mi_take(m->subjects, p->to, p->n))));
+  mi_df_add(df, "state_from", st[0]);
+  mi_df_add(df, "state",      st[1]);
+  return df;
+}
+
+static mi_node *run_differences (const mi_node *args) {
+
+  static const char *const KIND[] = { "first_differences", NULL };
+  mi_frame_t f;
+  samples_t  s;
+  meta_t     m;
+  pairs_t    p;
+  int        k = 0;
+  mi_frame_begin(&f, "first_differences", args);
+  if (mi_split_given(&f)) return mi_split_run(&f);
+  mi_check_arg(&f, "seed");
+  int replicates = mi_word_start(&f, "replicates", "error drop random", '\'');
+  read_x(&f, 1, &s);
+  read_meta(&s, mi_frame_value(&f, "subjects"), mi_frame_value(&f, "states"), 0, &m);
+  make_pairs(&f, &s, &m, replicates, &p);
+  if (!s.features) {   // Those with both values.
+    for (int i = 0; i < p.n; i++) if (!mi_isnan(s.y[p.to[i]] - s.y[p.from[i]])) { p.from[k] = p.from[i]; p.to[k++] = p.to[i]; }
+    if (!k) no_pairs();
+    p.n = k;
+  }
+  mi_node *out = pair_frame(&s, &m, &p);
+  for (int j = 0; j < s.p; j++) {
+    const double *y = s.y + (size_t) j * (size_t) s.of.n;
+    mi_node      *d = mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) p.n);
+    for (int i = 0; i < p.n; i++) d->v.d[i] = y[p.to[i]] - y[p.from[i]];
+    if (s.features && !s.features[j]) mi_error("missing value where TRUE/FALSE needed");   // (R's own words, of a column without a name.)
+    mi_df_add(out, s.features ? s.features[j] : "difference", d);
+  }
+  mi_set(out, "baseline", p.baseline ? mi_dbl(*p.baseline) : NULL);
+  mi_stamp_t stamp = { KIND, FRAME, NULL, NULL, NULL, s.features && f.norm != NORM_NONE ? mi_norm_id(f.norm) : NULL };
+  mi_stamp(&f, out, &stamp);
+  return out;
+}
+
+static const mi_arg_t ARGS_DIFFERENCES[] = {
+  MI_ARG("x"), MI_ARG("subjects"), MI_ARG("states"), MI_ARG_NULL("data"), MI_ARG_NULL("baseline"), MI_ARG_STR("replicates", "error"), MI_ARG_INT("margin", 1),
+  MI_ARG_STR("norm", "none"), MI_ARG_STR("pseudocount", "auto"), MI_ARG_INT("seed", 0), MI_ARG_NULL("split"), MI_ARGS_END };
+
+static mi_node *run_distances (const mi_node *args) {
+
+  static const char *const KIND[] = { "first_distances", NULL };
+  mi_frame_t f;
+  samples_t  s;
+  meta_t     m;
+  pairs_t    p;
+  dt_dist_t  d;
+  mi_frame_begin(&f, "first_distances", args);
+  if (mi_split_given(&f)) return mi_split_run(&f);
+  mi_check_arg(&f, "seed");
+  int replicates = mi_word_start(&f, "replicates", "error drop random", '\'');
+  dt_dm(&f, 2, &d);
+  memset(&s, 0, sizeof(s));
+  s.of.n = d.n; s.of.labels = d.labels; s.of.ref = "`dm`";
+  mi_samples_data(&f, &s.of);
+  read_meta(&s, mi_frame_value(&f, "subjects"), mi_frame_value(&f, "states"), 0, &m);
+  make_pairs(&f, &s, &m, replicates, &p);
+  mi_node *out = pair_frame(&s, &m, &p), *v = mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) p.n);
+  for (int k = 0; k < p.n; k++) v->v.d[k] = d.dm[dt_pair(d.n, p.from[k], p.to[k])];
+  mi_df_add(out, "distance", v);
+  mi_set(out, "baseline", p.baseline ? mi_dbl(*p.baseline) : NULL);
+  mi_stamp_t stamp = { KIND, FRAME, mi_title_of("First Distances", d.title), NULL, NULL, NULL };
+  mi_stamp(&f, out, &stamp);
+  return out;
+}
+
+static const mi_arg_t ARGS_DISTANCES[] = {
+  MI_ARG("dm"), MI_ARG("subjects"), MI_ARG("states"), MI_ARG_NULL("data"), MI_ARG_NULL("baseline"), MI_ARG_STR("replicates", "error"), MI_ARG_INT("seed", 0),
+  MI_ARG_NULL("split"), MI_ARGS_END };
+
+
+//======================================================
+// volatility()
+//======================================================
+
+// long_na_drop(): the samples with a missing value in one of `var` are left out.
+static void drop_missing (samples_t *s, const mi_node **var) {
+  static const char *const NAMES[] = { "subjects", "states", "groups" };
+  const mi_node *v[3];
+  mi_names_t     cols = { NULL, 0, 0 }, own = { NULL, 0, 0 };
+  char          *miss = (char *) mi_alloc((size_t) s->of.n + 1, 1);
+  int            m = 0, k = 0, *at = mi_int_alloc((size_t) s->of.n), *kept = mi_int_alloc((size_t) s->of.n);
+  memset(miss, 0, (size_t) s->of.n + 1);
+  for (int j = 0; j < 3; j++) {
+    mi_formula_err_t err = { 0 };
+    int              na  = 0;
+    v[j] = NULL;
+    if (IS_NULL(var[j]) || mi_per_sample(var[j], NAMES[j], &s->of.data, s->of.rows, s->of.labels, s->of.n, s->of.ref, &v[j], &err)) { v[j] = NULL; continue; }   // (variable() will say why.)
+    for (int i = 0; i < s->of.n; i++) if (mi_is_missing(v[j], (size_t) i)) miss[i] = na = 1;
+    if (!na) continue;
+    if (s->of.data.node && var[j]->type == MI_T_STRING && var[j]->n == 1 && var[j]->v.s[0] && mi_data_column(s->of.data.node, var[j]->v.s[0])) mi_names_add(&cols, var[j]->v.s[0]);
+    else mi_names_add(&own, NAMES[j]);
+  }
+  const char **who = (const char **) mi_alloc((size_t) s->of.n + 1, sizeof(char *));
+  for (int i = 0; i < s->of.n; i++) if (miss[i]) { at[m] = i + 1; who[m++] = s->of.labels ? s->of.labels[i] : mi_text("%d", i + 1); } else kept[k++] = i;
+  if (!m) return;
+  mi_names_t  all = { NULL, 0, 0 };
+  const char *where = cols.n ? mi_text("`data` column%s %s", cols.n > 1 ? "s" : "", mi_name_list(cols.s, cols.n)) : "";
+  for (int j = 0; j < cols.n; j++) mi_names_add(&all, cols.s[j]);
+  for (int j = 0; j < own.n; j++) { mi_names_add(&all, own.s[j]); where = mi_text("%s%s`%s`", where, *where ? " and " : "", own.s[j]); }
+  mi_condition_t c = { NULL, "mieco_na_dropped", NULL, s->of.labels ? mi_strings(who, m) : mi_ints(at, m), mi_strings(all.s, all.n), m, k };
+  if (!k) {
+    c.text = mi_text("Every sample has a missing value (NA) in %s, so none are left to analyse. Fill in the missing values, or choose another variable.", where);
+    c.cls  = "mieco_na_error";
+    c.arg  = cols.n ? "data" : own.s[0];
+    mi_raise(&c);
+  }
+  c.text = mi_text("%d sample%s with a missing value (NA) in %s %s left out: %s. %d sample%s remain%s.", m, m > 1 ? "s" : "", where, m > 1 ? "were" : "was", mi_name_list(who, m),
+                   k, k != 1 ? "s" : "", k == 1 ? "s" : "");
+  mi_warn(&c);
+
+  double      *y = dt_doubles((size_t) k);
+  const char **labels = s->of.labels ? (const char **) mi_alloc((size_t) k + 1, sizeof(char *)) : NULL;
+  int         *rows = s->of.rows ? mi_int_alloc((size_t) k) : NULL;
+  for (int i = 0; i < k; i++) { y[i] = s->y[kept[i]]; if (labels) labels[i] = s->of.labels[kept[i]]; if (rows) rows[i] = s->of.rows[kept[i]]; }
+  s->y = y; s->of.labels = labels; s->of.rows = rows; s->of.n = k;
+  for (int j = 0; j < 3; j++) if (!s->of.data.node && v[j]) {
+    mi_node *x = bare(mi_take(v[j], kept, k));
+    if (labels) mi_node_set_attr(NULL, x, "names", mi_strings(labels, k));
+    var[j] = x;
+  }
+}
+
+static mi_node *some_factor (const mi_factor_t *g, const int *at, int n) {
+  mi_factor_t r = *g;
+  r.n = n; r.ordered = 0; r.names = NULL;
+  r.code = mi_int_alloc((size_t) n);
+  for (int i = 0; i < n; i++) r.code[i] = at ? g->code[at[i]] : g->code[i];
+  return mi_factor_node(&r);
+}
+
+static mi_node *run_volatility (const mi_node *args) {
+
+  static const char *const KIND[] = { "volatility", NULL }, *const CLS[] = { "mieco", NULL };
+  static const char *const GLOBAL[] = { "mean", "sd", "lower_3sd", "lower_2sd", "upper_2sd", "upper_3sd", NULL };
+  mi_frame_t f;
+  samples_t  s;
+  meta_t     m;
+  double     conf, boots;
+  mi_frame_begin(&f, "volatility", args);
+  if (mi_split_given(&f)) return mi_split_run(&f);
+  mi_check_arg(&f, "seed");
+  if (!mi_one_number(mi_frame_value(&f, "conf_level"), &conf) || conf <= 0 || conf >= 1) mi_input_error("conf_level", NULL, "`conf_level` must be a number strictly between 0 and 1.");
+  if (!mi_one_number(mi_frame_value(&f, "n_bootstraps"), &boots) || !mi_isfinite(boots) || boots < 1 || floor(boots) != boots || boots > 1e7)
+    mi_input_error("n_bootstraps", NULL, "`n_bootstraps` must be a whole number from 1 to 1e7.");
+  read_x(&f, 0, &s);
+  const mi_node *var[3] = { mi_frame_value(&f, "subjects"), mi_frame_value(&f, "states"), mi_frame_value(&f, "groups") };
+  drop_missing(&s, var);
+  read_meta(&s, var[0], var[1], 1, &m);
+  const char *group = NULL;
+  int         n = s.of.n, T;
+  mi_factor_t g;
+  mi_factor_read(IS_NULL(var[2]) ? mi_string("all") : variable(var[2], "groups", &s, &group), "groups", &g);
+  if (IS_NULL(var[2])) { g.n = n; g.code = mi_int_alloc((size_t) n); memset(g.code, 0, ((size_t) n + 1) * sizeof(int)); }
+
+  // Each group at each state, those that have samples: the mean of its values, in
+  // the samples' order, how many, and Vega's bootstrap interval.
+  int    *ti = mi_int_alloc((size_t) n);
+  double *u  = mi_sort_unique(m.states, n, &T, ti), *vals = dt_doubles((size_t) n);
+  int     C  = g.n_levels * T, *size = mi_int_alloc((size_t) C), *pos = mi_int_alloc((size_t) C + 1), *gi = mi_int_alloc((size_t) C), *si = mi_int_alloc((size_t) C), nc = 0, k = 0;
+  memset(size, 0, ((size_t) C + 1) * sizeof(int));
+  for (int i = 0; i < n; i++) size[g.code[i] * T + ti[i]]++;
+  pos[0] = 0;
+  for (int c = 0; c < C; c++) {
+    if (!size[c]) continue;
+    for (int i = 0; i < n; i++) if (g.code[i] * T + ti[i] == c && !mi_isnan(s.y[i])) vals[k++] = s.y[i];
+    gi[nc] = c / T; si[nc] = c % T;
+    pos[++nc] = k;
+  }
+  double  *ci = dt_doubles(2 * (size_t) nc);
+  mi_node *means = mi_df_new(nc), *col[4], *count = mi_node_new(mi_result_pool(), MI_T_INTEGER, (size_t) nc);
+  volatility_ci(nc, vals, pos, (int) boots, f.seed, 0, 1 - conf, ci);
+  for (int c = 0; c < 4; c++) col[c] = mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) nc);
+  for (int c = 0; c < nc; c++) {
+    int q = pos[c + 1] - pos[c];
+    count->v.i[c]  = q;
+    col[0]->v.d[c] = u[si[c]];
+    col[1]->v.d[c] = q ? mi_sum(vals + pos[c], (size_t) q, 0) / q : MI_NA_REAL;
+    col[2]->v.d[c] = ci[2 * c];
+    col[3]->v.d[c] = ci[2 * c + 1];
+  }
+  mi_factor_t cells = g;
+  cells.n = nc; cells.code = gi;
+  static const char *const COLUMNS[] = { "state", "mean", "lower", "upper" };
+  mi_df_add(means, "group", some_factor(&cells, NULL, nc));
+  for (int c = 0; c < 4; c++) mi_df_add(means, COLUMNS[c], col[c]);
+  mi_df_add(means, "n", count);
+  mi_df_built(means);
+
+  // The global mean and control limits.
+  double *sq = dt_doubles((size_t) n), mean = MI_NA_REAL, sd = MI_NA_REAL;
+  k = 0;
+  for (int i = 0; i < n; i++) if (!mi_isnan(s.y[i])) vals[k++] = s.y[i];
+  if (k) {
+    mean = mi_sum(vals, (size_t) k, 0) / k;
+    for (int i = 0; i < k; i++) sq[i] = (vals[i] - mean) * (vals[i] - mean);
+    sd = k > 1 ? sqrt(mi_sum(sq, (size_t) k, 0) / (k - 1)) : 0;
+  }
+  const double limits[6] = { mean, sd, mean - 3 * sd, mean - 2 * sd, mean + 2 * sd, mean + 3 * sd };
+  mi_node *global = dt_nums(limits, 6);
+  mi_set(global, "names", mi_words(GLOBAL));
+
+  // Each subject's trajectory.
+  mi_node *traj = NULL;
+  if (m.subjects) {
+    mi_factor_t sub;
+    mi_factor_read(m.subjects, "subjects", &sub);
+    double  *code = dt_doubles((size_t) n);
+    int     *o = mi_int_alloc((size_t) n), *place = mi_int_alloc((size_t) n);
+    for (int i = 0; i < n; i++) code[i] = sub.code[i];
+    mi_key_t keys[2] = { { code, NULL, 0 }, { m.states, NULL, 0 } };
+    mi_order(keys, 2, n, o, mi_int_alloc((size_t) n));
+    const char **who = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
+    mi_node *st = mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) n), *y = mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) n);
+    for (int i = 0; i < n; i++) { place[i] = o[i] + 1; if (s.of.labels) who[i] = s.of.labels[o[i]]; st->v.d[i] = m.states[o[i]]; y->v.d[i] = s.y[o[i]]; }
+    traj = mi_df_new(n);
+    mi_df_add(traj, "sample",  s.of.labels ? mi_strings(who, n) : mi_ints(place, n));
+    mi_df_add(traj, "subject", mi_result_node(bare(mi_take(m.subjects, o, n))));
+    mi_df_add(traj, "group",   some_factor(&g, o, n));
+    mi_df_add(traj, "state",   st);
+    mi_df_add(traj, "value",   y);
+    mi_df_built(traj);
+  }
+
+  mi_node   *out   = mi_list(3, "means", means, "global", global, "trajectories", traj);
+  mi_stamp_t stamp = { KIND, LIST, "Volatility", NULL, NULL, NULL };
+  mi_set(out, "class",        mi_words(CLS));
+  mi_set(out, "conf_level",   mi_result_node(mi_frame_value(&f, "conf_level")));
+  mi_set(out, "n_bootstraps", mi_int((int) boots));
+  mi_stamp(&f, out, &stamp);
+  if (s.name)   mi_set_mieco(out, "ylab",   mi_string(s.name));
+  if (m.column) mi_set_mieco(out, "xlab",   mi_string(m.column));
+  if (group)    mi_set_mieco(out, "legend", mi_string(group));
+  return out;
+}
+
+static const mi_arg_t ARGS_VOLATILITY[] = {
+  MI_ARG("x"), MI_ARG("subjects"), MI_ARG("states"), MI_ARG_NULL("groups"), MI_ARG_NULL("data"), MI_ARG_DBL("conf_level", 0.95), MI_ARG_INT("n_bootstraps", 1000),
+  MI_ARG_INT("seed", 0), MI_ARG_NULL("split"), MI_ARGS_END };
+
+
+//======================================================
+// nmit()
+//======================================================
+static mi_node *run_nmit (const mi_node *args) {
+
+  static const char *const KIND[] = { "dist", NULL };
+  static const int CODES[] = { NMIT_KENDALL, NMIT_PEARSON, NMIT_SPEARMAN };
+  mi_frame_t  f;
+  samples_t   s;
+  const char *own;
+  mi_frame_begin(&f, "nmit", args);
+  int method = mi_word_start(&f, "method", "kendall pearson spearman", '\''), nuclear = mi_word_start(&f, "matrix_norm", "frobenius nuclear", '\'');
+  static const char *const CHECKS[] = { "counts", "margin", "norm", "pseudocount", "clust", "cpus" };
+  for (int k = 0; k < 6; k++) mi_check_arg(&f, CHECKS[k]);
+  mi_check_values(&f, MI_V_FINITE | MI_V_SUMMED);
+  const mi_node *ids = mi_table_names(&f.counts, f.margin);
+  memset(&s, 0, sizeof(s));
+  s.of.n = mi_n_samples(&f); s.of.labels = ids ? ids->v.s : NULL; s.of.ref = "`counts`";
+  mi_samples_data(&f, &s.of);
+  mi_factor_t g;
+  mi_factor_read(variable(mi_frame_value(&f, "subjects"), "subjects", &s, &own), "subjects", &g);
+  int S = g.n_levels, *ns = mi_int_alloc((size_t) S), few = 0;
+  if (S < 2) mi_input_error("subjects", NULL, "`subjects` must have at least 2 subjects.");
+  memset(ns, 0, ((size_t) S + 1) * sizeof(int));
+  for (int i = 0; i < s.of.n; i++) ns[g.code[i]]++;
+  const char *list = "";
+  for (int k = 0; k < S; k++) if (ns[k] < 3) list = mi_text("%s%s'%s' (%d)", list, few++ ? ", " : "", g.levels[k], ns[k]);
+  if (few)
+    dt_warning(mi_text("%d subject%s %s fewer than 3 samples, so %s correlations are only +/-1 or 0: %s.", few, few == 1 ? "" : "s", few == 1 ? "has" : "have", few == 1 ? "its" : "their", list));
+  double D = mi_n_features(&f), mb = S * D * (D + 1) / 2 * 8 / 1e6;
+  if (mb > 500) // # nocov start: needs gigabytes of correlations to test
+    mi_warning("nmit() keeps every subject's correlations: %.0f MB for %d subjects and %d features. Consider filtering out rare features first.", mb, S, (int) D); // # nocov end
+
+  double *d = dt_doubles((size_t) S * (size_t) (S - 1) / 2);
+  init_n_ptrs(20);
+  nmit_dist(mi_table_matrix(&f.counts, f.margin), f.norm, f.pseudocount, g.code, S, CODES[method], nuclear + 1, f.cpus, d);   // (Frees the table.)
+  mi_node   *out   = mi_assoc_new("nmit", d, S, mi_strings(g.levels, S), 0);
+  mi_stamp_t stamp = { KIND, KIND, "NMIT Distance", NULL, NULL, f.norm == NORM_NONE ? NULL : mi_norm_id(f.norm) };
+  mi_stamp(&f, out, &stamp);
+  mi_dist_clust(&f, out);
+  return out;
+}
+
+static const mi_arg_t ARGS_NMIT[] = {
+  MI_ARG("counts"), MI_ARG("subjects"), MI_ARG_NULL("data"), MI_ARG_STR("method", "kendall"), MI_ARG_STR("matrix_norm", "frobenius"), MI_ARG_INT("margin", 1),
+  MI_ARG_STR("norm", "percent"), MI_ARG_STR("pseudocount", "auto"), MI_ARG_NULL("clust"), MI_ARG_CPUS, MI_ARGS_END };
+
+
+//======================================================
+// dysbiosis_score()
+//======================================================
+static mi_node *run_dysbiosis (const mi_node *args) {
+
+  static const char *const DM[] = { "dm", NULL }, *const VARS[] = { "groups", "subjects", NULL }, *const KIND[] = { "dysbiosis_score", "alpha", NULL };
+  mi_frame_t f;
+  dt_dist_t  d;
+  mi_frame_begin(&f, "dysbiosis_score", args);
+  if (mi_split_given(&f)) return mi_split_run(&f);
+  double q       = mi_limits(&f, "quantile", 0, 1, 0);
+  int    average = mi_word_start(&f, "average", "median mean", '\'');
+  if (IS_NULL(mi_frame_value(&f, "groups"))) mi_input_error("groups", NULL, "`groups` is required: one value per sample, or a column name of `data`.");
+  if (!mi_frame_value(&f, "control")) mi_input_error("control", NULL, "`control` is required: the value of `groups` that marks the control samples, such as \"healthy\".");
+  mi_na_rule(&f, DM, VARS, 0);
+  dt_dm(&f, 2, &d);
+
+  int            n = d.n, has = 0, *is = mi_int_alloc((size_t) n), *sc = NULL;
+  mi_variable_t  v;
+  mi_factor_t    g, sub;
+  mi_test_groups(&f, d.labels, n, "`dm`", &v);
+  mi_factor_read(v.values, "groups", &g);
+  const mi_node *subjects = mi_sample_values(&f, "subjects", d.labels, n, "`dm`"), *control = mi_frame_value(&f, "control");
+  if (subjects) { mi_factor_read(subjects, "subjects", &sub); sc = sub.code; }
+
+  // The controls.
+  const char **text = mi_labels(v.values), *one = mi_is_atomic(control) && control->n == 1 && !mi_is_missing(control, 0) ? mi_labels(control)[0] : NULL;
+  for (int i = 0; i < n; i++) has |= is[i] = one && text[i] && strcmp(text[i], one) == 0;
+  if (!has) {
+    const char **vals = (const char **) mi_alloc((size_t) g.n_levels + 1, sizeof(char *));
+    memcpy(vals, g.levels, (size_t) g.n_levels * sizeof(char *));
+    if (!mi_node_inherits(v.values, "factor")) qsort(vals, (size_t) g.n_levels, sizeof(char *), mi_cmp_text);
+    mi_input_error("control", NULL, "`control` must be one of the values of `groups`: %s.", mi_name_list(vals, g.n_levels));
+  }
+
+  // ds_scores(): each sample's median (or mean) distance to the controls, without
+  // itself and those of its own subject.
+  double *score = dt_doubles((size_t) n), *own = dt_doubles((size_t) n), *work = dt_doubles((size_t) n), cutoff = MI_NA_REAL;
+  int     m = 0;
+  for (int i = 0; i < n; i++) {
+    int k = 0;
+    for (int j = 0; j < n; j++) if (is[j] && j != i && !(sc && sc[j] == sc[i])) own[k++] = d.dm[dt_pair(n, i, j)];
+    score[i] = !k ? MI_NA_REAL : average ? mi_mean(own, (size_t) k, 0) : mi_median(own, k, 0, work);
+  }
+  for (int i = 0; i < n; i++) if (is[i] && !mi_isnan(score[i])) own[m++] = score[i];
+  if (m) mi_quantile(own, m, &q, 1, &cutoff, work);
+  else mi_warning("No control has a score, so the cut-off and `dysbiotic` are NA: a control's score needs a control %s", sc ? "of another subject." : "other than itself.");
+
+  mi_node *out = dt_nums(score, (size_t) n), *names = d.labels ? mi_strings(d.labels, n) : NULL, *dys = mi_node_new(mi_result_pool(), MI_T_LOGICAL, (size_t) n), *grp;
+  for (int i = 0; i < n; i++) dys->v.i[i] = mi_isnan(score[i]) || mi_isnan(cutoff) ? MI_NA_INT : score[i] > cutoff;
+  if (mi_node_inherits(v.values, "factor")) grp = mi_result_node(bare(mi_factor_node(&g)));   // Without the levels that none has.
+  else                                      grp = mi_result_node(bare(v.values));
+  mi_set(out, "names", names);
+  mi_set(dys, "names", names);
+  mi_set(grp, "names", names);
+  const char *base = mi_word("median mean", average);
+  mi_set(out, "method",    mi_string("dysbiosis_score"));
+  mi_set(out, "cutoff",    mi_node_double(mi_result_pool(), cutoff));
+  mi_set(out, "quantile",  mi_result_node(mi_frame_value(&f, "quantile")));
+  mi_set(out, "average",   mi_string(base));
+  mi_set(out, "control",   mi_node_inherits(control, "factor") ? mi_string(one) : mi_result_node(control));
+  mi_set(out, "groups",    grp);
+  mi_set(out, "dysbiotic", dys);
+  mi_stamp_t stamp = { KIND, LIST, mi_title_of("Dysbiosis Score", d.title), NULL, NULL, NULL };
+  mi_stamp(&f, out, &stamp);
+  return out;
+}
+
+// as.data.frame() of one.
+const mi_node *mi_dysbiosis_table (const mi_node *fit) {
+  const mi_node *names = mi_node_attr(fit, "names"), *grp = mi_node_attr(fit, "groups");
+  int            n = (int) fit->n;
+  const char   **id = (const char **) mi_alloc((size_t) n + 1, sizeof(char *)), **text = mi_labels(grp), *control = mi_labels(mi_node_attr(fit, "control"))[0];
+  mi_node       *df = mi_df_new(n), *is = mi_node_new(mi_result_pool(), MI_T_LOGICAL, (size_t) n), *cut = mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) n);
+  for (int i = 0; i < n; i++) {
+    id[i]       = names ? names->v.s[i] : mi_text("%d", i + 1);
+    is->v.i[i]  = strcmp(text[i], control) == 0;
+    cut->v.d[i] = mi_node_attr(fit, "cutoff")->v.d[0];
+  }
+  mi_df_add(df, "sample",          mi_strings(id, n));
+  mi_df_add(df, "group",           mi_result_node(bare(grp)));
+  mi_df_add(df, "control",         is);
+  mi_df_add(df, "dysbiosis_score", dt_nums(fit->v.d, (size_t) n));
+  mi_df_add(df, "dysbiotic",       mi_result_node(bare(mi_node_attr(fit, "dysbiotic"))));
+  mi_df_add(df, "cutoff",          cut);   // (split_dysbiosis_columns())
+  return df;
+}
+
+static const mi_arg_t ARGS_DYSBIOSIS[] = {
+  MI_ARG("dm"), MI_ARG("groups"), MI_ARG("control"), MI_ARG_NULL("data"), MI_ARG_NULL("subjects"), MI_ARG_DBL("quantile", 0.9), MI_ARG_STR("average", "median"),
+  MI_ARG_NULL("split"), MI_ARGS_END };
+
+const mi_fn_t FNS_LONGITUDINAL[] = {
+  { "first_differences", run_differences, ARGS_DIFFERENCES },
+  { "first_distances",   run_distances,   ARGS_DISTANCES },
+  { "volatility",        run_volatility,  ARGS_VOLATILITY },
+  { "nmit",              run_nmit,        ARGS_NMIT },
+  { "dysbiosis_score",   run_dysbiosis,   ARGS_DYSBIOSIS },
+  { NULL, NULL, NULL }
+};

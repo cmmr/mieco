@@ -52,3 +52,28 @@ SEXP C_assoc_rmt(SEXP sexp_v, SEXP sexp_p, SEXP sexp_t, SEXP sexp_cpus) {
   UNPROTECT(4);
   return res;
 }
+
+
+//======================================================
+// rmt_spacings(): the spacings, with their attribute
+// n_outliers, or NULL; and rmt_chisq().
+//======================================================
+SEXP C_rmt_spacings (SEXP sexp_ev, SEXP sexp_gaussian) {
+  int     n = LENGTH(sexp_ev), n_out;
+  double *s = (double *) R_alloc((size_t) n + 1, sizeof(double));
+  int     m = rmt_spacings(REAL(sexp_ev), n, asLogical(sexp_gaussian), s, &n_out);
+  if (!m) return R_NilValue;
+  SEXP res = PROTECT(allocVector(REALSXP, m));
+  memcpy(REAL(res), s, (size_t) m * sizeof(double));
+  SEXP out = PROTECT(ScalarInteger(n_out));
+  setAttrib(res, install("n_outliers"), out);
+  UNPROTECT(2);
+  return res;
+}
+
+SEXP C_rmt_chisq (SEXP sexp_s, SEXP sexp_goe) {
+  SEXP res = PROTECT(allocVector(REALSXP, 3));
+  rmt_chisq(REAL(sexp_s), LENGTH(sexp_s), asLogical(sexp_goe), REAL(res));
+  UNPROTECT(1);
+  return res;
+}

@@ -15,18 +15,6 @@ double mi_num_arg (const mi_frame_t *f, const char *name, int whole, double lo, 
   return v;
 }
 
-double mi_limits (const mi_frame_t *f, const char *name, int flags, double lo, double hi) {
-  const mi_node *x = mi_frame_value(f, name);
-  double         v;
-  if (((flags & MI_LIM_NULL) && x->type == MI_T_NULL) || ((flags & MI_LIM_AUTO) && mi_is_auto(x))) return NAN;
-  int whole = flags & MI_LIM_WHOLE, above = flags & MI_LIM_ABOVE, below = flags & MI_LIM_BELOW, low = lo > -INFINITY, high = hi < INFINITY;
-  if (mi_one_number(x, &v) && (!whole || (mi_isfinite(v) && v == nearbyint(v))) && (!low || (above ? v > lo : v >= lo)) && (!high || (below ? v < hi : v <= hi))) return v;
-  const char *range = low && high && !above && !below ? mi_text(" from %s to %s", mi_as_character(lo), mi_as_character(hi))
-    : mi_text("%s%s%s", low ? mi_text(" %s %s", above ? "greater than" : "at least", mi_as_character(lo)) : "", low && high ? " and" : "",
-              high ? mi_text(" %s %s", below ? "less than" : "at most", mi_as_character(hi)) : "");
-  mi_input_error(name, NULL, "`%s` must be %sa single %s%s.", name, flags & MI_LIM_NULL ? "NULL or " : "", whole ? "whole number" : "number", range);
-}
-
 mi_node *mi_kept_number (const mi_frame_t *f, const char *name) {
   const mi_node *x = mi_frame_value(f, name);
   return x->type == MI_T_INTEGER ? mi_int(x->v.i[0]) : mi_dbl(x->v.d[0]);

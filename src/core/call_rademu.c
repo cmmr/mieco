@@ -11,6 +11,7 @@
 #include "da_tests.h"
 #include "deseq2.h"
 #include "dist.h"
+#include "assoc.h"
 #include "eco.h"
 #include "linalg.h"
 #include "rademu.h"
@@ -121,10 +122,10 @@ static mi_node *run_rademu (const mi_node *args) {
   mi_check_values(&f, MI_V_NUMERIC | MI_V_FINITE | MI_V_NONNEG);
   mi_da_names(&f, &in);
   int    penalize  = mi_flag_arg(&f, "penalize");
-  in.alpha         = mi_limits(&f, "alpha",      MI_LIM_OPEN, 0, 1);
-  in.conf_level    = mi_limits(&f, "conf_level", MI_LIM_OPEN, 0, 1);
-  double max_iters = mi_limits(&f, "max_iters",  MI_LIM_WHOLE, 1, 10000), tol = mi_limits(&f, "tol", 0, 1e-8, 1), max_abs = mi_limits(&f, "max_abs_coef", 0, 10, 1000),
-         param     = mi_limits(&f, "constraint_param", 0, 0.001, 1000), ctl[5] = { param, tol, max_abs, max_iters, penalize };
+  in.alpha         = mi_limits(&f, "alpha",      0, 1, MI_LO_X | MI_HI_X);
+  in.conf_level    = mi_limits(&f, "conf_level", 0, 1, MI_LO_X | MI_HI_X);
+  double max_iters = mi_limits(&f, "max_iters",  1, 10000, MI_WHOLE), tol = mi_limits(&f, "tol", 1e-8, 1, 0), max_abs = mi_limits(&f, "max_abs_coef", 10, 1000, 0),
+         param     = mi_limits(&f, "constraint_param", 0.001, 1000, 0), ctl[5] = { param, tol, max_abs, max_iters, penalize };
   in.p_adjust      = mi_pairwise_method(&f, 1, 1);
 
   int          D = in.D, n = in.n, J = 0, k_none = 0, *feats = ints((size_t) D);

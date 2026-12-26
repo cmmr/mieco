@@ -7,7 +7,9 @@
 // from decontam 1.32.0 (R/decontam.R; identical in 1.22.0), restructured
 // for mieco, see plans/decontam.md. This file computes, for each feature
 // and batch, what those functions' lm() fits and 2 x 2 tables are built
-// from; R/decontam.r turns them into scores.
+// from, and the scores of them: decontam_prev_score() and decontam_combine(),
+// which are those of R/decontam.r, whose notice says how they differ from
+// decontam's.
 //
 // decontam's notice:
 //
@@ -228,6 +230,7 @@
 //   OF THE PACKAGE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "decontam.h"
+#include "dist.h"
 
 
 //======================================================
@@ -378,4 +381,41 @@ void decontam_sums(
   dc_ppos  = ppos;
 
   run_parallel(dc_worker, nt, D < 100 ? 100 : D);
+}
+
+
+//======================================================
+// The prevalence score of a feature that `a` of the `n1`
+// negative controls and `c` of the `n2` true samples have:
+// 0.5 for one that all have; else the one-sided
+// two-proportion test's p-value, with its continuity
+// correction; or, where an expected count is below 5,
+// Fisher's test's less half the probability of the table.
+//======================================================
+double decontam_prev_score (double a, double n1, double c, double n2) {
+
+  double b = n1 - a, d = n2 - c;
+  if (!(b + d > 0)) return 0.5;
+  double pp = (a + c) / (n1 + n2), e1 = n1 * pp, e2 = n2 * pp, e3 = n1 * (1 - pp), e4 = n2 * (1 - pp);
+  if (e1 < 5 || e2 < 5 || e3 < 5 || e4 < 5) {
+    double pg = mi_phyper(a - 1, a + c, b + d, n1, 0, 0), pl = mi_phyper(a, a + c, b + d, n1, 1, 0);
+    return pg - (pg + pl - 1) / 2;
+  }
+  double delta = a / n1 - c / n2, yates = fabs(delta) / (1 / n1 + 1 / n2);
+  if (yates > 0.5) yates = 0.5;
+  const double r[4] = { fabs(a - e1) - yates, fabs(c - e2) - yates, fabs(b - e3) - yates, fabs(d - e4) - yates };
+  double stat = r[0] * r[0] / e1 + r[1] * r[1] / e2 + r[2] * r[2] / e3 + r[3] * r[3] / e4;
+  return mi_pnorm((delta > 0 ? 1 : delta < 0 ? -1 : 0) * sqrt(stat), 0, 1, 0, 0);
+}
+
+
+// A feature's scores in the B batches (NaN: none) as one: `how` is 0 for the
+// least, 1 for the product, 2 for Fisher's method (0.5 for one that is missing).
+double decontam_combine (const double *p, int B, int how) {
+  double r = how ? 1 : p[0];
+  for (int b = 0; b < B; b++) {
+    if (how) r *= !mi_isnan(p[b]) ? p[b] : how == 1 ? 1 : 0.5;
+    else if (mi_isnan(r) || p[b] < r) r = p[b];
+  }
+  return how == 2 ? mi_pchisq(-2 * log(r), 2 * B, 0, 0) : mi_isnan(r) ? MI_NA_REAL : r;
 }

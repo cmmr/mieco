@@ -57,10 +57,10 @@ int mi_exact_method (const char *reg, const char *id) {
   return 0;
 }
 
-// match_alpha_test(), match_dist_ord() and the like: the method of `reg` that `x`, the
+// mi_match_row(): match_alpha_test(), match_dist_ord() and the like: the method of `reg` that `x`, the
 // argument `arg`, names. `other`: what a name is that is none here, but of another
 // wrapper (or, from a colon on, the rest of the message), or NULL.
-const char *mi_match_method (const mi_node *x, const char *arg, const char *reg, const char *(*other)(const char *needle)) {
+const char *mi_match_row (const mi_node *x, const char *arg, const char *reg, const char *(*other)(const char *needle)) {
 
   if (x->type != MI_T_STRING) mi_input_error(arg, NULL, "`%s` must be a character vector", arg);
   if (x->n != 1)              mi_input_error(arg, NULL, "`%s` must be length 1", arg);
@@ -71,7 +71,7 @@ const char *mi_match_method (const mi_node *x, const char *arg, const char *reg,
   for (; MI_METHODS[first + n].id && strcmp(MI_METHODS[first + n].div, reg) == 0; n++) if (strcmp(MI_METHODS[first + n].id, test) == 0) return MI_METHODS[first + n].id;
   const char *needle = mi_letters(test, strlen(test));
   if (!*needle) mi_input_error(arg, NULL, "`%s` must contain alphabetic characters", arg);
-  if (!mi_is_method(reg, needle) && (what = other(needle)) != NULL) mi_input_error(arg, NULL, "`%s = \"%s\"`%s%s", arg, test, *what == ':' ? "" : " is ", what);
+  if (other && !mi_is_method(reg, needle) && (what = other(needle)) != NULL) mi_input_error(arg, NULL, "`%s = \"%s\"`%s%s", arg, test, *what == ':' ? "" : " is ", what);
 
   const char **ids  = (const char **) mi_alloc((size_t) n + 1, sizeof(char *)), *list = "";
   int          hits = mi_match_name(MI_METHODS + first, n, needle, reg, ids);
@@ -90,7 +90,7 @@ const char *mi_match_method (const mi_node *x, const char *arg, const char *reg,
   mi_input_error(arg, NULL, "`%s = \"%s\"` does not match any option: %s", arg, test, list);
 }
 
-const char *mi_match_test (const mi_node *x, const char *reg, const char *(*other)(const char *needle)) { return mi_match_method(x, "test", reg, other); }
+const char *mi_match_test (const mi_node *x, const char *reg, const char *(*other)(const char *needle)) { return mi_match_row(x, "test", reg, other); }
 
 const char *mi_no_alpha_test (const char *needle) {
   return mi_is_method("DIST_TESTS", needle) ? "a test of a distance matrix, not of alpha diversity values: use dist_test()."

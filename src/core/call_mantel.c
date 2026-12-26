@@ -672,7 +672,7 @@ static const double *dot_distances (const mi_node *v, const char *arg, const mi_
 }
 
 // The variables of a formula, one by one (formula_variables()).
-static void formula_terms (const char *text, const mi_node *data, const int *rows, int n, const char *msg, const char *given, mi_terms_t *t, mi_model_frame_t *mf) {
+void dt_formula_terms (const char *text, const mi_node *data, const int *rows, int n, const char *msg, const char *given, mi_terms_t *t, mi_model_frame_t *mf) {
   mi_formula_err_t err;
   if (!text) mi_input_error("formula", NULL, "%s", msg);
   if (mi_formula_variables(text, data, rows, n, msg, given, t, mf, &err)) mi_formula_raise(&err);
@@ -681,7 +681,7 @@ static const char *formula_text (const mi_node *x) { return x->type == MI_T_FORM
 
 // Term k's values by sample: a column of `data` as it is, or what arithmetic
 // made. *name: its variable's; returns whether it is a column's.
-static int variable_of (const mi_terms_t *t, const mi_model_frame_t *mf, int k, const mi_node *data, const int *rows, int n, const char **name, const mi_node **x) {
+int dt_variable_of (const mi_terms_t *t, const mi_model_frame_t *mf, int k, const mi_node *data, const int *rows, int n, const char **name, const mi_node **x) {
   int                v = t->terms[k].var[0];
   const mi_column_t *c = &mf->col[v];
   const mi_node     *col = mi_data_column(data, t->vars[v].text);
@@ -855,7 +855,7 @@ static mi_node *run_regression (const mi_node *args) {
   if (!IS_NULL(fo)) {
     if (IS_NULL(data)) mi_input_error("data", NULL, "`data` is required with `formula`: the sample metadata.");
     if (mi_data_read(data, &d, &err)) mi_input_error("data", NULL, "`data` must be a data.frame.");
-    formula_terms(text, d.node, NULL, 0, MSG, GIVEN, &t, &mf);
+    dt_formula_terms(text, d.node, NULL, 0, MSG, GIVEN, &t, &mf);
     p = t.n_terms;
   }
   if (!IS_NULL(data)) metadata(data, strata, &dm, p ? text : "~ 1", &d, &rows, &codes);
@@ -863,10 +863,10 @@ static mi_node *run_regression (const mi_node *args) {
   int            F = p;
   const char   **label = (const char **) mi_alloc((size_t) (p + D) + 1, sizeof(char *));
   const double **term  = (const double **) mi_alloc((size_t) (p + D) + 1, sizeof(double *));
-  if (F) formula_terms(text, d.node, rows, n, MSG, GIVEN, &t, &mf);
+  if (F) dt_formula_terms(text, d.node, rows, n, MSG, GIVEN, &t, &mf);
   for (int k = 0; k < F; k++) {
     const mi_node *x;
-    if (variable_of(&t, &mf, k, d.node, rows, n, &label[k], &x)) label[k] = mi_name_code(label[k]);
+    if (dt_variable_of(&t, &mf, k, d.node, rows, n, &label[k], &x)) label[k] = mi_name_code(label[k]);
     term[k] = term_distances(x, label[k], n);
   }
   for (int k = 0; k < D; k++, p++) {
@@ -1025,12 +1025,12 @@ double *dt_env_vars (const mi_node *formula, const mi_data_t *d, const int *rows
   else {
     mi_terms_t       t;
     mi_model_frame_t mf;
-    formula_terms(formula_text(formula), d->node, rows, n, "`formula` must be a formula, such as `~ N + P + pH`.",
+    dt_formula_terms(formula_text(formula), d->node, rows, n, "`formula` must be a formula, such as `~ N + P + pH`.",
                   ": give the distances to partial out as `given`", &t, &mf);
     col = (const mi_node **) mi_alloc((size_t) t.n_terms + 1, sizeof(mi_node *));
     for (; p < t.n_terms; p++) {
       const char *nm;
-      variable_of(&t, &mf, p, d->node, rows, n, &nm, &col[p]);
+      dt_variable_of(&t, &mf, p, d->node, rows, n, &nm, &col[p]);
       mi_names_add(name, nm);
       if (!flat_numeric(col[p])) mi_names_add(&bad, nm);
     }

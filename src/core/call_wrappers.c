@@ -366,7 +366,7 @@ static mi_node *ordination (const mi_node *args, int counts) {
   mi_frame_t  f;
   design_t    w;
   begin(&f, counts ? "count_ord" : "dist_ord", args, &w);
-  const char *id = mi_match_method(method_arg(&f, "method"), "method", counts ? "COUNT_ORDS" : "ORDINATIONS", counts ? no_count_ord : no_dist_ord);
+  const char *id = mi_match_row(method_arg(&f, "method"), "method", counts ? "COUNT_ORDS" : "ORDINATIONS", counts ? no_count_ord : no_dist_ord);
   const mi_node *data = w.data;
   wrapper_design(id, design_of(id, NONE), CONDITION, &w);
   if (given(mi_frame_value(&f, "split"))) w.data = data;

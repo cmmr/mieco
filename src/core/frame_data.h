@@ -151,6 +151,10 @@ int mi_per_sample(const mi_node *v, const char *arg, const mi_data_t *data, cons
 // it matches; an error ends the call. NULL for an argument that is NULL.
 const mi_node *mi_sample_values(const mi_frame_t *f, const char *arg, const char *const *labels, int n, const char *ref);
 
+// cross_y() (R/cross_assoc.r) of names of columns of `data`: these, of numbers,
+// for the n samples whose rows of `data` are `rows`. (call_ord_pairs.c)
+mi_node *mi_named_columns(const mi_node *y, const mi_data_t *data, const int *rows, int n, const mi_node *samples);
+
 // alpha_variable(): `groups` (or `arg`), which must be given.
 typedef struct {
   const mi_node *values;
@@ -373,7 +377,7 @@ extern const mi_registry_t MI_METHODS[];
 int         mi_is_method(const char *reg, const char *needle);   // (call_power.c)
 int         mi_exact_method(const char *reg, const char *id);   // ... by its id
 const char *mi_no_alpha_test(const char *needle);               // match_alpha_test()'s `other`
-const char *mi_match_method(const mi_node *x, const char *arg, const char *reg, const char *(*other)(const char *needle));
+const char *mi_match_row(const mi_node *x, const char *arg, const char *reg, const char *(*other)(const char *needle));
 const char *mi_match_test(const mi_node *x, const char *reg, const char *(*other)(const char *needle));
 
 const char *mi_words_of(const mi_words_t *table, const char *name);   // Or NULL.

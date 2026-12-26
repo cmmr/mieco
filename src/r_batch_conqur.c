@@ -25,8 +25,7 @@
 //======================================================
 SEXP C_batch_conqur (
     SEXP sexp_counts, SEXP sexp_margin, SEXP sexp_X, SEXP sexp_bcol,
-    SEXP sexp_zcol, SEXP sexp_taus, SEXP sexp_pio, SEXP sexp_pic,
-    SEXP sexp_Zl, SEXP sexp_Zlc, SEXP sexp_opts, SEXP sexp_delta, SEXP sexp_L,
+    SEXP sexp_taus, SEXP sexp_logistic_lasso, SEXP sexp_opts, SEXP sexp_delta,
     SEXP sexp_hook_U, SEXP sexp_hook_fold, SEXP sexp_n_threads ) {
 
   int n_thr = asInteger(sexp_n_threads);
@@ -36,35 +35,28 @@ SEXP C_batch_conqur (
   da_table_init(sexp_counts, sexp_margin, NORM_NONE, 0, n_thr, &tab);
   int n = tab.n, J = tab.D;
   int P = INTEGER(getAttrib(sexp_X, R_DimSymbol))[1];
-  int K = LENGTH(sexp_taus);
 
-  SEXP s_pio = PROTECT(duplicate(sexp_pio));
-  SEXP s_pic = PROTECT(duplicate(sexp_pic));
-
+  SEXP s_pio = PROTECT(allocMatrix(REALSXP, n, J));
+  SEXP s_pic = PROTECT(allocMatrix(REALSXP, n, J));
   SEXP s_out = PROTECT(allocMatrix(REALSXP, n, J));
   SEXP s_fit = PROTECT(allocVector(INTSXP, J));
 
-  // The tests' draws, per taxon.
-  const double **hook_U    = NULL;
-  const int    **hook_fold = NULL;
-  if (!isNull(sexp_hook_fold) && !isNull(sexp_Zl)) {
-    hook_fold = (const int **) R_alloc((size_t) J + 1, sizeof(int *));
-    for (int j = 0; j < J; j++) hook_fold[j] = INTEGER(VECTOR_ELT(sexp_hook_fold, j));
-  }
-  if (!isNull(sexp_hook_U)) {
-    hook_U = (const double **) R_alloc((size_t) J + 1, sizeof(double *));
-    for (int j = 0; j < J; j++) hook_U[j] = REAL(VECTOR_ELT(sexp_hook_U, j));
-  }
-
   batch_conqur_in_t in = {
     &tab, REAL(sexp_X), P, INTEGER(sexp_bcol), LENGTH(sexp_bcol),
-    LOGICAL(sexp_zcol), REAL(sexp_taus), K,
-    isNull(sexp_Zl) ? NULL : REAL(sexp_Zl),
-    isNull(sexp_Zl) ? NULL : REAL(sexp_Zlc),
-    isNull(sexp_Zl) ? 0    : INTEGER(getAttrib(sexp_Zl, R_DimSymbol))[1],
-    REAL(sexp_opts), asReal(sexp_delta),
-    isNull(sexp_L)  ? NULL : REAL(sexp_L), hook_U, hook_fold
+    REAL(sexp_taus), LENGTH(sexp_taus), NULL, NULL, 0,
+    REAL(sexp_opts), asReal(sexp_delta), NULL, NULL, NULL
   };
+  conqur_presence(&in, asLogical(sexp_logistic_lasso), REAL(s_pio), REAL(s_pic));
+
+  // The tests' draws, per taxon.
+  if (!isNull(sexp_hook_fold) && in.Zl) {
+    in.hook_fold = (const int **) R_alloc((size_t) J + 1, sizeof(int *));
+    for (int j = 0; j < J; j++) in.hook_fold[j] = INTEGER(VECTOR_ELT(sexp_hook_fold, j));
+  }
+  if (!isNull(sexp_hook_U)) {
+    in.hook_U = (const double **) R_alloc((size_t) J + 1, sizeof(double *));
+    for (int j = 0; j < J; j++) in.hook_U[j] = REAL(VECTOR_ELT(sexp_hook_U, j));
+  }
   int status = batch_conqur(
     &in, n_thr, REAL(s_pio), REAL(s_pic), REAL(s_out), INTEGER(s_fit) );
 

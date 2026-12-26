@@ -28,7 +28,7 @@
     for (cl in grDevices::recordPlot()[[1]]) {
       a <- cl[[2]]
       if (identical(a[[1]]$name, 'C_text') && identical(as.numeric(a[[4]]), c(0, 1)) &&
-          identical(a[[9]], 'grey30'))
+          a[[9]] %in% c('grey30', '#4D4D4D'))
         cap <- a[[3]]
     }
     list(caption = cap, usr = usr)

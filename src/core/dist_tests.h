@@ -37,6 +37,16 @@ void        dt_not_both(const dt_perm_t *pm, const int *strata);   // "Give `str
 const char *dt_how(const dt_perm_t *pm, const int *strata);
 perm_source_t dt_source(const dt_perm_t *pm, int n, const int *strata, int seed);
 
+// changed_within(): the first plot whose samples differ in `x`, by the place of
+// the first of its samples, or -1; *text: how. (call_dist_tests.c)
+int         dt_changed_within(const mi_node *x, const mi_node *plots, const char **text);
+
+// formula_variables()'s text and terms, one variable each; and term k's: its values
+// by sample, a column of `data` as it is or what arithmetic made, and its *name;
+// returns whether it is a column's. (call_mantel.c)
+void        dt_formula_terms(const char *text, const mi_node *data, const int *rows, int n, const char *msg, const char *given, mi_terms_t *t, mi_model_frame_t *mf);
+int         dt_variable_of(const mi_terms_t *t, const mi_model_frame_t *mf, int k, const mi_node *data, const int *rows, int n, const char **name, const mi_node **x);
+
 // strata_codes(), of an argument's values by sample; NULL for none.
 const int  *dt_strata_codes(const mi_node *values);
 const int  *dt_strata(const mi_frame_t *f, const dt_dist_t *d);   // `strata`, by sample
@@ -108,6 +118,9 @@ const mi_node *dt_row_strata(const mi_node *strata, const mi_data_t *data);
 // default_columns() (R/design.r) for `cols`, columns of `data`: those that say
 // something about the samples of `dm` (or `counts`, or `x`); the others in a message and in
 // *left_out (by name, why; or NULL). Returns the columns kept, a string node.
+// columns_informing() and say_left_out(): of p columns, among n rows of them, the
+// names of those that can say something of the samples, or NULL for all.
+mi_node    *dt_columns_informing(mi_frame_t *f, const char *const *names, const mi_node *const *x, int p, const int *rows, int n, mi_node **left_out);
 mi_node    *dt_default_columns(mi_frame_t *f, const mi_node *cols, mi_node **left_out);
 
 // What phylo_signal() (call_phylo.c) shares with bioenv() and
