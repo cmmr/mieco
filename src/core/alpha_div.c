@@ -295,7 +295,7 @@ static void *faith(void *arg) {
 static pthread_func_t faith_setup(int n_threads, ecotree_t *et) {
   
   faith_et           = et;
-  faith_has_edge_mtx = safe_malloc(n_threads * faith_et->n_edges * sizeof(char));
+  faith_has_edge_mtx = safe_malloc((size_t) n_threads * (size_t) faith_et->n_edges * sizeof(char));
   
   return faith;
 }

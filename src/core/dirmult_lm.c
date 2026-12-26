@@ -183,7 +183,7 @@ static void *dl_lm_worker (void *arg) {
   double *heap = NULL;
   if (P > 16) {
     heap = (double *) malloc(sizeof(double) * 2 * (size_t) LM_BLOCK * P);
-    if (!heap) return NULL;   // # nocov
+    if (!heap) { mi_worker_no_memory(); return NULL; }   // # nocov
     cb = heap; vb = heap + (size_t) LM_BLOCK * P;
   }
   double rss[LM_BLOCK], mn[LM_BLOCK];

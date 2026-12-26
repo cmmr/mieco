@@ -218,6 +218,20 @@ MI_NORET void mi_error (const char *fmt, ...) {
   hooks.error(msg_buf);
 }
 
+// Memory that was refused: the end of the whole call, past any mi_try(), whose
+// caller would take it for something about the data (a level of a `split`
+// without a result).
+MI_NORET void mi_no_memory (const char *fmt, ...) {
+  error_class = NULL;
+  condition   = NULL;
+  trap        = NULL;
+  va_list ap;
+  va_start(ap, fmt);
+  mi_vsnprintf(msg_buf, sizeof(msg_buf), fmt, ap);
+  va_end(ap);
+  hooks.error(msg_buf);
+}
+
 // An input error whose text is in msg_buf. `full`: all its fields, or NULL.
 MI_NORET static void input_error (const char *cls, const char *arg, const char *sample, const mi_condition_t *full) {
   error_class = cls;

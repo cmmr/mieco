@@ -473,7 +473,7 @@ int network_greedy(const nw_graph_t *g, int *mem, double *q) {
   }                // # nocov end
 
   int steps = nw_greedy_core(g, mem, q);
-  if (steps < 0) mi_error("Out of memory in C_network_greedy()."); // # nocov
+  if (steps < 0) mi_no_memory("Out of memory in C_network_greedy()."); // # nocov
 
   return steps;
 }

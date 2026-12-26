@@ -481,7 +481,7 @@ void coda_lasso_pairwise (const coda_pairwise_in_t *in, int n_threads, coda_pair
   for (int f = 0; f <= K; f++) if (pw.n_done[f] < 0) failed = 1;
   if (failed) {
     free(pw.pr_l); free(pw.pr_j); free(pw.pr_k); free(pw.pr_t);  // # nocov start (malloc() failed)
-    mi_error("Memory allocation failed.");
+    mi_no_memory("Memory allocation failed.");
   }                                                             // # nocov end
 
   // The pairs, out of the full fit's own memory.
