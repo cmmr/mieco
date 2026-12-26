@@ -786,7 +786,7 @@ source('../figure_parts.r', local = TRUE)
   expect_true('Brackets for p <= 0.05 only' %in% txt)
   # The drawing function's default plot.
   grDevices::pdf(NULL)
-  expect_identical(plot_mieco_alpha_test(ak), ak)
+  expect_identical(plot(ak), ak)
   grDevices::dev.off()
   aw <- alpha_wilcoxon(ax, 'g', am, contrast = c('a', 'b'), cpus = cpus)
   expect_identical(heads(aw, p_max = 0)$caption, 'Brackets for p <= 0 only')

@@ -37,12 +37,14 @@ ord_scaled <- function (x, axes, scaling = NULL, n_load = 10, links = NULL, arro
   s    <- figure_marks(f, 'samples')[[1L]]
   rows <- cbind(s$x, s$y)
   xy   <- unclass(x)[, axes, drop = FALSE]
+  dimnames(rows) <- dimnames(xy)
   rmul <- colSums(rows * xy) / colSums(xy ^ 2)
   met  <- attr(x, 'method'); eig <- attr(x, 'eig')[axes]
   form <- !is.null(scaling) && scaling %in% c(1, 'form', 'sites')
   cov  <- !is.null(scaling) && scaling %in% c(2, 'covariance', 'species')
   part <- function (type) { m <- figure_marks(f, 'features', type); if (length(m)) m[[1L]] }
   arr  <- part('segments'); dot <- part('points'); txt <- part('text')
+  if (!is.null(dot)) arr <- NULL   # (Lines are from names to their points then.)
   cols <- NULL; mult <- 1; load <- NULL
   if (!is.null(arr) || !is.null(dot)) {
     cols <- if (is.null(arr)) cbind(dot$x, dot$y) else cbind(arr$x1, arr$y1)

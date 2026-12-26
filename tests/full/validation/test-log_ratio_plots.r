@@ -183,7 +183,7 @@ lr_caption <- function (x) figure_text('caption', x, 'log_ratio')
   for (cl in grDevices::recordPlot()[[1]])
     if (identical(cl[[2]][[1]]$name, 'C_text')) txt[[length(txt) + 1L]] <- cl[[2]]
   grDevices::dev.off()
-  cap <- Filter(function (a) identical(a[[9]], 'grey30') && identical(as.numeric(a[[4]]), c(0, 1)), txt)
+  cap <- Filter(function (a) identical(a[[9]], '#4D4D4D') && identical(as.numeric(a[[4]]), c(0, 1)), txt)
   expect_identical(lapply(cap, `[[`, 3L), list(lr_caption(z)))
   expect_false(any(vapply(txt, function (a) identical(as.numeric(a[[4]]), c(0, 0)), TRUE)))
 

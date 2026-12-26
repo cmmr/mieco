@@ -261,7 +261,7 @@ expect_error(plot_box(res, p_max = 2), '`p_max` must be a number from 0 to 1')
 expect_silent(plot(r1))
 expect_silent(plot_box(r1, index = 'st'))
 expect_error(plot_box(r0), 'cannot draw')
-expect_error(mieco:::plot_mieco_stochasticity_ratio(r0, type = 'box'), 'no bootstrap values')
+expect_error(mieco:::core_figure(r0, 'box'), 'no bootstrap values')
 expect_error(mieco:::plot_mieco_stochasticity_ratio(data.frame(a = 1)), 'stochasticity_ratio\\(\\) result')
 dev.off()
 

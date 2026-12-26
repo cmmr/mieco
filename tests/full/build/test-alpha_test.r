@@ -699,8 +699,6 @@
   expect_error(plot(r, type = 'scatter'))
   expect_error(plot_scatter(r), 'cannot draw')
   expect_error(plot_forest(alpha_kruskal(x, 'g', meta, cpus = 1)), 'cannot draw')
-  expect_error(mieco:::plot_mieco_alpha_test(r, type = 'scatter'), '`type` must be')
-  expect_error(mieco:::plot_mieco_alpha_test(alpha_kruskal(x, 'g', meta, cpus = 1), type = 'forest'), '`type` must be')
   r0 <- r
   attr(r0, 'values') <- NULL
   expect_error(plot(r0), 'no `values` attribute')

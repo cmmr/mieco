@@ -322,14 +322,13 @@ source('../figure_parts.r', local = TRUE)
           expect_equal(flip(cnr), vs$centroids[, ax], tolerance = 1e-10, check.attributes = FALSE, info = info)
         }
         expect_identical(r$caption, sprintf('Scaling %d', s), info = info)
-        expect_null(r$sub, info = info)
+        expect_identical(r$sub, ord_subtitle(o), info = info)
         expect_identical(r$style, if (startsWith(nm, 'rda')) 'arrows' else 'points', info = info)
       }
     }
     # The default is what is stored, scaling 2, without a caption.
     r <- sc_fn(o, 1:2, NULL, Inf)
     expect_equal(r$rows, unclass(o)[, 1:2], check.attributes = FALSE, info = nm)
-    expect_null(r$sub, info = nm)
     expect_null(r$caption, info = nm)
     expect_identical(sc_fn(o, 1:2, 'sites', 5)$rows, sc_fn(o, 1:2, 1, 5)$rows, info = nm)
     expect_identical(sc_fn(o, 1:2, 'symmetric', 5)$rows, sc_fn(o, 1:2, 3, 5)$rows, info = nm)

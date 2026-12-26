@@ -414,12 +414,12 @@ plot_route <- function (.plot, x, ...) {
   args  <- list(...)
   typed <- 'type' %in% names(formals(f)) && !'type' %in% names(args)
   if (typed) args$type <- type
+  else if (length(plots) > 1L && 'type' %in% names(formals(f)) && !identical(args$type, 'n') && !identical(args$type, 'p')) test_plot_type(args$type, plots)
   args <- plot_sample_data(f, args)
   # The core draws most (R/plot_core.r), and what follows is for the others.
   if (!parts && core_draws(x, type)) {
     own <- plot_name_args(f, args)
     if (typed) own$type <- NULL
-    else if (length(plots) > 1L && 'type' %in% names(formals(f)) && !identical(own$type, 'n') && !identical(own$type, 'p')) test_plot_type(own$type, plots)
     core_plot(x, type, own)
     return (invisible(if (plain) given else x))
   }

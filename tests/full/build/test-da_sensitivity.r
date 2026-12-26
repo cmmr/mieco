@@ -634,7 +634,7 @@
     'plot_curve() cannot draw a result of da_sensitivity(), which has plot_heatmap().',
     fixed = TRUE, class = 'mieco_input_error' )
   expect_error(plot_curve(r4), 'plot_curve() cannot draw', fixed = TRUE, class = 'mieco_input_error')
-  expect_error(plot_mieco_da_sensitivity(r4, type = 'curve'), 'gives none')
+  expect_error(core_figure(r4, 'curve'), 'gives none')
   expect_identical(da_sens_plot_title(r4), 'Sensitivity of Analysis of Composition of Microbiomes')
 
   # Results that lost their attributes: no runs; no covariate or effect

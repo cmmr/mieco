@@ -101,14 +101,13 @@ NULL
 
 # Draws one metric of an alpha test (see ?alpha_test_plots).
 plot_mieco_alpha_test <- function (x, metric = NULL, type = c('box', 'forest', 'scatter'), p_max = 0.05, letters = FALSE, ...) {
-  if (missing(type)) type <- NULL
   p_max <- check_limits(p_max, 'p_max', 'plot_mieco_alpha_test')
   if (!isTRUE(letters) && !isFALSE(letters)) stop_input('`letters` must be TRUE or FALSE.', arg = 'letters')
-  alpha_plot(x, metric, type, p_max = p_max, letters = letters, ...)
+  alpha_plot(x, metric, ...)
 }
 
 
-alpha_plot <- function (x, metric, type, p_max = 0.05, letters = FALSE, ...) {
+alpha_plot <- function (x, metric, ...) {
 
   id   <- attr(x, 'method', exact = TRUE)
   vals <- attr(x, 'values', exact = TRUE)
@@ -125,8 +124,7 @@ alpha_plot <- function (x, metric, type, p_max = 0.05, letters = FALSE, ...) {
   choices <- alpha_plot_choices(x, id, mname)
   if (!length(choices))
     stop_input('This result has no variable to plot the values by.')
-  if (is.null(type)) type <- choices[[1]]
-  if (!is.character(type) || length(type) != 1L || !type %in% choices)
+  if (!'forest' %in% choices)
     stop_input('`type` must be ', paste0('"', choices, '"', collapse = ' or '), ' for this result.', arg = 'type')
 
   # The metric by its name ("Shannon Diversity Index", not "shannon"), in

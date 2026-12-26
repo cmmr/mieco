@@ -327,7 +327,7 @@
   expect_identical(attr(decontam(X, t$conc), '.mieco')$plots, 'histogram')
   expect_identical(attr(base, '.mieco')$plots, c('histogram', 'scatter'))
   expect_error(plot_scatter(decontam(X, t$conc)), 'cannot draw a result of decontam')
-  expect_error(plot_mieco_decontam(base, 'nope'), '`type`')
+  expect_error(plot(base, type = 'nope'), '`type`')
   expect_identical(plot_histogram(base_not), base_not)
   expect_identical(plot_scatter(base_not), base_not)
   expect_identical(attr(base_not, '.mieco')$plots, c('histogram', 'scatter'))

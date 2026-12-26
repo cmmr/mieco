@@ -104,7 +104,7 @@ expect_true(nrow(nc$pr) > 2 && is.na(nc$performance[['auprc']]))
 rg <- suppressWarnings(random_forest(rf_ref$reg$x, rf_ref$reg$y, n_trees = 10, n_folds = 2, cpus = 1))
 expect_false('pr' %in% names(rg))
 expect_error(plot_pr(rg), 'cannot draw')
-expect_error(mieco:::plot_mieco_random_forest(rg, 'pr'), 'classification forests')
+expect_error(mieco:::core_figure(rg, 'pr'), 'classification forests')
 
 
 # --- coda_lasso(), coda_lasso_pairwise(), elastic_net() ------------------------
@@ -156,7 +156,7 @@ f1 <- coda_lasso(x, yl, n_folds = 0, lambda = 0.01, cpus = 1)
 expect_null(attr(f1, 'pr'))
 expect_true(is.na(attr(f1, 'performance')[['cv_auprc']]))
 expect_error(plot_pr(fg), 'cannot draw')
-expect_error(mieco:::plot_mieco_coda_lasso(fg, 'pr'), 'no cross-validated predictions')
+expect_error(mieco:::core_figure(fg, 'pr'), 'no cross-validated predictions')
 
 
 # --- plot_pr() -----------------------------------------------------------------

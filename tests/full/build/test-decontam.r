@@ -212,7 +212,7 @@
     }
     out
   }
-  expect_error(plot_mieco_decontam(decontam(X, t$conc), 'scatter'), 'needs negative controls')
+  expect_error(core_figure(decontam(X, t$conc), 'scatter'), 'needs negative controls')
   expect_error(plot(q(decontam(e$X[-3, 10:11], e$conc[-3]))), 'no scores')
   expect_warning(plot_frequency(e$X, 1:3, e$conc, e$neg), 'Removed 1 sample with')
   X2 <- X; X2[1:2, ] <- 0L

@@ -446,6 +446,7 @@ R's drawing code of the four families is gone, and `options(mieco.old_plots = TR
 fewer. What stays in R draws what the core doesn't yet (bars, histograms, forests, dot charts, heat maps, networks, trees, ...), or is
 theirs too (`plot_layout.r`, `plot_panels.r`, and `plot_overlays.r` for `plot_ternary()`). A function `plot_mieco_<kind>()` all of whose plots are the core's
 is its arguments alone, `drawn_by_core()`: R matches and checks a call by them.
+Comments in `src/core` name the R functions that were ported; those that are gone are in commit `3b99393b`, the last with both.
 
 **The evidence, taken before it went** (2026-12-26, R 4.3 on Linux, `pdf()`'s Helvetica):
 
