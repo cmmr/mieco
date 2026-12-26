@@ -299,7 +299,7 @@ Authors@R: c(
     person(
       "Google Inc.",
       role    = c("ctb", "cph"),
-      comment = "hierarchical clustering (`clust`), ported from 'fastcluster'"),
+      comment = "hierarchical clustering (`clust`), ported from 'fastcluster'; the widths of the characters of the font 'Arimo', with which figures are laid out"),
     person(
       "Johan", "Larsson",
       role    = c("ctb", "cph"),

@@ -90,6 +90,18 @@
   * Bootstrap counts are `n_bootstraps` everywhere, and counts of random
     draws are `n_draws`.
 
+* `plot_scatter()` of an ordination (`plot(ord)`) is laid out by mieco's own C
+  core, as a list of marks that R draws with base graphics, Python with
+  matplotlib, and that the core writes as SVG. In R the figure is the one it was,
+  to a hundredth of a point: `par(mfrow)`, the arguments in `...`, and drawing
+  over it afterwards work as before. `options(mieco.old_plots = TRUE)` brings the
+  earlier drawing code back, for comparison, until it is removed. What differs:
+  * A colour or an `xlim` that is none is an error of class `mieco_input_error`,
+    and leaves no empty page.
+  * Groups of which every sample has one value get no ellipse or interval with
+    weights either (a sliver of rounding errors was drawn, for `ca()` and `cca()`).
+  * Each warning of a split ordination is given once, not once per drawing pass.
+
 * Formulas mean the same in R, in Python and on the command line: every
   function that takes a `formula` now has it read, and its design matrix
   made, by mieco's own C core, not by R (`?mieco_formula`).

@@ -28,15 +28,15 @@
 //======================================================
 // What a binding gives: the device's size, and the
 // widths of text. Set once, as the hooks of
-// mieco_core.h; without them, or when the call's
-// `device` gives a `width`, the tables of
-// figure_widths.c measure.
+// mieco_core.h. The tables of figure_widths.c measure
+// without them, and when the call's `device` gives a
+// `width` and not `measure`.
 //======================================================
 typedef struct {
   // The figure is about to be laid out (its arguments have been checked): its
   // width and height, and at size 1 the heights of a capital letter and of a
   // line. `page`: it takes the whole page, not the next part of one that is
-  // divided.
+  // divided. All are set beforehand to what the core would have.
   void (*open)(double size[4], int page);
   // The widths of n strings at `size` and in face `font` (1 plain, 2 bold, 3
   // italic, 4 both); of one with several lines, of the widest.

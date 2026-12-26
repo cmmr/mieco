@@ -3893,6 +3893,142 @@ static void test_associations (void) {
 }
 
 
+//======================================================
+// Plots (call_plot.c): scales and colours against R's,
+// the regions round points, and whole figures.
+//======================================================
+static const mi_node *scale_call (mi_pool *pool, const char *what, int n, const char **names, const double *values, const char *colors) {
+  mi_node *args = mi_node_new(pool, MI_T_LIST, (size_t) n + 1 + (colors != NULL)), *res = NULL;
+  mi_node_set(pool, args, 0, "what", mi_node_string(pool, what));
+  for (int k = 0; k < n; k++) mi_node_set(pool, args, (size_t) k + 1, names[k], mi_node_double(pool, values[k]));
+  if (colors) mi_node_set(pool, args, (size_t) n + 1, "colors", mi_node_string(pool, colors));
+  CHECK(mieco_call(".scale", args, pool, &res) == MIECO_OK);
+  return res;
+}
+
+static mi_node *flat (mi_pool *pool, const double *x, int n, int p) {
+  mi_node *out = mi_node_new(pool, MI_T_DOUBLE, (size_t) (n * p)), *dim = mi_node_new(pool, MI_T_INTEGER, 2);
+  memcpy(out->v.d, x, (size_t) (n * p) * sizeof(double));
+  dim->v.i[0] = n;
+  dim->v.i[1] = p;
+  mi_node_set_attr(pool, out, "dim", dim);
+  return out;
+}
+
+static void test_plots (void) {
+  mi_pool *pool = mi_pool_new(), *copy = mi_pool_new();
+
+  // axTicks() of plot.window(c(-0.31, 0.47)), pretty(c(-0.31, 0.47), 4).
+  static const char *RANGE[] = { "lo", "hi", "n" };
+  static const double A[] = { -0.3412, 0.5012, 5 }, B[] = { -0.31, 0.47, 4 }, TICKS[] = { -0.2, 0, 0.2, 0.4 }, PRETTY[] = { -0.4, -0.2, 0, 0.2, 0.4, 0.6 };
+  const mi_node *at = scale_call(pool, "ticks", 3, RANGE, A, NULL);
+  CHECK(at && at->n == 4 && memcmp(at->v.d, TICKS, sizeof(TICKS)) == 0);
+  at = scale_call(pool, "pretty", 3, RANGE, B, NULL);
+  CHECK(at && at->n == 6 && memcmp(at->v.d, PRETTY, sizeof(PRETTY)) == 0);
+
+  // hcl.colors(5, "Viridis"), hcl.colors(9, "Dark 3")[c(2, 9)], colorRampPalette()
+  // of "batlow" backwards.
+  static const char *N[] = { "n" };
+  static const double FIVE[] = { 5 }, NINE[] = { 9 };
+  static const char *const VIRIDIS[] = { "#4B0055", "#00588B", "#009B95", "#53CC67", "#FDE333" }, *const BATLOW[] = { "#F9CCF9", "#F39E71", "#7F8033", "#215A5F", "#001959" };
+  at = scale_call(pool, "ramp", 1, N, FIVE, "viridis");
+  for (int k = 0; at && k < 5; k++) CHECK(strcmp(at->v.s[k], VIRIDIS[k]) == 0);
+  at = scale_call(pool, "ramp", 1, N, FIVE, "-Batlow");
+  for (int k = 0; at && k < 5; k++) CHECK(strcmp(at->v.s[k], BATLOW[k]) == 0);
+  at = scale_call(pool, "palette", 1, N, NINE, NULL);
+  CHECK(at && strcmp(at->v.s[1], "#CB7F2F") == 0 && strcmp(at->v.s[8], "#DA65C3") == 0);
+
+  // Regions of eight points: the 95% data ellipse, the robust and the spanning
+  // one, by their radius and covariance; and the hull.
+  static const double Z[] = { 0.1, 1.2, -0.7, 2.5, 0.4, -1.9, 1.1, 0.3, 2.2, 0.8, -0.4, 1.7, 0.9, -1.1, 0.2, 0.5 };
+  static const struct { const char *kind; double r2, cov[3]; } REGIONS[] = {
+    
+    { "data",   9.4748282555517616, { 1.7335714285714285, 0.96142857142857141, 1.1371428571428572 } },
+    { "data_t", 9.4748282555517616, { 1.2829287620302661, 0.72450812598740721, 0.69434953443227299 } },
+    { "ehull",  2,                  { 3.1199090999906529, 1.8837726528934768, 2.0794497268517094 } } };
+  for (int k = 0; k < 3; k++) {
+    mi_node *args = mi_node_new(pool, MI_T_LIST, 4), *res = NULL;
+    mi_node_set(pool, args, 0, "what", mi_node_string(pool, "region"));
+    mi_node_set(pool, args, 1, "kind", mi_node_string(pool, REGIONS[k].kind));
+    mi_node_set(pool, args, 2, "z", flat(pool, Z, 8, 2));
+    mi_node_set(pool, args, 3, "conf_level", mi_node_double(pool, 0.95));
+    CHECK(mieco_call(".overlay", args, pool, &res) == MIECO_OK && res && res->type == MI_T_LIST);
+    if (!res || res->type != MI_T_LIST) continue;
+    const double *S = mi_node_get(res, "cov")->v.d;
+    CHECK(fabs(mi_node_get(res, "r2")->v.d[0] - REGIONS[k].r2) < 1e-10 && fabs(S[0] - REGIONS[k].cov[0]) < 1e-10 && fabs(S[1] - REGIONS[k].cov[1]) < 1e-10 && fabs(S[3] - REGIONS[k].cov[2]) < 1e-10);
+    CHECK(mi_node_get(res, "xy")->n == 400);
+  }
+
+  // Whole figures, as in R (core_figure()): how many numbers they hold and their
+  // sum; their SVG, and that a copy of a figure gives the same.
+  static const struct { const char *title, *extra; double extra_value, width, height, n, sum; } FIGURES[] = {
+    { "Three groups", "las", 1, 7, 7, 2696, 11261.085060343896 },
+    { "A narrow one whose title is wrapped, with a gene & a name", "cex", 0.5, 3, 4, 2694, 10930.625341101371 },
+    { "Arrows", "loadings", 5, 6, 5, 2732, 11342.655563056167 },
+    { "Strips", "strips", 0, 5, 4, 250, 1824.4041530296165 },
+    { NULL, NULL, 0, 0, 0, 0, 0 }
+  };
+  double x[48];
+  for (int i = 0; i < 24; i++) { x[i] = (i * 37 % 24) / 8.0 - 1.4 + (i % 3); x[24 + i] = (i * 29 % 24) / 6.0 - 2 * (i % 2); }
+  for (int c = 0; FIGURES[c].title; c++) {
+    int      p = strcmp(FIGURES[c].extra, "strips") == 0 ? 1 : 2;
+    mi_node *ord = flat(pool, x, 24, p), *groups = mi_node_new(pool, MI_T_STRING, 24), *info = mi_node_new(pool, MI_T_LIST, 1), *names = mi_node_new(pool, MI_T_LIST, 2), *cols = mi_node_new(pool, MI_T_STRING, (size_t) p);
+    static const char *const G[] = { "gut", "skin", "oral" }, *const AXES[] = { "Axis 1", "Axis 2" };
+    for (int i = 0; i < 24; i++) groups->v.s[i] = G[i % 3];
+    for (int j = 0; j < p; j++) cols->v.s[j] = AXES[j];
+    names->v.list[1] = cols;
+    mi_node_set_attr(pool, ord, "dimnames", names);
+    mi_node_set_attr(pool, ord, "method", mi_node_string(pool, "pcoa"));
+    mi_node_set(pool, info, 0, "kind", mi_node_string(pool, "ord"));
+    mi_node_set_attr(pool, ord, ".mieco", info);
+    if (strcmp(FIGURES[c].extra, "loadings") == 0) mi_node_set_attr(pool, ord, "loadings", flat(pool, Z, 8, 2));
+
+    mi_node *user = mi_node_new(pool, MI_T_LIST, 7), *device = mi_node_new(pool, MI_T_LIST, 2), *args = mi_node_new(pool, MI_T_LIST, 4), *fig = NULL, *svg = NULL, *again = NULL;
+    mi_node_set(pool, user, 0, "groups",   groups);
+    mi_node_set(pool, user, 1, "ellipses", mi_node_string(pool, "data"));
+    mi_node_set(pool, user, 2, "hulls",    mi_node_logical(pool, 1));
+    mi_node_set(pool, user, 3, "spiders",  mi_node_string(pool, "median"));
+    mi_node_set(pool, user, 4, "main",     mi_node_string(pool, FIGURES[c].title));
+    mi_node_set(pool, user, 5, "fill",     mi_node_double(pool, 0.2));
+    mi_node_set(pool, user, 6, strcmp(FIGURES[c].extra, "strips") == 0 ? "las" : FIGURES[c].extra, mi_node_double(pool, FIGURES[c].extra_value));
+    mi_node_set(pool, device, 0, "width",  mi_node_double(pool, FIGURES[c].width));
+    mi_node_set(pool, device, 1, "height", mi_node_double(pool, FIGURES[c].height));
+    mi_node_set(pool, args, 0, "x", ord);
+    mi_node_set(pool, args, 1, "type", mi_node_string(pool, "scatter"));
+    mi_node_set(pool, args, 2, "args", user);
+    mi_node_set(pool, args, 3, "device", device);
+    CHECK(mieco_call(".plot", args, pool, &fig) == MIECO_OK);
+    if (!fig) { fprintf(stderr, "  %s\n", mieco_error()); continue; }
+    double n = 0, sum = 0, size = 0;
+    digest(fig, &n, &sum, &size);
+    if (n != FIGURES[c].n || !(fabs(sum - FIGURES[c].sum) <= 1e-9 * size)) {
+      n_fail++;
+      fprintf(stderr, "FAILED figure %d: %g numbers, sum %.17g; not %g, %.17g (sizes add up to %g)\n", c, n, sum, FIGURES[c].n, FIGURES[c].sum, size);
+    }
+    mi_node *one = mi_node_new(pool, MI_T_LIST, 1), *two = mi_node_new(pool, MI_T_LIST, 1);
+    mi_node_set(pool, one, 0, "figure", fig);
+    mi_node_set(pool, two, 0, "figure", mi_node_copy(copy, fig));
+    CHECK(mieco_call(".svg", one, pool, &svg) == MIECO_OK && mieco_call(".svg", two, pool, &again) == MIECO_OK);
+    if (svg && again) {
+      const char *s = svg->v.s[0];
+      CHECK(strcmp(s, again->v.s[0]) == 0);
+      CHECK(strncmp(s, "<svg xmlns=", 11) == 0 && strcmp(s + strlen(s) - 7, "</svg>\n") == 0);
+      CHECK(strstr(s, "<title>") && strstr(s, "class=\"samples\"") && strstr(s, ">skin</text>") && !strstr(s, "nan") && !strstr(s, "inf"));
+    }
+  }
+
+  // An argument that is wrong, and a figure that is none.
+  mi_node *bad = mi_node_new(pool, MI_T_LIST, 1), *res = NULL;
+  mi_node_set(pool, bad, 0, "figure", mi_node_double(pool, 1));
+  CHECK(mieco_call(".svg", bad, pool, &res) == MIECO_INPUT_ERROR && strcmp(mieco_error_arg(), "figure") == 0);
+  mi_node_set(pool, bad, 0, "x", mi_node_double(pool, 1));
+  CHECK(mieco_call(".plot", bad, pool, &res) == MIECO_NOT_NATIVE);
+
+  mi_pool_free(copy);
+  mi_pool_free(pool);
+}
+
+
 int main (void) {
   test_guard();
   test_x87();
@@ -3933,6 +4069,7 @@ int main (void) {
   test_decided_calls();
   test_eco();
   test_associations();
+  test_plots();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

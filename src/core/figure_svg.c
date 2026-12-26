@@ -72,6 +72,14 @@ static size_t count (const mi_node *m, const char *name) {
   return x ? x->n : 0;
 }
 
+// How many items the mark has: its longest place.
+static size_t items (const mi_node *m) {
+  static const char *const PLACES[] = { "x", "y", "x1", "y1" };
+  size_t n = 0;
+  for (int k = 0; k < 4; k++) if (count(m, PLACES[k]) > n) n = count(m, PLACES[k]);
+  return n;
+}
+
 // A place of the mark's, in points from the page's upper left corner.
 static int in_data (const mi_node *m) { const char *u = word(m, "units", 0); return u && strcmp(u, "data") == 0; }
 static double at_x (const svg_t *s, int data, double x) {
@@ -162,7 +170,7 @@ static const char *utf8_of (int c) {
 
 static void draw_points (svg_t *s, const mi_node *m) {
   int data = in_data(m);
-  for (size_t k = 0, n = count(m, "x"); k < n; k++) {
+  for (size_t k = 0, n = items(m); k < n; k++) {
     double x = at_x(s, data, field(m, "x", k, NAN)), y = at_y(s, data, field(m, "y", k, NAN));
     double shape = field(m, "shape", k, 1), size = field(m, "size", k, 1) * s->scale * s->points;
     const char *color = word(m, "color", k);
@@ -208,7 +216,7 @@ static void draw_path (svg_t *s, const mi_node *m, int closed) {
 
 static void draw_rects (svg_t *s, const mi_node *m) {
   int data = in_data(m);
-  for (size_t k = 0, n = count(m, "x"); k < n; k++) {
+  for (size_t k = 0, n = items(m); k < n; k++) {
     double x0 = at_x(s, data, field(m, "x", k, NAN)), x1 = at_x(s, data, field(m, "x1", k, NAN));
     double y0 = at_y(s, data, field(m, "y", k, NAN)), y1 = at_y(s, data, field(m, "y1", k, NAN));
     if (!mi_isfinite(x0 + x1 + y0 + y1)) continue;
@@ -234,8 +242,7 @@ static void head (svg_t *s, double x0, double y0, double x1, double y1, double l
 static void draw_segments (svg_t *s, const mi_node *m) {
   int    data = in_data(m), ends = (int) field(m, "ends", 0, 2);
   double len = 72 * field(m, "head", 0, 0), angle = field(m, "head_angle", 0, 30);
-  size_t n = count(m, "x");
-  if (count(m, "x1") > n) n = count(m, "x1");
+  size_t n = items(m);
   for (size_t k = 0; k < n; k++) {
     double x0 = at_x(s, data, field(m, "x", k, NAN)), x1 = at_x(s, data, field(m, "x1", k, NAN));
     double y0 = at_y(s, data, field(m, "y", k, NAN)), y1 = at_y(s, data, field(m, "y1", k, NAN));
@@ -265,7 +272,7 @@ static void draw_segments (svg_t *s, const mi_node *m) {
 #define CAP (1409.0 / 2048)
 
 static void draw_string (svg_t *s, const char *t, double x, double y, double size, int font, const char *color,
-                         double h, double v, double angle, const char *halo, double halo_w) {
+                         double h, double v, double angle, double halo_w) {
   if (!t || !*t || !color) return;
   double em = size * s->scale * s->points, leading = 1.2 * em;
   int    n  = fig_lines(t);
@@ -279,7 +286,7 @@ static void draw_string (svg_t *s, const char *t, double x, double y, double siz
   if (font >= 3) put(s, " font-style=\"italic\"");
   if (h > 0) put(s, " text-anchor=\"%s\"", h > 0.75 ? "end" : "middle");
   paint(s, "fill", color);
-  if (halo) { paint(s, "stroke", halo); attr(s, "stroke-width", 2 * halo_w); put(s, " paint-order=\"stroke\" stroke-linejoin=\"round\""); }
+  if (halo_w > 0) { paint(s, "stroke", color); attr(s, "stroke-width", 2 * halo_w); }
   put(s, ">");
   for (int k = 0; k < n; k++) {
     size_t len = strcspn(t, "\n");
@@ -293,13 +300,16 @@ static void draw_string (svg_t *s, const char *t, double x, double y, double siz
 
 static void draw_text (svg_t *s, const mi_node *m) {
   int data = in_data(m);
-  size_t n = count(m, "x");
+  size_t n = items(m);
   if (count(m, "label") > n) n = count(m, "label");
   for (size_t k = 0; k < n; k++) {
     double x = at_x(s, data, field(m, "x", k, NAN)), y = at_y(s, data, field(m, "y", k, NAN));
     if (!mi_isfinite(x) || !mi_isfinite(y)) continue;
-    draw_string(s, word(m, "label", k), x, y, field(m, "size", k, 1), (int) field(m, "font", k, 1), word(m, "color", k),
-                field(m, "h", 0, 0.5), field(m, "v", 0, NAN), field(m, "angle", 0, 0), word(m, "halo", 0), 72 * field(m, "halo_width", 0, 0));
+    // (A halo is the text drawn first with a thick line: not every program that
+    // reads SVG knows `paint-order`.)
+    for (int halo = word(m, "halo", 0) != NULL; halo >= 0; halo--)
+      draw_string(s, word(m, "label", k), x, y, field(m, "size", k, 1), (int) field(m, "font", k, 1), word(m, halo ? "halo" : "color", halo ? 0 : k),
+                  field(m, "h", 0, 0.5), field(m, "v", 0, NAN), field(m, "angle", 0, 0), halo ? 72 * field(m, "halo_width", 0, 0) : 0);
   }
 }
 
@@ -329,7 +339,7 @@ static void draw_axis (svg_t *s, const mi_node *m) {
     double angle = across == low ? 90 : 0, h = 0.5, vj = 0, q;
     if (across) { h = side == 1 || side == 2 ? 1 : 0; vj = 0.5; q = edge + out * gap; }
     else        q = edge + out * gap + (side == 1 || side == 4 ? 0.8 : -0.2) * lead;
-    draw_string(s, word(m, "labels", k), low ? p : q, low ? q : p, size, (int) field(m, "font", 0, 1), word(m, "color", 0), h, vj, angle, NULL, 0);
+    draw_string(s, word(m, "labels", k), low ? p : q, low ? q : p, size, (int) field(m, "font", 0, 1), word(m, "color", 0), h, vj, angle, 0);
   }
 }
 

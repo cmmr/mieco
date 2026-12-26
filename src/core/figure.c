@@ -53,7 +53,7 @@ void fig_device (const mi_node *device, fig_dev_t *d) {
   d->width  = number_of(device, "width",     0, 0);
   d->height = number_of(device, "height",    0, d->width);
   d->points = number_of(device, "pointsize", 0, 12);
-  d->hooked = !(d->width > 0) && plot_hooks.widths;
+  d->hooked = (!(d->width > 0) || number_of(device, "measure", 0, 0) == 1) && plot_hooks.widths;
   if (!d->hooked && !(d->width > 0)) d->width = d->height = 7;
   if (d->points <= 0 || (!d->hooked && d->height <= 0) || !mi_isfinite(d->width) || !mi_isfinite(d->height) || !mi_isfinite(d->points))
     mi_input_error("device", NULL, "The width, height and pointsize of a figure must be numbers above 0.");
