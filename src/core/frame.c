@@ -851,12 +851,6 @@ static void check_q (mi_frame_t *f, const mi_node *x) {
     mi_input_error("q", NULL, "`q` must be a single number of at least %g (Inf is allowed).", lo);
 }
 
-static void check_seed (mi_frame_t *f, const mi_node *x) {
-  double lo, hi;
-  limits_of("seed", &lo, &hi);
-  if (!one_integer(x, &f->seed) || f->seed < lo) mi_input_error("seed", NULL, "`seed` must be an integer between %.0f and %.0f.", lo, hi);
-}
-
 static void check_theta (mi_frame_t *f, const mi_node *x) {
   double lo, hi;
   limits_of("theta", &lo, &hi);
