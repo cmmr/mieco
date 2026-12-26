@@ -159,6 +159,53 @@
   expect_false(any(grepl('^<4 average', rs$flag_prevalence)))
   expect_identical(rs$coef_abundance, r$coef_abundance)
 
+  # A random intercept and separation (plans/maaslin3.md, "The random-effects
+  # fit"): no estimate, by any covariate, and a flag; as a fixed effect, one.
+  # Too few samples with the feature for the intercept's variance: the same of
+  # the abundance model.
+  n  <- 24L
+  d  <- data.frame(g = rep(c('a', 'b'), 12), z = (seq_len(n) * 7) %% 24, id = rep(1:6, each = 4))
+  x  <- matrix((seq_len(n * 6L) * 7919L) %% 31L + 1L, n)
+  x[(seq_len(n * 6L) * 104729L) %% 5L < 2L] <- 0L
+  x[, 1L] <- ifelse(d$g == 'a', 0L, 5L + seq_len(n))              # In every sample of b, and none of a.
+  x[, 2L] <- ifelse(d$g == 'a' & seq_len(n) %% 3L > 0L, 0L, 4L + seq_len(n))   # In all of b, and some of a.
+  x[, 3L] <- ifelse(d$z < 10, 0L, 3L + seq_len(n))                # By a line.
+  x[, 4L] <- 0L; x[c(1L, 4L, 5L, 6L, 8L), 4L] <- c(3L, 8L, 2L, 9L, 5L)   # In two subjects.
+  x[, 5L] <- 0L; x[c(1L, 2L, 5L), 5L] <- c(3L, 8L, 2L)            # In three samples of two.
+  r  <- maaslin3(x, ~ g + z + (1 | id), d, n_draws = 50L, cpus = 1L)
+  by <- split(r, factor(r$feature, unique(r$feature)))
+  for (k in 1:3) {
+    expect_true(all(is.nan(unlist(by[[k]][c('coef_prevalence', 'se_prevalence', 'p_prevalence', 'q_prevalence')]))), info = k)
+    expect_true(all(startsWith(by[[k]]$flag_prevalence, 'The covariates separate presence from absence')), info = k)
+    expect_identical(by[[k]]$p_value, by[[k]]$p_abundance, info = k)
+    expect_false(any(by[[k]]$reject_prevalence), info = k)
+  }
+  expect_true(all(is.finite(by[[6L]]$coef_prevalence)))
+  expect_identical(by[[5L]]$flag_abundance, rep('The model could not be fitted', 2L))   # (Three samples, three coefficients.)
+  r1 <- maaslin3(x, ~ g + (1 | id), d, n_draws = 50L, cpus = 1L)
+  expect_true(startsWith(r1$flag_abundance[5L], 'Too few samples to tell the random intercept'))
+  expect_true(all(is.nan(unlist(r1[5L, c('coef_abundance', 'se_abundance', 'dof_abundance', 'p_abundance')]))))
+  expect_true(is.nan(attr(r1, 'random_sd')[[5L]]) && is.finite(attr(r1, 'random_sd')[[4L]]))
+  rs <- maaslin3(x, ~ g + z + (1 | id), d, small_random_effects = TRUE, n_draws = 50L, cpus = 1L)
+  expect_true(all(is.finite(rs$coef_prevalence[1:6])))
+
+  # Which features are separated, against corncob()'s own test of it.
+  set.seed(20261226)
+  for (k in 1:40) {
+    d$z <- rnorm(n)
+    y   <- matrix(rbinom(n * 5L, 1L, plogis(outer(4 * d$z * (k %% 3L) + 3 * (d$g == 'b'), seq(-2, 2), '+'))), n)
+    y[, colSums(y) %in% c(0L, n)] <- rep(0:1, n / 2)
+    out <- suppressWarnings(maaslin3(y * 5L + (y > 0) * seq_len(n), ~ g + z + (1 | id), d, n_draws = 2L, cpus = 1L))
+    sep <- vapply(1:5, function (j) .Call(C_corncob_separated, as.double(y[, j]), rep(1, n), cbind(1, d$g == 'b', d$z), FALSE), NA)
+    expect_identical(grepl('separate', out$flag_prevalence[c(1, 3, 5, 7, 9)]), sep, info = k)
+  }
+
+  # As many samples of each group with the feature: a coefficient of 0 but for
+  # rounding, which has no direction for `warn_prevalence`.
+  x[, 6L] <- c(0L, 0L, 9L, 900L, 7L, 800L, 0L, 0L, 11L, 990L, 8L, 700L)
+  r <- maaslin3(x, ~ g, d, n_draws = 50L, alpha = 0.5, cpus = 1L)
+  expect_true(abs(r$coef_prevalence[6L]) < 1e-9 && is.na(r$flag_prevalence[6L]))
+
   tb <- ref$tables$mixed
   x  <- tb$x
   pm <- tb$meta

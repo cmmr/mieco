@@ -228,7 +228,11 @@ edgeR approximates them with Chebyshev polynomials (statmod's
 means below 0.01 with large dispersions: quasi-dispersions, F-statistics
 and p-values agree with edgeR's to about that. Models other than one-way
 layouts are fitted to convergence (edgeR stops its Levenberg iterations
-at a tolerance of \eqn{10^{-6}}). edgeR's likelihood-ratio and exact
+at a tolerance of \eqn{10^{-6}}). The common dispersion and the prior's
+degrees of freedom are the maxima of their likelihoods; edgeR's searches
+stop near them, which moves the dispersion by up to about
+\eqn{10^{-4}} of itself and, where they are many, the degrees of freedom
+by a few percent (p-values by less than 0.001). edgeR's likelihood-ratio and exact
 tests are \code{\link[=edger_lrt]{edger_lrt()}} and \code{\link[=edger_exact]{edger_exact()}}. Not offered: prior or
 observation weights, preset dispersions, \code{glmTreat()}, the legacy
 pipeline (\code{legacy = TRUE}), and the TMMwsp normalization.

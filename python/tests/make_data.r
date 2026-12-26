@@ -255,6 +255,12 @@ tab('filter_features-other', 'filter_features', '--prevalence', '20', '--other',
 tab('filter_features-names', 'filter_features', '--total', '0.1', '--value', 'names')
 tab('percentile_norm',       'percentile_norm', '--groups', 'two', '--control', 'gut', '--batch', 'day', '--data', 'cohort.tsv', '--min_controls', '5')
 tab('alr',                   'alr', '--denominator', 'OTU3')
+tab('log_ratio',             'log_ratio', '--numerator', 'OTU1', '--denominator', 'OTU3', 'OTU5')
+tab('log_ratio-many',        'log_ratio', '--numerator', 'OTU1', 'OTU2', 'OTU4', '--denominator', 'OTU6', 'OTU7', '--pseudocount', '0.5')
+tab('balance',               'balance', '--numerator', 'OTU1', 'OTU2', '--denominator', 'OTU6')
+tab('variation_array',       'variation_array')
+tab('variation_array-order', 'variation_array', '--clust', 'average', '--pseudocount', '1')
+tab('zero_pattern',          'zero_pattern')
 tab('ilr',                   'ilr', '--pseudocount', '0.5')
 tab('philr',                 'philr', '--tree', 'tree.nwk')
 tab('philr-weights',         'philr', '--tree', 'tree.nwk', '--part_weights', 'enorm.x.gm.counts', '--ilr_weights', 'blw')
@@ -274,6 +280,8 @@ for (fn in c('pca', 'ca', 'dca')) {
   ord(paste0(fn, '-split'), fn, '--split', 'block', '--n_axes', '2')
 }
 result('pca-clr',         'pca',        '--counts', 'counts.tsv', '--norm', 'clr', '--scale', 'true')
+result('log_ratio_features',    'log_ratio_features', '--x', 'pca.moxi', '--n', '2', '--axes', '2')
+result('log_ratio_features-da', 'log_ratio_features', '--x', 'linda-model.moxi')
 result('dpcoa',           'dpcoa',      '--counts', 'counts.tsv', '--tree', 'tree.nwk')
 for (fn in c('rda', 'cca')) {
   ord(fn,                    fn, '--formula', '~ two + dose + Condition(day)', '--n_axes', '5')

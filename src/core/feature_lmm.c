@@ -30,10 +30,30 @@
 //
 //   d(t) = sum_j log(1 + n_j t^2) + log|M| + (n - p)(1 + log(2 pi r2 / (n - p))).
 //
-// d is even in t, so its derivative is t h(t) with h analytic: t = 0 is a
-// minimum when h(0) >= 0 and nothing smaller lies below the first root.
-// The optimum is found by Brent's minimisation on [0, t_hi], then made
-// exact by bracketing the root of h. Then s^2 = r2 / (n - p), Var(b) =
+// d is even in t, so its derivative is t h(t) with h analytic, and every
+// minimum is t = 0 or a root of h where it goes from below 0 to above. h is
+// followed upward from 0 by factors of 2 until nothing further can come, each
+// such root is bracketed and made exact, and the estimate is the lowest of
+// these minima and t = 0: the optimum itself, and not where a search stopped.
+// (There can be two, 0 and one inside.)
+//
+// Some data have no estimate, and get NaN:
+//
+//   * The random intercept can't be told from the rest: every contrast of y
+//     free of b has the same variance s^2 (1 + l t^2), so that d is flat in
+//     t. By REML, when X spans the groups (two subjects, one in each arm), or
+//     when nothing is left within groups and the l are equal (two samples of
+//     one subject, one of each other, and as many coefficients).
+//   * The residual variance's estimate is 0 (t is infinite): the fixed effects
+//     fit exactly within the groups. By chance, or since there are no more
+//     samples than groups and coefficients that vary within them; by REML d
+//     is finite as t goes to infinity then, and t is estimated unless that
+//     is the lowest value.
+//
+// lme4 warns of these fits ("Hessian is numerically singular", from its
+// output) and returns the t that its search happened to stop at.
+//
+// Then s^2 = r2 / (n - p), Var(b) =
 // s^2 M^-1, and for each coefficient k, Satterthwaite's
 //
 //   df_k = 2 V_kk^2 / (g' A g),  g = dV_kk / d(t, s),  A = 2 Hess^-1,
@@ -52,6 +72,7 @@
 // df is then n, as lmerTest's for an ML fit.
 
 #include "feature_lmm.h"
+#include "stats.h"
 
 
 //======================================================
@@ -67,7 +88,147 @@ void lmm_design_init(lmm_design_t *d, const double *X, const int *grp, int n, in
 // J sums), so that worker threads can set up a design per response
 // (maaslin3(), whose responses are observed in different samples).
 size_t lmm_design_doubles(int n, int p, int J) {
-  return (size_t) J + (size_t) J * p + (size_t) n * p + (size_t) p * p + 4;
+  return (size_t) J + 2 * (size_t) J * p + 3 * (size_t) n * p + 4 * (size_t) p * p + 2 * (size_t) p + 4;
+}
+
+
+static int  chol(double *A, int p, double *logdet);
+static void chol_solve(const double *L, int p, double *x);
+
+
+// Columns made orthonormal one after the other (Gram and Schmidt, twice).
+typedef struct {
+  int     n, p, rank;
+  double *Q;       // n x rank
+  double *R;       // p x p: column k in them, for the columns at[] that they are of
+  double *at;      // p
+  double *b;       // p: a column in terms of those
+} gs_t;
+
+static void gs_init (gs_t *g, int n, int p, double *work) {   // work: n p + p^2 + 2 p doubles
+  g->n  = n; g->p = p; g->rank = 0;
+  g->Q  = work;  work += (size_t) n * p;
+  g->R  = work;  work += (size_t) p * p;
+  g->at = work;  work += p;
+  g->b  = work;
+}
+
+// Column k, c: the share of its sum of squares that those before it leave.
+static double gs_project (gs_t *g, int k, const double *c) {
+  double *q = g->Q + (size_t) g->n * g->rank, *r = g->R + (size_t) g->p * k, was = 0, left = 0;
+  for (int i = 0; i < g->n; i++) { q[i] = c[i]; was += c[i] * c[i]; }
+  for (int a = 0; a < g->p; a++) r[a] = 0;
+  for (int pass = 0; pass < 2; pass++)
+    for (int a = 0; a < g->rank; a++) {
+      const double *u = g->Q + (size_t) g->n * a;
+      double dot = 0;
+      for (int i = 0; i < g->n; i++) dot += u[i] * q[i];
+      for (int i = 0; i < g->n; i++) q[i] -= dot * u[i];
+      r[a] += dot;
+    }
+  for (int i = 0; i < g->n; i++) left += q[i] * q[i];
+  return was > 0 ? left / was : 0;
+}
+
+// What was left, as the next of them.
+static void gs_take (gs_t *g, int k) {
+  double *q = g->Q + (size_t) g->n * g->rank, s = 0;
+  for (int i = 0; i < g->n; i++) s += q[i] * q[i];
+  s = sqrt(s);
+  for (int i = 0; i < g->n; i++) q[i] /= s;
+  g->R[g->rank + (size_t) g->p * k] = s;
+  g->at[g->rank++] = k;
+}
+
+// The rest of column k, as b of the columns taken; and T's column k less b of theirs.
+static void gs_solve (gs_t *g, int k, double *T) {
+  const double *r = g->R + (size_t) g->p * k;
+  for (int a = g->rank - 1; a >= 0; a--) {
+    double v = r[a];
+    for (int m = a + 1; m < g->rank; m++) v -= g->R[a + (size_t) g->p * (size_t) g->at[m]] * g->b[m];
+    g->b[a] = v / g->R[a + (size_t) g->p * (size_t) g->at[a]];
+  }
+  for (int a = 0; a < g->rank; a++) for (int i = 0; i < g->p; i++) T[i + (size_t) g->p * k] -= g->b[a] * T[i + (size_t) g->p * (size_t) g->at[a]];
+}
+
+
+// A column that is almost those before it (a year, or a time in seconds, beside
+// the intercept: 1e-6 or less of its sum of squares is its own) would leave M
+// few right digits. It is replaced by what is its own. xt: n x p, the design
+// then; the fits are of the design X T, T unit upper triangular. Returns whether
+// any was; work: gs_init()'s.
+static int lmm_condition (int n, int p, const double *X, double *xt, double *T, double *work) {
+  gs_t g;
+  int  any = 0;
+  gs_init(&g, n, p, work);
+  for (int k = 0; k < p; k++) {
+    double *x = xt + (size_t) n * k;
+    memcpy(x, X + (size_t) n * k, (size_t) n * sizeof(double));
+    double share = gs_project(&g, k, x);
+    if (!(share > 1e-28)) continue;   // # nocov (a design of full rank)
+    if (share < 1e-6) {
+      gs_solve(&g, k, T);
+      for (int a = 0; a < g.rank; a++) {
+        const double *u = xt + (size_t) n * (size_t) g.at[a];
+        for (int i = 0; i < n; i++) x[i] -= g.b[a] * u[i];
+      }
+      gs_project(&g, k, x);
+      any = 1;
+    }
+    gs_take(&g, k);
+  }
+  return any;
+}
+
+
+// How many combinations of the design's columns vary within groups (their
+// rank, in the columns' order, with qr()'s tolerance). When others vary only as
+// those do (a factor's level that is the rest of one, in the few groups that a
+// feature has), they are made constant within groups by subtracting B of the
+// first, in xc, xbar and T. At a large t the part of M within groups is t^2
+// times that between them, which would be lost to it otherwise.
+static int lmm_within (int n, int p, int J, const double *X, double *xbar, double *xc, double *T, int *mixed, double *work) {
+  gs_t g;
+  gs_init(&g, n, p, work);
+  for (int k = 0; k < p && g.rank < n; k++) {
+    const double *x = X + (size_t) n * k;
+    double       *c = xc + (size_t) n * k, all = 0, was = 0;
+    for (int i = 0; i < n; i++) { all += x[i] * x[i]; was += c[i] * c[i]; }
+    if (!(was > 1e-14 * all)) continue;
+    if (gs_project(&g, k, c) > 1e-14) { gs_take(&g, k); continue; }
+    gs_solve(&g, k, T);
+    for (int a = 0; a < g.rank; a++) for (int j = 0; j < J; j++) xbar[j + (size_t) J * k] -= g.b[a] * xbar[j + (size_t) J * (size_t) g.at[a]];
+    for (int i = 0; i < n; i++) c[i] = 0;
+    *mixed = 1;
+  }
+  return g.rank;
+}
+
+
+// Whether REML can't tell t when nothing is left within groups: whether the
+// n - p contrasts' variances 1 + l t^2 are one, l being the eigenvalues other
+// than 0 of S = Z'Z - Z'X (X'X)^-1 X'Z: (n - p) tr(S^2) = tr(S)^2.
+// work: J p + p^2 doubles.
+static int lmm_flat (int n, int p, int J, const double *nj, const double *xbar, const double *wxx, double *work) {
+  double *M = work, *V = work + (size_t) p * p, ld, tr = 0, tr2 = 0;   // V: p x J, (X'X)^-1 X'Z
+  for (int a = 0; a < p; a++) for (int c = 0; c < p; c++) {
+    double v = wxx[a + (size_t) p * c];
+    for (int j = 0; j < J; j++) v += nj[j] * xbar[j + (size_t) J * a] * xbar[j + (size_t) J * c];
+    M[a + (size_t) p * c] = v;
+  }
+  if (!chol(M, p, &ld)) return 0;   // # nocov (a design of full rank)
+  for (int j = 0; j < J; j++) {
+    double *v = V + (size_t) p * j;
+    for (int a = 0; a < p; a++) v[a] = nj[j] * xbar[j + (size_t) J * a];
+    chol_solve(M, p, v);
+  }
+  for (int j = 0; j < J; j++) for (int k = 0; k <= j; k++) {
+    double s = 0;
+    for (int a = 0; a < p; a++) s -= nj[j] * xbar[j + (size_t) J * a] * V[a + (size_t) p * k];
+    if (j == k) { s += nj[j]; tr += s; }
+    tr2 += (j == k ? 1 : 2) * s * s;
+  }
+  return !((n - p) * tr2 > tr * tr * (1 + 1e-9));
 }
 
 
@@ -80,19 +241,25 @@ void lmm_design_init_mem(
   double *nj   = mem;  mem += J;
   double *xbar = mem;  mem += (size_t) J * p;   // J x p
   double *xc   = mem;  mem += (size_t) n * p;   // n x p
-  double *wxx  = mem;
+  double *wxx  = mem;  mem += (size_t) p * p;
+  double *T    = mem;  mem += (size_t) p * p;
+  double *xt   = mem;  mem += (size_t) n * p;   // the design, conditioned
+
+  for (int a = 0; a < p * p; a++) T[a] = a % (p + 1) == 0;
+  int mixed = lmm_condition(n, p, X, xt, T, mem);
 
   for (int j = 0; j < J; j++) nj[j] = 0;
   for (int i = 0; i < n; i++) nj[grp[i]]++;
 
   for (int k = 0; k < p; k++) {
-    const double *x = X + (size_t) n * k;
+    const double *x = xt + (size_t) n * k;
     for (int j = 0; j < J; j++) xbar[j + (size_t) J * k] = 0;
     for (int j = 0; j < J; j++) acc[j] = (mi_sum_t) { 0, 0 };
     for (int i = 0; i < n; i++) mi_sum_add(&acc[grp[i]], x[i]);
     for (int j = 0; j < J; j++) xbar[j + (size_t) J * k] = mi_sum_div(acc[j], nj[j]);
     for (int i = 0; i < n; i++) xc[i + (size_t) n * k] = x[i] - xbar[grp[i] + (size_t) J * k];
   }
+  int within = lmm_within(n, p, J, xt, xbar, xc, T, &mixed, mem);
 
   for (int a = 0; a < p; a++)
     for (int b = 0; b <= a; b++) {
@@ -103,6 +270,9 @@ void lmm_design_init_mem(
     }
 
   d->nj = nj; d->xbar = xbar; d->xc = xc; d->wxx = wxx;
+  d->T = mixed ? T : NULL;
+  d->left = n - J - within;
+  d->flat = J + within <= p || (d->left <= 0 && n > p && lmm_flat(n, p, J, nj, xbar, wxx, mem));
 }
 
 
@@ -125,7 +295,7 @@ typedef struct {
   double *b;       // p
   double *t1, *t2, *t3, *t4;   // p x p scratch
   double *v;       // p scratch
-  double  r2, logdetM;
+  double  r2, rw, logdetM;   // rw: r2's part within groups
   int     ok;
   int     reml;    // 1: REML; 0: maximum likelihood
 } lmm_work_t;
@@ -198,6 +368,7 @@ static int lmm_eval (lmm_work_t *w, double t) {
     for (int a = 0; a < p; a++) r -= d->xc[i + (size_t) n * a] * w->b[a];
     mi_sum_add(&ss, r * r);
   }
+  w->rw = mi_sum_get(ss);
   for (int j = 0; j < J; j++) {
     double ej = w->ybar[j];
     for (int a = 0; a < p; a++) ej -= d->xbar[j + (size_t) J * a] * w->b[a];
@@ -234,6 +405,16 @@ static void lmm_inverse (lmm_work_t *w) {
 }
 
 
+// T A, in place, for A of m columns; v: p doubles.
+static void lmm_back (const double *T, int p, double *A, int m, double *v) {
+  for (int c = 0; c < m; c++) {
+    double *x = A + (size_t) p * c;
+    for (int a = 0; a < p; a++) { v[a] = 0; for (int k = 0; k < p; k++) v[a] += T[a + (size_t) p * k] * x[k]; }
+    memcpy(x, v, (size_t) p * sizeof(double));
+  }
+}
+
+
 // h(t) = d'(t) / t, at t (after lmm_eval(w, t)).
 static double lmm_h (lmm_work_t *w, double t) {
 
@@ -263,101 +444,17 @@ static double lmm_h (lmm_work_t *w, double t) {
 }
 
 
-// Brent's minimisation of the deviance on [a, b] (Brent 1973, ch. 5:
-// golden sections with parabolic steps).
-static double lmm_brent (lmm_work_t *w, double a, double b, double tol) {
-  const double cg = 0.3819660112501051;
-  double x, v, wv, fx, fv, fw, e = 0, dd = 0;
-  x = v = wv = a + cg * (b - a);
-  fx = fv = fw = lmm_dev(w, x);
-  for (int it = 0; it < 200; it++) {
-    double xm = 0.5 * (a + b), tol1 = tol * fabs(x) + 1e-12, tol2 = 2 * tol1;
-    if (fabs(x - xm) <= tol2 - 0.5 * (b - a)) break;
-    int golden = 1;
-    if (fabs(e) > tol1) {
-      double r = (x - wv) * (fx - fv), q = (x - v) * (fx - fw), pp = (x - v) * q - (x - wv) * r;
-      q = 2 * (q - r);
-      if (q > 0) pp = -pp; else q = -q;
-      double etemp = e;
-      e = dd;
-      if (!(fabs(pp) >= fabs(0.5 * q * etemp) || pp <= q * (a - x) || pp >= q * (b - x))) {
-        dd = pp / q;
-        double u = x + dd;
-        if (u - a < tol2 || b - u < tol2) dd = xm >= x ? tol1 : -tol1;
-        golden = 0;
-      }
-    }
-    if (golden) { e = (x >= xm ? a : b) - x; dd = cg * e; }
-    double u  = fabs(dd) >= tol1 ? x + dd : x + (dd > 0 ? tol1 : -tol1);
-    double fu = lmm_dev(w, u);
-    if (fu <= fx) {
-      if (u >= x) a = x; else b = x;
-      v = wv; fv = fw; wv = x; fw = fx; x = u; fx = fu;
-    }
-    else {
-      if (u < x) a = u; else b = u;
-      if (fu <= fw || wv == x) { v = wv; fv = fw; wv = u; fw = fu; }
-      else if (fu <= fv || v == x || v == wv) { v = u; fv = fu; }
-    }
-  }
-  return x;
-}
-
-
-// The REML (or ML) estimate of t.
-static double lmm_theta_local (lmm_work_t *w) {
-
-  // An upper end at which the deviance increases.
-  double hi = 2;
-  for (int k = 0; k < 30; k++) {
-    if (!lmm_eval(w, hi)) return NAN;
-    if (lmm_h(w, hi) > 0) break;
-    hi *= 4;
-  }
-
-  double t = lmm_brent(w, 0, hi, 1e-8);
-
-  // Bracket the root of h at the minimum: h(lo) < 0 < h(up).
-  if (!(t > 0) || !lmm_eval(w, t)) return 0;
-  double ht = lmm_h(w, t);
-  double lo, up, hlo, hup;
-  if (ht == 0) return t;
-  if (ht > 0) {
-    up = t; hup = ht;
-    int found = 0;
-    double x = t;
-    for (int k = 0; k < 60; k++) {
-      x *= 0.5;
-      if (!lmm_eval(w, x)) return 0;
-      double hx = lmm_h(w, x);
-      if (hx < 0) { lo = x; hlo = hx; found = 1; break; }
-      up = x; hup = hx;
-    }
-    if (!found) return 0;   // increasing all the way down: the boundary
-  }
-  else {
-    lo = t; hlo = ht;
-    int found = 0;
-    double x = t;
-    for (int k = 0; k < 200; k++) {
-      x = x * 1.5 + 1e-8;
-      if (!lmm_eval(w, x)) return NAN;
-      double hx = lmm_h(w, x);
-      if (hx > 0) { up = x; hup = hx; found = 1; break; }
-      lo = x; hlo = hx; // # nocov: Brent's minimum is within 1e-8 of the root
-    }
-    if (!found) return lo;
-  }
-
-  // Illinois method, then bisection to the last bit.
+// The root of h between lo and up, h(lo) < 0 <= h(up): the Illinois method,
+// then bisection to the last bit.
+static double lmm_root (lmm_work_t *w, double lo, double hlo, double up, double hup) {
   int side = 0;
   for (int k = 0; k < 300; k++) {
+    if (hup == 0) return up;
     if (up - lo <= 4 * DBL_EPSILON * up) break;
     double m = (lo * hup - up * hlo) / (hup - hlo);
     if (!(m > lo && m < up) || k > 100) m = 0.5 * (lo + up);
-    if (!lmm_eval(w, m)) return NAN;
+    if (!lmm_eval(w, m)) return NAN;   // # nocov (it evaluates on either side)
     double hm = lmm_h(w, m);
-    if (hm == 0) return m;
     if (hm < 0) { lo = m; hlo = hm; if (side == -1) hup /= 2; side = -1; }
     else        { up = m; hup = hm; if (side == +1) hlo /= 2; side = +1; }
   }
@@ -365,27 +462,58 @@ static double lmm_theta_local (lmm_work_t *w) {
 }
 
 
-// The estimate of t: the minimum lmm_theta_local() finds in (0, hi], or the
-// boundary t = 0 when the criterion is lower there. A profiled criterion
-// can have a local minimum inside as well as a lower value at 0 (seen by
-// ML on a feature of the elephant case study: lme4 at 0 with a deviance
-// 0.51 below the interior minimum); the boundary is the estimate then, as
-// lme4's.
-static double lmm_theta (lmm_work_t *w) {
-  double t = lmm_theta_local(w);
-  if (!(t > 0)) return t;
-  double dt = lmm_dev(w, t);
-  if (!w->ok) return t;   // # nocov (lmm_theta_local() evaluated there)
-  double d0 = lmm_dev(w, 0);
-  if (!w->ok) return t;   // # nocov (t = 0 evaluates whenever t does)
-  return d0 < dt ? 0 : t;
+// The REML (or ML) estimate of t: the lowest of d's minima, NaN when there is
+// none (see the top). A sum of squares of `small` or less is 0.
+static double lmm_theta (lmm_work_t *w, double small) {
+
+  const lmm_design_t *d = w->d;
+  if (w->reml && d->flat) return NAN;
+
+  // Within groups, at a t where only that counts; and at t = 0.
+  lmm_eval(w, 1e8);
+  double rw  = w->rw;
+  int    end = d->left <= 0;       // d has a limit as t goes to infinity
+  if (!(rw > small) && !(end && w->reml)) return NAN;
+  double best = lmm_dev(w, 0), at = 0;
+  if (!w->ok || !(w->r2 > small)) return NAN;
+
+  double nmax = 1;
+  for (int j = 0; j < d->J; j++) if (d->nj[j] > nmax) nmax = d->nj[j];
+  double lo = 0, hlo = lmm_h(w, 0);
+  int    np = w->reml ? d->n - d->p : d->n;
+
+  for (double t = 0.125 / sqrt(nmax); t < 1e9; t *= 2) {
+    if (!lmm_eval(w, t)) return NAN;   // # nocov (it evaluates at 0 and at 1e8)
+    double h = lmm_h(w, t), between = w->r2 - w->rw;
+    if (hlo < 0 && h >= 0) {
+      double x = lmm_root(w, lo, hlo, t, h), dx = lmm_dev(w, x);
+      if (dx < best) { best = dx; at = x; }
+    }
+    lo = t; hlo = h;
+    // Beyond, d only rises: the groups' part of r2, which falls as 1 / t^2,
+    // is too small to outweigh log(t^2); or it has come to its limit.
+    if (end ? t > 1e4 : h > 0 && t > 1 && 4 * np * between < rw) break;
+  }
+  if (end && lmm_dev(w, lo) < best) return NAN;
+  return at;
+}
+
+
+// What is no more than rounding of a sum of squares of y's residuals: 1e-16 of
+// that about its mean, or 1e-28 of that of its values.
+double lmm_nothing (const double *y, int n) {
+  double   mean = mi_mean(y, (size_t) n, 0);
+  mi_sum_t about = { 0, 0 }, all = { 0, 0 };
+  for (int i = 0; i < n; i++) { mi_sum_add(&about, (y[i] - mean) * (y[i] - mean)); mi_sum_add(&all, y[i] * y[i]); }
+  double a = 1e-16 * mi_sum_get(about), b = 1e-28 * mi_sum_get(all);
+  return a > b ? a : b;
 }
 
 
 // Fits response y (n), at the REML estimate of t, or at `theta` when it is
 // >= 0. Writes coef (p), vcov (p x p), df (p), and returns t; *sigma gets
 // the residual standard deviation and *dev the REML criterion (lme4's
-// REMLcrit()). NaN where it fails.
+// REMLcrit()). NaN where there is no estimate (see the top).
 double lmm_fit(
     const lmm_design_t *d, const double *y, double theta, double *mem,
     double *coef, double *vcov, double *df, double *sigma, double *dev ) {
@@ -457,7 +585,7 @@ double lmm_fit_crit(
     w.wxy[a] = mi_sum_get(s);
   }
 
-  double t = theta >= 0 ? theta : lmm_theta(&w);
+  double t = theta >= 0 ? theta : lmm_theta(&w, lmm_nothing(y, n));
   if (mi_isnan(t)) return NAN;
   *dev = lmm_dev(&w, t);
   if (!w.ok) return NAN;
@@ -465,10 +593,6 @@ double lmm_fit_crit(
 
   double s2 = w.r2 / np, s = sqrt(s2);
   *sigma = s;
-  for (int k = 0; k < p; k++) {
-    coef[k] = w.b[k];
-    for (int c = 0; c < p; c++) vcov[k + (size_t) p * c] = s2 * w.Mi[k + (size_t) p * c];
-  }
 
   //--------------------------------------------------------
   // Satterthwaite. M' and M'' (t1, t2), Mi M' Mi (t3).
@@ -517,6 +641,23 @@ double lmm_fit_crit(
     trMiM1sq += w.t4[a + (size_t) p * k] * w.t4[k + (size_t) p * a];
   }
 
+  // Back to the design's own columns: b = T b~, Var(b) = T V~ T'.
+  if (d->T) {
+    lmm_back(d->T, p, w.b, 1, w.v);
+    double *both[2] = { w.Mi, w.t3 };
+    for (int m = 0; m < 2; m++) for (int side = 0; side < 2; side++) {
+      lmm_back(d->T, p, both[m], p, w.v);
+      for (int a = 0; a < p; a++) for (int c = 0; c < a; c++) {
+        double v = both[m][a + (size_t) p * c];
+        both[m][a + (size_t) p * c] = both[m][c + (size_t) p * a];
+        both[m][c + (size_t) p * a] = v;
+      }
+    }
+  }
+  for (int k = 0; k < p; k++) {
+    coef[k] = w.b[k];
+    for (int c = 0; c < p; c++) vcov[k + (size_t) p * c] = s2 * w.Mi[k + (size_t) p * c];
+  }
   if (dvdt) for (int k = 0; k < p * p; k++) dvdt[k] = -s2 * w.t3[k];
 
   double Dtt = mi_sum_get(dHH) + (reml ? trMM2 - trMiM1sq : 0) + mi_sum_get(r2pp) / s2;

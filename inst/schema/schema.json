@@ -1338,7 +1338,7 @@
     "n_draws@dirmult_ttest": {"name": "n_draws", "type": "integer", "desc": "The number of Monte Carlo draws from the Dirichlet posterior (scikit-bio's `draws`).", "default": 128, "min": 1, "max_n": 1},
     "n_draws@distance_decay": {"name": "n_draws", "type": "integer", "desc": "The number of bootstrap draws for comparing the slopes.", "default": 1000, "min": 2, "max": 10000000, "max_n": 1, "when": [{"param": "groups", "not_null": true}, {"param": "compare", "is": [true]}]},
     "n_draws@icamp": {"name": "n_draws", "type": "integer", "desc": "The number of null draws: shuffles of each bin's taxa across its tips, and null communities.", "default": 1000, "min": 2, "max_n": 1},
-    "n_draws@maaslin3": {"name": "n_draws", "type": "integer", "desc": "The number of Monte Carlo draws for the median comparison's covariances.", "default": 10000, "min": 2, "max_n": 1},
+    "n_draws@maaslin3": {"name": "n_draws", "type": "integer", "desc": "The number of Monte Carlo draws for the median comparison's covariances: 2 to 10,000,000.", "default": 10000, "min": 2, "max": 10000000, "max_n": 1},
     "n_draws@mntd_ses": {"name": "n_draws", "type": "integer", "desc": "The number of random communities per sample (picante's `runs`).", "default": 999, "min": 1, "max_n": 1},
     "n_draws@niche_breadth_test": {"name": "n_draws", "type": "integer", "desc": "The number of null tables.", "default": 1000, "min": 1, "max_n": 1},
     "n_draws@nodf_test": {"name": "n_draws", "type": "integer", "desc": "The number of null tables.", "default": 999, "min": 1, "max_n": 1},

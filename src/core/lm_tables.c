@@ -360,6 +360,8 @@ static mi_node *chisq_row (const fits_t *f, const char *term, const int *df, dou
 
 // A likelihood-ratio test's row, as lmerTest's ranova() and lme4's drop1():
 // the smaller model (0) and the larger. `none`: the row of the whole model.
+// The statistic is 0 where only the rounding of the two deviances tells them
+// apart (a variance estimated as 0).
 static mi_node *lr_row (const fits_t *f, const char *term, const double *dev0, const double *npar0, const double *dev1, const double *npar1) {
   size_t  M = f->M;
   int    *np = ints(M), *df = ints(M), none = !dev1;
@@ -372,6 +374,7 @@ static mi_node *lr_row (const fits_t *f, const char *term, const double *dev0, c
     v[0][j] = -d0 / 2;
     v[1][j] = d0 + 2 * npar0[j];
     v[2][j] = d > 0 ? d0 - dev1[j] : NAN;
+    if (d > 0 && fabs(v[2][j]) <= 1e-12 * (1 + fabs(d0) + fabs(dev1[j]))) v[2][j] = 0;
     v[3][j] = none ? NAN : mi_pchisq(v[2][j], d, 0, 0);
   }
   mi_node *out = row_new(f, term);

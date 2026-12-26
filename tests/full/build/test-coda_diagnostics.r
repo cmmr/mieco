@@ -255,6 +255,8 @@
   expect_identical(attr(zp, 'n'), 6L)
   expect_identical(attr(zp, 'D'), 4L)
 
+  expect_identical(as.data.frame(zp), data.frame(sample = rownames(hand), pattern = c(1L, 2L, 1L, 3L, 2L, 1L), stringsAsFactors = FALSE))
+
   # Ties are numbered by their first sample.
   zt <- zero_pattern(hand[c(4, 2, 1, 6, 5, 3), ][c(1, 2, 3, 5), ])
   # Samples s4, s2, s1, s5: s2 and s5 share pattern 1; s4 and s1 have one

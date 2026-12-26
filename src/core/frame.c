@@ -460,6 +460,8 @@ static void record_auto (mi_frame_t *f, const char *arg, mi_node *value) {
   f->kept = list_add(f->kept, arg, value);
 }
 
+void mi_record_auto (mi_frame_t *f, const char *arg, mi_node *value) { record_auto(f, arg, value); }
+
 void mi_say_auto (mi_frame_t *f, const char *arg, double shown, const char *why, double value) {
   if (f->said && strcmp(f->said, arg) == 0) return;
   f->said = arg;

@@ -22,6 +22,7 @@
 #include "da_tests.h"
 #include "ancombc.h"
 #include "secom.h"
+#include "maaslin3.h"
 #include "metagenomeseq.h"
 #include "formula_values.h"
 #include "text_table.h"
@@ -3349,19 +3350,19 @@ static void test_da_models (void) {
     { "deseq2", "lfc_threshold=0.5;alternative=greater", 233, 2833.412036487885 },
     { "deseq2_lrt", "formula=~ two * num", 274, 5954.8560563134088 },
     { "deseq2_lrt", "formula=~ two + num;reduced=~ num;shrink=apeglm;independent_filter=FALSE", 277, 5810.4511039225472 },
-    { "edger", "", 200, 35077.460515610364 },
-    { "edger", "robust=TRUE;filter=FALSE;formula=~ two * num", 465, 64712.388886529647 },
-    { "edger", "abundance_trend=FALSE;split=site;norm=rle_poscounts", 478, 97350.3668998106 },
+    { "edger", "", 200, 35077.460535969753 },
+    { "edger", "robust=TRUE;filter=FALSE;formula=~ two * num", 465, 64704.965330810723 },
+    { "edger", "abundance_trend=FALSE;split=site;norm=rle_poscounts", 478, 97350.366354553073 },
     { "edger_lrt", "formula=~ num + two", 269, 30994.637497015312 },
-    { "edger_lrt", "filter=FALSE;split=site;p_adjust=holm", 465, 35895.964649372989 },
+    { "edger_lrt", "filter=FALSE;split=site;p_adjust=holm", 465, 35898.014909076221 },
     { "edger_exact", "", 129, 29169.00846610366 },
-    { "edger_exact", "norm=none;filter=FALSE;p_adjust=hommel", 159, 61462.008710986338 },
+    { "edger_exact", "norm=none;filter=FALSE;p_adjust=hommel", 159, 61461.905457023888 },
     { "limma", "", 284, 3408.7467434722762 },
     { "limma", "trend=TRUE;norm=clr;formula=~ two + num", 432, 5404.3659663927365 },
     { "limma", "zeros=mult;split=site", 760, 11618.68019636614 },
     { "limma_voom", "", 315, 29761.584803957623 },
     { "limma_voom", "span=0.6;filter=FALSE;formula=~ two * num", 661, 42193.281252400106 },
-    { "metagenomeseq", "", 157, 7223.3117028915749 },
+    { "metagenomeseq", "", 157, 7223.311950445499 },
     { "metagenomeseq", "shrink_positive=FALSE;shrink_zero=TRUE;norm=tmm;split=site", 445, 18993.014380583681 },
     { "metagenomeseq_zig", "formula=~ two + num", 341, 72800.32264779156 },
     { "metagenomeseq_zig", "css_offset=FALSE;df_method=default;split=site", 525, 52626.195239259978 },
@@ -3374,7 +3375,7 @@ static void test_da_models (void) {
     { "maaslin2", "formula=~ two * num", 385, 8073.2711193142004 },
     { "maaslin2", "formula=~ two + (1 | three);norm=clr;transform=none", 174, 2434.3884230820795 },
     { "maaslin3", "formula=~ num + two;n_draws=20", 459, 3389.355768889543 },
-    { "maaslin3", "formula=~ two + (1 | three);n_draws=20", 265, 1270878.1382454764 },
+    { "maaslin3", "formula=~ two + (1 | three);n_draws=20", 239, 1458.883327528381 },
     { "maaslin3", "n_draws=20;split=site;warn_prevalence=FALSE", 792, 4483.9689282744876 },
     { "fastancom", "", 175, 1126.6032672621345 },
     { "fastancom", "formula=~ num + two;term=two;zeros=mult;split=site", 485, 1952.1529523178392 },
@@ -3437,20 +3438,164 @@ static void test_da_models (void) {
       digest(res, &n, &sum, &size);
       CHECK(mi_node_identical(mi_node_copy(copy, res), res));
     }
-    // (A random intercept of three levels in twelve samples is at the edge of
-    // what can be fitted: on Windows and on macOS, whose exp() and log() are
-    // other libraries', maaslin3()'s draws end 1e-3 from here, each its own
-    // way. Looser off Linux until the fit is looked into: see the plan.)
-    double tol = 1e-9;
-#ifndef __linux__
-    if (strcmp(fn, "maaslin3") == 0 && strstr(CASES[c].args, "(1 | ")) tol = 1e-2;
-#endif
-    if (n != CASES[c].n || !(fabs(sum - CASES[c].sum) <= tol * size)) {
+    if (n != CASES[c].n || !(fabs(sum - CASES[c].sum) <= 1e-9 * size)) {
       n_fail++;
       fprintf(stderr, "FAILED %s(%s): %g numbers, sum %.17g; not %g, %.17g (sizes add up to %g)%s\n", fn, CASES[c].args, n, sum, CASES[c].n, CASES[c].sum, size,
               status == MIECO_OK ? "" : mieco_error());
     }
   }
+  mi_set_hooks(&others);
+  mi_pool_free(copy);
+  mi_pool_free(pool);
+}
+
+
+//======================================================
+// Models with a random intercept at the edge of what can
+// be fitted: the estimate is the lowest of the criterion's
+// minima, or there is none, on every platform.
+//======================================================
+static double intercept_fit (const double *y, const double *x, const int *grp, int n, int p, int J, int reml, double *coef, double *se, double *df) {
+  double       X[32], vc[9], sigma, dev;
+  lmm_design_t d;
+  for (int i = 0; i < n; i++) { X[i] = 1; for (int k = 1; k < p; k++) X[i + n * k] = x[i + n * (k - 1)]; }
+  lmm_design_init(&d, X, grp, n, p, J);
+  double t = lmm_fit_crit(&d, y, -1, reml, (double *) mi_alloc(lmm_doubles(n, p, J), sizeof(double)), coef, vc, df, &sigma, &dev, NULL, NULL, NULL);
+  for (int k = 0; k < p; k++) se[k] = sqrt(vc[k + p * k]);
+  return t;
+}
+
+static void test_intercepts_inner (void) {
+
+  double coef[3], se[3], df[3];
+
+  // Two minima, at 0 and inside, which is lower. (lme4 2.1.0 is within 1e-6.)
+  static const int    g1[8] = { 0, 0, 0, 1, 1, 2, 2, 3 };
+  static const double x1[8] = { 0, 1, 0, 1, 0, 1, 0, 1 }, y1[8] = { 10, 15, 16, 10, 14, 13, 7, 27 };
+  CHECK(fabs(intercept_fit(y1, x1, g1, 8, 2, 4, 1, coef, se, df) - 1.3471833138937876) < 1e-12);
+  CHECK(fabs(coef[1] - 2.5856989890376156) < 1e-11 && fabs(se[1] - 3.0986230232850995) < 1e-11 && fabs(df[1] - 2.2522696530544457) < 1e-10);
+
+  // Nothing left within groups: a fit; the boundary; and a residual variance of 0.
+  static const int    g2[6] = { 0, 0, 1, 2, 3, 4 };
+  static const double x2[6] = { 0, 1, 0, 1, 1, 0 }, y2[3][6] = { { 13, 6, 10, 27, 16, 19 }, { 23, 11, 13, 27, 26, 17 }, { 4, 2, 26, 25, 14, 27 } };
+  CHECK(fabs(intercept_fit(y2[0], x2, g2, 6, 2, 5, 1, coef, se, df) - 0.56763758715872659) < 1e-12);
+  CHECK(fabs(coef[1] - 1.4281184863921526) < 1e-11 && fabs(se[1] - 6.277974622718328) < 1e-11 && fabs(df[1] - 2.4275341998975173) < 1e-10);
+  CHECK(intercept_fit(y2[1], x2, g2, 6, 2, 5, 1, coef, se, df) == 0);
+  CHECK(mi_isnan(intercept_fit(y2[2], x2, g2, 6, 2, 5, 1, coef, se, df)) && mi_isnan(coef[0]));
+  CHECK(mi_isnan(intercept_fit(y2[0], x2, g2, 6, 2, 5, 0, coef, se, df)));   // (By maximum likelihood, always.)
+
+  // Every value fits as well: two subjects, one in each group; and by REML alone.
+  static const int    g3[5] = { 0, 0, 0, 1, 1 };
+  static const double x3[5] = { 0, 0, 0, 1, 1 };
+  CHECK(mi_isnan(intercept_fit(y1, x3, g3, 5, 2, 2, 1, coef, se, df)));
+  CHECK(intercept_fit(y1, x3, g3, 5, 2, 2, 0, coef, se, df) == 0);
+  // Four samples and three coefficients, of three subjects.
+  static const int    g4[4] = { 0, 0, 1, 2 };
+  static const double x4[8] = { 0, 1, 1, 0, 0.3, -1, 0.5, 2 };
+  CHECK(mi_isnan(intercept_fit(y1, x4, g4, 4, 3, 3, 1, coef, se, df)));
+  // No difference within any subject.
+  static const double y5[8] = { 3, 3, 3, 5, 5, 4, 4, 9 };
+  CHECK(mi_isnan(intercept_fit(y5, x1, g1, 8, 2, 4, 1, coef, se, df)));
+
+  // The logistic model of presence, of 16 samples of 8 subjects, by feature: with
+  // minima at theta = 0, 1.8 and 10.1, which is the lowest (glmer() 2.1.0 from
+  // theta = 10 is within 1e-5 of it); in every sample of a group and in no other;
+  // in every sample of one and some of the other; and in as many of each.
+  static const char *const SEEN[4] = { "0001010100011010", "0101010110101010", "0101110110101011", "1100001111000011" };
+  int          pos[5] = { 0 }, sam[64], grp[16], status[4], warn[4], nz = 0;
+  double       vals[64], X[32], b[8], s[8], dof[8], xsd[8], n_obs[4], mean[4], rsd[4], theta[4];
+  da_table_t   tab = { 16, 4, pos, sam, vals, NULL };
+  for (int f = 0; f < 4; f++) {
+    for (int i = 0; i < 16; i++) if (SEEN[f][i] == '1') { sam[nz] = i; vals[nz++] = 1 + i % 3; }
+    pos[f + 1] = nz;
+  }
+  for (int i = 0; i < 16; i++) { grp[i] = i % 8 + 1; X[i] = 1; X[i + 16] = (i + i / 8) % 2; }
+  maaslin3_fit(&tab, 0, 0, X, 2, 1, grp, NULL, 0, 1 / 32.0, 2, b, s, dof, xsd, status, warn, n_obs, mean, rsd, theta);
+  CHECK(status[0] == 0 && fabs(theta[0] - 10.103557843266007) < 1e-9 && fabs(b[4] - 13.532752038776522) < 1e-9 && fabs(s[4] - 6.2593212222373724) < 1e-8);
+  CHECK(status[1] == 9 && status[2] == 9 && mi_isnan(b[5]) && mi_isnan(s[6]));   // (No finite estimate.)
+  CHECK(status[3] == 0 && fabs(b[7]) < 1e-14 && fabs(s[7] - 1.8300062563191708) < 1e-9);
+}
+
+// edger()'s common dispersion and limma()'s prior degrees of freedom are the
+// maxima, near where a search by values stops (as edgeR's and limma's do).
+static void test_maxima_inner (void) {
+
+  enum { G = 40, N = 12 };
+  double Y[G * N], X[N * 3], off[N], y[N], x[G], df1[G], scale[2], df2[2], phi[2], sum[2], ll[2];
+  for (int k = 0; k < G * N; k++) Y[k] = (k * 7919 + 13) % 101 * (1 + k % 5);
+  for (int i = 0; i < N; i++) { X[i] = 1; X[i + N] = i % 2; X[i + 2 * N] = (i * i) % 7; off[i] = log(1000.0 + 37 * i); }
+  egl_design_t d;
+  egl_design_init(&d, X, N, 3);
+  double *work = (double *) mi_alloc(egl_work_doubles(N, 3), sizeof(double));
+  for (int g = 0; g < G; g++) { x[g] = 0.1 + (g * 31 % 17) * (g * 31 % 17) / 60.0; df1[g] = 3 + g % 4; }
+  for (int k = 0; k < 2; k++) {
+    int was = eb_as_reference(k);
+    phi[k]  = egl_common_disp(&d, G, Y, off, 1 + k);
+    eb_fit_fdist_unequal_df1(G, x, df1, NULL, NULL, &scale[k], &df2[k]);
+    eb_as_reference(was);
+    mi_sum_t s = { 0, 0 };
+    for (int g = 0; g < G; g++) {
+      for (int i = 0; i < N; i++) y[i] = Y[g + G * i];
+      mi_sum_add(&s, egl_apl(&d, y, off, phi[k], work));
+    }
+    sum[k] = mi_sum_get(s);
+    ll[k]  = 0;
+    for (int g = 0; g < G; g++) ll[k] += mi_df(x[g] / scale[k], df1[g], df2[k], 1) - log(scale[k]);
+  }
+  CHECK(fabs(phi[0] - 0.63810809398235879) < 1e-12 && fabs(phi[1] / phi[0] - 1) < 1e-4 && phi[0] != phi[1] && sum[0] >= sum[1] - 1e-11);
+  CHECK(fabs(df2[0] - 3.2317725236862991) < 1e-9 && fabs(df2[1] / df2[0] - 1) < 1e-2 && df2[0] != df2[1] && ll[0] >= ll[1] - 1e-12);
+}
+
+static void test_intercepts (void) {
+  if (MI_GUARD()) test_intercepts_inner();
+  CHECK(mi_end() == MI_OK);
+  if (MI_GUARD()) test_maxima_inner();
+  CHECK(mi_end() == MI_OK);
+}
+
+
+//======================================================
+// Log ratios of sets of features, and zeros
+// (call_ratios.c), as test_ord(): R's digests.
+//======================================================
+static void test_ratios (void) {
+  static const struct { const char *fn, *clust; double pc, n, sum; } CASES[] = {
+    { "log_ratio", NULL, -1, 7, -16.301819325763226 }, { "log_ratio", NULL, 1.5, 7, -7.8779210981926049 }, { "balance", NULL, -1, 7, -0.64942333093022508 },
+    { "variation_array", NULL, -1, 30, 284.22026670927664 }, { "variation_array", "average", 1, 35, 280.38373084125641 }, { "zero_pattern", NULL, 0, 39, 190 } };
+  static const char *const features[5] = { "a", "b", "c", "d", "e" }, *const samples[6] = { "s1", "s2", "s3", "s4", "s5", "s6" }, *const top[1] = { "b" }, *const low[2] = { "d", "a" };
+  static const int  counts[30] = { 14, 0, 11, 25, 8, 22, 1, 19, 0, 16, 30, 13, 0, 0, 0, 2, 0, 9, 18, 0, 15, 29, 12, 26, 9, 23, 0, 20, 7, 17 }, dim[2] = { 6, 5 };
+  mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };
+  mi_set_hooks(&mine);
+  mi_pool *pool = mi_pool_new(), *copy = mi_pool_new();
+  mi_node *tab = integers(pool, 30, counts), *dn = mi_node_new(pool, MI_T_LIST, 2), *none = mi_node_new(pool, MI_T_LIST, 0), *res = NULL;
+  dn->v.list[0] = strings(pool, 6, samples);
+  dn->v.list[1] = strings(pool, 5, features);
+  mi_node_set_attr(pool, tab, "dim",      integers(pool, 2, dim));
+  mi_node_set_attr(pool, tab, "dimnames", dn);
+  for (size_t c = 0; c < sizeof(CASES) / sizeof(CASES[0]); c++) {
+    const char *fn   = CASES[c].fn;
+    mi_node    *args = more_args(pool, none, "counts", tab, NULL);
+    double      n = 0, sum = 0, size = 0;
+    if (strcmp(fn, "log_ratio") == 0 || strcmp(fn, "balance") == 0) args = more_args(pool, args, "numerator", strings(pool, 1, top), "denominator", strings(pool, 2, low), NULL);
+    if (CASES[c].pc > 0) args = more_args(pool, args, "pseudocount", mi_node_double(pool, CASES[c].pc), NULL);
+    if (CASES[c].clust)  args = more_args(pool, args, "clust", mi_node_string(pool, CASES[c].clust), NULL);
+    CHECK(mieco_call(fn, args, pool, &res) == MIECO_OK);
+    digest(res, &n, &sum, &size);
+    CHECK(mi_node_identical(mi_node_copy(copy, res), res));
+    if (n != CASES[c].n || !(fabs(sum - CASES[c].sum) <= 1e-12 * size)) {
+      n_fail++;
+      fprintf(stderr, "FAILED %s, case %d: %g numbers, sum %.17g; not %g, %.17g\n", fn, (int) c, n, sum, CASES[c].n, CASES[c].sum);
+    }
+  }
+  // The features at the ends of a ranking; equal ones in their order.
+  double   v[6] = { 1, -2, NAN, 5, -2, 1 };
+  mi_node *x = mi_node_wrap(pool, MI_T_DOUBLE, v, 6);
+  mi_node_set_attr(pool, x, "names", strings(pool, 6, samples));
+  CHECK(mieco_call("log_ratio_features", more_args(pool, none, "x", x, "n", mi_node_integer(pool, 2), NULL), pool, &res) == MIECO_OK);
+  CHECK(strcmp(mi_node_get(res, "numerator")->v.s[0], "s4") == 0 && strcmp(mi_node_get(res, "numerator")->v.s[1], "s6") == 0);
+  CHECK(strcmp(mi_node_get(res, "denominator")->v.s[0], "s2") == 0 && strcmp(mi_node_get(res, "denominator")->v.s[1], "s5") == 0);
+  CHECK(mieco_call("balance", more_args(pool, none, "counts", tab, "numerator", strings(pool, 2, low), "denominator", strings(pool, 1, low), NULL), pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(strcmp(mieco_error(), "`numerator` and `denominator` must not share features, but they share 1 feature: 'd'.") == 0);
   mi_set_hooks(&others);
   mi_pool_free(copy);
   mi_pool_free(pool);
@@ -4444,6 +4589,8 @@ int main (void) {
   test_tables();
   test_ord();
   test_da_models();
+  test_intercepts();
+  test_ratios();
   test_distances();
   test_decided_calls();
   test_eco();

@@ -531,6 +531,7 @@ ratio_result <- function (res, method, sel, info, pseudocount) {
 #'     log_ratio_features(pca(iris[, 1:4]), n = 1)
 log_ratio_features <- function (x, n = 'auto', covariate = NULL, axes = 1L) {
 
+  if (missing(x)) x <- NULL   # (The error of anything that can't be ranked.)
   src <- rank_source(x, covariate, axes, has_axes = !missing(axes))
   eff <- src$effect
   ok  <- is.finite(eff)

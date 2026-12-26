@@ -56,17 +56,10 @@ FITS = {"deseq2", "deseq2_lrt", "edger", "edger_lrt", "edger_exact", "limma_voom
         # core's own test has these on Arm and on Windows to 1e-9.)
         "dirmult_ttest", "dirmult_lm", "rademu", "da_test", "dmm", "feast", "elastic_net", "coda_lasso", "coda_lasso_pairwise",
         "splsda", "splsda_tune", "diablo", "diablo_tune", "random_forest", "tsne", "umap", "largevis", "pacmap", "phate"}
-# maaslin3() with a random intercept ends 1e-3 apart between platforms (the
-# core's own test has the same case): to look into; plans/core_library.md.
-# edger() with a model was more than 1e-6 apart off the fixtures' machine (how
-# far is not known yet: its common dispersion ends where a search stops).
-LOOSE = {"maaslin3": (1e-2, 1e-2), "edger": (1e-3, 1e-3), "edger_lrt": (1e-3, 1e-3), "edger_exact": (1e-3, 1e-3)}
 
 
 def tolerance(node, fn=None):
     """The two of numpy.allclose(), the second by the largest number."""
-    if fn in LOOSE:
-        return LOOSE[fn]
     if fn in FITS:
         return (1e-6, 1e-6)
     about = node.attrs.get(".mieco")   # (A result that is no mieco object has none: names, say.)
@@ -160,7 +153,7 @@ def test_the_same_call_gives_the_same_file(name, order, tmp_path):
 @pytest.mark.parametrize("format", ["csc", "csr"])
 @pytest.mark.parametrize(
     "name",
-    [n for n, c in RECORDS.items() if list(c["inputs"]) == ["counts"] and n not in ("alr", "filter_features-names", "rho_p")],  # These need names.
+    [n for n, c in RECORDS.items() if list(c["inputs"]) == ["counts"] and n not in ("alr", "balance", "filter_features-names", "log_ratio", "log_ratio-many", "rho_p")],  # These need names.
 )
 def test_sparse_tables_give_the_same_values(name, format):
     """SciPy's tables have no names, so a result has none: its values and history are compared."""
