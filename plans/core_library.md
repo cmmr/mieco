@@ -1394,6 +1394,30 @@ For the owner; none is settled.
   `permanova(by = "terms")`; `mirkat()` gives p = 0 where squares
   overflow. **The tarball: 5,046,919 bytes, 46,919 over.** The build
   tier with both programs, 64,922 results; Python as below.
+- 2026-12-26: **the owner's answers:**
+  - **The tarball: both.** The roxygen comments of `R/` are left out of
+    the CRAN tarball (done: the default of `data-raw/cran_tarball.sh`);
+    the `ordination` and `stat_tests` vignettes go to the website
+    (`vignettes/articles/`) and NEWS is split. To do.
+  - **moxi's seven commits are pushed to its `main`** (73a4b2a).
+    `computed_from` and `method` as registered keys, the preferred field
+    names of results, a helper for a history row, and waiting as the
+    lock's default: all yes. To do, in moxi.
+  - **`ancombc()`: `max_iters` stays 100 and there is no warning** (the
+    references' behaviour): the warning built yesterday is taken out.
+  - `pairwise_letters()`: a split column called "group" is `split_group`.
+  - A formula's `.` is expanded for the rule of missing values, in R and
+    the core.
+  - **R's functions become calls of the native ones, `backward_select()`
+    and `alpha_lm()` first**; before an R body goes, its outputs are
+    stored, so that parity is still held to the old implementation.
+  - To fix, in R and the core together: `rarefy()`'s library sizes past
+    2^31 - 1 and negative counts with a depth (input errors), and
+    `mieco rarefy --coverage`; the reserved names ("Between", "Residual",
+    "Total", pairs' names that collide); `mirkat()`'s overflow;
+    `alpha_clme()` with a term of many values (a warning or a refusal).
+  **Queued as one package for the next free worker** (mieco), and one for
+  moxi.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
