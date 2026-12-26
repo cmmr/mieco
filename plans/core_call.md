@@ -1675,6 +1675,8 @@ each method's distance from the truth, and for SourceTracker2's answer on the mi
 - **`write_result()` and `read_result()`** (`R/result_file.r`): R's users write and read the result files that the program and Python have, by
   `cli_result_write()` and `cli_result_read()`, without a call or a study in them. Of the 349 functions with a probe, 339 results come back the same (12 of
   them but for the environments of formulas); nine `match_*()` and `ord_surface(keep_gam = TRUE)` hold functions, an input error.
+- The generated wrappers (packaging.md) have the family: five Galaxy tools and Python functions more, and the bounds in all. `calls.py` got rows
+  for `ctf()`, `feature_volatility()` and `rpca_joint()`; `predict()` has no wrapper.
 - **`principal_response_curves()`** takes an ordered `treatment`; **`conqur_tune()`** names `prevalence` when no feature is in a band.
 - **`--given "~ a"`**: one word that starts with `~` is a formula for each argument whose `forms` in the schema have `formula`
   (`is_formula_word()`, `check_value()` in `src/cli/schema.c`). The record keeps the words as they were written.

@@ -107,9 +107,10 @@ Arguments have R's names, but for the few that Python can't write: `lambda_`,
 ## Fitted models and new samples
 
 ```python
-model = mieco.random_forest(train, "disease", meta)           # or splsda(), diablo(), elastic_net(), coda_lasso(), ...
-model.predict(test)                                           # as R's predict()
-model.predict(test, type="prob")
+table = study.to_frame()
+model = mieco.random_forest(table[:-6], "diet", meta)    # or splsda(), diablo(), elastic_net(), coda_lasso(), ...
+model.predict(table[-6:])                                # as R's predict()
+model.predict(table[-6:], type="prob")
 ```
 
 ## Results
