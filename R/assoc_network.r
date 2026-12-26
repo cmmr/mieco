@@ -122,7 +122,8 @@
 #' is a matrix of dissimilarities, a pair with weight \eqn{s = 0} (\eqn{r =
 #' -1} with `'signed'`) is no edge, and an edge of length \eqn{d = 0}
 #' (\eqn{r = 1}, or \eqn{|r| = 1} with `'unsigned'`) isn't used by shortest
-#' paths.
+#' paths. An \eqn{r} within \eqn{10^{-12}} of \eqn{\pm 1}, as that of two
+#' features in proportion comes out, is \eqn{\pm 1}.
 #'
 #' **Average dissimilarity** of a set of nodes: the mean of \eqn{d} over all
 #' its pairs, counting 1 for the pairs that aren't edges (NetCoMi's
@@ -367,7 +368,10 @@ assoc_network <- function (
   if (sign == 'positive') sel <- sel[sel$association > 0, , drop = FALSE]
   sel <- sel[order(sel$pos_from, sel$pos_to), , drop = FALSE]
 
-  r <- pmin(pmax(sel$association, -1), 1)
+  # (r = 1 but for rounding is 1: a distance of 1e-8 would make closeness 1e7.)
+  r <- sel$association
+  r[r > 1 - 1e-12] <- 1
+  r[r < 1e-12 - 1] <- -1
   d <- if (sign == 'unsigned') sqrt(1 - r^2) else sqrt(0.5 * (1 - r))
 
   # An edge of weight 0 (r = -1 with 'signed') is no edge, as in NetCoMi,

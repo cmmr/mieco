@@ -461,7 +461,7 @@ ctf_tensor <- function (tab, subj, st, samples, features) {
   # Keys are exact in doubles.
   key  <- (rep.int(cell, diff(tab$rpos)) - 1) * J + tab$ridx
   ukey <- sort(unique(key))
-  v    <- as.vector(rowsum(tab$rval, match(key, ukey), reorder = TRUE))
+  v    <- core_group_sums(tab$rval, match(key, ukey), length(ukey))
   ucel <- ukey %/% J
   cels <- sort(unique(cell)) - 1
   gc   <- match(ucel, cels)
@@ -469,7 +469,7 @@ ctf_tensor <- function (tab, subj, st, samples, features) {
 
   # Robust clr of each cell's (observed) values.
   lv <- log(v)
-  ev <- lv - (as.vector(rowsum(lv, gc, reorder = TRUE)) / tabulate(gc))[gc]
+  ev <- lv - (core_group_sums(lv, gc, length(cels)) / tabulate(gc, length(cels)))[gc]
   if (max(abs(ev)) < sqrt(.Machine$double.eps))
     stop_input(
       'There is no variation to ordinate: every sample\'s non-zero counts are ',
@@ -480,11 +480,11 @@ ctf_tensor <- function (tab, subj, st, samples, features) {
   ei  <- as.integer(ucel %/% K) + 1L
   ek  <- as.integer(ucel %% K) + 1L
   ej  <- as.integer(ukey %% J) + 1L
-  tot <- function (g) as.vector(rowsum(v, g, reorder = TRUE))
+  tot <- function (g, k) core_group_sums(v, g, k)
   pos <- function (o) { p <- integer(length(o)); p[o] <- seq_along(o) - 1L; p }
-  ipos <- pos(order(tot(ei), seq_len(I)))
-  jpos <- pos(order(-tot(ej), features, method = 'radix'))
-  kpos <- pos(order(tot(ek), seq_len(K)))
+  ipos <- pos(order(tot(ei, I), seq_len(I)))
+  jpos <- pos(order(-tot(ej, J), features, method = 'radix'))
+  kpos <- pos(order(tot(ek, K), seq_len(K)))
 
   # The entries' indices in the tensor, sorted by subject, state, feature.
   ei <- ipos[ei]; ej <- jpos[ej]; ek <- kpos[ek]
@@ -533,7 +533,7 @@ ctf_finish <- function (res, tensor, cpus) {
   cell <- (te$si - 1) * te$K + te$ti
   traj <- A[te$si, , drop = FALSE] * C[te$ti, , drop = FALSE]
   uc   <- !duplicated(cell)
-  traj <- sweep(traj, 2L, colMeans(traj[uc, , drop = FALSE]))
+  traj <- sweep(traj, 2L, core_col_means(traj[uc, , drop = FALSE]))
   dimnames(traj) <- list(NULL, comp)
 
   trajectories <- data.frame(
@@ -543,7 +543,7 @@ ctf_finish <- function (res, tensor, cpus) {
 
   ft <- B[rep(seq_len(te$J), each = te$K), , drop = FALSE] *
         C[rep(seq_len(te$K), te$J), , drop = FALSE]
-  ft <- sweep(ft, 2L, colMeans(ft))
+  ft <- sweep(ft, 2L, core_col_means(ft))
   dimnames(ft) <- list(NULL, comp)
   feature_trajectories <- cbind(
     data.frame(feature = rep(te$features, each = te$K), state = rep(st_vals, te$J),
@@ -562,7 +562,7 @@ ctf_finish <- function (res, tensor, cpus) {
 
   # The subject biplot.
   s2    <- res$eig
-  total <- sum(s2)
+  total <- core_sum(s2)
   keep  <- rpca_keep_axes(s2, 0)
   s2    <- s2[keep]
   loadings <- res$loadings[te$jpos + 1L, keep, drop = FALSE]

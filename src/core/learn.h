@@ -10,6 +10,7 @@
 #define MIECO_LEARN_H
 
 #include "ord.h"
+#include "ecomatrix.h"
 
 //======================================================
 // Arguments.
@@ -71,6 +72,33 @@ void     mi_not_converged(const int *converged, int k, int max_iters);
 mi_node *mi_ints_named(const int *x, int n, const mi_node *names);
 
 //======================================================
+// New samples, of a fitted model (call_predict.c).
+//======================================================
+
+// The norm of a fit, by its name, or -1; a matrix of it (n x p), or NULL for what
+// is none; and by feature of the new table, its place among the fit's p, or -1:
+// NULL when one of the two has no names and they aren't as many. `what`: "fit".
+int           mi_norm_code(const mi_node *x);
+const double *mi_fit_matrix(const mi_node *x, int *n, int *p, const mi_node **rows, const mi_node **cols);
+int          *mi_fit_columns(const mi_dims_t *d, const mi_node *feats, int p, const char *what);
+// The new table with the fit's features (init_n_ptrs() is called; safe_malloc()ed).
+ecomatrix_t  *mi_fit_table(const mi_frame_t *f, const int *col, int p);
+
+// An splsda() result, or a block of diablo()'s; `ok`: it has every part.
+typedef struct {
+  int            ok, n, p, k, g, norm, *code;
+  const double  *w, *load, *tr, *q, *mu, *sd;   // sd NULL: not scaled
+  double         pseudocount;
+  const mi_node *features, *axes, *levels;
+} mi_projection_t;
+void     mi_project_read(const mi_node *object, mi_projection_t *o);
+int      mi_project_axes(const mi_frame_t *f, int k);                        // `n_axes`, of a fit of k
+double  *mi_project(const mi_frame_t *f, const mi_projection_t *o, int h);   // diablo_project(): the samples' scores, n x h
+mi_node *mi_dummy_predicted(const double *t, int n, int h, const mi_projection_t *o, const mi_dummy_t *ys, const mi_node *rows);   // splsda_dummy_pred()
+mi_node *mi_classes_node(const int *cls, int n, const mi_node *levels, const mi_node *names);   // codes from 0
+extern const char *const MI_SINGULAR;                                        // mi_classify()'s error
+
+//======================================================
 // How well a score tells two classes apart (R/random_forest.r).
 //======================================================
 
@@ -83,6 +111,28 @@ double   mi_average_precision(const mi_curve_t *c);                    // rf_ap(
 double   mi_roc_area(const mi_curve_t *c);                             // rf_auc()
 // The curves of k classes, one under the other: `class`, `one`, `other` and `threshold`.
 mi_node *mi_curves_node(const mi_curve_t *c, const char *const *names, int k, const char *one, const char *other);
+
+//======================================================
+// Forests (call_forest.c).
+//======================================================
+
+// rf_run(): random_forest() of the frame's arguments, of which `f` has them all,
+// checked by none. `opts` (NULL: none), for a function that grows one of its own
+// training samples: these, of the table's n, in their order; rfe_step, above 0,
+// for recursive feature elimination in rfe_folds folds first. It then gets the
+// other samples and their predictions, and rf_rfe()'s table and ranking.
+typedef struct {
+  const int *train;
+  int        n_train, rfe_folds;
+  double     rfe_step;
+  int        n_out, *out;
+  double    *value;
+  mi_node   *rfe;
+} mi_forest_opts_t;
+mi_node *mi_forest_run(mi_frame_t *f, mi_forest_opts_t *opts);
+double   mi_r_squared(const double *obs, const double *pred, int n);                       // rf_r2()
+double   mi_mean_square(const double *a, const double *b, int n);
+void     mi_line_fit(const double *x, const double *y, int n, double *slope, double *intercept, double *r);   // rf_linregress()
 
 mi_node *mi_named_numbers(const double *x, const char *const *names, int n);   // c(auc = ..., ...)
 

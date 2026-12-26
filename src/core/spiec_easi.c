@@ -57,6 +57,9 @@
 //   - In the SPIEC-EASI pipeline, each column's lasso stops at a hundredth
 //     of the outer tolerance (SE_ENET_TOL); scikit-learn's default stops
 //     both at 1e-4.
+//   - What is 0 but for rounding is 0: a coefficient (SE_ZERO), a lasso's
+//     first gap that comes out just below it, and every coefficient of a
+//     graphical lasso whose lambda is no less than the largest correlation.
 //   - The neighbourhood-selection lasso (Meinshausen & Buhlmann 2006) uses
 //     the same coordinate descent, on the correlation matrix with one node
 //     left out: minimize (1/2) b'S_{-i,-i} b - S_{-i,i}'b + lambda |b|_1,
@@ -80,6 +83,13 @@
 // without ever reaching tol (scikit-learn's own graphical_lasso() does so
 // on some inputs); a hundredth of it converges, in fewer sweeps.
 #define SE_ENET_TOL 0.01
+
+// A feature whose correlation with what a lasso leaves is above lambda by
+// less than this isn't above it, but for rounding, and has no edge. That is
+// common, not rare: of two features with the same counts, or in proportion,
+// a lasso takes one, and the other is then at lambda itself, so that its
+// coefficient was 0 or 1e-17 as the last bits fell, and an edge or not.
+#define SE_ZERO 1e-12
 
 
 //======================================================
@@ -322,7 +332,7 @@ static int cd_gram (int p, double *w, double alpha, const double *Q,
   tol *= y_norm2;
 
   double gap = gap_gram(p, w, alpha, Qw, q, y_norm2, XtA, &dual_norm);
-  if (0 <= gap && gap <= tol) return 1;
+  if (fabs(gap) <= tol) return 1;   // (Of a gap of 0, half are below it.)
 
   int n_active = p;
   if (do_screening)
@@ -341,7 +351,7 @@ static int cd_gram (int p, double *w, double alpha, const double *Q,
       double tmp = q[j] - Qw[j] + w_j * Qj[j];
       double a   = fabs(tmp) - alpha;
       double s   = tmp > 0 ? 1.0 : (tmp < 0 ? -1.0 : 0.0);
-      w[j] = s * (a > 0 ? a : 0) / Qj[j];
+      w[j] = s * (a > SE_ZERO ? a : 0) / Qj[j];
 
       if (w[j] != w_j) {
         double dw = w[j] - w_j;
@@ -464,6 +474,21 @@ static int glasso_fit (se_ws_t *ws, double alpha, int pen_diag, int max_iter,
   if (alpha == 0) {
     memcpy(C, S, DD * sizeof(double));
     return spd_inverse(S, D, P, L);
+  }
+
+  // No correlation is above alpha: nothing is linked, and the estimate is
+  // known (Friedman et al. 2008; Witten et al. 2011). The iteration below
+  // would come near it, or to it, as its rounding errors have it.
+  if (alpha >= se_lambda_max(S, D)) {
+    memset(C, 0, DD * sizeof(double));
+    memset(P, 0, DD * sizeof(double));
+    for (int j = 0; j < D; j++) {
+      double v = S[j + (size_t) j * D] + (pen_diag ? alpha : 0);
+      if (!(v > 0)) return 1;
+      C[j + (size_t) j * D] = v;
+      P[j + (size_t) j * D] = 1 / v;
+    }
+    return 0;
   }
 
   for (size_t k = 0; k < DD; k++) C[k] *= 0.95;
@@ -840,9 +865,9 @@ double spiec_easi_lambda_max (int n, int D, const double *Z, int *n_const) {
 
   // The full data's correlations: the lambda path, and constant features.
   se_ws_t ws;
-  if (ws_alloc(&ws, D, SE_MB, WS_S)) mi_error("Memory allocation failed.");  // # nocov
+  if (ws_alloc(&ws, D, SE_MB, WS_S)) mi_no_memory("Memory allocation failed.");  // # nocov
   double *Xc = (double *) malloc((size_t) n * D * sizeof(double));
-  if (!Xc) { ws_free(&ws); mi_error("Memory allocation failed."); }  // # nocov
+  if (!Xc) { ws_free(&ws); mi_no_memory("Memory allocation failed."); }  // # nocov
   se_cor(Z, n, D, NULL, n, &ws, Xc);
   free(Xc);
   double lmax = se_lambda_max(ws.S, D);
@@ -854,17 +879,16 @@ double spiec_easi_lambda_max (int n, int D, const double *Z, int *n_const) {
 
 //======================================================
 // The lambda path into lp: L values from lmax down to ratio
-// times it.
+// times it, evenly spaced on the log scale. The ends are
+// those themselves: exp(log(lmax)) can be one bit below
+// lmax, where the feature pair with the largest correlation
+// has an edge, of a weight of 1e-17, and at lmax none has.
 //======================================================
 void spiec_easi_path (double lmax, double ratio, int L, double *lp) {
-  double a = log(lmax), b = log(lmax * ratio);
-  // R's exp(seq(log(max), log(min), length.out = L))
-  if (L == 1) lp[0] = lmax;
-  else {
-    double by = (b - a) / (L - 1);
-    for (int k = 0; k < L - 1; k++) lp[k] = exp(a + k * by);
-    lp[L - 1] = exp(b);
-  }
+  double a = log(lmax), b = log(lmax * ratio), by = L > 1 ? (b - a) / (L - 1) : 0;
+  for (int k = 1; k < L - 1; k++) lp[k] = lmax > 0 ? exp(a + k * by) : 0;   // (0: nothing varies.)
+  if (L > 1) lp[L - 1] = lmax * ratio;
+  lp[0] = lmax;
 }
 
 
@@ -990,12 +1014,12 @@ int spiec_easi_fit (
   memset(nonconv, 0, (size_t) L * sizeof(int));
 
   se_ws_t ws;
-  if (ws_alloc(&ws, D, estimator, WS_S | WS_STATE)) mi_error("Memory allocation failed.");  // # nocov
+  if (ws_alloc(&ws, D, estimator, WS_S | WS_STATE)) mi_no_memory("Memory allocation failed.");  // # nocov
   double *Xc = (double *) malloc((size_t) n * D * sizeof(double));
   double *Lw = estimator == SE_GLASSO ? (double *) malloc(DD * sizeof(double)) : NULL;
   if (!Xc || (estimator == SE_GLASSO && !Lw)) {    // # nocov start
     free(Xc); free(Lw); ws_free(&ws);
-    mi_error("Memory allocation failed.");
+    mi_no_memory("Memory allocation failed.");
   }                                                // # nocov end
 
   se_cor(Z, n, D, NULL, n, &ws, Xc);
@@ -1060,9 +1084,9 @@ int spiec_easi_glasso (
 
   size_t DD = (size_t) D * D;
   se_ws_t ws;
-  if (ws_alloc(&ws, D, SE_GLASSO, WS_S | WS_STATE)) mi_error("Memory allocation failed.");  // # nocov
+  if (ws_alloc(&ws, D, SE_GLASSO, WS_S | WS_STATE)) mi_no_memory("Memory allocation failed.");  // # nocov
   double *Lw = (double *) malloc(DD * sizeof(double));
-  if (!Lw) { ws_free(&ws); mi_error("Memory allocation failed."); }  // # nocov
+  if (!Lw) { ws_free(&ws); mi_no_memory("Memory allocation failed."); }  // # nocov
   memcpy(ws.S, S, DD * sizeof(double));
   memcpy(ws.C, !cov_init ? S : cov_init, DD * sizeof(double));
   ws.n_nonconv = 0;
@@ -1085,7 +1109,7 @@ void spiec_easi_lasso_gram (
     int p, const double *Q, const double *q, double y_norm2, double alpha,
     int max_iter, double tol, double *w ) {
   se_ws_t ws;
-  if (ws_alloc(&ws, p + 1, SE_MB, WS_S | WS_STATE)) mi_error("Memory allocation failed.");  // # nocov
+  if (ws_alloc(&ws, p + 1, SE_MB, WS_S | WS_STATE)) mi_no_memory("Memory allocation failed.");  // # nocov
   memset(w, 0, (size_t) (p + 1) * sizeof(double));
   w[p] = cd_gram(p, w, alpha, Q, q,
                  y_norm2, max_iter, tol, &ws);

@@ -938,7 +938,7 @@ def alpha_power(
         evenly spaced whole numbers, from 3 (or 2) to one less than the smallest group's size when
         resampling (which needs groups of 3 or more), and from 2 to the size that reaches a power of
         0.95 (or `power`) in closed form, and says which (see mieco_conditions); `None` is the same. At
-        least 2.
+        least 2 and at most 1e+06.
     power : float, default None
         A target power, such as `0.8`: also solve for the smallest number of samples per group (equal
         groups) whose power reaches it. `None`: Power at the sizes given; no smallest size solved for.
@@ -949,7 +949,7 @@ def alpha_power(
         `None` (the default): in closed form when the test has one (the t-test and one-way ANOVA), else
         by resampling.
     n_draws : int, default 1000
-        When resampling: the number of studies drawn at each size. At least 1.
+        When resampling: the number of studies drawn at each size. At least 1 and at most 1e+07.
     conf_level : float, default 0.95
         The confidence level of the intervals (`ci_lower`, `ci_upper`). Above 0 and below 1.
     seed : int, default 0
@@ -1574,7 +1574,7 @@ def anosim(
         of `stats::p.adjust.methods` (`"holm"`, `"hochberg"`, `"hommel"`, `"bonferroni"`, `"BH"`,
         `"BY"`, `"fdr"`, or `"none"`), matched as `stats::p.adjust()` matches them.
     permutations : int or Result or array, default 999
-        The number of permutations. At least 0.
+        The number of permutations. At least 0 and at most 1e+08.
     strata : name of a column of the metadata, or one value per sample, default None
         Permute samples only within these groups (blocks), for designs such as repeated measures.
         `None`: Permute freely.
@@ -1900,7 +1900,7 @@ def distance_decay(
         dissimilarities `dm` as they are (an increase of dissimilarity with distance), with
         `model="linear"` only.
     permutations : int or Result or array, default 999
-        The number of permutations for each fit's test. At least 0.
+        The number of permutations for each fit's test. At least 0 and at most 1e+08.
     strata : name of a column of the metadata, or one value per sample, default None
         Permute samples only within these groups (blocks), for designs such as repeated measures.
         `None`: Permute freely.
@@ -2038,7 +2038,7 @@ def mantel(
         The correlation coefficient: `"pearson"`, `"spearman"`, or `"kendall"` (tau-b), as in
         `stats::cor()`.
     permutations : int or Result or array, default 999
-        The number of permutations. At least 0.
+        The number of permutations. At least 0 and at most 1e+08.
     strata : name of a column of the metadata, or one value per sample, default None
         Permute samples only within these groups (blocks), for designs such as repeated measures.
         `None`: Permute freely.
@@ -2157,7 +2157,7 @@ def mantel_correlogram(
     n_classes : int or "auto", default "auto"
         The number of classes of equal width, when `breaks` isn't given. `"auto"` (the default) uses
         Sturges' rule, ⌈ log_2 N + 1 ⌉ for N pairs of samples, as `vegan::mantel.correlog()` does, and
-        says which (see mieco_conditions); `None` is the same. At least 1.
+        says which (see mieco_conditions); `None` is the same. At least 1 and at most 1e+06.
     cutoff : bool, default True
         `True` to test, in the second half of the classes, only the classes whose pairs include every
         sample, as `vegan::mantel.correlog()` does; `False` to test every class.
@@ -2165,7 +2165,7 @@ def mantel_correlogram(
         The correlation coefficient: `"pearson"`, `"spearman"`, or `"kendall"` (tau-b), as in
         `stats::cor()`.
     permutations : int or Result or array, default 999
-        The number of permutations. At least 0.
+        The number of permutations. At least 0 and at most 1e+08.
     p_adjust : {"holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none", "sidak"}, default "holm"
         How to adjust the classes' p-values for multiple testing: any method of `stats::p.adjust()`
         (`"none"` for no adjustment), or `"sidak"`.
@@ -2298,7 +2298,7 @@ def mantel_partial(
         The correlation coefficient: `"pearson"`, `"spearman"`, or `"kendall"` (tau-b), as in
         `stats::cor()`.
     permutations : int or Result or array, default 999
-        The number of permutations. At least 0.
+        The number of permutations. At least 0 and at most 1e+08.
     strata : name of a column of the metadata, or one value per sample, default None
         Permute samples only within these groups (blocks), for designs such as repeated measures.
         `None`: Permute freely.
@@ -2413,7 +2413,7 @@ def mantel_regression(
         `"pearson"`, for ordinary least squares regression of the distances, or `"spearman"`, for the
         same regression of their ranks: `ecodist::MRM()`'s `mrank=False` and `mrank=True`.
     permutations : int or Result or array, default 999
-        The number of permutations. At least 0.
+        The number of permutations. At least 0 and at most 1e+08.
     backward : bool, default False
         Whether to simplify the model by backward elimination (Lichstein 2007): remove the least
         significant term, refit, and repeat until every term left has a p-value of at most `alpha`.
@@ -2543,7 +2543,7 @@ def mirkat(
         which needs no permutations).
     permutations : int or Result or array, default 999
         The number of permutations, for `p_method="permutation"` and for the permutation omnibus test.
-        At least 0.
+        At least 0 and at most 1e+08.
     strata : name of a column of the metadata, or one value per sample, default None
         Permute samples only within these groups (blocks), for designs such as repeated measures.
         `None`: Permute freely.
@@ -2678,7 +2678,7 @@ def mrpp(
         of `stats::p.adjust.methods` (`"holm"`, `"hochberg"`, `"hommel"`, `"bonferroni"`, `"BH"`,
         `"BY"`, `"fdr"`, or `"none"`), matched as `stats::p.adjust()` matches them.
     permutations : int or Result or array, default 999
-        The number of permutations. At least 0.
+        The number of permutations. At least 0 and at most 1e+08.
     strata : name of a column of the metadata, or one value per sample, default None
         Permute samples only within these groups (blocks), for designs such as repeated measures.
         `None`: Permute freely.
@@ -2881,7 +2881,7 @@ def permanova(
         of `stats::p.adjust.methods` (`"holm"`, `"hochberg"`, `"hommel"`, `"bonferroni"`, `"BH"`,
         `"BY"`, `"fdr"`, or `"none"`), matched as `stats::p.adjust()` matches them.
     permutations : int or Result or array, default 999
-        The number of permutations. At least 0.
+        The number of permutations. At least 0 and at most 1e+08.
     strata : name of a column of the metadata, or one value per sample, default None
         Permute samples only within these groups (blocks), for designs such as repeated measures.
         `None`: Permute freely.
@@ -3002,14 +3002,15 @@ def permanova_power(
         The study sizes to evaluate: the number of subjects drawn from each group. `"auto"` (the
         default) uses 10 evenly spaced whole numbers from 3 (or 2) to one less than the size of the
         smallest group (a study of the whole group would be the pilot itself; twice its size with
-        `replace=True`), and says which (see mieco_conditions); `None` is the same. At least 2.
+        `replace=True`), and says which (see mieco_conditions); `None` is the same. At least 2 and at
+        most 1e+06.
     n_draws : int, default 500
-        The number of studies drawn at each size. At least 1.
+        The number of studies drawn at each size. At least 1 and at most 1e+07.
     alpha : float, default 0.05
         The significance level: a study is significant when its PERMANOVA p-value is below `alpha`.
         Above 0 and below 1.
     permutations : int, default 999
-        The number of permutations of each study's PERMANOVA. At least 1.
+        The number of permutations of each study's PERMANOVA. At least 1 and at most 1e+08.
     replace : bool, default False
         How subjects are drawn from each pilot group: `False` (the default): without replacement, as
         scikit-bio's `subsample_power()`.
@@ -3119,7 +3120,7 @@ def permdisp(
         of `stats::p.adjust.methods` (`"holm"`, `"hochberg"`, `"hommel"`, `"bonferroni"`, `"BH"`,
         `"BY"`, `"fdr"`, or `"none"`), matched as `stats::p.adjust()` matches them.
     permutations : int or Result or array, default 999
-        The number of permutations. At least 0.
+        The number of permutations. At least 0 and at most 1e+08.
     strata : name of a column of the metadata, or one value per sample, default None
         Permute samples only within these groups (blocks), for designs such as repeated measures.
         `None`: Permute freely.

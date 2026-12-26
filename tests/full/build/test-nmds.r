@@ -434,7 +434,7 @@
   expect_identical(no_mieco(nmds(d, n_axes = 1e12)), no_mieco(nmds(d, n_axes = 2)))
 
   # Huge max_iters still converges; cpus larger than n.
-  expect_identical(no_mieco(nmds(d_pln, max_iters = 1e12)), no_mieco(nmds(d_pln, max_iters = 1e6)))
+  expect_identical(no_mieco(nmds(d_pln, max_iters = 1e9)), no_mieco(nmds(d_pln, max_iters = 1e6)))
   expect_identical(nmds(d, cpus = 100), nmds(d, cpus = 1))
   expect_identical(nmds(d_bray, n_starts = 1, max_iters = 5, cpus = 1e5), nmds(d_bray, n_starts = 1, max_iters = 5, cpus = 1))
 

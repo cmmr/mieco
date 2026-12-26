@@ -112,13 +112,13 @@ mieco phylo_signal
         <param argument="--breaks" type="text" optional="true" label="The boundaries of the classes of phylogenetic distance" help="An increasing numeric vector, n_classes + 1 values from the start of the first class to the end of the last. Numbers, separated by spaces.">
             <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
         </param>
-        <param argument="--n_classes" type="integer" value="50" min="1" label="N classes" help="The number of classes of equal width, from the smallest phylogenetic distance between two taxa to the largest, when breaks isn't given. Not with breaks."/>
+        <param argument="--n_classes" type="integer" value="50" min="1" max="1000000" label="N classes" help="The number of classes of equal width, from the smallest phylogenetic distance between two taxa to the largest, when breaks isn't given. Not with breaks."/>
         <param argument="--method" type="select" label="The correlation of the Mantel statistics" help="Pearson, spearman or kendall.">
             <option value="pearson" selected="true">pearson</option>
             <option value="spearman">spearman</option>
             <option value="kendall">kendall</option>
         </param>
-        <param argument="--permutations" type="integer" value="999" min="0" label="The number of permutations of the taxa"/>
+        <param argument="--permutations" type="integer" value="999" min="0" max="100000000" label="The number of permutations of the taxa"/>
         <param argument="--p_adjust" type="select" label="How to adjust the classes' p-values for multiple testing" help="Any method of stats::p.adjust() (none for no adjustment), or sidak.">
             <option value="holm" selected="true">holm</option>
             <option value="hochberg">hochberg</option>

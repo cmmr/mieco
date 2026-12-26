@@ -89,7 +89,7 @@ mieco pacmap
                 </param>
             </when>
         </conditional>
-        <param argument="--n_axes" type="integer" value="2" min="1" label="The number of dimensions"/>
+        <param argument="--n_axes" type="integer" value="2" min="1" max="1000000" label="The number of dimensions"/>
         <param argument="--n_neighbors" type="integer" value="10" min="1" label="N neighbors" help="How many nearest neighbours of each sample (not counting the sample itself) to pull close."/>
         <param argument="--mn_ratio" type="float" value="0.5" min="0" label="Mn ratio" help="How many mid-near pairs to sample per sample, as a multiple of n_neighbors."/>
         <param argument="--fp_ratio" type="float" value="2" min="0" label="Fp ratio" help="How many further pairs to sample per sample, as a multiple of n_neighbors.">

@@ -395,7 +395,7 @@ static mi_node *spiec_easi (const mi_node *args, const char *id, int mb) {
   st.subsamples = mi_int_alloc((size_t) m * (size_t) B);
   st.nonconv    = mi_int_alloc((size_t) L);
   spiec_easi_stars(&arg, &st);
-  if (st.fail == 1) mi_stop("Memory allocation failed."); // # nocov
+  if (st.fail == 1) mi_no_memory("Memory allocation failed."); // # nocov
   if (!st.n_fit) glasso_failed(lambda[0]);
 
   // stars_instability() and stars_select()
@@ -575,7 +575,7 @@ static mi_node *secom (const mi_node *args, const char *id, int kind) {
     p[k] = 2 * mi_pt(-fabs(r[k] * (s < 0 ? NAN : sqrt(s))), df, 1, 0);
     if (fabs(r[k]) == 1) p[k] = 0;   // Also with 2 samples, as Hmisc.
     if (np[k] < 2 || mi_isnan(p[k])) p[k] = 1;
-    if (r[k] != 1 && fabs(r[k]) > top) top = fabs(r[k]);
+    if (r[k] <= 1 - 1e-12 && fabs(r[k]) > top) top = fabs(r[k]);   // (ANCOMBC leaves out 1. Here also 1 but for rounding.)
   }
   if (none) mi_warning("NaNs produced");
   for (size_t k = 0; k < P && perms; k++) p[k] = (hits[k] + 1) / ((double) perms + 1);

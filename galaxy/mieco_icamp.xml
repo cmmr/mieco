@@ -130,7 +130,7 @@ mieco icamp
                 <param argument="--rc_threshold" type="float" value="0.95" min="0" label="With index = 'ses_rc': |RC_bray| above this is dispersal"/>
             </when>
         </conditional>
-        <param argument="--n_draws" type="integer" value="1000" min="2" label="The number of null draws" help="Shuffles of each bin's taxa across its tips, and null communities."/>
+        <param argument="--n_draws" type="integer" value="1000" min="2" max="100000000" label="The number of null draws" help="Shuffles of each bin's taxa across its tips, and null communities."/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--seed" type="integer" value="0" label="An integer seed for the shuffles"/>
         </section>

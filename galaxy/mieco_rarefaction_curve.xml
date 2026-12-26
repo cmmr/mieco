@@ -140,9 +140,9 @@ mieco rarefaction_curve
         <param argument="--depths" type="text" optional="true" label="The depths to compute the curves at" help="Whole numbers of at least 1 (sorted, and duplicates dropped). Numbers, separated by spaces.">
             <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
         </param>
-        <param argument="--n_depths" type="integer" value="20" min="2" label="N depths" help="The number of depths in the default grid, a whole number of at least 2."/>
+        <param argument="--n_depths" type="integer" value="20" min="2" max="1000000" label="N depths" help="The number of depths in the default grid, a whole number of at least 2."/>
         <param argument="--max_depth" type="integer" optional="true" min="1" label="The largest depth computed" help="Empty: Default: nothing, the largest library size (with depths, the largest of them)."/>
-        <param argument="--times" type="integer" value="10" min="1" label="Times" help="The number of rarefactions at each depth, for the metrics that are resampled, a whole number of at least 1."/>
+        <param argument="--times" type="integer" value="10" min="1" max="1000000" label="Times" help="The number of rarefactions at each depth, for the metrics that are resampled, a whole number of at least 1."/>
         <param argument="--analytic" type="select" optional="true" label="Which metrics to compute in closed form" help="None: nothing (the default): observed in closed form and every other metric by resampling.">
             <option value="true">true</option>
             <option value="false">false</option>

@@ -155,7 +155,10 @@ cli_compute <- function (job) {
   for (nm in names(job$values)) if (identical(job$specs[[nm]]$type, 'counts') && is.data.frame(job$values[[nm]]) && !all(vapply(job$values[[nm]], is.numeric, NA)))
     stop_input('`', nm, '` must be a valid numeric matrix, with at least one sample and one feature.', arg = nm)
   env  <- list2env(job$values, parent = asNamespace('mieco'))
-  args <- c(sapply(names(job$values), as.name, simplify = FALSE), job$record$args)
+  own  <- job$record$args
+  # (The record has a formula as it was written; the function takes a formula.)
+  for (nm in names(own)) if (is_formula_word(job$specs[[nm]], own[[nm]])) own[[nm]] <- stats::as.formula(own[[nm]], env = baseenv())
+  args <- c(sapply(names(job$values), as.name, simplify = FALSE), own)
   if (!is.null(job$cpus) && 'cpus' %in% c(names(job$specs), names(formals(schema_fun(fn))))) args$cpus <- job$cpus
   call <- as.call(c(list(as.name(fn)), args))
   said <- utils::capture.output(out <- withVisible(eval(call, env))$value)

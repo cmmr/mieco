@@ -49,7 +49,7 @@ mieco ancombc_dunnett
             <option value="fdr">fdr</option>
             <option value="none">none</option>
         </param>
-        <param argument="--n_bootstraps" type="integer" value="100" min="1" label="The number of bootstrap draws of the null statistics, per feature"/>
+        <param argument="--n_bootstraps" type="integer" value="100" min="1" max="10000000" label="The number of bootstrap draws of the null statistics, per feature"/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--seed" type="integer" value="0" label="An integer seed for the random draws"/>
         </section>

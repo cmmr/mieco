@@ -130,12 +130,13 @@ jobs:
         run: |
           tar tzf dist/*.tar.gz | sed 's|^[^/]*/||' | sort > files
           for f in DESCRIPTION LICENSE.md inst/COPYRIGHTS inst/schema/schema.json CMakeLists.txt pyproject.toml \
+                   data-raw/reference/valencia_centroids.moxi \
                    src/core/SOURCES src/core/mieco_api.h src/cli/main.c src/cli/schema_data.c \
                    python/mieco/_core.c python/mieco/__init__.py python/mieco/_functions/__init__.py python/mieco/py.typed \
                    python/mieco/example.moxi; do
             grep -qxF "$f" files || { echo "::error::$f is missing"; exit 1; }
           done
-          if grep -vxE '(src/core|src/cli|python/(mieco|tests))/.*|python/README\.md|DESCRIPTION|LICENSE\.md|inst/COPYRIGHTS|inst/schema/schema\.json|CMakeLists\.txt|pyproject\.toml|PKG-INFO' files; then
+          if grep -vxE '(src/core|src/cli|python/(mieco|tests))/.*|python/README\.md|DESCRIPTION|LICENSE\.md|inst/COPYRIGHTS|inst/schema/schema\.json|data-raw/reference/valencia_centroids\.moxi|CMakeLists\.txt|pyproject\.toml|PKG-INFO' files; then
             echo "::error::these files should not be in the source distribution (pyproject.toml, sdist.include)"
             exit 1
           fi
@@ -166,7 +167,7 @@ jobs:
           MACOSX_DEPLOYMENT_TARGET: '11.0'
         run: uvx cibuildwheel@4.4.0 --output-dir wheelhouse
       - name: It carries the command-line program
-        run: unzip -l wheelhouse/*.whl | grep -E 'data/scripts/mieco$'
+        run: uv run --no-project python -c "import glob, sys, zipfile; n = [m for w in glob.glob('wheelhouse/*.whl') for m in zipfile.ZipFile(w).namelist() if '/scripts/mieco' in m]; print(n); sys.exit(not n)"
       - name: Only the stable ABI is used
         run: |
           ls wheelhouse/*-cp39-abi3-*.whl
@@ -207,7 +208,7 @@ jobs:
         run: uvx cibuildwheel@4.4.0 --output-dir wheelhouse
       - name: It carries the command-line program
         shell: bash
-        run: unzip -l wheelhouse/*.whl | grep -E 'data/scripts/mieco[.]exe$'
+        run: uv run --no-project python -c "import glob, sys, zipfile; n = [m for w in glob.glob('wheelhouse/*.whl') for m in zipfile.ZipFile(w).namelist() if '/scripts/mieco' in m]; print(n); sys.exit(not n)"
       - name: Only the stable ABI is used
         shell: bash
         run: uvx abi3audit --strict --report wheelhouse/*.whl

@@ -46,10 +46,10 @@ mieco sparcc
             <option value="columns" selected="true">columns, features in rows</option>
             <option value="rows">rows, features in columns</option>
         </param>
-        <param argument="--n_draws" type="integer" value="100" min="1" label="N draws" help="How many draws of the samples' fractions to take from their Dirichlet posterior."/>
+        <param argument="--n_draws" type="integer" value="100" min="1" max="1000000" label="N draws" help="How many draws of the samples' fractions to take from their Dirichlet posterior."/>
         <param argument="--max_exclusions" type="integer" value="20" min="0" label="Max exclusions" help="At most how many strongly correlated pairs to exclude, one at a time, when estimating the features' variances."/>
         <param argument="--exclusion_threshold" type="float" value="0.1" min="0" label="Exclusion threshold" help="A pair is strongly correlated, and may be excluded, when the absolute value of its correlation is above this."/>
-        <param argument="--permutations" type="integer" value="0" min="0" label="How many null datasets to make for p-values" help="0 (the default) for none."/>
+        <param argument="--permutations" type="integer" value="0" min="0" max="100000000" label="How many null datasets to make for p-values" help="0 (the default) for none."/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--clust" type="select" optional="true" label="Clust" help="Whether and how to cluster the features (rows and columns) of the result, as for vlr() (see beta_div()'s clust). None: Not clustered: the features stay in their input order.">
                 <option value="average">average</option>

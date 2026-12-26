@@ -470,6 +470,15 @@
   expect_identical(fa(xz, 'secom_pearson', n_splits = 2L, seed = 4L, cpus = 1L),
                    quiet(secom_pearson(xz, n_splits = 2L, seed = 4L, cpus = 1L)))
 
+  # The grid of thresholds ends at the largest correlation that isn't 1, nor
+  # 1 but for rounding, as that of two features in proportion can be.
+  like <- cbind(xz, twice = 2 * xz[, 1], thrice = 3 * xz[, 1])
+  for (k in 1:5) {
+    l <- quiet(secom_pearson(like * k, n_splits = 2L, n_thresholds = 5L, max_bias_corr = 1, cpus = 1L))
+    v <- abs(as.vector(l))
+    expect_equal(max(attr(l, 'thresholds')), max(v[v < 1 - 1e-9]), tolerance = 1e-12)
+  }
+
   # Plots.
   grDevices::pdf(NULL)
   expect_identical(plot(r), r)

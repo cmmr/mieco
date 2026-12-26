@@ -233,7 +233,7 @@ def combat(
     tol : float, default 0.0001
         The convergence tolerance of the parametric shrinkage iteration. Above 0.
     max_iters : int, default 1000
-        The most iterations of the parametric shrinkage; more is an error. At least 1.
+        The most iterations of the parametric shrinkage; more is an error. At least 1 and at most 1e+09.
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -1138,7 +1138,8 @@ def mmuphin(
     tol : float, default 0.0001
         The convergence tolerance of the shrinkage iteration (MMUPHin's `conv`). Above 0.
     max_iters : int, default 1000
-        The most iterations of the shrinkage (MMUPHin's `maxit`); more is an error. At least 1.
+        The most iterations of the shrinkage (MMUPHin's `maxit`); more is an error. At least 1 and at
+        most 1e+09.
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -1722,7 +1723,7 @@ def rarefy(
         An integer seed for the random number generator.
     times : int, default None
         The number of independent rarefactions to perform. `None`: One rarefaction, returned as a table
-        (not a list). At least 1.
+        (not a list). At least 1 and at most 1e+06.
     drop : bool, default True
         Logical. If `True`, samples with fewer than `depth` observations (their own depth, when there is
         one per sample) are discarded.

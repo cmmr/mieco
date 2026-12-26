@@ -46,9 +46,11 @@ before returning the distance matrix: \code{NULL} (the default) or
 \code{\link[stats:hclust]{stats::hclust()}}'s linkage methods, \code{"average"} (UPGMA),
 \code{"complete"}, \code{"single"}, \code{"ward.D"}, \code{"ward.D2"}, \code{"mcquitty"}
 (WPGMA), \code{"median"} or \code{"centroid"}, or \code{"pcoa"} to order them
-along the first axis of \code{\link[=pcoa]{pcoa()}}. Clustering \strong{reorders the
-samples} of the result, with their labels (samples without names
-are labelled with their positions in the input): its \code{order}
+along the first axis of \code{\link[=pcoa]{pcoa()}} (those at one place on it, and
+all of them when every distance is the same, stay in their input
+order). Clustering \strong{reorders the samples} of the result, with
+their labels (samples without names are labelled with their
+positions in the input): its \code{order}
 attribute gives each one's position in the input, so that
 \code{meta[attr(d, "order"), ]} lines metadata up with them. mieco's
 ordinations and tests put the samples back in their input order

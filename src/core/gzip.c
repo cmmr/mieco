@@ -110,7 +110,7 @@ static void room (inflate_t *z, size_t more) {
   if (z->cap - z->n > more) return;
   size_t cap = z->cap;
   while (cap - z->n <= more) {
-    if (cap > SIZE_MAX / 2) mi_error("cannot allocate %g bytes", 2 * (double) cap); // # nocov
+    if (cap > SIZE_MAX / 2) mi_no_memory("cannot allocate %g bytes", 2 * (double) cap); // # nocov
     cap *= 2;
   }
   char *out = (char *) mi_alloc(cap, 1);

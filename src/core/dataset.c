@@ -83,10 +83,10 @@ mi_dataset_t *mi_dataset_new (moxi_file *f, const char *matrix, int sparse, cons
     mi_input_error(src->arg, NULL, "%s: the matrix \"%s\" has more cells than a dense table can: give `sparse`.", src->label, part.matrix);
 
   mi_dataset_t *d = (mi_dataset_t *) calloc(1, sizeof(mi_dataset_t));
-  if (!d) mi_error("Insufficient memory."); // # nocov
+  if (!d) mi_no_memory("Insufficient memory."); // # nocov
   d->f    = mi_moxi_take(f);
   d->pool = mi_pool_new();
-  if (!d->pool) { mieco_dataset_free(d); mi_error("Insufficient memory."); } // # nocov
+  if (!d->pool) { mieco_dataset_free(d); mi_no_memory("Insufficient memory."); } // # nocov
 
   mi_node *x = sparse && m.layout == MOXI_LAYOUT_SPARSE ? sparse_cells(d, number) : NULL;
   sparse = x != NULL;

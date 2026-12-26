@@ -104,6 +104,15 @@ by its characters' codes, as in R's mieco; a categorical column has its own.
 Arguments have R's names, but for the few that Python can't write: `lambda_`,
 `na_rm`. Where a choice is a method, its other names do too (`metric="Bray-Curtis"`).
 
+## Fitted models and new samples
+
+```python
+table = study.to_frame()
+model = mieco.random_forest(table[:-6], "diet", meta)    # or splsda(), diablo(), elastic_net(), coda_lasso(), ...
+model.predict(table[-6:])                                # as R's predict()
+model.predict(table[-6:], type="prob")
+```
+
 ## Results
 
 ```python

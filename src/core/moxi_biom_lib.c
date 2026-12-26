@@ -7,21 +7,20 @@
 #include "mieco_core.h"
 #include "moxi_hidden.h"
 
-// It writes numbers and dates with sprintf(), into buffers of its own that hold
-// them. R CMD check reports sprintf(), and macOS warns of it: so with the core's
-// function, which also writes exponents alike on every platform. (128: the
-// longest of those buffers. <stdio.h> first: MinGW's defines sprintf() itself.)
+// It writes numbers and dates with snprintf(). Here with the core's function,
+// which writes exponents alike on every platform. (<stdio.h> first: MinGW's
+// defines snprintf() itself. Messages of errors, by vsnprintf(), have none.)
 #include <stdio.h>
 // (Not declared as printf's kind: the compiler of R 3.6 on Windows doesn't know
 // the formats of 64-bit numbers, and warns of each. moxi's own builds check them.)
-static int write_text (char *out, const char *fmt, ...) {
+static int write_text (char *out, size_t size, const char *fmt, ...) {
   va_list ap;
   va_start(ap, fmt);
-  int n = mi_vsnprintf(out, 128, fmt, ap);
+  int n = mi_vsnprintf(out, size, fmt, ap);
   va_end(ap);
   return n;
 }
-#undef  sprintf
-#define sprintf write_text
+#undef  snprintf
+#define snprintf write_text
 
 #include "moxi/moxi_biom.c"

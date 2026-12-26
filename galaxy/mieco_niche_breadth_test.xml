@@ -98,7 +98,7 @@ mieco niche_breadth_test
             <option value="quasiswap_count" selected="true">quasiswap_count</option>
             <option value="r2dtable">r2dtable</option>
         </param>
-        <param argument="--n_draws" type="integer" value="1000" min="1" label="The number of null tables"/>
+        <param argument="--n_draws" type="integer" value="1000" min="1" max="10000000" label="The number of null tables"/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--conf_level" type="float" value="0.95" min="0" max="1" label="Conf level" help="The central share of each feature's null values between lower and upper: a number strictly between 0 and 1.">
                 <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>

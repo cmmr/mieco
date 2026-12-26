@@ -6,6 +6,7 @@
 # built"), so that a function made native needs no row of its own in them:
 #
 #   PARAM_SPECS    each argument's limits
+#   COUNT_LIMITS   the most that those that count something may be
 #   default_title  each function's name, for its results' titles
 #   MIECO_PLOTS    the plots of each kind of result
 #   RESULT_PARTS   the tables of each kind of result
@@ -54,6 +55,15 @@ table('mi_limit_t', 'MI_LIMITS', vapply(names(specs)[keep], function (nm)
   rows(text(nm), num(lim(specs[[nm]], 'min', -Inf)), num(lim(specs[[nm]], 'max', Inf))), ''), 'NULL, 0, 0')
 
 fns    <- sort(getNamespaceExports('mieco'), method = 'radix')
+
+# The most that an argument that counts something may be, of each function that has one.
+most   <- unlist(lapply(fns[vapply(fns, function (fn) is.function(getExportedValue('mieco', fn)), NA)], function (fn)
+  vapply(intersect(names(formals(getExportedValue('mieco', fn))), get_('COUNT_ARGS')), function (nm) {
+    m <- get_('count_limit')(fn, nm)
+    if (is.null(m) || startsWith(fn, 'plot_')) '' else rows(text(fn), text(nm), num(m))
+  }, '')))
+table('mi_count_t', 'MI_COUNT_LIMITS', unname(most[nzchar(most)]), 'NULL, NULL, 0')
+
 titles <- lapply(stats::setNames(nm = fns), get_('default_title'))
 titles <- titles[lengths(titles) == 1L]
 alpha  <- intersect(get_('kind_fns')('alpha'), names(get_('RESULT_TITLES')))

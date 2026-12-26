@@ -77,6 +77,8 @@ extern const mi_fn_t FNS_COMMUNITY[]; // call_community.c
 extern const mi_fn_t FNS_SOURCE[];   // call_source.c
 extern const mi_fn_t FNS_LASSO[];    // call_lasso.c
 extern const mi_fn_t FNS_FOREST[];   // call_forest.c
+extern const mi_fn_t FNS_PREDICT[];  // call_predict.c
+extern const mi_fn_t FNS_RPCA[];     // call_rpca.c
 extern const mi_fn_t FNS_PLOT[];     // call_plot.c
 extern const mi_fn_t FNS_FRAME_TEST[];  // frame_test.c: the parts of the frame, for their tests
 

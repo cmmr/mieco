@@ -98,7 +98,7 @@ mieco species_accumulation
                 <param argument="--conditioned" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Conditioned" help='For method = "exact": yes (the default) for the standard deviation conditional on the samples, no for the unconditional one.'/>
             </when>
             <when value="random">
-                <param argument="--permutations" type="integer" value="100" min="1" label="Permutations" help='For method = "random": the number of random orders (default 100), or a matrix with one order of the samples per row (whole numbers from 1 to the number of samples), as vegan accepts.'/>
+                <param argument="--permutations" type="integer" value="100" min="1" max="100000000" label="Permutations" help='For method = "random": the number of random orders (default 100), or a matrix with one order of the samples per row (whole numbers from 1 to the number of samples), as vegan accepts.'/>
                 <param argument="--seed" type="integer" value="0" label="An integer seed for the random orders"/>
             </when>
             <when value="collector"/>

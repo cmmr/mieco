@@ -54,6 +54,7 @@ extern SEXP C_core_fprec(SEXP, SEXP);
 extern SEXP C_core_stats(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_core_test(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_core_dist(SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_core_clust_pcoa(SEXP, SEXP, SEXP);
 extern SEXP C_core_hclust(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_core_hclust_cut(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_core_hclust_cophenetic(SEXP, SEXP);
@@ -202,7 +203,6 @@ extern SEXP C_oplsda(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_plsda(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_splsda(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_splsda_cv(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
-extern SEXP C_splsda_project(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_diablo(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_diablo_cv(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rda(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -360,6 +360,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_core_stats", (DL_FUNC) &C_core_stats, 4},
   {"C_core_test", (DL_FUNC) &C_core_test, 4},
   {"C_core_dist", (DL_FUNC) &C_core_dist, 4},
+  {"C_core_clust_pcoa", (DL_FUNC) &C_core_clust_pcoa, 3},
   {"C_core_hclust", (DL_FUNC) &C_core_hclust, 4},
   {"C_core_hclust_cut", (DL_FUNC) &C_core_hclust_cut, 4},
   {"C_core_hclust_cophenetic", (DL_FUNC) &C_core_hclust_cophenetic, 2},
@@ -508,7 +509,6 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_plsda",     (DL_FUNC) &C_plsda,     8},
   {"C_splsda",         (DL_FUNC) &C_splsda,         10},
   {"C_splsda_cv",      (DL_FUNC) &C_splsda_cv,      11},
-  {"C_splsda_project", (DL_FUNC) &C_splsda_project,  8},
   {"C_diablo",         (DL_FUNC) &C_diablo,         11},
   {"C_diablo_cv",      (DL_FUNC) &C_diablo_cv,      12},
   {"C_rda",       (DL_FUNC) &C_rda,       9},

@@ -107,7 +107,7 @@ mieco permdisp
             <option value="fdr">fdr</option>
             <option value="none">none</option>
         </param>
-        <param argument="--permutations" type="integer" value="999" min="0" label="The number of permutations"/>
+        <param argument="--permutations" type="integer" value="999" min="0" max="100000000" label="The number of permutations"/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--bias_adjust" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Bias adjust" help="Correct the distances for small group sizes, by multiplying each by √(n_g / (n_g - 1)), for a group of n_g samples (Stier et al. 2013), as betadisper(bias.adjust = yes)."/>
             <param argument="--seed" type="integer" value="0" label="An integer seed for the random permutations"/>

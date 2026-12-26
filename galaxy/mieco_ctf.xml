@@ -1,0 +1,232 @@
+<tool id="mieco_ctf" name="mieco ctf" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Compositional Tensor Factorization (CTF)</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco ctf
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        --subjects "\$(column '$samples_data.data' $samples_data.subjects)"
+        --states "\$(column '$samples_data.data' $samples_data.states)"
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        --subjects '$samples_data.subjects'
+        --states '$samples_data.states'
+    #end if
+    #if float(str($n_axes)) != 3
+        --n_axes $n_axes
+    #end if
+    #if float(str($max_power_iters)) != 25
+        --max_power_iters $max_power_iters
+    #end if
+    #if float(str($min_sample_count)) != 0
+        --min_sample_count $min_sample_count
+    #end if
+    #if float(str($min_feature_count)) != 0
+        --min_feature_count $min_feature_count
+    #end if
+    #if float(str($min_feature_frequency)) != 0
+        --min_feature_frequency $min_feature_frequency
+    #end if
+    #if float(str($advanced.max_iters)) != 25
+        --max_iters $advanced.max_iters
+    #end if
+    #if float(str($advanced.n_starts)) != 25
+        --n_starts $advanced.n_starts
+    #end if
+    #if float(str($advanced.tol)) != 1e-07
+        --tol $advanced.tol
+    #end if
+    #if str($figure.draw) == 'yes'
+        #if str($figure.groups).strip()
+            --plot.groups '$figure.groups'
+        #end if
+        #if $figure.ellipses
+            --plot.ellipses '$figure.ellipses'
+        #end if
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'axes' in str($outputs).split(',')
+        --part axes '$part_axes'
+    #end if
+    #if $outputs and 'loadings' in str($outputs).split(',')
+        --part loadings '$part_loadings'
+    #end if
+    #if $outputs and 'state_loadings' in str($outputs).split(',')
+        --part state_loadings '$part_state_loadings'
+    #end if
+    #if $outputs and 'trajectories' in str($outputs).split(',')
+        --part trajectories '$part_trajectories'
+    #end if
+    #if $outputs and 'feature_trajectories' in str($outputs).split(',')
+        --part feature_trajectories '$part_feature_trajectories'
+    #end if
+    #if str($figure.draw) == 'yes'
+        --plot '$figure_svg' --plot.format svg
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--subjects" type="data_column" data_ref="data" use_header_names="true" label="Which subject each sample comes from" help="A vector with one value per sample, or the name of a column of data (gemelli's individual_id_column)."/>
+                <param argument="--states" type="data_column" data_ref="data" use_header_names="true" label="The state (time point, or other condition) of each sample" help="A vector with one value per sample, or the name of a column of data (gemelli's state_column)."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--subjects" type="text" optional="false" label="Which subject each sample comes from" help="A vector with one value per sample, or the name of a column of data (gemelli's individual_id_column). The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--states" type="text" optional="false" label="The state (time point, or other condition) of each sample" help="A vector with one value per sample, or the name of a column of data (gemelli's state_column). The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--n_axes" type="integer" value="3" min="1" max="10" label="N axes" help="The rank of the factorization (gemelli's n_components), which is also the number of axes returned: a whole number from 1 to 10, and at most the largest of the numbers of subjects, features and states."/>
+        <param argument="--max_power_iters" type="integer" value="25" min="1" max="1000000" label="Max power iters" help="The most iterations of the power method from each random start (gemelli's max_iterations_rptm)."/>
+        <param argument="--min_sample_count" type="float" value="0" min="0" label="Min sample count" help="Drop samples whose total count (after the feature filters) is not above this."/>
+        <param argument="--min_feature_count" type="float" value="0" min="0" label="Drop features whose total count is not above this"/>
+        <param argument="--min_feature_frequency" type="float" value="0" min="0" max="100" label="Min feature frequency" help="Drop features that are non-zero in no more than this percentage of samples (0 to 100)."/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--max_iters" type="integer" value="25" min="1" max="1000000" label="Max iters" help="The most iterations of alternating least squares (gemelli's max_iterations_als)."/>
+            <param argument="--n_starts" type="integer" value="25" min="1" max="1000000" label="N starts" help="The number of random starts of the power method, for each component (gemelli's n_initializations)."/>
+            <param argument="--tol" type="float" value="1e-07" min="0" label="Tol" help="Alternating least squares stops when the relative error of the model, ‖T - mask odot hatT‖ / ‖T‖ over the observed values, is below tol (gemelli's tol_als)."/>
+        </section>
+        <conditional name="figure">
+            <param name="draw" type="select" label="Draw a figure" help="As SVG.">
+                <option value="no" selected="true">No</option>
+                <option value="yes">Yes</option>
+            </param>
+            <when value="no"/>
+            <when value="yes">
+                <param name="groups" type="text" optional="true" label="Color by" help="The name of a column of the metadata. Empty: one color.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param name="ellipses" type="select" optional="true" label="Ellipses of the groups">
+                    <option value="conf">Confidence of the group's center</option>
+                    <option value="data">Spread of the samples</option>
+                </param>
+            </when>
+        </conditional>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="axes">axes</option>
+            <option value="loadings">loadings</option>
+            <option value="state_loadings">state_loadings</option>
+            <option value="trajectories">trajectories</option>
+            <option value="feature_trajectories">feature_trajectories</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_axes" format="tabular" label="${tool.name} on ${on_string}: axes">
+            <filter>outputs and 'axes' in outputs</filter>
+        </data>
+        <data name="part_loadings" format="tabular" label="${tool.name} on ${on_string}: loadings">
+            <filter>outputs and 'loadings' in outputs</filter>
+        </data>
+        <data name="part_state_loadings" format="tabular" label="${tool.name} on ${on_string}: state_loadings">
+            <filter>outputs and 'state_loadings' in outputs</filter>
+        </data>
+        <data name="part_trajectories" format="tabular" label="${tool.name} on ${on_string}: trajectories">
+            <filter>outputs and 'trajectories' in outputs</filter>
+        </data>
+        <data name="part_feature_trajectories" format="tabular" label="${tool.name} on ${on_string}: feature_trajectories">
+            <filter>outputs and 'feature_trajectories' in outputs</filter>
+        </data>
+        <data name="figure_svg" format="svg" label="${tool.name} on ${on_string}: figure">
+            <filter>figure['draw'] == 'yes'</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="subjects" value="3"/>
+                <param name="states" value="4"/>
+            </conditional>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--subjects "/>
+                <has_text text="--states "/>
+                <has_text text="--data "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Compositional Tensor Factorization (CTF)
+==========================================
+
+Ordinates the **subjects** of a study with repeated measures (time points, or other conditions, of the same subjects): compositional tensor factorization (Martino et al. 2021), as gemelli's ``ctf()`` and QIIME 2's ``gemelli ctf`` run it. The samples are arranged in a tensor of subjects × features × states, robust-clr transformed, and factorized by a CP (PARAFAC) decomposition that treats zeros and the missing samples as missing values, as ``rpca()`` does for a table. It separates the differences **between subjects** (a subject ordination, with feature loadings) from the **changes over states** (state loadings, and each subject's trajectory), which an ordination of all the samples confounds.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A numeric matrix with one row per **subject** and one column per axis, named ``PC1``, ``PC2``, etc. (as gemelli's subject biplot), as described in "Ordination result" below. Its attributes:
+
+- ``method``: ``ctf``.
+- ``eig``, ``prop``, ``trace``: as ``rpca()``'s, from the subject ordination: ``eig`` is s² / (n - 1) for n subjects, and ``prop`` is s² / Σs² over the axes (see "Differences from gemelli").
+- ``loadings``: One row per feature and one column per axis: the unit-length feature loadings of the subject biplot.
+- ``state_loadings``: One row per state and one column per component of the factorization: the unit-length state factors.
+- ``trajectories``: A data frame with one row per sample: ``sample``, ``subject``, ``state``, and one column per component (``PC1``, ...): the product of the subject's and the state's factors, centred over the (subject, state) cells that have samples. Each subject's rows are its trajectory over the states.
+- ``feature_trajectories``: A data frame with one row per feature and state: ``feature``, ``state`` and one column per component, the product of the feature's and the state's factors, centred.
+- ``dm``: A ``dist`` object: the Euclidean distances between the samples' rows of ``trajectories`` (gemelli's distance matrix).
+- ``factors``: The CP decomposition itself: a list of ``lambda`` (the eigenvalues, decreasing), and the factor matrices ``subjects``, ``features`` and ``states`` (one column per component).
+- ``cost``: The relative error of the model after each iteration of alternating least squares (see ``tol``).
+- ``n_iters``: The number of iterations run.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/ctf.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1038/s41587-020-0660-7</citation>
+        <citation type="doi">10.1145/272991.272995</citation>
+        <citation type="doi">10.1128/mSystems.00016-19</citation>
+        <citation type="doi">10.1128/msystems.00930-26</citation>
+        <citation type="doi">10.1128/msphere.00354-23</citation>
+    </expand>
+</tool>

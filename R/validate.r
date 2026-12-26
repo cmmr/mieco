@@ -691,6 +691,65 @@ validate_times <- function (env = parent.frame()) {
 }
 
 
+# The most that an argument that counts something may be: what sizes memory, or says how
+# often a loop goes round. Where memory is refused R says so and goes on; Windows may
+# grant 20 GB that aren't there, and the session ends. So each is checked first of all, by
+# mieco_begin(), and by the core's twin of it (mi_frame_begin(), src/core/frame.c, whose table
+# data-raw/frame_tables.r writes from this one); and the schema has it as `max`.
+#
+# The rule: a bound is against typing errors, not against large studies. A
+# whole number of
+#   permutations                                               100,000,000
+#   bootstrap samples (one number is kept of each)              10,000,000
+#   iterations that end when nothing changes any more, and
+#   swaps (time alone)                                       1,000,000,000
+#   values of a grid of settings                                    10,000
+#   repeats of a whole analysis of all features                    100,000
+#   anything else: draws, starts, trees, axes, neighbours, ...   1,000,000
+# COUNT_LIMITS_OF has the functions where another number is right. An argument with a `max`
+# of its own in schema_specs.r (`n_axes` of rpca(), 10) keeps that, and what the function
+# says of it. What the data bound (`n_types` by the samples, `max_order` by the
+# groups) isn't here.
+COUNT_LIMITS <- c(
+  permutations = 1e8, test_permutations = 1e8, n_bootstraps = 1e7, max_iters = 1e9, n_swaps = 1e9,
+  n_lambdas = 1e4, n_thresholds = 1e4, n_splits = 1e5, n_subsamples = 1e5,
+  n_draws = 1e6, n_random = 1e6, n_samples = 1e6, n_starts = 1e6, n_restarts = 1e6, n_repeats = 1e6, times = 1e6, n_trees = 1e6, n_folds = 1e6,
+  n_epochs = 1e6, n_iters = 1e6, max_power_iters = 1e6, n_burnin = 1e8, thin = 1e8, negative_sample_rate = 1e6, max_exclusions = 1e6,
+  n_axes = 1e6, n_orthogonal = 1e6, n_pcoa_axes = 1e6, max_pcoa_axes = 1e6, n_neighbors = 1e6,
+  n_classes = 1e6, n_depths = 1e6, sizes = 1e6 )
+COUNT_LIMITS_OF <- list(
+  permanova_power = c(n_draws = 1e7), alpha_power = c(n_draws = 1e7), distance_decay = c(n_draws = 1e7), assoc_network_robustness = c(n_draws = 1e7),
+  corncob = c(n_draws = 1e7), nodf_test = c(n_draws = 1e7), niche_breadth_test = c(n_draws = 1e7), sourcetracker = c(n_draws = 1e8, n_restarts = 16777215),
+  mpd_ses = c(n_draws = 1e8), mntd_ses = c(n_draws = 1e8), beta_nti = c(n_draws = 1e8), raup_crick_bray = c(n_draws = 1e8), raup_crick_null = c(n_draws = 1e8),
+  assembly_processes = c(n_draws = 1e8), icamp = c(n_draws = 1e8), mds = c(n_starts = 1000), nmds = c(n_starts = 1000), rpca = c(max_iters = 1e6), rpca_phylo = c(max_iters = 1e6),
+  rpca_joint = c(max_iters = 1e6), ctf = c(max_iters = 1e6), feast = c(max_iters = 1e8), tsne = c(max_iters = 1e6), phate = c(t = 1e6), random_forest = c(max_samples = 1e7), species_pool = c(cutoff = 1e6), species_pool_accumulation = c(cutoff = 1e6) )
+
+# Those that need none: more than there are samples (or features, or pairs) to have is taken as that many,
+# before anything is allocated. (`Inf` or 1e10 for "all" is allowed.)
+COUNT_CAPPED <- list(
+  n_axes         = c('ca', 'capda', 'capscale', 'cca', 'coinertia', 'dbrda', 'diffusion_map', 'dpcoa', 'isomap', 'lda', 'mds', 'nmds', 'pca', 'pcoa', 'phate', 'plsda',
+                     'principal_response_curves', 'procrustes', 'procrustes_test', 'rda'),
+  n_neighbors    = c('diffusion_map', 'isomap', 'largevis', 'pacmap', 'phate', 'umap'),
+  max_pcoa_axes  = 'capda', n_orthogonal = 'oplsda', max_exclusions = 'sparcc', n_folds = c('conqur', 'conqur_tune') )
+
+# The limit of argument `arg` of function `fn`, or NULL.
+count_limit <- function (fn, arg) {
+  if (fn %in% COUNT_CAPPED[[arg]]) return (NULL)
+  most <- COUNT_LIMITS_OF[[fn]][arg]
+  if (is.null(most) || is.na(most)) most <- COUNT_LIMITS[arg]
+  if (is.na(most) || is.numeric(schema_spec(fn, arg)[['max']])) return (NULL)
+  unname(most)
+}
+
+# The error for a value `x` above it. (Not of a matrix, such as `permutations` may be; and
+# what is no finite number is the function's to refuse.)
+check_count <- function (fn, arg, x) {
+  if (is.numeric(x) && is.null(dim(x)) && any(x[is.finite(x)] > 1000) && !is.null(most <- count_limit(fn, arg)))
+    at_most(max(x[is.finite(x)]), arg, most)
+}
+COUNT_ARGS <- c(names(COUNT_LIMITS), 't', 'max_samples', 'cutoff')
+
+
 # The most that a number which sizes memory may be, checked before anything is
 # allocated: Linux refuses what is too large, Windows grants it and dies.
 # Returns `x`.

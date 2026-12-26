@@ -462,7 +462,7 @@ secom_fit <- function (env, id, details = FALSE, splits = NULL) {
   # The cross-validated threshold.
   #--------------------------------------------------------
   if (linear) {
-    v    <- abs(r[!is.na(r) & r != 1])
+    v    <- abs(r[!is.na(r) & r <= 1 - 1e-12])   # (ANCOMBC: r != 1. Here not 1 but for rounding, either.)
     top  <- if (length(v)) max(v) else 0
     grid <- seq(0, top, length.out = n_thresholds)
     cv   <- .Call(

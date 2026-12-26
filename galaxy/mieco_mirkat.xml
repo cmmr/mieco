@@ -108,7 +108,7 @@ mieco mirkat
             <option value="permutation" selected="true">permutation</option>
             <option value="cauchy">cauchy</option>
         </param>
-        <param argument="--permutations" type="integer" value="999" min="0" label="Permutations" help="The number of permutations, for p_method = 'permutation' and for the permutation omnibus test."/>
+        <param argument="--permutations" type="integer" value="999" min="0" max="100000000" label="Permutations" help="The number of permutations, for p_method = 'permutation' and for the permutation omnibus test."/>
         <param argument="--p_adjust" type="select" label="With split, how to adjust the levels' p-values" help="Any method of stats::p.adjust(). Only with split.">
             <option value="holm" selected="true">holm</option>
             <option value="hochberg">hochberg</option>

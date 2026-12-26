@@ -99,7 +99,7 @@ mieco dirmult_ttest
             <validator type="in_range" min="0" exclude_min="true"/>
         </param>
         <param argument="--scale_sd" type="float" value="0" min="0" label="The scale model's uncertainty" help="The standard deviation, in log2 units, of a random difference in total load between the two sides, drawn afresh for each draw (see Details)."/>
-        <param argument="--n_draws" type="integer" value="128" min="1" label="N draws" help="The number of Monte Carlo draws from the Dirichlet posterior (scikit-bio's draws)."/>
+        <param argument="--n_draws" type="integer" value="128" min="1" max="1000000" label="N draws" help="The number of Monte Carlo draws from the Dirichlet posterior (scikit-bio's draws)."/>
         <param argument="--alpha" type="float" value="0.05" min="0" max="1" label="The significance level for reject, applied to the adjusted p-values">
             <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
         </param>

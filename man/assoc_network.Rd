@@ -132,7 +132,8 @@ NetCoMi, whose network is a matrix of weights and whose graph of lengths
 is a matrix of dissimilarities, a pair with weight \eqn{s = 0} (\eqn{r =
 -1} with \code{'signed'}) is no edge, and an edge of length \eqn{d = 0}
 (\eqn{r = 1}, or \eqn{|r| = 1} with \code{'unsigned'}) isn't used by shortest
-paths.
+paths. An \eqn{r} within \eqn{10^{-12}} of \eqn{\pm 1}, as that of two
+features in proportion comes out, is \eqn{\pm 1}.
 
 \strong{Average dissimilarity} of a set of nodes: the mean of \eqn{d} over all
 its pairs, counting 1 for the pairs that aren't edges (NetCoMi's

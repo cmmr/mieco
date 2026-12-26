@@ -70,9 +70,11 @@
 #'        [stats::hclust()]'s linkage methods, `"average"` (UPGMA),
 #'        `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`, `"mcquitty"`
 #'        (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them
-#'        along the first axis of [pcoa()]. Clustering **reorders the
-#'        samples** of the result, with their labels (samples without names
-#'        are labelled with their positions in the input): its `order`
+#'        along the first axis of [pcoa()] (those at one place on it, and
+#'        all of them when every distance is the same, stay in their input
+#'        order). Clustering **reorders the samples** of the result, with
+#'        their labels (samples without names are labelled with their
+#'        positions in the input): its `order`
 #'        attribute gives each one's position in the input, so that
 #'        `meta[attr(d, "order"), ]` lines metadata up with them. mieco's
 #'        ordinations and tests put the samples back in their input order

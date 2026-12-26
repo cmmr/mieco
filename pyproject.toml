@@ -57,6 +57,7 @@ sdist.include = [
   "/LICENSE.md",
   "/inst/COPYRIGHTS",
   "/inst/schema/schema.json",
+  "/data-raw/reference/valencia_centroids.moxi",
   "/pyproject.toml",
   "/python/README.md",
   "/python/mieco/*.py",

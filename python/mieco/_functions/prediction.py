@@ -89,7 +89,7 @@ def coda_lasso(
         every coefficient zero down to `lambda_min_ratio` times it, evenly spaced on the log scale. At
         least 0.
     n_lambdas : int, default 100
-        The length of the default path. At least 1.
+        The length of the default path. At least 1 and at most 10000.
     lambda_min_ratio : float or "auto", default "auto"
         The smallest penalty of the default path, as a fraction of the largest. `"auto"` uses 0.01 when
         there are fewer samples than coefficients, else 1e-4 (zeroSum's and glmnet's rule), and says
@@ -101,7 +101,8 @@ def coda_lasso(
     n_folds : int or "auto", default "auto"
         The number of cross-validation folds, which choose λ; `0` or `1` for none (then `lambda` must be
         a single value). `"auto"` uses 10, or fewer where the data have fewer: as many as the smallest
-        class of `y` has samples (for numbers, as there are samples), but at least 2. At least 0.
+        class of `y` has samples (for numbers, as there are samples), but at least 2. At least 0 and at
+        most 1e+06.
     folds : name of a column of the metadata, or one value per sample or array or str, default None
         A fold for each sample instead (any labels; each label is a fold, as glmnet's and zeroSum's
         `foldid`), matched to the samples like `y`. `None`: Random folds, from `n_folds` and `seed`.
@@ -114,7 +115,8 @@ def coda_lasso(
         contribution, relative to the null deviance) for `coda_lasso_pairwise()`. Above 0.
     max_iters : int, default 100
         The most iterations: zeroSum's outer (active-set) steps for each λ in `coda_lasso()`; glmnet's
-        `maxit`, the most passes over the coefficients in all, for `coda_lasso_pairwise()`. At least 1.
+        `maxit`, the most passes over the coefficients in all, for `coda_lasso_pairwise()`. At least 1
+        and at most 1e+09.
     seed : int, default 0
         An integer seed for the folds.
     cpus : int, optional
@@ -279,7 +281,7 @@ def coda_lasso_pairwise(
         every coefficient zero down to `lambda_min_ratio` times it, evenly spaced on the log scale. At
         least 0.
     n_lambdas : int, default 100
-        The length of the default path. At least 1.
+        The length of the default path. At least 1 and at most 10000.
     lambda_min_ratio : float or "auto", default "auto"
         The smallest penalty of the default path, as a fraction of the largest. `"auto"` uses 0.01 when
         there are fewer samples than coefficients, else 1e-4 (zeroSum's and glmnet's rule), and says
@@ -291,7 +293,8 @@ def coda_lasso_pairwise(
     n_folds : int or "auto", default "auto"
         The number of cross-validation folds, which choose λ; `0` or `1` for none (then `lambda` must be
         a single value). `"auto"` uses 10, or fewer where the data have fewer: as many as the smallest
-        class of `y` has samples (for numbers, as there are samples), but at least 2. At least 0.
+        class of `y` has samples (for numbers, as there are samples), but at least 2. At least 0 and at
+        most 1e+06.
     folds : name of a column of the metadata, or one value per sample or array or str, default None
         A fold for each sample instead (any labels; each label is a fold, as glmnet's and zeroSum's
         `foldid`), matched to the samples like `y`. `None`: Random folds, from `n_folds` and `seed`.
@@ -304,7 +307,8 @@ def coda_lasso_pairwise(
         contribution, relative to the null deviance) for `coda_lasso_pairwise()`. Above 0.
     max_iters : int, default 100000
         The most iterations: zeroSum's outer (active-set) steps for each λ in `coda_lasso()`; glmnet's
-        `maxit`, the most passes over the coefficients in all, for `coda_lasso_pairwise()`. At least 1.
+        `maxit`, the most passes over the coefficients in all, for `coda_lasso_pairwise()`. At least 1
+        and at most 1e+09.
     seed : int, default 0
         An integer seed for the folds.
     cpus : int, optional
@@ -477,7 +481,7 @@ def elastic_net(
         every coefficient zero down to `lambda_min_ratio` times it, evenly spaced on the log scale. At
         least 0.
     n_lambdas : int, default 100
-        The length of the default path. At least 1.
+        The length of the default path. At least 1 and at most 10000.
     lambda_min_ratio : float or "auto", default "auto"
         The smallest penalty of the default path, as a fraction of the largest. `"auto"` uses 0.01 when
         there are fewer samples than coefficients, else 1e-4 (zeroSum's and glmnet's rule), and says
@@ -489,7 +493,8 @@ def elastic_net(
     n_folds : int or "auto", default "auto"
         The number of cross-validation folds, which choose λ; `0` or `1` for none (then `lambda` must be
         a single value). `"auto"` uses 10, or fewer where the data have fewer: as many as the smallest
-        class of `y` has samples (for numbers, as there are samples), but at least 2. At least 0.
+        class of `y` has samples (for numbers, as there are samples), but at least 2. At least 0 and at
+        most 1e+06.
     folds : name of a column of the metadata, or one value per sample or array or str, default None
         A fold for each sample instead (any labels; each label is a fold, as glmnet's and zeroSum's
         `foldid`), matched to the samples like `y`. `None`: Random folds, from `n_folds` and `seed`.
@@ -502,7 +507,7 @@ def elastic_net(
         column's weighted sum of squares). Above 0.
     max_iters : int, default 100000
         The most sweeps over the coefficients for each training set (each cross-validation fold, and all
-        the samples), along the whole path, as glmnet's `maxit`. At least 1.
+        the samples), along the whole path, as glmnet's `maxit`. At least 1 and at most 1e+09.
     seed : int, default 0
         An integer seed for the folds.
     cpus : int, optional
@@ -652,7 +657,7 @@ def random_forest(
         smallest value above zero, to two significant digits (0.5 for counts), and says so (see
         mieco_conditions); `None` is the same. Above 0.
     n_trees : int, default 500
-        The number of trees in each forest. At least 1.
+        The number of trees in each forest. At least 1 and at most 1e+06.
     max_features : {"sqrt", "log2", "all"} or float or "auto", or several, default "auto"
         How many features each split chooses among: a count, a fraction of the features (below 1),
         `"sqrt"`, `"log2"`, or `"all"`. `"auto"` uses scikit-learn's defaults (`"sqrt"` for
@@ -677,14 +682,14 @@ def random_forest(
     max_samples : float, default None
         The size of each tree's bootstrap sample: `None` (as many draws as training samples), a count,
         or a fraction (below 1) of the training samples (of their total class weight, with
-        `class_weight`). Above 0.
+        `class_weight`). Above 0 and at most 1e+07.
     importance : {"impurity", "permutation", "both"}, default "impurity"
         Which feature importances to compute: `"impurity"` (mean decrease in impurity, free),
         `"permutation"` (out-of-bag permutation importance), or `"both"`.
     n_folds : int or "auto", default "auto"
         The number of cross-validation folds; `0` or `1` for none (out-of-bag estimates only). `"auto"`
         uses 5, or fewer where the data have fewer: as many as the smallest class of `y` has samples
-        (for numbers, as there are samples), but at least 2. At least 0.
+        (for numbers, as there are samples), but at least 2. At least 0 and at most 1e+06.
     folds : name of a column of the metadata, or one value per sample or array or str, default None
         A fold for each sample instead (any labels; each label is a fold), which overrides `n_folds` and
         `seed` for the folds. `None`: Random folds, from `n_folds` and `seed`.

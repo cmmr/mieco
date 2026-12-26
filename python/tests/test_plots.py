@@ -196,6 +196,7 @@ def test_drawing_measures_with_the_fonts_there_are(monkeypatch):
 
 
 def test_colours_mean_what_they_do_in_css_and_matplotlib():
+    pytest.importorskip("matplotlib")
     from matplotlib.colors import CSS4_COLORS, to_hex
 
     ord = mieco.pcoa(mieco.bray(X))

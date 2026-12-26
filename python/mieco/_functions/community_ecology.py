@@ -210,7 +210,7 @@ def assembly_processes(
         missing value (`NA`) in a variable the call uses are left out, with a warning: see
         mieco_missing.
     n_draws : int, default 999
-        The number of null draws for `beta_nti()` and `raup_crick_bray()`. At least 1.
+        The number of null draws for `beta_nti()` and `raup_crick_bray()`. At least 1 and at most 1e+08.
     nti_threshold : float, default 2
         |βNTI| above this is selection. At least 0.
     rc_threshold : float, default 0.95
@@ -326,7 +326,8 @@ def beta_mntd(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -409,7 +410,8 @@ def beta_mpd(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -485,7 +487,7 @@ def beta_nti(
         Use the abundance-weighted beta MNTD, as Stegen et al. and iCAMP do (`weighted_beta_mntd()`), or
         the unweighted one (`beta_mntd()`).
     n_draws : int, default 999
-        The number of shuffles (null draws). At least 1.
+        The number of shuffles (null draws). At least 1 and at most 1e+08.
     margin : {1, 2}, default 1
         The margin containing samples.
     pairs : int or bool or function of two positions, or several, default None
@@ -958,9 +960,9 @@ def dmm(
         al. (2012); `"aic"`; or `"bic"`.
     n_starts : int, default 1
         The number of random starts for each number of types; the fit with the largest posterior is
-        kept. At least 1.
+        kept. At least 1 and at most 1e+06.
     max_iters : int, default 1000
-        The most EM iterations for each start. At least 1.
+        The most EM iterations for each start. At least 1 and at most 1e+09.
     tol : float, default 1e-10
         EM stops when the negative log posterior changes by less than `tol` times its value. At least 0.
     eta : float, default 0.1
@@ -1158,7 +1160,7 @@ def feast(
         Rarefy every sample (sources and sinks) to this many reads first, or `None` (the default) not to
         rarefy. At least 1.
     max_iters : int, default 1000
-        The most EM iterations for each sink. At least 1.
+        The most EM iterations for each sink. At least 1 and at most 1e+08.
     tol : float, default 1e-06
         The EM stops when the log-likelihood rises by less than this per iteration (checked every 10
         iterations). Above 0.
@@ -1285,7 +1287,7 @@ def icamp(
         least 0 and at most 1.
     n_draws : int, default 1000
         The number of null draws: shuffles of each bin's taxa across its tips, and null communities. At
-        least 2.
+        least 2 and at most 1e+08.
     margin : {1, 2}, default 1
         The margin containing samples.
     seed : int, default 0
@@ -1478,10 +1480,10 @@ def mntd_ses(
     null_model : {"taxa_labels", "richness", "frequency", "sample_pool", "phylogeny_pool", "independent_swap", "trial_swap"}, default "taxa_labels"
         How the random communities are made.
     n_draws : int, default 999
-        The number of random communities per sample (picante's `runs`). At least 1.
+        The number of random communities per sample (picante's `runs`). At least 1 and at most 1e+08.
     n_swaps : int, default 1000
         For the two swap models: the number of swaps that make each random table from the observed one
-        (picante's `iterations`). At least 0.
+        (picante's `iterations`). At least 0 and at most 1e+09.
     margin : {1, 2}, default 1
         The margin containing samples.
     seed : int, default 0
@@ -1674,10 +1676,10 @@ def mpd_ses(
     null_model : {"taxa_labels", "richness", "frequency", "sample_pool", "phylogeny_pool", "independent_swap", "trial_swap", "exact"}, default "taxa_labels"
         How the random communities are made.
     n_draws : int, default 999
-        The number of random communities per sample (picante's `runs`). At least 1.
+        The number of random communities per sample (picante's `runs`). At least 1 and at most 1e+08.
     n_swaps : int, default 1000
         For the two swap models: the number of swaps that make each random table from the observed one
-        (picante's `iterations`). At least 0.
+        (picante's `iterations`). At least 0 and at most 1e+09.
     margin : {1, 2}, default 1
         The margin containing samples.
     seed : int, default 0
@@ -2180,7 +2182,7 @@ def niche_breadth_test(
         `perm.method` names it) keeps every sample's depth, every feature's total and the table's number
         of non-zero cells; `"r2dtable"` keeps the depths and totals only.
     n_draws : int, default 1000
-        The number of null tables. At least 1.
+        The number of null tables. At least 1 and at most 1e+07.
     conf_level : float, default 0.95
         The central share of each feature's null values between `lower` and `upper`: a number strictly
         between 0 and 1. Above 0 and below 1.
@@ -2375,13 +2377,13 @@ def nodf_test(
         How null tables are made: one of `"curveball"`, `"quasiswap"`, `"independent_swap"`,
         `"trial_swap"`, `"r00"`, `"r0"`, `"r1"`, `"r2"` or `"c0"` (see below).
     n_draws : int, default 999
-        The number of null tables. At least 1.
+        The number of null tables. At least 1 and at most 1e+07.
     n_swaps : int or "auto", default "auto"
         For the sequential models, the steps each null table takes from the observed table: curveball
         trades, successful swaps (`"independent_swap"`) or attempted swaps (`"trial_swap"`). `"auto"`
         (the default) picks 20 × the number of samples (curveball trades), 10 × the number of presences
         (independent swaps) or 1,000 × it (trial swaps), and at least 1,000, and says how many (see
-        mieco_conditions); `None` is the same. At least 0.
+        mieco_conditions); `None` is the same. At least 0 and at most 1e+09.
     alternative : {"two.sided", "less", "greater"}, default "greater"
         `"greater"` (more nested than the null tables), `"less"` or `"two.sided"`.
     wbinary : bool, default False
@@ -2509,11 +2511,11 @@ def phylo_signal(
         classes.
     n_classes : int or str, default 50
         The number of classes of equal width, from the smallest phylogenetic distance between two taxa
-        to the largest, when `breaks` isn't given. At least 1.
+        to the largest, when `breaks` isn't given. At least 1 and at most 1e+06.
     method : {"pearson", "spearman", "kendall"}, default "pearson"
         The correlation of the Mantel statistics: `"pearson"`, `"spearman"` or `"kendall"`.
     permutations : int or Result or array, default 999
-        The number of permutations of the taxa. At least 0.
+        The number of permutations of the taxa. At least 0 and at most 1e+08.
     p_adjust : {"holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none", "sidak"}, default "holm"
         How to adjust the classes' p-values for multiple testing: any method of `stats::p.adjust()`
         (`"none"` for no adjustment), or `"sidak"`.
@@ -2627,7 +2629,7 @@ def raup_crick_bray(
     counts : table (array, DataFrame or sparse matrix) or Dataset
         Whole numbers (individuals are drawn): rarefy first (see `rarefy()`), as Stegen et al. did.
     n_draws : int, default 999
-        The number of null tables (one null community per sample). At least 1.
+        The number of null tables (one null community per sample). At least 1 and at most 1e+08.
     margin : {1, 2}, default 1
         The margin containing samples.
     pairs : int or bool or function of two positions, or several, default None
@@ -2703,7 +2705,7 @@ def raup_crick_null(
         A numeric matrix of counts (samples × taxa, see `margin`), or any of the other objects listed in
         "Input Types".
     n_draws : int, default 999
-        The number of null tables (one null community per sample). At least 1.
+        The number of null tables (one null community per sample). At least 1 and at most 1e+08.
     margin : {1, 2}, default 1
         The margin containing samples.
     pairs : int or bool or function of two positions, or several, default None
@@ -2926,13 +2928,13 @@ def sourcetracker(
     beta : float, default 10
         The prior count of the sink's reads in each source (the unknown included). Above 0.
     n_restarts : int, default 10
-        The number of independent Gibbs chains for each sink. At least 1.
+        The number of independent Gibbs chains for each sink. At least 1 and at most 1.67772e+07.
     n_draws : int, default 1
-        The number of draws taken from each chain. At least 1.
+        The number of draws taken from each chain. At least 1 and at most 1e+08.
     n_burnin : int, default 100
-        The number of passes over the sink's reads before the first draw. At least 0.
+        The number of passes over the sink's reads before the first draw. At least 0 and at most 1e+08.
     thin : int, default 1
-        The number of passes between draws. At least 1.
+        The number of passes between draws. At least 1 and at most 1e+08.
     loo : bool, default False
         Leave one out: instead of the sinks, track each pooled and rarefied source environment in turn
         against the others.
@@ -3220,7 +3222,7 @@ def valencia(
     Examples
     --------
 
-    No example: it needs VALENCIA's table of centroids (`centroids`), which is not in the package.
+    No example: its types are of vaginal communities, and the study's samples are not.
 
     Notes
     -----
@@ -3271,7 +3273,8 @@ def weighted_beta_mntd(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -3354,7 +3357,8 @@ def weighted_beta_mpd(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.

@@ -576,6 +576,7 @@ static mi_node *run_conqur_tune (const mi_node *args) {
   by_feature(&d, NORM_NONE, 0, &tab);
   int    *band = mi_int_alloc((size_t) D), *size = mi_int_alloc((size_t) np), *bands = mi_int_alloc((size_t) np), *cols = mi_int_alloc((size_t) D), *fitted = mi_int_alloc((size_t) D), nb = 0;
   size_t  cells = (size_t) n * (size_t) D;
+  double  lowest = INFINITY, highest = -INFINITY;
   double *y = dt_doubles(cells), *now = dt_doubles(cells), *sub = dt_doubles(cells), *got = dt_doubles(cells), *pick = dt_doubles(cells);
   memset(size, 0, ((size_t) np + 1) * sizeof(int));
   for (int j = 0; j < D; j++) {
@@ -583,6 +584,8 @@ static mi_node *run_conqur_tune (const mi_node *args) {
     da_table_column(&tab, j, y + (size_t) j * (size_t) n);
     for (int s = 0; s < n; s++) nnz += y[s + (size_t) j * (size_t) n] > 0;
     double share = (double) nnz / n;
+    lowest  = fmin(lowest, share);
+    highest = fmax(highest, share);
     band[j] = 0;
     for (int k = 0; k < np; k++) band[j] += cut[k] < share;
     if (share == cut[0]) band[j] = 1;
@@ -590,6 +593,8 @@ static mi_node *run_conqur_tune (const mi_node *args) {
     size[band[j]]++;
   }
   for (int k = 1; k < np; k++) if (size[k]) bands[nb++] = k;
+  if (!nb) mi_input_error("prevalence", NULL, "No feature is in a band of `prevalence`, which goes from %g to %g: the features are present in %g to %g of the samples.",
+                          cut[0], cut[np - 1], lowest, highest);
 
   make_room(&d, 0);
   mi_node *r2_refs = mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) n_ref), *strat = NULL;
@@ -599,7 +604,6 @@ static mi_node *run_conqur_tune (const mi_node *args) {
   for (int r = 0; r < n_ref; r++) {
     ref_names[r] = d.b.levels[refs[r]];
     memcpy(now, y, cells * sizeof(double));
-    if (!nb) mi_error("arguments imply differing number of rows: 0, 1");   // (R's own words: a table of no bands.)
     const char **lab = (const char **) mi_alloc((size_t) nb + 1, sizeof(char *)), **chosen = (const char **) mi_alloc((size_t) nb + 1, sizeof(char *));
     int         *taxa = mi_int_alloc((size_t) nb);
     double      *r2 = dt_doubles(2 * (size_t) nb);

@@ -2,18 +2,20 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
 // Samples of subjects over time, by name (plans/core_call.md, "Family B7, as
-// built"): first_differences(), first_distances(), volatility(), nmit(); and
-// dysbiosis_score(). Ported from mieco's own R code (MIT, the owner's),
-// R/longitudinal.r and R/dysbiosis_score.r. The first of these follows
-// q2-longitudinal 2026.10.0, Copyright (c) 2017-2026, QIIME 2 development team,
+// built"): first_differences(), first_distances(), volatility(), nmit(),
+// feature_volatility(); and dysbiosis_score(). Ported from mieco's own R code (MIT, the owner's),
+// R/longitudinal.r, R/feature_volatility.r and R/dysbiosis_score.r. The first two of these
+// follow q2-longitudinal 2026.10.0, Copyright (c) 2017-2026, QIIME 2 development team,
 // under the BSD-3 license that longitudinal.c gives.
 
 #include "assoc.h"
 #include "call.h"
 #include "call_tables.h"
+#include "eco.h"
 #include "longitudinal.h"
 #include "normalize.h"
-#include "ord.h"
+#include "learn.h"
+#include "random_forest.h"
 #include "stats.h"
 
 static const char *const FRAME[] = { "data.frame", NULL }, *const LIST[] = { NULL };
@@ -521,6 +523,258 @@ static const mi_arg_t ARGS_NMIT[] = {
 
 
 //======================================================
+// feature_volatility() (R/feature_volatility.r)
+//======================================================
+#define FV_SPLIT_STREAM 4611967493404098560.0   // 2^62 + 2^48
+
+// fv_stats(): of n values `v`, the changes of their mean from state to state (codes
+// `si`, of T), and their spread.
+static void change_stats (const double *v, const int *si, int n, int T, double *work, double *out) {
+  double *sm = dt_doubles((size_t) T), *d = dt_doubles((size_t) T), gm, gv;
+  for (int t = 0; t < T; t++) {
+    int m = 0;
+    for (int i = 0; i < n; i++) if (si[i] == t) work[m++] = v[i];
+    sm[t] = mi_sum(work, (size_t) m, 0) / m;
+  }
+  for (int up = 0; up < 2; up++) {
+    int m = 0;
+    for (int t = 1; t < T; t++) { double x = sm[t] - sm[t - 1]; if (up ? x > 0 : x < 0) d[m++] = x; }
+    out[up] = mi_sum(d, (size_t) m, 0);
+  }
+  gm = mi_sum(v, (size_t) n, 0) / n;
+  for (int i = 0; i < n; i++) work[i] = (gm - v[i]) * (gm - v[i]);
+  gv = mi_sum(work, (size_t) n, 0) / (n - 1);
+  out[2] = out[0] + out[1];
+  out[3] = gv;
+  out[4] = gm;
+  out[5] = mi_median(v, n, 0, work);
+  out[6] = sqrt(gv);
+  out[7] = out[6] / gm;
+}
+
+static mi_node *run_feature_volatility (const mi_node *args) {
+
+  static const char *const COUNTS[] = { "counts", NULL }, *const VARS[] = { "subjects", "states", "groups", NULL }, *const CHECKS[] = { "counts", "margin", "seed", "cpus" };
+  static const char *const SETTINGS = "max_features min_samples_leaf min_samples_split max_depth criterion max_samples n_folds keep_forest";
+  static const char *const KIND[] = { "feature_volatility", NULL };
+  mi_frame_t f;
+  samples_t  s;
+  meta_t     m;
+  mi_dims_t  d;
+  mi_frame_begin(&f, "feature_volatility", args);
+  mi_na_rule(&f, COUNTS, VARS, 0);
+  for (int k = 0; k < 4; k++) mi_check_arg(&f, CHECKS[k]);
+
+  // `...`: settings of the forest.
+  size_t         n_dots = f.dots ? f.dots->n : 0;
+  const mi_node *dn = f.dots ? mi_node_attr(f.dots, "names") : NULL;
+  if (n_dots) {
+    mi_names_t  bad = { NULL, 0, 0 }, all = { NULL, 0, 0 };
+    const char *list = "";
+    int         twice = 0;
+    for (size_t k = 0; k < n_dots; k++) if (!dn || !dn->v.s[k] || !*dn->v.s[k]) mi_input_error(NULL, NULL, "Arguments in `...` must be named: they are settings of the forest.");
+    for (size_t k = 0; k < n_dots; k++) {
+      int known = 0;
+      for (int w = 0; !known && mi_word(SETTINGS, w); w++) known = strcmp(mi_word(SETTINGS, w), dn->v.s[k]) == 0;
+      if (!known) mi_names_add(&bad, dn->v.s[k]);
+      if (mi_names_find(&all, dn->v.s[k]) >= 0) twice = 1;
+      mi_names_add(&all, dn->v.s[k]);
+    }
+    for (int w = 0; mi_word(SETTINGS, w); w++) list = mi_text("%s%s`%s`", list, w ? ", " : "", mi_word(SETTINGS, w));
+    if (bad.n) mi_input_error(NULL, NULL, "Unknown argument%s %s. `...` takes these settings of random_forest(): %s.", bad.n > 1 ? "s" : "", mi_name_list(bad.s, bad.n), list);
+    if (twice) mi_input_error(NULL, NULL, "Arguments in `...` must not be repeated.");
+  }
+
+  double         most, size, step, folds = 0, conf, boots;
+  const mi_node *x = mi_frame_value(&f, "n_features"), *rf = mi_frame_value(&f, "rfe"), *imp = mi_frame_value(&f, "importance"), *groups = mi_frame_value(&f, "groups");
+  if (!mi_one_number(x, &most) || most < 1 || (mi_isfinite(most) && floor(most) != most)) mi_input_error("n_features", NULL, "`n_features` must be a whole number, at least 1, or `Inf`.");
+  if (!mi_one_number(mi_frame_value(&f, "test_size"), &size) || size < 0 || size >= 1) mi_input_error("test_size", NULL, "`test_size` must be a number from 0 up to (not including) 1.");
+  if (IS_NULL(rf) || rf->type != MI_T_LOGICAL || rf->n != 1 || rf->v.i[0] == MI_NA_INT) mi_input_error("rfe", NULL, "`rfe` must be TRUE or FALSE.");
+  int rfe = rf->v.i[0];
+  if (!mi_one_number(mi_frame_value(&f, "rfe_step"), &step) || !mi_isfinite(step) || step <= 0 || (step >= 1 && floor(step) != step)) mi_input_error("rfe_step", NULL, "`rfe_step` must be a fraction below 1 or a whole number of features.");
+  int chosen = mi_is_auto(mi_frame_value(&f, "rfe_folds"));
+  if (!chosen && (!mi_one_number(mi_frame_value(&f, "rfe_folds"), &folds) || !mi_isfinite(folds) || folds < 2 || floor(folds) != folds || folds > 63)) mi_input_error("rfe_folds", NULL, "`rfe_folds` must be a whole number from 2 to 63.");
+  int how = imp && imp->type == MI_T_STRING && !mi_node_inherits(imp, "factor") && imp->n == 1 ? mi_one_of(imp, "impurity permutation", 0) : -1;
+  if (how < 0) mi_input_error("importance", NULL, "`importance` must be 'impurity' or 'permutation'.");
+  if (!mi_one_number(mi_frame_value(&f, "conf_level"), &conf) || conf <= 0 || conf >= 1) mi_input_error("conf_level", NULL, "`conf_level` must be a number strictly between 0 and 1.");
+  if (!mi_one_number(mi_frame_value(&f, "n_bootstraps"), &boots) || !mi_isfinite(boots) || boots < 1 || floor(boots) != boots || boots > 1e7)
+    mi_input_error("n_bootstraps", NULL, "`n_bootstraps` must be a whole number from 1 to 1e7.");
+
+  // The samples' subjects, states and groups.
+  mi_dims_read(&f, &d);
+  int n = d.n, p = d.p, G = 1, T;
+  if (n < 2) mi_input_error("counts", NULL, "`counts` must have at least two samples.");
+  memset(&s, 0, sizeof(s));
+  s.of.n = n; s.of.labels = d.samples && d.samples->n ? d.samples->v.s : NULL; s.of.ref = "`counts`";
+  mi_samples_data(&f, &s.of);
+  read_meta(&s, mi_frame_value(&f, "subjects"), mi_frame_value(&f, "states"), 1, &m);
+  const char *group = NULL;
+  mi_factor_t g;
+  mi_factor_read(IS_NULL(groups) ? mi_string("all") : variable(groups, "groups", &s, &group), "groups", &g);
+  if (IS_NULL(groups)) { g.n = n; g.code = mi_int_alloc((size_t) n); memset(g.code, 0, ((size_t) n + 1) * sizeof(int)); }
+  G = g.n_levels;
+  const char **who = (const char **) mi_alloc((size_t) n + 1, sizeof(char *)), **feats = (const char **) mi_alloc((size_t) p + 1, sizeof(char *));
+  for (int i = 0; i < n; i++) who[i] = s.of.labels ? s.of.labels[i] : mi_text("%d", i + 1);
+  for (int j = 0; j < p; j++) feats[j] = d.features && d.features->n ? d.features->v.s[j] : mi_text("F%d", j + 1);
+
+  // The split (scikit-learn's ShuffleSplit): the first ceil(test_size * n) of a
+  // random permutation are held out.
+  int n_test = (int) ceil(size * n), n_train = n - n_test, *perm = mi_int_alloc((size_t) n);
+  if (n_train < 2) mi_input_error("test_size", NULL, "`test_size` (%s) leaves fewer than two of the %d samples to train on.", mi_format(size), n);
+  for (int i = 0; i < n; i++) perm[i] = i;
+  if (n_test) rf_shuffle(perm, n, (uint64_t) f.seed, (uint64_t) FV_SPLIT_STREAM);
+  if (rfe && chosen) {
+    int k = n_train / 2 < 5 ? n_train / 2 : 5;
+    if (k < 2) k = 2;
+    folds = k;
+    mi_say_chosen(&f, "rfe_folds", mi_text("rfe_folds = %d%s.", k, k < 5 ? mi_text(": the training set has %d samples", n_train) : ""), mi_int(k));
+  }
+
+  // The forest, on the training samples: random_forest() with the arguments that
+  // both have, those in `...`, and its own for a regression on the states.
+  mi_frame_t      h = f;
+  const mi_arg_t *takes = mi_fn_args("random_forest");
+  h.dots   = NULL;
+  h.table  = takes;
+  for (h.n_args = 0; takes[h.n_args].name; h.n_args++) {
+    const char    *nm = takes[h.n_args].name;
+    const mi_node *v = mi_frame_value(&f, nm);
+    if (strcmp(nm, "y") == 0) v = mi_node_wrap(NULL, MI_T_DOUBLE, m.states, (size_t) n);
+    else if (strcmp(nm, "data") == 0) v = mi_node_null(NULL);
+    else if (strcmp(nm, "max_features") == 0) v = mi_string("all");
+    else if (strcmp(nm, "criterion") == 0) v = mi_string("squared_error");
+    else if (strcmp(nm, "n_folds") == 0) v = mi_int(0);
+    else if (!v) v = mi_arg_default(&takes[h.n_args]);
+    for (size_t k = 0; k < n_dots; k++) if (strcmp(dn->v.s[k], nm) == 0) v = f.dots->v.list[k];
+    h.value[h.n_args] = v;
+    h.given[h.n_args] = 0;
+  }
+  mi_forest_opts_t o = { perm + n_test, n_train, (int) folds, rfe ? step : 0, 0, NULL, NULL, NULL };
+  mi_node         *fit = mi_forest_run(&h, &o);
+  f.kept = h.kept; f.kept_last = h.kept_last; f.said = h.said;
+
+  // The most important features, and their relative abundances.
+  const mi_node *tab = mi_node_get(fit, "importance"), *by = mi_node_get(tab, "feature"), *top = mi_node_get(tab, how ? "permutation" : "impurity");
+  int           *of, *at = mi_int_alloc((size_t) p), *place = mi_int_alloc((size_t) p), J = 0;
+  double        *imps = dt_doubles((size_t) p);
+  mi_match_names(by->v.s, p, feats, p, &of);
+  for (int j = 0; j < p && J < most; j++) {
+    if (o.rfe && mi_node_get(o.rfe, "ranking")->v.i[of[j] < 0 ? 0 : of[j]] != 1) continue;
+    imps[J] = top->v.d[j];
+    at[J++] = of[j];
+  }
+  double *rel = dt_doubles((size_t) n * (size_t) J);
+  memset(rel, 0, ((size_t) n * (size_t) J + 1) * sizeof(double));
+  for (int j = 0; j < p; j++) place[j] = -1;
+  const char **names = (const char **) mi_alloc((size_t) J + 1, sizeof(char *));
+  for (int k = 0; k < J; k++) { if (at[k] >= 0) place[at[k]] = k; names[k] = at[k] < 0 ? NULL : feats[at[k]]; }
+  init_n_ptrs(10);
+  ecomatrix_t *em = mi_table_matrix(&f.counts, f.margin);
+  normalize(em, NORM_PERCENT, f.cpus, 0, NULL);
+  for (int i = 0; i < n; i++) for (int e = em->pos_vec[i]; e < em->pos_vec[i + 1]; e++) { int k = place[em->otu_vec[e]]; if (k >= 0) rel[(size_t) i + (size_t) k * n] = em->val_vec[e]; }
+  free_all();
+
+  int    *ti = mi_int_alloc((size_t) n);
+  double *u  = mi_sort_unique(m.states, n, &T, ti), *st8 = dt_doubles(8 * (size_t) J), *work = dt_doubles((size_t) n);
+  for (int k = 0; k < J; k++) { void *mark = mi_mark(); change_stats(rel + (size_t) k * n, ti, n, T, work, st8 + 8 * (size_t) k); mi_release(mark); }
+  static const char *const STATS[] = { "cumulative_avg_decrease", "cumulative_avg_increase", "net_avg_change", "global_variance", "global_mean", "global_median", "global_sd", "global_cv" };
+  mi_node *features = mi_df_new(J);
+  mi_df_add(features, "feature",    mi_strings(names, J));
+  mi_df_add(features, "importance", mi_numbers(imps, J, NULL));
+  for (int c = 0; c < 8; c++) {
+    mi_node *v = mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) J);
+    for (int k = 0; k < J; k++) v->v.d[k] = st8[8 * (size_t) k + c];
+    mi_df_add(features, STATS[c], v);
+  }
+  mi_df_built(features);
+
+  // The chart's means and intervals (long_vol_cells()): cell c of feature k draws
+  // from stream 2^52 + k * cells + c.
+  int C = G * T, *in = mi_int_alloc((size_t) C), *cell = mi_int_alloc((size_t) C), *start = mi_int_alloc((size_t) C + 1), *order = mi_int_alloc((size_t) n), nc = 0;
+  memset(start, 0, ((size_t) C + 2) * sizeof(int));
+  for (int i = 0; i < n; i++) start[g.code[i] * T + ti[i] + 1]++;
+  for (int c = 0; c < C; c++) { if (start[c + 1]) cell[nc++] = c; start[c + 1] += start[c]; in[c] = start[c]; }
+  for (int i = 0; i < n; i++) order[in[g.code[i] * T + ti[i]]++] = i;
+  double rows = (double) nc * J;
+  if (rows * n / nc > INT_MAX) mi_error("The table of the features' means would be too large."); // # nocov
+  int     R = nc * J, *pos = mi_int_alloc((size_t) R + 1), *count = mi_int_alloc((size_t) R), *gi = mi_int_alloc((size_t) R);
+  double *vals = dt_doubles((size_t) n * (size_t) J), *ci = dt_doubles(2 * (size_t) R);
+  const char **variable_of = (const char **) mi_alloc((size_t) R + 1, sizeof(char *));
+  pos[0] = 0;
+  for (int k = 0, e = 0, r = 0; k < J; k++) for (int c = 0; c < nc; c++, r++) {
+    for (int i = start[cell[c]]; i < start[cell[c] + 1]; i++) vals[e++] = rel[(size_t) order[i] + (size_t) k * n];
+    pos[r + 1] = e;
+    count[r]   = pos[r + 1] - pos[r];
+    gi[r]      = cell[c] / T;
+    variable_of[r] = names[k];
+  }
+  volatility_ci(R, vals, pos, (int) boots, f.seed, (uint64_t) 1 << 52, 1 - conf, ci);
+  mi_node    *means = mi_df_new(R), *col[4];
+  mi_factor_t cells = g;
+  static const char *const COLUMNS[] = { "state", "mean", "lower", "upper" };
+  for (int c = 0; c < 4; c++) col[c] = mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) R);
+  for (int r = 0; r < R; r++) {
+    col[0]->v.d[r] = u[cell[r % nc] % T];
+    col[1]->v.d[r] = mi_sum(vals + pos[r], (size_t) count[r], 0) / count[r];
+    col[2]->v.d[r] = ci[2 * r];
+    col[3]->v.d[r] = ci[2 * r + 1];
+  }
+  cells.n = R; cells.code = gi;
+  mi_df_add(means, "feature", mi_strings(variable_of, R));
+  mi_df_add(means, "group",   some_factor(&cells, NULL, R));
+  for (int c = 0; c < 4; c++) mi_df_add(means, COLUMNS[c], col[c]);
+  mi_df_add(means, "n", mi_ints(count, R));
+
+  // Samples, held-out predictions and performance.
+  const char **set = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
+  for (int i = 0; i < n; i++) set[perm[i]] = i < n_test ? "test" : "train";
+  mi_node *samples = mi_df_new(n), *predictions = NULL;
+  mi_df_add(samples, "sample", mi_strings(who, n));
+  if (m.subjects) mi_df_add(samples, "subject", mi_result_node(bare(m.subjects)));
+  mi_df_add(samples, "group", some_factor(&g, NULL, n));
+  mi_df_add(samples, "state", mi_numbers(m.states, n, NULL));
+  mi_df_add(samples, "set",   mi_strings(set, n));
+  static const char *const PERFORMANCE[] = { "mse", "r_squared", "slope", "intercept", "r", "oob_r_squared" };
+  double perf[6];
+  for (int e = 0; e < 5; e++) perf[e] = MI_NA_REAL;
+  const mi_node *was = mi_node_get(fit, "performance");
+  perf[5] = was->v.d[was->n - 1];
+  if (o.n_out) {
+    double      *obs = dt_doubles((size_t) o.n_out);
+    const char **out = (const char **) mi_alloc((size_t) o.n_out + 1, sizeof(char *));
+    for (int i = 0; i < o.n_out; i++) { obs[i] = m.states[o.out[i]]; out[i] = who[o.out[i]]; }
+    predictions = mi_df_new(o.n_out);
+    mi_df_add(predictions, "sample",    mi_strings(out, o.n_out));
+    mi_df_add(predictions, "observed",  mi_numbers(obs, o.n_out, NULL));
+    mi_df_add(predictions, "predicted", mi_numbers(o.value, o.n_out, NULL));
+    mi_df_built(predictions);
+    perf[0] = mi_mean_square(o.value, obs, o.n_out);
+    perf[1] = mi_r_squared(obs, o.value, o.n_out);
+    mi_line_fit(obs, o.value, o.n_out, &perf[2], &perf[3], &perf[4]);
+  }
+
+  const mi_node *ids = s.of.labels ? mi_strings(who, n) : NULL;
+  mi_node *out = mi_list(8, "features", features, "means", means, "abundances", mi_named_matrix(rel, n, J, ids, mi_strings(names, J)), "samples", samples, "predictions", predictions,
+                         "performance", mi_named_numbers(perf, PERFORMANCE, 6), "rfe", o.rfe, "forest", fit);
+  mi_stamp_t stamp = { KIND, LIST, "Feature Volatility", NULL, NULL, h.norm == NORM_NONE ? NULL : mi_norm_id(h.norm) };
+  mi_stamp(&f, out, &stamp);
+  mi_set(out, "method",       mi_string("feature_volatility"));
+  mi_set(out, "conf_level",   mi_result_node(mi_frame_value(&f, "conf_level")));
+  mi_set(out, "n_bootstraps", mi_int((int) boots));
+  mi_set(out, "test_size",    mi_result_node(mi_frame_value(&f, "test_size")));
+  if (m.column) mi_set_mieco(out, "xlab",   mi_string(m.column));
+  if (group)    mi_set_mieco(out, "legend", mi_string(group));
+  mi_mieco_last(out);
+  return out;
+}
+
+static const mi_arg_t ARGS_FEATURE_VOLATILITY[] = {
+  MI_ARG("counts"), MI_ARG("subjects"), MI_ARG("states"), MI_ARG_NULL("groups"), MI_ARG_NULL("data"), MI_ARG_INT("n_features", 100), MI_ARG_DBL("test_size", 0.2), MI_ARG_LGL("rfe", 0),
+  MI_ARG_DBL("rfe_step", 0.05), MI_ARG_STR("rfe_folds", "auto"), MI_ARG_STR("importance", "impurity"), MI_ARG_INT("margin", 1), MI_ARG_STR("norm", "percent"), MI_ARG_STR("pseudocount", "auto"),
+  MI_ARG_INT("n_trees", 100), MI_ARG_DBL("conf_level", 0.95), MI_ARG_INT("n_bootstraps", 1000), MI_ARG_INT("seed", 0), MI_ARG_CPUS, MI_ARG("..."), MI_ARGS_END };
+
+
+//======================================================
 // dysbiosis_score()
 //======================================================
 static mi_node *run_dysbiosis (const mi_node *args) {
@@ -617,6 +871,7 @@ const mi_fn_t FNS_LONGITUDINAL[] = {
   { "first_distances",   run_distances,   ARGS_DISTANCES },
   { "volatility",        run_volatility,  ARGS_VOLATILITY },
   { "nmit",              run_nmit,        ARGS_NMIT },
+  { "feature_volatility", run_feature_volatility, ARGS_FEATURE_VOLATILITY },
   { "dysbiosis_score",   run_dysbiosis,   ARGS_DYSBIOSIS },
   { NULL, NULL, NULL }
 };

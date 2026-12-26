@@ -577,7 +577,7 @@ PARAM_SPECS <- list(
   replicates   = arg('choice', choices = c('error', 'drop', 'random')),
   repulsion_strength = NUM0,
   rfe          = LGL,
-  rfe_folds    = INT2,
+  rfe_folds    = arg('integer', min = 2, max = 63),
   rfe_step     = POS,
   robust       = LGL,
   role_cutoffs = arg('number', max_n = 2),
@@ -736,6 +736,7 @@ FN_PARAMS <- list(
   split_level        = list(x = RESULT),
   is_mieco           = list(x = OBJ, kind = arg('string', max_n = NA, note = 'A kind, as ?mieco_kinds lists them.')),
   methods_text       = list(x = RESULT, format = CHOICE),
+  write_result       = list(x = OBJ),
 
   # Alpha diversity tests and their kin.
   alpha_wilcoxon     = c(x_alpha, WILCOX_STRATA),
@@ -1617,6 +1618,8 @@ FN_RETURNS <- list(
   list_zero_replacements = list(class = 'data.frame'),
   log_ratio = list(class = 'mieco', kind = 'log_ratio'),
   methods_text = list(class = 'mieco', kind = 'methods_text'),
+  read_result = list(class = 'mieco'),
+  write_result = list(class = 'character'),
   log_ratio_features = list(class = 'list'),
   split_level = list(class = c('mieco', 'data.frame'), kind = c('alpha_kruskal', 'alpha_test'), plots_depend = TRUE),
   lorentzian = list(class = c('mieco', 'dist'), kind = 'dist'),

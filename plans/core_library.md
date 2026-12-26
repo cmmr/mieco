@@ -1673,6 +1673,66 @@ For the owner; none is settled.
   - The nf-core module's `authors` is `@cmmr` until the owner names a
     GitHub handle.
   The build tier with both programs, 71,833 results; Python 2,385 passed.
+- 2026-12-26: **the owner's answers on packaging.**
+  - **Names** (the owner's last word, replacing `py-mieco`): **`mieco`
+    on conda and on PyPI installs the command-line program and the
+    Python package together**; the R package is `mieco` on CRAN and
+    `r-mieco` on conda; the plugin is `q2-mieco`. The program is always
+    called `mieco`. One conda package, not two.
+  - **Galaxy:** published from this repository first; IUC later, with a
+    chosen set, once the tools have settled.
+  - nf-core's `authors` is `@dansmith01`. All 185 nf-core modules are
+    generated into the repository. QIIME 2: every action that has types,
+    with a type of mieco's own for differential abundance (all columns
+    kept). The schema's `q` for `renyi`, `tsallis`, `hill_phylo`, and the
+    message for a column a study's metadata lacks, are fixed. `rchk`,
+    `pkgdown` and `deseq2_filter()` are fixed here.
+- 2026-12-26: **plot families 2 to 4 in the core, and R's old drawing
+  code of families 1 to 4 removed** ([core_plots.md](core_plots.md)):
+  the other scatters (volcano, MA, rank, occupancy, decay, ...), curves
+  (rarefaction, accumulation, ROC, paths, correlograms, ...) and boxes
+  (with points, brackets, letters). `R/` is 5,891 lines shorter;
+  `options(mieco.old_plots)` is gone. Of 4,000 random figures, 3,999
+  had the same marks in old and new code within 0.01 points (one had a
+  tick label fewer); twenty visible differences, each a fault of the old
+  code or a tie, are listed in the plan. The evidence is stored
+  (`tests/full/expected/plot_marks.rds`, 931 calls and 290 mistakes).
+  A `type` or `log` that does not apply is an input error. Colour
+  names: R's in R; CSS's in the core (four differ: gray, green, maroon,
+  purple). 42 ways a result with lost columns could crash the core's
+  plots, closed. `src/core` +117 kB compressed. Seen in the validation
+  tier, not looked into: `rbiom_input` (2), `mieco_schema` (1), `cli_c`
+  (1), `capscale` records no results. The build tier with both programs,
+  72,824 results; Python 2,409 passed.
+- 2026-12-26: from GitHub's first runs of the new workflows: the wheel's
+  check for the program reads the wheel with Python (Windows);
+  `channel-priority` belongs to conda's setup, not `conda create`.
+- 2026-12-26: **family B11: the last functions, and numbers that size
+  memory** ([core_call.md](core_call.md), "Family B11, as built").
+  - Native: `rpca()`, `rpca_phylo()`, `rpca_joint()`, `ctf()` (every
+    method of `count_ord()` now), `feature_volatility()`, and
+    `predict()` of the six learning functions as the core's `.predict`
+    (Python: `result.predict()`; no command yet). `valencia()` has its
+    centroids in Python and the C program. Not native, and staying so:
+    `alpha_gam()`, `ord_surface()` (mgcv).
+  - **Every argument that sizes memory has an upper bound**
+    (`COUNT_LIMITS` in `R/validate.r`; the schema's `max`), checked
+    first in R and the core. Of 713 unbounded arguments given 2^31 - 1,
+    22 had asked for memory Linux refused and 14 ran on. Refused memory
+    is an error of mieco's everywhere: five functions could return wrong
+    numbers silently when a thread got none (`hill_standardize()`,
+    `hill_extrapolation()`, `dmm()`, `dirmult_lm()`, `pacmap()`).
+    `max_iters = 1e12` is refused now.
+  - `test-feast.r` had failed since it was written: SourceTracker2
+    itself gives `sourcetracker()`'s answer and `feast()` is within 0.021
+    of the truth; the methods differ by up to 0.24 over 100 mixtures.
+    Its limits are from those.
+  - New exports `write_result()`, `read_result()`.
+    `principal_response_curves()` takes an ordered treatment;
+    `conqur_tune()`'s input error; one word starting with `~` is a
+    formula on the command line.
+  The build tier with both programs, 75,092 results; Python 2,475
+  passed. The tarball: 5,748,735 bytes (the roxygen comments in).
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
