@@ -202,7 +202,10 @@ local({
   expect_identical(moxi_part(b, 'counts'), matrix(1:2, 2, dimnames = list(c('S1', 'S2'), 'F1')))
   expect_identical(moxi_part(b, 'taxonomy'), matrix(c('B', 'F'), 1, dimnames = list('F1', c('Kingdom', 'Phylum'))))
   expect_identical(attr(b, 'side'), 'columns')
-  expect_identical(read('counts', biom, samples = 'columns'), b)
+  # (Not the whole of it: it carries the second at which it was made.)
+  b2 <- read('counts', biom, samples = 'columns')
+  for (part in c('counts', 'taxonomy')) expect_identical(moxi_part(b2, part), moxi_part(b, part))
+  expect_identical(attr(b2, 'side'), attr(b, 'side'))
   expect_error(read('counts', biom, samples = 'rows'), 'leave out --samples rows', class = 'mieco_input_error')
   # Counts or an ordination, which --out writes with "sample" first.
   expect_error(read(c('counts', 'ordination'), 'sample\tPC1\tPC2', 'S1\t1\t0'), 'say where its samples are', class = 'mieco_input_error')
