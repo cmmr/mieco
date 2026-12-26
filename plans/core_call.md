@@ -1232,6 +1232,114 @@ file that its help promises; `--sensitivity` takes no pseudocounts.
 3. **The environment of `phi_formula`.** *Leave it*: no function of mieco reads it.
 
 
+## Family B7, as built
+
+2026-12-26: associations and networks, samples over time, and the rest of what takes a
+table and gives one or describes it. 39 functions, 214 native ones. All of it is
+mieco's own R code, ported; `decontam.c` keeps decontam's notice (Artistic 2.0) for the two
+scores that moved there from `R/decontam.r`.
+
+| Functions | File | Native |
+|:--|:--|:--|
+| `vlr()`, `rho_p()`, `phi_s()`, `sparcc()`, `spiec_easi_mb()`, `spiec_easi_glasso()`, `secom_pearson()`, `secom_spearman()`, `secom_dcor()`, `assoc_spearman()`, `assoc_pearson()`, `feature_assoc()`, `assoc_pairs()` | `call_assoc.c`, `cross_patterns.c` | all of it |
+| `cross_assoc()`, `halla()` | `call_cross.c` | all of it, `given` too |
+| `assoc_network()`, `assoc_network_compare()`, `assoc_network_diff()`, `assoc_network_random()`, `assoc_network_robustness()`, `assoc_network_vulnerability()`, `assoc_cohesion()`, `assoc_rmt()` | `call_network.c`, `network_analyze.c`, `assoc_rmt.c` | all of it |
+| `first_differences()`, `first_distances()`, `volatility()`, `nmit()`, `dysbiosis_score()` | `call_longitudinal.c` | all of it |
+| `decontam()`, `decontam_not()`; `size_factors()` | `call_decontam.c`, `decontam.c`; `call_tables.c` | all of it |
+| `batch_correct()`, `combat()`, `combat_seq()`, `mmuphin()`, `conqur()`, `conqur_tune()` | `call_batch.c` (which `percentile_norm()` shares) | all of it |
+| `principal_response_curves()` | `call_prc.c` | all of it; its RDA is `rda()`'s handler, called again |
+| `envfit()` | `call_envfit.c` | all of it, of a split ordination too |
+
+No path falls back but those of the frame itself. **Not here:** `feature_volatility()`
+needs `random_forest()`, so it goes with that family. `log_ratio()`, `balance()`,
+`log_ratio_features()`, `variation_array()` and `zero_pattern()` are in nobody's list yet.
+
+**The pieces** (`assoc.h`), for the next functions:
+
+| R | Core |
+|:--|:--|
+| `check_limits()`; a whole number; a word, or the start of one | `mi_limits()`; `mi_count_arg()`, `mi_whole()`; `mi_one_of()`, `mi_word_start()` |
+| the samples of any input with their rows of `data`, then `per_sample()` | `mi_samples_of_t`, `mi_samples_data()` |
+| `sort(unique(x))`, and each value's place | `mi_sort_unique()` |
+| `stop_mieco()` | `mi_stop()` |
+| a call within a call, its error and what it said | `mi_call_apart()`, with `mi_outcome_raise()` and `mi_outcome_say()` |
+| a `dist` of features | `mi_assoc_new()`, `mi_assoc_end()` |
+| `columns_informing()`, `formula_variables()` | `dt_columns_informing()`; `dt_formula_terms()`, `dt_variable_of()` |
+| `envfit_ord()`, `envfit_table()`'s match | `mi_axes_read()`, `mi_sample_map()` |
+| a corrected table as a result | `finish()` of `call_batch.c` |
+
+**In the frame:** the defaults `c(0.05, 0.95)` (`MI_ARG_TWO`), `c(FALSE, TRUE)`
+(`MI_ARG_FLAGS`) and `list()` (`MI_ARG_LIST`); a result's `norm` may be several steps,
+`"clr batch"`.
+
+**In `split`:** an input that is `x` or `data` (`split_x_input()`), arguments that may all
+be missing (`na_ok`), an `x` that is a table with its samples in columns (`table_x`),
+tests that fill several rows (`repeats`), and, where the levels are those of a split
+input (`follows`), the call's own `data` and `strata`.
+
+**The recipe needed:**
+
+- *Step 2*: dense algebra in R (a logistic fit and its predictions, a design's scaling)
+  moves into the kernel that both call: `conqur_presence()`, `network_analyze()`,
+  `rmt_spacings()`. It is less code than porting it beside the R. The mean of `TRUE` and
+  `FALSE` rounds twice in R: `sum(x) / n`.
+- *Step 2*: `rowsum()` and `colMeans()` are not the core's sums. A mean for each group is
+  `core_col_means()` of the group's rows.
+- *Step 5*: an argument of another name that holds a table (`x`, `y`) is checked by a
+  frame of its own whose `counts` it is, and the errors are restated (`check_as()`); what
+  that frame chose is copied back.
+- *Step 5*: a value that "auto" chose replaces the one kept in the step in its place.
+- *Step 6*: `df$x <- ...` turns the order of a data frame's attributes round, and
+  `data.frame()` doesn't: `mi_df_built()` for the second only.
+- *Step 7*: what is allocated between `mi_mark()` and `mi_release()` must hold nothing that
+  a warning still points to: release only if nothing was said.
+- *Step 7* (again): a vector of `mi_text()` strings goes through `mi_strings()`. The
+  sanitizer found one put in by hand.
+- *Step 9*: give each case a name. `native_differ()` returns the names of those that
+  differ, and a case without one looks like none.
+
+**Changed in R** (NEWS.md). Random calls before and after: associations and networks,
+3,000: none has another number, but for `assoc_rmt()`, whose spacings change by up to 3e-14, and
+where rounding put one below 0 (now 0) other chi-square p-values, in 41 of 149 scans, and
+another cutoff in 2. Samples over time (400), batch corrections (500), contaminants and size
+factors (400): none. `principal_response_curves()`: the coefficients of 102 of 300, by up to 4e-16 of
+the largest. `envfit()`: a factor's centroids, in 261 of 400, by up to 9e-15 of the largest
+on the axis (a centroid that is 0 but for rounding is another such number). Faults: `cross_assoc()` of a sparse table with
+negative values and `norm = "rclr"` read outside its table; `assoc_rmt()` of one cutoff named its row
+`"chisq_poisson"`; `principal_response_curves(scaling = NULL)`, `first_differences(NULL)` in R 4.4 and a
+1 x 1 matrix as a flag of `combat()`.
+
+**Where the two differ**, each beside its test: an argument that `batch_correct()`'s method lacks
+("`combat()` has no argument `seed`"), as `dist_test()`'s; base R's own words for a list as a column
+of `envfit()`'s `data`; and its warnings where a required argument is missing ("restarting
+interrupted promise evaluation"), where text is given for a number, and of `range()` for a
+sparse table of nothing above 0.
+
+**Tested**: `test-native_assoc.r`, `_cross`, `_network`, `_longitudinal`, `_decontam`, `_batch`, `_prc` and
+`_envfit`: every argument with some 40 odd values, each table class, both margins; and in the
+validation tier 23,650 random calls, half or more with results. TESTED_ON
+
+**Speed** (one thread, 60 samples, 100 features unless said, ms; R's function, native):
+SPEED
+
+SIZE
+
+**Seen, not changed:** `spiec_easi_glasso()` with weights that are NaN ends in base R's "missing
+value where TRUE/FALSE needed"; `cross_assoc()` takes a moxi object as `x` but not as `y`; `rule` of
+`spiec_easi_*()` and `sign` of a network without edges (logical, not text); `principal_response_curves()`
+refuses an ordered factor as `treatment` in `relevel()`'s words; `envfit()` refuses a list column
+in base R's; `conqur_tune()` without a feature in any band stops in `data.frame()`'s words.
+
+### Open decisions, each with a recommendation
+
+1. **`feature_volatility()`.** *With `random_forest()`* (family B10).
+2. **The functions of log ratios in nobody's list** (above). *With the next family that
+   touches tables*: their input, `mi_log_ratio_table()`, is there.
+3. **An ordered `treatment`** in `principal_response_curves()`. *Take it*, as an unordered
+   factor in its order: a dose is one. One line in each language.
+4. **`conqur_tune()` with no feature in a band.** *An input error about `prevalence`.*
+
+
 ## Parity is the test
 
 `R/native_call.r` has `native_call(fn, ...)` (not exported: for tests and
@@ -1470,6 +1578,8 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
   `dist_test()`: 152 native functions with B3's and B5's. See "Family B4, as built".
 - 2026-12-26: **family B6**: the models of counts, `deseq2()` to `corncob()`, with ANCOM, ANCOM-BC and
   LEfSe: 175 native functions. See "Family B6, as built".
+- 2026-12-26: **family B7**: associations, networks, samples over time, contaminants, size factors,
+  batch corrections, response curves and `envfit()`: 214 native functions. See "Family B7, as built".
 - 2026-12-25: **every alpha and beta metric and both wrappers are
   native**: 93 functions, in R and in Python (637 tests). With `clust`
   native too, nothing of the two families is left to R.

@@ -223,7 +223,7 @@ static mi_node *proportions (const mi_node *args, const char *id, int method) {
   mi_frame_begin(&f, id, args);
   mi_check_arg(&f, "clust");
   mi_log_ratio_table(&f, NULL, NULL, what);
-  double pc = mi_log_pseudocount(&f, mi_frame_value(&f, "pseudocount"), what, MI_PC_ZERO);
+  double pc = mi_log_pseudocount(&f, mi_frame_value(&f, "pseudocount"), what, MI_PC_CONSTANT | MI_PC_ZERO);
   int    n  = mi_n_samples(&f), D = mi_n_features(&f), K = 0, n_ref = 0, *ref = NULL, *keep = mi_int_alloc((size_t) D);
   if (n < 2) mi_input_error("counts", NULL, "`counts` must have at least 2 samples for %s.", what);
 
