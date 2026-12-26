@@ -472,11 +472,11 @@ static mi_node *run_correlogram (const mi_node *args) {
   inputs_t  in;
   dt_perm_t pm;
   read_inputs(&f, mi_frame_value(&f, "y"), "y", NULL, 1, &in);
-  int    n = in.dm.n, B = pm.n_perm;
+  int    n = in.dm.n;
   size_t N = in.dm.N;
   dt_perm_matrix(&f, n, &pm);
   dt_not_both(&pm, in.strata);
-  B = pm.n_perm;
+  int    B = pm.n_perm;
 
   // The classes: each pair's, and which are tested.
   const double *breaks, *x = in.dm.dm;

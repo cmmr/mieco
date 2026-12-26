@@ -248,10 +248,12 @@ for (m in c('linear', 'exponential', 'power')) for (f in c('ols', 'glm'))
         'distance_decay', dm = d / 2, space = c('lat', 'lon'), data = cbind(meta, same2 = 1), model = m, fit = f, permutations = B, info = paste(m, f))
 
 # Which error comes first, and arguments that are not there.
-agree(list(none = list(), dm = list(dm = d), groups = list(groups = 'two'), wrong = list(dm = 'a', groups = 'nothing', cpus = 0), seed = list(dm = 'a', seed = 0.5)), setdiff(fns, c('mantel_regression', 'dist_test', 'distance_decay', mantels)))
-# (Of the Mantel tests without `dm`, R warns too of "restarting interrupted promise evaluation".)
-expect_error(mantel(), 'argument "dm" is missing, with no default', fixed = TRUE)
-expect_error(native_call('mantel'), 'argument "dm" is missing, with no default', fixed = TRUE)
+agree(list(dm = list(dm = d), wrong = list(dm = 'a', groups = 'nothing', cpus = 0), seed = list(dm = 'a', seed = 0.5)), setdiff(fns, c('mantel_regression', 'dist_test', 'distance_decay')))
+# (R 4.5 has a class for these; and of the Mantel tests, R warns too of "restarting interrupted promise evaluation".)
+for (fn in setdiff(fns, c('dist_test', 'distance_decay', 'mantel_partial'))) {
+  expect_error(suppressWarnings(get(fn)()), 'argument "dm" is missing, with no default', fixed = TRUE, info = fn)
+  expect_error(native_call(fn), 'argument "dm" is missing, with no default', fixed = TRUE, info = fn)
+}
 expect_error(native_call('anosim', dm = d, group = 'two'), '`anosim()` has no argument `group`.', fixed = TRUE)
 expect_error(native_call('anosim', dm = d ~ two, data = meta, split = 'block'), class = 'mieco_not_native')
 expect_error(native_call('anosim', dm = d, groups = as.POSIXct(meta$when)), class = 'mieco_not_native')

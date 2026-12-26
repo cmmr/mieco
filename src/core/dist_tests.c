@@ -328,9 +328,10 @@ const char **dt_pair_names (const mi_factor_t *g) {
 // The permutations of the samples `at` that those of all the n induce: each
 // goes where the cycle through it first meets another of them.
 static mi_node *induced (const dt_perm_t *pm, int n, const int *at, int m) {
-  mi_node *x   = mi_node_new(mi_result_pool(), MI_T_INTEGER, (size_t) pm->n_perm * (size_t) m);
+  mi_node *x   = mi_node_new(NULL, MI_T_INTEGER, (size_t) pm->n_perm * (size_t) m), *dim = mi_node_new(NULL, MI_T_INTEGER, 2);
   int     *pos = (int *) mi_alloc((size_t) n + 1, sizeof(int));
-  const int dim[] = { pm->n_perm, m };
+  dim->v.i[0] = pm->n_perm;
+  dim->v.i[1] = m;
   for (int i = 0; i < n; i++) pos[i] = -1;
   for (int j = 0; j < m; j++) pos[at[j]] = j;
   for (int b = 0; b < pm->n_perm; b++) {
@@ -341,7 +342,7 @@ static mi_node *induced (const dt_perm_t *pm, int n, const int *at, int m) {
       x->v.i[(size_t) b + (size_t) j * (size_t) pm->n_perm] = pos[to] + 1;
     }
   }
-  mi_set(x, "dim", mi_ints(dim, 2));
+  mi_node_set_attr(NULL, x, "dim", dim);
   return x;
 }
 
@@ -351,7 +352,7 @@ mi_node *dt_pairwise (const mi_frame_t *f, const dt_dist_t *d, const mi_factor_t
   int K = g->n_levels, n = d->n, P = K * (K - 1) / 2, k = 0, two = how->second != NULL;
   if (K < 2) return NULL;
   const char **labs = dt_pair_names(g);
-  double      *v[5];   // The statistics, z and the p-value.
+  double      *v[4];   // The statistics, z and the p-value.
   int         *n_of = (int *) mi_alloc((size_t) P, sizeof(int)), *n_perm = (int *) mi_alloc((size_t) P, sizeof(int)), *at = (int *) mi_alloc((size_t) n, sizeof(int));
   for (int j = 0; j < 4; j++) v[j] = dt_doubles((size_t) P);
   mi_factor_t all = *g;
