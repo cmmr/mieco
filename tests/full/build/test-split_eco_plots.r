@@ -135,7 +135,7 @@ each <- list(
   stochasticity_ratio = quiet(stochasticity_ratio(x, 'diet', cage, n_draws = 5, split = 'site', cpus = 1)),
   core_features       = quiet(core_features(x, 'diet', cage, split = 'site')) )
 for (k in names(each)) {
-  expect_null(get(paste0('split_merge_mieco_', k), ns)(each[[k]], 'bar'), info = k)
+  if (k != 'core_features') expect_null(get(paste0('split_merge_mieco_', k), ns)(each[[k]], 'bar'), info = k)   # (The core draws that.)
   expect_identical(ns$SPLIT_ONE_FIGURE[[k]], list(ns$when_null('groups')), info = k)
 }
 strings <- function (expr) {
