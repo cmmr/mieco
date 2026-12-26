@@ -58,7 +58,8 @@ row per group of each test, in the groups' own order:
 \item the columns that tell the tests apart, if there are several:
 \code{test} (the names of a list), \code{metric} (for tests of several alpha
 diversity metrics), the variables \code{at} sets (\code{\link[=alpha_lm]{alpha_lm()}},
-\code{\link[=da_lm]{da_lm()}}) and \code{feature} (\code{\link[=ancombc_pairwise]{ancombc_pairwise()}}, \code{\link[=da_lm]{da_lm()}});
+\code{\link[=da_lm]{da_lm()}}), \code{feature} (\code{\link[=ancombc_pairwise]{ancombc_pairwise()}}, \code{\link[=da_lm]{da_lm()}}) and the
+column that \code{split} named (\code{split_group} when it is called \code{group});
 \item \code{group}: the group;
 \item \code{letters}: its letters.
 }
