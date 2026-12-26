@@ -174,14 +174,39 @@
 
   # -----------------------------------------------------------------------
   # Against sourcetracker(): on distinct, deep sources both find the
-  # mixtures, so they agree.
+  # mixtures, but not the same ones to the last hundredth. The two models
+  # differ in the unknown source: SourceTracker gives each of its features
+  # `alpha2` times the sink's reads beforehand, so its unknown source is
+  # smooth, and reads of a sparse one go to a known source that has the
+  # feature too; FEAST's is estimated without a prior. Over 100 mixtures of
+  # this simulator (seeds 1001 to 1100; 2026-12-26) the largest difference
+  # of the 24 proportions was 0.013 to 0.24, with a median of 0.06, and their mean
+  # difference 0.005 to 0.044, with a median of 0.015; feast() was the closer to the truth
+  # (mean error 0.009; sourcetracker() 0.015).
   # -----------------------------------------------------------------------
 
+  apart <- vapply(1001:1020, function (seed) {
+    s  <- sim(seed, K = 3L, overlap = 0, unk = 0.3, depth = 3000L)
+    fe <- unclass(feast(s$counts, s$labels, environments = TRUE))[, ]
+    st <- unclass(sourcetracker(s$counts, s$labels, depth = NULL, n_restarts = 5L, n_burnin = 50L, seed = 1L))[, ]
+    c(between = mean(abs(fe - st)), feast = mean(abs(fe - s$alpha)), st = mean(abs(st - s$alpha)))
+  }, numeric(3))
+  expect_true(all(apart['between', ] < 0.05), info = paste('feast() and sourcetracker():', max(apart['between', ])))
+  expect_true(stats::median(apart['between', ]) < 0.025)
+  expect_true(all(apart['feast', ] < 0.03), info = paste('feast():', max(apart['feast', ])))
+  expect_true(all(apart['st', ] < 0.06), info = paste('sourcetracker():', max(apart['st', ])))
+
+  # One mixture on which they are 0.09 apart (sink1's share of e2: 0.35 and
+  # 0.44, of a true 0.34). SourceTracker2 itself (2.0.1-dev, BSD-3; NumPy
+  # 2.5.5) says what sourcetracker() says: the means of its gibbs() with the
+  # same settings over seeds 1 to 4, whose standard deviations are up to 0.0034.
   s  <- sim(51, K = 3L, overlap = 0, unk = 0.3, depth = 3000L)
-  fe <- feast(s$counts, s$labels, environments = TRUE)
-  st <- sourcetracker(s$counts, s$labels, depth = NULL, n_restarts = 5L, n_burnin = 50L, seed = 1L)
-  expect_true(max(abs(unclass(fe)[, ] - unclass(st)[, ])) < 0.05)
-  expect_true(max(abs(unclass(fe)[, ] - s$alpha)) < 0.05)
+  fe <- unclass(feast(s$counts, s$labels, environments = TRUE))[, ]
+  st <- unclass(sourcetracker(s$counts, s$labels, depth = NULL, n_restarts = 5L, n_burnin = 50L, seed = 1L))[, ]
+  st2 <- rbind(c(0.0522, 0.4368, 0.1622, 0.3488), c(0.2630, 0.1656, 0.5200, 0.0514), c(0.7241, 0.0609, 0.1764, 0.0386),
+               c(0.5457, 0.2149, 0.1094, 0.1300), c(0.5289, 0.2004, 0.0346, 0.2361), c(0.0612, 0.3953, 0.4882, 0.0554))
+  expect_true(max(abs(st - st2)) < 0.02, info = paste('SourceTracker2', max(abs(st - st2))))
+  expect_true(max(abs(fe - s$alpha)) < 0.05)
 
 
   # -----------------------------------------------------------------------
