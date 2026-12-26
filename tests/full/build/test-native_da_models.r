@@ -421,8 +421,8 @@ agree(list(
 # corncob()'s estimates without a standard error: NaN, where other tests have NA.
 few <- cbind(a = c(3, 0, 1, 0, 12, 0, 0, 0, 0, 0), b = c(7193, 6800, 7424, 8251, 7273, 7315, 6640, 7755, 7410, 6519))
 expect_identical(native_differ(list(few = list(
-  'corncob', few, ~ h + splines::ns(v, 2),
-  data.frame(h = c('p', 'q')[c(1, 2, 2, 1, 2, 1, 1, 1, 1, 2)], v = c(5, 3, 6, 7, 8, 2, 9, 1, 4, 10) / 7) ))), character(0))
+  'corncob', counts = few, formula = ~ h + splines::ns(v, 2),
+  data = data.frame(h = c('p', 'q')[c(1, 2, 2, 1, 2, 1, 1, 1, 1, 2)], v = c(5, 3, 6, 7, 8, 2, 9, 1, 4, 10) / 7) ))), character(0))
 
 
 # Any number of threads.
