@@ -1463,17 +1463,16 @@ tarball with this family and all others to B8: 4,539,225 bytes.
 
 **Seen, not changed:** `spiec_easi_glasso()` with weights that are NaN ends in base R's "missing
 value where TRUE/FALSE needed"; `cross_assoc()` takes a moxi object as `x` but not as `y`; `rule` of
-`spiec_easi_*()` and `sign` of a network without edges (logical, not text); `principal_response_curves()`
-refuses an ordered factor as `treatment` in `relevel()`'s words; `envfit()` refuses a list column
-in base R's; `conqur_tune()` without a feature in any band stops in `data.frame()`'s words.
+`spiec_easi_*()` and `sign` of a network without edges (logical, not text); `envfit()` refuses a list column
+in base R's.
 
 ### Open decisions, each with a recommendation
 
 1. **`feature_volatility()`.** *With `random_forest()`* (family B10).
 2. **The functions of log ratios in nobody's list** (above): done, "Ratios and zeros, as built".
 3. **An ordered `treatment`** in `principal_response_curves()`. *Take it*, as an unordered
-   factor in its order: a dose is one. One line in each language.
-4. **`conqur_tune()` with no feature in a band.** *An input error about `prevalence`.*
+   factor in its order: a dose is one. One line in each language. (Done in B11.)
+4. **`conqur_tune()` with no feature in a band.** *An input error about `prevalence`.* (Done in B11.)
 
 
 ## Ratios and zeros, as built
@@ -1593,8 +1592,8 @@ sanitizers, Windows (Wine), Arm (QEMU). In Python, 52 fixtures.
 families: 4,695,315 bytes, and 4,912,600 with `main`'s moxi files and plots.
 
 **Seen, not changed:** the validation tier's `test-feast.r` holds `feast()` and `sourcetracker()` within 0.05 of each other on
-one simulated table, where they are 0.09 apart (as they always were: "Family B11, as built"); the command line reads `--given "~ a"` as a
-column's name.
+one simulated table, where they are 0.09 apart (as they always were: "Family B11, as built"); the command line read `--given "~ a"` as a
+column's name (until B11).
 
 ### Open decisions, each with a recommendation
 
@@ -1608,7 +1607,7 @@ column's name.
 ## Family B11, as built
 
 2026-12-26: the last functions that the core lacked, what a fitted model says of new samples, an
-upper bound for every number that sizes memory, and a test that had failed. 286 native functions. All of
+upper bound for every number that sizes memory, and a test that had failed. 291 native functions, with the log ratios that came beside them. All of
 it is mieco's own R code, ported.
 
 | Functions | File | Native |
@@ -1632,9 +1631,9 @@ it waits for a command: `mieco predict` (cli.md, "Not done").
 **VALENCIA's centroids** are data of the R package. For the others they are
 `data-raw/reference/valencia_centroids.moxi`, a result file of 21,016 bytes, written by `data-raw/valencia_centroids.r` with
 the R package's: in the Python package as a file (21 kB of a wheel), and in the C program itself, 21 kB of it, made into C by
-`CMakeLists.txt` (`MIECO_CLI_CENTROIDS`, on; off, `mieco valencia` needs `--centroids`). *In* the program and not beside it, for a
-program of one file is copied as one. The core has none, and CRAN's tarball is as it was. To have them in the core
-instead (the owner has not answered), `centroids_of()` in `call_community.c` is the one place that says they are not there.
+`CMakeLists.txt`. *In* the program and not beside it, for a
+program of one file is copied as one. The core has none (a caller of its own is told to
+give `centroids`), and CRAN's tarball is as it was. The owner's answer, 2026-12-26: yes, so.
 
 ### Numbers that size memory
 
@@ -1671,6 +1670,15 @@ unknown source (`alpha2`), which is smooth where the simulator's is sparse. Over
 0.06, so the test asked for what about half of all mixtures don't have. It now asks for the mean difference (median 0.015, at most 0.044), for
 each method's distance from the truth, and for SourceTracker2's answer on the mixture that failed.
 
+### Small things, on the owner's word
+
+- **`write_result()` and `read_result()`** (`R/result_file.r`): R's users write and read the result files that the program and Python have, by
+  `cli_result_write()` and `cli_result_read()`, without a call or a study in them. Of the 349 functions with a probe, 339 results come back the same (12 of
+  them but for the environments of formulas); nine `match_*()` and `ord_surface(keep_gam = TRUE)` hold functions, an input error.
+- **`principal_response_curves()`** takes an ordered `treatment`; **`conqur_tune()`** names `prevalence` when no feature is in a band.
+- **`--given "~ a"`**: one word that starts with `~` is a formula for each argument whose `forms` in the schema have `formula`
+  (`is_formula_word()`, `check_value()` in `src/cli/schema.c`). The record keeps the words as they were written.
+
 **In the recipe:**
 
 - *Step 5*: a list of tables whose errors say which one: `of_table()` (`call_rpca.c`) passes on what was said, `of_block()` (`call_diablo.c`)
@@ -1693,7 +1701,6 @@ in scratch: the same bits). In `test_core`, 15 calls with R's numbers, and every
 2. **`feature_volatility()`'s `...`** has no flags there (cli.md: `to = "random_forest"` in the schema). *With 1.*
 3. **R's own `split_run()`** still takes memory that R refuses for a level's failure, with a warning that quotes it. *Leave it*: it goes when the
    functions become calls of the native ones.
-4. **VALENCIA's centroids**: as above, until the owner says otherwise.
 
 
 ## R functions as calls of the native ones
@@ -2046,7 +2053,7 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
 - 2026-12-26: **family B10**: what the others left (`dirmult_ttest()`, `rademu()`, `da_test()`, `forward_select()`, ...),
   the embeddings, and the learning functions, `lda()` to `random_forest()`: 281 native functions with the others. See "Family B10, as built".
 - 2026-12-26: **family B11**: `rpca()` and its kin, `ctf()`, `feature_volatility()`, `predict()`, VALENCIA's centroids outside R, and an
-  upper bound for every number that sizes memory: 286 native functions. See "Family B11, as built".
+  upper bound for every number that sizes memory: 291 native functions with the log ratios. See "Family B11, as built".
 - 2026-12-25: **every alpha and beta metric and both wrappers are
   native**: 93 functions, in R and in Python (637 tests). With `clust`
   native too, nothing of the two families is left to R.

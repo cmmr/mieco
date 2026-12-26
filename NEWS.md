@@ -4745,6 +4745,21 @@
 * `valencia()` without `centroids` works in Python and in the command-line program too:
   both carry VALENCIA's reference centroids.
 
+* `write_result()` and `read_result()` write any result to a file and read it back, the
+  same to the last bit, with its history. The files are those of the command-line program's
+  `--result` and of Python's `Result.save()`: moxi files, which other programs can read.
+
+* `principal_response_curves()` takes an ordered factor as `treatment` (a dose), as a factor
+  with its levels in their order; it stopped with "'relevel' only for unordered factors".
+
+* `conqur_tune()` says that no feature is in a band of `prevalence`, and where the
+  features are, where it stopped with "arguments imply differing number of rows: 0, 1".
+
+* On the command line, one word that starts with `~` is a formula wherever an argument
+  takes one: `--given "~ age + site"` of `elastic_net()`, `coda_lasso()`,
+  `coda_lasso_pairwise()` and `cross_assoc()` was read as the name of a column.
+  `mieco_check()` does the same.
+
 * Models with a random intercept are the best fit there is, or none, on every computer.
   Some of their results depended on the last digits of the C library's logarithms:
   * `maaslin3()` with `(1 | id)`: a feature that the covariates separate (present in
