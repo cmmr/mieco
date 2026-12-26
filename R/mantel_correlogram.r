@@ -451,8 +451,8 @@ correlogram_breaks <- function (breaks, n_classes, yv, unit = 'samples') {
       'n_classes', n_classes, sprintf("Sturges' rule for %s pairs of %s", format(length(yv), big.mark = ','), unit) ))
   }
   else if (!is.numeric(n_classes) || length(n_classes) != 1 || !is.finite(n_classes) ||
-           n_classes < 1 || n_classes != round(n_classes)) {
-    stop_input('`n_classes` must be a whole number of at least 1.', arg = 'n_classes')
+           n_classes < 1 || n_classes > 1e6 || n_classes != round(n_classes)) {
+    stop_input('`n_classes` must be a whole number from 1 to 1,000,000.', arg = 'n_classes')
   }
 
   lo <- min(yv)
