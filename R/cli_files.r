@@ -84,6 +84,12 @@ cli_read <- function (input, wants, arg, open = cli_open(input$file, arg)) {
     bad('is not a table of text: its columns have their types.')
 
   if (what == 'moxi') {
+    # A matrix over the samples, such as what an earlier result was made from.
+    if ('dist' %in% wants && !is.null(input$part)) {
+      d <- cli_distances(input, arg, open)
+      if (!is.null(d)) return (d)
+      if (!'counts' %in% wants) stop_input(msg_arg(arg), ': the matrix "', input$part, '" of the file "', file, '" is not a table of distances.', arg = arg)
+    }
     if (!any(c('counts', 'metadata', 'tree') %in% wants)) bad('is a moxi file, which this argument doesn\'t take.')
     return (cli_moxi(input, arg, open))
   }
@@ -118,6 +124,20 @@ cli_read <- function (input, wants, arg, open = cli_open(input$file, arg)) {
   if ('counts' %in% wants) tab <- cli_taxonomy(tab, input$samples, arg, file)
   x <- cli_matrix(tab, arg, file)
   if ('counts' %in% wants) cli_side(x, tab, input$samples, 'ordination' %in% wants, bad) else x
+}
+
+
+# The matrix of a moxi file that `::` names as distances, or NULL when it is one of
+# samples by features.
+cli_distances <- function (input, arg, open) {
+  path <- input$file
+  if (open$zipped) {
+    path <- tempfile(fileext = '.moxi')
+    on.exit(unlink(path))
+    writeBin(open$bytes, path)
+  }
+  .Call(C_mieco_call, '.read_distances', list(
+    file = enc2utf8(input$file), path = enc2utf8(path), matrix = input$part, arg = arg, label = msg_arg(arg)), cpu_limits())
 }
 
 
@@ -463,7 +483,9 @@ cli_table <- function (x, part = NULL, side = 'columns') {
     m <- as.matrix(mieco_plain(x))
     return (if (side == 'columns') cli_ids(t(m), 'feature') else cli_ids(m, 'sample'))
   }
-  if (is_mieco(x)) return (as.data.frame(x, part = part))
+  # (Those of no table of their own, ord_biplot()'s and vif()'s, are what they are:
+  # a matrix or a vector, with its names.)
+  if (is_mieco(x) && (is.data.frame(x) || !is.null(mieco_method('as_data_frame', x)))) return (as.data.frame(x, part = part))
   # (plot_composition() returns what it drew as `table`, beside the rest.)
   if (is.list(x) && is.data.frame(x$table)) x <- x$table
   if (is.data.frame(x)) return (tidy_rows(x, 'plain'))

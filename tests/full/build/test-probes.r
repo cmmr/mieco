@@ -104,6 +104,9 @@ for (fn in names(results)) {
   # (A split call's, "<function>:split", are in test-split.r.)
   if (!grepl(':', fn, fixed = TRUE)) {
     listed <- as.character(mieco_schema(fn)$returns$parts)
+    # (Those of a split result alone: the levels, and a name for an only table.)
+    if ('levels' %in% listed) listed <- setdiff(listed, 'levels')
+    if (length(listed) == 1L && identical(listed, SPLIT_FNS[[fn]]$main) && !length(result_parts(r))) listed <- character(0)
     expect_identical(result_parts(r), setdiff(listed, PARTS_SOMETIMES[[fn]]), info = paste0(fn, ': parts'))
     expect_true(all(PARTS_SOMETIMES[[fn]] %in% listed), info = paste0(fn, ': parts'))
   }
