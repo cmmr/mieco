@@ -101,6 +101,7 @@ CALLS = {
     "count_ord": {"method": "pca"},
     "count_rollup": {"feature_groups": "Phylum"},
     "cross_assoc": {"x": COUNTS, "y": ["ph", "age", "day"], "norm": "clr"},
+    "ctf": series,
     "da_lm": {"formula": "~ diet + (1 | subject)", "term": "diet"},
     "da_test": {"test": "linda", "groups": "diet"},
     "da_ttest": groups,
@@ -127,6 +128,7 @@ CALLS = {
     "fastancom": {"formula": "~ diet + ph", "term": "diet"},
     "feast": {"sources": "source"},
     "feature_assoc": {"method": "rho_p"},
+    "feature_volatility": series | {"n_trees": 20, "n_bootstraps": 20},
     "filter_features": {"detection": 5, "prevalence": 0.1},
     "first_differences": series,
     "first_distances": series | {"baseline": 0},
@@ -191,6 +193,7 @@ CALLS = {
     "shared_features": groups,
     "simper": groups | perms,
     "size_factors": {"norm": "tmm"},
+    "rpca_joint": {"counts": BLOCKS, "n_test_samples": 6},
     "sourcetracker": {"sources": "source", "depth": 100, "n_restarts": 2, "n_burnin": 10},
     "sparcc": {"n_draws": 5},
     "splsda": groups | {"n_features": 5},
@@ -208,7 +211,7 @@ CALLS = {
 
 # Functions that have no example: what they need, the study hasn't.
 NONE = {
-    "valencia": "It needs VALENCIA's table of centroids (`centroids`), which is not in the package.",
+    "valencia": "Its types are of vaginal communities, and the study's samples are not.",
 }
 
 

@@ -113,7 +113,7 @@ mieco cca
             </when>
         </conditional>
         <param argument="--n_axes" type="integer" value="3" min="1" label="The number of axes to return"/>
-        <param argument="--permutations" type="integer" value="1000" min="0" label="The number of permutations for adj_r_squared"/>
+        <param argument="--permutations" type="integer" value="1000" min="0" max="100000000" label="The number of permutations for adj_r_squared"/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--seed" type="integer" value="0" label="An integer seed for the random permutations"/>
         </section>

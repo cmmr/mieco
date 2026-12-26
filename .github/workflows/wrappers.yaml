@@ -125,10 +125,11 @@ jobs:
       - uses: conda-incubator/setup-miniconda@v3
         with:
           miniforge-version: latest
+          channel-priority: flexible
       # The tiny distribution: the framework, the types, and no more.
       - name: QIIME 2
         run: >
-          conda create -y -n q2 --channel-priority flexible
+          conda create -y -n q2
           -c https://packages.qiime2.org/qiime2/$RELEASE/tiny/released -c conda-forge -c bioconda rachis-tiny pytest
       - name: Install
         run: |

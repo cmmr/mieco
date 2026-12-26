@@ -122,12 +122,12 @@ mieco coda_lasso
         <param argument="--lambda" type="text" optional="true" label="Lambda" help="The penalties to fit, or nothing for a path of n_lambdas values from the smallest that makes every coefficient zero down to lambda_min_ratio times it, evenly spaced on the log scale. Numbers, separated by spaces.">
             <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
         </param>
-        <param argument="--n_lambdas" type="integer" value="100" min="1" label="The length of the default path"/>
+        <param argument="--n_lambdas" type="integer" value="100" min="1" max="10000" label="The length of the default path"/>
         <param argument="--lambda_min_ratio" type="float" optional="true" min="0" max="1" label="Lambda min ratio" help="The smallest penalty of the default path, as a fraction of the largest. Empty: chosen from the data. auto uses 0.01 when there are fewer samples than coefficients, else 1e-4 (zeroSum's and glmnet's rule), and says which (see mieco_conditions); nothing is the same.">
             <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
         </param>
         <param argument="--standardize" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Standardize" help="Penalize each coefficient in proportion to the standard deviation of its column (log abundance, or log ratio), as if the columns were scaled to unit variance; the constraint and the reported coefficients stay on the original scale."/>
-        <param argument="--n_folds" type="integer" optional="true" min="0" label="N folds" help="The number of cross-validation folds, which choose λ; 0 or 1 for none (then lambda must be a single value). Empty: chosen from the data. auto uses 10, or fewer where the data have fewer: as many as the smallest class of y has samples (for numbers, as there are samples), but at least 2."/>
+        <param argument="--n_folds" type="integer" optional="true" min="0" max="1000000" label="N folds" help="The number of cross-validation folds, which choose λ; 0 or 1 for none (then lambda must be a single value). Empty: chosen from the data. auto uses 10, or fewer where the data have fewer: as many as the smallest class of y has samples (for numbers, as there are samples), but at least 2."/>
         <param argument="--select" type="select" label="Which λ the result reports" help="Min, the one with the best cross-validated error, or 1se, a larger (sparser) one within a standard error of it (see Details).">
             <option value="min" selected="true">min</option>
             <option value="1se">1se</option>
@@ -136,7 +136,7 @@ mieco coda_lasso
             <param argument="--tol" type="float" value="1e-08" min="0" label="The convergence tolerance" help="ZeroSum's precision (the change in the cost function between sweeps) for coda_lasso(); glmnet's thresh (the largest change of any coefficient's contribution, relative to the null deviance) for coda_lasso_pairwise().">
                 <validator type="in_range" min="0" exclude_min="true"/>
             </param>
-            <param argument="--max_iters" type="integer" value="100" min="1" label="The most iterations" help="ZeroSum's outer (active-set) steps for each λ in coda_lasso(); glmnet's maxit, the most passes over the coefficients in all, for coda_lasso_pairwise()."/>
+            <param argument="--max_iters" type="integer" value="100" min="1" max="1000000000" label="The most iterations" help="ZeroSum's outer (active-set) steps for each λ in coda_lasso(); glmnet's maxit, the most passes over the coefficients in all, for coda_lasso_pairwise()."/>
             <param argument="--seed" type="integer" value="0" label="An integer seed for the folds"/>
         </section>
         <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">

@@ -57,9 +57,9 @@ static void own_release (void *mark) {
 static void *own_alloc (size_t n, int size) {
   size_t sz = (size_t) size;
   if (sz && n > (SIZE_MAX - sizeof(arena_block_t)) / sz)
-    mi_error("cannot allocate %g bytes", (double) n * (double) sz);
+    mi_no_memory("cannot allocate %g bytes", (double) n * (double) sz);
   arena_block_t *b = (arena_block_t *) malloc(sizeof(arena_block_t) + n * sz);
-  if (!b) mi_error("cannot allocate %g bytes", (double) n * (double) sz);
+  if (!b) mi_no_memory("cannot allocate %g bytes", (double) n * (double) sz);
   b->next = arena;
   arena   = b;
   return (void *) (b + 1);

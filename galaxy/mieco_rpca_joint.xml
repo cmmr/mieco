@@ -1,0 +1,237 @@
+<tool id="mieco_rpca_joint" name="mieco rpca_joint" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Joint Robust Aitchison PCA (Joint-RPCA) of Several Tables</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco rpca_joint
+    --counts
+    #for $one in $counts
+        '$one.name=$one.table'
+    #end for
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if $samples_data.test_samples
+            --test_samples "\$(column '$samples_data.data' $samples_data.test_samples)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.test_samples).strip()
+            --test_samples '$samples_data.test_samples'
+        #end if
+    #end if
+    #if float(str($n_axes)) != 3
+        --n_axes $n_axes
+    #end if
+    #if float(str($n_test_samples)) != 10
+        --n_test_samples $n_test_samples
+    #end if
+    #if str($norm_options.norm) != 'rclr'
+        --norm '$norm_options.norm'
+    #end if
+    #if str($norm_options.norm) == 'rclr'
+        #if float(str($norm_options.min_sample_count)) != 0
+            --min_sample_count $norm_options.min_sample_count
+        #end if
+        #if float(str($norm_options.min_feature_count)) != 0
+            --min_feature_count $norm_options.min_feature_count
+        #end if
+        #if float(str($norm_options.min_feature_frequency)) != 0
+            --min_feature_frequency $norm_options.min_feature_frequency
+        #end if
+    #end if
+    #if str($shared_names) != 'error'
+        --shared_names '$shared_names'
+    #end if
+    #if str($distances) != 'false'
+        --distances $distances
+    #end if
+    #if float(str($advanced.max_iters)) != 5
+        --max_iters $advanced.max_iters
+    #end if
+    #if str($figure.draw) == 'yes'
+        #if str($figure.groups).strip()
+            --plot.groups '$figure.groups'
+        #end if
+        #if $figure.ellipses
+            --plot.ellipses '$figure.ellipses'
+        #end if
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'axes' in str($outputs).split(',')
+        --part axes '$part_axes'
+    #end if
+    #if $outputs and 'loadings' in str($outputs).split(',')
+        --part loadings '$part_loadings'
+    #end if
+    #if $outputs and 'cv_error' in str($outputs).split(',')
+        --part cv_error '$part_cv_error'
+    #end if
+    #if str($figure.draw) == 'yes'
+        --plot '$figure_svg' --plot.format svg
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <repeat name="counts" title="Table" min="2" help="Two or more tables of the same samples.">
+            <param name="name" type="text" optional="false" label="Name of the table" help="Letters, digits and _.">
+                <validator type="regex" message="Letters, digits and _, beginning with a letter">^[A-Za-z][A-Za-z0-9_]*$</validator>
+            </param>
+            <param name="table" type="data" format="tabular,biom1,binary" label="Table of counts"/>
+        </repeat>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--test_samples" type="data_column" data_ref="data" use_header_names="true" optional="true" label="The test samples, instead of choosing them" help="The names of samples, a logical vector with one value per sample used (yes for a test sample), or the name of a column of data holding train or test for each sample (gemelli's train_test_column)."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--test_samples" type="text" optional="true" label="The test samples, instead of choosing them" help="The names of samples, a logical vector with one value per sample used (yes for a test sample), or the name of a column of data holding train or test for each sample (gemelli's train_test_column). The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--n_axes" type="integer" value="3" min="1" max="10" label="The rank of the joint model, which is also the number of axes returned" help="A whole number from 1 to 10."/>
+        <param argument="--n_test_samples" type="integer" value="10" min="0" label="N test samples" help='How many samples to hold out as test samples when test_samples is nothing, chosen spread along the first axis of an rpca() of the first table (see "Test samples"); 0 for none. Not with test samples.'/>
+        <conditional name="norm_options">
+            <param argument="--norm" type="select" label="Norm" help="Rclr, the robust clr transform of each table (gemelli's default), or none for tables already transformed (or normalized): their values are used as they are, with NA as the missing values, and the filters are not applied (as gemelli's rclr_transform_tables = False).">
+                <option value="rclr" selected="true">rclr</option>
+                <option value="none">none</option>
+            </param>
+            <when value="rclr">
+                <param argument="--min_sample_count" type="float" value="0" min="0" label="Min sample count" help="Rpca()'s filters, applied to each table."/>
+                <param argument="--min_feature_count" type="float" value="0" min="0" label="Min feature count" help="Rpca()'s filters, applied to each table."/>
+                <param argument="--min_feature_frequency" type="float" value="0" min="0" max="100" label="Min feature frequency" help="Rpca()'s filters, applied to each table."/>
+            </when>
+            <when value="none"/>
+        </conditional>
+        <param argument="--shared_names" type="select" label="Shared names" help="What to do with feature names that more than one table has (a genus in a 16S and in a metagenomic table): error (the default) stops, naming them; suffix adds the table's name to each of them, in every table that has it (Prevotella:taxa and Prevotella:genes).">
+            <option value="error" selected="true">error</option>
+            <option value="suffix">suffix</option>
+        </param>
+        <param argument="--distances" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Distances" help="If yes, also return gemelli's distances between samples, as a dist object in attribute dm."/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--max_iters" type="integer" value="5" min="1" max="1000000" label="The number of iterations" help="They are all run (there is no tolerance, as in gemelli)."/>
+        </section>
+        <conditional name="figure">
+            <param name="draw" type="select" label="Draw a figure" help="As SVG.">
+                <option value="no" selected="true">No</option>
+                <option value="yes">Yes</option>
+            </param>
+            <when value="no"/>
+            <when value="yes">
+                <param name="groups" type="text" optional="true" label="Color by" help="The name of a column of the metadata. Empty: one color.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param name="ellipses" type="select" optional="true" label="Ellipses of the groups">
+                    <option value="conf">Confidence of the group's center</option>
+                    <option value="data">Spread of the samples</option>
+                </param>
+            </when>
+        </conditional>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="axes">axes</option>
+            <option value="loadings">loadings</option>
+            <option value="cv_error">cv_error</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_axes" format="tabular" label="${tool.name} on ${on_string}: axes">
+            <filter>outputs and 'axes' in outputs</filter>
+        </data>
+        <data name="part_loadings" format="tabular" label="${tool.name} on ${on_string}: loadings">
+            <filter>outputs and 'loadings' in outputs</filter>
+        </data>
+        <data name="part_cv_error" format="tabular" label="${tool.name} on ${on_string}: cv_error">
+            <filter>outputs and 'cv_error' in outputs</filter>
+        </data>
+        <data name="figure_svg" format="svg" label="${tool.name} on ${on_string}: figure">
+            <filter>figure['draw'] == 'yes'</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <repeat name="counts">
+                <param name="name" value="genera"/>
+                <param name="table" value="counts.tsv" ftype="tabular"/>
+            </repeat>
+            <repeat name="counts">
+                <param name="name" value="families"/>
+                <param name="table" value="families.moxi" ftype="binary"/>
+            </repeat>
+            <param name="n_test_samples" value="6"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--n_test_samples "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Joint Robust Aitchison PCA (Joint-RPCA) of Several Tables
+===========================================================
+
+Ordinates the same samples measured by several 'omics at once (16S, metagenomics, metabolomics, ...): Joint-RPCA (Cordazzo Vargas et al. 2026), as gemelli's ``joint_rpca()`` and QIIME 2's ``gemelli joint-rpca`` run it. Each table is robust-clr transformed, and one low-rank model with **shared sample factors** and a feature factor per table is fitted to all of them, treating zeros as missing values, as ``rpca()`` does for one table. Held-out test samples give a cross-validated reconstruction error after each iteration, to guide the choice of ``n_axes``; they are then projected onto the ordination. With one table, it is gemelli's ``rpca_with_cv()``.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A numeric matrix with one row per sample used (the training and the test samples, in the first table's order) and one column per axis, named ``RPCA1``, ``RPCA2``, etc., as described in "Ordination result" below. Its attributes are those of ``rpca()`` (``method``, ``eig``, ``prop``, ``trace``, ``loadings``, ``n_iters``, and ``dm`` with ``distances = yes``) except ``cost``, and:
+
+- ``method``: ``rpca_joint``.
+- ``eig``, ``prop``, ``trace``: as ``rpca()``'s, from the training samples: ``eig`` is s² / (n - 1) for n training samples.
+- ``loadings``: One row per feature of every table (stacked, in the order of ``counts``) and one column per axis: the unit-length feature loadings. Its attribute ``table`` is a factor naming each row's table, so ``split(as.data.frame(attr(ord, "loadings")), attr(attr(ord, "loadings"), "table"))`` gives each table's.
+- ``test``: A logical vector, ``yes`` for the rows of the test samples.
+- ``cv_error``: A data frame with one row per iteration: ``iteration``, ``mean`` and ``sd``, the mean and (population) standard deviation over the tables of the test samples' reconstruction error (gemelli's ``mean_CV`` and ``std_CV``). ``NA`` without test samples.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/rpca_joint.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1038/s44320-026-00236-3</citation>
+        <citation type="doi">10.1128/mSystems.00016-19</citation>
+        <citation type="doi">10.1109/TIT.2010.2046205</citation>
+        <citation type="doi">10.1128/msystems.00930-26</citation>
+        <citation type="doi">10.1128/msphere.00354-23</citation>
+    </expand>
+</tool>

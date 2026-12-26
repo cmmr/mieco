@@ -36,7 +36,7 @@ void init_n_ptrs (int n) {
   n_ptrs  = n;
   ptr_vec = malloc(sizeof(void*) * n);
   if (!ptr_vec) {
-    mi_error("Insufficient memory."); // # nocov
+    mi_no_memory("Insufficient memory."); // # nocov
   }
   
   for (int i = 0; i < n_ptrs; i++) {
@@ -65,7 +65,7 @@ void* safe_malloc (size_t n_bytes) {
   ptr_vec[i] = malloc(n_bytes);
   if (!ptr_vec[i]) {
     free_all(); // # nocov
-    mi_error("Insufficient memory."); // # nocov
+    mi_no_memory("Insufficient memory."); // # nocov
   }
   
   return ptr_vec[i];

@@ -141,7 +141,7 @@ mieco dirmult_lm
             <option value="tss">tss</option>
         </param>
         <param argument="--scale_sd" type="float" value="0.5" min="0" label="The uncertainty of the scale model" help="The standard deviation, in log2 units, of a random shift in log2 load drawn for each design column in each draw (ALDEx3's gamma)."/>
-        <param argument="--n_draws" type="integer" value="1000" min="1" label="N draws" help="The number of Monte Carlo draws from the Dirichlet posterior and the scale model (ALDEx3's nsample)."/>
+        <param argument="--n_draws" type="integer" value="1000" min="1" max="1000000" label="N draws" help="The number of Monte Carlo draws from the Dirichlet posterior and the scale model (ALDEx3's nsample)."/>
         <param argument="--se_type" type="select" label="The standard errors of each draw's coefficients" help="Hc3 (the default, as ALDEx3) or hc0, heteroskedasticity- consistent ones (Long &amp; Ervin 2000), or classical (ordinary least squares).">
             <option value="hc3" selected="true">hc3</option>
             <option value="hc0">hc0</option>

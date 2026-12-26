@@ -79,7 +79,7 @@ mieco mmuphin
             <param argument="--tol" type="float" value="0.0001" min="0" label="The convergence tolerance of the shrinkage iteration (MMUPHin's conv)">
                 <validator type="in_range" min="0" exclude_min="true"/>
             </param>
-            <param argument="--max_iters" type="integer" value="1000" min="1" label="Max iters" help="The most iterations of the shrinkage (MMUPHin's maxit); more is an error."/>
+            <param argument="--max_iters" type="integer" value="1000" min="1" max="1000000000" label="Max iters" help="The most iterations of the shrinkage (MMUPHin's maxit); more is an error."/>
         </section>
         <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
             <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>

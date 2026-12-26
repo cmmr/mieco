@@ -103,10 +103,10 @@ mieco capda
                 </param>
             </when>
         </conditional>
-        <param argument="--n_pcoa_axes" type="integer" optional="true" min="1" label="N pcoa axes" help='The number of principal coordinates (PCoA axes), m, to run the discriminant analysis on. Empty: Default: nothing, which chooses the m with the highest leave-one-out classification success, as Anderson &amp; Willis (2003) do (see "Choosing m").'/>
+        <param argument="--n_pcoa_axes" type="integer" optional="true" min="1" max="1000000" label="N pcoa axes" help='The number of principal coordinates (PCoA axes), m, to run the discriminant analysis on. Empty: Default: nothing, which chooses the m with the highest leave-one-out classification success, as Anderson &amp; Willis (2003) do (see "Choosing m").'/>
         <param argument="--max_pcoa_axes" type="integer" optional="true" min="1" label="With n_pcoa_axes = nothing, the largest m to consider" help="Empty: With n_pcoa_axes = nothing, the largest m to consider."/>
         <param argument="--n_axes" type="integer" optional="true" min="1" label="The number of discriminant (canonical) axes to return" help="Empty: Default: nothing, which means as many as there are, up to 3."/>
-        <param argument="--permutations" type="integer" value="999" min="0" label="The number of permutations for the test of the trace statistic"/>
+        <param argument="--permutations" type="integer" value="999" min="0" max="100000000" label="The number of permutations for the test of the trace statistic"/>
         <param argument="--p_adjust" type="select" label="With split" help="How to adjust the p-values over the levels: any method of stats::p.adjust() (holm, the default; BH; none; ...). Only with split.">
             <option value="holm" selected="true">holm</option>
             <option value="hochberg">hochberg</option>

@@ -535,7 +535,7 @@ static void *point_worker (void *arg) {
     info[3] = h.Chat;
 
     double *vals = (double *) malloc((size_t) (nv > 0 ? nv : 1) * sizeof(double));
-    if (!vals) continue;  // # nocov
+    if (!vals) { mi_worker_no_memory(); return NULL; }  // # nocov
     hx_sample(&h, s, 1, A, vals, o_cdepth, NULL);
 
     for (int r = 0; r < nr; r++)
@@ -600,7 +600,7 @@ static void *boot_worker (void *arg) {
     if (b1 > n_boot) b1 = n_boot;
 
     double *vals = (double *) malloc((size_t) nv * sizeof(double));
-    if (!vals) continue;  // # nocov
+    if (!vals) { mi_worker_no_memory(); return NULL; }  // # nocov
 
     const double *p = asm_p + asm_pos[s];
     int           d = asm_pos[s + 1] - asm_pos[s];

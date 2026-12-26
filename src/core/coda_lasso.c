@@ -1249,7 +1249,7 @@ void coda_lasso (const coda_lasso_in_t *in, int n_threads, coda_lasso_t *out) {
 
   int n_fit = L;
   for (int f = 0; f <= K; f++) {
-    if (n_done[f] < 0) mi_error("Memory allocation failed.");  // # nocov
+    if (n_done[f] < 0) mi_no_memory("Memory allocation failed.");  // # nocov
     if (n_done[f] < n_fit) n_fit = n_done[f];
   }
 

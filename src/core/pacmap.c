@@ -289,7 +289,7 @@ void pacmap_pairs (
   run_parallel(pairs_worker, nt, n);
 
   for (int i = 0; i < n; i++) {
-    if (fail[i] == 2) mi_error("Out of memory in C_pacmap_pairs()."); // # nocov
+    if (fail[i] == 2) mi_no_memory("Out of memory in C_pacmap_pairs()."); // # nocov
     if (fail[i])      mi_error("Not enough draws for sample %d.", i + 1);
   }
 }
@@ -363,7 +363,7 @@ static void *grad_worker (void *arg) {
 
   double y[64];
   double *yb = (dim <= 64) ? y : (double *) malloc((size_t) dim * sizeof(double));
-  if (!yb) return NULL; // # nocov
+  if (!yb) { mi_worker_no_memory(); return NULL; } // # nocov
 
   for (int task = thread_i; task < n_tasks; task += n_threads) {
 

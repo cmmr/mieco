@@ -1673,6 +1673,40 @@ For the owner; none is settled.
   - The nf-core module's `authors` is `@cmmr` until the owner names a
     GitHub handle.
   The build tier with both programs, 71,833 results; Python 2,385 passed.
+- 2026-12-26: **the owner's answers on packaging.**
+  - **Names** (the owner's last word, replacing `py-mieco`): **`mieco`
+    on conda and on PyPI installs the command-line program and the
+    Python package together**; the R package is `mieco` on CRAN and
+    `r-mieco` on conda; the plugin is `q2-mieco`. The program is always
+    called `mieco`. One conda package, not two.
+  - **Galaxy:** published from this repository first; IUC later, with a
+    chosen set, once the tools have settled.
+  - nf-core's `authors` is `@dansmith01`. All 185 nf-core modules are
+    generated into the repository. QIIME 2: every action that has types,
+    with a type of mieco's own for differential abundance (all columns
+    kept). The schema's `q` for `renyi`, `tsallis`, `hill_phylo`, and the
+    message for a column a study's metadata lacks, are fixed. `rchk`,
+    `pkgdown` and `deseq2_filter()` are fixed here.
+- 2026-12-26: **plot families 2 to 4 in the core, and R's old drawing
+  code of families 1 to 4 removed** ([core_plots.md](core_plots.md)):
+  the other scatters (volcano, MA, rank, occupancy, decay, ...), curves
+  (rarefaction, accumulation, ROC, paths, correlograms, ...) and boxes
+  (with points, brackets, letters). `R/` is 5,891 lines shorter;
+  `options(mieco.old_plots)` is gone. Of 4,000 random figures, 3,999
+  had the same marks in old and new code within 0.01 points (one had a
+  tick label fewer); twenty visible differences, each a fault of the old
+  code or a tie, are listed in the plan. The evidence is stored
+  (`tests/full/expected/plot_marks.rds`, 931 calls and 290 mistakes).
+  A `type` or `log` that does not apply is an input error. Colour
+  names: R's in R; CSS's in the core (four differ: gray, green, maroon,
+  purple). 42 ways a result with lost columns could crash the core's
+  plots, closed. `src/core` +117 kB compressed. Seen in the validation
+  tier, not looked into: `rbiom_input` (2), `mieco_schema` (1), `cli_c`
+  (1), `capscale` records no results. The build tier with both programs,
+  72,824 results; Python 2,409 passed.
+- 2026-12-26: from GitHub's first runs of the new workflows: the wheel's
+  check for the program reads the wheel with Python (Windows);
+  `channel-priority` belongs to conda's setup, not `conda create`.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 

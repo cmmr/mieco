@@ -1133,7 +1133,7 @@ static const char *ab_load (
     ab->present   = present;
   }
 
-  if (ab->failed) { free_all(); return "Out of memory."; }
+  if (ab->failed) { free_all(); mi_no_memory("Out of memory."); }
   return NULL;
 }
 
@@ -1393,7 +1393,7 @@ const char *ancombc_fit (
 
   int nte = threads_for(n_thr < P ? n_thr : P, (double) ab->D * P * 1e3, 1e6);
   run_parallel_ctx(em_worker, ab, nte, nte > 1 ? 100 : 1);
-  if (ab->failed) { free_all(); return "Out of memory."; }
+  if (ab->failed) { free_all(); mi_no_memory("Out of memory."); }
 
   for (int i = 0; i < P; i++)
     for (int j = 0; j < 3; j++)

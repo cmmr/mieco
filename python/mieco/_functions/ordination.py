@@ -48,6 +48,9 @@ __all__ = [
     "procrustes",
     "procrustes_test",
     "rda",
+    "rpca",
+    "rpca_joint",
+    "rpca_phylo",
     "splsda",
     "splsda_tune",
     "tsne",
@@ -272,14 +275,14 @@ def capda(
     n_pcoa_axes : int, default None
         The number of principal coordinates (PCoA axes), m, to run the discriminant analysis on. `None`:
         which chooses the m with the highest leave-one-out classification success, as Anderson & Willis
-        (2003) do (see "Choosing m"). At least 1.
+        (2003) do (see "Choosing m"). At least 1 and at most 1e+06.
     max_pcoa_axes : int, default None
         With `n_pcoa_axes=None`, the largest m to consider. At least 1.
     n_axes : int, default None
         The number of discriminant (canonical) axes to return. `None`: which means as many as there are,
         up to 3. At least 1.
     permutations : int or Result or array, default 999
-        The number of permutations for the test of the trace statistic. At least 0.
+        The number of permutations for the test of the trace statistic. At least 0 and at most 1e+08.
     strata : name of a column of the metadata, or one value per sample, default None
         Permute samples only within these groups (blocks), for designs such as repeated measures.
         `None`: Permute freely.
@@ -501,7 +504,7 @@ def cca(
     n_axes : int, default 3
         The number of axes to return. At least 1.
     permutations : int or Result or array, default 1000
-        The number of permutations for `adj_r_squared`. At least 0.
+        The number of permutations for `adj_r_squared`. At least 0 and at most 1e+08.
     seed : int, default 0
         An integer seed for the random permutations.
     split : name of a column of the metadata, or one value per sample, default None
@@ -634,7 +637,7 @@ def coinertia(
     n_axes : int, default 3
         The number of co-inertia axes to return. At least 1.
     permutations : int or Result or array, default 999
-        The number of permutations for the RV test, or `0` for no test. At least 0.
+        The number of permutations for the RV test, or `0` for no test. At least 0 and at most 1e+08.
     seed : int, default 0
         An integer seed for the random permutations.
     p_adjust : {"holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none"}, default "holm"
@@ -919,7 +922,7 @@ def dca(
     margin : {1, 2}, default 1
         The margin containing samples.
     n_axes : int, default 3
-        The number of axes to return. At least 1.
+        The number of axes to return. At least 1 and at most 1e+06.
     n_segments : int, default 26
         How many segments the earlier axes are cut into to detrend a later one: a whole number from 10
         to 46. At least 10 and at most 46.
@@ -1065,10 +1068,10 @@ def diablo(
     scale : bool or one value, or a list or dict of them, or several, default True
         As for `plsda()`: one value for every block, or a list (or vector) with one per block.
     n_axes : int, default 2
-        The number of components of every block (`mixOmics`' `ncomp`). At least 1.
+        The number of components of every block (`mixOmics`' `ncomp`). At least 1 and at most 1e+06.
     max_iters : int, default 500
         The most iterations to run for each component (`mixOmics`' `max.iter`, which allows one more).
-        At least 1.
+        At least 1 and at most 1e+09.
     tol : float, default 1e-06
         The iterations for a component stop once the largest squared change in any block's (unit-length)
         weights is below `tol` (`mixOmics`' `tol`). Above 0.
@@ -1209,7 +1212,7 @@ def diablo_tune(
     scale : bool or one value, or a list or dict of them, or several, default True
         As for `plsda()`: one value for every block, or a list (or vector) with one per block.
     n_axes : int, default 2
-        The number of components to tune. At least 1.
+        The number of components to tune. At least 1 and at most 1e+06.
     prediction : {"max", "centroids", "mahalanobis"}, default "max"
         How each block assigns a held-out sample to a group: `"max"`, `"centroids"` or `"mahalanobis"`,
         as for `predict()` of a `diablo()` result.
@@ -1221,19 +1224,19 @@ def diablo_tune(
         the default), or `"overall"`, the proportion of samples misclassified.
     n_folds : int or "auto", default "auto"
         The number of folds. `"auto"` uses 5, or fewer where the data have fewer: as many as the
-        smallest group has samples, but at least 2. At least 2.
+        smallest group has samples, but at least 2. At least 2 and at most 1e+06.
     folds : name of a column of the metadata, or one value per sample or array or str, default None
         The folds instead: a vector with each sample's fold (any labels), or a column name of `data`,
         for one repeat; or a matrix with one row per sample and one column per repeat. `None`: Random
         folds, from `n_folds` and `seed`.
     n_repeats : int, default 10
-        How many times to repeat the cross-validation with new folds (`mixOmics`' `nrepeat`). At least
-        1.
+        How many times to repeat the cross-validation with new folds (`mixOmics`' `nrepeat`). At least 1
+        and at most 1e+06.
     alpha : float, default 0.01
         The significance level of the t-tests that choose the number of components. Above 0 and below 1.
     max_iters : int, default 500
         The most iterations to run for each component (`mixOmics`' `max.iter`, which allows one more).
-        At least 1.
+        At least 1 and at most 1e+09.
     tol : float, default 1e-06
         The iterations for a component stop once the largest squared change in any block's (unit-length)
         weights is below `tol` (`mixOmics`' `tol`). Above 0.
@@ -1632,7 +1635,7 @@ def envfit(
         as `vegan::envfit(na.rm = True)` does, with a warning of class `mieco_na_dropped` that names
         them (see mieco_missing).
     permutations : int or Result or array, default 999
-        The number of permutations. At least 0.
+        The number of permutations. At least 0 and at most 1e+08.
     strata : name of a column of the metadata, or one value per sample, default None
         Permute samples only within these groups (blocks). `None`: Permute freely.
     seed : int, default 0
@@ -1760,7 +1763,7 @@ def forward_select(
         Test the global model (all the candidates together) first, and select nothing if it is not
         significant (p-value above `alpha`), as Blanchet et al. (2008) recommend.
     permutations : int or Result or array, default 999
-        The number of permutations for each test. At least 0.
+        The number of permutations for each test. At least 0 and at most 1e+08.
     strata : name of a column of the metadata, or one value per sample, default None
         Permute samples only within these groups (blocks): the name of a column of `data`, or a vector
         with one value per row of `data` (or, without `data` row names, per sample). `None`: Permute
@@ -1954,7 +1957,7 @@ def largevis(
         A `dist` object, such as from `beta_div()` or `bray()`, or a symmetric numeric matrix of
         distances.
     n_axes : int, default 2
-        The number of dimensions. At least 1.
+        The number of dimensions. At least 1 and at most 1e+06.
     perplexity : float or "auto", default "auto"
         Roughly, how many neighbours each sample's neighbourhood counts, as in `tsne()`: a number of at
         least 1. `"auto"` uses 50, or (n - 1) / 3 when that is smaller, and says which (see
@@ -1965,12 +1968,12 @@ def largevis(
     n_epochs : int or "auto", default "auto"
         The number of optimization epochs; `0` returns the starting layout. `"auto"` uses as many as
         sample about 10,000 pairs of neighbours for each sample, the paper's recommendation, and says
-        how many (see "Number of epochs" below). At least 0.
+        how many (see "Number of epochs" below). At least 0 and at most 1e+06.
     learning_rate : float, default 1
         The initial learning rate (step size) of the optimization. Above 0.
     negative_sample_rate : float, default 5
         How many randomly chosen samples (negative samples) to push away for each neighbour pulled
-        closer. Above 0.
+        closer. Above 0 and at most 1e+06.
     repulsion_strength : float, default 7
         The weight of the repulsion from negative samples, relative to the attraction of neighbours: the
         paper's γ. At least 0.
@@ -2161,9 +2164,9 @@ def mds(
         The number of dimensions. At least 1.
     n_starts : int, default 4
         The number of random starts to run after the start from the PCoA solution, from 0 to 1000. At
-        least 0.
+        least 0 and at most 1000.
     max_iters : int, default 1000
-        The maximum number of SMACOF iterations for each start. At least 0.
+        The maximum number of SMACOF iterations for each start. At least 0 and at most 1e+09.
     tol : float, default 1e-07
         Each start stops once an iteration lowers the raw stress by no more than `tol` times the sum of
         squared distances on the plot. At least 0.
@@ -2263,9 +2266,9 @@ def nmds(
         The number of dimensions. At least 1.
     n_starts : int, default 4
         The number of random starts to run after the start from the PCoA solution, from 0 to 1000. At
-        least 0.
+        least 0 and at most 1000.
     max_iters : int, default 1000
-        The maximum number of SMACOF iterations for each start. At least 0.
+        The maximum number of SMACOF iterations for each start. At least 0 and at most 1e+09.
     tol : float, default 1e-07
         Each start stops once an iteration lowers the raw stress by no more than `tol` times the sum of
         squared distances on the plot (i.e., Kruskal's stress-1, squared, improves by less than about
@@ -2575,7 +2578,7 @@ def pacmap(
         A `dist` object, such as from `beta_div()` or `bray()`, or a symmetric numeric matrix of
         distances.
     n_axes : int, default 2
-        The number of dimensions. At least 1.
+        The number of dimensions. At least 1 and at most 1e+06.
     n_neighbors : int, default 10
         How many nearest neighbours of each sample (not counting the sample itself) to pull close. At
         least 1.
@@ -2586,7 +2589,7 @@ def pacmap(
     n_iters : int, or several, default 450
         The number of iterations: a single number, the total, run as phases of 100, 100, and the rest
         (so shorter runs stop part way through the schedule), or three numbers, the lengths of the three
-        phases, as PaCMAP's `num_iters`. At least 0.
+        phases, as PaCMAP's `num_iters`. At least 0 and at most 1e+06.
     init : {"pcoa", "random"} or Result or array, default "pcoa"
         The starting coordinates: `"pcoa"` (the default), `"random"`, or a numeric matrix with one row
         per sample and `n_axes` columns.
@@ -2859,7 +2862,7 @@ def phate(
     t : int or "auto", default "auto"
         The diffusion time: how many steps the random walk takes. `"auto"` (the default) chooses it from
         1 to 98, by the knee of the von Neumann entropy (see "Diffusion time" below), and says which. At
-        least 1.
+        least 1 and at most 1e+06.
     gamma : float, default 1
         Which distance between the walks' probabilities to use, from `-1` to `1`: `1` (the default)
         compares their logarithms (PHATE's potential distance), `0` their square roots (the Hellinger
@@ -3100,7 +3103,7 @@ def principal_response_curves(
         `prc()` result: `vegan`'s scaling `1` (`"sites"`), `2` (`"species"`) or `3` (`"symmetric"`).
     permutations : int or Result or array, default 999
         The number of random permutations for the tests, or a matrix with one permutation of the samples
-        per row (such as `permute::shuffleSet()` returns). At least 0.
+        per row (such as `permute::shuffleSet()` returns). At least 0 and at most 1e+08.
     strata : name of a column of the metadata, or one value per sample, default None
         Permute samples only within these groups (blocks): the name of a column of `data`, or a vector
         with one value per sample. `None`: Permute freely.
@@ -3316,7 +3319,7 @@ def procrustes_test(
         When `ord` or `target` is a `dist` object, the number of PCoA axes to compute from it, as in
         `pcoa()`. At least 1.
     permutations : int or Result or array, default 999
-        The number of permutations. At least 0.
+        The number of permutations. At least 0 and at most 1e+08.
     strata : name of a column of the metadata, or one value per sample, default None
         Permute samples only within these groups (blocks), for designs such as repeated measures: a
         vector with one value per sample, matched to `ord`'s samples by name when it has names,
@@ -3520,6 +3523,389 @@ def rda(
 
 
 @native
+def rpca(
+    counts: Counts,
+    margin: Literal[1, 2] = 1,
+    n_axes: int = 3,
+    max_iters: int = 5,
+    tol: float = 1e-05,
+    min_sample_count: float = 0,
+    min_feature_count: float = 0,
+    min_feature_frequency: float = 0,
+    distances: bool = False,
+    data: Union[Metadata, None] = None,
+    split: Union[Samples, None] = None,
+    cpus: int = DEFAULT,
+) -> Result:
+    """Robust Aitchison PCA (RPCA).
+
+    Ordinates samples straight from a count table, treating zeros as missing values rather than
+    replacing them with pseudocounts. Robust Aitchison PCA (Martino et al. 2019) is the method of
+    DEICODE and of QIIME 2's `gemelli` plugin: a robust centered log-ratio transform of the non-zero
+    counts, completion of the missing entries with a low-rank matrix (OptSpace), and a PCA of the
+    completed matrix. It returns sample scores and feature loadings for a biplot.
+
+    Parameters
+    ----------
+    counts : table (array, DataFrame or sparse matrix) or Dataset
+        A numeric matrix of count data (samples × features), or any of the other objects listed in
+        "Input Types".
+    margin : {1, 2}, default 1
+        The margin containing samples.
+    n_axes : int, default 3
+        The rank of the low-rank model, which is also the number of axes returned: a whole number from 1
+        to 10 (gemelli suggests fewer than 10). At least 1 and at most 10.
+    max_iters : int, default 5
+        The largest number of OptSpace gradient descent iterations; fewer are run if `tol` is reached
+        first. At least 1 and at most 1e+06.
+    tol : float, default 1e-05
+        Stop early once the root mean squared error of the fit to the (rescaled) observed values falls
+        below `tol`. At least 0.
+    min_sample_count : float, default 0
+        Drop samples whose total count (after the feature filters) is not above this. At least 0.
+    min_feature_count : float, default 0
+        Drop features whose total count is not above this. At least 0.
+    min_feature_frequency : float, default 0
+        Drop features that are non-zero in no more than this percentage of samples (0 to 100). At least
+        0 and at most 100.
+    distances : bool, default False
+        If `True`, also return gemelli's distances between samples, as a `dist` object in attribute
+        `dm`.
+    data : DataFrame, dict of columns or Dataset, default None
+        Only for `split`: a data frame of sample metadata with the column that it names, whose rows are
+        matched to the samples by row name (else in their order). `None`: No metadata: variables are
+        given as values, one per sample, not as column names.
+    split : name of a column of the metadata, or one value per sample, default None
+        To make a separate ordination of each level of a column of `data` (each body site, say): its
+        name, or one value per sample. `None` (the default) for one ordination of all the samples.
+    cpus : int, optional
+        How many threads to use, by default all the cores that the process may use. The results are the
+        same for any number.
+
+    Returns
+    -------
+    Result
+        Of kind `ord`. Its tables, for `to_frame()`: `"scores"`, `"axes"`, `"loadings"`, `"levels"`.
+
+        A numeric matrix with one row per kept sample and one column per axis, named `"RPCA1"`,
+        `"RPCA2"`, etc., as described in "Ordination result" below. Samples removed by the filters (see
+        "Method") have no row. Rows are named after the samples, or numbered by their position in
+        `counts` if it has no sample names, so that the kept samples can always be identified. Its
+        attributes are:
+
+        - `method`: `"rpca"`.
+        - `eig`: The variance of each axis: s² / (n - 1) for n kept samples, as for `pca()`. See
+          "Relation to gemelli's results".
+        - `prop`: The proportion of the centered completed matrix's total variance that each axis
+          explains, `eig / trace`. This is gemelli's `proportion_explained`.
+        - `trace`: The centered completed matrix's total variance: the sum of all `n_axes` axes'
+          variances. (The completed matrix has rank `n_axes`.)
+        - `loadings`: A matrix with one row per kept feature and one column per axis: the unit-length
+          feature loadings, for a biplot.
+        - `cost`: The root mean squared error of the low-rank fit to the observed values, after
+          OptSpace's initialization and after each iteration (on OptSpace's rescaled data, as gemelli
+          measures it).
+        - `n_iters`: The number of OptSpace iterations run.
+        - `dm`: Only with `distances=True`. A `dist` object of distances between the kept samples, a
+          mieco result of kind `dist` (class `["mieco", "dist"]`, see mieco), as `beta_div()` returns.
+
+    References
+    ----------
+    Martino, C., Morton, J. T., Marotz, C. A., Thompson, L. R., Tripathi, A., Knight, R., & Zengler, K.
+    (2019). A novel sparse compositional technique reveals microbial perturbations. *mSystems*, 4(1),
+    e00016-19. https://doi.org/10.1128/mSystems.00016-19
+
+    Schloss, P. D. (2026). Rarefaction is better than robust Aitchison PCA and other compositional data
+    analysis methods at controlling for uneven sequencing effort. *mSystems*, 11, e00930-26.
+    https://doi.org/10.1128/msystems.00930-26
+
+    Schloss, P. D. (2024). Rarefaction is currently the best approach to control for uneven sequencing
+    effort in amplicon sequence analyses. *mSphere*, 9, e00354-23.
+    https://doi.org/10.1128/msphere.00354-23
+
+    Keshavan, R. H., Montanari, A., & Oh, S. (2010). Matrix completion from a few entries. *IEEE
+    Transactions on Information Theory*, 56(6), 2980-2998. https://doi.org/10.1109/TIT.2010.2046205
+
+    Aitchison, J. (1986). *The Statistical Analysis of Compositional Data*. Chapman & Hall, London.
+
+    Martino, C. (2019). *gemelli* (Python package, version 0.0.13). BSD 3-Clause License.
+    https://pypi.org/project/gemelli/
+
+    Examples
+    --------
+    >>> import mieco
+    >>> study = mieco.example()
+    >>> r = mieco.rpca(study)
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/rpca.html
+    """
+
+
+@native
+def rpca_joint(
+    counts: Union[Sequence[Counts], Mapping[str, Counts]],
+    margin: Literal[1, 2] = 1,
+    n_axes: int = 3,
+    max_iters: int = 5,
+    n_test_samples: int = 10,
+    test_samples: Union[Samples, str, Values, None] = None,
+    data: Union[Metadata, None] = None,
+    norm: Literal["rclr", "none"] = "rclr",
+    min_sample_count: float = 0,
+    min_feature_count: float = 0,
+    min_feature_frequency: float = 0,
+    shared_names: Literal["error", "suffix"] = "error",
+    distances: bool = False,
+    cpus: int = DEFAULT,
+) -> Result:
+    """Joint Robust Aitchison PCA (Joint-RPCA) of Several Tables.
+
+    Ordinates the same samples measured by several 'omics at once (16S, metagenomics, metabolomics,
+    ...): Joint-RPCA (Cordazzo Vargas et al. 2026), as gemelli's `joint_rpca()` and QIIME 2's `gemelli
+    joint-rpca` run it. Each table is robust-clr transformed, and one low-rank model with **shared
+    sample factors** and a feature factor per table is fitted to all of them, treating zeros as missing
+    values, as `rpca()` does for one table. Held-out test samples give a cross-validated reconstruction
+    error after each iteration, to guide the choice of `n_axes`; they are then projected onto the
+    ordination. With one table, it is gemelli's `rpca_with_cv()`.
+
+    Parameters
+    ----------
+    counts : list or dict of tables
+        A list of two or more count tables (one is allowed) of the same samples, each a numeric matrix
+        (samples × features) or any of the other objects listed in "Input Types", named by table:
+        `list(taxa = otus, metabolites = mtb)`.
+    margin : {1, 2}, default 1
+        The orientation of every table: `1` if samples are rows, `2` if samples are columns.
+    n_axes : int, default 3
+        The rank of the joint model, which is also the number of axes returned: a whole number from 1 to
+        10. At least 1 and at most 10.
+    max_iters : int, default 5
+        The number of iterations: they are all run (there is no tolerance, as in gemelli). At least 1
+        and at most 1e+06.
+    n_test_samples : int, default 10
+        How many samples to hold out as test samples when `test_samples` is `None`, chosen spread along
+        the first axis of an `rpca()` of the first table (see "Test samples"); `0` for none. At least 0.
+    test_samples : name of a column of the metadata, or one value per sample or str or array, default None
+        The test samples, instead of choosing them: the names of samples, a logical vector with one
+        value per sample used (`True` for a test sample), or the name of a column of `data` holding
+        `"train"` or `"test"` for each sample (gemelli's `train_test_column`). `None`: to choose
+        `n_test_samples` of them.
+    data : DataFrame, dict of columns or Dataset, default None
+        A data frame of sample metadata, with a row per sample (matched by row name, else in the first
+        table's order), when `test_samples` names one of its columns. `None`: No metadata: variables are
+        given as values, one per sample, not as column names.
+    norm : {"rclr", "none"}, default "rclr"
+        `"rclr"`, the robust clr transform of each table (gemelli's default), or `"none"` for tables
+        already transformed (or normalized): their values are used as they are, with `NA` as the missing
+        values, and the filters are not applied (as gemelli's `rclr_transform_tables=False`).
+    min_sample_count : float, default 0
+        `rpca()`'s filters, applied to each table. At least 0.
+    min_feature_count : float, default 0
+        `rpca()`'s filters, applied to each table. At least 0.
+    min_feature_frequency : float, default 0
+        `rpca()`'s filters, applied to each table. At least 0 and at most 100.
+    shared_names : {"error", "suffix"}, default "error"
+        What to do with feature names that more than one table has (a genus in a 16S and in a
+        metagenomic table): `"error"` (the default) stops, naming them; `"suffix"` adds the table's name
+        to each of them, in every table that has it (`"Prevotella:taxa"` and `"Prevotella:genes"`).
+    distances : bool, default False
+        If `True`, also return gemelli's distances between samples, as a `dist` object in attribute
+        `dm`.
+    cpus : int, optional
+        How many threads to use, by default all the cores that the process may use. The results are the
+        same for any number.
+
+    Returns
+    -------
+    Result
+        Of kind `ord`. Its tables, for `to_frame()`: `"scores"`, `"axes"`, `"loadings"`, `"cv_error"`.
+
+        A numeric matrix with one row per sample used (the training and the test samples, in the first
+        table's order) and one column per axis, named `"RPCA1"`, `"RPCA2"`, etc., as described in
+        "Ordination result" below. Its attributes are those of `rpca()` (`method`, `eig`, `prop`,
+        `trace`, `loadings`, `n_iters`, and `dm` with `distances=True`) except `cost`, and:
+
+        - `method`: `"rpca_joint"`.
+        - `eig`, `prop`, `trace`: as `rpca()`'s, from the training samples: `eig` is s² / (n - 1) for n
+          training samples.
+        - `loadings`: One row per feature of every table (stacked, in the order of `counts`) and one
+          column per axis: the unit-length feature loadings. Its attribute `table` is a factor naming
+          each row's table, so `split(as.data.frame(ord.attrs["loadings"]), attr(ord.attrs["loadings"],
+          "table"))` gives each table's.
+        - `test`: A logical vector, `True` for the rows of the test samples.
+        - `cv_error`: A data frame with one row per iteration: `iteration`, `mean` and `sd`, the mean
+          and (population) standard deviation over the tables of the test samples' reconstruction error
+          (gemelli's `mean_CV` and `std_CV`). `NA` without test samples.
+
+    References
+    ----------
+    Cordazzo Vargas, B., Martino, C., Dilmore, A. H., Metcalf, J. L., Burcham, Z. M., Lahti, L., ... &
+    Shenhav, L. (2026). Joint-RPCA: domain-aware multi-omics integration for systems microbiology.
+    *Molecular Systems Biology*, 22(11), 1789-1808. https://doi.org/10.1038/s44320-026-00236-3
+
+    Martino, C., Morton, J. T., Marotz, C. A., Thompson, L. R., Tripathi, A., Knight, R., & Zengler, K.
+    (2019). A novel sparse compositional technique reveals microbial perturbations. *mSystems*, 4(1),
+    e00016-19. https://doi.org/10.1128/mSystems.00016-19
+
+    Keshavan, R. H., Montanari, A., & Oh, S. (2010). Matrix completion from a few entries. *IEEE
+    Transactions on Information Theory*, 56(6), 2980-2998. https://doi.org/10.1109/TIT.2010.2046205
+
+    Schloss, P. D. (2026). Rarefaction is better than robust Aitchison PCA and other compositional data
+    analysis methods at controlling for uneven sequencing effort. *mSystems*, 11, e00930-26.
+    https://doi.org/10.1128/msystems.00930-26
+
+    Schloss, P. D. (2024). Rarefaction is currently the best approach to control for uneven sequencing
+    effort in amplicon sequence analyses. *mSphere*, 9, e00354-23.
+    https://doi.org/10.1128/msphere.00354-23
+
+    Examples
+    --------
+    >>> import mieco
+    >>> study = mieco.example()
+    >>> families = mieco.count_rollup(study, feature_groups="Family")
+    >>> r = mieco.rpca_joint({"genera": study, "families": families}, n_test_samples=6)
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/rpca_joint.html
+    """
+
+
+@native
+def rpca_phylo(
+    counts: Counts,
+    tree: Union[Tree, None] = None,
+    margin: Literal[1, 2] = 1,
+    n_axes: int = 3,
+    max_iters: int = 5,
+    tol: float = 1e-05,
+    min_sample_count: float = 0,
+    min_feature_count: float = 0,
+    min_feature_frequency: float = 0,
+    min_depth: int = 0,
+    distances: bool = False,
+    node_counts: bool = False,
+    data: Union[Metadata, None] = None,
+    split: Union[Samples, None] = None,
+    cpus: int = DEFAULT,
+) -> Result:
+    """Phylogenetic Robust Aitchison PCA.
+
+    Robust Aitchison PCA (`rpca()`) of a count table expanded to every node of a phylogenetic tree: each
+    node's count is the total of the tips below it, weighted by its branch length. Clades that change
+    together then act as one feature, and the result is a compositional counterpart of a UniFrac PCoA,
+    with loadings for every clade. This is gemelli's `phylogenetic_rpca()` (Martino et al. 2022), QIIME
+    2's `gemelli phylogenetic-rpca`.
+
+    Parameters
+    ----------
+    counts : table (array, DataFrame or sparse matrix) or Dataset
+        A numeric matrix of count data (samples × features), or any of the other objects listed in
+        "Input Types".
+    tree : Result, Newick text or a path, or Dataset, default None
+        A `phylo` object whose tips include every feature of `counts` (see `read_tree()`). `None`: Taken
+        from `counts` (a phyloseq, rbiom, TreeSummarizedExperiment or moxi object, or its `tree`
+        attribute) where a tree is needed.
+    margin : {1, 2}, default 1
+        The margin containing samples.
+    n_axes : int, default 3
+        The rank of the low-rank model, which is also the number of axes returned: a whole number from 1
+        to 10. At least 1 and at most 10.
+    max_iters : int, default 5
+        The largest number of OptSpace gradient descent iterations; fewer are run if `tol` is reached
+        first. At least 1 and at most 1e+06.
+    tol : float, default 1e-05
+        Stop early once the root mean squared error of the fit to the (rescaled) observed values falls
+        below `tol`. At least 0.
+    min_sample_count : float, default 0
+        Drop samples whose total count (after the feature filters) is not above this. At least 0.
+    min_feature_count : float, default 0
+        Drop tips whose total count is not above this. At least 0.
+    min_feature_frequency : float, default 0
+        Drop tips that are non-zero in no more than this percentage of samples (0 to 100). At least 0
+        and at most 100.
+    min_depth : int, default 0
+        Drop the internal nodes that have at most this many tips with counts below them (gemelli's
+        `min_depth`). At least 0.
+    distances : bool, default False
+        If `True`, also return gemelli's distances between samples, as a `dist` object in attribute
+        `dm`.
+    node_counts : bool, default False
+        If `True`, also return the count of every node in every sample (the total of its tips' counts,
+        not weighted by branch length) in attribute `node_counts`.
+    data : DataFrame, dict of columns or Dataset, default None
+        Only for `split`: a data frame of sample metadata with the column that it names, whose rows are
+        matched to the samples by row name (else in their order). `None`: No metadata: variables are
+        given as values, one per sample, not as column names.
+    split : name of a column of the metadata, or one value per sample, default None
+        To make a separate ordination of each level of a column of `data` (each body site, say): its
+        name, or one value per sample. `None` (the default) for one ordination of all the samples.
+    cpus : int, optional
+        How many threads to use, by default all the cores that the process may use. The results are the
+        same for any number.
+
+    Returns
+    -------
+    Result
+        Of kind `ord`. Its tables, for `to_frame()`: `"scores"`, `"axes"`, `"loadings"`, `"levels"`.
+
+        A numeric matrix with one row per kept sample and one column per axis, named `"RPCA1"`,
+        `"RPCA2"`, etc., with the same attributes as `rpca()`'s (see "Ordination result" below), except
+        that:
+
+        - `method` is `"rpca_phylo"`.
+        - `loadings` has one row per **node** of the tree that is used: the tips, named by their labels,
+          and the internal nodes, named `"n<id>"` as gemelli names them (see "Method"). In a covariance
+          biplot, `plot(ord, scaling = "covariance", links = )`, links between nodes are log ratios of
+          their branch-length-weighted counts (see "Compositional biplots" in ord_plots).
+        - `tree`: the tree that was used, as a `phylo` object: `tree` cut down to the tips with counts,
+          with nodes merged and removed as described in "Method", and with internal nodes labelled with
+          the names used in `loadings`, so that loadings can be drawn on it. Its root length, if not 0,
+          is in `root.edge`.
+        - `node_counts`: Only with `node_counts=True`. The node counts, with one row per kept sample and
+          one column per node (in the order of `loadings`): a sparse `dgCMatrix` if the Matrix package
+          is installed, else a base matrix.
+
+    References
+    ----------
+    Martino, C., McDonald, D., Cantrell, K., Dilmore, A. H., Vázquez-Baeza, Y., Shenhav, L., Shaffer, J.
+    P., Rahman, G., Armstrong, G., Allaband, C., Song, S. J., & Knight, R. (2022). Compositionally aware
+    phylogenetic beta-diversity measures better resolve microbiomes associated with phenotype.
+    *mSystems*, 7(3), e00050-22. https://doi.org/10.1128/msystems.00050-22
+
+    Martino, C., Morton, J. T., Marotz, C. A., Thompson, L. R., Tripathi, A., Knight, R., & Zengler, K.
+    (2019). A novel sparse compositional technique reveals microbial perturbations. *mSystems*, 4(1),
+    e00016-19. https://doi.org/10.1128/mSystems.00016-19
+
+    Martino, C. (2019). *gemelli* (Python package, version 0.0.13). BSD 3-Clause License.
+    https://pypi.org/project/gemelli/
+
+    Schloss, P. D. (2026). Rarefaction is better than robust Aitchison PCA and other compositional data
+    analysis methods at controlling for uneven sequencing effort. *mSystems*, 11, e00930-26.
+    https://doi.org/10.1128/msystems.00930-26
+
+    Schloss, P. D. (2024). Rarefaction is currently the best approach to control for uneven sequencing
+    effort in amplicon sequence analyses. *mSphere*, 9, e00354-23.
+    https://doi.org/10.1128/msphere.00354-23
+
+    Examples
+    --------
+    >>> import mieco
+    >>> study = mieco.example()
+    >>> r = mieco.rpca_phylo(study)
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/rpca_phylo.html
+    """
+
+
+@native
 def splsda(
     counts: Counts,
     groups: Samples,
@@ -3571,10 +3957,10 @@ def splsda(
         dummy matrix too, as scikit-learn's `PLSRegression(scale = True)` and `mixOmics::plsda(scale =
         True)` do, so that every feature has equal weight.
     n_axes : int, default 2
-        The number of components to return. At least 1.
+        The number of components to return. At least 1 and at most 1e+06.
     max_iters : int, default 500
         The most iterations to run for each component (`mixOmics`' `max.iter`, which allows one more).
-        At least 1.
+        At least 1 and at most 1e+09.
     tol : float, default 1e-06
         The iterations for a component stop once the squared change in its (unit-length) weights is
         below `tol` (`mixOmics`' `tol`). Above 0.
@@ -3702,7 +4088,7 @@ def splsda_tune(
         dummy matrix too, as scikit-learn's `PLSRegression(scale = True)` and `mixOmics::plsda(scale =
         True)` do, so that every feature has equal weight.
     n_axes : int, default None
-        The number of components to tune. `None`: The number of groups. At least 1.
+        The number of components to tune. `None`: The number of groups. At least 1 and at most 1e+06.
     prediction : {"max", "centroids", "mahalanobis"}, default "max"
         How to assign each held-out sample to a group: `"max"`, `"centroids"` or `"mahalanobis"` (see
         `splsda()`'s Predictions).
@@ -3711,19 +4097,19 @@ def splsda_tune(
         of each group's samples misclassified), or `"overall"`, the share of all samples misclassified.
     n_folds : int or "auto", default "auto"
         The number of folds. `"auto"` uses 5, or fewer where the data have fewer: as many as the
-        smallest group has samples, but at least 2. At least 2.
+        smallest group has samples, but at least 2. At least 2 and at most 1e+06.
     folds : name of a column of the metadata, or one value per sample or array or str, default None
         The folds instead: a vector with each sample's fold (any labels), or a column name of `data`,
         for one repeat; or a matrix with one row per sample and one column per repeat. `None`: Random
         folds, from `n_folds` and `seed`.
     n_repeats : int, default 10
-        How many times to repeat the cross-validation with new folds (`mixOmics`' `nrepeat`). At least
-        1.
+        How many times to repeat the cross-validation with new folds (`mixOmics`' `nrepeat`). At least 1
+        and at most 1e+06.
     alpha : float, default 0.01
         The significance level of the t-tests that choose the number of components. Above 0 and below 1.
     max_iters : int, default 500
         The most iterations to run for each component (`mixOmics`' `max.iter`, which allows one more).
-        At least 1.
+        At least 1 and at most 1e+09.
     tol : float, default 1e-06
         The iterations for a component stop once the squared change in its (unit-length) weights is
         below `tol` (`mixOmics`' `tol`). Above 0.
@@ -3791,7 +4177,7 @@ def tsne(
         A `dist` object, such as from `beta_div()` or `bray()`, or a symmetric numeric matrix of
         distances.
     n_axes : int, default 2
-        The number of dimensions. At least 1.
+        The number of dimensions. At least 1 and at most 1e+06.
     perplexity : float or "auto", default "auto"
         Roughly, how many neighbors each sample's neighborhood counts. `"auto"` uses 30, or (n - 1) / 3
         when that is smaller, and says which (see mieco_conditions). Above 0.
@@ -3808,7 +4194,8 @@ def tsne(
         sample, in the same order as `dm`, and `n_axes` columns, none of them constant (a constant
         column could never move).
     max_iters : int, default 1000
-        The most iterations to run, including the first 250 with early exaggeration. At least 1.
+        The most iterations to run, including the first 250 with early exaggeration. At least 1 and at
+        most 1e+06.
     early_exaggeration : float, default 12
         How much to multiply the affinities by during the first 250 iterations, which pulls clusters
         apart early on. Above 0.
@@ -3915,7 +4302,7 @@ def umap(
         A `dist` object, such as from `beta_div()` or `bray()`, or a symmetric numeric matrix of
         distances.
     n_axes : int, default 2
-        The number of dimensions. At least 1.
+        The number of dimensions. At least 1 and at most 1e+06.
     n_neighbors : int or "auto", default "auto"
         How many nearest neighbours of each sample (counting the sample itself) to use. `"auto"` uses
         15, or the number of samples when there are fewer, and says which (see mieco_conditions). At
@@ -3927,12 +4314,12 @@ def umap(
     n_epochs : int or "auto", default "auto"
         The number of optimization epochs; `0` returns the starting layout. `"auto"` uses 500 for up to
         10,000 samples and 200 for more, as `uwot::umap()` does, and says which (see mieco_conditions);
-        `None` is the same. At least 0.
+        `None` is the same. At least 0 and at most 1e+06.
     learning_rate : float, default 1
         The initial learning rate (step size) of the optimization. Above 0.
     negative_sample_rate : float, default 5
         How many non-neighbours (negative samples) to push away for each neighbour pulled closer. Above
-        0.
+        0 and at most 1e+06.
     repulsion_strength : float, default 1
         The weight of the repulsion from negative samples, relative to the attraction of neighbours. At
         least 0.
@@ -4063,7 +4450,7 @@ def varpart(
     permutations : int or Result or array, default 1000
         With `chisquare=True`: the number of permutations for each adjusted R^2 (at least 1), or a
         matrix with one permutation of the samples per row (such as from `permute::shuffleSet()`), so
-        that results can be compared exactly with vegan's. At least 0.
+        that results can be compared exactly with vegan's. At least 0 and at most 1e+08.
     seed : int, default 0
         With `chisquare=True` and a number of `permutations`: the random seed for the permutations.
     cpus : int, optional
@@ -4202,11 +4589,11 @@ def varpart_hierarchical(
         `type="R2"`), which is biased upwards and grows with the number of variables in a set.
     test_permutations : int or Result or array, default 0
         Test each set's individual importance with this many permutations (as `rdacca.hp::permu.hp()`);
-        `0` for no test. At least 0.
+        `0` for no test. At least 0 and at most 1e+08.
     permutations : int or Result or array, default 1000
         With `chisquare=True` and `adjusted=True`: the number of permutations for each adjusted R^2 of
         CCA (at least 1), or a matrix with one permutation of the samples per row, as in `varpart()`. At
-        least 1.
+        least 1 and at most 1e+08.
     seed : int, default 0
         The random seed for the permutations of `permutations` and of `test_permutations`.
     cpus : int, optional

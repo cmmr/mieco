@@ -325,7 +325,7 @@
   expect_identical(dim(ord), c(3L, 2L))
   expect_equal(as.double(dist(ord)), c(3, 4, 5), tolerance = 1e-6)
   expect_identical(mds(d, cpus = 100), mds(d, cpus = 1))
-  expect_identical(no_mieco(mds(d_bray, max_iters = 1e12, n_starts = 0)), no_mieco(mds(d_bray, max_iters = 1e6, n_starts = 0)))
+  expect_identical(no_mieco(mds(d_bray, max_iters = 1e9, n_starts = 0)), no_mieco(mds(d_bray, max_iters = 1e6, n_starts = 0)))
 
   # A start whose points all collapse together: stress 1.
   d    <- as.dist(matrix(c(0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0), 4))

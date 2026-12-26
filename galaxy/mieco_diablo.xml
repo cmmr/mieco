@@ -131,9 +131,9 @@ mieco diablo
             <when value="gmpr"/>
         </conditional>
         <param argument="--scale" type="boolean" truevalue="true" falsevalue="false" checked="true" label="As for plsda()" help="One value for every block, or a list (or vector) with one per block."/>
-        <param argument="--n_axes" type="integer" value="2" min="1" label="The number of components of every block (mixOmics' ncomp)"/>
+        <param argument="--n_axes" type="integer" value="2" min="1" max="1000000" label="The number of components of every block (mixOmics' ncomp)"/>
         <section name="advanced" title="More options" expanded="false">
-            <param argument="--max_iters" type="integer" value="500" min="1" label="Max iters" help="The most iterations to run for each component (mixOmics' max.iter, which allows one more)."/>
+            <param argument="--max_iters" type="integer" value="500" min="1" max="1000000000" label="Max iters" help="The most iterations to run for each component (mixOmics' max.iter, which allows one more)."/>
             <param argument="--tol" type="float" value="1e-06" min="0" label="Tol" help="The iterations for a component stop once the largest squared change in any block's (unit-length) weights is below tol (mixOmics' tol).">
                 <validator type="in_range" min="0" exclude_min="true"/>
             </param>

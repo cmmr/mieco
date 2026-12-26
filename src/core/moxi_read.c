@@ -71,7 +71,7 @@ static void keep (moxi_file *f, moxi_writer *w) {
   if (!k) { // # nocov start
     moxi_close(f);
     if (w) moxi_writer_close(w);
-    mi_error("Insufficient memory.");
+    mi_no_memory("Insufficient memory.");
   }         // # nocov end
   k->f    = f;
   k->w    = w;

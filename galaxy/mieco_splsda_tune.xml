@@ -141,7 +141,7 @@ mieco splsda_tune
             </when>
         </conditional>
         <param argument="--scale" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Scale" help="Scale each feature to unit variance (after norm, before the analysis), and each column of the dummy matrix too, as scikit-learn's PLSRegression(scale = True) and mixOmics::plsda(scale = yes) do, so that every feature has equal weight."/>
-        <param argument="--n_axes" type="integer" optional="true" min="1" label="The number of components to tune" help="Empty: The number of groups."/>
+        <param argument="--n_axes" type="integer" optional="true" min="1" max="1000000" label="The number of components to tune" help="Empty: The number of groups."/>
         <param argument="--prediction" type="select" label="How to assign each held-out sample to a group" help="Max, centroids or mahalanobis (see splsda()'s Predictions).">
             <option value="max" selected="true">max</option>
             <option value="centroids">centroids</option>
@@ -151,13 +151,13 @@ mieco splsda_tune
             <option value="ber" selected="true">ber</option>
             <option value="overall">overall</option>
         </param>
-        <param argument="--n_folds" type="integer" optional="true" min="2" label="The number of folds" help="Empty: chosen from the data. auto uses 5, or fewer where the data have fewer: as many as the smallest group has samples, but at least 2."/>
-        <param argument="--n_repeats" type="integer" value="10" min="1" label="N repeats" help="How many times to repeat the cross-validation with new folds (mixOmics' nrepeat)."/>
+        <param argument="--n_folds" type="integer" optional="true" min="2" max="1000000" label="The number of folds" help="Empty: chosen from the data. auto uses 5, or fewer where the data have fewer: as many as the smallest group has samples, but at least 2."/>
+        <param argument="--n_repeats" type="integer" value="10" min="1" max="1000000" label="N repeats" help="How many times to repeat the cross-validation with new folds (mixOmics' nrepeat)."/>
         <param argument="--alpha" type="float" value="0.01" min="0" max="1" label="Alpha" help="The significance level of the t-tests that choose the number of components.">
             <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
         </param>
         <section name="advanced" title="More options" expanded="false">
-            <param argument="--max_iters" type="integer" value="500" min="1" label="Max iters" help="The most iterations to run for each component (mixOmics' max.iter, which allows one more)."/>
+            <param argument="--max_iters" type="integer" value="500" min="1" max="1000000000" label="Max iters" help="The most iterations to run for each component (mixOmics' max.iter, which allows one more)."/>
             <param argument="--tol" type="float" value="1e-06" min="0" label="Tol" help="The iterations for a component stop once the squared change in its (unit-length) weights is below tol (mixOmics' tol).">
                 <validator type="in_range" min="0" exclude_min="true"/>
             </param>

@@ -865,9 +865,9 @@ double spiec_easi_lambda_max (int n, int D, const double *Z, int *n_const) {
 
   // The full data's correlations: the lambda path, and constant features.
   se_ws_t ws;
-  if (ws_alloc(&ws, D, SE_MB, WS_S)) mi_error("Memory allocation failed.");  // # nocov
+  if (ws_alloc(&ws, D, SE_MB, WS_S)) mi_no_memory("Memory allocation failed.");  // # nocov
   double *Xc = (double *) malloc((size_t) n * D * sizeof(double));
-  if (!Xc) { ws_free(&ws); mi_error("Memory allocation failed."); }  // # nocov
+  if (!Xc) { ws_free(&ws); mi_no_memory("Memory allocation failed."); }  // # nocov
   se_cor(Z, n, D, NULL, n, &ws, Xc);
   free(Xc);
   double lmax = se_lambda_max(ws.S, D);
@@ -1014,12 +1014,12 @@ int spiec_easi_fit (
   memset(nonconv, 0, (size_t) L * sizeof(int));
 
   se_ws_t ws;
-  if (ws_alloc(&ws, D, estimator, WS_S | WS_STATE)) mi_error("Memory allocation failed.");  // # nocov
+  if (ws_alloc(&ws, D, estimator, WS_S | WS_STATE)) mi_no_memory("Memory allocation failed.");  // # nocov
   double *Xc = (double *) malloc((size_t) n * D * sizeof(double));
   double *Lw = estimator == SE_GLASSO ? (double *) malloc(DD * sizeof(double)) : NULL;
   if (!Xc || (estimator == SE_GLASSO && !Lw)) {    // # nocov start
     free(Xc); free(Lw); ws_free(&ws);
-    mi_error("Memory allocation failed.");
+    mi_no_memory("Memory allocation failed.");
   }                                                // # nocov end
 
   se_cor(Z, n, D, NULL, n, &ws, Xc);
@@ -1084,9 +1084,9 @@ int spiec_easi_glasso (
 
   size_t DD = (size_t) D * D;
   se_ws_t ws;
-  if (ws_alloc(&ws, D, SE_GLASSO, WS_S | WS_STATE)) mi_error("Memory allocation failed.");  // # nocov
+  if (ws_alloc(&ws, D, SE_GLASSO, WS_S | WS_STATE)) mi_no_memory("Memory allocation failed.");  // # nocov
   double *Lw = (double *) malloc(DD * sizeof(double));
-  if (!Lw) { ws_free(&ws); mi_error("Memory allocation failed."); }  // # nocov
+  if (!Lw) { ws_free(&ws); mi_no_memory("Memory allocation failed."); }  // # nocov
   memcpy(ws.S, S, DD * sizeof(double));
   memcpy(ws.C, !cov_init ? S : cov_init, DD * sizeof(double));
   ws.n_nonconv = 0;
@@ -1109,7 +1109,7 @@ void spiec_easi_lasso_gram (
     int p, const double *Q, const double *q, double y_norm2, double alpha,
     int max_iter, double tol, double *w ) {
   se_ws_t ws;
-  if (ws_alloc(&ws, p + 1, SE_MB, WS_S | WS_STATE)) mi_error("Memory allocation failed.");  // # nocov
+  if (ws_alloc(&ws, p + 1, SE_MB, WS_S | WS_STATE)) mi_no_memory("Memory allocation failed.");  // # nocov
   memset(w, 0, (size_t) (p + 1) * sizeof(double));
   w[p] = cd_gram(p, w, alpha, Q, q,
                  y_norm2, max_iter, tol, &ws);

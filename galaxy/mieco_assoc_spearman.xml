@@ -88,7 +88,7 @@ mieco assoc_spearman
             <when value="rle_poscounts"/>
             <when value="gmpr"/>
         </conditional>
-        <param argument="--permutations" type="integer" value="0" min="0" label="Permutations" help="0 (the default) for p-values from Student's t (see P-values); a number of permutations for permutation p-values; or a matrix with one permutation of 1:n per row (n the samples), to use instead of random ones."/>
+        <param argument="--permutations" type="integer" value="0" min="0" max="100000000" label="Permutations" help="0 (the default) for p-values from Student's t (see P-values); a number of permutations for permutation p-values; or a matrix with one permutation of 1:n per row (n the samples), to use instead of random ones."/>
         <param argument="--strata" type="data" format="tabular" optional="true" label="Strata" help="Permute samples only within these groups (blocks), for designs such as repeated measures. A table with a row per sample: the names of the samples, and one column of values."/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--clust" type="select" optional="true" label="Clust" help="Whether and how to cluster the features (rows and columns) of the result, as for vlr() (see beta_div()'s clust). None: Not clustered: the features stay in their input order.">

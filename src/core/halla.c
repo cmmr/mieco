@@ -475,7 +475,7 @@ int halla_blocks (
 
   size_t nb = 0, bcap = 64;
   int *found = (int *) malloc(2 * bcap * sizeof(int));
-  if (!found) mi_error("Out of memory."); // # nocov
+  if (!found) mi_no_memory("Out of memory."); // # nocov
 
   while (top > 0) {
     top--;
@@ -489,7 +489,7 @@ int halla_blocks (
       if (nb == bcap) {
         bcap *= 2;
         int *nf = (int *) realloc(found, 2 * bcap * sizeof(int));
-        if (!nf) { free(found); mi_error("Out of memory."); } // # nocov
+        if (!nf) { free(found); mi_no_memory("Out of memory."); } // # nocov
         found = nf;
       }
       found[2 * nb] = xn; found[2 * nb + 1] = yn; nb++;

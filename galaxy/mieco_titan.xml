@@ -80,12 +80,12 @@ mieco titan
             </when>
         </conditional>
         <param argument="--min_split" type="integer" value="5" min="1" label="The fewest samples on either side of a split"/>
-        <param argument="--permutations" type="integer" value="250" min="2" label="Permutations" help="The number of permutations for each feature's z scores and p-values, at least 2."/>
+        <param argument="--permutations" type="integer" value="250" min="2" max="100000000" label="Permutations" help="The number of permutations for each feature's z scores and p-values, at least 2."/>
         <param argument="--permute" type="select" label="How the samples are permuted" help="Split (the default, as TITAN2): for each split apart, the samples are put at random into two groups of the split's sizes; gradient: the samples are permuted along the gradient, and every split is read off the same permutation, which is much faster (by about the number of splits, for features present in most samples).">
             <option value="split" selected="true">split</option>
             <option value="gradient">gradient</option>
         </param>
-        <param argument="--n_bootstraps" type="integer" value="500" min="0" label="The number of bootstrap resamples" help="0 for none (TITAN2's boot = no), which leaves the bootstrap columns NA."/>
+        <param argument="--n_bootstraps" type="integer" value="500" min="0" max="10000000" label="The number of bootstrap resamples" help="0 for none (TITAN2's boot = no), which leaves the bootstrap columns NA."/>
         <param argument="--change_point" type="select" label="How a feature's change point is chosen" help="Z, the split of its largest z score (the default, TITAN2's imax = no), or indval, the split of its largest IndVal (imax = yes).">
             <option value="z" selected="true">z</option>
             <option value="indval">indval</option>

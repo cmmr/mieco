@@ -58,8 +58,8 @@ mieco secom_pearson
             <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
         </param>
         <param argument="--max_bias_corr" type="float" value="0.5" min="0" label="Max bias corr" help="A pair of features whose values both correlate with the sample biases by more than this gets correlation 0 and p-value 1: such features have very small variances, and their correlation would be an artefact of the bias correction."/>
-        <param argument="--n_thresholds" type="integer" value="100" min="1" label="N thresholds" help="How many thresholds the cross-validation tries, evenly spaced from 0 to the largest absolute correlation below 1."/>
-        <param argument="--n_splits" type="integer" value="10" min="1" label="N splits" help="How many random splits of the samples the cross-validation averages over."/>
+        <param argument="--n_thresholds" type="integer" value="100" min="1" max="10000" label="N thresholds" help="How many thresholds the cross-validation tries, evenly spaced from 0 to the largest absolute correlation below 1."/>
+        <param argument="--n_splits" type="integer" value="10" min="1" max="100000" label="N splits" help="How many random splits of the samples the cross-validation averages over."/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--clust" type="select" optional="true" label="Clust" help="Whether and how to cluster the features (rows and columns) of the result, as for vlr() (see beta_div()'s clust). None: Not clustered: the features stay in their input order.">
                 <option value="average">average</option>

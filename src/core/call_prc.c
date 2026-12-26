@@ -121,6 +121,7 @@ static mi_node *run_prc (const mi_node *args) {
   s.n = n; s.labels = labels ? labels->v.s : NULL; s.ref = "`counts`";
   mi_samples_data(&f, &s);
   read_factor(&f, &s, "treatment", &trt);
+  trt.ordered = 0;   // (An ordered one's levels, in their order.)
   read_factor(&f, &s, "time",      &tim);
   int            G = trt.n_levels, T = tim.n_levels, ctrl = 0;
   const mi_node *control = mi_frame_value(&f, "control");
@@ -137,7 +138,6 @@ static mi_node *run_prc (const mi_node *args) {
 
   // The partial RDA. Its formula's model matrix has more columns than its rank;
   // the aliased ones are dropped quietly.
-  if (trt.ordered) mi_error("'relevel' only for unordered factors");   // (R's own words.)
   mi_node    *d = mi_df_new(n), *fo = mi_node_new(NULL, MI_T_FORMULA, 1), *fit;
   mi_factor_t first = trt, when = tim;
   int         own = s.labels != NULL, *hit;

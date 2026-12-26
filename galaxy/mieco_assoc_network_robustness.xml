@@ -56,7 +56,7 @@ mieco assoc_network_robustness
         <param argument="--fractions" type="text" optional="true" label="The shares of the features removed" help="Numbers from 0 to Default seq(0.05, 1, by = 0.05). Empty: 0.05, 0.1, ..., 1. Numbers, separated by spaces.">
             <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
         </param>
-        <param argument="--n_draws" type="integer" value="100" min="1" label="How many random orders"/>
+        <param argument="--n_draws" type="integer" value="100" min="1" max="10000000" label="How many random orders"/>
         <param argument="--weighted" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Weighted" help="If yes (the default), a feature's associations are weighted by its partners' mean relative abundances (Yuan et al.'s abundance.weighted = yes); if no, unweighted, and counts isn't needed."/>
         <param argument="--natural_connectivity" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Natural connectivity" help="Whether to compute the natural connectivity, the costly measure (see Size)."/>
         <section name="advanced" title="More options" expanded="false">

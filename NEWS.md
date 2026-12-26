@@ -4739,6 +4739,54 @@
   `splsda()`, `diablo()`, `dmm()`, `enterotype()`, `valencia()`, `sourcetracker()`,
   `random_forest()`, `elastic_net()`, `coda_lasso()` and `coda_lasso_pairwise()` are the
   core's: their last digits may differ from before.
+
+* Every number that sizes memory, or says how often a loop goes round, has an upper
+  bound in every function, looked at before anything else: `permutations` 100,000,000;
+  `n_bootstraps` 10,000,000; `max_iters` and `n_swaps` 1,000,000,000 (1,000,000 for `rpca()`
+  and its kin, `ctf()` and `tsne()`); `n_lambdas` and `n_thresholds` 10,000; `n_subsamples`
+  and `n_splits` 100,000; and 1,000,000 for `n_draws` (up to 100,000,000 where a draw is one
+  number, as before), `times`, `n_trees`, `n_epochs`, `n_depths`, `n_classes`, `sizes`, `cutoff` of
+  `species_pool()` and the like. (`n_axes` and `n_neighbors` that the number of samples caps
+  take any number, as before; `max_iters = 1e12` is refused.) They guard against typing errors: `phylo_signal(n_classes = 3e9)`
+  asked for 22 GB, which Windows granted and which ended R. The error is "`permutations`
+  must be at most 100,000,000.", with the argument's name, in place of several wordings;
+  `mieco_schema()` has each as `max`. Where memory is refused all the same, the call
+  ends with an error that says so: `hill_standardize()`, `hill_extrapolation()`, `dmm()`,
+  `dirmult_lm()` and `pacmap()` could go on without a thread's share, and give wrong numbers.
+
+* `predict()` of `random_forest()`, `splsda()`, `diablo()`, `elastic_net()`,
+  `coda_lasso()` and `coda_lasso_pairwise()` runs in the C core, as it does in Python
+  (`result.predict(counts)`). Its numbers are the same. A `type` that is none is refused in
+  mieco's words, and so is a missing value in a feature that `coda_lasso()` selected,
+  which stopped with "missing value where TRUE/FALSE needed". A model that was damaged (a
+  forest whose trees lead nowhere) is an error.
+
+* `rpca()`, `rpca_phylo()`, `rpca_joint()`, `ctf()` and `feature_volatility()` run by
+  name in the C core, and so from Python and in the command-line program. The sums and
+  means around their fits are the core's: a last digit may differ from before
+  (`global_variance` of `feature_volatility()`, in one table of a hundred).
+  `rpca_joint()` of a table with one feature says so, where it stopped with "Invalid
+  arguments to C_rpca_joint()". `feature_volatility()` takes any whole number as
+  `rfe_step`.
+
+* `valencia()` without `centroids` works in Python and in the command-line program too:
+  both carry VALENCIA's reference centroids.
+
+* `write_result()` and `read_result()` write any result to a file and read it back, the
+  same to the last bit, with its history. The files are those of the command-line program's
+  `--result` and of Python's `Result.save()`: moxi files, which other programs can read.
+
+* `principal_response_curves()` takes an ordered factor as `treatment` (a dose), as a factor
+  with its levels in their order; it stopped with "'relevel' only for unordered factors".
+
+* `conqur_tune()` says that no feature is in a band of `prevalence`, and where the
+  features are, where it stopped with "arguments imply differing number of rows: 0, 1".
+
+* On the command line, one word that starts with `~` is a formula wherever an argument
+  takes one: `--given "~ age + site"` of `elastic_net()`, `coda_lasso()`,
+  `coda_lasso_pairwise()` and `cross_assoc()` was read as the name of a column.
+  `mieco_check()` does the same.
+
 * Models with a random intercept are the best fit there is, or none, on every computer.
   Some of their results depended on the last digits of the C library's logarithms:
   * `maaslin3()` with `(1 | id)`: a feature that the covariates separate (present in

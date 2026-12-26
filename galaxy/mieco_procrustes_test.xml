@@ -96,7 +96,7 @@ mieco procrustes_test
             <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
         </param>
         <param argument="--n_axes" type="integer" value="3" min="1" label="N axes" help="When ord or target is a dist object, the number of PCoA axes to compute from it, as in pcoa()."/>
-        <param argument="--permutations" type="integer" value="999" min="0" label="The number of permutations"/>
+        <param argument="--permutations" type="integer" value="999" min="0" max="100000000" label="The number of permutations"/>
         <param argument="--p_adjust" type="select" label="With split, how to adjust the levels' p-values" help="Any method of stats::p.adjust(). Only with split.">
             <option value="holm" selected="true">holm</option>
             <option value="hochberg">hochberg</option>

@@ -395,7 +395,7 @@ static mi_node *spiec_easi (const mi_node *args, const char *id, int mb) {
   st.subsamples = mi_int_alloc((size_t) m * (size_t) B);
   st.nonconv    = mi_int_alloc((size_t) L);
   spiec_easi_stars(&arg, &st);
-  if (st.fail == 1) mi_stop("Memory allocation failed."); // # nocov
+  if (st.fail == 1) mi_no_memory("Memory allocation failed."); // # nocov
   if (!st.n_fit) glasso_failed(lambda[0]);
 
   // stars_instability() and stars_select()

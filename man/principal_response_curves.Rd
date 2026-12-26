@@ -30,7 +30,9 @@ principal_response_curves(
 \item{treatment}{Each sample's treatment: a vector or factor with one
 value per sample (matched to the samples by name when both are
 named, else in the same order), or, with \code{data}, the name of one of
-its columns. One of its values is the control (see \code{control}).}
+its columns. One of its values is the control (see \code{control}). An
+ordered factor, such as a dose, is taken as a factor with its levels in
+their order: each has its own curve.}
 
 \item{time}{Each sample's time point, given as \code{treatment} is. A factor's
 levels set the order of the time points; numbers are sorted, and

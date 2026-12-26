@@ -447,7 +447,7 @@ static int bad_names (const mi_node *names) {
 static mi_node *centroids_of (const mi_frame_t *f) {
   const mi_node *x = mi_frame_value(f, "centroids");
   if (!mi_given(f, "centroids"))
-    mi_not_native("centroids", "VALENCIA's centroids are data of the R package (`valencia_centroids`): give them as `centroids`, or use R's mieco.");
+    mi_not_native("centroids", "VALENCIA's centroids come with mieco's R and Python packages and its program, not with the core: give them as `centroids`.");
   const mi_node *subs = NULL;
   if (mi_node_inherits(x, "data.frame")) {
     int             at = mi_data_column(x, "sub_CST") ? 0 : -1;

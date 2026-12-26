@@ -30,8 +30,10 @@
 #include "gzip.h"
 #include "moxi_result.h"
 #include "call.h"
+#include "frame_data.h"
 
 #include <stdio.h>
+#include <time.h>
 
 static int n_fail = 0;
 
@@ -41,6 +43,70 @@ static int n_fail = 0;
     fprintf(stderr, "FAILED %s:%d: %s\n", __FILE__, __LINE__, #cond); \
   }                                                                   \
 } while (0)
+
+
+//======================================================
+// Without memory. Where the linker can stand between the
+// program and malloc() (CMakeLists.txt, MIECO_TEST_WRAP),
+// every call by name in this file that gives a result is
+// made again with one allocation refused, or that one and
+// all after it, at several places in turn: it must end with an
+// error that says so, or give the same result, and never
+// crash. (MIECO_STARVE: how many times each; 0: none.)
+//======================================================
+static int starving = 0;   // Then nobody listens to what a call says.
+#ifdef MIECO_TEST_WRAP
+void *__real_malloc(size_t n);
+void *__real_calloc(size_t n, size_t size);
+void *__real_realloc(void *p, size_t n);
+static volatile long asked = 0;   // Allocations since the count began, by any thread;
+static long refused = 0;          // which one gets nothing (0: none),
+static int  all_after = 0;        // and those after it.
+
+static int no_memory_now (void) {
+  long k = __sync_add_and_fetch(&asked, 1);
+  return refused && (all_after ? k >= refused : k == refused);
+}
+void *__wrap_malloc  (size_t n)              { return no_memory_now() ? NULL : __real_malloc(n); }
+void *__wrap_calloc  (size_t n, size_t size) { return no_memory_now() ? NULL : __real_calloc(n, size); }
+void *__wrap_realloc (void *p, size_t n)     { return no_memory_now() ? NULL : __real_realloc(p, n); }
+
+static int starved_call (const char *fn, const mi_node *args, mi_pool *pool, mi_node **res) {
+  static long times = -1, seed = 0, made = 0;
+  if (times < 0) times = getenv("MIECO_STARVE") ? strtol(getenv("MIECO_STARVE"), NULL, 10) : 6;
+  asked = 0;
+  clock_t from   = clock();
+  int     status = mieco_call(fn, args, pool, res);
+  long    total  = asked, n = times;
+  // (A long call, of a thousand null models, say, is made again only once, or with the sanitizers not at all.)
+  double took = (double) (clock() - from) / CLOCKS_PER_SEC;
+  if (n > 1 && took * (double) n > 0.5) n = 1;
+  if (took > 2) n = 0;
+  if (status != MIECO_OK || !res || !*res || *fn == '.') return status;
+  starving = 1;
+  for (long t = 0; t < n; t++) {
+    mi_pool *own = mi_pool_new();
+    mi_node *r   = NULL;
+    seed      = (seed * 1103515245 + 12345) & 0x7fffffff;
+    all_after = made % 2;
+    refused   = 1 + (seed >> 8) % (total > 0 ? total : 1);
+    asked     = 0;
+    int got = mieco_call(fn, args, own, &r);
+    long at = refused;
+    refused = 0;
+    const char *said = got == MIECO_OK ? "" : mieco_error();
+    if (got == MIECO_OK ? !mi_node_identical(r, *res) : got != MIECO_ERROR || !(strstr(said, "emory") || strstr(said, "allocate"))) {
+      n_fail++;
+      fprintf(stderr, "FAILED %s() without memory (allocation %ld of %ld%s): status %d, %s\n", fn, at, total, all_after ? " and all after it" : "", got, got == MIECO_OK ? "another result" : said);
+    }
+    mi_pool_free(own);
+    made++;
+  }
+  starving = 0;
+  return status;
+}
+#define mieco_call starved_call
+#endif
 
 
 //======================================================
@@ -936,6 +1002,7 @@ static size_t n_samples_at_fault;
 static int    n_warnings = 0, n_messages = 0;
 
 static void keep_warning (const char *msg) {
+  if (starving) return;
   const char *const *samples = mi_warning_samples(&n_samples_at_fault);
   snprintf(last_text,  sizeof(last_text),  "%s", msg);
   snprintf(last_class, sizeof(last_class), "%s", mi_warning_class() ? mi_warning_class() : "");
@@ -948,6 +1015,7 @@ static void keep_warning (const char *msg) {
 }
 
 static void keep_message (const mi_message_t *m) {
+  if (starving) return;
   snprintf(last_text,  sizeof(last_text),  "%s", m->text);
   snprintf(last_class, sizeof(last_class), "%s", m->cls);
   CHECK(m->fn && m->arg && m->value && m->value->n >= 1);
@@ -1188,7 +1256,7 @@ static void test_alpha (void) {
     CHECK(mi_node_get(table, "required")->v.i[0] == (strcmp(fn, "assembly_processes") != 0));
     // Those that need more: below, test_taxa(), test_features(), test_models(), test_tables(), test_da_models() and test_eco().
     const mi_node *args_of = mi_node_get(table, "name"), *need = mi_node_get(table, "required");
-    int            more = strcmp(args_of->v.s[1], "tree") == 0 || strcmp(args_of->v.s[1], "formula") == 0 || strcmp(fn, "phylo_signal") == 0 || strcmp(fn, "valencia") == 0 || strcmp(args_of->v.s[1], "conc") == 0, cpus = 0;
+    int            more = strcmp(args_of->v.s[1], "tree") == 0 || strcmp(args_of->v.s[1], "formula") == 0 || strcmp(fn, "phylo_signal") == 0 || strcmp(fn, "valencia") == 0 || strcmp(fn, "rpca_joint") == 0 || strcmp(args_of->v.s[1], "conc") == 0, cpus = 0;
     for (size_t j = 1; j < need->n; j++) { more |= need->v.i[j]; cpus |= strcmp(args_of->v.s[j], "cpus") == 0; more |= strcmp(args_of->v.s[j], "term") == 0; }
     if (more || !cpus) continue;
     CHECK(mieco_call(fn, few,  pool, &one) == MIECO_OK);
@@ -2727,6 +2795,7 @@ static void test_results (void) {
 static char frame_said[2048];
 
 static void frame_warning (const char *msg) {
+  if (starving) return;
   size_t n = strlen(frame_said);
   snprintf(frame_said + n, sizeof(frame_said) - n, "W:%s|", msg);
   const mi_condition_t *c = mi_condition();
@@ -2739,6 +2808,7 @@ static void frame_warning (const char *msg) {
 }
 
 static void frame_message (const mi_message_t *m) {
+  if (starving) return;
   size_t n = strlen(frame_said);
   snprintf(frame_said + n, sizeof(frame_said) - n, "M:%s|", m->text);
 }
@@ -4158,6 +4228,13 @@ static void test_by_name (void) {
     { "feast sources=src depth=1", 50, 502 },
     { "forward_select norm=hellinger permutations=19 alpha=1", 31, 271.73446815481287 },
     { "forward_select formula=~two+num+Condition(site) permutations=19 alpha=1", 15, 136.3227151417818 },
+    { "rpca n_axes=2 distances=TRUE", 100, 570.89606460690266 },
+    { "rpca n_axes=2 split=site", 225, 1557.8272648387679 },
+    { "count_ord method=rpca n_axes=2 max_iters=9", 56, 225.0512357355482 },
+    { "ctf subjects=site states=num2 n_axes=2", 521, 16890.669008893758 },
+    { "ctf subjects=two states=num n_axes=2 n_starts=3", 305, 9291.6983560917615 },
+    { "feature_volatility states=num2 n_trees=5 n_bootstraps=20 groups=two", 1195, 26657.013311237999 },
+    { "feature_volatility states=num subjects=site n_trees=5 n_bootstraps=20 rfe=TRUE rfe_step=2 rfe_folds=2 norm=clr importance=permutation", 741, 5013.9869553306444 },
   };
   static const digest_t DISTANCES[] = {
     { "permanova_power groups=two n_draws=9 permutations=29", 35, 275.42291702991992 },
@@ -4184,6 +4261,8 @@ static void test_by_name (void) {
   static const digest_t BLOCKS[] = {
     { "diablo groups=two n_features=3", 270, 2711.8610494038253 },
     { "diablo_tune groups=site n_features=2 n_axes=1 n_repeats=2 vote=majority", 91, 801.48125240354545 },
+    { "rpca_joint n_axes=2 n_test_samples=3 distances=TRUE", 132, 576.46762029513309 },
+    { "rpca_joint n_axes=2 n_test_samples=3 norm=none", 90, 10326.753197792916 },
   };
   static const digest_t VALUES[] = {
     { "alpha_test test=lm groups=two given=num", 80, 2308.4445232837502 },
@@ -4236,6 +4315,67 @@ static void test_by_name (void) {
   DIGESTS(VALUES,    NAMES, values);
   DIGESTS(BLOCKS,    NAMES, blocks);
 #undef DIGESTS
+
+  // rpca_phylo(), and predict() of each kind of model on what it was fitted to, with
+  // R's numbers.
+  static const int    edge[28] = { 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15, 10, 11, 12, 13, 14, 15, 1, 2, 3, 4, 5, 6, 7, 8 }, edim[2] = { 14, 2 };
+  static const double len[14]  = { 0.5, 0.25, 1, 0.75, 0.5, 2, 1, 1.5, 0.25, 3, 1, 0.5, 2, 0.75 };
+  static const struct { const char *fn, *y, *given, *type; int k; double n, sum; } MODELS[] = {
+    { "random_forest",       "two",  NULL,   "prob",     0, 26, 102.39999999999999 },
+    { "splsda",              "site", NULL,   "scores",   3, 26, 45.263080969492407 },
+    { "elastic_net",         "num",  "num2", "link",     5, 12, 95.158698112477069 },
+    { "coda_lasso_pairwise", "two",  NULL,   "response", 5, 12, 21.5 },
+    { "diablo",              "two",  NULL,   "dummy",    3, 52, 178.85088719010133 } };
+  const char *tips[8];
+  mi_node    *tree = mi_node_new(pool, MI_T_LIST, 4), *e = integers(pool, 28, edge), *yes = mi_node_logical(pool, 1), *two_axes = mi_node_integer(pool, 2), *res = NULL, *fit = NULL;
+  for (int j = 0; j < 8; j++) tips[j] = taxa[7 - j];
+  mi_node_set_attr(pool, e, "dim", integers(pool, 2, edim));
+  mi_node_set(pool, tree, 0, "edge",        e);
+  mi_node_set(pool, tree, 1, "edge.length", mi_node_wrap(pool, MI_T_DOUBLE, len, 14));
+  mi_node_set(pool, tree, 2, "Nnode",       mi_node_integer(pool, 7));
+  mi_node_set(pool, tree, 3, "tip.label",   strings(pool, 8, tips));
+  mi_node_set_attr(pool, tree, "class", mi_node_string(pool, "phylo"));
+  double n = 0, sum = 0, size = 0;
+  CHECK(mieco_call("rpca_phylo", more_args(pool, none, "counts", tab, "tree", tree, "n_axes", two_axes, "node_counts", yes, "distances", yes, NULL), pool, &res) == MIECO_OK);
+  if (res) digest(res, &n, &sum, &size);
+  CHECK(n == 506 && fabs(sum - 33688.638574067736) <= 1e-9 * size);
+  for (int k = 0; k < 5; k++) {
+    int      blocked = k == 4, lasso = k == 2 || k == 3;
+    mi_node *new_counts = blocked ? both : tab, *args;
+    args = more_args(pool, none, "counts", new_counts, "data", data, k == 1 || k == 4 ? "groups" : "y", mi_node_string(pool, MODELS[k].y), NULL);
+    if (!k) args = more_args(pool, args, "n_trees", mi_node_integer(pool, 5), NULL);
+    else    args = more_args(pool, args, lasso ? "n_lambdas" : "n_features", mi_node_integer(pool, MODELS[k].k), NULL);
+    if (lasso) args = more_args(pool, args, "n_folds", mi_node_integer(pool, 3), NULL);
+    if (MODELS[k].given) args = more_args(pool, args, "given", mi_node_string(pool, MODELS[k].given), NULL);
+    CHECK(mieco_call(MODELS[k].fn, args, pool, &fit) == MIECO_OK);
+    args = more_args(pool, none, "object", fit, "counts", new_counts, "type", mi_node_string(pool, MODELS[k].type), NULL);
+    if (MODELS[k].given) args = more_args(pool, args, "data", data, NULL);
+    int status = mieco_call(".predict", args, pool, &res);
+    n = sum = size = 0;
+    if (status == MIECO_OK) digest(res, &n, &sum, &size);
+    if (status != MIECO_OK || n != MODELS[k].n || !(fabs(sum - MODELS[k].sum) <= 1e-9 * size)) {
+      n_fail++;
+      fprintf(stderr, "FAILED predict() of %s(): %s; %g numbers, sum %.17g; not %g, %.17g\n", MODELS[k].fn, status == MIECO_OK ? "" : mieco_error(), n, sum, MODELS[k].n, MODELS[k].sum);
+    }
+  }
+  CHECK(mieco_call(".predict", more_args(pool, none, "object", dm, "counts", tab, NULL), pool, &res) == MIECO_INPUT_ERROR && strcmp(mieco_error_arg(), "object") == 0);
+
+  // A number that sizes memory has an upper bound (R's COUNT_LIMITS), which is looked at
+  // before anything else, and before anything is allocated.
+  int bounds = 0;
+  for (const mi_count_t *c = MI_COUNT_LIMITS; c->fn; c++) {
+    if (!mieco_has(c->fn)) continue;
+    mi_node *arg = mi_node_new(pool, MI_T_LIST, 1);
+    bounds++;
+    for (int k = 0; k < 2; k++) {
+      mi_node_set(pool, arg, 0, c->arg, mi_node_double(pool, k ? 3e9 : c->most + 1));
+      if (mieco_call(c->fn, arg, pool, &res) != MIECO_INPUT_ERROR || !mieco_error_arg() || strcmp(mieco_error_arg(), c->arg) != 0 || !strstr(mieco_error(), "` must be at most ")) {
+        n_fail++;
+        fprintf(stderr, "FAILED %s(%s = %.0f): %s\n", c->fn, c->arg, k ? 3e9 : c->most + 1, mieco_error());
+      }
+    }
+  }
+  CHECK(bounds > 100);
   mi_set_hooks(&others);
   mi_pool_free(pool);
 }

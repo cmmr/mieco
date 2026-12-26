@@ -356,6 +356,7 @@ int mi_pattern(const char *pattern, const char *text, int *from, int *to);
 // `words`: several, with spaces between.
 //======================================================
 typedef struct { const char *name; double min, max; } mi_limit_t;
+typedef struct { const char *fn, *arg; double most; } mi_count_t;
 typedef struct { const char *fn, *title; int values; } mi_title_t;   // values: of kind "alpha"
 typedef struct { const char *name, *words; } mi_words_t;
 typedef struct {
@@ -370,6 +371,7 @@ typedef struct {
 } mi_split_fn_t;           // doesn't know yet; NULL: nothing.
 
 extern const mi_limit_t    MI_LIMITS[];
+extern const mi_count_t    MI_COUNT_LIMITS[];   // R's COUNT_LIMITS (R/validate.r, which has the rule)
 extern const mi_title_t    MI_TITLES[];
 extern const mi_words_t    MI_PLOTS[], MI_PARTS[], MI_SPLIT_PLOTS[];
 extern const mi_split_fn_t MI_SPLIT_FNS[];

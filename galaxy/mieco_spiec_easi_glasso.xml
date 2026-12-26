@@ -64,20 +64,20 @@ mieco spiec_easi_glasso
         <param argument="--pseudocount" type="float" value="1" min="0" label="Added to every count before the clr transform">
             <validator type="in_range" min="0" exclude_min="true"/>
         </param>
-        <param argument="--n_lambdas" type="integer" value="20" min="1" label="N lambdas" help="How many values of the penalty λ to try, log-spaced from λ_max (the largest absolute correlation, at which the network is empty) down to lambda_min_ratio times it."/>
+        <param argument="--n_lambdas" type="integer" value="20" min="1" max="10000" label="N lambdas" help="How many values of the penalty λ to try, log-spaced from λ_max (the largest absolute correlation, at which the network is empty) down to lambda_min_ratio times it."/>
         <param argument="--lambda_min_ratio" type="float" value="0.001" min="0" max="1" label="The smallest λ of the path, as a fraction of λ_max">
             <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
         </param>
         <param argument="--lambda" type="text" optional="true" label="Lambda" help="A decreasing vector of penalties to use instead of the path that n_lambdas and lambda_min_ratio make. Numbers, separated by spaces.">
             <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
         </param>
-        <param argument="--n_subsamples" type="integer" value="20" min="2" label="How many subsamples StARS draws"/>
+        <param argument="--n_subsamples" type="integer" value="20" min="2" max="100000" label="How many subsamples StARS draws"/>
         <param argument="--subsample_size" type="integer" optional="true" min="2" label="How many samples each subsample has, fewer than the whole" help="Empty: nothing (the default) takes floor(0.8 n) when n ≤ 144 and floor(10 sqrt(n)) above, as SpiecEasi does."/>
         <param argument="--max_instability" type="float" value="0.05" min="0" max="1" label="StARS's cap β on the instability" help="The selected network is the densest one along the path whose instability stays at or below this.">
             <validator type="in_range" min="0" exclude_min="true" max="1"/>
         </param>
         <section name="advanced" title="More options" expanded="false">
-            <param argument="--max_iters" type="integer" value="100" min="1" label="The most iterations of the solver" help="Of the graphical lasso's sweeps over the columns (each column's lasso may take as many, and at least 20), or of each regression's coordinate descent for spiec_easi_mb()."/>
+            <param argument="--max_iters" type="integer" value="100" min="1" max="1000000000" label="The most iterations of the solver" help="Of the graphical lasso's sweeps over the columns (each column's lasso may take as many, and at least 20), or of each regression's coordinate descent for spiec_easi_mb()."/>
             <param argument="--tol" type="float" value="1e-06" min="0" label="Tol" help="On the graphical lasso's duality gap (each column's lasso stops at a hundredth of it, relative to the column's squared norm); for spiec_easi_mb(), on each regression's duality gap (the features are standardized).">
                 <validator type="in_range" min="0" exclude_min="true"/>
             </param>

@@ -87,7 +87,7 @@ mieco dca
                 </param>
             </when>
         </conditional>
-        <param argument="--n_axes" type="integer" value="3" min="1" label="The number of axes to return"/>
+        <param argument="--n_axes" type="integer" value="3" min="1" max="1000000" label="The number of axes to return"/>
         <param argument="--n_segments" type="integer" value="26" min="10" max="46" label="How many segments the earlier axes are cut into to detrend a later one" help="A whole number from 10 to 46."/>
         <param argument="--n_rescales" type="integer" value="4" min="0" max="20" label="N rescales" help="How many times to rescale each axis, so that species turnover is even along it: a whole number from 0 to 20."/>
         <param argument="--downweight" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Downweight" help='Give rare features less weight? Features that are less than a fifth as frequent as the commonest have their abundances reduced in proportion (see "Rare features" below).'/>

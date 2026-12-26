@@ -83,7 +83,7 @@ mieco feast
         <param argument="--environments" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Environments" help="Pool the source samples of each environment (the values of sources) into one source, by summing their counts."/>
         <param argument="--depth" type="integer" optional="true" min="1" label="Depth" help="Rarefy every sample (sources and sinks) to this many reads first, or nothing (the default) not to rarefy. Empty: Rarefy every sample (sources and sinks) to this many reads first, or nothing (the default) not to rarefy."/>
         <section name="advanced" title="More options" expanded="false">
-            <param argument="--max_iters" type="integer" value="1000" min="1" label="The most EM iterations for each sink"/>
+            <param argument="--max_iters" type="integer" value="1000" min="1" max="100000000" label="The most EM iterations for each sink"/>
             <param argument="--tol" type="float" value="1e-06" min="0" label="Tol" help="The EM stops when the log-likelihood rises by less than this per iteration (checked every 10 iterations).">
                 <validator type="in_range" min="0" exclude_min="true"/>
             </param>

@@ -92,7 +92,7 @@ mieco species_pool_accumulation
                 </param>
             </when>
         </conditional>
-        <param argument="--permutations" type="integer" value="100" min="1" label="Permutations" help="The number of random orders (default 100), or a matrix with one order of the samples per row (only with groups = nothing)."/>
+        <param argument="--permutations" type="integer" value="100" min="1" max="100000000" label="Permutations" help="The number of random orders (default 100), or a matrix with one order of the samples per row (only with groups = nothing)."/>
         <param argument="--abundance" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Abundance" help="No (the default) for the incidence estimators above (vegan's poolaccum()), yes for Chao1 and ACE of the pooled reads (vegan's estaccumR())."/>
         <param argument="--min_sites" type="integer" optional="true" min="1" label="The fewest samples reported" help="Empty: Default: nothing, vegan's: 3 (poolaccum()'s minsize), or 1 with abundance = yes."/>
         <param argument="--small_sample" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Small sample" help="Yes (the default) to multiply Chao2's added term by (N - 1)/N (Chiu et al. 2014; vegan's smallsample)."/>
@@ -100,7 +100,7 @@ mieco species_pool_accumulation
             <option value="true">true</option>
             <option value="false">false</option>
         </param>
-        <param argument="--cutoff" type="integer" value="10" min="1" label="Cutoff" help="The largest number of samples (for ICE) or reads (for ACE) that counts as rare."/>
+        <param argument="--cutoff" type="integer" value="10" min="1" max="1000000" label="Cutoff" help="The largest number of samples (for ICE) or reads (for ACE) that counts as rare."/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--conf_level" type="float" value="0.95" min="0" max="1" label="Conf level" help="The confidence level of the intervals (and of the envelopes of species_pool_accumulation()).">
                 <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>

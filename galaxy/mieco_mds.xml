@@ -85,8 +85,8 @@ mieco mds
         </conditional>
         <param argument="--n_axes" type="integer" value="2" min="1" label="The number of dimensions"/>
         <section name="advanced" title="More options" expanded="false">
-            <param argument="--n_starts" type="integer" value="4" min="0" label="N starts" help="The number of random starts to run after the start from the PCoA solution, from 0 to 1000."/>
-            <param argument="--max_iters" type="integer" value="1000" min="0" label="The maximum number of SMACOF iterations for each start"/>
+            <param argument="--n_starts" type="integer" value="4" min="0" max="1000" label="N starts" help="The number of random starts to run after the start from the PCoA solution, from 0 to 1000."/>
+            <param argument="--max_iters" type="integer" value="1000" min="0" max="1000000000" label="The maximum number of SMACOF iterations for each start"/>
             <param argument="--tol" type="float" value="1e-07" min="0" label="Tol" help="Each start stops once an iteration lowers the raw stress by no more than tol times the sum of squared distances on the plot."/>
             <param argument="--seed" type="integer" value="0" label="An integer seed for the random starts"/>
         </section>

@@ -1234,7 +1234,7 @@ rf_tree_t *rf_grow (
   rf_x_t x;
   if (read_x(tab, rows, n_rows, &x)) {
     free_x(&x);  // # nocov start (malloc() failed)
-    mi_error("Unable to allocate memory for the forest's table.");
+    mi_no_memory("Unable to allocate memory for the forest's table.");
   }              // # nocov end
 
   memset(&gf, 0, sizeof(gf));
@@ -1267,7 +1267,7 @@ rf_tree_t *rf_grow (
 
   gf.inbag = inbag;
   gf.trees = (rf_tree_t *) calloc((size_t) (gf.n_trees > 0 ? gf.n_trees : 1), sizeof(rf_tree_t));
-  if (!gf.trees) { free_x(&x); mi_error("Unable to allocate memory for the forest."); }
+  if (!gf.trees) { free_x(&x); mi_no_memory("Unable to allocate memory for the forest."); }
 
   if (n_threads > gf.n_trees) n_threads = gf.n_trees;
   if (n_threads < 1) n_threads = 1;
@@ -1282,7 +1282,7 @@ rf_tree_t *rf_grow (
 
   if (failed) {
     rf_trees_free(trees, n_trees);
-    mi_error("Unable to allocate memory for the forest's trees.");
+    mi_no_memory("Unable to allocate memory for the forest's trees.");
   }
   return trees;
 }
@@ -1431,7 +1431,7 @@ void rf_predict (
   rf_rows_t R;
   if (read_rows(tab, rows, n_rows, &R)) {
     free_rows(&R);  // # nocov start (malloc() failed)
-    mi_error("Unable to allocate memory for predictions.");
+    mi_no_memory("Unable to allocate memory for predictions.");
   }                 // # nocov end
 
   pf.F = F; pf.R = &R; pf.oob = oob; pf.out = value; pf.n_used = n_used;
@@ -1625,7 +1625,7 @@ void rf_permutation (
   rf_rows_t R;
   if (read_rows(tab, rows, n_rows, &R)) {
     free_rows(&R);  // # nocov start (malloc() failed)
-    mi_error("Unable to allocate memory for permutation importance.");
+    mi_no_memory("Unable to allocate memory for permutation importance.");
   }                 // # nocov end
 
   memset(&gp, 0, sizeof(gp));
@@ -1640,7 +1640,7 @@ void rf_permutation (
   gp.u    = (int **)    calloc((size_t) (F->n_trees > 0 ? F->n_trees : 1), sizeof(int *));
   if (!gp.d || !gp.u) {
     free(gp.d); free(gp.u); free_rows(&R);  // # nocov start (calloc() failed)
-    mi_error("Unable to allocate memory for permutation importance.");
+    mi_no_memory("Unable to allocate memory for permutation importance.");
   }                                         // # nocov end
 
   if (n_threads > F->n_trees) n_threads = F->n_trees;
@@ -1678,7 +1678,7 @@ void rf_permutation (
   free_rows(&R);
   memset(&gp, 0, sizeof(gp));
 
-  if (failed) mi_error("Unable to allocate memory for permutation importance.");
+  if (failed) mi_no_memory("Unable to allocate memory for permutation importance.");
 }
 
 

@@ -110,7 +110,8 @@
 #'   they are handled.
 #'
 #' @section Writing files:
-#'   mieco only reads moxi files. The \pkg{moxi} R package also writes them,
+#'   mieco only reads studies from moxi files; its own results it writes and reads
+#'   too ([write_result()]). The \pkg{moxi} R package also writes studies,
 #'   makes such objects from matrices and data frames, and turns their trees
 #'   into `phylo` objects; mieco doesn't need it.
 #'

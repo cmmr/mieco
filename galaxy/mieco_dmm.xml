@@ -64,8 +64,8 @@ mieco dmm
             <validator type="in_range" min="0" exclude_min="true"/>
         </param>
         <section name="advanced" title="More options" expanded="false">
-            <param argument="--n_starts" type="integer" value="1" min="1" label="N starts" help="The number of random starts for each number of types; the fit with the largest posterior is kept."/>
-            <param argument="--max_iters" type="integer" value="1000" min="1" label="The most EM iterations for each start"/>
+            <param argument="--n_starts" type="integer" value="1" min="1" max="1000000" label="N starts" help="The number of random starts for each number of types; the fit with the largest posterior is kept."/>
+            <param argument="--max_iters" type="integer" value="1000" min="1" max="1000000000" label="The most EM iterations for each start"/>
             <param argument="--tol" type="float" value="1e-10" min="0" label="Tol" help="EM stops when the negative log posterior changes by less than tol times its value."/>
             <param argument="--seed" type="integer" value="0" label="An integer seed for the random starts"/>
         </section>

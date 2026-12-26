@@ -110,7 +110,7 @@ mieco alpha_power
             <option value="true">true</option>
             <option value="false">false</option>
         </param>
-        <param argument="--n_draws" type="integer" value="1000" min="1" label="When resampling" help="The number of studies drawn at each size."/>
+        <param argument="--n_draws" type="integer" value="1000" min="1" max="10000000" label="When resampling" help="The number of studies drawn at each size."/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--conf_level" type="float" value="0.95" min="0" max="1" label="The confidence level of the intervals (ci_lower, ci_upper)">
                 <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>

@@ -55,7 +55,7 @@ mieco ancombc_trend
         <param argument="--nodes" type="text" optional="true" label="Nodes" help="For each pattern, the coefficient (an index into the groups coefficients) whose contrast with the reference and with the last level gives the test statistic. Numbers, separated by spaces.">
             <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
         </param>
-        <param argument="--n_bootstraps" type="integer" value="100" min="1" label="The number of bootstrap draws of the null statistics, per feature"/>
+        <param argument="--n_bootstraps" type="integer" value="100" min="1" max="10000000" label="The number of bootstrap draws of the null statistics, per feature"/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--seed" type="integer" value="0" label="An integer seed for the random draws"/>
         </section>

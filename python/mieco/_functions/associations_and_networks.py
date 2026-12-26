@@ -74,7 +74,7 @@ def assoc_cohesion(
         other feature's values across the samples; `"row_shuffle"` permutes, in each sample, the other
         features' non-zero values among them (zeros stay).
     n_draws : int, default 200
-        How many shuffles per feature. At least 1.
+        How many shuffles per feature. At least 1 and at most 1e+06.
     persistence : float, default 0.05
         Keep only the features present in more than `ceiling(persistence * n)` of the n samples (the
         script's `pers.cutoff` and rule). At least 0 and at most 1.
@@ -304,7 +304,7 @@ def assoc_network_compare(
         see `stats::quantile()`), over all the features. At least 0 and at most 1.
     permutations : int or Result or array, default 999
         How many permutations for the tests: of the features' cluster labels, for the adjusted Rand
-        index; and, with `counts` and `groups`, of the samples' groups. At least 0.
+        index; and, with `counts` and `groups`, of the samples' groups. At least 0 and at most 1e+08.
     counts : table (array, DataFrame or sparse matrix) or Dataset, default None
         The count table both networks were estimated from (all samples of both groups), or `None` (the
         default) for no group-permutation tests.
@@ -419,7 +419,7 @@ def assoc_network_diff(
     n_samples : int, or several, default None
         The numbers of samples that `x` and `y` were estimated from: one number for both, or two.
         `None`: Needed for matrices; `None` (the default) takes them from the results' `n_samples`
-        attributes. At least 4.
+        attributes. At least 4 and at most 1e+06.
 
     Returns
     -------
@@ -600,7 +600,7 @@ def assoc_network_robustness(
         The shares of the features removed: numbers from 0 to Default `seq(0.05, 1, by = 0.05)`.
         Default: 0.05, 0.1, ..., 1. At least 0 and at most 1.
     n_draws : int, default 100
-        How many random orders. At least 1.
+        How many random orders. At least 1 and at most 1e+07.
     weighted : bool, default True
         If `True` (the default), a feature's associations are weighted by its partners' mean relative
         abundances (Yuan et al.'s `abundance.weighted = True`); if `False`, unweighted, and `counts`
@@ -827,7 +827,7 @@ def assoc_pearson(
     permutations : int or Result or array, default 0
         `0` (the default) for p-values from Student's t (see P-values); a number of permutations for
         permutation p-values; or a matrix with one permutation of `1:n` per row (`n` the samples), to
-        use instead of random ones. At least 0.
+        use instead of random ones. At least 0 and at most 1e+08.
     strata : name of a column of the metadata, or one value per sample, default None
         Permute samples only within these groups (blocks), for designs such as repeated measures.
         `None`: Permute freely.
@@ -1033,7 +1033,7 @@ def assoc_spearman(
     permutations : int or Result or array, default 0
         `0` (the default) for p-values from Student's t (see P-values); a number of permutations for
         permutation p-values; or a matrix with one permutation of `1:n` per row (`n` the samples), to
-        use instead of random ones. At least 0.
+        use instead of random ones. At least 0 and at most 1e+08.
     strata : name of a column of the metadata, or one value per sample, default None
         Permute samples only within these groups (blocks), for designs such as repeated measures.
         `None`: Permute freely.
@@ -1166,7 +1166,7 @@ def cross_assoc(
     permutations : int or Result or array, default 0
         `0` (the default) for p-values from the coefficient's distribution (see P-values); a number of
         permutations for permutation p-values; or a matrix with one permutation of `1:n` per row (`n`
-        the samples), to use instead of random ones. At least 0.
+        the samples), to use instead of random ones. At least 0 and at most 1e+08.
     strata : name of a column of the metadata, or one value per sample, default None
         Permute samples only within these groups (blocks), for designs such as repeated measures.
         `None`: Permute freely.
@@ -1467,7 +1467,7 @@ def secom_dcor(
         would be an artefact of the bias correction. At least 0.
     permutations : int or Result or array, default 999
         How many permutations to test each pair's distance correlation with; `0` for no p-values. At
-        least 0.
+        least 0 and at most 1e+08.
     clust : {"average", "complete", "single", "ward.D", "ward.D2", "mcquitty", "median", "centroid", "pcoa"} or bool, default None
         Whether and how to cluster the features (rows and columns) of the result, as for `vlr()` (see
         `beta_div()`'s `clust`). `None`: Not clustered: the features stay in their input order.
@@ -1580,9 +1580,10 @@ def secom_pearson(
         would be an artefact of the bias correction. At least 0.
     n_thresholds : int, default 100
         How many thresholds the cross-validation tries, evenly spaced from 0 to the largest absolute
-        correlation below 1. At least 1.
+        correlation below 1. At least 1 and at most 10000.
     n_splits : int, default 10
-        How many random splits of the samples the cross-validation averages over. At least 1.
+        How many random splits of the samples the cross-validation averages over. At least 1 and at most
+        100000.
     clust : {"average", "complete", "single", "ward.D", "ward.D2", "mcquitty", "median", "centroid", "pcoa"} or bool, default None
         Whether and how to cluster the features (rows and columns) of the result, as for `vlr()` (see
         `beta_div()`'s `clust`). `None`: Not clustered: the features stay in their input order.
@@ -1695,9 +1696,10 @@ def secom_spearman(
         would be an artefact of the bias correction. At least 0.
     n_thresholds : int, default 100
         How many thresholds the cross-validation tries, evenly spaced from 0 to the largest absolute
-        correlation below 1. At least 1.
+        correlation below 1. At least 1 and at most 10000.
     n_splits : int, default 10
-        How many random splits of the samples the cross-validation averages over. At least 1.
+        How many random splits of the samples the cross-validation averages over. At least 1 and at most
+        100000.
     clust : {"average", "complete", "single", "ward.D", "ward.D2", "mcquitty", "median", "centroid", "pcoa"} or bool, default None
         Whether and how to cluster the features (rows and columns) of the result, as for `vlr()` (see
         `beta_div()`'s `clust`). `None`: Not clustered: the features stay in their input order.
@@ -1793,7 +1795,8 @@ def sparcc(
     margin : {1, 2}, default 1
         The margin containing samples.
     n_draws : int, default 100
-        How many draws of the samples' fractions to take from their Dirichlet posterior. At least 1.
+        How many draws of the samples' fractions to take from their Dirichlet posterior. At least 1 and
+        at most 1e+06.
     max_exclusions : int, default 20
         At most how many strongly correlated pairs to exclude, one at a time, when estimating the
         features' variances. At least 0.
@@ -1801,7 +1804,8 @@ def sparcc(
         A pair is strongly correlated, and may be excluded, when the absolute value of its correlation
         is above this. At least 0.
     permutations : int or Result or array, default 0
-        How many null datasets to make for p-values: `0` (the default) for none. At least 0.
+        How many null datasets to make for p-values: `0` (the default) for none. At least 0 and at most
+        1e+08.
     clust : {"average", "complete", "single", "ward.D", "ward.D2", "mcquitty", "median", "centroid", "pcoa"} or bool, default None
         Whether and how to cluster the features (rows and columns) of the result, as for `vlr()` (see
         `beta_div()`'s `clust`). `None`: Not clustered: the features stay in their input order.
@@ -1898,7 +1902,8 @@ def spiec_easi_glasso(
         Added to every count before the clr transform. Above 0.
     n_lambdas : int, default 20
         How many values of the penalty λ to try, log-spaced from λ_max (the largest absolute
-        correlation, at which the network is empty) down to `lambda_min_ratio` times it. At least 1.
+        correlation, at which the network is empty) down to `lambda_min_ratio` times it. At least 1 and
+        at most 10000.
     lambda_min_ratio : float, default 0.001
         The smallest λ of the path, as a fraction of λ_max. Above 0 and below 1.
     lambda_ : float, or several, default None
@@ -1906,7 +1911,7 @@ def spiec_easi_glasso(
         `lambda_min_ratio` make. `None`: The path that `n_lambdas` and `lambda_min_ratio` make. At least
         0.
     n_subsamples : int, default 20
-        How many subsamples StARS draws. At least 2.
+        How many subsamples StARS draws. At least 2 and at most 100000.
     subsample_size : int, default None
         How many samples each subsample has, fewer than the whole. `None` (the default) takes floor(0.8
         n) when n ≤ 144 and floor(10 sqrt(n)) above, as SpiecEasi does. At least 2.
@@ -1916,7 +1921,7 @@ def spiec_easi_glasso(
     max_iters : int, default 100
         The most iterations of the solver: of the graphical lasso's sweeps over the columns (each
         column's lasso may take as many, and at least 20), or of each regression's coordinate descent
-        for `spiec_easi_mb()`. At least 1.
+        for `spiec_easi_mb()`. At least 1 and at most 1e+09.
     tol : float, default 1e-06
         On the graphical lasso's duality gap (each column's lasso stops at a hundredth of it, relative
         to the column's squared norm); for `spiec_easi_mb()`, on each regression's duality gap (the
@@ -2033,7 +2038,8 @@ def spiec_easi_mb(
         SpiecEasi) links i and j when either selects the other; `"and"` when both do.
     n_lambdas : int, default 20
         How many values of the penalty λ to try, log-spaced from λ_max (the largest absolute
-        correlation, at which the network is empty) down to `lambda_min_ratio` times it. At least 1.
+        correlation, at which the network is empty) down to `lambda_min_ratio` times it. At least 1 and
+        at most 10000.
     lambda_min_ratio : float, default 0.001
         The smallest λ of the path, as a fraction of λ_max. Above 0 and below 1.
     lambda_ : float, or several, default None
@@ -2041,7 +2047,7 @@ def spiec_easi_mb(
         `lambda_min_ratio` make. `None`: The path that `n_lambdas` and `lambda_min_ratio` make. At least
         0.
     n_subsamples : int, default 20
-        How many subsamples StARS draws. At least 2.
+        How many subsamples StARS draws. At least 2 and at most 100000.
     subsample_size : int, default None
         How many samples each subsample has, fewer than the whole. `None` (the default) takes floor(0.8
         n) when n ≤ 144 and floor(10 sqrt(n)) above, as SpiecEasi does. At least 2.
@@ -2051,7 +2057,7 @@ def spiec_easi_mb(
     max_iters : int, default 100
         The most iterations of the solver: of the graphical lasso's sweeps over the columns (each
         column's lasso may take as many, and at least 20), or of each regression's coordinate descent
-        for `spiec_easi_mb()`. At least 1.
+        for `spiec_easi_mb()`. At least 1 and at most 1e+09.
     tol : float, default 1e-06
         The solver's convergence tolerance. Above 0.
     clust : {"average", "complete", "single", "ward.D", "ward.D2", "mcquitty", "median", "centroid", "pcoa"} or bool, default None

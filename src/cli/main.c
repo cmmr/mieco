@@ -169,7 +169,7 @@ void cli_say (const char *level, const char *text) {
 }
 
 static void on_message (const mi_message_t *m) {
-  say("note", m->cls ? m->cls : "simpleMessage", "message condition", m->text, m->arg, NULL, NULL);
+  say("note", m->cls ? m->cls : "simpleMessage", "message condition", m->text, m->arg, NULL, m->value ? mi_node_attr(m->value, ".columns") : NULL);
 }
 
 static void on_warning (const char *msg) {

@@ -99,7 +99,7 @@ mieco assembly_processes
         <param argument="--counts" type="data" format="tabular,biom1,binary" optional="true" label="Table of counts" help='Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file. A numeric matrix of counts (samples × taxa), or any of the other objects listed in "Input Types"; whole numbers, for raup_crick_bray() (rarefy first).'/>
         <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
         <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="Instead of tree" help="The dissimilarities among the taxa, as a dist object or symmetric matrix (picante's dis, which may be functional-trait distances, for instance)."/>
-        <param argument="--n_draws" type="integer" value="999" min="1" label="The number of null draws for beta_nti() and raup_crick_bray()"/>
+        <param argument="--n_draws" type="integer" value="999" min="1" max="100000000" label="The number of null draws for beta_nti() and raup_crick_bray()"/>
         <param argument="--nti_threshold" type="float" value="2" min="0" label="|βNTI| above this is selection"/>
         <param argument="--rc_threshold" type="float" value="0.95" min="0" label="|RC_bray| above this is dispersal"/>
         <param argument="--beta_nti" type="data" format="tabular,binary" optional="true" label="Beta nti" help="Optional: results of beta_nti() and raup_crick_bray() (or any dist or square matrix of the values) to classify, instead of computing them."/>

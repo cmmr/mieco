@@ -124,7 +124,7 @@ mieco mantel_partial
             <option value="spearman">spearman</option>
             <option value="kendall">kendall</option>
         </param>
-        <param argument="--permutations" type="integer" value="999" min="0" label="The number of permutations"/>
+        <param argument="--permutations" type="integer" value="999" min="0" max="100000000" label="The number of permutations"/>
         <param argument="--alternative" type="select" label="Which correlations count as more extreme than the observed one" help="Greater (more positive, as in vegan::mantel()), less (more negative), or two.sided (larger in absolute value).">
             <option value="two.sided">two.sided</option>
             <option value="less">less</option>

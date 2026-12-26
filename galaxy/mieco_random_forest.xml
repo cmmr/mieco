@@ -159,7 +159,7 @@ mieco random_forest
                 </param>
             </when>
         </conditional>
-        <param argument="--n_trees" type="integer" value="500" min="1" label="The number of trees in each forest"/>
+        <param argument="--n_trees" type="integer" value="500" min="1" max="1000000" label="The number of trees in each forest"/>
         <param argument="--max_features" type="text" optional="true" label="How many features each split chooses among" help="A count, a fraction of the features (below 1), sqrt, log2, or all. Numbers, separated by spaces.">
             <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
         </param>
@@ -177,15 +177,15 @@ mieco random_forest
             <option value="balanced">balanced</option>
             <option value="balanced_subsample">balanced_subsample</option>
         </param>
-        <param argument="--max_samples" type="float" optional="true" min="0" label="The size of each tree's bootstrap sample" help="Nothing (as many draws as training samples), a count, or a fraction (below 1) of the training samples (of their total class weight, with class_weight). Empty: The size of each tree's bootstrap sample: nothing (as many draws as training samples), a count, or a fraction (below 1) of the training samples (of their total class weight, with class_weight).">
-            <validator type="in_range" min="0" exclude_min="true"/>
+        <param argument="--max_samples" type="float" optional="true" min="0" max="10000000" label="The size of each tree's bootstrap sample" help="Nothing (as many draws as training samples), a count, or a fraction (below 1) of the training samples (of their total class weight, with class_weight). Empty: The size of each tree's bootstrap sample: nothing (as many draws as training samples), a count, or a fraction (below 1) of the training samples (of their total class weight, with class_weight).">
+            <validator type="in_range" min="0" exclude_min="true" max="10000000"/>
         </param>
         <param argument="--importance" type="select" label="Which feature importances to compute" help="Impurity (mean decrease in impurity, free), permutation (out-of-bag permutation importance), or both.">
             <option value="impurity" selected="true">impurity</option>
             <option value="permutation">permutation</option>
             <option value="both">both</option>
         </param>
-        <param argument="--n_folds" type="integer" optional="true" min="0" label="N folds" help="The number of cross-validation folds; 0 or 1 for none (out-of-bag estimates only). Empty: chosen from the data. auto uses 5, or fewer where the data have fewer: as many as the smallest class of y has samples (for numbers, as there are samples), but at least 2."/>
+        <param argument="--n_folds" type="integer" optional="true" min="0" max="1000000" label="N folds" help="The number of cross-validation folds; 0 or 1 for none (out-of-bag estimates only). Empty: chosen from the data. auto uses 5, or fewer where the data have fewer: as many as the smallest class of y has samples (for numbers, as there are samples), but at least 2."/>
         <param argument="--keep_forest" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Keep the full-data forest in the result, for predict()"/>
         <section name="advanced" title="More options" expanded="false">
             <param argument="--seed" type="integer" value="0" label="Seed" help="An integer seed for the bootstraps, the trees' feature draws, the folds and the permutations."/>
