@@ -390,13 +390,14 @@ static void add (const mi_da_rows_t *r, const char *name, const double *x, int e
   mi_node *v = mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) r->D * (size_t) r->K);
   for (int f = 0, i = 0; f < r->D; f++) for (int k = 0; k < r->K; k++, i++) {
     double a = x[(size_t) f + (each ? 0 : (size_t) k * (size_t) r->D)];
-    v->v.d[i] = mi_isnan(a) ? none : a;
+    v->v.d[i] = none != 0 && mi_isnan(a) ? none : a;
   }
   mi_df_add(r->df, name, v);
 }
 
 void mi_da_add    (const mi_da_rows_t *r, const char *name, const double *x) { add(r, name, x, 0, NAN); }
 void mi_da_add_na (const mi_da_rows_t *r, const char *name, const double *x) { add(r, name, x, 0, MI_NA_REAL); }
+void mi_da_add_as (const mi_da_rows_t *r, const char *name, const double *x) { add(r, name, x, 0, 0); }
 void mi_da_each   (const mi_da_rows_t *r, const char *name, const double *x) { add(r, name, x, 1, NAN); }
 
 void mi_da_tests (const mi_da_rows_t *r, const double *p, const mi_da_input_t *in) {

@@ -124,6 +124,7 @@ typedef struct { mi_node *df; int D, K; } mi_da_rows_t;
 void     mi_da_rows(mi_da_rows_t *r, const mi_da_input_t *in, const char *const *covs, int K);
 void     mi_da_add(const mi_da_rows_t *r, const char *name, const double *x);    // D x K; NaN for a missing one,
 void     mi_da_add_na(const mi_da_rows_t *r, const char *name, const double *x); // or NA.
+void     mi_da_add_as(const mi_da_rows_t *r, const char *name, const double *x); // As it is, NaN or NA.
 void     mi_da_each(const mi_da_rows_t *r, const char *name, const double *x);   // D: one for the feature.
 // `p_value`, `p_adjusted` (within each covariate) and `reject`: da_adjust().
 void     mi_da_tests(const mi_da_rows_t *r, const double *p, const mi_da_input_t *in);

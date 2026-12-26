@@ -182,7 +182,7 @@ static mi_node *run_corncob (const mi_node *args) {
       for (size_t i = 0; i < (size_t) D * (size_t) R; i++) cell[i] = MI_NA_REAL;
       for (int t = phis ? A : 0; t < (phis ? T : A); t++)
         memcpy(cell + (size_t) row[t] * (size_t) D, from[c] + (size_t) (c < 2 ? test[t] : t) * (size_t) D, (size_t) D * sizeof(double));
-      mi_da_add_na(&r, COLUMNS[phis][c], cell);
+      mi_da_add_as(&r, COLUMNS[phis][c], cell);
     }
     for (int j = 0, i = 0; j < D; j++) for (int k = 0; k < R; k++) reject->v.i[i++] = cell[(size_t) k * (size_t) D + (size_t) j] < in.alpha;
     mi_df_add(r.df, phis ? "phi_reject" : "reject", reject);
