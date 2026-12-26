@@ -46,7 +46,20 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libglpk-dev
       
       - name: Build site
-        run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
+        # The case studies download their data as they are built, from hosts that
+        # now and then refuse: what was built is kept, and the rest tried again.
+        run: |
+          options(timeout = 600)
+          for (try in 1:3) {
+            fault <- tryCatch({
+              pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE, clean = try == 1L, lazy = try > 1L)
+              NULL
+            }, error = identity)
+            if (is.null(fault)) break
+            print(fault)
+            if (try == 3L) stop('The site was not built.')
+            Sys.sleep(60)
+          }
         shell: Rscript {0}
 
       - name: Deploy to GitHub pages 🚀

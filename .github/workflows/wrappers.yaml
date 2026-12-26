@@ -1,14 +1,14 @@
 name: Galaxy, nf-core, QIIME 2
 
 # What the field's platforms install: the Galaxy tools (galaxy/), the nf-core
-# module (nf-core/) and the QIIME 2 plugin (q2/), all of them made from the
+# modules (nf-core/) and the QIIME 2 plugin (q2/), all of them made from the
 # schema (data-raw/bindings/, plans/packaging.md). Nothing is published here.
 
 on:
   workflow_dispatch:
     inputs:
       all:
-        description: Test every Galaxy tool (half an hour), not a few
+        description: Test every Galaxy tool and nf-core module (an hour or two), not a few
         type: boolean
         default: false
   push:
@@ -88,7 +88,7 @@ jobs:
           path: galaxy-tests.html
 
   nf-core:
-    name: nf-core module
+    name: nf-core modules
     needs: program
     runs-on: ubuntu-latest
     steps:
@@ -107,9 +107,14 @@ jobs:
         run: conda install -y nextflow nf-test
       - name: Test
         shell: bash -el {0}
+        env:
+          ALL: ${{ inputs.all }}
         run: |
           chmod +x bin/mieco && export PATH="$PWD/bin:$PATH"
-          cd nf-core && nf-test test modules/nf-core/mieco/permanova/tests/main.nf.test --ci
+          cd nf-core
+          modules="alphadiv betadiv permanova pcoa ancombc varpart rootmidpoint diablo"
+          if [ "$ALL" = true ]; then modules=$(ls modules/nf-core/mieco); fi
+          nf-test test $(printf 'modules/nf-core/mieco/%s ' $modules) --ci
       # `nf-core modules lint` asks bioconda for the package, and fails until it is there.
 
   qiime2:
