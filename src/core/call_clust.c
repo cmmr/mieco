@@ -7,6 +7,7 @@
 #include "call.h"
 #include "frame.h"
 #include "clust.h"
+#include "assoc.h"
 
 
 // The name of sample i of `d`, or its place: "NA" for a missing name.
@@ -27,21 +28,45 @@ static void finite_check (const mi_node *d, int n) {
   for (size_t k = 0; k < d->n; k++) n_bad += !mi_isfinite(d->v.d[k]);
   if (!n_bad) return;
   
-  const char *text = "", *first = NULL;
-  int         m = 0;
-  size_t      k = 0;
-  for (int i = 0; i < n - 1 && m < 3; i++)
-    for (int j = i + 1; j < n; j++, k++) {
-      if (mi_isfinite(d->v.d[k]) || m == 3) continue;
-      if (!first) first = name_of(d, i);
-      text = mi_text("%s%s'%s' and '%s'", text, m++ ? "; " : "", name_of(d, i), name_of(d, j));
-    }
+  // (Its samples: the first of every pair, then the second, each once.)
+  const char *text = "", **who = (const char **) mi_alloc(2 * (size_t) n + 1, sizeof(char *));
+  char       *seen = (char *) mi_alloc((size_t) n + 1, 1);
+  int         m = 0, n_who = 0;
+  memset(seen, 0, (size_t) n + 1);
+  for (int side = 0; side < 2; side++) {
+    size_t k = 0;
+    for (int i = 0; i < n - 1; i++)
+      for (int j = i + 1; j < n; j++, k++) {
+        if (mi_isfinite(d->v.d[k])) continue;
+        int s = side ? j : i;
+        if (!seen[s]) { seen[s] = 1; who[n_who++] = name_of(d, s); }
+        if (!side && m < 3) text = mi_text("%s%s'%s' and '%s'", text, m++ ? "; " : "", name_of(d, i), name_of(d, j));
+      }
+  }
   if (n_bad > 3) text = mi_text("%s; and %d more", text, (int) n_bad - 3);
   
-  mi_input_error(
-    "clust", first, "The samples can't be clustered: %d %s not finite (NaN or infinite), between %s. %s may not be "
-    "defined for these values: check its `norm`.", (int) n_bad, n_bad == 1 ? "distance is" : "distances are", text,
-    mi_metric_name(mi_node_attr(d, "method")->v.s[0]) );
+  const char *metric = mi_metric_title(mi_node_attr(d, "method")->v.s[0]);   // (NULL: of an association.)
+  mi_condition_t c = {
+    mi_text("The samples can't be clustered: %d %s not finite (NaN or infinite), between %s.%s", (int) n_bad, n_bad == 1 ? "distance is" : "distances are", text,
+            metric ? mi_text(" %s may not be defined for these values: check its `norm`.", metric) : ""),
+    NULL, "clust", mi_strings(who, n_who), NULL, 0, 0 };
+  mi_raise(&c);
+}
+
+
+// dist_reorder() of the attributes that hold a value for each distance
+// (DIST_PARALLEL).
+static void reorder_parallel (mi_node *d, int n, const int *ord) {
+  static const char *const PARALLEL[] = { "p_value", "stability", "n_pairs", "beta_mntd", "null_mean", "null_sd", "bray", "shared" };
+  for (size_t p = 0; p < sizeof(PARALLEL) / sizeof(PARALLEL[0]); p++) {
+    mi_node *x = mi_node_attr(d, PARALLEL[p]);
+    if (!x || x->n != d->n) continue;
+    if (x->type == MI_T_DOUBLE) { clust_reorder(x->v.d, n, ord); continue; }
+    double *v = (double *) mi_alloc(x->n + 1, sizeof(double));
+    for (size_t k = 0; k < x->n; k++) v[k] = x->v.i[k];
+    clust_reorder(v, n, ord);
+    for (size_t k = 0; k < x->n; k++) x->v.i[k] = (int) v[k];
+  }
 }
 
 
@@ -69,11 +94,19 @@ void mi_dist_clust (const mi_frame_t *f, mi_node *d) {
           "clust", NULL, "`clust` needs every distance, so it cannot be used with `pairs` (or distances that are NA)." );
     finite_check(d, n);
     
+    // (Similarities, of features, by 1 - x.)
+    const double *from = d->v.d;
+    if (mi_assoc_info(mi_node_attr(d, "method")->v.s[0]) & MI_SIMILARITY) {
+      double *less = (double *) mi_alloc(d->n + 1, sizeof(double));
+      for (size_t k = 0; k < d->n; k++) less[k] = 1 - d->v.d[k];
+      from = less;
+    }
     mi_node *ord = mi_node_new(pool, MI_T_INTEGER, (size_t) n);
     if (n < 3)                                        for (int i = 0; i < n; i++) ord->v.i[i] = i + 1;
-    else if (!named && strcmp(f->clust, "pcoa") == 0) clust_by_pcoa(d->v.d, n, f->cpus, ord->v.i);
-    else                                              clust_by_linkage(d->v.d, n, f->clust, ord->v.i);
+    else if (!named && strcmp(f->clust, "pcoa") == 0) clust_by_pcoa(from, n, f->cpus, ord->v.i);
+    else                                              clust_by_linkage(from, n, f->clust, ord->v.i);
     clust_reorder(d->v.d, n, ord->v.i);
+    reorder_parallel(d, n, ord->v.i);
     
     // Samples without names are named by their places in the input.
     const mi_node *ids    = mi_node_attr(d, "Labels");

@@ -143,7 +143,7 @@ def test_the_same_call_gives_the_same_file(name, order, tmp_path):
 @pytest.mark.parametrize("format", ["csc", "csr"])
 @pytest.mark.parametrize(
     "name",
-    [n for n, c in RECORDS.items() if list(c["inputs"]) == ["counts"] and n not in ("alr", "filter_features-names")],  # These need names.
+    [n for n, c in RECORDS.items() if list(c["inputs"]) == ["counts"] and n not in ("alr", "filter_features-names", "rho_p")],  # These need names.
 )
 def test_sparse_tables_give_the_same_values(name, format):
     """SciPy's tables have no names, so a result has none: its values and history are compared."""
@@ -166,7 +166,7 @@ def test_sparse_tables_give_the_same_values(name, format):
             x, y = np.asarray(result.node.values, np.float64), np.asarray(expected.node.values, np.float64)
             assert x.shape == y.shape and np.array_equal(mieco.is_na(x), mieco.is_na(y))
             assert near(x, y, tolerance(expected.node))
-    assert result.node.attrs.get(".mieco") == expected.node.attrs.get(".mieco")  # the title, kinds, norm and history
+    assert result.node.attrs.get(".mieco") == expected.node.attrs.get(".mieco")  # the title, kinds, norm and history (size_factors() has none)
 
 
 # ---------------------------------------------------------------- what a call says

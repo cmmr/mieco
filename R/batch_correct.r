@@ -550,7 +550,7 @@ batch_iter_args <- function (tol, max_iters) {
 batch_flag <- function (v, arg) {
   if (!is.logical(v) || length(v) != 1 || is.na(v))
     stop_input('`', arg, '` must be TRUE or FALSE.', arg = arg)
-  v
+  v[[1L]]
 }
 
 

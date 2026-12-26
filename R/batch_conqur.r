@@ -499,7 +499,7 @@ conqur_label <- function (cd) {
 # Each taxon's prevalence (share of samples with a count).
 conqur_presence <- function (info) {
   y <- conqur_dense(info)
-  colMeans(y > 0)
+  colSums(y > 0) / nrow(y)
 }
 
 
@@ -546,48 +546,8 @@ conqur_design <- function (design, ref) {
 #------------------------------------------------------------------------------
 conqur_core <- function (info, design, opts, seed, cpus, draws = NULL) {
 
-  n  <- info$n
-  J  <- info$D
-  K  <- length(opts$taus)
   ds <- conqur_design(design, opts$ref)
-  X  <- ds$X
-  P  <- ncol(X)
-  L  <- NULL
-
-  pio <- pic <- matrix(0, n, J)
-  qt  <- if (opts$simple_match) -1L else match(opts$quantile_type, c('standard', 'lasso', 'composite')) - 1L
-  Zl <- Zlc <- NULL
-
-  if (!opts$simple_match) {
-    y   <- conqur_dense(info)
-    nnz <- colSums(y > 0)
-    if (opts$libsize) L <- rowSums(y)
-
-    # The logistic design (with the library sizes for libsize).
-    XL  <- if (opts$libsize) cbind(X, L) else X
-    XLc <- XL
-    XLc[, ds$bcol] <- 0
-
-    need  <- if (qt == 1L) nnz >= 2 else nnz > P
-    lasso <- opts$logistic_lasso & need & pmin(nnz, n - nnz) >= 9
-    if (any(lasso)) {
-      Z  <- XL[, -1, drop = FALSE]
-      ce <- core_col_means(Z)
-      sc <- core_col_sds(Z)
-      ok <- sc > 0
-      Zl  <- scale(Z[, ok, drop = FALSE], ce[ok], sc[ok])
-      Zlc <- scale(XLc[, -1, drop = FALSE][, ok, drop = FALSE], ce[ok], sc[ok])
-      attributes(Zl) <- list(dim = dim(Zl)); attributes(Zlc) <- list(dim = dim(Zlc))
-      pio[, lasso] <- NaN
-    }
-    fam <- stats::binomial()
-    for (j in which(need & !lasso)) {
-      b <- la_logistic_fit(XL, y[, j] > 0)$coefficients
-      b[is.na(b)] <- 0
-      pio[, j] <- fam$linkinv(drop(XL %*% b))
-      pic[, j] <- fam$linkinv(drop(XLc %*% b))
-    }
-  }
+  qt <- if (opts$simple_match) -1L else match(opts$quantile_type, c('standard', 'lasso', 'composite')) - 1L
 
   hookU <- hookF <- NULL
   if (!is.null(draws)) {
@@ -597,9 +557,8 @@ conqur_core <- function (info, design, opts, seed, cpus, draws = NULL) {
 
   opt_vec <- c(qt, opts$interpolate, opts$libsize, opts$lambda_kind, seed, opts$n_folds)
   res <- .Call(
-    C_batch_conqur, info$counts, info$margin, X, as.integer(ds$bcol),
-    c(FALSE, rep(TRUE, P - 1L)), opts$taus, pio, pic, Zl, Zlc,
-    as.double(opt_vec), opts$delta, L, hookU, hookF, cpus )
+    C_batch_conqur, info$counts, info$margin, ds$X, as.integer(ds$bcol),
+    opts$taus, opts$logistic_lasso, as.double(opt_vec), opts$delta, hookU, hookF, cpus )
   if (res$status > 0L)  # nocov start
     warning(
       res$status, ' taxa left unchanged: their quantile regressions could not be solved.',
@@ -618,12 +577,12 @@ conqur_result <- function (res, info, design, opts) {
   y  <- conqur_dense(info)
   for (b in seq_len(B)) {
     s <- design$codes == b - 1L
-    m0[, b] <- colMeans(y[s, , drop = FALSE])
-    m1[, b] <- colMeans(out[s, , drop = FALSE])
+    m0[, b] <- core_col_means(y[s, , drop = FALSE])
+    m1[, b] <- core_col_means(out[s, , drop = FALSE])
   }
   r <- list(
     adjusted = out, means_before = m0, means_after = m1,
-    overall = colMeans(y) )
+    overall = core_col_means(y) )
   batch_result(
     r, info, design, 'conqur', res$fitted == 1L,
     attrs = list(ref_batch = opts$ref_batch) )

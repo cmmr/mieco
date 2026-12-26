@@ -24,9 +24,9 @@ static const char *const *strings_of (const mi_node *x) { return x ? x->v.s : NU
 // log_ratio_input(): the table, checked; and, after what
 // else a function reads, its pseudocount.
 //======================================================
-static void read_table (mi_frame_t *f, const char *id, const char *step, const char *what) {
+void mi_log_ratio_table (mi_frame_t *f, const char *id, const char *step, const char *what) {
   mi_check_arg(f, "counts");
-  mi_step_gate(f, id, step);
+  if (id) mi_step_gate(f, id, step);
   mi_check_arg(f, "margin");
   mi_check_arg(f, "cpus");
   mi_check_values(f, MI_V_NUMERIC | MI_V_FINITE);
@@ -103,7 +103,7 @@ static mi_node *run_alr (const mi_node *args) {
   if (!denominator)
     mi_input_error("denominator", NULL, "`denominator` is required: the name or index of the feature that the others are divided by. There is no default, "
                    "because every coordinate is relative to it: choose a feature that is present in every sample, abundant and stable.");
-  read_table(&f, "alr", "the alr transform", "the additive log-ratio transform");
+  mi_log_ratio_table(&f, "alr", "the alr transform", "the additive log-ratio transform");
   double         pc  = read_pseudocount(&f, "the additive log-ratio transform");
   int            D   = mi_n_features(&f);
   const mi_node *own = mi_table_names(&f.counts, 3 - f.margin), *all = own ? own : numbered("alr", D);
@@ -222,7 +222,7 @@ static mi_node *run_ilr (const mi_node *args) {
 
   mi_frame_t f;
   mi_frame_begin(&f, "ilr", args);
-  read_table(&f, "ilr", "the ilr transform", "the isometric log-ratio transform");
+  mi_log_ratio_table(&f, "ilr", "the ilr transform", "the isometric log-ratio transform");
   double         pc = read_pseudocount(&f, "the isometric log-ratio transform");
   const mi_node *x  = mi_frame_value(&f, "basis"), *features = mi_table_names(&f.counts, 3 - f.margin);
   int            D  = mi_n_features(&f), nc = D - 1, *p = NULL, *i = NULL, n = 0;
@@ -340,7 +340,7 @@ mi_node *mi_philr (mi_frame_t *f, const mi_node *part, const mi_node *ilr) {
 
   static const char *const WHAT = "the PhILR transform";
   int pw = weighting(part, PART, "part_weights"), iw = weighting(ilr, ILR, "ilr_weights");
-  read_table(f, "philr", WHAT, WHAT);
+  mi_log_ratio_table(f, "philr", WHAT, WHAT);
   int            D = mi_n_features(f);
   const mi_node *features = mi_table_names(&f->counts, 3 - f->margin), *tree = f->tree_node ? f->tree_node : mi_node_null(NULL);
   mi_cut_tree_t  tr;

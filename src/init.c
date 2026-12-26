@@ -78,7 +78,7 @@ extern SEXP C_occupancy_bc(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_batch_combat(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rq_simplex(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_combat_seq_glm(SEXP, SEXP, SEXP, SEXP);
-extern SEXP C_batch_conqur(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_batch_conqur(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_cqr_composite(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_batch_combat_seq(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_batch_mmuphin(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -152,7 +152,11 @@ extern SEXP C_mgs_density_mode(SEXP);
 extern SEXP C_lda_loo(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_log_ratio(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_log_ratio_coords(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
-extern SEXP C_cross_assoc(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_rmt_spacings(SEXP, SEXP);
+extern SEXP C_rmt_chisq(SEXP, SEXP);
+extern SEXP C_network_analyze(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_network_roles(SEXP, SEXP, SEXP, SEXP, SEXP);
+extern SEXP C_cross_assoc(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_halla_linkage(SEXP, SEXP, SEXP);
 extern SEXP C_halla_pairwise(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_halla_blocks(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -379,7 +383,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_batch_combat_seq", (DL_FUNC) &C_batch_combat_seq, 14},
   {"C_rq_simplex", (DL_FUNC) &C_rq_simplex, 5},
   {"C_combat_seq_glm", (DL_FUNC) &C_combat_seq_glm, 4},
-  {"C_batch_conqur", (DL_FUNC) &C_batch_conqur, 16},
+  {"C_batch_conqur", (DL_FUNC) &C_batch_conqur, 11},
   {"C_cqr_composite", (DL_FUNC) &C_cqr_composite, 4},
   {"C_batch_mmuphin", (DL_FUNC) &C_batch_mmuphin, 11},
   {"C_percentile_norm", (DL_FUNC) &C_percentile_norm, 9},
@@ -452,7 +456,11 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_lda_loo",   (DL_FUNC) &C_lda_loo,   5},
   {"C_log_ratio", (DL_FUNC) &C_log_ratio, 5},
   {"C_log_ratio_coords", (DL_FUNC) &C_log_ratio_coords, 6},
-  {"C_cross_assoc", (DL_FUNC) &C_cross_assoc, 7},
+  {"C_rmt_spacings", (DL_FUNC) &C_rmt_spacings, 2},
+  {"C_rmt_chisq", (DL_FUNC) &C_rmt_chisq, 2},
+  {"C_network_analyze", (DL_FUNC) &C_network_analyze, 11},
+  {"C_network_roles", (DL_FUNC) &C_network_roles, 5},
+  {"C_cross_assoc", (DL_FUNC) &C_cross_assoc, 11},
   {"C_halla_linkage",  (DL_FUNC) &C_halla_linkage,  3},
   {"C_halla_pairwise", (DL_FUNC) &C_halla_pairwise, 4},
   {"C_halla_blocks",   (DL_FUNC) &C_halla_blocks,  13},

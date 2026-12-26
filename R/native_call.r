@@ -71,6 +71,8 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE) {
     if ('counts' %in% names(args)) {
       given <- args$counts
       args['counts'] <- list(native_counts(given, 'tree' %in% takes, args[['tree']]))
+      # (Of a data frame that is no table, these say which column.)
+      if (is.data.frame(given) && native_assoc(fn, args[['method']]) %in% c('assoc_spearman', 'assoc_pearson')) args['counts'] <- list(native_table(given))
       # What only these read of an object: its taxonomy, and that it is a data frame.
       if (fn %in% c('count_rollup', 'lefse') && !is.null(args$counts) && inherits(given, OBJECTS))
         attr(args$counts, '.taxonomy') <- native_taxonomy(given)
@@ -90,6 +92,11 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE) {
   if (!is.null(dm) && (is.data.frame(dm) || !is.list(dm) && !(is.atomic(dm) && is.null(dim(dm))))) args['dm'] <- list(native_dm(args$dm))
   if (fn == 'coinertia') for (nm in intersect(c('x', 'y'), names(args)))
     if (!is.atomic(args[[nm]]) && !is.data.frame(args[[nm]])) args[nm] <- list(native_counts(args[[nm]]) %||% args[[nm]])
+  # (Of these a vector is one variable, and a data frame has columns that they check.)
+  tables <- list(cross_assoc = c('x', 'y'), halla = c('x', 'y'), secom_pearson = 'bias_counts', secom_spearman = 'bias_counts', secom_dcor = 'bias_counts',
+                 first_differences = if (!is.atomic(args[['x']]) || !is.null(dim(args[['x']]))) 'x')[[fn]]
+  for (nm in intersect(tables, names(args))) if (nm != 'y' || inherits(args$y, c('rbiom', 'phyloseq', 'SummarizedExperiment', 'Matrix', 'simple_triplet_matrix')))
+    args[nm] <- list(native_table(args[[nm]]))
   if (!is.null(left)) {
     if (is.null(args[[left$arg]])) args[[left$arg]] <- list()
     for (nm in names(left$said)) attr(args[[left$arg]], nm) <- left$said[[nm]]
@@ -155,6 +162,21 @@ native_counts <- function (counts, treed = FALSE, tree = NULL) {
 
   attr(out, 'tree') <- get0('tree', envir = env, inherits = FALSE)
   native_record(out, counts)
+}
+
+
+# The same of an argument whose errors the core has: a data frame with a column of
+# no numbers, and what is no table, as they are.
+native_table <- function (x) {
+  if (is.data.frame(x) && !all(vapply(x, function (v) is.numeric(v) || is.logical(v), NA))) return (x)
+  native_counts(x) %||% x
+}
+
+
+# The method that feature_assoc() runs, for `fn` that is it.
+native_assoc <- function (fn, method) {
+  if (fn != 'feature_assoc') return (fn)
+  tryCatch(match_feature_assoc(method)$id, error = function (e) '')
 }
 
 

@@ -471,25 +471,17 @@ static int informs (const mi_node *x, const int *rows, const char *use, int n) {
   return (mi_node_inherits(x, "factor") || x->type == MI_T_STRING) && g.n_levels > m / 2.0 ? DC_NAMES : DC_KEEP;
 }
 
-mi_node *dt_default_columns (mi_frame_t *f, const mi_node *cols, mi_node **left_out) {
+mi_node *dt_columns_informing (mi_frame_t *f, const char *const *names, const mi_node *const *x, int p, const int *rows, int n, mi_node **left_out) {
 
   static const char *const WHY[] = { "no values", "one value", "fewer than 2 samples per category" };
-  mi_samples_t     s;
-  mi_data_t        data;
-  mi_formula_err_t err;
-  int             *rows, p = (int) cols->n;
   *left_out = NULL;
-  const char      *in = mi_frame_value(f, "dm") ? "dm" : "counts";
-  if (!p || !mi_samples_read(f, mi_frame_value(f, in), in, 0, &s) || mi_data_read(mi_frame_value(f, "data"), &data, &err) ||
-      mi_match_rows(s.labels, s.n, data.rows, data.n, "`dm`", "`data`", "row", &rows, &err)) return (mi_node *) cols;
 
   // First each column on its own; then among the samples that have every
   // column kept.
-  int   n = s.n, *why = (int *) mi_alloc((size_t) p + 1, sizeof(int)), some, again = 1;
+  int  *why = (int *) mi_alloc((size_t) p + 1, sizeof(int)), some, again = 1;
   char *use = (char *) mi_alloc((size_t) n + 1, 1);
-  const mi_node **x = (const mi_node **) mi_alloc((size_t) p + 1, sizeof(mi_node *));
   memset(use, 1, (size_t) n);
-  for (int j = 0; j < p; j++) { x[j] = mi_data_column(data.node, cols->v.s[j]); why[j] = informs(x[j], rows, use, n); }
+  for (int j = 0; j < p; j++) why[j] = informs(x[j], rows, use, n);
   while (again) {
     some = again = 0;
     for (int i = 0; i < n; i++) {
@@ -505,13 +497,13 @@ mi_node *dt_default_columns (mi_frame_t *f, const mi_node *cols, mi_node **left_
   const char **reason = (const char **) mi_alloc((size_t) p + 1, sizeof(char *));
   int seen = 0;
   for (int j = 0; j < p; j++) {
-    if (why[j] == DC_KEEP) { mi_names_add(&keep, cols->v.s[j]); continue; }
+    if (why[j] == DC_KEEP) { mi_names_add(&keep, names[j]); continue; }
     reason[lost.n] = WHY[why[j]];
-    mi_names_add(&lost, cols->v.s[j]);
-    mi_names_add(&gone[why[j] == DC_NAMES], cols->v.s[j]);
+    mi_names_add(&lost, names[j]);
+    mi_names_add(&gone[why[j] == DC_NAMES], names[j]);
     seen |= 1 << why[j];
   }
-  if (!lost.n) return (mi_node *) cols;
+  if (!lost.n) return NULL;
 
   const char *line = "Left out ", *rhs = "~";
   for (int g = 0; g < 2; g++) {
@@ -532,6 +524,21 @@ mi_node *dt_default_columns (mi_frame_t *f, const mi_node *cols, mi_node **left_
   *left_out = mi_strings(reason, lost.n);
   mi_set(*left_out, "names", mi_strings(lost.s, lost.n));
   return value;
+}
+
+mi_node *dt_default_columns (mi_frame_t *f, const mi_node *cols, mi_node **left_out) {
+  mi_samples_t     s;
+  mi_data_t        data;
+  mi_formula_err_t err;
+  int             *rows, p = (int) cols->n;
+  const char      *in = mi_frame_value(f, "dm") ? "dm" : "counts";
+  *left_out = NULL;
+  if (!p || !mi_samples_read(f, mi_frame_value(f, in), in, 0, &s) || mi_data_read(mi_frame_value(f, "data"), &data, &err) ||
+      mi_match_rows(s.labels, s.n, data.rows, data.n, "`dm`", "`data`", "row", &rows, &err)) return (mi_node *) cols;
+  const mi_node **x = (const mi_node **) mi_alloc((size_t) p + 1, sizeof(mi_node *));
+  for (int j = 0; j < p; j++) x[j] = mi_data_column(data.node, cols->v.s[j]);
+  mi_node *kept = dt_columns_informing(f, cols->v.s, x, p, rows, s.n, left_out);
+  return kept ? kept : (mi_node *) cols;
 }
 
 

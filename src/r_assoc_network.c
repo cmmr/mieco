@@ -128,3 +128,59 @@ SEXP C_network_eigen(SEXP sexp_n, SEXP sexp_from, SEXP sexp_to, SEXP sexp_w, SEX
   UNPROTECT(2);
   return res;
 }
+
+
+//======================================================
+// network_analyze() of core/network_analyze.c: list(nodes,
+// global), the columns of the nodes by name, `role` as
+// codes; and network_roles(), for the tests.
+//======================================================
+SEXP C_network_analyze (SEXP sexp_n, SEXP sexp_from, SEXP sexp_to, SEXP sexp_d, SEXP sexp_greedy, SEXP sexp_hubs, SEXP sexp_quantile,
+                        SEXP sexp_weighted, SEXP sexp_cutoffs, SEXP sexp_positive, SEXP sexp_cpus) {
+
+  int           n = asInteger(sexp_n);
+  nw_analysis_t a;
+  memset(&a, 0, sizeof(a));
+  a.greedy            = asLogical(sexp_greedy);
+  a.weighted_degree   = asLogical(sexp_weighted);
+  a.cpus              = asInteger(sexp_cpus);
+  a.hub_quantile      = asReal(sexp_quantile);
+  a.positive_fraction = asReal(sexp_positive);
+  for (int k = 0; k < 2; k++) a.cutoffs[k] = REAL(sexp_cutoffs)[k];
+  for (int k = 0; k < LENGTH(sexp_hubs); k++) a.hubs[INTEGER(sexp_hubs)[k] - 1] = 1;
+
+  const char *names[]  = { "degree", "betweenness", "closeness", "eigenvector", "cluster", "within_module", "participation", "role", "hub", "in_lcc", "global", "" };
+  const int   number[] = { 0, 1, 2, 3, 5, 6 };
+  SEXP res = PROTECT(mkNamed(VECSXP, names));
+  for (int k = 0; k < NW_NUMBERS; k++) {
+    SEXP x = allocVector(REALSXP, n);
+    SET_VECTOR_ELT(res, number[k], x);
+    a.number[k] = REAL(x);
+  }
+  SET_VECTOR_ELT(res, 4, allocVector(INTSXP, n)); a.cluster = INTEGER(VECTOR_ELT(res, 4));
+  SET_VECTOR_ELT(res, 7, allocVector(INTSXP, n)); a.role    = INTEGER(VECTOR_ELT(res, 7));
+  SET_VECTOR_ELT(res, 8, allocVector(LGLSXP, n)); a.hub     = LOGICAL(VECTOR_ELT(res, 8));
+  SET_VECTOR_ELT(res, 9, allocVector(LGLSXP, n)); a.in_lcc  = LOGICAL(VECTOR_ELT(res, 9));
+
+  network_analyze(n, LENGTH(sexp_from), INTEGER(sexp_from), INTEGER(sexp_to), REAL(sexp_d), &a);
+
+  SEXP global = PROTECT(allocVector(REALSXP, NW_GLOBAL)), ids = PROTECT(allocVector(STRSXP, NW_GLOBAL));
+  for (int k = 0; k < NW_GLOBAL; k++) { REAL(global)[k] = a.global[k]; SET_STRING_ELT(ids, k, mkChar(NW_GLOBAL_NAMES[k])); }
+  setAttrib(global, R_NamesSymbol, ids);
+  SET_VECTOR_ELT(res, 10, global);
+  UNPROTECT(3);
+  return res;
+}
+
+SEXP C_network_roles (SEXP sexp_from, SEXP sexp_to, SEXP sexp_w, SEXP sexp_cluster, SEXP sexp_cutoffs) {
+  int         n = LENGTH(sexp_cluster);
+  const char *names[] = { "within_module", "participation", "role", "" };
+  SEXP res = PROTECT(mkNamed(VECSXP, names));
+  SET_VECTOR_ELT(res, 0, allocVector(REALSXP, n));
+  SET_VECTOR_ELT(res, 1, allocVector(REALSXP, n));
+  SET_VECTOR_ELT(res, 2, allocVector(INTSXP,  n));
+  network_roles(n, LENGTH(sexp_from), INTEGER(sexp_from), INTEGER(sexp_to), REAL(sexp_w), INTEGER(sexp_cluster), REAL(sexp_cutoffs),
+                REAL(VECTOR_ELT(res, 0)), REAL(VECTOR_ELT(res, 1)), INTEGER(VECTOR_ELT(res, 2)));
+  UNPROTECT(1);
+  return res;
+}

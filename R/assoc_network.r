@@ -308,7 +308,7 @@ assoc_network <- function (
   sign     <- network_choice(sign, c('signed', 'unsigned', 'positive'), 'sign')
   clusters <- network_choice(clusters, c('greedy', 'none'), 'clusters')
 
-  cents <- c('degree', 'betweenness', 'closeness', 'eigenvector')
+  cents <- NETWORK_CENTRALITIES
   if (!is.character(hubs) || length(hubs) < 1L || anyNA(hubs) || !all(hubs %in% cents))
     stop_input(
       '`hubs` must name one or more of ',
@@ -363,7 +363,7 @@ assoc_network <- function (
 
   # The share of positive associations among those that pass, counted
   # before `positive` drops the negative ones (as NetCoMi's "signedPos").
-  pos_frac <- if (nrow(sel)) mean(sel$association > 0) else NA_real_
+  pos_frac <- if (nrow(sel)) sum(sel$association > 0) / nrow(sel) else NA_real_
   if (sign == 'positive') sel <- sel[sel$association > 0, , drop = FALSE]
   sel <- sel[order(sel$pos_from, sel$pos_to), , drop = FALSE]
 
@@ -401,7 +401,7 @@ assoc_network <- function (
   labels[a$position] <- a$labels
 
   res <- network_analyze(
-    n = a$n, from = sel$pos_from, to = sel$pos_to, r = r, d = d,
+    n = a$n, from = sel$pos_from, to = sel$pos_to, d = d,
     clusters = clusters, hubs = hubs, hub_quantile = hub_quantile,
     weighted_degree = weighted_degree, cpus = cpus, positive_fraction = pos_frac,
     role_cutoffs = role_cutoffs )
@@ -458,203 +458,26 @@ network_input <- function (x) {
 
 
 
-# The graph analysis of assoc_network(): n nodes, edges from[e] -- to[e]
-# (1-based input positions) with associations r and lengths d. Returns
-# list(nodes = data frame without `feature`, global = named vector).
-network_analyze <- function (
-    n, from, to, r, d, clusters, hubs, hub_quantile, weighted_degree, cpus,
-    positive_fraction, role_cutoffs = c(2.5, 0.62) ) {
-
-  m  <- length(from)
-  s  <- 1 - d
-  f0 <- as.integer(from - 1L)
-  t0 <- as.integer(to - 1L)
-
-  # Connected components (ids: each component's first node), and the
-  # largest, LCC (ties: the one with the first node).
-  comp     <- network_components(n, from, to)
-  size     <- tabulate(comp, nbins = n)[comp]
-  lcc_size <- max(size)
-  in_lcc   <- comp == comp[which(size == lcc_size)[1L]]
-  ein      <- in_lcc[from]
-  k        <- lcc_size
-
-  # Average dissimilarity: the mean over all pairs, with 1 for the pairs
-  # that aren't edges (NetCoMi's avDiss, avDissIgnoreInf = FALSE); of the
-  # whole network, and of the LCC.
-  pairs  <- n * (n - 1) / 2
-  av_all <- if (n > 1L) (sum(d) + (pairs - m)) / pairs else NA_real_
-  kp     <- k * (k - 1) / 2
-  av_lcc <- if (k > 1L) (sum(d[ein]) + (kp - sum(ein))) / kp else NA_real_
-
-  deg <- bet <- clo <- eig <- numeric(n)
-  apl <- 1   # NetCoMi's value for a network without edges
-
-  if (m > 0L) {
-
-    # Shortest paths on edge lengths d, from every node. An edge of length
-    # 0 (r = 1) is left out, as in NetCoMi, whose igraph graph of
-    # dissimilarities reads a 0 as "no edge".
-    pe  <- d > 0
-    p   <- .Call(C_network_paths, n, f0[pe], t0[pe], as.double(d[pe]), cpus)
-
-    # Average path length: the mean shortest path between connected nodes,
-    # in units of the average dissimilarity.
-    if (sum(p[[4]]) > 0) apl <- (sum(p[[3]]) / sum(p[[4]])) / av_all
-
-    # Centralities, on the LCC. Degree is normalised by the number of other
-    # nodes in the whole network (as igraph's degree(normalized = TRUE) of
-    # the whole network); weighted degree, the sum of the edge weights, is
-    # not normalised (as igraph's strength()). Betweenness and closeness
-    # are normalised by the LCC's size.
-    lcc <- which(in_lcc)
-    deg[lcc] <- if (weighted_degree)
-      vapply(split(c(s, s), factor(c(from, to), levels = seq_len(n))), sum, numeric(1))[lcc]
-    else
-      tabulate(c(from, to), nbins = n)[lcc] / (n - 1)
-
-    bet[lcc] <- if (k > 2L) p[[1]][lcc] * 2 / ((k - 1) * (k - 2)) else 0
-
-    # Closeness from shortest paths normalised by the LCC's average
-    # dissimilarity (NetCoMi's sPathNorm = TRUE).
-    clo[lcc] <- av_lcc * p[[2]][lcc] / (k - 1)
-
-    idx <- match(seq_len(n), lcc)
-    eig[lcc] <- as.vector(.Call(
-      C_network_eigen, k, idx[from[ein]] - 1L, idx[to[ein]] - 1L, as.double(s[ein]), 1L ))
-  }
-
-  # Hubs: above the quantile of every named centrality, over all nodes
-  # (those outside the LCC count, with 0).
-  cent <- list(degree = deg, betweenness = bet, closeness = clo, eigenvector = eig)
-  hub  <- rep(m > 0L, n)
-  for (h in hubs) {
-    v   <- cent[[h]]
-    hub <- hub & above_quantile(v, hub_quantile)
-  }
-
-  # Clusters: numbered in order of their first feature; 0 for features
-  # alone in their cluster, including those without edges (as NetCoMi).
-  has_edge <- tabulate(c(from, to), nbins = n) > 0L
-  cluster  <- integer(n)
-  if (clusters == 'greedy' && m > 0L) {
-    mem  <- .Call(C_network_greedy, n, f0, t0, as.double(s))[[1]]
-    many <- tabulate(mem + 1L, nbins = n)[mem + 1L] > 1L
-    cluster[many] <- match(mem[many], unique(mem[many]))
-  }
-
-  # Modularity of the clusters, unweighted, with cluster 0 as one group
-  # (as NetCoMi reports it).
-  modularity <- if (m == 0L || clusters == 'none') 0 else {
-    dg0 <- tabulate(c(from, to), nbins = n)
-    cl  <- cluster
-    tot <- vapply(split(dg0, cl), sum, numeric(1))
-    sum(cl[from] == cl[to]) / m - sum((tot / (2 * m))^2)
-  }
-
-  # Barrat's weighted clustering coefficient, averaged over the nodes
-  # with at least two neighbours (0 when there are none, as NetCoMi).
-  cc <- if (m == 0L) 0 else {
-    loc <- .Call(C_network_barrat, n, f0, t0, as.double(s))
-    if (all(is.nan(loc))) 0 else mean(loc[!is.nan(loc)])
-  }
-
-  # Zi-Pi roles, from the clusters (none with clusters = 'none').
-  roles <- if (clusters == 'none') {
-    list(
-      within_module = rep(NA_real_, n),
-      participation = rep(NA_real_, n),
-      role          = factor(rep(NA_character_, n), levels = NETWORK_ROLES) )
-  }
-  else network_roles(n, from, to, if (weighted_degree) s else rep(1, m), cluster, role_cutoffs)
-
-  # Natural connectivity of the weighted adjacency matrix with 1 on its
-  # diagonal (NetCoMi's), normalised.
-  nat <- .Call(C_network_natconn, n, f0, t0, as.double(s), FALSE)[[2]]
-
-  global <- c(
-    n_nodes                = n,
-    n_edges                = m,
-    density                = if (n > 1L) m / pairs else NA_real_,
-    positive_fraction      = positive_fraction,
-    n_components           = sum(comp == seq_len(n)),
-    lcc_size               = lcc_size,
-    average_dissimilarity  = av_all,
-    average_path_length    = apl,
-    clustering_coefficient = cc,
-    modularity             = modularity,
-    natural_connectivity   = nat )
-
-  list(
-    nodes = data.frame(
-      degree        = deg,
-      betweenness   = bet,
-      closeness     = clo,
-      eigenvector   = eig,
-      cluster       = cluster,
-      within_module = roles$within_module,
-      participation = roles$participation,
-      role          = roles$role,
-      hub           = hub,
-      in_lcc        = in_lcc ),
-    global = global )
-}
-
-
+# The centralities that `hubs` can name.
+NETWORK_CENTRALITIES <- c('degree', 'betweenness', 'closeness', 'eigenvector')
 
 # The four node roles of Olesen et al. (2007), as factor levels.
 NETWORK_ROLES <- c('peripheral', 'connector', 'module_hub', 'network_hub')
 
 
-# Zi-Pi (Guimera & Amaral 2005): each node's within-module degree z-score
-# Zi and participation coefficient Pi, and its role (Olesen et al. 2007).
-# Modules are the clusters, with each cluster-0 node a module of its own.
-# Links count `w` (1, or the edge weight s). Zi uses the module's SD with
-# divisor m - 1, and is 0 when that SD is 0 (or within rounding of 0) or
-# the module has one node; Pi is 0, and the role NA, for a node without
-# links.
-network_roles <- function (n, from, to, w, cluster, cutoffs) {
+# The graph analysis of assoc_network(): n nodes, edges from[e] -- to[e]
+# (1-based input positions) of lengths d (src/core/network_analyze.c). Returns
+# list(nodes = data frame without `feature`, global = named vector).
+network_analyze <- function (
+    n, from, to, d, clusters, hubs, hub_quantile, weighted_degree, cpus,
+    positive_fraction, role_cutoffs = c(2.5, 0.62) ) {
 
-  module <- ifelse(cluster > 0L, cluster, max(cluster, 0L) + seq_len(n))
-  module <- match(module, unique(module))
-  k_mod  <- max(module)
-
-  # k_i, kappa_i (the links within i's module) and Pi, from kappa_is (i's
-  # links to module s), each summed in edge order.
-  k <- kappa <- p <- numeric(n)
-  if (length(from)) {
-    node  <- c(from, to)
-    ww    <- c(w, w)
-    key   <- (node - 1) * k_mod + module[c(to, from)]
-    ksum  <- rowsum(ww, key, reorder = TRUE)
-    code  <- as.numeric(rownames(ksum)) - 1
-    kn    <- code %/% k_mod + 1
-    ks    <- as.vector(ksum)
-    own   <- code %% k_mod + 1 == module[kn]
-    kt    <- rowsum(ww, node, reorder = TRUE)
-    k[as.integer(rownames(kt))] <- kt
-    kappa[kn[own]] <- ks[own]
-    sq <- rowsum((ks / k[kn])^2, kn, reorder = TRUE)
-    p[as.integer(rownames(sq))] <- 1 - sq
-  }
-
-  # Zi = (kappa_i - mean) / sd over the module's nodes.
-  mu <- as.vector(tapply(kappa, module, mean))
-  sg <- as.vector(tapply(kappa, module, function (v) if (length(v) < 2L) 0 else core_sd(v)))
-  mx <- as.vector(tapply(kappa, module, function (v) max(abs(v))))
-  sg[sg <= 1e-12 * mx] <- 0
-  z  <- ifelse(sg[module] > 0, (kappa - mu[module]) / sg[module], 0)
-
-  role <- ifelse(
-    z > cutoffs[[1]],
-    ifelse(p > cutoffs[[2]], 'network_hub', 'module_hub'),
-    ifelse(p > cutoffs[[2]], 'connector', 'peripheral') )
-  role[k == 0] <- NA_character_
-
-  list(
-    within_module = z,
-    participation = p,
-    role          = factor(role, levels = NETWORK_ROLES) )
+  res <- .Call(
+    C_network_analyze, n, as.integer(from - 1L), as.integer(to - 1L), as.double(d), clusters == 'greedy',
+    match(hubs, NETWORK_CENTRALITIES), as.double(hub_quantile), weighted_degree, as.double(role_cutoffs),
+    as.double(positive_fraction), cpus )
+  res$role <- factor(NETWORK_ROLES[replace(res$role, res$role == 0L, NA)], levels = NETWORK_ROLES)
+  list(nodes = data.frame(res[names(res) != 'global']), global = res$global)
 }
 
 
@@ -665,27 +488,6 @@ network_roles <- function (n, from, to, w, cluster, cutoffs) {
 above_quantile <- function (v, q) {
   lim <- core_quantile(v, q)
   v - lim > 1e-12 * max(abs(v), 1e-300)
-}
-
-
-
-# Each node's component, as the smallest node in it (union-find).
-network_components <- function (n, from, to) {
-  parent <- seq_len(n)
-  find <- function (v) {
-    while (parent[v] != v) v <- parent[v]
-    v
-  }
-  for (e in seq_along(from)) {
-    a <- find(from[e])
-    b <- find(to[e])
-    if (a < b) parent[b] <- a
-    else if (b < a) parent[a] <- b
-    # Shorten the paths walked, so later finds are quick.
-    parent[from[e]] <- parent[to[e]] <- min(a, b)
-  }
-  for (v in seq_len(n)) parent[v] <- parent[parent[v]]
-  parent
 }
 
 

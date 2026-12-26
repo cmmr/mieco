@@ -1,3 +1,12 @@
+# Whether the edges `e` join all of n nodes.
+connected <- function (e, n) {
+  met <- 1
+  repeat {
+    new <- unique(c(met, e[e[, 1] %in% met, 2], e[e[, 2] %in% met, 1]))
+    if (length(new) == length(met)) return (length(met) == n)
+    met <- new
+  }
+}
 # (Build tier. The validation tier's tests/full/validation/test-assoc_network_random.r has the rest.)
 
 #test_that("assoc_network_random", {
@@ -69,7 +78,7 @@
   for (b in 2:21) {
     eb <- attr(x, 'edges')[[b]]
     expect_identical(degrees(eb, n), d)
-    expect_identical(length(unique(network_components(n, eb[, 1], eb[, 2]))), 1L)
+    expect_true(connected(eb, n))
   }
 
   # Each random network's properties are those of its edges, as the

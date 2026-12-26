@@ -253,13 +253,13 @@ assoc_cohesion <- function (
   #--------------------------------------------------------
   # Connectedness (column i: focal feature i), and cohesion.
   #--------------------------------------------------------
-  side_mean <- function (v) if (length(v)) mean(v) else 0
+  side_mean <- function (v) if (length(v)) core_mean(v) else 0
   pos <- apply(cc, 2L, function (v) side_mean(v[v > 0]))
   neg <- apply(cc, 2L, function (v) side_mean(v[v < 0]))
 
   coh_pos <- coh_neg <- rep(NA_real_, ns)
-  coh_pos[used] <- as.vector(ru %*% pos)
-  coh_neg[used] <- as.vector(ru %*% neg)
+  coh_pos[used] <- as.vector(la_matmul(ru, pos))
+  coh_neg[used] <- as.vector(la_matmul(ru, neg))
 
   res <- data.frame(sample = smps, positive = coh_pos, negative = coh_neg, stringsAsFactors = FALSE)
   res <- new_mieco(res, 'cohesion', base = 'data.frame')

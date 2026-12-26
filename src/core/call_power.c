@@ -47,18 +47,19 @@ int mi_is_method (const char *reg, const char *needle) {
 
 // match_alpha_test() and match_dist_test(): the test of `reg` that `x` names.
 // `other`: what a name is that is none here, but of another wrapper, or NULL.
-const char *mi_match_test (const mi_node *x, const char *reg, const char *(*other)(const char *needle)) {
+// mi_match_row(): of any wrapper (`other` may be NULL), whose argument is `arg`.
+const char *mi_match_row (const mi_node *x, const char *arg, const char *reg, const char *(*other)(const char *needle)) {
 
-  if (x->type != MI_T_STRING) mi_input_error("test", NULL, "`test` must be a character vector");
-  if (x->n != 1)              mi_input_error("test", NULL, "`test` must be length 1");
+  if (x->type != MI_T_STRING) mi_input_error(arg, NULL, "`%s` must be a character vector", arg);
+  if (x->n != 1)              mi_input_error(arg, NULL, "`%s` must be length 1", arg);
   const char *test = x->v.s[0], *what;
-  if (!test)                  mi_input_error("test", NULL, "`test` must not be NA");
+  if (!test)                  mi_input_error(arg, NULL, "`%s` must not be NA", arg);
   int n = 0, first = 0;       // (A registry's rows are together.)
   while (strcmp(MI_METHODS[first].div, reg) != 0) first++;
   for (; MI_METHODS[first + n].id && strcmp(MI_METHODS[first + n].div, reg) == 0; n++) if (strcmp(MI_METHODS[first + n].id, test) == 0) return MI_METHODS[first + n].id;
   const char *needle = mi_letters(test, strlen(test));
-  if (!*needle) mi_input_error("test", NULL, "`test` must contain alphabetic characters");
-  if (!mi_is_method(reg, needle) && (what = other(needle)) != NULL) mi_input_error("test", NULL, "`test = \"%s\"` is %s", test, what);
+  if (!*needle) mi_input_error(arg, NULL, "`%s` must contain alphabetic characters", arg);
+  if (other && !mi_is_method(reg, needle) && (what = other(needle)) != NULL) mi_input_error(arg, NULL, "`%s = \"%s\"` is %s", arg, test, what);
 
   const char **ids  = (const char **) mi_alloc((size_t) n + 1, sizeof(char *)), *list = "";
   int          hits = mi_match_name(MI_METHODS + first, n, needle, reg, ids);
@@ -67,9 +68,11 @@ const char *mi_match_test (const mi_node *x, const char *reg, const char *(*othe
   if (!hits) for (int k = 0; k < n; k++) ids[k] = MI_METHODS[first + k].id;
   qsort(ids, (size_t) m, sizeof(char *), cmp_text);
   for (int k = 0; k < m; k++) list = mi_text("%s%s%s", list, k ? ", " : "", ids[k]);
-  if (hits) mi_input_error("test", NULL, "`test = \"%s\"` matches multiple options: %s", test, list);
-  mi_input_error("test", NULL, "`test = \"%s\"` does not match any option: %s", test, list);
+  if (hits) mi_input_error(arg, NULL, "`%s = \"%s\"` matches multiple options: %s", arg, test, list);
+  mi_input_error(arg, NULL, "`%s = \"%s\"` does not match any option: %s", arg, test, list);
 }
+
+const char *mi_match_test (const mi_node *x, const char *reg, const char *(*other)(const char *needle)) { return mi_match_row(x, "test", reg, other); }
 
 static const char *no_alpha_test (const char *needle) {
   return mi_is_method("DIST_TESTS", needle) ? "a test of a distance matrix, not of alpha diversity values: use dist_test()."

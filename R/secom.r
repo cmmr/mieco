@@ -467,7 +467,7 @@ secom_fit <- function (env, id, details = FALSE, splits = NULL) {
     grid <- seq(0, top, length.out = n_thresholds)
     cv   <- .Call(
       C_secom_cv, prep$w, kind, as.double(grid), splits, n_splits, n1, seed, cpus )
-    cv_error  <- colMeans(cv$loss)
+    cv_error  <- core_col_means(cv$loss)
     threshold <- grid[[which.min(cv_error)]]
   }
 
