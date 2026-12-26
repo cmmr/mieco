@@ -506,7 +506,7 @@ rf_run <- function (env, numpy_random_state = NULL, sparse = NULL, details = FAL
   # The folds.
   if (!is.null(fv)) {
     if (anyNA(fv)) stop_input('`folds` must not contain NAs.', arg = 'folds', class = 'mieco_na_error')  # nocov: na_rule() has left out samples with NA in `folds`
-    ff <- if (is.factor(fv)) fv else factor(fv, levels = sort(unique(fv), method = 'radix'))
+    ff <- if (is.factor(fv)) fv else sorted_factor(fv)
     if (any(tabulate(as.integer(ff), nlevels(ff)) == 0))
       stop_input('Every fold in `folds` must have samples.', arg = 'folds')
     fold <- as.integer(ff)

@@ -8,6 +8,7 @@
 set.seed(20270102)
 pick  <- function (x, n = 1L, ...) x[sample.int(length(x), n, ...)]
 maybe <- function (p) runif(1) < p
+sparse <- function (x) Matrix::sparseMatrix(row(x)[x != 0], col(x)[x != 0], x = x[x != 0] + 0, dims = dim(x), dimnames = dimnames(x))
 
 random_call <- function (fn) {
   n <- pick(c(4:40, 15:40)); p <- pick(c(2:4, 5:25)); k <- if (fn == 'random_forest') pick(2:4) else 2L
@@ -49,7 +50,7 @@ random_call <- function (fn) {
     if (fn == 'random_forest' && maybe(0.6)) { args$split <- 'half'; args$folds <- NULL }
   }
   if (maybe(0.15)) { args$counts <- t(args$counts); args$margin <- 2L }
-  else if (maybe(0.2) && requireNamespace('Matrix', quietly = TRUE)) args$counts <- methods::as(methods::as(methods::as(args$counts + 0, 'dMatrix'), 'generalMatrix'), 'CsparseMatrix')
+  else if (maybe(0.2) && requireNamespace('Matrix', quietly = TRUE)) args$counts <- sparse(args$counts)
   args
 }
 

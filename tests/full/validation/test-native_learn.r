@@ -8,6 +8,7 @@
 set.seed(20261231)
 pick  <- function (x, n = 1L, ...) x[sample.int(length(x), n, ...)]
 maybe <- function (p) runif(1) < p
+sparse <- function (x) Matrix::sparseMatrix(row(x)[x != 0], col(x)[x != 0], x = x[x != 0] + 0, dims = dim(x), dimnames = dimnames(x))
 
 # A table of n samples and p features, in one of several forms, and its samples' groups.
 random_table <- function (n, p, g) {
@@ -89,7 +90,7 @@ random_call <- function (fn) {
     if ('split' %in% names(formals(fn)) && maybe(0.5)) args$split <- 'h'
   }
   if (maybe(0.15)) { args$counts <- t(args$counts); args$margin <- 2L }
-  else if (maybe(0.1) && requireNamespace('Matrix', quietly = TRUE)) args$counts <- methods::as(methods::as(methods::as(args$counts + 0, 'dMatrix'), 'generalMatrix'), 'CsparseMatrix')
+  else if (maybe(0.1) && requireNamespace('Matrix', quietly = TRUE)) args$counts <- sparse(args$counts)
   args
 }
 

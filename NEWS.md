@@ -4676,7 +4676,7 @@
   it started at 1. `dmm()`, `enterotype()` and `valencia()` refuse samples of one name in
   mieco's words. Whole-number arguments of these functions, of `splsda()` and of its kin
   that are beyond R's integers are taken as the largest one, or refused, where they
-  became missing values. `max_samples` of `random_forest()` can't be more than 2^31 - 1.
+  became missing values. Dates as `folds` work in R 3.6 too. `max_samples` of `random_forest()` can't be more than 2^31 - 1.
   The sums, means and small matrix products of `lda()`, `plsda()`, `oplsda()`,
   `splsda()`, `diablo()`, `dmm()`, `enterotype()`, `valencia()`, `sourcetracker()`,
   `random_forest()`, `elastic_net()`, `coda_lasso()` and `coda_lasso_pairwise()` are the

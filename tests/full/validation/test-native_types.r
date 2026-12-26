@@ -7,6 +7,7 @@
 set.seed(20270101)
 pick  <- function (x, n = 1L, ...) x[sample.int(length(x), n, ...)]
 maybe <- function (p) runif(1) < p
+sparse <- function (x) Matrix::sparseMatrix(row(x)[x != 0], col(x)[x != 0], x = x[x != 0] + 0, dims = dim(x), dimnames = dimnames(x))
 centroids <- mieco::valencia_centroids
 
 random_call <- function (fn) {
@@ -49,7 +50,7 @@ random_call <- function (fn) {
   tab <- if (fn == 'enterotype') 'x' else 'counts'
   if (is.matrix(args[[tab]]) && is.null(args$counts) == (fn == 'enterotype')) {
     if (maybe(0.15)) { args[[tab]] <- t(args[[tab]]); args$margin <- 2L }
-    else if (maybe(0.1) && requireNamespace('Matrix', quietly = TRUE)) args[[tab]] <- methods::as(methods::as(methods::as(args[[tab]] + 0, 'dMatrix'), 'generalMatrix'), 'CsparseMatrix')
+    else if (maybe(0.1) && requireNamespace('Matrix', quietly = TRUE)) args[[tab]] <- sparse(args[[tab]])
   }
   args
 }

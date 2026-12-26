@@ -477,7 +477,7 @@ cl_run <- function (env, pairwise, zero_sum = TRUE) {
 
   # Folds.
   if (!is.null(fv)) {
-    ff <- if (is.factor(fv)) fv else factor(fv, levels = sort(unique(fv), method = 'radix'))
+    ff <- if (is.factor(fv)) fv else sorted_factor(fv)
     if (any(tabulate(as.integer(ff), nlevels(ff)) == 0))
       stop_input('Every fold in `folds` must have samples.', arg = 'folds')
     if (nlevels(ff) < 2) stop_input('`folds` must have at least two folds.', arg = 'folds')
