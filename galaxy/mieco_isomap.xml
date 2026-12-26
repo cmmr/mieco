@@ -138,21 +138,21 @@ mieco isomap
 Isometric Feature Mapping (Isomap)
 ====================================
 
-Ordinates samples from their distances, for plotting beta diversity, by replacing each distance with the length of the shortest path between the two samples through a graph that links each sample to its nearest neighbors, then running principal coordinates analysis on those path lengths. Recovers long ecological gradients that ``pcoa()`` bends into an arch or horseshoe. A parallel C port of scikit-learn's ``\ Isomap`` with ``\ metric = "precomputed"``.
+Ordinates samples from their distances, for plotting beta diversity, by replacing each distance with the length of the shortest path between the two samples through a graph that links each sample to its nearest neighbors, then running principal coordinates analysis on those path lengths. Recovers long ecological gradients that ``pcoa()`` bends into an arch or horseshoe. A parallel C port of scikit-learn's ``Isomap`` with ``metric = "precomputed"``.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per axis, named ``Isomap1``, ``\ Isomap2``, etc., as described in "Ordination result" below. Its attributes are:
+A numeric matrix with one row per sample and one column per axis, named ``Isomap1``, ``Isomap2``, etc., as described in "Ordination result" below. Its attributes are:
 
-- ``method``: ``\ isomap``.
-- ``eig``: The eigenvalue of each axis, on the same scale as ``\ pcoa()``'s: of Gower's centered matrix of the squared geodesic distances.
-- ``prop``: The proportion of the total variance of the geodesic distances that each axis explains, ``\ eig / trace``.
+- ``method``: ``isomap``.
+- ``eig``: The eigenvalue of each axis, on the same scale as ``pcoa()``'s: of Gower's centered matrix of the squared geodesic distances.
+- ``prop``: The proportion of the total variance of the geodesic distances that each axis explains, ``eig / trace``.
 - ``trace``: The total variance: the sum of all eigenvalues, including negative ones.
-- ``n_neighbors``: The number of neighbors used, or ``\ NA`` with ``\ radius``.
-- ``radius``: The radius used, or ``\ NA`` with ``\ n_neighbors``.
-- ``components``: The number of connected components of the neighbor graph, before they were joined (see below). ``\ 1`` if it was connected.
+- ``n_neighbors``: The number of neighbors used, or ``NA`` with ``radius``.
+- ``radius``: The radius used, or ``NA`` with ``n_neighbors``.
+- ``components``: The number of connected components of the neighbor graph, before they were joined (see below). ``1`` if it was connected.
 - ``membership``: Each sample's component, an integer vector named by sample. Components are numbered in order of their first sample.
 
 **Files**

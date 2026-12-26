@@ -195,19 +195,19 @@ Tests each feature for differential abundance as ANCOM does, by testing its log 
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame of kind ``c("fastancom", "da", "features")`` (see mieco_kinds; its plots are described in fastancom_plots) with a row per feature and comparison, in the order of ``\ counts``:
+A data frame of kind ``c("fastancom", "da", "features")`` (see mieco_kinds; its plots are described in fastancom_plots) with a row per feature and comparison, in the order of ``counts``:
 
 - ``feature``: the feature's name, or its index as text.
-- ``covariate``: the comparison. For a numeric term or a factor of two levels, its design column, as ``\ stats::model.matrix()`` names it (``\ groupb``, ``\ age``). For a factor of more levels, first the global test of all its levels (the term's name, ``\ status``), then each level against the reference level (``\ statusb``, ``\ statusc``), then each other pair of levels (``\ statusc - statusb``).
-- ``log2_fc``: the log2 fold change against the reference set (``\ NaN`` for a global test).
-- ``se``: its standard error (``\ NaN`` for a global test).
-- ``statistic``: ``\ log2_fc / se``, a t statistic; for a global test, the F statistic of the feature's coefficients against the reference set's.
-- ``w``: the number of other features whose log ratio with this one differs significantly (integer, ``\ 0`` to D - 1).
-- ``p_value``: the t-test of ``\ log2_fc``, or the global F-test, on n - p degrees of freedom.
-- ``p_adjusted``: adjusted with ``\ p_adjust``, per comparison.
-- ``reject``: ``\ yes`` for the features declared differentially abundant, from W (fastANCOM's ``\ REJECT``; see **Details**), not from ``\ p_adjusted``. For decisions from the p-values instead, use ``\ p_adjusted <= alpha``.
+- ``covariate``: the comparison. For a numeric term or a factor of two levels, its design column, as ``stats::model.matrix()`` names it (``groupb``, ``age``). For a factor of more levels, first the global test of all its levels (the term's name, ``status``), then each level against the reference level (``statusb``, ``statusc``), then each other pair of levels (``statusc - statusb``).
+- ``log2_fc``: the log2 fold change against the reference set (``NaN`` for a global test).
+- ``se``: its standard error (``NaN`` for a global test).
+- ``statistic``: ``log2_fc / se``, a t statistic; for a global test, the F statistic of the feature's coefficients against the reference set's.
+- ``w``: the number of other features whose log ratio with this one differs significantly (integer, ``0`` to D - 1).
+- ``p_value``: the t-test of ``log2_fc``, or the global F-test, on n - p degrees of freedom.
+- ``p_adjusted``: adjusted with ``p_adjust``, per comparison.
+- ``reject``: ``yes`` for the features declared differentially abundant, from W (fastANCOM's ``REJECT``; see **Details**), not from ``p_adjusted``. For decisions from the p-values instead, use ``p_adjusted <= alpha``.
 
-Attributes: ``method`` (``\ fastancom``), ``\ formula``, ``\ term`` (the term of interest), ``\ design`` (the model matrix), ``\ alpha``, ``\ detect_rate``, ``\ ref_rate``, ``\ p_adjust``, ``\ pseudocount`` (the value added; ``\ 0`` for none), ``\ log_base`` (``\ 2``), ``\ dof`` (n - p), ``\ cutoff`` (per comparison, the smallest W that is rejected), ``\ reference`` (per comparison, the features of the reference set), ``\ coef`` (features × design columns: each feature's own log2 coefficients, fastANCOM's marginal ``\ beta``) and ``\ mean`` (each feature's mean log2 abundance). ``\ plot()`` draws the W of the features, a volcano plot, an MA plot, a forest plot or a rank plot (fastancom_plots).
+Attributes: ``method`` (``fastancom``), ``formula``, ``term`` (the term of interest), ``design`` (the model matrix), ``alpha``, ``detect_rate``, ``ref_rate``, ``p_adjust``, ``pseudocount`` (the value added; ``0`` for none), ``log_base`` (``2``), ``dof`` (n - p), ``cutoff`` (per comparison, the smallest W that is rejected), ``reference`` (per comparison, the features of the reference set), ``coef`` (features × design columns: each feature's own log2 coefficients, fastANCOM's marginal ``beta``) and ``mean`` (each feature's mean log2 abundance). ``plot()`` draws the W of the features, a volcano plot, an MA plot, a forest plot or a rank plot (fastancom_plots).
 
 **Files**
 

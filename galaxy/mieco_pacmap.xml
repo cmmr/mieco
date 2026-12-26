@@ -169,18 +169,18 @@ mieco pacmap
 Pairwise Controlled Manifold Approximation (PaCMAP)
 =====================================================
 
-Ordinates samples from their distances, for plotting beta diversity, by placing near neighbours in ``dm`` near each other on the plot while keeping clusters that are far apart in ``\ dm`` apart. A parallel C port of the ``\ PaCMAP`` Python package (Wang et al. 2021) that works from ``\ dm`` directly.
+Ordinates samples from their distances, for plotting beta diversity, by placing near neighbours in ``dm`` near each other on the plot while keeping clusters that are far apart in ``dm`` apart. A parallel C port of the ``PaCMAP`` Python package (Wang et al. 2021) that works from ``dm`` directly.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per dimension, named ``PaCMAP1``, ``\ PaCMAP2``, etc., as described in "Ordination result" below. ``\ method`` is ``\ pacmap``; ``\ eig`` and ``\ prop`` are ``\ NA``, as PaCMAP has no eigenvalues. Then come:
+A numeric matrix with one row per sample and one column per dimension, named ``PaCMAP1``, ``PaCMAP2``, etc., as described in "Ordination result" below. ``method`` is ``pacmap``; ``eig`` and ``prop`` are ``NA``, as PaCMAP has no eigenvalues. Then come:
 
-- ``init``: How the starting coordinates were chosen: ``\ pcoa``, ``\ random``, or ``\ matrix`` (given in ``\ init``); ``\ none`` for fewer than 2 samples, which are placed at 0.
+- ``init``: How the starting coordinates were chosen: ``pcoa``, ``random``, or ``matrix`` (given in ``init``); ``none`` for fewer than 2 samples, which are placed at 0.
 - ``n_iters``: The number of iterations run.
-- ``n_neighbors``, ``\ n_mid_near``, ``\ n_further``: The numbers of neighbour, mid-near and further pairs used per sample.
-- ``mn_ratio``, ``\ fp_ratio``: The ratios given.
+- ``n_neighbors``, ``n_mid_near``, ``n_further``: The numbers of neighbour, mid-near and further pairs used per sample.
+- ``mn_ratio``, ``fp_ratio``: The ratios given.
 
 **Files**
 

@@ -159,21 +159,21 @@ mieco edger_exact
 edgeR exact test
 ==================
 
-edgeR's classic tests with per-feature negative binomial dispersions, estimated by weighted likelihood empirical Bayes (``estimateDisp()``; McCarthy et al. 2012, Chen et al. 2014): ``\ edger_lrt()`` runs ``\ glmFit()`` and ``\ glmLRT()`` (likelihood-ratio tests of negative binomial GLMs, any design); ``\ edger_exact()`` runs the classic ``\ exactTest()`` of two groups (Robinson & Smyth 2008), the test of most microbiome benchmarks. edgeR recommends its quasi-likelihood tests, ``\ edger()``, over both.
+edgeR's classic tests with per-feature negative binomial dispersions, estimated by weighted likelihood empirical Bayes (``estimateDisp()``; McCarthy et al. 2012, Chen et al. 2014): ``edger_lrt()`` runs ``glmFit()`` and ``glmLRT()`` (likelihood-ratio tests of negative binomial GLMs, any design); ``edger_exact()`` runs the classic ``exactTest()`` of two groups (Robinson & Smyth 2008), the test of most microbiome benchmarks. edgeR recommends its quasi-likelihood tests, ``edger()``, over both.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame of kind ``c("edger_lrt", "da", "features")`` or ``\ c("edger_exact", "da", "features")`` (see mieco_kinds; its plots are described in edger_lrt_plots) with a row per feature and tested covariate (``\ edger_lrt()``: each design column but the intercept, or the contrast; ``\ edger_exact()``: the two groups):
+A data frame of kind ``c("edger_lrt", "da", "features")`` or ``c("edger_exact", "da", "features")`` (see mieco_kinds; its plots are described in edger_lrt_plots) with a row per feature and tested covariate (``edger_lrt()``: each design column but the intercept, or the contrast; ``edger_exact()``: the two groups):
 
-- ``feature``, ``\ covariate``: as ``\ edger()``; for ``\ edger_exact()``, such as ``\ group: case vs control``.
-- ``log2_fc``: edgeR's ``\ logFC`` (fitted with a prior count of 0.125).
-- ``log_cpm``: the feature's average log2 counts per million, edgeR's ``\ logCPM``.
-- ``lr`` (``\ edger_lrt()`` only): the likelihood-ratio statistic, on 1 degree of freedom.
-- ``p_value``, ``\ p_adjusted``, ``\ reject`` (``\ p_adjusted <= alpha``).
+- ``feature``, ``covariate``: as ``edger()``; for ``edger_exact()``, such as ``group: case vs control``.
+- ``log2_fc``: edgeR's ``logFC`` (fitted with a prior count of 0.125).
+- ``log_cpm``: the feature's average log2 counts per million, edgeR's ``logCPM``.
+- ``lr`` (``edger_lrt()`` only): the likelihood-ratio statistic, on 1 degree of freedom.
+- ``p_value``, ``p_adjusted``, ``reject`` (``p_adjusted <= alpha``).
 
-Attributes: ``method``, ``\ formula``, ``\ term`` (the term of interest, or ``\ nothing``) and ``\ design`` (``\ edger_lrt()``), ``\ groups`` (``\ edger_exact()``: each sample's group), ``\ contrast``, ``\ norm``, ``\ filtered`` (per feature), ``\ lib_size`` (the effective library sizes), ``\ norm_factors``; the dispersions: ``\ dispersion`` (the common dispersion), and per feature ``\ trended``, ``\ tagwise`` (the dispersions used in the tests) and ``\ mean`` (the average log2 CPM, at the common dispersion); ``\ prior_df`` and ``\ prior_n`` (the empirical Bayes weight: ``\ prior_df`` over the residual degrees of freedom), ``\ span`` (the trend's); for ``\ edger_lrt()``, ``\ lr_test``: the likelihood-ratio test of all the columns of the term of interest at once (as ``\ edger()``'s ``\ f_test``, with columns ``\ feature``, ``\ lr``, ``\ df``, ``\ p_value``, ``\ p_adjusted``, ``\ reject``); ``\ alpha``, ``\ p_adjust`` and ``\ log_base`` (2).
+Attributes: ``method``, ``formula``, ``term`` (the term of interest, or ``nothing``) and ``design`` (``edger_lrt()``), ``groups`` (``edger_exact()``: each sample's group), ``contrast``, ``norm``, ``filtered`` (per feature), ``lib_size`` (the effective library sizes), ``norm_factors``; the dispersions: ``dispersion`` (the common dispersion), and per feature ``trended``, ``tagwise`` (the dispersions used in the tests) and ``mean`` (the average log2 CPM, at the common dispersion); ``prior_df`` and ``prior_n`` (the empirical Bayes weight: ``prior_df`` over the residual degrees of freedom), ``span`` (the trend's); for ``edger_lrt()``, ``lr_test``: the likelihood-ratio test of all the columns of the term of interest at once (as ``edger()``'s ``f_test``, with columns ``feature``, ``lr``, ``df``, ``p_value``, ``p_adjusted``, ``reject``); ``alpha``, ``p_adjust`` and ``log_base`` (2).
 
 **Files**
 

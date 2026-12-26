@@ -184,7 +184,7 @@ mieco forward_select
 Forward Selection of Explanatory Variables
 ============================================
 
-Picks, one at a time, the explanatory variables that best explain a community, by redundancy analysis of a count table (``rda()``) or distance-based redundancy analysis of distances (``\ dbrda()``). At each step the variable that raises the adjusted R² most is added, if a permutation test of it (given the variables already chosen) is significant, and if the adjusted R² stays within that of all the candidates together: the double stopping rule of Blanchet et al. (2008), as in ``\ vegan::ordiR2step()``, with the same results. Usually run before ``\ varpart()``.
+Picks, one at a time, the explanatory variables that best explain a community, by redundancy analysis of a count table (``rda()``) or distance-based redundancy analysis of distances (``dbrda()``). At each step the variable that raises the adjusted R² most is added, if a permutation test of it (given the variables already chosen) is significant, and if the adjusted R² stays within that of all the candidates together: the double stopping rule of Blanchet et al. (2008), as in ``vegan::ordiR2step()``, with the same results. Usually run before ``varpart()``.
 
 **What it gives**
 
@@ -197,23 +197,23 @@ A data frame with one row per variable selected, in the order selected (no rows 
 - ``r_squared``: The R² it adds.
 - ``r_squared_cum``: The R² of the model with it and every variable before it.
 - ``adj_r_squared``: The adjusted R² it adds.
-- ``adj_r_squared_cum``: The adjusted R² of the model with it and every variable before it (``\ ordiR2step()``'s ``\ R2.adj``).
-- ``F``: The pseudo-F of the variable, given the variables before it (and any ``\ Condition()`` terms).
+- ``adj_r_squared_cum``: The adjusted R² of the model with it and every variable before it (``ordiR2step()``'s ``R2.adj``).
+- ``F``: The pseudo-F of the variable, given the variables before it (and any ``Condition()`` terms).
 - ``p_value``: Its permutation p-value.
 
 Attributes:
 
-- ``selected``: A one-sided formula of the variables selected, in order, ready for ``\ varpart()`` or ``\ rda()`` (``~ 1`` if none was). ``\ Condition()`` terms are not included.
-- ``global``: A one-row data frame of the global model, all candidates together (given any ``\ Condition()`` terms): ``\ df``, ``\ r_squared``, ``\ adj_r_squared``, ``\ F``, and ``\ p_value`` (``\ NA`` without ``\ global_test``).
-- ``stop``: Why selection stopped: ``\ global test not significant``, ``\ no candidates left``, ``\ adjusted R-squared does not increase``, ``\ adjusted R-squared would exceed the global model\'s``, ``\ not significant``, or ``\ max_vars reached``.
-- ``next_best``: The candidate that would have been added next, as a one-row data frame with the same columns as the result (``\ p_value`` is ``\ NA`` if it was not tested), or ``\ nothing``.
-- ``method``: ``\ rda`` or ``\ dbrda``.
+- ``selected``: A one-sided formula of the variables selected, in order, ready for ``varpart()`` or ``rda()`` (``~ 1`` if none was). ``Condition()`` terms are not included.
+- ``global``: A one-row data frame of the global model, all candidates together (given any ``Condition()`` terms): ``df``, ``r_squared``, ``adj_r_squared``, ``F``, and ``p_value`` (``NA`` without ``global_test``).
+- ``stop``: Why selection stopped: ``global test not significant``, ``no candidates left``, ``adjusted R-squared does not increase``, ``adjusted R-squared would exceed the global model\'s``, ``not significant``, or ``max_vars reached``.
+- ``next_best``: The candidate that would have been added next, as a one-row data frame with the same columns as the result (``p_value`` is ``NA`` if it was not tested), or ``nothing``.
+- ``method``: ``rda`` or ``dbrda``.
 - ``norm``: The normalization, for RDA.
 - ``n``: The number of samples.
 - ``n_perm``: The number of permutations per test.
-- ``permutation``: How samples were permuted: ``\ free``, ``\ within strata``, or ``\ supplied matrix``.
+- ``permutation``: How samples were permuted: ``free``, ``within strata``, or ``supplied matrix``.
 
-``plot()`` draws it with ``\ plot_curve()`` (see forward_select_plots).
+``plot()`` draws it with ``plot_curve()`` (see forward_select_plots).
 
 **Files**
 

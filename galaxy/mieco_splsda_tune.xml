@@ -220,7 +220,7 @@ mieco splsda_tune
 Choose sPLS-DA's Number of Features and Components by Cross-Validation
 ========================================================================
 
-Estimates by repeated, stratified cross-validation how well an ``splsda()`` model classifies new samples, for each number of features in a grid, one component at a time, and chooses the number of features for each component and the number of components (as ``\ mixOmics::tune.splsda()``; Rohart et al. 2017).
+Estimates by repeated, stratified cross-validation how well an ``splsda()`` model classifies new samples, for each number of features in a grid, one component at a time, and chooses the number of features for each component and the number of components (as ``mixOmics::tune.splsda()``; Rohart et al. 2017).
 
 **What it gives**
 
@@ -228,7 +228,7 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A list, a mieco result of kind ``splsda_tune`` (see mieco):
 
-Attributes ``method`` (``\ splsda_tune``), ``\ prediction``, ``\ measure`` and ``\ alpha``.
+Attributes ``method`` (``splsda_tune``), ``prediction``, ``measure`` and ``alpha``.
 
 **Files**
 

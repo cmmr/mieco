@@ -144,16 +144,16 @@ Estimates what share of each **sink** sample's community came from each **source
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix, a mieco result of kind ``source`` (class ``\ c("mieco", "matrix", "array")``; see mieco), as ``\ sourcetracker()``'s: one row per sink, and one column per source, then ``\ Unknown``. Each row holds the sink's estimated mixing proportions, and sums to 1. The sources are the source samples, in the order of ``\ counts``, named by sample; with ``\ environments = yes``, the environments (in the order of ``\ levels(sources)`` for a factor, otherwise sorted by name in the C locale).
+A numeric matrix, a mieco result of kind ``source`` (class ``c("mieco", "matrix", "array")``; see mieco), as ``sourcetracker()``'s: one row per sink, and one column per source, then ``Unknown``. Each row holds the sink's estimated mixing proportions, and sums to 1. The sources are the source samples, in the order of ``counts``, named by sample; with ``environments = yes``, the environments (in the order of ``levels(sources)`` for a factor, otherwise sorted by name in the C locale).
 
 Attributes:
 
 - ``n_iters``: The EM iterations run for each sink.
-- ``converged``: For each sink, whether the EM stopped by ``\ tol`` (``\ no``: it reached ``\ max_iters``).
+- ``converged``: For each sink, whether the EM stopped by ``tol`` (``no``: it reached ``max_iters``).
 - ``log_lik``: Each sink's log-likelihood at the estimates: of the sink and the sources together, multinomial coefficients included.
-- ``method``: ``\ feast``.
+- ``method``: ``feast``.
 
-It is still a matrix: ``x[, "Unknown"]``, ``\ rowSums(x)`` and ``\ barplot(t(x))`` work as for any other. ``\ plot()`` draws the usual stacked bar chart, with ``\ plot_bar()`` (see source_plots); ``\ as.data.frame(x, part = "fit")`` gives the attributes as a table.
+It is still a matrix: ``x[, "Unknown"]``, ``rowSums(x)`` and ``barplot(t(x))`` work as for any other. ``plot()`` draws the usual stacked bar chart, with ``plot_bar()`` (see source_plots); ``as.data.frame(x, part = "fit")`` gives the attributes as a table.
 
 **Files**
 

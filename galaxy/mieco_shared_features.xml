@@ -98,33 +98,33 @@ mieco shared_features
 Shared Features of Groups (Venn and UpSet)
 ============================================
 
-Which features (taxa, ASVs, genes) each group of samples has, and how many are shared by each combination of groups: the counts that a Venn diagram or an UpSet plot of shared features shows. A feature is **in** a group when it reaches ``detection`` in at least ``\ prevalence`` of the group's samples: by default, when it is non-zero in any of them. ``\ detection`` and ``\ prevalence`` mean what they mean in ``\ filter_features()`` and ``\ core_features()``, fractions or counts. The result has one row for each combination of groups that some features are in exactly, which its plot() draws.
+Which features (taxa, ASVs, genes) each group of samples has, and how many are shared by each combination of groups: the counts that a Venn diagram or an UpSet plot of shared features shows. A feature is **in** a group when it reaches ``detection`` in at least ``prevalence`` of the group's samples: by default, when it is non-zero in any of them. ``detection`` and ``prevalence`` mean what they mean in ``filter_features()`` and ``core_features()``, fractions or counts. The result has one row for each combination of groups that some features are in exactly, which its plot() draws.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame, a mieco result (see mieco) of kind ``shared_features`` (its plots: shared_features_plots), with one row for each **exclusive** intersection that is not empty: each combination of groups that some features are in, and in no other group. These are the regions of a Venn diagram and the bars of an UpSet plot. Rows are ordered by ``\ n_features`` (descending), then by ``\ degree``, then by the groups' order (combinations with earlier groups first). Columns:
+A data frame, a mieco result (see mieco) of kind ``shared_features`` (its plots: shared_features_plots), with one row for each **exclusive** intersection that is not empty: each combination of groups that some features are in, and in no other group. These are the regions of a Venn diagram and the bars of an UpSet plot. Rows are ordered by ``n_features`` (descending), then by ``degree``, then by the groups' order (combinations with earlier groups first). Columns:
 
 - ``groups``: The groups of the intersection, joined by ``&``.
 - ``degree``: Their number.
 - ``n_features``: The number of features in exactly these groups.
-- ``share_features``: ``\ n_features`` over the number of features in any group.
-- ``n_inclusive``: The number of features in all of these groups, whether or not they are also in others (ComplexUpset's "inclusive intersection", ComplexHeatmap's ``\ mode = "intersect"``).
-- ``mean_abundance``: The sum, over the intersection's features, of each feature's abundance: its mean relative abundance (each sample divided by its total) in the samples of each group it is in, summed over those groups and divided by the number of groups, so that each group counts equally whatever its number of samples, and a feature's values in groups it is not in don't count. This is the value of MicEco's ``\ ps_venn(weight = yes)`` (see **Details**).
-- ``share_abundance``: ``\ mean_abundance`` over its sum over all the rows.
+- ``share_features``: ``n_features`` over the number of features in any group.
+- ``n_inclusive``: The number of features in all of these groups, whether or not they are also in others (ComplexUpset's "inclusive intersection", ComplexHeatmap's ``mode = "intersect"``).
+- ``mean_abundance``: The sum, over the intersection's features, of each feature's abundance: its mean relative abundance (each sample divided by its total) in the samples of each group it is in, summed over those groups and divided by the number of groups, so that each group counts equally whatever its number of samples, and a feature's values in groups it is not in don't count. This is the value of MicEco's ``ps_venn(weight = yes)`` (see **Details**).
+- ``share_abundance``: ``mean_abundance`` over its sum over all the rows.
 
 Attributes:
 
-- ``method``: ``\ shared_features``.
-- ``detection``, ``\ prevalence``: As used.
+- ``method``: ``shared_features``.
+- ``detection``, ``prevalence``: As used.
 - ``n_samples``: The samples in each group (a named integer).
 - ``set_sizes``: The number of features in each group (a named integer).
 - ``patterns``: A logical matrix, one row per row of the result and one column per group: the groups of each intersection.
-- ``members``: A list with the names of the features of each row (their indices if they have none), named by ``\ groups``.
+- ``members``: A list with the names of the features of each row (their indices if they have none), named by ``groups``.
 - ``presence``: A logical matrix of every feature (rows, named) x group: whether the feature is in the group.
 - ``n_absent``: The number of features in no group, which no row counts.
-- ``n_left_out``: The samples left out: those whose group is ``\ NA``, and those whose values are all 0.
+- ``n_left_out``: The samples left out: those whose group is ``NA``, and those whose values are all 0.
 
 When no feature is in any group, a table with no rows, with a warning.
 

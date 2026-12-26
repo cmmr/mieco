@@ -214,25 +214,25 @@ mieco oplsda
 Orthogonal Partial Least Squares Discriminant Analysis (OPLS-DA)
 ==================================================================
 
-Supervised ordination of samples from two groups: one predictive component that separates the groups, and orthogonal components that describe the rest of the table's variation, unrelated to the groups. OPLS-DA (Trygg & Wold 2002) gives the same predictions as a one-component ``plsda()``, rotated so that the plot of the first two components shows the group difference along the first axis alone. Gives the same results as pyopls and ``\ ropls::opls()``, computed straight from sparse input without forming any dense table or n x n matrix.
+Supervised ordination of samples from two groups: one predictive component that separates the groups, and orthogonal components that describe the rest of the table's variation, unrelated to the groups. OPLS-DA (Trygg & Wold 2002) gives the same predictions as a one-component ``plsda()``, rotated so that the plot of the first two components shows the group difference along the first axis alone. Gives the same results as pyopls and ``ropls::opls()``, computed straight from sparse input without forming any dense table or n x n matrix.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per component: the predictive component ``p1``, then the orthogonal ones ``\ o1``, ``\ o2``, etc., as described in "Ordination result" below. The values are the scores (``\ ropls``' ``\ scoreMN`` and ``\ orthoScoreMN``). So ``\ plot(ord)`` draws the usual OPLS-DA score plot, ``\ p1`` against ``\ o1``. Attributes:
+A numeric matrix with one row per sample and one column per component: the predictive component ``p1``, then the orthogonal ones ``o1``, ``o2``, etc., as described in "Ordination result" below. The values are the scores (``ropls``' ``scoreMN`` and ``orthoScoreMN``). So ``plot(ord)`` draws the usual OPLS-DA score plot, ``p1`` against ``o1``. Attributes:
 
-- ``method``: ``\ oplsda``.
-- ``eig``: The variance of the table that each component explains, \|t\|² \|p\|² / (n - 1) for scores t and loadings p. (As ``\ plsda()``'s: OPLS components are not eigenvectors.)
-- ``prop``: The proportion of the table's total variance that each component explains, ``\ eig / trace``: R²X of each component, as ``\ ropls`` reports it (``\ modelDF$R2X``).
-- ``trace``: The total variance of the table: the sum of all features' variances (after ``\ norm`` and ``\ scale``), as ``\ pca()``'s ``\ trace``.
-- ``r2x``: R²X, the proportion of the table's variance that all the components explain together: ``\ sum(prop)`` (``\ ropls``' ``\ R2X(cum)``).
-- ``r2y``: R²Y, the proportion of the variance of the groups' indicator that the model explains (``\ ropls``' ``\ R2Y(cum)``; the R² of the fitted values, as in pyopls). Only the predictive component contributes.
-- ``loadings``: The loadings p: one row per feature and one column per component (``\ ropls``' ``\ loadingMN`` and ``\ orthoLoadingMN``).
-- ``weights``: The weights w, unit-length columns (``\ ropls``' ``\ weightMN`` and ``\ orthoWeightMN``, pyopls's ``\ W_ortho_``).
+- ``method``: ``oplsda``.
+- ``eig``: The variance of the table that each component explains, \|t\|² \|p\|² / (n - 1) for scores t and loadings p. (As ``plsda()``'s: OPLS components are not eigenvectors.)
+- ``prop``: The proportion of the table's total variance that each component explains, ``eig / trace``: R²X of each component, as ``ropls`` reports it (``modelDF$R2X``).
+- ``trace``: The total variance of the table: the sum of all features' variances (after ``norm`` and ``scale``), as ``pca()``'s ``trace``.
+- ``r2x``: R²X, the proportion of the table's variance that all the components explain together: ``sum(prop)`` (``ropls``' ``R2X(cum)``).
+- ``r2y``: R²Y, the proportion of the variance of the groups' indicator that the model explains (``ropls``' ``R2Y(cum)``; the R² of the fitted values, as in pyopls). Only the predictive component contributes.
+- ``loadings``: The loadings p: one row per feature and one column per component (``ropls``' ``loadingMN`` and ``orthoLoadingMN``).
+- ``weights``: The weights w, unit-length columns (``ropls``' ``weightMN`` and ``orthoWeightMN``, pyopls's ``W_ortho_``).
 - ``y_loading``: The Y loading q of the predictive component, for the indicator of the second group as centred (and scaled).
-- ``vip``: Variable importance in projection (VIP) of the predictive component: one value per feature (``\ ropls``' ``\ vipVn``). See "Method".
-- ``groups``: Each sample's group, as a factor with two levels, in the order of the rows of ``\ centroids``.
+- ``vip``: Variable importance in projection (VIP) of the predictive component: one value per feature (``ropls``' ``vipVn``). See "Method".
+- ``groups``: Each sample's group, as a factor with two levels, in the order of the rows of ``centroids``.
 - ``centroids``: The mean score of each group: two rows and one column per component.
 
 **Files**

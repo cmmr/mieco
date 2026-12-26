@@ -184,15 +184,15 @@ mieco conqur_tune
 Tune ConQuR's Fitting Strategy
 ================================
 
-Chooses ``conqur()``'s reference batch and fitting strategy, as ConQuR's ``\ Tune_ConQuR()``: for each candidate reference batch, the taxa are split into bands by prevalence (the share of samples where they are present), and in each band every candidate strategy is run on the band's taxa; the band keeps the strategy (or the original counts) whose corrected taxa have the smallest PERMANOVA R² of batch (on Bray-Curtis dissimilarities). The reference batch whose combined table has the smallest R² is chosen.
+Chooses ``conqur()``'s reference batch and fitting strategy, as ConQuR's ``Tune_ConQuR()``: for each candidate reference batch, the taxa are split into bands by prevalence (the share of samples where they are present), and in each band every candidate strategy is run on the band's taxa; the band keeps the strategy (or the original counts) whose corrected taxa have the smallest PERMANOVA R² of batch (on Bray-Curtis dissimilarities). The reference batch whose combined table has the smallest R² is chosen.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-The corrected table of the chosen reference batch and strategies, as ``conqur()``'s (method ``\ conqur``), with two more attributes:
+The corrected table of the chosen reference batch and strategies, as ``conqur()``'s (method ``conqur``), with two more attributes:
 
-- ``strategies``: A data frame with a row per band: ``\ band`` (prevalence range), ``\ taxa`` (how many), ``\ strategy`` (``\ original``, ``\ simple_match``, or the regressions, such as ``\ standard`` or ``\ logistic lasso + lasso (2p/n), interpolated``), ``\ r_squared`` (its batch R²) and ``\ r_squared_original``.
+- ``strategies``: A data frame with a row per band: ``band`` (prevalence range), ``taxa`` (how many), ``strategy`` (``original``, ``simple_match``, or the regressions, such as ``standard`` or ``logistic lasso + lasso (2p/n), interpolated``), ``r_squared`` (its batch R²) and ``r_squared_original``.
 - ``r_squared``: Per candidate reference batch, the combined table's batch R².
 
 **Files**

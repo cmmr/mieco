@@ -196,7 +196,7 @@ mieco stochasticity_ratio
 Stochasticity Ratios (NST, MST)
 =================================
 
-How stochastic was the assembly of a group of communities? Compares the observed similarities between the group's samples with those of null communities that keep chosen properties of the table, and gives one number per group: the normalized stochasticity ratio (**NST**; Ning et al. 2019), the modified stochasticity ratio (**MST**; Liang et al. 2020) and the stochasticity ratio (**ST**; Zhou et al. 2014), as the NST package's ``tNST()`` does. Values above 0.5 (50%) are read as more stochastic assembly, below as more deterministic. With ``\ compare = yes``, the groups are bootstrapped and every pair of groups compared, as NST's ``\ nst.boot()`` does.
+How stochastic was the assembly of a group of communities? Compares the observed similarities between the group's samples with those of null communities that keep chosen properties of the table, and gives one number per group: the normalized stochasticity ratio (**NST**; Ning et al. 2019), the modified stochasticity ratio (**MST**; Liang et al. 2020) and the stochasticity ratio (**ST**; Zhou et al. 2014), as the NST package's ``tNST()`` does. Values above 0.5 (50%) are read as more stochastic assembly, below as more deterministic. With ``compare = yes``, the groups are bootstrapped and every pair of groups compared, as NST's ``nst.boot()`` does.
 
 **What it gives**
 
@@ -204,17 +204,17 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A data frame with one row per group:
 
-- ``group``: The group (``\ NA`` without ``\ groups``).
-- ``n_samples``, ``\ n_pairs``: Its samples, and the pairs of them.
+- ``group``: The group (``NA`` without ``groups``).
+- ``n_samples``, ``n_pairs``: Its samples, and the pairs of them.
 - ``st``: The stochasticity ratio, ST.
 - ``nst``: The normalized stochasticity ratio, NST.
 - ``mst``: The modified stochasticity ratio, MST.
 
 A group of one sample has no pairs, and ``NA`` ratios.
 
-Attributes: ``metric`` (``\ jaccard``, ``\ ruzicka``, ``\ sorensen`` or ``\ bray``: the similarity used), ``\ null_model``, ``\ abundance_weighted``, ``\ n_draws``, ``\ n_bootstraps`` and ``\ p_adjust`` (with ``\ compare``); ``\ pairs``, a data frame of the pairs of samples within groups (``\ item1``, ``\ item2``, ``\ group``, ``\ similarity`` (C), ``\ null_similarity`` (barE), and their ``\ st`` and ``\ mst``); with ``\ compare``, ``\ bootstrap``, a summary of each group's bootstrap values of each ratio (``\ group``, ``\ index``, ``\ observed``, ``\ mean``, ``\ sd``, ``\ min``, ``\ q25``, ``\ median``, ``\ q75``, ``\ max``), ``\ comparisons``, a row per pair of groups and ratio (``\ index``, ``\ group1``, ``\ group2``, ``\ difference``, ``\ p_value``, ``\ p_adjusted``), and ``\ bootstrap_values``, a list of three matrices (``\ st``, ``\ nst``, ``\ mst``) with a column per group and a row per bootstrap value, the observed value first.
+Attributes: ``metric`` (``jaccard``, ``ruzicka``, ``sorensen`` or ``bray``: the similarity used), ``null_model``, ``abundance_weighted``, ``n_draws``, ``n_bootstraps`` and ``p_adjust`` (with ``compare``); ``pairs``, a data frame of the pairs of samples within groups (``item1``, ``item2``, ``group``, ``similarity`` (C), ``null_similarity`` (barE), and their ``st`` and ``mst``); with ``compare``, ``bootstrap``, a summary of each group's bootstrap values of each ratio (``group``, ``index``, ``observed``, ``mean``, ``sd``, ``min``, ``q25``, ``median``, ``q75``, ``max``), ``comparisons``, a row per pair of groups and ratio (``index``, ``group1``, ``group2``, ``difference``, ``p_value``, ``p_adjusted``), and ``bootstrap_values``, a list of three matrices (``st``, ``nst``, ``mst``) with a column per group and a row per bootstrap value, the observed value first.
 
-The table gives the groups, and with ``part = "pairs"``, ``\ bootstrap`` or ``\ comparisons`` the other tables.
+The table gives the groups, and with ``part = "pairs"``, ``bootstrap`` or ``comparisons`` the other tables.
 
 **Files**
 

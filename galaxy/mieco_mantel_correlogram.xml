@@ -194,7 +194,7 @@ mieco mantel_correlogram
 Mantel Correlogram
 ====================
 
-How does community similarity change with distance? Splits the distances between samples (geographic, or any other) into classes, and for each class runs a Mantel test of ``dm`` against a matrix marking the pairs of samples in that class. Gives the same classes, statistics, and p-values as ``\ vegan::mantel.correlog()``, computing every class's test in one pass of parallel C per permutation.
+How does community similarity change with distance? Splits the distances between samples (geographic, or any other) into classes, and for each class runs a Mantel test of ``dm`` against a matrix marking the pairs of samples in that class. Gives the same classes, statistics, and p-values as ``vegan::mantel.correlog()``, computing every class's test in one pass of parallel C per permutation.
 
 **What it gives**
 
@@ -202,16 +202,16 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A data frame with one row per distance class, in order of distance:
 
-- ``class_from``, ``\ class_to``: The class's boundaries. A class holds the pairs whose distance in ``\ y`` is greater than ``\ class_from`` and at most ``\ class_to``; the first class also holds those equal to its ``\ class_from``.
-- ``class_mid``: The class's midpoint, ``\ vegan::mantel.correlog()``'s ``\ class.index``.
-- ``n_pairs``: The number of pairs of samples in the class. ``\ vegan::mantel.correlog()``'s ``\ n.dist`` is twice this: it counts each pair twice, as in a full distance matrix.
-- ``r``: The Mantel statistic, the correlation of ``\ dm`` with a matrix that is 0 for the pairs in the class and 1 for the others. It is positive when samples in the class are more similar than other pairs (positive autocorrelation). ``\ NA`` for a class that isn't tested.
+- ``class_from``, ``class_to``: The class's boundaries. A class holds the pairs whose distance in ``y`` is greater than ``class_from`` and at most ``class_to``; the first class also holds those equal to its ``class_from``.
+- ``class_mid``: The class's midpoint, ``vegan::mantel.correlog()``'s ``class.index``.
+- ``n_pairs``: The number of pairs of samples in the class. ``vegan::mantel.correlog()``'s ``n.dist`` is twice this: it counts each pair twice, as in a full distance matrix.
+- ``r``: The Mantel statistic, the correlation of ``dm`` with a matrix that is 0 for the pairs in the class and 1 for the others. It is positive when samples in the class are more similar than other pairs (positive autocorrelation). ``NA`` for a class that isn't tested.
 - ``p_value``: Its permutation p-value.
-- ``p_adjusted``: ``\ p_value`` adjusted for multiple testing, with ``\ p_adjust`` and ``\ progressive``.
+- ``p_adjusted``: ``p_value`` adjusted for multiple testing, with ``p_adjust`` and ``progressive``.
 
 A class is tested when it has at least one pair of samples, but not every pair; with ``cutoff = yes``, the classes after the first half (after class lfloorK/2 rfloor of K) are tested only when their pairs include every sample.
 
-Attributes: ``breaks`` (the classes' boundaries), ``\ method``, ``\ alternative``, ``\ p_adjust``, ``\ progressive``, ``\ n_perm``, ``\ permutation`` (``\ free``, ``\ within strata``, or ``\ supplied matrix``), and ``\ r_perm``, a matrix of the permutations' statistics, one row per class (``\ NA`` for classes that aren't tested). ``\ plot()`` draws the correlogram with ``\ plot_correlogram()`` (see mantel_correlogram_plots).
+Attributes: ``breaks`` (the classes' boundaries), ``method``, ``alternative``, ``p_adjust``, ``progressive``, ``n_perm``, ``permutation`` (``free``, ``within strata``, or ``supplied matrix``), and ``r_perm``, a matrix of the permutations' statistics, one row per class (``NA`` for classes that aren't tested). ``plot()`` draws the correlogram with ``plot_correlogram()`` (see mantel_correlogram_plots).
 
 **Files**
 

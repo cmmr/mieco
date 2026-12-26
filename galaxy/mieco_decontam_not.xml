@@ -107,18 +107,18 @@ Find the features (ASVs, OTUs, taxa, ...) that come from contaminating DNA, by d
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame with one row per feature, a mieco result of kind ``decontam`` (``\ decontam()``) or ``\ decontam_not`` (``\ decontam_not()``), of class ``\ c("mieco", "data.frame")`` (see mieco), with columns:
+A data frame with one row per feature, a mieco result of kind ``decontam`` (``decontam()``) or ``decontam_not`` (``decontam_not()``), of class ``c("mieco", "data.frame")`` (see mieco), with columns:
 
 - ``feature``: The feature's name (its index if it has none).
-- ``freq``: Its mean relative abundance over all the samples, controls included (after ``\ norm``).
+- ``freq``: Its mean relative abundance over all the samples, controls included (after ``norm``).
 - ``prev``: The number of samples it is present in.
-- ``prev_neg``, ``\ prev_pos``: The number of negative controls and of true samples it is present in (``\ NA`` without ``\ neg``).
-- ``p_freq``: The frequency score (``\ decontam()`` only; ``\ NA`` when the frequency test wasn't run, or the feature is in fewer than two true samples of every batch).
-- ``p_prev``: The prevalence score (``\ NA`` when the prevalence test wasn't run, or the feature is in fewer than two samples of every batch). For ``\ decontam_not()``, one minus the prevalence score.
-- ``p``: The score compared with ``\ threshold``, by ``\ method`` (for ``\ decontam_not()``, ``\ p_prev``).
-- ``contaminant``, or ``\ not_contaminant``: The call: ``\ p < threshold``, with ``\ NA`` scores never called.
+- ``prev_neg``, ``prev_pos``: The number of negative controls and of true samples it is present in (``NA`` without ``neg``).
+- ``p_freq``: The frequency score (``decontam()`` only; ``NA`` when the frequency test wasn't run, or the feature is in fewer than two true samples of every batch).
+- ``p_prev``: The prevalence score (``NA`` when the prevalence test wasn't run, or the feature is in fewer than two samples of every batch). For ``decontam_not()``, one minus the prevalence score.
+- ``p``: The score compared with ``threshold``, by ``method`` (for ``decontam_not()``, ``p_prev``).
+- ``contaminant``, or ``not_contaminant``: The call: ``p < threshold``, with ``NA`` scores never called.
 
-Attributes: ``method`` (``\ decontam`` or ``\ decontam_not``), ``\ test`` (the ``\ method`` used, after ``\ auto``), ``\ threshold``, ``\ batch_combine`` (``\ decontam()`` only), and ``\ n_neg`` and ``\ n_pos``, the number of negative controls and of true samples tested (without ``\ neg``, 0 and every sample). With ``\ batch``, ``\ p_freq_batch`` and ``\ p_prev_batch`` are batch × feature matrices of the scores in each batch (for the tests run).
+Attributes: ``method`` (``decontam`` or ``decontam_not``), ``test`` (the ``method`` used, after ``auto``), ``threshold``, ``batch_combine`` (``decontam()`` only), and ``n_neg`` and ``n_pos``, the number of negative controls and of true samples tested (without ``neg``, 0 and every sample). With ``batch``, ``p_freq_batch`` and ``p_prev_batch`` are batch × feature matrices of the scores in each batch (for the tests run).
 
 **Files**
 

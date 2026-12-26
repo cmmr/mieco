@@ -92,16 +92,16 @@ Compares an association network's modularity, clustering and path length with th
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame, a mieco result of kind ``network_random`` (see mieco), one row per property: ``\ property``, ``\ observed`` (of the network, unweighted), ``\ random_mean`` and ``\ random_sd`` (over the random networks), ``\ z`` ((observed - mean) / sd) and ``\ p_value``. The properties:
+A data frame, a mieco result of kind ``network_random`` (see mieco), one row per property: ``property``, ``observed`` (of the network, unweighted), ``random_mean`` and ``random_sd`` (over the random networks), ``z`` ((observed - mean) / sd) and ``p_value``. The properties:
 
-- ``modularity``: Newman's modularity of the clusters found by the greedy algorithm of ``\ assoc_network()`` (``\ clusters = 'greedy'``), with every edge weighing 1.
+- ``modularity``: Newman's modularity of the clusters found by the greedy algorithm of ``assoc_network()`` (``clusters = 'greedy'``), with every edge weighing 1.
 - ``clustering_coefficient``: the mean of the nodes' local clustering coefficients (the share of a node's pairs of neighbours that are neighbours), over the nodes with two neighbours or more.
 - ``transitivity``: three times the triangles over the connected triples (the global clustering coefficient).
 - ``average_path_length``: the mean number of edges on the shortest path between two features, over the pairs joined by a path.
 
-Attributes: ``method`` (``\ assoc_network_random``), ``\ model``, ``\ n_random``, ``\ n_swaps`` and ``\ connected`` (for ``\ rewire``), ``\ n_nodes`` and ``\ n_edges`` (of the network compared), ``\ sigma`` (the small-world coefficient, see **Details**), and ``\ random`` (a matrix of each random network's properties: one row per network, one column per property). Its title is "Random Networks of" the network's title.
+Attributes: ``method`` (``assoc_network_random``), ``model``, ``n_random``, ``n_swaps`` and ``connected`` (for ``rewire``), ``n_nodes`` and ``n_edges`` (of the network compared), ``sigma`` (the small-world coefficient, see **Details**), and ``random`` (a matrix of each random network's properties: one row per network, one column per property). Its title is "Random Networks of" the network's title.
 
-``plot()`` draws the random networks' values with the observed ones (``\ plot_null()``; see network_random_plots).
+``plot()`` draws the random networks' values with the observed ones (``plot_null()``; see network_random_plots).
 
 **Files**
 

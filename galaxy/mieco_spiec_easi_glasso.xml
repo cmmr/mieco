@@ -132,24 +132,24 @@ mieco spiec_easi_glasso
 SPIEC-EASI (graphical lasso)
 ==============================
 
-Estimates which features are **conditionally** associated, given all the others, with SPIEC-EASI (Kurtz et al. 2015): a sparse network whose edges are the non-zero entries of the inverse covariance matrix of the clr-transformed counts. ``spiec_easi_mb()`` finds each feature's neighbours by a lasso regression on all the others (Meinshausen & Bühlmann 2006), and ``\ spiec_easi_glasso()`` estimates the whole sparse inverse covariance matrix at once (the graphical lasso, Friedman et al. 2008). The amount of sparsity is chosen by StARS stability selection (Liu et al. 2010).
+Estimates which features are **conditionally** associated, given all the others, with SPIEC-EASI (Kurtz et al. 2015): a sparse network whose edges are the non-zero entries of the inverse covariance matrix of the clr-transformed counts. ``spiec_easi_mb()`` finds each feature's neighbours by a lasso regression on all the others (Meinshausen & Bühlmann 2006), and ``spiec_easi_glasso()`` estimates the whole sparse inverse covariance matrix at once (the graphical lasso, Friedman et al. 2008). The amount of sparsity is chosen by StARS stability selection (Liu et al. 2010).
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A ``dist`` object **over the features** (the packed lower triangle, as ``\ sparcc()`` returns), labelled with the feature names, a mieco result of kind ``\ dist`` (see mieco), titled by the method (such as ``\ SPIEC-EASI (neighbourhood selection)``). It holds the edge weights of the selected network, and 0 for pairs with no edge: for ``\ spiec_easi_glasso()``, the partial correlations -Theta\_(ij) / √(Theta\_(ii) Theta\_(jj)) of the estimated inverse covariance Theta; for ``\ spiec_easi_mb()``, the mean of the two regression coefficients (β\_(ij) + β\_(ji)) / 2, as SpiecEasi's ``\ symBeta()`` gives them (so an edge that only one of the two regressions selects has half of that one's coefficient). Besides ``\ dist``'s ``\ Size``, ``\ Labels``, ``\ Diag`` and ``\ Upper``, its attributes are:
+A ``dist`` object **over the features** (the packed lower triangle, as ``sparcc()`` returns), labelled with the feature names, a mieco result of kind ``dist`` (see mieco), titled by the method (such as ``SPIEC-EASI (neighbourhood selection)``). It holds the edge weights of the selected network, and 0 for pairs with no edge: for ``spiec_easi_glasso()``, the partial correlations -Theta\_(ij) / √(Theta\_(ii) Theta\_(jj)) of the estimated inverse covariance Theta; for ``spiec_easi_mb()``, the mean of the two regression coefficients (β\_(ij) + β\_(ji)) / 2, as SpiecEasi's ``symBeta()`` gives them (so an edge that only one of the two regressions selects has half of that one's coefficient). Besides ``dist``'s ``Size``, ``Labels``, ``Diag`` and ``Upper``, its attributes are:
 
-- ``method``: ``\ spiec_easi_mb`` or ``\ spiec_easi_glasso``.
+- ``method``: ``spiec_easi_mb`` or ``spiec_easi_glasso``.
 - ``n_samples``: the number of samples.
 - ``lambda_selected``: the λ that StARS selected.
 - ``max_instability``: the cap it was selected with.
 - ``lambda``: the whole path of λ, decreasing.
-- ``instability``: StARS's (monotonized) instability at each λ of the path, down to the first one above ``\ max_instability``, and ``\ NA`` after it, where StARS stops (see **StARS**).
-- ``stability``: each pair's edge frequency over the subsamples at the selected λ, **parallel to the triangle** (same length and order: ``\ stability[k]`` belongs to ``\ x[k]``), from 0 to 1. Kurtz et al. use it to rank the edges.
-- ``order``: with ``\ clust``, each feature's position in the input.
+- ``instability``: StARS's (monotonized) instability at each λ of the path, down to the first one above ``max_instability``, and ``NA`` after it, where StARS stops (see **StARS**).
+- ``stability``: each pair's edge frequency over the subsamples at the selected λ, **parallel to the triangle** (same length and order: ``stability[k]`` belongs to ``x[k]``), from 0 to 1. Kurtz et al. use it to rank the edges.
+- ``order``: with ``clust``, each feature's position in the input.
 
-The weights are a **similarity** in a ``dist`` container whose zeros mean "no edge": ``\ assoc_network()`` makes a network of the non-zero entries by default, and ``\ assoc_pairs()`` lists them. ``\ plot(x)`` draws them as a heatmap (``\ plot_heatmap()``), and ``\ plot_curve()`` the StARS path (see dist_plots). They must not be given as ``\ dm`` to an ordination or test.
+The weights are a **similarity** in a ``dist`` container whose zeros mean "no edge": ``assoc_network()`` makes a network of the non-zero entries by default, and ``assoc_pairs()`` lists them. ``plot(x)`` draws them as a heatmap (``plot_heatmap()``), and ``plot_curve()`` the StARS path (see dist_plots). They must not be given as ``dm`` to an ordination or test.
 
 **Files**
 

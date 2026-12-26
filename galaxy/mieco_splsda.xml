@@ -227,25 +227,25 @@ mieco splsda
 Sparse Partial Least Squares Discriminant Analysis (sPLS-DA)
 ==============================================================
 
-Supervised ordination that selects features: the components of a (normalized) count table that best separate known groups, each built from a chosen number of features only. Sparse PLS-DA (Lê Cao et al. 2011) is ``plsda()`` with an L1 penalty on each component's feature weights, so the features it keeps are the ones that discriminate the groups. Gives the same results as ``\ mixOmics::splsda()``, computed straight from sparse input without forming any dense table.
+Supervised ordination that selects features: the components of a (normalized) count table that best separate known groups, each built from a chosen number of features only. Sparse PLS-DA (Lê Cao et al. 2011) is ``plsda()`` with an L1 penalty on each component's feature weights, so the features it keeps are the ones that discriminate the groups. Gives the same results as ``mixOmics::splsda()``, computed straight from sparse input without forming any dense table.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per component, named ``sPLSDA1``, ``\ sPLSDA2``, etc.: a mieco result of kinds ``\ splsda``, ``\ model`` (for ``\ predict()``; see **Predictions**) and ``\ ord`` (see "Ordination result" below, and mieco_kinds). The values are the X scores (``\ mixOmics``' ``\ variates$X``). Attributes, as ``\ plsda()``'s:
+A numeric matrix with one row per sample and one column per component, named ``sPLSDA1``, ``sPLSDA2``, etc.: a mieco result of kinds ``splsda``, ``model`` (for ``predict()``; see **Predictions**) and ``ord`` (see "Ordination result" below, and mieco_kinds). The values are the X scores (``mixOmics``' ``variates$X``). Attributes, as ``plsda()``'s:
 
-- ``method``: ``\ splsda``.
-- ``eig``, ``\ prop``, ``\ trace``: the variance of the table each component explains, its proportion of the total (``\ mixOmics``' ``\ prop_expl_var$X``), and the total, as for ``\ plsda()``.
+- ``method``: ``splsda``.
+- ``eig``, ``prop``, ``trace``: the variance of the table each component explains, its proportion of the total (``mixOmics``' ``prop_expl_var$X``), and the total, as for ``plsda()``.
 - ``loadings``: the X loadings (one row per feature, one column per component). They are not sparse.
-- ``weights``: the X weights, unit-length columns that are zero except for the features each component keeps (``\ mixOmics``' ``\ loadings$X``).
-- ``y_loadings``, ``\ vip``, ``\ groups``, ``\ centroids``: as for ``\ plsda()``.
+- ``weights``: the X weights, unit-length columns that are zero except for the features each component keeps (``mixOmics``' ``loadings$X``).
+- ``y_loadings``, ``vip``, ``groups``, ``centroids``: as for ``plsda()``.
 
 Then:
 
-- ``selected``: a list with one element per component: the features it keeps (names, or positions when the features have no names), ordered by decreasing absolute weight (``\ mixOmics::selectVar()``).
+- ``selected``: a list with one element per component: the features it keeps (names, or positions when the features have no names), ordered by decreasing absolute weight (``mixOmics::selectVar()``).
 - ``n_iters``: the iterations run for each component.
-- ``center``, ``\ scale``: each feature's mean and standard deviation in the normalized table (``\ scale`` only with ``\ scale = yes``; 0 for constant features), and ``\ norm`` and ``\ pseudocount``: the normalization. These are what ``\ predict()`` needs to place new samples.
+- ``center``, ``scale``: each feature's mean and standard deviation in the normalized table (``scale`` only with ``scale = yes``; 0 for constant features), and ``norm`` and ``pseudocount``: the normalization. These are what ``predict()`` needs to place new samples.
 
 **Files**
 

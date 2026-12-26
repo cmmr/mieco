@@ -252,7 +252,7 @@ mieco diablo_tune
 Choose DIABLO's Numbers of Features and Components by Cross-Validation
 ========================================================================
 
-Estimates by repeated, stratified cross-validation how well a ``diablo()`` model classifies new samples, for every combination of the blocks' candidate numbers of features, one component at a time, and chooses each block's number of features for each component and the number of components (as ``\ mixOmics::tune.block.splsda()``).
+Estimates by repeated, stratified cross-validation how well a ``diablo()`` model classifies new samples, for every combination of the blocks' candidate numbers of features, one component at a time, and chooses each block's number of features for each component and the number of components (as ``mixOmics::tune.block.splsda()``).
 
 **What it gives**
 
@@ -260,15 +260,15 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A list, a mieco result of kind ``diablo_tune`` (see mieco):
 
-- ``error``: a data frame with one row per component and combination tried: ``\ component``, one column per block (its number of features), ``\ error`` (the mean over repeats) and ``\ error_sd`` (the standard deviation over repeats; ``\ NA`` with one repeat).
-- ``n_features``: the chosen numbers of features, a list with one vector per block (one value per component), ready for ``\ diablo()``'s ``\ n_features``.
-- ``n_axes``: the chosen number of components (see Details), or ``\ NA`` with fewer than 3 repeats.
+- ``error``: a data frame with one row per component and combination tried: ``component``, one column per block (its number of features), ``error`` (the mean over repeats) and ``error_sd`` (the standard deviation over repeats; ``NA`` with one repeat).
+- ``n_features``: the chosen numbers of features, a list with one vector per block (one value per component), ready for ``diablo()``'s ``n_features``.
+- ``n_axes``: the chosen number of components (see Details), or ``NA`` with fewer than 3 repeats.
 - ``error_repeats``: each repeat's error at each component's chosen numbers of features (repeats × components).
 - ``error_class``: each group's error rate at each component's chosen numbers of features, averaged over repeats.
-- ``performance``: the cross-validated errors of the chosen model with 1, 2, ... components, for every ``\ prediction``, by each block alone and by both votes (as ``\ mixOmics::perf()``): a data frame with ``\ component``, ``\ prediction``, ``\ vote`` (``\ majority``, ``\ weighted``, or the block whose own predictions they are), ``\ error`` and ``\ error_sd``.
+- ``performance``: the cross-validated errors of the chosen model with 1, 2, ... components, for every ``prediction``, by each block alone and by both votes (as ``mixOmics::perf()``): a data frame with ``component``, ``prediction``, ``vote`` (``majority``, ``weighted``, or the block whose own predictions they are), ``error`` and ``error_sd``.
 - ``folds``: each sample's fold in each repeat (samples × repeats).
 
-Attributes ``method`` (``\ diablo_tune``), ``\ prediction``, ``\ vote``, ``\ measure`` and ``\ alpha``.
+Attributes ``method`` (``diablo_tune``), ``prediction``, ``vote``, ``measure`` and ``alpha``.
 
 **Files**
 

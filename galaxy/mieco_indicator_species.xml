@@ -202,19 +202,19 @@ Finds the features (species, taxa) that characterise a group of samples, or a co
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame with one row per feature, in the order of ``counts``, a mieco result (see mieco) of kind ``\ c("indicator_species", "da", "features")`` (see mieco_kinds; its plots are described in indicator_species_plots), with columns:
+A data frame with one row per feature, in the order of ``counts``, a mieco result (see mieco) of kind ``c("indicator_species", "da", "features")`` (see mieco_kinds; its plots are described in indicator_species_plots), with columns:
 
-- ``feature``: The feature's name (its column number, as text, when ``\ counts`` has no feature names).
-- ``combination``: The group, or combination of groups, the feature is most associated with, as ``\ a`` or ``\ a+b`` (groups in their order). ``\ NA`` when no index is defined: for a feature absent from every sample, or (correlations) with the same value in every sample.
-- ``combination_id``: The combination's number among all 2^K - 1 combinations of the K groups, numbered as ``\ indicspecies`` numbers them: the single groups first, then the pairs, and so on, each size in the groups' order (with three groups: 1 = a, 2 = b, 3 = c, 4 = a+b, 5 = a+c, 6 = b+c, 7 = a+b+c). These are the ids ``\ combinations`` takes.
+- ``feature``: The feature's name (its column number, as text, when ``counts`` has no feature names).
+- ``combination``: The group, or combination of groups, the feature is most associated with, as ``a`` or ``a+b`` (groups in their order). ``NA`` when no index is defined: for a feature absent from every sample, or (correlations) with the same value in every sample.
+- ``combination_id``: The combination's number among all 2^K - 1 combinations of the K groups, numbered as ``indicspecies`` numbers them: the single groups first, then the pairs, and so on, each size in the groups' order (with three groups: 1 = a, 2 = b, 3 = c, 4 = a+b, 5 = a+c, 6 = b+c, 7 = a+b+c). These are the ids ``combinations`` takes.
 - ``n_groups``: How many groups the combination has.
 - ``stat``: The index for that combination (see **Indices**).
-- ``a``, ``\ b``: For the indicator values, its two parts: the specificity A and the fidelity B, with ``\ stat`` = √(A B). ``\ NA`` for the correlation indices.
-- ``p_value``: The permutation p-value (see **Permutation test**). ``\ NA`` when the combination is all the groups (there are no other samples to compare with), with ``\ permutations = 0``, and where ``\ combination`` is ``\ NA``.
-- ``p_adjusted``: ``\ p_value`` adjusted with ``\ p_adjust``.
-- ``reject``: ``\ p_adjusted <= alpha`` (``\ no`` where ``\ NA``).
+- ``a``, ``b``: For the indicator values, its two parts: the specificity A and the fidelity B, with ``stat`` = √(A B). ``NA`` for the correlation indices.
+- ``p_value``: The permutation p-value (see **Permutation test**). ``NA`` when the combination is all the groups (there are no other samples to compare with), with ``permutations = 0``, and where ``combination`` is ``NA``.
+- ``p_adjusted``: ``p_value`` adjusted with ``p_adjust``.
+- ``reject``: ``p_adjusted <= alpha`` (``no`` where ``NA``).
 
-Attributes: ``method`` (``\ indicator_species``), ``\ index``, ``\ groups`` (the groups, in order), ``\ combinations`` (the combinations considered: their ``\ combination_id``s, named by combination), ``\ alpha``, ``\ p_adjust``, ``\ n_perm`` (the number of permutations), ``\ permutation`` (``\ free``, ``\ within strata`` or ``\ supplied matrix``), and ``\ means`` (each group's mean of each feature: a groups × features matrix, for ``\ plot()``).
+Attributes: ``method`` (``indicator_species``), ``index``, ``groups`` (the groups, in order), ``combinations`` (the combinations considered: their ``combination_id``\ s, named by combination), ``alpha``, ``p_adjust``, ``n_perm`` (the number of permutations), ``permutation`` (``free``, ``within strata`` or ``supplied matrix``), and ``means`` (each group's mean of each feature: a groups × features matrix, for ``plot()``).
 
 **Files**
 

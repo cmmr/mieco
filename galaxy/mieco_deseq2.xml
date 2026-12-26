@@ -228,20 +228,20 @@ Tests each feature for differential abundance with DESeq2 (Love, Huber & Anders 
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame of kind ``c("deseq2", "da", "features")`` (see mieco_kinds; its plots are described in deseq2_plots) with a row per feature and covariate (every design column but the intercept; one per feature with ``\ contrast`` or from ``\ deseq2_lrt()``), in the order of ``\ counts``:
+A data frame of kind ``c("deseq2", "da", "features")`` (see mieco_kinds; its plots are described in deseq2_plots) with a row per feature and covariate (every design column but the intercept; one per feature with ``contrast`` or from ``deseq2_lrt()``), in the order of ``counts``:
 
 - ``feature``: the feature's name, or its index as text.
-- ``covariate``: the design column, as ``\ stats::model.matrix()`` names it (``\ statussick``, ``\ age``); with ``\ contrast``, such as ``\ status: sick vs healthy``; from ``\ deseq2_lrt()``, the terms of ``\ formula`` that ``\ reduced`` drops (such as ``\ status``).
+- ``covariate``: the design column, as ``stats::model.matrix()`` names it (``statussick``, ``age``); with ``contrast``, such as ``status: sick vs healthy``; from ``deseq2_lrt()``, the terms of ``formula`` that ``reduced`` drops (such as ``status``).
 - ``base_mean``: the mean of the feature's normalized counts.
-- ``log2_fc``: the log2 fold change (the maximum likelihood estimate of the coefficient, or of the contrast). From ``\ deseq2_lrt()``, of the last design column that ``\ reduced`` drops (or of ``\ contrast``).
+- ``log2_fc``: the log2 fold change (the maximum likelihood estimate of the coefficient, or of the contrast). From ``deseq2_lrt()``, of the last design column that ``reduced`` drops (or of ``contrast``).
 - ``lfc_se``: its standard error.
 - ``stat``: the Wald statistic, or the likelihood ratio statistic.
-- ``p_value``: its p-value; ``\ NA`` for features flagged by Cook's distance and those zero everywhere.
-- ``p_adjusted``: adjusted with ``\ p_adjust``, per covariate; ``\ NA`` also for the features below the independent filter's threshold.
-- ``reject``: ``\ p_adjusted < alpha`` (``\ no`` where ``\ NA``).
-- With ``shrink = 'apeglm'``: ``\ log2_fc_shrunk`` and ``\ lfc_se_shrunk``, the posterior mode and standard deviation (log2).
+- ``p_value``: its p-value; ``NA`` for features flagged by Cook's distance and those zero everywhere.
+- ``p_adjusted``: adjusted with ``p_adjust``, per covariate; ``NA`` also for the features below the independent filter's threshold.
+- ``reject``: ``p_adjusted < alpha`` (``no`` where ``NA``).
+- With ``shrink = 'apeglm'``: ``log2_fc_shrunk`` and ``lfc_se_shrunk``, the posterior mode and standard deviation (log2).
 
-Attributes: ``method`` (``\ deseq2``), ``\ formula``, ``\ term`` (the term of interest, or ``\ nothing``), ``\ contrast``, ``\ design`` (the model matrix), ``\ norm``, ``\ size_factors`` (named by sample), ``\ fit_type`` (the trend used: it may have fallen back to ``\ mean``), ``\ trend`` (its coefficients ``\ c(a0, a1)``, or ``\ c(mean = )``), ``\ prior_var`` (the prior variance of the log dispersions), ``\ test``, ``\ alpha``, ``\ p_adjust``, ``\ filter_threshold`` (per covariate, the base mean below which features were filtered; ``\ NA`` without filtering), ``\ log_base`` (``\ 2``), with ``\ shrink``, ``\ shrink_scale`` (the Cauchy prior's scale, natural log, per covariate), and per feature (named by feature): ``\ dispersion`` (the final dispersion), ``\ disp_gene`` (gene-wise), ``\ disp_trend``, ``\ disp_map``, ``\ disp_outlier`` (kept its gene-wise dispersion), ``\ cooks_outlier`` (p-value set to ``\ NA``), ``\ refitted`` (outliers replaced), ``\ converged`` and ``\ mean`` (the log2 base mean). ``\ plot()`` draws volcano, MA, forest, rank and dispersion plots of them (deseq2_plots).
+Attributes: ``method`` (``deseq2``), ``formula``, ``term`` (the term of interest, or ``nothing``), ``contrast``, ``design`` (the model matrix), ``norm``, ``size_factors`` (named by sample), ``fit_type`` (the trend used: it may have fallen back to ``mean``), ``trend`` (its coefficients ``c(a0, a1)``, or ``c(mean = )``), ``prior_var`` (the prior variance of the log dispersions), ``test``, ``alpha``, ``p_adjust``, ``filter_threshold`` (per covariate, the base mean below which features were filtered; ``NA`` without filtering), ``log_base`` (``2``), with ``shrink``, ``shrink_scale`` (the Cauchy prior's scale, natural log, per covariate), and per feature (named by feature): ``dispersion`` (the final dispersion), ``disp_gene`` (gene-wise), ``disp_trend``, ``disp_map``, ``disp_outlier`` (kept its gene-wise dispersion), ``cooks_outlier`` (p-value set to ``NA``), ``refitted`` (outliers replaced), ``converged`` and ``mean`` (the log2 base mean). ``plot()`` draws volcano, MA, forest, rank and dispersion plots of them (deseq2_plots).
 
 **Files**
 

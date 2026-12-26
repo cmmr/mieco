@@ -138,7 +138,7 @@ mieco mantel_regression
 Multiple Regression on Distance Matrices
 ==========================================
 
-Regresses one distance matrix on several others: for instance, how much of the differences in community composition between samples is explained by their geographic distances and by their differences in pH and temperature, and which of these matter once the others are accounted for. This is multiple regression on distance matrices (MRM), the multiple-regression extension of the ``mantel()`` test. It gives the same coefficients, R², F, and permutation p-values as ``\ ecodist::MRM()``, computed in parallel C straight from the distances.
+Regresses one distance matrix on several others: for instance, how much of the differences in community composition between samples is explained by their geographic distances and by their differences in pH and temperature, and which of these matter once the others are accounted for. This is multiple regression on distance matrices (MRM), the multiple-regression extension of the ``mantel()`` test. It gives the same coefficients, R², F, and permutation p-values as ``ecodist::MRM()``, computed in parallel C straight from the distances.
 
 **What it gives**
 
@@ -146,22 +146,22 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A list with:
 
-- ``coefficients``: A data frame with one row for the intercept and one per term, and columns: - ``\ term``: ``(Intercept)``, then the terms' names. - ``\ estimate``: The regression coefficient, in units of ``\ dm``'s distances per unit of the term's distances (of their ranks, for ``\ spearman``). ``\ ecodist::MRM()``'s ``\ coef``. - ``\ std_estimate``: The standardized coefficient, ``\ estimate * sd(term) / sd(dm)`` over the pairs, which can be compared between terms in different units. ``\ NA`` for the intercept. - ``\ t``: The pseudo-t statistic, ``\ estimate / se(estimate)``. - ``\ p_value``: The permutation p-value of ``\ t``, two-sided. ``\ ecodist::MRM()``'s ``\ pval``.
-- ``r_squared``: R², the proportion of the variance of ``\ dm``'s distances that the terms explain.
+- ``coefficients``: A data frame with one row for the intercept and one per term, and columns: - ``term``: ``(Intercept)``, then the terms' names. - ``estimate``: The regression coefficient, in units of ``dm``'s distances per unit of the term's distances (of their ranks, for ``spearman``). ``ecodist::MRM()``'s ``coef``. - ``std_estimate``: The standardized coefficient, ``estimate * sd(term) / sd(dm)`` over the pairs, which can be compared between terms in different units. ``NA`` for the intercept. - ``t``: The pseudo-t statistic, ``estimate / se(estimate)``. - ``p_value``: The permutation p-value of ``t``, two-sided. ``ecodist::MRM()``'s ``pval``.
+- ``r_squared``: R², the proportion of the variance of ``dm``'s distances that the terms explain.
 - ``F``: The F statistic of the whole model.
 - ``p_value``: The permutation p-value of the whole model (of F, and equally of R²).
 - ``df``: The degrees of freedom of F: the number of terms, and the number of pairs less the number of terms less 1. They are not those of the test, which is by permutation: the pairs aren't independent.
 - ``n_perm``: The number of permutations.
-- ``method``: ``\ pearson`` or ``\ spearman``.
+- ``method``: ``pearson`` or ``spearman``.
 - ``n``: The number of samples.
-- ``permutation``: How samples were permuted: ``\ free``, ``\ within strata``, or ``\ supplied matrix``.
+- ``permutation``: How samples were permuted: ``free``, ``within strata``, or ``supplied matrix``.
 
 With ``backward = yes``, these describe the final model, and there are also:
 
 - ``alpha``: The significance level.
-- ``elimination``: A data frame with one row per term removed, in order (no rows if none was): ``\ step``, ``\ term``, its ``\ t`` and ``\ p_value`` in the model it was removed from, and that model's R² (``\ r_squared_before``) and the next one's (``\ r_squared_after``).
+- ``elimination``: A data frame with one row per term removed, in order (no rows if none was): ``step``, ``term``, its ``t`` and ``p_value`` in the model it was removed from, and that model's R² (``r_squared_before``) and the next one's (``r_squared_after``).
 
-Attribute ``f_perm`` is a vector of the F statistics of the permutations, and attribute ``\ t_perm`` a matrix of their pseudo-t statistics, one row per permutation and one column per coefficient. The table gives ``\ coefficients``, and ``\ plot()`` draws the standardized coefficients with ``\ plot_dotchart()`` (see mantel_regression_plots).
+Attribute ``f_perm`` is a vector of the F statistics of the permutations, and attribute ``t_perm`` a matrix of their pseudo-t statistics, one row per permutation and one column per coefficient. The table gives ``coefficients``, and ``plot()`` draws the standardized coefficients with ``plot_dotchart()`` (see mantel_regression_plots).
 
 **Files**
 

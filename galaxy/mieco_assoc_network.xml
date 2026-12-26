@@ -134,7 +134,7 @@ mieco assoc_network
 Association Network
 =====================
 
-Makes a network of the features from their associations, such as ``sparcc()`` correlations: an edge joins two features whose association is strong (and significant) enough. Then measures each feature's centrality, finds the hubs and clusters, and summarises the whole network, as NetCoMi's ``\ netConstruct()`` and ``\ netAnalyze()`` do.
+Makes a network of the features from their associations, such as ``sparcc()`` correlations: an edge joins two features whose association is strong (and significant) enough. Then measures each feature's centrality, finds the hubs and clusters, and summarises the whole network, as NetCoMi's ``netConstruct()`` and ``netAnalyze()`` do.
 
 **What it gives**
 
@@ -142,13 +142,13 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A list, a mieco result of kind ``network`` (see mieco and mieco_kinds):
 
-- ``edges``: a data frame, one row per edge, with ``\ from`` and ``\ to`` (the two features, ``\ from`` first in the input table), ``\ association`` (r), ``\ similarity`` (s, the edge's weight), ``\ distance`` (d, its length), ``\ sign`` (``\ 1`` or ``-1``), and ``\ p_value`` and ``\ p_adjusted`` when ``\ x`` has p-values. Ordered by ``\ from``, then ``\ to``.
-- ``nodes``: a data frame, one row per feature (in the input table's order), with ``\ feature``, ``\ degree``, ``\ betweenness``, ``\ closeness``, ``\ eigenvector`` (computed on the largest connected component: 0 for nodes outside it), ``\ cluster`` (an integer, ``\ 0`` for a feature alone in its cluster, as every feature without edges is), ``\ within_module`` (Zi), ``\ participation`` (Pi) and ``\ role`` (a factor: ``\ peripheral``, ``\ connector``, ``\ module_hub`` or ``\ network_hub``; see **Roles**), ``\ hub`` (logical) and ``\ in_lcc`` (logical: whether it is in the largest connected component).
-- ``global``: a named numeric vector of the whole network's properties: ``\ n_nodes``, ``\ n_edges``, ``\ density``, ``\ positive_fraction``, ``\ n_components``, ``\ lcc_size``, ``\ average_dissimilarity``, ``\ average_path_length``, ``\ clustering_coefficient``, ``\ modularity`` and ``\ natural_connectivity`` (see **Details**).
+- ``edges``: a data frame, one row per edge, with ``from`` and ``to`` (the two features, ``from`` first in the input table), ``association`` (r), ``similarity`` (s, the edge's weight), ``distance`` (d, its length), ``sign`` (``1`` or ``-1``), and ``p_value`` and ``p_adjusted`` when ``x`` has p-values. Ordered by ``from``, then ``to``.
+- ``nodes``: a data frame, one row per feature (in the input table's order), with ``feature``, ``degree``, ``betweenness``, ``closeness``, ``eigenvector`` (computed on the largest connected component: 0 for nodes outside it), ``cluster`` (an integer, ``0`` for a feature alone in its cluster, as every feature without edges is), ``within_module`` (Zi), ``participation`` (Pi) and ``role`` (a factor: ``peripheral``, ``connector``, ``module_hub`` or ``network_hub``; see **Roles**), ``hub`` (logical) and ``in_lcc`` (logical: whether it is in the largest connected component).
+- ``global``: a named numeric vector of the whole network's properties: ``n_nodes``, ``n_edges``, ``density``, ``positive_fraction``, ``n_components``, ``lcc_size``, ``average_dissimilarity``, ``average_path_length``, ``clustering_coefficient``, ``modularity`` and ``natural_connectivity`` (see **Details**).
 
-Attributes: ``method`` (the method that made ``\ x``, such as ``\ sparcc``; absent for a matrix), ``\ n_samples`` (when ``\ x`` has it), ``\ threshold`` (the cutoff used), ``\ rmt`` (with ``\ threshold = "rmt"``: the ``\ assoc_rmt()`` scan that chose it), ``\ alpha`` and ``\ p_adjust`` (when used), ``\ sign``, ``\ hubs`` and ``\ hub_quantile`` (which define the ``\ hub`` column), and ``\ role_cutoffs`` (which define the ``\ role`` column). Its title is "Association Network of" the title of ``\ x``.
+Attributes: ``method`` (the method that made ``x``, such as ``sparcc``; absent for a matrix), ``n_samples`` (when ``x`` has it), ``threshold`` (the cutoff used), ``rmt`` (with ``threshold = "rmt"``: the ``assoc_rmt()`` scan that chose it), ``alpha`` and ``p_adjust`` (when used), ``sign``, ``hubs`` and ``hub_quantile`` (which define the ``hub`` column), and ``role_cutoffs`` (which define the ``role`` column). Its title is "Association Network of" the title of ``x``.
 
-The table gives the ``nodes`` table; ``\ plot()`` draws the network (``\ plot_network()``), and ``\ plot_scatter()`` the Zi-Pi plot of the nodes' roles when the network has them (see network_plots). ``\ assoc_network_robustness()`` and ``\ assoc_network_vulnerability()`` measure how well it withstands the loss of features.
+The table gives the ``nodes`` table; ``plot()`` draws the network (``plot_network()``), and ``plot_scatter()`` the Zi-Pi plot of the nodes' roles when the network has them (see network_plots). ``assoc_network_robustness()`` and ``assoc_network_vulnerability()`` measure how well it withstands the loss of features.
 
 **Files**
 

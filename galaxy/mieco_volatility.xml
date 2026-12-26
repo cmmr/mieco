@@ -170,11 +170,11 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A list, a mieco result of kind ``volatility`` (see mieco):
 
-- ``means``: A data frame, one row per group and state (in the groups' order, then by state): ``\ group``, ``\ state``, ``\ mean`` (of the values that are not ``\ NA``), ``\ lower`` and ``\ upper`` (the bootstrap interval of the mean) and ``\ n`` (the number of values).
-- ``global``: A named numeric vector over all the samples' values: ``\ mean``, ``\ sd`` (the sample standard deviation, with n - 1; 0 for a single value, as Vega's), ``\ lower_3sd``, ``\ lower_2sd``, ``\ upper_2sd`` and ``\ upper_3sd`` (the mean ± 2 and 3 SDs).
-- ``trajectories``: With ``\ subjects``, a data frame of each sample (``\ sample``, ``\ subject``, ``\ group``, ``\ state``, ``\ value``), ordered by subject and state; else ``\ nothing``.
+- ``means``: A data frame, one row per group and state (in the groups' order, then by state): ``group``, ``state``, ``mean`` (of the values that are not ``NA``), ``lower`` and ``upper`` (the bootstrap interval of the mean) and ``n`` (the number of values).
+- ``global``: A named numeric vector over all the samples' values: ``mean``, ``sd`` (the sample standard deviation, with n - 1; 0 for a single value, as Vega's), ``lower_3sd``, ``lower_2sd``, ``upper_2sd`` and ``upper_3sd`` (the mean ± 2 and 3 SDs).
+- ``trajectories``: With ``subjects``, a data frame of each sample (``sample``, ``subject``, ``group``, ``state``, ``value``), ordered by subject and state; else ``nothing``.
 
-Attributes ``conf_level`` and ``\ n_bootstraps`` describe the intervals. ``\ plot()`` draws the control chart (``\ plot_volatility()``; see longitudinal_plots).
+Attributes ``conf_level`` and ``n_bootstraps`` describe the intervals. ``plot()`` draws the control chart (``plot_volatility()``; see longitudinal_plots).
 
 **Files**
 

@@ -198,26 +198,26 @@ mieco capda
 Discriminant Canonical Analysis of Principal Coordinates (CAP)
 ================================================================
 
-Supervised ordination of samples from any distances: linear discriminant analysis (``lda()``) of their first m principal coordinates (``\ pcoa()``), with m chosen by leave-one-out classification success, and a permutation test of the separation of the groups (Anderson & Willis 2003; "CAP" in PRIMER-PERMANOVA+). Gives the same number of axes, squared canonical correlations and classification success as ``\ BiodiversityR::CAPdiscrim()``. It is not ``\ vegan::capscale()``, which is distance-based redundancy analysis.
+Supervised ordination of samples from any distances: linear discriminant analysis (``lda()``) of their first m principal coordinates (``pcoa()``), with m chosen by leave-one-out classification success, and a permutation test of the separation of the groups (Anderson & Willis 2003; "CAP" in PRIMER-PERMANOVA+). Gives the same number of axes, squared canonical correlations and classification success as ``BiodiversityR::CAPdiscrim()``. It is not ``vegan::capscale()``, which is distance-based redundancy analysis.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per canonical axis, named ``CAP1``, ``\ CAP2``, etc., as described in "Ordination result" below. The values are the discriminant scores of ``\ lda()`` run on the first m PCoA axes. Attributes:
+A numeric matrix with one row per sample and one column per canonical axis, named ``CAP1``, ``CAP2``, etc., as described in "Ordination result" below. The values are the discriminant scores of ``lda()`` run on the first m PCoA axes. Attributes:
 
-- ``method``: ``\ capda``.
+- ``method``: ``capda``.
 - ``eig``: Each axis's squared canonical correlation δ² between the m PCoA axes and the groups: the proportion of the variance of the axis's scores that lies between the groups (between 0 and 1).
-- ``prop``: Each axis's proportion of ``\ trace_stat``, the sum of δ² over all the canonical axes.
+- ``prop``: Each axis's proportion of ``trace_stat``, the sum of δ² over all the canonical axes.
 - ``n_pcoa_axes``: m, the number of PCoA axes used.
-- ``success``: Leave-one-out classification success: a data frame with one row per m considered (every m from 1 to the maximum when it was chosen, else just the given one), and columns ``\ n_pcoa_axes`` (m), ``\ overall`` (the proportion of all samples classified correctly) and one per group (the proportion of that group's samples classified correctly), named by group.
-- ``loo_table``: The leave-one-out classification table at the chosen m: the number of samples of each group (rows) given to each group (columns), with a column ``\ NA`` for samples that couldn't be classified, if any.
-- ``loo_class``: Each sample's leave-one-out class at the chosen m: a factor with the levels of ``\ groups``, ``\ NA`` where it couldn't be classified.
+- ``success``: Leave-one-out classification success: a data frame with one row per m considered (every m from 1 to the maximum when it was chosen, else just the given one), and columns ``n_pcoa_axes`` (m), ``overall`` (the proportion of all samples classified correctly) and one per group (the proportion of that group's samples classified correctly), named by group.
+- ``loo_table``: The leave-one-out classification table at the chosen m: the number of samples of each group (rows) given to each group (columns), with a column ``NA`` for samples that couldn't be classified, if any.
+- ``loo_class``: Each sample's leave-one-out class at the chosen m: a factor with the levels of ``groups``, ``NA`` where it couldn't be classified.
 - ``trace_stat``: The trace statistic: the sum of δ² over all the canonical axes (Pillai's trace, for a MANOVA of the m PCoA axes).
-- ``p_value``: The permutation p-value of ``\ trace_stat``: the proportion of permutations, counting the observed one, with a trace at least as large. ``\ NA`` without permutations.
+- ``p_value``: The permutation p-value of ``trace_stat``: the proportion of permutations, counting the observed one, with a trace at least as large. ``NA`` without permutations.
 - ``n_perm``: The number of permutations.
 - ``trace_perm``: The trace of each permutation.
-- ``scaling``: The coefficients of the canonical axes on the PCoA axes: one row per PCoA axis and one column per canonical axis, as ``\ lda()``'s ``\ scaling``.
+- ``scaling``: The coefficients of the canonical axes on the PCoA axes: one row per PCoA axis and one column per canonical axis, as ``lda()``'s ``scaling``.
 - ``groups``: Each sample's group, as a factor.
 
 **Files**

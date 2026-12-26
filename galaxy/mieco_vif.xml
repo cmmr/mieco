@@ -58,7 +58,7 @@ How collinear the explanatory variables of an RDA, CCA or db-RDA are: one varian
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A named numeric vector with one value per column of the model matrix, conditions first, then constraints, named as ``stats::model.matrix()`` names them: a factor gets one value per contrast (level), and an interaction one per product column. Columns that the ordination dropped because they were linear combinations of the ones before them are ``\ NA``. A mieco result of kind ``\ vif``, titled after ``\ ord``; ``\ print()`` names the values above 10 and the ``\ NA``s below the values. Arithmetic gives plain values. The same numbers are the ``\ vif`` attribute of ``\ ord``.
+A named numeric vector with one value per column of the model matrix, conditions first, then constraints, named as ``stats::model.matrix()`` names them: a factor gets one value per contrast (level), and an interaction one per product column. Columns that the ordination dropped because they were linear combinations of the ones before them are ``NA``. A mieco result of kind ``vif``, titled after ``ord``; ``print()`` names the values above 10 and the ``NA``\ s below the values. Arithmetic gives plain values. The same numbers are the ``vif`` attribute of ``ord``.
 
 **Files**
 

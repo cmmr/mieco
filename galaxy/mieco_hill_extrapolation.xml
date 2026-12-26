@@ -172,31 +172,31 @@ mieco hill_extrapolation
 Interpolated and extrapolated Hill numbers
 ============================================
 
-Diversity grows with sequencing depth, so samples of unequal depth can't be compared directly. ``hill_extrapolation()`` gives each sample's Hill numbers of order q = 0, 1, 2 (richness, Shannon diversity and Simpson diversity) at a range of depths, by **rarefaction** (interpolation) below the sample's size and **extrapolation** above it, with the **sample coverage** at each depth and the **asymptotic** estimates (Chao et al. 2014), as ``\ iNEXT::iNEXT()`` does. ``\ hill_standardize()`` gives the Hill numbers of every sample at one common depth or, by default, one common coverage (as ``\ iNEXT::estimateD()``): values that can be compared, and tested with ``\ alpha_test()``.
+Diversity grows with sequencing depth, so samples of unequal depth can't be compared directly. ``hill_extrapolation()`` gives each sample's Hill numbers of order q = 0, 1, 2 (richness, Shannon diversity and Simpson diversity) at a range of depths, by **rarefaction** (interpolation) below the sample's size and **extrapolation** above it, with the **sample coverage** at each depth and the **asymptotic** estimates (Chao et al. 2014), as ``iNEXT::iNEXT()`` does. ``hill_standardize()`` gives the Hill numbers of every sample at one common depth or, by default, one common coverage (as ``iNEXT::estimateD()``): values that can be compared, and tested with ``alpha_test()``.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-``hill_extrapolation()``: a list, a mieco result (see mieco) of kind ``\ hill_extrapolation`` that ``\ plot_curve()`` draws (hill_extrapolation_plots), of four data frames, with attributes ``\ conf_level``, ``\ n_bootstraps`` and ``\ incidence`` (``\ yes`` or ``\ no``):
+``hill_extrapolation()``: a list, a mieco result (see mieco) of kind ``hill_extrapolation`` that ``plot_curve()`` draws (hill_extrapolation_plots), of four data frames, with attributes ``conf_level``, ``n_bootstraps`` and ``incidence`` (``yes`` or ``no``):
 
-- ``size``: the curves by depth (iNEXT's ``\ size_based``), with columns ``\ sample``, ``\ q``, ``\ depth``, ``\ method`` (``\ rarefaction``, ``\ observed`` or ``\ extrapolation``), ``\ estimate``, ``\ lower``, ``\ upper``, ``\ coverage``, ``\ coverage_lower`` and ``\ coverage_upper``. Ordered by sample, ``\ q`` and depth.
-- ``coverage``: the same curves by coverage (iNEXT's ``\ coverage_based``): columns ``\ sample``, ``\ q``, ``\ coverage``, ``\ depth``, ``\ method``, ``\ estimate``, ``\ lower`` and ``\ upper``. Each row has a ``\ size`` row's coverage, at the smallest depth that reaches it (coverage can be flat over a range of depths, which then gives one row); its interval is at that fixed coverage.
-- ``asymptotic``: columns ``\ sample``, ``\ q``, ``\ observed``, ``\ estimate``, ``\ se``, ``\ lower`` and ``\ upper`` (iNEXT's ``\ AsyEst``).
-- ``info``: columns ``\ sample``, ``\ n`` (the size), ``\ s_obs`` (the richness), ``\ coverage`` (at the sample's size), and ``\ f1`` to ``\ f10``, the numbers of features seen once to ten times (iNEXT's ``\ DataInfo``).
+- ``size``: the curves by depth (iNEXT's ``size_based``), with columns ``sample``, ``q``, ``depth``, ``method`` (``rarefaction``, ``observed`` or ``extrapolation``), ``estimate``, ``lower``, ``upper``, ``coverage``, ``coverage_lower`` and ``coverage_upper``. Ordered by sample, ``q`` and depth.
+- ``coverage``: the same curves by coverage (iNEXT's ``coverage_based``): columns ``sample``, ``q``, ``coverage``, ``depth``, ``method``, ``estimate``, ``lower`` and ``upper``. Each row has a ``size`` row's coverage, at the smallest depth that reaches it (coverage can be flat over a range of depths, which then gives one row); its interval is at that fixed coverage.
+- ``asymptotic``: columns ``sample``, ``q``, ``observed``, ``estimate``, ``se``, ``lower`` and ``upper`` (iNEXT's ``AsyEst``).
+- ``info``: columns ``sample``, ``n`` (the size), ``s_obs`` (the richness), ``coverage`` (at the sample's size), and ``f1`` to ``f10``, the numbers of features seen once to ten times (iNEXT's ``DataInfo``).
 
-Without bootstrap (``n_bootstraps`` of 0 or 1), the interval and ``\ se`` columns are ``\ NA``. An empty sample has no rows in ``\ size`` and ``\ coverage``, and ``\ NA``s in ``\ asymptotic`` and ``\ info`` (with a warning).
+Without bootstrap (``n_bootstraps`` of 0 or 1), the interval and ``se`` columns are ``NA``. An empty sample has no rows in ``size`` and ``coverage``, and ``NA``\ s in ``asymptotic`` and ``info`` (with a warning).
 
-With ``incidence = yes``, the rows are by group: column ``\ sample`` is ``\ group`` and ``\ depth`` is ``\ units`` (the number of samples), and ``\ info`` has columns ``\ group``, ``\ units`` (T), ``\ incidences`` (U), ``\ s_obs``, ``\ coverage`` and ``\ Q1`` to ``\ Q10``, the numbers of features found in one to ten samples (iNEXT's ``\ DataInfo`` for incidence data).
+With ``incidence = yes``, the rows are by group: column ``sample`` is ``group`` and ``depth`` is ``units`` (the number of samples), and ``info`` has columns ``group``, ``units`` (T), ``incidences`` (U), ``s_obs``, ``coverage`` and ``Q1`` to ``Q10``, the numbers of features found in one to ten samples (iNEXT's ``DataInfo`` for incidence data).
 
-``hill_standardize()``: a numeric matrix with one row per sample and one column per order (``\ q0``, ``\ q1``, ``\ q2``), a mieco result of kind ``\ hill_standardize`` (it prints a preview; ``\ unclass()`` gives the plain matrix), with attributes:
+``hill_standardize()``: a numeric matrix with one row per sample and one column per order (``q0``, ``q1``, ``q2``), a mieco result of kind ``hill_standardize`` (it prints a preview; ``unclass()`` gives the plain matrix), with attributes:
 
-- ``lower``, ``\ upper``: matrices of the interval limits (only with ``\ n_bootstraps > 1``).
-- With ``incidence = yes``, the rows are groups, and the attribute ``\ units`` (each group's number of samples there) replaces ``\ depth``, and ``\ base`` is ``\ units`` instead of ``\ depth``.
-- ``depth``, ``\ coverage``: each sample's depth and coverage there (one of them is the common level; the depth can be fractional at a fixed coverage, and ``\ Inf`` at coverage 1).
-- ``method``: each sample's ``\ rarefaction``, ``\ observed`` or ``\ extrapolation``.
-- ``level`` and ``\ base`` (``\ coverage`` or ``\ depth``): what was held equal.
-- ``conf_level``, and ``\ incidence`` (``\ yes`` or ``\ no``).
+- ``lower``, ``upper``: matrices of the interval limits (only with ``n_bootstraps > 1``).
+- With ``incidence = yes``, the rows are groups, and the attribute ``units`` (each group's number of samples there) replaces ``depth``, and ``base`` is ``units`` instead of ``depth``.
+- ``depth``, ``coverage``: each sample's depth and coverage there (one of them is the common level; the depth can be fractional at a fixed coverage, and ``Inf`` at coverage 1).
+- ``method``: each sample's ``rarefaction``, ``observed`` or ``extrapolation``.
+- ``level`` and ``base`` (``coverage`` or ``depth``): what was held equal.
+- ``conf_level``, and ``incidence`` (``yes`` or ``no``).
 
 **Files**
 

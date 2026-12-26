@@ -202,22 +202,22 @@ mieco limma_voom
 limma-voom
 ============
 
-Linear models per feature with limma's empirical Bayes moderation of the residual variances (Smyth 2004): ``limma()`` on a normalized table, and ``\ limma_voom()`` on counts, with voom's precision weights (Law et al. 2014).
+Linear models per feature with limma's empirical Bayes moderation of the residual variances (Smyth 2004): ``limma()`` on a normalized table, and ``limma_voom()`` on counts, with voom's precision weights (Law et al. 2014).
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame of kind ``c("limma_voom", "da", "features")`` or ``\ c("limma", "da", "features")`` (see mieco_kinds; its plots are described in limma_voom_plots) with a row per feature and tested covariate (each design column but the intercept; or one row per feature for a ``\ contrast``):
+A data frame of kind ``c("limma_voom", "da", "features")`` or ``c("limma", "da", "features")`` (see mieco_kinds; its plots are described in limma_voom_plots) with a row per feature and tested covariate (each design column but the intercept; or one row per feature for a ``contrast``):
 
-- ``feature``, ``\ covariate``: as the design's column names (``\ stats::model.matrix()``), or the contrast, such as ``\ status: case vs control``.
-- ``log2_fc`` (``\ limma_voom()``) or ``\ estimate`` (``\ limma()``): the coefficient, limma's ``\ logFC``; in log2 counts per million for ``\ limma_voom()``, in ``\ norm`` units for ``\ limma()``.
-- ``ci_lower``, ``\ ci_upper``: its confidence interval.
-- ``t``, ``\ df_total``: the moderated t-statistic and its degrees of freedom.
-- ``ave_expr``: the feature's mean log2 CPM (``\ limma_voom()``) or mean normalized value (``\ limma()``), limma's ``\ AveExpr``.
-- ``p_value``, ``\ p_adjusted``, ``\ reject`` (``\ p_adjusted <= alpha``).
+- ``feature``, ``covariate``: as the design's column names (``stats::model.matrix()``), or the contrast, such as ``status: case vs control``.
+- ``log2_fc`` (``limma_voom()``) or ``estimate`` (``limma()``): the coefficient, limma's ``logFC``; in log2 counts per million for ``limma_voom()``, in ``norm`` units for ``limma()``.
+- ``ci_lower``, ``ci_upper``: its confidence interval.
+- ``t``, ``df_total``: the moderated t-statistic and its degrees of freedom.
+- ``ave_expr``: the feature's mean log2 CPM (``limma_voom()``) or mean normalized value (``limma()``), limma's ``AveExpr``.
+- ``p_value``, ``p_adjusted``, ``reject`` (``p_adjusted <= alpha``).
 
-Attributes: ``method``, ``\ formula``, ``\ term`` (the term of interest, or ``\ nothing``), ``\ contrast``, ``\ design``, ``\ norm``; ``\ df_prior`` and ``\ s2_prior`` (limma's ``\ df.prior`` and ``\ s2.prior``: one prior variance, or one per feature with ``\ trend = yes``); per feature ``\ s2_post`` (the moderated variances), ``\ df_residual`` and ``\ mean`` (= ``\ ave_expr``); ``\ f_test``, a data frame of the moderated F-test of all the columns of the term of interest at once (``\ term``, else the first term; limma's ``\ topTable(coef = )`` F, with columns ``\ feature``, ``\ f``, ``\ df1``, ``\ df2`` (d_0 + d_g, which unlike ``\ df_total`` limma doesn't cap), ``\ p_value``, ``\ p_adjusted``, ``\ reject``; ``\ nothing`` with a ``\ contrast``); ``\ conf_level``, ``\ alpha``, ``\ p_adjust`` and ``\ log_base`` (2 for ``\ limma_voom()``; for ``\ limma()``, ``\ exp(1)`` with a log norm, else ``\ NA``). ``\ limma_voom()`` adds ``\ filtered`` (per feature), ``\ lib_size`` (the effective library sizes) and ``\ norm_factors``, ``\ span``, and voom's mean-variance points and curve, ``\ voom_xy`` and ``\ voom_line`` (data frames of ``\ x``, ``\ y``; limma's ``\ voom.xy``, ``\ voom.line``). ``\ limma()`` adds ``\ pseudocount`` and ``\ trend``.
+Attributes: ``method``, ``formula``, ``term`` (the term of interest, or ``nothing``), ``contrast``, ``design``, ``norm``; ``df_prior`` and ``s2_prior`` (limma's ``df.prior`` and ``s2.prior``: one prior variance, or one per feature with ``trend = yes``); per feature ``s2_post`` (the moderated variances), ``df_residual`` and ``mean`` (= ``ave_expr``); ``f_test``, a data frame of the moderated F-test of all the columns of the term of interest at once (``term``, else the first term; limma's ``topTable(coef = )`` F, with columns ``feature``, ``f``, ``df1``, ``df2`` (d_0 + d_g, which unlike ``df_total`` limma doesn't cap), ``p_value``, ``p_adjusted``, ``reject``; ``nothing`` with a ``contrast``); ``conf_level``, ``alpha``, ``p_adjust`` and ``log_base`` (2 for ``limma_voom()``; for ``limma()``, ``exp(1)`` with a log norm, else ``NA``). ``limma_voom()`` adds ``filtered`` (per feature), ``lib_size`` (the effective library sizes) and ``norm_factors``, ``span``, and voom's mean-variance points and curve, ``voom_xy`` and ``voom_line`` (data frames of ``x``, ``y``; limma's ``voom.xy``, ``voom.line``). ``limma()`` adds ``pseudocount`` and ``trend``.
 
 **Files**
 

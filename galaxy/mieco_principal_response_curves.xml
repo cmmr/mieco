@@ -224,26 +224,26 @@ mieco principal_response_curves
 Principal Response Curves (PRC)
 =================================
 
-How the communities of treated samples diverge from those of a control over time, summarized as one curve per treatment (van den Brink & ter Braak 1999). The method is a partial redundancy analysis, ``rda(counts ~ treatment:time + Condition(time))``: the effect of time is removed, and what remains is the treatments' effect at each time point. Each treatment's curve is its canonical coefficient at each time point, measured from the control (whose curve is 0), and each feature's weight says how closely its abundance follows the curves. Gives the same results as ``\ vegan::prc()``, with permutation tests of the first axis and of all axes as ``\ anova(vegan::prc(...), first = yes)`` and ``\ anova(...)``.
+How the communities of treated samples diverge from those of a control over time, summarized as one curve per treatment (van den Brink & ter Braak 1999). The method is a partial redundancy analysis, ``rda(counts ~ treatment:time + Condition(time))``: the effect of time is removed, and what remains is the treatments' effect at each time point. Each treatment's curve is its canonical coefficient at each time point, measured from the control (whose curve is 0), and each feature's weight says how closely its abundance follows the curves. Gives the same results as ``vegan::prc()``, with permutation tests of the first axis and of all axes as ``anova(vegan::prc(...), first = yes)`` and ``anova(...)``.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A list, which ``plot()`` draws with ``\ plot_prc()`` (see prc_plots):
+A list, which ``plot()`` draws with ``plot_prc()`` (see prc_plots):
 
-- ``coefficients``: A data frame with one row per treatment and time point, control first and in time order within each treatment: ``\ treatment``, ``\ time`` (factors), and one column of canonical coefficients per axis, ``\ PRC1``, ``\ PRC2``, etc. The control's are 0. ``\ NA`` for a treatment with no samples at that time point, and for every treatment at a time point with no control samples. ``\ vegan::summary(prc)$coefficients``, in long form.
-- ``weights``: The features' weights, one row per feature and one column per axis: ``\ vegan::summary(prc)$sp``.
+- ``coefficients``: A data frame with one row per treatment and time point, control first and in time order within each treatment: ``treatment``, ``time`` (factors), and one column of canonical coefficients per axis, ``PRC1``, ``PRC2``, etc. The control's are 0. ``NA`` for a treatment with no samples at that time point, and for every treatment at a time point with no control samples. ``vegan::summary(prc)$coefficients``, in long form.
+- ``weights``: The features' weights, one row per feature and one column per axis: ``vegan::summary(prc)$sp``.
 - ``eig``: Each axis's eigenvalue (a variance).
-- ``prop``: The proportion of the variance that each axis explains, not counting the variance that time explains, as in ``\ rda()``.
-- ``test``: The permutation tests: a data frame with rows ``\ PRC1`` (the first axis) and ``\ all`` (all constrained axes), and columns ``\ df``, ``\ variance``, ``\ F``, ``\ z`` and ``\ p_value``. ``\ NA`` when ``\ permutations = 0``, and ``\ F`` too when the model leaves no residual degrees of freedom.
-- ``df_residual``, ``\ residual``: The residual degrees of freedom and variance, the denominator of both tests.
+- ``prop``: The proportion of the variance that each axis explains, not counting the variance that time explains, as in ``rda()``.
+- ``test``: The permutation tests: a data frame with rows ``PRC1`` (the first axis) and ``all`` (all constrained axes), and columns ``df``, ``variance``, ``F``, ``z`` and ``p_value``. ``NA`` when ``permutations = 0``, and ``F`` too when the model leaves no residual degrees of freedom.
+- ``df_residual``, ``residual``: The residual degrees of freedom and variance, the denominator of both tests.
 - ``F_perm``: The permuted F statistics: one row per permutation and one column per test.
 - ``n_perm``: The number of permutations.
-- ``permutation``: How samples were permuted: ``\ free``, ``\ within strata``, ``\ whole plots`` or ``\ supplied matrix``.
-- ``scaling``: The scaling of ``\ coefficients`` and ``\ weights``: ``\ sites``, ``\ species`` or ``\ symmetric``.
+- ``permutation``: How samples were permuted: ``free``, ``within strata``, ``whole plots`` or ``supplied matrix``.
+- ``scaling``: The scaling of ``coefficients`` and ``weights``: ``sites``, ``species`` or ``symmetric``.
 - ``control``: The control treatment.
-- ``rda``: The underlying partial RDA, an ``\ rda()`` result with ``\ n_axes`` axes, whose signs follow the curves' (see "Signs").
+- ``rda``: The underlying partial RDA, an ``rda()`` result with ``n_axes`` axes, whose signs follow the curves' (see "Signs").
 
 **Files**
 

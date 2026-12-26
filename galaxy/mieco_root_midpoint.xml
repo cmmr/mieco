@@ -46,7 +46,7 @@ Puts the root halfway along the longest path between two tips (the tree's diamet
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A ``phylo`` object: the same tips and the same distances between them, rooted at the midpoint, in ``\ cladewise`` order. ``\ node.label`` is kept when the input has one.
+A ``phylo`` object: the same tips and the same distances between them, rooted at the midpoint, in ``cladewise`` order. ``node.label`` is kept when the input has one.
 
 **Files**
 

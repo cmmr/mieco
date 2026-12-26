@@ -94,13 +94,13 @@ mieco structural_zeros
 Structural zeros
 ==================
 
-Finds the features that are absent, or nearly absent, from a group of samples (Kaul et al. 2017), as scikit-bio's ``struc_zero()`` and ANCOMBC's ``\ struc_zero`` option. A feature that is a structural zero in a group is differentially (less) abundant there, whatever a test of its abundance says, and should be left out of analyses of that group; one that is a structural zero in every group should be removed.
+Finds the features that are absent, or nearly absent, from a group of samples (Kaul et al. 2017), as scikit-bio's ``struc_zero()`` and ANCOMBC's ``struc_zero`` option. A feature that is a structural zero in a group is differentially (less) abundant there, whatever a test of its abundance says, and should be left out of analyses of that group; one that is a structural zero in every group should be removed.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A logical matrix, features × groups, ``yes`` where the feature is a structural zero in the group. Groups are in sorted order (``\ sort(method = 'radix')``, as scikit-bio's), or in a factor's level order.
+A logical matrix, features × groups, ``yes`` where the feature is a structural zero in the group. Groups are in sorted order (``sort(method = 'radix')``, as scikit-bio's), or in a factor's level order.
 
 **Files**
 

@@ -163,7 +163,7 @@ mieco metagenomeseq
 metagenomeSeq (zero-inflated log-normal)
 ==========================================
 
-The two differential abundance models of metagenomeSeq (Paulson et al. 2013): ``metagenomeseq()`` is its ``\ fitFeatureModel()``, a zero-inflated log-normal model of two groups, which the authors recommend; ``\ metagenomeseq_zig()`` is its ``\ fitZig()``, the zero-inflated Gaussian mixture model (ZIG) that most papers cite. Both use cumulative-sum scaling (CSS) normalization.
+The two differential abundance models of metagenomeSeq (Paulson et al. 2013): ``metagenomeseq()`` is its ``fitFeatureModel()``, a zero-inflated log-normal model of two groups, which the authors recommend; ``metagenomeseq_zig()`` is its ``fitZig()``, the zero-inflated Gaussian mixture model (ZIG) that most papers cite. Both use cumulative-sum scaling (CSS) normalization.
 
 **What it gives**
 
@@ -171,27 +171,27 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 ; its plots are described in metagenomeseq_plots.
 
-``metagenomeseq()``: a data frame of kind ``\ c("metagenomeseq", "da", "features")`` (see mieco_kinds), one row per feature:
+``metagenomeseq()``: a data frame of kind ``c("metagenomeseq", "da", "features")`` (see mieco_kinds), one row per feature:
 
 - ``feature``.
-- ``log_fc``: the natural log fold change of the treatment group over the reference (``\ fitFeatureModel()``'s ``\ logFC``).
-- ``se``, ``\ z``: its standard error, and ``\ log_fc / se``.
-- ``adj_factor``: the part of ``\ log_fc`` from the zero model (0 for the features positive in nearly every sample; ``\ NaN`` for the fallback features).
-- ``p_value``, ``\ p_adjusted``, ``\ reject`` (``\ p_adjusted <= alpha``).
+- ``log_fc``: the natural log fold change of the treatment group over the reference (``fitFeatureModel()``'s ``logFC``).
+- ``se``, ``z``: its standard error, and ``log_fc / se``.
+- ``adj_factor``: the part of ``log_fc`` from the zero model (0 for the features positive in nearly every sample; ``NaN`` for the fallback features).
+- ``p_value``, ``p_adjusted``, ``reject`` (``p_adjusted <= alpha``).
 - ``n_positive``: the samples where the feature is positive.
-- ``flag``: ``\ NA``, or why the feature was treated differently: ``\ fallback`` (too few positive values in a group, or a positive variance of 0: fitted by the linear model of log(m + 1), see **Details**), ``\ zero_exclude`` (positive in all but at most 3 samples: no zero model), or ``\ singular`` (the information matrix of its standard error is singular: ``\ se`` and the p-values are ``\ NaN``).
+- ``flag``: ``NA``, or why the feature was treated differently: ``fallback`` (too few positive values in a group, or a positive variance of 0: fitted by the linear model of log(m + 1), see **Details**), ``zero_exclude`` (positive in all but at most 3 samples: no zero model), or ``singular`` (the information matrix of its standard error is singular: ``se`` and the p-values are ``NaN``).
 
-Attributes: ``method``, ``\ contrast`` (the two groups), ``\ n`` (their sizes), ``\ norm``, ``\ size_factors`` and ``\ norm_factors`` (metagenomeSeq's ``\ normFactors``: CSS's own, else the size factors) of the samples used, ``\ tau`` (the ridge regressions' scales, positive and zero part), ``\ df_prior`` and ``\ s2_prior`` (``\ squeezeVar()``'s prior of the positive variances), ``\ smode`` (the modes of the positive and zero parts' variances), ``\ alpha``, ``\ p_adjust``, ``\ log_base`` (``\ exp(1)``), and per feature ``\ mean`` (the mean log normalized positive value, for MA plots).
+Attributes: ``method``, ``contrast`` (the two groups), ``n`` (their sizes), ``norm``, ``size_factors`` and ``norm_factors`` (metagenomeSeq's ``normFactors``: CSS's own, else the size factors) of the samples used, ``tau`` (the ridge regressions' scales, positive and zero part), ``df_prior`` and ``s2_prior`` (``squeezeVar()``'s prior of the positive variances), ``smode`` (the modes of the positive and zero parts' variances), ``alpha``, ``p_adjust``, ``log_base`` (``exp(1)``), and per feature ``mean`` (the mean log normalized positive value, for MA plots).
 
-``metagenomeseq_zig()``: a data frame of kind ``\ c("metagenomeseq_zig", "da", "features")`` with a row per feature and covariate (each design column but the intercept and ``\ scalingFactor``):
+``metagenomeseq_zig()``: a data frame of kind ``c("metagenomeseq_zig", "da", "features")`` with a row per feature and covariate (each design column but the intercept and ``scalingFactor``):
 
-- ``feature``, ``\ covariate``.
+- ``feature``, ``covariate``.
 - ``log2_fc``: the coefficient, a log2 fold change for a factor's level.
-- ``se``, ``\ t``, ``\ df_total``: its moderated standard error, t-statistic and degrees of freedom (limma's ``\ eBayes()``).
-- ``p_value``, ``\ p_adjusted``, ``\ reject``.
-- ``n_effective``: the feature's effective samples, Σ_j (1 - z\_(ij)) (``\ calculateEffectiveSamples()``).
+- ``se``, ``t``, ``df_total``: its moderated standard error, t-statistic and degrees of freedom (limma's ``eBayes()``).
+- ``p_value``, ``p_adjusted``, ``reject``.
+- ``n_effective``: the feature's effective samples, Σ_j (1 - z\_(ij)) (``calculateEffectiveSamples()``).
 
-Attributes: ``method``, ``\ formula``, ``\ term`` (the term of interest, or ``\ nothing``), ``\ design`` (with the scaling column), ``\ norm_factors`` (CSS's, ``\ nothing`` without ``\ css_offset``), ``\ lib_size``, ``\ zero_coef`` (the zero model's coefficients), ``\ n_iters`` (the EM iterations run), ``\ converged`` (per feature: ``\ no`` when it was still being refitted after ``\ max_iters``), ``\ df_prior``, ``\ s2_prior``, per feature ``\ s2_post``, ``\ df_residual`` and ``\ mean`` (the mean log2 count, limma's ``\ Amean``), ``\ alpha``, ``\ p_adjust`` and ``\ log_base`` (2).
+Attributes: ``method``, ``formula``, ``term`` (the term of interest, or ``nothing``), ``design`` (with the scaling column), ``norm_factors`` (CSS's, ``nothing`` without ``css_offset``), ``lib_size``, ``zero_coef`` (the zero model's coefficients), ``n_iters`` (the EM iterations run), ``converged`` (per feature: ``no`` when it was still being refitted after ``max_iters``), ``df_prior``, ``s2_prior``, per feature ``s2_post``, ``df_residual`` and ``mean`` (the mean log2 count, limma's ``Amean``), ``alpha``, ``p_adjust`` and ``log_base`` (2).
 
 **Files**
 

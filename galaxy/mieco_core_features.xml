@@ -126,35 +126,35 @@ mieco core_features
 Core Features (the Core Microbiome)
 =====================================
 
-The **core microbiome**: the features (taxa, ASVs, genes) found in most samples. A sample **has** a feature when the feature reaches ``detection`` there, and a feature is **core** when it is in at least ``\ prevalence`` of the samples: by default, non-zero in at least half of them. ``\ detection`` and ``\ prevalence`` mean what they mean in ``\ filter_features()``, fractions or counts (see **The rule**); only ``\ prevalence``'s default differs. ``\ core_features()`` reports every feature's prevalence and abundance with the core at one (``\ detection``, ``\ prevalence``) pair, and keeps how the core changes over a grid of both, which its plot() draws. ``\ core_abundance()`` returns only the core's share of each sample.
+The **core microbiome**: the features (taxa, ASVs, genes) found in most samples. A sample **has** a feature when the feature reaches ``detection`` there, and a feature is **core** when it is in at least ``prevalence`` of the samples: by default, non-zero in at least half of them. ``detection`` and ``prevalence`` mean what they mean in ``filter_features()``, fractions or counts (see **The rule**); only ``prevalence``'s default differs. ``core_features()`` reports every feature's prevalence and abundance with the core at one (``detection``, ``prevalence``) pair, and keeps how the core changes over a grid of both, which its plot() draws. ``core_abundance()`` returns only the core's share of each sample.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-``core_features()``: a data frame, a mieco result (see mieco) of kinds ``\ c("core_features", "features")`` (its plots: core_features_plots), with one row per feature that has a non-zero value in at least one sample (with ``\ groups``, per group and feature: in one of the group's samples). Rows are ordered by group, then core features first, then by prevalence and by mean abundance (both descending), ties in the table's order. Columns:
+``core_features()``: a data frame, a mieco result (see mieco) of kinds ``c("core_features", "features")`` (its plots: core_features_plots), with one row per feature that has a non-zero value in at least one sample (with ``groups``, per group and feature: in one of the group's samples). Rows are ordered by group, then core features first, then by prevalence and by mean abundance (both descending), ties in the table's order. Columns:
 
-- ``group``: The group (a factor; only with ``\ groups``).
+- ``group``: The group (a factor; only with ``groups``).
 - ``feature``: The feature's name (its index if it has none).
-- ``n_present``: The number of samples that have the feature (at or above ``\ detection``; above 0 for ``\ detection = 0``).
-- ``prevalence``: ``\ n_present`` over the number of samples (of the group).
-- ``mean_abundance``, ``\ median_abundance``: The mean and median of the feature's relative abundances (each sample divided by its total) over the samples (of the group), zeros included.
-- ``core``: ``\ yes`` for a core feature.
+- ``n_present``: The number of samples that have the feature (at or above ``detection``; above 0 for ``detection = 0``).
+- ``prevalence``: ``n_present`` over the number of samples (of the group).
+- ``mean_abundance``, ``median_abundance``: The mean and median of the feature's relative abundances (each sample divided by its total) over the samples (of the group), zeros included.
+- ``core``: ``yes`` for a core feature.
 
 Attributes (with ``groups``, a value per group where it says so):
 
-- ``method``: ``\ core_features``.
-- ``detection``, ``\ prevalence``: As used.
+- ``method``: ``core_features``.
+- ``detection``, ``prevalence``: As used.
 - ``n_samples``: The samples used (a named integer per group).
 - ``n_absent``: The features with no non-zero value, which have no row (per group).
-- ``n_left_out``: The samples left out: those whose values are all 0, and with ``\ groups``, those whose group is ``\ NA``.
-- ``core_abundance``: Each sample's sum of the relative abundances of the core features, named by sample (``\ NA`` for a sample whose values are all 0). With ``\ groups``, a list by group of its samples' values, each sample's from its own group's core.
-- ``quantiles``: q2-feature-table's seven-number summary of each row: a matrix with one row per row of the result and columns ``\ 2%``, ``\ 9%``, ``\ 25%``, ``\ 50%``, ``\ 75%``, ``\ 91%`` and ``\ 98%``, the quantiles of the feature's relative abundances over the samples (of the group), zeros included, as ``\ stats::quantile()`` computes them (its default, type 7, is also pandas' linear interpolation). Like ``\ n_present_grid``, it is not subset with the rows.
-- ``detections``, ``\ prevalences``: The grids, sorted.
-- ``n_present_grid``: An integer matrix: the ``\ n_present`` of each row (rows as the result's) at each of ``\ detections`` (columns).
-- ``core_sizes``: An integer matrix: the number of core features at each detection (rows) and prevalence (columns) of the grids; with ``\ groups``, a list of such matrices, by group.
+- ``n_left_out``: The samples left out: those whose values are all 0, and with ``groups``, those whose group is ``NA``.
+- ``core_abundance``: Each sample's sum of the relative abundances of the core features, named by sample (``NA`` for a sample whose values are all 0). With ``groups``, a list by group of its samples' values, each sample's from its own group's core.
+- ``quantiles``: q2-feature-table's seven-number summary of each row: a matrix with one row per row of the result and columns ``2%``, ``9%``, ``25%``, ``50%``, ``75%``, ``91%`` and ``98%``, the quantiles of the feature's relative abundances over the samples (of the group), zeros included, as ``stats::quantile()`` computes them (its default, type 7, is also pandas' linear interpolation). Like ``n_present_grid``, it is not subset with the rows.
+- ``detections``, ``prevalences``: The grids, sorted.
+- ``n_present_grid``: An integer matrix: the ``n_present`` of each row (rows as the result's) at each of ``detections`` (columns).
+- ``core_sizes``: An integer matrix: the number of core features at each detection (rows) and prevalence (columns) of the grids; with ``groups``, a list of such matrices, by group.
 
-``core_abundance()``: the core abundance of each sample, a numeric vector with one value per sample, in their order (named when they are), ``\ NA`` for samples left out. It is a mieco result of kinds ``\ core_abundance`` and ``\ alpha`` (sample values, see mieco_alpha), titled "Core Abundance", which ``\ alpha_test()`` can test. With ``\ groups``, each sample's from its own group's core.
+``core_abundance()``: the core abundance of each sample, a numeric vector with one value per sample, in their order (named when they are), ``NA`` for samples left out. It is a mieco result of kinds ``core_abundance`` and ``alpha`` (sample values, see mieco_alpha), titled "Core Abundance", which ``alpha_test()`` can test. With ``groups``, each sample's from its own group's core.
 
 **Files**
 

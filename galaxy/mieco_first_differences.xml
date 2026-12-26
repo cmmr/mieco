@@ -201,9 +201,9 @@ A data frame, a mieco result of kind ``first_differences`` (see mieco), one row 
 - ``subject``: The subject.
 - ``state_from``: The earlier state (the baseline, with one).
 - ``state``: The later state.
-- ``difference``: The value at ``\ state`` minus the value at ``\ state_from``. For a count table, one column per feature instead, named by feature.
+- ``difference``: The value at ``state`` minus the value at ``state_from``. For a count table, one column per feature instead, named by feature.
 
-Pairs whose difference is ``NA`` are left out, as q2 does. With ``\ baseline``, attribute ``\ baseline`` holds it. ``\ plot()`` draws the differences against the state (``\ plot_box()``; see longitudinal_plots).
+Pairs whose difference is ``NA`` are left out, as q2 does. With ``baseline``, attribute ``baseline`` holds it. ``plot()`` draws the differences against the state (``plot_box()``; see longitudinal_plots).
 
 **Files**
 

@@ -142,7 +142,7 @@ mieco permanova_power
 Power and Sample Size for PERMANOVA
 =====================================
 
-How many subjects per group does a study need for PERMANOVA to detect the differences seen in a pilot study? ``permanova_power()`` draws studies of each size from a pilot distance matrix with known groups, runs a PERMANOVA on each, and reports the share of them that are significant: the power at that size (Kelly et al. 2015). It does this in parallel C, with ``\ permanova()``'s own kernel.
+How many subjects per group does a study need for PERMANOVA to detect the differences seen in a pilot study? ``permanova_power()`` draws studies of each size from a pilot distance matrix with known groups, runs a PERMANOVA on each, and reports the share of them that are significant: the power at that size (Kelly et al. 2015). It does this in parallel C, with ``permanova()``'s own kernel.
 
 **What it gives**
 
@@ -150,13 +150,13 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A data frame, a mieco result (see mieco) of kind ``power`` (its plot: power_plots), with one row per study size:
 
-- ``size``: The subjects per group; with unequal sizes, one column ``\ n_<group>`` per group instead.
+- ``size``: The subjects per group; with unequal sizes, one column ``n_<group>`` per group instead.
 - ``n_total``: The subjects in all.
-- ``power``: The share of the studies with a p-value below ``\ alpha``.
-- ``lower``, ``\ upper``: Wilson's interval for the power, at ``\ conf_level``.
-- ``statistic``, ``\ r_squared``, ``\ omega_squared``: The mean pseudo-F, R² and ω² of the studies.
+- ``power``: The share of the studies with a p-value below ``alpha``.
+- ``lower``, ``upper``: Wilson's interval for the power, at ``conf_level``.
+- ``statistic``, ``r_squared``, ``omega_squared``: The mean pseudo-F, R² and ω² of the studies.
 
-Attributes: ``method`` (``\ permanova_power``); ``\ alpha``, ``\ n_draws``, ``\ permutations``, ``\ replace`` and ``\ conf_level``, which qualify the power; and the pilot's own ``\ statistic`` (pseudo-F), ``\ r_squared`` and ``\ omega_squared``.
+Attributes: ``method`` (``permanova_power``); ``alpha``, ``n_draws``, ``permutations``, ``replace`` and ``conf_level``, which qualify the power; and the pilot's own ``statistic`` (pseudo-F), ``r_squared`` and ``omega_squared``.
 
 **Files**
 

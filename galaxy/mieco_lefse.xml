@@ -213,19 +213,19 @@ Finds the features that differ between groups of samples with LEfSe (Segata et a
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame with a row per feature, in the order of ``counts`` (with ``\ taxonomy``, a row per clade: see **Clades**), of kind ``\ c("lefse", "da", "features")`` (see mieco_kinds; its plots are described in lefse_plots), with columns:
+A data frame with a row per feature, in the order of ``counts`` (with ``taxonomy``, a row per clade: see **Clades**), of kind ``c("lefse", "da", "features")`` (see mieco_kinds; its plots are described in lefse_plots), with columns:
 
-- ``feature``: the feature's name, or its index as text; with ``\ taxonomy``, the clade's names joined by ``|``.
-- ``rank``, ``\ clade`` (with ``\ taxonomy`` only): the clade's rank (a factor of the ranks, in order) and its own name.
+- ``feature``: the feature's name, or its index as text; with ``taxonomy``, the clade's names joined by ``|``.
+- ``rank``, ``clade`` (with ``taxonomy`` only): the clade's rank (a factor of the ranks, in order) and its own name.
 - ``enriched``: the class where its mean is largest (LEfSe's output names it for the reported features).
 - ``log_max_mean``: log\_(10) of that mean, at least 0 (LEfSe's second column).
-- ``kw_stat``, ``\ p_value``: the Kruskal-Wallis statistic and p-value.
-- ``p_adjusted``: the p-value adjusted with ``\ p_adjust``.
-- ``wilcoxon``: whether the feature passed the Wilcoxon step; ``\ NA`` when it failed the Kruskal-Wallis step or ``\ wilcoxon = no``.
-- ``lda_score``: the LDA score, for the features that passed both steps; ``\ NaN`` for the others.
-- ``reject``: ``\ yes`` for the features LEfSe reports: passed both steps, with ``\ lda_score > lda_threshold``.
+- ``kw_stat``, ``p_value``: the Kruskal-Wallis statistic and p-value.
+- ``p_adjusted``: the p-value adjusted with ``p_adjust``.
+- ``wilcoxon``: whether the feature passed the Wilcoxon step; ``NA`` when it failed the Kruskal-Wallis step or ``wilcoxon = no``.
+- ``lda_score``: the LDA score, for the features that passed both steps; ``NaN`` for the others.
+- ``reject``: ``yes`` for the features LEfSe reports: passed both steps, with ``lda_score > lda_threshold``.
 
-Missing values are ``NaN`` (all of a feature's values tied gives ``\ NaN`` Kruskal-Wallis statistics and p-values, and the feature fails). Attributes: ``\ method`` (``\ lefse``), ``\ groups`` (the classes, in order), ``\ subgroups`` (the subgroups' names, or ``\ nothing``), ``\ alpha``, ``\ wilcoxon_alpha``, ``\ lda_threshold``, ``\ n_bootstraps``, ``\ boot_fraction``, ``\ total`` (``\ NA`` for none), ``\ p_adjust``, ``\ log_base`` (``\ NA``: the score is a log\_(10) of a difference, not a log fold change), and ``\ means`` (the class × feature matrix of class means of the rescaled table); with ``\ taxonomy``, also ``\ tree`` (the clade tree, a ``\ phylo`` whose tip and node labels are the ``\ feature`` values, every branch of length
+Missing values are ``NaN`` (all of a feature's values tied gives ``NaN`` Kruskal-Wallis statistics and p-values, and the feature fails). Attributes: ``method`` (``lefse``), ``groups`` (the classes, in order), ``subgroups`` (the subgroups' names, or ``nothing``), ``alpha``, ``wilcoxon_alpha``, ``lda_threshold``, ``n_bootstraps``, ``boot_fraction``, ``total`` (``NA`` for none), ``p_adjust``, ``log_base`` (``NA``: the score is a log\_(10) of a difference, not a log fold change), and ``means`` (the class × feature matrix of class means of the rescaled table); with ``taxonomy``, also ``tree`` (the clade tree, a ``phylo`` whose tip and node labels are the ``feature`` values, every branch of length
 
 1. and ``ranks`` (the ranks' names).
 

@@ -175,7 +175,7 @@ mieco procrustes_test
 Procrustes Randomization Test (PROTEST)
 =========================================
 
-Tests whether two ordinations of the same samples agree better than chance: PROTEST (Jackson 1995; Peres-Neto & Jackson 2001). The statistic is the symmetric Procrustes correlation, r = √(1 - m²), from ``procrustes()`` with ``\ symmetric = yes``, and its p-value comes from permutations of ``\ ord``'s samples. Gives the same statistic as ``\ vegan::protest()``, and the same p-values for the same permutations, computed in parallel C.
+Tests whether two ordinations of the same samples agree better than chance: PROTEST (Jackson 1995; Peres-Neto & Jackson 2001). The statistic is the symmetric Procrustes correlation, r = √(1 - m²), from ``procrustes()`` with ``symmetric = yes``, and its p-value comes from permutations of ``ord``'s samples. Gives the same statistic as ``vegan::protest()``, and the same p-values for the same permutations, computed in parallel C.
 
 **What it gives**
 
@@ -183,17 +183,17 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A list, a mieco result of kind ``c("procrustes_test", "test")`` (see mieco_kinds), with:
 
-- ``statistic``: The symmetric Procrustes correlation, ``\ c(r = ...)``: √(1 - m²). ``\ vegan::protest()``'s ``\ t0``.
+- ``statistic``: The symmetric Procrustes correlation, ``c(r = ...)``: √(1 - m²). ``vegan::protest()``'s ``t0``.
 - ``p_value``: The permutation p-value: the proportion of permutations, counting the observed one, with r at least as large.
 - ``z``: The standardized effect size, ``(r - mean(r_perm)) / sd(r_perm)``.
 - ``n_perm``: The number of permutations.
-- ``ss``: The symmetric Procrustes sum of squares, m². ``\ vegan::protest()``'s ``\ ss``.
+- ``ss``: The symmetric Procrustes sum of squares, m². ``vegan::protest()``'s ``ss``.
 - ``n``: The number of samples.
 - ``n_axes``: The number of axes compared (after any zero-padding).
-- ``procrustes``: The fit: ``\ procrustes()``'s result (an ordination), with ``\ symmetric = yes``, which ``\ plot_scatter()`` draws.
-- ``permutation``: How samples were permuted: ``\ free``, ``\ within strata``, or ``\ supplied matrix``.
+- ``procrustes``: The fit: ``procrustes()``'s result (an ordination), with ``symmetric = yes``, which ``plot_scatter()`` draws.
+- ``permutation``: How samples were permuted: ``free``, ``within strata``, or ``supplied matrix``.
 
-Attribute ``r_perm`` is a vector of the statistics of the permutations, as ``\ vegan::protest()``'s ``\ t``. The table gives the main results as one row.
+Attribute ``r_perm`` is a vector of the statistics of the permutations, as ``vegan::protest()``'s ``t``. The table gives the main results as one row.
 
 **Files**
 

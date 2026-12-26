@@ -130,7 +130,7 @@ mieco backward_select
 Backward Elimination of Model Terms
 =====================================
 
-Simplifies the linear or linear mixed model of ``alpha_lm()`` one term at a time, as ``\ lmerTest::step()``: first the random term, by a likelihood ratio test, then the fixed terms, dropping the least significant (or the one whose removal lowers the AIC or BIC most) while it is not significant, never a term inside an interaction that stays. Each column of ``\ x`` (each metric) is selected separately. **Read "Why not to trust the final model" below before using it.**
+Simplifies the linear or linear mixed model of ``alpha_lm()`` one term at a time, as ``lmerTest::step()``: first the random term, by a likelihood ratio test, then the fixed terms, dropping the least significant (or the one whose removal lowers the AIC or BIC most) while it is not significant, never a term inside an interaction that stays. Each column of ``x`` (each metric) is selected separately. **Read "Why not to trust the final model" below before using it.**
 
 **What it gives**
 
@@ -138,22 +138,22 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A data frame with a row per test made, metric by metric, in the order made, and columns:
 
-- ``metric``: The column of ``\ x``.
+- ``metric``: The column of ``x``.
 - ``step``: The round of tests: each term dropped has a round of its own, the random term's rounds first; the rows of the last round (the terms that stayed) share its number.
-- ``term``: The term tested: the random term (``(1 | subject)``, or ``\ day in (day | subject)`` for the slopes), or a fixed term.
+- ``term``: The term tested: the random term (``(1 | subject)``, or ``day in (day | subject)`` for the slopes), or a fixed term.
 - ``df``: Its degrees of freedom.
-- The test's columns, as ``alpha_lm()``'s: ``\ f`` and ``\ den_df`` (``\ statistic = 'f'``), ``\ chisq`` (``\ wald``), ``\ lrt`` (twice the log-likelihood ratio: the random term's tests, and ``\ lrt``, ``\ aic`` and ``\ bic``'s); with ``\ criterion = 'aic'``, ``\ aic`` (the AIC of the model without the term) and ``\ delta_aic`` (that, less the current model's AIC); with ``\ bic``, ``\ bic`` and ``\ delta_bic``. A column that doesn't apply to a row (such as ``\ f`` for the random term) is ``\ NA``.
+- The test's columns, as ``alpha_lm()``'s: ``f`` and ``den_df`` (``statistic = 'f'``), ``chisq`` (``wald``), ``lrt`` (twice the log-likelihood ratio: the random term's tests, and ``lrt``, ``aic`` and ``bic``'s); with ``criterion = 'aic'``, ``aic`` (the AIC of the model without the term) and ``delta_aic`` (that, less the current model's AIC); with ``bic``, ``bic`` and ``delta_bic``. A column that doesn't apply to a row (such as ``f`` for the random term) is ``NA``.
 - ``p_value``: The test's p-value.
-- ``dropped``: ``\ yes`` for the term dropped at that step, ``\ no`` for the rows of the last round.
+- ``dropped``: ``yes`` for the term dropped at that step, ``no`` for the rows of the last round.
 
 Attributes:
 
 - ``formula``: The full model.
 - ``final_formula``: A list of the selected models' formulas, named by metric (the random term included, if it stayed; ``~ 1`` when every term was dropped).
-- ``final``: A list of the selected models' ``\ alpha_lm()`` results with ``\ by = 'onedf'`` (t-tests of the coefficients; z-tests with ``\ statistic = 'wald'``, or with random slopes fitted by maximum likelihood), named by metric. Their p-values are not valid tests (see below).
-- ``stop``: Why each metric's selection stopped, named by metric: ``\ no term above alpha``, ``\ no term lowers the criterion``, ``\ no terms left``, or ``\ only kept terms left``.
+- ``final``: A list of the selected models' ``alpha_lm()`` results with ``by = 'onedf'`` (t-tests of the coefficients; z-tests with ``statistic = 'wald'``, or with random slopes fitted by maximum likelihood), named by metric. Their p-values are not valid tests (see below).
+- ``stop``: Why each metric's selection stopped, named by metric: ``no term above alpha``, ``no term lowers the criterion``, ``no terms left``, or ``only kept terms left``.
 - ``n_samples``: The samples each metric's selection used.
-- ``criterion``, ``\ statistic``, ``\ alpha``, ``\ alpha_random``, ``\ keep``, ``\ reml``: As given.
+- ``criterion``, ``statistic``, ``alpha``, ``alpha_random``, ``keep``, ``reml``: As given.
 
 **Files**
 

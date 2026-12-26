@@ -58,22 +58,22 @@ Assigns vaginal microbiome samples to community state types (CSTs) with VALENCIA
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame, a mieco result of kinds ``valencia`` and ``\ types`` (see mieco_types), one row per sample, with columns:
+A data frame, a mieco result of kinds ``valencia`` and ``types`` (see mieco_types), one row per sample, with columns:
 
 - ``sample``: the sample's name.
-- ``type``: its sub-CST, a factor whose levels are the centroids' names (``\ I-A`` to ``\ V``), in the centroids' order.
-- ``cst``: its CST, a factor (levels ``\ I``, ``\ II``, ``\ III``, ``\ IV-A``, ``\ IV-B``, ``\ IV-C``, ``\ V``).
+- ``type``: its sub-CST, a factor whose levels are the centroids' names (``I-A`` to ``V``), in the centroids' order.
+- ``cst``: its CST, a factor (levels ``I``, ``II``, ``III``, ``IV-A``, ``IV-B``, ``IV-C``, ``V``).
 - ``score``: its similarity to its sub-CST's centroid, from 0 to 1.
 - ``matched``: the proportion of its reads in taxa that the centroids name.
 
 Its attributes:
 
-- ``types``: a data frame, one row per sub-CST, with ``\ type``, ``\ n_samples``, ``\ top_feature`` (the centroid's most abundant taxon), ``\ cst``, ``\ score_mean`` (the mean score of the samples assigned to it), and ``\ reference_score_mean`` and ``\ reference_score_sd``, VALENCIA's mean and standard deviation of the scores of its reference samples (``\ NA`` for centroids of other names).
+- ``types``: a data frame, one row per sub-CST, with ``type``, ``n_samples``, ``top_feature`` (the centroid's most abundant taxon), ``cst``, ``score_mean`` (the mean score of the samples assigned to it), and ``reference_score_mean`` and ``reference_score_sd``, VALENCIA's mean and standard deviation of the scores of its reference samples (``NA`` for centroids of other names).
 - ``profiles``: the centroids, a sub-CSTs × taxa matrix.
 - ``scores``: a samples × sub-CSTs matrix of every similarity.
-- ``method``: ``\ valencia``.
+- ``method``: ``valencia``.
 
-There is no ``selection``: the number of types is fixed by the centroids. ``\ plot()`` draws the centroids' profiles (``\ plot_bar()``); ``\ plot_box()`` draws the samples' scores by sub-CST, when a sample has one (see types_plots). Its title is "VALENCIA Community State Types".
+There is no ``selection``: the number of types is fixed by the centroids. ``plot()`` draws the centroids' profiles (``plot_bar()``); ``plot_box()`` draws the samples' scores by sub-CST, when a sample has one (see types_plots). Its title is "VALENCIA Community State Types".
 
 **Files**
 

@@ -166,21 +166,21 @@ mieco nmds
 Non-metric Multidimensional Scaling (NMDS)
 ============================================
 
-Ordinates samples from their distances, for plotting beta diversity, by placing them so that their distances on the plot are in the same rank order as the distances in ``dm``, as nearly as possible. Uses the SMACOF algorithm of scikit-learn's non-metric ``\ MDS()``, ported to parallel C that works from ``\ dm`` directly, with far less time and memory.
+Ordinates samples from their distances, for plotting beta diversity, by placing them so that their distances on the plot are in the same rank order as the distances in ``dm``, as nearly as possible. Uses the SMACOF algorithm of scikit-learn's non-metric ``MDS()``, ported to parallel C that works from ``dm`` directly, with far less time and memory.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per dimension, named ``NMDS1``, ``\ NMDS2``, etc., as described in "Ordination result" below. ``\ method`` is ``\ nmds``; ``\ eig`` and ``\ prop`` are ``\ NA``, as NMDS has no eigenvalues. Then come:
+A numeric matrix with one row per sample and one column per dimension, named ``NMDS1``, ``NMDS2``, etc., as described in "Ordination result" below. ``method`` is ``nmds``; ``eig`` and ``prop`` are ``NA``, as NMDS has no eigenvalues. Then come:
 
 - ``stress``: Kruskal's stress-1 of the solution, from 0 (a perfect rank order) to 1.
-- ``converged``: ``\ yes`` if the best start stopped because a plain step met ``\ tol``, ``\ no`` if it stopped at ``\ max_iters``.
+- ``converged``: ``yes`` if the best start stopped because a plain step met ``tol``, ``no`` if it stopped at ``max_iters``.
 - ``n_iters``: The number of SMACOF iterations the best start ran.
 - ``n_starts``: The number of random starts run.
-- ``best_start``: Which start gave the solution: ``\ 0`` for the PCoA start, else the random start's number.
-- ``n_best``: How many starts (of ``\ n_starts + 1``) ended within 0.1% of the lowest stress. If it is 1, other starts might still find lower stress: try more.
-- ``ties``: The approach to ties used, ``\ primary`` or ``\ secondary``.
+- ``best_start``: Which start gave the solution: ``0`` for the PCoA start, else the random start's number.
+- ``n_best``: How many starts (of ``n_starts + 1``) ended within 0.1% of the lowest stress. If it is 1, other starts might still find lower stress: try more.
+- ``ties``: The approach to ties used, ``primary`` or ``secondary``.
 
 With fewer than two samples there is nothing to fit: the result has no columns, ``stress`` is 0, and no starts are run.
 

@@ -141,7 +141,7 @@ mieco simper
 Similarity Percentages (SIMPER)
 =================================
 
-Breaks down the mean Bray-Curtis dissimilarity between each pair of groups into the contribution of each taxon, to rank the taxa that differ most between the groups (Clarke 1993). Permutation tests give each taxon's contribution a p-value. Gives the same results as ``vegan::simper()`` and ``\ summary()`` of it, but runs in parallel C on sparse tables. Its p-values count ties with the observed contribution, as Clarke (1993) does, so they are never smaller than vegan's, which are too small for small groups (see **Permutations**).
+Breaks down the mean Bray-Curtis dissimilarity between each pair of groups into the contribution of each taxon, to rank the taxa that differ most between the groups (Clarke 1993). Permutation tests give each taxon's contribution a p-value. Gives the same results as ``vegan::simper()`` and ``summary()`` of it, but runs in parallel C on sparse tables. Its p-values count ties with the observed contribution, as Clarke (1993) does, so they are never smaller than vegan's, which are too small for small groups (see **Permutations**).
 
 **What it gives**
 
@@ -149,17 +149,17 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A data frame with one row per pair of groups and taxon, the pairs in the order of the groups' factor levels (sorted values, for other vectors), and the taxa of each pair in decreasing order of ``average``. Its columns are:
 
-- ``pair``: The pair of groups, as ``\ a-b``.
-- ``feature``: The taxon's name (its column number, as text, when ``\ counts`` has no taxa names).
-- ``average``: The taxon's mean contribution to the Bray-Curtis dissimilarity between the two groups' samples. A pair's ``\ average``s sum to its mean between-group Bray-Curtis dissimilarity.
-- ``sd``: The standard deviation of the taxon's contribution over the pairs of samples (``\ NA`` when the groups have one sample each).
-- ``ratio``: ``\ average / sd``. Taxa with a high ratio contribute consistently, not just a lot in a few pairs of samples.
-- ``mean_a``, ``\ mean_b``: The taxon's mean abundance (after ``\ norm``) in the first and second group of the pair.
+- ``pair``: The pair of groups, as ``a-b``.
+- ``feature``: The taxon's name (its column number, as text, when ``counts`` has no taxa names).
+- ``average``: The taxon's mean contribution to the Bray-Curtis dissimilarity between the two groups' samples. A pair's ``average``\ s sum to its mean between-group Bray-Curtis dissimilarity.
+- ``sd``: The standard deviation of the taxon's contribution over the pairs of samples (``NA`` when the groups have one sample each).
+- ``ratio``: ``average / sd``. Taxa with a high ratio contribute consistently, not just a lot in a few pairs of samples.
+- ``mean_a``, ``mean_b``: The taxon's mean abundance (after ``norm``) in the first and second group of the pair.
 - ``cumsum``: The cumulative proportion of the pair's mean dissimilarity that this taxon and those above it account for.
-- ``p_value``: The permutation p-value: the proportion of permutations giving the taxon a larger ``\ average`` (see **Permutations**). ``\ NA`` with ``\ permutations = 0``, and for taxa whose ``\ average`` is 0 (those absent from both groups, or with the same abundance in every sample).
-- ``p_adjusted``: ``\ p_value`` adjusted for multiple testing with ``\ p_adjust``, over the taxa of the pair.
+- ``p_value``: The permutation p-value: the proportion of permutations giving the taxon a larger ``average`` (see **Permutations**). ``NA`` with ``permutations = 0``, and for taxa whose ``average`` is 0 (those absent from both groups, or with the same abundance in every sample).
+- ``p_adjusted``: ``p_value`` adjusted for multiple testing with ``p_adjust``, over the taxa of the pair.
 
-It is a mieco result (see mieco) of kind ``c("simper", "features")`` (see mieco_kinds), which ``\ plot_dotchart()`` draws (see simper_plots). Attributes: ``\ overall``, each pair's mean between-group Bray-Curtis dissimilarity (named by pair); ``\ n_perm``, the number of permutations; ``\ p_adjust``, the adjustment method; and ``\ permutation``, ``\ free``, ``\ within strata`` or ``\ supplied matrix``.
+It is a mieco result (see mieco) of kind ``c("simper", "features")`` (see mieco_kinds), which ``plot_dotchart()`` draws (see simper_plots). Attributes: ``overall``, each pair's mean between-group Bray-Curtis dissimilarity (named by pair); ``n_perm``, the number of permutations; ``p_adjust``, the adjustment method; and ``permutation``, ``free``, ``within strata`` or ``supplied matrix``.
 
 **Files**
 

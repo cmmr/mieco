@@ -200,15 +200,15 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A list of data frames.
 
-- ``pairs``: One row per pair of samples analysed: ``\ sample_1``, ``\ sample_2``, their ``\ group`` (with ``\ groups``), and the relative importance of the five processes in their turnover, ``\ homogeneous_selection``, ``\ heterogeneous_selection``, ``\ homogenizing_dispersal``, ``\ dispersal_limitation`` and ``\ drift``, which add up to 1 (``\ NA`` for a pair with an empty sample).
-- ``groups``: One row for all the pairs (``\ group`` ``\ all``) and, with ``\ groups``, one per group: ``\ n_pairs`` and the mean importance of each process over the pairs (iCAMP's ``\ Pt``).
-- ``bins``: One row per bin, for all the pairs and, with ``\ groups``, for each group: ``\ group``, ``\ bin``, ``\ n_taxa``, ``\ abundance`` (the bin's mean relative abundance in the samples of the pairs), ``\ process`` (the process of most importance in the bin) and the relative importance of each process in the bin's turnovers (iCAMP's ``\ Ptk``).
-- ``contributions``: Likewise, the bin's contribution to each process, ``\ abundance`` times its importance in the bin (iCAMP's ``\ BPtk``): over the bins, they add up to the group's importance of the process.
-- ``taxa``: Each taxon's ``\ bin`` (``\ NA`` for taxa absent from every sample, which are left out).
+- ``pairs``: One row per pair of samples analysed: ``sample_1``, ``sample_2``, their ``group`` (with ``groups``), and the relative importance of the five processes in their turnover, ``homogeneous_selection``, ``heterogeneous_selection``, ``homogenizing_dispersal``, ``dispersal_limitation`` and ``drift``, which add up to 1 (``NA`` for a pair with an empty sample).
+- ``groups``: One row for all the pairs (``group`` ``all``) and, with ``groups``, one per group: ``n_pairs`` and the mean importance of each process over the pairs (iCAMP's ``Pt``).
+- ``bins``: One row per bin, for all the pairs and, with ``groups``, for each group: ``group``, ``bin``, ``n_taxa``, ``abundance`` (the bin's mean relative abundance in the samples of the pairs), ``process`` (the process of most importance in the bin) and the relative importance of each process in the bin's turnovers (iCAMP's ``Ptk``).
+- ``contributions``: Likewise, the bin's contribution to each process, ``abundance`` times its importance in the bin (iCAMP's ``BPtk``): over the bins, they add up to the group's importance of the process.
+- ``taxa``: Each taxon's ``bin`` (``NA`` for taxa absent from every sample, which are left out).
 
-Attributes: ``index``, ``\ nti_threshold``, ``\ rc_threshold``, ``\ conf_threshold``, ``\ n_draws``, ``\ max_distance``, ``\ min_bin_size``, and ``\ cut``, the depth below the root at which the tree was cut.
+Attributes: ``index``, ``nti_threshold``, ``rc_threshold``, ``conf_threshold``, ``n_draws``, ``max_distance``, ``min_bin_size``, and ``cut``, the depth below the root at which the tree was cut.
 
-``as.data.frame(x, part = )`` gives each part; ``\ plot()`` draws them (see icamp_plots).
+``as.data.frame(x, part = )`` gives each part; ``plot()`` draws them (see icamp_plots).
 
 **Files**
 

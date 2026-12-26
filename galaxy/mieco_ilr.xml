@@ -75,13 +75,13 @@ Coordinates of each sample in an orthonormal basis of the Aitchison simplex: Ego
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A dense numeric ``matrix`` of the D - 1 coordinates, in the orientation of ``\ counts`` (an object's: samples in rows): samples × coordinates for ``\ margin = 1``, coordinates × samples for ``\ margin = 2`` (and for a single sample given as a vector). Sample names are kept. Coordinates are named by ``\ rownames(basis)``, or ``\ ilr1``, ``\ ilr2``, .... Attributes:
+A dense numeric ``matrix`` of the D - 1 coordinates, in the orientation of ``counts`` (an object's: samples in rows): samples × coordinates for ``margin = 1``, coordinates × samples for ``margin = 2`` (and for a single sample given as a vector). Sample names are kept. Coordinates are named by ``rownames(basis)``, or ``ilr1``, ``ilr2``, .... Attributes:
 
-- ``method``: ``\ ilr``.
-- ``basis``: the (D - 1) × D basis used (an SBP converted to its basis), with its columns in the order of the features of ``\ counts``, so that ``\ coords %*% basis`` gives back ``\ normalize(counts, 'clr')`` (for ``\ margin = 1``). For the default basis of more than 1000 features, whose matrix would take more than 8 MB, it is the string ``\ helmert`` instead.
-- ``pseudocount``: the pseudocount used (``\ 0`` for none).
+- ``method``: ``ilr``.
+- ``basis``: the (D - 1) × D basis used (an SBP converted to its basis), with its columns in the order of the features of ``counts``, so that ``coords %*% basis`` gives back ``normalize(counts, 'clr')`` (for ``margin = 1``). For the default basis of more than 1000 features, whose matrix would take more than 8 MB, it is the string ``helmert`` instead.
+- ``pseudocount``: the pseudocount used (``0`` for none).
 
-Its class is ``c("mieco", "matrix", "array")`` (it prints as a plain matrix), and ``\ attr(x, ".mieco")$norm`` records ``\ ilr`` after what ``\ counts`` recorded: see mieco_norm.
+Its class is ``c("mieco", "matrix", "array")`` (it prints as a plain matrix), and ``attr(x, ".mieco")$norm`` records ``ilr`` after what ``counts`` recorded: see mieco_norm.
 
 **Files**
 

@@ -147,20 +147,20 @@ mieco dpcoa
 Double Principal Coordinate Analysis
 ======================================
 
-Ordinates samples and taxa in one space, using the phylogeny (or any Euclidean dissimilarity) among the taxa: DPCoA (Pavoine, Dufour & Chessel 2004). The taxa are placed by a principal coordinate analysis of their dissimilarities, each sample sits at the abundance-weighted centre of its taxa, and the axes are the samples' principal axes. Distances between samples are those of Rao's quadratic entropy, a phylogenetic diversity. This is ade4's ``dpcoa()`` and phyloseq's ``\ ordinate(method = "DPCoA")``.
+Ordinates samples and taxa in one space, using the phylogeny (or any Euclidean dissimilarity) among the taxa: DPCoA (Pavoine, Dufour & Chessel 2004). The taxa are placed by a principal coordinate analysis of their dissimilarities, each sample sits at the abundance-weighted centre of its taxa, and the axes are the samples' principal axes. Distances between samples are those of Rao's quadratic entropy, a phylogenetic diversity. This is ade4's ``dpcoa()`` and phyloseq's ``ordinate(method = "DPCoA")``.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per axis, named ``DPCoA1``, ``\ DPCoA2``, etc., a mieco result of kind ``\ ord`` (see "Ordination result" below), with attributes:
+A numeric matrix with one row per sample and one column per axis, named ``DPCoA1``, ``DPCoA2``, etc., a mieco result of kind ``ord`` (see "Ordination result" below), with attributes:
 
-- ``method``: ``\ dpcoa``.
-- ``eig``: The eigenvalues: each axis's weighted variance of the samples, as ade4's ``\ eig``.
-- ``prop``: Each axis's share of the total inertia, ``\ trace``.
-- ``taxa``: The taxa coordinates on the same axes (taxa × axes, ade4's ``\ dls``), named by taxon. A taxon absent from every sample doesn't shape the axes (its weight is 0), but is placed on them too.
-- ``rao``: Each sample's Rao quadratic entropy (ade4's ``\ RaoDiv``), named by sample.
-- ``trace``: The total inertia: the weighted sum of the samples' squared distances from their centre. It is the among-sample part of Rao's apportionment of diversity: the Rao entropy of all samples pooled, less the weighted mean of ``\ rao``.
+- ``method``: ``dpcoa``.
+- ``eig``: The eigenvalues: each axis's weighted variance of the samples, as ade4's ``eig``.
+- ``prop``: Each axis's share of the total inertia, ``trace``.
+- ``taxa``: The taxa coordinates on the same axes (taxa × axes, ade4's ``dls``), named by taxon. A taxon absent from every sample doesn't shape the axes (its weight is 0), but is placed on them too.
+- ``rao``: Each sample's Rao quadratic entropy (ade4's ``RaoDiv``), named by sample.
+- ``trace``: The total inertia: the weighted sum of the samples' squared distances from their centre. It is the among-sample part of Rao's apportionment of diversity: the Rao entropy of all samples pooled, less the weighted mean of ``rao``.
 
 **Files**
 

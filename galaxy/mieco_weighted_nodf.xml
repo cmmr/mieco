@@ -67,13 +67,13 @@ mieco weighted_nodf
 Nestedness: NODF and WNODF
 ============================
 
-How **nested** a table is: whether poorer samples hold subsets of the features of richer samples, and rarer features occur only where commoner ones do. ``nodf()`` gives NODF, the nestedness metric based on overlap and decreasing fill (Almeida-Neto et al. 2008), from presences and absences; ``\ weighted_nodf()`` gives WNODF, its quantitative form (Almeida-Neto & Ulrich 2011). Test either against null models with ``\ nodf_test()``.
+How **nested** a table is: whether poorer samples hold subsets of the features of richer samples, and rarer features occur only where commoner ones do. ``nodf()`` gives NODF, the nestedness metric based on overlap and decreasing fill (Almeida-Neto et al. 2008), from presences and absences; ``weighted_nodf()`` gives WNODF, its quantitative form (Almeida-Neto & Ulrich 2011). Test either against null models with ``nodf_test()``.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A named numeric vector ``c(nodf, nodf_samples, nodf_features)`` (vegan's ``\ NODF``, ``\ N.rows`` and ``\ N.columns`` with samples as rows), that is a mieco result (see mieco) of kind ``\ nodf``, with attributes ``\ method`` (``\ nodf`` or ``\ weighted_nodf``), ``\ order``, ``\ fill`` (the share of non-zero cells), ``\ wbinary`` (``\ weighted_nodf()`` only), and what ``\ plot_heatmap()`` draws (nodf_plots): ``\ samples`` and ``\ features`` (labels, in the plotted order) and ``\ cells`` (a matrix of the non-zero cells' positions in that order and their values). A part is ``\ NA`` when there are no pairs (one sample, or one feature).
+A named numeric vector ``c(nodf, nodf_samples, nodf_features)`` (vegan's ``NODF``, ``N.rows`` and ``N.columns`` with samples as rows), that is a mieco result (see mieco) of kind ``nodf``, with attributes ``method`` (``nodf`` or ``weighted_nodf``), ``order``, ``fill`` (the share of non-zero cells), ``wbinary`` (``weighted_nodf()`` only), and what ``plot_heatmap()`` draws (nodf_plots): ``samples`` and ``features`` (labels, in the plotted order) and ``cells`` (a matrix of the non-zero cells' positions in that order and their values). A part is ``NA`` when there are no pairs (one sample, or one feature).
 
 **Files**
 

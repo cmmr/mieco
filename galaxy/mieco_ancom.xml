@@ -174,15 +174,15 @@ Finds features whose abundance differs between groups without assuming that the 
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame of kind ``c("ancom", "da", "features")`` (see mieco_kinds; ``\ plot_dotchart()`` draws it, see ancom_plots), one row per feature, in the order of ``\ counts``, with columns:
+A data frame of kind ``c("ancom", "da", "features")`` (see mieco_kinds; ``plot_dotchart()`` draws it, see ancom_plots), one row per feature, in the order of ``counts``, with columns:
 
-- ``feature``: the feature's name (its index, as text, when ``\ counts`` has no feature names).
-- ``W``: the number of other features whose log ratio with this one differs significantly between the groups (integer, ``\ 0`` to D - 1).
-- ``reject``: ``\ yes`` for the features declared differentially abundant (scikit-bio's ``\ Signif``).
+- ``feature``: the feature's name (its index, as text, when ``counts`` has no feature names).
+- ``W``: the number of other features whose log ratio with this one differs significantly between the groups (integer, ``0`` to D - 1).
+- ``reject``: ``yes`` for the features declared differentially abundant (scikit-bio's ``Signif``).
 
-Attributes: ``method`` (``\ ancom``), ``\ groups`` (the groups, in order), ``\ sig_test``, ``\ p_adjust``, ``\ alpha``, ``\ tau``, ``\ theta``, ``\ cutoff`` (the chosen ν, as a proportion of the number of features, or ``\ NA`` when nothing could be rejected because the largest W was below ``\ theta``), and ``\ pseudocount`` (the pseudocount used; ``\ 0`` for none).
+Attributes: ``method`` (``ancom``), ``groups`` (the groups, in order), ``sig_test``, ``p_adjust``, ``alpha``, ``tau``, ``theta``, ``cutoff`` (the chosen ν, as a proportion of the number of features, or ``NA`` when nothing could be rejected because the largest W was below ``theta``), and ``pseudocount`` (the pseudocount used; ``0`` for none).
 
-ANCOM gives **no effect size and no p-value per feature**, only W and a decision. For effect sizes and their uncertainty, see ``dirmult_ttest()``; for bias-corrected estimates of each feature's log fold change, with p-values, see ``\ ancombc()`` and ``\ ancombc2()``.
+ANCOM gives **no effect size and no p-value per feature**, only W and a decision. For effect sizes and their uncertainty, see ``dirmult_ttest()``; for bias-corrected estimates of each feature's log fold change, with p-values, see ``ancombc()`` and ``ancombc2()``.
 
 **Files**
 

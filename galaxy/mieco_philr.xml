@@ -97,17 +97,17 @@ Silverman et al.'s PhILR coordinates: an isometric log-ratio transform whose bal
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A dense numeric ``matrix`` of the D - 1 coordinates, one per internal node of the tree, in the orientation of ``\ counts`` (an object's: samples in rows): samples × coordinates for ``\ margin = 1``, coordinates × samples for ``\ margin = 2``. Sample names are kept. Coordinates are named by the tree's node labels when every node has a distinct one (nodes added to resolve a polytomy at node ``\ X`` get ``\ X.1``, ``\ X.2``, ...), and otherwise ``\ n1``, ``\ n2``, ..., in column order. Attributes:
+A dense numeric ``matrix`` of the D - 1 coordinates, one per internal node of the tree, in the orientation of ``counts`` (an object's: samples in rows): samples × coordinates for ``margin = 1``, coordinates × samples for ``margin = 2``. Sample names are kept. Coordinates are named by the tree's node labels when every node has a distinct one (nodes added to resolve a polytomy at node ``X`` get ``X.1``, ``X.2``, ...), and otherwise ``n1``, ``n2``, ..., in column order. Attributes:
 
-- ``method``: ``\ philr``.
-- ``part_weights``: the part weights used, named by feature, in the order of the features of ``\ counts``.
+- ``method``: ``philr``.
+- ``part_weights``: the part weights used, named by feature, in the order of the features of ``counts``.
 - ``ilr_weights``: the ILR weights used, named by coordinate.
-- ``tree``: the tree used, as a ``\ phylo`` object (see **The tree**). Its internal nodes are numbered and labelled in column order (node D + k is coordinate k), and for each node, its first child in ``\ tree$edge`` is the numerator ("+") clade.
-- ``pseudocount``: the pseudocount used (``\ 0`` for none).
+- ``tree``: the tree used, as a ``phylo`` object (see **The tree**). Its internal nodes are numbered and labelled in column order (node D + k is coordinate k), and for each node, its first child in ``tree$edge`` is the numerator ("+") clade.
+- ``pseudocount``: the pseudocount used (``0`` for none).
 
-These are what philr's ``return.all = yes`` gives as ``\ p``, ``\ ilr.weights`` and (through the tree) ``\ sbp``. Its contrast matrix ``\ V`` is not kept: it has D (D - 1) entries.
+These are what philr's ``return.all = yes`` gives as ``p``, ``ilr.weights`` and (through the tree) ``sbp``. Its contrast matrix ``V`` is not kept: it has D (D - 1) entries.
 
-Its class is ``c("mieco", "matrix", "array")`` (it prints as a plain matrix), and ``\ attr(x, ".mieco")$norm`` records ``\ philr`` after what ``\ counts`` recorded: see mieco_norm.
+Its class is ``c("mieco", "matrix", "array")`` (it prints as a plain matrix), and ``attr(x, ".mieco")$norm`` records ``philr`` after what ``counts`` recorded: see mieco_norm.
 
 **Files**
 

@@ -130,17 +130,17 @@ Removes batch effects (study, sequencing run, extraction kit) from a count or re
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-The corrected table: a dense numeric ``matrix``, a mieco result of kind ``\ batch`` (class ``\ c("mieco", "matrix", "array")``; see mieco), in the orientation of ``\ counts`` (an object's: samples in rows), with its names. Each sample keeps its total, zeros stay zero, and a table of whole numbers (that is not all ≤1) gives whole numbers (rounded) back. Attributes:
+The corrected table: a dense numeric ``matrix``, a mieco result of kind ``batch`` (class ``c("mieco", "matrix", "array")``; see mieco), in the orientation of ``counts`` (an object's: samples in rows), with its names. Each sample keeps its total, zeros stay zero, and a table of whole numbers (that is not all ≤1) gives whole numbers (rounded) back. Attributes:
 
-- ``method``: ``\ mmuphin``.
-- ``batch_effects``: A data frame with a row per feature and batch: ``\ feature``, ``\ batch``, ``\ gamma_hat`` and ``\ delta_hat`` (the feature's location and scale effects in the batch, on the standardised log scale), ``\ gamma_star`` and ``\ delta_star`` (after shrinkage). ``\ NA`` where the feature was not adjusted in the batch.
+- ``method``: ``mmuphin``.
+- ``batch_effects``: A data frame with a row per feature and batch: ``feature``, ``batch``, ``gamma_hat`` and ``delta_hat`` (the feature's location and scale effects in the batch, on the standardised log scale), ``gamma_star`` and ``delta_star`` (after shrinkage). ``NA`` where the feature was not adjusted in the batch.
 - ``adjusted``: A logical per feature: adjusted in any batch. Features that aren't are only re-closed, so they move slightly.
-- ``pseudocount``: The pseudocount chosen, when ``\ pseudocount = "auto"``.
+- ``pseudocount``: The pseudocount chosen, when ``pseudocount = "auto"``.
 - ``n_iters``: The shrinkage iterations run in each batch.
-- ``batch_means``, ``\ batch_means_adjusted``: Feature × batch matrices of mean relative abundances, before and after.
+- ``batch_means``, ``batch_means_adjusted``: Feature × batch matrices of mean relative abundances, before and after.
 - ``overall_means``: Each feature's mean relative abundance over all samples, before.
 
-The class keeps print() short, and gives it its plots (batch_plots); the result is otherwise an ordinary matrix, accepted by every function that takes ``counts``, and ``\ x[i, j]`` drops the class and attributes. Its ``.mieco`` attribute records ``\ batch`` after what ``\ counts`` recorded (see mieco_norm). A sparse input gives a dense result; ``\ Matrix::Matrix(x, sparse = yes)`` makes it sparse again.
+The class keeps print() short, and gives it its plots (batch_plots); the result is otherwise an ordinary matrix, accepted by every function that takes ``counts``, and ``x[i, j]`` drops the class and attributes. Its ``.mieco`` attribute records ``batch`` after what ``counts`` recorded (see mieco_norm). A sparse input gives a dense result; ``Matrix::Matrix(x, sparse = yes)`` makes it sparse again.
 
 **Files**
 

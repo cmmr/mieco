@@ -166,7 +166,7 @@ mieco assoc_network_compare
 Compare Two Association Networks
 ==================================
 
-Compares two groups' association networks made by ``assoc_network()``: the differences in each feature's centralities and in the networks' global properties, how much their most central features and hubs overlap (Jaccard index), and how similar their clusterings are (adjusted Rand index), as NetCoMi's ``\ netCompare()`` does. Given the count table and the groups, it also tests the differences by permuting the samples' groups.
+Compares two groups' association networks made by ``assoc_network()``: the differences in each feature's centralities and in the networks' global properties, how much their most central features and hubs overlap (Jaccard index), and how similar their clusterings are (adjusted Rand index), as NetCoMi's ``netCompare()`` does. Given the count table and the groups, it also tests the differences by permuting the samples' groups.
 
 **What it gives**
 
@@ -174,14 +174,14 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A list, a mieco result of kind ``network_compare`` (see mieco):
 
-- ``nodes``: a data frame, one row per feature and centrality, with ``\ feature``, ``\ centrality`` (``\ degree``, ``\ betweenness``, ``\ closeness`` or ``\ eigenvector``), ``\ x``, ``\ y``, ``\ difference`` (``\ x - y``), and, with the group-permutation test, ``\ p_value`` and ``\ p_adjusted`` (over the features, for each centrality).
-- ``global``: a data frame, one row per global property of ``\ assoc_network()``, with ``\ property``, ``\ x``, ``\ y``, ``\ difference`` and, with the group-permutation test, ``\ p_value``.
-- ``jaccard``: a data frame, one row per set (``\ degree``, ``\ betweenness``, ``\ closeness``, ``\ eigenvector``: the most central features; ``\ hubs``), with ``\ jaccard`` (the Jaccard index of the two networks' sets), and ``\ p_less`` and ``\ p_greater``, the probabilities of a Jaccard index at most and at least as large by chance (see **Details**).
-- ``ari``: the adjusted Rand index of the two clusterings, ``\ value``, and its permutation ``\ p_value``.
-- ``clusters``: a data frame, one row per feature, with ``\ feature``, ``\ cluster_x``, ``\ cluster_y``, ``\ hub_x`` and ``\ hub_y``: each network's clusters and hubs.
-- ``edges_x``, ``\ edges_y``: the two networks' ``\ edges``, which ``\ plot()`` draws with ``\ plot_network()`` (see network_plots).
+- ``nodes``: a data frame, one row per feature and centrality, with ``feature``, ``centrality`` (``degree``, ``betweenness``, ``closeness`` or ``eigenvector``), ``x``, ``y``, ``difference`` (``x - y``), and, with the group-permutation test, ``p_value`` and ``p_adjusted`` (over the features, for each centrality).
+- ``global``: a data frame, one row per global property of ``assoc_network()``, with ``property``, ``x``, ``y``, ``difference`` and, with the group-permutation test, ``p_value``.
+- ``jaccard``: a data frame, one row per set (``degree``, ``betweenness``, ``closeness``, ``eigenvector``: the most central features; ``hubs``), with ``jaccard`` (the Jaccard index of the two networks' sets), and ``p_less`` and ``p_greater``, the probabilities of a Jaccard index at most and at least as large by chance (see **Details**).
+- ``ari``: the adjusted Rand index of the two clusterings, ``value``, and its permutation ``p_value``.
+- ``clusters``: a data frame, one row per feature, with ``feature``, ``cluster_x``, ``cluster_y``, ``hub_x`` and ``hub_y``: each network's clusters and hubs.
+- ``edges_x``, ``edges_y``: the two networks' ``edges``, which ``plot()`` draws with ``plot_network()`` (see network_plots).
 
-Attributes: ``method``, ``\ quantile``, ``\ permutations``, and ``\ groups`` (the two group names, when given). Its title is "Comparison of" the title of ``\ x``. Its history (see mieco) continues that of ``\ x``, with that of ``\ y`` under the step's ``\ inputs``.
+Attributes: ``method``, ``quantile``, ``permutations``, and ``groups`` (the two group names, when given). Its title is "Comparison of" the title of ``x``. Its history (see mieco) continues that of ``x``, with that of ``y`` under the step's ``inputs``.
 
 **Files**
 

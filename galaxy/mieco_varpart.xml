@@ -157,7 +157,7 @@ mieco varpart
 Variation Partitioning
 ========================
 
-Splits the variation in a community among two to four sets of explanatory variables (such as environment, space, and time): the fractions that each set explains on its own, the fractions they explain jointly, and what none of them explains. Each fraction is an adjusted R² from (partial) redundancy analysis of a count table (``rda()``), distance-based redundancy analysis of distances (``\ dbrda()``), or canonical correspondence analysis (``\ cca()``), as in ``\ vegan::varpart()``, with the same results.
+Splits the variation in a community among two to four sets of explanatory variables (such as environment, space, and time): the fractions that each set explains on its own, the fractions they explain jointly, and what none of them explains. Each fraction is an adjusted R² from (partial) redundancy analysis of a count table (``rda()``), distance-based redundancy analysis of distances (``dbrda()``), or canonical correspondence analysis (``cca()``), as in ``vegan::varpart()``, with the same results.
 
 **What it gives**
 
@@ -165,24 +165,24 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A data frame with one row per fraction of the Venn diagram, named as vegan names them: ``[a]`` to ``[d]`` for two sets, ``[a]`` to ``[h]`` for three, and ``[a]`` to ``[p]`` for four, the last being the residuals. The first rows are the fractions unique to each set (``[a]`` for the first set, ``[b]`` for the second, ...). Columns:
 
-- ``sets``: Which sets the fraction belongs to, such as ``\ env`` (unique to ``\ env``), ``\ env & space`` (shared by those two only), or ``\ residuals``.
-- ``df``: For a unique fraction, the number of model columns that its set adds to all the others (its rank, less any it shares with them). ``\ NA`` for shared fractions and the residuals.
-- ``r_squared``: The fraction of the inertia, unadjusted, which is biased upwards (vegan shows ``\ NA``).
+- ``sets``: Which sets the fraction belongs to, such as ``env`` (unique to ``env``), ``env & space`` (shared by those two only), or ``residuals``.
+- ``df``: For a unique fraction, the number of model columns that its set adds to all the others (its rank, less any it shares with them). ``NA`` for shared fractions and the residuals.
+- ``r_squared``: The fraction of the inertia, unadjusted, which is biased upwards (vegan shows ``NA``).
 - ``adj_r_squared``: The adjusted fraction (Peres-Neto et al. 2006). A shared fraction may be negative.
-- ``testable``: Whether a (partial) constrained ordination can test the fraction: only the unique fractions, each by the set conditioned on all the others, as in ``\ rda(x, formula = ~ set + Condition(others))``.
+- ``testable``: Whether a (partial) constrained ordination can test the fraction: only the unique fractions, each by the set conditioned on all the others, as in ``rda(x, formula = ~ set + Condition(others))``.
 
 Attributes:
 
-- ``unions``: A data frame of every set and union of sets (vegan's "Partition table"), with columns ``\ fractions`` (the Venn fractions it comprises, such as ``[a+d+f+g]``), ``\ df`` (its rank), ``\ r_squared``, ``\ adj_r_squared``, and ``\ testable`` (all ``\ yes``). Rows are named by the sets, joined by ``+``.
-- ``conditional``: For three or four sets, a data frame of each set conditioned on some, but not all, of the others (vegan's "Controlling 1 table" and "Controlling 2 tables"), with rows named like ``\ env | space`` and the same columns as ``\ unions``. ``\ nothing`` for two sets.
-- ``method``: ``\ rda``, ``\ dbrda``, or ``\ cca``.
+- ``unions``: A data frame of every set and union of sets (vegan's "Partition table"), with columns ``fractions`` (the Venn fractions it comprises, such as ``[a+d+f+g]``), ``df`` (its rank), ``r_squared``, ``adj_r_squared``, and ``testable`` (all ``yes``). Rows are named by the sets, joined by ``+``.
+- ``conditional``: For three or four sets, a data frame of each set conditioned on some, but not all, of the others (vegan's "Controlling 1 table" and "Controlling 2 tables"), with rows named like ``env | space`` and the same columns as ``unions``. ``nothing`` for two sets.
+- ``method``: ``rda``, ``dbrda``, or ``cca``.
 - ``norm``: The normalization, for RDA.
 - ``total``: The total inertia: for RDA, the sum of squares of the centred (normalized) table (vegan's "Total variation (SS)"); for db-RDA, Σd\_(ij)² / n over pairs of samples; for CCA, the total chi-square inertia.
 - ``n``: The number of samples.
 - ``set_labels``: The sets as given, named by their names.
 - ``n_perm``: For CCA, the number of permutations per adjusted R².
 
-``plot()`` draws its Venn diagram with ``\ plot_venn()`` (see varpart_plots).
+``plot()`` draws its Venn diagram with ``plot_venn()`` (see varpart_plots).
 
 **Files**
 

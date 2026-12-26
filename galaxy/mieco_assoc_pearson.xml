@@ -142,21 +142,21 @@ mieco assoc_pearson
 Pearson Correlation
 =====================
 
-Correlates every pair of features of one table, with a p-value for each: the plain correlation network that most co-occurrence studies build (often with ``Hmisc::rcorr()``), ready for ``\ assoc_network()`` with both a cutoff on \|r\| and one on the adjusted p-values.
+Correlates every pair of features of one table, with a p-value for each: the plain correlation network that most co-occurrence studies build (often with ``Hmisc::rcorr()``), ready for ``assoc_network()`` with both a cutoff on \|r\| and one on the adjusted p-values.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A ``dist`` object **over the features** (the packed lower triangle, as ``\ sparcc()`` returns), labelled with the feature names, a mieco result of kind ``\ dist`` (see mieco), so that ``\ plot()`` draws it as a heatmap (see dist_plots). Its title is ``\ Spearman Correlation`` or ``\ Pearson Correlation`` (followed by "of" the title of ``\ counts``, when it has one). Besides ``\ dist``'s ``\ Size``, ``\ Labels``, ``\ Diag`` and ``\ Upper``, its attributes are:
+A ``dist`` object **over the features** (the packed lower triangle, as ``sparcc()`` returns), labelled with the feature names, a mieco result of kind ``dist`` (see mieco), so that ``plot()`` draws it as a heatmap (see dist_plots). Its title is ``Spearman Correlation`` or ``Pearson Correlation`` (followed by "of" the title of ``counts``, when it has one). Besides ``dist``'s ``Size``, ``Labels``, ``Diag`` and ``Upper``, its attributes are:
 
-- ``method``: ``\ assoc_spearman`` or ``\ assoc_pearson``.
+- ``method``: ``assoc_spearman`` or ``assoc_pearson``.
 - ``n_samples``: the number of samples used.
-- ``p_value``: one two-sided p-value per pair, **parallel to the triangle** (same length and order: ``\ p_value[k]`` belongs to ``\ x[k]``). Not adjusted for testing every pair: ``\ assoc_network()`` and ``\ assoc_pairs()`` adjust them with their ``\ p_adjust`` (Benjamini-Hochberg by default), or see ``\ stats::p.adjust()``.
+- ``p_value``: one two-sided p-value per pair, **parallel to the triangle** (same length and order: ``p_value[k]`` belongs to ``x[k]``). Not adjusted for testing every pair: ``assoc_network()`` and ``assoc_pairs()`` adjust them with their ``p_adjust`` (Benjamini-Hochberg by default), or see ``stats::p.adjust()``.
 - ``n_perm``: with permutations, how many.
-- ``order``: with ``\ clust``, each feature's position in the input.
+- ``order``: with ``clust``, each feature's position in the input.
 
-The correlations are a **similarity** in a ``dist`` container: ``\ as.matrix()`` puts 0 on the diagonal, where they are 1, and they must not be given as ``\ dm`` to an ordination or test. For a dissimilarity, use ``\ 1 - r``.
+The correlations are a **similarity** in a ``dist`` container: ``as.matrix()`` puts 0 on the diagonal, where they are 1, and they must not be given as ``dm`` to an ordination or test. For a dissimilarity, use ``1 - r``.
 
 **Files**
 

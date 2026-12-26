@@ -190,21 +190,21 @@ mieco lda
 Linear Discriminant Analysis (LDA)
 ====================================
 
-Supervised ordination of samples from a few features: Fisher's linear discriminants, the axes along which known groups are furthest apart relative to the variation within them. Gives the same scores, coefficients and proportion of trace as ``MASS::lda()``, and, up to a constant factor, the same scores as scikit-learn's ``\ LinearDiscriminantAnalysis``.
+Supervised ordination of samples from a few features: Fisher's linear discriminants, the axes along which known groups are furthest apart relative to the variation within them. Gives the same scores, coefficients and proportion of trace as ``MASS::lda()``, and, up to a constant factor, the same scores as scikit-learn's ``LinearDiscriminantAnalysis``.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per discriminant axis, named ``LD1``, ``\ LD2``, etc., as described in "Ordination result" below. The values are the discriminant scores, as ``\ predict(MASS::lda(...))$x`` gives them. Attributes:
+A numeric matrix with one row per sample and one column per discriminant axis, named ``LD1``, ``LD2``, etc., as described in "Ordination result" below. The values are the discriminant scores, as ``predict(MASS::lda(...))$x`` gives them. Attributes:
 
-- ``method``: ``\ lda``.
-- ``eig``: The ratio of the between-group to the within-group variance (mean squares) of the scores on each axis: ``\ MASS::lda()``'s ``\ svd``, squared (the "canonical F statistics").
-- ``prop``: Each axis's proportion of the sum of ``\ eig`` over all the discriminant axes: ``\ MASS::lda()``'s "proportion of trace", and scikit-learn's ``\ explained_variance_ratio_``.
-- ``scaling``: The coefficients of the discriminants: one row per feature and one column per axis (``\ MASS::lda()``'s ``\ scaling``). The scores are the table, minus ``\ prior %*% means``, times ``\ scaling``.
+- ``method``: ``lda``.
+- ``eig``: The ratio of the between-group to the within-group variance (mean squares) of the scores on each axis: ``MASS::lda()``'s ``svd``, squared (the "canonical F statistics").
+- ``prop``: Each axis's proportion of the sum of ``eig`` over all the discriminant axes: ``MASS::lda()``'s "proportion of trace", and scikit-learn's ``explained_variance_ratio_``.
+- ``scaling``: The coefficients of the discriminants: one row per feature and one column per axis (``MASS::lda()``'s ``scaling``). The scores are the table, minus ``prior %*% means``, times ``scaling``.
 - ``means``: The mean of each feature in each group: one row per group and one column per feature.
 - ``prior``: The prior probabilities, named by group.
-- ``groups``: Each sample's group, as a factor whose levels are the groups, in the order of the rows of ``\ means``.
+- ``groups``: Each sample's group, as a factor whose levels are the groups, in the order of the rows of ``means``.
 
 **Files**
 

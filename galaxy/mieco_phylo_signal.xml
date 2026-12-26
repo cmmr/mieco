@@ -193,29 +193,29 @@ mieco phylo_signal
 Phylogenetic Signal in Niche Preferences
 ==========================================
 
-Do closely related taxa prefer similar environments? The check behind βNTI (``beta_nti()``, ``\ assembly_processes()``) and iCAMP: a Mantel correlogram of the differences between taxa's environmental optima against their phylogenetic distances (Stegen et al. 2012, 2013; Dini-Andreote et al. 2015). Significant positive correlations in the first classes, at short phylogenetic distances, are the "phylogenetic signal across short phylogenetic distances" that justifies reading phylogenetic turnover (βNTI) as niche turnover.
+Do closely related taxa prefer similar environments? The check behind βNTI (``beta_nti()``, ``assembly_processes()``) and iCAMP: a Mantel correlogram of the differences between taxa's environmental optima against their phylogenetic distances (Stegen et al. 2012, 2013; Dini-Andreote et al. 2015). Significant positive correlations in the first classes, at short phylogenetic distances, are the "phylogenetic signal across short phylogenetic distances" that justifies reading phylogenetic turnover (βNTI) as niche turnover.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-(then ``mantel_correlogram``): a data frame with one row per class of phylogenetic distance, in order of distance, with the columns of ``\ mantel_correlogram()``'s result:
+(then ``mantel_correlogram``): a data frame with one row per class of phylogenetic distance, in order of distance, with the columns of ``mantel_correlogram()``'s result:
 
-- ``class_from``, ``\ class_to``, ``\ class_mid``: The class's boundaries and midpoint, in the units of the tree's branch lengths (or ``\ taxa_dm``).
+- ``class_from``, ``class_to``, ``class_mid``: The class's boundaries and midpoint, in the units of the tree's branch lengths (or ``taxa_dm``).
 - ``n_pairs``: The number of pairs of taxa in the class.
-- ``r``: The Mantel statistic: positive when taxa this far apart in the tree have more similar optima than other pairs (phylogenetic signal), negative when they have less similar ones. ``\ NA`` for a class that isn't tested.
-- ``p_value``, ``\ p_adjusted``: Its permutation p-value, in the direction of its sign, and that p-value adjusted for multiple testing (``\ p_adjust``, ``\ progressive``).
+- ``r``: The Mantel statistic: positive when taxa this far apart in the tree have more similar optima than other pairs (phylogenetic signal), negative when they have less similar ones. ``NA`` for a class that isn't tested.
+- ``p_value``, ``p_adjusted``: Its permutation p-value, in the direction of its sign, and that p-value adjusted for multiple testing (``p_adjust``, ``progressive``).
 
-As in ``vegan::mantel.correlog()`` (``\ cutoff = yes``), a class after the first half is tested only when its pairs include every taxon.
+As in ``vegan::mantel.correlog()`` (``cutoff = yes``), a class after the first half is tested only when its pairs include every taxon.
 
-Attributes: those of ``mantel_correlogram()``'s result (``\ breaks``, ``\ method``, ``\ alternative``, ``\ p_adjust``, ``\ progressive``, ``\ n_perm``, ``\ permutation``, ``\ r_perm``), and:
+Attributes: those of ``mantel_correlogram()``'s result (``breaks``, ``method``, ``alternative``, ``p_adjust``, ``progressive``, ``n_perm``, ``permutation``, ``r_perm``), and:
 
 - ``optima``: A matrix of the taxa's optima, taxa × variables, in the variables' own units (not standardized), for the taxa used.
 - ``variables``: The variables' names.
 - ``scale``: As given.
 - ``dropped``: The taxa left out because they are absent from every sample.
 
-``plot()`` draws the correlogram with ``\ plot_correlogram()`` (see phylo_signal_plots); ``\ as.data.frame(x, part = 'optima')`` gives the optima as a data frame with a column ``\ feature``.
+``plot()`` draws the correlogram with ``plot_correlogram()`` (see phylo_signal_plots); ``as.data.frame(x, part = 'optima')`` gives the optima as a data frame with a column ``feature``.
 
 **Files**
 

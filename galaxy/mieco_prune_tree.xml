@@ -52,13 +52,13 @@ mieco prune_tree
 Prune a phylogenetic tree to some of its tips
 ===============================================
 
-Keeps the tips named in ``tips``, or the features of a count table, and removes the others with the branches that lead only to them. A node left with one child is merged into it, adding its branch to the child's. With the default ``\ root = "mrca"``, this is the tree that ``\ ape::keep.tip()``, phyloseq and ``\ picante::prune.sample()`` make, so that ``\ faith()`` and the UniFrac functions on it give phyloseq's results, and picante's on a pruned tree.
+Keeps the tips named in ``tips``, or the features of a count table, and removes the others with the branches that lead only to them. A node left with one child is merged into it, adding its branch to the child's. With the default ``root = "mrca"``, this is the tree that ``ape::keep.tip()``, phyloseq and ``picante::prune.sample()`` make, so that ``faith()`` and the UniFrac functions on it give phyloseq's results, and picante's on a pruned tree.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A ``phylo`` object of the kept tips, in ``\ cladewise`` order, with branch lengths (``\ edge.length``) and node labels (``\ node.label``) when ``\ tree`` has them.
+A ``phylo`` object of the kept tips, in ``cladewise`` order, with branch lengths (``edge.length``) and node labels (``node.label``) when ``tree`` has them.
 
 **Files**
 

@@ -173,25 +173,25 @@ mieco dbrda
 Distance-based Redundancy Analysis (db-RDA)
 =============================================
 
-Constrained ordination of samples from their distances: the axes of beta diversity that sample metadata explain. Gives the same results as ``vegan::dbrda()``, without ever forming an n x n matrix, so it takes far less time and memory for large datasets. ``\ capscale()`` is the same analysis of the distances' positive eigenvalues only, as in ``\ vegan::capscale()``.
+Constrained ordination of samples from their distances: the axes of beta diversity that sample metadata explain. Gives the same results as ``vegan::dbrda()``, without ever forming an n x n matrix, so it takes far less time and memory for large datasets. ``capscale()`` is the same analysis of the distances' positive eigenvalues only, as in ``vegan::capscale()``.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per axis, as described in "Ordination result" below. Constrained axes come first, named ``dbRDA1``, ``\ dbRDA2``, etc. If the constraints give fewer than ``\ n_axes`` of them, unconstrained axes follow, named ``\ MDS1``, ``\ MDS2``, etc. The values are ``\ vegan``'s site scores ("wa" scores, scaling 2): what ``\ vegan::scores(x, display = "sites")`` returns and what ``\ phyloseq::plot_ordination()`` plots. Its attributes are:
+A numeric matrix with one row per sample and one column per axis, as described in "Ordination result" below. Constrained axes come first, named ``dbRDA1``, ``dbRDA2``, etc. If the constraints give fewer than ``n_axes`` of them, unconstrained axes follow, named ``MDS1``, ``MDS2``, etc. The values are ``vegan``'s site scores ("wa" scores, scaling 2): what ``vegan::scores(x, display = "sites")`` returns and what ``phyloseq::plot_ordination()`` plots. Its attributes are:
 
-- ``method``: ``\ dbrda``.
+- ``method``: ``dbrda``.
 - ``eig``: The eigenvalue of each axis.
-- ``prop``: The proportion of the inertia that each axis explains, not counting the conditional inertia: ``\ eig / (trace - inertia[["conditional"]])``. ``\ vegan``'s "Proportion Explained".
-- ``trace``: The total inertia: the sum of all eigenvalues of the unconstrained ordination, including negative ones. On the same scale as ``\ eig``; see "Scale" below for how it relates to ``\ pcoa()``'s.
-- ``inertia``: The total inertia split into three parts, which add up to ``\ trace``: a named vector of - ``\ conditional``: explained by the ``\ Condition()`` variables (``\ 0`` if there are none); - ``\ constrained``: explained by the constraints, after the conditions (the sum of all constrained eigenvalues); - ``\ unconstrained``: the rest.
+- ``prop``: The proportion of the inertia that each axis explains, not counting the conditional inertia: ``eig / (trace - inertia[["conditional"]])``. ``vegan``'s "Proportion Explained".
+- ``trace``: The total inertia: the sum of all eigenvalues of the unconstrained ordination, including negative ones. On the same scale as ``eig``; see "Scale" below for how it relates to ``pcoa()``'s.
+- ``inertia``: The total inertia split into three parts, which add up to ``trace``: a named vector of - ``conditional``: explained by the ``Condition()`` variables (``0`` if there are none); - ``constrained``: explained by the constraints, after the conditions (the sum of all constrained eigenvalues); - ``unconstrained``: the rest.
 - ``constrained_eig``: Every non-zero constrained eigenvalue, including negative ones.
-- ``r_squared``: The proportion of the total inertia that the constraints explain, ``\ inertia[["constrained"]] / trace``: PERMANOVA's R² for the same model (``\ permanova()``), and ``\ vegan::RsquareAdj(x)$r.squared``.
-- ``adj_r_squared``: ``\ r_squared`` adjusted for the number of constraint columns p (after dropping redundant ones), as ``\ vegan::RsquareAdj(x)$adj.r.squared``: 1 - (1 - R²)(n - 1) / (n - p - 1). With conditions, of q columns explaining a proportion R²_c of ``\ trace``, it is the adjusted R² of constraints and conditions together less that of the conditions alone (Peres-Neto et al. 2006). ``\ NA`` when the model leaves no residual degrees of freedom (n - p - q - 1 = 0).
-- ``biplot``: Biplot scores of the constraints: one row per column of the model matrix and one column per axis (``\ 0`` for unconstrained axes). ``\ vegan::scores(x, display = "bp")``.
-- ``centroids``: The centroid of each factor level on each axis, as ``\ vegan::scores(x, display = "cn")``, or ``\ nothing`` if no variable is a factor.
-- ``vif``: The variance inflation factor of each column of the model matrix, conditions first, ``\ NA`` for the columns dropped as linear combinations of earlier ones, as ``\ vegan::vif.cca(x)``; absent without constraints. ``\ vif()`` returns them as a result.
+- ``r_squared``: The proportion of the total inertia that the constraints explain, ``inertia[["constrained"]] / trace``: PERMANOVA's R² for the same model (``permanova()``), and ``vegan::RsquareAdj(x)$r.squared``.
+- ``adj_r_squared``: ``r_squared`` adjusted for the number of constraint columns p (after dropping redundant ones), as ``vegan::RsquareAdj(x)$adj.r.squared``: 1 - (1 - R²)(n - 1) / (n - p - 1). With conditions, of q columns explaining a proportion R²_c of ``trace``, it is the adjusted R² of constraints and conditions together less that of the conditions alone (Peres-Neto et al. 2006). ``NA`` when the model leaves no residual degrees of freedom (n - p - q - 1 = 0).
+- ``biplot``: Biplot scores of the constraints: one row per column of the model matrix and one column per axis (``0`` for unconstrained axes). ``vegan::scores(x, display = "bp")``.
+- ``centroids``: The centroid of each factor level on each axis, as ``vegan::scores(x, display = "cn")``, or ``nothing`` if no variable is a factor.
+- ``vif``: The variance inflation factor of each column of the model matrix, conditions first, ``NA`` for the columns dropped as linear combinations of earlier ones, as ``vegan::vif.cca(x)``; absent without constraints. ``vif()`` returns them as a result.
 
 **Files**
 

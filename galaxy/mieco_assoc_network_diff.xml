@@ -89,13 +89,13 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A data frame, a mieco result of kind ``network_diff`` (see mieco), one row per pair of features, with columns:
 
-- ``feature1``, ``\ feature2``: the pair, ``\ feature1`` first in ``\ x``'s input table.
-- ``association_x``, ``\ association_y``: their correlation in each group.
+- ``feature1``, ``feature2``: the pair, ``feature1`` first in ``x``'s input table.
+- ``association_x``, ``association_y``: their correlation in each group.
 - ``z``: Fisher's z statistic.
-- ``p_value``, ``\ p_adjusted``: its two-sided p-value, and that adjusted by ``\ p_adjust`` over all pairs.
-- ``reject``: whether ``\ p_adjusted`` is at most ``\ alpha``.
+- ``p_value``, ``p_adjusted``: its two-sided p-value, and that adjusted by ``p_adjust`` over all pairs.
+- ``reject``: whether ``p_adjusted`` is at most ``alpha``.
 
-Attributes: ``method`` (the method that made ``\ x`` and ``\ y``, when they are results), ``\ alpha`` and ``\ p_adjust``. Its title is "Differential Associations of" the title of ``\ x``; its history (see mieco) continues that of ``\ x``, with that of ``\ y`` under the step's ``\ inputs``. ``\ plot()`` draws the pairs with ``\ reject`` as a network (``\ plot_network()``; see network_plots).
+Attributes: ``method`` (the method that made ``x`` and ``y``, when they are results), ``alpha`` and ``p_adjust``. Its title is "Differential Associations of" the title of ``x``; its history (see mieco) continues that of ``x``, with that of ``y`` under the step's ``inputs``. ``plot()`` draws the pairs with ``reject`` as a network (``plot_network()``; see network_plots).
 
 **Files**
 

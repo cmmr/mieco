@@ -37,6 +37,7 @@ INPUTS = {
     "constrained": ("rda", {"groups": "diet", "norm": "hellinger"}),
     "ord2": ("pca", {"norm": "hellinger", "n_axes": 3}),
     "fit": ("ancombc2", {"formula": "~ visit + ph", "term": "visit"}),
+    "da": ("linda", {"formula": "~ diet"}),
     "tests": ("alpha_kruskal", {"groups": "visit", "pairwise": True}),
     "assoc": ("assoc_spearman", {"norm": "clr"}),
     "assoc2": ("assoc_spearman", {"norm": "percent"}),
@@ -49,6 +50,7 @@ BLOCKS = {"genera": COUNTS, "families": Made("families")}
 groups = {"groups": "diet"}
 perms = {"permutations": 99}
 batch = {"batch": "run", "formula": "~ diet"}
+two = {"numerator": ["Bifidobacterium", "Faecalibacterium"], "denominator": ["Bacteroides", "Phocaeicola"]}
 series = {"subjects": "subject", "states": "day"}
 
 CALLS = {
@@ -79,6 +81,7 @@ CALLS = {
     "assoc_pairs": {"threshold": 0.4},
     "assoc_rmt": {"thresholds": [0.3, 0.4, 0.5]},
     "backward_select": {"formula": "~ diet + day + ph + age", "data": DATA},
+    "balance": two,
     "batch_correct": {"method": "mmuphin"} | batch,
     "beta_div": {"metric": "bray"},
     "beta_div_rarefied": {"metric": "bray", "depth": 1000, "times": 5},
@@ -138,6 +141,8 @@ CALLS = {
     "limma": groups,
     "limma_voom": groups,
     "linda": {"formula": "~ diet + (1 | subject)"},
+    "log_ratio": two,
+    "log_ratio_features": {"x": Made("da")},
     "maaslin2": {"formula": "~ diet + ph"},
     "maaslin3": {"formula": "~ diet + ph"},
     "mantel": {"y": "ph"} | perms,
@@ -229,6 +234,9 @@ def call(fn):
             given[name] = Made("assoc")
         elif name == "x":
             given[name] = Made("adiv")
+    missing = [n for n, a in specs.items() if a.get("required") and n not in given and n != "..."]
+    if missing:
+        raise SystemExit(f"data-raw/bindings/calls.py: the call of {fn} needs {', '.join(missing)}: a row of CALLS.")
     # A column that is named is of the metadata.
     if "data" in specs and "data" not in given and any(names_columns(specs.get(n, {}), v) for n, v in given.items()):
         given["data"] = DATA

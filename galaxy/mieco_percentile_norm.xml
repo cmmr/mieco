@@ -133,18 +133,18 @@ Removes batch effects from case-control studies without a model (Gibbons et al. 
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-The normalized table: a dense numeric ``matrix`` of percentiles (0 to 100), a mieco result of kind ``\ batch`` (see mieco), in the orientation of ``\ counts`` (an object's: samples in rows), with every sample and the features kept in at least one batch, in their input order, and their names. A feature's values are ``\ NA`` in the batches that didn't keep it. Attributes:
+The normalized table: a dense numeric ``matrix`` of percentiles (0 to 100), a mieco result of kind ``batch`` (see mieco), in the orientation of ``counts`` (an object's: samples in rows), with every sample and the features kept in at least one batch, in their input order, and their names. A feature's values are ``NA`` in the batches that didn't keep it. Attributes:
 
-- ``method``: ``\ percentile_norm``.
-- ``adjusted``: A logical per feature of the result: ``\ yes``.
+- ``method``: ``percentile_norm``.
+- ``adjusted``: A logical per feature of the result: ``yes``.
 - ``control``: As given.
-- ``groups``, ``\ batch``: Each sample's group and batch, named by sample.
-- ``kept``: A logical matrix, every feature of ``\ counts`` × batch: whether the batch kept the feature.
-- ``batch_means``: Feature × batch: the batch's mean percentile of the feature against the controls of every batch pooled (percentile normalization without batches), for ``\ plot_means()``.
+- ``groups``, ``batch``: Each sample's group and batch, named by sample.
+- ``kept``: A logical matrix, every feature of ``counts`` × batch: whether the batch kept the feature.
+- ``batch_means``: Feature × batch: the batch's mean percentile of the feature against the controls of every batch pooled (percentile normalization without batches), for ``plot_means()``.
 - ``batch_means_adjusted``: The batch's mean percentile against its own controls.
 - ``overall_means``: Each feature's mean percentile against the pooled controls, over the batches that kept it.
 
-See ``mmuphin()`` for how the class behaves. ``\ plot()`` draws ``\ plot_means()``: percentile normalization estimates no batch effects.
+See ``mmuphin()`` for how the class behaves. ``plot()`` draws ``plot_means()``: percentile normalization estimates no batch effects.
 
 **Files**
 

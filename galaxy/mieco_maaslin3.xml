@@ -152,7 +152,7 @@ mieco maaslin3
         <param argument="--subtract_median" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Subtract median" help="Yes to report the coefficients of a model with a median comparison minus that median; no (the default) for the coefficients as fitted."/>
         <param argument="--warn_prevalence" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Warn prevalence" help="Yes (the default, as maaslin3) to flag prevalence associations that a stronger abundance association in the same direction may have caused (see Flags)."/>
         <param argument="--small_random_effects" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Small random effects" help="With a random intercept, yes to fit the prevalence model with its grouping as a fixed effect instead (as maaslin3's option of that name), which is better when the groups have few samples each (fewer than about 4)."/>
-        <param argument="--n_draws" type="integer" value="10000" min="2" label="N draws" help="The number of Monte Carlo draws for the median comparison's covariances."/>
+        <param argument="--n_draws" type="integer" value="10000" min="2" max="10000000" label="N draws" help="The number of Monte Carlo draws for the median comparison's covariances: 2 to 10,000,000."/>
         <param argument="--alpha" type="float" value="0.05" min="0" max="1" label="Alpha" help="The significance level for reject, reject_abundance and reject_prevalence (maaslin3's max_significance).">
             <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
         </param>
@@ -224,21 +224,21 @@ Tests each feature for association with the covariates of a model, twice (Nickol
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame of kind ``c("maaslin3", "da", "features")`` (see mieco_kinds; its plots are described in maaslin3_plots) with a row per feature and covariate (every design column but the intercept), in the order of ``\ counts``:
+A data frame of kind ``c("maaslin3", "da", "features")`` (see mieco_kinds; its plots are described in maaslin3_plots) with a row per feature and covariate (every design column but the intercept), in the order of ``counts``:
 
-- ``feature``, ``\ covariate``: the feature's name (or its index as text), and the design column, as ``\ stats::model.matrix()`` names it (``\ statusmoderate``, ``\ age``).
-- ``coef_abundance``, ``\ se_abundance``: the abundance model's coefficient (log2 fold change in relative abundance where present, with the default ``\ norm`` and ``\ transform``) and its standard error.
+- ``feature``, ``covariate``: the feature's name (or its index as text), and the design column, as ``stats::model.matrix()`` names it (``statusmoderate``, ``age``).
+- ``coef_abundance``, ``se_abundance``: the abundance model's coefficient (log2 fold change in relative abundance where present, with the default ``norm`` and ``transform``) and its standard error.
 - ``dof_abundance``: its degrees of freedom: the residual's, or with a random intercept Satterthwaite's.
 - ``null_abundance``: the value it was tested against: the median, with a median comparison, else 0.
-- ``p_abundance``, ``\ q_abundance``: its p-value and adjusted p-value.
-- ``coef_prevalence``, ``\ se_prevalence``, ``\ null_prevalence``, ``\ p_prevalence``, ``\ q_prevalence``: the same for the prevalence model (log odds ratios; Wald z-tests).
+- ``p_abundance``, ``q_abundance``: its p-value and adjusted p-value.
+- ``coef_prevalence``, ``se_prevalence``, ``null_prevalence``, ``p_prevalence``, ``q_prevalence``: the same for the prevalence model (log odds ratios; Wald z-tests).
 - ``n_nonzero``: the number of samples where the feature is present.
-- ``flag_abundance``, ``\ flag_prevalence``: maaslin3's error or warning for the fit, or ``\ NA`` (see **Flags**).
-- ``p_value``, ``\ p_adjusted``: the joint p-value of the two models and its adjustment.
-- ``reject``: ``\ yes`` when the joint adjusted p-value is at most ``\ alpha``, or either model's is (and that model has no flag): maaslin3's significant associations.
-- ``reject_abundance``, ``\ reject_prevalence``: each model's own decision (adjusted p-value at most ``\ alpha``, no flag).
+- ``flag_abundance``, ``flag_prevalence``: maaslin3's error or warning for the fit, or ``NA`` (see **Flags**).
+- ``p_value``, ``p_adjusted``: the joint p-value of the two models and its adjustment.
+- ``reject``: ``yes`` when the joint adjusted p-value is at most ``alpha``, or either model's is (and that model has no flag): maaslin3's significant associations.
+- ``reject_abundance``, ``reject_prevalence``: each model's own decision (adjusted p-value at most ``alpha``, no flag).
 
-Values that can't be estimated are ``NaN``. Attributes: ``\ method`` (``\ maaslin3``), ``\ formula``, ``\ term`` (the term of interest, or ``\ nothing``), ``\ design`` (the model matrix, standardized), ``\ random`` (with a random intercept: its grouping variable), ``\ norm``, ``\ transform``, ``\ alpha``, ``\ p_adjust``, ``\ log_base`` (of the abundance coefficients: ``\ 2`` with ``\ transform = 'log'``, ``\ exp(1)`` with ``\ norm = 'rclr'``, else ``\ NA``), and per feature (named by feature) ``\ mean`` (its mean transformed abundance where present), ``\ prevalence`` (the proportion of samples where it is present), ``\ resid_sd`` (the abundance model's residual standard deviation) and, with a random intercept, ``\ random_sd`` (the abundance model's random intercepts' standard deviation). ``\ plot()`` draws volcano, MA, forest and rank plots of either model (maaslin3_plots).
+Values that can't be estimated are ``NaN``. Attributes: ``method`` (``maaslin3``), ``formula``, ``term`` (the term of interest, or ``nothing``), ``design`` (the model matrix, standardized), ``random`` (with a random intercept: its grouping variable), ``norm``, ``transform``, ``alpha``, ``p_adjust``, ``log_base`` (of the abundance coefficients: ``2`` with ``transform = 'log'``, ``exp(1)`` with ``norm = 'rclr'``, else ``NA``), and per feature (named by feature) ``mean`` (its mean transformed abundance where present), ``prevalence`` (the proportion of samples where it is present), ``resid_sd`` (the abundance model's residual standard deviation) and, with a random intercept, ``random_sd`` (the abundance model's random intercepts' standard deviation). ``plot()`` draws volcano, MA, forest and rank plots of either model (maaslin3_plots).
 
 **Files**
 

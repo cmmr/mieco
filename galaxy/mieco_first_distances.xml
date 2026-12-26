@@ -128,13 +128,13 @@ mieco first_distances
 First Distances Within Subjects
 =================================
 
-For repeated measures: how far each subject's community moves from one time point (state) to the next, or from a baseline: the distance between the subject's two samples, from a distance matrix. The same as q2-longitudinal's ``first-distances`` action. Typical uses are the rate of change of each subject's community (consecutive states), and how far it is from its baseline (with ``\ baseline``, such as recovery after antibiotics).
+For repeated measures: how far each subject's community moves from one time point (state) to the next, or from a baseline: the distance between the subject's two samples, from a distance matrix. The same as q2-longitudinal's ``first-distances`` action. Typical uses are the rate of change of each subject's community (consecutive states), and how far it is from its baseline (with ``baseline``, such as recovery after antibiotics).
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame, a mieco result of kind ``first_distances`` (see mieco), one row per pair of samples, ordered by pair of states and then by subject, with columns ``\ sample`` (the later sample), ``\ subject``, ``\ state_from``, ``\ state`` and ``\ distance``. With ``\ baseline``, attribute ``\ baseline`` holds it. Its title (see mieco) is "First Distances of" and the title of ``\ dm``. ``\ plot()`` draws the distances against the state (``\ plot_box()``; see longitudinal_plots).
+A data frame, a mieco result of kind ``first_distances`` (see mieco), one row per pair of samples, ordered by pair of states and then by subject, with columns ``sample`` (the later sample), ``subject``, ``state_from``, ``state`` and ``distance``. With ``baseline``, attribute ``baseline`` holds it. Its title (see mieco) is "First Distances of" and the title of ``dm``. ``plot()`` draws the distances against the state (``plot_box()``; see longitudinal_plots).
 
 **Files**
 

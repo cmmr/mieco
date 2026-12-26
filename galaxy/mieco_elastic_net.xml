@@ -212,26 +212,26 @@ mieco elastic_net
 Elastic net: lasso and ridge regression on normalized features
 ================================================================
 
-Predicts an outcome (a measurement, or one of two classes) from a feature table, and picks out the features that matter, by penalized linear or logistic regression on the normalized features: the lasso by default, the elastic net (Zou & Hastie 2005) or ridge regression with ``l1_ratio``, with the penalty chosen by cross-validation. On log relative abundances (the default) it is the default classifier of SIAMCAT (Wirbel et al. 2021), and the L1-regularized logistic regression that Topçuoğlu et al. (2020) found as accurate as random forests and far easier to interpret; on CLR values (``\ norm = 'clr'``) it is the clr-lasso of Susin et al. (2020).
+Predicts an outcome (a measurement, or one of two classes) from a feature table, and picks out the features that matter, by penalized linear or logistic regression on the normalized features: the lasso by default, the elastic net (Zou & Hastie 2005) or ridge regression with ``l1_ratio``, with the penalty chosen by cross-validation. On log relative abundances (the default) it is the default classifier of SIAMCAT (Wirbel et al. 2021), and the L1-regularized logistic regression that Topçuoğlu et al. (2020) found as accurate as random forests and far easier to interpret; on CLR values (``norm = 'clr'``) it is the clr-lasso of Susin et al. (2020).
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame, a mieco result of kinds ``elastic_net``, ``\ model`` and ``\ features`` (see mieco and mieco_kinds), one row per feature in table order: ``\ feature``, ``\ coefficient`` (β_j at the chosen λ, on the scale of the normalized table) and ``\ selected`` (``\ coefficient != 0``). Its attributes are ``\ coda_lasso()``'s:
+A data frame, a mieco result of kinds ``elastic_net``, ``model`` and ``features`` (see mieco and mieco_kinds), one row per feature in table order: ``feature``, ``coefficient`` (β_j at the chosen λ, on the scale of the normalized table) and ``selected`` (``coefficient != 0``). Its attributes are ``coda_lasso()``'s:
 
-- ``method``: ``\ elastic_net``.
-- ``intercept``, ``\ lambda``, ``\ select``, ``\ family``, ``\ l1_ratio``, ``\ norm``, ``\ pseudocount``, ``\ standardize``: The fit's intercept, the chosen λ and the rule that chose it, and the settings that qualify the coefficients.
-- ``covariates``: With ``\ given``: the covariates' coefficients.
+- ``method``: ``elastic_net``.
+- ``intercept``, ``lambda``, ``select``, ``family``, ``l1_ratio``, ``norm``, ``pseudocount``, ``standardize``: The fit's intercept, the chosen λ and the rule that chose it, and the settings that qualify the coefficients.
+- ``covariates``: With ``given``: the covariates' coefficients.
 - ``folds``: Each sample's fold.
-- ``path``: A data frame: ``\ lambda``, ``\ cv_error``, ``\ cv_se`` and ``\ n_selected``, one row per λ; ``\ cv_measure`` names the error (``\ mse`` or ``\ deviance``).
+- ``path``: A data frame: ``lambda``, ``cv_error``, ``cv_se`` and ``n_selected``, one row per λ; ``cv_measure`` names the error (``mse`` or ``deviance``).
 - ``coef_path``: The features' coefficients along the path (features × λ).
-- ``fitted``: A data frame: ``\ sample``, ``\ link`` (the linear predictor) and, for binomial ``\ y``, ``\ probability``; ``\ cv_link`` holds each sample's cross-validated linear predictor.
-- ``performance``: Gaussian: ``\ r_squared`` (the squared correlation of the fitted and observed values), ``\ cv_mse`` and ``\ cv_mse_se``. Binomial: ``\ auc`` (apparent), ``\ cv_auc`` and ``\ cv_auc_se`` (the folds' AUCs averaged as glmnet does, at the chosen λ), and ``\ auprc``, ``\ cv_auprc`` and ``\ cv_auprc_se``, the same for the average precision (see "Precision and recall").
-- ``pr``: Binomial, cross-validated: the precision-recall curve of the second class from the cross-validated linear predictors of all the folds together (``\ cv_link``), a data frame ``\ class``, ``\ recall``, ``\ precision``, ``\ threshold``, as ``\ random_forest()``'s ``\ pr``, with attribute ``\ prevalence``.
-- ``y``: The outcome as fitted (a factor for binomial ``\ y``).
+- ``fitted``: A data frame: ``sample``, ``link`` (the linear predictor) and, for binomial ``y``, ``probability``; ``cv_link`` holds each sample's cross-validated linear predictor.
+- ``performance``: Gaussian: ``r_squared`` (the squared correlation of the fitted and observed values), ``cv_mse`` and ``cv_mse_se``. Binomial: ``auc`` (apparent), ``cv_auc`` and ``cv_auc_se`` (the folds' AUCs averaged as glmnet does, at the chosen λ), and ``auprc``, ``cv_auprc`` and ``cv_auprc_se``, the same for the average precision (see "Precision and recall").
+- ``pr``: Binomial, cross-validated: the precision-recall curve of the second class from the cross-validated linear predictors of all the folds together (``cv_link``), a data frame ``class``, ``recall``, ``precision``, ``threshold``, as ``random_forest()``'s ``pr``, with attribute ``prevalence``.
+- ``y``: The outcome as fitted (a factor for binomial ``y``).
 
-``plot()`` draws the selected features' coefficients and the linear predictor by outcome (``\ plot_signature()``); ``\ plot_path()`` (with more than one λ), ``\ plot_cv()`` (when cross-validated) and ``\ plot_pr()`` (binomial, cross-validated) are also available: see coda_lasso_plots.
+``plot()`` draws the selected features' coefficients and the linear predictor by outcome (``plot_signature()``); ``plot_path()`` (with more than one λ), ``plot_cv()`` (when cross-validated) and ``plot_pr()`` (binomial, cross-validated) are also available: see coda_lasso_plots.
 
 **Files**
 

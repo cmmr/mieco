@@ -124,13 +124,13 @@ mieco ord_biplot
 Biplot Arrows of a Feature Table on Any Ordination
 ====================================================
 
-Fits the features of a table, such as taxa, onto the axes of a finished ordination, so that they can be drawn as arrows over its samples: ``plot(ord, arrows = ord_biplot(ord, counts))``. The table need not be the one the ordination was made from: an ordination of OTUs can carry arrows for genera (``\ count_rollup(counts, "Genus")``) without being computed again.
+Fits the features of a table, such as taxa, onto the axes of a finished ordination, so that they can be drawn as arrows over its samples: ``plot(ord, arrows = ord_biplot(ord, counts))``. The table need not be the one the ordination was made from: an ordination of OTUs can carry arrows for genera (``count_rollup(counts, "Genus")``) without being computed again.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per feature, named after the features, and one column per axis fitted, named as ``ord``'s columns (``\ PCoA1``, ``\ PCoA2``, ...): each row is the tip of the feature's arrow. A mieco result (see mieco) of kind ``\ ord_biplot``, for the ``\ arrows`` of ``\ plot_scatter()`` (see ord_plots). Its attribute ``\ r2`` holds each feature's R²: the share of its variance that the axes fitted explain.
+A numeric matrix with one row per feature, named after the features, and one column per axis fitted, named as ``ord``'s columns (``PCoA1``, ``PCoA2``, ...): each row is the tip of the feature's arrow. A mieco result (see mieco) of kind ``ord_biplot``, for the ``arrows`` of ``plot_scatter()`` (see ord_plots). Its attribute ``r2`` holds each feature's R²: the share of its variance that the axes fitted explain.
 
 **Files**
 

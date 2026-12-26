@@ -169,18 +169,18 @@ Removes batch effects from a table of continuous values (log-scale metabolite in
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-The corrected table: a dense numeric ``matrix``, a mieco result of kind ``\ batch``, in the orientation of ``\ counts`` (an object's: samples in rows), with its names, on the scale of the values corrected (after ``\ norm``). Attributes:
+The corrected table: a dense numeric ``matrix``, a mieco result of kind ``batch``, in the orientation of ``counts`` (an object's: samples in rows), with its names, on the scale of the values corrected (after ``norm``). Attributes:
 
-- ``method``: ``\ combat``.
-- ``batch_effects``: A data frame with a row per feature and batch: ``\ feature``, ``\ batch``, ``\ gamma_hat`` and ``\ delta_hat`` (the feature's location effect and variance in the batch, on the standardised scale), ``\ gamma_star`` and ``\ delta_star`` (after shrinkage; 0 and 1 for ``\ ref_batch``). ``\ NA`` for features not adjusted.
-- ``adjusted``: A logical per feature: ``\ no`` for features constant within a batch (of two or more samples), which are returned unchanged.
-- ``mean_only``: Whether only the means were adjusted (``\ yes`` also when a batch has one sample).
-- ``pseudocount``: The pseudocount chosen, when ``\ norm`` is ``\ clr`` or ``\ log`` with ``\ pseudocount = "auto"`` and the table has zeros.
-- ``n_iters``: With parametric priors and ``\ mean_only = no``, the shrinkage iterations run in each batch.
-- ``batch_means``, ``\ batch_means_adjusted``: Feature × batch matrices of the mean values (after ``\ norm``), before and after.
+- ``method``: ``combat``.
+- ``batch_effects``: A data frame with a row per feature and batch: ``feature``, ``batch``, ``gamma_hat`` and ``delta_hat`` (the feature's location effect and variance in the batch, on the standardised scale), ``gamma_star`` and ``delta_star`` (after shrinkage; 0 and 1 for ``ref_batch``). ``NA`` for features not adjusted.
+- ``adjusted``: A logical per feature: ``no`` for features constant within a batch (of two or more samples), which are returned unchanged.
+- ``mean_only``: Whether only the means were adjusted (``yes`` also when a batch has one sample).
+- ``pseudocount``: The pseudocount chosen, when ``norm`` is ``clr`` or ``log`` with ``pseudocount = "auto"`` and the table has zeros.
+- ``n_iters``: With parametric priors and ``mean_only = no``, the shrinkage iterations run in each batch.
+- ``batch_means``, ``batch_means_adjusted``: Feature × batch matrices of the mean values (after ``norm``), before and after.
 - ``overall_means``: Each feature's mean value over all samples, before.
 
-See ``mmuphin()`` for how the class behaves. Its record (see mieco_norm) adds ``\ norm`` (unless ``\ none``), then ``\ batch``, to what ``\ counts`` recorded.
+See ``mmuphin()`` for how the class behaves. Its record (see mieco_norm) adds ``norm`` (unless ``none``), then ``batch``, to what ``counts`` recorded.
 
 **Files**
 

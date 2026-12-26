@@ -89,21 +89,21 @@ mieco ancombc_dunnett
 Post-hoc tests for ANCOM-BC and ANCOM-BC2
 ===========================================
 
-Multigroup tests on a fit from ``ancombc()`` or ``\ ancombc2()``, for a categorical variable with three or more levels (Lin & Peddada 2024), as scikit-bio's ``\ ANCOMBCResult`` methods:
+Multigroup tests on a fit from ``ancombc()`` or ``ancombc2()``, for a categorical variable with three or more levels (Lin & Peddada 2024), as scikit-bio's ``ANCOMBCResult`` methods:
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame of kind ``ancombc_global``, ``\ ancombc_pairwise``, ``\ ancombc_dunnett`` or ``\ ancombc_trend`` (see mieco_kinds), whose plots are described in ancombc_plots.
+A data frame of kind ``ancombc_global``, ``ancombc_pairwise``, ``ancombc_dunnett`` or ``ancombc_trend`` (see mieco_kinds), whose plots are described in ancombc_plots.
 
-``ancombc_global()`` and ``\ ancombc_trend()``: one row per feature, with ``\ feature``, (``\ ancombc_trend()``: ``\ pattern``, the pattern with the largest statistic,) ``\ w`` (the statistic), ``\ p_value``, ``\ p_adjusted`` and ``\ reject``.
+``ancombc_global()`` and ``ancombc_trend()``: one row per feature, with ``feature``, (``ancombc_trend()``: ``pattern``, the pattern with the largest statistic,) ``w`` (the statistic), ``p_value``, ``p_adjusted`` and ``reject``.
 
-``ancombc_pairwise()`` and ``\ ancombc_dunnett()``: one row per feature and comparison, with ``\ feature``, ``\ comparison`` (``\ b - a``: level b against level a; with no intercept, a level alone is its own coefficient), ``\ log_fc``, ``\ se``, ``\ w``, ``\ p_value``, ``\ p_adjusted`` and ``\ reject``. As in scikit-bio and ANCOMBC, ``\ p_value`` is set to 1 for the features that the screening global test didn't find (and wherever it would be 0 or ``\ NaN``), and ``\ p_adjusted`` is the mdFDR-adjusted value.
+``ancombc_pairwise()`` and ``ancombc_dunnett()``: one row per feature and comparison, with ``feature``, ``comparison`` (``b - a``: level b against level a; with no intercept, a level alone is its own coefficient), ``log_fc``, ``se``, ``w``, ``p_value``, ``p_adjusted`` and ``reject``. As in scikit-bio and ANCOMBC, ``p_value`` is set to 1 for the features that the screening global test didn't find (and wherever it would be 0 or ``NaN``), and ``p_adjusted`` is the mdFDR-adjusted value.
 
-When the fit was made with ``sensitivity`` (see ``\ ancombc()``), each test is repeated on the fit at every pseudocount, and the table gains ``\ passed_ss`` (the decision is the same in every fit; for the trend test, the global test's decision, as in ANCOMBC) and ``\ reject_robust`` (``\ reject & passed_ss``), the decisions to use.
+When the fit was made with ``sensitivity`` (see ``ancombc()``), each test is repeated on the fit at every pseudocount, and the table gains ``passed_ss`` (the decision is the same in every fit; for the trend test, the global test's decision, as in ANCOMBC) and ``reject_robust`` (``reject & passed_ss``), the decisions to use.
 
-Attributes: ``method`` (the fit's), ``\ term`` (``\ groups``, the term compared), ``\ alpha``, ``\ p_adjust``, for ``\ ancombc_pairwise()`` and ``\ ancombc_dunnett()`` ``\ log_base`` (``\ exp(1)``: ``\ log_fc`` is a natural log), for the bootstrapped tests ``\ n_bootstraps`` and ``\ seed``, for ``\ ancombc_trend()`` ``\ p_value_bound`` (1 / ``\ n_bootstraps``), and with the sensitivity analysis ``\ sensitivity`` (its pseudocounts).
+Attributes: ``method`` (the fit's), ``term`` (``groups``, the term compared), ``alpha``, ``p_adjust``, for ``ancombc_pairwise()`` and ``ancombc_dunnett()`` ``log_base`` (``exp(1)``: ``log_fc`` is a natural log), for the bootstrapped tests ``n_bootstraps`` and ``seed``, for ``ancombc_trend()`` ``p_value_bound`` (1 / ``n_bootstraps``), and with the sensitivity analysis ``sensitivity`` (its pseudocounts).
 
 **Files**
 

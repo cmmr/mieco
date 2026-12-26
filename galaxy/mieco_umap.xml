@@ -196,18 +196,18 @@ mieco umap
 Uniform Manifold Approximation and Projection (UMAP)
 ======================================================
 
-Ordinates samples from their distances, for plotting beta diversity, by placing samples that are near neighbours in ``dm`` near each other on the plot. Follows the same procedure as ``\ uwot::umap(batch = yes)`` given a ``\ dist`` object, and gives the same layout from the same settings, starting coordinates and random seeds, but runs in parallel C, without ever copying ``\ dm`` into an n × n matrix.
+Ordinates samples from their distances, for plotting beta diversity, by placing samples that are near neighbours in ``dm`` near each other on the plot. Follows the same procedure as ``uwot::umap(batch = yes)`` given a ``dist`` object, and gives the same layout from the same settings, starting coordinates and random seeds, but runs in parallel C, without ever copying ``dm`` into an n × n matrix.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per dimension, named ``UMAP1``, ``\ UMAP2``, etc., as described in "Ordination result" below. ``\ method`` is ``\ umap``; ``\ eig`` and ``\ prop`` are ``\ NA``, as UMAP has no eigenvalues. Then come:
+A numeric matrix with one row per sample and one column per dimension, named ``UMAP1``, ``UMAP2``, etc., as described in "Ordination result" below. ``method`` is ``umap``; ``eig`` and ``prop`` are ``NA``, as UMAP has no eigenvalues. Then come:
 
-- ``a``, ``\ b``: The parameters of the curve 1 / (1 + a d^(2b)) that turns plot distances d into similarities, fitted from ``\ min_dist`` and ``\ spread``.
-- ``init``: How the starting coordinates were chosen: ``\ spectral``, ``\ pcoa``, ``\ random``, or ``\ matrix`` (given in ``\ init``); ``\ none`` for fewer than 2 samples, which are placed at 0.
+- ``a``, ``b``: The parameters of the curve 1 / (1 + a d^(2b)) that turns plot distances d into similarities, fitted from ``min_dist`` and ``spread``.
+- ``init``: How the starting coordinates were chosen: ``spectral``, ``pcoa``, ``random``, or ``matrix`` (given in ``init``); ``none`` for fewer than 2 samples, which are placed at 0.
 - ``n_epochs``: The number of optimization epochs run.
-- ``n_neighbors``: The ``\ n_neighbors`` given.
+- ``n_neighbors``: The ``n_neighbors`` given.
 
 **Files**
 

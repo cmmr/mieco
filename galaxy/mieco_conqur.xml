@@ -174,15 +174,15 @@ Removes batch effects from a count table by conditional quantile regression (Con
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-The corrected table: a dense numeric ``matrix`` of whole counts, a mieco result of kind ``\ batch``, in the orientation of ``\ counts`` (an object's: samples in rows), with its names. Attributes:
+The corrected table: a dense numeric ``matrix`` of whole counts, a mieco result of kind ``batch``, in the orientation of ``counts`` (an object's: samples in rows), with its names. Attributes:
 
-- ``method``: ``\ conqur``.
-- ``adjusted``: A logical per taxon: ``\ no`` for taxa returned unchanged (absent everywhere, or with no more non-zero counts than the model has columns; for the lasso, fewer than 2; or, with a warning, whose quantile regressions could not be solved).
+- ``method``: ``conqur``.
+- ``adjusted``: A logical per taxon: ``no`` for taxa returned unchanged (absent everywhere, or with no more non-zero counts than the model has columns; for the lasso, fewer than 2; or, with a warning, whose quantile regressions could not be solved).
 - ``ref_batch``: The reference batch.
-- ``batch_means``, ``\ batch_means_adjusted``: Taxon × batch matrices of the mean counts, before and after.
+- ``batch_means``, ``batch_means_adjusted``: Taxon × batch matrices of the mean counts, before and after.
 - ``overall_means``: Each taxon's mean count over all samples, before.
 
-See ``mmuphin()`` for how the class behaves. ConQuR estimates no batch effect parameters, so ``\ plot()`` draws only the means.
+See ``mmuphin()`` for how the class behaves. ConQuR estimates no batch effect parameters, so ``plot()`` draws only the means.
 
 **Files**
 

@@ -204,20 +204,20 @@ Alpha diversity against sequencing depth: each sample's diversity when it is sub
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame, a mieco result (see mieco) of kind ``rarefaction_curve`` (see mieco_kinds) that ``\ plot_curve()`` draws (rarefaction_curve_plots), with one row per sample, metric and depth, ordered by sample, then metric (in the order given), then depth. Columns:
+A data frame, a mieco result (see mieco) of kind ``rarefaction_curve`` (see mieco_kinds) that ``plot_curve()`` draws (rarefaction_curve_plots), with one row per sample, metric and depth, ordered by sample, then metric (in the order given), then depth. Columns:
 
 - ``sample``: the sample's name, or its position (as text) in an unnamed table.
-- ``metric``: the metric's ID, as in ``\ list_metrics()``.
+- ``metric``: the metric's ID, as in ``list_metrics()``.
 - ``depth``: the depth (an integer).
-- ``value``: the metric's expected value (closed form), or the mean or median over the ``\ times`` rarefactions.
-- ``sd``: the standard deviation of a subsample's value: Heck et al.'s (closed form; 0 at the sample's total), or over the rarefactions (with n - 1 in the denominator; ``\ NA`` with ``\ times = 1``).
+- ``value``: the metric's expected value (closed form), or the mean or median over the ``times`` rarefactions.
+- ``sd``: the standard deviation of a subsample's value: Heck et al.'s (closed form; 0 at the sample's total), or over the rarefactions (with n - 1 in the denominator; ``NA`` with ``times = 1``).
 - ``coverage``: the expected sample coverage at that depth. It does not depend on the metric.
 
 Attributes:
 
 - ``totals``: each sample's library size, named by sample.
 - ``analytic``: the IDs of the metrics computed in closed form (possibly none).
-- ``times`` and ``\ average``: how the resampled metrics' ``\ value`` and ``\ sd`` were made.
+- ``times`` and ``average``: how the resampled metrics' ``value`` and ``sd`` were made.
 
 **Files**
 

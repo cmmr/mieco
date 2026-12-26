@@ -173,23 +173,23 @@ mieco capscale
 Constrained Analysis of Principal Coordinates (capscale)
 ==========================================================
 
-Constrained ordination of samples from their distances, like ``dbrda()``, but of the principal coordinates with positive eigenvalues only. Gives the same results as ``\ vegan::capscale()`` (and so as ``\ phyloseq::ordinate(method = "CAP")``). For Euclidean distances it gives the same results as ``\ dbrda()``.
+Constrained ordination of samples from their distances, like ``dbrda()``, but of the principal coordinates with positive eigenvalues only. Gives the same results as ``vegan::capscale()`` (and so as ``phyloseq::ordinate(method = "CAP")``). For Euclidean distances it gives the same results as ``dbrda()``.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per axis, as described in "Ordination result" below. Constrained axes come first, named ``CAP1``, ``\ CAP2``, etc., then, if the constraints give fewer than ``\ n_axes`` of them, unconstrained axes named ``\ MDS1``, ``\ MDS2``, etc. The values are ``\ vegan``'s site scores ("wa" scores, scaling 2), as for ``\ dbrda()``. Its attributes are:
+A numeric matrix with one row per sample and one column per axis, as described in "Ordination result" below. Constrained axes come first, named ``CAP1``, ``CAP2``, etc., then, if the constraints give fewer than ``n_axes`` of them, unconstrained axes named ``MDS1``, ``MDS2``, etc. The values are ``vegan``'s site scores ("wa" scores, scaling 2), as for ``dbrda()``. Its attributes are:
 
-- ``method``: ``\ capscale``.
+- ``method``: ``capscale``.
 - ``eig``: The eigenvalue of each axis.
-- ``prop``: The proportion of the real inertia (see ``\ inertia``) that each axis explains, not counting the conditional inertia: ``\ eig / (trace - inertia[["imaginary"]] - inertia[["conditional"]])``. ``\ vegan``'s "Proportion Explained".
-- ``trace``: The total inertia, ``\ vegan``'s: the sum of all eigenvalues of G, including negative ones, as ``\ dbrda()``'s.
-- ``inertia``: The total inertia split into four parts, which add up to ``\ trace``: a named vector of - ``\ conditional``: explained by the ``\ Condition()`` variables (``\ 0`` if there are none); - ``\ constrained``: explained by the constraints, after the conditions; - ``\ unconstrained``: the rest of the real inertia; - ``\ imaginary``: the sum of the negative eigenvalues of G, which ``\ capscale()`` leaves out (``\ 0`` for Euclidean distances). The first three add up to the real inertia, ``\ trace - imaginary``, the sum of the positive eigenvalues of G.
+- ``prop``: The proportion of the real inertia (see ``inertia``) that each axis explains, not counting the conditional inertia: ``eig / (trace - inertia[["imaginary"]] - inertia[["conditional"]])``. ``vegan``'s "Proportion Explained".
+- ``trace``: The total inertia, ``vegan``'s: the sum of all eigenvalues of G, including negative ones, as ``dbrda()``'s.
+- ``inertia``: The total inertia split into four parts, which add up to ``trace``: a named vector of - ``conditional``: explained by the ``Condition()`` variables (``0`` if there are none); - ``constrained``: explained by the constraints, after the conditions; - ``unconstrained``: the rest of the real inertia; - ``imaginary``: the sum of the negative eigenvalues of G, which ``capscale()`` leaves out (``0`` for Euclidean distances). The first three add up to the real inertia, ``trace - imaginary``, the sum of the positive eigenvalues of G.
 - ``constrained_eig``: Every non-zero constrained eigenvalue.
-- ``r_squared``: The proportion of the real inertia that the constraints explain, ``\ inertia[["constrained"]] / (trace - inertia[["imaginary"]])``, as ``\ vegan::RsquareAdj(x)$r.squared``.
-- ``adj_r_squared``: ``\ r_squared`` adjusted for the number of constraint columns, as ``\ vegan::RsquareAdj(x)$adj.r.squared`` and as for ``\ dbrda()``. With conditions, ``\ vegan`` takes their proportion of ``\ trace``, not of the real inertia, and so does ``\ capscale()``.
-- ``biplot``, ``\ centroids``, ``\ vif``: As for ``\ dbrda()``.
+- ``r_squared``: The proportion of the real inertia that the constraints explain, ``inertia[["constrained"]] / (trace - inertia[["imaginary"]])``, as ``vegan::RsquareAdj(x)$r.squared``.
+- ``adj_r_squared``: ``r_squared`` adjusted for the number of constraint columns, as ``vegan::RsquareAdj(x)$adj.r.squared`` and as for ``dbrda()``. With conditions, ``vegan`` takes their proportion of ``trace``, not of the real inertia, and so does ``capscale()``.
+- ``biplot``, ``centroids``, ``vif``: As for ``dbrda()``.
 
 **Files**
 

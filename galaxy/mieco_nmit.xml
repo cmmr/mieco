@@ -176,13 +176,13 @@ mieco nmit
 Nonparametric Microbial Interdependence Test (NMIT) Distances
 ===============================================================
 
-Distances between subjects in how their features vary together over time (Zhang et al. 2017), as q2-longitudinal's ``nmit`` action computes them: for each subject, the correlation of every pair of features over that subject's samples (its time points); then, for each pair of subjects, a matrix norm of the difference of their correlation matrices. NMIT's test is a PERMANOVA of these distances against a grouping of the subjects: run ``\ permanova()`` on the result.
+Distances between subjects in how their features vary together over time (Zhang et al. 2017), as q2-longitudinal's ``nmit`` action computes them: for each subject, the correlation of every pair of features over that subject's samples (its time points); then, for each pair of subjects, a matrix norm of the difference of their correlation matrices. NMIT's test is a PERMANOVA of these distances against a grouping of the subjects: run ``permanova()`` on the result.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A ``dist`` object over the **subjects**, a mieco result of kind ``\ dist`` (see mieco), labelled by subject and in their order (a factor's levels, or sorted), with ``\ method`` ``\ nmit`` and title "NMIT Distance". It can be given as ``\ dm`` to ``\ permanova()``, ``\ pcoa()`` or ``\ stats::hclust()``, and ``\ plot()`` draws it as a heatmap (see dist_plots).
+A ``dist`` object over the **subjects**, a mieco result of kind ``dist`` (see mieco), labelled by subject and in their order (a factor's levels, or sorted), with ``method`` ``nmit`` and title "NMIT Distance". It can be given as ``dm`` to ``permanova()``, ``pcoa()`` or ``stats::hclust()``, and ``plot()`` draws it as a heatmap (see dist_plots).
 
 **Files**
 

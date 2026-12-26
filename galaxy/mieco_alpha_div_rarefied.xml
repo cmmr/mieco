@@ -214,21 +214,21 @@ mieco alpha_div_rarefied
 Diversity Averaged over Repeated Rarefactions
 ===============================================
 
-Rarefy a count table many times, compute alpha or beta diversity from each rarefied table, and average the results. A single rarefaction throws reads away at random, so its diversity values carry sampling noise; averaging many keeps rarefaction's control for uneven sequencing depth and removes most of that noise. This is mothur's ``dist.shared(subsample = T)``, vegan's ``\ avgdist()``, and QIIME 2's q2-boots.
+Rarefy a count table many times, compute alpha or beta diversity from each rarefied table, and average the results. A single rarefaction throws reads away at random, so its diversity values carry sampling noise; averaging many keeps rarefaction's control for uneven sequencing depth and removes most of that noise. This is mothur's ``dist.shared(subsample = T)``, vegan's ``avgdist()``, and QIIME 2's q2-boots.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-``beta_div_rarefied()``: a distance matrix (a mieco result of kind ``\ dist``, of class ``\ c("mieco", "dist")``) over the kept samples, as ``\ beta_div()`` returns, with attribute ``\ method`` (the metric's ID). Its title (in its ``.mieco`` attribute; see mieco) names the metric and the rarefactions, such as ``\ Bray-Curtis Dissimilarity (rarefied 100×)``, so ordinations and tests of it are titled after it. Further attributes:
+``beta_div_rarefied()``: a distance matrix (a mieco result of kind ``dist``, of class ``c("mieco", "dist")``) over the kept samples, as ``beta_div()`` returns, with attribute ``method`` (the metric's ID). Its title (in its ``.mieco`` attribute; see mieco) names the metric and the rarefactions, such as ``Bray-Curtis Dissimilarity (rarefied 100×)``, so ordinations and tests of it are titled after it. Further attributes:
 
 - ``depth``: the depth every sample was rarefied to.
-- ``dropped``: the names (or, without names, the positions) of the samples dropped for having fewer than ``\ depth`` observations; empty if none.
-- ``sd`` (with ``\ sd = yes``): the standard deviations, a distance matrix over the same samples, in the same order.
-- ``medoid`` (with ``\ average = "medoid"``): the iteration t whose distance matrix was returned.
-- ``order`` (with ``\ clust``): see ``\ beta_div()``.
+- ``dropped``: the names (or, without names, the positions) of the samples dropped for having fewer than ``depth`` observations; empty if none.
+- ``sd`` (with ``sd = yes``): the standard deviations, a distance matrix over the same samples, in the same order.
+- ``medoid`` (with ``average = "medoid"``): the iteration t whose distance matrix was returned.
+- ``order`` (with ``clust``): see ``beta_div()``.
 
-``alpha_div_rarefied()``: a named numeric vector over the kept samples, a mieco result of kind ``\ alpha``, as ``\ alpha_div()`` returns (see mieco_alpha). Its title names the metric and the rarefactions, such as ``\ Shannon Diversity Index (rarefied 100×)``, so tests of it are titled after it. Further attributes: ``\ depth``, ``\ dropped``, and with ``\ sd = yes``, ``\ sd`` (a named numeric vector).
+``alpha_div_rarefied()``: a named numeric vector over the kept samples, a mieco result of kind ``alpha``, as ``alpha_div()`` returns (see mieco_alpha). Its title names the metric and the rarefactions, such as ``Shannon Diversity Index (rarefied 100×)``, so tests of it are titled after it. Further attributes: ``depth``, ``dropped``, and with ``sd = yes``, ``sd`` (a named numeric vector).
 
 **Files**
 

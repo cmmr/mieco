@@ -166,15 +166,15 @@ mieco alpha_power
 Power and Sample Size for Tests of Alpha Diversity
 ====================================================
 
-How many samples per group does a study need to detect a difference in alpha diversity? ``alpha_power()`` answers for the tests of ``\ alpha_test()``: in closed form for the t-test and one-way ANOVA, from the effect size of a pilot study (as Evident does) or one you give; and by resampling the pilot's values for any of the tests, rank tests included (as scikit-bio's ``\ subsample_power()`` does).
+How many samples per group does a study need to detect a difference in alpha diversity? ``alpha_power()`` answers for the tests of ``alpha_test()``: in closed form for the t-test and one-way ANOVA, from the effect size of a pilot study (as Evident does) or one you give; and by resampling the pilot's values for any of the tests, rank tests included (as scikit-bio's ``subsample_power()`` does).
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame, a mieco result (see mieco) of kind ``power`` (its plot: power_plots), with one row per study size (and metric, when ``\ x`` has several: a leading ``\ metric`` column): ``\ size`` (or one ``\ n_<group>`` column per group, for unequal sizes), ``\ n_total``, ``\ power``, and Wilson's interval ``\ lower``, ``\ upper`` (``\ NA`` in closed form).
+A data frame, a mieco result (see mieco) of kind ``power`` (its plot: power_plots), with one row per study size (and metric, when ``x`` has several: a leading ``metric`` column): ``size`` (or one ``n_<group>`` column per group, for unequal sizes), ``n_total``, ``power``, and Wilson's interval ``lower``, ``upper`` (``NA`` in closed form).
 
-Attributes: ``method`` (``\ alpha_power``), ``\ test``, ``\ analytic``, ``\ alpha``, ``\ n_draws`` (``\ NA`` in closed form), ``\ conf_level``; the effect size, ``\ effect_size`` (one per metric) and ``\ effect_type`` (``\ cohen_d`` or ``\ cohen_f``); and with ``\ power``, ``\ power_target`` and ``\ size_required`` (one per metric).
+Attributes: ``method`` (``alpha_power``), ``test``, ``analytic``, ``alpha``, ``n_draws`` (``NA`` in closed form), ``conf_level``; the effect size, ``effect_size`` (one per metric) and ``effect_type`` (``cohen_d`` or ``cohen_f``); and with ``power``, ``power_target`` and ``size_required`` (one per metric).
 
 **Files**
 

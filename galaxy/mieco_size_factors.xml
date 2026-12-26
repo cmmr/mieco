@@ -71,7 +71,7 @@ mieco size_factors
 Library Size Factors
 ======================
 
-The per-sample divisors behind the library-size normalizations of ``normalize()`` and every function with a ``\ norm`` argument: cumulative-sum scaling (CSS, metagenomeSeq), the trimmed mean of M-values (TMM, edgeR), relative log expression (RLE, DESeq2's median of ratios, and its ``\ poscounts`` variant), and the geometric mean of pairwise ratios (GMPR, GUniFrac). ``\ normalize(counts, norm)`` divides each sample by its factor.
+The per-sample divisors behind the library-size normalizations of ``normalize()`` and every function with a ``norm`` argument: cumulative-sum scaling (CSS, metagenomeSeq), the trimmed mean of M-values (TMM, edgeR), relative log expression (RLE, DESeq2's median of ratios, and its ``poscounts`` variant), and the geometric mean of pairwise ratios (GMPR, GUniFrac). ``normalize(counts, norm)`` divides each sample by its factor.
 
 **What it gives**
 
@@ -79,13 +79,13 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A numeric vector of the samples' size factors, named by sample, with attribute ``norm`` (the method) and, for CSS and TMM, the values behind them:
 
-- ``norm``: Size factor d_n; ``\ normalize()`` then equals; Attributes
-- ``css``: normFactor_n / 1000; ``\ metagenomeSeq::MRcounts(obj, norm = yes)``; ``\ norm_factors`` (metagenomeSeq's ``\ normFactors()``), ``\ quantile`` (the percentile p)
-- ``tmm``: N_n f_n / 10^6; ``\ edgeR::cpm()`` with TMM-normalized library sizes; ``\ norm_factors`` (edgeR's ``\ norm.factors`` f_n, product 1), ``\ lib_size`` (N_n), ``\ reference`` (the reference sample's position)
-- ``rle``, ``\ rle_poscounts``: DESeq2's size factor; ``\ counts(dds, normalized = yes)``
-- ``gmpr``: GMPR's size factor; the counts divided by ``\ GMPR()``
+- ``norm``: Size factor d_n; ``normalize()`` then equals; Attributes
+- ``css``: normFactor_n / 1000; ``metagenomeSeq::MRcounts(obj, norm = yes)``; ``norm_factors`` (metagenomeSeq's ``normFactors()``), ``quantile`` (the percentile p)
+- ``tmm``: N_n f_n / 10^6; ``edgeR::cpm()`` with TMM-normalized library sizes; ``norm_factors`` (edgeR's ``norm.factors`` f_n, product 1), ``lib_size`` (N_n), ``reference`` (the reference sample's position)
+- ``rle``, ``rle_poscounts``: DESeq2's size factor; ``counts(dds, normalized = yes)``
+- ``gmpr``: GMPR's size factor; the counts divided by ``GMPR()``
 
-So edgeR's effective library sizes are ``attr(sf, 'lib_size') * attr(sf, 'norm_factors')``, which is ``\ sf * 1e6``. ``\ normalize(counts, norm)`` is ``\ identical()`` to dividing each sample by its factor (for ``\ percent``, unless every sample already sums to 1, which ``\ normalize()`` leaves as it is).
+So edgeR's effective library sizes are ``attr(sf, 'lib_size') * attr(sf, 'norm_factors')``, which is ``sf * 1e6``. ``normalize(counts, norm)`` is ``identical()`` to dividing each sample by its factor (for ``percent``, unless every sample already sums to 1, which ``normalize()`` leaves as it is).
 
 **Files**
 

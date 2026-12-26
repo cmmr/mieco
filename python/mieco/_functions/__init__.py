@@ -161,9 +161,14 @@ from .community_ecology import (
     weighted_nodf,
 )
 from .compositional_data import (
+    balance,
+    log_ratio,
+    log_ratio_features,
     phi_s,
     rho_p,
+    variation_array,
     vlr,
+    zero_pattern,
 )
 from .data_preparation import (
     alr,
@@ -559,9 +564,14 @@ TOPICS = {
     "compositional_data": (
         "Compositional Data",
         [
+            "balance",
+            "log_ratio",
+            "log_ratio_features",
             "phi_s",
             "rho_p",
+            "variation_array",
             "vlr",
+            "zero_pattern",
         ],
     ),
     "associations_and_networks": (
@@ -686,6 +696,7 @@ __all__ = [
     "assoc_rmt",
     "assoc_spearman",
     "backward_select",
+    "balance",
     "batch_correct",
     "berger",
     "beta_div",
@@ -796,6 +807,8 @@ __all__ = [
     "limma",
     "limma_voom",
     "linda",
+    "log_ratio",
+    "log_ratio_features",
     "lorentzian",
     "maaslin2",
     "maaslin3",
@@ -919,6 +932,7 @@ __all__ = [
     "unweighted_unifrac",
     "valencia",
     "variance_adjusted_unifrac",
+    "variation_array",
     "varpart",
     "varpart_hierarchical",
     "vif",
@@ -931,4 +945,5 @@ __all__ = [
     "weighted_mpd",
     "weighted_nodf",
     "weighted_unifrac",
+    "zero_pattern",
 ]

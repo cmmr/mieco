@@ -140,12 +140,12 @@ Two numbers per sample that summarise how connected its community is (Herren & M
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame, a mieco result of kind ``cohesion`` (see mieco), one row per sample (in the order of ``\ counts``), with ``\ sample``, ``\ positive`` and ``\ negative`` (``\ NA`` for a sample without counts). Its title is "Cohesion". Attributes:
+A data frame, a mieco result of kind ``cohesion`` (see mieco), one row per sample (in the order of ``counts``), with ``sample``, ``positive`` and ``negative`` (``NA`` for a sample without counts). Its title is "Cohesion". Attributes:
 
-- ``method``: ``\ assoc_cohesion``.
-- ``connectedness``: a data frame of the kept features, with ``\ feature``, ``\ positive`` and ``\ negative``.
-- ``null_model``: ``\ taxa_shuffle``, ``\ row_shuffle``, or ``\ custom`` when ``\ x`` was given; and ``\ n_draws`` (with the null model).
-- ``dropped``: the features left out, by the filters or (with ``\ x``) for missing from ``\ x``.
+- ``method``: ``assoc_cohesion``.
+- ``connectedness``: a data frame of the kept features, with ``feature``, ``positive`` and ``negative``.
+- ``null_model``: ``taxa_shuffle``, ``row_shuffle``, or ``custom`` when ``x`` was given; and ``n_draws`` (with the null model).
+- ``dropped``: the features left out, by the filters or (with ``x``) for missing from ``x``.
 
 ``plot()`` draws negative against positive cohesion (see cohesion_plots).
 

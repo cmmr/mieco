@@ -183,19 +183,19 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A list with:
 
-- ``statistic``: For one distance matrix, the kernel score statistic ``\ c(Q = ...)``: Q = r^topK r / hatσ² for a continuous outcome and Q = r^topK r for a binary one. For several, the omnibus statistic: ``\ c(min_p = ...)``, the smallest of the kernels' permutation p-values (``\ omnibus = 'permutation'``), or ``\ c(cauchy = ...)``, the Cauchy combination statistic.
+- ``statistic``: For one distance matrix, the kernel score statistic ``c(Q = ...)``: Q = r^topK r / hatσ² for a continuous outcome and Q = r^topK r for a binary one. For several, the omnibus statistic: ``c(min_p = ...)``, the smallest of the kernels' permutation p-values (``omnibus = 'permutation'``), or ``c(cauchy = ...)``, the Cauchy combination statistic.
 - ``p_value``: The p-value; for several distance matrices, the omnibus p-value.
-- ``z``: For ``\ p_method = 'permutation'`` and one distance matrix, the standardized effect size ``(Q - mean(q_perm)) / sd(q_perm)``; else ``\ NA``.
+- ``z``: For ``p_method = 'permutation'`` and one distance matrix, the standardized effect size ``(Q - mean(q_perm)) / sd(q_perm)``; else ``NA``.
 - ``n_perm``: The number of permutations (0 if none were needed).
-- ``outcome``: ``\ continuous`` or ``\ binary``, as inferred from ``\ groups``.
+- ``outcome``: ``continuous`` or ``binary``, as inferred from ``groups``.
 - ``p_method``: How each kernel's p-value was computed.
-- ``omnibus``: For several distance matrices, ``\ permutation`` or ``\ cauchy``; else ``\ NA``.
-- ``kernels``: A data frame with one row per distance matrix: ``\ metric`` (its name in the ``\ dm`` list, else its ``\ method``), ``\ Q``, and ``\ p_value``.
+- ``omnibus``: For several distance matrices, ``permutation`` or ``cauchy``; else ``NA``.
+- ``kernels``: A data frame with one row per distance matrix: ``metric`` (its name in the ``dm`` list, else its ``method``), ``Q``, and ``p_value``.
 - ``n``: The number of samples.
 - ``n_covariates``: The number of covariate columns in the null model, besides the intercept, after any that are redundant are dropped.
-- ``permutation``: How samples were permuted: ``\ free``, ``\ within strata``, or ``\ supplied matrix``; ``\ nothing`` when there were no permutations.
+- ``permutation``: How samples were permuted: ``free``, ``within strata``, or ``supplied matrix``; ``nothing`` when there were no permutations.
 
-Attribute ``q_perm`` (one distance matrix) or ``\ min_p_perm`` (several) holds the statistics of the permutations. The table gives the main results as one row, and ``\ plot()`` draws ``\ plot_bar()`` or ``\ plot_null()`` (see test_plots).
+Attribute ``q_perm`` (one distance matrix) or ``min_p_perm`` (several) holds the statistics of the permutations. The table gives the main results as one row, and ``plot()`` draws ``plot_bar()`` or ``plot_null()`` (see test_plots).
 
 **Files**
 

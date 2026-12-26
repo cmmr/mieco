@@ -215,18 +215,18 @@ Finds the direction in an ordination along which each numeric variable (or taxon
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame with one row per numeric variable and per level of each factor of ``data``, in the order of its columns, followed by one row per feature of ``\ counts``. Its columns are:
+A data frame with one row per numeric variable and per level of each factor of ``data``, in the order of its columns, followed by one row per feature of ``counts``. Its columns are:
 
 - ``variable``: The variable's name.
-- ``level``: The factor level, or ``\ NA`` for numeric variables.
-- One column per axis of ``ord`` fitted, named as in ``\ ord`` (such as ``\ PCoA1``, ``\ PCoA2``). For a numeric variable, the direction of its arrow, as unit-length coordinates (multiply by ``\ sqrt(r2)`` for ``\ vegan::scores(fit, "vectors")``'s arrows). For a factor level, the mean coordinates of its samples (the centroid).
+- ``level``: The factor level, or ``NA`` for numeric variables.
+- One column per axis of ``ord`` fitted, named as in ``ord`` (such as ``PCoA1``, ``PCoA2``). For a numeric variable, the direction of its arrow, as unit-length coordinates (multiply by ``sqrt(r2)`` for ``vegan::scores(fit, "vectors")``'s arrows). For a factor level, the mean coordinates of its samples (the centroid).
 - ``r2``: The squared correlation of a numeric variable with its fitted values, or for a factor, the proportion of the ordination's variance that is between its levels (repeated on each level's row).
-- ``p_value``: The permutation p-value of ``\ r2`` (also repeated for factors).
-- ``z``: The standardized effect size, ``(r2 - mean(r2_perm)) / sd(r2_perm)``, for that variable's column of ``\ r2_perm``.
+- ``p_value``: The permutation p-value of ``r2`` (also repeated for factors).
+- ``z``: The standardized effect size, ``(r2 - mean(r2_perm)) / sd(r2_perm)``, for that variable's column of ``r2_perm``.
 
-Row names are the variables' names, and for factor levels, the variable's name pasted to the level's, as in ``vegan::envfit()``. It is a mieco result (see mieco) of kind ``\ envfit``, titled for ``\ ord``, which ``\ plot()`` draws with ``\ plot_envfit()`` (see envfit_plots).
+Row names are the variables' names, and for factor levels, the variable's name pasted to the level's, as in ``vegan::envfit()``. It is a mieco result (see mieco) of kind ``envfit``, titled for ``ord``, which ``plot()`` draws with ``plot_envfit()`` (see envfit_plots).
 
-Attributes: ``r2_perm``, a matrix of the r² of each permutation (rows) for each variable (columns); ``\ n_perm``, the number of permutations; and, when columns of ``\ data`` were left out, ``\ left_out``, why, named by column.
+Attributes: ``r2_perm``, a matrix of the r² of each permutation (rows) for each variable (columns); ``n_perm``, the number of permutations; and, when columns of ``data`` were left out, ``left_out``, why, named by column.
 
 **Files**
 

@@ -162,17 +162,17 @@ Unconstrained ordination of samples from their feature abundances: a corresponde
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per axis, named ``DCA1``, ``\ DCA2``, etc., as described in "Ordination result" below. The values are what ``\ vegan::scores(vegan::decorana(counts))`` returns, in units of species turnover (SD), with 0 at the samples' weighted mean. Its attributes are:
+A numeric matrix with one row per sample and one column per axis, named ``DCA1``, ``DCA2``, etc., as described in "Ordination result" below. The values are what ``vegan::scores(vegan::decorana(counts))`` returns, in units of species turnover (SD), with 0 at the samples' weighted mean. Its attributes are:
 
-- ``method``: ``\ dca``.
-- ``eig``: The eigenvalue of each axis, from the averaging that finds it, detrended but not yet rescaled: ``\ vegan``'s "Decorana values".
-- ``prop``: ``\ NA``. The axes don't divide up the table's inertia, so there is no proportion explained.
-- ``axis_lengths``: **The gradient lengths**, in SD units: the range of the sample scores on each axis (``\ vegan``'s "Axis lengths"). ``\ NA`` for an axis that only separates samples that share no features.
-- ``loadings``: The species scores: one row per feature and one column per axis, on the same scale as the samples: ``\ vegan::scores(x, display = "species")``. A sample's score is the weighted mean of its features'. Features with no observations get ``\ 0``.
-- ``dispersion``: The weighted variance of the sample scores over that of the species scores, on the finished axes: what ``\ vegan`` prints as "Eigenvalues". The same as ``\ eig`` for the first axis when ``\ n_rescales = 0``.
+- ``method``: ``dca``.
+- ``eig``: The eigenvalue of each axis, from the averaging that finds it, detrended but not yet rescaled: ``vegan``'s "Decorana values".
+- ``prop``: ``NA``. The axes don't divide up the table's inertia, so there is no proportion explained.
+- ``axis_lengths``: **The gradient lengths**, in SD units: the range of the sample scores on each axis (``vegan``'s "Axis lengths"). ``NA`` for an axis that only separates samples that share no features.
+- ``loadings``: The species scores: one row per feature and one column per axis, on the same scale as the samples: ``vegan::scores(x, display = "species")``. A sample's score is the weighted mean of its features'. Features with no observations get ``0``.
+- ``dispersion``: The weighted variance of the sample scores over that of the species scores, on the finished axes: what ``vegan`` prints as "Eigenvalues". The same as ``eig`` for the first axis when ``n_rescales = 0``.
 - ``origin``: How far each axis's origin is from its first sample. Add it to an axis for DECORANA's own scale, on which the lowest sample score is 0.
-- ``weights``: Each sample's weight, its share of the table's grand total (summing to 1), named by sample. plot() uses them for the centres and covariances of its group ``\ ellipses`` and ``\ spiders``.
-- ``downweights``: With ``\ downweight = yes``, what each feature's abundances were multiplied by.
+- ``weights``: Each sample's weight, its share of the table's grand total (summing to 1), named by sample. plot() uses them for the centres and covariances of its group ``ellipses`` and ``spiders``.
+- ``downweights``: With ``downweight = yes``, what each feature's abundances were multiplied by.
 
 ``as.data.frame(x, part = "axes")`` has the eigenvalues, dispersions and gradient lengths in one table.
 

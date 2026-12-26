@@ -109,21 +109,21 @@ mieco normalize
 Normalize a Count Table
 =========================
 
-Applies one of the transformations that ``beta_div()``, ``\ pca()``, and ``\ envfit()`` offer through their ``\ norm`` argument, and returns the result. The values are exactly those that these functions compute internally.
+Applies one of the transformations that ``beta_div()``, ``pca()``, and ``envfit()`` offer through their ``norm`` argument, and returns the result. The values are exactly those that these functions compute internally.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-The normalized table, with the same orientation (samples in rows or columns, as given by ``margin``) and dimnames as ``\ counts``, and in the same form where zeros stay zero:
+The normalized table, with the same orientation (samples in rows or columns, as given by ``margin``) and dimnames as ``counts``, and in the same form where zeros stay zero:
 
-- A base ``matrix`` gives a numeric ``\ matrix``.
-- A Matrix ``dgCMatrix``, ``\ dgTMatrix``, or ``\ dgeMatrix`` gives the same class, and a slam ``\ simple_triplet_matrix`` gives a ``\ simple_triplet_matrix``. Zeros are not stored.
-- A ``phyloseq``, ``\ rbiom``, ``\ SummarizedExperiment`` or ``\ moxi`` object gives its normalized count matrix (not the object), with the samples in rows, however the object stores them.
+- A base ``matrix`` gives a numeric ``matrix``.
+- A Matrix ``dgCMatrix``, ``dgTMatrix``, or ``dgeMatrix`` gives the same class, and a slam ``simple_triplet_matrix`` gives a ``simple_triplet_matrix``. Zeros are not stored.
+- A ``phyloseq``, ``rbiom``, ``SummarizedExperiment`` or ``moxi`` object gives its normalized count matrix (not the object), with the samples in rows, however the object stores them.
 
-``norm = 'clr'`` (and ``\ log``) always gives a dense base ``\ matrix``, since every zero becomes a (usually negative) value, which can take far more memory than a sparse input. ``\ beta_div()``, ``\ pca()``, and ``\ envfit()`` accept ``\ norm = 'clr'`` themselves and never make that dense copy, so prefer them where you can. ``\ normalize()`` warns when the result would have more than 10^8 values (800 MB).
+``norm = 'clr'`` (and ``log``) always gives a dense base ``matrix``, since every zero becomes a (usually negative) value, which can take far more memory than a sparse input. ``beta_div()``, ``pca()``, and ``envfit()`` accept ``norm = 'clr'`` themselves and never make that dense copy, so prefer them where you can. ``normalize()`` warns when the result would have more than 10^8 values (800 MB).
 
-The result records ``norm`` in ``\ attr(x, ".mieco")$norm`` (nothing for ``\ none``), after what ``\ counts`` recorded, and mieco refuses to transform it again in a way that would distort it: see mieco_norm. A base ``\ matrix`` result has the class ``\ c("mieco", "matrix", "array")``, and prints as a plain matrix.
+The result records ``norm`` in ``attr(x, ".mieco")$norm`` (nothing for ``none``), after what ``counts`` recorded, and mieco refuses to transform it again in a way that would distort it: see mieco_norm. A base ``matrix`` result has the class ``c("mieco", "matrix", "array")``, and prints as a plain matrix.
 
 **Files**
 

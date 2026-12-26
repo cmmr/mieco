@@ -243,26 +243,26 @@ mieco rda
 Redundancy Analysis (RDA)
 ===========================
 
-Constrained ordination of samples from their feature abundances: the axes of a (normalized) count table that sample metadata explain, followed by principal components of what they leave unexplained. Gives the same results as ``vegan::rda()``, computed straight from sparse input without forming any n x n or dense table, so it takes far less time and memory for large datasets. With ``\ norm = 'hellinger'`` or ``\ norm = 'chord'`` it is transformation-based RDA (tb-RDA); with ``\ Condition()`` terms, partial RDA.
+Constrained ordination of samples from their feature abundances: the axes of a (normalized) count table that sample metadata explain, followed by principal components of what they leave unexplained. Gives the same results as ``vegan::rda()``, computed straight from sparse input without forming any n x n or dense table, so it takes far less time and memory for large datasets. With ``norm = 'hellinger'`` or ``norm = 'chord'`` it is transformation-based RDA (tb-RDA); with ``Condition()`` terms, partial RDA.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per axis, as described in "Ordination result" below. Constrained axes come first, named ``RDA1``, ``\ RDA2``, etc. If the constraints give fewer than ``\ n_axes`` of them, unconstrained axes follow, named ``\ PC1``, ``\ PC2``, etc. The values are ``\ vegan``'s site scores ("wa" scores, scaling 2): what ``\ vegan::scores(x, display = "sites")`` returns and what ``\ phyloseq::plot_ordination()`` plots. Its attributes are those of ``\ dbrda()``, with the same meanings, plus ``\ loadings``:
+A numeric matrix with one row per sample and one column per axis, as described in "Ordination result" below. Constrained axes come first, named ``RDA1``, ``RDA2``, etc. If the constraints give fewer than ``n_axes`` of them, unconstrained axes follow, named ``PC1``, ``PC2``, etc. The values are ``vegan``'s site scores ("wa" scores, scaling 2): what ``vegan::scores(x, display = "sites")`` returns and what ``phyloseq::plot_ordination()`` plots. Its attributes are those of ``dbrda()``, with the same meanings, plus ``loadings``:
 
-- ``method``: ``\ rda``.
+- ``method``: ``rda``.
 - ``eig``: The variance of each axis.
-- ``prop``: The proportion of the variance that each axis explains, not counting the conditional variance: ``\ eig / (trace - inertia[["conditional"]])``. ``\ vegan``'s "Proportion Explained".
-- ``trace``: The total variance: the sum of all features' variances (after ``\ norm`` and ``\ scale``), as ``\ pca()``'s ``\ trace``.
-- ``inertia``: The total variance split into three parts, which add up to ``\ trace``: a named vector of - ``\ conditional``: explained by the ``\ Condition()`` variables (``\ 0`` if there are none); - ``\ constrained``: explained by the constraints, after the conditions (the sum of all constrained eigenvalues); - ``\ unconstrained``: the rest.
+- ``prop``: The proportion of the variance that each axis explains, not counting the conditional variance: ``eig / (trace - inertia[["conditional"]])``. ``vegan``'s "Proportion Explained".
+- ``trace``: The total variance: the sum of all features' variances (after ``norm`` and ``scale``), as ``pca()``'s ``trace``.
+- ``inertia``: The total variance split into three parts, which add up to ``trace``: a named vector of - ``conditional``: explained by the ``Condition()`` variables (``0`` if there are none); - ``constrained``: explained by the constraints, after the conditions (the sum of all constrained eigenvalues); - ``unconstrained``: the rest.
 - ``constrained_eig``: Every non-zero constrained eigenvalue.
-- ``r_squared``: The proportion of the total variance that the constraints explain, ``\ inertia[["constrained"]] / trace``, as ``\ vegan::RsquareAdj(x)$r.squared``.
-- ``adj_r_squared``: ``\ r_squared`` adjusted for the number of constraint columns, as ``\ vegan::RsquareAdj(x)$adj.r.squared``; see ``\ dbrda()`` for the formula, with and without conditions. ``\ NA`` when the model leaves no residual degrees of freedom.
-- ``biplot``: Biplot scores of the constraints: one row per column of the model matrix and one column per axis (``\ 0`` for unconstrained axes). ``\ vegan::scores(x, display = "bp")``.
-- ``centroids``: The centroid of each factor level on each axis, as ``\ vegan::scores(x, display = "cn")``, or ``\ nothing`` if no variable is a factor.
-- ``vif``: The variance inflation factors of the model's columns, as ``\ dbrda()``'s and ``\ vegan::vif.cca(x)``; see ``\ vif()``.
-- ``loadings``: The species scores: one row per feature and one column per axis, ``\ vegan::scores(x, display = "species")`` (scaling 2). Unlike ``\ pca()``'s ``\ loadings``, these are not unit-length: each axis's are scaled by the square root of its share of the variance, so that the sites and species form a correlation biplot, as in ``\ vegan``. ``\ plot(x, scaling = 1)`` (or ``\ 3``) draws ``\ vegan``'s other scalings.
+- ``r_squared``: The proportion of the total variance that the constraints explain, ``inertia[["constrained"]] / trace``, as ``vegan::RsquareAdj(x)$r.squared``.
+- ``adj_r_squared``: ``r_squared`` adjusted for the number of constraint columns, as ``vegan::RsquareAdj(x)$adj.r.squared``; see ``dbrda()`` for the formula, with and without conditions. ``NA`` when the model leaves no residual degrees of freedom.
+- ``biplot``: Biplot scores of the constraints: one row per column of the model matrix and one column per axis (``0`` for unconstrained axes). ``vegan::scores(x, display = "bp")``.
+- ``centroids``: The centroid of each factor level on each axis, as ``vegan::scores(x, display = "cn")``, or ``nothing`` if no variable is a factor.
+- ``vif``: The variance inflation factors of the model's columns, as ``dbrda()``'s and ``vegan::vif.cca(x)``; see ``vif()``.
+- ``loadings``: The species scores: one row per feature and one column per axis, ``vegan::scores(x, display = "species")`` (scaling 2). Unlike ``pca()``'s ``loadings``, these are not unit-length: each axis's are scaled by the square root of its share of the variance, so that the sites and species form a correlation biplot, as in ``vegan``. ``plot(x, scaling = 1)`` (or ``3``) draws ``vegan``'s other scalings.
 
 **Files**
 

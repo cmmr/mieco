@@ -88,11 +88,11 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A data frame (a mieco result of kind ``pairwise_letters``) with one row per group of each test, in the groups' own order:
 
-- the columns that tell the tests apart, if there are several: ``test`` (the names of a list), ``\ metric`` (for tests of several alpha diversity metrics), the variables ``\ at`` sets (``\ alpha_lm()``, ``\ da_lm()``), ``\ feature`` (``\ ancombc_pairwise()``, ``\ da_lm()``) and the column that ``\ split`` named (``\ split_group`` when it is called ``\ group``);
+- the columns that tell the tests apart, if there are several: ``test`` (the names of a list), ``metric`` (for tests of several alpha diversity metrics), the variables ``at`` sets (``alpha_lm()``, ``da_lm()``), ``feature`` (``ancombc_pairwise()``, ``da_lm()``) and the column that ``split`` named (``split_group`` when it is called ``group``);
 - ``group``: the group;
 - ``letters``: its letters.
 
-Attributes: ``alpha``, ``\ column`` (the column that decided; ``\ NA`` for logical input) and ``\ sweep``.
+Attributes: ``alpha``, ``column`` (the column that decided; ``NA`` for logical input) and ``sweep``.
 
 **Files**
 

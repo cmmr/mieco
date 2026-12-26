@@ -187,22 +187,22 @@ mieco diablo
 DIABLO: Multi-Block Sparse PLS Discriminant Analysis
 ======================================================
 
-Supervised integration of several tables measured on the same samples (a microbiome, a metabolome, a host transcriptome, ...): for each table ("block"), sparse components that both separate known groups and agree with the other blocks' components, each built from a chosen number of features. DIABLO (Singh et al. 2019) is a multi-block ``splsda()``: sparse generalized canonical correlation analysis (SGCCA; Tenenhaus et al. 2014) with the groups' dummy matrix as one more block. Gives the same results as ``\ mixOmics::block.splsda()``, computed straight from sparse input without forming any dense table.
+Supervised integration of several tables measured on the same samples (a microbiome, a metabolome, a host transcriptome, ...): for each table ("block"), sparse components that both separate known groups and agree with the other blocks' components, each built from a chosen number of features. DIABLO (Singh et al. 2019) is a multi-block ``splsda()``: sparse generalized canonical correlation analysis (SGCCA; Tenenhaus et al. 2014) with the groups' dummy matrix as one more block. Gives the same results as ``mixOmics::block.splsda()``, computed straight from sparse input without forming any dense table.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A list, a mieco result of kinds ``diablo`` and ``\ model`` (see mieco and mieco_kinds):
+A list, a mieco result of kinds ``diablo`` and ``model`` (see mieco and mieco_kinds):
 
-- ``scores``: a named list with one ordination per block (see "Ordination result" below), columns ``\ DIABLO1``, ``\ DIABLO2``, etc.: the block's components (``\ mixOmics``' ``\ variates``), so that ``\ plot(res$scores$metabolome)`` plots one block. Each has ``\ splsda()``'s attributes: ``\ method`` (``\ diablo``), ``\ eig``, ``\ prop``, ``\ trace``, ``\ loadings``, ``\ weights`` (``\ mixOmics``' ``\ loadings``), ``\ y_loadings`` (the block's regression of the groups' dummy matrix on its scores, for prediction), ``\ groups``, ``\ centroids``, ``\ selected``, ``\ center``, ``\ scale``, ``\ norm``, ``\ pseudocount``; and ``\ feature_cor`` (the correlation of each selected feature with the block's components: ``\ mixOmics::plotVar()``'s coordinates) and ``\ group_means`` (each selected feature's mean in each group, in the normalized table).
-- ``design``: the design matrix used, with a row and column for the groups (``\ Y``).
-- ``y_weights``, ``\ y_scores``: the weights and components of the groups' dummy matrix (``\ mixOmics``' ``\ loadings$Y``, ``\ variates$Y``).
-- ``block_weights``: a matrix with one row per block and one column per component: the correlation of each block's component with the groups' (``\ mixOmics``' ``\ weights``). Their means over the components weight the blocks' votes in ``\ predict()`` (see **Predictions**).
+- ``scores``: a named list with one ordination per block (see "Ordination result" below), columns ``DIABLO1``, ``DIABLO2``, etc.: the block's components (``mixOmics``' ``variates``), so that ``plot(res$scores$metabolome)`` plots one block. Each has ``splsda()``'s attributes: ``method`` (``diablo``), ``eig``, ``prop``, ``trace``, ``loadings``, ``weights`` (``mixOmics``' ``loadings``), ``y_loadings`` (the block's regression of the groups' dummy matrix on its scores, for prediction), ``groups``, ``centroids``, ``selected``, ``center``, ``scale``, ``norm``, ``pseudocount``; and ``feature_cor`` (the correlation of each selected feature with the block's components: ``mixOmics::plotVar()``'s coordinates) and ``group_means`` (each selected feature's mean in each group, in the normalized table).
+- ``design``: the design matrix used, with a row and column for the groups (``Y``).
+- ``y_weights``, ``y_scores``: the weights and components of the groups' dummy matrix (``mixOmics``' ``loadings$Y``, ``variates$Y``).
+- ``block_weights``: a matrix with one row per block and one column per component: the correlation of each block's component with the groups' (``mixOmics``' ``weights``). Their means over the components weight the blocks' votes in ``predict()`` (see **Predictions**).
 - ``correlation``: an array, blocks × blocks × components, of the correlations between the blocks' components.
 - ``n_iters``: the iterations run for each component.
 
-The list's attribute ``method`` is ``\ diablo``, and its title is "DIABLO (Block Sparse PLS-DA)". ``\ plot()`` draws each block's samples (``\ plot_scatter()``); ``\ plot_diablo()``, ``\ plot_variables()``, ``\ plot_bar()`` (the weights) and ``\ plot_circos()`` are also available (see diablo_plots). The table gives the selected features: a data frame with ``\ block``, ``\ component``, ``\ feature`` and ``\ weight``.
+The list's attribute ``method`` is ``diablo``, and its title is "DIABLO (Block Sparse PLS-DA)". ``plot()`` draws each block's samples (``plot_scatter()``); ``plot_diablo()``, ``plot_variables()``, ``plot_bar()`` (the weights) and ``plot_circos()`` are also available (see diablo_plots). The table gives the selected features: a data frame with ``block``, ``component``, ``feature`` and ``weight``.
 
 **Files**
 

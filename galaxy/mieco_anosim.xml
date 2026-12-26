@@ -153,7 +153,7 @@ mieco anosim
 Analysis of Similarities (ANOSIM)
 ===================================
 
-Tests whether samples in the same group are more similar to each other than to samples in other groups, from the ranks of the distances between them. Gives the same R statistic and p-value as ``vegan::anosim()``. Computes them in parallel C, from one ranking of the distances, without the n × n matrices that ``\ anosim()`` builds.
+Tests whether samples in the same group are more similar to each other than to samples in other groups, from the ranks of the distances between them. Gives the same R statistic and p-value as ``vegan::anosim()``. Computes them in parallel C, from one ranking of the distances, without the n × n matrices that ``anosim()`` builds.
 
 **What it gives**
 
@@ -161,16 +161,16 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A list of the same shape as the results of mieco's other permutation tests, with:
 
-- ``statistic``: The ANOSIM statistic, ``\ c(R = ...)``: ``\ vegan::anosim()``'s ``\ statistic``.
-- ``p_value``: Permutation p-value, ``\ anosim()``'s ``\ signif``. ``\ NA`` without permutations.
-- ``z``: How many standard deviations R lies above the mean of the permuted statistics: (R - mean(R\_(perm))) / sd(R\_(perm)), as ``\ summary(vegan::permustats())``. ``\ NA`` with fewer than two permutations, or when they are all equal.
+- ``statistic``: The ANOSIM statistic, ``c(R = ...)``: ``vegan::anosim()``'s ``statistic``.
+- ``p_value``: Permutation p-value, ``anosim()``'s ``signif``. ``NA`` without permutations.
+- ``z``: How many standard deviations R lies above the mean of the permuted statistics: (R - mean(R\_(perm))) / sd(R\_(perm)), as ``summary(vegan::permustats())``. ``NA`` with fewer than two permutations, or when they are all equal.
 - ``n_perm``: The number of permutations.
-- ``ranks``: A data frame with one row for the pairs of samples in different groups (``\ Between``, or ``\ Between groups`` where a group has that name) and one for each group, with the number of ``\ pairs`` and their ``\ mean_rank``: the averages behind ``\ summary(anosim(...))``'s quantiles. A group of one sample has no pairs and an ``\ NA`` mean rank.
-- ``pairwise``: With ``\ pairwise = yes``, a data frame with one row per pair of groups, named like ``\ a-b``, and columns ``\ R``, ``\ z``, ``\ n`` (the pair's samples), ``\ n_perm``, ``\ p_value``, and ``\ p_adjusted``. See **Pairwise comparisons**. Otherwise ``\ nothing``.
-- ``p_adjust``: With ``\ pairwise = yes``, the ``\ p_adjust`` method used. Otherwise ``\ nothing``.
-- ``permutation``: How samples were permuted: ``\ free``, ``\ within strata``, or ``\ supplied matrix``.
+- ``ranks``: A data frame with one row for the pairs of samples in different groups (``Between``, or ``Between groups`` where a group has that name) and one for each group, with the number of ``pairs`` and their ``mean_rank``: the averages behind ``summary(anosim(...))``'s quantiles. A group of one sample has no pairs and an ``NA`` mean rank.
+- ``pairwise``: With ``pairwise = yes``, a data frame with one row per pair of groups, named like ``a-b``, and columns ``R``, ``z``, ``n`` (the pair's samples), ``n_perm``, ``p_value``, and ``p_adjusted``. See **Pairwise comparisons**. Otherwise ``nothing``.
+- ``p_adjust``: With ``pairwise = yes``, the ``p_adjust`` method used. Otherwise ``nothing``.
+- ``permutation``: How samples were permuted: ``free``, ``within strata``, or ``supplied matrix``.
 
-Attribute ``r_perm`` is a vector of the R statistics of each permutation, ``\ anosim()``'s ``\ perm``, which ``\ plot()`` draws with ``\ plot_null()`` (see test_plots).
+Attribute ``r_perm`` is a vector of the R statistics of each permutation, ``anosim()``'s ``perm``, which ``plot()`` draws with ``plot_null()`` (see test_plots).
 
 **Files**
 

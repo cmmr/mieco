@@ -354,9 +354,9 @@ Beta Diversity Wrapper Function
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A distance matrix: a ``dist`` object with one distance per pair of samples (the packed lower triangle), labelled with the sample names, as ``\ stats::dist()`` returns. It is a mieco result of kind ``\ dist``, with class ``\ c("mieco", "dist")`` (see mieco), so that ``\ plot()`` draws it as a heatmap (see dist_plots); every function for ``\ dist`` objects, such as ``\ as.matrix()``, works on it as before. Each metric's own function, such as ``\ bray()``, returns the same.
+A distance matrix: a ``dist`` object with one distance per pair of samples (the packed lower triangle), labelled with the sample names, as ``stats::dist()`` returns. It is a mieco result of kind ``dist``, with class ``c("mieco", "dist")`` (see mieco), so that ``plot()`` draws it as a heatmap (see dist_plots); every function for ``dist`` objects, such as ``as.matrix()``, works on it as before. Each metric's own function, such as ``bray()``, returns the same.
 
-Besides ``dist``'s ``\ Size``, ``\ Labels``, ``\ Diag`` and ``\ Upper``, it has attributes ``\ method``, the metric's ID (such as ``\ bray``), as ``\ stats::dist()`` sets it; with ``\ clust``, ``\ order`` (see ``\ clust``); and ``.mieco`` (see mieco), which holds its title, the metric's display name (such as ``\ Bray-Curtis Dissimilarity``), which ordinations and tests of the matrix name in theirs; its ``\ norm``, when one was given; and with ``\ clust``, the clustering method.
+Besides ``dist``'s ``Size``, ``Labels``, ``Diag`` and ``Upper``, it has attributes ``method``, the metric's ID (such as ``bray``), as ``stats::dist()`` sets it; with ``clust``, ``order`` (see ``clust``); and ``.mieco`` (see mieco), which holds its title, the metric's display name (such as ``Bray-Curtis Dissimilarity``), which ordinations and tests of the matrix name in theirs; its ``norm``, when one was given; and with ``clust``, the clustering method.
 
 **Files**
 

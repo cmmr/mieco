@@ -131,22 +131,22 @@ Classes each feature (taxon, OTU, ASV) by its relative abundance in every sample
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame, a mieco result (see mieco) of kinds ``c("abundance_classes", "features")`` (its plots: abundance_classes_plots), with one row per feature, in the table's order (with ``\ groups``, one per group and feature, by group). Columns:
+A data frame, a mieco result (see mieco) of kinds ``c("abundance_classes", "features")`` (its plots: abundance_classes_plots), with one row per feature, in the table's order (with ``groups``, one per group and feature, by group). Columns:
 
-- ``group``: The group (a factor; only with ``\ groups``).
+- ``group``: The group (a factor; only with ``groups``).
 - ``feature``: The feature's name (its index if it has none).
-- ``class``: Only with ``\ rule = "all_samples"``: a factor with levels ``\ AAT``, ``\ ART``, ``\ MT``, ``\ CRT``, ``\ CAT`` and ``\ CRAT`` (see Details); ``\ NA`` for a feature whose values are all 0 (in the group).
-- ``pooled``: A factor with levels ``\ abundant``, ``\ moderate`` and ``\ rare``: with ``\ rule = "all_samples"``, abundant for ``\ AAT``, ``\ CAT`` and ``\ CRAT``, moderate for ``\ MT``, rare for ``\ CRT`` and ``\ ART``; with ``\ rule = "mean"``, the class by the mean. ``\ NA`` for a feature whose values are all 0.
-- ``min``, ``\ max``, ``\ mean``: The smallest, largest and mean relative abundance of the feature over the samples (of the group), zeros included.
+- ``class``: Only with ``rule = "all_samples"``: a factor with levels ``AAT``, ``ART``, ``MT``, ``CRT``, ``CAT`` and ``CRAT`` (see Details); ``NA`` for a feature whose values are all 0 (in the group).
+- ``pooled``: A factor with levels ``abundant``, ``moderate`` and ``rare``: with ``rule = "all_samples"``, abundant for ``AAT``, ``CAT`` and ``CRAT``, moderate for ``MT``, rare for ``CRT`` and ``ART``; with ``rule = "mean"``, the class by the mean. ``NA`` for a feature whose values are all 0.
+- ``min``, ``max``, ``mean``: The smallest, largest and mean relative abundance of the feature over the samples (of the group), zeros included.
 - ``n_present``: The number of samples with the feature (a value above 0).
-- ``n_abundant``, ``\ n_rare``: The number of samples in which the feature is abundant (at least ``\ abundant``) and rare (below ``\ rare``, zeros included).
+- ``n_abundant``, ``n_rare``: The number of samples in which the feature is abundant (at least ``abundant``) and rare (below ``rare``, zeros included).
 
 Attributes:
 
-- ``method``: ``\ abundance_classes``.
-- ``abundant``, ``\ rare``, ``\ rule``: As used.
-- ``n_samples``: The samples used (with ``\ groups``, a named integer per group).
-- ``n_left_out``: The samples left out: those whose values are all 0, and with ``\ groups``, those whose group is ``\ NA``.
+- ``method``: ``abundance_classes``.
+- ``abundant``, ``rare``, ``rule``: As used.
+- ``n_samples``: The samples used (with ``groups``, a named integer per group).
+- ``n_left_out``: The samples left out: those whose values are all 0, and with ``groups``, those whose group is ``NA``.
 
 **Files**
 

@@ -250,17 +250,17 @@ Correlates every feature of one table (taxa) with every variable of another meas
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame, a mieco result of kind ``cross_assoc`` (see mieco), with one row per pair, in ``\ x``-major order (all of ``\ y`` for the first feature of ``\ x``, then the next), and columns:
+A data frame, a mieco result of kind ``cross_assoc`` (see mieco), with one row per pair, in ``x``-major order (all of ``y`` for the first feature of ``x``, then the next), and columns:
 
-- ``x``, ``\ y``: the feature and the variable (their input positions, as text, when unnamed);
+- ``x``, ``y``: the feature and the variable (their input positions, as text, when unnamed);
 - ``association``: the correlation;
 - ``statistic``: Student's t (Pearson, Spearman) or the normal z (Kendall) behind the p-value;
-- ``p_value``, ``\ p_adjusted`` and ``\ reject`` (``\ p_adjusted <= alpha``);
-- ``n``: the samples used, when this differs between pairs (with ``\ NA``s in ``\ y``).
+- ``p_value``, ``p_adjusted`` and ``reject`` (``p_adjusted <= alpha``);
+- ``n``: the samples used, when this differs between pairs (with ``NA``\ s in ``y``).
 
-Attributes: ``method`` (``\ spearman``, ``\ pearson`` or ``\ kendall``), ``\ alpha``, ``\ p_adjust``, ``\ n_samples``, ``\ given`` (the covariates' names, with ``\ given``), ``\ n_perm`` (with permutations), and ``\ x_features``, ``\ y_features`` (each table's names in input order).
+Attributes: ``method`` (``spearman``, ``pearson`` or ``kendall``), ``alpha``, ``p_adjust``, ``n_samples``, ``given`` (the covariates' names, with ``given``), ``n_perm`` (with permutations), and ``x_features``, ``y_features`` (each table's names in input order).
 
-``as.matrix(res)`` gives the p × q matrix of correlations (features of ``\ x`` in rows), and ``\ as.matrix(res, 'p_adjusted')`` that of any other column. ``\ plot(res)`` draws it as a heatmap (``\ plot_heatmap()``): see cross_assoc_plots.
+``as.matrix(res)`` gives the p × q matrix of correlations (features of ``x`` in rows), and ``as.matrix(res, 'p_adjusted')`` that of any other column. ``plot(res)`` draws it as a heatmap (``plot_heatmap()``): see cross_assoc_plots.
 
 **Files**
 

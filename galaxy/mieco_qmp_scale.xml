@@ -96,11 +96,11 @@ Turn relative abundances into estimates of absolute abundance, using each sample
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A table of absolute abundances (doubles), in the form of ``counts``, as ``\ normalize()`` returns it: the same orientation (an object's: samples in rows) and dimnames, a base ``\ matrix`` for a base ``\ matrix``, the same Matrix class (``\ dgCMatrix``, ``\ dgTMatrix``, ``\ dgeMatrix``) or a slam ``\ simple_triplet_matrix`` for those, with zeros not stored; and a ``\ phyloseq``, ``\ rbiom``, ``\ SummarizedExperiment`` or ``\ moxi`` object gives its count matrix. Each sample's values sum to its ``\ load``.
+A table of absolute abundances (doubles), in the form of ``counts``, as ``normalize()`` returns it: the same orientation (an object's: samples in rows) and dimnames, a base ``matrix`` for a base ``matrix``, the same Matrix class (``dgCMatrix``, ``dgTMatrix``, ``dgeMatrix``) or a slam ``simple_triplet_matrix`` for those, with zeros not stored; and a ``phyloseq``, ``rbiom``, ``SummarizedExperiment`` or ``moxi`` object gives its count matrix. Each sample's values sum to its ``load``.
 
-``qmp_rarefy()``'s result also has attributes ``\ sampling_depth`` (each sample's s_i) and ``\ target`` (its t_i, the number of reads it was rarefied to), named by sample. They are attached to every class, sparse ones too, but subsetting or converting a Matrix or slam object drops them, so read them first.
+``qmp_rarefy()``'s result also has attributes ``sampling_depth`` (each sample's s_i) and ``target`` (its t_i, the number of reads it was rarefied to), named by sample. They are attached to every class, sparse ones too, but subsetting or converting a Matrix or slam object drops them, so read them first.
 
-The result records ``qmp`` in ``\ attr(x, ".mieco")$norm`` (``\ qmp_rarefy()``: ``\ rarefy``, then ``\ qmp``), after what ``\ counts`` recorded: see mieco_norm. A base ``\ matrix`` result has the class ``\ c("mieco", "matrix", "array")``, and prints as a plain matrix.
+The result records ``qmp`` in ``attr(x, ".mieco")$norm`` (``qmp_rarefy()``: ``rarefy``, then ``qmp``), after what ``counts`` recorded: see mieco_norm. A base ``matrix`` result has the class ``c("mieco", "matrix", "array")``, and prints as a plain matrix.
 
 **Files**
 

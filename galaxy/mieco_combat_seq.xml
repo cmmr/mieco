@@ -128,14 +128,14 @@ Removes batch effects from a count table, while keeping the effects of named cov
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-The corrected table: a dense numeric ``matrix`` of whole counts, a mieco result of kind ``\ batch``, in the orientation of ``\ counts`` (an object's: samples in rows), with its names. Attributes:
+The corrected table: a dense numeric ``matrix`` of whole counts, a mieco result of kind ``batch``, in the orientation of ``counts`` (an object's: samples in rows), with its names. Attributes:
 
-- ``method``: ``\ combat_seq``.
-- ``batch_effects``: A data frame with a row per feature and batch: ``\ feature``, ``\ batch``, ``\ gamma_hat`` (the batch's effect on the feature's log mean count, from the negative binomial model), ``\ gamma_star`` (after shrinkage; equal to ``\ gamma_hat`` without ``\ shrink``), ``\ delta_hat`` (the feature's dispersion in the batch) and ``\ delta_star`` (after shrinkage with ``\ shrink_disp``; else equal). ``\ NA`` for features not adjusted.
-- ``adjusted``: A logical per feature: ``\ no`` for features with no counts in some batch, which are returned unchanged.
+- ``method``: ``combat_seq``.
+- ``batch_effects``: A data frame with a row per feature and batch: ``feature``, ``batch``, ``gamma_hat`` (the batch's effect on the feature's log mean count, from the negative binomial model), ``gamma_star`` (after shrinkage; equal to ``gamma_hat`` without ``shrink``), ``delta_hat`` (the feature's dispersion in the batch) and ``delta_star`` (after shrinkage with ``shrink_disp``; else equal). ``NA`` for features not adjusted.
+- ``adjusted``: A logical per feature: ``no`` for features with no counts in some batch, which are returned unchanged.
 - ``dispersion``: Each adjusted feature's dispersion in the batch-free distribution: the mean of its batches' (shrunken) dispersions.
 - ``common_dispersion``: Each batch's common dispersion, the starting point of its features' dispersions.
-- ``batch_means``, ``\ batch_means_adjusted``: Feature × batch matrices of the mean counts, before and after.
+- ``batch_means``, ``batch_means_adjusted``: Feature × batch matrices of the mean counts, before and after.
 - ``overall_means``: Each feature's mean count over all samples, before.
 
 See ``mmuphin()`` for how the class behaves.

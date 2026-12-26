@@ -207,23 +207,23 @@ mieco plsda
 Partial Least Squares Discriminant Analysis (PLS-DA)
 ======================================================
 
-Supervised ordination of samples from their feature abundances: the components of a (normalized) count table that best separate known groups. PLS-DA is partial least squares (PLS) regression of a dummy matrix of the groups on the table. Gives the same results as scikit-learn's ``PLSRegression`` and ``\ mixOmics::plsda()``, computed straight from sparse input without forming any dense table or n x n matrix.
+Supervised ordination of samples from their feature abundances: the components of a (normalized) count table that best separate known groups. PLS-DA is partial least squares (PLS) regression of a dummy matrix of the groups on the table. Gives the same results as scikit-learn's ``PLSRegression`` and ``mixOmics::plsda()``, computed straight from sparse input without forming any dense table or n x n matrix.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per component, named ``PLSDA1``, ``\ PLSDA2``, etc., as described in "Ordination result" below. The values are the X scores t (scikit-learn's ``\ x_scores_``, ``\ mixOmics``' ``\ variates$X``). Attributes:
+A numeric matrix with one row per sample and one column per component, named ``PLSDA1``, ``PLSDA2``, etc., as described in "Ordination result" below. The values are the X scores t (scikit-learn's ``x_scores_``, ``mixOmics``' ``variates$X``). Attributes:
 
-- ``method``: ``\ plsda``.
-- ``eig``: The variance of the table that each component explains, \|t\|² \|p\|² / (n - 1) for scores t and loadings p. (PLS components are not eigenvectors; this is the analogue of ``\ pca()``'s eigenvalues, and it adds up over components.)
-- ``prop``: The proportion of the table's total variance that each component explains, ``\ eig / trace``: ``\ mixOmics``' ``\ prop_expl_var$X``.
-- ``trace``: The total variance of the table: the sum of all features' variances (after ``\ norm`` and ``\ scale``), as ``\ pca()``'s ``\ trace``.
-- ``loadings``: The X loadings p: one row per feature and one column per component (scikit-learn's ``\ x_loadings_``). Each column regresses the (deflated) table on the component's scores.
-- ``weights``: The X weights w, unit-length columns (scikit-learn's ``\ x_weights_``; what ``\ mixOmics`` calls ``\ loadings$X``).
-- ``y_loadings``: The Y loadings q: one row per group and one column per component (scikit-learn's ``\ y_loadings_``), for the dummy matrix as centred (and scaled).
-- ``vip``: Variable importance in projection (VIP): one row per feature, and one column per number of components, the column for a components counting the first a (as ``\ mixOmics::vip()``). See "Method".
-- ``groups``: Each sample's group, as a factor whose levels are the groups, in the order of the rows of ``\ y_loadings`` and ``\ centroids``.
+- ``method``: ``plsda``.
+- ``eig``: The variance of the table that each component explains, \|t\|² \|p\|² / (n - 1) for scores t and loadings p. (PLS components are not eigenvectors; this is the analogue of ``pca()``'s eigenvalues, and it adds up over components.)
+- ``prop``: The proportion of the table's total variance that each component explains, ``eig / trace``: ``mixOmics``' ``prop_expl_var$X``.
+- ``trace``: The total variance of the table: the sum of all features' variances (after ``norm`` and ``scale``), as ``pca()``'s ``trace``.
+- ``loadings``: The X loadings p: one row per feature and one column per component (scikit-learn's ``x_loadings_``). Each column regresses the (deflated) table on the component's scores.
+- ``weights``: The X weights w, unit-length columns (scikit-learn's ``x_weights_``; what ``mixOmics`` calls ``loadings$X``).
+- ``y_loadings``: The Y loadings q: one row per group and one column per component (scikit-learn's ``y_loadings_``), for the dummy matrix as centred (and scaled).
+- ``vip``: Variable importance in projection (VIP): one row per feature, and one column per number of components, the column for a components counting the first a (as ``mixOmics::vip()``). See "Method".
+- ``groups``: Each sample's group, as a factor whose levels are the groups, in the order of the rows of ``y_loadings`` and ``centroids``.
 - ``centroids``: The mean score of each group: one row per group and one column per component.
 
 **Files**

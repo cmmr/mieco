@@ -136,15 +136,15 @@ How far each sample's community is from those of healthy controls: the median di
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A named numeric vector, the score of each sample of ``dm``: a mieco result (see mieco) of kinds ``\ dysbiosis_score`` and ``\ alpha`` (sample values, see mieco_alpha), so that ``\ alpha_test()`` and its tests, ``\ alpha_lm()`` among them, take it as they take alpha diversity values. A sample with no control to compare it with (every control is of its own subject, or it is the only control) has the score ``\ NA``. Its title (see mieco) is "Dysbiosis Score of" and the title of ``\ dm``. Attributes:
+A named numeric vector, the score of each sample of ``dm``: a mieco result (see mieco) of kinds ``dysbiosis_score`` and ``alpha`` (sample values, see mieco_alpha), so that ``alpha_test()`` and its tests, ``alpha_lm()`` among them, take it as they take alpha diversity values. A sample with no control to compare it with (every control is of its own subject, or it is the only control) has the score ``NA``. Its title (see mieco) is "Dysbiosis Score of" and the title of ``dm``. Attributes:
 
-- ``method``: ``\ dysbiosis_score``.
-- ``cutoff``: The ``\ quantile`` quantile of the controls' scores (``\ NA`` when no control has a score).
-- ``quantile``, ``\ average``, ``\ control``: As given.
+- ``method``: ``dysbiosis_score``.
+- ``cutoff``: The ``quantile`` quantile of the controls' scores (``NA`` when no control has a score).
+- ``quantile``, ``average``, ``control``: As given.
 - ``groups``: The group of each sample, named by sample.
-- ``dysbiotic``: Whether each sample's score is above ``\ cutoff`` (strictly), named by sample; ``\ NA`` where the score or the cut-off is.
+- ``dysbiotic``: Whether each sample's score is above ``cutoff`` (strictly), named by sample; ``NA`` where the score or the cut-off is.
 
-The table gives a row per sample: ``sample``, ``\ group``, ``\ control`` (whether the sample is a control), ``\ dysbiosis_score`` and ``\ dysbiotic``. Arithmetic and subsetting give a plain vector, as for alpha diversity values.
+The table gives a row per sample: ``sample``, ``group``, ``control`` (whether the sample is a control), ``dysbiosis_score`` and ``dysbiotic``. Arithmetic and subsetting give a plain vector, as for alpha diversity values.
 
 **Files**
 

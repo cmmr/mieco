@@ -92,9 +92,9 @@ How far each pair of features is from being proportional: the variance, across s
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A ``dist`` object **over the features** (the packed lower triangle, as ``\ beta_div()`` returns over samples), labelled with the feature names, a mieco result of kind ``\ dist`` (see mieco), so that ``\ plot()`` draws it as a heatmap (see dist_plots). Besides ``\ dist``'s ``\ Size``, ``\ Labels``, ``\ Diag`` and ``\ Upper``, it has the attribute ``\ method`` (``\ vlr``), and with ``\ clust``, ``\ order``. Its title is ``\ Variance of Log Ratios``, as ``\ beta_div()``'s results have the metric's.
+A ``dist`` object **over the features** (the packed lower triangle, as ``beta_div()`` returns over samples), labelled with the feature names, a mieco result of kind ``dist`` (see mieco), so that ``plot()`` draws it as a heatmap (see dist_plots). Besides ``dist``'s ``Size``, ``Labels``, ``Diag`` and ``Upper``, it has the attribute ``method`` (``vlr``), and with ``clust``, ``order``. Its title is ``Variance of Log Ratios``, as ``beta_div()``'s results have the metric's.
 
-It is a dissimilarity, so it can be given as ``dm`` to ``\ pcoa()``, ``\ dist_ord()`` or ``\ stats::hclust()`` to ordinate or cluster the features. Use ``\ as.matrix()`` for the full D × D matrix.
+It is a dissimilarity, so it can be given as ``dm`` to ``pcoa()``, ``dist_ord()`` or ``stats::hclust()`` to ordinate or cluster the features. Use ``as.matrix()`` for the full D × D matrix.
 
 **Files**
 

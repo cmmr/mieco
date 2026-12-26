@@ -189,7 +189,7 @@ mieco ancombc
 ANCOM-BC
 ==========
 
-Estimates each feature's log fold change for every covariate of a linear model, corrected for the bias that differing sampling fractions cause, with standard errors and p-values (Lin & Peddada 2020, 2024). ``ancombc()`` is ANCOM-BC; ``\ ancombc2()`` is ANCOM-BC2, which also corrects each sample's logs for its estimated sampling fraction before refitting, adds a variance floor for rare features, uses t tests, and by default treats zeros as missing values instead of adding a pseudocount. Both follow scikit-bio's ``\ ancombc()`` and ``\ ancombc2()``.
+Estimates each feature's log fold change for every covariate of a linear model, corrected for the bias that differing sampling fractions cause, with standard errors and p-values (Lin & Peddada 2020, 2024). ``ancombc()`` is ANCOM-BC; ``ancombc2()`` is ANCOM-BC2, which also corrects each sample's logs for its estimated sampling fraction before refitting, adds a variance floor for rare features, uses t tests, and by default treats zeros as missing values instead of adding a pseudocount. Both follow scikit-bio's ``ancombc()`` and ``ancombc2()``.
 
 **What it gives**
 
@@ -197,28 +197,28 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A data frame of kind ``c("ancombc", "da", "features")`` (see mieco_kinds; its plots are described in ancombc_plots), one row per feature and covariate (the covariates of the first feature, then those of the second, and so on), with columns:
 
-- ``feature``: the feature's name (its index, as text, when ``\ counts`` has no feature names).
-- ``covariate``: the column of the design, as ``\ stats::model.matrix()`` names it: ``(Intercept)``, ``\ statusmoderate``, ``\ age``, ``\ statusmoderate:age``, ... (scikit-bio's ``\ Intercept``, ``\ status[T.moderate]``, ...).
-- ``log_fc``: the bias-corrected coefficient, a natural-log fold change (scikit-bio's ``\ Log(FC)``).
+- ``feature``: the feature's name (its index, as text, when ``counts`` has no feature names).
+- ``covariate``: the column of the design, as ``stats::model.matrix()`` names it: ``(Intercept)``, ``statusmoderate``, ``age``, ``statusmoderate:age``, ... (scikit-bio's ``Intercept``, ``status[T.moderate]``, ...).
+- ``log_fc``: the bias-corrected coefficient, a natural-log fold change (scikit-bio's ``Log(FC)``).
 - ``se``: its standard error.
-- ``w``: the test statistic, ``\ log_fc / se``.
-- ``p_value``: two-sided, from the standard normal (``\ ancombc()``) or a t distribution (``\ ancombc2()``).
-- ``p_adjusted``: ``\ p_value`` adjusted with ``\ p_adjust``, within each covariate.
-- ``reject``: ``\ yes`` when ``\ p_adjusted <= alpha``.
-- With ``sensitivity``: ``\ passed_ss``, ``\ yes`` when ``\ reject`` is the same in the fits at every pseudocount (ANCOMBC's ``\ passed_ss``), and ``\ reject_robust``, ``\ reject & passed_ss`` (ANCOMBC's ``\ diff_robust``): the decisions to use.
+- ``w``: the test statistic, ``log_fc / se``.
+- ``p_value``: two-sided, from the standard normal (``ancombc()``) or a t distribution (``ancombc2()``).
+- ``p_adjusted``: ``p_value`` adjusted with ``p_adjust``, within each covariate.
+- ``reject``: ``yes`` when ``p_adjusted <= alpha``.
+- With ``sensitivity``: ``passed_ss``, ``yes`` when ``reject`` is the same in the fits at every pseudocount (ANCOMBC's ``passed_ss``), and ``reject_robust``, ``reject & passed_ss`` (ANCOMBC's ``diff_robust``): the decisions to use.
 
-A coefficient that can't be estimated (with zeros as missing values, a feature whose observed samples leave a factor with fewer than two levels, or no samples at all) has ``NaN`` for ``\ log_fc``, ``\ se`` and ``\ w``, a ``\ p_value`` of 1 (which counts in the adjustment) and ``\ reject = no``, as in scikit-bio and ANCOMBC.
+A coefficient that can't be estimated (with zeros as missing values, a feature whose observed samples leave a factor with fewer than two levels, or no samples at all) has ``NaN`` for ``log_fc``, ``se`` and ``w``, a ``p_value`` of 1 (which counts in the adjustment) and ``reject = no``, as in scikit-bio and ANCOMBC.
 
 Attributes:
 
-- ``method``: ``\ ancombc`` or ``\ ancombc2``.
-- ``formula``, ``\ term`` (the term of interest, or ``\ nothing``), ``\ alpha``, ``\ p_adjust``, ``\ max_iters``, ``\ tol``, ``\ pseudocount`` (the value used), and for ``\ ancombc2()`` ``\ var_quantile``.
-- ``log_base``: ``\ exp(1)``, the base of the logs in ``\ log_fc`` (natural logs).
-- The fit, for the post-hoc tests: ``coef`` (features × covariates: the bias-corrected coefficients, including those that can't be estimated), ``\ var`` (their variances; for ``\ ancombc2()`` adjusted for the bias's uncertainty and ``\ var_quantile``), ``\ vcov`` (features × covariates × covariates: each feature's covariance matrix, with ``\ var`` on its diagonal), ``\ dof`` (``\ nothing`` for ``\ ancombc()``; each feature's residual degrees of freedom for ``\ ancombc2()``), ``\ estimable`` (``\ nothing`` when every coefficient could be estimated, else a logical features × covariates matrix), and ``\ design`` (the samples × covariates model matrix, with ``\ stats::model.matrix()``'s ``\ assign`` and ``\ contrasts`` attributes, the formula's ``\ term.labels``, and ``\ xlevels``, the levels of each factor).
-- ``bias``: covariates × 3, each covariate's estimated bias (``\ delta_em``, subtracted from the coefficients), its weighted least squares estimate (``\ delta_wls``) and that estimate's variance (``\ var_delta``); ``\ n_iters``: the EM iterations run per covariate. With ``\ bias_counts``, these are of its fit.
-- Per feature (named by feature), for the effect and MA plots (ancombc_plots): ``resid_sd``, the residual standard deviation of the fit behind the variances, √(RSS / (n\_(obs) - rank)) over the feature's observed samples (ANCOM-BC: the initial fit, about each sample's estimated sampling fraction; ANCOM-BC2: the final fit), in natural logs; ``\ NaN`` for a fit that failed or has no residual degrees of freedom. For a design of one two-level factor, it is the pooled within-group standard deviation. And ``\ mean``, the feature's mean clr value (natural logs, with ``\ pseudocount``), or with zeros as missing values (``\ ancombc2()``, ``\ pseudocount = 0``) its mean rclr value, over its observed samples.
-- ``sample_fractions`` (``\ ancombc2()``): each sample's estimated log sampling fraction (from ``\ bias_counts``, when given).
-- With ``sensitivity``: ``\ sensitivity``, a list of ``\ pseudocounts`` and ``\ fits`` (the result of the same call at each of them, without a sensitivity analysis of its own), which the post-hoc tests repeat themselves on.
+- ``method``: ``ancombc`` or ``ancombc2``.
+- ``formula``, ``term`` (the term of interest, or ``nothing``), ``alpha``, ``p_adjust``, ``max_iters``, ``tol``, ``pseudocount`` (the value used), and for ``ancombc2()`` ``var_quantile``.
+- ``log_base``: ``exp(1)``, the base of the logs in ``log_fc`` (natural logs).
+- The fit, for the post-hoc tests: ``coef`` (features × covariates: the bias-corrected coefficients, including those that can't be estimated), ``var`` (their variances; for ``ancombc2()`` adjusted for the bias's uncertainty and ``var_quantile``), ``vcov`` (features × covariates × covariates: each feature's covariance matrix, with ``var`` on its diagonal), ``dof`` (``nothing`` for ``ancombc()``; each feature's residual degrees of freedom for ``ancombc2()``), ``estimable`` (``nothing`` when every coefficient could be estimated, else a logical features × covariates matrix), and ``design`` (the samples × covariates model matrix, with ``stats::model.matrix()``'s ``assign`` and ``contrasts`` attributes, the formula's ``term.labels``, and ``xlevels``, the levels of each factor).
+- ``bias``: covariates × 3, each covariate's estimated bias (``delta_em``, subtracted from the coefficients), its weighted least squares estimate (``delta_wls``) and that estimate's variance (``var_delta``); ``n_iters``: the EM iterations run per covariate. With ``bias_counts``, these are of its fit.
+- Per feature (named by feature), for the effect and MA plots (ancombc_plots): ``resid_sd``, the residual standard deviation of the fit behind the variances, √(RSS / (n\_(obs) - rank)) over the feature's observed samples (ANCOM-BC: the initial fit, about each sample's estimated sampling fraction; ANCOM-BC2: the final fit), in natural logs; ``NaN`` for a fit that failed or has no residual degrees of freedom. For a design of one two-level factor, it is the pooled within-group standard deviation. And ``mean``, the feature's mean clr value (natural logs, with ``pseudocount``), or with zeros as missing values (``ancombc2()``, ``pseudocount = 0``) its mean rclr value, over its observed samples.
+- ``sample_fractions`` (``ancombc2()``): each sample's estimated log sampling fraction (from ``bias_counts``, when given).
+- With ``sensitivity``: ``sensitivity``, a list of ``pseudocounts`` and ``fits`` (the result of the same call at each of them, without a sensitivity analysis of its own), which the post-hoc tests repeat themselves on.
 
 **Files**
 

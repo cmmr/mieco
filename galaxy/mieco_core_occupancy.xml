@@ -139,20 +139,20 @@ A data frame, a mieco result (see mieco) of kinds ``c("core_occupancy", "feature
 - ``feature``: The feature's name (its index if it has none).
 - ``occupancy``: The share of the samples it is present (non-zero) in.
 - ``mean_abundance``: The mean over the samples of its relative abundance (each sample divided by its total), zeros included.
-- ``index``: With ``\ groups`` only: the ranking index, (Σ_g F_g + Σ_g [F_g = 1]) / 2G, between 0 and 1 (see **Ranking**).
-- ``rank``: Its rank: by ``\ index`` with ``\ groups``, else by ``\ occupancy``, highest first; ties keep the table's order.
-- ``core``: ``\ yes`` for the core: rank at most ``\ last_increase`` (or ``\ elbow``, by ``\ rule``).
+- ``index``: With ``groups`` only: the ranking index, (Σ_g F_g + Σ_g [F_g = 1]) / 2G, between 0 and 1 (see **Ranking**).
+- ``rank``: Its rank: by ``index`` with ``groups``, else by ``occupancy``, highest first; ties keep the table's order.
+- ``core``: ``yes`` for the core: rank at most ``last_increase`` (or ``elbow``, by ``rule``).
 
 Attributes:
 
-- ``method``: ``\ core_occupancy``.
-- ``curve``: A data frame, one row per rank k up to ``\ max_rank`` (or the number of features): ``\ rank``; ``\ mean_bc``, the mean over the pairs of samples of their Bray-Curtis dissimilarity on the top k features, with the samples' totals as denominators; ``\ proportion_bc``, its share of ``\ total_bc``; ``\ increase``, ``\ mean_bc`` over that at the rank before (``\ NA`` at rank 1); ``\ fo_diff``, the first-order difference that finds the elbow (``\ NA`` at the last rank). Also ``\ as.data.frame(x, part = "curve")``.
-- ``last_increase``, ``\ elbow``: The two cut-offs, ranks: the last rank whose ``\ increase`` is at least ``\ increase`` (1 if none is), and the rank of the largest ``\ fo_diff``.
-- ``rule``, ``\ increase``: As used.
+- ``method``: ``core_occupancy``.
+- ``curve``: A data frame, one row per rank k up to ``max_rank`` (or the number of features): ``rank``; ``mean_bc``, the mean over the pairs of samples of their Bray-Curtis dissimilarity on the top k features, with the samples' totals as denominators; ``proportion_bc``, its share of ``total_bc``; ``increase``, ``mean_bc`` over that at the rank before (``NA`` at rank 1); ``fo_diff``, the first-order difference that finds the elbow (``NA`` at the last rank). Also ``as.data.frame(x, part = "curve")``.
+- ``last_increase``, ``elbow``: The two cut-offs, ranks: the last rank whose ``increase`` is at least ``increase`` (1 if none is), and the rank of the largest ``fo_diff``.
+- ``rule``, ``increase``: As used.
 - ``total_bc``: The mean Bray-Curtis dissimilarity of the whole table, over the pairs of samples.
-- ``depth``: The samples' common total, or ``\ NA`` when they differ (and relative abundances were used).
-- ``n_samples``: The samples used (with ``\ groups``, a named integer per group).
-- ``n_left_out``: The samples left out: those whose values are all 0, and with ``\ groups``, those whose group is ``\ NA``.
+- ``depth``: The samples' common total, or ``NA`` when they differ (and relative abundances were used).
+- ``n_samples``: The samples used (with ``groups``, a named integer per group).
+- ``n_left_out``: The samples left out: those whose values are all 0, and with ``groups``, those whose group is ``NA``.
 
 **Files**
 

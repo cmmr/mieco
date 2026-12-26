@@ -92,7 +92,7 @@ Rolls a count table up to a higher level, such as from genera to phyla: each gro
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-The summed table, with a feature for each group: the same class (``matrix``, ``\ dgCMatrix``, ...) as ``\ counts``, with the same samples. A table keeps its orientation (``\ margin``). An object (``\ rbiom``, ``\ phyloseq``, ``\ SummarizedExperiment``, ``\ moxi``) gives its summed count table with the samples in rows, as every mieco function takes a table by default, whichever way the object stores it: ``\ bray(count_rollup(biom, "Genus"))`` needs no ``\ margin``. The table doesn't carry the object's sample metadata: give ``\ data = biom`` to the functions that read it. A base ``\ matrix`` has the class ``\ c("mieco", "matrix", "array")`` and prints as a plain matrix; every result carries the ``.mieco`` record of the table it was made from (see mieco_norm), and no tree.
+The summed table, with a feature for each group: the same class (``matrix``, ``dgCMatrix``, ...) as ``counts``, with the same samples. A table keeps its orientation (``margin``). An object (``rbiom``, ``phyloseq``, ``SummarizedExperiment``, ``moxi``) gives its summed count table with the samples in rows, as every mieco function takes a table by default, whichever way the object stores it: ``bray(count_rollup(biom, "Genus"))`` needs no ``margin``. The table doesn't carry the object's sample metadata: give ``data = biom`` to the functions that read it. A base ``matrix`` has the class ``c("mieco", "matrix", "array")`` and prints as a plain matrix; every result carries the ``.mieco`` record of the table it was made from (see mieco_norm), and no tree.
 
 **Files**
 

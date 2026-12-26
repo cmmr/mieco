@@ -354,11 +354,11 @@ def alpha_cor(
         replaced by `random_effects`, a data frame with a row per metric and standard deviation or
         correlation, as `as.data.frame(lme4::VarCorr())`: `metric`, `var1`, `var2` (`NA` for a standard
         deviation), `sd_cor` (the standard deviation of `var1`'s random effects, or the correlation of
-        `var1`'s and `var2`'s) and `singular` (`True` for a fit on the boundary; see "Random slopes").
-        Every `alpha_lm()` result also has, per metric, `log_lik` (`logLik()` of its `lm()` or `lmer()`
-        fit: of a REML fit, the REML log-likelihood), `n_params` (its number of parameters,
-        `attr(logLik(), "df")`), `aic` and `bic` (`AIC()`, `BIC()`); and mixed models `reml` (`True` for
-        REML fits).
+        `var1`'s and `var2`'s, `NaN` if either's is 0) and `singular` (`True` for a fit on the boundary;
+        see "Random slopes"). Every `alpha_lm()` result also has, per metric, `log_lik` (`logLik()` of
+        its `lm()` or `lmer()` fit: of a REML fit, the REML log-likelihood), `n_params` (its number of
+        parameters, `attr(logLik(), "df")`), `aic` and `bic` (`AIC()`, `BIC()`); and mixed models `reml`
+        (`True` for REML fits).
 
         With `split`, the same table for every level, with the split column first, `p_adjusted` after
         `p_value`, and `reason` last (why a level couldn't be tested): see "Splitting" below and
@@ -567,11 +567,11 @@ def alpha_kruskal(
         replaced by `random_effects`, a data frame with a row per metric and standard deviation or
         correlation, as `as.data.frame(lme4::VarCorr())`: `metric`, `var1`, `var2` (`NA` for a standard
         deviation), `sd_cor` (the standard deviation of `var1`'s random effects, or the correlation of
-        `var1`'s and `var2`'s) and `singular` (`True` for a fit on the boundary; see "Random slopes").
-        Every `alpha_lm()` result also has, per metric, `log_lik` (`logLik()` of its `lm()` or `lmer()`
-        fit: of a REML fit, the REML log-likelihood), `n_params` (its number of parameters,
-        `attr(logLik(), "df")`), `aic` and `bic` (`AIC()`, `BIC()`); and mixed models `reml` (`True` for
-        REML fits).
+        `var1`'s and `var2`'s, `NaN` if either's is 0) and `singular` (`True` for a fit on the boundary;
+        see "Random slopes"). Every `alpha_lm()` result also has, per metric, `log_lik` (`logLik()` of
+        its `lm()` or `lmer()` fit: of a REML fit, the REML log-likelihood), `n_params` (its number of
+        parameters, `attr(logLik(), "df")`), `aic` and `bic` (`AIC()`, `BIC()`); and mixed models `reml`
+        (`True` for REML fits).
 
         With `split`, the same table for every level, with the split column first, `p_adjusted` after
         `p_value`, and `reason` last (why a level couldn't be tested): see "Splitting" below and
@@ -821,11 +821,11 @@ def alpha_lm(
         replaced by `random_effects`, a data frame with a row per metric and standard deviation or
         correlation, as `as.data.frame(lme4::VarCorr())`: `metric`, `var1`, `var2` (`NA` for a standard
         deviation), `sd_cor` (the standard deviation of `var1`'s random effects, or the correlation of
-        `var1`'s and `var2`'s) and `singular` (`True` for a fit on the boundary; see "Random slopes").
-        Every `alpha_lm()` result also has, per metric, `log_lik` (`logLik()` of its `lm()` or `lmer()`
-        fit: of a REML fit, the REML log-likelihood), `n_params` (its number of parameters,
-        `attr(logLik(), "df")`), `aic` and `bic` (`AIC()`, `BIC()`); and mixed models `reml` (`True` for
-        REML fits).
+        `var1`'s and `var2`'s, `NaN` if either's is 0) and `singular` (`True` for a fit on the boundary;
+        see "Random slopes"). Every `alpha_lm()` result also has, per metric, `log_lik` (`logLik()` of
+        its `lm()` or `lmer()` fit: of a REML fit, the REML log-likelihood), `n_params` (its number of
+        parameters, `attr(logLik(), "df")`), `aic` and `bic` (`AIC()`, `BIC()`); and mixed models `reml`
+        (`True` for REML fits).
 
         With `split`, the same table for every level, with the split column first, `p_adjusted` after
         `p_value`, and `reason` last (why a level couldn't be tested): see "Splitting" below and
@@ -1234,11 +1234,11 @@ def alpha_ttest(
         replaced by `random_effects`, a data frame with a row per metric and standard deviation or
         correlation, as `as.data.frame(lme4::VarCorr())`: `metric`, `var1`, `var2` (`NA` for a standard
         deviation), `sd_cor` (the standard deviation of `var1`'s random effects, or the correlation of
-        `var1`'s and `var2`'s) and `singular` (`True` for a fit on the boundary; see "Random slopes").
-        Every `alpha_lm()` result also has, per metric, `log_lik` (`logLik()` of its `lm()` or `lmer()`
-        fit: of a REML fit, the REML log-likelihood), `n_params` (its number of parameters,
-        `attr(logLik(), "df")`), `aic` and `bic` (`AIC()`, `BIC()`); and mixed models `reml` (`True` for
-        REML fits).
+        `var1`'s and `var2`'s, `NaN` if either's is 0) and `singular` (`True` for a fit on the boundary;
+        see "Random slopes"). Every `alpha_lm()` result also has, per metric, `log_lik` (`logLik()` of
+        its `lm()` or `lmer()` fit: of a REML fit, the REML log-likelihood), `n_params` (its number of
+        parameters, `attr(logLik(), "df")`), `aic` and `bic` (`AIC()`, `BIC()`); and mixed models `reml`
+        (`True` for REML fits).
 
         With `split`, the same table for every level, with the split column first, `p_adjusted` after
         `p_value`, and `reason` last (why a level couldn't be tested): see "Splitting" below and
@@ -1465,11 +1465,11 @@ def alpha_wilcoxon(
         replaced by `random_effects`, a data frame with a row per metric and standard deviation or
         correlation, as `as.data.frame(lme4::VarCorr())`: `metric`, `var1`, `var2` (`NA` for a standard
         deviation), `sd_cor` (the standard deviation of `var1`'s random effects, or the correlation of
-        `var1`'s and `var2`'s) and `singular` (`True` for a fit on the boundary; see "Random slopes").
-        Every `alpha_lm()` result also has, per metric, `log_lik` (`logLik()` of its `lm()` or `lmer()`
-        fit: of a REML fit, the REML log-likelihood), `n_params` (its number of parameters,
-        `attr(logLik(), "df")`), `aic` and `bic` (`AIC()`, `BIC()`); and mixed models `reml` (`True` for
-        REML fits).
+        `var1`'s and `var2`'s, `NaN` if either's is 0) and `singular` (`True` for a fit on the boundary;
+        see "Random slopes"). Every `alpha_lm()` result also has, per metric, `log_lik` (`logLik()` of
+        its `lm()` or `lmer()` fit: of a REML fit, the REML log-likelihood), `n_params` (its number of
+        parameters, `attr(logLik(), "df")`), `aic` and `bic` (`AIC()`, `BIC()`); and mixed models `reml`
+        (`True` for REML fits).
 
         With `split`, the same table for every level, with the split column first, `p_adjusted` after
         `p_value`, and `reason` last (why a level couldn't be tested): see "Splitting" below and

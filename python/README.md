@@ -5,7 +5,7 @@ kin, differential abundance, networks, community typing and more, computed in
 parallel C. The library is the one that the
 [mieco](https://github.com/cmmr/mieco) R package uses, so the results are the same.
 
-**281 functions**, each with help and types of its own. The package needs NumPy alone;
+**Over 280 functions**, each with help and types of its own. The package needs NumPy alone;
 pandas and SciPy are used when they are there. What only R has so far: `plot_*()`
 beyond the ordinations' (`Result.plot()`), models that are fitted by mgcv, and some helpers.
 `mieco.has("alpha_gam")` tells.

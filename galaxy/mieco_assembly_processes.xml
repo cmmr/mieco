@@ -153,7 +153,7 @@ mieco assembly_processes
 Community Assembly Processes (QPEN)
 =====================================
 
-Estimates which ecological process most shaped the difference between each pair of samples, by Stegen et al.'s (2013, 2015) framework (iCAMP's "quantitative process estimation", QPEN): **selection** where the phylogenetic turnover differs from chance (``beta_nti()``), otherwise **dispersal** where the turnover of individuals does (``\ raup_crick_bray()``), and otherwise **drift** ("undominated"). The proportions of pairs in each class summarize a study, or each group.
+Estimates which ecological process most shaped the difference between each pair of samples, by Stegen et al.'s (2013, 2015) framework (iCAMP's "quantitative process estimation", QPEN): **selection** where the phylogenetic turnover differs from chance (``beta_nti()``), otherwise **dispersal** where the turnover of individuals does (``raup_crick_bray()``), and otherwise **drift** ("undominated"). The proportions of pairs in each class summarize a study, or each group.
 
 **What it gives**
 
@@ -161,12 +161,12 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A data frame with one row per classified pair, a mieco result (see mieco) of kind ``assembly`` (see "Plots" below), with columns:
 
-- ``sample_1``, ``\ sample_2``: The pair's samples.
-- ``group``: Their group (with ``\ groups`` only).
-- ``beta_nti``, ``\ rc_bray``: The pair's βNTI and RC_(bray).
-- ``process``: A factor with levels ``\ homogeneous selection``, ``\ heterogeneous selection``, ``\ homogenizing dispersal``, ``\ dispersal limitation`` and ``\ undominated``.
+- ``sample_1``, ``sample_2``: The pair's samples.
+- ``group``: Their group (with ``groups`` only).
+- ``beta_nti``, ``rc_bray``: The pair's βNTI and RC_(bray).
+- ``process``: A factor with levels ``homogeneous selection``, ``heterogeneous selection``, ``homogenizing dispersal``, ``dispersal limitation`` and ``undominated``.
 
-Attributes: ``proportions``, a data frame with one row for all the pairs (``\ group`` ``\ all``) and one per group, giving ``\ n_pairs`` and the proportion of pairs in each of the five classes; ``\ nti_threshold``, ``\ rc_threshold`` and ``\ n_draws`` (``\ NA`` when both were given).
+Attributes: ``proportions``, a data frame with one row for all the pairs (``group`` ``all``) and one per group, giving ``n_pairs`` and the proportion of pairs in each of the five classes; ``nti_threshold``, ``rc_threshold`` and ``n_draws`` (``NA`` when both were given).
 
 **Files**
 

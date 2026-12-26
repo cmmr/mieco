@@ -176,20 +176,20 @@ Finds features whose abundance differs between two sets of samples, carrying the
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame of kind ``c("dirmult_ttest", "da", "features")`` (see mieco_kinds; its plots are described in dirmult_ttest_plots), one row per feature, in the order of ``\ counts``, with columns:
+A data frame of kind ``c("dirmult_ttest", "da", "features")`` (see mieco_kinds; its plots are described in dirmult_ttest_plots), one row per feature, in the order of ``counts``, with columns:
 
-- ``feature``: the feature's name (its index, as text, when ``\ counts`` has no feature names).
-- ``t``: Welch's t statistic, averaged over the draws (scikit-bio's ``\ T-statistic``).
-- ``log2_fc``: the difference between the groups' mean clr values, treatment minus reference, in log2 units, averaged over the draws (``\ Log2(FC)``).
-- ``ci_lower``, ``\ ci_upper``: the lowest lower bound and the highest upper bound of the draws' intervals for that difference, in log2 units (``\ CI(2.5)``, ``\ CI(97.5)`` for the default ``\ conf_level``).
-- ``pooled_sd``: the pooled within-group standard deviation of the feature's clr values, √((q_1 + q_2) / (n_1 + n_2 - 2)) with q each side's sum of squared deviations from its mean, averaged over the draws, in log2 units (ALDEx3's ``\ pooled.SD``). The scale model doesn't change it. ``\ NaN`` when each side has one sample.
+- ``feature``: the feature's name (its index, as text, when ``counts`` has no feature names).
+- ``t``: Welch's t statistic, averaged over the draws (scikit-bio's ``T-statistic``).
+- ``log2_fc``: the difference between the groups' mean clr values, treatment minus reference, in log2 units, averaged over the draws (``Log2(FC)``).
+- ``ci_lower``, ``ci_upper``: the lowest lower bound and the highest upper bound of the draws' intervals for that difference, in log2 units (``CI(2.5)``, ``CI(97.5)`` for the default ``conf_level``).
+- ``pooled_sd``: the pooled within-group standard deviation of the feature's clr values, √((q_1 + q_2) / (n_1 + n_2 - 2)) with q each side's sum of squared deviations from its mean, averaged over the draws, in log2 units (ALDEx3's ``pooled.SD``). The scale model doesn't change it. ``NaN`` when each side has one sample.
 - ``mean``: the feature's mean clr value over the samples in the contrast, averaged over the draws, in log2 units: its typical abundance relative to the sample's geometric mean, the x axis of an MA plot. With two named groups, the samples in other groups are not included.
-- ``effect``: each draw's difference (with the scale model's shift) divided by its pooled standard deviation, averaged over the draws: a standardised effect size, Cohen's d (ALDEx3's ``\ cohens.d``). Not ``\ log2_fc / pooled_sd``, which is a ratio of averages.
-- ``p_value``: Welch's two-sided p-value, averaged over the draws (``\ pvalue``).
-- ``p_adjusted``: ``\ p_value`` adjusted across the features with ``\ p_adjust`` (``\ qvalue``).
-- ``reject``: ``\ yes`` when ``\ p_adjusted <= alpha`` and the interval (``\ ci_lower``, ``\ ci_upper``) excludes 0 (``\ Signif``).
+- ``effect``: each draw's difference (with the scale model's shift) divided by its pooled standard deviation, averaged over the draws: a standardised effect size, Cohen's d (ALDEx3's ``cohens.d``). Not ``log2_fc / pooled_sd``, which is a ratio of averages.
+- ``p_value``: Welch's two-sided p-value, averaged over the draws (``pvalue``).
+- ``p_adjusted``: ``p_value`` adjusted across the features with ``p_adjust`` (``qvalue``).
+- ``reject``: ``yes`` when ``p_adjusted <= alpha`` and the interval (``ci_lower``, ``ci_upper``) excludes 0 (``Signif``).
 
-Attributes: ``method`` (``\ dirmult_ttest``), ``\ contrast`` (the treatment and reference groups; the reference is ``\ NA`` when all other samples were pooled), ``\ n`` (the number of samples on each side), ``\ n_draws``, ``\ pseudocount``, ``\ scale_sd``, ``\ alpha``, ``\ conf_level``, ``\ p_adjust``, ``\ seed``, and ``\ log_base`` (``\ 2``: the base of the logs in ``\ log2_fc``, ``\ ci_lower`` and ``\ ci_upper``).
+Attributes: ``method`` (``dirmult_ttest``), ``contrast`` (the treatment and reference groups; the reference is ``NA`` when all other samples were pooled), ``n`` (the number of samples on each side), ``n_draws``, ``pseudocount``, ``scale_sd``, ``alpha``, ``conf_level``, ``p_adjust``, ``seed``, and ``log_base`` (``2``: the base of the logs in ``log2_fc``, ``ci_lower`` and ``ci_upper``).
 
 **Files**
 

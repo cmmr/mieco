@@ -1,0 +1,100 @@
+<tool id="mieco_zero_pattern" name="mieco zero_pattern" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Zero Patterns</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco zero_pattern
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'patterns' in str($outputs).split(',')
+        --part patterns '$part_patterns'
+    #end if
+    #if $outputs and 'features' in str($outputs).split(',')
+        --part features '$part_features'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="patterns">patterns</option>
+            <option value="features">features</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_patterns" format="tabular" label="${tool.name} on ${on_string}: patterns">
+            <filter>outputs and 'patterns' in outputs</filter>
+        </data>
+        <data name="part_features" format="tabular" label="${tool.name} on ${on_string}: features">
+            <filter>outputs and 'features' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Zero Patterns
+===============
+
+Which combinations of zero features occur among the samples, how often each occurs, and how often each feature is zero: a look at the zeros before choosing a pseudocount or a ``replace_zeros()`` method.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+An integer vector with one value per sample, its pattern's id, named by the samples, a mieco result of kind ``zero_pattern`` (see mieco). Pattern 1 is the most frequent; patterns as frequent as each other are numbered by their first sample. Attributes:
+
+- ``patterns``: a logical matrix, patterns × features, ``yes`` where the feature is zero, with the ids as row names;
+- ``n_samples``: the number of samples with each pattern;
+- ``zeros``: each feature's proportion of samples where it is zero, named;
+- ``n``, ``D``: the numbers of samples and features.
+
+``print()`` summarizes it, and ``plot()`` draws the patterns with ``plot_heatmap()`` (see zero_pattern_plots).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/zero_pattern.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1016/j.chemolab.2015.02.019</citation>
+    </expand>
+</tool>

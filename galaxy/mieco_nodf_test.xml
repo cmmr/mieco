@@ -109,13 +109,13 @@ mieco nodf_test
 Nestedness Against Null Models
 ================================
 
-Tests whether a table is more nested (by NODF or WNODF, see ``nodf()``) than tables drawn from a null model, as vegan's ``\ oecosimu()`` does with ``\ nestednodf()``: the observed statistic against its values in ``\ n_draws`` random tables that keep some of the observed table's properties.
+Tests whether a table is more nested (by NODF or WNODF, see ``nodf()``) than tables drawn from a null model, as vegan's ``oecosimu()`` does with ``nestednodf()``: the observed statistic against its values in ``n_draws`` random tables that keep some of the observed table's properties.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A list, a mieco result (see mieco) of kinds ``c("nodf_test", "test")`` that ``\ plot_null()`` draws (test_plots): ``\ statistic`` (``\ c(nodf =)``, NODF or WNODF), ``\ p_value``, ``\ z``, ``\ n_perm`` (= ``\ n_draws``), ``\ null_mean``, ``\ null_sd``, and ``\ nodf_samples`` and ``\ nodf_features``, each a list of ``\ statistic``, ``\ null_mean``, ``\ null_sd``, ``\ z`` and ``\ p_value`` for that part; ``\ null_model``, ``\ n_swaps`` (the sequential models), ``\ n_greedy`` (``\ quasiswap``: how many null tables took greedy steps), ``\ weighted``, ``\ order``, ``\ alternative``, ``\ fill``. Attributes ``\ nodf_perm`` (the null values of NODF) and ``\ parts_perm`` (an ``\ n_draws`` × 2 matrix of the parts' null values).
+A list, a mieco result (see mieco) of kinds ``c("nodf_test", "test")`` that ``plot_null()`` draws (test_plots): ``statistic`` (``c(nodf =)``, NODF or WNODF), ``p_value``, ``z``, ``n_perm`` (= ``n_draws``), ``null_mean``, ``null_sd``, and ``nodf_samples`` and ``nodf_features``, each a list of ``statistic``, ``null_mean``, ``null_sd``, ``z`` and ``p_value`` for that part; ``null_model``, ``n_swaps`` (the sequential models), ``n_greedy`` (``quasiswap``: how many null tables took greedy steps), ``weighted``, ``order``, ``alternative``, ``fill``. Attributes ``nodf_perm`` (the null values of NODF) and ``parts_perm`` (an ``n_draws`` × 2 matrix of the parts' null values).
 
 **Files**
 

@@ -158,13 +158,13 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A data frame, a mieco result (see mieco) of kind ``species_accumulation`` (see species_accumulation_plots for its plots), one row per group (if any) and number of samples:
 
-- ``group``: the group (a factor; only with ``\ groups``).
+- ``group``: the group (a factor; only with ``groups``).
 - ``sites``: the number of samples m, from 1 to the group's.
-- ``richness``: the expected or mean number of features (for ``\ collector``, the number found).
-- ``sd``: its standard deviation (``\ NA`` for ``\ collector``, and for ``\ random`` with one order).
-- ``individuals``: only for ``\ rarefaction``, the reads d that m samples hold on average.
+- ``richness``: the expected or mean number of features (for ``collector``, the number found).
+- ``sd``: its standard deviation (``NA`` for ``collector``, and for ``random`` with one order).
+- ``individuals``: only for ``rarefaction``, the reads d that m samples hold on average.
 
-Attributes: ``method`` (``\ species_accumulation``), ``\ accumulator`` (the ``\ method`` used), ``\ n_sites`` (the samples in each group); for ``\ exact``, ``\ conditioned``, and with ``\ conditioned = no``, ``\ gamma``; for ``\ random``, ``\ n_perm`` and ``\ richness_perm``, the richness after each sample of each order (an orders × samples matrix, or with ``\ groups``, a list of them by group).
+Attributes: ``method`` (``species_accumulation``), ``accumulator`` (the ``method`` used), ``n_sites`` (the samples in each group); for ``exact``, ``conditioned``, and with ``conditioned = no``, ``gamma``; for ``random``, ``n_perm`` and ``richness_perm``, the richness after each sample of each order (an orders × samples matrix, or with ``groups``, a list of them by group).
 
 **Files**
 

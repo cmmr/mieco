@@ -69,19 +69,19 @@ mieco replace_zeros_sq
 Square-Root Bayesian-Multiplicative
 =====================================
 
-Replaces the zeros of a count table with small proportions that depend on each sample's depth, and scales each sample's non-zero proportions down by the same factor, keeping their ratios. The methods of zCompositions' ``cmultRepl()`` (Martín-Fernández et al. 2015): geometric Bayesian-multiplicative (``\ gbm``, the usual choice), square-root Bayesian-multiplicative (``\ sq``), Bayes-Laplace Bayesian-multiplicative (``\ bl``), and count zero multiplicative (``\ czm``).
+Replaces the zeros of a count table with small proportions that depend on each sample's depth, and scales each sample's non-zero proportions down by the same factor, keeping their ratios. The methods of zCompositions' ``cmultRepl()`` (Martín-Fernández et al. 2015): geometric Bayesian-multiplicative (``gbm``, the usual choice), square-root Bayesian-multiplicative (``sq``), Bayes-Laplace Bayesian-multiplicative (``bl``), and count zero multiplicative (``czm``).
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A dense numeric ``matrix`` of proportions with no zeros, in the orientation of ``\ counts`` (an object's: samples in rows) (samples × features for ``\ margin = 1``, features × samples for ``\ margin = 2``, and for a single sample given as a vector), with its names. Each sample sums to 1. Attributes:
+A dense numeric ``matrix`` of proportions with no zeros, in the orientation of ``counts`` (an object's: samples in rows) (samples × features for ``margin = 1``, features × samples for ``margin = 2``, and for a single sample given as a vector), with its names. Each sample sums to 1. Attributes:
 
-- ``method``: ``\ gbm``, ``\ sq``, ``\ bl`` or ``\ czm``.
-- ``n_adjusted``: the number of imputed values that ``\ adjust`` lowered.
+- ``method``: ``gbm``, ``sq``, ``bl`` or ``czm``.
+- ``n_adjusted``: the number of imputed values that ``adjust`` lowered.
 - ``n_replaced``: the number of zeros replaced.
 
-Its class is ``c("mieco", "matrix", "array")``, and it records ``\ zeros`` (see mieco_norm).
+Its class is ``c("mieco", "matrix", "array")``, and it records ``zeros`` (see mieco_norm).
 
 **Files**
 

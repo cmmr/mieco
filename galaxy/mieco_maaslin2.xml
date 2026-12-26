@@ -216,17 +216,17 @@ Fits, for each feature, a linear model of its normalized and transformed abundan
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame of kind ``c("maaslin2", "da", "features")`` (see mieco_kinds; its plots are described in maaslin2_plots) with a row per feature and covariate (every design column but the intercept), in the order of ``\ counts``:
+A data frame of kind ``c("maaslin2", "da", "features")`` (see mieco_kinds; its plots are described in maaslin2_plots) with a row per feature and covariate (every design column but the intercept), in the order of ``counts``:
 
-- ``feature``, ``\ covariate``: the feature's name (or its index as text), and the design column, as ``\ stats::model.matrix()`` names it (``\ statusmoderate``, ``\ age``).
-- ``coef``, ``\ se``: the coefficient, in units of the transformed abundance (log2 fold change in relative abundance, with the defaults), and its standard error.
+- ``feature``, ``covariate``: the feature's name (or its index as text), and the design column, as ``stats::model.matrix()`` names it (``statusmoderate``, ``age``).
+- ``coef``, ``se``: the coefficient, in units of the transformed abundance (log2 fold change in relative abundance, with the defaults), and its standard error.
 - ``dof``: its degrees of freedom: the residual's, or with a random intercept Satterthwaite's.
-- ``n``: the number of samples; ``\ n_nonzero``: those where the feature's value is above 0 (MaAsLin 2's ``\ N`` and ``\ N.not.zero``).
-- ``p_value``, ``\ p_adjusted``: the t-test's p-value and its adjustment (MaAsLin 2's ``\ pval`` and ``\ qval``).
-- ``reject``: ``\ yes`` when ``\ p_adjusted`` is at most ``\ alpha``.
-- ``flag``: why a feature has no results, or ``\ NA``: ``\ Filtered: min_prevalence``, ``\ Filtered: min_variance`` (left out by the filters, before normalizing), ``\ All values are the same`` (constant after transforming), ``\ The mixed model did not converge``, or ``\ Aliased: a combination of other design columns``.
+- ``n``: the number of samples; ``n_nonzero``: those where the feature's value is above 0 (MaAsLin 2's ``N`` and ``N.not.zero``).
+- ``p_value``, ``p_adjusted``: the t-test's p-value and its adjustment (MaAsLin 2's ``pval`` and ``qval``).
+- ``reject``: ``yes`` when ``p_adjusted`` is at most ``alpha``.
+- ``flag``: why a feature has no results, or ``NA``: ``Filtered: min_prevalence``, ``Filtered: min_variance`` (left out by the filters, before normalizing), ``All values are the same`` (constant after transforming), ``The mixed model did not converge``, or ``Aliased: a combination of other design columns``.
 
-Values that can't be estimated are ``NaN``. Attributes: ``\ method`` (``\ maaslin2``), ``\ formula``, ``\ term`` (the term of interest, or ``\ nothing``), ``\ design`` (the model matrix, standardized), ``\ random`` (with a random intercept: its grouping variable), ``\ norm``, ``\ transform``, ``\ analysis_method``, ``\ alpha``, ``\ p_adjust``, ``\ filters`` (the values of ``\ min_abundance``, ``\ min_prevalence`` and ``\ min_variance``), ``\ log_base`` (of the coefficients: ``\ 2`` with ``\ transform = 'log'``, ``\ exp(1)`` with ``\ logit``, or with ``\ norm = 'clr'`` and ``\ transform = 'none'``; else ``\ NA``), and per feature (named by feature, ``\ NaN`` for those filtered out) ``\ mean`` (its mean transformed abundance), ``\ prevalence`` (the proportion of samples where its value is above 0), ``\ resid_sd`` (the model's residual standard deviation) and, with a random intercept, ``\ random_sd`` (the random intercepts' standard deviation). ``\ plot()`` draws volcano, MA, forest and rank plots (maaslin2_plots).
+Values that can't be estimated are ``NaN``. Attributes: ``method`` (``maaslin2``), ``formula``, ``term`` (the term of interest, or ``nothing``), ``design`` (the model matrix, standardized), ``random`` (with a random intercept: its grouping variable), ``norm``, ``transform``, ``analysis_method``, ``alpha``, ``p_adjust``, ``filters`` (the values of ``min_abundance``, ``min_prevalence`` and ``min_variance``), ``log_base`` (of the coefficients: ``2`` with ``transform = 'log'``, ``exp(1)`` with ``logit``, or with ``norm = 'clr'`` and ``transform = 'none'``; else ``NA``), and per feature (named by feature, ``NaN`` for those filtered out) ``mean`` (its mean transformed abundance), ``prevalence`` (the proportion of samples where its value is above 0), ``resid_sd`` (the model's residual standard deviation) and, with a random intercept, ``random_sd`` (the random intercepts' standard deviation). ``plot()`` draws volcano, MA, forest and rank plots (maaslin2_plots).
 
 **Files**
 

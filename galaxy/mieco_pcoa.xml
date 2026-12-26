@@ -161,22 +161,22 @@ mieco pcoa
 Principal Coordinates Analysis (PCoA)
 =======================================
 
-Ordinates samples from their distances, for plotting beta diversity. Also known as classical or metric multidimensional scaling. Gives the same coordinates and eigenvalues as ``stats::cmdscale()``, ``\ ape::pcoa()``, and ``\ vegan::wcmdscale()``, but computes only the first few axes, which takes far less time and memory for large datasets.
+Ordinates samples from their distances, for plotting beta diversity. Also known as classical or metric multidimensional scaling. Gives the same coordinates and eigenvalues as ``stats::cmdscale()``, ``ape::pcoa()``, and ``vegan::wcmdscale()``, but computes only the first few axes, which takes far less time and memory for large datasets.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per axis, named ``PCoA1``, ``\ PCoA2``, etc., as described in "Ordination result" below. Its attributes are:
+A numeric matrix with one row per sample and one column per axis, named ``PCoA1``, ``PCoA2``, etc., as described in "Ordination result" below. Its attributes are:
 
-- ``method``: ``\ pcoa``.
-- ``eig``: The eigenvalue of each axis: of Gower's centered matrix, so on the scale of sums of squares. ``\ pca()``'s ``\ eig`` are variances, these divided by n - 1; ``\ dbrda()``'s are too when any distance is 4 or more.
-- ``prop``: The proportion of the total variance that each axis explains, ``\ eig / trace``.
+- ``method``: ``pcoa``.
+- ``eig``: The eigenvalue of each axis: of Gower's centered matrix, so on the scale of sums of squares. ``pca()``'s ``eig`` are variances, these divided by n - 1; ``dbrda()``'s are too when any distance is 4 or more.
+- ``prop``: The proportion of the total variance that each axis explains, ``eig / trace``.
 - ``trace``: The total variance: the sum of all eigenvalues, including negative ones.
-- ``correction``: ``\ none``, ``\ lingoes``, or ``\ cailliez``.
-- ``constant``: The constant that the correction added, c_1 or c_2 below; ``\ 0`` with ``\ correction = "none"``, or when the distances needed no correction.
+- ``correction``: ``none``, ``lingoes``, or ``cailliez``.
+- ``constant``: The constant that the correction added, c_1 or c_2 below; ``0`` with ``correction = "none"``, or when the distances needed no correction.
 
-With a correction, ``eig``, ``\ prop``, and ``\ trace`` are those of the corrected distances.
+With a correction, ``eig``, ``prop``, and ``trace`` are those of the corrected distances.
 
 **Files**
 

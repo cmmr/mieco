@@ -182,16 +182,16 @@ Estimates what share of each **sink** sample's community came from each of sever
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix, a mieco result of kind ``source`` (class ``\ c("mieco", "matrix", "array")``; see mieco): one row per sink, and one column per source environment (in the order of ``\ levels(sources)`` for a factor, otherwise sorted by name in the C locale), then ``\ Unknown``. Each row holds the sink's mean source proportions, and sums to 1. With ``\ loo = yes``, there is one row per environment, and 0 in each environment's own column.
+A numeric matrix, a mieco result of kind ``source`` (class ``c("mieco", "matrix", "array")``; see mieco): one row per sink, and one column per source environment (in the order of ``levels(sources)`` for a factor, otherwise sorted by name in the C locale), then ``Unknown``. Each row holds the sink's mean source proportions, and sums to 1. With ``loo = yes``, there is one row per environment, and 0 in each environment's own column.
 
 Attributes:
 
-- ``sd``: The standard deviations of the proportions over the draws, in the same shape. With the defaults they rest on only 10 draws (``\ n_restarts`` × ``\ n_draws``).
-- ``n_draws``: The number of draws in total for each sink: ``\ n_restarts * n_draws``.
-- ``features``: With ``\ features = yes``: a list with one matrix per sink, of the sink's reads assigned to each source (rows, as the columns of the result) from each feature (columns), averaged over the draws. Each matrix sums to the sink's (rarefied) depth.
-- ``method``: ``\ sourcetracker``.
+- ``sd``: The standard deviations of the proportions over the draws, in the same shape. With the defaults they rest on only 10 draws (``n_restarts`` × ``n_draws``).
+- ``n_draws``: The number of draws in total for each sink: ``n_restarts * n_draws``.
+- ``features``: With ``features = yes``: a list with one matrix per sink, of the sink's reads assigned to each source (rows, as the columns of the result) from each feature (columns), averaged over the draws. Each matrix sums to the sink's (rarefied) depth.
+- ``method``: ``sourcetracker``.
 
-It is still a matrix: ``x[, "Unknown"]``, ``\ rowSums(x)`` and ``\ barplot(t(x))`` work as for any other. ``\ plot()`` draws the usual stacked bar chart, with ``\ plot_bar()`` (see source_plots).
+It is still a matrix: ``x[, "Unknown"]``, ``rowSums(x)`` and ``barplot(t(x))`` work as for any other. ``plot()`` draws the usual stacked bar chart, with ``plot_bar()`` (see source_plots).
 
 **Files**
 

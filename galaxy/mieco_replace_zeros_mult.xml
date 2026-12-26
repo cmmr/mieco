@@ -71,13 +71,13 @@ Replaces every zero with a small proportion δ, and scales each sample's non-zer
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A dense numeric ``matrix`` of proportions with no zeros, in the orientation of ``\ counts`` (an object's: samples in rows) (samples × features for ``\ margin = 1``, features × samples for ``\ margin = 2``, and for a single sample given as a vector), with its names. Each sample sums to 1. Attributes:
+A dense numeric ``matrix`` of proportions with no zeros, in the orientation of ``counts`` (an object's: samples in rows) (samples × features for ``margin = 1``, features × samples for ``margin = 2``, and for a single sample given as a vector), with its names. Each sample sums to 1. Attributes:
 
-- ``method``: ``\ mult``.
+- ``method``: ``mult``.
 - ``delta``: the δ used: one value, or one per sample (named after the samples).
 - ``n_replaced``: the number of zeros replaced.
 
-Its class is ``c("mieco", "matrix", "array")``, and it records ``\ zeros`` (see mieco_norm).
+Its class is ``c("mieco", "matrix", "array")``, and it records ``zeros`` (see mieco_norm).
 
 **Files**
 

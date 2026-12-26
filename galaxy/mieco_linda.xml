@@ -205,19 +205,19 @@ Tests each feature for differential abundance with LinDA (Zhou et al. 2022): an 
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame of kind ``c("linda", "da", "features")`` (see mieco_kinds; its plots are described in linda_plots) with a row per feature and covariate (every design column but the intercept), in the order of ``\ counts``:
+A data frame of kind ``c("linda", "da", "features")`` (see mieco_kinds; its plots are described in linda_plots) with a row per feature and covariate (every design column but the intercept), in the order of ``counts``:
 
 - ``feature``: the feature's name, or its index as text.
-- ``covariate``: the design column, as ``\ stats::model.matrix()`` names it (``\ statusmoderate``, ``\ age``).
-- ``log2_fc``: the bias-corrected coefficient, a log2 fold change in abundance (per standard deviation of a numeric covariate when ``\ standardize = yes``).
+- ``covariate``: the design column, as ``stats::model.matrix()`` names it (``statusmoderate``, ``age``).
+- ``log2_fc``: the bias-corrected coefficient, a log2 fold change in abundance (per standard deviation of a numeric covariate when ``standardize = yes``).
 - ``se``: its standard error.
-- ``t``: ``\ log2_fc / se``.
+- ``t``: ``log2_fc / se``.
 - ``dof``: the degrees of freedom, the number of samples minus the rank of the design; with a random intercept, Satterthwaite's, per feature and covariate.
 - ``p_value``: 2 F_t(-\|t\|).
-- ``p_adjusted``: adjusted with ``\ p_adjust``, per covariate.
-- ``reject``: ``\ p_adjusted <= alpha`` (``\ no`` where ``\ NaN``).
+- ``p_adjusted``: adjusted with ``p_adjust``, per covariate.
+- ``reject``: ``p_adjusted <= alpha`` (``no`` where ``NaN``).
 
-Coefficients that can't be estimated (an aliased design column) are ``NaN``. Attributes: ``\ method`` (``\ linda``), ``\ formula``, ``\ term`` (the term of interest, or ``\ nothing``), ``\ design`` (the model matrix, standardized), ``\ standardize``, ``\ zero_handling`` (what was done: ``\ pseudocount``, ``\ imputation``, or ``\ half_min`` for proportions), ``\ pseudocount`` (the value added; 0 when none was), ``\ outlier_pct``, ``\ alpha``, ``\ p_adjust``, ``\ log_base`` (``\ 2``), ``\ bias`` (the estimated bias of each covariate's coefficients: their mode, which was subtracted), ``\ vcov`` (a feature × design column × design column array, each feature's covariance matrix of the coefficients), and per feature (named by feature): ``\ mean`` (the mean of its centred log2 values, its mean clr abundance) and ``\ resid_sd`` (the residual standard deviation of its fit). With a random intercept, also ``\ random`` (its grouping variable) and per feature ``\ random_sd`` (the random intercepts' standard deviation; ``\ vcov`` and ``\ resid_sd`` are then the mixed model's). ``\ plot()`` draws volcano, effect, MA and forest plots of them (linda_plots).
+Coefficients that can't be estimated (an aliased design column) are ``NaN``. Attributes: ``method`` (``linda``), ``formula``, ``term`` (the term of interest, or ``nothing``), ``design`` (the model matrix, standardized), ``standardize``, ``zero_handling`` (what was done: ``pseudocount``, ``imputation``, or ``half_min`` for proportions), ``pseudocount`` (the value added; 0 when none was), ``outlier_pct``, ``alpha``, ``p_adjust``, ``log_base`` (``2``), ``bias`` (the estimated bias of each covariate's coefficients: their mode, which was subtracted), ``vcov`` (a feature × design column × design column array, each feature's covariance matrix of the coefficients), and per feature (named by feature): ``mean`` (the mean of its centred log2 values, its mean clr abundance) and ``resid_sd`` (the residual standard deviation of its fit). With a random intercept, also ``random`` (its grouping variable) and per feature ``random_sd`` (the random intercepts' standard deviation; ``vcov`` and ``resid_sd`` are then the mixed model's). ``plot()`` draws volcano, effect, MA and forest plots of them (linda_plots).
 
 **Files**
 

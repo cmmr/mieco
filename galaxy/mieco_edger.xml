@@ -198,21 +198,21 @@ mieco edger
 edgeR: Quasi-Likelihood F-tests per Feature
 =============================================
 
-Negative binomial generalized linear models per feature with edgeR's quasi-likelihood (QL) F-tests, as edgeR 4 and later run them by default (``glmQLFit()`` and ``\ glmQLFTest()``; Chen et al. 2025): one negative binomial dispersion for every feature, bias-adjusted quasi-dispersions moderated by empirical Bayes, and F-tests on the moderated quasi-dispersions.
+Negative binomial generalized linear models per feature with edgeR's quasi-likelihood (QL) F-tests, as edgeR 4 and later run them by default (``glmQLFit()`` and ``glmQLFTest()``; Chen et al. 2025): one negative binomial dispersion for every feature, bias-adjusted quasi-dispersions moderated by empirical Bayes, and F-tests on the moderated quasi-dispersions.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame of kind ``c("edger", "da", "features")`` (see mieco_kinds; its plots are described in edger_plots) with a row per feature and tested covariate (each design column but the intercept; or one row per feature for a ``\ contrast``):
+A data frame of kind ``c("edger", "da", "features")`` (see mieco_kinds; its plots are described in edger_plots) with a row per feature and tested covariate (each design column but the intercept; or one row per feature for a ``contrast``):
 
-- ``feature``, ``\ covariate``: as the design's column names (``\ stats::model.matrix()``), or the contrast, such as ``\ status: case vs control``.
-- ``log2_fc``: the coefficient in log2 units, edgeR's ``\ logFC`` (fitted with a prior count of 0.125, which shrinks it slightly towards 0 and keeps it finite).
-- ``log_cpm``: the feature's average log2 counts per million, edgeR's ``\ logCPM``.
-- ``f``, ``\ df_total``: the quasi-likelihood F-statistic and its denominator degrees of freedom (the numerator's is 1).
-- ``p_value``, ``\ p_adjusted``, ``\ reject`` (``\ p_adjusted <= alpha``).
+- ``feature``, ``covariate``: as the design's column names (``stats::model.matrix()``), or the contrast, such as ``status: case vs control``.
+- ``log2_fc``: the coefficient in log2 units, edgeR's ``logFC`` (fitted with a prior count of 0.125, which shrinks it slightly towards 0 and keeps it finite).
+- ``log_cpm``: the feature's average log2 counts per million, edgeR's ``logCPM``.
+- ``f``, ``df_total``: the quasi-likelihood F-statistic and its denominator degrees of freedom (the numerator's is 1).
+- ``p_value``, ``p_adjusted``, ``reject`` (``p_adjusted <= alpha``).
 
-Attributes: ``method``, ``\ formula``, ``\ term`` (the term of interest, or ``\ nothing``), ``\ contrast``, ``\ design``, ``\ norm``, ``\ filtered`` (per feature), ``\ lib_size`` (the effective library sizes) and ``\ norm_factors``; ``\ dispersion`` (the negative binomial dispersion φ), ``\ average_ql`` (edgeR's ``\ average.ql.dispersion`` a); per feature ``\ s2`` and ``\ s2_post`` (the raw and moderated quasi-dispersions), ``\ df_residual`` (the adjusted residual degrees of freedom) and ``\ mean`` (the average log CPM that the prior trend uses); ``\ df_prior`` (one value, or one per feature with ``\ robust``) and ``\ s2_prior`` (one value, or one per feature with ``\ abundance_trend``); ``\ df_outlier`` (with ``\ robust``: the prior degrees of freedom of an extreme outlier, ``\ NaN`` when there are none); ``\ f_test``, a data frame of the F-test of all the columns of the term of interest at once (``\ term``, else the first term; edgeR's ``\ glmQLFTest(coef = )`` of several coefficients), with columns ``\ feature``, ``\ f``, ``\ df1``, ``\ df2``, ``\ p_value``, ``\ p_adjusted``, ``\ reject`` (``\ nothing`` with a ``\ contrast``); ``\ abundance_trend``, ``\ robust``, ``\ alpha``, ``\ p_adjust`` and ``\ log_base`` (2).
+Attributes: ``method``, ``formula``, ``term`` (the term of interest, or ``nothing``), ``contrast``, ``design``, ``norm``, ``filtered`` (per feature), ``lib_size`` (the effective library sizes) and ``norm_factors``; ``dispersion`` (the negative binomial dispersion φ), ``average_ql`` (edgeR's ``average.ql.dispersion`` a); per feature ``s2`` and ``s2_post`` (the raw and moderated quasi-dispersions), ``df_residual`` (the adjusted residual degrees of freedom) and ``mean`` (the average log CPM that the prior trend uses); ``df_prior`` (one value, or one per feature with ``robust``) and ``s2_prior`` (one value, or one per feature with ``abundance_trend``); ``df_outlier`` (with ``robust``: the prior degrees of freedom of an extreme outlier, ``NaN`` when there are none); ``f_test``, a data frame of the F-test of all the columns of the term of interest at once (``term``, else the first term; edgeR's ``glmQLFTest(coef = )`` of several coefficients), with columns ``feature``, ``f``, ``df1``, ``df2``, ``p_value``, ``p_adjusted``, ``reject`` (``nothing`` with a ``contrast``); ``abundance_trend``, ``robust``, ``alpha``, ``p_adjust`` and ``log_base`` (2).
 
 **Files**
 

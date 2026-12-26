@@ -158,22 +158,22 @@ mieco diffusion_map
 Diffusion Map
 ===============
 
-Ordinates samples from their distances, for plotting beta diversity, by a random walk among each sample's nearest neighbours: samples that the walk links by many short paths end up close together. Suits continuous gradients and trajectories, such as time series and successions, which ``pcoa()`` bends into arches. A parallel C port of the diffusion maps of pydiffmap (``\ kernel = "gaussian"``) and scanpy's ``\ tl.diffmap()`` (``\ kernel = "adaptive"`` or ``\ umap``).
+Ordinates samples from their distances, for plotting beta diversity, by a random walk among each sample's nearest neighbours: samples that the walk links by many short paths end up close together. Suits continuous gradients and trajectories, such as time series and successions, which ``pcoa()`` bends into arches. A parallel C port of the diffusion maps of pydiffmap (``kernel = "gaussian"``) and scanpy's ``tl.diffmap()`` (``kernel = "adaptive"`` or ``umap``).
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per diffusion component, named ``DC1``, ``\ DC2``, etc., as described in "Ordination result" below. Its attributes are:
+A numeric matrix with one row per sample and one column per diffusion component, named ``DC1``, ``DC2``, etc., as described in "Ordination result" below. Its attributes are:
 
-- ``method``: ``\ diffusion_map``.
+- ``method``: ``diffusion_map``.
 - ``eig``: The eigenvalue λ of each component: of the transition matrix P, in (0, 1], largest first. The trivial eigenvalue 1 of the constant eigenvector is left out.
-- ``prop``: ``\ NA``: the eigenvalues don't partition a total variance.
-- ``kernel``: ``\ gaussian``, ``\ adaptive``, or ``\ umap``.
-- ``epsilon``: The bandwidth varepsilon used, given or chosen (``\ NA`` for the other kernels).
-- ``alpha``, ``\ t``: As given.
+- ``prop``: ``NA``: the eigenvalues don't partition a total variance.
+- ``kernel``: ``gaussian``, ``adaptive``, or ``umap``.
+- ``epsilon``: The bandwidth varepsilon used, given or chosen (``NA`` for the other kernels).
+- ``alpha``, ``t``: As given.
 - ``n_neighbors``: The number of neighbours used.
-- ``components``: The number of connected components of the kernel's graph. ``\ 1`` if it is connected (see below).
+- ``components``: The number of connected components of the kernel's graph. ``1`` if it is connected (see below).
 - ``membership``: Each sample's component, an integer vector named by sample. Components are numbered in order of their first sample.
 
 **Files**

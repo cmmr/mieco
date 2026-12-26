@@ -254,19 +254,19 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 A data frame, a mieco result of kind ``halla`` (see mieco), with one row per block, best first:
 
 - ``block``: its rank, 1, 2, ...
-- ``x_features``, ``\ y_features``: the features of ``\ x`` and of ``\ y`` in the block (list columns of names, in the order of their trees);
-- ``n_x``, ``\ n_y``: how many;
-- ``best_q`` (or ``\ mean_q``, with ``\ rank_by = 'average'``): the smallest (or mean) adjusted p-value of its pairs, by which the blocks are ranked;
+- ``x_features``, ``y_features``: the features of ``x`` and of ``y`` in the block (list columns of names, in the order of their trees);
+- ``n_x``, ``n_y``: how many;
+- ``best_q`` (or ``mean_q``, with ``rank_by = 'average'``): the smallest (or mean) adjusted p-value of its pairs, by which the blocks are ranked;
 - ``fraction_significant``: the share of its pairs that are significant;
 - ``mean_association``: the mean correlation of its pairs (its sign says whether the block is a positive or a negative association).
 
 Attributes:
 
-- ``associations``: every pair, a ``\ cross_assoc()`` result (``\ x``, ``\ y``, ``\ association``, ``\ statistic``, ``\ p_value``, ``\ p_adjusted``, ``\ reject``, and ``\ n`` with ``\ NA``s in ``\ y``), so that ``\ as.matrix()`` and ``\ plot()`` work on it as on ``\ cross_assoc()``'s;
-- ``x_tree``, ``\ y_tree``: the clustering of each table's features, as ``\ stats::hclust()`` objects (``\ plot(attr(res, 'x_tree'))`` draws it); ``\ nothing`` for a table of one feature;
-- ``method``, ``\ alpha``, ``\ p_adjust``, ``\ fnr``, ``\ rank_by``, ``\ linkage``, ``\ n_samples``; ``\ x_features``, ``\ y_features`` (the features used) and ``\ x_dropped``, ``\ y_dropped`` (those ``\ max_freq`` left out).
+- ``associations``: every pair, a ``cross_assoc()`` result (``x``, ``y``, ``association``, ``statistic``, ``p_value``, ``p_adjusted``, ``reject``, and ``n`` with ``NA``\ s in ``y``), so that ``as.matrix()`` and ``plot()`` work on it as on ``cross_assoc()``'s;
+- ``x_tree``, ``y_tree``: the clustering of each table's features, as ``stats::hclust()`` objects (``plot(attr(res, 'x_tree'))`` draws it); ``nothing`` for a table of one feature;
+- ``method``, ``alpha``, ``p_adjust``, ``fnr``, ``rank_by``, ``linkage``, ``n_samples``; ``x_features``, ``y_features`` (the features used) and ``x_dropped``, ``y_dropped`` (those ``max_freq`` left out).
 
-``as.data.frame(res)`` gives the blocks with the features as text (separated by ``;``), ``\ as.data.frame(res, part = 'members')`` one row per feature of each block (``\ block``, ``\ table``, ``\ feature``), and ``\ as.data.frame(res, part = 'associations')`` every pair. ``\ plot(res)`` draws the hallagram (``\ plot_heatmap()``): see halla_plots.
+``as.data.frame(res)`` gives the blocks with the features as text (separated by ``;``), ``as.data.frame(res, part = 'members')`` one row per feature of each block (``block``, ``table``, ``feature``), and ``as.data.frame(res, part = 'associations')`` every pair. ``plot(res)`` draws the hallagram (``plot_heatmap()``): see halla_plots.
 
 **Files**
 

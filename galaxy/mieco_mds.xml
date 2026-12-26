@@ -159,20 +159,20 @@ mieco mds
 Metric Multidimensional Scaling (MDS)
 =======================================
 
-Ordinates samples from their distances, for plotting beta diversity, by placing them so that their distances on the plot match the distances in ``dm`` as closely as possible, in least squares. Uses the SMACOF algorithm of scikit-learn's metric ``\ MDS()``, ported to parallel C that works from ``\ dm`` directly, with far less time and memory.
+Ordinates samples from their distances, for plotting beta diversity, by placing them so that their distances on the plot match the distances in ``dm`` as closely as possible, in least squares. Uses the SMACOF algorithm of scikit-learn's metric ``MDS()``, ported to parallel C that works from ``dm`` directly, with far less time and memory.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per dimension, named ``MDS1``, ``\ MDS2``, etc., as described in "Ordination result" below. ``\ method`` is ``\ mds``; ``\ eig`` and ``\ prop`` are ``\ NA``, as metric MDS has no eigenvalues. Then come:
+A numeric matrix with one row per sample and one column per dimension, named ``MDS1``, ``MDS2``, etc., as described in "Ordination result" below. ``method`` is ``mds``; ``eig`` and ``prop`` are ``NA``, as metric MDS has no eigenvalues. Then come:
 
 - ``stress``: The stress of the solution, from 0 (a perfect fit) to 1 (no better than putting every point in one place). See "Stress" below.
-- ``converged``: ``\ yes`` if the best start stopped because a plain step met ``\ tol``, ``\ no`` if it stopped at ``\ max_iters``.
+- ``converged``: ``yes`` if the best start stopped because a plain step met ``tol``, ``no`` if it stopped at ``max_iters``.
 - ``n_iters``: The number of SMACOF iterations the best start ran.
 - ``n_starts``: The number of random starts run.
-- ``best_start``: Which start gave the solution: ``\ 0`` for the PCoA start, else the random start's number.
-- ``n_best``: How many starts (of ``\ n_starts + 1``) ended within 0.1% of the lowest stress.
+- ``best_start``: Which start gave the solution: ``0`` for the PCoA start, else the random start's number.
+- ``n_best``: How many starts (of ``n_starts + 1``) ended within 0.1% of the lowest stress.
 
 With fewer than two samples there is nothing to fit: the result has no columns, ``stress`` is 0, and no starts are run.
 

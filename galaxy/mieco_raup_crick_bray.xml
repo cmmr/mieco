@@ -82,10 +82,10 @@ Whether two samples share fewer (or more) individuals or taxa than communities a
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A distance matrix (class ``c("mieco", "dist")``, a mieco result of kind ``\ dist``) with ``\ method`` ``\ raup_crick_bray`` or ``\ raup_crick_null``, and attributes:
+A distance matrix (class ``c("mieco", "dist")``, a mieco result of kind ``dist``) with ``method`` ``raup_crick_bray`` or ``raup_crick_null``, and attributes:
 
-- ``raup_crick_bray()``: ``\ bray``, the observed Bray-Curtis dissimilarities, one per element of the distance matrix, in the same order; and ``\ n_draws``. RC_(bray) is in -1 .. 1.
-- ``raup_crick_null()``: ``\ shared``, the observed numbers of shared taxa; and ``\ n_draws``. Values are in 1/(n\_(draws) + 1) .. 1.
+- ``raup_crick_bray()``: ``bray``, the observed Bray-Curtis dissimilarities, one per element of the distance matrix, in the same order; and ``n_draws``. RC_(bray) is in -1 .. 1.
+- ``raup_crick_null()``: ``shared``, the observed numbers of shared taxa; and ``n_draws``. Values are in 1/(n\_(draws) + 1) .. 1.
 
 A pair with an empty sample is ``NA``.
 

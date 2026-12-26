@@ -101,27 +101,27 @@ mieco mntd_ses
 Net Relatedness and Nearest Taxon Indices (SES of MPD and MNTD)
 =================================================================
 
-Tests whether the taxa in each sample are more closely related (phylogenetic clustering) or more distantly related (overdispersion) than in random communities: the standardized effect sizes of ``mpd()`` and ``\ mntd()`` against a null model. Their negatives are Webb's Net Relatedness Index (**NRI**, from MPD) and Nearest Taxon Index (**NTI**, from MNTD), so positive values mean clustering. This is picante's ``\ ses.mpd()`` and ``\ ses.mntd()``, and phylocom's ``\ comstruct``.
+Tests whether the taxa in each sample are more closely related (phylogenetic clustering) or more distantly related (overdispersion) than in random communities: the standardized effect sizes of ``mpd()`` and ``mntd()`` against a null model. Their negatives are Webb's Net Relatedness Index (**NRI**, from MPD) and Nearest Taxon Index (**NTI**, from MNTD), so positive values mean clustering. This is picante's ``ses.mpd()`` and ``ses.mntd()``, and phylocom's ``comstruct``.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame with one row per sample, a mieco result (see mieco) of kind ``mpd_ses`` (``\ mntd_ses``) that ``\ plot_dotchart()`` draws (see "Plots" below), with columns:
+A data frame with one row per sample, a mieco result (see mieco) of kind ``mpd_ses`` (``mntd_ses``) that ``plot_dotchart()`` draws (see "Plots" below), with columns:
 
 - ``sample``: The sample's name.
 - ``n_taxa``: Its number of taxa (non-zero values).
 - ``obs``: Its MPD (MNTD).
-- ``null_mean``, ``\ null_sd``: The mean and standard deviation (divisor n - 1) of MPD (MNTD) over the random communities.
-- ``z``: The standardized effect size, ``(obs - null_mean) / null_sd`` (picante's ``\ mpd.obs.z``).
-- ``nri`` (``\ nti``): ``-z``.
-- ``rank``: The rank of ``\ obs`` among itself and the random values, ties averaged.
-- ``p_value``: ``\ rank / (n_draws + 1)``: the lower tail, so a small ``\ p_value`` means clustering, and one near 1 overdispersion (picante's ``\ mpd.obs.p``).
-- ``n_draws``: The random communities used: those where MPD (MNTD) is defined (with ``\ frequency``, a random sample can have fewer than two taxa).
+- ``null_mean``, ``null_sd``: The mean and standard deviation (divisor n - 1) of MPD (MNTD) over the random communities.
+- ``z``: The standardized effect size, ``(obs - null_mean) / null_sd`` (picante's ``mpd.obs.z``).
+- ``nri`` (``nti``): ``-z``.
+- ``rank``: The rank of ``obs`` among itself and the random values, ties averaged.
+- ``p_value``: ``rank / (n_draws + 1)``: the lower tail, so a small ``p_value`` means clustering, and one near 1 overdispersion (picante's ``mpd.obs.p``).
+- ``n_draws``: The random communities used: those where MPD (MNTD) is defined (with ``frequency``, a random sample can have fewer than two taxa).
 
-With ``null_model = "exact"``, ``\ null_mean`` and ``\ null_sd`` are exact, and ``\ rank``, ``\ p_value`` and ``\ n_draws`` are ``\ NA``.
+With ``null_model = "exact"``, ``null_mean`` and ``null_sd`` are exact, and ``rank``, ``p_value`` and ``n_draws`` are ``NA``.
 
-Attributes: ``method`` (``\ mpd_ses`` or ``\ mntd_ses``), ``\ null_model``, ``\ n_draws`` (as given), ``\ n_swaps`` (the swap models only) and ``\ weighted``.
+Attributes: ``method`` (``mpd_ses`` or ``mntd_ses``), ``null_model``, ``n_draws`` (as given), ``n_swaps`` (the swap models only) and ``weighted``.
 
 **Files**
 

@@ -196,7 +196,7 @@ mieco mantel_partial
 Partial Mantel Test
 =====================
 
-Tests whether two distance matrices are correlated after removing the effect of a third: for instance, whether samples with more different communities are also more different in pH, beyond what geographic distance between them explains. Gives the same statistic as ``vegan::mantel.partial()`` (Pearson, Spearman, or Kendall partial correlation), with permutation p-values, computed in parallel C straight from the distances. ``\ mantel()`` is the simple Mantel test.
+Tests whether two distance matrices are correlated after removing the effect of a third: for instance, whether samples with more different communities are also more different in pH, beyond what geographic distance between them explains. Gives the same statistic as ``vegan::mantel.partial()`` (Pearson, Spearman, or Kendall partial correlation), with permutation p-values, computed in parallel C straight from the distances. ``mantel()`` is the simple Mantel test.
 
 **What it gives**
 
@@ -204,17 +204,17 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 As from ``mantel()``: a list with:
 
-- ``statistic``: The partial Mantel statistic, ``\ c(r = ...)``: the partial correlation of ``\ dm`` and ``\ y`` given ``\ given``. ``\ vegan::mantel.partial()``'s ``\ statistic``.
+- ``statistic``: The partial Mantel statistic, ``c(r = ...)``: the partial correlation of ``dm`` and ``y`` given ``given``. ``vegan::mantel.partial()``'s ``statistic``.
 - ``p_value``: The permutation p-value.
 - ``z``: The standardized effect size, ``(r - mean(r_perm)) / sd(r_perm)``.
 - ``n_perm``: The number of permutations.
-- ``method``: The correlation coefficient: ``\ pearson``, ``\ spearman``, or ``\ kendall``.
-- ``alternative``: ``\ greater``, ``\ less``, or ``\ two.sided``.
-- ``partial``: ``\ yes``.
+- ``method``: The correlation coefficient: ``pearson``, ``spearman``, or ``kendall``.
+- ``alternative``: ``greater``, ``less``, or ``two.sided``.
+- ``partial``: ``yes``.
 - ``n``: The number of samples.
-- ``permutation``: How samples were permuted: ``\ free``, ``\ within strata``, or ``\ supplied matrix``.
+- ``permutation``: How samples were permuted: ``free``, ``within strata``, or ``supplied matrix``.
 
-Attribute ``r_perm`` is a vector of the statistics of the permutations, as ``\ vegan::mantel.partial()``'s ``\ perm``. The table gives the main results as one row, with ``\ test = 'mantel_partial'``.
+Attribute ``r_perm`` is a vector of the statistics of the permutations, as ``vegan::mantel.partial()``'s ``perm``. The table gives the main results as one row, with ``test = 'mantel_partial'``.
 
 **Files**
 

@@ -95,15 +95,15 @@ mieco rho_p
 Proportionality Correlation
 =============================
 
-The proportionality coefficient ρ_p of Erb & Notredame (2016), propr's default ``rho``: a correlation-like measure of how close each pair of features is to keeping a constant ratio. ``\ 1`` means perfectly proportional.
+The proportionality coefficient ρ_p of Erb & Notredame (2016), propr's default ``rho``: a correlation-like measure of how close each pair of features is to keeping a constant ratio. ``1`` means perfectly proportional.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A ``dist`` object over the features, as ``\ vlr()`` returns, with ``\ method`` ``\ rho_p``.
+A ``dist`` object over the features, as ``vlr()`` returns, with ``method`` ``rho_p``.
 
-ρ_p is a **similarity** in a ``dist`` container: ``\ as.matrix()`` puts 0 on the diagonal, where ρ_p is 1, and it must not be given as ``\ dm`` to an ordination or test. ``\ assoc_pairs()`` lists the most proportional pairs, such as ``\ assoc_pairs(rho, threshold = 0.7)``, and ``\ as.matrix(rho) > 0.7`` gives an adjacency matrix. For a dissimilarity, use ``\ 1 - rho_p(x)``, which is vlr\_(ij) / (var(z_i) + var(z_j)).
+ρ_p is a **similarity** in a ``dist`` container: ``as.matrix()`` puts 0 on the diagonal, where ρ_p is 1, and it must not be given as ``dm`` to an ordination or test. ``assoc_pairs()`` lists the most proportional pairs, such as ``assoc_pairs(rho, threshold = 0.7)``, and ``as.matrix(rho) > 0.7`` gives an adjacency matrix. For a dissimilarity, use ``1 - rho_p(x)``, which is vlr\_(ij) / (var(z_i) + var(z_j)).
 
 **Files**
 

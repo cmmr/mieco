@@ -206,14 +206,14 @@ Ordinates samples from their feature abundances, optionally after a normalizatio
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per axis, named ``PC1``, ``\ PC2``, etc., as described in "Ordination result" below. Its attributes are:
+A numeric matrix with one row per sample and one column per axis, named ``PC1``, ``PC2``, etc., as described in "Ordination result" below. Its attributes are:
 
-- ``method``: ``\ pca``.
-- ``eig``: The variance of each axis: ``\ prcomp()``'s ``\ sdev^2``.
-- ``prop``: The proportion of the total variance that each axis explains, ``\ eig / trace``.
-- ``trace``: The total variance: the sum of all features' variances (after ``\ norm`` and ``\ scale``), which is also the sum of all axes' ``\ eig``.
-- ``loadings``: A matrix with one row per feature and one column per axis: the unit-length principal axes, ``\ prcomp()``'s ``\ rotation``.
-- ``norm``, ``\ scale``: The transform the loadings are in (``\ norm``'s name and ``\ scale``), which qualifies them: plot() reads them to say whether the links of a compositional biplot are log ratios. A ``\ norm`` other than ``\ none`` is also recorded in the result's ``.mieco$norm`` (see mieco).
+- ``method``: ``pca``.
+- ``eig``: The variance of each axis: ``prcomp()``'s ``sdev^2``.
+- ``prop``: The proportion of the total variance that each axis explains, ``eig / trace``.
+- ``trace``: The total variance: the sum of all features' variances (after ``norm`` and ``scale``), which is also the sum of all axes' ``eig``.
+- ``loadings``: A matrix with one row per feature and one column per axis: the unit-length principal axes, ``prcomp()``'s ``rotation``.
+- ``norm``, ``scale``: The transform the loadings are in (``norm``'s name and ``scale``), which qualifies them: plot() reads them to say whether the links of a compositional biplot are log ratios. A ``norm`` other than ``none`` is also recorded in the result's ``.mieco$norm`` (see mieco).
 
 **Files**
 

@@ -78,27 +78,27 @@ mieco niche_breadth_community
 Niche Breadth, and Generalists and Specialists
 ================================================
 
-How evenly each feature spreads over **states** (samples, or groups of samples): Levins' niche breadth and its relatives (``niche_breadth()``); each feature classed as a **habitat generalist**, **specialist** or neither by comparing its breadth with null tables that keep the margins (``\ niche_breadth_test()``, as EcolUtils' ``\ spec.gen()``); and each sample's community-level breadth, the mean breadth of its features (``\ niche_breadth_community()``).
+How evenly each feature spreads over **states** (samples, or groups of samples): Levins' niche breadth and its relatives (``niche_breadth()``); each feature classed as a **habitat generalist**, **specialist** or neither by comparing its breadth with null tables that keep the margins (``niche_breadth_test()``, as EcolUtils' ``spec.gen()``); and each sample's community-level breadth, the mean breadth of its features (``niche_breadth_community()``).
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-``niche_breadth()``: a data frame, a mieco result (see mieco) of kinds ``\ c("niche_breadth", "features")`` that ``\ plot_breadth()`` draws (see niche_breadth_plots), one row per feature, with columns ``\ feature``, ``\ total`` (the sum of its state values: its normalized values, averaged within groups), ``\ occurrence`` (the number of states it is present in) and one column per ``\ index``. A feature absent from every state has ``\ NA`` indices. Attributes: ``\ method`` (``\ niche_breadth``), ``\ n_states`` (K), ``\ norm`` (the units of ``\ total``), and ``\ resources`` (the q_j used, named by state) when ``\ index`` includes ``\ hurlbert`` or ``\ feinsinger``.
+``niche_breadth()``: a data frame, a mieco result (see mieco) of kinds ``c("niche_breadth", "features")`` that ``plot_breadth()`` draws (see niche_breadth_plots), one row per feature, with columns ``feature``, ``total`` (the sum of its state values: its normalized values, averaged within groups), ``occurrence`` (the number of states it is present in) and one column per ``index``. A feature absent from every state has ``NA`` indices. Attributes: ``method`` (``niche_breadth``), ``n_states`` (K), ``norm`` (the units of ``total``), and ``resources`` (the q_j used, named by state) when ``index`` includes ``hurlbert`` or ``feinsinger``.
 
-``niche_breadth_test()``: a data frame, a mieco result of kinds ``\ c("niche_breadth_test", "features")`` that ``\ plot_occurrence()`` and ``\ plot_breadth()`` draw, one row per feature, with columns:
+``niche_breadth_test()``: a data frame, a mieco result of kinds ``c("niche_breadth_test", "features")`` that ``plot_occurrence()`` and ``plot_breadth()`` draw, one row per feature, with columns:
 
-- ``feature``, ``\ total``, ``\ occurrence``: As in ``\ niche_breadth()``.
-- ``obs``: The feature's ``\ index``.
-- ``null_mean``, ``\ null_sd``: The mean and standard deviation of its null values.
-- ``lower``, ``\ upper``: The (1 -``\ conf_level``)/2 and (1 +``\ conf_level``)/2 quantiles of its null values (``\ stats::quantile()``'s default type 7, as EcolUtils).
-- ``z``: (``\ obs``-``\ null_mean``) /``\ null_sd`` (``\ NA`` when the null values are all equal, to within rounding).
-- ``p_value``: The two-sided permutation p-value: twice the smaller of the shares of null values at or above ``\ obs`` and at or below it, counting ``\ obs`` itself among them, at most 1. A null value within a relative 10^(-12) of ``\ obs`` counts as equal.
-- ``class``: A factor: ``\ specialist`` (``\ obs < lower``), ``\ generalist`` (``\ obs > upper``) or ``\ neutral``; a difference must exceed a relative 10^(-12), so that rounding doesn't decide at the interval's ends.
+- ``feature``, ``total``, ``occurrence``: As in ``niche_breadth()``.
+- ``obs``: The feature's ``index``.
+- ``null_mean``, ``null_sd``: The mean and standard deviation of its null values.
+- ``lower``, ``upper``: The (1 -``conf_level``)/2 and (1 +``conf_level``)/2 quantiles of its null values (``stats::quantile()``'s default type 7, as EcolUtils).
+- ``z``: (``obs``-``null_mean``) /``null_sd`` (``NA`` when the null values are all equal, to within rounding).
+- ``p_value``: The two-sided permutation p-value: twice the smaller of the shares of null values at or above ``obs`` and at or below it, counting ``obs`` itself among them, at most 1. A null value within a relative 10^(-12) of ``obs`` counts as equal.
+- ``class``: A factor: ``specialist`` (``obs < lower``), ``generalist`` (``obs > upper``) or ``neutral``; a difference must exceed a relative 10^(-12), so that rounding doesn't decide at the interval's ends.
 
-Attributes: ``method`` (``\ niche_breadth_test``), ``\ index``, ``\ null_model``, ``\ n_draws``, ``\ conf_level``, ``\ n_states``, ``\ norm``, and ``\ resources`` as above.
+Attributes: ``method`` (``niche_breadth_test``), ``index``, ``null_model``, ``n_draws``, ``conf_level``, ``n_states``, ``norm``, and ``resources`` as above.
 
-``niche_breadth_community()``: a numeric vector, one value per sample (named by sample): the mean breadth of the features present in it (weighted by their relative abundances with ``\ weighted = yes``). ``\ NA`` for a sample with no feature that has a breadth.
+``niche_breadth_community()``: a numeric vector, one value per sample (named by sample): the mean breadth of the features present in it (weighted by their relative abundances with ``weighted = yes``). ``NA`` for a sample with no feature that has a breadth.
 
 **Files**
 

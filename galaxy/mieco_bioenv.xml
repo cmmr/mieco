@@ -110,26 +110,26 @@ mieco bioenv
 Best Subset of Environmental Variables (BIOENV)
 =================================================
 
-Finds the subset of environmental variables whose distances among the samples best match the community distances: for each subset size, the subset with the highest (rank) correlation between its distances and ``dm``. This is BIOENV (Clarke & Ainsworth 1993), as ``\ vegan::bioenv()`` and scikit-bio's ``\ bioenv()`` (QIIME 2's ``\ diversity bioenv``) compute it, with the same results. Every subset is searched, in parallel C.
+Finds the subset of environmental variables whose distances among the samples best match the community distances: for each subset size, the subset with the highest (rank) correlation between its distances and ``dm``. This is BIOENV (Clarke & Ainsworth 1993), as ``vegan::bioenv()`` and scikit-bio's ``bioenv()`` (QIIME 2's ``diversity bioenv``) compute it, with the same results. Every subset is searched, in parallel C.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame with one row per subset size, as ``summary()`` of ``\ vegan::bioenv()`` and scikit-bio's ``\ bioenv()``:
+A data frame with one row per subset size, as ``summary()`` of ``vegan::bioenv()`` and scikit-bio's ``bioenv()``:
 
 - ``size``: The number of variables.
 - ``variables``: The best subset of that size: the variables' names, joined by ``,``.
-- ``correlation``: Its correlation with ``\ dm``.
+- ``correlation``: Its correlation with ``dm``.
 
 Attributes:
 
 - ``best``: The best subset overall (the smallest, of equally good ones): a character vector of the variables' names.
-- ``method``, ``\ metric``: As given.
-- ``partial``: Whether ``\ given`` was given.
+- ``method``, ``metric``: As given.
+- ``partial``: Whether ``given`` was given.
 - ``n_subsets``: The number of subsets searched.
 
-``plot()`` draws it with ``\ plot_curve()`` (see bioenv_plots).
+``plot()`` draws it with ``plot_curve()`` (see bioenv_plots).
 
 **Files**
 

@@ -144,20 +144,20 @@ mieco ca
 Correspondence Analysis (CA)
 ==============================
 
-Unconstrained ordination of samples from their feature abundances in the chi-square metric. Gives the same results as ``vegan::ca()``, computed straight from sparse input without forming any n x n or dense table, so it takes far less time and memory for large datasets. ``\ cca()`` is its constrained form, canonical correspondence analysis.
+Unconstrained ordination of samples from their feature abundances in the chi-square metric. Gives the same results as ``vegan::ca()``, computed straight from sparse input without forming any n x n or dense table, so it takes far less time and memory for large datasets. ``cca()`` is its constrained form, canonical correspondence analysis.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per axis, named ``CA1``, ``\ CA2``, etc., as described in "Ordination result" below. The values are ``\ vegan``'s site scores in scaling 2: what ``\ vegan::scores(vegan::ca(counts), display = "sites")`` returns and what ``\ phyloseq::plot_ordination()`` plots. Its attributes are:
+A numeric matrix with one row per sample and one column per axis, named ``CA1``, ``CA2``, etc., as described in "Ordination result" below. The values are ``vegan``'s site scores in scaling 2: what ``vegan::scores(vegan::ca(counts), display = "sites")`` returns and what ``phyloseq::plot_ordination()`` plots. Its attributes are:
 
-- ``method``: ``\ ca``.
+- ``method``: ``ca``.
 - ``eig``: The eigenvalue (inertia) of each axis.
-- ``prop``: The proportion of the total inertia that each axis explains, ``\ eig / trace``. ``\ vegan``'s "Proportion Explained".
-- ``trace``: The total inertia: Pearson's chi-square statistic of the table divided by its grand total (``\ vegan``'s ``\ tot.chi``), which is also the sum of all the eigenvalues.
-- ``loadings``: The species scores: one row per feature and one column per axis, ``\ vegan::scores(x, display = "species")`` (scaling 2). Features with no observations get ``\ 0``. ``\ plot(x, scaling = 1)`` (or ``\ 3``) draws ``\ vegan``'s other scalings.
-- ``weights``: Each sample's weight, its share of the table's grand total (summing to 1), named by sample: ``\ vegan::weights(x, display = "sites")``. plot() uses them for the centres and covariances of its group ``\ ellipses`` and ``\ spiders``, as ``\ vegan``'s ``\ ordiellipse()`` and ``\ ordispider()`` do.
+- ``prop``: The proportion of the total inertia that each axis explains, ``eig / trace``. ``vegan``'s "Proportion Explained".
+- ``trace``: The total inertia: Pearson's chi-square statistic of the table divided by its grand total (``vegan``'s ``tot.chi``), which is also the sum of all the eigenvalues.
+- ``loadings``: The species scores: one row per feature and one column per axis, ``vegan::scores(x, display = "species")`` (scaling 2). Features with no observations get ``0``. ``plot(x, scaling = 1)`` (or ``3``) draws ``vegan``'s other scalings.
+- ``weights``: Each sample's weight, its share of the table's grand total (summing to 1), named by sample: ``vegan::weights(x, display = "sites")``. plot() uses them for the centres and covariances of its group ``ellipses`` and ``spiders``, as ``vegan``'s ``ordiellipse()`` and ``ordispider()`` do.
 
 **Files**
 

@@ -4125,7 +4125,8 @@ def maaslin3(
         instead (as maaslin3's option of that name), which is better when the groups have few samples
         each (fewer than about 4).
     n_draws : int, default 10000
-        The number of Monte Carlo draws for the median comparison's covariances. At least 2.
+        The number of Monte Carlo draws for the median comparison's covariances: 2 to 10,000,000. At
+        least 2 and at most 1e+07.
     alpha : float, default 0.05
         The significance level for `reject`, `reject_abundance` and `reject_prevalence` (maaslin3's
         `max_significance`). Above 0 and below 1.

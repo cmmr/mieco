@@ -131,32 +131,32 @@ Fits Sloan et al.'s (2006) neutral community model to a count table, as Burns et
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame, a mieco result (see mieco) of kinds ``c("neutral_model", "features")`` that ``\ plot_neutral()`` and ``\ plot_binomial()`` draw (see neutral_model_plots), one row per feature fitted (with ``\ groups``, per group and feature), ordered by mean abundance (within each group), with columns:
+A data frame, a mieco result (see mieco) of kinds ``c("neutral_model", "features")`` that ``plot_neutral()`` and ``plot_binomial()`` draw (see neutral_model_plots), one row per feature fitted (with ``groups``, per group and feature), ordered by mean abundance (within each group), with columns:
 
-- ``group``: The group (a factor; only with ``\ groups``).
+- ``group``: The group (a factor; only with ``groups``).
 - ``feature``: The feature's name (its index if it has none).
-- ``mean_abundance``: p, its mean relative abundance in the metacommunity: its share of all the counts (of the group, or of ``\ pool``).
+- ``mean_abundance``: p, its mean relative abundance in the metacommunity: its share of all the counts (of the group, or of ``pool``).
 - ``occurrence``: The share of the samples it is present in.
 - ``predicted``: The neutral model's occurrence at the fitted m.
-- ``lower``, ``\ upper``: The Wilson interval (Wilson 1927) of a proportion ``\ predicted`` among ``\ n_samples`` samples, at ``\ conf_level``.
-- ``partition``: ``\ above`` (``\ occurrence > upper``), ``\ below`` (``\ occurrence < lower``) or ``\ neutral``: a factor. A difference must exceed 10^(-12), so that rounding doesn't decide at the band's edges (at occurrence 1, the upper end is 1 to within rounding).
-- ``predicted_binomial``, ``\ predicted_poisson``: The occurrence that random sampling alone predicts: 1 - (1 - p)^N (binomial) and 1 - e^(-Np) (Poisson), with no parameter to fit.
+- ``lower``, ``upper``: The Wilson interval (Wilson 1927) of a proportion ``predicted`` among ``n_samples`` samples, at ``conf_level``.
+- ``partition``: ``above`` (``occurrence > upper``), ``below`` (``occurrence < lower``) or ``neutral``: a factor. A difference must exceed 10^(-12), so that rounding doesn't decide at the band's edges (at occurrence 1, the upper end is 1 to within rounding).
+- ``predicted_binomial``, ``predicted_poisson``: The occurrence that random sampling alone predicts: 1 - (1 - p)^N (binomial) and 1 - e^(-Np) (Poisson), with no parameter to fit.
 
 Features that are absent from every sample (of the group), or whose p is 0, can't be fitted and are left out (as Burns et al. do); their names are in attribute ``dropped``.
 
 Attributes, each a number (with ``groups``, a named vector, one value per group):
 
-- ``method``: ``\ neutral_model``.
-- ``m``, ``\ m_lower``, ``\ m_upper``: The least-squares immigration probability and its profile confidence interval at ``\ conf_level`` (0 or ``\ Inf`` when the residual sum of squares stays within the cutoff on that side).
-- ``m_se``: The standard error of ``\ m`` by the delta method, as neufit (lmfit) reports it.
+- ``method``: ``neutral_model``.
+- ``m``, ``m_lower``, ``m_upper``: The least-squares immigration probability and its profile confidence interval at ``conf_level`` (0 or ``Inf`` when the residual sum of squares stays within the cutoff on that side).
+- ``m_se``: The standard error of ``m`` by the delta method, as neufit (lmfit) reports it.
 - ``nm``: Nm, the number of immigrants per generation.
 - ``n_individuals``: N, the reads per sample (their mean).
 - ``detection``: The detection limit 1/N.
 - ``n_samples``: The number of samples fitted.
-- ``r_squared``, ``\ rmse``, ``\ aic``, ``\ bic``: The fit's R² (1 - SS\_(res) / SS\_(tot); it can be negative, and is ``\ NA`` when every feature has the same occurrence), the root mean squared error √(SS\_(res) / (K - 1)) for K features, and the AIC and BIC of a Gaussian likelihood of the residuals (2 parameters: m and the variance).
-- ``r_squared_binomial``, ``\ rmse_binomial``, ``\ aic_binomial``, ``\ bic_binomial``, and the same with ``\ _poisson``: The same for the binomial and Poisson models, whose likelihoods have a fitted mean and variance (2 parameters), as Burns et al.'s. A lower AIC than the neutral model's means random sampling alone fits better.
+- ``r_squared``, ``rmse``, ``aic``, ``bic``: The fit's R² (1 - SS\_(res) / SS\_(tot); it can be negative, and is ``NA`` when every feature has the same occurrence), the root mean squared error √(SS\_(res) / (K - 1)) for K features, and the AIC and BIC of a Gaussian likelihood of the residuals (2 parameters: m and the variance).
+- ``r_squared_binomial``, ``rmse_binomial``, ``aic_binomial``, ``bic_binomial``, and the same with ``_poisson``: The same for the binomial and Poisson models, whose likelihoods have a fitted mean and variance (2 parameters), as Burns et al.'s. A lower AIC than the neutral model's means random sampling alone fits better.
 - ``conf_level``: As given.
-- ``dropped``: The features left out (with ``\ groups``, a list by group).
+- ``dropped``: The features left out (with ``groups``, a list by group).
 
 **Files**
 

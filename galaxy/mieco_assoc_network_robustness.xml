@@ -106,11 +106,11 @@ How well an association network withstands the loss of its features: features ar
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame, a mieco result of kind ``network_robustness`` (see mieco), one row per value of ``\ fractions`` (in increasing order), with ``\ fraction``, ``\ n_removed``, and the mean and standard deviation over the draws of each measure: ``\ surviving``, ``\ surviving_sd``, ``\ lcc_fraction``, ``\ lcc_fraction_sd``, ``\ natural_connectivity`` and ``\ natural_connectivity_sd`` (standard deviations are ``\ NA`` for targeted removal).
+A data frame, a mieco result of kind ``network_robustness`` (see mieco), one row per value of ``fractions`` (in increasing order), with ``fraction``, ``n_removed``, and the mean and standard deviation over the draws of each measure: ``surviving``, ``surviving_sd``, ``lcc_fraction``, ``lcc_fraction_sd``, ``natural_connectivity`` and ``natural_connectivity_sd`` (standard deviations are ``NA`` for targeted removal).
 
-Attributes: ``method`` (``\ assoc_network_robustness``), ``\ removal``, ``\ weighted`` and ``\ n_draws`` (1 for targeted removal); ``\ robustness`` (the area under the surviving fraction's curve, see **Details**); ``\ robustness_half`` (the surviving fraction with half the features removed, Yuan et al.'s robustness, when ``\ fractions`` has 0.5); ``\ draws`` (a matrix of each draw's surviving fraction: one row per fraction, one column per draw). Its title is "Robustness of" the network's title.
+Attributes: ``method`` (``assoc_network_robustness``), ``removal``, ``weighted`` and ``n_draws`` (1 for targeted removal); ``robustness`` (the area under the surviving fraction's curve, see **Details**); ``robustness_half`` (the surviving fraction with half the features removed, Yuan et al.'s robustness, when ``fractions`` has 0.5); ``draws`` (a matrix of each draw's surviving fraction: one row per fraction, one column per draw). Its title is "Robustness of" the network's title.
 
-``plot()`` draws the three curves (``\ plot_curve()``; see network_robustness_plots).
+``plot()`` draws the three curves (``plot_curve()``; see network_robustness_plots).
 
 **Files**
 

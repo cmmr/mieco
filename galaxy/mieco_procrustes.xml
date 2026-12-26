@@ -155,23 +155,23 @@ mieco procrustes
 Procrustes Rotation of One Ordination onto Another
 ====================================================
 
-Rotates, reflects, and optionally dilates (uniformly scales) one ordination, ``ord``, to fit another of the same samples, ``\ target``, as closely as possible, and reports how close the fit is: the Procrustes sum of squares, m². Use it to ask how similar two pictures of the same samples are: the same samples under two beta diversity metrics, say, or from 16S and from shotgun metagenomics. Gives the same results as ``\ vegan::procrustes()``. ``\ procrustes_test()`` tests whether the fit is better than chance (PROTEST).
+Rotates, reflects, and optionally dilates (uniformly scales) one ordination, ``ord``, to fit another of the same samples, ``target``, as closely as possible, and reports how close the fit is: the Procrustes sum of squares, m². Use it to ask how similar two pictures of the same samples are: the same samples under two beta diversity metrics, say, or from 16S and from shotgun metagenomics. Gives the same results as ``vegan::procrustes()``. ``procrustes_test()`` tests whether the fit is better than chance (PROTEST).
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-The rotated ``ord``: a numeric matrix, a mieco result of kind ``\ ord`` (see mieco), with one row per sample and one column per axis (named for ``\ target``'s axes), as ``\ vegan::procrustes()``'s ``\ Yrot``. It is centred, and in ``\ target``'s frame: ``\ target``'s centred coordinates (scaled to unit sum of squares, if ``\ symmetric``) are attribute ``\ target``. Its attributes:
+The rotated ``ord``: a numeric matrix, a mieco result of kind ``ord`` (see mieco), with one row per sample and one column per axis (named for ``target``'s axes), as ``vegan::procrustes()``'s ``Yrot``. It is centred, and in ``target``'s frame: ``target``'s centred coordinates (scaled to unit sum of squares, if ``symmetric``) are attribute ``target``. Its attributes:
 
-- ``method``: ``\ procrustes``.
-- ``eig``, ``\ prop``: ``\ NA`` for each axis, as Procrustes rotation has no eigenvalues.
-- ``ss``: The Procrustes sum of squares, m²: the sum of squared distances between ``\ target`` and the rotated ``\ ord``. vegan's ``\ ss``.
-- ``rotation``: The k × k orthogonal matrix that rotates (and possibly reflects) the centred ``\ ord`` onto ``\ target``. vegan's ``\ rotation``.
-- ``translation``: The shift that takes the centroid of the rotated and dilated ``\ ord`` to that of ``\ target``, one value per axis, so that ``\ dilation * ord %*% rotation + translation`` (adding ``\ translation`` to each row of the uncentred ``\ ord``) gives the fitted coordinates. Zero when ``\ symmetric``, as both are centred first. vegan's ``\ translation``.
-- ``dilation``: The dilation factor applied to ``\ ord``: 1 when ``\ dilate = no``. vegan's ``\ scale``.
-- ``residuals``: Each sample's distance between ``\ target`` and the rotated ``\ ord``, as ``\ residuals()`` of a ``\ vegan::procrustes()`` result.
+- ``method``: ``procrustes``.
+- ``eig``, ``prop``: ``NA`` for each axis, as Procrustes rotation has no eigenvalues.
+- ``ss``: The Procrustes sum of squares, m²: the sum of squared distances between ``target`` and the rotated ``ord``. vegan's ``ss``.
+- ``rotation``: The k × k orthogonal matrix that rotates (and possibly reflects) the centred ``ord`` onto ``target``. vegan's ``rotation``.
+- ``translation``: The shift that takes the centroid of the rotated and dilated ``ord`` to that of ``target``, one value per axis, so that ``dilation * ord %*% rotation + translation`` (adding ``translation`` to each row of the uncentred ``ord``) gives the fitted coordinates. Zero when ``symmetric``, as both are centred first. vegan's ``translation``.
+- ``dilation``: The dilation factor applied to ``ord``: 1 when ``dilate = no``. vegan's ``scale``.
+- ``residuals``: Each sample's distance between ``target`` and the rotated ``ord``, as ``residuals()`` of a ``vegan::procrustes()`` result.
 - ``symmetric``: Whether the symmetric statistic was used.
-- ``target``: ``\ target``'s coordinates as fitted: centred, scaled to unit sum of squares if ``\ symmetric``, and padded with zeros to the same axes. vegan's ``\ X``.
+- ``target``: ``target``'s coordinates as fitted: centred, scaled to unit sum of squares if ``symmetric``, and padded with zeros to the same axes. vegan's ``X``.
 
 **Files**
 

@@ -171,7 +171,7 @@ mieco permdisp
 Homogeneity of Multivariate Dispersions (PERMDISP)
 ====================================================
 
-Tests whether groups of samples differ in how spread out they are: their multivariate dispersion, or beta diversity. Gives the same results as ``vegan::betadisper()`` followed by ``\ vegan::permutest()``: each sample's distance to its group's centre, each group's mean distance, and a permutation test of whether those distances differ between groups. Note that the default centre differs: see ``\ type``.
+Tests whether groups of samples differ in how spread out they are: their multivariate dispersion, or beta diversity. Gives the same results as ``vegan::betadisper()`` followed by ``vegan::permutest()``: each sample's distance to its group's centre, each group's mean distance, and a permutation test of whether those distances differ between groups. Note that the default centre differs: see ``type``.
 
 **What it gives**
 
@@ -179,20 +179,20 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A list with these fields:
 
-- ``statistic``: The F statistic, named ``\ F``.
-- ``p_value``: The permutation p-value (``\ NA`` without permutations).
-- ``z``: How far F lies from its permuted values, in standard deviations: (F - mean(F\_(perm))) / sd(F\_(perm)), as ``\ summary(vegan::permustats())``. ``\ NA`` with fewer than 2 permutations.
+- ``statistic``: The F statistic, named ``F``.
+- ``p_value``: The permutation p-value (``NA`` without permutations).
+- ``z``: How far F lies from its permuted values, in standard deviations: (F - mean(F\_(perm))) / sd(F\_(perm)), as ``summary(vegan::permustats())``. ``NA`` with fewer than 2 permutations.
 - ``n_perm``: The number of permutations.
-- ``table``: The one-way ANOVA of the distances on the groups, as ``\ permutest()$tab``: a data frame (of class ``\ anova``) with rows ``\ Groups`` and ``\ Residuals``, and columns ``\ Df``, ``\ Sum Sq``, ``\ Mean Sq``, ``\ F``, ``\ N.Perm``, and ``\ Pr(>F)``.
-- ``distances``: Each sample's distance to its group's centre (named by sample, when ``\ dm`` has names), as ``\ betadisper()$distances``.
-- ``dispersions``: Each group's mean distance, as ``\ betadisper()$group.distances``.
-- ``type``: ``\ median`` or ``\ centroid``.
-- ``bias_adjust``: ``\ yes`` or ``\ no``.
-- ``pairwise``: With ``\ pairwise = yes``, a data frame with one row per pair of groups, named like ``\ a-b``, and columns ``\ t`` (the t statistic of group ``\ a`` minus group ``\ b``), ``\ Df``, ``\ z`` (how far t lies from its permuted values, in standard deviations), ``\ n`` (the pair's samples), ``\ n_perm``, ``\ p_value`` (from the t distribution), ``\ p_value_perm`` (from the permutations), ``\ p_adjusted`` and ``\ p_adjusted_perm`` (each p-value column adjusted across the pairs with ``\ stats::p.adjust(method = p_adjust)``). A pair with a group of one sample has no t (``\ NA``, with a warning), as in ``\ permutest()``. Otherwise ``\ nothing``.
-- ``p_adjust``: With ``\ pairwise = yes``, the ``\ p_adjust`` method used. Otherwise ``\ nothing``.
-- ``permutation``: How samples were permuted: ``\ free``, ``\ within strata``, or ``\ supplied matrix``.
+- ``table``: The one-way ANOVA of the distances on the groups, as ``permutest()$tab``: a data frame (of class ``anova``) with rows ``Groups`` and ``Residuals``, and columns ``Df``, ``Sum Sq``, ``Mean Sq``, ``F``, ``N.Perm``, and ``Pr(>F)``.
+- ``distances``: Each sample's distance to its group's centre (named by sample, when ``dm`` has names), as ``betadisper()$distances``.
+- ``dispersions``: Each group's mean distance, as ``betadisper()$group.distances``.
+- ``type``: ``median`` or ``centroid``.
+- ``bias_adjust``: ``yes`` or ``no``.
+- ``pairwise``: With ``pairwise = yes``, a data frame with one row per pair of groups, named like ``a-b``, and columns ``t`` (the t statistic of group ``a`` minus group ``b``), ``Df``, ``z`` (how far t lies from its permuted values, in standard deviations), ``n`` (the pair's samples), ``n_perm``, ``p_value`` (from the t distribution), ``p_value_perm`` (from the permutations), ``p_adjusted`` and ``p_adjusted_perm`` (each p-value column adjusted across the pairs with ``stats::p.adjust(method = p_adjust)``). A pair with a group of one sample has no t (``NA``, with a warning), as in ``permutest()``. Otherwise ``nothing``.
+- ``p_adjust``: With ``pairwise = yes``, the ``p_adjust`` method used. Otherwise ``nothing``.
+- ``permutation``: How samples were permuted: ``free``, ``within strata``, or ``supplied matrix``.
 
-Attribute ``f_perm`` holds the F statistic of each permutation, as ``\ permutest()$perm``, and, with ``\ pairwise = yes``, attribute ``\ t_perm`` is a matrix of the t statistics of each permutation (rows) for each pair (columns). ``\ plot()`` draws ``\ plot_bar()`` or ``\ plot_null()`` (see test_plots).
+Attribute ``f_perm`` holds the F statistic of each permutation, as ``permutest()$perm``, and, with ``pairwise = yes``, attribute ``t_perm`` is a matrix of the t statistics of each permutation (rows) for each pair (columns). ``plot()`` draws ``plot_bar()`` or ``plot_null()`` (see test_plots).
 
 **Files**
 

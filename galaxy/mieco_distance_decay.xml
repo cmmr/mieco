@@ -230,7 +230,7 @@ mieco distance_decay
 Distance Decay of Similarity
 ==============================
 
-How fast does community similarity fall as samples get farther apart? Fits the distance-decay relationship (DDR; Nekola & White 1999) to the pairs of samples: similarity (1 - d) against geographic, temporal or environmental distance, as a straight line or an exponential or power-law curve. Gives each fit's slope (the rate of decay), its permutation test (a Mantel test), the halving distance, and comparisons of the slopes of groups of samples (habitats, seasons) by a site-block bootstrap, as betapart's ``decay.model()`` and ``\ zdep()`` do.
+How fast does community similarity fall as samples get farther apart? Fits the distance-decay relationship (DDR; Nekola & White 1999) to the pairs of samples: similarity (1 - d) against geographic, temporal or environmental distance, as a straight line or an exponential or power-law curve. Gives each fit's slope (the rate of decay), its permutation test (a Mantel test), the halving distance, and comparisons of the slopes of groups of samples (habitats, seasons) by a site-block bootstrap, as betapart's ``decay.model()`` and ``zdep()`` do.
 
 **What it gives**
 
@@ -238,16 +238,16 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A data frame with one row per fit (per group, or one row without ``groups``):
 
-- ``group``: The group (``\ NA`` without ``\ groups``).
+- ``group``: The group (``NA`` without ``groups``).
 - ``n_samples``: The group's samples.
 - ``n_pairs``: The pairs of samples fitted, n(n - 1)/2.
-- ``intercept``, ``\ slope``: The fit's a and b, on the scale of ``\ model``: lnS for the exponential and power models, so that e^a is the similarity at distance 0 (or 1 for the power model), betapart's ``\ first.parameter``, and b its ``\ second.parameter``. The slope is ``\ NA`` when there are fewer than 2 pairs (a group of 2 samples has one), or the distances are all the same.
-- ``p_value``: The slope's two-sided permutation p-value. ``\ NA`` for fewer than 3 samples, or ``\ permutations = 0``.
-- ``r_squared``: R² of the pairs' regression (on the scale of lnS for the exponential and power models fitted by least squares); for ``\ fit = 'glm'``, betapart's pseudo-R², 1 - RSS / TSS on the similarities.
-- ``slope_se``: The bootstrap standard error of the slope, from the comparison's draws; ``\ NA`` when no comparison was made.
-- ``halving_distance``: For the exponential model, the distance over which similarity halves, -ln2 / b, when the slope is negative; otherwise ``\ NA``.
+- ``intercept``, ``slope``: The fit's a and b, on the scale of ``model``: lnS for the exponential and power models, so that e^a is the similarity at distance 0 (or 1 for the power model), betapart's ``first.parameter``, and b its ``second.parameter``. The slope is ``NA`` when there are fewer than 2 pairs (a group of 2 samples has one), or the distances are all the same.
+- ``p_value``: The slope's two-sided permutation p-value. ``NA`` for fewer than 3 samples, or ``permutations = 0``.
+- ``r_squared``: R² of the pairs' regression (on the scale of lnS for the exponential and power models fitted by least squares); for ``fit = 'glm'``, betapart's pseudo-R², 1 - RSS / TSS on the similarities.
+- ``slope_se``: The bootstrap standard error of the slope, from the comparison's draws; ``NA`` when no comparison was made.
+- ``halving_distance``: For the exponential model, the distance over which similarity halves, -ln2 / b, when the slope is negative; otherwise ``NA``.
 
-Attributes: ``model``, ``\ fit``, ``\ log_space``, ``\ similarity``, ``\ units`` (the distances' units, such as ``\ geo_dist()``'s ``\ km``, when ``\ space`` is a distance matrix that records them; the slope is per unit, and the halving distance in units), ``\ n_perm``, ``\ permutation`` (``\ free``, ``\ within strata``, or ``\ supplied matrix``), ``\ n_draws`` and ``\ p_adjust``; ``\ comparisons``, a data frame with a row per pair of groups (``\ group1``, ``\ group2``, ``\ slope_diff``, the difference of their slopes, ``\ z``, ``\ p_value`` and ``\ p_adjusted``), or ``\ nothing`` when there was no comparison; and ``\ pairs``, the pairs fitted, for the plot. The table gives the fits, and with ``\ part = "comparisons"`` or ``\ part = "pairs"`` the comparisons or the pairs (``\ item1``, ``\ item2``, ``\ group``, ``\ distance``, and ``\ similarity`` or ``\ dissimilarity``). ``\ plot()`` draws the pairs and the fitted curves with ``\ plot_scatter()`` (see distance_decay_plots).
+Attributes: ``model``, ``fit``, ``log_space``, ``similarity``, ``units`` (the distances' units, such as ``geo_dist()``'s ``km``, when ``space`` is a distance matrix that records them; the slope is per unit, and the halving distance in units), ``n_perm``, ``permutation`` (``free``, ``within strata``, or ``supplied matrix``), ``n_draws`` and ``p_adjust``; ``comparisons``, a data frame with a row per pair of groups (``group1``, ``group2``, ``slope_diff``, the difference of their slopes, ``z``, ``p_value`` and ``p_adjusted``), or ``nothing`` when there was no comparison; and ``pairs``, the pairs fitted, for the plot. The table gives the fits, and with ``part = "comparisons"`` or ``part = "pairs"`` the comparisons or the pairs (``item1``, ``item2``, ``group``, ``distance``, and ``similarity`` or ``dissimilarity``). ``plot()`` draws the pairs and the fitted curves with ``plot_scatter()`` (see distance_decay_plots).
 
 **Files**
 

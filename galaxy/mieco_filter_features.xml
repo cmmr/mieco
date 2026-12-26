@@ -87,7 +87,7 @@ mieco filter_features
 Filter Features by Abundance and Prevalence
 =============================================
 
-Keeps the features (taxa, OTUs, ASVs, genes) of a table that reach an abundance, ``detection``, in enough samples, ``\ prevalence``, and optionally a ``\ total`` over all the samples. Each is a fraction when it is above 0 and below 1, and a count when it is 1 or more: ``\ detection = 0.1`` keeps the features that are at least 10% of the community in some sample, ``\ prevalence = 0.1`` those that are non-zero in at least 10% of the samples, ``\ detection = 0.1, prevalence = 4`` those that are at least 10% of the community in at least 4 samples, and ``\ total = 10`` those with at least 10 reads in all.
+Keeps the features (taxa, OTUs, ASVs, genes) of a table that reach an abundance, ``detection``, in enough samples, ``prevalence``, and optionally a ``total`` over all the samples. Each is a fraction when it is above 0 and below 1, and a count when it is 1 or more: ``detection = 0.1`` keeps the features that are at least 10% of the community in some sample, ``prevalence = 0.1`` those that are non-zero in at least 10% of the samples, ``detection = 0.1, prevalence = 4`` those that are at least 10% of the community in at least 4 samples, and ``total = 10`` those with at least 10 reads in all.
 
 **What it gives**
 
@@ -95,15 +95,15 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 With ``value = "table"``, the table with the features kept, in their order, and every sample:
 
-- the same class as ``counts`` (``\ matrix``, ``\ dgCMatrix``, ``\ dgTMatrix``, ``\ dgeMatrix``, ``\ simple_triplet_matrix`` or ``\ data.frame``), in the same orientation, sparse tables built from their stored values and kept sparse, with the names of ``\ counts``. An object (``\ rbiom``, ``\ phyloseq``, ``\ SummarizedExperiment``, ``\ moxi``) gives its filtered count table with the samples in rows, as every mieco function takes a table by default; to filter the object itself, give the names (``\ value = "names"``) to its own function, such as phyloseq's ``\ prune_taxa()``.
-- the values of ``counts``, unchanged (also with a fractional ``\ detection``), and with ``\ other = yes`` the feature ``\ Other``.
-- attributes ``n_kept`` and ``\ n_dropped``, the numbers of features kept and dropped, and ``\ rule``, the filter in words, such as ``>= 10% of the sample in >= 4 samples`` or ``> 0 in >= 3 samples, total >= 0.005% of the table``; ``\ print()`` and ``\ as.matrix()`` leave them out.
-- the ``tree`` attribute of ``\ counts`` (``\ attr(counts, "tree")``), when it has one, unchanged: tips that are not features count as absent and don't move the root (see ``\ tree`` in ``\ faith()``), so phylogenetic metrics of the result use the whole tree; prune it with ``\ prune_tree()`` for phyloseq's values. With ``\ other = yes`` (``\ Other`` is not a tip), no tree.
-- the ``.mieco`` record of ``\ counts`` (see mieco_norm): filtering changes no value, so it records no transformation. A base ``\ matrix`` has the class ``\ c("mieco", "matrix", "array")`` and prints as a plain matrix.
+- the same class as ``counts`` (``matrix``, ``dgCMatrix``, ``dgTMatrix``, ``dgeMatrix``, ``simple_triplet_matrix`` or ``data.frame``), in the same orientation, sparse tables built from their stored values and kept sparse, with the names of ``counts``. An object (``rbiom``, ``phyloseq``, ``SummarizedExperiment``, ``moxi``) gives its filtered count table with the samples in rows, as every mieco function takes a table by default; to filter the object itself, give the names (``value = "names"``) to its own function, such as phyloseq's ``prune_taxa()``.
+- the values of ``counts``, unchanged (also with a fractional ``detection``), and with ``other = yes`` the feature ``Other``.
+- attributes ``n_kept`` and ``n_dropped``, the numbers of features kept and dropped, and ``rule``, the filter in words, such as ``>= 10% of the sample in >= 4 samples`` or ``> 0 in >= 3 samples, total >= 0.005% of the table``; ``print()`` and ``as.matrix()`` leave them out.
+- the ``tree`` attribute of ``counts`` (``attr(counts, "tree")``), when it has one, unchanged: tips that are not features count as absent and don't move the root (see ``tree`` in ``faith()``), so phylogenetic metrics of the result use the whole tree; prune it with ``prune_tree()`` for phyloseq's values. With ``other = yes`` (``Other`` is not a tip), no tree.
+- the ``.mieco`` record of ``counts`` (see mieco_norm): filtering changes no value, so it records no transformation. A base ``matrix`` has the class ``c("mieco", "matrix", "array")`` and prints as a plain matrix.
 
 When no feature passes, a table with no features (or only ``Other``), with a warning.
 
-With ``value = "logical"``, a logical vector with one value per feature, named by feature when they have names; with ``\ value = "names"``, a character vector.
+With ``value = "logical"``, a logical vector with one value per feature, named by feature when they have names; with ``value = "names"``, a character vector.
 
 **Files**
 

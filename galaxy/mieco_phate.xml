@@ -161,15 +161,15 @@ Ordinates samples from their distances, for plotting beta diversity, by where a 
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per dimension, named ``PHATE1``, ``\ PHATE2``, etc., as described in "Ordination result" below. ``\ method`` is ``\ phate``; ``\ eig`` and ``\ prop`` are ``\ NA``, as metric MDS has no eigenvalues. Then come:
+A numeric matrix with one row per sample and one column per dimension, named ``PHATE1``, ``PHATE2``, etc., as described in "Ordination result" below. ``method`` is ``phate``; ``eig`` and ``prop`` are ``NA``, as metric MDS has no eigenvalues. Then come:
 
 - ``t``: The diffusion time used.
-- ``n_neighbors``, ``\ decay``, ``\ gamma``: The settings used.
-- ``stress``: How well the plot's distances, before the coordinates were rescaled, fit the potential distances, from 0 (a perfect fit) to 1, as ``\ mds()``'s.
-- ``converged``, ``\ n_iters``: Whether the last step's fit had converged, and in how many iterations.
-- ``components``: The number of connected components of the kernel's graph. ``\ 1`` if it is connected (see below).
+- ``n_neighbors``, ``decay``, ``gamma``: The settings used.
+- ``stress``: How well the plot's distances, before the coordinates were rescaled, fit the potential distances, from 0 (a perfect fit) to 1, as ``mds()``'s.
+- ``converged``, ``n_iters``: Whether the last step's fit had converged, and in how many iterations.
+- ``components``: The number of connected components of the kernel's graph. ``1`` if it is connected (see below).
 - ``membership``: Each sample's component, an integer vector named by sample. Components are numbered in order of their first sample.
-- ``entropy``: With ``\ t = "auto"``, the von Neumann entropy after each number of steps from 1 to 100. ``\ plot(attr(x, 'entropy'), type = 'l')`` shows the curve; its knee is at ``\ t + 1`` (see "Diffusion time").
+- ``entropy``: With ``t = "auto"``, the von Neumann entropy after each number of steps from 1 to 100. ``plot(attr(x, 'entropy'), type = 'l')`` shows the curve; its knee is at ``t + 1`` (see "Diffusion time").
 
 **Files**
 

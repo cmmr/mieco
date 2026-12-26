@@ -110,15 +110,15 @@ Estimates the correlations between the log **absolute** abundances of features f
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A ``dist`` object **over the features** (the packed lower triangle, as ``\ rho_p()`` returns), labelled with the feature names, a mieco result of kind ``\ dist`` (see mieco), so that ``\ plot()`` draws it as a heatmap (see dist_plots). Its title is ``\ SparCC Correlation``. Besides ``\ dist``'s ``\ Size``, ``\ Labels``, ``\ Diag`` and ``\ Upper``, its attributes are:
+A ``dist`` object **over the features** (the packed lower triangle, as ``rho_p()`` returns), labelled with the feature names, a mieco result of kind ``dist`` (see mieco), so that ``plot()`` draws it as a heatmap (see dist_plots). Its title is ``SparCC Correlation``. Besides ``dist``'s ``Size``, ``Labels``, ``Diag`` and ``Upper``, its attributes are:
 
-- ``method``: ``\ sparcc``.
+- ``method``: ``sparcc``.
 - ``n_samples``: the number of samples.
 - ``variances``: the estimated variance of each feature's log basis abundance (ω²), its median over the draws, named by feature and in the order of the result's labels.
-- ``p_value``: with ``\ permutations > 0``, one two-sided permutation p-value per pair, **parallel to the triangle** (same length and order: ``\ p_value[k]`` belongs to ``\ x[k]``). Not adjusted for testing every pair: see ``\ stats::p.adjust()``.
-- ``order``: with ``\ clust``, each feature's position in the input.
+- ``p_value``: with ``permutations > 0``, one two-sided permutation p-value per pair, **parallel to the triangle** (same length and order: ``p_value[k]`` belongs to ``x[k]``). Not adjusted for testing every pair: see ``stats::p.adjust()``.
+- ``order``: with ``clust``, each feature's position in the input.
 
-The correlations are a **similarity** in a ``dist`` container: ``\ as.matrix()`` puts 0 on the diagonal, where they are 1, and they must not be given as ``\ dm`` to an ordination or test. ``\ assoc_pairs()`` lists the strongly associated pairs, as a data frame, optionally only the significant ones; ``\ abs(as.matrix(r)) > 0.3`` gives an adjacency matrix. For a dissimilarity, use ``\ 1 - r``.
+The correlations are a **similarity** in a ``dist`` container: ``as.matrix()`` puts 0 on the diagonal, where they are 1, and they must not be given as ``dm`` to an ordination or test. ``assoc_pairs()`` lists the strongly associated pairs, as a data frame, optionally only the significant ones; ``abs(as.matrix(r)) > 0.3`` gives an adjacency matrix. For a dissimilarity, use ``1 - r``.
 
 **Files**
 

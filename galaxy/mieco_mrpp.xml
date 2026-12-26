@@ -161,7 +161,7 @@ mieco mrpp
 Multi-Response Permutation Procedure (MRPP)
 =============================================
 
-Tests whether samples are more similar to the other samples in their group than to samples in other groups. Gives the same statistics as ``vegan::mrpp()``: the observed and expected weighted mean within-group distance (δ), the chance-corrected within-group agreement A, the mean distance within each group, and a permutation p-value. Also gives the standardized effect size z that ``\ summary(vegan::permustats())`` reports. Computes them in parallel C, straight from the distances.
+Tests whether samples are more similar to the other samples in their group than to samples in other groups. Gives the same statistics as ``vegan::mrpp()``: the observed and expected weighted mean within-group distance (δ), the chance-corrected within-group agreement A, the mean distance within each group, and a permutation p-value. Also gives the standardized effect size z that ``summary(vegan::permustats())`` reports. Computes them in parallel C, straight from the distances.
 
 **What it gives**
 
@@ -169,20 +169,20 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A list, which prints as a summary. The table gives its first four fields as one row, with the same columns as mieco's other permutation tests. Its fields:
 
-- ``statistic``: The observed δ, named ``\ delta``: the weighted mean of the groups' mean within-group distances.
+- ``statistic``: The observed δ, named ``delta``: the weighted mean of the groups' mean within-group distances.
 - ``p_value``: The permutation p-value: the proportion of permutations, counting the observed one, with a δ as small as or smaller than the observed one.
 - ``z``: The standardized effect size, ``(delta - mean(delta_perm)) / sd(delta_perm)``. Negative when samples are closer within groups than expected by chance.
 - ``n_perm``: The number of permutations.
 - ``expected_delta``: The expected δ under the null hypothesis: the mean of all the distances.
-- ``A``: Chance-corrected within-group agreement, ``\ 1 - delta / expected_delta``.
-- ``class_delta``: Each group's mean within-group distance (``\ NA`` for a group of one sample).
+- ``A``: Chance-corrected within-group agreement, ``1 - delta / expected_delta``.
+- ``class_delta``: Each group's mean within-group distance (``NA`` for a group of one sample).
 - ``class_n``: Each group's number of samples.
-- ``weights``: The ``\ weights`` used.
-- ``pairwise``: With ``\ pairwise = yes``, a data frame with one row per pair of groups, named like ``\ a-b``, and columns ``\ delta``, ``\ A``, ``\ z``, ``\ n`` (the pair's samples), ``\ n_perm``, ``\ p_value``, and ``\ p_adjusted``. See **Pairwise comparisons**. Otherwise ``\ nothing``.
-- ``p_adjust``: With ``\ pairwise = yes``, the ``\ p_adjust`` method used. Otherwise ``\ nothing``.
-- ``permutation``: How samples were permuted: ``\ free``, ``\ within strata``, or ``\ supplied matrix``.
+- ``weights``: The ``weights`` used.
+- ``pairwise``: With ``pairwise = yes``, a data frame with one row per pair of groups, named like ``a-b``, and columns ``delta``, ``A``, ``z``, ``n`` (the pair's samples), ``n_perm``, ``p_value``, and ``p_adjusted``. See **Pairwise comparisons**. Otherwise ``nothing``.
+- ``p_adjust``: With ``pairwise = yes``, the ``p_adjust`` method used. Otherwise ``nothing``.
+- ``permutation``: How samples were permuted: ``free``, ``within strata``, or ``supplied matrix``.
 
-Attribute ``delta_perm`` holds the δ of each permutation, as ``\ vegan::mrpp()``'s ``\ boot.deltas``. ``\ plot()`` draws ``\ plot_bar()`` or ``\ plot_null()`` (see test_plots).
+Attribute ``delta_perm`` holds the δ of each permutation, as ``vegan::mrpp()``'s ``boot.deltas``. ``plot()`` draws ``plot_bar()`` or ``plot_null()`` (see test_plots).
 
 **Files**
 

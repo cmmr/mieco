@@ -182,27 +182,27 @@ mieco coda_lasso_pairwise
 Compositional lasso: penalized log-contrast regression
 ========================================================
 
-Predicts an outcome (a measurement, or one of two classes) from a feature table and picks out the features that matter, in a way that respects compositionality: the **log-contrast model** (Aitchison & Bacon-Shone 1984; Lin et al. 2014), fitted with an elastic-net penalty and the penalty chosen by cross-validation. ``coda_lasso()`` constrains the features' coefficients to sum to zero, as zeroSum does (Altenbuchinger et al. 2017); ``\ coda_lasso_pairwise()`` puts the penalty on all pairwise log ratios, as coda4microbiome's ``\ coda_glmnet()`` does (Calle et al. 2023).
+Predicts an outcome (a measurement, or one of two classes) from a feature table and picks out the features that matter, in a way that respects compositionality: the **log-contrast model** (Aitchison & Bacon-Shone 1984; Lin et al. 2014), fitted with an elastic-net penalty and the penalty chosen by cross-validation. ``coda_lasso()`` constrains the features' coefficients to sum to zero, as zeroSum does (Altenbuchinger et al. 2017); ``coda_lasso_pairwise()`` puts the penalty on all pairwise log ratios, as coda4microbiome's ``coda_glmnet()`` does (Calle et al. 2023).
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame, a mieco result of kinds ``coda_lasso`` (or ``\ coda_lasso_pairwise``), ``\ model`` and ``\ features`` (see mieco and mieco_kinds), one row per feature in table order: ``\ feature``, ``\ coefficient`` (β_j at the chosen λ) and ``\ selected`` (``\ coefficient != 0``). Its attributes:
+A data frame, a mieco result of kinds ``coda_lasso`` (or ``coda_lasso_pairwise``), ``model`` and ``features`` (see mieco and mieco_kinds), one row per feature in table order: ``feature``, ``coefficient`` (β_j at the chosen λ) and ``selected`` (``coefficient != 0``). Its attributes:
 
-- ``method``: ``\ coda_lasso`` or ``\ coda_lasso_pairwise``.
-- ``intercept``, ``\ lambda``, ``\ select``, ``\ family``, ``\ l1_ratio``, ``\ pseudocount``: The fit's intercept, the chosen λ and the rule that chose it, and the settings that qualify the coefficients.
-- ``covariates``: With ``\ given``: the covariates' coefficients (``\ coda_lasso()``), or those of the offset model (``\ coda_lasso_pairwise()``, with its intercept).
+- ``method``: ``coda_lasso`` or ``coda_lasso_pairwise``.
+- ``intercept``, ``lambda``, ``select``, ``family``, ``l1_ratio``, ``pseudocount``: The fit's intercept, the chosen λ and the rule that chose it, and the settings that qualify the coefficients.
+- ``covariates``: With ``given``: the covariates' coefficients (``coda_lasso()``), or those of the offset model (``coda_lasso_pairwise()``, with its intercept).
 - ``folds``: Each sample's fold.
-- ``path``: A data frame: ``\ lambda``, ``\ cv_error``, ``\ cv_se`` and ``\ n_selected``, one row per λ; ``\ cv_measure`` names the error (``\ mse``, ``\ deviance`` or ``\ auc``).
+- ``path``: A data frame: ``lambda``, ``cv_error``, ``cv_se`` and ``n_selected``, one row per λ; ``cv_measure`` names the error (``mse``, ``deviance`` or ``auc``).
 - ``coef_path``: The features' coefficients along the path (features × λ).
-- ``fitted``: A data frame: ``\ sample``, ``\ link`` (the linear predictor, the "signature score") and, for binomial ``\ y``, ``\ probability``; ``\ cv_link`` holds each sample's cross-validated linear predictor.
-- ``performance``: Gaussian: ``\ r_squared`` (the squared correlation of the fitted and observed values), ``\ cv_mse`` and ``\ cv_mse_se``. Binomial: ``\ auc`` (apparent), ``\ cv_auc`` and ``\ cv_auc_se`` (the folds' AUCs averaged as glmnet does, at the chosen λ), and ``\ auprc``, ``\ cv_auprc`` and ``\ cv_auprc_se``, the same for the average precision (see "Precision and recall").
-- ``pr``: Binomial, cross-validated: the precision-recall curve of the second class from the cross-validated linear predictors of all the folds together (``\ cv_link``), a data frame ``\ class``, ``\ recall``, ``\ precision``, ``\ threshold``, as ``\ random_forest()``'s ``\ pr``, with attribute ``\ prevalence``.
-- ``y``: The outcome as fitted (a factor for binomial ``\ y``).
-- ``pairs``: ``\ coda_lasso_pairwise()`` only: the non-zero θ\_(jk), a data frame of ``\ numerator``, ``\ denominator`` and ``\ coefficient``.
+- ``fitted``: A data frame: ``sample``, ``link`` (the linear predictor, the "signature score") and, for binomial ``y``, ``probability``; ``cv_link`` holds each sample's cross-validated linear predictor.
+- ``performance``: Gaussian: ``r_squared`` (the squared correlation of the fitted and observed values), ``cv_mse`` and ``cv_mse_se``. Binomial: ``auc`` (apparent), ``cv_auc`` and ``cv_auc_se`` (the folds' AUCs averaged as glmnet does, at the chosen λ), and ``auprc``, ``cv_auprc`` and ``cv_auprc_se``, the same for the average precision (see "Precision and recall").
+- ``pr``: Binomial, cross-validated: the precision-recall curve of the second class from the cross-validated linear predictors of all the folds together (``cv_link``), a data frame ``class``, ``recall``, ``precision``, ``threshold``, as ``random_forest()``'s ``pr``, with attribute ``prevalence``.
+- ``y``: The outcome as fitted (a factor for binomial ``y``).
+- ``pairs``: ``coda_lasso_pairwise()`` only: the non-zero θ\_(jk), a data frame of ``numerator``, ``denominator`` and ``coefficient``.
 
-``plot()`` draws the signature (``\ plot_signature()``); ``\ plot_path()`` (with more than one λ), ``\ plot_cv()`` (when cross-validated) and ``\ plot_pr()`` (binomial, cross-validated) are also available: see coda_lasso_plots.
+``plot()`` draws the signature (``plot_signature()``); ``plot_path()`` (with more than one λ), ``plot_cv()`` (when cross-validated) and ``plot_pr()`` (binomial, cross-validated) are also available: see coda_lasso_plots.
 
 **Files**
 

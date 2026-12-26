@@ -95,13 +95,13 @@ mieco phi_s
 Symmetric Proportionality
 ===========================
 
-The symmetric proportionality measure φ_s of Quinn et al. (2017), propr's ``phs``: the variance of the log ratio of two features relative to that of their log product. ``\ 0`` means perfectly proportional.
+The symmetric proportionality measure φ_s of Quinn et al. (2017), propr's ``phs``: the variance of the log ratio of two features relative to that of their log product. ``0`` means perfectly proportional.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A ``dist`` object over the features, as ``\ rho_p()`` returns, with ``\ method`` ``\ phi_s``. It is a dissimilarity, so it can be given as ``\ dm`` to ``\ pcoa()``, ``\ dist_ord()`` or ``\ stats::hclust()``.
+A ``dist`` object over the features, as ``rho_p()`` returns, with ``method`` ``phi_s``. It is a dissimilarity, so it can be given as ``dm`` to ``pcoa()``, ``dist_ord()`` or ``stats::hclust()``.
 
 **Files**
 

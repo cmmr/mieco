@@ -205,19 +205,19 @@ Estimates how many times more abundant each feature is with one unit more of a c
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame of kind ``c("rademu", "da", "features")`` (see mieco_kinds; its plots are described in rademu_plots) with a row per feature and covariate (every design column but the intercept), in the order of ``\ counts``:
+A data frame of kind ``c("rademu", "da", "features")`` (see mieco_kinds; its plots are described in rademu_plots) with a row per feature and covariate (every design column but the intercept), in the order of ``counts``:
 
 - ``feature``: the feature's name, or its index as text.
-- ``covariate``: the design column, as ``\ stats::model.matrix()`` names it (``\ statussick``, ``\ age``).
+- ``covariate``: the design column, as ``stats::model.matrix()`` names it (``statussick``, ``age``).
 - ``estimate``: the log fold difference (natural log), relative to the typical feature: 1 means that the feature is e = 2.72 times more abundant, compared with the typical fold difference of the features in the table.
-- ``se``, ``\ ci_lower``, ``\ ci_upper``: its robust standard error and Wald confidence interval at ``\ conf_level``.
-- ``statistic``: the robust score statistic (with ``\ score_tests = no``, the squared Wald statistic), χ²_1 without a difference.
-- ``p_value``: its p-value (``\ NA``: not tested, or a zero comparison).
-- ``p_adjusted``: adjusted with ``\ p_adjust``, per covariate.
-- ``reject``: ``\ p_adjusted <= alpha`` (``\ no`` where ``\ NA``).
-- ``zero_comparison``: whether the coefficient compares two groups where the feature has no counts in either (a factor with three levels or more). Their p-values can be misleadingly small, so those of 0.01 or less are ``\ NA``, as in radEmu.
+- ``se``, ``ci_lower``, ``ci_upper``: its robust standard error and Wald confidence interval at ``conf_level``.
+- ``statistic``: the robust score statistic (with ``score_tests = no``, the squared Wald statistic), χ²_1 without a difference.
+- ``p_value``: its p-value (``NA``: not tested, or a zero comparison).
+- ``p_adjusted``: adjusted with ``p_adjust``, per covariate.
+- ``reject``: ``p_adjusted <= alpha`` (``no`` where ``NA``).
+- ``zero_comparison``: whether the coefficient compares two groups where the feature has no counts in either (a factor with three levels or more). Their p-values can be misleadingly small, so those of 0.01 or less are ``NA``, as in radEmu.
 
-Attributes: ``method`` (``\ rademu``), ``\ formula``, ``\ term`` (the term of interest, or ``\ nothing``), ``\ design`` (the model matrix), ``\ test`` (``\ score`` or ``\ wald``), ``\ penalize``, ``\ constraint_param``, ``\ conf_level``, ``\ subjects`` (each sample's, or ``\ nothing``), ``\ alpha``, ``\ p_adjust``, ``\ log_base`` (e), ``\ coef`` (the coefficients, a design column × feature matrix, intercept included), ``\ sample_effects`` (z_i, named by sample), ``\ fit_converged`` (whether the estimates did), ``\ converged`` (whether each score test's null fit did, a feature × covariate matrix, ``\ NA`` where untested) and ``\ mean`` (the log10 mean relative abundance, per feature).
+Attributes: ``method`` (``rademu``), ``formula``, ``term`` (the term of interest, or ``nothing``), ``design`` (the model matrix), ``test`` (``score`` or ``wald``), ``penalize``, ``constraint_param``, ``conf_level``, ``subjects`` (each sample's, or ``nothing``), ``alpha``, ``p_adjust``, ``log_base`` (e), ``coef`` (the coefficients, a design column × feature matrix, intercept included), ``sample_effects`` (z_i, named by sample), ``fit_converged`` (whether the estimates did), ``converged`` (whether each score test's null fit did, a feature × covariate matrix, ``NA`` where untested) and ``mean`` (the log10 mean relative abundance, per feature).
 
 **Files**
 

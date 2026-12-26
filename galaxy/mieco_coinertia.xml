@@ -250,16 +250,16 @@ As R's help says it. The data frame is the table here, and all else, attributes 
 
 A list, a mieco result of kind ``coinertia`` (see mieco), with:
 
-- ``x_scores``, ``\ y_scores``: The samples' scores on the co-inertia axes (``\ CoIA1``, ``\ CoIA2``, ...) from each table: ordinations (kind ``\ ord``), ``\ ade4::coinertia()``'s ``\ lX`` and ``\ lY``. Each has attributes ``\ eig`` and ``\ prop`` (as the whole result's, for its axes), ``\ loadings`` (the table's loadings below), ``\ rv`` and ``\ analysis`` (``\ x_method`` or ``\ y_method``), so that ``\ plot(res$x_scores)`` draws a biplot of the samples and the table's features.
-- ``x_loadings``, ``\ y_loadings``: The co-inertia axes in each table's space, one row per column of the table (or PCoA axis, for distances), each of unit length in the table's column weights: ``\ ade4::coinertia()``'s ``\ c1`` and ``\ l1``. A table's scores are its centred (and weighted) table times these.
-- ``axes``: A data frame, one row per returned axis: ``\ axis``, ``\ eigenvalue`` (the squared covariance of the two scores), ``\ proportion`` (of the total co-inertia), ``\ covariance``, ``\ sd_x`` and ``\ sd_y`` (the scores' standard deviations, weighted), ``\ correlation`` (between the two scores), and ``\ x_inertia_ratio`` and ``\ y_inertia_ratio``: the variance of each table's scores on axes 1 to this one, as a share of the most its own analysis gives on as many axes. As ``\ summary(ade4::coinertia())``.
-- ``eig``, ``\ prop``: Every non-zero eigenvalue of the co-inertia, and its share of their sum (the total co-inertia).
+- ``x_scores``, ``y_scores``: The samples' scores on the co-inertia axes (``CoIA1``, ``CoIA2``, ...) from each table: ordinations (kind ``ord``), ``ade4::coinertia()``'s ``lX`` and ``lY``. Each has attributes ``eig`` and ``prop`` (as the whole result's, for its axes), ``loadings`` (the table's loadings below), ``rv`` and ``analysis`` (``x_method`` or ``y_method``), so that ``plot(res$x_scores)`` draws a biplot of the samples and the table's features.
+- ``x_loadings``, ``y_loadings``: The co-inertia axes in each table's space, one row per column of the table (or PCoA axis, for distances), each of unit length in the table's column weights: ``ade4::coinertia()``'s ``c1`` and ``l1``. A table's scores are its centred (and weighted) table times these.
+- ``axes``: A data frame, one row per returned axis: ``axis``, ``eigenvalue`` (the squared covariance of the two scores), ``proportion`` (of the total co-inertia), ``covariance``, ``sd_x`` and ``sd_y`` (the scores' standard deviations, weighted), ``correlation`` (between the two scores), and ``x_inertia_ratio`` and ``y_inertia_ratio``: the variance of each table's scores on axes 1 to this one, as a share of the most its own analysis gives on as many axes. As ``summary(ade4::coinertia())``.
+- ``eig``, ``prop``: Every non-zero eigenvalue of the co-inertia, and its share of their sum (the total co-inertia).
 - ``rv``: The RV coefficient.
-- ``test``: The RV test, a mieco result of kind ``\ c("rv_test", "test")`` (see mieco_kinds): ``\ statistic`` (``\ c(RV = ...)``), ``\ p_value``, ``\ z``, ``\ n_perm``, ``\ n_samples``, ``\ permutation``, and attribute ``\ rv_perm``, the permuted values. ``\ nothing`` with ``\ permutations = 0``.
-- ``x_method``, ``\ y_method``: The analyses used.
+- ``test``: The RV test, a mieco result of kind ``c("rv_test", "test")`` (see mieco_kinds): ``statistic`` (``c(RV = ...)``), ``p_value``, ``z``, ``n_perm``, ``n_samples``, ``permutation``, and attribute ``rv_perm``, the permuted values. ``nothing`` with ``permutations = 0``.
+- ``x_method``, ``y_method``: The analyses used.
 - ``n``: The number of samples.
 
-The table gives the ``axes``, and with ``\ part``, ``\ x_scores``, ``\ y_scores``, ``\ x_loadings``, ``\ y_loadings`` or ``\ test``. ``\ plot()`` draws ``\ plot_scatter()`` (see coinertia_plots).
+The table gives the ``axes``, and with ``part``, ``x_scores``, ``y_scores``, ``x_loadings``, ``y_loadings`` or ``test``. ``plot()`` draws ``plot_scatter()`` (see coinertia_plots).
 
 **Files**
 

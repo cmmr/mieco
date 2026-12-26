@@ -206,26 +206,26 @@ mieco permanova
 Permutational Multivariate Analysis of Variance (PERMANOVA)
 =============================================================
 
-Tests whether sample metadata, such as treatment groups, explain the differences between samples in a distance matrix. Gives the same table as ``vegan::adonis2()``: degrees of freedom, sums of squares, R², and pseudo-F statistics, with permutation p-values. Computes them in parallel C, straight from the distances, without the n × n matrices that ``\ adonis2()`` builds for every permutation.
+Tests whether sample metadata, such as treatment groups, explain the differences between samples in a distance matrix. Gives the same table as ``vegan::adonis2()``: degrees of freedom, sums of squares, R², and pseudo-F statistics, with permutation p-values. Computes them in parallel C, straight from the distances, without the n × n matrices that ``adonis2()`` builds for every permutation.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A list, which prints as a summary and the table of terms. The table gives its first four fields as one row, with the same columns as mieco's other permutation tests. The first four fields are for the model as a whole, whatever ``by`` is (the ``\ Model`` row of ``\ by = 'overall'``):
+A list, which prints as a summary and the table of terms. The table gives its first four fields as one row, with the same columns as mieco's other permutation tests. The first four fields are for the model as a whole, whatever ``by`` is (the ``Model`` row of ``by = 'overall'``):
 
-- ``statistic``: The model's pseudo-F, named ``\ F``.
+- ``statistic``: The model's pseudo-F, named ``F``.
 - ``p_value``: Its permutation p-value.
-- ``z``: Its standardized effect size, ``(F - mean(f_perm)) / sd(f_perm)``, as ``\ summary(vegan::permustats())``.
+- ``z``: Its standardized effect size, ``(F - mean(f_perm)) / sd(f_perm)``, as ``summary(vegan::permustats())``.
 - ``n_perm``: The number of permutations.
 - ``r2``: The model's R²: the proportion of the total sum of squares it explains.
-- ``table``: The table of ``\ vegan::adonis2()``: a data frame (of class ``\ anova``, so it prints like ``\ stats::anova()`` tables) with one row per term tested (or one ``\ Model`` row when ``\ by = 'overall'``), then ``\ Residual`` and ``\ Total`` rows. When ``\ formula`` has ``\ Condition()`` terms, a ``\ Conditional`` row comes first. Its columns are ``\ Df`` (degrees of freedom), ``\ SumOfSqs`` (sum of squares), ``\ R2`` (proportion of the total sum of squares), ``\ F`` (pseudo-F), and ``\ Pr(>F)`` (permutation p-value). Its attribute ``\ f_perm`` is a matrix of the F statistics of each permutation (rows) for each test (columns), as ``\ adonis2()``'s ``\ F.perm``.
-- ``by``: The ``\ by`` used.
-- ``pairwise``: With ``\ pairwise = yes``, a data frame with one row per pair of groups, named like ``\ a-b``, and columns ``\ F``, ``\ R2``, ``\ z``, ``\ n`` (the pair's samples), ``\ n_perm``, ``\ p_value``, and ``\ p_adjusted``. Pairs are the groups of one categorical variable: ``\ groups``, or the only term of a ``\ formula`` with no ``\ Condition()``. See **Pairwise comparisons**. Otherwise ``\ nothing``.
-- ``p_adjust``: With ``\ pairwise = yes``, the ``\ p_adjust`` method used. Otherwise ``\ nothing``.
-- ``permutation``: How samples were permuted: ``\ free``, ``\ within strata``, ``\ whole plots``, or ``\ supplied matrix``.
+- ``table``: The table of ``vegan::adonis2()``: a data frame (of class ``anova``, so it prints like ``stats::anova()`` tables) with one row per term tested (or one ``Model`` row when ``by = 'overall'``), then ``Residual`` and ``Total`` rows. When ``formula`` has ``Condition()`` terms, a ``Conditional`` row comes first. Its columns are ``Df`` (degrees of freedom), ``SumOfSqs`` (sum of squares), ``R2`` (proportion of the total sum of squares), ``F`` (pseudo-F), and ``Pr(>F)`` (permutation p-value). Its attribute ``f_perm`` is a matrix of the F statistics of each permutation (rows) for each test (columns), as ``adonis2()``'s ``F.perm``.
+- ``by``: The ``by`` used.
+- ``pairwise``: With ``pairwise = yes``, a data frame with one row per pair of groups, named like ``a-b``, and columns ``F``, ``R2``, ``z``, ``n`` (the pair's samples), ``n_perm``, ``p_value``, and ``p_adjusted``. Pairs are the groups of one categorical variable: ``groups``, or the only term of a ``formula`` with no ``Condition()``. See **Pairwise comparisons**. Otherwise ``nothing``.
+- ``p_adjust``: With ``pairwise = yes``, the ``p_adjust`` method used. Otherwise ``nothing``.
+- ``permutation``: How samples were permuted: ``free``, ``within strata``, ``whole plots``, or ``supplied matrix``.
 
-Attribute ``f_perm`` holds the model's F for each permutation, which ``\ plot()`` draws with ``\ plot_null()`` (see test_plots).
+Attribute ``f_perm`` holds the model's F for each permutation, which ``plot()`` draws with ``plot_null()`` (see test_plots).
 
 **Files**
 

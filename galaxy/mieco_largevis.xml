@@ -173,17 +173,17 @@ mieco largevis
 LargeVis
 ==========
 
-Ordinates samples from their distances, for plotting beta diversity, by placing samples that are near neighbours in ``dm`` near each other on the plot (Tang et al. 2016). **``\ umap()`` has superseded LargeVis, and is usually preferable**: it grew out of the same ideas, is faster, and is what most readers know. Use ``\ largevis()`` to compare with earlier work, or for a layout between t-SNE's and UMAP's. Gives the same layout as ``\ uwot::lvish(batch = yes)`` from the same settings, starting coordinates and random seeds.
+Ordinates samples from their distances, for plotting beta diversity, by placing samples that are near neighbours in ``dm`` near each other on the plot (Tang et al. 2016). **``umap()`` has superseded LargeVis, and is usually preferable**: it grew out of the same ideas, is faster, and is what most readers know. Use ``largevis()`` to compare with earlier work, or for a layout between t-SNE's and UMAP's. Gives the same layout as ``uwot::lvish(batch = yes)`` from the same settings, starting coordinates and random seeds.
 
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A numeric matrix with one row per sample and one column per dimension, named ``LargeVis1``, ``\ LargeVis2``, etc., as described in "Ordination result" below. ``\ method`` is ``\ largevis``; ``\ eig`` and ``\ prop`` are ``\ NA``, as LargeVis has no eigenvalues. Then come:
+A numeric matrix with one row per sample and one column per dimension, named ``LargeVis1``, ``LargeVis2``, etc., as described in "Ordination result" below. ``method`` is ``largevis``; ``eig`` and ``prop`` are ``NA``, as LargeVis has no eigenvalues. Then come:
 
-- ``init``: How the starting coordinates were chosen: ``\ pcoa``, ``\ random``, or ``\ matrix`` (given in ``\ init``); ``\ none`` for fewer than 2 samples, which are placed at 0.
+- ``init``: How the starting coordinates were chosen: ``pcoa``, ``random``, or ``matrix`` (given in ``init``); ``none`` for fewer than 2 samples, which are placed at 0.
 - ``n_epochs``: The number of optimization epochs run.
-- ``perplexity``, ``\ n_neighbors``: The settings used, after any reduction.
+- ``perplexity``, ``n_neighbors``: The settings used, after any reduction.
 
 **Files**
 

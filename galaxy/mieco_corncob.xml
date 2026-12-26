@@ -203,20 +203,20 @@ Tests each feature for differential abundance, and optionally for differential v
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame of kind ``c("corncob", "da", "features")`` (see mieco_kinds; its plots are described in corncob_plots) with a row per feature and covariate (every column of the abundance design but the intercept; with ``\ variability = yes``, also those of the variability design that the abundance design lacks), in the order of ``\ counts``:
+A data frame of kind ``c("corncob", "da", "features")`` (see mieco_kinds; its plots are described in corncob_plots) with a row per feature and covariate (every column of the abundance design but the intercept; with ``variability = yes``, also those of the variability design that the abundance design lacks), in the order of ``counts``:
 
 - ``feature``: the feature's name, or its index as text.
-- ``covariate``: the design column, as ``\ stats::model.matrix()`` names it (``\ statussick``, ``\ age``).
+- ``covariate``: the design column, as ``stats::model.matrix()`` names it (``statussick``, ``age``).
 - ``estimate``: the abundance coefficient, a log odds ratio (logit scale): for a rare feature, close to the natural log fold change of its relative abundance.
 - ``se``: its standard error.
-- ``statistic``: the Wald statistic z, or with ``\ lrt = yes`` the likelihood ratio 2 (l_1 - l_0).
+- ``statistic``: the Wald statistic z, or with ``lrt = yes`` the likelihood ratio 2 (l_1 - l_0).
 - ``p_value``: its p-value (normal, χ²_1, or the bootstrap's).
-- ``p_adjusted``: adjusted with ``\ p_adjust``, per covariate.
-- ``reject``: ``\ p_adjusted < alpha`` (``\ no`` where ``\ NA``).
-- With ``variability = yes``: ``\ phi_estimate``, ``\ phi_se``, ``\ phi_statistic``, ``\ phi_p_value``, ``\ phi_p_adjusted`` and ``\ phi_reject``, the same for the coefficient of the variability model (logit of the over-dispersion φ).
-- ``reason``: why a feature has no tests (``\ NA`` when it has them): ``\ zero`` (zero in every sample), ``\ separated`` (its presence is perfectly predicted by a design, so its estimates are infinite; corncob's discriminant taxa) or ``\ not converged``.
+- ``p_adjusted``: adjusted with ``p_adjust``, per covariate.
+- ``reject``: ``p_adjusted < alpha`` (``no`` where ``NA``).
+- With ``variability = yes``: ``phi_estimate``, ``phi_se``, ``phi_statistic``, ``phi_p_value``, ``phi_p_adjusted`` and ``phi_reject``, the same for the coefficient of the variability model (logit of the over-dispersion φ).
+- ``reason``: why a feature has no tests (``NA`` when it has them): ``zero`` (zero in every sample), ``separated`` (its presence is perfectly predicted by a design, so its estimates are infinite; corncob's discriminant taxa) or ``not converged``.
 
-Attributes: ``method`` (``\ corncob``), ``\ formula``, ``\ phi_formula``, ``\ term`` (the term of interest, or ``\ nothing``), ``\ design`` and ``\ phi_design`` (the model matrices), ``\ test`` (``\ wald`` or ``\ lrt``), ``\ variability``, ``\ n_draws``, ``\ seed``, ``\ alpha``, ``\ p_adjust``, ``\ log_base`` (``\ NA``: the effects are on the logit scale), ``\ depth`` (each sample's total, named by sample), and per feature (named by feature): ``\ loglik`` (the log-likelihood, with the binomial coefficients), ``\ converged``, ``\ coef_phi`` (the variability model's coefficients, a feature × column matrix, with ``\ se_phi``) and ``\ mean`` (the log10 mean relative abundance). With ``\ n_draws``, ``\ n_draws_used`` (feature × test: the draws whose fits could be used; draws whose presence pattern makes a design separable are left out).
+Attributes: ``method`` (``corncob``), ``formula``, ``phi_formula``, ``term`` (the term of interest, or ``nothing``), ``design`` and ``phi_design`` (the model matrices), ``test`` (``wald`` or ``lrt``), ``variability``, ``n_draws``, ``seed``, ``alpha``, ``p_adjust``, ``log_base`` (``NA``: the effects are on the logit scale), ``depth`` (each sample's total, named by sample), and per feature (named by feature): ``loglik`` (the log-likelihood, with the binomial coefficients), ``converged``, ``coef_phi`` (the variability model's coefficients, a feature × column matrix, with ``se_phi``) and ``mean`` (the log10 mean relative abundance). With ``n_draws``, ``n_draws_used`` (feature × test: the draws whose fits could be used; draws whose presence pattern makes a design separable are left out).
 
 **Files**
 

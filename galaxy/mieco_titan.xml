@@ -153,24 +153,24 @@ Finds where along an environmental gradient each feature (taxon) changes, and wh
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
 
-A data frame with one row per feature, in the order of ``counts``, a mieco result (see mieco) of kind ``\ c("titan", "features")`` (see mieco_kinds; its plots are described in titan_plots), with columns:
+A data frame with one row per feature, in the order of ``counts``, a mieco result (see mieco) of kind ``c("titan", "features")`` (see mieco_kinds; its plots are described in titan_plots), with columns:
 
-- ``feature``: The feature's name (its column number, as text, when ``\ counts`` has no feature names).
-- ``n_present``: The number of samples with the feature (TITAN2's ``\ freq``). Features in fewer than 3 samples are left out of the analysis, and their other columns are ``\ NA``.
-- ``group``: ``\ z-`` for a feature more abundant on the low side of its change point (a decreaser), ``\ z+`` for one more abundant on the high side (an increaser); ``\ NA`` when its two IndVals are equal (TITAN2's ``\ maxgrp`` 0).
+- ``feature``: The feature's name (its column number, as text, when ``counts`` has no feature names).
+- ``n_present``: The number of samples with the feature (TITAN2's ``freq``). Features in fewer than 3 samples are left out of the analysis, and their other columns are ``NA``.
+- ``group``: ``z-`` for a feature more abundant on the low side of its change point (a decreaser), ``z+`` for one more abundant on the high side (an increaser); ``NA`` when its two IndVals are equal (TITAN2's ``maxgrp`` 0).
 - ``change_point``: The gradient value of its change point: the midpoint between the last sample below the split and the first above it.
 - ``indval``: Its IndVal there, from 0 to 100.
 - ``p_value``: The permutation p-value of that IndVal (see **p-values**).
 - ``z``: Its z score there.
-- ``q05``, ``\ q10``, ``\ q50``, ``\ q90``, ``\ q95``: Quantiles of its change point over the bootstrap resamples.
-- ``purity``: The share of resamples whose ``\ group`` agrees with ``\ group``.
-- ``reliability``: The share of resamples whose ``\ p_value`` is at most ``\ alpha``.
-- ``z_median``: The median of the resamples' ``\ z``.
-- ``indicator``: Whether the feature is a pure and reliable indicator: ``\ purity >= min_purity`` and ``\ reliability >= min_reliability``, with a ``\ group`` (TITAN2's ``\ filter``).
+- ``q05``, ``q10``, ``q50``, ``q90``, ``q95``: Quantiles of its change point over the bootstrap resamples.
+- ``purity``: The share of resamples whose ``group`` agrees with ``group``.
+- ``reliability``: The share of resamples whose ``p_value`` is at most ``alpha``.
+- ``z_median``: The median of the resamples' ``z``.
+- ``indicator``: Whether the feature is a pure and reliable indicator: ``purity >= min_purity`` and ``reliability >= min_reliability``, with a ``group`` (TITAN2's ``filter``).
 
-The bootstrap columns are ``NA`` with ``\ n_bootstraps = 0``, and for the features left out.
+The bootstrap columns are ``NA`` with ``n_bootstraps = 0``, and for the features left out.
 
-Attributes: ``method`` (``\ titan``), ``\ change_point``, ``\ index``, ``\ min_split``, ``\ n_perm``, ``\ n_bootstraps``, ``\ alpha``, ``\ min_purity``, ``\ min_reliability``; ``\ community``, the community change points (TITAN2's ``\ sumz.cp``): a data frame with rows ``\ sumz-``, ``\ sumz+`` (the largest sum(z-) and sum(z+)), ``\ fsumz-``, ``\ fsumz+`` (the same, filtered to the indicator features), and columns ``\ change_point`` and the bootstrap quantiles ``\ q05`` to ``\ q95``; ``\ sumz``, the sums along the gradient: a data frame with a row per split and columns ``\ split`` (its gradient value), ``\ sumz_minus``, ``\ sumz_plus``, ``\ fsumz_minus``, ``\ fsumz_plus``; the profiles behind them, features × splits matrices ``\ indval``, ``\ z``, ``\ p_values`` and ``\ groups`` (0, 1 for z-, 2 for z+), with ``\ splits`` (each split's gradient value); ``\ boot_change_points`` (features × resamples) and ``\ boot_sumz`` (resamples × 4: the change points of sum(z-), sum(z+), and the filtered ones), for the plots; and ``\ gradient``, the gradient's values in increasing order.
+Attributes: ``method`` (``titan``), ``change_point``, ``index``, ``min_split``, ``n_perm``, ``n_bootstraps``, ``alpha``, ``min_purity``, ``min_reliability``; ``community``, the community change points (TITAN2's ``sumz.cp``): a data frame with rows ``sumz-``, ``sumz+`` (the largest sum(z-) and sum(z+)), ``fsumz-``, ``fsumz+`` (the same, filtered to the indicator features), and columns ``change_point`` and the bootstrap quantiles ``q05`` to ``q95``; ``sumz``, the sums along the gradient: a data frame with a row per split and columns ``split`` (its gradient value), ``sumz_minus``, ``sumz_plus``, ``fsumz_minus``, ``fsumz_plus``; the profiles behind them, features × splits matrices ``indval``, ``z``, ``p_values`` and ``groups`` (0, 1 for z-, 2 for z+), with ``splits`` (each split's gradient value); ``boot_change_points`` (features × resamples) and ``boot_sumz`` (resamples × 4: the change points of sum(z-), sum(z+), and the filtered ones), for the plots; and ``gradient``, the gradient's values in increasing order.
 
 **Files**
 
