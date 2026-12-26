@@ -1095,8 +1095,8 @@ and 2, by margin 30 and 27; `anosim()` 4 and 3, with pairs 26 and 7; `mrpp()` 4 
 and 22; `mantel_regression()` 74 and 64; `bioenv()` 13 both; `distance_decay()` 35 and 32;
 `mirkat()` 6 and 4, of three matrices 28 and 21.
 
-**Size:** 53 kB of a compressed `src/core` without its tests (1,506 to 1,560 kB), and as much of
-the package's tarball.
+**Size:** 53 kB of a compressed `src/core` without its tests. The CRAN tarball with it, B3 and B5
+(`data-raw/cran_tarball.sh`): 5,046,919 bytes, 46,919 over the limit; before it, 4,998,134.
 
 **Bugs seen, not fixed here:**
 
