@@ -25,13 +25,15 @@ process MIECO_MANTELPARTIAL {
     script:
     def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
+    def y_arg = y ? "--y @${y}" : ''
+    def given_arg = given ? "--given @${given}" : ''
     def data_arg = data ? "--data ${data}" : ''
     if ([dm, y, given, data].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
     """
     mieco mantel_partial \\
         --dm ${dm} \\
-        --y @${y} \\
-        --given @${given} \\
+        ${y_arg} \\
+        ${given_arg} \\
         ${data_arg} \\
         $args \\
         --cpus $task.cpus \\

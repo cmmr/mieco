@@ -33,11 +33,12 @@ input:
         pattern: "*.{nwk,newick,tree,moxi}"
         ontologies: []
   - tips:
-      type: string
+      type: list
       description: |
         The tips to keep: their labels, as a character vector or a factor (repeats are ignored), or a count
         table, whose feature names are used: any table that mieco's functions take, such as a matrix, a data
-        frame, a sparse matrix, or a phyloseq, rbiom, (Tree)SummarizedExperiment or moxi object.
+        frame, a sparse matrix, or a phyloseq, rbiom, (Tree)SummarizedExperiment or moxi object. One, or a
+        list.
 output:
   nwk:
     - - meta:

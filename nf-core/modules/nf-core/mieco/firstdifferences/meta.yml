@@ -30,7 +30,8 @@ input:
         description: |
           Table. What to difference: a numeric vector with one value per sample (such as an alpha_div()
           result); the name of a numeric column of data (q2's metric); or a count table (any of the types
-          listed under Input Types), whose features are all differenced at once, after norm.
+          listed under Input Types), whose features are all differenced at once, after norm. Or [], and the
+          names of columns of the metadata in ext.args: --x <column> ...
         pattern: "*.tsv"
         ontologies: []
   - - meta2:

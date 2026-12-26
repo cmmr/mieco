@@ -25,11 +25,12 @@ process MIECO_FIRSTDIFFERENCES {
     script:
     def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
+    def x_arg = x ? "--x @${x}" : ''
     def data_arg = data ? "--data ${data}" : ''
     if ([x, data].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
     """
     mieco first_differences \\
-        --x @${x} \\
+        ${x_arg} \\
         ${data_arg} \\
         --subjects '${subjects}' \\
         --states '${states}' \\

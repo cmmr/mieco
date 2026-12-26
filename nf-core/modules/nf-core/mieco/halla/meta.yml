@@ -44,7 +44,8 @@ input:
         description: |
           Table. The second table, with samples in rows: a numeric matrix, a data frame of numeric or logical
           columns, a numeric vector (one variable), or a count table of any type listed under Input Types,
-          such as another rbiom or phyloseq object of the same samples.
+          such as another rbiom or phyloseq object of the same samples. Or [], and the names of columns of the
+          metadata in ext.args: --y <column> ...
         pattern: "*.tsv"
         ontologies: []
   - - meta3:

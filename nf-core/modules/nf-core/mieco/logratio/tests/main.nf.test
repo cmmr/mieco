@@ -22,8 +22,8 @@ nextflow_process {
                     [ id:'test' ],
                     file(params.modules_testdata_base_path + 'mieco/counts.tsv', checkIfExists: true)
                 ]
-                input[1] = 'Bifidobacterium Faecalibacterium'
-                input[2] = 'Bacteroides Phocaeicola'
+                input[1] = ['Bifidobacterium', 'Faecalibacterium']
+                input[2] = ['Bacteroides', 'Phocaeicola']
                 """
             }
         }
@@ -57,8 +57,8 @@ nextflow_process {
                     [ id:'test' ],
                     file(params.modules_testdata_base_path + 'mieco/counts.tsv', checkIfExists: true)
                 ]
-                input[1] = 'Bifidobacterium Faecalibacterium'
-                input[2] = 'Bacteroides Phocaeicola'
+                input[1] = ['Bifidobacterium', 'Faecalibacterium']
+                input[2] = ['Bacteroides', 'Phocaeicola']
                 """
             }
         }

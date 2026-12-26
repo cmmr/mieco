@@ -29,7 +29,8 @@ input:
         type: file
         description: |
           Table. The variable: a numeric vector with one value per sample (such as an alpha_div() result), or
-          the name of a numeric column of data.
+          the name of a numeric column of data. Or [], and the names of columns of the metadata in ext.args:
+          --x <column> ...
         pattern: "*.tsv"
         ontologies: []
   - - meta2:

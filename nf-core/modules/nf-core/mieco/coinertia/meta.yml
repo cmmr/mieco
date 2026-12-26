@@ -47,7 +47,8 @@ input:
     - y:
         type: file
         description: |
-          Table. The second table, of the same samples: any of the types x may be.
+          Table. The second table, of the same samples: any of the types x may be. Or [], and the names of
+          columns of the metadata in ext.args: --y <column> ...
         pattern: "*.tsv"
         ontologies: []
   - - meta3:

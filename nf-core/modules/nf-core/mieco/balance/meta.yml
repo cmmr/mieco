@@ -31,15 +31,15 @@ input:
         pattern: "*.{tsv,biom,moxi}"
         ontologies: []
   - numerator:
-      type: string
+      type: list
       description: |
         The features on the top and the bottom of the ratio, each given as feature names, (1-based) feature
-        indices, or a logical vector with one value per feature.
+        indices, or a logical vector with one value per feature. One, or a list.
   - denominator:
-      type: string
+      type: list
       description: |
         The features on the top and the bottom of the ratio, each given as feature names, (1-based) feature
-        indices, or a logical vector with one value per feature.
+        indices, or a logical vector with one value per feature. One, or a list.
 output:
   tsv:
     - - meta:

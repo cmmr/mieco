@@ -24,12 +24,14 @@ process MIECO_BALANCE {
     script:
     def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
+    def numerator_arg = [numerator].flatten().collect { it -> "'${it}'" }.join(' ')
+    def denominator_arg = [denominator].flatten().collect { it -> "'${it}'" }.join(' ')
     if ([counts].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
     """
     mieco balance \\
         --counts ${counts} \\
-        --numerator '${numerator}' \\
-        --denominator '${denominator}' \\
+        --numerator ${numerator_arg} \\
+        --denominator ${denominator_arg} \\
         $args \\
         --cpus $task.cpus \\
         --out ${prefix}.tsv \\

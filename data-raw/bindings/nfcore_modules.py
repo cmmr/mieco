@@ -69,6 +69,11 @@ def values(fn):
     return [(n, a) for n, a in arguments(fn).items() if a.get("required") and n not in files and n not in SKIP and n != "..."]
 
 
+def several(a):
+    """Whether a value can be a list: names of features, of tips."""
+    return a["type"] in ("features", "string", "columns") and a.get("max_n") != 1
+
+
 def at_sign(fn, name):
     return "@" if arguments(fn)[name]["type"] in ("samples", "columns") else ""
 
@@ -80,12 +85,15 @@ def command(fn):
         if a["type"] == "list":
             lets.append(f'    def {name}_arg = [{name}].flatten().collect {{ it -> "${{it.baseName}}=${{it}}" }}.join(\' \')')
             lines.append(f"--{name} ${{{name}_arg}}")
-        elif a.get("required"):
+        elif a.get("required") and not other_forms(a):
             lines.append(f"--{name} {at_sign(fn, name)}${{{name}}}")
         else:
-            lets.append(f"    def {name}_arg = {name} ? \"--{name} ${{{name}}}\" : ''")
+            lets.append(f"    def {name}_arg = {name} ? \"--{name} {at_sign(fn, name)}${{{name}}}\" : ''")
             lines.append(f"${{{name}_arg}}")
-    lines += [f"--{name} '${{{name}}}'" for name, _ in values(fn)]
+    for name, a in values(fn):
+        if several(a):
+            lets.append(f"    def {name}_arg = [{name}].flatten().collect {{ it -> \"'${{it}}'\" }}.join(' ')")
+        lines.append(f"--{name} ${{{name}_arg}}" if several(a) else f"--{name} '${{{name}}}'")
     return lets, lines
 
 
@@ -193,6 +201,8 @@ input:
         what = f"{what}. {said}" if name not in ("counts", "data", "tree", "dm") else what + "."
         if not a.get("required"):
             what = what.rstrip() + " Optional: [] for none."
+        elif other_forms(a):
+            what = what.rstrip() + f" Or [], and the names of columns of the metadata in ext.args: --{name} <column> ..."
         out += f"""\
   - - meta{n if n > 1 else ''}:
         type: map
@@ -208,8 +218,8 @@ input:
     for name, a in values(fn):
         out += f"""\
   - {name}:
-      type: string
-      description: {block(plain(a.get("desc", "")), 8)}
+      type: {"list" if several(a) else "string"}
+      description: {block(plain(a.get("desc", "")) + (" One, or a list." if several(a) else ""), 8)}
 """
     out += "output:\n"
     kind = "nwk" if is_tree(fn) else "tsv"
@@ -273,6 +283,8 @@ def nf_test(fn):
         v = given.pop(name, None)
         if isinstance(v, dict):
             text = "[" + ", ".join(one(x) for x in v.values()) + "]"
+        elif name == "counts" and "feature_groups" in given:   # (A rank, of a table that has its taxonomy.)
+            text = "file(params.modules_testdata_base_path + 'mieco/study.biom', checkIfExists: true)"
         elif isinstance(v, calls.Of):
             text = one(v)
         else:
@@ -282,7 +294,7 @@ def nf_test(fn):
         lines += [f"input[{k}] = [", f"    [ id:'{'test' if k == 0 else 'study'}' ],", f"    {text}", "]"]
     for k, (name, _) in enumerate(vals, len(files)):
         v = given.pop(name)
-        lines.append(f"input[{k}] = '{v}'" if not isinstance(v, list) else f"input[{k}] = '{' '.join(map(str, v))}'")
+        lines.append(f"input[{k}] = '{v}'" if not isinstance(v, list) else f"input[{k}] = [{', '.join(repr(str(x)) for x in v)}]")
     more = [w if re.fullmatch(r"[\w.=-]+", w) else f"'{w}'" for w in word_list(fn, given)[1:]]
     inputs = "\n".join(" " * 16 + line for line in lines)
     check = (

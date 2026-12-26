@@ -41,7 +41,8 @@ input:
         type: file
         description: |
           Table. The distances to correlate with dm: a dist object or a symmetric numeric matrix, like dm,
-          matched to dm's samples by name when both have names, otherwise in the same order.
+          matched to dm's samples by name when both have names, otherwise in the same order. Or [], and the
+          names of columns of the metadata in ext.args: --y <column> ...
         pattern: "*.tsv"
         ontologies: []
   - - meta3:
@@ -53,7 +54,8 @@ input:
         type: file
         description: |
           Table. The distances whose effect is removed from the correlation of dm and y, as
-          vegan::mantel.partial()'s zdis: such as geographic distances between the samples.
+          vegan::mantel.partial()'s zdis: such as geographic distances between the samples. Or [], and the
+          names of columns of the metadata in ext.args: --given <column> ...
         pattern: "*.tsv"
         ontologies: []
   - - meta4:

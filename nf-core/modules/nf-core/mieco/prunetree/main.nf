@@ -21,11 +21,12 @@ process MIECO_PRUNETREE {
     script:
     def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
+    def tips_arg = [tips].flatten().collect { it -> "'${it}'" }.join(' ')
     if ([tree].flatten().any { it -> "${it}" in ["${prefix}.nwk"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
     """
     mieco prune_tree \\
         --tree ${tree} \\
-        --tips '${tips}' \\
+        --tips ${tips_arg} \\
         $args \\
         --cpus $task.cpus \\
         --out ${prefix}.nwk

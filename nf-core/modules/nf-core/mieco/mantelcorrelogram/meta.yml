@@ -44,7 +44,8 @@ input:
           a numeric matrix or data frame with one row per sample (matched by row name, else in the same
           order), whose Euclidean distances are used, as vegan::mantel.correlog()'s XY (a square, symmetric
           matrix with a zero diagonal is taken as distances); or numeric values, one per sample, whose
-          absolute differences are used.
+          absolute differences are used. Or [], and the names of columns of the metadata in ext.args: --y
+          <column> ...
         pattern: "*.tsv"
         ontologies: []
   - - meta3:

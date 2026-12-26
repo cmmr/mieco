@@ -24,12 +24,13 @@ process MIECO_CROSSASSOC {
     script:
     def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
+    def y_arg = y ? "--y @${y}" : ''
     def data_arg = data ? "--data ${data}" : ''
     if ([x, y, data].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
     """
     mieco cross_assoc \\
         --x ${x} \\
-        --y @${y} \\
+        ${y_arg} \\
         ${data_arg} \\
         $args \\
         --cpus $task.cpus \\

@@ -30,10 +30,10 @@ input:
         pattern: "*.{tsv,biom,moxi}"
         ontologies: []
   - denominator:
-      type: string
+      type: list
       description: |
         The feature to divide by: its name, or its (1-based) index among the features, or a logical vector
-        with one yes.
+        with one yes. One, or a list.
 output:
   tsv:
     - - meta:

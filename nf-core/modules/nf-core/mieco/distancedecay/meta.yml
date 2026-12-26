@@ -42,7 +42,8 @@ input:
         type: file
         description: |
           Table. The samples' positions, whose distances are the x axis: Distances: a dist object (such as
-          great-circle distances from geo_dist()) or a square symmetric matrix with a zero diagonal.
+          great-circle distances from geo_dist()) or a square symmetric matrix with a zero diagonal. Or [],
+          and the names of columns of the metadata in ext.args: --space <column> ...
         pattern: "*.tsv"
         ontologies: []
   - - meta3:

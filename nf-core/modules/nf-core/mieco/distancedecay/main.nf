@@ -24,12 +24,13 @@ process MIECO_DISTANCEDECAY {
     script:
     def args = task.ext.args ?: ''
     prefix = task.ext.prefix ?: "${meta.id}"
+    def space_arg = space ? "--space @${space}" : ''
     def data_arg = data ? "--data ${data}" : ''
     if ([dm, space, data].flatten().any { it -> "${it}" in ["${prefix}.tsv", "${prefix}.moxi"] }) { error("Input and output names are the same, set prefix in module configuration to disambiguate!") }
     """
     mieco distance_decay \\
         --dm ${dm} \\
-        --space @${space} \\
+        ${space_arg} \\
         ${data_arg} \\
         $args \\
         --cpus $task.cpus \\
