@@ -649,6 +649,9 @@ static mi_node *run_diablo_tune (const mi_node *args) {
 
   int     *chosen = ints((size_t) Q * (size_t) H);
   double  *err_rep = cells(R, H), *err_cls = cells(G, H);
+  // (Not in the loop, whose memory is released at each turn.)
+  const char **label = (const char **) mi_alloc((size_t) Q, sizeof(char *));
+  for (int q = 0; q < Q; q++) label[q] = mi_pool_string(pool, bl.names[q]);
   for (int h = 0, at = 0, line = 0; h < H; h++) {
     void *mark = mi_mark();
     int   m = 1, nf_all = 0, *cmb;
@@ -743,7 +746,7 @@ static mi_node *run_diablo_tune (const mi_node *args) {
       for (int v = 0; v < V; v++, line++) {
         pc[0]->v.i[line] = h + 1;
         pc[1]->v.s[line] = MI_PREDICTIONS[pr];
-        pc[2]->v.s[line] = v < Q ? mi_pool_string(pool, bl.names[v]) : v == Q ? "majority" : "weighted";
+        pc[2]->v.s[line] = v < Q ? label[v] : v == Q ? "majority" : "weighted";
         pc[3]->v.d[line] = mv[v];
         pc[4]->v.d[line] = sv[v];
       }

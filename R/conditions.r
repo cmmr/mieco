@@ -138,6 +138,11 @@ mieco_condition <- function (message, class, ...) {
 }
 
 
+# The text of a message, as stop() makes it of its arguments, but that it stays as it is
+# marked (UTF-8) in a locale that is not: stop() puts it in the locale's encoding.
+message_text <- function (...) paste(unlist(lapply(list(...), as.character)), collapse = '')
+
+
 #------------------------------------------------------------------------------
 # An error caused by the input: an invalid argument, or data that can't
 # support the method. The message is the pieces in `...`, pasted together
@@ -150,7 +155,7 @@ mieco_condition <- function (message, class, ...) {
 #------------------------------------------------------------------------------
 stop_input <- function (..., arg = NULL, samples = NULL, columns = NULL, class = NULL) {
   stop(mieco_condition(
-    .makeMessage(...),
+    message_text(...),
     c(class, 'mieco_input_error', 'mieco_error', 'error', 'condition'),
     arg = arg, samples = samples, columns = columns ))
 }
@@ -174,7 +179,7 @@ need_package <- function (pkg, fn) {
 # valid input.
 stop_mieco <- function (..., class = NULL) {
   stop(mieco_condition(
-    .makeMessage(...),
+    message_text(...),
     c(class, 'mieco_error', 'error', 'condition') ))
 }
 

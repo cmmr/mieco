@@ -13,9 +13,10 @@ if (!nzchar(CLI_C)) exit_file('MIECO_CLI does not name the program in C')
 set.seed(20261225)
 dir <- tempfile('cli_c')
 dir.create(dir)
-# (Those that the program says it runs, of all that are native.)
-fns   <- names(json_parse(paste(system2(CLI_C, 'schema', stdout = TRUE), collapse = '\n')))
-fns   <- Filter(function (fn) 'counts' %in% names(cli_specs(fn)), fns)
+# The program runs all that is native.
+all   <- names(json_parse(paste(system2(CLI_C, 'schema', stdout = TRUE), collapse = '\n')))
+expect_identical(sort(all), sort(setdiff(native_functions(), names(CLI_REASONS))))
+fns   <- intersect(all, c(list_metrics('alpha', 'id'), 'alpha_div', list_metrics('beta', 'id'), 'beta_div'))
 expect_true(length(fns) > 80L)
 norms <- list_norms('id')
 
@@ -111,5 +112,107 @@ for (i in 1:600) {
   }
   cli_put_file(dir, 'bad.dat', b)
   expect_both(dir, c('observed', '--counts', 'bad.dat', '--result', 'new.moxi', '--messages', 'json'))
+}
+
+
+#------------------------------------------------------------------------------
+# Every function, with random words for its arguments: `mieco check`, whose problems
+# must be the same, all of them and in the same order, and the commands themselves.
+#------------------------------------------------------------------------------
+fx     <- suppressWarnings(cli_fixtures())
+files  <- cli_fixture_files(fx)
+for (nm in names(files)) cli_put_file(dir, nm, files[[nm]])
+probes <- SCHEMA_PROBES
+probes[names(CLI_PROBES)] <- CLI_PROBES
+cols   <- c('grp', 'x', 'g3', 'subj', 'day', 'one', 'miss', 'tf', 'two', 'Body Site', 'key', 'nope')
+some   <- function (x, k = 1L) sample(x, min(k, length(x)))
+
+# Words for an argument: of its own type more often than not, and in its limits or
+# just outside.
+random_words <- function (s) {
+  ids  <- if (is.null(s$from)) as.character(s$choices) else vapply(s$choices, `[[`, '', 'id')
+  odd  <- list(
+    function () some(cols), function () some(cols, 2L), function () some(c('-1', '0', '1', '2', '3', '0.5', '1e6', 'Inf', 'NaN', '1.5', '100', 'auto')), function () some(c('0', '1', '2', '5', '0.3', '0.9'), 2L),
+    function () some(c('true', 'false')), function () 'zzz', function () character(0) )
+  own  <- switch(
+    s$type,
+    choice  = list(function () some(c(ids, substr(ids, 1L, 3L), toupper(ids))), function () some(ids, 2L)),
+    integer = , number = list(function () as.character(some(c(s$min, s$max, (s$min %||% 0) + 1, (s$min %||% 1) - 1, 10, 0.5, 0.05)))),
+    logical = list(function () some(c('true', 'false', 'TRUE', 'F'))),
+    samples = , columns = list(function () some(cols), function () some(cols, 3L), function () '@g20.tsv', function () as.character(1:20)),
+    levels  = list(function () c('a', 'b'), function () some(c('a', 'b', 'c', 'd', 'k', '1', '2'), 2L), function () some(c('a', 'b', '2'))),
+    model   = , formula = list(function () some(c(
+      '~ grp', '~ grp + x', '~ grp * x', '~ x + (1 | subj)', '~ x + (x | subj)', '~ nope', 'grp', '~ `Body Site`', '~ Body Site', '~ Condition(g3) + x', '~ ns(x, 2)', '~ log(x+1)',
+      '~ .', '~ miss + x', 'y ~ x', '~', '~ one', '~ s(x)', '~ x + (1|one)' ))),
+    column_sets = list(function () c('a=x', 'b=grp'), function () 'a=x', function () c('a=~ x + day', 'b=grp', 'a=one'), function () c('a=nope', 'b=x'), function () 'x'),
+    features    = list(function () some(c('F1', 'F2', 'nope'), 2L), function () some(c('1', '2', '99', '0'))),
+    string      = list(function () some(c('grp', 'g3', 'x', 'a'))),
+    list        = list(function () c('x=0.5', 'day=1', 'day=3'), function () c('0.5', '1')) )
+  all <- c(odd, rep(own, 3L))
+  all[[sample(length(all), 1L)]]()
+}
+
+for (fn in intersect(all, names(probes))) {
+  given <- cli_words(cli_flags(sub(paste0(dir, '/'), '', cli_command(fn, probes[[fn]], fx, dir), fixed = TRUE)[-1L]))
+  given$cpus <- NULL
+  if ('data' %in% names(cli_specs(fn))) given$data <- 'm20.tsv'
+  sel <- cli_selector(fn)
+  for (k in 1:13) {
+    w <- given
+    if (!is.null(sel)) w[[sel]] <- some(vapply(cli_specs(fn)[[sel]]$choices, `[[`, '', 'id'))
+    specs <- Filter(function (s) cli_file_form(s) != 'path' && s$name != 'cpus' && (s$type != 'list' || s$name == 'at'), cli_specs(fn, if (!is.null(sel)) w[[sel]]))
+    for (s in specs[sample(length(specs), min(length(specs), sample(4L, 1L)))]) w[s$name] <- list(random_words(s))
+    none <- if (stats::runif(1) < 0.15 && length(specs)) some(names(specs))
+    if (length(none)) w[[none]] <- NULL
+    if (stats::runif(1) < 0.05) w[[sample(length(w), 1L)]] <- NULL
+    words <- c(fn, unlist(lapply(names(w), function (nm) c(paste0('--', nm), w[[nm]]))), if (length(none)) c('--null', none))
+    expect_both(dir, if (k <= 10L) c('check', words) else c(words, '--messages', 'json'))
+  }
+}
+
+
+#------------------------------------------------------------------------------
+# The other kinds of files, damaged: metadata, distances, results, trees that a
+# function gives back.
+#------------------------------------------------------------------------------
+commands <- list(
+  m20.tsv     = c('permanova', '--dm', 'bray20.moxi', '--groups', 'grp', '--permutations', '9', '--data', 'bad.dat'),
+  tax20.tsv   = c('lefse', '--counts', 'n20.tsv', '--data', 'm20.tsv', '--groups', 'grp', '--n_bootstraps', '2', '--taxonomy', 'bad.dat'),
+  perms20.tsv = c('mantel', '--dm', 'bray20.moxi', '--y', 'x', '--data', 'm20.tsv', '--permutations', '@bad.dat'),
+  xy20.tsv    = c('mantel_correlogram', '--dm', 'bray20.moxi', '--permutations', '9', '--y', '@bad.dat'),
+  bray20.moxi = c('pcoa', '--dm', 'bad.dat', '--out', '-'),
+  pcoa20.moxi = c('envfit', '--data', 'm20.tsv', '--formula', '~ x', '--permutations', '9', '--ord', 'bad.dat'),
+  kw20.moxi   = c('pairwise_letters', '--x', 'bad.dat'),
+  net20.moxi  = c('assoc_network_vulnerability', '--x', 'bad.dat') )
+for (i in 1:800) {
+  nm <- names(commands)[[1L + i %% length(commands)]]
+  b  <- files[[nm]]
+  if (!is.raw(b)) b <- charToRaw(paste0(paste(b, collapse = '\n'), '\n'))
+  for (k in seq_len(sample(2L, 1L))) {
+    at <- sample(if (endsWith(nm, '.moxi')) 9:length(b) else seq_along(b), 1L)
+    b  <- switch(sample(3L, 1L), replace(b, at, if (endsWith(nm, '.moxi')) as.raw(sample(0:255, 1L)) else as.raw(sample(c(9L, 10L, 33:126), 1L))), b[-at], utils::head(b, at))
+  }
+  cli_put_file(dir, 'bad.dat', b)
+  expect_both(dir, c(commands[[nm]], '--messages', 'json'))
+}
+
+
+#------------------------------------------------------------------------------
+# Figures: the marks of both programs' SVG.
+#------------------------------------------------------------------------------
+if (cli_cairo()) {
+  pc <- c('pcoa', '--dm', 'bray20.moxi', '--data', 'm20.tsv')
+  figures <- c(
+    lapply(c('grp', 'g3', 'x', 'day', 'tf', 'miss', 'Body Site'), function (g) c(pc, '--plot.groups', g)),
+    lapply(c('confidence', 'prediction', 'data', 'sd', 'se', 'ehull'), function (e) c(pc, '--plot.groups', 'grp', '--plot.ellipses', e)),
+    lapply(list(c('--plot.hulls'), c('--plot.spiders'), c('--plot.legend', 'false'), c('--plot.pch', '1', '17'), c('--plot.cex', '1.5'), c('--plot.axes', '2', '3'), c('--plot.main', 'A < B & "C"', '--plot.sub', 'sub', '--plot.caption', 'cap'),
+                c('--plot.xlab', 'x', '--plot.ylab', 'y'), c('--plot.width', '4', '--plot.height', '9')), function (w) c(pc, '--plot.groups', 'g3', w)),
+    list(c(pc, '--split', 'g3'), c(pc, '--split', 'grp', '--plot.groups', 'tf', '--plot.shared_axes', 'both'), c(pc, '--split', 'grp', '--plot.panels', 'b'),
+         c('pca', '--counts', 'n20.tsv', '--norm', 'clr'), c('pca', '--counts', 'n20.tsv', '--norm', 'clr', '--plot.loadings', '4', '--plot.scaling', 'covariance'), c('cca', '--counts', 'n20.tsv', '--data', 'm20.tsv', '--formula', '~ grp + x', '--plot.biplot'),
+         c('procrustes_test', '--ord', 'bray20.moxi', '--target', 'pcoa20.moxi', '--permutations', '9'), c('coinertia', '--x', 'n20.tsv', '--y', 'x', 'day', '--data', 'm20.tsv', '--plot.groups', 'grp')) )
+  for (words in figures) {
+    d <- svg_differ(dir, words)
+    expect_true(d == '' && attr(d, 'far') < 0.02, info = paste(c(words, d, attr(d, 'far')), collapse = ' '))
+  }
 }
 unlink(dir, recursive = TRUE)

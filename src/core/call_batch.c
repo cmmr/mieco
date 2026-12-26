@@ -765,7 +765,14 @@ static mi_node *run_batch_correct (const mi_node *args) {
   if (counts) mi_node_set(NULL, own, n++, "counts", (mi_node *) counts);
   mi_node_set(NULL, own, n++, "batch", (mi_node *) mi_frame_value(&f, "batch"));
   if (!plain) mi_node_set(NULL, own, n++, "formula", (mi_node *) formula);
-  mi_node_set(NULL, own, n++, "data", (mi_node *) mi_frame_value(&f, "data"));
+  // (The method is given the metadata, though nobody gave this function any: `.found`.)
+  const mi_node *data = mi_frame_value(&f, "data");
+  if (data && mi_node_attr(data, ".found")) {
+    mi_node *given = mi_node_wrap(NULL, data->type, data->v.any, data->n);
+    for (int k = 0; k < data->n_attr; k++) if (strcmp(data->attr_name[k], ".found") != 0) mi_node_set_attr(NULL, given, data->attr_name[k], data->attr[k]);
+    data = given;
+  }
+  mi_node_set(NULL, own, n++, "data", (mi_node *) data);
   for (size_t k = 0; k < dots; k++) mi_node_set(NULL, own, n++, mi_node_attr(f.dots, "names")->v.s[k], f.dots->v.list[k]);
   mi_node_attr(own, "names")->n = own->n = n;
   return mi_call(id, own, NULL);

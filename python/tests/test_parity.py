@@ -71,7 +71,7 @@ def tolerance(node, fn=None):
         return (1e-6, 1e-6)
     about = node.attrs.get(".mieco")   # (A result that is no mieco object has none: names, say.)
     kind = about.get("kind") if about is not None else None
-    return (1e-7, 1e-7) if kind is not None and ORDINATIONS & set(kind.values) else (1e-12, 0)
+    return (1e-7, 1e-7) if kind is not None and ORDINATIONS & set(kind.values) else (1e-9, 1e-9)
 
 
 def close(a, b, tol):

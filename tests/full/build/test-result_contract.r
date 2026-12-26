@@ -194,8 +194,8 @@ local({
 
   # The schema lists the parts.
   expect_identical(mieco_schema('random_forest')$returns$parts,
-                   c('importance', 'predictions', 'performance', 'confusion', 'roc', 'pr'))
-  expect_identical(mieco_schema('volatility')$returns$parts, c('means', 'trajectories', 'global'))
+                   c('importance', 'predictions', 'performance', 'confusion', 'roc', 'pr', 'levels'))
+  expect_identical(mieco_schema('volatility')$returns$parts, c('means', 'trajectories', 'global', 'levels'))
   expect_null(mieco_schema('bray')$returns$parts)
 })
 

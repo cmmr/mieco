@@ -26,10 +26,13 @@ static mi_node *run_echo (const mi_node *args) {
 static mi_node *run_fail (const mi_node *args) {
   const mi_node *how = mi_node_get(args, "how");
   const char    *h   = how && how->type == MI_T_STRING && how->n == 1 && how->v.s[0] ? how->v.s[0] : "";
+  // (`text`: a message of the caller's, beyond ASCII say.)
+  const mi_node *text = mi_node_get(args, "text");
+  const char    *t    = text && text->type == MI_T_STRING && text->n == 1 ? text->v.s[0] : NULL;
   if (strcmp(h, "input") == 0)
-    mi_input_error("how", "S1", "`how` asked for an input error.");
+    mi_input_error("how", "S1", "%s", t ? t : "`how` asked for an input error.");
   if (strcmp(h, "warning") == 0) {
-    mi_warning("`how` asked for a warning.");
+    mi_warning("%s", t ? t : "`how` asked for a warning.");
     return mi_node_logical(mi_result_pool(), 1);
   }
   if (strcmp(h, "class_warning") == 0) {
@@ -44,7 +47,7 @@ static mi_node *run_fail (const mi_node *args) {
   }
   if (strcmp(h, "not_native") == 0)
     mi_not_native("how", "`how` asked for what the core lacks.");
-  mi_error("`how` asked for an error.");
+  mi_error("%s", t ? t : "`how` asked for an error.");
 }
 
 // The arguments of the function `name`, as its table has them: their

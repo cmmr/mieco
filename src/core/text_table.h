@@ -1,11 +1,11 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// Tables of tab-separated text, and trees, as nodes, and results as tables:
-// the rules are plans/cli.md's ("Tables of text"). Ported from
-// cli_table_read(), cli_matrix(), cli_frame(), cli_values(), cli_dist(),
-// cli_table_text() and what they use (R/cli_files.r, R/as_data_frame.r). The same files give the same
-// values and the same errors as they do there.
+// Tables of tab-separated text, and trees, as nodes: the rules are
+// plans/cli.md's ("Tables of text"). Ported from cli_table_read(),
+// cli_matrix(), cli_frame(), cli_values(), cli_dist() and what they use
+// (R/cli_files.r). The same files give the same values and the same errors as
+// they do there. (Results as tables: result_table.h.)
 
 #ifndef MIECO_TEXT_TABLE_H
 #define MIECO_TEXT_TABLE_H
@@ -62,6 +62,12 @@ mi_node *mi_table_text_values(const mi_text_table_t *t, const char *part, const 
 // column `part` (NULL: the only one).
 mi_node *mi_table_text_dist(const mi_text_table_t *t, const char *part, const mi_source_t *src);
 
+// Whether a table is one of distances: a row per pair, or the same names in rows
+// and columns and a diagonal of 0; and whether it has a cell that is neither a
+// number nor missing.
+int mi_table_text_is_dist(const mi_text_table_t *t);
+int mi_table_text_has_text(const mi_text_table_t *t);
+
 // Whether `s` is a number as the tables have them (rule 5), and that number.
 int    mi_is_number_text(const char *s);
 double mi_number_of_text(const char *s);
@@ -69,16 +75,5 @@ double mi_number_of_text(const char *s);
 // The first tree of Newick text as a node of class "phylo", as read_tree()
 // makes it. `src`: the file that it is of, for the errors, or NULL.
 mi_node *mi_tree_text_read(const char *text, size_t n, int underscores, const mi_source_t *src);
-
-// The table `part` of a result that has several (as.data.frame(part = )): the
-// result itself for its own one, NULL, and "matrix". An input error for a part
-// that it hasn't.
-const mi_node *mi_result_part(const mi_node *x, const char *part);
-
-// A result, or a part of one, as tab-separated text, the table that
-// as.data.frame() makes of it; with the part "matrix", distances as a square
-// table. Returns 0, with nothing written, for a kind of result that this has no
-// table for.
-int mi_out_result_table(const mi_out_t *out, const mi_node *x, const char *part);
 
 #endif

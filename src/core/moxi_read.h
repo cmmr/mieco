@@ -56,6 +56,12 @@ moxi_file *mi_moxi_biom(const char *text, size_t n, const mi_source_t *src);
 // that is no table with samples on one side alone.
 void mi_moxi_parts(moxi_file *f, const char *matrix, int want, const mi_source_t *src, mi_moxi_t *out);
 
+// The matrix `matrix` of a file as distances (a `dist`, with its `method` where the file
+// says one), or NULL when it is one of samples by features, not over the entries of
+// one axis. An input error of `src` when the file has none of that name, or
+// when it is square but holds no distances.
+mi_node *mi_moxi_distances(moxi_file *f, const char *matrix, const mi_source_t *src);
+
 // The values of an array of a file, whatever holds it, as a node of the type `type`:
 // numbers with their bits as they are, the codes of an enum as those of a factor,
 // references as the names that they stand for. NULL when it is of another kind.

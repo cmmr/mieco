@@ -1,7 +1,8 @@
 # The command-line program in C
 
-**Status:** second stage built (2026-12-25): every native function runs, those
-of sample metadata too. Part of
+**Status:** third stage built (2026-12-26): every native function that has a
+command runs (280 at this writing), whatever its arguments and its result, and
+the figures that the core draws. Part of
 [core_library.md](core_library.md). [cli.md](cli.md) is the contract, of
 this program and of the one on R; [core_call.md](core_call.md) says how a
 function runs natively.
@@ -16,11 +17,11 @@ them all. Both follow one contract and one set of tests.
 
 | What | Where |
 |:--|:--|
-| The program | `src/cli/`: `main.c` (a command, its errors and status), `args.c` (words to a job, call records), `run.c` (inputs, the call, outputs), `schema.c` (checks of arguments), `help.c`, `files.c`, `md5.c` |
+| The program | `src/cli/`: `main.c` (a command, its errors and status), `args.c` (words to a job, call records), `run.c` (inputs, the call, outputs), `schema.c` (types of arguments and their checks), `rules.c` (rules between arguments), `plot.c` (figures), `help.c`, `files.c`, `md5.c` |
 | What it knows of the functions: flags, types, limits, choices, defaults, help | `src/cli/schema_data.c`, written by `data-raw/cli_schema.r` from `mieco_schema()` |
 | What `mieco schema` prints | `src/cli/schema_json.c`, by the same script: the entries as JSON, gzipped |
-| Readers and writers that every binding can use | `src/core/`: `text_table.c` (tables of counts, metadata, values, distances; trees; results as tables), `moxi_read.c`, `gzip.c`, `json.c`, `moxi_result.c` (result files), `moxi_write.c`, `text_out.c` (numbers, JSON strings, UTF-8) |
-| ... by name, for the bindings: `.read_table` (`as` "matrix", "counts", "data", "values", "dist"), `.read_tree`, `.read_moxi`, `.read_json`, `.read_result`, `.write_result`, `.write_table` | `src/core/call_text.c` |
+| Readers and writers that every binding can use | `src/core/`: `text_table.c` (tables of counts, metadata, values, distances; trees), `result_table.c` (every kind of result as tables, trees as Newick), `moxi_read.c`, `gzip.c`, `json.c`, `moxi_result.c` (result files), `moxi_write.c`, `text_out.c` (numbers, JSON strings, UTF-8) |
+| ... by name, for the bindings: `.read_table` (`as` "matrix", "counts", "data", "values", "dist"), `.read_tree`, `.read_moxi`, `.read_json`, `.read_result`, `.write_result`, `.write_table`, `.write_tree`, `.result_parts`, `.read_distances` | `src/core/call_text.c` |
 | Tests without R | `src/cli/tests/run_cases.py` and `cases.json` (written by `data-raw/cli_cases.r` from the program on R), run by CTest |
 | Tests beside R's program | `tests/full/cli_c.r`, `test-cli_c.r` of both tiers, with `MIECO_CLI` naming the program |
 | Tests of the readers against R's | `tests/full/core_text.r`, `test-core_text.r` of both tiers |
@@ -49,13 +50,15 @@ package's build does.
 
 | | Size (stripped) | Needs at run time |
 |:--|:--|:--|
-| Linux x86-64 | 1.65 MB (1.57) | `libc`, `libm` |
-| Linux x86-64, `-DMIECO_CLI_STATIC=ON` | 2.7 MB (2.6) | nothing |
-| Windows (MinGW-w64; always static) | 2.1 MB (1.6) | `KERNEL32.dll`, `msvcrt.dll` (UCRT's with a UCRT toolchain) |
+| Linux x86-64 | 7.0 MB (6.7) | `libc`, `libm` |
+| Linux x86-64, `-DMIECO_CLI_STATIC=ON` | 8.0 MB (7.6) | nothing |
+| Linux aarch64, static | 6.8 MB (6.4) | nothing |
+| Windows (MinGW-w64; always static) | 7.3 MB (6.6) | `KERNEL32.dll`, `msvcrt.dll` (UCRT's with a UCRT toolchain) |
 | macOS | not built here | `libSystem` |
 
-Before this stage it was 1.26 MB on Linux: moxi's reader with Zstandard's
-decoder, the schema (22 kB, gzipped) and the new code are the rest.
+At the second stage it was 1.65 MB on Linux. What was added is the core's: the
+kernels of 180 more functions, and moxi's writer with Zstandard's compressor
+(0.85 MB). The program itself is 0.8 MB, 0.55 of them the generated tables.
 
 **Static on Linux is to be asked for,** since not every machine has a static
 glibc, and the sanitizers refuse one. It is for releases, whose file for Linux
@@ -68,27 +71,27 @@ The parts of [cli.md](cli.md), and where they stand:
 
 | Part of the contract | |
 |:--|:--|
-| `mieco <function>`, `run`, `check`, `schema`, `--help`, `help <function>`, `--version` | yes, for the 96 native functions |
+| `mieco <function>`, `run`, `check`, `schema`, `--help`, `help <function>`, `--version`, `convert` | yes, for the 280 native functions (all but `read_tree()`, which has no command) |
 | Words, values, `NULL`, `file::part`, `@file`, unknown flags and the nearest one | yes |
+| Lists, sets of columns (`name=~formula`), several tables, a wrapper's method and its arguments | yes |
 | `--out`, `--part`, `--result`, `--call`, `--cpus`, `--null`, `--messages`, `--samples`, `--tree.underscores` | yes |
 | `--data` with `--data.categorical`, `.numeric`, `.levels`, `.missing`; values per sample (`@file::column`) | yes |
 | Exit status, messages as text and as JSON, with class, `arg`, `samples`, `columns` | yes |
-| Tables of counts (BIOM's text too), metadata, alpha diversity, distances, trees, moxi files, result files; gzipped input and output | yes |
+| Tables of counts (BIOM's text and JSON too), metadata, alpha diversity, distances, taxonomy, trees, moxi files, results of other functions; gzipped input and output | yes |
+| Every kind of result as tables, with its parts and `levels` of a split; a tree as Newick | yes |
 | Call records, and a file that is gone made again from its record | yes |
 | Complete or absent: a file is renamed when done, a link stays a link | yes |
+| `--plot x.svg`, with `--plot.*` | of the kinds of result that the core draws (`CLI_FIGURES`): ordinations, `coinertia`, `procrustes_test`; other plots, PDF and PNG are status 3 |
 | `methods` in a result file | left out (below) |
-| `--plot` | no: status 3; `--plot.*` without it is the contract's status 2 |
-| BIOM as JSON and as text; `mieco convert` | yes, through moxi's code ([core_moxi.md](core_moxi.md)); HDF5 is refused |
-| Several tables (`diablo()`), wrappers (`da_test()`), ordinations | no native function takes them |
-| Newick as output | no native function returns a tree |
-| The other 291 functions | status 3 |
+| HDF5 | refused, as by the contract |
+| The other functions: 86 that are not native (47 of them `plot_*`, 14 `list_*`; the rest under "What is left") | status 3 |
 
 **What it says for what it lacks:** status 3, with the class
 `mieco_cli_unsupported` that the contract's program has for "can't be done
 here", and a message that names the program on R:
 
 ```
-mieco: error: This program, which needs no R, can't run permanova() yet: use mieco's R package, whose program runs it (`system.file("exec", "mieco", package = "mieco")`).
+mieco: error: This program, which needs no R, can't run alpha_gam() yet: use mieco's R package, whose program runs it (`system.file("exec", "mieco", package = "mieco")`).
 ```
 
 
@@ -101,17 +104,24 @@ compare.
    "with the R package mieco (version ...) in R 4.3.3", which is not so here,
    and its sentences are R's. (A result file written in Python has none
    either; every reader takes it as optional.)
-2. **The help's last part** has no flags for figures, and `mieco --help` lists
+2. **The help's last part** names one format of figures, and `mieco --help` lists
    the functions that this program runs. The part that is the function's own is
    the same.
-3. **`mieco schema`** without a name gives the 96 functions, and a function that
-   this program doesn't run is status 3.
+3. **`mieco schema`** without a name gives the functions that this program runs,
+   and one that it doesn't is status 3.
 4. **The bytes of a `.gz` file**: what is inside is the same.
 5. **A list as a column of groups** (a moxi file can hold one) is an input
    error; R's function ends with an error of `order()`'s
    ([core_call.md](core_call.md)).
 6. **A moxi file with a block that decodes to more than 1 GiB** (R: 16 GiB), and
    any table of more than 2^31 - 1 cells, are refused.
+7. **`valencia()`** needs `--centroids`: VALENCIA's own are data of the R package.
+   Status 3, with those words.
+8. **Figures**: SVG alone, and the plots that the core draws; anything else is
+   status 3, before anything is computed. The two SVG files hold the same marks but not the
+   same bytes: R's device writes letters as outlines. Text is measured by the
+   core's tables, not the device's fonts, so margins differ by up to a point or
+   so ([core_plots.md](core_plots.md)).
 
 
 ## Provenance
@@ -122,36 +132,62 @@ already, for `read_moxi()`) are now the core's, in `src/core/moxi/`.
 
 | File | From |
 |:--|:--|
+| `result_table.c` | `R/as_data_frame.r` and the `as_data_frame_mieco_*()` beside each function, `R/split.r`, `R/cli_files.r` |
 | `text_table.c`, `text_out.c`, `json.c`, `call_text.c` | `R/cli_files.r`, `R/cli_json.r`, `R/as_data_frame.r`, `R/read_tree.r`; well-formed UTF-8 by the table of the Unicode Standard |
 | `moxi_read.c` | `R/moxi_object.r`, `R/read_moxi.r`; the arrays' types as `src/moxi/moxi_r_read.c` (moxi, MIT) has them |
 | `moxi_result.c` | new; what is an ordination, a table or an axis of it by `R/as_data_frame.r` and moxi's specification |
 | `schema_json.c` | generated |
-| `args.c`, `run.c`, `main.c`, `help.c`, `schema.c` | `R/cli*.r`, `R/mieco_schema.r`, `R/mieco_resolve.r`, `R/norms.r`, `R/utils.r` |
+| `args.c`, `run.c`, `main.c`, `help.c`, `schema.c`, `rules.c`, `plot.c` | `R/cli*.r`, `R/mieco_schema.r`, `R/mieco_resolve.r`, `R/norms.r`, `R/utils.r` |
 | `md5.c` | the text of RFC 1321, sections 3.1 to 3.5, not its appendix's program, whose licence is RSA's |
 | `gzip.c` | the text of RFC 1951 and RFC 1952; no zlib code |
 
 
 ## How it is held to the contract
 
-- **`test-cli_c.r`, build tier**: each of the 406 commands of `cli_cases()`
-  through both programs, on the same files: status, standard output, every line
-  of the standard error, every byte of every file. Without `MIECO_CLI` only the
-  generated files are checked: they must not be stale.
-- **Validation tier** (7,687): random tables and trees of 2, 9 and 60 samples,
-  every function with every norm and clustering; 1,500 random calls of the tests
-  of alpha diversity; and 1,200 damaged files (tables, trees, moxi, gzip).
+- **`cli_shared()`** (`tests/full/cli_c.r`) is one list of 985 commands and their 143
+  files: the 465 that were written by hand, the 333 calls of the functions' probes
+  (`schema_probes.r`), and 187 on small studies for each kind of input, output
+  and fault. R's program runs them once (20 s), in one process.
+- **`test-cli_c.r`, build tier**: each of them through both programs, on the
+  same files: status, standard output, every line of the standard error, every
+  byte of every file. Without `MIECO_CLI` only the generated files are checked:
+  they must not be stale. `cases.json` holds the same commands, so the
+  check that it is not stale and the comparison take one run of R's program.
+- **Validation tier** (12,159): random tables and trees of 2, 9 and 60 samples,
+  every metric with every norm and clustering; 1,500 random calls of the tests
+  of alpha diversity; for every function, 10 random sets of arguments checked
+  (`mieco check`: all of the problems, in order) and 3 run; 1,200 damaged
+  tables, trees, moxi and gzip files, and 800 damaged metadata, taxonomy,
+  distances, results; 30 figures.
+- **What this adds to the build tier**: 40 s, on a machine as busy as this one was.
+- **Figures**: the circles, their colours and the number of letters of both SVG
+  files are the same, and the samples' places in the plot region differ by less
+  than 0.02 points (measured: 0.006, the rounding of the files' digits).
 - **`run_cases.py`**, by CTest on every platform of `core.yaml`: the same
   commands against what R's program gave, then what only this program says,
-  gzip of other writers, and 43 bad files in seven places each. Off x86-64
-  Linux, numbers may differ by 1e-12.
+  gzip of other writers, and 43 bad files in seven places each: 6,852 checks,
+  7 s. Off x86-64 Linux, numbers may differ by 1e-12, and by 1e-8 for the
+  520 commands of functions that may fit models. Measured: none beyond 1e-12 on
+  aarch64 (QEMU); 8 commands of `edger*()`, `deseq2*()` and `corncob()` on Windows' own
+  `exp()` and `log()` (msvcrt, under Wine), by up to 1.4e-10.
 - **`test-core_text.r`**: the readers against R's, 487 and 25,539 comparisons.
+  `test-probes.r`: every probe's tables and parts by `.write_table`, against
+  `as.data.frame()`.
 - **CI:** `core.yaml`'s jobs run CTest and list the program's libraries; the
   job `program` builds a static one and runs `test-cli_c.r` beside R.
 
-**When a function becomes native:** run `data-raw/cli_schema.r` and
-`data-raw/cli_cases.r` with the package installed (the tests say so). A
-function whose arguments or result are of a kind that the program has not seen
-stops the first script, with what is missing.
+**When a function becomes native,** run one command, with the package
+installed from the same sources (the tests say so):
+
+```
+Rscript data-raw/cli_schema.r
+```
+
+It writes `schema_data.c`, `schema_json.c` and `cases.json`; the program runs the
+function, and its probe is one more shared case. Nothing in `src/cli/` names a
+function of mieco's. A function whose arguments or result are of a kind that the
+program has not seen stops the script, with what is missing; `CLI_C_LATER`
+there is for such a one, and is empty.
 
 
 ## Second stage, as built
@@ -199,15 +235,58 @@ tables"). One exception, by the contract's rule 5: where an argument takes
 counts or a table of variables (`--y @file`), text makes a table metadata.
 
 
+## Third stage, as built
+
+**`CLI_C_LATER` is empty.** Each thing that a group of functions lacked was
+built once, and is chosen by the schema:
+
+| What was lacking | Now |
+|:--|:--|
+| arguments of several forms, lists, sets of columns, formulas with a left side, levels, `auto` | `args.c`, `schema.c`: each form of the schema in turn, as `schema_value()` |
+| rules between arguments, designs of a formula, what a split needs | `rules.c`: conditions as data, as `schema_resolve()`; a condition that the program can't state stops the generator |
+| selectors, and a method's arguments through `...` | `CLI_METHODS`: a wrapper's method brings its own list of arguments |
+| a second table, lists of tables, a result as an input (`--ord`, `--x`), distances from any result that holds them, taxonomy, values per sample or per feature | `run.c`: by the class that the schema gives the argument |
+| a study in a moxi or BIOM file, whose tree, metadata and taxonomy the function finds itself | the file goes to the core as a dataset ([core_moxi.md](core_moxi.md)), as in R |
+| results of every kind as tables, parts, a tree as a result | `src/core/result_table.c`, a table of kinds, for every binding |
+
+**Functions with code of their own: none.** What is by kind and not by function:
+`check_trees()` (a study without a tree where one is needed) and `cli_draws()` (a
+result's kind and the plot that the core has for it).
+
+**Faults of the command line, fixed in both programs**, each with shared cases:
+
+| Was | Now |
+|:--|:--|
+| `--contrast` checked against the formula's first variable | a level of any variable of the formula, or, with `--term`, of that term's (`contrast_variables()`) |
+| `deseq2 --norm iterate` refused | a choice of `deseq2()` and `deseq2_lrt()` in the schema |
+| `lefse --taxonomy <file>` refused | one word for an argument that takes an object of R's is its file |
+| `--sensitivity` took no pseudocounts | `true`, `false` or numbers above 0 |
+| `--part levels` of a split refused; so was the only table of a split by its name | both in the schema's `returns$parts` |
+| `--dm permanova.moxi::bray` refused | the distances in the file by their name |
+| the core's text not marked as UTF-8 in another locale (`"\xc3\xa9"`) | marked in every error, warning and message; and mieco's own errors keep the marks of what they quote (`stop_input()`) |
+
+Found on the way, and fixed in both: `ord_biplot`'s and `vif`'s tables had no
+names of their rows; a result that holds no numbers, given as counts, was status 1
+("Input must be numeric") and is 2; `batch_correct()` run natively left its
+metadata out of the history. In R's `check`, a wrapper's unknown method has its
+other arguments left unchecked, as in the function.
+
+
 ## What is left, in order
 
-1. **Result tables of other kinds** (ordinations, tests of distances), a kind at
-   a time in `mi_out_result_table()`, with the functions that make them.
-2. **`methods`**, when `methods_text()` is in the core, with words for a
+1. **More figures**, as the core lays them out: a row of `CLI_FIGURES` for each
+   kind and plot (the generator's list of the same name).
+2. **`plot_*` as commands on a result file** (`mieco plot_scatter --x ord.moxi
+   --plot fig.svg`), which the program on R has. The figure's schema is in the
+   program already, for `--plot.*`.
+3. **`methods`**, when `methods_text()` is in the core, with words for a
    program that is not R.
-3. Selectors, lists of tables, formulas: with the first native function that
-   has one.
-4. Figures, with the core's plots.
+4. The functions that are not native yet, one command each: `alpha_gam()`,
+   `ord_surface()`, `beta_partition()` and `beta_partition_multi()`, `dbmem()`, `moran_i()`,
+   `geo_dist()`, `ctf()`, `rpca()` and its kin, `balance()`, `log_ratio()`,
+   `coda_dendrogram()`, `variation_array()`, `zero_pattern()`, `composition_power()`,
+   `da_sensitivity()`, `feature_volatility()`, `subject_summary()`, `methods_text()`, the
+   tables `da_table()` and `alpha_table()`, `split_level()`, `log_ratio_features()`; and `list_*`.
 
 
 ## Decisions
@@ -227,9 +306,14 @@ Open, each with a recommendation. The code does what is recommended.
 2. **Python's own readers** (`python/mieco/_file.py`, and no `read_tree()`)
    could be the core's now, by name (`.read_table`, `.read_moxi`,
    `.read_tree`). *Yes, for trees and moxi files first*, which Python lacks.
-3. **`--part levels`** of a split: `as.data.frame()` has it, both programs refuse
-   it, as the schema's `returns$parts` doesn't list it. *Add it to the schema*
-   for functions with `split`, and both programs have it.
+3. **`plot_*` commands in this program** for the plots that the core has. *Yes,
+   next*: a figure can then be drawn again without the analysis.
+4. **A command that asks for a figure that this program lacks, along with
+   tables:** status 3 and nothing is written, as now, or the tables and a warning?
+   *As now*: a workflow that declares the figure as an output would fail later
+   and less clearly.
+
+Closed by this stage: `--part levels` is in the schema.
 
 
 ## Progress
@@ -250,3 +334,12 @@ Open, each with a recommendation. The code does what is recommended.
   nothing), as an aarch64 program under QEMU and as a MinGW-w64 one (msvcrt)
   under Wine; not on macOS, nor Windows itself, nor in `core.yaml`,
   which needed no new step.
+- 2026-12-26: the third stage. The two programs differ in none of the 985 shared
+  commands, nor in the validation tier. Run here on Linux x86-64
+  (gcc; the address and undefined sanitizers, also on 16,000 commands of a damaged
+  file of any kind: nothing), as an aarch64 program under QEMU and as a MinGW-w64
+  one (msvcrt) under Wine; not on macOS, nor on Windows itself, nor in `core.yaml`.
+  The learning functions, `da_test()` and the embeddings became native while this was
+  under way: one run of `data-raw/cli_schema.r` had all 33 of them in the program. What
+  the comparison found in them: `diablo_tune()` returned names in memory that it had
+  released (mended), which R's binding did not show.
