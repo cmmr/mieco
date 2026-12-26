@@ -80,11 +80,11 @@ def run(fn, args):
     if turned and done[0] in (ERROR, INPUT_ERROR):
         # Its words may be of rows and columns: those of the caller's table.
         done = run_core(fn, convert(fn, args, specs, turn=False)[0])
-    return outcome(fn, done)
+    return Result(finish(fn, done), fn)
 
 
-def outcome(fn, done):
-    """What a call gave, or its error; and what it said, as warnings and to the logger."""
+def finish(fn, done):
+    """The node of a call's result, once what it said is passed on; or its error."""
     status, value, message, arg, sample, said, fields, kind = done
 
     for is_message, text, cls, samples, more in said:
@@ -106,13 +106,12 @@ def outcome(fn, done):
     if status != OK:
         raise Error(message)
 
-    out = Node("null") if value is None else unpack(value)
-    return Result(out, fn)
+    return Node("null") if value is None else unpack(value)
 
 
 def ask(fn, **args):
     """One of the core's own functions for bindings (their names begin with a dot), as a node."""
-    return outcome(fn, run_core(fn, {name: _convert.argument(name, value) for name, value in args.items() if value is not None})).node
+    return finish(fn, run_core(fn, {name: _convert.argument(name, value) for name, value in args.items() if value is not None}))
 
 
 def run_core(fn, nodes):

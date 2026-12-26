@@ -235,7 +235,7 @@ principal_response_curves <- function (
   k <- ord_k(n_axes)
 
   scaling <- ord_scaling_arg(scaling)
-  if (identical(scaling, 'contribution'))
+  if (is.null(scaling) || identical(scaling, 'contribution'))
     stop_input(
       "`scaling` must be vegan's scaling 1, 2 or 3 ('sites', 'species' or ",
       "'symmetric').", arg = 'scaling' )
@@ -349,10 +349,9 @@ principal_response_curves <- function (
                         stringsAsFactors = FALSE)[, 2:1]
   g      <- as.integer(cell)
   cnt    <- tabulate(g, nlevels(cell))
-  sums   <- rowsum(unclass(ord)[, seq_len(k), drop = FALSE], g, reorder = TRUE)
-  have   <- as.integer(rownames(sums))
+  sites  <- unclass(ord)[, seq_len(k), drop = FALSE]
   means  <- matrix(NA_real_, nlevels(cell), k, dimnames = list(levels(cell), NULL))
-  means[have, ] <- sums / cnt[have]
+  for (i in which(cnt > 0L)) means[i, ] <- core_col_means(sites[g == i, , drop = FALSE])
 
   key    <- function (t, w) paste(t, w, sep = '\r')
   cf     <- means[key(rows$treatment, rows$time), , drop = FALSE] -
@@ -462,14 +461,14 @@ prc_test <- function (
 
   # Conditions: time; constraints: each non-control cell.
   z <- if (nlevels(tim) > 1) treatment_columns(as.integer(tim), nlevels(tim)) else NULL
-  if (!is.null(z)) z <- z - rep(colMeans(z), each = n)
+  if (!is.null(z)) z <- z - rep(core_col_means(z), each = n)
 
   cells <- interaction(trt, tim, drop = TRUE, lex.order = TRUE, sep = '\r')
   lev   <- levels(cells)
   lev   <- lev[!startsWith(lev, paste0(control, '\r'))]
   x     <- vapply(lev, function (l) as.numeric(cells == l), numeric(n))
   x     <- matrix(x, n)
-  x     <- x - rep(colMeans(x), each = n)
+  x     <- x - rep(core_col_means(x), each = n)
 
   qz   <- condition_basis(z)
   rz   <- if (is.null(qz)) 0L else ncol(qz)

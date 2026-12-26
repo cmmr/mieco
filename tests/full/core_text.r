@@ -2,7 +2,7 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 # The core's readers and writers of files (src/core/text_table.h, json.h,
-# result_file.h), which the program in C uses, against those of R's program
+# moxi_result.h), which the program in C uses, against those of R's program
 # (R/cli_files.r, R/cli_json.r). For test-core_text.r of both tiers.
 
 core_text <- function (fn, ...) .Call(C_mieco_call, fn, list(...), cpu_limits())

@@ -180,3 +180,15 @@ def test_it_lives_as_long_as_it_is_used(table):
     for t in threads:
         t.join()
     assert len(results) == 80 and all(r == results[0] for r in results)
+
+
+def test_a_figure_with_the_metadata_of_a_study(tmp_path):
+    x = np.array([[4, 0, 2, 1], [1, 3, 5, 0], [0, 7, 1, 2], [6, 1, 0, 3], [2, 2, 2, 9]])
+    data = {"site": ["a", "b", "a", "b", "a"]}
+    ord = mieco.pcoa(mieco.bray(x))
+    figures = [ord.plot(groups="site", data=d) for d in (Dataset(x, data=data), data)]
+    for k, f in enumerate(figures):
+        f.save(tmp_path / f"{k}.svg")
+    assert (tmp_path / "0.svg").read_bytes() == (tmp_path / "1.svg").read_bytes()
+    with pytest.raises(mieco.InputError, match="no metadata"):
+        ord.plot(groups="site", data=Dataset(x))

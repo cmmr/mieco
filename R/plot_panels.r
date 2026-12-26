@@ -171,6 +171,13 @@ plot_split <- function (x, type, args, panels = NULL, max_panels = 12L, shared_a
 
   info   <- split_info(x)
   kind   <- mieco_kind(x)
+  # The core draws some (R/plot_core.r).
+  f      <- mieco_method('plot', x)
+  if (type == 'scatter' && core_draws(x, type, named <- plot_name_args(f, args))) {
+    own <- list(panels = panels, shared_axes = shared_axes)
+    if (!missing(max_panels)) own['max_panels'] <- list(max_panels)
+    return (core_plot(x, type, c(named, own)))
+  }
   # A row per level takes less room than a panel.
   if (missing(max_panels) && type %in% c('dotchart', 'partition')) max_panels <- SPLIT_MAX_ROWS
   shown  <- panel_choice(info, panels, max_panels)

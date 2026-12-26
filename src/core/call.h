@@ -51,12 +51,21 @@ extern const mi_fn_t FNS_LEFSE[];    // call_lefse.c
 extern const mi_fn_t FNS_DIST_TESTS[];  // call_dist_tests.c
 extern const mi_fn_t FNS_MANTEL[];      // call_mantel.c
 extern const mi_fn_t FNS_MIRKAT[];      // call_mirkat.c
+extern const mi_fn_t FNS_ASSOC[];       // call_assoc.c
+extern const mi_fn_t FNS_CROSS[];       // call_cross.c
+extern const mi_fn_t FNS_NETWORK[];     // call_network.c
+extern const mi_fn_t FNS_LONGITUDINAL[]; // call_longitudinal.c
+extern const mi_fn_t FNS_DECONTAM[]; // call_decontam.c
+extern const mi_fn_t FNS_BATCH[]; // call_batch.c
+extern const mi_fn_t FNS_PRC[]; // call_prc.c
+extern const mi_fn_t FNS_ENVFIT[]; // call_envfit.c
 extern const mi_fn_t FNS_PHYLO[];    // call_phylo.c
 extern const mi_fn_t FNS_TREES[];    // call_trees.c
 extern const mi_fn_t FNS_ECOLOGY[];  // call_ecology.c
 extern const mi_fn_t FNS_CORE[];     // call_core.c
 extern const mi_fn_t FNS_NEUTRAL[];  // call_neutral.c
 extern const mi_fn_t FNS_CURVES[];   // call_curves.c
+extern const mi_fn_t FNS_PLOT[];     // call_plot.c
 extern const mi_fn_t FNS_FRAME_TEST[];  // frame_test.c: the parts of the frame, for their tests
 
 // The arguments of function `fn`, or NULL.

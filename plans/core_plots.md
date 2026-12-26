@@ -1,0 +1,392 @@
+# Plots from the core: the display list
+
+**Status:** designed and built for the first family, the ordination scatter
+(2026-12-26). The design was written before any code; ["As built"](#as-built)
+says what came of it, and ["The recipe"](#the-recipe-the-other-families) how the
+other plots follow. Roadmap C of [core_library.md](core_library.md)
+("Plots", "What lies ahead"). Read [core_call.md](core_call.md) for nodes and
+[facets.md](facets.md) for the panels of split results.
+
+The core lays a figure out and gives a **display list**: a node that says
+what to draw, where, in what style. A binding replays it with its own
+graphics (R: base `graphics`; Python: matplotlib), and the core writes it as
+SVG itself. The layout is made once, in C, so the three draw one figure.
+
+
+## Survey (2026-12-26)
+
+11,563 lines in `R/plot*.r`, and drawing functions in 69 other files of
+`R/`. 43 `plot_*()` names (`PLOT_NAMES`) draw 105 kinds of result
+(`MIECO_PLOTS`); beside them `plot_composition()`, `plot_abundance()`,
+`plot_tree()`, `plot_ternary()`, `plot_euler()`, `plot_upset()`,
+`plot_coda_dendrogram()`.
+
+Three layers are shared, and are where most of the difficulty is:
+
+| Shared | Lines | What it does | Text is measured |
+|:--|--:|:--|:--|
+| `plot_layout.r` | 493 | margins sized to titles and labels (`plot_frame()`), wrapping, category labels level / on two lines / at 45 or 90 degrees, captions | 69 places |
+| `plot.r` | 400 | `plot_do()` (runs a base function inside that frame), labels that clear each other (`plot_place_labels()`), legends outside the plot, palettes | 26 |
+| `plot_panels.r` | 455 | a panel per level of a `split`: three measuring passes, shared axes, one legend | 3, and all of the above |
+| `plot_overlays.r` | 309 | ellipses, hulls, spiders | none |
+
+The families, by what they draw (P points, L lines, G polygons, R
+rectangles, S segments, A arrows, T text, X axes, I image, N legend;
+"split": how a split result is drawn):
+
+| Family | Where | Marks | High-level calls to take apart | Measures text | Split |
+|:--|:--|:--|:--|:--|:--|
+| **Ordination scatter** (29 methods, `procrustes_test`, `coinertia`, DIABLO's blocks) | `plot_ord.r`, `plot_overlays.r` | P G S A T X N | `plot.default` | labels, margins | panels, free axes |
+| Other scatters (volcano, MA, occurrence, neutral, alpha against a number, distance decay, dispersion, cohesion, `envfit`, `ord_surface`) | `plot_da.r`, `plot_tables.r`, `plot_alpha.r`, 9 more | P L G S T X N, contours | `plot.default`, `contour` | labels, margins | panels, shared axes |
+| Curves (rarefaction, accumulation, Hill, GAM, power, ROC, PR, cv, path, PRC, correlograms) | 14 files | L G S P X N | `plot.default`, `matplot` | margins | panels; ROC, PR one figure |
+| Bars (composition, tests, importance, LEfSe, sources, assembly) | `composition_barplot.r` (layout in C), `plot_tests.r`, 8 more | R S T X N | `barplot` | margins, group brackets | panels |
+| Boxes and strips | `plot_alpha.r`, `longitudinal.r`, `plot_log_ratio.r`, 5 more | R S P T X | `boxplot`, `bxp` | margins, brackets, letters | panels |
+| Dot charts, forests, ranks, signatures | `plot_rank.r`, `plot_tables.r`, `coda_lasso.r`, 7 more | P S T X | `dotchart` | rows, margins | one figure |
+| Histograms (null distributions) | `plot_tests.r`, `decontam.r` | R S T X | `hist` | margins | panels |
+| Heat maps, with dendrograms, tracks, keys | `abundance_heatmap.r`, `plot_dist.r`, `plot_heatmap.r`, `halla.r`, `cross_assoc.r`, 6 more | I R S T X | `image`, `plot.dendrogram` | row and column names, cell values | none |
+| Trees | `plot_tree.r` (layout in C) | S G L P T | none | tip labels, rings | none |
+| Diagrams: Venn and Euler (layout in C), UpSet, circos, networks, ternary (hexagons in C), dendrogram of balances | 7 files | G S P T R | none | labels | none |
+
+**Device state.** 313 calls of `par()` and `layout()`: margins (`mai`),
+the figure's size (`fin`, `din`, `pin`), type (`cex`, `csi`, `cin`), the
+user's settings (`las`, `mgp`, `cex.axis`, `font.main`, `col.lab`, ...), the
+coordinates (`usr`). 33 files measure text, 26 of them with `strwidth()`,
+`strheight()` or `grconvertX()` themselves. 14 plots divide the page
+themselves.
+
+**Colour.** `plot_palette()` (Okabe-Ito to 8 groups, `hcl.colors()`'s
+"Dark 3" beyond), 34 gradients by name (`palettes.r`; five of them
+`hcl.colors()`'s), `colorRampPalette()`, `adjustcolor()`.
+
+**What a user passes through** (`...`, to `plot.default()` and the like).
+In the guides, the articles and the tests: `main` 92, `col` 91, `type`,
+`axes`, `sub` 30, `pch` 18, `caption` 18, `xlab` 15, `cex` 10, `ylab` 9,
+`xaxt` 9, `las`, `ann`, `xlim`, `ylim`, `asp`, `lwd` 3 to 5 each, `family`,
+`yaxt` 2, `bg`, `cex.main` 1; `mgp`, `bty`, `fg` never.
+
+**What the guides rely on.** `par(mfrow)` before mieco's plots: 4
+documents. `plot(fit, add = TRUE)` of `envfit()` and `ord_surface()` over an
+ordination: 7 places, and the help. Base graphics added to a mieco plot
+(`abline()`, `points()`): none; the `abline()` calls of the articles are over
+plots of their own.
+
+**How plots are tested.** On a null device: that they run, return `x`, leave
+the random numbers alone; the texts by reading `recordPlot()`'s calls (71
+files, by the position of an argument of `C_text`); layouts by the numbers
+of the helpers. No fixture is a picture.
+
+
+## The node
+
+Plain lists, numbers and text (`mi_node`), so R has a list, Python a
+`Node`, and a result file can hold it without new code. **Sizes are inches;
+colours are `"#RRGGBB"` or `"#RRGGBBAA"`, and a missing string is no colour.**
+
+```
+figure            class "mieco_figure"
+  version         1
+  width, height   the size it was laid out for, in inches
+  pointsize       type of size 1, in points (12)
+  title           its title as plain text, for screen readers
+  background      a colour, or missing
+  panels          a list of panels, in the order to draw them
+  marks           marks of the page (a split figure's title, legend, ...)
+
+panel
+  name            the level it shows, or ""
+  cell            left, bottom, right, top: fractions of the page
+  margins         bottom, left, top, right, in inches, inside the cell
+  text_size       what sizes of type in it are multiplied by
+  x_limits, y_limits   the data's range, in data units
+  aspect          units of y as long as one of x, or missing: free
+  window          x0, x1, y0, y1: what the plot region spans, in data units
+                  (the limits with 4% more, widened for `aspect`)
+  marks           a list of marks, in the order to draw them
+
+mark
+  type            points, lines, polygon, rect, segments, text, axis, frame
+  role            what it is of the figure: "samples", "ellipse", "title", ...
+  units           "data": the panel's window; "inches": from the lower left
+                  corner of the panel's cell (or of the page)
+  clip            TRUE: nothing outside the plot region
+  ...             by type, below
+```
+
+| Type | Has |
+|:--|:--|
+| `points` | `x`, `y`; `shape` (0 to 25 as `pch` numbers them, or a character's code point), `size`, `color`, `fill`, `width` |
+| `lines` | `x`, `y` (a missing one ends a line and begins another), `color`, `width`, `dash` |
+| `polygon` | the same, closed; `fill` |
+| `rect` | `x`, `y`, `x1`, `y1`; `color`, `fill`, `width` |
+| `segments` | `x`, `y`, `x1`, `y1`; `color`, `width`, `dash`; `head` (an arrow's, in inches), `head_angle`, `ends` |
+| `text` | `x`, `y`, `label` (lines by `\n`), `size`, `font` (1 plain, 2 bold, 3 italic, 4 both), `color`; `h`, `v` (0 to 1: left to right, bottom to top; `v` missing: centred on the letters), `angle`; `halo` (a colour) with `halo_width` |
+| `axis` | `side` (1 to 4: below, left, above, right), `at`, `labels` (`""`: a tick alone), `perpendicular`, `size`, `font`, `color`, `line_color`, `tick`, `gap` (inches out to the labels) |
+| `frame` | the box round the plot region: `color`, `width` |
+
+- **Styles are values or vectors**: one for all, or one per item. `h`, `v`,
+  `angle` and `halo` are one per mark. Widths are multiples of 1/96 inch, as
+  `lwd` is. `dash` is `solid`, `dashed`, `dotted`, `dotdash`, `longdash` or
+  `twodash`.
+- **Legends and other guides are marks** (points, rectangles, segments and
+  text with the role `legend`), placed by the core. A binding needs no legend
+  of its own, and the three can't differ in theirs.
+- **Clipping** is by mark: data is clipped, text is not.
+- **Facets** are panels, each with its cell, margins and window; what they
+  share (title, caption, axis titles, legend) are marks of the page.
+- **`role`** is what a user restyles or a test counts by; SVG has it as a
+  class.
+- A type that a family needs later (`image`, for heat maps) is one more row
+  here, one function in each of the three replays.
+
+
+## The layout, and where text is measured
+
+A plot's arguments go to the core with the **device**: its size, the size of
+type, and the settings that R's `par()` has. The core works in inches and
+asks for the width of a string through one callback, which a binding sets as
+it does the hooks of `mieco_core.h`:
+
+```c
+typedef struct {
+  // The device's numbers, asked for once the arguments have been checked
+  // (R opens its figure then, so that a mistake leaves no empty page).
+  void (*open)(double *numbers);
+  // Widths in inches of n strings at `size` points, of face `font`.
+  void (*width)(const char *const *s, int n, double size, int font, double *out);
+} mi_plot_hooks_t;
+```
+
+Without one (the C program, Python without matplotlib, tests), widths come
+from **tables of one font, compiled in**: Arimo 1.31, regular and bold, the
+release of Chromium OS, which is Apache-2.0 (its name table says so; the
+later ones are OFL, whose terms for derived works would be an open question).
+Its widths are made to be those of Arial and Helvetica (Liberation Sans
+too), so a figure measured with them fits whichever of these a viewer has, and
+is the layout that R's own `pdf()` gives. Plain and bold are measured; italics
+are taken to be as wide.
+
+**Size.** A figure is laid out for one size, and says which. Margins and
+type stay as they are when a window is resized; what is in data units moves
+with the axes. That is what R's figures did before (`plot.window(asp = 1)` is
+run again on a resize, the margins are not), so nothing is lost. To lay it
+out again, plot again. *Rejected:* `recordGraphics()` around the call of the
+core, which would lay out again on every resize: labels would jump, `par()`
+is changed from inside the replay, and R's help warns package authors off it.
+
+**Ticks** are the core's: steps of 1, 2 or 5 times a power of 10 (Heckbert
+1990). Where one step gives way to the next is a choice; to keep R's figures
+as they were, it is R's, found from the outputs of `axTicks()` and `pretty()`
+by bisection (R 3.6, 4.3 and 4.5 agree; the source was not read). For a range
+of w and n intervals wanted, with c = w / n in units of its power of 10:
+
+| | step 1 below | step 2 below | step 5 below |
+|:--|--:|--:|--:|
+| an axis (ticks within the range) | 14/9 | 28/9 | 70/9 |
+| `pretty()` (ticks around it) | 1.4 | 2.8 | 7 |
+
+
+## What users keep and what they lose
+
+**Kept:** `par(mfrow)`, `layout()`, `par(cex)`, `las`, `mgp` and the rest set
+before a plot (margins always were the plot's own, whatever `par(mar)` said); every argument in the table of `...` above;
+drawing over a plot afterwards with base graphics, since the replay leaves the
+data's coordinates current; `add = TRUE` of `envfit()` and `ord_surface()`.
+Arguments that only R's devices know (`family`, `bty`, `tck`, `tcl`, `mgp`,
+`fg`) go to the base function that draws the mark, as before.
+
+**Lost**, when the old code goes: `type` other than `"p"` and `"n"`, and
+`log`, for an ordination (both are accidents of passing `...` to
+`plot.default()`); colours in `recordPlot()` are hexadecimal, not names.
+
+**New:** the display list itself. `role` and the styles are data, so a figure
+can be restyled or taken apart where before it was a picture.
+
+
+## Rejected
+
+- **A grammar, as Vega-Lite has** (data, encodings, scales; the renderer lays
+  out). Every binding would then need the renderer: labels that clear each
+  other, margins from text, category labels that turn. That is the code we
+  want once. It would also be a language to define and document.
+- **SVG as the interchange.** Each binding would need a parser and a
+  rasteriser, `par(mfrow)` and drawing over a plot would end, and a font
+  would be fixed. It stays an output.
+- **R's `grid`**, which the roadmap named. A base figure and a grid one don't
+  share a page: `par(mfrow)`, `layout()` and adding to a plot would stop
+  working for the families moved, while the others still are base.
+- **Everything in inches, no data units.** Simpler to replay, but the axes of
+  a binding (zooming in matplotlib, `abline()` in R) would mean nothing.
+- **Callbacks that draw** (the core calls `polygon()`, `text()`, ... as R's
+  device interface does). No node to store, test, or write as SVG.
+
+
+## As built
+
+2026-12-26. All of it is mieco's own R code, ported, but for the parts named
+under "Provenance".
+
+| File | Lines | What |
+|:--|--:|:--|
+| `figure.h` | 347 | everything below, declared, with what each function is in R |
+| `figure.c` | 370 | the builders (`fig_mark()`, `fig_panel()`, `fig_figure()`), the device and the user's graphical arguments, windows, ticks |
+| `figure_text.c` | 519 | widths, wrapping, category labels, labels that clear each other |
+| `figure_widths.c` | 121 | the font's widths (`data-raw/figure_widths.py` writes it) |
+| `figure_color.c` | 220 | palettes, gradients, colours by name |
+| `figure_frame.c` | 345 | margins, axes, titles, legends (`plot_frame()`, `plot_annotate()`) |
+| `figure_panels.c` | 311 | a panel per level (`plot_panels()`) |
+| `figure_svg.c` | 422 | the SVG writer |
+| `overlays.c` | 315 | ellipses, intervals, hulls, spiders |
+| `plot_ord.c` | 1,683 | the ordination scatter: groups, colours, texts, biplot scalings, arrows, centroids, strips, split results, `procrustes_test()`, `coinertia()` |
+| `call_plot.c` | 118 | `.plot`, `.svg`, `.overlay`, `.scale` |
+| `src/r_plot.c`, `R/plot_core.r` | 38, 235 | R's hooks and its replay |
+| `python/mieco/_plot.py` | 503 | `mieco.Figure`, and its replay on matplotlib |
+
+64 kB of `src/core/` compressed, 40 of them for every family. The entries' names
+begin with a dot, so that no binding shows them as functions: `.plot` takes `x`,
+`type`, `args` (the user's) and `device`; `.svg` takes a `figure`.
+
+**R** draws the scatter of an ordination, of `procrustes_test()` and of
+`coinertia()`, alone or split, from the list. `R/plot_overlays.r` calls the core
+for its regions (`plot_ternary()` uses them too), 170 lines less. The drawing
+code it had stays, behind `options(mieco.old_plots = TRUE)`, and draws two cases the core
+leaves to it: `type` other than `"p"` and `"n"`, and `log`. A figure takes from 1.2 ms (2.2
+before) to 6.6 ms for six panels (41).
+
+**Python:** `ord.plot(groups="site", data=meta)` is a `mieco.Figure`: shown by a
+notebook as the core's SVG, `.save("x.svg")` without matplotlib, `.draw()` as a
+matplotlib figure whose panels are Axes in the data's coordinates. Text is measured
+by the core's tables where matplotlib has a font of these widths, else by
+matplotlib, and the figure is laid out again.
+
+**The command-line program** needs two calls: `mieco_call(".plot", ...)`, then
+`mieco_call(".svg", ...)`, whose string is the file.
+
+### What differs from the figures before
+
+`test-core_plots.r` draws each figure twice into a PDF, by the old code and the
+new, and compares the marks one by one: the text and its size, face and colour, each
+path, its colours, width and dashes, and every coordinate. **In 1,453 figures no
+coordinate is more than 0.01 points off** (the PDF's last digit): 30 ordinations with
+seven kinds of ellipse, four scalings, 19 kinds of groups, 48 sets of arguments of
+`...`, 12 sizes of device, 8 settings of `par()`, 18 split results in some 25 ways, and
+mistakes (about 40, and six for each split result), whose messages are the same. What
+does differ:
+
+1. **A split figure after `par(ps = )`**: the old code measured with lines of
+   another height than it then drew, so margins move, by up to 13 points at `ps = 9`.
+2. **A split figure on a screen or a PNG** is measured on that device; the old
+   code measured on a PDF of the same size and drew on the device. With level
+   tick labels (`las = 1`), whose widths count, the plot regions begin up to 3 points
+   further left (a PNG of 96 dots to the inch, `svg()`); with the default, nothing moves.
+3. **A hull** is drawn from another vertex, and a point on the straight line
+   between two corners is no vertex. The outline is the same.
+4. **A group whose samples all have one value**, in a one-axis `ca()` or `cca()` (which
+   have weights), drew an interval of rounding errors; it now has none, and
+   the warning names it.
+5. **Not seen, but there:** an error of a colour or of `xlim` is `mieco_input_error`
+   and leaves no page; `recordPlot()` has `"#4D4D4D"` where it had `"grey30"`
+   (four tests of ours read that); each warning is given once.
+
+### Provenance
+
+- **The font's widths:** Arimo 1.31, Apache-2.0 by its own name table; a stanza in
+  `inst/COPYRIGHTS`, Google Inc. in `DESCRIPTION` already.
+- **Ticks, windows, the places of an axis's and a legend's parts, the shapes of
+  the 26 symbols, which tick labels are left out:** from R's help pages and from its
+  output (`par("usr")`, `axTicks()`, `pretty()`, what `legend()` returns, uncompressed
+  PDFs), by experiment. No source of R's was read for this.
+- **`hcl.colors()`'s colours:** the CIE's and the sRGB standard's formulas, and those
+  published by Zeileis et al. (2009, 2020), written down from what is generally known of
+  them: neither the papers nor any source was open. The palettes' parameters are what
+  `hcl_palettes()` of colorspace (BSD-3) prints. The same colours for every number of steps
+  tried (2 to 256).
+- **The convex hull:** Andrew's monotone chain (1979), written the same way, in place of
+  `chull()`; the steps 1, 2 and 5 of the ticks, likewise, with the places where one gives way to
+  the next as measured (above).
+
+### What was learned
+
+- **`par('csi')` is right only after `plot.new()`** when `par(cex = )` was set, so the device
+  is read in two steps: its settings first, its size and heights once the figure is open.
+- **`par('cin')` doesn't follow `par('cex')`.** The room that `plot_legend_layout()` keeps
+  is in the first, and the legend is drawn in the second. Kept as it was.
+- **An empty tick label pushes its neighbours away** in `axis()`; a missing one doesn't.
+- **PDF rounds type to whole points,** so R's own widths jump with the size, and a layout
+  measured on a PDF differs from the font's by some 4% for type of 9.6 points.
+- **`paint-order`** (a halo in one element of SVG) is unknown to several programs; the halo is
+  a second text.
+- **Measuring three times is cheap in C:** a figure of six panels takes 6.6 ms, where it took 41.
+
+
+## The recipe: the other families
+
+A family is one file, `src/core/plot_<family>.c`, with a function that `run_plot()`
+(`call_plot.c`) calls by kind and type, and the R drawing function's first lines
+replaced as `plot_mieco_ord()`'s are. Do them in the table's order: each adds what a later
+one needs.
+
+1. **Read** the R function and list its marks, its high-level call, and what it
+   measures. Everything it says (titles, notes) is ported with it.
+2. **Plan, then draw.** One function works out all that doesn't depend on the
+   device (`make_plan()`), so that errors and warnings come first and once; another
+   draws it (`draw_plan()`), which `fig_panels()` calls four times for each panel (thrice to measure):
+
+   | The R code has | Write |
+   |:--|:--|
+   | `list(...)`, `plot_arg()` | `fig_args_read()`; what is the plot's own, its own reader |
+   | `plot_do(fun, ..., frame = TRUE)` | `fig_frame()`; `fig_window()`; the marks of `fun`; `fig_axes()`; `fig_annotate()` |
+   | `xcat = list(at, labels)` | `fig_cats_t` for `fig_frame()` |
+   | `points()`, `segments()`, `polygon()`, `text()`, ... | `fig_mark(f, "points", role, FIG_DATA, 1, "x", ..., NULL)` |
+   | `plot_label()`, `plot_spread_labels()` | `fig_label()`; `fig_place()` and `fig_draw_placed()` |
+   | `plot_legend_spec()`, `plot_legend_outside()` | `fig_legend_layout()` before the frame, `fig_legend_draw()` last |
+   | `plot_fx(v)`, `grconvertX(v, 'user', 'inches')` | `FIG_INCHES`, or `fig_ux()`; `fig_x()` |
+   | `plot_text_w()`, `plot_line_h()`, `plot_fit_text()` | `fig_width()`, `fig_line()`, `fig_wrap()` |
+   | `plot_palette()`, `gradient_colors()` | `fig_palette()`, `fig_gradient()` |
+   | `panel_shows_p()`, `panel_text()` | `f->seen->seen_p`; done by `fig_frame()` |
+   | a `split` result | `fig_panels()`, with a plan per level |
+
+3. **A figure whose parts divide the page** (`layout()`): several `fig_new()` with
+   cells of their own, `fig_panel()` for each, `fig_figure()` for all. No `layout()` in R.
+4. **R:** `core_draws()` gets the kind; the drawing function calls `core_plot()` first. Nothing in the
+   replay changes unless there is a new type of mark.
+5. **Tests:** copy the two `test-core_plots.r`: `agree(name, function () plot(...))` over the
+   family's probes (`tests/full/schema_probes.r` has a result of every kind), sizes, arguments
+   and splits. Expect 0.01 points; look at each difference in the PDF's text
+   (`stream_marks()`), not at pictures. Then one figure in `test_core.c` by its digest, and one in
+   `python/tests/test_plots.py`'s `figures()`.
+6. **Take the old code out** when the owner has looked, with the marks that it drew
+   kept first (`pdf_marks()` of the validation tier's figures, as `.rds`).
+
+| Order | Family | Needs, beyond what is there | C, about |
+|--:|:--|:--|--:|
+| 1 | Other scatters: volcano, MA, occurrence, alpha against a number, distance decay, dispersion, `envfit` | logarithmic axes (window, ticks 1-2-5, `x_log`, `y_log` in the panel, both replays); legend keys of lines and boxes; `add`; contour lines for `ord_surface` (marching squares) | 900 lines |
+| 2 | Curves: rarefaction, accumulation, Hill, GAM, power, ROC, PR, correlograms | square-root axes; bands (polygons); in `fig_panels()`, `places` and `keys` (one colour for a group in every panel) | 900 |
+| 3 | Boxes and strips | the five numbers of a box (`stats.h` has quantiles; the hinges are R's `fivenum()`), brackets and letters, and room above the data in inches (`panel_above()`, `panel_ylim()`) | 700 |
+| 4 | Bars, and histograms | an axis that ends at its limits (`panel_exact()`); bars with error bars, stacked, by group with brackets under the axis (`composition_barplot.c` has the layout); the breaks of a histogram | 800 |
+| 5 | Dot charts, forests, ranks, signatures | category labels on the y axis, with headings (`ycat` of `plot_frame()`, `fig_fit_rows()` is there) | 700 |
+| 6 | Heat maps, with dendrograms, tracks and keys | a mark `image` (a matrix of colours in a rectangle: `rasterImage()`, `imshow()`, one `<image>` or rectangles); the segments of a dendrogram (`hclust.c` has the tree); a colour key; margins of its own | 1,300 |
+| 7 | Trees | text turned by an angle for each label (`angle` as a vector); `plot_tree.c` has the layout | 800 |
+| 8 | Diagrams: Venn, Euler, UpSet, circos, networks, ternary, balances | nothing new; the layouts are in C or a page of trigonometry each | 1,500 |
+
+One worker can take a row; rows 1 to 3 touch `figure_frame.c` and `figure_panels.c` and are better
+done one after another, 4 to 8 in parallel after them.
+
+
+## Open decisions, each with a recommendation
+
+1. **The font.** *Arimo 1.31's widths*, as built: Apache-2.0, and the widths of Helvetica, which R's
+   PDFs use, and of Arial. (Later Arimo is under the OFL, whose terms for what is derived from a font
+   would need a reading; DejaVu Sans, matplotlib's default, is about an eighth wider.)
+2. **What users lose** when the old code goes: `type = "l"` and the like, and `log`, of an ordination.
+   *Make them input errors then.* Until then they work.
+3. **Resize.** *A fixed layout*, as before: margins and type keep their size, and the data's
+   coordinates follow the window.
+4. **When the old drawing code goes.** *As soon as the owner has compared a few figures* with
+   `options(mieco.old_plots = TRUE)`: roughly 700 lines (an estimate) of `plot_ord.r`, `plot_overlays.r`, `coinertia.r`; the
+   shared `plot_layout.r` and `plot_panels.r` go with the last family.
+5. **`Result.plot()` returns a `mieco.Figure`,** which draws itself as SVG, and not a matplotlib
+   figure. *Keep it:* it needs no dependency, and `.draw()` is one call.
+6. **Colours by name outside R** are X11's, as in R: `"green"` is `#00FF00`, where CSS and matplotlib have a darker one.
+   *Keep one meaning in every binding,* and take 30 names; hexadecimal for the rest.
+7. **The names with a dot.** *When the C program draws*, `plot_scatter` becomes a function of the
+   core's that a user can name, with its arguments in a table as the others'.

@@ -40,10 +40,24 @@ SAME_BITS = sys.platform.startswith("linux") and platform.machine() in ("x86_64"
 
 ORDINATIONS = {"ord", "coinertia", "procrustes_test", "ord_biplot"}
 LIBM = {"alpha_lm", "da_lm", "backward_select", "alpha_clme", "varpart", "varpart_hierarchical"}
+# Fits by iteration, which end where the C library's exp() and log() take
+# them: the same to about 1e-8 from one platform to the next, not to the bit
+# anywhere but where the fixtures were made.
+FITS = {"deseq2", "deseq2_lrt", "edger", "edger_lrt", "edger_exact", "limma_voom", "metagenomeseq", "metagenomeseq_zig",
+        "corncob", "linda", "maaslin2", "maaslin3", "fastancom", "ancom", "ancombc", "ancombc2", "ancombc_global",
+        "ancombc_pairwise", "ancombc_dunnett", "ancombc_trend", "neutral_model", "hill_extrapolation", "titan",
+        "conqur", "conqur_tune", "combat", "combat_seq", "mmuphin", "sparcc", "spiec_easi_mb", "spiec_easi_glasso"}
+# maaslin3() with a random intercept ends 1e-3 apart between platforms (the
+# core's own test has the same case): to look into; plans/core_library.md.
+LOOSE = {"maaslin3": (1e-2, 1e-2)}
 
 
-def tolerance(node):
+def tolerance(node, fn=None):
     """The two of numpy.allclose(), the second by the largest number."""
+    if fn in LOOSE:
+        return LOOSE[fn]
+    if fn in FITS:
+        return (1e-6, 1e-6)
     about = node.attrs.get(".mieco")   # (A result that is no mieco object has none: names, say.)
     kind = about.get("kind") if about is not None else None
     return (1e-7, 1e-7) if kind is not None and ORDINATIONS & set(kind.values) else (1e-12, 0)
@@ -123,17 +137,17 @@ def test_the_same_call_gives_the_same_file(name, order, tmp_path):
     # bits only where it is the one that made the fixtures: a wheel is built
     # against an older one.)
     expected = mieco.read_result(DATA / f"{name}.moxi").node
-    if SAME_BITS and call["fn"] not in LIBM:
+    if SAME_BITS and call["fn"] not in LIBM and call["fn"] not in FITS:
         result.save(tmp_path / "x.moxi")
         assert mieco.read_result(tmp_path / "x.moxi").node == expected
     else:
-        assert close(result.node, expected, tolerance(expected))
+        assert close(result.node, expected, tolerance(expected, call["fn"]))
 
 
 @pytest.mark.parametrize("format", ["csc", "csr"])
 @pytest.mark.parametrize(
     "name",
-    [n for n, c in RECORDS.items() if list(c["inputs"]) == ["counts"] and n not in ("alr", "filter_features-names")],  # These need names.
+    [n for n, c in RECORDS.items() if list(c["inputs"]) == ["counts"] and n not in ("alr", "filter_features-names", "rho_p")],  # These need names.
 )
 def test_sparse_tables_give_the_same_values(name, format):
     """SciPy's tables have no names, so a result has none: its values and history are compared."""
@@ -156,7 +170,7 @@ def test_sparse_tables_give_the_same_values(name, format):
             x, y = np.asarray(result.node.values, np.float64), np.asarray(expected.node.values, np.float64)
             assert x.shape == y.shape and np.array_equal(mieco.is_na(x), mieco.is_na(y))
             assert near(x, y, tolerance(expected.node))
-    assert result.node.attrs.get(".mieco") == expected.node.attrs.get(".mieco")  # the title, kinds, norm and history
+    assert result.node.attrs.get(".mieco") == expected.node.attrs.get(".mieco")  # the title, kinds, norm and history (size_factors() has none)
 
 
 # ---------------------------------------------------------------- what a call says

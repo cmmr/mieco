@@ -31,6 +31,7 @@
 #include "mieco_core.h"
 #include "mieco_api.h"
 #include "cpus.h"
+#include "figure.h"
 
 #include <time.h>   // clock_gettime
 
@@ -162,6 +163,56 @@ static void hook_print (const char *msg) {
   PyEval_RestoreThread(st->tstate);
   if (!st->interrupted) PySys_FormatStdout("%s", msg);
   st->tstate = PyEval_SaveThread();
+}
+
+
+//======================================================
+// The widths of text in a figure, when its `device` asks
+// for them: measure(strings, size, font), which gives a
+// list of inches (_plot.py).
+//======================================================
+static PyObject *measure = NULL;
+
+static int widths_of (PyObject *said, int n, double *out) {
+  if (!said) return 0;
+  for (int k = 0; k < n; k++) {
+    PyObject *v = PySequence_GetItem(said, k);
+    out[k] = v ? PyFloat_AsDouble(v) : 0;
+    Py_XDECREF(v);
+    if (PyErr_Occurred()) return 0;
+  }
+  return 1;
+}
+
+static void hook_widths (const char *const *s, int n, double size, int font, double *out) {
+  call_state_t *st = current;
+  PyEval_RestoreThread(st->tstate);
+  PyObject *text = PyList_New(n), *said = NULL;
+  for (int k = 0; text && k < n; k++) {
+    PyObject *t = PyUnicode_DecodeUTF8(s[k], (Py_ssize_t) strlen(s[k]), "replace");
+    if (!t || PyList_SetItem(text, k, t) != 0) { Py_DECREF(text); text = NULL; }
+  }
+  if (text) said = PyObject_CallFunction(measure, "Odi", text, size, font);
+  // (An exception waits, as a signal's does, for the call to end.)
+  if (!widths_of(said, n, out)) st->interrupted = 1;
+  Py_XDECREF(said);
+  Py_XDECREF(text);
+  st->tstate = PyEval_SaveThread();
+  if (st->interrupted) mi_interrupt();
+}
+
+static void hook_open (double size[4], int page) {
+  (void) size;   // (As the call's `device` has it.)
+  (void) page;
+}
+
+static PyObject *core_set_measure (PyObject *self, PyObject *fn) {
+  Py_INCREF(fn);
+  Py_XDECREF(measure);
+  measure = fn;
+  const mi_plot_hooks_t hooks = { hook_open, hook_widths };
+  mi_set_plot_hooks(&hooks);
+  Py_RETURN_NONE;
 }
 
 
@@ -559,6 +610,7 @@ static PyMethodDef methods[] = {
   { "has",         core_has,         METH_O,       "has(fn): whether the core has the function" },
   { "functions",   core_functions,   METH_NOARGS,  "functions(): the names of the core's functions" },
   { "version",     core_version,     METH_NOARGS,  "version(): mieco's version, as DESCRIPTION has it" },
+  { "set_measure", core_set_measure, METH_O,       "set_measure(fn): the widths of text on a device, fn(strings, size, font)" },
   { "has_threads", core_has_threads, METH_NOARGS,  "has_threads(): whether the core runs on several threads" },
   { NULL, NULL, 0, NULL }
 };

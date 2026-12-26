@@ -218,24 +218,25 @@ assoc_rmt <- function (
   sp  <- vector('list', nt)
   for (i in seq_len(nt)) {
     if (ev[[1]][[i]] < 11L) next
-    s <- rmt_spacings(ev[[3]][[i]], unfold)
+    s <- .Call(C_rmt_spacings, ev[[3]][[i]], unfold == 'gaussian')
     if (is.null(s)) next
     sp[[i]] <- as.vector(s)
-    po <- rmt_chisq(s, function (u) -log1p(-u))
-    go <- rmt_chisq(s, function (u) sqrt(-4 * log1p(-u) / pi))
+    po <- .Call(C_rmt_chisq, s, FALSE)
+    go <- .Call(C_rmt_chisq, s, TRUE)
     tab[i, ] <- c(po[[1]], po[[3]], go[[1]], go[[3]], po[[2]], attr(s, 'n_outliers'))
   }
 
+  col <- function (nm) unname(tab[, nm])  # (Of one cutoff, a name would be its row's.)
   out <- data.frame(
     threshold     = thresholds,
     n_nodes       = ev[[1]],
     n_edges       = as.integer(ev[[2]]),
-    n_outliers    = as.integer(tab[, 'n_outliers']),
-    chisq_poisson = tab[, 'chisq_poisson'],
-    p_poisson     = tab[, 'p_poisson'],
-    chisq_goe     = tab[, 'chisq_goe'],
-    p_goe         = tab[, 'p_goe'],
-    df            = as.integer(tab[, 'df']) )
+    n_outliers    = as.integer(col('n_outliers')),
+    chisq_poisson = col('chisq_poisson'),
+    p_poisson     = col('p_poisson'),
+    chisq_goe     = col('chisq_goe'),
+    p_goe         = col('p_goe'),
+    df            = as.integer(col('df')) )
 
 
   #--------------------------------------------------------
@@ -270,65 +271,6 @@ assoc_rmt <- function (
 
   from <- if (inherits(x, 'dist')) mieco_title(x)
   set_mieco(out, title = title_of('RMT Threshold', from))
-}
-
-
-
-# The unfolded spacings of eigenvalues `ev`, without the outliers, rescaled
-# to a mean of 1 (see ?assoc_rmt), with attribute `n_outliers`; or NULL
-# when fewer than 11 eigenvalues are left, or they can't be unfolded (every
-# eigenvalue the same).
-rmt_spacings <- function (ev, unfold) {
-
-  # Outliers: beyond Tukey's fences, 1.5 interquartile ranges from the
-  # quartiles.
-  ev  <- sort(as.double(ev))
-  q   <- core_quantile(ev, c(0.25, 0.75))
-  iqr <- q[[2]] - q[[1]]
-  out <- ev < q[[1]] - 1.5 * iqr | ev > q[[2]] + 1.5 * iqr
-  ev  <- ev[!out]
-  k   <- length(ev)
-  if (k < 11L) return (NULL)
-
-  e <- if (unfold == 'spline') {
-    m  <- min(k, max(4L, ceiling(k / 20) + 1L))
-    j  <- unique(round(1 + (k - 1) * (seq_len(m) - 1) / (m - 1)))
-    kx <- ev[j]
-    # Equal eigenvalues at two ranks: one point, at their mean rank.
-    g  <- match(kx, unique(kx))
-    ky <- as.vector(tapply(j, g, mean))
-    kx <- unique(kx)
-    if (length(kx) < 2L) return (NULL)
-    stats::splinefun(kx, unname(ky), method = 'monoH.FC')(ev)
-  }
-  else {
-    h <- core_bw_nrd0(ev)
-    # The cumulative count of the kernel density, in blocks of rows.
-    cum <- numeric(k)
-    for (b in split(seq_len(k), ceiling(seq_len(k) / 512))) {
-      cum[b] <- rowSums(core_pnorm(outer(ev[b], ev, '-') / h))
-    }
-    cum
-  }
-
-  d <- diff(e)
-  if (!(sum(d) > 0)) return (NULL)
-  structure(d / mean(d), n_outliers = sum(out))
-}
-
-
-
-# Pearson's chi-square test of spacings `s` against a distribution with
-# quantile function `q`, on K bins equally likely under it (see ?assoc_rmt).
-# Returns c(statistic, df, p-value).
-rmt_chisq <- function (s, q) {
-  n   <- length(s)
-  K   <- max(2L, min(ceiling(2 * n^0.4), floor(n / 5)))
-  brk <- c(0, q(seq_len(K - 1L) / K), Inf)
-  obs <- tabulate(findInterval(s, brk), K)
-  ex  <- n / K
-  x   <- sum((obs - ex)^2) / ex
-  c(x, K - 1, core_pchisq(x, K - 1, lower.tail = FALSE))
 }
 
 

@@ -34,6 +34,9 @@ enum {
   MI_DEF_STRING,
   MI_DEF_CHOICES,   // c("all", "level"): several, the first of them the default
   MI_DEF_SEQ,       // seq(0.1, 0.9, 0.05)
+  MI_DEF_TWO,       // c(0.05, 0.95)
+  MI_DEF_FLAGS,     // c(FALSE, TRUE)
+  MI_DEF_LIST,      // list()
   MI_DEF_CPUS,      // n_cpus()
   MI_DEF_FORMULA,   // ~ 1
   MI_DEF_OF_FIRST   // attr(fit, "term"), of the function's first argument
@@ -44,7 +47,7 @@ typedef struct {
   int         def;   // MI_DEF_*
   double      num;   // The default, of the first three types with one.
   const char *str;   // Of MI_DEF_STRING, MI_DEF_CHOICES ("all level"), MI_DEF_FORMULA and MI_DEF_OF_FIRST.
-  double      to, by;   // Of MI_DEF_SEQ, whose first value is `num`.
+  double      to, by;   // Of MI_DEF_SEQ, whose first value is `num`; `to` of MI_DEF_TWO.
 } mi_arg_t;
 
 #define MI_ARG(name)          { name, MI_DEF_NONE,    0, NULL, 0, 0 }
@@ -55,6 +58,9 @@ typedef struct {
 #define MI_ARG_STR(name, s)   { name, MI_DEF_STRING,  0, s, 0, 0 }
 #define MI_ARG_CHOICES(name, s) { name, MI_DEF_CHOICES, 0, s, 0, 0 }
 #define MI_ARG_SEQ(name, from, to, by) { name, MI_DEF_SEQ, from, NULL, to, by }
+#define MI_ARG_TWO(name, a, b) { name, MI_DEF_TWO, a, NULL, b, 0 }
+#define MI_ARG_FLAGS(name)    { name, MI_DEF_FLAGS, 0, NULL, 1, 0 }
+#define MI_ARG_LIST(name)     { name, MI_DEF_LIST,    0, NULL, 0, 0 }
 #define MI_ARG_CPUS           { "cpus", MI_DEF_CPUS,  0, NULL, 0, 0 }
 #define MI_ARG_FORMULA(name, s) { name, MI_DEF_FORMULA, 0, s, 0, 0 }
 #define MI_ARG_OF_FIRST(name, s) { name, MI_DEF_OF_FIRST, 0, s, 0, 0 }
@@ -161,6 +167,7 @@ typedef struct {
 
 void mi_dist_read(const mi_node *x, const char *arg, mi_distances_t *out);
 int  mi_is_symmetric(const double *x, int n);   // isSymmetric(), of an n x n matrix
+int  mi_is_transpose(const double *x, int n, double tol);   // all.equal(x, t(x), tolerance = tol)
 
 
 //======================================================

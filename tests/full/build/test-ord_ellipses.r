@@ -28,7 +28,7 @@
     for (cl in grDevices::recordPlot()[[1]]) {
       a <- cl[[2]]
       if (identical(a[[1]]$name, 'C_text') && identical(as.numeric(a[[4]]), c(0, 1)) &&
-          identical(a[[9]], 'grey30'))
+          a[[9]] %in% c('grey30', '#4D4D4D'))
         cap <- a[[3]]
     }
     list(caption = cap, usr = usr)
@@ -222,12 +222,12 @@
   expect_true(cm[[2]] < -0.01)
   for (a in seq(0, 2 * pi, length.out = 9)[-9])
     expect_true(f(cm) <= f(cm + 1e-6 * c(cos(a), sin(a))))
-  expect_identical(plot_median_1d(c(3, 1, 2)), 2)
-  expect_identical(plot_median_1d(c(4, 1, 2, 3)), 2.5)
-  expect_identical(plot_median_1d(c(4, 1, 2, 3), c(1, 1, 1, 1)), 2.5)
-  expect_identical(plot_median_1d(c(4, 1, 2, 3), c(1, 1, 1, 5)), 3)
-  expect_identical(plot_median_1d(c(4, 1, 2, 3), c(5, 1, 1, 1)), 4)
-  expect_identical(plot_median_1d(c(1, 2, 3), c(1, 1, 2)), 2.5)
+  expect_identical(plot_spider_center(cbind(c(3, 1, 2)), 'median'), 2)
+  expect_identical(plot_spider_center(cbind(c(4, 1, 2, 3)), 'median'), 2.5)
+  expect_identical(plot_spider_center(cbind(c(4, 1, 2, 3)), 'median', c(1, 1, 1, 1)), 2.5)
+  expect_identical(plot_spider_center(cbind(c(4, 1, 2, 3)), 'median', c(1, 1, 1, 5)), 3)
+  expect_identical(plot_spider_center(cbind(c(4, 1, 2, 3)), 'median', c(5, 1, 1, 1)), 4)
+  expect_identical(plot_spider_center(cbind(c(1, 2, 3)), 'median', c(1, 1, 2)), 2.5)
   expect_identical(plot_spider_center(matrix(c(1, 5, 2)), 'median'), 2)
 
 
@@ -291,8 +291,8 @@
   o    <- plot_overlays(unclass(x)[, 1:2], list(f = NULL, values = NULL), look, 'red', 'none', 0.95, TRUE, NULL)
   expect_identical(o$all$col, 'red')
 
-  expect_false(plot_cov_ok(matrix(NA_real_, 2, 2)))
-  expect_false(plot_cov_ok(matrix(0, 1, 1)))
+  expect_null(plot_ellipse(matrix(NA_real_, 3, 2), 'data', 0.95))
+  expect_null(plot_interval(c(0, 0, 0), 'data', 0.95, c(1, 2, 4)))   # (Equal values, weighted.)
 
 
   #--------------------------------------------------

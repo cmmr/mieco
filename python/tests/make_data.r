@@ -472,6 +472,110 @@ run('da_test', '--counts', 'counts.tsv', '--samples', 'rows', '--groups', 'site'
 
 
 #------------------------------------------------------------------------------
+# Associations among features and between two tables, and networks. (counts.tsv
+# has too few samples for most of a network; this has 24, of 9 features.)
+#------------------------------------------------------------------------------
+W <- matrix((1:216 * 7919L) %% 211L, 24, 9, dimnames = list(sprintf('w%02d', 1:24), paste0('T', 1:9)))
+W[W > 150L] <- 0L
+W[, 2L]     <- W[, 1L] + 1:3
+W[, 5L]     <- 160L - W[, 4L]
+table_file(W, 'wide.tsv')
+wide_meta <- data.frame(age = (1:24 * 37) %% 53, ph = replace((1:24 * 17) %% 23 / 4, 5L, NA), site = rep(c('gut', 'skin', 'oral'), 8), day = rep(1:4, 6),
+                        subject = rep(paste0('p', 1:6), each = 4), batch = rep(c('b1', 'b2'), each = 12), row.names = rownames(W))
+table_file(wide_meta, 'wide_meta.tsv')
+wide <- function (name, fn, ...) result(name, fn, '--counts', 'wide.tsv', ...)
+wide('vlr',             'vlr')
+wide('rho_p',           'rho_p', '--denominator', 'T3', '--clust', 'average')
+wide('phi_s',           'phi_s', '--pseudocount', '0.5')
+wide('sparcc',          'sparcc', '--n_draws', '10', '--permutations', '19', '--clust', 'complete', '--seed', '4')
+wide('spiec_easi_mb',   'spiec_easi_mb', '--n_subsamples', '6', '--rule', 'and')
+wide('spiec_easi_glasso', 'spiec_easi_glasso', '--n_subsamples', '6')
+wide('secom_pearson',   'secom_pearson', '--n_splits', '4', '--n_thresholds', '20')
+wide('secom_spearman',  'secom_spearman', '--pseudocount', '1', '--clust', 'pcoa')
+wide('secom_dcor',      'secom_dcor', '--permutations', '19', '--winsorize', '0.1', '0.9')
+wide('assoc_spearman',  'assoc_spearman', '--permutations', '19')
+wide('assoc_pearson',   'assoc_pearson', '--norm', 'log', '--clust', 'ward.D2')
+wide('feature_assoc',   'feature_assoc', '--method', 'sparcc')
+result('assoc_pairs',   'assoc_pairs', '--x', 'assoc_spearman.moxi', '--threshold', '0.2')
+result('assoc_pairs-p', 'assoc_pairs', '--x', 'assoc_pearson.moxi', '--threshold', '0', '--alpha', '0.5')
+# (The command line has no two tables of one call: made here.)
+of_values <- function (name, fn, files, ...) {
+  x <- do.call(fn, c(lapply(files, function (f) if (endsWith(f, 'moxi')) mieco:::cli_result_read(f, 'x')$value else as.matrix(utils::read.delim(f, row.names = 1L))), list(...)))
+  mieco:::cli_result_write(x, list(
+    mieco_call = 1, mieco_version = as.character(utils::packageVersion('mieco')), fn = fn,
+    inputs = lapply(files, function (f) list(file = f)), args = list(...) ), paste0(name, '.moxi'))
+}
+table_file(cbind(W[, c(1L, 4L)] * 2L, new = (1:24 * 31L) %% 17L), 'other.tsv')
+both <- list(x = 'wide.tsv', y = 'other.tsv')
+of_values('cross_assoc',         'cross_assoc', both, permutations = 19L, seed = 2L)
+of_values('cross_assoc-kendall', 'cross_assoc', both, method = 'kendall', norm = 'none', y_norm = 'clr')
+of_values('halla',               'halla',       both, alpha = 0.5)
+of_values('halla-mean',          'halla',       both, alpha = 0.5, rank_by = 'average', linkage = 'single', method = 'pearson')
+result('assoc_network',         'assoc_network', '--x', 'assoc_spearman.moxi', '--threshold', '0.2')
+result('assoc_network-unsigned', 'assoc_network', '--x', 'assoc_pearson.moxi', '--threshold', '0.3', '--sign', 'unsigned', '--weighted_degree', '--hubs', 'degree', 'closeness')
+result('assoc_network-none',    'assoc_network', '--x', 'assoc_spearman.moxi', '--threshold', '0.3', '--clusters', 'none')
+nets <- list(x = 'assoc_network.moxi', y = 'assoc_network-other.moxi')
+wide('assoc_spearman-raw',      'assoc_spearman', '--norm', 'none')
+result('assoc_network-other',   'assoc_network', '--x', 'assoc_spearman-raw.moxi', '--threshold', '0.2')
+of_values('assoc_network_compare', 'assoc_network_compare', nets, permutations = 19L)
+of_values('assoc_network_diff',    'assoc_network_diff', list(x = 'assoc_spearman.moxi', y = 'assoc_spearman-raw.moxi'), alpha = 0.1)
+of_net <- function (name, fn, ...) of_values(name, fn, list(net = 'assoc_network.moxi'), ...)
+of_net('assoc_network_random',        'assoc_network_random', n_random = 5L)
+of_net('assoc_network_robustness',    'assoc_network_robustness', n_draws = 3L, weighted = FALSE)
+of_values('assoc_network_robustness-weighted', 'assoc_network_robustness', list(net = 'assoc_network.moxi', counts = 'wide.tsv'), n_draws = 3L, fractions = c(0.5, 0.25))
+of_net('assoc_network_vulnerability', 'assoc_network_vulnerability', lengths = 'distance')
+wide('assoc_cohesion',          'assoc_cohesion', '--n_draws', '5')
+wide('assoc_cohesion-split',    'assoc_cohesion', '--n_draws', '5', '--split', 'batch', '--data', 'wide_meta.tsv')
+table_file(matrix((1:480 * 7919L) %% 211L, 24, 20, dimnames = list(sprintf('w%02d', 1:24), paste0('T', 1:20))), 'broad.tsv')
+result('broad',                 'assoc_pearson', '--counts', 'broad.tsv', '--norm', 'percent')
+result('assoc_rmt',             'assoc_rmt', '--x', 'broad.moxi', '--thresholds', '0', '0.1', '0.2', '0.3')
+result('assoc_rmt-gaussian',    'assoc_rmt', '--x', 'broad.moxi', '--thresholds', '0', '0.1', '0.2', '0.3', '--unfold', 'gaussian')
+of_values('secom-bias',          'secom_pearson', list(counts = 'wide.tsv', bias_counts = 'other.tsv'), n_splits = 3L)
+
+# Samples of subjects over time, and dysbiosis scores, of the same tables.
+long <- c('--subjects', 'subject', '--states', 'day', '--data', 'wide_meta.tsv')
+result('first_differences',        'first_differences', '--x', 'ph', long)
+result('first_differences-split',  'first_differences', '--x', 'age', long, '--baseline', '1', '--split', 'batch')
+result('wide_dm',                  'bray', '--counts', 'wide.tsv')
+result('first_distances',          'first_distances', '--dm', 'wide_dm.moxi', long)
+result('first_distances-random',   'first_distances', '--dm', 'wide_dm.moxi', '--subjects', 'batch', '--states', 'day', '--data', 'wide_meta.tsv', '--replicates', 'random', '--seed', '3')
+result('volatility',               'volatility', '--x', 'ph', long, '--groups', 'batch', '--n_bootstraps', '50')
+result('volatility-split',         'volatility', '--x', 'age', long, '--n_bootstraps', '20', '--split', 'batch')
+wide('nmit',                       'nmit', '--subjects', 'subject', '--data', 'wide_meta.tsv')
+wide('nmit-nuclear',               'nmit', '--subjects', 'subject', '--data', 'wide_meta.tsv', '--method', 'spearman', '--matrix_norm', 'nuclear', '--norm', 'clr', '--clust', 'average')
+result('dysbiosis_score',          'dysbiosis_score', '--dm', 'wide_dm.moxi', '--groups', 'site', '--control', 'gut', '--data', 'wide_meta.tsv', '--subjects', 'subject')
+result('dysbiosis_score-split',    'dysbiosis_score', '--dm', 'wide_dm.moxi', '--groups', 'site', '--control', 'gut', '--data', 'wide_meta.tsv', '--average', 'mean', '--split', 'batch')
+
+# Contaminants, by the concentration of DNA (`age`) and the negative controls.
+control <- function (name, fn, ...) of_values(name, fn, list(counts = 'wide.tsv'), neg = wide_meta$batch == 'b1' & wide_meta$day < 3, ...)
+control('decontam',                'decontam', conc = wide_meta$age + 1)
+control('decontam-batches',        'decontam', conc = wide_meta$age + 1, method = 'either', threshold = c(0.1, 0.5), batch = rep(c('u', 'v'), 12), batch_combine = 'fisher')
+wide('decontam-frequency',         'decontam', '--conc', 'day', '--data', 'wide_meta.tsv', '--batch', 'site', '--norm', 'none')
+control('decontam_not',            'decontam_not')
+wide('size_factors',               'size_factors', '--norm', 'tmm')
+wide('size_factors-css',           'size_factors', '--norm', 'css')
+
+# Batch corrections, principal response curves (batches as the treatments) and
+# fitted variables, of the same tables.
+batch <- c('--batch', 'batch', '--data', 'wide_meta.tsv')
+wide('combat',                     'combat', batch, '--formula', '~ site', '--norm', 'clr')
+wide('combat-mean',                'combat', '--batch', 'site', '--data', 'wide_meta.tsv', '--mean_only', '--ref_batch', 'skin')
+wide('combat_seq',                 'combat_seq', batch, '--shrink', '--seed', '3')
+wide('mmuphin',                    'mmuphin', batch, '--formula', '~ age')
+wide('conqur',                     'conqur', batch, '--taus', '0.25', '0.5', '0.75', '--ref_batch', 'b2')
+wide('conqur-lasso',               'conqur', batch, '--taus', '0.25', '0.5', '0.75', '--quantile_type', 'lasso', '--interpolate', '--seed', '2')
+wide('conqur_tune',                'conqur_tune', batch, '--taus', '0.25', '0.5', '0.75', '--prevalence', '0', '0.8', '1')
+wide('batch_correct',              'batch_correct', '--method', 'combat', batch)
+wide('principal_response_curves',  'principal_response_curves', '--treatment', 'batch', '--time', 'day', '--data', 'wide_meta.tsv', '--norm', 'hellinger', '--n_axes', '2', '--permutations', '19')
+wide('principal_response_curves-plots', 'principal_response_curves', '--treatment', 'batch', '--time', 'day', '--data', 'wide_meta.tsv', '--plots', 'subject', '--permutations', '19', '--control', 'b2')
+result('wide_ord',                 'pcoa', '--dm', 'wide_dm.moxi')
+result('envfit',                   'envfit', '--ord', 'wide_ord.moxi', '--data', 'wide_meta.tsv', '--permutations', '19')
+result('envfit-both',              'envfit', '--ord', 'wide_ord.moxi', '--data', 'wide_meta.tsv', '--formula', '~ site + log(age + 1)', '--strata', 'batch', '--counts', 'wide.tsv', '--norm', 'clr', '--permutations', '19')
+result('wide_ord-split',           'pcoa', '--dm', 'wide_dm.moxi', '--split', 'batch', '--data', 'wide_meta.tsv')
+result('envfit-split',             'envfit', '--ord', 'wide_ord-split.moxi', '--data', 'wide_meta.tsv', '--formula', '~ age + site', '--permutations', '99')
+
+
+#------------------------------------------------------------------------------
 # What nodes can hold, whether or not a result has it.
 #------------------------------------------------------------------------------
 x <- seq(0.1, 200, length.out = 1001)

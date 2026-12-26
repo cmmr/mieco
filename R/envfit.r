@@ -452,8 +452,8 @@ envfit_fit <- function (vars, fit) {
 
     rows <- lapply(seq_along(facs), function (i) {
       f   <- facs[[i]]
-      cen <- rowsum(x, f, reorder = TRUE) / as.vector(table(f))
-      cen <- matrix(cen, ncol = ncol(x), dimnames = list(NULL, axis_names))
+      cen <- vapply(levels(f), function (l) core_col_means(x[f == l, , drop = FALSE]), numeric(ncol(x)))
+      cen <- matrix(cen, ncol = ncol(x), byrow = TRUE, dimnames = list(NULL, axis_names))
       data.frame(
         variable = names(facs)[[i]], level = levels(f), cen,
         r2 = r2[[i]], p_value = p[[i]], z = z[[i]], check.names = FALSE, stringsAsFactors = FALSE )

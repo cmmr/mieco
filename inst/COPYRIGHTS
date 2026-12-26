@@ -580,7 +580,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/core/ancombc.c src/r_ancombc.c R/ancombc.r R/ancombc_posthoc.r src/r_secom.c src/core/secom.c R/secom.r
+Files: src/core/ancombc.c src/r_ancombc.c R/ancombc.r R/ancombc_posthoc.r src/r_secom.c src/core/secom.c R/secom.r src/core/call_assoc.c
 Copyright: 2013-- scikit-bio development team; Huang Lin
 Comment: ancombc() and ancombc2() are a C/R port of ancombc(), ancombc2() and
  _ancombc_core() with their helpers (_transform_data(), _estimate_params_dense(),
@@ -1473,7 +1473,7 @@ License:
    OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
    USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Files: src/core/decontam.c src/r_decontam.c R/decontam.r
+Files: src/core/decontam.c src/r_decontam.c R/decontam.r src/core/call_decontam.c
 Copyright: Benjamin Callahan and Nicole Marie Davis
 Comment: decontam(), decontam_not() and plot_frequency() are a C and
  R port of isContaminant(), isNotContaminant(), isContaminantFrequency(),
@@ -1886,7 +1886,7 @@ License:
    NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: R/longitudinal.r src/r_longitudinal.c src/core/longitudinal.c R/feature_volatility.r
+Files: R/longitudinal.r src/r_longitudinal.c src/core/longitudinal.c R/feature_volatility.r src/core/call_longitudinal.c
 Copyright: 2017-2026 QIIME 2 development team
  2015-2023 University of Washington Interactive Data Lab
  2008-2011 AQR Capital Management, LLC, Lambda Foundry, Inc. and PyData
@@ -2017,7 +2017,7 @@ License:
    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
    SOFTWARE.
 
-Files: src/core/batch_mmuphin.c src/r_batch_mmuphin.c R/batch_mmuphin.r tests/full/expected/batch_mmuphin.rds
+Files: src/core/batch_mmuphin.c src/r_batch_mmuphin.c R/batch_mmuphin.r tests/full/expected/batch_mmuphin.rds src/core/call_batch.c
 Copyright: 2019 Harvard School of Public Health
 Comment: batch_mmuphin() in src/core/batch_mmuphin.c and R/batch_mmuphin.r is a C
  and R port of adjust_batch() and its helpers (construct_ind(),
@@ -2056,7 +2056,7 @@ License:
    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 Files: src/core/batch_combat.c src/r_batch_combat.c R/batch_combat.r src/core/batch_combat_seq.c src/r_batch_combat_seq.c
- R/batch_combat_seq.r
+ R/batch_combat_seq.r src/core/call_batch.c
 Copyright: Jeffrey T. Leek, W. Evan Johnson, Hilary S. Parker, Elana J.
  Fertig, Andrew E. Jaffe, Yuqing Zhang, John D. Storey and Leonardo Collado
  Torres
@@ -3284,7 +3284,7 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/r_halla.c src/core/halla.c R/halla.r
+Files: src/r_halla.c src/core/halla.c R/halla.r src/core/call_cross.c
 Copyright: 2019 Harvard School of Public Health
 Comment: halla() ports HAllA 0.8.40 (Ghazi et al. 2022;
  https://github.com/biobakery/halla, read from the PyPI sdist): the block
@@ -3551,6 +3551,28 @@ License:
    THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Files: src/core/figure_widths.c
+Copyright: 2010-2014 Google Inc.
+Comment: The widths of the characters of the font Arimo 1.31, plain and bold, read
+ from the font files of Chromium OS's release croscorefonts-1.31.0 by
+ data-raw/figure_widths.py: numbers alone, with nothing of the outlines (Apache
+ License 2.0, by the fonts' own licence entry; its full text is in the
+ src/core/pcg_basic.c stanza above). Arimo is a trademark of Google Inc.
+License:
+   Copyright 2010-2014 Google Inc.
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
 
 Files: src/core/linalg_qr.c
 Comment: Ported from LINPACK's dqrdc and dqrsl (G. W. Stewart, University of

@@ -300,34 +300,24 @@ cross_assoc <- function (
 
 
   #--------------------------------------------------
-  # y's columns, grouped by their missing samples.
+  # Every pair (src/core/cross_patterns.c).
   #--------------------------------------------------
   used <- which(keep)
-  pats <- cross_assoc_patterns(
-    ym[used, , drop = FALSE], used, G, method, min_samples, pm, strata, seed )
-
-  res <- .Call(
-    C_cross_assoc, xt$x, pats$c_pats, CA_METHOD_CODES[[method]], q,
-    pm$n_perm, FALSE, cpus )
+  res  <- .Call(
+    C_cross_assoc, xt$x, ym[used, , drop = FALSE], used, G, CA_METHOD_CODES[[method]],
+    as.integer(min(min_samples, .Machine$integer.max)), pm, strata, seed, FALSE, cpus )
 
 
   #--------------------------------------------------
   # The table.
   #--------------------------------------------------
-  r <- res[[1]]
-  r[is.nan(r)] <- NA_real_
+  r <- res$r
   p <- xt$p
 
-  # Constant y columns: r is 0 from C.
-  col_of <- rep(seq_len(q), times = p)
-  r[col_of %in% pats$const_y] <- NA_real_
-  # Pairs in patterns with too few samples.
-  r[col_of %in% pats$few] <- NA_real_
-
-  ok_cols <- setdiff(seq_len(q), c(pats$const_y, pats$few))
+  ok_cols <- which(res$why == 0L)
   const_x <- if (length(ok_cols) == 0) integer(0) else
     which(colSums(!is.na(matrix(r, nrow = q)[ok_cols, , drop = FALSE])) == 0)
-  n_const <- length(pats$const_y)
+  n_const <- sum(res$why == 1L)
   if (length(const_x) || n_const)
     warning(
       'The correlations of ',
@@ -338,25 +328,19 @@ cross_assoc <- function (
       ' are NA: constant over their samples (the standard deviation is zero).',
       call. = FALSE )
 
-  n_pair <- pats$n[col_of]
-  df     <- pats$df[col_of]
-
-  sp   <- cross_assoc_p(r, res, method, df, pm$n_perm)
-  stat <- sp$statistic
-  pval <- sp$p_value
-
+  pval <- res$p_value
   padj <- core_p_adjust(pval, p_adjust)
 
   out <- data.frame(
     x           = rep(xt$features, each = q),
     y           = rep(colnames(ym), times = p),
     association = r,
-    statistic   = stat,
+    statistic   = res$statistic,
     p_value     = pval,
     p_adjusted  = padj,
     reject      = padj <= alpha,
     stringsAsFactors = FALSE )
-  if (length(unique(pats$n)) > 1) out$n <- n_pair
+  if (length(unique(res$n)) > 1) out$n <- rep(res$n, times = p)
 
   attr(out, 'method')     <- method
   attr(out, 'alpha')      <- alpha
@@ -367,36 +351,6 @@ cross_assoc <- function (
   attr(out, 'x_features') <- xt$features
   attr(out, 'y_features') <- colnames(ym)
   new_mieco(out, 'cross_assoc', base = 'data.frame', norm = norm_arg_id(norm))
-}
-
-
-
-#------------------------------------------------------------------------------
-# The statistics and p-values of C_cross_assoc()'s correlations `r` (NA where
-# there is none), with `df` degrees of freedom each: Student's t (Pearson,
-# Spearman) or Kendall's z from C (res[[2]]), two-sided, as SciPy's
-# pearsonr(), spearmanr() and kendalltau(method = 'asymptotic'); or, with
-# permutations, (hits + 1) / (n_perm + 1) from C's hit counts (res[[3]]).
-#------------------------------------------------------------------------------
-cross_assoc_p <- function (r, res, method, df, n_perm) {
-
-  if (method == 'kendall') {
-    stat <- res[[2]]
-    stat[is.na(r)] <- NA_real_
-    pval <- 2 * core_pnorm(-abs(stat))
-  }
-  else {
-    stat <- r * sqrt(df / ((1 + r) * (1 - r)))
-    stat[!is.na(r) & abs(r) == 1] <- sign(r[!is.na(r) & abs(r) == 1]) * Inf
-    pval <- 2 * core_pt(-abs(stat), df)
-  }
-
-  if (n_perm > 0) {
-    pval <- (res[[3]] + 1) / (n_perm + 1)
-    pval[is.na(r)] <- NA_real_
-  }
-
-  list(statistic = stat, p_value = pval)
 }
 
 
@@ -474,7 +428,7 @@ cross_x <- function (x, margin, norm, pseudocount, cpus, arg = 'x') {
     s <- if (margin == 1L) res[[1]] else res[[2]]
     f <- if (margin == 1L) res[[2]] else res[[1]]
     v <- res[[3]]
-    keep <- v != 0
+    keep <- is.na(v) | v != 0   # (NaN: rclr of a negative value.)
     s <- s[keep]; f <- f[keep]; v <- v[keep]
     if (margin == 2L) { o <- order(f, s); s <- s[o]; f <- f[o]; v <- v[o] }
     starts <- c(0L, cumsum(tabulate(f + 1L, nbins = p)))
@@ -616,103 +570,6 @@ cross_given <- function (given, data, idx, labels, n) {
   if (ncol(mm) == 0)
     stop_input('`given` has no covariates.', arg = 'given')
   mm
-}
-
-
-
-#------------------------------------------------------------------------------
-# y's columns, grouped by their pattern of NAs, ready for C_cross_assoc().
-#
-#   ym      The used samples' y (n_used x q).
-#   used    Their 1-based positions among x's samples.
-#   G       Their covariates (n_used x k), or NULL.
-#
-# Returns list(c_pats (for C), n (samples of each column), df (degrees of
-# freedom of each column), const_y (constant columns), few (columns with too
-# few samples)).
-#------------------------------------------------------------------------------
-cross_assoc_patterns <- function (ym, used, G, method, min_samples, pm, strata, seed) {
-
-  q    <- ncol(ym)
-  miss <- is.na(ym)
-  key  <- apply(miss, 2L, function (v) paste(which(v), collapse = ','))
-  pat  <- match(key, unique(key))
-  n_of <- integer(q)
-  df   <- rep(NA_real_, q)
-  const_y <- integer(0)
-  few  <- integer(0)
-  pats <- list()
-
-  if (!is.null(pm$perms) && any(miss))
-    stop_input('A `permutations` matrix needs `y` without NAs: with NAs, each set of ',
-         'samples gets its own permutations.', arg = 'permutations', class = 'mieco_na_error')
-
-  for (g in seq_len(max(pat))) {
-
-    cols <- which(pat == g)
-    rows <- which(!miss[, cols[[1]]])
-    m    <- length(rows)
-    n_of[cols] <- m
-
-    k  <- 0L
-    Q  <- NULL
-    if (!is.null(G) && m > 0) {
-      Gp <- G[rows, , drop = FALSE]
-      if (method == 'spearman') Gp <- matrix(apply(Gp, 2L, rank), nrow = m)
-      qz <- la_qr(cbind(1, Gp))
-      k  <- qz$rank - 1L
-      Q  <- la_qr_q(qz)
-    }
-    df[cols] <- m - 2 - k
-
-    if (m < min_samples || m - 2 - k < 1) { few <- c(few, cols); next }
-
-    if (method == 'kendall') {
-      codes <- matrix(0L, m, length(cols))
-      ystat <- matrix(0, 3, length(cols))
-      for (t in seq_along(cols)) {
-        v   <- ym[rows, cols[[t]]]
-        u   <- sort.int(unique(v))
-        codes[, t] <- match(v, u) - 1L
-        cnt <- tabulate(codes[, t] + 1L, nbins = length(u))
-        cnt <- as.double(cnt[cnt > 1])
-        ystat[, t] <- c(sum(cnt * (cnt - 1) / 2), sum(cnt * (cnt - 1) * (cnt - 2)),
-                        sum(cnt * (cnt - 1) * (2 * cnt + 5)))
-        if (length(u) == 1) const_y <- c(const_y, cols[[t]])
-      }
-      Y <- NULL
-      codes <- t(codes)
-    }
-    else {
-      Y <- matrix(0, m, length(cols))
-      for (t in seq_along(cols)) {
-        v <- ym[rows, cols[[t]]]
-        if (all(v == v[[1]])) { const_y <- c(const_y, cols[[t]]); next }
-        if (method == 'spearman') v <- rank(v)
-        v  <- v - mean(v)
-        s0 <- sqrt(sum(v * v))
-        if (!is.null(Q)) v <- v - drop(Q %*% crossprod(Q, v))
-        s  <- sqrt(sum(v * v))
-        if (!(s > 1e-10 * s0)) { const_y <- c(const_y, cols[[t]]); next }
-        Y[, t] <- v / s
-      }
-      Y     <- t(Y)
-      codes <- NULL
-      ystat <- NULL
-    }
-
-    st <- if (is.null(strata)) NULL else level_codes(strata[rows])
-    sd <- if (g == 1L) seed else pair_seed(seed, g - 1L)
-
-    pats[[length(pats) + 1L]] <- list(
-      as.integer(used[rows] - 1L), as.integer(cols - 1L),
-      if (is.null(Y)) NULL else as.double(Y),
-      if (is.null(codes)) NULL else as.integer(codes),
-      if (is.null(ystat)) NULL else as.double(ystat),
-      Q, pm$perms, st, as.integer(sd) )
-  }
-
-  list(c_pats = pats, n = n_of, df = df, const_y = const_y, few = few)
 }
 
 

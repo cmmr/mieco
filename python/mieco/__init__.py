@@ -15,6 +15,7 @@ from ._call import call, functions, has, make_function
 from ._errors import Error, InputError, MiecoWarning, NotNativeError
 from ._dataset import read_biom, read_moxi, read_result, write_biom
 from ._node import NA, Node, is_na
+from ._plot import Figure
 from ._result import Dataset, Result
 from ._version import pep440
 
@@ -24,6 +25,7 @@ __all__ = [
     "NA",
     "Dataset",
     "Error",
+    "Figure",
     "InputError",
     "MiecoWarning",
     "Node",

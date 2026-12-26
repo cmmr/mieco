@@ -600,9 +600,28 @@ static int *read_axes (const mi_node *axes, const mi_coords_t *c, int *n) {
   return at;
 }
 
+void mi_axes_read (const mi_frame_t *f, const mi_node *ord, mi_axes_t *a) {
+  if (mi_node_inherits(ord, "data.frame")) for (size_t j = 0; j < ord->n; j++)
+    if (!mi_is_numeric(ord->v.list[j])) mi_input_error("ord", NULL, "`ord` must be a numeric matrix or data frame of coordinates.");
+  if (!mi_coords_read(ord, &a->c)) mi_input_error("ord", NULL, "`ord` must be a numeric matrix of coordinates, one row per sample.");
+  int *at = read_axes(mi_frame_value(f, "axes"), &a->c, &a->k), n = a->c.n, inf = 0;
+  a->x     = doubles((size_t) n * (size_t) a->k);
+  a->keep  = (char *) mi_alloc((size_t) n + 1, 1);
+  a->names = (const char **) mi_alloc((size_t) a->k + 1, sizeof(char *));
+  memset(a->keep, 1, (size_t) n);
+  for (int j = 0; j < a->k; j++) {
+    a->names[j] = a->c.cols[at[j]];
+    for (int i = 0; i < n; i++) {
+      double v = a->x[i + (size_t) j * n] = a->c.x[i + (size_t) at[j] * n];
+      if (mi_isnan(v)) a->keep[i] = 0; else inf |= !mi_isfinite(v);
+    }
+  }
+  if (inf) mi_input_error("ord", NULL, "`ord` must not contain infinite values.");
+}
+
 // The place of each of the table's samples among the ordination's n that
 // `keep` marks, or -1; an error where they don't match (match_rows()).
-static int *sample_map (const mi_coords_t *c, const char *keep, const mi_dims_t *d) {
+int *mi_sample_map (const mi_coords_t *c, const char *keep, const mi_dims_t *d) {
   int *rows, *map = (int *) mi_alloc((size_t) d->n + 1, sizeof(int)), m = 0;
   mi_formula_err_t err = { 0 };
   if (mi_match_rows(c->rows ? c->rows->v.s : NULL, c->n, d->samples ? d->samples->v.s : NULL, d->n, "`ord`", "`counts`", "sample", &rows, &err))
@@ -613,7 +632,7 @@ static int *sample_map (const mi_coords_t *c, const char *keep, const mi_dims_t 
 }
 
 // Each column less its mean.
-static double *centred (const double *x, int n, int k) {
+double *mi_centred (const double *x, int n, int k) {
   double *xc = doubles((size_t) n * (size_t) k), mean;
   for (int j = 0; j < k; j++) {
     mi_col_sums(x + (size_t) j * n, (size_t) n, 1, 1, 0, &mean);
@@ -622,7 +641,7 @@ static double *centred (const double *x, int n, int k) {
   return xc;
 }
 
-static void check_table (mi_frame_t *f, mi_dims_t *d) {
+void mi_check_table (mi_frame_t *f, mi_dims_t *d) {
   mi_check_arg(f, "counts");
   mi_check_arg(f, "margin");
   mi_check_arg(f, "norm");
@@ -653,24 +672,13 @@ static mi_node *run_ord_biplot (const mi_node *args) {
                    "Colour the samples by a feature instead.", method);
   if (!is_ord) mi_input_error("ord", NULL, "`ord` must be an ordination, such as a result of pcoa() or pca().");
 
-  // envfit_ord()
-  mi_coords_t c;
-  if (mi_node_inherits(ord, "data.frame")) for (size_t j = 0; j < ord->n; j++)
-    if (!mi_is_numeric(ord->v.list[j])) mi_input_error("ord", NULL, "`ord` must be a numeric matrix or data frame of coordinates.");
-  if (!mi_coords_read(ord, &c)) mi_input_error("ord", NULL, "`ord` must be a numeric matrix of coordinates, one row per sample.");
-  int     k, *at = read_axes(mi_frame_value(&f, "axes"), &c, &k), n0 = c.n, n = 0;
-  double *x    = doubles((size_t) n0 * (size_t) k);
-  char   *keep = (char *) mi_alloc((size_t) n0 + 1, 1);
-  const char **names = (const char **) mi_alloc((size_t) k + 1, sizeof(char *));
-  memset(keep, 1, (size_t) n0);
-  for (int j = 0; j < k; j++) {
-    names[j] = c.cols[at[j]];
-    for (int i = 0; i < n0; i++) {
-      double v = x[i + (size_t) j * n0] = c.x[i + (size_t) at[j] * n0];
-      if (mi_isnan(v)) keep[i] = 0;
-      else if (!mi_isfinite(v)) mi_input_error("ord", NULL, "`ord` must not contain infinite values.");
-    }
-  }
+  mi_axes_t a;
+  mi_axes_read(&f, ord, &a);
+  mi_coords_t  c = a.c;
+  int          k = a.k, n0 = c.n, n = 0;
+  double      *x = a.x;
+  char        *keep = a.keep;
+  const char **names = a.names;
   for (int i = 0; i < n0; i++) n += keep[i];
 
   mi_dims_t      d;
@@ -685,10 +693,10 @@ static mi_node *run_ord_biplot (const mi_node *args) {
     for (int j = 0; ok && j < c.k; j++) ok = mi_isfinite(eig[j]) && eig[j] > 0;
     for (size_t j = 0; ok && j < (size_t) n * (size_t) c.k; j++) ok = mi_isfinite(c.x[j]);
     if (!ok) mi_input_error("ord", NULL, "`ord` must be a result from pcoa().");
-    check_table(&f, &d);
-    int *map = sample_map(&c, NULL, &d);
+    mi_check_table(&f, &d);
+    int *map = mi_sample_map(&c, NULL, &d);
     if (f.counts.form == MI_TABLE_DENSE && mi_node_attr(f.counts.values, "dim")) mi_assert_numeric_counts(&f);
-    double *P = centred(c.x, n, c.k), *all = doubles((size_t) d.p * (size_t) c.k);
+    double *P = mi_centred(c.x, n, c.k), *all = doubles((size_t) d.p * (size_t) c.k);
     for (int j = 0; j < c.k; j++) {
       double *p = P + (size_t) j * n, s = sqrt(mi_dot(p, p, (size_t) n));
       if (s == 0) s = sqrt(n - 1);   // A standard deviation of 0 is taken as 1.
@@ -720,12 +728,12 @@ static mi_node *run_ord_biplot (const mi_node *args) {
     for (int j = 0; j < k; j++) for (int i = 0, r = 0; i < n0; i++) if (keep[i]) x[(size_t) j * n + r++] = x[(size_t) j * n0 + i];
   }
   if (n < 2) mi_input_error(NULL, NULL, "At least 2 samples are needed.");
-  double *xc = centred(x, n, k);
+  double *xc = mi_centred(x, n, k);
   la_qr_t q;
   la_qr_new(&q, xc, n, k, 1e-7);
   if (q.rank == 0) mi_input_error("ord", NULL, "All samples have the same coordinates in `ord`.");
-  if (!scores) check_table(&f, &d);
-  int     *map = sample_map(&c, keep, &d), rk = q.rank, p = d.p, none = 0;
+  if (!scores) mi_check_table(&f, &d);
+  int     *map = mi_sample_map(&c, keep, &d), rk = q.rank, p = d.p, none = 0;
   double  *Q = doubles((size_t) n * (size_t) rk), *r2 = doubles((size_t) p), *qtv = doubles((size_t) rk * (size_t) p);
   int     *constant = (int *) mi_alloc((size_t) p + 1, sizeof(int));
   perm_source_t ps;
@@ -894,6 +902,13 @@ const mi_node *mi_result_table (const mi_node *fit, const char *part) {
     return !v ? NULL : mi_node_inherits(v, "data.frame") ? v : id_frame(v, strstr(part, "scores") ? "sample" : "feature");
   }
 
+  if (strcmp(own, "dysbiosis_score") == 0) return strcmp(part, "samples") == 0 ? mi_dysbiosis_table(fit) : NULL;
+  if (strcmp(own, "volatility") == 0 && strcmp(part, "global") == 0) {   // one_row() of a named vector.
+    const mi_node *v = mi_node_get(fit, part), *names = mi_node_attr(v, "names");
+    mi_node       *df = mi_df_new(1);
+    for (size_t k = 0; k < v->n; k++) mi_df_add(df, names->v.s[k], mi_numbers(v->v.d + k, 1, NULL));
+    return df;
+  }
   return strcmp(part, "test") == 0 ? test_row(fit) : dt_table(fit, part);
 }
 

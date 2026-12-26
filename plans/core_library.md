@@ -1477,6 +1477,45 @@ For the owner; none is settled.
   with msvcrt): allowed there for now, **to look into** with that
   toolchain.
   The build tier with both programs, 66,454 results; Python as below.
+- 2026-12-26: **family B7, associations, networks and the rest**
+  ([core_call.md](core_call.md), "Family B7, as built"): 39 functions —
+  `vlr`, `rho_p`, `phi_s`, `sparcc`, the two SPIEC-EASI, the three SECOM,
+  `assoc_spearman/_pearson`, `feature_assoc`, `assoc_pairs`,
+  `cross_assoc`, `halla`; `assoc_network` and its five, `assoc_cohesion`,
+  `assoc_rmt`; `first_differences`, `first_distances`, `volatility`,
+  `nmit`, `dysbiosis_score`; `decontam`, `decontam_not`, `size_factors`,
+  `batch_correct`, `combat`, `combat_seq`, `mmuphin`, `conqur`,
+  `conqur_tune`, `principal_response_curves`, `envfit`: **248 native
+  functions**, identical to R's in 23,650 random calls. Left:
+  `feature_volatility()` (with random forest, B10); `log_ratio()`,
+  `balance()`, `log_ratio_features()`, `variation_array()`,
+  `zero_pattern()`, which were in nobody's list. `assoc_rmt()`'s
+  spacings move by 3e-14, and one that rounding had put below 0 is 0
+  now: 41 of 149 scans have other chi-square p-values, 2 another cutoff.
+  `src/core` +97 kB compressed. The build tier with both programs,
+  67,321 results; Python as below.
+- 2026-12-26: **moxi 0.5.0** is on its `main` (01ed281), green on every
+  platform: `computed_from`, `method`, the results' field names,
+  `moxi_add_step()`; the format's version stays 0.2. mieco's taking of
+  it is under way ([core_moxi.md](core_moxi.md) to come), and so is the
+  display list for plots ([core_plots.md](core_plots.md) to come).
+- 2026-12-26: from GitHub's runs after B6, B8 and the owner's answers:
+  - **`maaslin3()` with a random intercept is determined to 1e-3 only**:
+    Linux, Windows and macOS each end elsewhere (the core's test and
+    Python's fixture both show it). As with `deseq2()` and `ancombc()`
+    before: a search that stops early, most likely. **To look into and
+    solve exactly**; allowed for off Linux until then.
+  - Python's parity tests compare fits by iteration (`FITS` in
+    `test_parity.py`) to 1e-6 everywhere, not to the bit.
+  - On Arm, R's `mean()` refines a quotient that was right (no long
+    double): `icamp()`'s shares differ from the core's in a last bit.
+    The parity helper allows a last bit there, as on Windows before
+    R 4.6; the cure is R's function calling the native one.
+  - **Windows with R 4.5 and later ends without a word two thirds
+    through `test-native_phylo.r`** (R 3.6 there runs it through). Not
+    found: the cases name themselves there now, for the next run's log.
+  - A stored outcome of `backward_select()` with random slopes was 4e-8
+    off on Windows with R 3.6: the stored comparison allows 1e-6.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 

@@ -56,11 +56,20 @@ void   mi_only_with_split(const mi_frame_t *f);                    // `p_adjust`
 // without) and the rows' or NULL.
 typedef struct { int n, k; const double *x; const mi_node *rows; const char **cols; } mi_coords_t;
 int    mi_coords_read(const mi_node *x, mi_coords_t *c);
+// envfit_ord() (R/envfit.r): the coordinates of `ord` on the frame's `axes`, k of
+// them with their names; `keep`: which rows have no missing value.
+typedef struct { mi_coords_t c; int k; double *x; const char **names; char *keep; } mi_axes_t;
+void   mi_axes_read(const mi_frame_t *f, const mi_node *ord, mi_axes_t *a);
+double *mi_centred(const double *x, int n, int k);                 // Each column less its mean.
 
 // The count table's samples (n) and features (p), and their names, or NULL;
 // and the error of samples without observations: rows `empty` (n flags).
 typedef struct { int n, p; const mi_node *samples, *features; } mi_dims_t;
 void     mi_dims_read(const mi_frame_t *f, mi_dims_t *d);
+void     mi_check_table(mi_frame_t *f, mi_dims_t *d);              // ... with the table's own arguments checked.
+// The place of each of its samples among those of an ordination that `keep`
+// (NULL: all) marks, or -1; an error where they don't match (match_rows()).
+int     *mi_sample_map(const mi_coords_t *c, const char *keep, const mi_dims_t *d);
 MI_NORET void mi_empty_samples(const int *empty, const mi_dims_t *d, const char *what);
 void     mi_check_one_sample(const mi_frame_t *f, const mi_dims_t *d, const char *what);
 
@@ -103,5 +112,6 @@ mi_node *mi_test_new(const mi_frame_t *f, const mi_perm_test_t *t);
 // or NULL when it has no such part.
 //======================================================
 const mi_node *mi_result_table(const mi_node *fit, const char *part);
+const mi_node *mi_dysbiosis_table(const mi_node *fit);   // (call_longitudinal.c)
 
 #endif
