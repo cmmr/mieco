@@ -1,0 +1,143 @@
+name: Galaxy, nf-core, QIIME 2
+
+# What the field's platforms install: the Galaxy tools (galaxy/), the nf-core
+# module (nf-core/) and the QIIME 2 plugin (q2/), all of them made from the
+# schema (data-raw/bindings/, plans/packaging.md). Nothing is published here.
+
+on:
+  workflow_dispatch:
+    inputs:
+      all:
+        description: Test every Galaxy tool (half an hour), not a few
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: &paths
+      - data-raw/bindings/**
+      - galaxy/**
+      - nf-core/**
+      - q2/**
+      - inst/schema/schema.json
+      - man/**
+      - R/references.r
+      - R/topics.r
+      - src/cli/**
+      - python/mieco/**
+      - .github/workflows/wrappers.yaml
+  pull_request:
+    paths: *paths
+
+jobs:
+
+  generated:
+    name: all are as the generators write them
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 data-raw/bindings/python_functions.py --check
+      - run: python3 data-raw/bindings/galaxy_tools.py --check
+      - run: python3 data-raw/bindings/nfcore_modules.py --check
+
+  program:
+    name: the program
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: cmake -B build -DBUILD_TESTING=OFF && cmake --build build -j 4 --target mieco_cli
+      - uses: actions/upload-artifact@v4
+        with:
+          name: program
+          path: build/mieco
+
+  galaxy:
+    name: Galaxy tools
+    needs: program
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v5
+        with:
+          name: program
+          path: bin
+      - name: planemo
+        run: |
+          chmod +x bin/mieco && echo "$PWD/bin" >> "$GITHUB_PATH"
+          uv venv --python 3.12 planemo && uv pip install --python planemo/bin/python planemo
+          echo "$PWD/planemo/bin" >> "$GITHUB_PATH"
+      - name: Lint
+        run: cd galaxy && planemo lint --fail_level error .
+      # With the program that was just built, not bioconda's.
+      - name: Test in Galaxy
+        env:
+          ALL: ${{ inputs.all }}
+          # A job's metadata set by a process that stays: seven seconds a test, not thirty.
+          GALAXY_CONFIG_OVERRIDE_METADATA_STRATEGY: celery_extended
+          GALAXY_CONFIG_OVERRIDE_ENABLE_CELERY_TASKS: 'true'
+        run: |
+          cd galaxy
+          tools="mieco_alpha_div.xml mieco_beta_div.xml mieco_convert.xml mieco_pcoa.xml mieco_permanova.xml mieco_da_wilcoxon.xml mieco_ancombc.xml mieco_count_rollup.xml mieco_diablo.xml mieco_varpart.xml mieco_first_differences.xml mieco_root_midpoint.xml"
+          if [ "$ALL" = true ]; then tools=$(ls mieco_*.xml); fi
+          planemo test --galaxy_branch release_26.0 --no_dependency_resolution --no_conda_auto_install --no_conda_auto_init \
+            --test_output ../galaxy-tests.html $tools
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: galaxy-tests
+          path: galaxy-tests.html
+
+  nf-core:
+    name: nf-core module
+    needs: program
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: program
+          path: bin
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          activate-environment: nf
+          channels: conda-forge,bioconda
+      - name: Tools
+        shell: bash -el {0}
+        run: conda install -y nextflow nf-test
+      - name: Test
+        shell: bash -el {0}
+        run: |
+          chmod +x bin/mieco && export PATH="$PWD/bin:$PATH"
+          cd nf-core && nf-test test modules/nf-core/mieco/permanova/tests/main.nf.test --ci
+      # `nf-core modules lint` asks bioconda for the package, and fails until it is there.
+
+  qiime2:
+    name: QIIME 2 plugin
+    runs-on: ubuntu-latest
+    env:
+      RELEASE: '2026.10'
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+      # The tiny distribution: the framework, the types, and no more.
+      - name: QIIME 2
+        run: >
+          conda create -y -n q2 --channel-priority flexible
+          -c https://packages.qiime2.org/qiime2/$RELEASE/tiny/released -c conda-forge -c bioconda rachis-tiny pytest
+      - name: Install
+        run: |
+          conda activate q2
+          pip install --no-deps -C cmake.define.MIECO_CLI=OFF .
+          pip install --no-deps ./q2
+          qiime dev refresh-cache
+      - name: Test
+        run: |
+          conda activate q2
+          qiime mieco --help
+          pytest -q q2/tests

@@ -25,6 +25,10 @@
 ^src/cli$
 ^src/core/.*\.o$
 ^python$
+^conda$
+^galaxy$
+^nf-core$
+^q2$
 ^pyproject\.toml$
 ^_skbuild$
 ^dist$

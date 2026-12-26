@@ -1,0 +1,206 @@
+<tool id="mieco_permdisp" name="mieco permdisp" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>homogeneity of Multivariate Dispersions (PERMDISP)</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco permdisp
+    --dm '$dm'
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        --groups "\$(column '$samples_data.data' $samples_data.groups)"
+        #if $samples_data.strata
+            --strata "\$(column '$samples_data.data' $samples_data.strata)"
+        #end if
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        --groups '$samples_data.groups'
+        #if str($samples_data.strata).strip()
+            --strata '$samples_data.strata'
+        #end if
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if str($type) != 'centroid'
+        --type '$type'
+    #end if
+    #if str($pairwise) != 'false'
+        --pairwise $pairwise
+    #end if
+    #if str($p_adjust) != 'holm'
+        --p_adjust '$p_adjust'
+    #end if
+    #if float(str($permutations)) != 999
+        --permutations $permutations
+    #end if
+    #if str($advanced.bias_adjust) != 'false'
+        --bias_adjust $advanced.bias_adjust
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    #if str($advanced.split_adjust) != 'all'
+        --split_adjust '$advanced.split_adjust'
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'table' in str($outputs).split(',')
+        --part table '$part_table'
+    #end if
+    #if $outputs and 'pairwise' in str($outputs).split(',')
+        --part pairwise '$part_pairwise'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--dm" type="data" format="tabular,binary" label="Distances between the samples" help="A result file (moxi) of another mieco tool, or a table: square, or a row per pair of samples."/>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" label="Each sample's group" help="A vector or factor with one value per sample, matched to the samples in dm by name when both are named, else in the same order as dm."/>
+                <param argument="--strata" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Strata" help="Permute samples only within these groups (blocks), for designs such as repeated measures."/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To run the test separately within each level of a column of data (each body site, say), on the distances between that level's samples: its name, or one value per sample, as groups."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--groups" type="text" optional="false" label="Each sample's group" help="A vector or factor with one value per sample, matched to the samples in dm by name when both are named, else in the same order as dm. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--strata" type="text" optional="true" label="Strata" help="Permute samples only within these groups (blocks), for designs such as repeated measures. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--split" type="text" optional="true" label="Split" help="To run the test separately within each level of a column of data (each body site, say), on the distances between that level's samples: its name, or one value per sample, as groups. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--type" type="select" label="The group centre to measure distances from" help="Centroid: The centroid (multivariate mean), as in Anderson's (2006) original PERMDISP.">
+            <option value="centroid" selected="true">centroid</option>
+            <option value="median">median</option>
+        </param>
+        <param argument="--pairwise" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Pairwise" help="Also test each pair of groups with a t statistic, as permutest(pairwise = yes), and adjust the pairs' p-values for multiple testing with p_adjust."/>
+        <param argument="--p_adjust" type="select" label="P adjust" help="With pairwise = yes (or split), how to adjust the pairs' p-values for multiple testing: one of stats::p.adjust.methods (holm, hochberg, hommel, bonferroni, BH, BY, fdr, or none), matched as stats::p.adjust() matches them. Only with pairwise: yes or with split.">
+            <option value="holm" selected="true">holm</option>
+            <option value="hochberg">hochberg</option>
+            <option value="hommel">hommel</option>
+            <option value="bonferroni">bonferroni</option>
+            <option value="BH">BH</option>
+            <option value="BY">BY</option>
+            <option value="fdr">fdr</option>
+            <option value="none">none</option>
+        </param>
+        <param argument="--permutations" type="integer" value="999" min="0" max="100000000" label="The number of permutations"/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--bias_adjust" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Bias adjust" help="Correct the distances for small group sizes, by multiplying each by √(n_g / (n_g - 1)), for a group of n_g samples (Stier et al. 2013), as betadisper(bias.adjust = yes)."/>
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the random permutations"/>
+            <param argument="--split_adjust" type="select" label="With split" help="All (the default) adjusts the p-values by p_adjust over all the levels together, level within each level alone. Only with split.">
+                <option value="all" selected="true">all</option>
+                <option value="level">level</option>
+            </param>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="table">table</option>
+            <option value="pairwise">pairwise: tests of pairs of groups</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_table" format="tabular" label="${tool.name} on ${on_string}: table">
+            <filter>outputs and 'table' in outputs</filter>
+        </data>
+        <data name="part_pairwise" format="tabular" label="${tool.name} on ${on_string}: pairwise">
+            <filter>outputs and 'pairwise' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="dm" value="dm.moxi" ftype="binary"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="groups" value="2"/>
+            </conditional>
+            <param name="permutations" value="99"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--dm "/>
+                <has_text text="--groups "/>
+                <has_text text="--data "/>
+                <has_text text="--permutations "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Homogeneity of Multivariate Dispersions (PERMDISP)
+====================================================
+
+Tests whether groups of samples differ in how spread out they are: their multivariate dispersion, or beta diversity. Gives the same results as ``vegan::betadisper()`` followed by ``vegan::permutest()``: each sample's distance to its group's centre, each group's mean distance, and a permutation test of whether those distances differ between groups. Note that the default centre differs: see ``type``.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A list with these fields:
+
+- ``statistic``: The F statistic, named ``F``.
+- ``p_value``: The permutation p-value (``NA`` without permutations).
+- ``z``: How far F lies from its permuted values, in standard deviations: (F - mean(F\_(perm))) / sd(F\_(perm)), as ``summary(vegan::permustats())``. ``NA`` with fewer than 2 permutations.
+- ``n_perm``: The number of permutations.
+- ``table``: The one-way ANOVA of the distances on the groups, as ``permutest()$tab``: a data frame (of class ``anova``) with rows ``Groups`` and ``Residuals``, and columns ``Df``, ``Sum Sq``, ``Mean Sq``, ``F``, ``N.Perm``, and ``Pr(>F)``.
+- ``distances``: Each sample's distance to its group's centre (named by sample, when ``dm`` has names), as ``betadisper()$distances``.
+- ``dispersions``: Each group's mean distance, as ``betadisper()$group.distances``.
+- ``type``: ``median`` or ``centroid``.
+- ``bias_adjust``: ``yes`` or ``no``.
+- ``pairwise``: With ``pairwise = yes``, a data frame with one row per pair of groups, named like ``a-b``, and columns ``t`` (the t statistic of group ``a`` minus group ``b``), ``Df``, ``z`` (how far t lies from its permuted values, in standard deviations), ``n`` (the pair's samples), ``n_perm``, ``p_value`` (from the t distribution), ``p_value_perm`` (from the permutations), ``p_adjusted`` and ``p_adjusted_perm`` (each p-value column adjusted across the pairs with ``stats::p.adjust(method = p_adjust)``). A pair with a group of one sample has no t (``NA``, with a warning), as in ``permutest()``. Otherwise ``nothing``.
+- ``p_adjust``: With ``pairwise = yes``, the ``p_adjust`` method used. Otherwise ``nothing``.
+- ``permutation``: How samples were permuted: ``free``, ``within strata``, or ``supplied matrix``.
+
+Attribute ``f_perm`` holds the F statistic of each permutation, as ``permutest()$perm``, and, with ``pairwise = yes``, attribute ``t_perm`` is a matrix of the t statistics of each permutation (rows) for each pair (columns). ``plot()`` draws ``plot_bar()`` or ``plot_null()`` (see test_plots).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/permdisp.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1111/j.1541-0420.2005.00440.x</citation>
+    </expand>
+</tool>

@@ -3,11 +3,23 @@
 
 """What a function returns."""
 
+from __future__ import annotations
+
 import os
+from typing import TYPE_CHECKING, Any, Dict, Iterator, List, Optional, Sequence, Union
 
 import numpy as np
 
-from ._node import Node, is_factor, is_frame, labels, plain
+from ._node import Node, is_factor, is_frame, is_sparse, plain, sparse
+
+if TYPE_CHECKING:
+    import pandas as pd
+    import scipy.sparse as sp
+
+    from ._plot import Figure
+    from ._types import Counts, Metadata, Tree
+
+Path = Union[str, "os.PathLike[str]"]
 
 # The attributes that Result has a property for.
 OWN = {"names", "dim", "dimnames", "class", "levels", "row.names", "Labels", ".mieco"}
@@ -22,6 +34,33 @@ class Result:
 
     ``node`` is the whole of it (:class:`mieco.Node`), bit for bit; the
     properties are views of it. Two results are equal when their nodes are.
+
+    >>> import mieco
+    >>> study = mieco.example()
+    >>> h = mieco.observed(study)
+    >>> h
+    <mieco.Result observed: Observed Features>
+      36 double: P01d00, P01d07, P01d14, P02d00, P02d07, P02d14, ...
+      [30. 30. 30. ... 28. 29. 27.]
+      attrs: method
+    >>> h.values[:3], h.names[:3]
+    (array([30., 30., 30.]), ['P01d00', 'P01d07', 'P01d14'])
+    >>> h.to_frame().head(2)
+       sample  observed
+    0  P01d00      30.0
+    1  P01d07      30.0
+
+    A test has several tables, its ``parts``, and its own values by name:
+
+    >>> r = mieco.alpha_kruskal(h, "visit", study, pairwise=True)
+    >>> r.parts
+    ['tests', 'pairwise']
+    >>> r.to_frame("pairwise").columns[:3].tolist()
+    ['metric', 'group1', 'group2']
+    >>> r["n"].values
+    array([36], dtype=int32)
+    >>> [step["fn"] for step in r.history]
+    ['observed', 'alpha_kruskal']
     """
 
     __slots__ = ("node", "_fn", "_file", "_call")
@@ -35,14 +74,14 @@ class Result:
     # ------------------------------------------------ values
 
     @property
-    def values(self):
+    def values(self) -> Any:
         """The values, in the shape they have in R.
 
         An array for numbers and for true and false (a masked one when some of
         the integers or logicals are missing), a list of str or None for text
         and factors, a dict (or without names a list) for a list, a pandas
-        DataFrame (without pandas a dict of columns) for a data frame, and
-        None for R's NULL. Distances are the lower triangle, column by column,
+        DataFrame (without pandas a dict of columns) for a data frame, a SciPy
+        csc array for a sparse table, and None for R's NULL. Distances are the lower triangle, column by column,
         which is SciPy's condensed form; see :meth:`to_square`.
         """
         if is_frame(self.node):
@@ -50,20 +89,24 @@ class Result:
                 return frame(self.node)
             except ImportError:
                 pass
+        if is_sparse(self.node):
+            return sparse(self.node)
         return plain(self.node, scalars=False)
 
     def __array__(self, dtype=None, copy=None):
         if self.node.type not in ("logical", "integer", "double", "string"):
+            if is_sparse(self.node):
+                return self.values.toarray().astype(dtype or float)
             raise TypeError(f"a result that is a {self.node.type} is not an array: take what it holds, {self._parts()}.")
         out = np.asarray(self.values, object if self.node.type == "string" else None)
         if dtype is not None and out.dtype != dtype:
             return out.astype(dtype)
         return out.copy() if copy else out
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.node)
 
-    def __getitem__(self, key):
+    def __getitem__(self, key: Any) -> Any:
         """Of a list, or a data frame, its element by name or position; of an array, as NumPy has it."""
         node = self.node
         if node.type != "list":
@@ -75,13 +118,13 @@ class Result:
             return Result(found)
         return Result(node.values[key])
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[Any]:
         return (self[i] for i in range(len(self)))
 
     def __eq__(self, other):
         return self.node.identical(other.node) if isinstance(other, Result) else NotImplemented
 
-    __hash__ = None
+    __hash__ = None  # type: ignore[assignment]
 
     def _parts(self):
         return ", ".join(repr(n) for n in self.node.names or []) or f"{len(self)} elements"
@@ -89,30 +132,33 @@ class Result:
     # ------------------------------------------------ names
 
     @property
-    def names(self):
+    def names(self) -> Optional[List[str]]:
         """The values' names (samples, for alpha diversity; parts, for a list), or None."""
         return self.node.names
 
     @property
-    def dimnames(self):
+    def dimnames(self) -> Optional[List[Optional[List[str]]]]:
         """The names of a matrix's rows and columns, each a list or None; or None."""
         if is_frame(self.node):
             rows = self.node.row_names
             return [rows if isinstance(rows, list) else None, self.node.names]
+        if is_sparse(self.node):
+            names = [None if d.type == "null" else list(d.values) for d in self.node.get("Dimnames").values]
+            return names if any(names) else None
         return self.node.dimnames
 
     @property
-    def labels(self):
+    def labels(self) -> Optional[List[str]]:
         """The names of what the distances are between, or None."""
         return self.node.strings("Labels")
 
     @property
-    def attrs(self):
+    def attrs(self) -> Dict[str, Any]:
         """R's other attributes, by name, as plain Python: ``method``, an ordination's ``eig``, ...."""
         return {name: plain(a) for name, a in self.node.attrs.items() if name not in OWN}
 
     @property
-    def r_class(self):
+    def r_class(self) -> List[str]:
         """The class of the result in R."""
         return self.node.classes
 
@@ -131,38 +177,39 @@ class Result:
         return x[0] if x else None
 
     @property
-    def fn(self):
+    def fn(self) -> Optional[str]:
         """The function that made it."""
         return self._info_text("fn") or self._fn or (self.call or {}).get("fn")
 
     @property
-    def call(self):
+    def call(self) -> Optional[Dict[str, Any]]:
         """The record of the call, of a result from a file (``plans/cli.md``, "Call records"): a dict, or None."""
         import json
 
         return None if self._call is None else json.loads(self._call)
 
     @property
-    def kind(self):
+    def kind(self) -> List[str]:
         """What it is, most specific first: ``["alpha"]``, ``["permanova", "test"]``."""
         return self._info_list("kind")
 
     @property
-    def title(self):
+    def title(self) -> Optional[str]:
+        """What it is, in words."""
         return self._info_text("title")
 
     @property
-    def plots(self):
+    def plots(self) -> List[str]:
         """The plots that R's mieco draws of it, the default first."""
         return self._info_list("plots")
 
     @property
-    def norm(self):
+    def norm(self) -> List[str]:
         """The normalizations and transformations behind it, in order."""
         return self._info_list("norm")
 
     @property
-    def history(self):
+    def history(self) -> List[Dict[str, Any]]:
         """The functions that built it, in order, each a dict of ``fn``, ``args``, ``omitted``, ...."""
         x = self._info("history")
         return [] if x is None else plain(x)
@@ -186,7 +233,7 @@ class Result:
 
     # ------------------------------------------------ other forms
 
-    def to_square(self):
+    def to_square(self) -> np.ndarray:
         """Distances as a square array, with 0 on its diagonal, in the order of ``labels``."""
         if "dist" not in self.r_class or self.node.type != "double":
             raise TypeError("to_square() is for distances (a result of class dist).")
@@ -196,48 +243,72 @@ class Result:
         out[i, j] = out[j, i] = self.node.values
         return out
 
-    def to_frame(self):
-        """The result as a pandas DataFrame, as R's ``as.data.frame()`` gives it.
+    @property
+    def parts(self) -> List[str]:
+        """The tables that :meth:`to_frame` gives of it, the default first; empty when it is one table."""
+        from ._call import ask
 
-        Alpha diversity has a row per sample, distances have a row per pair, a
-        count table has its samples in the index, and a result that is a data
-        frame is that one. Other results are not tabled in Python yet: take a
-        part of one (``result["table"].to_frame()``), or write the table with
-        the command line's ``--out``.
+        return list(ask(".result_parts", x=self.node).values)
+
+    def _table(self, part):
+        """One of its tables as a data frame's node, as ``as.data.frame(x, part = )`` gives it in R."""
+        from ._call import ask
+
+        if self.node.type == "null" or "phylo" in self.r_class:
+            raise TypeError("this result has no table" + (": see to_newick()." if "phylo" in self.r_class else "."))
+        return ask(".result_table", x=self.node, part=part)
+
+    def to_frame(self, part: Optional[str] = None) -> pd.DataFrame:
+        """The result, or one of its ``parts``, as a pandas DataFrame.
+
+        It is the table that R's ``as.data.frame()`` gives and that the command line
+        writes: a row per sample for alpha diversity and ordinations, a row per
+        pair for distances, a row per feature or test for most others. A count
+        table has its samples in the index.
         """
+        node, kind = self.node, self.kind
+        if node.type == "null" or "phylo" in self.r_class:
+            self._table(part)  # says so
         import pandas as pd
 
-        node, kind = self.node, self.kind
-        if is_frame(node):
-            return tidy(node) if kind else frame(node)
-        if node.type == "double" and node.dim is None and "alpha" in kind:
-            return pd.DataFrame({"sample": node.names or numbered(len(node)), self._value_name("value"): node.values})
-        if node.type == "double" and "dist" in self.r_class:
-            n = int(node.attrs["Size"].values[0])
-            names = np.array(self.labels or numbered(n), object)
-            i, j = np.triu_indices(n, 1)
-            name = self._value_name("distance")
-            name = "distance" if name in ("item1", "item2") else name
-            out = {"item1": names[i], "item2": names[j], name: node.values}
-            for key, a in node.attrs.items():  # other values per pair, such as p_value
-                if key not in OWN | {"Size", "Diag", "Upper", "method", "call", name}:
-                    if a.type in ("integer", "double") and a.dim is None and len(a) == len(node) and not is_factor(a):
-                        out[key] = series(a)
-            return pd.DataFrame(out)
-        if node.type in ("logical", "integer", "double") and node.dim is not None and len(node.dim) == 2 and (not kind or "table" in kind):
-            rows, cols = node.dimnames or (None, None)
+        if part is None and not kind and is_frame(node):
+            return frame(node)
+        if part is None and self._is_table():
+            rows, cols = self.dimnames or (None, None)
+            if is_sparse(node):
+                return pd.DataFrame.sparse.from_spmatrix(sparse(node), index=rows, columns=cols)  # type: ignore[attr-defined]
             return pd.DataFrame(plain(node), index=rows, columns=cols or [f"V{k + 1}" for k in range(node.dim[1])])
-        raise NotImplementedError(
-            f"{self.fn or 'this result'}: to_frame() has no table for this kind of result ({', '.join(kind) or node.type}) yet. "
-            "Take a part of it, or write the table with the command line's --out."
-        )
+        return frame(self._table(part))
 
-    def _value_name(self, default):
-        """The column of the values: the metric's id."""
-        method = self.node.strings("method")
-        return method[0] if method and len(method) == 1 and method[0] is not None else default
+    def to_dict(self, part: Optional[str] = None) -> Dict[str, Any]:
+        """The same table as a dict of columns, which needs no pandas: arrays of numbers, lists of text."""
+        node = self._table(part)
+        return dict(zip(node.names, (plain(v, scalars=False) for v in node.values)))
 
-    def save(self, path, study=None):
+    def to_sparse(self) -> sp.csr_array:
+        """A table of the input's kind, such as rarefied counts, as a SciPy csr array."""
+        from scipy.sparse import csr_array
+
+        if not self._is_table():
+            raise TypeError("to_sparse() is for a table of samples by features.")
+        return csr_array(self.values)
+
+    def to_newick(self) -> str:
+        """A tree as Newick text."""
+        from ._call import ask
+
+        if "phylo" not in self.r_class:
+            raise TypeError("to_newick() is for a tree (a result of class phylo).")
+        return ask(".write_tree", x=self.node).values[0].rstrip("\n")
+
+    def _is_table(self):
+        """Whether it is a matrix of the input's kind, or one that has no kind."""
+        node, kind = self.node, self.kind
+        if is_sparse(node):
+            return True
+        return node.type in ("logical", "integer", "double") and node.dim is not None and len(node.dim) == 2 and (not kind or "table" in kind or "batch" in kind)
+
+    def save(self, path: Path, study: Optional[Dataset] = None) -> None:
         """Write it as a result file, a moxi file; gzipped when the name ends in ``.gz``.
 
         R's mieco and its command line read it, as they read their own, and any program that
@@ -249,7 +320,7 @@ class Result:
 
         save_result(self, path, study)
 
-    def plot(self, type=None, *, width=7, height=7, **args):
+    def plot(self, type: Optional[str] = None, *, width: float = 7, height: float = 7, **args: Any) -> Figure:
         """The plot of it, as R's ``plot_<type>()`` draws it: a :class:`mieco.Figure`.
 
         ``type`` is one of ``plots``, by default the first, and ``args`` are
@@ -267,7 +338,9 @@ class Result:
     def __repr__(self):
         node, info = self.node, []
         head = " ".join(x for x in ("mieco.Result", self.fn) if x) + (f": {self.title}" if self.title else "")
-        if node.type == "list":
+        if is_sparse(node):
+            info.append(f"{' x '.join(str(k) for k in node.get('Dim').values)} sparse, {len(node.get('x'))} values")
+        elif node.type == "list":
             n = len(node)
             info.append(
                 f"{len(node.values[0]) if n else node.row_names or 0} rows: {self._parts()}"
@@ -304,14 +377,46 @@ class Dataset:
     then read where it lies: nothing is converted from call to call. With a dataset as
     ``counts``, its metadata need not be given when another argument names a column of it:
     ``mieco.da_wilcoxon(study, groups="site")``. It never changes.
+
+    ``samples`` and ``features`` name the rows and columns of a table that has no names
+    of its own, as a SciPy sparse matrix:
+
+    >>> import mieco
+    >>> study = mieco.Dataset([[4, 0, 9], [0, 7, 1]], samples=["S1", "S2"], features=["A", "B", "C"], data={"site": ["gut", "skin"]})
+    >>> study
+    <mieco.Dataset: counts, 2 samples by 3 features
+      samples: S1, S2
+      features: A, B, C
+      data: site>
+    >>> study.to_frame()
+        A  B  C
+    S1  4  0  9
+    S2  0  7  1
+    >>> study.data["site"].tolist()
+    ['gut', 'skin']
+    >>> mieco.observed(study).values
+    array([2., 2.])
+
+    From an AnnData object: ``mieco.Dataset(a.X, data=a.obs, samples=a.obs_names, features=a.var_names)``.
     """
 
     __slots__ = ("node", "_parts")
 
-    def __init__(self, counts=None, data=None, taxonomy=None, tree=None, matrix="counts", margin=1, _node=None):
+    def __init__(
+        self,
+        counts: Optional[Counts] = None,
+        data: Optional[Metadata] = None,
+        taxonomy: Any = None,
+        tree: Optional[Tree] = None,
+        matrix: str = "counts",
+        margin: int = 1,
+        samples: Optional[Sequence[str]] = None,
+        features: Optional[Sequence[str]] = None,
+        _node: Any = None,
+    ) -> None:
         from . import _dataset
 
-        self.node = _node if _node is not None else _dataset.make(counts, data, taxonomy, tree, matrix, margin)
+        self.node = _node if _node is not None else _dataset.make(counts, data, taxonomy, tree, matrix, margin, samples, features)
         self._parts = None
 
     def _part(self, name):
@@ -322,40 +427,44 @@ class Dataset:
         return self._parts.get(name)
 
     @property
-    def matrix(self):
+    def matrix(self) -> str:
         """The name of the matrix of counts."""
         return self._part("matrix").values[0]
 
     @property
-    def samples(self):
+    def samples(self) -> List[str]:
         """The names of the samples."""
         return list(self._part("samples").values)
 
     @property
-    def features(self):
+    def features(self) -> List[str]:
         """The names of the features that have counts."""
         return list(self._part("features").values)
 
     @property
-    def counts(self):
+    def counts(self) -> Union[np.ndarray, sp.csr_array]:
         """The counts as an array, the samples in rows; of a dataset read with ``sparse=True``, a SciPy csr array."""
         node, turn = self._part("counts"), int(self._part("margin").values[0]) == 1
         if node.type == "list":
-            from scipy.sparse import csc_array, csr_array
-
-            arrays = (node.get("x").values, node.get("i").values, node.get("p").values)
-            rows, cols = (int(k) for k in node.get("Dim").values)
-            return csr_array(arrays, shape=(cols, rows)) if turn else csc_array(arrays, shape=(rows, cols))
+            return sparse(node).T if turn else sparse(node)
         values = plain(Node(node.type, node.values, {"dim": node.attrs["dim"]}), scalars=False)
         return values.T if turn else values
 
+    def to_frame(self) -> pd.DataFrame:
+        """The counts as a DataFrame, a row per sample."""
+        import pandas as pd
+
+        counts = self.counts
+        make: Any = pd.DataFrame if isinstance(counts, np.ndarray) else pd.DataFrame.sparse.from_spmatrix  # type: ignore[attr-defined]
+        return make(counts, index=self.samples, columns=self.features)
+
     @property
-    def data(self):
+    def data(self) -> Optional[pd.DataFrame]:
         """The metadata of the samples: a DataFrame (without pandas a dict of columns), or None."""
         return self._view("data")
 
     @property
-    def taxonomy(self):
+    def taxonomy(self) -> Optional[pd.DataFrame]:
         """The taxonomy of the features, a DataFrame with a column per rank (without pandas an array), or None."""
         node = self._part("taxonomy")
         if node.type == "null":
@@ -368,7 +477,7 @@ class Dataset:
         return pd.DataFrame(values, index=rows, columns=cols)
 
     @property
-    def tree(self):
+    def tree(self) -> Optional[Result]:
         """The tree of the features, a :class:`mieco.Result`, or None."""
         node = self._part("tree")
         return None if node.type == "null" else Result(node)
@@ -377,7 +486,7 @@ class Dataset:
         node = self._part(name)
         return None if node.type == "null" else Result(node).values
 
-    def save(self, path, format=None):
+    def save(self, path: Path, format: Optional[str] = None) -> None:
         """Write it: ``format`` is ``"moxi"``, ``"json"`` (a BIOM table) or ``"table"`` (BIOM's text).
 
         By default the name says it: ``.biom`` and ``.json``, ``.tsv`` and ``.txt``, else a
@@ -408,10 +517,6 @@ def preview(names, n=6):
     if not names:
         return ""
     return ": " + ", ".join(str(v) for v in names[:n]) + (", ..." if len(names) > n else "")
-
-
-def numbered(n):
-    return [str(k + 1) for k in range(n)]
 
 
 def series(node):
@@ -451,23 +556,3 @@ def frame(node):
     out = pd.concat(cols, axis=1)
     out.columns = node.names
     return out
-
-
-def tidy(node):
-    """The same with its row names, when no column has them, as a first column ``name``, as as.data.frame() gives a result."""
-    out, rows = frame(node), node.row_names
-    if isinstance(rows, list):
-        if "name" not in out.columns and not any(list(as_text(v)) == rows for v in node.values):
-            out.insert(0, "name", rows)
-        out = out.reset_index(drop=True)
-    return out
-
-
-def as_text(node):
-    from ._numbers import number
-
-    if is_factor(node):
-        return labels(node)
-    if node.type in ("integer", "double"):
-        return [number(v) if v == v else None for v in node.values.tolist()]
-    return node.values

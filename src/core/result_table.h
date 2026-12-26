@@ -25,6 +25,10 @@ const char *const *mi_result_parts(const mi_node *x, int *n);
 // no table.
 int mi_out_result_table(const mi_out_t *out, const mi_node *x, const char *part, int rows);
 
+// The table as a node of the result, a data frame with its rows numbered; NULL for a
+// result that has none. A table of the input's kind has its rows' names as `name`.
+mi_node *mi_result_frame(const mi_node *x, const char *part);
+
 // A tree (class "phylo") in Newick format, on one line.
 void mi_out_newick(const mi_out_t *out, const mi_node *tree);
 

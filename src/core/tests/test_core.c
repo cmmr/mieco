@@ -4690,6 +4690,27 @@ static void test_plots (void) {
 }
 
 
+// A result as a table of nodes (.result_table, result_table.c), which Python's to_frame() takes.
+static void test_result_table (void) {
+  mi_pool *pool = mi_pool_new();
+  mi_node *res = NULL, *t = NULL, *args = mi_node_new(pool, MI_T_LIST, 1), *more = mi_node_new(pool, MI_T_LIST, 2);
+  static const double      x[6]   = { 1, 3, 1, 0, 2, 3 };
+  static const char *const ids[2] = { "S1", "S2" };
+  mi_node_set(pool, args, 0, "counts", matrix_of(pool, x, 2, 3, strings(pool, 2, ids), NULL));
+  CHECK(mieco_call("shannon", args, pool, &res) == MIECO_OK);
+  mi_node_set(pool, more, 0, "x", res);
+  mi_node_set(pool, more, 1, "part", mi_node_null(pool));
+  CHECK(mieco_call(".result_table", more, pool, &t) == MIECO_OK && mi_node_inherits(t, "data.frame"));
+  CHECK(t && t->n == 2 && mi_node_get(t, "sample")->n == 2 && strcmp(mi_node_get(t, "sample")->v.s[1], "S2") == 0);
+  CHECK(t && mi_node_get(t, "shannon")->v.d[0] == res->v.d[0] && mi_node_attr(t, "row.names")->v.i[1] == 2);
+  mi_node_set(pool, more, 1, "part", mi_node_string(pool, "nope"));
+  CHECK(mieco_call(".result_table", more, pool, &t) == MIECO_INPUT_ERROR);
+  mi_node_set(pool, more, 0, "x", mi_node_null(pool));
+  mi_node_set(pool, more, 1, "part", mi_node_null(pool));
+  CHECK(mieco_call(".result_table", more, pool, &t) == MIECO_NOT_NATIVE);
+  mi_pool_free(pool);
+}
+
 int main (void) {
   test_guard();
   test_x87();
@@ -4723,6 +4744,7 @@ int main (void) {
   test_biom();
   test_datasets();
   test_results();
+  test_result_table();
   test_frame();
   test_features();
   test_models();

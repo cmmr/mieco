@@ -25,6 +25,7 @@ extern const mi_fn_t FNS_ALPHA[];   // call_alpha.c
 extern const mi_fn_t FNS_BETA[];    // call_beta.c
 extern const mi_fn_t FNS_BY_METRIC[];   // metrics.c
 extern const mi_fn_t FNS_TEXT[];    // call_text.c
+extern const mi_fn_t FNS_RESULT[];  // result_table.c
 extern const mi_fn_t FNS_ALPHA_TESTS[]; // call_alpha_tests.c
 extern const mi_fn_t FNS_DA_TESTS[]; // call_da_tests.c
 extern const mi_fn_t FNS_LETTERS[];  // call_letters.c

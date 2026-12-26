@@ -1,0 +1,62 @@
+<tool id="mieco_root_midpoint" name="mieco root_midpoint" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>root a phylogenetic tree at its midpoint</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco root_midpoint
+    --tree '$tree'
+    #if str($edge_labels) != 'false'
+        --edge_labels $edge_labels
+    #end if
+    --out '$output'
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--tree" type="data" format="newick,binary" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+        <param argument="--edge_labels" type="boolean" truevalue="true" falsevalue="false" checked="false" label="How to treat node labels (tree$node.label)"/>
+    </inputs>
+    <outputs>
+        <data name="output" format="newick" label="${tool.name} on ${on_string}"/>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="1">
+            <param name="tree" value="tree.nwk" ftype="newick"/>
+            <output name="output" ftype="newick">
+                <assert_contents>
+                    <has_text text="Bacteroides"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--tree "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Root a phylogenetic tree at its midpoint
+==========================================
+
+Puts the root halfway along the longest path between two tips (the tree's diameter), so that the two most distant tips are equally far from it (midpoint rooting, Farris 1972). This is how QIIME 2 roots the trees that FastTree, IQ-TREE and RAxML write, which are unrooted.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A ``phylo`` object: the same tips and the same distances between them, rooted at the midpoint, in ``cladewise`` order. ``node.label`` is kept when the input has one.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/root_midpoint.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1086/282802</citation>
+        <citation type="doi">10.1111/j.1095-8312.2007.00864.x</citation>
+        <citation type="doi">10.1093/molbev/msx055</citation>
+    </expand>
+</tool>

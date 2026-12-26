@@ -1,0 +1,110 @@
+<tool id="mieco_log_ratio" name="mieco log_ratio" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Log Ratio of Summed Abundances</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco log_ratio
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    --numerator
+    #for $word in [w.strip() for w in str($numerator).replace('__cn__', '\n').splitlines() if w.strip()]
+        '$word'
+    #end for
+    --denominator
+    #for $word in [w.strip() for w in str($denominator).replace('__cn__', '\n').splitlines() if w.strip()]
+        '$word'
+    #end for
+    #if str($pseudocount) != ''
+        --pseudocount $pseudocount
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <param argument="--numerator" type="text" area="true" optional="false" label="Numerator" help="The features on the top and the bottom of the ratio, each given as feature names, (1-based) feature indices, or a logical vector with one value per feature. One per line.">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--denominator" type="text" area="true" optional="false" label="Denominator" help="The features on the top and the bottom of the ratio, each given as feature names, (1-based) feature indices, or a logical vector with one value per feature. One per line.">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--pseudocount" type="float" optional="true" min="0" label="Pseudocount" help="Added to every selected value before summing, so r c is added to a numerator of r features. Empty: chosen from the data. auto (the default; nothing is the same) adds nothing when every sample's numerator and denominator sum to more than 0 (a sum is positive unless all of its features are zero, so zeros in single features need no pseudocount here, unlike in balance()'s geometric means); otherwise it adds, to every sample, the other log-ratio functions' pseudocount: half the smallest value above zero of the whole table, to two significant digits (0.5 for counts), and says so (see mieco_conditions)."/>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <param name="numerator" value="Bifidobacterium&#10;Faecalibacterium"/>
+            <param name="denominator" value="Bacteroides&#10;Phocaeicola"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--numerator "/>
+                <has_text text="--denominator "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Log Ratio of Summed Abundances
+================================
+
+One value per sample: the log of the summed abundance of the ``numerator`` features over that of the ``denominator`` features, as Qurro plots it.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A numeric vector with one value per sample, in the order of ``counts`` and named after the samples (unnamed if they have no names), whatever the ``margin``. Larger values mean relatively more of the numerator. Attributes:
+
+- ``method``: ``log_ratio``.
+- ``numerator``, ``denominator``: the selected features' names (their indices when the features have no names), in the order of ``counts``.
+- ``pseudocount``: the pseudocount used (``0`` for none).
+
+It is a mieco result of kind ``log_ratio`` (class ``mieco``; see mieco), which gives it a short ``print()`` (a header naming the features, then the values) and a ``plot()`` by group or against a numeric variable (log_ratio_plots). Everything else treats it as a plain numeric vector (``is.numeric()`` is ``yes``); subsetting (``x[1:5]``), ``sort()``, and arithmetic or maths (``-x``, ``x - mean(x)``, ``abs(x)``) return a plain named vector without the attributes, which no longer describe the values.
+
+The vector drops straight into metadata (``data$ratio <- log_ratio(...)``) and into any test or fit that takes a per-sample variable, such as ``envfit()`` or ``mantel()``.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/log_ratio.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1038/s41467-019-10656-5</citation>
+        <citation type="doi">10.1093/nargab/lqaa023</citation>
+    </expand>
+</tool>

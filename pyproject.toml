@@ -21,8 +21,12 @@ dependencies = ["numpy"]
 classifiers = [
   "Intended Audience :: Science/Research",
   "Programming Language :: C",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
   "Programming Language :: Python :: 3",
   "Topic :: Scientific/Engineering :: Bio-Informatics",
+  "Typing :: Typed",
 ]
 
 [project.optional-dependencies]
@@ -30,9 +34,11 @@ pandas = ["pandas"]
 plot = ["matplotlib>=3.6"]
 scipy = ["scipy"]
 test = ["pytest", "pandas", "scipy", "matplotlib"]
+docs = ["pdoc", "pandas"]
 
 [project.urls]
 Homepage = "https://cmmr.github.io/mieco/"
+Documentation = "https://github.com/cmmr/mieco/blob/main/python/README.md"
 Repository = "https://github.com/cmmr/mieco"
 Issues = "https://github.com/cmmr/mieco/issues"
 
@@ -55,10 +61,16 @@ sdist.include = [
   "/pyproject.toml",
   "/python/README.md",
   "/python/mieco/*.py",
+  "/python/mieco/_functions/*.py",
   "/python/mieco/*.c",
+  "/python/mieco/_core.pyi",
+  "/python/mieco/py.typed",
+  "/python/mieco/example.moxi",
   "/python/tests/*.py",
   "/python/tests/make_data.r",
   "/python/tests/data/*",
+  "/src/cli/*.c",
+  "/src/cli/*.h",
   "/src/core/**",
 ]
 

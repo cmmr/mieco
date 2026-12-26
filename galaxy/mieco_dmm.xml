@@ -1,0 +1,134 @@
+<tool id="mieco_dmm" name="mieco dmm" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Dirichlet-multinomial mixtures</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco dmm
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($n_types).strip() != ''
+        --n_types $n_types
+    #end if
+    #if str($criterion) != 'laplace'
+        --criterion '$criterion'
+    #end if
+    #if float(str($eta)) != 0.1
+        --eta $eta
+    #end if
+    #if float(str($nu)) != 0.1
+        --nu $nu
+    #end if
+    #if float(str($advanced.n_starts)) != 1
+        --n_starts $advanced.n_starts
+    #end if
+    #if float(str($advanced.max_iters)) != 1000
+        --max_iters $advanced.max_iters
+    #end if
+    #if float(str($advanced.tol)) != 1e-10
+        --tol $advanced.tol
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <param argument="--n_types" type="text" optional="true" label="N types" help="The numbers of types to fit (each from 1 to the number of samples); a single value fixes it. Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <param argument="--criterion" type="select" label="Criterion" help="Which criterion chooses the number of types, the smallest value winning: laplace (the default), the negative log of the Laplace approximation to the model evidence, as in Holmes et al. (2012); aic; or bic.">
+            <option value="laplace" selected="true">laplace</option>
+            <option value="aic">aic</option>
+            <option value="bic">bic</option>
+        </param>
+        <param argument="--eta" type="float" value="0.1" min="0" label="The shape and rate of the Gamma prior on every Dirichlet parameter">
+            <validator type="in_range" min="0" exclude_min="true"/>
+        </param>
+        <param argument="--nu" type="float" value="0.1" min="0" label="The shape and rate of the Gamma prior on every Dirichlet parameter">
+            <validator type="in_range" min="0" exclude_min="true"/>
+        </param>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--n_starts" type="integer" value="1" min="1" max="1000000" label="N starts" help="The number of random starts for each number of types; the fit with the largest posterior is kept."/>
+            <param argument="--max_iters" type="integer" value="1000" min="1" max="1000000000" label="The most EM iterations for each start"/>
+            <param argument="--tol" type="float" value="1e-10" min="0" label="Tol" help="EM stops when the negative log posterior changes by less than tol times its value."/>
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the random starts"/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Dirichlet-multinomial mixtures
+================================
+
+Clusters samples into community types with the Dirichlet-multinomial mixture (DMM) model of Holmes, Harris & Quince (2012): each type is a Dirichlet distribution of compositions, and each sample's counts are a multinomial draw from a composition drawn from its type. The model is fitted by expectation maximization (EM) for each number of types, and the number of types is chosen by the Laplace approximation to the model evidence.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame, a mieco result of kinds ``dmm`` and ``types`` (see mieco_types), one row per sample, with columns ``sample``, ``type`` (a factor, levels ``1``, ``2``, ... in decreasing weight) and ``probability`` (the posterior probability of the assigned type). Its attributes:
+
+- ``types``: a data frame, one row per type, with ``type``, ``n_samples``, ``top_feature`` (the feature of largest Dirichlet mean), ``weight`` (π_k) and ``precision`` (A_k).
+- ``profiles``: the types × features matrix of Dirichlet means, α\_(kj) / A_k.
+- ``selection``: a data frame, one row per number of types, with ``n_types``, ``laplace``, ``aic``, ``bic``, ``nle``, ``n_iters`` (EM iterations), ``converged`` and ``selected``.
+- ``posterior``: the samples × types matrix of posterior probabilities z\_(ik).
+- ``alpha``: the types × features matrix of Dirichlet parameters.
+- ``criterion``: the criterion that chose the number of types.
+- ``method``: ``dmm``.
+
+``plot()`` draws the types' profiles (``plot_bar()``); ``plot_curve()`` draws the criterion against the number of types (see types_plots). Its title is "Dirichlet-Multinomial Mixtures".
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/dmm.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1371/journal.pone.0030126</citation>
+        <citation type="doi">10.1038/nature13178</citation>
+    </expand>
+</tool>

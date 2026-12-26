@@ -1,0 +1,223 @@
+<tool id="mieco_coda_lasso" name="mieco coda_lasso" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>compositional lasso: penalized log-contrast regression</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco coda_lasso
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        --y "\$(column '$samples_data.data' $samples_data.y)"
+        #if $samples_data.given
+            --given
+            #for $one in str($samples_data.given).split(',')
+                "\$(column '$samples_data.data' $one)"
+            #end for
+        #end if
+        #if $samples_data.folds
+            --folds "\$(column '$samples_data.data' $samples_data.folds)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        --y '$samples_data.y'
+        #if str($samples_data.given).strip()
+            --given
+            #for $word in [w.strip() for w in str($samples_data.given).replace('__cn__', '\n').splitlines() if w.strip()]
+                '$word'
+            #end for
+        #end if
+        #if str($samples_data.folds).strip()
+            --folds '$samples_data.folds'
+        #end if
+    #end if
+    #if $family
+        --family '$family'
+    #end if
+    #if str($pseudocount) != ''
+        --pseudocount $pseudocount
+    #end if
+    #if float(str($l1_ratio)) != 1
+        --l1_ratio $l1_ratio
+    #end if
+    #if str($lambda).strip() != ''
+        --lambda $lambda
+    #end if
+    #if float(str($n_lambdas)) != 100
+        --n_lambdas $n_lambdas
+    #end if
+    #if str($lambda_min_ratio) != ''
+        --lambda_min_ratio $lambda_min_ratio
+    #end if
+    #if str($standardize) != 'false'
+        --standardize $standardize
+    #end if
+    #if str($n_folds) != ''
+        --n_folds $n_folds
+    #end if
+    #if str($select) != 'min'
+        --select '$select'
+    #end if
+    #if float(str($advanced.tol)) != 1e-08
+        --tol $advanced.tol
+    #end if
+    #if float(str($advanced.max_iters)) != 100
+        --max_iters $advanced.max_iters
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--y" type="data_column" data_ref="data" use_header_names="true" label="What to predict" help="A vector with one value per sample, or the name of a column of data."/>
+                <param argument="--given" type="data_column" data_ref="data" use_header_names="true" multiple="true" optional="true" label="Covariates to adjust for (age, sex, BMI)" help="A one-sided formula over the columns of data (such as ~ age + sex), the names of columns of data, or a data frame with one row per sample."/>
+                <param argument="--folds" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Folds" help="A fold for each sample instead (any labels; each label is a fold, as glmnet's and zeroSum's foldid), matched to the samples like y."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--y" type="text" optional="false" label="What to predict" help="A vector with one value per sample, or the name of a column of data. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--given" type="text" area="true" optional="true" label="Covariates to adjust for (age, sex, BMI)" help="A one-sided formula over the columns of data (such as ~ age + sex), the names of columns of data, or a data frame with one row per sample. Names of columns, one per line.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--folds" type="text" optional="true" label="Folds" help="A fold for each sample instead (any labels; each label is a fold, as glmnet's and zeroSum's foldid), matched to the samples like y. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--family" type="select" optional="true" label="Family" help="Gaussian (least squares) or binomial (logistic regression). Auto chooses from y: binomial for two classes, gaussian for numbers (see y), and says which (see mieco_conditions); nothing is the same.">
+            <option value="gaussian">gaussian</option>
+            <option value="binomial">binomial</option>
+        </param>
+        <param argument="--pseudocount" type="float" optional="true" min="0" label="Pseudocount" help="Value added to counts to handle zeros when norm = 'clr' or log; ignored for other normalizations. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+            <validator type="in_range" min="0" exclude_min="true"/>
+        </param>
+        <param argument="--l1_ratio" type="float" value="1" min="0" max="1" label="The elastic-net mixing parameter, between 0 (ridge) and 1 (lasso)" help="The penalty is λ[(1 - r)/2 ‖β‖_2^2 + r ‖β‖_1]."/>
+        <param argument="--lambda" type="text" optional="true" label="Lambda" help="The penalties to fit, or nothing for a path of n_lambdas values from the smallest that makes every coefficient zero down to lambda_min_ratio times it, evenly spaced on the log scale. Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <param argument="--n_lambdas" type="integer" value="100" min="1" max="10000" label="The length of the default path"/>
+        <param argument="--lambda_min_ratio" type="float" optional="true" min="0" max="1" label="Lambda min ratio" help="The smallest penalty of the default path, as a fraction of the largest. Empty: chosen from the data. auto uses 0.01 when there are fewer samples than coefficients, else 1e-4 (zeroSum's and glmnet's rule), and says which (see mieco_conditions); nothing is the same.">
+            <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
+        </param>
+        <param argument="--standardize" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Standardize" help="Penalize each coefficient in proportion to the standard deviation of its column (log abundance, or log ratio), as if the columns were scaled to unit variance; the constraint and the reported coefficients stay on the original scale."/>
+        <param argument="--n_folds" type="integer" optional="true" min="0" max="1000000" label="N folds" help="The number of cross-validation folds, which choose λ; 0 or 1 for none (then lambda must be a single value). Empty: chosen from the data. auto uses 10, or fewer where the data have fewer: as many as the smallest class of y has samples (for numbers, as there are samples), but at least 2."/>
+        <param argument="--select" type="select" label="Which λ the result reports" help="Min, the one with the best cross-validated error, or 1se, a larger (sparser) one within a standard error of it (see Details).">
+            <option value="min" selected="true">min</option>
+            <option value="1se">1se</option>
+        </param>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--tol" type="float" value="1e-08" min="0" label="The convergence tolerance" help="ZeroSum's precision (the change in the cost function between sweeps) for coda_lasso(); glmnet's thresh (the largest change of any coefficient's contribution, relative to the null deviance) for coda_lasso_pairwise().">
+                <validator type="in_range" min="0" exclude_min="true"/>
+            </param>
+            <param argument="--max_iters" type="integer" value="100" min="1" max="1000000000" label="The most iterations" help="ZeroSum's outer (active-set) steps for each λ in coda_lasso(); glmnet's maxit, the most passes over the coefficients in all, for coda_lasso_pairwise()."/>
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the folds"/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="y" value="2"/>
+            </conditional>
+            <param name="n_folds" value="3"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--y "/>
+                <has_text text="--data "/>
+                <has_text text="--n_folds "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Compositional lasso: penalized log-contrast regression
+========================================================
+
+Predicts an outcome (a measurement, or one of two classes) from a feature table and picks out the features that matter, in a way that respects compositionality: the **log-contrast model** (Aitchison & Bacon-Shone 1984; Lin et al. 2014), fitted with an elastic-net penalty and the penalty chosen by cross-validation. ``coda_lasso()`` constrains the features' coefficients to sum to zero, as zeroSum does (Altenbuchinger et al. 2017); ``coda_lasso_pairwise()`` puts the penalty on all pairwise log ratios, as coda4microbiome's ``coda_glmnet()`` does (Calle et al. 2023).
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame, a mieco result of kinds ``coda_lasso`` (or ``coda_lasso_pairwise``), ``model`` and ``features`` (see mieco and mieco_kinds), one row per feature in table order: ``feature``, ``coefficient`` (β_j at the chosen λ) and ``selected`` (``coefficient != 0``). Its attributes:
+
+- ``method``: ``coda_lasso`` or ``coda_lasso_pairwise``.
+- ``intercept``, ``lambda``, ``select``, ``family``, ``l1_ratio``, ``pseudocount``: The fit's intercept, the chosen λ and the rule that chose it, and the settings that qualify the coefficients.
+- ``covariates``: With ``given``: the covariates' coefficients (``coda_lasso()``), or those of the offset model (``coda_lasso_pairwise()``, with its intercept).
+- ``folds``: Each sample's fold.
+- ``path``: A data frame: ``lambda``, ``cv_error``, ``cv_se`` and ``n_selected``, one row per λ; ``cv_measure`` names the error (``mse``, ``deviance`` or ``auc``).
+- ``coef_path``: The features' coefficients along the path (features × λ).
+- ``fitted``: A data frame: ``sample``, ``link`` (the linear predictor, the "signature score") and, for binomial ``y``, ``probability``; ``cv_link`` holds each sample's cross-validated linear predictor.
+- ``performance``: Gaussian: ``r_squared`` (the squared correlation of the fitted and observed values), ``cv_mse`` and ``cv_mse_se``. Binomial: ``auc`` (apparent), ``cv_auc`` and ``cv_auc_se`` (the folds' AUCs averaged as glmnet does, at the chosen λ), and ``auprc``, ``cv_auprc`` and ``cv_auprc_se``, the same for the average precision (see "Precision and recall").
+- ``pr``: Binomial, cross-validated: the precision-recall curve of the second class from the cross-validated linear predictors of all the folds together (``cv_link``), a data frame ``class``, ``recall``, ``precision``, ``threshold``, as ``random_forest()``'s ``pr``, with attribute ``prevalence``.
+- ``y``: The outcome as fitted (a factor for binomial ``y``).
+- ``pairs``: ``coda_lasso_pairwise()`` only: the non-zero θ\_(jk), a data frame of ``numerator``, ``denominator`` and ``coefficient``.
+
+``plot()`` draws the signature (``plot_signature()``); ``plot_path()`` (with more than one λ), ``plot_cv()`` (when cross-validated) and ``plot_pr()`` (binomial, cross-validated) are also available: see coda_lasso_plots.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/coda_lasso.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1093/biomet/71.2.323</citation>
+        <citation type="doi">10.1093/biomet/asu031</citation>
+        <citation type="doi">10.1093/bioinformatics/btw598</citation>
+        <citation type="doi">10.1186/s12859-023-05205-3</citation>
+        <citation type="doi">10.1093/nargab/lqaa029</citation>
+        <citation type="doi">10.18637/jss.v033.i01</citation>
+        <citation type="doi">10.1111/j.1467-9868.2011.01004.x</citation>
+        <citation type="doi">10.1145/1143844.1143874</citation>
+    </expand>
+</tool>

@@ -157,10 +157,12 @@ def test_other_frames(data):
     assert x["frame"].to_frame()["t"].isna().tolist() == [False, True, False]
     assert x["frame"].values["f"].tolist() == ["u", "v", "u"]
     assert list(x["rows"].to_frame().index) == ["r1", "r2"] and len(x["no_rows"].to_frame()) == 0
-    # A list has none of its own, and its parts do.
+    # A list has the tables that it has in R, and those of what it holds.
     x = mieco.read_result(data / "permanova.moxi")
-    with pytest.raises(NotImplementedError, match="permanova"):
-        x.to_frame()
+    assert x.to_frame().columns.tolist()[:3] == ["test", "stat_name", "statistic"] and "table" in x.parts
+    assert x.to_frame("table")["term"].tolist() == ["Model", "Residual", "Total"]
+    with pytest.raises(mieco.InputError, match='has no part "nope"'):
+        x.to_frame("nope")
     with pytest.raises(TypeError, match="not an array"):
         np.asarray(x)
     assert list(x["table"].to_frame().index) == ["Model", "Residual", "Total"]

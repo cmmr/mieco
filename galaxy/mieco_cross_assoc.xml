@@ -1,0 +1,276 @@
+<tool id="mieco_cross_assoc" name="mieco cross_assoc" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Associations Between Two Tables</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco cross_assoc
+    --x '$x'
+    #if $y_file
+        --y '@$y_file'
+    #end if
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if $samples_data.y
+            --y
+            #for $one in str($samples_data.y).split(',')
+                "\$(column '$samples_data.data' $one)"
+            #end for
+        #end if
+        #if $samples_data.given
+            --given
+            #for $one in str($samples_data.given).split(',')
+                "\$(column '$samples_data.data' $one)"
+            #end for
+        #end if
+        #if $samples_data.strata
+            --strata "\$(column '$samples_data.data' $samples_data.strata)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.y).strip()
+            --y
+            #for $word in [w.strip() for w in str($samples_data.y).replace('__cn__', '\n').splitlines() if w.strip()]
+                '$word'
+            #end for
+        #end if
+        #if str($samples_data.given).strip()
+            --given
+            #for $word in [w.strip() for w in str($samples_data.given).replace('__cn__', '\n').splitlines() if w.strip()]
+                '$word'
+            #end for
+        #end if
+        #if str($samples_data.strata).strip()
+            --strata '$samples_data.strata'
+        #end if
+    #end if
+    #if str($method) != 'spearman'
+        --method '$method'
+    #end if
+    #if str($norm_options.norm) != 'percent'
+        --norm '$norm_options.norm'
+    #end if
+    #if str($norm_options.norm) in ['clr', 'log']
+        #if str($norm_options.pseudocount) != ''
+            --pseudocount $norm_options.pseudocount
+        #end if
+    #end if
+    #if str($y_norm) != 'none'
+        --y_norm '$y_norm'
+    #end if
+    #if float(str($permutations)) != 0
+        --permutations $permutations
+    #end if
+    #if float(str($alpha)) != 0.05
+        --alpha $alpha
+    #end if
+    #if str($p_adjust) != 'BH'
+        --p_adjust '$p_adjust'
+    #end if
+    #if float(str($advanced.min_samples)) != 3
+        --min_samples $advanced.min_samples
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--x" type="data" format="tabular,biom1,binary" label="X" help="A count table (samples × features), or any numeric table (metabolites, host gene expression) with norm = 'none'."/>
+        <param name="y_file" argument="--y" type="data" format="tabular,biom1,binary" optional="true" label="The second table, with samples in rows: a file" help="Or columns of the metadata, below."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--y" type="data_column" data_ref="data" use_header_names="true" multiple="true" optional="true" label="The second table, with samples in rows" help="A numeric matrix, a data frame of numeric or logical columns, a numeric vector (one variable), or a count table of any type listed under Input Types, such as another rbiom or phyloseq object of the same samples."/>
+                <param argument="--given" type="data_column" data_ref="data" use_header_names="true" multiple="true" optional="true" label="Covariates to partial out, for partial correlations" help="A one-sided formula over the columns of data (such as ~ age + sex), the names of columns of data, or a data frame or matrix with one row per sample."/>
+                <param argument="--strata" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Strata" help="Permute samples only within these groups (blocks), for designs such as repeated measures."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--y" type="text" area="true" optional="true" label="The second table, with samples in rows" help="A numeric matrix, a data frame of numeric or logical columns, a numeric vector (one variable), or a count table of any type listed under Input Types, such as another rbiom or phyloseq object of the same samples. Names of columns, one per line.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--given" type="text" area="true" optional="true" label="Covariates to partial out, for partial correlations" help="A one-sided formula over the columns of data (such as ~ age + sex), the names of columns of data, or a data frame or matrix with one row per sample. Names of columns, one per line.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--strata" type="text" optional="true" label="Strata" help="Permute samples only within these groups (blocks), for designs such as repeated measures. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--method" type="select" label="The correlation coefficient" help="Spearman (the default), pearson, or kendall (tau-b).">
+            <option value="pearson">pearson</option>
+            <option value="spearman" selected="true">spearman</option>
+            <option value="kendall">kendall</option>
+        </param>
+        <conditional name="norm_options">
+            <param argument="--norm" type="select" label="How x is transformed first" help="Any of normalize()'s norms (percent, clr, log, rclr, hellinger, tmm, ..., none).">
+                <option value="none">none</option>
+                <option value="percent" selected="true">percent: Relative Abundance</option>
+                <option value="chord">chord</option>
+                <option value="hellinger">hellinger</option>
+                <option value="binary">binary: Presence/Absence</option>
+                <option value="clr">clr: Centered Log Ratio</option>
+                <option value="rclr">rclr: Robust Centered Log Ratio</option>
+                <option value="log">log: Log Relative Abundance</option>
+                <option value="chisq">chisq: Chi-Square</option>
+                <option value="css">css: Cumulative Sum Scaling</option>
+                <option value="tmm">tmm: Trimmed Mean of M-values</option>
+                <option value="rle">rle: Relative Log Expression</option>
+                <option value="rle_poscounts">rle_poscounts: Relative Log Expression (poscounts)</option>
+                <option value="gmpr">gmpr: Geometric Mean of Pairwise Ratios</option>
+            </param>
+            <when value="none"/>
+            <when value="percent"/>
+            <when value="chord"/>
+            <when value="hellinger"/>
+            <when value="binary"/>
+            <when value="clr">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="For norm or y_norm clr or log" help="The value added to every count first. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+            <when value="rclr"/>
+            <when value="log">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="For norm or y_norm clr or log" help="The value added to every count first. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+            <when value="chisq"/>
+            <when value="css"/>
+            <when value="tmm"/>
+            <when value="rle"/>
+            <when value="rle_poscounts"/>
+            <when value="gmpr"/>
+        </conditional>
+        <param argument="--y_norm" type="select" label="How y is transformed first, as norm">
+            <option value="none" selected="true">none</option>
+            <option value="percent">percent: Relative Abundance</option>
+            <option value="chord">chord</option>
+            <option value="hellinger">hellinger</option>
+            <option value="binary">binary: Presence/Absence</option>
+            <option value="clr">clr: Centered Log Ratio</option>
+            <option value="rclr">rclr: Robust Centered Log Ratio</option>
+            <option value="log">log: Log Relative Abundance</option>
+            <option value="chisq">chisq: Chi-Square</option>
+            <option value="css">css: Cumulative Sum Scaling</option>
+            <option value="tmm">tmm: Trimmed Mean of M-values</option>
+            <option value="rle">rle: Relative Log Expression</option>
+            <option value="rle_poscounts">rle_poscounts: Relative Log Expression (poscounts)</option>
+            <option value="gmpr">gmpr: Geometric Mean of Pairwise Ratios</option>
+        </param>
+        <param argument="--permutations" type="integer" value="0" min="0" max="100000000" label="Permutations" help="0 (the default) for p-values from the coefficient's distribution (see P-values); a number of permutations for permutation p-values; or a matrix with one permutation of 1:n per row (n the samples), to use instead of random ones."/>
+        <param argument="--alpha" type="float" value="0.05" min="0" max="1" label="The significance level of the adjusted p-values" help="Reject is p_adjusted &lt;= alpha.">
+            <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
+        </param>
+        <param argument="--p_adjust" type="select" label="How to adjust the p-values for testing every pair" help="Any method of stats::p.adjust(), over all the pairs at once.">
+            <option value="holm">holm</option>
+            <option value="hochberg">hochberg</option>
+            <option value="hommel">hommel</option>
+            <option value="bonferroni">bonferroni</option>
+            <option value="BH" selected="true">BH</option>
+            <option value="BY">BY</option>
+            <option value="fdr">fdr</option>
+            <option value="none">none</option>
+        </param>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--min_samples" type="integer" value="3" min="3" label="Pairs with fewer samples (after leaving out NAs) get NA"/>
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the random permutations"/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="x" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="y" value="9,8,4"/>
+            </conditional>
+            <conditional name="norm_options">
+                <param name="norm" value="clr"/>
+            </conditional>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--x "/>
+                <has_text text="--y "/>
+                <has_text text="--data "/>
+                <has_text text="--norm "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Associations Between Two Tables
+=================================
+
+Correlates every feature of one table (taxa) with every variable of another measured on the same samples (environmental factors, metabolites, clinical variables): the correlation, its p-value and a p-value adjusted for testing every pair. ``plot()`` draws the familiar heatmap with stars on the significant cells.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame, a mieco result of kind ``cross_assoc`` (see mieco), with one row per pair, in ``x``-major order (all of ``y`` for the first feature of ``x``, then the next), and columns:
+
+- ``x``, ``y``: the feature and the variable (their input positions, as text, when unnamed);
+- ``association``: the correlation;
+- ``statistic``: Student's t (Pearson, Spearman) or the normal z (Kendall) behind the p-value;
+- ``p_value``, ``p_adjusted`` and ``reject`` (``p_adjusted <= alpha``);
+- ``n``: the samples used, when this differs between pairs (with ``NA``\ s in ``y``).
+
+Attributes: ``method`` (``spearman``, ``pearson`` or ``kendall``), ``alpha``, ``p_adjust``, ``n_samples``, ``given`` (the covariates' names, with ``given``), ``n_perm`` (with permutations), and ``x_features``, ``y_features`` (each table's names in input order).
+
+``as.matrix(res)`` gives the p × q matrix of correlations (features of ``x`` in rows), and ``as.matrix(res, 'p_adjusted')`` that of any other column. ``plot(res)`` draws it as a heatmap (``plot_heatmap()``): see cross_assoc_plots.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/cross_assoc.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1111/j.2517-6161.1995.tb02031.x</citation>
+        <citation type="doi">10.1080/01621459.1966.10480879</citation>
+        <citation type="doi">10.2307/1412159</citation>
+    </expand>
+</tool>

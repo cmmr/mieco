@@ -1,0 +1,257 @@
+<tool id="mieco_alpha_div_rarefied" name="mieco alpha_div_rarefied" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Diversity Averaged over Repeated Rarefactions</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco alpha_div_rarefied
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    --metric '$metric_options.metric'
+    #if str($metric_options.metric) == 'ace'
+        #if float(str($metric_options.cutoff)) != 10
+            --cutoff $metric_options.cutoff
+        #end if
+    #elif str($metric_options.metric) in ['weighted_mntd', 'weighted_mpd', 'faith', 'mntd', 'mpd', 'shannon_phylo']
+        #if $metric_options.tree
+            --tree '$metric_options.tree'
+        #end if
+    #elif str($metric_options.metric) == 'bwpd'
+        #if float(str($metric_options.theta)) != 0.5
+            --theta $metric_options.theta
+        #end if
+        #if $metric_options.tree
+            --tree '$metric_options.tree'
+        #end if
+    #elif str($metric_options.metric) == 'chao1'
+        #if str($metric_options.bias_corrected) != 'true'
+            --bias_corrected $metric_options.bias_corrected
+        #end if
+    #elif str($metric_options.metric) == 'fisher'
+        #if float(str($metric_options.digits)) != 3
+            --digits $metric_options.digits
+        #end if
+    #elif str($metric_options.metric) in ['hill', 'renyi', 'tsallis']
+        #if float(str($metric_options.q)) != 2
+            --q $metric_options.q
+        #end if
+    #elif str($metric_options.metric) == 'hill_phylo'
+        #if float(str($metric_options.q)) != 2
+            --q $metric_options.q
+        #end if
+        #if $metric_options.tree
+            --tree '$metric_options.tree'
+        #end if
+    #end if
+    #if str($depth) != ''
+        --depth $depth
+    #end if
+    #if float(str($times)) != 100
+        --times $times
+    #end if
+    #if str($average) != 'mean'
+        --average '$average'
+    #end if
+    #if str($sd) != 'false'
+        --sd $sd
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="metric_options">
+            <param argument="--metric" type="select" label="The name of a diversity metric" help="For beta_div_rarefied(), one of beta_div()'s metrics, such as bray; for alpha_div_rarefied(), one of alpha_div()'s, such as shannon.">
+                <option value="ace">Abundance-based Coverage Estimator (ACE)</option>
+                <option value="weighted_mntd">Abundance-Weighted Mean Nearest Taxon Distance</option>
+                <option value="weighted_mpd">Abundance-Weighted Mean Pairwise Distance</option>
+                <option value="bwpd">Balance-Weighted Phylogenetic Diversity (BWPD)</option>
+                <option value="berger">Berger-Parker Index</option>
+                <option value="brillouin">Brillouin Index</option>
+                <option value="chao1">Chao1</option>
+                <option value="faith">Faith's Phylogenetic Diversity</option>
+                <option value="fisher">Fisher's Alpha</option>
+                <option value="gini">Gini Index</option>
+                <option value="simpson">Gini-Simpson Index</option>
+                <option value="goods_coverage">Good's Coverage</option>
+                <option value="heip">Heip's Evenness</option>
+                <option value="hill">Hill Number</option>
+                <option value="inv_simpson">Inverse Simpson Index</option>
+                <option value="margalef">Margalef's Richness Index</option>
+                <option value="mcintosh">McIntosh Index</option>
+                <option value="mcintosh_evenness">McIntosh's Evenness</option>
+                <option value="mntd">Mean Nearest Taxon Distance (MNTD)</option>
+                <option value="mpd">Mean Pairwise Distance (MPD)</option>
+                <option value="menhinick">Menhinick's Richness Index</option>
+                <option value="observed">Observed Features</option>
+                <option value="shannon_phylo">Phylogenetic Entropy (Allen)</option>
+                <option value="hill_phylo">Phylogenetic Hill Number</option>
+                <option value="pielou">Pielou's Evenness</option>
+                <option value="renyi">Renyi Entropy</option>
+                <option value="shannon">Shannon Diversity Index</option>
+                <option value="dominance">Simpson's Dominance Index</option>
+                <option value="simpson_evenness">Simpson's Evenness</option>
+                <option value="squares">Squares Richness Estimator</option>
+                <option value="strong">Strong's Dominance Index</option>
+                <option value="tsallis">Tsallis Entropy</option>
+            </param>
+            <when value="ace">
+                <param argument="--cutoff" type="integer" value="10" min="1" label='The maximum number of observations to consider "rare"'/>
+            </when>
+            <when value="weighted_mntd">
+                <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+            </when>
+            <when value="weighted_mpd">
+                <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+            </when>
+            <when value="bwpd">
+                <param argument="--theta" type="float" value="0.5" min="0" max="1" label="The exponent of bwpd()'s balance weights" help="A single number between 0 and 1."/>
+                <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+            </when>
+            <when value="berger"/>
+            <when value="brillouin"/>
+            <when value="chao1">
+                <param argument="--bias_corrected" type="boolean" truevalue="true" falsevalue="false" checked="true" label="For Chao1 only" help="Use the bias-corrected form (the default, as scikit-bio and QIIME 2), or the classic form when a sample has both singletons and doubletons (no)."/>
+            </when>
+            <when value="faith">
+                <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+            </when>
+            <when value="fisher">
+                <param argument="--digits" type="integer" value="3" min="0" max="10" label="Precision of the returned values, in number of decimal places"/>
+            </when>
+            <when value="gini"/>
+            <when value="simpson"/>
+            <when value="goods_coverage"/>
+            <when value="heip"/>
+            <when value="hill">
+                <param argument="--q" type="float" value="2" min="0" label="The order of a Hill number, or of Rényi's or Tsallis's entropy" help="A single number of at least 0, where Inf is allowed."/>
+            </when>
+            <when value="inv_simpson"/>
+            <when value="margalef"/>
+            <when value="mcintosh"/>
+            <when value="mcintosh_evenness"/>
+            <when value="mntd">
+                <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+            </when>
+            <when value="mpd">
+                <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+            </when>
+            <when value="menhinick"/>
+            <when value="observed"/>
+            <when value="shannon_phylo">
+                <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+            </when>
+            <when value="hill_phylo">
+                <param argument="--q" type="float" value="2" min="0" label="The order of a Hill number, or of Rényi's or Tsallis's entropy" help="A single number of at least 0, where Inf is allowed."/>
+                <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+            </when>
+            <when value="pielou"/>
+            <when value="renyi">
+                <param argument="--q" type="float" value="2" min="0" label="The order of a Hill number, or of Rényi's or Tsallis's entropy" help="A single number of at least 0, where Inf is allowed."/>
+            </when>
+            <when value="shannon"/>
+            <when value="dominance"/>
+            <when value="simpson_evenness"/>
+            <when value="squares"/>
+            <when value="strong"/>
+            <when value="tsallis">
+                <param argument="--q" type="float" value="2" min="0" label="The order of a Hill number, or of Rényi's or Tsallis's entropy" help="A single number of at least 0, where Inf is allowed."/>
+            </when>
+        </conditional>
+        <param argument="--depth" type="integer" optional="true" min="1" label="The number of observations to rarefy every sample to" help='A single whole number of at least 1. Empty: chosen from the data. auto chooses the depth as rarefy() does: the smallest that keeps 10% of the observations (see "Choosing the depth").'/>
+        <param argument="--times" type="integer" value="100" min="1" max="1000000" label="The number of rarefactions to average, a whole number of at least 1"/>
+        <param argument="--average" type="select" label="How the rarefactions' values are combined" help="Mean (the default), median, or for beta_div_rarefied() only, medoid.">
+            <option value="mean" selected="true">mean</option>
+            <option value="median">median</option>
+        </param>
+        <param argument="--sd" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Sd" help="Also return the standard deviation of each value over the times rarefactions, as attribute sd."/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the rarefactions" help="Iteration t uses seed + t - 1, as rarefy(times = ) does."/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="metric_options">
+                <param name="metric" value="shannon"/>
+            </conditional>
+            <param name="depth" value="1000"/>
+            <param name="times" value="5"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--metric "/>
+                <has_text text="--depth "/>
+                <has_text text="--times "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Diversity Averaged over Repeated Rarefactions
+===============================================
+
+Rarefy a count table many times, compute alpha or beta diversity from each rarefied table, and average the results. A single rarefaction throws reads away at random, so its diversity values carry sampling noise; averaging many keeps rarefaction's control for uneven sequencing depth and removes most of that noise. This is mothur's ``dist.shared(subsample = T)``, vegan's ``avgdist()``, and QIIME 2's q2-boots.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+``beta_div_rarefied()``: a distance matrix (a mieco result of kind ``dist``, of class ``c("mieco", "dist")``) over the kept samples, as ``beta_div()`` returns, with attribute ``method`` (the metric's ID). Its title (in its ``.mieco`` attribute; see mieco) names the metric and the rarefactions, such as ``Bray-Curtis Dissimilarity (rarefied 100×)``, so ordinations and tests of it are titled after it. Further attributes:
+
+- ``depth``: the depth every sample was rarefied to.
+- ``dropped``: the names (or, without names, the positions) of the samples dropped for having fewer than ``depth`` observations; empty if none.
+- ``sd`` (with ``sd = yes``): the standard deviations, a distance matrix over the same samples, in the same order.
+- ``medoid`` (with ``average = "medoid"``): the iteration t whose distance matrix was returned.
+- ``order`` (with ``clust``): see ``beta_div()``.
+
+``alpha_div_rarefied()``: a named numeric vector over the kept samples, a mieco result of kind ``alpha``, as ``alpha_div()`` returns (see mieco_alpha). Its title names the metric and the rarefactions, such as ``Shannon Diversity Index (rarefied 100×)``, so tests of it are titled after it. Further attributes: ``depth``, ``dropped``, and with ``sd = yes``, ``sd`` (a named numeric vector).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/rarefied_diversity.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.12688/f1000research.156295.1</citation>
+        <citation type="doi">10.1128/msphere.00354-23</citation>
+        <citation type="doi">10.1128/msystems.00930-26</citation>
+        <citation type="doi">10.1371/journal.pcbi.1003531</citation>
+    </expand>
+</tool>

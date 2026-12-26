@@ -212,6 +212,17 @@ s    <- suppressWarnings(alpha_kruskal(v, g, pairwise = TRUE, split = rep(1:3, c
 for (p in c('tests', 'pairwise'))           same_text(core_text('.write_table', x = k, part = p), part(k, p), p)
 for (p in c('tests', 'pairwise', 'levels')) same_text(core_text('.write_table', x = s, part = p), part(s, p), p)
 same_table(k, 'alpha_kruskal()')
+# The same as data frames, for a binding with tables of its own (Python's to_frame()).
+same_frame <- function (x, part = NULL, info = part) expect_equal(
+  core_text('.result_table', x = x, part = part), as.data.frame(x, part = part), tolerance = 0, check.attributes = FALSE, info = info)
+for (p in c('tests', 'pairwise'))           same_frame(k, p)
+for (p in c('tests', 'pairwise', 'levels')) same_frame(s, p)
+expect_identical(core_text('.result_table', x = shannon(ex_counts)), as.data.frame(shannon(ex_counts)))
+expect_identical(core_text('.result_table', x = bray(ex_counts)), as.data.frame(bray(ex_counts)))
+expect_error(core_text('.result_table', x = k, part = 'nope'), 'no part "nope"', class = 'mieco_input_error')
+expect_error(core_text('.result_table', x = k, part = 1), 'must be a string', class = 'mieco_input_error')
+expect_error(core_text('.result_table', x = list(a = list(1))), 'has no table', class = 'mieco_not_native')
+expect_error(core_text('.result_table'), '`x` is missing')
 same_table(suppressWarnings(alpha_ttest(v, g, split = rep(as.Date('2024-01-01') + 0:1, each = 5))), 'a split by dates')
 expect_error(core_text('.write_table', x = k, part = 'levels'), 'has no part "levels". Its parts: "tests", "pairwise".', fixed = TRUE, class = 'mieco_input_error')
 expect_error(core_text('.write_table', x = suppressWarnings(alpha_ttest(v, g)), part = 'x'), 'has one table, so it has no part "x"', class = 'mieco_input_error')

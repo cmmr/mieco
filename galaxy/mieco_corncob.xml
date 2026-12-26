@@ -1,0 +1,230 @@
+<tool id="mieco_corncob" name="mieco corncob" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Beta-binomial Regression of Abundance and Variability (corncob)</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco corncob
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if str($samples_data.formula).strip()
+            --formula '$samples_data.formula'
+        #end if
+        #if $samples_data.groups
+            --groups "\$(column '$samples_data.data' $samples_data.groups)"
+        #end if
+        #if str($samples_data.phi_formula).strip()
+            --phi_formula '$samples_data.phi_formula'
+        #end if
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.formula).strip()
+            --formula '$samples_data.formula'
+        #end if
+        #if str($samples_data.groups).strip()
+            --groups '$samples_data.groups'
+        #end if
+        #if str($samples_data.phi_formula).strip()
+            --phi_formula '$samples_data.phi_formula'
+        #end if
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if str($term).strip()
+        --term '$term'
+    #end if
+    #if str($lrt) != 'false'
+        --lrt $lrt
+    #end if
+    #if str($variability) != 'false'
+        --variability $variability
+    #end if
+    #if float(str($n_draws)) != 0
+        --n_draws $n_draws
+    #end if
+    #if float(str($alpha)) != 0.05
+        --alpha $alpha
+    #end if
+    #if str($p_adjust) != 'BH'
+        --p_adjust '$p_adjust'
+    #end if
+    #if float(str($advanced.max_iters)) != 100
+        --max_iters $advanced.max_iters
+    #end if
+    #if float(str($advanced.tol)) != 1e-10
+        --tol $advanced.tol
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    #if str($advanced.split_adjust) != 'all'
+        --split_adjust '$advanced.split_adjust'
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--formula" type="text" optional="true" label="Formula" help="The abundance model, a one-sided formula over the columns of data, such as ~ status + age, or the same as a string (corncob's formula). Columns by their names, as in ~ diet * day; names with spaces between backticks.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="One variable, as the whole model ~ groups" help="The name of a column of data, or a vector with one value per sample. Not with formula."/>
+                <param argument="--phi_formula" type="text" optional="true" label="Phi formula" help="The variability (over-dispersion) model, a one-sided formula over the columns of data (corncob's phi.formula). Columns by their names, as in ~ diet * day; names with spaces between backticks.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To run the method separately within each level of a column of data (each body site, say): its name, or one value per sample, as groups."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--formula" type="text" optional="true" label="Formula" help="The abundance model, a one-sided formula over the columns of data, such as ~ status + age, or the same as a string (corncob's formula). Columns by their names, as in ~ diet * day; names with spaces between backticks.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--groups" type="text" optional="true" label="One variable, as the whole model ~ groups" help="The name of a column of data, or a vector with one value per sample. Not with formula. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--phi_formula" type="text" optional="true" label="Phi formula" help="The variability (over-dispersion) model, a one-sided formula over the columns of data (corncob's phi.formula). Columns by their names, as in ~ diet * day; names with spaces between backticks.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--split" type="text" optional="true" label="Split" help="To run the method separately within each level of a column of data (each body site, say): its name, or one value per sample, as groups. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--term" type="text" optional="true" label="Term" help="With formula, the name of its term of interest (a fixed effect; the one plot() shows by default).">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--lrt" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Lrt" help="No (the default) for Wald tests of the coefficients (from the observed information), yes for likelihood ratio tests, each refitting the model without the coefficient (corncob's test = &quot;Wald&quot; and LRT)."/>
+        <param argument="--variability" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Variability" help="Yes to also test the coefficients of phi_formula (differential variability), reported in the columns phi_*."/>
+        <param argument="--n_draws" type="integer" value="0" min="0" max="10000000" label="N draws" help="0 (the default) for the tests' asymptotic p-values, or the number of parametric bootstrap draws (corncob's boot = yes with B): each test's statistic is recomputed on data drawn from the model fitted without the coefficient, and the p-value is (b + 1) / (B + 1), b the draws at least as extreme as the data."/>
+        <param argument="--alpha" type="float" value="0.05" min="0" max="1" label="The significance level behind reject (and phi_reject)">
+            <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
+        </param>
+        <param argument="--p_adjust" type="select" label="P adjust" help="How to adjust the p-values over features, per covariate (and separately for the variability tests): BH (the default; corncob's fdr = &quot;fdr&quot;) or any other method of stats::p.adjust().">
+            <option value="holm">holm</option>
+            <option value="hochberg">hochberg</option>
+            <option value="hommel">hommel</option>
+            <option value="bonferroni">bonferroni</option>
+            <option value="BH" selected="true">BH</option>
+            <option value="BY">BY</option>
+            <option value="fdr">fdr</option>
+            <option value="none">none</option>
+        </param>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--max_iters" type="integer" value="100" min="1" max="1000000000" label="The most Newton iterations of each fit"/>
+            <param argument="--tol" type="float" value="1e-10" min="0" label="Tol" help="The fits stop when a Newton step would raise the log-likelihood by less than tol (and take that step).">
+                <validator type="in_range" min="0" exclude_min="true"/>
+            </param>
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the bootstrap draws" help="Only with n draws above 0."/>
+            <param argument="--split_adjust" type="select" label="With split" help="All (the default) adjusts the p-values by p_adjust over the features of all the levels together, level within each level alone. Only with split.">
+                <option value="all" selected="true">all</option>
+                <option value="level">level</option>
+            </param>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="formula" value="~ diet + ph"/>
+            </conditional>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--formula "/>
+                <has_text text="--data "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Beta-binomial Regression of Abundance and Variability (corncob)
+=================================================================
+
+Tests each feature for differential abundance, and optionally for differential variability, with corncob's beta-binomial regression (Martin, Witten & Willis 2020): each feature's count out of its sample's total is beta-binomial, with its mean relative abundance and its over-dispersion each a logistic-linear model of the covariates. A feature's abundance is then tested while its variability is modelled, and the other way round.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame of kind ``c("corncob", "da", "features")`` (see mieco_kinds; its plots are described in corncob_plots) with a row per feature and covariate (every column of the abundance design but the intercept; with ``variability = yes``, also those of the variability design that the abundance design lacks), in the order of ``counts``:
+
+- ``feature``: the feature's name, or its index as text.
+- ``covariate``: the design column, as ``stats::model.matrix()`` names it (``statussick``, ``age``).
+- ``estimate``: the abundance coefficient, a log odds ratio (logit scale): for a rare feature, close to the natural log fold change of its relative abundance.
+- ``se``: its standard error.
+- ``statistic``: the Wald statistic z, or with ``lrt = yes`` the likelihood ratio 2 (l_1 - l_0).
+- ``p_value``: its p-value (normal, χ²_1, or the bootstrap's).
+- ``p_adjusted``: adjusted with ``p_adjust``, per covariate.
+- ``reject``: ``p_adjusted < alpha`` (``no`` where ``NA``).
+- With ``variability = yes``: ``phi_estimate``, ``phi_se``, ``phi_statistic``, ``phi_p_value``, ``phi_p_adjusted`` and ``phi_reject``, the same for the coefficient of the variability model (logit of the over-dispersion φ).
+- ``reason``: why a feature has no tests (``NA`` when it has them): ``zero`` (zero in every sample), ``separated`` (its presence is perfectly predicted by a design, so its estimates are infinite; corncob's discriminant taxa) or ``not converged``.
+
+Attributes: ``method`` (``corncob``), ``formula``, ``phi_formula``, ``term`` (the term of interest, or ``nothing``), ``design`` and ``phi_design`` (the model matrices), ``test`` (``wald`` or ``lrt``), ``variability``, ``n_draws``, ``seed``, ``alpha``, ``p_adjust``, ``log_base`` (``NA``: the effects are on the logit scale), ``depth`` (each sample's total, named by sample), and per feature (named by feature): ``loglik`` (the log-likelihood, with the binomial coefficients), ``converged``, ``coef_phi`` (the variability model's coefficients, a feature × column matrix, with ``se_phi``) and ``mean`` (the log10 mean relative abundance). With ``n_draws``, ``n_draws_used`` (feature × test: the draws whose fits could be used; draws whose presence pattern makes a design separable are left out).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/corncob.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1214/19-AOAS1283</citation>
+    </expand>
+</tool>

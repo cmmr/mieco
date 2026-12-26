@@ -1,0 +1,174 @@
+<tool id="mieco_dpcoa" name="mieco dpcoa" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Double Principal Coordinate Analysis</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco dpcoa
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if $tree
+        --tree '$tree'
+    #end if
+    #if $taxa_dm
+        --taxa_dm '$taxa_dm'
+    #end if
+    #if float(str($n_axes)) != 3
+        --n_axes $n_axes
+    #end if
+    #if str($figure.draw) == 'yes'
+        #if str($figure.groups).strip()
+            --plot.groups '$figure.groups'
+        #end if
+        #if $figure.ellipses
+            --plot.ellipses '$figure.ellipses'
+        #end if
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'axes' in str($outputs).split(',')
+        --part axes '$part_axes'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    #if str($figure.draw) == 'yes'
+        --plot '$figure_svg' --plot.format svg
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To make a separate ordination of each level of a column of data (each body site, say): its name, or one value per sample."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--split" type="text" optional="true" label="Split" help="To make a separate ordination of each level of a column of data (each body site, say): its name, or one value per sample. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+        <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="Instead of tree" help="The dissimilarities among the taxa, as a dist object or symmetric matrix, used as given."/>
+        <param argument="--n_axes" type="integer" value="3" min="1" label="The number of axes to return"/>
+        <conditional name="figure">
+            <param name="draw" type="select" label="Draw a figure" help="As SVG.">
+                <option value="no" selected="true">No</option>
+                <option value="yes">Yes</option>
+            </param>
+            <when value="no"/>
+            <when value="yes">
+                <param name="groups" type="text" optional="true" label="Color by" help="The name of a column of the metadata. Empty: one color.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param name="ellipses" type="select" optional="true" label="Ellipses of the groups">
+                    <option value="conf">Confidence of the group's center</option>
+                    <option value="data">Spread of the samples</option>
+                </param>
+            </when>
+        </conditional>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="axes">axes</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_axes" format="tabular" label="${tool.name} on ${on_string}: axes">
+            <filter>outputs and 'axes' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+        <data name="figure_svg" format="svg" label="${tool.name} on ${on_string}: figure">
+            <filter>figure['draw'] == 'yes'</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <param name="tree" value="tree.nwk" ftype="newick"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--tree "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Double Principal Coordinate Analysis
+======================================
+
+Ordinates samples and taxa in one space, using the phylogeny (or any Euclidean dissimilarity) among the taxa: DPCoA (Pavoine, Dufour & Chessel 2004). The taxa are placed by a principal coordinate analysis of their dissimilarities, each sample sits at the abundance-weighted centre of its taxa, and the axes are the samples' principal axes. Distances between samples are those of Rao's quadratic entropy, a phylogenetic diversity. This is ade4's ``dpcoa()`` and phyloseq's ``ordinate(method = "DPCoA")``.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A numeric matrix with one row per sample and one column per axis, named ``DPCoA1``, ``DPCoA2``, etc., a mieco result of kind ``ord`` (see "Ordination result" below), with attributes:
+
+- ``method``: ``dpcoa``.
+- ``eig``: The eigenvalues: each axis's weighted variance of the samples, as ade4's ``eig``.
+- ``prop``: Each axis's share of the total inertia, ``trace``.
+- ``taxa``: The taxa coordinates on the same axes (taxa × axes, ade4's ``dls``), named by taxon. A taxon absent from every sample doesn't shape the axes (its weight is 0), but is placed on them too.
+- ``rao``: Each sample's Rao quadratic entropy (ade4's ``RaoDiv``), named by sample.
+- ``trace``: The total inertia: the weighted sum of the samples' squared distances from their centre. It is the among-sample part of Rao's apportionment of diversity: the Rao entropy of all samples pooled, less the weighted mean of ``rao``.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/dpcoa.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1016/j.jtbi.2004.02.014</citation>
+    </expand>
+</tool>

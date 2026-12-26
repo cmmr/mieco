@@ -1,0 +1,171 @@
+<tool id="mieco_permanova_power" name="mieco permanova_power" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>power and Sample Size for PERMANOVA</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco permanova_power
+    --dm '$dm'
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        --groups "\$(column '$samples_data.data' $samples_data.groups)"
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        --groups '$samples_data.groups'
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if str($sizes).strip() != ''
+        --sizes $sizes
+    #end if
+    #if float(str($n_draws)) != 500
+        --n_draws $n_draws
+    #end if
+    #if float(str($alpha)) != 0.05
+        --alpha $alpha
+    #end if
+    #if float(str($permutations)) != 999
+        --permutations $permutations
+    #end if
+    #if str($replace) != 'false'
+        --replace $replace
+    #end if
+    #if float(str($advanced.conf_level)) != 0.95
+        --conf_level $advanced.conf_level
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--dm" type="data" format="tabular,binary" label="Distances between the samples" help="A result file (moxi) of another mieco tool, or a table: square, or a row per pair of samples."/>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" label="The groups of the pilot study" help="A vector or factor with one value per sample, or the name of a column of data."/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To estimate the power separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--groups" type="text" optional="false" label="The groups of the pilot study" help="A vector or factor with one value per sample, or the name of a column of data. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--split" type="text" optional="true" label="Split" help="To estimate the power separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--sizes" type="text" optional="true" label="The study sizes to evaluate" help="The number of subjects drawn from each group. Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <param argument="--n_draws" type="integer" value="500" min="1" max="10000000" label="The number of studies drawn at each size"/>
+        <param argument="--alpha" type="float" value="0.05" min="0" max="1" label="The significance level" help="A study is significant when its PERMANOVA p-value is below alpha.">
+            <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
+        </param>
+        <param argument="--permutations" type="integer" value="999" min="1" max="100000000" label="The number of permutations of each study's PERMANOVA"/>
+        <param argument="--replace" type="boolean" truevalue="true" falsevalue="false" checked="false" label="How subjects are drawn from each pilot group" help="No (the default): without replacement, as scikit-bio's subsample_power()."/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--conf_level" type="float" value="0.95" min="0" max="1" label="The confidence level of the interval around each power estimate">
+                <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
+            </param>
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the draws and the permutations"/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="dm" value="dm.moxi" ftype="binary"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="groups" value="2"/>
+            </conditional>
+            <param name="sizes" value="5 10"/>
+            <param name="n_draws" value="20"/>
+            <param name="permutations" value="99"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--dm "/>
+                <has_text text="--groups "/>
+                <has_text text="--data "/>
+                <has_text text="--sizes "/>
+                <has_text text="--n_draws "/>
+                <has_text text="--permutations "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Power and Sample Size for PERMANOVA
+=====================================
+
+How many subjects per group does a study need for PERMANOVA to detect the differences seen in a pilot study? ``permanova_power()`` draws studies of each size from a pilot distance matrix with known groups, runs a PERMANOVA on each, and reports the share of them that are significant: the power at that size (Kelly et al. 2015). It does this in parallel C, with ``permanova()``'s own kernel.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame, a mieco result (see mieco) of kind ``power`` (its plot: power_plots), with one row per study size:
+
+- ``size``: The subjects per group; with unequal sizes, one column ``n_<group>`` per group instead.
+- ``n_total``: The subjects in all.
+- ``power``: The share of the studies with a p-value below ``alpha``.
+- ``lower``, ``upper``: Wilson's interval for the power, at ``conf_level``.
+- ``statistic``, ``r_squared``, ``omega_squared``: The mean pseudo-F, R² and ω² of the studies.
+
+Attributes: ``method`` (``permanova_power``); ``alpha``, ``n_draws``, ``permutations``, ``replace`` and ``conf_level``, which qualify the power; and the pilot's own ``statistic`` (pseudo-F), ``r_squared`` and ``omega_squared``.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/permanova_power.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1093/bioinformatics/btv183</citation>
+        <citation type="doi">10.1016/j.csbj.2022.04.032</citation>
+    </expand>
+</tool>

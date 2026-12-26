@@ -1,0 +1,226 @@
+<tool id="mieco_icamp" name="mieco icamp" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>iCAMP: Community Assembly by Phylogenetic Bin</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco icamp
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if $samples_data.groups
+            --groups "\$(column '$samples_data.data' $samples_data.groups)"
+        #end if
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.groups).strip()
+            --groups '$samples_data.groups'
+        #end if
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if $tree
+        --tree '$tree'
+    #end if
+    #if $taxa_dm
+        --taxa_dm '$taxa_dm'
+    #end if
+    #if float(str($max_distance)) != 0.2
+        --max_distance $max_distance
+    #end if
+    #if float(str($min_bin_size)) != 24
+        --min_bin_size $min_bin_size
+    #end if
+    #if str($index_options.index) != 'confidence'
+        --index '$index_options.index'
+    #end if
+    #if str($index_options.index) == 'confidence'
+        #if float(str($index_options.conf_threshold)) != 0.975
+            --conf_threshold $index_options.conf_threshold
+        #end if
+    #elif str($index_options.index) == 'ses_rc'
+        #if float(str($index_options.nti_threshold)) != 1.96
+            --nti_threshold $index_options.nti_threshold
+        #end if
+        #if float(str($index_options.rc_threshold)) != 0.95
+            --rc_threshold $index_options.rc_threshold
+        #end if
+    #end if
+    #if float(str($n_draws)) != 1000
+        --n_draws $n_draws
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'groups' in str($outputs).split(',')
+        --part groups '$part_groups'
+    #end if
+    #if $outputs and 'bins' in str($outputs).split(',')
+        --part bins '$part_bins'
+    #end if
+    #if $outputs and 'contributions' in str($outputs).split(',')
+        --part contributions '$part_contributions'
+    #end if
+    #if $outputs and 'taxa' in str($outputs).split(',')
+        --part taxa '$part_taxa'
+    #end if
+    #if $outputs and 'levels' in str($outputs).split(',')
+        --part levels '$part_levels'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Groups" help="Optional: the samples' groups (one value per sample, or the name of a column of data)."/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="To find the processes separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--groups" type="text" optional="true" label="Groups" help="Optional: the samples' groups (one value per sample, or the name of a column of data). The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--split" type="text" optional="true" label="Split" help="To find the processes separately within each level of a column of data (each body site, say), on that level's samples alone: its name, or one value per sample. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--tree" type="data" format="newick,binary" optional="true" label="Tree" help="Newick, or a moxi file that has a tree. Not needed when the table of counts is a moxi file with its tree."/>
+        <param argument="--taxa_dm" type="data" format="tabular,binary" optional="true" label="Taxa dm" help="Instead of tree, the dissimilarities among the taxa (a dist, or a square matrix, with the taxa's names)."/>
+        <param argument="--max_distance" type="float" value="0.2" min="0" label="Max distance" help="The phylogenetic distance within which taxa are put in one bin before small bins are merged (iCAMP's ds): the tree is cut at depth (D - max_distance)/2 below its root, D its largest distance between two tips, so that the taxa of a clade below the cut are at most max_distance apart on an ultrametric tree."/>
+        <param argument="--min_bin_size" type="integer" value="24" min="1" label="The fewest taxa in a bin (iCAMP's bin.size.limit)" help='Smaller bins are merged with their nearest relatives (see "Details").'/>
+        <conditional name="index_options">
+            <param argument="--index" type="select" label="How each bin's null values are judged" help="Confidence (iCAMP's default Confidence): the share of null values on the other side of the observed one, above conf_threshold; or ses_rc (iCAMP's SES.RC, Stegen's framework): βNRI against nti_threshold and RC_bray against rc_threshold.">
+                <option value="confidence" selected="true">confidence</option>
+                <option value="ses_rc">ses_rc</option>
+            </param>
+            <when value="confidence">
+                <param argument="--conf_threshold" type="float" value="0.975" min="0" max="1" label="Conf threshold" help="With index = 'confidence': a share of null values above this (one-sided) is significant."/>
+            </when>
+            <when value="ses_rc">
+                <param argument="--nti_threshold" type="float" value="1.96" min="0" label="With index = 'ses_rc': |βNRI| above this is selection"/>
+                <param argument="--rc_threshold" type="float" value="0.95" min="0" label="With index = 'ses_rc': |RC_bray| above this is dispersal"/>
+            </when>
+        </conditional>
+        <param argument="--n_draws" type="integer" value="1000" min="2" max="100000000" label="The number of null draws" help="Shuffles of each bin's taxa across its tips, and null communities."/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the shuffles"/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="groups">groups</option>
+            <option value="bins">bins</option>
+            <option value="contributions">contributions</option>
+            <option value="taxa">taxa</option>
+            <option value="levels">levels: a row for each level of the split</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_groups" format="tabular" label="${tool.name} on ${on_string}: groups">
+            <filter>outputs and 'groups' in outputs</filter>
+        </data>
+        <data name="part_bins" format="tabular" label="${tool.name} on ${on_string}: bins">
+            <filter>outputs and 'bins' in outputs</filter>
+        </data>
+        <data name="part_contributions" format="tabular" label="${tool.name} on ${on_string}: contributions">
+            <filter>outputs and 'contributions' in outputs</filter>
+        </data>
+        <data name="part_taxa" format="tabular" label="${tool.name} on ${on_string}: taxa">
+            <filter>outputs and 'taxa' in outputs</filter>
+        </data>
+        <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
+            <filter>outputs and 'levels' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <param name="tree" value="tree.nwk" ftype="newick"/>
+            <param name="n_draws" value="19"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--tree "/>
+                <has_text text="--n_draws "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+iCAMP: Community Assembly by Phylogenetic Bin
+===============================================
+
+How much of the turnover between each pair of samples is due to **selection**, **dispersal** and **drift**, as fractions that add up to 1, by Ning et al.'s (2020) iCAMP: Stegen et al.'s framework (``assembly_processes()``) applied within **phylogenetic bins**, groups of closely related taxa, where phylogenetic turnover is a better guide to niche turnover than over the whole community. Each bin's process in each pair is weighted by the bin's abundance in the two samples, so a pair is not given one label, and the bins (lineages) behind each process are known.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A list of data frames.
+
+- ``pairs``: One row per pair of samples analysed: ``sample_1``, ``sample_2``, their ``group`` (with ``groups``), and the relative importance of the five processes in their turnover, ``homogeneous_selection``, ``heterogeneous_selection``, ``homogenizing_dispersal``, ``dispersal_limitation`` and ``drift``, which add up to 1 (``NA`` for a pair with an empty sample).
+- ``groups``: One row for all the pairs (``group`` ``all``) and, with ``groups``, one per group: ``n_pairs`` and the mean importance of each process over the pairs (iCAMP's ``Pt``).
+- ``bins``: One row per bin, for all the pairs and, with ``groups``, for each group: ``group``, ``bin``, ``n_taxa``, ``abundance`` (the bin's mean relative abundance in the samples of the pairs), ``process`` (the process of most importance in the bin) and the relative importance of each process in the bin's turnovers (iCAMP's ``Ptk``).
+- ``contributions``: Likewise, the bin's contribution to each process, ``abundance`` times its importance in the bin (iCAMP's ``BPtk``): over the bins, they add up to the group's importance of the process.
+- ``taxa``: Each taxon's ``bin`` (``NA`` for taxa absent from every sample, which are left out).
+
+Attributes: ``index``, ``nti_threshold``, ``rc_threshold``, ``conf_threshold``, ``n_draws``, ``max_distance``, ``min_bin_size``, and ``cut``, the depth below the root at which the tree was cut.
+
+``as.data.frame(x, part = )`` gives each part; ``plot()`` draws them (see icamp_plots).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/icamp.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1038/s41467-020-18560-z</citation>
+        <citation type="doi">10.1038/ismej.2013.93</citation>
+        <citation type="doi">10.3389/fmicb.2015.00370</citation>
+        <citation type="doi">10.1146/annurev.ecolsys.33.010802.150448</citation>
+        <citation type="doi">10.1111/j.1461-0248.2009.01354.x</citation>
+    </expand>
+</tool>

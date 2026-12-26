@@ -1,0 +1,123 @@
+<tool id="mieco_assoc_network_robustness" name="mieco assoc_network_robustness" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>network robustness</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco assoc_network_robustness
+    --net '$net'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if $counts
+        --counts '$counts'
+    #end if
+    #if str($removal) != 'random'
+        --removal '$removal'
+    #end if
+    #if str($fractions).strip() != ''
+        --fractions $fractions
+    #end if
+    #if float(str($n_draws)) != 100
+        --n_draws $n_draws
+    #end if
+    #if str($weighted) != 'true'
+        --weighted $weighted
+    #end if
+    #if str($natural_connectivity) != 'true'
+        --natural_connectivity $natural_connectivity
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--net" type="data" format="binary" label="An association network from assoc_network()"/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" optional="true" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file. The count table the network was estimated from, with the features' names."/>
+        <param argument="--removal" type="select" label="Which features go first" help="Random (the default), in random order; or targeted, in a fixed order: degree or betweenness (the highest centrality in net$nodes first, ties in the network's order), or keystone (the keystone features, those whose Zi-Pi role in net$nodes is not peripheral, by decreasing within-module degree; then the others by decreasing degree).">
+            <option value="random" selected="true">random</option>
+            <option value="degree">degree</option>
+            <option value="betweenness">betweenness</option>
+            <option value="keystone">keystone</option>
+        </param>
+        <param argument="--fractions" type="text" optional="true" label="The shares of the features removed" help="Numbers from 0 to Default seq(0.05, 1, by = 0.05). Empty: 0.05, 0.1, ..., 1. Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <param argument="--n_draws" type="integer" value="100" min="1" max="10000000" label="How many random orders"/>
+        <param argument="--weighted" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Weighted" help="If yes (the default), a feature's associations are weighted by its partners' mean relative abundances (Yuan et al.'s abundance.weighted = yes); if no, unweighted, and counts isn't needed."/>
+        <param argument="--natural_connectivity" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Natural connectivity" help="Whether to compute the natural connectivity, the costly measure (see Size)."/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the random orders"/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="net" value="net.moxi" ftype="binary"/>
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <param name="n_draws" value="10"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--net "/>
+                <has_text text="--counts "/>
+                <has_text text="--n_draws "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Network robustness
+====================
+
+How well an association network withstands the loss of its features: features are removed at random (or the most connected ones first), and after each removal the share of features that survive, the share in the largest connected component, and the natural connectivity are measured, as Yuan et al. (2021) and the MENAP, iNAP and ggClusterNet pipelines do.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame, a mieco result of kind ``network_robustness`` (see mieco), one row per value of ``fractions`` (in increasing order), with ``fraction``, ``n_removed``, and the mean and standard deviation over the draws of each measure: ``surviving``, ``surviving_sd``, ``lcc_fraction``, ``lcc_fraction_sd``, ``natural_connectivity`` and ``natural_connectivity_sd`` (standard deviations are ``NA`` for targeted removal).
+
+Attributes: ``method`` (``assoc_network_robustness``), ``removal``, ``weighted`` and ``n_draws`` (1 for targeted removal); ``robustness`` (the area under the surviving fraction's curve, see **Details**); ``robustness_half`` (the surviving fraction with half the features removed, Yuan et al.'s robustness, when ``fractions`` has 0.5); ``draws`` (a matrix of each draw's surviving fraction: one row per fraction, one column per draw). Its title is "Robustness of" the network's title.
+
+``plot()`` draws the three curves (``plot_curve()``; see network_robustness_plots).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/assoc_network_robustness.html
+    ]]></help>
+    <expand macro="citations">
+    </expand>
+</tool>

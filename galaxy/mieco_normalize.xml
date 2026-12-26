@@ -1,0 +1,141 @@
+<tool id="mieco_normalize" name="mieco normalize" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>normalize a Count Table</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco normalize
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    --norm '$norm_options.norm'
+    #if str($norm_options.norm) in ['clr', 'log']
+        #if str($norm_options.pseudocount) != ''
+            --pseudocount $norm_options.pseudocount
+        #end if
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="norm_options">
+            <param argument="--norm" type="select" label="The transformation" help="Percent: Relative abundance: each sample's counts divided by their sum (so they sum to 1).">
+                <option value="none">none</option>
+                <option value="percent">percent: Relative Abundance</option>
+                <option value="chord">chord</option>
+                <option value="hellinger">hellinger</option>
+                <option value="binary">binary: Presence/Absence</option>
+                <option value="clr">clr: Centered Log Ratio</option>
+                <option value="rclr">rclr: Robust Centered Log Ratio</option>
+                <option value="log">log: Log Relative Abundance</option>
+                <option value="chisq">chisq: Chi-Square</option>
+                <option value="css">css: Cumulative Sum Scaling</option>
+                <option value="tmm">tmm: Trimmed Mean of M-values</option>
+                <option value="rle">rle: Relative Log Expression</option>
+                <option value="rle_poscounts">rle_poscounts: Relative Log Expression (poscounts)</option>
+                <option value="gmpr">gmpr: Geometric Mean of Pairwise Ratios</option>
+            </param>
+            <when value="none"/>
+            <when value="percent"/>
+            <when value="chord"/>
+            <when value="hellinger"/>
+            <when value="binary"/>
+            <when value="clr">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="Pseudocount" help="Value added to counts to handle zeros when norm = 'clr' or log; ignored for other normalizations. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+            <when value="rclr"/>
+            <when value="log">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="Pseudocount" help="Value added to counts to handle zeros when norm = 'clr' or log; ignored for other normalizations. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+            <when value="chisq"/>
+            <when value="css"/>
+            <when value="tmm"/>
+            <when value="rle"/>
+            <when value="rle_poscounts"/>
+            <when value="gmpr"/>
+        </conditional>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="norm_options">
+                <param name="norm" value="clr"/>
+            </conditional>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--norm "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Normalize a Count Table
+=========================
+
+Applies one of the transformations that ``beta_div()``, ``pca()``, and ``envfit()`` offer through their ``norm`` argument, and returns the result. The values are exactly those that these functions compute internally.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+The normalized table, with the same orientation (samples in rows or columns, as given by ``margin``) and dimnames as ``counts``, and in the same form where zeros stay zero:
+
+- A base ``matrix`` gives a numeric ``matrix``.
+- A Matrix ``dgCMatrix``, ``dgTMatrix``, or ``dgeMatrix`` gives the same class, and a slam ``simple_triplet_matrix`` gives a ``simple_triplet_matrix``. Zeros are not stored.
+- A ``phyloseq``, ``rbiom``, ``SummarizedExperiment`` or ``moxi`` object gives its normalized count matrix (not the object), with the samples in rows, however the object stores them.
+
+``norm = 'clr'`` (and ``log``) always gives a dense base ``matrix``, since every zero becomes a (usually negative) value, which can take far more memory than a sparse input. ``beta_div()``, ``pca()``, and ``envfit()`` accept ``norm = 'clr'`` themselves and never make that dense copy, so prefer them where you can. ``normalize()`` warns when the result would have more than 10^8 values (800 MB).
+
+The result records ``norm`` in ``attr(x, ".mieco")$norm`` (nothing for ``none``), after what ``counts`` recorded, and mieco refuses to transform it again in a way that would distort it: see mieco_norm. A base ``matrix`` result has the class ``c("mieco", "matrix", "array")``, and prints as a plain matrix.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/normalize.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1038/nmeth.2658</citation>
+        <citation type="doi">10.1186/gb-2010-11-3-r25</citation>
+        <citation type="doi">10.1186/gb-2010-11-10-r106</citation>
+        <citation type="doi">10.7717/peerj.4600</citation>
+        <citation type="doi">10.1186/s40168-023-01747-z</citation>
+    </expand>
+</tool>

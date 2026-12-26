@@ -1,0 +1,135 @@
+<tool id="mieco_nodf_test" name="mieco nodf_test" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Nestedness Against Null Models</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco nodf_test
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($weighted) != 'false'
+        --weighted $weighted
+    #end if
+    #if str($order) != 'true'
+        --order $order
+    #end if
+    #if str($null_model) != 'curveball'
+        --null_model '$null_model'
+    #end if
+    #if float(str($n_draws)) != 999
+        --n_draws $n_draws
+    #end if
+    #if str($n_swaps) != ''
+        --n_swaps $n_swaps
+    #end if
+    #if str($alternative) != 'greater'
+        --alternative '$alternative'
+    #end if
+    #if str($wbinary) != 'false'
+        --wbinary $wbinary
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <param argument="--weighted" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Test WNODF (yes) rather than NODF (no)"/>
+        <param argument="--order" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Order" help="Sort the samples and the features by decreasing fill (number of non-zero values) first, so that the result doesn't depend on the table's order (yes, vegan's default and bipartite's NODF2), or use them in the order given (no, bipartite's NODF), e.g. to test a hypothesis about an ordering such as samples along a gradient."/>
+        <param argument="--null_model" type="select" label="How null tables are made" help="One of curveball, quasiswap, independent_swap, trial_swap, r00, r0, r1, r2 or c0 (see below).">
+            <option value="curveball" selected="true">curveball</option>
+            <option value="quasiswap">quasiswap</option>
+            <option value="independent_swap">independent_swap</option>
+            <option value="trial_swap">trial_swap</option>
+            <option value="r00">r00</option>
+            <option value="r0">r0</option>
+            <option value="r1">r1</option>
+            <option value="r2">r2</option>
+            <option value="c0">c0</option>
+        </param>
+        <param argument="--n_draws" type="integer" value="999" min="1" max="10000000" label="The number of null tables"/>
+        <param argument="--n_swaps" type="integer" optional="true" min="0" max="1000000000" label="N swaps" help="For the sequential models, the steps each null table takes from the observed table: curveball trades, successful swaps (independent_swap) or attempted swaps (trial_swap). Empty: chosen from the data. auto (the default) picks 20 × the number of samples (curveball trades), 10 × the number of presences (independent swaps) or 1,000 × it (trial swaps), and at least 1,000, and says how many (see mieco_conditions); nothing is the same."/>
+        <param argument="--alternative" type="select" label="Alternative" help="Greater (more nested than the null tables), less or two.sided.">
+            <option value="two.sided">two.sided</option>
+            <option value="less">less</option>
+            <option value="greater" selected="true">greater</option>
+        </param>
+        <param argument="--wbinary" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Wbinary" help="For WNODF: count a pair of non-zero values as nested when the first is at least as large as the second (yes, so that presence-absence data give NODF), rather than strictly larger (no, Almeida-Neto &amp; Ulrich's definition)."/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the null tables"/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <param name="n_draws" value="19"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--n_draws "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Nestedness Against Null Models
+================================
+
+Tests whether a table is more nested (by NODF or WNODF, see ``nodf()``) than tables drawn from a null model, as vegan's ``oecosimu()`` does with ``nestednodf()``: the observed statistic against its values in ``n_draws`` random tables that keep some of the observed table's properties.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A list, a mieco result (see mieco) of kinds ``c("nodf_test", "test")`` that ``plot_null()`` draws (test_plots): ``statistic`` (``c(nodf =)``, NODF or WNODF), ``p_value``, ``z``, ``n_perm`` (= ``n_draws``), ``null_mean``, ``null_sd``, and ``nodf_samples`` and ``nodf_features``, each a list of ``statistic``, ``null_mean``, ``null_sd``, ``z`` and ``p_value`` for that part; ``null_model``, ``n_swaps`` (the sequential models), ``n_greedy`` (``quasiswap``: how many null tables took greedy steps), ``weighted``, ``order``, ``alternative``, ``fill``. Attributes ``nodf_perm`` (the null values of NODF) and ``parts_perm`` (an ``n_draws`` × 2 matrix of the parts' null values).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/nodf_test.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1007/s004420100717</citation>
+        <citation type="doi">10.1007/s004420000601</citation>
+        <citation type="doi">10.1890/03-0101</citation>
+        <citation type="doi">10.1038/ncomms5114</citation>
+        <citation type="doi">10.1890/06-1208.1</citation>
+        <citation type="doi">10.1111/j.1600-0706.2008.17053.x</citation>
+        <citation type="doi">10.1007/s004420050348</citation>
+    </expand>
+</tool>

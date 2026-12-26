@@ -1,0 +1,187 @@
+<tool id="mieco_titan" name="mieco titan" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Threshold Indicator Taxa Analysis (TITAN)</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco titan
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        --gradient "\$(column '$samples_data.data' $samples_data.gradient)"
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        --gradient '$samples_data.gradient'
+    #end if
+    #if float(str($min_split)) != 5
+        --min_split $min_split
+    #end if
+    #if float(str($permutations)) != 250
+        --permutations $permutations
+    #end if
+    #if str($permute) != 'split'
+        --permute '$permute'
+    #end if
+    #if float(str($n_bootstraps)) != 500
+        --n_bootstraps $n_bootstraps
+    #end if
+    #if str($change_point) != 'z'
+        --change_point '$change_point'
+    #end if
+    #if str($index) != 'indval_g'
+        --index '$index'
+    #end if
+    #if float(str($alpha)) != 0.05
+        --alpha $alpha
+    #end if
+    #if float(str($min_purity)) != 0.95
+        --min_purity $min_purity
+    #end if
+    #if float(str($min_reliability)) != 0.95
+        --min_reliability $min_reliability
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--gradient" type="data_column" data_ref="data" use_header_names="true" label="Each sample's value of the environmental gradient (a number)" help="A numeric vector with one value per sample, matched to the samples in counts by name when both are named, else in the same order."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--gradient" type="text" optional="false" label="Each sample's value of the environmental gradient (a number)" help="A numeric vector with one value per sample, matched to the samples in counts by name when both are named, else in the same order. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--min_split" type="integer" value="5" min="1" label="The fewest samples on either side of a split"/>
+        <param argument="--permutations" type="integer" value="250" min="2" max="100000000" label="Permutations" help="The number of permutations for each feature's z scores and p-values, at least 2."/>
+        <param argument="--permute" type="select" label="How the samples are permuted" help="Split (the default, as TITAN2): for each split apart, the samples are put at random into two groups of the split's sizes; gradient: the samples are permuted along the gradient, and every split is read off the same permutation, which is much faster (by about the number of splits, for features present in most samples).">
+            <option value="split" selected="true">split</option>
+            <option value="gradient">gradient</option>
+        </param>
+        <param argument="--n_bootstraps" type="integer" value="500" min="0" max="10000000" label="The number of bootstrap resamples" help="0 for none (TITAN2's boot = no), which leaves the bootstrap columns NA."/>
+        <param argument="--change_point" type="select" label="How a feature's change point is chosen" help="Z, the split of its largest z score (the default, TITAN2's imax = no), or indval, the split of its largest IndVal (imax = yes).">
+            <option value="z" selected="true">z</option>
+            <option value="indval">indval</option>
+        </param>
+        <param argument="--index" type="select" label="The indicator value" help="Indval_g (the default), with each group's mean abundance, as Dufrêne &amp; Legendre (1997) and TITAN2's default; or indval, with each group's total abundance (TITAN2's ivTot = yes).">
+            <option value="indval_g" selected="true">indval_g</option>
+            <option value="indval">indval</option>
+        </param>
+        <param argument="--alpha" type="float" value="0.05" min="0" max="1" label="Alpha" help="The p-value a bootstrap resample's change point must reach to count towards reliability.">
+            <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
+        </param>
+        <param argument="--min_purity" type="float" value="0.95" min="0" max="1" label="Min purity" help="The smallest purity and reliability of an indicator feature (inclusive), between 0 and 1."/>
+        <param argument="--min_reliability" type="float" value="0.95" min="0" max="1" label="Min reliability" help="The smallest purity and reliability of an indicator feature (inclusive), between 0 and 1."/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--seed" type="integer" value="0" label="Seed" help="An integer seed for the random permutations, bootstrap resamples and the order of tied gradient values."/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="gradient" value="9"/>
+            </conditional>
+            <param name="permutations" value="99"/>
+            <param name="n_bootstraps" value="5"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--gradient "/>
+                <has_text text="--data "/>
+                <has_text text="--permutations "/>
+                <has_text text="--n_bootstraps "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Threshold Indicator Taxa Analysis (TITAN)
+===========================================
+
+Finds where along an environmental gradient each feature (taxon) changes, and where many change together: Baker & King's (2010) Threshold Indicator Taxa ANalysis. Every split of the samples, sorted along the gradient, into a left and a right group is a candidate change point; each feature's indicator value (IndVal) for the two groups is standardized by permutation into a z score; a feature's change point is the split of its largest z, and sums of z over the features that decrease (z-) and increase (z+) along the gradient locate community change points. Bootstrap resamples, each analysed in full, give each feature's purity, reliability and change-point quantiles. Gives the results of ``TITAN2::titan()``, in parallel C on sparse tables.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame with one row per feature, in the order of ``counts``, a mieco result (see mieco) of kind ``c("titan", "features")`` (see mieco_kinds; its plots are described in titan_plots), with columns:
+
+- ``feature``: The feature's name (its column number, as text, when ``counts`` has no feature names).
+- ``n_present``: The number of samples with the feature (TITAN2's ``freq``). Features in fewer than 3 samples are left out of the analysis, and their other columns are ``NA``.
+- ``group``: ``z-`` for a feature more abundant on the low side of its change point (a decreaser), ``z+`` for one more abundant on the high side (an increaser); ``NA`` when its two IndVals are equal (TITAN2's ``maxgrp`` 0).
+- ``change_point``: The gradient value of its change point: the midpoint between the last sample below the split and the first above it.
+- ``indval``: Its IndVal there, from 0 to 100.
+- ``p_value``: The permutation p-value of that IndVal (see **p-values**).
+- ``z``: Its z score there.
+- ``q05``, ``q10``, ``q50``, ``q90``, ``q95``: Quantiles of its change point over the bootstrap resamples.
+- ``purity``: The share of resamples whose ``group`` agrees with ``group``.
+- ``reliability``: The share of resamples whose ``p_value`` is at most ``alpha``.
+- ``z_median``: The median of the resamples' ``z``.
+- ``indicator``: Whether the feature is a pure and reliable indicator: ``purity >= min_purity`` and ``reliability >= min_reliability``, with a ``group`` (TITAN2's ``filter``).
+
+The bootstrap columns are ``NA`` with ``n_bootstraps = 0``, and for the features left out.
+
+Attributes: ``method`` (``titan``), ``change_point``, ``index``, ``min_split``, ``n_perm``, ``n_bootstraps``, ``alpha``, ``min_purity``, ``min_reliability``; ``community``, the community change points (TITAN2's ``sumz.cp``): a data frame with rows ``sumz-``, ``sumz+`` (the largest sum(z-) and sum(z+)), ``fsumz-``, ``fsumz+`` (the same, filtered to the indicator features), and columns ``change_point`` and the bootstrap quantiles ``q05`` to ``q95``; ``sumz``, the sums along the gradient: a data frame with a row per split and columns ``split`` (its gradient value), ``sumz_minus``, ``sumz_plus``, ``fsumz_minus``, ``fsumz_plus``; the profiles behind them, features × splits matrices ``indval``, ``z``, ``p_values`` and ``groups`` (0, 1 for z-, 2 for z+), with ``splits`` (each split's gradient value); ``boot_change_points`` (features × resamples) and ``boot_sumz`` (resamples × 4: the change points of sum(z-), sum(z+), and the filtered ones), for the plots; and ``gradient``, the gradient's values in increasing order.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/titan.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1111/j.2041-210X.2009.00007.x</citation>
+        <citation type="doi">10.1899/12-142.1</citation>
+        <citation type="doi">10.1890/0012-9615(1997)067[0345:SAAIST]2.0.CO;2</citation>
+        <citation type="doi">10.1899/09-144.1</citation>
+    </expand>
+</tool>

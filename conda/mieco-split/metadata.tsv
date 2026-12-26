@@ -1,0 +1,37 @@
+sample	diet	subject	day	visit	site	run	age	ph	load	dna	blank	source
+P01d00	control	P01	0	first	clinic A	run1	64	7.18	61100000000	4.974	FALSE	river
+P01d07	control	P01	7	second	clinic A	run2	64	7.01	32300000000	2.134	TRUE	soil
+P01d14	control	P01	14	third	clinic A	run1	64	7.07	53100000000	3.711	FALSE	
+P02d00	fibre	P02	0	first	clinic A	run1	49	6.92	74700000000	4.732	FALSE	river
+P02d07	fibre	P02	7	second	clinic A	run2	49	6.84	55500000000	6.892	FALSE	soil
+P02d14	fibre	P02	14	third	clinic A	run1	49	7.0	57400000000	6.359	FALSE	
+P03d00	control	P03	0	first	clinic A	run2	37	6.62	34000000000	2.264	TRUE	river
+P03d07	control	P03	7	second	clinic A	run1	37	7.13	59600000000	6.072	FALSE	soil
+P03d14	control	P03	14	third	clinic A	run2	37	7.26	32800000000	3.627	FALSE	
+P04d00	fibre	P04	0	first	clinic A	run2	41	6.78	55200000000	5.873	FALSE	river
+P04d07	fibre	P04	7	second	clinic A	run1	41	6.61	96900000000	10.094	FALSE	soil
+P04d14	fibre	P04	14	third	clinic A	run2	41	6.47	55900000000	4.83	FALSE	
+P05d00	control	P05	0	first	clinic B	run1	56	7.07	38000000000	3.06	FALSE	river
+P05d07	control	P05	7	second	clinic B	run2	56	6.94	33100000000	3.734	FALSE	soil
+P05d14	control	P05	14	third	clinic B	run1	56	6.82	27700000000	2.456	TRUE	
+P06d00	fibre	P06	0	first	clinic B	run1	62	7.03	46700000000	3.678	FALSE	river
+P06d07	fibre	P06	7	second	clinic B	run2	62	6.68	55700000000	3.795	FALSE	soil
+P06d14	fibre	P06	14	third	clinic B	run1	62	6.08	70000000000	7.857	FALSE	
+P07d00	control	P07	0	first	clinic B	run2	50	6.85	68000000000	6.091	FALSE	river
+P07d07	control	P07	7	second	clinic B	run1	50	7.71	83700000000	10.142	FALSE	soil
+P07d14	control	P07	14	third	clinic B	run2	50	6.66	51800000000	5.938	FALSE	
+P08d00	fibre	P08	0	first	clinic B	run2	61	6.87	19800000000	2.271	TRUE	river
+P08d07	fibre	P08	7	second	clinic B	run1	61	6.93	43600000000	6.021	FALSE	soil
+P08d14	fibre	P08	14	third	clinic B	run2	61	6.01	35600000000	3.255	FALSE	
+P09d00	control	P09	0	first	clinic C	run1	35	6.57	42700000000	4.177	FALSE	river
+P09d07	control	P09	7	second	clinic C	run2	35	6.9	60300000000	3.791	FALSE	soil
+P09d14	control	P09	14	third	clinic C	run1	35	7.04	59000000000	7.967	FALSE	
+P10d00	fibre	P10	0	first	clinic C	run1	57	6.57	43500000000	4.506	FALSE	river
+P10d07	fibre	P10	7	second	clinic C	run2	57	6.89	81500000000	6.739	FALSE	soil
+P10d14	fibre	P10	14	third	clinic C	run1	57	6.36	42600000000	5.682	FALSE	
+P11d00	control	P11	0	first	clinic C	run2	43	6.9	27800000000	3.446	FALSE	river
+P11d07	control	P11	7	second	clinic C	run1	43	6.78	31500000000	2.652	FALSE	soil
+P11d14	control	P11	14	third	clinic C	run2	43	6.81	40600000000	2.732	FALSE	
+P12d00	fibre	P12	0	first	clinic C	run2	62	7.02	26300000000	1.589	TRUE	river
+P12d07	fibre	P12	7	second	clinic C	run1	62	6.87	50200000000	6.993	FALSE	soil
+P12d14	fibre	P12	14	third	clinic C	run2	62	6.37	26100000000	2.086	TRUE	

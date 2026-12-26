@@ -1,0 +1,227 @@
+<tool id="mieco_forward_select" name="mieco forward_select" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Forward Selection of Explanatory Variables</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco forward_select
+    --x '$x'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if str($samples_data.formula).strip()
+            --formula '$samples_data.formula'
+        #end if
+        #if $samples_data.strata
+            --strata "\$(column '$samples_data.data' $samples_data.strata)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.formula).strip()
+            --formula '$samples_data.formula'
+        #end if
+        #if str($samples_data.strata).strip()
+            --strata '$samples_data.strata'
+        #end if
+    #end if
+    #if str($norm_options.norm) != 'none'
+        --norm '$norm_options.norm'
+    #end if
+    #if str($norm_options.norm) in ['clr', 'log']
+        #if str($norm_options.pseudocount) != ''
+            --pseudocount $norm_options.pseudocount
+        #end if
+    #end if
+    #if float(str($alpha)) != 0.05
+        --alpha $alpha
+    #end if
+    #if str($max_vars) != ''
+        --max_vars $max_vars
+    #end if
+    #if str($global_test) != 'true'
+        --global_test $global_test
+    #end if
+    #if float(str($permutations)) != 999
+        --permutations $permutations
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--x" type="data" format="tabular,binary,biom1" label="The community" help='A dist object of distances among the samples, such as from beta_div() or bray(), for db-RDA; or a count table (samples × features, or any of the table types listed under "Input Types"), for RDA.'/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--formula" type="text" optional="true" label="Formula" help="A one-sided formula naming the candidate variables in data, such as ~ ph + temp + depth (vegan's scope). Columns by their names, as in ~ diet * day; names with spaces between backticks.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--strata" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Permute samples only within these groups (blocks)" help="The name of a column of data, or a vector with one value per row of data (or, without data row names, per sample)."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--formula" type="text" optional="true" label="Formula" help="A one-sided formula naming the candidate variables in data, such as ~ ph + temp + depth (vegan's scope). Columns by their names, as in ~ diet * day; names with spaces between backticks.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--strata" type="text" optional="true" label="Permute samples only within these groups (blocks)" help="The name of a column of data, or a vector with one value per row of data (or, without data row names, per sample). The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <conditional name="norm_options">
+            <param argument="--norm" type="select" label="Normalize the incoming counts">
+                <option value="none" selected="true">none</option>
+                <option value="percent">percent: Relative Abundance</option>
+                <option value="chord">chord</option>
+                <option value="hellinger">hellinger</option>
+                <option value="binary">binary: Presence/Absence</option>
+                <option value="clr">clr: Centered Log Ratio</option>
+                <option value="rclr">rclr: Robust Centered Log Ratio</option>
+                <option value="log">log: Log Relative Abundance</option>
+                <option value="chisq">chisq: Chi-Square</option>
+                <option value="css">css: Cumulative Sum Scaling</option>
+                <option value="tmm">tmm: Trimmed Mean of M-values</option>
+                <option value="rle">rle: Relative Log Expression</option>
+                <option value="rle_poscounts">rle_poscounts: Relative Log Expression (poscounts)</option>
+                <option value="gmpr">gmpr: Geometric Mean of Pairwise Ratios</option>
+            </param>
+            <when value="none"/>
+            <when value="percent"/>
+            <when value="chord"/>
+            <when value="hellinger"/>
+            <when value="binary"/>
+            <when value="clr">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="Pseudocount" help="Value added to counts to handle zeros when norm = 'clr' or log; ignored for other normalizations. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+            <when value="rclr"/>
+            <when value="log">
+                <param argument="--pseudocount" type="float" optional="true" min="0" label="Pseudocount" help="Value added to counts to handle zeros when norm = 'clr' or log; ignored for other normalizations. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+                    <validator type="in_range" min="0" exclude_min="true"/>
+                </param>
+            </when>
+            <when value="chisq"/>
+            <when value="css"/>
+            <when value="tmm"/>
+            <when value="rle"/>
+            <when value="rle_poscounts"/>
+            <when value="gmpr"/>
+        </conditional>
+        <param argument="--alpha" type="float" value="0.05" min="0" max="1" label="The significance level" help="A variable is added only if its permutation p-value is at most alpha (vegan's Pin).">
+            <validator type="in_range" min="0" exclude_min="true" max="1"/>
+        </param>
+        <param argument="--max_vars" type="integer" optional="true" min="1" label="Max vars" help="The most terms to select, or nothing for no limit (as adespatial's forward.sel(K)). Empty: The most terms to select, or nothing for no limit (as adespatial's forward.sel(K))."/>
+        <param argument="--global_test" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Global test" help="Test the global model (all the candidates together) first, and select nothing if it is not significant (p-value above alpha), as Blanchet et al. (2008) recommend."/>
+        <param argument="--permutations" type="integer" value="999" min="0" max="100000000" label="The number of permutations for each test"/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--seed" type="integer" value="0" label="With chisquare = yes and a number of permutations" help="The random seed for the permutations."/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="x" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="formula" value="~ diet + ph + age"/>
+            </conditional>
+            <conditional name="norm_options">
+                <param name="norm" value="hellinger"/>
+            </conditional>
+            <param name="permutations" value="99"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--x "/>
+                <has_text text="--formula "/>
+                <has_text text="--data "/>
+                <has_text text="--norm "/>
+                <has_text text="--permutations "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Forward Selection of Explanatory Variables
+============================================
+
+Picks, one at a time, the explanatory variables that best explain a community, by redundancy analysis of a count table (``rda()``) or distance-based redundancy analysis of distances (``dbrda()``). At each step the variable that raises the adjusted R² most is added, if a permutation test of it (given the variables already chosen) is significant, and if the adjusted R² stays within that of all the candidates together: the double stopping rule of Blanchet et al. (2008), as in ``vegan::ordiR2step()``, with the same results. Usually run before ``varpart()``.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame with one row per variable selected, in the order selected (no rows if none was), and columns:
+
+- ``variable``: The term added.
+- ``df``: The number of model columns it adds.
+- ``r_squared``: The R² it adds.
+- ``r_squared_cum``: The R² of the model with it and every variable before it.
+- ``adj_r_squared``: The adjusted R² it adds.
+- ``adj_r_squared_cum``: The adjusted R² of the model with it and every variable before it (``ordiR2step()``'s ``R2.adj``).
+- ``F``: The pseudo-F of the variable, given the variables before it (and any ``Condition()`` terms).
+- ``p_value``: Its permutation p-value.
+
+Attributes:
+
+- ``selected``: A one-sided formula of the variables selected, in order, ready for ``varpart()`` or ``rda()`` (``~ 1`` if none was). ``Condition()`` terms are not included.
+- ``global``: A one-row data frame of the global model, all candidates together (given any ``Condition()`` terms): ``df``, ``r_squared``, ``adj_r_squared``, ``F``, and ``p_value`` (``NA`` without ``global_test``).
+- ``stop``: Why selection stopped: ``global test not significant``, ``no candidates left``, ``adjusted R-squared does not increase``, ``adjusted R-squared would exceed the global model\'s``, ``not significant``, or ``max_vars reached``.
+- ``next_best``: The candidate that would have been added next, as a one-row data frame with the same columns as the result (``p_value`` is ``NA`` if it was not tested), or ``nothing``.
+- ``method``: ``rda`` or ``dbrda``.
+- ``norm``: The normalization, for RDA.
+- ``n``: The number of samples.
+- ``n_perm``: The number of permutations per test.
+- ``permutation``: How samples were permuted: ``free``, ``within strata``, or ``supplied matrix``.
+
+``plot()`` draws it with ``plot_curve()`` (see forward_select_plots).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/forward_select.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1890/07-0986.1</citation>
+    </expand>
+</tool>
