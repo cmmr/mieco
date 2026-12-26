@@ -1459,7 +1459,7 @@ a taxon it could not fit was.
 ordination 8.8, 1.2. The kernels were in C already.
 
 **Size:** 93,000 bytes of a compressed `src/core` without its tests (97,000 with them); 5,000 less of `R/`. The CRAN
-tarball with this family and all others to B8: 4,541,441 bytes.
+tarball with this family and all others to B8: 4,539,225 bytes.
 
 **Seen, not changed:** `spiec_easi_glasso()` with weights that are NaN ends in base R's "missing
 value where TRUE/FALSE needed"; `cross_assoc()` takes a moxi object as `x` but not as `y`; `rule` of
