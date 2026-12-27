@@ -728,25 +728,6 @@ validate_warn <- function (env = parent.frame()) {
   )
 }
 
-
-
-
-assert_integer_counts <- function (env = parent.frame()) {
-  with(env, {
-    
-    all_ints <- switch(
-      get_matrix_package(counts),
-      'base'   = all(counts   %% 1 == 0),
-      'slam'   = all(counts$v %% 1 == 0),
-      'Matrix' = all(counts@x %% 1 == 0) )
-    
-    if (!isTRUE(all_ints))
-      stop_input('`counts` must be whole numbers (integers).', arg = 'counts')
-    
-    remove('all_ints')
-  })
-}
-
 # The number of samples of a count table (already through validate_counts())
 # and their names (NULL if none), for per_sample().
 count_samples <- function (counts, margin) {

@@ -41,16 +41,6 @@
 NULL
 
 
-# One value per sample from metric `id`, with its name; `q` (or another
-# order, as "theta = 0") adds the order to the title.
-alpha_values_result <- function (v, id, order = NULL) {
-  title <- METRICS$name[match(id, METRICS$id)]
-  if (!is.null(order)) title <- paste0(title, ' (', order, ')')
-  attr(v, 'method') <- id
-  new_mieco(v, 'alpha', title = title)
-}
-
-
 # `x` as a plain double vector, with its names.
 alpha_plain <- function (x) {
   nms <- names(x)

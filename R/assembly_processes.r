@@ -102,8 +102,7 @@
 beta_mpd <- function (
     counts, tree = NULL, taxa_dm = NULL, margin = 1L, pairs = NULL,
     clust = NULL, cpus = n_cpus() ) {
-  mieco_begin('beta_mpd')
-  bphylo_metric(counts, tree, taxa_dm, 0L, FALSE, margin, pairs, clust, cpus, 'beta_mpd')
+  native_fn('beta_mpd')
 }
 
 #' @rdname beta_mpd
@@ -111,8 +110,7 @@ beta_mpd <- function (
 weighted_beta_mpd <- function (
     counts, tree = NULL, taxa_dm = NULL, margin = 1L, pairs = NULL,
     clust = NULL, cpus = n_cpus() ) {
-  mieco_begin('weighted_beta_mpd')
-  bphylo_metric(counts, tree, taxa_dm, 0L, TRUE, margin, pairs, clust, cpus, 'weighted_beta_mpd')
+  native_fn('weighted_beta_mpd')
 }
 
 #' @rdname beta_mpd
@@ -120,8 +118,7 @@ weighted_beta_mpd <- function (
 beta_mntd <- function (
     counts, tree = NULL, taxa_dm = NULL, margin = 1L, pairs = NULL,
     clust = NULL, cpus = n_cpus() ) {
-  mieco_begin('beta_mntd')
-  bphylo_metric(counts, tree, taxa_dm, 1L, FALSE, margin, pairs, clust, cpus, 'beta_mntd')
+  native_fn('beta_mntd')
 }
 
 #' @rdname beta_mpd
@@ -129,8 +126,7 @@ beta_mntd <- function (
 weighted_beta_mntd <- function (
     counts, tree = NULL, taxa_dm = NULL, margin = 1L, pairs = NULL,
     clust = NULL, cpus = n_cpus() ) {
-  mieco_begin('weighted_beta_mntd')
-  bphylo_metric(counts, tree, taxa_dm, 1L, TRUE, margin, pairs, clust, cpus, 'weighted_beta_mntd')
+  native_fn('weighted_beta_mntd')
 }
 
 
@@ -540,113 +536,6 @@ assembly_dist_info <- function (method) {
 ASSEMBLY_PROCESSES <- c(
   'homogeneous selection', 'heterogeneous selection',
   'homogenizing dispersal', 'dispersal limitation', 'undominated' )
-
-
-# A distance-matrix vector v (over the whole triangle) as a mieco dist.
-assembly_dist <- function (v, n, samples) {
-  attr(v, 'Size')   <- n
-  attr(v, 'Labels') <- samples
-  attr(v, 'Diag')   <- FALSE
-  attr(v, 'Upper')  <- FALSE
-  v <- new_mieco(v, 'dist', base = 'dist')
-  v
-}
-
-
-# The counts, tree or taxa_dm, and pairs, ready for C_beta_phylo().
-# `env` holds counts, tree, taxa_dm, margin, pairs, seed (optional), cpus.
-bphylo_inputs <- function (env = parent.frame()) {
-
-  if (!is.null(env$tree) && !is.null(env$taxa_dm))
-    stop_input('Give either `tree` or `taxa_dm`, not both.')
-  use_dm <- !is.null(env$taxa_dm)
-
-  validate_counts(env)
-  validate_margin(env)
-  na_rule(env, 'counts', 'groups')
-  validate_cpus(env)
-  validate_pairs(env)
-  if (exists('seed', envir = env, inherits = FALSE)) validate_seed(env)
-
-  counts <- env$counts
-  margin <- env$margin
-  tree   <- if (use_dm) NULL else env$tree
-
-  switch(
-    EXPR = get_matrix_package(counts),
-    'base'   = { dims <- dim(counts);                 dn <- dimnames(counts) },
-    'slam'   = { dims <- c(counts$nrow, counts$ncol); dn <- counts$dimnames  },
-    'Matrix' = { dims <- counts@Dim;                  dn <- counts@Dimnames  } )
-  if (is.null(dn)) dn <- list(NULL, NULL)
-  if (margin == 2L) { dims <- rev(dims); dn <- rev(dn) }
-
-  if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
-  vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
-  if (!is.numeric(vals)) stop_input('`counts` must be numeric.', arg = 'counts')
-
-  n        <- as.integer(dims[[1]])
-  D        <- as.integer(dims[[2]])
-  samples  <- if (length(dn[[1]])) as.character(dn[[1]])
-  features <- if (length(dn[[2]])) as.character(dn[[2]])
-
-  epar <- echd <- elen <- NULL
-  dm   <- numeric(0)
-  if (use_dm) {
-    dm <- phylo_taxa_dm(env$taxa_dm, features, D, FALSE)$dm
-  }
-  else {
-    if (is.null(tree))
-      stop_input(
-        '`tree` or `taxa_dm` is required: a phylo object whose tips are the ',
-        'taxa of `counts` (or a phyloseq, rbiom, TreeSummarizedExperiment or ',
-        'moxi object that holds one), or the dissimilarities among the taxa.', arg = 'tree' )
-    tree <- moxi_tree(tree)
-    if (!inherits(tree, 'phylo') || is.null(tree$tip.label))
-      stop_input('`tree` is not a valid phylo object.', arg = 'tree')
-    if (is.null(features))
-      stop_input('`counts` must have taxa names, to match them to the tips of `tree`.', arg = 'counts')
-    if (is.null(tree$edge.length) || anyNA(tree$edge.length))
-      stop_input('`tree` must have branch lengths, with none missing.', arg = 'tree')
-    if (!is.numeric(tree$edge.length) || any(tree$edge.length < 0))
-      stop_input('`tree` must not have negative branch lengths.', arg = 'tree')
-    if (D >= 2L) {
-      tr   <- philr_tree(tree, features)
-      epar <- tr$edge_par
-      echd <- tr$edge_child
-      elen <- tr$edge_len
-    }
-    else {
-      if (length(setdiff(features, as.character(tree$tip.label))))
-        philr_tree(tree, features) # for its error message
-    }
-  }
-
-  pairs <- env$pairs
-  if (!is.null(pairs)) pairs <- sort(unique(as.double(pairs)))
-
-  list(
-    counts = counts, margin = margin, n = n, D = D, samples = samples,
-    features = features, epar = epar, echd = echd, elen = elen,
-    dm = if (is.null(epar)) dm else NULL, pairs = pairs, cpus = env$cpus,
-    seed = if (exists('seed', envir = env, inherits = FALSE)) env$seed else 0L )
-}
-
-
-bphylo_call <- function (inp, stat, weighted, n_draws = 0L, perms = NULL) {
-  .Call(
-    C_beta_phylo, inp$counts, inp$margin, inp$epar, inp$echd, inp$elen,
-    inp$dm, as.integer(stat), as.logical(weighted), inp$pairs,
-    as.integer(n_draws), as.double(inp$seed), as.integer(inp$cpus), perms )
-}
-
-
-bphylo_metric <- function (counts, tree, taxa_dm, stat, weighted, margin, pairs, clust, cpus, id) {
-  validate_clust()
-  inp <- bphylo_inputs()
-  res <- bphylo_call(inp, stat, weighted)
-  d   <- assembly_dist(res$obs, inp$n, inp$samples)
-  dist_result(d, id)
-}
 
 
 #------------------------------------------------------------------------------
