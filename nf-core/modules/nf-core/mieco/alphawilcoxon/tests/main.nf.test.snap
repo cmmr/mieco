@@ -1,4 +1,24 @@
 {
+    "alpha_wilcoxon of a study": {
+        "content": [
+            "metric\tgroup1\tgroup2\tn1\tn2\tw\tauc\tmedian_diff\tlocation_shift\tci_lower\tci_upper\tp_value",
+            "test.moxi",
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_ALPHAWILCOXON",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-27T00:28:22.560494877",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
     "alpha_wilcoxon of a study - stub": {
         "content": [
             {
