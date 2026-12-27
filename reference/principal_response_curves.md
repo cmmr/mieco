@@ -45,7 +45,9 @@ principal_response_curves(
   Each sample's treatment: a vector or factor with one value per sample
   (matched to the samples by name when both are named, else in the same
   order), or, with `data`, the name of one of its columns. One of its
-  values is the control (see `control`).
+  values is the control (see `control`). An ordered factor, such as a
+  dose, is taken as a factor with its levels in their order: each has
+  its own curve.
 
 - time:
 
@@ -403,6 +405,9 @@ Ecology and Evolution*, 2(3), 269-277.
 [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md),
 [prc_plots](https://cmmr.github.io/mieco/reference/prc_plots.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -426,7 +431,7 @@ Ecology and Evolution*, 2(3), 269-277.
 #> Permutation tests (99 permutations, whole plots):
 #>          df variance     F p_value
 #> PRC1      1    1.096 37.23    0.02
-#> All axes 20    1.643  2.79    0.03
+#> All axes 20    1.643  2.79    0.02
 #> Residual 25   0.7361              
 #> 
 #> Coefficients on PRC1 (treatment × time):

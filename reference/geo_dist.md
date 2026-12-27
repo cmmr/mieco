@@ -240,7 +240,7 @@ ellipsoid with application of nested equations. *Survey Review*,
     mantel(bray(ex_counts), geo, permutations = 23)
 #> Mantel test (Pearson) of Bray-Curtis Dissimilarity and Haversine Distance
 #> 
-#> r = 0.001661, p = 0.4167, z = 0.54
+#> r = 0.001661, p = 0.5833, z = -0.0211
 #> Permutations: 23 (free)
 #> 
 #> Correlation: Pearson's product-moment correlation

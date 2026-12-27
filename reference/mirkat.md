@@ -64,8 +64,10 @@ mirkat(
 - formula:
 
   Covariates to adjust for: a one-sided formula of columns of `data`,
-  such as `~ age + sex`. Default: `NULL` (no covariates; the null model
-  has only an intercept).
+  such as `~ age + sex`. See
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  for what a formula may hold. Default: `NULL` (no covariates; the null
+  model has only an intercept).
 
 - p_method:
 
@@ -380,6 +382,9 @@ Genetics*, 96(5), 797-807.
 [`dist_test()`](https://cmmr.github.io/mieco/reference/dist_test.md),
 [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md),
 [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)
+
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
 
 ## Examples
 

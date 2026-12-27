@@ -121,7 +121,10 @@ row names.</p></li>
 <li><p><code>matrices</code> : A named list. A matrix has <code>values</code>, with row and column
 names; <code>row_axis</code> and <code>col_axis</code>, the names of its axes; <code>row_fields</code>
 and <code>col_fields</code>, metadata that belong to this matrix only, such as its
-sequencing run; and its <code>attributes</code>, such as <code>value_type</code>.</p></li>
+sequencing run; and its <code>attributes</code>, such as <code>value_type</code>. Whole
+numbers that the file keeps as integers are integers in R, too. They
+are doubles in a sparse matrix, and where one is beyond 2^31 - 1;
+<code>type</code> is then <code>"integer"</code>.</p></li>
 <li><p><code>trees</code> : A named list. A tree is kept as the file has it, with the
 number of each node's <code>parent</code>; it is not a <code>phylo</code> object.</p></li>
 <li><p><code>hierarchies</code> : A named list of the taxonomies and other
@@ -130,6 +133,14 @@ classifications. <code>levels</code> are names of columns of the axis's <code>fi
 </ul><p>The documentation of the <span class="pkg">moxi</span> package describes every part. The
 object also has the class <code>"mieco"</code>, after <code>"moxi"</code>, so that it prints as
 a summary of what it holds whether or not that package is loaded.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="versions-of-the-format">Versions of the format<a class="anchor" aria-label="anchor" href="#versions-of-the-format"></a></h2>
+
+
+<p>This function reads version 0.2 of the format, which is still a draft.
+Files of version 0.1 are refused: write them again from their sources,
+with the current <span class="pkg">moxi</span> package or program.</p>
     </div>
     <div class="section level2">
     <h2 id="what-mieco-takes-from-the-object">What mieco takes from the object<a class="anchor" aria-label="anchor" href="#what-mieco-takes-from-the-object"></a></h2>
@@ -172,7 +183,8 @@ they are handled.</p>
     <h2 id="writing-files">Writing files<a class="anchor" aria-label="anchor" href="#writing-files"></a></h2>
 
 
-<p>mieco only reads moxi files. The <span class="pkg">moxi</span> R package also writes them,
+<p>mieco only reads studies from moxi files; its own results it writes and reads
+too (<code><a href="write_result.html">write_result()</a></code>). The <span class="pkg">moxi</span> R package also writes studies,
 makes such objects from matrices and data frames, and turns their trees
 into <code>phylo</code> objects; mieco doesn't need it.</p>
     </div>
@@ -187,7 +199,7 @@ into <code>phylo</code> objects; mieco doesn't need it.</p>
 <span class="r-in"><span>    <span class="va">file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">'extdata'</span>, <span class="st">'example.moxi'</span>, package <span class="op">=</span> <span class="st">'mieco'</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="va">x</span>    <span class="op">&lt;-</span> <span class="fu">read_moxi</span><span class="op">(</span><span class="va">file</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="va">x</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;moxi&gt;, format version 0.1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;moxi&gt;, format version 0.2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> description: The example dataset of the mieco R package. The sample metadata ...</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> file_writer: mieco data-raw/example_moxi.r</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> file_written: 2026-12-22 00:00:00 UTC</span>
@@ -196,7 +208,7 @@ into <code>phylo</code> objects; mieco doesn't need it.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   sample  sample   4 entries, 3 fields</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   16s     feature  6 entries, 5 fields</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> matrices:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   16s  4 x 6  (sample x 16s), uint16</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   16s  4 x 6  (sample x 16s), integer</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> trees:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   phylogeny  on 16s, 5 internal nodes</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> hierarchies:</span>
@@ -233,13 +245,13 @@ into <code>phylo</code> objects; mieco doesn't need it.</p>
 <span class="r-in"><span>    <span class="fu"><a href="permanova.html">permanova</a></span><span class="op">(</span><span class="fu"><a href="bray.html">bray</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, <span class="op">~</span> <span class="va">age</span>, data <span class="op">=</span> <span class="va">x</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F = 0.954, p = 0.632, z = -0.2409</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F = 0.954, p = 0.65, z = -0.2904</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 999 (free)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Model R2 = 0.323. Model tested as a whole:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          Df SumOfSqs    R2     F Pr(&gt;F)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Model     1   0.4168 0.323 0.954  0.632</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Model     1   0.4168 0.323 0.954   0.65</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Residual  2   0.8738 0.677             </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Total     3   1.2907 1.000             </span>
 <span class="r-in"><span></span></span>

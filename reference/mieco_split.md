@@ -596,12 +596,12 @@ significance. *Nature Neuroscience*, 14(9), 1105-1107.
 #> # Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity, Split by site
 #> # Split by site: 3 levels
 #> # Permutations: 999 (free)
-#>   site  test      stat_name statistic r_squared p_value p_adjusted       z
-#>   <fct> <chr>     <chr>         <dbl>     <dbl>   <dbl>      <dbl>   <dbl>
-#> 1 gut   permanova F            34.1      0.608    0.001      0.003 30.9
-#> 2 oral  permanova F             1.73     0.0729   0.038      0.076  1.99
-#> 3 skin  permanova F             0.967    0.0421   0.509      0.509 -0.0808
-#> # … 2 more columns: n_perm <int>, n_samples <int>
+#>   site  test      stat_name statistic r_squared p_value p_adjusted      z n_perm
+#>   <fct> <chr>     <chr>         <dbl>     <dbl>   <dbl>      <dbl>  <dbl>  <int>
+#> 1 gut   permanova F            34.1      0.608    0.001      0.003 30.2      999
+#> 2 oral  permanova F             1.73     0.0729   0.047      0.094  1.88     999
+#> 3 skin  permanova F             0.967    0.0421   0.495      0.495 -0.121    999
+#> # … 1 more column: n_samples <int>
 #> # Attributes: method, n_samples, permutation, by, p_adjust, table, split, fits
 #> 
 #> # P-values adjusted by Holm's method over the 3 levels.

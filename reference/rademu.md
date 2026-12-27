@@ -51,7 +51,9 @@ rademu(
   `~ status + age`, or the same as a string. Factors (and character or
   logical columns) are coded with treatment contrasts, the first level
   (in sorted order, or a factor's own order) the reference. Fixed
-  effects only, with an intercept. `NULL` (the default) is `~ groups`.
+  effects only, with an intercept. See
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  for what a formula may hold. `NULL` (the default) is `~ groups`.
 
 - data:
 

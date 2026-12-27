@@ -25,10 +25,14 @@ after `x`:
 - `clust`: `'average'` (the default) orders the rows and the columns by
   average-linkage clustering
   ([`stats::hclust()`](https://rdrr.io/r/stats/hclust.html)) on \\1 -
-  r\\ between their profiles of correlations in the shown block; any
-  other method of
-  [`stats::hclust()`](https://rdrr.io/r/stats/hclust.html) also works.
-  `'none'` keeps the input order.
+  r\\ between their profiles of correlations in the shown block. The
+  values are those of
+  [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)'s
+  `clust`: another linkage method of
+  [`stats::hclust()`](https://rdrr.io/r/stats/hclust.html), by its full
+  name; `'pcoa'`, along the first axis of
+  [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md); or
+  `'none'`, `FALSE` or `NULL` to keep the input order.
 
 - `stars`: thresholds of the adjusted p-values for `*`, `**`, `***` (any
   number of them, largest first). Default: `c(0.05, 0.01, 0.001)`.

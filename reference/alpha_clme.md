@@ -58,7 +58,9 @@ alpha_clme(
   (factors coded with treatment contrasts, numeric variables, natural
   splines, interactions among covariates), and at most one random
   intercept, such as `(1 | subject)`, for repeated measures of the same
-  subjects. `NULL` (the default) is `~ groups`.
+  subjects. See
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  for what a formula may hold. `NULL` (the default) is `~ groups`.
 
 - data:
 
@@ -74,8 +76,10 @@ alpha_clme(
   One ordered variable, as the whole model `~ groups`: the name of a
   column of `data`, or a vector with one value per sample. A factor is
   tested in the order of its levels (ordered or not); a numeric variable
-  in the order of its sorted values. Character and logical values have
-  no order, and are an error. Not with `formula`.
+  in the order of its sorted values, each of them a group: more than 10
+  are probably not meant as groups, and slow, so a warning says so
+  before the bootstrap. Character and logical values have no order, and
+  are an error. Not with `formula`.
 
 - term:
 
@@ -507,6 +511,9 @@ for ordered patterns of each feature's abundance,
 [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md),
 [alpha_clme_plots](https://cmmr.github.io/mieco/reference/alpha_clme_plots.md).
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -542,9 +549,9 @@ for ordered patterns of each feature's abundance,
 #> # The winning pattern's constraints, by Williams-type tests (p-values adjusted by Holm's method)
 #>   metric  contrast estimate     w p_value p_adjusted
 #>   <chr>   <chr>       <dbl> <dbl>   <dbl>      <dbl>
-#> 1 shannon G1 - G2     0      0          1          1
+#> 1 shannon G1 - G2     0      0      1          1
 #> 2 shannon G2 - G3     0.277  2.19  <0.002     <0.006
-#> 3 shannon G3 - G4     0.263  2.06  <0.002     <0.006
+#> 3 shannon G3 - G4     0.263  2.06   0.006      0.012
 #> 
 #> # A data.frame: 1 × 4
 #> # Covariates, in the constrained fit
@@ -553,9 +560,9 @@ for ordered patterns of each feature's abundance,
 #> 1 shannon age        0.00848 0.00422
     attr(res, 'constraints')
 #>    metric contrast  estimate        w p_value p_adjusted
-#> 1 shannon  G1 - G2 0.0000000 0.000000       1          1
-#> 2 shannon  G2 - G3 0.2771284 2.185105       0          0
-#> 3 shannon  G3 - G4 0.2630290 2.057401       0          0
+#> 1 shannon  G1 - G2 0.0000000 0.000000   1.000      1.000
+#> 2 shannon  G2 - G3 0.2771284 2.185105   0.000      0.000
+#> 3 shannon  G3 - G4 0.2630290 2.057401   0.006      0.012
     plot(res)
 
 
@@ -584,8 +591,8 @@ for ordered patterns of each feature's abundance,
 #>   metric  contrast estimate     w p_value p_adjusted
 #>   <chr>   <chr>       <dbl> <dbl>   <dbl>      <dbl>
 #> 1 shannon G1 - G2     0      0      1          1
-#> 2 shannon G2 - G3     0.255  1.96   0.004      0.008
-#> 3 shannon G3 - G4     0.303  2.32  <0.002     <0.006
+#> 2 shannon G2 - G3     0.255  1.96   0.002      0.006
+#> 3 shannon G3 - G4     0.303  2.32   0.004      0.008
 
     # A peak at an unknown level, and the same through alpha_test().
     alpha_test(shannon, 'clme', 'group', meta, given = 'age',
@@ -612,9 +619,9 @@ for ordered patterns of each feature's abundance,
 #> # The winning pattern's constraints, by Williams-type tests (p-values adjusted by Holm's method)
 #>   metric  contrast estimate     w p_value p_adjusted
 #>   <chr>   <chr>       <dbl> <dbl>   <dbl>      <dbl>
-#> 1 shannon G2 - G1    0.0334 0.265   0.484      0.484
-#> 2 shannon G2 - G3    0.294  2.32   <0.002     <0.006
-#> 3 shannon G3 - G4    0.263  2.06    0.002      0.004
+#> 1 shannon G2 - G1    0.0334 0.265   0.504      0.504
+#> 2 shannon G2 - G3    0.294  2.32    0.008      0.024
+#> 3 shannon G3 - G4    0.263  2.06    0.012      0.024
 #> 
 #> # A data.frame: 1 × 4
 #> # Covariates, in the constrained fit

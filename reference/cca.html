@@ -103,17 +103,17 @@ metadata may then be given second, as in
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p>Instead of <code>groups</code>, for models of several variables: a
-one-sided formula naming the variables in <code>data</code> that constrain the
-ordination, such as <code>~ treatment + ph</code>. Factors, numeric
-covariates, and interactions are all allowed. Wrap variables in
-<code>Condition()</code> to remove their effect first (partial CCA), as in
-<code>vegan::cca()</code>: <code>~ treatment + Condition(site)</code>. With only
-<code>Condition()</code> terms, the result is the correspondence analysis of
-the table after removing their effect. A left-hand side, if given,
-is ignored. Default: <code>NULL</code>.
-As the second argument, one variable is also accepted (a column
-name of <code>data</code>, or one value per sample): the same as <code>groups</code>.</p></dd>
+<dd><p>Instead of <code>groups</code>, for models of several variables: a one-sided
+formula naming the variables in <code>data</code> that constrain the
+ordination, such as <code>~ treatment + ph</code>. Factors, numeric covariates,
+and interactions are all allowed. Wrap variables in <code>Condition()</code> to
+remove their effect first (partial CCA), as in <code>vegan::cca()</code>:
+<code>~ treatment + Condition(site)</code>. With only <code>Condition()</code> terms, the
+result is the correspondence analysis of the table after removing
+their effect. A left-hand side, if given, is ignored. See
+<a href="mieco_formula.html">mieco_formula</a> for what a formula may hold. Default: <code>NULL</code>.
+As the second argument, one variable is also accepted (a column name
+of <code>data</code>, or one value per sample): the same as <code>groups</code>.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -415,7 +415,8 @@ own, one colour per group in all, and one legend. <code>ellipses</code>, <code>h
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="ca.html">ca()</a></code>, <code><a href="rda.html">rda()</a></code>, <code><a href="dbrda.html">dbrda()</a></code>, <code><a href="pca.html">pca()</a></code>, <code><a href="count_ord.html">count_ord()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="ca.html">ca()</a></code>, <code><a href="rda.html">rda()</a></code>, <code><a href="dbrda.html">dbrda()</a></code>, <code><a href="pca.html">pca()</a></code>, <code><a href="count_ord.html">count_ord()</a></code></p>
+<p><a href="mieco_seed.html">mieco_seed</a>, on seeds and random numbers.</p></div>
     </div>
 
     <div class="section level2">

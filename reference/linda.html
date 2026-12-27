@@ -101,15 +101,15 @@ proportions of <code><a href="replace_zeros.html">replace_zeros()</a></code>) is
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p>The model, a one-sided formula over the columns of
-<code>data</code>, such as <code>~ status + age</code>, or the same as a string.
-Anything <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">stats::model.matrix()</a></code> accepts may be used. Every factor
-(and character or logical column) is coded with treatment
-contrasts, its first level (in sorted order, or a factor's own
-order) the reference. One random intercept may be added, as in
-lme4: <code>~ status + age + (1 | subject)</code>, for samples grouped by a
-column of <code>data</code> (see <strong>Repeated measures</strong>). <code>NULL</code> (the
-default) is <code>~ groups</code>.</p></dd>
+<dd><p>The model, a one-sided formula over the columns of <code>data</code>, such as
+<code>~ status + age</code>, or the same as a string. It may hold interactions
+and functions, such as <code>log(age)</code>: see <a href="mieco_formula.html">mieco_formula</a>. Every factor
+(and character or logical column) is coded with treatment contrasts,
+its first level (in sorted order, or a factor's own order) the
+reference. One random intercept may be added, as in lme4:
+<code>~ status + age + (1 | subject)</code>, for samples grouped by a column of
+<code>data</code> (see <strong>Repeated measures</strong>). <code>NULL</code> (the default) is
+<code>~ groups</code>.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -328,11 +328,14 @@ value of <code>id</code> (a subject, say), fitted by restricted maximum likeliho
 correction (Zhou et al. 2022, Remark 1). Coefficients are tested with
 Satterthwaite's degrees of freedom, as by lmerTest (Kuznetsova et al.
 2017), from the variance parameters' REML covariance. The optimum is
-found exactly (the root of the REML criterion's derivative in the ratio
-of the two standard deviations, by Brent's method then bracketing), and
+found exactly (the lowest of the REML criterion's minima in the ratio of
+the two standard deviations: 0, or a root of its derivative), and
 every derivative is analytic. A random intercept whose variance is
 estimated as 0 (lme4's "boundary (singular) fit") gives the fixed-effects
-fit, with \(n - p\) degrees of freedom. With <code>zero_handling = 'adaptive'</code>, the samples' log totals get the same mixed model.</p>
+fit, with \(n - p\) degrees of freedom. Data that leave the variance
+undetermined (every value of it fits as well, or the residual variance
+would be 0) give <code>NaN</code>, where lme4 warns and returns the point that its
+search stopped at. With <code>zero_handling = 'adaptive'</code>, the samples' log totals get the same mixed model.</p>
 <p><strong>Computation.</strong> The table is read by feature from its sparse form,
 winsorized and transformed per feature in parallel C, and every feature
 is fitted to one QR decomposition of the design; the per-sample means of

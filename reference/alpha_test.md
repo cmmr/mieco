@@ -108,9 +108,11 @@ alpha_test(
   with mgcv's smooth terms, such as
   `~ treatment + s(day, by = treatment)`; for
   [`alpha_clme()`](https://cmmr.github.io/mieco/reference/alpha_clme.md),
-  covariates and at most one random intercept. Give it by name. The
-  other tests take a formula of one variable, `~ treatment`, as
-  `groups = "treatment"`. Default: `NULL`.
+  covariates and at most one random intercept. See
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  for what a formula may hold. Give it by name. The other tests take a
+  formula of one variable, `~ treatment`, as `groups = "treatment"`.
+  Default: `NULL`.
 
 - split:
 

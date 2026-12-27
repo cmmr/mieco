@@ -8,6 +8,9 @@ take log ratios, remove contaminants and batch effects.
 
 - [`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md) :
   Read a moxi file
+- [`read_biom()`](https://cmmr.github.io/mieco/reference/read_biom.md)
+  [`write_biom()`](https://cmmr.github.io/mieco/reference/read_biom.md)
+  : Read and Write BIOM Tables
 - [`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md) :
   Normalize a Count Table
 - [`size_factors()`](https://cmmr.github.io/mieco/reference/size_factors.md)
@@ -1167,6 +1170,8 @@ Tools for programmatic access and configuration.
   : Describe mieco's Functions for Other Programs
 - [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
   : Check a Request Against mieco's Function Descriptions
+- [`mieco_cli()`](https://cmmr.github.io/mieco/reference/mieco_cli.md) :
+  The mieco Command-Line Program
 - [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
   : Resolve a Request Against mieco's Function Descriptions
 - [`mieco_data()`](https://cmmr.github.io/mieco/reference/mieco_data.md)
@@ -1175,9 +1180,14 @@ Tools for programmatic access and configuration.
   : The References mieco Cites
 - [`methods_text()`](https://cmmr.github.io/mieco/reference/methods_text.md)
   : A Methods Paragraph for a Result
+- [`write_result()`](https://cmmr.github.io/mieco/reference/write_result.md)
+  [`read_result()`](https://cmmr.github.io/mieco/reference/write_result.md)
+  : Write and Read Results
 - [`mieco_kinds`](https://cmmr.github.io/mieco/reference/mieco_kinds.md)
   [`kinds`](https://cmmr.github.io/mieco/reference/mieco_kinds.md) : How
   mieco's Functions Fit Together
+- [`mieco_formula`](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  : Model Formulas
 - [`mieco_missing`](https://cmmr.github.io/mieco/reference/mieco_missing.md)
   : Missing Values in Sample Metadata
 - [`mieco_conditions`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
@@ -1192,6 +1202,8 @@ Tools for programmatic access and configuration.
   [`mieco_invalid_distances`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
   [`mieco_auto`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
   : Errors and Warnings mieco Raises
+- [`mieco_seed`](https://cmmr.github.io/mieco/reference/mieco_seed.md) :
+  Seeds and Random Numbers
 - [`n_cpus()`](https://cmmr.github.io/mieco/reference/n_cpus.md) :
   Number of CPU Cores
 - [`blas_threads()`](https://cmmr.github.io/mieco/reference/blas_threads.md)

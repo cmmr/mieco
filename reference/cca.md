@@ -46,9 +46,11 @@ cca(
   remove their effect first (partial CCA), as in `vegan::cca()`:
   `~ treatment + Condition(site)`. With only `Condition()` terms, the
   result is the correspondence analysis of the table after removing
-  their effect. A left-hand side, if given, is ignored. Default: `NULL`.
-  As the second argument, one variable is also accepted (a column name
-  of `data`, or one value per sample): the same as `groups`.
+  their effect. A left-hand side, if given, is ignored. See
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  for what a formula may hold. Default: `NULL`. As the second argument,
+  one variable is also accepted (a column name of `data`, or one value
+  per sample): the same as `groups`.
 
 - data:
 
@@ -481,6 +483,9 @@ Chapman & Hall/CRC.
 [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md),
 [`pca()`](https://cmmr.github.io/mieco/reference/pca.md),
 [`count_ord()`](https://cmmr.github.io/mieco/reference/count_ord.md)
+
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
 
 ## Examples
 

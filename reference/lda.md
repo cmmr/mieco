@@ -519,13 +519,13 @@ Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python.
     permanova(bray(ex_counts), grp, permutations = 99)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
-#> F = 0.7124, p = 0.68, z = -0.6451
+#> F = 0.7124, p = 0.65, z = -0.738
 #> Permutations: 99 (free)
 #> 
 #> Model R2 = 0.2626. Model tested as a whole:
 #> 
 #>          Df SumOfSqs     R2     F Pr(>F)
-#> Model     1   0.3390 0.2626 0.712   0.68
+#> Model     1   0.3390 0.2626 0.712   0.65
 #> Residual  2   0.9517 0.7374             
 #> Total     3   1.2907 1.0000             
 ```

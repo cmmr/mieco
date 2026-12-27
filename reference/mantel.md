@@ -276,6 +276,9 @@ regression approach. *Cancer Research*, 27(2), 209-220.
 [`dist_test()`](https://cmmr.github.io/mieco/reference/dist_test.md),
 [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -294,7 +297,7 @@ regression approach. *Cancer Research*, 27(2), 209-220.
     res
 #> Mantel test (Pearson) of Bray-Curtis Dissimilarity
 #> 
-#> r = 0.593, p = 0.001, z = 9.786
+#> r = 0.593, p = 0.001, z = 9.853
 #> Permutations: 999 (free)
 #> 
 #> Correlation: Pearson's product-moment correlation
@@ -307,7 +310,7 @@ regression approach. *Cancer Research*, 27(2), 209-220.
     mantel(dm, ph, method = 'spearman')
 #> Mantel test (Spearman) of Bray-Curtis Dissimilarity
 #> 
-#> r = 0.5528, p = 0.001, z = 10
+#> r = 0.5528, p = 0.001, z = 10.14
 #> Permutations: 999 (free)
 #> 
 #> Correlation: Spearman's rank correlation rho
@@ -319,7 +322,7 @@ regression approach. *Cancer Research*, 27(2), 209-220.
     mantel(dm, 'ph', data = meta, method = 'spearman')
 #> Mantel test (Spearman) of Bray-Curtis Dissimilarity
 #> 
-#> r = 0.5528, p = 0.001, z = 10
+#> r = 0.5528, p = 0.001, z = 10.14
 #> Permutations: 999 (free)
 #> 
 #> Correlation: Spearman's rank correlation rho
@@ -330,7 +333,7 @@ regression approach. *Cancer Research*, 27(2), 209-220.
     mantel(dm, dist(counts[, 6:20]))
 #> Mantel test (Pearson) of Bray-Curtis Dissimilarity
 #> 
-#> r = 0.4893, p = 0.001, z = 6.502
+#> r = 0.4893, p = 0.001, z = 6.32
 #> Permutations: 999 (free)
 #> 
 #> Correlation: Pearson's product-moment correlation

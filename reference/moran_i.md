@@ -243,6 +243,9 @@ variance-stabilizing coding scheme for spatial link matrices.
 [`mantel()`](https://cmmr.github.io/mieco/reference/mantel.md), which
 tests distances against distances.
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -259,7 +262,7 @@ tests distances against distances.
     res
 #> Moran's I
 #> 
-#> I = 0.1384, p = 0.002, z = 3.784
+#> I = 0.1384, p = 0.001, z = 3.692
 #> Permutations: 999 (free)
 #> 
 #> Expected I: -0.02564
@@ -276,7 +279,7 @@ tests distances against distances.
     moran_i(sites$abund, geo)
 #> Moran's I
 #> 
-#> I = 0.1384, p = 0.002, z = 3.784
+#> I = 0.1384, p = 0.001, z = 3.692
 #> Permutations: 999 (free)
 #> 
 #> Expected I: -0.02564
@@ -293,7 +296,7 @@ tests distances against distances.
     moran_i(sites$abund, w * 1)
 #> Moran's I
 #> 
-#> I = 0.3858, p = 0.001, z = 4.89
+#> I = 0.3858, p = 0.001, z = 4.584
 #> Permutations: 999 (free)
 #> 
 #> Expected I: -0.02564

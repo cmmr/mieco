@@ -44,13 +44,15 @@ categorical column, its `levels`, `n`, the samples of each, and
 numeric one, `n_distinct`, its number of distinct values; and for a
 column of categories or whole numbers that repeat, `constant`, the other
 columns that are the same in all the samples of each of its values, such
-as the treatment for a `subject` column), `n_samples`, `features`,
-`n_features`, `tips` and `tree` (whether there is a tree), `ranks` (the
-ranks of the taxonomy that a phyloseq, rbiom, SummarizedExperiment or
-moxi `counts` holds, which `feature_groups` can name), and `values`:
-what the table holds, `"counts"` (whole numbers), `"proportions"` (each
-sample's values add up to 1) or `"abundances"` (any other non-negative
-values). Fields that can't be known from what is given are left out.
+as the treatment for a `subject` column: found in a time that grows with
+the size of `data`, not with every pair of its columns), `n_samples`,
+`features`, `n_features`, `tips` and `tree` (whether there is a tree),
+`ranks` (the ranks of the taxonomy that a phyloseq, rbiom,
+SummarizedExperiment or moxi `counts` holds, which `feature_groups` can
+name), and `values`: what the table holds, `"counts"` (whole numbers),
+`"proportions"` (each sample's values add up to 1) or `"abundances"`
+(any other non-negative values). Fields that can't be known from what is
+given are left out.
 
 ## See also
 

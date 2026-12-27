@@ -59,11 +59,12 @@ edger_exact(
 
   [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md):
   the model, a one-sided formula over the columns of `data`, such as
-  `~ status + age`, or the same as a string. Anything
-  [`stats::model.matrix()`](https://rdrr.io/r/stats/model.matrix.html)
-  accepts may be used. Every factor (and character or logical column) is
-  coded with treatment contrasts, its first level (in sorted order, or a
-  factor's own order) the reference. `NULL` (the default) is `~ groups`.
+  `~ status + age`, or the same as a string. It may hold interactions
+  and functions, such as `log(age)`: see
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md).
+  Every factor (and character or logical column) is coded with treatment
+  contrasts, its first level (in sorted order, or a factor's own order)
+  the reference. `NULL` (the default) is `~ groups`.
 
 - data:
 
@@ -242,9 +243,11 @@ GLMs other than one-way layouts are fitted to convergence (edgeR stops
 its iterations at a tolerance of \\10^{-6}\\), so for such designs the
 dispersions and statistics can differ from edgeR's by about \\10^{-4}\\
 relative (for one-way layouts and `edger_exact()`, they agree to about
-\\10^{-8}\\). Not offered: `robust = TRUE` for the dispersions, other
-trend methods, prior or observation weights, `glmTreat()`, and the
-TMMwsp normalization.
+\\10^{-6}\\: edgeR's searches for `edger_exact()`'s common dispersion
+and the prior's degrees of freedom stop near the maxima, and mieco's are
+at them). Not offered: `robust = TRUE` for the dispersions, other trend
+methods, prior or observation weights, `glmTreat()`, and the TMMwsp
+normalization.
 
 **Computation.** Each feature's fits run in parallel; the sums, the
 trend and the empirical Bayes step run in a fixed order, so results are

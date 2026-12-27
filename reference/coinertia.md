@@ -309,6 +309,9 @@ Royal Statistical Society, Series C (Applied Statistics)*, 25, 257-265.
 [`cross_assoc()`](https://cmmr.github.io/mieco/reference/cross_assoc.md),
 [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -326,7 +329,7 @@ Royal Statistical Society, Series C (Applied Statistics)*, 25, 257-265.
     res
 #> Co-inertia Analysis: 30 samples
 #> x: 12 columns (PCA); y: 5 columns (scaled PCA)
-#> RV coefficient: 0.2329, p = 0.115 (999 permutations), z = 1.259
+#> RV coefficient: 0.2329, p = 0.124 (999 permutations), z = 1.177
 #> Total co-inertia: 0.3409, over 5 axes
 #> 
 #>   axis eigenvalue proportion covariance   sd_x   sd_y correlation
@@ -380,7 +383,7 @@ Royal Statistical Society, Series C (Applied Statistics)*, 25, 257-265.
     coinertia(taxa, metab, x_method = 'ca', y_method = 'pca_scaled')
 #> Co-inertia Analysis: 30 samples
 #> x: 12 columns (CA); y: 5 columns (scaled PCA)
-#> RV coefficient: 0.2312, p = 0.134 (999 permutations), z = 1.143
+#> RV coefficient: 0.2312, p = 0.152 (999 permutations), z = 1.065
 #> Total co-inertia: 0.02024, over 5 axes
 #> 
 #>   axis eigenvalue proportion covariance    sd_x   sd_y correlation

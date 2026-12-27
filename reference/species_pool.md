@@ -366,16 +366,16 @@ species richness. *Biometrics*, 40, 119–129.
 #> # Accumulated species pool estimates
 #>    estimator sites  mean    sd lower upper
 #>    <fct>     <int> <dbl> <dbl> <dbl> <dbl>
-#>  1 observed      3  35.1 1.75   32    38
-#>  2 observed      4  36.4 1.28   34    38.8
-#>  3 observed      5  37.1 1.05   35    39
-#>  4 observed      6  37.7 1.07   36    39.8
-#>  5 observed      7  38.1 1.03   36    40
-#>  6 observed      8  38.6 0.948  37    40
-#>  7 observed      9  38.8 0.842  37    40
-#>  8 observed     10  39.1 0.756  38    40
-#>  9 observed     11  39.4 0.667  38    40
-#> 10 observed     12  39.5 0.58   38.2  40
+#>  1 observed      3  35.4 1.73   32      38
+#>  2 observed      4  36.5 1.51   34      39
+#>  3 observed      5  37.4 1.16   35.2    39
+#>  4 observed      6  38   1.21   36      40
+#>  5 observed      7  38.6 1.07   37      40
+#>  6 observed      8  38.9 0.944  37      40
+#>  7 observed      9  39.2 0.817  37.2    40
+#>  8 observed     10  39.4 0.667  38      40
+#>  9 observed     11  39.5 0.614  38      40
+#> 10 observed     12  39.6 0.567  38.2    40
 #> # … 158 more rows
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, n_perm, conf_level, n_sites

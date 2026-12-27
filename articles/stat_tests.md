@@ -52,7 +52,7 @@ res <- permanova(dm, 'Species', iris)
 res
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
-#> F = 532.7, p = 0.001, z = 577.6
+#> F = 532.7, p = 0.001, z = 609.2
 #> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.8788. Model tested as a whole:
@@ -89,7 +89,7 @@ within blocks (such as subjects in a repeated-measures design).
 permanova(dm, ~ Species + Sepal.Width, iris, by = 'terms')
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
-#> F = 825, p = 0.001, z = 1105
+#> F = 825, p = 0.001, z = 1077
 #> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.9443. Terms added sequentially (first to last):
@@ -119,7 +119,7 @@ res <- permdisp(dm, 'Species', iris)
 res
 #> Homogeneity of multivariate dispersions (PERMDISP) of Bray-Curtis Dissimilarity
 #> 
-#> F = 0.5676, p = 0.573, z = -0.4401
+#> F = 0.5676, p = 0.573, z = -0.4167
 #> Permutations: 999 (free)
 #> 
 #> Distances to group centroids:
@@ -155,7 +155,7 @@ average distance within groups with what random groups would give.
 anosim(dm, 'Species', iris)
 #> Analysis of similarities (ANOSIM) of Bray-Curtis Dissimilarity
 #> 
-#> R = 0.8576, p = 0.001, z = 79.4
+#> R = 0.8576, p = 0.001, z = 81.99
 #> Permutations: 999 (free)
 #> 
 #> Mean rank of the distances, between and within groups:
@@ -169,7 +169,7 @@ res <- mrpp(dm, 'Species', iris)
 res
 #> Multi-response permutation procedure (MRPP) of Bray-Curtis Dissimilarity
 #> 
-#> delta = 0.05795, p = 0.001, z = -78.9
+#> delta = 0.05795, p = 0.001, z = -81.18
 #> Permutations: 999 (free)
 #> 
 #> Mean within-group distances (weights: n):
@@ -208,9 +208,9 @@ discovery rate instead). The overall result is unchanged.
 res <- permanova(dm, 'Species', iris, pairwise = TRUE)
 res$pairwise
 #>                               F        R2         z   n n_perm p_value
-#> setosa-versicolor     552.51266 0.8493496 459.96187 100    999   0.001
-#> setosa-virginica     1001.54509 0.9108722 751.77446 100    999   0.001
-#> versicolor-virginica   91.82959 0.4837475  83.49969 100    999   0.001
+#> setosa-versicolor     552.51266 0.8493496 381.90113 100    999   0.001
+#> setosa-virginica     1001.54509 0.9108722 729.63083 100    999   0.001
+#> versicolor-virginica   91.82959 0.4837475  73.65358 100    999   0.001
 #>                      p_adjusted
 #> setosa-versicolor         0.003
 #> setosa-virginica          0.003
@@ -231,13 +231,13 @@ permdisp(dm, 'Species', iris, pairwise = TRUE)$pairwise
 #> Warning: Some squared distances to group centres are negative, and were set to
 #> 0.
 #>                               t Df          z   n n_perm   p_value p_value_perm
-#> setosa-versicolor    -1.0328277 98 -1.0325057 100    999 0.3042267        0.294
-#> setosa-virginica     -0.7327500 98 -0.7079531 100    999 0.4654599        0.471
-#> versicolor-virginica  0.3204074 98  0.2900848 100    999 0.7493417        0.764
+#> setosa-versicolor    -1.0328277 98 -1.0518588 100    999 0.3042267        0.290
+#> setosa-virginica     -0.7327500 98 -0.6604543 100    999 0.4654599        0.470
+#> versicolor-virginica  0.3204074 98  0.4104461 100    999 0.7493417        0.742
 #>                      p_adjusted p_adjusted_perm
-#> setosa-versicolor     0.9126800           0.882
-#> setosa-virginica      0.9309198           0.942
-#> versicolor-virginica  0.9309198           0.942
+#> setosa-versicolor     0.9126800            0.87
+#> setosa-virginica      0.9309198            0.94
+#> versicolor-virginica  0.9309198            0.94
 ```
 
 ## Mantel test
@@ -256,7 +256,7 @@ res <- mantel(sepals, petals, method = 'spearman')
 res
 #> Mantel test (Spearman) of Bray-Curtis Dissimilarity and Bray-Curtis Dissimilarity
 #> 
-#> r = 0.69, p = 0.001, z = 35.65
+#> r = 0.69, p = 0.001, z = 36.3
 #> Permutations: 999 (free)
 #> 
 #> Correlation: Spearman's rank correlation rho
@@ -276,7 +276,7 @@ sepals and petals still match after accounting for petal width alone.
 mantel_partial(sepals, petals, given = 'Petal.Width', data = iris, method = 'spearman')
 #> Partial Mantel test (Spearman) of Bray-Curtis Dissimilarity and Bray-Curtis Dissimilarity
 #> 
-#> r = 0.3918, p = 0.001, z = 12.4
+#> r = 0.3918, p = 0.001, z = 11.78
 #> Permutations: 999 (free)
 #> 
 #> Correlation: Spearman's rank correlation rho
@@ -304,7 +304,7 @@ res
 #>  2      0.418    0.835     0.626    1383  0.29     0.001      0.002
 #>  3      0.835    1.25      1.04      987  0.189    0.001      0.003
 #>  4      1.25     1.67      1.46      795  0.107    0.001      0.004
-#>  5      1.67     2.09      1.88      648 -0.0104   0.24       0.24
+#>  5      1.67     2.09      1.88      648 -0.0104   0.248      0.248
 #>  6      2.09     2.51      2.3       565 -0.0948   0.001      0.006
 #>  7      2.51     2.92      2.71      791 -0.11     0.001      0.007
 #>  8      2.92     3.34      3.13      793 NA       NA         NA
@@ -430,15 +430,15 @@ pwr
 #> # PERMANOVA Power of Bray-Curtis Dissimilarity (alpha = 0.05; pilot omega^2 = 0.067)
 #>    size n_total power  lower  upper statistic r_squared omega_squared
 #>   <int>   <int> <dbl>  <dbl>  <dbl>     <dbl>     <dbl>         <dbl>
-#> 1     3       6  0    0      0.037       1.77     0.237        0.0469
-#> 2     4       8  0.03 0.0103 0.0845      1.84     0.195        0.0573
-#> 3     5      10  0.06 0.0278 0.125       1.95     0.174        0.0659
-#> 4     6      12  0.11 0.0625 0.186       2.44     0.166        0.0776
-#> 5     7      14  0.09 0.0481 0.162       2.11     0.135        0.0592
-#> 6     8      16  0.11 0.0625 0.186       2.22     0.129        0.063
-#> 7     9      18  0.07 0.0343 0.137       2.14     0.113        0.055
-#> 8    10      20  0.15 0.0931 0.233       2.57     0.121        0.0689
-#> 9    11      22  0.04 0.0157 0.0984      2.55     0.112        0.0645
+#> 1     3       6  0    0      0.037       1.75     0.214        0.0232
+#> 2     4       8  0.05 0.0215 0.112       1.92     0.195        0.0582
+#> 3     5      10  0.03 0.0103 0.0845      1.66     0.149        0.0406
+#> 4     6      12  0.09 0.0481 0.162       1.85     0.137        0.0477
+#> 5     7      14  0.08 0.0411 0.15        2.19     0.143        0.0677
+#> 6     8      16  0.09 0.0481 0.162       2.44     0.14         0.0744
+#> 7     9      18  0.14 0.0853 0.221       2.34     0.122        0.0635
+#> 8    10      20  0.14 0.0853 0.221       2.74     0.128        0.0765
+#> 9    11      22  0.13 0.0776 0.21        2.69     0.117        0.0695
 #> # Attributes: method, alpha, n_draws, permutations, replace, conf_level,
 #> #   statistic, r_squared, omega_squared
 plot(pwr)
@@ -484,9 +484,9 @@ alpha_power(pilot$Sepal.Width, 'Species', pilot, test = 'wilcoxon', n_draws = 20
 #>    size n_total power   lower  upper
 #>   <int>   <int> <dbl>   <dbl>  <dbl>
 #> 1     3       6 0     0       0.0188
-#> 2     4       8 0.025 0.0107  0.0572
-#> 3     5      10 0.015 0.00511 0.0432
-#> 4     6      12 0.025 0.0107  0.0572
+#> 2     4       8 0     0       0.0188
+#> 3     5      10 0.01  0.00275 0.0357
+#> 4     6      12 0.015 0.00511 0.0432
 #> 5     7      14 0     0       0.0188
 #> 6     8      16 0     0       0.0188
 #> 7     9      18 0     0       0.0188
@@ -515,7 +515,7 @@ or numeric), and names are matched forgivingly: `'adonis2'` finds
 dist_test(dm, 'adonis2', 'Species', iris)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
-#> F = 532.7, p = 0.001, z = 577.6
+#> F = 532.7, p = 0.001, z = 609.2
 #> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.8788. Model tested as a whole:
@@ -543,10 +543,10 @@ do.call(rbind, lapply(tests, function (test)
 #> Warning: Some squared distances to group centres are negative, and were set to
 #> 0.
 #>        test stat_name    statistic p_value           z n_perm n_samples
-#> 1    anosim         R   0.85763011   0.001  79.3963367    999       150
-#> 2      mrpp     delta   0.05794548   0.001 -78.9020283    999       150
-#> 3 permanova         F 532.74262193   0.001 577.5590509    999       150
-#> 4  permdisp         F   0.56763808   0.573  -0.4401028    999       150
+#> 1    anosim         R   0.85763011   0.001  81.9858531    999       150
+#> 2      mrpp     delta   0.05794548   0.001 -81.1752572    999       150
+#> 3 permanova         F 532.74262193   0.001 609.1813314    999       150
+#> 4  permdisp         F   0.56763808   0.573  -0.4167085    999       150
 ```
 
 ## Reproducibility

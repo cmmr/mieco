@@ -33,10 +33,9 @@ after `x`:
 - `metric`: which metric to plot, for a result of several: a column name
   of the tested `x`, or its number. Default: the first.
 
-- `...`: passed on to
-  [`graphics::boxplot()`](https://rdrr.io/r/graphics/boxplot.html), such
-  as `main`, `sub`, `xlab`, `ylab` or `ylim`; they replace the defaults
-  made from `x`. `caption` replaces the note under the plot.
+- `...`: graphical parameters, such as `main`, `sub`, `col`, `border`,
+  `xlab`, `ylab` or `ylim`; they replace the defaults made from `x`.
+  `caption` replaces the note under the plot.
 
 ## See also
 

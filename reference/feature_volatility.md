@@ -422,6 +422,9 @@ Breiman, L. (2001). Random forests. *Machine Learning*, 45, 5-32.
 [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md),
 [`volatility()`](https://cmmr.github.io/mieco/reference/volatility.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 Other longitudinal:
 [`dysbiosis_score()`](https://cmmr.github.io/mieco/reference/dysbiosis_score.md),
 [`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md),
@@ -446,17 +449,17 @@ Other longitudinal:
                              n_trees = 20, cpus = 1)
     fv
 #> Feature Volatility
-#> Random forest of 20 trees, trained on 25 of 32 samples; on the 7 held out: MSE 4.6, R^2 0.93, r 0.984; OOB R^2 0.844
+#> Random forest of 20 trees, trained on 25 of 32 samples; on the 7 held out: MSE 10.6, R^2 0.591, r 0.8; OOB R^2 0.931
 #> The 6 most important of 6 features, with relative abundances over time:
 #> # A data.frame: 6 × 10
 #>   feature importance cumulative_avg_decrease cumulative_avg_increase
 #>   <chr>        <dbl>                   <dbl>                   <dbl>
-#> 1 F1         0.806                    0                     0.423
-#> 2 F6         0.0613                  -0.0986                0
-#> 3 F3         0.0566                  -0.107                 0
-#> 4 F4         0.0527                  -0.0708                0
-#> 5 F5         0.016                   -0.0715                0.000586
-#> 6 F2         0.00694                 -0.0756                0
+#> 1 F1         0.881                    0                     0.423
+#> 2 F3         0.0563                  -0.107                 0
+#> 3 F6         0.0465                  -0.0986                0
+#> 4 F2         0.00911                 -0.0756                0
+#> 5 F4         0.00604                 -0.0708                0
+#> 6 F5         0.00141                 -0.0715                0.000586
 #> # … 6 more columns: net_avg_change <dbl>, global_variance <dbl>,
 #> #   global_mean <dbl>, global_median <dbl>, global_sd <dbl>, global_cv <dbl>
 #> Means by state with 95% bootstrap intervals in $means; trajectories in $abundances

@@ -119,14 +119,14 @@ feature is absent.</p></dd>
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p>The model, a one-sided formula over the columns of
-<code>data</code>, such as <code>~ status + age</code>, or the same as a string.
-Anything <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">stats::model.matrix()</a></code> accepts may be used. Every factor
-(and character or logical column) is coded with treatment
-contrasts, its first level (in sorted order, or a factor's own
-order) the reference. One random intercept may be added, as in
-lme4: <code>~ status + age + (1 | subject)</code> (see <strong>Repeated
-measures</strong>). <code>NULL</code> (the default) is <code>~ groups</code>.</p></dd>
+<dd><p>The model, a one-sided formula over the columns of <code>data</code>, such as
+<code>~ status + age</code>, or the same as a string. It may hold interactions
+and functions, such as <code>log(age)</code>: see <a href="mieco_formula.html">mieco_formula</a>. Every factor
+(and character or logical column) is coded with treatment contrasts,
+its first level (in sorted order, or a factor's own order) the
+reference. One random intercept may be added, as in lme4:
+<code>~ status + age + (1 | subject)</code> (see <strong>Repeated measures</strong>). <code>NULL</code>
+(the default) is <code>~ groups</code>.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -220,7 +220,8 @@ have few samples each (fewer than about 4). Default <code>FALSE</code>.</p></dd>
 
 <dt id="arg-n-draws">n_draws<a class="anchor" aria-label="anchor" href="#arg-n-draws"></a></dt>
 <dd><p>The number of Monte Carlo draws for the median
-comparison's covariances. Default <code>10000</code>, as maaslin3.</p></dd>
+comparison's covariances: 2 to 10,000,000. Default <code>10000</code>, as
+maaslin3.</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
@@ -380,13 +381,26 @@ model is a linear mixed model fitted by restricted maximum likelihood
 (REML), as lme4's <code>lmer()</code>, with Satterthwaite's degrees of freedom, as
 lmerTest; mieco finds the REML optimum exactly (see <code><a href="linda.html">linda()</a></code>). The
 prevalence model is a logistic mixed model fitted by the Laplace
-approximation, as lme4's <code>glmer()</code>, minimised over the random
-intercept's standard deviation and the coefficients by Newton's method;
+approximation, as lme4's <code>glmer()</code>, at the lowest value of its criterion
+over the random intercept's standard deviation and the coefficients;
 its standard errors are those of glmer (from the criterion's Hessian, or
 for a singular fit, whose standard deviation is below \(10^{-4}\),
 from the penalized least squares). With few samples per group, consider
 <code>small_random_effects = TRUE</code>.</p>
-<p><strong>Differences from maaslin3.</strong> The results are those of maaslin3 1.4.0
+<p>Some features have no such fit, and get <code>NaN</code> and a flag:</p><ul><li><p>"Too few samples to tell the random intercept from the other terms and
+the residuals": the samples with the feature are too few, or of too few
+groups, for the abundance model. Every value of the random intercept's
+variance fits them equally well (two subjects, one in each of the
+groups compared), or the residual variance would be 0.</p></li>
+<li><p>"The covariates separate presence from absence, so the mixed model has no
+finite estimate: consider setting small_random_effects=TRUE": some
+combination of the covariates has the feature on one of its sides
+only (it is in every sample of one group, say), so that the larger the
+coefficient, the better the prevalence model fits. <code>augment</code> doesn't
+help here: glmer's likelihood is of the samples alone. With
+<code>small_random_effects = TRUE</code> the groups are fixed effects, and
+<code>augment</code> keeps the estimates finite.</p></li>
+</ul><p><strong>Differences from maaslin3.</strong> The results are those of maaslin3 1.4.0
 with its filters off (to about \(10^{-10}\); the median comparison's
 p-values to about \(10^{-8}\), the precision of the numerical t
 integral maaslin3 uses), when its median comparison's draws are given
@@ -417,8 +431,14 @@ files, <code>zero_threshold</code> (zero is absent), and the <code>PLOG</code> t
 a little short (maaslin3 keeps the first optimizer's fit that gives no
 warning), so results differ from maaslin3's by about \(10^{-6}\) for
 abundance and \(10^{-4}\) to \(10^{-3}\) for prevalence, more
-where glmer's first optimizer stops early on a flat criterion. lme4's
-convergence warnings, which maaslin3 turns into flags, aren't
+where glmer's first optimizer stops early on a flat criterion, or at a
+minimum that isn't the lowest.</p></li>
+<li><p>Features without a fit (see <strong>Repeated measures</strong>) have no numbers here.
+maaslin3 gives those that lme4's optimizer happened to stop at, which
+differ from computer to computer, with one of lme4's warnings as its
+<code>error</code> for the abundance model ("Hessian is numerically singular"), and
+often without one for the prevalence model: a coefficient of about 10
+with a standard error of 100 or more. lme4's other warnings aren't
 reproduced; a prevalence fit that doesn't converge here is flagged
 "The mixed model did not converge".</p></li>
 <li><p>The result is one data frame, a row per feature and covariate with
@@ -516,7 +536,8 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="da_test.html">da_test()</a></code>, <code><a href="linda.html">linda()</a></code>, <code><a href="da_wilcoxon.html">da_lm()</a></code>, <code><a href="ancombc.html">ancombc2()</a></code>.</p></div>
+    <div class="dont-index"><p><code><a href="da_test.html">da_test()</a></code>, <code><a href="linda.html">linda()</a></code>, <code><a href="da_wilcoxon.html">da_lm()</a></code>, <code><a href="ancombc.html">ancombc2()</a></code>.</p>
+<p><a href="mieco_seed.html">mieco_seed</a>, on seeds and random numbers.</p></div>
     </div>
 
     <div class="section level2">

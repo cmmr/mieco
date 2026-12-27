@@ -482,6 +482,9 @@ Computational Biology*, 22(9), e1014728.
 [`replace_zeros()`](https://cmmr.github.io/mieco/reference/replace_zeros.md),
 [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md).
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -500,15 +503,15 @@ Computational Biology*, 22(9), e1014728.
     res
 #> # A data.frame: 7 × 11
 #> # Dirichlet-multinomial t-test
-#>   feature      t log2_fc ci_lower ci_upper pooled_sd   mean effect p_value
-#>   <chr>    <dbl>   <dbl>    <dbl>    <dbl>     <dbl>  <dbl>  <dbl>   <dbl>
-#> 1 b1      -15.4    -5      -7.82     -2.3      0.43   0.502 -12.6  0.00311
-#> 2 b2      -17      -2.52   -3.72     -1.33     0.206  1.74  -13.9  0.00102
-#> 3 b3        6.9     1.61   -1.24      4.97     0.35  -0.378   5.63 0.0236
-#> 4 b4        6.75    1.7    -0.389     4.04     0.348 -0.463   5.51 0.012
-#> 5 b5        6.26    1.52   -1.3       4.55     0.342 -0.416   5.11 0.0193
-#> 6 b6        3.57    1.15   -1.25      3.29     0.422 -0.539   2.91 0.0487
-#> 7 b7        8.32    1.53   -1.11      3.81     0.28  -0.448   6.79 0.0163
+#>   feature      t log2_fc ci_lower ci_upper pooled_sd   mean effect  p_value
+#>   <chr>    <dbl>   <dbl>    <dbl>    <dbl>     <dbl>  <dbl>  <dbl>    <dbl>
+#> 1 b1      -16.3    -5.03   -8.34     -2.27     0.43   0.519 -13.3  0.00325
+#> 2 b2      -17.2    -2.54   -3.68     -1.4      0.208  1.74  -14.1  0.000977
+#> 3 b3        7.12    1.68   -0.752     4.5      0.342 -0.403   5.81 0.02
+#> 4 b4        6.84    1.69   -1.12      4.17     0.343 -0.465   5.58 0.0115
+#> 5 b5        6.77    1.54   -0.957     3.88     0.329 -0.42    5.53 0.0195
+#> 6 b6        3.85    1.17   -1.17      3.67     0.402 -0.56    3.14 0.0447
+#> 7 b7        8.34    1.49   -0.641     3.67     0.271 -0.416   6.81 0.0141
 #> # … 2 more columns: p_adjusted <dbl>, reject <lgl>
 #> # Attributes: method, contrast, n, n_draws, pseudocount, scale_sd, alpha,
 #> #   conf_level, p_adjust, seed, log_base, n_samples
@@ -527,13 +530,13 @@ Computational Biology*, 22(9), e1014728.
 #> # Dirichlet-multinomial t-test
 #>   feature      t log2_fc ci_lower ci_upper pooled_sd   mean effect p_value
 #>   <chr>    <dbl>   <dbl>    <dbl>    <dbl>     <dbl>  <dbl>  <dbl>   <dbl>
-#> 1 b1      -15.4    -4.97   -8.05    -1.83      0.43   0.502 -12.5  0.00331
-#> 2 b2      -16.8    -2.49   -4.52    -0.387     0.206  1.74  -13.8  0.00154
-#> 3 b3        7.08    1.64   -1.65     4.99      0.35  -0.378   5.78 0.0402
-#> 4 b4        6.86    1.73   -1.18     4.31      0.348 -0.463   5.6  0.0278
-#> 5 b5        6.44    1.55   -2.41     4.85      0.342 -0.416   5.25 0.0397
-#> 6 b6        3.68    1.18   -1.81     3.6       0.422 -0.539   3    0.102
-#> 7 b7        8.37    1.56   -0.774    4.57      0.28  -0.448   6.84 0.0279
+#> 1 b1      -16.1    -4.97    -8.21   -1.69      0.43   0.519 -13.1  0.0034
+#> 2 b2      -16.7    -2.48    -4.25   -0.637     0.208  1.74  -13.6  0.00122
+#> 3 b3        7.38    1.74    -1.17    4.88      0.342 -0.403   6.03 0.0311
+#> 4 b4        6.99    1.75    -1.86    4.79      0.343 -0.465   5.71 0.0206
+#> 5 b5        7.08    1.6     -1.39    4.46      0.329 -0.42    5.78 0.0317
+#> 6 b6        4.06    1.23    -1.46    3.86      0.402 -0.56    3.31 0.074
+#> 7 b7        8.62    1.55    -0.74    4.94      0.271 -0.416   7.03 0.0271
 #> # … 2 more columns: p_adjusted <dbl>, reject <lgl>
 #> # Attributes: method, contrast, n, n_draws, pseudocount, scale_sd, alpha,
 #> #   conf_level, p_adjust, seed, log_base, n_samples
@@ -541,7 +544,7 @@ Computational Biology*, 22(9), e1014728.
     # The default contrast: the first group ('placebo', in sorted order)
     # against the rest.
     dirmult_ttest(x, grp, n_draws = 32)$log2_fc
-#> [1]  4.986264  2.544825 -1.607468 -1.736224 -1.538447 -1.163018 -1.485933
+#> [1]  5.053695  2.514852 -1.715386 -1.699013 -1.501268 -1.207008 -1.445871
 
     # Which decisions hold over a range of scale uncertainties (ALDEx2's
     # gamma): see da_sensitivity().

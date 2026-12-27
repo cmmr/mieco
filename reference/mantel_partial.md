@@ -308,7 +308,7 @@ and correlation extensions of the Mantel test of matrix correspondence.
     mantel_partial(dm, 'ph', given = geo, data = meta)
 #> Partial Mantel test (Pearson) of Bray-Curtis Dissimilarity
 #> 
-#> r = 0.5931, p = 0.001, z = 9.759
+#> r = 0.5931, p = 0.001, z = 9.826
 #> Permutations: 999 (free)
 #> 
 #> Correlation: Pearson's product-moment correlation
@@ -319,7 +319,7 @@ and correlation extensions of the Mantel test of matrix correspondence.
     mantel_partial(dm, 'ph', given = geo, data = meta, method = 'spearman')
 #> Partial Mantel test (Spearman) of Bray-Curtis Dissimilarity
 #> 
-#> r = 0.5528, p = 0.001, z = 9.969
+#> r = 0.5528, p = 0.001, z = 10.11
 #> Permutations: 999 (free)
 #> 
 #> Correlation: Spearman's rank correlation rho
@@ -330,7 +330,7 @@ and correlation extensions of the Mantel test of matrix correspondence.
     dist_test(dm, 'mantel_partial', 'ph', meta, given = geo, method = 'spearman')
 #> Partial Mantel test (Spearman) of Bray-Curtis Dissimilarity
 #> 
-#> r = 0.5528, p = 0.001, z = 9.969
+#> r = 0.5528, p = 0.001, z = 10.11
 #> Permutations: 999 (free)
 #> 
 #> Correlation: Spearman's rank correlation rho

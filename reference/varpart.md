@@ -357,6 +357,9 @@ comparison of fractions. *Ecology*, 87(10), 2614-2625.
 [`cca()`](https://cmmr.github.io/mieco/reference/cca.md),
 [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -429,14 +432,14 @@ comparison of fractions. *Ecology*, 87(10), 2614-2625.
       data = meta, formula = ~ ph + temp + Condition(x + y) )
 #> Permutational multivariate analysis of variance (PERMANOVA) of Euclidean Distance
 #> 
-#> F = 1.485, p = 0.06, z = 1.628
+#> F = 1.485, p = 0.066, z = 1.572
 #> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.07254. Model tested as a whole:
 #> 
 #>             Df SumOfSqs     R2     F Pr(>F)  
 #> Conditional  2   0.0543 0.0728               
-#> Model        2   0.0542 0.0725 1.485   0.06 .
+#> Model        2   0.0542 0.0725 1.485  0.066 .
 #> Residual    35   0.6380 0.8547               
 #> Total       39   0.7465 1.0000               
 #> ---

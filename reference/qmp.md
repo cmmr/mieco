@@ -262,6 +262,9 @@ measured: [`alr()`](https://cmmr.github.io/mieco/reference/alr.md),
 [`rho_p()`](https://cmmr.github.io/mieco/reference/rho_p.md),
 [`replace_zeros()`](https://cmmr.github.io/mieco/reference/replace_zeros.md).
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -283,8 +286,8 @@ measured: [`alr()`](https://cmmr.github.io/mieco/reference/alr.md),
     q[1:3, 1:3]
 #>        Streptococcus Bacteroides Corynebacterium
 #> Saliva    9391304348   115942029               0
-#> Gums     36766619519   173974540               0
-#> Nose       232558140           0      4941860465
+#> Gums     36476661952   231966054               0
+#> Nose       232558140           0      4709302326
     attr(q, 'sampling_depth')[1:3]  # reads per cell
 #>       Saliva         Gums         Nose 
 #> 1.725000e-08 2.160976e-08 1.011000e-07 

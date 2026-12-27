@@ -45,7 +45,9 @@ backward_select(
   terms, interactions (`~ diet * age`), natural splines
   (`splines::ns(day, 3)`), and at most one random term: a random
   intercept such as `(1 | subject)`, or random slopes such as
-  `(day | subject)` or `(day || subject)`.
+  `(day | subject)` or `(day || subject)`. See
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  for what a formula may hold.
 
 - data:
 
@@ -359,7 +361,7 @@ for the constraints of an ordination.
     attr(res, 'final_formula')
 #> $shannon
 #> ~diet + (1 | subject)
-#> <environment: 0x56284701f810>
+#> <environment: 0x56250a1e7858>
 #> 
 
     # Never drop age; eliminate by AIC instead.

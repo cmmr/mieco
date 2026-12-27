@@ -37,9 +37,10 @@ combat_seq(
 - formula:
 
   A one-sided formula over the columns of `data` naming the covariates
-  whose effects are **kept**, such as `~ disease + age`. Default `NULL`:
-  none. Covariates left out have their differences between batches
-  removed with the batch effects.
+  whose effects are **kept**, such as `~ disease + age`. See
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  for what a formula may hold. Default `NULL`: none. Covariates left out
+  have their differences between batches removed with the batch effects.
 
 - data:
 
@@ -184,11 +185,12 @@ counts agree with `ComBat_seq()`'s, except:
   per-sample rules. Batches are the levels of a factor, else the sorted
   values.
 
-- The model fits run to convergence; edgeR's stop at a tolerance of 1e-6
-  for designs with covariates, so the estimates agree to about that (and
-  to about 1e-10 without covariates), and a count can differ by one
-  where a probability falls on a quantile's boundary (see the plan's
-  measured agreement).
+- The common dispersions are the maxima of their likelihoods, and the
+  model fits run to convergence; edgeR's search for the former stops
+  within about 1e-5 of the maximum, and its fits at a tolerance of 1e-6
+  for designs with covariates. The estimates agree to about that, and a
+  count can differ by one where a probability falls on a quantile's
+  boundary (see the plan's measured agreement).
 
 - With `shrink = TRUE`, the other features are weighted by their
   likelihoods on the log scale. sva multiplies the densities, which
@@ -281,6 +283,9 @@ conditional inference. *Journal of the Royal Statistical Society B*, 49,
 [`mmuphin()`](https://cmmr.github.io/mieco/reference/mmuphin.md),
 [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md);
 [batch_plots](https://cmmr.github.io/mieco/reference/batch_plots.md).
+
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
 
 ## Examples
 

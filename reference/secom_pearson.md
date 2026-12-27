@@ -353,6 +353,9 @@ covariance. *Technometrics*, 58, 435–447.
 same authors' differential abundance test, with the same kind of bias
 correction).
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -406,11 +409,11 @@ correction).
 
     # SECOM (Pearson1): the pairs above the cross-validated threshold.
     attr(r, 'threshold')
-#> [1] 0.6481467
+#> [1] 0.6404307
     assoc_pairs(r)
-#> threshold = 0.6481467: the method's own cutoff.
+#> threshold = 0.6404307: the method's own cutoff.
 #> # A data.frame: 2 × 5
-#> # SECOM (Pearson): pairs with |r| > 0.6481467
+#> # SECOM (Pearson): pairs with |r| > 0.6404307
 #>   from  to    association  p_value p_adjusted
 #>   <chr> <chr>       <dbl>    <dbl>      <dbl>
 #> 1 OTU3  OTU4       -0.764 2.41e-08   4.27e-05
@@ -435,15 +438,18 @@ correction).
     # SECOM (Distance), with fewer permutations than the default.
     d <- secom_dcor(counts, permutations = 199)
     assoc_pairs(d, threshold = 0, alpha = 0.005, p_adjust = 'none')
-#> # A data.frame: 6 × 5
+#> # A data.frame: 9 × 5
 #> # SECOM (distance correlation): pairs with |r| >= 0 and none-adjusted p <= 0.005
 #>   from  to    association p_value p_adjusted
 #>   <chr> <chr>       <dbl>   <dbl>      <dbl>
 #> 1 OTU3  OTU4        0.737   0.005      0.005
 #> 2 OTU1  OTU2        0.69    0.005      0.005
-#> 3 OTU25 OTU35       0.506   0.005      0.005
-#> 4 OTU9  OTU53       0.479   0.005      0.005
-#> 5 OTU26 OTU36       0.469   0.005      0.005
-#> 6 OTU52 OTU54       0.454   0.005      0.005
+#> 3 OTU27 OTU36       0.561   0.005      0.005
+#> 4 OTU2  OTU11       0.533   0.005      0.005
+#> 5 OTU11 OTU51       0.511   0.005      0.005
+#> 6 OTU25 OTU35       0.506   0.005      0.005
+#> 7 OTU13 OTU58       0.502   0.005      0.005
+#> 8 OTU21 OTU50       0.498   0.005      0.005
+#> 9 OTU40 OTU50       0.473   0.005      0.005
 #> # Attributes: method, threshold, alpha, p_adjust
 ```

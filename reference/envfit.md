@@ -21,6 +21,7 @@ envfit(
   norm = "none",
   pseudocount = "auto",
   axes = NULL,
+  formula = NULL,
   na.rm = TRUE,
   permutations = 999L,
   strata = NULL,
@@ -56,6 +57,8 @@ envfit(
   samples in `ord` by row name, and rows for other samples are ignored;
   without row names, they must be in the same order as `ord`. A matrix,
   or a single vector or factor (named `group`), is also accepted.
+  Without `formula`, columns that can't say anything about the samples
+  are left out (see `formula`).
 
 - counts:
 
@@ -101,6 +104,19 @@ envfit(
   default, `NULL`, uses every column. `vegan::envfit()` uses the first
   two by default (its `choices = c(1, 2)`), so give `axes = 1:2` to
   compare with it.
+
+- formula:
+
+  Which variables of `data` to fit: a one-sided formula (`~ pH + site`,
+  with transformations such as `log(depth)`), its text, or column names
+  (`c('pH', 'Body Site')`). Each is then fitted, whatever it holds. See
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  for what a formula may hold. `NULL` (the default) fits every column of
+  `data` that can say something about the samples: not one with a single
+  value, or none, nor names, categories of fewer than two samples each,
+  such as the samples' own or those of subjects sampled once. A message
+  says which were left out (see "Columns taken by default" in
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md)).
 
 - na.rm:
 
@@ -189,8 +205,9 @@ mieco result (see
 [envfit_plots](https://cmmr.github.io/mieco/reference/envfit_plots.md)).
 
 Attributes: `r2_perm`, a matrix of the \\r^2\\ of each permutation
-(rows) for each variable (columns); and `n_perm`, the number of
-permutations.
+(rows) for each variable (columns); `n_perm`, the number of
+permutations; and, when columns of `data` were left out, `left_out`,
+why, named by column.
 
 ## Details
 
@@ -235,6 +252,10 @@ unless the same `permutations` matrix is given to both.
 
 - All of `ord`'s columns are fitted by default, not the first two.
 
+- Columns of `data` that can't say anything about the samples (one
+  value; a name for each sample) are left out, unless `formula` names
+  them; `vegan` fits them.
+
 - The result is one data frame, not a list of vectors and factors.
 
 - A variable that has the same value in every sample (such as a taxon
@@ -272,6 +293,9 @@ Oksanen, J., et al. vegan: Community Ecology Package. `envfit()`.
 [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md),
 [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -285,13 +309,13 @@ Oksanen, J., et al. vegan: Community Ecology Package. `envfit()`.
 #> # Fitted variables on Principal Coordinates Analysis of Bray-Curtis Dissimilarity
 #>                   variable     level        PCoA1   PCoA2    r2 p_value     z
 #>                   <chr>        <chr>        <dbl>   <dbl> <dbl>   <dbl> <dbl>
-#> Sepal.Length      Sepal.Length NA         -0.622  -0.783  0.894   0.001  71.5
-#> Sepal.Width       Sepal.Width  NA          0.173  -0.985  0.921   0.001  67.9
-#> Petal.Length      Petal.Length NA         -0.991  -0.131  0.985   0.001  74
-#> Petal.Width       Petal.Width  NA         -0.961  -0.277  0.929   0.001  70.4
-#> Speciessetosa     Species      setosa      0.167  -0.014  0.888   0.001  70.2
-#> Speciesversicolor Species      versicolor -0.0464  0.0309 0.888   0.001  70.2
-#> Speciesvirginica  Species      virginica  -0.121  -0.017  0.888   0.001  70.2
+#> Sepal.Length      Sepal.Length NA         -0.622  -0.783  0.894   0.001  64.6
+#> Sepal.Width       Sepal.Width  NA          0.173  -0.985  0.921   0.001  72
+#> Petal.Length      Petal.Length NA         -0.991  -0.131  0.985   0.001  69.5
+#> Petal.Width       Petal.Width  NA         -0.961  -0.277  0.929   0.001  66.5
+#> Speciessetosa     Species      setosa      0.167  -0.014  0.888   0.001  72.7
+#> Speciesversicolor Species      versicolor -0.0464  0.0309 0.888   0.001  72.7
+#> Speciesvirginica  Species      virginica  -0.121  -0.017  0.888   0.001  72.7
 #> # Attributes: r2_perm, n_perm
 
     # A biplot: the fit drawn on the ordination.

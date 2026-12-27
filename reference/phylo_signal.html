@@ -125,9 +125,11 @@ left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
 <dd><p>Which variables of <code>data</code> to use: a one-sided formula
-(<code>~ pH + temperature</code>), its text, or column names (<code>c('pH', 'temperature')</code>). Every term must be numeric;
-transformations (<code>~ log(depth)</code>) are allowed. Default: <code>NULL</code>, every
-numeric column of <code>data</code>.</p></dd>
+(<code>~ pH + temperature</code>), its text, or column names
+(<code>c('pH', 'temperature')</code>). Every term must be numeric;
+transformations (<code>~ log(depth)</code>) are allowed. See <a href="mieco_formula.html">mieco_formula</a>
+for what a formula may hold. Default: <code>NULL</code>, every numeric column
+of <code>data</code> that varies among the samples.</p></dd>
 
 
 <dt id="arg-tree">tree<a class="anchor" aria-label="anchor" href="#arg-tree"></a></dt>
@@ -441,7 +443,7 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  4      2.37     3.06      2.72       36  0.235    0.001      0.004</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  5      3.06     3.75      3.41       47  0.211    0.001      0.005</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  6      3.75     4.44      4.09       84 NA       NA         NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  7      4.44     5.13      4.78      108 -0.0171   0.354      0.354</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  7      4.44     5.13      4.78      108 -0.0171   0.351      0.351</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  8      5.13     5.81      5.47      134 -0.289    0.001      0.007</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  9      5.81     6.5       6.16       37 NA       NA         NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 10      6.5      7.19      6.85       11 NA       NA         NA</span>
@@ -468,9 +470,9 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Phylogenetic signal (Mantel correlogram)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   class_from class_to class_mid n_pairs      r p_value p_adjusted</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt;   &lt;int&gt;  &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1       29       58.3      43.7       4  0.479   0.032      0.032</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       29       58.3      43.7       4  0.479   0.047      0.047</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2       58.3     87.7      73         5 NA      NA         NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3       87.7    117       102         6 -0.814   0.021      0.042</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3       87.7    117       102         6 -0.814   0.016      0.032</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: breaks, method, alternative, p_adjust, progressive, n_perm,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   permutation, r_perm, optima, variables, scale, dropped</span>
 <span class="r-in"><span></span></span>

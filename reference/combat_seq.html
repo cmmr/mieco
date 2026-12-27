@@ -92,10 +92,11 @@ of <code>data</code>. At least two batches, each of at least two samples.</p></d
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p>A one-sided formula over the columns of <code>data</code> naming the
-covariates whose effects are <strong>kept</strong>, such as <code>~ disease + age</code>.
-Default <code>NULL</code>: none. Covariates left out have their differences
-between batches removed with the batch effects.</p></dd>
+<dd><p>A one-sided formula over the columns of <code>data</code> naming the covariates
+whose effects are <strong>kept</strong>, such as <code>~ disease + age</code>. See
+<a href="mieco_formula.html">mieco_formula</a> for what a formula may hold. Default <code>NULL</code>: none.
+Covariates left out have their differences between batches removed
+with the batch effects.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -229,9 +230,10 @@ takes features \(\times\) samples.</p></li>
 <code>covar_mod</code> and <code>full_mod</code>; <code>batch</code> and <code>data</code> follow mieco's
 per-sample rules. Batches are the levels of a factor, else the sorted
 values.</p></li>
-<li><p>The model fits run to convergence; edgeR's stop at a tolerance of
-1e-6 for designs with covariates, so the estimates agree to about that
-(and to about 1e-10 without covariates), and a count can differ by one
+<li><p>The common dispersions are the maxima of their likelihoods, and the
+model fits run to convergence; edgeR's search for the former stops
+within about 1e-5 of the maximum, and its fits at a tolerance of 1e-6
+for designs with covariates. The estimates agree to about that, and a count can differ by one
 where a probability falls on a quantile's boundary (see the plan's
 measured agreement).</p></li>
 <li><p>With <code>shrink = TRUE</code>, the other features are weighted by their
@@ -290,7 +292,8 @@ given as such keeps its orientation (<code>margin</code>).</p>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="batch_correct.html">batch_correct()</a></code>; <code><a href="mmuphin.html">mmuphin()</a></code>, <code><a href="conqur.html">conqur()</a></code>;
-<a href="batch_plots.html">batch_plots</a>.</p></div>
+<a href="batch_plots.html">batch_plots</a>.</p>
+<p><a href="mieco_seed.html">mieco_seed</a>, on seeds and random numbers.</p></div>
     </div>
 
     <div class="section level2">

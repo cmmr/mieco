@@ -48,13 +48,14 @@ dirmult_lm(
 - formula:
 
   The model, a one-sided formula over the columns of `data`, such as
-  `~ status + age`, or the same as a string. Anything
-  [`stats::model.matrix()`](https://rdrr.io/r/stats/model.matrix.html)
-  accepts may be used. Every factor (and character or logical column) is
-  coded with treatment contrasts, its first level (in sorted order, or a
-  factor's own order) the reference. One random intercept may be added,
-  as in lme4: `~ status + age + (1 | subject)` (see **Repeated
-  measures**). `NULL` (the default) is `~ groups`.
+  `~ status + age`, or the same as a string. It may hold interactions
+  and functions, such as `log(age)`: see
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md).
+  Every factor (and character or logical column) is coded with treatment
+  contrasts, its first level (in sorted order, or a factor's own order)
+  the reference. One random intercept may be added, as in lme4:
+  `~ status + age + (1 | subject)` (see **Repeated measures**). `NULL`
+  (the default) is `~ groups`.
 
 - data:
 
@@ -347,9 +348,7 @@ there is no streaming, as no draws are kept.
 **Computation.** The draws run in parallel C, one at a time, with memory
 for one draw (8 bytes per value of the table); every sample of every
 draw has its own random stream, so results are identical for any number
-of `cpus`. The p-values' adjustment calls
-[`stats::p.adjust()`](https://rdrr.io/r/stats/p.adjust.html) for each
-draw and covariate.
+of `cpus`.
 
 ## Same names in other packages
 
@@ -494,6 +493,9 @@ Statistician*, 54, 217-224.
 [`qmp_scale()`](https://cmmr.github.io/mieco/reference/qmp.md) for
 loads.
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -507,18 +509,18 @@ loads.
     res
 #> # A data.frame: 60 × 8
 #> # Dirichlet-Multinomial Linear Model
-#>    feature covariate   estimate     se   dof p_value p_adjusted reject
-#>    <chr>   <chr>          <dbl>  <dbl> <dbl>   <dbl>      <dbl>  <lgl>
-#>  1 f1      (Intercept) -0.517   0.595     13 0.465       0.818   FALSE
-#>  2 f1      trttreated   1.4     0.205     13 0.0239      0.0451   TRUE
-#>  3 f1      age          0.0323  0.0232    13 0.492       0.515   FALSE
-#>  4 f2      (Intercept)  0.347   0.611     13 0.585       0.911   FALSE
-#>  5 f2      trttreated   1.69    0.249     13 0.00703     0.0265   TRUE
-#>  6 f2      age         -0.00419 0.025     13 0.508       0.526   FALSE
-#>  7 f3      (Intercept)  0.531   0.789     13 0.55        0.915   FALSE
-#>  8 f3      trttreated   1.93    0.274     13 0.00179     0.0176   TRUE
-#>  9 f3      age         -0.0128  0.0328    13 0.513       0.527   FALSE
-#> 10 f4      (Intercept)  0.215   0.861     13 0.697       0.932   FALSE
+#>    feature covariate   estimate     se   dof  p_value p_adjusted reject
+#>    <chr>   <chr>          <dbl>  <dbl> <dbl>    <dbl>      <dbl>  <lgl>
+#>  1 f1      (Intercept) -0.504   0.616     13 0.49        0.843    FALSE
+#>  2 f1      trttreated   1.36    0.211     13 0.011       0.0442    TRUE
+#>  3 f1      age         -0.00233 0.024     13 0.507       0.509    FALSE
+#>  4 f2      (Intercept)  0.319   0.616     13 0.595       0.877    FALSE
+#>  5 f2      trttreated   1.66    0.263     13 0.00156     0.0134    TRUE
+#>  6 f2      age         -0.0379  0.0256    13 0.493       0.501    FALSE
+#>  7 f3      (Intercept)  0.561   0.789     13 0.545       0.874    FALSE
+#>  8 f3      trttreated   1.92    0.271     13 0.000759    0.00768   TRUE
+#>  9 f3      age         -0.0487  0.0328    13 0.49        0.501    FALSE
+#> 10 f4      (Intercept)  0.265   0.91      13 0.697       0.917    FALSE
 #> # … 50 more rows
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, design, scale_model, scale_sd, se_type,
@@ -535,16 +537,16 @@ loads.
 #> # Dirichlet-Multinomial Linear Model
 #>    feature covariate   estimate    se   dof  p_value p_adjusted reject
 #>    <chr>   <chr>          <dbl> <dbl> <dbl>    <dbl>      <dbl>  <lgl>
-#>  1 f1      (Intercept)   25.6   0.144    14 4.28e-23   4.46e-23   TRUE
-#>  2 f1      trttreated     2.37  0.179    14 3.98e-08   2.86e-07   TRUE
-#>  3 f2      (Intercept)   25.6   0.149    14 3.82e-23   4.03e-23   TRUE
-#>  4 f2      trttreated     2.36  0.187    14 3.74e-08   2.63e-07   TRUE
-#>  5 f3      (Intercept)   25.6   0.134    14 1.79e-23   2.03e-23   TRUE
-#>  6 f3      trttreated     2.54  0.175    14 6.97e-09   6.45e-08   TRUE
-#>  7 f4      (Intercept)   25.6   0.141    14 2.18e-23   2.43e-23   TRUE
-#>  8 f4      trttreated     0.543 0.199    14   0.0506     0.0796  FALSE
-#>  9 f5      (Intercept)   25.6   0.128    14 7.97e-24   9.96e-24   TRUE
-#> 10 f5      trttreated     0.575 0.186    14   0.0319     0.0587  FALSE
+#>  1 f1      (Intercept)   25.6   0.141    14  3.9e-23    4.2e-23   TRUE
+#>  2 f1      trttreated     2.36  0.178    14 2.38e-08   1.87e-07   TRUE
+#>  3 f2      (Intercept)   25.6   0.15     14 4.09e-23   4.37e-23   TRUE
+#>  4 f2      trttreated     2.37  0.187    14 4.28e-08   3.01e-07   TRUE
+#>  5 f3      (Intercept)   25.6   0.136    14  2.8e-23   3.06e-23   TRUE
+#>  6 f3      trttreated     2.54  0.177    14 7.68e-09   6.72e-08   TRUE
+#>  7 f4      (Intercept)   25.6   0.141    14  1.5e-23   1.67e-23   TRUE
+#>  8 f4      trttreated     0.534 0.197    14   0.0406     0.0656  FALSE
+#>  9 f5      (Intercept)   25.6   0.128    14 1.72e-23   1.94e-23   TRUE
+#> 10 f5      trttreated     0.554 0.185    14   0.0313     0.0552  FALSE
 #> # … 30 more rows
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: method, formula, design, scale_model, scale_sd, load_sd,

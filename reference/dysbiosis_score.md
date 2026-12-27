@@ -171,9 +171,8 @@ of dysbiotic samples; samples whose score is `NA` are left out. Given to
 [`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
 after `x`:
 
-- `...`: graphical parameters for
-  [`graphics::boxplot()`](https://rdrr.io/r/graphics/boxplot.html), such
-  as `main`, `sub`, `caption`, `ylab` or `col`.
+- `...`: graphical parameters, such as `main`, `sub`, `caption`, `ylab`
+  or `col`.
 
 ## Controls of each level
 

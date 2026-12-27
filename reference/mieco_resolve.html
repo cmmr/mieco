@@ -156,6 +156,12 @@ report them, each a list of <code>arg</code> (the argument it is about, or
 requires given the others, has no value), <code>"invalid"</code> (a value is
 refused) or <code>"data"</code> (the data don't meet a need of the function or
 of the method chosen).</p></li>
+<li><p><code>notes</code>: What the data say of a request that can run, each a list of
+<code>arg</code>, <code>message</code> (a sentence) and, for <code>split</code>, <code>levels</code>: the levels
+that will have no result, each with the reason that the result will
+give (too few samples, or one group; judged on <code>data</code>, so a level can
+still fail when it runs). When no level can have a result, that is a
+problem.</p></li>
 <li><p><code>params</code>: Named by argument, every argument of the call but <code>...</code>:
 the function's own (for a plot function with <code>kind</code>, the kind's;
 for <code><a href="da_sensitivity.html">da_sensitivity()</a></code>, <code><a href="da_test.html">da_test()</a></code>'s too, as its <code>...</code>'s <code>via</code>
@@ -167,7 +173,12 @@ it), <code>why</code> (a sentence saying why it has no effect, or <code>NULL</co
 <code>required</code> (<code>TRUE</code> when the schema or a rule requires it now),
 <code>default</code>, and <code>r_only</code> (<code>TRUE</code> for an argument only an R caller
 gives, such as <code>data</code> or <code>tree</code>: a web caller supplies it itself,
-where it is <code>active</code>, and never sends it in <code>args</code>).</p></li>
+where it is <code>active</code>, and never sends it in <code>args</code>); and
+<code>default_columns</code>, for a <code>formula</code> that isn't given and then stands
+for columns of <code>data</code> (see <code><a href="mieco_schema.html">mieco_schema()</a></code>), a list of <code>columns</code>,
+those that the function will use, and <code>left_out</code>, why the others are
+not, named by column (<code>"one value"</code>): judged each on its own, from
+<code>data</code>; absent when <code>data</code> doesn't say.</p></li>
 <li><p><code>choices</code>: Named by argument, for every argument whose choices are a
 registry's (a wrapper's method, a metric, a normalization), and
 every other argument of fixed choices that a rule of the function
@@ -249,15 +260,15 @@ a request; <code><a href="mieco_data.html">mieco_data()</a></code> to summarize 
 <span class="r-in"><span>    <span class="va">x</span><span class="op">$</span><span class="va">ok</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
 <span class="r-in"><span>    <span class="va">x</span><span class="op">$</span><span class="va">problems</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">message</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "`groups` must have exactly 2 levels when `contrast` is not given and `pairwise` is FALSE and `split` is not given: \"treatment\" has 6 levels."</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "`groups` must have exactly 2 levels when `contrast` is not given and `pairwise` is FALSE: \"treatment\" has 6 levels."</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># The tests these data allow.</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/funprog.html" class="external-link">Filter</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/funprog.html" class="external-link">Negate</a></span><span class="op">(</span><span class="va">is.null</span><span class="op">)</span>, <span class="va">x</span><span class="op">$</span><span class="va">choices</span><span class="op">$</span><span class="va">test</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $alpha_wilcoxon</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "`groups` must have exactly 2 levels when `contrast` is not given and `pairwise` is FALSE and `split` is not given: \"treatment\" has 6 levels."</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "`groups` must have exactly 2 levels when `contrast` is not given and `pairwise` is FALSE: \"treatment\" has 6 levels."</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $alpha_ttest</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "`groups` must have exactly 2 levels when `contrast` is not given and `pairwise` is FALSE and `split` is not given: \"treatment\" has 6 levels."</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "`groups` must have exactly 2 levels when `contrast` is not given and `pairwise` is FALSE: \"treatment\" has 6 levels."</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $alpha_cor</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "`groups` must be numeric: \"treatment\" is categorical."</span>

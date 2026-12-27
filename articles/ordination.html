@@ -607,7 +607,7 @@ Its permutation test is <code><a href="../reference/permanova.html">permanova()<
 <span><span class="fu"><a href="../reference/permanova.html">permanova</a></span><span class="op">(</span><span class="va">hd</span>, <span class="st">'Species'</span>, <span class="va">iris</span>, permutations <span class="op">=</span> <span class="fl">99</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Permutational multivariate analysis of variance (PERMANOVA) of Euclidean Distance</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; F = 1342, p = 0.01, z = 1215</span></span>
+<span><span class="co">#&gt; F = 1342, p = 0.01, z = 1429</span></span>
 <span><span class="co">#&gt; Permutations: 99 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model R2 = 0.9481. Model tested as a whole:</span></span>
@@ -668,7 +668,7 @@ species:</p>
 <span>  formula <span class="op">=</span> <span class="op">~</span> <span class="va">Sepal.Length</span> <span class="op">+</span> <span class="va">Sepal.Width</span> <span class="op">+</span> <span class="fu">Condition</span><span class="op">(</span><span class="va">Species</span><span class="op">)</span>, permutations <span class="op">=</span> <span class="fl">99</span> <span class="op">)</span></span>
 <span><span class="co">#&gt; Permutational multivariate analysis of variance (PERMANOVA) of Euclidean Distance</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; F = 5.514, p = 0.01, z = 5.142</span></span>
+<span><span class="co">#&gt; F = 5.514, p = 0.01, z = 5.681</span></span>
 <span><span class="co">#&gt; Permutations: 99 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model R2 = 0.01974. Model tested as a whole:</span></span>
@@ -723,18 +723,19 @@ is not significant:</p>
 <span><span class="co">#&gt; Permutations: 99 (free)</span></span>
 <span><span class="co">#&gt; Global model: 4 df, adj. R-squared 0.7332, F = 103.4, p = 0.01</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;      variable df r_squared r_squared_cum adj_r_squared adj_r_squared_cum</span></span>
-<span><span class="co">#&gt; 1     Species  2    0.7207        0.7207        0.7169            0.7169</span></span>
-<span><span class="co">#&gt; 2 Sepal.Width  1    0.0130        0.7336        0.0113            0.7282</span></span>
+<span><span class="co">#&gt;       variable df r_squared r_squared_cum adj_r_squared adj_r_squared_cum</span></span>
+<span><span class="co">#&gt; 1      Species  2    0.7207        0.7207        0.7169            0.7169</span></span>
+<span><span class="co">#&gt; 2  Sepal.Width  1    0.0130        0.7336        0.0113            0.7282</span></span>
+<span><span class="co">#&gt; 3 Sepal.Length  1    0.0068        0.7404        0.0051            0.7332</span></span>
 <span><span class="co">#&gt;         F p_value</span></span>
 <span><span class="co">#&gt; 1 189.600    0.01</span></span>
 <span><span class="co">#&gt; 2   7.109    0.01</span></span>
+<span><span class="co">#&gt; 3   3.783    0.05</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Stopped: not significant.</span></span>
-<span><span class="co">#&gt; Next best: Sepal.Length (adj. R-squared 0.7332, F = 3.783, p = 0.11)</span></span>
-<span><span class="co">#&gt; Selected: ~Species + Sepal.Width</span></span>
+<span><span class="co">#&gt; Stopped: no candidates left.</span></span>
+<span><span class="co">#&gt; Selected: ~Species + Sepal.Width + Sepal.Length</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fs</span>, <span class="st">'selected'</span><span class="op">)</span></span>
-<span><span class="co">#&gt; ~Species + Sepal.Width</span></span>
+<span><span class="co">#&gt; ~Species + Sepal.Width + Sepal.Length</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fs</span><span class="op">)</span></span></code></pre></div>
 <p><img src="ordination_files/figure-html/unnamed-chunk-19-1.png" class="r-plt" alt="" width="480"></p>
 </div>
@@ -831,7 +832,7 @@ and its <code>adj_r_squared</code> is estimated by permutation, as
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'r_squared'</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 0.9422429</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'adj_r_squared'</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.9415516</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.941532</span></span></code></pre></div>
 <p>Without constraints, <code><a href="../reference/cca.html">cca()</a></code> is a correspondence analysis,
 which <code><a href="../reference/ca.html">ca()</a></code> also runs on its own: the unimodal counterpart
 of PCA, with species scores in its <code>loadings</code>. So, between
@@ -955,7 +956,7 @@ cross-validation.</p>
 <span><span class="va">grp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'a'</span>, <span class="st">'b'</span><span class="op">)</span>, <span class="fl">75</span><span class="op">)</span><span class="op">)</span>  <span class="co"># Random groups.</span></span>
 <span><span class="va">ord</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/plsda.html">plsda</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span> <span class="op">*</span> <span class="fl">10</span><span class="op">)</span>, <span class="va">grp</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/permanova.html">permanova</a></span><span class="op">(</span><span class="fu"><a href="../reference/euclidean.html">euclidean</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale</a></span><span class="op">(</span><span class="va">iris</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span><span class="op">)</span>, <span class="va">grp</span>, permutations <span class="op">=</span> <span class="fl">199</span><span class="op">)</span><span class="op">$</span><span class="va">p_value</span></span>
-<span><span class="co">#&gt; [1] 0.77</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.745</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="ordinating-counts-directly">Ordinating counts directly<a class="anchor" aria-label="anchor" href="#ordinating-counts-directly"></a>
@@ -1113,7 +1114,7 @@ the other:</p>
 <span><span class="fu"><a href="../reference/procrustes_test.html">procrustes_test</a></span><span class="op">(</span><span class="va">uf</span>, <span class="va">bc</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Procrustes randomization test (PROTEST)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; r = 0.7351, p = 0.001, z = 6.67</span></span>
+<span><span class="co">#&gt; r = 0.7351, p = 0.001, z = 6.176</span></span>
 <span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Symmetric Procrustes sum of squares (m^2): 0.4596</span></span>

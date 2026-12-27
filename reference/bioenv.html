@@ -93,13 +93,13 @@ distances.</p></dd>
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p>Which variables to search: a one-sided formula over the
-columns of <code>data</code>, such as <code>~ N + P + K + pH</code> or
-<code>~ log(N) + P</code>, each of whose terms is one variable. They must be
-numeric. <code>NULL</code> searches every numeric column of <code>data</code>, skipping
-any others (and the column <code>given</code> names, if any), and those
-with only one value among the samples, or none, which are left
-out and named in a message (see <a href="mieco_conditions.html">mieco_conditions</a>). Default:
+<dd><p>Which variables to search: a one-sided formula over the columns of
+<code>data</code>, such as <code>~ N + P + K + pH</code> or <code>~ log(N) + P</code>, each of whose
+terms is one variable. They must be numeric. See <a href="mieco_formula.html">mieco_formula</a> for
+what a formula may hold. <code>NULL</code> searches every numeric column of
+<code>data</code>, skipping any others (and the column <code>given</code> names, if any),
+and those with only one value among the samples, or none, which are
+left out and named in a message (see <a href="mieco_conditions.html">mieco_conditions</a>). Default:
 <code>NULL</code>.
 The metadata may also be given second, as <code>bioenv(dm, data)</code> or
 <code>bioenv(dm, data, formula)</code>.</p></dd>

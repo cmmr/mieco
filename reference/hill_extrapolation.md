@@ -481,6 +481,9 @@ comparison of assemblages. *Journal of Plant Ecology*, 5, 3–21.
 [`hill()`](https://cmmr.github.io/mieco/reference/hill.md),
 [`rarefy()`](https://cmmr.github.io/mieco/reference/rarefy.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -492,26 +495,26 @@ comparison of assemblages. *Journal of Plant Ecology*, 5, 3–21.
 #> 
 #> Asymptotic estimates:
 #>  sample q observed estimate lower upper
-#>  Saliva 0    4.000    4.499 4.000 6.043
-#>  Saliva 1    2.098    2.111 2.029 2.192
-#>  Saliva 2    2.029    2.036 2.004 2.067
-#>    Gums 0    5.000    5.999 5.000 7.947
-#>    Gums 1    1.443    1.448 1.387 1.509
-#>    Gums 2    1.233    1.234 1.187 1.281
-#>    Nose 0    6.000    6.000 6.000 6.930
-#>    Nose 1    3.134    3.142 3.019 3.264
-#>    Nose 2    2.784    2.789 2.694 2.883
+#>  Saliva 0    4.000    4.499 4.000 7.600
+#>  Saliva 1    2.098    2.111 2.025 2.196
+#>  Saliva 2    2.029    2.036 1.998 2.073
+#>    Gums 0    5.000    5.999 5.000 7.011
+#>    Gums 1    1.443    1.448 1.365 1.531
+#>    Gums 2    1.233    1.234 1.175 1.293
+#>    Nose 0    6.000    6.000 6.000 7.173
+#>    Nose 1    3.134    3.142 3.002 3.281
+#>    Nose 2    2.784    2.789 2.613 2.964
 #> # ... 3 more rows
 #> 
 #> Tables: $size, $coverage, $asymptotic, $info
     head(he$asymptotic)
 #>   sample q observed estimate         se    lower    upper
-#> 1 Saliva 0 4.000000 4.498551 0.78795342 4.000000 6.042911
-#> 2 Saliva 1 2.098450 2.110524 0.04163798 2.028915 2.192133
-#> 3 Saliva 2 2.029446 2.035538 0.01626357 2.003662 2.067414
-#> 4   Gums 0 5.000000 5.998871 0.99407587 5.000000 7.947224
-#> 5   Gums 1 1.443173 1.447902 0.03132735 1.386502 1.509303
-#> 6   Gums 2 1.233425 1.233750 0.02395071 1.186808 1.280693
+#> 1 Saliva 0 4.000000 4.498551 1.58265577 4.000000 7.600499
+#> 2 Saliva 1 2.098450 2.110524 0.04339556 2.025471 2.195578
+#> 3 Saliva 2 2.029446 2.035538 0.01922608 1.997855 2.073220
+#> 4   Gums 0 5.000000 5.998871 0.51639778 5.000000 7.010992
+#> 5   Gums 1 1.443173 1.447902 0.04218387 1.365223 1.530581
+#> 6   Gums 2 1.233425 1.233750 0.03019429 1.174571 1.292930
     plot(he, q = 1)
 
     plot(he, by = 'coverage')

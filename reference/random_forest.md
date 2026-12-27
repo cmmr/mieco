@@ -655,6 +655,9 @@ precision-recall curves for weighted and unweighted data. *PLoS ONE*,
 [`plsda()`](https://cmmr.github.io/mieco/reference/plsda.md),
 [`lda()`](https://cmmr.github.io/mieco/reference/lda.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -671,15 +674,15 @@ precision-recall curves for weighted and unweighted data. *PLoS ONE*,
 #> # Classes: Gums, Nose, Saliva, Stool
 #> # 5-fold CV accuracy: 1.00 (folds 1.00 +/- 0; baseline 0.250, ratio 4.00)
 #> # CV AUC: macro 1.00, micro 1.00; AUPRC: macro 1.00, micro 1.00
-#> # Out-of-bag accuracy: 1.00
+#> # Out-of-bag accuracy: 0.950
 #> # Top 6 features by impurity importance:
 #>            feature impurity
-#>      Streptococcus   0.3300
-#>        Haemophilus   0.1920
-#>  Propionibacterium   0.1510
-#>     Staphylococcus   0.1480
-#>        Bacteroides   0.1090
-#>    Corynebacterium   0.0702
+#>        Haemophilus    0.253
+#>      Streptococcus    0.163
+#>    Corynebacterium    0.153
+#>     Staphylococcus    0.145
+#>  Propionibacterium    0.144
+#>        Bacteroides    0.141
 
     # Predict new samples.
     predict(fit, ex_counts, cpus = 1)
@@ -688,8 +691,8 @@ precision-recall curves for weighted and unweighted data. *PLoS ONE*,
 #> Levels: Gums Nose Saliva Stool
     predict(fit, ex_counts, type = 'prob', cpus = 1)
 #>        Gums Nose Saliva Stool
-#> Saliva 0.38 0.08   0.50  0.04
+#> Saliva 0.46 0.02   0.52  0.00
 #> Gums   0.98 0.02   0.00  0.00
-#> Nose   0.00 1.00   0.00  0.00
-#> Stool  0.06 0.02   0.02  0.90
+#> Nose   0.02 0.98   0.00  0.00
+#> Stool  0.12 0.00   0.00  0.88
 ```

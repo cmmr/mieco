@@ -380,7 +380,8 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="mantel.html">mantel()</a></code>, <code><a href="mantel_correlogram.html">mantel_correlogram()</a></code>, <code><a href="mantel_regression.html">mantel_regression()</a></code>,
-<code><a href="geo_dist.html">geo_dist()</a></code>, <a href="distance_decay_plots.html">distance_decay_plots</a></p></div>
+<code><a href="geo_dist.html">geo_dist()</a></code>, <a href="distance_decay_plots.html">distance_decay_plots</a></p>
+<p><a href="mieco_seed.html">mieco_seed</a>, on seeds and random numbers.</p></div>
     </div>
 
     <div class="section level2">
@@ -433,8 +434,8 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Model: S = a + b x (least squares), S = 1 - d (similarity)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   group     n_samples n_pairs intercept    slope p_value r_squared slope_se</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;         &lt;int&gt;   &lt;int&gt;     &lt;dbl&gt;    &lt;dbl&gt;   &lt;dbl&gt;     &lt;dbl&gt;    &lt;dbl&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 forest           15     105     0.901 -0.00282   0.005     0.503 0.000444</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 grassland        15     105     0.872 -0.00256   0.005     0.442 0.000319</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 forest           15     105     0.901 -0.00282   0.005     0.503 0.000431</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 grassland        15     105     0.872 -0.00256   0.005     0.442 0.000315</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 1 more column: halving_distance &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: model, fit, log_space, similarity, n_perm, permutation, n_draws,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   p_adjust, comparisons, pairs</span>
@@ -442,10 +443,10 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Slope comparisons (Z_dep, 200 site-block bootstrap draws)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   group1 group2    slope_diff      z p_value p_adjusted</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;  &lt;chr&gt;          &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 forest grassland  -0.000255 -0.465   0.642      0.642</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 forest grassland  -0.000255 -0.478   0.632      0.632</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'comparisons'</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   group1    group2    slope_diff          z   p_value p_adjusted</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 forest grassland -0.0002549351 -0.4652321 0.6417652  0.6417652</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 forest grassland -0.0002549351 -0.4783062 0.6324323  0.6324323</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="distance_decay-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>

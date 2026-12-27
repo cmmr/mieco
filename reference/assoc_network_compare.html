@@ -276,7 +276,8 @@ given as such keeps its orientation (<code>margin</code>).</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="assoc_network.html">assoc_network()</a></code>, <code><a href="assoc_network_diff.html">assoc_network_diff()</a></code>, <code><a href="feature_assoc.html">feature_assoc()</a></code>.</p></div>
+    <div class="dont-index"><p><code><a href="assoc_network.html">assoc_network()</a></code>, <code><a href="assoc_network_diff.html">assoc_network_diff()</a></code>, <code><a href="feature_assoc.html">feature_assoc()</a></code>.</p>
+<p><a href="mieco_seed.html">mieco_seed</a>, on seeds and random numbers.</p></div>
     </div>
 
     <div class="section level2">
@@ -298,15 +299,15 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> threshold = 0.3.</span>
 <span class="r-in"><span>    <span class="va">cmp</span> <span class="op">&lt;-</span> <span class="fu">assoc_network_compare</span><span class="op">(</span><span class="va">nx</span>, <span class="va">ny</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="va">cmp</span><span class="op">$</span><span class="va">jaccard</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           set jaccard     p_less p_greater</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1      degree       0 0.66666667         1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 betweenness       0 0.66666667         1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3   closeness       0 0.03901844         1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 eigenvector       0 0.03901844         1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5        hubs       0 0.44444444         1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           set   jaccard    p_less p_greater</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1      degree 0.2500000 0.5925926 0.8024691</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 betweenness 0.0000000 0.2962963 1.0000000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   closeness 0.3333333 0.6803841 0.6488340</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 eigenvector 0.3333333 0.6803841 0.6488340</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5        hubs 0.0000000 0.4444444 1.0000000</span>
 <span class="r-in"><span>    <span class="va">cmp</span><span class="op">$</span><span class="va">ari</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     value   p_value </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 0.3506078 0.0030000 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 0.3137255 0.0060000 </span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">cmp</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="assoc_network_compare-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
@@ -318,16 +319,16 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-in"><span>    <span class="va">cmp</span><span class="op">$</span><span class="va">global</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                  property           x          y  difference p_value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1                 n_nodes 15.00000000 15.0000000  0.00000000    1.00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2                 n_edges  9.00000000 15.0000000 -6.00000000    0.15</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3                 density  0.08571429  0.1428571 -0.05714286    0.15</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4       positive_fraction  1.00000000  0.8000000  0.20000000    0.05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5            n_components 10.00000000  6.0000000  4.00000000    0.05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2                 n_edges  8.00000000 15.0000000 -7.00000000    0.10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3                 density  0.07619048  0.1428571 -0.06666667    0.10</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4       positive_fraction  1.00000000  0.7333333  0.26666667    0.20</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5            n_components 10.00000000  6.0000000  4.00000000    0.30</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6                lcc_size  5.00000000  5.0000000  0.00000000    1.00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7   average_dissimilarity  0.95591462  0.9343942  0.02152045    0.20</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8     average_path_length  0.57362594  0.8008833 -0.22725738    0.80</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9  clustering_coefficient  0.68903944  0.7142857 -0.02524627    0.90</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10             modularity  0.19753086  0.4977778 -0.30024691    0.05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11   natural_connectivity  0.09897045  0.1120817 -0.01311126    0.15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7   average_dissimilarity  0.95987749  0.9366110  0.02326646    0.35</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8     average_path_length  0.59419588  1.0167969 -0.42260098    0.80</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9  clustering_coefficient  0.77477759  0.7142857  0.06049188    0.85</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10             modularity  0.21875000  0.4800000 -0.26125000    0.05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11   natural_connectivity  0.09691243  0.1115238 -0.01461135    0.20</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

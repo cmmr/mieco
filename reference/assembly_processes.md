@@ -197,6 +197,12 @@ both observed dissimilarities; mieco's
 [`raup_crick_bray()`](https://cmmr.github.io/mieco/reference/raup_crick_bray.md)
 results hold them as attributes.
 
+**Random draws.** The two null models draw apart from each other:
+\\\beta\\NTI's from `seed`, as `beta_nti(seed = seed)` does, and
+RC\\\_{\textrm{bray}}\\'s from a second seed made from it, so its values
+are not those of `raup_crick_bray(seed = seed)` (within the error of
+`n_draws` draws, they are the same).
+
 ## Plots
 
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) of a result
@@ -347,12 +353,12 @@ Other Community assembly:
 #> # Community Assembly Processes
 #>   sample_1 sample_2 beta_nti rc_bray process
 #>   <chr>    <chr>       <dbl>   <dbl> <fct>
-#> 1 Saliva   Gums       -0.966   0.606 undominated
-#> 2 Saliva   Nose       -1.16    1     dispersal limitation
-#> 3 Saliva   Stool      -1.53    1     dispersal limitation
-#> 4 Gums     Nose       -0.494   1     dispersal limitation
-#> 5 Gums     Stool      -0.873   1     dispersal limitation
-#> 6 Nose     Stool      -0.695   1     dispersal limitation
+#> 1 Saliva   Gums       -0.96    0.616 undominated
+#> 2 Saliva   Nose       -1.12    1     dispersal limitation
+#> 3 Saliva   Stool      -1.47    1     dispersal limitation
+#> 4 Gums     Nose       -0.55    1     dispersal limitation
+#> 5 Gums     Stool      -0.902   1     dispersal limitation
+#> 6 Nose     Stool      -0.57    1     dispersal limitation
 #> # Attributes: proportions, nti_threshold, rc_threshold, n_draws
     attr(res, 'proportions')
 #>   group n_pairs homogeneous_selection heterogeneous_selection
@@ -373,11 +379,11 @@ Other Community assembly:
 #> # Community Assembly Processes
 #>   sample_1 sample_2 beta_nti rc_bray process
 #>   <chr>    <chr>       <dbl>   <dbl> <fct>
-#> 1 Saliva   Gums       -0.966   0.606 undominated
-#> 2 Saliva   Nose       -1.16    1     dispersal limitation
-#> 3 Saliva   Stool      -1.53    1     dispersal limitation
-#> 4 Gums     Nose       -0.494   1     dispersal limitation
-#> 5 Gums     Stool      -0.873   1     dispersal limitation
-#> 6 Nose     Stool      -0.695   1     dispersal limitation
+#> 1 Saliva   Gums       -0.96    0.616 undominated
+#> 2 Saliva   Nose       -1.12    1     dispersal limitation
+#> 3 Saliva   Stool      -1.47    1     dispersal limitation
+#> 4 Gums     Nose       -0.55    1     dispersal limitation
+#> 5 Gums     Stool      -0.902   1     dispersal limitation
+#> 6 Nose     Stool      -0.57    1     dispersal limitation
 #> # Attributes: proportions, nti_threshold, rc_threshold, n_draws
 ```

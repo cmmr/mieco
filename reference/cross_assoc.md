@@ -374,6 +374,8 @@ Springer.
 
 ## See also
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers;
 [cross_assoc_plots](https://cmmr.github.io/mieco/reference/cross_assoc_plots.md);
 [`feature_assoc()`](https://cmmr.github.io/mieco/reference/feature_assoc.md),
 [`rho_p()`](https://cmmr.github.io/mieco/reference/rho_p.md) and

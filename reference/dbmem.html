@@ -255,17 +255,17 @@ explanatory variables; <a href="dbmem_plots.html">dbmem_plots</a>.</p></div>
 <span class="r-in"><span>    <span class="va">fs</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Forward selection by RDA (hellinger): 40 samples</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 999 (free)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Global model: 10 df, adj. R-squared 0.1938, F = 1.937, p = 0.002</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Global model: 10 df, adj. R-squared 0.1938, F = 1.937, p = 0.004</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   variable df r_squared r_squared_cum adj_r_squared adj_r_squared_cum     F</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1     MEM2  1    0.1558        0.1558        0.1335            0.1335 7.011</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2     MEM1  1    0.0559        0.2117        0.0355            0.1691 2.625</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   p_value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1   0.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2   0.023</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   0.026</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Stopped: not significant.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Next best: MEM8 (adj. R-squared 0.1916, F = 2.031, p = 0.072)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Next best: MEM8 (adj. R-squared 0.1916, F = 2.031, p = 0.077)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Selected: ~MEM2 + MEM1</span>
 <span class="r-in"><span>    <span class="fu"><a href="varpart.html">varpart</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>      <span class="va">counts</span>, ph <span class="op">=</span> <span class="op">~</span> <span class="va">ph</span>, space <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fs</span>, <span class="st">'selected'</span><span class="op">)</span>,</span></span>

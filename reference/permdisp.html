@@ -349,7 +349,8 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="permanova.html">permanova()</a></code>, <code><a href="beta_div.html">beta_div()</a></code>, <code><a href="pcoa.html">pcoa()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="permanova.html">permanova()</a></code>, <code><a href="beta_div.html">beta_div()</a></code>, <code><a href="pcoa.html">pcoa()</a></code></p>
+<p><a href="mieco_seed.html">mieco_seed</a>, on seeds and random numbers.</p></div>
     </div>
 
     <div class="section level2">
@@ -371,7 +372,7 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
 <span class="r-in"><span>    <span class="va">res</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Homogeneity of multivariate dispersions (PERMDISP) of Bray-Curtis Dissimilarity</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F = 94.2, p = 0.001, z = 88.9</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F = 94.2, p = 0.001, z = 88.76</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 999 (free)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Distances to group centroids:</span>
@@ -397,12 +398,12 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
 <span class="r-in"><span>    <span class="va">res</span> <span class="op">&lt;-</span> <span class="fu">permdisp</span><span class="op">(</span><span class="va">dm</span>, <span class="va">meta</span><span class="op">$</span><span class="va">treatment</span>, type <span class="op">=</span> <span class="st">'median'</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="va">res</span><span class="op">$</span><span class="va">pairwise</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                    t Df          z  n n_perm      p_value p_value_perm</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ctrl-high -9.0539173 18 -8.6372143 20    999 4.029174e-08        0.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ctrl-low  -0.4405987 18 -0.3886739 20    999 6.647493e-01        0.662</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> high-low   8.6234560 18  8.4716805 20    999 8.282327e-08        0.001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ctrl-high -9.0539173 18 -8.1675343 20    999 4.029174e-08        0.001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ctrl-low  -0.4405987 18 -0.3564453 20    999 6.647493e-01        0.650</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> high-low   8.6234560 18  8.3172706 20    999 8.282327e-08        0.001</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             p_adjusted p_adjusted_perm</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ctrl-high 1.208752e-07           0.003</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ctrl-low  6.647493e-01           0.662</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ctrl-low  6.647493e-01           0.650</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> high-low  1.656465e-07           0.003</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

@@ -424,7 +424,7 @@ c(rda = attr(ord, 'r_squared'), dbrda = attr(dbrda(hd, 'Species', iris), 'r_squa
 permanova(hd, 'Species', iris, permutations = 99)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Euclidean Distance
 #> 
-#> F = 1342, p = 0.01, z = 1215
+#> F = 1342, p = 0.01, z = 1429
 #> Permutations: 99 (free)
 #> 
 #> Model R2 = 0.9481. Model tested as a whole:
@@ -491,7 +491,7 @@ permanova(
   formula = ~ Sepal.Length + Sepal.Width + Condition(Species), permutations = 99 )
 #> Permutational multivariate analysis of variance (PERMANOVA) of Euclidean Distance
 #> 
-#> F = 5.514, p = 0.01, z = 5.142
+#> F = 5.514, p = 0.01, z = 5.681
 #> Permutations: 99 (free)
 #> 
 #> Model R2 = 0.01974. Model tested as a whole:
@@ -557,18 +557,19 @@ fs
 #> Permutations: 99 (free)
 #> Global model: 4 df, adj. R-squared 0.7332, F = 103.4, p = 0.01
 #> 
-#>      variable df r_squared r_squared_cum adj_r_squared adj_r_squared_cum
-#> 1     Species  2    0.7207        0.7207        0.7169            0.7169
-#> 2 Sepal.Width  1    0.0130        0.7336        0.0113            0.7282
+#>       variable df r_squared r_squared_cum adj_r_squared adj_r_squared_cum
+#> 1      Species  2    0.7207        0.7207        0.7169            0.7169
+#> 2  Sepal.Width  1    0.0130        0.7336        0.0113            0.7282
+#> 3 Sepal.Length  1    0.0068        0.7404        0.0051            0.7332
 #>         F p_value
 #> 1 189.600    0.01
 #> 2   7.109    0.01
+#> 3   3.783    0.05
 #> 
-#> Stopped: not significant.
-#> Next best: Sepal.Length (adj. R-squared 0.7332, F = 3.783, p = 0.11)
-#> Selected: ~Species + Sepal.Width
+#> Stopped: no candidates left.
+#> Selected: ~Species + Sepal.Width + Sepal.Length
 attr(fs, 'selected')
-#> ~Species + Sepal.Width
+#> ~Species + Sepal.Width + Sepal.Length
 plot(fs)
 ```
 
@@ -679,7 +680,7 @@ ord <- cca(round(iris[, 1:4] * 10), 'Species', iris)
 attr(ord, 'r_squared')
 #> [1] 0.9422429
 attr(ord, 'adj_r_squared')
-#> [1] 0.9415516
+#> [1] 0.941532
 ```
 
 Without constraints,
@@ -851,7 +852,7 @@ set.seed(1)
 grp <- sample(rep(c('a', 'b'), 75))  # Random groups.
 ord <- plsda(round(iris[, 1:4] * 10), grp)
 permanova(euclidean(scale(iris[, 1:4])), grp, permutations = 199)$p_value
-#> [1] 0.77
+#> [1] 0.745
 ```
 
 ## Ordinating counts directly
@@ -1044,7 +1045,7 @@ attr(fit, 'ss')
 procrustes_test(uf, bc)
 #> Procrustes randomization test (PROTEST)
 #> 
-#> r = 0.7351, p = 0.001, z = 6.67
+#> r = 0.7351, p = 0.001, z = 6.176
 #> Permutations: 999 (free)
 #> 
 #> Symmetric Procrustes sum of squares (m^2): 0.4596

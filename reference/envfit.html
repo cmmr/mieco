@@ -87,6 +87,7 @@ biplot.</p>
 <span>  norm <span class="op">=</span> <span class="st">"none"</span>,</span>
 <span>  pseudocount <span class="op">=</span> <span class="st">"auto"</span>,</span>
 <span>  axes <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  formula <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  na.rm <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  permutations <span class="op">=</span> <span class="fl">999L</span>,</span>
 <span>  strata <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -117,7 +118,8 @@ character, and logical columns as factors (centroids). Rows are
 matched to the samples in <code>ord</code> by row name, and rows for other
 samples are ignored; without row names, they must be in the same
 order as <code>ord</code>. A matrix, or a single vector or factor (named
-<code>group</code>), is also accepted.</p></dd>
+<code>group</code>), is also accepted. Without <code>formula</code>, columns that can't
+say anything about the samples are left out (see <code>formula</code>).</p></dd>
 
 
 <dt id="arg-counts">counts<a class="anchor" aria-label="anchor" href="#arg-counts"></a></dt>
@@ -161,6 +163,18 @@ same. See <strong>Pseudocount</strong> section.</p></dd>
 <dd><p>Which columns of <code>ord</code> to fit onto: indices or column names.
 The default, <code>NULL</code>, uses every column. <code>vegan::envfit()</code> uses the
 first two by default (its <code>choices = c(1, 2)</code>), so give <code>axes = 1:2</code> to compare with it.</p></dd>
+
+
+<dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
+<dd><p>Which variables of <code>data</code> to fit: a one-sided formula
+(<code>~ pH + site</code>, with transformations such as <code>log(depth)</code>), its
+text, or column names (<code>c('pH', 'Body Site')</code>). Each is then fitted,
+whatever it holds. See <a href="mieco_formula.html">mieco_formula</a> for what a formula may hold.
+<code>NULL</code> (the default) fits every column of <code>data</code> that can say
+something about the samples: not one with a single value, or none,
+nor names, categories of fewer than two samples each, such as the
+samples' own or those of subjects sampled once. A message says which
+were left out (see "Columns taken by default" in <a href="mieco_missing.html">mieco_missing</a>).</p></dd>
 
 
 <dt id="arg-na-rm">na.rm<a class="anchor" aria-label="anchor" href="#arg-na-rm"></a></dt>
@@ -232,8 +246,9 @@ variable's name pasted to the level's, as in <code>vegan::envfit()</code>. It is
 a mieco result (see <a href="mieco.html">mieco</a>) of kind <code>envfit</code>, titled for <code>ord</code>, which
 <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws with <code><a href="mieco_plots.html">plot_envfit()</a></code> (see <a href="envfit_plots.html">envfit_plots</a>).</p>
 <p>Attributes: <code>r2_perm</code>, a matrix of the \(r^2\) of each permutation
-(rows) for each variable (columns); and <code>n_perm</code>, the number of
-permutations.</p>
+(rows) for each variable (columns); <code>n_perm</code>, the number of
+permutations; and, when columns of <code>data</code> were left out, <code>left_out</code>,
+why, named by column.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -267,6 +282,9 @@ number of <code>cpus</code>. The random permutations differ from <code>vegan</co
 p-values agree with it only up to sampling error, unless the same
 <code>permutations</code> matrix is given to both.</p>
 <p><strong>Differences from vegan::envfit()</strong></p><ul><li><p>All of <code>ord</code>'s columns are fitted by default, not the first two.</p></li>
+<li><p>Columns of <code>data</code> that can't say anything about the samples (one
+value; a name for each sample) are left out, unless <code>formula</code> names
+them; <code>vegan</code> fits them.</p></li>
 <li><p>The result is one data frame, not a list of vectors and factors.</p></li>
 <li><p>A variable that has the same value in every sample (such as a taxon
 found in none of them) has \(r^2 = 0\), an arrow of zeros, and a
@@ -289,7 +307,8 @@ random permutations.</p></li>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="pcoa.html">pcoa()</a></code>, <code><a href="pca.html">pca()</a></code>, <code><a href="nmds.html">nmds()</a></code>, <code><a href="permanova.html">permanova()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="pcoa.html">pcoa()</a></code>, <code><a href="pca.html">pca()</a></code>, <code><a href="nmds.html">nmds()</a></code>, <code><a href="permanova.html">permanova()</a></code></p>
+<p><a href="mieco_seed.html">mieco_seed</a>, on seeds and random numbers.</p></div>
     </div>
 
     <div class="section level2">
@@ -304,13 +323,13 @@ random permutations.</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Fitted variables on Principal Coordinates Analysis of Bray-Curtis Dissimilarity</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                   variable     level        PCoA1   PCoA2    r2 p_value     z</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                   &lt;chr&gt;        &lt;chr&gt;        &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sepal.Length      Sepal.Length NA         -0.622  -0.783  0.894   0.001  71.5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sepal.Width       Sepal.Width  NA          0.173  -0.985  0.921   0.001  67.9</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Petal.Length      Petal.Length NA         -0.991  -0.131  0.985   0.001  74</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Petal.Width       Petal.Width  NA         -0.961  -0.277  0.929   0.001  70.4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Speciessetosa     Species      setosa      0.167  -0.014  0.888   0.001  70.2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Speciesversicolor Species      versicolor -0.0464  0.0309 0.888   0.001  70.2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Speciesvirginica  Species      virginica  -0.121  -0.017  0.888   0.001  70.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Sepal.Length      Sepal.Length NA         -0.622  -0.783  0.894   0.001  64.6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Sepal.Width       Sepal.Width  NA          0.173  -0.985  0.921   0.001  72</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Petal.Length      Petal.Length NA         -0.991  -0.131  0.985   0.001  69.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Petal.Width       Petal.Width  NA         -0.961  -0.277  0.929   0.001  66.5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Speciessetosa     Species      setosa      0.167  -0.014  0.888   0.001  72.7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Speciesversicolor Species      versicolor -0.0464  0.0309 0.888   0.001  72.7</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Speciesvirginica  Species      virginica  -0.121  -0.017  0.888   0.001  72.7</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: r2_perm, n_perm</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># A biplot: the fit drawn on the ordination.</span></span></span>

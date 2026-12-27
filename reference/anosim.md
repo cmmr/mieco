@@ -133,10 +133,10 @@ mieco's other permutation tests, with:
 - `n_perm`: The number of permutations.
 
 - `ranks`: A data frame with one row for the pairs of samples in
-  different groups (`"Between"`) and one for each group, with the number
-  of `pairs` and their `mean_rank`: the averages behind
-  `summary(anosim(...))`'s quantiles. A group of one sample has no pairs
-  and an `NA` mean rank.
+  different groups (`"Between"`, or `"Between groups"` where a group has
+  that name) and one for each group, with the number of `pairs` and
+  their `mean_rank`: the averages behind `summary(anosim(...))`'s
+  quantiles. A group of one sample has no pairs and an `NA` mean rank.
 
 - `pairwise`: With `pairwise = TRUE`, a data frame with one row per pair
   of groups, named like `"a-b"`, and columns `R`, `z`, `n` (the pair's
@@ -324,6 +324,9 @@ in Ecology and Evolution*, 3(1), 89-101.
 [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md),
 [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -346,7 +349,7 @@ in Ecology and Evolution*, 3(1), 89-101.
     res
 #> Analysis of similarities (ANOSIM) of Bray-Curtis Dissimilarity
 #> 
-#> R = 0.3217, p = 0.001, z = 6.742
+#> R = 0.3217, p = 0.001, z = 6.449
 #> Permutations: 999 (free)
 #> 
 #> Mean rank of the distances, between and within groups:
@@ -362,7 +365,7 @@ in Ecology and Evolution*, 3(1), 89-101.
     anosim(dm, meta$treatment)
 #> Analysis of similarities (ANOSIM) of Bray-Curtis Dissimilarity
 #> 
-#> R = 0.3217, p = 0.001, z = 6.742
+#> R = 0.3217, p = 0.001, z = 6.449
 #> Permutations: 999 (free)
 #> 
 #> Mean rank of the distances, between and within groups:
@@ -376,7 +379,7 @@ in Ecology and Evolution*, 3(1), 89-101.
     anosim(dm, 'treatment', meta, strata = 'site')
 #> Analysis of similarities (ANOSIM) of Bray-Curtis Dissimilarity
 #> 
-#> R = 0.3217, p = 0.001, z = 6.714
+#> R = 0.3217, p = 0.001, z = 6.651
 #> Permutations: 999 (within strata)
 #> 
 #> Mean rank of the distances, between and within groups:
@@ -397,7 +400,7 @@ in Ecology and Evolution*, 3(1), 89-101.
     # Each pair of treatments, with Holm-adjusted p-values.
     anosim(dm, 'treatment', meta, pairwise = TRUE)$pairwise
 #>                     R         z  n n_perm p_value p_adjusted
-#> ctrl-high  0.56455556  9.391044 20    999   0.001      0.003
-#> ctrl-low  -0.08133333 -1.210986 20    999   0.888      0.888
-#> high-low   0.45800000  8.204433 20    999   0.001      0.003
+#> ctrl-high  0.56455556  8.678932 20    999   0.001      0.003
+#> ctrl-low  -0.08133333 -1.247871 20    999   0.899      0.899
+#> high-low   0.45800000  7.670543 20    999   0.001      0.003
 ```

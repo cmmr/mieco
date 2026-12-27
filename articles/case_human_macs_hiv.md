@@ -245,16 +245,16 @@ alm
 #> # Linear Model: coefficients
 #>    metric   covariate   estimate     se      t   dof ci_lower ci_upper  p_value
 #>    <chr>    <chr>          <dbl>  <dbl>  <dbl> <dbl>    <dbl>    <dbl>    <dbl>
-#>  1 Observed (Intercept)  22.3    0.621  35.9     211  21.1     23.5    8.88e-92
-#>  2 Observed groupG2       0.354  0.833   0.425   211  -1.29     2         0.671
-#>  3 Observed groupG3      -0.0782 0.769  -0.102   211  -1.59     1.44      0.919
-#>  4 Observed groupG4      -0.917  0.965  -0.951   211  -2.82     0.985     0.343
-#>  5 Observed abx_useyes   -0.999  0.606  -1.65    211  -2.19     0.195     0.101
-#>  6 Shannon  (Intercept)   1.22   0.0321 37.9     211   1.15     1.28   3.36e-96
-#>  7 Shannon  groupG2       0.0236 0.0431  0.549   211  -0.0612   0.109     0.584
-#>  8 Shannon  groupG3      -0.0204 0.0398 -0.513   211  -0.0988   0.058     0.608
-#>  9 Shannon  groupG4      -0.0298 0.0499 -0.598   211  -0.128    0.0685    0.551
-#> 10 Shannon  abx_useyes    0.0217 0.0313  0.693   211  -0.04     0.0834    0.489
+#>  1 Observed (Intercept)  22.5    0.614  36.6     211  21.3     23.7    2.65e-93
+#>  2 Observed groupG2       0.214  0.824   0.26    211  -1.41     1.84      0.795
+#>  3 Observed groupG3      -0.295  0.761  -0.387   211  -1.79     1.2       0.699
+#>  4 Observed groupG4      -1.18   0.954  -1.23    211  -3.06     0.705     0.219
+#>  5 Observed abx_useyes   -1.07   0.599  -1.78    211  -2.25     0.112    0.0759
+#>  6 Shannon  (Intercept)   1.22   0.0323 37.7     211   1.15     1.28   9.61e-96
+#>  7 Shannon  groupG2       0.0258 0.0433  0.595   211  -0.0596   0.111     0.552
+#>  8 Shannon  groupG3      -0.0185 0.04   -0.462   211  -0.0973   0.0603    0.644
+#>  9 Shannon  groupG4      -0.03   0.0502 -0.598   211  -0.129    0.0689     0.55
+#> 10 Shannon  abx_useyes    0.0217 0.0315  0.688   211  -0.0404   0.0837    0.492
 #> # Attributes: method, n_samples, formula, term, by, conf_level, r_squared,
 #> #   adj_r_squared, log_lik, n_params, aic, bic, values
 ```
@@ -305,20 +305,20 @@ alpha_cmp
 #> 7  Shannon    groupG4 -0.03 (0.05), p = 0.58 -0.028 (0.050), p = 0.581
 #> 8  Shannon abx_useyes  0.02 (0.03), p = 0.52  0.020 (0.032), p = 0.521
 #>                       mieco
-#> 1  0.354 (0.833), p = 0.671
-#> 2 -0.078 (0.769), p = 0.919
-#> 3 -0.917 (0.965), p = 0.343
-#> 4 -0.999 (0.606), p = 0.101
-#> 5  0.024 (0.043), p = 0.584
-#> 6 -0.020 (0.040), p = 0.608
-#> 7 -0.030 (0.050), p = 0.551
-#> 8  0.022 (0.031), p = 0.489
+#> 1  0.214 (0.824), p = 0.795
+#> 2 -0.295 (0.761), p = 0.699
+#> 3 -1.177 (0.954), p = 0.219
+#> 4 -1.069 (0.599), p = 0.076
+#> 5  0.026 (0.043), p = 0.552
+#> 6 -0.018 (0.040), p = 0.644
+#> 7 -0.030 (0.050), p = 0.550
+#> 8  0.022 (0.031), p = 0.492
 ```
 
 Every published conclusion holds with mieco’s subsample: no difference
 between the sexual exposure groups in richness or Shannon index. The
 published p-value of antibiotic use for richness, 0.04, is near the
-line; in mieco’s subsample it is 0.1, so that one “finding” depends on
+line; in mieco’s subsample it is 0.08, so that one “finding” depends on
 which reads the rarefaction happens to draw.
 
 **The same subsample.** The reference script also rarefied the table
@@ -329,27 +329,27 @@ with mieco’s `rarefy(seed = 1)` and gave the result to vegan and
 
 ref_exact <- read.table(header = TRUE, text = '
 metric   covariate   estimate      se
-Observed (Intercept) 22.28021980   0.6209054
-Observed groupG2      0.35393933   0.8328704
-Observed groupG3     -0.07815832   0.7692001
-Observed groupG4     -0.91741590   0.9650087
-Observed abx_useyes  -0.99875129   0.6058024
-Shannon  (Intercept)  1.21783076   0.03209978
-Shannon  groupG2      0.02362975   0.04305801
-Shannon  groupG3     -0.02041121   0.03976637
-Shannon  groupG4     -0.02982273   0.04988934
-Shannon  abx_useyes   0.02170464   0.03131898
+Observed (Intercept) 22.4651906    0.6140886
+Observed groupG2      0.2138316    0.8237265
+Observed groupG3     -0.2946729    0.7607552
+Observed groupG4     -1.1768311    0.9544141
+Observed abx_useyes  -1.0689030    0.5991515
+Shannon  (Intercept)  1.21757985   0.03227706
+Shannon  groupG2      0.02576831   0.04329582
+Shannon  groupG3     -0.01847711   0.03998600
+Shannon  groupG4     -0.03001502   0.05016489
+Shannon  abx_useyes   0.02165298   0.03149195
 ')
-ref_sums <- c(Observed = 4694, Shannon = 263.977781589905)   # vegan: specnumber(), diversity()
+ref_sums <- c(Observed = 4695, Shannon = 264.166347300662)   # vegan: specnumber(), diversity()
 cbind(reference = ref_sums, mieco = colSums(adiv[, 1:2]))
 #>          reference     mieco
-#> Observed 4694.0000 4694.0000
-#> Shannon   263.9778  263.9778
+#> Observed 4695.0000 4695.0000
+#> Shannon   264.1663  264.1663
 k <- match(paste(ref_exact$metric, ref_exact$covariate), paste(alm$metric, alm$covariate))
 max(abs(alm$estimate[k] - ref_exact$estimate) / abs(ref_exact$estimate))
-#> [1] 2.180228e-07
+#> [1] 1.349767e-07
 max(abs(alm$se[k] - ref_exact$se) / ref_exact$se)
-#> [1] 1.174616e-07
+#> [1] 1.533282e-07
 ```
 
 Agreement to the printed digits.
@@ -385,8 +385,8 @@ clme_cmp
 #>     metric    pattern               published                       mieco
 #> 1 Observed increasing                   0.793                       1.000
 #> 2  Shannon increasing                   0.804                       1.000
-#> 3 Observed decreasing 0.121 (1, 0.189, 0.098) 0.153 (1.000, 0.219, 0.120)
-#> 4  Shannon decreasing   0.3 (1, 0.096, 0.326) 0.299 (1.000, 0.088, 0.333)
+#> 3 Observed decreasing 0.121 (1, 0.189, 0.098) 0.105 (1.000, 0.155, 0.111)
+#> 4  Shannon decreasing   0.3 (1, 0.096, 0.326) 0.284 (1.000, 0.091, 0.314)
 
 par(mfrow = c(1, 2))
 plot(down, metric = 'Observed')
@@ -413,19 +413,19 @@ iteration run until it no longer changes
 
 clme_ref <- data.frame(
   metric = c('Observed', 'Shannon'),
-  G1  = c(22.450521176724, 1.22920044923), G2 = c(22.450521176724, 1.22920044923),
-  G3  = c(22.204040446273, 1.19755167680), G4 = c(21.365373083359, 1.18817955787),
-  lrt = c(0.960362020156, 3.26553764458e-06) )
+  G1  = c(22.5680778050, 1.2299785195792), G2 = c(22.5680778050, 1.2299785195792),
+  G3  = c(22.1717133383, 1.1992468112441), G4 = c(21.2899117343, 1.1877518710531),
+  lrt = c(1.24883540412, 3.47929685958e-06) )
 clme_est  <- matrix(attr(down, 'means')$estimate, 2, byrow = TRUE)
 clme_diff <- c(means     = max(abs(clme_est / as.matrix(clme_ref[, 2:5]) - 1)),
                statistic = max(abs(down$lrt / clme_ref$lrt - 1)))
 clme_diff
 #>        means    statistic 
-#> 2.547518e-12 7.418510e-13
+#> 1.930234e-12 1.237455e-12
 ```
 
-With its default settings CLME stops a little earlier (richness 22.449,
-22.449, 22.202 and 21.363): its stopping rule counts the change of a
+With its default settings CLME stops a little earlier (richness 22.567,
+22.567, 22.171 and 21.288): its stopping rule counts the change of a
 negative coefficient, here that of antibiotic use, as negative.
 
 A remark on the statistic: CLME’s default does not hold its false
@@ -439,8 +439,8 @@ it changes nothing here:
 
 clme_test('decreasing', 'williams')[, 1:4]
 #>     metric    pattern         w p_value
-#> 1 Observed decreasing 1.1372545  0.1973
-#> 2  Shannon decreasing 0.8313296  0.3247
+#> 1 Observed decreasing 1.3547736  0.1364
+#> 2  Shannon decreasing 0.8509581  0.3097
 ```
 
 ## Beta diversity
@@ -457,18 +457,18 @@ ord <- pcoa(bc)
 ord
 #> # A matrix: 216 samples × 3 axes
 #> # Principal Coordinates Analysis of Bray-Curtis Dissimilarity
-#> # % of variance: 68.1, 8.0, 5.6
-#>         PCoA1     PCoA2    PCoA3
-#> F-1   0.337   -0.0332    0.0619
-#> F-2   0.204    0.000351  0.00188
-#> F-3   0.265    0.0479    0.0513
-#> F-4   0.253   -0.0508   -0.0121
-#> F-5   0.044    0.0748   -0.0655
-#> F-6  -0.239    0.0448    0.0974
-#> F-7  -0.236    0.0974    0.0537
-#> F-8   0.00683 -0.0214    0.00316
-#> F-9   0.383   -0.0745    0.0888
-#> F-10 -0.0136   0.0152   -0.0188
+#> # % of variance: 68.1, 8.1, 5.7
+#>         PCoA1    PCoA2     PCoA3
+#> F-1   0.344   -0.0345   0.0648
+#> F-2   0.199    0.00292 -0.000127
+#> F-3   0.264    0.0472   0.0496
+#> F-4   0.252   -0.0518  -0.0108
+#> F-5   0.0453   0.0747  -0.0664
+#> F-6  -0.238    0.0492   0.0965
+#> F-7  -0.236    0.0998   0.0526
+#> F-8   0.00396 -0.0186   0.00436
+#> F-9   0.379   -0.0718   0.0884
+#> F-10 -0.0134   0.00889 -0.018
 #> # … 206 more samples
 #> # Use print(x, n = ...) to see more samples
 #> # Attributes: method, eig, prop, trace, correction, constant
@@ -477,24 +477,24 @@ pm <- permanova(bc, groups = adiv$group, pairwise = TRUE, p_adjust = 'none', see
 pm
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
-#> F = 1.629, p = 0.129, z = 1.145
+#> F = 1.637, p = 0.12, z = 1.114
 #> Permutations: 999 (free)
 #> 
-#> Model R2 = 0.02253. Model tested as a whole:
+#> Model R2 = 0.02264. Model tested as a whole:
 #> 
 #>           Df SumOfSqs     R2     F Pr(>F)
-#> Model      3    0.352 0.0225 1.629  0.129
-#> Residual 212   15.286 0.9775             
-#> Total    215   15.639 1.0000             
+#> Model      3    0.354 0.0226 1.637   0.12
+#> Residual 212   15.265 0.9774             
+#> Total    215   15.619 1.0000             
 #> 
 #> Pairwise comparisons (p-values not adjusted):
 #>            F       R2       z   n n_perm p_value p_adjusted
-#> G1-G2 0.5168 0.004807 -0.4999 109    999   0.648      0.648
-#> G1-G3 2.6274 0.019961  1.5796 131    999   0.070      0.070
-#> G1-G4 2.4670 0.027270  1.4270  90    999   0.083      0.083
-#> G2-G3 1.8688 0.014847  0.8682 126    999   0.129      0.129
-#> G2-G4 2.0573 0.024187  1.0609  85    999   0.106      0.106
-#> G3-G4 0.2199 0.002090 -0.7438 107    999   0.910      0.910
+#> G1-G2 0.5038 0.004686 -0.5470 109    999   0.680      0.680
+#> G1-G3 2.6256 0.019948  1.3955 131    999   0.071      0.071
+#> G1-G4 2.4112 0.026669  1.3098  90    999   0.086      0.086
+#> G2-G3 1.9507 0.015488  1.0851 126    999   0.107      0.107
+#> G2-G4 2.0968 0.024640  1.1398  85    999   0.107      0.107
+#> G3-G4 0.1991 0.001892 -0.8214 107    999   0.930      0.930
 ```
 
 ``` r
@@ -511,7 +511,7 @@ arbitrary):
 ``` r
 
 cor(ord[, 1], rar_g[, 'P.copri'])
-#> [1] 0.9830771
+#> [1] 0.9832084
 ```
 
 The paper prints the variance of the first two axes and the p-values of
@@ -529,11 +529,11 @@ beta_cmp <- data.frame(
                 pw[c('G1-G2', 'G1-G3', 'G1-G4'), 'p_value']) )
 beta_cmp
 #>          quantity published reference  mieco
-#> 1 PCoA axis 1 (%)     68.10    68.110 68.140
-#> 2 PCoA axis 2 (%)      8.10     8.130  8.040
-#> 3     p, G1 vs G2      0.66     0.657  0.648
-#> 4     p, G1 vs G3      0.07     0.068  0.070
-#> 5     p, G1 vs G4      0.09     0.088  0.083
+#> 1 PCoA axis 1 (%)     68.10    68.110 68.080
+#> 2 PCoA axis 2 (%)      8.10     8.130  8.100
+#> 3     p, G1 vs G2      0.66     0.657  0.680
+#> 4     p, G1 vs G3      0.07     0.068  0.071
+#> 5     p, G1 vs G4      0.09     0.088  0.086
 ```
 
 As in the paper, no pair of groups differs at the 5% level; G3 and G4
@@ -546,29 +546,29 @@ are close to it against G1 in every draw.
 
 ref_beta <- read.table(header = TRUE, text = '
 test     F             R2
-overall  1.6286110319  0.0225272118
-G1-G2    0.5168011908  0.0048067017
-G1-G3    2.6273587647  0.0199605826
-G1-G4    2.4669956122  0.0272695649
+overall  1.6371755872  0.0226429957
+G1-G2    0.5038119317  0.0046864564
+G1-G3    2.6256261013  0.0199476818
+G1-G4    2.4112169444  0.0266694446
 ')
-ref_prop <- c(68.1441865413, 8.0350968233, 5.6450581792)   # ape::pcoa, %
+ref_prop <- c(68.0784547177, 8.0970574154, 5.6927795428)   # ape::pcoa, %
 mieco_beta <- rbind(overall = pm$table['Model', c('F', 'R2')],
                     pw[c('G1-G2', 'G1-G3', 'G1-G4'), c('F', 'R2')])
 cbind(ref_beta, mieco_F = mieco_beta$F, mieco_R2 = mieco_beta$R2)
 #>      test         F          R2   mieco_F    mieco_R2
-#> 1 overall 1.6286110 0.022527212 1.6286110 0.022527212
-#> 2   G1-G2 0.5168012 0.004806702 0.5168012 0.004806702
-#> 3   G1-G3 2.6273588 0.019960583 2.6273588 0.019960583
-#> 4   G1-G4 2.4669956 0.027269565 2.4669956 0.027269565
+#> 1 overall 1.6371756 0.022642996 1.6371756 0.022642996
+#> 2   G1-G2 0.5038119 0.004686456 0.5038119 0.004686456
+#> 3   G1-G3 2.6256261 0.019947682 2.6256261 0.019947682
+#> 4   G1-G4 2.4112169 0.026669445 2.4112169 0.026669445
 rbind(reference = ref_prop, mieco = 100 * attr(ord, 'prop')[1:3])
-#>               [,1]     [,2]     [,3]
-#> reference 68.14419 8.035097 5.645058
-#> mieco     68.14419 8.035097 5.645058
+#>               [,1]     [,2]    [,3]
+#> reference 68.07845 8.097057 5.69278
+#> mieco     68.07845 8.097057 5.69278
 ```
 
-The reference script’s permutation p-values on this subsample were 0.115
-overall and 0.632, 0.076 and 0.068 for the three pairs; mieco’s, with
-its own permutations, are 0.129 and 0.648, 0.07, 0.083.
+The reference script’s permutation p-values on this subsample were 0.113
+overall and 0.643, 0.074 and 0.073 for the three pairs; mieco’s, with
+its own permutations, are 0.12 and 0.68, 0.071, 0.086.
 
 ## ANCOM-BC2: HIV-1 status
 
@@ -791,7 +791,7 @@ status_diff <- c(
   p   = max(abs(same$p_value[k] - ref_status$p) / ref_status$p) )
 status_diff
 #>          lfc           se            p 
-#> 4.850003e-07 4.780724e-06 4.125688e-06
+#> 4.854144e-07 4.780421e-06 4.132261e-06
 table(mieco = same$p_value[k] < 0.05, ANCOMBC = ref_status$p < 0.05)
 #>        ANCOMBC
 #> mieco   FALSE TRUE
@@ -874,9 +874,9 @@ bias_cmp <- cbind(ref_bias, attr(fit_status, 'bias')[, c('delta_em', 'delta_wls'
 colnames(bias_cmp) <- c('ANCOMBC_em', 'ANCOMBC_wls', 'mieco_em', 'mieco_wls')
 bias_cmp
 #>              ANCOMBC_em ANCOMBC_wls   mieco_em   mieco_wls
-#> (Intercept)  0.05512679  0.05254580  0.0551268  0.05254580
-#> statussc    -0.15359211 -0.09357456 -0.1535921 -0.09357458
-#> abx_useyes   0.04677280  0.07554970  0.0467728  0.07554969
+#> (Intercept)  0.05512679  0.05254580  0.0551268  0.05254579
+#> statussc    -0.15359211 -0.09357456 -0.1535921 -0.09357457
+#> abx_useyes   0.04677280  0.07554970  0.0467728  0.07554970
 ```
 
 And the HIV-1 status coefficient of all 119 taxa, against the result
@@ -1013,7 +1013,7 @@ saved_diff <- c(
   p   = max(abs(st$p_value[k] - saved$p) / saved$p) )
 saved_diff
 #>          lfc           se            p 
-#> 5.180666e-07 4.721324e-06 4.385931e-06
+#> 5.120507e-07 4.718623e-06 4.270626e-06
 table(mieco = st$reject[k], published = saved$q <= 0.05)
 #>        published
 #> mieco   FALSE TRUE
@@ -1031,7 +1031,7 @@ ref_sf <- c(`F-163` = -0.28981080677, `F-165` = -0.41710139729, `F-167` = -0.020
             `F-169` = -0.42426814012, `F-171` =  0.17476499991, `F-173` =  0.16817748384)
 attr(fit_status, 'sample_fractions')[names(ref_sf)] - ref_sf
 #>        F-163        F-165        F-167        F-169        F-171        F-173 
-#> 5.984895e-09 5.977263e-09 2.248640e-09 2.249325e-09 5.980590e-09 2.258494e-09
+#> 5.827060e-09 5.819427e-09 3.032367e-09 3.033051e-09 5.822754e-09 3.042221e-09
 ```
 
 The paper names nine species and genera that differ by HIV-1 status and
@@ -1065,13 +1065,13 @@ data.frame(taxon = status_pub$taxon, paper_p = status_pub$paper_p,
 #>                      taxon paper_p published_lfc  mieco_lfc published_p mieco_p
 #> 1    Species:A.muciniphila   0.043    -0.3718620 -0.3718620     4.3e-02 4.3e-02
 #> 2         Species:B.caccae   0.043    -0.5026284 -0.5026284     1.4e-04 1.4e-04
-#> 3       Species:B.fragilis   0.001    -0.3243738 -0.3243737     1.4e-02 1.4e-02
+#> 3       Species:B.fragilis   0.001    -0.3243738 -0.3243738     1.4e-02 1.4e-02
 #> 4      Species:B.uniformis   0.006    -0.5487902 -0.5487902     6.0e-03 6.0e-03
 #> 5        Genus:Bacteroides   0.001    -0.7753632 -0.7753632     8.6e-04 8.6e-04
 #> 6      Genus:Butyricimonas   0.001    -0.4876095 -0.4876094     1.4e-03 1.4e-03
 #> 7    Genus:Dehalobacterium   0.001     0.4817867  0.4817867     3.4e-05 3.4e-05
 #> 8 Genus:Methanobrevibacter   0.006     0.5473868  0.5473869     6.3e-03 6.3e-03
-#> 9        Genus:Odoribacter   0.013    -0.3812116 -0.3812115     1.3e-02 1.3e-02
+#> 9        Genus:Odoribacter   0.013    -0.3812116 -0.3812116     1.3e-02 1.3e-02
 #>   published_BY mieco_BY
 #> 1        FALSE    FALSE
 #> 2         TRUE     TRUE
@@ -1120,7 +1120,7 @@ fit_agg <- ancombc2(x_sp[samples, ], ~ status + abx_use, m, p_adjust = 'BY',
 st_agg <- fit_agg[fit_agg$covariate == 'statussc', ]
 cbind(ASVs = attr(fit_status, 'bias')[, 'delta_em'], species = attr(fit_agg, 'bias')[, 'delta_em'])
 #>                   ASVs      species
-#> (Intercept)  0.0551268  0.007424022
+#> (Intercept)  0.0551268  0.007424025
 #> statussc    -0.1535921 -0.039465570
 #> abx_useyes   0.0467728  0.066258479
 c(median_lfc_shift = median(st_agg$log_fc - st$log_fc),
@@ -1202,7 +1202,7 @@ cbind(ANCOMBC = ref_same_bias,
 #> (Intercept)  0.13210738     0.13210739  0.13595639
 #> group1g2     0.03041705     0.03041705  0.02135507
 #> group1g3    -0.17023823    -0.17023823 -0.17024113
-#> group1g4    -0.26798466    -0.26798466 -0.25077039
+#> group1g4    -0.26798466    -0.26798466 -0.25077026
 #> abx_useyes   0.05182624     0.05182623  0.06993591
 ```
 
@@ -1329,12 +1329,12 @@ Species:V.parvula            0.537393 0.180
 k <- match(ref_trend$taxon, trend_same$feature)
 trend_w_diff <- max(abs(trend_same$w[k] - ref_trend$W))
 trend_w_diff
-#> [1] 9.202936e-05
+#> [1] 9.202959e-05
 table(mieco = trend_same$p_value[k] < 0.05, ANCOMBC = ref_trend$p < 0.05)
 #>        ANCOMBC
 #> mieco   FALSE TRUE
-#>   FALSE    86    1
-#>   TRUE      2   20
+#>   FALSE    85    1
+#>   TRUE      3   20
 ```
 
 ``` r
@@ -1373,13 +1373,13 @@ trend[order(trend$p_value), ][1:10, ]
 #> 4   Genus:Bifidobacterium      decreasing 1.28    0          0       TRUE
 #> 18  Genus:Bacteroides          decreasing 1.4     0          0       TRUE
 #> 94  Family:Fusobacteriaceae    decreasing 1.45    0          0       TRUE
-#> 109 Species:A.muciniphila      decreasing 1.26    0.001      0.144  FALSE
-#> 17  Species:B.uniformis        decreasing 1.05    0.002      0.23   FALSE
-#> 60  Genus:Lachnospira          decreasing 0.895   0.005      0.479  FALSE
-#> 37  Family:Christensenellaceae increasing 1.07    0.006      0.493  FALSE
+#> 17  Species:B.uniformis        decreasing 1.05    0.001      0.144  FALSE
+#> 109 Species:A.muciniphila      decreasing 1.26    0.003      0.345  FALSE
+#> 28  Species:A.onderdonkii      decreasing 0.936   0.006      0.575  FALSE
+#> 37  Family:Christensenellaceae increasing 1.07    0.008      0.575  FALSE
 #> 81  Genus:Megasphaera          decreasing 1.1     0.008      0.575  FALSE
-#> 10  Genus:Odoribacter          decreasing 0.814   0.009      0.575  FALSE
-#> 32  Order:YS2                  increasing 0.915   0.014      0.661  FALSE
+#> 13  Genus:Paraprevotella       decreasing 0.844   0.011      0.627  FALSE
+#> 60  Genus:Lachnospira          decreasing 0.895   0.012      0.627  FALSE
 #> # … 2 more columns: passed_ss <lgl>, reject_robust <lgl>
 #> # Attributes: method, term, alpha, p_adjust, n_bootstraps, seed, sensitivity,
 #> #   p_value_bound, patterns, nodes, coef
@@ -1448,29 +1448,29 @@ data.frame(taxon = trend_pub$taxon, published_pattern = trend_pub$pattern,
 #> 19              Genus:RFN20        increasing    increasing   0.8915581
 #> 20      Genus:Succinivibrio        decreasing    decreasing   1.0281661
 #>      mieco_W published_p mieco_p
-#> 1  1.2617257       0.001   0.001
-#> 2  0.9358046       0.007   0.020
-#> 3  0.9040153       0.009   0.017
-#> 4  0.8990944       0.021   0.019
-#> 5  0.7862843       0.030   0.031
-#> 6  0.8491824       0.026   0.029
-#> 7  1.0535065       0.000   0.002
+#> 1  1.2617257       0.001   0.003
+#> 2  0.9358046       0.007   0.006
+#> 3  0.9040153       0.009   0.012
+#> 4  0.8990944       0.021   0.026
+#> 5  0.7862843       0.030   0.027
+#> 6  0.8491824       0.026   0.027
+#> 7  1.0535065       0.000   0.001
 #> 8  1.3972681       0.000   0.000
 #> 9  1.2768940       0.000   0.000
-#> 10 0.7543524       0.034   0.026
-#> 11 0.8429960       0.018   0.018
-#> 12 0.8330419       0.013   0.015
-#> 13 0.7695176       0.029   0.039
-#> 14 0.8945358       0.006   0.005
+#> 10 0.7543524       0.034   0.036
+#> 11 0.8429960       0.018   0.021
+#> 12 0.8330419       0.013   0.021
+#> 13 0.7695176       0.029   0.034
+#> 14 0.8945358       0.006   0.012
 #> 15 1.0990896       0.006   0.008
-#> 16 0.9575138       0.016   0.019
-#> 17 0.8143817       0.015   0.009
-#> 18 0.8435416       0.020   0.021
+#> 16 0.9575138       0.016   0.015
+#> 17 0.8143817       0.015   0.017
+#> 18 0.8435416       0.020   0.011
 #> 19 0.8915584       0.021   0.023
-#> 20 1.0282102       0.024   0.022
+#> 20 1.0282102       0.024   0.030
 pub_w_diff <- max(abs(trend$w[k] - trend_pub$W))
 pub_w_diff
-#> [1] 4.408107e-05
+#> [1] 4.408274e-05
 ```
 
 ``` r
@@ -1503,7 +1503,7 @@ cbind(ANCOMBC = ref_primary_bias, mieco = attr(fit_group, 'bias')[, 'delta_em'])
 #>                 ANCOMBC       mieco
 #> (Intercept)  0.03896768  0.03896769
 #> group1g2    -0.05047247 -0.05047246
-#> group1g3    -0.19981629 -0.19981631
+#> group1g3    -0.19981629 -0.19981630
 #> group1g4    -0.08692649 -0.08692648
 #> abx_useyes   0.07435819  0.07435820
 ```
@@ -1514,7 +1514,7 @@ and 20 of them have p \< 0.05, as do 0 other genera or species. Of the
 three that pass the BY adjustment in the paper, mieco keeps Bacteroides
 and Bifidobacterium. The p-values are bootstrap estimates, from 1,000
 null draws in both programs but different ones: *B. uniformis*, with a
-published p of 0 (no draw as extreme), has 0.002 here, which is too
+published p of 0 (no draw as extreme), has 0.001 here, which is too
 large to pass an adjustment over 109 taxa. The BY decisions of the trend
 test depend on the draws for taxa this close to the edge.
 
@@ -1524,11 +1524,11 @@ test depend on the draws for taxa this close to the edge.
 |:---|:---|:---|
 | Samples, groups, reads | 243 samples, 13,073,544 reads | identical |
 | Species table for diversity | 128 species | identical to `microbiome::aggregate_taxa()` |
-| Alpha diversity | no group differences; antibiotics p = 0.04 for richness | same conclusions from mieco’s own rarefaction (antibiotics p = 0.1); identical to vegan and [`lm()`](https://rdrr.io/r/stats/lm.html) on the same subsample |
-| Beta diversity | PCoA 68.1% and 8.1%; G1 vs G2, G3, G4: p = 0.66, 0.07, 0.09 | 68.1% and 8.0%; p = 0.648, 0.07, 0.083; F and R² identical to vegan on the same subsample |
+| Alpha diversity | no group differences; antibiotics p = 0.04 for richness | same conclusions from mieco’s own rarefaction (antibiotics p = 0.08); identical to vegan and [`lm()`](https://rdrr.io/r/stats/lm.html) on the same subsample |
+| Beta diversity | PCoA 68.1% and 8.1%; G1 vs G2, G3, G4: p = 0.66, 0.07, 0.09 | 68.1% and 8.1%; p = 0.68, 0.071, 0.086; F and R² identical to vegan on the same subsample |
 | ANCOM-BC2, HIV-1 status | 38 taxa with p \< 0.05 (30 genera and species), 10 after BY adjustment | with the ASVs as `bias_counts`, the authors’ saved result to 5e-07 (fold changes); 38 with p \< 0.05 (30 genera and species), 10 after BY, 10 of them the authors’; identical to ANCOMBC 2.4.0 on the species table alone |
 | ANCOM-BC2 trend test | 20 genera and species with p \< 0.05, 3 after BY | W within 4e-05 of the published values; 20 of the 20 with p \< 0.05, all in the same direction, and no others; 2 of the 3 after BY (the p-values are bootstrap estimates); W within 9e-05 of ANCOMBC 2.4.0 on the species table alone |
-| CLME trend tests | not significant (decreasing: p = 0.121 and 0.3) | not significant (0.153 and 0.299); estimates and statistics identical to CLME’s on the same subsample |
+| CLME trend tests | not significant (decreasing: p = 0.121 and 0.3) | not significant (0.105 and 0.284); estimates and statistics identical to CLME’s on the same subsample |
 
 **What mieco can’t do here.** ANCOMBC’s preprocessing (`prv_cut`,
 `lib_cut`, `struc_zero`) is done by hand, as above, and `tax_level` is

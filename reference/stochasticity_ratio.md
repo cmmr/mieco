@@ -424,6 +424,9 @@ community assembly processes and identifying features that impose them.
 [`raup_crick_bray()`](https://cmmr.github.io/mieco/reference/raup_crick_bray.md),
 [stochasticity_ratio_plots](https://cmmr.github.io/mieco/reference/stochasticity_ratio_plots.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 Other Community assembly:
 [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md),
 [`beta_nti()`](https://cmmr.github.io/mieco/reference/beta_nti.md),
@@ -450,22 +453,22 @@ Other Community assembly:
 #> # Similarity: Ruzicka; null model PF; 200 null tables
 #>   group    n_samples n_pairs    st   nst   mst
 #>   <chr>        <int>   <int> <dbl> <dbl> <dbl>
-#> 1 random           8      28 0.948 0.961 0.854
-#> 2 selected         8      28 0.597 0.282 0.236
+#> 1 random           8      28 0.947 0.957 0.856
+#> 2 selected         8      28 0.598 0.278 0.236
 #> # Attributes: metric, null_model, abundance_weighted, n_draws, n_bootstraps,
 #> #   p_adjust
 #> 
 #> # Comparisons (199 bootstrap resamples, p-values adjusted by holm)
 #>   index group1 group2   difference p_value p_adjusted
 #>   <chr> <chr>  <chr>         <dbl>   <dbl>      <dbl>
-#> 1 st    random selected      0.351       0          0
+#> 1 st    random selected      0.349       0          0
 #> 2 nst   random selected      0.679       0          0
-#> 3 mst   random selected      0.618       0          0
+#> 3 mst   random selected      0.62        0          0
     attr(res, 'comparisons')
 #>   index group1   group2 difference p_value p_adjusted
-#> 1    st random selected  0.3507412       0          0
-#> 2   nst random selected  0.6789558       0          0
-#> 3   mst random selected  0.6180949       0          0
+#> 1    st random selected  0.3492896       0          0
+#> 2   nst random selected  0.6792330       0          0
+#> 3   mst random selected  0.6200059       0          0
     plot(res)
 #> Plotting with plot_bar(). Also available for this object: plot_box().
 
@@ -480,7 +483,7 @@ Other Community assembly:
 #> # Similarity: Sorensen; null model FF; 200 null tables
 #>   group    n_samples n_pairs    st   nst   mst
 #>   <chr>        <int>   <int> <dbl> <dbl> <dbl>
-#> 1 random           8      28 0.944 0.986 0.645
-#> 2 selected         8      28 0.926 0.947 0.804
+#> 1 random           8      28 0.946 0.939 0.649
+#> 2 selected         8      28 0.929 0.951 0.808
 #> # Attributes: metric, null_model, abundance_weighted, n_draws
 ```

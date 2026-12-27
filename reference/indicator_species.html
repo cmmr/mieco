@@ -422,7 +422,8 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="da_test.html">da_test()</a></code>, <code><a href="simper.html">simper()</a></code>, <code><a href="lefse.html">lefse()</a></code>,
-<a href="indicator_species_plots.html">indicator_species_plots</a></p></div>
+<a href="indicator_species_plots.html">indicator_species_plots</a></p>
+<p><a href="mieco_seed.html">mieco_seed</a>, on seeds and random numbers.</p></div>
     </div>
 
     <div class="section level2">
@@ -456,10 +457,10 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
 <span class="r-out co"><span class="r-pr">#&gt;</span>   feature combination combination_id n_groups  stat     a     b p_value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;   &lt;chr&gt;                &lt;int&gt;    &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 f1      a                        1        1 1     1       1     0.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 f2      c                        3        1 0.697 0.54    0.9   0.03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 f3      a                        1        1 0.627 0.393   1     0.216</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 f4      b                        2        1 0.612 0.375   1     0.586</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 f5      a                        1        1 0.57  0.325   1     0.895</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 f2      c                        3        1 0.697 0.54    0.9   0.038</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 f3      a                        1        1 0.627 0.393   1     0.186</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 f4      b                        2        1 0.612 0.375   1     0.559</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 f5      a                        1        1 0.57  0.325   1     0.888</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 2 more columns: p_adjusted &lt;dbl&gt;, reject &lt;lgl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, index, groups, combinations, alpha, p_adjust, n_perm,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   permutation, means, n_samples</span>
@@ -472,9 +473,9 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;   &lt;chr&gt;                &lt;int&gt;    &lt;int&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 f1      a                        1        1  0.796    NA    NA   0.001</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 f2      a                        1        1 -0.79     NA    NA   0.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 f3      a                        1        1  0.318    NA    NA   0.308</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 f4      c                        3        1 -0.164    NA    NA   0.771</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 f5      b                        2        1  0.103    NA    NA   0.894</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 f3      a                        1        1  0.318    NA    NA   0.272</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 f4      c                        3        1 -0.164    NA    NA   0.741</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 f5      b                        2        1  0.103    NA    NA   0.865</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 2 more columns: p_adjusted &lt;dbl&gt;, reject &lt;lgl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, index, groups, combinations, alpha, p_adjust, n_perm,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   permutation, means, n_samples</span>

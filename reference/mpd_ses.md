@@ -367,6 +367,9 @@ Bioinformatics* (WABI 2012), LNCS 7534, 30-43.
 [`faith()`](https://cmmr.github.io/mieco/reference/faith.md);
 [mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md).
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 Other Phylogenetic metrics:
 [`beta_mpd()`](https://cmmr.github.io/mieco/reference/beta_mpd.md),
 [`bwpd()`](https://cmmr.github.io/mieco/reference/bwpd.md),
@@ -391,10 +394,10 @@ Other Phylogenetic metrics:
 #> # Net Relatedness Index (NRI)
 #>   sample n_taxa   obs null_mean null_sd       z     nri  rank p_value n_draws
 #>   <chr>   <int> <dbl>     <dbl>   <dbl>   <dbl>   <dbl> <dbl>   <dbl>   <int>
-#> 1 Saliva      4  92.2      77.9   14.7    0.974  -0.974  85.5   0.855      99
-#> 2 Gums        5  81.4      77.6    9.27   0.408  -0.408  46.5   0.465      99
+#> 1 Saliva      4  92.2      78.1   13.4    1.05   -1.05   84     0.84       99
+#> 2 Gums        5  81.4      79      8.61   0.273  -0.273  40.5   0.405      99
 #> 3 Nose        6  79.1      79.1    0    NaN     NaN      50.5   0.505      99
-#> 4 Stool       5  85.8      79.7    7.87   0.769  -0.769  73     0.73       99
+#> 4 Stool       5  85.8      79.7    7.65   0.802  -0.802  75     0.75       99
 #> # Attributes: method, null_model, n_draws, weighted
     plot(res)
 
@@ -406,10 +409,10 @@ Other Phylogenetic metrics:
 #> # Nearest Taxon Index (NTI)
 #>   sample n_taxa   obs null_mean null_sd      z    nti  rank p_value n_draws
 #>   <chr>   <int> <dbl>     <dbl>   <dbl>  <dbl>  <dbl> <dbl>   <dbl>   <int>
-#> 1 Saliva      4  69.4      61.8    18.7  0.405 -0.405  64.5   0.645      99
-#> 2 Gums        5  34.4      53.7    23.2 -0.833  0.833  20     0.2        99
-#> 3 Nose        6  35.2      54.4    13.8 -1.39   1.39    7.5   0.075      99
-#> 4 Stool       5 104        55.4    27.9  1.73  -1.73   92     0.92       99
+#> 1 Saliva      4  69.4      62.5    17.3  0.398 -0.398  67     0.67       99
+#> 2 Gums        5  34.4      58.8    27   -0.908  0.908  19     0.19       99
+#> 3 Nose        6  35.2      51.7    15   -1.1    1.1    22     0.22       99
+#> 4 Stool       5 104        56.5    26.3  1.79  -1.79   95.5   0.955      99
 #> # Attributes: method, null_model, n_draws, weighted
 
     # Exact null moments for MPD: no draws.

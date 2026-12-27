@@ -114,7 +114,8 @@ suffixes, the default first: <code>"scatter"</code> is <code><a href="mieco_plot
 result made of several tables, the tables <code>as.data.frame(x, part = )</code>
 gives, the default first (see <code><a href="as.data.frame.mieco.html">as.data.frame.mieco()</a></code>): those that
 the function's results can have, of which one may lack some
-(<code>"pairwise"</code> without <code>pairwise = TRUE</code>). Where <code>plots_depend</code> is
+(<code>"pairwise"</code> without <code>pairwise = TRUE</code>; <code>"levels"</code>, and the name of a
+function's only table, without <code>split</code>). Where <code>plots_depend</code> is
 <code>TRUE</code>, the function chooses a result's plots, and their order, from
 what it holds: <code>plots</code> lists every one it can have, and the result's
 own <code>attr(x, ".mieco")$plots</code> the ones it has, the default first. A
@@ -179,7 +180,8 @@ can't. A form offers the split only where this is present, with a
 result: <code>follows</code> is then the input's name (<code><a href="envfit.html">envfit()</a></code>'s <code>"ord"</code>). A
 wrapper's <code>adjust</code> is for all its methods; one that only some have is in
 those methods' own entries. <code><a href="plot_composition.html">plot_composition()</a></code>, which draws the panels
-itself, has the arguments for them as <code>args</code>, described as in <code>kinds</code>.
+itself, has the arguments for them as <code>args</code>, described as in <code>kinds</code>, and
+the axes that they share by default as <code>shared_axes</code>.
 <code><a href="plot_abundance.html">plot_abundance()</a></code> too, which draws the levels as blocks of one figure.</p></li>
 <li><p><code>takes_split</code>: For a function that takes a split result as its input:
 <code>"follows"</code>, it goes through the levels and gives a split result
@@ -253,6 +255,15 @@ default lists the choices, as <code><a href="https://rdrr.io/r/base/match.arg.ht
 as <code><a href="n_cpus.html">n_cpus()</a></code>, and what it means.</p></li>
 <li><p><code>null</code>: Present when <code>NULL</code> is accepted: what it means (the sentence
 of the help text that says so, where there is one).</p></li>
+<li><p><code>default_columns</code>: For a <code>formula</code> that, when it is <code>NULL</code>, stands for the
+columns of <code>data</code> that can say something about the samples (<code><a href="envfit.html">envfit()</a></code>,
+<code><a href="forward_select.html">forward_select()</a></code>, <code><a href="bioenv.html">bioenv()</a></code>, <code><a href="phylo_signal.html">phylo_signal()</a></code>): which. A list of
+<code>class</code> (<code>"any"</code>, or <code>"numeric"</code> for numeric columns alone); <code>except</code>,
+the argument whose column is left out; <code>min_values</code>, the
+fewest distinct values; and <code>min_mean_per_level</code>, the fewest samples per
+level, on average, of a categorical column.
+<code><a href="mieco_resolve.html">mieco_resolve()</a></code>'s <code>params</code> name the columns, given a summary of the
+data. See "Columns taken by default" in <a href="mieco_missing.html">mieco_missing</a>.</p></li>
 <li><p><code>auto</code>: Present when the argument takes <code>"auto"</code>, which is then its
 <code>default</code>: what <code>"auto"</code> chooses from the data (the sentence of the
 help text that says so), as plain text. <code><a href="mieco_check.html">mieco_check()</a></code> and
@@ -281,12 +292,20 @@ they are, such as <code>"pair"</code> for the pairs of groups of <code><a href="
 (<code>unique(as.data.frame(x)$pair)</code>); or, with <code>choices_part</code>, the
 column of that part of the result, such as <code>"bins"</code> for the groups
 whose bins <code><a href="icamp.html">icamp()</a></code>'s <code><a href="mieco_plots.html">plot_heatmap()</a></code> shows
-(<code>unique(as.data.frame(x, part = "bins")$group)</code>).</p></li>
+(<code>unique(as.data.frame(x, part = "bins")$group)</code>). <code>1</code>, the first
+column, for one that the data name: a split result's <code>panels</code> are
+the levels, <code>as.data.frame(x, part = "levels")[[1]]</code>. A result without the
+column (no <code>group</code>, when it was made without <code>groups</code>) has nothing to
+choose; <code><a href="mieco_resolve.html">mieco_resolve()</a></code>, given the result as <code>kind</code>, says so.</p></li>
+<li><p><code>choices_not</code>: For an argument of a plot whose choices are the columns
+of <code>as.data.frame(x)</code>: those that aren't, such as <code>"feature"</code> and
+<code>"total"</code> for the <code>index</code> of <code><a href="niche_breadth.html">niche_breadth()</a></code>
+(<code>setdiff(names(as.data.frame(x)), choices_not)</code>).</p></li>
 <li><p><code>choices_attr</code>: For an argument of a plot whose choices are the names
 of an attribute of the result drawn: that attribute, such as
 <code>"settings"</code> for the settings <code><a href="da_sensitivity.html">da_sensitivity()</a></code> varied
-(<code>names(attr(x, "settings"))</code>). The <code>choices</code> are then every value the
-argument can take, of which a result has some.</p></li>
+(<code>names(attr(x, "settings"))</code>). The <code>choices</code>, when there are any, are
+then every value the argument can take, of which a result has some.</p></li>
 <li><p><code>min</code>, <code>max</code>, <code>exclusive_min</code>, <code>exclusive_max</code>: Numeric limits,
 inclusive unless the <code>exclusive_</code> field is <code>TRUE</code>.</p></li>
 <li><p><code>min_n</code>: For <code>"column_sets"</code>, the fewest sets; absent, 2.</p></li>
@@ -393,6 +412,19 @@ can give <code><a href="mieco_check.html">mieco_check()</a></code> the parts ins
 <span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>  <span class="at">condition    =</span> <span class="st">"batch"</span> )</span></code></pre><p></p></div>
     </div>
     <div class="section level2">
+    <h2 id="as-a-file">As a file<a class="anchor" aria-label="anchor" href="#as-a-file"></a></h2>
+
+
+
+<p><code>system.file("schema", "schema.json", package = "mieco")</code> holds the
+entries of every function as JSON, for a program that has no R, with the
+rows of the registries that <code>from</code> names and the references that those
+cite. To be shorter, it has each distinct argument once: an entry's
+<code>params</code> are keys of its <code>arguments</code>, and the <code>choices</code> of an argument
+with <code>from</code> are the ids of the registry's rows. Its <code>about</code> says the
+rest.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="mieco_resolve.html">mieco_resolve()</a></code> for the state of a form (which arguments
 apply, which methods the data rule out, every problem);
@@ -452,7 +484,7 @@ runs.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $parts</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "scores" "axes"  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "scores" "axes"   "levels"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $predict</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
@@ -475,7 +507,7 @@ runs.</p></div>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Every function described.</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu">mieco_schema</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 386</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 391</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

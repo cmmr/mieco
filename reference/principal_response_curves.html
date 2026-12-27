@@ -115,7 +115,9 @@ axes as <code>anova(vegan::prc(...), first = TRUE)</code> and <code>anova(...)</
 <dd><p>Each sample's treatment: a vector or factor with one
 value per sample (matched to the samples by name when both are
 named, else in the same order), or, with <code>data</code>, the name of one of
-its columns. One of its values is the control (see <code>control</code>).</p></dd>
+its columns. One of its values is the control (see <code>control</code>). An
+ordered factor, such as a dose, is taken as a factor with its levels in
+their order: each has its own curve.</p></dd>
 
 
 <dt id="arg-time">time<a class="anchor" aria-label="anchor" href="#arg-time"></a></dt>
@@ -384,7 +386,8 @@ Costea et al. (2014) for the impact on community clustering.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="rda.html">rda()</a></code>, <code><a href="permanova.html">permanova()</a></code>, <a href="prc_plots.html">prc_plots</a></p></div>
+    <div class="dont-index"><p><code><a href="rda.html">rda()</a></code>, <code><a href="permanova.html">permanova()</a></code>, <a href="prc_plots.html">prc_plots</a></p>
+<p><a href="mieco_seed.html">mieco_seed</a>, on seeds and random numbers.</p></div>
     </div>
 
     <div class="section level2">
@@ -409,7 +412,7 @@ Costea et al. (2014) for the impact on community clustering.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutation tests (99 permutations, whole plots):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          df variance     F p_value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> PRC1      1    1.096 37.23    0.02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> All axes 20    1.643  2.79    0.03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> All axes 20    1.643  2.79    0.02</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Residual 25   0.7361              </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients on PRC1 (treatment × time):</span>

@@ -243,17 +243,17 @@ which use MEMs as explanatory variables;
     fs
 #> Forward selection by RDA (hellinger): 40 samples
 #> Permutations: 999 (free)
-#> Global model: 10 df, adj. R-squared 0.1938, F = 1.937, p = 0.002
+#> Global model: 10 df, adj. R-squared 0.1938, F = 1.937, p = 0.004
 #> 
 #>   variable df r_squared r_squared_cum adj_r_squared adj_r_squared_cum     F
 #> 1     MEM2  1    0.1558        0.1558        0.1335            0.1335 7.011
 #> 2     MEM1  1    0.0559        0.2117        0.0355            0.1691 2.625
 #>   p_value
 #> 1   0.001
-#> 2   0.023
+#> 2   0.026
 #> 
 #> Stopped: not significant.
-#> Next best: MEM8 (adj. R-squared 0.1916, F = 2.031, p = 0.072)
+#> Next best: MEM8 (adj. R-squared 0.1916, F = 2.031, p = 0.077)
 #> Selected: ~MEM2 + MEM1
     varpart(
       counts, ph = ~ ph, space = attr(fs, 'selected'),

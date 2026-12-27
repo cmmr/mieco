@@ -40,9 +40,10 @@ mmuphin(
 - formula:
 
   A one-sided formula over the columns of `data` naming the covariates
-  whose effects are **kept**, such as `~ disease + age`. Default `NULL`:
-  none. Covariates left out have their differences between batches
-  removed with the batch effects.
+  whose effects are **kept**, such as `~ disease + age`. See
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  for what a formula may hold. Default `NULL`: none. Covariates left out
+  have their differences between batches removed with the batch effects.
 
 - data:
 

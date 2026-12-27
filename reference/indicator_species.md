@@ -417,6 +417,9 @@ Science*, 17, 809-818.
 [`lefse()`](https://cmmr.github.io/mieco/reference/lefse.md),
 [indicator_species_plots](https://cmmr.github.io/mieco/reference/indicator_species_plots.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -449,10 +452,10 @@ Science*, 17, 809-818.
 #>   feature combination combination_id n_groups  stat     a     b p_value
 #>   <chr>   <chr>                <int>    <int> <dbl> <dbl> <dbl>   <dbl>
 #> 1 f1      a                        1        1 1     1       1     0.001
-#> 2 f2      c                        3        1 0.697 0.54    0.9   0.03
-#> 3 f3      a                        1        1 0.627 0.393   1     0.216
-#> 4 f4      b                        2        1 0.612 0.375   1     0.586
-#> 5 f5      a                        1        1 0.57  0.325   1     0.895
+#> 2 f2      c                        3        1 0.697 0.54    0.9   0.038
+#> 3 f3      a                        1        1 0.627 0.393   1     0.186
+#> 4 f4      b                        2        1 0.612 0.375   1     0.559
+#> 5 f5      a                        1        1 0.57  0.325   1     0.888
 #> # … 2 more columns: p_adjusted <dbl>, reject <lgl>
 #> # Attributes: method, index, groups, combinations, alpha, p_adjust, n_perm,
 #> #   permutation, means, n_samples
@@ -465,9 +468,9 @@ Science*, 17, 809-818.
 #>   <chr>   <chr>                <int>    <int>  <dbl> <dbl> <dbl>   <dbl>
 #> 1 f1      a                        1        1  0.796    NA    NA   0.001
 #> 2 f2      a                        1        1 -0.79     NA    NA   0.001
-#> 3 f3      a                        1        1  0.318    NA    NA   0.308
-#> 4 f4      c                        3        1 -0.164    NA    NA   0.771
-#> 5 f5      b                        2        1  0.103    NA    NA   0.894
+#> 3 f3      a                        1        1  0.318    NA    NA   0.272
+#> 4 f4      c                        3        1 -0.164    NA    NA   0.741
+#> 5 f5      b                        2        1  0.103    NA    NA   0.865
 #> # … 2 more columns: p_adjusted <dbl>, reject <lgl>
 #> # Attributes: method, index, groups, combinations, alpha, p_adjust, n_perm,
 #> #   permutation, means, n_samples

@@ -114,10 +114,11 @@ of <code>data</code>. At least two batches.</p></dd>
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p>A one-sided formula over the columns of <code>data</code> naming the
-covariates whose effects are <strong>kept</strong>, such as <code>~ disease + age</code>.
-Default <code>NULL</code>: none. Covariates left out have their differences
-between batches removed with the batch effects.</p></dd>
+<dd><p>A one-sided formula over the columns of <code>data</code> naming the covariates
+whose effects are <strong>kept</strong>, such as <code>~ disease + age</code>. See
+<a href="mieco_formula.html">mieco_formula</a> for what a formula may hold. Default <code>NULL</code>: none.
+Covariates left out have their differences between batches removed
+with the batch effects.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -360,7 +361,8 @@ given as such keeps its orientation (<code>margin</code>).</p>
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="conqur_tune.html">conqur_tune()</a></code>; <code><a href="batch_correct.html">batch_correct()</a></code>; <code><a href="mmuphin.html">mmuphin()</a></code>,
 <code><a href="combat_seq.html">combat_seq()</a></code>; <a href="batch_plots.html">batch_plots</a> (only <code><a href="mieco_plots.html">plot_means()</a></code>: ConQuR
-estimates no batch effects).</p></div>
+estimates no batch effects).</p>
+<p><a href="mieco_seed.html">mieco_seed</a>, on seeds and random numbers.</p></div>
     </div>
 
     <div class="section level2">
@@ -401,7 +403,7 @@ estimates no batch effects).</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3.870219 </span>
 <span class="r-in"><span>    <span class="fu"><a href="permanova.html">permanova</a></span><span class="op">(</span><span class="fu"><a href="bray.html">bray</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, <span class="va">batch</span><span class="op">)</span><span class="op">$</span><span class="va">statistic</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          F </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> -0.6864944 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> -0.6855833 </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="conqur-1.png" alt="" width="700" height="433"></span>

@@ -191,16 +191,17 @@ alpha_div_rarefied(
   methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`,
   `"ward.D2"`, `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or
   `"pcoa"` to order them along the first axis of
-  [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md). Clustering
-  **reorders the samples** of the result, with their labels (samples
-  without names are labelled with their positions in the input): its
-  `order` attribute gives each one's position in the input, so that
-  `meta[attr(d, "order"), ]` lines metadata up with them. mieco's
-  ordinations and tests put the samples back in their input order before
-  analysing them, so give them metadata in its usual order. Other
-  packages see the reordered matrix: give them metadata reordered by
-  `order`, or matched by name. The matrix's `.mieco` list keeps `clust`
-  (`FALSE` as `"none"`; see
+  [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md) (those at
+  one place on it, and all of them when every distance is the same, stay
+  in their input order). Clustering **reorders the samples** of the
+  result, with their labels (samples without names are labelled with
+  their positions in the input): its `order` attribute gives each one's
+  position in the input, so that `meta[attr(d, "order"), ]` lines
+  metadata up with them. mieco's ordinations and tests put the samples
+  back in their input order before analysing them, so give them metadata
+  in its usual order. Other packages see the reordered matrix: give them
+  metadata reordered by `order`, or matched by name. The matrix's
+  `.mieco` list keeps `clust` (`FALSE` as `"none"`; see
   [mieco](https://cmmr.github.io/mieco/reference/mieco.md)), which
   [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   follows: with `NULL` it clusters the samples for the heatmap
@@ -427,6 +428,9 @@ e1003531.
 [`rarefaction_curve()`](https://cmmr.github.io/mieco/reference/rarefaction_curve.md)
 to choose a depth.
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -438,8 +442,8 @@ to choose a depth.
 #> # A dist: 4 samples (lower triangle)
 #> # Bray-Curtis Dissimilarity (rarefied 100×)
 #>       Saliva  Gums  Nose
-#> Gums   0.426
-#> Nose   0.972 0.973
+#> Gums   0.427
+#> Nose   0.971 0.972
 #> Stool  0.991 0.991 0.992
 #> # Attributes: method, depth, dropped
     attr(dm, 'depth')
@@ -451,34 +455,34 @@ to choose a depth.
 #> # A dist: 4 samples (lower triangle)
 #> # SD of Bray-Curtis Dissimilarity (rarefied 100×)
 #>        Saliva    Gums    Nose
-#> Gums  0.0517
-#> Nose  0.0163  0.0155
-#> Stool 0.00795 0.00842 0.00757
+#> Gums  0.0441
+#> Nose  0.013   0.0126
+#> Stool 0.00801 0.00742 0.00865
 
     # q2-boots' defaults: the medoid for beta, the median for alpha.
     beta_div_rarefied(ex_counts, 'bray', depth = 100, average = 'medoid')
 #> # A dist: 4 samples (lower triangle)
 #> # Bray-Curtis Dissimilarity (rarefied 100×)
 #>       Saliva Gums Nose
-#> Gums    0.42
-#> Nose    0.97 0.98
-#> Stool   0.99 1    0.99
+#> Gums    0.43
+#> Nose    0.97 0.97
+#> Stool   1    0.99 0.99
 #> # Attributes: method, depth, dropped, medoid
     alpha_div_rarefied(ex_counts, 'shannon', depth = 100, average = 'median')
 #>     Saliva       Gums       Nose      Stool 
-#> 0.73365719 0.34836336 1.11804259 0.05600153 
+#> 0.73974043 0.34651534 1.12395567 0.05600153 
 
     # Ordinations and tests are titled after the rarefied matrix.
     ord <- pcoa(dm, n_axes = 2)
     ord
 #> # A matrix: 4 samples × 2 axes
 #> # Principal Coordinates Analysis of Bray-Curtis Dissimilarity (rarefied 100×)
-#> # % of variance: 53.5, 39.0
+#> # % of variance: 53.4, 39.1
 #>         PCoA1   PCoA2
-#> Saliva -0.408 -0.0241
-#> Gums   -0.41  -0.0244
-#> Nose    0.369  0.519
-#> Stool   0.449 -0.47
+#> Saliva -0.408 -0.0257
+#> Gums   -0.41  -0.0256
+#> Nose    0.367  0.521
+#> Stool   0.452 -0.469
 #> # Attributes: method, eig, prop, trace, correction, constant
 
     # Does the ordination still follow sequencing depth?
@@ -488,6 +492,6 @@ to choose a depth.
 #> # Fitted variables on Principal Coordinates Analysis of Bray-Curtis Dissimilarity (rarefied 100×)
 #>           variable  level PCoA1 PCoA2    r2 p_value     z
 #>           <chr>     <chr> <dbl> <dbl> <dbl>   <dbl> <dbl>
-#> log_depth log_depth NA      0.6   0.8 0.358    0.83 -1.02
+#> log_depth log_depth NA    0.596 0.803 0.358   0.794 -1.04
 #> # Attributes: r2_perm, n_perm
 ```

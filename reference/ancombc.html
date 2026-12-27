@@ -130,12 +130,13 @@ fraction.</p></dd>
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p>The model, a one-sided formula over the columns of <code>data</code>,
-such as <code>~ status + age</code>, or the same as a string (<code>'status + age'</code>, with or without the <code>~</code>). Anything <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">stats::model.matrix()</a></code>
-accepts may be used, including interactions (<code>status * age</code>) and
-a model without an intercept (<code>~ 0 + status</code>). Every factor is
-coded with treatment contrasts (see <strong>Covariates</strong>). <code>NULL</code> (the
-default) is <code>~ groups</code>: give <code>formula</code>, <code>groups</code>, or both.</p></dd>
+<dd><p>The model, a one-sided formula over the columns of <code>data</code>, such as
+<code>~ status + age</code>, or the same as a string (<code>'status + age'</code>, with or
+without the <code>~</code>). It may hold interactions (<code>status * age</code>),
+functions such as <code>log(age)</code>, and no intercept (<code>~ 0 + status</code>): see
+<a href="mieco_formula.html">mieco_formula</a>. Every factor is coded with treatment contrasts (see
+<strong>Covariates</strong>). <code>NULL</code> (the default) is <code>~ groups</code>: give <code>formula</code>,
+<code>groups</code>, or both.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -401,9 +402,17 @@ sums. <code>ancombc()</code> has no <code>bias_counts</code>: ANCOMBC's <code>an
 everything from the aggregated table, which is what <code>ancombc()</code> on the
 sums does.</p>
 <p>The EM stops after <code>max_iters</code> iterations even if it hasn't converged
-(<code>attr(, 'n_iters')</code> shows how many ran). Its estimate then depends on the
-exact path of its minimisations, so it can differ from ANCOMBC's by much
-more than when it converges (by 0.02 in one test).</p>
+(as in scikit-bio and ANCOMBC, without a warning): where <code>attr(, 'n_iters')</code>
+is as large as <code>attr(, 'max_iters')</code>, it stopped there. Its estimate can then differ
+from ANCOMBC's by much more than when it converges (by 0.02 in one test),
+and from the one it was approaching by up to 0.7 in another (a small table).
+In simulated tables with three covariates, some covariate stopped in 93% of
+calls at the default <code>100</code>, 45% at <code>1000</code> and 3% at <code>10000</code>, which took 10
+times as long.</p>
+<p>In each iteration the variances of the two non-null components are found
+by maximizing their likelihood numerically: with the Nelder-Mead method, as
+in scikit-bio, and then with Newton steps to the maximum itself, so that
+the results don't depend on where the search happened to stop.</p>
     </div>
     <div class="section level2">
     <h2 id="false-discoveries">False discoveries<a class="anchor" aria-label="anchor" href="#false-discoveries"></a></h2>
@@ -454,9 +463,13 @@ estimated (see <strong>Value</strong>).</p>
 <p>The results are those of scikit-bio's <code>ancombc()</code> and <code>ancombc2()</code>
 (0.7.4), whose algorithm is followed step by step, including its
 reproduction of ANCOMBC's handling of zeros, failed fits and missing
-reference levels. The EM's one-dimensional minimisations use SciPy's
-Nelder-Mead rules, as scikit-bio does; ANCOMBC uses <code>nloptr</code>'s, so its
-estimates differ slightly, by about <code>1e-5</code>, when the EM converges.
+reference levels. The one difference is that mieco finishes the EM's
+numerical maximizations (see <strong>Details</strong>), which scikit-bio (with
+SciPy's Nelder-Mead) and ANCOMBC (with <code>nloptr</code>'s) leave a little short
+of the maximum, and now and then at a variance of 0 when a larger one is
+more likely. In simulated tables, that changes <code>log_fc</code> by less than
+<code>1e-6</code> for 6 covariates in 7, by up to <code>4e-4</code> for the others when the EM
+converges, and by up to <code>0.005</code> when it stops at <code>max_iters</code>.
 Also, unlike ANCOMBC:</p><ul><li><p><code>var_quantile = 0</code> adds nothing, as in scikit-bio; ANCOMBC's
 <code>s0_perc = 0</code> adds the smallest variance.</p></li>
 <li><p>The pseudoinverse is of the design itself, with numpy's cutoff;

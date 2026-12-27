@@ -192,6 +192,9 @@ Computer Graphics*, 22, 659–668.
 
 ## See also
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 Other longitudinal:
 [`dysbiosis_score()`](https://cmmr.github.io/mieco/reference/dysbiosis_score.md),
 [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md),

@@ -222,6 +222,9 @@ composition. *Oecologia*, 113, 1–20.
 [`nodf()`](https://cmmr.github.io/mieco/reference/nodf.md),
 [test_plots](https://cmmr.github.io/mieco/reference/test_plots.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -231,24 +234,24 @@ composition. *Oecologia*, 113, 1–20.
     res
 #> Nestedness (NODF)
 #> 
-#> nodf = 72.62, p = 0.8, z = 0.5006
+#> nodf = 72.62, p = 0.74, z = 0.5938
 #> Permutations: 99 (curveball null tables)
 #> 
-#> Null mean: 71.9, sd: 1.441
-#> Samples: 79.17 (null 78.32 +/- 1.681, z = 0.5006, p = 0.8)
-#> Features: 70 (null 69.33 +/- 1.345, z = 0.5006, p = 0.8)
+#> Null mean: 71.68, sd: 1.58
+#> Samples: 79.17 (null 78.07 +/- 1.843, z = 0.5938, p = 0.74)
+#> Features: 70 (null 69.12 +/- 1.474, z = 0.5938, p = 0.74)
 #> Null model: curveball (1000 steps per table); alternative: greater; sorted by fill
 
     # Against a liberal null model: each sample's richness kept.
     nodf_test(ex_counts, null_model = 'r0', n_draws = 99)
 #> Nestedness (NODF)
 #> 
-#> nodf = 72.62, p = 0.38, z = 1.089
+#> nodf = 72.62, p = 0.44, z = 0.9258
 #> Permutations: 99 (r0 null tables)
 #> 
-#> Null mean: 66.27, sd: 5.83
-#> Samples: 79.17 (null 77.82 +/- 3.025, z = 0.4452, p = 0.53)
-#> Features: 70 (null 61.65 +/- 7.625, z = 1.095, p = 0.38)
+#> Null mean: 67.35, sd: 5.689
+#> Samples: 79.17 (null 77.57 +/- 2.709, z = 0.5905, p = 0.53)
+#> Features: 70 (null 63.27 +/- 7.529, z = 0.8944, p = 0.44)
 #> Null model: r0; alternative: greater; sorted by fill
 
     # Weighted NODF, the values shuffled onto curveball tables.
@@ -256,12 +259,12 @@ composition. *Oecologia*, 113, 1–20.
 #> n_swaps = 1000: 20 times the samples, and at least 1,000.
 #> Weighted Nestedness (WNODF)
 #> 
-#> nodf = 28.73, p = 0.61, z = -0.2259
+#> nodf = 28.73, p = 0.64, z = -0.4287
 #> Permutations: 99 (curveball null tables)
 #> 
-#> Null mean: 30.57, sd: 8.151
-#> Samples: 36.67 (null 33.12 +/- 10.03, z = 0.3534, p = 0.37)
-#> Features: 25.56 (null 29.55 +/- 9.079, z = -0.4401, p = 0.71)
+#> Null mean: 32.13, sd: 7.924
+#> Samples: 36.67 (null 35.98 +/- 10.88, z = 0.06268, p = 0.52)
+#> Features: 25.56 (null 30.58 +/- 8.504, z = -0.5913, p = 0.71)
 #> Null model: curveball (1000 steps per table); alternative: greater; sorted by fill
 
     plot(res)

@@ -45,13 +45,14 @@ maaslin2(
 - formula:
 
   The model, a one-sided formula over the columns of `data`, such as
-  `~ status + age`, or the same as a string. Anything
-  [`stats::model.matrix()`](https://rdrr.io/r/stats/model.matrix.html)
-  accepts may be used. Every factor (and character or logical column) is
-  coded with treatment contrasts, its first level (in sorted order, or a
-  factor's own order) the reference. One random intercept may be added,
-  as in lme4: `~ status + age + (1 | subject)` (see **Repeated
-  measures**). `NULL` (the default) is `~ groups`.
+  `~ status + age`, or the same as a string. It may hold interactions
+  and functions, such as `log(age)`: see
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md).
+  Every factor (and character or logical column) is coded with treatment
+  contrasts, its first level (in sorted order, or a factor's own order)
+  the reference. One random intercept may be added, as in lme4:
+  `~ status + age + (1 | subject)` (see **Repeated measures**). `NULL`
+  (the default) is `~ groups`.
 
 - data:
 

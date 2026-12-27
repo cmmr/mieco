@@ -226,7 +226,8 @@ many draws take time on one thread.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="nodf.html">nodf()</a></code>, <a href="test_plots.html">test_plots</a></p></div>
+    <div class="dont-index"><p><code><a href="nodf.html">nodf()</a></code>, <a href="test_plots.html">test_plots</a></p>
+<p><a href="mieco_seed.html">mieco_seed</a>, on seeds and random numbers.</p></div>
     </div>
 
     <div class="section level2">
@@ -237,24 +238,24 @@ many draws take time on one thread.</p>
 <span class="r-in"><span>    <span class="va">res</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Nestedness (NODF)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nodf = 72.62, p = 0.8, z = 0.5006</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nodf = 72.62, p = 0.74, z = 0.5938</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 99 (curveball null tables)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Null mean: 71.9, sd: 1.441</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Samples: 79.17 (null 78.32 +/- 1.681, z = 0.5006, p = 0.8)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Features: 70 (null 69.33 +/- 1.345, z = 0.5006, p = 0.8)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Null mean: 71.68, sd: 1.58</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Samples: 79.17 (null 78.07 +/- 1.843, z = 0.5938, p = 0.74)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Features: 70 (null 69.12 +/- 1.474, z = 0.5938, p = 0.74)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Null model: curveball (1000 steps per table); alternative: greater; sorted by fill</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Against a liberal null model: each sample's richness kept.</span></span></span>
 <span class="r-in"><span>    <span class="fu">nodf_test</span><span class="op">(</span><span class="va">ex_counts</span>, null_model <span class="op">=</span> <span class="st">'r0'</span>, n_draws <span class="op">=</span> <span class="fl">99</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Nestedness (NODF)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nodf = 72.62, p = 0.38, z = 1.089</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nodf = 72.62, p = 0.44, z = 0.9258</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 99 (r0 null tables)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Null mean: 66.27, sd: 5.83</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Samples: 79.17 (null 77.82 +/- 3.025, z = 0.4452, p = 0.53)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Features: 70 (null 61.65 +/- 7.625, z = 1.095, p = 0.38)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Null mean: 67.35, sd: 5.689</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Samples: 79.17 (null 77.57 +/- 2.709, z = 0.5905, p = 0.53)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Features: 70 (null 63.27 +/- 7.529, z = 0.8944, p = 0.44)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Null model: r0; alternative: greater; sorted by fill</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Weighted NODF, the values shuffled onto curveball tables.</span></span></span>
@@ -262,12 +263,12 @@ many draws take time on one thread.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> n_swaps = 1000: 20 times the samples, and at least 1,000.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Weighted Nestedness (WNODF)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> nodf = 28.73, p = 0.61, z = -0.2259</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> nodf = 28.73, p = 0.64, z = -0.4287</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 99 (curveball null tables)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Null mean: 30.57, sd: 8.151</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Samples: 36.67 (null 33.12 +/- 10.03, z = 0.3534, p = 0.37)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Features: 25.56 (null 29.55 +/- 9.079, z = -0.4401, p = 0.71)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Null mean: 32.13, sd: 7.924</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Samples: 36.67 (null 35.98 +/- 10.88, z = 0.06268, p = 0.52)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Features: 25.56 (null 30.58 +/- 8.504, z = -0.5913, p = 0.71)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Null model: curveball (1000 steps per table); alternative: greater; sorted by fill</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>

@@ -253,11 +253,12 @@ da_lm(
 - formula:
 
   `da_lm()`: the model, a one-sided formula over the columns of `data`,
-  such as `~ status + age`, or the same as a string. Anything
-  [`stats::model.matrix()`](https://rdrr.io/r/stats/model.matrix.html)
-  accepts may be used. Every factor (and character or logical column) is
-  coded with treatment contrasts, its first level (in sorted order, or a
-  factor's own order) the reference. `NULL` (the default) is `~ groups`.
+  such as `~ status + age`, or the same as a string. It may hold
+  interactions and functions, such as `log(age)`: see
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md).
+  Every factor (and character or logical column) is coded with treatment
+  contrasts, its first level (in sorted order, or a factor's own order)
+  the reference. `NULL` (the default) is `~ groups`.
 
 - term:
 
@@ -475,19 +476,19 @@ with a `feature` column).
 **The tests.** For each feature, the transformed values of the treatment
 and reference samples are compared:
 
-- `da_wilcoxon()`: `wilcox.test(trt, ref)`, two-sided, with its defaults
-  as of R 4.6.0: when both sides have fewer than 50 values, the exact
-  p-value ([`stats::pwilcox()`](https://rdrr.io/r/stats/Wilcoxon.html)
-  without ties; with ties, the exact distribution of the rank sum given
-  the ties, as the Streitberg-Rohmel shift algorithm computes it, twice
-  the smaller tail); otherwise the normal approximation, with the
-  variance corrected for ties and a continuity correction. Before R
-  4.6.0, [`wilcox.test()`](https://rdrr.io/r/stats/wilcox.test.html)
-  used the normal approximation whenever there were ties, so its
-  p-values differ there. Ties are equal values (with `norm = 'clr'`, all
-  of a sample's zeros are one value, and zeros tie across samples only
-  with `'percent'` or `'none'`). A feature whose values are all equal
-  gets a p-value of 1.
+- `da_wilcoxon()`: `wilcox.test(trt, ref)`, two-sided, with the defaults
+  of R 4.6, whatever version of R is running: when both sides have fewer
+  than 50 values, the exact p-value (with ties, from the exact
+  distribution of the rank sum given the ties, as the Streitberg-Rohmel
+  shift algorithm computes it; twice the smaller tail); otherwise the
+  normal approximation, with the variance corrected for ties and a
+  continuity correction. Before R 4.6,
+  [`wilcox.test()`](https://rdrr.io/r/stats/wilcox.test.html) used the
+  normal approximation whenever there were ties, so its p-values differ
+  there. Ties are equal values (with `norm = 'clr'`, all of a sample's
+  zeros are one value, and zeros tie across samples only with
+  `'percent'` or `'none'`). A feature whose values are all equal gets a
+  p-value of 1.
 
 - `da_ttest()`:
   `t.test(trt, ref, var.equal = var_equal, conf.level = conf_level)`.
@@ -497,9 +498,12 @@ and reference samples are compared:
   [`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
   and
   [`alpha_ttest()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
-  with `subjects` (exact p-values under 50 pairs, also given ties and
-  zeros, as R 4.6.0 and later). A pair with a missing value (with
-  `'rclr'`) is left out of that feature's test.
+  with `subjects`, which say how the signed rank test treats ties and
+  zeros: a feature absent from both of a subject's samples has a
+  difference of 0 there, which is ranked. Differences that only rounding
+  separates tie, so that samples of one depth give the same result as
+  counts (`norm = 'none'`) and as shares (`'percent'`). A pair with a
+  missing value (with `'rclr'`) is left out of that feature's test.
 
 - With `strata`: the stratified rank-sum test of
   [`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
@@ -936,13 +940,13 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #> 16      f6 (Intercept) <NA>  0.138323619     TRUE
 #> 17      f6         day <NA>  0.013823856     TRUE
 #> 18      f6 (Intercept)  day -1.000000000     TRUE
-#> 19      f7 (Intercept) <NA>  0.106178802    FALSE
+#> 19      f7 (Intercept) <NA>  0.106178801    FALSE
 #> 20      f7         day <NA>  0.007747294    FALSE
-#> 21      f7 (Intercept)  day -0.814721545    FALSE
+#> 21      f7 (Intercept)  day -0.814721547    FALSE
 #> 22      f8 (Intercept) <NA>  0.077727719     TRUE
 #> 23      f8         day <NA>  0.009305668     TRUE
 #> 24      f8 (Intercept)  day -1.000000000     TRUE
-#> 25      f9 (Intercept) <NA>  0.103123226    FALSE
+#> 25      f9 (Intercept) <NA>  0.103123227    FALSE
 #> 26      f9         day <NA>  0.008238635    FALSE
 #> 27      f9 (Intercept)  day -0.676459711    FALSE
 #> 28     f10 (Intercept) <NA>  0.113556668     TRUE

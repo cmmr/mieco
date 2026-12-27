@@ -460,7 +460,7 @@ paper (sequential sums of squares, <code>by = 'terms'</code>):</p>
 <span><span class="va">perm</span><span class="op">$</span><span class="va">bray</span></span>
 <span><span class="co">#&gt; Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; F = 4.038, p = 0.001, z = 86.11</span></span>
+<span><span class="co">#&gt; F = 4.038, p = 0.001, z = 82.67</span></span>
 <span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model R2 = 0.7537. Terms added sequentially (first to last):</span></span>
@@ -539,7 +539,7 @@ In <code><a href="../reference/permdisp.html">permdisp()</a></code> that is <cod
 <span><span class="va">disp</span><span class="op">$</span><span class="va">bray</span></span>
 <span><span class="co">#&gt; Homogeneity of multivariate dispersions (PERMDISP) of Bray-Curtis Dissimilarity</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; F = 71, p = 0.001, z = 51.86</span></span>
+<span><span class="co">#&gt; F = 71, p = 0.001, z = 45.94</span></span>
 <span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Distances to group spatial medians:</span></span>
@@ -654,7 +654,7 @@ every longitude mirrors the map and leaves all distances unchanged.)</p>
 <span><span class="va">afr_m</span><span class="op">$</span><span class="va">res</span><span class="op">$</span><span class="va">unifrac</span></span>
 <span><span class="co">#&gt; Mantel test (Spearman) of Unweighted UniFrac and Haversine Distance</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; r = 0.154, p = 0.0441, z = 1.859</span></span>
+<span><span class="co">#&gt; r = 0.154, p = 0.0443, z = 1.838</span></span>
 <span><span class="co">#&gt; Permutations: 10000 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Correlation: Spearman's rank correlation rho</span></span>
@@ -687,12 +687,12 @@ every longitude mirrors the map and leaves all distances unchanged.)</p>
 <span><span class="co">#&gt; 5     Jaccard   Asian          NA -0.00395960 -0.003862266      -0.00395960</span></span>
 <span><span class="co">#&gt; 6     UniFrac   Asian          NA -0.10409182 -0.104059378      -0.10409182</span></span>
 <span><span class="co">#&gt;        mieco_r published_p haversine_p    mieco_p difference_r</span></span>
-<span><span class="co">#&gt; 1  0.144846393          NA     0.06419 0.05729427     -1.3e-12</span></span>
-<span><span class="co">#&gt; 2  0.173979256          NA     0.03550 0.03539646     -2.6e-11</span></span>
-<span><span class="co">#&gt; 3  0.154033679      0.0157     0.04660 0.04409559     -2.2e-11</span></span>
-<span><span class="co">#&gt; 4 -0.043952488          NA     0.59844 0.60853915      3.9e-11</span></span>
-<span><span class="co">#&gt; 5 -0.003862266          NA     0.46815 0.47575242      3.5e-11</span></span>
-<span><span class="co">#&gt; 6 -0.104059378      0.6500     0.79592 0.80371963     -3.8e-11</span></span></code></pre></div>
+<span><span class="co">#&gt; 1  0.144846393          NA     0.06419 0.05749425     -1.3e-12</span></span>
+<span><span class="co">#&gt; 2  0.173979256          NA     0.03550 0.03519648     -2.6e-11</span></span>
+<span><span class="co">#&gt; 3  0.154033679      0.0157     0.04660 0.04429557     -2.2e-11</span></span>
+<span><span class="co">#&gt; 4 -0.043952488          NA     0.59844 0.61603840      3.9e-11</span></span>
+<span><span class="co">#&gt; 5 -0.003862266          NA     0.46815 0.48525147      3.5e-11</span></span>
+<span><span class="co">#&gt; 6 -0.104059378      0.6500     0.79592 0.80931907     -3.8e-11</span></span></code></pre></div>
 <p>The <em>geodesic</em> and <em>haversine</em> columns are vegan’s
 <code><a href="../reference/mantel.html">mantel()</a></code> with geodist’s two formulas; mieco agrees with the
 geodesic one (<em>mieco_geodesic_r</em>) and with the haversine one to
@@ -741,7 +741,7 @@ holds only 12 such elephants at four zoos:</p>
 <span><span class="va">mix</span><span class="op">$</span><span class="va">bray</span></span>
 <span><span class="co">#&gt; Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; F = 2.382, p = 0.001, z = 6.421</span></span>
+<span><span class="co">#&gt; F = 2.382, p = 0.001, z = 7.045</span></span>
 <span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model R2 = 0.8065. Terms added sequentially (first to last):</span></span>
@@ -749,7 +749,7 @@ holds only 12 such elephants at four zoos:</p>
 <span><span class="co">#&gt;               Df SumOfSqs     R2     F Pr(&gt;F)    </span></span>
 <span><span class="co">#&gt; Species        1    0.545 0.1428 2.952  0.002 ** </span></span>
 <span><span class="co">#&gt; ZooNo          3    1.634 0.4278 2.948  0.001 ***</span></span>
-<span><span class="co">#&gt; Species:ZooNo  3    0.901 0.2360 1.627  0.024 *  </span></span>
+<span><span class="co">#&gt; Species:ZooNo  3    0.901 0.2360 1.627  0.020 *  </span></span>
 <span><span class="co">#&gt; Residual       4    0.739 0.1935                 </span></span>
 <span><span class="co">#&gt; Total         11    3.820 1.0000                 </span></span>
 <span><span class="co">#&gt; ---</span></span>
@@ -835,25 +835,25 @@ y| over the sum of the larger of x and y. mieco has it as
 <span><span class="va">t3</span><span class="op">$</span><span class="va">unifrac</span></span>
 <span><span class="co">#&gt; Permutational multivariate analysis of variance (PERMANOVA) of Unweighted UniFrac</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; F = 1.421, p = 0.333, z = 0.3983</span></span>
+<span><span class="co">#&gt; F = 1.421, p = 0.355, z = 0.3825</span></span>
 <span><span class="co">#&gt; Permutations: 999 (within strata)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model R2 = 0.3019. Terms added sequentially (first to last):</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;                     Df SumOfSqs     R2     F Pr(&gt;F)  </span></span>
-<span><span class="co">#&gt; P4.ng.ml             1    0.185 0.0201 1.325  0.624  </span></span>
-<span><span class="co">#&gt; PRL.ng.ml            1    0.252 0.0275 1.809  0.521  </span></span>
-<span><span class="co">#&gt; LH.ng.ml             1    0.183 0.0199 1.313  0.212  </span></span>
-<span><span class="co">#&gt; FSH.ng.ml            1    0.170 0.0185 1.222  0.551  </span></span>
-<span><span class="co">#&gt; Fecal.Cort.day.ng.g  1    0.171 0.0187 1.229  0.013 *</span></span>
-<span><span class="co">#&gt; tot.T4.ug.dl         1    0.176 0.0192 1.262  0.586  </span></span>
-<span><span class="co">#&gt; tot.t3.ng.dl         1    0.242 0.0263 1.736  0.955  </span></span>
-<span><span class="co">#&gt; free.t4.ng.dl        1    0.319 0.0347 2.287  0.425  </span></span>
-<span><span class="co">#&gt; TSH.ng.ml            1    0.189 0.0206 1.357  0.593  </span></span>
+<span><span class="co">#&gt; P4.ng.ml             1    0.185 0.0201 1.325  0.651  </span></span>
+<span><span class="co">#&gt; PRL.ng.ml            1    0.252 0.0275 1.809  0.524  </span></span>
+<span><span class="co">#&gt; LH.ng.ml             1    0.183 0.0199 1.313  0.231  </span></span>
+<span><span class="co">#&gt; FSH.ng.ml            1    0.170 0.0185 1.222  0.589  </span></span>
+<span><span class="co">#&gt; Fecal.Cort.day.ng.g  1    0.171 0.0187 1.229  0.012 *</span></span>
+<span><span class="co">#&gt; tot.T4.ug.dl         1    0.176 0.0192 1.262  0.619  </span></span>
+<span><span class="co">#&gt; tot.t3.ng.dl         1    0.242 0.0263 1.736  0.943  </span></span>
+<span><span class="co">#&gt; free.t4.ng.dl        1    0.319 0.0347 2.287  0.402  </span></span>
+<span><span class="co">#&gt; TSH.ng.ml            1    0.189 0.0206 1.357  0.603  </span></span>
 <span><span class="co">#&gt; BCS                  2    0.375 0.0408 1.345  0.190  </span></span>
-<span><span class="co">#&gt; GI_6wks              1    0.175 0.0190 1.253  0.489  </span></span>
-<span><span class="co">#&gt; LameStiff_6wks       1    0.164 0.0178 1.173  0.049 *</span></span>
-<span><span class="co">#&gt; Age.July.2012        1    0.172 0.0187 1.234  0.430  </span></span>
+<span><span class="co">#&gt; GI_6wks              1    0.175 0.0190 1.253  0.483  </span></span>
+<span><span class="co">#&gt; LameStiff_6wks       1    0.164 0.0178 1.173  0.054 .</span></span>
+<span><span class="co">#&gt; Age.July.2012        1    0.172 0.0187 1.234  0.438  </span></span>
 <span><span class="co">#&gt; Residual            46    6.414 0.6981               </span></span>
 <span><span class="co">#&gt; Total               60    9.188 1.0000               </span></span>
 <span><span class="co">#&gt; ---</span></span>
@@ -919,10 +919,10 @@ and Bray-Curtis. These are the paper’s own rows of Tables 3 and 4:</p>
 <span><span class="co">#&gt; 3   4 (Asian) Bray-Curtis        tot.t3.ng.dl        0.044    0.0442776</span></span>
 <span><span class="co">#&gt; 4   4 (Asian) Bray-Curtis       free.t4.ng.dl        0.033    0.0325892</span></span>
 <span><span class="co">#&gt;   published_F reference_F published_p   mieco_R2  mieco_F mieco_p</span></span>
-<span><span class="co">#&gt; 1       1.229     1.22915       0.013 0.01865459 1.229149   0.013</span></span>
-<span><span class="co">#&gt; 2       1.173     1.17341       0.055 0.01780864 1.173409   0.049</span></span>
-<span><span class="co">#&gt; 3       1.855     1.85474       0.004 0.04427763 1.854745   0.002</span></span>
-<span><span class="co">#&gt; 4       1.365     1.36513       0.006 0.03258922 1.365129   0.010</span></span></code></pre></div>
+<span><span class="co">#&gt; 1       1.229     1.22915       0.013 0.01865459 1.229149   0.012</span></span>
+<span><span class="co">#&gt; 2       1.173     1.17341       0.055 0.01780864 1.173409   0.054</span></span>
+<span><span class="co">#&gt; 3       1.855     1.85474       0.004 0.04427763 1.854745   0.003</span></span>
+<span><span class="co">#&gt; 4       1.365     1.36513       0.006 0.03258922 1.365129   0.009</span></span></code></pre></div>
 <p>And a summary of the R² and pseudo-F of all 81 terms, for each table
 and distance: the largest difference between mieco and the reference,
 and between mieco and the paper (which prints three decimals), and which
@@ -959,13 +959,13 @@ terms have p &lt; 0.05 in the paper and in mieco:</p>
 <span><span class="co">#&gt; 4           0.00048          0.00046 tot.t3.ng.dl, free.t4.ng.dl</span></span>
 <span><span class="co">#&gt; 5           0.00049          0.00049 tot.t3.ng.dl, free.t4.ng.dl</span></span>
 <span><span class="co">#&gt; 6           0.00049          0.00049                tot.t3.ng.dl</span></span>
-<span><span class="co">#&gt;                    p_below_0.05_mieco</span></span>
-<span><span class="co">#&gt; 1                                    </span></span>
-<span><span class="co">#&gt; 2                                    </span></span>
-<span><span class="co">#&gt; 3 Fecal.Cort.day.ng.g, LameStiff_6wks</span></span>
-<span><span class="co">#&gt; 4         tot.t3.ng.dl, free.t4.ng.dl</span></span>
-<span><span class="co">#&gt; 5         tot.t3.ng.dl, free.t4.ng.dl</span></span>
-<span><span class="co">#&gt; 6                        tot.t3.ng.dl</span></span></code></pre></div>
+<span><span class="co">#&gt;                     p_below_0.05_mieco</span></span>
+<span><span class="co">#&gt; 1                                     </span></span>
+<span><span class="co">#&gt; 2                                     </span></span>
+<span><span class="co">#&gt; 3                  Fecal.Cort.day.ng.g</span></span>
+<span><span class="co">#&gt; 4          tot.t3.ng.dl, free.t4.ng.dl</span></span>
+<span><span class="co">#&gt; 5 tot.t3.ng.dl, free.t4.ng.dl, GI_6wks</span></span>
+<span><span class="co">#&gt; 6                         tot.t3.ng.dl</span></span></code></pre></div>
 <p>Every R² and pseudo-F agrees with vegan to the precision it was
 printed with, and with the paper to its three decimals. These tables
 were rerun by the authors after they fixed the UniFrac tree problem, so
@@ -973,7 +973,7 @@ the UniFrac columns match too.</p>
 <p>The p-values are within-zoo permutation p-values, which mieco and
 vegan draw differently, so they agree only roughly: lameness and
 stiffness with UniFrac in African elephants has p = 0.055 in the paper
-and p = 0.049 here, either side of 0.05. With only a few elephants per
+and p = 0.054 here, either side of 0.05. With only a few elephants per
 zoo the within-zoo permutations are few and coarse; with this many
 terms, read such borderline values as “no clear evidence” either
 way.</p>
@@ -996,7 +996,7 @@ reference values are from vegan:</p>
 <span>  mieco_p      <span class="op">=</span> <span class="va">fit</span><span class="op">$</span><span class="va">p_value</span> <span class="op">)</span></span>
 <span><span class="co">#&gt;          reference_r2    mieco_r2 reference_p mieco_p</span></span>
 <span><span class="co">#&gt; total T3       0.2377 0.237665025       0.008   0.012</span></span>
-<span><span class="co">#&gt; free T4        0.0045 0.004499579       0.919   0.934</span></span>
+<span><span class="co">#&gt; free T4        0.0045 0.004499579       0.919   0.929</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ord_as</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, add <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
@@ -1436,32 +1436,32 @@ then the terms kept):</p>
 <span><span class="co">#&gt; 27    PD       Age.July.2012  1 2.516 2.515848585 2.515848585 0.122 0.12170167</span></span>
 <span><span class="co">#&gt; 28    PD        tot.t3.ng.dl  1 3.863 3.862755471 3.862755471 0.057 0.05712060</span></span>
 <span><span class="co">#&gt;       mieco_p mieco_dropped same_term difference_F</span></span>
-<span><span class="co">#&gt; 1  0.88988032          TRUE      TRUE      2.5e-12</span></span>
+<span><span class="co">#&gt; 1  0.88988032          TRUE      TRUE      2.6e-12</span></span>
 <span><span class="co">#&gt; 2  0.83048759          TRUE      TRUE     -1.1e-12</span></span>
 <span><span class="co">#&gt; 3  0.61455794          TRUE      TRUE      1.6e-12</span></span>
-<span><span class="co">#&gt; 4  0.68471663          TRUE      TRUE     -6.6e-14</span></span>
+<span><span class="co">#&gt; 4  0.68471663          TRUE      TRUE     -5.5e-14</span></span>
 <span><span class="co">#&gt; 5  0.59160389          TRUE      TRUE      2.0e-12</span></span>
 <span><span class="co">#&gt; 6  0.56842688          TRUE      TRUE     -4.1e-12</span></span>
 <span><span class="co">#&gt; 7  0.44218229          TRUE      TRUE      1.1e-12</span></span>
 <span><span class="co">#&gt; 8  0.34426733          TRUE      TRUE      1.4e-12</span></span>
-<span><span class="co">#&gt; 9  0.24159484          TRUE      TRUE      4.2e-12</span></span>
+<span><span class="co">#&gt; 9  0.24159484          TRUE      TRUE      4.3e-12</span></span>
 <span><span class="co">#&gt; 10 0.31572672          TRUE      TRUE      3.9e-12</span></span>
 <span><span class="co">#&gt; 11 0.26299458          TRUE      TRUE      2.1e-12</span></span>
 <span><span class="co">#&gt; 12 0.16944620          TRUE      TRUE     -3.4e-12</span></span>
 <span><span class="co">#&gt; 13 0.06549775          TRUE      TRUE     -2.1e-12</span></span>
 <span><span class="co">#&gt; 14 0.04414159         FALSE      TRUE      2.6e-12</span></span>
 <span><span class="co">#&gt; 15 0.93143396          TRUE      TRUE     -1.1e-13</span></span>
-<span><span class="co">#&gt; 16 0.83557771          TRUE      TRUE      4.8e-13</span></span>
+<span><span class="co">#&gt; 16 0.83557771          TRUE      TRUE      4.9e-13</span></span>
 <span><span class="co">#&gt; 17 0.77616248          TRUE      TRUE      3.0e-13</span></span>
-<span><span class="co">#&gt; 18 0.50333727          TRUE      TRUE      2.8e-13</span></span>
-<span><span class="co">#&gt; 19 0.66281767          TRUE      TRUE      2.3e-13</span></span>
+<span><span class="co">#&gt; 18 0.50333727          TRUE      TRUE      2.9e-13</span></span>
+<span><span class="co">#&gt; 19 0.66281767          TRUE      TRUE      2.4e-13</span></span>
 <span><span class="co">#&gt; 20 0.52289222          TRUE      TRUE     -5.4e-14</span></span>
-<span><span class="co">#&gt; 21 0.55415568          TRUE      TRUE     -1.4e-13</span></span>
+<span><span class="co">#&gt; 21 0.55415568          TRUE      TRUE     -1.3e-13</span></span>
 <span><span class="co">#&gt; 22 0.37295018          TRUE      TRUE      2.2e-13</span></span>
 <span><span class="co">#&gt; 23 0.43851055          TRUE      TRUE     -4.6e-13</span></span>
 <span><span class="co">#&gt; 24 0.74104172          TRUE      TRUE      6.5e-14</span></span>
-<span><span class="co">#&gt; 25 0.37468157          TRUE      TRUE      4.7e-13</span></span>
-<span><span class="co">#&gt; 26 0.08759889          TRUE      TRUE     -9.3e-15</span></span>
+<span><span class="co">#&gt; 25 0.37468157          TRUE      TRUE      4.5e-13</span></span>
+<span><span class="co">#&gt; 26 0.08759889          TRUE      TRUE      7.5e-15</span></span>
 <span><span class="co">#&gt; 27 0.12170167          TRUE      TRUE      7.2e-14</span></span>
 <span><span class="co">#&gt; 28 0.05712060          TRUE      TRUE     -3.2e-13</span></span></code></pre></div>
 <p>mieco drops the same terms in the same order, keeps total T3 for
@@ -1875,10 +1875,10 @@ mieco’s <code><a href="../reference/titan.html">titan()</a></code>, whose defa
 <span><span class="va">prl</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/titan.html">titan</a></span><span class="op">(</span><span class="va">prl_x</span>, <span class="st">'PRL.ng.ml'</span>, <span class="va">meta</span><span class="op">[</span><span class="va">af</span>, <span class="op">]</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">prl</span>, <span class="st">'community'</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        change_point       q05       q10       q50       q90       q95</span></span>
-<span><span class="co">#&gt; sumz-      7.544692  5.036366  6.220469  7.544692  9.972813 11.458731</span></span>
-<span><span class="co">#&gt; sumz+     18.668800 14.071560 17.412954 18.800133 33.165716 45.607692</span></span>
-<span><span class="co">#&gt; fsumz-     7.544692  6.927445  7.360427  7.625385  9.943889  9.972813</span></span>
-<span><span class="co">#&gt; fsumz+    20.852415 15.902500 18.138731 20.228815 22.663177 23.162429</span></span></code></pre></div>
+<span><span class="co">#&gt; sumz-      7.544692  5.203169  6.220705  7.544692  9.975699 16.237331</span></span>
+<span><span class="co">#&gt; sumz+     18.668800 13.924302 17.413355 18.699600 32.691182 41.153034</span></span>
+<span><span class="co">#&gt; fsumz-     8.427738  7.360041  7.360427  8.050600  9.972813  9.972813</span></span>
+<span><span class="co">#&gt; fsumz+    22.425652  9.772349 15.920154 19.215333 22.665898 23.162429</span></span></code></pre></div>
 <p>The reference is TITAN2 2.4.4 run the authors’ way (its output is in
 <a href="https://github.com/cmmr/mieco/blob/main/vignettes/articles/case_animal_elephants/reference_titan_output.txt" class="external-link"><code>reference_titan_output.txt</code></a>,
 from <a href="https://github.com/cmmr/mieco/blob/main/vignettes/articles/case_animal_elephants/reference_titan.r" class="external-link"><code>reference_titan.r</code></a>).
@@ -1910,10 +1910,10 @@ ASVs come out as pure and reliable indicators.</p>
 <span>  mieco_5_to_95   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf</a></span><span class="op">(</span><span class="st">'%.1f-%.1f'</span>, <span class="va">cm</span><span class="op">$</span><span class="va">q05</span>, <span class="va">cm</span><span class="op">$</span><span class="va">q95</span><span class="op">)</span> <span class="op">)</span></span>
 <span><span class="va">titan_tab</span></span>
 <span><span class="co">#&gt;        paper    TITAN2 TITAN2_5_to_95     mieco mieco_5_to_95</span></span>
-<span><span class="co">#&gt; sumz-     NA  7.544692       4.8-11.5  7.544692      5.0-11.5</span></span>
-<span><span class="co">#&gt; sumz+   17.7 17.723531      14.1-39.7 18.668800     14.1-45.6</span></span>
-<span><span class="co">#&gt; fsumz-    NA  9.943889       7.0-10.0  7.544692      6.9-10.0</span></span>
-<span><span class="co">#&gt; fsumz+    NA 22.425652       9.9-23.2 20.852415     15.9-23.2</span></span>
+<span><span class="co">#&gt; sumz-     NA  7.544692       4.8-11.5  7.544692      5.2-16.2</span></span>
+<span><span class="co">#&gt; sumz+   17.7 17.723531      14.1-39.7 18.668800     13.9-41.2</span></span>
+<span><span class="co">#&gt; fsumz-    NA  9.943889       7.0-10.0  8.427738      7.4-10.0</span></span>
+<span><span class="co">#&gt; fsumz+    NA 22.425652       9.9-23.2 22.425652      9.8-23.2</span></span>
 <span></span>
 <span><span class="va">ind</span> <span class="op">&lt;-</span> <span class="va">prl</span><span class="op">$</span><span class="va">feature</span><span class="op">[</span><span class="va">prl</span><span class="op">$</span><span class="va">indicator</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="cn">TRUE</span><span class="op">]</span></span>
 <span><span class="va">grp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="va">prl</span><span class="op">$</span><span class="va">group</span><span class="op">[</span><span class="va">prl</span><span class="op">$</span><span class="va">indicator</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="cn">TRUE</span><span class="op">]</span><span class="op">)</span></span>
@@ -1925,26 +1925,24 @@ ASVs come out as pure and reliable indicators.</p>
 <span>             <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">intersect</a></span><span class="op">(</span><span class="va">ref_plus</span>,  <span class="va">ind</span><span class="op">[</span><span class="va">grp</span> <span class="op">==</span> <span class="st">'z+'</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">)</span></span>
 <span><span class="va">indicators</span></span>
 <span><span class="co">#&gt;                 TITAN2 mieco both</span></span>
-<span><span class="co">#&gt; z- (decreasing)      5     5    4</span></span>
-<span><span class="co">#&gt; z+ (increasing)     21    23   19</span></span>
+<span><span class="co">#&gt; z- (decreasing)      5     7    5</span></span>
+<span><span class="co">#&gt; z+ (increasing)     21    23   20</span></span>
 <span></span>
 <span><span class="co"># The ASVs that are indicators in one run and not the other.</span></span>
 <span><span class="va">differ</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">union</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">ref_minus</span>, <span class="va">ref_plus</span><span class="op">)</span>, <span class="va">ind</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">intersect</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">ref_minus</span>, <span class="va">ref_plus</span><span class="op">)</span>, <span class="va">ind</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">prl</span><span class="op">[</span><span class="va">prl</span><span class="op">$</span><span class="va">feature</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">differ</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'feature'</span>, <span class="st">'group'</span>, <span class="st">'change_point'</span>, <span class="st">'purity'</span>, <span class="st">'reliability'</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;     feature group change_point purity reliability</span></span>
-<span><span class="co">#&gt; 20   ASV286    z-     8.427738  0.992       0.968</span></span>
-<span><span class="co">#&gt; 40   ASV334    z+    10.286488  0.972       0.936</span></span>
-<span><span class="co">#&gt; 69   ASV135    z+    19.114800  0.966       0.932</span></span>
-<span><span class="co">#&gt; 71    ASV92    z-     9.776852  0.988       0.944</span></span>
-<span><span class="co">#&gt; 73     ASV5    z+    20.852415  0.958       0.970</span></span>
-<span><span class="co">#&gt; 95   ASV297    z+    41.153034  0.982       0.964</span></span>
+<span><span class="co">#&gt; 20   ASV286    z-     8.427738  0.990       0.958</span></span>
+<span><span class="co">#&gt; 69   ASV135    z+    19.246133  0.968       0.946</span></span>
+<span><span class="co">#&gt; 95   ASV297    z+    41.153034  0.984       0.950</span></span>
 <span><span class="co">#&gt; 128  ASV437    z+    20.852415  0.986       0.966</span></span>
-<span><span class="co">#&gt; 151   ASV88    z+    23.764377  0.994       0.954</span></span></code></pre></div>
+<span><span class="co">#&gt; 151   ASV88    z+    23.764377  1.000       0.954</span></span>
+<span><span class="co">#&gt; 174  ASV179    z-     7.360427  0.972       0.950</span></span></code></pre></div>
 <p>The community change points agree: TITAN2 run the authors’ way puts
 the increasing ASVs’ change point at 17.7 ng/ml, the paper’s value, and
 mieco at the next split up, 18.7 ng/ml; the bootstrap medians are the
 same split (18.8), and so is the decreasing ASVs’ change point (7.5). Of
-TITAN2’s 26 pure and reliable ASVs, mieco finds 23; each ASV that only
+TITAN2’s 26 pure and reliable ASVs, mieco finds 25; each ASV that only
 one of the two runs calls an indicator has a purity or a reliability
 within 0.02 of the 0.95 cutoff, where the run-to-run variation decides
 (with 500 resamples, a reliability of 0.95 has a standard error of

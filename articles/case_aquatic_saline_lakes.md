@@ -219,8 +219,9 @@ oxygen, chlorophyll a, TOC and DOC) with 1000 permutations and
 
 env_vars <- meta[, 2:17]
 fit <- envfit(ord, env_vars, permutations = 1000, seed = 1)
+#> Left out 1 column with one value: SamplingDepth.
 #> Warning: 317 samples with a missing value (NA) in `data` columns 'Salinity',
-#> 'pH', 'Na', 'K', 'Ca', and 11 more were left out: '01Boddi18', '02S',
+#> 'pH', 'Na', 'K', 'Ca', and 10 more were left out: '01Boddi18', '02S',
 #> '02Soser18', '03KolonK18', '04KolonT18', and 312 more. 58 samples remain.
 ```
 
@@ -228,27 +229,26 @@ The warning matters: with `na.rm = TRUE`, both vegan and mieco drop a
 sample that lacks *any* of the 16 variables, and TOC and DOC are missing
 for most samples. The published vectors therefore rest on 58 of the 375
 samples. On those 58, the sampling depth is the same for every sample,
-so its r² is 0; vegan reports p = 1 for it, mieco reports no p-value
-(`NA`).
+which can’t be fitted: mieco leaves it out, and says so; vegan reports
+r² = 0 and p = 1.
 
-| variable      |     Fig. 2B | r2_vegan | p_vegan | r2_mieco | p_mieco |
-|:--------------|------------:|---------:|--------:|---------:|--------:|
-| Salinity      | significant |    0.381 |   0.001 |    0.384 |   0.001 |
-| pH            | significant |    0.509 |   0.001 |    0.514 |   0.001 |
-| Na            | significant |    0.454 |   0.001 |    0.454 |   0.001 |
-| K             | significant |    0.170 |   0.007 |    0.166 |   0.009 |
-| Ca            | significant |    0.167 |   0.005 |    0.164 |   0.006 |
-| Mg            | significant |    0.318 |   0.002 |    0.318 |   0.001 |
-| Cl            | significant |    0.178 |   0.002 |    0.182 |   0.006 |
-| SO4           | significant |    0.248 |   0.001 |    0.243 |   0.001 |
-| HCO3_CO3      | significant |    0.416 |   0.001 |    0.415 |   0.001 |
-| Depth         | significant |    0.248 |   0.002 |    0.247 |   0.001 |
-| SamplingDepth |             |    0.000 |   1.000 |    0.000 |      NA |
-| Temperature   | significant |    0.187 |   0.005 |    0.186 |   0.003 |
-| DO            |             |    0.035 |   0.358 |    0.036 |   0.364 |
-| Chl.a         |             |    0.009 |   0.813 |    0.009 |   0.815 |
-| TOC           |             |    0.286 |   0.001 |    0.268 |   0.001 |
-| DOC           | significant |    0.142 |   0.011 |    0.129 |   0.015 |
+| variable    |     Fig. 2B | r2_vegan | p_vegan | r2_mieco | p_mieco |
+|:------------|------------:|---------:|--------:|---------:|--------:|
+| Salinity    | significant |    0.381 |   0.001 |    0.384 |   0.001 |
+| pH          | significant |    0.509 |   0.001 |    0.514 |   0.001 |
+| Na          | significant |    0.454 |   0.001 |    0.454 |   0.001 |
+| K           | significant |    0.170 |   0.007 |    0.166 |   0.006 |
+| Ca          | significant |    0.167 |   0.005 |    0.164 |   0.008 |
+| Mg          | significant |    0.318 |   0.002 |    0.318 |   0.001 |
+| Cl          | significant |    0.178 |   0.002 |    0.182 |   0.004 |
+| SO4         | significant |    0.248 |   0.001 |    0.243 |   0.001 |
+| HCO3_CO3    | significant |    0.416 |   0.001 |    0.415 |   0.001 |
+| Depth       | significant |    0.248 |   0.002 |    0.247 |   0.001 |
+| Temperature | significant |    0.187 |   0.005 |    0.186 |   0.008 |
+| DO          |             |    0.035 |   0.358 |    0.036 |   0.376 |
+| Chl.a       |             |    0.009 |   0.813 |    0.009 |   0.829 |
+| TOC         |             |    0.286 |   0.001 |    0.268 |   0.001 |
+| DOC         | significant |    0.142 |   0.011 |    0.129 |   0.015 |
 
 The two NMDS solutions differ a little, so their r² values differ in the
 second or third decimal, and the p-values differ by the permutations
@@ -265,8 +265,9 @@ axes of a PCoA of the same distances, which is deterministic:
 
 pc <- pcoa(bc_w, n_axes = 2)
 fit_pc <- envfit(pc, env_vars, seed = 1)
+#> Left out 1 column with one value: SamplingDepth.
 #> Warning: 317 samples with a missing value (NA) in `data` columns 'Salinity',
-#> 'pH', 'Na', 'K', 'Ca', and 11 more were left out: '01Boddi18', '02S',
+#> 'pH', 'Na', 'K', 'Ca', and 10 more were left out: '01Boddi18', '02S',
 #> '02Soser18', '03KolonK18', '04KolonT18', and 312 more. 58 samples remain.
 
 # vegan 2.7.8: envfit(cmdscale(vegdist(wisconsin(sqrt(otu))), k = 2), na.rm = TRUE)
@@ -275,8 +276,8 @@ ref_fit_pc <- c(Salinity = 0.2349948189, pH = 0.2822583218, Na = 0.4293108953,
   SO4 = 0.3866926841, HCO3_CO3 = 0.4760013790, Depth = 0.2572696606,
   SamplingDepth = 0, Temperature = 0.3430848916, DO = 0.0218605234,
   Chl.a = 0.0540405563, TOC = 0.1391738213, DOC = 0.0329090209)
-max(abs(fit_pc$r2 - ref_fit_pc))
-#> [1] 4.80645e-11
+max(abs(fit_pc$r2 - ref_fit_pc[rownames(fit_pc)]))
+#> [1] 4.806444e-11
 ```
 
 The r² values agree with vegan to the 10 digits printed.
@@ -392,7 +393,7 @@ pm <- permanova(bc_sal, ~ type * Region * Salinity, data = meta_sal,
 pm
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
-#> F = 3.475, p = 0.001, z = 79.68
+#> F = 3.475, p = 0.001, z = 81.29
 #> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.293. Terms added sequentially (first to last):
@@ -425,9 +426,9 @@ pm
 ``` r
 
 max(abs(pm_tab$R2_mieco - pm_tab$R2_vegan))
-#> [1] 4.058986e-11
+#> [1] 4.059153e-11
 max(abs(pm_tab$F_mieco - pm_tab$F_vegan), na.rm = TRUE)
-#> [1] 4.940581e-11
+#> [1] 4.938538e-11
 ```
 
 Every R², sum of squares and F statistic agrees with vegan to about
@@ -456,7 +457,7 @@ mt     <- mantel(bc, geo_km, seed = 1)
 mt
 #> Mantel test (Pearson) of Bray-Curtis Dissimilarity and Haversine Distance
 #> 
-#> r = 0.3294, p = 0.001, z = 15.84
+#> r = 0.3294, p = 0.001, z = 15.34
 #> Permutations: 999 (free)
 #> 
 #> Correlation: Pearson's product-moment correlation
@@ -525,7 +526,7 @@ vif_all
 #> # Above 10: Na, K, Ca, Mg, Cl, SO4, HCO3_CO3.
 ```
 
-    #> [1] 3.726552e-11
+    #> [1] 3.726597e-11
 
 As the paper reports for these 115 samples, the environmental variables
 are not collinear (all VIF below 4), while the ion percentages are
@@ -867,24 +868,24 @@ sig <- !is.na(ind$p_value) & ind$p_value <= 0.05
 table(ind$combination[sig])
 #> 
 #>                  freshwater           freshwater+saline 
-#>                         168                           2 
+#>                         171                           1 
 #>             freshwater+soda      freshwater+soda-saline 
 #>                           4                           2 
 #> freshwater+soda+soda-saline                      saline 
-#>                           1                         113 
+#>                           1                         115 
 #>          saline+soda-saline     saline+soda+soda-saline 
 #>                           3                           3 
 #>                        soda                 soda-saline 
-#>                          32                          74 
+#>                          33                          73 
 #>            soda+soda-saline 
-#>                          73
+#>                          72
 ```
 
 | indicator_OTUs              | published | indicspecies_1.8.0 | mieco |
 |:----------------------------|----------:|-------------------:|------:|
-| p \<= 0.05, any combination |       470 |                481 |   475 |
-| of one type                 |       385 |                392 |   387 |
-| of two or more types        |        85 |                 89 |    88 |
+| p \<= 0.05, any combination |       470 |                481 |   478 |
+| of one type                 |       385 |                392 |   392 |
+| of two or more types        |        85 |                 89 |    86 |
 
 The counts depend on permutation p-values near 0.05, so they vary a
 little with the permutations drawn: a few OTUs cross the threshold one
@@ -909,8 +910,8 @@ ind[names(ref_ind_stat), c('combination', 'stat', 'p_value')]
 #> Otu00002 saline+soda+soda-saline 0.3721010   0.001
 #> Otu00003        soda+soda-saline 0.3601522   0.001
 #> Otu00001              freshwater 0.3207562   0.001
-#> Otu00004 saline+soda+soda-saline 0.1770920   0.035
-#> Otu00005        soda+soda-saline 0.2345524   0.009
+#> Otu00004 saline+soda+soda-saline 0.1770920   0.043
+#> Otu00005        soda+soda-saline 0.2345524   0.004
 max(abs(ind[names(ref_ind_stat), 'stat'] - ref_ind_stat))
 #> [1] 3.187403e-11
 sum(ind$stat) - ref_ind_sum
@@ -988,7 +989,7 @@ drift from the reference implementations.
 tol <- 1e-9
 
 # envfit r2 on PCoA axes 1-2 (vegan::envfit)
-stopifnot(all.equal(unname(fit_pc$r2), unname(ref_fit_pc), tolerance = tol))
+stopifnot(all.equal(unname(fit_pc$r2), unname(ref_fit_pc[rownames(fit_pc)]), tolerance = tol))
 
 # Salinity surface on PCoA axes 1-2 (vegan::ordisurf, printed to 10 decimals)
 stopifnot(all.equal(mieco_surf_pc, ref_surf_pc, tolerance = tol))

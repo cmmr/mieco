@@ -51,9 +51,11 @@ permanova(
   remove their effect before the other terms are tested, as in
   `vegan::dbrda()`. A left-hand side, if given, is ignored. Give
   `groups` or `formula`: there is no default model (as in
-  `vegan::adonis2()`). Default: `NULL`. As the second argument, one
-  variable is also accepted (a column name of `data`, or one value per
-  sample): the same as `groups`.
+  `vegan::adonis2()`). See
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  for what a formula may hold. Default: `NULL`. As the second argument,
+  one variable is also accepted (a column name of `data`, or one value
+  per sample): the same as `groups`.
 
 - data:
 
@@ -441,6 +443,9 @@ community data: a comment on distance-based redundancy analysis.
 [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md),
 [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -463,7 +468,7 @@ community data: a comment on distance-based redundancy analysis.
     res
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
-#> F = 3.442, p = 0.001, z = 8.275
+#> F = 3.442, p = 0.001, z = 7.895
 #> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.2032. Model tested as a whole:
@@ -483,7 +488,7 @@ community data: a comment on distance-based redundancy analysis.
     permanova(dm, meta$treatment)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
-#> F = 3.442, p = 0.001, z = 8.275
+#> F = 3.442, p = 0.001, z = 7.895
 #> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.2032. Model tested as a whole:
@@ -498,7 +503,7 @@ community data: a comment on distance-based redundancy analysis.
     # F, p-value and z-score as one row, and adonis2()'s table.
     as.data.frame(res)
 #>        test stat_name statistic p_value        z n_perm n_samples
-#> 1 permanova         F  3.442219   0.001 8.274905    999        30
+#> 1 permanova         F  3.442219   0.001 7.895231    999        30
     res$table
 #> Permutation test for PERMANOVA
 #> Model tested as a whole
@@ -517,14 +522,14 @@ community data: a comment on distance-based redundancy analysis.
     permanova(dm, ~ treatment + ph, meta, by = 'terms')
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
-#> F = 2.415, p = 0.001, z = 5.633
+#> F = 2.415, p = 0.001, z = 5.437
 #> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.2179. Terms added sequentially (first to last):
 #> 
 #>           Df SumOfSqs     R2     F Pr(>F)    
 #> treatment  2   0.1813 0.2032 3.377  0.001 ***
-#> ph         1   0.0131 0.0147 0.490  0.925    
+#> ph         1   0.0131 0.0147 0.490  0.927    
 #> Residual  26   0.6980 0.7821                 
 #> Total     29   0.8924 1.0000                 
 #> ---
@@ -534,14 +539,14 @@ community data: a comment on distance-based redundancy analysis.
     permanova(dm ~ treatment + ph, meta, by = 'terms')
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
-#> F = 2.415, p = 0.001, z = 5.633
+#> F = 2.415, p = 0.001, z = 5.437
 #> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.2179. Terms added sequentially (first to last):
 #> 
 #>           Df SumOfSqs     R2     F Pr(>F)    
 #> treatment  2   0.1813 0.2032 3.377  0.001 ***
-#> ph         1   0.0131 0.0147 0.490  0.925    
+#> ph         1   0.0131 0.0147 0.490  0.927    
 #> Residual  26   0.6980 0.7821                 
 #> Total     29   0.8924 1.0000                 
 #> ---
@@ -551,14 +556,14 @@ community data: a comment on distance-based redundancy analysis.
     permanova(dm, ~ ph + Condition(treatment), meta)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
-#> F = 0.4895, p = 0.944, z = -1.371
+#> F = 0.4895, p = 0.941, z = -1.408
 #> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.01473. Model tested as a whole:
 #> 
 #>             Df SumOfSqs     R2    F Pr(>F)
 #> Conditional  2   0.1813 0.2032            
-#> Model        1   0.0131 0.0147 0.49  0.944
+#> Model        1   0.0131 0.0147 0.49  0.941
 #> Residual    26   0.6980 0.7821            
 #> Total       29   0.8924 1.0000            
 
@@ -569,15 +574,15 @@ community data: a comment on distance-based redundancy analysis.
     permanova(dm, 'group', meta, plots = 'subject')
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
-#> F = 3.442, p = 0.002, z = 5.499
+#> F = 3.442, p = 0.001, z = 5.597
 #> Permutations: 999 (whole plots)
 #> 
 #> Model R2 = 0.2032. Model tested as a whole:
 #> 
-#>          Df SumOfSqs     R2     F Pr(>F)   
-#> Model     2   0.1813 0.2032 3.442  0.002 **
-#> Residual 27   0.7111 0.7968                
-#> Total    29   0.8924 1.0000                
+#>          Df SumOfSqs     R2     F Pr(>F)    
+#> Model     2   0.1813 0.2032 3.442  0.001 ***
+#> Residual 27   0.7111 0.7968                 
+#> Total    29   0.8924 1.0000                 
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 
@@ -586,14 +591,14 @@ community data: a comment on distance-based redundancy analysis.
     res <- permanova(dm, 'treatment', meta, pairwise = TRUE)
     res$pairwise
 #>                   F         R2         z  n n_perm p_value p_adjusted
-#> ctrl-high 5.9754504 0.24923204 11.391141 20    999   0.001      0.003
-#> ctrl-low  0.6324614 0.03394406 -1.071792 20    999   0.861      0.861
-#> high-low  4.6962047 0.20691586  8.714752 20    999   0.001      0.003
+#> ctrl-high 5.9754504 0.24923204 10.517225 20    999   0.001      0.003
+#> ctrl-low  0.6324614 0.03394406 -1.001657 20    999   0.851      0.851
+#> high-low  4.6962047 0.20691586  8.599311 20    999   0.001      0.003
 
     # False discovery rate instead.
     permanova(dm, 'treatment', meta, pairwise = TRUE, p_adjust = 'BH')$pairwise
 #>                   F         R2         z  n n_perm p_value p_adjusted
-#> ctrl-high 5.9754504 0.24923204 11.391141 20    999   0.001     0.0015
-#> ctrl-low  0.6324614 0.03394406 -1.071792 20    999   0.861     0.8610
-#> high-low  4.6962047 0.20691586  8.714752 20    999   0.001     0.0015
+#> ctrl-high 5.9754504 0.24923204 10.517225 20    999   0.001     0.0015
+#> ctrl-low  0.6324614 0.03394406 -1.001657 20    999   0.851     0.8510
+#> high-low  4.6962047 0.20691586  8.599311 20    999   0.001     0.0015
 ```

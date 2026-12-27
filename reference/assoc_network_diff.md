@@ -129,16 +129,16 @@ methods are offered. NetCoMi's resampling-based tests (`"permute"`,
 #> # Differential Associations of SparCC Correlation
 #>    feature1 feature2 association_x association_y       z  p_value p_adjusted
 #>    <chr>    <chr>            <dbl>         <dbl>   <dbl>    <dbl>      <dbl>
-#>  1 OTU1     OTU2           0.862         -0.0492  7.21   5.42e-13   2.44e-11
-#>  2 OTU1     OTU3          -0.076          0.212  -1.55       0.12      0.491
-#>  3 OTU1     OTU4          -0.006         -0.0542  0.258     0.797      0.974
-#>  4 OTU1     OTU5           0.021         -0.0325  0.285     0.775      0.974
-#>  5 OTU1     OTU6           0.0552         0.202  -0.799     0.424      0.974
-#>  6 OTU1     OTU7           0.0389        -0.282   1.75     0.0794      0.408
-#>  7 OTU1     OTU8          -0.0152         0.0537 -0.368     0.713      0.974
-#>  8 OTU1     OTU9          -0.0461        -0.0338 -0.0656    0.948      0.974
-#>  9 OTU1     OTU10          0.0141         0.0413 -0.145     0.885      0.974
-#> 10 OTU2     OTU3           0.00872        0.0493 -0.217     0.828      0.974
+#>  1 OTU1     OTU2          0.861          -0.0308  7.09   1.36e-12   6.14e-11
+#>  2 OTU1     OTU3         -0.0475          0.23   -1.5       0.133      0.598
+#>  3 OTU1     OTU4          0.00927        -0.0554  0.346      0.73      0.992
+#>  4 OTU1     OTU5         -0.000218       -0.0372  0.197     0.844      0.992
+#>  5 OTU1     OTU6          0.185           0.192  -0.0381     0.97      0.992
+#>  6 OTU1     OTU7          0.0369         -0.273   1.69     0.0904      0.467
+#>  7 OTU1     OTU8         -0.0619          0.0497 -0.596     0.551      0.992
+#>  8 OTU1     OTU9         -0.0382         -0.0257 -0.0669    0.947      0.992
+#>  9 OTU1     OTU10         0.00785         0.032  -0.129     0.897      0.992
+#> 10 OTU2     OTU3          0.0232          0.0577 -0.184     0.854      0.992
 #> # … 35 more rows
 #> # … 1 more column: reject <lgl>
 #> # Use print(x, n = ...) to see more rows
@@ -148,8 +148,8 @@ methods are offered. NetCoMi's resampling-based tests (`"permute"`,
 #> # Differential Associations of SparCC Correlation
 #>    feature1 feature2 association_x association_y     z  p_value p_adjusted
 #>    <chr>    <chr>            <dbl>         <dbl> <dbl>    <dbl>      <dbl>
-#> 1  OTU1     OTU2             0.862       -0.0492  7.21 5.42e-13   2.44e-11
-#> 43 OTU8     OTU9             0.312       -0.371   3.8  0.000146    0.00328
+#> 1  OTU1     OTU2             0.861       -0.0308  7.09 1.36e-12   6.14e-11
+#> 43 OTU8     OTU9             0.245       -0.338   3.21  0.00132     0.0297
 #> # … 1 more column: reject <lgl>
 #> # Attributes: method, alpha, p_adjust
 ```

@@ -83,7 +83,9 @@ dist_test(
   with interactions or transformed variables, such as
   `~ treatment * site`; or instead of `given`,
   [`mirkat()`](https://cmmr.github.io/mieco/reference/mirkat.md)'s
-  covariates. Give it by name. Default: `NULL`.
+  covariates. See
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  for what a formula may hold. Give it by name. Default: `NULL`.
 
 - split:
 
@@ -203,7 +205,7 @@ and so on, or use `dist_test()`, which always runs mieco's, to be sure.
     dist_test(dm, 'permanova', 'treatment', meta)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
-#> F = 3.442, p = 0.001, z = 8.275
+#> F = 3.442, p = 0.001, z = 7.895
 #> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.2032. Model tested as a whole:
@@ -221,28 +223,28 @@ and so on, or use `dist_test()`, which always runs mieco's, to be sure.
     do.call(rbind, lapply(tests, function (m)
       as.data.frame(dist_test(dm, m, 'treatment', meta, cpus = 1)) ))
 #>        test stat_name  statistic p_value         z n_perm n_samples
-#> 1    anosim         R  0.3216543   0.001  6.741598    999        30
-#> 2      mrpp     delta  0.2243903   0.001 -7.321666    999        30
-#> 3 permanova         F  3.4422193   0.001  8.274905    999        30
-#> 4  permdisp         F 15.6818804   0.001 13.423920    999        30
+#> 1    anosim         R  0.3216543   0.001  6.449388    999        30
+#> 2      mrpp     delta  0.2243903   0.001 -7.092492    999        30
+#> 3 permanova         F  3.4422193   0.001  7.895231    999        30
+#> 4  permdisp         F 15.6818804   0.001 12.809695    999        30
 
     # A numeric variable.
     dist_test(dm, 'adonis2', 'ph', meta)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
-#> F = 0.3849, p = 0.972, z = -1.488
+#> F = 0.3849, p = 0.971, z = -1.548
 #> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.01356. Model tested as a whole:
 #> 
 #>          Df SumOfSqs     R2     F Pr(>F)
-#> Model     1   0.0121 0.0136 0.385  0.972
+#> Model     1   0.0121 0.0136 0.385  0.971
 #> Residual 28   0.8803 0.9864             
 #> Total    29   0.8924 1.0000             
     dist_test(dm, 'mantel', 'ph', meta, method = 'spearman')
 #> Mantel test (Spearman) of Bray-Curtis Dissimilarity
 #> 
-#> r = -0.0818, p = 0.863, z = -1.089
+#> r = -0.0818, p = 0.863, z = -1.03
 #> Permutations: 999 (free)
 #> 
 #> Correlation: Spearman's rank correlation rho
@@ -253,7 +255,7 @@ and so on, or use `dist_test()`, which always runs mieco's, to be sure.
     dist_test(dm, 'permanova', 'treatment', meta, given = 'ph')
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
-#> F = 3.396, p = 0.001, z = 8.127
+#> F = 3.396, p = 0.001, z = 7.656
 #> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.2043. Model tested as a whole:

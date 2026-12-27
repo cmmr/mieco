@@ -360,7 +360,8 @@ value, the thresholds are all 0 (ANCOMBC stops with an error).</p></li>
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="feature_assoc.html">feature_assoc()</a></code>, <code><a href="assoc_network.html">assoc_network()</a></code>, <code><a href="assoc_pairs.html">assoc_pairs()</a></code>,
 <code><a href="sparcc.html">sparcc()</a></code>, <code><a href="ancombc.html">ancombc()</a></code> (the same authors' differential abundance
-test, with the same kind of bias correction).</p></div>
+test, with the same kind of bias correction).</p>
+<p><a href="mieco_seed.html">mieco_seed</a>, on seeds and random numbers.</p></div>
     </div>
 
     <div class="section level2">
@@ -415,11 +416,11 @@ test, with the same kind of bias correction).</p></div>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># SECOM (Pearson1): the pairs above the cross-validated threshold.</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">r</span>, <span class="st">'threshold'</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.6481467</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.6404307</span>
 <span class="r-in"><span>    <span class="fu"><a href="assoc_pairs.html">assoc_pairs</a></span><span class="op">(</span><span class="va">r</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> threshold = 0.6481467: the method's own cutoff.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> threshold = 0.6404307: the method's own cutoff.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 2 × 5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # SECOM (Pearson): pairs with |r| &gt; 0.6481467</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # SECOM (Pearson): pairs with |r| &gt; 0.6404307</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   from  to    association  p_value p_adjusted</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt; &lt;chr&gt;       &lt;dbl&gt;    &lt;dbl&gt;      &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 OTU3  OTU4       -0.764 2.41e-08   4.27e-05</span>
@@ -444,16 +445,19 @@ test, with the same kind of bias correction).</p></div>
 <span class="r-in"><span>    <span class="co"># SECOM (Distance), with fewer permutations than the default.</span></span></span>
 <span class="r-in"><span>    <span class="va">d</span> <span class="op">&lt;-</span> <span class="fu">secom_dcor</span><span class="op">(</span><span class="va">counts</span>, permutations <span class="op">=</span> <span class="fl">199</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="assoc_pairs.html">assoc_pairs</a></span><span class="op">(</span><span class="va">d</span>, threshold <span class="op">=</span> <span class="fl">0</span>, alpha <span class="op">=</span> <span class="fl">0.005</span>, p_adjust <span class="op">=</span> <span class="st">'none'</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 6 × 5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 9 × 5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # SECOM (distance correlation): pairs with |r| &gt;= 0 and none-adjusted p &lt;= 0.005</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   from  to    association p_value p_adjusted</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt; &lt;chr&gt;       &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 OTU3  OTU4        0.737   0.005      0.005</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 OTU1  OTU2        0.69    0.005      0.005</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 OTU25 OTU35       0.506   0.005      0.005</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 OTU9  OTU53       0.479   0.005      0.005</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 OTU26 OTU36       0.469   0.005      0.005</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 OTU52 OTU54       0.454   0.005      0.005</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 OTU27 OTU36       0.561   0.005      0.005</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 OTU2  OTU11       0.533   0.005      0.005</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 OTU11 OTU51       0.511   0.005      0.005</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 OTU25 OTU35       0.506   0.005      0.005</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7 OTU13 OTU58       0.502   0.005      0.005</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8 OTU21 OTU50       0.498   0.005      0.005</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9 OTU40 OTU50       0.473   0.005      0.005</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, threshold, alpha, p_adjust</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

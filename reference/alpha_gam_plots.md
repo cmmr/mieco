@@ -51,9 +51,8 @@ the `plot_*()` function, after `x`:
   [alpha_test_plots](https://cmmr.github.io/mieco/reference/alpha_test_plots.md).
   Default: `FALSE`.
 
-- `...`: passed on to
-  [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html)
-  (or [`graphics::boxplot()`](https://rdrr.io/r/graphics/boxplot.html)),
+- `...`: graphical parameters, as of
+  [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html),
   such as `main`, `sub`, `xlab`, `ylab`, `col` (the groups' colours) or
   `ylim`; they replace the defaults made from `x`. `caption` adds a note
   under the plot.

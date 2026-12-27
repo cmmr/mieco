@@ -160,21 +160,22 @@ which Kurtz et al. (2015) use to rank the edges.</p>
 <span class="r-in"><span>    <span class="va">r</span> <span class="op">&lt;-</span> <span class="fu"><a href="sparcc.html">sparcc</a></span><span class="op">(</span><span class="va">counts</span>, n_draws <span class="op">=</span> <span class="fl">20</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="fu">assoc_pairs</span><span class="op">(</span><span class="va">r</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> threshold = 0.3.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 11 × 3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> # A data.frame: 12 × 3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # SparCC Correlation: pairs with |r| &gt;= 0.3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    from  to    association</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    &lt;chr&gt; &lt;chr&gt;       &lt;dbl&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  1 OTU5  OTU6        0.885</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  2 OTU9  OTU10       0.883</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  3 OTU7  OTU8        0.871</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  4 OTU3  OTU4        0.837</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  5 OTU1  OTU2        0.725</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  6 OTU14 OTU18      -0.45</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  7 OTU2  OTU16       0.38</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  8 OTU11 OTU13       0.365</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  9 OTU4  OTU20       0.362</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10 OTU14 OTU16       0.355</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11 OTU3  OTU20       0.339</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1 OTU5  OTU6        0.89</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2 OTU9  OTU10       0.889</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3 OTU7  OTU8        0.87</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4 OTU3  OTU4        0.842</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  5 OTU1  OTU2        0.718</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  6 OTU14 OTU18      -0.461</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  7 OTU2  OTU16       0.371</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  8 OTU4  OTU20       0.37</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  9 OTU11 OTU13       0.357</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 OTU14 OTU16       0.348</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11 OTU3  OTU20       0.335</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 OTU17 OTU19       0.322</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, threshold</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Only the strongest</span></span></span>
@@ -183,11 +184,11 @@ which Kurtz et al. (2015) use to rank the edges.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # SparCC Correlation: pairs with |r| &gt;= 0.5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   from  to    association</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt; &lt;chr&gt;       &lt;dbl&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 OTU5  OTU6        0.885</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 OTU9  OTU10       0.883</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 OTU7  OTU8        0.871</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 OTU3  OTU4        0.837</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 OTU1  OTU2        0.725</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 OTU5  OTU6        0.89</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 OTU9  OTU10       0.889</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 OTU7  OTU8        0.87</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 OTU3  OTU4        0.842</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 OTU1  OTU2        0.718</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, threshold</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Significant pairs, from 999 null datasets</span></span></span>
@@ -199,10 +200,10 @@ which Kurtz et al. (2015) use to rank the edges.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   from  to    association p_value p_adjusted</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt; &lt;chr&gt;       &lt;dbl&gt;   &lt;dbl&gt;      &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 OTU5  OTU6        0.893   0.001      0.038</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 OTU9  OTU10       0.883   0.001      0.038</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 OTU7  OTU8        0.874   0.001      0.038</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 OTU3  OTU4        0.839   0.001      0.038</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 OTU1  OTU2        0.729   0.001      0.038</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 OTU9  OTU10       0.892   0.001      0.038</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 OTU7  OTU8        0.866   0.001      0.038</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 OTU3  OTU4        0.848   0.001      0.038</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 OTU1  OTU2        0.732   0.001      0.038</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, threshold, alpha, p_adjust</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Correlations from elsewhere</span></span></span>

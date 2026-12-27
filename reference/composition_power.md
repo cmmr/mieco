@@ -211,6 +211,9 @@ Review of Genetics*, 36, 721-750.
 [`alpha_power()`](https://cmmr.github.io/mieco/reference/alpha_power.md),
 [power_plots](https://cmmr.github.io/mieco/reference/power_plots.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -227,10 +230,10 @@ Review of Genetics*, 36, 721-750.
 #> # Power of Dirichlet-Multinomial Mean Composition Test (alpha = 0.05; pilot modified Cramer's phi = 0.0387)
 #>    size n_total power  lower  upper
 #>   <int>   <int> <dbl>  <dbl>  <dbl>
-#> 1     2       4 0.06  0.0347 0.102
-#> 2     4       8 0.05  0.0274 0.0896
-#> 3     6      12 0.095 0.0617 0.144
-#> 4     8      16 0.23  0.177  0.293
+#> 1     2       4 0.04  0.0204 0.0769
+#> 2     4       8 0.055 0.031  0.0958
+#> 3     6      12 0.11  0.0738 0.161
+#> 4     8      16 0.21  0.159  0.272
 #> # Attributes: method, alpha, n_draws, df, conf_level, pi, theta, statistic,
 #> #   phi
     plot(pwr)
@@ -244,8 +247,8 @@ Review of Genetics*, 36, 721-750.
 #> # Power of Dirichlet-Multinomial Mean Composition Test (alpha = 0.05)
 #>    size n_total power lower upper
 #>   <int>   <int> <dbl> <dbl> <dbl>
-#> 1     5      10  0.93 0.886 0.958
-#> 2    10      20  1    0.981 1
-#> 3    20      40  1    0.981 1
+#> 1     5      10 0.875 0.822 0.914
+#> 2    10      20 0.995 0.972 0.999
+#> 3    20      40 1     0.981 1
 #> # Attributes: method, alpha, n_draws, df, conf_level, pi, theta
 ```

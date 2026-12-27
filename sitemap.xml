@@ -1,6 +1,5 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>https://cmmr.github.io/mieco/404.html</loc></url>
-<url><loc>https://cmmr.github.io/mieco/CLAUDE.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/CODE_OF_CONDUCT.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/LICENSE-text.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/LICENSE.html</loc></url>
@@ -250,14 +249,17 @@
 <url><loc>https://cmmr.github.io/mieco/reference/mieco.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_alpha.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_check.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/mieco_cli.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_conditions.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_data.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/mieco_formula.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_kinds.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_missing.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_norm.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_plots.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_resolve.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_schema.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/mieco_seed.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_split.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/mieco_types.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/minkowski.html</loc></url>
@@ -341,6 +343,7 @@
 <url><loc>https://cmmr.github.io/mieco/reference/raup_crick.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/raup_crick_bray.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/rda.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/read_biom.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/read_moxi.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/read_tree.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/renyi.html</loc></url>
@@ -409,6 +412,7 @@
 <url><loc>https://cmmr.github.io/mieco/reference/wave_hedges.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/weighted_unifrac.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/wrappers.html</loc></url>
+<url><loc>https://cmmr.github.io/mieco/reference/write_result.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/zero_pattern.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/zero_pattern_plots.html</loc></url>
 <url><loc>https://cmmr.github.io/mieco/reference/zero_replacements.html</loc></url>

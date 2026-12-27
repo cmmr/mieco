@@ -176,6 +176,10 @@ Invisibly, a list of what was drawn:
   [`graphics::barplot()`](https://rdrr.io/r/graphics/barplot.html)
   returns them.
 
+- `table`: the same as a data frame, a row per drawn sample and segment:
+  `sample`, `group` (with `groups`), `feature` (the segment) and
+  `proportion`; with `split`, after the split column.
+
 - `level` and `split` (with `split`): each drawn sample's level, a
   factor, and what was split (`by`, `levels` and `samples`, as in
   [mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md)).

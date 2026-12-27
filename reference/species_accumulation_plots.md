@@ -54,9 +54,8 @@ the `plot_*()` function, after `x`:
   the Okabe-Ito palette (see
   [mieco_plots](https://cmmr.github.io/mieco/reference/mieco_plots.md)).
 
-- `...`: passed on to
-  [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html)
-  (or [`graphics::boxplot()`](https://rdrr.io/r/graphics/boxplot.html)),
+- `...`: graphical parameters, as of
+  [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html),
   such as `main`, `sub`, `caption`, `xlab`, `ylab`, `xlim` or `ylim`.
   They replace the defaults made from `x`.
 

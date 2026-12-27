@@ -66,7 +66,10 @@ changed like those of any list:
 - `matrices` : A named list. A matrix has `values`, with row and column
   names; `row_axis` and `col_axis`, the names of its axes; `row_fields`
   and `col_fields`, metadata that belong to this matrix only, such as
-  its sequencing run; and its `attributes`, such as `value_type`.
+  its sequencing run; and its `attributes`, such as `value_type`. Whole
+  numbers that the file keeps as integers are integers in R, too. They
+  are doubles in a sparse matrix, and where one is beyond 2^31 - 1;
+  `type` is then `"integer"`.
 
 - `trees` : A named list. A tree is kept as the file has it, with the
   number of each node's `parent`; it is not a `phylo` object.
@@ -79,6 +82,12 @@ changed like those of any list:
 The documentation of the moxi package describes every part. The object
 also has the class `"mieco"`, after `"moxi"`, so that it prints as a
 summary of what it holds whether or not that package is loaded.
+
+## Versions of the format
+
+This function reads version 0.2 of the format, which is still a draft.
+Files of version 0.1 are refused: write them again from their sources,
+with the current moxi package or program.
 
 ## What mieco takes from the object
 
@@ -127,9 +136,12 @@ for how they are handled.
 
 ## Writing files
 
-mieco only reads moxi files. The moxi R package also writes them, makes
-such objects from matrices and data frames, and turns their trees into
-`phylo` objects; mieco doesn't need it.
+mieco only reads studies from moxi files; its own results it writes and
+reads too
+([`write_result()`](https://cmmr.github.io/mieco/reference/write_result.md)).
+The moxi R package also writes studies, makes such objects from matrices
+and data frames, and turns their trees into `phylo` objects; mieco
+doesn't need it.
 
 ## See also
 
@@ -144,7 +156,7 @@ for a tree in a file of its own;
     file <- system.file('extdata', 'example.moxi', package = 'mieco')
     x    <- read_moxi(file)
     x
-#> <moxi>, format version 0.1
+#> <moxi>, format version 0.2
 #> description: The example dataset of the mieco R package. The sample metadata ...
 #> file_writer: mieco data-raw/example_moxi.r
 #> file_written: 2026-12-22 00:00:00 UTC
@@ -153,7 +165,7 @@ for a tree in a file of its own;
 #>   sample  sample   4 entries, 3 fields
 #>   16s     feature  6 entries, 5 fields
 #> matrices:
-#>   16s  4 x 6  (sample x 16s), uint16
+#>   16s  4 x 6  (sample x 16s), integer
 #> trees:
 #>   phylogeny  on 16s, 5 internal nodes
 #> hierarchies:
@@ -190,13 +202,13 @@ for a tree in a file of its own;
     permanova(bray(x), ~ age, data = x)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
-#> F = 0.954, p = 0.632, z = -0.2409
+#> F = 0.954, p = 0.65, z = -0.2904
 #> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.323. Model tested as a whole:
 #> 
 #>          Df SumOfSqs    R2     F Pr(>F)
-#> Model     1   0.4168 0.323 0.954  0.632
+#> Model     1   0.4168 0.323 0.954   0.65
 #> Residual  2   0.8738 0.677             
 #> Total     3   1.2907 1.000             
 

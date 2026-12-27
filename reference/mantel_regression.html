@@ -127,16 +127,17 @@ left out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p>A one-sided formula naming variables in <code>data</code>, each one
-term of the model, such as <code>~ ph + temp + cbind(lat, lon)</code>. A
-numeric variable's distances are its absolute differences between
-samples, \(|x_i - x_j|\), as for <code><a href="mantel.html">mantel()</a></code>'s <code>y</code>; a numeric
-matrix's (such as <code>cbind(lat, lon)</code>) are its Euclidean distances;
-and a factor's, character's, or logical's are 0 for two samples with
-the same value and 1 for two with different values. Terms may be
-expressions of the variables, such as <code>log(depth)</code>, but not
+<dd><p>A one-sided formula naming variables in <code>data</code>, each one term of
+the model, such as <code>~ ph + temp + cbind(lat, lon)</code>. A numeric
+variable's distances are its absolute differences between samples,
+\(|x_i - x_j|\), as for <code><a href="mantel.html">mantel()</a></code>'s <code>y</code>; a numeric matrix's
+(such as <code>cbind(lat, lon)</code>) are its Euclidean distances; and a
+factor's, character's, or logical's are 0 for two samples with the
+same value and 1 for two with different values. Terms may be
+functions of the variables, such as <code>log(depth)</code>, but not
 interactions. <code>formula</code>'s terms come first in the results, then
-those of <code>...</code>. Default: <code>NULL</code>.</p></dd>
+those of <code>...</code>. See <a href="mieco_formula.html">mieco_formula</a> for what a formula may hold.
+Default: <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
@@ -299,7 +300,8 @@ response.</p></li>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="mantel.html">mantel()</a></code>, <code><a href="mantel_partial.html">mantel_partial()</a></code>, <code><a href="mantel_correlogram.html">mantel_correlogram()</a></code>,
-<code><a href="varpart.html">varpart()</a></code>, <code><a href="dbrda.html">dbrda()</a></code></p></div>
+<code><a href="varpart.html">varpart()</a></code>, <code><a href="dbrda.html">dbrda()</a></code></p>
+<p><a href="mieco_seed.html">mieco_seed</a>, on seeds and random numbers.</p></div>
     </div>
 
     <div class="section level2">
@@ -332,11 +334,11 @@ response.</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Samples: 30 (435 pairs)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             term  estimate std_estimate      t p_value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      (Intercept)    0.1768               28.01   0.887</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      (Intercept)    0.1768               28.01   0.888</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>               ph   0.05983       0.5943  15.43   0.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             temp  0.001917      0.09728  2.528   0.031</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             soil 0.0009952      0.01031 0.2676   0.722</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  cbind(lat, lon)  0.001958      0.04674  1.214   0.399</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             temp  0.001917      0.09728  2.528   0.037</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             soil 0.0009952      0.01031 0.2676   0.758</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  cbind(lat, lon)  0.001958      0.04674  1.214   0.404</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="mantel_regression-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
@@ -353,7 +355,7 @@ response.</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         term estimate std_estimate      t p_value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  (Intercept)    88.78               6.607   1.000</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           ph   0.5541       0.5535  13.82   0.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          geo  0.03862      0.03862 0.9641   0.492</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          geo  0.03862      0.03862 0.9641   0.490</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Keep only the terms that matter, by backward elimination.</span></span></span>
 <span class="r-in"><span>    <span class="fu">mantel_regression</span><span class="op">(</span></span></span>
@@ -366,14 +368,14 @@ response.</p></li>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Samples: 30 (435 pairs)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         term estimate std_estimate     t p_value</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  (Intercept)   0.1824              43.47   0.736</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  (Intercept)   0.1824              43.47   0.707</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           ph  0.05965       0.5925 15.41   0.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         temp 0.001908      0.09682 2.517   0.032</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         temp 0.001908      0.09682 2.517   0.036</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Backward elimination (alpha = 0.05): 2 terms removed</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  step            term      t p_value r_squared_before r_squared_after</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     1            soil 0.2676   0.722           0.3633          0.3632</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     2 cbind(lat, lon)  1.208   0.406           0.3632           0.361</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     1            soil 0.2676   0.758           0.3633          0.3632</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     2 cbind(lat, lon)  1.208   0.405           0.3632           0.361</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

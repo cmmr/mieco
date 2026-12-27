@@ -418,6 +418,9 @@ Applications*, 22(2), 602-616.
 [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md),
 [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -430,22 +433,22 @@ Applications*, 22(2), 602-616.
     ord
 #> # A matrix: 150 samples × 2 axes
 #> # Uniform Manifold Approximation and Projection of Bray-Curtis Dissimilarity
-#>    UMAP1   UMAP2
-#>  1  5.64  0.146
-#>  2  7.52 -0.245
-#>  3  7.06 -0.937
-#>  4  7.23 -0.679
-#>  5  5.71 -0.0593
-#>  6  5.73  1.26
-#>  7  6.82 -0.711
-#>  8  6.28  0.0276
-#>  9  7.6  -0.906
-#> 10  7.43 -0.12
+#>    UMAP1 UMAP2
+#>  1  5.46 -2.57
+#>  2  7.61 -2.04
+#>  3  7.03 -2.65
+#>  4  7.31 -2.35
+#>  5  5.73 -2.73
+#>  6  4.57 -2.09
+#>  7  6.92 -2.7
+#>  8  5.97 -2.24
+#>  9  7.62 -2.55
+#> 10  7.41 -1.92
 #> # … 140 more samples
 #> # Use print(x, n = ...) to see more samples
 #> # Attributes: method, eig, prop, a, b, init, n_epochs, n_neighbors
     str(ord)
-#>  'mieco' num [1:150, 1:2] 5.64 7.52 7.06 7.23 5.71 ...
+#>  'mieco' num [1:150, 1:2] 5.46 7.61 7.03 7.31 5.73 ...
 #>  - attr(*, "dimnames")=List of 2
 #>   ..$ : NULL
 #>   ..$ : chr [1:2] "UMAP1" "UMAP2"

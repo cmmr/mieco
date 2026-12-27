@@ -272,6 +272,8 @@ estimates. *Computational and Structural Biotechnology Journal*, 20,
 
 ## See also
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers;
 [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md),
 [`alpha_power()`](https://cmmr.github.io/mieco/reference/alpha_power.md),
 [`composition_power()`](https://cmmr.github.io/mieco/reference/composition_power.md),
@@ -296,15 +298,15 @@ estimates. *Computational and Structural Biotechnology Journal*, 20,
 #> # PERMANOVA Power of Bray-Curtis Dissimilarity (alpha = 0.05; pilot omega^2 = 0.0702)
 #>    size n_total power  lower  upper statistic r_squared omega_squared
 #>   <int>   <int> <dbl>  <dbl>  <dbl>     <dbl>     <dbl>         <dbl>
-#> 1     3       6  0    0      0.0713      1.26     0.237        0.0388
-#> 2     4       8  0.1  0.0435 0.214       1.52     0.201        0.0599
-#> 3     5      10  0.4  0.276  0.538       1.8      0.182        0.0721
-#> 4     6      12  0.72 0.583  0.825       1.95     0.162        0.0724
-#> 5     7      14  0.66 0.522  0.776       1.99     0.141        0.0651
-#> 6     8      16  0.86 0.738  0.93        2.16     0.133        0.067
-#> 7     9      18  0.98 0.895  0.996       2.34     0.127        0.0688
-#> 8    10      20  1    0.929  1           2.43     0.119        0.0666
-#> 9    11      22  1    0.929  1           2.56     0.114        0.0663
+#> 1     3       6  0    0      0.0713      1.6      0.276        0.0824
+#> 2     4       8  0.18 0.0977 0.308       1.56     0.204        0.0631
+#> 3     5      10  0.24 0.143  0.374       1.65     0.17         0.0598
+#> 4     6      12  0.62 0.482  0.741       1.94     0.162        0.0717
+#> 5     7      14  0.82 0.692  0.902       2.13     0.15         0.0738
+#> 6     8      16  0.94 0.838  0.979       2.21     0.136        0.0698
+#> 7     9      18  0.94 0.838  0.979       2.3      0.125        0.0669
+#> 8    10      20  1    0.929  1           2.44     0.119        0.067
+#> 9    11      22  1    0.929  1           2.68     0.118        0.0709
 #> # Attributes: method, alpha, n_draws, permutations, replace, conf_level,
 #> #   statistic, r_squared, omega_squared
     plot(pwr)
@@ -317,10 +319,10 @@ estimates. *Computational and Structural Biotechnology Journal*, 20,
 #> # PERMANOVA Power of Bray-Curtis Dissimilarity (alpha = 0.05; pilot omega^2 = 0.0702)
 #>   n_control n_treated n_total power lower upper statistic r_squared
 #>       <int>     <int>   <int> <dbl> <dbl> <dbl>     <dbl>     <dbl>
-#> 1         3         6       9  0.28 0.175 0.417      1.61     0.185
-#> 2         4         8      12  0.5  0.366 0.634      1.88     0.157
-#> 3         5        10      15  0.82 0.692 0.902      2.27     0.148
-#> 4         6        12      18  1    0.929 1          2.41     0.131
+#> 1         3         6       9  0.36 0.241 0.499      1.9      0.209
+#> 2         4         8      12  0.66 0.522 0.776      2        0.165
+#> 3         5        10      15  0.78 0.648 0.872      2.2      0.144
+#> 4         6        12      18  1    0.929 1          2.49     0.134
 #> # … 1 more column: omega_squared <dbl>
 #> # Attributes: method, alpha, n_draws, permutations, replace, conf_level,
 #> #   statistic, r_squared, omega_squared

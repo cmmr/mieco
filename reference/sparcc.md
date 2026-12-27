@@ -323,6 +323,9 @@ matrix;
 [`cross_assoc()`](https://cmmr.github.io/mieco/reference/cross_assoc.md)
 for correlations between the features of two tables.
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -338,26 +341,26 @@ for correlations between the features of two tables.
     r
 #> # A dist: 20 features (lower triangle)
 #> # SparCC Correlation
-#>           OTU1    OTU2     OTU3     OTU4     OTU5     OTU6      OTU7     OTU8
-#> OTU2   0.881
-#> OTU3  -0.0154  -0.0979
-#> OTU4  -0.0716  -0.0905  0.0221
-#> OTU5   0.128    0.086  -0.225   -0.317
-#> OTU6   0.132    0.0455 -0.101   -0.079    0.0509
-#> OTU7   0.0813   0.128   0.146   -0.0782  -0.132    0.0211
-#> OTU8  -0.117   -0.0819  0.114    0.0399  -0.111   -0.0286   0.14
-#> OTU9  -0.0337   0.0137 -0.119   -0.031    0.111    0.0896  -0.044     0.251
-#> OTU10  0.00363 -0.0297  0.027    0.0496   0.00663 -0.00212 -0.0905   -0.114
-#> OTU11  0.0427   0.0515  0.0776  -0.114    0.0735  -0.106   -0.0993   -0.0518
-#> OTU12 -0.126   -0.0381  0.0173  -0.0823   0.117   -0.0926  -0.0744    0.0924
-#> OTU13 -0.109   -0.045   0.0555  -0.0617  -0.319   -0.103   -0.0733    0.152
-#> OTU14 -0.0595  -0.0447  0.124    0.0579  -0.116   -0.267    0.138     0.0975
-#> OTU15  0.0737   0.0259 -0.0113  -0.0556  -0.0472   0.195    0.000363  0.0437
-#> OTU16  0.189    0.245  -0.00782  0.188   -0.134    0.0415   0.114     0.252
-#> OTU17  0.266    0.252  -0.0634   0.0958   0.0484  -0.0088   0.33     -0.107
-#> OTU18  0.166    0.123  -0.276   -0.00189  0.0933   0.115   -0.103    -0.175
-#> OTU19  0.327    0.249  -0.0904   0.159   -0.00187  0.0405  -0.104    -0.151
-#> OTU20 -0.134   -0.116   0.255    0.0557  -0.0885  -0.0103   0.0485   -0.00439
+#>            OTU1    OTU2     OTU3    OTU4      OTU5     OTU6    OTU7    OTU8
+#> OTU2   0.87
+#> OTU3  -0.039    -0.0987
+#> OTU4  -0.0658   -0.0947  0.00576
+#> OTU5   0.139     0.105  -0.249   -0.33
+#> OTU6   0.139     0.0485 -0.114   -0.0838  0.039
+#> OTU7   0.0943    0.145   0.132   -0.0843 -0.117     0.0213
+#> OTU8  -0.116    -0.0878  0.106    0.0548 -0.122    -0.0264   0.133
+#> OTU9  -0.0325    0.0157 -0.137   -0.0304  0.105     0.0858  -0.0505  0.234
+#> OTU10  0.000324 -0.0281  0.0378   0.0558  0.00569  -0.00469 -0.094  -0.119
+#> OTU11  0.0554    0.0736  0.0787  -0.109   0.0525   -0.0973  -0.108  -0.0571
+#> OTU12 -0.134    -0.0391  0.0105  -0.0694  0.14     -0.0916  -0.074   0.102
+#> OTU13 -0.0884   -0.0338  0.072   -0.05   -0.329    -0.109   -0.057   0.157
+#> OTU14 -0.0759   -0.0717  0.129    0.0463 -0.117    -0.278    0.13    0.112
+#> OTU15  0.0802    0.0267 -0.0214  -0.0673 -0.0371    0.168   -0.0136  0.0264
+#> OTU16  0.179     0.256  -0.0144   0.185  -0.11      0.0169   0.0949  0.272
+#> OTU17  0.294     0.248  -0.0603   0.0969  0.0552   -0.00508  0.33   -0.117
+#> OTU18  0.158     0.106  -0.311   -0.0328  0.0683    0.11    -0.107  -0.168
+#> OTU19  0.361     0.272  -0.103    0.147   0.000442  0.0567  -0.0908 -0.136
+#> OTU20 -0.129    -0.115   0.243    0.0765 -0.106    -0.0064   0.0542 -0.0171
 #> # … 11 more columns: OTU9, OTU10, OTU11, OTU12, OTU13, OTU14, OTU15, OTU16,
 #> #   OTU17, OTU18, OTU19
 #> # Attributes: method, n_samples, variances
@@ -365,11 +368,11 @@ for correlations between the features of two tables.
     # Each taxon's estimated log-abundance variance
     attr(r, 'variances')
 #>      OTU1      OTU2      OTU3      OTU4      OTU5      OTU6      OTU7      OTU8 
-#> 0.7792122 0.8087898 1.0334507 1.2641927 0.8572549 0.9803022 0.9279604 1.2529551 
+#> 0.8033896 0.8131699 1.0380499 1.2967170 0.8597618 0.9500046 0.9366930 1.2797554 
 #>      OTU9     OTU10     OTU11     OTU12     OTU13     OTU14     OTU15     OTU16 
-#> 1.5061214 0.9513477 1.1760719 1.2033259 1.4160847 1.4792558 1.0648909 1.0381287 
+#> 1.5065924 0.9962874 1.1898923 1.1963613 1.4367091 1.4914128 1.0732518 1.0191400 
 #>     OTU17     OTU18     OTU19     OTU20 
-#> 1.5975580 0.8801285 1.0327013 1.3007508 
+#> 1.5997491 0.8646011 1.0198630 1.2971403 
 
     # Pairs above a cutoff
     assoc_pairs(r, threshold = 0.5)
@@ -377,7 +380,7 @@ for correlations between the features of two tables.
 #> # SparCC Correlation: pairs with |r| >= 0.5
 #>   from  to    association
 #>   <chr> <chr>       <dbl>
-#> 1 OTU1  OTU2        0.881
+#> 1 OTU1  OTU2         0.87
 #> # Attributes: method, threshold
 
     # With p-values from 99 null datasets (see assoc_pairs() for how
@@ -385,19 +388,23 @@ for correlations between the features of two tables.
     r <- sparcc(counts, n_draws = 10, permutations = 99)
     assoc_pairs(r)
 #> threshold = 0.3.
-#> # A data.frame: 9 × 5
+#> # A data.frame: 13 × 5
 #> # SparCC Correlation: pairs with |r| >= 0.3
-#>   from  to    association p_value p_adjusted
-#>   <chr> <chr>       <dbl>   <dbl>      <dbl>
-#> 1 OTU1  OTU2        0.881    0.01      0.38
-#> 2 OTU14 OTU18      -0.505    0.01      0.38
-#> 3 OTU11 OTU13       0.381    0.01      0.38
-#> 4 OTU14 OTU16       0.381    0.01      0.38
-#> 5 OTU17 OTU19       0.377    0.01      0.38
-#> 6 OTU4  OTU5       -0.331    0.03      0.633
-#> 7 OTU1  OTU19       0.323    0.05      0.679
-#> 8 OTU7  OTU17       0.318    0.03      0.633
-#> 9 OTU18 OTU20      -0.309    0.06      0.739
+#>    from  to    association p_value p_adjusted
+#>    <chr> <chr>       <dbl>   <dbl>      <dbl>
+#>  1 OTU1  OTU2        0.875    0.01      0.38
+#>  2 OTU14 OTU18      -0.506    0.01      0.38
+#>  3 OTU17 OTU19       0.427    0.01      0.38
+#>  4 OTU14 OTU16       0.383    0.02      0.38
+#>  5 OTU11 OTU13       0.36     0.01      0.38
+#>  6 OTU18 OTU20      -0.358    0.02      0.38
+#>  7 OTU1  OTU19       0.356    0.01      0.38
+#>  8 OTU7  OTU17       0.335    0.03      0.438
+#>  9 OTU4  OTU5       -0.333    0.02      0.38
+#> 10 OTU5  OTU13      -0.327    0.02      0.38
+#> 11 OTU3  OTU18      -0.311    0.05      0.559
+#> 12 OTU6  OTU14      -0.307    0.03      0.438
+#> 13 OTU1  OTU17       0.303    0.06      0.633
 #> # Attributes: method, threshold, p_adjust
 
     plot(r)

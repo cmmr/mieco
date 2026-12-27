@@ -448,14 +448,10 @@ Other Community assembly:
 #> 1   all   1      2 0.4073309 dispersal_limitation                     0
 #> 2   all   2      2 0.4060432 dispersal_limitation                     0
 #> 3   all   3      2 0.1866260 dispersal_limitation                     0
-#>   heterogeneous_selection homogenizing_dispersal dispersal_limitation
-#> 1                       0            0.000000000            0.8492400
-#> 2                       0            0.000000000            0.5696291
-#> 3                       0            0.003818594            0.9949514
-#>         drift
-#> 1 0.150759980
-#> 2 0.430370892
-#> 3 0.001230038
+#>   heterogeneous_selection homogenizing_dispersal dispersal_limitation     drift
+#> 1                       0            0.000000000            0.8492400 0.1507600
+#> 2                       0            0.000000000            0.5696291 0.4303709
+#> 3                       0            0.005048632            0.9949514 0.0000000
     plot(res)
 #> Plotting with plot_bar(). Also available for this object: plot_heatmap().
 

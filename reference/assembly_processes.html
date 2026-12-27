@@ -225,6 +225,11 @@ fewer draws, for exploration) saves time: every pair needs
 <code>nti_threshold = 1.96</code> to match. Its result has one row per pair with
 both observed dissimilarities; mieco's <code><a href="beta_nti.html">beta_nti()</a></code> and
 <code><a href="raup_crick_bray.html">raup_crick_bray()</a></code> results hold them as attributes.</p>
+<p><strong>Random draws.</strong> The two null models draw apart from each other:
+\(\beta\)NTI's from <code>seed</code>, as <code>beta_nti(seed = seed)</code> does, and
+RC\(_{\textrm{bray}}\)'s from a second seed made from it, so its values
+are not those of <code>raup_crick_bray(seed = seed)</code> (within the error of
+<code>n_draws</code> draws, they are the same).</p>
     </div>
     <div class="section level2">
     <h2 id="plots">Plots<a class="anchor" aria-label="anchor" href="#plots"></a></h2>
@@ -327,12 +332,12 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Community Assembly Processes</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   sample_1 sample_2 beta_nti rc_bray process</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;    &lt;chr&gt;       &lt;dbl&gt;   &lt;dbl&gt; &lt;fct&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Saliva   Gums       -0.966   0.606 undominated</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Saliva   Nose       -1.16    1     dispersal limitation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 Saliva   Stool      -1.53    1     dispersal limitation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 Gums     Nose       -0.494   1     dispersal limitation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 Gums     Stool      -0.873   1     dispersal limitation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 Nose     Stool      -0.695   1     dispersal limitation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Saliva   Gums       -0.96    0.616 undominated</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Saliva   Nose       -1.12    1     dispersal limitation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 Saliva   Stool      -1.47    1     dispersal limitation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 Gums     Nose       -0.55    1     dispersal limitation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 Gums     Stool      -0.902   1     dispersal limitation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 Nose     Stool      -0.57    1     dispersal limitation</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: proportions, nti_threshold, rc_threshold, n_draws</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'proportions'</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   group n_pairs homogeneous_selection heterogeneous_selection</span>
@@ -353,12 +358,12 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Community Assembly Processes</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   sample_1 sample_2 beta_nti rc_bray process</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;    &lt;chr&gt;       &lt;dbl&gt;   &lt;dbl&gt; &lt;fct&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Saliva   Gums       -0.966   0.606 undominated</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Saliva   Nose       -1.16    1     dispersal limitation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 Saliva   Stool      -1.53    1     dispersal limitation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 Gums     Nose       -0.494   1     dispersal limitation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 Gums     Stool      -0.873   1     dispersal limitation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 Nose     Stool      -0.695   1     dispersal limitation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Saliva   Gums       -0.96    0.616 undominated</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Saliva   Nose       -1.12    1     dispersal limitation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 Saliva   Stool      -1.47    1     dispersal limitation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 Gums     Nose       -0.55    1     dispersal limitation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 Gums     Stool      -0.902   1     dispersal limitation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 Nose     Stool      -0.57    1     dispersal limitation</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: proportions, nti_threshold, rc_threshold, n_draws</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>

@@ -72,9 +72,11 @@ mantel_regression(
   a numeric matrix's (such as `cbind(lat, lon)`) are its Euclidean
   distances; and a factor's, character's, or logical's are 0 for two
   samples with the same value and 1 for two with different values. Terms
-  may be expressions of the variables, such as `log(depth)`, but not
+  may be functions of the variables, such as `log(depth)`, but not
   interactions. `formula`'s terms come first in the results, then those
-  of `...`. Default: `NULL`.
+  of `...`. See
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  for what a formula may hold. Default: `NULL`.
 
 - method:
 
@@ -300,6 +302,9 @@ and correlation extensions of the Mantel test of matrix correspondence.
 [`varpart()`](https://cmmr.github.io/mieco/reference/varpart.md),
 [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -331,11 +336,11 @@ and correlation extensions of the Mantel test of matrix correspondence.
 #> Samples: 30 (435 pairs)
 #> 
 #>             term  estimate std_estimate      t p_value
-#>      (Intercept)    0.1768               28.01   0.887
+#>      (Intercept)    0.1768               28.01   0.888
 #>               ph   0.05983       0.5943  15.43   0.001
-#>             temp  0.001917      0.09728  2.528   0.031
-#>             soil 0.0009952      0.01031 0.2676   0.722
-#>  cbind(lat, lon)  0.001958      0.04674  1.214   0.399
+#>             temp  0.001917      0.09728  2.528   0.037
+#>             soil 0.0009952      0.01031 0.2676   0.758
+#>  cbind(lat, lon)  0.001958      0.04674  1.214   0.404
     plot(res)
 
 
@@ -352,7 +357,7 @@ and correlation extensions of the Mantel test of matrix correspondence.
 #>         term estimate std_estimate      t p_value
 #>  (Intercept)    88.78               6.607   1.000
 #>           ph   0.5541       0.5535  13.82   0.001
-#>          geo  0.03862      0.03862 0.9641   0.492
+#>          geo  0.03862      0.03862 0.9641   0.490
 
     # Keep only the terms that matter, by backward elimination.
     mantel_regression(
@@ -365,12 +370,12 @@ and correlation extensions of the Mantel test of matrix correspondence.
 #> Samples: 30 (435 pairs)
 #> 
 #>         term estimate std_estimate     t p_value
-#>  (Intercept)   0.1824              43.47   0.736
+#>  (Intercept)   0.1824              43.47   0.707
 #>           ph  0.05965       0.5925 15.41   0.001
-#>         temp 0.001908      0.09682 2.517   0.032
+#>         temp 0.001908      0.09682 2.517   0.036
 #> 
 #> Backward elimination (alpha = 0.05): 2 terms removed
 #>  step            term      t p_value r_squared_before r_squared_after
-#>     1            soil 0.2676   0.722           0.3633          0.3632
-#>     2 cbind(lat, lon)  1.208   0.406           0.3632           0.361
+#>     1            soil 0.2676   0.758           0.3633          0.3632
+#>     2 cbind(lat, lon)  1.208   0.405           0.3632           0.361
 ```

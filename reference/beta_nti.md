@@ -248,6 +248,9 @@ assembly in response to warming. *Nature Communications*, 11, 4717.
 [`mntd_ses()`](https://cmmr.github.io/mieco/reference/mpd_ses.md) for
 the NTI of single samples.
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 Other Community assembly:
 [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md),
 [`icamp()`](https://cmmr.github.io/mieco/reference/icamp.md),
@@ -261,10 +264,10 @@ Other Community assembly:
     bnti
 #> # A dist: 4 samples (lower triangle)
 #> # Beta Nearest Taxon Index (betaNTI)
-#>       Saliva   Gums   Nose
-#> Gums  -0.966
-#> Nose  -1.16  -0.494
-#> Stool -1.53  -0.873 -0.695
+#>       Saliva   Gums  Nose
+#> Gums   -0.96
+#> Nose   -1.12 -0.55
+#> Stool  -1.47 -0.902 -0.57
 #> # Attributes: method, beta_mntd, null_mean, null_sd, n_draws, weighted
     plot(bnti)
 

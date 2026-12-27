@@ -425,6 +425,9 @@ comparison of fractions. *Ecology*, 87(10), 2614-2625.
 [`cca()`](https://cmmr.github.io/mieco/reference/cca.md),
 [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r

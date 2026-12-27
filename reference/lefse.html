@@ -483,7 +483,8 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="da_test.html">da_test()</a></code>, <code><a href="da_wilcoxon.html">da_wilcoxon()</a></code>, <code><a href="da_wilcoxon.html">da_lm()</a></code>, <code><a href="da_sensitivity.html">da_sensitivity()</a></code>,
 <code><a href="lda.html">lda()</a></code> (a discriminant analysis of the samples, not LEfSe's score),
-<a href="lefse_plots.html">lefse_plots</a>, <code><a href="plot_tree.html">plot_tree()</a></code>.</p></div>
+<a href="lefse_plots.html">lefse_plots</a>, <code><a href="plot_tree.html">plot_tree()</a></code>.</p>
+<p><a href="mieco_seed.html">mieco_seed</a>, on seeds and random numbers.</p></div>
     </div>
 
     <div class="section level2">
@@ -501,17 +502,17 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
 <span class="r-out co"><span class="r-pr">#&gt;</span>     feature enriched log_max_mean kw_stat  p_value p_adjusted wilcoxon lda_score</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     &lt;chr&gt;   &lt;chr&gt;           &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;      &lt;dbl&gt;    &lt;lgl&gt;     &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F1  F1      b                5.21    29.3 6.29e-08   7.33e-08     TRUE      4.76</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F2  F2      b                5.24    29.3  6.3e-08   7.33e-08     TRUE      4.71</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F3  F3      b                5.2     29.3  6.3e-08   7.33e-08     TRUE      4.75</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F2  F2      b                5.24    29.3  6.3e-08   7.33e-08     TRUE      4.72</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F3  F3      b                5.2     29.3  6.3e-08   7.33e-08     TRUE      4.73</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F4  F4      b                5.23    29.3  6.3e-08   7.33e-08     TRUE      4.72</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F5  F5      a                4.92    29.3  6.3e-08   7.33e-08     TRUE      4.56</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F6  F6      a                4.9     29   7.33e-08   7.33e-08     TRUE      4.44</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F7  F7      a                4.91    29.3  6.3e-08   7.33e-08     TRUE      4.71</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F8  F8      a                4.92    29   7.33e-08   7.33e-08     TRUE      4.48</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F5  F5      a                4.92    29.3  6.3e-08   7.33e-08     TRUE      4.53</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F6  F6      a                4.9     29   7.33e-08   7.33e-08     TRUE      4.52</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F7  F7      a                4.91    29.3  6.3e-08   7.33e-08     TRUE      4.72</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F8  F8      a                4.92    29   7.33e-08   7.33e-08     TRUE      4.44</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F9  F9      a                4.93    29.3  6.3e-08   7.33e-08     TRUE      4.63</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F10 F10     a                4.92    29.3  6.3e-08   7.33e-08     TRUE      4.45</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F11 F11     a                4.92    29.3  6.3e-08   7.33e-08     TRUE      4.57</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F12 F12     a                4.92    29   7.33e-08   7.33e-08     TRUE      4.6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F11 F11     a                4.92    29.3  6.3e-08   7.33e-08     TRUE      4.56</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F12 F12     a                4.92    29   7.33e-08   7.33e-08     TRUE      4.58</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 1 more column: reject &lt;lgl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, groups, alpha, wilcoxon_alpha, lda_threshold,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   n_bootstraps, boot_fraction, total, p_adjust, log_base, means, n_samples</span>
@@ -525,17 +526,17 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
 <span class="r-out co"><span class="r-pr">#&gt;</span>     feature enriched log_max_mean kw_stat  p_value p_adjusted wilcoxon lda_score</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     &lt;chr&gt;   &lt;chr&gt;           &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;      &lt;dbl&gt;    &lt;lgl&gt;     &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F1  F1      b                5.21    29.3 6.29e-08   6.29e-08     TRUE      4.76</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F2  F2      b                5.24    29.3  6.3e-08    6.3e-08     TRUE      4.71</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F3  F3      b                5.2     29.3  6.3e-08    6.3e-08     TRUE      4.75</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F2  F2      b                5.24    29.3  6.3e-08    6.3e-08     TRUE      4.72</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F3  F3      b                5.2     29.3  6.3e-08    6.3e-08     TRUE      4.73</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F4  F4      b                5.23    29.3  6.3e-08    6.3e-08     TRUE      4.72</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F5  F5      a                4.92    29.3  6.3e-08    6.3e-08     TRUE      4.56</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F6  F6      a                4.9     29   7.33e-08   7.33e-08     TRUE      4.44</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F7  F7      a                4.91    29.3  6.3e-08    6.3e-08     TRUE      4.71</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F8  F8      a                4.92    29   7.33e-08   7.33e-08     TRUE      4.48</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F5  F5      a                4.92    29.3  6.3e-08    6.3e-08     TRUE      4.53</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F6  F6      a                4.9     29   7.33e-08   7.33e-08     TRUE      4.52</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F7  F7      a                4.91    29.3  6.3e-08    6.3e-08     TRUE      4.72</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F8  F8      a                4.92    29   7.33e-08   7.33e-08     TRUE      4.44</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F9  F9      a                4.93    29.3  6.3e-08    6.3e-08     TRUE      4.63</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> F10 F10     a                4.92    29.3  6.3e-08    6.3e-08     TRUE      4.45</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F11 F11     a                4.92    29.3  6.3e-08    6.3e-08     TRUE      4.57</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F12 F12     a                4.92    29   7.33e-08   7.33e-08     TRUE      4.6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F11 F11     a                4.92    29.3  6.3e-08    6.3e-08     TRUE      4.56</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F12 F12     a                4.92    29   7.33e-08   7.33e-08     TRUE      4.58</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 1 more column: reject &lt;lgl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, groups, alpha, wilcoxon_alpha, lda_threshold,</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> #   n_bootstraps, boot_fraction, total, p_adjust, log_base, means, n_samples</span>

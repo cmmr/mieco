@@ -397,6 +397,11 @@ expectation-maximization for microbial source tracking. *Nature
 Methods*, 16, 627-632.
 [doi:10.1038/s41592-019-0431-x](https://doi.org/10.1038/s41592-019-0431-x)
 
+## See also
+
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -422,10 +427,10 @@ Methods*, 16, 627-632.
 #> # A matrix: 3 sinks × 3 sources
 #> # Source contributions (SourceTracker)
 #> # Mean of 10 draws
-#>         soil  water Unknown
-#> mix   0.509  0.429    0.062
-#> soily 0.675  0.262    0.063
-#> novel 0.0184 0.0012   0.98
+#>         soil water Unknown
+#> mix   0.488  0.457  0.0552
+#> soily 0.755  0.192  0.0526
+#> novel 0.0202 6e-04  0.979
 #> # Attributes: sd, n_draws, method
 
     plot(st)
@@ -437,7 +442,7 @@ Methods*, 16, 627-632.
 #> # Source contributions (SourceTracker)
 #> # Mean of 10 draws
 #>         soil  water Unknown
-#> soil  0      0.0062   0.994
-#> water 0.0054 0        0.995
+#> soil  0      0.0038   0.996
+#> water 0.0042 0        0.996
 #> # Attributes: sd, n_draws, method
 ```

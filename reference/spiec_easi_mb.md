@@ -419,6 +419,9 @@ correlations rather than conditional dependence;
 [`feature_assoc()`](https://cmmr.github.io/mieco/reference/feature_assoc.md);
 [dist_plots](https://cmmr.github.io/mieco/reference/dist_plots.md).
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r

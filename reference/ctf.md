@@ -544,13 +544,13 @@ which follows treatment groups over time.
 #> Warning: The `plots` differ in their numbers of samples, and only those with the same number change places (1 of 8 can't): the test has less power.
 #> Permutational multivariate analysis of variance (PERMANOVA) of CTF Trajectory Distance
 #> 
-#> F = 4.523, p = 0.22, z = 0.7611
+#> F = 4.523, p = 0.29, z = 0.519
 #> Permutations: 99 (whole plots)
 #> 
 #> Model R2 = 0.1349. Model tested as a whole:
 #> 
 #>          Df SumOfSqs     R2     F Pr(>F)
-#> Model     1    19.85 0.1349 4.523   0.22
+#> Model     1    19.85 0.1349 4.523   0.29
 #> Residual 29   127.28 0.8651             
 #> Total    30   147.14 1.0000             
 ```

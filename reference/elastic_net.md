@@ -574,12 +574,13 @@ precision-recall curves for weighted and unweighted data. *PLoS ONE*,
     fit    <- elastic_net(counts, group, n_folds = 5, cpus = 1)
 #> family = binomial: `y` has two classes.
 #> lambda_min_ratio = 1e-04: 40 samples, at least 10 coefficients.
+#> Warning: `max_iters` was reached at lambda 87 of 100; the path stops there.
     fit
 #> Elastic Net, binomial y: a data.frame 10 × 3
-#> lambda = 0.0681 (min), l1_ratio = 1: 2 of 10 features selected
-#> Apparent AUC 0.892; cross-validated AUC 0.875 +/- 0.044, AUPRC 0.909 +/- 0.031
-#> Positive: I (0.249)
-#> Negative: A (-8.78)
+#> lambda = 0.0621 (min), l1_ratio = 1: 2 of 10 features selected
+#> Apparent AUC 0.895; cross-validated AUC 0.925 +/- 0.036, AUPRC 0.944 +/- 0.028
+#> Positive: I (0.41)
+#> Negative: A (-9.12)
 #> # Attributes: method, intercept, lambda, select, family, l1_ratio, norm,
 #> #   pseudocount, standardize, folds, path, cv_measure, coef_path, fitted,
 #> #   cv_link, pr, performance, y
@@ -590,7 +591,7 @@ precision-recall curves for weighted and unweighted data. *PLoS ONE*,
 #> lambda_min_ratio = 1e-04: 40 samples, at least 10 coefficients.
 #> Elastic Net, binomial y: a data.frame 10 × 3
 #> lambda = 0.0934 (min), l1_ratio = 0.5: 2 of 10 features selected
-#> Apparent AUC 0.905; cross-validated AUC 0.838 +/- 0.042, AUPRC 0.870 +/- 0.036
+#> Apparent AUC 0.905; cross-validated AUC 0.912 +/- 0.032, AUPRC 0.934 +/- 0.024
 #> Positive: I (1.19)
 #> Negative: A (-6.56)
 #> # Attributes: method, intercept, lambda, select, family, l1_ratio, norm,
@@ -599,5 +600,5 @@ precision-recall curves for weighted and unweighted data. *PLoS ONE*,
 
     # Probabilities of 'control' (the second class) for new samples.
     predict(fit, counts[1:3, ], type = 'response')
-#> [1] 0.8590633 0.3143755 0.4874751
+#> [1] 0.8733909 0.3085493 0.4897803
 ```

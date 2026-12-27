@@ -321,14 +321,14 @@ to gene expression data on ordered categories. *Biometrics*, 66,
 #> # ANCOM-BC2 trend test
 #>   feature pattern         w p_value p_adjusted reject passed_ss reject_robust
 #>   <chr>   <chr>       <dbl>   <dbl>      <dbl>  <lgl>     <lgl>         <lgl>
-#> 1 F1      increasing 0.513    0.278      0.445  FALSE      TRUE         FALSE
+#> 1 F1      increasing 0.513    0.291      0.457  FALSE      TRUE         FALSE
 #> 2 F2      increasing 1.88    <0.001     <0.004   TRUE      TRUE          TRUE
-#> 3 F3      decreasing 0.0314   0.988      0.988  FALSE      TRUE         FALSE
-#> 4 F4      increasing 0.833    0.119      0.317  FALSE      TRUE         FALSE
-#> 5 F5      decreasing 0.485    0.355      0.473  FALSE      TRUE         FALSE
+#> 3 F3      decreasing 0.0314   0.991      0.991  FALSE      TRUE         FALSE
+#> 4 F4      increasing 0.833    0.108      0.288  FALSE      TRUE         FALSE
+#> 5 F5      decreasing 0.485    0.343      0.457  FALSE      TRUE         FALSE
 #> 6 F6      decreasing 1.73    <0.001     <0.004   TRUE     FALSE         FALSE
-#> 7 F7      increasing 0.232    0.789      0.902  FALSE      TRUE         FALSE
-#> 8 F8      decreasing 0.539    0.228      0.445  FALSE      TRUE         FALSE
+#> 7 F7      increasing 0.232    0.793      0.906  FALSE      TRUE         FALSE
+#> 8 F8      decreasing 0.539    0.247      0.457  FALSE      TRUE         FALSE
 #> # Attributes: method, term, alpha, p_adjust, n_bootstraps, seed, sensitivity,
 #> #   p_value_bound, patterns, nodes, coef
 ```

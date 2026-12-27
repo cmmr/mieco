@@ -384,15 +384,16 @@ permutations and <code>na.rm = TRUE</code>.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">env_vars</span> <span class="op">&lt;-</span> <span class="va">meta</span><span class="op">[</span>, <span class="fl">2</span><span class="op">:</span><span class="fl">17</span><span class="op">]</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/envfit.html">envfit</a></span><span class="op">(</span><span class="va">ord</span>, <span class="va">env_vars</span>, permutations <span class="op">=</span> <span class="fl">1000</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Left out 1 column with one value: SamplingDepth.</span></span>
 <span><span class="co">#&gt; Warning: 317 samples with a missing value (NA) in `data` columns 'Salinity',</span></span>
-<span><span class="co">#&gt; 'pH', 'Na', 'K', 'Ca', and 11 more were left out: '01Boddi18', '02S',</span></span>
+<span><span class="co">#&gt; 'pH', 'Na', 'K', 'Ca', and 10 more were left out: '01Boddi18', '02S',</span></span>
 <span><span class="co">#&gt; '02Soser18', '03KolonK18', '04KolonT18', and 312 more. 58 samples remain.</span></span></code></pre></div>
 <p>The warning matters: with <code>na.rm = TRUE</code>, both vegan and
 mieco drop a sample that lacks <em>any</em> of the 16 variables, and TOC
 and DOC are missing for most samples. The published vectors therefore
 rest on 58 of the 375 samples. On those 58, the sampling depth is the
-same for every sample, so its r² is 0; vegan reports p = 1 for it, mieco
-reports no p-value (<code>NA</code>).</p>
+same for every sample, which can’t be fitted: mieco leaves it out, and
+says so; vegan reports r² = 0 and p = 1.</p>
 <table class="table">
 <thead><tr class="header">
 <th align="left">variable</th>
@@ -433,7 +434,7 @@ reports no p-value (<code>NA</code>).</p>
 <td align="right">0.170</td>
 <td align="right">0.007</td>
 <td align="right">0.166</td>
-<td align="right">0.009</td>
+<td align="right">0.006</td>
 </tr>
 <tr class="odd">
 <td align="left">Ca</td>
@@ -441,7 +442,7 @@ reports no p-value (<code>NA</code>).</p>
 <td align="right">0.167</td>
 <td align="right">0.005</td>
 <td align="right">0.164</td>
-<td align="right">0.006</td>
+<td align="right">0.008</td>
 </tr>
 <tr class="even">
 <td align="left">Mg</td>
@@ -457,7 +458,7 @@ reports no p-value (<code>NA</code>).</p>
 <td align="right">0.178</td>
 <td align="right">0.002</td>
 <td align="right">0.182</td>
-<td align="right">0.006</td>
+<td align="right">0.004</td>
 </tr>
 <tr class="even">
 <td align="left">SO4</td>
@@ -484,38 +485,30 @@ reports no p-value (<code>NA</code>).</p>
 <td align="right">0.001</td>
 </tr>
 <tr class="odd">
-<td align="left">SamplingDepth</td>
-<td align="right"></td>
-<td align="right">0.000</td>
-<td align="right">1.000</td>
-<td align="right">0.000</td>
-<td align="right">NA</td>
-</tr>
-<tr class="even">
 <td align="left">Temperature</td>
 <td align="right">significant</td>
 <td align="right">0.187</td>
 <td align="right">0.005</td>
 <td align="right">0.186</td>
-<td align="right">0.003</td>
+<td align="right">0.008</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">DO</td>
 <td align="right"></td>
 <td align="right">0.035</td>
 <td align="right">0.358</td>
 <td align="right">0.036</td>
-<td align="right">0.364</td>
+<td align="right">0.376</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">Chl.a</td>
 <td align="right"></td>
 <td align="right">0.009</td>
 <td align="right">0.813</td>
 <td align="right">0.009</td>
-<td align="right">0.815</td>
+<td align="right">0.829</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">TOC</td>
 <td align="right"></td>
 <td align="right">0.286</td>
@@ -523,7 +516,7 @@ reports no p-value (<code>NA</code>).</p>
 <td align="right">0.268</td>
 <td align="right">0.001</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">DOC</td>
 <td align="right">significant</td>
 <td align="right">0.142</td>
@@ -544,8 +537,9 @@ distances, which is deterministic:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pcoa.html">pcoa</a></span><span class="op">(</span><span class="va">bc_w</span>, n_axes <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">fit_pc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/envfit.html">envfit</a></span><span class="op">(</span><span class="va">pc</span>, <span class="va">env_vars</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Left out 1 column with one value: SamplingDepth.</span></span>
 <span><span class="co">#&gt; Warning: 317 samples with a missing value (NA) in `data` columns 'Salinity',</span></span>
-<span><span class="co">#&gt; 'pH', 'Na', 'K', 'Ca', and 11 more were left out: '01Boddi18', '02S',</span></span>
+<span><span class="co">#&gt; 'pH', 'Na', 'K', 'Ca', and 10 more were left out: '01Boddi18', '02S',</span></span>
 <span><span class="co">#&gt; '02Soser18', '03KolonK18', '04KolonT18', and 312 more. 58 samples remain.</span></span>
 <span></span>
 <span><span class="co"># vegan 2.7.8: envfit(cmdscale(vegdist(wisconsin(sqrt(otu))), k = 2), na.rm = TRUE)</span></span>
@@ -554,8 +548,8 @@ distances, which is deterministic:</p>
 <span>  SO4 <span class="op">=</span> <span class="fl">0.3866926841</span>, HCO3_CO3 <span class="op">=</span> <span class="fl">0.4760013790</span>, Depth <span class="op">=</span> <span class="fl">0.2572696606</span>,</span>
 <span>  SamplingDepth <span class="op">=</span> <span class="fl">0</span>, Temperature <span class="op">=</span> <span class="fl">0.3430848916</span>, DO <span class="op">=</span> <span class="fl">0.0218605234</span>,</span>
 <span>  Chl.a <span class="op">=</span> <span class="fl">0.0540405563</span>, TOC <span class="op">=</span> <span class="fl">0.1391738213</span>, DOC <span class="op">=</span> <span class="fl">0.0329090209</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">fit_pc</span><span class="op">$</span><span class="va">r2</span> <span class="op">-</span> <span class="va">ref_fit_pc</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 4.80645e-11</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">fit_pc</span><span class="op">$</span><span class="va">r2</span> <span class="op">-</span> <span class="va">ref_fit_pc</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">fit_pc</span><span class="op">)</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 4.806444e-11</span></span></code></pre></div>
 <p>The r² values agree with vegan to the 10 digits printed.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">type_col</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>freshwater <span class="op">=</span> <span class="st">'#7CAE00'</span>, saline <span class="op">=</span> <span class="st">'#00BFC4'</span>, soda <span class="op">=</span> <span class="st">'#F8766D'</span>,</span>
@@ -668,7 +662,7 @@ R² values to the three digits shown, so it is used here.</p>
 <span><span class="va">pm</span></span>
 <span><span class="co">#&gt; Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; F = 3.475, p = 0.001, z = 79.68</span></span>
+<span><span class="co">#&gt; F = 3.475, p = 0.001, z = 81.29</span></span>
 <span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model R2 = 0.293. Terms added sequentially (first to last):</span></span>
@@ -781,9 +775,9 @@ R² values to the three digits shown, so it is used here.</p>
 </table>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">pm_tab</span><span class="op">$</span><span class="va">R2_mieco</span> <span class="op">-</span> <span class="va">pm_tab</span><span class="op">$</span><span class="va">R2_vegan</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 4.058986e-11</span></span>
+<span><span class="co">#&gt; [1] 4.059153e-11</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">pm_tab</span><span class="op">$</span><span class="va">F_mieco</span> <span class="op">-</span> <span class="va">pm_tab</span><span class="op">$</span><span class="va">F_vegan</span><span class="op">)</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 4.940581e-11</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 4.938538e-11</span></span></code></pre></div>
 <p>Every R², sum of squares and F statistic agrees with vegan to about
 1e-12, and all match the published values. Region explains the most
 (10.9%), ionic type 5.8% and salinity, entered after both, 1.2%. All
@@ -808,7 +802,7 @@ matches the authors’ (the Mantel r doesn’t depend on the radius).</p>
 <span><span class="va">mt</span></span>
 <span><span class="co">#&gt; Mantel test (Pearson) of Bray-Curtis Dissimilarity and Haversine Distance</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; r = 0.3294, p = 0.001, z = 15.84</span></span>
+<span><span class="co">#&gt; r = 0.3294, p = 0.001, z = 15.34</span></span>
 <span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Correlation: Pearson's product-moment correlation</span></span>
@@ -887,7 +881,7 @@ that have them all:</p>
 <span><span class="co">#&gt;       1.449       1.238 </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; # Above 10: Na, K, Ca, Mg, Cl, SO4, HCO3_CO3.</span></span></code></pre></div>
-<pre><code><span><span class="co">#&gt; [1] 3.726552e-11</span></span></code></pre>
+<pre><code><span><span class="co">#&gt; [1] 3.726597e-11</span></span></code></pre>
 <p>As the paper reports for these 115 samples, the environmental
 variables are not collinear (all VIF below 4), while the ion percentages
 are extremely collinear with one another, because the cation and anion
@@ -1430,17 +1424,17 @@ thresholds are inclusive: more than 25 reads is at least 26
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">ind</span><span class="op">$</span><span class="va">combination</span><span class="op">[</span><span class="va">sig</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;                  freshwater           freshwater+saline </span></span>
-<span><span class="co">#&gt;                         168                           2 </span></span>
+<span><span class="co">#&gt;                         171                           1 </span></span>
 <span><span class="co">#&gt;             freshwater+soda      freshwater+soda-saline </span></span>
 <span><span class="co">#&gt;                           4                           2 </span></span>
 <span><span class="co">#&gt; freshwater+soda+soda-saline                      saline </span></span>
-<span><span class="co">#&gt;                           1                         113 </span></span>
+<span><span class="co">#&gt;                           1                         115 </span></span>
 <span><span class="co">#&gt;          saline+soda-saline     saline+soda+soda-saline </span></span>
 <span><span class="co">#&gt;                           3                           3 </span></span>
 <span><span class="co">#&gt;                        soda                 soda-saline </span></span>
-<span><span class="co">#&gt;                          32                          74 </span></span>
+<span><span class="co">#&gt;                          33                          73 </span></span>
 <span><span class="co">#&gt;            soda+soda-saline </span></span>
-<span><span class="co">#&gt;                          73</span></span></code></pre></div>
+<span><span class="co">#&gt;                          72</span></span></code></pre></div>
 <table class="table">
 <thead><tr class="header">
 <th align="left">indicator_OTUs</th>
@@ -1453,19 +1447,19 @@ thresholds are inclusive: more than 25 reads is at least 26
 <td align="left">p &lt;= 0.05, any combination</td>
 <td align="right">470</td>
 <td align="right">481</td>
-<td align="right">475</td>
+<td align="right">478</td>
 </tr>
 <tr class="even">
 <td align="left">of one type</td>
 <td align="right">385</td>
 <td align="right">392</td>
-<td align="right">387</td>
+<td align="right">392</td>
 </tr>
 <tr class="odd">
 <td align="left">of two or more types</td>
 <td align="right">85</td>
 <td align="right">89</td>
-<td align="right">88</td>
+<td align="right">86</td>
 </tr>
 </tbody>
 </table>
@@ -1490,8 +1484,8 @@ deterministic, and can be compared exactly:</p>
 <span><span class="co">#&gt; Otu00002 saline+soda+soda-saline 0.3721010   0.001</span></span>
 <span><span class="co">#&gt; Otu00003        soda+soda-saline 0.3601522   0.001</span></span>
 <span><span class="co">#&gt; Otu00001              freshwater 0.3207562   0.001</span></span>
-<span><span class="co">#&gt; Otu00004 saline+soda+soda-saline 0.1770920   0.035</span></span>
-<span><span class="co">#&gt; Otu00005        soda+soda-saline 0.2345524   0.009</span></span>
+<span><span class="co">#&gt; Otu00004 saline+soda+soda-saline 0.1770920   0.043</span></span>
+<span><span class="co">#&gt; Otu00005        soda+soda-saline 0.2345524   0.004</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">ind</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">ref_ind_stat</span><span class="op">)</span>, <span class="st">'stat'</span><span class="op">]</span> <span class="op">-</span> <span class="va">ref_ind_stat</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 3.187403e-11</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">ind</span><span class="op">$</span><span class="va">stat</span><span class="op">)</span> <span class="op">-</span> <span class="va">ref_ind_sum</span></span>
@@ -1654,7 +1648,7 @@ drift from the reference implementations.</p>
 <code class="sourceCode R"><span><span class="va">tol</span> <span class="op">&lt;-</span> <span class="fl">1e-9</span></span>
 <span></span>
 <span><span class="co"># envfit r2 on PCoA axes 1-2 (vegan::envfit)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">fit_pc</span><span class="op">$</span><span class="va">r2</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">ref_fit_pc</span><span class="op">)</span>, tolerance <span class="op">=</span> <span class="va">tol</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">fit_pc</span><span class="op">$</span><span class="va">r2</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/unname.html" class="external-link">unname</a></span><span class="op">(</span><span class="va">ref_fit_pc</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">fit_pc</span><span class="op">)</span><span class="op">]</span><span class="op">)</span>, tolerance <span class="op">=</span> <span class="va">tol</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Salinity surface on PCoA axes 1-2 (vegan::ordisurf, printed to 10 decimals)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/all.equal-methods.html" class="external-link">all.equal</a></span><span class="op">(</span><span class="va">mieco_surf_pc</span>, <span class="va">ref_surf_pc</span>, tolerance <span class="op">=</span> <span class="va">tol</span><span class="op">)</span><span class="op">)</span></span>

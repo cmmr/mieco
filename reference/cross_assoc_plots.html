@@ -73,8 +73,10 @@ correlation, with stars on the cells whose adjusted p-values are small.</p>
 broken by the largest \(|r|\)). Default: <code>30</code> each.</p></li>
 <li><p><code>clust</code>: <code>'average'</code> (the default) orders the rows and the columns by
 average-linkage clustering (<code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">stats::hclust()</a></code>) on \(1 - r\) between
-their profiles of correlations in the shown block; any other method of
-<code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">stats::hclust()</a></code> also works. <code>'none'</code> keeps the input order.</p></li>
+their profiles of correlations in the shown block. The values are those
+of <code><a href="beta_div.html">beta_div()</a></code>'s <code>clust</code>: another linkage method of
+<code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">stats::hclust()</a></code>, by its full name; <code>'pcoa'</code>, along the first axis of
+<code><a href="pcoa.html">pcoa()</a></code>; or <code>'none'</code>, <code>FALSE</code> or <code>NULL</code> to keep the input order.</p></li>
 <li><p><code>stars</code>: thresholds of the adjusted p-values for <code>*</code>, <code>**</code>, <code>***</code>
 (any number of them, largest first). Default: <code>c(0.05, 0.01, 0.001)</code>.
 <code>NULL</code> marks the cells with <code>reject</code> by a dot instead.</p></li>

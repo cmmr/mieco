@@ -368,6 +368,9 @@ interactive, scalable and extensible microbiome data science using QIIME
 [`alpha_div_rarefied()`](https://cmmr.github.io/mieco/reference/rarefied_diversity.md),
 [`alpha_div()`](https://cmmr.github.io/mieco/reference/alpha_div.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -411,7 +414,7 @@ interactive, scalable and extensible microbiome data science using QIIME
 #>  7 Saliva observed   319 3.92  0.274     0.997
 #>  8 Saliva observed   345 4     0         0.997
 #>  9 Saliva shannon      1 0     0         0.491
-#> 10 Saliva shannon     54 0.712 0.0507    0.992
+#> 10 Saliva shannon     54 0.701 0.0284    0.992
 #> # … 108 more rows
 #> # Use print(x, n = ...) to see more rows
 #> # Attributes: totals, analytic, times, average

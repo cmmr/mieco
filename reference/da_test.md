@@ -117,9 +117,11 @@ da_test(
 
   Instead of `given`, for a model with interactions, transformed
   variables or random effects: a one-sided formula over the columns of
-  `data`, such as `~ status * age`. Give it by name. A group method
-  takes a formula of one variable, `~ status`, as `groups = "status"`.
-  Default: `NULL`.
+  `data`, such as `~ status * age`. See
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  for what a formula may hold. Give it by name. A group method takes a
+  formula of one variable, `~ status`, as `groups = "status"`. Default:
+  `NULL`.
 
 - split:
 

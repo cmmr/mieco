@@ -232,6 +232,9 @@ Algorithms*, 1027-1035.
 [types_plots](https://cmmr.github.io/mieco/reference/types_plots.md),
 [`enterotype()`](https://cmmr.github.io/mieco/reference/enterotype.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 Other community types:
 [`enterotype()`](https://cmmr.github.io/mieco/reference/enterotype.md),
 [`valencia()`](https://cmmr.github.io/mieco/reference/valencia.md)
@@ -264,7 +267,7 @@ Other community types:
 #> 2       2    1700 1700 1710 1680       3      TRUE    FALSE
 #> 3       3    1570 1570 1590 1550       2      TRUE     TRUE
 #> 4       4    1600 1590 1630 1560      58      TRUE    FALSE
-#> 5       5    1610 1620 1660 1580      65      TRUE    FALSE
+#> 5       5    1610 1620 1660 1580      62      TRUE    FALSE
 #> #
 #> # Samples: a data.frame: 60 × 3
 #>    sample type  probability
@@ -299,7 +302,7 @@ Other community types:
     permanova(bray(counts), dm$type)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
-#> F = 377.2, p = 0.001, z = 507.1
+#> F = 377.2, p = 0.001, z = 508.3
 #> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.9298. Model tested as a whole:

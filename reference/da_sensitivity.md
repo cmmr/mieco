@@ -128,9 +128,12 @@ Attributes:
   `feature`, `covariate`, `n_runs` (the runs with a result for it),
   `n_reject` (those that reject it), `prop_reject` (their proportion),
   `passed` (`TRUE` when every run makes the same decision, rejected or
-  not), `robust` (`passed` and rejected in the base run: the decisions
-  to report), and `sign_stable` (`TRUE` when the effect has the same
-  sign in every run where it is finite; `NA` without effects).
+  not; `NA` when none tested it, as
+  [`rademu()`](https://cmmr.github.io/mieco/reference/rademu.md)'s
+  `score_tests` can say), `robust` (`passed` and rejected in the base
+  run: the decisions to report), and `sign_stable` (`TRUE` when the
+  effect has the same sign in every run where it is finite; `NA` without
+  effects).
 
 ## Details
 

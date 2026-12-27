@@ -437,6 +437,9 @@ R package, <https://github.com/GuillemSalazar/EcolUtils>.
 [`neutral_model()`](https://cmmr.github.io/mieco/reference/neutral_model.md),
 [`assembly_processes()`](https://cmmr.github.io/mieco/reference/assembly_processes.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -495,16 +498,16 @@ R package, <https://github.com/GuillemSalazar/EcolUtils>.
 #> # 20 generalists, 0 neutral, 20 specialists
 #>    feature total occurrence   obs null_mean null_sd lower upper     z p_value
 #>    <chr>   <dbl>      <int> <dbl>     <dbl>   <dbl> <dbl> <dbl> <dbl>   <dbl>
-#>  1 F1      0.809         30 0.961     0.373  0.0666 0.254 0.512  8.83    0.02
-#>  2 F2      0.811         30 0.941     0.376  0.0614 0.273 0.496  9.2     0.02
-#>  3 F3      0.852         30 0.952     0.368  0.0623 0.266 0.489  9.37    0.02
-#>  4 F4      0.77          30 0.956     0.382  0.0744 0.224 0.515  7.72    0.02
-#>  5 F5      0.764         30 0.942     0.36   0.0696 0.242 0.487  8.36    0.02
-#>  6 F6      0.779         30 0.928     0.366  0.0571 0.268 0.457  9.84    0.02
-#>  7 F7      0.743         30 0.927     0.362  0.062  0.249 0.495  9.11    0.02
-#>  8 F8      0.771         30 0.94      0.377  0.0676 0.24  0.493  8.33    0.02
-#>  9 F9      0.795         30 0.937     0.37   0.0603 0.252 0.492  9.4     0.02
-#> 10 F10     0.83          30 0.943     0.377  0.0671 0.254 0.498  8.45    0.02
+#>  1 F1      0.809         30 0.961     0.369  0.0658 0.219 0.497  8.98    0.02
+#>  2 F2      0.811         30 0.941     0.376  0.0629 0.261 0.5    8.97    0.02
+#>  3 F3      0.852         30 0.952     0.387  0.0542 0.269 0.48  10.4     0.02
+#>  4 F4      0.77          30 0.956     0.363  0.0651 0.246 0.493  9.1     0.02
+#>  5 F5      0.764         30 0.942     0.363  0.0714 0.234 0.513  8.11    0.02
+#>  6 F6      0.779         30 0.928     0.372  0.0655 0.26  0.516  8.5     0.02
+#>  7 F7      0.743         30 0.927     0.369  0.0567 0.262 0.49   9.84    0.02
+#>  8 F8      0.771         30 0.94      0.365  0.0641 0.249 0.483  8.98    0.02
+#>  9 F9      0.795         30 0.937     0.375  0.0583 0.266 0.493  9.64    0.02
+#> 10 F10     0.83          30 0.943     0.384  0.0646 0.248 0.517  8.66    0.02
 #> # … 30 more rows
 #> # … 1 more column: class <fct>
 #> # Use print(x, n = ...) to see more rows

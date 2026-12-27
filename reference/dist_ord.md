@@ -93,8 +93,9 @@ dist_ord(
 
   Instead of `groups` and `given`, for a model with interactions or
   transformed variables: a one-sided formula over the columns of `data`,
-  such as `~ ph * site + Condition(batch)`. Give it by name. Default:
-  `NULL`.
+  such as `~ ph * site + Condition(batch)`. See
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  for what a formula may hold. Give it by name. Default: `NULL`.
 
 - split:
 

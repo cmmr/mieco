@@ -375,7 +375,7 @@ dm_rait <- robust_aitchison(counts)
 permanova(dm_rait, groups, seed = 1)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Robust Aitchison Distance
 #> 
-#> F = 6.625, p = 0.001, z = 23.86
+#> F = 6.625, p = 0.001, z = 23.99
 #> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.1485. Model tested as a whole:
@@ -389,7 +389,7 @@ permanova(dm_rait, groups, seed = 1)
 permdisp(dm_rait, groups, seed = 1)
 #> Homogeneity of multivariate dispersions (PERMDISP) of Robust Aitchison Distance
 #> 
-#> F = 24.4, p = 0.001, z = 15.19
+#> F = 24.4, p = 0.001, z = 14.82
 #> Permutations: 999 (free)
 #> 
 #> Distances to group centroids:
@@ -525,7 +525,7 @@ dm_philr <- philr_distance(counts, tree, pseudocount = 1)
 permanova(dm_philr, groups, seed = 1)
 #> Permutational multivariate analysis of variance (PERMANOVA) of PhILR Distance
 #> 
-#> F = 32.33, p = 0.001, z = 43.02
+#> F = 32.33, p = 0.001, z = 43.97
 #> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.4597. Model tested as a whole:
@@ -563,16 +563,16 @@ dm_rare
 #> # A dist: 40 samples (lower triangle)
 #> # Bray-Curtis Dissimilarity (rarefied 20×)
 #>       S01   S02   S03   S04   S05   S06   S07   S08   S09   S10
-#> S02 0.244
-#> S03 0.367 0.298
-#> S04 0.275 0.227 0.32
-#> S05 0.306 0.305 0.296 0.272
-#> S06 0.278 0.281 0.371 0.33  0.384
-#> S07 0.251 0.178 0.302 0.238 0.279 0.287
-#> S08 0.329 0.272 0.265 0.237 0.256 0.33  0.255
-#> S09 0.24  0.235 0.271 0.204 0.313 0.259 0.217 0.219
-#> S10 0.33  0.276 0.265 0.259 0.264 0.346 0.257 0.242 0.259
-#> S11 0.281 0.278 0.315 0.314 0.322 0.305 0.285 0.333 0.268 0.323
+#> S02 0.245
+#> S03 0.368 0.303
+#> S04 0.278 0.227 0.323
+#> S05 0.307 0.307 0.293 0.273
+#> S06 0.277 0.28  0.373 0.329 0.388
+#> S07 0.251 0.178 0.304 0.239 0.283 0.287
+#> S08 0.331 0.274 0.267 0.239 0.256 0.331 0.257
+#> S09 0.24  0.235 0.269 0.204 0.312 0.259 0.215 0.22
+#> S10 0.33  0.279 0.266 0.264 0.27  0.345 0.258 0.246 0.259
+#> S11 0.281 0.28  0.317 0.316 0.324 0.305 0.283 0.337 0.267 0.324
 #> # … 29 more samples
 #> # Use print(x, n = ...) to see more samples
 #> # Attributes: method, depth, dropped
@@ -580,10 +580,10 @@ ord_rare <- pcoa(dm_rare, n_axes = 2)
 procrustes_test(ord_rare, ord, seed = 1)
 #> Procrustes randomization test (PROTEST)
 #> 
-#> r = 0.7434, p = 0.001, z = 8
+#> r = 0.7424, p = 0.001, z = 8.224
 #> Permutations: 999 (free)
 #> 
-#> Symmetric Procrustes sum of squares (m^2): 0.4474
+#> Symmetric Procrustes sum of squares (m^2): 0.4488
 #> Samples: 40, axes: 2
 
 log_depth <- data.frame(log_depth = log(rowSums(counts)))
@@ -592,14 +592,14 @@ envfit(ord_rare, log_depth, seed = 1)
 #> # Fitted variables on Principal Coordinates Analysis of Bray-Curtis Dissimilarity (rarefied 20×)
 #>           variable  level   PCoA1 PCoA2     r2 p_value     z
 #>           <chr>     <chr>   <dbl> <dbl>  <dbl>   <dbl> <dbl>
-#> log_depth log_depth NA    0.00208    -1 0.0806   0.209 0.616
+#> log_depth log_depth NA    0.00506    -1 0.0798   0.202 0.652
 #> # Attributes: r2_perm, n_perm
 envfit(ord, log_depth, seed = 1)
 #> # A data.frame: 1 × 7
 #> # Fitted variables on Robust Aitchison PCA
 #>           variable  level  RPCA1  RPCA2    r2 p_value     z
 #>           <chr>     <chr>  <dbl>  <dbl> <dbl>   <dbl> <dbl>
-#> log_depth log_depth NA    -0.166 -0.986 0.499   0.001  8.75
+#> log_depth log_depth NA    -0.166 -0.986 0.499   0.001  9.46
 #> # Attributes: r2_perm, n_perm
 ```
 
@@ -629,22 +629,22 @@ envfit(ord_rait, log_depth, seed = 1)
 #> # Fitted variables on Principal Coordinates Analysis of Robust Aitchison Distance
 #>           variable  level  PCoA1  PCoA2    r2 p_value     z
 #>           <chr>     <chr>  <dbl>  <dbl> <dbl>   <dbl> <dbl>
-#> log_depth log_depth NA    -0.874 -0.486 0.167   0.038  2.35
+#> log_depth log_depth NA    -0.874 -0.486 0.167    0.03  2.39
 #> # Attributes: r2_perm, n_perm
 envfit(ord_rrare, log_depth, seed = 1)
 #> # A data.frame: 1 × 7
 #> # Fitted variables on Principal Coordinates Analysis of Robust Aitchison Distance (rarefied 20×)
-#>           variable  level  PCoA1  PCoA2     r2 p_value     z
-#>           <chr>     <chr>  <dbl>  <dbl>  <dbl>   <dbl> <dbl>
-#> log_depth log_depth NA    -0.118 -0.993 0.0934   0.142 0.963
+#>           variable  level  PCoA1 PCoA2     r2 p_value     z
+#>           <chr>     <chr>  <dbl> <dbl>  <dbl>   <dbl> <dbl>
+#> log_depth log_depth NA    -0.118 0.993 0.0958   0.151 0.919
 #> # Attributes: r2_perm, n_perm
 procrustes_test(ord_rrare, ord, seed = 1)
 #> Procrustes randomization test (PROTEST)
 #> 
-#> r = 0.8299, p = 0.001, z = 8.734
+#> r = 0.8273, p = 0.001, z = 9.148
 #> Permutations: 999 (free)
 #> 
-#> Symmetric Procrustes sum of squares (m^2): 0.3113
+#> Symmetric Procrustes sum of squares (m^2): 0.3155
 #> Samples: 40, axes: 2
 ```
 
@@ -830,16 +830,16 @@ res_dm[order(res_dm$p_adjusted), ]
 #> # Dirichlet-multinomial t-test
 #>    feature      t log2_fc ci_lower ci_upper pooled_sd  mean effect  p_value
 #>    <chr>    <dbl>   <dbl>    <dbl>    <dbl>     <dbl> <dbl>  <dbl>    <dbl>
-#> 4  ASV004   12.1     2.52     1.96     3.06     0.66   8.68   3.83 3.51e-14
-#> 2  ASV002   10.6     2.45     1.81     3.04     0.73   9.59   3.36 2.31e-12
-#> 8  ASV008  -11.2    -3.11    -4.01    -2.31     0.885  5.02  -3.54 1.12e-11
-#> 3  ASV003    9.9     2.28     1.66     2.85     0.729  8.92   3.13 3.37e-11
-#> 1  ASV001    8.79    2.22     1.55     2.86     0.801 10.7    2.78 1.92e-10
-#> 9  ASV009   -8.56   -2.57    -3.49    -1.72     0.953  4.97  -2.71 5.94e-10
-#> 10 ASV010   -9.25   -2.51    -3.32    -1.73     0.86   4.7   -2.93 5.73e-10
-#> 5  ASV005    8.29    2.21     1.49     2.88     0.844  8.29   2.62 2.11e-09
-#> 7  ASV007   -9      -2.94    -4.02    -2.03     1.04   5.02  -2.85 2.81e-09
-#> 6  ASV006   -8.44   -2.67    -3.75    -1.83     1.01   5.01  -2.67 7.14e-09
+#> 4  ASV004   12.2     2.53     1.95     3.11     0.657  8.68   3.85 3.76e-14
+#> 2  ASV002   10.7     2.45     1.82     3.09     0.729  9.59   3.37 1.51e-12
+#> 8  ASV008  -11.1    -3.14    -4.04    -2.37     0.899  5     -3.51 9.43e-12
+#> 3  ASV003   10       2.28     1.66     2.91     0.722  8.91   3.16 3.05e-11
+#> 1  ASV001    8.84    2.23     1.57     2.89     0.799 10.7    2.79 1.91e-10
+#> 10 ASV010   -9.23   -2.49    -3.39    -1.78     0.855  4.7   -2.92 3.17e-10
+#> 9  ASV009   -8.58   -2.57    -3.53    -1.78     0.948  4.97  -2.71 7.36e-10
+#> 5  ASV005    8.3     2.21     1.52     2.94     0.844  8.29   2.63 1.92e-09
+#> 7  ASV007   -9      -2.91    -4.11    -2.05     1.03   5.02  -2.85 5.49e-09
+#> 6  ASV006   -8.39   -2.66    -3.6     -1.78     1.01   5     -2.65 6.12e-09
 #> # … 140 more rows
 #> # … 2 more columns: p_adjusted <dbl>, reject <lgl>
 #> # Use print(x, n = ...) to see more rows
@@ -867,7 +867,7 @@ for the declines:
 
 tapply(res_dm$log2_fc[changed], fold[changed], median)
 #>      0.25         8 
-#> -2.672671  2.277540
+#> -2.662044  2.279794
 ```
 
 Every estimate is shifted down by about 0.7 log2 units, which is the
@@ -961,9 +961,9 @@ data.frame(
   false_positive = sapply(res_sm, function (r) sum(r$reject & !changed)),
   ci_width       = sapply(res_sm, function (r) median((r$ci_upper - r$ci_lower)[changed])) )
 #>   scale_sd rejected false_positive ci_width
-#> 1      0.0       13              3 1.649865
-#> 2      0.5       10              0 4.241770
-#> 3      1.0        0              0 7.299840
+#> 1      0.0       13              3 1.604448
+#> 2      0.5       10              0 4.277921
+#> 3      1.0        0              0 7.385672
 ```
 
 The intervals widen as `scale_sd` grows, so a taxon is only declared
@@ -1216,7 +1216,7 @@ rbind(relative   = summary(lfc(rel)[ok]),
 #>                  Min.    1st Qu.      Median        Mean     3rd Qu.       Max.
 #> relative   -2.6546670 -2.2049526 -2.04379685 -2.12116248 -2.01812324 -1.7605919
 #> qmp_scale  -0.6076387 -0.1464251 -0.07958192 -0.08188523  0.01122376  0.3444001
-#> qmp_rarefy -0.3713600 -0.2395838 -0.15865785 -0.11736648 -0.03074940  0.2944085
+#> qmp_rarefy -0.7007064 -0.2462704 -0.22712752 -0.21306825 -0.18553604  0.2321964
 ```
 
 Relative abundances make the unchanged taxa look depleted; with the

@@ -181,8 +181,8 @@ permuted statistics: \((R - mean(R_{perm})) / sd(R_{perm})\), as
 or when they are all equal.</p></li>
 <li><p><code>n_perm</code>: The number of permutations.</p></li>
 <li><p><code>ranks</code>: A data frame with one row for the pairs of samples in
-different groups (<code>"Between"</code>) and one for each group, with the number
-of <code>pairs</code> and their <code>mean_rank</code>: the averages behind
+different groups (<code>"Between"</code>, or <code>"Between groups"</code> where a group has
+that name) and one for each group, with the number of <code>pairs</code> and their <code>mean_rank</code>: the averages behind
 <code>summary(anosim(...))</code>'s quantiles. A group of one sample has no pairs
 and an <code>NA</code> mean rank.</p></li>
 <li><p><code>pairwise</code>: With <code>pairwise = TRUE</code>, a data frame with one row per pair
@@ -323,7 +323,8 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="permanova.html">permanova()</a></code>, <code><a href="beta_div.html">beta_div()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="permanova.html">permanova()</a></code>, <code><a href="beta_div.html">beta_div()</a></code></p>
+<p><a href="mieco_seed.html">mieco_seed</a>, on seeds and random numbers.</p></div>
     </div>
 
     <div class="section level2">
@@ -347,7 +348,7 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
 <span class="r-in"><span>    <span class="va">res</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Analysis of similarities (ANOSIM) of Bray-Curtis Dissimilarity</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> R = 0.3217, p = 0.001, z = 6.742</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> R = 0.3217, p = 0.001, z = 6.449</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 999 (free)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Mean rank of the distances, between and within groups:</span>
@@ -363,7 +364,7 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
 <span class="r-in"><span>    <span class="fu">anosim</span><span class="op">(</span><span class="va">dm</span>, <span class="va">meta</span><span class="op">$</span><span class="va">treatment</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Analysis of similarities (ANOSIM) of Bray-Curtis Dissimilarity</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> R = 0.3217, p = 0.001, z = 6.742</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> R = 0.3217, p = 0.001, z = 6.449</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 999 (free)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Mean rank of the distances, between and within groups:</span>
@@ -377,7 +378,7 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
 <span class="r-in"><span>    <span class="fu">anosim</span><span class="op">(</span><span class="va">dm</span>, <span class="st">'treatment'</span>, <span class="va">meta</span>, strata <span class="op">=</span> <span class="st">'site'</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Analysis of similarities (ANOSIM) of Bray-Curtis Dissimilarity</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> R = 0.3217, p = 0.001, z = 6.714</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> R = 0.3217, p = 0.001, z = 6.651</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 999 (within strata)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Mean rank of the distances, between and within groups:</span>
@@ -398,9 +399,9 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
 <span class="r-in"><span>    <span class="co"># Each pair of treatments, with Holm-adjusted p-values.</span></span></span>
 <span class="r-in"><span>    <span class="fu">anosim</span><span class="op">(</span><span class="va">dm</span>, <span class="st">'treatment'</span>, <span class="va">meta</span>, pairwise <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">$</span><span class="va">pairwise</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                     R         z  n n_perm p_value p_adjusted</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ctrl-high  0.56455556  9.391044 20    999   0.001      0.003</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ctrl-low  -0.08133333 -1.210986 20    999   0.888      0.888</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> high-low   0.45800000  8.204433 20    999   0.001      0.003</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ctrl-high  0.56455556  8.678932 20    999   0.001      0.003</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ctrl-low  -0.08133333 -1.247871 20    999   0.899      0.899</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> high-low   0.45800000  7.670543 20    999   0.001      0.003</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

@@ -337,6 +337,11 @@ expectation-maximization for microbial source tracking. *Nature
 Methods*, 16, 627-632.
 [doi:10.1038/s41592-019-0431-x](https://doi.org/10.1038/s41592-019-0431-x)
 
+## See also
+
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r

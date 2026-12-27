@@ -314,12 +314,12 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p><code>da_lm()</code>: the model, a one-sided formula over the
-columns of <code>data</code>, such as <code>~ status + age</code>, or the same as a
-string. Anything <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">stats::model.matrix()</a></code> accepts may be used.
-Every factor (and character or logical column) is coded with
-treatment contrasts, its first level (in sorted order, or a
-factor's own order) the reference. <code>NULL</code> (the default) is
+<dd><p><code>da_lm()</code>: the model, a one-sided formula over the columns of
+<code>data</code>, such as <code>~ status + age</code>, or the same as a string. It may
+hold interactions and functions, such as <code>log(age)</code>: see
+<a href="mieco_formula.html">mieco_formula</a>. Every factor (and character or logical column) is
+coded with treatment contrasts, its first level (in sorted order, or
+a factor's own order) the reference. <code>NULL</code> (the default) is
 <code>~ groups</code>.</p></dd>
 
 
@@ -501,13 +501,13 @@ frame as <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s, with a <co
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><strong>The tests.</strong> For each feature, the transformed values of the treatment
-and reference samples are compared:</p><ul><li><p><code>da_wilcoxon()</code>: <code>wilcox.test(trt, ref)</code>, two-sided, with its defaults
-as of R 4.6.0: when both sides have fewer than 50 values, the exact
-p-value (<code><a href="https://rdrr.io/r/stats/Wilcoxon.html" class="external-link">stats::pwilcox()</a></code> without ties; with ties, the exact
+and reference samples are compared:</p><ul><li><p><code>da_wilcoxon()</code>: <code>wilcox.test(trt, ref)</code>, two-sided, with the defaults
+of R 4.6, whatever version of R is running: when both sides have fewer
+than 50 values, the exact p-value (with ties, from the exact
 distribution of the rank sum given the ties, as the Streitberg-Rohmel
-shift algorithm computes it, twice the smaller tail); otherwise the
+shift algorithm computes it; twice the smaller tail); otherwise the
 normal approximation, with the variance corrected for ties and a
-continuity correction. Before R 4.6.0, <code><a href="https://rdrr.io/r/stats/wilcox.test.html" class="external-link">wilcox.test()</a></code> used the normal
+continuity correction. Before R 4.6, <code><a href="https://rdrr.io/r/stats/wilcox.test.html" class="external-link">wilcox.test()</a></code> used the normal
 approximation whenever there were ties, so its p-values differ there.
 Ties are equal values (with <code>norm = 'clr'</code>, all of a sample's zeros
 are one value, and zeros tie across samples only with <code>'percent'</code> or
@@ -515,10 +515,13 @@ are one value, and zeros tie across samples only with <code>'percent'</code> or
 <li><p><code>da_ttest()</code>: <code>t.test(trt, ref, var.equal = var_equal, conf.level = conf_level)</code>.</p></li>
 <li><p>With <code>subjects</code>: <code>wilcox.test(trt, ref, paired = TRUE)</code> and
 <code>t.test(trt, ref, paired = TRUE)</code> of the subjects' values, as
-<code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code> and <code><a href="alpha_wilcoxon.html">alpha_ttest()</a></code> with <code>subjects</code> (exact p-values
-under 50 pairs, also given ties and zeros, as R 4.6.0 and later). A
-pair with a missing value (with <code>'rclr'</code>) is left out of that
-feature's test.</p></li>
+<code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code> and <code><a href="alpha_wilcoxon.html">alpha_ttest()</a></code> with <code>subjects</code>, which say how
+the signed rank test treats ties and zeros: a feature absent from both
+of a subject's samples has a difference of 0 there, which is ranked.
+Differences that only rounding separates tie, so that samples of one
+depth give the same result as counts (<code>norm = 'none'</code>) and as shares
+(<code>'percent'</code>). A pair with a missing value (with <code>'rclr'</code>) is left out
+of that feature's test.</p></li>
 <li><p>With <code>strata</code>: the stratified rank-sum test of <code><a href="alpha_wilcoxon.html">alpha_wilcoxon()</a></code>, on
 each feature (normal approximation, as coin's <code>wilcox_test(y ~ g | stratum)</code>).</p></li>
 <li><p><code>da_lm()</code>: <code>lm(y ~ ...)</code> of the feature's values <code>y</code> on the design of
@@ -874,13 +877,13 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
 <span class="r-out co"><span class="r-pr">#&gt;</span> 16      f6 (Intercept) &lt;NA&gt;  0.138323619     TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 17      f6         day &lt;NA&gt;  0.013823856     TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 18      f6 (Intercept)  day -1.000000000     TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 19      f7 (Intercept) &lt;NA&gt;  0.106178802    FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19      f7 (Intercept) &lt;NA&gt;  0.106178801    FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 20      f7         day &lt;NA&gt;  0.007747294    FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 21      f7 (Intercept)  day -0.814721545    FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21      f7 (Intercept)  day -0.814721547    FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 22      f8 (Intercept) &lt;NA&gt;  0.077727719     TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 23      f8         day &lt;NA&gt;  0.009305668     TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 24      f8 (Intercept)  day -1.000000000     TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 25      f9 (Intercept) &lt;NA&gt;  0.103123226    FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25      f9 (Intercept) &lt;NA&gt;  0.103123227    FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 26      f9         day &lt;NA&gt;  0.008238635    FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 27      f9 (Intercept)  day -0.676459711    FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 28     f10 (Intercept) &lt;NA&gt;  0.113556668     TRUE</span>

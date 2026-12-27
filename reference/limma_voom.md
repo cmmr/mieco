@@ -62,11 +62,12 @@ limma(
 
   [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md):
   the model, a one-sided formula over the columns of `data`, such as
-  `~ status + age`, or the same as a string. Anything
-  [`stats::model.matrix()`](https://rdrr.io/r/stats/model.matrix.html)
-  accepts may be used. Every factor (and character or logical column) is
-  coded with treatment contrasts, its first level (in sorted order, or a
-  factor's own order) the reference. `NULL` (the default) is `~ groups`.
+  `~ status + age`, or the same as a string. It may hold interactions
+  and functions, such as `log(age)`: see
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md).
+  Every factor (and character or logical column) is coded with treatment
+  contrasts, its first level (in sorted order, or a factor's own order)
+  the reference. `NULL` (the default) is `~ groups`.
 
 - data:
 
@@ -346,7 +347,10 @@ weights, `treat()`, and the TMMwsp normalization.
 limma 3.58's `span = 0.5`) on designed and simulated tables: voom's
 weights, curve and span, the coefficients, standard errors, prior
 degrees of freedom and variance (with and without `trend`), moderated t
-and F, and the p-values agree to about \\10^{-10}\\. The details the
+and F, and the p-values agree to about \\10^{-10}\\ (where features have
+different residual degrees of freedom, the prior's are the maximum of
+their likelihood here, and limma's within its search's tolerance of it:
+a few percent when they are in the thousands). The details the
 documentation leaves open were settled from limma's and edgeR's outputs:
 features with a residual variance of 0 or below \\10^{-5}\\ times the
 median are raised to it for the prior only; features without residual

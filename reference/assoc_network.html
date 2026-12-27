@@ -211,7 +211,8 @@ NetCoMi, whose network is a matrix of weights and whose graph of lengths
 is a matrix of dissimilarities, a pair with weight \(s = 0\) (\(r =
 -1\) with <code>'signed'</code>) is no edge, and an edge of length \(d = 0\)
 (\(r = 1\), or \(|r| = 1\) with <code>'unsigned'</code>) isn't used by shortest
-paths.</p>
+paths. An \(r\) within \(10^{-12}\) of \(\pm 1\), as that of two
+features in proportion comes out, is \(\pm 1\).</p>
 <p><strong>Average dissimilarity</strong> of a set of nodes: the mean of \(d\) over all
 its pairs, counting 1 for the pairs that aren't edges (NetCoMi's
 <code>avDiss</code>).</p>
@@ -365,20 +366,20 @@ colours.</p></li>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> threshold = 0.3.</span>
 <span class="r-in"><span>    <span class="va">net</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Association Network of SparCC Correlation</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 20 features, 14 edges (100% positive) with |r| &gt;= 0.3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20 features, 15 edges (100% positive) with |r| &gt;= 0.3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 12 components; the largest has 5 features</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 clusters, modularity 0.561</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 clusters, modularity 0.551</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Hubs (eigenvector): OTU1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Zi-Pi roles: 11 peripheral, 0 connector, 0 module hub, 0 network hub</span>
 <span class="r-in"><span>    <span class="va">net</span><span class="op">$</span><span class="va">global</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                n_nodes                n_edges                density </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>            20.00000000            14.00000000             0.07368421 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            20.00000000            15.00000000             0.07894737 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      positive_fraction           n_components               lcc_size </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             1.00000000            12.00000000             5.00000000 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  average_dissimilarity    average_path_length clustering_coefficient </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             0.96079166             0.56438207             0.87550686 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             0.95882763             0.55065349             0.92735246 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             modularity   natural_connectivity </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             0.56122449             0.07445973 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             0.55111111             0.07543440 </span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">net</span><span class="op">)</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Plotting with plot_network(). Also available for this object: plot_scatter().</span>
 <span class="r-plt img"><img src="assoc_network-1.png" alt="" width="700" height="433"></span>

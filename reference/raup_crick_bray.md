@@ -256,7 +256,7 @@ Other Community assembly:
 #> # A dist: 4 samples (lower triangle)
 #> # Raup-Crick (Bray-Curtis)
 #>       Saliva Gums Nose
-#> Gums   0.606
+#> Gums   0.616
 #> Nose   1        1
 #> Stool  1        1    1
 #> # Attributes: method, bray, n_draws
@@ -267,7 +267,7 @@ Other Community assembly:
 #> # A dist: 4 samples (lower triangle)
 #> # Raup-Crick Dissimilarity (Null Model)
 #>       Saliva Gums Nose
-#> Gums    0.29
+#> Gums    0.39
 #> Nose    1       1
 #> Stool   1       1    1
 #> # Attributes: method, shared, n_draws

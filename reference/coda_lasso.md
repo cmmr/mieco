@@ -586,6 +586,9 @@ precision-recall curves for weighted and unweighted data. *PLoS ONE*,
 [`log_ratio()`](https://cmmr.github.io/mieco/reference/log_ratio.md),
 [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -598,11 +601,10 @@ precision-recall curves for weighted and unweighted data. *PLoS ONE*,
 #> lambda_min_ratio = 1e-04: 30 samples, at least 8 coefficients.
     fit
 #> Compositional Lasso, gaussian y: a data.frame 8 × 3
-#> lambda = 1.25e-06 (min), l1_ratio = 1: 8 of 8 features selected
-#> Apparent R^2 0.828; cross-validated MSE 0.0109 +/- 0.00255
-#> Numerator (coefficient > 0): A (1.29), G (0.137), E (0.131), D (0.0703)
-#> Denominator (coefficient < 0): B (-1.2), F (-0.348), C (-0.0675), H
-#>   (-0.0156)
+#> lambda = 0.00134 (min), l1_ratio = 1: 5 of 8 features selected
+#> Apparent R^2 0.809; cross-validated MSE 0.0111 +/- 0.00299
+#> Numerator (coefficient > 0): A (1.09), E (0.0336), G (0.00712)
+#> Denominator (coefficient < 0): B (-0.958), F (-0.172)
 #> # Attributes: method, intercept, lambda, select, family, l1_ratio,
 #> #   pseudocount, folds, path, cv_measure, coef_path, fitted, cv_link,
 #> #   performance, y
@@ -612,15 +614,15 @@ precision-recall curves for weighted and unweighted data. *PLoS ONE*,
 #> family = gaussian: `y` is numeric.
 #> lambda_min_ratio = 1e-04: 30 samples, at least 28 coefficients.
 #> Compositional Lasso (pairwise log ratios), gaussian y: a data.frame 8 × 3
-#> lambda = 0.0417 (1se), l1_ratio = 0.9: 3 of 8 features selected
-#> Apparent R^2 0.787; cross-validated MSE 0.0132 +/- 0.00323
-#> Numerator (coefficient > 0): A (0.874)
-#> Denominator (coefficient < 0): B (-0.821), F (-0.0533)
+#> lambda = 0.0664 (1se), l1_ratio = 0.9: 2 of 8 features selected
+#> Apparent R^2 0.768; cross-validated MSE 0.0134 +/- 0.00434
+#> Numerator (coefficient > 0): A (0.684)
+#> Denominator (coefficient < 0): B (-0.684)
 #> # Attributes: method, intercept, lambda, select, family, l1_ratio,
 #> #   pseudocount, folds, path, cv_measure, coef_path, fitted, cv_link,
 #> #   performance, y, pairs
 
     # Signature scores of new samples.
     predict(fit, counts[1:3, ])
-#> [1] -0.2530881  0.3797884  0.1201738
+#> [1] -0.19803801  0.32547015  0.07701082
 ```

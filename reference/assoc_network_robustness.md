@@ -185,6 +185,9 @@ stability. *Nature Climate Change*, 11, 343–348.
 [`assoc_network()`](https://cmmr.github.io/mieco/reference/assoc_network.md),
 [`assoc_network_vulnerability()`](https://cmmr.github.io/mieco/reference/assoc_network_vulnerability.md).
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -201,29 +204,29 @@ stability. *Nature Climate Change*, 11, 343–348.
     rob
 #> # A data.frame: 20 × 8
 #> # Robustness of Association Network of SparCC Correlation
-#> # Random removal (20 draws); robustness index 0.334, surviving at half removed 0.318
+#> # Random removal (20 draws); robustness index 0.339, surviving at half removed 0.276
 #>    fraction n_removed surviving surviving_sd lcc_fraction lcc_fraction_sd
 #>       <dbl>     <int>     <dbl>        <dbl>        <dbl>           <dbl>
-#>  1     0.05         1    0.755        0.0276       0.8             0.0229
-#>  2     0.1          2    0.702        0.0499       0.745           0.0359
-#>  3     0.15         3    0.648        0.0716       0.692           0.0799
-#>  4     0.2          4    0.595        0.0605       0.612           0.112
-#>  5     0.25         5    0.548        0.0638       0.562           0.115
-#>  6     0.3          6    0.505        0.0667       0.475           0.121
-#>  7     0.35         7    0.452        0.0716       0.428           0.109
-#>  8     0.4          8    0.395        0.0742       0.392           0.095
-#>  9     0.45         9    0.362        0.0666       0.348           0.085
-#> 10     0.5         10    0.318        0.0832       0.31            0.0954
-#> 11     0.55        11    0.26         0.0771       0.265           0.086
-#> 12     0.6         12    0.225        0.0866       0.215           0.086
-#> 13     0.65        13    0.178        0.0786       0.18            0.0696
-#> 14     0.7         14    0.13         0.0865       0.142           0.052
-#> 15     0.75        15    0.0975       0.0769       0.118           0.0494
-#> 16     0.8         16    0.055        0.0667       0.09            0.0348
-#> 17     0.85        17    0.0375       0.0535       0.08            0.034
-#> 18     0.9         18    0.02         0.041        0.0675          0.0245
-#> 19     0.95        19    0            0            0.05            0
-#> 20     1           20    0            0            0               0
+#>  1     0.05         1    0.776        0.0336       0.853           0.0216
+#>  2     0.1          2    0.726        0.0404       0.808           0.0258
+#>  3     0.15         3    0.666        0.0622       0.766           0.0318
+#>  4     0.2          4    0.613        0.0461       0.711           0.0526
+#>  5     0.25         5    0.558        0.0551       0.647           0.0594
+#>  6     0.3          6    0.497        0.0603       0.587           0.0689
+#>  7     0.35         7    0.445        0.0773       0.545           0.0645
+#>  8     0.4          8    0.387        0.0824       0.468           0.105
+#>  9     0.45         9    0.332        0.0838       0.368           0.104
+#> 10     0.5         10    0.276        0.0799       0.321           0.0979
+#> 11     0.55        10    0.276        0.0799       0.321           0.0979
+#> 12     0.6         11    0.229        0.0806       0.274           0.0775
+#> 13     0.65        12    0.174        0.0784       0.232           0.0732
+#> 14     0.7         13    0.145        0.078        0.187           0.0603
+#> 15     0.75        14    0.108        0.0693       0.145           0.0479
+#> 16     0.8         15    0.0842       0.0551       0.124           0.0309
+#> 17     0.85        16    0.0553       0.0578       0.0974          0.0353
+#> 18     0.9         17    0.0105       0.0324       0.0632          0.0216
+#> 19     0.95        18    0            0            0.0526          0
+#> 20     1           19    0            0            0               0
 #> # … 2 more columns: natural_connectivity <dbl>, natural_connectivity_sd <dbl>
 #> # Attributes: method, removal, weighted, n_draws, robustness, robustness_half,
 #> #   draws

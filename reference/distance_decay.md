@@ -403,6 +403,9 @@ study of beta diversity. *Methods in Ecology and Evolution*, 3, 808-812.
 [`geo_dist()`](https://cmmr.github.io/mieco/reference/geo_dist.md),
 [distance_decay_plots](https://cmmr.github.io/mieco/reference/distance_decay_plots.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -454,8 +457,8 @@ study of beta diversity. *Methods in Ecology and Evolution*, 3, 808-812.
 #> # Model: S = a + b x (least squares), S = 1 - d (similarity)
 #>   group     n_samples n_pairs intercept    slope p_value r_squared slope_se
 #>   <chr>         <int>   <int>     <dbl>    <dbl>   <dbl>     <dbl>    <dbl>
-#> 1 forest           15     105     0.901 -0.00282   0.005     0.503 0.000444
-#> 2 grassland        15     105     0.872 -0.00256   0.005     0.442 0.000319
+#> 1 forest           15     105     0.901 -0.00282   0.005     0.503 0.000431
+#> 2 grassland        15     105     0.872 -0.00256   0.005     0.442 0.000315
 #> # … 1 more column: halving_distance <dbl>
 #> # Attributes: model, fit, log_space, similarity, n_perm, permutation, n_draws,
 #> #   p_adjust, comparisons, pairs
@@ -463,10 +466,10 @@ study of beta diversity. *Methods in Ecology and Evolution*, 3, 808-812.
 #> # Slope comparisons (Z_dep, 200 site-block bootstrap draws)
 #>   group1 group2    slope_diff      z p_value p_adjusted
 #>   <chr>  <chr>          <dbl>  <dbl>   <dbl>      <dbl>
-#> 1 forest grassland  -0.000255 -0.465   0.642      0.642
+#> 1 forest grassland  -0.000255 -0.478   0.632      0.632
     attr(res, 'comparisons')
 #>   group1    group2    slope_diff          z   p_value p_adjusted
-#> 1 forest grassland -0.0002549351 -0.4652321 0.6417652  0.6417652
+#> 1 forest grassland -0.0002549351 -0.4783062 0.6324323  0.6324323
     plot(res)
 
 ```

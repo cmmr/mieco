@@ -103,12 +103,12 @@ must be library sizes: not proportions, CPM or rarefied values.</p></dd>
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p><code><a href="da_wilcoxon.html">da_lm()</a></code>: the model, a one-sided formula over the
-columns of <code>data</code>, such as <code>~ status + age</code>, or the same as a
-string. Anything <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">stats::model.matrix()</a></code> accepts may be used.
-Every factor (and character or logical column) is coded with
-treatment contrasts, its first level (in sorted order, or a
-factor's own order) the reference. <code>NULL</code> (the default) is
+<dd><p><code><a href="da_wilcoxon.html">da_lm()</a></code>: the model, a one-sided formula over the columns of
+<code>data</code>, such as <code>~ status + age</code>, or the same as a string. It may
+hold interactions and functions, such as <code>log(age)</code>: see
+<a href="mieco_formula.html">mieco_formula</a>. Every factor (and character or logical column) is
+coded with treatment contrasts, its first level (in sorted order, or
+a factor's own order) the reference. <code>NULL</code> (the default) is
 <code>~ groups</code>.</p></dd>
 
 
@@ -314,7 +314,11 @@ edgeR approximates them with Chebyshev polynomials (statmod's
 means below 0.01 with large dispersions: quasi-dispersions, F-statistics
 and p-values agree with edgeR's to about that. Models other than one-way
 layouts are fitted to convergence (edgeR stops its Levenberg iterations
-at a tolerance of \(10^{-6}\)). edgeR's likelihood-ratio and exact
+at a tolerance of \(10^{-6}\)). The common dispersion and the prior's
+degrees of freedom are the maxima of their likelihoods; edgeR's searches
+stop near them, which moves the dispersion by up to about
+\(10^{-4}\) of itself and, where they are many, the degrees of freedom
+by a few percent (p-values by less than 0.001). edgeR's likelihood-ratio and exact
 tests are <code><a href="edger_lrt.html">edger_lrt()</a></code> and <code><a href="edger_lrt.html">edger_exact()</a></code>. Not offered: prior or
 observation weights, preset dispersions, <code>glmTreat()</code>, the legacy
 pipeline (<code>legacy = TRUE</code>), and the TMMwsp normalization.</p>

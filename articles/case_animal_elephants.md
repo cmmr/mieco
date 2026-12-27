@@ -358,7 +358,7 @@ perm <- lapply(list(bray = d_bray, jaccard = d_jacc, unifrac = d_unif),
 perm$bray
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
-#> F = 4.038, p = 0.001, z = 86.11
+#> F = 4.038, p = 0.001, z = 82.67
 #> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.7537. Terms added sequentially (first to last):
@@ -444,7 +444,7 @@ disp <- lapply(list(bray = d_bray, jaccard = d_jacc, unifrac = d_unif),
 disp$bray
 #> Homogeneity of multivariate dispersions (PERMDISP) of Bray-Curtis Dissimilarity
 #> 
-#> F = 71, p = 0.001, z = 51.86
+#> F = 71, p = 0.001, z = 45.94
 #> Permutations: 999 (free)
 #> 
 #> Distances to group spatial medians:
@@ -568,7 +568,7 @@ c(African_zoos = afr_m$n, Asian_zoos = asi_m$n)
 afr_m$res$unifrac
 #> Mantel test (Spearman) of Unweighted UniFrac and Haversine Distance
 #> 
-#> r = 0.154, p = 0.0441, z = 1.859
+#> r = 0.154, p = 0.0443, z = 1.838
 #> Permutations: 10000 (free)
 #> 
 #> Correlation: Spearman's rank correlation rho
@@ -601,12 +601,12 @@ mantel_tab
 #> 5     Jaccard   Asian          NA -0.00395960 -0.003862266      -0.00395960
 #> 6     UniFrac   Asian          NA -0.10409182 -0.104059378      -0.10409182
 #>        mieco_r published_p haversine_p    mieco_p difference_r
-#> 1  0.144846393          NA     0.06419 0.05729427     -1.3e-12
-#> 2  0.173979256          NA     0.03550 0.03539646     -2.6e-11
-#> 3  0.154033679      0.0157     0.04660 0.04409559     -2.2e-11
-#> 4 -0.043952488          NA     0.59844 0.60853915      3.9e-11
-#> 5 -0.003862266          NA     0.46815 0.47575242      3.5e-11
-#> 6 -0.104059378      0.6500     0.79592 0.80371963     -3.8e-11
+#> 1  0.144846393          NA     0.06419 0.05749425     -1.3e-12
+#> 2  0.173979256          NA     0.03550 0.03519648     -2.6e-11
+#> 3  0.154033679      0.0157     0.04660 0.04429557     -2.2e-11
+#> 4 -0.043952488          NA     0.59844 0.61603840      3.9e-11
+#> 5 -0.003862266          NA     0.46815 0.48525147      3.5e-11
+#> 6 -0.104059378      0.6500     0.79592 0.80931907     -3.8e-11
 ```
 
 The *geodesic* and *haversine* columns are vegan’s
@@ -664,7 +664,7 @@ mix <- lapply(
 mix$bray
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
-#> F = 2.382, p = 0.001, z = 6.421
+#> F = 2.382, p = 0.001, z = 7.045
 #> Permutations: 999 (free)
 #> 
 #> Model R2 = 0.8065. Terms added sequentially (first to last):
@@ -672,7 +672,7 @@ mix$bray
 #>               Df SumOfSqs     R2     F Pr(>F)    
 #> Species        1    0.545 0.1428 2.952  0.002 ** 
 #> ZooNo          3    1.634 0.4278 2.948  0.001 ***
-#> Species:ZooNo  3    0.901 0.2360 1.627  0.024 *  
+#> Species:ZooNo  3    0.901 0.2360 1.627  0.020 *  
 #> Residual       4    0.739 0.1935                 
 #> Total         11    3.820 1.0000                 
 #> ---
@@ -759,25 +759,25 @@ t4 <- hormone_models(as, f_as)
 t3$unifrac
 #> Permutational multivariate analysis of variance (PERMANOVA) of Unweighted UniFrac
 #> 
-#> F = 1.421, p = 0.333, z = 0.3983
+#> F = 1.421, p = 0.355, z = 0.3825
 #> Permutations: 999 (within strata)
 #> 
 #> Model R2 = 0.3019. Terms added sequentially (first to last):
 #> 
 #>                     Df SumOfSqs     R2     F Pr(>F)  
-#> P4.ng.ml             1    0.185 0.0201 1.325  0.624  
-#> PRL.ng.ml            1    0.252 0.0275 1.809  0.521  
-#> LH.ng.ml             1    0.183 0.0199 1.313  0.212  
-#> FSH.ng.ml            1    0.170 0.0185 1.222  0.551  
-#> Fecal.Cort.day.ng.g  1    0.171 0.0187 1.229  0.013 *
-#> tot.T4.ug.dl         1    0.176 0.0192 1.262  0.586  
-#> tot.t3.ng.dl         1    0.242 0.0263 1.736  0.955  
-#> free.t4.ng.dl        1    0.319 0.0347 2.287  0.425  
-#> TSH.ng.ml            1    0.189 0.0206 1.357  0.593  
+#> P4.ng.ml             1    0.185 0.0201 1.325  0.651  
+#> PRL.ng.ml            1    0.252 0.0275 1.809  0.524  
+#> LH.ng.ml             1    0.183 0.0199 1.313  0.231  
+#> FSH.ng.ml            1    0.170 0.0185 1.222  0.589  
+#> Fecal.Cort.day.ng.g  1    0.171 0.0187 1.229  0.012 *
+#> tot.T4.ug.dl         1    0.176 0.0192 1.262  0.619  
+#> tot.t3.ng.dl         1    0.242 0.0263 1.736  0.943  
+#> free.t4.ng.dl        1    0.319 0.0347 2.287  0.402  
+#> TSH.ng.ml            1    0.189 0.0206 1.357  0.603  
 #> BCS                  2    0.375 0.0408 1.345  0.190  
-#> GI_6wks              1    0.175 0.0190 1.253  0.489  
-#> LameStiff_6wks       1    0.164 0.0178 1.173  0.049 *
-#> Age.July.2012        1    0.172 0.0187 1.234  0.430  
+#> GI_6wks              1    0.175 0.0190 1.253  0.483  
+#> LameStiff_6wks       1    0.164 0.0178 1.173  0.054 .
+#> Age.July.2012        1    0.172 0.0187 1.234  0.438  
 #> Residual            46    6.414 0.6981               
 #> Total               60    9.188 1.0000               
 #> ---
@@ -851,10 +851,10 @@ headline
 #> 3   4 (Asian) Bray-Curtis        tot.t3.ng.dl        0.044    0.0442776
 #> 4   4 (Asian) Bray-Curtis       free.t4.ng.dl        0.033    0.0325892
 #>   published_F reference_F published_p   mieco_R2  mieco_F mieco_p
-#> 1       1.229     1.22915       0.013 0.01865459 1.229149   0.013
-#> 2       1.173     1.17341       0.055 0.01780864 1.173409   0.049
-#> 3       1.855     1.85474       0.004 0.04427763 1.854745   0.002
-#> 4       1.365     1.36513       0.006 0.03258922 1.365129   0.010
+#> 1       1.229     1.22915       0.013 0.01865459 1.229149   0.012
+#> 2       1.173     1.17341       0.055 0.01780864 1.173409   0.054
+#> 3       1.855     1.85474       0.004 0.04427763 1.854745   0.003
+#> 4       1.365     1.36513       0.006 0.03258922 1.365129   0.009
 ```
 
 And a summary of the R² and pseudo-F of all 81 terms, for each table and
@@ -895,13 +895,13 @@ hormone_summary
 #> 4           0.00048          0.00046 tot.t3.ng.dl, free.t4.ng.dl
 #> 5           0.00049          0.00049 tot.t3.ng.dl, free.t4.ng.dl
 #> 6           0.00049          0.00049                tot.t3.ng.dl
-#>                    p_below_0.05_mieco
-#> 1                                    
-#> 2                                    
-#> 3 Fecal.Cort.day.ng.g, LameStiff_6wks
-#> 4         tot.t3.ng.dl, free.t4.ng.dl
-#> 5         tot.t3.ng.dl, free.t4.ng.dl
-#> 6                        tot.t3.ng.dl
+#>                     p_below_0.05_mieco
+#> 1                                     
+#> 2                                     
+#> 3                  Fecal.Cort.day.ng.g
+#> 4          tot.t3.ng.dl, free.t4.ng.dl
+#> 5 tot.t3.ng.dl, free.t4.ng.dl, GI_6wks
+#> 6                         tot.t3.ng.dl
 ```
 
 Every R² and pseudo-F agrees with vegan to the precision it was printed
@@ -912,7 +912,7 @@ columns match too.
 The p-values are within-zoo permutation p-values, which mieco and vegan
 draw differently, so they agree only roughly: lameness and stiffness
 with UniFrac in African elephants has p = 0.055 in the paper and p =
-0.049 here, either side of 0.05. With only a few elephants per zoo the
+0.054 here, either side of 0.05. With only a few elephants per zoo the
 within-zoo permutations are few and coarse; with this many terms, read
 such borderline values as “no clear evidence” either way.
 
@@ -938,7 +938,7 @@ data.frame(
   mieco_p      = fit$p_value )
 #>          reference_r2    mieco_r2 reference_p mieco_p
 #> total T3       0.2377 0.237665025       0.008   0.012
-#> free T4        0.0045 0.004499579       0.919   0.934
+#> free T4        0.0045 0.004499579       0.919   0.929
 
 plot(ord_as)
 plot(fit, add = TRUE)
@@ -1402,32 +1402,32 @@ s6
 #> 27    PD       Age.July.2012  1 2.516 2.515848585 2.515848585 0.122 0.12170167
 #> 28    PD        tot.t3.ng.dl  1 3.863 3.862755471 3.862755471 0.057 0.05712060
 #>       mieco_p mieco_dropped same_term difference_F
-#> 1  0.88988032          TRUE      TRUE      2.5e-12
+#> 1  0.88988032          TRUE      TRUE      2.6e-12
 #> 2  0.83048759          TRUE      TRUE     -1.1e-12
 #> 3  0.61455794          TRUE      TRUE      1.6e-12
-#> 4  0.68471663          TRUE      TRUE     -6.6e-14
+#> 4  0.68471663          TRUE      TRUE     -5.5e-14
 #> 5  0.59160389          TRUE      TRUE      2.0e-12
 #> 6  0.56842688          TRUE      TRUE     -4.1e-12
 #> 7  0.44218229          TRUE      TRUE      1.1e-12
 #> 8  0.34426733          TRUE      TRUE      1.4e-12
-#> 9  0.24159484          TRUE      TRUE      4.2e-12
+#> 9  0.24159484          TRUE      TRUE      4.3e-12
 #> 10 0.31572672          TRUE      TRUE      3.9e-12
 #> 11 0.26299458          TRUE      TRUE      2.1e-12
 #> 12 0.16944620          TRUE      TRUE     -3.4e-12
 #> 13 0.06549775          TRUE      TRUE     -2.1e-12
 #> 14 0.04414159         FALSE      TRUE      2.6e-12
 #> 15 0.93143396          TRUE      TRUE     -1.1e-13
-#> 16 0.83557771          TRUE      TRUE      4.8e-13
+#> 16 0.83557771          TRUE      TRUE      4.9e-13
 #> 17 0.77616248          TRUE      TRUE      3.0e-13
-#> 18 0.50333727          TRUE      TRUE      2.8e-13
-#> 19 0.66281767          TRUE      TRUE      2.3e-13
+#> 18 0.50333727          TRUE      TRUE      2.9e-13
+#> 19 0.66281767          TRUE      TRUE      2.4e-13
 #> 20 0.52289222          TRUE      TRUE     -5.4e-14
-#> 21 0.55415568          TRUE      TRUE     -1.4e-13
+#> 21 0.55415568          TRUE      TRUE     -1.3e-13
 #> 22 0.37295018          TRUE      TRUE      2.2e-13
 #> 23 0.43851055          TRUE      TRUE     -4.6e-13
 #> 24 0.74104172          TRUE      TRUE      6.5e-14
-#> 25 0.37468157          TRUE      TRUE      4.7e-13
-#> 26 0.08759889          TRUE      TRUE     -9.3e-15
+#> 25 0.37468157          TRUE      TRUE      4.5e-13
+#> 26 0.08759889          TRUE      TRUE      7.5e-15
 #> 27 0.12170167          TRUE      TRUE      7.2e-14
 #> 28 0.05712060          TRUE      TRUE     -3.2e-13
 ```
@@ -1871,10 +1871,10 @@ dim(prl_x)
 prl <- titan(prl_x, 'PRL.ng.ml', meta[af, ], seed = 1)
 attr(prl, 'community')
 #>        change_point       q05       q10       q50       q90       q95
-#> sumz-      7.544692  5.036366  6.220469  7.544692  9.972813 11.458731
-#> sumz+     18.668800 14.071560 17.412954 18.800133 33.165716 45.607692
-#> fsumz-     7.544692  6.927445  7.360427  7.625385  9.943889  9.972813
-#> fsumz+    20.852415 15.902500 18.138731 20.228815 22.663177 23.162429
+#> sumz-      7.544692  5.203169  6.220705  7.544692  9.975699 16.237331
+#> sumz+     18.668800 13.924302 17.413355 18.699600 32.691182 41.153034
+#> fsumz-     8.427738  7.360041  7.360427  8.050600  9.972813  9.972813
+#> fsumz+    22.425652  9.772349 15.920154 19.215333 22.665898 23.162429
 ```
 
 The reference is TITAN2 2.4.4 run the authors’ way (its output is in
@@ -1911,10 +1911,10 @@ titan_tab <- data.frame(
   mieco_5_to_95   = sprintf('%.1f-%.1f', cm$q05, cm$q95) )
 titan_tab
 #>        paper    TITAN2 TITAN2_5_to_95     mieco mieco_5_to_95
-#> sumz-     NA  7.544692       4.8-11.5  7.544692      5.0-11.5
-#> sumz+   17.7 17.723531      14.1-39.7 18.668800     14.1-45.6
-#> fsumz-    NA  9.943889       7.0-10.0  7.544692      6.9-10.0
-#> fsumz+    NA 22.425652       9.9-23.2 20.852415     15.9-23.2
+#> sumz-     NA  7.544692       4.8-11.5  7.544692      5.2-16.2
+#> sumz+   17.7 17.723531      14.1-39.7 18.668800     13.9-41.2
+#> fsumz-    NA  9.943889       7.0-10.0  8.427738      7.4-10.0
+#> fsumz+    NA 22.425652       9.9-23.2 22.425652      9.8-23.2
 
 ind <- prl$feature[prl$indicator %in% TRUE]
 grp <- as.character(prl$group[prl$indicator %in% TRUE])
@@ -1926,28 +1926,26 @@ indicators <- data.frame(
              length(intersect(ref_plus,  ind[grp == 'z+']))) )
 indicators
 #>                 TITAN2 mieco both
-#> z- (decreasing)      5     5    4
-#> z+ (increasing)     21    23   19
+#> z- (decreasing)      5     7    5
+#> z+ (increasing)     21    23   20
 
 # The ASVs that are indicators in one run and not the other.
 differ <- setdiff(union(c(ref_minus, ref_plus), ind), intersect(c(ref_minus, ref_plus), ind))
 prl[prl$feature %in% differ, c('feature', 'group', 'change_point', 'purity', 'reliability')]
 #>     feature group change_point purity reliability
-#> 20   ASV286    z-     8.427738  0.992       0.968
-#> 40   ASV334    z+    10.286488  0.972       0.936
-#> 69   ASV135    z+    19.114800  0.966       0.932
-#> 71    ASV92    z-     9.776852  0.988       0.944
-#> 73     ASV5    z+    20.852415  0.958       0.970
-#> 95   ASV297    z+    41.153034  0.982       0.964
+#> 20   ASV286    z-     8.427738  0.990       0.958
+#> 69   ASV135    z+    19.246133  0.968       0.946
+#> 95   ASV297    z+    41.153034  0.984       0.950
 #> 128  ASV437    z+    20.852415  0.986       0.966
-#> 151   ASV88    z+    23.764377  0.994       0.954
+#> 151   ASV88    z+    23.764377  1.000       0.954
+#> 174  ASV179    z-     7.360427  0.972       0.950
 ```
 
 The community change points agree: TITAN2 run the authors’ way puts the
 increasing ASVs’ change point at 17.7 ng/ml, the paper’s value, and
 mieco at the next split up, 18.7 ng/ml; the bootstrap medians are the
 same split (18.8), and so is the decreasing ASVs’ change point (7.5). Of
-TITAN2’s 26 pure and reliable ASVs, mieco finds 23; each ASV that only
+TITAN2’s 26 pure and reliable ASVs, mieco finds 25; each ASV that only
 one of the two runs calls an indicator has a purity or a reliability
 within 0.02 of the 0.95 cutoff, where the run-to-run variation decides
 (with 500 resamples, a reliability of 0.95 has a standard error of

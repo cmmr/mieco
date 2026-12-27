@@ -106,17 +106,17 @@ the metadata may then be given second, as in
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p>Instead of <code>groups</code>, for models of several variables: a
-one-sided formula naming the variables in <code>data</code> that constrain the
-ordination, such as <code>~ treatment + ph</code>. Factors, numeric
-covariates, and interactions are all allowed. Wrap variables in
-<code>Condition()</code> to remove their effect first (partial RDA), as in
-<code>vegan::rda()</code>: <code>~ treatment + Condition(site)</code>. With only
-<code>Condition()</code> terms, the result is the PCA of the table after
-removing their effect. A left-hand side, if given, is ignored.
-Default: <code>NULL</code>.
-As the second argument, one variable is also accepted (a column
-name of <code>data</code>, or one value per sample): the same as <code>groups</code>.</p></dd>
+<dd><p>Instead of <code>groups</code>, for models of several variables: a one-sided
+formula naming the variables in <code>data</code> that constrain the
+ordination, such as <code>~ treatment + ph</code>. Factors, numeric covariates,
+and interactions are all allowed. Wrap variables in <code>Condition()</code> to
+remove their effect first (partial RDA), as in <code>vegan::rda()</code>:
+<code>~ treatment + Condition(site)</code>. With only <code>Condition()</code> terms, the
+result is the PCA of the table after removing their effect. A
+left-hand side, if given, is ignored. See <a href="mieco_formula.html">mieco_formula</a> for what a
+formula may hold. Default: <code>NULL</code>.
+As the second argument, one variable is also accepted (a column name
+of <code>data</code>, or one value per sample): the same as <code>groups</code>.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -528,7 +528,7 @@ Costea et al. (2014) for the impact on community clustering.</p>
 <span class="r-in"><span>    <span class="fu"><a href="permanova.html">permanova</a></span><span class="op">(</span><span class="fu"><a href="euclidean.html">euclidean</a></span><span class="op">(</span><span class="va">counts</span>, norm <span class="op">=</span> <span class="st">'hellinger'</span><span class="op">)</span>, <span class="st">'Species'</span>, <span class="va">iris</span>, permutations <span class="op">=</span> <span class="fl">99</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutational multivariate analysis of variance (PERMANOVA) of Euclidean Distance</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> F = 1342, p = 0.01, z = 1215</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> F = 1342, p = 0.01, z = 1429</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Permutations: 99 (free)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Model R2 = 0.9481. Model tested as a whole:</span>

@@ -138,11 +138,12 @@ metagenomeseq_zig(
 
   [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md):
   the model, a one-sided formula over the columns of `data`, such as
-  `~ status + age`, or the same as a string. Anything
-  [`stats::model.matrix()`](https://rdrr.io/r/stats/model.matrix.html)
-  accepts may be used. Every factor (and character or logical column) is
-  coded with treatment contrasts, its first level (in sorted order, or a
-  factor's own order) the reference. `NULL` (the default) is `~ groups`.
+  `~ status + age`, or the same as a string. It may hold interactions
+  and functions, such as `log(age)`: see
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md).
+  Every factor (and character or logical column) is coded with treatment
+  contrasts, its first level (in sorted order, or a factor's own order)
+  the reference. `NULL` (the default) is `~ groups`.
 
 - term:
 
@@ -529,7 +530,7 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 #>  7 f7       0.0897 1.51   0.0595      0       0.953      0.989  FALSE         19
 #>  8 f8       0.041  0.782  0.0524      0.101   0.958      0.989  FALSE         16
 #>  9 f9      -0.428  0.72  -0.595      -0.47    0.552      0.989  FALSE         15
-#> 10 f10     -0.681  0.929 -0.732      -0.667   0.464      0.989  FALSE         11
+#> 10 f10     -0.681  0.93  -0.732      -0.667   0.464      0.989  FALSE         11
 #> # … 50 more rows
 #> # … 1 more column: flag <chr>
 #> # Use print(x, n = ...) to see more rows

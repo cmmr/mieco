@@ -396,6 +396,9 @@ Controlled Manifold Approximation Projection. Python package, version
 [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md),
 [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -407,16 +410,16 @@ Controlled Manifold Approximation Projection. Python package, version
 #> # A matrix: 150 samples × 2 axes
 #> # Pairwise Controlled Manifold Approximation of Bray-Curtis Dissimilarity
 #>    PaCMAP1 PaCMAP2
-#>  1    15.8  -2.01
-#>  2    16.3   0.423
-#>  3    16.7   0.75
-#>  4    16.7   0.693
-#>  5    15.8  -2.1
-#>  6    15.4  -4.51
-#>  7    16.9   0.126
-#>  8    15.9  -1.91
-#>  9    16.8   0.88
-#> 10    16.1   0.303
+#>  1    17.4   0.566
+#>  2    17.1   3.15
+#>  3    17.2   3.96
+#>  4    17.1   3.75
+#>  5    17.3   0.832
+#>  6    17.1  -1.59
+#>  7    17.2   3.52
+#>  8    17.2   1.15
+#>  9    17.2   4.06
+#> 10    17     2.85
 #> # … 140 more samples
 #> # Use print(x, n = ...) to see more samples
 #> # Attributes: method, eig, prop, init, n_iters, n_neighbors, n_mid_near,

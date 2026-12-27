@@ -52,12 +52,15 @@ forward_select(
   becomes a candidate only once the terms it contains are chosen.
   Variables wrapped in `Condition()` are not candidates: every model,
   test, and adjusted \\R^2\\ is conditioned on them (partial RDA), as
-  when `ordiR2step()` starts from a partial model. `NULL` makes every
-  column of `data` (except `strata`) a candidate, but those that can't
-  be a term: a column with only one value among the samples (a factor of
-  one level, a constant), or none, is left out, and a message names it
-  (see
-  [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md)).
+  when `ordiR2step()` starts from a partial model. See
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  for what a formula may hold. `NULL` makes every column of `data`
+  (except `strata`) a candidate, but those that can't be a term: a
+  column with only one value among the samples (a factor of one level, a
+  constant), or none, or of names, categories of fewer than two samples
+  each, is left out, and a message names it (see "Columns taken by
+  default" in
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md)).
   Default: `NULL`.
 
 - data:
@@ -429,7 +432,7 @@ of explanatory variables. *Ecology*, 89, 2623-2632.
     fs <- forward_select(bray(counts), ~ ph + temp + depth + site, meta)
     attr(fs, 'selected')
 #> ~ph + temp
-#> <environment: 0x562833040908>
+#> <environment: 0x56250cacade0>
     varpart(bray(counts), env = attr(fs, 'selected'), site = ~ site, data = meta)
 #> Variation partitioning by db-RDA: 40 samples, 2 sets
 #> Total inertia: 1.5469
@@ -466,7 +469,7 @@ of explanatory variables. *Ecology*, 89, 2623-2632.
 #>   p_value
 #> 1   0.001
 #> 2   0.001
-#> 3   0.010
+#> 3   0.007
 #> 
 #> Stopped: no candidates left.
 #> Selected: ~ph + temp + depth

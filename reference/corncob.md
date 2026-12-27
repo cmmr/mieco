@@ -49,8 +49,9 @@ corncob(
   such as `~ status + age`, or the same as a string (corncob's
   `formula`). Factors (and character or logical columns) are coded with
   treatment contrasts, the first level (in sorted order, or a factor's
-  own order) the reference. Fixed effects only. `NULL` (the default) is
-  `~ groups`.
+  own order) the reference. Fixed effects only. See
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  for what a formula may hold. `NULL` (the default) is `~ groups`.
 
 - data:
 
@@ -413,6 +414,9 @@ abundance analysis. *Briefings in Bioinformatics*, 26, bbaf130.
 [`deseq2()`](https://cmmr.github.io/mieco/reference/deseq2.md),
 [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md),
 [corncob_plots](https://cmmr.github.io/mieco/reference/corncob_plots.md).
+
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
 
 ## Examples
 

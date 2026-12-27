@@ -485,6 +485,9 @@ developers).
 [`mds()`](https://cmmr.github.io/mieco/reference/mds.md),
 [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r

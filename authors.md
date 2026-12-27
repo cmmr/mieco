@@ -58,6 +58,12 @@
 - **Arm Limited**. Copyright holder.  
   exp() and powf(), ported from Arm's Optimized Routines
 
+- **LAPACK authors**. Copyright holder.  
+  The University of Tennessee and The University of Tennessee Research
+  Foundation, The University of California Berkeley, The University of
+  Colorado Denver: linear solves, Cholesky factors and symmetric
+  eigenvalues, ported from LAPACK and its reference BLAS
+
 - **Raes Lab**. Contributor, copyright holder.  
   quantitative microbiome profiling, following 'QMP.R'
 
@@ -267,11 +273,12 @@
   GeographicLib's geodesic routines (geo_dist(method = 'geodesic'))
 
 - **moxi authors**. Copyright holder.  
-  moxi's C library, which reads moxi files (read_moxi())
+  moxi's C library, which reads and writes moxi and BIOM files
+  (read_moxi())
 
 - **Meta Platforms, Inc. and affiliates**. Contributor, copyright
   holder.  
-  the decoder of the Zstandard library (read_moxi())
+  the Zstandard library (read_moxi())
 
 - **Claire Duvallet**. Contributor, copyright holder.  
   percentile normalization (percentile_norm()), ported from
@@ -284,6 +291,14 @@
 - **NetworkX Developers**. Contributor, copyright holder.  
   random networks by rewiring and G(n, m) (assoc_network_random()),
   ported from 'NetworkX'
+
+- **Daniel Müllner**. Contributor, copyright holder.  
+  hierarchical clustering (\`clust\`), ported from 'fastcluster'
+
+- **Google Inc.**. Contributor, copyright holder.  
+  hierarchical clustering (\`clust\`), ported from 'fastcluster'; the
+  widths of the characters of the font 'Arimo', with which figures are
+  laid out
 
 - **Johan Larsson**. Contributor, copyright holder.  
   the fit of area-proportional Euler diagrams (plot_venn(layout =

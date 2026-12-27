@@ -129,6 +129,8 @@ subject). Parametric terms as in <code><a href="alpha_wilcoxon.html">alpha_lm()<
 <code><a href="https://rdrr.io/r/splines/ns.html" class="external-link">splines::ns()</a></code> included. Random effects in lme4's syntax, as
 <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code> takes them, become mgcv's random-effect smooths (see
 "Random effects" below). <code><a href="https://rdrr.io/pkg/mgcv/man/s.html" class="external-link">mgcv::s()</a></code> may be written for <code>s()</code>.
+This formula is mgcv's, not one of <a href="mieco_formula.html">mieco_formula</a>'s: R evaluates
+it, so it may also hold <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> and any function of R's.
 <code>NULL</code> (the default) is the model of <code>groups</code> alone.</p></dd>
 
 

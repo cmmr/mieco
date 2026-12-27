@@ -93,18 +93,18 @@ the metadata may then be given second, as in
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p>Instead of <code>groups</code>, for models of several variables: a
-one-sided formula naming the variables in <code>data</code> that constrain the
-ordination, such as <code>~ treatment + ph</code>. Factors, numeric
-covariates, and interactions are all allowed. Wrap variables in
-<code>Condition()</code> to remove their effect first (a partial analysis), as
-in <code>vegan::dbrda()</code>: <code>~ treatment + Condition(site)</code>. With only
+<dd><p>Instead of <code>groups</code>, for models of several variables: a one-sided
+formula naming the variables in <code>data</code> that constrain the
+ordination, such as <code>~ treatment + ph</code>. Factors, numeric covariates,
+and interactions are all allowed. Wrap variables in <code>Condition()</code> to
+remove their effect first (a partial analysis), as in
+<code>vegan::dbrda()</code>: <code>~ treatment + Condition(site)</code>. With only
 <code>Condition()</code> terms, the result is the unconstrained ordination
-after removing their effect. A left-hand side, if given, is
-ignored. Give <code>groups</code> or <code>formula</code>: there is no default model.
-Default: <code>NULL</code>.
-As the second argument, one variable is also accepted (a column
-name of <code>data</code>, or one value per sample): the same as <code>groups</code>.</p></dd>
+after removing their effect. A left-hand side, if given, is ignored.
+Give <code>groups</code> or <code>formula</code>: there is no default model. See
+<a href="mieco_formula.html">mieco_formula</a> for what a formula may hold. Default: <code>NULL</code>.
+As the second argument, one variable is also accepted (a column name
+of <code>data</code>, or one value per sample): the same as <code>groups</code>.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>

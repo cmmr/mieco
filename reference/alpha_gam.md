@@ -71,8 +71,11 @@ alpha_gam(
   [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
   takes them, become mgcv's random-effect smooths (see "Random effects"
   below). [`mgcv::s()`](https://rdrr.io/pkg/mgcv/man/s.html) may be
-  written for `s()`. `NULL` (the default) is the model of `groups`
-  alone.
+  written for `s()`. This formula is mgcv's, not one of
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)'s:
+  R evaluates it, so it may also hold
+  [`offset()`](https://rdrr.io/r/stats/offset.html) and any function of
+  R's. `NULL` (the default) is the model of `groups` alone.
 
 - data:
 

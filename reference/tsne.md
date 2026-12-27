@@ -477,6 +477,9 @@ Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python.
 [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md),
 [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r

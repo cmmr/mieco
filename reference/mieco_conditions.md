@@ -141,7 +141,7 @@ for the rule on missing values.
 #> Left out: Gums
 #> Mantel test (Pearson) of Bray-Curtis Dissimilarity
 #> 
-#> r = -0.9149, p = 1, z = -1.369
+#> r = -0.9149, p = 1, z = -1.312
 #> Permutations: 99 (free)
 #> 
 #> Correlation: Pearson's product-moment correlation

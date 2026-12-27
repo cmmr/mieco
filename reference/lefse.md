@@ -521,6 +521,9 @@ analysis of the samples, not LEfSe's score),
 [lefse_plots](https://cmmr.github.io/mieco/reference/lefse_plots.md),
 [`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md).
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -537,17 +540,17 @@ analysis of the samples, not LEfSe's score),
 #>     feature enriched log_max_mean kw_stat  p_value p_adjusted wilcoxon lda_score
 #>     <chr>   <chr>           <dbl>   <dbl>    <dbl>      <dbl>    <lgl>     <dbl>
 #> F1  F1      b                5.21    29.3 6.29e-08   7.33e-08     TRUE      4.76
-#> F2  F2      b                5.24    29.3  6.3e-08   7.33e-08     TRUE      4.71
-#> F3  F3      b                5.2     29.3  6.3e-08   7.33e-08     TRUE      4.75
+#> F2  F2      b                5.24    29.3  6.3e-08   7.33e-08     TRUE      4.72
+#> F3  F3      b                5.2     29.3  6.3e-08   7.33e-08     TRUE      4.73
 #> F4  F4      b                5.23    29.3  6.3e-08   7.33e-08     TRUE      4.72
-#> F5  F5      a                4.92    29.3  6.3e-08   7.33e-08     TRUE      4.56
-#> F6  F6      a                4.9     29   7.33e-08   7.33e-08     TRUE      4.44
-#> F7  F7      a                4.91    29.3  6.3e-08   7.33e-08     TRUE      4.71
-#> F8  F8      a                4.92    29   7.33e-08   7.33e-08     TRUE      4.48
+#> F5  F5      a                4.92    29.3  6.3e-08   7.33e-08     TRUE      4.53
+#> F6  F6      a                4.9     29   7.33e-08   7.33e-08     TRUE      4.52
+#> F7  F7      a                4.91    29.3  6.3e-08   7.33e-08     TRUE      4.72
+#> F8  F8      a                4.92    29   7.33e-08   7.33e-08     TRUE      4.44
 #> F9  F9      a                4.93    29.3  6.3e-08   7.33e-08     TRUE      4.63
 #> F10 F10     a                4.92    29.3  6.3e-08   7.33e-08     TRUE      4.45
-#> F11 F11     a                4.92    29.3  6.3e-08   7.33e-08     TRUE      4.57
-#> F12 F12     a                4.92    29   7.33e-08   7.33e-08     TRUE      4.6
+#> F11 F11     a                4.92    29.3  6.3e-08   7.33e-08     TRUE      4.56
+#> F12 F12     a                4.92    29   7.33e-08   7.33e-08     TRUE      4.58
 #> # … 1 more column: reject <lgl>
 #> # Attributes: method, groups, alpha, wilcoxon_alpha, lda_threshold,
 #> #   n_bootstraps, boot_fraction, total, p_adjust, log_base, means, n_samples
@@ -561,17 +564,17 @@ analysis of the samples, not LEfSe's score),
 #>     feature enriched log_max_mean kw_stat  p_value p_adjusted wilcoxon lda_score
 #>     <chr>   <chr>           <dbl>   <dbl>    <dbl>      <dbl>    <lgl>     <dbl>
 #> F1  F1      b                5.21    29.3 6.29e-08   6.29e-08     TRUE      4.76
-#> F2  F2      b                5.24    29.3  6.3e-08    6.3e-08     TRUE      4.71
-#> F3  F3      b                5.2     29.3  6.3e-08    6.3e-08     TRUE      4.75
+#> F2  F2      b                5.24    29.3  6.3e-08    6.3e-08     TRUE      4.72
+#> F3  F3      b                5.2     29.3  6.3e-08    6.3e-08     TRUE      4.73
 #> F4  F4      b                5.23    29.3  6.3e-08    6.3e-08     TRUE      4.72
-#> F5  F5      a                4.92    29.3  6.3e-08    6.3e-08     TRUE      4.56
-#> F6  F6      a                4.9     29   7.33e-08   7.33e-08     TRUE      4.44
-#> F7  F7      a                4.91    29.3  6.3e-08    6.3e-08     TRUE      4.71
-#> F8  F8      a                4.92    29   7.33e-08   7.33e-08     TRUE      4.48
+#> F5  F5      a                4.92    29.3  6.3e-08    6.3e-08     TRUE      4.53
+#> F6  F6      a                4.9     29   7.33e-08   7.33e-08     TRUE      4.52
+#> F7  F7      a                4.91    29.3  6.3e-08    6.3e-08     TRUE      4.72
+#> F8  F8      a                4.92    29   7.33e-08   7.33e-08     TRUE      4.44
 #> F9  F9      a                4.93    29.3  6.3e-08    6.3e-08     TRUE      4.63
 #> F10 F10     a                4.92    29.3  6.3e-08    6.3e-08     TRUE      4.45
-#> F11 F11     a                4.92    29.3  6.3e-08    6.3e-08     TRUE      4.57
-#> F12 F12     a                4.92    29   7.33e-08   7.33e-08     TRUE      4.6
+#> F11 F11     a                4.92    29.3  6.3e-08    6.3e-08     TRUE      4.56
+#> F12 F12     a                4.92    29   7.33e-08   7.33e-08     TRUE      4.58
 #> # … 1 more column: reject <lgl>
 #> # Attributes: method, groups, alpha, wilcoxon_alpha, lda_threshold,
 #> #   n_bootstraps, boot_fraction, total, p_adjust, log_base, means, n_samples

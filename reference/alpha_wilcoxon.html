@@ -299,18 +299,20 @@ test on each pair's samples alone, as QIIME 2's
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p><code>alpha_lm()</code>: the model, a one-sided formula over the
-columns of <code>data</code>, such as <code>~ treatment + age</code>, or the same as a
-string. Factors (and character or logical columns) are coded with
-treatment contrasts, their first level (in sorted order, or a
-factor's own order) the reference. One random intercept, such as
-<code>(1 | subject)</code>, makes it a linear mixed model, for repeated
-measures of the same subjects; random slopes, such as <code>(day | subject)</code>, also give each subject a line of its own over a numeric
-variable (see "Random slopes" below). A natural spline term, such as
+<dd><p><code>alpha_lm()</code>: the model, a one-sided formula over the columns of
+<code>data</code>, such as <code>~ treatment + age</code>, or the same as a string.
+Factors (and character or logical columns) are coded with treatment
+contrasts, their first level (in sorted order, or a factor's own
+order) the reference. One random intercept, such as <code>(1 | subject)</code>,
+makes it a linear mixed model, for repeated measures of the same
+subjects; random slopes, such as <code>(day | subject)</code>, also give each
+subject a line of its own over a numeric variable (see "Random
+slopes" below). A natural spline term, such as
 <code>splines::ns(day, 3)</code>, fits a smooth curve over a numeric variable
 instead of a straight line (see "Curves over time" below); mgcv's
 smooth terms (<code>s()</code>, <code>te()</code>, <code>ti()</code>, <code>t2()</code>) are <code><a href="alpha_gam.html">alpha_gam()</a></code>'s,
-and an error here. <code>NULL</code> (the default) is <code>~ groups</code>.</p></dd>
+and an error here. See <a href="mieco_formula.html">mieco_formula</a> for what a formula may hold.
+<code>NULL</code> (the default) is <code>~ groups</code>.</p></dd>
 
 
 <dt id="arg-term">term<a class="anchor" aria-label="anchor" href="#arg-term"></a></dt>
@@ -513,8 +515,8 @@ replaced by <code>random_effects</code>, a data frame with a row per metric and
 standard deviation or correlation, as <code>as.data.frame(lme4::VarCorr())</code>:
 <code>metric</code>, <code>var1</code>, <code>var2</code> (<code>NA</code> for a standard deviation), <code>sd_cor</code> (the
 standard deviation of <code>var1</code>'s random effects, or the correlation of
-<code>var1</code>'s and <code>var2</code>'s) and <code>singular</code> (<code>TRUE</code> for a fit on the
-boundary; see "Random slopes"). Every <code>alpha_lm()</code> result also has,
+<code>var1</code>'s and <code>var2</code>'s, <code>NaN</code> if either's is 0) and <code>singular</code> (<code>TRUE</code>
+for a fit on the boundary; see "Random slopes"). Every <code>alpha_lm()</code> result also has,
 per metric, <code>log_lik</code> (<code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> of its <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> or <code>lmer()</code> fit: of a
 REML fit, the REML log-likelihood), <code>n_params</code> (its number of
 parameters, <code>attr(logLik(), 'df')</code>), <code>aic</code> and <code>bic</code> (<code><a href="https://rdrr.io/r/stats/AIC.html" class="external-link">AIC()</a></code>,
@@ -526,10 +528,13 @@ couldn't be tested): see "Splitting" below and <a href="mieco_split.html">mieco_
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><strong>The tests.</strong> For each metric:</p><ul><li><p><code>alpha_wilcoxon()</code>: <code>wilcox.test(a, b, conf.int = TRUE)</code> of <code>group1</code>'s
-values <code>a</code> and <code>group2</code>'s <code>b</code>, two-sided, with its defaults as of R
-4.6.0: the exact p-value when both groups have fewer than 50 values
-(with ties, from the exact distribution given the ties), else the
-normal approximation, corrected for ties and continuity. The
+values <code>a</code> and <code>group2</code>'s <code>b</code>, two-sided, with the defaults of R 4.6,
+whatever version of R is running: the exact p-value when both groups
+have fewer than 50 values (with ties, from the exact distribution given
+the ties), else the normal approximation, corrected for ties and
+continuity. Ties are equal values; if every value is the same, the
+p-value is 1, at any size. (Before R 4.6, <code><a href="https://rdrr.io/r/stats/wilcox.test.html" class="external-link">wilcox.test()</a></code> used
+the normal approximation whenever there were ties.) The
 Hodges-Lehmann estimate is the median of the differences; without ties
 and with both groups under 50, its interval is the exact one
 (Hollander, Wolfe &amp; Chicken 2014), as <code><a href="https://rdrr.io/r/stats/wilcox.test.html" class="external-link">wilcox.test()</a></code>'s; otherwise it is
@@ -538,11 +543,11 @@ correction) doesn't reject, solved exactly as order statistics of the
 differences, where <code><a href="https://rdrr.io/r/stats/wilcox.test.html" class="external-link">wilcox.test()</a></code> searches for it numerically with
 <code><a href="https://rdrr.io/r/stats/uniroot.html" class="external-link">stats::uniroot()</a></code> (so its ends, and its estimate, differ from these
 by up to about \(10^{-4}\) of the data's scale). With ties and both
-groups under 50, R 4.6.0 and later invert the exact test given the
-ties instead, and can give a narrower or wider interval.
+groups under 50, <code><a href="https://rdrr.io/r/stats/wilcox.test.html" class="external-link">wilcox.test()</a></code> from R 4.6 on inverts the exact test
+given the ties instead, and can give a narrower or wider interval.
 When no interval of differences reaches <code>conf_level</code> (very small
 groups), the interval is \((-\infty, \infty)\), as <code><a href="https://rdrr.io/r/stats/wilcox.test.html" class="external-link">wilcox.test()</a></code>'s
-from R 4.6.0 on (before, it gave the range of the differences).</p></li>
+from R 4.6 on (before, it gave the range of the differences).</p></li>
 <li><p><code>alpha_ttest()</code>: <code>t.test(a, b, var.equal = var_equal, conf.level = conf_level)</code>. With a group of a single sample, Welch's test has no
 variance for it: its statistics are <code>NaN</code>, with a warning.</p></li>
 <li><p><code>alpha_kruskal()</code>: <code>kruskal.test(values, groups)</code>: \(H = (12 / (n (n
@@ -574,7 +579,9 @@ Fai &amp; Cornelius (1996) for several (as lmerTest: 2 when a contrast's
 own degrees of freedom are 2 or fewer, and their common value when
 they are all equal). The subjects must not be determined by the fixed
 effects (as when each has a group of its own), or the random
-intercept's variance can't be estimated: that is an error. A fit whose
+intercept's variance can't be estimated: that is an error. (Where only a
+metric's missing values make it so, or leave too few samples within
+subjects, its results are <code>NaN</code>, with a warning.) A fit whose
 random intercept has no variance (a singular fit) is the linear
 model's, with its standard errors.</p></li>
 <li><p><code>alpha_lm()</code> with <code>reml = FALSE</code>: the same models fitted by maximum
@@ -684,20 +691,35 @@ effects, and Wald tests of a mixed model by <code>'terms'</code>.</p></li>
 samples are paired, and the tests are of the differences \(d\)
 (<code>group1</code>'s value minus <code>group2</code>'s), as <code>wilcox.test(a, b, paired = TRUE, conf.int = TRUE)</code> and <code>t.test(a, b, paired = TRUE)</code> of the
 subjects' values in the same order. A pair with a missing value is left
-out of that metric's test.</p><ul><li><p>The signed rank test, as <code><a href="https://rdrr.io/r/stats/wilcox.test.html" class="external-link">wilcox.test()</a></code> from R 4.6.0: with fewer than
-50 pairs, the exact p-value, from the distribution of \(V\) over the
-\(2^n\) signs of the ranks; with ties or zero differences, given
-them, the zeros ranked with the others and then left out (Pratt's
-ranks, which <code>v</code> then sums). With 50 pairs or more, the normal
-approximation of the ranks without the zeros, with tie and continuity
-corrections. Without ties or zeros and under 50 pairs, the interval is
+out of that metric's test.</p><ul><li><p>The signed rank test, by one definition whatever version of R is
+running. Differences of 0 are ranked with the others and then left out
+of \(V\), at every number of pairs (Pratt 1959): each other
+difference's rank \(r_i\) is its place among all \(n\) of them,
+ties averaged. With fewer than 50 differences other than 0, however
+many the pairs, the p-value is exact, from the distribution of
+\(V\) over the signs of those ranks; with 50 or more, it is the
+normal approximation's, with mean \(\sum r_i / 2\), variance
+\(\sum r_i^2 / 4\) and a continuity correction. (The approximation
+is of a sum of as many terms as pairs differ, so it is not used for a
+feature found in a few of many subjects: 4 differences of 60, all of
+one sign, have an exact p-value of 0.125, and 0.046 by it.)
+Two differences also tie, and one is 0, if only rounding separates
+them: if they are within \(8 \epsilon\) (\(1.8 \times 10^{-15}\))
+of the largest value tested. So 0.3 - 0.1 and 0.9 - 0.7 tie, as 3 - 1
+and 9 - 7 do, though as doubles they differ.
+<code><a href="https://rdrr.io/r/stats/wilcox.test.html" class="external-link">wilcox.test()</a></code> is the same, but for those last ties, in R 4.6 with
+fewer than 50 pairs; with 50 or more, it uses the normal approximation
+whatever the number that differ, and leaves the zeros out before
+ranking up to R 4.6 (its later versions rank them).
+Without ties or zeros and under 50 pairs, the interval is
 the exact one (as <code><a href="https://rdrr.io/r/stats/wilcox.test.html" class="external-link">wilcox.test()</a></code>'s); otherwise, the Walsh averages
 that the normal approximation (with continuity correction) doesn't
 reject, as order statistics. Where <code><a href="https://rdrr.io/r/stats/wilcox.test.html" class="external-link">wilcox.test()</a></code> finds the
 approximate interval and estimate with <code><a href="https://rdrr.io/r/stats/uniroot.html" class="external-link">stats::uniroot()</a></code>, they
 differ from these by up to about \(10^{-4}\) of the data's scale;
-with ties or zeros and under 50 pairs, R 4.6.0 and later invert the
-exact test given the ties instead, as for the rank-sum test above.</p></li>
+with ties or zeros and under 50 pairs, <code><a href="https://rdrr.io/r/stats/wilcox.test.html" class="external-link">wilcox.test()</a></code> from R 4.6 on
+inverts the exact test given the ties instead, as for the rank-sum test
+above.</p></li>
 <li><p>The paired t-test: the one-sample t-test of the differences.</p></li>
 </ul><p>With <code>strata</code>, <code>alpha_wilcoxon()</code> compares the groups within strata, by
 one of three tests (<code>strata_method</code>), each with the two-sided normal
@@ -767,8 +789,9 @@ With <code>(day | subject)</code> (see "Random slopes" below), it reported one
 3.9% of the time with 6 subjects and 5.3% with 12.</p></li>
 <li><p>Each degree of freedom is one more coefficient for every group, so
 with few subjects keep it small: 2 to 4.</p></li>
-<li><p><code>splines</code> comes with R. Write <code><a href="https://rdrr.io/r/splines/ns.html" class="external-link">splines::ns()</a></code>, or call
-<code><a href="https://rdrr.io/r/base/library.html" class="external-link">library(splines)</a></code> first.</p></li>
+<li><p><code>ns(day, 3)</code> and <code>splines::ns(day, 3)</code> are the same: mieco's own
+natural spline, with the columns of the splines package's (see
+<a href="mieco_formula.html">mieco_formula</a>).</p></li>
 <li><p><em><code>ns()</code> here or a GAM?</em> <code>ns()</code> in <code>alpha_lm()</code> fixes the curvature in
 advance, with exact F- and t-tests: best with few time points. For
 many time points or a long gradient, where the data should choose the
@@ -942,6 +965,7 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
 <p>Kruskal, W. H., &amp; Wallis, W. A. (1952). Use of ranks in one-criterion variance analysis. <em>Journal of the American Statistical Association</em>, 47, 583-621. <a href="https://doi.org/10.1080/01621459.1952.10483441" class="external-link">doi:10.1080/01621459.1952.10483441</a></p>
 <p>Kuznetsova, A., Brockhoff, P. B., &amp; Christensen, R. H. B. (2017). lmerTest package: tests in linear mixed effects models. <em>Journal of Statistical Software</em>, 82(13), 1-26. <a href="https://doi.org/10.18637/jss.v082.i13" class="external-link">doi:10.18637/jss.v082.i13</a></p>
 <p>Pinheiro, J. C., &amp; Bates, D. M. (2000). <em>Mixed-Effects Models in S and S-PLUS</em>. Springer. <a href="https://doi.org/10.1007/b98882" class="external-link">doi:10.1007/b98882</a></p>
+<p>Pratt, J. W. (1959). Remarks on zeros and ties in the Wilcoxon signed rank procedures. <em>Journal of the American Statistical Association</em>, 54(287), 655-667. <a href="https://doi.org/10.1080/01621459.1959.10501526" class="external-link">doi:10.1080/01621459.1959.10501526</a></p>
 <p>Self, S. G., &amp; Liang, K.-Y. (1987). Asymptotic properties of maximum likelihood estimators and likelihood ratio tests under nonstandard conditions. <em>Journal of the American Statistical Association</em>, 82(398), 605-610. <a href="https://doi.org/10.1080/01621459.1987.10478472" class="external-link">doi:10.1080/01621459.1987.10478472</a></p>
 <p>Tomczak, M., &amp; Tomczak, E. (2014). The need to report effect size estimates revisited. <em>Trends in Sport Sciences</em>, 21, 19-25.</p>
 <p>van Elteren, P. H. (1960). On the combination of independent two-sample tests of Wilcoxon. <em>Bulletin of the International Statistical Institute</em>, 37, 351-361.</p>

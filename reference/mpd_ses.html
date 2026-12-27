@@ -328,6 +328,7 @@ given as such keeps its orientation (<code>margin</code>).</p>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="mpd.html">mpd()</a></code>, <code><a href="mpd.html">mntd()</a></code>; <code><a href="faith.html">faith()</a></code>; <a href="mieco_plots.html">mieco_plots</a>.</p>
+<p><a href="mieco_seed.html">mieco_seed</a>, on seeds and random numbers.</p>
 <p>Other Phylogenetic metrics:
 <code><a href="beta_mpd.html">beta_mpd()</a></code>,
 <code><a href="bwpd.html">bwpd()</a></code>,
@@ -352,10 +353,10 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Net Relatedness Index (NRI)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   sample n_taxa   obs null_mean null_sd       z     nri  rank p_value n_draws</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;   &lt;int&gt; &lt;dbl&gt;     &lt;dbl&gt;   &lt;dbl&gt;   &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;   &lt;int&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Saliva      4  92.2      77.9   14.7    0.974  -0.974  85.5   0.855      99</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Gums        5  81.4      77.6    9.27   0.408  -0.408  46.5   0.465      99</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Saliva      4  92.2      78.1   13.4    1.05   -1.05   84     0.84       99</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Gums        5  81.4      79      8.61   0.273  -0.273  40.5   0.405      99</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3 Nose        6  79.1      79.1    0    NaN     NaN      50.5   0.505      99</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 Stool       5  85.8      79.7    7.87   0.769  -0.769  73     0.73       99</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 Stool       5  85.8      79.7    7.65   0.802  -0.802  75     0.75       99</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, null_model, n_draws, weighted</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="mpd_ses-1.png" alt="" width="700" height="433"></span>
@@ -367,10 +368,10 @@ given as such keeps its orientation (<code>margin</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Nearest Taxon Index (NTI)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   sample n_taxa   obs null_mean null_sd      z    nti  rank p_value n_draws</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   &lt;chr&gt;   &lt;int&gt; &lt;dbl&gt;     &lt;dbl&gt;   &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt;   &lt;int&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Saliva      4  69.4      61.8    18.7  0.405 -0.405  64.5   0.645      99</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Gums        5  34.4      53.7    23.2 -0.833  0.833  20     0.2        99</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 Nose        6  35.2      54.4    13.8 -1.39   1.39    7.5   0.075      99</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 Stool       5 104        55.4    27.9  1.73  -1.73   92     0.92       99</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Saliva      4  69.4      62.5    17.3  0.398 -0.398  67     0.67       99</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Gums        5  34.4      58.8    27   -0.908  0.908  19     0.19       99</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 Nose        6  35.2      51.7    15   -1.1    1.1    22     0.22       99</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 Stool       5 104        56.5    26.3  1.79  -1.79   95.5   0.955      99</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, null_model, n_draws, weighted</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Exact null moments for MPD: no draws.</span></span></span>

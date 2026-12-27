@@ -133,15 +133,15 @@ term of interest. Default: <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p>Instead of <code>given</code>, for <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>, a model with
-interactions or repeated measures: a one-sided formula over the
-columns of <code>data</code>, such as <code>~ treatment * age</code>, with at most one
-random intercept, <code>(1 | subject)</code>; for <code><a href="alpha_gam.html">alpha_gam()</a></code>, with mgcv's
-smooth terms, such as <code>~ treatment + s(day, by = treatment)</code>;
-for <code><a href="alpha_clme.html">alpha_clme()</a></code>, covariates and at most one random intercept.
-Give it by name. The other
-tests take a formula of one variable, <code>~ treatment</code>, as
-<code>groups = "treatment"</code>. Default: <code>NULL</code>.</p></dd>
+<dd><p>Instead of <code>given</code>, for <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>, a model with interactions or
+repeated measures: a one-sided formula over the columns of <code>data</code>,
+such as <code>~ treatment * age</code>, with at most one random intercept,
+<code>(1 | subject)</code>; for <code><a href="alpha_gam.html">alpha_gam()</a></code>, with mgcv's smooth terms, such
+as <code>~ treatment + s(day, by = treatment)</code>; for <code><a href="alpha_clme.html">alpha_clme()</a></code>,
+covariates and at most one random intercept. See <a href="mieco_formula.html">mieco_formula</a> for
+what a formula may hold.
+Give it by name. The other tests take a formula of one variable,
+<code>~ treatment</code>, as <code>groups = "treatment"</code>. Default: <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-split">split<a class="anchor" aria-label="anchor" href="#arg-split"></a></dt>

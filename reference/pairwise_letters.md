@@ -82,10 +82,12 @@ per group of each test, in the groups' own order:
   (the names of a list), `metric` (for tests of several alpha diversity
   metrics), the variables `at` sets
   ([`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md),
-  [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md))
-  and `feature`
+  [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)),
+  `feature`
   ([`ancombc_pairwise()`](https://cmmr.github.io/mieco/reference/ancombc_global.md),
-  [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md));
+  [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md))
+  and the column that `split` named (`split_group` when it is called
+  `group`);
 
 - `group`: the group;
 

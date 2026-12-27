@@ -49,7 +49,10 @@ the `plot_*()` function, after `x`:
 
 - `covariate`: For the model methods, which covariate to show: one of
   `x$covariate`. Default: the covariate of the term of interest
-  (`attr(x, "covariate")`).
+  (`attr(x, "covariate")`), or when
+  [`rademu()`](https://cmmr.github.io/mieco/reference/rademu.md)'s
+  `score_tests` left it out, the first that was tested. A covariate that
+  no run tested has curves of its estimates, but no heatmap.
 
 - `parameter`: One of the settings varied
   (`names(attr(x, "settings"))`), such as `"pseudocount"`, `"zeros"`,

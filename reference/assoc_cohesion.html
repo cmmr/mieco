@@ -259,7 +259,8 @@ Both can be given, for different columns.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="assoc_network.html">assoc_network()</a></code>, <code><a href="sparcc.html">sparcc()</a></code>.</p></div>
+    <div class="dont-index"><p><code><a href="assoc_network.html">assoc_network()</a></code>, <code><a href="sparcc.html">sparcc()</a></code>.</p>
+<p><a href="mieco_seed.html">mieco_seed</a>, on seeds and random numbers.</p></div>
     </div>
 
     <div class="section level2">
@@ -278,36 +279,36 @@ Both can be given, for different columns.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # 15 features kept, 0 dropped; null model: taxa shuffle, 50 draws</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    sample positive negative</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    &lt;chr&gt;     &lt;dbl&gt;    &lt;dbl&gt;</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  1 S1        0.115   -0.137</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  2 S2        0.113   -0.125</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  3 S3        0.133   -0.133</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  4 S4        0.194   -0.157</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  5 S5        0.128   -0.142</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  6 S6        0.126   -0.134</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  7 S7        0.165   -0.134</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  8 S8        0.166   -0.142</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  9 S9        0.145   -0.14</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10 S10       0.141   -0.142</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1 S1        0.113   -0.137</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2 S2        0.117   -0.125</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3 S3        0.124   -0.138</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4 S4        0.197   -0.149</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  5 S5        0.117   -0.144</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  6 S6        0.114   -0.149</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  7 S7        0.15    -0.14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  8 S8        0.163   -0.14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  9 S9        0.145   -0.138</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 S10       0.137   -0.14</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 30 more rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, connectedness, null_model, n_draws, dropped</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">coh</span>, <span class="st">'connectedness'</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    feature   positive    negative</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     OTU1 0.20991885 -0.24935976</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     OTU2 0.30677715 -0.12329088</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3     OTU3 0.18208474 -0.11270151</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4     OTU4 0.14480429 -0.12932141</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5     OTU5 0.19302517 -0.17553030</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6     OTU6 0.11095359 -0.11897934</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7     OTU7 0.04992459 -0.15572602</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8     OTU8 0.15820892 -0.14996614</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9     OTU9 0.10176610 -0.12532689</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10   OTU10 0.09905050 -0.08418483</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11   OTU11 0.08007834 -0.11977696</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12   OTU12 0.08190652 -0.09456999</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13   OTU13 0.12387283 -0.14250809</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 14   OTU14 0.13017928 -0.15624773</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 15   OTU15 0.11282173 -0.13623805</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     OTU1 0.22526116 -0.21725175</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     OTU2 0.28816685 -0.12981093</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3     OTU3 0.12614369 -0.14512787</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4     OTU4 0.19328260 -0.12252425</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5     OTU5 0.19738359 -0.16223406</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6     OTU6 0.09191163 -0.15090411</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7     OTU7 0.06153732 -0.11546120</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8     OTU8 0.14520751 -0.14148495</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9     OTU9 0.07791294 -0.13944967</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10   OTU10 0.07774681 -0.07540413</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11   OTU11 0.11214656 -0.12033851</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12   OTU12 0.09126427 -0.08825219</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13   OTU13 0.10037610 -0.15794396</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14   OTU14 0.12922353 -0.14523622</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15   OTU15 0.13923545 -0.13352535</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">coh</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="assoc_cohesion-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
@@ -319,15 +320,15 @@ Both can be given, for different columns.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    sample positive negative</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    &lt;chr&gt;     &lt;dbl&gt;    &lt;dbl&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  1 S1        0.123  -0.112</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  2 S2        0.13   -0.125</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  3 S3        0.136  -0.143</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  4 S4        0.265  -0.0838</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  5 S5        0.149  -0.097</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  6 S6        0.108  -0.146</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  7 S7        0.219  -0.0975</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  8 S8        0.194  -0.113</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  9 S9        0.18   -0.112</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10 S10       0.156  -0.117</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2 S2        0.132  -0.126</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3 S3        0.134  -0.146</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4 S4        0.264  -0.0824</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  5 S5        0.155  -0.093</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  6 S6        0.113  -0.141</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  7 S7        0.218  -0.1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  8 S8        0.196  -0.114</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  9 S9        0.179  -0.113</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 S10       0.157  -0.117</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 30 more rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, connectedness, null_model, dropped</span>

@@ -43,13 +43,14 @@ linda(
 - formula:
 
   The model, a one-sided formula over the columns of `data`, such as
-  `~ status + age`, or the same as a string. Anything
-  [`stats::model.matrix()`](https://rdrr.io/r/stats/model.matrix.html)
-  accepts may be used. Every factor (and character or logical column) is
-  coded with treatment contrasts, its first level (in sorted order, or a
-  factor's own order) the reference. One random intercept may be added,
-  as in lme4: `~ status + age + (1 | subject)`, for samples grouped by a
-  column of `data` (see **Repeated measures**). `NULL` (the default) is
+  `~ status + age`, or the same as a string. It may hold interactions
+  and functions, such as `log(age)`: see
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md).
+  Every factor (and character or logical column) is coded with treatment
+  contrasts, its first level (in sorted order, or a factor's own order)
+  the reference. One random intercept may be added, as in lme4:
+  `~ status + age + (1 | subject)`, for samples grouped by a column of
+  `data` (see **Repeated measures**). `NULL` (the default) is
   `~ groups`.
 
 - data:
@@ -302,13 +303,15 @@ as lme4's `lmer()` does (Bates et al. 2015), and the same mode
 correction (Zhou et al. 2022, Remark 1). Coefficients are tested with
 Satterthwaite's degrees of freedom, as by lmerTest (Kuznetsova et al.
 2017), from the variance parameters' REML covariance. The optimum is
-found exactly (the root of the REML criterion's derivative in the ratio
-of the two standard deviations, by Brent's method then bracketing), and
-every derivative is analytic. A random intercept whose variance is
-estimated as 0 (lme4's "boundary (singular) fit") gives the
-fixed-effects fit, with \\n - p\\ degrees of freedom. With
-`zero_handling = 'adaptive'`, the samples' log totals get the same mixed
-model.
+found exactly (the lowest of the REML criterion's minima in the ratio of
+the two standard deviations: 0, or a root of its derivative), and every
+derivative is analytic. A random intercept whose variance is estimated
+as 0 (lme4's "boundary (singular) fit") gives the fixed-effects fit,
+with \\n - p\\ degrees of freedom. Data that leave the variance
+undetermined (every value of it fits as well, or the residual variance
+would be 0) give `NaN`, where lme4 warns and returns the point that its
+search stopped at. With `zero_handling = 'adaptive'`, the samples' log
+totals get the same mixed model.
 
 **Computation.** The table is read by feature from its sparse form,
 winsorized and transformed per feature in parallel C, and every feature

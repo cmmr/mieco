@@ -106,7 +106,7 @@ print(x, ...)
     permanova(bray(iris[, 1:4]), ~ Species, iris, permutations = 99)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
 #> 
-#> F = 532.7, p = 0.01, z = 550.9
+#> F = 532.7, p = 0.01, z = 594.9
 #> Permutations: 99 (free)
 #> 
 #> Model R2 = 0.8788. Model tested as a whole:

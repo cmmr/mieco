@@ -185,6 +185,9 @@ Molecular ecological network analyses. *BMC Bioinformatics*, 13, 113.
 [`assoc_rmt()`](https://cmmr.github.io/mieco/reference/assoc_rmt.md),
 [`assoc_network_robustness()`](https://cmmr.github.io/mieco/reference/assoc_network_robustness.md).
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -201,17 +204,17 @@ Molecular ecological network analyses. *BMC Bioinformatics*, 13, 113.
     rn
 #> # A data.frame: 4 × 6
 #> # Random Networks of Association Network of Pearson Correlation
-#> # 23 features, 51 edges against 50 rewired networks (10 swaps per edge); small-world sigma 3.31
+#> # 23 features, 51 edges against 50 rewired networks (10 swaps per edge); small-world sigma 3.39
 #>   property               observed random_mean random_sd     z p_value
 #>   <chr>                     <dbl>       <dbl>     <dbl> <dbl>   <dbl>
-#> 1 modularity                0.591       0.29     0.024  12.6   0.0196
-#> 2 clustering_coefficient    0.627       0.207    0.0451  9.29  0.0196
-#> 3 transitivity              0.726       0.208    0.033  15.7   0.0196
-#> 4 average_path_length       2.3         2.18     0.043   2.63  0.0392
+#> 1 modularity                0.591       0.288    0.0242 12.5   0.0196
+#> 2 clustering_coefficient    0.627       0.208    0.0488  8.59  0.0196
+#> 3 transitivity              0.726       0.204    0.0392 13.3   0.0196
+#> 4 average_path_length       2.3         2.18     0.0454  2.51  0.0392
 #> # Attributes: method, model, n_random, n_swaps, connected, n_nodes, n_edges,
 #> #   sigma, random
     attr(rn, 'sigma')
-#> [1] 3.314937
+#> [1] 3.389409
     plot(rn)
 
 
@@ -219,12 +222,12 @@ Molecular ecological network analyses. *BMC Bioinformatics*, 13, 113.
     assoc_network_random(net, n_random = 50, model = 'gnm')
 #> # A data.frame: 4 × 6
 #> # Random Networks of Association Network of Pearson Correlation
-#> # 23 features, 51 edges against 50 Erdos-Renyi networks; small-world sigma 3.38
+#> # 23 features, 51 edges against 50 Erdos-Renyi networks; small-world sigma 3.51
 #>   property               observed random_mean random_sd     z p_value
 #>   <chr>                     <dbl>       <dbl>     <dbl> <dbl>   <dbl>
-#> 1 modularity                0.591       0.295    0.0232 12.7   0.0196
-#> 2 clustering_coefficient    0.627       0.206    0.0579  7.27  0.0196
-#> 3 transitivity              0.726       0.201    0.0472 11.1   0.0196
-#> 4 average_path_length       2.3         2.15     0.0523  2.84  0.0392
+#> 1 modularity                0.591       0.296    0.0259 11.4   0.0196
+#> 2 clustering_coefficient    0.627       0.197    0.0558  7.71  0.0196
+#> 3 transitivity              0.726       0.194    0.0419 12.7   0.0196
+#> 4 average_path_length       2.3         2.15     0.0591  2.43  0.0392
 #> # Attributes: method, model, n_random, n_nodes, n_edges, sigma, random
 ```

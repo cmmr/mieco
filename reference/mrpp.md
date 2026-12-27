@@ -356,6 +356,9 @@ Function Approach*. Springer, New York.
 [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md),
 [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -378,7 +381,7 @@ Function Approach*. Springer, New York.
     res
 #> Multi-response permutation procedure (MRPP) of Bray-Curtis Dissimilarity
 #> 
-#> delta = 0.2244, p = 0.001, z = -7.322
+#> delta = 0.2244, p = 0.001, z = -7.092
 #> Permutations: 999 (free)
 #> 
 #> Mean within-group distances (weights: n):
@@ -400,13 +403,13 @@ Function Approach*. Springer, New York.
     res <- mrpp(dm, meta$treatment)
     as.data.frame(res)
 #>   test stat_name statistic p_value         z n_perm n_samples
-#> 1 mrpp     delta 0.2243903   0.001 -7.321666    999        30
+#> 1 mrpp     delta 0.2243903   0.001 -7.092492    999        30
 
     # Permuting only within sites.
     mrpp(dm, 'treatment', meta, strata = 'site')
 #> Multi-response permutation procedure (MRPP) of Bray-Curtis Dissimilarity
 #> 
-#> delta = 0.2244, p = 0.001, z = -7.342
+#> delta = 0.2244, p = 0.001, z = -7.31
 #> Permutations: 999 (within strata)
 #> 
 #> Mean within-group distances (weights: n):
@@ -420,7 +423,7 @@ Function Approach*. Springer, New York.
     # Each pair of treatments, with Holm-adjusted p-values.
     mrpp(dm, 'treatment', meta, pairwise = TRUE)$pairwise
 #>               delta           A         z  n n_perm p_value p_adjusted
-#> ctrl-high 0.2100255  0.11073465 -9.679099 20    999   0.001      0.003
-#> ctrl-low  0.2487199 -0.01162824  1.159584 20    999   0.883      0.883
-#> high-low  0.2144254  0.08957766 -8.180607 20    999   0.001      0.003
+#> ctrl-high 0.2100255  0.11073465 -9.018947 20    999   0.001      0.003
+#> ctrl-low  0.2487199 -0.01162824  1.196003 20    999   0.896      0.896
+#> high-low  0.2144254  0.08957766 -7.555044 20    999   0.001      0.003
 ```

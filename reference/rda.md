@@ -47,9 +47,11 @@ rda(
   remove their effect first (partial RDA), as in `vegan::rda()`:
   `~ treatment + Condition(site)`. With only `Condition()` terms, the
   result is the PCA of the table after removing their effect. A
-  left-hand side, if given, is ignored. Default: `NULL`. As the second
-  argument, one variable is also accepted (a column name of `data`, or
-  one value per sample): the same as `groups`.
+  left-hand side, if given, is ignored. See
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  for what a formula may hold. Default: `NULL`. As the second argument,
+  one variable is also accepted (a column name of `data`, or one value
+  per sample): the same as `groups`.
 
 - data:
 
@@ -622,7 +624,7 @@ Elsevier.
     permanova(euclidean(counts, norm = 'hellinger'), 'Species', iris, permutations = 99)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Euclidean Distance
 #> 
-#> F = 1342, p = 0.01, z = 1215
+#> F = 1342, p = 0.01, z = 1429
 #> Permutations: 99 (free)
 #> 
 #> Model R2 = 0.9481. Model tested as a whole:

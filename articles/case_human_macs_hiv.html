@@ -344,16 +344,16 @@ antibiotics.</p>
 <span><span class="co">#&gt; # Linear Model: coefficients</span></span>
 <span><span class="co">#&gt;    metric   covariate   estimate     se      t   dof ci_lower ci_upper  p_value</span></span>
 <span><span class="co">#&gt;    &lt;chr&gt;    &lt;chr&gt;          &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt;  1 Observed (Intercept)  22.3    0.621  35.9     211  21.1     23.5    8.88e-92</span></span>
-<span><span class="co">#&gt;  2 Observed groupG2       0.354  0.833   0.425   211  -1.29     2         0.671</span></span>
-<span><span class="co">#&gt;  3 Observed groupG3      -0.0782 0.769  -0.102   211  -1.59     1.44      0.919</span></span>
-<span><span class="co">#&gt;  4 Observed groupG4      -0.917  0.965  -0.951   211  -2.82     0.985     0.343</span></span>
-<span><span class="co">#&gt;  5 Observed abx_useyes   -0.999  0.606  -1.65    211  -2.19     0.195     0.101</span></span>
-<span><span class="co">#&gt;  6 Shannon  (Intercept)   1.22   0.0321 37.9     211   1.15     1.28   3.36e-96</span></span>
-<span><span class="co">#&gt;  7 Shannon  groupG2       0.0236 0.0431  0.549   211  -0.0612   0.109     0.584</span></span>
-<span><span class="co">#&gt;  8 Shannon  groupG3      -0.0204 0.0398 -0.513   211  -0.0988   0.058     0.608</span></span>
-<span><span class="co">#&gt;  9 Shannon  groupG4      -0.0298 0.0499 -0.598   211  -0.128    0.0685    0.551</span></span>
-<span><span class="co">#&gt; 10 Shannon  abx_useyes    0.0217 0.0313  0.693   211  -0.04     0.0834    0.489</span></span>
+<span><span class="co">#&gt;  1 Observed (Intercept)  22.5    0.614  36.6     211  21.3     23.7    2.65e-93</span></span>
+<span><span class="co">#&gt;  2 Observed groupG2       0.214  0.824   0.26    211  -1.41     1.84      0.795</span></span>
+<span><span class="co">#&gt;  3 Observed groupG3      -0.295  0.761  -0.387   211  -1.79     1.2       0.699</span></span>
+<span><span class="co">#&gt;  4 Observed groupG4      -1.18   0.954  -1.23    211  -3.06     0.705     0.219</span></span>
+<span><span class="co">#&gt;  5 Observed abx_useyes   -1.07   0.599  -1.78    211  -2.25     0.112    0.0759</span></span>
+<span><span class="co">#&gt;  6 Shannon  (Intercept)   1.22   0.0323 37.7     211   1.15     1.28   9.61e-96</span></span>
+<span><span class="co">#&gt;  7 Shannon  groupG2       0.0258 0.0433  0.595   211  -0.0596   0.111     0.552</span></span>
+<span><span class="co">#&gt;  8 Shannon  groupG3      -0.0185 0.04   -0.462   211  -0.0973   0.0603    0.644</span></span>
+<span><span class="co">#&gt;  9 Shannon  groupG4      -0.03   0.0502 -0.598   211  -0.129    0.0689     0.55</span></span>
+<span><span class="co">#&gt; 10 Shannon  abx_useyes    0.0217 0.0315  0.688   211  -0.0404   0.0837    0.492</span></span>
 <span><span class="co">#&gt; # Attributes: method, n_samples, formula, term, by, conf_level, r_squared,</span></span>
 <span><span class="co">#&gt; #   adj_r_squared, log_lik, n_params, aic, bic, values</span></span></code></pre></div>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
@@ -396,18 +396,18 @@ different one again.</p>
 <span><span class="co">#&gt; 7  Shannon    groupG4 -0.03 (0.05), p = 0.58 -0.028 (0.050), p = 0.581</span></span>
 <span><span class="co">#&gt; 8  Shannon abx_useyes  0.02 (0.03), p = 0.52  0.020 (0.032), p = 0.521</span></span>
 <span><span class="co">#&gt;                       mieco</span></span>
-<span><span class="co">#&gt; 1  0.354 (0.833), p = 0.671</span></span>
-<span><span class="co">#&gt; 2 -0.078 (0.769), p = 0.919</span></span>
-<span><span class="co">#&gt; 3 -0.917 (0.965), p = 0.343</span></span>
-<span><span class="co">#&gt; 4 -0.999 (0.606), p = 0.101</span></span>
-<span><span class="co">#&gt; 5  0.024 (0.043), p = 0.584</span></span>
-<span><span class="co">#&gt; 6 -0.020 (0.040), p = 0.608</span></span>
-<span><span class="co">#&gt; 7 -0.030 (0.050), p = 0.551</span></span>
-<span><span class="co">#&gt; 8  0.022 (0.031), p = 0.489</span></span></code></pre></div>
+<span><span class="co">#&gt; 1  0.214 (0.824), p = 0.795</span></span>
+<span><span class="co">#&gt; 2 -0.295 (0.761), p = 0.699</span></span>
+<span><span class="co">#&gt; 3 -1.177 (0.954), p = 0.219</span></span>
+<span><span class="co">#&gt; 4 -1.069 (0.599), p = 0.076</span></span>
+<span><span class="co">#&gt; 5  0.026 (0.043), p = 0.552</span></span>
+<span><span class="co">#&gt; 6 -0.018 (0.040), p = 0.644</span></span>
+<span><span class="co">#&gt; 7 -0.030 (0.050), p = 0.550</span></span>
+<span><span class="co">#&gt; 8  0.022 (0.031), p = 0.492</span></span></code></pre></div>
 <p>Every published conclusion holds with mieco’s subsample: no
 difference between the sexual exposure groups in richness or Shannon
 index. The published p-value of antibiotic use for richness, 0.04, is
-near the line; in mieco’s subsample it is 0.1, so that one “finding”
+near the line; in mieco’s subsample it is 0.08, so that one “finding”
 depends on which reads the rarefaction happens to draw.</p>
 <p><strong>The same subsample.</strong> The reference script also
 rarefied the table with mieco’s <code>rarefy(seed = 1)</code> and gave
@@ -415,27 +415,27 @@ the result to vegan and <code><a href="https://rdrr.io/r/stats/lm.html" class="e
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ref_exact</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table</a></span><span class="op">(</span>header <span class="op">=</span> <span class="cn">TRUE</span>, text <span class="op">=</span> <span class="st">'</span></span>
 <span><span class="st">metric   covariate   estimate      se</span></span>
-<span><span class="st">Observed (Intercept) 22.28021980   0.6209054</span></span>
-<span><span class="st">Observed groupG2      0.35393933   0.8328704</span></span>
-<span><span class="st">Observed groupG3     -0.07815832   0.7692001</span></span>
-<span><span class="st">Observed groupG4     -0.91741590   0.9650087</span></span>
-<span><span class="st">Observed abx_useyes  -0.99875129   0.6058024</span></span>
-<span><span class="st">Shannon  (Intercept)  1.21783076   0.03209978</span></span>
-<span><span class="st">Shannon  groupG2      0.02362975   0.04305801</span></span>
-<span><span class="st">Shannon  groupG3     -0.02041121   0.03976637</span></span>
-<span><span class="st">Shannon  groupG4     -0.02982273   0.04988934</span></span>
-<span><span class="st">Shannon  abx_useyes   0.02170464   0.03131898</span></span>
+<span><span class="st">Observed (Intercept) 22.4651906    0.6140886</span></span>
+<span><span class="st">Observed groupG2      0.2138316    0.8237265</span></span>
+<span><span class="st">Observed groupG3     -0.2946729    0.7607552</span></span>
+<span><span class="st">Observed groupG4     -1.1768311    0.9544141</span></span>
+<span><span class="st">Observed abx_useyes  -1.0689030    0.5991515</span></span>
+<span><span class="st">Shannon  (Intercept)  1.21757985   0.03227706</span></span>
+<span><span class="st">Shannon  groupG2      0.02576831   0.04329582</span></span>
+<span><span class="st">Shannon  groupG3     -0.01847711   0.03998600</span></span>
+<span><span class="st">Shannon  groupG4     -0.03001502   0.05016489</span></span>
+<span><span class="st">Shannon  abx_useyes   0.02165298   0.03149195</span></span>
 <span><span class="st">'</span><span class="op">)</span></span>
-<span><span class="va">ref_sums</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Observed <span class="op">=</span> <span class="fl">4694</span>, Shannon <span class="op">=</span> <span class="fl">263.977781589905</span><span class="op">)</span>   <span class="co"># vegan: specnumber(), diversity()</span></span>
+<span><span class="va">ref_sums</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Observed <span class="op">=</span> <span class="fl">4695</span>, Shannon <span class="op">=</span> <span class="fl">264.166347300662</span><span class="op">)</span>   <span class="co"># vegan: specnumber(), diversity()</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>reference <span class="op">=</span> <span class="va">ref_sums</span>, mieco <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">adiv</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">2</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;          reference     mieco</span></span>
-<span><span class="co">#&gt; Observed 4694.0000 4694.0000</span></span>
-<span><span class="co">#&gt; Shannon   263.9778  263.9778</span></span>
+<span><span class="co">#&gt; Observed 4695.0000 4695.0000</span></span>
+<span><span class="co">#&gt; Shannon   264.1663  264.1663</span></span>
 <span><span class="va">k</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">ref_exact</span><span class="op">$</span><span class="va">metric</span>, <span class="va">ref_exact</span><span class="op">$</span><span class="va">covariate</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="va">alm</span><span class="op">$</span><span class="va">metric</span>, <span class="va">alm</span><span class="op">$</span><span class="va">covariate</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">alm</span><span class="op">$</span><span class="va">estimate</span><span class="op">[</span><span class="va">k</span><span class="op">]</span> <span class="op">-</span> <span class="va">ref_exact</span><span class="op">$</span><span class="va">estimate</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">ref_exact</span><span class="op">$</span><span class="va">estimate</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 2.180228e-07</span></span>
+<span><span class="co">#&gt; [1] 1.349767e-07</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">alm</span><span class="op">$</span><span class="va">se</span><span class="op">[</span><span class="va">k</span><span class="op">]</span> <span class="op">-</span> <span class="va">ref_exact</span><span class="op">$</span><span class="va">se</span><span class="op">)</span> <span class="op">/</span> <span class="va">ref_exact</span><span class="op">$</span><span class="va">se</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 1.174616e-07</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 1.533282e-07</span></span></code></pre></div>
 <p>Agreement to the printed digits.</p>
 <div class="section level3">
 <h3 id="clme">Trend tests across the exposure groups<a class="anchor" aria-label="anchor" href="#clme"></a>
@@ -466,8 +466,8 @@ likelihood-ratio type (<code>statistic = 'lrt'</code>).</p>
 <span><span class="co">#&gt;     metric    pattern               published                       mieco</span></span>
 <span><span class="co">#&gt; 1 Observed increasing                   0.793                       1.000</span></span>
 <span><span class="co">#&gt; 2  Shannon increasing                   0.804                       1.000</span></span>
-<span><span class="co">#&gt; 3 Observed decreasing 0.121 (1, 0.189, 0.098) 0.153 (1.000, 0.219, 0.120)</span></span>
-<span><span class="co">#&gt; 4  Shannon decreasing   0.3 (1, 0.096, 0.326) 0.299 (1.000, 0.088, 0.333)</span></span>
+<span><span class="co">#&gt; 3 Observed decreasing 0.121 (1, 0.189, 0.098) 0.105 (1.000, 0.155, 0.111)</span></span>
+<span><span class="co">#&gt; 4  Shannon decreasing   0.3 (1, 0.096, 0.326) 0.284 (1.000, 0.091, 0.314)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">down</span>, metric <span class="op">=</span> <span class="st">'Observed'</span><span class="op">)</span></span>
@@ -488,17 +488,17 @@ table, its iteration run until it no longer changes
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">clme_ref</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
 <span>  metric <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'Observed'</span>, <span class="st">'Shannon'</span><span class="op">)</span>,</span>
-<span>  G1  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">22.450521176724</span>, <span class="fl">1.22920044923</span><span class="op">)</span>, G2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">22.450521176724</span>, <span class="fl">1.22920044923</span><span class="op">)</span>,</span>
-<span>  G3  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">22.204040446273</span>, <span class="fl">1.19755167680</span><span class="op">)</span>, G4 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">21.365373083359</span>, <span class="fl">1.18817955787</span><span class="op">)</span>,</span>
-<span>  lrt <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.960362020156</span>, <span class="fl">3.26553764458e-06</span><span class="op">)</span> <span class="op">)</span></span>
+<span>  G1  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">22.5680778050</span>, <span class="fl">1.2299785195792</span><span class="op">)</span>, G2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">22.5680778050</span>, <span class="fl">1.2299785195792</span><span class="op">)</span>,</span>
+<span>  G3  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">22.1717133383</span>, <span class="fl">1.1992468112441</span><span class="op">)</span>, G4 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">21.2899117343</span>, <span class="fl">1.1877518710531</span><span class="op">)</span>,</span>
+<span>  lrt <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1.24883540412</span>, <span class="fl">3.47929685958e-06</span><span class="op">)</span> <span class="op">)</span></span>
 <span><span class="va">clme_est</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">down</span>, <span class="st">'means'</span><span class="op">)</span><span class="op">$</span><span class="va">estimate</span>, <span class="fl">2</span>, byrow <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">clme_diff</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>means     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">clme_est</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">clme_ref</span><span class="op">[</span>, <span class="fl">2</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span><span class="op">)</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>               statistic <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">down</span><span class="op">$</span><span class="va">lrt</span> <span class="op">/</span> <span class="va">clme_ref</span><span class="op">$</span><span class="va">lrt</span> <span class="op">-</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">clme_diff</span></span>
 <span><span class="co">#&gt;        means    statistic </span></span>
-<span><span class="co">#&gt; 2.547518e-12 7.418510e-13</span></span></code></pre></div>
+<span><span class="co">#&gt; 1.930234e-12 1.237455e-12</span></span></code></pre></div>
 <p>With its default settings CLME stops a little earlier (richness
-22.449, 22.449, 22.202 and 21.363): its stopping rule counts the change
+22.567, 22.567, 22.171 and 21.288): its stopping rule counts the change
 of a negative coefficient, here that of antibiotic use, as negative.</p>
 <p>A remark on the statistic: CLME’s default does not hold its false
 positive rate in small samples. Williams’ statistic does, so it is
@@ -507,8 +507,8 @@ changes nothing here:</p>
 <div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">clme_test</span><span class="op">(</span><span class="st">'decreasing'</span>, <span class="st">'williams'</span><span class="op">)</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span></span>
 <span><span class="co">#&gt;     metric    pattern         w p_value</span></span>
-<span><span class="co">#&gt; 1 Observed decreasing 1.1372545  0.1973</span></span>
-<span><span class="co">#&gt; 2  Shannon decreasing 0.8313296  0.3247</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 Observed decreasing 1.3547736  0.1364</span></span>
+<span><span class="co">#&gt; 2  Shannon decreasing 0.8509581  0.3097</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
@@ -525,18 +525,18 @@ permutations, no adjustment), as in the paper’s Supplementary Figure
 <span><span class="va">ord</span></span>
 <span><span class="co">#&gt; # A matrix: 216 samples × 3 axes</span></span>
 <span><span class="co">#&gt; # Principal Coordinates Analysis of Bray-Curtis Dissimilarity</span></span>
-<span><span class="co">#&gt; # % of variance: 68.1, 8.0, 5.6</span></span>
-<span><span class="co">#&gt;         PCoA1     PCoA2    PCoA3</span></span>
-<span><span class="co">#&gt; F-1   0.337   -0.0332    0.0619</span></span>
-<span><span class="co">#&gt; F-2   0.204    0.000351  0.00188</span></span>
-<span><span class="co">#&gt; F-3   0.265    0.0479    0.0513</span></span>
-<span><span class="co">#&gt; F-4   0.253   -0.0508   -0.0121</span></span>
-<span><span class="co">#&gt; F-5   0.044    0.0748   -0.0655</span></span>
-<span><span class="co">#&gt; F-6  -0.239    0.0448    0.0974</span></span>
-<span><span class="co">#&gt; F-7  -0.236    0.0974    0.0537</span></span>
-<span><span class="co">#&gt; F-8   0.00683 -0.0214    0.00316</span></span>
-<span><span class="co">#&gt; F-9   0.383   -0.0745    0.0888</span></span>
-<span><span class="co">#&gt; F-10 -0.0136   0.0152   -0.0188</span></span>
+<span><span class="co">#&gt; # % of variance: 68.1, 8.1, 5.7</span></span>
+<span><span class="co">#&gt;         PCoA1    PCoA2     PCoA3</span></span>
+<span><span class="co">#&gt; F-1   0.344   -0.0345   0.0648</span></span>
+<span><span class="co">#&gt; F-2   0.199    0.00292 -0.000127</span></span>
+<span><span class="co">#&gt; F-3   0.264    0.0472   0.0496</span></span>
+<span><span class="co">#&gt; F-4   0.252   -0.0518  -0.0108</span></span>
+<span><span class="co">#&gt; F-5   0.0453   0.0747  -0.0664</span></span>
+<span><span class="co">#&gt; F-6  -0.238    0.0492   0.0965</span></span>
+<span><span class="co">#&gt; F-7  -0.236    0.0998   0.0526</span></span>
+<span><span class="co">#&gt; F-8   0.00396 -0.0186   0.00436</span></span>
+<span><span class="co">#&gt; F-9   0.379   -0.0718   0.0884</span></span>
+<span><span class="co">#&gt; F-10 -0.0134   0.00889 -0.018</span></span>
 <span><span class="co">#&gt; # … 206 more samples</span></span>
 <span><span class="co">#&gt; # Use print(x, n = ...) to see more samples</span></span>
 <span><span class="co">#&gt; # Attributes: method, eig, prop, trace, correction, constant</span></span>
@@ -545,24 +545,24 @@ permutations, no adjustment), as in the paper’s Supplementary Figure
 <span><span class="va">pm</span></span>
 <span><span class="co">#&gt; Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; F = 1.629, p = 0.129, z = 1.145</span></span>
+<span><span class="co">#&gt; F = 1.637, p = 0.12, z = 1.114</span></span>
 <span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Model R2 = 0.02253. Model tested as a whole:</span></span>
+<span><span class="co">#&gt; Model R2 = 0.02264. Model tested as a whole:</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;           Df SumOfSqs     R2     F Pr(&gt;F)</span></span>
-<span><span class="co">#&gt; Model      3    0.352 0.0225 1.629  0.129</span></span>
-<span><span class="co">#&gt; Residual 212   15.286 0.9775             </span></span>
-<span><span class="co">#&gt; Total    215   15.639 1.0000             </span></span>
+<span><span class="co">#&gt; Model      3    0.354 0.0226 1.637   0.12</span></span>
+<span><span class="co">#&gt; Residual 212   15.265 0.9774             </span></span>
+<span><span class="co">#&gt; Total    215   15.619 1.0000             </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Pairwise comparisons (p-values not adjusted):</span></span>
 <span><span class="co">#&gt;            F       R2       z   n n_perm p_value p_adjusted</span></span>
-<span><span class="co">#&gt; G1-G2 0.5168 0.004807 -0.4999 109    999   0.648      0.648</span></span>
-<span><span class="co">#&gt; G1-G3 2.6274 0.019961  1.5796 131    999   0.070      0.070</span></span>
-<span><span class="co">#&gt; G1-G4 2.4670 0.027270  1.4270  90    999   0.083      0.083</span></span>
-<span><span class="co">#&gt; G2-G3 1.8688 0.014847  0.8682 126    999   0.129      0.129</span></span>
-<span><span class="co">#&gt; G2-G4 2.0573 0.024187  1.0609  85    999   0.106      0.106</span></span>
-<span><span class="co">#&gt; G3-G4 0.2199 0.002090 -0.7438 107    999   0.910      0.910</span></span></code></pre></div>
+<span><span class="co">#&gt; G1-G2 0.5038 0.004686 -0.5470 109    999   0.680      0.680</span></span>
+<span><span class="co">#&gt; G1-G3 2.6256 0.019948  1.3955 131    999   0.071      0.071</span></span>
+<span><span class="co">#&gt; G1-G4 2.4112 0.026669  1.3098  90    999   0.086      0.086</span></span>
+<span><span class="co">#&gt; G2-G3 1.9507 0.015488  1.0851 126    999   0.107      0.107</span></span>
+<span><span class="co">#&gt; G2-G4 2.0968 0.024640  1.1398  85    999   0.107      0.107</span></span>
+<span><span class="co">#&gt; G3-G4 0.1991 0.001892 -0.8214 107    999   0.930      0.930</span></span></code></pre></div>
 <div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'group'</span>, <span class="va">adiv</span><span class="op">)</span></span></code></pre></div>
 <p><img src="case_human_macs_hiv_files/figure-html/pcoa-plot-1.png" class="r-plt" alt="" width="624"></p>
@@ -571,7 +571,7 @@ permutations, no adjustment), as in the paper’s Supplementary Figure
 axis is arbitrary):</p>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">ord</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, <span class="va">rar_g</span><span class="op">[</span>, <span class="st">'P.copri'</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 0.9830771</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.9832084</span></span></code></pre></div>
 <p>The paper prints the variance of the first two axes and the p-values
 of G2, G3 and G4 against G1.</p>
 <div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
@@ -585,11 +585,11 @@ of G2, G3 and G4 against G1.</p>
 <span>                <span class="va">pw</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'G1-G2'</span>, <span class="st">'G1-G3'</span>, <span class="st">'G1-G4'</span><span class="op">)</span>, <span class="st">'p_value'</span><span class="op">]</span><span class="op">)</span> <span class="op">)</span></span>
 <span><span class="va">beta_cmp</span></span>
 <span><span class="co">#&gt;          quantity published reference  mieco</span></span>
-<span><span class="co">#&gt; 1 PCoA axis 1 (%)     68.10    68.110 68.140</span></span>
-<span><span class="co">#&gt; 2 PCoA axis 2 (%)      8.10     8.130  8.040</span></span>
-<span><span class="co">#&gt; 3     p, G1 vs G2      0.66     0.657  0.648</span></span>
-<span><span class="co">#&gt; 4     p, G1 vs G3      0.07     0.068  0.070</span></span>
-<span><span class="co">#&gt; 5     p, G1 vs G4      0.09     0.088  0.083</span></span></code></pre></div>
+<span><span class="co">#&gt; 1 PCoA axis 1 (%)     68.10    68.110 68.080</span></span>
+<span><span class="co">#&gt; 2 PCoA axis 2 (%)      8.10     8.130  8.100</span></span>
+<span><span class="co">#&gt; 3     p, G1 vs G2      0.66     0.657  0.680</span></span>
+<span><span class="co">#&gt; 4     p, G1 vs G3      0.07     0.068  0.071</span></span>
+<span><span class="co">#&gt; 5     p, G1 vs G4      0.09     0.088  0.086</span></span></code></pre></div>
 <p>As in the paper, no pair of groups differs at the 5% level; G3 and G4
 are close to it against G1 in every draw.</p>
 <p><strong>The same subsample.</strong> vegan’s <code>vegdist()</code>,
@@ -598,27 +598,27 @@ subsample:</p>
 <div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ref_beta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.table</a></span><span class="op">(</span>header <span class="op">=</span> <span class="cn">TRUE</span>, text <span class="op">=</span> <span class="st">'</span></span>
 <span><span class="st">test     F             R2</span></span>
-<span><span class="st">overall  1.6286110319  0.0225272118</span></span>
-<span><span class="st">G1-G2    0.5168011908  0.0048067017</span></span>
-<span><span class="st">G1-G3    2.6273587647  0.0199605826</span></span>
-<span><span class="st">G1-G4    2.4669956122  0.0272695649</span></span>
+<span><span class="st">overall  1.6371755872  0.0226429957</span></span>
+<span><span class="st">G1-G2    0.5038119317  0.0046864564</span></span>
+<span><span class="st">G1-G3    2.6256261013  0.0199476818</span></span>
+<span><span class="st">G1-G4    2.4112169444  0.0266694446</span></span>
 <span><span class="st">'</span><span class="op">)</span></span>
-<span><span class="va">ref_prop</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">68.1441865413</span>, <span class="fl">8.0350968233</span>, <span class="fl">5.6450581792</span><span class="op">)</span>   <span class="co"># ape::pcoa, %</span></span>
+<span><span class="va">ref_prop</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">68.0784547177</span>, <span class="fl">8.0970574154</span>, <span class="fl">5.6927795428</span><span class="op">)</span>   <span class="co"># ape::pcoa, %</span></span>
 <span><span class="va">mieco_beta</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>overall <span class="op">=</span> <span class="va">pm</span><span class="op">$</span><span class="va">table</span><span class="op">[</span><span class="st">'Model'</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'F'</span>, <span class="st">'R2'</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>                    <span class="va">pw</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'G1-G2'</span>, <span class="st">'G1-G3'</span>, <span class="st">'G1-G4'</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'F'</span>, <span class="st">'R2'</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">ref_beta</span>, mieco_F <span class="op">=</span> <span class="va">mieco_beta</span><span class="op">$</span><span class="cn">F</span>, mieco_R2 <span class="op">=</span> <span class="va">mieco_beta</span><span class="op">$</span><span class="va">R2</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      test         F          R2   mieco_F    mieco_R2</span></span>
-<span><span class="co">#&gt; 1 overall 1.6286110 0.022527212 1.6286110 0.022527212</span></span>
-<span><span class="co">#&gt; 2   G1-G2 0.5168012 0.004806702 0.5168012 0.004806702</span></span>
-<span><span class="co">#&gt; 3   G1-G3 2.6273588 0.019960583 2.6273588 0.019960583</span></span>
-<span><span class="co">#&gt; 4   G1-G4 2.4669956 0.027269565 2.4669956 0.027269565</span></span>
+<span><span class="co">#&gt; 1 overall 1.6371756 0.022642996 1.6371756 0.022642996</span></span>
+<span><span class="co">#&gt; 2   G1-G2 0.5038119 0.004686456 0.5038119 0.004686456</span></span>
+<span><span class="co">#&gt; 3   G1-G3 2.6256261 0.019947682 2.6256261 0.019947682</span></span>
+<span><span class="co">#&gt; 4   G1-G4 2.4112169 0.026669445 2.4112169 0.026669445</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>reference <span class="op">=</span> <span class="va">ref_prop</span>, mieco <span class="op">=</span> <span class="fl">100</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">ord</span>, <span class="st">'prop'</span><span class="op">)</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span><span class="op">]</span><span class="op">)</span></span>
-<span><span class="co">#&gt;               [,1]     [,2]     [,3]</span></span>
-<span><span class="co">#&gt; reference 68.14419 8.035097 5.645058</span></span>
-<span><span class="co">#&gt; mieco     68.14419 8.035097 5.645058</span></span></code></pre></div>
+<span><span class="co">#&gt;               [,1]     [,2]    [,3]</span></span>
+<span><span class="co">#&gt; reference 68.07845 8.097057 5.69278</span></span>
+<span><span class="co">#&gt; mieco     68.07845 8.097057 5.69278</span></span></code></pre></div>
 <p>The reference script’s permutation p-values on this subsample were
-0.115 overall and 0.632, 0.076 and 0.068 for the three pairs; mieco’s,
-with its own permutations, are 0.129 and 0.648, 0.07, 0.083.</p>
+0.113 overall and 0.643, 0.074 and 0.073 for the three pairs; mieco’s,
+with its own permutations, are 0.12 and 0.68, 0.071, 0.086.</p>
 </div>
 <div class="section level2">
 <h2 id="status">ANCOM-BC2: HIV-1 status<a class="anchor" aria-label="anchor" href="#status"></a>
@@ -829,7 +829,7 @@ taxa:</p>
 <span>  p   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">same</span><span class="op">$</span><span class="va">p_value</span><span class="op">[</span><span class="va">k</span><span class="op">]</span> <span class="op">-</span> <span class="va">ref_status</span><span class="op">$</span><span class="va">p</span><span class="op">)</span> <span class="op">/</span> <span class="va">ref_status</span><span class="op">$</span><span class="va">p</span><span class="op">)</span> <span class="op">)</span></span>
 <span><span class="va">status_diff</span></span>
 <span><span class="co">#&gt;          lfc           se            p </span></span>
-<span><span class="co">#&gt; 4.850003e-07 4.780724e-06 4.125688e-06</span></span>
+<span><span class="co">#&gt; 4.854144e-07 4.780421e-06 4.132261e-06</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>mieco <span class="op">=</span> <span class="va">same</span><span class="op">$</span><span class="va">p_value</span><span class="op">[</span><span class="va">k</span><span class="op">]</span> <span class="op">&lt;</span> <span class="fl">0.05</span>, ANCOMBC <span class="op">=</span> <span class="va">ref_status</span><span class="op">$</span><span class="va">p</span> <span class="op">&lt;</span> <span class="fl">0.05</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        ANCOMBC</span></span>
 <span><span class="co">#&gt; mieco   FALSE TRUE</span></span>
@@ -897,9 +897,9 @@ ANCOMBC 2.10.1 and later, and mieco, refit as described.)</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">bias_cmp</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'ANCOMBC_em'</span>, <span class="st">'ANCOMBC_wls'</span>, <span class="st">'mieco_em'</span>, <span class="st">'mieco_wls'</span><span class="op">)</span></span>
 <span><span class="va">bias_cmp</span></span>
 <span><span class="co">#&gt;              ANCOMBC_em ANCOMBC_wls   mieco_em   mieco_wls</span></span>
-<span><span class="co">#&gt; (Intercept)  0.05512679  0.05254580  0.0551268  0.05254580</span></span>
-<span><span class="co">#&gt; statussc    -0.15359211 -0.09357456 -0.1535921 -0.09357458</span></span>
-<span><span class="co">#&gt; abx_useyes   0.04677280  0.07554970  0.0467728  0.07554969</span></span></code></pre></div>
+<span><span class="co">#&gt; (Intercept)  0.05512679  0.05254580  0.0551268  0.05254579</span></span>
+<span><span class="co">#&gt; statussc    -0.15359211 -0.09357456 -0.1535921 -0.09357457</span></span>
+<span><span class="co">#&gt; abx_useyes   0.04677280  0.07554970  0.0467728  0.07554970</span></span></code></pre></div>
 <p>And the HIV-1 status coefficient of all 119 taxa, against the result
 file the authors saved (<code>status_ancombc2_species.rds</code>;
 <code>q</code> is the BY-adjusted p-value):</p>
@@ -1032,7 +1032,7 @@ file the authors saved (<code>status_ancombc2_species.rds</code>;
 <span>  p   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">st</span><span class="op">$</span><span class="va">p_value</span><span class="op">[</span><span class="va">k</span><span class="op">]</span> <span class="op">-</span> <span class="va">saved</span><span class="op">$</span><span class="va">p</span><span class="op">)</span> <span class="op">/</span> <span class="va">saved</span><span class="op">$</span><span class="va">p</span><span class="op">)</span> <span class="op">)</span></span>
 <span><span class="va">saved_diff</span></span>
 <span><span class="co">#&gt;          lfc           se            p </span></span>
-<span><span class="co">#&gt; 5.180666e-07 4.721324e-06 4.385931e-06</span></span>
+<span><span class="co">#&gt; 5.120507e-07 4.718623e-06 4.270626e-06</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>mieco <span class="op">=</span> <span class="va">st</span><span class="op">$</span><span class="va">reject</span><span class="op">[</span><span class="va">k</span><span class="op">]</span>, published <span class="op">=</span> <span class="va">saved</span><span class="op">$</span><span class="va">q</span> <span class="op">&lt;=</span> <span class="fl">0.05</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        published</span></span>
 <span><span class="co">#&gt; mieco   FALSE TRUE</span></span>
@@ -1047,7 +1047,7 @@ too:</p>
 <span>            `F-169` <span class="op">=</span> <span class="op">-</span><span class="fl">0.42426814012</span>, `F-171` <span class="op">=</span>  <span class="fl">0.17476499991</span>, `F-173` <span class="op">=</span>  <span class="fl">0.16817748384</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit_status</span>, <span class="st">'sample_fractions'</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">ref_sf</span><span class="op">)</span><span class="op">]</span> <span class="op">-</span> <span class="va">ref_sf</span></span>
 <span><span class="co">#&gt;        F-163        F-165        F-167        F-169        F-171        F-173 </span></span>
-<span><span class="co">#&gt; 5.984895e-09 5.977263e-09 2.248640e-09 2.249325e-09 5.980590e-09 2.258494e-09</span></span></code></pre></div>
+<span><span class="co">#&gt; 5.827060e-09 5.819427e-09 3.032367e-09 3.033051e-09 5.822754e-09 3.042221e-09</span></span></code></pre></div>
 <p>The paper names nine species and genera that differ by HIV-1 status
 and also follow the sexual exposure groups. Their p-values in the paper,
 and the coefficients and p-values in the authors’ result file, against
@@ -1077,13 +1077,13 @@ mieco:</p>
 <span><span class="co">#&gt;                      taxon paper_p published_lfc  mieco_lfc published_p mieco_p</span></span>
 <span><span class="co">#&gt; 1    Species:A.muciniphila   0.043    -0.3718620 -0.3718620     4.3e-02 4.3e-02</span></span>
 <span><span class="co">#&gt; 2         Species:B.caccae   0.043    -0.5026284 -0.5026284     1.4e-04 1.4e-04</span></span>
-<span><span class="co">#&gt; 3       Species:B.fragilis   0.001    -0.3243738 -0.3243737     1.4e-02 1.4e-02</span></span>
+<span><span class="co">#&gt; 3       Species:B.fragilis   0.001    -0.3243738 -0.3243738     1.4e-02 1.4e-02</span></span>
 <span><span class="co">#&gt; 4      Species:B.uniformis   0.006    -0.5487902 -0.5487902     6.0e-03 6.0e-03</span></span>
 <span><span class="co">#&gt; 5        Genus:Bacteroides   0.001    -0.7753632 -0.7753632     8.6e-04 8.6e-04</span></span>
 <span><span class="co">#&gt; 6      Genus:Butyricimonas   0.001    -0.4876095 -0.4876094     1.4e-03 1.4e-03</span></span>
 <span><span class="co">#&gt; 7    Genus:Dehalobacterium   0.001     0.4817867  0.4817867     3.4e-05 3.4e-05</span></span>
 <span><span class="co">#&gt; 8 Genus:Methanobrevibacter   0.006     0.5473868  0.5473869     6.3e-03 6.3e-03</span></span>
-<span><span class="co">#&gt; 9        Genus:Odoribacter   0.013    -0.3812116 -0.3812115     1.3e-02 1.3e-02</span></span>
+<span><span class="co">#&gt; 9        Genus:Odoribacter   0.013    -0.3812116 -0.3812116     1.3e-02 1.3e-02</span></span>
 <span><span class="co">#&gt;   published_BY mieco_BY</span></span>
 <span><span class="co">#&gt; 1        FALSE    FALSE</span></span>
 <span><span class="co">#&gt; 2         TRUE     TRUE</span></span>
@@ -1123,7 +1123,7 @@ species and higher taxa rather than the 370 ASVs:</p>
 <span><span class="va">st_agg</span> <span class="op">&lt;-</span> <span class="va">fit_agg</span><span class="op">[</span><span class="va">fit_agg</span><span class="op">$</span><span class="va">covariate</span> <span class="op">==</span> <span class="st">'statussc'</span>, <span class="op">]</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>ASVs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit_status</span>, <span class="st">'bias'</span><span class="op">)</span><span class="op">[</span>, <span class="st">'delta_em'</span><span class="op">]</span>, species <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">fit_agg</span>, <span class="st">'bias'</span><span class="op">)</span><span class="op">[</span>, <span class="st">'delta_em'</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;                   ASVs      species</span></span>
-<span><span class="co">#&gt; (Intercept)  0.0551268  0.007424022</span></span>
+<span><span class="co">#&gt; (Intercept)  0.0551268  0.007424025</span></span>
 <span><span class="co">#&gt; statussc    -0.1535921 -0.039465570</span></span>
 <span><span class="co">#&gt; abx_useyes   0.0467728  0.066258479</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>median_lfc_shift <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">st_agg</span><span class="op">$</span><span class="va">log_fc</span> <span class="op">-</span> <span class="va">st</span><span class="op">$</span><span class="va">log_fc</span><span class="op">)</span>,</span>
@@ -1195,7 +1195,7 @@ from the 109 taxa alone:</p>
 <span><span class="co">#&gt; (Intercept)  0.13210738     0.13210739  0.13595639</span></span>
 <span><span class="co">#&gt; group1g2     0.03041705     0.03041705  0.02135507</span></span>
 <span><span class="co">#&gt; group1g3    -0.17023823    -0.17023823 -0.17024113</span></span>
-<span><span class="co">#&gt; group1g4    -0.26798466    -0.26798466 -0.25077039</span></span>
+<span><span class="co">#&gt; group1g4    -0.26798466    -0.26798466 -0.25077026</span></span>
 <span><span class="co">#&gt; abx_useyes   0.05182624     0.05182623  0.06993591</span></span></code></pre></div>
 <p>With the 119 taxa as <code>bias_counts</code>, mieco has ANCOMBC’s
 biases; the fit of the 109 alone differs by up to 0.018.</p>
@@ -1317,12 +1317,12 @@ cores; W doesn’t depend on the number of draws):</p>
 <span><span class="va">k</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/match.html" class="external-link">match</a></span><span class="op">(</span><span class="va">ref_trend</span><span class="op">$</span><span class="va">taxon</span>, <span class="va">trend_same</span><span class="op">$</span><span class="va">feature</span><span class="op">)</span></span>
 <span><span class="va">trend_w_diff</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">trend_same</span><span class="op">$</span><span class="va">w</span><span class="op">[</span><span class="va">k</span><span class="op">]</span> <span class="op">-</span> <span class="va">ref_trend</span><span class="op">$</span><span class="va">W</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">trend_w_diff</span></span>
-<span><span class="co">#&gt; [1] 9.202936e-05</span></span>
+<span><span class="co">#&gt; [1] 9.202959e-05</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span>mieco <span class="op">=</span> <span class="va">trend_same</span><span class="op">$</span><span class="va">p_value</span><span class="op">[</span><span class="va">k</span><span class="op">]</span> <span class="op">&lt;</span> <span class="fl">0.05</span>, ANCOMBC <span class="op">=</span> <span class="va">ref_trend</span><span class="op">$</span><span class="va">p</span> <span class="op">&lt;</span> <span class="fl">0.05</span><span class="op">)</span></span>
 <span><span class="co">#&gt;        ANCOMBC</span></span>
 <span><span class="co">#&gt; mieco   FALSE TRUE</span></span>
-<span><span class="co">#&gt;   FALSE    86    1</span></span>
-<span><span class="co">#&gt;   TRUE      2   20</span></span></code></pre></div>
+<span><span class="co">#&gt;   FALSE    85    1</span></span>
+<span><span class="co">#&gt;   TRUE      3   20</span></span></code></pre></div>
 <div class="sourceCode" id="cb37"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ref_trend</span><span class="op">$</span><span class="va">p</span>, <span class="va">trend_same</span><span class="op">$</span><span class="va">p_value</span><span class="op">[</span><span class="va">k</span><span class="op">]</span>, xlab <span class="op">=</span> <span class="st">'ANCOMBC 2.4.0 (100 null draws)'</span>,</span>
 <span>     ylab <span class="op">=</span> <span class="st">'mieco (1,000 bootstrap draws)'</span>, main <span class="op">=</span> <span class="st">'Trend test p-values, same table'</span>,</span>
@@ -1354,13 +1354,13 @@ agree as well as that allows.</p>
 <span><span class="co">#&gt; 4   Genus:Bifidobacterium      decreasing 1.28    0          0       TRUE</span></span>
 <span><span class="co">#&gt; 18  Genus:Bacteroides          decreasing 1.4     0          0       TRUE</span></span>
 <span><span class="co">#&gt; 94  Family:Fusobacteriaceae    decreasing 1.45    0          0       TRUE</span></span>
-<span><span class="co">#&gt; 109 Species:A.muciniphila      decreasing 1.26    0.001      0.144  FALSE</span></span>
-<span><span class="co">#&gt; 17  Species:B.uniformis        decreasing 1.05    0.002      0.23   FALSE</span></span>
-<span><span class="co">#&gt; 60  Genus:Lachnospira          decreasing 0.895   0.005      0.479  FALSE</span></span>
-<span><span class="co">#&gt; 37  Family:Christensenellaceae increasing 1.07    0.006      0.493  FALSE</span></span>
+<span><span class="co">#&gt; 17  Species:B.uniformis        decreasing 1.05    0.001      0.144  FALSE</span></span>
+<span><span class="co">#&gt; 109 Species:A.muciniphila      decreasing 1.26    0.003      0.345  FALSE</span></span>
+<span><span class="co">#&gt; 28  Species:A.onderdonkii      decreasing 0.936   0.006      0.575  FALSE</span></span>
+<span><span class="co">#&gt; 37  Family:Christensenellaceae increasing 1.07    0.008      0.575  FALSE</span></span>
 <span><span class="co">#&gt; 81  Genus:Megasphaera          decreasing 1.1     0.008      0.575  FALSE</span></span>
-<span><span class="co">#&gt; 10  Genus:Odoribacter          decreasing 0.814   0.009      0.575  FALSE</span></span>
-<span><span class="co">#&gt; 32  Order:YS2                  increasing 0.915   0.014      0.661  FALSE</span></span>
+<span><span class="co">#&gt; 13  Genus:Paraprevotella       decreasing 0.844   0.011      0.627  FALSE</span></span>
+<span><span class="co">#&gt; 60  Genus:Lachnospira          decreasing 0.895   0.012      0.627  FALSE</span></span>
 <span><span class="co">#&gt; # … 2 more columns: passed_ss &lt;lgl&gt;, reject_robust &lt;lgl&gt;</span></span>
 <span><span class="co">#&gt; # Attributes: method, term, alpha, p_adjust, n_bootstraps, seed, sensitivity,</span></span>
 <span><span class="co">#&gt; #   p_value_bound, patterns, nodes, coef</span></span></code></pre></div>
@@ -1425,29 +1425,29 @@ null draw, which with 1,000 draws would take about ten hours.)</p>
 <span><span class="co">#&gt; 19              Genus:RFN20        increasing    increasing   0.8915581</span></span>
 <span><span class="co">#&gt; 20      Genus:Succinivibrio        decreasing    decreasing   1.0281661</span></span>
 <span><span class="co">#&gt;      mieco_W published_p mieco_p</span></span>
-<span><span class="co">#&gt; 1  1.2617257       0.001   0.001</span></span>
-<span><span class="co">#&gt; 2  0.9358046       0.007   0.020</span></span>
-<span><span class="co">#&gt; 3  0.9040153       0.009   0.017</span></span>
-<span><span class="co">#&gt; 4  0.8990944       0.021   0.019</span></span>
-<span><span class="co">#&gt; 5  0.7862843       0.030   0.031</span></span>
-<span><span class="co">#&gt; 6  0.8491824       0.026   0.029</span></span>
-<span><span class="co">#&gt; 7  1.0535065       0.000   0.002</span></span>
+<span><span class="co">#&gt; 1  1.2617257       0.001   0.003</span></span>
+<span><span class="co">#&gt; 2  0.9358046       0.007   0.006</span></span>
+<span><span class="co">#&gt; 3  0.9040153       0.009   0.012</span></span>
+<span><span class="co">#&gt; 4  0.8990944       0.021   0.026</span></span>
+<span><span class="co">#&gt; 5  0.7862843       0.030   0.027</span></span>
+<span><span class="co">#&gt; 6  0.8491824       0.026   0.027</span></span>
+<span><span class="co">#&gt; 7  1.0535065       0.000   0.001</span></span>
 <span><span class="co">#&gt; 8  1.3972681       0.000   0.000</span></span>
 <span><span class="co">#&gt; 9  1.2768940       0.000   0.000</span></span>
-<span><span class="co">#&gt; 10 0.7543524       0.034   0.026</span></span>
-<span><span class="co">#&gt; 11 0.8429960       0.018   0.018</span></span>
-<span><span class="co">#&gt; 12 0.8330419       0.013   0.015</span></span>
-<span><span class="co">#&gt; 13 0.7695176       0.029   0.039</span></span>
-<span><span class="co">#&gt; 14 0.8945358       0.006   0.005</span></span>
+<span><span class="co">#&gt; 10 0.7543524       0.034   0.036</span></span>
+<span><span class="co">#&gt; 11 0.8429960       0.018   0.021</span></span>
+<span><span class="co">#&gt; 12 0.8330419       0.013   0.021</span></span>
+<span><span class="co">#&gt; 13 0.7695176       0.029   0.034</span></span>
+<span><span class="co">#&gt; 14 0.8945358       0.006   0.012</span></span>
 <span><span class="co">#&gt; 15 1.0990896       0.006   0.008</span></span>
-<span><span class="co">#&gt; 16 0.9575138       0.016   0.019</span></span>
-<span><span class="co">#&gt; 17 0.8143817       0.015   0.009</span></span>
-<span><span class="co">#&gt; 18 0.8435416       0.020   0.021</span></span>
+<span><span class="co">#&gt; 16 0.9575138       0.016   0.015</span></span>
+<span><span class="co">#&gt; 17 0.8143817       0.015   0.017</span></span>
+<span><span class="co">#&gt; 18 0.8435416       0.020   0.011</span></span>
 <span><span class="co">#&gt; 19 0.8915584       0.021   0.023</span></span>
-<span><span class="co">#&gt; 20 1.0282102       0.024   0.022</span></span>
+<span><span class="co">#&gt; 20 1.0282102       0.024   0.030</span></span>
 <span><span class="va">pub_w_diff</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">trend</span><span class="op">$</span><span class="va">w</span><span class="op">[</span><span class="va">k</span><span class="op">]</span> <span class="op">-</span> <span class="va">trend_pub</span><span class="op">$</span><span class="va">W</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">pub_w_diff</span></span>
-<span><span class="co">#&gt; [1] 4.408107e-05</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 4.408274e-05</span></span></code></pre></div>
 <div class="sourceCode" id="cb40"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">gs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl</a></span><span class="op">(</span><span class="st">'^(Species|Genus):'</span>, <span class="va">trend</span><span class="op">$</span><span class="va">feature</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span>published <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>p_genus_species <span class="op">=</span> <span class="fl">20</span>, BY <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>,</span>
@@ -1473,7 +1473,7 @@ null draw, which with 1,000 draws would take about ten hours.)</p>
 <span><span class="co">#&gt;                 ANCOMBC       mieco</span></span>
 <span><span class="co">#&gt; (Intercept)  0.03896768  0.03896769</span></span>
 <span><span class="co">#&gt; group1g2    -0.05047247 -0.05047246</span></span>
-<span><span class="co">#&gt; group1g3    -0.19981629 -0.19981631</span></span>
+<span><span class="co">#&gt; group1g3    -0.19981629 -0.19981630</span></span>
 <span><span class="co">#&gt; group1g4    -0.08692649 -0.08692648</span></span>
 <span><span class="co">#&gt; abx_useyes   0.07435819  0.07435820</span></span></code></pre></div>
 <p>Every one of the 20 published taxa has the same direction in mieco
@@ -1483,7 +1483,7 @@ species. Of the three that pass the BY adjustment in the paper, mieco
 keeps Bacteroides and Bifidobacterium. The p-values are bootstrap
 estimates, from 1,000 null draws in both programs but different ones:
 <em>B. uniformis</em>, with a published p of 0 (no draw as extreme), has
-0.002 here, which is too large to pass an adjustment over 109 taxa. The
+0.001 here, which is too large to pass an adjustment over 109 taxa. The
 BY decisions of the trend test depend on the draws for taxa this close
 to the edge.</p>
 </div>
@@ -1520,14 +1520,14 @@ to the edge.</p>
 <td align="left">no group differences; antibiotics p = 0.04 for
 richness</td>
 <td align="left">same conclusions from mieco’s own rarefaction
-(antibiotics p = 0.1); identical to vegan and <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> on the
+(antibiotics p = 0.08); identical to vegan and <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code> on the
 same subsample</td>
 </tr>
 <tr class="even">
 <td align="left">Beta diversity</td>
 <td align="left">PCoA 68.1% and 8.1%; G1 vs G2, G3, G4: p = 0.66, 0.07,
 0.09</td>
-<td align="left">68.1% and 8.0%; p = 0.648, 0.07, 0.083; F and R²
+<td align="left">68.1% and 8.1%; p = 0.68, 0.071, 0.086; F and R²
 identical to vegan on the same subsample</td>
 </tr>
 <tr class="odd">
@@ -1550,7 +1550,7 @@ ANCOMBC 2.4.0 on the species table alone</td>
 <tr class="odd">
 <td align="left">CLME trend tests</td>
 <td align="left">not significant (decreasing: p = 0.121 and 0.3)</td>
-<td align="left">not significant (0.153 and 0.299); estimates and
+<td align="left">not significant (0.105 and 0.284); estimates and
 statistics identical to CLME’s on the same subsample</td>
 </tr>
 </tbody>

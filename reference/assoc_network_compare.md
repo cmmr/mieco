@@ -266,6 +266,9 @@ index of similarity. *Systematic Biology*, 45, 380–385.
 [`assoc_network_diff()`](https://cmmr.github.io/mieco/reference/assoc_network_diff.md),
 [`feature_assoc()`](https://cmmr.github.io/mieco/reference/feature_assoc.md).
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -286,15 +289,15 @@ index of similarity. *Systematic Biology*, 45, 380–385.
 #> threshold = 0.3.
     cmp <- assoc_network_compare(nx, ny)
     cmp$jaccard
-#>           set jaccard     p_less p_greater
-#> 1      degree       0 0.66666667         1
-#> 2 betweenness       0 0.66666667         1
-#> 3   closeness       0 0.03901844         1
-#> 4 eigenvector       0 0.03901844         1
-#> 5        hubs       0 0.44444444         1
+#>           set   jaccard    p_less p_greater
+#> 1      degree 0.2500000 0.5925926 0.8024691
+#> 2 betweenness 0.0000000 0.2962963 1.0000000
+#> 3   closeness 0.3333333 0.6803841 0.6488340
+#> 4 eigenvector 0.3333333 0.6803841 0.6488340
+#> 5        hubs 0.0000000 0.4444444 1.0000000
     cmp$ari
 #>     value   p_value 
-#> 0.3506078 0.0030000 
+#> 0.3137255 0.0060000 
     plot(cmp)
 
 
@@ -306,14 +309,14 @@ index of similarity. *Systematic Biology*, 45, 380–385.
     cmp$global
 #>                  property           x          y  difference p_value
 #> 1                 n_nodes 15.00000000 15.0000000  0.00000000    1.00
-#> 2                 n_edges  9.00000000 15.0000000 -6.00000000    0.15
-#> 3                 density  0.08571429  0.1428571 -0.05714286    0.15
-#> 4       positive_fraction  1.00000000  0.8000000  0.20000000    0.05
-#> 5            n_components 10.00000000  6.0000000  4.00000000    0.05
+#> 2                 n_edges  8.00000000 15.0000000 -7.00000000    0.10
+#> 3                 density  0.07619048  0.1428571 -0.06666667    0.10
+#> 4       positive_fraction  1.00000000  0.7333333  0.26666667    0.20
+#> 5            n_components 10.00000000  6.0000000  4.00000000    0.30
 #> 6                lcc_size  5.00000000  5.0000000  0.00000000    1.00
-#> 7   average_dissimilarity  0.95591462  0.9343942  0.02152045    0.20
-#> 8     average_path_length  0.57362594  0.8008833 -0.22725738    0.80
-#> 9  clustering_coefficient  0.68903944  0.7142857 -0.02524627    0.90
-#> 10             modularity  0.19753086  0.4977778 -0.30024691    0.05
-#> 11   natural_connectivity  0.09897045  0.1120817 -0.01311126    0.15
+#> 7   average_dissimilarity  0.95987749  0.9366110  0.02326646    0.35
+#> 8     average_path_length  0.59419588  1.0167969 -0.42260098    0.80
+#> 9  clustering_coefficient  0.77477759  0.7142857  0.06049188    0.85
+#> 10             modularity  0.21875000  0.4800000 -0.26125000    0.05
+#> 11   natural_connectivity  0.09691243  0.1115238 -0.01461135    0.20
 ```

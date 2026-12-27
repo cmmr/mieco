@@ -533,7 +533,7 @@ mieco ordination and test.</p>
 <span><span class="fu"><a href="../reference/permanova.html">permanova</a></span><span class="op">(</span><span class="va">dm_rait</span>, <span class="va">groups</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Permutational multivariate analysis of variance (PERMANOVA) of Robust Aitchison Distance</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; F = 6.625, p = 0.001, z = 23.86</span></span>
+<span><span class="co">#&gt; F = 6.625, p = 0.001, z = 23.99</span></span>
 <span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model R2 = 0.1485. Model tested as a whole:</span></span>
@@ -547,7 +547,7 @@ mieco ordination and test.</p>
 <span><span class="fu"><a href="../reference/permdisp.html">permdisp</a></span><span class="op">(</span><span class="va">dm_rait</span>, <span class="va">groups</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Homogeneity of multivariate dispersions (PERMDISP) of Robust Aitchison Distance</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; F = 24.4, p = 0.001, z = 15.19</span></span>
+<span><span class="co">#&gt; F = 24.4, p = 0.001, z = 14.82</span></span>
 <span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Distances to group centroids:</span></span>
@@ -661,7 +661,7 @@ PhILR coordinates, with the weights of Silverman et al. (2017):</p>
 <span><span class="fu"><a href="../reference/permanova.html">permanova</a></span><span class="op">(</span><span class="va">dm_philr</span>, <span class="va">groups</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Permutational multivariate analysis of variance (PERMANOVA) of PhILR Distance</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; F = 32.33, p = 0.001, z = 43.02</span></span>
+<span><span class="co">#&gt; F = 32.33, p = 0.001, z = 43.97</span></span>
 <span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model R2 = 0.4597. Model tested as a whole:</span></span>
@@ -693,16 +693,16 @@ follows sequencing depth:</p>
 <span><span class="co">#&gt; # A dist: 40 samples (lower triangle)</span></span>
 <span><span class="co">#&gt; # Bray-Curtis Dissimilarity (rarefied 20×)</span></span>
 <span><span class="co">#&gt;       S01   S02   S03   S04   S05   S06   S07   S08   S09   S10</span></span>
-<span><span class="co">#&gt; S02 0.244</span></span>
-<span><span class="co">#&gt; S03 0.367 0.298</span></span>
-<span><span class="co">#&gt; S04 0.275 0.227 0.32</span></span>
-<span><span class="co">#&gt; S05 0.306 0.305 0.296 0.272</span></span>
-<span><span class="co">#&gt; S06 0.278 0.281 0.371 0.33  0.384</span></span>
-<span><span class="co">#&gt; S07 0.251 0.178 0.302 0.238 0.279 0.287</span></span>
-<span><span class="co">#&gt; S08 0.329 0.272 0.265 0.237 0.256 0.33  0.255</span></span>
-<span><span class="co">#&gt; S09 0.24  0.235 0.271 0.204 0.313 0.259 0.217 0.219</span></span>
-<span><span class="co">#&gt; S10 0.33  0.276 0.265 0.259 0.264 0.346 0.257 0.242 0.259</span></span>
-<span><span class="co">#&gt; S11 0.281 0.278 0.315 0.314 0.322 0.305 0.285 0.333 0.268 0.323</span></span>
+<span><span class="co">#&gt; S02 0.245</span></span>
+<span><span class="co">#&gt; S03 0.368 0.303</span></span>
+<span><span class="co">#&gt; S04 0.278 0.227 0.323</span></span>
+<span><span class="co">#&gt; S05 0.307 0.307 0.293 0.273</span></span>
+<span><span class="co">#&gt; S06 0.277 0.28  0.373 0.329 0.388</span></span>
+<span><span class="co">#&gt; S07 0.251 0.178 0.304 0.239 0.283 0.287</span></span>
+<span><span class="co">#&gt; S08 0.331 0.274 0.267 0.239 0.256 0.331 0.257</span></span>
+<span><span class="co">#&gt; S09 0.24  0.235 0.269 0.204 0.312 0.259 0.215 0.22</span></span>
+<span><span class="co">#&gt; S10 0.33  0.279 0.266 0.264 0.27  0.345 0.258 0.246 0.259</span></span>
+<span><span class="co">#&gt; S11 0.281 0.28  0.317 0.316 0.324 0.305 0.283 0.337 0.267 0.324</span></span>
 <span><span class="co">#&gt; # … 29 more samples</span></span>
 <span><span class="co">#&gt; # Use print(x, n = ...) to see more samples</span></span>
 <span><span class="co">#&gt; # Attributes: method, depth, dropped</span></span>
@@ -710,10 +710,10 @@ follows sequencing depth:</p>
 <span><span class="fu"><a href="../reference/procrustes_test.html">procrustes_test</a></span><span class="op">(</span><span class="va">ord_rare</span>, <span class="va">ord</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Procrustes randomization test (PROTEST)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; r = 0.7434, p = 0.001, z = 8</span></span>
+<span><span class="co">#&gt; r = 0.7424, p = 0.001, z = 8.224</span></span>
 <span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Symmetric Procrustes sum of squares (m^2): 0.4474</span></span>
+<span><span class="co">#&gt; Symmetric Procrustes sum of squares (m^2): 0.4488</span></span>
 <span><span class="co">#&gt; Samples: 40, axes: 2</span></span>
 <span></span>
 <span><span class="va">log_depth</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>log_depth <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">counts</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
@@ -722,14 +722,14 @@ follows sequencing depth:</p>
 <span><span class="co">#&gt; # Fitted variables on Principal Coordinates Analysis of Bray-Curtis Dissimilarity (rarefied 20×)</span></span>
 <span><span class="co">#&gt;           variable  level   PCoA1 PCoA2     r2 p_value     z</span></span>
 <span><span class="co">#&gt;           &lt;chr&gt;     &lt;chr&gt;   &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; log_depth log_depth NA    0.00208    -1 0.0806   0.209 0.616</span></span>
+<span><span class="co">#&gt; log_depth log_depth NA    0.00506    -1 0.0798   0.202 0.652</span></span>
 <span><span class="co">#&gt; # Attributes: r2_perm, n_perm</span></span>
 <span><span class="fu"><a href="../reference/envfit.html">envfit</a></span><span class="op">(</span><span class="va">ord</span>, <span class="va">log_depth</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A data.frame: 1 × 7</span></span>
 <span><span class="co">#&gt; # Fitted variables on Robust Aitchison PCA</span></span>
 <span><span class="co">#&gt;           variable  level  RPCA1  RPCA2    r2 p_value     z</span></span>
 <span><span class="co">#&gt;           &lt;chr&gt;     &lt;chr&gt;  &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; log_depth log_depth NA    -0.166 -0.986 0.499   0.001  8.75</span></span>
+<span><span class="co">#&gt; log_depth log_depth NA    -0.166 -0.986 0.499   0.001  9.46</span></span>
 <span><span class="co">#&gt; # Attributes: r2_perm, n_perm</span></span></code></pre></div>
 <p>The larger an ordination’s r² for <code>log_depth</code>, the more it
 still reflects how deeply each sample happened to be sequenced rather
@@ -754,22 +754,22 @@ of the zeros), as it is and averaged over rarefactions:</p>
 <span><span class="co">#&gt; # Fitted variables on Principal Coordinates Analysis of Robust Aitchison Distance</span></span>
 <span><span class="co">#&gt;           variable  level  PCoA1  PCoA2    r2 p_value     z</span></span>
 <span><span class="co">#&gt;           &lt;chr&gt;     &lt;chr&gt;  &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; log_depth log_depth NA    -0.874 -0.486 0.167   0.038  2.35</span></span>
+<span><span class="co">#&gt; log_depth log_depth NA    -0.874 -0.486 0.167    0.03  2.39</span></span>
 <span><span class="co">#&gt; # Attributes: r2_perm, n_perm</span></span>
 <span><span class="fu"><a href="../reference/envfit.html">envfit</a></span><span class="op">(</span><span class="va">ord_rrare</span>, <span class="va">log_depth</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A data.frame: 1 × 7</span></span>
 <span><span class="co">#&gt; # Fitted variables on Principal Coordinates Analysis of Robust Aitchison Distance (rarefied 20×)</span></span>
-<span><span class="co">#&gt;           variable  level  PCoA1  PCoA2     r2 p_value     z</span></span>
-<span><span class="co">#&gt;           &lt;chr&gt;     &lt;chr&gt;  &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; log_depth log_depth NA    -0.118 -0.993 0.0934   0.142 0.963</span></span>
+<span><span class="co">#&gt;           variable  level  PCoA1 PCoA2     r2 p_value     z</span></span>
+<span><span class="co">#&gt;           &lt;chr&gt;     &lt;chr&gt;  &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt;</span></span>
+<span><span class="co">#&gt; log_depth log_depth NA    -0.118 0.993 0.0958   0.151 0.919</span></span>
 <span><span class="co">#&gt; # Attributes: r2_perm, n_perm</span></span>
 <span><span class="fu"><a href="../reference/procrustes_test.html">procrustes_test</a></span><span class="op">(</span><span class="va">ord_rrare</span>, <span class="va">ord</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Procrustes randomization test (PROTEST)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; r = 0.8299, p = 0.001, z = 8.734</span></span>
+<span><span class="co">#&gt; r = 0.8273, p = 0.001, z = 9.148</span></span>
 <span><span class="co">#&gt; Permutations: 999 (free)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Symmetric Procrustes sum of squares (m^2): 0.3113</span></span>
+<span><span class="co">#&gt; Symmetric Procrustes sum of squares (m^2): 0.3155</span></span>
 <span><span class="co">#&gt; Samples: 40, axes: 2</span></span></code></pre></div>
 <p>The RPCA follows depth most: its second axis correlates −0.60 with
 log library size, and <code><a href="../reference/envfit.html">envfit()</a></code> gave it r² = 0.50 (p =
@@ -944,16 +944,16 @@ version, with Welch’s t-test; <code>contrast</code> is
 <span><span class="co">#&gt; # Dirichlet-multinomial t-test</span></span>
 <span><span class="co">#&gt;    feature      t log2_fc ci_lower ci_upper pooled_sd  mean effect  p_value</span></span>
 <span><span class="co">#&gt;    &lt;chr&gt;    &lt;dbl&gt;   &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;     &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt;    &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt; 4  ASV004   12.1     2.52     1.96     3.06     0.66   8.68   3.83 3.51e-14</span></span>
-<span><span class="co">#&gt; 2  ASV002   10.6     2.45     1.81     3.04     0.73   9.59   3.36 2.31e-12</span></span>
-<span><span class="co">#&gt; 8  ASV008  -11.2    -3.11    -4.01    -2.31     0.885  5.02  -3.54 1.12e-11</span></span>
-<span><span class="co">#&gt; 3  ASV003    9.9     2.28     1.66     2.85     0.729  8.92   3.13 3.37e-11</span></span>
-<span><span class="co">#&gt; 1  ASV001    8.79    2.22     1.55     2.86     0.801 10.7    2.78 1.92e-10</span></span>
-<span><span class="co">#&gt; 9  ASV009   -8.56   -2.57    -3.49    -1.72     0.953  4.97  -2.71 5.94e-10</span></span>
-<span><span class="co">#&gt; 10 ASV010   -9.25   -2.51    -3.32    -1.73     0.86   4.7   -2.93 5.73e-10</span></span>
-<span><span class="co">#&gt; 5  ASV005    8.29    2.21     1.49     2.88     0.844  8.29   2.62 2.11e-09</span></span>
-<span><span class="co">#&gt; 7  ASV007   -9      -2.94    -4.02    -2.03     1.04   5.02  -2.85 2.81e-09</span></span>
-<span><span class="co">#&gt; 6  ASV006   -8.44   -2.67    -3.75    -1.83     1.01   5.01  -2.67 7.14e-09</span></span>
+<span><span class="co">#&gt; 4  ASV004   12.2     2.53     1.95     3.11     0.657  8.68   3.85 3.76e-14</span></span>
+<span><span class="co">#&gt; 2  ASV002   10.7     2.45     1.82     3.09     0.729  9.59   3.37 1.51e-12</span></span>
+<span><span class="co">#&gt; 8  ASV008  -11.1    -3.14    -4.04    -2.37     0.899  5     -3.51 9.43e-12</span></span>
+<span><span class="co">#&gt; 3  ASV003   10       2.28     1.66     2.91     0.722  8.91   3.16 3.05e-11</span></span>
+<span><span class="co">#&gt; 1  ASV001    8.84    2.23     1.57     2.89     0.799 10.7    2.79 1.91e-10</span></span>
+<span><span class="co">#&gt; 10 ASV010   -9.23   -2.49    -3.39    -1.78     0.855  4.7   -2.92 3.17e-10</span></span>
+<span><span class="co">#&gt; 9  ASV009   -8.58   -2.57    -3.53    -1.78     0.948  4.97  -2.71 7.36e-10</span></span>
+<span><span class="co">#&gt; 5  ASV005    8.3     2.21     1.52     2.94     0.844  8.29   2.63 1.92e-09</span></span>
+<span><span class="co">#&gt; 7  ASV007   -9      -2.91    -4.11    -2.05     1.03   5.02  -2.85 5.49e-09</span></span>
+<span><span class="co">#&gt; 6  ASV006   -8.39   -2.66    -3.6     -1.78     1.01   5     -2.65 6.12e-09</span></span>
 <span><span class="co">#&gt; # … 140 more rows</span></span>
 <span><span class="co">#&gt; # … 2 more columns: p_adjusted &lt;dbl&gt;, reject &lt;lgl&gt;</span></span>
 <span><span class="co">#&gt; # Use print(x, n = ...) to see more rows</span></span>
@@ -973,7 +973,7 @@ for the declines:</p>
 <div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">res_dm</span><span class="op">$</span><span class="va">log2_fc</span><span class="op">[</span><span class="va">changed</span><span class="op">]</span>, <span class="va">fold</span><span class="op">[</span><span class="va">changed</span><span class="op">]</span>, <span class="va">median</span><span class="op">)</span></span>
 <span><span class="co">#&gt;      0.25         8 </span></span>
-<span><span class="co">#&gt; -2.672671  2.277540</span></span></code></pre></div>
+<span><span class="co">#&gt; -2.662044  2.279794</span></span></code></pre></div>
 <p>Every estimate is shifted down by about 0.7 log2 units, which is the
 subject of the next section.</p>
 <p>A volcano plot can mislead: with many samples, tiny differences reach
@@ -1044,9 +1044,9 @@ draw. Nixon et al. suggest 0.5; use more draws with it:</p>
 <span>  false_positive <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">res_sm</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">r</span><span class="op">$</span><span class="va">reject</span> <span class="op">&amp;</span> <span class="op">!</span><span class="va">changed</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  ci_width       <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">res_sm</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="op">(</span><span class="va">r</span><span class="op">$</span><span class="va">ci_upper</span> <span class="op">-</span> <span class="va">r</span><span class="op">$</span><span class="va">ci_lower</span><span class="op">)</span><span class="op">[</span><span class="va">changed</span><span class="op">]</span><span class="op">)</span><span class="op">)</span> <span class="op">)</span></span>
 <span><span class="co">#&gt;   scale_sd rejected false_positive ci_width</span></span>
-<span><span class="co">#&gt; 1      0.0       13              3 1.649865</span></span>
-<span><span class="co">#&gt; 2      0.5       10              0 4.241770</span></span>
-<span><span class="co">#&gt; 3      1.0        0              0 7.299840</span></span></code></pre></div>
+<span><span class="co">#&gt; 1      0.0       13              3 1.604448</span></span>
+<span><span class="co">#&gt; 2      0.5       10              0 4.277921</span></span>
+<span><span class="co">#&gt; 3      1.0        0              0 7.385672</span></span></code></pre></div>
 <p>The intervals widen as <code>scale_sd</code> grows, so a taxon is
 only declared changed when its change is clear of plausible shifts in
 the reference. At 0.5 all ten true changes survive; at 1, a shift of 2
@@ -1255,7 +1255,7 @@ be:</p>
 <span><span class="co">#&gt;                  Min.    1st Qu.      Median        Mean     3rd Qu.       Max.</span></span>
 <span><span class="co">#&gt; relative   -2.6546670 -2.2049526 -2.04379685 -2.12116248 -2.01812324 -1.7605919</span></span>
 <span><span class="co">#&gt; qmp_scale  -0.6076387 -0.1464251 -0.07958192 -0.08188523  0.01122376  0.3444001</span></span>
-<span><span class="co">#&gt; qmp_rarefy -0.3713600 -0.2395838 -0.15865785 -0.11736648 -0.03074940  0.2944085</span></span></code></pre></div>
+<span><span class="co">#&gt; qmp_rarefy -0.7007064 -0.2462704 -0.22712752 -0.21306825 -0.18553604  0.2321964</span></span></code></pre></div>
 <p>Relative abundances make the unchanged taxa look depleted; with the
 load, they are close to zero again. <code><a href="../reference/qmp.html">qmp_rarefy()</a></code> pays for
 its even detection limit in reads: every sample is cut to the same

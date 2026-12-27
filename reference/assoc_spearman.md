@@ -365,6 +365,9 @@ for compositionally aware associations;
 to correlate the features of two tables;
 [`feature_assoc()`](https://cmmr.github.io/mieco/reference/feature_assoc.md).
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r

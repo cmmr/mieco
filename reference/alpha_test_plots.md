@@ -120,16 +120,13 @@ the `plot_*()` function, after `x`:
   at level `p_max`) above it, instead of the brackets: boxes that share
   no letter differ. Default: `FALSE`.
 
-- `...`: passed on to
-  [`graphics::boxplot()`](https://rdrr.io/r/graphics/boxplot.html)
-  ([`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md))
-  or
-  [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html)
-  ([`plot_forest()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
-  [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)),
-  such as `main`, `sub`, `xlab`, `ylab`, `col` or `ylim`; they replace
-  the defaults made from `x`. `sub` is the subtitle, under the title;
-  `caption` adds a note under the plot.
+- `...`: graphical parameters, as of
+  [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html),
+  such as `main`, `sub`, `xlab`, `ylab`, `col` or `ylim`, and for
+  [`plot_box()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  `border` and `boxwex`; they replace the defaults made from `x`. `sub`
+  is the subtitle, under the title; `caption` adds a note under the
+  plot.
 
 ## See also
 

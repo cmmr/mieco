@@ -299,6 +299,9 @@ of Animal Ecology*, 72, 888–897.
 [`rarefaction_curve()`](https://cmmr.github.io/mieco/reference/rarefaction_curve.md),
 [`hill_extrapolation()`](https://cmmr.github.io/mieco/reference/hill_extrapolation.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r

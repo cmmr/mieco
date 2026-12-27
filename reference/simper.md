@@ -276,6 +276,9 @@ in Ecology and Evolution*, 3(1), 89-101.
 [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md),
 [`bray()`](https://cmmr.github.io/mieco/reference/bray.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r

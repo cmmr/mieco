@@ -214,6 +214,9 @@ abundance gradients. *Methods in Ecology and Evolution*, 8, 799-808.
 [`beta_partition()`](https://cmmr.github.io/mieco/reference/beta_partition.md)
 for every pair of samples.
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 Other Partitioned metrics:
 [`beta_partition()`](https://cmmr.github.io/mieco/reference/beta_partition.md),
 [`bray_balanced()`](https://cmmr.github.io/mieco/reference/bray_balanced.md),

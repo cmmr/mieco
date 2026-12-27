@@ -52,7 +52,8 @@ Each entry has:
   tables `as.data.frame(x, part = )` gives, the default first (see
   [`as.data.frame.mieco()`](https://cmmr.github.io/mieco/reference/as.data.frame.mieco.md)):
   those that the function's results can have, of which one may lack some
-  (`"pairwise"` without `pairwise = TRUE`). Where `plots_depend` is
+  (`"pairwise"` without `pairwise = TRUE`; `"levels"`, and the name of a
+  function's only table, without `split`). Where `plots_depend` is
   `TRUE`, the function chooses a result's plots, and their order, from
   what it holds: `plots` lists every one it can have, and the result's
   own `attr(x, ".mieco")$plots` the ones it has, the default first. A
@@ -143,7 +144,8 @@ Each entry has:
   some have is in those methods' own entries.
   [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md),
   which draws the panels itself, has the arguments for them as `args`,
-  described as in `kinds`.
+  described as in `kinds`, and the axes that they share by default as
+  `shared_axes`.
   [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md)
   too, which draws the levels as blocks of one figure.
 
@@ -253,6 +255,21 @@ sub- and superscripts), never as markup.
 - `null`: Present when `NULL` is accepted: what it means (the sentence
   of the help text that says so, where there is one).
 
+- `default_columns`: For a `formula` that, when it is `NULL`, stands for
+  the columns of `data` that can say something about the samples
+  ([`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+  [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md),
+  [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md),
+  [`phylo_signal()`](https://cmmr.github.io/mieco/reference/phylo_signal.md)):
+  which. A list of `class` (`"any"`, or `"numeric"` for numeric columns
+  alone); `except`, the argument whose column is left out; `min_values`,
+  the fewest distinct values; and `min_mean_per_level`, the fewest
+  samples per level, on average, of a categorical column.
+  [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)'s
+  `params` name the columns, given a summary of the data. See "Columns
+  taken by default" in
+  [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md).
+
 - `auto`: Present when the argument takes `"auto"`, which is then its
   `default`: what `"auto"` chooses from the data (the sentence of the
   help text that says so), as plain text.
@@ -292,14 +309,27 @@ sub- and superscripts), never as markup.
   of that part of the result, such as `"bins"` for the groups whose bins
   [`icamp()`](https://cmmr.github.io/mieco/reference/icamp.md)'s
   [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
-  shows (`unique(as.data.frame(x, part = "bins")$group)`).
+  shows (`unique(as.data.frame(x, part = "bins")$group)`). `1`, the
+  first column, for one that the data name: a split result's `panels`
+  are the levels, `as.data.frame(x, part = "levels")[[1]]`. A result
+  without the column (no `group`, when it was made without `groups`) has
+  nothing to choose;
+  [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md),
+  given the result as `kind`, says so.
+
+- `choices_not`: For an argument of a plot whose choices are the columns
+  of `as.data.frame(x)`: those that aren't, such as `"feature"` and
+  `"total"` for the `index` of
+  [`niche_breadth()`](https://cmmr.github.io/mieco/reference/niche_breadth.md)
+  (`setdiff(names(as.data.frame(x)), choices_not)`).
 
 - `choices_attr`: For an argument of a plot whose choices are the names
   of an attribute of the result drawn: that attribute, such as
   `"settings"` for the settings
   [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)
-  varied (`names(attr(x, "settings"))`). The `choices` are then every
-  value the argument can take, of which a result has some.
+  varied (`names(attr(x, "settings"))`). The `choices`, when there are
+  any, are then every value the argument can take, of which a result has
+  some.
 
 - `min`, `max`, `exclusive_min`, `exclusive_max`: Numeric limits,
   inclusive unless the `exclusive_` field is `TRUE`.
@@ -446,6 +476,16 @@ the parts instead of a formula:
       random       = list(group = "subject", slope = "day", correlated = TRUE),
       condition    = "batch" )
 
+## As a file
+
+`system.file("schema", "schema.json", package = "mieco")` holds the
+entries of every function as JSON, for a program that has no R, with the
+rows of the registries that `from` names and the references that those
+cite. To be shorter, it has each distinct argument once: an entry's
+`params` are keys of its `arguments`, and the `choices` of an argument
+with `from` are the ids of the registry's rows. Its `about` says the
+rest.
+
 ## See also
 
 [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
@@ -512,7 +552,7 @@ for the methods each wrapper runs.
 #> [1] TRUE
 #> 
 #> $parts
-#> [1] "scores" "axes"  
+#> [1] "scores" "axes"   "levels"
 #> 
 #> $predict
 #> [1] FALSE
@@ -535,5 +575,5 @@ for the methods each wrapper runs.
 
     # Every function described.
     length(mieco_schema())
-#> [1] 386
+#> [1] 391
 ```

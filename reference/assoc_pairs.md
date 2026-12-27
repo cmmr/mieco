@@ -140,21 +140,22 @@ to plot the pairs;
     r <- sparcc(counts, n_draws = 20)
     assoc_pairs(r)
 #> threshold = 0.3.
-#> # A data.frame: 11 × 3
+#> # A data.frame: 12 × 3
 #> # SparCC Correlation: pairs with |r| >= 0.3
 #>    from  to    association
 #>    <chr> <chr>       <dbl>
-#>  1 OTU5  OTU6        0.885
-#>  2 OTU9  OTU10       0.883
-#>  3 OTU7  OTU8        0.871
-#>  4 OTU3  OTU4        0.837
-#>  5 OTU1  OTU2        0.725
-#>  6 OTU14 OTU18      -0.45
-#>  7 OTU2  OTU16       0.38
-#>  8 OTU11 OTU13       0.365
-#>  9 OTU4  OTU20       0.362
-#> 10 OTU14 OTU16       0.355
-#> 11 OTU3  OTU20       0.339
+#>  1 OTU5  OTU6        0.89
+#>  2 OTU9  OTU10       0.889
+#>  3 OTU7  OTU8        0.87
+#>  4 OTU3  OTU4        0.842
+#>  5 OTU1  OTU2        0.718
+#>  6 OTU14 OTU18      -0.461
+#>  7 OTU2  OTU16       0.371
+#>  8 OTU4  OTU20       0.37
+#>  9 OTU11 OTU13       0.357
+#> 10 OTU14 OTU16       0.348
+#> 11 OTU3  OTU20       0.335
+#> 12 OTU17 OTU19       0.322
 #> # Attributes: method, threshold
 
     # Only the strongest
@@ -163,11 +164,11 @@ to plot the pairs;
 #> # SparCC Correlation: pairs with |r| >= 0.5
 #>   from  to    association
 #>   <chr> <chr>       <dbl>
-#> 1 OTU5  OTU6        0.885
-#> 2 OTU9  OTU10       0.883
-#> 3 OTU7  OTU8        0.871
-#> 4 OTU3  OTU4        0.837
-#> 5 OTU1  OTU2        0.725
+#> 1 OTU5  OTU6        0.89
+#> 2 OTU9  OTU10       0.889
+#> 3 OTU7  OTU8        0.87
+#> 4 OTU3  OTU4        0.842
+#> 5 OTU1  OTU2        0.718
 #> # Attributes: method, threshold
 
     # Significant pairs, from 999 null datasets
@@ -179,10 +180,10 @@ to plot the pairs;
 #>   from  to    association p_value p_adjusted
 #>   <chr> <chr>       <dbl>   <dbl>      <dbl>
 #> 1 OTU5  OTU6        0.893   0.001      0.038
-#> 2 OTU9  OTU10       0.883   0.001      0.038
-#> 3 OTU7  OTU8        0.874   0.001      0.038
-#> 4 OTU3  OTU4        0.839   0.001      0.038
-#> 5 OTU1  OTU2        0.729   0.001      0.038
+#> 2 OTU9  OTU10       0.892   0.001      0.038
+#> 3 OTU7  OTU8        0.866   0.001      0.038
+#> 4 OTU3  OTU4        0.848   0.001      0.038
+#> 5 OTU1  OTU2        0.732   0.001      0.038
 #> # Attributes: method, threshold, alpha, p_adjust
 
     # Correlations from elsewhere

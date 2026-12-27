@@ -66,8 +66,10 @@ phylo_signal(
   Which variables of `data` to use: a one-sided formula
   (`~ pH + temperature`), its text, or column names
   (`c('pH', 'temperature')`). Every term must be numeric;
-  transformations (`~ log(depth)`) are allowed. Default: `NULL`, every
-  numeric column of `data`.
+  transformations (`~ log(depth)`) are allowed. See
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  for what a formula may hold. Default: `NULL`, every numeric column of
+  `data` that varies among the samples.
 
 - tree:
 
@@ -475,7 +477,7 @@ section 13.1. Elsevier.
 #>  4      2.37     3.06      2.72       36  0.235    0.001      0.004
 #>  5      3.06     3.75      3.41       47  0.211    0.001      0.005
 #>  6      3.75     4.44      4.09       84 NA       NA         NA
-#>  7      4.44     5.13      4.78      108 -0.0171   0.354      0.354
+#>  7      4.44     5.13      4.78      108 -0.0171   0.351      0.351
 #>  8      5.13     5.81      5.47      134 -0.289    0.001      0.007
 #>  9      5.81     6.5       6.16       37 NA       NA         NA
 #> 10      6.5      7.19      6.85       11 NA       NA         NA
@@ -502,9 +504,9 @@ section 13.1. Elsevier.
 #> # Phylogenetic signal (Mantel correlogram)
 #>   class_from class_to class_mid n_pairs      r p_value p_adjusted
 #>        <dbl>    <dbl>     <dbl>   <int>  <dbl>   <dbl>      <dbl>
-#> 1       29       58.3      43.7       4  0.479   0.032      0.032
+#> 1       29       58.3      43.7       4  0.479   0.047      0.047
 #> 2       58.3     87.7      73         5 NA      NA         NA
-#> 3       87.7    117       102         6 -0.814   0.021      0.042
+#> 3       87.7    117       102         6 -0.814   0.016      0.032
 #> # Attributes: breaks, method, alternative, p_adjust, progressive, n_perm,
 #> #   permutation, r_perm, optima, variables, scale, dropped
 ```

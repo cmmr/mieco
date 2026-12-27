@@ -35,10 +35,12 @@ bioenv(
 
   Which variables to search: a one-sided formula over the columns of
   `data`, such as `~ N + P + K + pH` or `~ log(N) + P`, each of whose
-  terms is one variable. They must be numeric. `NULL` searches every
-  numeric column of `data`, skipping any others (and the column `given`
-  names, if any), and those with only one value among the samples, or
-  none, which are left out and named in a message (see
+  terms is one variable. They must be numeric. See
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  for what a formula may hold. `NULL` searches every numeric column of
+  `data`, skipping any others (and the column `given` names, if any),
+  and those with only one value among the samples, or none, which are
+  left out and named in a message (see
   [mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md)).
   Default: `NULL`. The metadata may also be given second, as
   `bioenv(dm, data)` or `bioenv(dm, data, formula)`.

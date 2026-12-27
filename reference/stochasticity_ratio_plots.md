@@ -33,9 +33,8 @@ after `x`:
   adjusted p-value is at most this. Default: `0.05`.
 
 - `...`: Passed on to
-  [`graphics::barplot()`](https://rdrr.io/r/graphics/barplot.html) or
-  [`graphics::boxplot()`](https://rdrr.io/r/graphics/boxplot.html):
-  `main`, `ylab`, `ylim`, and so on.
+  [`graphics::barplot()`](https://rdrr.io/r/graphics/barplot.html), or
+  graphical parameters of the boxes: `main`, `ylab`, `ylim`, and so on.
 
 ## See also
 

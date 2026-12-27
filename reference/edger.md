@@ -44,11 +44,12 @@ edger(
 
   [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md):
   the model, a one-sided formula over the columns of `data`, such as
-  `~ status + age`, or the same as a string. Anything
-  [`stats::model.matrix()`](https://rdrr.io/r/stats/model.matrix.html)
-  accepts may be used. Every factor (and character or logical column) is
-  coded with treatment contrasts, its first level (in sorted order, or a
-  factor's own order) the reference. `NULL` (the default) is `~ groups`.
+  `~ status + age`, or the same as a string. It may hold interactions
+  and functions, such as `log(age)`: see
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md).
+  Every factor (and character or logical column) is coded with treatment
+  contrasts, its first level (in sorted order, or a factor's own order)
+  the reference. `NULL` (the default) is `~ groups`.
 
 - data:
 
@@ -276,7 +277,11 @@ edgeR approximates them with Chebyshev polynomials (statmod's
 means below 0.01 with large dispersions: quasi-dispersions, F-statistics
 and p-values agree with edgeR's to about that. Models other than one-way
 layouts are fitted to convergence (edgeR stops its Levenberg iterations
-at a tolerance of \\10^{-6}\\). edgeR's likelihood-ratio and exact tests
+at a tolerance of \\10^{-6}\\). The common dispersion and the prior's
+degrees of freedom are the maxima of their likelihoods; edgeR's searches
+stop near them, which moves the dispersion by up to about \\10^{-4}\\ of
+itself and, where they are many, the degrees of freedom by a few percent
+(p-values by less than 0.001). edgeR's likelihood-ratio and exact tests
 are [`edger_lrt()`](https://cmmr.github.io/mieco/reference/edger_lrt.md)
 and
 [`edger_exact()`](https://cmmr.github.io/mieco/reference/edger_lrt.md).

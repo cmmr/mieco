@@ -279,6 +279,9 @@ model-based corrections;
 (only
 [`plot_means()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)).
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -329,11 +332,11 @@ model-based corrections;
 #>    feature     w      z   auc median_diff    gfc  mean  p_value p_adjusted
 #>    <chr>   <dbl>  <dbl> <dbl>       <dbl>  <dbl> <dbl>    <dbl>      <dbl>
 #> 6  F6       1150  3.39  0.718        30    23.6   60.9 0.000689     0.0138
-#> 7  F7        622 -1.7   0.389       -10   -11.7   44.4 0.0884       0.841
-#> 18 F18       642 -1.51  0.401       -20   -11.3   45.1 0.13         0.841
-#> 20 F20       660 -1.34  0.412       -12.5 -10.2   45.6 0.18         0.841
-#> 11 F11       916  1.12  0.572        10     7.96  53.6 0.264        0.841
-#> 14 F14       904  0.997 0.565        12.5   7.62  53.2 0.319        0.841
+#> 7  F7        622 -1.7   0.389       -10   -11.7   44.4 0.0884       0.873
+#> 18 F18       644 -1.49  0.402       -20   -11.3   45.1 0.135        0.873
+#> 20 F20       660 -1.34  0.412       -12.5 -10.2   45.6 0.18         0.873
+#> 11 F11       916  1.12  0.572        10     7.96  53.6 0.264        0.873
+#> 14 F14       904  0.997 0.565        12.5   7.62  53.2 0.319        0.873
 #> # … 1 more column: reject <lgl>
 #> # Attributes: method, contrast, n, strata_method, norm, pseudocount,
 #> #   gfc_probs, alpha, p_adjust, log_base, n_samples

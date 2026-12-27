@@ -261,13 +261,13 @@ Other longitudinal:
     permanova(d, 'diet', subj, permutations = 99)
 #> Permutational multivariate analysis of variance (PERMANOVA) of NMIT Distance
 #> 
-#> F = 0.5539, p = 0.92, z = -1.043
+#> F = 0.5539, p = 0.91, z = -1.073
 #> Permutations: 99 (free)
 #> 
 #> Model R2 = 0.1216. Model tested as a whole:
 #> 
 #>          Df SumOfSqs     R2     F Pr(>F)
-#> Model     1    2.947 0.1216 0.554   0.92
+#> Model     1    2.947 0.1216 0.554   0.91
 #> Residual  4   21.280 0.8784             
 #> Total     5   24.227 1.0000             
 ```

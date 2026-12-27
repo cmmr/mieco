@@ -190,9 +190,9 @@ data.frame(
 ```
 
     ##          published phyloseq_1.46.0 same_draw_in_base_R mieco_rarefy
-    ## Bacteria     24267           24267               24267        24260
-    ## Fungi         9983            9983                9983         9978
-    ## AMF           1486            1486                1486         1487
+    ## Bacteria     24267           24267               24267        24282
+    ## Fungi         9983            9983                9983         9963
+    ## AMF           1486            1486                1486         1485
 
 The redrawn tables match the paper exactly, so the rest of this article
 analyses `rare`, the authors’ own rarefied tables, and compares mieco’s
@@ -348,7 +348,7 @@ mieco_wilcox_amf <- setNames(w_amf$p_adjusted, pair_key(w_amf$group1, w_amf$grou
 max(abs(mieco_wilcox_amf[names(ref_wilcox_amf)] - ref_wilcox_amf))
 ```
 
-    ## [1] 4.917178e-13
+    ## [1] 4.918288e-13
 
 Old forests differ from both pastures and young forests, as the text
 says. The letters in Fig. 3a, `a`, `ab` and `b`, say otherwise: they put
@@ -558,7 +558,7 @@ s4$Bacteria$Moist
 
     ## Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity
     ## 
-    ## F = 2.028, p = 0.001, z = 13.21
+    ## F = 2.028, p = 0.001, z = 13.04
     ## Permutations: 999 (free)
     ## 
     ## Model R2 = 0.5252. Terms added sequentially (first to last):
@@ -566,15 +566,15 @@ s4$Bacteria$Moist
     ##           Df SumOfSqs     R2     F Pr(>F)    
     ## Treatment  2    1.345 0.1438 3.331  0.001 ***
     ## pH         1    0.986 0.1054 4.883  0.001 ***
-    ## P          1    0.391 0.0418 1.935  0.008 ** 
-    ## Al         1    0.364 0.0389 1.801  0.007 ** 
-    ## Ca         1    0.299 0.0319 1.479  0.036 *  
-    ## Cu         1    0.281 0.0300 1.392  0.071 .  
-    ## Fe         1    0.298 0.0319 1.477  0.025 *  
-    ## K          1    0.243 0.0259 1.202  0.170    
-    ## Mg         1    0.268 0.0286 1.325  0.099 .  
-    ## Mn         1    0.241 0.0258 1.193  0.165    
-    ## Zn         1    0.200 0.0214 0.989  0.444    
+    ## P          1    0.391 0.0418 1.935  0.003 ** 
+    ## Al         1    0.364 0.0389 1.801  0.011 *  
+    ## Ca         1    0.299 0.0319 1.479  0.048 *  
+    ## Cu         1    0.281 0.0300 1.392  0.063 .  
+    ## Fe         1    0.298 0.0319 1.477  0.030 *  
+    ## K          1    0.243 0.0259 1.202  0.153    
+    ## Mg         1    0.268 0.0286 1.325  0.091 .  
+    ## Mn         1    0.241 0.0258 1.193  0.157    
+    ## Zn         1    0.200 0.0214 0.989  0.454    
     ## Residual  22    4.442 0.4748                 
     ## Total     34    9.357 1.0000                 
     ## ---
@@ -675,26 +675,26 @@ show_s4('Bacteria')
     ##   site      term R2_pub R2_vegan R2_mieco F_pub F_vegan F_mieco p_pub p_mieco
     ##  Moist Treatment   0.14    0.144    0.144  3.33   3.331   3.331 <0.01   0.001
     ##  Moist        pH   0.11    0.105    0.105  4.88   4.883   4.883 <0.01   0.001
-    ##  Moist         P   0.04    0.042    0.042  1.92   1.935   1.935 <0.01   0.008
-    ##  Moist        Al   0.04    0.039    0.039  1.80   1.801   1.801 <0.05   0.007
-    ##  Moist        Ca   0.03    0.032    0.032  1.48   1.479   1.479 <0.05   0.036
-    ##  Moist        Cu   0.03    0.030    0.030  1.39   1.392   1.392  0.06   0.071
-    ##  Moist        Fe   0.03    0.032    0.032  1.48   1.477   1.477 <0.05   0.025
-    ##  Moist         K   0.03    0.026    0.026  1.20   1.202   1.202  0.18   0.170
-    ##  Moist        Mg   0.03    0.029    0.029  1.32   1.325   1.325  0.08   0.099
-    ##  Moist        Mn   0.03    0.026    0.026  1.19   1.193   1.193  0.17   0.165
-    ##  Moist        Zn   0.02    0.021    0.021  0.99   0.989   0.989  0.45   0.444
+    ##  Moist         P   0.04    0.042    0.042  1.92   1.935   1.935 <0.01   0.003
+    ##  Moist        Al   0.04    0.039    0.039  1.80   1.801   1.801 <0.05   0.011
+    ##  Moist        Ca   0.03    0.032    0.032  1.48   1.479   1.479 <0.05   0.048
+    ##  Moist        Cu   0.03    0.030    0.030  1.39   1.392   1.392  0.06   0.063
+    ##  Moist        Fe   0.03    0.032    0.032  1.48   1.477   1.477 <0.05   0.030
+    ##  Moist         K   0.03    0.026    0.026  1.20   1.202   1.202  0.18   0.153
+    ##  Moist        Mg   0.03    0.029    0.029  1.32   1.325   1.325  0.08   0.091
+    ##  Moist        Mn   0.03    0.026    0.026  1.19   1.193   1.193  0.17   0.157
+    ##  Moist        Zn   0.02    0.021    0.021  0.99   0.989   0.989  0.45   0.454
     ##    Dry Treatment   0.20    0.204    0.204  4.57   4.571   4.571 <0.01   0.001
-    ##    Dry        pH   0.05    0.048    0.048  2.13   2.127   2.127 <0.01   0.001
-    ##    Dry         P   0.03    0.031    0.031  1.38   1.376   1.376  0.07   0.063
-    ##    Dry        Al   0.04    0.040    0.040  1.78   1.777   1.777 <0.01   0.006
-    ##    Dry        Ca   0.03    0.031    0.031  1.40   1.402   1.402 <0.05   0.058
-    ##    Dry        Cu   0.03    0.031    0.031  1.39   1.387   1.387  0.06   0.067
-    ##    Dry        Fe   0.03    0.031    0.031  1.36   1.364   1.364  0.06   0.065
-    ##    Dry         K   0.02    0.020    0.020  0.90   0.899   0.899  0.66   0.639
-    ##    Dry        Mg   0.02    0.023    0.023  1.02   1.016   1.016  0.41   0.368
-    ##    Dry        Mn   0.03    0.028    0.028  1.27   1.274   1.274  0.11   0.116
-    ##    Dry        Zn   0.02    0.021    0.021  0.95   0.957   0.957  0.50   0.489
+    ##    Dry        pH   0.05    0.048    0.048  2.13   2.127   2.127 <0.01   0.003
+    ##    Dry         P   0.03    0.031    0.031  1.38   1.376   1.376  0.07   0.071
+    ##    Dry        Al   0.04    0.040    0.040  1.78   1.777   1.777 <0.01   0.007
+    ##    Dry        Ca   0.03    0.031    0.031  1.40   1.402   1.402 <0.05   0.043
+    ##    Dry        Cu   0.03    0.031    0.031  1.39   1.387   1.387  0.06   0.069
+    ##    Dry        Fe   0.03    0.031    0.031  1.36   1.364   1.364  0.06   0.074
+    ##    Dry         K   0.02    0.020    0.020  0.90   0.899   0.899  0.66   0.605
+    ##    Dry        Mg   0.02    0.023    0.023  1.02   1.016   1.016  0.41   0.412
+    ##    Dry        Mn   0.03    0.028    0.028  1.27   1.274   1.274  0.11   0.104
+    ##    Dry        Zn   0.02    0.021    0.021  0.95   0.957   0.957  0.50   0.529
 
 ``` r
 
@@ -704,26 +704,26 @@ show_s4('Fungi')
     ##   site      term R2_pub R2_vegan R2_mieco F_pub F_vegan F_mieco p_pub p_mieco
     ##  Moist Treatment   0.13    0.126    0.126  2.50   2.511   2.511 <0.01   0.001
     ##  Moist        pH   0.05    0.049    0.049  1.96   1.957   1.957 <0.01   0.001
-    ##  Moist         P   0.04    0.041    0.041  1.63   1.621   1.621 <0.01   0.001
-    ##  Moist        Al   0.03    0.031    0.031  1.25   1.239   1.239  0.08   0.076
-    ##  Moist        Ca   0.03    0.031    0.031  1.24   1.246   1.246  0.06   0.054
-    ##  Moist        Cu   0.04    0.036    0.036  1.42   1.421   1.421 <0.05   0.015
-    ##  Moist        Fe   0.03    0.030    0.030  1.18   1.176   1.176  0.10   0.131
-    ##  Moist         K   0.02    0.025    0.025  0.98   0.992   0.992  0.54   0.478
-    ##  Moist        Mg   0.03    0.029    0.029  1.14   1.147   1.147  0.16   0.133
-    ##  Moist        Mn   0.03    0.026    0.026  1.03   1.040   1.040  0.39   0.344
-    ##  Moist        Zn   0.02    0.024    0.024  0.96   0.956   0.956  0.58   0.578
+    ##  Moist         P   0.04    0.041    0.041  1.63   1.621   1.621 <0.01   0.003
+    ##  Moist        Al   0.03    0.031    0.031  1.25   1.239   1.239  0.08   0.075
+    ##  Moist        Ca   0.03    0.031    0.031  1.24   1.246   1.246  0.06   0.063
+    ##  Moist        Cu   0.04    0.036    0.036  1.42   1.421   1.421 <0.05   0.014
+    ##  Moist        Fe   0.03    0.030    0.030  1.18   1.176   1.176  0.10   0.115
+    ##  Moist         K   0.02    0.025    0.025  0.98   0.992   0.992  0.54   0.480
+    ##  Moist        Mg   0.03    0.029    0.029  1.14   1.147   1.147  0.16   0.145
+    ##  Moist        Mn   0.03    0.026    0.026  1.03   1.040   1.040  0.39   0.364
+    ##  Moist        Zn   0.02    0.024    0.024  0.96   0.956   0.956  0.58   0.573
     ##    Dry Treatment   0.16    0.165    0.165  2.95   2.976   2.976 <0.01   0.001
-    ##    Dry        pH   0.03    0.026    0.026  0.92   0.923   0.923  0.71   0.703
-    ##    Dry         P   0.03    0.030    0.030  1.08   1.089   1.089  0.23   0.220
+    ##    Dry        pH   0.03    0.026    0.026  0.92   0.923   0.923  0.71   0.692
+    ##    Dry         P   0.03    0.030    0.030  1.08   1.089   1.089  0.23   0.222
     ##    Dry        Al   0.03    0.027    0.027  0.95   0.963   0.963  0.60   0.530
-    ##    Dry        Ca   0.03    0.028    0.028  1.03   1.012   1.012  0.37   0.376
-    ##    Dry        Cu   0.04    0.036    0.036  1.30   1.305   1.305  0.04   0.049
-    ##    Dry        Fe   0.03    0.031    0.031  1.12   1.123   1.123  0.18   0.181
-    ##    Dry         K   0.03    0.025    0.025  0.91   0.907   0.907  0.79   0.792
-    ##    Dry        Mg   0.03    0.027    0.027  1.00   0.985   0.985  0.44   0.491
-    ##    Dry        Mn   0.03    0.027    0.027  0.97   0.971   0.971  0.53   0.513
-    ##    Dry        Zn   0.03    0.026    0.026  0.95   0.952   0.952  0.65   0.622
+    ##    Dry        Ca   0.03    0.028    0.028  1.03   1.012   1.012  0.37   0.421
+    ##    Dry        Cu   0.04    0.036    0.036  1.30   1.305   1.305  0.04   0.034
+    ##    Dry        Fe   0.03    0.031    0.031  1.12   1.123   1.123  0.18   0.166
+    ##    Dry         K   0.03    0.025    0.025  0.91   0.907   0.907  0.79   0.777
+    ##    Dry        Mg   0.03    0.027    0.027  1.00   0.985   0.985  0.44   0.500
+    ##    Dry        Mn   0.03    0.027    0.027  0.97   0.971   0.971  0.53   0.540
+    ##    Dry        Zn   0.03    0.026    0.026  0.95   0.952   0.952  0.65   0.615
 
 ``` r
 
@@ -733,26 +733,26 @@ show_s4('AMF')
     ##   site      term R2_pub R2_vegan R2_mieco F_pub F_vegan F_mieco p_pub p_mieco
     ##  Moist Treatment   0.21    0.206    0.206  4.69   4.693   4.693 <0.01   0.001
     ##  Moist        pH   0.06    0.059    0.059  2.68   2.680   2.680 <0.01   0.001
-    ##  Moist         P   0.04    0.039    0.039  1.76   1.762   1.762 <0.05   0.020
-    ##  Moist        Al   0.03    0.031    0.031  1.43   1.429   1.429  0.10   0.095
-    ##  Moist        Ca   0.04    0.025    0.025  1.16   1.156   1.156  0.22   0.260
+    ##  Moist         P   0.04    0.039    0.039  1.76   1.762   1.762 <0.05   0.024
+    ##  Moist        Al   0.03    0.031    0.031  1.43   1.429   1.429  0.10   0.067
+    ##  Moist        Ca   0.04    0.025    0.025  1.16   1.156   1.156  0.22   0.236
     ##  Moist        Cu   0.03    0.036    0.036  1.63   1.626   1.626 <0.05   0.043
-    ##  Moist        Fe   0.02    0.026    0.026  1.19   1.193   1.193  0.24   0.241
-    ##  Moist         K   0.02    0.020    0.020  0.92   0.916   0.916  0.59   0.555
-    ##  Moist        Mg   0.03    0.025    0.025  1.12   1.119   1.119  0.29   0.282
-    ##  Moist        Mn   0.03    0.035    0.035  1.58   1.583   1.583 <0.05   0.047
-    ##  Moist        Zn   0.02    0.017    0.017  0.78   0.776   0.776  0.78   0.774
+    ##  Moist        Fe   0.02    0.026    0.026  1.19   1.193   1.193  0.24   0.221
+    ##  Moist         K   0.02    0.020    0.020  0.92   0.916   0.916  0.59   0.547
+    ##  Moist        Mg   0.03    0.025    0.025  1.12   1.119   1.119  0.29   0.276
+    ##  Moist        Mn   0.03    0.035    0.035  1.58   1.583   1.583 <0.05   0.043
+    ##  Moist        Zn   0.02    0.017    0.017  0.78   0.776   0.776  0.78   0.794
     ##    Dry Treatment   0.27    0.266    0.266  6.03   6.032   6.032 <0.01   0.001
-    ##    Dry        pH   0.03    0.030    0.030  1.38   1.381   1.381  0.09   0.097
-    ##    Dry         P   0.02    0.022    0.022  1.01   1.016   1.016  0.41   0.391
-    ##    Dry        Al   0.02    0.018    0.018  0.83   0.826   0.826  0.72   0.707
-    ##    Dry        Ca   0.02    0.021    0.021  0.95   0.953   0.953  0.48   0.516
-    ##    Dry        Cu   0.04    0.043    0.043  1.95   1.946   1.946 <0.01   0.014
-    ##    Dry        Fe   0.02    0.023    0.023  1.03   1.031   1.031  0.37   0.393
-    ##    Dry         K   0.02    0.021    0.021  0.95   0.953   0.953  0.54   0.565
-    ##    Dry        Mg   0.03    0.025    0.025  1.15   1.151   1.151  0.25   0.218
-    ##    Dry        Mn   0.02    0.022    0.022  0.98   0.977   0.977  0.49   0.470
-    ##    Dry        Zn   0.02    0.025    0.025  1.12   1.118   1.118  0.28   0.250
+    ##    Dry        pH   0.03    0.030    0.030  1.38   1.381   1.381  0.09   0.108
+    ##    Dry         P   0.02    0.022    0.022  1.01   1.016   1.016  0.41   0.393
+    ##    Dry        Al   0.02    0.018    0.018  0.83   0.826   0.826  0.72   0.710
+    ##    Dry        Ca   0.02    0.021    0.021  0.95   0.953   0.953  0.48   0.514
+    ##    Dry        Cu   0.04    0.043    0.043  1.95   1.946   1.946 <0.01   0.008
+    ##    Dry        Fe   0.02    0.023    0.023  1.03   1.031   1.031  0.37   0.355
+    ##    Dry         K   0.02    0.021    0.021  0.95   0.953   0.953  0.54   0.564
+    ##    Dry        Mg   0.03    0.025    0.025  1.15   1.151   1.151  0.25   0.215
+    ##    Dry        Mn   0.02    0.022    0.022  0.98   0.977   0.977  0.49   0.473
+    ##    Dry        Zn   0.02    0.025    0.025  1.12   1.118   1.118  0.28   0.253
 
 **mieco against vegan.** On the same tables, all 132 values agree to
 rounding:
@@ -869,7 +869,7 @@ table(published = ifelse(pub_sig, 'p < 0.05', 'p >= 0.05'),
 
     ##            mieco
     ## published   p < 0.05 p >= 0.05
-    ##   p < 0.05        22         1
+    ##   p < 0.05        23         0
     ##   p >= 0.05        0        43
 
 ``` r
@@ -877,12 +877,12 @@ table(published = ifelse(pub_sig, 'p < 0.05', 'p >= 0.05'),
 s4_tab[pub_sig != mieco_sig, c('community', 'site', 'term', 'F_pub', 'p_pub', 'F_mieco', 'p_mieco')]
 ```
 
-    ##    community site term F_pub p_pub  F_mieco p_mieco
-    ## 16  Bacteria  Dry   Ca   1.4 <0.05 1.402283   0.058
+    ## [1] community site      term      F_pub     p_pub     F_mieco   p_mieco  
+    ## <0 rows> (or 0-length row.names)
 
 The one disagreement is a term whose p-value is close to 0.05 in both:
 calcium for dry-site bacteria, with p = 0.048 in vegan’s run
-(`reference_output.txt`) and 0.058 here. A different set of 999
+(`reference_output.txt`) and 0.043 here. A different set of 999
 permutations can move such a p-value across the line.
 
 ## Pairwise tests, dispersion and ANOSIM
@@ -919,7 +919,7 @@ tests$Bacteria$Dry$permdisp
 
     ## Homogeneity of multivariate dispersions (PERMDISP) of Bray-Curtis Dissimilarity
     ## 
-    ## F = 2.69, p = 0.088, z = 1.353
+    ## F = 2.69, p = 0.079, z = 1.511
     ## Permutations: 999 (free)
     ## 
     ## Distances to group spatial medians, adjusted for small groups:
@@ -927,20 +927,20 @@ tests$Bacteria$Dry$permdisp
     ##  0.5294  0.4836  0.4673 
     ## 
     ##           Df  Sum Sq  Mean Sq    F N.Perm Pr(>F)  
-    ## Groups     2 0.02484 0.012422 2.69    999  0.088 .
+    ## Groups     2 0.02484 0.012422 2.69    999  0.079 .
     ## Residuals 33 0.15236 0.004617                     
     ## ---
     ## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
     ## 
     ## Pairwise t tests (p-values adjusted by Holm's method):
     ##                  t Df      z  n n_perm p_value p_value_perm p_adjusted
-    ## OSF-Pasture 1.4256 22 1.3261 24    999 0.16802        0.159    0.33605
-    ## OSF-YSF     2.2997 22 2.1110 24    999 0.03133        0.037    0.09399
-    ## Pasture-YSF 0.6967 22 0.6539 24    999 0.49327        0.498    0.49327
+    ## OSF-Pasture 1.4256 22 1.3676 24    999 0.16802        0.168    0.33605
+    ## OSF-YSF     2.2997 22 2.2210 24    999 0.03133        0.022    0.09399
+    ## Pasture-YSF 0.6967 22 0.6414 24    999 0.49327        0.496    0.49327
     ##             p_adjusted_perm
-    ## OSF-Pasture           0.318
-    ## OSF-YSF               0.111
-    ## Pasture-YSF           0.498
+    ## OSF-Pasture           0.336
+    ## OSF-YSF               0.066
+    ## Pasture-YSF           0.496
 
 Reference values from vegan, on the same tables
 (`reference_output.txt`):
@@ -994,19 +994,19 @@ print(pw_tab, digits = 4)
 
     ##    community  site        pair R2_vegan R2_mieco p_bonferroni_mieco
     ## 1   Bacteria Moist OSF-Pasture  0.15493  0.15493              0.003
-    ## 2   Bacteria Moist     OSF-YSF  0.07530  0.07530              0.033
+    ## 2   Bacteria Moist     OSF-YSF  0.07530  0.07530              0.051
     ## 3   Bacteria Moist Pasture-YSF  0.10539  0.10539              0.003
     ## 4   Bacteria   Dry OSF-Pasture  0.17592  0.17592              0.003
     ## 5   Bacteria   Dry     OSF-YSF  0.14321  0.14321              0.003
     ## 6   Bacteria   Dry Pasture-YSF  0.17188  0.17188              0.003
     ## 7      Fungi Moist OSF-Pasture  0.12229  0.12229              0.003
-    ## 8      Fungi Moist     OSF-YSF  0.08029  0.08029              0.006
-    ## 9      Fungi Moist Pasture-YSF  0.09153  0.09153              0.003
+    ## 8      Fungi Moist     OSF-YSF  0.08029  0.08029              0.003
+    ## 9      Fungi Moist Pasture-YSF  0.09153  0.09153              0.006
     ## 10     Fungi   Dry OSF-Pasture  0.11144  0.11144              0.003
     ## 11     Fungi   Dry     OSF-YSF  0.16089  0.16089              0.003
     ## 12     Fungi   Dry Pasture-YSF  0.11829  0.11829              0.003
     ## 13       AMF Moist OSF-Pasture  0.22571  0.22571              0.003
-    ## 14       AMF Moist     OSF-YSF  0.09054  0.09054              0.012
+    ## 14       AMF Moist     OSF-YSF  0.09054  0.09054              0.015
     ## 15       AMF Moist Pasture-YSF  0.17021  0.17021              0.003
     ## 16       AMF   Dry OSF-Pasture  0.19995  0.19995              0.003
     ## 17       AMF   Dry     OSF-YSF  0.25773  0.25773              0.003
@@ -1025,7 +1025,7 @@ as the paper reports. At the moist site:
 - **Bacteria.** The paper: pastures differ from both forest stages, and
   young and old forests “had similar composition”. Pastures do differ
   from both, with the largest R². But young and old forests also differ
-  (R² = 0.075, Bonferroni p = 0.033). vegan’s p-value for this pair is
+  (R² = 0.075, Bonferroni p = 0.051). vegan’s p-value for this pair is
   0.030 (`reference_output.txt`). The difference is about half as large
   as the pasture contrasts, but it is below 0.05.
 - **Fungi.** The paper: pastures differ from old forests but not from
@@ -1067,12 +1067,12 @@ print(pd_tab, digits = 5)
     ## 5       AMF Moist 0.48947 0.51646 0.54472        1.1383e-08  3.76289  3.76277
     ## 6       AMF   Dry 0.55909 0.59651 0.51199        8.3549e-09  4.49583  4.49551
     ##   p_mieco
-    ## 1   0.464
-    ## 2   0.088
-    ## 3   0.595
+    ## 1   0.470
+    ## 2   0.079
+    ## 3   0.544
     ## 4   0.001
-    ## 5   0.039
-    ## 6   0.021
+    ## 5   0.033
+    ## 6   0.020
 
 With centroids instead of spatial medians (`type = 'centroid'` in both
 packages) nothing is approximated, and the F statistics agree to
@@ -1110,7 +1110,7 @@ forests had lower dispersion than the other stages for both bacteria and
 fungi. For fungi that is clear: young forests are the least dispersed,
 and the overall test is significant. For bacteria, young forests are
 also the least dispersed, but the overall test is not significant (p =
-0.088; vegan: 0.091), and of the pairwise tests only young against old
+0.079; vegan: 0.091), and of the pairwise tests only young against old
 forests is below 0.05 before adjustment:
 
 ``` r
@@ -1119,9 +1119,9 @@ tests$Bacteria$Dry$permdisp$pairwise[, c('t', 'p_value_perm', 'p_adjusted_perm')
 ```
 
     ##                     t p_value_perm p_adjusted_perm
-    ## OSF-Pasture 1.4255873        0.159           0.318
-    ## OSF-YSF     2.2996661        0.037           0.111
-    ## Pasture-YSF 0.6967224        0.498           0.498
+    ## OSF-Pasture 1.4255873        0.168           0.336
+    ## OSF-YSF     2.2996661        0.022           0.066
+    ## Pasture-YSF 0.6967224        0.496           0.496
 
 `permutest(pairwise = TRUE)` reports unadjusted permutation p-values;
 for this pair vegan gives 0.037.
@@ -1176,11 +1176,11 @@ table):
 # (reference_output.txt, part B):
 ref_s4_mieco_draw <- list(
   Moist = list(
-    R2 = c(0.144075866868, 0.105734670617, 0.0413988612218, 0.038532213496, 0.0316953979018, 0.0301164972547, 0.0323100972329, 0.0261944667531, 0.0286891987624, 0.0259470580593, 0.0211862099319),
-    F  = c(3.34269031942, 4.90627983135, 1.92098198886, 1.78796435293, 1.47072375186, 1.39745990799, 1.49924691189, 1.21547060367, 1.33123067811, 1.20399039309, 0.983078434774)),
+    R2 = c(0.143975594844, 0.105853021213, 0.0415977577516, 0.0388172166169, 0.0314579537081, 0.0300900897202, 0.0322027578257, 0.0260984893408, 0.0284478467196, 0.0257114378238, 0.0211131846651),
+    F  = c(3.33673815016, 4.90644007513, 1.92811601719, 1.79923392863, 1.45812148757, 1.39471902054, 1.49264423174, 1.20970259077, 1.31859869087, 1.19176219519, 0.978626534863)),
   Dry = list(
-    R2 = c(0.20497666712, 0.0474430214583, 0.0308973859383, 0.0398419595135, 0.0312674984569, 0.0311311254152, 0.0305447175574, 0.020089576803, 0.0225941902733, 0.0284135705744, 0.0216854342833),
-    F  = c(4.59107136824, 2.12525943075, 1.38408049978, 1.78476196483, 1.40066007452, 1.39455110246, 1.36828235329, 0.899933462245, 1.01213022448, 1.27281541033, 0.971421555874)) )
+    R2 = c(0.204650554014, 0.0474505674193, 0.0309576369643, 0.0397780838627, 0.0314445172546, 0.0310307562366, 0.0304835273914, 0.0199906579997, 0.0226147312276, 0.0283247657409, 0.0215747426072),
+    F  = c(4.57831720507, 2.1230702282, 1.38513069388, 1.77978199581, 1.40691507087, 1.38840225328, 1.36391771427, 0.894437583145, 1.01184591038, 1.26732871988, 0.965313929878)) )
 
 table_s4 <- function (rarefied, meta, site, permutations = 999) {
   m    <- meta[rownames(rarefied), ]
@@ -1196,8 +1196,8 @@ sapply(names(sites), function (s) c(
 ```
 
     ##           Moist          Dry
-    ## R2 2.839950e-13 5.220824e-14
-    ## F  4.015011e-12 4.516609e-12
+    ## R2 4.481970e-13 4.923839e-14
+    ## F  4.470868e-12 4.412692e-12
 
 To see the spread across draws, `rarefy(times = 20)` draws 20 tables,
 and the bacterial model of Table S4 is refitted on each (without
@@ -1219,16 +1219,16 @@ spread
 ```
 
     ##           Moist authors Moist min Moist max Dry authors Dry min Dry max
-    ## Treatment         0.144     0.144     0.144       0.204   0.204   0.205
+    ## Treatment         0.144     0.144     0.145       0.204   0.204   0.205
     ## pH                0.105     0.105     0.106       0.048   0.047   0.048
     ## P                 0.042     0.041     0.042       0.031   0.031   0.031
     ## Al                0.039     0.038     0.039       0.040   0.039   0.040
     ## Ca                0.032     0.032     0.032       0.031   0.031   0.032
     ## Cu                0.030     0.030     0.030       0.031   0.031   0.031
     ## Fe                0.032     0.032     0.032       0.031   0.030   0.031
-    ## K                 0.026     0.026     0.027       0.020   0.020   0.020
+    ## K                 0.026     0.026     0.026       0.020   0.020   0.020
     ## Mg                0.029     0.028     0.029       0.023   0.022   0.023
-    ## Mn                0.026     0.026     0.026       0.028   0.028   0.029
+    ## Mn                0.026     0.026     0.026       0.028   0.028   0.028
     ## Zn                0.021     0.021     0.021       0.021   0.021   0.022
 
 ``` r
@@ -1254,7 +1254,7 @@ the moist and the dry site; every difference is below
 par(op)
 ```
 
-Across the 20 draws no R² moves by more than 0.0012. That is enough to
+Across the 20 draws no R² moves by more than 9.8^{-4}. That is enough to
 change the second decimal of a value near a rounding boundary, but none
 of the paper’s conclusions.
 

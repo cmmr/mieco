@@ -68,12 +68,11 @@ ancombc2(
 
   The model, a one-sided formula over the columns of `data`, such as
   `~ status + age`, or the same as a string (`'status + age'`, with or
-  without the `~`). Anything
-  [`stats::model.matrix()`](https://rdrr.io/r/stats/model.matrix.html)
-  accepts may be used, including interactions (`status * age`) and a
-  model without an intercept (`~ 0 + status`). Every factor is coded
-  with treatment contrasts (see **Covariates**). `NULL` (the default) is
-  `~ groups`: give `formula`, `groups`, or both.
+  without the `~`). It may hold interactions (`status * age`), functions
+  such as `log(age)`, and no intercept (`~ 0 + status`): see
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md).
+  Every factor is coded with treatment contrasts (see **Covariates**).
+  `NULL` (the default) is `~ groups`: give `formula`, `groups`, or both.
 
 - data:
 
@@ -377,9 +376,19 @@ everything from the aggregated table, which is what `ancombc()` on the
 sums does.
 
 The EM stops after `max_iters` iterations even if it hasn't converged
-(`attr(, 'n_iters')` shows how many ran). Its estimate then depends on
-the exact path of its minimisations, so it can differ from ANCOMBC's by
-much more than when it converges (by 0.02 in one test).
+(as in scikit-bio and ANCOMBC, without a warning): where
+`attr(, 'n_iters')` is as large as `attr(, 'max_iters')`, it stopped
+there. Its estimate can then differ from ANCOMBC's by much more than
+when it converges (by 0.02 in one test), and from the one it was
+approaching by up to 0.7 in another (a small table). In simulated tables
+with three covariates, some covariate stopped in 93% of calls at the
+default `100`, 45% at `1000` and 3% at `10000`, which took 10 times as
+long.
+
+In each iteration the variances of the two non-null components are found
+by maximizing their likelihood numerically: with the Nelder-Mead method,
+as in scikit-bio, and then with Newton steps to the maximum itself, so
+that the results don't depend on where the search happened to stop.
 
 ## False discoveries
 
@@ -431,9 +440,13 @@ estimated (see **Value**).
 The results are those of scikit-bio's `ancombc()` and `ancombc2()`
 (0.7.4), whose algorithm is followed step by step, including its
 reproduction of ANCOMBC's handling of zeros, failed fits and missing
-reference levels. The EM's one-dimensional minimisations use SciPy's
-Nelder-Mead rules, as scikit-bio does; ANCOMBC uses `nloptr`'s, so its
-estimates differ slightly, by about `1e-5`, when the EM converges. Also,
+reference levels. The one difference is that mieco finishes the EM's
+numerical maximizations (see **Details**), which scikit-bio (with
+SciPy's Nelder-Mead) and ANCOMBC (with `nloptr`'s) leave a little short
+of the maximum, and now and then at a variance of 0 when a larger one is
+more likely. In simulated tables, that changes `log_fc` by less than
+`1e-6` for 6 covariates in 7, by up to `4e-4` for the others when the EM
+converges, and by up to `0.005` when it stops at `max_iters`. Also,
 unlike ANCOMBC:
 
 - `var_quantile = 0` adds nothing, as in scikit-bio; ANCOMBC's

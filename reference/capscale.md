@@ -45,9 +45,11 @@ capscale(
   `vegan::dbrda()`: `~ treatment + Condition(site)`. With only
   `Condition()` terms, the result is the unconstrained ordination after
   removing their effect. A left-hand side, if given, is ignored. Give
-  `groups` or `formula`: there is no default model. Default: `NULL`. As
-  the second argument, one variable is also accepted (a column name of
-  `data`, or one value per sample): the same as `groups`.
+  `groups` or `formula`: there is no default model. See
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md)
+  for what a formula may hold. Default: `NULL`. As the second argument,
+  one variable is also accepted (a column name of `data`, or one value
+  per sample): the same as `groups`.
 
 - data:
 

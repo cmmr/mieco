@@ -174,7 +174,8 @@ taken as \\\pm 1\\. As in NetCoMi, whose network is a matrix of weights
 and whose graph of lengths is a matrix of dissimilarities, a pair with
 weight \\s = 0\\ (\\r = -1\\ with `'signed'`) is no edge, and an edge of
 length \\d = 0\\ (\\r = 1\\, or \\\|r\| = 1\\ with `'unsigned'`) isn't
-used by shortest paths.
+used by shortest paths. An \\r\\ within \\10^{-12}\\ of \\\pm 1\\, as
+that of two features in proportion comes out, is \\\pm 1\\.
 
 **Average dissimilarity** of a set of nodes: the mean of \\d\\ over all
 its pairs, counting 1 for the pairs that aren't edges (NetCoMi's
@@ -393,20 +394,20 @@ connectivity of complex networks. *Chinese Physics Letters*, 27, 078902.
 #> threshold = 0.3.
     net
 #> Association Network of SparCC Correlation
-#> 20 features, 14 edges (100% positive) with |r| >= 0.3
+#> 20 features, 15 edges (100% positive) with |r| >= 0.3
 #> 12 components; the largest has 5 features
-#> 3 clusters, modularity 0.561
+#> 3 clusters, modularity 0.551
 #> Hubs (eigenvector): OTU1
 #> Zi-Pi roles: 11 peripheral, 0 connector, 0 module hub, 0 network hub
     net$global
 #>                n_nodes                n_edges                density 
-#>            20.00000000            14.00000000             0.07368421 
+#>            20.00000000            15.00000000             0.07894737 
 #>      positive_fraction           n_components               lcc_size 
 #>             1.00000000            12.00000000             5.00000000 
 #>  average_dissimilarity    average_path_length clustering_coefficient 
-#>             0.96079166             0.56438207             0.87550686 
+#>             0.95882763             0.55065349             0.92735246 
 #>             modularity   natural_connectivity 
-#>             0.56122449             0.07445973 
+#>             0.55111111             0.07543440 
     plot(net)
 #> Plotting with plot_network(). Also available for this object: plot_scatter().
 

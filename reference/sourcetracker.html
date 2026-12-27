@@ -399,6 +399,10 @@ Both can be given, for different columns.</p>
     <p>Knights, D., Kuczynski, J., Charlson, E. S., Zaneveld, J., Mozer, M. C., Collman, R. G., Bushman, F. D., Knight, R., &amp; Kelley, S. T. (2011). Bayesian community-wide culture-independent microbial source tracking. <em>Nature Methods</em>, 8, 761-763. <a href="https://doi.org/10.1038/nmeth.1650" class="external-link">doi:10.1038/nmeth.1650</a></p>
 <p>Shenhav, L., Thompson, M., Joseph, T. A., Briscoe, L., Furman, O., Bogumil, D., Mizrahi, I., Pe'er, I., &amp; Halperin, E. (2019). FEAST: fast expectation-maximization for microbial source tracking. <em>Nature Methods</em>, 16, 627-632. <a href="https://doi.org/10.1038/s41592-019-0431-x" class="external-link">doi:10.1038/s41592-019-0431-x</a></p>
     </div>
+    <div class="section level2">
+    <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
+    <div class="dont-index"><p><a href="mieco_seed.html">mieco_seed</a>, on seeds and random numbers.</p></div>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
@@ -424,10 +428,10 @@ Both can be given, for different columns.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A matrix: 3 sinks × 3 sources</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Source contributions (SourceTracker)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Mean of 10 draws</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         soil  water Unknown</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> mix   0.509  0.429    0.062</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> soily 0.675  0.262    0.063</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> novel 0.0184 0.0012   0.98</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         soil water Unknown</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> mix   0.488  0.457  0.0552</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> soily 0.755  0.192  0.0526</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> novel 0.0202 6e-04  0.979</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: sd, n_draws, method</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">st</span><span class="op">)</span></span></span>
@@ -439,8 +443,8 @@ Both can be given, for different columns.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Source contributions (SourceTracker)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Mean of 10 draws</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         soil  water Unknown</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> soil  0      0.0062   0.994</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> water 0.0054 0        0.995</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> soil  0      0.0038   0.996</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> water 0.0042 0        0.996</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: sd, n_draws, method</span>
 </code></pre></div>
     </div>

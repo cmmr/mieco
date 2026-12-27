@@ -248,7 +248,8 @@ given as such keeps its orientation (<code>margin</code>).</p>
     <div class="dont-index"><p><code><a href="qmp.html">qmp_rarefy()</a></code>, which rarefies each sample to a depth set by
 its measured microbial load; <code><a href="rarefaction_curve.html">rarefaction_curve()</a></code>, to choose a depth
 or a coverage; <a href="mieco_norm.html">mieco_norm</a>, for why a normalized table can't be
-rarefied.</p></div>
+rarefied.</p>
+<p><a href="mieco_seed.html">mieco_seed</a>, on seeds and random numbers.</p></div>
     </div>
 
     <div class="section level2">
@@ -272,7 +273,7 @@ rarefied.</p></div>
 <span class="r-in"><span>    <span class="va">r_mtx</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   OTU1 OTU2 OTU3 OTU4 OTU5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> B    0    8    5    0    5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> C    0    8    4    0    6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> C    0    8    5    0    5</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">r_mtx</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  B  C </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 18 18 </span>
@@ -284,7 +285,7 @@ rarefied.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   OTU1 OTU2 OTU3 OTU4 OTU5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> A    0    0    5    2    6</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> B    0    8    5    0    5</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> C    0    8    4    0    6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> C    0    8    5    0    5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> D    0   10    5    0    0</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">rowSums</a></span><span class="op">(</span><span class="va">r_mtx</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  A  B  C  D </span>
@@ -321,7 +322,7 @@ rarefied.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ..@ Dimnames:List of 2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ : chr [1:4] "A" "B" "C" "D"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ : chr [1:5] "OTU1" "OTU2" "OTU3" "OTU4" ...</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   ..@ x       : num [1:11] 8 6 9 5 2 3 4 2 6 3 ...</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   ..@ x       : num [1:11] 7 5 8 5 2 5 5 2 6 4 ...</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ..@ factors : list()</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ..$ .mieco:List of 6</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ fn        : chr "rarefy"</span>

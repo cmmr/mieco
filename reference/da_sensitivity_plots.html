@@ -93,7 +93,9 @@ ALDEx2's <code>plotGamma()</code>. ANCOM has no effects to draw.</p>
 
 <p>Given to <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> or to the <code>plot_*()</code> function, after <code>x</code>:</p><ul><li><p><code>covariate</code>: For the model methods, which covariate to show: one of
 <code>x$covariate</code>. Default: the covariate of the term of interest
-(<code>attr(x, "covariate")</code>).</p></li>
+(<code>attr(x, "covariate")</code>), or when <code><a href="rademu.html">rademu()</a></code>'s <code>score_tests</code> left it out,
+the first that was tested. A covariate that no run tested has curves of
+its estimates, but no heatmap.</p></li>
 <li><p><code>parameter</code>: One of the settings varied (<code>names(attr(x, "settings"))</code>), such as <code>"pseudocount"</code>, <code>"zeros"</code>, <code>"norm"</code> or
 <code>"scale_sd"</code>. For <code><a href="mieco_plots.html">plot_heatmap()</a></code>, the runs to show: the base run and
 those that set it (with <code>crossed = TRUE</code>, alone or with other

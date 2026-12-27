@@ -479,7 +479,8 @@ Both can be given, for different columns.</p>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><a href="hill_extrapolation_plots.html">hill_extrapolation_plots</a>, <code><a href="rarefaction_curve.html">rarefaction_curve()</a></code>,
-<code><a href="species_accumulation.html">species_accumulation()</a></code>, <code><a href="species_pool.html">species_pool()</a></code>, <code><a href="hill.html">hill()</a></code>, <code><a href="rarefy.html">rarefy()</a></code></p></div>
+<code><a href="species_accumulation.html">species_accumulation()</a></code>, <code><a href="species_pool.html">species_pool()</a></code>, <code><a href="hill.html">hill()</a></code>, <code><a href="rarefy.html">rarefy()</a></code></p>
+<p><a href="mieco_seed.html">mieco_seed</a>, on seeds and random numbers.</p></div>
     </div>
 
     <div class="section level2">
@@ -492,26 +493,26 @@ Both can be given, for different columns.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Asymptotic estimates:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  sample q observed estimate lower upper</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Saliva 0    4.000    4.499 4.000 6.043</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Saliva 1    2.098    2.111 2.029 2.192</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Saliva 2    2.029    2.036 2.004 2.067</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    Gums 0    5.000    5.999 5.000 7.947</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    Gums 1    1.443    1.448 1.387 1.509</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    Gums 2    1.233    1.234 1.187 1.281</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    Nose 0    6.000    6.000 6.000 6.930</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    Nose 1    3.134    3.142 3.019 3.264</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    Nose 2    2.784    2.789 2.694 2.883</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Saliva 0    4.000    4.499 4.000 7.600</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Saliva 1    2.098    2.111 2.025 2.196</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Saliva 2    2.029    2.036 1.998 2.073</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Gums 0    5.000    5.999 5.000 7.011</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Gums 1    1.443    1.448 1.365 1.531</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Gums 2    1.233    1.234 1.175 1.293</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Nose 0    6.000    6.000 6.000 7.173</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Nose 1    3.134    3.142 3.002 3.281</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Nose 2    2.784    2.789 2.613 2.964</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # ... 3 more rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Tables: $size, $coverage, $asymptotic, $info</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">he</span><span class="op">$</span><span class="va">asymptotic</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   sample q observed estimate         se    lower    upper</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Saliva 0 4.000000 4.498551 0.78795342 4.000000 6.042911</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Saliva 1 2.098450 2.110524 0.04163798 2.028915 2.192133</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 Saliva 2 2.029446 2.035538 0.01626357 2.003662 2.067414</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4   Gums 0 5.000000 5.998871 0.99407587 5.000000 7.947224</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5   Gums 1 1.443173 1.447902 0.03132735 1.386502 1.509303</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6   Gums 2 1.233425 1.233750 0.02395071 1.186808 1.280693</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 Saliva 0 4.000000 4.498551 1.58265577 4.000000 7.600499</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Saliva 1 2.098450 2.110524 0.04339556 2.025471 2.195578</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 Saliva 2 2.029446 2.035538 0.01922608 1.997855 2.073220</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4   Gums 0 5.000000 5.998871 0.51639778 5.000000 7.010992</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5   Gums 1 1.443173 1.447902 0.04218387 1.365223 1.530581</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6   Gums 2 1.233425 1.233750 0.03019429 1.174571 1.292930</span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">he</span>, q <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="hill_extrapolation-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">he</span>, by <span class="op">=</span> <span class="st">'coverage'</span><span class="op">)</span></span></span>

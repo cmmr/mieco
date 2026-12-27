@@ -197,12 +197,12 @@ within any limits set on it. Results are the same for any <code>cpus</code>.</p>
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p><code><a href="da_wilcoxon.html">da_lm()</a></code>: the model, a one-sided formula over the
-columns of <code>data</code>, such as <code>~ status + age</code>, or the same as a
-string. Anything <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">stats::model.matrix()</a></code> accepts may be used.
-Every factor (and character or logical column) is coded with
-treatment contrasts, its first level (in sorted order, or a
-factor's own order) the reference. <code>NULL</code> (the default) is
+<dd><p><code><a href="da_wilcoxon.html">da_lm()</a></code>: the model, a one-sided formula over the columns of
+<code>data</code>, such as <code>~ status + age</code>, or the same as a string. It may
+hold interactions and functions, such as <code>log(age)</code>: see
+<a href="mieco_formula.html">mieco_formula</a>. Every factor (and character or logical column) is
+coded with treatment contrasts, its first level (in sorted order, or
+a factor's own order) the reference. <code>NULL</code> (the default) is
 <code>~ groups</code>.</p></dd>
 
 
@@ -484,7 +484,7 @@ that call, in your columns' names. See <a href="mieco_split.html">mieco_split</a
 <span class="r-out co"><span class="r-pr">#&gt;</span>  7 f7       0.0897 1.51   0.0595      0       0.953      0.989  FALSE         19</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  8 f8       0.041  0.782  0.0524      0.101   0.958      0.989  FALSE         16</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  9 f9      -0.428  0.72  -0.595      -0.47    0.552      0.989  FALSE         15</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10 f10     -0.681  0.929 -0.732      -0.667   0.464      0.989  FALSE         11</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 f10     -0.681  0.93  -0.732      -0.667   0.464      0.989  FALSE         11</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 50 more rows</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 1 more column: flag &lt;chr&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more rows</span>

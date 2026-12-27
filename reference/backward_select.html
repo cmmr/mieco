@@ -100,11 +100,12 @@ selection of its own, on its samples with a finite value.</p></dd>
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
-<dd><p>The full model, a one-sided formula over the columns of
-<code>data</code> (or the same as a string), as <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s: terms,
-interactions (<code>~ diet * age</code>), natural splines
-(<code>splines::ns(day, 3)</code>), and at most one random term: a random
-intercept such as <code>(1 | subject)</code>, or random slopes such as <code>(day | subject)</code> or <code>(day || subject)</code>.</p></dd>
+<dd><p>The full model, a one-sided formula over the columns of <code>data</code> (or
+the same as a string), as <code><a href="alpha_wilcoxon.html">alpha_lm()</a></code>'s: terms, interactions
+(<code>~ diet * age</code>), natural splines (<code>splines::ns(day, 3)</code>), and at
+most one random term: a random intercept such as <code>(1 | subject)</code>, or
+random slopes such as <code>(day | subject)</code> or <code>(day || subject)</code>. See
+<a href="mieco_formula.html">mieco_formula</a> for what a formula may hold.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -327,7 +328,7 @@ ordination.</p></div>
 <span class="r-in"><span>    <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">res</span>, <span class="st">'final_formula'</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $shannon</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ~diet + (1 | subject)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x56284701f810&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;environment: 0x56250a1e7858&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># Never drop age; eliminate by AIC instead.</span></span></span>

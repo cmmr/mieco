@@ -52,13 +52,14 @@ maaslin3(
 - formula:
 
   The model, a one-sided formula over the columns of `data`, such as
-  `~ status + age`, or the same as a string. Anything
-  [`stats::model.matrix()`](https://rdrr.io/r/stats/model.matrix.html)
-  accepts may be used. Every factor (and character or logical column) is
-  coded with treatment contrasts, its first level (in sorted order, or a
-  factor's own order) the reference. One random intercept may be added,
-  as in lme4: `~ status + age + (1 | subject)` (see **Repeated
-  measures**). `NULL` (the default) is `~ groups`.
+  `~ status + age`, or the same as a string. It may hold interactions
+  and functions, such as `log(age)`: see
+  [mieco_formula](https://cmmr.github.io/mieco/reference/mieco_formula.md).
+  Every factor (and character or logical column) is coded with treatment
+  contrasts, its first level (in sorted order, or a factor's own order)
+  the reference. One random intercept may be added, as in lme4:
+  `~ status + age + (1 | subject)` (see **Repeated measures**). `NULL`
+  (the default) is `~ groups`.
 
 - data:
 
@@ -150,7 +151,7 @@ maaslin3(
 - n_draws:
 
   The number of Monte Carlo draws for the median comparison's
-  covariances. Default `10000`, as maaslin3.
+  covariances: 2 to 10,000,000. Default `10000`, as maaslin3.
 
 - alpha:
 
@@ -341,12 +342,29 @@ model is a linear mixed model fitted by restricted maximum likelihood
 lmerTest; mieco finds the REML optimum exactly (see
 [`linda()`](https://cmmr.github.io/mieco/reference/linda.md)). The
 prevalence model is a logistic mixed model fitted by the Laplace
-approximation, as lme4's `glmer()`, minimised over the random
-intercept's standard deviation and the coefficients by Newton's method;
-its standard errors are those of glmer (from the criterion's Hessian, or
-for a singular fit, whose standard deviation is below \\10^{-4}\\, from
-the penalized least squares). With few samples per group, consider
+approximation, as lme4's `glmer()`, at the lowest value of its criterion
+over the random intercept's standard deviation and the coefficients; its
+standard errors are those of glmer (from the criterion's Hessian, or for
+a singular fit, whose standard deviation is below \\10^{-4}\\, from the
+penalized least squares). With few samples per group, consider
 `small_random_effects = TRUE`.
+
+Some features have no such fit, and get `NaN` and a flag:
+
+- "Too few samples to tell the random intercept from the other terms and
+  the residuals": the samples with the feature are too few, or of too
+  few groups, for the abundance model. Every value of the random
+  intercept's variance fits them equally well (two subjects, one in each
+  of the groups compared), or the residual variance would be 0.
+
+- "The covariates separate presence from absence, so the mixed model has
+  no finite estimate: consider setting small_random_effects=TRUE": some
+  combination of the covariates has the feature on one of its sides only
+  (it is in every sample of one group, say), so that the larger the
+  coefficient, the better the prevalence model fits. `augment` doesn't
+  help here: glmer's likelihood is of the samples alone. With
+  `small_random_effects = TRUE` the groups are fixed effects, and
+  `augment` keeps the estimates finite.
 
 **Differences from maaslin3.** The results are those of maaslin3 1.4.0
 with its filters off (to about \\10^{-10}\\; the median comparison's
@@ -387,10 +405,17 @@ maaslin3 uses), when its median comparison's draws are given (see
   a little short (maaslin3 keeps the first optimizer's fit that gives no
   warning), so results differ from maaslin3's by about \\10^{-6}\\ for
   abundance and \\10^{-4}\\ to \\10^{-3}\\ for prevalence, more where
-  glmer's first optimizer stops early on a flat criterion. lme4's
-  convergence warnings, which maaslin3 turns into flags, aren't
-  reproduced; a prevalence fit that doesn't converge here is flagged
-  "The mixed model did not converge".
+  glmer's first optimizer stops early on a flat criterion, or at a
+  minimum that isn't the lowest.
+
+- Features without a fit (see **Repeated measures**) have no numbers
+  here. maaslin3 gives those that lme4's optimizer happened to stop at,
+  which differ from computer to computer, with one of lme4's warnings as
+  its `error` for the abundance model ("Hessian is numerically
+  singular"), and often without one for the prevalence model: a
+  coefficient of about 10 with a standard error of 100 or more. lme4's
+  other warnings aren't reproduced; a prevalence fit that doesn't
+  converge here is flagged "The mixed model did not converge".
 
 - The result is one data frame, a row per feature and covariate with
   both models side by side (maaslin3: a table per model, sorted by
@@ -534,6 +559,9 @@ Statistical Software*, 82(13), 1-26.
 [`linda()`](https://cmmr.github.io/mieco/reference/linda.md),
 [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
 [`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md).
+
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
 
 ## Examples
 

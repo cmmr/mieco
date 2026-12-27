@@ -107,6 +107,13 @@ A list:
   `"data"` (the data don't meet a need of the function or of the method
   chosen).
 
+- `notes`: What the data say of a request that can run, each a list of
+  `arg`, `message` (a sentence) and, for `split`, `levels`: the levels
+  that will have no result, each with the reason that the result will
+  give (too few samples, or one group; judged on `data`, so a level can
+  still fail when it runs). When no level can have a result, that is a
+  problem.
+
 - `params`: Named by argument, every argument of the call but `...`: the
   function's own (for a plot function with `kind`, the kind's; for
   [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md),
@@ -119,7 +126,13 @@ A list:
   `NULL`), `required` (`TRUE` when the schema or a rule requires it
   now), `default`, and `r_only` (`TRUE` for an argument only an R caller
   gives, such as `data` or `tree`: a web caller supplies it itself,
-  where it is `active`, and never sends it in `args`).
+  where it is `active`, and never sends it in `args`); and
+  `default_columns`, for a `formula` that isn't given and then stands
+  for columns of `data` (see
+  [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md)),
+  a list of `columns`, those that the function will use, and `left_out`,
+  why the others are not, named by column (`"one value"`): judged each
+  on its own, from `data`; absent when `data` doesn't say.
 
 - `choices`: Named by argument, for every argument whose choices are a
   registry's (a wrapper's method, a metric, a normalization), and every
@@ -208,15 +221,15 @@ to summarize data.
     x$ok
 #> [1] FALSE
     x$problems[[1]]$message
-#> [1] "`groups` must have exactly 2 levels when `contrast` is not given and `pairwise` is FALSE and `split` is not given: \"treatment\" has 6 levels."
+#> [1] "`groups` must have exactly 2 levels when `contrast` is not given and `pairwise` is FALSE: \"treatment\" has 6 levels."
 
     # The tests these data allow.
     Filter(Negate(is.null), x$choices$test)
 #> $alpha_wilcoxon
-#> [1] "`groups` must have exactly 2 levels when `contrast` is not given and `pairwise` is FALSE and `split` is not given: \"treatment\" has 6 levels."
+#> [1] "`groups` must have exactly 2 levels when `contrast` is not given and `pairwise` is FALSE: \"treatment\" has 6 levels."
 #> 
 #> $alpha_ttest
-#> [1] "`groups` must have exactly 2 levels when `contrast` is not given and `pairwise` is FALSE and `split` is not given: \"treatment\" has 6 levels."
+#> [1] "`groups` must have exactly 2 levels when `contrast` is not given and `pairwise` is FALSE: \"treatment\" has 6 levels."
 #> 
 #> $alpha_cor
 #> [1] "`groups` must be numeric: \"treatment\" is categorical."

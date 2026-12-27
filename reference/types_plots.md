@@ -61,10 +61,9 @@ the `plot_*()` function, after `x`:
   the number of features to show. Default `10`.
 
 - `...`: passed on to
-  [`graphics::barplot()`](https://rdrr.io/r/graphics/barplot.html),
-  [`graphics::plot.default()`](https://rdrr.io/r/graphics/plot.default.html)
-  or [`graphics::boxplot()`](https://rdrr.io/r/graphics/boxplot.html),
-  such as `main`, `ylab` or `col`.
+  [`graphics::barplot()`](https://rdrr.io/r/graphics/barplot.html), or
+  graphical parameters of the other plots, such as `main`, `ylab` or
+  `col`.
 
 ## See also
 

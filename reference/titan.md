@@ -369,6 +369,9 @@ Society*, 29, 998-1008.
 [`indicator_species()`](https://cmmr.github.io/mieco/reference/indicator_species.md),
 [titan_plots](https://cmmr.github.io/mieco/reference/titan_plots.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -388,26 +391,26 @@ Society*, 29, 998-1008.
 #> 250 permutations, 50 bootstrap resamples; 4 pure and reliable indicators (2 z-, 2 z+)
 #> Community change points (sum(z) maxima, with bootstrap quantiles):
 #>        change_point  q05  q10  q50  q90  q95
-#> sumz-          61.4 48.5 48.8 58.2 62.6 62.8
-#> sumz+          53.5 41.5 43.9 53.3 55.0 57.1
-#> fsumz-         53.5 49.4 49.7 57.5 61.5 62.6
-#> fsumz+         53.5 43.4 44.6 53.3 54.9 56.3
+#> sumz-          53.5 48.5 48.8 59.4 62.6 63.0
+#> sumz+          49.6 44.7 48.6 53.5 57.9 62.6
+#> fsumz-         53.5 48.8 49.2 57.3 62.6 62.8
+#> fsumz+         49.6 44.7 49.0 53.5 57.3 60.4
 #> # A data.frame: 5 × 16
 #>   feature n_present group change_point indval p_value     z   q05   q10   q50
 #>   <chr>       <int> <fct>        <dbl>  <dbl>   <dbl> <dbl> <dbl> <dbl> <dbl>
-#> 1 a              33 z-            48.8   86.6 0.00398  7.71  38.4  38.5  45.2
-#> 2 b              23 z-            61.4  100   0.00398 11.4   55.1  56.3  61.3
-#> 3 c              19 z+            53.5  100   0.00398 13     44.9  48.4  53.4
-#> 4 d              37 z+            30.4   85.4 0.00398  8.07  21.2  23.6  30.4
-#> 5 e              40 z-            72.1   54.2 0.116    1.34  19.4  19.4  67.8
+#> 1 a              33 z-            44.7   87.2 0.00398  8.05  39.2  39.9  45.1
+#> 2 b              23 z-            53.5   92   0.00398 10.9   54.9  56.1  61.4
+#> 3 c              19 z+            48.8   90.5 0.00398 11.4   48.9  49.2  53.5
+#> 4 d              37 z+            30.4   85.4 0.00398  7.64  20.5  21.2  30.4
+#> 5 e              40 z-            72.1   54.2 0.147    1.28  19.6  20.9  61.4
 #> # … 6 more columns: q90 <dbl>, q95 <dbl>, purity <dbl>, reliability <dbl>,
 #> #   z_median <dbl>, indicator <lgl>
     attr(res, 'community')
 #>        change_point      q05      q10      q50      q90      q95
-#> sumz-      61.43399 48.46589 48.78107 58.16896 62.56198 62.81289
-#> sumz+      53.52763 41.46255 43.92546 53.31973 55.01099 57.09762
-#> fsumz-     53.52763 49.44768 49.74913 57.50115 61.54679 62.56198
-#> fsumz+     53.52763 43.40971 44.59923 53.31973 54.86325 56.34066
+#> sumz-      53.52763 48.46589 48.78107 59.35966 62.60760 63.01818
+#> sumz+      49.56203 44.66773 48.55684 53.52763 57.94092 62.56631
+#> fsumz-     53.52763 48.78107 49.18465 57.28534 62.56198 62.81289
+#> fsumz+     49.56203 44.66773 48.96818 53.52763 57.32850 60.40170
 
     plot(res)
 #> Plotting with plot_forest(). Also available for this object: plot_curve().

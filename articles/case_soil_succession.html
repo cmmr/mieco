@@ -286,9 +286,9 @@ sensitive fingerprint of the draw:</p>
 <span>  same_draw_in_base_R  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">rare</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  mieco_rarefy         <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">rare_mieco</span>, <span class="kw">function</span> <span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/Matrix/man/colSums-methods.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span> <span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##          published phyloseq_1.46.0 same_draw_in_base_R mieco_rarefy</span></span>
-<span><span class="co">## Bacteria     24267           24267               24267        24260</span></span>
-<span><span class="co">## Fungi         9983            9983                9983         9978</span></span>
-<span><span class="co">## AMF           1486            1486                1486         1487</span></span></code></pre>
+<span><span class="co">## Bacteria     24267           24267               24267        24282</span></span>
+<span><span class="co">## Fungi         9983            9983                9983         9963</span></span>
+<span><span class="co">## AMF           1486            1486                1486         1485</span></span></code></pre>
 <p>The redrawn tables match the paper exactly, so the rest of this
 article analyses <code>rare</code>, the authors’ own rarefied tables,
 and compares mieco’s results with vegan’s on those same tables. <a href="#rarefaction-sensitivity">A later section</a> shows how much the
@@ -408,7 +408,7 @@ same pairwise Wilcoxon tests, drawn as in Fig. 3a:</p>
 <span><span class="va">pair_key</span> <span class="op">&lt;-</span> <span class="kw">function</span> <span class="op">(</span><span class="va">a</span>, <span class="va">b</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin</a></span><span class="op">(</span><span class="va">a</span>, <span class="va">b</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax</a></span><span class="op">(</span><span class="va">a</span>, <span class="va">b</span><span class="op">)</span>, sep <span class="op">=</span> <span class="st">'-'</span><span class="op">)</span></span>
 <span><span class="va">mieco_wilcox_amf</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html" class="external-link">setNames</a></span><span class="op">(</span><span class="va">w_amf</span><span class="op">$</span><span class="va">p_adjusted</span>, <span class="fu">pair_key</span><span class="op">(</span><span class="va">w_amf</span><span class="op">$</span><span class="va">group1</span>, <span class="va">w_amf</span><span class="op">$</span><span class="va">group2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">mieco_wilcox_amf</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">ref_wilcox_amf</span><span class="op">)</span><span class="op">]</span> <span class="op">-</span> <span class="va">ref_wilcox_amf</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] 4.917178e-13</span></span></code></pre>
+<pre><code><span><span class="co">## [1] 4.918288e-13</span></span></code></pre>
 <p>Old forests differ from both pastures and young forests, as the text
 says. The letters in Fig. 3a, <code>a</code>, <code>ab</code> and
 <code>b</code>, say otherwise: they put young forests with both other
@@ -568,7 +568,7 @@ degrees of freedom rather than 23.</p>
 <span><span class="va">s4</span><span class="op">$</span><span class="va">Bacteria</span><span class="op">$</span><span class="va">Moist</span></span></code></pre></div>
 <pre><code><span><span class="co">## Permutational multivariate analysis of variance (PERMANOVA) of Bray-Curtis Dissimilarity</span></span>
 <span><span class="co">## </span></span>
-<span><span class="co">## F = 2.028, p = 0.001, z = 13.21</span></span>
+<span><span class="co">## F = 2.028, p = 0.001, z = 13.04</span></span>
 <span><span class="co">## Permutations: 999 (free)</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## Model R2 = 0.5252. Terms added sequentially (first to last):</span></span>
@@ -576,15 +576,15 @@ degrees of freedom rather than 23.</p>
 <span><span class="co">##           Df SumOfSqs     R2     F Pr(&gt;F)    </span></span>
 <span><span class="co">## Treatment  2    1.345 0.1438 3.331  0.001 ***</span></span>
 <span><span class="co">## pH         1    0.986 0.1054 4.883  0.001 ***</span></span>
-<span><span class="co">## P          1    0.391 0.0418 1.935  0.008 ** </span></span>
-<span><span class="co">## Al         1    0.364 0.0389 1.801  0.007 ** </span></span>
-<span><span class="co">## Ca         1    0.299 0.0319 1.479  0.036 *  </span></span>
-<span><span class="co">## Cu         1    0.281 0.0300 1.392  0.071 .  </span></span>
-<span><span class="co">## Fe         1    0.298 0.0319 1.477  0.025 *  </span></span>
-<span><span class="co">## K          1    0.243 0.0259 1.202  0.170    </span></span>
-<span><span class="co">## Mg         1    0.268 0.0286 1.325  0.099 .  </span></span>
-<span><span class="co">## Mn         1    0.241 0.0258 1.193  0.165    </span></span>
-<span><span class="co">## Zn         1    0.200 0.0214 0.989  0.444    </span></span>
+<span><span class="co">## P          1    0.391 0.0418 1.935  0.003 ** </span></span>
+<span><span class="co">## Al         1    0.364 0.0389 1.801  0.011 *  </span></span>
+<span><span class="co">## Ca         1    0.299 0.0319 1.479  0.048 *  </span></span>
+<span><span class="co">## Cu         1    0.281 0.0300 1.392  0.063 .  </span></span>
+<span><span class="co">## Fe         1    0.298 0.0319 1.477  0.030 *  </span></span>
+<span><span class="co">## K          1    0.243 0.0259 1.202  0.153    </span></span>
+<span><span class="co">## Mg         1    0.268 0.0286 1.325  0.091 .  </span></span>
+<span><span class="co">## Mn         1    0.241 0.0258 1.193  0.157    </span></span>
+<span><span class="co">## Zn         1    0.200 0.0214 0.989  0.454    </span></span>
 <span><span class="co">## Residual  22    4.442 0.4748                 </span></span>
 <span><span class="co">## Total     34    9.357 1.0000                 </span></span>
 <span><span class="co">## ---</span></span>
@@ -673,76 +673,76 @@ decimals; vegan’s and mieco’s are rounded to three here:</p>
 <pre><code><span><span class="co">##   site      term R2_pub R2_vegan R2_mieco F_pub F_vegan F_mieco p_pub p_mieco</span></span>
 <span><span class="co">##  Moist Treatment   0.14    0.144    0.144  3.33   3.331   3.331 &lt;0.01   0.001</span></span>
 <span><span class="co">##  Moist        pH   0.11    0.105    0.105  4.88   4.883   4.883 &lt;0.01   0.001</span></span>
-<span><span class="co">##  Moist         P   0.04    0.042    0.042  1.92   1.935   1.935 &lt;0.01   0.008</span></span>
-<span><span class="co">##  Moist        Al   0.04    0.039    0.039  1.80   1.801   1.801 &lt;0.05   0.007</span></span>
-<span><span class="co">##  Moist        Ca   0.03    0.032    0.032  1.48   1.479   1.479 &lt;0.05   0.036</span></span>
-<span><span class="co">##  Moist        Cu   0.03    0.030    0.030  1.39   1.392   1.392  0.06   0.071</span></span>
-<span><span class="co">##  Moist        Fe   0.03    0.032    0.032  1.48   1.477   1.477 &lt;0.05   0.025</span></span>
-<span><span class="co">##  Moist         K   0.03    0.026    0.026  1.20   1.202   1.202  0.18   0.170</span></span>
-<span><span class="co">##  Moist        Mg   0.03    0.029    0.029  1.32   1.325   1.325  0.08   0.099</span></span>
-<span><span class="co">##  Moist        Mn   0.03    0.026    0.026  1.19   1.193   1.193  0.17   0.165</span></span>
-<span><span class="co">##  Moist        Zn   0.02    0.021    0.021  0.99   0.989   0.989  0.45   0.444</span></span>
+<span><span class="co">##  Moist         P   0.04    0.042    0.042  1.92   1.935   1.935 &lt;0.01   0.003</span></span>
+<span><span class="co">##  Moist        Al   0.04    0.039    0.039  1.80   1.801   1.801 &lt;0.05   0.011</span></span>
+<span><span class="co">##  Moist        Ca   0.03    0.032    0.032  1.48   1.479   1.479 &lt;0.05   0.048</span></span>
+<span><span class="co">##  Moist        Cu   0.03    0.030    0.030  1.39   1.392   1.392  0.06   0.063</span></span>
+<span><span class="co">##  Moist        Fe   0.03    0.032    0.032  1.48   1.477   1.477 &lt;0.05   0.030</span></span>
+<span><span class="co">##  Moist         K   0.03    0.026    0.026  1.20   1.202   1.202  0.18   0.153</span></span>
+<span><span class="co">##  Moist        Mg   0.03    0.029    0.029  1.32   1.325   1.325  0.08   0.091</span></span>
+<span><span class="co">##  Moist        Mn   0.03    0.026    0.026  1.19   1.193   1.193  0.17   0.157</span></span>
+<span><span class="co">##  Moist        Zn   0.02    0.021    0.021  0.99   0.989   0.989  0.45   0.454</span></span>
 <span><span class="co">##    Dry Treatment   0.20    0.204    0.204  4.57   4.571   4.571 &lt;0.01   0.001</span></span>
-<span><span class="co">##    Dry        pH   0.05    0.048    0.048  2.13   2.127   2.127 &lt;0.01   0.001</span></span>
-<span><span class="co">##    Dry         P   0.03    0.031    0.031  1.38   1.376   1.376  0.07   0.063</span></span>
-<span><span class="co">##    Dry        Al   0.04    0.040    0.040  1.78   1.777   1.777 &lt;0.01   0.006</span></span>
-<span><span class="co">##    Dry        Ca   0.03    0.031    0.031  1.40   1.402   1.402 &lt;0.05   0.058</span></span>
-<span><span class="co">##    Dry        Cu   0.03    0.031    0.031  1.39   1.387   1.387  0.06   0.067</span></span>
-<span><span class="co">##    Dry        Fe   0.03    0.031    0.031  1.36   1.364   1.364  0.06   0.065</span></span>
-<span><span class="co">##    Dry         K   0.02    0.020    0.020  0.90   0.899   0.899  0.66   0.639</span></span>
-<span><span class="co">##    Dry        Mg   0.02    0.023    0.023  1.02   1.016   1.016  0.41   0.368</span></span>
-<span><span class="co">##    Dry        Mn   0.03    0.028    0.028  1.27   1.274   1.274  0.11   0.116</span></span>
-<span><span class="co">##    Dry        Zn   0.02    0.021    0.021  0.95   0.957   0.957  0.50   0.489</span></span></code></pre>
+<span><span class="co">##    Dry        pH   0.05    0.048    0.048  2.13   2.127   2.127 &lt;0.01   0.003</span></span>
+<span><span class="co">##    Dry         P   0.03    0.031    0.031  1.38   1.376   1.376  0.07   0.071</span></span>
+<span><span class="co">##    Dry        Al   0.04    0.040    0.040  1.78   1.777   1.777 &lt;0.01   0.007</span></span>
+<span><span class="co">##    Dry        Ca   0.03    0.031    0.031  1.40   1.402   1.402 &lt;0.05   0.043</span></span>
+<span><span class="co">##    Dry        Cu   0.03    0.031    0.031  1.39   1.387   1.387  0.06   0.069</span></span>
+<span><span class="co">##    Dry        Fe   0.03    0.031    0.031  1.36   1.364   1.364  0.06   0.074</span></span>
+<span><span class="co">##    Dry         K   0.02    0.020    0.020  0.90   0.899   0.899  0.66   0.605</span></span>
+<span><span class="co">##    Dry        Mg   0.02    0.023    0.023  1.02   1.016   1.016  0.41   0.412</span></span>
+<span><span class="co">##    Dry        Mn   0.03    0.028    0.028  1.27   1.274   1.274  0.11   0.104</span></span>
+<span><span class="co">##    Dry        Zn   0.02    0.021    0.021  0.95   0.957   0.957  0.50   0.529</span></span></code></pre>
 <div class="sourceCode" id="cb47"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">show_s4</span><span class="op">(</span><span class="st">'Fungi'</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##   site      term R2_pub R2_vegan R2_mieco F_pub F_vegan F_mieco p_pub p_mieco</span></span>
 <span><span class="co">##  Moist Treatment   0.13    0.126    0.126  2.50   2.511   2.511 &lt;0.01   0.001</span></span>
 <span><span class="co">##  Moist        pH   0.05    0.049    0.049  1.96   1.957   1.957 &lt;0.01   0.001</span></span>
-<span><span class="co">##  Moist         P   0.04    0.041    0.041  1.63   1.621   1.621 &lt;0.01   0.001</span></span>
-<span><span class="co">##  Moist        Al   0.03    0.031    0.031  1.25   1.239   1.239  0.08   0.076</span></span>
-<span><span class="co">##  Moist        Ca   0.03    0.031    0.031  1.24   1.246   1.246  0.06   0.054</span></span>
-<span><span class="co">##  Moist        Cu   0.04    0.036    0.036  1.42   1.421   1.421 &lt;0.05   0.015</span></span>
-<span><span class="co">##  Moist        Fe   0.03    0.030    0.030  1.18   1.176   1.176  0.10   0.131</span></span>
-<span><span class="co">##  Moist         K   0.02    0.025    0.025  0.98   0.992   0.992  0.54   0.478</span></span>
-<span><span class="co">##  Moist        Mg   0.03    0.029    0.029  1.14   1.147   1.147  0.16   0.133</span></span>
-<span><span class="co">##  Moist        Mn   0.03    0.026    0.026  1.03   1.040   1.040  0.39   0.344</span></span>
-<span><span class="co">##  Moist        Zn   0.02    0.024    0.024  0.96   0.956   0.956  0.58   0.578</span></span>
+<span><span class="co">##  Moist         P   0.04    0.041    0.041  1.63   1.621   1.621 &lt;0.01   0.003</span></span>
+<span><span class="co">##  Moist        Al   0.03    0.031    0.031  1.25   1.239   1.239  0.08   0.075</span></span>
+<span><span class="co">##  Moist        Ca   0.03    0.031    0.031  1.24   1.246   1.246  0.06   0.063</span></span>
+<span><span class="co">##  Moist        Cu   0.04    0.036    0.036  1.42   1.421   1.421 &lt;0.05   0.014</span></span>
+<span><span class="co">##  Moist        Fe   0.03    0.030    0.030  1.18   1.176   1.176  0.10   0.115</span></span>
+<span><span class="co">##  Moist         K   0.02    0.025    0.025  0.98   0.992   0.992  0.54   0.480</span></span>
+<span><span class="co">##  Moist        Mg   0.03    0.029    0.029  1.14   1.147   1.147  0.16   0.145</span></span>
+<span><span class="co">##  Moist        Mn   0.03    0.026    0.026  1.03   1.040   1.040  0.39   0.364</span></span>
+<span><span class="co">##  Moist        Zn   0.02    0.024    0.024  0.96   0.956   0.956  0.58   0.573</span></span>
 <span><span class="co">##    Dry Treatment   0.16    0.165    0.165  2.95   2.976   2.976 &lt;0.01   0.001</span></span>
-<span><span class="co">##    Dry        pH   0.03    0.026    0.026  0.92   0.923   0.923  0.71   0.703</span></span>
-<span><span class="co">##    Dry         P   0.03    0.030    0.030  1.08   1.089   1.089  0.23   0.220</span></span>
+<span><span class="co">##    Dry        pH   0.03    0.026    0.026  0.92   0.923   0.923  0.71   0.692</span></span>
+<span><span class="co">##    Dry         P   0.03    0.030    0.030  1.08   1.089   1.089  0.23   0.222</span></span>
 <span><span class="co">##    Dry        Al   0.03    0.027    0.027  0.95   0.963   0.963  0.60   0.530</span></span>
-<span><span class="co">##    Dry        Ca   0.03    0.028    0.028  1.03   1.012   1.012  0.37   0.376</span></span>
-<span><span class="co">##    Dry        Cu   0.04    0.036    0.036  1.30   1.305   1.305  0.04   0.049</span></span>
-<span><span class="co">##    Dry        Fe   0.03    0.031    0.031  1.12   1.123   1.123  0.18   0.181</span></span>
-<span><span class="co">##    Dry         K   0.03    0.025    0.025  0.91   0.907   0.907  0.79   0.792</span></span>
-<span><span class="co">##    Dry        Mg   0.03    0.027    0.027  1.00   0.985   0.985  0.44   0.491</span></span>
-<span><span class="co">##    Dry        Mn   0.03    0.027    0.027  0.97   0.971   0.971  0.53   0.513</span></span>
-<span><span class="co">##    Dry        Zn   0.03    0.026    0.026  0.95   0.952   0.952  0.65   0.622</span></span></code></pre>
+<span><span class="co">##    Dry        Ca   0.03    0.028    0.028  1.03   1.012   1.012  0.37   0.421</span></span>
+<span><span class="co">##    Dry        Cu   0.04    0.036    0.036  1.30   1.305   1.305  0.04   0.034</span></span>
+<span><span class="co">##    Dry        Fe   0.03    0.031    0.031  1.12   1.123   1.123  0.18   0.166</span></span>
+<span><span class="co">##    Dry         K   0.03    0.025    0.025  0.91   0.907   0.907  0.79   0.777</span></span>
+<span><span class="co">##    Dry        Mg   0.03    0.027    0.027  1.00   0.985   0.985  0.44   0.500</span></span>
+<span><span class="co">##    Dry        Mn   0.03    0.027    0.027  0.97   0.971   0.971  0.53   0.540</span></span>
+<span><span class="co">##    Dry        Zn   0.03    0.026    0.026  0.95   0.952   0.952  0.65   0.615</span></span></code></pre>
 <div class="sourceCode" id="cb49"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">show_s4</span><span class="op">(</span><span class="st">'AMF'</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##   site      term R2_pub R2_vegan R2_mieco F_pub F_vegan F_mieco p_pub p_mieco</span></span>
 <span><span class="co">##  Moist Treatment   0.21    0.206    0.206  4.69   4.693   4.693 &lt;0.01   0.001</span></span>
 <span><span class="co">##  Moist        pH   0.06    0.059    0.059  2.68   2.680   2.680 &lt;0.01   0.001</span></span>
-<span><span class="co">##  Moist         P   0.04    0.039    0.039  1.76   1.762   1.762 &lt;0.05   0.020</span></span>
-<span><span class="co">##  Moist        Al   0.03    0.031    0.031  1.43   1.429   1.429  0.10   0.095</span></span>
-<span><span class="co">##  Moist        Ca   0.04    0.025    0.025  1.16   1.156   1.156  0.22   0.260</span></span>
+<span><span class="co">##  Moist         P   0.04    0.039    0.039  1.76   1.762   1.762 &lt;0.05   0.024</span></span>
+<span><span class="co">##  Moist        Al   0.03    0.031    0.031  1.43   1.429   1.429  0.10   0.067</span></span>
+<span><span class="co">##  Moist        Ca   0.04    0.025    0.025  1.16   1.156   1.156  0.22   0.236</span></span>
 <span><span class="co">##  Moist        Cu   0.03    0.036    0.036  1.63   1.626   1.626 &lt;0.05   0.043</span></span>
-<span><span class="co">##  Moist        Fe   0.02    0.026    0.026  1.19   1.193   1.193  0.24   0.241</span></span>
-<span><span class="co">##  Moist         K   0.02    0.020    0.020  0.92   0.916   0.916  0.59   0.555</span></span>
-<span><span class="co">##  Moist        Mg   0.03    0.025    0.025  1.12   1.119   1.119  0.29   0.282</span></span>
-<span><span class="co">##  Moist        Mn   0.03    0.035    0.035  1.58   1.583   1.583 &lt;0.05   0.047</span></span>
-<span><span class="co">##  Moist        Zn   0.02    0.017    0.017  0.78   0.776   0.776  0.78   0.774</span></span>
+<span><span class="co">##  Moist        Fe   0.02    0.026    0.026  1.19   1.193   1.193  0.24   0.221</span></span>
+<span><span class="co">##  Moist         K   0.02    0.020    0.020  0.92   0.916   0.916  0.59   0.547</span></span>
+<span><span class="co">##  Moist        Mg   0.03    0.025    0.025  1.12   1.119   1.119  0.29   0.276</span></span>
+<span><span class="co">##  Moist        Mn   0.03    0.035    0.035  1.58   1.583   1.583 &lt;0.05   0.043</span></span>
+<span><span class="co">##  Moist        Zn   0.02    0.017    0.017  0.78   0.776   0.776  0.78   0.794</span></span>
 <span><span class="co">##    Dry Treatment   0.27    0.266    0.266  6.03   6.032   6.032 &lt;0.01   0.001</span></span>
-<span><span class="co">##    Dry        pH   0.03    0.030    0.030  1.38   1.381   1.381  0.09   0.097</span></span>
-<span><span class="co">##    Dry         P   0.02    0.022    0.022  1.01   1.016   1.016  0.41   0.391</span></span>
-<span><span class="co">##    Dry        Al   0.02    0.018    0.018  0.83   0.826   0.826  0.72   0.707</span></span>
-<span><span class="co">##    Dry        Ca   0.02    0.021    0.021  0.95   0.953   0.953  0.48   0.516</span></span>
-<span><span class="co">##    Dry        Cu   0.04    0.043    0.043  1.95   1.946   1.946 &lt;0.01   0.014</span></span>
-<span><span class="co">##    Dry        Fe   0.02    0.023    0.023  1.03   1.031   1.031  0.37   0.393</span></span>
-<span><span class="co">##    Dry         K   0.02    0.021    0.021  0.95   0.953   0.953  0.54   0.565</span></span>
-<span><span class="co">##    Dry        Mg   0.03    0.025    0.025  1.15   1.151   1.151  0.25   0.218</span></span>
-<span><span class="co">##    Dry        Mn   0.02    0.022    0.022  0.98   0.977   0.977  0.49   0.470</span></span>
-<span><span class="co">##    Dry        Zn   0.02    0.025    0.025  1.12   1.118   1.118  0.28   0.250</span></span></code></pre>
+<span><span class="co">##    Dry        pH   0.03    0.030    0.030  1.38   1.381   1.381  0.09   0.108</span></span>
+<span><span class="co">##    Dry         P   0.02    0.022    0.022  1.01   1.016   1.016  0.41   0.393</span></span>
+<span><span class="co">##    Dry        Al   0.02    0.018    0.018  0.83   0.826   0.826  0.72   0.710</span></span>
+<span><span class="co">##    Dry        Ca   0.02    0.021    0.021  0.95   0.953   0.953  0.48   0.514</span></span>
+<span><span class="co">##    Dry        Cu   0.04    0.043    0.043  1.95   1.946   1.946 &lt;0.01   0.008</span></span>
+<span><span class="co">##    Dry        Fe   0.02    0.023    0.023  1.03   1.031   1.031  0.37   0.355</span></span>
+<span><span class="co">##    Dry         K   0.02    0.021    0.021  0.95   0.953   0.953  0.54   0.564</span></span>
+<span><span class="co">##    Dry        Mg   0.03    0.025    0.025  1.15   1.151   1.151  0.25   0.215</span></span>
+<span><span class="co">##    Dry        Mn   0.02    0.022    0.022  0.98   0.977   0.977  0.49   0.473</span></span>
+<span><span class="co">##    Dry        Zn   0.02    0.025    0.025  1.12   1.118   1.118  0.28   0.253</span></span></code></pre>
 <p><strong>mieco against vegan.</strong> On the same tables, all 132
 values agree to rounding:</p>
 <div class="sourceCode" id="cb51"><pre class="downlit sourceCode r">
@@ -833,15 +833,15 @@ significant:</p>
 <span>      mieco     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">mieco_sig</span>, <span class="st">'p &lt; 0.05'</span>, <span class="st">'p &gt;= 0.05'</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##            mieco</span></span>
 <span><span class="co">## published   p &lt; 0.05 p &gt;= 0.05</span></span>
-<span><span class="co">##   p &lt; 0.05        22         1</span></span>
+<span><span class="co">##   p &lt; 0.05        23         0</span></span>
 <span><span class="co">##   p &gt;= 0.05        0        43</span></span></code></pre>
 <div class="sourceCode" id="cb61"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">s4_tab</span><span class="op">[</span><span class="va">pub_sig</span> <span class="op">!=</span> <span class="va">mieco_sig</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'community'</span>, <span class="st">'site'</span>, <span class="st">'term'</span>, <span class="st">'F_pub'</span>, <span class="st">'p_pub'</span>, <span class="st">'F_mieco'</span>, <span class="st">'p_mieco'</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
-<pre><code><span><span class="co">##    community site term F_pub p_pub  F_mieco p_mieco</span></span>
-<span><span class="co">## 16  Bacteria  Dry   Ca   1.4 &lt;0.05 1.402283   0.058</span></span></code></pre>
+<pre><code><span><span class="co">## [1] community site      term      F_pub     p_pub     F_mieco   p_mieco  </span></span>
+<span><span class="co">## &lt;0 rows&gt; (or 0-length row.names)</span></span></code></pre>
 <p>The one disagreement is a term whose p-value is close to 0.05 in
 both: calcium for dry-site bacteria, with p = 0.048 in vegan’s run
-(<code>reference_output.txt</code>) and 0.058 here. A different set of
+(<code>reference_output.txt</code>) and 0.043 here. A different set of
 999 permutations can move such a p-value across the line.</p>
 </div>
 <div class="section level2">
@@ -876,7 +876,7 @@ centroid, so <code>type = 'median'</code> is given here.
 <span><span class="va">tests</span><span class="op">$</span><span class="va">Bacteria</span><span class="op">$</span><span class="va">Dry</span><span class="op">$</span><span class="va">permdisp</span></span></code></pre></div>
 <pre><code><span><span class="co">## Homogeneity of multivariate dispersions (PERMDISP) of Bray-Curtis Dissimilarity</span></span>
 <span><span class="co">## </span></span>
-<span><span class="co">## F = 2.69, p = 0.088, z = 1.353</span></span>
+<span><span class="co">## F = 2.69, p = 0.079, z = 1.511</span></span>
 <span><span class="co">## Permutations: 999 (free)</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## Distances to group spatial medians, adjusted for small groups:</span></span>
@@ -884,20 +884,20 @@ centroid, so <code>type = 'median'</code> is given here.
 <span><span class="co">##  0.5294  0.4836  0.4673 </span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">##           Df  Sum Sq  Mean Sq    F N.Perm Pr(&gt;F)  </span></span>
-<span><span class="co">## Groups     2 0.02484 0.012422 2.69    999  0.088 .</span></span>
+<span><span class="co">## Groups     2 0.02484 0.012422 2.69    999  0.079 .</span></span>
 <span><span class="co">## Residuals 33 0.15236 0.004617                     </span></span>
 <span><span class="co">## ---</span></span>
 <span><span class="co">## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## Pairwise t tests (p-values adjusted by Holm's method):</span></span>
 <span><span class="co">##                  t Df      z  n n_perm p_value p_value_perm p_adjusted</span></span>
-<span><span class="co">## OSF-Pasture 1.4256 22 1.3261 24    999 0.16802        0.159    0.33605</span></span>
-<span><span class="co">## OSF-YSF     2.2997 22 2.1110 24    999 0.03133        0.037    0.09399</span></span>
-<span><span class="co">## Pasture-YSF 0.6967 22 0.6539 24    999 0.49327        0.498    0.49327</span></span>
+<span><span class="co">## OSF-Pasture 1.4256 22 1.3676 24    999 0.16802        0.168    0.33605</span></span>
+<span><span class="co">## OSF-YSF     2.2997 22 2.2210 24    999 0.03133        0.022    0.09399</span></span>
+<span><span class="co">## Pasture-YSF 0.6967 22 0.6414 24    999 0.49327        0.496    0.49327</span></span>
 <span><span class="co">##             p_adjusted_perm</span></span>
-<span><span class="co">## OSF-Pasture           0.318</span></span>
-<span><span class="co">## OSF-YSF               0.111</span></span>
-<span><span class="co">## Pasture-YSF           0.498</span></span></code></pre>
+<span><span class="co">## OSF-Pasture           0.336</span></span>
+<span><span class="co">## OSF-YSF               0.066</span></span>
+<span><span class="co">## Pasture-YSF           0.496</span></span></code></pre>
 <p>Reference values from vegan, on the same tables
 (<code>reference_output.txt</code>):</p>
 <div class="sourceCode" id="cb65"><pre class="downlit sourceCode r">
@@ -942,19 +942,19 @@ centroid, so <code>type = 'median'</code> is given here.
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">pw_tab</span>, digits <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##    community  site        pair R2_vegan R2_mieco p_bonferroni_mieco</span></span>
 <span><span class="co">## 1   Bacteria Moist OSF-Pasture  0.15493  0.15493              0.003</span></span>
-<span><span class="co">## 2   Bacteria Moist     OSF-YSF  0.07530  0.07530              0.033</span></span>
+<span><span class="co">## 2   Bacteria Moist     OSF-YSF  0.07530  0.07530              0.051</span></span>
 <span><span class="co">## 3   Bacteria Moist Pasture-YSF  0.10539  0.10539              0.003</span></span>
 <span><span class="co">## 4   Bacteria   Dry OSF-Pasture  0.17592  0.17592              0.003</span></span>
 <span><span class="co">## 5   Bacteria   Dry     OSF-YSF  0.14321  0.14321              0.003</span></span>
 <span><span class="co">## 6   Bacteria   Dry Pasture-YSF  0.17188  0.17188              0.003</span></span>
 <span><span class="co">## 7      Fungi Moist OSF-Pasture  0.12229  0.12229              0.003</span></span>
-<span><span class="co">## 8      Fungi Moist     OSF-YSF  0.08029  0.08029              0.006</span></span>
-<span><span class="co">## 9      Fungi Moist Pasture-YSF  0.09153  0.09153              0.003</span></span>
+<span><span class="co">## 8      Fungi Moist     OSF-YSF  0.08029  0.08029              0.003</span></span>
+<span><span class="co">## 9      Fungi Moist Pasture-YSF  0.09153  0.09153              0.006</span></span>
 <span><span class="co">## 10     Fungi   Dry OSF-Pasture  0.11144  0.11144              0.003</span></span>
 <span><span class="co">## 11     Fungi   Dry     OSF-YSF  0.16089  0.16089              0.003</span></span>
 <span><span class="co">## 12     Fungi   Dry Pasture-YSF  0.11829  0.11829              0.003</span></span>
 <span><span class="co">## 13       AMF Moist OSF-Pasture  0.22571  0.22571              0.003</span></span>
-<span><span class="co">## 14       AMF Moist     OSF-YSF  0.09054  0.09054              0.012</span></span>
+<span><span class="co">## 14       AMF Moist     OSF-YSF  0.09054  0.09054              0.015</span></span>
 <span><span class="co">## 15       AMF Moist Pasture-YSF  0.17021  0.17021              0.003</span></span>
 <span><span class="co">## 16       AMF   Dry OSF-Pasture  0.19995  0.19995              0.003</span></span>
 <span><span class="co">## 17       AMF   Dry     OSF-YSF  0.25773  0.25773              0.003</span></span>
@@ -969,7 +969,7 @@ communities, as the paper reports. At the moist site:</p>
 <strong>Bacteria.</strong> The paper: pastures differ from both
 forest stages, and young and old forests “had similar composition”.
 Pastures do differ from both, with the largest R². But young and old
-forests also differ (R² = 0.075, Bonferroni p = 0.033). vegan’s p-value
+forests also differ (R² = 0.075, Bonferroni p = 0.051). vegan’s p-value
 for this pair is 0.030 (<code>reference_output.txt</code>). The
 difference is about half as large as the pasture contrasts, but it is
 below 0.05.</li>
@@ -1010,12 +1010,12 @@ statistics agree to about four significant digits:</p>
 <span><span class="co">## 5       AMF Moist 0.48947 0.51646 0.54472        1.1383e-08  3.76289  3.76277</span></span>
 <span><span class="co">## 6       AMF   Dry 0.55909 0.59651 0.51199        8.3549e-09  4.49583  4.49551</span></span>
 <span><span class="co">##   p_mieco</span></span>
-<span><span class="co">## 1   0.464</span></span>
-<span><span class="co">## 2   0.088</span></span>
-<span><span class="co">## 3   0.595</span></span>
+<span><span class="co">## 1   0.470</span></span>
+<span><span class="co">## 2   0.079</span></span>
+<span><span class="co">## 3   0.544</span></span>
 <span><span class="co">## 4   0.001</span></span>
-<span><span class="co">## 5   0.039</span></span>
-<span><span class="co">## 6   0.021</span></span></code></pre>
+<span><span class="co">## 5   0.033</span></span>
+<span><span class="co">## 6   0.020</span></span></code></pre>
 <p>With centroids instead of spatial medians
 (<code>type = 'centroid'</code> in both packages) nothing is
 approximated, and the F statistics agree to rounding:</p>
@@ -1042,14 +1042,14 @@ forests had lower dispersion than the other stages for both bacteria and
 fungi. For fungi that is clear: young forests are the least dispersed,
 and the overall test is significant. For bacteria, young forests are
 also the least dispersed, but the overall test is not significant (p =
-0.088; vegan: 0.091), and of the pairwise tests only young against old
+0.079; vegan: 0.091), and of the pairwise tests only young against old
 forests is below 0.05 before adjustment:</p>
 <div class="sourceCode" id="cb76"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">tests</span><span class="op">$</span><span class="va">Bacteria</span><span class="op">$</span><span class="va">Dry</span><span class="op">$</span><span class="va">permdisp</span><span class="op">$</span><span class="va">pairwise</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'t'</span>, <span class="st">'p_value_perm'</span>, <span class="st">'p_adjusted_perm'</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">##                     t p_value_perm p_adjusted_perm</span></span>
-<span><span class="co">## OSF-Pasture 1.4255873        0.159           0.318</span></span>
-<span><span class="co">## OSF-YSF     2.2996661        0.037           0.111</span></span>
-<span><span class="co">## Pasture-YSF 0.6967224        0.498           0.498</span></span></code></pre>
+<span><span class="co">## OSF-Pasture 1.4255873        0.168           0.336</span></span>
+<span><span class="co">## OSF-YSF     2.2996661        0.022           0.066</span></span>
+<span><span class="co">## Pasture-YSF 0.6967224        0.496           0.496</span></span></code></pre>
 <p><code>permutest(pairwise = TRUE)</code> reports unadjusted
 permutation p-values; for this pair vegan gives 0.037.</p>
 <p><strong>ANOSIM.</strong> The paper reports ANOSIM P &lt; 0.05 at the
@@ -1091,11 +1091,11 @@ that table):</p>
 <span><span class="co"># (reference_output.txt, part B):</span></span>
 <span><span class="va">ref_s4_mieco_draw</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>  Moist <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    R2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.144075866868</span>, <span class="fl">0.105734670617</span>, <span class="fl">0.0413988612218</span>, <span class="fl">0.038532213496</span>, <span class="fl">0.0316953979018</span>, <span class="fl">0.0301164972547</span>, <span class="fl">0.0323100972329</span>, <span class="fl">0.0261944667531</span>, <span class="fl">0.0286891987624</span>, <span class="fl">0.0259470580593</span>, <span class="fl">0.0211862099319</span><span class="op">)</span>,</span>
-<span>    F  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3.34269031942</span>, <span class="fl">4.90627983135</span>, <span class="fl">1.92098198886</span>, <span class="fl">1.78796435293</span>, <span class="fl">1.47072375186</span>, <span class="fl">1.39745990799</span>, <span class="fl">1.49924691189</span>, <span class="fl">1.21547060367</span>, <span class="fl">1.33123067811</span>, <span class="fl">1.20399039309</span>, <span class="fl">0.983078434774</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    R2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.143975594844</span>, <span class="fl">0.105853021213</span>, <span class="fl">0.0415977577516</span>, <span class="fl">0.0388172166169</span>, <span class="fl">0.0314579537081</span>, <span class="fl">0.0300900897202</span>, <span class="fl">0.0322027578257</span>, <span class="fl">0.0260984893408</span>, <span class="fl">0.0284478467196</span>, <span class="fl">0.0257114378238</span>, <span class="fl">0.0211131846651</span><span class="op">)</span>,</span>
+<span>    F  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3.33673815016</span>, <span class="fl">4.90644007513</span>, <span class="fl">1.92811601719</span>, <span class="fl">1.79923392863</span>, <span class="fl">1.45812148757</span>, <span class="fl">1.39471902054</span>, <span class="fl">1.49264423174</span>, <span class="fl">1.20970259077</span>, <span class="fl">1.31859869087</span>, <span class="fl">1.19176219519</span>, <span class="fl">0.978626534863</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  Dry <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    R2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.20497666712</span>, <span class="fl">0.0474430214583</span>, <span class="fl">0.0308973859383</span>, <span class="fl">0.0398419595135</span>, <span class="fl">0.0312674984569</span>, <span class="fl">0.0311311254152</span>, <span class="fl">0.0305447175574</span>, <span class="fl">0.020089576803</span>, <span class="fl">0.0225941902733</span>, <span class="fl">0.0284135705744</span>, <span class="fl">0.0216854342833</span><span class="op">)</span>,</span>
-<span>    F  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4.59107136824</span>, <span class="fl">2.12525943075</span>, <span class="fl">1.38408049978</span>, <span class="fl">1.78476196483</span>, <span class="fl">1.40066007452</span>, <span class="fl">1.39455110246</span>, <span class="fl">1.36828235329</span>, <span class="fl">0.899933462245</span>, <span class="fl">1.01213022448</span>, <span class="fl">1.27281541033</span>, <span class="fl">0.971421555874</span><span class="op">)</span><span class="op">)</span> <span class="op">)</span></span>
+<span>    R2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.204650554014</span>, <span class="fl">0.0474505674193</span>, <span class="fl">0.0309576369643</span>, <span class="fl">0.0397780838627</span>, <span class="fl">0.0314445172546</span>, <span class="fl">0.0310307562366</span>, <span class="fl">0.0304835273914</span>, <span class="fl">0.0199906579997</span>, <span class="fl">0.0226147312276</span>, <span class="fl">0.0283247657409</span>, <span class="fl">0.0215747426072</span><span class="op">)</span>,</span>
+<span>    F  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4.57831720507</span>, <span class="fl">2.1230702282</span>, <span class="fl">1.38513069388</span>, <span class="fl">1.77978199581</span>, <span class="fl">1.40691507087</span>, <span class="fl">1.38840225328</span>, <span class="fl">1.36391771427</span>, <span class="fl">0.894437583145</span>, <span class="fl">1.01184591038</span>, <span class="fl">1.26732871988</span>, <span class="fl">0.965313929878</span><span class="op">)</span><span class="op">)</span> <span class="op">)</span></span>
 <span></span>
 <span><span class="va">table_s4</span> <span class="op">&lt;-</span> <span class="kw">function</span> <span class="op">(</span><span class="va">rarefied</span>, <span class="va">meta</span>, <span class="va">site</span>, <span class="va">permutations</span> <span class="op">=</span> <span class="fl">999</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">m</span>    <span class="op">&lt;-</span> <span class="va">meta</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">rarefied</span><span class="op">)</span>, <span class="op">]</span></span>
@@ -1109,8 +1109,8 @@ that table):</p>
 <span>  R2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">s4_mieco_draw</span><span class="op">[[</span><span class="va">s</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">R2</span> <span class="op">-</span> <span class="va">ref_s4_mieco_draw</span><span class="op">[[</span><span class="va">s</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">R2</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  F  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">s4_mieco_draw</span><span class="op">[[</span><span class="va">s</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="cn">F</span>  <span class="op">-</span> <span class="va">ref_s4_mieco_draw</span><span class="op">[[</span><span class="va">s</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="cn">F</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##           Moist          Dry</span></span>
-<span><span class="co">## R2 2.839950e-13 5.220824e-14</span></span>
-<span><span class="co">## F  4.015011e-12 4.516609e-12</span></span></code></pre>
+<span><span class="co">## R2 4.481970e-13 4.923839e-14</span></span>
+<span><span class="co">## F  4.470868e-12 4.412692e-12</span></span></code></pre>
 <p>To see the spread across draws, <code>rarefy(times = 20)</code> draws
 20 tables, and the bacterial model of Table S4 is refitted on each
 (without permutations, since only R² is needed):</p>
@@ -1127,16 +1127,16 @@ that table):</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">spread</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="va">terms</span></span>
 <span><span class="va">spread</span></span></code></pre></div>
 <pre><code><span><span class="co">##           Moist authors Moist min Moist max Dry authors Dry min Dry max</span></span>
-<span><span class="co">## Treatment         0.144     0.144     0.144       0.204   0.204   0.205</span></span>
+<span><span class="co">## Treatment         0.144     0.144     0.145       0.204   0.204   0.205</span></span>
 <span><span class="co">## pH                0.105     0.105     0.106       0.048   0.047   0.048</span></span>
 <span><span class="co">## P                 0.042     0.041     0.042       0.031   0.031   0.031</span></span>
 <span><span class="co">## Al                0.039     0.038     0.039       0.040   0.039   0.040</span></span>
 <span><span class="co">## Ca                0.032     0.032     0.032       0.031   0.031   0.032</span></span>
 <span><span class="co">## Cu                0.030     0.030     0.030       0.031   0.031   0.031</span></span>
 <span><span class="co">## Fe                0.032     0.032     0.032       0.031   0.030   0.031</span></span>
-<span><span class="co">## K                 0.026     0.026     0.027       0.020   0.020   0.020</span></span>
+<span><span class="co">## K                 0.026     0.026     0.026       0.020   0.020   0.020</span></span>
 <span><span class="co">## Mg                0.029     0.028     0.029       0.023   0.022   0.023</span></span>
-<span><span class="co">## Mn                0.026     0.026     0.026       0.028   0.028   0.029</span></span>
+<span><span class="co">## Mn                0.026     0.026     0.026       0.028   0.028   0.028</span></span>
 <span><span class="co">## Zn                0.021     0.021     0.021       0.021   0.021   0.022</span></span></code></pre>
 <div class="sourceCode" id="cb86"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Each draw's R2 minus the R2 of the authors' draw, in thousandths</span></span>
@@ -1151,7 +1151,7 @@ that table):</p>
 <p><img src="case_soil_succession_files/figure-html/draws-1.png" class="r-plt" alt="Strip charts of how much the R-squared of each term of the bacterial Table S4 model differs from the authors' draw over 20 rarefactions, at the moist and the dry site; every difference is below 0.001." width="700"></p>
 <div class="sourceCode" id="cb87"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
-<p>Across the 20 draws no R² moves by more than 0.0012. That is enough
+<p>Across the 20 draws no R² moves by more than 9.8^{-4}. That is enough
 to change the second decimal of a value near a rounding boundary, but
 none of the paper’s conclusions.</p>
 </div>

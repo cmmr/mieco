@@ -225,6 +225,9 @@ to choose a depth or a coverage;
 [mieco_norm](https://cmmr.github.io/mieco/reference/mieco_norm.md), for
 why a normalized table can't be rarefied.
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -247,7 +250,7 @@ why a normalized table can't be rarefied.
     r_mtx
 #>   OTU1 OTU2 OTU3 OTU4 OTU5
 #> B    0    8    5    0    5
-#> C    0    8    4    0    6
+#> C    0    8    5    0    5
     rowSums(r_mtx)
 #>  B  C 
 #> 18 18 
@@ -259,7 +262,7 @@ why a normalized table can't be rarefied.
 #>   OTU1 OTU2 OTU3 OTU4 OTU5
 #> A    0    0    5    2    6
 #> B    0    8    5    0    5
-#> C    0    8    4    0    6
+#> C    0    8    5    0    5
 #> D    0   10    5    0    0
     rowSums(r_mtx)
 #>  A  B  C  D 
@@ -296,7 +299,7 @@ why a normalized table can't be rarefied.
 #>   ..@ Dimnames:List of 2
 #>   .. ..$ : chr [1:4] "A" "B" "C" "D"
 #>   .. ..$ : chr [1:5] "OTU1" "OTU2" "OTU3" "OTU4" ...
-#>   ..@ x       : num [1:11] 8 6 9 5 2 3 4 2 6 3 ...
+#>   ..@ x       : num [1:11] 7 5 8 5 2 5 5 2 6 4 ...
 #>   ..@ factors : list()
 #>   ..$ .mieco:List of 6
 #>   .. ..$ fn        : chr "rarefy"

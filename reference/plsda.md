@@ -551,13 +551,13 @@ Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python.
     permanova(aitchison(ex_counts, pseudocount = 1), grp, permutations = 99)
 #> Permutational multivariate analysis of variance (PERMANOVA) of Aitchison Distance
 #> 
-#> F = 0.5624, p = 0.68, z = -0.6652
+#> F = 0.5624, p = 0.65, z = -0.761
 #> Permutations: 99 (free)
 #> 
 #> Model R2 = 0.2195. Model tested as a whole:
 #> 
 #>          Df SumOfSqs     R2     F Pr(>F)
-#> Model     1    23.11 0.2195 0.562   0.68
+#> Model     1    23.11 0.2195 0.562   0.65
 #> Residual  2    82.20 0.7805             
 #> Total     3   105.31 1.0000             
 ```

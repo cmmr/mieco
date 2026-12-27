@@ -151,7 +151,8 @@ run.</p></li>
 <code>feature</code>, <code>covariate</code>, <code>n_runs</code> (the runs with a result for it),
 <code>n_reject</code> (those that reject it), <code>prop_reject</code> (their proportion),
 <code>passed</code> (<code>TRUE</code> when every run makes the same decision, rejected or
-not), <code>robust</code> (<code>passed</code> and rejected in the base run: the decisions
+not; <code>NA</code> when none tested it, as <code><a href="rademu.html">rademu()</a></code>'s <code>score_tests</code> can say),
+<code>robust</code> (<code>passed</code> and rejected in the base run: the decisions
 to report), and <code>sign_stable</code> (<code>TRUE</code> when the effect has the same
 sign in every run where it is finite; <code>NA</code> without effects).</p></li>
 </ul></div>

@@ -414,6 +414,9 @@ layout code. <https://github.com/jlmelville/uwot>
 [`dist_ord()`](https://cmmr.github.io/mieco/reference/dist_ord.md),
 [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers.
+
 ## Examples
 
 ``` r
@@ -428,16 +431,16 @@ layout code. <https://github.com/jlmelville/uwot>
 #> # A matrix: 150 samples × 2 axes
 #> # LargeVis of Bray-Curtis Dissimilarity
 #>    LargeVis1 LargeVis2
-#>  1      13.8      2.83
-#>  2      16.6      3.47
-#>  3      14.8      2
-#>  4      16        4.34
-#>  5      15.8      7.21
-#>  6      12.3      6.1
-#>  7      16.4      5.48
-#>  8      15.4      5.27
-#>  9      17.5      4.67
-#> 10      15.8      3.7
+#>  1      14.7    -0.685
+#>  2      16.1    -1.41
+#>  3      14.7    -1.79
+#>  4      16.3    -3.67
+#>  5      13.5     0.635
+#>  6      16.4     1.7
+#>  7      15.3    -2.28
+#>  8      17      -0.502
+#>  9      16.4    -3.31
+#> 10      15.4    -4.29
 #> # … 140 more samples
 #> # Use print(x, n = ...) to see more samples
 #> # Attributes: method, eig, prop, init, n_epochs, perplexity, n_neighbors

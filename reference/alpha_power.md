@@ -170,10 +170,9 @@ small, medium and large effects (Cohen 1988).
   [`power.anova.test()`](https://rdrr.io/r/stats/power.anova.test.html)
   and statsmodels' `FTestAnovaPower`.
 
-- With `power`, the per-group size is solved for (with
-  [`uniroot()`](https://rdrr.io/r/stats/uniroot.html)), rounded up, and
-  checked: `size_required` is the smallest whole number whose power
-  reaches `power`.
+- With `power`, the per-group size is solved for (by Brent's method),
+  rounded up, and checked: `size_required` is the smallest whole number
+  whose power reaches `power`.
 
 **Resampling**
 
@@ -257,6 +256,8 @@ microbiome studies using large microbiome databases. *Genes*, 14, 1239.
 
 ## See also
 
+[mieco_seed](https://cmmr.github.io/mieco/reference/mieco_seed.md), on
+seeds and random numbers;
 [`alpha_test()`](https://cmmr.github.io/mieco/reference/alpha_test.md),
 [`permanova_power()`](https://cmmr.github.io/mieco/reference/permanova_power.md),
 [power_plots](https://cmmr.github.io/mieco/reference/power_plots.md)
@@ -305,11 +306,11 @@ microbiome studies using large microbiome databases. *Genes*, 14, 1239.
 #>    size n_total power lower  upper
 #>   <int>   <int> <dbl> <dbl>  <dbl>
 #> 1     3       6 0     0     0.0188
-#> 2     4       8 0.235 0.182 0.298
-#> 3     5      10 0.28  0.222 0.346
-#> 4     6      12 0.325 0.264 0.393
-#> 5     7      14 0.47  0.402 0.539
-#> 6     8      16 0.61  0.541 0.675
+#> 2     4       8 0.27  0.213 0.335
+#> 3     5      10 0.25  0.195 0.314
+#> 4     6      12 0.315 0.255 0.382
+#> 5     7      14 0.405 0.339 0.474
+#> 6     8      16 0.58  0.511 0.646
 #> 7     9      18 1     0.981 1
 #> # Attributes: method, test, analytic, alpha, n_draws, conf_level, effect_size,
 #> #   effect_type

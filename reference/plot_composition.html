@@ -224,6 +224,9 @@ samples (columns, in their drawn order). Each column sums to 1.</p></li>
 order.</p></li>
 <li><p><code>x</code>: the bars' positions on the x axis, as <code><a href="https://rdrr.io/r/graphics/barplot.html" class="external-link">graphics::barplot()</a></code>
 returns them.</p></li>
+<li><p><code>table</code>: the same as a data frame, a row per drawn sample and segment:
+<code>sample</code>, <code>group</code> (with <code>groups</code>), <code>feature</code> (the segment) and
+<code>proportion</code>; with <code>split</code>, after the split column.</p></li>
 <li><p><code>level</code> and <code>split</code> (with <code>split</code>): each drawn sample's level, a factor,
 and what was split (<code>by</code>, <code>levels</code> and <code>samples</code>, as in <a href="mieco_split.html">mieco_split</a>).
 The samples are in the order of the levels, and <code>x</code> is within each

@@ -12,16 +12,20 @@ in any variable the call uses are left out, with one warning.
 - A variable is *used* when the call names it: a column of `data` given
   as `groups`, `given`, `strata` and the like, every variable of
   `formula` that is a column of `data` (random effects such as
-  `(1 | subject)` included), or values given directly, such as
+  `(1 | subject)` included, and with a `.`, which stands for all the
+  other columns, every column), or values given directly, such as
   `groups = meta$site`. Other columns of `data` don't matter, and
   neither do rows of `data` for samples that aren't in the input.
-  Functions that search the columns of `data` without a `formula` use
-  every column they search:
+  Functions that take the columns of `data` without a `formula` use
+  every column they take:
   [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md)
+  and [`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md)
   every column,
-  [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md) every
-  numeric one; but not a column with no value, or only one, among the
-  samples, which they leave out first, with a warning.
+  [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md) and
+  [`phylo_signal()`](https://cmmr.github.io/mieco/reference/phylo_signal.md)
+  every numeric one; but not a column that can't say anything about the
+  samples (see "Columns taken by default"), which they leave out first,
+  with a message.
 
 - Those samples are left out of everything: the count table or distance
   matrix is subset to the samples kept, as are `data` and every other
@@ -52,6 +56,31 @@ in any variable the call uses are left out, with one warning.
 - When every sample has a missing value, or `permutations` is a matrix
   (whose permutations are of every sample), it is an error of class
   `mieco_na_error`.
+
+**Columns taken by default**
+
+Without a `formula`,
+[`envfit()`](https://cmmr.github.io/mieco/reference/envfit.md),
+[`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md),
+[`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md) and
+[`phylo_signal()`](https://cmmr.github.io/mieco/reference/phylo_signal.md)
+take the columns of `data` (the last two, the numeric ones), but not
+those that can't say anything about the samples of the input:
+
+- a column with no values among them, or only one;
+
+- categories (a factor or text) with fewer than two samples each, on
+  average: a sample's or a subject's name, whose every group is its own.
+  It is the same limit as for a `split`
+  ([mieco_split](https://cmmr.github.io/mieco/reference/mieco_split.md)).
+
+One message says which were left out, and why (of class `mieco_auto`,
+see
+[mieco_conditions](https://cmmr.github.io/mieco/reference/mieco_conditions.md));
+so does the result's attribute `left_out`, the reasons, named by column,
+when there are any. A column named in `formula` is always used. Numbers
+are never taken for names: leave a column of sample numbers out of
+`data`, or name the others in `formula`.
 
 Missing values in the *data* (a count table, distances, alpha diversity
 values) are another matter: each function's own documentation says what
