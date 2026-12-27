@@ -72,12 +72,13 @@ attribute**:
   drafted as roles of their own and dropped.)
 - 255 is the largest value of the byte; the specification reserves none
   of a role's values today (to be confirmed in 8.1 when it is written).
-- **This is the one change of the binary format here**, with a new minor
-  version of the format (section 17). The codes are contiguous (the
-  owner): 3 was `other` in format 0.2 and is `subject` now, so **a reader
-  looks at the file's version before the role**: in a 0.2 file, 3 is
-  `other`. In the new version a reader treats a role it does not know as
-  `other`, so that later roles need no further version.
+- **This is the one change of the binary format here.** The codes are
+  contiguous, so 3 was `other` and is `subject`. moxi is in development
+  (the owner): **a reader does not look at a file's version to read the
+  role.** When the change is made, every example and test file of moxi
+  and of mieco that can be found is written again, and that is all. A
+  file of before that has an axis of role `other` reads it as `subject`
+  until it is rewritten.
 - Open: whether more than one axis may have the role `subject` (people
   and sites in one file); the draft allows it, and `subject_key` says
   which a table means.
