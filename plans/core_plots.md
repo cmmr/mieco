@@ -640,6 +640,24 @@ it. There the gap between a tip and its name is now 0.06 inches in both directio
 | 7 | Names of nodes under `par(mfrow = c(2, 2))` | 0.6 | their distance was measured before the type was made smaller |
 
 
+### Triangles and balances
+
+`plot_ternary()` and `coda_dendrogram()` (`plot_coda.c`). Both work out their own data from a table and return it; they hand the core an object that only
+the drawing knows ("ternary", "balances"), as `plot_tree()` does. Python has neither function, so these are drawn in R only.
+
+**Compared:** 900 random figures.
+
+| | Difference | Points | |
+|--:|:--|--:|:--|
+| 1 | The names at a triangle's corners, and the labels of its lines; a label that just clears a corner's name, or just doesn't | 0.25 | the core's measure is the font's, not a PDF's (whole points) |
+| 2 | A dendrogram's features and boxes were fitted to the page before the margins were made for the caption, the subtitle and the legend: where these take more than the device's margins, names were too large, or in the wrong place | to 60 | a fault |
+| 3 | A dendrogram with `legend = "bottom"`: the legend's room is added to the caption's | 6 | a fault |
+
+With these, no plot of mieco's is drawn by R code any more: `plot_do()`, `plot_frame()`, `plot_panels()` and what they called (`R/plot_layout.r` and most of
+`R/plot.r` and `R/plot_panels.r`) are gone. In R are left the replay (`R/plot_core.r`), what `add = TRUE` draws over panels that are there (`R/plot_panels.r`),
+and the functions that make the data of a plot that has no result.
+
+
 ## Stored marks, on every platform
 
 The PDFs whose marks are stored were made by R 4.3 on Linux. Other versions of R place a text up to 0.2 points elsewhere
@@ -704,7 +722,7 @@ a maker for each plot, `void make(x, k, chart)`, and a table of them at its end,
 | done | Heat maps, with dendrograms, tracks and keys | a mark `image` (a matrix of colours in a rectangle: `rasterImage()`, `imshow()`, one `<image>` or rectangles); the segments of a dendrogram (`hclust.c` has the tree); a colour key; margins of its own | 1,300 |
 | done | Trees | text turned by an angle for each label (`angle` as a vector); `plot_tree.c` has the layout | 800 |
 | done | Networks, circos, Venn, Euler, UpSet | limits that wait for the plot region; `v` for each label | 1,100 |
-| 9 | `plot_ternary()` and `plot_coda_dendrogram()`: functions that make their own data, not plots of a result | nothing new | 500 |
+| done | `plot_ternary()` and `coda_dendrogram()`: functions that make their own data, not plots of a result | nothing new | 300 |
 
 One worker can take a row; 4 to 8 in parallel.
 

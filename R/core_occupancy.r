@@ -401,9 +401,7 @@ co_rule_text <- function (rule, increase) {
 co_rank_text <- function (x) {
   ns <- attr(x, 'n_samples', exact = TRUE)
   n  <- sum(ns)
-  # (A panel's number of samples isn't the other panels'.)
-  if (panel_is_one()) if ('index' %in% names(x)) 'ranked by index over groups' else 'ranked by occupancy'
-  else if ('index' %in% names(x))
+  if ('index' %in% names(x))
     sprintf('ranked by index over %d groups of %d samples', sum(ns > 0), n)
   else
     sprintf('ranked by occupancy in %d samples', n)

@@ -740,10 +740,3 @@ NULL
 plot_mieco_core_features <- function (
     x, type = c('detection', 'groups', 'curve', 'scatter'), group = NULL,
     n_features = 30L, col = NULL, ...) drawn_by_core()
-
-
-# A caption's note of the samples left out (no group, or all zeros).
-core_left_out <- function (x) {
-  m <- attr(x, 'n_left_out', exact = TRUE)
-  if (is.null(m) || m == 0) NULL else sprintf('%d sample%s left out', m, if (m == 1) '' else 's')
-}

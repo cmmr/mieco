@@ -218,24 +218,6 @@ plot_pct <- function (level) {
 }
 
 
-# A model term or coefficient as R names it, for a plot's text: a backticked
-# variable name is shown as it is written, and its level after " = "
-# ("`Body Site`Saliva" is "Body Site = Saliva", "`Body Site`" is "Body
-# Site"). So is any other variable's level, where `levels` (a model's
-# `xlevels`: each categorical variable's levels) tells which it is: "dietfibre"
-# is "diet = fibre". Tables keep R's names, which `covariate` takes.
-term_label <- function (x, levels = NULL) {
-  if (!is.character(x)) return (x)
-  if (length(levels) && length(x) == 1L && !grepl('`', x, fixed = TRUE)) {
-    known <- unlist(lapply(names(levels), function (v) stats::setNames(paste(v, '=', levels[[v]]), paste0(v, levels[[v]]))))
-    parts <- strsplit(x, ':', fixed = TRUE)[[1L]]
-    x     <- paste(ifelse(parts %in% names(known), known[parts], parts), collapse = ':')
-  }
-  x <- gsub('(^|:)`([^`]+)`(?=[^`:])', '\\1\\2 = ', x, perl = TRUE)
-  gsub('`', '', x, fixed = TRUE)
-}
-
-
 #' Plots of ANCOM Results
 #'
 #' `plot()` of an [ancom()] result calls [plot_dotchart()]: a dot chart of the

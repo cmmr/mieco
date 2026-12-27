@@ -185,36 +185,6 @@ split_reference_warning <- function (fits, what) {
 # The arguments of a volcano or MA plot in panels (plot_split()): fewer names
 # than in a plot of its own, and one coefficient of a model, which a level may
 # lack (`skip`).
-SPLIT_LABELS <- 3L
-split_args_mieco_da <- function (x, shown, args) {
-  if (length(shown) > 1L && !'labels' %in% names(args)) args$labels <- SPLIT_LABELS
-  if (is.null(x[['covariate']])) return (list(args = args))
-  cov <- split_covariate(x, args$covariate)
-  if ('covariate' %in% names(formals(mieco_method('plot', x)))) args$covariate <- cov$covariate
-  list(args = args, skip = cov$skip)
-}
-
-
-# The coefficient that every panel of a split model's figure draws: the
-# user's, else the first that a level would draw by itself and that most
-# levels have. `skip`, by level, says so in the panel of a level without it (a
-# group with no samples there), and is NA for the others.
-split_covariate <- function (x, covariate = NULL) {
-  info <- split_info(x)
-  fits <- attr(x, 'fits', exact = TRUE)
-  has  <- lapply(fits, function (f) unique(as.character(f$covariate)))
-  if (is.null(covariate)) {
-    own <- vapply(fits, da_rank_covariate, '', NULL)
-    cnt <- vapply(unique(own), function (v) sum(vapply(has, function (h) v %in% h, NA)), 0L)
-    covariate <- names(cnt)[[which.max(cnt)]]
-  }
-  if (!is.character(covariate) || length(covariate) != 1L || !covariate %in% unlist(has))
-    stop_input('`covariate` must be one of ', name_list(unique(unlist(has))), '.', arg = 'covariate')
-  skip <- rep(NA_character_, nrow(info$levels))
-  skip[match(names(fits), split_names(info))] <- ifelse(
-    vapply(has, function (h) covariate %in% h, NA), NA, paste0('No coefficient "', term_label(covariate), '" in this level.'))
-  list(covariate = covariate, skip = skip)
-}
 
 
 #------------------------------------------------------------------------------

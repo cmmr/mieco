@@ -73,7 +73,8 @@ core_draw <- function (x, type, args) {
 # Kinds that only the drawing knows, of functions that draw without making a result, and
 # the arguments of theirs that the core reads.
 CORE_TREE_ARGS <- c('values', 'groups', 'data', 'layout', 'labels', 'node_labels', 'clade_labels', 'legend', 'col')
-CORE_OWN_KINDS <- list(frequency = c('models', 'log', 'legend'), composition = 'legend', abundance = c('legend', 'key'), tree = CORE_TREE_ARGS)
+CORE_OWN_KINDS <- list(frequency = c('models', 'log', 'legend'), composition = 'legend', abundance = c('legend', 'key'), tree = CORE_TREE_ARGS,
+                       ternary = 'legend', balances = 'legend')
 core_object <- function (x, kind, ...) structure(x, ..., .mieco = list(kind = kind))
 
 # The names of the arguments of the function that draws `x` in R: the core's too.
@@ -269,6 +270,10 @@ core_replay <- function (fig, extras = list()) {
     panels = last, page = graphics::par('din'), cex = fig$panels[[1L]]$text_size, dev = grDevices::dev.cur(), usr = graphics::par('usr') )
   invisible(fig)
 }
+
+# Inches from the current figure's bottom-left corner in the coordinates of its data.
+plot_fx <- function (v) graphics::grconvertX(v / graphics::par('fin')[[1]], 'nfc', 'user')
+plot_fy <- function (v) graphics::grconvertY(v / graphics::par('fin')[[2]], 'nfc', 'user')
 
 core_replay_panel <- function (p, extras) {
   graphics::plot.new()

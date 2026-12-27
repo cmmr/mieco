@@ -415,6 +415,7 @@ OBJECTS = \
   core/plot_alpha.o \
   core/plot_bar.o \
   core/plot_box.o \
+  core/plot_coda.o \
   core/plot_curve.o \
   core/plot_da.o \
   core/plot_data.o \

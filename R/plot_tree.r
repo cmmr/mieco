@@ -454,45 +454,5 @@ tree_factor <- function (v) {
 }
 
 
-#------------------------------------------------------------------------------
-# The window: limits that hold the tree (bounding box b = x0, x1, y0, y1),
-# room for labels outside it (inches: left, right, bottom, top), and a
-# reserve on the right for the key or code legend (inches). With asp = 1,
-# one scale (user units per inch) for both axes.
-#------------------------------------------------------------------------------
-tree_window <- function (b, lab, key, asp) {
-  pin <- graphics::par('pin')
-  fx  <- min(0.75, (lab[[1]] + lab[[2]] + key) / pin[[1]])
-  fy  <- min(0.75, (lab[[3]] + lab[[4]]) / pin[[2]])
-  dx  <- max(b[[2]] - b[[1]], 1e-8)
-  dy  <- max(b[[4]] - b[[3]], 1e-8)
-  if (!asp) {
-    W <- dx / (1 - fx)
-    H <- dy / (1 - fy)
-    sx <- W / pin[[1]]
-    sy <- H / pin[[2]]
-  }
-  else {
-    s <- max(dx / pin[[1]], dy / pin[[2]])
-    for (i in 1:30) {
-      W <- dx + fx * pin[[1]] * s
-      H <- dy + fy * pin[[2]] * s
-      s <- max(W / pin[[1]], H / pin[[2]])
-    }
-    W  <- s * pin[[1]]
-    H  <- s * pin[[2]]
-    sx <- sy <- s
-  }
-  # Any room to spare is at the right and the bottom: the tree is at the
-  # top left, under the title.
-  x0 <- b[[1]] - lab[[1]] * sx
-  y1 <- b[[4]] + lab[[4]] * sy
-  list(
-    xlim = c(x0, x0 + max(W, dx + (lab[[1]] + lab[[2]] + key) * sx)),
-    ylim = c(y1 - max(H, dy + (lab[[3]] + lab[[4]]) * sy), y1),
-    sx = sx, sy = sy )
-}
-
-
 # The clades' key: its text size, the gap between its columns and the
 # room between the plot region and the column on the right (inches).

@@ -253,14 +253,3 @@ plot_overlay_caption <- function (kind, conf_level, hulls, spiders, weighted = F
     if (!is.null(spiders)) paste0('spiders to ', spiders, 's'),
     if (weighted) 'weighted by sample totals' )
 }
-
-
-# Parts of a subtitle or caption (character, NULL or empty parts left
-# out) joined by "; ", with the first letter in upper case; NULL when
-# there are none.
-plot_join_notes <- function (parts) {
-  parts <- as.character(parts)
-  parts <- parts[!is.na(parts) & nzchar(parts)]
-  if (length(parts) == 0L) return (NULL)
-  plot_capitalise(paste(parts, collapse = '; '))
-}

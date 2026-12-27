@@ -489,15 +489,3 @@ NULL
 
 # Draws a zero_pattern() result (see ?zero_pattern_plots).
 plot_mieco_zero_pattern <- function (x, n_patterns = 30, n_features = 50, ...) drawn_by_core()
-
-
-# A title for the outer margin, wrapped to the device's width at text size
-# `cex` and `font`.
-plot_fit_outer <- function (main, cex, font) {
-  if (!is.character(main) || length(main) != 1 || is.na(main)) return (main)
-  w <- graphics::strwidth(main, 'inches', cex = cex / graphics::par('cex'), font = font)  # mtext()'s cex is absolute
-  avail <- 0.95 * graphics::par('din')[[1]]
-  if (!isTRUE(w > avail)) return (main)
-  n <- ceiling(w / avail)
-  paste(strwrap(main, width = ceiling(nchar(main) / n) + 1L), collapse = '\n')
-}

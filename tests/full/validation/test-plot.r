@@ -721,39 +721,15 @@ source('../figure_parts.r', local = TRUE)
   expect_identical(plot_legend_pos('right'), 'right')
   expect_error(plot_legend_pos('middle'), '`legend` must be "right", "bottom"')
 
-  # Defaults give way to the user's arguments.
-  # The title and subtitle are blanked for `fun`, and drawn after it at the
-  # plot's left edge (plot_title_left()).
-  f <- function (...) list(...)
-  grDevices::pdf(NULL)
-  graphics::plot.new()
-  expect_identical(
-    plot_do(f, list(main = 'u', xlab = 'y'), list(main = 'd', sub = 's', xlab = 'x', ylab = 'z')),
-    list(main = '', xlab = 'y', sub = '', ylab = 'z') )
-  expect_identical(plot_do(f, list(main = NULL), list(main = 'd')), list(main = NULL))
-  grDevices::dev.off()
-  expect_identical(plot_arg(list(sub = 's'), 'sub', 'd'), 's')
-  expect_identical(plot_arg(list(), 'sub', 'd'), 'd')
-  expect_true(plot_x_axis(list()))
-  expect_false(plot_x_axis(list(axes = FALSE)))
-  expect_false(plot_x_axis(list(xaxt = 'n')))
-
   grDevices::dev.off()
 
   # A title too wide for the plot is wrapped.
-  grDevices::pdf(NULL, width = 3, height = 3)
-  plot.new()
   long <- 'Permutational multivariate analysis of variance (PERMANOVA)'
-  expect_true(grepl('\n', plot_fit_title(long), fixed = TRUE))
-  expect_identical(gsub('\n', ' ', plot_fit_title(long), fixed = TRUE), long)
-  expect_identical(plot_fit_title('PCoA'), 'PCoA')
-  expect_identical(plot_fit_title(NULL), NULL)
-  grDevices::dev.off()
-
-  grDevices::pdf(NULL, width = 12, height = 7)
-  plot.new()
-  expect_identical(plot_fit_title(long), long)
-  grDevices::dev.off()
+  said <- function (w, main) figure_marks(figure_of(ord, main = main, w = w, h = 7), 'title')[[1L]]$label
+  expect_true(grepl('\n', said(3, long), fixed = TRUE))
+  expect_identical(gsub('\n', ' ', said(3, long), fixed = TRUE), long)
+  expect_identical(said(3, 'PCoA'), 'PCoA')
+  expect_identical(said(12, long), long)
 
 
 
@@ -827,7 +803,6 @@ source('../figure_parts.r', local = TRUE)
   # The shared helpers.
   expect_identical(plot_p(NA), 'NA')
   expect_identical(plot_p(numeric(0)), 'NA')
-  expect_null(plot_label(numeric(0), numeric(0), character(0), 'red'))
   expect_identical(plot_pct(NA), '')
   expect_error(plot(envfit(ord, iris, permutations = 0, cpus = cpus), p_max = 'a'), '`p_max` must be a single number')
   expect_identical(

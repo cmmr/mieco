@@ -234,6 +234,7 @@ phylo_structure.c
 plot_alpha.c
 plot_bar.c
 plot_box.c
+plot_coda.c
 plot_curve.c
 plot_da.c
 plot_data.c

@@ -438,34 +438,3 @@ plot_mieco_edger_lrt <- function (
 
 
 plot_mieco_edger_exact <- plot_mieco_edger_lrt
-
-
-# edgeR's plotBCV(): the square roots of the tagwise, trended and common
-# dispersions against the average log CPM.
-edger_plot_bcv <- function (x, args) {
-  a  <- attr(x, 'mean', exact = TRUE)
-  tg <- attr(x, 'tagwise', exact = TRUE)
-  tr <- attr(x, 'trended', exact = TRUE)
-  cm <- attr(x, 'dispersion', exact = TRUE)
-  if (is.null(a) || is.null(tg) || is.null(tr))  # nocov start
-    stop_input('This result has no dispersions: fit it again with this version of mieco.')  # nocov end
-  i <- which(is.finite(a) & is.finite(tg) & is.finite(tr))
-  plot_do(
-    graphics::plot.default, c(list(a[i], sqrt(tg[i])), args),
-    list(
-      pch = 16, cex = 0.45, col = 'black', las = 1,
-      ylim = range(c(0, sqrt(c(tg[i], tr[i], cm))), na.rm = TRUE),
-      main = plot_title(x, paste('Dispersions of', da_method_name(attr(x, 'method', exact = TRUE)))),
-      xlab = 'Average log2 counts per million',
-      ylab = 'Biological coefficient of variation',
-      sub  = sprintf(
-        'Common dispersion %s; prior df %s',
-        format(cm, digits = 3), format(attr(x, 'prior_df', exact = TRUE), digits = 3) ) ),
-    legend = plot_legend_spec(
-      'right', c('Tagwise', 'Trend', 'Common'), col = c('black', 'blue', 'red'),
-      pch = c(16, NA, NA), lty = c(NA, 1, 1), lwd = c(NA, 2, 2) ))
-  o <- order(a[i])
-  graphics::lines(a[i][o], sqrt(tr[i][o]), col = 'blue', lwd = 2)
-  graphics::abline(h = sqrt(cm), col = 'red', lwd = 2)
-  invisible()
-}

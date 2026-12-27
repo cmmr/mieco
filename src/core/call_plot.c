@@ -38,7 +38,7 @@ static const pl_plot_t PLOTS_ORD[] = {
   { "ord coinertia procrustes_test", "scatter", NULL, draw_ord },
   { NULL, NULL, NULL, NULL }
 };
-static const pl_plot_t *const PLOTS[] = { PLOTS_ORD, PLOTS_DA, PLOTS_SCATTER, PLOTS_FITTED, PLOTS_ALPHA, PLOTS_CURVE, PLOTS_BOX, PLOTS_BAR, PLOTS_TABLE, PLOTS_DOT, PLOTS_HEAT, PLOTS_PHYLO, PLOTS_NET, PLOTS_SETS };
+static const pl_plot_t *const PLOTS[] = { PLOTS_ORD, PLOTS_DA, PLOTS_SCATTER, PLOTS_FITTED, PLOTS_ALPHA, PLOTS_CURVE, PLOTS_BOX, PLOTS_BAR, PLOTS_TABLE, PLOTS_DOT, PLOTS_HEAT, PLOTS_PHYLO, PLOTS_NET, PLOTS_SETS, PLOTS_CODA };
 #define N_PLOTS (sizeof(PLOTS) / sizeof(PLOTS[0]))
 
 // `type` and `log` as plot.default() had them, where they apply: points or none, and

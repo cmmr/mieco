@@ -2,35 +2,6 @@
 
 source('../figure_parts.r', local = TRUE)
 
-  # Every call of graphics::legend(): its arguments, and whether `lty` and
-  # `lwd` were given (with either, it draws lines through the keys).
-  calls <- new.env()
-  calls$list <- list()
-  trace(
-    graphics::legend, print = FALSE,
-    tracer = bquote({
-      .a <- mget(c('x', 'y', 'legend', 'pch', 'ncol', 'cex', 'title', 'xjust', 'yjust', 'bty', 'xpd'))
-      .a$lines <- !missing(lty) || !missing(lwd)
-      .a$usr   <- graphics::par('usr')
-      .e <- .(calls)
-      .e$list[[length(.e$list) + 1L]] <- .a
-    }) )
-  last   <- function () calls$list[[length(calls$list)]]
-  reset  <- function () calls$list <- list()
-
-
-  # A legend's keys: points alone unless lines are given.
-  grDevices::pdf(NULL)
-  plot(1:3)
-  reset()
-  plot_legend_outside(plot_legend_spec('right', c('a', 'b'), col = 1:2, pch = 16))
-  expect_false(last()$lines)
-  plot_legend_outside(plot_legend_spec('right', c('a', 'b'), col = 1:2, lty = 1))
-  expect_true(last()$lines)
-  expect_null(plot_legend_spec(NULL, c('a', 'b'), col = 1:2))
-  grDevices::dev.off()
-
-
   # The legend of a figure of the core's: its labels, whether its keys are lines, its
   # columns, where it is ("right" of the plot region or "bottom", below it), and whether it is on the page.
   key <- function (x, type = 'scatter', ..., w = 7, h = 6) {
@@ -97,40 +68,21 @@ source('../figure_parts.r', local = TRUE)
   local({
     source('../schema_probes.r', local = TRUE)
     fx <- schema_fixtures()
-    in_plot <- function (a) {
-      if (is.character(a$x)) return (TRUE)
-      a$x > a$usr[[1]] && a$x < a$usr[[2]] && a$y > a$usr[[3]] && a$y < a$usr[[4]]
-    }
     n <- 0L
-    grDevices::pdf(NULL, width = 7, height = 6)
     for (fn in sort(names(SCHEMA_PROBES))) {
       r <- tryCatch(suppressWarnings(suppressMessages(eval(SCHEMA_PROBES[[fn]], fx))), error = function (e) NULL)
       if (is.null(r) || !length(mieco_kind(r))) next
       for (p in mieco_plots(r)) {
         extra <- if (identical(mieco_kind(r)[[1]], 'ord') && p == 'scatter') list(groups = 'grp', data = fx$meta)
                  else if (fn == 'assoc_cohesion') list(groups = rep(c('a', 'b'), length.out = nrow(r)))
-        if (core_draws(r, p)) {
-          a <- tryCatch(suppressWarnings(suppressMessages(do.call(key, c(list(r, p), extra)))), error = function (e) NULL)
-          if (is.null(a)) next
-          n <- n + 1L
-          # (Of a page divided, it is in margins of its own.)
-          expect_true(a$side != 'inside' || length(do.call(figure_of, c(list(r, p), extra))$panels) > 1L, info = paste(fn, p))
-          next
-        }
-        reset()
-        ok <- tryCatch({ suppressWarnings(suppressMessages(do.call(plot_route, c(list(p, r), extra)))); TRUE },
-                       error = function (e) FALSE)
-        if (!ok || !length(calls$list)) next
+        a <- tryCatch(suppressWarnings(suppressMessages(do.call(key, c(list(r, p), extra)))), error = function (e) NULL)
+        if (is.null(a)) next
         n <- n + 1L
-        # A legend drawn over a whole figure of panels (par(fig)) has the
-        # figure as its region: there, beside the panels is what counts.
-        for (a in calls$list) expect_false(in_plot(a) && !identical(a$usr, c(0, 1, 0, 1)), info = paste(fn, p))
+        # (Of a page divided, it is in margins of its own.)
+        expect_true(a$side != 'inside' || length(do.call(figure_of, c(list(r, p), extra))$panels) > 1L, info = paste(fn, p))
       }
     }
-    grDevices::dev.off()
     expect_true(n >= 40L)
   })
-
-  untrace(graphics::legend)
 
 #})

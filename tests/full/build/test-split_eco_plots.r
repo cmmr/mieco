@@ -263,12 +263,6 @@ big <- quiet(feast(x[rep(1:24, 6), ], rep_len(c('a', NA, NA, NA, NA, NA), 144), 
 expect_identical(pages(plot(big), 5, 4), 1L)
 expect_identical(pages(plot(res$feast, horiz = TRUE)), 1L)
 
-# The coefficient of a model, as its variable and level.
-expect_identical(ns$term_label('dietfibre', list(diet = c('control', 'fibre'))), 'diet = fibre')
-expect_identical(ns$term_label('dietfibre:sexm', list(diet = c('control', 'fibre'), sex = c('f', 'm'))), 'diet = fibre:sex = m')
-expect_identical(ns$term_label('age', list(diet = 'fibre')), 'age')
-expect_identical(ns$term_label('`Body Site`gut', list(`Body Site` = 'gut')), 'Body Site = gut')
-
 
 # plot_abundance(): a block of columns per level. ====
 
