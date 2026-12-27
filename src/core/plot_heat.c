@@ -136,7 +136,7 @@ static void paint_rows (fig_t *f, const void *ctx) {
   fig_mark(f, "text", "y-axis", FIG_INCHES, 0, "x", mi_dbl(r[0] - s->off * fig_lu(f)), "y", fig_vec(y, s->n), "label", mi_strings(s->label, s->n), "size", mi_dbl(size), "font", fig_ints(s->font, s->n),
            "color", mi_string(f->d->axis.color), "h", mi_dbl(1), "v", mi_dbl(0.5), "angle", mi_dbl(0), NULL);
 }
-static void add_rows (fig_chart_t *c, const char *const *label, const int *font, int n, double size, double off) {
+void pl_row_names (fig_chart_t *c, const char *const *label, const int *font, int n, double size, double off) {
   rows_t *s = (rows_t *) mi_alloc(1, sizeof(rows_t)), v = { label, font, n, size, off };
   *s = v;
   if (n) fig_paint(c, 0, paint_rows, s);
@@ -445,7 +445,7 @@ static void core_heat (const mi_node *x, pl_ctx_t *k, fig_chart_t *c, const doub
   c->text[FIG_MAIN] = pl_title(x, "Core features");
   c->text[FIG_XLAB] = c->text[FIG_YLAB] = "";
   grid(c, fig_cells(z, (size_t) R * (size_t) C, 0, 1, k1), C, R, pal, k1, NULL);
-  add_rows(c, row, font, R, 0.7, 0.3);
+  pl_row_names(c, row, font, R, 0.7, 0.3);
   fig_axis_names(c, 1, places(C), col, C, 0.7, 2, 0);
   t->s = k->a->has[FIG_XLAB] ? k->a->text[FIG_XLAB] : xlab;
   if (fig_has_text(t->s)) fig_paint(c, 0, paint_under, t);
@@ -1036,22 +1036,24 @@ static void make_nodf (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {
 // bars of each feature's zeros above and of each pattern's
 // samples at the right (a page divided 4 to 1 both ways)
 //======================================================
-typedef struct { const char *s; int side; double line; } margin_t;
-static void paint_margin (fig_t *f, const void *ctx) {   // mtext(cex = 0.7)
+typedef struct { const char *s; int side; double line, size; } margin_t;
+static void paint_margin (fig_t *f, const void *ctx) {   // mtext()
   const margin_t *m = (const margin_t *) ctx;
   double          r[4], lu = fig_lu(f);
-  fig_type_t      t = { 0.7 / f->cex, 1, f->d->fg };
+  fig_type_t      t = { m->size / f->cex, 1, f->d->fg };
   fig_anchor_t    a = { 0.5, 0, m->side == 2 ? 90 : 0 };
   fig_region(f, r);
-  if (m->side == 2) fig_text(f, "y-title", r[0] - (m->line + 0.2) * lu, (r[2] + r[3]) / 2, m->s, t, a);
-  else              fig_text(f, "x-title", (r[0] + r[1]) / 2, r[2] - (m->line + 0.8) * lu, m->s, t, a);
+  if (m->side == 3) fig_text(f, "x-title", (r[0] + r[1]) / 2, r[3] + (m->line + 0.2) * lu, m->s, t, a);
+  else if (m->side == 2) fig_text(f, "y-title", r[0] - (m->line + 0.2) * lu, (r[2] + r[3]) / 2, m->s, t, a);
+  else fig_text(f, "x-title", (r[0] + r[1]) / 2, r[2] - (m->line + 0.8) * lu, m->s, t, a);
 }
-static void add_margin (fig_chart_t *c, const char *s, int side, double line) {
-  margin_t *m = (margin_t *) mi_alloc(1, sizeof(margin_t)), v = { s, side, line };
+void pl_margin_text (fig_chart_t *c, const char *s, int side, double line, double size) {
+  margin_t *m = (margin_t *) mi_alloc(1, sizeof(margin_t)), v = { s, side, line, size };
   *m = v;
   fig_paint(c, 0, paint_margin, m);
 }
 static void own_margins (fig_t *f, const fig_args_t *a, void *ctx, double mai[4]) { (void) f; (void) a; memcpy(mai, ctx, 4 * sizeof(double)); }
+void pl_own_margins (fig_chart_t *c, double mai[4]) { c->margins = own_margins; c->own_ctx = mai; }
 
 static mi_node *draw_zeros (const mi_node *x, const char *type, const mi_node *args, const mi_node *device) {
   static const char *const SHADE[2] = { "#F2F2F2", "#333333" };
@@ -1125,8 +1127,7 @@ static mi_node *draw_zeros (const mi_node *x, const char *type, const mi_node *a
   double mai[3][4] = { { bot, left, 0.05, 0.05 }, { 0.05, left, 0.1, 0.05 }, { bot, 0.05, 0.05, 0.25 } };
   for (int j = 0; j < 3; j++) {
     fig_squash(mai[j], f[j].w, f[j].h);
-    c[j].margins  = own_margins;
-    c[j].own_ctx  = mai[j];
+    pl_own_margins(&c[j], mai[j]);
     c[j].exact[0] = c[j].exact[1] = 1;
     c[j].text[FIG_XLAB] = c[j].text[FIG_YLAB] = "";
   }
@@ -1145,7 +1146,7 @@ static mi_node *draw_zeros (const mi_node *x, const char *type, const mi_node *a
   else fig_add(&c[0], 0, "text", "note", 1, "x", mi_dbl(1), "y", mi_dbl((np + 1) / 2.0), "label", mi_string("No feature is zero in some samples but not in others."), "size", mi_dbl(0.8), "font", mi_int(1),
                "color", mi_string(d.fg), "h", mi_dbl(0.5), "v", mi_dbl(MI_NA_REAL), "angle", mi_dbl(0), NULL);
   fig_axis_names(&c[0], 2, places(np), plab, np, np <= 40 ? 0.7 : 0.5, 1, 0);
-  add_margin(&c[0], "pattern", 2, left / csi(&f[0]) - 1);
+  pl_margin_text(&c[0], "pattern", 2, left / csi(&f[0]) - 1, 0.7);
 
   // Above: the share of samples where each feature is zero.
   int     m;
@@ -1160,7 +1161,7 @@ static mi_node *draw_zeros (const mi_node *x, const char *type, const mi_node *a
   tick = fig_pretty(0, ztop, 3, &m);
   small.las = 1;
   fig_axis_at(&c[1], 2, tick, NULL, m);
-  add_margin(&c[1], "% zero", 2, 2);
+  pl_margin_text(&c[1], "% zero", 2, 2, 0.7);
 
   // At the right: the share of samples with each pattern.
   c[2].xlim[1] = larger(top, 1e-300) * 1.05;
@@ -1169,7 +1170,7 @@ static mi_node *draw_zeros (const mi_node *x, const char *type, const mi_node *a
   c[2].no_frame = c[2].no_ticks[1] = 1;
   for (int j = 0; j < np; j++) { x0[j] = j + 0.6; xe[j] = j + 1.4; }
   fig_add(&c[2], 0, "rect", "samples", 1, "x", mi_dbl(0), "y", fig_vec(x0, np), "x1", fig_vec(share, np), "y1", fig_vec(xe, np), "fill", mi_string(fig_color("grey45")), "width", mi_dbl(1), NULL);
-  add_margin(&c[2], "% samples", 1, 1.6);
+  pl_margin_text(&c[2], "% samples", 1, 1.6, 0.7);
   none.axis.size = 0.6;
   a.has[FIG_XLAB] = a.has[FIG_YLAB] = 0;
 
@@ -1284,7 +1285,7 @@ static void make_runs (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {
     from      = r + 1;
     if (from < R) fig_vline(c, "settings", from + 0.5, k->a->plain, 1.5, NULL);
   }
-  add_rows(c, row, font, F, 0.8, larger(k->d->mgp[1], 0.5) * 0.7);
+  pl_row_names(c, row, font, F, 0.8, larger(k->d->mgp[1], 0.5) * 0.7);
   fig_axis_names(c, 1, places(R), lab, R, 0.8, 2, 0);
   runs_t *s = (runs_t *) mi_alloc(1, sizeof(runs_t)), v = { row, lab, group, F, R, ng, mid };
   *s = v;

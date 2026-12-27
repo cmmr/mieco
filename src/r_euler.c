@@ -1,32 +1,11 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// The R binding of core/euler.c.
+// The R binding of core/euler.c's areas and places, for the tests: what draws a diagram
+// (core/plot_sets.c) calls them itself.
 
 #include "mieco.h"
 #include "euler.h"
-
-
-// want: the regions' areas, by mask from 1; more than 2^-32 of their sum in
-// every set. The fit's add up to 1. ellipse:
-// whether to fit ellipses. venn: a matrix of the k ellipses (x, y, a, b,
-// angle in radians) of a Venn diagram, to start from, or NULL. n_starts: how
-// many more starts there are, for ellipses; five times as many for circles.
-// loss: LOSS_*. Returns the ellipses, by row, and the loss.
-SEXP C_euler_fit (SEXP sexp_want, SEXP sexp_ellipse, SEXP sexp_venn, SEXP sexp_n_starts, SEXP sexp_loss) {
-
-  int  m   = length(sexp_want), k = euler_n_sets(m);
-  SEXP out = PROTECT(allocVector(VECSXP, 2));
-  SEXP mat = PROTECT(allocMatrix(REALSXP, k, 5));
-  double loss = euler_fit(
-    REAL(sexp_want), m, asLogical(sexp_ellipse),
-    isNull(sexp_venn) ? NULL : REAL(sexp_venn), asInteger(sexp_n_starts),
-    asInteger(sexp_loss), REAL(mat) );
-  SET_VECTOR_ELT(out, 0, mat);
-  SET_VECTOR_ELT(out, 1, ScalarReal(loss));
-  UNPROTECT(2);
-  return out;
-}
 
 
 // The areas of the regions of the ellipses (x, y, a, b, angle in radians), by

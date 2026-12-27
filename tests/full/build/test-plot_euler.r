@@ -1,7 +1,10 @@
 # (Build tier. The validation tier's tests/full/validation/test-plot_euler.r
 # compares the fits with eunoia's.)
 #
-# plot_venn(layout = 'proportional'): R/plot_euler.r and src/core/euler.c.
+# plot_venn(layout = 'proportional'): src/core/plot_sets.c and src/core/euler.c.
+
+source('../figure_parts.r', local = TRUE)
+source('../sets_parts.r', local = TRUE)
 
 LOSSES <- c('sum_squared', 'sum_absolute', 'sum_squared_region_error',
             'sum_absolute_region_error', 'stress', 'log_sum_absolute')
@@ -67,7 +70,7 @@ expect_true(all(got > 0.019 & got < 0.04))
 
 # The areas are those of the shapes: counted on a grid.
 f5 <- euler_layout(five, 'ellipse')
-bx <- euler_box(euler_boxes(cbind(f5$shapes[, 1:4], f5$shapes[, 5] * pi / 180)))
+bx <- euler_box(cbind(f5$shapes[, 1:4], f5$shapes[, 5] * pi / 180))
 g  <- expand.grid(
   x = bx[[1]] + (seq_len(500) - 0.5) / 500 * (bx[[2]] - bx[[1]]),
   y = bx[[3]] + (seq_len(500) - 0.5) / 500 * (bx[[4]] - bx[[3]]) )
@@ -108,15 +111,6 @@ f <- euler_layout(c(100, 0, 60, 0, 0, 0, 20))
 expect_equal(f$area, c(100, 0, 60, 0, 0, 0, 20), tolerance = 1e-8)
 expect_equal(gap(f$shapes, 1, 2), 0.5, tolerance = 1e-4)
 expect_equal(gap(f$shapes, 2, 3), 0.5, tolerance = 1e-4)
-# From the very middle too; and not where it would change an area.
-m <- rbind(c(0, 0, 2, 2, 0), c(0, 0, 1, 1, 0))
-expect_equal(euler_arrange(m)[2, 1:2] - euler_arrange(m)[1, 1:2], c(0.5, 0), tolerance = 1e-6)
-expect_identical(euler_offset(m, 2L, integer(0), 1L, c(0, 0, 0)), m)
-m <- rbind(c(0, 0, 2, 2, 0), c(0.5, 0, 1, 1, 0), c(-1.5, 0, 0.4, 0.4, 0))
-a <- .Call(C_euler_areas, m)
-expect_equal(euler_offset(m, 2L, integer(0), 1L, a)[2, 2], 0)
-m <- rbind(c(0, 0, 10, 10, 0), c(8, 0, 1, 1, 0), c(3.6, -8, 0.1, 8, 0))
-expect_identical(euler_offset(m, 2L, integer(0), 1L, .Call(C_euler_areas, m)), m)   # the third is halfway
 # The same set twice.
 f <- euler_layout(c(0, 0, 7))
 expect_equal(f$area, c(0, 0, 7))
@@ -125,33 +119,43 @@ expect_equal(f$shapes[1, ], f$shapes[2, ], tolerance = 1e-9)
 
 # The labels. ====
 
-# In a device of w x h inches: every label within the plot region, clear of
-# the others; the regions' in their regions, or at the end of a line from it;
-# the names outside every shape, or at the end of a line.
-check_labels <- function (size, shape, w, h, nms = LETTERS[seq_len(log2(length(size) + 1))], info = '') {
+# On a page of w x h inches: every label within the plot region, clear of the others; the
+# regions' in their regions, or at the end of a line from it; the names outside every
+# shape, or at the end of a line. (A device of the same font measures them.)
+check_labels <- function (size, shape, w, h, nms = LETTERS[seq_len(log2(length(size) + 1))]) {
+  info <- paste(shape, w, h, paste(size, collapse = ' '))
+  f    <- sets_figure(sets_of(size, nms), shape, main = '', caption = '', w = w, h = h)
+  m    <- euler_of(f)$shapes
+  p    <- f$panels[[1]]
+  of   <- function (role, type = 'text') figure_marks(f, role, type)
   grDevices::pdf(NULL, w, h)
   on.exit(grDevices::dev.off())
-  graphics::par(mai = rep(0.3, 4))
   graphics::plot.new()
-  f    <- euler_layout(size, shape)
-  mask <- which(f$area > 1e-6 * sum(size))
-  pl   <- euler_labels(f$shapes, nms, mask, format(size[mask]), rep('10%', length(mask)))
-  b    <- pl$boxes
-  pin  <- graphics::par('pin')
-  # (In a figure too small for its labels, some may stick out.)
-  mid  <- pl$at * pl$scale
-  expect_true(all(b[, 1:2] >= mid[[1]] - pin[[1]] / 2 - 1e-6 & b[, 1:2] <= mid[[1]] + pin[[1]] / 2 + 1e-6), info = info)
-  expect_true(all(b[, 3:4] >= mid[[2]] - pin[[2]] / 2 - 1e-6 & b[, 3:4] <= mid[[2]] + pin[[2]] / 2 + 1e-6), info = info)
+  # (In the diagram's units an inch is `u`; capitals are 0.72 of the text's size high.)
+  u    <- (p$window[[2]] - p$window[[1]]) / (w - p$margins[[2]] - p$margins[[4]])
+  box  <- function (l) {
+    ww <- mapply(function (s, z) graphics::strwidth(s, 'inches', cex = z, font = l$font), l$label, rep_len(l$size, length(l$x))) * u
+    hh <- 0.12 * l$size * u
+    cbind(l$x - ww / 2, l$x + ww / 2, l$y - l$v * hh, l$y + (1 - l$v) * hh)
+  }
+  val  <- of('values')
+  b    <- do.call(rbind, lapply(c(val, of('names')), box))
+  expect_true(all(b[, 1] >= p$window[[1]] - 1e-6 & b[, 2] <= p$window[[2]] + 1e-6 & b[, 3] >= p$window[[3]] - 1e-6 & b[, 4] <= p$window[[4]] + 1e-6), info = info)
   hit <- 0
   for (i in seq_len(nrow(b))) for (j in seq_len(i - 1L))
-    hit <- hit + (b[i, 1] < b[j, 2] - 1e-6 && b[j, 1] < b[i, 2] - 1e-6 && b[i, 3] < b[j, 4] - 1e-6 && b[j, 3] < b[i, 4] - 1e-6)
+    hit <- hit + (b[i, 1] < b[j, 2] && b[j, 1] < b[i, 2] && b[i, 3] < b[j, 4] && b[j, 3] < b[i, 4])
   expect_identical(hit, 0, info = info)
-  r   <- pl$region
-  own <- is.na(r$x0)
-  expect_equal(mask_at(f$shapes, r$x[own], r$y[own]), mask[own], info = info)
-  expect_true(all(mask_at(f$shapes, r$x[!own], r$y[!own]) == 0), info = info)
-  expect_true(all(mask_at(f$shapes, pl$name$x, pl$name$y) == 0), info = info)
-  pl
+  # Each says its region's size; the lines begin in theirs.
+  x    <- unlist(lapply(val, `[[`, 'x')); y <- unlist(lapply(val, `[[`, 'y')); lab <- unlist(lapply(val, `[[`, 'label'))
+  at   <- mask_at(m, x, y)
+  ln   <- of('values', 'segments')
+  expect_identical(lab[at > 0], sprintf('%.0f', size[at[at > 0]]), info = info)
+  expect_identical(sum(at == 0), if (length(ln)) length(ln[[1]]$x) else 0L, info = info)
+  if (length(ln)) expect_true(all(mask_at(m, ln[[1]]$x, ln[[1]]$y) > 0) && all(mask_at(m, ln[[1]]$x1, ln[[1]]$y1) == 0), info = info)
+  nm   <- of('names')[[1]]
+  expect_identical(nm$label, nms, info = info)
+  expect_true(all(mask_at(m, nm$x, nm$y) == 0), info = info)
+  list(name_size = nm$size, lines = length(ln) > 0, name_lines = length(unlist(lapply(of('names', 'segments'), `[[`, 'x'))))
 }
 for (shape in c('circle', 'ellipse')) {
   check_labels(c(10, 8, 3), shape, 6, 6)
@@ -160,11 +164,11 @@ for (shape in c('circle', 'ellipse')) {
 }
 long <- c('Healthy controls, first visit (baseline)', 'Inflammatory bowel disease', 'Irritable bowel syndrome')
 pl <- check_labels(three, 'circle', 6, 6, long)
-pl <- check_labels(four, 'circle', 2.2, 2.2)
-expect_true(pl$name_cex < 1)                              # smaller text in a small figure
-expect_true(any(!is.na(pl$region$x0)))                    # with lines to some regions
+pl <- check_labels(four, 'circle', 2, 2)
+expect_true(pl$name_size < 1)            # smaller text in a small figure
+expect_true(pl$lines)                    # with lines to some regions
 pl <- check_labels(c(100, 0, 60, 0, 0, 0, 20), 'circle', 6, 6)
-expect_identical(is.na(pl$name$x0), c(TRUE, FALSE, FALSE))  # and to the sets inside others
+expect_identical(pl$name_lines, 2L)      # and to the sets inside others
 
 # The room for a label, in regions of known size: a square in a circle; none in
 # a sliver, whose place is on its edge; a thin one between the points of the
@@ -177,9 +181,6 @@ expect_true(p[[3]] < 0.1)
 expect_equal(sqrt(p[[1]] ^ 2 + p[[2]] ^ 2), 1, tolerance = 1e-6)
 p <- place(rbind(c(0, 0, 1, 1, 0), c(0, 0, 0.985, 0.985, 0)), 1, 0.1, 0.1)
 expect_true(p[[3]] > 0 && p[[3]] < 0.2)
-
-expect_identical(euler_list(c('A', 'B')), 'A, B')
-expect_identical(euler_list(LETTERS[1:6], 1:6), 'A (1), B (2), C (3), and 3 more')
 
 
 # The figure, and what it returns. ====
@@ -262,14 +263,17 @@ expect_equal(d2$value$size, d$value$size, tolerance = 1e-8)
 expect_true('0.228' %in% d2$text)
 
 # A set without a fraction above 0 has no shape; nor has anything, without one.
-frac <- function (values) plot_venn_fractions(
-  values, 0.5, LETTERS[1:3], 'RDA', 'Fractions', 2L, NULL, 'proportional', 'circle', 'sum_squared' )
+frac <- function (values) {   # (By mask from the order of varpart()'s rows.)
+  x <- vp
+  x$adj_r_squared <- c(values, 0.5)
+  plot_venn(x, layout = 'proportional')
+}
 grDevices::pdf(NULL)
 r <- frac(c(0.3, 0.2, -0.05, 0.1, -0.01, NA, 0))
-expect_identical(A(r, 'shapes')$set, c('A', 'B'))
+expect_identical(A(r, 'shapes')$set, c('species', 'length'))
 expect_equal(r$area[1:3], c(0.3, 0.2, 0.1), tolerance = 1e-8)
 expect_equal(nrow(frac(c(0.3, -0.2, -0.05, -0.1, 0, 0, 0))), 7)
-expect_identical(A(frac(c(0.3, 0.2, 1e-14, 0.1, 0, 0, 0)), 'shapes')$set, c('A', 'B'))
+expect_identical(A(frac(c(0.3, 0.2, 1e-14, 0.1, 0, 0, 0)), 'shapes')$set, c('species', 'length'))
 expect_error(frac(rep(-0.1, 7)), 'needs a region whose value is above 0')
 
 # Argument checks.

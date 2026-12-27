@@ -187,7 +187,7 @@ typedef struct {
   pl_make_t   make;                 // A chart; or else
   pl_draw_t   draw;                 // a figure in a way of its own.
 } pl_plot_t;
-extern const pl_plot_t PLOTS_DA[], PLOTS_SCATTER[], PLOTS_FITTED[], PLOTS_ALPHA[], PLOTS_CURVE[], PLOTS_BOX[], PLOTS_BAR[], PLOTS_TABLE[], PLOTS_DOT[], PLOTS_HEAT[], PLOTS_PHYLO[];
+extern const pl_plot_t PLOTS_DA[], PLOTS_SCATTER[], PLOTS_FITTED[], PLOTS_ALPHA[], PLOTS_CURVE[], PLOTS_BOX[], PLOTS_BAR[], PLOTS_TABLE[], PLOTS_DOT[], PLOTS_HEAT[], PLOTS_PHYLO[], PLOTS_NET[], PLOTS_SETS[];
 // A figure of one chart, drawn as the one panel of a split result is: `title` is
 // added to the chart's (", Split by site"), and the notes to its caption.
 mi_node        *pl_plain(const fig_chart_t *c, const fig_args_t *a, fig_dev_t *d, const char *title, const char *p_note, const char *note);
@@ -267,6 +267,18 @@ const char     *pl_varpart_how(const mi_node *x);                // "db-RDA"
 // The letters of k groups by n pairs that differ (1), don't (0), or have no value
 // (NA): groups that share one don't differ. (call_letters.c)
 const char    **mi_pair_letters(const char *const *g1, const char *const *g2, const int *differs, int n, const char *const *groups, int k);
+// Parts of a page divided into regions of different sizes (plot_heat.c): margins as they are
+// given, without titles; a text in one of them, `line` lines out (mtext(cex = )); names of
+// the rows 1 to n at the left, `off` lines from the plot.
+void            pl_own_margins(fig_chart_t *c, double mai[4]);
+void            pl_margin_text(fig_chart_t *c, const char *s, int side, double line, double size);
+void            pl_row_names(fig_chart_t *c, const char *const *label, const int *font, int n, double size, double off);
+// The legend of a page of several plots, in its outer margin, which is made to hold it (0 for
+// none), and drawing it once they are. (plot_fitted.c)
+int             pl_page_legend(fig_grid_t *g, int side, const char *const *labels, int n, const char *const *color, const int *shape, const char *const *dash, fig_legend_t *l);
+void            pl_outer_legend(fig_grid_t *g, const fig_legend_t *l);
+// A curve from the first to the last of three points, drawn towards the second: n points of it. (plot_net.c)
+void            pl_curve_between(const double *px, const double *py, int n, double *x, double *y);
 // The points and lines of plot(type = "b"), with the user's colour, width and dashes.
 void            pl_points_joined(fig_chart_t *c, const pl_ctx_t *k, const double *x, const double *y, int n, fig_style_t s);
 void            pl_error_bars(fig_chart_t *c, const char *role, const double *x, const double *lo, const double *hi, int n, const char *color);

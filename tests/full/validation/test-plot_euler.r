@@ -1,10 +1,11 @@
 # (Validation tier. The build tier's tests/full/build/test-plot_euler.r has the
 # rest.)
 #
-# plot_venn(layout = 'proportional')'s fits (R/plot_euler.r, src/core/euler.c)
+# plot_venn(layout = 'proportional')'s fits (src/core/euler.c)
 # against those of eunoia 1.12.1, whose method they follow
 # (data-raw/expected/euler.r), and against what they should be by themselves.
 
+source('../sets_parts.r', local = TRUE)
 E <- readRDS('../expected/euler.rds')
 
 mine <- lapply(E$fits, function (e) euler_layout(e$size, e$shape, e$loss))
@@ -82,7 +83,7 @@ expect_equal(as.numeric(stats::dist(m[, 1:2])) * u, c(1.1, sqrt(0.97), sqrt(0.49
 for (i in which(ls)) {
   m <- mine[[i]]$shapes
   r <- m[, 'angle'] * pi / 180
-  b <- euler_box(euler_boxes(cbind(m[, 1:4, drop = FALSE], r)))
+  b <- euler_box(cbind(m[, 1:4, drop = FALSE], r))
   n <- 1500
   x <- b[[1]] + (seq_len(n) - 0.5) / n * (b[[2]] - b[[1]])
   y <- b[[3]] + (seq_len(n) - 0.5) / n * (b[[4]] - b[[3]])

@@ -394,7 +394,7 @@ class Replay:
         transform, (x, y) = self.place(m, "x", "y")
         style = self.lines_style(m, 1)
         self.owner().add_artist(
-            self.add(m, Line2D(x, y, transform=transform, color=style["colors"][0], lw=style["linewidths"][0], ls=style["linestyles"][0]))
+            self.add(m, Line2D(x, y, transform=transform, color=style["colors"][0], lw=style["linewidths"][0], ls=style["linestyles"][0], solid_capstyle=style["capstyle"]))
         )
 
     def polygon(self, m):
@@ -492,12 +492,12 @@ class Replay:
         labels = each(m["label"], max(len(x), 1 if isinstance(m["label"], str) else len(m["label"])))
         n = len(labels)
         x, y = np.resize(x, n), np.resize(y, n)
-        size, font, color, h, angle = (each(m.get(k), n) for k in ("size", "font", "color", "h", "angle"))
+        size, font, color, h, v, angle = (each(m.get(k), n) for k in ("size", "font", "color", "h", "v", "angle"))
         for k in range(n):
             if labels[k] and np.isfinite(x[k]) and np.isfinite(y[k]):
                 halo = (m["halo"], 72 * float(m["halo_width"][0] if np.ndim(m["halo_width"]) else m["halo_width"])) if m.get("halo") else None
                 label = marked_up(labels[k]) if m.get("markup") else labels[k]
-                self.string(m, label, x[k], y[k], transform, size[k], font[k], color[k], h[k], m["v"], angle[k], halo)
+                self.string(m, label, x[k], y[k], transform, size[k], font[k], color[k], h[k], v[k], angle[k], halo)
 
     def string(self, m, s, x, y, transform, size, font, color, h, v, angle, halo=None):
         """Lines of text, each placed by its baseline as the core has it, so that no other metrics of the font count."""

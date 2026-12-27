@@ -29,7 +29,7 @@ Read and followed: `src/fitter.rs`, `src/fitter/initial_layout.rs`,
 
 ## Method
 
-`src/euler.c` (fit, areas, places for labels) and `R/plot_euler.r`
+`src/core/euler.c` (fit, areas, places for labels) and `src/core/plot_sets.c`
 (arrangement, labels, figure).
 
 1. **Target distances** (eunoia's): each set is a circle of its size; each pair

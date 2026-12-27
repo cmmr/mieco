@@ -682,30 +682,22 @@ source('../figure_parts.r', local = TRUE)
   expect_true(invisibly(varpart(dm, ~ Species, ~ Sepal.Length, data = iris, cpus = cpus)))
   expect_true(invisibly(varpart(cnt, ~ Species, ~ Sepal.Length, data = iris, chisquare = TRUE, cpus = cpus)))
 
-  # Each fraction's label sits in its sets' shapes, and no others.
-  inside <- function (e, p) {
-    r  <- e[['angle']] * pi / 180
-    dx <- p[[1]] - e[['x']]
-    dy <- p[[2]] - e[['y']]
-    u  <-  dx * cos(r) + dy * sin(r)
-    v  <- -dx * sin(r) + dy * cos(r)
-    (u / e[['a']]) ^ 2 + (v / e[['b']]) ^ 2 < 1
-  }
+  # In the fixed layouts, each region's label is in its sets' shapes and no others, and
+  # the sets' names are outside them all.
+  source('../sets_parts.r', local = TRUE)
   for (k in 2:5) {
-    lay <- venn_layout(k)
-    reg <- if (k < 5) varpart_regions(k) else
-      unlist(lapply(1:5, function (m) utils::combn(5, m, simplify = FALSE)), recursive = FALSE)
-    expect_identical(sort(names(lay$labels)), sort(vapply(reg, paste, '', collapse = ',')), info = k)
-    for (r in reg) {
-      p   <- lay$labels[[paste(r, collapse = ',')]]
-      hit <- vapply(seq_len(k), function (i) inside(lay$shapes[i, ], p), TRUE)
-      expect_identical(which(hit), as.integer(r), info = paste(k, paste(r, collapse = ',')))
-    }
-    # The names lie outside every shape.
-    for (i in seq_len(k)) {
-      hit <- vapply(seq_len(k), function (j) inside(lay$shapes[j, ], lay$names[i, ]), TRUE)
-      expect_false(any(hit), info = paste(k, i))
-    }
+    f    <- figure_of(sets_of(as.numeric(seq_len(2 ^ k - 1))), 'venn')
+    sets <- figure_marks(f, 'sets', 'polygon')
+    at   <- function (m) rowSums(vapply(seq_len(k), function (i) {   # (The point's angles to the outline's points go round it, or not.)
+      p <- sets[[i]]
+      2 ^ (i - 1) * vapply(seq_along(m$x), function (j) {
+        a <- atan2(p$y - m$y[[j]], p$x - m$x[[j]])
+        d <- (diff(a) + pi) %% (2 * pi) - pi
+        abs(sum(d)) > pi
+      }, NA)
+    }, numeric(length(m$x))))
+    expect_identical(at(figure_marks(f, 'values', 'text')[[1L]]), as.numeric(seq_len(2 ^ k - 1)), info = k)
+    expect_identical(at(figure_marks(f, 'names', 'text')[[1L]]), numeric(k), info = k)
   }
 
 

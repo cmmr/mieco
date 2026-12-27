@@ -240,9 +240,11 @@ plot_data.c
 plot_dot.c
 plot_fitted.c
 plot_heat.c
+plot_net.c
 plot_ord.c
 plot_phylo.c
 plot_scatter.c
+plot_sets.c
 plot_split.c
 plot_table.c
 plot_tree.c

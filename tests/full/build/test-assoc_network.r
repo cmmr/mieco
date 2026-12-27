@@ -488,12 +488,14 @@
   k <- sum(dd$reject %in% TRUE)
   expect_identical(h$sub, sprintf('%d pair%s', k, if (k == 1) '' else 's'))
   expect_true(startsWith(h$caption, 'Pairs with '))
-  pos <- network_plot_layout(NULL, nx$nodes$feature, nx$nodes$cluster, nx$nodes$degree,
-                             c(nx$edges$from, nx$edges$to), TRUE)
-  expect_equal(unname(pos[1, ]), c(0, 1))
-  expect_identical(nrow(pos), 15L)
+  source('../figure_parts.r', local = TRUE)
+  f   <- figure_of(nx, 'network', isolated = TRUE)
+  at  <- figure_marks(f, 'nodes')[[1L]]
+  nms <- figure_marks(f, 'labels')[[1L]]$label
+  expect_equal(c(at$x[[1L]], at$y[[1L]]), c(0, 1))
+  expect_identical(length(at$x), 15L)
   linked <- nx$nodes$feature %in% c(nx$edges$from, nx$edges$to)
-  expect_identical(rownames(pos)[seq_len(sum(linked))], rownames(pos)[rownames(pos) %in% nx$nodes$feature[linked]])
+  expect_identical(nms[seq_len(sum(linked))], nms[nms %in% nx$nodes$feature[linked]])
 
 
   #----------------------------------------------------------------

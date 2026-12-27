@@ -40,7 +40,7 @@
 
 /*
  * Area-proportional Euler diagrams of up to 5 sets, with circles or
- * ellipses, for plot_venn(layout = 'proportional') (R/plot_euler.r).
+ * ellipses, for plot_venn(layout = 'proportional') (plot_sets.c).
  *
  * A region is the points inside one combination of the sets and outside the
  * rest: a bit mask, with bit i for set i. With k sets there are 2^k - 1.

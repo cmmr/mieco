@@ -159,5 +159,5 @@ s <- core_svg(core_figure(o, 'scatter', list(main = 'a <b> & "c"\nd'), list(widt
 expect_true(grepl('a &lt;b&gt; &amp; &quot;c&quot;</tspan>', s, fixed = TRUE) && startsWith(s, '<svg ') && endsWith(s, '</svg>\n'))
 
 # What the core doesn't draw yet says so.
-expect_error(core_figure(structure(list(), .mieco = list(kind = 'network')), 'network'), "doesn't draw plot_network() of this result yet", fixed = TRUE, class = 'mieco_not_native')
+expect_error(core_figure(structure(list(), .mieco = list(kind = 'other')), 'network'), "doesn't draw plot_network() of this result yet", fixed = TRUE, class = 'mieco_not_native')
 options(op)

@@ -210,7 +210,7 @@
   expect_identical(plot_bar(h7, col = 'navy'), h7)
   expect_error(plot_bar(h1, percent = NA), '`percent` must be TRUE or FALSE')
   expect_error(plot_venn(h1, digits = -1), '`digits` must be a number of at least 0')
-  expect_error(plot_mieco_varpart_hierarchical(hp, type = 'venn'), 'draws two to four sets')
+  expect_error(asNamespace('mieco')$core_figure(hp, 'venn', list(), list(width = 7, height = 7)), 'draws two to four sets')
   grDevices::dev.off()
 
 

@@ -326,9 +326,7 @@ class Result:
         ``type`` is one of ``plots``, by default the first, and ``args`` are
         that function's: ``ord.plot(groups="site", data=meta, ellipses="data")``. A
         notebook shows the figure; ``.save(path)`` writes it, and ``.draw()``
-        gives it as a matplotlib figure. The core draws scatter plots, curves and
-        box plots so far (:class:`mieco.NotNativeError` for the others). Colours
-        are named as in CSS and matplotlib, whose "gray", "green", "maroon" and
+        gives it as a matplotlib figure. Colours are named as in CSS and matplotlib, whose "gray", "green", "maroon" and
         "purple" are not R's.
         """
         from ._plot import plot

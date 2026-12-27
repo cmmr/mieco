@@ -461,6 +461,7 @@ void fig_chart_draw (fig_t *f, const fig_chart_t *c, const fig_args_t *user) {
     if (!a.has_ylim) memcpy(ylim, lim, sizeof(ylim));
     if (f->seen) { f->seen->above = inches; f->seen->top = c->top; }
   }
+  if (c->window) c->window(f, c->window_ctx, xlim, ylim);
   fig_window(f, xlim, ylim, a.has_asp ? a.asp : c->asp);
 
   for (int pass = 0; pass < 2; pass++) {

@@ -125,8 +125,8 @@ mark
 | `axis` | `side` (1 to 4: below, left, above, right), `at`, `labels` (`""`: a tick alone), `perpendicular`, `size`, `font`, `color`, `line_color`, `tick`, `gap` (inches out to the labels) |
 | `frame` | the box round the plot region: `color`, `width` |
 
-- **Styles are values or vectors**: one for all, or one per item. `h`, `v`,
-  `angle` and `halo` are one per mark. Widths are multiples of 1/96 inch, as
+- **Styles are values or vectors**: one for all, or one per item. `halo` is
+  one per mark. Widths are multiples of 1/96 inch, as
   `lwd` is. `dash` is `solid`, `dashed`, `dotted`, `dotdash`, `longdash` or
   `twodash`.
 - **Legends and other guides are marks** (points, rectangles, segments and
@@ -615,6 +615,31 @@ object that only the drawing knows ("tree").
 it. There the gap between a tip and its name is now 0.06 inches in both directions (it was up to 1.8 points off).
 
 
+### Diagrams: networks, circles and sets
+
+`plot_network()` of one network, of two side by side and of the pairs that differ (`plot_net.c`); `diablo()`'s `plot_circos()` (with its other plots in
+`plot_fitted.c`); `plot_venn()`, fixed and in proportion, and `plot_upset()` (`plot_sets.c`). With them every plot of a result is the core's.
+
+| Where | What was added |
+|:--|:--|
+| the node | in a text, `v` may be one for each label as `h` and `angle` are; a line may have a `cap` (all three replays) |
+| `figure_chart.c` | a chart may work out its limits once the plot region is known (`window`): the diagram in proportion has its labels fitted to it |
+| `plot.h` | the legend of a page of several plots (`pl_page_legend()`, of lines too); a curve through three points (`pl_curve_between()`: an X-spline, from its authors' paper of 1995); texts and names in a page's own parts (`pl_margin_text()`, `pl_row_names()`) |
+
+**Compared:** 28 plots as they are and 2,000 random figures: the same marks to 0.02 points but for the following; the curves of a circle to 0.02 points
+(`xspline()` divides them into another number of pieces); the table that `plot_venn(layout = "proportional")` returns, to 1e-7.
+
+| | Difference | Points | |
+|--:|:--|--:|:--|
+| 1 | `caption` in `plot_venn()` of `varpart()` and `varpart_hierarchical()` stopped with an error about `digits` | | a fault of the old code |
+| 2 | `plot_circos()`: `sub`, `caption`, `xlab`, `cex.main`, `ann`, `xlim` did nothing, and a long title ran off the page | | faults |
+| 3 | `axes = TRUE` in a network or a diagram drew axes of coordinates that mean nothing; it does nothing now, as in heat maps | | a fault |
+| 4 | `ann = FALSE` left the title of `plot_upset()` and of two networks there | | a fault |
+| 5 | `plot_upset()`: `cex.main` and `font.main` work, a long title is wrapped; `xlab` and `ylab` (written over the bars) do nothing, `yaxt = "n"` works; with `par(las = 1)` the axis titles were turned over the plot; the caption takes a line less in a page under 5 inches, and the matrix that much more | to 5 | faults |
+| 6 | `plot_upset()` with a `ylim` below the largest tick: the axis's line ends at the last tick that is seen | | as in every plot of the core's |
+| 7 | Names of nodes under `par(mfrow = c(2, 2))` | 0.6 | their distance was measured before the type was made smaller |
+
+
 ## Stored marks, on every platform
 
 The PDFs whose marks are stored were made by R 4.3 on Linux. Other versions of R place a text up to 0.2 points elsewhere
@@ -678,7 +703,8 @@ a maker for each plot, `void make(x, k, chart)`, and a table of them at its end,
 | done | Dot charts, forests, ranks, signatures | category labels on the y axis, with headings (`ycat` of `plot_frame()`, `fig_fit_rows()` is there) | 700 |
 | done | Heat maps, with dendrograms, tracks and keys | a mark `image` (a matrix of colours in a rectangle: `rasterImage()`, `imshow()`, one `<image>` or rectangles); the segments of a dendrogram (`hclust.c` has the tree); a colour key; margins of its own | 1,300 |
 | done | Trees | text turned by an angle for each label (`angle` as a vector); `plot_tree.c` has the layout | 800 |
-| 8 | Diagrams: Venn, Euler, UpSet, circos, networks, ternary, balances | nothing new; the layouts are in C or a page of trigonometry each | 1,500 |
+| done | Networks, circos, Venn, Euler, UpSet | limits that wait for the plot region; `v` for each label | 1,100 |
+| 9 | `plot_ternary()` and `plot_coda_dendrogram()`: functions that make their own data, not plots of a result | nothing new | 500 |
 
 One worker can take a row; 4 to 8 in parallel.
 

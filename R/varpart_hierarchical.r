@@ -643,21 +643,4 @@ plot_mieco_varpart_hierarchical <- function (
     x, type = c('bar', 'venn'), percent = FALSE, digits = 2L, col = NULL,
     layout = c('fixed', 'proportional'), shape = c('circle', 'ellipse'), loss = c(
       'sum_squared', 'sum_absolute', 'sum_squared_region_error',
-      'sum_absolute_region_error', 'stress', 'log_sum_absolute' ), ... ) {
-
-  # (The core draws the bars.)
-  what <- if (isTRUE(attr(x, 'adjusted', exact = TRUE))) 'Adjusted R-squared' else 'R-squared'
-  nms  <- x$set
-  k    <- length(nms)
-  comm <- attr(x, 'commonalities', exact = TRUE)
-  if (k > 4)
-    stop_input('plot_venn() draws two to four sets; `x` has ', k, '. Use plot_bar().', arg = 'x')
-  regions <- varpart_regions(k)
-  key     <- function (s) paste(nms[s], collapse = ' & ')
-  vals    <- comm$fraction[match(vapply(regions, key, ''), comm$sets)]
-  fit <- plot_venn_fractions(
-    vals, 1 - attr(x, 'explained', exact = TRUE), nms, varpart_how(x),
-    sprintf('%s of each fraction (commonality), %d samples', what, as.integer(attr(x, 'n', exact = TRUE))),
-    digits, col, layout, shape, loss, ... )
-  invisible(if (is.null(fit)) x else fit)
-}
+      'sum_absolute_region_error', 'stress', 'log_sum_absolute' ), ... ) drawn_by_core()

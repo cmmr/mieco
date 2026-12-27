@@ -685,7 +685,6 @@ source('../figure_parts.r', local = TRUE)
   expect_true(invisibly(varpart(iris[, 3:4], ~ Species, ~ Sepal.Length, data = iris, cpus = cpus)))
   expect_true(invisibly(varpart(dm, ~ Species, ~ Sepal.Length, data = iris, cpus = cpus)))
   expect_true(invisibly(varpart(cnt, ~ Species, ~ Sepal.Length, data = iris, chisquare = TRUE, cpus = cpus)))
-  expect_null(venn_layout(6))
 
 
 

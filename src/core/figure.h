@@ -494,7 +494,8 @@ typedef struct {
   double          (*room)(fig_t *f, fig_frame_t *fr, const fig_args_t *a, const void *ctx, double *ylim);   // (It may change the frame's caption.)
   void            (*cats)(const void *ctx, int axis, const double *lim, fig_cats_t *out);
   const char     *(*sub)(fig_t *f, const fig_args_t *a, const void *ctx);
-  const void       *room_ctx, *cats_ctx, *sub_ctx;
+  void            (*window)(fig_t *f, const void *ctx, double *xlim, double *ylim);   // The limits, once the region is known, whatever the user's.
+  const void       *room_ctx, *cats_ctx, *sub_ctx, *window_ctx;
   // Of a chart with margins of its own, those, alone; and what it draws under a panel's
   // axis, in inches.
   void            (*sides)(fig_t *f, const void *ctx, double mai[4]);   // The device's margins, made to hold what is beside the plot.

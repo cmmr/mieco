@@ -4795,6 +4795,9 @@ static void test_charts (void) {
     { "core_features",             "GROUPS",             "groups",    "n_features", 6, 7, 5, 316, 14818.91628333333 },
     { "core_features",             "",                   "detection", "n_features", 6, 7, 5, 418, 32483.940675000027 },
     { "indicator_species",         "GROUPS",             "heatmap",   "n_features", 5, 7, 7, 53, 295.49000000000001 },
+    { "shared_features",           "GROUPS",             "venn",      "weighted", 0, 7, 7,   1191, 287.21489190275264 },
+    { "shared_features",           "GROUPS",             "venn",      "layout", 1,  7, 7,   1192, 391.55493137009853 },
+    { "shared_features",           "GROUPS",             "upset",     "n_intersections", 3, 7, 5, 183, 1362.1296255599473 },
     { NULL, NULL, NULL, NULL, 0, 0, 0, 0, 0 }
   };
   double   x[24 * 9], ph[24];
@@ -4828,7 +4831,8 @@ static void test_charts (void) {
     for (size_t k = 0; k < m; k++) mi_node_set(pool, given, k, mi_node_attr(call, "names")->v.s[k], call->v.list[k]);
     CHECK(mieco_call(CHARTS[c].fn, given, pool, &res) == MIECO_OK);
     if (!res) { fprintf(stderr, "  %s: %s\n", CHARTS[c].fn, mieco_error()); continue; }
-    mi_node_set(pool, user, 0, CHARTS[c].arg, mi_node_double(pool, CHARTS[c].value));
+    mi_node_set(pool, user, 0, CHARTS[c].arg, strcmp(CHARTS[c].arg, "layout") == 0 ? mi_node_string(pool, "proportional") : strcmp(CHARTS[c].arg, "weighted") == 0 ? mi_node_logical(pool, 1)
+                                                                                                                         : mi_node_double(pool, CHARTS[c].value));
     mi_node_set(pool, device, 0, "width",  mi_node_double(pool, CHARTS[c].width));
     mi_node_set(pool, device, 1, "height", mi_node_double(pool, CHARTS[c].height));
     mi_node_set(pool, args, 0, "x", res);

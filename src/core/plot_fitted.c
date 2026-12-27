@@ -498,18 +498,21 @@ static mi_node *other_args (const mi_node *args, const char *not, int n, const c
 }
 
 // plot_legend_outer_reserve() and _draw(): the page's legend in its outer margin.
-static int page_legend (fig_grid_t *g, int side, const char *const *labels, int n, const char *const *color, const int *shape, fig_legend_t *l) {
+int pl_page_legend (fig_grid_t *g, int side, const char *const *labels, int n, const char *const *color, const int *shape, const char *const *dash, fig_legend_t *l) {
   fig_t  one;
   double cell[4];
   fig_grid_cell(g, 0, &one, cell);
-  if (!side || !fig_legend_layout(&one, side == 1, labels, n, NULL, 0.8, 0, l)) return 0;
+  memset(l, 0, sizeof(*l));
+  if (!side || !fig_legend_layout(&one, side == 1, labels, n, NULL, 0.8, dash != NULL, l)) return 0;
   l->size   *= g->d.cex;
   l->color   = color;
   l->shape   = shape;
   l->n_shape = 1;
+  l->dash    = dash;
+  if (l->right) g->omi[3] += l->w + 0.1; else g->omi[0] += l->h;
   return 1;
 }
-static void outer_legend (fig_grid_t *g, const fig_legend_t *l) {
+void pl_outer_legend (fig_grid_t *g, const fig_legend_t *l) {
   if (l->right) fig_legend_at(&g->page, l, g->d.width - l->w - 0.05, g->d.height - g->omi[2]);
   else          fig_legend_at(&g->page, l, g->d.width / 2, 0.05);
 }
@@ -563,7 +566,7 @@ static mi_node *draw_diablo (const mi_node *x, const char *type, const mi_node *
   if (axes) {
     int bad = !mi_is_numeric(axes) || axes->n != 2;
     for (int j = 0; j < 2 && !bad; j++) { ax[j] = mi_doubles(axes)[j]; bad = !(ax[j] >= 1 && ax[j] <= K && ax[j] == floor(ax[j])); }
-    if (bad && !pairs && K > 1 && strcmp(type, "bar") != 0) mi_input_error("axes", NULL, "`axes` must be two component numbers from 1 to %d.", K);
+    if (bad && !pairs && K > 1 && !pl_among(type, "bar circos")) mi_input_error("axes", NULL, "`axes` must be two component numbers from 1 to %d.", K);
   }
 
   if (scatter) {
@@ -605,8 +608,7 @@ static mi_node *draw_diablo (const mi_node *x, const char *type, const mi_node *
     for (int i = 0; i < m.n; i++) color[i] = grp->v.i[i] == MI_NA_INT ? NULL : pal[grp->v.i[i] - 1];
     fig_open(&d, 1);
     fig_grid(&g, &d, n, n, OMA, MAR);
-    int has = page_legend(&g, side, lev->v.s, G, pal, DOT, &l);
-    if (has) { if (l.right) g.omi[3] += l.w + 0.1; else g.omi[0] += l.h; }
+    int has = pl_page_legend(&g, side, lev->v.s, G, pal, DOT, NULL, &l);
     mi_node **panel = (mi_node **) mi_alloc((size_t) n * (size_t) n, sizeof(mi_node *));
     for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) {
       fig_t       f;
@@ -641,8 +643,96 @@ static mi_node *draw_diablo (const mi_node *x, const char *type, const mi_node *
     }
     fig_type_t t = { 1.1, 2, d.fg };
     if (title) fig_grid_text(&g, 3, 0, 0.5, 0.5, mi_text("%s: component %d", title, (int) a), t);
-    if (has) outer_legend(&g, &l);
+    if (has) pl_outer_legend(&g, &l);
     return fig_figure(&g.d, title, panel, n * n, &g.page);
+  }
+
+  if (strcmp(type, "circos") == 0) {   // The features on a circle, those of different blocks that go together joined.
+    static const char *const SIGN[] = { "positive", "negative" }, *const SOLID[] = { "solid", "solid" };
+    const mi_node *cut = mi_node_get(args, "cutoff");
+    double         cutoff = 0.7, *comp = pl_doubles((size_t) (one ? one->n : (size_t) K));
+    int            C = 0, ok = 1, N = 0, most = 0;
+    if (!one) for (; C < K; C++) comp[C] = C + 1;
+    else {
+      ok = mi_is_numeric(one);
+      for (size_t j = 0; ok && j < one->n; j++) {
+        double v = mi_doubles(one)[j];
+        int    had = 0;
+        ok = v >= 1 && v <= K && v == floor(v);
+        for (int i = 0; i < C; i++) had |= comp[i] == v;
+        if (ok && !had) comp[C++] = v;
+      }
+      if (!ok || !C) mi_input_error("axis", NULL, "`axis` must be component numbers from 1 to %d.", K);
+    }
+    if (cut && (!mi_one_number(cut, &cutoff) || !(cutoff >= 0 && cutoff <= 1))) mi_input_error("cutoff", NULL, "`cutoff` must be a number between 0 and 1.");
+    // diablo_similarity(): the selected features' correlations with the components, multiplied.
+    pl_matrix_t *cor = (pl_matrix_t *) mi_alloc((size_t) n, sizeof(pl_matrix_t));
+    const char ***ids = (const char ***) mi_alloc((size_t) n, sizeof(char **));
+    int          *size = (int *) mi_alloc((size_t) n, sizeof(int));
+    for (int j = 0; j < n; j++) {
+      const mi_node *s = sc->v.list[use[j]], *all = pl_need(pl_attr(s, "selected"), "selected", 2);
+      int            any = 0;
+      if (!pl_matrix(pl_attr(s, "feature_cor"), &cor[j]) || !cor[j].rows || cor[j].p < K || (int) all->n < K) mi_input_error("x", NULL, "`x` has lost the features of its components: plot the result as returned.");
+      for (int h = 0; h < C; h++) any += (int) all->v.list[(int) comp[h] - 1]->n;
+      const char **names = pl_words(any);
+      any = 0;
+      for (int h = 0; h < C; h++) { const mi_node *v = all->v.list[(int) comp[h] - 1]; const char **w = mi_labels(v); for (size_t i = 0; i < v->n; i++) names[any++] = w[i]; }
+      size[j] = pl_unique(names, any, &ids[j]);
+      N += size[j];
+      if (size[j] > most) most = size[j];
+    }
+    int          *block = (int *) mi_alloc((size_t) N + 1, sizeof(int)), i = 0;
+    double       *F = pl_doubles((size_t) N * (size_t) C), *turn = pl_doubles(5 * (size_t) N), *fx = turn + N, *fy = fx + N, *deg = fy + N, *h = deg + N;
+    const char  **name = pl_words(N), **pal = user ? pl_colors(user, B) : fig_palette(G + B) + G;
+    double        gap = 0.15, step = (2 * M_PI - n * gap) / N, from = M_PI / 2;
+    fig_chart_t   c;
+    fig_chart_new(&c);
+    c.xlim[0] = c.ylim[0] = -1.3;
+    c.xlim[1] = c.ylim[1] = 1.3;
+    c.asp     = 1;
+    c.no_axes = 1;
+    c.text[FIG_MAIN] = title;
+    c.text[FIG_XLAB] = c.text[FIG_YLAB] = "";
+    for (int j = 0; j < n; j++) {   // The blocks in order, with a gap between them.
+      double x50[50], y50[50], mid = from - size[j] * step / 2;
+      for (int q = 0; q < size[j]; q++, i++) {
+        int r = pl_find(cor[j].rows, cor[j].n, ids[j][q]);
+        block[i] = j;
+        name[i]  = ids[j][q];
+        turn[i]  = from - (q + 0.5) * step;
+        fx[i]    = 1.06 * cos(turn[i]);
+        fy[i]    = 1.06 * sin(turn[i]);
+        h[i]     = cos(turn[i]) < 0;
+        deg[i]   = turn[i] * 180 / M_PI + (h[i] ? 180 : 0);
+        for (int q2 = 0; q2 < C; q2++) F[i + (size_t) q2 * N] = r < 0 ? NAN : cor[j].x[r + (size_t) (comp[q2] - 1) * cor[j].n];
+      }
+      for (int q = 0; q < 50; q++) { double t = from - size[j] * step * q / 49; x50[q] = cos(t); y50[q] = sin(t); }
+      double at[2] = { 1.22 * cos(mid), 1.22 * sin(mid) };
+      fig_add(&c, 0, "lines", "blocks", 1, "x", fig_vec(x50, 50), "y", fig_vec(y50, 50), "color", mi_string(pal[use[j]]), "width", mi_dbl(8), "cap", mi_string("butt"), NULL);
+      fig_add(&c, 0, "text", "blocks", 1, "x", mi_dbl(at[0]), "y", mi_dbl(at[1]), "label", mi_string(said[j]), "size", mi_dbl(1), "font", mi_int(2), "color", mi_string(pal[use[j]]),
+              "h", mi_dbl(0.5), "v", mi_dbl(MI_NA_REAL), "angle", mi_dbl(0), NULL);
+      from -= size[j] * step + gap;
+    }
+    if (N) fig_add(&c, 0, "text", "features", 1, "x", fig_vec(fx, N), "y", fig_vec(fy, N), "label", mi_strings(name, N), "size", mi_dbl(0.5), "font", mi_int(1), "color", mi_string(d.fg),
+                   "h", fig_dbls(h, N), "v", mi_dbl(0.5), "angle", fig_dbls(deg, N), NULL);
+    for (int b = 0; b < N; b++) for (int a2 = 0; a2 < b; a2++) if (block[a2] != block[b]) {
+      double r = 0, px[3], py[3], cx[41], cy[41];
+      for (int q = 0; q < C; q++) r += F[a2 + (size_t) q * N] * F[b + (size_t) q * N];
+      if (!(fabs(r) >= cutoff)) continue;
+      px[0] = 0.95 * cos(turn[a2]); px[1] = 0; px[2] = 0.95 * cos(turn[b]);
+      py[0] = 0.95 * sin(turn[a2]); py[1] = 0; py[2] = 0.95 * sin(turn[b]);
+      pl_curve_between(px, py, 41, cx, cy);
+      fig_line_of(&c, "links", cx, cy, 41, pl_sign_color(r), 1 + 2 * (fabs(r) - cutoff) / fmax(1 - cutoff, 1e-9), NULL);
+    }
+    const char **ink = pl_words(2);
+    ink[0] = pl_sign_color(1);
+    ink[1] = pl_sign_color(-1);
+    pl_legend(&c, side, SIGN, 2, ink, NULL);
+    c.legend.dash  = SOLID;
+    c.legend.shape = NULL;
+    c.legend.width = 1;
+    ga.col = NULL;
+    return fig_chart_figure(&c, &ga, &d);
   }
 
   if (strcmp(type, "bar") == 0) {   // The features that component `axis` selects, by their weights.
@@ -693,8 +783,7 @@ static mi_node *draw_diablo (const mi_node *x, const char *type, const mi_node *
     fig_grid_shape(n, &nr, &nc);
     fig_open(&d, 1);
     fig_grid(&g, &d, nr, nc, OMA, MAR);
-    int has = page_legend(&g, side, lev->v.s, G, pal, SQUARE, &l);
-    if (has) { if (l.right) g.omi[3] += l.w + 0.1; else g.omi[0] += l.h; }
+    int has = pl_page_legend(&g, side, lev->v.s, G, pal, SQUARE, NULL, &l);
     for (int j = 0; j < n; j++) {
       fig_t  f;
       double cell[4];
@@ -704,7 +793,7 @@ static mi_node *draw_diablo (const mi_node *x, const char *type, const mi_node *
     }
     fig_type_t t = { 1.1, 2, d.fg };
     if (title) fig_grid_text(&g, 3, 0, 0.5, 0.5, mi_text("%s: component %d", title, (int) a), t);
-    if (has) outer_legend(&g, &l);
+    if (has) pl_outer_legend(&g, &l);
     return fig_figure(&g.d, title, panel, n, &g.page);
   }
 
@@ -836,7 +925,7 @@ const pl_plot_t PLOTS_FITTED[] = {
   { "envfit",      "envfit",                   make_envfit,  NULL },
   { "ord_surface", "contour",                  make_surface, NULL },
   { "dbmem",       "map",                      NULL,         draw_map },
-  { "diablo",      "scatter diablo variables bar", NULL,         draw_diablo },
+  { "diablo",      "scatter diablo variables bar circos", NULL,         draw_diablo },
   { "frequency",   "frequency",                NULL,         draw_frequency },
   { NULL, NULL, NULL, NULL }
 };

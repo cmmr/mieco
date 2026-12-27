@@ -171,7 +171,6 @@ cn <- matrix(rep_len(c(3, 9, 1, 4, 12, 7, 2), 80), 10, 8, dimnames = list(NULL, 
 o  <- pca(cn, cpus = 1)
 expect_silent(plot_rank(o, numerator = 'F1', denominator = 'F2', legend = 'bottom'))
 expect_silent(plot_rank(o, loadings = 0))
-expect_identical(plot_ellipsize(character(0), 1), character(0))
 
 
 #--------------------------------------------------

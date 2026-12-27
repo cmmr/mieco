@@ -96,6 +96,17 @@ def others():
     yield "cladogram", clades.plot("tree")
     yield "phylogram", clades.plot("tree", layout="phylogram", labels=True, clade_labels=[1, 2])
     yield "tables", mieco.cross_assoc(X, X[:, :4] + 1).plot()
+    # Diagrams.
+    half = np.arange(N) % 2 == 0
+    nets = [mieco.assoc_network(mieco.rho_p(X[k]), threshold=0.1) for k in (half, ~half)]
+    yield "network", nets[0].plot("network", curved=True)
+    yield "networks", mieco.assoc_network_compare(*nets).plot(width=9, height=5, legend="bottom")
+    shared = mieco.shared_features(X, "site", META, prevalence=0.5)
+    yield "sets", shared.plot("venn")
+    yield "sets in proportion", shared.plot("venn", layout="proportional", weighted=True)
+    yield "intersections", shared.plot("upset", order_by="degree")
+    blocks = {"taxa": X + 1.0, "others": X[:, :5] * 2.0 + 1}
+    yield "circle", mieco.diablo(blocks, "arm", META).plot("circos", cutoff=0.1)
 
 
 FIGURES = dict(figures())
@@ -252,7 +263,5 @@ def test_arguments_that_are_wrong():
     with pytest.raises(mieco.InputError, match="`log` is not for an ordination") as e:
         ord.plot(log="x")
     assert e.value.arg == "log"
-    with pytest.raises(mieco.NotNativeError):
-        mieco.shared_features(X, "site", META).plot()  # (Only R draws this one yet.)
     with pytest.raises(mieco.InputError, match="inches"):
         ord.plot(width=0)

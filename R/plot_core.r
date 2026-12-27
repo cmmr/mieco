@@ -323,7 +323,7 @@ core_mark <- function (m, fx, fy, extras) {
         if (m$role == 'samples') extras ))
     },
 
-    lines = graphics::lines(m$x, m$y, col = none(m$color), lwd = m$width, lty = m$dash %||% 'solid', xpd = xpd),
+    lines = graphics::lines(m$x, m$y, col = none(m$color), lwd = m$width, lty = m$dash %||% 'solid', lend = m$cap %||% graphics::par('lend'), xpd = xpd),
 
     polygon = graphics::polygon(m$x, m$y, col = none(m$fill), border = none(m$color), lwd = m$width, lty = m$dash %||% 'solid', xpd = xpd),
 
@@ -360,11 +360,11 @@ core_mark <- function (m, fx, fy, extras) {
           graphics::text(graphics::grconvertX(x + dx * cos(a), 'inches', 'user'), graphics::grconvertY(y + dy * sin(a), 'inches', 'user'), m$label,
                          adj = c(m$h, m$v), srt = m$angle, cex = m$size, font = m$font, col = m$halo, xpd = xpd)
       }
-      if (length(m$angle) < 2L && length(m$h) < 2L)
+      if (length(m$angle) < 2L && length(m$h) < 2L && length(m$v) < 2L)
         graphics::text(m$x, m$y, m$label, adj = c(m$h, m$v), srt = m$angle, cex = m$size, font = m$font, col = m$color, xpd = xpd)
       else for (i in seq_along(m$label)) {   # (Each with an angle of its own: text() takes one.)
         of <- function (v) v[[(i - 1L) %% length(v) + 1L]]
-        graphics::text(of(m$x), of(m$y), m$label[[i]], adj = c(of(m$h), m$v), srt = of(m$angle), cex = of(m$size), font = of(m$font), col = of(m$color), xpd = xpd)
+        graphics::text(of(m$x), of(m$y), m$label[[i]], adj = c(of(m$h), of(m$v)), srt = of(m$angle), cex = of(m$size), font = of(m$font), col = of(m$color), xpd = xpd)
       }
     },
 

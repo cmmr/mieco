@@ -18,6 +18,8 @@
 #   * MicEco 0.10.0 ps_venn() (GPL >= 3, outputs only): regions and weights;
 #   * ampvis2 2.8.11 amp_venn() (AGPL-3, outputs only): each OTU's region.
 
+source('../figure_parts.r', local = TRUE)
+source('../sets_parts.r', local = TRUE)
 E <- readRDS(file.path('..', 'expected', 'shared_features.rds'))
 
 A   <- function (x, nm) attr(x, nm, exact = TRUE)
@@ -98,12 +100,12 @@ for (cs in names(E$cases)) {
   # UpSetPlot's orders: by cardinality, the same sizes in turn; by degree,
   # the same degrees in turn (ties are broken differently: UpSetPlot by the
   # groups, mieco by size, then the groups).
-  rows_s <- shared_upset_rows(res$n_features, res$degree, Inf, 'size')
-  rows_d <- shared_upset_rows(res$n_features, res$degree, Inf, 'degree')
-  expect_identical(res$n_features[rows_s], unname(ex[C$upsetplot_cardinality]), info = cs)
+  rows_s <- upset_bars(res, n_intersections = Inf)
+  rows_d <- upset_bars(res, n_intersections = Inf, order_by = 'degree')
+  expect_equal(rows_s$size, unname(ex[C$upsetplot_cardinality]), info = cs)
   deg <- function (p) vapply(strsplit(p, ''), function (b) sum(b == '1'), 0L)
-  expect_identical(res$degree[rows_d], deg(C$upsetplot_degree), info = cs)
-  expect_identical(rows_s, seq_len(nrow(res)), info = cs)
+  expect_identical(rows_d$degree, deg(C$upsetplot_degree), info = cs)
+  expect_equal(rows_s$size, res$n_features, info = cs)
 }
 
 
