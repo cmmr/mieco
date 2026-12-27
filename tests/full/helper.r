@@ -236,3 +236,53 @@ native_where <- function (a, b, path = 'result') {
   }
   invisible(FALSE)
 }
+
+
+#------------------------------------------------------------------------------
+# The schema. Its source (tests/full/schema/) is no part of the package, whose
+# core holds the entries made of it: use_schema_source('FN_RULES') gives a test
+# file these names of it. And the core's evaluator in parts, for conditions, specs
+# and entries that a test makes up.
+#------------------------------------------------------------------------------
+schema_source_env <- local({
+  env <- NULL
+  dir <- normalizePath(Filter(dir.exists, file.path(c('.', 'full', 'tests/full'), 'schema'))[1L])
+  function () {
+    if (is.null(env)) {
+      load <- new.env()
+      sys.source(file.path(dir, 'load.r'), load)
+      env <<- load$schema_source(dir)
+    }
+    env
+  }
+})
+use_schema_source <- function (..., into = parent.frame()) {
+  list2env(mget(c(...), envir = schema_source_env(), inherits = FALSE), envir = into)
+  invisible()
+}
+
+# Whether a condition holds for `values`, a list by argument, and what it is in words:
+# list(holds, text, must, must_not, fact).
+core_condition <- function (cond, values = list(), data = NULL, labels = NULL)
+  schema_call('.condition', condition = cond, values = values, data = schema_frame(data), labels = labels)
+
+# Whether it holds, where `value(nm)` is an argument's value.
+core_holds <- function (cond, value) {
+  of <- function (x) if (is.null(x$any)) c(x$param, x$above, x$constant_within, if (is.character(x$levels_below_samples)) x$levels_below_samples) else unlist(lapply(x$any, of))
+  core_condition(cond, sapply(unique(of(cond)), value, simplify = FALSE))$holds
+}
+
+# A value against a spec, as mieco_check() has it: the value that the function would read,
+# or the error.
+core_value <- function (spec, value, data = NULL, labels = NULL, arg = 'a') {
+  res <- schema_call('.check_value', arg = arg, spec = spec, value = value, data = schema_frame(data), labels = labels)
+  if (length(res$problems)) stop_problems(res$problems)
+  if (res$.same) value else res$value
+}
+
+# mieco_resolve() of an entry made up: `params`, a list of specs by name, and `rules`.
+core_entry <- function (params, rules = NULL, args = list(), data = NULL, supplies = NULL, ...) {
+  for (nm in names(params)) params[[nm]] <- c(list(name = nm), params[[nm]], if (is.null(params[[nm]]$type)) list(type = 'object'))
+  entry <- c(list(fn = 'made_up', returns = list(), params = unname(params)), if (!is.null(rules)) list(rules = rules), list(...))
+  schema_call('.resolve', fn = 'made_up', entry = entry, args = args, data = schema_frame(data), supplies = supplies)
+}

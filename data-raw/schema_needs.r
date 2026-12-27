@@ -1,5 +1,5 @@
 # What the functions need of the data (FN_NEEDS and DATA_RULES in
-# R/schema_specs.r, and the registries' `input`, `tree` and `phylo`),
+# tests/full/schema/specs.r, and the registries' `input`, `tree` and `phylo`),
 # against what they do: each method of each wrapper, and each function
 # atima's pages call, on datasets that each fail one need (see
 # tests/full/schema_needs.r). Prints the runs where mieco_resolve() and

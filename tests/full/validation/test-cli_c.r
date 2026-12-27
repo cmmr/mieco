@@ -34,7 +34,7 @@ for (round in 1:3) {
     specs <- names(cli_specs(fn))
     more  <- switch(fn, alpha_div = c('--metric', 'shan'), beta_div = c('--metric', 'Bray'))
     tree  <- if ('tree' %in% specs) c('--tree', 't.nwk')
-    dist  <- schema_entry(fn)$returns$kind[[1L]] == 'dist'
+    dist  <- mieco_schema(fn)$returns$kind[[1L]] == 'dist'
     for (f in c('whole.tsv', 'parts.tsv')) {
       words <- c(fn, '--counts', f, if (f == 'parts.tsv') c('--samples', 'rows'), tree, more)
       expect_both(dir, c(words, '--out', 'new.tsv', '--result', 'new.moxi', '--call', 'newc.json', if (dist) c('--part', 'matrix', 'newm.tsv')))

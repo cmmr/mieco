@@ -110,7 +110,7 @@ cli_help_function <- function (fn, flags) {
   form  <- vapply(names(specs), function (nm) cli_file_form(c(specs[[nm]], list(name = nm))), '')
   sided <- vapply(specs, cli_sided, NA)
   specs <- specs[order(!form %in% c('path', 'tables'))]
-  entry <- schema_entry(fn)
+  entry <- mieco_schema(fn)
 
   one <- function (nm) {
     s    <- specs[[nm]]

@@ -134,6 +134,7 @@ mieco_cli <- function (args = commandArgs(trailingOnly = TRUE)) {
   CLI$json   <- cli_wants_json(args)
   CLI$names  <- character(0)
   CLI$prefix <- ''
+  CLI$labels <- NULL
 
   fail <- function (status) function (e) { cli_say('error', e); status }
   status <- tryCatch(
@@ -150,9 +151,13 @@ mieco_cli <- function (args = commandArgs(trailingOnly = TRUE)) {
 
 
 # The state of the command now running: `json`, whether messages are JSON,
-# `names`, the arguments that messages name as flags, and `prefix`, what is
-# before them ("plot." for the arguments of --plot's figure).
+# `names`, the arguments that messages name as flags, `prefix`, what is
+# before them ("plot." for the arguments of --plot's figure), and `labels`, their
+# flags by name while a job's inputs are read.
 CLI <- new.env(parent = emptyenv())
+
+# An argument in a message about its file: its flag, "--counts", or its name.
+msg_arg <- function (nm) CLI$labels[[nm]] %||% paste0('`', nm, '`')
 
 
 # Whether `--messages json` is among the words, before they are parsed: an
@@ -169,13 +174,19 @@ cli_say <- function (level, cond) {
   text <- trimws(conditionMessage(cond))
   for (nm in CLI$names) text <- gsub(paste0('`', nm, '`'), paste0('--', CLI$prefix, nm), text, fixed = TRUE)
   if (CLI$json) {
-    more <- lapply(unclass(cond)[c('arg', 'samples', 'columns')], function (v) if (length(v)) as.character(v))
-    out  <- list(level = level, class = I(class(cond)), message = text, arg = more$arg,
-                 samples = if (length(more$samples)) I(more$samples), columns = if (length(more$columns)) I(more$columns))
+    out  <- c(list(level = level, class = I(class(cond)), message = text), cli_fields(unclass(cond)))
     text <- json_text(out[!vapply(out, is.null, NA)])
   }
   else text <- paste0('mieco: ', level, ': ', gsub('\n', '\n  ', text, fixed = TRUE))
   writeLines(enc2utf8(text), stderr(), useBytes = TRUE)
+}
+
+# The fields of a message, or of a problem that `mieco check` finds, beside its text: those that
+# it has, `samples` and the like always as arrays.
+cli_fields <- function (x) {
+  x <- lapply(x[intersect(c('arg', 'code', 'samples', 'columns', 'levels', 'features'), names(x))], function (v) if (length(v)) as.character(v))
+  for (nm in setdiff(names(x), c('arg', 'code'))) if (length(x[[nm]])) x[[nm]] <- I(x[[nm]])
+  x[!vapply(x, is.null, NA)]
 }
 
 cli_print <- function (...) cli_write('-', function (add) add(paste0(paste0(..., collapse = '\n'), '\n')))
@@ -388,7 +399,7 @@ cli_job <- function (fn, flags, record = NULL) {
     args          = if (length(record$args))   put(record$args)   else stats::setNames(list(), character(0)) )
 
   # The files to write.
-  returns <- schema_entry(fn)$returns
+  returns <- cli_returns(fn)
   parts   <- lapply(flags[names_of == 'part'], `[[`, 'values')
   have    <- c(returns$parts, if ('dist' %in% returns$kind) 'matrix')
   for (p in parts) if (!p[[1L]] %in% have)
@@ -456,38 +467,8 @@ cli_logical <- function (x) {
 # names; for a figure, those of the kinds of result it draws, or of `kinds`
 # alone.
 cli_specs <- function (fn, chosen = NULL, kinds = NULL) {
-
-  entry <- schema_entry(fn)
-  named <- function (p) stats::setNames(p, vapply(p, `[[`, '', 'name'))
-  specs <- named(entry$params)
-  dots  <- specs[['...']]
-  add   <- function (more) for (nm in setdiff(names(more), names(specs))) specs[[nm]] <<- more[[nm]]
-
-  if (!is.null(dots$via)) {
-    via <- named(schema_entry(dots$via)$params)
-    add(via[seq_along(via) > match(via[['...']]$to, names(via))])
-  }
-  sel <- cli_selector(fn)
-  if (!is.null(sel)) {
-    from <- specs[[sel]]$from
-    id   <- tryCatch(SCHEMA_MATCHERS[[from]](chosen[[1L]] %||% specs[[sel]]$default), error = function (e) NULL)
-    meth <- if (length(id) == 1L) registry_fn(from, id)
-    if (!is.null(meth) && !is.na(meth)) {
-      wfn  <- dots$via %||% fn
-      more <- named(schema_entry(meth)$params)
-      more <- more[setdiff(names(more), c(wrapper_own(wfn, meth), names(wrapper_names(wfn, id))))]
-      if (isTRUE(dots$vary)) more <- lapply(more, function (s) {
-        s['max_n'] <- list(NULL)
-        s$forms    <- union(c(s$type, s$forms), 'logical')
-        s
-      })
-      add(more)
-    }
-  }
-  for (k in intersect(names(entry$kinds), kinds %||% names(entry$kinds)))
-    add(named(c(entry$kinds[[k]]$args, entry$kinds[[k]]$split$args)))
-  if (length(entry$split$args)) add(named(entry$split$args))
-  if (cli_draws(fn)) add(CLI_GRAPHICS)
+  specs <- if (fn == 'convert') cli_convert_specs() else schema_call('.schema_takes', fn = fn, chosen = chosen[[1L]], kinds = kinds)
+  if (cli_draws(fn)) for (nm in setdiff(names(CLI_GRAPHICS), names(specs))) specs[[nm]] <- CLI_GRAPHICS[[nm]]
   # (--samples says it, and every table is handed over with samples in rows.)
   specs[c('...', 'margin')] <- NULL
   # A table of counts that its type doesn't tell.
@@ -497,11 +478,14 @@ cli_specs <- function (fn, chosen = NULL, kinds = NULL) {
 
 # Whether a function draws a figure. (The schema's `figure` is for those named
 # plot_*(); coda_dendrogram() draws one too, and returns its table.)
-cli_draws <- function (fn) isTRUE(schema_entry(fn)$returns$figure) || fn == 'coda_dendrogram'
+cli_draws <- function (fn) isTRUE(cli_returns(fn)$figure) || fn == 'coda_dendrogram'
+
+# What a command's function returns. (`mieco convert` is none.)
+cli_returns <- function (fn) if (fn != 'convert') mieco_schema(fn)$returns
 
 # The argument that chooses a wrapper's method, or NULL.
 cli_selector <- function (fn) {
-  for (p in schema_entry(fn)$params)
+  if (fn != 'convert') for (p in mieco_schema(fn)$params)
     if (p$name == '...' && !is.null(p$to) && p$to != 'x' && p$to != 'tree') return (p$to)
   NULL
 }

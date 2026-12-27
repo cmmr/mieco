@@ -9,6 +9,9 @@
   # kind of result, the arguments of that kind's drawing function,
   # plot_mieco_<kind>(); they are checked the same way.
 
+  use_schema_source(
+    'DATA_RULES', 'FN_COUNT_VALUES', 'FN_NEEDS', 'FN_PARAMS', 'FN_RULES', 'PARAM_SPECS', 'SCHEMA_REGISTRIES', 'kind_plots', 'method_values', 'plot_kinds',
+    'plot_kinds_of', 'plot_page', 'registry_choices', 'registry_rows', 'schema_counts_arg', 'schema_spec' )
   ns      <- asNamespace('mieco')
   schema  <- mieco_schema()
   fns     <- names(schema)
@@ -359,7 +362,7 @@
   for (from in names(SCHEMA_REGISTRIES)) {
     ids <- vapply(registry_choices(from), `[[`, '', 'id')
     expect_identical(ids, registry_rows(from)$id, info = from)
-    for (id in ids) expect_identical(SCHEMA_MATCHERS[[from]](id), id, info = paste(from, id))
+    for (id in ids) expect_identical(schema_call('.schema_match', from = from, x = id), id, info = paste(from, id))
   }
 
 

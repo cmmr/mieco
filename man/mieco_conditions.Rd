@@ -44,6 +44,9 @@ samples at fault.
 \item \code{columns} : The columns of \code{data} at fault.
 }
 
+Those of \code{\link[=mieco_check]{mieco_check()}} have \code{code}, \code{levels}, \code{features} and \code{problems} too,
+for a program that calls it.
+
 Messages name the argument in backticks, say what is wrong, and, where
 it isn't plain, what to do. \code{arg} is set wherever one argument is at
 fault; it is \code{NULL} for errors about the data as a whole (too few

@@ -501,7 +501,7 @@ bad(formula = '~ sex + age', term = 'sex', msg = 'must be a factor')
 expect_identical(mieco_data(data = d)$columns$sex$factor, FALSE)
 expect_identical(mieco_data(data = d)$columns$dose$factor, TRUE)
 expect_error(mieco_check('alpha_clme', list(groups = 'a'), data = list(columns = list(a = list(class = 'categorical', factor = 'x')))), '`data$columns$a$factor` must be TRUE or FALSE', fixed = TRUE)
-expect_true(grepl('is a factor (its levels in order) or numeric', rule_text(when_ordered('groups')), fixed = TRUE))
+expect_true(grepl('is a factor (its levels in order) or numeric', core_condition(list(param = 'groups', ordered = TRUE))$text, fixed = TRUE))
 bad(term = 'dose', msg = 'at least one of')
 bad(formula = '~ dose + (age | subj)', term = 'dose', msg = 'a random intercept only')
 

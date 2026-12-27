@@ -66,9 +66,9 @@ void cli_draw (cli_job_t *job, const mi_node *x, const mi_node *data) {
   fig.record = mi_json_new(MI_J_OBJECT);
   mi_json_set(fig.record, "inputs", inputs);
   mi_json_set(fig.record, "args",   args);
-  cli_problems_t problems = { NULL, 0, 0 };
+  mi_findings_t  problems = { NULL, 0, 0 };
   const mi_node *all      = cli_prepare(&fig, &problems, given);
-  if (problems.n) mi_input_error(problems.all[0].arg, NULL, "%s", problems.all[0].message);
+  if (problems.n) cli_refuse(&problems);
 
   // Laid out, and written.
   mi_node *own = mi_node_new(NULL, MI_T_LIST, all->n), *device = mi_node_new(NULL, MI_T_LIST, 2);

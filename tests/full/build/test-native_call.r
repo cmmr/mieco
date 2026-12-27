@@ -32,6 +32,7 @@ expect_error(native_call('.args', name = '.echo'), 'no arguments of a function "
 
 # ... the arguments' limits, ...
 own <- native_call('.limits')
+use_schema_source('PARAM_SPECS')
 for (k in seq_along(own$name)) {
   lo <- PARAM_SPECS[[own$name[[k]]]][['min']]
   hi <- PARAM_SPECS[[own$name[[k]]]][['max']]

@@ -1,0 +1,169 @@
+version 1
+argument.auto: string
+argument.choices: any value, object, or with `from`:
+argument.choices_attr: string
+argument.choices_in: number, string
+argument.choices_not: strings
+argument.choices_part: string
+argument.class: string
+argument.default: any value
+argument.default_columns: object
+argument.default_expr: string
+argument.default_note: string
+argument.desc: string
+argument.exclusive_max: logical
+argument.exclusive_min: logical
+argument.forms: string, strings
+argument.forms has any of: choice, columns, counts, dist, features, formula, function, integer, levels, list, logical, matrix, number, object, ordination, result, string, table, tree, values
+argument.from: string
+argument.made_by: string
+argument.max: number
+argument.max_n: number
+argument.methods: string, strings
+argument.min: number
+argument.min_n: number
+argument.model: object
+argument.name: string
+argument.note: string
+argument.null: string
+argument.of: string
+argument.r_only: logical
+argument.required: logical
+argument.to: string
+argument.type: string
+argument.type is one of: alpha, choice, column_sets, columns, counts, dist, dots, features, integer, levels, list, logical, metadata, model, number, object, ordination, rank, result, samples, string, table, tree
+argument.vary: logical
+argument.via: string
+argument.when: object
+choice.added: string
+choice.aliases: string, strings
+choice.base: missing, string
+choice.blocked: logical
+choice.citation: string
+choice.colors: strings
+choice.continuous: logical
+choice.cost: missing, string
+choice.covariates: logical
+choice.cpus: logical
+choice.default_settings: string, strings
+choice.dense: logical
+choice.design: logical, string
+choice.div: string
+choice.draws: logical
+choice.effect: missing, string
+choice.fisher_z: logical
+choice.fn: missing, string
+choice.groups: string
+choice.id: string
+choice.input: missing, string
+choice.int_only: logical
+choice.kind: string
+choice.lister: string
+choice.lower: number
+choice.matcher: string
+choice.means: string
+choice.name: string
+choice.needs: object
+choice.negative: logical
+choice.phylo: logical
+choice.pseudocount: logical
+choice.random: string
+choice.result: string
+choice.seed: logical
+choice.selector: string
+choice.setting_values: missing, string
+choice.settings: string, strings
+choice.signed: logical
+choice.sparse: logical
+choice.strict: logical
+choice.tier: missing, string
+choice.tree: logical
+choice.true_metric: logical, missing
+choice.upper: number
+choice.use_when: missing, string
+choice.values: string
+choice.weighted: logical
+choice.wrapper: string
+choice.zero_free_ok: logical
+condition: or an argument's name
+condition.above: string
+condition.any: object
+condition.class: string
+condition.complete: logical
+condition.constant_within: string
+condition.exclusive_min: logical
+condition.is: any value
+condition.is_null: logical
+condition.levels_below_samples: any value
+condition.max: number
+condition.max_levels: number
+condition.min: number
+condition.min_levels: number
+condition.min_per_level: number
+condition.n_levels: number
+condition.none: any value
+condition.not: any value
+condition.not_null: logical
+condition.ordered: logical
+condition.param: string
+condition.some: any value
+default_columns.class: string
+default_columns.except: string
+default_columns.min_mean_per_level: number
+default_columns.min_values: number
+entry.count_values: string
+entry.count_values_by: string
+entry.fn: string
+entry.input: string
+entry.kinds: object
+entry.needs: object
+entry.params: object
+entry.plot: string
+entry.returns: object
+entry.rules: object
+entry.schema_version: number
+entry.split: object
+entry.takes_split: string
+entry.wrapper: object
+kind.args: object
+kind.default: logical
+kind.page: string
+kind.plots: string, strings
+kind.rules: object
+kind.split: object
+kind.split.args: object
+kind.split.one_figure: object
+kind.split.shared_axes: string
+kind.split.shows: string
+kind.split_only: logical
+model.columns: logical
+model.condition: logical
+model.random: string
+model.smooths: logical
+model.splines: logical
+needs.min_samples: number
+needs.more_samples_than_features: logical
+needs.tree: logical
+needs.values: string, strings
+returns.as_data_frame: logical
+returns.class: string, strings
+returns.figure: logical
+returns.kind: string, strings
+returns.parts: string, strings
+returns.plots: string, strings
+returns.plots_depend: logical
+returns.predict: logical
+rule.any_of: object
+rule.forbids: object
+rule.one_of: object
+rule.requires: object
+rule.when: object
+rule.why: string
+split.adjust: logical
+split.args: object
+split.follows: string
+split.max_columns: number
+split.plots: object, strings by name
+split.shared_axes: string
+wrapper.id: string
+wrapper.wrapper: string

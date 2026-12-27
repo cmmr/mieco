@@ -324,6 +324,7 @@ local({
 
   # No argument has the name of one of the program's own flags, or one that
   # starts as they do. No type of argument is without its place in the help.
+  use_schema_source('PARAM_SPECS', 'FN_PARAMS', 'plot_kinds')
   args <- unique(unlist(lapply(c(fns, paste0('plot_mieco_', plot_kinds()), 'plot_split'), function (f) names(formals(get(f, ns))))))
   # (`samples` is plot_curve()'s too, which takes no table of counts.)
   expect_identical(sort(intersect(args, names(CLI_FLAGS))), c('cpus', 'samples'))

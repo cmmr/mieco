@@ -17,6 +17,7 @@
   source('../schema_probes.r', local = TRUE)
   fx <- schema_fixtures()
   ns <- asNamespace('mieco')
+  use_schema_source('FN_NORMS', 'FN_RULES', 'registry_rows')
 
   run <- function (cl) tryCatch({ suppressWarnings(suppressMessages(eval(cl, fx))); NULL },
                                 error = function (e) conditionMessage(e))

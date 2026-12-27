@@ -1,14 +1,12 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 
-# inst/schema/schema.json: mieco_schema() as a file, for programs with no R.
-# Shared by data-raw/schema_json.r, which writes it, and
+# inst/schema/schema.json: mieco_schema() as a file, for programs with neither R
+# nor the core. Shared by data-raw/schema_json.r, which writes it, and
 # tests/full/build/test-schema_json.r, which fails when it is stale. It is
 # written here in base R rather than with jsonlite, so that the test can make
 # the text again wherever it runs, and so that the text depends on nothing but
 # mieco (plans/fn_schema.md, "schema.json (2026-12-24)").
-#
-# Both callers attach mieco's namespace first (see tests/tinytest.r).
 
 
 # What the file says of itself. Its layout is described in full in
@@ -28,7 +26,7 @@ SCHEMA_JSON_ABOUT <- paste(
   'With `default_expr`, R code, the default is worked out by the function: do not give the argument.',
   'Elsewhere null is a missing value. "Inf" is infinity.',
   'Arguments with `r_only` take an R object or a setting of the R session.',
-  '`mieco` is the version described; `format` changes when this layout does.',
+  '`mieco` is the version described; `schema_version` changes when a field of an entry does (?mieco_schema, "Version"), and `format` when this layout does.',
   'Made by data-raw/schema_json.r.' )
 
 
@@ -59,9 +57,8 @@ schema_json_rule <- function (x) {
 #------------------------------------------------------------------------------
 schema_json_data <- function () {
 
-  # Sorted the same way in every locale.
-  schema <- mieco_schema()
-  schema <- schema[sort(names(schema), method = 'radix')]
+  # (The version is the file's, once.)
+  schema <- lapply(stats::setNames(nm = schema_functions()), function (fn) { e <- schema_entry(fn); e$schema_version <- NULL; e })
 
   by_id <- function (rows) stats::setNames(rows, vapply(rows, `[[`, '', 'id'))
   needs <- function (x) {
@@ -134,6 +131,7 @@ schema_json_data <- function () {
     format     = 1L,
     about      = SCHEMA_JSON_ABOUT,
     mieco      = as.character(utils::packageVersion('mieco')),
+    schema_version = SCHEMA_VERSION,
     functions  = functions,
     arguments  = pool[sort(names(pool), method = 'radix')],
     registries = registries,
@@ -204,6 +202,7 @@ schema_json_lines <- function (data = schema_json_data()) {
     paste0('  "format": ', schema_json_value(data$format), ','),
     paste0('  "about": ',  schema_json_value(data$about), ','),
     paste0('  "mieco": ',  schema_json_value(data$mieco), ','),
+    paste0('  "schema_version": ', schema_json_value(data$schema_version), ','),
     named('  "functions": ', block(data$functions, '  ', ',')),
     named('  "arguments": ', block(data$arguments, '  ', ',')),
     '  "registries": {',

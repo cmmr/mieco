@@ -315,7 +315,7 @@ cli_cases <- function () {
   # Every function: its table, its result file and its record.
   each <- lapply(c_fns, function (fn) c(
     fn, b, if (fn %in% tree_fns) t, switch(fn, alpha_div = c('--metric', 'shan'), beta_div = c('--metric', 'Bray Curtis')), all,
-    if (schema_entry(fn)$returns$kind[[1L]] == 'dist') c('--part', 'matrix', 'newm.tsv') ))
+    if (mieco_schema(fn)$returns$kind[[1L]] == 'dist') c('--part', 'matrix', 'newm.tsv') ))
 
   # The tests of alpha diversity, whose metadata has its types from the flags.
   w     <- function (fn, ...) c(fn, x, m, ...)
@@ -588,7 +588,7 @@ cli_probe_cases <- function (fx = cli_fixtures()) {
   cases <- unlist(lapply(list(first, SPLIT_PROBES), function (probes) lapply(intersect(fns, names(probes)), function (fn) {
     # (A gzipped or a second name isn't needed: `fn-arg.tsv`.)
     words <- sub(paste0(dir, '/'), '', cli_command(fn, probes[[fn]], fx, dir), fixed = TRUE)
-    kind  <- schema_entry(fn)$returns
+    kind  <- mieco_schema(fn)$returns
     x     <- suppressWarnings(suppressMessages(eval(probes[[fn]], fx)))
     parts <- c(if (is_mieco(x)) intersect(result_parts(x), kind$parts), if (inherits(x, 'dist')) 'matrix')
     c(words, '--out', 'new.tsv', '--result', 'new.moxi', unlist(lapply(parts, function (p) c('--part', p, paste0('new-', p, '.tsv')))))

@@ -282,7 +282,7 @@ local({
   expect_silent(mieco_check('da_ttest', list(groups = 'sex', zeros = 'mult'), data = rc_meta))
   f  <- list_da_tests('func')
   both <- names(f)[vapply(f, function (x) all(c('pseudocount', 'zeros') %in% names(formals(x))), logical(1))]
-  expect_identical(sort(DA_PSEUDOCOUNT_ZEROS), sort(both))
+  expect_identical(sort(schema_source_env()$DA_PSEUDOCOUNT_ZEROS), sort(both))
 })
 
 
@@ -352,7 +352,6 @@ local({
 # mantel_regression with no formula.
 #------------------------------------------------------------------------------
 local({
-  d <- schema_data(rc_meta)
   expect_error(mieco_check('mirkat', list(groups = 'site'), rc_meta), 'at most 2')
   expect_silent(mieco_check('mirkat', list(groups = 'sex'), rc_meta))
   expect_error(mieco_check('dist_test', list(test = 'mirkat', groups = 'site'), rc_meta), 'at most 2')
@@ -636,10 +635,17 @@ local({
   md <- data.frame(row.names = rownames(cn), site = rep(c('gut', 'skin'), each = 10), who = rep(letters[1:5], 4), day = rep(1:4, each = 5),
                    ph = stats::rnorm(20), age = stats::rnorm(20), split = rep(c('u', 'v'), 10), stringsAsFactors = FALSE)
   quiet  <- function (expr) suppressWarnings(suppressMessages(expr))
+  # (As ?mieco_schema says of these fields.)
   picks  <- function (fn, x, nm) {
     k <- intersect(mieco_kind(x), names(mieco_schema(fn)$kinds))[[1L]]
     e <- mieco_schema(fn)$kinds[[k]]
-    spec_choices(Filter(function (p) p$name == nm, c(e$args, e$split$args))[[1L]], x)
+    p <- Filter(function (p) p$name == nm, c(e$args, e$split$args))[[1L]]
+    if (!is.null(p$choices_attr)) return (names(attr(x, p$choices_attr)))
+    tab <- if (is.null(p$choices_part)) as.data.frame(x) else as.data.frame(x, part = p$choices_part)
+    if (!is.null(p$choices_not)) return (setdiff(names(tab), p$choices_not))
+    out <- unique(tab[[p$choices_in]])
+    if (is.factor(out)) out <- as.character(out)
+    out[!is.na(out)]
   }
   check <- function (fn, x, nm, want, ...) {
     got <- picks(fn, x, nm)

@@ -541,7 +541,7 @@ da_input <- function (env) {
     env$counts <- counts
   }
 
-  # Every normalization but 'chisq' (see FN_NORMS in schema_specs.r).
+  # Every normalization but 'chisq' (the schema's `norm`).
   norm  <- env$norm
   norms <- c('none', 'percent', 'chord', 'hellinger', 'binary', 'clr', 'rclr', 'log',
              'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr')

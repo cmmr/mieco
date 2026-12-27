@@ -1,7 +1,8 @@
-# The parts of mieco_resolve() (R/mieco_resolve.r), called directly: what is
-# known of a value, whether a condition holds, a rule in words, what the
-# data hold instead, needs, negated conditions, and rules as problems.
+# The parts of mieco_resolve() (src/core/schema_*.c), by conditions, specs and entries
+# that are made up: what is known of a value, whether a condition holds, a rule in
+# words, what the data hold instead, needs, negated conditions, and rules as problems.
 
+use_schema_source('cond_negate', 'rules_as_when')
 bad   <- function (expr, msg) expect_error(expr, msg, fixed = TRUE, class = 'mieco_input_error')
 info  <- list(
   n_samples = 10,
@@ -10,39 +11,45 @@ info  <- list(
     h = list(class = 'categorical', levels = 'one'),
     x = list(class = 'numeric', n_distinct = 1, n_missing = 2),
     y = list(class = 'numeric') ))
+# A condition on `g`, for its value `v` and those of others in `...`.
+on    <- function (c, v = NULL, data = info, ...) core_condition(c(list(param = 'g'), c), c(if (!is.null(v)) list(g = v), list(...)), data)
 
 
 # The data's summary: ranks as JSON gives them, and an object's own.
-expect_identical(schema_data(list(ranks = list('Phylum', 'Genus')))$ranks, c('Phylum', 'Genus'))
+rank <- function (data) core_value(list(type = 'rank'), 'genus', data)
+expect_identical(rank(list(ranks = list('Phylum', 'Genus'))), 'genus')
+bad(rank(list(ranks = list('Phylum', 'Class'))), 'must be one of the ranks: Phylum, Class.')
 rb <- structure(list(counts = t(mieco::ex_counts), taxonomy = matrix('p', 6, 1, dimnames = list(colnames(mieco::ex_counts), 'Phylum'))), class = 'rbiom')
 expect_identical(mieco_data(rb)$ranks, 'Phylum')
 
 
 # What is known of a value: a column, values (as JSON gives them), or an
 # object.
-expect_identical(samples_facts(list('a', 'b'), info)$levels, c('a', 'b'))
-expect_identical(samples_facts('nope', info), list(name = 'nope'))
-expect_identical(samples_facts(mean, info), list())
-expect_null(samples_facts(NULL, info))
-expect_true(rule_holds(list(param = 'groups', n_levels = 2), 7, info))
+expect_identical(on(list(n_levels = 3), list('a', 'b'))$fact, 'it has 2 levels')
+expect_identical(on(list(class = 'numeric'), 'nope')[c('holds', 'fact')], list(holds = TRUE, fact = NULL))
+expect_identical(on(list(class = 'numeric'), mean)[c('holds', 'fact')], list(holds = TRUE, fact = NULL))
+expect_null(on(list(class = 'numeric'))$fact)
+expect_true(on(list(n_levels = 2), 7)$holds)
 
 
 # The room for levels below a share of the samples.
-room <- function (v, share = 0.5, i = info, value = NULL) levels_room(list(levels_below_samples = share), v, i, value)[c('levels', 'room')]
-expect_identical(room('g'), list(levels = 3L, room = 5))
-expect_identical(room('h'), list(levels = 1, room = 5))
-expect_identical(room('x'), list(levels = 1, room = 5))
-expect_null(levels_room(list(levels_below_samples = 'boot'), 'g', info))
-expect_null(levels_room(list(levels_below_samples = 0.5), 'y', info))
-expect_identical(room('g', i = info['columns'])$room, 5)       # 9 with a value, 1 without
-expect_null(levels_room(list(levels_below_samples = 0.5), 'h', info['columns']))
+room <- function (v, share = 0.5, i = info, ...) on(list(levels_below_samples = share), v, i, ...)$fact
+expect_identical(room('g'), '"g" has 3 levels, and 10 samples is 5')
+expect_identical(room('h'), '"h" has 1 levels, and 10 samples is 5')
+expect_identical(room('x'), '"x" has 1 levels, and 10 samples is 5')
+expect_null(room('g', 'boot'))
+expect_null(room('y'))
+expect_identical(room('g', i = info['columns']), '"g" has 3 levels, and 10 samples is 5')       # 9 with a value, 1 without
+expect_null(room('h', i = info['columns']))
 
 
 # Labels.
-expect_identical(msg_labels(list(a = 'A', b = list(label = 'B', choices = list(u = 'U'))))$b, list(label = 'B', choices = c(u = 'U')))
-bad(msg_labels(list(a = list(label = 1))), '`labels` must be NULL or a list named by argument')
-bad(msg_labels(list(a = list(choices = list('U')))), '`labels` must be NULL or a list named by argument')
-bad(msg_labels(list(a = NA)), '`labels` must be NULL or a list named by argument')
+lab <- list(g = 'Grouping', b = list(label = 'B', choices = list(u = 'U')))
+expect_identical(core_condition(list(param = 'b', is = c('u', 'v')), labels = lab)$text, 'B is U or "v"')
+expect_identical(core_condition(list(param = 'g', is = 'u'), labels = lab)$text, 'Grouping is "u"')
+labels <- function (x) core_condition(list(param = 'a', is = 1), labels = x)
+for (x in list(list(a = list(label = 1)), list(a = list(choices = list('U'))), list(a = NA), list('A'), 5, list(a = list(name = 'A'))))
+  bad(labels(x), '`labels` must be NULL or a list named by argument')
 
 
 # Conditions in words: after "when", as what is asked, and as what the
@@ -57,38 +64,37 @@ cond <- list(
   list(list(complete = TRUE),    '`g` has no missing values',             '`g` must have no missing values',           '"g" has 1 missing value'),
   list(list(levels_below_samples = 0.3), '`g` has fewer levels than 0.3 of the samples', '`g` must have fewer levels than 0.3 of the samples', '"g" has 3 levels, and 10 samples is 3') )
 for (z in cond) {
-  c1 <- c(list(param = 'g'), z[[1]])
-  expect_identical(rule_text(c1), z[[2]], info = z[[2]])
-  expect_identical(rule_must(c1), z[[3]], info = z[[2]])
-  expect_identical(cond_fact(c1, 'g', info), z[[4]], info = z[[2]])
+  expect_identical(on(z[[1]], 'g')[c('text', 'must', 'fact')], list(text = z[[2]], must = z[[3]], fact = z[[4]]), info = z[[2]])
 }
-fact <- function (c, v, ...) cond_fact(c(list(param = 'g'), c), v, info, ...)
-expect_identical(rule_must(list(param = 'g', n_levels = 2), negate = TRUE), '`g` can\'t have exactly 2 levels')
-expect_identical(rule_must(list(any = list(list(param = 'a', is = 1), list(param = 'b', not_null = TRUE)))), '`a` is 1 or `b` is given')
-expect_identical(rule_must(list(any = list(list(param = 'a', is = 1))), negate = TRUE), 'Not `a` is 1')
-expect_identical(share_text(1), 'the samples')
+fact <- function (c, v, ...) on(c, v, ...)$fact
+says <- function (cond) core_condition(cond)[c('text', 'must', 'must_not')]
+expect_identical(on(list(n_levels = 2))$must_not, "`g` can't have exactly 2 levels")
+expect_identical(says(list(any = list(list(param = 'a', is = 1), list(param = 'b', not_null = TRUE))))$must, '`a` is 1 or `b` is given')
+expect_identical(says(list(any = list(list(param = 'a', is = 1))))$must_not, 'Not `a` is 1')
+expect_identical(on(list(levels_below_samples = 1))$text, '`g` has fewer levels than the samples')
 expect_null(fact(list(n_levels = 2), NULL))
 expect_identical(fact(list(n_levels = 2), 'x'), '"x" has 1 distinct value')
-expect_identical(cond_fact(list(n_levels = 2), 'x', list(columns = list(x = list(class = 'numeric', n_distinct = 4)))), '"x" has 4 distinct values')
+expect_identical(fact(list(n_levels = 2), 'x', list(columns = list(x = list(class = 'numeric', n_distinct = 4)))), '"x" has 4 distinct values')
 expect_identical(fact(list(n_levels = 2), 'h'), '"h" has 1 level')
 expect_null(fact(list(n_levels = 2), 'y'))
 expect_identical(fact(list(n_levels = 2), c('a', 'b', 'c')), 'it has 3 levels')
 expect_null(fact(list(class = 'numeric'), 'nope'))
 expect_null(fact(list(min_per_level = 1), 'g'))
-expect_identical(cond_fact(list(min_per_level = 4), 'g', list(columns = list(g = list(class = 'categorical', levels = c('a', 'b'), n = c(9, 3))))),
+expect_identical(fact(list(min_per_level = 4), 'g', list(columns = list(g = list(class = 'categorical', levels = c('a', 'b'), n = c(9, 3))))),
                  'level "b" of "g" has 3 samples')
 expect_identical(fact(list(min_per_level = 2), c('a', 'a', 'b')), 'level "b" has 1 sample')
 expect_identical(fact(list(complete = TRUE), 'x'), '"x" has 2 missing values')
 expect_null(fact(list(levels_below_samples = 0.5), 'y'))
-expect_identical(fact(list(levels_below_samples = 'boot'), 'g', value = function (nm) 0.5), '"g" has 3 levels, and `boot` (0.5) of 10 samples is 5')
+expect_identical(fact(list(levels_below_samples = 'boot'), 'g', boot = 0.5), '"g" has 3 levels, and `boot` (0.5) of 10 samples is 5')
 expect_null(fact(list(is = 1), 'g'))
 # A number's range, open or closed.
-expect_identical(cond_pred(list(param = 'a', min = 0, exclusive_min = TRUE, max = 1, exclusive_max = TRUE)), 'greater than 0 and less than 1')
-expect_identical(cond_pred(list(param = 'a', min = 0, max = 1)), 'at least 0 and at most 1')
+expect_identical(says(list(param = 'a', min = 0, exclusive_min = TRUE, max = 1, exclusive_max = TRUE))$text, '`a` is greater than 0 and less than 1')
+expect_identical(says(list(param = 'a', min = 0, max = 1))$text, '`a` is at least 0 and at most 1')
 
 
 # Needs of the table.
-expect_identical(needs_unmet(list(min_samples = 5, min_features = 9), list(n_samples = 3, n_features = 4)),
+msgs <- function (r) vapply(r$problems, `[[`, '', 'message')
+expect_identical(msgs(core_entry(list(a = list()), data = list(n_samples = 3, n_features = 4), needs = list(min_samples = 5, min_features = 9))),
                  c('Needs at least 5 samples; the data have 3.', 'Needs at least 9 features; the data have 4.'))
 
 
@@ -119,8 +125,7 @@ expect_identical(k_when(list(list(when = list(list(param = 'k', not_null = TRUE)
 # Rules as problems: the metadata's missing values; a rule about one of
 # several arguments.
 prob <- function (rules, args = list(), i = info)
-  vapply(rule_problems(rules, function (nm) args[[nm]], function (nm) !is.null(args[[nm]]), function (nm) !is.null(args[[nm]]),
-                       function (nm) FALSE, i), `[[`, '', 'message')
+  msgs(core_entry(list(a = list(type = 'number'), b = list(type = 'number'), k = list(type = 'number')), rules, args, i))
 need <- list(list(requires = list(list(param = 'data', complete = TRUE))))
 expect_identical(prob(need), 'The metadata must have no missing values: "g" has 1 missing value.')
 expect_identical(prob(need, i = list(columns = info$columns['x'])), 'The metadata must have no missing values: "x" has 2 missing values.')
@@ -129,15 +134,14 @@ expect_identical(prob(list(list(when = list(list(any = list(list(param = 'a', is
 
 # An argument's state: "auto" isn't a value set; one only R gives is set
 # when it is supplied.
-st <- schema_state(list(a = 'auto'), list(a = list(auto = TRUE), t = list(r_only = TRUE)), supplies = 't')
-expect_false(st$set('a'))
-expect_true(st$set('t') && st$given('t'))
-# A method's names for the wrapper's arguments.
-rs <- resolve_state(list(x = 1), list(x = list()), list(), 'da_test', NULL)
-expect_true(rs$given('x') && rs$set('x') && rs$offer('x') && !rs$r_only('x'))
-rs <- resolve_state(list(groups = 'x'), list(groups = list()), list(), 'dist_test', list(id = 'mantel', design = 'groups'))
-expect_identical(rs$value('y'), 'x')
-expect_true(rs$given('y') && rs$set('y') && rs$offer('y') && !rs$r_only('y'))
+own <- list(a = list(type = 'number', auto = 'Chosen.', default = 'auto'), t = list(type = 'tree', r_only = TRUE))
+of  <- function (rule, args = list(), supplies = NULL) length(core_entry(own, list(rule), args, supplies = supplies)$problems)
+expect_identical(of(list(requires = 'a'), list(a = 'auto')), 1L)
+expect_identical(of(list(requires = 'a'), list(a = 1)), 0L)
+expect_identical(of(list(requires = 't')), 0L)                          # (Not known: left to the function.)
+expect_identical(of(list(requires = 't'), supplies = 't'), 0L)
+expect_identical(of(list(forbids = 't'), supplies = 't'), 1L)
+expect_identical(of(list(any_of = c('a', 't')), supplies = character(0)), 1L)
 
 
 # The whole: a refused method with an unknown argument; norms, which have no
@@ -147,10 +151,8 @@ r <- mieco_resolve('da_test', list(test = 'nope', zzz = 1))
 expect_identical(vapply(r$problems, `[[`, '', 'arg'), 'test')
 bad(mieco_check('dist_ord', list(method = 'nope', zzz = 1)), '`method` must be one of')
 expect_true(mieco_resolve('normalize', list(norm = 'clr'))$ok)
-expect_null(registry_row(list(choices = list(list(id = 'a'))), 'b'))
 r <- mieco_resolve('dist_test', list(test = 'anosim', formula = '~ g'), info)
 expect_true(any(grepl('takes one variable, as `groups`, not a `formula`', vapply(r$problems, `[[`, '', 'message'), fixed = TRUE)))
-expect_identical(method_rules('normalize', list(fn = NA, id = 'clr')), list())
 
 # A method that names the wrapper's arguments its own way; needs of the
 # function itself; a default that is no choice ("auto"); an argument that a
@@ -160,10 +162,8 @@ expect_identical(r$method, 'mantel')
 r <- mieco_resolve('philr', list(), list(tree = FALSE))
 expect_true(any(grepl('Needs a phylogenetic tree', vapply(r$problems, `[[`, '', 'message'), fixed = TRUE)))
 expect_identical(mieco_resolve('alpha_power', list(groups = 'g'), info)$fn, 'alpha_power')
-ps <- list(a = list(name = 'a', type = 'number'), k = list(name = 'k', type = 'number'))
-st <- schema_state(list(a = 1), ps)
-rp <- resolve_params('pcoa', ps, list(), list(list(when = list(list(param = 'a', is = 1)), forbids = 'k')), NULL, st, list(), NULL)
-expect_identical(rp$k$why, 'Can\'t be given when `a` is 1.')
+ps <- list(a = list(type = 'number'), k = list(type = 'number'))
+expect_identical(core_entry(ps, list(list(when = list(list(param = 'a', is = 1)), forbids = 'k')), list(a = 1))$params$k$why, 'Can\'t be given when `a` is 1.')
 ak <- alpha_kruskal(cbind(shannon = c(1, 2, 3, 4, 5, 7)), rep(c('a', 'b'), 3), cpus = 1L)
 expect_identical(mieco_resolve('plot_box', list(), kind = ak)$params$metric$why, 'The result has one metric, "shannon": there is nothing to choose.')
 
@@ -173,18 +173,19 @@ expect_identical(mieco_resolve('plot_box', list(), kind = ak)$params$metric$why,
 sm <- list(param = 'k', some = c('u', 'v'))
 no <- list(param = 'k', none = c('u', 'v'))
 ab <- list(param = 'a', above = 'b')
-expect_identical(rule_text(sm), '`k` has "u" or "v"')
-expect_identical(rule_text(no), '`k` has none of "u" or "v"')
-expect_identical(rule_text(ab), '`a` is more than `b`')
-expect_identical(rule_must(sm), '`k` has "u" or "v"')
-expect_identical(rule_must(ab), '`a` must be more than `b`')
+expect_identical(core_condition(sm)$text, '`k` has "u" or "v"')
+expect_identical(core_condition(no)$text, '`k` has none of "u" or "v"')
+expect_identical(core_condition(ab)$text, '`a` is more than `b`')
+expect_identical(core_condition(sm)$must, '`k` has "u" or "v"')
+expect_identical(core_condition(ab)$must, '`a` must be more than `b`')
 expect_identical(cond_negate(sm), no)
 expect_identical(cond_negate(no), sm)
 expect_null(cond_negate(ab))
-expect_true(rule_holds(sm, c('w', 'v')) && !rule_holds(sm, 'w') && rule_holds(no, NULL))
+holds <- function (cond, ...) core_condition(cond, list(...))$holds
+expect_true(holds(sm, k = c('w', 'v')) && !holds(sm, k = 'w') && holds(no))
 # From R, `patterns` can hold matrices.
-expect_true(rule_holds(sm, list(diag(2), 'u')) && rule_holds(no, diag(2)))
-expect_true(rule_holds(ab, 3, value = function (nm) 2) && !rule_holds(ab, 2, value = function (nm) 2) && rule_holds(ab, 3))
+expect_true(holds(sm, k = list(diag(2), 'u')) && holds(no, k = diag(2)))
+expect_true(holds(ab, a = 3, b = 2) && !holds(ab, a = 2, b = 2) && holds(ab, a = 3))
 expect_identical(prob(list(list(requires = list(ab))), list(a = 1, b = 1)), '`a` must be more than `b`.')
 
 # largevis(): `n_neighbors` counts the sample itself, so must be more than
@@ -226,9 +227,7 @@ expect_true(clme(groups = 'day', patterns = 'tree', nodes = '3')$ok)
 expect_true(grepl('values of `term` ("dose"', says(clme(formula = '~ age + dose', term = 'dose', patterns = 'tree', nodes = 'x')), fixed = TRUE))
 expect_true(grepl('values of `formula` ("dose"', says(clme(formula = '~ dose + age', patterns = 'tree', nodes = 'x')), fixed = TRUE))
 expect_true(grepl('values of `formula` ("dose"', says(clme(formula = list(terms = c('dose', 'age')), patterns = 'tree', nodes = 'x')), fixed = TRUE))
-expect_null(formula_first_term('~ log(age)'))
-expect_null(formula_first_term('~'))
-expect_null(formula_first_term('~ 1'))
+for (f in c('~ log(age)', '~ 1')) expect_true(clme(formula = f, patterns = 'tree', nodes = 'x')$ok)
 expect_true(clme(formula = '~ log(age) + dose', patterns = 'tree', nodes = 'x')$ok)
 # Through alpha_test().
 expect_identical(vapply(mieco_resolve('alpha_test', list(test = 'alpha_clme', groups = 'dose', patterns = 'tree', nodes = 'x'), md)$problems, `[[`, '', 'arg'), 'nodes')
@@ -243,17 +242,21 @@ d <- data.frame(id = c(1, 1, 2, 2, NA), trt = c('a', 'a', 'b', NA, 'b'), day = c
 expect_identical(lapply(mieco_data(data = d)$columns, `[[`, 'constant'),
                  list(id = c('trt', 'w'), trt = c('id', 'w'), day = character(0), w = NULL, key = NULL))
 cw  <- list(param = 'groups', constant_within = 'plots')
-i2  <- schema_data(mieco_data(data = d))
-chg <- function (v, by = 'id', i = i2, c = cw) changing_columns(c, v, i, function (nm) by)
+i2  <- mieco_data(data = d)
+chg <- function (v, by = 'id', i = i2, c = cw) sub('" changes within .*', '', sub('^"', '', core_condition(c, stats::setNames(list(v, by), c(c$param, 'plots')), i)$fact))
+none <- function (...) length(chg(...)) == 0L
 expect_identical(chg(c('day', 'trt')), 'day')
-expect_identical(chg(list('day'), i = schema_data(d)), 'day')
-expect_null(chg(c(1, 2)))
-expect_null(chg('day', 'nope'))
-expect_identical(length(chg('day', 'key')) + length(chg('nope')) + length(chg('id')), 0L)
-expect_null(chg('~ .', c = list(param = 'formula', constant_within = 'plots')))
-expect_identical(rule_text(cw), '`groups` is the same in all the samples of each of `plots`')
-expect_identical(rule_must(list(param = 'formula', constant_within = 'plots')), '`formula` must test what is the same in all the samples of each of `plots`')
-expect_identical(schema_data(list(columns = list(id = list(class = 'categorical', constant = list('trt')))))$columns$id$constant, 'trt')
+expect_identical(chg(list('day'), i = d), 'day')
+expect_true(none(c(1, 2)))
+expect_true(none('day', 'nope'))
+expect_identical(chg('day', 'key'), character(0))
+expect_true(none('nope') && none('id'))
+fw  <- list(param = 'formula', constant_within = 'plots')
+expect_true(none('~ .', c = fw) && none('~ trt', c = fw) && none('~ trt:day', c = fw))
+expect_identical(chg('~ trt + log(day)', c = fw), 'day')
+expect_identical(core_condition(cw)$text, '`groups` is the same in all the samples of each of `plots`')
+expect_identical(core_condition(fw)$must, '`formula` must test what is the same in all the samples of each of `plots`')
+expect_true(none('trt', i = list(columns = list(id = list(class = 'categorical', constant = list('trt')), trt = list(class = 'categorical')))))
 
 
 # What a split will give, before the run: the levels without a result, as a

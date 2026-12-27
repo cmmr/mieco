@@ -572,7 +572,7 @@ fs_mieco_cases <- function (frames, corpus) {
 
   # The model as its parts, or as text, with columns c(pH, `Body Site`, ...).
   cols <- lapply(list(a = 'text', x = 'numeric', `Body Site` = 'text', `Age (yr)` = 'numeric'), function (k)
-    if (k == 'numeric') list(class = 'numeric', n_distinct = 9L) else list(class = 'character', levels = c('u', 'v')))
+    if (k == 'numeric') list(class = 'numeric', n_distinct = 9L) else list(class = 'categorical', levels = c('u', 'v')))
   spec <- list(model = list(random = 'slopes', condition = TRUE, splines = TRUE, columns = TRUE))
   parts <- list(
     list(terms = c('a', 'Body Site')),
@@ -585,11 +585,11 @@ fs_mieco_cases <- function (frames, corpus) {
   nested <- function (x) if (is.list(x)) lapply(x, nested) else x
   for (k in seq_along(parts))
     add(fs_mieco(sprintf('schema_model-parts-%02d', k), 'schema_model', list(parts = nested(parts[[k]])),
-                 schema_model('formula', spec, parts[[k]], cols), fs_one))
+                 core_value(c(list(type = 'model'), spec), parts[[k]], list(columns = cols), arg = 'formula'), fs_one))
   text <- c('~ a+x', 'a', 'Body Site', 'a + x', '~ Body Site', '~ nobody', '~ a +', '~ a + (x|a)', 'y ~ a', '~ splines::ns(x,3)*a', '~ a+rank(x)', '~ .')
   for (k in seq_along(text))
     add(fs_mieco(sprintf('schema_model-text-%02d', k), 'schema_model', list(formula = fs_one(text[[k]])),
-                 schema_model('formula', spec, text[[k]], cols), fs_one))
+                 core_value(c(list(type = 'model'), spec), text[[k]], list(columns = cols), arg = 'formula'), fs_one))
 
   # mieco's own formulas: random terms split off, then the design of the rest.
   for (k in seq_along(corpus)) {

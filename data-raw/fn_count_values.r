@@ -3,7 +3,7 @@
 # every function that takes a count table and is neither a method of a
 # registry (whose `input` comes from METHOD_INFO, see method_input.r) nor a
 # wrapper (whose method decides). Run by hand from the package root with
-# mieco installed; prints FN_COUNT_VALUES for R/schema_specs.r.
+# mieco installed; prints FN_COUNT_VALUES for tests/full/schema/specs.r.
 # tests/full/{build,validation}/test-mieco_schema.r observes the same functions again, with
 # the same code (schema_observe_values() in tests/full/schema_probes.r).
 
@@ -11,7 +11,9 @@ library(mieco)
 ns <- asNamespace('mieco')
 attach(ns, name = 'mieco_internals')
 rm(list = '.__NAMESPACE__.', envir = as.environment('mieco_internals'))  # (see tests/tinytest.r)
+source('tests/full/helper.r')
 source('tests/full/schema_probes.r')
+use_schema_source('schema_counts_arg', 'schema_values_by', 'method_values')
 
 fx     <- schema_fixtures()
 schema <- mieco_schema()

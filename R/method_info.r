@@ -290,11 +290,11 @@ method_info_cols <- function (df, wrapper) {
 
 
 # The columns method_info_cols() reads from the functions and the schema.
-method_info_computed <- function (df, from, design, groups) {
+method_info_computed <- function (df, from, design, groups, spec_of = schema_spec) {
 
   fn   <- vapply(df$id, function (id) registry_fn(from, id), '', USE.NAMES = FALSE)
   fmls <- lapply(fn, function (f) if (is.na(f)) character(0) else names(formals(get(f, ENV))))
-  spec <- function (f, arg) if (is.na(f) || !arg %in% names(formals(get(f, ENV)))) NULL else schema_spec(f, arg)
+  spec <- function (f, arg) if (is.na(f) || !arg %in% names(formals(get(f, ENV)))) NULL else spec_of(f, arg)
 
   continuous <- mapply(function (f, d, g) {
     if (d == 'none') return (FALSE)

@@ -156,6 +156,7 @@ static void say (const char *level, const char *cls, const char *more, const cha
     fputs("\"],\"message\":", stderr);
     mi_out_json_string(&ERR, text);
     if (arg) { fputs(",\"arg\":", stderr); mi_out_json_string(&ERR, arg); }
+    if (cli.code[0] && strcmp(level, "error") == 0) fprintf(stderr, ",\"code\":\"%s\"%s", cli.code, cli.more ? cli.more : "");   // (cli_refuse())
     say_all("samples", samples);
     say_all("columns", columns);
     fputs("}\n", stderr);
@@ -254,11 +255,12 @@ static int run_words (int n, char *const *words) {
   return check ? cli_check(&job) : cli_run(&job);
 }
 
-// The one problem of a call that is checked, on the standard output.
-static int check_problem (const char *arg, const char *text) {
+// The one problem of a call that is checked, on the standard output: an input error on
+// the way to the check (`fields`: its samples and columns).
+static int check_problem (const char *arg, const char *text, const mi_node *fields) {
   if (MI_GUARD()) {
-    cli_problem_t  p   = { arg, text, "invalid" };
-    cli_problems_t all = { &p, 1, 1 };
+    mi_finding_t  p   = { arg, text, "invalid", "input", mi_node_get(fields, "samples"), mi_node_get(fields, "columns"), NULL, NULL };
+    mi_findings_t all = { &p, 1, 1 };
     cli_check_out(&all, NULL);
   }
   return mi_end();
@@ -297,7 +299,7 @@ int cli_main (int argc, char **argv) {
   char *text = message_text(mi_last_error()), *arg = NULL;
   if (mi_last_error_arg()) arg = message_text(mi_last_error_arg());
   if (over == MI_INPUT_ERROR && cli.checking && text) {
-    if (check_problem(arg, text) != MI_OK) over = MI_ERROR;
+    if (check_problem(arg, text, mieco_error_fields()) != MI_OK) over = MI_ERROR;
   }
   else {
     // (Its samples and columns are copies that outlive the call.)
@@ -315,6 +317,8 @@ int cli_main (int argc, char **argv) {
   }
   free(text);
   free(arg);
+  free(cli.more);
+  cli.more = NULL;
   return over == MI_INPUT_ERROR ? 2 : over == MI_NOT_NATIVE ? 3 : 1;
 }
 

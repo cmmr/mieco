@@ -65,7 +65,9 @@ report them, each a list of \code{arg} (the argument it is about, or
 \code{type}: \code{"missing"} (a required argument, or one that a rule
 requires given the others, has no value), \code{"invalid"} (a value is
 refused) or \code{"data"} (the data don't meet a need of the function or
-of the method chosen).
+of the method chosen); \code{code}, what is wrong, for a program (see
+"Codes"); and, where it is about any, \code{columns} (of the metadata),
+\code{levels} (of a column) and \code{features}: their names.
 \item \code{notes}: What the data say of a request that can run, each a list of
 \code{arg}, \code{message} (a sentence) and, for \code{split}, \code{levels}: the levels
 that will have no result, each with the reason that the result will
@@ -145,6 +147,39 @@ whole-number counts), \code{tree} (a phylogenetic tree), \code{min_samples},
 column of the metadata is a rule on the argument that names it (see
 \code{\link[=mieco_schema]{mieco_schema()}}, "Entries"): a class, a number of levels, samples in
 every level, no missing values.
+}
+
+\section{Codes}{
+
+
+A problem's \code{code} doesn't change with the wording of its message, nor
+with \code{labels}. More may be added.\tabular{lll}{
+   Code \tab The problem \tab Fields \cr
+   \code{missing} \tab An argument is needed: always, with the others given, or one of a set \tab  \cr
+   \code{unknown_argument} \tab The function (or the method, or the plot of this kind of result) has no such argument \tab  \cr
+   \code{r_only} \tab Only an R caller can give it \tab  \cr
+   \code{null} \tab \code{NULL} isn't accepted \tab  \cr
+   \code{wrong_type} \tab The value is of another type \tab  \cr
+   \code{wrong_length}, \code{too_many} \tab Another number of values is wanted; more than the argument takes \tab  \cr
+   \code{out_of_range} \tab A number beyond the limits \tab  \cr
+   \code{not_a_choice} \tab None of the choices \tab  \cr
+   \code{unknown_column} \tab The metadata has no such column \tab \code{columns}: those it lacks \cr
+   \code{column_type} \tab A column is not of the class wanted \tab \code{columns} \cr
+   \code{unknown_level} \tab No level of the column \tab \code{levels}: those that aren't; \code{columns} \cr
+   \code{unknown_feature}, \code{unknown_rank} \tab The data have no such feature, or rank \tab \code{features} \cr
+   \code{formula} \tab A formula that can't be read, or holds what the function doesn't take \tab \code{columns} \cr
+   \code{conflict} \tab A value, or an argument, that can't go with the others \tab  \cr
+   \code{design} \tab What the method chosen doesn't take of \code{groups}, \code{given} and \code{formula} \tab  \cr
+   \code{column_levels} \tab A column has too many levels, or too few \tab \code{columns} \cr
+   \code{level_samples} \tab A level has too few samples \tab \code{columns}, \code{levels} \cr
+   \code{missing_values} \tab A column has missing values \tab \code{columns} \cr
+   \code{column_order} \tab A column's categories have no order \tab \code{columns} \cr
+   \code{column_varies} \tab A column changes within the levels of another \tab \code{columns} \cr
+   \code{split_column} \tab \code{split} is by a column that the call uses otherwise \tab \code{columns} \cr
+   \code{split_levels}, \code{split_empty} \tab A split of too many levels; one that leaves no level with a result \tab \code{columns} \cr
+   \code{data_values}, \code{data_tree}, \code{data_samples}, \code{data_features} \tab What the function or method needs of the table: its values, a tree, samples, features \tab  \cr
+   \code{bad_request}, \code{bad_data}, \code{bad_kind} \tab \code{args} or \code{supplies}, \code{data}, or \code{kind} can't be read, or the result has no such plot \tab  \cr
+}
 }
 
 \section{Labels}{

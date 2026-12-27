@@ -57,16 +57,15 @@ metric_norm_why <- function (m) {
 # In the function of metric `metric` (an ID), after validate_args(): a
 # metric of abundances refuses a `norm` that gives negative values, and a
 # table with negative values (unless `norm = 'binary'` makes them 0 or 1);
-# any other metric, the norms it doesn't take (FN_NORMS), with the reason.
+# any other metric, the norms it doesn't take (the schema's `norm`), with the reason.
 metric_values_check <- function (metric, env = parent.frame()) {
   name <- METRICS$name[match(metric, METRICS$id)]
   norm <- get0('norm', envir = env, inherits = FALSE)
   if (is.numeric(norm)) norm <- NORM_NAMES[norm + 1L]
   if (!is.character(norm) || length(norm) != 1L) norm <- 'none'
   if (!identical(METRICS$values[match(metric, METRICS$id)], 'nonneg')) {
-    ok <- FN_NORMS[[metric]]
-    if (is.function(ok)) ok <- ok()
-    if (!is.null(ok) && !norm %in% ok)
+    ok <- schema_spec(metric, 'norm')$choices
+    if (!is.null(ok) && !norm %in% vapply(ok, `[[`, '', 'id'))
       stop_input('`norm = \'', norm, '\'` can\'t be used with ', name, ': ', metric_norm_why(metric), '.', arg = 'norm')
     return (invisible())
   }

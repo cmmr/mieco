@@ -3,7 +3,7 @@
   # inst/schema/conditions.json (made by data-raw/schema_conditions.r) is
   # what a program that evaluates mieco_schema()'s conditions itself, such
   # as atima's JavaScript, is tested against. Each case must hold exactly
-  # when rule_holds() says it does, read from the JSON as a web caller
+  # when the core says it does, read from the JSON as a web caller
   # sends it; and the cases must cover every kind of condition.
 
   path <- system.file('schema', 'conditions.json', package = 'mieco')
@@ -31,13 +31,11 @@
     for (cs in cases) {
       cond  <- as_cond(cs$condition)
       vals  <- lapply(cs$values, vec)
-      info  <- schema_data(if (length(cs$data)) cs$data)
-      value <- function (nm) vals[[nm]]
-      expect_identical(rule_holds(cond, value(paste0('', cond$param)), info, value), cs$holds, info = cs$name)
+      expect_identical(core_condition(cond, vals, if (length(cs$data)) cs$data)$holds, cs$holds, info = cs$name)
     }
 
     # Every kind of condition, holding and not.
-    kinds <- c('is', 'not', 'some', 'none', 'above', 'not_null', 'is_null', 'min', 'max', 'exclusive_min', 'exclusive_max', 'any', DATA_CONDITIONS)
+    kinds <- c('is', 'not', 'some', 'none', 'above', 'not_null', 'is_null', 'min', 'max', 'exclusive_min', 'exclusive_max', 'any', schema_source_env()$DATA_CONDITIONS)
     for (k in kinds) {
       of <- Filter(function (cs) k %in% names(cs$condition), cases)
       expect_true(any(vapply(of, function (cs) isTRUE(cs$holds), logical(1))), info = paste(k, 'holds'))
