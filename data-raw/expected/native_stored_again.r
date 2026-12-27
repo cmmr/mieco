@@ -16,6 +16,8 @@
 #               of one value, has no fit; and a time in seconds, whose fits were right to 1e-7. backward_select,
 #               4 cases: the same, and a likelihood ratio that is 0 but for rounding.
 #               (plans/maaslin3.md, "The random-effects fit")
+#   2026-12-27  tables, 778 cases, and rpca, 3: no other result; the digest no longer tells the
+#               order of an S4 object's slots. (The R code of ee46c41 gives the same new digests.)
 
 library(mieco)
 attach(loadNamespace('mieco'), name = 'all_mieco')

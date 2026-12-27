@@ -240,7 +240,7 @@ native_digest <- function (outcome) {
       return (list(typeof(x), if (is.symbol(x)) as.character(x) else { attributes(x) <- NULL; deparse(x, width.cutoff = 500L) }, lapply(a, bare)))
     }
     a <- attributes(x)
-    if (isS4(x)) return (list('S4', lapply(a, bare)))
+    if (isS4(x)) return (list('S4', lapply(a[sort(names(a), method = 'radix')], bare)))   # (Matrix's versions have slots in other orders.)
     x <- unclass(x)
     attributes(x) <- NULL
     if (is.double(x)) {
@@ -248,7 +248,12 @@ native_digest <- function (outcome) {
       odd <- which(!is.finite(x))
       x <- list('double', length(x), odd, as.character(x[odd]))
     }
-    else if (is.character(x)) x <- enc2utf8(x)
+    else if (is.character(x)) {   # (Before R 4.0, deparse() writes `.Dim = ` for `dim = `.)
+      x <- enc2utf8(x)
+      for (k in which(grepl('structure(', x, fixed = TRUE)))
+        for (w in list(c('.Dim = ', 'dim = '), c('.Dimnames = ', 'dimnames = '), c('.Names = ', 'names = '), c('.Label = ', 'levels = ')))
+          x[[k]] <- gsub(w[[1L]], w[[2L]], x[[k]], fixed = TRUE)
+    }
     else if (is.list(x))      x <- lapply(x, bare)
     list(x, if (length(a)) list(names(a), lapply(a, bare)))
   }
