@@ -690,7 +690,7 @@ svg_marks <- function (lines, by) {
   # The samples of a panel are one group of the core's.
   panel <- cumsum(startsWith(lines, '<g class="samples'))[at]
   own   <- if (by == 'C') { open <- which(startsWith(lines, '<g class="')); startsWith(lines[open[findInterval(at, open)]], '<g class="samples') }
-  list(xy = xy, paint = paint, text = text, panel = panel, own = own)
+  list(xy = xy, paint = paint, text = text, panel = panel, own = own, halo = by == 'C' && any(times > 1))
 }
 
 # What differs between the figures of a command (--plot is added): '' for nothing, and
@@ -702,10 +702,13 @@ svg_differ <- function (dir, words, letters = 2L) {
     svg_marks(strsplit(rawToChar(r$files[['new.svg']]), '\n', fixed = TRUE)[[1L]], by)
   })
   a <- svg$R; b <- svg$C
+  if (letters > 2L && is.character(a) && identical(a, b)) return ('')   # (Refused by both: a map needs coordinates.)
   if (!is.list(a) || !is.list(b)) return ('a program failed')
   if (!identical(a$paint, b$paint)) return (paste0('circles: ', length(a$paint), ' and ', length(b$paint), ', painted ', paste(utils::head(a$paint, 3L), collapse = ', '), ' and ', paste(utils::head(b$paint, 3L), collapse = ', ')))
   # (GitHub's cairo wrote 307 glyphs where this counts 308 letters, in one figure
   # of three; why is not known. Two of some hundreds are let pass.)
+  # (Which names of points there is room for is a matter of a point, and each is drawn 13 times.)
+  if (letters > 2L && b$halo) letters <- 0.4 * b$text
   if (abs(a$text - b$text) > letters) return (paste('letters:', a$text, 'and', b$text))
   far <- 0
   for (p in unique(b$panel[b$own])) for (k in 1:2) {

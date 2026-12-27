@@ -353,6 +353,7 @@ static mi_node *draw_simper (const mi_node *x, const char *type, const mi_node *
   k.d    = &d;
   int            D = pl_height(x), P, n_use = 0, m = 0, chosen = mi_node_get(args, "n_taxa") || pl_given(args, "pairs"), any_p = 0;
   double         most = rows_arg(&k, "n_taxa", 10), alpha = pl_limit_arg(args, "alpha", 0, 1, 0.05);
+  if (alpha == 0 || alpha == 1) mi_input_error("alpha", NULL, "`alpha` must be a single number greater than 0 and less than 1.");
   const char   **pair = pl_strings(x, "pair", NULL, D), **all, **use, *shown = NULL;
   const mi_node *want = pl_given(args, "pairs"), *overall = pl_attr(x, "overall");
   P   = pl_unique(pair, D, &all);

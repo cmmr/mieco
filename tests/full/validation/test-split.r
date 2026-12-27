@@ -172,7 +172,7 @@ if (isTRUE(capabilities('cairo')) && .Platform$OS.type == 'unix') {
     m <- ink({
       par(mar = c(0, 0, 0, 0)); plot.new()
       ns$panel_cell(c(4.5, 0, 9, 3.5), c(9, 7), 0.8)
-      ns$mieco_method('plot', one)(one, type = p, p_max = 1)
+      ns$core_plot(one, p, if (p == 'box') list(p_max = 1) else list())
     }, 9, 7)
     r <- 3.5 * 72; c0 <- 4.5 * 72
     expect_true(any(m[(r + 1):nrow(m), (c0 + 1):ncol(m)]))
