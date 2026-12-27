@@ -137,7 +137,9 @@
     if (is.function(ids)) ids <- ids()
     expect_true(all(ids %in% list_norms('id')), info = fn)
     p <- Filter(function (p) p$name == 'norm', mieco_schema(fn)$params)[[1L]]
-    expect_identical(vapply(p$choices, `[[`, '', 'id'), intersect(list_norms('id'), ids), info = fn)
+    # (deseq2()'s, which have DESeq2's "iterate" too, are no rows of the registry.)
+    own <- if (is.character(p$choices)) setdiff(p$choices, 'iterate') else vapply(p$choices, `[[`, '', 'id')
+    expect_identical(own, intersect(list_norms('id'), ids), info = fn)
   }
 
 #})
