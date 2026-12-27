@@ -1849,6 +1849,18 @@ For the owner; none is settled.
   - The stopgap, in `native_stored_differ()`: without
     `MIECO_SAME_BITS=1` the stored outcomes hold to 1e-6, and cases
     whose distances are not finite are not compared.
+  - At 1e-6 GitHub's Windows and macOS still differed in 8 to 12
+    families' files, so there what differs is printed and does not fail
+    (the second stopgap). What it showed: (3) **calls whose input has no
+    proper answer give numbers that depend on the machine**: `edger()`
+    and `da_test(test = "edger")` with aliased columns (`~ two:three`:
+    a log fold change of 1.5 million, NaN tests), `edger_lrt()`,
+    `aitchison()` with a pseudocount of 1e-290, `coda_lasso()` (all
+    coefficients 0 here), `conqur_tune()`, `neutral_model()`, `dmm()`,
+    `da_wilcoxon(norm = "log", zeros = "mult")`; on R 3.6 for Windows
+    also `shannon`, `rarefaction_curve()`, `beta_div_rarefied()`. Each is
+    to be looked at: an error or `NA` where there is no answer, a
+    determined one where there is.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
