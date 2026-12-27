@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "mieco_prunetree"
+description: |
+  Prune a phylogenetic tree to some of its tips. Keeps the tips named in tips, or the features of a count
+  table, and removes the others with the branches that lead only to them. A node left with one child is merged
+  into it, adding its branch to the child's. With the default root = "mrca", this is the tree that
+  ape::keep.tip(), phyloseq and picante::prune.sample() make, so that faith() and the UniFrac functions on it
+  give phyloseq's results, and picante's on a pruned tree.
+keywords:
+  - microbiome
+  - statistics
+  - data preparation
+  - prune tree
+tools:
+  - "mieco":
+      description: "Microbial ecology statistics, computed in parallel C"
+      homepage: "https://cmmr.github.io/mieco/"
+      documentation: "https://cmmr.github.io/mieco/reference/prune_tree.html"
+      tool_dev_url: "https://github.com/cmmr/mieco"
+      doi: ""
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - tree:
+        type: file
+        description: |
+          Tree of the features, in Newick format.
+        pattern: "*.{nwk,newick,tree,moxi}"
+        ontologies: []
+  - tips:
+      type: list
+      description: |
+        The tips to keep: their labels, as a character vector or a factor (repeats are ignored), or a count
+        table, whose feature names are used: any table that mieco's functions take, such as a matrix, a data
+        frame, a sparse matrix, or a phyloseq, rbiom, (Tree)SummarizedExperiment or moxi object. One, or a
+        list.
+output:
+  nwk:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.nwk":
+          type: file
+          description: |
+            Tree, in Newick format
+          pattern: "*.nwk"
+          ontologies: []
+  versions_mieco:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@dansmith01"
+maintainers:
+  - "@dansmith01"

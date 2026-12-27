@@ -1,0 +1,83 @@
+nextflow_process {
+
+    name "Test Process MIECO_PRINCIPALRESPONSECURVES"
+    script "../main.nf"
+    process "MIECO_PRINCIPALRESPONSECURVES"
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_nfcore"
+    tag "mieco"
+    tag "mieco/principalresponsecurves"
+
+    test("principal_response_curves of a study") {
+
+        when {
+            params {
+                module_args = "--norm hellinger --permutations 99"
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test' ],
+                    file(params.modules_testdata_base_path + 'mieco/counts.tsv', checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'study' ],
+                    file(params.modules_testdata_base_path + 'mieco/metadata.tsv', checkIfExists: true)
+                ]
+                input[2] = 'diet'
+                input[3] = 'visit'
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert path(process.out.tsv[0][1]).readLines().size() > 1 },
+                { assert file(process.out.moxi[0][1]).size() > 200 },
+                { assert snapshot(
+                    path(process.out.tsv[0][1]).readLines()[0],
+                    file(process.out.moxi[0][1]).name,
+                    process.out.findAll { key, val -> key.startsWith('versions') }
+                ).match() }
+            )
+        }
+
+    }
+
+    test("principal_response_curves of a study - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                module_args = ""
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test' ],
+                    file(params.modules_testdata_base_path + 'mieco/counts.tsv', checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'study' ],
+                    file(params.modules_testdata_base_path + 'mieco/metadata.tsv', checkIfExists: true)
+                ]
+                input[2] = 'diet'
+                input[3] = 'visit'
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert snapshot(sanitizeOutput(process.out)).match() }
+            )
+        }
+
+    }
+
+}

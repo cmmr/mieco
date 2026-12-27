@@ -498,6 +498,10 @@ a result file has both.
 
 ## What Galaxy and nf-core need
 
+They run the program in C, not this one: bioconda's package `mieco` holds it, with the Python package, and no R
+([packaging.md](packaging.md), which has the recipe, the Galaxy tools and the nf-core modules, all made from the schema). What they
+ask of a program, both programs do:
+
 | They need | Here |
 |:----------|:-----|
 | a version command | `mieco --version` |
@@ -509,22 +513,6 @@ a result file has both.
 | a list of values from a form | one word each (`#for`), never joined by commas |
 | extra arguments as text (`task.ext.args`) | flags in any order |
 | re-running | the call record |
-
-- **Generate the wrappers from `mieco schema`.** `counts`, `metadata`,
-  `dist`, `tree`, `alpha`: `<param type="data">`, format `tabular` (or
-  `json`, `newick`); `result`, `ordination`: `json`. `samples`, `columns`:
-  `type="data_column"` can't give names, so a text parameter, or a `select`
-  filled from the header. `choice`, `logical`, `integer`, `number` with
-  `min` and `max`: as they are. `when`: `<conditional>`. `margin` is left out:
-  a wrapper offers `--samples`, a `select` of `columns` and `rows`, wherever
-  the function takes `counts`.
-- A module's `meta.yml`: the inputs, the outputs `*.tsv`, `*.json`, `*.svg`,
-  `versions.yml` from `mieco --version`.
-- **Bioconda's recipe** installs the R package and links the launcher:
-  `ln -s $PREFIX/lib/R/library/mieco/exec/mieco $PREFIX/bin/mieco`. The
-  launcher finds `Rscript` on the `PATH`; an `.Rprofile` that prints would
-  spoil the standard output, so a recipe's wrapper can set
-  `R_PROFILE_USER=/dev/null`.
 
 
 ## What runs, and what can't be said

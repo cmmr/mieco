@@ -1143,11 +1143,15 @@ column() {{ head -n 1 "\\$1" | cut -f "\\$2" | tr -d '\\r' | sed -e 's/^"\\(.*\\
 """
 
 
-SHED = """\
+# The user of the Tool Shed whose repositories the tools are: the project's own, not IUC's.
+OWNER = "dansmith01"
+
+SHED = f"""\
 # Written by data-raw/bindings/galaxy_tools.py: do not edit by hand.
 # A repository of the Tool Shed for each tool, and one that installs them all.
+# Published from github.com/cmmr/mieco by its owner: plans/packaging.md, "Galaxy".
 name: mieco
-owner: iuc
+owner: {OWNER}
 description: Microbial ecology statistics
 long_description: |
   Diversity, distances, ordination, PERMANOVA and its kin, differential abundance,
@@ -1159,8 +1163,8 @@ categories:
   - Metagenomics
   - Statistics
 auto_tool_repositories:
-  name_template: "{{ tool_id }}"
-  description_template: "{{ tool_name }}: {{ tool_description }}"
+  name_template: "{{{{ tool_id }}}}"
+  description_template: "{{{{ tool_name }}}}: {{{{ description }}}}"
 suite:
   name: suite_mieco
   description: "All of mieco's tools: microbial ecology statistics"

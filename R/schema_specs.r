@@ -1430,7 +1430,7 @@ FN_COUNT_VALUES <- list(
   abundances = c(
     'coinertia', 'count_rollup', 'ctf', 'diablo', 'diablo_tune', 'envfit', 'filter_features', 'first_differences',
     'forward_select', 'ord_biplot', 'plot_abundance', 'simper',
-    'size_factors', 'splsda_tune', 'structural_zeros', 'titan' ) )
+    'size_factors', 'splsda_tune', 'structural_zeros', 'titan', 'write_biom' ) )
 
 
 
@@ -1843,17 +1843,20 @@ OF_SPLIT_ORD <- list(
   split_adjust = arg('choice', choices = FORMALS, note = 'Only for an `ord` made with `split`.') )
 ALPHA_LEFT_OPEN <- arg('number', min = 0, max = 1, exclusive_min = TRUE)
 
+# The alpha diversity metrics that take an order.
+OF_ORDER_Q <- c('hill', 'renyi', 'tsallis', 'hill_phylo')
+
 # The gemelli methods fit at most 10 axes.
 UP_TO_10_AXES <- arg('integer', min = 1, max = 10)
 
 FN_PARAMS_CHECKED <- list(
   alpha_div          = list(cutoff = list(when = list(when_is('metric', 'ace'))),
-                            q      = list(when = list(when_is('metric', 'hill'))),
+                            q      = list(when = list(when_is('metric', OF_ORDER_Q))),
                             theta  = list(when = list(when_is('metric', 'bwpd'))),
                             digits = list(when = list(when_is('metric', 'fisher'))),
                             bias_corrected = list(when = list(when_is('metric', 'chao1')))),
   alpha_div_rarefied = list(cutoff = list(when = list(when_is('metric', 'ace'))),
-                            q      = list(when = list(when_is('metric', 'hill'))),
+                            q      = list(when = list(when_is('metric', OF_ORDER_Q))),
                             theta  = list(when = list(when_is('metric', 'bwpd'))),
                             digits = list(when = list(when_is('metric', 'fisher'))),
                             bias_corrected = list(when = list(when_is('metric', 'chao1')))),

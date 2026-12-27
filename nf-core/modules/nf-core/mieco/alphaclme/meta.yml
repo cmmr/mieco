@@ -1,0 +1,111 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "mieco_alphaclme"
+description: |
+  Order-Restricted Trend Tests of Alpha Diversity (CLME). Tests whether the means of ordered groups (doses,
+  stages, exposure groups) follow a pattern: rise, fall, peak at one level, or all lie at or above a control.
+  The means are estimated under the pattern's inequality constraints, with covariates and an optional random
+  intercept, and the p-value comes from a residual bootstrap: the constrained linear mixed effects model
+  (CLME) of Farnan, Ivanova & Peddada (2014), the method of the R package CLME (Jelsema & Peddada 2016), for
+  each metric (column) of x (see "Differences from CLME").
+keywords:
+  - microbiome
+  - statistics
+  - hypothesis tests
+  - alpha clme
+tools:
+  - "mieco":
+      description: "Microbial ecology statistics, computed in parallel C"
+      homepage: "https://cmmr.github.io/mieco/"
+      documentation: "https://cmmr.github.io/mieco/reference/alpha_clme.html"
+      tool_dev_url: "https://github.com/cmmr/mieco"
+      doi: ""
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - x:
+        type: file
+        description: |
+          Alpha diversity: a moxi file of another mieco module, or a table. The alpha diversity values: a
+          numeric vector with one value per sample (such as from alpha_div()), or a matrix or data frame with
+          a row per sample and a column per metric (such as sapply(c('shannon', 'observed'), alpha_div, counts
+          = counts), alpha_div_rarefied() or hill_standardize()).
+        pattern: "*.{moxi,tsv}"
+        ontologies: []
+  - - meta2:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - data:
+        type: file
+        description: |
+          Metadata, a row per sample: tab-separated text, or a moxi file that has it. Optional: [] for none.
+        pattern: "*.{tsv,moxi}"
+        ontologies: []
+output:
+  tsv:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.tsv":
+          type: file
+          description: |
+            The result's table
+          pattern: "*.tsv"
+          ontologies: []
+  moxi:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.moxi":
+          type: file
+          description: |
+            The whole result, for other mieco modules, R (mieco) and Python (mieco.read_result())
+          pattern: "*.moxi"
+          ontologies: []
+  parts:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.*.tsv":
+          type: file
+          description: |
+            Other tables of the result, where ext.args asks for them: --part levels <prefix>.<name>.tsv
+          pattern: "*.*.tsv"
+          ontologies: []
+  versions_mieco:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@dansmith01"
+maintainers:
+  - "@dansmith01"

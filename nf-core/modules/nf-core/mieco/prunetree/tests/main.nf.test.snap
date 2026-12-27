@@ -1,0 +1,54 @@
+{
+    "prune_tree of a study - stub": {
+        "content": [
+            {
+                "nwk": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.nwk:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_mieco": [
+                    [
+                        "MIECO_PRUNETREE",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T23:34:45.013970033",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "prune_tree of a study": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "test"
+                    },
+                    "test.nwk:md5,7a9f4ad486a34bbc8854be25346b8064"
+                ]
+            ],
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_PRUNETREE",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-27T00:15:47.007462585",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

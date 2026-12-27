@@ -80,6 +80,9 @@ def test_every_action_runs(action, made, tmp_path):
         assert "<table>" in page and mieco.read_result(tmp_path / "result.moxi").fn == action.fn
     else:
         assert result.type <= action.output[1] or result.type == action.output[1]
+        if str(result.type) == "FeatureData[MiecoDifferential]":
+            result.view(qiime2.Metadata)
+            q2.methods.to_differential(differentials=result)
 
 
 # ---------------------------------------------------------------- the same numbers as mieco's
@@ -105,12 +108,57 @@ def test_values_come_back_whole(made):
     assert np.allclose(faith, mieco.faith(STUDY).values, rtol=1e-12)
 
 
-def test_differentials(made):
-    d = q2.methods.ancombc(table=made["table"], metadata=made["metadata"], formula="~ diet + ph")[0].view(pd.DataFrame)
+def test_differentials(made, tmp_path):
+    a = q2.methods.ancombc(table=made["table"], metadata=made["metadata"], formula="~ diet + ph")[0]
+    want = mieco.ancombc(STUDY, "~ diet + ph")
+    frame = want.to_frame()
+    assert str(a.type) == "FeatureData[MiecoDifferential]"
+    pd.testing.assert_frame_equal(a.view(pd.DataFrame), frame)  # every column, in its own type
+    back = a.view(mieco.Result)
+    assert back.fn == "ancombc" and back.parts == want.parts and back.attrs["formula"] == want.attrs["formula"]
+
+    # The artifact's own files, and what an artifact that is saved and read gives.
+    a.export_data(tmp_path / "out")
+    text = pd.read_csv(tmp_path / "out" / "differentials.tsv", sep="\t")
+    assert list(text.columns) == list(frame.columns) and np.allclose(text["log_fc"], frame["log_fc"], rtol=1e-15)
+    again = qiime2.Artifact.load(a.save(str(tmp_path / "da.qza")))
+    pd.testing.assert_frame_equal(again.view(pd.DataFrame), frame)
+    assert qiime2.Artifact.import_data("FeatureData[MiecoDifferential]", str(tmp_path / "out")).view(mieco.Result).fn == "ancombc"
+    (tmp_path / "out" / "result.moxi").write_bytes(b"not a result")
+    with pytest.raises(Exception, match="Not a result of mieco's"):
+        qiime2.Artifact.import_data("FeatureData[MiecoDifferential]", str(tmp_path / "out"))
+
+
+def test_differentials_as_qiime_2_has_them(made):
+    a = q2.methods.ancombc(table=made["table"], metadata=made["metadata"], formula="~ diet + ph")[0]
     want = mieco.ancombc(STUDY, "~ diet + ph").to_frame()
     want = want[want["covariate"] == "dietfibre"].set_index("feature")
+    d = a.view(qiime2.Metadata).to_dataframe()
     assert np.allclose(d["dietfibre: log_fc"], want["log_fc"].reindex(d.index), rtol=1e-12)
-    assert "dietfibre: p_adjusted" in d and "ph: se" in d and d.index.name in ("id", "feature-id", "featureid", "#OTU ID")
+    assert list(d["dietfibre: reject"]) == [str(v).lower() for v in want["reject"].reindex(d.index)] and "ph: se" in d
+
+    n = q2.methods.to_differential(differentials=a)[0]
+    assert str(n.type) == "FeatureData[Differential]"
+    n = n.view(pd.DataFrame)
+    assert np.allclose(n["dietfibre: log_fc"], want["log_fc"].reindex(n.index), rtol=1e-12)
+    assert list(n["dietfibre: reject"]) == [float(v) for v in want["reject"].reindex(n.index)]
+
+
+@pytest.mark.parametrize("fn, args", [
+    ("da_lm", dict(groups="site", pairwise=True)), ("da_lm", dict(formula="~ site + ph")), ("ancombc", dict(formula="~ diet + ph", split="site")), ("da_wilcoxon", dict(groups="diet")),
+    ("lefse", dict(groups="diet")), ("indicator_species", dict(groups="site")), ("maaslin3", dict(formula="~ diet")), ("ancom", dict(groups="diet")),
+])  # fmt: skip
+def test_a_row_per_feature(fn, args):
+    """by_feature() of tables of several shapes: nothing is lost but the columns that name the rows."""
+    result = mieco.call(fn, counts=STUDY, data=STUDY.data, **args)
+    x, wide = result.to_frame(), _convert.by_feature(result)
+    assert wide.index.is_unique and list(wide.index) == list(dict.fromkeys(x["feature"]))
+    qiime2.Metadata(wide)
+    p = [c for c in wide if c.split(": ")[-1] == "p_adjusted"]
+    assert p or fn in ("ancom",)
+    if p:
+        assert np.allclose(np.sort(wide[p].to_numpy(float).ravel())[: x["p_adjusted"].notna().sum()], np.sort(x["p_adjusted"].dropna()), rtol=1e-15)
+    assert all(v.dtype == float for v in _convert.to_differential(result).values.T)
 
 
 def test_a_table_is_not_made_dense(made, monkeypatch):

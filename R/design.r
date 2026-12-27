@@ -228,6 +228,10 @@ sample_data <- function (data) {
 # as `covariates = c("Age", "Sex")`, or a formula whose variables include
 # one), the object's metadata is `data` (sample_data()).
 #
+# So it is when an argument that takes a column names one that the metadata
+# lacks (names_none()): the function then says that this column is missing,
+# not that `data` is.
+#
 # Nothing else changes: vectors are matched as before; a `data` that is
 # given is used as given; and the functions whose behaviour depends on
 # `data` being absent (FROM_COUNTS_SKIP: "every column of `data`") still
@@ -262,6 +266,20 @@ data_from_counts <- function (env, fn) {
     is.character(v) && length(v) >= 1L && !anyNA(v) && all(v %in% cols)
   }
 
+  # No value of these arguments could be used without `data`. (Not
+  # `test_samples`, which may name a sample.)
+  names_none <- function (v, nm, type) {
+    if (identical(type, 'columns')) return (is.character(v) && length(v) >= 1L)
+    if (identical(type, 'samples')) return (is.character(v) && length(v) == 1L && nrow(meta) != 1L && nm != 'test_samples')
+    if (!identical(type, 'model')) return (FALSE)
+    if (is_formula_string(v)) return (TRUE)
+    inherits(v, 'formula') && any(vapply(all.vars(v), function (k) {
+      x <- get0(k, envir = if (is.null(environment(v))) globalenv() else environment(v))
+      k != '.' && (is.null(x) || is.function(x))
+    }, NA))
+  }
+
+  none <- FALSE
   for (nm in setdiff(ls(env), c('counts', 'data'))) {
     if (startsWith(nm, '.') || !given_safe(env, nm)) next
     spec <- tryCatch(schema_spec(fn, nm), error = function (e) NULL)
@@ -271,8 +289,10 @@ data_from_counts <- function (env, fn) {
       assign('data', meta, envir = env)
       return (TRUE)
     }
+    none <- none || names_none(v, nm, spec$type)
   }
-  FALSE
+  if (none) assign('data', meta, envir = env)
+  none
 }
 
 
@@ -859,7 +879,9 @@ na_input_samples <- function (x, nm, env, margin) {
   # (Distances as a data frame, or a matrix of the Matrix package.)
   if (nm == 'dm' && (is.data.frame(x) || inherits(x, 'Matrix'))) x <- as.matrix(x)
 
-  if (inherits(x, 'dist') || (nm == 'dm' && is.matrix(x))) {
+  # (Distances given as a table of counts are the square matrix of them, whose
+  # features stay when samples go: below.)
+  if ((inherits(x, 'dist') && nm != 'counts') || (nm == 'dm' && is.matrix(x))) {
 
     if (inherits(x, 'dist')) {
       # A clustered matrix goes back to its input order (as dist_vector()).

@@ -239,7 +239,8 @@ and 3 ms), `secom_pearson()` at 1.21 (0.63 to 0.77 s).
 6. **`deseq2()`'s independent filtering can stop** with "subscript out of
    bounds": in `deseq2_filter()`, `which(rej > thr)[[1]]` where no number of
    rejections passes the threshold (seen on 200 simulated samples of 2,000
-   features, before and after the switch). Not fixed.
+   features, before and after the switch). Fixed on 2026-12-26 as DESeq2 has it
+   ([deseq2.md](deseq2.md)).
 
 
 ## Leftovers, done (2026-12-25)

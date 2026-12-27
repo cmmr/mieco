@@ -1,0 +1,100 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "mieco_assocrmt"
+description: |
+  Random-Matrix-Theory Threshold. Chooses the cutoff of an association network from the data, as the molecular
+  ecological network approach (MENA; Zhou et al. 2010, Deng et al. 2012) does with random matrix theory (RMT;
+  Luo et al. 2007): the associations are cut at each of a series of cutoffs, and the spacings between the
+  eigenvalues of what is left are compared with the two limits of random matrix theory. While noise dominates,
+  they follow the Gaussian orthogonal ensemble (GOE); once only the network's structure is left, a Poisson
+  distribution. The cutoff is where they first follow the Poisson distribution. assoc_network(x, threshold =
+  'rmt') builds the network at that cutoff.
+keywords:
+  - microbiome
+  - statistics
+  - associations and networks
+  - assoc rmt
+tools:
+  - "mieco":
+      description: "Microbial ecology statistics, computed in parallel C"
+      homepage: "https://cmmr.github.io/mieco/"
+      documentation: "https://cmmr.github.io/mieco/reference/assoc_rmt.html"
+      tool_dev_url: "https://github.com/cmmr/mieco"
+      doi: ""
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - x:
+        type: file
+        description: |
+          Distances: a moxi file of another mieco module, or a table. Associations between features, as
+          assoc_network() takes them: a result of assoc_pearson(), assoc_spearman(), sparcc() or another
+          similarity of feature_assoc(), or a symmetric matrix of correlations with 1 on the diagonal.
+        pattern: "*.{moxi,tsv}"
+        ontologies: []
+output:
+  tsv:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.tsv":
+          type: file
+          description: |
+            The result's table
+          pattern: "*.tsv"
+          ontologies: []
+  moxi:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.moxi":
+          type: file
+          description: |
+            The whole result, for other mieco modules, R (mieco) and Python (mieco.read_result())
+          pattern: "*.moxi"
+          ontologies: []
+  parts:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.*.tsv":
+          type: file
+          description: |
+            Other tables of the result, where ext.args asks for them: --part name <prefix>.<name>.tsv
+          pattern: "*.*.tsv"
+          ontologies: []
+  versions_mieco:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@dansmith01"
+maintainers:
+  - "@dansmith01"

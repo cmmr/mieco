@@ -4841,3 +4841,16 @@
   rounding, as of two features in proportion, is 1 or -1. Its edge had a length of 1e-8, and
   the features a closeness of 1e7. `secom_pearson()` and `secom_spearman()` leave such a one out
   of the grid of thresholds, as they do a 1.
+* `deseq2()` and `deseq2_lrt()` choose the threshold of independent filtering as DESeq2 does
+  in two rare cases, where `p_adjusted` was too often `NA` or not DESeq2's: no number of
+  rejections comes near the peak of the fitted curve (the first above 0.9 of the peak is
+  taken, else above 0.8, else no more is filtered than features without counts; it took the
+  strictest threshold, or stopped with "subscript out of bounds"), and there are thresholds without any
+  rejection.
+* A study given as `counts` (a moxi file, a phyloseq object) and the name of a column that its
+  metadata doesn't have: the message names the column, where it said that `data` is not given.
+* `mieco_schema()`: `q` of `alpha_div()` is used by `renyi`, `tsallis` and `hill_phylo` too, not
+  by `hill` alone; and `write_biom()` says which values its table may hold.
+* Distances given as a table of counts (`plsda(d, groups, split = )`) are the square matrix that
+  they are at every level of a split too, with the same columns: only the rows are the level's
+  samples. R took the level's columns alone; the command-line program and a call with `as.matrix(d)` didn't.

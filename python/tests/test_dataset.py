@@ -102,6 +102,21 @@ def test_calls_give_what_the_pieces_give(study, table, meta):
     assert same(mieco.bray(study, pairs=lambda i, j: i == 1), mieco.bray(table, pairs=lambda i, j: i == 1))
 
 
+def test_a_column_that_the_metadata_lacks(study, table, meta):
+    """The message names the column, and is what `data` given by itself gives."""
+    for args in (dict(groups="zzz"), dict(groups="site", split="zzz"), dict(groups="a b")):
+        with pytest.raises(mieco.InputError, match="must be the name of a column of `data`, but '(zzz|a b)' is not one") as a:
+            mieco.da_wilcoxon(study, **args)
+        with pytest.raises(mieco.InputError) as b:
+            mieco.da_wilcoxon(table, data=meta, **args)
+        assert str(a.value) == str(b.value) and a.value.arg == b.value.arg
+    with pytest.raises(mieco.InputError, match="Not found in `data`: 'zzz'"):
+        mieco.da_lm(study, "~ site + zzz")
+    with pytest.raises(mieco.InputError, match="Not found in `data`: 'zzz'"):
+        mieco.da_lm(study, "~ zzz")
+    assert mieco.da_wilcoxon(study, groups=["a", "b"] * 4).to_frame().equals(mieco.da_wilcoxon(table, groups=["a", "b"] * 4).to_frame())
+
+
 def test_files(study, tmp_path, monkeypatch):
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
     study.save(tmp_path / "a.moxi")

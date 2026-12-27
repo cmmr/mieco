@@ -1,0 +1,59 @@
+{
+    "combat of a study - stub": {
+        "content": [
+            {
+                "moxi": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.moxi:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "parts": [
+                    
+                ],
+                "tsv": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_mieco": [
+                    [
+                        "MIECO_COMBAT",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T22:49:16.464264168",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "combat of a study": {
+        "content": [
+            "feature\tP01d00\tP01d07\tP01d14\tP02d00\tP02d07\tP02d14\tP03d00\tP03d07\tP03d14\tP04d00\tP04d07\tP04d14\tP05d00\tP05d07\tP05d14\tP06d00\tP06d07\tP06d14\tP07d00\tP07d07\tP07d14\tP08d00\tP08d07\tP08d14\tP09d00\tP09d07\tP09d14\tP10d00\tP10d07\tP10d14\tP11d00\tP11d07\tP11d14\tP12d00\tP12d07\tP12d14",
+            "test.moxi",
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_COMBAT",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T22:49:08.856438083",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

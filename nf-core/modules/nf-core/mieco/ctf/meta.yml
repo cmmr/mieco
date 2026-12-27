@@ -1,0 +1,132 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "mieco_ctf"
+description: |
+  Compositional Tensor Factorization (CTF). Ordinates the **subjects** of a study with repeated measures (time
+  points, or other conditions, of the same subjects): compositional tensor factorization (Martino et al.
+  2021), as gemelli's ctf() and QIIME 2's gemelli ctf run it. The samples are arranged in a tensor of subjects
+  × features × states, robust-clr transformed, and factorized by a CP (PARAFAC) decomposition that treats
+  zeros and the missing samples as missing values, as rpca() does for a table. It separates the differences
+  **between subjects** (a subject ordination, with feature loadings) from the **changes over states** (state
+  loadings, and each subject's trajectory), which an ordination of all the samples confounds.
+keywords:
+  - microbiome
+  - statistics
+  - longitudinal
+  - ctf
+tools:
+  - "mieco":
+      description: "Microbial ecology statistics, computed in parallel C"
+      homepage: "https://cmmr.github.io/mieco/"
+      documentation: "https://cmmr.github.io/mieco/reference/ctf.html"
+      tool_dev_url: "https://github.com/cmmr/mieco"
+      doi: ""
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - counts:
+        type: file
+        description: |
+          Table of counts: tab-separated text with samples in columns, a BIOM table (JSON) or a moxi file.
+        pattern: "*.{tsv,biom,moxi}"
+        ontologies: []
+  - - meta2:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - data:
+        type: file
+        description: |
+          Metadata, a row per sample: tab-separated text, or a moxi file that has it. Optional: [] for none.
+        pattern: "*.{tsv,moxi}"
+        ontologies: []
+  - subjects:
+      type: string
+      description: |
+        Which subject each sample comes from: a vector with one value per sample, or the name of a column of
+        data (gemelli's individual_id_column).
+  - states:
+      type: string
+      description: |
+        The state (time point, or other condition) of each sample: a vector with one value per sample, or the
+        name of a column of data (gemelli's state_column).
+output:
+  tsv:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.tsv":
+          type: file
+          description: |
+            The result's table
+          pattern: "*.tsv"
+          ontologies: []
+  moxi:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.moxi":
+          type: file
+          description: |
+            The whole result, for other mieco modules, R (mieco) and Python (mieco.read_result())
+          pattern: "*.moxi"
+          ontologies: []
+  parts:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.*.tsv":
+          type: file
+          description: |
+            Other tables of the result, where ext.args asks for them: --part feature_trajectories
+            <prefix>.<name>.tsv
+          pattern: "*.*.tsv"
+          ontologies: []
+  svg:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "*.svg":
+          type: file
+          description: |
+            Figure, where ext.args asks for it: --plot <prefix>.svg --plot.groups <column>
+          pattern: "*.svg"
+          ontologies: []
+  versions_mieco:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@dansmith01"
+maintainers:
+  - "@dansmith01"

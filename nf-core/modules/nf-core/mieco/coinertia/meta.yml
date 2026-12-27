@@ -1,0 +1,138 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "mieco_coinertia"
+description: |
+  Co-inertia Analysis of Two Tables of the Same Samples. Finds the axes along which two tables of the same
+  samples vary together: taxa and metabolites, say, or a community and its environment, or the same samples
+  under two distance metrics. Co-inertia analysis (Dolédec & Chessel 1994; Dray et al. 2003) analyses each
+  table on its own (a PCA, a correspondence analysis, or a PCoA of distances), then finds pairs of axes, one
+  in each table's space, whose sample scores have the largest covariance. The RV coefficient (Robert &
+  Escoufier 1976) measures how much structure the two tables share overall, from 0 (none) to 1, and a
+  permutation test asks whether it is more than chance. Gives the same eigenvalues, scores, loadings and RV
+  coefficient as ade4::coinertia().
+keywords:
+  - microbiome
+  - statistics
+  - ordination
+  - coinertia
+tools:
+  - "mieco":
+      description: "Microbial ecology statistics, computed in parallel C"
+      homepage: "https://cmmr.github.io/mieco/"
+      documentation: "https://cmmr.github.io/mieco/reference/coinertia.html"
+      tool_dev_url: "https://github.com/cmmr/mieco"
+      doi: ""
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - x:
+        type: file
+        description: |
+          Table of counts: tab-separated text with samples in columns, a BIOM table (JSON) or a moxi file. The
+          first table: a numeric matrix or data frame with one row per sample (a count table, or other
+          measurements such as metabolites or environmental variables), any table type that bray() takes (see
+          Input Types there), a dist object such as from beta_div(), or an ordination such as from pcoa() or
+          umap(), whose coordinates are used as a table.
+        pattern: "*.{tsv,biom,moxi}"
+        ontologies: []
+  - - meta2:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - y:
+        type: file
+        description: |
+          Table. The second table, of the same samples: any of the types x may be. Or [], and the names of
+          columns of the metadata in ext.args: --y <column> ...
+        pattern: "*.tsv"
+        ontologies: []
+  - - meta3:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - data:
+        type: file
+        description: |
+          Metadata, a row per sample: tab-separated text, or a moxi file that has it. Optional: [] for none.
+        pattern: "*.{tsv,moxi}"
+        ontologies: []
+output:
+  tsv:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.tsv":
+          type: file
+          description: |
+            The result's table
+          pattern: "*.tsv"
+          ontologies: []
+  moxi:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.moxi":
+          type: file
+          description: |
+            The whole result, for other mieco modules, R (mieco) and Python (mieco.read_result())
+          pattern: "*.moxi"
+          ontologies: []
+  parts:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.*.tsv":
+          type: file
+          description: |
+            Other tables of the result, where ext.args asks for them: --part levels <prefix>.<name>.tsv
+          pattern: "*.*.tsv"
+          ontologies: []
+  svg:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "*.svg":
+          type: file
+          description: |
+            Figure, where ext.args asks for it: --plot <prefix>.svg --plot.groups <column>
+          pattern: "*.svg"
+          ontologies: []
+  versions_mieco:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@dansmith01"
+maintainers:
+  - "@dansmith01"

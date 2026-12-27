@@ -23,6 +23,7 @@
 #include "da_tests.h"
 #include "ancombc.h"
 #include "secom.h"
+#include "deseq2.h"
 #include "maaslin3.h"
 #include "metagenomeseq.h"
 #include "formula_values.h"
@@ -3408,6 +3409,32 @@ static void test_ord (void) {
 
 
 //======================================================
+// deseq2_filter()'s choice of a threshold where some of
+// them have no rejections, or none is near the fit's peak:
+// p-values in a band of the means' ranks, and R's results
+// (which are DESeq2's: tests/full/build/test-deseq2.r).
+//======================================================
+static void test_deseq2_filter_inner (void) {
+  static const struct { int from, k, at; double top, threshold, sum; } T[] = {
+    { 99, 21, 0, 0.02, 1, 165.1 }, { 139, 29, 14, 0.02, 55.014285714285712, 107.3 } };
+  for (int t = 0; t < 2; t++) {
+    double p[200], m[200], padj[200], theta[DESEQ2_THETAS], rej[DESEQ2_THETAS], cut, sum = 0;
+    int    at;
+    for (int f = 0; f < 200; f++) { m[f] = f + 1; p[f] = 0.9; }
+    for (int i = 0; i < T[t].k; i++) p[T[t].from + i] = T[t].top * (i + 1) / T[t].k;
+    deseq2_filter(p, m, 200, 0.1, MI_PADJ_BH, padj, &cut, theta, rej, &at);
+    for (int f = 0; f < 200; f++) if (!mi_isnan(padj[f])) sum += padj[f];
+    CHECK(at == T[t].at && fabs(cut - T[t].threshold) < 1e-12 && fabs(sum - T[t].sum) < 1e-9);
+  }
+}
+
+static void test_deseq2_filter (void) {
+  if (MI_GUARD()) test_deseq2_filter_inner();
+  CHECK(mi_end() == MI_OK);
+}
+
+
+//======================================================
 // The models of counts by name (call_deseq2.c,
 // call_edger.c, ...), as test_ord(): digest() of each
 // result, and R's. The arguments: "name=value;...".
@@ -4898,6 +4925,7 @@ int main (void) {
   test_tables();
   test_ord();
   test_da_models();
+  test_deseq2_filter();
   test_intercepts();
   test_ratios();
   test_distances();

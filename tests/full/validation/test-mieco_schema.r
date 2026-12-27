@@ -194,6 +194,8 @@
     if (inherits(r, 'error')) next
     results[[fn]] <- r
     ret <- schema[[fn]]$returns
+    # (It returns what was written, of any kind.)
+    if (fn == 'read_result') { expect_true(inherits(r, ret$class) && is.null(ret$kind), info = fn); next }
     # A plain matrix's class is 'matrix' alone before R 4.0.
     cls <- ret$class
     if (identical(cls, c('matrix', 'array'))) cls <- class(matrix(0))
@@ -287,7 +289,8 @@
         }
         if (!is.null(p[['max']])) {
           check('above max', if (isTRUE(p$exclusive_max)) p[['max']] else p[['max']] + step, FALSE)
-          if (!isTRUE(p$exclusive_max)) check('max', p[['max']], TRUE)
+          # (A bound on time and memory, such as 1e7 draws, isn't run at: it takes them.)
+          if (!isTRUE(p$exclusive_max) && !(p$type == 'integer' && p[['max']] > 1000 && p$name != 'seed')) check('max', p[['max']], TRUE)
         }
       }
     }
