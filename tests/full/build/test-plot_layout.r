@@ -207,10 +207,8 @@
   # Labels on every side, level, at 45 and at 90 degrees; none.
   graphics::plot(1:3)
   expect_null(plot_draw_labels(1, numeric(0), list()))
-  expect_null(plot_axis(1, numeric(0), character(0)))
   for (side in 1:4) for (srt in c(0, 45, 90))
     plot_draw_labels(side, 1:3, list(labels = c('a', 'b', 'c'), srt = srt, cex = 1))
-  expect_identical(plot_cell_cex('', 2, 2, 1), 1)
   expect_null(plot_title_left(list(main = 'a'), list(ann = FALSE)))
 
   # Frames with category axes in their own type, a log axis, wide labels

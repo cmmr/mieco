@@ -53,7 +53,8 @@ core_group_sums <- function (x, grp, k)
 # of a matrix's columns.
 core_cor_matrix   <- function (x) core_by_column('cor_matrix', x)
 core_cov_matrix   <- function (x) core_by_column('cov_matrix', x)
-core_cor_pairwise <- function (x) core_by_column('cor_pairwise', x)
+
+
 core_by_column    <- function (fn, x) {
   out <- .Call(C_core_stats, fn, la_num(x), NULL, 0)
   if (!is.null(colnames(x))) dimnames(out) <- list(colnames(x), colnames(x))

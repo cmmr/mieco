@@ -939,6 +939,3 @@ assembly_core <- function (
 
 
 plot_mieco_assembly <- function (x, type = c('bar', 'scatter'), ...) drawn_by_core()
-
-# The classes' colours, in ASSEMBLY_PROCESSES's order.
-ASSEMBLY_COLOURS <- c('#2166AC', '#B2182B', '#67A9CF', '#EF8A62', 'grey70')

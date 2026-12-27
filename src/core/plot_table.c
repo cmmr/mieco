@@ -355,7 +355,7 @@ static mi_node *draw_composition (const mi_node *x, const char *type, const mi_n
   for (size_t i = 0; i < all; i++) if (mi_isfinite(m.x[i])) top = larger(top, fabs(m.x[i]));
   if (!(top > 0)) top = 1;
   const char **pal  = fig_scale(NULL, 65, "bluered", &k1), **names = pl_words(m.n);
-  int         *in   = fig_cells(m.x, all, -top, top, k1, 0), *z = (int *) mi_alloc((size_t) nx * (size_t) m.n + 1, sizeof(int));
+  int         *in   = fig_cells(m.x, all, -top, top, k1), *z = (int *) mi_alloc((size_t) nx * (size_t) m.n + 1, sizeof(int));
   double      *at   = pl_doubles((size_t) m.n), *y = fig_edges(0.5, m.n);
   for (int i = 0; i < m.n; i++) {   // (The first row at the top.)
     int row = m.n - 1 - i;
@@ -585,7 +585,7 @@ static mi_node *draw_abundance (const mi_node *x, const char *type, const mi_nod
   double px0 = r[0], px1 = r[1], py0 = r[2], py1 = r[3];
 
   // The cells, and their values.
-  int  nx = (int) W, *c = fig_cells(z.x, (size_t) R * (size_t) m, s.lo, s.hi, s.k, 0), *grid = (int *) mi_alloc((size_t) nx * (size_t) R + 1, sizeof(int));
+  int  nx = (int) W, *c = fig_cells(z.x, (size_t) R * (size_t) m, s.lo, s.hi, s.k), *grid = (int *) mi_alloc((size_t) nx * (size_t) R + 1, sizeof(int));
   for (int i = 0; i < nx * R; i++) grid[i] = -1;
   for (int j = 0; j < m; j++) for (int i = 0; i < R; i++) grid[(int) xs[j] - 1 + (R - 1 - i) * nx] = c[i + j * R];
   fig_mark_add(f, fig_image_node("cells", FIG_DATA, 1, fig_edges(0.5, nx), nx, fig_edges(0.5, R), R, grid, s.col, s.k, NULL, 1));

@@ -22,7 +22,7 @@ source('../figure_parts.r', local = TRUE)
           y   = graphics::grconvertY(.xy$y, 'user', 'ndc') * .din[[2]],
           w   = graphics::strwidth(.lab, 'inches', cex = .cx),
           h   = graphics::strheight(.lab, 'inches', cex = .cx),
-          adj = if (is.null(adj)) c(0.5, 0.5) else rep_len(adj, 2),
+          adj = if (is.null(adj)) c(0.5, 0.5) else ifelse(is.na(rep_len(adj, 2)), 0.5, rep_len(adj, 2)),
           srt = if (is.null(.d$srt)) graphics::par('srt') else .d$srt,
           din = .din, plt = graphics::par('plt') )
       }

@@ -254,7 +254,7 @@ void fig_plain (fig_t *f, const fig_args_t *a, const char *const *text, double l
   f->own_margins = 1;
   wide = larger(larger(f->w - (f->text_left > 0 ? f->text_left : f->mai[1]) - 0.08, 0.6 * f->w), 0.1);
   const char *main = fr->text[FIG_MAIN];
-  if (!a->has[FIG_MAIN]) main = fig_wrap(f, main, wide, d->main.size, d->main.font);
+  if (!a->has[FIG_MAIN] || f->head > 0) main = fig_wrap(f, main, wide, d->main.size, d->main.font);
   const char *sub  = fig_wrap(f, fr->text[FIG_SUB], wide, a->sub.size, a->sub.font);
   const char *cap  = fig_wrap(f, fr->text[FIG_CAPTION], wide, tc.size, tc.font), *xlab = fr->text[FIG_XLAB];
   fr->text[FIG_MAIN]    = f->title = main;
@@ -263,9 +263,11 @@ void fig_plain (fig_t *f, const fig_args_t *a, const char *const *text, double l
   double line = blank ? d->mgp[1] + 1.3 : d->mgp[0] + (xlab ? fig_lines(xlab) : 1) * a->lab.size + 0.3;   // plot_caption_line()
   double was[4];
   memcpy(was, f->mai, sizeof(was));
-  if (sub) f->mai[2] = larger(f->mai[2], 0.35 * lu + fig_heads_h(f, main, sub, a->main, a->sub) + 0.1);
-  if (cap) f->mai[0] = larger(f->mai[0], line * lu + fig_lines(cap) * fig_line(f, tc.size) + 0.08);
-  if (memcmp(was, f->mai, sizeof(was)) != 0) fig_squash(f->mai, f->w, f->h);
+  if (f->head > 0) f->mai[2] = larger(f->mai[2], f->head + fig_heads_h(f, main, sub, a->main, a->sub) + 0.1);
+  else if (sub) f->mai[2] = larger(f->mai[2], 0.35 * lu + fig_heads_h(f, main, sub, a->main, a->sub) + 0.1);
+  if (cap && f->foot > 0) f->mai[0] = larger(f->mai[0], f->foot_from + 0.3 * lu + fig_lines(cap) * fig_line(f, tc.size));
+  else if (cap) f->mai[0] = larger(f->mai[0], line * lu + fig_lines(cap) * fig_line(f, tc.size) + 0.08);
+  if (f->foot > 0 || memcmp(was, f->mai, sizeof(was)) != 0) fig_squash(f->mai, f->w, f->h);
   // (A cell of a small page: some plot remains.)
   if (f->w - f->mai[1] - f->mai[3] < 0.05 || f->h - f->mai[0] - f->mai[2] < 0.05) fig_squash(f->mai, f->w, f->h);
   memcpy(f->grown, f->mai, sizeof(f->grown));
@@ -274,9 +276,11 @@ void fig_plain (fig_t *f, const fig_args_t *a, const char *const *text, double l
     else          f->mai[0] += l->h;
     fig_squash(f->mai, f->w, f->h);
   }
-  fr->caption_at = line * lu;
-  fr->title_mid  = !sub;
-  if (sub) fr->title_at = 0.35 * lu + fig_lines(sub) * fig_line(f, a->sub.size) + 0.2 * lu;
+  fr->caption_at = f->foot > 0 ? f->foot : line * lu;
+  fr->title_mid  = !sub && !(f->head > 0);
+  fr->sub_at     = f->head > 0 ? f->head : 0.35 * lu;
+  if (f->head > 0) fr->title_at = f->head;
+  if (sub) fr->title_at = fr->sub_at + fig_lines(sub) * fig_line(f, a->sub.size) + 0.2 * lu;
 }
 
 static void annotate_plain (fig_t *f, const fig_frame_t *fr) {
@@ -287,7 +291,7 @@ static void annotate_plain (fig_t *f, const fig_frame_t *fr) {
   const char *main = fr->text[FIG_MAIN], *sub = fr->text[FIG_SUB], *cap = fr->text[FIG_CAPTION];
   if (fr->text[FIG_XLAB]) fig_text(f, "x-title", (r[0] + r[1]) / 2, r[2] - (f->d->mgp[0] + 0.8) * lu, fr->text[FIG_XLAB], fr->lab, FOOT);
   if (fr->text[FIG_YLAB]) fig_text(f, "y-title", r[0] - (f->d->mgp[0] + 0.2) * lu, (r[2] + r[3]) / 2, fr->text[FIG_YLAB], fr->lab, SIDE);
-  if (sub)  fig_text(f, "subtitle", left_x(f, sub, fr->sub), r[3] + 0.35 * lu, sub, fr->sub, LEFT);
+  if (sub)  fig_text(f, "subtitle", left_x(f, sub, fr->sub), r[3] + fr->sub_at, sub, fr->sub, LEFT);
   if (main && fr->centered) MID.h = 0.5;
   if (main) fig_text(f, "title", fr->centered ? (r[0] + r[1]) / 2 : f->text_left > 0 ? f->text_left : r[0], fr->title_mid ? (r[3] + f->h) / 2 : r[3] + fr->title_at, main, fr->main, fr->title_mid ? MID : LEFT);
   if (cap)  fig_text(f, "caption", left_x(f, cap, fig_caption_type()), r[2] - fr->caption_at, cap, fig_caption_type(), UNDER);

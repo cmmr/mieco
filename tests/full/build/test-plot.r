@@ -511,12 +511,11 @@ source('../figure_parts.r', local = TRUE)
 
   # Log fold changes are labelled from the result's `log_base`.
   expect_identical(attr(dt, 'log_base'), 2)
-  expect_identical(lfc_label(dt), 'Log2 fold change')
-  expect_identical(lfc_label(structure(1, log_base = exp(1))), 'Log fold change')
-  expect_identical(lfc_label(structure(1, log_base = 10)), 'Log10 fold change')
-  expect_identical(lfc_label(structure(1, log_base = 3)), 'Log fold change (base 3)')
-  expect_identical(lfc_label(structure(1, log_base = NA_real_)), 'Log fold change')
-  expect_identical(lfc_label(1), 'Log fold change')
+  for (b in list(list(2, 'Log2 fold change'), list(exp(1), 'Log fold change'), list(10, 'Log10 fold change'), list(3, 'Log fold change (base 3)'), list(NA_real_, 'Log fold change'), list(NULL, 'Log fold change'))) {
+    d1 <- dt
+    attr(d1, 'log_base') <- b[[1]]
+    expect_identical(figure_text('x-title', d1, 'forest'), b[[2]])
+  }
 
   set.seed(1)
   x <- matrix(rpois(200, 20), 10, dimnames = list(NULL, paste0('F', 1:20)))
@@ -610,11 +609,9 @@ source('../figure_parts.r', local = TRUE)
   expect_true(invisibly(fit, '(Intercept)'))
   expect_identical(ancombc_plot_name(fit), 'ANCOM-BC2')
   expect_identical(ancombc_plot_name(fit1), 'ANCOM-BC')
-  expect_identical(ancombc_plot_groups(fit), 'status')
-  expect_identical(ancombc_plot_groups(fit1), 'the groups')
   expect_identical(attr(fit, 'log_base'), exp(1))
   expect_identical(attr(fit1, 'log_base'), exp(1))
-  expect_identical(lfc_label(fit), 'Log fold change')
+  expect_identical(figure_text('x-title', fit, 'forest'), 'Log fold change')
   expect_error(plot(fit, 'nope'), '`covariate` must be one of')
   expect_error(plot(fit, c('age', 'statussevere')), '`covariate` must be one of')
   expect_true(invisibly(ancombc(ax + 1, ~ 1, am, cpus = cpus)))   # the intercept alone

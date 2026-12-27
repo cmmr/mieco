@@ -34,7 +34,7 @@ typedef struct {
 
 static int near_e (double b) { return fabs(b - exp(1)) < 1e-12; }
 
-static const char *lfc_label (const mi_node *x) {
+const char *pl_lfc_label (const mi_node *x) {
   double b = pl_number(x, "log_base");
   if (!mi_isfinite(b) || b <= 0 || b == 1 || near_e(b)) return "Log fold change";
   if (b == 2 || b == 10) return mi_text("Log%g fold change", b);
@@ -47,7 +47,7 @@ static const char *units (const mi_node *x) {   // da_norm_units()
 }
 static const char *effect_label (const mi_node *x, const char *what) {   // da_effect_label()
   const char *norm = norm_of(x);
-  if (mi_isfinite(pl_number(x, "log_base"))) return mi_text("%s (%c%s, %s)", lfc_label(x), what[0] - 'A' + 'a', what + 1, norm);
+  if (mi_isfinite(pl_number(x, "log_base"))) return mi_text("%s (%c%s, %s)", pl_lfc_label(x), what[0] - 'A' + 'a', what + 1, norm);
   return strcmp(norm, "none") == 0 ? what : mi_text("%s (%s)", what, norm);
 }
 
@@ -298,7 +298,7 @@ static void read_da (const mi_node *x, const pl_ctx_t *k, da_t *d) {
   else if (strcmp(kind, "metagenomeseq") != 0) d->what = two_groups(x, 0);
 
   // The effect's column, and the axis titles.
-  d->est_lab = lfc_label(x);
+  d->est_lab = pl_lfc_label(x);
   if (strcmp(kind, "da_ttest") == 0) {
     est         = "diff";
     d->est_lab  = effect_label(x, "Difference in means");

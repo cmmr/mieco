@@ -4787,6 +4787,14 @@ static void test_charts (void) {
     { "permdisp",                  "DIST GROUPS SPLIT",  "dotchart",  "las", 1,     7, 4,   134, 719.87927968369365 },
     { "alpha_kruskal",             "ALPHA GROUPS PAIRS", "forest",    "las", 1,     7, 5,   91, 549.88903463932274 },
     { "alpha_kruskal",             "ALPHA GROUPS PAIRS SPLIT", "forest",    "las", 1,     7, 7,   114, 780.44019066536657 },
+    { "bray",                      "",                   "heatmap",   "las", 1,     7, 7,   846, 98487.501486675843 },
+    { "rho_p",                     "",                   "heatmap",   "cex.main", 1, 5, 4,   332, 20945.205231987835 },
+    { "variation_array",           "",                   "heatmap",   "digits", 1,  7, 7,   738, 33589.806414370003 },
+    { "zero_pattern",              "",                   "heatmap",   "n_patterns", 5, 7, 7, 318, 5264.1180217817055 },
+    { "nodf",                      "",                   "heatmap",   "las", 1,     7, 5,   290, 2829.6500000000001 },
+    { "core_features",             "GROUPS",             "groups",    "n_features", 6, 7, 5, 316, 14818.91628333333 },
+    { "core_features",             "",                   "detection", "n_features", 6, 7, 5, 418, 32483.940675000027 },
+    { "indicator_species",         "GROUPS",             "heatmap",   "n_features", 5, 7, 7, 53, 295.49000000000001 },
     { NULL, NULL, NULL, NULL, 0, 0, 0, 0, 0 }
   };
   double   x[24 * 9], ph[24];

@@ -116,6 +116,8 @@ typedef struct {
   double           pad[2];        // What each axis adds at its ends (fig_dev_t).
   int              log[2];        // Logarithmic axes, whose `usr` is of log10.
   double           text_left;     // Where the titles begin, if not at the plot's left edge.
+  double           foot, foot_from, head;   // Where, in inches from the plot, the caption begins and the titles end, if not
+                                  // where the margins' lines have them; the margin that the caption is added to.
   const double    *given;         // Margins to use for the device's, in fig_plain().
   int              own_margins;   // They began as the device's (fig_plain()).
   int              whole;         // fig_chart_t's.
@@ -304,7 +306,7 @@ typedef struct {
   int              x_axis, y_axis, x_bare, y_bare, las;
   int              x_item;        // The labelled x axis is drawn by an item (fig_t).
   int              plain;         // fig_plain() made it:
-  double           title_at, caption_at;   // where these lie, and whether the
+  double           title_at, sub_at, caption_at;   // where these lie, and whether the
   int              title_mid;              // title is in the margin's middle
   int              centered;               // and centred on the plot.
 } fig_frame_t;
@@ -344,9 +346,8 @@ void   fig_squash(double mai[4], double w, double h);
 mi_node *fig_image_node(const char *role, int units, int clip, const double *x, int nx, const double *y, int ny, const int *cell,
                         const char *const *pal, int k, const char *border, double width);
 // Which of k steps between lo and hi the n values v are in (the lower end is in the
-// first; else a step has its upper end), -1 for NaN and what is outside. With `mid`, the
-// steps' middles are what goes from lo to hi, as image(zlim = ) has them.
-int     *fig_cells(const double *v, size_t n, double lo, double hi, int k, int mid);
+// first; else a step has its upper end), -1 for NaN and what is outside.
+int     *fig_cells(const double *v, size_t n, double lo, double hi, int k);
 double  *fig_edges(double from, int n);                        // from, from + 1, ...: n + 1 of them
 // The colours of a scale (scale_colors()): the user's `col`, a gradient's name (n
 // steps) or colours (as they are); else the gradient `name`.

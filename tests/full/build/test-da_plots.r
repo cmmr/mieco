@@ -257,8 +257,8 @@ source('../figure_parts.r', local = TRUE)
   expect_true(invisibly(fz, type = 'effect'))     # NaN dispersions left out
 
   # Axis labels follow log_base (and the norm, for the plain tests).
-  expect_identical(lfc_label(dt), 'Log2 fold change')
-  expect_identical(lfc_label(f), 'Log fold change')
+  expect_identical(figure_text('x-title', dt, 'forest'), 'Log2 fold change')
+  expect_identical(figure_text('x-title', f, 'forest'), 'Log fold change')
   expect_identical(figure_text('x-title', tt, 'forest'), 'Log fold change (difference in means, clr)')
   expect_true(grepl('(clr, natural log)', figure_text('x-title', tt, 'ma'), fixed = TRUE))
   tp <- da_ttest(x, grp, norm = 'percent', cpus = 1L)

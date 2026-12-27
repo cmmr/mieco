@@ -227,16 +227,6 @@ plot_fit_ylabels <- function (labels, slot, cex = 1, font = 1, min_cex = 0.5) {
 }
 
 
-# Whether `n` category labels, one per row, fit a plot `len` inches high
-# at `min_cex` (plot_fit_ylabels()'s smallest): each row at least a line
-# of that text. A figure's height less `reserve` inches (titles, axis,
-# caption) when `len` isn't given.
-plot_rows_fit <- function (n, min_cex = 0.5, len = NULL, reserve = 1.4) {
-  if (is.null(len)) len <- graphics::par('fin')[[2]] - reserve
-  n <= 1L || len / n >= 0.95 * plot_line_h(min_cex)
-}
-
-
 # The room along an axis for labels at `at` (user units, on an axis that
 # spans `lim` over `len` inches): the distance to each label's nearest
 # neighbour, or `len` for a single label.
@@ -295,44 +285,6 @@ plot_draw_labels <- function (side, at, fit, offset = 0.1, font = 1, col = NULL)
 }
 
 
-# A category axis in place of graphics::axis(side, at, labels, ...) for a
-# plot whose margins are already set: every label is drawn, fitted to the
-# room along the axis (plot_fit_labels(), within the margin's depth, for
-# level labels on the x axis; smaller type, as needed, for the others)
-# instead of axis()'s leaving out those that would touch.
-plot_axis <- function (
-    side, at, labels, las = graphics::par('las'), cex.axis = graphics::par('cex.axis'),
-    tick = TRUE, font = 1, col.axis = NULL, line = 0, ... ) {
-
-  at <- as.double(at)
-  if (tick) graphics::axis(side, at = at, labels = FALSE, line = line, ...)
-  if (!length(at)) return (invisible())
-  labels <- rep_len(as.character(labels), length(at))
-  labels[is.na(labels)] <- 'NA'
-
-  rg  <- plot_region()
-  lu  <- graphics::par('csi') * graphics::par('mex')
-  mai <- graphics::par('mai')
-  usr <- graphics::par('usr')
-  off <- (line + max(graphics::par('mgp')[[2]], 0.5)) * lu * (if (tick) 1 else 0.7)
-  if (side %in% c(1, 3)) {
-    slot <- plot_slots(at, usr[1:2], rg[[2]] - rg[[1]])
-    fit  <- if (las %in% c(0, 1))
-              plot_fit_labels(labels, slot, cex.axis, font, max_h = max(mai[[side]] - off - 0.05, plot_line_h(cex.axis)))
-            else {
-              cx <- max(0.3, min(cex.axis, cex.axis * min(slot) / (0.9 * plot_line_h(cex.axis))))
-              list(labels = labels, srt = 90, cex = cx)
-            }
-  }
-  else {
-    slot <- plot_slots(at, usr[3:4], rg[[4]] - rg[[3]])
-    fit  <- plot_fit_ylabels(labels, slot, cex.axis, font, min_cex = 0.3)
-  }
-  plot_draw_labels(side, at, fit, off, font, col.axis)
-  invisible()
-}
-
-
 # The user's text settings for a title, subtitle or axis title (`what`:
 # 'main', 'sub' or 'lab'): cex, font and col from `args` (cex.main, ...),
 # else par().
@@ -364,20 +316,6 @@ plot_tick_w <- function (lim, cex = 1, log = FALSE) {
     grDevices::axisTicks(lim + c(-pad, pad), log = FALSE),
     error = function (e) NULL ))
   max(vapply(at, function (a) max(plot_text_w(format(a, trim = TRUE), cex), 0), numeric(1)))
-}
-
-
-
-# The size of the values written in the cells of a heatmap of `nx` by `ny`
-# cells filling the plot region: `cex`, or smaller where the cells are too
-# small for `labels` (down to 0.3), so that no value spills into the next.
-plot_cell_cex <- function (labels, nx, ny, cex) {
-  rg <- plot_region()
-  cw <- (rg[[2]] - rg[[1]]) / max(nx, 1)
-  ch <- (rg[[4]] - rg[[3]]) / max(ny, 1)
-  w  <- max(plot_text_w(labels, 1, 2), 0)
-  fit <- min(if (w > 0) 0.9 * cw / w else Inf, 0.9 * ch / plot_line_h(1))
-  max(0.3, min(cex, fit))
 }
 
 

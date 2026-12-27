@@ -26,24 +26,18 @@ double *fig_edges (double from, int n) {
   return v;
 }
 
-int *fig_cells (const double *v, size_t n, double lo, double hi, int k, int mid) {
+int *fig_cells (const double *v, size_t n, double lo, double hi, int k) {
   int   *out = (int *) mi_alloc(n + 1, sizeof(int));
-  double by  = (hi - lo) / (mid && k > 1 ? k - 1 : k), slack = 1e-9 * (hi - lo);
+  double by  = (hi - lo) / k, slack = 1e-9 * (hi - lo);
   for (size_t i = 0; i < n; i++) {
     double t = v[i];
     out[i] = -1;
     if (mi_isnan(t) || !(hi > lo)) { if (hi == lo && t == lo) out[i] = 0; continue; }
-    if (mid) {
-      if (t < lo - by / 2 || t > hi + by / 2) continue;
-      double at = k > 1 ? floor((t - lo) / by + 0.5) : 0;
-      out[i] = (int) fmin(fmax(at, 0), k - 1);
-      continue;
-    }
     if (t < lo - slack || t > hi + slack) continue;
     // (The step that a value on an edge is in: by the edges as they are computed.)
     int j = (int) fmin(fmax(floor((t - lo) / by), 0), k - 1);
-    while (j > 0 && t <= lo + j * by) j--;
-    while (j < k - 1 && t > lo + (j + 1) * by) j++;
+    while (j > 0 && t <= lo + j * by + slack) j--;
+    while (j < k - 1 && t > lo + (j + 1) * by + slack) j++;
     out[i] = j;
   }
   return out;

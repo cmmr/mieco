@@ -845,8 +845,9 @@ source('../figure_parts.r', local = TRUE)
   # Distance matrices: all zero; reordered with numeric groups.
   expect_true(invisibly(bray(matrix(1, 3, 2), cpus = cpus)))
   expect_true(invisibly(bray(matrix(0, 3, 2), cpus = cpus)))   # all NaN
-  g <- dist_plot_groups(structure(1, order = c(3L, 1L, 2L)), 3L, NULL, c(10, 20, 30), NULL)
-  expect_identical(g$values, c(30, 10, 20))
+  d <- bray(cnt[c(1, 60, 2, 120), ], clust = 'average', cpus = cpus)
+  a <- figure_marks(figure_of(d, 'heatmap', groups = c(10, 20, 30, 5)), 'y-axis', 'text')[[1]]
+  expect_identical(a$label[order(-a$y)], rownames(cnt[c(1, 60, 2, 120), ])[c(4, 1, 2, 3)])
 
   # varpart(): a fraction that is NA; not 2 to 4 sets.
   vp_na <- vp

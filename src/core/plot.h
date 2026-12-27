@@ -187,7 +187,7 @@ typedef struct {
   pl_make_t   make;                 // A chart; or else
   pl_draw_t   draw;                 // a figure in a way of its own.
 } pl_plot_t;
-extern const pl_plot_t PLOTS_DA[], PLOTS_SCATTER[], PLOTS_FITTED[], PLOTS_ALPHA[], PLOTS_CURVE[], PLOTS_BOX[], PLOTS_BAR[], PLOTS_TABLE[], PLOTS_DOT[];
+extern const pl_plot_t PLOTS_DA[], PLOTS_SCATTER[], PLOTS_FITTED[], PLOTS_ALPHA[], PLOTS_CURVE[], PLOTS_BOX[], PLOTS_BAR[], PLOTS_TABLE[], PLOTS_DOT[], PLOTS_HEAT[];
 // A figure of one chart, drawn as the one panel of a split result is: `title` is
 // added to the chart's (", Split by site"), and the notes to its caption.
 mi_node        *pl_plain(const fig_chart_t *c, const fig_args_t *a, fig_dev_t *d, const char *title, const char *p_note, const char *note);
@@ -209,6 +209,7 @@ void            pl_core_check(const mi_node *x, const mi_node *args);
 // or NULL without one (plot_ord.c).
 const char     *pl_da_method(const char *id);
 const char     *pl_covariate(const mi_node *x, const mi_node *given);   // The coefficient of a model to draw. (plot_da.c)
+const char     *pl_lfc_label(const mi_node *x);                  // "Log2 fold change" (plot_da.c)
 const char     *pl_sign_color(double v);                         // Red for a positive one, blue for a negative (network_sign_col())
 // species_accumulation(): its texts; what every plot of it needs; and `group`, among
 // the levels, from 0. Bars with ends across, from lo to hi. (plot_curve.c)

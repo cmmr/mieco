@@ -1,4 +1,6 @@
 # (Build tier. The validation tier's tests/full/validation/test-da_sensitivity.r has the rest.)
+source('../figure_parts.r', local = TRUE)
+
 
 #test_that("da_sensitivity", {
 
@@ -562,7 +564,7 @@
   expect_true(any(grepl('Sensitivity of Welch t-test', out, fixed = TRUE)))
   expect_true(length(out) < 30L)
 
-  expect_identical(da_sens_plot_title(res), 'Sensitivity of Welch t-test')
+  expect_identical(figure_text('title', res, 'heatmap'), 'Sensitivity of Welch t-test')
   grDevices::pdf(NULL)
   expect_identical(withVisible(plot(res)), list(value = res, visible = FALSE))
   expect_silent(plot(res, 'curve'))
@@ -635,7 +637,7 @@
     fixed = TRUE, class = 'mieco_input_error' )
   expect_error(plot_curve(r4), 'plot_curve() cannot draw', fixed = TRUE, class = 'mieco_input_error')
   expect_error(core_figure(r4, 'curve'), 'gives none')
-  expect_identical(da_sens_plot_title(r4), 'Sensitivity of Analysis of Composition of Microbiomes')
+  expect_identical(figure_text('title', r4, 'heatmap'), 'Sensitivity of Analysis of Composition of Microbiomes')
 
   # Results that lost their attributes: no runs; no covariate or effect
   # name (the first covariate is plotted); no settings (no base point).

@@ -513,8 +513,6 @@ local({
   # A sample-sized matrix keeps its names.
   p <- rc_png(plot_heatmap(bray(rc_rare)))
   expect_true(all(rownames(rc_rare) %in% rc_strings(p$dl)))
-  expect_false(plot_rows_fit(300, len = 5))
-  expect_true(plot_rows_fit(40, len = 5))
 })
 
 

@@ -569,6 +569,37 @@ name (an eighth more where there are groups).
 | 10 | A page too small for the names has a plot 0.3 inches wide, and smaller margins | to 95 | the core's rule for all plots |
 
 
+### Heat maps
+
+Drawn by the core (`plot_heat.c`): `plot_heatmap()` of distances and associations between features (the order by clustering or group, the scale and
+key), `ancombc_pairwise()`, `ancombc_dunnett()`, `random_forest()` (the confusion matrix), `cross_assoc()`, `halla()`, `indicator_species()`, `icamp()`,
+`variation_array()`, `zero_pattern()`, `nodf()` and `da_sensitivity()`; `plot_detection()` and `plot_groups()` of `core_features()`. (`plot_abundance()` came
+with the bars.) Dendrograms and tracks of annotations are `plot_abundance()`'s.
+
+| File | What was added |
+|:--|:--|
+| `figure_frame.c` | a caption below the names under a plot (`foot`, `foot_from`), and titles that keep clear of what is above it (`head`): a plot's `sides` say where |
+
+**Measured of `image()`:** with `zlim` and k colours, the range is cut into k equal steps, and a value on an edge (to a millionth) is in the lower one. A
+window is exactly the cells.
+
+**Compared:** 114 figures with their defaults and 4,100 random ones: the same marks to 0.01 points, but for these.
+
+| | What differs | Points | Which |
+|--:|:--|--:|:--|
+| 1 | The box around a heat map was drawn twice, one over the other | | the same picture |
+| 2 | Names of features in `core_features()`'s plots: they were 0.7 of a line high whatever the room, and touched where there are 20 or more; they shrink | to 21 | a fault |
+| 3 | The black edge of the numbers of `halla()`'s blocks | 0.1 | none to see |
+| 4 | `axes = FALSE` leaves the box out too, as it does in a scatter; `axes = TRUE` wrote numbers over the names | | a fault |
+| 5 | `col.axis` colours the names; `ann = FALSE` leaves out the axis title of `core_features()` and all titles of `zero_pattern()`; `xlab` replaces the first | | faults |
+| 6 | `xlim`, `ylim`: names of rows and columns outside them are not drawn | | a fault |
+| 7 | One feature, or one block: the outline reached into the margins, as `image()` makes a single row smaller than a cell | | a fault |
+| 8 | `zero_pattern()`'s titles and caption were wrapped after a number of letters; now by their width. In a page divided by `par(mfrow = )` its type isn't scaled twice | to 13 | faults |
+| 9 | `da_sensitivity()` on a small page stopped with "figure margins too large" or had next to no plot; its margins shrink | to 35 | a fault |
+
+A distance matrix of more than 100 samples is a picture in a PDF (`rasterImage()`), as it was.
+
+
 ## Stored marks, on every platform
 
 The PDFs whose marks are stored were made by R 4.3 on Linux. Other versions of R place a text up to 0.2 points elsewhere
@@ -630,7 +661,7 @@ a maker for each plot, `void make(x, k, chart)`, and a table of them at its end,
 | done | Boxes and strips | the five numbers of a box (`stats.h` has quantiles; the hinges are R's `fivenum()`), brackets and letters, and room above the data in inches (`panel_above()`, `panel_ylim()`) | 700 |
 | done | Bars, and histograms | an axis that ends at its limits (`panel_exact()`); bars with error bars, stacked, by group with brackets under the axis (`composition_barplot.c` has the layout); the breaks of a histogram | 800 |
 | done | Dot charts, forests, ranks, signatures | category labels on the y axis, with headings (`ycat` of `plot_frame()`, `fig_fit_rows()` is there) | 700 |
-| 6 | Heat maps, with dendrograms, tracks and keys | a mark `image` (a matrix of colours in a rectangle: `rasterImage()`, `imshow()`, one `<image>` or rectangles); the segments of a dendrogram (`hclust.c` has the tree); a colour key; margins of its own | 1,300 |
+| done | Heat maps, with dendrograms, tracks and keys | a mark `image` (a matrix of colours in a rectangle: `rasterImage()`, `imshow()`, one `<image>` or rectangles); the segments of a dendrogram (`hclust.c` has the tree); a colour key; margins of its own | 1,300 |
 | 7 | Trees | text turned by an angle for each label (`angle` as a vector); `plot_tree.c` has the layout | 800 |
 | 8 | Diagrams: Venn, Euler, UpSet, circos, networks, ternary, balances | nothing new; the layouts are in C or a page of trigonometry each | 1,500 |
 

@@ -422,6 +422,7 @@ OBJECTS = \
   core/plot_data.o \
   core/plot_dot.o \
   core/plot_fitted.o \
+  core/plot_heat.o \
   core/plot_ord.o \
   core/plot_scatter.o \
   core/plot_split.o \

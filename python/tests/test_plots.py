@@ -82,6 +82,16 @@ def others():
     yield "contributions", mieco.simper(X, "site", META, permutations=0).plot(n_taxa=3)
     yield "pairs", mieco.assoc_pairs(mieco.rho_p(X), threshold=0).plot(n_pairs=6, col=["red", "gold"])
     yield "signature", mieco.coda_lasso(X[:, :6], "arm", META).plot("signature")
+    # Heat maps.
+    yield "distances", mieco.bray(X).plot(groups="site", data=META)
+    yield "associations", mieco.rho_p(X).plot(col="viridis")
+    yield "nested", mieco.nodf(X).plot()
+    yield "patterns", mieco.zero_pattern(X).plot(n_patterns=6)
+    yield "ratios of all", mieco.variation_array(X[:, :7]).plot(digits=1)
+    yield "prevalence", mieco.core_features(X, groups="site", data=META).plot("groups")
+    yield "limits", mieco.core_features(X).plot("detection", n_features=5)
+    yield "confusion", mieco.random_forest(X, "site", META, n_trees=20).plot("heatmap")
+    yield "tables", mieco.cross_assoc(X, X[:, :4] + 1).plot()
 
 
 FIGURES = dict(figures())
@@ -237,6 +247,6 @@ def test_arguments_that_are_wrong():
         ord.plot(log="x")
     assert e.value.arg == "log"
     with pytest.raises(mieco.NotNativeError):
-        mieco.nodf(X).plot()  # (Only R draws this one yet.)
+        mieco.shared_features(X, "site", META).plot()  # (Only R draws this one yet.)
     with pytest.raises(mieco.InputError, match="inches"):
         ord.plot(width=0)

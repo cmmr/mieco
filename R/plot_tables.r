@@ -211,20 +211,6 @@ plot_mieco_dirmult_ttest <- function (
     n_features = 30, numerator = NULL, denominator = NULL, ... ) drawn_by_core()
 
 
-# "Log2 fold change", "Log fold change" (natural logs) or "Log10 fold
-# change", from a DA result's `log_base` attribute, for axis labels.
-# Without one (or for another base), "Log fold change", with the base when
-# it is known.
-lfc_label <- function (x) {
-  b <- attr(x, 'log_base', exact = TRUE)
-  if (!is.numeric(b) || length(b) != 1L || !is.finite(b) || b <= 0 || b == 1)
-    return('Log fold change')
-  if (abs(b - exp(1)) < 1e-12) return('Log fold change')
-  if (b %in% c(2, 10))         return(sprintf('Log%g fold change', b))
-  sprintf('Log fold change (base %g)', b)
-}
-
-
 # "95%", from a confidence level.
 plot_pct <- function (level) {
   if (!is.numeric(level) || length(level) != 1L || is.na(level)) return ('')
