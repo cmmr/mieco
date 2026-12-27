@@ -296,6 +296,9 @@ static void read_table (ecomatrix_t *em, int norm, double pseudocount, int dense
   for (size_t e = 0; e < len; e++) if (!mi_isfinite(v[e])) mi_stop("The normalized `counts` contain NA, NaN, or infinite values."); // # nocov
 }
 
+static rf_tree_t *kept_trees = NULL;   // grow()'s, while an error could leave them
+static int        kept_n     = 0;
+
 typedef struct {
   rf_forest_t   F;
   int           n_nodes, *off, *left, *right, *feature;
@@ -323,7 +326,12 @@ static void grow (const rf_table_t *t, const int *rows, int n, const double *y, 
   }
   rf_params_t par = { k, s->n_trees, s->features[g], s->leaf[g], s->min_split, s->max_depth, s->criterion, s->balanced_sub, s->has_samples ? s->samples : NULL, cw, seed, (uint64_t) stream, NULL };
   int        *inbag = ints((size_t) n * (size_t) s->n_trees), one = k > 0 ? k : 1;
+  // (rf_grow()'s trees are malloc()'s own. The arrays below may be refused, and
+  // that error leaves from here: so the trees are kept in sight until they are
+  // copied, and a call that never got that far has them freed by the next.)
+  if (kept_trees) { rf_trees_free(kept_trees, kept_n); kept_trees = NULL; }
   rf_tree_t  *trees = rf_grow(t, rows, n, y, &par, cpus, inbag);
+  kept_trees = trees; kept_n = s->n_trees;
   int         total = o->n_nodes = rf_trees_nodes(trees, s->n_trees);
   o->off       = ints((size_t) s->n_trees + 1);
   o->left      = ints((size_t) total);
@@ -335,6 +343,7 @@ static void grow (const rf_table_t *t, const int *rows, int n, const double *y, 
   o->weighted  = doubles((size_t) total);
   rf_trees_copy(trees, s->n_trees, one, o->off, o->left, o->right, o->feature, o->threshold, o->value, o->impurity, ints((size_t) total), o->weighted);
   rf_trees_free(trees, s->n_trees);
+  kept_trees = NULL;
   rf_forest_t F = { s->n_trees, one, o->off, o->left, o->right, o->feature, o->threshold, o->value, inbag, n };
   o->F   = F;
   o->oob = o->importance = NULL;

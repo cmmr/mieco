@@ -1733,6 +1733,37 @@ For the owner; none is settled.
     formula on the command line.
   The build tier with both programs, 75,092 results; Python 2,475
   passed. The tarball: 5,748,735 bytes (the roxygen comments in).
+- 2026-12-26: **atima's contract (the owner).** `mieco_schema()`,
+  `mieco_check()` and `mieco_resolve()` stay: the schema's file can't
+  answer what depends on a user's data, and isn't in the CRAN tarball.
+  With them moving into the core (A5: one implementation for R, Python
+  and the C program, whose `src/cli/rules.c` then goes): a
+  `schema_version` that changes only with the schema's shape; a
+  **contract test** in mieco's CI, of the calls atima makes and the
+  shapes it expects back; and `mieco_check()`'s findings as data (which
+  argument, why), the same as the command line's JSON messages.
+- 2026-12-27: **moxi repaired; networks determined** ([core_moxi.md](core_moxi.md),
+  [spiec_easi.md](spiec_easi.md)).
+  - moxi (pushed to its `main`, 7eba9a7; its three workflows green,
+    macOS, MSVC and s390x among them): `snprintf()` throughout the BIOM
+    code, the same bytes in 74 of 74 exports; no uninitialised warning;
+    the zstd switches are moxi's own now (there was no memory error:
+    mieco's hidden visibility hid zstd's declaration of the sanitizer's
+    function). mieco's workarounds are gone.
+  - `spiec_easi_glasso(clust = "pcoa")`: all distances were 1, so the
+    first axis was any of n - 1, and an edge of 5.6e-17 sat at the
+    largest lambda. Ties keep input order now; the path's ends are
+    exact. The same in `spiec_easi_*()`, `assoc_network()` (r within
+    1e-12 of 1 is 1) and `secom_*()`. Perturbed calls that moved: from
+    up to 253 of 720 to 0, or a few by 1e-6. The references hold at
+    their tolerances.
+  - **For the owner:** the linkage methods keep `hclust()`'s tree, so
+    rounding decides near ties (7 of 17,280); `coda_lasso()` has the
+    same fault (51 to 102 of 240).
+  - From GitHub: `random_forest()` leaked its trees when memory was
+    refused after growing them (the leak sanitizer, on the new starved
+    calls): kept in sight until copied.
+  The build tier with both programs as below.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
