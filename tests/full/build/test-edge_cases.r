@@ -138,8 +138,9 @@ local(envir = fx, {
 
   # Results without some of their attributes, and prints. ====
 
-  expect_identical(test_title(structure(list(), class = 'mieco', .mieco = list(kind = 'permanova'))), 'permanova')
-  expect_identical(test_title(structure(list(), class = 'mieco', .mieco = list())), 'Permutation test')
+  p0 <- permanova(dm, 'grp', meta, permutations = 9)
+  attr(p0, '.mieco')$title <- NULL
+  expect_identical(figure_text('title', p0, 'null'), 'permanova')
   p0 <- permanova(dm, 'grp', meta, permutations = 0)
   err(core_figure(p0, 'null'), 'There are no permutations to plot')
   expect_null(print_df_label(structure(data.frame(a = 1), class = c('mieco', 'data.frame'), .mieco = list(kind = 'ancombc'))))

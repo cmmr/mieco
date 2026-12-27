@@ -316,15 +316,14 @@ mi_node *pl_plain (const fig_chart_t *c, const fig_args_t *a, fig_dev_t *d, cons
   return fig_figure(d, f.title, &panel, 1, NULL);
 }
 
-const char *pl_merged_note (const mi_node *x, const mi_node *args, pl_split_t *s, int most) {
-  if (most > 0 && !mi_node_get(args, "max_panels")) {
-    mi_node *more = mi_node_new(mi_result_pool(), MI_T_LIST, (args ? args->n : 0) + 1);
-    const mi_node *names = args ? mi_node_attr(args, "names") : NULL;
-    for (size_t k = 0; args && k < args->n; k++) mi_node_set(mi_result_pool(), more, k, names->v.s[k], args->v.list[k]);
-    mi_node_set(mi_result_pool(), more, more->n - 1, "max_panels", mi_dbl(most));
-    args = more;
-  }
+void pl_split_rows_read (const mi_node *x, const mi_node *args, int most, pl_split_t *s) {
+  if (!mi_node_get(args, "max_panels")) args = pl_with(args ? args : mi_node_new(mi_result_pool(), MI_T_LIST, 0), "max_panels", mi_dbl(most));
   pl_split_read(x, args, s);
+}
+
+const char *pl_merged_note (const mi_node *x, const mi_node *args, pl_split_t *s, int most) {
+  if (most > 0) pl_split_rows_read(x, args, most, s);
+  else pl_split_read(x, args, s);
   const char **bad = pl_words(s->n), **all = pl_words(s->n), *notes[2];
   int          m = 0, n = s->lv.n_shown;
   for (int k = 0; k < n; k++) { all[k] = s->lv.name[s->lv.shown[k]]; if (s->tested[s->lv.shown[k]] != 1) bad[m++] = all[k]; }

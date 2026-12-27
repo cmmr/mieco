@@ -853,46 +853,10 @@ NULL
 # of metagenomeseq_zig() results.
 plot_mieco_metagenomeseq <- function (
     x, type = c('volcano', 'ma', 'forest', 'rank'), labels = 10,
-    n_features = 30, conf_level = 0.95, numerator = NULL, denominator = NULL, ... ) {
-
-  q <- mgs_plot_q(conf_level, Inf)
-  da_plot(
-    x, labels, n_features, list(...),
-    est = x$log_fc, p = x$p_adjusted, reject = x$reject, feature = x$feature,
-    lo = x$log_fc - q * x$se,
-    hi = x$log_fc + q * x$se,
-    est_lab  = lfc_label(x),
-    interval = sprintf('%s normal confidence intervals', plot_pct(conf_level)),
-    num = numerator, den = denominator )
-  invisible(x)
-}
+    n_features = 30, conf_level = 0.95, numerator = NULL, denominator = NULL, ... ) drawn_by_core()
 
 
 plot_mieco_metagenomeseq_zig <- function (
     x, covariate = NULL, type = c('volcano', 'ma', 'forest', 'rank'),
     labels = 10, n_features = 30, conf_level = 0.95, numerator = NULL,
-    denominator = NULL, ... ) {
-
-  covariate <- da_rank_covariate(x, covariate)
-  r <- x[x$covariate == covariate, , drop = FALSE]
-  q <- mgs_plot_q(conf_level, r$df_total)
-  da_plot(
-    x, labels, n_features, list(...),
-    est = r$log2_fc, p = r$p_adjusted, reject = r$reject, feature = r$feature,
-    lo = r$log2_fc - q * r$se,
-    hi = r$log2_fc + q * r$se,
-    what     = covariate,
-    est_lab  = lfc_label(x),
-    interval = sprintf('%s moderated t intervals', plot_pct(conf_level)),
-    num = numerator, den = denominator )
-  invisible(x)
-}
-
-
-# The intervals' quantile: normal (df Inf) or t.
-mgs_plot_q <- function (conf_level, df) {
-  if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
-      !(conf_level > 0 && conf_level < 1))
-    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
-  core_qt((1 + conf_level) / 2, df)
-}
+    denominator = NULL, ... ) drawn_by_core()

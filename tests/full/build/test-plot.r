@@ -498,16 +498,9 @@ source('../figure_parts.r', local = TRUE)
   expect_error(plot(sp, n_taxa = NA), '`n_taxa` must be a number')
   expect_error(plot(sp, n_taxa = 0), '`n_taxa` must be at least 1')
 
-  # The rows go to dotchart() in the order it sorts them to, last pair
-  # first, so that it moves none of them (R < 3.6.2 didn't move `pch`), each
-  # pair's largest last (at the top).
-  rows <- simper_plot_rows(sp$pair, unique(sp$pair), 2)
-  expect_identical(sort.list(as.numeric(rows$groups), decreasing = TRUE), seq_along(rows$groups))
-  expect_identical(levels(rows$groups), unique(sp$pair))
-  for (p in unique(sp$pair)) {
-    a <- sp$average[rows$idx[rows$groups == p]]
-    expect_identical(a, sort(sp$average[sp$pair == p], decreasing = TRUE)[2:1], info = p)
-  }
+  # The first pair at the top, and each pair's largest at the top of it.
+  dots <- figure_marks(figure_of(sp, 'dotchart', n_taxa = 2), type = 'points')[[1]]
+  expect_identical(dots$x[order(-dots$y)], unlist(lapply(unique(sp$pair), function (p) sort(sp$average[sp$pair == p], decreasing = TRUE)[1:2])))
 
   dt <- dirmult_ttest(cnt, 'Species', iris, cpus = cpus)
   expect_true(invisibly(dt))
@@ -734,8 +727,6 @@ source('../figure_parts.r', local = TRUE)
   expect_true(plot_x_axis(list()))
   expect_false(plot_x_axis(list(axes = FALSE)))
   expect_false(plot_x_axis(list(xaxt = 'n')))
-  expect_identical(plot_dot_args(list(col = 'r', sub = 's', cex = 1)), list(cex = 1, color = 'r'))
-  expect_identical(plot_dot_args(list(col = 'r', color = 'b')), list(color = 'b'))
 
   grDevices::dev.off()
 
@@ -831,8 +822,6 @@ source('../figure_parts.r', local = TRUE)
   expect_identical(plot_pct(NA), '')
   expect_error(plot(envfit(ord, iris, permutations = 0, cpus = cpus), p_max = 'a'), '`p_max` must be a single number')
 
-  # Differential abundance labels without a norm or log base.
-  expect_identical(da_effect_label(structure(list(), norm = NULL), 'Difference'), 'Difference')
   expect_null(da_rank_contrast(structure(list(), contrast = 'a')))
 
   # Distance matrices: all zero; reordered with numeric groups.

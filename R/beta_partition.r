@@ -710,10 +710,4 @@ NULL
 plot_mieco_beta_partition <- function (x, groups = NULL, data = NULL, col = NULL, legend = 'right', ...) drawn_by_core()
 
 
-# Draws a beta_partition_multi() result (see ?beta_partition_plots).
-# The chart of a split result: a bar per level, of its two components, which
-# add up to the total. With `n_sites`, their means over the draws of that many
-# samples, by which levels of different sizes can be compared.
-plot_combined_mieco_beta_partition_multi <- function (x, type = 'partition', .levels, .of, col = NULL, legend = 'right', ...) drawn_by_core()
-
 plot_mieco_beta_partition_multi <- function (x, col = NULL, legend = 'right', ...) drawn_by_core()

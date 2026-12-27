@@ -1,4 +1,6 @@
 # (Build tier. The validation tier's tests/full/validation/test-mieco.r has the rest.)
+source('../figure_parts.r', local = TRUE)
+
 
 #test_that("mieco results", {
 
@@ -507,7 +509,7 @@
   # Tests: the test's name, then the distances' title, also print()'s
   # heading; mantel() names both matrices.
   expect_identical(capture.output(print(p))[[1]], attr(p, '.mieco')$title)
-  expect_identical(test_title(p), attr(p, '.mieco')$title)
+  expect_identical(figure_text('title', p, 'null'), attr(p, '.mieco')$title)
   for (t in list(
       anosim(d, 'Species', meta, permutations = 9, cpus = cpus),
       mrpp(d, 'Species', meta, permutations = 9, cpus = cpus),

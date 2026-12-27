@@ -827,9 +827,6 @@ has_parts_mieco_coinertia <- function (x, part) part != 'test' || !is.null(x$tes
 #'     plot_null(res)
 NULL
 
-
-plot_combined_mieco_coinertia <- function (x, ...) plot_combined_mieco_test(x, ...)
-
 plot_mieco_coinertia <- function (
     x, type = c('scatter', 'null'), groups = NULL, data = NULL, axes = c(1, 2),
     target = TRUE, legend = 'right', col = NULL, pch = NULL, ellipses = 'none',

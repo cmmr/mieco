@@ -192,7 +192,9 @@
   expect_true(drawn(res, alpha = 0.5, main = 'Mine', col = 'blue', sub = 'S'))
   expect_true(drawn(mantel_regression(dm, ph = dph, method = 'spearman', permutations = 0)))
   expect_error(plot(res, alpha = 2), '`alpha` must be a single number')
-  expect_error(plot_mieco_mantel_regression(list()), 'mantel_regression\\(\\) result')
+  none <- res
+  none$coefficients <- NULL
+  expect_error(plot(none), 'mantel_regression\\(\\) result')
   grDevices::dev.off()
 
   # plot() takes its title from the result, and R^2 for its subtitle.

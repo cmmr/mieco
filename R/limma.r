@@ -626,36 +626,9 @@ NULL
 # The plots of limma_voom() and limma() results (?limma_voom_plots).
 plot_mieco_limma_voom <- function (
     x, covariate = NULL, type = c('volcano', 'ma', 'forest', 'rank', 'voom'),
-    labels = 10, n_features = 30, numerator = NULL, denominator = NULL, ... ) {
-
-  type <- test_plot_type(type, c('volcano', 'ma', 'forest', 'rank', 'voom'))
-  limma_plot(x, covariate, labels, n_features, numerator, denominator, list(...))
-  invisible(x)
-}
+    labels = 10, n_features = 30, numerator = NULL, denominator = NULL, ... ) drawn_by_core()
 
 
 plot_mieco_limma <- function (
     x, covariate = NULL, type = c('volcano', 'ma', 'forest', 'rank'),
-    labels = 10, n_features = 30, numerator = NULL, denominator = NULL, ... ) {
-
-  type <- test_plot_type(type, c('volcano', 'ma', 'forest', 'rank'))
-  limma_plot(x, covariate, labels, n_features, numerator, denominator, list(...))
-  invisible(x)
-}
-
-
-# The shared DA plots of a limma result.
-limma_plot <- function (x, covariate, labels, n_features, num, den, args) {
-  voom      <- is_mieco(x, 'limma_voom')
-  covariate <- da_rank_covariate(x, covariate)
-  r   <- x[x$covariate == covariate, , drop = FALSE]
-  est <- if (voom) r$log2_fc else r$estimate
-  da_plot(
-    x, labels, n_features, args,
-    est = est, p = r$p_adjusted, reject = r$reject, feature = r$feature,
-    lo = r$ci_lower, hi = r$ci_upper,
-    what     = covariate,
-    est_lab  = if (voom) lfc_label(x) else da_effect_label(x, 'Coefficient'),
-    interval = sprintf('%s confidence intervals', plot_pct(attr(x, 'conf_level', exact = TRUE))),
-    num = num, den = den )
-}
+    labels = 10, n_features = 30, numerator = NULL, denominator = NULL, ... ) drawn_by_core()

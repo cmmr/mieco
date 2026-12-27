@@ -268,8 +268,6 @@ expect_identical(ns$term_label('dietfibre', list(diet = c('control', 'fibre'))),
 expect_identical(ns$term_label('dietfibre:sexm', list(diet = c('control', 'fibre'), sex = c('f', 'm'))), 'diet = fibre:sex = m')
 expect_identical(ns$term_label('age', list(diet = 'fibre')), 'age')
 expect_identical(ns$term_label('`Body Site`gut', list(`Body Site` = 'gut')), 'Body Site = gut')
-expect_identical(ns$da_plot_sub('armb, abundance', TRUE, x = structure(list(covariate = 'armb'), design = structure(1, xlevels = list(arm = c('a', 'b'))))),
-                 'arm = b, abundance: 1 of 1 features differentially abundant')
 
 
 # plot_abundance(): a block of columns per level. ====

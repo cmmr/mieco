@@ -441,11 +441,13 @@ void fig_chart_draw (fig_t *f, const fig_chart_t *c, const fig_args_t *user) {
   if (c->no_ticks[1]) b.y_axis = 0;
   if (framed) {
     double right = has_legend && legend.right ? legend.w : 0, bottom = has_legend && !legend.right ? legend.h : 0;
+    right += c->right_room;
     if (c->foot) bottom += c->foot(f, &a, c->own_ctx);
     fig_frame(f, &b, text, xlim, ylim, cat[0], cat[1], right, bottom, &fr);
   }
   else {
     if (c->margins) { memcpy(own_mai, f->d->mai, sizeof(own_mai)); c->margins(f, &a, c->own_ctx, own_mai); f->given = own_mai; }
+    if (c->sides) { memcpy(own_mai, f->d->mai, sizeof(own_mai)); c->sides(f, c->sides_ctx, own_mai); f->given = own_mai; }
     double right = c->n_right ? fig_widest(f, c->right, c->n_right, c->right_size, c->right_font) + (c->right_more > 0 ? c->right_more : 0.2) + (c->right_lines ? fig_line(f, 1) : 0) : 0;
     double left  = c->n_left ? larger(c->left, (fig_widest(f, c->left_names, c->n_left, c->left_size, 1) + c->left_more) / fig_lu(f)) : c->left;
     fig_plain(f, &b, text, left, right, has_legend ? &legend : NULL, &fr);
@@ -497,6 +499,11 @@ mi_node *fig_chart_figure (const fig_chart_t *c, const fig_args_t *a, fig_dev_t 
     return more;
   }
   fig_open(d, 0);
+  return fig_chart_page(c, a, d);
+}
+
+mi_node *fig_chart_page (const fig_chart_t *c, const fig_args_t *a, fig_dev_t *d) {
+  fig_t f;
   fig_new(&f, d, d->width, d->height, d->cex);
   fig_chart_draw(&f, c, a);
   double   cell[4] = { 0, 0, d->width, d->height };

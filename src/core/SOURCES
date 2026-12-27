@@ -237,6 +237,7 @@ plot_box.c
 plot_curve.c
 plot_da.c
 plot_data.c
+plot_dot.c
 plot_fitted.c
 plot_ord.c
 plot_scatter.c

@@ -1,6 +1,8 @@
 # limma's search for the prior's degrees of freedom stops within a tolerance of the
 # maximum, and mieco's is at it: here it stops where limma's does, so that all that
 # follows is compared to the digits it has. (test-edger_maximum.r has the maxima.)
+source('../figure_parts.r', local = TRUE)
+
 invisible(.Call(mieco:::C_search_as_reference, TRUE))
 
 # (Build tier. The validation tier's tests/full/validation/test-metagenomeseq.r has the rest.)
@@ -353,8 +355,8 @@ invisible(.Call(mieco:::C_search_as_reference, TRUE))
     expect_true(drawn(zb$result, type = type), info = type)
   }
   expect_true(drawn(zb$result, covariate = 'grouptrt', conf_level = 0.9, type = 'forest'))
-  expect_identical(mieco:::da_plot_title(rb$result), 'Volcano plot of metagenomeSeq (zero-inflated log-normal)')
-  expect_identical(mieco:::da_plot_title(zb$result, 'ma'), 'MA plot of metagenomeSeq (zero-inflated Gaussian)')
+  expect_identical(figure_text('title', rb$result, 'volcano'), 'Volcano plot of metagenomeSeq (zero-inflated log-normal)')
+  expect_identical(figure_text('title', zb$result, 'ma'), 'MA plot of metagenomeSeq (zero-inflated Gaussian)')
   expect_error(plot(rb$result, conf_level = 1), '`conf_level` must be')
   expect_error(plot(zb$result, covariate = 'nope'), '`covariate` must be one of')
   grDevices::dev.off()

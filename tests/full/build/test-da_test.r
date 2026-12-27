@@ -1,4 +1,6 @@
 # (Build tier. The validation tier's tests/full/validation/test-da_test.r has the rest.)
+source('../figure_parts.r', local = TRUE)
+
 
 #test_that("da_test", {
 
@@ -331,8 +333,8 @@
   expect_identical(names(attr(rl, 'resid_sd')), colnames(x))
   expect_true(any(grepl('Linear Model', utils::capture.output(print(rl)))))
 
-  expect_identical(mieco:::da_plot_title(r),  'Volcano plot of Wilcoxon Rank-Sum Test')
-  expect_identical(mieco:::da_plot_title(rl), 'Volcano plot of Linear Model')
+  expect_identical(figure_text('title', r, 'volcano'),  'Volcano plot of Wilcoxon Rank-Sum Test')
+  expect_identical(figure_text('title', rl, 'volcano'), 'Volcano plot of Linear Model')
   grDevices::pdf(NULL)
   expect_identical(withVisible(plot(r))$visible, FALSE)
   expect_identical(plot(da_ttest(x, 'grp', meta, pseudocount = pc)), da_ttest(x, 'grp', meta, pseudocount = pc))

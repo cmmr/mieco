@@ -115,6 +115,7 @@ typedef struct {
   double           xlim[2], ylim[2], asp;
   double           pad[2];        // What each axis adds at its ends (fig_dev_t).
   int              log[2];        // Logarithmic axes, whose `usr` is of log10.
+  double           text_left;     // Where the titles begin, if not at the plot's left edge.
   const double    *given;         // Margins to use for the device's, in fig_plain().
   int              own_margins;   // They began as the device's (fig_plain()).
   int              whole;         // fig_chart_t's.
@@ -193,6 +194,7 @@ const char *fig_ellipsize(const fig_t *f, const char *s, double width, double si
 const char *fig_notes(const char *const *parts, int n);   // plot_join_notes()
 const char *fig_num(double x);                            // plot_num()
 const char *fig_p(double p);                              // plot_p()
+const char *fig_p_of(double p, int digits);               // plot_p(signif(p, digits), digits)
 // format(x, trim = TRUE): n numbers in one form, to seven digits.
 const char **fig_format(const double *x, int n);
 
@@ -492,6 +494,9 @@ typedef struct {
   const void       *room_ctx, *cats_ctx, *sub_ctx;
   // Of a chart with margins of its own, those, alone; and what it draws under a panel's
   // axis, in inches.
+  void            (*sides)(fig_t *f, const void *ctx, double mai[4]);   // The device's margins, made to hold what is beside the plot.
+  const void       *sides_ctx;
+  double            right_room;          // Inches at the right, in a frame.
   void            (*margins)(fig_t *f, const fig_args_t *a, void *ctx, double mai[4]);
   double          (*foot)(fig_t *f, const fig_args_t *a, void *ctx);
   void             *own_ctx;
@@ -502,6 +507,7 @@ void     fig_chart_new(fig_chart_t *c);
 void     fig_chart_draw(fig_t *f, const fig_chart_t *c, const fig_args_t *a);
 // The figure of one chart on the device (opened now).
 mi_node *fig_chart_figure(const fig_chart_t *c, const fig_args_t *a, fig_dev_t *d);
+mi_node *fig_chart_page(const fig_chart_t *c, const fig_args_t *a, fig_dev_t *d);         // On one that is open.
 void     fig_limits(double lim[2], const double *v, int n);   // Widened to hold the finite ones of v: range().
 void     fig_limits_none(double lim[2]);
 

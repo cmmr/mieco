@@ -598,26 +598,4 @@ NULL
 plot_mieco_linda <- function (
     x, covariate = NULL, type = c('volcano', 'effect', 'ma', 'forest', 'rank'),
     labels = 10, n_features = 30, conf_level = 0.95, numerator = NULL,
-    denominator = NULL, ... ) {
-
-
-  covariate <- da_rank_covariate(x, covariate)
-
-  if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
-      !(conf_level > 0 && conf_level < 1))
-    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
-
-  r <- x[x$covariate == covariate, , drop = FALSE]
-  q <- suppressWarnings(core_qt((1 + conf_level) / 2, r$dof))
-
-  da_plot(
-    x, labels, n_features, list(...),
-    est = r$log2_fc, p = r$p_adjusted, reject = r$reject, feature = r$feature,
-    lo = r$log2_fc - q * r$se, hi = r$log2_fc + q * r$se,
-    what     = covariate,
-    est_lab  = lfc_label(x),
-    interval = sprintf('unadjusted %s confidence intervals', plot_pct(conf_level)),
-    num = numerator, den = denominator )
-
-  invisible(x)
-}
+    denominator = NULL, ... ) drawn_by_core()

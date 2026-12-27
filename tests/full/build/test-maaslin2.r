@@ -1,4 +1,6 @@
 # (Build tier. The validation tier's tests/full/validation/test-maaslin2.r has the rest.)
+source('../figure_parts.r', local = TRUE)
+
 
 #test_that("maaslin2", {
 
@@ -258,7 +260,7 @@
   expect_true(all(is.nan(r$coef[r$feature == 'f01'])))
 
   # Plots.
-  expect_identical(mieco:::da_plot_title(r), 'Volcano plot of MaAsLin 2')
+  expect_identical(figure_text('title', r, 'volcano'), 'Volcano plot of MaAsLin 2')
   grDevices::pdf(NULL)
   r <- maaslin2(x, ~ trt + age, pm, term = 'trt')
   expect_identical(withVisible(plot(r))$visible, FALSE)
@@ -269,7 +271,7 @@
   for (a in list(list(norm = 'clr', transform = 'none'), list(transform = 'logit'),
                  list(transform = 'ast'), list(transform = 'none')))
     expect_silent(plot(do.call(maaslin2, c(list(x, ~ trt, pm), a)), type = 'forest'))
-  expect_identical(mieco:::da_plot_title(r, 'forest'), 'Forest plot of MaAsLin 2')
+  expect_identical(figure_text('title', r, 'forest'), 'Forest plot of MaAsLin 2')
   expect_error(plot(r, 'nope'), '`covariate`')
   expect_error(plot(r, type = 'effect'))
   expect_error(plot(r, type = 'forest', conf_level = 1), 'conf_level')

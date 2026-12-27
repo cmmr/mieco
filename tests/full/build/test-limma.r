@@ -1,6 +1,8 @@
 # The references' searches stop within a tolerance of the maximum, and mieco's are at it:
 # here they stop where edgeR's and limma's do, so that all that follows is compared to
 # the digits it has. (test-edger_maximum.r has the maxima themselves.)
+source('../figure_parts.r', local = TRUE)
+
 invisible(.Call(mieco:::C_search_as_reference, TRUE))
 
 # (Build tier. The validation tier's tests/full/validation/test-limma.r has the rest.)
@@ -340,8 +342,8 @@ invisible(.Call(mieco:::C_search_as_reference, TRUE))
   expect_error(plot(la, type = 'voom'))
   expect_error(plot(ra, type = 'voom', numerator = 'f1'))
   grDevices::dev.off()
-  expect_identical(mieco:::da_plot_title(ra), 'Volcano plot of limma-voom')
-  expect_identical(mieco:::da_plot_title(la, 'ma'), 'MA plot of limma')
+  expect_identical(figure_text('title', ra, 'volcano'), 'Volcano plot of limma-voom')
+  expect_identical(figure_text('title', la, 'ma'), 'MA plot of limma')
 
 #})
 

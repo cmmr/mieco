@@ -536,6 +536,39 @@ numbers (R 4.2 on; before that it had). The step of `pretty()` for one value is 
 object that only the drawing knows ("composition", "abundance"; `src/core/plot_table.c` says what is in it), as `plot_frequency()` does.
 
 
+### Dot charts, forests and signatures
+
+Drawn by the core: `plot_dotchart()` of `ancom()`, `fastancom()`, `ancombc_global()`, `ancombc_trend()`, `simper()`, `assoc_pairs()`,
+`mantel_regression()`, `network_vulnerability()`, `mpd_ses()` and `mntd_ses()`, and of the tests of a split result, a row per level;
+`plot_signature()`; `plot_forest()` of `titan()` (all in `plot_dot.c`), of the 16 differential abundance methods (`plot_da.c`), and of tests of
+alpha diversity, split ones too (`plot_alpha.c`). With these, every plot of a differential abundance method and of alpha diversity is the core's.
+
+| File | What was added |
+|:--|:--|
+| `figure_chart.c` | margins that a plot makes wider for its names (`sides`), and where its titles begin then (`text_left`); room at the right in a frame (`right_room`); a chart drawn on a page that is open (`fig_chart_page()`), for a layout that was measured first |
+| `plot_split.c` | `pl_split_rows_read()`: the levels of a figure with a row for each |
+
+**Measured of `dotchart()`:** the rows are at 1, 2, ..., in a window from 0 to one more than the last, without the usual 4%. With groups, the last group is
+at the bottom: its rows, its name on the row above them, an empty row. The names start at the same place, the widest 0.1 inches from
+the plot; the groups' names 0.0875 further left, or as far as the widest needs. The left margin is the right one, a sixteenth of an inch, and the widest
+name (an eighth more where there are groups).
+
+**Compared:** 83 figures with their defaults and 5,000 random ones: the same marks to 0.01 points, but for these.
+
+| | What differs | Points | Which |
+|--:|:--|--:|:--|
+| 1 | `plot_signature()`'s title was one line, over the plot beside it; it is wrapped in its own half. The right half's title and subtitle were wrapped to the left half's width | to 20 | faults |
+| 2 | `main` did nothing in `plot_signature()` | | a fault |
+| 3 | `cex` in a dot chart: the points and the names. `dotchart()` changed the margins and the numbers of the axis too, and the subtitle was over the title | to 60 | a fault |
+| 4 | `las`, `cex.axis`, `axes`, `xaxt` in a dot chart: ignored by `dotchart()` | | faults |
+| 5 | `cex.axis`, `cex.main` or `cex.sub` with `simper()` was taken for `cex`: fewer pairs were shown than there is room for | | a fault |
+| 6 | More colours in `col` than rows: the first names were written twice, one over the other | | a fault |
+| 7 | `col` with `mpd_ses()` and `mntd_ses()` stopped with an error | | a fault |
+| 8 | `ylim` in a forest: the names of features outside it are not written beside the plot | | a fault |
+| 9 | `las = 0`: the names of a dot chart's rows were written upright, one over the other; they are level | | a fault |
+| 10 | A page too small for the names has a plot 0.3 inches wide, and smaller margins | to 95 | the core's rule for all plots |
+
+
 ## Stored marks, on every platform
 
 The PDFs whose marks are stored were made by R 4.3 on Linux. Other versions of R place a text up to 0.2 points elsewhere
@@ -595,8 +628,8 @@ a maker for each plot, `void make(x, k, chart)`, and a table of them at its end,
 | done | Other scatters: volcano, MA, occurrence, alpha against a number, distance decay, dispersion, `envfit` | logarithmic axes (window, ticks 1-2-5, `x_log`, `y_log` in the panel, both replays); legend keys of lines and boxes; `add`; contour lines for `ord_surface` (marching squares) | 900 lines |
 | done | Curves: rarefaction, accumulation, Hill, GAM, power, ROC, PR, correlograms | square-root axes; bands (polygons); in `fig_panels()`, `places` and `keys` (one colour for a group in every panel) | 900 |
 | done | Boxes and strips | the five numbers of a box (`stats.h` has quantiles; the hinges are R's `fivenum()`), brackets and letters, and room above the data in inches (`panel_above()`, `panel_ylim()`) | 700 |
-| 4 | Bars, and histograms | an axis that ends at its limits (`panel_exact()`); bars with error bars, stacked, by group with brackets under the axis (`composition_barplot.c` has the layout); the breaks of a histogram | 800 |
-| 5 | Dot charts, forests, ranks, signatures | category labels on the y axis, with headings (`ycat` of `plot_frame()`, `fig_fit_rows()` is there) | 700 |
+| done | Bars, and histograms | an axis that ends at its limits (`panel_exact()`); bars with error bars, stacked, by group with brackets under the axis (`composition_barplot.c` has the layout); the breaks of a histogram | 800 |
+| done | Dot charts, forests, ranks, signatures | category labels on the y axis, with headings (`ycat` of `plot_frame()`, `fig_fit_rows()` is there) | 700 |
 | 6 | Heat maps, with dendrograms, tracks and keys | a mark `image` (a matrix of colours in a rectangle: `rasterImage()`, `imshow()`, one `<image>` or rectangles); the segments of a dendrogram (`hclust.c` has the tree); a colour key; margins of its own | 1,300 |
 | 7 | Trees | text turned by an angle for each label (`angle` as a vector); `plot_tree.c` has the layout | 800 |
 | 8 | Diagrams: Venn, Euler, UpSet, circos, networks, ternary, balances | nothing new; the layouts are in C or a page of trigonometry each | 1,500 |

@@ -1,4 +1,6 @@
 # (Build tier. The validation tier's tests/full/validation/test-result_contract.r has the rest.)
+source('../figure_parts.r', local = TRUE)
+
 
 # What every result gives a program that builds on mieco (such as atima):
 # a methods sentence with references, a title, a history that re-runs the
@@ -446,8 +448,8 @@ local({
   x  <- dist_test(dm, 'permanova', 'site', rc_meta, permutations = 99, seed = 1)
   p  <- rc_png({
     graphics::plot.new()
-    list(title = plot_fit_title(test_title(x)),
-         need  = ceiling(graphics::strwidth(test_title(x), 'inches', cex = graphics::par('cex.main'),
+    list(title = plot_fit_title(mieco_title(x)),
+         need  = ceiling(graphics::strwidth(mieco_title(x), 'inches', cex = graphics::par('cex.main'),
                                             font = graphics::par('font.main')) / plot_title_w()))
   })
   expect_identical(plot_n_lines(p$val$title), as.integer(p$val$need))
@@ -467,10 +469,7 @@ local({
   n_shown <- sum(grepl('^[a-e]-[a-e] \\(', st))
   expect_true(n_shown >= 1L && n_shown < 10L)
   # A tall figure has room for every pair.
-  f <- tempfile(fileext = '.png')
-  grDevices::png(f, width = 800, height = 3000, res = 96)
-  expect_identical(simper_plot_fit(table(s$pair), 10)$n_pairs, 10L)
-  grDevices::dev.off(); unlink(f)
+  expect_false(any(grepl('pairs shown', unlist(lapply(figure_marks(figure_of(s, 'dotchart', w = 8, h = 31), 'caption'), `[[`, 'label')))))
   # Given `pairs` or `n_taxa`: drawn as asked.
   p <- rc_png(plot_dotchart(s, n_taxa = 10))
   expect_false(any(grepl('pairs shown', rc_strings(p$dl))))

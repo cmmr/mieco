@@ -244,7 +244,7 @@
   expect_true(length(capture.output(print(r0))) > 0)
   expect_true(length(capture.output(print(bare))) > 0)
   grDevices::pdf(NULL)
-  expect_silent(plot_mieco_titan(bare, type = 'forest'))
+  expect_silent(plot_forest(bare))
   cmn <- r0
   cm  <- attr(cmn, 'community'); cm[, 'change_point'] <- NA
   attr(cmn, 'community') <- cm

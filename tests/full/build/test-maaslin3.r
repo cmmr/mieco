@@ -1,4 +1,6 @@
 # (Build tier. The validation tier's tests/full/validation/test-maaslin3.r has the rest.)
+source('../figure_parts.r', local = TRUE)
+
 
 #test_that("maaslin3", {
 
@@ -267,7 +269,7 @@
   expect_true(all(r0$null_abundance == 0))
   expect_equal(r0$p_abundance, 2 * stats::pt(-abs(r0$coef_abundance / r0$se_abundance), r0$dof_abundance))
 
-  expect_identical(mieco:::da_plot_title(r), 'Volcano plot of MaAsLin 3')
+  expect_identical(figure_text('title', r, 'volcano'), 'Volcano plot of MaAsLin 3')
   grDevices::pdf(NULL)
   expect_identical(withVisible(plot(r))$visible, FALSE)
   expect_silent(plot(r))
@@ -277,7 +279,7 @@
     expect_silent(plot(r, type = ty, model = 'prevalence'))
   }
   expect_silent(plot(rm1, type = 'forest', n_features = 5, conf_level = 0.9))
-  expect_identical(mieco:::da_plot_title(r, 'forest'), 'Forest plot of MaAsLin 3')
+  expect_identical(figure_text('title', r, 'forest'), 'Forest plot of MaAsLin 3')
   expect_error(plot(r, 'nope'), '`covariate`')
   expect_error(plot(r, model = 'nope'))
   expect_error(plot(r, type = 'effect'))

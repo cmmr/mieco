@@ -143,11 +143,3 @@ da_rank_covariate <- function (x, covariate) {
     stop_input('`covariate` must be one of ', name_list(covs), '.', arg = 'covariate')
   covariate
 }
-
-
-# `numerator` and `denominator` are only for rank plots.
-rank_only <- function (type, num, den) {
-  if (!identical(type, 'rank') && (!is.null(num) || !is.null(den)))
-    stop_input('`numerator` and `denominator` are for `type = "rank"`.', arg = 'numerator')
-  invisible()
-}

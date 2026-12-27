@@ -109,11 +109,6 @@ panel_axes <- function (xcat, ycat, log) {
 }
 
 
-panel_about <- function (text) {
-  if (plot_in_panel() && plot_has_text(text)) panel_see('about', text)
-  invisible()
-}
-
 # Captions as one: "A; b; c", each once.
 panel_captions <- function (x) {
   x <- unique(x[!is.na(x) & nzchar(x)])
@@ -146,55 +141,41 @@ plot_split <- function (x, type, args, panels = NULL, max_panels = 12L, shared_a
     if (!missing(max_panels)) own['max_panels'] <- list(max_panels)
     return (core_plot(x, type, c(named, own)))
   }
-  # A row per level takes less room than a panel.
-  if (missing(max_panels) && type %in% c('dotchart', 'partition')) max_panels <- SPLIT_MAX_ROWS
   shown  <- panel_choice(info, panels, max_panels)
   n      <- attr(shown, 'of')
-  tier   <- split_plot_tier(kind, type)
-  if (tier == 'combined' && !is.null(shared_axes))
-    stop_input('`shared_axes` is for plots with a panel per level: plot_', type, '() draws one figure.', arg = 'shared_axes')
   shared <- panel_shared(shared_axes, split_axes(kind, type))
   attr(shown, 'of') <- NULL
 
-  if (tier == 'combined')
-    do.call(mieco_method('plot_combined', x), c(list(x, type = type, .levels = shown, .of = n), args))
-  else {
-    args <- named
-    each <- list()
-    # A level whose own result doesn't have the plot (no permutation gave a
-    # statistic).
-    has  <- vapply(attr(x, 'fits', exact = TRUE), function (f) type %in% mieco_plots(f), NA)
-    skip <- if (!all(has)) ifelse(split_names(info) %in% names(has)[!has], 'It has nothing to draw here.', NA_character_)
-    # split_args_mieco_<kind>(x, levels, args): list(args, those that every
-    # panel takes; each, by level (its number), those of its own; skip, as
-    # plot_panels()'s).
-    own <- mieco_method('split_args', x)
-    if (!is.null(own)) {
-      res  <- own(x, shown, args)
-      args <- res$args
-      each <- res$each
-      skip <- res$skip %||% skip
-    }
-    draw <- function (i, a) {
-      if ('type' %in% names(formals(f))) a$type <- a$type %||% type
-      a[names(each[[as.character(i)]])] <- each[[as.character(i)]]
-      if (core) return (core_plot(split_fit(x, i), type, a))
-      do.call(f, c(list(split_fit(x, i)), a))
-    }
-    if (split_free(kind, type)) info$note <- 'each panel is an ordination of its own, whose axes have an arbitrary direction'
-    if (isTRUE(args$add)) {
-      if (!is.null(skip)) info$levels$tested <- info$levels$tested & is.na(skip)
-      panel_add(info, shown, draw, args)
-    }
-    else plot_panels(info, shown, n, draw, args, shared, skip)
+  args <- named
+  each <- list()
+  # A level whose own result doesn't have the plot (no permutation gave a
+  # statistic).
+  has  <- vapply(attr(x, 'fits', exact = TRUE), function (f) type %in% mieco_plots(f), NA)
+  skip <- if (!all(has)) ifelse(split_names(info) %in% names(has)[!has], 'It has nothing to draw here.', NA_character_)
+  # split_args_mieco_<kind>(x, levels, args): list(args, those that every
+  # panel takes; each, by level (its number), those of its own; skip, as
+  # plot_panels()'s).
+  own <- mieco_method('split_args', x)
+  if (!is.null(own)) {
+    res  <- own(x, shown, args)
+    args <- res$args
+    each <- res$each
+    skip <- res$skip %||% skip
   }
+  draw <- function (i, a) {
+    if ('type' %in% names(formals(f))) a$type <- a$type %||% type
+    a[names(each[[as.character(i)]])] <- each[[as.character(i)]]
+    if (core) return (core_plot(split_fit(x, i), type, a))
+    do.call(f, c(list(split_fit(x, i)), a))
+  }
+  if (split_free(kind, type)) info$note <- 'each panel is an ordination of its own, whose axes have an arbitrary direction'
+  if (isTRUE(args$add)) {
+    if (!is.null(skip)) info$levels$tested <- info$levels$tested & is.na(skip)
+    panel_add(info, shown, draw, args)
+  }
+  else plot_panels(info, shown, n, draw, args, shared, skip)
   invisible(x)
 }
-
-
-# The most levels of a figure with a row for each (fewer where the page is too
-# small).
-SPLIT_MAX_ROWS <- 50L
 
 
 # The levels to draw, for the user's `panels` and `max_panels`: their

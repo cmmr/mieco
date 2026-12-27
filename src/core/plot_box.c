@@ -42,6 +42,17 @@ static int box_of (double *v, int n, double s[5], int *from) {
   return b - a + 1;
 }
 
+void pl_spread (const double *y, const int *box, int n, int K, double *x) {   // log_ratio_spread()
+  double *own = pl_doubles((size_t) n);
+  int    *in  = (int *) mi_alloc((size_t) n + 1, sizeof(int));
+  for (int j = 0; j < K; j++) {
+    int m = 0;
+    for (int i = 0; i < n; i++) if (box[i] == j) { own[m] = y[i]; in[m++] = i; }
+    int *o = pl_order(own, m);
+    for (int i = 0; i < m; i++) { double s = (i + 1) * 0.618034; x[in[o[i]]] = j + 1 + 0.6 * (s - floor(s) - 0.5); }
+  }
+}
+
 // (Each part is a mark, in the order in which boxplot() draws them.)
 void pl_boxes (fig_chart_t *c, int under, const double *y, const int *code, int n, int K, const pl_boxes_t *o) {
   double      *v = pl_doubles((size_t) n), wide = o->wex * (K > 1 ? 0.5 : 0.25), lwd = o->width > 0 ? o->width : 1;
@@ -634,7 +645,6 @@ static void make_ratio_plot (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {
     c->legend.n_shape = K;
   }
   double *place = pl_doubles((size_t) K);
-  int    *in = (int *) mi_alloc((size_t) n + 1, sizeof(int));
   c->xlim[0]     = 0.5;
   c->xlim[1]     = K + 0.5;
   c->no_ticks[0] = 1;
@@ -642,15 +652,8 @@ static void make_ratio_plot (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {
   memset(&o, 0, sizeof(o));
   o.border = pl_words(K);
   o.wex    = 0.6;
-  for (int j = 0; j < K; j++) {   // log_ratio_spread(): by the golden ratio, in order of value.
-    int     m = 0;
-    double *own = pl_doubles((size_t) n_ok);
-    place[j]    = j + 1;
-    o.border[j] = fig_color("grey60");
-    for (int i = 0; i < n_ok; i++) if (box[i] == j) { own[m] = y[i]; in[m++] = i; }
-    int *o2 = pl_order(own, m);
-    for (int i = 0; i < m; i++) { double s = (i + 1) * 0.618034; px[in[o2[i]]] = j + 1 + 0.6 * (s - floor(s) - 0.5); }
-  }
+  for (int j = 0; j < K; j++) { place[j] = j + 1; o.border[j] = fig_color("grey60"); }
+  pl_spread(y, box, n_ok, K, px);
   pl_boxes(c, 0, y, box, n_ok, K, &o);
   if (k->a->x_axis) fig_axis_names(c, 1, place, labs, K, 0, -1, 1);
   fig_add(c, 0, "points", "samples", 1, "x", fig_vec(px, n_ok), "y", fig_vec(y, n_ok), "shape", fig_ints(shape, n_ok), "size", mi_dbl(1), "color", fig_strs(color, n_ok), "width", mi_dbl(1), NULL);

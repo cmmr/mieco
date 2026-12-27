@@ -82,3 +82,14 @@ alpha_says <- function (x, metric = NULL, type = NULL, ...) {
   if (is.null(type)) type <- mieco_plots(x)[[1L]]
   figure_text('subtitle', x, type, metric = metric, ...)
 }
+
+# The dot of a test's row in a split result's chart, and the range behind it: `fit` in
+# place of the first level's of `like`.
+split_point <- function (fit, id, like) {
+  attr(like, 'fits')[[1L]] <- fit
+  attr(like, 'method')     <- id
+  f <- figure_of(like, 'dotchart', panels = 1)
+  p <- figure_marks(f, type = 'points')
+  r <- figure_marks(f, 'null', 'rect')
+  list(value = if (length(p)) p[[1L]]$x, lo = if (length(r)) r[[1L]]$x, hi = if (length(r)) r[[1L]]$x1)
+}

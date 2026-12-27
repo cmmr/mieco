@@ -74,6 +74,14 @@ def others():
     yield "importance", mieco.random_forest(X, "site", META, n_trees=20).plot("bar", n_features=5)
     yield "indicators", mieco.indicator_species(X, "arm", META, permutations=9).plot("bar")
     yield "ratios", mieco.stochasticity_ratio(X, "arm", META, n_draws=5).plot("bar")
+    # Dot charts and forests.
+    yield "forest", mieco.linda(X, "arm", META).plot("forest", n_features=8)
+    yield "shifts", mieco.alpha_wilcoxon(div, "site", META, pairwise=True).plot("forest")
+    yield "levels' pairs", mieco.alpha_wilcoxon(div, "arm", META, split="site").plot("forest")
+    yield "levels' tests", mieco.permanova(dm, "arm", META, permutations=99, split="site").plot("dotchart")
+    yield "contributions", mieco.simper(X, "site", META, permutations=0).plot(n_taxa=3)
+    yield "pairs", mieco.assoc_pairs(mieco.rho_p(X), threshold=0).plot(n_pairs=6, col=["red", "gold"])
+    yield "signature", mieco.coda_lasso(X[:, :6], "arm", META).plot("signature")
 
 
 FIGURES = dict(figures())

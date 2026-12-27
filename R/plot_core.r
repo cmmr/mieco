@@ -57,8 +57,8 @@ core_draw <- function (x, type, args) {
     return (invisible(fig))
   }
   if (length(fig$panels) != 1L || length(fig$marks)) on.exit(graphics::par(op[c('mfrow', 'oma', 'mar', 'cex', 'mgp')]), add = TRUE)
-  # (These two put the margins back, which are theirs alone.)
-  else if (is_mieco(x, c('composition', 'abundance'))) on.exit(graphics::par(mai = op$mai), add = TRUE)
+  # (These put the margins back, whose left one was made for their names: as dotchart() does.)
+  else if (is_mieco(x, c('composition', 'abundance')) || type == 'dotchart' || (type == 'forest' && !is_mieco(x, c('alpha_test', 'alpha_gam', 'titan')))) on.exit(graphics::par(mai = op$mai), add = TRUE)
   core_replay(fig, more)
   # (The room of a legend beside a plot in the user's own margins isn't the next plot's.)
   # And margins that are as they were are in lines again, so that they follow a par(cex = ) or par(mfrow = ).

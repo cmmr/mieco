@@ -1028,33 +1028,7 @@ NULL
 plot_mieco_deseq2 <- function (
     x, covariate = NULL, type = c('volcano', 'ma', 'forest', 'rank', 'dispersion'),
     labels = 10, n_features = 30, shrunk = TRUE, conf_level = 0.95,
-    numerator = NULL, denominator = NULL, ... ) {
-
-  if (!isTRUE(shrunk) && !isFALSE(shrunk))
-    stop_input('`shrunk` must be TRUE or FALSE.', arg = 'shrunk')
-  if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
-      !(conf_level > 0 && conf_level < 1))
-    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
-
-  covariate <- da_rank_covariate(x, covariate)
-  r   <- x[x$covariate == covariate, , drop = FALSE]
-  shr <- shrunk && 'log2_fc_shrunk' %in% names(r)
-  est <- if (shr) r$log2_fc_shrunk else r$log2_fc
-  se  <- if (shr) r$lfc_se_shrunk  else r$lfc_se
-  q   <- core_qnorm((1 + conf_level) / 2)
-
-  da_plot(
-    x, labels, n_features, list(...),
-    est = est, p = r$p_adjusted, reject = r$reject, feature = r$feature,
-    lo = est - q * se, hi = est + q * se,
-    what     = covariate,
-    est_lab  = if (shr) 'Log2 fold change (shrunk)' else lfc_label(x),
-    interval = sprintf('%s %s', plot_pct(conf_level),
-                       if (shr) 'posterior intervals' else 'Wald confidence intervals'),
-    num = numerator, den = denominator )
-
-  invisible(x)
-}
+    numerator = NULL, denominator = NULL, ... ) drawn_by_core()
 
 
 # For the tests: deseq2() with `dispersions` (final) and/or `size_factors`

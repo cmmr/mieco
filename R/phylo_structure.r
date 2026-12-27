@@ -670,56 +670,6 @@ phylo_taxa_dm <- function (taxa_dm, features, D, all_tips) {
 #------------------------------------------------------------------------------
 
 # Draw an mpd_ses() or mntd_ses() result (see "Plots" in ?mpd_ses).
-plot_mieco_mpd_ses <- function (x, groups = NULL, ...) {
-  phylo_ses_plot(x, groups, 'nri', 'Net Relatedness Index (NRI)', ...)
-}
+plot_mieco_mpd_ses <- function (x, groups = NULL, ...) drawn_by_core()
 
-plot_mieco_mntd_ses <- function (x, groups = NULL, ...) {
-  phylo_ses_plot(x, groups, 'nti', 'Nearest Taxon Index (NTI)', ...)
-}
-
-
-phylo_ses_plot <- function (x, groups, col, fallback, ...) {
-
-  args <- list(...)
-  if (!col %in% names(x) || nrow(x) == 0)
-    stop_input('`x` has no `', col, '` values to plot.', arg = 'x')
-
-  v   <- x[[col]]
-  lab <- if ('sample' %in% names(x)) as.character(x$sample) else as.character(seq_along(v))
-  p   <- if ('p_value' %in% names(x)) x$p_value else rep(NA_real_, length(v))
-  sig <- (p < 0.05 | p > 0.95) %in% TRUE
-
-  ord <- order(v, na.last = NA)
-  if (!is.null(groups)) {
-    if (length(groups) != nrow(x))
-      stop_input('`groups` must have one value per row of `x`.', arg = 'groups')
-    g   <- sorted_factor(groups)
-    ord <- ord[order(g[ord], v[ord])]
-  }
-  if (length(ord) == 0)
-    stop_input('`x` has no finite `', col, '` values to plot.', arg = 'x')
-
-  model <- attr(x, 'null_model', exact = TRUE)
-  nd    <- attr(x, 'n_draws', exact = TRUE)
-  cap   <- if (is.null(model)) NULL else if (identical(model, 'exact'))
-    'Null model: exact moments' else sprintf('Null model: %s, %s draws', model, plot_num(nd, 6L))
-
-  cols <- if (is.null(groups)) ifelse(sig[ord], PLOT_HIGHLIGHT, PLOT_MUTED)
-          else plot_palette(nlevels(g))[as.integer(g[ord])]
-
-  # The null model is a caption; a subtitle only when the user gives one.
-  plot_do(
-    graphics::dotchart, c(list(v[ord]), plot_dot_args(args), if ('sub' %in% names(args)) args['sub']),
-    list(
-      labels = lab[ord], groups = if (is.null(groups)) NULL else droplevels(g[ord]),
-      pch    = ifelse(sig[ord], 19, 1),
-      color  = cols,
-      xlim   = range(c(-1.96, 1.96, v[ord]), finite = TRUE),
-      main   = plot_title(x, fallback),
-      xlab   = paste0(toupper(col), ' (positive: clustered)'),
-      caption = cap ))
-
-  graphics::abline(v = c(-1.96, 0, 1.96), lty = c(2, 3, 2), col = PLOT_MUTED)
-  invisible(x)
-}
+plot_mieco_mntd_ses <- function (x, groups = NULL, ...) drawn_by_core()

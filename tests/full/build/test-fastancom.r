@@ -1,4 +1,6 @@
 # (Build tier. The validation tier's tests/full/validation/test-fastancom.r has the rest.)
+source('../figure_parts.r', local = TRUE)
+
 
 #test_that("fastancom", {
 
@@ -315,7 +317,7 @@
   expect_true(any(grepl('fastANCOM', utils::capture.output(print(e)))))
   expect_identical(match_da_test('fastancom')$name, 'fastANCOM')
 
-  expect_identical(mieco:::da_plot_title(base), 'Volcano plot of fastANCOM')
+  expect_identical(figure_text('title', base, 'volcano'), 'Volcano plot of fastANCOM')
   grDevices::pdf(NULL)
   expect_identical(withVisible(plot(base))$visible, FALSE)
   expect_silent(plot(base))

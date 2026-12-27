@@ -83,7 +83,7 @@ double fig_heads_h (const fig_t *f, const char *main, const char *sub, fig_type_
 // Where a text starts: at the plot region's left edge, or as far left of it as
 // keeps it in the figure (plot_left_x()).
 static double left_x (const fig_t *f, const char *s, fig_type_t t) {
-  return larger(smaller(f->mai[1], f->w - fig_width(f, s, t.size, t.font) - 0.05), 0.05);
+  return larger(smaller(f->text_left > 0 ? f->text_left : f->mai[1], f->w - fig_width(f, s, t.size, t.font) - 0.05), 0.05);
 }
 
 void fig_draw_heads (fig_t *f, const char *main, const char *sub, fig_type_t tm, fig_type_t ts, double y) {
@@ -252,7 +252,7 @@ void fig_plain (fig_t *f, const fig_args_t *a, const char *const *text, double l
   f->mai[1] = larger(f->mai[1], left * lu);
   f->mai[3] = larger(f->mai[3], right);
   f->own_margins = 1;
-  wide = larger(larger(f->w - f->mai[1] - 0.08, 0.6 * f->w), 0.1);
+  wide = larger(larger(f->w - (f->text_left > 0 ? f->text_left : f->mai[1]) - 0.08, 0.6 * f->w), 0.1);
   const char *main = fr->text[FIG_MAIN];
   if (!a->has[FIG_MAIN]) main = fig_wrap(f, main, wide, d->main.size, d->main.font);
   const char *sub  = fig_wrap(f, fr->text[FIG_SUB], wide, a->sub.size, a->sub.font);
@@ -289,7 +289,7 @@ static void annotate_plain (fig_t *f, const fig_frame_t *fr) {
   if (fr->text[FIG_YLAB]) fig_text(f, "y-title", r[0] - (f->d->mgp[0] + 0.2) * lu, (r[2] + r[3]) / 2, fr->text[FIG_YLAB], fr->lab, SIDE);
   if (sub)  fig_text(f, "subtitle", left_x(f, sub, fr->sub), r[3] + 0.35 * lu, sub, fr->sub, LEFT);
   if (main && fr->centered) MID.h = 0.5;
-  if (main) fig_text(f, "title", fr->centered ? (r[0] + r[1]) / 2 : r[0], fr->title_mid ? (r[3] + f->h) / 2 : r[3] + fr->title_at, main, fr->main, fr->title_mid ? MID : LEFT);
+  if (main) fig_text(f, "title", fr->centered ? (r[0] + r[1]) / 2 : f->text_left > 0 ? f->text_left : r[0], fr->title_mid ? (r[3] + f->h) / 2 : r[3] + fr->title_at, main, fr->main, fr->title_mid ? MID : LEFT);
   if (cap)  fig_text(f, "caption", left_x(f, cap, fig_caption_type()), r[2] - fr->caption_at, cap, fig_caption_type(), UNDER);
 }
 

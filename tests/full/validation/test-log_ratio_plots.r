@@ -188,12 +188,12 @@ lr_caption <- function (x) figure_text('caption', x, 'log_ratio')
   expect_false(any(vapply(txt, function (a) identical(as.numeric(a[[4]]), c(0, 0)), TRUE)))
 
   # The spread within a box: by value, from the golden ratio, no RNG.
-  sp <- log_ratio_spread(c(1, 1, 1, 2), c(3, 1, 2, 5))
+  w  <- z
+  sp <- local({ v <- c(3, 1, 2, 5); w[] <- v; figure_marks(figure_of(w, 'log_ratio', groups = c('x', 'x', 'x', 'y')), 'samples')[[1]] })
   expect_identical(sp$y, c(3, 1, 2, 5))
   expect_equal(sp$x, c(
     1 + 0.6 * ((3 * 0.618034) %% 1 - 0.5), 1 + 0.6 * ((1 * 0.618034) %% 1 - 0.5),
     1 + 0.6 * ((2 * 0.618034) %% 1 - 0.5), 2 + 0.6 * ((1 * 0.618034) %% 1 - 0.5) ))
-  expect_true(all(abs(log_ratio_spread(rep(1, 1000), seq_len(1000))$x - 1) <= 0.3))
 
   # Nothing touched R's random number generator.
   expect_identical(.Random.seed, seed)

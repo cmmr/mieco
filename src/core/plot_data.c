@@ -306,6 +306,11 @@ const char *pl_varpart_how (const mi_node *x) {   // varpart_how()
   return m && strcmp(m, "cca") == 0 ? "CCA" : "db-RDA";
 }
 
+const char *pl_sign_color (double v) {
+  static const char *const SCALE = "bluered";
+  return fig_gradient(&SCALE, 1, 11)[v > 0 ? 9 : 1];
+}
+
 const char *pl_num (double v, int digits) {
   return mi_isnan(v) ? "NA" : mi_isfinite(v) ? mi_text("%.*g", digits, v) : v > 0 ? "Inf" : "-Inf";
 }

@@ -4762,7 +4762,7 @@ static void test_plots (void) {
 // features, and its plot. (That R draws them as it did before is tested from R.)
 static void test_charts (void) {
   mi_pool *pool = mi_pool_new();
-  static const char *const G[] = { "gut", "skin", "oral" }, *const NAMES[] = { "x", "groups", "axis", "log", "split" };
+  static const char *const G[] = { "gut", "skin", "oral" }, *const NAMES[] = { "x", "groups", "axis", "log", "split", "pairwise" };
   static const struct { const char *fn, *use, *type, *arg; double value, width, height, n, sum; } CHARTS[] = {
     { "da_ttest",          "GROUPS",       "volcano",    "labels", 4,   7, 7,   123, 734.4204697035218 },
     { "da_ttest",          "GROUPS SPLIT", "volcano",    "labels", 2,   9, 5,   242, 1070.0546532073665 },
@@ -4781,6 +4781,12 @@ static void test_charts (void) {
     { "mrpp",                      "DIST GROUPS SPLIT",  "null",      "las", 1,     9, 5,   257, 21053.551867439757 },
     { "indicator_species",         "GROUPS",             "bar",       "n_features", 5, 7, 7, 82, 349.33000000000004 },
     { "stochasticity_ratio",       "GROUPS",             "bar",       "las", 1,     5, 5,   89, 479.20775794073813 },
+    { "da_ttest",                  "GROUPS",             "forest",    "n_features", 6, 7, 5, 165, 926.42851766172669 },
+    { "ancom",                     "GROUPS",             "dotchart",  "n_features", 6, 7, 5, 139, 1283.4730078125003 },
+    { "simper",                    "GROUPS",             "dotchart",  "n_taxa", 4,  7, 7,   200, 2537.3676834907146 },
+    { "permdisp",                  "DIST GROUPS SPLIT",  "dotchart",  "las", 1,     7, 4,   134, 719.87927968369365 },
+    { "alpha_kruskal",             "ALPHA GROUPS PAIRS", "forest",    "las", 1,     7, 5,   91, 549.88903463932274 },
+    { "alpha_kruskal",             "ALPHA GROUPS PAIRS SPLIT", "forest",    "las", 1,     7, 7,   114, 780.44019066536657 },
     { NULL, NULL, NULL, NULL, 0, 0, 0, 0, 0 }
   };
   double   x[24 * 9], ph[24];
@@ -4797,9 +4803,10 @@ static void test_charts (void) {
   for (int j = 0; j < 9; j++)  cols->v.s[j] = name[24 + j];
 
   for (int c = 0; CHARTS[c].fn; c++) {
-    mi_node *value[5] = { matrix_of(pool, x, 24, 9, rows, cols), strstr(CHARTS[c].use, "GROUPS") ? groups : NULL, strstr(CHARTS[c].use, "AXIS") ? mi_node_wrap(pool, MI_T_DOUBLE, ph, 24) : NULL,
-                          strstr(CHARTS[c].use, "NOLOG") ? mi_node_logical(pool, 0) : NULL, strstr(CHARTS[c].use, "SPLIT") ? split : NULL };
-    mi_node *call = mi_node_new(pool, MI_T_LIST, 5), *args = mi_node_new(pool, MI_T_LIST, 4), *user = mi_node_new(pool, MI_T_LIST, 1), *device = mi_node_new(pool, MI_T_LIST, 2), *res = NULL, *fig = NULL, *svg = NULL;
+    mi_node *value[6] = { matrix_of(pool, x, 24, 9, rows, cols), strstr(CHARTS[c].use, "GROUPS") ? groups : NULL, strstr(CHARTS[c].use, "AXIS") ? mi_node_wrap(pool, MI_T_DOUBLE, ph, 24) : NULL,
+                          strstr(CHARTS[c].use, "NOLOG") ? mi_node_logical(pool, 0) : NULL, strstr(CHARTS[c].use, "SPLIT") ? split : NULL,
+                          strstr(CHARTS[c].use, "PAIRS") ? mi_node_logical(pool, 1) : NULL };
+    mi_node *call = mi_node_new(pool, MI_T_LIST, 6), *args = mi_node_new(pool, MI_T_LIST, 4), *user = mi_node_new(pool, MI_T_LIST, 1), *device = mi_node_new(pool, MI_T_LIST, 2), *res = NULL, *fig = NULL, *svg = NULL;
     size_t   m = 0;
     int      dist = strstr(CHARTS[c].use, "DIST") != NULL;
     if (dist) {   // (Of distances: Bray-Curtis dissimilarities.)
@@ -4808,7 +4815,7 @@ static void test_charts (void) {
       CHECK(mieco_call("bray", of, pool, &dm) == MIECO_OK);
       value[0] = dm;
     }
-    for (int k = 0; k < 5; k++) if (value[k]) mi_node_set(pool, call, m++, k ? NAMES[k] : dist ? "dm" : strstr(CHARTS[c].use, "ALPHA") ? "x" : "counts", value[k]);
+    for (int k = 0; k < 6; k++) if (value[k]) mi_node_set(pool, call, m++, k ? NAMES[k] : dist ? "dm" : strstr(CHARTS[c].use, "ALPHA") ? "x" : "counts", value[k]);
     mi_node *given = mi_node_new(pool, MI_T_LIST, m);
     for (size_t k = 0; k < m; k++) mi_node_set(pool, given, k, mi_node_attr(call, "names")->v.s[k], call->v.list[k]);
     CHECK(mieco_call(CHARTS[c].fn, given, pool, &res) == MIECO_OK);

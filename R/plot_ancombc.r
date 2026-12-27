@@ -152,34 +152,7 @@ NULL
 plot_mieco_ancombc <- function (
     x, covariate = NULL, type = c('volcano', 'effect', 'ma', 'forest', 'rank'),
     labels = 10, n_features = 30, conf_level = 0.95, numerator = NULL,
-    denominator = NULL, ... ) {
-
-
-  covariate <- da_rank_covariate(x, covariate)
-
-  if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
-      !(conf_level > 0 && conf_level < 1))
-    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
-
-  # Wald intervals, with the p-values' distribution.
-  r   <- x[x$covariate == covariate, , drop = FALSE]
-  dof <- attr(x, 'dof', exact = TRUE)
-  q   <- if (is.null(dof)) core_qnorm((1 + conf_level) / 2)
-         else suppressWarnings(core_qt((1 + conf_level) / 2, dof))
-  v2  <- !is.null(dof)
-
-
-  da_plot(
-    x, labels, n_features, list(...),
-    est = r$log_fc, p = r$p_adjusted, reject = r$reject, feature = r$feature,
-    lo = r$log_fc - q * r$se, hi = r$log_fc + q * r$se, robust = r$reject_robust,
-    what     = covariate,
-    est_lab  = lfc_label(x),
-    interval = sprintf('unadjusted %s Wald intervals', plot_pct(conf_level)),
-    num = numerator, den = denominator )
-
-  invisible(x)
-}
+    denominator = NULL, ... ) drawn_by_core()
 
 
 # The heatmaps of ancombc_pairwise() and ancombc_dunnett() results, and
@@ -197,32 +170,10 @@ plot_mieco_ancombc_dunnett <- function (x, n_features = 30, digits = 2L, col = N
 }
 
 
-plot_mieco_ancombc_global <- function (x, n_features = 30, ...) {
-  plot_ranked(
-    x$w, x$feature, x$reject, n_features, list(...), robust = x$reject_robust,
-    main = plot_title(x, sprintf('%s global test', ancombc_plot_name(x))),
-    xlab = sprintf('W, any difference between the levels of %s', ancombc_plot_groups(x)) )
-  invisible(x)
-}
+plot_mieco_ancombc_global <- function (x, n_features = 30, ...) drawn_by_core()
 
 
-plot_mieco_ancombc_trend <- function (x, n_features = 30, ...) {
-  # A p-value of 0 is below its bound: whether it is significant is known only
-  # if that, adjusted, is.
-  bound  <- trend_p_bounds(x)
-  unsure <- if (is.null(bound)) FALSE else x$p_value %in% 0 & bound$p_adjusted > attr(x, 'alpha', exact = TRUE)
-  plot_ranked(
-    unsure = unsure,
-    why    = if (any(unsure)) sprintf(
-      'hollow: p < %s, but adjusted known only to be < %s (%s bootstrap samples are too few)',
-      format(bound$p_value[[1L]], digits = 2), format(max(bound$p_adjusted[unsure]), digits = 2),
-      format(attr(x, 'n_bootstraps', exact = TRUE), scientific = FALSE) ),
-    x$w, sprintf('%s (%s)', x$feature, x$pattern), x$reject, n_features, list(...),
-    robust = x$reject_robust,
-    main = plot_title(x, sprintf('%s trend test', ancombc_plot_name(x))),
-    xlab = sprintf('W, a trend over the levels of %s', ancombc_plot_groups(x)) )
-  invisible(x)
-}
+plot_mieco_ancombc_trend <- function (x, n_features = 30, ...) drawn_by_core()
 
 
 # "ANCOM-BC" or "ANCOM-BC2", from the result's `method` attribute.

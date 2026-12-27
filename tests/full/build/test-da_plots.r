@@ -222,7 +222,7 @@ source('../figure_parts.r', local = TRUE)
       expect_true(invisibly(r, type = ty), info = paste(nm, ty))
       expect_true(invisibly(r, type = ty, labels = 0, main = 'x', sub = 'y'), info = paste(nm, ty))
       expect_identical(
-        da_plot_title(r, ty),
+        figure_text('title', r, ty),
         sprintf(
           '%s of %s',
           c(volcano = 'Volcano plot', effect = 'Effect plot', ma = 'MA plot', forest = 'Forest plot')[[ty]],
@@ -234,8 +234,8 @@ source('../figure_parts.r', local = TRUE)
     expect_error(plot(r, type = 'forest', n_features = 0), '`n_features` must be at least 1', info = nm)
     expect_error(plot(r, type = 'nope'), '`type` must be', info = nm)
   }
-  expect_identical(da_plot_title(fs, 'effect'), 'Effect plot of ANCOM-BC2')
-  expect_identical(da_plot_title(dt), 'Volcano plot of Dirichlet-Multinomial t-test')
+  expect_identical(figure_text('title', fs, 'effect'), 'Effect plot of ANCOM-BC2')
+  expect_identical(figure_text('title', dt, 'volcano'), 'Volcano plot of Dirichlet-Multinomial t-test')
 
   # Wilcoxon: volcano, MA and rank plots; no effect plot.
   for (ty in c('volcano', 'ma')) expect_true(invisibly(w, type = ty), info = ty)
@@ -259,10 +259,10 @@ source('../figure_parts.r', local = TRUE)
   # Axis labels follow log_base (and the norm, for the plain tests).
   expect_identical(lfc_label(dt), 'Log2 fold change')
   expect_identical(lfc_label(f), 'Log fold change')
-  expect_identical(da_effect_label(tt, 'Difference in means'), 'Log fold change (difference in means, clr)')
+  expect_identical(figure_text('x-title', tt, 'forest'), 'Log fold change (difference in means, clr)')
   expect_true(grepl('(clr, natural log)', figure_text('x-title', tt, 'ma'), fixed = TRUE))
   tp <- da_ttest(x, grp, norm = 'percent', cpus = 1L)
-  expect_identical(da_effect_label(tp, 'Difference in means'), 'Difference in means (percent)')
+  expect_identical(figure_text('x-title', tp, 'forest'), 'Difference in means (percent)')
   expect_true(grepl('(percent)', figure_text('x-title', tp, 'ma'), fixed = TRUE))
   expect_true(invisibly(tp, type = 'effect'))
   expect_identical(da_plot_contrast(dt), 'a (n = 6) vs b (n = 6)')
@@ -270,19 +270,17 @@ source('../figure_parts.r', local = TRUE)
   expect_identical(plot_pct(0.95), '95%')
   # Counts in the subtitle; what filled points mean, and what is left out,
   # in the caption.
-  expect_identical(
-    da_plot_sub('grpb', c(TRUE, FALSE, NA), robust = c(TRUE, FALSE, FALSE)),
-    'grpb: 1 of 3 features differentially abundant, 1 robust to the pseudocount' )
-  expect_identical(
-    da_plot_caption(robust = c(TRUE, FALSE, FALSE), extra = 'top 2 shown'),
-    'Filled: robust to the pseudocount; top 2 shown' )
-  expect_identical(da_plot_caption(extra = 'top 2 shown'), 'Top 2 shown')
-  expect_null(da_plot_caption())
+  f3 <- fs[fs$covariate == 'grpb', ][1:3, ]
+  f3$reject        <- c(TRUE, FALSE, NA)
+  f3$reject_robust <- c(TRUE, FALSE, FALSE)
+  expect_identical(heads(f3, type = 'volcano'), list(
+    sub = 'grp = b: 1 of 3 features differentially abundant, 1 robust to the pseudocount', caption = 'Filled: robust to the pseudocount' ))
+  expect_true(grepl('; filled: robust to the pseudocount; top 2 shown$', heads(f3, type = 'forest', n_features = 2)$caption))
   h <- heads(tt, type = 'forest', n_features = 3)
-  expect_identical(h$sub, da_plot_sub(da_plot_contrast(tt), tt$reject))
+  expect_identical(h$sub, sprintf('%s: %d of %d features differentially abundant', da_plot_contrast(tt), sum(tt$reject, na.rm = TRUE), nrow(tt)))
   expect_identical(h$caption, 'Bars: 95% confidence intervals; top 3 shown')
   h <- heads(tt)
-  expect_identical(h$sub, da_plot_sub(da_plot_contrast(tt), tt$reject[is.finite(tt$diff)]))
+  expect_identical(h$sub, sprintf('%s: %d of %d features differentially abundant', da_plot_contrast(tt), sum(tt$reject[is.finite(tt$diff)], na.rm = TRUE), sum(is.finite(tt$diff))))
   expect_null(h$caption)
   h <- heads(tt, sub = 'mine', caption = 'note')
   expect_identical(h, list(sub = 'mine', caption = 'note'))
@@ -315,7 +313,7 @@ source('../figure_parts.r', local = TRUE)
   # A result's own title (`.mieco$title`) heads its plots.
   tt2 <- tt
   attr(tt2, '.mieco')$title <- 'My test'
-  expect_identical(da_plot_title(tt2, 'ma'), 'My test')
+  expect_identical(figure_text('title', tt2, 'ma'), 'My test')
 
   # An F-test of da_lm() (a factor of three levels) has no per-feature
   # effect: only the volcano and MA plots.

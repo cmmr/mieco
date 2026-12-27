@@ -107,7 +107,7 @@ for (fn in setdiff(names(specs), follows)) {
     expect_identical(e$shows, s$plots[[p]], info = paste(fn, p))
     expect_identical(vapply(e$args, `[[`, '', 'name'), c('panels', 'max_panels', if (e$shows == 'panels') 'shared_axes'), info = paste(fn, p))
     if (e$shows == 'combined')
-      expect_true(ns$core_draws(structure(list(), .mieco = list(kind = kind)), p) || is.function(ns$mieco_method('plot_combined', structure(list(), .mieco = list(kind = kind)))), info = paste(fn, p))
+      expect_true(ns$core_draws(structure(list(), .mieco = list(kind = kind)), p), info = paste(fn, p))
   }
 }
 # The functions that draw the levels themselves.

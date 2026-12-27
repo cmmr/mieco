@@ -1,4 +1,6 @@
 # (Build tier. The validation tier's tests/full/validation/test-da_lm.r has the rest.)
+source('../figure_parts.r', local = TRUE)
+
 
 #test_that("da_lm", {
 
@@ -134,7 +136,7 @@
       plot(r2, type = type),
       paste0('plot_', type, '() cannot draw a result of da_lm(), which has plot_volcano(), plot_ma().'),
       fixed = TRUE, class = 'mieco_input_error', info = type )
-    expect_error(plot_mieco_da_lm(r2, type = type), "Fit it again with `by = 'onedf'`", info = type)
+    expect_error(figure_of(r2, type), "Fit it again with `by = 'onedf'`", info = type)
   }
   expect_error(plot(r2, covariate = 'group'), "must name a term: one of 'day', 'group:diet'")
   expect_error(plot(r4, covariate = 'group'), "tests none")

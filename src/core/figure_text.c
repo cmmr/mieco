@@ -90,9 +90,8 @@ const char *fig_num (double x) {
   return mi_isnan(x) ? "NA" : mi_isfinite(x) ? mi_text("%.3g", x) : x > 0 ? "Inf" : "-Inf";
 }
 
-const char *fig_p (double p) {
-  return mi_isnan(p) ? "NA" : p < DBL_EPSILON ? "<2e-16" : mi_format_to(p, 3);
-}
+const char *fig_p_of (double p, int digits) { return mi_isnan(p) ? "NA" : p < DBL_EPSILON ? "<2e-16" : mi_format_to(p, digits); }
+const char *fig_p (double p) { return fig_p_of(p, 3); }
 
 // The significant digits of x, to seven, and the exponent of the first.
 static int digits_of (double x, int *expo) {

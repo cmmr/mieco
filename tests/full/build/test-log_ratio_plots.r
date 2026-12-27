@@ -245,8 +245,8 @@ lr_ylab    <- function (x) figure_text('y-title', x, 'log_ratio')
   expect_true(invisibly(ord))
 
   # Titles and labels.
-  expect_identical(da_plot_title(fit_dm, 'rank'), 'Rank plot of Dirichlet-Multinomial t-test')
-  expect_identical(da_plot_title(fit_bc, 'rank'), 'Rank plot of ANCOM-BC2')
+  expect_identical(figure_text('title', fit_dm, 'rank'), 'Rank plot of Dirichlet-Multinomial t-test')
+  expect_identical(figure_text('title', fit_bc, 'rank'), 'Rank plot of ANCOM-BC2')
 
   # Errors.
   expect_error(
