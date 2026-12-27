@@ -172,6 +172,8 @@ mi_node *fig_strs(const char *const *x, int n);
 // page of the device's size; and the figure.
 mi_node *fig_panel(const fig_t *f, const char *name, const double cell[4]);
 mi_node *fig_figure(const fig_dev_t *d, const char *title, mi_node **panels, int n, const fig_t *page);
+// The figure with an element more: `over`, or `value`, what a function that draws returns.
+mi_node *fig_extend(mi_node *figure, const char *name, mi_node *value);
 
 // Text at (x, y) in the figure's inches; h, v: which part of it is there. Text
 // that begins with FIG_MARKUP has parts written as _{below}, ^{above} and *slanted*

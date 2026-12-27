@@ -184,6 +184,8 @@ def fields(node):
     """A list node as a dict: one value for one of all, else arrays, lists of text, or dicts."""
     out = {}
     for name, v in zip(node.names, node.values):
+        if name == "value":  # (What R's function returns, a table: not drawn.)
+            continue
         if v.type == "list":
             out[name] = [fields(x) for x in v.values]
         elif len(v) == 1:
@@ -490,12 +492,12 @@ class Replay:
         labels = each(m["label"], max(len(x), 1 if isinstance(m["label"], str) else len(m["label"])))
         n = len(labels)
         x, y = np.resize(x, n), np.resize(y, n)
-        size, font, color = (each(m.get(k), n) for k in ("size", "font", "color"))
+        size, font, color, h, angle = (each(m.get(k), n) for k in ("size", "font", "color", "h", "angle"))
         for k in range(n):
             if labels[k] and np.isfinite(x[k]) and np.isfinite(y[k]):
                 halo = (m["halo"], 72 * float(m["halo_width"][0] if np.ndim(m["halo_width"]) else m["halo_width"])) if m.get("halo") else None
                 label = marked_up(labels[k]) if m.get("markup") else labels[k]
-                self.string(m, label, x[k], y[k], transform, size[k], font[k], color[k], m["h"], m["v"], m["angle"], halo)
+                self.string(m, label, x[k], y[k], transform, size[k], font[k], color[k], h[k], m["v"], angle[k], halo)
 
     def string(self, m, s, x, y, transform, size, font, color, h, v, angle, halo=None):
         """Lines of text, each placed by its baseline as the core has it, so that no other metrics of the font count."""

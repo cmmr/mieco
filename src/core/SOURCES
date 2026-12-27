@@ -241,6 +241,7 @@ plot_dot.c
 plot_fitted.c
 plot_heat.c
 plot_ord.c
+plot_phylo.c
 plot_scatter.c
 plot_split.c
 plot_table.c

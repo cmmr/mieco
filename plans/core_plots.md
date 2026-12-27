@@ -600,6 +600,21 @@ window is exactly the cells.
 A distance matrix of more than 100 samples is a picture in a PDF (`rasterImage()`), as it was.
 
 
+### Trees
+
+`plot_tree()` in its seven layouts, with its values, and LEfSe's cladogram (`plot_phylo.c`; `plot_tree.c` has the walk). `plot_tree(res)` of a `lefse()` result
+is drawn from the result; of a tree, a taxonomy table, an `rpca_phylo()` or a `philr()` result, R works out the tree and its values and hands them over as an
+object that only the drawing knows ("tree").
+
+| Where | What was added |
+|:--|:--|
+| the node | in a text, `angle` and `h` may be one for each label (all three replays); a figure may have an element `value`: what a function that draws returns, here the nodes' places |
+| `R/plot_core.r` | the replay passes on that value; a window that ends at its limits with one scale for both axes |
+
+**Compared:** 1,350 random figures: the same marks to 0.01 points, but where a page is so small that names take more than three quarters of
+it. There the gap between a tip and its name is now 0.06 inches in both directions (it was up to 1.8 points off).
+
+
 ## Stored marks, on every platform
 
 The PDFs whose marks are stored were made by R 4.3 on Linux. Other versions of R place a text up to 0.2 points elsewhere
@@ -662,7 +677,7 @@ a maker for each plot, `void make(x, k, chart)`, and a table of them at its end,
 | done | Bars, and histograms | an axis that ends at its limits (`panel_exact()`); bars with error bars, stacked, by group with brackets under the axis (`composition_barplot.c` has the layout); the breaks of a histogram | 800 |
 | done | Dot charts, forests, ranks, signatures | category labels on the y axis, with headings (`ycat` of `plot_frame()`, `fig_fit_rows()` is there) | 700 |
 | done | Heat maps, with dendrograms, tracks and keys | a mark `image` (a matrix of colours in a rectangle: `rasterImage()`, `imshow()`, one `<image>` or rectangles); the segments of a dendrogram (`hclust.c` has the tree); a colour key; margins of its own | 1,300 |
-| 7 | Trees | text turned by an angle for each label (`angle` as a vector); `plot_tree.c` has the layout | 800 |
+| done | Trees | text turned by an angle for each label (`angle` as a vector); `plot_tree.c` has the layout | 800 |
 | 8 | Diagrams: Venn, Euler, UpSet, circos, networks, ternary, balances | nothing new; the layouts are in C or a page of trigonometry each | 1,500 |
 
 One worker can take a row; 4 to 8 in parallel.

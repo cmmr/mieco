@@ -91,6 +91,10 @@ def others():
     yield "prevalence", mieco.core_features(X, groups="site", data=META).plot("groups")
     yield "limits", mieco.core_features(X).plot("detection", n_features=5)
     yield "confusion", mieco.random_forest(X, "site", META, n_trees=20).plot("heatmap")
+    lineage = [f"P{j % 2};C{j % 3};G{j}" for j in range(X.shape[1])]
+    clades = mieco.lefse(X * np.where((np.arange(N) % 2 == 0)[:, None], np.arange(1, X.shape[1] + 1), 1), np.resize(["a", "b"], N), taxonomy=lineage)
+    yield "cladogram", clades.plot("tree")
+    yield "phylogram", clades.plot("tree", layout="phylogram", labels=True, clade_labels=[1, 2])
     yield "tables", mieco.cross_assoc(X, X[:, :4] + 1).plot()
 
 
@@ -187,9 +191,11 @@ def test_matplotlib_draws_the_same_marks(name):
     for c in out.findobj(PathCollection):
         symbols += [points_of(c.get_offset_transform().transform(at)) for at in c.get_offsets()]
     assert len(symbols) == len(points)
-    # (A triangle's box is not about its centre.)
-    a, b = np.array(sorted(symbols)), np.array(sorted(p[1:] for p in points))
-    assert np.abs(a - b).max(initial=0) < 1.1
+    # (Each with the nearest; a triangle's box is not about its centre.)
+    a, b = np.array(symbols).reshape(-1, 2), np.array([p[1:] for p in points]).reshape(-1, 2)
+    if len(a):
+        apart = np.abs(a[:, None] - b[None]).max(axis=2)
+        assert max(apart.min(axis=0).max(), apart.min(axis=1).max()) < 1.1
 
 
 def test_drawing_measures_with_the_fonts_there_are(monkeypatch):

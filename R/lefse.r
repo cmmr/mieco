@@ -867,8 +867,4 @@ plot_mieco_lefse <- function (
     x, type = c('bar', 'tree'),
     layout = c('circular', 'phylogram', 'cladogram', 'slanted', 'dendrogram',
                'radial', 'unrooted'),
-    n_features = Inf, ... ) {
-
-  # (The core draws the bars.)
-  tree_plot_draw(x, type = match.arg(layout), ...)
-}
+    n_features = Inf, ... ) drawn_by_core()

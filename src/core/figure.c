@@ -435,3 +435,12 @@ mi_node *fig_figure (const fig_dev_t *d, const char *title, mi_node **panels, in
   mi_set(out, "class", mi_string("mieco_figure"));
   return out;
 }
+
+mi_node *fig_extend (mi_node *figure, const char *name, mi_node *value) {
+  mi_node       *out = mi_node_new(mi_result_pool(), MI_T_LIST, figure->n + 1);
+  const mi_node *nm  = mi_node_attr(figure, "names");
+  for (size_t k = 0; k < figure->n; k++) mi_node_set(mi_result_pool(), out, k, nm->v.s[k], figure->v.list[k]);
+  mi_node_set(mi_result_pool(), out, figure->n, name, value);
+  mi_set(out, "class", mi_string("mieco_figure"));
+  return out;
+}

@@ -22,7 +22,7 @@ static const char *name_of (const mi_node *d, int i) {
 // dist_finite_check(): an error that names the samples
 // of the first infinite distances.
 //------------------------------------------------------
-static void finite_check (const mi_node *d, int n) {
+void mi_dist_finite (const mi_node *d, int n) {
   
   size_t n_bad = 0;
   for (size_t k = 0; k < d->n; k++) n_bad += !mi_isfinite(d->v.d[k]);
@@ -45,7 +45,8 @@ static void finite_check (const mi_node *d, int n) {
   }
   if (n_bad > 3) text = mi_text("%s; and %d more", text, (int) n_bad - 3);
   
-  const char *metric = mi_metric_title(mi_node_attr(d, "method")->v.s[0]);   // (NULL: of an association.)
+  const mi_node *id = mi_node_attr(d, "method");   // (stats::dist() can have none.)
+  const char *metric = id && id->type == MI_T_STRING && id->n ? mi_metric_title(id->v.s[0]) : NULL;   // (NULL: of an association.)
   mi_condition_t c = {
     mi_text("The samples can't be clustered: %d %s not finite (NaN or infinite), between %s.%s", (int) n_bad, n_bad == 1 ? "distance is" : "distances are", text,
             metric ? mi_text(" %s may not be defined for these values: check its `norm`.", metric) : ""),
@@ -92,7 +93,7 @@ void mi_dist_clust (const mi_frame_t *f, mi_node *d) {
       if (mi_isnan(d->v.d[k]))
         mi_input_error(
           "clust", NULL, "`clust` needs every distance, so it cannot be used with `pairs` (or distances that are NA)." );
-    finite_check(d, n);
+    mi_dist_finite(d, n);
     
     // (Similarities, of features, by 1 - x.)
     const double *from = d->v.d;

@@ -491,12 +491,8 @@ mi_node *fig_chart_figure (const fig_chart_t *c, const fig_args_t *a, fig_dev_t 
     f.args = &b;
     for (int k = 0; k < c->n; k++) { if (c->item[k].mark) fig_mark_add(&f, c->item[k].mark); else c->item[k].paint(&f, c->item[k].ctx); }
     double   page[4] = { 0, 0, d->width, d->height };
-    mi_node *over    = fig_panel(&f, "", page), *out = fig_figure(d, NULL, &over, 1, NULL), *more = mi_node_new(mi_result_pool(), MI_T_LIST, out->n + 1);
-    const mi_node *names = mi_node_attr(out, "names");
-    for (size_t k = 0; k < out->n; k++) mi_node_set(mi_result_pool(), more, k, names->v.s[k], out->v.list[k]);
-    mi_node_set(mi_result_pool(), more, out->n, "over", mi_flag(1));
-    mi_set(more, "class", mi_string("mieco_figure"));
-    return more;
+    mi_node *over    = fig_panel(&f, "", page);
+    return fig_extend(fig_figure(d, NULL, &over, 1, NULL), "over", mi_flag(1));
   }
   fig_open(d, 0);
   return fig_chart_page(c, a, d);

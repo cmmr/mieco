@@ -420,8 +420,9 @@ plot_route <- function (.plot, x, ...) {
   if (!parts && core_draws(x, type)) {
     own <- plot_name_args(f, args)
     if (typed) own$type <- NULL
-    core_plot(x, type, own)
-    return (invisible(if (plain) given else x))
+    fig <- core_draw(x, type, own)
+    # (Some give back more than the result: where a tree's nodes are.)
+    return (invisible(if (!is.null(fig$value)) fig$value else if (plain) given else x))
   }
   if (parts) {
     if (typed) args$type <- NULL

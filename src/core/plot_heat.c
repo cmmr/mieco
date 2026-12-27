@@ -11,6 +11,7 @@
 #include "assoc.h"
 #include "call.h"
 #include "clust.h"
+#include "frame.h"
 #include "hclust.h"
 #include "stats.h"
 
@@ -209,6 +210,7 @@ static mi_node *draw_dist (const mi_node *x, const char *type, const mi_node *ar
   int *base = NULL;
   if (!cl && !missing) {
     const double *from = v;
+    if (n > 2 && x->type == MI_T_DOUBLE) mi_dist_finite(x, n);
     if (sim) { double *less = pl_doubles(m); for (size_t j = 0; j < m; j++) less[j] = 1 - v[j]; from = less; }
     base = order_of(from, n, "average");
     cl   = "average";

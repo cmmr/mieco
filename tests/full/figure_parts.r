@@ -93,3 +93,15 @@ split_point <- function (fit, id, like) {
   r <- figure_marks(f, 'null', 'rect')
   list(value = if (length(p)) p[[1L]]$x, lo = if (length(r)) r[[1L]]$x, hi = if (length(r)) r[[1L]]$x1)
 }
+
+# The figure that the calls in `expr` draw, on a page of w by h inches.
+drawn_figure <- function (expr, w = 20, h = 14) {
+  env  <- asNamespace('mieco')$PLOT_CORE
+  seen <- NULL
+  env$seen <- function (...) seen <<- list(...)
+  grDevices::pdf(NULL, w, h)
+  on.exit({ env$seen <- NULL; grDevices::dev.off() })
+  force(expr)
+  do.call(asNamespace('mieco')$core_figure, c(unname(seen), list(list(width = w, height = h))))
+}
+drawn_text <- function (fig, role) unlist(lapply(figure_marks(fig, role, 'text'), `[[`, 'label'))

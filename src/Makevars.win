@@ -424,6 +424,7 @@ OBJECTS = \
   core/plot_fitted.o \
   core/plot_heat.o \
   core/plot_ord.o \
+  core/plot_phylo.o \
   core/plot_scatter.o \
   core/plot_split.o \
   core/plot_table.o \

@@ -455,7 +455,7 @@ static void draw_text (svg_t *s, const mi_node *m) {
     // reads SVG knows `paint-order`.)
     for (int halo = word(m, "halo", 0) != NULL; halo >= 0; halo--)
       draw_string(s, word(m, "label", k), x, y, field(m, "size", k, 1), (int) field(m, "font", k, 1), word(m, halo ? "halo" : "color", halo ? 0 : k),
-                  field(m, "h", 0, 0.5), field(m, "v", 0, NAN), field(m, "angle", 0, 0), halo ? 72 * field(m, "halo_width", 0, 0) : 0, field(m, "markup", 0, 0) == 1);
+                  field(m, "h", k, 0.5), field(m, "v", 0, NAN), field(m, "angle", k, 0), halo ? 72 * field(m, "halo_width", 0, 0) : 0, field(m, "markup", 0, 0) == 1);
   }
 }
 

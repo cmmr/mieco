@@ -36,8 +36,9 @@ PLOT_CORE$seen  <- NULL
 
 
 core_plot <- function (x, type, args) {
-  core_draw(x, type, args)
-  invisible(x)
+  fig <- core_draw(x, type, args)
+  # (Some give back more than the result: where a tree's nodes are.)
+  invisible(if (is.null(fig$value)) x else fig$value)
 }
 
 # The same, giving the figure.
@@ -46,7 +47,7 @@ core_draw <- function (x, type, args) {
   # (A test's: tests/full/plot_marks.r.)
   if (is.function(PLOT_CORE$seen)) PLOT_CORE$seen(x, type, args)
   op  <- graphics::par(no.readonly = TRUE)
-  own <- core_own_args(x)
+  own <- core_own_args(x, type)
   on.exit(PLOT_CORE$math <- list())
   fig <- core_figure(x, type, args)
   more <- core_extras(args, own)
@@ -71,13 +72,14 @@ core_draw <- function (x, type, args) {
 
 # Kinds that only the drawing knows, of functions that draw without making a result, and
 # the arguments of theirs that the core reads.
-CORE_OWN_KINDS <- list(frequency = c('models', 'log', 'legend'), composition = 'legend', abundance = c('legend', 'key'))
+CORE_TREE_ARGS <- c('values', 'groups', 'data', 'layout', 'labels', 'node_labels', 'clade_labels', 'legend', 'col')
+CORE_OWN_KINDS <- list(frequency = c('models', 'log', 'legend'), composition = 'legend', abundance = c('legend', 'key'), tree = CORE_TREE_ARGS)
 core_object <- function (x, kind, ...) structure(x, ..., .mieco = list(kind = kind))
 
 # The names of the arguments of the function that draws `x` in R: the core's too.
-core_own_args <- function (x) {
+core_own_args <- function (x, type) {
   for (k in names(CORE_OWN_KINDS)) if (is_mieco(x, k)) return (CORE_OWN_KINDS[[k]])
-  c(setdiff(names(formals(mieco_method('plot', x))), c('x', '...')), if (is_mieco(x, 'ord_surface')) c('labcex', 'method', 'vfont'))
+  c(setdiff(names(formals(mieco_method('plot', x))), c('x', '...')), if (type == 'tree') CORE_TREE_ARGS, if (is_mieco(x, 'ord_surface')) c('labcex', 'method', 'vfont'))
 }
 
 
@@ -89,7 +91,7 @@ core_figure <- function (x, type, args = list(), device = core_device()) {
   if (is.character(args[['xaxs']])) device$pad[[1L]] <- if (args$xaxs == 'i') 0 else 0.04
   if (is.character(args[['yaxs']])) device$pad[[2L]] <- if (args$yaxs == 'i') 0 else 0.04
   if (is.numeric(args[['lab']]) && length(args$lab) > 1L) device$lab <- args$lab
-  .Call(C_mieco_call, '.plot', list(x = x, type = type, args = core_args(args, core_own_args(x)), device = device), cpu_limits())
+  .Call(C_mieco_call, '.plot', list(x = x, type = type, args = core_args(args, core_own_args(x, type)), device = device), cpu_limits())
 }
 
 core_svg <- function (figure) .Call(C_mieco_call, '.svg', list(figure = figure), cpu_limits())
@@ -283,6 +285,8 @@ core_padding <- function (p, extras) {
   out <- list(
     xaxs = if (end(f(p$window[1:2], 'x'), f(p$x_limits, 'x'))) 'i',
     yaxs = if (end(f(p$window[3:4], 'y'), f(p$y_limits, 'y'))) 'i' )
+  # (Of one scale for both, one axis goes farther than its limits to fill the plot.)
+  if (length(p$aspect) && !anyNA(p$aspect) && !all(vapply(out, is.null, NA))) out <- list(xaxs = 'i', yaxs = 'i')
   out[!vapply(out, is.null, NA) & !names(out) %in% names(extras)]
 }
 
@@ -356,7 +360,12 @@ core_mark <- function (m, fx, fy, extras) {
           graphics::text(graphics::grconvertX(x + dx * cos(a), 'inches', 'user'), graphics::grconvertY(y + dy * sin(a), 'inches', 'user'), m$label,
                          adj = c(m$h, m$v), srt = m$angle, cex = m$size, font = m$font, col = m$halo, xpd = xpd)
       }
-      graphics::text(m$x, m$y, m$label, adj = c(m$h, m$v), srt = m$angle, cex = m$size, font = m$font, col = m$color, xpd = xpd)
+      if (length(m$angle) < 2L && length(m$h) < 2L)
+        graphics::text(m$x, m$y, m$label, adj = c(m$h, m$v), srt = m$angle, cex = m$size, font = m$font, col = m$color, xpd = xpd)
+      else for (i in seq_along(m$label)) {   # (Each with an angle of its own: text() takes one.)
+        of <- function (v) v[[(i - 1L) %% length(v) + 1L]]
+        graphics::text(of(m$x), of(m$y), m$label[[i]], adj = c(of(m$h), m$v), srt = of(m$angle), cex = of(m$size), font = of(m$font), col = of(m$color), xpd = xpd)
+      }
     },
 
     axis = do.call(graphics::axis, core_over(
