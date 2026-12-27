@@ -820,29 +820,41 @@ ah_fmt_tick <- function (at) {
 # Cell values: 2 significant digits ("0.012", "3.2", "2.0", "46", "100"),
 # and "0".
 ah_fmt_cell <- function (v) {
-  # (A value exactly halfway between two numbers of two digits, such as 0.125:
-  # the C library of Linux prints the even one and that of Windows the larger.
-  # So such a value is made the even one first; its exact digits tell it.)
-  big  <- is.finite(v) & abs(v) >= 100   # (These are printed whole: the half is of 1.)
+  # (Not formatC(): what it prints is the C library's, and on Windows a figure's
+  # values came out other than on Linux. Here the digits are sprintf()'s of a
+  # number that is not halfway between two, on which the libraries agree, and the
+  # rest is put together from them. A value exactly halfway, such as 0.125, which
+  # Linux would make the even one and Windows the larger, is made the even one
+  # first; its exact digits tell it.)
+  out <- rep('', length(v))
+  out[!is.na(v) & v == 0] <- '0'
+  inf <- !is.na(v) & !is.finite(v)
+  out[inf] <- ifelse(v[inf] > 0, 'Inf', '-Inf')
+  big <- is.finite(v) & abs(v) >= 99.5   # (Printed whole: the half is of 1.)
   if (any(big)) {
-    low <- floor(abs(v[big]))
-    tie <- abs(v[big]) - low == 0.5
-    v[big][tie] <- sign(v[big][tie]) * (low[tie] + low[tie] %% 2)
+    a   <- abs(v[big]); low <- floor(a)
+    a   <- ifelse(a - low == 0.5, low + low %% 2, a)
+    out[big] <- paste0(ifelse(v[big] < 0, '-', ''), sprintf('%.0f', a))
   }
-  ok   <- is.finite(v) & v != 0 & abs(v) < 100
+  ok  <- is.finite(v) & v != 0 & abs(v) < 99.5
   if (any(ok)) {
-    e    <- sprintf('%.25e', abs(v[ok]))
+    a    <- abs(v[ok])
+    e    <- sprintf('%.25e', a)
     dig  <- gsub('.', '', sub('e.*$', '', e), fixed = TRUE)
     half <- substr(dig, 3L, 26L) == paste0('5', strrep('0', 23L))
     if (any(half)) {
       two <- as.numeric(substr(dig[half], 1L, 2L))
-      two <- two + two %% 2
-      v[ok][half] <- sign(v[ok][half]) * as.numeric(paste0(two, sub('^.*e', 'e', e[half]))) / 10
+      a[half] <- as.numeric(paste0(two + two %% 2, sub('^.*e', 'e', e[half]))) / 10
     }
+    e   <- sprintf('%.1e', a)                            # "4.6e+01"
+    ab  <- paste0(substr(e, 1L, 1L), substr(e, 3L, 3L))  # its two digits
+    ex  <- as.integer(sub('^.*e', '', e))
+    txt <- ifelse(ex >= 2L, paste0(ab, strrep('0', pmax(ex - 1L, 0L))),
+           ifelse(ex == 1L, ab,
+           ifelse(ex == 0L, paste0(substr(ab, 1L, 1L), '.', substr(ab, 2L, 2L)),
+                            paste0('0.', strrep('0', pmax(-ex - 1L, 0L)), ab))))
+    out[ok] <- paste0(ifelse(v[ok] < 0, '-', ''), txt)
   }
-  out <- sub('\\.$', '', trimws(formatC(v, digits = 2, format = 'fg', flag = '#')))
-  out[v == 0] <- '0'
-  out[is.na(v)] <- ''
   out
 }
 
