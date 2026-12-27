@@ -1788,6 +1788,29 @@ For the owner; none is settled.
   Here on the merged tree: CTest, the cran tier, twelve affected test
   files (3,730 results), Python 2,476 passed; the worker's build tier,
   75,208 results.
+- 2026-12-27: **R's functions are calls of the native ones**
+  ([core_call.md](core_call.md), "R functions as calls of the native
+  ones"): all 291 that the core has by name; each body is
+  `native_fn('<name>')`. `R/` from 129,722 lines to 93,678; the
+  installed package 37.3 to 35.1 MB; the tarball 5,750,818 to 5,370,823
+  bytes. 137,492 random calls gave the same bits in the old code and the
+  new; 137,934 stored outcomes (as digests, +0.57 MB of tests) hold them.
+  12,026 lines that only tests need moved to `tests/full/kernels/`.
+  A user may notice: wrong choices are `mieco_input_error`s in mieco's
+  words; `mantel_regression()` takes at most 36 terms; the option
+  `mieco.titan_store` is gone. Found: a data frame with unnamed columns
+  crashed R in `alpha_lm()` and `backward_select()`. Slower by the call:
+  `pca()` (62 to 95 ms on 2,000 x 5,000), `rda()`, `assoc_spearman()`,
+  sparse `normalize()` and `decontam()` (these two also use more
+  memory). Left in R: `beta_partition*()`, `composition_power()`,
+  `geo_dist()`, `dbmem()`, `moran_i()`, `da_sensitivity()`,
+  `subject_summary()` (their kernels are in the core), the gam
+  functions, `split_run()`. (Pushed with a plans commit before this
+  tree's own tier had ended; it then passed.)
+- 2026-12-27: **the owner: no new workers, and no more work for those
+  running, until said otherwise.** Waiting: an audit of kernels that
+  hold their own memory across a `mi_alloc()` (two leaks found by
+  GitHub's sanitizer so far).
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
