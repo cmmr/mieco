@@ -610,10 +610,6 @@ print_mieco_volatility <- function (x, n = NULL, width = NULL, digits = 3L, ...)
 }
 
 
-#------------------------------------------------------------------------------
-# Helpers
-#------------------------------------------------------------------------------
-
 
 # `v` (a string) matched to `choices`: exactly, or by a unique prefix,
 # ignoring case.

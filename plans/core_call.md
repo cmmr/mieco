@@ -1707,8 +1707,8 @@ in scratch: the same bits). In `test_core`, 15 calls with R's numbers, and every
 
 ## R functions as calls of the native ones
 
-2026-12-26, on the owner's word, `alpha_lm()` and `backward_select()` first. The body of
-such a function is one line:
+2026-12-26, on the owner's word: `alpha_lm()` and `backward_select()` first; 2026-12-27, **all the
+others: the body of each of the 291 is one line**.
 
 ```r
 backward_select <- function (x, formula, data, statistic = c('f', 'lrt', 'wald'), ..., cpus = n_cpus() ) {
@@ -1722,85 +1722,152 @@ only those (`missing()`, by the function's own formals), so that history records
 `...`; and the user's call. The function keeps its signature, its help and its place in the
 schema. It checks nothing.
 
+The order: first the tests and models, which had the most R code for a kernel and the most stored cases; the
+metrics last, whose R code was a line or two each and whose calls are the most frequent, once the binding's overhead was
+measured. One commit each (lines of `R/`, added and removed):
+
+| Family | | Family | |
+|:--|--:|:--|--:|
+| tests of alpha diversity and features, power, letters, varpart | +15 -4,224 | learning, community types, source tracking | +17 -4,716 |
+| differential abundance by models of counts, `da_test()` | +27 -5,336 | ecology, phylogeny | +35 -5,324 |
+| tests of distances | +12 -2,872 | tables, zeros, log ratios, batches, contaminants | +30 -3,008 |
+| ordinations, embeddings | +32 -5,717 | metrics, `alpha_div()`, `beta_div()` | +93 -1,206 |
+| associations, networks, over time | +28 -3,328 | what only tests called; shared checks | -733 |
+
 ### The pattern, step by step
 
-1. **See that nothing is left to R.** Run the parity tests of both tiers, and read "Where the
+For the next function that has both R code and a native one:
+
+1. **See that nothing is left to R.** Run the parity tests, and read "Where the
    two differ" for the function. Each entry is something a user would see change: make the core
    do it, or say it in NEWS. `grep mi_not_native src/core` for what the core refuses.
 2. **Store what the R code gives, before touching it.** Commit first; install that commit; then
 
    ```sh
-   Rscript data-raw/expected/native_stored.r 300 test-native_<family>.r <function> ...
+   Rscript data-raw/expected/native_stored.r Inf 0 <family> [<function> ...]
    ```
 
-   runs the family's parity tests with `native_differ()` and `native_agrees()` replaced by one that
-   takes notes: every case, 300 random ones of the validation tier, and those that
-   `more` in the script adds (what the parity tests could not hold, because the core left it to R). Add
-   the commit to the script's header. The files are self-contained (each distinct argument once), so the
-   cases can leave the parity tests. 4,222 calls of `alpha_lm()` are 479 kB, 873 of
-   `backward_select()` 357 kB (its results hold their last models); `tests/full` is not in the tarball.
-3. **Replace the body**, and delete what only it used: its `_fit()`, its helpers. A name that nothing
-   refers to any more is found by comparing the installed package before and after (all names in all
-   functions' bodies, formals and text).
-4. **Add the function to the loop in `tests/full/build/test-native_stored.r`**, take it out of the
-   family's `agree()` lists in both tiers (there it would be compared with itself), and add by hand what a stored
-   case can't say: the variable's name, the formula's environment.
-5. **Run every test that mentions the function**, not only the family's: wrappers, split, schema, plots.
-   A test of a deleted helper goes, or tests what the helper was for.
-6. **Compare a user's session**, errors with their calls: a script of 30 calls written as people write
-   them (`f(y)`, `f(y * 2)`, `lapply(l, f)`, a misspelled argument, an argument that fails) in both
-   versions, and `diff`.
-7. **Measure** (below), and say in `NEWS.md` what a user may notice.
+   runs the family's parity tests (`test-native_<family>.r`) with `native_differ()` and
+   `native_agrees()` replaced by one that takes notes, and those that `more` in the script adds (what the parity
+   tests could not hold, because the core left it to R). Add the commit to the script's header. The file,
+   `tests/full/expected/native_<family>.rds`, is self-contained (each distinct argument once), so the parity
+   tests then go.
+3. **Compare thousands of random calls once**, without keeping them: the same script with
+   `MIECO_STORED=<folder>`, `MIECO_STORED_BIG=Inf` and `0 600`, then `native_stored_differ(path = , tol = 0)` with the new version installed. A change that is meant to be one: `native_stored_again.r`.
+4. **Replace the body**, and delete what only it used. What nothing refers to any more is found by
+   following the names from the exported functions, the methods, the C code and the text of the registries
+   (`<generic>_mieco_<kind>()`, `validate_<argument>()` are called by names that are pasted together).
+5. **Run every test**, not only the family's: wrappers, split, schema, plots, examples. A test of a deleted
+   helper goes, or tests what the helper was for by the function. One that gives a *kernel* its reference's own draws
+   keeps its R code in `tests/full/kernels/` (below).
+6. **Compare a user's session**, errors with their calls: calls written as people write
+   them (`f(y)`, `f(y * 2)`, `lapply(l, f)`, a misspelled argument, an argument that fails), and every help page's
+   examples, in both versions, and `diff`.
+7. **Measure**, and say in `NEWS.md` what a user may notice.
 
-**An R body that must stay for some calls** goes before `native_fn()`, by a test of the arguments, not after a
-failure. `alpha_lm()` has the only one: `alpha_lm(shannon ~ g, data = d, split = "site")`, whose left side only R can look
-up, runs R's `split_run()`, whose levels are native calls again. (Without `split`, a formula as `x` is an error. Nobody
-documented that it works with it.)
+**Stored outcomes are digests.** 137,934 calls (45,886 give a result) take 1.6 MB, 0.8 MB more than the 5,095 that
+were stored whole. Errors, warnings and messages are kept as they are; of a value, four numbers
+(`native_digest()`, `helper.r`): one that tells its bits, one that tells all but its numbers (types, names, attributes and their
+order, what is missing), a weighted sum of its numbers, and how many these are. Where the bits are others, on a platform with other
+logarithms, the second must be the same and the third within 1e-9. The rule for what is kept: **every chosen case of the build tier, and no
+random one** (a chosen case costs some 10 bytes, a random table some kB, which don't compress), but for `alpha_clme()`, which has
+random ones alone (60). To see what the R code gave in a case, install ee46c41 beside.
 
-### What was learned
+**An R body that must stay for some calls** goes into `native_fn()`, by a test of the arguments, not after a
+failure. There are two:
 
-- **The core's "not native" would have kept the whole R code.** `(1 | when)`, or `split = "when"`, of times
-  (`POSIXct`) was R's, because the text of a time goes by its zone and by R's version. Now R's binding says it:
-  the attribute `.order` of such a column or argument, `list(values, labels)`, its values in
-  order with their text, which `read_factor()` (`frame_vectors.c`) takes and which no result carries out. It holds
-  for any class of numbers with an order and a text. **Only `native_fn()` gives it** (`native_order()`), not yet
-  `native_call()`, as the parity tests of several families expect the refusal: turn it on there
-  (`times = TRUE`) when those are merged, and take the expectations out.
-- **`Error in native_call(fn, ...)`** is what a user would have read: a plain warning or error raised in C has the
-  innermost R call. Within a call by name a warning now has none, and an error has the user's own
-  (`mieco_plain_error()`, `native_stop()`). The parity tests don't compare calls, and `call_outcome()` still doesn't.
-- **Forcing the arguments first is better than what was there.** `mieco_begin()` tried each argument and let
-  the function fail on it later, with one to three warnings of "restarting interrupted promise evaluation" before the error.
-- **A missing argument without a default** is now said in mieco's words where the core has a message
-  (`backward_select(formula = , data = )` without `x`), and base R's error is gone. That is the one error whose class changed.
-- **`[.POSIXct` has `class` before `tzone`**, and the core had them the other way round: found by the stored cases of
-  times, the first that compared one in a result.
-- **What of the R code can go is less than it looked:** `lm_models()`, `lm_grid()` and their helpers are `da_lm()`'s too, and
-  stay until it follows. A family's functions should go together.
+- `alpha_lm(shannon ~ g, data = d, split = "site")`, whose left side only R can look up, runs R's `split_run()`, whose levels are
+  native calls again (`native_two_sided()`). (Without `split`, a formula as `x` is an error. Nobody documented that it works with it.)
+- `alpha_test(test = "gam")`: the core checks the call and works out the design, and gives them back (`.back`, `call_wrappers.c`), for
+  R to call `alpha_gam()` with, whose fits are mgcv's.
 
-| | Before | After |
+### What the binding does now that R's functions did
+
+- **Names of arguments in `...`** that a wrapper passes on: the start of a name, and none, as R matches them (`native_dot_names()`).
+- **Errors within an argument** are raised once, with the user's call (`native_force()`). `mieco_begin()` tried each argument
+  and let the function fail on it later, with one to three warnings of "restarting interrupted promise evaluation" before.
+- **What "auto" chose**, within an R function of mieco's that is running (`da_sensitivity()`, a plot): is that function's to say and
+  record (`native_said()`, `native_within()`, `say_auto()`).
+- **Values that only R can put in order**, times above all: the attribute `.order` (`native_order()`), `list(values, labels)`, which
+  `read_factor()` (`frame_vectors.c`) takes and which no result carries out. `native_call()` doesn't give it.
+- **Text beyond ASCII without a mark of its encoding, in the C locale**: its bytes go in and come back as they are.
+- **Memory**: a result's long vectors are R's own from the start (the hook `vector()`, `mi_node_new()`), and given as they are, not
+  copied (`own_vector()`, `src/mieco_call.c`).
+
+### What was found on the way
+
+The parity tests had not shown these; the package's other tests, the examples and odd data frames did. Fixed in the core or the binding:
+
+- A data frame whose columns have no names, or lack one (`unname(meta)`), **crashed R**, in `alpha_lm()` since it is native and in any
+  call by name (`strcmp()` of a NULL): columns are numbered, or called "NA" (`mi_columns_named()`), and `mi_names_add()` takes a NULL.
+- `envfit()` numbers columns without names. `pairwise_letters(order_by = tapply(...))`, an array of one dimension.
+- A table of slam's class without the element `dimnames`, with `split`: its absent features were in other rows.
+- slam's tables without slam loaded: `pairs` as a function, `taxa_dm`.
+- A tree with too few edge lengths says so. `corncob()`'s `phi_formula` keeps its own environment.
+
+### Before and after
+
+| | Before (ee46c41) | After |
 |:--|--:|--:|
-| `R/alpha_tests.r` and `R/backward_select.r` | 153,162 bytes | 135,752 (`R/native_call.r` has 2,836 more) |
-| `alpha_lm()` of one metric, 200 samples | 3.0 ms | 0.7 |
-| of 50 metrics; with pairs of 4 groups | 25; 33 ms | 1.0; 1.7 |
-| with a random intercept; random slopes | 30; 78 ms | 6; 44 |
-| split in four | 95 ms | 2.3 |
-| `backward_select()` of 10 metrics; with a random intercept | 215; 144 ms | 9.7; 10.3 |
+| `R/`, lines; bytes | 129,722; 5,888,801 | 93,678; 4,529,425 |
+| installed package, bytes | 37,296,393 | 35,137,920 |
+| CRAN tarball (`data-raw/cran_tarball.sh`), bytes | 5,750,818 | 5,370,823 |
+| `tests/`, bytes tracked (none is in the tarball but `cran/`) | 20,743,745 | 21,309,893 |
 
-(Medians, one thread, on a busy machine.) **Tested** by 5,095 stored calls, 1,277 of which give a result: the same bits,
-attributes and their order, errors, warnings and messages. On a platform with other logarithms, numbers may differ by 1e-9 of
-their size, and nothing else may.
+| CPU time, one thread, ms: before, after (peak memory beyond the input, MB) | small: 24 x 30 | 2,000 x 5,000, dense | the same, sparse |
+|:--|--:|--:|--:|
+| `shannon()` | 0.8, 0.5 | 136, 119 (0, 0) | 56, 58 (0, 0) |
+| `alpha_div(, 'hill')` | 1.5, 1.1 | 151, 150 (0, 0) | 72, 78 (0, 0) |
+| `bray()` | 1.0, 0.6 | 18,176, 17,791 (91, 38) | 17,718, 17,761 (99, 38) |
+| `normalize(, 'percent')` | 0.8, 0.5 | 285, 252 (76, 76) | 115, 133 (46, 84) |
+| `rarefy()` | 1.2, 0.5 | 842, 744 (229, 191) | 313, 337 (83, 75) |
+| `filter_features()` | 0.9, 0.6 | 442, 228 (236, 114) | 373, 113 (221, 84) |
+| `count_rollup()` | 0.7, 0.6 | 138, 136 (0, 0) | 58, 59 (0, 0) |
+| `replace_zeros_mult()` | 0.5, 0.5 | 532, 352 (153, 76) | 289, 215 (114, 76) |
+| `alpha_wilcoxon()` | 4.9, 0.7 | 13, 8 (0, 0) |  |
+| `alpha_kruskal()` | 3.3, 0.6 | 5, 3 (0, 0) |  |
+| `da_ttest()` | 3.2, 0.8 | 536, 340 (198, 46) | 250, 204 (76, 46) |
+| `da_wilcoxon()` | 3.4, 1.0 | 1402, 1194 (152, 42) | 1149, 1091 (91, 42) |
+| `da_lm()` | 4.0, 1.1 | 525, 334 (198, 46) | 244, 194 (76, 46) |
+| `linda()` | 3.9, 1.4 | 1559, 1215 (259, 46) | 1151, 1072 (107, 46) |
+| `permanova()` | 2.7, 0.8 | 56, 31 (0, 0) |  |
+| `anosim()` | 2.0, 0.8 | 246, 187 (84, 61) |  |
+| `mantel()` | 1.5, 0.8 | 194, 85 (152, 30) |  |
+| `pcoa()` | 1.1, 0.7 | 653, 493 (0, 0) |  |
+| `pca()` | 0.9, 0.6 | 62, 95 (0, 0) |  |
+| `rda()` | 2.1, 0.7 | 169, 186 (0, 0) |  |
+| `random_forest()` | 9.0, 2.8 | 243, 227 (40, 31) |  |
+| `splsda()` | 2.2, 0.7 | 208, 183 (46, 46) |  |
+| `core_features()` | 2.7, 0.6 | 686, 525 (192, 46) | 353, 328 (152, 46) |
+| `assoc_spearman()` | 1.2, 0.8 | 603, 713 (106, 84) |  |
+| `decontam()` | 2.1, 0.9 | 362, 375 (122, 69) | 159, 214 (61, 69) |
 
-### Which next, with a recommendation
+(Distances of 200 features in the large tests of them; `pca()` and `rda()` of 500, forests of 300 samples; a busy machine.) No function takes more memory
+than before but `normalize()` and `decontam()` of a sparse table: the handlers of tables list its cells first (`read_cells()`, `call_tables.c`). A call by name has 0.3 to 0.5 ms around its kernel, less than the R code had.
 
-1. **`da_lm()`**, whose R code is all that keeps `lm_models()` and `lm_grid()` (about 700 lines): *next, alone.*
-2. **The tests of alpha diversity and of features** (`alpha_wilcoxon()` to `da_ttest()`): *together*, as they share
-   `alpha_two_sample()`; `split_run()` stays while any function that isn't native is split.
-3. **The metrics, last:** their R bodies are one `.Call()` and give nothing back but `metric_values.r`.
-4. *Turn `.order` on for `native_call()`* with the next family.
+### `tests/full/kernels/`
+
+12,026 lines of the R code that went, which no longer ship: how a test gives a kernel what its reference drew (null models' tables,
+permutations, folds, dispersions, starts). No exported function takes these. Its README says what it is for, and what would replace it.
+
+### What is left in R, with a recommendation
+
+| Functions | Why | |
+|:--|:--|:--|
+| `beta_partition()`, `beta_partition_multi()`, `composition_power()`, `geo_dist()`, `dbmem()`, `moran_i()` | their kernels are the core's, their arguments and results nobody's yet | *next: one family, some 950 lines of R* |
+| `da_sensitivity()`, `subject_summary()` | R code over native calls | *with them* |
+| `alpha_gam()`, `ord_surface()` | mgcv's fits | *stay* |
+| `split_run()` (`R/split.r`, 94 kB) | `alpha_gam()`, `ord_surface()`, `beta_partition()` and `x ~ g` with `split` | *cut to what these four need, after the first row* |
+| `alpha_table()`, `da_table()`, `result_parts()`, `methods_text()`, the schema and `mieco_resolve()` | read results and registries | the core has the first three by name with a dot; *when the plots are done* |
+| `print()`, `as.data.frame()`, `[` and the other methods | R's own | *stay* |
+| the entries of `src/init.c` that only `tests/full/kernels/` calls | | *go with them, file by file* |
 
 
 ## Parity is the test
+
+(Since 2026-12-27 the R functions *are* calls of the native ones, and the parity tests that this section and the families'
+name, `test-native_<family>.r`, are gone: their cases are in `tests/full/expected/native_<family>.rds`, with what the R code gave, and
+`test-native_stored.r` runs them. For the next function with both, all of this holds again: write such a test, and then store it.)
 
 `R/native_call.r` has `native_call(fn, ...)` (not exported: for tests and
 for a later switch of the R functions to the core), which turns R's
@@ -2056,6 +2123,7 @@ extension module. Layout as in core_library.md: `pyproject.toml` and
   the embeddings, and the learning functions, `lda()` to `random_forest()`: 281 native functions with the others. See "Family B10, as built".
 - 2026-12-26: **family B11**: `rpca()` and its kin, `ctf()`, `feature_volatility()`, `predict()`, VALENCIA's centroids outside R, and an
   upper bound for every number that sizes memory: 291 native functions with the log ratios. See "Family B11, as built".
+- 2026-12-27: **R's functions are calls of the native ones**, all 291. See "R functions as calls of the native ones".
 - 2026-12-25: **every alpha and beta metric and both wrappers are
   native**: 93 functions, in R and in Python (637 tests). With `clust`
   native too, nothing of the two families is left to R.

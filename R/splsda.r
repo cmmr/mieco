@@ -410,9 +410,6 @@ print_mieco_splsda_tune <- function (x, ...) {
 plot_mieco_splsda_tune <- function (x, ...) drawn_by_core()
 
 
-#------------------------------------------------------------------------------
-# Internals (also for block_splsda())
-#------------------------------------------------------------------------------
 
 splsda_match <- function (x, arg, choices) {
   if (!is.character(x) || length(x) != 1 || is.na(x))

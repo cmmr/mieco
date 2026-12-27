@@ -22,11 +22,6 @@ NORM_NAMES <- c(
   'none', 'percent', 'clr', 'chord', 'binary', 'rclr', 'hellinger', 'log',
   'chisq', 'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr' )
 
-# The size-factor norms, and how their errors name them.
-SF_NORM_LABELS <- c(
-  css = 'CSS', tmm = 'TMM', rle = 'RLE', rle_poscounts = 'RLE (poscounts)',
-  gmpr = 'GMPR' )
-
 
 # The stored values of a count table, with repeated (i, j) entries of a
 # triplet matrix summed, as the C code sums them.
@@ -92,24 +87,6 @@ validate_args <- function () {
   
   for (arg in args)
     do.call(paste0('validate_', arg), list(env))
-}
-
-
-validate_alpha <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      
-      if (!inherits(alpha, 'numeric'))
-        alpha <- as.numeric(alpha)
-      
-      stopifnot(length(alpha) == 1)
-      stopifnot(!is.na(alpha))
-      stopifnot(alpha >= spec_min('alpha') && alpha <= spec_max('alpha'))
-    }),
-    
-    error = function (e) 
-      stop_input('`alpha` must be a single number between ', spec_min('alpha'), ' and ', spec_max('alpha'), '.', arg = 'alpha')
-  )
 }
 
 
@@ -230,62 +207,6 @@ validate_cpus <- function (env = parent.frame()) {
 }
 
 
-validate_coverage <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      if (!is.null(coverage)) {
-        stopifnot(is.numeric(coverage))
-        stopifnot(is.null(dim(coverage)))
-        stopifnot(length(coverage) == 1)
-        stopifnot(!is.na(coverage))
-        stopifnot(coverage > spec_min('coverage') && coverage <= spec_max('coverage'))
-        coverage <- as.double(coverage)
-      }
-    }),
-    error = function (e)
-      stop_input('`coverage` must be NULL or a single number greater than ', spec_min('coverage'), ' and at most ', spec_max('coverage'), '.', arg = 'coverage')
-  )
-}
-
-
-validate_depth <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      
-      if (!is_auto(depth)) {
-        
-        # One depth for every sample, or one per sample (matched to the
-        # samples in rarefy()).
-        stopifnot(is.numeric(depth))
-        stopifnot(is.null(dim(depth)))
-        stopifnot(length(depth) >= 1)
-        stopifnot(!anyNA(depth))
-        stopifnot(all(depth >= spec_min('depth')))
-        stopifnot(all(depth <= .Machine$integer.max))
-        stopifnot(all(depth %% 1 == 0))
-        
-        storage.mode(depth) <- 'integer'  # keeping any names
-      }
-      
-    }),
-    
-    error = function (e) 
-      stop_input('`depth` must be a positive integer, one per sample, or "auto".', arg = 'depth')
-  )
-}
-
-
-validate_drop <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      stopifnot(identical(drop, TRUE) || identical(drop, FALSE))
-    }),
-    error = function (e) 
-      stop_input('`drop` must be either TRUE or FALSE.', arg = 'drop')
-  )
-}
-
-
 validate_file <- function (env = parent.frame()) {
   file <- env$file
   if (!is.character(file) || length(file) != 1L || is.na(file) || !nzchar(file))
@@ -299,23 +220,6 @@ validate_matrix <- function (env = parent.frame()) {
   matrix <- env$matrix
   if (!is.null(matrix) && (!is.character(matrix) || length(matrix) != 1L || is.na(matrix)))
     stop_input('`matrix` must be NULL or the name of a matrix.', arg = 'matrix')
-}
-
-
-validate_newick <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      
-      stopifnot(is.character(newick))
-      stopifnot(length(newick) == 1)
-      stopifnot(!is.na(newick))
-      newick <- trimws(newick)
-      stopifnot(nchar(newick) > 0)
-    }),
-    
-    error = function (e) 
-      stop_input('`newick` must be a character string.', arg = 'newick')
-  )
 }
 
 
@@ -376,56 +280,6 @@ validate_pairs <- function (env = parent.frame()) {
       if (inherits(e, 'mieco_input_error')) stop(e)
       else stop_input('`pairs` could not be evaluated: ', conditionMessage(e), arg = 'pairs')
   )
-}
-
-
-validate_power <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      
-      if (!inherits(power, 'numeric'))
-        power <- as.numeric(power)
-
-      stopifnot(length(power) == 1)
-      stopifnot(!is.na(power))
-    }),
-
-    error = function (e)
-      stop_input('`power` must be a single number.', arg = 'power')
-  )
-  # The Minkowski exponent, as minkowski() takes it.
-  check_limits(env$power, 'power', 'minkowski')
-  invisible()
-}
-
-
-validate_pseudocount <- function (env = parent.frame()) {
-  with(env, {
-    
-    if (!(identical(norm, NORM_CLR) || identical(norm, NORM_LOG))) {
-
-      # sqrt() of a negative proportion would be NaN.
-      if (identical(norm, NORM_HELLINGER) && isTRUE(any(stored_values(counts) < 0)))
-        stop_input('`counts` contains negative values; cannot perform Hellinger normalization.', arg = 'counts')
-
-      # sqrt() of a negative feature total would be NaN.
-      if (identical(norm, NORM_CHISQ) && isTRUE(any(stored_values(counts) < 0)))
-        stop_input('`counts` contains negative values; cannot perform chi-square normalization.', arg = 'counts')
-
-      # Size factors are defined for counts.
-      if (norm >= NORM_CSS && isTRUE(any(stored_values(counts) < 0)))
-        stop_input('`counts` contains negative values; cannot perform ',
-             SF_NORM_LABELS[[NORM_NAMES[[norm + 1L]]]], ' normalization.', arg = 'counts')
-
-      pseudocount <- 0
-    }
-
-    else {
-      pseudocount <- log_pseudocount(
-        counts, pseudocount,
-        if (identical(norm, NORM_CLR)) 'CLR normalization' else 'log normalization' )
-    }
-  })
 }
 
 
@@ -604,29 +458,6 @@ validate_sparse <- function (env = parent.frame()) {
 }
 
 
-validate_times <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      
-      if (!is.null(times)) {
-        
-        stopifnot(is.numeric(times))
-        stopifnot(length(times) == 1)
-        stopifnot(!is.na(times))
-        stopifnot(times >= spec_min('times'))
-        stopifnot(times %% 1 == 0)
-
-        if (!is.integer(times))
-          times <- as.integer(times)
-      }
-    }),
-
-    error = function (e)
-      stop_input('`times` must be NULL or a whole number of at least ', spec_min('times'), '.', arg = 'times')
-  )
-}
-
-
 # The most that an argument that counts something may be: what sizes memory, or says how
 # often a loop goes round. Where memory is refused R says so and goes on; Windows may
 # grant 20 GB that aren't there, and the session ends. So each is checked first of all, by
@@ -695,37 +526,9 @@ at_most <- function (x, arg, most = 1e6) {
 }
 
 
-validate_underscores <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      
-      if (!is.logical(underscores))
-        underscores <- as.logical(underscores)
-      
-      stopifnot(length(underscores) == 1)
-      stopifnot(!is.na(underscores))
-    }),
-    
-    error = function (e) 
-      stop_input('`underscores` must be TRUE or FALSE.', arg = 'underscores')
-  )
-}
-
-
 validate_verify <- function (env = parent.frame()) {
   if (!(identical(env$verify, TRUE) || identical(env$verify, FALSE)))
     stop_input('`verify` must be TRUE or FALSE.', arg = 'verify')
-}
-
-
-validate_warn <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      stopifnot(identical(warn, TRUE) || identical(warn, FALSE))
-    }),
-    error = function (e) 
-      stop_input('`warn` must be either TRUE or FALSE.', arg = 'warn')
-  )
 }
 
 # The number of samples of a count table (already through validate_counts())

@@ -256,10 +256,6 @@ as_data_frame_mieco_ancombc_trend <- function (x, ...) {
 }
 
 
-#------------------------------------------------------------------------------
-# Shared pieces.
-#------------------------------------------------------------------------------
-
 
 # Adjustment across features (p.adjust() over the p-values that aren't NaN),
 # NaN as 1, and the decisions.

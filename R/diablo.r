@@ -283,10 +283,6 @@ diablo <- function (
 }
 
 
-#------------------------------------------------------------------------------
-# Internals of diablo()
-#------------------------------------------------------------------------------
-
 
 # predict() of a diablo() result (see ?diablo, "Predictions").
 predict_mieco_diablo <- function (
