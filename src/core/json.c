@@ -318,3 +318,45 @@ static void write_value (const mi_out_t *out, const mi_json_t *x, int indent, in
 void mi_out_json (const mi_out_t *out, const mi_json_t *x, int indent) {
   write_value(out, x, indent, 0);
 }
+
+
+//======================================================
+// Nodes: json_text() of R's lists and vectors.
+//======================================================
+static void out_scalar (const mi_out_t *out, const mi_node *x, size_t k) {
+  double d;
+  switch (x->type) {
+    case MI_T_LOGICAL: mi_out(out, x->v.i[k] == MI_NODE_NA_INT ? "null" : x->v.i[k] ? "true" : "false"); return;
+    case MI_T_INTEGER: if (x->v.i[k] == MI_NODE_NA_INT) mi_out(out, "null"); else mi_out_number(out, x->v.i[k]); return;
+    case MI_T_DOUBLE:
+      d = x->v.d[k];
+      if (mi_isfinite(d)) mi_out_number(out, d);
+      else if (mi_is_na(d)) mi_out(out, "null");
+      else { mi_out(out, "\""); mi_out_number(out, d); mi_out(out, "\""); }
+      return;
+  }
+  mi_out_json_string(out, x->v.s[k]);
+}
+
+static void out_node (const mi_out_t *out, const mi_node *x, int indent, int level) {
+  if (!x || x->type == MI_T_NULL) { mi_out(out, "null"); return; }
+  if (x->type != MI_T_LIST) {
+    if (x->n == 1) { out_scalar(out, x, 0); return; }
+    mi_out(out, "[");
+    for (size_t k = 0; k < x->n; k++) { if (k) mi_out(out, indent ? ", " : ","); out_scalar(out, x, k); }
+    mi_out(out, "]");
+    return;
+  }
+  const mi_node *names = mi_node_attr(x, "names");
+  mi_out(out, names ? "{" : "[");
+  for (size_t k = 0; k < x->n; k++) {
+    if (k) mi_out(out, ",");
+    if (indent) { mi_out(out, "\n"); for (int l = 0; l <= level; l++) mi_out(out, "  "); }
+    if (names) { mi_out_json_string(out, names->v.s[k]); mi_out(out, indent ? ": " : ":"); }
+    out_node(out, x->v.list[k], indent, level + 1);
+  }
+  if (indent && x->n) { mi_out(out, "\n"); for (int l = 0; l < level; l++) mi_out(out, "  "); }
+  mi_out(out, names ? "}" : "]");
+}
+
+void mi_out_json_node (const mi_out_t *out, const mi_node *x, int indent) { out_node(out, x, indent, 0); }

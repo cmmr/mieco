@@ -150,7 +150,9 @@ None of these is a status that nf-core retries (130 to 145, 104).
   ```
 
   `class` is R's (`?mieco_conditions`); `arg`, `samples` and `columns` are
-  there when known, `samples` and `columns` always as arrays.
+  there when known, `samples` and `columns` always as arrays. An error of the
+  check before a run has, from 2026-12-27, the `code` of its problem and the
+  `levels` or `features` concerned (arrays) as well, as in `mieco check`.
 - The wording of messages is not part of the contract. `level`, `arg` and
   the exit status are.
 
@@ -483,13 +485,16 @@ a result file has both.
 
   ```
   {"ok": true,  "problems": [], "call": {...}}
-  {"ok": false, "problems": [{"arg": "groups", "message": "...", "type": "invalid"}]}
+  {"ok": false, "problems": [{"arg": "groups", "message": "...", "type": "invalid", "code": "unknown_column", "columns": ["sex"]}]}
   ```
 
-  All problems, not the first. `type` is `mieco_resolve()`'s: `invalid`,
-  `missing`, `data`, ....
+  All problems, not the first, with the fields of `mieco_resolve()`'s. `type` is
+  `invalid`, `missing` or `data`. `code` says what is wrong, for a program
+  (`?mieco_resolve`, "Codes"; `input` is an input file that can't be read), and
+  `columns`, `levels` and `features`, arrays, name what it is about, where there are any.
+  The codes are part of the contract, as `arg` is; the wording is not.
 - `mieco schema pcoa` prints one entry of `mieco_schema()`; with several
-  names, or none (every function, 2.8 MB, 11 s), an object of them. A field
+  names, or none (every function, 2 MB, 0.1 s), an object of them. A field
   of one value is a value, not an array, as `?mieco_schema` says of
   `auto_unbox`; `NA` is `null`, and `Inf` is `"Inf"`.
 - Before a command runs, the same check is made, with the metadata of the

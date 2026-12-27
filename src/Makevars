@@ -248,6 +248,7 @@ OBJECTS = \
   core/call_rademu.o \
   core/call_ratios.o \
   core/call_rpca.o \
+  core/call_schema.o \
   core/call_source.o \
   core/call_tables.o \
   core/call_text.o \
@@ -445,6 +446,14 @@ OBJECTS = \
   core/rpca_phylo.o \
   core/rq_simplex.o \
   core/runtime.o \
+  core/schema_data.o \
+  core/schema_facts.o \
+  core/schema_read.o \
+  core/schema_resolve.o \
+  core/schema_rules.o \
+  core/schema_split.o \
+  core/schema_values.o \
+  core/schema_words.o \
   core/secom.o \
   core/select.o \
   core/simper.o \

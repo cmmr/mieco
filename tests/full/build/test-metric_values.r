@@ -20,7 +20,7 @@
   partition <- c('bray_balanced', 'bray_gradient', 'soergel_balanced', 'soergel_gradient')
   expect_identical(
     sort(takes[METRICS$values[match(takes, METRICS$id)] == 'nonneg']),
-    sort(c(METRICS_NONNEG_NORM, partition, 'divergence')) )
+    sort(c(schema_source_env()$METRICS_NONNEG_NORM, partition, 'divergence')) )
 
   # Every metric that takes a `norm`, with every norm, on a table with no
   # zeros (so that every normalization is defined): beta_div() refuses

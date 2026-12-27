@@ -4,6 +4,7 @@
 source('../figure_parts.r', local = TRUE)
 
 ns <- asNamespace('mieco')
+use_schema_source('split_kinds')
 
 set.seed(4)
 n    <- 96
@@ -250,7 +251,7 @@ expect_identical(ns$split_plot_tier('alpha_test', 'nope'), 'none')
 expect_identical(ns$split_plot_tier('methods_text', 'box'), 'none')
 expect_identical(ns$split_axes('ord', 'scatter'), 'none')
 # Those that a function makes now: a combined one has its drawing function.
-for (k in ns$split_kinds()) for (p in names(ns$SPLIT_PLOTS[[k]])[ns$SPLIT_PLOTS[[k]] == 'combined'])
+for (k in split_kinds()) for (p in names(ns$SPLIT_PLOTS[[k]])[ns$SPLIT_PLOTS[[k]] == 'combined'])
   expect_false(is.null(ns$mieco_method('plot_combined', structure(list(), .mieco = list(kind = if (startsWith(k, 'alpha')) c(k, 'alpha_test') else c(k, 'test'))))), info = k)
 
 # The grid: the largest panels, a little wider than high.

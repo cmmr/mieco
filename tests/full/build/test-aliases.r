@@ -6,7 +6,7 @@
   ns <- asNamespace('mieco')
 
   al <- function (from, id) {
-    ch <- ns$registry_choices(from)
+    ch <- schema_source_env()$registry_choices(from)
     ch[[which(vapply(ch, `[[`, '', 'id') == id)]]$aliases
   }
   expect_true(all(c('aldex', 'aldex2') %in% al('da_tests', 'dirmult_ttest')))

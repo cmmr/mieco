@@ -139,6 +139,8 @@ message gives after its conditions: \code{\link[=beta_div]{beta_div()}}'s rule t
 that Bray-Curtis needs non-negative values, and what to use instead.
 \item \code{params}: One entry per argument, in the order of \code{\link[=formals]{formals()}}. A plot
 function's \code{...} (see \code{kinds}) has \code{to}, \code{"x"}.
+\item \code{schema_version}: The version of all this, a whole number, the same in
+every entry (see "Version").
 }
 }
 
@@ -349,11 +351,35 @@ can give \code{\link[=mieco_check]{mieco_check()}} the parts instead of a formul
 }\if{html}{\out{</div>}}
 }
 
+\section{Version}{
+
+
+\code{schema_version} changes when the schema's \emph{shape} does, so that a program
+that reads the schema may have to change with it: when a field is added,
+taken out or renamed, in an entry or in anything it holds; when a field
+holds another type of value than before, or several where it always held
+one; and when there is a new word for an argument's \code{type} or among its
+\code{forms}. It doesn't change when a function, an argument, a choice, a rule
+or a text is added or changed. mieco's own tests hold the two together.
+\itemize{
+\item 1: The fields described here.
+}
+}
+
+\section{In other languages}{
+
+
+The entries are the C core's, and so are \code{\link[=mieco_check]{mieco_check()}} and
+\code{\link[=mieco_resolve]{mieco_resolve()}}: Python's \code{mieco.schema()}, \code{mieco.check()} and
+\code{mieco.resolve()}, and the command line's \verb{mieco schema} and \verb{mieco check},
+give what these functions do.
+}
+
 \section{As a file}{
 
 
 \code{system.file("schema", "schema.json", package = "mieco")} holds the
-entries of every function as JSON, for a program that has no R, with the
+entries of every function as JSON, for a program that has none of these, with the
 rows of the registries that \code{from} names and the references that those
 cite. To be shorter, it has each distinct argument once: an entry's
 \code{params} are keys of its \code{arguments}, and the \code{choices} of an argument

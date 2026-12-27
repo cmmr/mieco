@@ -4885,6 +4885,114 @@ static void test_result_table (void) {
   mi_pool_free(pool);
 }
 
+// The schema (mi_schema.h): every entry read from its text, the check of a call and what
+// it says, and which arguments apply. The messages are R's (tests/full/build/test-mieco_*.r).
+static mi_node *words_of (mi_pool *pool, int n, const char *const *s) {
+  mi_node *x = mi_node_new(pool, MI_T_STRING, (size_t) n);
+  for (int k = 0; k < n; k++) x->v.s[k] = s[k];
+  return x;
+}
+
+// list(a = "x", ...) of text; ends with a NULL name.
+static mi_node *texts (mi_pool *pool, ...) {
+  mi_node *x = mi_node_new(pool, MI_T_LIST, 8);
+  size_t   n = 0;
+  va_list  ap;
+  va_start(ap, pool);
+  for (const char *name; (name = va_arg(ap, const char *)) != NULL; n++) mi_node_set(pool, x, n, name, mi_node_string(pool, va_arg(ap, const char *)));
+  va_end(ap);
+  x->n = n;
+  if (n) mi_node_attr(x, "names")->n = n;
+  return x;
+}
+
+static mi_node *asked_of (mi_pool *pool, const char *what, const char *fn, mi_node *args, mi_node *data) {
+  mi_node *q = mi_node_new(pool, MI_T_LIST, 3), *res = NULL;
+  mi_node_set(pool, q, 0, "fn",   mi_node_string(pool, fn));
+  mi_node_set(pool, q, 1, "args", args);
+  mi_node_set(pool, q, 2, "data", data ? data : mi_node_null(pool));
+  CHECK(mieco_call(what, q, pool, &res) == MIECO_OK);
+  return res;
+}
+
+// Whether problem k is of this argument (NULL: none) and code, and says so.
+static int problem_is (const mi_node *res, size_t k, const char *arg, const char *code, const char *message) {
+  const mi_node *all = mi_node_get(res, "problems"), *p = all && k < all->n ? all->v.list[k] : NULL;
+  if (!p) return 0;
+  const mi_node *a = mi_node_get(p, "arg");
+  int ok = (arg ? a->type == MI_T_STRING && strcmp(a->v.s[0], arg) == 0 : a->type == MI_T_NULL) &&
+           strcmp(mi_node_get(p, "code")->v.s[0], code) == 0 && strcmp(mi_node_get(p, "message")->v.s[0], message) == 0;
+  if (!ok) fprintf(stderr, "  %s: %s\n", mi_node_get(p, "code")->v.s[0], mi_node_get(p, "message")->v.s[0]);
+  return ok;
+}
+
+static void test_schema (void) {
+
+  mi_pool *pool = mi_pool_new();
+  mi_node *none = mi_node_new(pool, MI_T_LIST, 0), *all = NULL, *names = NULL, *res = NULL;
+
+  CHECK(mieco_call(".schema", none, pool, &all) == MIECO_OK && all->n > 380);
+  CHECK(mieco_call(".schema_functions", none, pool, &names) == MIECO_OK && names->n == all->n);
+  for (size_t f = 0; f < all->n; f++) {
+    const mi_node *e = all->v.list[f], *params = mi_node_get(e, "params");
+    CHECK(strcmp(mi_node_get(e, "fn")->v.s[0], names->v.s[f]) == 0 && (!f || strcmp(names->v.s[f - 1], names->v.s[f]) < 0));
+    CHECK(mi_node_get(e, "schema_version")->v.i[0] >= 1);
+    for (size_t k = 0; k < params->n; k++) {
+      const mi_node *p = params->v.list[k], *from = mi_node_get(p, "from"), *choices = mi_node_get(p, "choices");
+      CHECK(mi_node_get(p, "name") && mi_node_get(p, "type") && mi_node_get(p, "desc"));
+      if (from) for (size_t j = 0; j < choices->n; j++) CHECK(mi_node_get(choices->v.list[j], "id")->type == MI_T_STRING);
+    }
+  }
+  CHECK(mi_node_identical(mi_node_copy(pool, all), all));
+  CHECK(mieco_call(".schema", texts(pool, "fn", "nope", NULL), pool, &res) == MIECO_INPUT_ERROR && strcmp(mieco_error_arg(), "fn") == 0);
+  CHECK(mieco_call(".schema_arg", texts(pool, "fn", "spiec_easi_glasso", "name", "clust", NULL), pool, &res) == MIECO_OK);
+  CHECK(mieco_call(".schema_arg", texts(pool, "fn", "plot_mieco_simper", "name", "alpha", NULL), pool, &res) == MIECO_OK && mi_node_get(res, "max")->v.d[0] == 1);
+
+  // Names of methods.
+  static const char *const SAID[] = { "Mann-Whitney", "ANCOM-BC2", "adonis", "nope" };
+  mi_node *m = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node_set(pool, m, 0, "from", mi_node_string(pool, "da_tests"));
+  mi_node_set(pool, m, 1, "x", words_of(pool, 4, SAID));
+  CHECK(mieco_call(".schema_match", m, pool, &res) == MIECO_OK);
+  CHECK(strcmp(res->v.s[0], "da_wilcoxon") == 0 && strcmp(res->v.s[1], "ancombc2") == 0 && !res->v.s[3]);
+
+  // The data: a table of columns, and a summary.
+  static const char *const SITE[]    = { "gut", "gut", "oral", "oral", "skin", "skin" }, *const COLUMNS[] = { "site", "ph" };
+  static const double      PH[]      = { 5, 6, 7, 5.5, 6.5, 7 };
+  mi_node *data = mi_node_new(pool, MI_T_LIST, 2), *rows = mi_node_new(pool, MI_T_INTEGER, 6);
+  for (int i = 0; i < 6; i++) rows->v.i[i] = i + 1;
+  data->v.list[0] = words_of(pool, 6, SITE);
+  data->v.list[1] = mi_node_wrap(pool, MI_T_DOUBLE, PH, 6);
+  mi_node_set_attr(pool, data, "names",     words_of(pool, 2, COLUMNS));
+  mi_node_set_attr(pool, data, "class",     mi_node_string(pool, "data.frame"));
+  mi_node_set_attr(pool, data, "row.names", rows);
+
+  res = asked_of(pool, ".check", "da_test", texts(pool, "test", "Mann-Whitney", "groups", "site", "p_adjust", "bonf", NULL), NULL);
+  CHECK(mi_node_get(res, "ok")->v.i[0] == 1 && strcmp(mi_node_get(mi_node_get(res, "args"), "test")->v.s[0], "da_wilcoxon") == 0);
+  CHECK(mi_node_get(res, ".same")->n == 1 && strcmp(mi_node_get(res, ".same")->v.s[0], "groups") == 0);
+
+  res = asked_of(pool, ".check", "alpha_test", texts(pool, "test", "alpha_wilcoxon", "groups", "site", NULL), data);
+  CHECK(problem_is(res, 0, "groups", "column_levels", "`groups` must have exactly 2 levels when `contrast` is not given and `pairwise` is FALSE: \"site\" has 3 levels."));
+  res = asked_of(pool, ".check", "permanova", texts(pool, "groups", "sex", "p_adjust", "x", NULL), data);
+  CHECK(problem_is(res, 0, "groups", "unknown_column", "`groups`: the metadata has no column \"sex\". Its columns: site, ph."));
+  CHECK(strcmp(mi_node_get(mi_node_get(res, "problems")->v.list[0], "columns")->v.s[0], "sex") == 0);
+  res = asked_of(pool, ".check", "dist_test", texts(pool, "test", "permanova", "formula", "~ site + (1 | ph)", NULL), data);
+  CHECK(mi_node_get(mi_node_get(res, "problems")->v.list[0], "code") && mi_node_get(res, "ok")->v.i[0] == 0);
+  res = asked_of(pool, ".check", "deseq2", none, texts(pool, "values", "proportions", NULL));
+  CHECK(mi_node_get(res, "problems")->n == 2 && problem_is(res, 1, NULL, "data_values", "Needs whole-number counts; the table holds proportions."));
+  res = asked_of(pool, ".check", "deseq2", none, texts(pool, "values", "reads", NULL));
+  CHECK(problem_is(res, 0, "data", "bad_data", "`data$values` must be one of: counts, proportions, abundances."));
+
+  // Which arguments apply, and which methods.
+  res = asked_of(pool, ".resolve", "dist_ord", texts(pool, "method", "pcoa", NULL), data);
+  const mi_node *params = mi_node_get(res, "params"), *methods = mi_node_get(mi_node_get(res, "choices"), "method");
+  CHECK(mi_node_get(mi_node_get(params, "groups"), "active")->v.i[0] == 0 && mi_node_get(mi_node_get(params, "n_axes"), "active")->v.i[0] == 1);
+  CHECK(methods && mi_node_get(methods, "pcoa")->type == MI_T_NULL);
+  CHECK(mi_node_identical(mi_node_copy(pool, res), res));
+  mi_pool_free(pool);
+}
+
+
 //======================================================
 // A data frame whose columns have no names, or lack one
 // (R's unname()): numbered, or "NA"; and never compared
@@ -4968,6 +5076,7 @@ int main (void) {
   test_datasets();
   test_results();
   test_result_table();
+  test_schema();
   test_frame();
   test_features();
   test_models();

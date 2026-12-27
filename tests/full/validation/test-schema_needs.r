@@ -36,7 +36,7 @@
 
 
   # The ordination plots' arguments that only some methods' results use
-  # (PLOT_ARG_METHODS): those whose results hold what each draws.
+  # (schema_source_env()$PLOT_ARG_METHODS): those whose results hold what each draws.
   d <- needs_data('base')
   for (w in c('dist_ord', 'count_ord')) {
     df <- list_methods(w)
@@ -46,17 +46,17 @@
       if (isTRUE(ch$tree)) args$tree <- d$tree
       x <- suppressWarnings(do.call(w, args))
       has <- function (a) !is.null(attr(x, a)) && NROW(attr(x, a)) > 0L
-      expect_identical(has('biplot'), ch$id %in% PLOT_ARG_METHODS$ord$biplot, info = paste(ch$id, 'biplot'))
-      expect_identical(has('centroids'), ch$id %in% PLOT_ARG_METHODS$ord$centroids, info = paste(ch$id, 'centroids'))
-      expect_identical(has('target'), ch$id %in% PLOT_ARG_METHODS$ord$target, info = paste(ch$id, 'target'))
-      expect_identical(as.character(attr(x, 'method')) %in% ORD_PCA_FAMILY, ch$id %in% PLOT_ARG_METHODS$ord$links,
+      expect_identical(has('biplot'), ch$id %in% schema_source_env()$PLOT_ARG_METHODS$ord$biplot, info = paste(ch$id, 'biplot'))
+      expect_identical(has('centroids'), ch$id %in% schema_source_env()$PLOT_ARG_METHODS$ord$centroids, info = paste(ch$id, 'centroids'))
+      expect_identical(has('target'), ch$id %in% schema_source_env()$PLOT_ARG_METHODS$ord$target, info = paste(ch$id, 'target'))
+      expect_identical(as.character(attr(x, 'method')) %in% ORD_PCA_FAMILY, ch$id %in% schema_source_env()$PLOT_ARG_METHODS$ord$links,
                        info = paste(ch$id, 'links'))
       fits <- !inherits(try(suppressWarnings(ord_biplot(x, d$counts, cpus = 1L)), silent = TRUE), 'try-error')
-      expect_identical(fits, ch$id %in% PLOT_ARG_METHODS$ord$arrows, info = paste(ch$id, 'arrows'))
+      expect_identical(fits, ch$id %in% schema_source_env()$PLOT_ARG_METHODS$ord$arrows, info = paste(ch$id, 'arrows'))
       # (Of one axis, a strip chart, the core has nothing to scale.)
       takes <- if (ncol(x) > 1L) !inherits(try(core_figure(x, 'scatter', list(scaling = 'form'), list(width = 7, height = 7)), silent = TRUE), 'try-error')
                else as.character(attr(x, 'method')) %in% c(ORD_PCA_FAMILY, ORD_VEGAN_FAMILY)
-      expect_identical(takes, ch$id %in% PLOT_ARG_METHODS$ord$scaling, info = paste(ch$id, 'scaling'))
+      expect_identical(takes, ch$id %in% schema_source_env()$PLOT_ARG_METHODS$ord$scaling, info = paste(ch$id, 'scaling'))
     }
   }
 

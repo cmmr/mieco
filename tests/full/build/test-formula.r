@@ -178,5 +178,5 @@ expect_null(formula_text(NULL))
 expect_error(model_design(md, 1, n = n), '`formula` must be a formula', fixed = TRUE)
 
 # `.` in the schema's reading of a formula.
-expect_identical(schema_model('formula', list(model = list(random = 'none', condition = TRUE, splines = FALSE)), '~ . - age', list(age = list(class = 'numeric'))), '~. - age')
+expect_identical(core_value(list(type = 'model', model = list(random = 'none', condition = TRUE, splines = FALSE)), '~ . - age', list(columns = list(age = list(class = 'numeric')))), '~. - age')
 expect_error(mieco_check('permanova', list(formula = '~ grp + cut(age, 3)'), data = md), 'can\'t hold `cut(age, 3)`', fixed = TRUE)

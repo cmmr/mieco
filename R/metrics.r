@@ -119,7 +119,7 @@ METRICS <- local({
   # roots and logs need), or 'any' (any real values: the geometric
   # distances). A metric that takes a `norm` refuses those that can give
   # negative values (list_norms()'s `negative`) unless its values are
-  # 'any' (FN_NORMS in schema_specs.r; metric_values_check()).
+  # 'any' (the schema's `norm`; metric_values_check()).
   df$values <- ifelse(
     df$int_only %in% TRUE, 'counts',
     ifelse(df$weighted %in% FALSE, 'presence', 'nonneg') )

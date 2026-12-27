@@ -36,15 +36,19 @@ stored_values <- function (counts) {
 }
 
 
-# The limits of an argument, from its spec in schema_specs.r, so that the
-# validators and mieco_schema() can't disagree.
-spec_min <- function (name) PARAM_SPECS[[name]][['min']]
-spec_max <- function (name) PARAM_SPECS[[name]][['max']]
+# The limits of an argument that one validator checks for every function, as the
+# core has them (its own checks', and the schema's).
+spec_limit <- function (name, which) {
+  limits <- SCHEMA_CACHE$limits %||% (SCHEMA_CACHE$limits <- schema_call('.limits'))
+  limits[[which]][[match(name, limits$name)]]
+}
+spec_min <- function (name) spec_limit(name, 'min')
+spec_max <- function (name) spec_limit(name, 'max')
 
 
 # For an argument with no validator of its own: a single number within the
 # limits that the schema gives argument `name` of function `fn`
-# (schema_spec(): its name's spec, or the function's own), a whole number
+# (schema_spec()), a whole number
 # when the schema's type is "integer". `null_ok`: NULL passes too;
 # `auto_ok`: "auto" (or NULL) passes too. Returns the value, an integer for
 # a whole number.
@@ -55,7 +59,7 @@ check_limits <- function (value, name, fn, null_ok = FALSE, auto_ok = FALSE) {
   spec  <- schema_spec(fn, name)
   whole <- identical(spec$type, 'integer')
   lo    <- spec[['min']]
-  hi    <- spec[['max']]
+  hi    <- if (is.null(count_limit(fn, name))) spec[['max']]   # (check_count() says the others.)
   lo_x  <- isTRUE(spec[['exclusive_min']])
   hi_x  <- isTRUE(spec[['exclusive_max']])
 
@@ -377,7 +381,7 @@ auto_pseudocount <- function (vals, exact = FALSE, why = 'half the smallest valu
 validate_margin <- function (env = parent.frame()) {
   tryCatch(
     with(env, {
-      stopifnot(is.numeric(margin), length(margin) == 1, margin %in% PARAM_SPECS$margin$choices)
+      stopifnot(is.numeric(margin), length(margin) == 1, margin %in% 1:2)
       margin <- as.integer(margin)
     }),
     
@@ -474,7 +478,7 @@ validate_sparse <- function (env = parent.frame()) {
 #   repeats of a whole analysis of all features                    100,000
 #   anything else: draws, starts, trees, axes, neighbours, ...   1,000,000
 # COUNT_LIMITS_OF has the functions where another number is right. An argument with a `max`
-# of its own in schema_specs.r (`n_axes` of rpca(), 10) keeps that, and what the function
+# of its own in the schema (`n_axes` of rpca(), 10) keeps that, and what the function
 # says of it. What the data bound (`n_types` by the samples, `max_order` by the
 # groups) isn't here.
 COUNT_LIMITS <- c(
@@ -485,7 +489,7 @@ COUNT_LIMITS <- c(
   n_axes = 1e6, n_orthogonal = 1e6, n_pcoa_axes = 1e6, max_pcoa_axes = 1e6, n_neighbors = 1e6,
   n_classes = 1e6, n_depths = 1e6, sizes = 1e6 )
 COUNT_LIMITS_OF <- list(
-  permanova_power = c(n_draws = 1e7), alpha_power = c(n_draws = 1e7), distance_decay = c(n_draws = 1e7), assoc_network_robustness = c(n_draws = 1e7),
+  permanova_power = c(n_draws = 1e7), alpha_power = c(n_draws = 1e7), assoc_network_robustness = c(n_draws = 1e7),
   corncob = c(n_draws = 1e7), nodf_test = c(n_draws = 1e7), niche_breadth_test = c(n_draws = 1e7), sourcetracker = c(n_draws = 1e8, n_restarts = 16777215),
   mpd_ses = c(n_draws = 1e8), mntd_ses = c(n_draws = 1e8), beta_nti = c(n_draws = 1e8), raup_crick_bray = c(n_draws = 1e8), raup_crick_null = c(n_draws = 1e8),
   assembly_processes = c(n_draws = 1e8), icamp = c(n_draws = 1e8), mds = c(n_starts = 1000), nmds = c(n_starts = 1000), rpca = c(max_iters = 1e6), rpca_phylo = c(max_iters = 1e6),
@@ -499,13 +503,18 @@ COUNT_CAPPED <- list(
   n_neighbors    = c('diffusion_map', 'isomap', 'largevis', 'pacmap', 'phate', 'umap'),
   max_pcoa_axes  = 'capda', n_orthogonal = 'oplsda', max_exclusions = 'sparcc', n_folds = c('conqur', 'conqur_tune') )
 
-# The limit of argument `arg` of function `fn`, or NULL.
-count_limit <- function (fn, arg) {
+# The limit of argument `arg` of function `fn`, or NULL: by these tables (which the
+# schema has as the argument's `max`), and NULL for one with another `max`, its own.
+count_most <- function (fn, arg) {
   if (fn %in% COUNT_CAPPED[[arg]]) return (NULL)
   most <- COUNT_LIMITS_OF[[fn]][arg]
   if (is.null(most) || is.na(most)) most <- COUNT_LIMITS[arg]
-  if (is.na(most) || is.numeric(schema_spec(fn, arg)[['max']])) return (NULL)
-  unname(most)
+  if (!is.na(most)) unname(most)
+}
+count_limit <- function (fn, arg) {
+  most <- count_most(fn, arg)
+  own  <- schema_spec(fn, arg)[['max']]
+  if (is.null(most) || is.null(own) || isTRUE(own == most)) most
 }
 
 # The error for a value `x` above it. (Not of a matrix, such as `permutations` may be; and

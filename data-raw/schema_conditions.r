@@ -3,7 +3,7 @@
 # for programs that evaluate them themselves, such as atima's JavaScript.
 # Each case is a condition, the arguments' values (given or default, by
 # name), a summary of the data (as mieco_data() makes it, or {}), and
-# whether the condition holds, as mieco's own evaluator (rule_holds())
+# whether the condition holds, as mieco's own evaluator (the core's: core_condition(), tests/full/helper.r)
 # says. Run by hand from the package root with mieco installed;
 # tests/full/build/test-schema_conditions.r checks the file against the
 # evaluator, and that it covers every kind of condition.
@@ -12,6 +12,8 @@ library(mieco)
 ns <- asNamespace('mieco')
 attach(ns, name = 'mieco_internals')
 rm(list = '.__NAMESPACE__.', envir = as.environment('mieco_internals'))  # (see tests/tinytest.r)
+source('tests/full/helper.r')
+for (nm in grep('^when_', ls(schema_source_env()), value = TRUE)) assign(nm, schema_source_env()[[nm]])
 
 meta <- list(
   columns = list(
@@ -156,9 +158,7 @@ cases <- list(
 
 for (i in seq_along(cases)) {
   cs <- cases[[i]]
-  info <- schema_data(if (length(cs$data)) cs$data)
-  value <- function (nm) cs$values[[nm]]
-  cases[[i]]$holds <- rule_holds(cs$condition, value(paste0('', cs$condition$param)), info, value)
+  cases[[i]]$holds <- core_condition(cs$condition, cs$values, if (length(cs$data)) cs$data)$holds
 }
 
 dir.create('inst/schema', showWarnings = FALSE)

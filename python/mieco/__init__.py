@@ -7,7 +7,9 @@ Each of mieco's functions that the library runs is a function here, with help of
 own (``help(mieco.permanova)``); ``mieco.functions()`` lists them, and
 ``mieco.call(name, ...)`` is the same by name. They return a `Result`, which `read_result`
 reads from the files that R's mieco and its command line write. `Dataset`
-is a study, from `read_moxi`, `read_biom` or objects.
+is a study, from `read_moxi`, `read_biom` or objects. For programs, a form say, `schema`
+describes every function, `check` checks a call without running it, and `resolve` says which
+arguments apply.
 
 >>> import mieco
 >>> study = mieco.example()
@@ -34,6 +36,7 @@ from ._functions import *  # noqa: F403
 from ._node import NA, Node, is_na
 from ._plot import Figure
 from ._result import Dataset, Result
+from ._schema import check, resolve, schema
 from ._version import pep440
 
 __version__: str = pep440(_core.version())
@@ -49,6 +52,7 @@ __all__ = [
     "NotNativeError",
     "Result",
     "call",
+    "check",
     "example",
     "functions",
     "has",
@@ -56,6 +60,8 @@ __all__ = [
     "read_biom",
     "read_moxi",
     "read_result",
+    "resolve",
+    "schema",
     "write_biom",
 ]
 

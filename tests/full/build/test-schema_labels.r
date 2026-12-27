@@ -53,9 +53,12 @@
                    '`groups` must be the same in all the samples of each of `plots`: "status" changes within "treatment".')
   expect_identical(msgs(mieco_resolve('permanova', list(groups = 'status', plots = 'one'), cbind(meta, one = 'k', stringsAsFactors = FALSE)))[[1L]],
                    '`plots` must have at least 2 levels: "one" has 1 level.')
-  expect_identical(rule_when(list(when_null('split'))), '')
-  expect_identical(rule_when(list(when_null('contrast'), when_set('split'), when_set('plots')), 'groups'),
-                   '`contrast` is not given and `split` is given and `plots` is given')
+  specs <- list(groups = list(type = 'string', null = 'None.', default = NULL), contrast = list(type = 'string'), split = list(type = 'string'), plots = list(type = 'string'))
+  when  <- function (when, args = list()) msgs(core_entry(specs, list(list(when = when, requires = list(list(param = 'groups', is = 'z')))), args))
+  expect_identical(when(list(list(param = 'split', is_null = TRUE))), '`groups` must be "z".')
+  set   <- function (nm) list(param = nm, not_null = TRUE)
+  expect_identical(when(list(list(param = 'contrast', is_null = TRUE), set('split'), set('plots'), set('groups')), list(groups = 'a', split = 'b', plots = 'c')),
+                   '`groups` must be "z" when `contrast` is not given and `split` is given and `plots` is given.')
   l <- mieco_resolve('count_ord', list(method = 'lda', groups = 'g'), wide)
   expect_identical(msgs(l), "`method = \"lda\"`: Needs more samples than features; the data have 10 samples and 40 features.")
   expect_identical(l$choices$method$dpcoa, "Needs a phylogenetic tree of the features, which the data don't have.")

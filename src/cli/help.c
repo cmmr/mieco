@@ -206,33 +206,11 @@ void cli_schema (char *const *words, int n) {
   for (int k = 0; k < n; k++) fns[k] = cli_function(words[k]);
   if (!n) for (n = 0; n < n_all; n++) fns[n] = &CLI_FNS[n];
 
-  size_t       len;
-  char        *text  = mi_gunzip((const char *) CLI_SCHEMA, CLI_SCHEMA_LEN, &len), *at = text;
-  const char **entry = (const char **) mi_alloc((size_t) n_all, sizeof(const char *));
-  for (int k = 0; k < n_all; k++) {
-    entry[k] = at;
-    at      += strcspn(at, "\036");
-    *at++    = '\0';
-  }
-
   cli_file_t *f   = cli_create("-");
   mi_out_t    out = cli_out(f);
-  if (n == 1) mi_out(&out, entry[fns[0] - CLI_FNS]);
-  else {
-    mi_out(&out, "{");
-    for (int k = 0; k < n; k++) {
-      mi_out(&out, mi_text("%s\n  \"%s\": ", k ? "," : "", fns[k]->name));
-      // (Its lines, a step further in.)
-      for (const char *s = entry[fns[k] - CLI_FNS]; ; ) {
-        size_t m = strcspn(s, "\n");
-        out.put(out.ctx, s, m);
-        s += m;
-        if (!*s++) break;
-        mi_out(&out, "\n  ");
-      }
-    }
-    mi_out(&out, "\n}");
-  }
+  mi_node *names = mi_node_new(NULL, MI_T_STRING, (size_t) n);
+  for (int k = 0; k < n; k++) names->v.s[k] = fns[k]->name;
+  mi_out_json_node(&out, mi_call(".schema", mi_list(1, "fn", names), NULL), 1);
   mi_out(&out, "\n");
   cli_close(f);
 }
