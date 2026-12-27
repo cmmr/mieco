@@ -67,6 +67,7 @@ call_predict.c
 call_rademu.c
 call_ratios.c
 call_rpca.c
+call_schema.c
 call_source.c
 call_tables.c
 call_text.c
@@ -264,6 +265,14 @@ rpca_joint.c
 rpca_phylo.c
 rq_simplex.c
 runtime.c
+schema_data.c
+schema_facts.c
+schema_read.c
+schema_resolve.c
+schema_rules.c
+schema_split.c
+schema_values.c
+schema_words.c
 secom.c
 select.c
 simper.c
