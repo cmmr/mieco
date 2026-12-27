@@ -61,9 +61,8 @@ attribute**:
 |--:|:--|:--|
 | 1 | `sample` | the samples (as now: exactly one, the first axis) |
 | 2 | `feature` | measured features (as now) |
-| 3 | *(not used)* | was `other` in format 0.2 |
-| 4 | `subject` | the individuals or sites that samples are taken from |
-| 5 | `event` | what is recorded of a subject at a time or over a period: medications, treatments, symptoms, readings such as weight |
+| 3 | `subject` | the individuals or sites that samples are taken from |
+| 4 | `event` | what is recorded of a subject at a time or over a period: medications, treatments, symptoms, readings such as weight |
 | 255 | `other` | anything else: components, tests, terms, the things other tables name (drugs, diagnoses) |
 
 - A writer sets the role when the table is added, as it does for samples
@@ -73,13 +72,12 @@ attribute**:
   drafted as roles of their own and dropped.)
 - 255 is the largest value of the byte; the specification reserves none
   of a role's values today (to be confirmed in 8.1 when it is written).
-- **This is the one change of the binary format here.** It comes with a
-  new minor version of the format (section 17). *Suggested, for the
-  owner:* code 3 is left unused instead of given to `subject`, so that a
-  file of 0.2 read by a new reader cannot have its `other` axes taken for
-  subjects; the new reader reads a 0.2 file's 3 as `other`, and treats
-  any role it does not know as `other`, so that later roles need no
-  further version.
+- **This is the one change of the binary format here**, with a new minor
+  version of the format (section 17). The codes are contiguous (the
+  owner): 3 was `other` in format 0.2 and is `subject` now, so **a reader
+  looks at the file's version before the role**: in a 0.2 file, 3 is
+  `other`. In the new version a reader treats a role it does not know as
+  `other`, so that later roles need no further version.
 - Open: whether more than one axis may have the role `subject` (people
   and sites in one file); the draft allows it, and `subject_key` says
   which a table means.
