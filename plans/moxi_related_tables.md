@@ -1,9 +1,9 @@
 # moxi: related tables and field roles (draft for the owner)
 
 2026-12-27. A proposal for `cmmr/moxi`'s specification. Nothing here is in
-moxi yet. It needs **no change of the binary format**: everything is tables
-that the format can already hold, plus registered keys and preferred names
-(section 15 of the specification). To be confirmed while writing the
+moxi yet. It is tables that the format can already hold, plus registered keys and
+preferred names (section 15 of the specification), and **one change of
+the binary format**: four more values of an axis's role. To be confirmed while writing the
 reference implementation's checks: that an axis which no matrix uses is
 accepted by every reader.
 
@@ -50,17 +50,30 @@ One axis per kind of thing; one row per thing.
 - Entries of an event axis need identifiers, as every axis does; a writer
   may number them (`medication:1`, ...).
 
-### New registered axis attribute: `entity`
+### More roles for an axis (the owner, 2026-12-27)
 
-| Value | The axis holds |
-|:--|:--|
-| `subject` | the individuals or sites that samples are taken from |
-| `event` | things that happen to a subject, with a time or a period |
-| `measurement` | readings of a subject, one variable and one value each |
-| `vocabulary` | the things that other tables name (drugs, diagnoses) |
+An axis's `role` (8.1: one byte) is `sample`, `feature` or `other` today.
+It gains four values, and there is **no `entity` attribute**:
 
-So that a tool finds these tables without guessing from names. Absent: an
-axis of results or of anything else, as now.
+| Code | Role | The axis holds |
+|--:|:--|:--|
+| 1 | `sample` | the samples (as now: exactly one, the first axis) |
+| 2 | `feature` | measured features (as now) |
+| 3 | `other` | anything else: components, tests, terms (as now) |
+| 4 | `subject` | the individuals or sites that samples are taken from |
+| 5 | `event` | things that happen to a subject, with a time or a period |
+| 6 | `measurement` | readings of a subject, one variable and one value each |
+| 7 | `vocabulary` | the things that other tables name (drugs, diagnoses) |
+
+- A writer sets the role when the table is added, as it does for samples
+  and features; a user fills in nothing more.
+- **This is the one change of the binary format here**: a reader of 0.2
+  refuses a role it does not know. So it comes with a new minor version of
+  the format (section 17), in which a reader treats a role it does not
+  know as `other`, so that later roles need no further version.
+- Open: whether more than one axis may have the role `subject` (people
+  and sites in one file); the draft allows it, and `subject_key` says
+  which a table means.
 
 ## None, or not known: `coverage`
 
@@ -176,7 +189,8 @@ already does, and what a relational database would hold.
 
 ## What would be written
 
-1. Specification: 15.1 and 15.2 (the keys, `entity`, `complete`), 15.3
+1. Specification: 8.1 (the roles) and 17 (the version), 15.1 and 15.2
+   (the keys, `complete`), 15.3
    (`covers`, `bound`), a new section "Related tables" with the example
    above, validation rules (18), a test file (19).
 2. Reference implementation: the checks; setting and reading the keys;
