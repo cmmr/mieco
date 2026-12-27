@@ -138,20 +138,34 @@ Registered attributes, each the **name of a field**:
   attribute `unit`; that is also how real dates are kept out of a file.
 
 *`time_key` is the owner's choice, over `longitudinal_key`. No
-`control_key`: the field is `sample_role`, below.*
+`control_key`: the field is `samp_category`, below.*
 
-### Controls: the field `sample_role` (kept, the owner, 2026-12-27)
+### Controls: MIxS's `samp_category` (the owner, 2026-12-27)
 
-The preferred field `sample_role` (15.3) stays as it is, with its values
-`sample`, `negative_control`, `positive_control`, `blank`,
-`mock_community`, `pooled_qc`. (For a day this draft renamed it
-`control_type`.) Established names beside it, which a file may carry too:
-MIxS has `neg_cont_type` (MIXS:0001321: the substance or equipment of a
-negative control, an enumeration) and `pos_cont_type` (MIXS:0001322, free
-text): they say **what** a control is made of, and that a sample is one
-only by being filled in; EMPO's first level has `Control`, with
-`Negative` and `Positive` below it. Open: whether `sample_role`'s values
-should be EMPO's.
+The preferred field `sample_role` (15.3) is **replaced by MIxS's
+`samp_category`** (MIXS:0001383, "sample category", MIxS 7.0.1), used as
+MIxS defines it:
+
+| Value | MIxS's definition |
+|:--|:--|
+| `sample` | biological or environmental sample, including biological and technical replicates |
+| `negative control` | used to detect contamination: field, extraction or PCR negatives (no-template control) |
+| `positive control` | used to verify successful amplification or detection: extraction or PCR positives |
+| `PCR standard` | known quantities of target nucleic acid, for calibration curves |
+| `Other` | other types of samples |
+
+- What a control is made of is MIxS's too, as two more preferred names:
+  `neg_cont_type` (MIXS:0001321: DNA-free PCR mix, distilled water, empty
+  collection device, empty collection tube, phosphate buffer, sterile
+  swab, sterile syringe) and `pos_cont_type` (MIXS:0001322, text: a mock
+  community, a single strain).
+- moxi's former values map so: `blank` is `negative control` with a
+  `neg_cont_type`; `mock_community` is `positive control` with a
+  `pos_cont_type`; `pooled_qc` (metabolomics, proteomics) has no value in
+  MIxS and is `Other`.
+- A program finds the negatives as `samp_category == "negative control"`.
+- EMPO's `empo_1` to `empo_3` (Qiita) class controls too (`Control`,
+  `Negative`/`Positive`): a file may carry them as fields like any other.
 
 ### No tags for a field's part in an analysis (the owner, 2026-12-27)
 
@@ -171,7 +185,7 @@ an enum), always. There is no attribute for it.
 
 - An argument the user gives always wins.
 - An argument left out that needs the subject, the time or the controls
-  is taken from the key (the negatives from `sample_role`); the call's
+  is taken from the key (the negatives from `samp_category`); the call's
   record and the result's history say which field was used, as if the
   user had named it.
 - No key and no argument: the error of today, with a line that names the
