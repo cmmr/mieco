@@ -113,7 +113,8 @@ Against the R code of `98e2cac6`, before it went:
 - `mieco_check()` and `mieco_resolve()`, the whole answer by `identical()`: 14,000 random calls
   of every function (half of them of wrappers and the models), with 17 states of the data,
   good and bad values of every type, `kind`, `supplies` and `labels`; and 1,668 plots of
-  304 results. What differs is below. 2,843 of the random calls are stored with the old
+  304 results. `mieco_resolve()` and `mieco_check()` differ in 52 and 34 of the 4,000 that hold
+  the oddest values, in 11 and 10 of the other 10,000, and in one of the plots, all as below. 2,843 of the random calls are stored with the old
   answers (`tests/full/expected/schema_calls.rds`), and `test-schema_calls.r` compares; 476 of
   them, as JSON, Python's `test_schema.py`.
 - The two command-line programs: no difference in the shared commands
@@ -124,7 +125,8 @@ Against the R code of `98e2cac6`, before it went:
 1. *Values that no argument can take* (a complex number, a call, a function where a word is
    asked for): refused as before, but the message can't show them ("not \"1+2i\""), and a
    call isn't counted as several values. The core has no such type.
-2. *A list of vectors* for a choice is shown as its values, not as R code (`c("y", "z")`).
+2. *A formula* where a choice is asked for is one of these: `not "~", "status"` is gone from the
+   message. *A list of vectors* is shown as its values, not as R code (`c("y", "z")`).
 3. *A complex vector as values per sample*, and *an index of a feature above 2^31 - 1*
    (which became `NA`), were accepted, and are refused.
 4. *Four kinds of request stopped* with an error of R's own ("cannot coerce type 'builtin'",
@@ -163,7 +165,7 @@ In ms, this machine, before and after:
 | ... with its summary | 3.0 | 2.4 |
 | `mieco_resolve()` of `da_test()` | 10.4 | 2.6 |
 | ... of `beta_div()` | 57 | 2.4 |
-| 5,000 random calls: `mieco_resolve()`, `mieco_check()` | 29,000; 7,600 | 4,100; 1,900 |
+| 4,000 random calls: `mieco_resolve()`, `mieco_check()` | 29,500; 7,600 | 3,800; 1,900 |
 
 
 ## atima
