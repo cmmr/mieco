@@ -467,7 +467,7 @@ cli_logical <- function (x) {
 # names; for a figure, those of the kinds of result it draws, or of `kinds`
 # alone.
 cli_specs <- function (fn, chosen = NULL, kinds = NULL) {
-  specs <- if (fn == 'convert') cli_convert_specs() else schema_call('.schema_takes', fn = fn, chosen = chosen[[1L]], kinds = kinds)
+  specs <- if (fn == 'convert') cli_convert_specs() else schema_call('.schema_takes', fn = fn, chosen = if (length(chosen)) chosen[[1L]], kinds = kinds)
   if (cli_draws(fn)) for (nm in setdiff(names(CLI_GRAPHICS), names(specs))) specs[[nm]] <- CLI_GRAPHICS[[nm]]
   # (--samples says it, and every table is handed over with samples in rows.)
   specs[c('...', 'margin')] <- NULL

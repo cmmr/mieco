@@ -18,7 +18,7 @@ cli_prepare <- function (job, given = list(), all = FALSE) {
   record <- job$record
   CLI$names  <- names(specs)
   CLI$prefix <- job$prefix %||% ''
-  labels <- as.list(stats::setNames(paste0('--', CLI$prefix, names(specs)), names(specs)))
+  labels <- lapply(stats::setNames(nm = as.character(names(specs))), function (nm) paste0('--', CLI$prefix, nm))
   before <- CLI$labels
   on.exit(CLI$labels <- before)   # (An input that is made again is a job inside this one.)
   CLI$labels <- labels
