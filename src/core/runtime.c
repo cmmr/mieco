@@ -59,6 +59,7 @@ void mi_set_hooks (const mi_hooks_t *h) {
   if (h->print)           hooks.print           = h->print;
   if (h->mark)            hooks.mark            = h->mark;
   if (h->release)         hooks.release         = h->release;
+  if (h->vector)          hooks.vector          = h->vector;
 }
 
 // For standalone.c: the core's own, wherever the binding set none.
@@ -91,6 +92,10 @@ void *mi_mark (void) {
 
 void mi_release (void *mark) {
   hooks.release(mark);
+}
+
+void *mi_vector (int type, size_t n) {
+  return hooks.vector ? hooks.vector(type, n) : NULL;
 }
 
 // Messages are written here before the hook is called: main thread only,

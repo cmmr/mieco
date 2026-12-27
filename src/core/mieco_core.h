@@ -206,6 +206,11 @@ typedef struct {
   void *(*mark)(void);
   void  (*release)(void *mark);
 
+  // Memory for a result's n numbers (MI_T_DOUBLE, MI_T_INTEGER, MI_T_LOGICAL),
+  // which the binding then gives its user as it is, without a copy; NULL for
+  // alloc()'s. It lives as alloc()'s does. May be missing.
+  void *(*vector)(int type, size_t n);
+
 } mi_hooks_t;
 
 // Called once by a binding as it loads, before any other call. A NULL
@@ -218,6 +223,7 @@ int   mi_vsnprintf(char *buf, size_t size, const char *fmt, va_list ap);
 void *mi_alloc(size_t n, int size);
 void *mi_mark(void);
 void  mi_release(void *mark);
+void *mi_vector(int type, size_t n);   // The hook vector()'s, or NULL.
 MI_NORET void mi_error(const char *fmt, ...) MI_PRINTF(1, 2);
 MI_NORET void mi_no_memory(const char *fmt, ...) MI_PRINTF(1, 2);   // The same, for malloc()'s NULL: no mi_try() catches it.
 MI_NORET void mi_input_error(const char *arg, const char *sample, const char *fmt, ...) MI_PRINTF(3, 4);

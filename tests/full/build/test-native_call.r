@@ -373,4 +373,4 @@ not_trees <- list(
   no_edges = { x <- tree; x$edge <- x$edge[0L, ]; x }, nodes = { x <- tree; x$Nnode <- 9L; x } )
 for (nm in names(not_trees)) expect_error(
   native_call('faith', counts = counts, tree = not_trees[[nm]]),
-  'its edges, their lengths and its tips do not make a tree', fixed = TRUE, info = nm )
+  if (nm == 'short') 'it has 8 edges but 7 edge lengths' else 'its edges, their lengths and its tips do not make a tree', fixed = TRUE, info = nm )

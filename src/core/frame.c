@@ -398,7 +398,7 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
       mi_input_error(nm, NULL, "`%s()` has no argument `%s`.", shown, nm);
     if (f->given[a])
       mi_input_error(nm, NULL, "`%s()`: the argument `%s` is given twice.", shown, nm);
-    f->value[a] = args->v.list[k];
+    f->value[a] = strcmp(nm, "data") == 0 ? mi_columns_named(args->v.list[k]) : args->v.list[k];
     f->given[a] = 1;
   }
   

@@ -258,41 +258,45 @@ data_from_counts <- function (env, fn) {
   if (!inherits(counts, c('rbiom', 'phyloseq', 'SummarizedExperiment', 'moxi'))) return (FALSE)
   meta <- tryCatch(sample_data(counts), error = function (e) NULL)
   if (!is.data.frame(meta) || !ncol(meta)) return (FALSE)
-  cols <- names(meta)
+  args <- list()
+  for (nm in setdiff(ls(env), c('counts', 'data')))
+    if (!startsWith(nm, '.') && given_safe(env, nm)) args[nm] <- list(na_env_value(env, nm))
+  if (!names_data(args, fn, meta)) return (FALSE)
+  assign('data', meta, envir = env)
+  TRUE
+}
 
-  names_col <- function (v) {
-    if (is_formula_string(v)) v <- tryCatch(eval(str2lang(v)), error = function (e) NULL)
-    if (inherits(v, 'formula')) return (any(all.vars(v) %in% cols))
-    is.character(v) && length(v) >= 1L && !anyNA(v) && all(v %in% cols)
-  }
 
-  # No value of these arguments could be used without `data`. (Not
-  # `test_samples`, which may name a sample.)
-  names_none <- function (v, nm, type) {
-    if (identical(type, 'columns')) return (is.character(v) && length(v) >= 1L)
-    if (identical(type, 'samples')) return (is.character(v) && length(v) == 1L && nrow(meta) != 1L && nm != 'test_samples')
-    if (!identical(type, 'model')) return (FALSE)
-    if (is_formula_string(v)) return (TRUE)
-    inherits(v, 'formula') && any(vapply(all.vars(v), function (k) {
-      x <- get0(k, envir = if (is.null(environment(v))) globalenv() else environment(v))
-      k != '.' && (is.null(x) || is.function(x))
-    }, NA))
-  }
-
+# Whether one of the arguments `args` of `fn` names a column of the metadata
+# `meta`, or one that it lacks (names_none()). (Of native_data()'s, too.)
+names_data <- function (args, fn, meta) {
   none <- FALSE
-  for (nm in setdiff(ls(env), c('counts', 'data'))) {
-    if (startsWith(nm, '.') || !given_safe(env, nm)) next
+  for (nm in names(args)) {
     spec <- tryCatch(schema_spec(fn, nm), error = function (e) NULL)
     if (identical(spec$type, 'choice') || !is.null(spec$from)) next
-    v <- na_env_value(env, nm)
-    if (names_col(v)) {
-      assign('data', meta, envir = env)
-      return (TRUE)
-    }
-    none <- none || names_none(v, nm, spec$type)
+    if (names_col(args[[nm]], names(meta))) return (TRUE)
+    none <- none || names_none(args[[nm]], nm, spec$type, nrow(meta))
   }
-  if (none) assign('data', meta, envir = env)
   none
+}
+
+names_col <- function (v, cols) {
+  if (is_formula_string(v)) v <- tryCatch(eval(str2lang(v)), error = function (e) NULL)
+  if (inherits(v, 'formula')) return (any(all.vars(v) %in% cols))
+  is.character(v) && length(v) >= 1L && !anyNA(v) && all(v %in% cols)
+}
+
+# No value of these arguments could be used without `data`. (Not
+# `test_samples`, which may name a sample.)
+names_none <- function (v, nm, type, n) {
+  if (identical(type, 'columns')) return (is.character(v) && length(v) >= 1L)
+  if (identical(type, 'samples')) return (is.character(v) && length(v) == 1L && n != 1L && nm != 'test_samples')
+  if (!identical(type, 'model')) return (FALSE)
+  if (is_formula_string(v)) return (TRUE)
+  inherits(v, 'formula') && any(vapply(all.vars(v), function (k) {
+    x <- get0(k, envir = if (is.null(environment(v))) globalenv() else environment(v))
+    k != '.' && (is.null(x) || is.function(x))
+  }, NA))
 }
 
 
