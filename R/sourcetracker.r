@@ -272,24 +272,6 @@ sourcetracker <- function (
 
 
 
-# sourcetracker() for the tests: returns list(result, collapsed, sources,
-# sinks, draws, passes): the pooled environments before and after
-# rarefaction (E x F), the rarefied sinks (sinks x F), the per-draw read
-# counts (V x draws x sinks) and each pass's draw flag.
-sourcetracker_details <- function (
-    counts, sources, data = NULL, margin = 1L,
-    depth = 1000L, sink_depth = depth,
-    alpha1 = 1e-3, alpha2 = 0.1, beta = 10,
-    n_restarts = 10L, n_draws = 1L, n_burnin = 100L, thin = 1L,
-    loo = FALSE, features = FALSE, seed = 0L, cpus = n_cpus() ) {
-
-  force(sink_depth)
-  if (missing(sources)) sources <- NULL
-  sourcetracker_fit(environment(), details = TRUE)
-}
-
-
-
 # Which passes of a chain are followed by a draw, as SourceTracker2's
 # gibbs_sampler(): n_burnin + (n_draws - 1) * thin + 1 passes, and a draw
 # after pass p (1-based) when p > n_burnin and (p - n_burnin - 1) %% thin is 0.

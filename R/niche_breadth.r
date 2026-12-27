@@ -673,17 +673,6 @@ niche_attrs <- function (res, method, info, index, cls) {
 }
 
 
-# Null tables from `counts` (samples x features), for the tests: a list of
-# n_draws integer matrices.
-niche_null_tables <- function (counts, null_model = 'quasiswap_count', n_draws = 1L, seed = 0L) {
-  null_model <- niche_match(
-    null_model, names(NICHE_NULL_MODELS), '`null_model`', aliases = NICHE_NULL_ALIASES )
-  storage.mode(counts) <- 'double'
-  .Call(C_count_null_tables, counts, 1L, NICHE_NULL_MODELS[[null_model]],
-        as.integer(n_draws), as.integer(seed))
-}
-
-
 #------------------------------------------------------------------------------
 # print(): the header lines.
 #------------------------------------------------------------------------------

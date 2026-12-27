@@ -211,21 +211,6 @@ ancom <- function (
 
 
 
-# ancom()'s statistics and p-values, for the tests: the same arguments, and
-# returns list(result, statistic (packed triangle over the features, row by
-# row as a `dist`), p_value (D x D, symmetric, NaN on the diagonal),
-# p_adjusted (D x D, row i is feature i's family; 1 on the diagonal)).
-ancom_details <- function (
-    counts, groups, data = NULL, margin = 1L, pseudocount = 'auto',
-    alpha = 0.05, tau = 0.02, theta = 0.1, p_adjust = 'BH',
-    sig_test = 'anova', cpus = n_cpus() ) {
-
-  if (missing(groups)) groups <- NULL
-  ancom_fit(environment(), details = TRUE)
-}
-
-
-
 ancom_fit <- function (env, details) {
 
   na_rule(env, 'counts', c('groups', 'formula'))

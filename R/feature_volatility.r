@@ -274,29 +274,6 @@ feature_volatility <- function (
 }
 
 
-# The same, with the internals the tests need:
-#   numpy_random_state   NULL, or an integer: split and grow as
-#                        q2-sample-classifier does with that random_state
-#                        (numpy's RandomState permutation, scikit-learn's
-#                        tree seeds) instead of PCG.
-#   sparse               As random_forest_details()'s.
-# Returns the result with `split`: list(train, test), sample positions in
-# the order drawn.
-feature_volatility_details <- function (
-    counts, subjects, states, groups = NULL, data = NULL,
-    n_features = 100L, test_size = 0.2, rfe = FALSE, rfe_step = 0.05,
-    rfe_folds = 'auto', importance = 'impurity',
-    margin = 1L, norm = 'percent', pseudocount = 'auto', n_trees = 100L,
-    conf_level = 0.95, n_bootstraps = 1000L, seed = 0L, cpus = n_cpus(),
-    ..., numpy_random_state = NULL, sparse = NULL ) {
-
-  if (missing(subjects)) subjects <- NULL
-  if (missing(states))   states   <- NULL
-  fv_run(environment(), list(...), numpy_random_state = numpy_random_state,
-         sparse = sparse, details = TRUE)
-}
-
-
 # The forest settings that `...` may give.
 FV_FOREST_ARGS <- c(
   'max_features', 'min_samples_leaf', 'min_samples_split', 'max_depth',

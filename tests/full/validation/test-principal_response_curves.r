@@ -105,7 +105,7 @@
 
   # Whole plots: each permutation moves whole series of samples.
   rp <- run(1L, plots = dat$ditch[sub])
-  pp <- mieco:::prc_plot_perms(dat$ditch[sub], droplevels(dat$week[sub]), 49L, 0L)
+  pp <- prc_plot_perms(dat$ditch[sub], droplevels(dat$week[sub]), 49L, 0L)
   for (k in 1:49) {
     p <- pp$perms[, k] + 1L
     expect_identical(sort(p), seq_along(sub))

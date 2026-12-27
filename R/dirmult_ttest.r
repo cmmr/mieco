@@ -316,25 +316,6 @@ dirmult_ttest <- function (
 
 
 
-# dirmult_ttest() for the tests: the same arguments, plus `gamma_draws` (an
-# n x D x n_draws array of Gamma draws to use instead of sampling, samples
-# and features as in `counts`' default orientation); returns list(result,
-# draws, shift), `draws` holding each draw's diff, se, dof, t, p_tail
-# (one-sided), lower, upper, pooled_sd and mean (n_draws x D matrices,
-# natural logs), and `shift` each draw's scale shift (natural logs; 0 with
-# scale_sd = 0).
-dirmult_ttest_details <- function (
-    counts, groups, data = NULL, contrast = NULL, margin = 1L,
-    pseudocount = 0.5, scale_sd = 0, n_draws = 128L, alpha = 0.05,
-    conf_level = 0.95, p_adjust = 'BH', seed = 0L, cpus = n_cpus(),
-    gamma_draws = NULL ) {
-
-  if (missing(groups)) groups <- NULL
-  dirmult_ttest_fit(environment(), details = TRUE, gamma_draws = gamma_draws)
-}
-
-
-
 dirmult_ttest_fit <- function (env, details = FALSE, gamma_draws = NULL) {
 
   info <- dirmult_input(env)

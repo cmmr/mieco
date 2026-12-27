@@ -778,19 +778,6 @@ mgs_zig_fit <- function (env, details = FALSE) {
 }
 
 
-# For the tests: metagenomeseq() (zig = FALSE) or metagenomeseq_zig()
-# returning their details lists; `squeeze` fixes metagenomeseq()'s positive
-# variances (D values) in place of squeezeVar()'s.
-metagenomeseq_details <- function (counts, ..., zig = FALSE, squeeze = NULL) {
-  f    <- if (zig) metagenomeseq_zig else metagenomeseq
-  fm   <- as.list(formals(f))[-1L]
-  fm   <- fm[!vapply(fm, function (v) identical(v, quote(expr = )), logical(1))]
-  args <- utils::modifyList(lapply(fm, eval), list(...))
-  env  <- list2env(c(list(counts = counts), args))
-  if (zig) mgs_zig_fit(env, details = TRUE) else mgs_ffm_fit(env, details = TRUE, v_post = squeeze)
-}
-
-
 #' Plots of metagenomeSeq Results
 #'
 #' `plot()` of a [metagenomeseq()] or [metagenomeseq_zig()] result draws

@@ -522,7 +522,6 @@ corncob_matrix <- function (X, arg) {
 # non-negative least squares behind it (src/core/corncob_separated.c).
 corncob_separated <- function (w, M, X, variability)
   .Call(C_corncob_separated, as.double(w), as.double(M), la_mat(X), variability)
-corncob_nnls <- function (A, b) .Call(C_corncob_separated, as.double(b), NULL, la_mat(A), NA)
 
 
 #' Plots of corncob Results

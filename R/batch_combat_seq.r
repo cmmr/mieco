@@ -451,24 +451,3 @@ combat_seq <- function (
     res, info, design, 'combat_seq', res$keep,
     attrs = list(dispersion = disp, common_dispersion = cd) )
 }
-
-
-# For tests: the C result with mu_hat.
-batch_combat_seq_details <- function (counts, batch, formula = NULL, data = NULL, cpus = 1L) {
-  margin <- 1L
-  info   <- batch_input()
-  design <- batch_design(batch, formula, data, info, min_size = 2L)
-  B <- length(design$levels); mod <- design$mod; q <- ncol(mod)
-  bdes <- vector('list', B); bfull <- logical(B)
-  for (b in seq_len(B)) {
-    idx <- which(design$codes == b - 1L)
-    mb  <- cbind(1, mod[idx, , drop = FALSE])
-    ok  <- length(idx) > q + 1L && la_rank(mb) == q + 1L
-    bfull[[b]] <- ok
-    bdes[[b]]  <- if (ok) unname(mb) else matrix(1, length(idx), 1L)
-  }
-  .Call(
-    C_batch_combat_seq, info$counts, info$margin, design$codes,
-    unname(design$X), B, bdes, bfull, seq(-6, 6, length.out = 11),
-    FALSE, FALSE, 0L, 0L, TRUE, cpus )
-}

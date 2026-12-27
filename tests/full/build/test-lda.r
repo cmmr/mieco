@@ -171,13 +171,13 @@
   # lda_loo(): NA where a fit leaving a sample out is singular.
   x  <- cbind(a = c(1, 2, 3, 4, 5, 6, 7, 8), b = c(2, 1, 4, 3, 6, 5, 8, 7), c = 1)
   gr <- factor(rep(c('p', 'q'), each = 4))
-  lo <- mieco:::lda_loo(x, gr, c(0.5, 0.5), 1L)
+  lo <- lda_loo(x, gr, c(0.5, 0.5), 1L)
   expect_true(all(!is.na(lo$class[, 1:2])))
   expect_true(all(is.na(lo$class[, 3])))
   expect_true(all(is.na(lo$posterior)))
   # A sample alone in its group: NA when left out (as MASS), the others not.
   gr <- factor(c('p', 'p', 'p', 'q', 'q', 'q', 'q', 'r'))
-  lo <- mieco:::lda_loo(x[, 1:2], gr, c(0.4, 0.4, 0.2), 1L)
+  lo <- lda_loo(x[, 1:2], gr, c(0.4, 0.4, 0.2), 1L)
   expect_identical(lo$class[8, ], c(NA_integer_, NA_integer_))
   expect_true(all(is.na(lo$posterior[8, ])))
   expect_true(all(!is.na(lo$class[1:7, ])))

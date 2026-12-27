@@ -291,27 +291,6 @@ ancombc_trend <- function (
 
 
 
-# The bootstrapped tests with given null draws (tests): `null_draws` is a
-# features x k x n_bootstraps array (Dunnett: t or normal values; trend:
-# standard normal coefficients), used in place of the sampler.
-ancombc_dunnett_details <- function (
-    fit, groups = attr(fit, 'term'), alpha = attr(fit, 'alpha'),
-    p_adjust = attr(fit, 'p_adjust'), n_bootstraps = 100L, seed = 0L,
-    cpus = n_cpus(), null_draws = NULL ) {
-
-  ancombc_dunnett_fit(environment(), null_draws)
-}
-
-ancombc_trend_details <- function (
-    fit, groups = attr(fit, 'term'), alpha = attr(fit, 'alpha'),
-    p_adjust = attr(fit, 'p_adjust'), patterns = NULL, nodes = NULL,
-    n_bootstraps = 100L, seed = 0L, cpus = n_cpus(), null_draws = NULL ) {
-
-  ancombc_trend_fit(environment(), null_draws)
-}
-
-
-
 ancombc_dunnett_fit <- function (env, null_draws) {
 
   ph <- posthoc_setup(env, boot = TRUE)

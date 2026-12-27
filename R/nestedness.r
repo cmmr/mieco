@@ -500,26 +500,6 @@ nodf_summary <- function (obs, null, alternative) {
 
 
 #------------------------------------------------------------------------------
-# Null tables, for the tests: a list of n_draws dense samples x features
-# matrices (0/1, or the observed values dealt onto the presences when
-# `weighted`), with attribute `greedy` (how many quasiswap tables took greedy
-# steps; `stall` sets the proposals without progress before they start).
-#------------------------------------------------------------------------------
-nodf_null_tables <- function (
-    counts, null_model = 'curveball', n_draws = 1L, n_swaps = NULL,
-    weighted = FALSE, seed = 0L, margin = 1L, stall = NULL ) {
-  null_model <- niche_match(
-    null_model, names(NODF_NULL_MODELS), '`null_model`', aliases = NODF_NULL_ALIASES )
-  .Call(
-    C_nodf_null_tables, counts, as.integer(margin), weighted,
-    NODF_NULL_MODELS[[null_model]], NODF_SHUFFLE[[null_model]], as.integer(n_draws),
-    if (is.null(n_swaps)) -1L else as.integer(n_swaps), as.integer(seed),
-    if (is.null(stall)) -1 else as.double(stall) )
-}
-
-
-
-#------------------------------------------------------------------------------
 # Printing and plotting.
 #------------------------------------------------------------------------------
 

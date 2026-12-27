@@ -5,8 +5,8 @@
 # Inputs and reference results, written by data-raw/expected/pr_curves.r
 # (scikit-learn 1.9.1; PRROC 1.4, outputs only).
 ref <- readRDS(file.path('..', 'expected', 'pr_curves.rds'))
-pr_curve <- mieco:::rf_pr_curve
-ap       <- mieco:::rf_ap
+pr_curve <- rf_pr_curve
+ap       <- rf_ap
 
 rel_ok <- function (a, b, tol = 1e-12) {
   a <- as.vector(a); b <- as.vector(b)
@@ -33,7 +33,7 @@ expect_equal(ref$binary$equal$ap, mean(ref$binary$equal$truth))
 # Three classes: each against the rest, the micro average, and the macro
 # and micro APs.
 t3 <- ref$three
-p3 <- mieco:::rf_pr(match(t3$truth, t3$classes) - 1, t3$probabilities, t3$classes)
+p3 <- rf_pr(match(t3$truth, t3$classes) - 1, t3$probabilities, t3$classes)
 expect_identical(unique(p3$class), c(t3$classes, 'micro'))
 for (cl in c(t3$classes, 'micro')) {
   expect_true(rel_ok(p3$precision[p3$class == cl], t3$curves[[cl]]$precision), info = cl)
@@ -47,9 +47,9 @@ expect_identical(ref$none_ap, 0)
 r0 <- pr_curve(c(0, 0, 0), c(0.1, 0.5, 0.2))
 expect_identical(r0$recall, c(0, NA, NA, NA))
 expect_identical(ap(r0$recall, r0$precision), NA_real_)
-expect_identical(mieco:::cl_ap(c(0.1, 0.5, 0.2), c(0, 0, 0)), NA_real_)
+expect_identical(cl_ap(c(0.1, 0.5, 0.2), c(0, 0, 0)), NA_real_)
 # An empty set of predictions.
-e0 <- mieco:::rf_pr(integer(0), matrix(0, 0, 2), c('a', 'b'))
+e0 <- rf_pr(integer(0), matrix(0, 0, 2), c('a', 'b'))
 expect_identical(nrow(e0), 0L)
 expect_identical(attr(e0, 'ap'), c(a = NA_real_, b = NA_real_))
 
@@ -66,7 +66,7 @@ expect_true(all(abs(gap[c('equal', 'perfect')]) < 1e-12))
 
 rf_ref  <- readRDS(file.path('..', 'expected', 'random_forest.rds'))
 q       <- rf_ref$q2_cls
-fit <- mieco:::random_forest_details(rf_ref$three$x, rf_ref$three$y, norm = 'none',
+fit <- random_forest_details(rf_ref$three$x, rf_ref$three$y, norm = 'none',
                                      n_trees = 20, folds = q$folds, numpy_random_state = 5,
                                      cpus = 2)
 # q2's cross-validated probabilities are the fixture's: the curves and APs
@@ -128,8 +128,8 @@ expect_identical(prl$threshold, r$threshold)
 expect_identical(attr(prl, 'prevalence'), c(case = mean(yc)))
 # Apparent AUPRC from the fitted predictor; CV AUPRC the folds' mean, as
 # the CV AUC.
-expect_identical(pf[['auprc']], mieco:::cl_ap(attr(fl, 'fitted')$link, yc))
-fa <- vapply(1:5, function (f) mieco:::cl_ap(cvl[fo == f], yc[fo == f]), 0)
+expect_identical(pf[['auprc']], cl_ap(attr(fl, 'fitted')$link, yc))
+fa <- vapply(1:5, function (f) cl_ap(cvl[fo == f], yc[fo == f]), 0)
 w  <- tabulate(fo, 5)
 expect_equal(pf[['cv_auprc']], stats::weighted.mean(fa, w))
 expect_equal(pf[['cv_auprc_se']], sqrt(stats::weighted.mean((fa - pf[['cv_auprc']])^2, w) / 4))
@@ -139,7 +139,7 @@ expect_identical(attr(coda_lasso(x, yl, n_folds = 5, cpus = 2), 'pr'), prl)
 # A class absent from a fold: that fold's AP is NA and left out.
 ff <- rep(1:4, length.out = 40); ff[yc == 1 & ff == 1] <- 2      # fold 1: controls only
 fz <- coda_lasso(x, yl, folds = ff, cpus = 1)
-fa <- vapply(1:4, function (f) mieco:::cl_ap(attr(fz, 'cv_link')[ff == f], yc[ff == f]), 0)
+fa <- vapply(1:4, function (f) cl_ap(attr(fz, 'cv_link')[ff == f], yc[ff == f]), 0)
 expect_true(is.na(fa[[1]]) && !anyNA(fa[-1]))
 expect_equal(attr(fz, 'performance')[['cv_auprc']], stats::weighted.mean(fa[-1], tabulate(ff)[-1]))
 

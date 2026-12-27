@@ -78,7 +78,7 @@ source('../figure_parts.r', local = TRUE)
   expect_identical(attr(quiet(largevis(d20, perplexity = NULL, n_neighbors = NULL, n_epochs = 5)), 'n_neighbors'), 19L)
 
   # 10,000 pairs per sample: an epoch samples sum(w) / max(w) of them.
-  P  <- .Call(C_tsne_p, as.double(d20), 20L, 5, 9L, NA, tsne_scale(d20), 1L)
+  P  <- .Call(C_tsne_p, as.double(d20), 20L, 5, 9L, NA, 2^-floor(log2(max(d20))), 1L)
   a5 <- quiet(largevis(d20, perplexity = 5, n_neighbors = 10))
   expect_identical(attr(a5, 'n_epochs'), as.integer(round(10000 * 20 * max(P$val) / sum(P$val))))
 
@@ -103,7 +103,7 @@ source('../figure_parts.r', local = TRUE)
   expect_true(max(abs(P$val * n / ref$weights$x - 1)) < 1e-12)
 
   # A power of 2 changes nothing.
-  expect_identical(.Call(C_tsne_p, as.double(ref$d), n, 10, 29L, NA, tsne_scale(ref$d), 1L)$ptr, P$ptr)
+  expect_identical(.Call(C_tsne_p, as.double(ref$d), n, 10, 29L, NA, 2^-3, 1L)$ptr, P$ptr)
   y <- quiet(largevis(ref$d, perplexity = 10, n_epochs = 5))
   expect_identical(plain(quiet(largevis(ref$d * 1024, perplexity = 10, n_epochs = 5))), plain(y))
   expect_identical(plain(quiet(largevis(ref$d * 2^-200, perplexity = 10, n_epochs = 5))), plain(y))

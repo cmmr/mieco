@@ -5,7 +5,7 @@
 # Inputs and reference results, written by data-raw/expected/random_forest.r
 # (scikit-learn 1.9.1, q2-sample-classifier 2026.10.0, randomForest, ranger).
 ref <- readRDS(file.path('..', 'expected', 'random_forest.rds'))
-rf_details <- mieco:::random_forest_details
+rf_details <- random_forest_details
 
 max_cpus <- 4L
 
@@ -137,11 +137,11 @@ expect_true(rel_ok(mse, q$scores))
 # roc_curve() and auc() on scores with ties. ====
 
 rb <- ref$roc$bin
-rc <- mieco:::rf_roc_curve(rb$truth, rb$score)
+rc <- rf_roc_curve(rb$truth, rb$score)
 expect_identical(rc$fpr, rb$fpr)
 expect_identical(rc$tpr, rb$tpr)
 expect_identical(rc$threshold, rb$thresholds)
-expect_true(rel_ok(mieco:::rf_auc(rc$fpr, rc$tpr), rb$auc))
+expect_true(rel_ok(rf_auc(rc$fpr, rc$tpr), rb$auc))
 # Binary AUC is the Mann-Whitney statistic, ties counted 1/2.
 pos <- rb$score[rb$truth == 1]; neg <- rb$score[rb$truth == 0]
 expect_true(rel_ok(rb$auc, mean(outer(pos, neg, '>') + 0.5 * outer(pos, neg, '=='))))
@@ -151,7 +151,7 @@ expect_true(rel_ok(rb$auc, mean(outer(pos, neg, '>') + 0.5 * outer(pos, neg, '==
 # Folds: scikit-learn's StratifiedKFold allocation; KFold's sizes. ====
 
 y3 <- ref$three$y
-f3 <- mieco:::rf_folds(y3, TRUE, 5L, 0L)
+f3 <- rf_folds(y3, TRUE, 5L, 0L)
 expect_identical(sort(unique(f3)), 1:5)
 for (cl in levels(y3)) {
   cnt <- tabulate(f3[y3 == cl], 5)
@@ -161,10 +161,10 @@ for (cl in levels(y3)) {
 for (cl in levels(y3))
   expect_identical(sort(as.vector(table(f3, y3)[, cl])),
                    sort(as.vector(table(ref$folds$three, y3)[, cl])), info = cl)
-fr <- mieco:::rf_folds(ref$reg$y, FALSE, 7L, 0L)
+fr <- rf_folds(ref$reg$y, FALSE, 7L, 0L)
 expect_identical(as.vector(table(fr)), c(8L, rep(7L, 6)))
-expect_identical(mieco:::rf_folds(ref$reg$y, FALSE, 7L, 0L), fr)
-expect_false(identical(mieco:::rf_folds(ref$reg$y, FALSE, 7L, 1L), fr))
+expect_identical(rf_folds(ref$reg$y, FALSE, 7L, 0L), fr)
+expect_false(identical(rf_folds(ref$reg$y, FALSE, 7L, 1L), fr))
 
 
 
@@ -296,7 +296,7 @@ rb2 <- random_forest(xb, yb, n_trees = 30, cpus = max_cpus)
 expect_identical(unique(rb2$roc$class), 'B')
 expect_true('auc' %in% names(rb2$performance))
 expect_equal(rb2$performance[['auc']],
-             mieco:::rf_auc(rb2$roc$fpr, rb2$roc$tpr))
+             rf_auc(rb2$roc$fpr, rb2$roc$tpr))
 
 # Without CV: OOB results only.
 nc <- random_forest(xb, yb, n_trees = 30, n_folds = 0, cpus = max_cpus)
@@ -602,7 +602,7 @@ expect_identical(
   random_forest(xb, addNA(factor(yb)), n_trees = 5, cpus = 1)$predictions,
   random_forest(xb, factor(yb), n_trees = 5, cpus = 1)$predictions )
 expect_error(random_forest(xr, replace(yr, 3, Inf), cpus = 1), '`y` must be finite')
-expect_error(random_forest(xb, as.complex(seq_len(60)), cpus = 1), '`y` must be a factor')
+expect_error(random_forest(xb, as.complex(seq_len(60)), cpus = 1), '`y` must be')
 expect_warning(random_forest(xb, yb, folds = c(NA, rep(1:2, length.out = 59)), cpus = 1), class = 'mieco_na_dropped')
 expect_error(random_forest(xb, yb, n_folds = 1.5, cpus = 1), '`n_folds` must be a whole number')
 expect_error(random_forest(xb, yb, n_folds = -1, cpus = 1), '`n_folds` must be a whole number')

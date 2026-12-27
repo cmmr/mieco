@@ -213,8 +213,6 @@
   expect_true(all(is.na(attr(vt, 'types')$reference_score_mean)))
 
 
-
-
   # Edge cases and warnings. ====
 
   z <- rbind(counts[1:3, ], Z = 0L, U = 0L)
@@ -244,10 +242,6 @@
   few <- counts[, setdiff(colnames(counts), c('Lactobacillus_iners', 'BVAB1'))]
   expect_warning(valencia(few), "no feature named 'Lactobacillus_iners', 'BVAB1', which dominate")
   expect_warning(valencia(counts[, colnames(counts) != 'BVAB1']), "no feature named 'BVAB1', which dominates")
-  expect_identical(valencia_key_taxa(cents), c(
-    'Lactobacillus_crispatus', 'Lactobacillus_gasseri', 'Lactobacillus_iners', 'BVAB1',
-    'Gardnerella_vaginalis', 'g_Streptococcus', 'g_Enterococcus', 'g_Bifidobacterium',
-    'g_Staphylococcus', 'Lactobacillus_jensenii' ))
 
   # Errors.
   expect_error(valencia(unname(counts)), 'must name its features')

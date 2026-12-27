@@ -174,7 +174,7 @@ source('../figure_parts.r', local = TRUE)
       r  <- e[e$group == g, ]
       sz <- lapply(lev, function (k) if (k == g) sort(unique(r$units)) else numeric(0))
       em <- lapply(lev, function (k) numeric(0))
-      res <- mieco:::hx_run(b$x, 1L, sz, em, em, 0:2, 0L, 0L, cpus, grp = match(b$groups, lev) - 1L)
+      res <- hx_run(b$x, 1L, sz, em, em, 0:2, 0L, 0L, cpus, grp = match(b$groups, lev) - 1L)
       i   <- match(r$units, sort(unique(r$units)))
       expect_true(rel(res$size[cbind(i, r$q + 1)], r$qD) < 1e-10, info = paste(tb, g))
       expect_true(max(abs(res$size[i, 4] - r$SC)) < 1e-10, info = paste(tb, g))
@@ -196,7 +196,7 @@ source('../figure_parts.r', local = TRUE)
   Q1 <- sum(Y == 1); Q2 <- sum(Y == 2)
   expect_equal(length(bt$p), sum(Y > 0) + ceiling((T - 1) / T * Q1^2 / (2 * Q2)))
 
-  r1 <- mieco:::hx_run(b$x, 1L, list(sz), list(rep(NA_real_, length(sz))), list(sz), 0:2, 200L, 0L, cpus, boot = list(bt$draws1), grp = g0)
+  r1 <- hx_run(b$x, 1L, list(sz), list(rep(NA_real_, length(sz))), list(sz), 0:2, 200L, 0L, cpus, boot = list(bt$draws1), grp = g0)
   bs <- bt$size
   for (q in 0:2) {
     k  <- which(bs$q == q)
@@ -209,19 +209,19 @@ source('../figure_parts.r', local = TRUE)
   # At fixed coverage, each replicate solves for its own number of units.
   bc <- bt$coverage[bt$coverage$units > 1, ]
   lv <- unique(bc$SC)
-  rc <- mieco:::hx_run(b$x, 1L, em, list(lv), list(rep(NA_real_, length(lv))), 0:2, 200L, 0L, cpus, boot = list(bt$draws1), grp = g0)
+  rc <- hx_run(b$x, 1L, em, list(lv), list(rep(NA_real_, length(lv))), 0:2, 200L, 0L, cpus, boot = list(bt$draws1), grp = g0)
   expect_true(rel(rc$cov_sd[cbind(match(bc$SC, lv), bc$q + 1)], bc$se) < 1e-4)
 
   # The asymptotes, from the next 100 draws (iNEXT's Simpson asymptote
   # carries its numerical error into its SE).
-  r2 <- mieco:::hx_run(b$x, 1L, em, em, em, 0:2, 100L, 0L, cpus, boot = list(bt$draws2), grp = g0)
+  r2 <- hx_run(b$x, 1L, em, em, em, 0:2, 100L, 0L, cpus, boot = list(bt$draws2), grp = g0)
   expect_true(rel(r2$asy_sd[1, 1:2], bt$asy_se[1:2]) < 1e-10)
   expect_true(rel(r2$asy_sd[1, 3], bt$asy_se[3]) < 1e-5)
 
   # estimateD(): at 100 units exactly; at coverage 0.95 to iNEXT's search.
-  re <- mieco:::hx_run(b$x, 1L, list(100), em, em, 0:2, 60L, 0L, cpus, boot = list(bt$draws_e), grp = g0)
+  re <- hx_run(b$x, 1L, list(100), em, em, 0:2, 60L, 0L, cpus, boot = list(bt$draws_e), grp = g0)
   expect_true(rel(re$size_sd[1, 1:3], bt$estd_size_se) < 1e-10)
-  re <- mieco:::hx_run(b$x, 1L, em, list(0.95), list(NA_real_), 0:2, 60L, 0L, cpus, boot = list(bt$draws_e), grp = g0)
+  re <- hx_run(b$x, 1L, em, list(0.95), list(NA_real_), 0:2, 60L, 0L, cpus, boot = list(bt$draws_e), grp = g0)
   expect_true(rel(re$cov_sd[1, ], bt$estd_cov_se) < 1e-4)
 
   # Standard errors by distribution: mieco's draws (independent binomials)

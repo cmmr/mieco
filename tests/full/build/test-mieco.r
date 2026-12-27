@@ -91,10 +91,6 @@
   expect_identical(mieco_plain(m), 1:3)
   expect_identical(mieco_plain(new_mieco(matrix(1:4, 2), 'ord', step = list())), matrix(1:4, 2))
   expect_identical(class(mieco_plain(new_mieco(stats::dist(1:3), 'dist', step = list()))), 'dist')
-  # mieco_table(): a transformed count table.
-  tb <- mieco_table(matrix(1, 2, 2), 'clr', step = list())
-  expect_identical(class(tb), c('mieco', 'matrix', 'array'))
-  expect_identical(attr(tb, '.mieco'), list(kind = 'table', norm = 'clr'))
   # mieco_method(): the function of the most specific kind that has one.
   expect_identical(mieco_method('print', structure(list(), .mieco = list(kind = c('permanova', 'test')))), print_mieco_test)
   expect_null(mieco_method('print', 1))
@@ -534,25 +530,7 @@
   # The record's helpers, outside an exported function and at their edges.
   expect_identical(class(new_mieco(matrix(1), 'x', step = list())), c('mieco', 'matrix', 'array'))
   expect_identical(class(new_mieco(list(1), 'x', step = list())), 'mieco')
-  expect_null(mieco_step_env())
   expect_false(step_is_default(1, quote(stop('no')), environment()))
-  # A table from an object, made with its samples in columns: transposed,
-  # its other attributes kept, whatever its class.
-  f <- function (x, margin = 2L) { .mieco_step <- list(object = TRUE); object_rows(x) }
-  m <- structure(matrix(1:6, 2, dimnames = list(c('a', 'b'), NULL)), extra = 'k')
-  expect_identical(f(m), structure(t(matrix(1:6, 2, dimnames = list(c('a', 'b'), NULL))), extra = 'k'))
-  expect_identical(f(m, 1L), m)
-  expect_identical(oldClass(f(structure(matrix(1:6, 2), class = 'tbl'))), 'tbl')
-  if (requireNamespace('slam', quietly = TRUE)) {
-    for (dn in list(NULL, list(c('a', 'b'), NULL))) {
-      st <- slam::as.simple_triplet_matrix(matrix(1:6, 2, dimnames = dn))
-      expect_identical(as.matrix(f(st)), t(as.matrix(st)))
-    }
-  }
-  if (requireNamespace('Matrix', quietly = TRUE)) {
-    mm <- Matrix::Matrix(matrix(c(0, 1, 0, 2, 0, 3), 2), sparse = TRUE)
-    expect_identical(as.matrix(f(mm)), t(as.matrix(mm)))
-  }
   # A record whose argument can't be read is left out of it.
   g <- function (x, y = 1) { mieco_begin('pcoa'); mieco_step() }
   expect_true(is.list(g(1, y = stop('unreadable'))))

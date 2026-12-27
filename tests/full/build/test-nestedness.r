@@ -22,8 +22,8 @@ rel  <- function (a, b) {
   max(abs(a - b) / pmax(abs(b), 1), na.rm = TRUE)
 }
 A    <- function (x, nm) attr(x, nm, exact = TRUE)
-core <- mieco:::nodf_test_core
-ntab <- mieco:::nodf_null_tables
+core <- nodf_test_core
+ntab <- nodf_null_tables
 qw   <- function (expr) suppressWarnings(expr)
 vec  <- function (x) { v <- unclass(x); attributes(v) <- NULL; stats::setNames(v, names(x)) }
 

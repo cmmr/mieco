@@ -404,22 +404,6 @@ alpha_clme <- function (
 NULL
 
 
-# alpha_clme() with given resampling indices (tests): `boot_index` is a
-# (subjects + samples) x n_bootstraps integer matrix, 1-based, for one
-# metric without missing values: each sample's draws of the random
-# effects, then of the residuals, in place of the PCG draws.
-alpha_clme_details <- function (
-    x, formula = NULL, data = NULL, groups = NULL, term = NULL,
-    patterns = c('increasing', 'decreasing'), nodes = NULL,
-    statistic = c('williams', 'lrt'), var_equal = TRUE,
-    n_bootstraps = 1000L, p_adjust = 'holm', conf_level = 0.95,
-    seed = 0L, cpus = n_cpus(), boot_index = NULL ) {
-
-  groups <- da_term(formula, groups, term)
-  alpha_clme_fit(environment(), alpha_label(substitute(x)), boot_index)
-}
-
-
 # A numeric term of more values than this was probably not meant as groups.
 CLME_MANY <- 10L
 

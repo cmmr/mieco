@@ -311,31 +311,6 @@ dirmult_lm <- function (
 }
 
 
-# dirmult_lm() for the tests: the same arguments, plus `gamma_draws` (an
-# n x D x n_draws array of Gamma draws to use instead of sampling, samples
-# and features as in `counts`' default orientation) and `scale_draws` (an
-# n x n_draws matrix of log2 scales to add to the log2 compositions instead
-# of a scale model, as aldex(scale = <matrix>)). Returns list(result,
-# draws): `draws` holds each draw's estimate, se, df, p_lower and p_upper
-# (P x D x n_draws arrays, ALDEx3's p.lower and p.upper), scale (n x n_draws,
-# log2: the scale added to each sample's log2 composition) and shift (the
-# scale model's normal draws times scale_sd, P x n_draws; or, with `load`,
-# times load_sd, n x n_draws).
-dirmult_lm_details <- function (
-    counts, formula = NULL, data = NULL, groups = NULL, margin = 1L,
-    pseudocount = 0.5, scale_model = c('clr', 'tss'), scale_sd = 0.5,
-    load = NULL, load_sd = NULL, n_draws = 1000L,
-    se_type = c('hc3', 'hc0', 'classical'), alpha = 0.05, p_adjust = 'BH',
-    seed = 0L, cpus = n_cpus(), gamma_draws = NULL, scale_draws = NULL ) {
-
-  dirmult_lm_fit(
-    environment(), details = TRUE, gamma_draws = gamma_draws,
-    scale_draws = scale_draws, given = c(
-      scale_model = !missing(scale_model), scale_sd = !missing(scale_sd),
-      se_type = !missing(se_type) ))
-}
-
-
 dirmult_lm_fit <- function (
     env, given, details = FALSE, gamma_draws = NULL, scale_draws = NULL ) {
 

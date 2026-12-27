@@ -783,13 +783,6 @@ deseq2_filter <- function (p, m, alpha, p_adjust) {
 }
 
 
-# R's lowess(x, y, f) (iter = 3, delta = 0.01 diff(range(x))) for x
-# sorted increasing, in C (src/core/lowess.c).
-deseq2_lowess <- function (x, y, f = 2 / 3, iter = 3L, delta = 0.01 * diff(range(x))) {
-  .Call(C_lowess, as.double(x), as.double(y), as.double(f), as.integer(iter), as.double(delta))
-}
-
-
 # The reduced design for the LRT: its model matrix, which must have fewer
 # columns than the full design and lie in its span.
 deseq2_reduced <- function (reduced, des, samples, n) {
@@ -1056,14 +1049,4 @@ plot_mieco_deseq2 <- function (
     num = numerator, den = denominator )
 
   invisible(x)
-}
-
-
-# For the tests: deseq2() with `dispersions` (final) and/or `size_factors`
-# fixed, returning every intermediate (deseq2_fit()'s list).
-deseq2_details <- function (counts, ..., dispersions = NULL, size_factors = NULL) {
-  args <- c(lapply(as.list(formals(deseq2))[-1L], eval), list(test = 'wald', reduced = NULL))
-  args <- utils::modifyList(args, list(...))
-  env  <- list2env(c(list(counts = counts), args))
-  deseq2_fit(env, inject = list(dispersions = dispersions, size_factors = size_factors))
 }

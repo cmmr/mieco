@@ -314,21 +314,6 @@ indicator_species <- function (
 
 
 
-# indicator_species(), and every combination's value (for tests): returns
-# list(result, strength (features x combinations considered, named)).
-indicator_species_details <- function (
-    counts, groups, data = NULL, margin = 1L,
-    index = c('indval_g', 'indval', 'r', 'r_g'),
-    min_order = 1L, max_order = NULL, combinations = NULL,
-    negative = FALSE, alpha = 0.05, p_adjust = 'BH',
-    permutations = 999L, strata = NULL, seed = 0L, cpus = n_cpus() ) {
-
-  if (missing(groups)) groups <- NULL
-  indsp_run(environment(), keep_str = TRUE)
-}
-
-
-
 #------------------------------------------------------------------------------
 # The checks, the C call, and the result.
 #------------------------------------------------------------------------------

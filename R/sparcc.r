@@ -237,22 +237,6 @@ sparcc <- function (
 
 
 
-# sparcc() with the details the tests need. `log_fractions`: a list of
-# n x D matrices (samples x features), one per draw, of log abundances to
-# use in place of the Dirichlet draws. `block_pairs`: pairs per stored
-# block (0: the default for the memory). `details = FALSE` returns what
-# sparcc() would.
-sparcc_details <- function (
-    counts, margin = 1L, n_draws = 100L, max_exclusions = 20L,
-    exclusion_threshold = 0.1, permutations = 0L, seed = 0L,
-    cpus = n_cpus(), log_fractions = NULL, block_pairs = 0, details = TRUE ) {
-
-  clust <- NULL
-  sparcc_fit(environment(), details, log_fractions, block_pairs)
-}
-
-
-
 sparcc_fit <- function (env, details = FALSE, log_fractions = NULL, block_pairs = 0) {
 
   validate_clust(env)

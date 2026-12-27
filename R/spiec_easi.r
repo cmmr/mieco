@@ -302,34 +302,6 @@ spiec_easi_glasso <- function (
 
 
 
-# spiec_easi_*() with the details the tests need. `estimator`: 'mb' or
-# 'glasso'. `subsamples`: an m x B matrix of 1-based sample indices to use
-# in place of the PCG draws. `pen_diag`: penalize the glasso's diagonal.
-# With `details`, StARS and the full data's fit run along the whole path
-# (not only down to the first lambda above the cap), and a list is
-# returned: result, lambda, n_fit, frequencies (npairs x L),
-# instability_raw, instability, selected, path (D x D x L: precision, or
-# coefficients with column i = node i), cov (glasso), subsamples
-# (1-based). `state_bytes`: the most memory for running StARS by rounds
-# (0 runs each subsample's whole path; see src/core/spiec_easi.c).
-spiec_easi_details <- function (
-    counts, estimator = 'mb', margin = 1L, pseudocount = 1, rule = 'or',
-    n_lambdas = 20L, lambda_min_ratio = 1e-3, lambda = NULL,
-    n_subsamples = 20L, subsample_size = NULL,
-    max_instability = 0.05, max_iters = 100L, tol = 1e-6,
-    seed = 0L, cpus = n_cpus(), subsamples = NULL, pen_diag = TRUE,
-    details = TRUE, state_bytes = 2^31 ) {
-
-  clust <- NULL
-  if (estimator != 'mb') rule <- 'or'
-  spiec_easi_run(
-    environment(), paste0('spiec_easi_', estimator),
-    subsamples = subsamples, pen_diag = pen_diag, details = details,
-    state_bytes = state_bytes )
-}
-
-
-
 # The StARS selection: the index of the smallest lambda (largest index) whose
 # monotonized instability is at most `cap`; 1 when none is. `instability` is
 # already monotonized.

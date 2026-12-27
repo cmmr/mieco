@@ -360,28 +360,6 @@ lefse <- function (
 
 
 
-# lefse(), and the details behind it, for tests: `jitter` (n x p, the
-# jittered values of the features that reach the LDA, in table order) and
-# `boots` (m x n_bootstraps, 1-based samples of each bootstrap) replace the
-# random draws. Returns list(result, features (the 1-based features scored),
-# x (their jittered values), boots (the samples drawn, 1-based), lda (p x
-# pairs of classes: each pair's averaged effect), pairs, wilcoxon (each
-# comparison's p-value, n_kw x comparisons, NA where only medians were
-# compared)).
-lefse_details <- function (
-    counts, groups, data = NULL, subgroups = NULL, taxonomy = NULL,
-    margin = 1L, total = 1e6,
-    alpha = 0.05, wilcoxon = TRUE, wilcoxon_alpha = 0.05, lda_threshold = 2,
-    n_bootstraps = 30L, boot_fraction = 0.67, min_subgroup = 10L,
-    one_against_one = FALSE, same_subgroups = FALSE, p_adjust = 'BH',
-    seed = 0L, cpus = n_cpus(), jitter = NULL, boots = NULL ) {
-
-  if (missing(groups)) groups <- NULL
-  lefse_run(environment())
-}
-
-
-
 #------------------------------------------------------------------------------
 # The checks, the three steps, and the result.
 #------------------------------------------------------------------------------

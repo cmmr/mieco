@@ -355,30 +355,6 @@ random_forest <- function (
 }
 
 
-# The same, with the internals the tests need:
-#   numpy_random_state   NULL, or an integer: draw as scikit-learn does with
-#                        that random_state (numpy's MT19937 and our_rand_r())
-#                        instead of PCG. Every training set uses the same
-#                        random_state, as q2-sample-classifier's refits do.
-#   sparse               NULL (sparse for sparse tables, unless norm is clr
-#                        or log), TRUE or FALSE.
-# Returns the result with `forests`: each training set's chosen forest (the
-# full data's first), with its inbag counts and node impurities.
-random_forest_details <- function (
-    counts, y, data = NULL, margin = 1L, norm = 'percent',
-    pseudocount = 'auto', n_trees = 500L, max_features = 'auto',
-    min_samples_leaf = 1L, min_samples_split = 2L, max_depth = NULL,
-    criterion = 'auto', class_weight = NULL, max_samples = NULL,
-    importance = 'impurity', n_folds = 'auto', folds = NULL,
-    keep_forest = TRUE, seed = 0L, cpus = n_cpus(),
-    numpy_random_state = NULL, sparse = NULL ) {
-
-  if (missing(y)) y <- NULL
-  rf_run(environment(), numpy_random_state = numpy_random_state,
-         sparse = sparse, details = TRUE)
-}
-
-
 # train: NULL, or the 1-based positions of the samples to train on, in that
 # order (feature_volatility()'s split); the others' predictions by the
 # full-data forest are then returned as `holdout`, list(index, value).

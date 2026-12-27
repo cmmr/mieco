@@ -139,9 +139,9 @@ for (w in c(TRUE, FALSE)) {
   ob   <- fx$obs[[if (w) 'wmntd' else 'mntd']]
   for (route in c('tree', 'dm')) {
     b <- if (route == 'tree')
-      mieco:::beta_nti_core(counts, tree, NULL, w, 1L, 1L, NULL, 0L, 2L, null_perms = fx$perms)
+      beta_nti_core(counts, tree, NULL, w, 1L, 1L, NULL, 0L, 2L, null_perms = fx$perms)
     else
-      mieco:::beta_nti_core(counts, NULL, dis, w, 1L, 1L, NULL, 0L, 2L, null_perms = fx$perms)
+      beta_nti_core(counts, NULL, dis, w, 1L, 1L, NULL, 0L, 2L, null_perms = fx$perms)
     expect_true(rel(attr(b, 'null_mean'), mu) < 1e-12, info = paste(w, route))
     expect_true(rel(attr(b, 'null_sd'), sdv) < 1e-12, info = paste(w, route))
     expect_true(rel(attr(b, 'beta_mntd'), ob) < 1e-12, info = paste(w, route))
@@ -218,7 +218,7 @@ want <- vapply(seq_along(ps), function (p) {
   o  <- bray_r(xs[i, ], xs[j, ])
   nv <- vapply(tabs, function (t) bray_r(t[i, ], t[j, ]), numeric(1))
   2 * (sum(nv < o) + sum(nv == o) / 2) / length(nv) - 1 }, numeric(1))
-got <- mieco:::raup_crick_core(xs, 0L, 1L, 1L, ps, 0L, 2L, null_tables = tabs)
+got <- raup_crick_core(xs, 0L, 1L, 1L, ps, 0L, 2L, null_tables = tabs)
 expect_identical(as.vector(got)[ps], want)
 expect_true(rel(attr(got, 'bray')[ps], low(as.matrix(stats::dist(xs, 'manhattan')) / outer(rowSums(xs), rowSums(xs), '+'))[ps]) < 1e-15)
 
@@ -293,7 +293,7 @@ expect_error(raup_crick_bray(counts, n_draws = 0), '`n_draws`')
 # raup_crick_null(): vegan's raupcrick(), given its null tables.
 #------------------------------------------------------------------------------
 vr <- fx$vegan_rc
-vn <- mieco:::raup_crick_core(vr$counts, 1L, 1L, 1L, NULL, 0L, 2L, null_tables = vr$tables)
+vn <- raup_crick_core(vr$counts, 1L, 1L, 1L, NULL, 0L, 2L, null_tables = vr$tables)
 expect_true(rel(vn, vr$result) < 1e-15)
 expect_identical(attr(vn, 'method'), 'raup_crick_null')
 rn <- raup_crick_null(counts, n_draws = 99, cpus = 1)

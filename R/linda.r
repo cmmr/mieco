@@ -508,10 +508,6 @@ linda_fit <- function (env) {
 }
 
 
-# The shorth of `x`, the mean shift's start (src/core/linda.c).
-linda_shorth <- function (x) .Call(C_linda_steps, 0L, as.double(x), 0)
-
-
 #' Plots of LinDA Results
 #'
 #' `plot()` of a [linda()] result draws [plot_volcano()] by default;

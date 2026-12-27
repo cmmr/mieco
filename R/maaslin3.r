@@ -377,27 +377,6 @@ maaslin3 <- function (
 }
 
 
-# maaslin3() for the tests: the same arguments, plus `sims`, a list with
-# elements `abundance` and `prevalence`, each NULL or a list named by
-# covariate of matrices of standard normal draws (one row per feature
-# entering that covariate's median comparison, in table order; one column
-# per draw) to use instead of PCG's. Returns list(result, abundance,
-# prevalence): per model, the fits (D x K matrices coef, se, df, p, error)
-# before the median comparison, and the median comparison's `median`,
-# `sd_median`, `cov` (per covariate).
-maaslin3_details <- function (
-    counts, formula = NULL, data = NULL, groups = NULL, margin = 1L,
-    norm = 'percent', transform = 'log', standardize = TRUE, augment = TRUE,
-    median_comparison_abundance = TRUE, median_comparison_prevalence = FALSE,
-    median_comparison_abundance_threshold = 0,
-    median_comparison_prevalence_threshold = 0, subtract_median = FALSE,
-    warn_prevalence = TRUE, small_random_effects = FALSE, n_draws = 10000L,
-    alpha = 0.05, p_adjust = 'BH', seed = 0L, cpus = n_cpus(), sims = NULL ) {
-
-  maaslin3_fit(environment(), sims = sims)
-}
-
-
 # maaslin3's error texts, by the status src/core/maaslin3.c returns.
 M3_TEXT <- c(
   same_abundance  = 'All linear values are the same',

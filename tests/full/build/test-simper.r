@@ -115,7 +115,7 @@
   for (pr in c('a-b', 'b-c')) {
     ab  <- strsplit(pr, '-')[[1]]
     idx <- which(grp %in% ab)
-    one <- simper(cnt[idx, ], grp[idx], permutations = mieco:::induced_perms(pm, idx), cpus = 1)
+    one <- simper(cnt[idx, ], grp[idx], permutations = induced_perms(pm, idx), cpus = 1)
     expect_identical(sm$p_value[sm$pair == pr], one$p_value, info = pr)
   }
 

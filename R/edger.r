@@ -388,17 +388,6 @@ edger_fit <- function (env, details = FALSE, dispersion = NA_real_) {
 }
 
 
-# For the tests: edger() returning list(result, fit (the C list, with
-# unit matrices of the kept features), eb), optionally at a given NB
-# dispersion.
-edger_details <- function (counts, ..., dispersion = NA_real_) {
-  args <- lapply(as.list(formals(edger))[-1L], eval)
-  args <- utils::modifyList(args, list(...))
-  env  <- list2env(c(list(counts = counts), args))
-  edger_fit(env, details = TRUE, dispersion = dispersion)
-}
-
-
 #------------------------------------------------------------------------------
 # The tests of edger() and edger_lrt(): each a reduced design (the design
 # without the column, or for a contrast its null space), the log fold

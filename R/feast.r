@@ -219,19 +219,6 @@ feast <- function (
 
 
 
-# feast() for the tests: returns list(result, trace, counts): each sink's
-# log-likelihood at the start and at every check (NA after the iterations
-# between checks), and the table the EM used (rarefied with `depth`).
-feast_details <- function (
-    counts, sources, data = NULL, margin = 1L, environments = FALSE,
-    depth = NULL, max_iters = 1000L, tol = 1e-6, seed = 0L, cpus = n_cpus() ) {
-
-  if (missing(sources)) sources <- NULL
-  feast_fit(environment(), details = TRUE)
-}
-
-
-
 feast_fit <- function (env, details = FALSE) {
 
   inp     <- source_counts(env)

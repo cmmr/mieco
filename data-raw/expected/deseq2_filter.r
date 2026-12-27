@@ -17,6 +17,8 @@ D   <- 400L
 if (arg[[1]] == 'make') {
 
   library(mieco)
+  attach(loadNamespace('mieco'), name = 'all_mieco')   # (With what tests/full/kernels/README.md says.)
+  for (k in list.files('tests/full/kernels', '[.]r$', full.names = TRUE)) source(k)
   set.seed(7)
   made  <- list()
   tally <- c(rms = 0, `0.9` = 0, `0.8` = 0, first = 0)
@@ -35,7 +37,7 @@ if (arg[[1]] == 'make') {
     m <- signif(m, 4)
     alpha <- c(0.1, 0.05, 0.01)[[sample(3, 1)]]
 
-    f <- mieco:::deseq2_step(2L, p, m, alpha, 'BH')
+    f <- deseq2_step(2L, p, m, alpha, 'BH')
     n <- f$rejections
     if (max(n) <= 10) next
     y    <- mieco:::deseq2_lowess(f$thetas, n, 1 / 5)

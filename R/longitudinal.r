@@ -1201,11 +1201,3 @@ long_frame <- function (labels, subj, st, pr, keep) {
   rownames(res) <- NULL
   res
 }
-
-
-# The uniforms that volatility() draws for its cell `cell` (0-based) of
-# `n` values: n_bootstraps x n of them, resample after resample, for tests
-# of its intervals against a direct implementation of Vega's bootstrapCI().
-volatility_details <- function (n, n_bootstraps, seed, cell) {
-  .Call(C_rng_dist, as.integer(n * n_bootstraps), 1L, 0, as.integer(seed), cell)
-}

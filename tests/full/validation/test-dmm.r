@@ -69,7 +69,7 @@
 
       # From DirichletMultinomial's posteriors as the starting weights,
       # the same fit, to the precision of its optimizer.
-      d   <- mieco:::dmm_core(X, K, init = f$z, cpus = 1L)
+      d   <- dmm_core(X, K, init = f$z, cpus = 1L)
       sel <- attr(d, 'selection')
       a   <- attr(d, 'alpha')
       expect_true(rel(sel$nle, f$gof[['NLE']]) < 1e-8, info = info)

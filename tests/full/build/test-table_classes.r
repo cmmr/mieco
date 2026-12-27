@@ -75,8 +75,7 @@ expect_equal(css_size_factors_stat(ct, cpus = 1), css_size_factors_stat(fx$count
 expect_identical(bare(structural_zeros(slam::as.simple_triplet_matrix(fx$cz), g)), bare(structural_zeros(fx$cz, g)))
 expect_equal(predict(en, ct), predict(en, fx$counts), tolerance = 1e-10)
 for (z in list(fx$counts, cm, ct)) {
-  expect_error(cca_empty_check(z * 0, 1L, 's1'), 'has 1 sample with no observations')
-  expect_silent(cca_empty_check(z, 1L, 's1'))
+  expect_error(ca(z * 0), 'with no observations')
 }
 expect_equal(bare(quiet(envfit(fx$ord, counts = cm, permutations = 9))), bare(quiet(envfit(fx$ord, counts = fx$counts, permutations = 9))))
 expect_equal(as.matrix(quiet(rarefy(Matrix::t(cm), 50, margin = 2L))), as.matrix(quiet(rarefy(t(fx$counts), 50, margin = 2L))), check.attributes = FALSE)

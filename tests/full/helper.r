@@ -294,3 +294,6 @@ native_where <- function (a, b, path = 'result') {
   invisible(FALSE)
 }
 
+# How the tests reach a kernel with a reference's own draws: the files of kernels/,
+# beside this one.
+for (f in list.files(file.path(dirname(Filter(Negate(is.null), lapply(sys.frames(), function (f) get0('ofile', envir = f, inherits = FALSE)))[[1L]]), 'kernels'), '[.]r$', full.names = TRUE)) source(f)

@@ -212,10 +212,6 @@ ac_below <- function (x) {
 
 AC_CLASSES <- c('AAT', 'ART', 'MT', 'CRT', 'CAT', 'CRAT')
 AC_POOLED  <- c('abundant', 'moderate', 'rare')
-AC_NAMES   <- c(
-  AAT = 'Always abundant', ART = 'Always rare', MT = 'Moderate',
-  CRT = 'Conditionally rare', CAT = 'Conditionally abundant',
-  CRAT = 'Conditionally rare or abundant' )
 
 
 #------------------------------------------------------------------------------

@@ -324,31 +324,6 @@ secom_dcor <- function (
 
 
 
-# secom_*() with the details the tests need. `id` names the function;
-# `splits`: an n1 x n_splits matrix of 1-based training samples to use in
-# place of random splits (n1 = n - floor(n / log(n))). Returns list(result,
-# bias, y (n x D, bias-corrected), w (winsorised), corr_s (each feature's
-# correlation with the biases), r_raw (before the false-positive filter),
-# loss (n_splits x n_thresholds), splits, n_bias).
-secom_details <- function (
-    counts, id = 'secom_pearson', margin = 1L, pseudocount = 0,
-    bias_counts = NULL, winsorize = c(0.05, 0.95), max_bias_corr = 0.5,
-    n_thresholds = 100L, n_splits = 10L, permutations = 999L, seed = 0L,
-    cpus = n_cpus(), splits = NULL ) {
-
-  clust <- NULL
-  secom_fit(environment(), id, details = TRUE, splits = splits)
-}
-
-
-# The permutations secom_dcor() uses for packed pair `pair` (1-based)
-# with `m` samples in common: an m x n_perm matrix of 1-based indices.
-secom_perms <- function (m, n_perm, seed, pair) {
-  .Call(C_secom_perms, as.integer(m), as.integer(n_perm), as.integer(seed), as.integer(pair))
-}
-
-
-
 secom_fit <- function (env, id, details = FALSE, splits = NULL) {
 
   validate_clust(env)

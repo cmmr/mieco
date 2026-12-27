@@ -82,5 +82,3 @@ la_svd         <- function (x) .Call(C_core_linalg, 'svd',   list(la_mat(x)))
 # optimize(f, c(lower, upper), maximum = maximum, tol = tol)'s place.
 la_uniroot <- function (f, lower, upper, tol, f_lower = f(lower), f_upper = f(upper))
   .Call(C_core_linalg, 'uniroot', list(f, lower, upper, f_lower, f_upper, tol, 1000L))$root
-la_optimize <- function (f, lower, upper, tol, maximum = FALSE)
-  .Call(C_core_linalg, 'optimize', list(if (maximum) function (x) -f(x) else f, lower, upper, tol))

@@ -158,7 +158,7 @@ for (model in names(fx$hook)) {
     pr  <- if (st == 0L) 'mpd' else 'mntd'
     p   <- h$ses[[wn]][[pr]]
     for (route in c('tree', 'dm')) {
-      r <- mieco:::phylo_ses(
+      r <- phylo_ses(
         samp, if (route == 'tree') tree, if (route == 'dm') dis, st, wn == 'weighted',
         'taxa_labels', 20L, 0L, 1L, 0L, 2L, null_tables = h$tables )
       info <- paste(model, wn, pr, route)

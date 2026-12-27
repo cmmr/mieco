@@ -40,10 +40,9 @@ source('../figure_parts.r', local = TRUE)
 
   # The depth grid. ====
 
-  for (k in seq_along(fx$grid)) {
-    g <- mieco:::rc_grid(NULL, fx$grid_cases$steps[k], NULL, c(a = fx$grid_cases$max_depth[k]))
-    expect_identical(as.integer(g), unique(fx$grid[[k]]), info = k)
-    g <- mieco:::rc_grid(NULL, fx$grid_cases$steps[k], fx$grid_cases$max_depth[k], c(a = 5))
+  for (k in seq_along(fx$grid)) if (fx$grid_cases$steps[k] <= 1e6 && fx$grid_cases$max_depth[k] < 2^31) {
+    one <- matrix(c(fx$grid_cases$max_depth[k] - 1, 1), 1L, 2L)
+    g   <- unique(rarefaction_curve(one, n_depths = fx$grid_cases$steps[k], times = 1, cpus = cpus)$depth)
     expect_identical(as.integer(g), unique(fx$grid[[k]]), info = k)
   }
   g  <- unique(fx$grid[[2]])

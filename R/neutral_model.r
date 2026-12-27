@@ -588,17 +588,6 @@ neutral_fit <- function (p, occ, N, n, conf_level, what = '') {
     gof )
 }
 
-# Above or below the band by more than NEUTRAL_EDGE, else neutral: at
-# occurrence 1, the band's upper end is 1 to within rounding, and the strict
-# comparison of Burns et al. and neufit would decide by the last bit.
-NEUTRAL_EDGE <- 1e-12
-
-neutral_partition <- function (occ, band) {
-  ifelse(
-    occ - band$upper > NEUTRAL_EDGE, 'above',
-    ifelse(band$lower - occ > NEUTRAL_EDGE, 'below', 'neutral') )
-}
-
 
 #------------------------------------------------------------------------------
 # print(): the header lines.

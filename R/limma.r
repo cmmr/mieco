@@ -529,18 +529,6 @@ limma_fit <- function (env, voom, details = FALSE) {
 }
 
 
-# For the tests: limma_voom() (voom = TRUE) or limma() returning
-# list(result, fit (the C fits of the kept features; for voom, with the
-# weights), eb (ebayes_squeeze()'s list)).
-limma_details <- function (counts, ..., voom = TRUE) {
-  f    <- if (voom) limma_voom else limma
-  args <- lapply(as.list(formals(f))[-1L], eval)
-  args <- utils::modifyList(args, list(...))
-  env  <- list2env(c(list(counts = counts), args))
-  limma_fit(env, voom, details = TRUE)
-}
-
-
 #------------------------------------------------------------------------------
 # limma's squeezeVar(var, df, covariate) (src/core/ebayes.c), with its
 # warnings. For limma(), limma_voom(), edger() and metagenomeseq().

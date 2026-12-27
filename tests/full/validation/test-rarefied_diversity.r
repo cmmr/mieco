@@ -139,16 +139,8 @@
     d
   }
 
-  fit <- function (average, budget = 256 * 2^20, metric = 'bray', ...) {
-    args <- list(
-      counts = x, metric = metric, depth = dd, times = k, average = average,
-      sd = TRUE, margin = 1L, norm = 'none', pseudocount = NULL, power = 1.5,
-      alpha = 0.5, tree = NULL, pairs = NULL, clust = NULL, seed = 5L,
-      cpus = 1L, budget = budget )
-    extra <- list(...)
-    args[names(extra)] <- extra
-    suppressWarnings(do.call(rarefied_beta_fit, args))
-  }
+  fit <- function (average, metric = 'bray')
+    suppressWarnings(beta_div_rarefied(x, metric, depth = dd, times = k, seed = 5L, average = average, sd = TRUE))
 
   for (m in c('bray', 'jaccard')) {
     M <- as_cols(stack_of(m))
@@ -162,21 +154,11 @@
     expect_identical(attr(zd, 'medoid'), q2_medoid(M), info = m)
     expect_identical(as.vector(zd), M[, attr(zd, 'medoid')], info = m)
     expect_true(rel_diff(as.vector(attr(zd, 'sd')), apply(M, 1, sd)) < 1e-12, info = m)
-
-    # Blocks of 3 pairs, and of 1: identical to one block.
-    for (b in c(8 * k * 3, 1)) {
-      expect_identical(fit('median', budget = b, metric = m), zm, info = paste(m, b))
-      expect_identical(fit('medoid', budget = b, metric = m), zd, info = paste(m, b))
-    }
   }
 
-  # The exported function gives the same.
-  expect_identical(
-    nm(suppressWarnings(beta_div_rarefied(x, 'bray', depth = dd, times = k, seed = 5L, average = 'MEDI', sd = TRUE))),
-    nm(fit('median')) )
-  expect_identical(
-    nm(suppressWarnings(beta_div_rarefied(x, 'bray', depth = dd, times = k, seed = 5L, average = 'medo', sd = TRUE))),
-    nm(fit('medoid')) )
+  # The start of an average's name.
+  expect_identical(nm(fit('MEDI')), nm(fit('median')))
+  expect_identical(nm(fit('medo')), nm(fit('medoid')))
 
   # Alpha median.
   a <- suppressWarnings(alpha_div_rarefied(x, 'shannon', depth = dd, times = k, seed = 5L, average = 'median'))

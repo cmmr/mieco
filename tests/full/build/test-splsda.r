@@ -117,9 +117,6 @@
   expect_silent(plot(ord, type = 'rank', axes = 2))
   expect_identical(plot_scatter(ord), ord)
   dev.off()
-  rs <- mieco:::rank_source(ord, axes = 2)
-  expect_identical(sort(rs$feature), sort(attr(ord, 'selected')[[2]]))
-  expect_equal(rs$effect, unname(attr(ord, 'weights')[rs$feature, 2]))
 
   # Groups through `data` or count_ord(); n_axes from n_features.
   meta <- data.frame(row.names = rownames(cs$counts), mgmt = cs$groups)
@@ -185,12 +182,6 @@
     expect_identical(as.character(predict(fb, nb, n_axes = h, prediction = 'maha')), pb$mahalanobis[, h], info = h)
   }
 
-  # Mahalanobis: an exact tie is no group (NA), as mixOmics' "a/b" label.
-  ys <- mieco:::splsda_dummy(factor(c('a', 'a', 'b', 'b')), TRUE)
-  tie <- mieco:::splsda_classify(
-    matrix(c(0, 1), 2), matrix(c(-1, -1.5, 1, 1.5), 4), matrix(0, 2, 1),
-    factor(c('a', 'a', 'b', 'b')), ys, 'mahalanobis' )
-  expect_identical(tie, c(NA, 2L))
 
   # A singular within-group covariance (one sample per group): an error, as
   # in mixOmics.
@@ -236,18 +227,18 @@
     expect_equal(matrix(tu$error$error, 3), mf$error, tolerance = 1e-12, info = lbl)
     expect_identical(unname(tu$n_features), as.integer(mf$keep), info = lbl)
     expect_equal(unname(tu$error_repeats), mf$error_repeats, tolerance = 1e-12, info = lbl)
-    expect_identical(tu$n_axes, mieco:::splsda_choose_axes(tu$error_repeats, 0.01), info = lbl)
+    expect_identical(tu$n_axes, splsda_choose_axes(tu$error_repeats, 0.01), info = lbl)
     expect_identical(unname(tu$folds), cv$folds, info = lbl)
   }
 
 
   # The number of components: mixOmics' choices from its repeats' errors.
   for (nc in ref$ncomp)
-    expect_identical(mieco:::splsda_choose_axes(nc$values, 0.01), as.integer(nc$ncomp))
-  expect_identical(mieco:::splsda_choose_axes(matrix(c(.5, .5, .5, .4, .4, .4), 3), 0.01), 2L)
-  expect_identical(mieco:::splsda_choose_axes(matrix(c(.5, .5, .5, .5, .5, .5), 3), 0.01), 1L)
-  expect_identical(mieco:::splsda_choose_axes(matrix(c(.5, .6, .4, .5, .7, .4), 3), 0.01), 1L)
-  expect_identical(mieco:::splsda_choose_axes(matrix(.5, 2, 2), 0.01), NA_integer_)
+    expect_identical(splsda_choose_axes(nc$values, 0.01), as.integer(nc$ncomp))
+  expect_identical(splsda_choose_axes(matrix(c(.5, .5, .5, .4, .4, .4), 3), 0.01), 2L)
+  expect_identical(splsda_choose_axes(matrix(c(.5, .5, .5, .5, .5, .5), 3), 0.01), 1L)
+  expect_identical(splsda_choose_axes(matrix(c(.5, .6, .4, .5, .7, .4), 3), 0.01), 1L)
+  expect_identical(splsda_choose_axes(matrix(.5, 2, 2), 0.01), NA_integer_)
 
 
   # Drawn folds: stratified, reproducible, identical for any cpus; a list

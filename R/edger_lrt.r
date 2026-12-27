@@ -369,18 +369,6 @@ edger_disp_fit <- function (env, test, details = FALSE) {
 }
 
 
-# For the tests: edger_lrt() or edger_exact() returning list(result, fit).
-edger_disp_details <- function (counts, ..., test = 'lrt') {
-  f    <- if (test == 'lrt') edger_lrt else edger_exact
-  args <- formals(f)[-1L]
-  args <- lapply(args[!vapply(args, function (a) identical(a, quote(expr = )), logical(1))], eval)
-  args <- utils::modifyList(args, list(...))
-  env  <- list2env(c(list(counts = counts), args))
-  if (is.null(env$groups)) env$groups <- NULL
-  edger_disp_fit(env, test, details = TRUE)
-}
-
-
 #' Plots of edgeR Likelihood-Ratio and Exact Test Results
 #'
 #' `plot()` of an [edger_lrt()] or [edger_exact()] result draws

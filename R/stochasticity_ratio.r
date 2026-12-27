@@ -486,19 +486,6 @@ sr_core <- function (
 }
 
 
-# For tests: the first `n` null tables stochasticity_ratio() draws for a
-# table (samples x features) with `seed`, as matrices.
-sr_null_tables <- function (counts, null_model = 'pf', abundance_weighted = TRUE, n = 1L, seed = 0L) {
-  counts <- as.matrix(counts)
-  storage.mode(counts) <- 'double'
-  .Call(
-    C_stochasticity_ratio, counts, 1L, integer(nrow(counts)),
-    as.integer(c(0L, abundance_weighted, switch(null_model, pf = 0L, pe = 1L, ff = 2L),
-                 n, 0L, 1L, 1L, n, 0L)),
-    as.double(seed), NULL, NULL )
-}
-
-
 # The bootstrap p-value of two groups' values (each with the observed value
 # first): twice the share of all pairs (a, b) whose difference a - b is 0 or
 # of the other sign than the observed difference d, at most 1; 1 when d = 0
