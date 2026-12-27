@@ -112,8 +112,7 @@ axis attributes**, each the name of a field of that axis:
   the field attribute `unit`; that is also the way to keep real dates out
   of a file.
 
-*The owner's name for `time_key` was `longitudinal_key`; `time_key` is
-shorter and also fits event tables. Either is one line to change.*
+*`time_key` is the owner's choice (2026-12-27), over `longitudinal_key`.*
 
 ### How a program uses them (mieco)
 
