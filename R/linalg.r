@@ -60,10 +60,5 @@ la_solve <- function (a, b) {
   if (is.matrix(b)) res$x else as.vector(res$x)
 }
 la_inverse <- function (a) la_solve(a, diag(1, nrow(a), nrow(a)))
-
-
-# eigen(a, symmetric = TRUE), its values alone, and svd(x): list(d, u, v).
-# The vectors have the sign that ord_flip() gives them (svd()'s, by v).
-la_eigenvalues <- function (a) .Call(C_core_linalg, 'eigenvalues', list(la_num(a)))
 la_eigen       <- function (a) .Call(C_core_linalg, 'eigen', list(la_num(a)))
 la_svd         <- function (x) .Call(C_core_linalg, 'svd',   list(la_mat(x)))

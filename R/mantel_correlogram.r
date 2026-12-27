@@ -219,43 +219,7 @@ mantel_correlogram <- function (
     progressive = TRUE, strata = NULL, alternative = 'sign', seed = 0L,
     split = NULL, split_adjust = c('all', 'level'),
     cpus = n_cpus() ) {
-  mieco_begin('mantel_correlogram')
-  if (split_given(split, split_adjust)) return (split_run(environment()))
-
-  validate_seed()
-  validate_cpus()
-
-  method      <- match.arg(method, c('pearson', 'spearman', 'kendall'))
-  alternative <- match.arg(alternative, c('sign', 'greater', 'less', 'two.sided'))
-  p_adjust    <- correlogram_p_adjust(p_adjust)
-
-  for (arg in c('cutoff', 'progressive')) {
-    v <- get(arg)
-    if (!isTRUE(v) && !isFALSE(v))
-      stop_input('`', arg, '` must be TRUE or FALSE.', arg = arg)
-  }
-
-  if (!is.null(breaks) && !is_auto(n_classes))
-    stop_input('Give `breaks` or `n_classes`, not both.')
-
-  if (missing(y)) y <- NULL
-  inp    <- mantel_inputs(dm, y, data, NULL, strata, coords = TRUE)
-  n      <- inp$n
-  x      <- inp$x
-  yv     <- inp$y
-  strata <- inp$strata
-
-  pm <- perm_matrix(permutations, n)
-  if (!is.null(pm$perms) && !is.null(strata))
-    stop_input('Give `strata` or a `permutations` matrix, not both.')
-
-  out <- correlogram_core(
-    x, yv, n, breaks, n_classes, cutoff, method, alternative, p_adjust,
-    progressive, pm, strata, seed, cpus )
-
-  new_mieco(
-    out, 'mantel_correlogram', base = 'data.frame',
-    title = title_of('Mantel correlogram', inp$from) )
+  native_fn('mantel_correlogram')
 }
 
 

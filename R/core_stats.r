@@ -94,7 +94,6 @@ core_prob <- function (fn, args, lower.tail = TRUE) {
 core_pnorm   <- function (q, lower.tail = TRUE)              core_prob('pnorm',   list(q, 0, 1), lower.tail)
 core_qnorm   <- function (p)                                 core_prob('qnorm',   list(p, 0, 1))
 core_plogis  <- function (q)                                 core_prob('plogis',  list(q, 0, 1))
-core_pcauchy <- function (q, lower.tail = TRUE)              core_prob('pcauchy', list(q, 0, 1), lower.tail)
 core_pt      <- function (q, df, lower.tail = TRUE)          core_prob('pt',      list(q, df), lower.tail)
 core_qt      <- function (p, df, lower.tail = TRUE)          core_prob('qt',      list(p, df), lower.tail)
 core_pf      <- function (q, df1, df2, lower.tail = TRUE)    core_prob('pf',      list(q, df1, df2), lower.tail)
