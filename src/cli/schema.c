@@ -278,7 +278,8 @@ void cli_check_args (const cli_call_t *c, mi_node **nodes, mi_findings_t *out) {
   const cli_specs_t *s     = c->specs;
   const char        *fn    = s->fn->name;
   const mi_node     *entry = mi_schema_fn(fn) ? mi_schema_entry(mi_schema_open(NULL), fn) : NULL;
-  const mi_node     *first = entry && mi_node_get(entry, "plot") ? mi_node_get(c->given, "x") : NULL;
+  const mi_node     *first = entry && mi_node_get(entry, "plot") ? c->drawn : NULL;
+  int                paper = CLI_FIGURES[0].n_graphic;   // What every figure takes, the last of a plot's.
   const mi_node     *known = first ? mi_schema_takes(mi_schema_open(NULL), NULL, fn, NULL, mi_node_get(mi_node_attr(first, ".mieco"), "kind")) : NULL;
   size_t             most  = c->args->n + c->inputs->n + (c->given ? c->given->n : 0) + 1, n = 0, m = 0;
   mi_node           *args  = mi_node_new(NULL, MI_T_LIST, most), *supplies = mi_node_new(NULL, MI_T_STRING, most), *labels = mi_node_new(NULL, MI_T_LIST, (size_t) s->n);
@@ -291,7 +292,8 @@ void cli_check_args (const cli_call_t *c, mi_node **nodes, mi_findings_t *out) {
     const cli_param_t *p = s->param[k];
     const mi_json_t   *x = &c->args->v.item[a];
     nodes[k] = node_of(x);
-    if (known && !mi_node_get(known, p->name) && x->type != MI_J_OBJECT) {
+    const cli_param_t *mine = c->own ? cli_param(c->own, p->name) : NULL;
+    if (first && k >= s->n - paper && !mi_node_get(known, p->name) && x->type != MI_J_OBJECT) {
       const mi_node *res = mi_call(".check_value", mi_list(4, "arg", mi_string(p->name), "spec", spec_of(p), "value", nodes[k], "labels", labels), NULL);
       const mi_node *bad = mi_node_get(res, "problems");
       if (bad->n) {
@@ -300,12 +302,18 @@ void cli_check_args (const cli_call_t *c, mi_node **nodes, mi_findings_t *out) {
         return;
       }
     }
-    else if (!p->r_only && (x->type != MI_J_OBJECT || p->type == P_MODEL || p->type == P_COLUMN_SETS)) { mi_node_set(NULL, args, n++, p->name, nodes[k]); continue; }
+    else if (!p->r_only && !(mine && mine->r_only) && (x->type != MI_J_OBJECT || p->type == P_MODEL || p->type == P_COLUMN_SETS)) { mi_node_set(NULL, args, n++, p->name, nodes[k]); continue; }
     if (x->type != MI_J_NULL) supplies->v.s[m++] = p->name;
   }
   // Values per sample from a file are checked as a column is.
   for (size_t a = 0; a < c->inputs->n; a++) {
     int k = cli_param_at(s, c->inputs->key[a]);
+    // (A file that a plot of this kind of result has no use for.)
+    if (c->own && !cli_param(c->own, c->inputs->key[a])) {
+      mi_finding_t f = { c->inputs->key[a], mi_text("`%s()` has no argument %s for a result of kind \"%s\".", fn, cli_flag_name(c->inputs->key[a]), c->own->fn->kinds), "invalid", "unknown_argument", NULL, NULL, NULL, NULL };
+      mi_finding_add(out, &f);
+      continue;
+    }
     if (c->values[k]) mi_node_set(NULL, args, n++, s->param[k]->name, (mi_node *) c->values[k]);
     else supplies->v.s[m++] = c->inputs->key[a];
   }
@@ -318,7 +326,7 @@ void cli_check_args (const cli_call_t *c, mi_node **nodes, mi_findings_t *out) {
   mi_request_t q = { fn, NULL, args, c->data, first && mi_node_attr(first, ".mieco") ? first : NULL, supplies, labels };
   mi_answer_t  a;
   mi_schema_resolve(&q, 0, &a);
-  *out = a.problems;
+  for (int j = 0; j < a.problems.n; j++) mi_finding_add(out, &a.problems.all[j]);
   if (out->n) return;
   for (size_t j = 0; j < a.args->n; j++) {
     const char *nm = mi_data_name(a.args, (int) j);

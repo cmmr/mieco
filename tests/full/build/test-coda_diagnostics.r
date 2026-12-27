@@ -1,4 +1,6 @@
 # (Build tier. The validation tier's tests/full/validation/test-coda_diagnostics.r has the rest.)
+source('../figure_parts.r', local = TRUE)
+
 
 #test_that("coda_diagnostics", {
 
@@ -15,15 +17,6 @@
     v <- withVisible(plot(x, ...))
     attr(v$value, 'visible') <- v$visible
     v$value
-  }
-
-  # The calls a plot records, as list(name, args).
-  recorded <- function (x, ...) {
-    grDevices::pdf(NULL)
-    on.exit(grDevices::dev.off())
-    grDevices::dev.control('enable')
-    plot(x, ...)
-    lapply(grDevices::recordPlot()[[1]], function (cl) list(name = cl[[2]][[1]]$name, args = cl[[2]][-1]))
   }
 
   rel <- function (a, b) max(abs(a - b) / pmax(abs(b), 1e-300))
@@ -184,36 +177,23 @@
   attr(r, 'visible') <- NULL
   expect_identical(r, va)
 
-  # The title from `display`, and the cells' values written for D <= 15.
-  calls <- recorded(va)
-  nm    <- vapply(calls, function (cl) if (is.null(cl$name)) '' else cl$name, '')
-  # (The left-aligned title, drawn after the plot's own empty one.)
-  mains <- function (calls, nm) unlist(lapply(calls[nm == 'C_title'], function (cl) {
-    v <- cl$args[[1]]
-    if (is.character(v) && any(nzchar(v))) v }))
-  expect_identical(mains(calls, nm)[[1]], 'Variation Array')
-  txt   <- unlist(lapply(calls[nm == 'C_text'], function (cl) cl$args[[2]]))
-  # The total variance in the subtitle; the sizes, the order and what the
-  # triangles show in the caption (grey).
-  grey  <- unlist(lapply(calls[nm == 'C_text'], function (cl) if (identical(cl$args[[8]], 'grey30')) cl$args[[2]]))
-  expect_true(paste('Total variance', plot_num(attr(va, 'total_var'))) %in% setdiff(txt, grey))
+  # The title, and the cells' values written for D <= 15. The total variance in the
+  # subtitle; the sizes, the order and what the triangles show in the caption.
+  expect_identical(figure_text('title', va, 'heatmap'), 'Variation Array')
+  expect_identical(figure_text('subtitle', va, 'heatmap'), paste('Total variance', plot_num(attr(va, 'total_var'))))
   expect_identical(
-    gsub('\n', ' ', grey),
+    figure_text('caption', va, 'heatmap'),
     '9 features, 30 samples, clustered (average linkage); upper: var(log ratio); lower: mean log(row / column)' )
+  txt <- figure_text('values', va, 'heatmap')
   expect_true(formatC(round(tau['F1', 'F2'], 2), format = 'f', digits = 2) %in% txt)
   expect_true(formatC(round(mu[['F2']] - mu[['F1']], 2), format = 'f', digits = 2) %in% txt)
   v <- va
   attr(v, '.mieco')$title <- 'My array'
-  calls <- recorded(v)
-  nm    <- vapply(calls, function (cl) if (is.null(cl$name)) '' else cl$name, '')
-  expect_identical(mains(calls, nm)[[1]], 'My array')
+  expect_identical(figure_text('title', v, 'heatmap'), 'My array')
 
   # More than 15 features: no values written.
   wide <- matrix(stats::rpois(12 * 16, 20) + 1L, 12, 16)
-  calls <- recorded(variation_array(wide), digits = 3)
-  nm    <- vapply(calls, function (cl) if (is.null(cl$name)) '' else cl$name, '')
-  txt   <- unlist(lapply(calls[nm == 'C_text'], function (cl) cl$args[[2]]))
-  expect_false(any(grepl('^-?[0-9]+\\.[0-9]{3}$', txt)))
+  expect_null(figure_text('values', variation_array(wide), 'heatmap', digits = 3))
 
   expect_false(attr(drawn(variation_array(x, clust = 'ward.D2'), key = FALSE, digits = 0), 'visible'))
   expect_false(attr(drawn(variation_array(x[, 1:2])), 'visible'))
@@ -333,22 +313,12 @@
   expect_error(plot_bar(zp), 'cannot draw')
   grDevices::dev.off()
 
-  calls <- recorded(zp)
-  nm    <- vapply(calls, function (cl) if (is.null(cl$name)) '' else cl$name, '')
-  mt    <- unlist(lapply(calls[nm == 'C_mtext'], function (cl) cl$args[[1]]))
-  expect_true('Zero patterns' %in% mt)
-  expect_true('3 of 3 patterns shown (100% of samples); 1 feature hidden (1 never zero)' %in% mt)
-  # No statistics: no subtitle; what is shown and hidden in the caption
-  # (grey, at the bottom). A given subtitle goes under the title.
-  grey <- unlist(lapply(calls[nm == 'C_mtext'], function (cl) if (identical(cl$args[[9]], 'grey30')) cl$args[[1]]))
-  expect_identical(grey, '3 of 3 patterns shown (100% of samples); 1 feature hidden (1 never zero)')
-  calls <- recorded(zp, sub = 'S', caption = 'C')
-  nm    <- vapply(calls, function (cl) if (is.null(cl$name)) '' else cl$name, '')
-  mt    <- calls[nm == 'C_mtext']
-  side  <- vapply(mt, function (cl) cl$args[[2]], 0)
-  lab   <- vapply(mt, function (cl) cl$args[[1]], '')
-  expect_identical(side[lab == 'S'], 3)
-  expect_identical(side[lab == 'C'], 1)
+  # No statistics: no subtitle; what is shown and hidden in the caption.
+  expect_identical(figure_text('title', zp, 'heatmap'), 'Zero patterns')
+  expect_null(figure_text('subtitle', zp, 'heatmap'))
+  expect_identical(figure_text('caption', zp, 'heatmap'), '3 of 3 patterns shown (100% of samples); 1 feature hidden (1 never zero)')
+  expect_identical(figure_text('subtitle', zp, 'heatmap', sub = 'S', caption = 'C'), 'S')
+  expect_identical(figure_text('caption', zp, 'heatmap', sub = 'S', caption = 'C'), 'C')
 
   seed <- .Random.seed
   grDevices::pdf(NULL)
@@ -399,13 +369,7 @@
   h[, 8] <- 0L
   zb <- zero_pattern(h)
   expect_stdout(print(zb), "zeros in '1', '2', '3', '4', '5', and 3 more")
-  calls <- recorded(zb, n_patterns = 50)
-  nm    <- vapply(calls, function (cl) if (is.null(cl$name)) '' else cl$name, '')
-  mt    <- unlist(lapply(calls[nm == 'C_mtext'], function (cl) cl$args[[1]]))
-  expect_true(any(grepl('always zero', mt)))
-  calls <- recorded(zero_pattern(matrix(c(0, 1, 1, 0, 1, 0, 0, 1), 4, 2)))
-  nm    <- vapply(calls, function (cl) if (is.null(cl$name)) '' else cl$name, '')
-  mt    <- unlist(lapply(calls[nm == 'C_mtext'], function (cl) cl$args[[1]]))
-  expect_true('2 of 2 patterns shown (100% of samples)' %in% mt)
+  expect_true(grepl('always zero', figure_text('caption', zb, 'heatmap', n_patterns = 50)))
+  expect_identical(figure_text('caption', zero_pattern(matrix(c(0, 1, 1, 0, 1, 0, 0, 1), 4, 2)), 'heatmap'), '2 of 2 patterns shown (100% of samples)')
 
 #})

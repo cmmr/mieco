@@ -253,10 +253,6 @@ icamp <- function (
 # Internals.
 #------------------------------------------------------------------------------
 
-# The five processes, in ASSEMBLY_PROCESSES's order, as columns.
-ICAMP_PROCESSES <- c(
-  'homogeneous_selection', 'heterogeneous_selection',
-  'homogenizing_dispersal', 'dispersal_limitation', 'drift' )
 
 
 
@@ -324,103 +320,6 @@ has_parts_mieco_icamp     <- has_list_part
 NULL
 
 
-# A split result without `groups`: a bar per level (plot_split_merged()).
-split_merge_mieco_icamp <- function (x, type) {
-  fits <- attr(x, 'fits', exact = TRUE)
-  tabs <- lapply(fits, function (f) f$groups)
-  if (any(vapply(tabs, nrow, 0L) > 1L)) return (NULL)
-  function (nms) {
-    rows <- split_merge_rows(tabs, nms)
-    y    <- fits[[1L]]
-    y$groups <- rbind(rows[1L, ], rows)  # the first is for all the groups
-    y['taxa'] <- list(NULL)
-    y
-  }
-}
-
-
 # The plots of icamp() results (?icamp_plots).
 plot_mieco_icamp <- function (
-    x, type = c('bar', 'heatmap'), group = 'all', n_bins = 30, col = NULL, ...) {
-
-  type <- match.arg(type)
-  args <- list(...)
-  cols <- ASSEMBLY_COLOURS
-  labs <- gsub('_', ' ', ICAMP_PROCESSES)
-  main <- plot_title(x, 'iCAMP')
-
-  if (type == 'bar') {
-    gr <- x$groups
-    if (nrow(gr) > 1) gr <- gr[-1, , drop = FALSE]  # the groups
-    m <- t(as.matrix(gr[, ICAMP_PROCESSES, drop = FALSE]))
-    m[is.na(m)] <- 0
-    colnames(m) <- gr$group
-    if (nrow(gr) == 1 && identical(as.character(gr$group), 'all')) colnames(m) <- 'All pairs'
-    b   <- panel_bars(m)
-    nms <- colnames(b$values)
-    # (The levels of a split have bins of their own.)
-    how <- icamp_index_note(x)
-    if (!is.null(x$taxa) && !panel_is_one()) how <- sprintf('%d bins; %s', max(c(0L, x$taxa$bin), na.rm = TRUE), how)
-    mp  <- plot_do(
-      graphics::barplot, c(list(b$values), args),
-      c(list(col = cols, border = NA, ylim = c(0, 1), las = 1,
-             ylab = 'Relative importance', main = main,
-             names.arg = nms, axisnames = FALSE, caption = how), if (!is.null(b$xlim)) list(xlim = b$xlim)),
-      xcat = b$xcat, legend = plot_legend_spec('right', rev(labs), fill = rev(cols)) )
-    if (is.null(b$xcat) && plot_x_axis(args)) plot_axis(1, at = mp, labels = nms, tick = FALSE)
-    return (invisible(x))
-  }
-
-  # Heatmap: the group's bins by the processes.
-  if (!is.character(group) || length(group) != 1 || is.na(group) || !group %in% x$bins$group)
-    stop_input('`group` must be one of ', paste0('"', unique(x$bins$group), '"', collapse = ', '), '.', arg = 'group')
-  nb  <- plot_count(n_bins, 'n_bins')
-  if (nb < 1) stop_input('`n_bins` must be at least 1.', arg = 'n_bins')
-  b   <- x$bins[x$bins$group == group & !is.na(x$bins$abundance) & x$bins$abundance > 0, , drop = FALSE]
-  b   <- b[order(-b$abundance, b$bin), , drop = FALSE]
-  n_all <- nrow(b)
-  b   <- utils::head(b, nb)
-  kk  <- nrow(b)
-  pal <- scale_colors(col, 65L, name = 'blues')
-  rl  <- sprintf('Bin %d (%d, %s%%)', b$bin, b$n_taxa, format(round(100 * b$abundance, 1), nsmall = 1, trim = TRUE))
-  y   <- rev(seq_len(kk))
-  cap <- sprintf('%sShade: relative importance in the bin; outline: the dominant process. %s',
-                 if (group != 'all') sprintf('Pairs within group %s. ', group) else '',
-                 if (kk < n_all) sprintf('The %d most abundant of %d bins (taxa, abundance).', kk, n_all)
-                 else '(Taxa, abundance.)')
-
-  opar <- graphics::par('mai')
-  on.exit(graphics::par(mai = opar))
-  mai <- graphics::par('mai')
-  mai[2L] <- max(mai[2L], max(graphics::strwidth(rl, 'inch', cex = 0.8), 0) + 0.3)
-  graphics::par(mai = mai)
-
-  plot_do(
-    graphics::plot.default, c(list(0, 0), args),
-    list(type = 'n', xaxt = 'n', yaxt = 'n', xlim = c(0.5, 5.5),
-         ylim = c(0.5, max(kk, 1) + 0.5), main = main, xlab = '', ylab = '',
-         caption = cap, bty = 'n') )
-  if (kk) {
-    m <- as.matrix(b[, ICAMP_PROCESSES, drop = FALSE])
-    for (j in seq_len(kk)) {
-      v    <- m[j, ]
-      fill <- ifelse(is.na(v), 'white', pal[1L + round(pmin(pmax(v, 0), 1) * (length(pal) - 1L))])
-      graphics::rect(1:5 - 0.5, y[[j]] - 0.5, 1:5 + 0.5, y[[j]] + 0.5, col = fill, border = 'white')
-      d <- match(as.character(b$process[[j]]), ICAMP_PROCESSES)
-      if (!is.na(d))
-        graphics::rect(d - 0.45, y[[j]] - 0.45, d + 0.45, y[[j]] + 0.45, border = PLOT_HIGHLIGHT, lwd = 2)
-    }
-    plot_axis(2, at = y, labels = rl, tick = FALSE, las = 1, cex.axis = 0.8)
-  }
-  plot_axis(1, at = 1:5, labels = labs, tick = FALSE, cex.axis = 0.8)
-  invisible(x)
-}
-
-
-# The plots' note on the index.
-icamp_index_note <- function (x) {
-  if (identical(attr(x, 'index', exact = TRUE), 'ses_rc'))
-    sprintf('|betaNRI| > %s, |RC| > %s', format(attr(x, 'nti_threshold', exact = TRUE)),
-            format(attr(x, 'rc_threshold', exact = TRUE)))
-  else sprintf('confidence > %s', format(attr(x, 'conf_threshold', exact = TRUE)))
-}
+    x, type = c('bar', 'heatmap'), group = 'all', n_bins = 30, col = NULL, ...) drawn_by_core()

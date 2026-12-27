@@ -68,6 +68,7 @@ typedef struct {
   const char *selector;     // The argument that chooses the method, or NULL.
   int         methods, n_methods;     // In CLI_METHODS.
   const char *title;
+  const char *draws;        // The plot that it is: plot_<draws>(), of a result in a file. Or NULL.
 } cli_fn_t;
 
 // A plot that the core draws of a kind of result, and its arguments: as a
@@ -141,6 +142,9 @@ typedef struct {
   const mi_json_t   *inputs;                // and files.
   const mi_node     *given;                 // What else is at hand (a figure's result), or NULL.
   const mi_node     *data;                  // The metadata of the samples, or NULL.
+  const mi_node     *drawn;                 // Of a plot: its result, and
+  const cli_specs_t *own;                   // the arguments that it has for that; or NULL: none, or
+                                            // it isn't one that the plot draws.
   const mi_node     *values[MAX_PARAMS];    // Values per sample read from a file, in the
                                             // order of the samples, by argument; or NULL.
 } cli_call_t;

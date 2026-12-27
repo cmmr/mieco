@@ -138,17 +138,3 @@ NULL
 # Draws a log_ratio() or balance() result (see ?log_ratio_plots).
 plot_mieco_log_ratio <- function (
     x, groups = NULL, data = NULL, legend = 'right', col = NULL, pch = NULL, ... ) drawn_by_core()
-
-
-# The points of a box plot: at x = `box` (a group number per sample), each
-# spread sideways by its rank `i` within its group (by value; ties in
-# sample order), 0.6 * ((0.618034 i) mod 1 - 0.5). Returns list(x, y).
-log_ratio_spread <- function (box, v) {
-  off <- numeric(length(v))
-  for (b in unique(box)) {
-    i <- which(box == b)
-    i <- i[order(v[i])]
-    off[i] <- 0.6 * ((seq_along(i) * 0.618034) %% 1 - 0.5)
-  }
-  list(x = box + off, y = v)
-}

@@ -99,7 +99,6 @@ expect_true('Title' %in% w && !has(w, 'Aitchison') && !names(r$col)[1] %in% w)
 small <- counts[c(1:8, 31:38, 51:58), ]
 expect_true(all(rownames(small) %in% words(quiet(plot_composition(small, data = meta, split = 'Body Site')))))
 expect_false(any(rownames(counts) %in% words(quiet(plot_composition(counts, data = meta, split = 'Body Site')), 5, 5)))
-expect_identical(ns$cb_names_cex(61, 1, 1), 0)
 
 for (l in list('right', 'bottom', FALSE)) for (g in list(NULL, 'diet'))
   expect_identical(pages(quiet(plot_composition(counts, g, meta, split = 'Body Site', legend = l))), 1L)
@@ -129,10 +128,6 @@ for (w in c(6.5, 9, 14)) for (s in c('y', 'both')) {
   # Room for them under every panel, though the axis be shared.
   expect_true(all(vapply(ns$PANEL$last$panels, function (p) p$mai[[1]], 0) > 0.25), info = paste(w, s))
 }
-g <- data.frame(label = c('b', 'a', 'b'), span = c(4, 6, 2), of = c(10, 10, 5), stringsAsFactors = FALSE)
-expect_equal(ns$cb_group_slots(g, 1.08), c(b = 0.4, a = 0.6))
-expect_equal(ns$cb_group_slots(g, 1.08, c(0, 20)), c(b = 0.1, a = 0.3))
-expect_null(ns$cb_group_slots(NULL, 1))
 
 # A level with nothing to draw.
 none <- counts

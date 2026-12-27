@@ -408,14 +408,3 @@ print_mieco_splsda_tune <- function (x, ...) {
 
 # Draws a splsda_tune() result (see ?splsda_tune, "Plots").
 plot_mieco_splsda_tune <- function (x, ...) drawn_by_core()
-
-
-
-splsda_match <- function (x, arg, choices) {
-  if (!is.character(x) || length(x) != 1 || is.na(x))
-    stop_input(sprintf('`%s` must be one of %s.', arg, name_list(choices)), arg = arg)
-  i <- pmatch(tolower(x), choices)
-  if (is.na(i))
-    stop_input(sprintf('`%s` must be one of %s.', arg, name_list(choices)), arg = arg)
-  choices[[i]]
-}

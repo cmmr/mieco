@@ -21,6 +21,11 @@ PLOT_DATA <- local({
   list2env(list(
     meta = meta, cts = cts, xy = matrix(stats::runif(2 * n), n, 2, dimnames = list(rownames(meta), c('lon', 'lat'))), bc = bray(cts),
     al = cbind(shannon = shannon(cts), observed = observed(cts), simpson = simpson(cts)), arms = rep(c('u', 'v', 'w'), c(29, 29, 2)),
+    few = cts[c(1:4, 25:28, 49:50), 1:12], fewm = meta[c(1:4, 25:28, 49:50), ], conc = exp(stats::rnorm(n, 1, 0.5)), blank = rep(c(FALSE, TRUE), c(52, 8)),
+    mix = local({ m <- cts; m[1:40, 21:26] <- 0L; m[13:60, 3:9] <- 0L; m[1:30, 12:15] <- 0L; m }),
+    env = cbind(pH = cts[, 1] + stats::rnorm(n), temp = stats::rnorm(n), salt = cts[, 9] - cts[, 3] + stats::rnorm(n), depth = stats::rnorm(n)),
+    clades = paste0('k__K;p__P', rep(1:3, 10), ';c__C', rep(1:6, 5), ';g__', colnames(cts)),
+    phylo = read_tree(paste0('(', paste0('(', vapply(split(sQuote(colnames(cts), FALSE), rep(1:6, each = 5)), function (s) paste0(s, ':', c(1, 2, 1.5, 0.5, 1), collapse = ','), ''), '):', 1:6 / 2, collapse = ','), ');')),
     grad = grad, tab = tab ), parent = asNamespace('mieco'))
 })
 PLOT_MORE <- list(
@@ -52,7 +57,7 @@ PLOT_MORE <- list(
   sensitivity_two = quote(da_sensitivity(cts, 'da_lm', formula = ~ diet, data = meta, norm = c('clr', 'log'), pseudocount = c(0.5, 1), crossed = TRUE)),
   # Boxes.
   kruskal = quote(alpha_kruskal(al, 'diet', meta)), kruskal_split = quote(alpha_kruskal(al, 'diet', meta, split = 'site')), wilcoxon = quote(alpha_wilcoxon(al, 'arm', meta)),
-  wilcoxon_split = quote(alpha_wilcoxon(al, 'arm', meta, split = 'site')), ttest = quote(alpha_ttest(al, 'site', meta, pairwise = TRUE)), others = quote(alpha_wilcoxon(al, 'site', meta, contrast = 'gut')),
+  wilcoxon_split = quote(alpha_wilcoxon(al, 'arm', meta, split = 'site')), ttest = quote(alpha_ttest(al, 'site', meta, pairwise = TRUE)), others = quote(alpha_wilcoxon(al, 'site', meta, contrast = c('gut', NA))),
   model = quote(alpha_lm(al, 'site', meta)), model_split = quote(alpha_lm(al, 'diet', meta, split = 'site')), model_two = quote(alpha_lm(al, ~ arm + diet, meta)),
   twelve = quote(alpha_kruskal(al, rep(letters[1:12], 5))), eight = quote(alpha_ttest(al, rep(paste('Group', letters[1:8]), length.out = 60), pairwise = TRUE)), missing = quote(alpha_kruskal(al, rep(c('a', 'b', NA), 20))),
   gam_boxes = quote(alpha_gam(al, ~ diet + s(ph), meta)), ordered = quote(alpha_clme(al, 'day', meta, n_bootstraps = 50)), ordered_split = quote(alpha_clme(al, 'day', meta, split = 'site', n_bootstraps = 50)),
@@ -61,7 +66,35 @@ PLOT_MORE <- list(
   distances = quote(first_distances(bc, state = 'day', subject = 'subj', data = meta)), stochasticity = quote(stochasticity_ratio(cts, 'diet', meta, n_draws = 20, compare = TRUE, n_bootstraps = 20)),
   stochasticity_split = quote(stochasticity_ratio(cts, data = meta, split = 'site', n_draws = 20, compare = TRUE, n_bootstraps = 20)),
   accumulation_random = quote(species_accumulation(cts, groups = 'site', data = meta, method = 'random', permutations = 9)),
-  accumulation_random_split = quote(species_accumulation(cts, data = meta, split = 'site', method = 'random', permutations = 9)) )
+  accumulation_random_split = quote(species_accumulation(cts, data = meta, split = 'site', method = 'random', permutations = 9)),
+  # Bars and histograms.
+  mrpp = quote(mrpp(bc, 'diet', meta, permutations = 99)), mrpp_split = quote(mrpp(bc, 'diet', meta, permutations = 99, split = 'site')),
+  permdisp = quote(permdisp(bc, 'site', meta, permutations = 99)), permdisp_split = quote(permdisp(bc, 'diet', meta, permutations = 99, split = 'site')), permdisp_twelve = quote(permdisp(bc, rep(paste('Group', letters[1:12]), 5), permutations = 9)),
+  mirkat = quote(mirkat(list(bray = bc, canberra = canberra(cts), euclidean = euclidean(cts)), 'ph', meta, permutations = 99)),
+  mirkat_split = quote(mirkat(list(bray = bc, canberra = canberra(cts)), 'ph', meta, permutations = 99, split = 'site')), permanova = quote(permanova(bc, 'diet', meta, permutations = 199)),
+  permanova_split = quote(permanova(bc, 'diet', meta, permutations = 199, split = 'site')), anosim_split = quote(anosim(bc, 'diet', meta, permutations = 99, split = arms)), mantel_split = quote(mantel(bc, 'ph', meta, permutations = 99, split = 'site')),
+  procrustes_split = quote(procrustes_test(bc, canberra(cts), permutations = 99, data = meta, split = 'site')), coinertia_split = quote(coinertia(cts, 'ph', meta, permutations = 99, split = 'site')),
+  nested = quote(nodf_test(mix, n_draws = 99)), decontam = quote(decontam(cts, conc, blank)), decontam_either = quote(decontam(cts, conc, blank, method = 'either')), decontam_not = quote(decontam_not(cts, blank)),
+  rmt_long = quote(assoc_rmt(sparcc(cts, n_draws = 3), unfold = 'spline')), net_random = quote(assoc_network_random(assoc_network(sparcc(cts, n_draws = 3), threshold = 0.1), n_random = 30)),
+  hierarchical = quote(varpart_hierarchical(cts, ~ site + diet + ph, data = meta, permutations = 9)), hierarchical_two = quote(varpart_hierarchical(cts, ~ site + diet, data = meta)),
+  assembly = quote(assembly_processes(few, phylo, groups = 'site', data = fewm, n_draws = 9)), assembly_split = quote(assembly_processes(few, phylo, data = fewm, split = 'site', n_draws = 9)),
+  stochastic_one = quote(stochasticity_ratio(cts, n_draws = 9)), icamp = quote(icamp(few, phylo, groups = 'site', data = fewm, n_draws = 9, min_bin_size = 4)), icamp_split = quote(icamp(few, phylo, data = fewm, split = rep(c('u', 'v'), 5), n_draws = 9, min_bin_size = 4)),
+  feast = quote(feast(few, c('gut', NA, 'gut', 'soil', NA, 'sea', 'sea', NA, 'soil', NA))), feast_split = quote(feast(cts, rep(c('gut', NA, 'soil', NA, 'sea'), 12), data = meta, split = 'site')), dmm = quote(dmm(cts, n_types = 1:3)),
+  partition_draws = quote(beta_partition_multi(cts, n_sites = 5, n_draws = 30)), partition_all = quote(beta_partition_multi(cts)), partition_split = quote(beta_partition_multi(cts, data = meta, split = 'site')),
+  partition_split_draws = quote(beta_partition_multi(mix, n_sites = 4, n_draws = 9, data = meta, split = 'site')), dbmem = quote(dbmem(xy)),
+  lefse = quote(lefse(cts, 'diet', meta, n_bootstraps = 9, lda_threshold = 1)), lefse_two = quote(lefse(cts, 'site', meta, n_bootstraps = 9, lda_threshold = 1)), lefse_clades = quote(lefse(cts, 'diet', meta, n_bootstraps = 9, lda_threshold = 1, taxonomy = clades)),
+  indicators = quote(indicator_species(mix, 'site', meta, permutations = 99)),
+  # Dot charts and forests.
+  mpd = quote(mpd_ses(cts, phylo, n_draws = 19)), mntd = quote(mntd_ses(few, phylo, n_draws = 19)), pairs = quote(assoc_pairs(sparcc(cts, n_draws = 3), threshold = 0.05)), simper = quote(simper(cts, 'site', meta, permutations = 19)),
+  vulnerable = quote(assoc_network_vulnerability(assoc_network(sparcc(cts, n_draws = 3), threshold = 0.1))), fastancom_all = quote(fastancom(cts, 'arm', meta)), ancom_all = quote(ancom(cts, 'diet', meta)),
+  bc_global = quote(ancombc_global(ancombc2(cts, ~ diet, meta, term = 'diet'))), bc_pairs = quote(ancombc_pairwise(ancombc2(mix, ~ site, meta, term = 'site'))), bc_dunnett = quote(ancombc_dunnett(ancombc2(cts, ~ diet, meta, term = 'diet'), n_bootstraps = 10)), bc_trend = quote(ancombc_trend(ancombc2(cts, ~ diet, meta, term = 'diet'), n_bootstraps = 10)), da_three = quote(da_lm(cts, ~ diet + ph, meta)), wilcoxon_da = quote(da_ttest(cts, 'arm', meta)), many_da = quote(limma(mix, ~ site + ph, meta)),
+  mantel_regression = quote(mantel_regression(bc ~ ph + day + diet, data = meta, permutations = 19)),
+  # Heat maps, trees and diagrams.
+  dist_twelve = quote(bray(few)), dist_sixty = quote(bray(cts)), variation = quote(variation_array(cts + 1)), zeros = quote(zero_pattern(mix)), nodf = quote(nodf(mix)), wnodf = quote(weighted_nodf(few)),
+  cross = quote(cross_assoc(cts, env)), halla = quote(halla(cts, env, alpha = 0.5)), shared = quote(shared_features(mix, 'site', meta)), shared_five = quote(shared_features(mix, rep(letters[1:5], 12), detection = 0.03)),
+  varpart = quote(varpart(cts, ~ site, ~ diet, ~ ph, data = meta)), varpart_two = quote(varpart(cts, ~ site, ~ ph, data = meta)), network = quote(assoc_network(sparcc(cts, n_draws = 3), threshold = 0.1)),
+  net_compare = quote(assoc_network_compare(assoc_network(sparcc(cts[1:30, ], n_draws = 3), threshold = 0.2), assoc_network(sparcc(cts[31:60, ], n_draws = 3), threshold = 0.2))),
+  net_diff = quote(assoc_network_diff(assoc_pearson(cts[1:30, ], norm = 'log'), assoc_pearson(cts[31:60, ], norm = 'log'), alpha = 0.5)) )
 
 # Those that the core draws: list(name, x, type). `more`: with PLOT_MORE.
 plot_jobs <- function (more = TRUE) {

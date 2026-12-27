@@ -481,44 +481,4 @@ NULL
 plot_mieco_maaslin3 <- function (
     x, covariate = NULL, model = c('abundance', 'prevalence'),
     type = c('volcano', 'ma', 'forest', 'rank'), labels = 10, n_features = 30,
-    conf_level = 0.95, numerator = NULL, denominator = NULL, ... ) {
-
-  model <- test_plot_type(model, c('abundance', 'prevalence'))
-
-  covariate <- da_rank_covariate(x, covariate)
-
-  if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
-      !(conf_level > 0 && conf_level < 1))
-    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
-
-  r   <- x[x$covariate == covariate, , drop = FALSE]
-  ab  <- model == 'abundance'
-  est <- if (ab) r$coef_abundance else r$coef_prevalence
-  se  <- if (ab) r$se_abundance else r$se_prevalence
-  q   <- if (ab) suppressWarnings(core_qt((1 + conf_level) / 2, r$dof_abundance))
-         else core_qnorm((1 + conf_level) / 2)
-  nul <- if (ab) r$null_abundance else r$null_prevalence
-  nul <- unique(nul[!is.na(nul)])
-
-  est_lab <- if (!ab) 'Log odds ratio (prevalence)'
-    else {
-      b <- attr(x, 'log_base', exact = TRUE)
-      if (isTRUE(b == 2)) 'Coefficient (abundance, log2)'
-      else if (isTRUE(abs(b - exp(1)) < 1e-12)) 'Coefficient (abundance, natural log)'
-      else 'Coefficient (abundance)'
-    }
-
-  da_plot(
-    x, labels, n_features, list(...),
-    est = est, p = if (ab) r$q_abundance else r$q_prevalence,
-    reject = if (ab) r$reject_abundance else r$reject_prevalence,
-    feature = r$feature,
-    lo = est - q * se, hi = est + q * se,
-    what     = paste0(covariate, ', ', model),
-    est_lab  = est_lab,
-    interval = sprintf('unadjusted %s confidence intervals', plot_pct(conf_level)),
-    num = numerator, den = denominator,
-    extra = if (length(nul) == 1L && nul != 0) { if (panel_is_one()) 'tested against the median of each level' else sprintf('tested against the median, %.3g', nul) } )
-
-  invisible(x)
-}
+    conf_level = 0.95, numerator = NULL, denominator = NULL, ... ) drawn_by_core()

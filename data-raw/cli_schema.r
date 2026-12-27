@@ -19,7 +19,20 @@ CLI_C_LATER <- character(0)
 
 # The functions the program runs: the native ones, but those above, and those
 # that no command runs (CLI_REASONS, R/cli.r).
-cli_c_functions <- function (ns = asNamespace('mieco')) setdiff(ns$native_functions(), c(CLI_C_LATER, names(ns$CLI_REASONS)))
+cli_c_functions <- function (ns = asNamespace('mieco')) c(setdiff(ns$native_functions(), c(CLI_C_LATER, names(ns$CLI_REASONS))), names(cli_c_plots(ns)))
+
+# The plots that the core draws of results (.plots, core_draws() in R/plot_core.r), by the
+# function that draws them in R, which is a command: the kinds of result of each. (Those that a
+# function makes of a table, such as plot_abundance()'s, have no kind of their own in the schema.)
+cli_c_plots <- function (ns = asNamespace('mieco')) {
+  drawn <- .Call(ns$C_mieco_call, '.plots', list(), 1L)
+  fns   <- grep('^plot_', ns$schema_functions(), value = TRUE)
+  out   <- lapply(stats::setNames(nm = sort(fns, method = 'radix')), function (fn) {
+    entry <- ns$mieco_schema(fn)
+    if (!is.null(entry$plot)) Filter(function (k) entry$plot %in% drawn[[k]], names(entry$kinds))
+  })
+  out[lengths(out) > 0L]
+}
 
 cli_schema_c <- function () {
 
@@ -74,12 +87,16 @@ cli_schema_c <- function () {
 
   rows    <- character(0)
   methods <- character(0)
+  figures <- cli_c_plots(ns)
+  # (The graphical ones have no name of their own.)
+  named   <- function (specs) lapply(stats::setNames(nm = names(specs)), function (nm) c(specs[[nm]], if (is.null(specs[[nm]]$name)) list(name = nm)))
   for (fn in fns) {
     entry <- ns$mieco_schema(fn)
+    draws <- if (fn %in% names(figures)) entry$plot
     sel   <- ns$cli_selector(fn)
     dots  <- Find(function (p) p$name == '...', entry$params)
-    if (!is.null(entry$plot) || !is.null(dots$via) || isTRUE(dots$vary)) stop('src/cli can\'t run ', fn, '()')
-    specs <- ns$cli_specs(fn, if (!is.null(sel)) '')
+    if ((!is.null(entry$plot) && is.null(draws)) || !is.null(dots$via) || isTRUE(dots$vary)) stop('src/cli can\'t run ', fn, '()')
+    specs <- named(ns$cli_specs(fn, if (!is.null(sel)) ''))
     at    <- give(specs)
 
     # The methods of a wrapper.
@@ -96,21 +113,20 @@ cli_schema_c <- function () {
     title <- Find(function (x) identical(attr(x, 'Rd_tag'), '\\title'), ns$rd_page(fn))
     title <- trimws(gsub('\\s+', ' ', ns$rd_text(title)))
     rows  <- c(rows, row(str(fn), if (length(ret$kind)) words(ret$kind) else 'NULL', at, if (length(parts)) words(parts) else 'NULL',
-                         if (length(ret$plots)) words(ret$plots) else 'NULL', str(sel), from, length(methods) - from, str(title)))
+                         if (length(ret$plots)) words(ret$plots) else 'NULL', str(sel), from, length(methods) - from, str(title), str(draws)))
   }
 
-  # The figures that the core draws (core_draws(), R/plot_core.r): the arguments of
-  # each plot by kind of result; the split's own and the graphical ones come last.
-  plots <- vapply(c('ord', 'coinertia', 'procrustes_test'), function (kind) {
-    entry <- ns$mieco_schema('plot_scatter')
-    specs <- ns$cli_specs('plot_scatter', kinds = kind)
-    specs <- lapply(stats::setNames(nm = names(specs)), function (nm) c(specs[[nm]], if (is.null(specs[[nm]]$name)) list(name = nm)))
+  # The figures: the arguments of each plot by kind of result; the split's own and the
+  # graphical ones come last.
+  plots <- unlist(lapply(names(figures), function (fn) vapply(figures[[fn]], function (kind) {
+    entry <- ns$mieco_schema(fn)
+    specs <- named(ns$cli_specs(fn, kinds = kind))
     split <- vapply(entry$kinds[[kind]]$split$args, `[[`, '', 'name')
     more  <- names(ns$CLI_GRAPHICS)
     at    <- give(specs[c(setdiff(names(specs), c(split, more)), split, more)])
-    row(str(kind), str('scatter'), paste0('{ ', paste(c(str('plot_scatter'), str(kind), at,
-        'NULL, NULL, NULL, 0, 0, NULL'), collapse = ', '), ' }'), length(split), length(more))
-  }, '')
+    row(str(kind), str(entry$plot), paste0('{ ', paste(c(str(fn), str(kind), at,
+        'NULL, NULL, NULL, 0, 0, NULL', str(entry$plot)), collapse = ', '), ' }'), length(split), length(more))
+  }, '')), use.names = FALSE)
 
   # (In the order of the bytes, whatever the locale's.)
   others <- sort(setdiff(ns$schema_functions(), fns), method = 'radix')

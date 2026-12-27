@@ -38,7 +38,7 @@ static const char *captions (const char *const *parts, int n) {
   return fig_notes(once, m);
 }
 
-static void panel_texts (fig_t *f, const char **text) {
+void fig_panel_texts (fig_t *f, const char **text) {
   fig_facet_t *p = f->seen;
   if (!p) return;
   if (p->plain) {
@@ -83,16 +83,21 @@ double fig_heads_h (const fig_t *f, const char *main, const char *sub, fig_type_
 // Where a text starts: at the plot region's left edge, or as far left of it as
 // keeps it in the figure (plot_left_x()).
 static double left_x (const fig_t *f, const char *s, fig_type_t t) {
-  return larger(smaller(f->mai[1], f->w - fig_width(f, s, t.size, t.font) - 0.05), 0.05);
+  return larger(smaller(f->text_left > 0 ? f->text_left : f->mai[1], f->w - fig_width(f, s, t.size, t.font) - 0.05), 0.05);
 }
 
-static void draw_heads (fig_t *f, const char *main, const char *sub, fig_type_t tm, fig_type_t ts, double y) {
+void fig_draw_heads (fig_t *f, const char *main, const char *sub, fig_type_t tm, fig_type_t ts, double y) {
   static const fig_anchor_t A = { 0, 0, 0 };
   if (sub) {
     fig_text(f, "subtitle", left_x(f, sub, ts), y, sub, ts, A);
     y += fig_lines(sub) * fig_line(f, ts.size) + 0.2 * fig_lu(f);
   }
   if (main) fig_text(f, "title", left_x(f, main, tm), y, main, tm, A);
+}
+
+void fig_draw_caption (fig_t *f, const char *caption, double y) {
+  static const fig_anchor_t A = { 0, 1, 0 };
+  if (caption) fig_text(f, "caption", left_x(f, caption, fig_caption_type()), y, caption, fig_caption_type(), A);
 }
 
 double fig_title_width (const fig_t *f) { return larger(larger(f->w - f->mai[1] - 0.08, 0.6 * f->w), 0.1); }
@@ -131,7 +136,7 @@ void fig_frame (fig_t *f, const fig_args_t *a, const char *const *text, const do
 
   memset(fr, 0, sizeof(*fr));
   memcpy(fr->text, text, sizeof(fr->text));
-  panel_texts(f, fr->text);
+  fig_panel_texts(f, fr->text);
   if (!a->ann) memset(fr->text, 0, sizeof(fr->text));
   for (int k = 0; k < FIG_N_TEXTS; k++) if (!fig_has_text(fr->text[k])) fr->text[k] = NULL;
   fr->main   = a->main;
@@ -243,13 +248,13 @@ void fig_plain (fig_t *f, const fig_args_t *a, const char *const *text, double l
   if (!a->ann) memset(fr->text, 0, sizeof(fr->text));
   int blank = text[FIG_XLAB] && !*text[FIG_XLAB];   // (An axis title that is empty leaves its room.)
   for (int k = 0; k < FIG_N_TEXTS; k++) if (!fig_has_text(fr->text[k])) fr->text[k] = NULL;
-  memcpy(f->mai, d->mai, sizeof(f->mai));
+  memcpy(f->mai, f->given ? f->given : d->mai, sizeof(f->mai));
   f->mai[1] = larger(f->mai[1], left * lu);
   f->mai[3] = larger(f->mai[3], right);
   f->own_margins = 1;
-  wide = larger(larger(f->w - f->mai[1] - 0.08, 0.6 * f->w), 0.1);
+  wide = larger(larger(f->w - (f->text_left > 0 ? f->text_left : f->mai[1]) - 0.08, 0.6 * f->w), 0.1);
   const char *main = fr->text[FIG_MAIN];
-  if (!a->has[FIG_MAIN]) main = fig_wrap(f, main, wide, d->main.size, d->main.font);
+  if (!a->has[FIG_MAIN] || f->head > 0) main = fig_wrap(f, main, wide, d->main.size, d->main.font);
   const char *sub  = fig_wrap(f, fr->text[FIG_SUB], wide, a->sub.size, a->sub.font);
   const char *cap  = fig_wrap(f, fr->text[FIG_CAPTION], wide, tc.size, tc.font), *xlab = fr->text[FIG_XLAB];
   fr->text[FIG_MAIN]    = f->title = main;
@@ -258,18 +263,24 @@ void fig_plain (fig_t *f, const fig_args_t *a, const char *const *text, double l
   double line = blank ? d->mgp[1] + 1.3 : d->mgp[0] + (xlab ? fig_lines(xlab) : 1) * a->lab.size + 0.3;   // plot_caption_line()
   double was[4];
   memcpy(was, f->mai, sizeof(was));
-  if (sub) f->mai[2] = larger(f->mai[2], 0.35 * lu + fig_heads_h(f, main, sub, a->main, a->sub) + 0.1);
-  if (cap) f->mai[0] = larger(f->mai[0], line * lu + fig_lines(cap) * fig_line(f, tc.size) + 0.08);
-  if (memcmp(was, f->mai, sizeof(was)) != 0) fig_squash(f->mai, f->w, f->h);
+  if (f->head > 0) f->mai[2] = larger(f->mai[2], f->head + fig_heads_h(f, main, sub, a->main, a->sub) + 0.1);
+  else if (sub) f->mai[2] = larger(f->mai[2], 0.35 * lu + fig_heads_h(f, main, sub, a->main, a->sub) + 0.1);
+  if (cap && f->foot > 0) f->mai[0] = larger(f->mai[0], f->foot_from + 0.3 * lu + fig_lines(cap) * fig_line(f, tc.size));
+  else if (cap) f->mai[0] = larger(f->mai[0], line * lu + fig_lines(cap) * fig_line(f, tc.size) + 0.08);
+  if (f->foot > 0 || memcmp(was, f->mai, sizeof(was)) != 0) fig_squash(f->mai, f->w, f->h);
+  // (A cell of a small page: some plot remains.)
+  if (f->w - f->mai[1] - f->mai[3] < 0.05 || f->h - f->mai[0] - f->mai[2] < 0.05) fig_squash(f->mai, f->w, f->h);
   memcpy(f->grown, f->mai, sizeof(f->grown));
   if (l) {
     if (l->right) f->mai[3] = larger(f->mai[3], l->w + 0.1);
     else          f->mai[0] += l->h;
     fig_squash(f->mai, f->w, f->h);
   }
-  fr->caption_at = line * lu;
-  fr->title_mid  = !sub;
-  if (sub) fr->title_at = 0.35 * lu + fig_lines(sub) * fig_line(f, a->sub.size) + 0.2 * lu;
+  fr->caption_at = f->foot > 0 ? f->foot : line * lu;
+  fr->title_mid  = !sub && !(f->head > 0);
+  fr->sub_at     = f->head > 0 ? f->head : 0.35 * lu;
+  if (f->head > 0) fr->title_at = f->head;
+  if (sub) fr->title_at = fr->sub_at + fig_lines(sub) * fig_line(f, a->sub.size) + 0.2 * lu;
 }
 
 static void annotate_plain (fig_t *f, const fig_frame_t *fr) {
@@ -280,9 +291,9 @@ static void annotate_plain (fig_t *f, const fig_frame_t *fr) {
   const char *main = fr->text[FIG_MAIN], *sub = fr->text[FIG_SUB], *cap = fr->text[FIG_CAPTION];
   if (fr->text[FIG_XLAB]) fig_text(f, "x-title", (r[0] + r[1]) / 2, r[2] - (f->d->mgp[0] + 0.8) * lu, fr->text[FIG_XLAB], fr->lab, FOOT);
   if (fr->text[FIG_YLAB]) fig_text(f, "y-title", r[0] - (f->d->mgp[0] + 0.2) * lu, (r[2] + r[3]) / 2, fr->text[FIG_YLAB], fr->lab, SIDE);
-  if (sub)  fig_text(f, "subtitle", left_x(f, sub, fr->sub), r[3] + 0.35 * lu, sub, fr->sub, LEFT);
+  if (sub)  fig_text(f, "subtitle", left_x(f, sub, fr->sub), r[3] + fr->sub_at, sub, fr->sub, LEFT);
   if (main && fr->centered) MID.h = 0.5;
-  if (main) fig_text(f, "title", fr->centered ? (r[0] + r[1]) / 2 : r[0], fr->title_mid ? (r[3] + f->h) / 2 : r[3] + fr->title_at, main, fr->main, fr->title_mid ? MID : LEFT);
+  if (main) fig_text(f, "title", fr->centered ? (r[0] + r[1]) / 2 : f->text_left > 0 ? f->text_left : r[0], fr->title_mid ? (r[3] + f->h) / 2 : r[3] + fr->title_at, main, fr->main, fr->title_mid ? MID : LEFT);
   if (cap)  fig_text(f, "caption", left_x(f, cap, fig_caption_type()), r[2] - fr->caption_at, cap, fig_caption_type(), UNDER);
 }
 
@@ -298,32 +309,46 @@ static void axis_mark (fig_t *f, const fig_frame_t *fr, int side, const double *
            "labels", mi_strings(labels ? labels : none, n),
            "perpendicular", mi_flag(side == 1 ? fr->las >= 2 : fr->las == 1 || fr->las == 2),
            "size", mi_dbl(fr->axis.size), "font", mi_int(fr->axis.font), "color", mi_string(fr->axis.color),
-           "line_color", mi_string(f->d->fg), "tick", mi_dbl(-f->d->tcl * lu), "gap", mi_dbl(f->d->mgp[1] * lu), NULL);
+           "line_color", mi_string(f->d->fg), "tick", mi_dbl(-f->d->tcl * lu), "gap", mi_dbl(f->d->mgp[1] * lu), "bare", fr->no_line ? mi_flag(1) : NULL, NULL);
 }
 
 // Labels that would touch the one before them are left out (?axis, "gap.axis"):
 // closer than an "m" is wide, or for labels across the axis than a quarter of a
 // capital's height.
+int fig_ticks_apart (const fig_t *f, const fig_frame_t *fr, int side, const double *at, const char **labels, int n, const char **s) {
+  int     across = side == 1 ? fr->las >= 2 : fr->las == 1 || fr->las == 2, lost = 0;
+  double *w      = (double *) mi_alloc((size_t) n + 1, sizeof(double)), last = -INFINITY, r[4];
+  double  cap    = f->d->cap * f->cex * fr->axis.size, gap = across ? 0.25 * cap : fig_width(f, "m", fr->axis.size, fr->axis.font);
+  int     back   = n > 1 && (side == 1 ? fig_x(f, at[0]) > fig_x(f, at[n - 1]) : fig_y(f, at[0]) > fig_y(f, at[n - 1]));
+  fig_region(f, r);
+  fig_widths(f, labels, n, fr->axis.size, fr->axis.font, w);
+  for (int j = 0; j < n; j++) {
+    int    k   = back ? n - 1 - j : j;
+    double mid = side == 1 ? fig_x(f, at[k]) : fig_y(f, at[k]), half = (across ? cap : w[k]) / 2;
+    int    out = side == 1 ? mid < r[0] - 1e-3 || mid > r[1] + 1e-3 : mid < r[2] - 1e-3 || mid > r[3] + 1e-3;
+    if (out || mid - half < last + gap) { s[k] = ""; lost++; }
+    else { s[k] = labels[k]; last = mid + half; }
+  }
+  return lost;
+}
+
 void fig_ticks_draw (fig_t *f, const fig_frame_t *fr, int side, const double *at, const char **labels, int n) {
   if (labels) {
-    int          across = side == 1 ? fr->las >= 2 : fr->las == 1 || fr->las == 2;
-    double      *w      = (double *) mi_alloc((size_t) n + 1, sizeof(double)), last = -INFINITY;
-    double       cap    = f->d->cap * f->cex * fr->axis.size, gap = across ? 0.25 * cap : fig_width(f, "m", fr->axis.size, fr->axis.font);
-    const char **s      = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
-    int          back   = n > 1 && (side == 1 ? fig_x(f, at[0]) > fig_x(f, at[n - 1]) : fig_y(f, at[0]) > fig_y(f, at[n - 1]));
-    fig_widths(f, labels, n, fr->axis.size, fr->axis.font, w);
-    for (int j = 0; j < n; j++) {
-      int    k   = back ? n - 1 - j : j;
-      double mid = side == 1 ? fig_x(f, at[k]) : fig_y(f, at[k]), half = (across ? cap : w[k]) / 2;
-      double r[4];
-      fig_region(f, r);
-      int out = side == 1 ? mid < r[0] - 1e-3 || mid > r[1] + 1e-3 : mid < r[2] - 1e-3 || mid > r[3] + 1e-3;
-      if (out || mid - half < last + gap) s[k] = "";
-      else { s[k] = labels[k]; last = mid + half; }
-    }
+    const char **s = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
+    (void) fig_ticks_apart(f, fr, side, at, labels, n, s);
     labels = s;
   }
   axis_mark(f, fr, side, at, labels, n);
+}
+
+void fig_axis_bare (fig_t *f, int side, const double *at, const char **labels, int n, double size, int las) {
+  fig_frame_t fr;
+  memset(&fr, 0, sizeof(fr));
+  fr.axis      = f->d->axis;
+  fr.axis.size = size;
+  fr.las       = las;
+  fr.no_line   = 1;
+  fig_ticks_draw(f, &fr, side, at, labels, n);
 }
 
 // The ticks of a numeric axis.
@@ -379,15 +404,12 @@ void fig_annotate (fig_t *f, const fig_frame_t *fr) {
     fig_text(f, "x-title", (r[0] + r[1]) / 2, below, xlab, fr->lab, A);
     below -= fig_lines(xlab) * fig_line(f, fr->lab.size);
   }
-  if (cap) {
-    fig_anchor_t A = { 0, 1, 0 };
-    fig_text(f, "caption", left_x(f, cap, fig_caption_type()), below - 0.3 * lu, cap, fig_caption_type(), A);
-  }
+  fig_draw_caption(f, cap, below - 0.3 * lu);
   if (ylab) {
     fig_anchor_t A = { 0.5, 0, 90 };
     fig_text(f, "y-title", r[0] - (fr->y_axis ? fr->tick_gap + (fr->ycat ? fr->ywidth : fr->ytick_w) : 0) - YLAB_GAP * lu, (r[2] + r[3]) / 2, ylab, fr->lab, A);
   }
-  draw_heads(f, fr->text[FIG_MAIN], fr->text[FIG_SUB], fr->main, fr->sub, r[3] + 0.35 * lu);
+  fig_draw_heads(f, fr->text[FIG_MAIN], fr->text[FIG_SUB], fr->main, fr->sub, r[3] + 0.35 * lu);
 }
 
 
@@ -424,8 +446,22 @@ int fig_legend_layout (const fig_t *f, int right, const char *const *labels, int
   return 1;
 }
 
+void fig_legend_keys (fig_legend_t *l, const fig_legend_t *from) {
+  l->color      = from->color;
+  l->shape      = from->shape;
+  l->n_shape    = from->n_shape;
+  l->dash       = from->dash;
+  l->width      = from->width;
+  l->widths     = from->widths;
+  l->fill       = from->fill;
+  l->point_size = from->point_size;
+  l->box        = from->box;
+  l->box_border = from->box_border;
+  l->font       = from->font;
+}
+
 // In the units of legend(): a character's width and height at the legend's
-// size. Each column is a key 2 wide (4 with lines, 3.3 with both) and the widest
+// size. Each column is a key 2 wide (4 with lines, 3.3 with both, 2.8 with boxes) and the widest
 // label; half a character more at the right; a row more than the labels and the
 // title have. A point is 1 into its key; a line begins there and is 2 long, or
 // with points 0.3 into it.
@@ -434,12 +470,14 @@ void fig_legend_at (fig_t *f, const fig_legend_t *l, double x, double y) {
   int    n = l->n, rows = (n + l->ncol - 1) / l->ncol, lines = 1;
   for (int k = 0; k < n; k++) if (fig_lines(l->labels[k]) > lines) lines = fig_lines(l->labels[k]);
   double tall = (lines - 1) * fig_line(f, l->size) + f->d->cap * f->cex * l->size, row = larger(rh, tall);
-  double most = fig_widest(f, l->labels, n, l->size, 1);
-  int    lined = l->dash != NULL, dotted = l->shape != NULL;
-  double key  = (lined ? dotted ? 3.3 : 4 : 2) * cw, from = (lined && dotted ? 0.3 : 1) * cw;
+  double most = 0;
+  for (int k = 0; k < n && l->font; k++) most = larger(most, fig_width(f, l->labels[k], l->size, l->font[k]));
+  if (!l->font) most = fig_widest(f, l->labels, n, l->size, 1);
+  int    lined = l->dash != NULL, dotted = l->shape != NULL, boxed = l->box != NULL;
+  double key  = (lined ? dotted ? 3.3 : 4 : boxed ? 2.8 : 2) * cw, from = (lined && dotted ? 0.3 : 1) * cw;
   double w    = larger(l->ncol * (most + key), l->title ? fig_width(f, l->title, l->size, 1) : 0) + 0.5 * cw;
   double h    = (rows + (l->title ? 1 : 0)) * row + rh;
-  if (!l->right) { x -= w / 2; y += h; }
+  if (!l->right) { x -= w / 2; if (!l->hang) y += h; }
 
   double *v = (double *) mi_alloc(3 * (size_t) n, sizeof(double)), first = x + larger(0, (w - 0.5 * cw - l->ncol * (most + key)) / 2);
   for (int k = 0; k < n; k++) {
@@ -448,13 +486,28 @@ void fig_legend_at (fig_t *f, const fig_legend_t *l, double x, double y) {
     v[2 * n + k] = y - (1 + k % rows + (l->title ? 1 : 0)) * row;
   }
   double width = l->width > 0 ? l->width : 1;
-  if (lined) {
-    double      *s = (double *) mi_alloc(3 * (size_t) n, sizeof(double));
+  if (boxed) {
+    double      *s = (double *) mi_alloc(4 * (size_t) n, sizeof(double));
     const char **c = (const char **) mi_alloc(2 * (size_t) n, sizeof(char *));
     int          m = 0;
-    for (int k = 0; k < n; k++) if (l->dash[k]) { s[m] = v[k]; s[n + m] = v[2 * n + k]; s[2 * n + m] = v[k] + 2 * cw; c[m] = l->color[k]; c[n + m++] = l->dash[k]; }
+    for (int k = 0; k < n; k++) if (l->box[k]) {
+      s[m]         = v[k];
+      s[n + m]     = v[2 * n + k] - rh / 4;
+      s[2 * n + m] = v[k] + 0.8 * cw;
+      s[3 * n + m] = v[2 * n + k] + rh / 4;
+      c[m]         = l->box[k];
+      c[n + m++]   = l->box_border ? l->box_border[k] : NULL;
+    }
+    if (m) fig_mark(f, "rect", "legend", FIG_INCHES, 0, "x", fig_vec(s, m), "y", fig_vec(s + n, m), "x1", fig_vec(s + 2 * n, m), "y1", fig_vec(s + 3 * n, m),
+                    "fill", fig_strs(c, m), "color", l->box_border ? fig_strs(c + n, m) : NULL, "width", mi_dbl(1), NULL);
+  }
+  if (lined) {
+    double      *s = (double *) mi_alloc(4 * (size_t) n, sizeof(double));
+    const char **c = (const char **) mi_alloc(2 * (size_t) n, sizeof(char *));
+    int          m = 0;
+    for (int k = 0; k < n; k++) if (l->dash[k]) { s[3 * n + m] = l->widths ? l->widths[k] : width; s[m] = v[k]; s[n + m] = v[2 * n + k]; s[2 * n + m] = v[k] + 2 * cw; c[m] = l->color[k]; c[n + m++] = l->dash[k]; }
     if (m) fig_mark(f, "segments", "legend", FIG_INCHES, 0, "x", fig_vec(s, m), "y", fig_vec(s + n, m), "x1", fig_vec(s + 2 * n, m), "y1", fig_vec(s + n, m),
-                    "color", fig_strs(c, m), "width", mi_dbl(width), "dash", fig_strs(c + n, m), NULL);
+                    "color", fig_strs(c, m), "width", fig_dbls(s + 3 * n, m), "dash", fig_strs(c + n, m), NULL);
   }
   if (dotted) {
     double      *s = (double *) mi_alloc(3 * (size_t) n, sizeof(double));
@@ -477,7 +530,7 @@ void fig_legend_at (fig_t *f, const fig_legend_t *l, double x, double y) {
     fig_text(f, "legend", x + w / 2, y - row, l->title, t, A);
   }
   fig_mark(f, "text", "legend", FIG_INCHES, 0, "x", fig_vec(v + n, n), "y", fig_vec(v + 2 * n, n), "label", mi_strings(l->labels, n),
-           "size", mi_dbl(t.size), "font", mi_int(1), "color", mi_string(t.color), "h", mi_dbl(0), "v", mi_dbl(0.5), "angle", mi_dbl(0), NULL);
+           "size", mi_dbl(t.size), "font", l->font ? fig_ints(l->font, n) : mi_int(1), "color", mi_string(t.color), "h", mi_dbl(0), "v", mi_dbl(0.5), "angle", mi_dbl(0), NULL);
 }
 
 void fig_legend_draw (fig_t *f, const fig_legend_t *l) {

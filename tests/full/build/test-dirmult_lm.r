@@ -1,4 +1,6 @@
 # (Build tier. The validation tier's tests/full/validation/test-dirmult_lm.r has the rest.)
+source('../figure_parts.r', local = TRUE)
+
 
 #test_that("dirmult_lm", {
 
@@ -266,10 +268,9 @@
   # Print and plot
   # -----------------------------------------------------------------------
 
-  expect_identical(mieco:::da_plot_title(r1), 'Volcano plot of Dirichlet-Multinomial Linear Model')
-  expect_identical(mieco:::dirmult_lm_scale_label(r1), 'scale model: clr, scale_sd = 0.5')
-  expect_identical(mieco:::dirmult_lm_scale_label(a), 'scale model: measured load')
-  expect_null(dirmult_lm_scale_label(structure(1, scale_model = NULL)))
+  expect_identical(figure_text('title', r1, 'volcano'), 'Volcano plot of Dirichlet-Multinomial Linear Model')
+  expect_true(grepl('scale model: clr, scale_sd = 0.5', figure_text('caption', r1, 'forest'), fixed = TRUE))
+  expect_true(grepl('scale model: measured load', figure_text('caption', a, 'forest'), fixed = TRUE))
   expect_true(any(grepl('Dirichlet-Multinomial Linear Model', capture.output(print(r1)))))
   pdf(NULL)
   expect_identical(withVisible(plot(r1))$visible, FALSE)

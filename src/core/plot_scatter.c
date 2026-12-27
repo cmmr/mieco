@@ -725,9 +725,14 @@ static void make_decay (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {
 //======================================================
 // beta_partition()
 //======================================================
-static const char *const PARTS[][4] = {
-  { "sorensen", "Sorensen Dissimilarity", "Turnover", "Nestedness" }, { "jaccard", "Jaccard Dissimilarity", "Turnover", "Nestedness" },
-  { "bray", "Bray-Curtis Dissimilarity", "Balanced variation", "Abundance gradient" }, { "ruzicka", "Ruzicka Dissimilarity", "Balanced variation", "Abundance gradient" } };
+static const char *const PARTS[][6] = {
+  { "sorensen", "Sorensen Dissimilarity", "Turnover", "Nestedness", "turnover", "nestedness" }, { "jaccard", "Jaccard Dissimilarity", "Turnover", "Nestedness", "turnover", "nestedness" },
+  { "bray", "Bray-Curtis Dissimilarity", "Balanced variation", "Abundance gradient", "balanced", "gradient" }, { "ruzicka", "Ruzicka Dissimilarity", "Balanced variation", "Abundance gradient", "balanced", "gradient" } };
+
+const char *const *pl_partition (const char *index) {
+  for (int j = 0; j < 4; j++) if (index && strcmp(PARTS[j][0], index) == 0) return PARTS[j];
+  return NULL;
+}
 
 static void make_partition (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {
 

@@ -44,6 +44,11 @@ void fig_paint (fig_chart_t *c, int under, fig_paint_t paint, const void *ctx) {
   add_item(c, x);
 }
 
+void fig_add_mark (fig_chart_t *c, int under, mi_node *mark) {
+  fig_item_t x = { mark, NULL, NULL, under };
+  add_item(c, x);
+}
+
 void fig_add (fig_chart_t *c, int under, const char *type, const char *role, int clip, ...) {
   va_list ap;
   va_start(ap, clip);
@@ -248,9 +253,17 @@ static void paint_axis (fig_t *f, const void *ctx) {
   fr.axis = f->d->axis;   // (axis() has the device's settings, whatever the plot was given.)
   fr.las  = t->las >= 0 ? t->las : f->d->las;
   if (f->x_item && t->side == 1) { fr.axis = a->axis; fr.las = a->las; }   // (But for boxplot()'s, which is of the plot itself.)
+  if (t->names == 2) {
+    fr.no_line    = 1;
+    fr.axis.font  = a->axis.font;
+    fr.axis.color = a->axis.color;
+    fr.las        = a->las;
+    if (t->size > 0) fr.axis.size = t->size;
+  }
+  int all = t->names == 1 || (t->names == 2 && fig_ticks_apart(f, &fr, t->side, at, s, m, (const char **) mi_alloc((size_t) m + 1, sizeof(char *))) > 0);
   fig_region(f, r);
   if (t->side == 3) { paint_above(f, t, at, s, m); return; }
-  if (!t->names) { fig_ticks_draw(f, &fr, t->side, at, s, m); return; }
+  if (!all) { fig_ticks_draw(f, &fr, t->side, at, s, m); return; }
 
   // plot_axis()
   if (t->tick) fig_ticks_draw(f, &fr, t->side, at, NULL, m);
@@ -283,6 +296,10 @@ static void axis_item (fig_chart_t *c, int side, const double *at, const char *c
 void fig_axis_at (fig_chart_t *c, int side, const double *at, const char *const *labels, int n) { axis_item(c, side, at, labels, n, 0, -1, 1, 0); }
 void fig_axis_names (fig_chart_t *c, int side, const double *at, const char *const *labels, int n, double size, int las, int tick) {
   axis_item(c, side, at, labels, n, size, las, tick, 1);
+}
+
+void fig_axis_labels (fig_chart_t *c, int side, const double *at, const char *const *labels, int n, double size, int las) {
+  axis_item(c, side, at, labels, n, size, las, 0, 2);
 }
 
 void fig_axis_above (fig_chart_t *c, const double *at, const char *const *labels, int n, double size, double line) {
@@ -362,12 +379,16 @@ void fig_chart_draw (fig_t *f, const fig_chart_t *c, const fig_args_t *user) {
   double       xlim[2], ylim[2];
   fig_frame_t  fr;
   fig_legend_t legend;
-  int          has_legend = 0, framed = c->framed || f->facet;
+  int          has_legend = 0, framed = c->framed || (f->facet && !(c->margins && f->facet->plain));
+  double       own_mai[4];
 
   for (int k = 0; k < FIG_N_TEXTS; k++) text[k] = a.has[k] ? a.text[k] : c->text[k];
   if (!a.has_las && c->las >= 0) a.las = c->las;
+  if (c->margins) for (int k = FIG_MAIN; k <= FIG_CAPTION; k++) { a.has[k] = 0; text[k] = NULL; }   // (An item draws them.)
   if (c->no_axes) a.x_axis = a.y_axis = a.frame = 0;
+  if (c->no_frame) a.frame = 0;
   f->args   = &a;
+  f->whole  = c->whole;
   f->log[0] = c->log[0];
   f->log[1] = c->log[1];
   if (a.log) for (int k = 0; k < 2; k++) f->log[k] = strchr(a.log, "xy"[k]) != NULL;
@@ -379,18 +400,15 @@ void fig_chart_draw (fig_t *f, const fig_chart_t *c, const fig_args_t *user) {
     if (c->shows_p) f->seen->seen_p = 1;
     f->seen->seen_about = c->about;
     f->seen->seen_note  = c->note;
+    f->seen->seen_after = c->after;
+    f->seen->seen_names = c->own_names;
+    f->seen->exact      = c->exact[1];
   }
 
   if (c->has_legend && c->legend.n) {
     legend     = c->legend;
-    has_legend = fig_legend_layout(f, c->legend_right, c->legend.labels, c->legend.n, c->legend.title, 0.8, c->legend.dash != NULL, &legend);
-    legend.color      = c->legend.color;
-    legend.shape      = c->legend.shape;
-    legend.n_shape    = c->legend.n_shape;
-    legend.dash       = c->legend.dash;
-    legend.width      = c->legend.width;
-    legend.fill       = c->legend.fill;
-    legend.point_size = c->legend.point_size;
+    has_legend = fig_legend_layout(f, c->legend_right, c->legend.labels, c->legend.n, c->legend.title, c->legend.size > 0 ? c->legend.size : 0.8, c->legend.dash != NULL, &legend);
+    fig_legend_keys(&legend, &c->legend);
     if (f->seen && !f->seen->plain) { f->seen->has_legend = has_legend; f->seen->legend = legend; has_legend = 0; }
   }
 
@@ -400,6 +418,13 @@ void fig_chart_draw (fig_t *f, const fig_chart_t *c, const fig_args_t *user) {
     memset(&cats[k], 0, sizeof(cats[k]));
     c->cats(c->cats_ctx, k, k ? ylim : xlim, &cats[k]);
     if (cats[k].n) cat[k] = &cats[k];
+  }
+  if (c->narrow && cat[0] && c->narrow * fig_line(f, 0.4) > f->w) {
+    cats[0] = *cat[0];
+    const char **none = (const char **) mi_alloc((size_t) cats[0].n + 1, sizeof(char *));
+    for (int k = 0; k < cats[0].n; k++) none[k] = "";
+    cats[0].labels = none;
+    cat[0] = &cats[0];
   }
   // (Of the user's: the charts' own are of what is above 0.)
   for (int k = 0; a.log && k < 2; k++) if (f->log[k]) {
@@ -416,11 +441,17 @@ void fig_chart_draw (fig_t *f, const fig_chart_t *c, const fig_args_t *user) {
   if (c->no_ticks[1]) b.y_axis = 0;
   if (framed) {
     double right = has_legend && legend.right ? legend.w : 0, bottom = has_legend && !legend.right ? legend.h : 0;
+    right += c->right_room;
+    if (c->foot) bottom += c->foot(f, &a, c->own_ctx);
     fig_frame(f, &b, text, xlim, ylim, cat[0], cat[1], right, bottom, &fr);
   }
   else {
-    double right = c->n_right ? fig_widest(f, c->right, c->n_right, c->right_size, c->right_font) + 0.2 : 0;
-    fig_plain(f, &b, text, c->left, right, has_legend ? &legend : NULL, &fr);
+    if (c->margins) { memcpy(own_mai, f->d->mai, sizeof(own_mai)); c->margins(f, &a, c->own_ctx, own_mai); f->given = own_mai; }
+    if (c->sides) { memcpy(own_mai, f->d->mai, sizeof(own_mai)); c->sides(f, c->sides_ctx, own_mai); f->given = own_mai; }
+    double right = c->n_right ? fig_widest(f, c->right, c->n_right, c->right_size, c->right_font) + (c->right_more > 0 ? c->right_more : 0.2) + (c->right_lines ? fig_line(f, 1) : 0) : 0;
+    double left  = c->n_left ? larger(c->left, (fig_widest(f, c->left_names, c->n_left, c->left_size, 1) + c->left_more) / fig_lu(f)) : c->left;
+    fig_plain(f, &b, text, left, right, has_legend ? &legend : NULL, &fr);
+    f->given = NULL;
   }
   fr.centered = c->centered;
   fr.x_item   = c->no_ticks[0] == 2;
@@ -430,6 +461,7 @@ void fig_chart_draw (fig_t *f, const fig_chart_t *c, const fig_args_t *user) {
     if (!a.has_ylim) memcpy(ylim, lim, sizeof(ylim));
     if (f->seen) { f->seen->above = inches; f->seen->top = c->top; }
   }
+  if (c->window) c->window(f, c->window_ctx, xlim, ylim);
   fig_window(f, xlim, ylim, a.has_asp ? a.asp : c->asp);
 
   for (int pass = 0; pass < 2; pass++) {
@@ -460,14 +492,15 @@ mi_node *fig_chart_figure (const fig_chart_t *c, const fig_args_t *a, fig_dev_t 
     f.args = &b;
     for (int k = 0; k < c->n; k++) { if (c->item[k].mark) fig_mark_add(&f, c->item[k].mark); else c->item[k].paint(&f, c->item[k].ctx); }
     double   page[4] = { 0, 0, d->width, d->height };
-    mi_node *over    = fig_panel(&f, "", page), *out = fig_figure(d, NULL, &over, 1, NULL), *more = mi_node_new(mi_result_pool(), MI_T_LIST, out->n + 1);
-    const mi_node *names = mi_node_attr(out, "names");
-    for (size_t k = 0; k < out->n; k++) mi_node_set(mi_result_pool(), more, k, names->v.s[k], out->v.list[k]);
-    mi_node_set(mi_result_pool(), more, out->n, "over", mi_flag(1));
-    mi_set(more, "class", mi_string("mieco_figure"));
-    return more;
+    mi_node *over    = fig_panel(&f, "", page);
+    return fig_extend(fig_figure(d, NULL, &over, 1, NULL), "over", mi_flag(1));
   }
   fig_open(d, 0);
+  return fig_chart_page(c, a, d);
+}
+
+mi_node *fig_chart_page (const fig_chart_t *c, const fig_args_t *a, fig_dev_t *d) {
+  fig_t f;
   fig_new(&f, d, d->width, d->height, d->cex);
   fig_chart_draw(&f, c, a);
   double   cell[4] = { 0, 0, d->width, d->height };

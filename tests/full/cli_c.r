@@ -570,7 +570,15 @@ cli_fixture_cases <- function () {
     c(pc, '--plot.panels', 'a'), c(pc, m, '--split', 'grp', '--plot.panels', 'a', '--plot.main', 'A <b>'), c(pc, '--plot.width', 'x'), c(pc, '--plot.width', '0.01'), c(pc, '--plot.type', 'heatmap'), c(pc, '--plot.cex', '2'), c(pc, '--plot.cex', 'x'),
     c(pc, '--plot.main', 'a', 'b'), c(pc, '--plot.axes', '9', '8'), c(pc, '--plot.groups', '@g20.tsv'), c(pc, '--plot.data', 'm20.tsv', '--plot.groups', 'x', '--plot.col', 'viridis'), c(pc, '--plot.data', 'no.tsv', '--plot.groups', 'x'), c(pc, '--plot.nope', '1'),
     c('rda', n, m, '--formula', '~ grp + x', svg, '--plot.groups', 'grp', '--plot.biplot'), c('pca', n, '--norm', 'clr', svg, '--plot.loadings', '3', '--plot.scaling', 'symm'), c('coinertia', '--x', 'n20.tsv', '--y', 'x', 'day', m, svg, '--plot.type', 'scatter'),
-    c('procrustes_test', '--ord', 'bray20.moxi', '--target', 'pcoa20.moxi', p, svg), c('pcoa', dm, '--plot', 'new.xyz'), c('pcoa', dm, '--plot', 'newfig', '--plot.format', 'SVG'), c(pc, '--out', 'new.svg') ),
+    c('procrustes_test', '--ord', 'bray20.moxi', '--target', 'pcoa20.moxi', p, svg), c('pcoa', dm, '--plot', 'new.xyz'), c('pcoa', dm, '--plot', 'newfig', '--plot.format', 'SVG'), c(pc, '--out', 'new.svg'),
+    # A plot of a result in a file.
+    c('plot_scatter', '--x', 'pcoa20.moxi', svg), c('plot-scatter', '--x', 'pcoa20.moxi', svg, '--groups', 'g3', m, '--ellipses', 'conf', '--main', 'A', '--out', '-', '--call', 'newc.json'), c('plot_scatter', '--x', 'pcoa20.moxi', svg, '--groups', 'g3'),
+    c('plot_scatter', '--x', 'pcoa20.moxi'), c('plot_scatter', svg), c('plot_scatter', '--x', 'n20.tsv', svg), c('plot_scatter', '--x', 'no.moxi', svg), c('plot_scatter', '--x', 'bray20.moxi', svg), c('plot_box', '--x', 'pcoa20.moxi', svg, '--messages', 'json'),
+    c('plot_scatter', '--x', 'pcoa20.moxi', svg, '--panels', 'a'), c('plot_scatter', '--x', 'split20.moxi', svg, '--panels', 'a', '--shared_axes', 'x'), c('check', 'plot_scatter', '--x', 'pcoa20.moxi', '--panels', 'a', '--axes', 'x', '--groups', 'zz', m), c('check', 'plot_volcano', '--x', 'pcoa20.moxi'),
+    c('check', 'plot_scatter', '--x', 'pcoa20.moxi', '--axes', '2', '3'), c('plot_scatter', '--x', 'pcoa20.moxi', svg, '--plot.main', 'A'), c('plot_scatter', '--x', 'pcoa20.moxi', svg, '--plot.type', 'scatter', '--plot.width', '5'), c('plot_scatter', '--x', 'pcoa20.moxi', '--plot', 'new.xyz'),
+    c('plot_scatter', '--x', 'pcoa20.moxi', svg, '--nope', '1'), c('plot_scatter', '--x', 'pcoa20.moxi', svg, '--part', 'x', '-'), c('plot_heatmap', '--x', 'bray20.moxi', svg, '--col', 'Viridis'), c('plot_heatmap', '--x', 'bray20.moxi', svg, '--col', 'red'),
+    c('plot_box', '--x', 'kw20.moxi', svg, '--p_max', '1', '--plot.width', '5', r), c('plot_box', '--x', 'kw20.moxi', svg, '--p_max', '3'), c('plot_network', '--x', 'net20.moxi', svg, '--labels', 'false', '--curved'), c('plot_curve', '--x', 'pcoa20.moxi', svg, '--samples', 'a'),
+    c('plot_scatter', '--help'), c('help', 'plot_curve'), c('plot_tree', '--help'), c('schema', 'plot_volcano') ),
     # Names whose digits say which.
     if ('da_test' %in% native_functions()) lapply(c('ANCOM-BC2', 'ancom-bc', 'ALDEx3', 'MaAsLin 2', 'MaAsLin 4', 'maaslin', 'pcoa'), function (x) c('check', 'da_test', n, m, '--groups', 'grp', '--test', x)))
 }
@@ -620,6 +628,23 @@ cli_shared <- function () {
   list(files = c(cli_case_files(), cli_fixture_files(fx), p$files), cases = c(own, p$cases), close = length(cli_cases()) + seq_len(length(own) - length(cli_cases()) + length(p$cases)))
 }
 
+# The plots of results (plot_jobs(), plot_results.r) that the two programs draw otherwise,
+# each of a result in a file.
+cli_plots_differ <- function (jobs) {
+  dir <- tempfile('plots')
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE))
+  out <- character()
+  for (j in jobs) {
+    if (!paste0('plot_', j$type) %in% schema_functions()) next
+    # (One with a model of mgcv's can't be in a file.)
+    if (inherits(try(suppressWarnings(suppressMessages(write_result(j$x, file.path(dir, 'x.moxi')))), silent = TRUE), 'try-error')) next
+    d <- svg_differ(dir, c(paste0('plot_', j$type), if (j$type == 'tree') '--tree' else '--x', 'x.moxi', '--plot.width', '9', '--plot.height', '8'), letters = 20L)   # (Where two labels just touch, one program leaves one out.)
+    if (d != '' || isTRUE(attr(d, 'far') > 0.02)) out <- c(out, paste(j$name, j$type, d, attr(d, 'far')))
+  }
+  out
+}
+
 # What the program `by` gives for each of the shared commands.
 cli_shared_run <- function (shared, by) {
   dir <- tempfile('shared')
@@ -657,7 +682,7 @@ svg_marks <- function (lines, by) {
   # Letters: cairo writes one glyph for each, the core the text.
   text <- if (by == 'R') sum(startsWith(lines, '<use')) else {
     s <- unlist(regmatches(lines, gregexpr('<text.*</text>', lines)))
-    times <- ifelse(grepl('^<text[^>]* stroke="#', s), 12, 1)   # (A label's halo, which R draws as 12 copies.)
+    times <- ifelse(grepl('^<text[^>]* stroke="#000000', s), 8, ifelse(grepl('^<text[^>]* stroke="#', s), 12, 1))   # (A label's halo, which R draws as 12 copies, or 8 of a black edge.)
     s <- gsub('<[^>]*>', '', s)
     for (e in c('lt', 'gt', 'quot', 'amp')) s <- gsub(paste0('&', e, ';'), 'x', s, fixed = TRUE)
     sum(nchar(s) * times)
@@ -665,23 +690,26 @@ svg_marks <- function (lines, by) {
   # The samples of a panel are one group of the core's.
   panel <- cumsum(startsWith(lines, '<g class="samples'))[at]
   own   <- if (by == 'C') { open <- which(startsWith(lines, '<g class="')); startsWith(lines[open[findInterval(at, open)]], '<g class="samples') }
-  list(xy = xy, paint = paint, text = text, panel = panel, own = own)
+  list(xy = xy, paint = paint, text = text, panel = panel, own = own, halo = by == 'C' && any(times > 1))
 }
 
 # What differs between the figures of a command (--plot is added): '' for nothing, and
 # as an attribute the largest distance between two samples' places, in points.
-svg_differ <- function (dir, words) {
+svg_differ <- function (dir, words, letters = 2L) {
   svg <- lapply(c(R = 'R', C = 'C'), function (by) {
     r <- cli_run_in(dir, by, c(words, '--plot', 'new.svg'), as_is = TRUE)
     if (r$status) return (paste(r$said, collapse = ' '))
     svg_marks(strsplit(rawToChar(r$files[['new.svg']]), '\n', fixed = TRUE)[[1L]], by)
   })
   a <- svg$R; b <- svg$C
+  if (letters > 2L && is.character(a) && identical(a, b)) return ('')   # (Refused by both: a map needs coordinates.)
   if (!is.list(a) || !is.list(b)) return ('a program failed')
   if (!identical(a$paint, b$paint)) return (paste0('circles: ', length(a$paint), ' and ', length(b$paint), ', painted ', paste(utils::head(a$paint, 3L), collapse = ', '), ' and ', paste(utils::head(b$paint, 3L), collapse = ', ')))
   # (GitHub's cairo wrote 307 glyphs where this counts 308 letters, in one figure
   # of three; why is not known. Two of some hundreds are let pass.)
-  if (abs(a$text - b$text) > 2) return (paste('letters:', a$text, 'and', b$text))
+  # (Which names of points there is room for is a matter of a point, and each is drawn 13 times.)
+  if (letters > 2L && b$halo) letters <- 0.4 * b$text
+  if (abs(a$text - b$text) > letters) return (paste('letters:', a$text, 'and', b$text))
   far <- 0
   for (p in unique(b$panel[b$own])) for (k in 1:2) {
     i <- which(b$own & b$panel == p)

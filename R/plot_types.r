@@ -141,8 +141,8 @@ MIECO_PLOTS <- list(
 #------------------------------------------------------------------------------
 # What each plot of each kind draws for a split result (R/split.r): the
 # levels in 'panels', one per level; 'combined', one figure with the levels
-# inside it, drawn by plot_combined_mieco_<kind>(); or 'none', an error that
-# names the plots that can. Weighed in plans/facets.md ("Which plots"): how
+# inside it, which the core draws; or 'none', an error that names the plots
+# that can. Weighed in plans/facets.md ("Which plots"): how
 # well panels compare at a glance, how much text each holds, whether the
 # plot divides the page already, whether one figure reads better.
 #
@@ -420,8 +420,9 @@ plot_route <- function (.plot, x, ...) {
   if (!parts && core_draws(x, type)) {
     own <- plot_name_args(f, args)
     if (typed) own$type <- NULL
-    core_plot(x, type, own)
-    return (invisible(if (plain) given else x))
+    fig <- core_draw(x, type, own)
+    # (Some give back more than the result: where a tree's nodes are.)
+    return (invisible(if (!is.null(fig$value)) fig$value else if (plain) given else x))
   }
   if (parts) {
     if (typed) args$type <- NULL

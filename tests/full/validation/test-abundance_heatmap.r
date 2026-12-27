@@ -303,14 +303,6 @@ grDevices::dev.off()
 
 expect_warning(ah(big, cell_values = TRUE), 'too small to print')
 
-# The trees: one segment per branch, three per merge.
-hc <- stats::hclust(stats::dist(1:5))
-plot.new()
-expect_null(mieco:::heatmap_tree(hc, 1:5, 1, 1))
-expect_null(mieco:::heatmap_tree(hc, 1:5, 1, -1, horiz = TRUE))
-hc$height[] <- 0
-expect_null(mieco:::heatmap_tree(hc, 1:5, 1, 1))
-
 # Returned invisibly.
 expect_identical(withVisible(plot_abundance(mieco::ex_counts))$visible, FALSE)
 

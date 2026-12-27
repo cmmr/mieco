@@ -62,9 +62,23 @@ cli_prepare <- function (job, given = list(), all = FALSE) {
   }
 
   first <- if (length(entry$params)) values[[entry$params[[1L]]$name]]
+  # What a plot takes for this kind of result.
+  kind  <- if (!is.null(entry$plot) && is_mieco(first) && entry$plot %in% mieco_plots(first)) intersect(mieco_kind(first), names(entry$kinds))
+  kind  <- if (length(kind)) kind[[1L]]
+  if (!is.null(kind)) {
+    for_it <- cli_specs(fn, kinds = mieco_kind(first))
+    for (nm in names(args)) if (isTRUE(for_it[[nm]]$r_only)) own[[nm]] <- TRUE
+  }
   res   <- schema_request(
-    '.check', fn, args[!own], data, kind = if (!is.null(entry$plot) && is_mieco(first)) first,
+    '.check', fn, args[!own], data, kind = if (!is.null(entry$plot) && is_mieco(first) && length(mieco_kind(first))) first,
     supplies = c(setdiff(names(values), names(args)[!own]), Filter(function (nm) !is.null(args[[nm]]), names(args)[own])), labels = labels )
+  # (Files that a plot of this kind of result has no use for, which the schema isn't told of.)
+  if (!is.null(kind)) {
+    extra <- setdiff(names(record$inputs), names(for_it))
+    res$problems <- Filter(function (p) !p$arg %in% extra, res$problems)
+    res$problems <- c(lapply(extra, function (nm) list(arg = nm, message = sprintf('`%s()` has no argument --%s for a result of kind "%s".', fn, nm, kind), type = 'invalid', code = 'unknown_argument')), res$problems)
+    res$ok <- res$ok && !length(extra)
+  }
   job$values <- values
   if (!res$ok) {
     if (!all) stop_problems(res$problems)
@@ -84,7 +98,7 @@ cli_prepare <- function (job, given = list(), all = FALSE) {
 # argument.
 cli_graphic <- function (nm, spec, value, labels) {
   res <- schema_call('.check_value', arg = nm, spec = spec, value = value, labels = labels)
-  if (length(res$problems)) stop_input(res$problems[[1L]]$message, arg = nm)
+  if (length(res$problems)) stop_problems(res$problems)
   if (res$.same) value else res$value
 }
 

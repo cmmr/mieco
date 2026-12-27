@@ -10,38 +10,11 @@
   }
 
   # The title that a call draws, from the recorded display list.
-  tp_title <- function (...) {
-    grDevices::pdf(NULL)
-    on.exit(grDevices::dev.off())
-    grDevices::dev.control('enable')
-    plot_ternary(...)
-    calls <- grDevices::recordPlot()[[1]]
-    for (cl in calls) {
-      fn <- cl[[2]][[1]]
-      # (The plot's own, empty, title comes first.)
-      if (!identical(fn$name, 'C_title')) next
-      v <- cl[[2]][[2]]
-      if (is.character(v) && any(nzchar(v))) return (v)
-    }
-    NULL
-  }
-
-  # The subtitle and caption that a call draws: graphics::text()'s, the
-  # subtitle in plain type over its baseline, the caption grey, hanging.
+  source('../figure_parts.r', local = TRUE)
+  tp_title <- function (...) drawn_text(drawn_figure(plot_ternary(...)), 'title')
   tp_heads <- function (...) {
-    grDevices::pdf(NULL)
-    on.exit(grDevices::dev.off())
-    grDevices::dev.control('enable')
-    plot_ternary(...)
-    out <- list(sub = NULL, caption = NULL)
-    for (cl in grDevices::recordPlot()[[1]]) {
-      a <- cl[[2]]
-      if (!identical(a[[1]]$name, 'C_text') || !is.character(a[[3]])) next
-      adj <- as.numeric(a[[4]])
-      if (identical(adj, c(0, 1)) && identical(a[[9]], 'grey30')) out$caption <- a[[3]]
-      else if (identical(adj, c(0, 0)) && isTRUE(a[[10]] == 1)) out$sub <- a[[3]]
-    }
-    out
+    f <- drawn_figure(plot_ternary(...))
+    list(sub = drawn_text(f, 'subtitle'), caption = drawn_text(f, 'caption'))
   }
 
   V   <- rbind(c(1, -1, 0) / sqrt(2), c(1, 1, -2) / sqrt(6))
@@ -397,10 +370,10 @@
   expect_identical(tp_heads(x, groups = grp, caption = 'Note')$caption, 'Note')
   expect_null(tp_heads(x, groups = grp, caption = '')$caption)
 
-  grDevices::pdf(NULL, width = 3, height = 3)
-  plot.new()
   # Grid labels that would overlap the vertices' long names are left out.
-  expect_null(tp_grid(NULL, rep(strrep('W', 20), 3)))
-  grDevices::dev.off()
+  named <- x
+  colnames(named)[1:3] <- paste0(strrep('W', 20), 1:3)
+  labels_of <- function (x) length(figure_marks(suppressWarnings(drawn_figure(plot_ternary(x, parts = 1:3), 3, 3)), 'grid', 'text')[[1L]]$label)
+  expect_true(labels_of(named) < labels_of(x))
 
 #})

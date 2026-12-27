@@ -321,12 +321,9 @@ expect_true(has(words(plot(ab)), ' robust'))
 expect_error(plot_volcano(li, covariate = 'nope'), '`covariate` must be one of')
 
 # The coefficient that most levels have; a level without it says so.
-expect_identical(ns$split_covariate(r6)$covariate, 'dosemid')
-sc <- ns$split_covariate(r6, 'doselo')
-expect_identical(sc$skip, c(NA, NA, 'No coefficient "doselo" in this level.'))
 expect_true(has(words(plot(r6, covariate = 'doselo')), 'No coefficient "doselo" in this level.'))
 expect_true(has(words(plot(r6)), 'dose = mid'))
-expect_true(all(is.na(ns$split_covariate(bad, 'age')$skip)))
+expect_false(has(words(plot(bad, covariate = 'age')), 'No coefficient'))
 
 # Each method's plots draw on one page.
 for (r in list(res, li, lm1, f1, ed, de, dt, ab, m2, m3, cc, fa)) for (p in attr(r, '.mieco')$plots)

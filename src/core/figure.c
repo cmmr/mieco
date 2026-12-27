@@ -326,8 +326,13 @@ double *fig_log_ticks (double lo, double hi, int n, int *n_out) {
 }
 
 double *fig_axis_ticks (const fig_t *f, int axis, int *n_out) {
-  const double *u = f->usr + 2 * axis;
-  return (f->log[axis] ? fig_log_ticks : fig_ticks)(u[0], u[1], f->d->n_ticks[axis], n_out);
+  const double *u  = f->usr + 2 * axis;
+  double       *at = (f->log[axis] ? fig_log_ticks : fig_ticks)(u[0], u[1], f->d->n_ticks[axis], n_out);
+  int           m  = 0;
+  if (!f->whole || axis != 1) return at;
+  for (int k = 0; k < *n_out; k++) if (fabs(at[k] - rint(at[k])) < 1e-9) at[m++] = at[k];
+  *n_out = m;
+  return at;
 }
 
 
@@ -427,6 +432,15 @@ mi_node *fig_figure (const fig_dev_t *d, const char *title, mi_node **panels, in
   mi_node *out = mi_list(8, "version", mi_int(1), "width", mi_dbl(d->width), "height", mi_dbl(d->height),
                          "pointsize", mi_dbl(d->points), "title", mi_string(title ? title : ""),
                          "background", mi_string(d->bg), "panels", list, "marks", marks_of(page));
+  mi_set(out, "class", mi_string("mieco_figure"));
+  return out;
+}
+
+mi_node *fig_extend (mi_node *figure, const char *name, mi_node *value) {
+  mi_node       *out = mi_node_new(mi_result_pool(), MI_T_LIST, figure->n + 1);
+  const mi_node *nm  = mi_node_attr(figure, "names");
+  for (size_t k = 0; k < figure->n; k++) mi_node_set(mi_result_pool(), out, k, nm->v.s[k], figure->v.list[k]);
+  mi_node_set(mi_result_pool(), out, figure->n, name, value);
   mi_set(out, "class", mi_string("mieco_figure"));
   return out;
 }

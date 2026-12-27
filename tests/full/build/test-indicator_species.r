@@ -277,8 +277,6 @@
   expect_error(plot(rp, n_features = -1), '`n_features`')
   expect_error(plot(rp, 'pie'))
   expect_identical(indsp_label(data.frame()), 'Indicator species')
-  expect_identical(strsplit_combination(NA, c('a', 'b')), integer(0))
-  expect_identical(strsplit_combination('zzz', c('a', 'b')), integer(0))
   grDevices::dev.off()
 
 #})

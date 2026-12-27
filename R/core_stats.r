@@ -20,7 +20,6 @@ core_median   <- function (x, na.rm = FALSE) core_number('median', x, NULL, as.d
 core_quantile <- function (x, probs) core_number('quantile', x, as.double(probs))
 core_col_means <- function (x) .Call(C_core_stats, 'colMeans', la_num(x), NULL, 0)
 core_col_sds   <- function (x) vapply(seq_len(ncol(x)), function (j) core_sd(x[, j]), 0)
-core_cor_pairwise <- function (x) core_by_column('cor_pairwise', x)
 core_by_column    <- function (fn, x) {
   out <- .Call(C_core_stats, fn, la_num(x), NULL, 0)
   if (!is.null(colnames(x))) dimnames(out) <- list(colnames(x), colnames(x))

@@ -297,10 +297,10 @@ Rules:
   (`R/plot_types.r`): what it draws for a split result, `panels`,
   `combined` or `none`. A new kind without one gets `none`, which is an
   error that names the plots that can; give it a tier when you add the plot.
-  A drawing function that uses `plot_do()` or `plot_frame()` draws in panels
-  as it is; one with categories on its x axis or a legend of groups takes
-  them through `panel_places()` and `panel_keys()`, and one that shows
-  p-values says so with `panel_shows_p()` (`R/plot_panels.r`).
+  A maker of a chart in the core (`plans/core_plots.md`, "The recipe") draws in
+  panels as it is; one with categories on its x axis or a legend of groups takes
+  them through `pl_places()` and `pl_keys()`, and one that shows
+  p-values sets `shows_p`.
 - **`print()` never shows `.mieco`.** `print_attrs()` skips it; anything
   printed by a base printer goes through `mieco_plain()`.
 - **Facts about a method live in a registry keyed by `method`**, never as
@@ -316,59 +316,48 @@ Rules:
 
 Base graphics fix margins in lines and let `axis()` drop any label that
 would touch its neighbour, silently. mieco's plots measure their text
-first (`R/plot_layout.r`); the user's decisions, 2026-12-02:
+first: in the core, which lays every plot out (`src/core/figure_*.c`,
+`plans/core_plots.md`); the user's decisions, 2026-12-02:
 
-- **No category label is dropped or overprinted.** `plot_fit_labels()`
+- **No category label is dropped or overprinted.** `fig_fit_labels()`
   tries, in this order: level; level with the labels that are too wide
   wrapped at a space onto two lines; 45 degrees; 90 degrees; and only then
   smaller type (down to cex 0.5), drawing every label even at the last
-  step. A plot with a category axis uses it, through `plot_do(xcat =,
-  ycat =)`, `plot_frame()`, or the drop-in `plot_axis()` (for plots whose
-  margins are already set; it shrinks the type to fit, or wraps and turns
-  level x labels within the margin). Never call `graphics::axis()` with
-  category labels, or `barplot(names.arg =)` / `boxplot(names =)` with
-  their own axis, in new code.
-- **Margins come from the text.** `plot_frame()` opens the next figure
-  (`plot.new()`, then `par(new = TRUE)`, so `par(mfrow)` and `layout()`
-  work as usual and `strwidth()` measures in the right figure), sizes all
-  four margins to the title and subtitle, the tick labels, the axis
-  titles and the caption (the three wrapped to the figure's width), then lets the high-level function draw with those turned off;
-  `plot_annotate()` draws them. Text stays inside the figure (centred on
-  the plot, moved in when it would run off an edge).
+  step. A plot with a category axis uses it, through the chart's `xcat` and
+  `ycat`, or `fig_axis_names()`.
+- **Margins come from the text.** `fig_frame()` sizes all four margins to
+  the title and subtitle, the tick labels, the axis titles and the caption
+  (the three wrapped to the figure's width); `fig_annotate()` draws them.
+  Text stays inside the figure (centred on the plot, moved in when it would
+  run off an edge). `par(mfrow)` and `layout()` work as usual.
 - **Titles and subtitles are left-aligned** (the user's decision,
   2026-12-02): they start at the plot region's left edge, as ggplot2's do,
-  wrap to the figure's right edge (`plot_title_w()`), and move left only
-  when a wide left margin leaves them too little room (`plot_left_x()`).
-  Plots that leave their titles to the high-level function get them from
-  `plot_do()`, which blanks `main` and `sub` in the call and draws them
-  after with `plot_title_left()`; a direct `graphics::title()` or outer
-  `mtext()` title in new code passes `adj = 0`. Axis titles stay centred.
+  wrap to the figure's right edge (`fig_title_width()`), and move left only
+  when a wide left margin leaves them too little room. Axis titles stay
+  centred.
 - **Names of points and arrows inside a plot** (2026-12-23) go through
-  `plot_place_labels()` and `plot_draw_placed()` (`R/plot.r`): inside the
+  `fig_place()` and `fig_draw_placed()`: inside the
   plot region, clear of each other and of the boxes `taken`, beyond an
   arrow's tip, on two lines or smaller or cut short when long. In a small
-  panel, leave out what has no room (`ord_loading_room()`).
+  panel, leave out what has no room.
 - Plots drawn this way **leave their margins set**, so that `abline()`,
   `points()` and the like added afterwards land where they should; the
   heatmaps, which change `layout()` and draw keys outside the plot, still
   restore theirs.
 - Sample names on bars and heatmap columns shrink to the bars' spacing,
   and are left out (all of them) when that would be smaller than cex 0.35.
-- Box-plot brackets pack into levels (`alpha_bracket_layout()`), each a
+- Box-plot brackets pack into levels (`paint_brackets()` of `plot_box.c`), each a
   text line high; when they need more than 60% of the plot's height, only
   those with p <= 0.05 are drawn and the caption says so.
 - **Title, subtitle, caption** (the user's rule, 2026-12-02): the title
   (`main`) says what the plot shows; the subtitle (`sub`), directly under
   the title, holds statistics only (test statistics, p-values, fit,
   stress, counts that are findings); the caption (`caption`), under the
-  plot below the x axis title, small and grey (`plot_caption_par()`),
+  plot below the x axis title, small and grey (`fig_caption_type()`),
   holds notes on method and display (ordering, clustering, thresholds,
   null models, permutations, what marks and bands mean, what was left
   out, plain data sizes). Show either only when it adds something; never
-  repeat the title or an axis title. `plot_do()` and `plot_frame()` take
-  both (`caption` is never passed to the base function); plots with their
-  own layout use `plot_top_text()` / `plot_caption_text()` and
-  `plot_draw_caption()`. The user's `sub =` and `caption =` replace
+  repeat the title or an axis title. The user's `sub =` and `caption =` replace
   mieco's; `""` drops one.
 
 ## Naming and wrappers

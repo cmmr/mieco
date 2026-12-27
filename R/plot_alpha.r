@@ -100,39 +100,7 @@ NULL
 
 
 # Draws one metric of an alpha test (see ?alpha_test_plots).
-plot_mieco_alpha_test <- function (x, metric = NULL, type = c('box', 'forest', 'scatter'), p_max = 0.05, letters = FALSE, ...) {
-  p_max <- check_limits(p_max, 'p_max', 'plot_mieco_alpha_test')
-  if (!isTRUE(letters) && !isFALSE(letters)) stop_input('`letters` must be TRUE or FALSE.', arg = 'letters')
-  alpha_plot(x, metric, ...)
-}
-
-
-alpha_plot <- function (x, metric, ...) {
-
-  id   <- attr(x, 'method', exact = TRUE)
-  vals <- attr(x, 'values', exact = TRUE)
-  if (is.null(id) || is.null(vals))
-    stop_input(
-      '`x` has no `values` attribute (or `method`), which its plot needs: ',
-      'plot the result as returned.', arg = 'x' )
-
-  metrics <- colnames(vals$x)
-  j       <- alpha_metric_index(metric, metrics)
-  mname   <- metrics[[j]]
-
-  pairs   <- alpha_plot_pairs(x, id, mname)
-  choices <- alpha_plot_choices(x, id, mname)
-  if (!length(choices))
-    stop_input('This result has no variable to plot the values by.')
-  if (!'forest' %in% choices)
-    stop_input('`type` must be ', paste0('"', choices, '"', collapse = ' or '), ' for this result.', arg = 'type')
-
-  # The metric by its name ("Shannon Diversity Index", not "shannon"), in
-  # the title and on the axis.
-  label <- alpha_metric_name(mname)
-  alpha_plot_forest(pairs, paste(alpha_print_label_short(x), 'of', label), label, ...)
-  invisible(x)
-}
+plot_mieco_alpha_test <- function (x, metric = NULL, type = c('box', 'forest', 'scatter'), p_max = 0.05, letters = FALSE, ...) drawn_by_core()
 
 
 # The plots that can draw metric `mname` of alpha test `x` (whose `method`
@@ -148,15 +116,6 @@ alpha_plot_choices <- function (x, id, mname) {
     if (!is.null(g) && !numeric) 'box',
     if (!is.null(pairs) && any(is.finite(pairs$effect))) 'forest',
     if (numeric) 'scatter' )
-}
-
-
-# The test's name, for a plot's title.
-alpha_print_label_short <- function (x) {
-  nm <- sub(':.*$', '', alpha_print_label(x))
-  if (identical(attr(x, 'method', exact = TRUE), 'alpha_gam')) nm <- sub(' \\(.*\\)$', '', nm)
-  if (identical(attr(x, 'method', exact = TRUE), 'alpha_clme')) nm <- sub(' with a random intercept$', '', nm)
-  nm
 }
 
 
@@ -218,131 +177,4 @@ alpha_plot_pairs <- function (x, id, mname) {
     attr(out, 'trend') <- attr(x, 'trend', exact = TRUE)
   }
   out
-}
-
-
-alpha_plot_forest <- function (pairs, title, mname, ...) {
-
-  k    <- nrow(pairs)
-  labs <- alpha_pair_labels(pairs)
-  tr   <- attr(pairs, 'trend')
-  ci   <- !all(is.na(pairs$lower))
-  xs   <- c(pairs$effect, if (ci) c(pairs$lower, pairs$upper), 0)
-  xs   <- xs[is.finite(xs)]
-  if (!length(xs)) xs <- 0  # nocov: 'forest' needs a finite effect
-  sig  <- !is.na(pairs$p) & pairs$p <= 0.05
-  yy   <- rev(seq_len(k))
-
-  args <- list(...)
-  defs <- list(
-    main = title, sub = NULL,
-    xlab = if (!is.null(tr)) paste0('Difference in the slope of ', mname, ' along ', tr)
-           else if (ci) paste('Difference in', mname) else "Dunn's z",
-    ylab = '', xlim = range(xs), ylim = c(0.5, k + 0.5), type = 'n' )
-  plot_do(
-    graphics::plot.default, c(list(range(xs), c(1, k)), args), defs,
-    ycat = list(at = yy, labels = labs, cex = 0.8) )
-  graphics::abline(v = 0, lty = 2, col = 'grey50')
-  if (ci) graphics::segments(pairs$lower, yy, pairs$upper, yy)
-  graphics::points(pairs$effect, yy, pch = ifelse(sig, 16, 1))
-}
-
-
-# The forest of a split result: one figure, with the pairs of each level
-# under its name; or, when every level compares the same two groups, a row
-# per level. `.levels` are the levels to draw, of the `.of` asked for
-# (plot_split()).
-plot_combined_mieco_alpha_test <- function (x, metric = NULL, type = 'forest', .levels, .of, p_max = 0.05, letters = FALSE, ...) {
-
-  info <- split_info(x)
-  id   <- attr(x, 'method', exact = TRUE)
-  nms  <- split_names(info)
-  fits <- lapply(.levels, function (i) if (info$levels$tested[[i]]) split_fit(x, i))
-  any1 <- Filter(Negate(is.null), fits)
-  if (!length(any1))
-    stop_input('None of these levels could be tested: ', name_list(nms[.levels]), '.', arg = 'panels')
-  metrics <- colnames(attr(any1[[1L]], 'values', exact = TRUE)$x)
-  mname   <- metrics[[alpha_metric_index(metric, metrics)]]
-
-  # Each level's rows, the pairs' labels among them.
-  pairs <- lapply(fits, function (f) if (!is.null(f)) alpha_plot_pairs(f, id, mname))
-  trend <- attr(Filter(Negate(is.null), pairs)[[1L]], 'trend')
-  labs  <- lapply(pairs, function (p) if (!is.null(p)) alpha_pair_labels(p))
-  same  <- unique(unlist(labs))
-  flat  <- length(same) == 1L
-
-  # From the top: a level's name, then its pairs, and a gap; `flat`, a row
-  # per level. As many levels as fit at a readable size.
-  rows_of <- function (k) if (flat) 1 else 1 + max(1L, length(labs[[k]])) + 0.5
-  n <- length(.levels)
-  while (n > 1L && !plot_rows_fit(sum(vapply(seq_len(n), rows_of, 0)), reserve = 1.8)) n <- n - 1L
-  top <- cumsum(c(0, vapply(seq_len(n), rows_of, 0)))
-  end <- top[[n + 1L]]
-
-  eff <- do.call(rbind, lapply(seq_len(n), function (k) {
-    p <- pairs[[k]]
-    if (is.null(p)) return (NULL)
-    data.frame(p[c('effect', 'lower', 'upper', 'p')], label = if (flat) nms[[.levels[[k]]]] else labs[[k]],
-               y = end - top[[k]] - if (flat) 0.5 else seq_len(nrow(p)) + 0.5, stringsAsFactors = FALSE)
-  }))
-  heads <- data.frame(label = nms[.levels[seq_len(n)]], y = end - top[seq_len(n)] - 0.5, stringsAsFactors = FALSE)
-  lost  <- which(vapply(fits[seq_len(n)], is.null, logical(1)))
-
-  ci   <- !all(is.na(eff$lower))
-  xs   <- c(eff$effect, if (ci) c(eff$lower, eff$upper), 0)
-  xs   <- range(xs[is.finite(xs)])
-  sig  <- !is.na(eff$p) & eff$p <= 0.05
-  name <- alpha_metric_name(mname)
-  what <- if (!is.null(trend)) paste0('Difference in the slope of ', name, ' along ', trend)
-          else if (ci) paste('Difference in', name) else "Dunn's z"
-  # Untested levels, among the row labels; the names of the groups, in bold
-  # over their pairs, are drawn after.
-  ycat <- if (flat) list(at = heads$y, labels = heads$label, cex = 0.8)
-          else list(at = c(eff$y, heads$y), labels = c(eff$label, rep('', nrow(heads))), cex = 0.8, tick = FALSE, heads = heads$label)
-
-  plot_do(
-    graphics::plot.default, c(list(xs, c(0, end)), list(...)),
-    list(
-      main = split_title(paste(alpha_print_label_short(any1[[1L]]), 'of', name), info),
-      caption = panel_captions(c(
-        if (any(sig)) 'Filled: p <= 0.05', split_adjust_text(info), panel_left_out(info, n, .of) )),
-      xlab = paste0(what, if (flat) paste0(' (', same, ')')), ylab = '',
-      xlim = xs, ylim = c(0, end), yaxs = 'i', type = 'n' ),
-    ycat = ycat )
-
-  graphics::abline(v = 0, lty = 2, col = 'grey50')
-  if (ci) graphics::segments(eff$lower, eff$y, eff$upper, eff$y)
-  graphics::points(eff$effect, eff$y, pch = ifelse(sig, 16, 1))
-  if (!flat) {
-    rg <- plot_region()
-    plot_fit <- plot_fit_ylabels(heads$label, 1 / end * (rg[[4]] - rg[[3]]), 0.8, 2)
-    graphics::text(plot_fx(0.08), heads$y, heads$label, adj = c(0, 0.5), cex = plot_fit$cex, font = 2, xpd = NA)
-    if (n > 1L) graphics::abline(h = (end - top + 0.25)[2:n], col = 'grey85')
-  }
-  for (k in lost)
-    graphics::text(graphics::par('usr')[[1L]], heads$y[[k]] - if (flat) 0 else 1, paste0(' Not tested: ', plot_ellipsize(
-      gsub('`', '', info$levels$reason[[.levels[[k]]]], fixed = TRUE), 0.75 * graphics::par('pin')[[1L]], 0.75)),
-      adj = c(0, 0.5), cex = 0.75, col = 'grey40')
-  invisible(x)
-}
-
-
-# "a - b", or "a - b (day 7)", for each of alpha_plot_pairs()'s rows.
-alpha_pair_labels <- function (pairs) {
-  labs <- paste(pairs$group1, ifelse(is.na(pairs$group2), 'others', pairs$group2), sep = ' - ')
-  if (is.null(pairs$at)) labs else paste0(labs, ' (', pairs$at, ')')
-}
-
-
-# Which of `metrics` the argument `metric` asks for: its position.
-alpha_metric_index <- function (metric, metrics) {
-  if (is.null(metric)) metric <- 1L
-  j <- if (is.character(metric) && length(metric) == 1L) match(metric, metrics)
-       else if (is.numeric(metric) && length(metric) == 1L && metric == round(metric)) as.integer(metric)
-       else NA_integer_
-  if (is.na(j) || j < 1L || j > length(metrics))
-    stop_input(
-      '`metric` must be one of ', paste0('"', metrics, '"', collapse = ', '),
-      ', or a number from 1 to ', length(metrics), '.', arg = 'metric' )
-  j
 }

@@ -312,7 +312,25 @@ plot_ternary <- function (
       pseudocount, center, ellipses, conf_level, col, pch, hulls, spiders )
   }
 
-  tp_draw(res, grid, labels, pos, args, fill)
+  # What the core draws: features largest first, so that small ones stay visible.
+  xy   <- res$xy
+  ord  <- if (length(res$label_idx)) res$label_idx else seq_len(nrow(xy))
+  each <- function (v) if (length(v) == nrow(xy)) v[ord] else v
+  region <- function (kind, nm, p, closed) list(kind = kind, color = core_colors(res$ell_col[[nm]]), x = p[, 'x'], y = p[, 'y'], closed = closed)
+  regions <- c(
+    lapply(names(res$spd), function (nm) region('spider', nm, do.call(rbind, lapply(attr(res$spd[[nm]], 'paths'), function (p) rbind(p, NA))), FALSE)),
+    lapply(names(res$hul), function (nm) region('hull', nm, res$hul[[nm]], nrow(res$hul[[nm]]) > 51L)),
+    lapply(names(res$ell), function (nm) region('ellipse', nm, res$ell[[nm]], TRUE)) )
+  named <- if (labels > 0) utils::head(res$label_idx, labels)
+  core_plot(core_object(list(
+    x = xy[ord, 1], y = xy[ord, 2], color = core_colors(each(res$col)), shape = each(res$pch), size = each(res$cex),
+    vertex = res$vertex, center = if (!is.null(res$center)) unname(res$center), grid = grid, fill = fill, main = res$main, caption = res$caption, regions = regions,
+    labels = if (length(named)) list(
+      x = xy[named, 1], y = xy[named, 2], label = rownames(res$out)[named], color = core_colors(rep_len(res$col, nrow(xy))[named]) ),
+    legend = if (!is.null(res$legend)) list(
+      labels = as.character(res$legend$labels), color = core_colors(rep_len(res$legend$col, length(res$legend$labels))),
+      shape = as.integer(rep_len(res$legend$pch, length(res$legend$labels))), title = res$legend$title ) ), 'ternary'),
+    'ternary', c(list(legend = pos), args) )
 
   invisible(res$out)
 }
@@ -665,145 +683,4 @@ tp_features <- function (counts, margin, n, D, snames, fnames, groups, data, col
     ell = list(), ell_col = character(0),
     label_idx = order(-ab, seq_along(ab)),
     legend = legend )
-}
-
-
-
-#--------------------------------------------------
-# Drawing.
-#--------------------------------------------------
-tp_draw <- function (res, grid, labels, pos, args, fill = 0) {
-
-  h   <- sqrt(3) / 2
-  pt_args <- args[intersect(names(args), c('cex', 'lwd', 'bg'))]
-  fr_args <- plot_drop(args, c('cex', 'lwd', 'bg'))
-
-  plot_do(
-    graphics::plot.default, c(list(res$xy[, 1], res$xy[, 2]), fr_args),
-    list(
-      type = 'n', axes = FALSE, xlab = '', ylab = '', asp = 1,
-      xlim = c(-0.1, 1.1), ylim = c(-0.11, h + 0.07), main = res$main,
-      caption = plot_join_notes(res$caption) ),
-    legend = if (!is.null(res$legend)) plot_legend_spec(
-      pos, res$legend$labels, col = res$legend$col, pch = res$legend$pch, title = res$legend$title ))
-
-  if (grid) tp_grid(res$center, res$vertex)
-
-  graphics::polygon(c(0, 1, 0.5), c(0, 0, h), border = graphics::par('fg'))
-
-  # Vertex labels, outside the corners: the bottom ones a clear gap below
-  # their corners (clear of the edge and of the points there), and moved
-  # outward by a quarter of their width (see tp_vertex_at()).
-  va <- tp_vertex_at(res$vertex)
-  plot_label(va$x[1:2], va$y[1:2], res$vertex[1:2], col = graphics::par('fg'), font = 2, cex = 0.9)
-  plot_label(va$x[[3]], va$y[[3]], res$vertex[[3]], col = graphics::par('fg'), font = 2, cex = 0.9)
-
-  # Fills, under the points.
-  if (fill > 0) {
-    for (nm in names(res$hul))
-      if (nrow(res$hul[[nm]]) > 51L)
-        graphics::polygon(res$hul[[nm]][, 'x'], res$hul[[nm]][, 'y'], border = NA,
-                          col = grDevices::adjustcolor(res$ell_col[[nm]], alpha.f = fill))
-    for (nm in names(res$ell))
-      graphics::polygon(res$ell[[nm]][, 'x'], res$ell[[nm]][, 'y'], border = NA,
-                        col = grDevices::adjustcolor(res$ell_col[[nm]], alpha.f = fill))
-  }
-
-  # Points: features largest first, so that small ones stay visible.
-  ord <- if (length(res$label_idx)) res$label_idx else seq_len(nrow(res$xy))
-  rep_n <- function (v) if (length(v) == nrow(res$xy)) v[ord] else v
-  plot_do(
-    graphics::points, c(list(res$xy[ord, 1], res$xy[ord, 2]), pt_args),
-    list(col = rep_n(res$col), pch = rep_n(res$pch), cex = rep_n(res$cex)) )
-
-  # Spiders, hulls and ellipses, as on ordination plots.
-  for (nm in names(res$spd)) {
-    paths <- attr(res$spd[[nm]], 'paths')
-    xy    <- do.call(rbind, lapply(paths, function (p) rbind(p, NA)))
-    graphics::lines(xy[, 1], xy[, 2], col = res$ell_col[[nm]])
-  }
-  for (nm in names(res$hul)) {
-    h <- res$hul[[nm]]
-    if (nrow(h) > 51L) graphics::polygon(h[, 'x'], h[, 'y'], border = res$ell_col[[nm]], col = NA)
-    else graphics::lines(h[, 'x'], h[, 'y'], col = res$ell_col[[nm]])
-  }
-  for (nm in names(res$ell))
-    graphics::polygon(res$ell[[nm]][, 'x'], res$ell[[nm]][, 'y'],
-                      border = res$ell_col[[nm]], col = NA, lwd = 1.5)
-
-  # Feature names.
-  if (labels > 0 && length(res$label_idx)) {
-    i   <- utils::head(res$label_idx, labels)
-    col <- if (length(res$col) == nrow(res$xy)) res$col[i] else res$col # nocov (labels are drawn in features mode only, with one colour per feature)
-    plot_label(res$xy[i, 1], res$xy[i, 2], rownames(res$out)[i], col = col, pos = 3, cex = 0.7)
-  }
-
-  invisible()
-}
-
-
-# Where the vertex labels `vertex` go (their centres, user coordinates),
-# and their widths `w` and height `h`: the bottom two 1.7 lines of text
-# below their corners and a quarter of their width outward, the top one as
-# far above. Returns list(x, y, w, h).
-tp_vertex_at <- function (vertex) {
-  hh <- sqrt(3) / 2
-  vh <- graphics::strheight('M', cex = 0.9, font = 2)
-  vw <- graphics::strwidth(vertex, cex = 0.9, font = 2)
-  list(
-    x = c(-vw[[1]] / 4, 1 + vw[[2]] / 4, 0.5),
-    y = c(-1.7 * vh, -1.7 * vh, hh + 1.5 * vh),
-    w = vw, h = vh )
-}
-
-
-# Gridlines at 0.2, 0.4, 0.6 and 0.8 of each part, perturbed by the
-# inverse of `center` (or not, for NULL), with their labels on the edge
-# where the next part (cyclically) is 0. Centred gridlines can crowd
-# together, so a label that would overlap one already drawn, or a vertex's
-# label (`vertex`), is left out; its gridline and tick are still drawn.
-tp_grid <- function (center, vertex) {
-
-  h    <- sqrt(3) / 2
-  s    <- seq(0, 1, length.out = 101L)
-  out  <- list(c(-h, 0.5), c(0, -1), c(h, 0.5))   # outward normals: left, bottom, right edges
-  pert <- function (P) if (is.null(center)) P else tp_close(sweep(P, 2L, center, '/'))
-  cex  <- 0.65
-
-  # Boxes (x0, x1, y0, y1) of the drawn labels: the vertices' first.
-  box <- function (x, y, w, hh) c(x - w / 2, x + w / 2, y - hh / 2, y + hh / 2)
-  va  <- tp_vertex_at(vertex)
-  boxes <- lapply(1:3, function (i) box(va$x[[i]], va$y[[i]], va$w[[i]], va$h * 1.6))
-  overlaps <- function (b)
-    any(vapply(boxes, function (a) a[[1]] < b[[2]] && b[[1]] < a[[2]] &&
-                                     a[[3]] < b[[4]] && b[[3]] < a[[4]], TRUE))
-
-  for (k in 1:3) {
-    k1 <- k %% 3L + 1L
-    k2 <- k1 %% 3L + 1L
-    nv <- out[[k]]
-    for (t in c(0.2, 0.4, 0.6, 0.8)) {
-      P <- matrix(0, length(s), 3L)
-      P[, k]  <- t
-      P[, k1] <- (1 - t) * (1 - s)
-      P[, k2] <- (1 - t) * s
-      xy <- tp_xy(pert(P))
-      graphics::lines(xy[, 1], xy[, 2], col = 'grey85')
-      # The end where part k1 is 0.
-      e <- xy[length(s), ]
-      graphics::segments(e[[1]], e[[2]], e[[1]] + 0.012 * nv[[1]], e[[2]] + 0.012 * nv[[2]], col = 'grey50')
-      # Beyond the tick by half the label's size along the edge's normal,
-      # so that a large label clears the edge too.
-      lab <- format(t)
-      off <- 0.02 + 0.55 * max(abs(nv[[1]]) * graphics::strwidth(lab, cex = cex),
-                               abs(nv[[2]]) * graphics::strheight(lab, cex = cex) * 1.4)
-      lx  <- e[[1]] + off * nv[[1]]
-      ly  <- e[[2]] + off * nv[[2]]
-      b   <- box(lx, ly, 1.2 * graphics::strwidth(lab, cex = cex), 1.4 * graphics::strheight(lab, cex = cex))
-      if (overlaps(b)) next
-      boxes[[length(boxes) + 1L]] <- b
-      graphics::text(lx, ly, lab, col = 'grey40', cex = cex, xpd = NA)
-    }
-  }
-  invisible()
 }

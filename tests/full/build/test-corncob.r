@@ -1,4 +1,6 @@
 # (Build tier. The validation tier's tests/full/validation/test-corncob.r has the rest.)
+source('../figure_parts.r', local = TRUE)
+
 
 #test_that("corncob", {
 
@@ -293,7 +295,15 @@
   expect_true(span(vw) < 3 * span(v))
   expect_true(span(vw, xlim = c(-1e6, 1e6)) > 1e6)
   grDevices::dev.off()
-  ax <- function (est, half, ...) mieco:::forest_axis(est, est - half, est + half, letters[seq_along(est)], ...)
+  few <- da_ttest(a[, 1:4], groups = rep_len(c('a', 'b'), nrow(a)), pseudocount = 1, cpus = 1)
+  ax  <- function (est, half, given = NULL) {
+    r <- few[seq_along(est), ]
+    r$feature <- letters[seq_along(est)]; r$diff <- est; r$ci_lower <- est - half; r$ci_upper <- est + half; r$p_adjusted <- 0.01
+    f <- if (is.null(given)) figure_of(r, 'forest') else figure_of(r, 'forest', xlim = given)
+    w <- r$feature %in% unlist(lapply(figure_marks(f, 'interval', 'segments'), function (m) if (!is.null(m$head)) r$feature[order(est)][m$y]))
+    n <- regmatches(k <- figure_marks(f, 'caption', 'text')[[1]]$label, regexpr('cut off at the arrows.*', k))
+    list(xlim = f$panels[[1]]$x_limits, wide = w, note = if (length(n)) n)
+  }
   a1 <- ax(c(1, -1, 2, 0), c(1, 1, 2, 1e5))
   expect_identical(a1$xlim, c(-2, 4))
   expect_identical(a1$wide, c(FALSE, FALSE, FALSE, TRUE))

@@ -32,12 +32,22 @@ drawn_by_core <- function () stop('Internal error: the core draws this.', call. 
 PLOT_CORE <- new.env(parent = emptyenv())
 PLOT_CORE$plots <- NULL
 PLOT_CORE$math  <- list()
+PLOT_CORE$seen  <- NULL
 
 
 core_plot <- function (x, type, args) {
+  fig <- core_draw(x, type, args)
+  # (Some give back more than the result: where a tree's nodes are.)
+  invisible(if (is.null(fig$value)) x else fig$value)
+}
+
+# The same, giving the figure.
+core_draw <- function (x, type, args) {
   core_check_args(type, args)
+  # (A test's: tests/full/plot_marks.r.)
+  if (is.function(PLOT_CORE$seen)) PLOT_CORE$seen(x, type, args)
   op  <- graphics::par(no.readonly = TRUE)
-  own <- core_own_args(x)
+  own <- core_own_args(x, type)
   on.exit(PLOT_CORE$math <- list())
   fig <- core_figure(x, type, args)
   more <- core_extras(args, own)
@@ -45,9 +55,11 @@ core_plot <- function (x, type, args) {
   if (type == 'box' && !is_mieco(x, c('first_differences', 'first_distances'))) more <- more[names(more) %in% c(names(op), 'family')]
   if (isTRUE(fig$over)) {
     for (m in fig$panels[[1L]]$marks) core_mark(m, plot_fx, plot_fy, more)
-    return (invisible(x))
+    return (invisible(fig))
   }
   if (length(fig$panels) != 1L || length(fig$marks)) on.exit(graphics::par(op[c('mfrow', 'oma', 'mar', 'cex', 'mgp')]), add = TRUE)
+  # (These put the margins back, whose left one was made for their names: as dotchart() does.)
+  else if (is_mieco(x, c('composition', 'abundance')) || type %in% c('dotchart', 'heatmap', 'detection', 'groups') || (type == 'forest' && !is_mieco(x, c('alpha_test', 'alpha_gam', 'titan')))) on.exit(graphics::par(mai = op$mai), add = TRUE)
   core_replay(fig, more)
   # (The room of a legend beside a plot in the user's own margins isn't the next plot's.)
   # And margins that are as they were are in lines again, so that they follow a par(cex = ) or par(mfrow = ).
@@ -55,13 +67,20 @@ core_plot <- function (x, type, args) {
   if (length(fig$panels) == 1L && isTRUE(p$own_margins) &&
       (any(vapply(p$marks, function (m) m$role == 'legend', NA)) || isTRUE(all.equal(p$margins, op$mai))))
     graphics::par(mar = op$mar)
-  invisible(x)
+  invisible(fig)
 }
 
+# Kinds that only the drawing knows, of functions that draw without making a result, and
+# the arguments of theirs that the core reads.
+CORE_TREE_ARGS <- c('values', 'groups', 'data', 'layout', 'labels', 'node_labels', 'clade_labels', 'legend', 'col')
+CORE_OWN_KINDS <- list(frequency = c('models', 'log', 'legend'), composition = 'legend', abundance = c('legend', 'key'), tree = CORE_TREE_ARGS,
+                       ternary = 'legend', balances = 'legend')
+core_object <- function (x, kind, ...) structure(x, ..., .mieco = list(kind = kind))
+
 # The names of the arguments of the function that draws `x` in R: the core's too.
-core_own_args <- function (x) {
-  if (is_mieco(x, 'frequency')) return (c('models', 'log', 'legend'))
-  c(setdiff(names(formals(mieco_method('plot', x))), c('x', '...')), if (is_mieco(x, 'ord_surface')) c('labcex', 'method', 'vfont'))
+core_own_args <- function (x, type) {
+  for (k in names(CORE_OWN_KINDS)) if (is_mieco(x, k)) return (CORE_OWN_KINDS[[k]])
+  c(setdiff(names(formals(mieco_method('plot', x))), c('x', '...')), if (type == 'tree') CORE_TREE_ARGS, if (is_mieco(x, 'ord_surface')) c('labcex', 'method', 'vfont'))
 }
 
 
@@ -73,7 +92,7 @@ core_figure <- function (x, type, args = list(), device = core_device()) {
   if (is.character(args[['xaxs']])) device$pad[[1L]] <- if (args$xaxs == 'i') 0 else 0.04
   if (is.character(args[['yaxs']])) device$pad[[2L]] <- if (args$yaxs == 'i') 0 else 0.04
   if (is.numeric(args[['lab']]) && length(args$lab) > 1L) device$lab <- args$lab
-  .Call(C_mieco_call, '.plot', list(x = x, type = type, args = core_args(args, core_own_args(x)), device = device), cpu_limits())
+  .Call(C_mieco_call, '.plot', list(x = x, type = type, args = core_args(args, core_own_args(x, type)), device = device), cpu_limits())
 }
 
 core_svg <- function (figure) .Call(C_mieco_call, '.svg', list(figure = figure), cpu_limits())
@@ -130,11 +149,13 @@ core_check_args <- function (type, args) {
   own <- names(args) %||% rep('', length(args))
   if (any(!nzchar(own)))
     stop_input('An argument of plot_', type, '() has no name, and it isn\'t one that goes by its place.', arg = '...')
-  bad <- intersect(own, c('panel.first', 'panel.last', if (type %in% c('box', 'log_ratio')) CORE_BOX_ARGS))
+  bad <- intersect(own, c('panel.first', 'panel.last', if (type %in% c('box', 'log_ratio')) CORE_BOX_ARGS else if (type %in% names(CORE_BAR_ARGS)) CORE_BAR_ARGS[[type]]))
   if (length(bad))
     stop_input(
       '`', bad[[1L]], '` is not an argument of plot_', type, '(). ',
       if (startsWith(bad[[1L]], 'panel.')) 'To draw over a plot, do so after it.'
+      else if (type %in% c('null', 'histogram')) 'Its bins take `breaks`, `freq`, and `col`, `border` and the like.'
+      else if (type %in% names(CORE_BAR_ARGS)) 'Its bars take `names.arg`, and `col`, `border` and the like.'
       else 'Its boxes take `boxwex`, and `col`, `border` and the like.', arg = bad[[1L]] )
 }
 
@@ -144,14 +165,20 @@ CORE_BOX_ARGS <- c(
   'boxlty', 'boxlwd', 'boxcol', 'medlty', 'medlwd', 'medcol', 'medpch', 'medcex', 'medbg', 'whisklty', 'whisklwd', 'whiskcol', 'staplelty', 'staplelwd', 'staplecol',
   'outlty', 'outlwd', 'outcol', 'outpch', 'outcex', 'outbg' )
 
+# And what barplot() and hist() take that its bars and bins don't.
+CORE_BAR_ARGS <- list(bar = c(
+  'width', 'space', 'beside', 'density', 'angle', 'legend.text', 'args.legend', 'inside', 'offset', 'axis.lty', 'add', 'plot' ))
+CORE_BAR_ARGS$partition <- CORE_BAR_ARGS$composition <- CORE_BAR_ARGS$bar
+CORE_BAR_ARGS$null <- CORE_BAR_ARGS$histogram <- c('density', 'angle', 'labels', 'plot', 'add', 'right', 'include.lowest', 'nclass', 'warn.unused', 'fuzz')
+
 # What the core doesn't know among them: settings of R's devices (`family`, `bty`,
 # `mgp`, `tck`, ...), which the base functions that draw the marks are given, as
 # plot.default() gave them its `...`.
 CORE_PLOT_ARGS <- c(
-  'axes', 'col', 'pch', 'type', 'border', 'boxwex', 'panels', 'max_panels', 'shared_axes', 'log',
+  'axes', 'col', 'pch', 'type', 'border', 'boxwex', 'names.arg', 'cex.names', 'axisnames', 'breaks', 'freq', 'probability', 'panels', 'max_panels', 'shared_axes', 'log',
   'main', 'sub', 'caption', 'xlab', 'ylab', 'xlim', 'ylim', 'asp', 'cex', 'bg', 'lwd', 'lty', 'ann', 'xaxt', 'yaxt', 'frame.plot',
   'las', 'cex.main', 'cex.sub', 'cex.lab', 'cex.axis', 'font.main', 'font.sub', 'font.lab', 'font.axis',
-  'col.main', 'col.sub', 'col.lab', 'col.axis' )
+  'col.main', 'col.sub', 'col.lab', 'col.axis', 'side', 'at', 'labels', 'tick', 'useRaster' )
 core_extras <- function (args, own = character()) args[!names(args) %in% c(CORE_PLOT_ARGS, own)]
 
 
@@ -244,6 +271,10 @@ core_replay <- function (fig, extras = list()) {
   invisible(fig)
 }
 
+# Inches from the current figure's bottom-left corner in the coordinates of its data.
+plot_fx <- function (v) graphics::grconvertX(v / graphics::par('fin')[[1]], 'nfc', 'user')
+plot_fy <- function (v) graphics::grconvertY(v / graphics::par('fin')[[2]], 'nfc', 'user')
+
 core_replay_panel <- function (p, extras) {
   graphics::plot.new()
   do.call(graphics::plot.window, c(list(p$x_limits, p$y_limits, log = p$log, asp = p$aspect), extras, core_padding(p, extras)))
@@ -259,6 +290,8 @@ core_padding <- function (p, extras) {
   out <- list(
     xaxs = if (end(f(p$window[1:2], 'x'), f(p$x_limits, 'x'))) 'i',
     yaxs = if (end(f(p$window[3:4], 'y'), f(p$y_limits, 'y'))) 'i' )
+  # (Of one scale for both, one axis goes farther than its limits to fill the plot.)
+  if (length(p$aspect) && !anyNA(p$aspect) && !all(vapply(out, is.null, NA))) out <- list(xaxs = 'i', yaxs = 'i')
   out[!vapply(out, is.null, NA) & !names(out) %in% names(extras)]
 }
 
@@ -295,11 +328,24 @@ core_mark <- function (m, fx, fy, extras) {
         if (m$role == 'samples') extras ))
     },
 
-    lines = graphics::lines(m$x, m$y, col = none(m$color), lwd = m$width, lty = m$dash %||% 'solid', xpd = xpd),
+    lines = graphics::lines(m$x, m$y, col = none(m$color), lwd = m$width, lty = m$dash %||% 'solid', lend = m$cap %||% graphics::par('lend'), xpd = xpd),
 
     polygon = graphics::polygon(m$x, m$y, col = none(m$fill), border = none(m$color), lwd = m$width, lty = m$dash %||% 'solid', xpd = xpd),
 
     rect = graphics::rect(m$x, m$y, m$x1, m$y1, col = none(m$fill), border = none(m$color), lwd = m$width, xpd = xpd),
+
+    # (A picture where there are many cells of one size, and the device takes one.)
+    image = {
+      cell <- m$cells
+      nx   <- length(m$x) - 1L; ny <- length(m$y) - 1L
+      even <- function (v) isTRUE(all.equal(diff(v), rep(diff(range(v)) / (length(v) - 1), length(v) - 1), tolerance = 1e-6))
+      if (length(cell) > 1e4 && is.null(m$border) && even(m$x) && even(m$y) && identical(grDevices::dev.capabilities('rasterImage')$rasterImage, 'yes'))
+        graphics::rasterImage(t(matrix(none(m$colors)[cell], nx))[rev(seq_len(ny)), , drop = FALSE], m$x[[1L]], m$y[[1L]], m$x[[nx + 1L]], m$y[[ny + 1L]], interpolate = FALSE, xpd = xpd)
+      else {
+        at <- which(!is.na(cell)); i <- (at - 1L) %% nx + 1L; j <- (at - 1L) %/% nx + 1L
+        graphics::rect(m$x[i], m$y[j], m$x[i + 1L], m$y[j + 1L], col = m$colors[cell[at]], border = none(m$border), lwd = m$width %||% 1, xpd = xpd)
+      }
+    },
 
     segments =
       if (is.null(m$head)) graphics::segments(m$x, m$y, m$x1, m$y1, col = m$color, lwd = m$width, lty = m$dash %||% 'solid', lend = m$cap %||% graphics::par('lend'), xpd = xpd)
@@ -319,12 +365,17 @@ core_mark <- function (m, fx, fy, extras) {
           graphics::text(graphics::grconvertX(x + dx * cos(a), 'inches', 'user'), graphics::grconvertY(y + dy * sin(a), 'inches', 'user'), m$label,
                          adj = c(m$h, m$v), srt = m$angle, cex = m$size, font = m$font, col = m$halo, xpd = xpd)
       }
-      graphics::text(m$x, m$y, m$label, adj = c(m$h, m$v), srt = m$angle, cex = m$size, font = m$font, col = m$color, xpd = xpd)
+      if (length(m$angle) < 2L && length(m$h) < 2L && length(m$v) < 2L)
+        graphics::text(m$x, m$y, m$label, adj = c(m$h, m$v), srt = m$angle, cex = m$size, font = m$font, col = m$color, xpd = xpd)
+      else for (i in seq_along(m$label)) {   # (Each with an angle of its own: text() takes one.)
+        of <- function (v) v[[(i - 1L) %% length(v) + 1L]]
+        graphics::text(of(m$x), of(m$y), m$label[[i]], adj = c(of(m$h), of(m$v)), srt = of(m$angle), cex = of(m$size), font = of(m$font), col = of(m$color), xpd = xpd)
+      }
     },
 
     axis = do.call(graphics::axis, core_over(
       # (A missing label is none; an empty one would keep others away.)
-      list(m$side, at = m$at, labels = if (all(m$labels == '')) FALSE else ifelse(m$labels == '', NA, m$labels), las = if (m$perpendicular) 2 else 0,
+      list(m$side, at = m$at, labels = if (all(m$labels == '')) FALSE else ifelse(m$labels == '', NA, m$labels), las = if (m$perpendicular) 2 else 0, tick = !isTRUE(m$bare),
            cex.axis = m$size, font.axis = m$font, col.axis = m$color, col = extras$fg %||% m$line_color), c(core_gap(m), extras) )),
 
     frame = do.call(graphics::box, c(list(col = extras$fg %||% m$color, lwd = m$width), extras)) )

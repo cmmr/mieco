@@ -111,7 +111,7 @@ for (fn in setdiff(names(specs), follows)) {
     expect_identical(e$shows, s$plots[[p]], info = paste(fn, p))
     expect_identical(vapply(e$args, `[[`, '', 'name'), c('panels', 'max_panels', if (e$shows == 'panels') 'shared_axes'), info = paste(fn, p))
     if (e$shows == 'combined')
-      expect_true(ns$core_draws(structure(list(), .mieco = list(kind = kind)), p) || is.function(ns$mieco_method('plot_combined', structure(list(), .mieco = list(kind = kind)))), info = paste(fn, p))
+      expect_true(ns$core_draws(structure(list(), .mieco = list(kind = kind)), p), info = paste(fn, p))
   }
 }
 # The functions that draw the levels themselves.
@@ -145,11 +145,9 @@ grDevices::dev.off()
 
 
 # What a form asks of a split before the run: which panels are one figure
-# instead (the kinds that have a function for it, by the call's arguments),
-# and where `split_adjust = 'all'` is refused (SPLIT_FNS' `own`).
-# (The core draws core_features()'s.)
-merges <- c(sub('^split_merge_mieco_', '', ls(ns, pattern = '^split_merge_mieco_')), 'core_features')
-expect_identical(sort(names(SPLIT_ONE_FIGURE)), sort(merges))
+# instead (by the call's arguments), and where `split_adjust = 'all'` is refused
+# (SPLIT_FNS' `own`).
+merges <- names(SPLIT_ONE_FIGURE)
 for (k in merges) for (p in names(ns$SPLIT_PLOTS[[k]])) {
   s <- mieco_schema(paste0('plot_', p))$kinds[[k]]$split
   expect_identical(s$one_figure, if (identical(ns$split_plot_tier(k, p), 'panels')) SPLIT_ONE_FIGURE[[k]], info = paste(k, p))

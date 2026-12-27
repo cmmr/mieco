@@ -113,9 +113,6 @@ g <- alpha_kruskal(adiv, 'dose', gap, pairwise = TRUE, split = 'site', cpus = 1)
 panels(g, 'box', list(letters = TRUE))
 expect_true(all(c('low', 'high', 'top') %in% unlist(lapply(drawn, `[[`, 'places'))))
 expect_identical(drawn[[1]]$usr, drawn[[2]]$usr)
-expect_identical(ns$panel_union(list(c('b', 'z'), c('a', 'b')), list(c('q', 'a'), c('a', 'b', 'c'))), c('a', 'b', 'z'))
-expect_identical(ns$panel_union(list(NULL, NULL), list('a')), NULL)
-expect_identical(ns$panel_union(list('b', 'a'), list()), c('b', 'a'))
 expect_identical(pages(plot_box(suppressWarnings(alpha_clme(adiv, groups = 'dose', data = gap, n_bootstraps = 50, split = 'site', cpus = 1)))), 1L)
 
 
@@ -175,7 +172,7 @@ expect_identical(attr(f, 'pairwise')$p_adjusted, attr(kw, 'pairwise')$p_adjusted
 expect_true(has(w <- words(plot_box(kw, panels = 'L02', p_max = 1)), paste('p =', format(signif(f$p_adjusted[1], 2)))))
 
 # Many brackets: the caption's word for those left out is the figure's.
-many <- alpha_kruskal(adiv, rep(letters[1:8], 12), split = rep(1:2, 48), pairwise = TRUE, cpus = 1)
+many <- alpha_kruskal(cbind(shannon = sin(1:96)), rep(c('p', 'q'), 48), split = rep(1:12, each = 8), cpus = 1)
 expect_identical(pages(plot_box(many, p_max = 1)), 1L)
 six <- alpha_kruskal(adiv, rep(letters[1:12], 8), split = rep(c('u', 'v'), each = 48), pairwise = TRUE, cpus = 1)
 expect_true(has(words(plot_box(six, p_max = 1), 5, 3.5), 'Brackets for p <= 0.05 only'))
@@ -250,15 +247,20 @@ expect_identical(ns$split_plot_tier(c('permanova', 'test'), 'dotchart'), 'combin
 expect_identical(ns$split_plot_tier('alpha_test', 'nope'), 'none')
 expect_identical(ns$split_plot_tier('methods_text', 'box'), 'none')
 expect_identical(ns$split_axes('ord', 'scatter'), 'none')
-# Those that a function makes now: a combined one has its drawing function.
+# Those that a function makes now: the core draws a combined one.
 for (k in split_kinds()) for (p in names(ns$SPLIT_PLOTS[[k]])[ns$SPLIT_PLOTS[[k]] == 'combined'])
-  expect_false(is.null(ns$mieco_method('plot_combined', structure(list(), .mieco = list(kind = if (startsWith(k, 'alpha')) c(k, 'alpha_test') else c(k, 'test'))))), info = k)
+  expect_true(ns$core_draws(structure(list(), .mieco = list(kind = if (startsWith(k, 'alpha')) c(k, 'alpha_test') else c(k, 'test'))), p), info = k)
 
 # The grid: the largest panels, a little wider than high.
-expect_identical(ns$panel_grid(2, 10, 7), c(1, 2))
-expect_identical(ns$panel_grid(5, 10, 7), c(2, 3))
-expect_identical(ns$panel_grid(12, 10, 7), c(3, 4))
-expect_identical(ns$panel_grid(3, 4, 12), c(3, 1))
+grid_of <- function (n, w, h) {
+  k <- vapply(asNamespace('mieco')$core_figure(many, 'box', list(panels = seq_len(n)), list(width = w, height = h))$panels, `[[`, numeric(4), 'cell')
+  c(length(unique(round(k[4, ], 6))), length(unique(round(k[1, ], 6))))
+}
+many <- alpha_kruskal(cbind(shannon = sin(1:96)), rep(c('p', 'q'), 48), split = rep(1:12, each = 8), cpus = 1)
+expect_identical(grid_of(2, 10, 7), c(1L, 2L))
+expect_identical(grid_of(5, 10, 7), c(2L, 3L))
+expect_identical(grid_of(12, 10, 7), c(3L, 4L))
+expect_identical(grid_of(3, 4, 12), c(3L, 1L))
 
 options(op)
 grDevices::dev.off()

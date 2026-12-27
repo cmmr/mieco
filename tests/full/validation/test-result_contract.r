@@ -284,12 +284,6 @@ local({
 # backticked coefficient names; the tables keep R's names.
 #------------------------------------------------------------------------------
 local({
-  expect_identical(
-    term_label(c('`Body Site`Saliva', '`Body Site`', '`Body Site`Saliva:SexMale',
-                 'SexMale:`Body Site`Stool', '`a b`:`c d`', '(Intercept)', NA)),
-    c('Body Site = Saliva', 'Body Site', 'Body Site = Saliva:SexMale',
-      'SexMale:Body Site = Stool', 'a b:c d', '(Intercept)', NA) )
-
   drawn <- function (expr) {
     grDevices::pdf(NULL)
     grDevices::dev.control('enable')

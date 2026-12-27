@@ -2,6 +2,8 @@
 # contract, the adjustment, and the dot chart. What every split result shares
 # is in test-split.r; sweeps are in the validation tier.
 
+source('../figure_parts.r', local = TRUE)
+
 ns <- asNamespace('mieco')
 op <- options(mieco.plot_note = FALSE)
 
@@ -241,7 +243,7 @@ expect_error(plot_dotchart(res, shared_axes = 'x'), '`shared_axes` is for plots 
 expect_error(plot_dotchart(split_level(res, 'gut')), 'cannot draw')
 
 # A row's effect size, and the range of its permutations.
-pt <- ns$split_test_point
+pt <- function (fit, id) split_point(fit, id, res)
 f1 <- ns$split_fit(res, 1L)
 expect_equal(f1$p_adjusted, res$p_adjusted[1])
 q1 <- pt(f1, 'permanova')
@@ -281,8 +283,6 @@ expect_identical(ns$split_own_plots('nope'), character(0))
 w  <- words(plot_null(res))
 expect_true(has(w, 'red line: observed') && !has(w, 'z = NA'))
 expect_true(has(words(plot_null(res, panels = 'gut')), 'Body Site: gut'))
-b  <- ns$panel_bars(c(a = 1, b = 2))
-expect_identical(b, list(values = c(a = 1, b = 2)))
 expect_identical(ns$split_axes(c('permanova', 'test'), 'null'), 'x')
 
 

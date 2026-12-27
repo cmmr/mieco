@@ -71,7 +71,7 @@ The parts of [cli.md](cli.md), and where they stand:
 
 | Part of the contract | |
 |:--|:--|
-| `mieco <function>`, `run`, `check`, `schema`, `--help`, `help <function>`, `--version`, `convert` | yes, for the 280 native functions (all but `read_tree()`, which has no command) |
+| `mieco <function>`, `run`, `check`, `schema`, `--help`, `help <function>`, `--version`, `convert` | yes, for the 290 native functions (all but `read_tree()`, which has no command) |
 | Words, values, `NULL`, `file::part`, `@file`, unknown flags and the nearest one | yes |
 | Lists, sets of columns (`name=~formula`), several tables, a wrapper's method and its arguments | yes |
 | `--out`, `--part`, `--result`, `--call`, `--cpus`, `--null`, `--messages`, `--samples`, `--tree.underscores` | yes |
@@ -81,10 +81,11 @@ The parts of [cli.md](cli.md), and where they stand:
 | Every kind of result as tables, with its parts and `levels` of a split; a tree as Newick | yes |
 | Call records, and a file that is gone made again from its record | yes |
 | Complete or absent: a file is renamed when done, a link stays a link | yes |
-| `--plot x.svg`, with `--plot.*` | of the kinds of result that the core draws (`CLI_FIGURES`): ordinations, `coinertia`, `procrustes_test`; other plots, PDF and PNG are status 3 |
+| `--plot x.svg`, with `--plot.*` | every plot of every kind of result (`CLI_FIGURES`: 237); PDF and PNG are status 3 |
+| `plot_*` on a result file (`mieco plot_scatter --x ord.moxi --plot fig.svg --groups site --data meta.tsv`), with `--out`, `--result`, `--call`, `check`, `--help` and `schema` | 43 commands: those of `plot_*` that draw a result. `plot_tree` of `lefse()`'s alone |
 | `methods` in a result file | left out (below) |
 | HDF5 | refused, as by the contract |
-| The other functions: 86 that are not native (47 of them `plot_*`, 14 `list_*`; the rest under "What is left") | status 3 |
+| The other functions: 58 that are not native or are about a session of R (4 of them `plot_*`, which draw a table: `plot_abundance()`, `plot_composition()`, `plot_frequency()`, `plot_ternary()`; 14 `list_*`; the rest under "What is left") | status 3 |
 
 **What it says for what it lacks:** status 3, with the class
 `mieco_cli_unsupported` that the contract's program has for "can't be done
@@ -273,14 +274,9 @@ other arguments left unchecked, as in the function.
 
 ## What is left, in order
 
-1. **More figures**, as the core lays them out: a row of `CLI_FIGURES` for each
-   kind and plot (the generator's list of the same name).
-2. **`plot_*` as commands on a result file** (`mieco plot_scatter --x ord.moxi
-   --plot fig.svg`), which the program on R has. The figure's schema is in the
-   program already, for `--plot.*`.
-3. **`methods`**, when `methods_text()` is in the core, with words for a
+1. **`methods`**, when `methods_text()` is in the core, with words for a
    program that is not R.
-4. The functions that are not native yet, one command each: `alpha_gam()`,
+2. The functions that are not native yet, one command each: `alpha_gam()`,
    `ord_surface()`, `beta_partition()` and `beta_partition_multi()`, `dbmem()`, `moran_i()`,
    `geo_dist()`, `ctf()`, `rpca()` and its kin, `balance()`, `log_ratio()`,
    `coda_dendrogram()`, `variation_array()`, `zero_pattern()`, `composition_power()`,
@@ -305,14 +301,17 @@ Open, each with a recommendation. The code does what is recommended.
 2. **Python's own readers** (`python/mieco/_file.py`, and no `read_tree()`)
    could be the core's now, by name (`.read_table`, `.read_moxi`,
    `.read_tree`). *Yes, for trees and moxi files first*, which Python lacks.
-3. **`plot_*` commands in this program** for the plots that the core has. *Yes,
-   next*: a figure can then be drawn again without the analysis.
-4. **A command that asks for a figure that this program lacks, along with
+3. **A command that asks for a figure that this program lacks, along with
    tables:** status 3 and nothing is written, as now, or the tables and a warning?
    *As now*: a workflow that declares the figure as an output would fail later
    and less clearly.
 
-Closed by this stage: `--part levels` is in the schema.
+Closed by later stages: `--part levels` is in the schema; `plot_*` are commands of this
+program too (2026-12-27). A plot is a row of `CLI_FIGURES` for each kind of result that it is
+of, made from the core's own list (`.plots`): a plot that the core gains is in the program once
+`data-raw/cli_schema.r` has run. The core's entries keep the names `.plot`, `.svg` and `.plots`:
+a name without the dot would be a function in every binding, where each has a method or commands
+of its own for figures.
 
 
 ## Progress

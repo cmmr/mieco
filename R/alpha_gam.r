@@ -1251,8 +1251,4 @@ gam_predict <- function (metric, fit, dj, d, grid, pv, pcat, hide, isnum, conf_l
 # Plots (see ?alpha_gam_plots): the curves here; the box, forest and scatter
 # plots are alpha_test()'s (R/plot_alpha.r).
 #------------------------------------------------------------------------------
-plot_mieco_alpha_gam <- function (x, metric = NULL, type = c('curve', 'box', 'forest', 'scatter'), p_max = 0.05, letters = FALSE, ...) {
-  p_max <- check_limits(p_max, 'p_max', 'plot_mieco_alpha_gam')
-  if (!isTRUE(letters) && !isFALSE(letters)) stop_input('`letters` must be TRUE or FALSE.', arg = 'letters')
-  alpha_plot(x, metric, ...)
-}
+plot_mieco_alpha_gam <- function (x, metric = NULL, type = c('curve', 'box', 'forest', 'scatter'), p_max = 0.05, letters = FALSE, ...) drawn_by_core()

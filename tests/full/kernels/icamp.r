@@ -9,6 +9,11 @@
 #
 # From R/icamp.r, for the tests alone: README.md, here.
 
+# The five processes, as columns.
+ICAMP_PROCESSES <- c(
+  'homogeneous_selection', 'heterogeneous_selection',
+  'homogenizing_dispersal', 'dispersal_limitation', 'drift' )
+
 # `detail`, an internal hook for tests: also return every (pair, bin)
 # slot's values (attribute `detail`).
 icamp_core <- function (

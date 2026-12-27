@@ -65,6 +65,48 @@ def others():
     yield "boxes", mieco.alpha_wilcoxon(div, "arm", META, split="site").plot(width=9, height=4)
     yield "changes", mieco.first_differences(mieco.shannon(X), states="day", subjects="who", data=VISITS).plot()
     yield "ratio", mieco.log_ratio(X, [1, 2, 3], [4, 5]).plot(groups="site", data=META)
+    # Bars and histograms.
+    dm = mieco.bray(X)
+    yield "permutations", mieco.permanova(dm, "site", META, permutations=99).plot()
+    yield "centroids", mieco.permdisp(dm, "site", META, permutations=9).plot("bar", col=["red", "gold", "teal"], names_arg=["one", "two", "three"][: len(set(META["site"]))])
+    yield "levels' groups", mieco.mrpp(dm, "arm", META, permutations=99, split="site").plot("bar", width=9, height=4)
+    yield "scores", mieco.decontam(X, neg=np.arange(N) < 5).plot("histogram")
+    yield "importance", mieco.random_forest(X, "site", META, n_trees=20).plot("bar", n_features=5)
+    yield "indicators", mieco.indicator_species(X, "arm", META, permutations=9).plot("bar")
+    yield "ratios", mieco.stochasticity_ratio(X, "arm", META, n_draws=5).plot("bar")
+    # Dot charts and forests.
+    yield "forest", mieco.linda(X, "arm", META).plot("forest", n_features=8)
+    yield "shifts", mieco.alpha_wilcoxon(div, "site", META, pairwise=True).plot("forest")
+    yield "levels' pairs", mieco.alpha_wilcoxon(div, "arm", META, split="site").plot("forest")
+    yield "levels' tests", mieco.permanova(dm, "arm", META, permutations=99, split="site").plot("dotchart")
+    yield "contributions", mieco.simper(X, "site", META, permutations=0).plot(n_taxa=3)
+    yield "pairs", mieco.assoc_pairs(mieco.rho_p(X), threshold=0).plot(n_pairs=6, col=["red", "gold"])
+    yield "signature", mieco.coda_lasso(X[:, :6], "arm", META).plot("signature")
+    # Heat maps.
+    yield "distances", mieco.bray(X).plot(groups="site", data=META)
+    yield "associations", mieco.rho_p(X).plot(col="viridis")
+    yield "nested", mieco.nodf(X).plot()
+    yield "patterns", mieco.zero_pattern(X).plot(n_patterns=6)
+    yield "ratios of all", mieco.variation_array(X[:, :7]).plot(digits=1)
+    yield "prevalence", mieco.core_features(X, groups="site", data=META).plot("groups")
+    yield "limits", mieco.core_features(X).plot("detection", n_features=5)
+    yield "confusion", mieco.random_forest(X, "site", META, n_trees=20).plot("heatmap")
+    lineage = [f"P{j % 2};C{j % 3};G{j}" for j in range(X.shape[1])]
+    clades = mieco.lefse(X * np.where((np.arange(N) % 2 == 0)[:, None], np.arange(1, X.shape[1] + 1), 1), np.resize(["a", "b"], N), taxonomy=lineage)
+    yield "cladogram", clades.plot("tree")
+    yield "phylogram", clades.plot("tree", layout="phylogram", labels=True, clade_labels=[1, 2])
+    yield "tables", mieco.cross_assoc(X, X[:, :4] + 1).plot()
+    # Diagrams.
+    half = np.arange(N) % 2 == 0
+    nets = [mieco.assoc_network(mieco.rho_p(X[k]), threshold=0.1) for k in (half, ~half)]
+    yield "network", nets[0].plot("network", curved=True)
+    yield "networks", mieco.assoc_network_compare(*nets).plot(width=9, height=5, legend="bottom")
+    shared = mieco.shared_features(X, "site", META, prevalence=0.5)
+    yield "sets", shared.plot("venn")
+    yield "sets in proportion", shared.plot("venn", layout="proportional", weighted=True)
+    yield "intersections", shared.plot("upset", order_by="degree")
+    blocks = {"taxa": X + 1.0, "others": X[:, :5] * 2.0 + 1}
+    yield "circle", mieco.diablo(blocks, "arm", META).plot("circos", cutoff=0.1)
 
 
 FIGURES = dict(figures())
@@ -110,7 +152,7 @@ def test_a_figure_is_a_plain_node_and_its_svg(name, tmp_path):
     assert fig.node.classes == ["mieco_figure"]
     marks = fig.marks + [m for p in fig.panels for m in p["marks"]]
     assert {p["log"] for p in fig.panels} <= {"", "x", "y", "xy"}
-    kinds = {"points", "lines", "polygon", "rect", "segments", "text", "axis", "frame"}
+    kinds = {"points", "lines", "polygon", "rect", "segments", "text", "axis", "frame", "image"}
     assert {m["type"] for m in marks} <= kinds
     root, texts, points = svg_marks(fig)
     if name in FIGURES:
@@ -160,9 +202,11 @@ def test_matplotlib_draws_the_same_marks(name):
     for c in out.findobj(PathCollection):
         symbols += [points_of(c.get_offset_transform().transform(at)) for at in c.get_offsets()]
     assert len(symbols) == len(points)
-    # (A triangle's box is not about its centre.)
-    a, b = np.array(sorted(symbols)), np.array(sorted(p[1:] for p in points))
-    assert np.abs(a - b).max(initial=0) < 1.1
+    # (Each with the nearest; a triangle's box is not about its centre.)
+    a, b = np.array(symbols).reshape(-1, 2), np.array([p[1:] for p in points]).reshape(-1, 2)
+    if len(a):
+        apart = np.abs(a[:, None] - b[None]).max(axis=2)
+        assert max(apart.min(axis=0).max(), apart.min(axis=1).max()) < 1.1
 
 
 def test_drawing_measures_with_the_fonts_there_are(monkeypatch):
@@ -219,7 +263,5 @@ def test_arguments_that_are_wrong():
     with pytest.raises(mieco.InputError, match="`log` is not for an ordination") as e:
         ord.plot(log="x")
     assert e.value.arg == "log"
-    with pytest.raises(mieco.NotNativeError):
-        mieco.permanova(mieco.bray(X), "site", META, permutations=9).plot()  # (Only R draws this one yet.)
     with pytest.raises(mieco.InputError, match="inches"):
         ord.plot(width=0)

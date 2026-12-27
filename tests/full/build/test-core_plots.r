@@ -61,6 +61,15 @@ expect_identical(core_colors(factor(c('b', 'a'))), core_hex(2:1))
 expect_marks('^(ord|split) ', by = 2L)
 expect_refused(by = 2L)
 
+# Nor does one that is known only when the figure is laid out: whether an axis can be logarithmic.
+for (e in expression(plot_heatmap(bray(iris[1:9, 1:4]), log = 'xy'), plot_forest(alpha_wilcoxon(iris[, 1], iris$Species, pairwise = TRUE), log = 'x'), plot_dotchart(simper(iris[, 1:4], iris$Species, permutations = 0), col = 'none such'))) {
+  file <- tempfile(fileext = '.pdf')
+  grDevices::pdf(file, compress = FALSE)
+  expect_error(suppressWarnings(eval(e)), class = 'mieco_input_error')
+  grDevices::dev.off()
+  expect_false(any(grepl('/Type /Page ', readLines(file, warn = FALSE), fixed = TRUE)), info = deparse(e))
+}
+
 
 # What plot.default() and boxplot() took and the core doesn't. ====
 
@@ -159,5 +168,5 @@ s <- core_svg(core_figure(o, 'scatter', list(main = 'a <b> & "c"\nd'), list(widt
 expect_true(grepl('a &lt;b&gt; &amp; &quot;c&quot;</tspan>', s, fixed = TRUE) && startsWith(s, '<svg ') && endsWith(s, '</svg>\n'))
 
 # What the core doesn't draw yet says so.
-expect_error(core_figure(permanova(dm, 'Species', iris, permutations = 9), 'null'), "doesn't draw plot_null() of this result yet", fixed = TRUE, class = 'mieco_not_native')
+expect_error(core_figure(structure(list(), .mieco = list(kind = 'other')), 'network'), "doesn't draw plot_network() of this result yet", fixed = TRUE, class = 'mieco_not_native')
 options(op)

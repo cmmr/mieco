@@ -532,57 +532,9 @@ assembly_dist_info <- function (method) {
     ASSEMBLY_DISTS[[method]]
 }
 
-# The five classes, in order.
-ASSEMBLY_PROCESSES <- c(
-  'homogeneous selection', 'heterogeneous selection',
-  'homogenizing dispersal', 'dispersal limitation', 'undominated' )
-
-
 #------------------------------------------------------------------------------
 # plot()
 #------------------------------------------------------------------------------
 
-# Draws an assembly_processes() result (see "Plots" in ?assembly_processes):
-# `type` 'bar', a stacked bar of the five proportions for each group (or
-# all pairs); or 'scatter', betaNTI against RC_bray for every pair.
-# (Of a split result without `groups`: a bar per level, plot_split_merged().)
-split_merge_mieco_assembly <- function (x, type) {
-  fits  <- attr(x, 'fits', exact = TRUE)
-  props <- lapply(fits, attr, 'proportions', exact = TRUE)
-  if (any(vapply(props, nrow, 0L) > 1L)) return (NULL)
-  function (nms) {
-    rows <- split_merge_rows(props, nms)
-    attr(fits[[1L]], 'proportions') <- rbind(rows[1L, ], rows)  # the first is for all the groups
-    fits[[1L]]
-  }
-}
 
-plot_mieco_assembly <- function (x, type = c('bar', 'scatter'), ...) {
-
-  type <- match.arg(type)
-  args <- list(...)
-  cols <- ASSEMBLY_COLOURS
-  main <- plot_title(x, 'Community Assembly Processes')
-
-  props <- attr(x, 'proportions', exact = TRUE)
-  if (!is.data.frame(props) || nrow(props) == 0)
-    stop_input('`x` has no proportions to plot.', arg = 'x')
-  if (nrow(props) > 1) props <- props[-1, , drop = FALSE]  # the groups
-  m <- t(as.matrix(props[, gsub(' ', '_', ASSEMBLY_PROCESSES), drop = FALSE]))
-  m[is.na(m)] <- 0
-  colnames(m) <- props$group
-  if (nrow(props) == 1 && identical(as.character(props$group), 'all')) colnames(m) <- 'All pairs'
-  b   <- panel_bars(m)
-  nms <- colnames(b$values)
-  mp  <- plot_do(
-    graphics::barplot, c(list(b$values), args),
-    c(list(col = cols, border = NA, ylim = c(0, 1), las = 1,
-           ylab = 'Proportion of pairs', main = main,
-           names.arg = nms, axisnames = FALSE), if (!is.null(b$xlim)) list(xlim = b$xlim)),
-    xcat = b$xcat, legend = plot_legend_spec('right', rev(ASSEMBLY_PROCESSES), fill = rev(cols)) )
-  if (is.null(b$xcat) && plot_x_axis(args)) plot_axis(1, at = mp, labels = nms, tick = FALSE)
-  invisible(x)
-}
-
-# The classes' colours, in ASSEMBLY_PROCESSES's order.
-ASSEMBLY_COLOURS <- c('#2166AC', '#B2182B', '#67A9CF', '#EF8A62', 'grey70')
+plot_mieco_assembly <- function (x, type = c('bar', 'scatter'), ...) drawn_by_core()

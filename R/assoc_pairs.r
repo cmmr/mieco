@@ -161,40 +161,5 @@ NULL
 
 
 # The plot of assoc_pairs() results (?assoc_pairs_plots).
-plot_mieco_assoc_pairs <- function (x, n_pairs = 30, ...) {
-
-  n_pairs <- plot_count(n_pairs, 'n_pairs')
-  if (n_pairs < 1) stop_input('`n_pairs` must be at least 1.', arg = 'n_pairs')
-  args <- list(...)
-
-  df <- as.data.frame(unclass(x), stringsAsFactors = FALSE)
-  df <- df[!is.na(df$association), , drop = FALSE]
-  if (nrow(df) == 0L)
-    stop_input('There are no pairs to plot: give assoc_pairs() a lower `threshold` or a higher `alpha`.')
-  shown <- utils::head(df[order(-abs(df$association), seq_len(nrow(df))), , drop = FALSE], n_pairs)
-
-  # dotchart() draws its first value at the bottom: strongest at the top.
-  v <- rev(shown$association)
-  names(v) <- rev(paste(shown$from, '-', shown$to))
-  thr <- attr(x, 'threshold', exact = TRUE)
-  alp <- attr(x, 'alpha', exact = TRUE)
-  sub <- sprintf(
-    '%d pair%s%s', nrow(df), if (nrow(df) == 1L) '' else 's',
-    if (nrow(shown) < nrow(df)) sprintf(', the %d strongest shown', nrow(shown)) else '' )
-  cap <- plot_join_notes(c(
-    if (is.numeric(thr)) sprintf('|r| >= %s', format(thr)),
-    if (is.numeric(alp)) sprintf('%s-adjusted p <= %s', attr(x, 'p_adjust', exact = TRUE), format(alp)) ))
-  lim <- range(0, v, finite = TRUE)
-
-  plot_do(
-    graphics::dotchart,
-    c(plot_dot_args(args), args[intersect('sub', names(args))]),
-    list(
-      x = v, pch = 19, color = network_sign_col(sign(v)), xlim = lim,
-      xlab = 'Association', main = plot_title(x, 'Associated Pairs'),
-      sub = sub, caption = cap ))
-  graphics::abline(v = 0, lty = 2, col = PLOT_MUTED)
-
-  invisible(x)
-}
+plot_mieco_assoc_pairs <- function (x, n_pairs = 30, ...) drawn_by_core()
 

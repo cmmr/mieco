@@ -1,4 +1,6 @@
 # (Build tier. The validation tier's tests/full/validation/test-result_contract.r has the rest.)
+source('../figure_parts.r', local = TRUE)
+
 
 # What every result gives a program that builds on mieco (such as atima):
 # a methods sentence with references, a title, a history that re-runs the
@@ -426,10 +428,6 @@ local({
   })
   # Room for the tick labels, and a line of text for the axis title.
   expect_true(p$mai[[2]] > p$val$tick_w + p$val$line_h)
-  grDevices::pdf(NULL)
-  w_axis   <- graphics::strwidth('0.0', 'inches')
-  expect_true(plot_tick_w(c(0.04, 3.59)) >= w_axis)
-  grDevices::dev.off()
 })
 
 
@@ -437,14 +435,14 @@ local({
 local({
   dm <- bray(rc_rare)
   x  <- dist_test(dm, 'permanova', 'site', rc_meta, permutations = 99, seed = 1)
-  p  <- rc_png({
-    graphics::plot.new()
-    list(title = plot_fit_title(test_title(x)),
-         need  = ceiling(graphics::strwidth(test_title(x), 'inches', cex = graphics::par('cex.main'),
-                                            font = graphics::par('font.main')) / plot_title_w()))
-  })
-  expect_identical(plot_n_lines(p$val$title), as.integer(p$val$need))
-  expect_true(plot_n_lines(p$val$title) <= 2L)
+  f    <- asNamespace('mieco')$core_figure(x, 'null', list(), list(width = 5, height = 5))
+  said <- Filter(function (m) m$role == 'title', f$panels[[1L]]$marks)[[1L]]
+  room <- 5 - f$panels[[1L]]$margins[[2L]]
+  grDevices::pdf(NULL)
+  need <- ceiling(graphics::strwidth(gsub('\n', ' ', said$label), 'inches', cex = said$size, font = said$font) / room)
+  grDevices::dev.off()
+  expect_true(need > 1)
+  expect_true((nchar(gsub('[^\n]', '', said$label)) + 1L) %in% (need + 0:1))
 })
 
 
@@ -460,10 +458,7 @@ local({
   n_shown <- sum(grepl('^[a-e]-[a-e] \\(', st))
   expect_true(n_shown >= 1L && n_shown < 10L)
   # A tall figure has room for every pair.
-  f <- tempfile(fileext = '.png')
-  grDevices::png(f, width = 800, height = 3000, res = 96)
-  expect_identical(simper_plot_fit(table(s$pair), 10)$n_pairs, 10L)
-  grDevices::dev.off(); unlink(f)
+  expect_false(any(grepl('pairs shown', unlist(lapply(figure_marks(figure_of(s, 'dotchart', w = 8, h = 31), 'caption'), `[[`, 'label')))))
   # Given `pairs` or `n_taxa`: drawn as asked.
   p <- rc_png(plot_dotchart(s, n_taxa = 10))
   expect_false(any(grepl('pairs shown', rc_strings(p$dl))))
@@ -483,14 +478,20 @@ local({
 # and clear of it.
 local({
   x <- rc_counts[, 1:3]
-  p <- rc_png({
-    graphics::plot(c(-0.1, 1.1), c(-0.11, 0.94), type = 'n', asp = 1)
-    tp_vertex_at(c('Firmicutes', 'Actinobacteria', 'Bacteroidetes'))
-  })
-  va <- p$val
-  expect_true(all(va$y[1:2] + va$h / 2 < 0))            # tops below the baseline
-  expect_true(va$x[[1]] < 0 && va$x[[2]] > 1)          # moved outward
-  expect_true(va$y[[3]] - va$h / 2 > sqrt(3) / 2)      # the top one above the apex
+  source('../figure_parts.r', local = TRUE)
+  colnames(x) <- c('Firmicutes', 'Actinobacteria', 'Bacteroidetes')
+  f  <- drawn_figure(plot_ternary(x, parts = 1:3), 7, 7)
+  va <- figure_marks(f, 'parts', 'text')
+  va <- va[[length(va)]]
+  h  <- 0.9 * 0.12
+  pn <- f$panels[[1L]]
+  at <- function (x, y) list(x = pn$margins[[2L]] + (x - pn$window[[1L]]) / diff(pn$window[1:2]) * (7 - pn$margins[[2L]] - pn$margins[[4L]]),
+                             y = pn$margins[[1L]] + (y - pn$window[[3L]]) / diff(pn$window[3:4]) * (7 - pn$margins[[1L]] - pn$margins[[3L]]))
+  if (va$units == 'data') va[c('x', 'y')] <- at(va$x, va$y)
+  o <- at(c(0, 1, 0.5), c(0, 0, sqrt(3) / 2))
+  expect_true(all(va$y[1:2] + h / 2 < o$y[1:2]))       # tops below the baseline
+  expect_true(va$x[[1]] < o$x[[1]] && va$x[[2]] > o$x[[2]])   # moved outward
+  expect_true(va$y[[3]] - h / 2 > o$y[[3]])            # the top one above the apex
   expect_silent(rc_png(plot_ternary(x, parts = list(1, 2, 3))))
 })
 
@@ -507,8 +508,6 @@ local({
   # A sample-sized matrix keeps its names.
   p <- rc_png(plot_heatmap(bray(rc_rare)))
   expect_true(all(rownames(rc_rare) %in% rc_strings(p$dl)))
-  expect_false(plot_rows_fit(300, len = 5))
-  expect_true(plot_rows_fit(40, len = 5))
 })
 
 
@@ -527,8 +526,8 @@ local({
     p2 <- rc_png(plot_network(net, isolated = TRUE))
     expect_true(all(lone %in% rc_strings(p2$dl)))
   }
-  src <- paste(deparse(body(plot_mieco_network)), collapse = ' ')
-  expect_true(grepl('lwd = 2.5', src, fixed = TRUE))
+  key <- figure_marks(figure_of(net, 'network'), 'legend', 'segments')[[1L]]
+  expect_identical(key$width, 2.5)
 })
 
 

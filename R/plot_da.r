@@ -147,20 +147,7 @@ NULL
 # The plots of da_ttest() results (?da_ttest_plots).
 plot_mieco_da_ttest <- function (
     x, type = c('volcano', 'effect', 'ma', 'forest', 'rank'), labels = 10,
-    n_features = 30, numerator = NULL, denominator = NULL, ... ) {
-
-
-  da_plot(
-    x, labels, n_features, list(...),
-    est = x$diff, p = x$p_adjusted, reject = x$reject, feature = x$feature,
-    lo = x$ci_lower, hi = x$ci_upper,
-    what     = da_plot_contrast(x),
-    est_lab  = da_effect_label(x, 'Difference in means'),
-    interval = sprintf('%s confidence intervals', plot_pct(attr(x, 'conf_level', exact = TRUE))),
-    num = numerator, den = denominator )
-
-  invisible(x)
-}
+    n_features = 30, numerator = NULL, denominator = NULL, ... ) drawn_by_core()
 
 
 # The plots of da_wilcoxon() results (?da_ttest_plots).
@@ -172,24 +159,7 @@ plot_mieco_da_wilcoxon <- function (
 # The plots of da_lm() results (?da_ttest_plots).
 plot_mieco_da_lm <- function (
     x, covariate = NULL, type = c('volcano', 'effect', 'ma', 'forest', 'rank'),
-    labels = 10, n_features = 30, numerator = NULL, denominator = NULL, ... ) {
-
-  if (da_ftests(x)) da_need_coef(x, '`type = "forest"`')
-
-  covariate <- da_rank_covariate(x, covariate)
-
-  r     <- x[x$covariate == covariate, , drop = FALSE]
-  da_plot(
-    x, labels, n_features, list(...),
-    est = r$estimate, p = r$p_adjusted, reject = r$reject, feature = r$feature,
-    lo = r$ci_lower, hi = r$ci_upper,
-    what     = covariate,
-    est_lab  = da_effect_label(x, 'Coefficient'),
-    interval = sprintf('%s confidence intervals', plot_pct(attr(x, 'conf_level', exact = TRUE))),
-    num = numerator, den = denominator )
-
-  invisible(x)
-}
+    labels = 10, n_features = 30, numerator = NULL, denominator = NULL, ... ) drawn_by_core()
 
 
 # The volcano and rank plots of a data frame with a row per feature and the
@@ -200,60 +170,3 @@ plot_mieco_da_lm <- function (
 plot_mieco_da_table <- function (
     x, type = c('volcano', 'rank'), labels = 10, covariate = NULL,
     numerator = NULL, denominator = NULL, ... ) drawn_by_core()
-
-
-# The forest plot of a differential abundance test: `est` with its interval from
-# `lo` to `hi`, by feature. (The core draws the volcano, effect, MA and rank plots.)
-da_plot <- function (
-    x, labels, n_features, args, est, p, reject, feature, lo = NULL, hi = NULL,
-    robust = NULL, what = NULL, est_lab = 'Log fold change', interval = NULL,
-    num = NULL, den = NULL, extra = NULL, tested = NULL ) {
-
-  plot_count(labels, 'labels')
-  rank_only('forest', num, den)
-  draw_forest(
-    est, lo, hi, p, reject, feature, n_features, args, main = da_plot_title(x, 'forest'),
-    xlab = est_lab, sub = da_plot_sub(what, reject, robust, x, tested), robust = robust, bars = interval,
-    caption = c(if (!is.null(robust)) 'filled: robust to the pseudocount', extra) )
-  invisible()
-}
-
-
-# "Volcano plot of Welch t-test", from the plot's type and the result's
-# `method`; the result's own title (?mieco) when it has one. A table of
-# kind 'da_table' (plot_input()) from no known method: "Differential
-# abundance".
-da_plot_title <- function (x, type = 'volcano') {
-  title <- mieco_title(x)
-  if (!is.null(title)) return (title)
-  id <- attr(x, 'method', exact = TRUE)
-  if (is_mieco(x, 'da_table') && !isTRUE(paste0('', id) %in% DA_TESTS$id))
-    return ('Differential abundance')
-  lab <- c(
-    volcano = 'Volcano plot', effect = 'Effect plot', ma = 'MA plot',
-    forest = 'Forest plot', rank = 'Rank plot', dispersion = 'Dispersion plot' )
-  paste(lab[[type]], 'of', da_method_name(id))
-}
-
-
-# "treatment (n = 3) vs all others (n = 4)", from the result's `contrast`
-# and `n`.
-da_plot_contrast <- function (x) {
-  ct  <- attr(x, 'contrast', exact = TRUE)
-  n   <- attr(x, 'n', exact = TRUE)
-  ref <- if (is.na(ct[[2]])) 'all others' else ct[[2]]
-  sprintf('%s (n = %d) vs %s (n = %d)', ct[[1]], n[[1]], ref, n[[2]])
-}
-
-
-# The effect's axis label for a da_*() result: "Log fold change (difference
-# in means, clr)" for a log norm, else "Difference in means (percent)".
-da_effect_label <- function (x, what) {
-  norm <- attr(x, 'norm', exact = TRUE)
-  if (!is.character(norm) || length(norm) != 1L) norm <- 'none'
-  b <- attr(x, 'log_base', exact = TRUE)
-  if (is.numeric(b) && length(b) == 1L && is.finite(b))
-    sprintf('%s (%s, %s)', lfc_label(x), tolower(what), norm)
-  else if (norm == 'none') what
-  else sprintf('%s (%s)', what, norm)
-}

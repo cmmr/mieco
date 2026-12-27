@@ -324,23 +324,4 @@ plot_mieco_network_robustness <- function (
 
 # Draws an assoc_network_vulnerability() result (see
 # ?network_robustness_plots).
-plot_mieco_network_vulnerability <- function (x, n_features = 30, ...) {
-
-  args <- list(...)
-  if (!is.numeric(n_features) || length(n_features) != 1L || is.na(n_features) || n_features < 1)
-    stop_input('`n_features` must be at least 1.', arg = 'n_features')
-
-  df <- as.data.frame(unclass(x))
-  df <- df[!is.na(df$vulnerability), , drop = FALSE]
-  df <- df[order(-df$vulnerability, seq_len(nrow(df))), , drop = FALSE]
-  df <- df[seq_len(min(nrow(df), n_features)), , drop = FALSE]
-  if (nrow(df) == 0L) stop_input('No feature has a vulnerability: the network has no edges.')
-
-  v <- rev(df$vulnerability)
-  names(v) <- rev(df$feature)
-  plot_do(graphics::dotchart, c(plot_dot_args(args), args[intersect('sub', names(args))]), list(
-    x = v, pch = 19, color = PLOT_HIGHLIGHT, xlab = 'Vulnerability',
-    main = plot_title(x, 'Vulnerability'),
-    sub  = sprintf('Global efficiency %s', plot_num(attr(x, 'efficiency', exact = TRUE))) ))
-  invisible(x)
-}
+plot_mieco_network_vulnerability <- function (x, n_features = 30, ...) drawn_by_core()

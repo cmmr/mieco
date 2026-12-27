@@ -203,6 +203,13 @@ const mi_node *pl_split_fit (const mi_node *x, const pl_split_t *s, int level) {
   const char    *name = s->lv.name[level], *of = fn && fn->type == MI_T_STRING && fn->n ? fn->v.s[0] : "";
   int            decided = pl_among(of, "maaslin3 ancombc ancombc2 dirmult_ttest"), rejects = !pl_among(of, "fastancom lefse");
   const mi_node *out = with_adjusted(fit, x, name, decided, rejects);
+  if (fit->type == MI_T_LIST && !mi_node_inherits(fit, "data.frame") && (pl_is(x, "test") || pl_is(x, "coinertia"))) {   // (Of tests, one p-value each.)
+    int           *at;
+    const mi_node *p = pl_column(x, "p_adjusted"), *names = mi_node_attr(x, "names"), *own = pl_column(fit, "kernels"), *all = pl_attr(x, "kernels");
+    if (p && names && pl_rows(x, names->v.s[0], name, &at) > 0) out = pl_with(out, "p_adjusted", mi_take(p, at, 1));
+    if (own && all) out = pl_with(out, "kernels", with_adjusted(own, all, name, decided, rejects));
+    return out;
+  }
   for (int k = 0; k < 4; k++) {
     const mi_node *all = pl_attr(x, PARTS[k]), *own = pl_attr(fit, PARTS[k]), *with = all && own ? with_adjusted(own, all, name, decided, rejects) : own;
     if (with == own) continue;
@@ -309,15 +316,14 @@ mi_node *pl_plain (const fig_chart_t *c, const fig_args_t *a, fig_dev_t *d, cons
   return fig_figure(d, f.title, &panel, 1, NULL);
 }
 
-const char *pl_merged_note (const mi_node *x, const mi_node *args, pl_split_t *s, int most) {
-  if (most > 0 && !mi_node_get(args, "max_panels")) {
-    mi_node *more = mi_node_new(mi_result_pool(), MI_T_LIST, (args ? args->n : 0) + 1);
-    const mi_node *names = args ? mi_node_attr(args, "names") : NULL;
-    for (size_t k = 0; args && k < args->n; k++) mi_node_set(mi_result_pool(), more, k, names->v.s[k], args->v.list[k]);
-    mi_node_set(mi_result_pool(), more, more->n - 1, "max_panels", mi_dbl(most));
-    args = more;
-  }
+void pl_split_rows_read (const mi_node *x, const mi_node *args, int most, pl_split_t *s) {
+  if (!mi_node_get(args, "max_panels")) args = pl_with(args ? args : mi_node_new(mi_result_pool(), MI_T_LIST, 0), "max_panels", mi_dbl(most));
   pl_split_read(x, args, s);
+}
+
+const char *pl_merged_note (const mi_node *x, const mi_node *args, pl_split_t *s, int most) {
+  if (most > 0) pl_split_rows_read(x, args, most, s);
+  else pl_split_read(x, args, s);
   const char **bad = pl_words(s->n), **all = pl_words(s->n), *notes[2];
   int          m = 0, n = s->lv.n_shown;
   for (int k = 0; k < n; k++) { all[k] = s->lv.name[s->lv.shown[k]]; if (s->tested[s->lv.shown[k]] != 1) bad[m++] = all[k]; }
@@ -355,7 +361,7 @@ mi_node *pl_figure (const mi_node *x, const char *kind, const char *type, const 
   const char    **why  = pl_words(n);
   const mi_node **fit  = (const mi_node **) mi_alloc((size_t) n, sizeof(mi_node *)), **keys = (const mi_node **) mi_alloc(2 * (size_t) n, sizeof(mi_node *)), **places = keys + n;
   fig_chart_t    *c    = (fig_chart_t *) mi_alloc((size_t) n, sizeof(fig_chart_t));
-  pl_shared_axes(args, free ? "none" : pl_is(x, "power") ? "y" : "both", lv);
+  pl_shared_axes(args, free ? "none" : pl_is(x, "power") ? "y" : strcmp(type, "null") == 0 ? "x" : strcmp(kind, "composition") == 0 ? "y" : "both", lv);
   lv->note = free ? "each panel is an ordination of its own, whose axes have an arbitrary direction" : NULL;
   for (int l = 0; l < n; l++) {
     fit[l] = s.shown[l] ? pl_split_fit(x, &s, l) : NULL;

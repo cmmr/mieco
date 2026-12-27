@@ -337,39 +337,4 @@ NULL
 
 # Draws a mantel_regression() result: plot_dotchart()
 # (?mantel_regression_plots).
-plot_mieco_mantel_regression <- function (x, alpha = 0.05, ...) {
-
-  if (!is.numeric(alpha) || length(alpha) != 1 || is.na(alpha) || alpha < 0 || alpha > 1)
-    stop_input('`alpha` must be a single number from 0 to 1.', arg = 'alpha')
-
-  cf <- x$coefficients
-  if (!is.data.frame(cf) || !all(c('term', 'std_estimate', 'p_value') %in% names(cf)))
-    stop_input('`x` must be a mantel_regression() result.', arg = 'x')
-
-  cf  <- cf[cf$term != '(Intercept)', , drop = FALSE]
-  if (nrow(cf) == 0)
-    stop_input('`x` has no terms to plot: backward elimination removed them all.', arg = 'x')
-  idx <- rev(seq_len(nrow(cf)))  # dotchart() draws from the bottom up.
-  est <- cf$std_estimate[idx]
-  sig <- !is.na(cf$p_value[idx]) & cf$p_value[idx] <= alpha
-
-  args <- list(...)
-  col  <- plot_arg(args, 'col', 'black')
-  sub  <- sprintf(
-    'R2 = %s%s', plot_num(x$r_squared),
-    if (isTRUE(x$n_perm > 0)) sprintf(', p = %s', plot_p(x$p_value)) else '' )
-
-  plot_do(
-    graphics::dotchart, c(list(est), plot_dot_args(plot_drop(args, 'col'))),
-    list(
-      labels = cf$term[idx], pch = ifelse(sig, 19, 1), color = col,
-      xlim   = range(0, est, finite = TRUE),
-      main   = plot_title(x, 'Multiple Regression on Distance Matrices'),
-      sub    = plot_arg(args, 'sub', sub),
-      xlab   = if (identical(x$method, 'spearman'))
-                 'Standardized coefficient (ranks)' else 'Standardized coefficient' ))
-
-  graphics::abline(v = 0, lty = 2, col = PLOT_MUTED)
-
-  invisible(x)
-}
+plot_mieco_mantel_regression <- function (x, alpha = 0.05, ...) drawn_by_core()

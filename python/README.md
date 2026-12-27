@@ -6,8 +6,8 @@ parallel C. The library is the one that the
 [mieco](https://github.com/cmmr/mieco) R package uses, so the results are the same.
 
 **Over 280 functions**, each with help and types of its own. The package needs NumPy alone;
-pandas and SciPy are used when they are there. What only R has so far: `plot_*()`
-beyond the ordinations' (`Result.plot()`), models that are fitted by mgcv, and some helpers.
+pandas and SciPy are used when they are there. What only R has so far: models
+that are fitted by mgcv, and some helpers.
 `mieco.has("alpha_gam")` tells.
 
 ```python
@@ -151,9 +151,9 @@ fig.save("pcoa.png", dpi=200)                                 # drawn by matplot
 ax = fig.draw().axes[0]                                       # its Axes, to add to
 ```
 
-mieco's core lays the figure out, the same as in R, and a notebook shows it. The
-scatter plots, curves and box plots are there so far, with all of R's arguments
-(`help(mieco.Result.plot)`); a result's `.plots` names those that R draws of it.
+mieco's core lays the figure out, the same as in R, and a notebook shows it. Every
+plot of a result is there, with all of R's arguments (`help(mieco.Result.plot)`); a
+result's `.plots` names those that it has.
 Colours are named as in CSS and matplotlib (`"green"` is `#008000`, where R's is
 `#00FF00`), or `"#RRGGBB"`; with matplotlib installed, also as it writes them (`"C0"`,
 a tuple). `col={"fibre": "tomato", "control": "navy"}` gives them by group.

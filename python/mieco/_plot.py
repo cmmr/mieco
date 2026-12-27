@@ -184,6 +184,8 @@ def fields(node):
     """A list node as a dict: one value for one of all, else arrays, lists of text, or dicts."""
     out = {}
     for name, v in zip(node.names, node.values):
+        if name == "value":  # (What R's function returns, a table: not drawn.)
+            continue
         if v.type == "list":
             out[name] = [fields(x) for x in v.values]
         elif len(v) == 1:
@@ -392,7 +394,7 @@ class Replay:
         transform, (x, y) = self.place(m, "x", "y")
         style = self.lines_style(m, 1)
         self.owner().add_artist(
-            self.add(m, Line2D(x, y, transform=transform, color=style["colors"][0], lw=style["linewidths"][0], ls=style["linestyles"][0]))
+            self.add(m, Line2D(x, y, transform=transform, color=style["colors"][0], lw=style["linewidths"][0], ls=style["linestyles"][0], solid_capstyle=style["capstyle"]))
         )
 
     def polygon(self, m):
@@ -428,6 +430,24 @@ class Replay:
         out = PolyCollection(
             boxes, facecolors=[f or "none" for f in each(m.get("fill"), n)], edgecolors=style["colors"], linewidths=style["linewidths"], transform=transform
         )
+        self.add_collection(m, out, transform)
+
+    def image(self, m):
+        from matplotlib.collections import PolyCollection, QuadMesh
+        from matplotlib.colors import to_rgba
+
+        transform, (x, y) = self.place(m, "x", "y")
+        nx, ny = len(x) - 1, len(y) - 1
+        cells = listed(m["cells"])
+        none = ~(cells >= 1)  # (A missing value of a whole number is far below 0.)
+        colors = np.array([to_rgba(c) if c else (0, 0, 0, 0) for c in each(m["colors"], 1 if isinstance(m["colors"], str) else len(m["colors"]))])
+        face = colors[np.where(none, 1, cells).astype(int) - 1]
+        face[none] = 0
+        if m.get("border"):
+            boxes = [[(x[i], y[j]), (x[i + 1], y[j]), (x[i + 1], y[j + 1]), (x[i], y[j + 1])] for j in range(ny) for i in range(nx) if not none[i + nx * j]]
+            out = PolyCollection(boxes, facecolors=face[~none], edgecolors=m["border"], linewidths=0.75 * m["width"], transform=transform)
+        else:
+            out = QuadMesh(np.dstack(np.meshgrid(x, y)), antialiased=False, facecolors=face, transform=transform)
         self.add_collection(m, out, transform)
 
     def segments(self, m):
@@ -472,12 +492,12 @@ class Replay:
         labels = each(m["label"], max(len(x), 1 if isinstance(m["label"], str) else len(m["label"])))
         n = len(labels)
         x, y = np.resize(x, n), np.resize(y, n)
-        size, font, color = (each(m.get(k), n) for k in ("size", "font", "color"))
+        size, font, color, h, v, angle = (each(m.get(k), n) for k in ("size", "font", "color", "h", "v", "angle"))
         for k in range(n):
             if labels[k] and np.isfinite(x[k]) and np.isfinite(y[k]):
                 halo = (m["halo"], 72 * float(m["halo_width"][0] if np.ndim(m["halo_width"]) else m["halo_width"])) if m.get("halo") else None
                 label = marked_up(labels[k]) if m.get("markup") else labels[k]
-                self.string(m, label, x[k], y[k], transform, size[k], font[k], color[k], m["h"], m["v"], m["angle"], halo)
+                self.string(m, label, x[k], y[k], transform, size[k], font[k], color[k], h[k], v[k], angle[k], halo)
 
     def string(self, m, s, x, y, transform, size, font, color, h, v, angle, halo=None):
         """Lines of text, each placed by its baseline as the core has it, so that no other metrics of the font count."""
@@ -525,11 +545,13 @@ class Replay:
         across = bool(m["perpendicular"])
         # Where the core has the baseline (figure_svg.c), and matplotlib, which
         # hangs a label from its top.
-        gap = 72 * m["gap"] - 72 * m["tick"]
+        bare = bool(m.get("bare"))
+        tick = 0 if bare else 72 * m["tick"]
+        gap = 72 * m["gap"] - tick
         pad = gap if across else gap + (0.8 if side in ("bottom", "right") else 0.2) * lead - (0.75 * em if side in ("bottom", "right") else 0)
         self.ax.tick_params(
             axis="x" if low else "y",
-            length=72 * m["tick"],
+            length=tick,
             width=0.75,
             pad=pad,
             labelsize=em,
@@ -542,6 +564,14 @@ class Replay:
             if not low and not across:
                 label.set_va("center")
         axis.set_gid(m["role"])
+        if not bare and len(at):
+            from matplotlib.lines import Line2D
+
+            ends = np.clip([at.min(), at.max()], *sorted(window))
+            edge = [1, 1] if side in ("top", "right") else [0, 0]
+            transform = self.ax.get_xaxis_transform() if low else self.ax.get_yaxis_transform()
+            xy = (ends, edge) if low else (edge, ends)
+            self.ax.add_artist(self.add(m, Line2D(*xy, transform=transform, color=m["line_color"], lw=0.75, solid_capstyle="round")))
 
     def frame(self, m):
         for side in self.ax.spines.values():

@@ -155,6 +155,27 @@
   `first_differences()`, `first_distances()` (which now take `main` and `ylab`), `stochasticity_ratio()` and
   `species_accumulation()`. In panels that share a y axis the left margin fits the tick labels that are drawn.
 
+* And all the others, so that every plot of a result is there in Python (`result.plot()`)
+  and from the command-line program that needs no R: bars and histograms, dot charts,
+  forests, signatures, heat maps, trees, networks, circles, Venn, Euler and UpSet diagrams.
+  `plot_composition()`, `plot_abundance()`, `plot_ternary()`, `plot_tree()` and
+  `coda_dendrogram()` are laid out by the core too. What differs from the figures before is
+  what was wrong with them:
+  * Names under bars that would touch are slanted, turned or smaller; some were left out.
+  * Titles that ran off the page are wrapped (`plot_signature()`, `plot_circos()`,
+    `plot_upset()`), and `main`, `sub`, `caption`, `las`, `cex.axis` and `col` work
+    in the plots that ignored them or stopped with an error.
+  * `plot_venn()` of `varpart()` and `varpart_hierarchical()` takes `caption`.
+  * Heat maps, dot charts, trees and dendrograms fit pages that were too small for them.
+  * `axes = TRUE` no longer draws axes over a heat map, a network or a diagram.
+  * A plot that is refused leaves no empty page.
+
+* The command-line program that needs no R draws every plot of a result, as SVG: with
+  `--plot`, and with commands of its own on a result file, as the one on R has
+  (`mieco plot_volcano --x da.moxi --plot volcano.svg`). A file that a plot has no use for,
+  such as `--data`, is refused by both; and `mieco plot_tree --tree study.moxi`
+  works on R, where it stopped with "subscript out of bounds".
+
 * In all of these plots, an argument of `...` that they have no use for is an error of class `mieco_input_error`: a
   `type` other than `"n"` (or `"p"`, of points), a `log` for an axis that is of names or reaches 0, `panel.first`,
   and what is `boxplot()`'s own, such as `notch` or `horizontal`. In Python, colours are named as in CSS and

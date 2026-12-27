@@ -282,7 +282,7 @@ source('../figure_parts.r', local = TRUE)
   expect_identical(rownames(r$cols), names(sort(contrib, decreasing = TRUE))[1:3])
   hi <- unname(V[rownames(r$cols), 2] ^ 2 > 1 / bp | V[rownames(r$cols), 3] ^ 2 > 1 / bp)
   expect_identical(r$labels, rownames(r$cols)[hi])
-  expect_identical(r$col, core_hex(ifelse(hi, PLOT_HIGHLIGHT, PLOT_MUTED)))
+  expect_identical(r$col, core_hex(ifelse(hi, 'firebrick', PLOT_MUTED)))
   r <- sc_fn(bo, 1:2, 'covariance', 2)
   expect_identical(rownames(r$cols), names(sort(rowSums(cv[, 1:2] ^ 2), decreasing = TRUE))[1:2])
   r <- sc_fn(bo, 1:2, 'form', 2)
@@ -417,7 +417,7 @@ source('../figure_parts.r', local = TRUE)
   # A `type` that is no plot's name reaches the drawing function: one with
   # several plots names its own; one with a single plot has no `type`, and
   # passes it on with its other graphical arguments.
-  expect_true(invisibly(res$permanova, type = 'groups2'))
+  expect_error(plot(res$permanova, type = 'groups2'), '`type` of a plot_null() can be "n"', fixed = TRUE, class = 'mieco_input_error')
   expect_error(plot(res$mrpp, type = 'fit'), '`type` must be "bar" or "null"')
   expect_error(plot(res$protest, type = 'fit'), '`type` must be "scatter" or "null"')
   # The plots of each result, and their functions.
@@ -483,16 +483,9 @@ source('../figure_parts.r', local = TRUE)
   expect_error(plot(sp, n_taxa = NA), '`n_taxa` must be a number')
   expect_error(plot(sp, n_taxa = 0), '`n_taxa` must be at least 1')
 
-  # The rows go to dotchart() in the order it sorts them to, last pair
-  # first, so that it moves none of them (R < 3.6.2 didn't move `pch`), each
-  # pair's largest last (at the top).
-  rows <- simper_plot_rows(sp$pair, unique(sp$pair), 2)
-  expect_identical(sort.list(as.numeric(rows$groups), decreasing = TRUE), seq_along(rows$groups))
-  expect_identical(levels(rows$groups), unique(sp$pair))
-  for (p in unique(sp$pair)) {
-    a <- sp$average[rows$idx[rows$groups == p]]
-    expect_identical(a, sort(sp$average[sp$pair == p], decreasing = TRUE)[2:1], info = p)
-  }
+  # The first pair at the top, and each pair's largest at the top of it.
+  dots <- figure_marks(figure_of(sp, 'dotchart', n_taxa = 2), type = 'points')[[1]]
+  expect_identical(dots$x[order(-dots$y)], unlist(lapply(unique(sp$pair), function (p) sort(sp$average[sp$pair == p], decreasing = TRUE)[1:2])))
 
   dt <- dirmult_ttest(cnt, 'Species', iris, cpus = cpus)
   expect_true(invisibly(dt))
@@ -503,12 +496,11 @@ source('../figure_parts.r', local = TRUE)
 
   # Log fold changes are labelled from the result's `log_base`.
   expect_identical(attr(dt, 'log_base'), 2)
-  expect_identical(lfc_label(dt), 'Log2 fold change')
-  expect_identical(lfc_label(structure(1, log_base = exp(1))), 'Log fold change')
-  expect_identical(lfc_label(structure(1, log_base = 10)), 'Log10 fold change')
-  expect_identical(lfc_label(structure(1, log_base = 3)), 'Log fold change (base 3)')
-  expect_identical(lfc_label(structure(1, log_base = NA_real_)), 'Log fold change')
-  expect_identical(lfc_label(1), 'Log fold change')
+  for (b in list(list(2, 'Log2 fold change'), list(exp(1), 'Log fold change'), list(10, 'Log10 fold change'), list(3, 'Log fold change (base 3)'), list(NA_real_, 'Log fold change'), list(NULL, 'Log fold change'))) {
+    d1 <- dt
+    attr(d1, 'log_base') <- b[[1]]
+    expect_identical(figure_text('x-title', d1, 'forest'), b[[2]])
+  }
 
   set.seed(1)
   x <- matrix(rpois(200, 20), 10, dimnames = list(NULL, paste0('F', 1:20)))
@@ -602,11 +594,9 @@ source('../figure_parts.r', local = TRUE)
   expect_true(invisibly(fit, '(Intercept)'))
   expect_identical(ancombc_plot_name(fit), 'ANCOM-BC2')
   expect_identical(ancombc_plot_name(fit1), 'ANCOM-BC')
-  expect_identical(ancombc_plot_groups(fit), 'status')
-  expect_identical(ancombc_plot_groups(fit1), 'the groups')
   expect_identical(attr(fit, 'log_base'), exp(1))
   expect_identical(attr(fit1, 'log_base'), exp(1))
-  expect_identical(lfc_label(fit), 'Log fold change')
+  expect_identical(figure_text('x-title', fit, 'forest'), 'Log fold change')
   expect_error(plot(fit, 'nope'), '`covariate` must be one of')
   expect_error(plot(fit, c('age', 'statussevere')), '`covariate` must be one of')
   expect_true(invisibly(ancombc(ax + 1, ~ 1, am, cpus = cpus)))   # the intercept alone
@@ -680,7 +670,6 @@ source('../figure_parts.r', local = TRUE)
   expect_true(invisibly(varpart(iris[, 3:4], ~ Species, ~ Sepal.Length, data = iris, cpus = cpus)))
   expect_true(invisibly(varpart(dm, ~ Species, ~ Sepal.Length, data = iris, cpus = cpus)))
   expect_true(invisibly(varpart(cnt, ~ Species, ~ Sepal.Length, data = iris, chisquare = TRUE, cpus = cpus)))
-  expect_null(venn_layout(6))
 
 
 
@@ -703,41 +692,15 @@ source('../figure_parts.r', local = TRUE)
   expect_identical(plot_legend_pos('right'), 'right')
   expect_error(plot_legend_pos('middle'), '`legend` must be "right", "bottom"')
 
-  # Defaults give way to the user's arguments.
-  # The title and subtitle are blanked for `fun`, and drawn after it at the
-  # plot's left edge (plot_title_left()).
-  f <- function (...) list(...)
-  grDevices::pdf(NULL)
-  graphics::plot.new()
-  expect_identical(
-    plot_do(f, list(main = 'u', xlab = 'y'), list(main = 'd', sub = 's', xlab = 'x', ylab = 'z')),
-    list(main = '', xlab = 'y', sub = '', ylab = 'z') )
-  expect_identical(plot_do(f, list(main = NULL), list(main = 'd')), list(main = NULL))
-  grDevices::dev.off()
-  expect_identical(plot_arg(list(sub = 's'), 'sub', 'd'), 's')
-  expect_identical(plot_arg(list(), 'sub', 'd'), 'd')
-  expect_true(plot_x_axis(list()))
-  expect_false(plot_x_axis(list(axes = FALSE)))
-  expect_false(plot_x_axis(list(xaxt = 'n')))
-  expect_identical(plot_dot_args(list(col = 'r', sub = 's', cex = 1)), list(cex = 1, color = 'r'))
-  expect_identical(plot_dot_args(list(col = 'r', color = 'b')), list(color = 'b'))
-
   grDevices::dev.off()
 
   # A title too wide for the plot is wrapped.
-  grDevices::pdf(NULL, width = 3, height = 3)
-  plot.new()
   long <- 'Permutational multivariate analysis of variance (PERMANOVA)'
-  expect_true(grepl('\n', plot_fit_title(long), fixed = TRUE))
-  expect_identical(gsub('\n', ' ', plot_fit_title(long), fixed = TRUE), long)
-  expect_identical(plot_fit_title('PCoA'), 'PCoA')
-  expect_identical(plot_fit_title(NULL), NULL)
-  grDevices::dev.off()
-
-  grDevices::pdf(NULL, width = 12, height = 7)
-  plot.new()
-  expect_identical(plot_fit_title(long), long)
-  grDevices::dev.off()
+  said <- function (w, main) figure_marks(figure_of(ord, main = main, w = w, h = 7), 'title')[[1L]]$label
+  expect_true(grepl('\n', said(3, long), fixed = TRUE))
+  expect_identical(gsub('\n', ' ', said(3, long), fixed = TRUE), long)
+  expect_identical(said(3, 'PCoA'), 'PCoA')
+  expect_identical(said(12, long), long)
 
 
 
@@ -812,12 +775,9 @@ source('../figure_parts.r', local = TRUE)
   # The shared helpers.
   expect_identical(plot_p(NA), 'NA')
   expect_identical(plot_p(numeric(0)), 'NA')
-  expect_null(plot_label(numeric(0), numeric(0), character(0), 'red'))
   expect_identical(plot_pct(NA), '')
   expect_error(plot(envfit(ord, iris, permutations = 0, cpus = cpus), p_max = 'a'), '`p_max` must be a single number')
 
-  # Differential abundance labels without a norm or log base.
-  expect_identical(da_effect_label(structure(list(), norm = NULL), 'Difference'), 'Difference')
 
   # Distance matrices: all zero; reordered with numeric groups.
   expect_true(invisibly(bray(matrix(1, 3, 2), cpus = cpus)))

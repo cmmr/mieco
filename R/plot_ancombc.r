@@ -152,179 +152,26 @@ NULL
 plot_mieco_ancombc <- function (
     x, covariate = NULL, type = c('volcano', 'effect', 'ma', 'forest', 'rank'),
     labels = 10, n_features = 30, conf_level = 0.95, numerator = NULL,
-    denominator = NULL, ... ) {
-
-
-  covariate <- da_rank_covariate(x, covariate)
-
-  if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
-      !(conf_level > 0 && conf_level < 1))
-    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
-
-  # Wald intervals, with the p-values' distribution.
-  r   <- x[x$covariate == covariate, , drop = FALSE]
-  dof <- attr(x, 'dof', exact = TRUE)
-  q   <- if (is.null(dof)) core_qnorm((1 + conf_level) / 2)
-         else suppressWarnings(core_qt((1 + conf_level) / 2, dof))
-  v2  <- !is.null(dof)
-
-
-  da_plot(
-    x, labels, n_features, list(...),
-    est = r$log_fc, p = r$p_adjusted, reject = r$reject, feature = r$feature,
-    lo = r$log_fc - q * r$se, hi = r$log_fc + q * r$se, robust = r$reject_robust,
-    what     = covariate,
-    est_lab  = lfc_label(x),
-    interval = sprintf('unadjusted %s Wald intervals', plot_pct(conf_level)),
-    num = numerator, den = denominator )
-
-  invisible(x)
-}
+    denominator = NULL, ... ) drawn_by_core()
 
 
 # The heatmaps of ancombc_pairwise() and ancombc_dunnett() results, and
 # the W statistics of ancombc_global() and ancombc_trend() results
 # (?ancombc_plots).
-plot_mieco_ancombc_pairwise <- function (x, n_features = 30, digits = 2L, col = NULL, ...) {
-  ancombc_plot_heatmap(x, n_features, digits, c(list(...), list(col = col)), 'pairwise comparisons')
-  invisible(x)
-}
+plot_mieco_ancombc_pairwise <- function (x, n_features = 30, digits = 2L, col = NULL, ...) drawn_by_core()
 
 
-plot_mieco_ancombc_dunnett <- function (x, n_features = 30, digits = 2L, col = NULL, ...) {
-  ancombc_plot_heatmap(x, n_features, digits, c(list(...), list(col = col)), "Dunnett's comparisons")
-  invisible(x)
-}
+plot_mieco_ancombc_dunnett <- function (x, n_features = 30, digits = 2L, col = NULL, ...) drawn_by_core()
 
 
-plot_mieco_ancombc_global <- function (x, n_features = 30, ...) {
-  plot_ranked(
-    x$w, x$feature, x$reject, n_features, list(...), robust = x$reject_robust,
-    main = plot_title(x, sprintf('%s global test', ancombc_plot_name(x))),
-    xlab = sprintf('W, any difference between the levels of %s', ancombc_plot_groups(x)) )
-  invisible(x)
-}
+plot_mieco_ancombc_global <- function (x, n_features = 30, ...) drawn_by_core()
 
 
-plot_mieco_ancombc_trend <- function (x, n_features = 30, ...) {
-  # A p-value of 0 is below its bound: whether it is significant is known only
-  # if that, adjusted, is.
-  bound  <- trend_p_bounds(x)
-  unsure <- if (is.null(bound)) FALSE else x$p_value %in% 0 & bound$p_adjusted > attr(x, 'alpha', exact = TRUE)
-  plot_ranked(
-    unsure = unsure,
-    why    = if (any(unsure)) sprintf(
-      'hollow: p < %s, but adjusted known only to be < %s (%s bootstrap samples are too few)',
-      format(bound$p_value[[1L]], digits = 2), format(max(bound$p_adjusted[unsure]), digits = 2),
-      format(attr(x, 'n_bootstraps', exact = TRUE), scientific = FALSE) ),
-    x$w, sprintf('%s (%s)', x$feature, x$pattern), x$reject, n_features, list(...),
-    robust = x$reject_robust,
-    main = plot_title(x, sprintf('%s trend test', ancombc_plot_name(x))),
-    xlab = sprintf('W, a trend over the levels of %s', ancombc_plot_groups(x)) )
-  invisible(x)
-}
+plot_mieco_ancombc_trend <- function (x, n_features = 30, ...) drawn_by_core()
 
 
 # "ANCOM-BC" or "ANCOM-BC2", from the result's `method` attribute.
 ancombc_plot_name <- function (x) {
   m <- attr(x, 'method', exact = TRUE)
   switch(paste0('', m), ancombc = 'ANCOM-BC', ancombc2 = 'ANCOM-BC2', toupper(paste0('', m)))
-}
-
-
-# The grouping variable's name, from the `term` attribute (the term of
-# interest), or "the groups".
-ancombc_plot_groups <- function (x) {
-  g <- attr(x, 'term', exact = TRUE)
-  if (is.character(g) && length(g) == 1 && !is.na(g)) g else 'the groups'
-}
-
-
-# A heatmap of the log fold changes of ancombc_pairwise() and
-# ancombc_dunnett() results: a row per feature (the `n` with the smallest
-# adjusted p-value in any comparison, the smallest at the top), a column per
-# comparison, each cell coloured by its value on a scale symmetric about 0,
-# and its value written in it (bold when rejected). Like dotchart(), it
-# widens the left margin to fit the features' names, and restores it after.
-ancombc_plot_heatmap <- function (x, n, digits, args, what) {
-
-  n <- plot_count(n, 'n_features')
-  if (n < 1)
-    stop_input('`n_features` must be at least 1.', arg = 'n_features')
-  if (!is.numeric(digits) || length(digits) != 1 || is.na(digits) || digits < 0)
-    stop_input('`digits` must be a number of at least 0.', arg = 'digits')
-
-  feats <- unique(x$feature)
-  comps <- unique(x$comparison)
-
-  # Features by their smallest adjusted p-value, in their order for ties.
-  best  <- vapply(feats, function (f) {
-    p <- x$p_adjusted[x$feature == f]
-    if (any(!is.na(p))) min(p, na.rm = TRUE) else Inf
-  }, 0)
-  keep  <- utils::head(feats[order(best)], n)
-
-  cell <- function (col) {
-    m <- matrix(NA, length(keep), length(comps), dimnames = list(keep, comps))
-    i <- x$feature %in% keep
-    m[cbind(match(x$feature[i], keep), match(x$comparison[i], comps))] <- col[i]
-    m
-  }
-  lfc <- cell(x$log_fc)
-  rej <- cell(x$reject %in% TRUE)
-  rej[is.na(rej)] <- FALSE
-  # With a sensitivity analysis, significant but not robust: italic.
-  sens <- !is.null(x$reject_robust)
-  rob  <- if (sens) cell(x$reject_robust %in% TRUE) else rej
-  rob[is.na(rob)] <- FALSE
-
-  # Rows from the top: image() draws its first row at the bottom.
-  rows <- rev(seq_along(keep))
-  fin  <- is.finite(lfc)
-  top  <- if (any(fin)) max(abs(lfc[fin])) else 0
-  if (top == 0) top <- 1
-  pal  <- scale_colors(plot_arg(args, 'col', NULL), 21L, 'diverging')
-  args <- plot_drop(args, 'col')
-
-  # The margins are sized to the features' and comparisons' names
-  # (plot_frame()), so none is cut off or covers the caption.
-  opar <- graphics::par('mai', 'mar')
-  on.exit(graphics::par(opar))
-
-  n_rej <- length(unique(x$feature[x$reject %in% TRUE]))
-  sub   <- sprintf('%d of %d features differentially abundant', n_rej, length(feats))
-  cap   <- plot_join_notes(c(
-    paste0(lfc_label(x), 's'), 'bold: differentially abundant',
-    if (sens) 'italic: not robust to the pseudocount',
-    if (length(keep) < length(feats)) sprintf('top %d shown', length(keep)) ))
-
-  plot_do(
-    graphics::image, c(list(seq_along(comps), seq_along(keep), t(lfc[rows, , drop = FALSE])), args),
-    list(
-      col = pal, breaks = seq(-top, top, length.out = length(pal) + 1L),
-      xlim = c(0.5, length(comps) + 0.5), ylim = c(0.5, length(keep) + 0.5),
-      xlab = '', ylab = '', sub = sub, caption = cap,
-      main = plot_title(x, sprintf('%s %s of %s', ancombc_plot_name(x), what, ancombc_plot_groups(x))) ),
-    xcat = list(at = seq_along(comps), labels = comps, cex = 0.8, tick = FALSE),
-    ycat = list(at = seq_along(keep), labels = keep[rows], cex = 0.8, tick = FALSE),
-    frame = TRUE )
-  graphics::box()
-
-  # Each cell's value, bold when rejected, and white on the darkest cells.
-  xy  <- expand.grid(r = seq_along(keep), c = seq_along(comps))
-  val <- lfc[cbind(rows[xy$r], xy$c)]
-  hit <- rej[cbind(rows[xy$r], xy$c)]
-  rbs <- rob[cbind(rows[xy$r], xy$c)]
-  ok  <- is.finite(val)
-  if (any(ok)) {
-    v   <- round(val[ok], digits)
-    v[v == 0] <- 0  # not "-0.00"
-    graphics::text(
-      xy$c[ok], xy$r[ok], formatC(v, format = 'f', digits = digits),
-      font = ifelse(hit[ok], ifelse(rbs[ok], 2, 3), 1),
-      cex  = plot_cell_cex(formatC(v, format = 'f', digits = digits), length(comps), length(keep), 0.75),
-      col  = ifelse(abs(val[ok]) > 0.55 * top, 'white', ifelse(hit[ok], 'black', 'grey30')) )
-  }
-
-  invisible()
 }

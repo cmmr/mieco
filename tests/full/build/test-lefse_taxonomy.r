@@ -79,7 +79,7 @@
   expect_identical(plot(r1, 'tree', layout = 'phylogram'), lp)
   expect_identical(plot(r1, type = 'tree', layout = 'phylogram'), lp)
   expect_identical(plot_tree(r1, layout = 'phylogram', labels = 3, legend = FALSE, main = 'x')$x, lp$x)
-  expect_error(plot_tree(r1, layout = 'nope'), 'should be one of')
+  expect_error(plot_tree(r1, layout = 'nope'), '`layout` must be one of')
   expect_error(plot_tree(r1, type = 'phylogram'), 'give the layout as `layout =`', fixed = TRUE)
   expect_error(plot_tree(r1, values = c(a = 1)), "`values` can't be given with a lefse() result", fixed = TRUE)
   expect_error(plot_bar(r1, layout = 'radial'), '`layout` is for plot_tree()', fixed = TRUE)
@@ -102,7 +102,7 @@
     plot(r0, type = 'tree'),
     'plot_tree() cannot draw a result of lefse(), which has plot_bar().',
     fixed = TRUE, class = 'mieco_input_error' )
-  expect_error(plot_mieco_lefse(r0, type = 'tree'), 'run lefse() with `taxonomy`', fixed = TRUE)
+  expect_error(core_figure(r0, 'tree'), 'run lefse() with `taxonomy`', fixed = TRUE)
   i   <- match(r0$feature, rf$feature)
   expect_identical(rf$kw_stat[i], r0$kw_stat)
   expect_identical(rf$p_value[i], r0$p_value)
@@ -153,7 +153,7 @@
   # Rank-1 clades in the order of their first feature.
   expect_identical(cl$label[tt$rank1], c('B', 'A', 'C'))
   # A tree plot_tree() can draw: valid and in preorder.
-  expect_identical(tree_preorder(tr), c(6L, 7L, 8L, 1L, 9L, 2L, 10L, 11L, 3L, 4L, 12L, 5L))
+  expect_identical(tree_walk(tr)$pre, c(6L, 7L, 8L, 1L, 9L, 2L, 10L, 11L, 3L, 4L, 12L, 5L))
 
   # The divisor: rank-1 clades and the feature with no rank-1 name.
   x8 <- matrix(c(1, 2, 3, 4, 5, 6, 7, 8,  8, 7, 6, 5, 4, 3, 2, 1), 2, byrow = TRUE)

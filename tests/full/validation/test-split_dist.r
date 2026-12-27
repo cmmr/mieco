@@ -1,6 +1,8 @@
 # `split` on every test of distances, over levels of many sizes. The build
 # tier's test-split_dist.r has the contract.
 
+source('../figure_parts.r', local = TRUE)
+
 ns <- asNamespace('mieco')
 op <- options(mieco.plot_note = FALSE)
 
@@ -126,7 +128,7 @@ for (i in 1:30) {
   for (id in c('permanova', 'anosim', 'mrpp')) {
     r <- get(id)(d, rep(c('a', 'b'), 10), permutations = 399, seed = i, cpus = 1)
     r$p_adjusted <- r$p_value
-    q <- ns$split_test_point(r, id)
+    q <- split_point(r, id, get(id)(d, rep(c('a', 'b'), 10), permutations = 19, split = rep(1:2, each = 10), cpus = 1))
     if (abs(r$p_value - 0.05) > 0.005) expect_identical(q$value > q$hi, r$p_value < 0.05, info = paste(id, i))
   }
 }

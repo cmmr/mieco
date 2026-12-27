@@ -303,35 +303,4 @@ NULL
 plot_mieco_corncob <- function (
     x, covariate = NULL, model = c('abundance', 'variability'),
     type = c('volcano', 'ma', 'forest', 'rank'), labels = 10, n_features = 30,
-    conf_level = 0.95, numerator = NULL, denominator = NULL, ... ) {
-
-  model <- test_plot_type(model, c('abundance', 'variability'))
-  ab    <- model == 'abundance'
-  if (!ab && !isTRUE(attr(x, 'variability', exact = TRUE)))
-    stop_input(
-      'This result has no tests of variability to plot, only of abundance: ',
-      'run corncob again with `variability` turned on.', arg = 'model' )
-
-  if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
-      !(conf_level > 0 && conf_level < 1))
-    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
-
-  covariate <- da_rank_covariate(x, covariate)
-  r   <- x[x$covariate == covariate, , drop = FALSE]
-  pre <- if (ab) '' else 'phi_'
-  est <- r[[paste0(pre, 'estimate')]]
-  se  <- r[[paste0(pre, 'se')]]
-  q   <- core_qnorm((1 + conf_level) / 2)
-
-  da_plot(
-    x, labels, n_features, list(...),
-    est = est, p = r[[paste0(pre, 'p_adjusted')]], reject = r[[paste0(pre, 'reject')]],
-    feature = r$feature,
-    lo = est - q * se, hi = est + q * se,
-    what     = if (ab) covariate else paste0(covariate, ', variability'),
-    est_lab  = if (ab) 'Log odds ratio (abundance)' else 'Log odds ratio (over-dispersion)',
-    interval = sprintf('Wald %s confidence intervals', plot_pct(conf_level)),
-    num = numerator, den = denominator )
-
-  invisible(x)
-}
+    conf_level = 0.95, numerator = NULL, denominator = NULL, ... ) drawn_by_core()

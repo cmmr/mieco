@@ -310,40 +310,7 @@ NULL
 
 
 # Draws a nodf() result (see ?nodf_plots).
-plot_mieco_nodf <- function (x, ...) {
-
-  cells <- attr(x, 'cells', exact = TRUE)
-  smp   <- attr(x, 'samples', exact = TRUE)
-  fts   <- attr(x, 'features', exact = TRUE)
-  if (is.null(cells) || is.null(smp) || is.null(fts))
-    stop_input('`x` has no table to plot: make it with nodf() or weighted_nodf().', arg = 'x')
-
-  n <- length(smp)
-  D <- length(fts)
-  weighted <- identical(attr(x, 'method', exact = TRUE), 'weighted_nodf')
-
-  # z[feature, sample], samples drawn top to bottom.
-  z <- matrix(NA_real_, D, n)
-  v <- if (weighted) log1p(cells[, 'value']) else rep(1, nrow(cells))
-  z[cbind(cells[, 'feature'], n + 1L - cells[, 'sample'])] <- v
-
-  method <- attr(x, 'method', exact = TRUE)
-  title  <- if (!is.null(method) && method %in% names(NODF_TITLES)) NODF_TITLES[[method]] else 'Nestedness'
-  sub <- sprintf(
-    'NODF = %s (samples %s, features %s)', plot_num(x[[1]]), plot_num(x[[2]]), plot_num(x[[3]]) )
-  if (weighted) sub <- sub('NODF', 'WNODF', sub, fixed = TRUE)
-
-  args <- list(...)
-  plot_do(
-    graphics::image, c(list(x = seq_len(D), y = seq_len(n), z = z), args),
-    list(
-      main = title, sub = sub, xlab = 'Features', ylab = 'Samples',
-      col  = if (weighted) grDevices::grey.colors(32, start = 0.75, end = 0.05) else 'grey20',
-      axes = FALSE, useRaster = n * D > 1e4 ))
-  graphics::box()
-
-  invisible(x)
-}
+plot_mieco_nodf <- function (x, ...) drawn_by_core()
 
 
 test_details_mieco_nodf_test <- function (x, digits) {
@@ -365,12 +332,4 @@ test_details_mieco_nodf_test <- function (x, digits) {
 
 
 # Draws a nodf_test() result's null distribution (see ?test_plots).
-plot_mieco_nodf_test <- function (x, ...) {
-  args <- list(...)
-  nm   <- if (isTRUE(x$weighted)) 'WNODF' else 'NODF'
-  dflt <- list(
-    xlab = sprintf('%s in %d null tables (%s)', nm, x$n_perm, x$null_model),
-    sub  = sprintf('%s = %s, p = %s, z = %s', nm, plot_num(x$statistic),
-                   plot_p(x$p_value), plot_num(x$z)) )
-  do.call(test_plot_null, c(list(x), args, dflt[setdiff(names(dflt), names(args))]))
-}
+plot_mieco_nodf_test <- function (x, ...) drawn_by_core()

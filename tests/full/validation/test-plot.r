@@ -436,7 +436,7 @@ source('../figure_parts.r', local = TRUE)
   # A `type` that is no plot's name reaches the drawing function: one with
   # several plots names its own; one with a single plot has no `type`, and
   # passes it on with its other graphical arguments.
-  expect_true(invisibly(res$permanova, type = 'groups2'))
+  expect_error(plot(res$permanova, type = 'groups2'), '`type` of a plot_null() can be "n"', fixed = TRUE, class = 'mieco_input_error')
   expect_error(plot(res$mrpp, type = 'fit'), '`type` must be "bar" or "null"')
   expect_error(plot(res$protest, type = 'fit'), '`type` must be "scatter" or "null"')
   # The plots of each result, and their functions.
@@ -513,7 +513,7 @@ source('../figure_parts.r', local = TRUE)
   expect_true(invisibly(dt))
   expect_true(invisibly(dt, labels = 0, main = 'x'))
   h <- heads(dt, 'forest', n_features = 2)
-  expect_identical(h$sub, da_plot_sub(da_plot_contrast(dt), dt$reject))
+  expect_identical(sub('^.*: ', '', h$sub), sprintf('%d of %d features differentially abundant', sum(dt$reject, na.rm = TRUE), nrow(dt)))
   expect_identical(h$caption, "Bars: envelope of the draws' 95% intervals; top 2 shown")
   expect_null(heads(dt)$caption)
   expect_true(invisibly(dirmult_ttest(cnt, 'Species', iris, contrast = c('setosa', 'virginica'), cpus = cpus)))
@@ -682,30 +682,22 @@ source('../figure_parts.r', local = TRUE)
   expect_true(invisibly(varpart(dm, ~ Species, ~ Sepal.Length, data = iris, cpus = cpus)))
   expect_true(invisibly(varpart(cnt, ~ Species, ~ Sepal.Length, data = iris, chisquare = TRUE, cpus = cpus)))
 
-  # Each fraction's label sits in its sets' shapes, and no others.
-  inside <- function (e, p) {
-    r  <- e[['angle']] * pi / 180
-    dx <- p[[1]] - e[['x']]
-    dy <- p[[2]] - e[['y']]
-    u  <-  dx * cos(r) + dy * sin(r)
-    v  <- -dx * sin(r) + dy * cos(r)
-    (u / e[['a']]) ^ 2 + (v / e[['b']]) ^ 2 < 1
-  }
+  # In the fixed layouts, each region's label is in its sets' shapes and no others, and
+  # the sets' names are outside them all.
+  source('../sets_parts.r', local = TRUE)
   for (k in 2:5) {
-    lay <- venn_layout(k)
-    reg <- if (k < 5) varpart_regions(k) else
-      unlist(lapply(1:5, function (m) utils::combn(5, m, simplify = FALSE)), recursive = FALSE)
-    expect_identical(sort(names(lay$labels)), sort(vapply(reg, paste, '', collapse = ',')), info = k)
-    for (r in reg) {
-      p   <- lay$labels[[paste(r, collapse = ',')]]
-      hit <- vapply(seq_len(k), function (i) inside(lay$shapes[i, ], p), TRUE)
-      expect_identical(which(hit), as.integer(r), info = paste(k, paste(r, collapse = ',')))
-    }
-    # The names lie outside every shape.
-    for (i in seq_len(k)) {
-      hit <- vapply(seq_len(k), function (j) inside(lay$shapes[j, ], lay$names[i, ]), TRUE)
-      expect_false(any(hit), info = paste(k, i))
-    }
+    f    <- figure_of(sets_of(as.numeric(seq_len(2 ^ k - 1))), 'venn')
+    sets <- figure_marks(f, 'sets', 'polygon')
+    at   <- function (m) rowSums(vapply(seq_len(k), function (i) {   # (The point's angles to the outline's points go round it, or not.)
+      p <- sets[[i]]
+      2 ^ (i - 1) * vapply(seq_along(m$x), function (j) {
+        a <- atan2(p$y - m$y[[j]], p$x - m$x[[j]])
+        d <- (diff(a) + pi) %% (2 * pi) - pi
+        abs(sum(d)) > pi
+      }, NA)
+    }, numeric(length(m$x))))
+    expect_identical(at(figure_marks(f, 'values', 'text')[[1L]]), as.numeric(seq_len(2 ^ k - 1)), info = k)
+    expect_identical(at(figure_marks(f, 'names', 'text')[[1L]]), numeric(k), info = k)
   }
 
 
@@ -729,41 +721,15 @@ source('../figure_parts.r', local = TRUE)
   expect_identical(plot_legend_pos('right'), 'right')
   expect_error(plot_legend_pos('middle'), '`legend` must be "right", "bottom"')
 
-  # Defaults give way to the user's arguments.
-  # The title and subtitle are blanked for `fun`, and drawn after it at the
-  # plot's left edge (plot_title_left()).
-  f <- function (...) list(...)
-  grDevices::pdf(NULL)
-  graphics::plot.new()
-  expect_identical(
-    plot_do(f, list(main = 'u', xlab = 'y'), list(main = 'd', sub = 's', xlab = 'x', ylab = 'z')),
-    list(main = '', xlab = 'y', sub = '', ylab = 'z') )
-  expect_identical(plot_do(f, list(main = NULL), list(main = 'd')), list(main = NULL))
-  grDevices::dev.off()
-  expect_identical(plot_arg(list(sub = 's'), 'sub', 'd'), 's')
-  expect_identical(plot_arg(list(), 'sub', 'd'), 'd')
-  expect_true(plot_x_axis(list()))
-  expect_false(plot_x_axis(list(axes = FALSE)))
-  expect_false(plot_x_axis(list(xaxt = 'n')))
-  expect_identical(plot_dot_args(list(col = 'r', sub = 's', cex = 1)), list(cex = 1, color = 'r'))
-  expect_identical(plot_dot_args(list(col = 'r', color = 'b')), list(color = 'b'))
-
   grDevices::dev.off()
 
   # A title too wide for the plot is wrapped.
-  grDevices::pdf(NULL, width = 3, height = 3)
-  plot.new()
   long <- 'Permutational multivariate analysis of variance (PERMANOVA)'
-  expect_true(grepl('\n', plot_fit_title(long), fixed = TRUE))
-  expect_identical(gsub('\n', ' ', plot_fit_title(long), fixed = TRUE), long)
-  expect_identical(plot_fit_title('PCoA'), 'PCoA')
-  expect_identical(plot_fit_title(NULL), NULL)
-  grDevices::dev.off()
-
-  grDevices::pdf(NULL, width = 12, height = 7)
-  plot.new()
-  expect_identical(plot_fit_title(long), long)
-  grDevices::dev.off()
+  said <- function (w, main) figure_marks(figure_of(ord, main = main, w = w, h = 7), 'title')[[1L]]$label
+  expect_true(grepl('\n', said(3, long), fixed = TRUE))
+  expect_identical(gsub('\n', ' ', said(3, long), fixed = TRUE), long)
+  expect_identical(said(3, 'PCoA'), 'PCoA')
+  expect_identical(said(12, long), long)
 
 
 
@@ -835,15 +801,15 @@ source('../figure_parts.r', local = TRUE)
   # The shared helpers.
   expect_identical(plot_p(NA), 'NA')
   expect_identical(plot_p(numeric(0)), 'NA')
-  expect_null(plot_label(numeric(0), numeric(0), character(0), 'red'))
   expect_identical(plot_pct(NA), '')
   expect_error(plot(envfit(ord, iris, permutations = 0, cpus = cpus), p_max = 'a'), '`p_max` must be a single number')
 
   # Distance matrices: all zero; reordered with numeric groups.
   expect_true(invisibly(bray(matrix(1, 3, 2), cpus = cpus)))
   expect_true(invisibly(bray(matrix(0, 3, 2), cpus = cpus)))   # all NaN
-  g <- dist_plot_groups(structure(1, order = c(3L, 1L, 2L)), 3L, NULL, c(10, 20, 30), NULL)
-  expect_identical(g$values, c(30, 10, 20))
+  d <- bray(cnt[c(1, 60, 2, 120), ], clust = 'average', cpus = cpus)
+  a <- figure_marks(figure_of(d, 'heatmap', groups = c(10, 20, 30, 5)), 'y-axis', 'text')[[1]]
+  expect_identical(a$label[order(-a$y)], rownames(cnt[c(1, 60, 2, 120), ])[c(4, 1, 2, 3)])
 
   # varpart(): a fraction that is NA; not 2 to 4 sets.
   vp_na <- vp

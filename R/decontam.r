@@ -625,83 +625,10 @@ NULL
 
 
 # Draws a decontam() or decontam_not() result (see ?decontam_plots).
-plot_mieco_decontam <- function (x, type = c('histogram', 'scatter'), legend = 'right', ...) {
-  decontam_plot_scores(x, legend, ...)
-  invisible(x)
-}
+plot_mieco_decontam <- function (x, type = c('histogram', 'scatter'), legend = 'right', ...) drawn_by_core()
 
 
 plot_mieco_decontam_not <- plot_mieco_decontam
-
-
-# Whether x is a decontam_not() result, the name of its call column, and
-# what its title calls it.
-decontam_plot_info <- function (x) {
-  not  <- is_mieco(x, 'decontam_not')
-  test <- attr(x, 'test', exact = TRUE)
-  if (is.null(test)) test <- 'prevalence'
-  list(
-    not   = not,
-    test  = test,
-    call  = if (not) x$not_contaminant else x$contaminant,
-    what  = if (not) 'non-contaminants' else 'contaminants',
-    label = if (not) 'Not a contaminant' else 'Contaminant',
-    name  = sprintf('%s, %s', if (not) 'decontam_not' else 'decontam', test) )
-}
-
-
-decontam_plot_scores <- function (x, legend, ...) {
-
-  info <- decontam_plot_info(x)
-  thr  <- attr(x, 'threshold', exact = TRUE)
-  args <- list(...)
-  pos  <- plot_legend_pos(legend)
-
-  two <- info$test %in% c('either', 'both')
-  vals <- if (two) list(x$p_freq, x$p_prev) else list(x$p)
-  vals <- lapply(vals, function (v) v[is.finite(v)])
-  if (all(lengths(vals) == 0))
-    stop_input('There are no scores to plot: every score is NA.')
-
-  xlab <- if (info$not) 'Non-contaminant score (1 - prevalence score)'
-          else switch(
-            info$test,
-            frequency  = 'Frequency score',
-            prevalence = 'Prevalence score',
-            combined   = "Combined score (Fisher's method)",
-            minimum    = 'Lower of the frequency and prevalence scores',
-            'Score' )
-  sub <- sprintf('%d of %d features called %s', sum(info$call), nrow(x), info$what)
-  cap <- sprintf('Threshold %s', paste(format(unique(thr)), collapse = ' and '))
-  main <- plot_title(x, sprintf(
-    '%s scores (%s)', if (info$not) 'Non-contaminant' else 'Contaminant', info$name ))
-
-  brk <- plot_arg(args, 'breaks', seq(0, 1, length.out = 51))
-  args <- plot_drop(args, 'breaks')
-
-  if (!two) {
-    plot_do(
-      graphics::hist, c(list(vals[[1]], breaks = brk), args),
-      list(main = main, sub = sub, caption = cap, xlab = xlab, col = 'grey85', border = 'grey45', las = 1) )
-    graphics::abline(v = thr, col = PLOT_HIGHLIGHT, lwd = 2, lty = 2)
-    return (invisible(NULL))
-  }
-
-  cols <- plot_palette(2L)
-  h    <- lapply(vals, function (v) graphics::hist(v, breaks = brk, plot = FALSE))
-  ymax <- max(1, unlist(lapply(h, `[[`, 'counts')))
-  plot_do(
-    graphics::hist, c(list(vals[[1]], breaks = brk), args),
-    list(
-      main = main, sub = sub, caption = cap, xlab = xlab, ylim = c(0, ymax), las = 1,
-      col = grDevices::adjustcolor(cols[[1]], 0.5), border = cols[[1]] ),
-    legend = plot_legend_spec(pos, c('Frequency', 'Prevalence'), col = cols, pch = 15) )
-  graphics::hist(
-    vals[[2]], breaks = brk, add = TRUE,
-    col = grDevices::adjustcolor(cols[[2]], 0.5), border = cols[[2]] )
-  graphics::abline(v = thr, col = cols, lwd = 2, lty = 2)
-  invisible(NULL)
-}
 
 
 #' Plot Feature Frequency against DNA Concentration (decontam)

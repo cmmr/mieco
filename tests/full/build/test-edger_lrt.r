@@ -301,7 +301,6 @@ invisible(.Call(mieco:::C_search_as_reference, TRUE))
   expect_error(plot_voom(ra), 'plot_voom() cannot draw', fixed = TRUE)
   expect_error(plot(ra, type = 'dispersion', numerator = 'f1'))
   grDevices::dev.off()
-  expect_identical(mieco:::edger_df_label(c(3, 5, 9)), 'median 5')
 
 #})
 

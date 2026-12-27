@@ -8,6 +8,7 @@
 // methods' files), whose functions are named here.
 
 #include "plot.h"
+#include "dist.h"
 #include "assoc.h"
 #include "stats.h"
 
@@ -26,12 +27,14 @@ typedef struct {
   int         *reject, *robust, *tested;   // 1, 0, or -1: missing; NULL: the method has none.
   const char **feature;
   const char  *what, *est_lab, *sd_lab, *mean_lab, *extra;
+  double      *lo, *hi;                   // Of a forest: each feature's interval,
+  const char  *bars;                       // and what it is.
   int          part;                       // Of maaslin3()'s `what`: how long its ", abundance" is.
 } da_t;
 
 static int near_e (double b) { return fabs(b - exp(1)) < 1e-12; }
 
-static const char *lfc_label (const mi_node *x) {
+const char *pl_lfc_label (const mi_node *x) {
   double b = pl_number(x, "log_base");
   if (!mi_isfinite(b) || b <= 0 || b == 1 || near_e(b)) return "Log fold change";
   if (b == 2 || b == 10) return mi_text("Log%g fold change", b);
@@ -44,7 +47,7 @@ static const char *units (const mi_node *x) {   // da_norm_units()
 }
 static const char *effect_label (const mi_node *x, const char *what) {   // da_effect_label()
   const char *norm = norm_of(x);
-  if (mi_isfinite(pl_number(x, "log_base"))) return mi_text("%s (%c%s, %s)", lfc_label(x), what[0] - 'A' + 'a', what + 1, norm);
+  if (mi_isfinite(pl_number(x, "log_base"))) return mi_text("%s (%c%s, %s)", pl_lfc_label(x), what[0] - 'A' + 'a', what + 1, norm);
   return strcmp(norm, "none") == 0 ? what : mi_text("%s (%s)", what, norm);
 }
 
@@ -59,7 +62,7 @@ static const char *two_groups (const mi_node *x, int bare) {   // da_plot_contra
 // da_rank_covariate(): the coefficient to draw: the user's, or else ANCOM-BC's
 // first but the intercept, or for the others the first of the term of interest
 // (da_term_covariate()).
-static const char *covariate_of (const mi_node *x, const mi_node *given) {
+const char *pl_covariate (const mi_node *x, const mi_node *given) {
   const mi_node *col = pl_column(x, "covariate");
   const char   **covs = NULL, *method = pl_text(x, "method"), *dflt = NULL;
   int            n    = col ? pl_unique(mi_labels(col), (int) col->n, &covs) : 0;
@@ -92,7 +95,7 @@ const char *pl_split_covariate (const mi_node *x, const pl_split_t *s, const mi_
     const char **u;
     int          k = pl_unique(mi_labels(col), (int) col->n, &u);
     for (int j = 0; j < k; j++) mi_names_add(&all, u[j]);
-    if (!given) own[m++] = covariate_of(fit, NULL);
+    if (!given) own[m++] = pl_covariate(fit, NULL);
   }
   for (int j = 0; j < m; j++) {   // The one that most levels have; of the same, the first.
     int count = 0, before = 0;
@@ -140,7 +143,7 @@ static void read_terms (const mi_node *x, const pl_ctx_t *k, da_t *d) {
   d->what = "the whole model";
   if (strcmp(k->type, "volcano") != 0 && strcmp(k->type, "ma") != 0)
     mi_input_error(NULL, NULL, "%s needs coefficients, with a direction: this da_lm() result has %s (`by = '%s'`). Fit it again with `by = 'onedf'`.",
-                   strcmp(k->type, "rank") == 0 ? "`type = \"rank\"`" : "`type = \"effect\"`", pl_column(x, "f") ? "F-tests" : "tests of whole terms", pl_text(x, "by"));
+                   mi_text("`type = \"%s\"`", k->type), pl_column(x, "f") ? "F-tests" : "tests of whole terms", pl_text(x, "by"));
   if (!col) { if (given) mi_input_error("covariate", NULL, "`covariate` names a term, and `by = 'overall'` tests none."); }
   else {
     const char **terms, *cov;
@@ -166,6 +169,59 @@ static void read_terms (const mi_node *x, const pl_ctx_t *k, da_t *d) {
   d->mean     = per_feature(x, "mean", n);
   d->est_lab  = st[0] == 'l' ? "Likelihood ratio statistic" : st[0] == 'c' ? "Wald chi-square statistic" : "F statistic";
   d->mean_lab = mi_text("Mean abundance (%s)", units(x));
+}
+
+// The features' intervals: those of the result, or by its standard errors and the
+// distribution of its p-values.
+static void read_intervals (const mi_node *x, const pl_ctx_t *k, da_t *d, const int *at, const char *model) {
+  const char *kind = k->kind, *se = "se", *how = "unadjusted %s confidence intervals", *lev;
+  int         n = d->n, own = pl_among(kind, "da_ttest da_lm dirmult_ttest limma limma_voom rademu");
+  if (pl_given(k->args, "numerator") || pl_given(k->args, "denominator")) mi_input_error("numerator", NULL, "`numerator` and `denominator` are for `type = \"rank\"`.");
+  if (own) {
+    d->lo = pl_numbers(x, "ci_lower", at, n);
+    d->hi = pl_numbers(x, "ci_upper", at, n);
+    lev   = pl_pct(pl_number(x, "conf_level"));
+    d->bars = mi_text(strcmp(kind, "dirmult_ttest") == 0 ? "envelope of the draws' %s intervals" : strcmp(kind, "rademu") == 0 ? "robust Wald %s confidence intervals" : "%s confidence intervals", lev);
+    if (strcmp(kind, "rademu") == 0) {   // Untested, the features with the clearest estimates come first.
+      int any = 0;
+      for (int i = 0; i < n; i++) any |= d->tested[i] == 1;
+      if (!any) {
+        double *s = pl_numbers(x, "se", at, n), *p = pl_doubles((size_t) n);
+        for (int i = 0; i < n; i++) p[i] = -fabs(d->est[i] / s[i]);
+        d->p     = p;
+        d->extra = "features with the largest estimates for their standard errors";
+      }
+    }
+    return;
+  }
+  double        conf = pl_conf_arg(k->args, 0.95), *df = NULL, one = INFINITY;
+  const mi_node *all = NULL;
+  lev = pl_pct(conf);
+  if (strcmp(kind, "deseq2") == 0) {
+    int shr = pl_flag_arg(k->args, "shrunk", 1) && pl_column(x, "log2_fc_shrunk");
+    se  = shr ? "lfc_se_shrunk" : "lfc_se";
+    how = shr ? "%s posterior intervals" : "%s Wald confidence intervals";
+  }
+  else if (strcmp(kind, "corncob") == 0) { se = model[0] == 'a' ? "se" : "phi_se"; how = "Wald %s confidence intervals"; }
+  else if (strcmp(kind, "maaslin3") == 0) {
+    se = model[0] == 'a' ? "se_abundance" : "se_prevalence";
+    if (model[0] == 'a') df = pl_numbers(x, "dof_abundance", at, n);
+  }
+  else if (strcmp(kind, "metagenomeseq") == 0)     how = "%s normal confidence intervals";
+  else if (strcmp(kind, "metagenomeseq_zig") == 0) { df = pl_numbers(x, "df_total", at, n); how = "%s moderated t intervals"; }
+  else if (strcmp(kind, "ancombc") == 0)           { all = pl_attr(x, "dof"); how = "unadjusted %s Wald intervals"; }
+  else if (strcmp(kind, "fastancom") == 0)         all = pl_attr(x, "dof");
+  else { df = pl_numbers(x, "dof", at, n); if (strcmp(kind, "dirmult_lm") == 0) how = "approximate %s confidence intervals"; }
+  if (all && mi_is_numeric(all) && all->n) { if (all->n == 1) one = mi_doubles(all)[0]; else df = per_feature(x, "dof", n); }
+  double *s = pl_numbers(x, se, at, n);
+  d->lo = pl_doubles(2 * (size_t) n);
+  d->hi = d->lo + n;
+  for (int i = 0; i < n; i++) {
+    double v = df ? df[i] : one, q = mi_isnan(v) || v <= 0 ? NAN : v == INFINITY ? mi_qnorm((1 + conf) / 2, 0, 1, 1, 0) : mi_qt((1 + conf) / 2, v, 1, 0);
+    d->lo[i] = d->est[i] - q * s[i];
+    d->hi[i] = d->est[i] + q * s[i];
+  }
+  d->bars = mi_text(how, lev);
 }
 
 // What plot_mieco_<kind>() gives da_plot(), by method.
@@ -220,7 +276,7 @@ static void read_da (const mi_node *x, const pl_ctx_t *k, da_t *d) {
       double      *stat = pl_numbers(x, "statistic", NULL, n);
       const mi_node *conv = pl_attr(x, "converged");
       const char *const *cc = pl_columns(conv), *first = NULL;
-      const char *own = covariate_of(x, NULL);
+      const char *own = pl_covariate(x, NULL);
       pl_matrix_t m = { 0, 0, NULL, NULL };
       int         own_tested = 0;
       const mi_node *dim = conv ? mi_node_attr(conv, "dim") : NULL, *dn = conv ? mi_node_attr(conv, "dimnames") : NULL;
@@ -234,7 +290,7 @@ static void read_da (const mi_node *x, const pl_ctx_t *k, da_t *d) {
       }
       if (first && !own_tested) given = mi_string(first);
     }
-    cov     = covariate_of(x, given);
+    cov     = pl_covariate(x, given);
     n       = pl_rows(x, "covariate", cov, &at);
     d->what = cov;
     if (strcmp(type, "effect") == 0) need_two_levels(x, cov);
@@ -242,7 +298,7 @@ static void read_da (const mi_node *x, const pl_ctx_t *k, da_t *d) {
   else if (strcmp(kind, "metagenomeseq") != 0) d->what = two_groups(x, 0);
 
   // The effect's column, and the axis titles.
-  d->est_lab = lfc_label(x);
+  d->est_lab = pl_lfc_label(x);
   if (strcmp(kind, "da_ttest") == 0) {
     est         = "diff";
     d->est_lab  = effect_label(x, "Difference in means");
@@ -384,6 +440,7 @@ static void read_da (const mi_node *x, const pl_ctx_t *k, da_t *d) {
                      cov, m ? mi_text("; `score_tests` asked for %s only", mi_name_list(u, m)) : "", cov);
     }
   }
+  if (strcmp(type, "forest") == 0) read_intervals(x, k, d, at, model);
 }
 
 
@@ -391,12 +448,12 @@ static void read_da (const mi_node *x, const pl_ctx_t *k, da_t *d) {
 // Titles.
 //======================================================
 static const char *da_title (const mi_node *x, const char *type) {   // da_plot_title()
-  static const char *const NAMES[][2] = { { "volcano", "Volcano plot" }, { "effect", "Effect plot" }, { "ma", "MA plot" }, { "rank", "Rank plot" },
+  static const char *const NAMES[][2] = { { "forest", "Forest plot" }, { "volcano", "Volcano plot" }, { "effect", "Effect plot" }, { "ma", "MA plot" }, { "rank", "Rank plot" },
                                           { "dispersion", "Dispersion plot" } };
   const char *own = pl_title(x, NULL), *id = pl_text(x, "method");
   if (own) return own;
   if (pl_is(x, "da_table") && !(id && pl_da_method(id) != id)) return "Differential abundance";
-  for (int k = 0; k < 5; k++) if (strcmp(NAMES[k][0], type) == 0) return mi_text("%s of %s", NAMES[k][1], pl_da_method(id));
+  for (int k = 0; k < 6; k++) if (strcmp(NAMES[k][0], type) == 0) return mi_text("%s of %s", NAMES[k][1], pl_da_method(id));
   return NULL;
 }
 
@@ -788,6 +845,101 @@ static void make_ord_rank (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {
 
 
 //======================================================
+// Forests: an estimate with its interval per feature, of
+// those with the smallest p-values, the largest at the top
+// (draw_forest(), forest_axis()).
+//======================================================
+#define WIDE 20   // How many times as wide as the median one an interval is to be cut off.
+
+typedef struct { int n; const double *lo, *hi, *y; const char *const *color; const char *cut; } bars_t;
+static void paint_bars (fig_t *f, const void *ctx) {
+  const bars_t *b = (const bars_t *) ctx;
+  double        u0 = fmin(f->usr[0], f->usr[1]), u1 = fmax(f->usr[0], f->usr[1]), *v = pl_doubles(3 * (size_t) b->n), *w = v + b->n, *y = w + b->n;
+  const char  **ink = pl_words(b->n);
+  int           m = 0;
+  for (int i = 0; i < b->n; i++) if (mi_isfinite(b->lo[i]) && mi_isfinite(b->hi[i])) { v[m] = fmax(b->lo[i], u0); w[m] = fmin(b->hi[i], u1); y[m] = b->y[i]; ink[m++] = b->color[i]; }
+  if (m) fig_mark(f, "segments", "interval", FIG_DATA, 1, "x", fig_vec(v, m), "y", fig_vec(y, m), "x1", fig_vec(w, m), "y1", fig_vec(y, m), "color", fig_strs(ink, m), "width", mi_dbl(1.5), NULL);
+  for (int i = 0; i < b->n; i++) if (b->cut[i]) for (int side = 0; side < 2; side++) {
+    if (side ? !(b->hi[i] > u1) : !(b->lo[i] < u0)) continue;
+    double tip = side ? fmin(b->hi[i], u1) : fmax(b->lo[i], u0), from = tip + (side ? -1 : 1) * (u1 - u0) / 50;
+    fig_mark(f, "segments", "interval", FIG_DATA, 1, "x", mi_dbl(from), "y", mi_dbl(b->y[i]), "x1", mi_dbl(tip), "y1", mi_dbl(b->y[i]), "color", mi_string(b->color[i]), "width", mi_dbl(1.5),
+             "head", mi_dbl(0.07), "head_angle", mi_dbl(30), "ends", mi_int(2), NULL);
+  }
+}
+
+static void make_forest (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {
+  da_t   d;
+  double labels = pl_count_arg(k->args, "labels", 10), want = pl_count_arg(k->args, "n_features", 30);
+  read_da(x, k, &d);
+  (void) labels;
+  if (want < 1) mi_input_error("n_features", NULL, "`n_features` must be at least 1.");
+  // The smallest p-values, ties in their order, and those by their estimates.
+  int     D = d.n, ok = 0, n;
+  double *key = pl_doubles((size_t) D);
+  int    *at  = (int *) mi_alloc((size_t) D + 1, sizeof(int));
+  for (int i = 0; i < D; i++) if (mi_isfinite(d.est[i])) { key[ok] = d.p ? d.p[i] : NAN; at[ok++] = i; }
+  int *o = pl_order(key, ok);
+  n = want < ok ? (int) want : ok;
+  double *est = pl_doubles(4 * (size_t) n), *lo = est + n, *hi = lo + n, *y = hi + n, *e0 = pl_doubles((size_t) n), *width = pl_doubles((size_t) n), xlim[2] = { 0, 0 };
+  for (int j = 0; j < n; j++) e0[j] = d.est[at[o[j]]];
+  int *by = pl_order(e0, n), m = 0, *shape = (int *) mi_alloc((size_t) n + 1, sizeof(int)), n_wide = 0;
+  const char **name = pl_words(n), **ink = pl_words(n), **far = pl_words(n);
+  char        *cut = (char *) mi_alloc((size_t) n + 1, 1);
+  for (int j = 0; j < n; j++) {
+    int i = at[o[by[j]]], rej = d.reject && d.reject[i] == 1;
+    est[j]   = d.est[i];
+    lo[j]    = d.lo[i];
+    hi[j]    = d.hi[i];
+    y[j]     = j + 1;
+    name[j]  = d.feature[i];
+    ink[j]   = rej ? FIG_HIGHLIGHT : FIG_MUTED;
+    shape[j] = d.robust && rej && d.robust[i] != 1 ? 1 : 16;
+    if (mi_isfinite(lo[j]) && mi_isfinite(hi[j])) width[m++] = hi[j] - lo[j];
+  }
+  // forest_axis(): fitted to all but the bars far wider than most, and the estimates in
+  // them, unless those are far off.
+  int   *w = pl_order(width, m);
+  double mid = m ? width[w[(m + 1) / 2 - 1]] : 0;
+  for (int j = 0; j < n; j++) {
+    cut[j] = mi_isfinite(lo[j]) && mi_isfinite(hi[j]) && mid > 0 && hi[j] - lo[j] > WIDE * mid;
+    if (!cut[j]) { double v[3] = { est[j], lo[j], hi[j] }; fig_limits(xlim, v, 3); }
+  }
+  double off = 2 * (xlim[1] - xlim[0]), in[2] = { xlim[0] - off, xlim[1] + off };
+  for (int j = 0; j < n; j++) if (cut[j] && est[j] > in[0] && est[j] < in[1]) fig_limits(xlim, &est[j], 1);
+  const double *lim = k->a->has_xlim ? k->a->xlim : xlim;
+  for (int j = 0; j < n; j++) {
+    cut[j] = cut[j] && (lo[j] < fmin(lim[0], lim[1]) || hi[j] > fmax(lim[0], lim[1]));
+    if (cut[j]) far[n_wide++] = name[j];
+  }
+  memcpy(c->xlim, xlim, sizeof(xlim));
+  c->ylim[0]     = 0.5;
+  c->ylim[1]     = (n > 1 ? n : 1) + 0.5;
+  c->las         = 1;
+  c->no_ticks[1] = 1;
+  c->left_names  = name;
+  c->n_left      = n;
+  c->left_size   = 0.8;
+  c->left_more   = 0.3;
+  const char *notes[5] = { mi_text("bars: %s", d.bars), d.robust ? "filled: robust to the pseudocount" : NULL, d.extra,
+                           n_wide ? mi_text("cut off at the arrows, more than %d times as wide as most: %s", WIDE, mi_name_list(far, n_wide)) : NULL, n < ok ? mi_text("top %d shown", n) : NULL };
+  c->text[FIG_MAIN]    = da_title(x, "forest");
+  c->text[FIG_SUB]     = da_sub(x, k, &d, d.reject, d.robust, d.tested, D, c);
+  c->text[FIG_XLAB]    = d.est_lab;
+  c->text[FIG_YLAB]    = "";
+  c->text[FIG_CAPTION] = fig_notes(notes, 5);
+  fig_vline(c, "guide", 0, "#B3B3B3", 1, "dotted");
+  for (int j = 0; j < n; j++) fig_hline(c, "rows", y[j], fig_color("grey90"), 1, "dotted");
+  bars_t *b = (bars_t *) mi_alloc(1, sizeof(bars_t)), v = { n, lo, hi, y, ink, cut };
+  *b = v;
+  fig_paint(c, 0, paint_bars, b);
+  if (n) {
+    fig_add(c, 0, "points", "features", 1, "x", fig_vec(est, n), "y", fig_vec(y, n), "shape", fig_ints(shape, n), "size", mi_dbl(1), "color", fig_strs(ink, n), "width", mi_dbl(1), NULL);
+    fig_axis_names(c, 2, y, name, n, 0.8, 1, 0);
+  }
+}
+
+
+//======================================================
 // Dispersions, and voom's trend.
 //======================================================
 static double quarter (double v) { return pow(v, 0.25); }
@@ -923,6 +1075,7 @@ const pl_plot_t PLOTS_DA[] = {
   { "ancombc da_ttest da_lm dirmult_ttest dirmult_lm linda", "volcano effect ma rank", make_da, NULL },
   { "da_wilcoxon fastancom deseq2 edger edger_lrt edger_exact limma limma_voom metagenomeseq metagenomeseq_zig corncob rademu maaslin2 maaslin3", "volcano ma rank", make_da, NULL },
   { "da_table", "volcano rank", make_da, NULL },
+  { "ancombc da_ttest da_lm dirmult_ttest dirmult_lm linda fastancom deseq2 limma limma_voom metagenomeseq metagenomeseq_zig corncob rademu maaslin2 maaslin3", "forest", make_forest, NULL },
   { "ord", "rank", make_ord_rank, NULL },
   { "deseq2 edger edger_lrt edger_exact", "dispersion", make_dispersion, NULL },
   { "limma_voom", "voom", make_voom, NULL },

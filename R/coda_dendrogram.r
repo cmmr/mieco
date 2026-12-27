@@ -345,10 +345,12 @@ coda_dendrogram <- function (
   # Draw.
   nm <- rownames(sbp)
   pal <- cd_colours(g, col)
-  cd_draw(
-    lay = lay, st = st, at = at, g = g, pal = pal, lay_k = lay_k, u = u,
-    fn = fn, n_lab = n_lab, type = type, horiz = horiz, pos = pos, how = how,
-    args = list(...) )
+  core_plot(core_object(list(
+    leaf = lay$leaf, lo = lay$lo, hi = lay$hi, h = lay$h, under = as.double(lay$leaf_parent), total = lay$W,
+    features = fn, labels = n_lab, horiz = horiz, boxes = type == 'boxplot', limit = u, how = how,
+    on = lay_k, grouped = !is.null(g$f), by = g$title,
+    levels = lapply(seq_len(nk), function (k) c(st[[k]][c('n', 'mean', 'var', 'q')], list(name = g$lev[[k]], color = core_colors(pal[[k]])))) ), 'balances'),
+    'dendrogram', c(list(legend = pos), list(...)) )
 
 
   # The table.
@@ -601,130 +603,4 @@ cd_layout <- function (w, D, mean, var, u) {
 # Where values `v` (one per balance) fall on the axes, clamped to (-u, u).
 cd_at <- function (v, lay, u) {
   lay$lo + (pmin(pmax(v, -u), u) + u) / (2 * u) * (lay$hi - lay$lo)
-}
-
-
-
-#------------------------------------------------------------------------------
-# Drawing.
-#------------------------------------------------------------------------------
-cd_draw <- function (lay, st, at, g, pal, lay_k, u, fn, n_lab, type, horiz, pos, how, args) {
-
-  D  <- length(lay$leaf)
-  nb <- D - 1L
-  nk <- length(st)
-  W  <- lay$W
-  Wp <- if (W > 0) W else 1
-
-  # (h, p) -> (x, y).
-  seg <- function (h0, p0, h1, p1, ...)
-    if (horiz) graphics::segments(h0, p0, h1, p1, ...) else graphics::segments(p0, h0, p1, h1, ...)
-  pts <- function (h, p, ...)
-    if (horiz) graphics::points(h, p, ...) else graphics::points(p, h, ...)
-
-  # The groups' legend, with each group's total variance, outside the plot:
-  # its room first, as the layout below is fitted to the plot region.
-  tot <- vapply(st, function (s) sum(s$var), 0)
-  leg <- if (!is.null(g$f)) plot_legend_spec(
-    pos, ifelse(is.na(tot), g$lev, sprintf('%s (%s)', g$lev, vapply(tot, plot_num, ''))),
-    col = pal, lty = 1, title = g$title )
-  plot_legend_reserve(leg, environment())
-
-  # Labels and the room they take.
-  lab_i <- if (n_lab > 0) seq_len(min(D, n_lab)) else integer(0)
-  lab_i <- order(-lay$leaf)[lab_i]
-  pin   <- graphics::par('pin')
-  span  <- if (horiz) pin[[2L]] else pin[[1L]]
-  cex   <- min(0.8, 0.8 * span / D / max(graphics::strheight('Mg', 'inches', cex = 1), 1e-3))
-  lab_in <- if (length(lab_i)) max(graphics::strwidth(fn[lab_i], 'inches', cex = cex)) + 0.05 else 0
-
-  # Box plots stand side by side across each axis, 0.07 inch apart; those
-  # of the axes next to the leaves reach past them, so the labels move out.
-  bk     <- if (type == 'boxplot') which(vapply(st, function (s) s$n > 1L, TRUE)) else integer(0)
-  half   <- length(bk) * 0.07 / 2
-  gap_in <- half + 0.05
-
-  # Room for every group's thick lines, which may run past the root's end.
-  ends <- unlist(lapply(st, function (s) lay$h + s$var))
-  hmax <- max(c(Wp, ends), na.rm = TRUE)
-
-  b   <- if (horiz) c(0, hmax * 1.02, 0.5, D + 0.5) else c(0.5, D + 0.5, 0, hmax * 1.02)
-  lab <- if (horiz) c(lab_in + gap_in, 0, 0, 0) else c(0, 0, lab_in + gap_in, 0)
-  win <- tree_window(b, lab, 0, asp = FALSE)
-  s_h <- if (horiz) win$sx else win$sy   # user units per inch, along h
-
-  tot   <- vapply(st, function (s) sum(s$var), 0)
-  vlab  <- sprintf('Variance (total = %s%s)', plot_num(tot[[lay_k]]),
-                   if (is.null(g$f)) '' else paste0(' in ', g$lev[[lay_k]]))
-  cap   <- sprintf('Partition: %s; axes (%s, %s)', how, plot_num(-u), plot_num(u))
-  defaults <- list(
-    main = 'CoDa-dendrogram', caption = cap,
-    xlab = if (horiz) vlab else '', ylab = if (horiz) '' else vlab )
-
-  plot_do(
-    graphics::plot.default, c(list(NA, NA), args),
-    c(defaults, list(
-      type = 'n', axes = FALSE, xlim = win$xlim, ylim = win$ylim,
-      xaxs = 'i', yaxs = 'i' )))
-
-  # The variance axis, measured from the root's end.
-  tk <- pretty(c(0, W))
-  tk <- tk[tk <= W * (1 + 1e-9)]
-  if (!isFALSE(args[['axes']]) && !identical(args[[if (horiz) 'xaxt' else 'yaxt']], 'n'))
-    graphics::axis(if (horiz) 1L else 2L, at = W - tk, labels = format(tk, trim = TRUE))
-
-  fg <- graphics::par('fg')
-
-  # Leaves to their axes; the axes.
-  seg(0, lay$leaf, lay$h[lay$leaf_parent], lay$leaf, col = 'grey60')
-  seg(lay$h, lay$lo, lay$h, lay$hi, col = fg)
-
-  # Each group's variances (the layout's first), box plots and means.
-  ord <- c(lay_k, setdiff(seq_len(nk), lay_k))
-  for (k in ord) {
-    v <- st[[k]]$var
-    if (anyNA(v)) next
-    seg(lay$h, at[[k]], lay$h + v, at[[k]], col = pal[[k]], lwd = 3, lend = 1)
-  }
-
-  if (length(bk)) {
-    bw <- 0.07 * s_h
-    for (j in seq_along(bk)) {
-      k   <- bk[[j]]
-      q   <- st[[k]]$q
-      qa  <- lapply(1:5, function (i) cd_at(q[i, ], lay, u))
-      c0  <- lay$h + (j - (length(bk) + 1) / 2) * bw
-      c1  <- c0 - 0.4 * bw
-      c2  <- c0 + 0.4 * bw
-      seg(c0, qa[[1L]], c0, qa[[2L]], col = pal[[k]])
-      seg(c0, qa[[4L]], c0, qa[[5L]], col = pal[[k]])
-      seg(c1, qa[[2L]], c2, qa[[2L]], col = pal[[k]])
-      seg(c1, qa[[4L]], c2, qa[[4L]], col = pal[[k]])
-      seg(c1, qa[[2L]], c1, qa[[4L]], col = pal[[k]])
-      seg(c2, qa[[2L]], c2, qa[[4L]], col = pal[[k]])
-      seg(c1, qa[[3L]], c2, qa[[3L]], col = pal[[k]], lwd = 2, lend = 1)
-      out <- q[1L, ] < -u | q[5L, ] > u
-      if (any(out)) {
-        e <- ifelse(q[1L, out] < -u, lay$lo[out], lay$hi[out])
-        pts(c0[out], e, pch = 1, cex = 0.5, col = pal[[k]])
-      }
-    }
-  }
-
-  for (k in ord) {
-    m   <- st[[k]]$mean
-    out <- abs(m) > u
-    pts(lay$h, at[[k]], pch = ifelse(out, 1, 16), cex = 0.6, col = pal[[k]])
-  }
-
-  # Feature labels.
-  if (length(lab_i)) {
-    gap <- gap_in * s_h
-    if (horiz) graphics::text(-gap, lay$leaf[lab_i], fn[lab_i], adj = c(1, 0.5), cex = cex, xpd = NA)
-    else       graphics::text(lay$leaf[lab_i], -gap, fn[lab_i], adj = c(1, 0.5), srt = 90, cex = cex, xpd = NA)
-  }
-
-  plot_legend_outside(leg)
-
-  invisible()
 }

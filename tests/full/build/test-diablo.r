@@ -42,10 +42,19 @@
   cs  <- case('three')
   res <- fit_case(cs)
   mx  <- cs$expected
-  S   <- mieco:::diablo_similarity(res, names(res$scores), 1:2)
-  m   <- match(rownames(mx$circos), rownames(S))
-  expect_false(anyNA(m))
-  expect_equal(unname(S[m, m]), unname(mx$circos), tolerance = 1e-10)
+  source('../figure_parts.r', local = TRUE)
+  # (Every link drawn: its colour is the similarity's sign, and its width its size.)
+  f   <- figure_of(res, 'circos', cutoff = 0)
+  key <- figure_marks(f, 'features', 'text')[[1L]]
+  lks <- figure_marks(f, 'links', 'lines')
+  end <- function (k) vapply(lks, function (l) { i <- if (k) length(l$x) else 1L; which.min((key$x / 1.06 - l$x[[i]] / 0.95) ^ 2 + (key$y / 1.06 - l$y[[i]] / 0.95) ^ 2) }, 0L)
+  red <- figure_marks(f, 'legend', 'segments')[[1L]]$color[[1L]]
+  S   <- vapply(lks, function (l) (if (identical(l$color, red)) 1 else -1) * (l$width - 1) / 2, 0)
+  at  <- cbind(match(key$label[end(0)], rownames(mx$circos)), match(key$label[end(1)], rownames(mx$circos)))
+  expect_false(anyNA(at))
+  sel <- lengths(lapply(res$scores, function (s) unique(unlist(attr(s, 'selected')[1:2]))))
+  expect_identical(length(S), as.integer(sum(utils::combn(sel, 2L, prod))))
+  expect_equal(S, unname(mx$circos)[at], tolerance = 1e-10)
   s <- signs(res, mx)
   for (b in cs$use) {
     pv <- mx$plotvar[mx$plotvar$block == b, ]
@@ -506,7 +515,7 @@
   expect_error(plot_variables(r1), 'cannot draw')
   expect_error(core_figure(r1, 'variables'), 'needs at least two components')
   expect_error(plot(res, type = 'diablo', blocks = 'micro'), 'needs at least two blocks')
-  expect_error(plot_mieco_diablo(res, type = 'x'), '`type` must be one of')
+  expect_error(plot(res, type = 'x'), 'cannot draw|`type`')
   expect_error(plot(res, blocks = 'x'), '`blocks` must name blocks')
   expect_error(plot(res, axes = c(1, 5)), '`axes` must be two component numbers from 1 to 2')
   expect_error(plot(res, type = 'variables', axes = 3), '`axes` must be two component numbers')

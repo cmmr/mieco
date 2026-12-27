@@ -1,4 +1,6 @@
 # (Build tier. The validation tier's tests/full/validation/test-deseq2.r has the rest.)
+source('../figure_parts.r', local = TRUE)
+
 
 #test_that("deseq2", {
 
@@ -453,8 +455,8 @@
   expect_true(is.list(attr(r0, '.mieco')))
   expect_true(any(grepl('DESeq2', utils::capture.output(print(r0)))))
 
-  expect_identical(mieco:::da_plot_title(r0), 'Volcano plot of DESeq2')
-  expect_identical(mieco:::da_plot_title(r0, 'dispersion'), 'Dispersion plot of DESeq2')
+  expect_identical(figure_text('title', r0, 'volcano'), 'Volcano plot of DESeq2')
+  expect_identical(figure_text('title', r0, 'dispersion'), 'Dispersion plot of DESeq2')
   grDevices::pdf(NULL)
   expect_identical(withVisible(plot(r0))$visible, FALSE)
   for (ty in c('volcano', 'ma', 'forest', 'rank', 'dispersion')) expect_silent(plot(r0, type = ty))

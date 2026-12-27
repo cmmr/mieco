@@ -27,7 +27,7 @@ static const char FLAGS[] =
   "  --part <name> <file>    Another of its tables. Can be repeated.\n"
   "  --result <file>         The whole result, with the study that it was made from,\n"
   "                          as a moxi file, for another command, R or Python.\n"
-  "  --plot <file.svg>       A figure, of the results that this program draws. With\n"
+  "  --plot <file.svg>       A figure: every plot that mieco has of a result. With\n"
   "                          --plot.type, --plot.width, --plot.height (inches), and\n"
   "                          --plot.<argument> for the plot's own arguments.\n"
   "  --call <file>           The call, as JSON, for `mieco run`.\n"
@@ -122,7 +122,7 @@ void cli_help (void) {
     wrap(&out, t->fns, 2);
   }
   mi_out(&out, "\nEverything else:\n");
-  wrap(&out, "This program needs no R, and runs the functions above. For the others, and for other figures, " USE_R ". Both have "
+  wrap(&out, "This program needs no R, and runs the functions above. For the others, and for figures as PDF or PNG, " USE_R ". Both have "
        "the same flags and files.", 2);
   cli_close(f);
 }
@@ -173,7 +173,7 @@ void cli_help_function (const cli_specs_t *specs, int chosen) {
   const char *need = "";
   for (int k = 0; k < n; k++) if (all[k]->required) need = mi_text("%s--%s ... ", need, all[k]->name);
   mi_out(&out, "\n");
-  wrap(&out, mi_text("Usage: mieco %s %s[--argument value ...]", fn->name, need), 0);
+  wrap(&out, mi_text("Usage: mieco %s %s[--argument value ...]%s", fn->name, need, fn->draws ? " --plot <file>" : ""), 0);
   mi_out(&out, n ? "\nArguments:\n" : "\n");
   for (int k = 0; k < n; k++) help_param(&out, all[k]);
   if (fn->selector && !chosen) {

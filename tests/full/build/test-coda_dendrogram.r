@@ -15,32 +15,25 @@
     v$value
   }
 
-  # The segments, title and subtitle a call draws, from its display list.
+  source('../figure_parts.r', local = TRUE)
+  # The segments a call draws, from its display list; the titles, from its figure.
   recorded <- function (...) {
     grDevices::pdf(NULL)
     on.exit(grDevices::dev.off())
     grDevices::dev.control('enable')
     coda_dendrogram(...)
     calls <- grDevices::recordPlot()[[1]]
+    grDevices::dev.off()
+    on.exit()
     seg <- NULL
-    ttl <- NULL
-    cap <- NULL
     for (cl in calls) {
-      fn <- cl[[2]][[1]]$name
-      a  <- cl[[2]]
-      if (identical(fn, 'C_segments'))
-        seg <- rbind(seg, cbind(x0 = a[[2]], y0 = a[[3]], x1 = a[[4]], y1 = a[[5]]))
-      # (The plot's own titles, then the left-aligned ones drawn after it.)
-      if (identical(fn, 'C_title')) {
-        if (is.null(ttl)) ttl <- list(main = NULL, sub = NULL, xlab = NULL, ylab = NULL)
-        for (i in 1:4) {
-          v <- a[[i + 1L]]
-          if (is.character(v) && (any(nzchar(v)) || is.null(ttl[[i]]))) ttl[i] <- list(v)
-        }
-      }
-      # (The caption: grey text, under the plot.)
-      if (identical(fn, 'C_text') && identical(a[[9]], 'grey30')) cap <- c(cap, a[[3]])
+      a <- cl[[2]]
+      if (identical(a[[1]]$name, 'C_segments')) seg <- rbind(seg, cbind(x0 = a[[2]], y0 = a[[3]], x1 = a[[4]], y1 = a[[5]]))
     }
+    f    <- drawn_figure(coda_dendrogram(...))
+    said <- function (role) drawn_text(f, role)
+    ttl  <- list(main = said('title'), sub = said('subtitle'), xlab = said('x-title'), ylab = said('y-title'))
+    cap  <- said('caption')
     list(segments = seg, title = ttl, caption = cap)
   }
 
@@ -353,7 +346,7 @@
   expect_identical(rec$title$main, 'Mine')
   # No statistics, so no subtitle; the partition and the axes' limits in
   # the caption.
-  expect_false(any(nzchar(rec$title$sub)))
+  expect_null(rec$title$sub)
   expect_identical(rec$caption, sprintf('Partition: Ward clustering of log-ratio variances; axes (-%s, %s)', attr(r, 'limits')[2], attr(r, 'limits')[2]))
   expect_identical(recorded(x)$title$main, 'CoDa-dendrogram')
   expect_true(is.data.frame(draw(x, labels = FALSE, legend = NULL, horiz = FALSE, axes = FALSE)))

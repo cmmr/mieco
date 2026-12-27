@@ -1,4 +1,6 @@
 # (Build tier. The validation tier's tests/full/validation/test-dist_clust.r has the rest.)
+source('../figure_parts.r', local = TRUE)
+
 
 #test_that("clust", {
 
@@ -79,10 +81,13 @@
   # The heatmap finds the groups of a clustered matrix's samples by their
   # input positions.
   dc <- bray(iris[, 1:4], clust = 'average', cpus = cpus)
-  g  <- dist_plot_groups(dc, 150L, labels(dc), 'Species', iris)
-  expect_identical(g$f, iris$Species[attr(dc, 'order')])
-  g  <- dist_plot_groups(d, 150L, labels(d), iris$Species, NULL)
-  expect_identical(g$f, iris$Species[attr(d, 'order')])
+  # (The cells are those of the samples in that order, within their groups.)
+  cells <- function (d, ...) matrix(figure_marks(figure_of(d, 'heatmap', ...), 'cells', 'image')[[1]]$cells, 150)[, 150:1]
+  own   <- function (d, by) { m <- as.matrix(d)[by, by]; diag(m) <- NA; matrix(findInterval(m, seq(0, max(d), length.out = 65), rightmost.closed = TRUE, left.open = TRUE), 150) }
+  o     <- attr(dc, 'order')
+  expect_identical(max(abs(cells(dc, groups = 'Species', data = iris) - own(dc, order(as.integer(iris$Species[o])))), na.rm = TRUE), 0L)
+  o     <- attr(d, 'order')
+  expect_identical(max(abs(cells(d, groups = iris$Species) - own(d, order(as.integer(iris$Species[o])))), na.rm = TRUE), 0L)
 
   # Samples without names are labelled with their input positions.
   d <- bray(iris[, 1:4], clust = 'average', cpus = cpus)

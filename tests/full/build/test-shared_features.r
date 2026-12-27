@@ -290,7 +290,11 @@ expect_identical(shared_features_label(r0), 'My sets')
 attr(r0, 'presence') <- A(res3, 'presence')
 expect_identical(shared_rule(5, 1), '>= 5 in >= 1 sample')
 expect_identical(shared_rule(0, 0), 'none (prevalence = 0)')
-expect_identical(shared_pct(c(0, 0.123, 0.0456, 1)), c('0%', '12%', '4.6%', '100%'))
+source('../figure_parts.r', local = TRUE)
+source('../sets_parts.r', local = TRUE)
+expect_identical(figure_marks(figure_of(sets_of(c(0, 456, 9544)), 'venn'), 'shares')[[1L]]$label, c('0%', '4.6%', '95%'))
+expect_identical(figure_marks(figure_of(sets_of(c(0, 0, 7)), 'venn'), 'shares')[[1L]]$label, c('0%', '0%', '100%'))
+expect_identical(figure_marks(figure_of(sets_of(c(123, 877, 0)), 'venn'), 'shares')[[1L]]$label, c('12%', '88%', '0%'))
 
 
 #--------------------------------------------------
@@ -356,9 +360,12 @@ expect_true('Shared features' %in% titles(rn))
 expect_true(any(grepl('2 samples left out', titles(rn))))
 
 # The UpSet bars' order.
-expect_identical(shared_upset_rows(c(5, 3, 3, 1), c(1, 2, 1, 3), 3, 'size'), 1:3)
-expect_identical(shared_upset_rows(c(5, 3, 3, 1), c(1, 2, 1, 3), 3, 'degree'), c(1L, 3L, 2L))
-expect_identical(shared_upset_rows(c(5, 3, 3, 1), c(1, 2, 1, 3), Inf, 'degree'), c(1L, 3L, 2L, 4L))
+some <- sets_of(c(5, 3, 3, 0, 0, 0, 1))   # A, B, A & B, ..., A & B & C
+expect_identical(upset_bars(some, n_intersections = 3), list(size = c(5, 3, 3), degree = c(1L, 1L, 2L)))
+some <- sets_of(c(5, 0, 3, 3, 0, 0, 1))
+expect_identical(upset_bars(some, n_intersections = 3), list(size = c(5, 3, 3), degree = c(1L, 2L, 1L)))
+expect_identical(upset_bars(some, n_intersections = 3, order_by = 'degree'), list(size = c(5, 3, 3), degree = c(1L, 1L, 2L)))
+expect_identical(upset_bars(some, n_intersections = 4, order_by = 'degree'), list(size = c(5, 3, 3, 1), degree = c(1L, 1L, 2L, 3L)))
 
 grDevices::pdf(NULL)
 expect_error(plot(res3[1:2, ]), 'must be a whole shared_features\\(\\) result')
@@ -367,9 +374,8 @@ attr(r00, 'set_sizes') <- NULL
 expect_error(plot(r00), 'must be a whole')
 expect_error(plot(re), 'no features in any group to plot')
 expect_error(plot_venn(res12), 'cannot draw')
-expect_error(mieco:::plot_mieco_shared_features(res12, 'venn'), 'A Venn diagram draws 2 to 5 groups, and `x` has 12')
+expect_error(figure_of(res12, 'venn'), 'A Venn diagram draws 2 to 5 groups, and `x` has 12')
 expect_error(plot(res3, 'bars'))
-expect_error(mieco:::plot_mieco_shared_features(res3, 'bars'), "'arg' should be one of")
 expect_error(plot(res3, weighted = NA), '`weighted` must be TRUE or FALSE')
 expect_error(plot(res3, order_by = 'name'), '`order_by` must be "size" or "degree"')
 expect_error(plot(res3, n_intersections = 0), '`n_intersections` must be at least 1')

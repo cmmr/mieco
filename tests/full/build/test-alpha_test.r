@@ -1,4 +1,6 @@
 # (Build tier. The validation tier's tests/full/validation/test-alpha_test.r has the rest.)
+source('../figure_parts.r', local = TRUE)
+
 
 #test_that("alpha_test", {
 
@@ -703,7 +705,7 @@
   attr(r0, 'values') <- NULL
   expect_error(plot(r0), 'no `values` attribute')
   grDevices::dev.off()
-  expect_identical(mieco:::alpha_print_label_short(r), 'Kruskal-Wallis Test')
+  expect_true(startsWith(figure_text('title', r, 'box'), 'Kruskal-Wallis Test'))
   expect_identical(mieco:::alpha_metric_name('shannon'), 'Shannon Diversity Index')
   expect_identical(mieco:::alpha_metric_name('q1'), 'q1')
 

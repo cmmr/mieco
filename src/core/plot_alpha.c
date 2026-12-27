@@ -90,11 +90,15 @@ static const mi_node *pairs_of (const mi_node *x, const char *id) {
   return df && mi_node_inherits(df, "data.frame") && pl_height(df) ? df : NULL;
 }
 
+static const char *effect_of (const mi_node *df, const char *id) {   // The pairs' column with their effect.
+  return is(id, "alpha_wilcoxon") ? pl_column(df, "location_shift") ? "location_shift" : pl_column(df, "pseudo_median") ? "pseudo_median" : "median_diff"
+    : is(id, "alpha_ttest") ? "diff" : is(id, "alpha_kruskal") ? "z" : "estimate";
+}
+
 static int has_effects (const mi_node *x, const alpha_t *a) {
   const mi_node *df = pairs_of(x, a->id);
   int           *row, n = df ? pl_rows(df, "metric", a->metric, &row) : 0;
-  const char    *of = is(a->id, "alpha_wilcoxon") ? pl_column(df, "location_shift") ? "location_shift" : pl_column(df, "pseudo_median") ? "pseudo_median" : "median_diff"
-    : is(a->id, "alpha_ttest") ? "diff" : is(a->id, "alpha_kruskal") ? "z" : "estimate";
+  const char    *of = df ? effect_of(df, a->id) : NULL;
   double        *v = n ? pl_maybe(df, of, row, n) : NULL;
   for (int k = 0; v && k < n; k++) if (mi_isfinite(v[k])) return 1;
   return 0;
@@ -134,7 +138,7 @@ static void read_alpha (const mi_node *x, pl_ctx_t *k, fig_chart_t *c, alpha_t *
   const char *all = "";
   for (int i = 0; i < 4; i++) if (has[i]) { all = mi_text("%s%s\"%s\"", all, n++ ? " or " : "", TYPES[i]); ok |= is(k->type, TYPES[i]); }
   if (!n)  mi_input_error(NULL, NULL, "This result has no variable to plot the values by.");
-  if (!ok) mi_input_error("type", NULL, "`type` must be %s for this result.", all);
+  if (!ok && k->type) mi_input_error("type", NULL, "`type` must be %s for this result.", all);
 
   a->label = mi_value_title(a->metric);
   a->title = mi_text("%s of %s", test_name(x, a->id), a->label);
@@ -240,6 +244,199 @@ static int read_pairs (const mi_node *x, const alpha_t *a, pl_pairs_t *out) {
   return 1;
 }
 
+//======================================================
+// Forests: each pair's difference with its interval
+// (alpha_plot_forest()); of a split result, one figure with
+// the pairs of each level under its name, or a row per
+// level where all compare the same two groups
+// (plot_combined_mieco_alpha_test()).
+//======================================================
+typedef struct { int n, ci; double *effect, *lower, *upper, *p; const char **label, *trend; } effects_t;
+
+static int read_effects (const mi_node *x, const alpha_t *a, effects_t *e) {
+  const mi_node *df = pairs_of(x, a->id);
+  int           *row, n = df ? pl_rows(df, "metric", a->metric, &row) : 0;
+  memset(e, 0, sizeof(*e));
+  if (!n) return 0;
+  const char **g1 = pl_strings(df, "group1", row, n), **g2 = pl_strings(df, "group2", row, n), *trend = pl_text(x, "trend");
+  e->n      = n;
+  e->effect = pl_maybe(df, effect_of(df, a->id), row, n);
+  e->lower  = pl_maybe(df, "ci_lower", row, n);
+  e->upper  = pl_maybe(df, "ci_upper", row, n);
+  e->p      = pl_numbers(df, pl_column(df, "p_adjusted") ? "p_adjusted" : "p_value", row, n);
+  e->label  = pl_words(n);
+  if (!e->effect) { e->effect = pl_doubles((size_t) n); for (int i = 0; i < n; i++) e->effect[i] = NAN; }
+  for (int i = 0; i < n; i++) {
+    e->label[i] = mi_text("%s - %s", g1[i] ? g1[i] : "NA", g2[i] ? g2[i] : "others");
+    if (e->lower && e->upper) e->ci |= !mi_isnan(e->lower[i]);
+  }
+  if (is(a->id, "alpha_lm") || is(a->id, "alpha_gam")) {   // At the values that `at` set: "a - b (day 7)".
+    const mi_node *names = mi_node_attr(df, "names");
+    const char   **at = pl_words(n);
+    int            any = 0;
+    e->trend = trend;
+    for (size_t j = 0; j < names->n; j++)
+      if (!pl_among(names->v.s[j], "metric group1 group2 estimate se dof t z ci_lower ci_upper cohen_d p_value p_adjusted")) {
+        const char **v = pl_strings(df, names->v.s[j], row, n);
+        any = 1;
+        for (int i = 0; i < n; i++) at[i] = mi_text("%s%s%s %s", at[i] ? at[i] : "", at[i] ? ", " : "", names->v.s[j], v[i] ? v[i] : "NA");
+      }
+    if (any) for (int i = 0; i < n; i++) e->label[i] = mi_text("%s (%s)", e->label[i], at[i]);
+  }
+  return 1;
+}
+
+static const char *forest_label (const effects_t *e, int ci, const char *name) {
+  return e->trend ? mi_text("Difference in the slope of %s along %s", name, e->trend) : ci ? mi_text("Difference in %s", name) : "Dunn's z";
+}
+
+static void draw_effects (fig_chart_t *c, const pl_ctx_t *k, const double *v, const double *lo, const double *hi, const double *p, const double *y, int n) {
+  int    *shape = (int *) mi_alloc((size_t) n + 1, sizeof(int));
+  double  lim[2] = { 0, 0 };
+  fig_limits(lim, v, n);
+  if (lo) { fig_limits(lim, lo, n); fig_limits(lim, hi, n); }
+  memcpy(c->xlim, lim, sizeof(lim));
+  for (int i = 0; i < n; i++) shape[i] = p[i] <= 0.05 ? 16 : 1;
+  fig_vline(c, "guide", 0, FIG_MUTED, 1, "dashed");
+  double *from = pl_doubles(2 * (size_t) n), *to = from + n;   // (An interval without an end isn't drawn.)
+  for (int i = 0; lo && i < n; i++) { int ok = mi_isfinite(lo[i]) && mi_isfinite(hi[i]); from[i] = ok ? lo[i] : NAN; to[i] = ok ? hi[i] : NAN; }
+  if (lo) fig_segments_of(c, "interval", from, y, to, y, n, k->a->plain, 1);
+  if (n) fig_add(c, 0, "points", "pairs", 1, "x", fig_vec(v, n), "y", fig_vec(y, n), "shape", fig_ints(shape, n), "size", mi_dbl(1), "color", mi_string(k->a->plain), "width", mi_dbl(1), NULL);
+}
+
+static void make_forest (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {
+  alpha_t   a;
+  effects_t e;
+  (void) pl_limit_arg(k->args, "p_max", 0, 1, 0.05);
+  (void) pl_flag_arg(k->args, "letters", 0);
+  read_alpha(x, k, c, &a);
+  c->shows_p = 0;
+  (void) read_effects(x, &a, &e);
+  double     *y = pl_doubles((size_t) e.n);
+  fig_cats_t *t = (fig_cats_t *) mi_alloc(1, sizeof(fig_cats_t)), w = { y, e.label, e.n, 0.8, 0, 0, NULL, 0 };
+  for (int i = 0; i < e.n; i++) y[i] = e.n - i;
+  *t = w;
+  c->ycat    = t;
+  c->framed  = 1;
+  c->ylim[0] = 0.5;
+  c->ylim[1] = e.n + 0.5;
+  c->text[FIG_MAIN] = a.title;
+  c->text[FIG_XLAB] = forest_label(&e, e.ci, a.label);
+  c->text[FIG_YLAB] = "";
+  draw_effects(c, k, e.effect, e.ci ? e.lower : NULL, e.upper, e.p, y, e.n);
+}
+
+typedef struct { int n, flat; const char *const *name, *const *why; const double *y; } heads_t;
+static void paint_heads (fig_t *f, const void *ctx) {   // The levels' names over their pairs, and why one has none.
+  const heads_t *s = (const heads_t *) ctx;
+  double         r[4], *y = pl_doubles((size_t) s->n);
+  fig_region(f, r);
+  if (!s->flat) {
+    double size = fig_fit_rows(f, (r[3] - r[2]) / (f->usr[3] - f->usr[2]), 0.8);
+    for (int j = 0; j < s->n; j++) y[j] = fig_y(f, s->y[j]);
+    fig_mark(f, "text", "y-axis", FIG_INCHES, 0, "x", mi_dbl(0.08), "y", fig_vec(y, s->n), "label", mi_strings(s->name, s->n), "size", mi_dbl(size), "font", mi_int(2), "color", mi_string(f->d->fg),
+             "h", mi_dbl(0), "v", mi_dbl(0.5), "angle", mi_dbl(0), NULL);
+  }
+  for (int j = 0; j < s->n; j++) if (s->why[j])
+    fig_mark(f, "text", "reason", FIG_DATA, 1, "x", mi_dbl(f->usr[0]), "y", mi_dbl(s->y[j] - (s->flat ? 0 : 1)), "label", mi_string(mi_text(" Not tested: %s", fig_ellipsize(f, s->why[j], 0.75 * (r[1] - r[0]), 0.75, 1))),
+             "size", mi_dbl(0.75), "font", mi_int(1), "color", mi_string(fig_color("grey40")), "h", mi_dbl(0), "v", mi_dbl(0.5), "angle", mi_dbl(0), NULL);
+}
+
+static mi_node *draw_forest (const mi_node *x, const char *type, const mi_node *args, const mi_node *device) {
+  if (!(pl_attr(x, "split") && pl_attr(x, "fits"))) return pl_figure(x, pl_is(x, "alpha_gam") ? "alpha_gam" : "alpha_test", type, args, device, make_forest);
+  pl_split_t  s;
+  fig_dev_t   d;
+  fig_args_t  a;
+  pl_ctx_t    k;
+  fig_chart_t c;
+  if (pl_given(args, "shared_axes")) mi_input_error("shared_axes", NULL, "`shared_axes` is for plots with a panel per level: plot_%s() draws one figure.", type);
+  (void) pl_limit_arg(args, "p_max", 0, 1, 0.05);
+  (void) pl_flag_arg(args, "letters", 0);
+  fig_device(device, &d);
+  fig_args_read(args, &d, &a);
+  pl_split_read(x, args, &s);
+  memset(&k, 0, sizeof(k));
+  k.args = args;
+  k.a    = &a;
+  k.d    = &d;
+  k.type = type;
+  fig_chart_new(&c);
+  int          n = s.lv.n_shown, first = -1, flat = 1, all = 0;
+  alpha_t     *t = (alpha_t *) mi_alloc((size_t) n + 1, sizeof(alpha_t));
+  effects_t   *e = (effects_t *) mi_alloc((size_t) n + 1, sizeof(effects_t));
+  const char **names = pl_words(n), *same = NULL;
+  char        *has = (char *) mi_alloc((size_t) n + 1, 1);
+  memset(e, 0, ((size_t) n + 1) * sizeof(effects_t));
+  for (int j = 0; j < n; j++) {
+    const mi_node *fit = pl_split_fit(x, &s, s.lv.shown[j]);
+    names[j] = s.lv.name[s.lv.shown[j]];
+    has[j]   = fit != NULL;
+    if (!fit) continue;
+    k.type = NULL;   // (A level can have no pair with an effect.)
+    read_alpha(fit, &k, &c, &t[j]);
+    if (read_effects(fit, &t[j], &e[j]) && first < 0) first = j;
+    for (int i = 0; i < e[j].n; i++) { if (!same) same = e[j].label[i]; else flat &= strcmp(same, e[j].label[i]) == 0; }
+    all += e[j].n;
+  }
+  if (first < 0) mi_input_error("panels", NULL, "None of these levels could be tested: %s.", mi_name_list(names, n));
+
+  // From the top: a level's name, then its pairs, and a gap; `flat`, a row per level. As many
+  // levels as fit at a readable size.
+  fig_t f;
+  fig_open(&d, 0);
+  fig_new(&f, &d, d.width, d.height, d.cex);
+  double *top = pl_doubles((size_t) n + 1);
+  top[0] = 0;
+  for (int j = 0; j < n; j++) top[j + 1] = top[j] + (flat ? 1 : 1 + (e[j].n > 1 ? e[j].n : 1) + 0.5);
+  while (n > 1 && !(top[n] <= 1 || (f.h - 1.8) / top[n] >= 0.95 * fig_line(&f, 0.5))) n--;
+  double      *v = pl_doubles(5 * (size_t) all + 1), *lo = v + all, *hi = lo + all, *p = hi + all, *y = p + all, *hy = pl_doubles((size_t) n), *cut = pl_doubles((size_t) n);
+  const char **label = pl_words(all + n), **why = pl_words(n), **none = pl_words(n);
+  int          m = 0, ci = 0, sig = 0;
+  for (int j = 0; j < n; j++) {
+    hy[j] = top[n] - top[j] - 0.5;
+    if (j) cut[j - 1] = top[n] - top[j] + 0.25;
+    if (!has[j]) {
+      const char *reason = s.reason && s.reason->type == MI_T_STRING && s.reason->v.s[s.lv.shown[j]] ? s.reason->v.s[s.lv.shown[j]] : "NA";
+      mi_text_t   plain = { NULL, 0, 0 };
+      for (const char *ch = reason; *ch; ch++) if (*ch != '`') mi_text_add(&plain, ch, 1);
+      why[j] = mi_text_end(&plain);
+    }
+    for (int i = 0; i < e[j].n; i++) {
+      v[m]     = e[j].effect[i];
+      lo[m]    = e[j].lower ? e[j].lower[i] : NAN;
+      hi[m]    = e[j].upper ? e[j].upper[i] : NAN;
+      p[m]     = e[j].p[i];
+      ci      |= !mi_isnan(lo[m]);
+      sig     |= p[m] <= 0.05;
+      label[m] = e[j].label[i];
+      y[m]     = top[n] - top[j] - (flat ? 0.5 : i + 1.5);
+      m++;
+    }
+  }
+  // (The names of the levels are drawn after, in bold.)
+  double *place = pl_doubles((size_t) (m + n));
+  for (int i = 0; i < m; i++) place[i] = y[i];
+  for (int j = 0; j < n; j++) { place[m + j] = hy[j]; label[m + j] = ""; none[j] = names[j]; }
+  fig_cats_t cats = { flat ? hy : place, flat ? none : label, flat ? n : m + n, 0.8, 0, !flat, flat ? NULL : names, flat ? 0 : n };
+  c.ycat     = &cats;
+  c.framed   = 1;
+  c.shows_p  = 0;
+  c.ylim[0]  = 0;
+  c.ylim[1]  = top[n];
+  c.exact[1] = 1;
+  const char *what = forest_label(&e[first], ci, t[first].label), *notes[3] = { sig ? "Filled: p <= 0.05" : NULL, s.lv.p_note, n < s.lv.of ? mi_text("the first %d of %d levels of %s", n, s.lv.of, s.lv.by ? s.lv.by : "split") : NULL };
+  c.text[FIG_MAIN]    = pl_split_title(t[first].title, &s);
+  c.text[FIG_XLAB]    = flat ? mi_text("%s (%s)", what, same) : what;
+  c.text[FIG_YLAB]    = "";
+  c.text[FIG_CAPTION] = fig_notes(notes, 3);
+  draw_effects(&c, &k, v, ci ? lo : NULL, hi, p, y, m);
+  heads_t h = { n, flat, names, why, hy };
+  fig_paint(&c, 0, paint_heads, &h);
+  if (!flat) for (int j = 0; j + 1 < n; j++) fig_hline(&c, "guide", cut[j], fig_color("grey85"), 1, NULL);
+  return fig_chart_page(&c, &a, &d);
+}
+
+
 static void alpha_box (const mi_node *x, pl_ctx_t *k, fig_chart_t *c, alpha_t *a, const char *const **places, int *n_places) {
   pl_pairs_t  pairs;
   pl_groups_t g;
@@ -318,6 +515,7 @@ static void make_ordered (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {
 const pl_plot_t PLOTS_ALPHA[] = {
   { "alpha_clme", "box", make_ordered, NULL },
   { "alpha_test alpha_gam", "box", make_box, NULL },
+  { "alpha_test alpha_gam", "forest", NULL, draw_forest },
   { "alpha_gam", "curve", make_smooth, NULL },
   { "alpha_test alpha_gam", "scatter", make_scatter, NULL },
   { NULL, NULL, NULL, NULL }

@@ -1,4 +1,5 @@
 # (Build tier. The validation tier's tests/full/validation/test-tree_plot.r has the rest.)
+source('../figure_parts.r', local = TRUE)
 
 #test_that("plot_tree", {
 
@@ -14,27 +15,18 @@
     v$value
   }
 
-  # The title, subtitle and caption that a call draws, from the recorded
-  # display list: the title is graphics::title()'s (the plot's own, empty,
-  # then the left-aligned one drawn after it); the subtitle and caption
-  # are graphics::text()'s, the subtitle in plain type over its baseline,
-  # the caption grey, hanging from its top.
+  # The title, subtitle and caption that a call draws; its labels of a role.
   titles <- function (...) {
-    grDevices::pdf(NULL)
-    on.exit(grDevices::dev.off())
-    grDevices::dev.control('enable')
-    plot_tree(...)
-    ttl <- list(main = NULL, sub = NULL, caption = NULL)
-    for (cl in grDevices::recordPlot()[[1]]) {
-      a <- cl[[2]]
-      if (identical(a[[1]]$name, 'C_title') && is.character(a[[2]]) && any(nzchar(a[[2]])))
-        ttl$main <- a[[2]]
-      if (!identical(a[[1]]$name, 'C_text') || !is.character(a[[3]])) next
-      adj <- as.numeric(a[[4]])
-      if (identical(adj, c(0, 1)) && identical(a[[9]], 'grey30')) ttl$caption <- a[[3]]
-      else if (identical(adj, c(0, 0)) && isTRUE(a[[10]] == 1)) ttl$sub <- a[[3]]
-    }
-    ttl
+    f <- drawn_figure(plot_tree(...))
+    list(main = drawn_text(f, 'title'), sub = drawn_text(f, 'subtitle'), caption = drawn_text(f, 'caption'))
+  }
+  said <- function (role, ...) drawn_text(drawn_figure(plot_tree(...)), role)
+
+  # The rectangular layout, with what the walk of the tree says of each node.
+  layout_of <- function (tree, aligned = FALSE) {
+    w <- tree_walk(tree_check(tree, lengths = FALSE))
+    v <- draw(tree, type = if (aligned) 'cladogram' else 'phylogram')
+    data.frame(v[c('node', 'label', 'parent', 'is_tip', 'x', 'y')], w[c('depth', 'lo', 'hi', 'first', 'last')], len = c(tree$edge.length, 0)[match(seq_along(w$y), tree$edge[, 2], nrow(tree$edge) + 1L)], stringsAsFactors = FALSE)
   }
 
 
@@ -43,7 +35,7 @@
   # -----------------------------------------------------------------------
 
   tr  <- read_tree('((a:1,b:2)x:1,((c:1,d:0.5)y:2,e:4)z:0.5)r;')
-  lay <- tree_layout(tr)
+  lay <- layout_of(tr)
   expect_identical(lay$label, c('a', 'b', 'c', 'd', 'e', 'r', 'x', 'z', 'y'))
   # Tips Ntip..1 in preorder; internal nodes at their first and last child.
   expect_identical(lay$y[1:5], c(5, 4, 3, 2, 1))
@@ -56,37 +48,29 @@
   expect_identical(lay$depth, c(2L, 2L, 3L, 3L, 2L, 0L, 1L, 1L, 2L))
   expect_identical(lay$lo, c(5, 4, 3, 2, 1, 1, 4, 1, 2))
   expect_identical(lay$hi, c(5, 4, 3, 2, 1, 5, 5, 3, 3))
-  expect_false(attr(lay, 'no_lengths'))
   # A root edge moves everything right.
   tr2 <- tr
   tr2$root.edge <- 1.5
-  expect_identical(tree_layout(tr2)$x, lay$x + 1.5)
+  expect_identical(layout_of(tr2)$x, lay$x + 1.5)
   expect_identical(draw(tr2, type = 'phylogram')$x, lay$x + 1.5)
 
   # Aligned tips: x = the root's height minus the node's; tips at the max.
-  la <- tree_layout(tr, aligned = TRUE)
+  la <- layout_of(tr, aligned = TRUE)
   expect_identical(la$x, c(3, 3, 3, 3, 3, 0, 2, 1, 2))
   expect_identical(la$y, lay$y)
   expect_true(all(la$x[la$is_tip] == max(la$x)))
   # Each node at least one step right of its parent; tips aligned.
   expect_true(all(la$x[-6] >= la$x[la$parent[-6]] + 1))
 
-  # Walk helpers (shared with coda_dendrogram()).
-  expect_identical(tree_preorder(tr), c(6L, 7L, 1L, 2L, 8L, 9L, 3L, 4L, 5L))
-  ch <- tree_children(tr)
-  expect_identical(ch[[6]], c(7L, 8L))
-  expect_identical(ch[[8]], c(9L, 5L))
-  expect_identical(ch[[1]], integer(0))
-
   # On mieco::ex_tree, by hand: summed lengths.
-  le <- tree_layout(mieco::ex_tree)
+  le <- layout_of(mieco::ex_tree)
   len <- function (v) { s <- 0; while (!is.na(le$parent[v])) { s <- s + mieco::ex_tree$edge.length[mieco::ex_tree$edge[, 2] == v]; v <- le$parent[v] }; s }
   expect_equal(le$x, vapply(seq_len(nrow(le)), len, 0), tolerance = 1e-15)
   expect_identical(sort(le$y[le$is_tip]), as.double(1:6))
 
   # A polytomy and a one-child node.
   tp <- read_tree('((a:1,b:1,c:1,d:1)x:1,(e:2)y:1)r;')
-  lp <- tree_layout(tp)
+  lp <- layout_of(tp)
   expect_identical(lp$y[c(1:5)], c(5, 4, 3, 2, 1))
   expect_identical(lp$y[lp$label == 'x'], 3.5)
   expect_identical(lp$y[lp$label == 'y'], 1)
@@ -96,20 +80,19 @@
   n   <- 5000L
   nw  <- paste0(strrep('(', n - 1L), 't1:1', paste0(',t', 2:n, ':1):1', collapse = ''), ';')
   cat <- read_tree(nw)
-  lc  <- tree_layout(cat)
+  lc  <- layout_of(cat)
   expect_identical(nrow(lc), 2L * n - 1L)
   expect_identical(max(lc$depth), n - 1L)
   expect_identical(max(lc$x), as.double(n - 1L))
-  lc <- tree_layout(cat, TRUE)
+  lc <- layout_of(cat, aligned = TRUE)
   expect_true(all(lc$x[lc$is_tip] == n - 1))
 
   # No branch lengths: tips aligned, and a note.
   t0 <- read_tree('((a,b),c);')
-  l0 <- tree_layout(t0)
-  expect_true(attr(l0, 'no_lengths'))
+  l0 <- layout_of(t0)
   expect_identical(l0$x, c(2, 2, 2, 0, 1))
   tz <- read_tree('((a:0,b:0):0,c:0);')
-  expect_true(attr(tree_layout(tz), 'no_lengths'))
+  expect_identical(titles(tz)$caption, 'No branch lengths: tips aligned')
 
 
   # -----------------------------------------------------------------------
@@ -195,18 +178,15 @@
   expect_null(titles(t0)$sub)
   expect_identical(draw(t0, type = 'phylogram')$x, l0$x)
   # labels as counts; node labels by largest absolute value.
-  expect_identical(tree_count_labels(NULL, 60L), Inf)
-  expect_identical(tree_count_labels(NULL, 61L), 0)
-  expect_identical(tree_count_labels(3, 61L), 3)
-  d <- list(n_lab = 2, lay = lay, val = c(1, -5, 3, NA, NA, NA, NA, NA, NA), cat = FALSE)
-  expect_identical(tree_label_tips(d), c(2L, 3L))
-  d$val <- NULL
-  expect_identical(tree_label_tips(d), c(1L, 2L))
-  d$cat <- TRUE
-  d$val <- factor(c(NA, NA, 'a', NA, 'b', NA, NA, NA, NA))
-  expect_identical(tree_label_tips(d), c(3L, 5L))
-  d$n_lab <- 0
-  expect_identical(tree_label_tips(d), integer(0))
+  many <- function (n) read_tree(paste0('(', paste0('t', 1:n, ':1', collapse = ','), ');'))
+  expect_identical(length(said('tips', many(60))), 60L)
+  expect_null(said('tips', many(61)))
+  expect_identical(said('tips', many(61), labels = 3), c('t1', 't2', 't3'))
+  expect_identical(said('tips', tr, values = c(1, -5, 3, NA, NA, NA, NA, NA, NA), labels = 2), c('b', 'c'))
+  expect_identical(said('tips', tr, labels = 2), c('a', 'b'))
+  expect_identical(said('tips', tr, values = factor(c(NA, NA, 'a', NA, 'b', NA, NA, NA, NA)), labels = 2), c('c', 'e'))
+  expect_null(said('tips', tr, labels = 0))
+  expect_identical(said('labels', tr, values = as.double(-4:4), node_labels = 2), c('y', 'z'))
   z <- draw(tr, values = as.double(-4:4), labels = 2, node_labels = 2, col = c('green', 'white', 'purple'))
   expect_identical(z$value, as.double(-4:4))
   z <- draw(tr, values = rep(0, 9))
@@ -223,8 +203,6 @@
   expect_error(draw(tr, legend = 'top'), '`legend` must be TRUE or FALSE')
   expect_error(draw(tr, labels = -1), '`labels` must be')
   expect_error(draw(tr, clade_labels = 0), '`clade_labels` must be depths')
-  expect_identical(tree_clade_depths(FALSE), integer(0))
-  expect_identical(tree_clade_depths(c(3, 2, 2)), 2:3)
   expect_identical(titles(tr, main = 'Mine')$main, 'Mine')
 
   # Errors in the tree.
@@ -263,24 +241,15 @@
   expect_equal(zc$y, zc$r * cos(zc$theta), tolerance = 1e-15)
   expect_identical(draw(tr2, type = 'circular')$r, (lay$x + 1.5) / max(lay$x + 1.5))
 
-  # Arcs: points at most a degree apart, at the radius, between the angles.
-  a <- tree_arcs(c(0, 1), c(pi / 2, 1.5), c(1, 0.5))
-  expect_identical(sum(is.na(a$x)), 2L)
-  expect_identical(a$id[!is.na(a$id)], rep(1:2, c(91L, 30L)))
-  i1 <- which(a$id == 1)
-  expect_equal(sqrt(a$x[i1] ^ 2 + a$y[i1] ^ 2), rep(1, 91), tolerance = 1e-15)
-  expect_equal(atan2(a$x[i1], a$y[i1])[c(1, 91)], c(0, pi / 2), tolerance = 1e-15)
-  expect_identical(lengths(tree_arcs(numeric(0), numeric(0), numeric(0))), c(x = 0L, y = 0L, id = 0L))
-  s <- tree_sectors(c(0.5, 1), c(1, 2), c(0.2, 0.4), c(1.3, 1.1))
-  expect_identical(sum(is.na(s$x)), 2L)
-  rr <- sqrt(s$x ^ 2 + s$y ^ 2)
-  expect_equal(range(rr[!is.na(rr)]), c(0.2, 1.3), tolerance = 1e-15)
-
-  # Label codes, as LEfSe's uniqueid().
-  cd <- tree_codes(26L + 260L + 3L)
-  expect_identical(cd[c(1, 26, 27, 36, 37, 286, 287, 289)], c('a', 'z', 'a0', 'a9', 'b0', 'z9', '0', '2'))
-  expect_identical(tree_codes(0L), character(0))
-  expect_identical(tree_dark('#FFFFFF'), '#8C8C8C')
+  # Arcs: points at most a degree apart, at their parents' radii.
+  a  <- Filter(function (m) m$type == 'lines', figure_marks(drawn_figure(plot_tree(tr)), 'branches'))[[1]]
+  id <- cumsum(is.na(a$x))[!is.na(a$x)]
+  rr <- sqrt(a$x ^ 2 + a$y ^ 2)[!is.na(a$x)]
+  th <- atan2(a$x, a$y)[!is.na(a$x)] %% (2 * pi)
+  expect_identical(sum(is.na(a$x)), 8L)
+  expect_true(all(tapply(rr, id, function (v) diff(range(v))) < 1e-12))
+  expect_equal(as.vector(tapply(rr, id, `[`, 1)), zc$r[tr$edge[, 1]], tolerance = 1e-12)
+  expect_true(max(unlist(tapply(th, id, function (v) abs(diff(v))))) <= pi / 180 + 1e-12)
 
 
   # -----------------------------------------------------------------------
@@ -302,15 +271,15 @@
   zr <- draw(tax, values = hv, clade_labels = 1:2)
   expect_identical(zr$shaded, zs$shaded)
 
-  # The wedges: radii and angles as LEfSe's (D = 3 ranks: w = 0.65 / 3).
-  d   <- list(lay = tree_layout(taxonomy_tree(taxonomy_table(tax))$tree), cat = TRUE,
-              depths = 1:2, name = NULL)
-  d$val <- tree_values(factor(hv), taxonomy_tree(taxonomy_table(tax))$tree)
-  st  <- list(fill = ifelse(is.na(d$val), NA, 'red'))
-  cl  <- tree_clades(d, st)
-  expect_identical(d$lay$label[cl$node], c('B|Bd', 'B', 'F|C'))
-  expect_identical(cl$text, c('a', 'B', 'b'))
-  expect_identical(cl$key, c('a: Bd', NA, 'b: C'))
+  # The wedges: radii as LEfSe's (3 ranks: bands of 0.65 / 3); names at the shallowest
+  # depth, codes at the deeper ones, explained in the key.
+  f  <- drawn_figure(plot_tree(tax, values = hv, clade_labels = 1:2))
+  w  <- figure_marks(f, 'clades', 'polygon')
+  rr <- lapply(w, function (m) range(sqrt(m$x ^ 2 + m$y ^ 2)))
+  expect_equal(rr, list(c(2 / 3, 1 + 0.65 / 3), c(1 / 3, 1 + 1.3 / 3), c(2 / 3, 1 + 0.65 / 3)), tolerance = 1e-12)
+  expect_identical(drawn_text(f, 'clades'), c('a', 'B', 'b'))
+  expect_identical(drawn_text(f, 'key'), c('a: Bd', 'b: C'))
+  expect_identical(figure_marks(f, 'clades', 'text')[[1]]$color[[1]], '#7E5700')   # (0.55 of the colour.)
 
   # lefse(taxonomy =) results.
   set.seed(3)
@@ -348,8 +317,9 @@
   expect_error(draw(bray(x)), 'plot_tree() cannot draw a result of bray(), which has plot_heatmap().', fixed = TRUE)
 
   # Equal point sizes; nothing highlighted at the labelled depths.
-  st <- tree_style(list(lay = tree_layout(tr), cat = FALSE, val = NULL, white = TRUE, size = rep(2, 9)))
-  expect_identical(st$cex, rep(1.25, 9))
+  same <- r
+  same$log_max_mean <- 2
+  expect_identical(figure_marks(drawn_figure(plot_tree(same)), 'nodes')[[1]]$size, 1.25)
   zn <- draw(tax, values = c('F|C|g1' = 'y'), clade_labels = 1:2, type = 'circular')
   expect_false(any(zn$shaded))
 
@@ -370,79 +340,53 @@
   zb  <- draw(big, values = bv, clade_labels = 1:2)
   expect_identical(sum(zb$shaded), 82L)
 
-  # The key of codes: in columns of at most `rows`, as many as fit; when
-  # they don't all fit, those with the largest scores, in their order, and
-  # a last row of how many more.
-  kf <- function (...) {
-    grDevices::pdf(NULL)
-    on.exit(grDevices::dev.off())
-    graphics::plot.new()
-    tree_key_fit(...)
-  }
-  nm <- paste0('N', 1:12)
-  f1 <- kf(nm, 12:1, 5L, 100)
-  expect_identical(f1$more, 0L)
-  expect_identical(f1$col, rep(1:3, c(5L, 5L, 2L)))
-  expect_identical(f1$lines[c(1, 12)], c('a: N1', 'l: N12'))
-  f2 <- kf(nm, c(1, 9, 2, 8, 3, 7, 4, 6, 5, 5, 0, NA), 5L, 1)
-  expect_identical(f2$keep, c(2L, 4L, 6L, 8L))
-  expect_identical(f2$lines, c('a: N2', 'b: N4', 'c: N6', 'd: N8', '... and 8 more'))
-  expect_true(f2$w <= 1)
-  expect_identical(kf(nm, rep(NA_real_, 12), 3L, 1)$keep, 1:2)
-  expect_identical(kf(nm, NULL, 0L, 5)$more, 12L)
-  f3 <- kf(strrep('x', 200), 1, 5L, 1)
-  expect_true(f3$w <= 1 && endsWith(f3$lines, '...'))
+  # Label codes, as LEfSe's uniqueid(): a to z, a0 to z9, then 0, 1, ...
+  wide <- data.frame(P = 'P', C = paste0('C', 1:289), G = paste0('G', 1:289))
+  wv   <- stats::setNames(rep('x', 290), c('P', paste0('P|C', 1:289)))
+  cd   <- drawn_text(drawn_figure(plot_tree(wide, values = wv, clade_labels = 1:2, legend = FALSE)), 'clades')
+  expect_identical(cd[c(1, 26, 27, 36, 37, 286, 287, 289)], c('a', 'z', 'a0', 'a9', 'b0', 'z9', '0', '2'))
 
-  # Drawn: the key beside the tree, in the right margin, its rows within
-  # the plot region's height and its columns within the figure; the tree
-  # the plot region's full height, as wide as that needs (circular), or at
-  # least 60% of the figure's width (phylogram). At 640 x 420, 900 x 600
-  # and 1200 x 800 pixels (96 dpi).
-  kp <- new.env()
-  trace('tree_key_draw', where = asNamespace('mieco'), print = FALSE, tracer = bquote(
-    assign('k', list(plan = plan, rg = plot_region(), fin = graphics::par('fin'),
-                     usr = graphics::par('usr')), envir = .(kp)) ))
-  keyed <- function (w, h, ...) {
-    grDevices::pdf(NULL, width = w / 96, height = h / 96)
-    on.exit(grDevices::dev.off())
-    kp$k <- NULL
-    plot_tree(...)
-    kp$k
-  }
-  k <- keyed(480, 320, big, values = bv, clade_labels = 1:2)
-  expect_true(k$plan$fit$more > 0L)
-  expect_identical(k$plan$fit$lines[[length(k$plan$fit$lines)]], sprintf('... and %d more', k$plan$fit$more))
-  # Without a legend, no key: every clade has its code in its band.
-  expect_null(keyed(640, 420, big, values = bv, clade_labels = 1:2, legend = FALSE))
-
-  # A lefse() result's default depths, 2 to 5, are as many as fit their
-  # codes in the key: the deepest dropped first, down to 2:3.
+  # The key of codes: as many as fit, those with the largest scores, in their order, and a
+  # last row of how many more.
   tx5 <- expand.grid(F = 1:3, O = 1:3, C = 1:3, P = 1:2)
   tx5 <- data.frame(K = 'K', P = paste0('P', tx5$P), C = paste0('C', tx5$P, tx5$C),
                     O = paste0('O', tx5$P, tx5$C, tx5$O), F = paste0('Fam', tx5$P, tx5$C, tx5$O, tx5$F))
-  tt5 <- taxonomy_tree(taxonomy_table(tx5))$tree
-  la5 <- tree_layout(tt5)
-  d5  <- list(lay = la5, cat = TRUE, white = FALSE, legend = TRUE, col = NULL, name = NULL,
-              val = factor(ifelse(la5$depth >= 1, 'x', NA)), depths = 2:5, auto = TRUE,
-              score = seq_len(nrow(la5)))
-  st5 <- tree_style(d5)
+  set.seed(8)
+  x5 <- matrix(rpois(20 * 54, 40), 20, 54)
+  x5[11:20, ] <- x5[11:20, ] * 1:2
+  r5 <- lefse(x5, rep(c('a', 'b'), each = 10), taxonomy = tx5, n_bootstraps = 5L, cpus = 1L)
+  r5$reject    <- TRUE
+  r5$enriched  <- 'a'
+  r5$lda_score <- seq_len(nrow(r5)) %% 17 + seq_len(nrow(r5)) / 1000
   for (sz in list(c(640, 420), c(900, 600), c(1200, 800), c(2400, 1600))) {
-    grDevices::pdf(NULL, width = sz[[1]] / 96, height = sz[[2]] / 96)
-    graphics::plot.new()
-    p5  <- tree_key_plan(d5, st5, 3)
-    dep <- p5$d$depths
-    expect_identical(min(dep), 2L, info = sz[[1]])
-    expect_true(max(dep) >= 3L, info = sz[[1]])
-    if (max(dep) > 3L) expect_identical(p5$fit$more, 0L, info = sz[[1]])
-    if (max(dep) < 5L) {
-      d6 <- d5
-      d6$depths <- 2:(max(dep) + 1L)
-      d6$auto <- FALSE
-      expect_true(tree_key_plan(d6, st5, 3)$fit$more > 0L, info = sz[[1]])
-    }
-    grDevices::dev.off()
+    f   <- drawn_figure(plot_tree(r5), sz[[1]] / 96, sz[[2]] / 96)
+    key <- drawn_text(f, 'key')
+    sh  <- length(figure_marks(f, 'clades', 'polygon'))
+    # A lefse() result's default depths, 2 to 5, are as many as fit their codes in the
+    # key: the deepest dropped first, down to 2:3.
+    expect_true(sh %in% (cumsum(c(2, 6, 18, 54))[-1]), info = sz[[1]])
+    more <- grep('^... and [0-9]+ more$', key, value = TRUE)
+    if (sh > 8L) expect_identical(more, character(0), info = sz[[1]])
+    # Drawn: beside the tree, within the page.
+    p <- f$panels[[1]]
+    k <- figure_marks(f, 'key', 'text')[[1]]
+    expect_true(all(k$x > f$width - p$margins[[4]]), info = sz[[1]])
+    expect_true(all(k$y > p$margins[[1]] - 1e-9 & k$y < f$height - p$margins[[3]]), info = sz[[1]])
   }
-  untrace('tree_key_draw', where = asNamespace('mieco'))
+  f   <- drawn_figure(plot_tree(r5, clade_labels = 2:5), 640 / 96, 420 / 96)
+  key <- drawn_text(f, 'key')
+  n   <- length(key) - 1L
+  expect_identical(key[[n + 1L]], sprintf('... and %d more', 78L - n))
+  deep <- r5[lengths(strsplit(r5$feature, '|', fixed = TRUE)) > 2L, ]   # (Those with a code.)
+  best <- utils::head(deep$clade[order(-deep$lda_score)], n)
+  expect_identical(sort(sub('.*: ', '', key[seq_len(n)])), sort(best))
+  # Without a legend, no key: every clade has its code in its band.
+  f <- drawn_figure(plot_tree(big, values = bv, clade_labels = 1:2, legend = FALSE), 640 / 96, 420 / 96)
+  expect_null(drawn_text(f, 'key'))
+  expect_identical(length(drawn_text(f, 'clades')), 82L)
+  # Names that are too long are cut short.
+  f <- drawn_figure(plot_tree(data.frame(A = c('P', 'Q'), B = c(strrep('y', 200), 'z')), values = c(P = 'x', stats::setNames('x', paste0('P|', strrep('y', 200)))), clade_labels = 1:2), 7, 5)
+  expect_true(endsWith(drawn_text(f, 'key'), '...'))
 
   # -----------------------------------------------------------------------
   # Every type: where the nodes go.
@@ -489,21 +433,15 @@
     expect_identical(nrow(draw(tr, type = ty, values = as.double(-4:4), legend = TRUE)), 9L, info = ty)
   }
 
-  # Window limits: room for labels and the key; one scale with asp = 1.
-  grDevices::pdf(NULL)
-  w1 <- tree_window(c(0, 10, 0, 5), c(0, 1, 0, 0), 1, asp = FALSE)
-  pin <- graphics::par('pin')
-  expect_equal(diff(w1$xlim), 10 / (1 - 2 / pin[[1]]), tolerance = 1e-12)
-  expect_identical(w1$ylim, c(0, 5))
-  w2 <- tree_window(c(-1, 1, -1, 1), rep(0.5, 4), 1, asp = TRUE)
-  expect_equal(w2$sx, w2$sy)
-  expect_true(diff(w2$xlim) >= 2 + 2 * w2$sx - 1e-12 && diff(w2$ylim) >= 2 + 1 * w2$sy - 1e-12)
-  grDevices::dev.off()
-
-  # Wedges.
-  wg <- tree_wedges(c(0, 1), c(0, 1), c(0, 1), c(1, 2), c(2, 1))
-  expect_identical(sum(is.na(wg$x)), 2L)
-  expect_identical(c(wg$x[[1]], wg$y[[1]]), c(0, 0))
+  # One scale for both axes, of the types that need one; the tip labels within the page.
+  for (ty in types) for (w in c(5, 9)) {
+    f <- drawn_figure(plot_tree(mieco::ex_tree, type = ty), w, 5)
+    p <- f$panels[[1]]
+    s <- c(diff(p$window[1:2]) / (w - sum(p$margins[c(2, 4)])), diff(p$window[3:4]) / (5 - sum(p$margins[c(1, 3)])))
+    if (ty %in% c('circular', 'radial', 'unrooted')) expect_equal(s[[1]], s[[2]], info = ty)
+    k <- figure_marks(f, 'tips')[[1]]
+    expect_true(all(k$x > 0 & k$x < w & k$y > 0 & k$y < 5), info = ty)
+  }
 
 
   # -----------------------------------------------------------------------

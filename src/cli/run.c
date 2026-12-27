@@ -455,6 +455,12 @@ static mi_node *prepare (cli_job_t *job, mi_findings_t *problems, input_t *in, c
   for (int k = 0; k < specs->n; k++)
     if (specs->param[k]->type == P_SAMPLES && in[k].value && mi_is_atomic(in[k].value)) call.values[k] = in_order_of(&in[k], call.data);
 
+  // A plot takes what it does for this kind of result.
+  if (specs->fn->draws) {
+    call.drawn = mi_node_get(given, specs->param[0]->name) ? mi_node_get(given, specs->param[0]->name) : in[0].value;
+    call.own   = given ? specs : cli_figure_specs(specs->fn, call.drawn);
+  }
+
   mi_node *nodes[MAX_PARAMS] = { NULL };
   cli_check_args(&call, nodes, problems);
   if (problems->n) return NULL;
@@ -589,6 +595,8 @@ static int side_of (const cli_job_t *job) {
 // The commands.
 //======================================================
 int cli_run (cli_job_t *job) {
+  int draws = job->specs->fn->draws != NULL;
+  if (draws && !job->plot.file) mi_input_error(NULL, NULL, "%s() draws a figure: say where with --plot, a .svg, .pdf or .png file.", job->specs->fn->name);
   if (job->out) cli_can_write(job->out);
   for (int k = 0; k < job->n_parts; k++) cli_can_write(job->parts[k].file);
   if (job->result)    cli_can_write(job->result);
@@ -596,7 +604,14 @@ int cli_run (cli_job_t *job) {
   if (job->plot.file) cli_can_write(job->plot.file);
 
   input_t *in = (input_t *) mi_alloc(MAX_PARAMS, sizeof(input_t));
-  mi_node *x  = prepare_and_run(job, in);
+  mi_node *x;
+  if (draws) {
+    mi_findings_t problems = { NULL, 0, 0 };
+    mi_node      *args     = prepare(job, &problems, in, NULL);
+    if (problems.n) cli_refuse(&problems);
+    x = (mi_node *) cli_draw_call(job, args);
+  }
+  else x = prepare_and_run(job, in);
   if (job->out) write_table(job->out, x, NULL, side_of(job));
   for (int k = 0; k < job->n_parts; k++) write_table(job->parts[k].file, x, job->parts[k].name, 0);
   if (job->result) write_result(job->result, x, job, in);
@@ -607,7 +622,7 @@ int cli_run (cli_job_t *job) {
     mi_out(&out, "\n");
     cli_close(f);
   }
-  if (job->plot.file) {
+  if (job->plot.file && !draws) {
     // (The columns that the figure's flags name are of the call's own metadata.)
     int            at   = cli_param_at(job->specs, "data");
     const mi_node *data = at >= 0 && in[at].value && is_table(in[at].value) ? in[at].value : NULL;

@@ -2,6 +2,17 @@
 
 #test_that("varpart_hierarchical", {
 
+  # The sets of each lettered fraction of k sets, in vegan's order (the
+  # residuals, last, are not included).
+  varpart_regions <- function (k) {
+    switch(
+      k - 1L,
+      list(1, 2, 1:2),
+      list(1, 2, 3, 1:2, 2:3, c(1, 3), 1:3),
+      list(1, 2, 3, 4, 1:2, 2:3, c(1, 3), c(1, 4), c(2, 4), 3:4,
+           c(1, 2, 4), 1:3, 2:4, c(1, 3, 4), 1:4) )
+  }
+
   # Inputs and reference results, written by
   # data-raw/expected/varpart_hierarchical.r.
   ref <- readRDS(file.path('..', 'expected', 'varpart_hierarchical.rds'))
@@ -210,7 +221,7 @@
   expect_identical(plot_bar(h7, col = 'navy'), h7)
   expect_error(plot_bar(h1, percent = NA), '`percent` must be TRUE or FALSE')
   expect_error(plot_venn(h1, digits = -1), '`digits` must be a number of at least 0')
-  expect_error(plot_mieco_varpart_hierarchical(hp, type = 'venn'), 'draws two to four sets')
+  expect_error(asNamespace('mieco')$core_figure(hp, 'venn', list(), list(width = 7, height = 7)), 'draws two to four sets')
   grDevices::dev.off()
 
 

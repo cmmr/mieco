@@ -2,147 +2,8 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-# Helpers shared by mieco's plot() methods (plot_ord.r, plot_tests.r and
-# plot_tables.r). The methods only draw what a result already holds: their
-# titles, labels and legends come from its columns and attributes, and they
-# compute no new statistics. They use only the 'graphics' and 'grDevices'
-# packages, and only functions that R 3.6.0 already had.
-
-
-# Calls `fun` with `args` (a list, usually list(...) from the user), and with
-# each of `defaults` that `args` doesn't name. So the user's main =, xlab =,
-# col =, ... replace mieco's defaults, as with any base plot().
-#
-# A default `main` that is too wide for the plot is wrapped onto more lines.
-# The subtitle `sub` goes under the title, and a `caption` (in `args` or
-# `defaults`; never passed to `fun`) under the plot: see plot_heads_h().
-#
-# With `xcat` or `ycat` (category axes: list(at, labels, cex, font); see
-# plot_frame()), or `frame = TRUE`, the figure's margins are sized to the
-# titles and labels first (plot_frame()), `fun` draws without them, and
-# plot_annotate() adds them: no label is dropped or cut off. `right` keeps
-# that many inches at the right (a legend), and `bottom` that many at the
-# bottom, under everything else (both with a frame only). Returns what
-# `fun` returns.
-plot_do <- function (fun, args, defaults, xcat = NULL, ycat = NULL,
-                     frame = !is.null(xcat) || !is.null(ycat), right = 0, bottom = 0,
-                     legend = NULL) {
-  given <- names(args)
-  if (is.null(given)) given <- character(0)
-
-  # A panel of a split result's figure (R/plot_panels.r): margins sized to
-  # its text, and one legend for all the panels.
-  if (plot_in_panel()) frame <- TRUE
-  legend <- panel_legend(legend)
-
-  # The legend (plot_legend_spec()), outside the plot region: room for it
-  # in the frame, or in the margins until the caller returns.
-  if (!is.null(legend) && frame) {
-    if (legend$side == 'right') right  <- right + legend$w
-    else                        bottom <- bottom + legend$h
-  }
-
-  if (!frame) {
-    hd  <- plot_heads_room(args, defaults)
-    all <- hd$all
-    tt  <- hd$tt
-    # After the titles' room: the legend's, below the caption.
-    plot_legend_reserve(legend, parent.frame())
-    val <- do.call(fun, all)
-    plot_title_left(tt, all)
-    plot_legend_outside(legend)
-    return (val)
-  }
-
-  all <- c(args, defaults[setdiff(names(defaults), given)])
-  txt <- function (nm) if (nm %in% names(all)) all[[nm]]
-  fr  <- plot_frame(
-    main = txt('main'), sub = txt('sub'), xlab = txt('xlab'), ylab = txt('ylab'),
-    caption = txt('caption'),
-    args = all, xlim = plot_lim(all, 'x'), ylim = plot_lim(all, 'y'),
-    xcat = xcat, ycat = ycat, right = right, bottom_extra = bottom,
-    log = if (is.character(all$log)) all$log else '' )
-  val <- do.call(fun, plot_frame_args(all, fr))
-  plot_annotate(fr)
-  plot_legend_outside(legend)
-  invisible(val)
-}
-
-
-# For plot_do() without a frame: the call's arguments `all` (the user's
-# `args`, then `defaults`), with the title and subtitle left blank and no
-# caption, and those three in `tt`, for plot_title_left() to draw from the
-# plot's left edge after `fun` (which would centre them); the top and
-# bottom margins grown to hold them. The same again changes nothing, so a
-# plot can size its own margins first (plot_tree()'s key).
-plot_heads_room <- function (args, defaults) {
-  given <- names(args)
-  if (is.null(given)) given <- character(0)
-  if (!'main' %in% given && !is.null(defaults$main))
-    defaults$main <- plot_fit_title(defaults$main)
-  all <- c(args, defaults[setdiff(names(defaults), given)])
-  tt  <- all[intersect(c('main', 'sub', 'caption'), names(all))]
-  tt  <- tt[vapply(tt, plot_has_text, TRUE)]
-  all[intersect(names(tt), c('main', 'sub'))] <- ''
-  all$caption <- NULL
-  list(all = all, tt = plot_title_room(tt, all))
-}
-
-
-# The range of axis `xy` ('x' or 'y') of a call's arguments `all`: its
-# `xlim` or `ylim`, else the range of its first (x) or second (y) unnamed
-# argument when that is numeric, else NULL. Only for sizing tick labels.
-plot_lim <- function (all, xy) {
-  lim <- all[[paste0(xy, 'lim')]]
-  if (is.numeric(lim)) return (lim)
-  pos <- all[if (is.null(names(all))) seq_along(all) else !nzchar(names(all))]
-  v   <- if (xy == 'x') pos[1] else pos[2]
-  if (xy == 'y' && length(pos) == 1L) v <- pos[1]
-  v <- if (length(v)) v[[1]]
-  if (is.numeric(v) && any(is.finite(v))) range(v, finite = TRUE)
-}
-
-
-# `main`, wrapped at spaces to fit the width from the current figure's plot
-# region's left edge to the figure's right edge: the fewest lines, as even
-# as they can be (plot_fit_text()).
-plot_fit_title <- function (main) {
-  if (!is.character(main) || length(main) != 1 || is.na(main)) return (main)
-  avail <- tryCatch(plot_title_w(), error = function (e) NA_real_)
-  if (!isTRUE(avail > 0)) return (main)  # nocov: plot_title_w() is at least 0.1 inch; NA only if the device fails
-  tryCatch(
-    plot_fit_text(main, avail, graphics::par('cex.main'), graphics::par('font.main')),
-    error = function (e) main )
-}
-
-
-# `args` without the elements named `drop`.
-plot_drop <- function (args, drop) {
-  args[setdiff(names(args), drop)]
-}
-
-
-# Whether the user's arguments `args` (list(...)) leave the x axis to be
-# drawn: neither `axes = FALSE` nor `xaxt = "n"`.
-plot_x_axis <- function (args) {
-  !isFALSE(args[['axes']]) && !identical(args[['xaxt']], 'n')
-}
-
-
-# The user's arguments for graphics::dotchart(), which takes the points'
-# colours as `color`: a `col` is given as `color`, and `sub` is left out (for
-# graphics::title()).
-plot_dot_args <- function (args) {
-  if ('col' %in% names(args) && !'color' %in% names(args))
-    args[['color']] <- args[['col']]
-  args[setdiff(names(args), c('col', 'sub'))]
-}
-
-
-# The user's value for argument `nm` from `args` (list(...)), else `default`.
-plot_arg <- function (args, nm, default) {
-  if (nm %in% names(args)) args[[nm]] else default
-}
+# Words, colours and checks of arguments for the functions that draw from a table
+# (plot_composition(), plot_ternary(), ...). The core lays every plot out (R/plot_core.r).
 
 
 # A number for a title or label: `digits` significant digits, as
@@ -157,6 +18,12 @@ plot_num <- function (v, digits = 3L) {
 plot_p <- function (p, digits = 3L) {
   if (length(p) == 0 || is.na(p[[1]])) return ('NA')
   trimws(format.pval(p[[1]], digits = digits))
+}
+
+
+# Whether `s` is text to draw: a non-empty string.
+plot_has_text <- function (s) {
+  is.character(s) && length(s) >= 1 && !all(is.na(s)) && any(nzchar(s[!is.na(s)]))
 }
 
 
@@ -201,26 +68,13 @@ plot_palette <- function (k) {
 }
 
 
-# Colour of the marks that stand out (observed statistics, rejected
-# features, constraint arrows), and of those that don't.
-PLOT_HIGHLIGHT <- 'firebrick'
-PLOT_MUTED     <- 'grey50'
+# Colour of the marks that don't stand out.
+PLOT_MUTED <- 'grey50'
 
 
 # Checks `legend` (plot_legend_side()): where the legend goes, outside the
 # plot region. (Was a position inside it; see plot_legend_side().)
 plot_legend_pos <- function (legend) plot_legend_side(legend)
-
-
-# A choice: exactly, else by a unique prefix, ignoring case.
-plot_choice <- function (v, choices, arg) {
-  if (is.character(v) && length(v) == 1L && !is.na(v) && nzchar(v)) {
-    hit <- choices[tolower(choices) == tolower(v)]
-    if (!length(hit)) hit <- choices[startsWith(choices, tolower(v))]
-    if (length(hit) == 1L) return (hit)
-  }
-  stop_input('`', arg, '` must be one of ', paste0('"', choices, '"', collapse = ', '), '.', arg = arg)
-}
 
 
 # Checks a count of things to draw or label (`loadings`, `labels`, `n_taxa`,
@@ -231,32 +85,6 @@ plot_count <- function (v, arg) {
   if (!is.numeric(v) || length(v) != 1 || is.na(v) || v < 0)
     stop_input('`', arg, '` must be a number of at least 0, Inf, TRUE or FALSE.', arg = arg)
   floor(v)
-}
-
-
-# Text with a thin halo in the background colour, so that labels stay
-# readable over points of their own colour.
-plot_label <- function (x, y, labels, col, pos = NULL, cex = 0.85, font = 1) {
-  if (length(x) == 0) return (invisible())
-  bg <- graphics::par('bg')
-  if (identical(bg, 'transparent')) bg <- 'white'
-  dx <- graphics::strwidth('x', cex = cex) * 0.15
-  dy <- graphics::strheight('x', cex = cex) * 0.15
-  for (a in seq(0, 2 * pi, length.out = 13)[-13])
-    graphics::text(
-      x + dx * cos(a), y + dy * sin(a), labels, col = bg, pos = pos,
-      cex = cex, font = font, xpd = NA )
-  graphics::text(x, y, labels, col = col, pos = pos, cex = cex, font = font, xpd = NA)
-  invisible()
-}
-
-
-# Where, in an outer margin's coordinates (mtext(outer = TRUE, at =)), the
-# current panel's plot region starts: for a title over panels side by
-# side, to start at the first panel's left edge as every plot's own title
-# does.
-plot_outer_left <- function () {
-  graphics::grconvertX(graphics::par('usr')[[1]], 'user', 'nic')
 }
 
 
@@ -273,131 +101,4 @@ plot_legend_side <- function (legend) {
     stop_input('`legend` must be "right", "bottom", or NULL for none.', arg = 'legend')
   if (legend %in% c('right', 'bottom')) return (legend)
   if (startsWith(legend, 'bottom')) 'bottom' else 'right'
-}
-
-
-# For a figure of several panels (par(mfrow)): room for the legend `spec`
-# in the outer margin, on its side, until the caller returns (`envir`);
-# then plot_legend_outer_draw() draws it there.
-plot_legend_outer_reserve <- function (spec, envir = parent.frame()) {
-  if (is.null(spec)) return (invisible())
-  old <- graphics::par('omi')
-  omi <- old
-  if (spec$side == 'right') omi[[4]] <- omi[[4]] + spec$w + 0.1
-  else                      omi[[1]] <- omi[[1]] + spec$h
-  graphics::par(omi = omi)
-  do.call(base::on.exit, list(bquote(graphics::par(omi = .(old))), TRUE, FALSE), envir = envir)
-  invisible()
-}
-
-plot_legend_outer_draw <- function (spec) {
-  if (is.null(spec)) return (invisible())
-  din <- graphics::par('din')
-  omi <- graphics::par('omi')
-  op  <- graphics::par(fig = c(0, 1, 0, 1), omi = c(0, 0, 0, 0), mai = c(0, 0, 0, 0), new = TRUE)
-  on.exit(graphics::par(op))
-  graphics::plot.new()
-  graphics::plot.window(c(0, 1), c(0, 1), xaxs = 'i', yaxs = 'i')
-  if (spec$side == 'right') {
-    x <- 1 - (spec$w + 0.05) / din[[1]]; y <- 1 - omi[[3]] / din[[2]]; xj <- 0; yj <- 1
-  }
-  else {
-    x <- 0.5; y <- 0.05 / din[[2]]; xj <- 0.5; yj <- 0
-  }
-  do.call(graphics::legend, c(
-    list(x, y, legend = spec$labels), spec$keys,
-    list(title = spec$title, ncol = spec$ncol, cex = spec$cex, bty = 'n',
-         xjust = xj, yjust = yj, xpd = NA) ))
-  invisible()
-}
-
-
-# A legend to draw outside the plot region (plot_do(legend =), or
-# plot_legend_reserve() and plot_legend_outside()): its layout
-# (plot_legend_layout()) and its keys, as graphics::legend() takes them:
-# points (`pch`, `col`, `pt.bg`, `pt.cex`), lines (`lty`, `lwd`) or boxes
-# (`fill`). NULL for no legend (`side` NULL, or no labels).
-plot_legend_spec <- function (
-    side, labels, col = NULL, pch = NULL, lty = NULL, lwd = NULL, fill = NULL,
-    title = NULL, ..., cex = 0.8) {
-  if (is.null(side) || !length(labels)) return (NULL)
-  lines <- !is.null(lty) && any(!is.na(lty) & lty != 0)
-  lay <- plot_legend_layout(side, labels, title, cex, key = if (lines) 4 else 3)
-  keys <- list(col = col, pch = pch, lty = lty, lwd = lwd, fill = fill, ...)
-  keys <- keys[!vapply(keys, is.null, logical(1))]
-  if (!is.null(fill)) keys$border <- if (is.null(keys$border)) NA else keys$border
-  lay$keys <- keys
-  lay
-}
-
-
-# Room for the legend `spec` (plot_legend_spec()) in the margins of the
-# next plot, for a plot drawn without plot_do()'s frame: the right or
-# bottom margin grown by its size. The margins are put back when the
-# function that called this one returns (`envir`).
-plot_legend_reserve <- function (spec, envir = parent.frame()) {
-  if (is.null(spec)) return (invisible())
-  old <- graphics::par('mai')
-  mai <- old
-  if (spec$side == 'right') mai[[4]] <- max(mai[[4]], spec$w + 0.1)
-  else                      mai[[1]] <- mai[[1]] + spec$h
-  graphics::par(mai = plot_squash_mai(mai))
-  do.call(base::on.exit, list(bquote(graphics::par(mai = .(old))), TRUE, FALSE), envir = envir)
-  invisible()
-}
-
-
-# The layout of a legend of points (no box) outside the plot region, on
-# `side` ("right" or "bottom"), in inches, for the current figure (whose
-# other margins are taken to be about `mai`, as plot_frame() makes them):
-# list(side, w, h, ncol, cex, labels, title). On the right
-# it is top-aligned with the plot, in as many columns as its height needs;
-# below, under everything else, in as many columns as the plot's width
-# holds. A legend too wide for the right (more than 45% of the figure, as
-# with long names) goes below instead, so that the plot keeps its room.
-# NULL for no legend.
-plot_legend_layout <- function (side, labels, title = NULL, cex = 0.8, mai = c(1, 0.8, 0.8, 0.2), key = 3) {
-  if (is.null(side) || !length(labels)) return (NULL)
-  asked <- side
-  labels <- as.character(labels)
-  fin   <- graphics::par('fin')
-  cw    <- graphics::par('cin')[[1]] * cex             # a character's width
-  rh    <- graphics::par('cin')[[2]] * cex             # a row's height
-  colw  <- max(plot_text_w(labels, cex), 0) + key * cw # key, gap, text, gap
-  tw    <- if (plot_has_text(title)) plot_text_w(title, cex) + cw else 0
-  th    <- if (plot_has_text(title)) rh else 0
-  n     <- length(labels)
-  if (side == 'right') {
-    rows <- max(1L, floor((fin[[2]] - mai[[3]] - 0.1 - th) / rh))
-    ncol <- ceiling(n / rows)
-    w    <- max(ncol * colw, tw) + 0.15
-    if (w > 0.45 * fin[[1]]) side <- 'bottom'
-    else return (list(side = side, w = w, h = th + ceiling(n / ncol) * rh,
-                      ncol = ncol, cex = cex, labels = labels, title = title, asked = asked))
-  }
-  pw   <- max(fin[[1]] - mai[[2]] - mai[[4]], 0.5)
-  ncol <- max(1L, min(n, floor(pw / colw)))
-  list(side = 'bottom', w = max(ncol * colw, tw), h = th + ceiling(n / ncol) * rh + 0.15,
-       ncol = ncol, cex = cex, labels = labels, title = title, asked = asked)
-}
-
-
-# Draws a legend laid out by plot_legend_layout(), once the plot is drawn,
-# outside the plot region: its keys (plot_legend_spec()), or else points
-# `pch` in colours `col`, no lines.
-plot_legend_outside <- function (lay, col = NULL, pch = NULL) {
-  if (is.null(lay)) return (invisible())
-  keys <- if (!is.null(lay$keys)) lay$keys else list(col = col, pch = pch)
-  rg <- plot_region()
-  if (lay$side == 'right') {
-    x <- plot_fx(rg[[2]] + 0.1); y <- plot_fy(rg[[4]]); xj <- 0; yj <- 1
-  }
-  else {
-    x <- plot_fx((rg[[1]] + rg[[2]]) / 2); y <- plot_fy(0.05); xj <- 0.5; yj <- 0
-  }
-  do.call(graphics::legend, c(
-    list(x, y, legend = lay$labels), keys,
-    list(title = lay$title, ncol = lay$ncol, cex = lay$cex, bty = 'n',
-         xjust = xj, yjust = yj, xpd = NA) ))
-  invisible()
 }

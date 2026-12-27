@@ -136,7 +136,6 @@ each <- list(
   stochasticity_ratio = quiet(stochasticity_ratio(x, 'diet', cage, n_draws = 5, split = 'site', cpus = 1)),
   core_features       = quiet(core_features(x, 'diet', cage, split = 'site')) )
 for (k in names(each)) {
-  if (k != 'core_features') expect_null(get(paste0('split_merge_mieco_', k), ns)(each[[k]], 'bar'), info = k)   # (The core draws that.)
   expect_identical(SPLIT_ONE_FIGURE[[k]], list(when_null('groups')), info = k)
 }
 strings <- function (expr) {
@@ -208,8 +207,6 @@ expect_error(plot(res$assem1, panels = c('nose')), 'None of these levels has a r
 PANEL$last <- NULL
 quiet(plot(res$assem1, shared_axes = 'y'))
 expect_identical(length(ns$PANEL$last$panels), 4L)
-two <- quiet(assembly_processes(x[c(1:12, 25), ], tree, data = meta[c(1:12, 25), ], n_draws = 9, split = 'site', cpus = 1))
-expect_error(ns$plot_split_merged(two, 'bar', identity, 2L, 2L, list()), 'None of these levels has a result to plot')
 
 # A level without counts has a place, and no points.
 zero <- x
@@ -266,14 +263,6 @@ expect_true(has(words(plot(res$feast)), 'S5'))
 big <- quiet(feast(x[rep(1:24, 6), ], rep_len(c('a', NA, NA, NA, NA, NA), 144), environments = TRUE, max_iters = 2, split = rep(1:2, 72), cpus = 1))
 expect_identical(pages(plot(big), 5, 4), 1L)
 expect_identical(pages(plot(res$feast, horiz = TRUE)), 1L)
-
-# The coefficient of a model, as its variable and level.
-expect_identical(ns$term_label('dietfibre', list(diet = c('control', 'fibre'))), 'diet = fibre')
-expect_identical(ns$term_label('dietfibre:sexm', list(diet = c('control', 'fibre'), sex = c('f', 'm'))), 'diet = fibre:sex = m')
-expect_identical(ns$term_label('age', list(diet = 'fibre')), 'age')
-expect_identical(ns$term_label('`Body Site`gut', list(`Body Site` = 'gut')), 'Body Site = gut')
-expect_identical(ns$da_plot_sub('armb, abundance', TRUE, x = structure(list(covariate = 'armb'), design = structure(1, xlevels = list(arm = c('a', 'b'))))),
-                 'arm = b, abundance: 1 of 1 features differentially abundant')
 
 
 # plot_abundance(): a block of columns per level. ====

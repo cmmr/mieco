@@ -41,6 +41,8 @@ double         *pl_numbers(const mi_node *df, const char *name, const int *at, i
 double         *pl_maybe(const mi_node *df, const char *name, const int *at, int n);
 const char    **pl_strings(const mi_node *df, const char *name, const int *at, int n);
 int            *pl_flags(const mi_node *df, const char *name, const int *at, int n);
+// The list `x` with the element `name` as well, or in place of its own.
+mi_node        *pl_with(const mi_node *x, const char *name, const mi_node *value);
 // Its rows where the column has this text: how many, their places in *at.
 int             pl_rows(const mi_node *df, const char *name, const char *value, int **at);
 // The different values of `s`, missing ones left out, in the order they come in.
@@ -185,12 +187,14 @@ typedef struct {
   pl_make_t   make;                 // A chart; or else
   pl_draw_t   draw;                 // a figure in a way of its own.
 } pl_plot_t;
-extern const pl_plot_t PLOTS_DA[], PLOTS_SCATTER[], PLOTS_FITTED[], PLOTS_ALPHA[], PLOTS_CURVE[], PLOTS_BOX[];
+extern const pl_plot_t PLOTS_DA[], PLOTS_SCATTER[], PLOTS_FITTED[], PLOTS_ALPHA[], PLOTS_CURVE[], PLOTS_BOX[], PLOTS_BAR[], PLOTS_TABLE[], PLOTS_DOT[], PLOTS_HEAT[], PLOTS_PHYLO[], PLOTS_NET[], PLOTS_SETS[], PLOTS_CODA[];
 // A figure of one chart, drawn as the one panel of a split result is: `title` is
 // added to the chart's (", Split by site"), and the notes to its caption.
 mi_node        *pl_plain(const fig_chart_t *c, const fig_args_t *a, fig_dev_t *d, const char *title, const char *p_note, const char *note);
 // The levels drawn as the groups of one plot (plot_split_merged()): its title's end
 // and its note; at most `most` levels where the user doesn't say.
+// pl_split_read(), with `most` levels at the most where the user doesn't say.
+void            pl_split_rows_read(const mi_node *x, const mi_node *args, int most, pl_split_t *s);
 const char     *pl_merged_note(const mi_node *x, const mi_node *args, pl_split_t *s, int most);
 mi_node        *pl_figure(const mi_node *x, const char *kind, const char *type, const mi_node *args, const mi_node *device, pl_make_t make);
 // split_covariate(): the coefficient of a model that every panel draws; by level,
@@ -204,6 +208,9 @@ void            pl_core_check(const mi_node *x, const mi_node *args);
 // "Welch t-test", for a method's id (plot_da.c); "Principal Component Analysis",
 // or NULL without one (plot_ord.c).
 const char     *pl_da_method(const char *id);
+const char     *pl_covariate(const mi_node *x, const mi_node *given);   // The coefficient of a model to draw. (plot_da.c)
+const char     *pl_lfc_label(const mi_node *x);                  // "Log2 fold change" (plot_da.c)
+const char     *pl_sign_color(double v);                         // Red for a positive one, blue for a negative (network_sign_col())
 // species_accumulation(): its texts; what every plot of it needs; and `group`, among
 // the levels, from 0. Bars with ends across, from lo to hi. (plot_curve.c)
 void            pl_accumulation_text(const mi_node *x, fig_chart_t *c);
@@ -221,6 +228,8 @@ typedef struct {
   const double *size;
 } pl_boxes_t;
 void            pl_boxes(fig_chart_t *c, int under, const double *y, const int *code, int n, int K, const pl_boxes_t *o);
+// x places for the n values y in K boxes, spread by the golden ratio in order of value.
+void            pl_spread(const double *y, const int *box, int n, int K, double *x);
 void            pl_box_style(const pl_ctx_t *k, int K, const char *fill, double wex, pl_boxes_t *o);
 // alpha_plot_box(): the values y of the groups g, whose levels are `lev`, with
 // brackets for pairs of p <= p_max, or letters. (One pair whose second group is
@@ -229,9 +238,47 @@ typedef struct { int n; const char **group1, **group2; const double *p; } pl_pai
 typedef struct { const char *title, *label, *sub; double p_max; int letters, points; } pl_box_t;
 int             pl_box(pl_ctx_t *k, fig_chart_t *c, const double *y, const char *const *g, int n, const char *const *lev, int n_lev, const pl_pairs_t *pairs,
                        const pl_box_t *o, const char *const **places, int *n_places);
+// Bars (plot_bar.c): K of them, each of n parts one on another, 1 wide and 0.2 apart;
+// the limits, the axis of names, and the bars. In a panel, a place for the bars of every
+// panel.
+typedef struct {
+  const double      *v;             // n x K
+  int                n, K;
+  const char *const *names;         // Of the bars, or NULL.
+  const char *const *color;         // Of the parts; of the bars, where n is 1. (Recycled; the user's `col` comes first.)
+  int                n_color;
+  const char        *border;        // NULL: none
+  int                fitted;        // Their names as fig_axis_names() has them, `las` across or along; else barplot()'s own.
+  int                las;
+  double             size;          // Of the names; 0: the axis's.
+  int                horiz;
+  int                own_places;    // In a panel, these bars alone, with names or (names NULL) none.
+} pl_bars_t;
+void            pl_bars(pl_ctx_t *k, fig_chart_t *c, const pl_bars_t *b);
+// The features of indicator_species() to draw, grouped by combination: their rows, how
+// many, each one's combination, and those; and the chart's texts.
+int            *pl_indicators(const mi_node *x, const mi_node *args, fig_chart_t *c, int *K, const char ***combination, const char ***set, int *n_set);
+// "Similarity: Ruzicka; ..." of stochasticity_ratio(). A partition of beta diversity by its
+// index: that, its name, its two components' names, and those of their columns; or NULL.
+const char     *pl_similarity(const mi_node *x);
+MI_NORET void   pl_rmt_nothing(const mi_node *x);                // assoc_rmt() without a cutoff that was tested
+const char *const *pl_partition(const char *index);
+const char     *pl_varpart_how(const mi_node *x);                // "db-RDA"
 // The letters of k groups by n pairs that differ (1), don't (0), or have no value
 // (NA): groups that share one don't differ. (call_letters.c)
 const char    **mi_pair_letters(const char *const *g1, const char *const *g2, const int *differs, int n, const char *const *groups, int k);
+// Parts of a page divided into regions of different sizes (plot_heat.c): margins as they are
+// given, without titles; a text in one of them, `line` lines out (mtext(cex = )); names of
+// the rows 1 to n at the left, `off` lines from the plot.
+void            pl_own_margins(fig_chart_t *c, double mai[4]);
+void            pl_margin_text(fig_chart_t *c, const char *s, int side, double line, double size);
+void            pl_row_names(fig_chart_t *c, const char *const *label, const int *font, int n, double size, double off);
+// The legend of a page of several plots, in its outer margin, which is made to hold it (0 for
+// none), and drawing it once they are. (plot_fitted.c)
+int             pl_page_legend(fig_grid_t *g, int side, const char *const *labels, int n, const char *const *color, const int *shape, const char *const *dash, fig_legend_t *l);
+void            pl_outer_legend(fig_grid_t *g, const fig_legend_t *l);
+// A curve from the first to the last of three points, drawn towards the second: n points of it. (plot_net.c)
+void            pl_curve_between(const double *px, const double *py, int n, double *x, double *y);
 // The points and lines of plot(type = "b"), with the user's colour, width and dashes.
 void            pl_points_joined(fig_chart_t *c, const pl_ctx_t *k, const double *x, const double *y, int n, fig_style_t s);
 void            pl_error_bars(fig_chart_t *c, const char *role, const double *x, const double *lo, const double *hi, int n, const char *color);

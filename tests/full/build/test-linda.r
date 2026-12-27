@@ -1,4 +1,6 @@
 # (Build tier. The validation tier's tests/full/validation/test-linda.r has the rest.)
+source('../figure_parts.r', local = TRUE)
+
 
 #test_that("linda", {
 
@@ -229,7 +231,7 @@
   expect_true(is.list(attr(r, '.mieco')))
   expect_true(any(grepl('LinDA', utils::capture.output(print(r)))))
 
-  expect_identical(mieco:::da_plot_title(r), 'Volcano plot of LinDA')
+  expect_identical(figure_text('title', r, 'volcano'), 'Volcano plot of LinDA')
   grDevices::pdf(NULL)
   expect_identical(withVisible(plot(r))$visible, FALSE)
   expect_silent(plot(r))
@@ -238,7 +240,7 @@
   rg <- linda(tb$counts, ~ g + c1, tb$meta, pseudocount = 0.5, cpus = 1L)
   for (ty in c('effect', 'ma', 'forest')) expect_silent(plot(rg, type = ty))
   expect_silent(plot(rg, 'c1', type = 'forest', n_features = 5, conf_level = 0.9))
-  expect_identical(mieco:::da_plot_title(rg, 'forest'), 'Forest plot of LinDA')
+  expect_identical(figure_text('title', rg, 'forest'), 'Forest plot of LinDA')
   expect_error(plot(rg, 'c1', type = 'effect'), 'two-level')
   expect_error(plot(rg, type = 'forest', conf_level = 1), 'conf_level')
   expect_error(plot(rg, type = 'nope'))

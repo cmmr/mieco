@@ -125,8 +125,8 @@ mark
 | `axis` | `side` (1 to 4: below, left, above, right), `at`, `labels` (`""`: a tick alone), `perpendicular`, `size`, `font`, `color`, `line_color`, `tick`, `gap` (inches out to the labels) |
 | `frame` | the box round the plot region: `color`, `width` |
 
-- **Styles are values or vectors**: one for all, or one per item. `h`, `v`,
-  `angle` and `halo` are one per mark. Widths are multiples of 1/96 inch, as
+- **Styles are values or vectors**: one for all, or one per item. `halo` is
+  one per mark. Widths are multiples of 1/96 inch, as
   `lwd` is. `dash` is `solid`, `dashed`, `dotted`, `dotdash`, `longdash` or
   `twodash`.
 - **Legends and other guides are marks** (points, rectangles, segments and
@@ -267,8 +267,10 @@ matplotlib figure whose panels are Axes in the data's coordinates. Text is measu
 by the core's tables where matplotlib has a font of these widths, else by
 matplotlib, and the figure is laid out again.
 
-**The command-line program** needs two calls: `mieco_call(".plot", ...)`, then
-`mieco_call(".svg", ...)`, whose string is the file.
+**The command-line program** makes two calls: `mieco_call(".plot", ...)`, then
+`mieco_call(".svg", ...)`, whose string is the file. It has every plot that `.plots` lists, as
+`--plot` of the command that makes the result and as `plot_*` commands on a result file
+(`plans/cli_native.md`).
 
 ### What differs from the figures before
 
@@ -486,6 +488,201 @@ Compressed (`tar | gzip -9` of `src/core`): the scatters and what is shared 72 k
   faults of the old code than of the new.
 
 
+## Families 5 to 10, as built
+
+2026-12-26. Compared as the earlier ones were: the old code of the commit before (`1ec5091d`) and the new
+each drew the same calls into PDFs, whose marks were matched one by one (each with the nearest of its kind
+and style, as bars and axes are drawn in another order). "Points" is how far a mark moved.
+
+### What was added for all of them
+
+| File | What |
+|:--|:--|
+| `figure_image.c` | **the mark `image`**, a grid of coloured cells; which cell has which colour; keys of colours; dendrograms; names under a plot |
+| `figure_chart.c` | names beside the plot at the left; labels without an axis's line (`bare` of the mark `axis`); a chart with margins of its own (`margins`), or with something of its own under a panel's axis (`foot`) |
+| `figure_frame.c` | a legend of boxes (`box`), of labels in several faces (`font`), of lines of several widths |
+| `plot_split.c` | a test's p-values adjusted over the levels, in each level's result |
+
+### Bars and histograms
+
+Drawn by the core: `plot_null()` of every permutation test and of `assoc_network_random()`, `plot_bar()` of
+`mrpp()`, `permdisp()`, `mirkat()`, `assembly_processes()`, `icamp()`, `stochasticity_ratio()`, `sourcetracker()` and `feast()`, community
+types, `dbmem()`, `lefse()`, `indicator_species()`, `random_forest()`, `varpart_hierarchical()` and `diablo()`; `beta_partition_multi()`'s;
+the histograms of `decontam()` and `assoc_rmt()` (`plot_bar.c`); and `plot_composition()`, with its heat map (`plot_table.c`).
+
+**Measured of `barplot()` and `hist()`:** bars are 1 wide and 0.2 apart, the first from 0.2; their axis has 4% more at each end, that of
+their values none; where no limits are given, the values' axis goes from 0 to the longest bar, with a hundredth of that on 0's other
+side. A legend's boxes are 0.8 of a character wide and half a line high. A histogram that counts has no ticks between whole
+numbers (R 4.2 on; before that it had). The step of `pretty()` for one value is that of three quarters of it.
+
+**Compared:** 107 figures with their defaults, and 5,900 random ones (arguments, sizes, `par()`), and 380 of
+`plot_composition()`: the same marks to 0.01 points, but for these.
+
+| | What differs | Points | Which |
+|--:|:--|--:|:--|
+| 1 | Names of groups or samples under bars that would touch were left out by `axis()`: `permdisp()`, `mrpp()`, `mirkat()`, sources. All are there now, slanted, upright or smaller | | a fault of the old code |
+| 2 | `plot_null()` of a split result: its y axis had no title ("Frequency"), and the left margin was made for the values of the statistic, not the counts | to 40 | a fault |
+| 3 | `beta_partition_multi()`'s densities: `density()` approximates the sum of kernels, the core sums them | to 0.6 | the core's is exact |
+| 4 | `indicator_species()` that found nothing: an axis from 0 to 1, not to 1e-9 | | a fault |
+| 5 | `col` in `plot_bar()` of a random forest and of `icamp()`, and in the legends of these and of `assembly_processes()`: ignored | | a fault |
+| 6 | With `par(fg = )`: the dashed line's key is drawn in the line's colour | | a fault |
+| 7 | Names of categories in panels take the user's `col.axis`; `cex.names` works in every bar plot; `cex` doesn't change the numbers of an axis | | faults |
+| 8 | `freq = FALSE` for `decontam(method = "either")`: the axis fits the densities (it was made for the counts) | | a fault |
+| 9 | Panels of names slanted or not, sample names that just fit: numbers 1 and 10 of the scatters | to 16 | the core's measure is the font's |
+| 10 | `cex` and `horiz` no longer stop with "argument 3 matches multiple formal arguments"; a page too small for `plot_composition(heatmap = TRUE)`'s margins has smaller ones | | faults |
+
+**No longer taken** (input errors that name the argument): of `barplot()`, `width`, `space`, `beside`, `density`, `angle`, `legend.text` and the like; of `hist()`,
+`density`, `angle`, `labels`, `right`, `nclass` and the like (`CORE_BAR_ARGS`, `R/plot_core.r`), and a function as `breaks`.
+
+`plot_composition()` and `plot_abundance()` return no result object: R works out what to draw, and gives it to the core as an
+object that only the drawing knows ("composition", "abundance"; `src/core/plot_table.c` says what is in it), as `plot_frequency()` does.
+
+
+### Dot charts, forests and signatures
+
+Drawn by the core: `plot_dotchart()` of `ancom()`, `fastancom()`, `ancombc_global()`, `ancombc_trend()`, `simper()`, `assoc_pairs()`,
+`mantel_regression()`, `network_vulnerability()`, `mpd_ses()` and `mntd_ses()`, and of the tests of a split result, a row per level;
+`plot_signature()`; `plot_forest()` of `titan()` (all in `plot_dot.c`), of the 16 differential abundance methods (`plot_da.c`), and of tests of
+alpha diversity, split ones too (`plot_alpha.c`). With these, every plot of a differential abundance method and of alpha diversity is the core's.
+
+| File | What was added |
+|:--|:--|
+| `figure_chart.c` | margins that a plot makes wider for its names (`sides`), and where its titles begin then (`text_left`); room at the right in a frame (`right_room`); a chart drawn on a page that is open (`fig_chart_page()`), for a layout that was measured first |
+| `plot_split.c` | `pl_split_rows_read()`: the levels of a figure with a row for each |
+
+**Measured of `dotchart()`:** the rows are at 1, 2, ..., in a window from 0 to one more than the last, without the usual 4%. With groups, the last group is
+at the bottom: its rows, its name on the row above them, an empty row. The names start at the same place, the widest 0.1 inches from
+the plot; the groups' names 0.0875 further left, or as far as the widest needs. The left margin is the right one, a sixteenth of an inch, and the widest
+name (an eighth more where there are groups).
+
+**Compared:** 83 figures with their defaults and 5,000 random ones: the same marks to 0.01 points, but for these.
+
+| | What differs | Points | Which |
+|--:|:--|--:|:--|
+| 1 | `plot_signature()`'s title was one line, over the plot beside it; it is wrapped in its own half. The right half's title and subtitle were wrapped to the left half's width | to 20 | faults |
+| 2 | `main` did nothing in `plot_signature()` | | a fault |
+| 3 | `cex` in a dot chart: the points and the names. `dotchart()` changed the margins and the numbers of the axis too, and the subtitle was over the title | to 60 | a fault |
+| 4 | `las`, `cex.axis`, `axes`, `xaxt` in a dot chart: ignored by `dotchart()` | | faults |
+| 5 | `cex.axis`, `cex.main` or `cex.sub` with `simper()` was taken for `cex`: fewer pairs were shown than there is room for | | a fault |
+| 6 | More colours in `col` than rows: the first names were written twice, one over the other | | a fault |
+| 7 | `col` with `mpd_ses()` and `mntd_ses()` stopped with an error | | a fault |
+| 8 | `ylim` in a forest: the names of features outside it are not written beside the plot | | a fault |
+| 9 | `las = 0`: the names of a dot chart's rows were written upright, one over the other; they are level | | a fault |
+| 10 | A page too small for the names has a plot 0.3 inches wide, and smaller margins | to 95 | the core's rule for all plots |
+
+
+### Heat maps
+
+Drawn by the core (`plot_heat.c`): `plot_heatmap()` of distances and associations between features (the order by clustering or group, the scale and
+key), `ancombc_pairwise()`, `ancombc_dunnett()`, `random_forest()` (the confusion matrix), `cross_assoc()`, `halla()`, `indicator_species()`, `icamp()`,
+`variation_array()`, `zero_pattern()`, `nodf()` and `da_sensitivity()`; `plot_detection()` and `plot_groups()` of `core_features()`. (`plot_abundance()` came
+with the bars.) Dendrograms and tracks of annotations are `plot_abundance()`'s.
+
+| File | What was added |
+|:--|:--|
+| `figure_frame.c` | a caption below the names under a plot (`foot`, `foot_from`), and titles that keep clear of what is above it (`head`): a plot's `sides` say where |
+
+**Measured of `image()`:** with `zlim` and k colours, the range is cut into k equal steps, and a value on an edge (to a millionth) is in the lower one. A
+window is exactly the cells.
+
+**Compared:** 114 figures with their defaults and 4,100 random ones: the same marks to 0.01 points, but for these.
+
+| | What differs | Points | Which |
+|--:|:--|--:|:--|
+| 1 | The box around a heat map was drawn twice, one over the other | | the same picture |
+| 2 | Names of features in `core_features()`'s plots: they were 0.7 of a line high whatever the room, and touched where there are 20 or more; they shrink | to 21 | a fault |
+| 3 | The black edge of the numbers of `halla()`'s blocks | 0.1 | none to see |
+| 4 | `axes = FALSE` leaves the box out too, as it does in a scatter; `axes = TRUE` wrote numbers over the names | | a fault |
+| 5 | `col.axis` colours the names; `ann = FALSE` leaves out the axis title of `core_features()` and all titles of `zero_pattern()`; `xlab` replaces the first | | faults |
+| 6 | `xlim`, `ylim`: names of rows and columns outside them are not drawn | | a fault |
+| 7 | One feature, or one block: the outline reached into the margins, as `image()` makes a single row smaller than a cell | | a fault |
+| 8 | `zero_pattern()`'s titles and caption were wrapped after a number of letters; now by their width. In a page divided by `par(mfrow = )` its type isn't scaled twice | to 13 | faults |
+| 9 | `da_sensitivity()` on a small page stopped with "figure margins too large" or had next to no plot; its margins shrink | to 35 | a fault |
+
+A distance matrix of more than 100 samples is a picture in a PDF (`rasterImage()`), as it was.
+
+
+### Trees
+
+`plot_tree()` in its seven layouts, with its values, and LEfSe's cladogram (`plot_phylo.c`; `plot_tree.c` has the walk). `plot_tree(res)` of a `lefse()` result
+is drawn from the result; of a tree, a taxonomy table, an `rpca_phylo()` or a `philr()` result, R works out the tree and its values and hands them over as an
+object that only the drawing knows ("tree").
+
+| Where | What was added |
+|:--|:--|
+| the node | in a text, `angle` and `h` may be one for each label (all three replays); a figure may have an element `value`: what a function that draws returns, here the nodes' places |
+| `R/plot_core.r` | the replay passes on that value; a window that ends at its limits with one scale for both axes |
+
+**Compared:** 1,350 random figures: the same marks to 0.01 points, but where a page is so small that names take more than three quarters of
+it. There the gap between a tip and its name is now 0.06 inches in both directions (it was up to 1.8 points off).
+
+
+### Diagrams: networks, circles and sets
+
+`plot_network()` of one network, of two side by side and of the pairs that differ (`plot_net.c`); `diablo()`'s `plot_circos()` (with its other plots in
+`plot_fitted.c`); `plot_venn()`, fixed and in proportion, and `plot_upset()` (`plot_sets.c`). With them every plot of a result is the core's.
+
+| Where | What was added |
+|:--|:--|
+| the node | in a text, `v` may be one for each label as `h` and `angle` are; a line may have a `cap` (all three replays) |
+| `figure_chart.c` | a chart may work out its limits once the plot region is known (`window`): the diagram in proportion has its labels fitted to it |
+| `plot.h` | the legend of a page of several plots (`pl_page_legend()`, of lines too); a curve through three points (`pl_curve_between()`: an X-spline, from its authors' paper of 1995); texts and names in a page's own parts (`pl_margin_text()`, `pl_row_names()`) |
+
+**Compared:** 28 plots as they are and 2,000 random figures: the same marks to 0.02 points but for the following; the curves of a circle to 0.02 points
+(`xspline()` divides them into another number of pieces); the table that `plot_venn(layout = "proportional")` returns, to 1e-7.
+
+| | Difference | Points | |
+|--:|:--|--:|:--|
+| 1 | `caption` in `plot_venn()` of `varpart()` and `varpart_hierarchical()` stopped with an error about `digits` | | a fault of the old code |
+| 2 | `plot_circos()`: `sub`, `caption`, `xlab`, `cex.main`, `ann`, `xlim` did nothing, and a long title ran off the page | | faults |
+| 3 | `axes = TRUE` in a network or a diagram drew axes of coordinates that mean nothing; it does nothing now, as in heat maps | | a fault |
+| 4 | `ann = FALSE` left the title of `plot_upset()` and of two networks there | | a fault |
+| 5 | `plot_upset()`: `cex.main` and `font.main` work, a long title is wrapped; `xlab` and `ylab` (written over the bars) do nothing, `yaxt = "n"` works; with `par(las = 1)` the axis titles were turned over the plot; the caption takes a line less in a page under 5 inches, and the matrix that much more | to 5 | faults |
+| 6 | `plot_upset()` with a `ylim` below the largest tick: the axis's line ends at the last tick that is seen | | as in every plot of the core's |
+| 7 | Names of nodes under `par(mfrow = c(2, 2))` | 0.6 | their distance was measured before the type was made smaller |
+
+
+### Triangles and balances
+
+`plot_ternary()` and `coda_dendrogram()` (`plot_coda.c`). Both work out their own data from a table and return it; they hand the core an object that only
+the drawing knows ("ternary", "balances"), as `plot_tree()` does. Python has neither function, so these are drawn in R only.
+
+**Compared:** 900 random figures.
+
+| | Difference | Points | |
+|--:|:--|--:|:--|
+| 1 | The names at a triangle's corners, and the labels of its lines; a label that just clears a corner's name, or just doesn't | 0.25 | the core's measure is the font's, not a PDF's (whole points) |
+| 2 | A dendrogram's features and boxes were fitted to the page before the margins were made for the caption, the subtitle and the legend: where these take more than the device's margins, names were too large, or in the wrong place | to 60 | a fault |
+| 3 | A dendrogram with `legend = "bottom"`: the legend's room is added to the caption's | 6 | a fault |
+
+With these, no plot of mieco's is drawn by R code any more: `plot_do()`, `plot_frame()`, `plot_panels()` and what they called (`R/plot_layout.r` and most of
+`R/plot.r` and `R/plot_panels.r`) are gone. In R are left the replay (`R/plot_core.r`), what `add = TRUE` draws over panels that are there (`R/plot_panels.r`),
+and the functions that make the data of a plot that has no result.
+
+
+### Bytes, and what is left of the old code
+
+| Commit | `src/core/` compressed, kB | `R/`, lines |
+|:--|--:|--:|
+| Bars and histograms | +36 | -1,605 |
+| Dot charts, forests, signatures | +20 | -1,404 |
+| Heat maps | +23 | -1,419 |
+| Trees | +14 | -957 |
+| Networks, circles, sets | +24 | -1,292 |
+| Triangles, balances, and the frame, panels and legends of R | +6 | -1,926 |
+
+
+## Stored marks, on every platform
+
+The PDFs whose marks are stored were made by R 4.3 on Linux. Other versions of R place a text up to 0.2 points elsewhere
+(their metrics of Helvetica are rounded otherwise, and the layout is measured with them), and write letters that aren't ASCII
+differently, so a comparison of PDFs holds on one machine only. What is the core's own is **the figure**, laid out with its own
+tables of widths, and that is the same everywhere: `case_figures()` (`tests/full/plot_marks.r`) lays each stored call out for a
+device of the case's size, and compares a digest of every panel and mark (what it is, its text and colours, how many
+numbers it has and their weighted sum, to 1e-7) with the stored one. All cases are the same on R 3.6.3, 4.3.3 and 4.6.2, in the
+C locale and in UTF-8. Where `MIECO_SAME_BITS=1`, the PDFs are compared too, with the marks that R's code drew.
+
+
 ## The recipe: the other families
 
 **Corrected after families 2 to 4** (above, "What the recipe got wrong"). A family is one file, `src/core/plot_<family>.c`:
@@ -534,11 +731,12 @@ a maker for each plot, `void make(x, k, chart)`, and a table of them at its end,
 | done | Other scatters: volcano, MA, occurrence, alpha against a number, distance decay, dispersion, `envfit` | logarithmic axes (window, ticks 1-2-5, `x_log`, `y_log` in the panel, both replays); legend keys of lines and boxes; `add`; contour lines for `ord_surface` (marching squares) | 900 lines |
 | done | Curves: rarefaction, accumulation, Hill, GAM, power, ROC, PR, correlograms | square-root axes; bands (polygons); in `fig_panels()`, `places` and `keys` (one colour for a group in every panel) | 900 |
 | done | Boxes and strips | the five numbers of a box (`stats.h` has quantiles; the hinges are R's `fivenum()`), brackets and letters, and room above the data in inches (`panel_above()`, `panel_ylim()`) | 700 |
-| 4 | Bars, and histograms | an axis that ends at its limits (`panel_exact()`); bars with error bars, stacked, by group with brackets under the axis (`composition_barplot.c` has the layout); the breaks of a histogram | 800 |
-| 5 | Dot charts, forests, ranks, signatures | category labels on the y axis, with headings (`ycat` of `plot_frame()`, `fig_fit_rows()` is there) | 700 |
-| 6 | Heat maps, with dendrograms, tracks and keys | a mark `image` (a matrix of colours in a rectangle: `rasterImage()`, `imshow()`, one `<image>` or rectangles); the segments of a dendrogram (`hclust.c` has the tree); a colour key; margins of its own | 1,300 |
-| 7 | Trees | text turned by an angle for each label (`angle` as a vector); `plot_tree.c` has the layout | 800 |
-| 8 | Diagrams: Venn, Euler, UpSet, circos, networks, ternary, balances | nothing new; the layouts are in C or a page of trigonometry each | 1,500 |
+| done | Bars, and histograms | an axis that ends at its limits (`panel_exact()`); bars with error bars, stacked, by group with brackets under the axis (`composition_barplot.c` has the layout); the breaks of a histogram | 800 |
+| done | Dot charts, forests, ranks, signatures | category labels on the y axis, with headings (`ycat` of `plot_frame()`, `fig_fit_rows()` is there) | 700 |
+| done | Heat maps, with dendrograms, tracks and keys | a mark `image` (a matrix of colours in a rectangle: `rasterImage()`, `imshow()`, one `<image>` or rectangles); the segments of a dendrogram (`hclust.c` has the tree); a colour key; margins of its own | 1,300 |
+| done | Trees | text turned by an angle for each label (`angle` as a vector); `plot_tree.c` has the layout | 800 |
+| done | Networks, circos, Venn, Euler, UpSet | limits that wait for the plot region; `v` for each label | 1,100 |
+| done | `plot_ternary()` and `coda_dendrogram()`: functions that make their own data, not plots of a result | nothing new | 300 |
 
 One worker can take a row; 4 to 8 in parallel.
 

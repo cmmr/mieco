@@ -1,4 +1,6 @@
 # (Build tier. The validation tier's tests/full/validation/test-core_features.r has the rest.)
+source('../figure_parts.r', local = TRUE)
+
 
 # core_features() and core_abundance(): the core microbiome.
 #
@@ -386,7 +388,6 @@ expect_identical(mieco:::core_features_label(r0), 'My core')
 attr(r0, '.mieco') <- NULL
 expect_identical(mieco:::core_features_label(r0), 'Core features')
 expect_identical(mieco:::core_pct(0.125), '12.5%')
-expect_identical(mieco:::fr_det_label(c(0, 0.0012, 3, 2.5)), c('0', '0.12%', '3', '2.5'))
 
 
 #--------------------------------------------------
@@ -463,15 +464,17 @@ expect_true(any(grepl('4 samples left out', heads(rg, 'curve')$caption)))
 expect_true('Mine' %in% heads(rg, caption = 'Mine')$caption)
 
 grDevices::pdf(NULL)
+own <- r
+attr(own, 'detections')[1:4] <- c(0, 0.0012, 3, 2.5)
+expect_identical(figure_marks(figure_of(own, 'detection'), 'x-axis', 'text')[[1]]$label[1:4], c('0', '0.12%', '3', '2.5'))
 expect_error(plot(r[1:3, ]), 'lost the attributes')
 expect_error(plot_groups(r), 'cannot draw')
-expect_error(mieco:::plot_mieco_core_features(r, 'groups'), 'only for a result made with `groups`')
+expect_error(figure_of(r, 'groups'), 'only for a result made with `groups`')
 expect_identical(plot_groups(rg), rg)
 expect_identical(plot_detection(rg, group = 'oral'), rg)
 expect_identical(plot_curve(r), r)
 expect_identical(plot_scatter(r), r)
 expect_error(plot(r, 'bars'))
-expect_error(mieco:::plot_mieco_core_features(r, 'bars'), "'arg' should be one of")
 expect_error(plot(r, group = 'a'), 'only for a result made with `groups`')
 expect_error(plot(rg, group = 'mouth'), '`group` must name one group')
 expect_error(plot(rg, group = 1:2), '`group` must name one group')

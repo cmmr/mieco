@@ -1,4 +1,6 @@
 # (Validation tier. The build tier's tests/full/build/test-core_features.r has the rest.)
+source('../figure_parts.r', local = TRUE)
+
 
 # core_features() and core_abundance(): the core microbiome.
 #
@@ -72,7 +74,10 @@ for (nm in names(subsets)) {
   # (At a tie, plot_core()'s strict count stands in for mieco's.)
   P    <- A(res, 'n_present_grid') / n
   P[, !tc] <- hp[match(res$feature, rownames(hp)), !tc]
-  top  <- mieco:::core_detection_rows(P, 30L)
+  own  <- res
+  attr(own, 'n_present_grid') <- P * n
+  rows <- figure_marks(figure_of(own, 'detection', n_features = 30), 'y-axis', 'text')[[1]]
+  top  <- match(rows$label[order(-rows$y)], res$feature)
   ref  <- rev(rowSums(hp))[seq_along(top)]
   expect_equal(unname(rowSums(P)[top]), unname(ref), tolerance = 1e-14, info = nm)
   expect_identical(length(top), min(30L, nrow(res)), info = nm)

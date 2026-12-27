@@ -44,7 +44,7 @@ for (g in grids) {
 # The SVG that the core writes has as many texts and symbols as the figure. ====
 
 for (job in jobs[seq(1, length(jobs), 3)]) if (job$type != 'map') {   # (A map needs coordinates.)
-  f   <- ns$core_figure(job$x, job$type, list(), list(width = 7, height = 7))
+  f   <- ns$core_figure(job$x, job$type, if (grepl('neutral_groups', job$name)) list(group = 1), list(width = 7, height = 7))
   svg <- strsplit(ns$core_svg(f), '\n', fixed = TRUE)[[1L]]
   m   <- c(f$marks, unlist(lapply(f$panels, `[[`, 'marks'), recursive = FALSE))
   said <- unlist(lapply(m, function (m) if (m$type == 'text') m$label[!is.na(m$label) & nzchar(m$label)] else if (m$type == 'axis') m$labels[nzchar(m$labels)]))

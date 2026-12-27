@@ -1292,8 +1292,7 @@ KIND_RULES <- list(
 
 # When the panels of a split result are one figure instead, with the levels as
 # its bars, boxes or curves: conditions on the arguments of the call that made
-# the result, by kind (a kind's split_merge_mieco_<kind>() makes the figure, or
-# the core).
+# the result, by kind (the core makes the figure).
 SPLIT_ONE_FIGURE <- list(
   assembly            = list(when_null('groups')),
   core_features       = list(when_null('groups')),

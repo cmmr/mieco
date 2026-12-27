@@ -56,4 +56,10 @@ if (cli_cairo()) {
     expect_true(d == '' && attr(d, 'far') < 0.02, info = paste(c(words, d, attr(d, 'far')), collapse = ' '))
   }
   unlink(dir, recursive = TRUE)
+
+  # Every plot of a result, from its file. (All of them in the validation tier.)
+  source('../plot_results.r', local = TRUE)
+  jobs <- plot_jobs(more = FALSE)
+  expect_true(length(jobs) > 150L)
+  expect_identical(cli_plots_differ(jobs[seq(1L, length(jobs), 6L)]), character(0))
 }

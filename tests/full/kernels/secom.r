@@ -322,3 +322,39 @@ secom_table <- function (counts, what, env) {
     features = if (length(dn[[3L - margin]])) as.character(dn[[3L - margin]]),
     samples  = if (length(dn[[margin]])) as.character(dn[[margin]]) )
 }
+
+
+# For an argument with no validator of its own: a single number within the
+# limits that the schema gives argument `name` of function `fn`
+# (schema_spec()), a whole number
+# when the schema's type is "integer". `null_ok`: NULL passes too;
+# `auto_ok`: "auto" (or NULL) passes too. Returns the value, an integer for
+# a whole number.
+check_limits <- function (value, name, fn, null_ok = FALSE, auto_ok = FALSE) {
+
+  if (null_ok && is.null(value)) return (NULL)
+  if (auto_ok && is_auto(value)) return (value)
+  spec  <- schema_spec(fn, name)
+  whole <- identical(spec$type, 'integer')
+  lo    <- spec[['min']]
+  hi    <- if (is.null(count_limit(fn, name))) spec[['max']]   # (check_count() says the others.)
+  lo_x  <- isTRUE(spec[['exclusive_min']])
+  hi_x  <- isTRUE(spec[['exclusive_max']])
+
+  ok <- is.numeric(value) && length(value) == 1L && !is.na(value) &&
+    (!whole || (is.finite(value) && value %% 1 == 0)) &&
+    (is.null(lo) || (if (lo_x) value > lo else value >= lo)) &&
+    (is.null(hi) || (if (hi_x) value < hi else value <= hi))
+
+  if (!ok) {
+    range <- if (!is.null(lo) && !is.null(hi) && !lo_x && !hi_x) paste('from', lo, 'to', hi)
+             else paste(c(
+               if (!is.null(lo)) paste(if (lo_x) 'greater than' else 'at least', lo),
+               if (!is.null(hi)) paste(if (hi_x) 'less than' else 'at most', hi) ), collapse = ' and ')
+    stop_input(
+      '`', name, '` must be ', if (null_ok) 'NULL or ', 'a single ',
+      if (whole) 'whole number' else 'number', if (nzchar(range)) ' ', range, '.', arg = name )
+  }
+
+  if (whole && abs(value) <= .Machine$integer.max) as.integer(value) else value
+}

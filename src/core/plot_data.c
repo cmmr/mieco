@@ -6,6 +6,7 @@
 
 #include "plot.h"
 #include "ord.h"
+#include "call.h"
 
 double *pl_doubles (size_t n) { return (double *) mi_alloc(n ? n : 1, sizeof(double)); }
 const char **pl_words (int n) {   // (All NULL.)
@@ -99,6 +100,20 @@ const char *const *pl_columns (const mi_node *a) {
 const mi_node *pl_column (const mi_node *df, const char *name) {
   const mi_node *c = df && df->type == MI_T_LIST ? mi_node_get(df, name) : NULL;
   return c && c->type != MI_T_NULL ? c : NULL;
+}
+
+mi_node *pl_with (const mi_node *x, const char *name, const mi_node *value) {
+  const mi_node *nm  = mi_node_attr(x, "names");
+  int            at  = nm && nm->type == MI_T_STRING ? pl_find(nm->v.s, (int) nm->n, name) : -1;
+  size_t         n   = x->n + (at < 0);
+  mi_node       *out = mi_node_new(mi_result_pool(), MI_T_LIST, n);
+  const char   **s   = pl_words((int) n);
+  for (size_t k = 0; k < x->n; k++) { out->v.list[k] = x->v.list[k]; s[k] = nm ? nm->v.s[k] : ""; }
+  out->v.list[at < 0 ? x->n : (size_t) at] = (mi_node *) value;
+  if (at < 0) s[x->n] = name;
+  for (int j = 0; j < x->n_attr; j++) if (strcmp(x->attr_name[j], "names") != 0) mi_node_set_attr(mi_result_pool(), out, x->attr_name[j], x->attr[j]);
+  mi_set(out, "names", mi_strings(s, (int) n));
+  return out;
 }
 
 int pl_height (const mi_node *df) { return df && df->type == MI_T_LIST && df->n ? (int) df->v.list[0]->n : 0; }
@@ -284,6 +299,17 @@ const char *pl_term (const char *s) {
 }
 
 const char *pl_pct (double level) { return mi_isnan(level) ? "" : mi_text("%s%%", mi_format_to(100 * level, 6)); }
+
+const char *pl_varpart_how (const mi_node *x) {   // varpart_how()
+  const char *m = pl_text(x, "method"), *norm = pl_text(x, "norm");
+  if (m && strcmp(m, "rda") == 0) return norm && strcmp(norm, "none") != 0 ? mi_text("RDA (%s)", norm) : "RDA";
+  return m && strcmp(m, "cca") == 0 ? "CCA" : "db-RDA";
+}
+
+const char *pl_sign_color (double v) {
+  static const char *const SCALE = "bluered";
+  return fig_gradient(&SCALE, 1, 11)[v > 0 ? 9 : 1];
+}
 
 const char *pl_num (double v, int digits) {
   return mi_isnan(v) ? "NA" : mi_isfinite(v) ? mi_text("%.*g", digits, v) : v > 0 ? "Inf" : "-Inf";

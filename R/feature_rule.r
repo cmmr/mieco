@@ -77,13 +77,3 @@ fr_text <- function (detection, prevalence, n = NULL, total = 0) {
 
 
 fr_num <- function (x) format(x, digits = 15)
-
-
-# Detection limits as axis labels: "0", "0.1%", "5".
-fr_det_label <- function (d) {
-  vapply(d, function (v) {
-    if (v == 0) '0'
-    else if (v < 1) paste0(trimws(formatC(100 * v, digits = 2L, format = 'g')), '%')
-    else trimws(formatC(v, digits = 3L, format = 'g'))
-  }, character(1))
-}

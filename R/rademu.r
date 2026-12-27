@@ -337,35 +337,7 @@ NULL
 # The plots of rademu() results (?rademu_plots).
 plot_mieco_rademu <- function (
     x, covariate = NULL, type = c('forest', 'volcano', 'ma', 'rank'),
-    labels = 10, n_features = 30, numerator = NULL, denominator = NULL, ... ) {
-
-  tested    <- rademu_tested(x)
-  # By default the term of interest's, or if only others were tested, those.
-  if (is.null(covariate) && length(tested) && !da_rank_covariate(x, NULL) %in% tested) covariate <- tested[[1L]]
-  covariate <- da_rank_covariate(x, covariate)
-  r <- x[x$covariate == covariate, , drop = FALSE]
-
-  # Untested, the features with the clearest estimates come first in the
-  # forest plot.
-  p     <- r$p_adjusted
-  extra <- NULL
-  if (!covariate %in% tested) {
-    p     <- -abs(r$estimate / r$se)
-    extra <- 'features with the largest estimates for their standard errors'
-  }
-
-  da_plot(
-    x, labels, n_features, list(...),
-    est = r$estimate, p = p, reject = r$reject, feature = r$feature,
-    lo = r$ci_lower, hi = r$ci_upper,
-    what     = covariate,
-    est_lab  = 'Log fold difference (natural log), relative to the typical feature',
-    interval = sprintf('robust Wald %s confidence intervals', plot_pct(attr(x, 'conf_level', exact = TRUE))),
-    num = numerator, den = denominator, extra = extra,
-    tested = rademu_was_tested(r, attr(x, 'converged', exact = TRUE)) )
-
-  invisible(x)
-}
+    labels = 10, n_features = 30, numerator = NULL, denominator = NULL, ... ) drawn_by_core()
 
 
 # Which rows of a rademu() table had a test: a score test (`converged`, its
@@ -373,10 +345,4 @@ plot_mieco_rademu <- function (
 rademu_was_tested <- function (r, converged) {
   k <- cbind(match(r$feature, rownames(converged)), match(r$covariate, colnames(converged)))
   !is.na(r$statistic) | !is.na(converged[k])
-}
-
-# The covariates that were tested, of any feature.
-rademu_tested <- function (x) {
-  covs <- unique(as.character(x$covariate))
-  covs[covs %in% x$covariate[rademu_was_tested(x, attr(x, 'converged', exact = TRUE))]]
 }

@@ -390,37 +390,4 @@ NULL
 plot_mieco_dirmult_lm <- function (
     x, covariate = NULL, type = c('volcano', 'effect', 'ma', 'forest', 'rank'),
     labels = 10, n_features = 30, conf_level = 0.95, numerator = NULL,
-    denominator = NULL, ... ) {
-
-
-  covariate <- da_rank_covariate(x, covariate)
-
-  if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
-      !(conf_level > 0 && conf_level < 1))
-    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
-
-  r <- x[x$covariate == covariate, , drop = FALSE]
-  q <- suppressWarnings(core_qt((1 + conf_level) / 2, r$dof))
-
-  da_plot(
-    x, labels, n_features, list(...),
-    est = r$estimate, p = r$p_adjusted, reject = r$reject, feature = r$feature,
-    lo = r$estimate - q * r$se, hi = r$estimate + q * r$se,
-    what     = covariate,
-    est_lab  = lfc_label(x),
-    interval = sprintf('approximate %s confidence intervals', plot_pct(conf_level)),
-    num = numerator, den = denominator, extra = dirmult_lm_scale_label(x) )
-
-  invisible(x)
-}
-
-
-# The scale model, for plots' subtitles: "scale model: clr, scale_sd = 0.5",
-# or "scale model: measured load"; NULL if the result has none.
-dirmult_lm_scale_label <- function (x) {
-  sm <- attr(x, 'scale_model', exact = TRUE)
-  if (!is.character(sm) || length(sm) != 1L) return (NULL)
-  if (sm == 'load') return ('scale model: measured load')
-  sd <- attr(x, 'scale_sd', exact = TRUE)
-  sprintf('scale model: %s, scale_sd = %s', sm, format(sd))
-}
+    denominator = NULL, ... ) drawn_by_core()
