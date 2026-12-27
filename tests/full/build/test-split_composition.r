@@ -156,5 +156,5 @@ expect_false(mieco_resolve('plot_composition', list(split = 'Body Site', shared_
 expect_identical(s$shared_axes, 'y')
 expect_null(mieco_schema('plot_abundance')$split$shared_axes)
 p <- mieco_resolve('plot_composition', list(split = 'Body Site', heatmap = TRUE), meta, labels = list(heatmap = 'Heatmap', split = 'Split by'))$problems
-expect_identical(p, list(list(arg = 'heatmap', message = "Heatmap can't be TRUE when Split by is given: the heatmap is of one plot, not of panels.", type = 'invalid')))
+expect_identical(p, list(list(arg = 'heatmap', message = "Heatmap can't be TRUE when Split by is given: the heatmap is of one plot, not of panels.", type = 'invalid', code = 'conflict')))
 expect_true(mieco_resolve('plot_composition', list(heatmap = TRUE), meta)$ok)

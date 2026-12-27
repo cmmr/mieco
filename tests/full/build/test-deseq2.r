@@ -12,7 +12,7 @@ source('../figure_parts.r', local = TRUE)
   # references' own dispersions and size factors (deseq2_details()).
 
   ref <- readRDS(file.path('..', 'expected', 'deseq2.rds'))
-  dd  <- mieco:::deseq2_details
+  dd  <- deseq2_details
 
   # Relative difference, with an absolute floor for values near 0.
   maxrel <- function (a, b, floor = 1e-8) {
@@ -104,14 +104,14 @@ source('../figure_parts.r', local = TRUE)
   for (cs in c('a', 'b', 'd', 'f')) {
     mc <- ref[[paste0(cs, '_mcols')]]
     ft <- if (cs == 'd') 'mean' else 'parametric'
-    tr <- mieco:::deseq2_trend(mc$dispGeneEst, mc$baseMean, mc$allZero, ft)
+    tr <- deseq2_trend(mc$dispGeneEst, mc$baseMean, mc$allZero, ft)
     info <- ref[[paste0(cs, '_info')]]
     if (ft == 'mean') expect_true(maxrel(tr$coef[['mean']], info[['mean']]) < 1e-14, info = cs)
     else expect_true(maxrel(tr$coef, info[c('asymptDisp', 'extraPois')]) < 1e-10, info = cs)
     expect_true(maxrel(tr$values, mc$dispFit) < 1e-10, info = cs)
     n <- nrow(ref[[paste0(if (cs == 'd') 'a' else cs, '_counts')]])
     P <- if (cs == 'b') 4L else if (cs == 'f') 3L else 2L
-    pr <- mieco:::deseq2_prior(mc$dispGeneEst, mc$dispFit, mc$allZero, n, P)
+    pr <- deseq2_prior(mc$dispGeneEst, mc$dispFit, mc$allZero, n, P)
     expect_true(maxrel(pr$var_log, info[['var_log']]) < 1e-12, info = cs)
     expect_true(maxrel(pr$prior_var, info[['prior_var']]) < 1e-12, info = cs)
   }
@@ -219,7 +219,7 @@ source('../figure_parts.r', local = TRUE)
   # stop some features' dispersions at the lower bound).
   # -----------------------------------------------------------------------
 
-  sh <- mieco:::deseq2_iterate_sf(ref$h_counts, 1L, 'parametric', 1L)
+  sh <- deseq2_iterate_sf(ref$h_counts, 1L, 'parametric', 1L)
   expect_true(max(abs(sh / ref$h_sf$sf - 1)) < 0.015)
   expect_true(max(abs(sh / ref$py_h_sf$sf - 1)) < 0.015)
   expect_true(abs(exp(mean(log(sh))) - 1) < 1e-12)
@@ -246,10 +246,10 @@ source('../figure_parts.r', local = TRUE)
     it <- sample(0:4, 1)
     d  <- if (k %% 2) 0.01 * diff(range(x)) else 0
     a  <- stats::lowess(x, y, f = f, iter = it, delta = d)$y
-    b  <- mieco:::deseq2_lowess(x, y, f, it, d)
+    b  <- deseq2_lowess(x, y, f, it, d)
     expect_true(max(abs(a - b) / (abs(a) + 1)) < 1e-10, info = k)
   }
-  expect_identical(mieco:::deseq2_lowess(1, 5), 5)
+  expect_identical(deseq2_lowess(1, 5), 5)
 
 
   # -----------------------------------------------------------------------
@@ -404,11 +404,24 @@ source('../figure_parts.r', local = TRUE)
   expect_true(is_mieco(suppressWarnings(deseq2(xl, ~ g, m, norm = rep(1, 18), fit_type = 'mean', cpus = 1L)), 'deseq2'))
   xp <- matrix(rep(c(10, 20, 30, 40), each = 6), 6, 4)
   expect_error(deseq2(xp, groups = rep(c('a', 'b'), 3)), 'Poisson')
-  f0 <- mieco:::deseq2_filter(rep(NA_real_, 5), 1:5, 0.1, 'BH')
+  f0 <- deseq2_filter(rep(NA_real_, 5), 1:5, 0.1, 'BH')
   expect_true(all(is.na(f0$p_adjusted)) && is.na(f0$threshold))
-  f1 <- mieco:::deseq2_filter(c(0.01, 0.2, rep(NA, 98)), c(5, 6, rep(0, 98)), 0.1, 'BH')
+  f1 <- deseq2_filter(c(0.01, 0.2, rep(NA, 98)), c(5, 6, rep(0, 98)), 0.1, 'BH')
   expect_identical(f1$theta, 0.98)
-  expect_identical(mieco:::deseq2_step(0L, c(1, 1e-6, 1e-6, 1e6), as.double(1:4), rep(FALSE, 4), FALSE)$status, 1L)
+
+  # The threshold, where the numbers of rejections are 0 at some thetas or
+  # none comes within a residual of the fit's peak: DESeq2's own choices on
+  # made-up p-values (data-raw/expected/deseq2_filter.r). The last used to
+  # stop in R ("subscript out of bounds").
+  odd <- readRDS(file.path('..', 'expected', 'deseq2_filter.rds'))$cases
+  expect_identical(sort(unique(vapply(odd, `[[`, '', 'kind'))), c('0.8', '0.9', 'first', 'rms'))
+  for (o in odd) {
+    f <- deseq2_filter(o$p, o$m, o$alpha, 'BH')
+    expect_equal(f$theta,      o$theta,     tolerance = 1e-12, info = o$kind)
+    expect_equal(f$threshold,  o$threshold, tolerance = 1e-12, info = o$kind)
+    expect_equal(f$p_adjusted, o$padj,      tolerance = 1e-12, info = o$kind)
+  }
+  expect_identical(deseq2_step(0L, c(1, 1e-6, 1e-6, 1e6), as.double(1:4), rep(FALSE, 4), FALSE)$status, 1L)
   cs <- deseq2(ref$c_counts, ~ g, ref$c_meta, shrink = 'apeglm', cpus = 1L)
   expect_true(all(is.finite(cs$log2_fc_shrunk[cs$feature %in% names(which(attr(cs, 'refitted')))])))
   Kc <- ref$a_counts; Kc[, 1] <- 0

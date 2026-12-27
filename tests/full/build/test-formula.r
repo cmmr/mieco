@@ -55,9 +55,9 @@ expect_identical(now$idx, 25:2)
 #------------------------------------------------------------------------------
 levels_of <- function () c(
   colnames(model_design(md, ~ grp, n = n)$x), colnames(da_design(~ grp, md, NULL, NULL, n, 'A model')$X)[-1],
-  colnames(batch_covariates(~ grp, md, seq_len(n), n)), colnames(given_design(~ grp, md)$x),
+  colnames(batch_covariates(~ grp, md, seq_len(n), n)),
   levels(sorted_factor(md$grp)), alpha_lm(x, ~ grp, md, by = 'onedf', cpus = 1)$covariate[-1] )
-want <- c('grpa', 'grpb', 'grpa', 'grpb', 'grpa', 'grpb', 'grpa', 'grpb', 'B', 'a', 'b', 'grpa', 'grpb')
+want <- c('grpa', 'grpb', 'grpa', 'grpb', 'grpa', 'grpb', 'B', 'a', 'b', 'grpa', 'grpb')
 expect_identical(levels_of(), want)
 was <- Sys.getlocale('LC_COLLATE')
 for (l in c('en_US.UTF-8', 'C.UTF-8', 'English_United States.utf8', 'de_DE.UTF-8'))
@@ -68,16 +68,16 @@ expect_identical(level_codes(c(10, 9, 10, -1)), c(2L, 1L, 2L, 0L))
 expect_identical(level_codes(md$stage), rep(0:2, each = 8L))
 
 coded <- function () list(
-  model_design(md, ~ stage, n = n)$x, da_design(~ stage, md, NULL, NULL, n, 'A model')$X, batch_covariates(~ stage, md, seq_len(n), n), given_design(~ stage, md)$x )
+  model_design(md, ~ stage, n = n)$x, da_design(~ stage, md, NULL, NULL, n, 'A model')$X, batch_covariates(~ stage, md, seq_len(n), n) )
 one <- coded()
-expect_identical(lapply(one, function (X) setdiff(colnames(X), '(Intercept)')), rep(list(c('stagemid', 'stagehi')), 4))
+expect_identical(lapply(one, function (X) setdiff(colnames(X), '(Intercept)')), rep(list(c('stagemid', 'stagehi')), 3))
 old <- options(contrasts = c('contr.sum', 'contr.helmert'))
 expect_identical(coded(), one)
 options(old)
 # A factor's own contrasts are not read either.
 m2 <- md
 stats::contrasts(m2$stage) <- stats::contr.sum(3)
-expect_identical(given_design(~ stage, m2)$x, one[[4L]])
+expect_identical(batch_covariates(~ stage, m2, seq_len(n), n), one[[3L]])
 expect_identical(rownames(permanova(dm, ~ stage, md, by = 'onedf', permutations = 0, cpus = 1)$table)[1:2], c('stagemid', 'stagehi'))
 
 
@@ -161,15 +161,6 @@ for (f in c('~ grp*splines::ns(age, 3)', '~ grp*poly(age, 2)', '~ grp + scale(ag
   fit <- stats::lm(stats::update(fml, x ~ .), transform(md, x = x, grp = factor(grp, c('B', 'a', 'b'))))
   expect_equal(m$estimate, unname(stats::predict(fit, data.frame(age = m$age, grp = factor(m$group, c('B', 'a', 'b'))))), tolerance = 1e-9, info = f)
 }
-g   <- ~ ns(age, 2) + grp + scale(ph)
-fit <- given_design(g, md)
-expect_equal(given_design(fit$text, md[c(5, 2, 20), ], fit$xlevels, fit$fit)$x[, -1], fit$x[c(5, 2, 20), ], tolerance = 1e-12)
-expect_error(given_design(fit$text, transform(md, grp = 'new'), fit$xlevels, fit$fit), 'has new levels new')
-# A row with a missing covariate is missing whole; and places no knot.
-m2 <- md
-m2$ph[3] <- NA
-now <- given_design(~ ph + ns(age, 2), m2)
-expect_identical(which(is.na(now$x), arr.ind = TRUE)[, 'row'], rep(3L, 3L))
 
 
 #------------------------------------------------------------------------------
@@ -177,18 +168,6 @@ expect_identical(which(is.na(now$x), arr.ind = TRUE)[, 'row'], rep(3L, 3L))
 #------------------------------------------------------------------------------
 terms_at <- function (x, labels) formula_call('model', formula = paste('~', paste(labels, collapse = ' + ')), keep_order = 1L, find = x)$at
 expect_identical(terms_at(c('b:a', 'Body Site', 'Body Site:a', 'zz', 'I( x^2 )', '`Body Site`'), c('`Body Site`', 'a:b', '`Body Site`:a', 'I(x^2)')), c(2L, 1L, 3L, NA, 4L, 1L))
-upper <- c('~ a*b*c', '~ a:b + c', '~ a:b:c + a', '~ a/b', '~ a + b:c', '~ a:b:c + a:b + c', '~ a*ns(x, 2)')
-for (u in upper) {
-  tt  <- stats::terms(eval(str2lang(u)))
-  lab <- attr(tt, 'term.labels')
-  for (s in seq_len(2^length(lab)) - 1L) {
-    now <- which(bitwAnd(s, 2^(seq_along(lab) - 1L)) > 0)
-    # R's asks for a model that respects the hierarchy.
-    cur <- if (length(now)) stats::reformulate(lab[now]) else ~ 1
-    want <- tryCatch(stats::add.scope(cur, tt), error = function (e) NULL)
-    if (!is.null(want)) expect_identical(lab[terms_addable(lab, now)], want, info = paste(u, deparse(cur)))
-  }
-}
 expect_identical(formula_model('~ a*b + c')$droppable, c('c', 'a:b'))
 
 # A formula as text, numbers to the bit.
@@ -199,5 +178,5 @@ expect_null(formula_text(NULL))
 expect_error(model_design(md, 1, n = n), '`formula` must be a formula', fixed = TRUE)
 
 # `.` in the schema's reading of a formula.
-expect_identical(schema_model('formula', list(model = list(random = 'none', condition = TRUE, splines = FALSE)), '~ . - age', list(age = list(class = 'numeric'))), '~. - age')
+expect_identical(core_value(list(type = 'model', model = list(random = 'none', condition = TRUE, splines = FALSE)), '~ . - age', list(columns = list(age = list(class = 'numeric')))), '~. - age')
 expect_error(mieco_check('permanova', list(formula = '~ grp + cut(age, 3)'), data = md), 'can\'t hold `cut(age, 3)`', fixed = TRUE)

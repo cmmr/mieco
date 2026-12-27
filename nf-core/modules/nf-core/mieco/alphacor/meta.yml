@@ -1,0 +1,118 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "mieco_alphacor"
+description: |
+  Correlation Test. Classical tests of whether alpha diversity differs between groups of samples, or changes
+  with a numeric variable: Wilcoxon's rank-sum test (alpha_wilcoxon()), Welch's t-test (alpha_ttest()), the
+  Kruskal-Wallis test with Dunn's post-hoc tests (alpha_kruskal()), linear models, ANOVA and mixed models with
+  a random intercept or random slopes (alpha_lm()), and Spearman's or Pearson's correlation test
+  (alpha_cor()). Each tests every metric (column) of x separately, and gives the results of base R's
+  stats::wilcox.test(), stats::t.test(), stats::kruskal.test(), stats::lm() (with stats::anova(),
+  stats::drop1() and stats::confint()) or stats::cor.test(), and for mixed models those of lmerTest and
+  emmeans, computed in parallel C. alpha_test() runs any of them by name.
+keywords:
+  - microbiome
+  - statistics
+  - hypothesis tests
+  - alpha cor
+tools:
+  - "mieco":
+      description: "Microbial ecology statistics, computed in parallel C"
+      homepage: "https://cmmr.github.io/mieco/"
+      documentation: "https://cmmr.github.io/mieco/reference/alpha_wilcoxon.html"
+      tool_dev_url: "https://github.com/cmmr/mieco"
+      doi: ""
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - x:
+        type: file
+        description: |
+          Alpha diversity: a moxi file of another mieco module, or a table. The alpha diversity values: a
+          numeric vector with one value per sample (such as from alpha_div()), or a matrix or data frame with
+          a row per sample and a column per metric (such as sapply(c('shannon', 'observed'), alpha_div, counts
+          = counts), alpha_div_rarefied() or hill_standardize()).
+        pattern: "*.{moxi,tsv}"
+        ontologies: []
+  - - meta2:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - data:
+        type: file
+        description: |
+          Metadata, a row per sample: tab-separated text, or a moxi file that has it. Optional: [] for none.
+        pattern: "*.{tsv,moxi}"
+        ontologies: []
+  - groups:
+      type: string
+      description: |
+        The grouping to compare (alpha_cor(): the numeric variable to correlate with): the name of a column of
+        data, or a vector with one value per sample.
+output:
+  tsv:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.tsv":
+          type: file
+          description: |
+            The result's table
+          pattern: "*.tsv"
+          ontologies: []
+  moxi:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.moxi":
+          type: file
+          description: |
+            The whole result, for other mieco modules, R (mieco) and Python (mieco.read_result())
+          pattern: "*.moxi"
+          ontologies: []
+  parts:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.*.tsv":
+          type: file
+          description: |
+            Other tables of the result, where ext.args asks for them: --part levels <prefix>.<name>.tsv
+          pattern: "*.*.tsv"
+          ontologies: []
+  versions_mieco:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@dansmith01"
+maintainers:
+  - "@dansmith01"

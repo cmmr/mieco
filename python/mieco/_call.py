@@ -136,9 +136,9 @@ def finish(fn, done):
     return Node("null") if value is None else unpack(value)
 
 
-def ask(fn, **args):
+def ask(name, /, **args):
     """One of the core's own functions for bindings (their names begin with a dot), as a node."""
-    return finish(fn, run_core(fn, {name: _convert.argument(name, value) for name, value in args.items() if value is not None}))
+    return finish(name, run_core(name, {k: _convert.argument(k, value) for k, value in args.items() if value is not None}))
 
 
 def run_core(fn, nodes):

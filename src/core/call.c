@@ -156,6 +156,7 @@ static const mi_fn_t *const FAMILIES[] = {
   FNS_RPCA,
   FNS_PREDICT,
   FNS_PLOT,
+  FNS_SCHEMA,
   FNS_FRAME_TEST,
 };
 

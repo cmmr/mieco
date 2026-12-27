@@ -133,7 +133,7 @@
   expect_error(mirkat(dms$bray, rep(c('a', 'b', 'c'), 10)), 'two categories')
   expect_error(mirkat(dms$bray, rep('a', 30)), 'two categories')
   expect_error(mirkat(dms$bray, rep(2, 30)), 'constant')
-  expect_error(mirkat(dms$bray, as.complex(1:30)), 'must be numeric')
+  expect_error(mirkat(dms$bray, as.complex(1:30)), '`groups` must be')
   expect_error(mirkat(dms$bray, c(Inf, 1:29)), 'finite')
   expect_warning(mirkat(dms$bray, c(NA, 1:29)), class = 'mieco_na_dropped')
   expect_error(mirkat(dms$bray), '`groups` is required')

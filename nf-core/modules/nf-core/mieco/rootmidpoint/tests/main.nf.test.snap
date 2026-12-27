@@ -1,0 +1,54 @@
+{
+    "root_midpoint of a study": {
+        "content": [
+            [
+                [
+                    {
+                        "id": "test"
+                    },
+                    "test.nwk:md5,58d5e6e5467699200bfe9c9761e7a41c"
+                ]
+            ],
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_ROOTMIDPOINT",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T23:41:27.912993954",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "root_midpoint of a study - stub": {
+        "content": [
+            {
+                "nwk": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.nwk:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_mieco": [
+                    [
+                        "MIECO_ROOTMIDPOINT",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T23:41:56.10376753",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

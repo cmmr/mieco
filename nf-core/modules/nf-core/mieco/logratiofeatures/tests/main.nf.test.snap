@@ -1,0 +1,59 @@
+{
+    "log_ratio_features of a study - stub": {
+        "content": [
+            {
+                "moxi": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.moxi:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "parts": [
+                    
+                ],
+                "tsv": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_mieco": [
+                    [
+                        "MIECO_LOGRATIOFEATURES",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T23:14:54.894535005",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "log_ratio_features of a study": {
+        "content": [
+            "name\tvalue",
+            "test.moxi",
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_LOGRATIOFEATURES",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T23:14:27.654502479",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

@@ -720,3 +720,33 @@ nodes <- list(
   attribute = structure(1.5, units = 'cm', extra = list(1L, 'b')) )
 attr(nodes$dist, 'call') <- NULL
 mieco:::cli_result_write(nodes, list(fn = 'nodes'), 'nodes.moxi')
+
+
+#------------------------------------------------------------------------------
+# What mieco_resolve() says of calls (test_schema.py): those of
+# tests/full/expected/schema_calls.rds that JSON can hold as they are.
+#------------------------------------------------------------------------------
+stored <- readRDS('../../../tests/full/expected/schema_calls.rds')
+named  <- function (x) is.null(x) || (is.list(x) && !is.data.frame(x) && (!length(x) || (!is.null(names(x)) && all(nzchar(names(x))) && !anyDuplicated(names(x)))))
+simple <- function (x) {
+  if (is.list(x)) return (!length(setdiff(names(attributes(x)), 'names')) && length(x) > 0L && all(vapply(x, simple, NA)))
+  is.null(x) || (is.atomic(x) && is.null(attributes(x)) && length(x) > 0L && !anyNA(x) && !(is.numeric(x) && any(is.infinite(x))))
+}
+calls <- list()
+for (one in stored$calls) {
+  z    <- one$call
+  data <- stored$data[[one$data]]
+  if (!named(z$args) || !length(z$args) || !all(vapply(z$args, simple, NA)) || !named(data) || !(is.null(data) || simple(data)) || !is.null(z$labels)) next
+  # (Without these names a dict is a table, whose names are its columns'.)
+  if (!all(names(data) %in% c('columns', 'features', 'tips', 'ranks', 'n_samples', 'n_features', 'tree', 'values'))) next
+  if (!(is.null(z$kind) || (is.character(z$kind) && !anyNA(z$kind))) || !(is.null(z$supplies) || (is.character(z$supplies) && length(z$supplies)))) next
+  r <- suppressWarnings(mieco_resolve(z$fn, z$args, data, z$kind, z$supplies))
+  calls[[length(calls) + 1L]] <- list(
+    fn = z$fn, args = z$args, data = data, kind = z$kind, supplies = z$supplies, ok = r$ok,
+    problems = lapply(r$problems, function (p) { for (f in intersect(c('columns', 'levels', 'features'), names(p))) p[[f]] <- as.list(p[[f]]); p }),
+    off = lapply(Filter(function (p) !p$active, r$params), `[[`, 'why'),
+    out = lapply(r$choices, function (ch) Filter(Negate(is.null), ch)) )
+}
+con <- file('schema_calls.json', 'wb')
+writeLines(c('[', paste0(vapply(calls[seq_len(min(600L, length(calls)))], mieco:::json_text, ''), c(rep(',', min(600L, length(calls)) - 1L), '')), ']'), con, useBytes = TRUE)
+close(con)

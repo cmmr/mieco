@@ -1,0 +1,59 @@
+{
+    "assoc_network_robustness of a study": {
+        "content": [
+            "fraction\tn_removed\tsurviving\tsurviving_sd\tlcc_fraction\tlcc_fraction_sd\tnatural_connectivity\tnatural_connectivity_sd",
+            "test.moxi",
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_ASSOCNETWORKROBUSTNESS",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-27T00:04:47.586386662",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "assoc_network_robustness of a study - stub": {
+        "content": [
+            {
+                "moxi": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.moxi:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "parts": [
+                    
+                ],
+                "tsv": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_mieco": [
+                    [
+                        "MIECO_ASSOCNETWORKROBUSTNESS",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-27T00:05:09.490352784",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

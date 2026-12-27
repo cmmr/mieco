@@ -85,6 +85,10 @@ static void read_env (mi_frame_t *f, const mi_axes_t *a, int has_counts, env_t *
     x[p++]   = s.data.node->v.list[j];
   }
   if (!p && !has_counts) mi_input_error("data", NULL, "`data` has no variables to fit.");
+  // Without a name for each, they are numbered.
+  int blank = 0;
+  for (int j = 0; j < p; j++) blank |= !names[j] || !*names[j];
+  for (int j = 0; blank && j < p; j++) names[j] = mi_text("V%d", j + 1);
 
   if (!IS_NULL(formula)) {
     const char *text = formula->type == MI_T_FORMULA || (formula->type == MI_T_STRING && formula->n == 1) ? formula->v.s[0] : NULL;

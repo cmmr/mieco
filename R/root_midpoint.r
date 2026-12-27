@@ -170,32 +170,7 @@
 #'     tree$edge.length
 #'
 root_midpoint <- function (tree, edge_labels = FALSE) {
-  mieco_begin('root_midpoint')
-
-  if (!(identical(edge_labels, TRUE) || identical(edge_labels, FALSE)))
-    stop_input('`edge_labels` must be TRUE or FALSE.', arg = 'edge_labels')
-
-  tree <- tree_check(tree)
-  ntip <- length(tree$tip.label)
-
-  res <- .Call(C_root_midpoint, tree$edge, tree$edge.length, ntip, edge_labels)
-
-  out <- list(
-    edge        = res[[1]],
-    edge.length = res[[2]],
-    Nnode       = res[[3]],
-    tip.label   = tree$tip.label )
-
-  if (!is.null(tree$node.label)) {
-    src <- res[[4]]
-    lab <- rep('', length(src))
-    lab[src > 0L] <- tree$node.label[src[src > 0L] - ntip]
-    out$node.label <- lab
-  }
-
-  attr(out, 'class') <- 'phylo'
-  attr(out, 'order') <- 'cladewise'
-  out
+  native_fn('root_midpoint')
 }
 
 

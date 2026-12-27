@@ -75,49 +75,12 @@ formula_model_or_null <- function (f, data = NULL) {
 }
 
 
-# Of the terms of `labels`, the numbers of those that can be added to a model
-# of the terms numbered `chosen`: every term they contain is in it.
-terms_addable <- function (labels, chosen)
-  formula_call('model', formula = paste('~', paste(labels, collapse = ' + ')), keep_order = 1L, `in` = as.integer(chosen))$at
-
-
-# The design matrix of `f` in `data` (rows as they are, NA where a variable is
-# missing), with its `assign`. With `xlevels`, a fit's levels by column, its
-# columns are the fit's; and with `fit`, da_design()'s, so are the centres and
-# knots of its functions (`scale()`, `poly()`, `ns()`, `bs()`). `arg`: the
-# argument that errors name.
-formula_matrix <- function (f, data, xlevels = NULL, fit = NULL, arg = 'formula')
-  formula_call('design', formula = formula_text(f), data = data, xlevels = xlevels, fit = fit, own = 1L,
-               who = paste0('`', arg, '`'), arg = arg)$design
-
-
-# The design of the covariates `given`, a formula (or NULL: every column of
-# `data`), without its intercept; a sample with a missing covariate is missing
-# in every column. list(x (n x k), xlevels, fit, text (the formula, for new
-# data)). With `xlevels` and `fit`, a fit's, `x` has the fit's columns, and its
-# intercept.
-given_design <- function (given, data, xlevels = NULL, fit = NULL) {
-  res <- formula_call('given', formula = formula_text(given), data = data, xlevels = xlevels, fit = fit,
-                      who = '`given`', arg = 'given')
-  attributes(res$x) <- list(dim = dim(res$x), dimnames = list(NULL, colnames(res$x)))
-  if (!is.null(given) && !'.' %in% all.vars(given)) res$text <- formula_text(given)
-  res
-}
-
-
 # factor(x, exclude = exclude), but that a text's levels are sorted by code
 # point, as everywhere in the core, not in the order of the session's locale.
 sorted_factor <- function (x, exclude = NA) {
   if (!is.character(x)) return (factor(x, exclude = exclude))
   lev <- sort(unique(as.vector(x)), method = 'radix', na.last = if (anyNA(exclude)) NA else TRUE)
   factor(x, levels = lev, exclude = exclude)
-}
-
-
-# 1 where `codes` (from 1) is 2, 3, ..., k: a category's treatment contrasts.
-treatment_columns <- function (codes, k) {
-  x <- outer(codes, seq_len(k)[-1L], '==') + 0
-  matrix(x, length(codes))
 }
 
 

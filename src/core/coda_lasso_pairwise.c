@@ -460,6 +460,9 @@ void coda_lasso_pairwise (const coda_pairwise_in_t *in, int n_threads, coda_pair
   for (int l = 0; l < L; l++) { out->intercept[l] = MI_NA_REAL; out->dev_ratio[l] = MI_NA_REAL; }
   for (size_t i = 0; i < (size_t) n * L; i++) out->cv_link[i] = MI_NA_REAL;
 
+  // (The pairs' arrays of a call that an error ended, where mi_alloc() below was
+  // refused: they are freed here, by the next.)
+  free(pw.pr_l); free(pw.pr_j); free(pw.pr_k); free(pw.pr_t);
   memset(&pw, 0, sizeof(pw));
   pw.n = n; pw.p = p; pw.K = K; pw.L = L;
   pw.family = in->family;
@@ -481,6 +484,7 @@ void coda_lasso_pairwise (const coda_pairwise_in_t *in, int n_threads, coda_pair
   for (int f = 0; f <= K; f++) if (pw.n_done[f] < 0) failed = 1;
   if (failed) {
     free(pw.pr_l); free(pw.pr_j); free(pw.pr_k); free(pw.pr_t);  // # nocov start (malloc() failed)
+    pw.pr_l = pw.pr_j = pw.pr_k = NULL; pw.pr_t = NULL;
     mi_no_memory("Memory allocation failed.");
   }                                                             // # nocov end
 
@@ -495,4 +499,5 @@ void coda_lasso_pairwise (const coda_pairwise_in_t *in, int n_threads, coda_pair
     out->pair_k[i] = pw.pr_k[i] + 1; out->pair_t[i] = pw.pr_t[i];
   }
   free(pw.pr_l); free(pw.pr_j); free(pw.pr_k); free(pw.pr_t);
+  pw.pr_l = pw.pr_j = pw.pr_k = NULL; pw.pr_t = NULL;
 }

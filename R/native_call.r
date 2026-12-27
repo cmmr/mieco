@@ -22,18 +22,99 @@
 # The exported function `fn`, whose body this call is, run by the core with the
 # arguments that its caller gave.
 native_fn <- function (fn) {
+  native_from <- TRUE   # (What native_within() looks for.)
   env   <- parent.frame()
   from  <- sys.call(-1L)
   has   <- names(formals(sys.function(-1L)))
   given <- has[vapply(has, function (nm) nm != '...' && !eval(call('missing', as.name(nm)), env), NA)]
-  args  <- lapply(stats::setNames(nm = given), get, envir = env, inherits = FALSE)
+  args  <- native_force(given, env, from)
   exprs <- lapply(args, function (a) NULL)
   for (nm in intersect(given, 'x')) exprs[nm] <- list(eval(call('substitute', as.name(nm)), env))
-  if ('...' %in% has) {
-    args  <- c(args, eval(quote(list(...)), env))
-    exprs <- c(exprs, as.list(eval(quote(substitute(list(...))), env))[-1L])
+  # (`shannon ~ site` with `split`: only R can look its left side up, and then its
+  # levels are calls of the native function.)
+  if (!is.null(args[['split']]) && native_two_sided(fn, args)) {
+    if (fn %in% names(SPLIT_FNS)) {
+      eval(call('mieco_begin', fn), env)
+      return (split_run(env))
+    }
+    args <- native_sides(args)
+    exprs['x'] <- list(NULL)
   }
-  native_run(fn, args, exprs, from, times = TRUE)
+  if ('...' %in% has) {
+    dots  <- native_force('...', env, from)
+    names(dots) <- native_dot_names(fn, args, names(dots) %||% rep('', length(dots)))
+    args  <- c(args, dots)
+    exprs <- c(exprs, stats::setNames(as.list(eval(quote(substitute(list(...))), env))[-1L], names(dots)))
+  }
+  if (fn == 'alpha_test') attr(args, '.back') <- TRUE
+  res <- native_run(fn, args, exprs, from, times = TRUE, caller = parent.frame(2L))
+  if (!inherits(res, '.r_call')) return (res)
+
+  # (alpha_gam(), whose fits are mgcv's, by alpha_test(): with what this made of the
+  # design. `x` by its variable's name, by which a vector is called.)
+  mine <- c(list(if (is.name(exprs[['x']])) exprs[['x']] else call('quote', args[['x']])), Filter(Negate(is.null), list(groups = res$groups, formula = res$formula, term = res$term)), args['data'], args['split'], dots)
+  eval(as.call(c(list(get(res$fn)), Filter(Negate(is.null), mine))), parent.frame(2L))
+}
+
+
+# The values of the arguments `given` of the function whose frame is `env`, or of
+# those in place of `...`. An error of R's own in one of them has the user's call,
+# `from`, as it has where a function reads its argument itself.
+native_force <- function (given, env, from) {
+  tryCatch({
+    if (identical(given, '...')) eval(quote(list(...)), env)
+    else {
+      args <- list()
+      for (nm in given) args[nm] <- list(env[[nm]])
+      args
+    }
+  }, error = function (e) {
+    at <- conditionCall(e)
+    if (!inherits(e, 'mieco_error') && (is.null(at) || is.name(at[[1L]]) && as.character(at[[1L]]) %in% c('doTryCatch', 'eval'))) e$call <- from
+    stop(e)
+  })
+}
+
+
+# The functions whose core reads `dm ~ terms` itself, from what the binding found on
+# its left side (native_left(), native_distances()).
+NATIVE_LEFT_DM <- c('dbrda', 'capscale', 'dist_ord', 'permanova', 'dist_test')
+
+# Whether the samples' values are a formula's left side, in a call that `split`
+# divides, and only R can look it up.
+native_two_sided <- function (fn, args) {
+  f <- args[['x']] %||% args[['dm']]
+  inherits(f, 'formula') && (length(f) == 3L && !fn %in% NATIVE_LEFT_DM || !is.null(args[['x']]) && startsWith(fn, 'alpha_'))
+}
+
+# The arguments of alpha_test() with such a formula, in two: what its left side comes
+# to, and its right side.
+native_sides <- function (args) {
+  if (is.data.frame(args[['groups']]) && is.null(args[['data']])) { args$data <- args$groups; args$groups <- NULL }
+  fd <- formula_dm(args$x, args[['formula']])
+  args['x']    <- list(fd$dm)
+  args$formula <- fd$formula
+  args
+}
+
+
+# The names of the arguments in place of `...` that a wrapper passes on to its
+# method, as R gives them to a function's arguments: the start of a name in full, and
+# to those without a name those of the method's next arguments.
+native_dot_names <- function (fn, args, nms) {
+  if (!length(nms)) return (nms)
+  k <- match(fn, WRAPPERS$wrapper)
+  f <- if (fn == 'feature_volatility') random_forest
+       else if (!is.na(k)) tryCatch(get(WRAPPERS$matcher[[k]])(args[[WRAPPERS$selector[[k]]]])$func, error = function (e) NULL)
+  if (is.null(f)) return (nms)
+  has  <- names(formals(f))
+  open <- setdiff(has[seq_len(match('...', has, length(has) + 1L) - 1L)], nms)
+  hit  <- ifelse(nms %in% has, NA, pmatch(nms, open))
+  nms[!is.na(hit)] <- open[hit[!is.na(hit)]]
+  open <- setdiff(open[-1L], c(nms, 'groups', 'batch', 'data', 'formula', 'term', 'given', 'split'))
+  bare <- which(!nzchar(nms))
+  if (!is.na(k) && length(bare) <= length(open)) nms[bare] <- open[seq_along(bare)]
+  nms
 }
 
 
@@ -56,7 +137,8 @@ native_call <- function (fn, ...) native_run(fn, list(...), as.list(substitute(l
 # (of `x` and those in place of `...`: what they are called by). `from`: the
 # user's call, for an error in base R's words (native_stop()). `times`: whether
 # values that only R can put in order are given with it (native_order()).
-native_run <- function (fn, args, exprs, from = NULL, times = FALSE) {
+native_run <- function (fn, args, exprs, from = NULL, times = FALSE, caller = parent.frame(2L)) {
+  force(caller)
   args   <- native_label(args, exprs[['x']])
   args   <- native_dots(fn, args, exprs)
   args   <- native_data(fn, args)
@@ -64,17 +146,17 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE) {
   formula_env <- if (inherits(args[['formula']], 'formula')) environment(args[['formula']])
   left   <- native_left(fn, args)
   if (!is.null(left)) args[left$arg] <- list(left$value)
-  formula_env <- if (fn == 'forward_select') parent.frame(2L)   # (What it selects is a formula of the caller's.)
+  formula_env <- if (fn == 'forward_select') caller   # (What it selects is a formula of the caller's.)
                  else if (inherits(args[['formula']], 'formula')) environment(args[['formula']])
   args   <- native_distances(fn, args)
   method <- native_method(fn, args[['metric']])
-  takes  <- if (method %in% native_functions()) native_call('.args', name = method)$name
+  takes  <- native_takes(method)
   has    <- function (arg) arg %in% takes && !is.null(args[[arg]])
 
   # What the core refuses before it looks at any of these: a metric of no such
   # name, and distances among the features given twice. (A result with several
   # levels comes first of all.)
-  if (is.null(takes) && method != fn || has('tree') && has('taxa_dm') && fn != 'assembly_processes') {
+  if (is.null(takes) && method != fn || has('tree') && has('taxa_dm') && is.null(args[['split']]) && fn != 'assembly_processes') {
     if (!is_mieco(args$counts, 'split')) args <- args[names(args) != 'counts']
   }
   else {
@@ -101,6 +183,10 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE) {
     args$bias_counts <- native_counts(b) %||% b
     if (is.null(dim(b)) && !is.null(dim(args$bias_counts))) attr(args$bias_counts, '.object') <- TRUE   # (What `split` looks at.)
   }
+  # (tapply() gives an array of one dimension, whose names are its dimnames.)
+  if (fn == 'pairwise_letters' && length(dim(args[['order_by']])) == 1L) args$order_by <- stats::setNames(as.vector(args$order_by), names(args$order_by))
+  # (Of a data frame of text beside numbers, as.matrix() makes text.)
+  if (fn %in% c('splsda_tune', 'diablo_tune') && is.data.frame(args[['folds']]) && !all(vapply(args$folds, is.numeric, NA))) args$folds <- as.matrix(args$folds)
   if (isS4(args[['basis']])) args$basis <- tryCatch(as.matrix(args$basis), error = function (e) args$basis)
   if (fn == 'rarefy' && !'warn' %in% names(args)) args$warn <- interactive()   # The default.
   dm <- args[['dm']]   # (A vector is no table: the core's to refuse.)
@@ -124,14 +210,23 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE) {
     for (nm in intersect(intersect(c('alpha', 'power'), takes), names(args))) args[nm] <- list(native_number(args[[nm]]))
   if (fn == 'beta_div_rarefied')   # (Whose metric, not itself, reads these.)
     for (nm in intersect(c('alpha', 'power'), names(args))) args[nm] <- list(suppressWarnings(native_number(args[[nm]])))
+  # (corncob()'s second formula has an environment of its own.)
+  formula_own <- if (inherits(args[['phi_formula']], 'formula')) args$phi_formula
   .Call(C_mieco_call, fn, args, cpu_limits())
 }
 
 
 native_functions <- function () {
-  fns <- .Call(C_mieco_functions)[[2L]]
-  fns[!startsWith(fns, '.')]  # Those are for tests.
+  if (is.null(CACHE$native_functions)) {
+    fns <- .Call(C_mieco_functions)[[2L]]
+    CACHE$native_functions <- fns[!startsWith(fns, '.')]  # Those are for tests.
+  }
+  CACHE$native_functions
 }
+
+# The names of a native function's arguments: the core's, which are the R
+# function's (test-native_call.r). NULL when it isn't native.
+native_takes <- function (fn) if (fn %in% native_functions()) names(formals(get(fn, envir = ENV)))
 
 
 native_version <- function () .Call(C_mieco_functions)[[1L]]
@@ -238,7 +333,9 @@ native_label <- function (args, expr) {
 native_dots <- function (fn, args, exprs) {
   fmls <- if (fn %in% c('varpart', 'varpart_hierarchical', 'mantel_regression', 'forward_select')) names(formals(get(fn))) else return (args)
   nms  <- if (is.null(names(args))) rep('', length(args)) else names(args)
-  for (i in which(!nms %in% fmls)) if (!is.null(args[[i]]))
+  # (Not on what shares its attributes with every other use of it: a function, an
+  # environment, a name. R 4.5 refuses that for a builtin; before, it marked `sum` itself.)
+  for (i in which(!nms %in% fmls)) if (!is.null(args[[i]]) && !is.function(args[[i]]) && !is.environment(args[[i]]) && !is.name(args[[i]]))
     attr(args[[i]], '.label') <- paste(deparse(exprs[[i]], width.cutoff = 500L), collapse = ' ')
   if ('x' %in% fmls && 'x' %in% nms && !inherits(args$x, c('dist', 'formula'))) args['x'] <- list(native_counts(args$x))
   args
@@ -248,28 +345,18 @@ native_dots <- function (fn, args, exprs) {
 # `data` as the core reads it, a data frame (or a matrix, or a vector): the
 # sample metadata of an rbiom, phyloseq, SummarizedExperiment or moxi object;
 # and, when it isn't given and `counts` is such an object, that of `counts`,
-# if another argument names a column of it, as data_from_counts() has it: then
+# if another argument names a column of it (names_data(), R/design.r): then
 # with `.found`, for history doesn't say that it was given.
 OBJECTS <- c('rbiom', 'phyloseq', 'SummarizedExperiment', 'moxi')
 
 native_data <- function (fn, args) {
   if (inherits(args[['data']], OBJECTS)) args['data'] <- list(native_record(sample_data(args[['data']]), args[['data']]))
   if (!is.null(args[['data']]) || !inherits(args[['counts']], OBJECTS) || fn %in% FROM_COUNTS_SKIP) return (args)
-  if (!fn %in% native_functions() || !'data' %in% native_call('.args', name = fn)$name) return (args)
+  if (!'data' %in% native_takes(fn)) return (args)
   meta <- tryCatch(sample_data(args$counts), error = function (e) NULL)
   if (fn == 'phylo_signal' && is.data.frame(meta)) args$data <- structure(meta, .found = TRUE)
   if (fn == 'phylo_signal' || !is.data.frame(meta) || !ncol(meta)) return (args)
-  for (nm in setdiff(names(args), c('counts', 'data', ''))) {
-    spec <- tryCatch(schema_spec(fn, nm), error = function (e) NULL)
-    if (identical(spec$type, 'choice') || !is.null(spec$from)) next
-    v <- args[[nm]]
-    if (is_formula_string(v)) v <- tryCatch(eval(str2lang(v)), error = function (e) NULL)
-    if (if (inherits(v, 'formula')) any(all.vars(v) %in% names(meta))
-        else is.character(v) && length(v) >= 1L && !anyNA(v) && all(v %in% names(meta))) {
-      args$data <- structure(meta, .found = TRUE)
-      break
-    }
-  }
+  if (names_data(args[setdiff(names(args), c('counts', 'data', ''))], fn, meta)) args$data <- structure(meta, .found = TRUE)
   args
 }
 
@@ -300,7 +387,7 @@ native_order <- function (args) {
 # `.mieco` as native_counts() has them. What has none is the core's to refuse.
 native_dm <- function (x) {
   if (inherits(x, c('dist', 'formula')) || is.matrix(x) && !is.object(x) || is_mieco(x, 'split')) return (x)
-  out <- tryCatch(as.matrix(x), error = function (e) NULL)
+  out <- tryCatch(if (inherits(x, 'simple_triplet_matrix')) native_dense(x) else as.matrix(x), error = function (e) NULL)
   if (is.null(out)) return (x)
   kept <- if (is.atomic(x)) step_value(x)
   if (!is.null(kept)) attr(out, '.given') <- kept
@@ -313,8 +400,7 @@ native_dm <- function (x) {
 # each, where there are several (mirkat()). `dm ~ a + b` with its left side
 # looked up, as formula_dm() does (`.left`, or its error's text, `.error`).
 native_distances <- function (fn, args) {
-  if (!fn %in% native_functions()) return (args)
-  takes <- native_call('.args', name = fn)$name
+  takes <- native_takes(fn)
   if (!'dm' %in% takes) return (args)
   form  <- function (x, dm = FALSE) if (isS4(x) && (dm || !inherits(x, c('dgCMatrix', 'dgTMatrix', 'dgeMatrix'))))
     structure(native_dm(x), .object = if (!dm) TRUE) else x
@@ -337,6 +423,15 @@ native_distances <- function (fn, args) {
   args
 }
 
+# A table of slam's class as a matrix, as slam's as.matrix() makes it, which is there
+# only when slam is loaded.
+native_dense <- function (x) {
+  out <- matrix(0, x$nrow, x$ncol, dimnames = x$dimnames)
+  out[cbind(x$i, x$j)] <- x$v
+  out
+}
+
+
 # `pairs`, a function, as what it says of the pairs of samples of
 # `args$counts` (native_counts()'s). History keeps no function, and `.given`
 # is a value that it doesn't keep either.
@@ -347,7 +442,8 @@ native_distances <- function (fn, args) {
 native_pairs <- function (args, fn = '') {
   margin <- attr(args$counts, '.margin', exact = TRUE)
   if (is.null(margin)) margin <- if (is.null(args$margin)) 1L else args$margin
-  n   <- tryCatch(dim(args$counts)[[margin]], error = function (e) 0L)
+  # (Of slam's class, dim() has a method only when slam is loaded.)
+  n   <- tryCatch((dim(args$counts) %||% c(args$counts$nrow, args$counts$ncol))[[margin]], error = function (e) 0L)
   if (fn == 'beta_div_rarefied') n <- tryCatch({   # (Of the samples that rarefying keeps.)
     sums <- sample_sums(args$counts, margin)
     sum(sums >= if (is_auto(args$depth %||% 'auto')) auto_depth(sums) else args$depth)
@@ -439,8 +535,29 @@ native_value <- function (x) {
   x
 }
 
-native_said <- function (text, class, fn, arg, value)
-  signal_line(text, class, fn, arg, native_value(value), attr(value, '.columns', exact = TRUE))
+# (Within an R function of mieco's that is running, a plot that computes what it
+# draws, it is that function's to say, or to keep: say_auto().)
+native_said <- function (text, class, fn, arg, value) {
+  shown   <- native_value(value)
+  columns <- attr(value, '.columns', exact = TRUE)
+  if (class == 'mieco_auto' && native_within(fn))
+    say_auto(arg, shown, text, columns, record = attr(value, '.record', exact = TRUE) %||% shown)
+  else signal_line(text, class, fn, arg, shown, columns)
+}
+
+# Whether the function whose body native_fn() is was called by one of the
+# package's that isn't such a call. If so it is one of those running, as `fn`.
+native_within <- function (fn) {
+  ns   <- asNamespace('mieco')
+  thin <- which(vapply(sys.frames(), function (e) identical(get0('native_from', envir = e, inherits = FALSE), TRUE), NA))
+  if (!length(thin)) return (FALSE)   # (native_call().)
+  for (i in seq_len(max(0L, thin[[1L]] - 2L)))
+    if (any(c('.mieco_step', '.mieco_quiet_auto', '.mieco_split_level') %in% ls(sys.frame(i), all.names = TRUE)) || !is.null(auto_export_name(sys.call(i), sys.function(i), ns))) {
+      assign('.mieco_step', list(fn = fn), envir = sys.frame(thin[[1L]] - 1L))
+      return (TRUE)
+    }
+  FALSE
+}
 
 # `x`, taken from the object `from`, with the record that mieco_begin()
 # reads from that object. (Without its kind it is no table's record, which
@@ -471,6 +588,10 @@ native_formula <- function (text) {
   x   <- str2lang(text)
   env <- NULL
   for (i in rev(seq_len(sys.nframe()))) if (!is.null(env <- get0('formula_env', envir = sys.frame(i), inherits = FALSE))) break
+  for (i in rev(seq_len(sys.nframe()))) if (!is.null(own <- get0('formula_own', envir = sys.frame(i), inherits = FALSE))) {
+    if (native_text(x) %in% c(native_text(own), if (length(own) == 3L) native_text(own[-2L]))) env <- environment(own)
+    break
+  }
   attributes(x) <- list(class = 'formula', .Environment = if (is.null(env)) globalenv() else env)
   x
 }

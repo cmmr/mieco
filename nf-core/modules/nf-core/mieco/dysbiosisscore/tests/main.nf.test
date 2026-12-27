@@ -1,0 +1,83 @@
+nextflow_process {
+
+    name "Test Process MIECO_DYSBIOSISSCORE"
+    script "../main.nf"
+    process "MIECO_DYSBIOSISSCORE"
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_nfcore"
+    tag "mieco"
+    tag "mieco/dysbiosisscore"
+
+    test("dysbiosis_score of a study") {
+
+        when {
+            params {
+                module_args = ""
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test' ],
+                    file(params.modules_testdata_base_path + 'mieco/dm.moxi', checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'study' ],
+                    file(params.modules_testdata_base_path + 'mieco/metadata.tsv', checkIfExists: true)
+                ]
+                input[2] = 'diet'
+                input[3] = 'control'
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert path(process.out.tsv[0][1]).readLines().size() > 1 },
+                { assert file(process.out.moxi[0][1]).size() > 200 },
+                { assert snapshot(
+                    path(process.out.tsv[0][1]).readLines()[0],
+                    file(process.out.moxi[0][1]).name,
+                    process.out.findAll { key, val -> key.startsWith('versions') }
+                ).match() }
+            )
+        }
+
+    }
+
+    test("dysbiosis_score of a study - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                module_args = ""
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test' ],
+                    file(params.modules_testdata_base_path + 'mieco/dm.moxi', checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'study' ],
+                    file(params.modules_testdata_base_path + 'mieco/metadata.tsv', checkIfExists: true)
+                ]
+                input[2] = 'diet'
+                input[3] = 'control'
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert snapshot(sanitizeOutput(process.out)).match() }
+            )
+        }
+
+    }
+
+}

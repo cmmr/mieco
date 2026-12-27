@@ -6,6 +6,7 @@
 // the nodes are in R_alloc()'s, which .Call() frees, and point into the
 // arguments, whose numbers are not copied.
 
+#include <locale.h>
 #include "mieco.h"
 #include "mieco_api.h"
 #include "call.h"
@@ -41,8 +42,19 @@ static SEXP call_r (const char *fn, SEXP x, SEXP keep) {
   return res;
 }
 
+// In the C locale R can't say what text beyond ASCII is unless it is marked, and
+// would write "<c3>" for a byte of it: its bytes go in, and come back, as they are.
+static int unmarked = 0;   // 1: some of the arguments' text was such.
+
 static const char *utf8 (SEXP s) {
   if (s == NA_STRING) return NULL;
+  if (getCharCE(s) == CE_NATIVE) {
+    const unsigned char *c = (const unsigned char *) CHAR(s);
+    while (*c && *c < 0x80) c++;
+    if (!*c) return CHAR(s);
+    const char *l = setlocale(LC_CTYPE, NULL);
+    if (l && (strcmp(l, "C") == 0 || strcmp(l, "POSIX") == 0)) { unmarked = 1; return CHAR(s); }
+  }
   return getCharCE(s) == CE_BYTES ? CHAR(s) : translateCharUTF8(s);
 }
 
@@ -58,13 +70,14 @@ static mi_node *strings_node (SEXP x) {
 static void add_attributes (mi_node *node, SEXP x, const char *const *skip, SEXP keep) {
   SEXP att = call_r("attributes", x, keep);
   if (isNull(att)) return;
-  SEXP names = getAttrib(att, R_NamesSymbol);
+  SEXP names = PROTECT(getAttrib(att, R_NamesSymbol));
   for (int k = 0; k < length(att); k++) {
     const char *nm = CHAR(STRING_ELT(names, k));
     int         s  = 0;
     while (skip && skip[s] && strcmp(skip[s], nm) != 0) s++;
     if (!skip || !skip[s]) mi_node_set_attr(NULL, node, nm, to_node(VECTOR_ELT(att, k), keep));
   }
+  UNPROTECT(1);
   // Row names that are 1 .. n and yet count as names (of head(df), say), which
   // R tells by the sign of a number that attributes() doesn't give: c(NA, n).
   mi_node *rn = mi_node_attr(node, "row.names");
@@ -141,7 +154,7 @@ static mi_node *to_node (SEXP x, SEXP keep) {
 static SEXP from_node (const mi_node *node);
 
 static SEXP string_elt (const char *s) {
-  return s ? mkCharCE(s, CE_UTF8) : NA_STRING;
+  return s ? mkCharCE(s, unmarked ? CE_NATIVE : CE_UTF8) : NA_STRING;
 }
 
 static void set_attribute (SEXP x, const mi_node *node, const char *name) {
@@ -196,15 +209,54 @@ static SEXP matrix_of (const mi_node *node, const char *cls, const char *const *
   return x;
 }
 
+// The vectors of R's that the numbers of a call's nodes are in (mi_node_new()):
+// a result's are given as they are. A pairlist, the last first, whose head
+// run_call() protects, and which holds those given; NULL while no call by name runs.
+static SEXP vectors = NULL;
+static int  giving  = 0;   // 1 once the call is over: nothing reads its nodes' numbers after.
+
+SEXP mieco_vectors (SEXP back_to) {
+  if (!vectors) return NULL;
+  if (back_to) SETCDR(vectors, back_to);
+  return CDR(vectors);
+}
+
+void *mieco_vector (int type, size_t n) {
+  if (!vectors) return NULL;
+  SEXP x = PROTECT(allocVector(type == MI_T_DOUBLE ? REALSXP : type == MI_T_INTEGER ? INTSXP : LGLSXP, (R_xlen_t) n));
+  SETCDR(vectors, CONS(x, CDR(vectors)));
+  UNPROTECT(1);
+  return type == MI_T_DOUBLE ? (void *) REAL(x) : type == MI_T_INTEGER ? (void *) INTEGER(x) : (void *) LOGICAL(x);
+}
+
+// The one that has the numbers of `node`, all of them, for one object alone; or NULL.
+static SEXP own_vector (const mi_node *node) {
+  for (SEXP at = vectors; at && CDR(at) != R_NilValue; at = CDR(at)) {
+    SEXP x = CADR(at);
+    if (XLENGTH(x) != (R_xlen_t) node->n) continue;
+    if (TYPEOF(x) == REALSXP ? node->type != MI_T_DOUBLE  || REAL(x)    != node->v.d
+      : TYPEOF(x) == INTSXP  ? node->type != MI_T_INTEGER || INTEGER(x) != node->v.i
+      :                        node->type != MI_T_LOGICAL || LOGICAL(x) != node->v.i) continue;
+    // (Kept until the call is over, for another node with the same numbers copies them.)
+    SETCAR(vectors, CONS(x, CAR(vectors)));
+    SETCDR(at, CDDR(at));
+    return x;
+  }
+  return NULL;
+}
+
 static SEXP from_node (const mi_node *node) {
   
   R_xlen_t n = (R_xlen_t) node->n;
   SEXP     x = R_NilValue;
   
+  SEXP     own = giving && node->n >= 4096 && node->type != MI_T_LIST ? own_vector(node) : NULL;
+
   if (mi_node_inherits(node, NO_TYPE))
     error("mieco's core has no type for an R object of type \"%s\".", node->v.s[0]);
   
-  switch (node->type) {
+  if (own) x = PROTECT(own);
+  else switch (node->type) {
     case MI_T_NULL: return R_NilValue;
     case MI_T_DATASET: // # nocov start: of other bindings (core/mieco_api.h, "Datasets")
       mieco_dataset_free((mi_dataset_t *) node->v.any);
@@ -290,10 +342,11 @@ void mieco_condition (const mi_condition_t *c, int is_error) {
   INTEGER(num)[0] = c->n_dropped;
   INTEGER(num)[1] = c->n_used;
   SEXP last = PROTECT(lcons(num, R_NilValue));
-  SEXP call = PROTECT(lcons(install(is_error ? "native_error" : "native_warning"), list5(text, cls, arg, sam, col)));
+  SEXP args = PROTECT(list5(text, cls, arg, sam, col));   // (Before install(), which can allocate too.)
+  SEXP call = PROTECT(lcons(install(is_error ? "native_error" : "native_warning"), args));
   SETCDR(CDDR(CDDR(CDR(call))), last);
   eval(call, ns);
-  UNPROTECT(10);
+  UNPROTECT(11);
 }
 
 
@@ -302,28 +355,37 @@ void mieco_condition (const mi_condition_t *c, int is_error) {
 // a named list. sexp_limits: cpu_limits(). Its errors
 // are R's own, raised by the core's hooks (r_hooks.c).
 //======================================================
-typedef struct { const char *fn; const mi_node *args; } mieco_call_t;
+typedef struct { const char *fn; const mi_node *args; SEXP before; } mieco_call_t;
 
 static SEXP run_call (void *data) {
   const mieco_call_t *c = (const mieco_call_t *) data;
-  return from_node(mi_call(c->fn, c->args, NULL));
+  // (The first of `vectors` is a head without one.)
+  vectors  = PROTECT(CONS(R_NilValue, R_NilValue));
+  const mi_node *node = mi_call(c->fn, c->args, NULL);
+  giving   = 1;
+  SEXP res = from_node(node);
+  giving   = 0;
+  UNPROTECT(1);
+  return res;
 }
 
 // However the call ended: none is running, and none waits for an error
 // (mi_try()), which another .Call() could then raise.
 static void end_call (void *data) {
-  (void) data;
+  vectors = ((const mieco_call_t *) data)->before;
+  giving  = 0;
   mi_call_reset();
 }
 
 SEXP C_mieco_call (SEXP sexp_fn, SEXP sexp_args, SEXP sexp_limits) {
   
   mi_call_reset();
+  unmarked = 0;
   set_cpu_limits(INTEGER(sexp_limits)[0], INTEGER(sexp_limits)[1]);
   
   SEXP         keep = PROTECT(CONS(R_NilValue, R_NilValue));
-  mieco_call_t c    = { CHAR(STRING_ELT(sexp_fn, 0)), to_node(sexp_args, keep) };
-  SEXP         res  = R_ExecWithCleanup(run_call, &c, end_call, NULL);
+  mieco_call_t c    = { CHAR(STRING_ELT(sexp_fn, 0)), to_node(sexp_args, keep), vectors };
+  SEXP         res  = R_ExecWithCleanup(run_call, &c, end_call, &c);
   
   UNPROTECT(1);
   return res;

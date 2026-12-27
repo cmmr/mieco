@@ -11,6 +11,7 @@
 op <- options(mieco.plot_note = FALSE)
 grDevices::pdf(NULL)
 ns    <- asNamespace('mieco')
+use_schema_source('FN_RETURNS', 'SPLIT_ONE_FIGURE')
 fns   <- sort(Filter(function (f) is.function(get(f, ns)), getNamespaceExports('mieco')))
 takes <- Filter(function (f) 'split' %in% names(formals(get(f, ns))), fns)
 specs <- ns$SPLIT_FNS
@@ -34,7 +35,10 @@ for (fn in names(specs)) {
   if (tests) expect_true('p_adjust' %in% args, info = fn)
   # mieco_check() refuses a `split` that another argument uses, as the
   # function does: all but tables and distances, which name no column.
-  expect_identical(setdiff(s$vars, c(ns$SPLIT_OTHER_ARGS, 'weights', 'load', 'load_sd', 'target', 'beta_nti', 'rc_bray')), character(0), info = fn)
+  if ('split' %in% args) for (v in setdiff(s$vars, c('weights', 'load', 'load_sd', 'target', 'beta_nti', 'rc_bray'))) {
+    r <- mieco_resolve(fn, stats::setNames(list('a', if (grepl('formula', v)) '~ a' else 'a'), c('split', v)))
+    expect_true(any(vapply(r$problems, function (p) p$code == 'split_column', NA)), info = paste(fn, v))
+  }
   if (is.character(s$draws)) expect_true(s$draws[[1L]] %in% args, info = fn)
   # (`$` finds a field by the start of its name.)
   known <- c('input', 'vars', 'main', 'unit', 'tables', 'p_always', 'keep', 'draws', 'model', 'columns', 'decide', 'own',
@@ -96,7 +100,7 @@ for (k in names(ns$MIECO_PLOTS)) {
   expect_true(all(names(t) %in% ns$PLOT_NAMES), info = k)
 }
 for (fn in setdiff(names(specs), follows)) {
-  kind <- ns$FN_RETURNS[[fn]]$kind
+  kind <- FN_RETURNS[[fn]]$kind
   s    <- mieco_schema(fn)$split
   shows <- vapply(c(ns$split_own_plots(kind), ns$plots_of(kind)), function (p) ns$split_plot_tier(kind, p), '')
   expect_identical(s$plots, as.list(shows[shows != 'none']), info = fn)
@@ -143,10 +147,10 @@ grDevices::dev.off()
 # What a form asks of a split before the run: which panels are one figure
 # instead (by the call's arguments), and where `split_adjust = 'all'` is refused
 # (SPLIT_FNS' `own`).
-merges <- names(ns$SPLIT_ONE_FIGURE)
+merges <- names(SPLIT_ONE_FIGURE)
 for (k in merges) for (p in names(ns$SPLIT_PLOTS[[k]])) {
   s <- mieco_schema(paste0('plot_', p))$kinds[[k]]$split
-  expect_identical(s$one_figure, if (identical(ns$split_plot_tier(k, p), 'panels')) ns$SPLIT_ONE_FIGURE[[k]], info = paste(k, p))
+  expect_identical(s$one_figure, if (identical(ns$split_plot_tier(k, p), 'panels')) SPLIT_ONE_FIGURE[[k]], info = paste(k, p))
 }
 expect_null(mieco_schema('plot_volcano')$kinds$da_ttest$split$one_figure)
 for (fn in names(specs)[!vapply(specs, function (s) is.null(s$own), NA)]) {

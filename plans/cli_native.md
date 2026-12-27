@@ -17,9 +17,9 @@ them all. Both follow one contract and one set of tests.
 
 | What | Where |
 |:--|:--|
-| The program | `src/cli/`: `main.c` (a command, its errors and status), `args.c` (words to a job, call records), `run.c` (inputs, the call, outputs), `schema.c` (types of arguments and their checks), `rules.c` (rules between arguments), `plot.c` (figures), `help.c`, `files.c`, `md5.c` |
+| The program | `src/cli/`: `main.c` (a command, its errors and status), `args.c` (words to a job, call records), `run.c` (inputs, the call, outputs), `schema.c` (types of arguments, and the core's check of a call, [core_schema.md](core_schema.md)), `plot.c` (figures), `help.c`, `files.c`, `md5.c` |
 | What it knows of the functions: flags, types, limits, choices, defaults, help | `src/cli/schema_data.c`, written by `data-raw/cli_schema.r` from `mieco_schema()` |
-| What `mieco schema` prints | `src/cli/schema_json.c`, by the same script: the entries as JSON, gzipped |
+| What `mieco schema` prints, and the check of a call | the core's `src/core/schema_data.c` and `schema_*.c` ([core_schema.md](core_schema.md)) |
 | Readers and writers that every binding can use | `src/core/`: `text_table.c` (tables of counts, metadata, values, distances; trees), `result_table.c` (every kind of result as tables, trees as Newick), `moxi_read.c`, `gzip.c`, `json.c`, `moxi_result.c` (result files), `moxi_write.c`, `text_out.c` (numbers, JSON strings, UTF-8) |
 | ... by name, for the bindings: `.read_table` (`as` "matrix", "counts", "data", "values", "dist"), `.read_tree`, `.read_moxi`, `.read_json`, `.read_result`, `.write_result`, `.write_table`, `.write_tree`, `.result_parts`, `.read_distances` | `src/core/call_text.c` |
 | Tests without R | `src/cli/tests/run_cases.py` and `cases.json` (written by `data-raw/cli_cases.r` from the program on R), run by CTest |
@@ -137,8 +137,7 @@ already, for `read_moxi()`) are now the core's, in `src/core/moxi/`.
 | `text_table.c`, `text_out.c`, `json.c`, `call_text.c` | `R/cli_files.r`, `R/cli_json.r`, `R/as_data_frame.r`, `R/read_tree.r`; well-formed UTF-8 by the table of the Unicode Standard |
 | `moxi_read.c` | `R/moxi_object.r`, `R/read_moxi.r`; the arrays' types as `src/moxi/moxi_r_read.c` (moxi, MIT) has them |
 | `moxi_result.c` | new; what is an ordination, a table or an axis of it by `R/as_data_frame.r` and moxi's specification |
-| `schema_json.c` | generated |
-| `args.c`, `run.c`, `main.c`, `help.c`, `schema.c`, `rules.c`, `plot.c` | `R/cli*.r`, `R/mieco_schema.r`, `R/mieco_resolve.r`, `R/norms.r`, `R/utils.r` |
+| `args.c`, `run.c`, `main.c`, `help.c`, `schema.c`, `plot.c` | `R/cli*.r`, `R/mieco_schema.r`, `R/mieco_resolve.r`, `R/norms.r`, `R/utils.r` |
 | `md5.c` | the text of RFC 1321, sections 3.1 to 3.5, not its appendix's program, whose licence is RSA's |
 | `gzip.c` | the text of RFC 1951 and RFC 1952; no zlib code |
 
@@ -184,7 +183,7 @@ installed from the same sources (the tests say so):
 Rscript data-raw/cli_schema.r
 ```
 
-It writes `schema_data.c`, `schema_json.c` and `cases.json`; the program runs the
+It writes `schema_data.c` and `cases.json`; the program runs the
 function, and its probe is one more shared case. Nothing in `src/cli/` names a
 function of mieco's. A function whose arguments or result are of a kind that the
 program has not seen stops the script, with what is missing; `CLI_C_LATER`
@@ -244,7 +243,7 @@ built once, and is chosen by the schema:
 | What was lacking | Now |
 |:--|:--|
 | arguments of several forms, lists, sets of columns, formulas with a left side, levels, `auto` | `args.c`, `schema.c`: each form of the schema in turn, as `schema_value()` |
-| rules between arguments, designs of a formula, what a split needs | `rules.c`: conditions as data, as `schema_resolve()`; a condition that the program can't state stops the generator |
+| rules between arguments, designs of a formula, what a split needs | the core's check (`src/core/schema_rules.c`, `schema_split.c`; it was `rules.c` until 2026-12-27) |
 | selectors, and a method's arguments through `...` | `CLI_METHODS`: a wrapper's method brings its own list of arguments |
 | a second table, lists of tables, a result as an input (`--ord`, `--x`), distances from any result that holds them, taxonomy, values per sample or per feature | `run.c`: by the class that the schema gives the argument |
 | a study in a moxi or BIOM file, whose tree, metadata and taxonomy the function finds itself | the file goes to the core as a dataset ([core_moxi.md](core_moxi.md)), as in R |

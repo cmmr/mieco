@@ -91,14 +91,13 @@ SEXP C_alpha_clme (
                           "stat", "ind", "iterations", "winner", "boot_stat", "boot_ind", "ok" };
   SEXP parts[] = { r_theta, r_unc, r_null, r_se, r_ssq, r_tsq, r_mq, r_stat, r_wind, r_iter,
                    r_win, r_bstat, r_bind, r_ok };
-  int np = (int) (sizeof(parts) / sizeof(parts[0]));
-  SEXP res = PROTECT(allocVector(VECSXP, np));
-  SEXP nms = PROTECT(allocVector(STRSXP, np));
-  for (int i = 0; i < np; i++) {
+  SEXP res = PROTECT(allocVector(VECSXP, 14));
+  SEXP nms = PROTECT(allocVector(STRSXP, 14));
+  for (int i = 0; i < 14; i++) {
     SET_VECTOR_ELT(res, i, parts[i]);
     SET_STRING_ELT(nms, i, mkChar(names[i]));
   }
   setAttrib(res, R_NamesSymbol, nms);
-  UNPROTECT(np + 2);
+  UNPROTECT(16);   // (A number, not a sum: rchk reads no other.)
   return res;
 }

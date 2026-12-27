@@ -1,0 +1,120 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "mieco_bioenv"
+description: |
+  Best Subset of Environmental Variables (BIOENV). Finds the subset of environmental variables whose distances
+  among the samples best match the community distances: for each subset size, the subset with the highest
+  (rank) correlation between its distances and dm. This is BIOENV (Clarke & Ainsworth 1993), as
+  vegan::bioenv() and scikit-bio's bioenv() (QIIME 2's diversity bioenv) compute it, with the same results.
+  Every subset is searched, in parallel C.
+keywords:
+  - microbiome
+  - statistics
+  - ordination
+  - bioenv
+tools:
+  - "mieco":
+      description: "Microbial ecology statistics, computed in parallel C"
+      homepage: "https://cmmr.github.io/mieco/"
+      documentation: "https://cmmr.github.io/mieco/reference/bioenv.html"
+      tool_dev_url: "https://github.com/cmmr/mieco"
+      doi: ""
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - dm:
+        type: file
+        description: |
+          Distances: a moxi file of another mieco module, or a table.
+        pattern: "*.{moxi,tsv}"
+        ontologies: []
+  - - meta2:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - data:
+        type: file
+        description: |
+          Metadata, a row per sample: tab-separated text, or a moxi file that has it. Optional: [] for none.
+        pattern: "*.{tsv,moxi}"
+        ontologies: []
+  - - meta3:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - given:
+        type: file
+        description: |
+          Distances: a moxi file of another mieco module, or a table. Distances whose effect is removed from
+          each correlation, as vegan::bioenv()'s partial: the partial correlation of dm and each subset's
+          distances, given these. Optional: [] for none.
+        pattern: "*.{moxi,tsv}"
+        ontologies: []
+output:
+  tsv:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.tsv":
+          type: file
+          description: |
+            The result's table
+          pattern: "*.tsv"
+          ontologies: []
+  moxi:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.moxi":
+          type: file
+          description: |
+            The whole result, for other mieco modules, R (mieco) and Python (mieco.read_result())
+          pattern: "*.moxi"
+          ontologies: []
+  parts:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.*.tsv":
+          type: file
+          description: |
+            Other tables of the result, where ext.args asks for them: --part name <prefix>.<name>.tsv
+          pattern: "*.*.tsv"
+          ontologies: []
+  versions_mieco:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@dansmith01"
+maintainers:
+  - "@dansmith01"

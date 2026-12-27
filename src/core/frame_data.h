@@ -120,6 +120,10 @@ const mi_node *mi_df_matrix(const mi_node *x);
 // sample_data() (R/design.r): the samples in a column `.sample` as row names.
 // mi_frame_begin() has done this with `data`.
 const mi_node *mi_sample_data(const mi_node *x);
+// A data frame whose columns all have a name, for whoever compares names: "NA" for a
+// missing one, as R prints it; and V1, V2, ... when it has none at all, as a matrix's have.
+// (R's users make such frames, with unname().) Anything else: as it is.
+const mi_node *mi_columns_named(const mi_node *x);
 
 // An argument's samples: a count table, distances, a table with a row per
 // sample, or a vector (na_input_samples(), R/design.r).

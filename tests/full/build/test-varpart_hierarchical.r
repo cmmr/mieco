@@ -2,6 +2,17 @@
 
 #test_that("varpart_hierarchical", {
 
+  # The sets of each lettered fraction of k sets, in vegan's order (the
+  # residuals, last, are not included).
+  varpart_regions <- function (k) {
+    switch(
+      k - 1L,
+      list(1, 2, 1:2),
+      list(1, 2, 3, 1:2, 2:3, c(1, 3), 1:3),
+      list(1, 2, 3, 4, 1:2, 2:3, c(1, 3), c(1, 4), c(2, 4), 3:4,
+           c(1, 2, 4), 1:3, 2:4, c(1, 3, 4), 1:4) )
+  }
+
   # Inputs and reference results, written by
   # data-raw/expected/varpart_hierarchical.r.
   ref <- readRDS(file.path('..', 'expected', 'varpart_hierarchical.rds'))

@@ -1,20 +1,18 @@
-# (Build tier.) The schema's checks of one value, called directly: each
+# (Build tier.) The core's checks of one value (src/core/schema_values.c), each
 # type's errors and other forms, limits, numeric choices, models given as
-# parts or formulas; and the help text the schema reads (Rd markup, first
-# sentences, what NULL and "auto" mean). mieco_check() and mieco_resolve()
-# reach these through a function's specs; here each branch is one call.
+# parts or formulas, by specs that are made up; and the help text that the
+# schema is made of (Rd markup, first sentences, what NULL and "auto" mean).
 
 #test_that("each schema type checks its value", {
 
   bad  <- function (expr, msg) expect_error(expr, msg, fixed = TRUE, class = 'mieco_input_error')
-  st   <- function (type, value, spec = list(), args = list(), info = list())
-    schema_type('a', type, c(spec, list(type = type)), value, args, info)
+  st   <- function (type, value, spec = list(), info = NULL) core_value(c(spec, list(type = type)), value, info)
   cols <- list(x = list(class = 'numeric'), g = list(class = 'categorical', levels = c('u', 'v')))
 
   # More values than the spec takes.
-  bad(schema_value('a', list(type = 'integer', max_n = 1L), c(1, 2), list(), list()), 'takes at most 1 value, not 2.')
+  bad(core_value(list(type = 'integer', max_n = 1L), c(1, 2)), 'takes at most 1 value, not 2.')
 
-  bad(schema_value('a', list(type = 'integer', max_n = 2L), 1:3, list(), list()), 'takes at most 2 values, not 3.')
+  bad(core_value(list(type = 'integer', max_n = 2L), 1:3), 'takes at most 2 values, not 3.')
 
   bad(st('values', list()), 'must be a vector of values.')
   bad(st('samples', c('x', 'g', 'x'), list(max_n = 2L), info = list(columns = cols)), 'names at most 2 columns.')
@@ -25,7 +23,7 @@
   expect_identical(st('features', c(TRUE, FALSE), info = info), c(TRUE, FALSE))
   bad(st('features', c(TRUE, NA), info = info), 'one value per feature (2).')
   bad(st('features', TRUE, info = info), 'one value per feature (2).')
-  bad(st('features', list(1)), 'must be feature names, indices or a logical vector.')
+  bad(st('features', list(1:2)), 'must be feature names, indices or a logical vector.')
 
   # A rank of the taxonomy, matched ignoring case.
   expect_identical(st('rank', 'phylum', info = list(ranks = c('Phylum', 'Genus'))), 'phylum')
@@ -34,13 +32,13 @@
   bad(st('rank', 'Order', info = list(ranks = c('Phylum', 'Genus'))), 'must be one of the ranks: Phylum, Genus.')
 
   bad(st('column_sets', list(a = 'x'), info = list(columns = cols)), 'must have from 2 to Inf sets, not 1.')
-  bad(st('levels', NA, list(of = 'grp'), args = list(grp = 'g'), info = list(columns = cols)), 'must be values of `grp`.')
+  bad(st('levels', NA, list(of = 'grp'), info = list(columns = cols)), 'must be values of `grp`.')
 
   # The other forms that a form can give, in words; not those of R alone,
   # nor for a column or level that isn't there.
-  bad(schema_value('a', list(type = 'integer', forms = c('integer', 'logical', 'matrix')), 'x', list(), list()),
+  bad(core_value(list(type = 'integer', forms = c('integer', 'logical', 'matrix')), 'x'),
       '`a` must be a number. It may also be TRUE or FALSE.')
-  says <- function (spec, value) tryCatch(schema_value('a', spec, value, list(), list(columns = cols)), error = conditionMessage)
+  says <- function (spec, value) tryCatch(core_value(spec, value, list(columns = cols)), error = conditionMessage)
   expect_identical(says(list(type = 'number', forms = c('number', 'choice', 'list'), choices = c('auto', 'none')), TRUE),
                    '`a` must be a number. It may also be "auto" or "none".')
   expect_identical(says(list(type = 'integer', forms = c('integer', 'matrix')), 'x'), '`a` must be a number.')
@@ -61,22 +59,22 @@
   d <- stats::dist(1:3)
   expect_identical(st('dist', d), d)
   bad(st('dist', 1:3), 'must be distances.')
-  expect_identical(st('counts', list(1)), list(1))
+  expect_identical(st('counts', list(1:2)), list(1:2))
   expect_error(st('counts', 5), 'must be a count table')
   expect_error(st('ordination', 'x'), 'must be an ordination')
   expect_identical(st('tree', 'x'), 'x')
   expect_error(st('no_such_type', 1), 'unknown schema type "no_such_type"', fixed = TRUE)
 
   # Limits on one side only, exclusive or not.
-  bad(schema_limits('a', list(min = 0, exclusive_min = TRUE), 0), '`a` must be greater than 0.')
-  bad(schema_limits('a', list(max = 1), 2), '`a` must be at most 1.')
-  bad(schema_limits('a', list(max = 1, exclusive_max = TRUE), 1), '`a` must be less than 1.')
-  bad(schema_columns('a', list(), NA, NULL), '`a` must name columns of the metadata.')
+  bad(st('number', 0, list(min = 0, exclusive_min = TRUE)), '`a` must be greater than 0.')
+  bad(st('number', 2, list(max = 1)), '`a` must be at most 1.')
+  bad(st('number', 1, list(max = 1, exclusive_max = TRUE)), '`a` must be less than 1.')
+  bad(st('columns', NA), '`a` must name columns of the metadata.')
 
   # Numeric choices.
-  expect_identical(schema_choice('a', list(choices = 1:3), 2), 2L)
-  expect_identical(schema_choice('a', list(choices = c(0.5, 1)), 0.5), 0.5)
-  bad(schema_choice('a', list(choices = 1:3), 5), '`a` must be one of: 1, 2, 3, not "5".')
+  expect_identical(st('choice', 2, list(choices = 1:3)), 2L)
+  expect_identical(st('choice', 0.5, list(choices = c(0.5, 1))), 0.5)
+  bad(st('choice', 5, list(choices = 1:3)), '`a` must be one of: 1, 2, 3, not "5".')
 #})
 
 
@@ -84,7 +82,7 @@
 
   bad  <- function (expr, msg) expect_error(expr, msg, fixed = TRUE, class = 'mieco_input_error')
   cols <- list(x = list(class = 'numeric'), g = list(class = 'categorical', levels = c('u', 'v')))
-  sm   <- function (value, caps = list()) schema_model('a', list(model = caps), value, cols)
+  sm   <- function (value, caps = list()) core_value(list(type = 'model', model = caps), value, list(columns = cols))
 
   # Parts.
   bad(sm(list(terms = 'x', splines = list(list(var = 'x')))), 'takes no spline terms here.')
@@ -108,6 +106,8 @@
 
 #test_that("the schema reads the help pages' text", {
 
+  use_schema_source('rd_section_items', 'rd_text_for', 'first_sentence', 'null_sentence', 'auto_sentence', 'schema_param', 'pseudocount_when')
+
   # Rd markup as plain text.
   txt <- c(
     '\\name{zz}', '\\alias{zz}', '\\title{Z}',
@@ -127,7 +127,7 @@
   SCHEMA_CACHE$rd <- c(old, list(zz = rd))
   expect_identical(rd_section_items('zz'), list(k = 'the k.'))
   SCHEMA_CACHE$rd <- old
-  rm(list = 'section:zz:Arguments', envir = SCHEMA_CACHE)
+  rm(list = 'section:zz:Arguments', envir = schema_source_env()$SCHEMA_CACHE)
 
   expect_null(rd_text_for(NULL, 'f', 'x'))
   expect_identical(first_sentence(NULL), '')
@@ -148,23 +148,26 @@
   expect_null(schema_param('plot_mieco_titan', 'filter', fml, plot = 'forest', text = 'Filter.'))
   expect_identical(schema_param('plot_mieco_titan', 'filter', fml, plot = 'curve', text = 'Filter.')$desc, 'Filter.')
 
-  # mieco_schema() with no function: every function's entry (here two, as
-  # if they were all).
-  old <- SCHEMA_CACHE$fns
-  SCHEMA_CACHE$fns <- c('pcoa', 'rarefy')
+  # mieco_schema() with no function: every function's entry, each the one that it gives alone.
   s <- mieco_schema()
-  SCHEMA_CACHE$fns <- old
-  expect_identical(names(s), c('pcoa', 'rarefy'))
-  expect_identical(s$pcoa, mieco_schema('pcoa'))
+  expect_identical(names(s), sort(getNamespaceExports('mieco'), method = 'radix'))
+  one <- schema_call('.schema', fn = 'pcoa')
+  expect_identical(s$pcoa, one)
+  expect_identical(mieco_schema('pcoa'), one)
+  expect_identical(names(schema_call('.schema', fn = c('rarefy', 'pcoa'))), c('rarefy', 'pcoa'))
+  bad <- function (expr, msg) expect_error(expr, msg, fixed = TRUE, class = 'mieco_input_error')
+  bad(mieco_schema('nope'), '`nope` is not a function that mieco_schema() describes')
+  bad(schema_call('.schema', fn = c('pcoa', 'nope')), '`nope` is not a function')
+  for (x in list(NA_character_, 5, c('pcoa', 'rarefy'), character(0))) bad(mieco_schema(x), '`fn` must be the name of a function.')
 #})
 
 
 #test_that("a plot function refuses a result it can't draw", {
 
-  entry <- list(fn = 'plot_scatter', plot = 'scatter', kinds = list(ord = list()))
-  expect_error(schema_plot_kind(entry, 'no_such_kind'), 'kind "no_such_kind", which has no plot.', fixed = TRUE)
-  expect_error(schema_plot_kind(entry, 'dist'), 'kind "dist", whose plots are plot_', fixed = TRUE)
-  expect_error(schema_plot_kind(entry, bray(mieco::ex_counts, cpus = 1L)), 'whose plots are plot_heatmap()', fixed = TRUE)
-  none <- structure(list(), class = 'mieco', .mieco = list(kind = 'ord', plots = character(0)))
-  expect_error(schema_plot_kind(entry, none), 'its plots are none.', fixed = TRUE)
+  bad <- function (kind, msg) expect_error(mieco_check('plot_volcano', list(), kind = kind), msg, fixed = TRUE, class = 'mieco_input_error')
+  bad('no_such_kind', 'kind "no_such_kind", which has no plot.')
+  bad('dist', 'kind "dist", whose plots are plot_')
+  bad(bray(mieco::ex_counts, cpus = 1L), 'whose plots are plot_heatmap()')
+  none <- structure(list(), class = 'mieco', .mieco = list(kind = names(mieco_schema('plot_volcano')$kinds)[[1L]], plots = character(0)))
+  bad(none, 'its plots are none.')
 #})

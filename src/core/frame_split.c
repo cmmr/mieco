@@ -391,7 +391,19 @@ static const mi_node *name_features (const mi_node *x, int k, mi_node *names) {
     memcpy(out->v.list, x->v.list, x->n * sizeof(mi_node *));
   }
   if (!own) mi_node_set_attr(pool, out, "dimnames", dn);
-  else for (size_t j = 0; j < x->n; j++) if (strcmp(mi_data_name(x, (int) j), own) == 0) out->v.list[j] = dn;
+  else {
+    int has = 0;
+    for (size_t j = 0; j < x->n; j++) if (strcmp(mi_data_name(x, (int) j), own) == 0) { out->v.list[j] = dn; has = 1; }
+    if (!has) {   // (slam's, whose element `dimnames` need not be there.)
+      const mi_node *was_names = mi_node_attr(x, "names");
+      mi_node       *all = mi_node_new(pool, MI_T_STRING, x->n + 1);
+      for (size_t j = 0; j < x->n; j++) all->v.s[j] = was_names->v.s[j];
+      all->v.s[x->n]    = mi_pool_string(pool, own);
+      out->v.list[x->n] = dn;
+      out->n++;
+      mi_node_set_attr(pool, out, "names", all);
+    }
+  }
   return out;
 }
 

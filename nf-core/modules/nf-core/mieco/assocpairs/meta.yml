@@ -1,0 +1,96 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "mieco_assocpairs"
+description: |
+  Strongly Associated Pairs of Features. Lists the pairs of features whose correlation is at least threshold
+  in absolute value, and optionally significant, from a sparcc() or rho_p() result, or the edges of a
+  spiec_easi_mb() or spiec_easi_glasso() network: one row per pair, strongest first.
+keywords:
+  - microbiome
+  - statistics
+  - associations and networks
+  - assoc pairs
+tools:
+  - "mieco":
+      description: "Microbial ecology statistics, computed in parallel C"
+      homepage: "https://cmmr.github.io/mieco/"
+      documentation: "https://cmmr.github.io/mieco/reference/assoc_pairs.html"
+      tool_dev_url: "https://github.com/cmmr/mieco"
+      doi: ""
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - x:
+        type: file
+        description: |
+          Distances: a moxi file of another mieco module, or a table. Correlations between features: a result
+          of sparcc(), rho_p(), spiec_easi_mb() or spiec_easi_glasso(), or a symmetric matrix of correlations
+          with 1 on the diagonal (such as from stats::cor()).
+        pattern: "*.{moxi,tsv}"
+        ontologies: []
+output:
+  tsv:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.tsv":
+          type: file
+          description: |
+            The result's table
+          pattern: "*.tsv"
+          ontologies: []
+  moxi:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.moxi":
+          type: file
+          description: |
+            The whole result, for other mieco modules, R (mieco) and Python (mieco.read_result())
+          pattern: "*.moxi"
+          ontologies: []
+  parts:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.*.tsv":
+          type: file
+          description: |
+            Other tables of the result, where ext.args asks for them: --part name <prefix>.<name>.tsv
+          pattern: "*.*.tsv"
+          ontologies: []
+  versions_mieco:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@dansmith01"
+maintainers:
+  - "@dansmith01"

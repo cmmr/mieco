@@ -180,7 +180,7 @@
   dz <- diablo(bl, grp, design = 'null', n_features = 4)$design
   expect_identical(unname(dz), rbind(cbind(matrix(0, 3, 3), 1), c(1, 1, 1, 0)))
   dmx <- matrix(c(0, .2, .5, .2, 0, .8, .5, .8, 0), 3, dimnames = list(c('host', 'micro', 'metab'), c('host', 'micro', 'metab')))
-  d1 <- mieco:::diablo_design(dmx, names(bl))
+  d1 <- diablo(bl, grp, design = dmx, n_features = 4)$design
   expect_identical(d1['micro', 'metab'], 0.8)
   expect_identical(d1['host', 'micro'], 0.2)
   expect_identical(d1['Y', 'host'], 1)
@@ -367,8 +367,6 @@
   args <- list(norm = list(micro = 'clr', metab = 'none'), pseudocount = list(micro = 1, metab = NULL))
   tune <- function (...) do.call(diablo_tune, c(list(cvx, grp, n_features = ref$grid, n_axes = 2), args, list(...)))
 
-  # The number of components: mixOmics' choice from its repeats' errors.
-  expect_identical(mieco:::splsda_choose_axes(ref$ncomp$values, 0.01), as.integer(ref$ncomp$ncomp))
 
 
   # Tuning: layout, reproducibility, threads.
@@ -487,7 +485,7 @@
   out <- capture.output(print(res))
   expect_true(grepl('DIABLO \\(Block Sparse PLS-DA\\): 3 blocks, 48 samples, 3 groups, 2 components', out[[1]]))
   expect_true(any(grepl('Design: 0.1 between blocks', out)))
-  rm4 <- diablo(bl, grp, n_features = 4, design = mieco:::diablo_design(dmx, names(bl))[1:3, 1:3])
+  rm4 <- diablo(bl, grp, n_features = 4, design = dmx)
   expect_true(any(grepl('Design \\(1 with the groups\\)', capture.output(print(rm4)))))
   expect_identical(length(capture.output(print(diablo(bl[1], grp, n_features = 3)))), 3L)
 

@@ -1,0 +1,59 @@
+{
+    "feature_volatility of a study - stub": {
+        "content": [
+            {
+                "moxi": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.moxi:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "parts": [
+                    
+                ],
+                "tsv": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_mieco": [
+                    [
+                        "MIECO_FEATUREVOLATILITY",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T23:06:47.794360698",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "feature_volatility of a study": {
+        "content": [
+            "feature\timportance\tcumulative_avg_decrease\tcumulative_avg_increase\tnet_avg_change\tglobal_variance\tglobal_mean\tglobal_median\tglobal_sd\tglobal_cv",
+            "test.moxi",
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_FEATUREVOLATILITY",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T23:06:18.117616836",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

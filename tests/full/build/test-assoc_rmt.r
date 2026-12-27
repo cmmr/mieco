@@ -237,9 +237,8 @@ rmt_spacings <- function (ev, unfold) .Call(C_rmt_spacings, as.double(ev), unfol
   expect_error(assoc_network(tie, threshold = 'rmt', cpus = 1),
                'found no cutoff. At no cutoff from 0.3, where the eigenvalue spacings depart')
   # assoc_network() has no `thresholds` to lower: its error leaves that out.
-  zg <- suppressWarnings(assoc_rmt(goe, thresholds = c(0, 0.01), cpus = 1))
-  expect_true(grepl('try lower `thresholds`', rmt_none(zg, 0.01), fixed = TRUE))
-  expect_true(endsWith(rmt_none(zg, 0.01, advice = FALSE), 'the Poisson distribution.'))
+  e <- tryCatch(assoc_network(tie, threshold = 'rmt', cpus = 1), error = conditionMessage)
+  expect_false(grepl('`thresholds`', e, fixed = TRUE))
 
   # A star of 11 features: 11 eigenvalues, 2 of them outliers, too few
   # left to test.

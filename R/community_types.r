@@ -147,29 +147,6 @@ types_plots_of <- function (x) {
 }
 
 
-# Each type's mean proportions, from the samples' proportions `p` (samples x
-# features) and their types `type` (a factor). A types x features matrix.
-types_profiles <- function (p, type) {
-  k   <- nlevels(type)
-  out <- matrix(0, k, ncol(p), dimnames = list(levels(type), colnames(p)))
-  for (t in seq_len(k)) {
-    rows <- which(as.integer(type) == t)
-    if (length(rows)) out[t, ] <- core_col_means(p[rows, , drop = FALSE])
-  }
-  out
-}
-
-
-# The feature of largest mean proportion in each type: its name, or its
-# position when the features are unnamed. NA without profiles.
-types_top_feature <- function (profiles, k) {
-  if (is.null(profiles)) return (rep(NA_character_, k))
-  nms <- colnames(profiles)
-  if (is.null(nms)) nms <- as.character(seq_len(ncol(profiles)))
-  nms[apply(profiles, 1L, which.max)]
-}
-
-
 #------------------------------------------------------------------------------
 # print()
 #------------------------------------------------------------------------------
@@ -287,11 +264,3 @@ NULL
 
 # Draws a community types result (see ?types_plots).
 plot_mieco_types <- function (x, type = c('bar', 'curve', 'box'), n_features = 10, ...) drawn_by_core()
-
-
-# `n_types` as given: whole numbers, in order, each once.
-types_numbers <- function (x) {
-  if (!is.numeric(x) || length(x) == 0 || any(!is.finite(x)) || any(x != floor(x)))
-    stop_input('`n_types` must be whole numbers.', arg = 'n_types')
-  sort(unique(as.integer(pmax(pmin(x, .Machine$integer.max), 0))))
-}

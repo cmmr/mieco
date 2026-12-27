@@ -79,10 +79,6 @@
   expect_error(conqur_tune(x, fx$batch, prevalence = 0.5), '`prevalence` must be two or more')
   expect_error(conqur_tune(x + 0.5, fx$batch), '`counts` must be whole numbers')
   expect_error(conqur_tune(x), '`batch` is required')
-  expect_identical(
-    mieco:::conqur_label(list(simple_match = FALSE, quantile_type = 'lasso', lambda_quantile = '2p/n',
-                                logistic_lasso = TRUE, interpolate = TRUE)),
-    'logistic lasso + lasso (2p/n), interpolated' )
 
 
   #--------------------------------------------------

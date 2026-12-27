@@ -249,7 +249,7 @@
   expect_warning(mantel_regression(dm, a = c(NA, 1:24)), class = 'mieco_na_dropped')
   expect_error(suppressWarnings(mantel_regression(dm, a = c(NA, letters[1:24]))), 'Collinear terms')
   expect_error(mantel_regression(dm, a = matrix('a', m, 2)), 'numeric to be coordinates')
-  expect_error(mantel_regression(dm, a = dph, method = 'kendall'), "'arg' should be one of")
+  expect_error(mantel_regression(dm, a = dph, method = 'kendall'), '`method` must be one of')
   expect_error(mantel_regression(dm, a = dph, permutations = -1), '`permutations` must be')
   expect_error(mantel_regression(dm, a = dph, permutations = matrix(1L, 2, m)), 'not a permutation')
   expect_error(mantel_regression(dm, a = dph, data = meta, strata = 'blk', permutations = ps), 'not both')
@@ -387,7 +387,7 @@
     "The distances of term 'z' are too large" )
   expect_error(
     mantel_regression(dm6, z = complex(real = 1:6), permutations = 9),
-    "Term 'z' must be numeric, a factor, character, or logical" )
+    '`z` must be distances, coordinates, one value per sample' )
   expect_error(
     mantel_regression(dm6, data = cbind(md6, far = c(1e308, -1e308, 0, 0, 0, 0)), formula = ~ far, permutations = 9),
     'The differences between values of term .* are too large' )

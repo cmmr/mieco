@@ -34,8 +34,10 @@
   expect_true(mieco_resolve('count_ord', list(method = 'lda', groups = 'dose'), i2)$ok)
   expect_true(mieco_resolve('coda_lasso', list(y = 'age'), i2)$ok)
   expect_true(mieco_resolve('dist_test', list(test = 'mirkat', groups = 'age'), i2)$ok)
-  expect_identical(schema_data(list(columns = list(x = list(class = 'numeric', n_distinct = list(3)))))$columns$x$n_distinct, 3)
-  expect_error(schema_data(list(columns = list(x = list(class = 'numeric', n_distinct = 'many')))),
+  # (A summary as JSON gives it, its fields read alike; and one that is none.)
+  fact <- function (cond, data, x = 'x') core_condition(c(list(param = 'v'), cond), list(v = x), data)$fact
+  expect_identical(fact(list(n_levels = 2), list(columns = list(x = list(class = 'numeric', n_distinct = list(3))))), '"x" has 3 distinct values')
+  expect_error(core_condition(list(param = 'v', is = 1), data = list(columns = list(x = list(class = 'numeric', n_distinct = 'many')))),
                '`data\\$columns\\$x\\$n_distinct` must be a number')
   d <- mieco_data(mieco::ex_counts, tree = mieco::ex_tree)
   expect_identical(d$values, 'counts')
@@ -44,12 +46,15 @@
   expect_identical(mieco_data(mieco::ex_counts / rowSums(mieco::ex_counts))$values, 'proportions')
   expect_identical(mieco_data(mieco::ex_counts / 2.5)$values, 'abundances')
   expect_false(mieco_data(mieco::ex_counts)$tree)
-  expect_identical(schema_data(list(features = list('a', 'b'), tips = list('a')))$n_features, 2L)
-  expect_true(schema_data(list(tips = list('a')))$tree)
-  expect_error(schema_data(list(values = 'reads')), class = 'mieco_input_error')
-  expect_error(schema_data(list(columns = list(g = list(class = 'categorical', levels = c('a', 'b'), n = 3)))),
-               class = 'mieco_input_error')
-  expect_error(schema_data(list(tree = 'yes')), class = 'mieco_input_error')
+  # The number of features from their names, and a tree from its tips.
+  needs <- function (needs, data) msgs(core_entry(list(a = list(type = 'number')), data = data, needs = needs))
+  expect_identical(needs(list(min_features = 3), list(features = list('a', 'b'), tips = list('a'))), 'Needs at least 3 features; the data have 2.')
+  expect_identical(needs(list(tree = TRUE), list(tips = list('a'))), character(0))
+  expect_identical(needs(list(tree = TRUE), list(tree = FALSE)), "Needs a phylogenetic tree of the features, which the data don't have.")
+  bad <- function (data) core_condition(list(param = 'v', is = 1), data = data)
+  expect_error(bad(list(values = 'reads')), class = 'mieco_input_error')
+  expect_error(bad(list(columns = list(g = list(class = 'categorical', levels = c('a', 'b'), n = 3)))), class = 'mieco_input_error')
+  expect_error(bad(list(tree = 'yes')), class = 'mieco_input_error')
 
 
   # A test of two groups, of six: refused as a data problem, with every
@@ -169,7 +174,7 @@
   # Every function that must have a tree, or the features' distances
   # (taxa_dm), says so: phylo_signal() and beta_nti() as mpd_ses() does,
   # and philr() as philr_distance() does.
-  tree_fns <- c(TREE_OR_TAXA_DM, 'phylo_signal', 'philr', 'philr_distance')
+  tree_fns <- c(schema_source_env()$TREE_OR_TAXA_DM, 'phylo_signal', 'philr', 'philr_distance')
   expect_identical(tree_fns[!vapply(tree_fns, function (f) isTRUE(mieco_schema(f)$needs$tree), logical(1))],
                    character(0))
   expect_true(grepl('phylogenetic tree', msgs(mieco_resolve('beta_nti', list(), wide))[[1]]))
@@ -227,11 +232,12 @@
   expect_true('oplsda' %in% ord$centroids$methods)
 
   # The conditions, in words; `any` and the conditions on the data.
-  expect_true(rule_holds(when_any(when_is('a', 1), when_is('b', 2)), NULL, list(), function (nm) list(a = 0, b = 2)[[nm]]))
-  expect_false(rule_holds(when_any(when_is('a', 1), when_is('b', 2)), NULL, list(), function (nm) list(a = 0, b = 0)[[nm]]))
-  expect_identical(rule_text(when_min_per_level('groups', 2)), '`groups` has at least 2 samples in every level')
-  expect_identical(rule_must(when_complete('subjects')), '`subjects` must have no missing values')
-  expect_identical(rule_text(when_levels_below('groups', 'boot_fraction')),
+  either <- list(any = list(list(param = 'a', is = 1), list(param = 'b', is = 2)))
+  expect_true(core_condition(either, list(a = 0, b = 2))$holds)
+  expect_false(core_condition(either, list(a = 0, b = 0))$holds)
+  expect_identical(core_condition(list(param = 'groups', min_per_level = 2))$text, '`groups` has at least 2 samples in every level')
+  expect_identical(core_condition(list(param = 'subjects', complete = TRUE))$must, '`subjects` must have no missing values')
+  expect_identical(core_condition(list(param = 'groups', levels_below_samples = 'boot_fraction'))$text,
                    '`groups` has fewer levels than `boot_fraction` of the samples')
 
   # da_sensitivity()'s `...` is da_test()'s too (`via`): its design
@@ -297,7 +303,7 @@
   yd <- data.frame(ph = c(1, 2, 4), warm = c(TRUE, FALSE, TRUE), site = c('a', 'b', 'c'))
   for (fn in c('cross_assoc', 'halla', 'coinertia')) {
     p <- mieco_resolve(fn, list(), yd)$problems
-    expect_identical(p, list(list(arg = 'y', message = paste0('`', fn, '()` needs `y`.'), type = 'missing')), info = fn)
+    expect_identical(p, list(list(arg = 'y', message = paste0('`', fn, '()` needs `y`.'), type = 'missing', code = 'missing')), info = fn)
     expect_true(mieco_resolve(fn, list(), yd, supplies = c('x', 'y', 'data'))$ok, info = fn)
     expect_true(mieco_resolve(fn, list(), yd, supplies = 'x')$params$y$required, info = fn)
     expect_identical(mieco_check(fn, list(y = list('ph', 'warm')), yd)$y, c('ph', 'warm'), info = fn)
@@ -310,8 +316,11 @@
   }
   # A `y` supplied by the caller is a value like any other to the rules.
   expect_true(mieco_resolve('mantel', list(), supplies = c('dm', 'y'))$ok)
-  st <- mieco:::schema_state(list(), list(y = list(name = 'y')), supplies = 'y')
-  expect_true(st$given('y') && st$set('y') && inherits(st$value('y'), 'mieco_supplied'))
+  rule <- function (r) length(core_entry(list(y = list(type = 'number')), list(r), supplies = 'y')$problems)
+  expect_identical(rule(list(requires = 'y')), 0L)
+  expect_identical(rule(list(forbids = 'y')), 1L)
+  expect_identical(rule(list(when = list(list(param = 'y', is_null = TRUE)), requires = list(list(param = 'y', is = 1)))), 0L)
+  expect_identical(rule(list(requires = list(list(param = 'y', is = 1)))), 1L)   # (A value that isn't known.)
 
 #})
 
@@ -361,14 +370,15 @@ expect_error(mieco_data(mieco::ex_counts, tree = 1), '`tree` must be a phylo obj
   # neither has nor sets itself (its input; alpha_test()'s and da_test()'s
   # `term`, which `groups` gives with a `formula`) is the caller's to give
   # through `...`, as the call takes it.
-  for (w in names(WRAPPER_SETS)) expect_true(w %in% names(DESIGN_WRAPPERS))
-  for (w in c('batch_correct', 'feature_assoc', 'replace_zeros', names(DESIGN_WRAPPERS))) {
+  sets    <- list(alpha_test = 'term', da_test = 'term')
+  renamed <- list(mantel = 'y', mantel_partial = 'y')   # dist_test()'s `groups`
+  for (w in c('batch_correct', 'feature_assoc', 'replace_zeros', 'dist_ord', 'count_ord', 'dist_test', 'alpha_test', 'da_test')) {
     wf  <- names(formals(get(w, mode = 'function')))
-    sel <- schema_entry(w)$params[[2L]]$name
+    sel <- mieco_schema(w)$params[[2L]]$name
     for (id in list_methods(w)$id) {
       fn <- registry_fn(WRAPPER_REGISTRY[[w]], id)
       if (is.na(fn)) next
-      mf <- setdiff(names(formals(get(fn, mode = 'function')))[-1L], c(wf, WRAPPER_SETS[[w]], names(wrapper_names(w, id)), '...'))
+      mf <- setdiff(names(formals(get(fn, mode = 'function')))[-1L], c(wf, sets[[w]], renamed[[id]], '...'))
       for (nm in mf) {
         r <- mieco_resolve(w, stats::setNames(list(id, 1), c(sel, nm)))
         expect_false(any(grepl('has no argument', vapply(r$problems, `[[`, '', 'message'), fixed = TRUE)),

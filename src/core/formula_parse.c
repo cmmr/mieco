@@ -760,12 +760,15 @@ const char *mi_label_column (const char *label) {
 //======================================================
 // What a tree holds.
 //======================================================
+// (A missing name, of a column that has none, is "NA", as R prints it.)
 int mi_names_find (const mi_names_t *names, const char *name) {
+  if (!name) name = "NA";
   for (int k = 0; k < names->n; k++) if (strcmp(names->s[k], name) == 0) return k;
   return -1;
 }
 
 void mi_names_add (mi_names_t *names, const char *name) {
+  if (!name) name = "NA";
   if (mi_names_find(names, name) >= 0) return;
   if (names->n == names->cap) {
     names->cap = 2 * names->cap + 8;

@@ -150,7 +150,9 @@ None of these is a status that nf-core retries (130 to 145, 104).
   ```
 
   `class` is R's (`?mieco_conditions`); `arg`, `samples` and `columns` are
-  there when known, `samples` and `columns` always as arrays.
+  there when known, `samples` and `columns` always as arrays. An error of the
+  check before a run has, from 2026-12-27, the `code` of its problem and the
+  `levels` or `features` concerned (arrays) as well, as in `mieco check`.
 - The wording of messages is not part of the contract. `level`, `arg` and
   the exit status are.
 
@@ -483,13 +485,16 @@ a result file has both.
 
   ```
   {"ok": true,  "problems": [], "call": {...}}
-  {"ok": false, "problems": [{"arg": "groups", "message": "...", "type": "invalid"}]}
+  {"ok": false, "problems": [{"arg": "groups", "message": "...", "type": "invalid", "code": "unknown_column", "columns": ["sex"]}]}
   ```
 
-  All problems, not the first. `type` is `mieco_resolve()`'s: `invalid`,
-  `missing`, `data`, ....
+  All problems, not the first, with the fields of `mieco_resolve()`'s. `type` is
+  `invalid`, `missing` or `data`. `code` says what is wrong, for a program
+  (`?mieco_resolve`, "Codes"; `input` is an input file that can't be read), and
+  `columns`, `levels` and `features`, arrays, name what it is about, where there are any.
+  The codes are part of the contract, as `arg` is; the wording is not.
 - `mieco schema pcoa` prints one entry of `mieco_schema()`; with several
-  names, or none (every function, 2.8 MB, 11 s), an object of them. A field
+  names, or none (every function, 2 MB, 0.1 s), an object of them. A field
   of one value is a value, not an array, as `?mieco_schema` says of
   `auto_unbox`; `NA` is `null`, and `Inf` is `"Inf"`.
 - Before a command runs, the same check is made, with the metadata of the
@@ -497,6 +502,10 @@ a result file has both.
 
 
 ## What Galaxy and nf-core need
+
+They run the program in C, not this one: bioconda's package `mieco` holds it, with the Python package, and no R
+([packaging.md](packaging.md), which has the recipe, the Galaxy tools and the nf-core modules, all made from the schema). What they
+ask of a program, both programs do:
 
 | They need | Here |
 |:----------|:-----|
@@ -509,22 +518,6 @@ a result file has both.
 | a list of values from a form | one word each (`#for`), never joined by commas |
 | extra arguments as text (`task.ext.args`) | flags in any order |
 | re-running | the call record |
-
-- **Generate the wrappers from `mieco schema`.** `counts`, `metadata`,
-  `dist`, `tree`, `alpha`: `<param type="data">`, format `tabular` (or
-  `json`, `newick`); `result`, `ordination`: `json`. `samples`, `columns`:
-  `type="data_column"` can't give names, so a text parameter, or a `select`
-  filled from the header. `choice`, `logical`, `integer`, `number` with
-  `min` and `max`: as they are. `when`: `<conditional>`. `margin` is left out:
-  a wrapper offers `--samples`, a `select` of `columns` and `rows`, wherever
-  the function takes `counts`.
-- A module's `meta.yml`: the inputs, the outputs `*.tsv`, `*.json`, `*.svg`,
-  `versions.yml` from `mieco --version`.
-- **Bioconda's recipe** installs the R package and links the launcher:
-  `ln -s $PREFIX/lib/R/library/mieco/exec/mieco $PREFIX/bin/mieco`. The
-  launcher finds `Rscript` on the `PATH`; an `.Rprofile` that prints would
-  spoil the standard output, so a recipe's wrapper can set
-  `R_PROFILE_USER=/dev/null`.
 
 
 ## What runs, and what can't be said

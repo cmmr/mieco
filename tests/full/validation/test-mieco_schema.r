@@ -9,6 +9,9 @@
   # kind of result, the arguments of that kind's drawing function,
   # plot_mieco_<kind>(); they are checked the same way.
 
+  use_schema_source(
+    'DATA_RULES', 'FN_COUNT_VALUES', 'FN_NEEDS', 'FN_PARAMS', 'FN_RULES', 'PARAM_SPECS', 'SCHEMA_REGISTRIES', 'kind_plots', 'method_values', 'plot_kinds',
+    'plot_kinds_of', 'plot_page', 'registry_choices', 'registry_rows', 'schema_counts_arg', 'schema_spec' )
   ns      <- asNamespace('mieco')
   schema  <- mieco_schema()
   fns     <- names(schema)
@@ -194,6 +197,8 @@
     if (inherits(r, 'error')) next
     results[[fn]] <- r
     ret <- schema[[fn]]$returns
+    # (It returns what was written, of any kind.)
+    if (fn == 'read_result') { expect_true(inherits(r, ret$class) && is.null(ret$kind), info = fn); next }
     # A plain matrix's class is 'matrix' alone before R 4.0.
     cls <- ret$class
     if (identical(cls, c('matrix', 'array'))) cls <- class(matrix(0))
@@ -287,7 +292,8 @@
         }
         if (!is.null(p[['max']])) {
           check('above max', if (isTRUE(p$exclusive_max)) p[['max']] else p[['max']] + step, FALSE)
-          if (!isTRUE(p$exclusive_max)) check('max', p[['max']], TRUE)
+          # (A bound on time and memory, such as 1e7 draws, isn't run at: it takes them.)
+          if (!isTRUE(p$exclusive_max) && !(p$type == 'integer' && p[['max']] > 1000 && p$name != 'seed')) check('max', p[['max']], TRUE)
         }
       }
     }
@@ -356,7 +362,7 @@
   for (from in names(SCHEMA_REGISTRIES)) {
     ids <- vapply(registry_choices(from), `[[`, '', 'id')
     expect_identical(ids, registry_rows(from)$id, info = from)
-    for (id in ids) expect_identical(SCHEMA_MATCHERS[[from]](id), id, info = paste(from, id))
+    for (id in ids) expect_identical(schema_call('.schema_match', from = from, x = id), id, info = paste(from, id))
   }
 
 

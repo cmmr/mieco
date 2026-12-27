@@ -290,6 +290,7 @@ const char *mi_tree_read (const mi_node *x, const mi_table_t *t, int margin, mi_
   static const char *const NO_TREE = "its edges, their lengths and its tips do not make a tree";
   int  n  = tree->n_edges;
   if (n < 1) return NO_TREE;
+  if (len->n != (size_t) n) return mi_text("it has %d edges but %d edge lengths", n, (int) len->n);
   int  ok = tree->edge && edge->n == 2 * (size_t) n && tree->length && len->n == (size_t) n && tree->n_nodes >= 1 &&
             tree->n_tips >= 1 && (double) tree->n_tips + tree->n_nodes == (double) n + 1;
   char *seen = (char *) mi_alloc((size_t) n + 2, 1);

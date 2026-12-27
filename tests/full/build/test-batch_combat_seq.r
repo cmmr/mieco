@@ -45,7 +45,7 @@ invisible(.Call(mieco:::C_search_as_reference, TRUE))
     res <- combat_seq(
       fx$counts, fx$batch, fms[[nm]], dat, shrink = isTRUE(cs$shrink),
       shrink_disp = isTRUE(cs$shrink.disp), cpus = 1L )
-    d   <- mieco:::batch_combat_seq_details(fx$counts, fx$batch, fms[[nm]], dat)
+    d   <- batch_combat_seq_details(fx$counts, fx$batch, fms[[nm]], dat)
 
     n_diff <- sum(plain(res) != t(r$adjusted))
     if (oneway[[nm]]) expect_identical(n_diff, 0L, info = nm)

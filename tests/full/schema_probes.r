@@ -528,7 +528,7 @@ SCHEMA_VALUES_PROBES <- list(
 # the probe itself fails.
 schema_observe_values <- function (fn, fx, entry = mieco_schema(fn)) {
 
-  arg <- schema_counts_arg(entry$params)
+  arg <- schema_source_env()$schema_counts_arg(entry$params)
   cl  <- SCHEMA_VALUES_PROBES[[fn]]
   if (is.null(cl)) cl <- SCHEMA_PROBES[[fn]]
   if (identical(cl[[1L]], quote(suppressWarnings))) cl <- cl[[2L]]
@@ -713,7 +713,7 @@ rm(f)
 # that the rule doesn't apply.
 schema_rule_calls <- function (fn, i, cl, entry, fx_env = globalenv(), keep = NULL) {
 
-  rule  <- FN_RULES[[fn]][[i]]
+  rule  <- schema_source_env()$FN_RULES[[fn]][[i]]
   specs <- stats::setNames(entry$params, vapply(entry$params, `[[`, '', 'name'))
   fmls  <- formals(get(fn, asNamespace('mieco')))
 
@@ -790,7 +790,7 @@ schema_rule_calls <- function (fn, i, cl, entry, fx_env = globalenv(), keep = NU
     v <- tryCatch(eval(current(b, nm), fx_env), error = function (e) NULL)
     if (identical(v, 'auto') && !is.null(specs[[nm]]$auto)) NULL else v
   }
-  holds <- function (b, x) if (is.list(x)) rule_holds(x, given(b, x$param), value = function (nm) given(b, nm)) else
+  holds <- function (b, x) if (is.list(x)) core_holds(x, function (nm) given(b, nm)) else
     !is.null(current(b, x)) && !(identical(current(b, x), 'auto') && !is.null(specs[[x]]$auto))
   name  <- function (x) if (is.list(x)) x$param else x
   asked <- vapply(c(as.list(rule$one_of), as.list(rule$any_of), as.list(rule$requires), as.list(rule$forbids)), name, '')
@@ -849,7 +849,7 @@ schema_rule_broken <- function (fn, r, b, fx_env) {
     v <- if (nm %in% names(b)) b[[nm]] else fmls[[nm]]
     if (!is.null(v)) tryCatch(eval(v, fx_env), error = function (e) NULL)
   }
-  holds <- function (x) if (is.list(x)) rule_holds(x, val(x$param), value = val) else !is.null(val(x))
+  holds <- function (x) if (is.list(x)) core_holds(x, val) else !is.null(val(x))
   given <- function (x) if (is.list(x)) holds(x) else x %in% names(b) && !is.null(b[[x]])
   if (!all(vapply(r$when, holds, logical(1)))) return (FALSE)
   if (length(r$one_of) && sum(vapply(as.list(r$one_of), holds, logical(1))) != 1L) return (TRUE)
@@ -861,8 +861,9 @@ schema_rule_broken <- function (fn, r, b, fx_env) {
 # changed to keep the rules that the value broke: the drift test checks a
 # choice or limit of `arg`, not the rules.
 schema_rules_keep <- function (fn, b, arg, entry, fx_env) {
-  for (i in seq_along(FN_RULES[[fn]]))
-    if (schema_rule_broken(fn, FN_RULES[[fn]][[i]], b, fx_env))
+  rules <- schema_source_env()$FN_RULES[[fn]]
+  for (i in seq_along(rules))
+    if (schema_rule_broken(fn, rules[[i]], b, fx_env))
       b <- schema_rule_calls(fn, i, b, entry, fx_env, keep = arg)$base
   b
 }

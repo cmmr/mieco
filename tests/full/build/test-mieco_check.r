@@ -165,11 +165,12 @@
     list(one_of = c('a', 'b')),
     list(any_of = c('a', 'c')),
     list(when = list(list(param = 'a', is = 1)), requires = 'c', forbids = 'b') )
-  specs <- list(a = list(default = NULL), b = list(default = NULL), c = list(default = NULL))
-  expect_null(schema_rules(rules, list(a = 1, c = 2), specs))
-  expect_error(schema_rules(rules, list(a = 1, b = 2, c = 2), specs), 'exactly one')
-  expect_error(schema_rules(rules, list(b = 2), specs), 'at least one')
-  expect_error(schema_rules(rules[3], list(a = 1), specs), '`c` is needed')
-  expect_error(schema_rules(rules[3], list(a = 1, b = 1, c = 1), specs), "can't be given")
+  specs <- list(a = list(type = 'number'), b = list(type = 'number'), c = list(type = 'number'))
+  says  <- function (rules, args) unlist(lapply(core_entry(specs, rules, args)$problems, `[[`, 'message'))
+  expect_null(says(rules, list(a = 1, c = 2)))
+  expect_true(any(grepl('exactly one', says(rules, list(a = 1, b = 2, c = 2)))))
+  expect_true(any(grepl('at least one', says(rules, list(b = 2)))))
+  expect_identical(says(rules[3], list(a = 1)), '`c` is needed when `a` is 1.')
+  expect_identical(says(rules[3], list(a = 1, b = 1, c = 1)), "`b` can't be given when `a` is 1.")
 
 #})

@@ -195,7 +195,11 @@ void deseq2_prior (const double *disp, const double *trend, const int *zero, int
 // that quantile; a lowess() fit (f = 1/5) of those
 // numbers on theta; the smallest theta whose number
 // exceeds the fit's maximum less the root mean square of
-// its residuals (the first, when no number exceeds 10).
+// its residuals where there are rejections, or, where no
+// number does, 0.9 of that maximum, or 0.8 of it (the
+// first theta, when none does, or no number exceeds 10).
+// The last three rules are from DESeq2 1.50.2's answers to
+// 3,101 made-up sets of p-values (plans/deseq2.md).
 //======================================================
 static int adjust_above (const double *p, const double *m, int D, double cut, int method, double *q, double *work) {
   int n = 0;
@@ -227,13 +231,15 @@ int deseq2_filter (const double *p, const double *m, int D, double alpha, int me
   if (n > 1 && most > 10) {
     double fit[DESEQ2_THETAS], res[DESEQ2_THETAS], rw[DESEQ2_THETAS], buf[2 * DESEQ2_THETAS], top = -INFINITY;
     lowess(theta, rej, n, 1.0 / 5, 3, 0.01 * (theta[n - 1] - theta[0]), fit, rw, res, buf);
+    int some = 0;
     for (int k = 0; k < n; k++) {
       double r = rej[k] - fit[k];
-      res[k] = r * r;
+      if (rej[k] > 0) res[some++] = r * r;
       if (fit[k] > top) top = fit[k];
     }
-    double thr = top - sqrt(mi_mean(res, (size_t) n, 0));
-    while (j < n - 1 && !(rej[j] > thr)) j++;
+    const double least[] = { top - sqrt(mi_mean(res, (size_t) some, 0)), 0.9 * top, 0.8 * top };
+    for (int t = 0, found = 0; t < 3 && !found; t++)
+      for (int k = 0; k < n && !found; k++) if (rej[k] > least[t]) { j = k; found = 1; }
   }
 
   adjust_above(p, m, D, cuts[j], method, q, work);

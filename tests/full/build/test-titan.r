@@ -133,15 +133,6 @@
     for (cpus in 2:max_cpus)
       expect_identical(r1, titan(b$x, b$env, permutations = 30, permute = pm, n_bootstraps = 20, seed = 3, cpus = cpus), info = pm)
   }
-  # The bootstraps' filtered sums: from their kept z profiles, or (when
-  # those would take too much memory) by running them again: the same.
-  for (pm in c('split', 'gradient')) {
-    r1 <- titan(b$x, b$env, permutations = 30, permute = pm, n_bootstraps = 20, seed = 3, cpus = 2)
-    expect_true(any(r1$indicator))
-    op <- options(mieco.titan_store = 0)
-    expect_identical(r1, titan(b$x, b$env, permutations = 30, permute = pm, n_bootstraps = 20, seed = 3, cpus = 2), info = pm)
-    options(op)
-  }
   r1 <- titan(b$x, b$env, permutations = 30, n_bootstraps = 10, seed = 3, cpus = 2)
   strip <- function (x) { attr(x, '.mieco') <- NULL; x }
   expect_identical(strip(r1), strip(titan(t(b$x), b$env, margin = 2, permutations = 30, n_bootstraps = 10, seed = 3, cpus = 2)))

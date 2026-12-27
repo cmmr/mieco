@@ -151,7 +151,7 @@ static void own_print (const char *msg) {
 static const mi_hooks_t own_hooks = {
   own_alloc, own_error, own_input_error, own_not_native, own_warning, own_message,
   own_check_interrupt, own_interrupted, own_print,
-  own_mark, own_release
+  own_mark, own_release, NULL
 };
 
 MI_NORET void mi_interrupt (void) {

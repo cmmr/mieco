@@ -324,6 +324,7 @@ local({
 
   # No argument has the name of one of the program's own flags, or one that
   # starts as they do. No type of argument is without its place in the help.
+  use_schema_source('PARAM_SPECS', 'FN_PARAMS', 'plot_kinds')
   args <- unique(unlist(lapply(c(fns, paste0('plot_mieco_', plot_kinds()), 'plot_split'), function (f) names(formals(get(f, ns))))))
   # (`samples` is plot_curve()'s too, which takes no table of counts.)
   expect_identical(sort(intersect(args, names(CLI_FLAGS))), c('cpus', 'samples'))
@@ -333,6 +334,11 @@ local({
   expect_false(any(grepl('^(plot|data|tree)[.]', args)))
   types <- unique(unlist(lapply(c(list(PARAM_SPECS), FN_PARAMS), function (s) unlist(lapply(s, `[[`, 'type')))))
   expect_identical(setdiff(types, c(names(CLI_PLACES), 'dots', 'function')), character(0))
+
+  # A function without arguments; and a flag of a wrapper's method without its value.
+  runs('list_wrappers', '--out', '-')
+  for (cmd in list(c('alpha_test', '--test', '--groups', 'g'), c('replace_zeros', '--counts', 'counts.tsv', '--method', '--frac', '0.5')))
+    fails(2L, paste0(if (cmd[[1L]] == 'alpha_test') '--test' else '--method', ' needs a value.'), cmd)
 
   # (Every function's help is in the validation tier.)
   for (fn in c('bray', 'pcoa', 'da_test', 'diablo', 'varpart', 'plot_scatter', 'lefse', 'list_wrappers', 'alpha_div', 'tsne', 'coda_dendrogram')) {

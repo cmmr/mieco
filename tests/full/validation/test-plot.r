@@ -513,7 +513,7 @@ source('../figure_parts.r', local = TRUE)
   expect_true(invisibly(dt))
   expect_true(invisibly(dt, labels = 0, main = 'x'))
   h <- heads(dt, 'forest', n_features = 2)
-  expect_identical(h$sub, sprintf('%s: %d of %d features differentially abundant', da_plot_contrast(dt), sum(dt$reject, na.rm = TRUE), nrow(dt)))
+  expect_identical(sub('^.*: ', '', h$sub), sprintf('%d of %d features differentially abundant', sum(dt$reject, na.rm = TRUE), nrow(dt)))
   expect_identical(h$caption, "Bars: envelope of the draws' 95% intervals; top 2 shown")
   expect_null(heads(dt)$caption)
   expect_true(invisibly(dirmult_ttest(cnt, 'Species', iris, contrast = c('setosa', 'virginica'), cpus = cpus)))
@@ -795,8 +795,6 @@ source('../figure_parts.r', local = TRUE)
   dimnames(attr(pcn, 'loadings')) <- NULL
   expect_true(invisibly(pcn))
   colnames(pcn) <- NULL
-  expect_identical(rank_source(pcn, axes = 2)$what, 'Axis 2')
-  expect_identical(rank_source(pcn)$feature, 1:4)
   expect_true(invisibly(pcn, type = 'rank'))
   zero <- matrix(0, 3, 2)
 
@@ -805,9 +803,6 @@ source('../figure_parts.r', local = TRUE)
   expect_identical(plot_p(numeric(0)), 'NA')
   expect_identical(plot_pct(NA), '')
   expect_error(plot(envfit(ord, iris, permutations = 0, cpus = cpus), p_max = 'a'), '`p_max` must be a single number')
-  expect_identical(
-    da_rank_contrast(structure(list(), contrast = c('a', NA), n = c(3L, 4L))),
-    'a (n = 3) vs all others (n = 4)' )
 
   # Distance matrices: all zero; reordered with numeric groups.
   expect_true(invisibly(bray(matrix(1, 3, 2), cpus = cpus)))

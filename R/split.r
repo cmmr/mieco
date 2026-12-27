@@ -1459,7 +1459,7 @@ split_help_table <- function () {
       own <- stats::setNames(SPLIT_DRAWERS[[fn]], sub('^plot_', '', fn))
       return (list(tiers = own, p = '', main = fn))
     }
-    kind  <- FN_RETURNS[[fn]]$kind
+    kind  <- mieco_schema(fn)$returns$kind
     plots <- c(split_own_plots(kind), plots_of(kind))
     tiers <- vapply(stats::setNames(nm = plots), function (p) split_plot_tier(kind, p), '')
     spec  <- SPLIT_FNS[[fn]]

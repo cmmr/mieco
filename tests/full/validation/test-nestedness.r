@@ -22,8 +22,8 @@ rel  <- function (a, b) {
   max(abs(a - b) / pmax(abs(b), 1), na.rm = TRUE)
 }
 A    <- function (x, nm) attr(x, nm, exact = TRUE)
-core <- mieco:::nodf_test_core
-ntab <- mieco:::nodf_null_tables
+core <- nodf_test_core
+ntab <- nodf_null_tables
 vec  <- function (x) { v <- unclass(x); attributes(v) <- NULL; stats::setNames(v, names(x)) }
 veg  <- function (s) unname(s[c('NODF', 'N.rows', 'N.columns')])
 BIN  <- c('r00', 'r0', 'r1', 'r2', 'c0', 'curveball', 'quasiswap', 'independent_swap', 'trial_swap')

@@ -95,7 +95,7 @@ def test_not_native():
     with pytest.raises(mieco.NotNativeError, match=r"no function no_such_function\(\)") as e:
         mieco.call("no_such_function")
     assert (e.value.fn, e.value.arg) == ("no_such_function", None) and isinstance(e.value, (mieco.Error, NotImplementedError))
-    only_r = next(fn for fn in _schema.schema()["functions"] if not mieco.has(fn))
+    only_r = next(fn for fn in mieco.schema() if not mieco.has(fn))
     with pytest.raises(mieco.NotNativeError, match="not in mieco's core yet"):
         mieco.call(only_r)
     with pytest.raises(AttributeError, match="not in mieco's core yet"):

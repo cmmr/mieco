@@ -18,7 +18,7 @@
   cm7[2, ] <- c(9L, 0L, 0L, 0L, 3L, 1L, 0L)
 
   # Detail: every slot's values (the internal hook).
-  icd <- function (...) mieco:::icamp_core(..., detail = TRUE)
+  icd <- function (...) icamp_core(..., detail = TRUE)
 
   # importances, group means, bins and contributions from a result's
   # detail, by the documented rules (Ning et al. 2020, eqs. 11-14).
@@ -68,7 +68,7 @@
   d  <- attr(r7, 'detail')
   p  <- cm7 / rowSums(cm7)
   cp <- matrix(0, 7, 7, dimnames = list(tree7$tip.label, tree7$tip.label))
-  cp[lower.tri(cp)] <- unclass(mieco:::ps_phylo_dist(tree7, NULL, tree7$tip.label, 7L, rep(TRUE, 7), 1L))
+  cp[lower.tri(cp)] <- unclass(ps_phylo_dist(tree7, NULL, tree7$tip.label, 7L, rep(TRUE, 7), 1L))
   cp <- cp + t(cp)
   ij <- which(lower.tri(matrix(0, 8, 8)), arr.ind = TRUE)
   for (s in seq_len(nrow(d))) {
@@ -188,7 +188,7 @@
   set.seed(5)
   cmu <- matrix(rpois(6 * 7, 8), 6, 7, dimnames = list(paste0('S', 1:6), ut$tip.label))
   pdu <- matrix(0, 7, 7, dimnames = list(ut$tip.label, ut$tip.label))
-  pdu[lower.tri(pdu)] <- unclass(mieco:::ps_phylo_dist(ut, NULL, ut$tip.label, 7L, rep(TRUE, 7), 1L))
+  pdu[lower.tri(pdu)] <- unclass(ps_phylo_dist(ut, NULL, ut$tip.label, 7L, rep(TRUE, 7), 1L))
   pdu <- stats::as.dist(pdu)
   for (md in c(0.5, 1.5, 2.5)) for (mb in c(1, 2, 3)) {
     a <- icd(cmu, ut, NULL, NULL, NULL, md, as.integer(mb), 'confidence', 1.96, 0.95, 0.975, 9L, 1L, 0L, 1L)

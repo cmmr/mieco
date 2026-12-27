@@ -6,13 +6,6 @@
   
   
   
-  # assert_integer_counts() ====
-  
-  env$counts <- counts_p
-  expect_error(assert_integer_counts(env))
-
-
-
   # validate_pairs() ====
 
   # Samples in columns: counts has 5, so 10 pairs.
@@ -39,13 +32,6 @@
 
 
 
-  # validate_alpha() ====
-
-  env$alpha <- 1L
-  expect_silent(validate_alpha(env))
-
-
-
   # validate_cpus() ====
 
   env$cpus <- 1
@@ -67,13 +53,6 @@
   env$seed <- -2^31 + 1
   expect_silent(validate_seed(env))
   expect_identical(env$seed, -.Machine$integer.max)
-
-
-
-  # validate_power() ====
-
-  env$power <- 1L
-  expect_silent(validate_power(env))
 
 
 
@@ -133,36 +112,6 @@
 
 
 
-  # validate_tree() ====
-
-  env$counts <- counts[1:3,,drop=FALSE]
-  env$margin <- 1L
-  tree2      <- tree
-  tree2$edge.length <- as.integer(tree$edge.length * 100)
-  tree2$edge <- matrix(
-    data     = as.numeric(tree$edge),
-    nrow     = nrow(tree$edge),
-    ncol     = ncol(tree$edge),
-    dimnames = dimnames(tree$edge) )
-  env$tree <- tree2
-  expect_silent(validate_tree(env))
-  
-  env$counts <- t(counts[1:3,,drop=FALSE])
-  env$margin <- 2L
-  expect_silent(validate_tree(env))
-
-  
-  env$counts <- counts[,1:4,drop=FALSE]
-  env$margin <- 1L
-  env$tree   <- tree
-  expect_silent(validate_tree(env))
-  
-  env$counts <- t(counts[,1:4,drop=FALSE])
-  env$margin <- 2L
-  expect_silent(validate_tree(env))
-
-  
-
   # validate_counts() ====
 
   env$tree   <- NULL
@@ -187,123 +136,6 @@
     no_mieco(envfit(rb_o, counts = rb, permutations = 9, cpus = 1)),
     no_mieco(envfit(rb_o, counts = rb_m, margin = 2, permutations = 9, cpus = 1)) )
 
-
-
-  # validate_pseudocount() ====
-  
-  # Mock constants used in validate.r
-  NORM_PERCENT <- 1L
-  NORM_CLR     <- 2L
-  
-  # 1. Ignore when norm is NOT CLR
-  # ----------------------------------------------------------------
-  env$norm        <- NORM_PERCENT
-  env$pseudocount <- 999
-  env$counts      <- matrix(1:4, 2, 2)
-  expect_silent(validate_pseudocount(env))
-  expect_equal(env$pseudocount, 0)
-  
-  
-  # 2. Explicit Pseudocount (Valid)
-  # ----------------------------------------------------------------
-  env$norm        <- NORM_CLR
-  env$pseudocount <- 0.1
-  expect_silent(validate_pseudocount(env))
-  expect_equal(env$pseudocount, 0.1)
-  
-  
-  # 3. Explicit Pseudocount (Invalid inputs)
-  # ----------------------------------------------------------------
-  env$norm <- NORM_CLR
-  
-  env$pseudocount <- -1
-  expect_error(validate_pseudocount(env), "pseudocount` must be a single positive number")
-  
-  env$pseudocount <- 0
-  expect_error(validate_pseudocount(env), "pseudocount` must be a single positive number")
-  
-  env$pseudocount <- c(1, 2)
-  expect_error(validate_pseudocount(env), "pseudocount` must be a single positive number")
-  
-  env$pseudocount <- NA_real_
-  expect_error(validate_pseudocount(env), "pseudocount` must be a single positive number")
-  
-  env$pseudocount <- "string"
-  expect_error(validate_pseudocount(env), "pseudocount` must be a single positive number")
-  
-  
-  # 4. Data Validation: Negative / Infinite / NA values in counts
-  # ----------------------------------------------------------------
-  env$norm        <- NORM_CLR
-  env$pseudocount <- NULL
-  
-  env$counts <- matrix(c(1, 2, -1, 4), 2, 2)
-  expect_error(validate_pseudocount(env), "contains negative values")
-  
-  env$counts <- matrix(c(1, 2, Inf, 4), 2, 2)
-  expect_error(validate_pseudocount(env), "contains non-finite values")
-  
-  env$counts <- matrix(c(1, 2, NA, 4), 2, 2)
-  expect_error(validate_pseudocount(env), "contains non-finite values")
-  
-  
-  # 5. Auto-detection: Dense Matrix
-  # ----------------------------------------------------------------
-  env$norm <- NORM_CLR
-  
-  # Case: No zeros -> No change
-  env$counts      <- matrix(1:4, 2, 2)
-  env$pseudocount <- NULL
-  expect_silent(validate_pseudocount(env))
-  expect_equal(env$pseudocount, 0)
-  
-  # Case: Zeros present -> Message + Default (min/2)
-  env$counts      <- matrix(c(0, 10, 20, 30), 2, 2) # min non-zero is 10
-  env$pseudocount <- NULL
-  expect_message(validate_pseudocount(env), '^pseudocount = 5: ', class = 'mieco_auto')
-  expect_equal(env$pseudocount, 5) # 10 / 2
-  
-  # Case: All zeros -> Error
-  env$counts      <- matrix(0, 2, 2)
-  env$pseudocount <- NULL
-  expect_error(validate_pseudocount(env), "`counts` contains only zeros; cannot perform CLR")
-  env$norm <- NORM_LOG
-  expect_error(validate_pseudocount(env), "`counts` contains only zeros; cannot perform log normalization")
-  env$norm <- NORM_CLR
-  
-  # Case: All same value -> Error
-  env$counts      <- matrix(1, 2, 2)
-  env$pseudocount <- NULL
-  expect_error(validate_pseudocount(env), "`counts` contains a single unique value")
-  
-  
-  # 6. Auto-detection: Sparse Matrix (slam::simple_triplet_matrix)
-  # ----------------------------------------------------------------
-  
-  if (requireNamespace("slam", quietly=TRUE)) {
-  
-  # Case: Implicit zeros (v has length < nrow*ncol)
-  # Matrix: 10  0
-  #          0 20
-  stm <- slam::simple_triplet_matrix(i=c(1,2), j=c(1,2), v=c(10,20), nrow=2, ncol=2)
-  
-  env$counts      <- stm
-  env$pseudocount <- NULL
-  expect_message(validate_pseudocount(env), '^pseudocount = 5: ', class = 'mieco_auto')
-  expect_equal(env$pseudocount, 5) # 10 / 2
-  
-  # Case: Explicit zeros in v
-  stm_explicit <- slam::simple_triplet_matrix(i=c(1,1,2,2), j=c(1,2,1,2), v=c(10,0,0,20), nrow=2, ncol=2)
-  
-  env$counts      <- stm_explicit
-  env$pseudocount <- NULL
-  expect_message(validate_pseudocount(env), '^pseudocount = 5: ', class = 'mieco_auto')
-  expect_equal(env$pseudocount, 5)
-  }
-
-
-  # 7. Auto-detection: Sparse Matrix (Matrix::dgCMatrix)
-  # ----------------------------------------------------------------
 
 
   mc  <- matrix(c(0, 1, 2, 3, 0, 5, 4, 4), 2, dimnames = list(c('a', 'b'), paste0('OTU', 1:4)))

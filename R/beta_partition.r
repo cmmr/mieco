@@ -37,17 +37,6 @@
 # outputs only: betapart is GPL, and its source was not read.
 
 
-# Integer IDs for C code (src/core/beta_div.c).
-BDIV_SORENSEN_TURNOVER   <- 25L
-BDIV_SORENSEN_NESTEDNESS <- 26L
-BDIV_JACCARD_TURNOVER    <- 27L
-BDIV_JACCARD_NESTEDNESS  <- 28L
-BDIV_BRAY_BALANCED       <- 29L
-BDIV_BRAY_GRADIENT       <- 30L
-BDIV_SOERGEL_BALANCED    <- 31L
-BDIV_SOERGEL_GRADIENT    <- 32L
-
-
 # The families of beta_partition() and beta_partition_multi(), keyed by
 # `index`: the C code, the display name of the total dissimilarity, the
 # names of the three parts, and the metric IDs of the three matrices.
@@ -112,17 +101,6 @@ part_nonneg <- function (counts) {
       '`counts` contains negative values; the partition of beta diversity ',
       'needs abundances of at least 0.', arg = 'counts' )
   invisible()
-}
-
-
-# One component metric, once validate_args() has checked the arguments in
-# the caller's frame: runs kernel `code` and labels the result with
-# `metric`.
-part_metric <- function (code, metric, env = parent.frame()) {
-  part_nonneg(env$counts)
-  dist_result(
-    .Call(C_beta_div, code, env$counts, env$margin, env$norm, env$pairs, env$cpus, 0, NULL),
-    metric, env = env )
 }
 
 
@@ -195,37 +173,25 @@ part_metric <- function (code, metric, env = parent.frame()) {
 #'       as.vector(jaccard_turnover(ex_counts) + jaccard_nestedness(ex_counts)),
 #'       as.vector(jaccard(ex_counts)) )
 sorensen_turnover <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
-  mieco_begin('sorensen_turnover')
-  norm <- 'none'
-  validate_args()
-  part_metric(BDIV_SORENSEN_TURNOVER, 'sorensen_turnover')
+  native_fn('sorensen_turnover')
 }
 
 #' @rdname sorensen_turnover
 #' @export
 sorensen_nestedness <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
-  mieco_begin('sorensen_nestedness')
-  norm <- 'none'
-  validate_args()
-  part_metric(BDIV_SORENSEN_NESTEDNESS, 'sorensen_nestedness')
+  native_fn('sorensen_nestedness')
 }
 
 #' @rdname sorensen_turnover
 #' @export
 jaccard_turnover <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
-  mieco_begin('jaccard_turnover')
-  norm <- 'none'
-  validate_args()
-  part_metric(BDIV_JACCARD_TURNOVER, 'jaccard_turnover')
+  native_fn('jaccard_turnover')
 }
 
 #' @rdname sorensen_turnover
 #' @export
 jaccard_nestedness <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
-  mieco_begin('jaccard_nestedness')
-  norm <- 'none'
-  validate_args()
-  part_metric(BDIV_JACCARD_NESTEDNESS, 'jaccard_nestedness')
+  native_fn('jaccard_nestedness')
 }
 
 
@@ -297,37 +263,25 @@ jaccard_nestedness <- function (counts, margin = 1L, pairs = NULL, clust = NULL,
 #'     # Of relative abundances.
 #'     soergel_balanced(ex_counts, norm = 'percent')
 bray_balanced <- function (counts, margin = 1L, norm = 'none', pairs = NULL, clust = NULL, cpus = n_cpus()) {
-  mieco_begin('bray_balanced')
-  part_norm(norm, FALSE)
-  validate_args()
-  part_metric(BDIV_BRAY_BALANCED, 'bray_balanced')
+  native_fn('bray_balanced')
 }
 
 #' @rdname bray_balanced
 #' @export
 bray_gradient <- function (counts, margin = 1L, norm = 'none', pairs = NULL, clust = NULL, cpus = n_cpus()) {
-  mieco_begin('bray_gradient')
-  part_norm(norm, FALSE)
-  validate_args()
-  part_metric(BDIV_BRAY_GRADIENT, 'bray_gradient')
+  native_fn('bray_gradient')
 }
 
 #' @rdname bray_balanced
 #' @export
 soergel_balanced <- function (counts, margin = 1L, norm = 'none', pairs = NULL, clust = NULL, cpus = n_cpus()) {
-  mieco_begin('soergel_balanced')
-  part_norm(norm, FALSE)
-  validate_args()
-  part_metric(BDIV_SOERGEL_BALANCED, 'soergel_balanced')
+  native_fn('soergel_balanced')
 }
 
 #' @rdname bray_balanced
 #' @export
 soergel_gradient <- function (counts, margin = 1L, norm = 'none', pairs = NULL, clust = NULL, cpus = n_cpus()) {
-  mieco_begin('soergel_gradient')
-  part_norm(norm, FALSE)
-  validate_args()
-  part_metric(BDIV_SOERGEL_GRADIENT, 'soergel_gradient')
+  native_fn('soergel_gradient')
 }
 
 

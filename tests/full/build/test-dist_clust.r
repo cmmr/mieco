@@ -156,11 +156,6 @@ source('../figure_parts.r', local = TRUE)
   expect_null(attr(aitchison(x, pseudocount = 1, cpus = cpus), '.mieco')$norm)
   expect_null(attr(hellinger(x, cpus = cpus), '.mieco')$norm)
 
-  # A metric that transforms the counts itself gives dist_result() its id.
-  f <- function (clust = NULL, cpus = 1L)
-    dist_result(stats::dist(x[1:5, ]), 'euclidean', norm = 'philr')
-  expect_identical(attr(f(), '.mieco')$norm, 'philr')
-  expect_identical(labels(f()), rownames(x)[1:5])
 
   # beta_div() runs the metric's own function, which makes the result.
   d <- beta_div(x, 'bray', clust = 'average', cpus = cpus)

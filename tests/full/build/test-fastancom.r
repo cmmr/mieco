@@ -68,9 +68,9 @@ source('../figure_parts.r', local = TRUE)
   }
 
   # Below 10 features, or below max(W) / K = 0.26, nothing is detected.
-  expect_true(is.na(mieco:::fastancom_detect(c(8L, 8L, 0:6), 9L)))
-  expect_true(is.na(mieco:::fastancom_detect(c(2L, rep(0L, 9)), 10L)))
-  expect_false(is.na(mieco:::fastancom_detect(c(9L, 9L, rep(0L, 8)), 10L)))
+  expect_true(is.na(fastancom_detect(c(8L, 8L, 0:6), 9L)))
+  expect_true(is.na(fastancom_detect(c(2L, rep(0L, 9)), 10L)))
+  expect_false(is.na(fastancom_detect(c(9L, 9L, rep(0L, 8)), 10L)))
 
 
   # -----------------------------------------------------------------------
@@ -152,7 +152,7 @@ source('../figure_parts.r', local = TRUE)
       expect_true(maxrel(r$p_value, 2 * stats::pt(-abs(est / se), dof)) < 1e-10, info = cm)
     }
     expect_identical(r$p_adjusted, stats::p.adjust(r$p_value, 'BH'), info = cm)
-    expect_identical(r$reject, mieco:::fastancom_reject(W, K, 0.7)$reject, info = cm)
+    expect_identical(r$reject, fastancom_reject(W, K, 0.7)$reject, info = cm)
   }
 
   # W is ancom()'s with sig_test = 'anova' and no adjustment.

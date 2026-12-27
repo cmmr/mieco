@@ -10,6 +10,7 @@
 #define MIECO_JSON_H
 
 #include "text_out.h"
+#include "mieco_api.h"
 
 enum { MI_J_NULL, MI_J_FALSE, MI_J_TRUE, MI_J_NUMBER, MI_J_STRING, MI_J_ARRAY, MI_J_OBJECT };
 
@@ -51,5 +52,9 @@ void       mi_json_add(mi_json_t *array, const mi_json_t *value);
 
 // As text; with `indent`, a member a line and arrays of values on one line.
 void mi_out_json(const mi_out_t *out, const mi_json_t *x, int indent);
+
+// A node as JSON: a list with names is an object, another an array; a vector is an
+// array, or a value when it is of one; a missing value null, and an infinite one "Inf".
+void mi_out_json_node(const mi_out_t *out, const mi_node *x, int indent);
 
 #endif

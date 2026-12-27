@@ -27,7 +27,7 @@ counts <- fx$counts
 groups <- fx$groups
 tabs   <- fx$null_tables
 core   <- function (metric, weighted, ...)
-  mieco:::sr_core(counts, groups, NULL, metric, 'pf', weighted, 1L, !is.null(list(...)$boot_draws), 1L,
+  sr_core(counts, groups, NULL, metric, 'pf', weighted, 1L, !is.null(list(...)$boot_draws), 1L,
                   'holm', 1L, 0L, 1L, null_tables = tabs, ...)
 
 
@@ -100,7 +100,7 @@ for (k in seq_len(nrow(fx$boot_p))) {
   r  <- fx$boot_p[k, ]
   v1 <- fx$boot_values[[r$index]][[r$group1]]
   v2 <- fx$boot_values[[r$index]][[r$group2]]
-  expect_equal(mieco:::sr_boot_p(v1, v2, v1[[1]] - v2[[1]]), r$p, tolerance = 1e-12)
+  expect_equal(sr_boot_p(v1, v2, v1[[1]] - v2[[1]]), r$p, tolerance = 1e-12)
 }
 
 # Weights: a pair drawn a and b times weighs ab. The second replicate draws
@@ -132,9 +132,9 @@ expect_equal(attr(res, 'bootstrap_values')$nst[2, ], res$nst, tolerance = 1e-14,
 #--------------------------------------------------------
 pa <- counts > 0
 for (w in c(TRUE, FALSE)) {
-  pf <- mieco:::sr_null_tables(counts, 'pf', w, 3L, seed = 1L)
-  pe <- mieco:::sr_null_tables(counts, 'pe', w, 3L, seed = 1L)
-  ff <- mieco:::sr_null_tables(counts, 'ff', w, 3L, seed = 1L)
+  pf <- sr_null_tables(counts, 'pf', w, 3L, seed = 1L)
+  pe <- sr_null_tables(counts, 'pe', w, 3L, seed = 1L)
+  ff <- sr_null_tables(counts, 'ff', w, 3L, seed = 1L)
   for (t in pf) expect_identical(rowSums(t > 0), unname(rowSums(pa)))
   for (t in ff) {
     expect_identical(rowSums(t > 0), unname(rowSums(pa)))
@@ -149,15 +149,15 @@ for (w in c(TRUE, FALSE)) {
   expect_false(identical(pf[[1]], pf[[2]]))
 }
 # The same seed, the same tables; another, others.
-expect_identical(mieco:::sr_null_tables(counts, 'pe', TRUE, 2L, 5L), mieco:::sr_null_tables(counts, 'pe', TRUE, 2L, 5L))
-expect_false(identical(mieco:::sr_null_tables(counts, 'pe', TRUE, 1L, 5L), mieco:::sr_null_tables(counts, 'pe', TRUE, 1L, 6L)))
+expect_identical(sr_null_tables(counts, 'pe', TRUE, 2L, 5L), sr_null_tables(counts, 'pe', TRUE, 2L, 5L))
+expect_false(identical(sr_null_tables(counts, 'pe', TRUE, 1L, 5L), sr_null_tables(counts, 'pe', TRUE, 1L, 6L)))
 # 'pe': a feature's expected occurrence follows its observed one.
-pe  <- mieco:::sr_null_tables(counts, 'pe', FALSE, 300L, seed = 2L)
+pe  <- sr_null_tables(counts, 'pe', FALSE, 300L, seed = 2L)
 occ <- Reduce(`+`, lapply(pe, function (t) colSums(t > 0))) / 300
 expect_true(stats::cor(occ, colSums(pa)) > 0.95)
 # More features than individuals: one of each.
 few <- rbind(a = c(1, 1, 1, 0, 0, 0), b = c(0, 0, 0, 1, 1, 1), c = c(2, 0, 0, 0, 0, 0))
-pe  <- mieco:::sr_null_tables(few, 'pe', TRUE, 200L, seed = 1L)
+pe  <- sr_null_tables(few, 'pe', TRUE, 200L, seed = 1L)
 N   <- rowSums(few)
 ok  <- vapply(pe, function (t) {
   S <- rowSums(t > 0)
@@ -341,7 +341,7 @@ expect_warning(
   "Groups 'b', 'c' have one sample" )
 expect_identical(r2s$n_pairs, c(15L, 0L, 0L))
 # Supplied resamples with a group of one sample.
-expect_warning(r3s <- mieco:::sr_core(
+expect_warning(r3s <- sr_core(
   counts[1:7, ], c(rep('z', 6), 'b'), NULL, 'jaccard', 'pf', TRUE, 10L, TRUE, 2L, 'holm', 1L, 0L, 1L,
   boot_draws = list(matrix(1L, 2, 1), rbind(1:6, c(1, 1, 1, 2, 2, 2)))), 'one sample')
 bv3 <- attr(r3s, 'bootstrap_values')$st
@@ -379,7 +379,7 @@ r4 <- sr(counts, rep(c('a', 'b', 'c'), 4), n_draws = 20, n_bootstraps = 19, p_ad
 expect_equal(attr(r4, 'comparisons')$p_adjusted, pmin(1, 3 * cp$p_value))
 
 # The bootstrap p-value.
-bp <- mieco:::sr_boot_p
+bp <- sr_boot_p
 expect_equal(bp(c(2, 1, 3), c(1, 0, 2), 1), 2 * 3 / 9)  # pairs a <= b: (1,1), (1,2), (2,2)
 expect_equal(bp(c(1, 2, 0), c(2, 3, 1), -1), 2 * 3 / 9)  # pairs a >= b: (1,1), (2,2), (2,1)
 expect_equal(bp(1:3, 1:3, 0), 1)
@@ -426,7 +426,7 @@ expect_identical(sr(counts, groups, n_draws = 30, n_bootstraps = 29),
 
 # Draws in rounds (made twice): the same as in one round.
 for (nm in c('pf', 'ff')) {
-  one <- mieco:::sr_core(counts, groups, NULL, 'jaccard', nm, TRUE, 50L, TRUE, 19L, 'holm', 1L, 0L, 2L)
-  rnd <- mieco:::sr_core(counts, groups, NULL, 'jaccard', nm, TRUE, 50L, TRUE, 19L, 'holm', 1L, 0L, 2L, round_size = 7L)
+  one <- sr_core(counts, groups, NULL, 'jaccard', nm, TRUE, 50L, TRUE, 19L, 'holm', 1L, 0L, 2L)
+  rnd <- sr_core(counts, groups, NULL, 'jaccard', nm, TRUE, 50L, TRUE, 19L, 'holm', 1L, 0L, 2L, round_size = 7L)
   expect_identical(rnd, one, info = nm)
 }

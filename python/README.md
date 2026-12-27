@@ -37,8 +37,7 @@ The extras `pandas`, `scipy` and `plot` install what they are named for:
 
 **The command `mieco` comes along**: the C program of the same library, whose
 commands are these functions (`mieco permanova --help`) and whose files
-Python reads. To leave it out, as conda's package does, which has it as a package of
-its own: `pip install . -C cmake.define.MIECO_CLI=OFF`.
+Python reads. To leave it out: `pip install . -C cmake.define.MIECO_CLI=OFF`.
 
 ## A study
 
@@ -179,6 +178,19 @@ try:
     mieco.da_wilcoxon(study, "colour", study)
 except mieco.InputError as e:
     print(e.arg, e, sep=": ")      # groups: `groups` must be the name of a column of `data`, but 'colour' is not one.
+```
+
+`mieco.check()` finds what is wrong with a call without running it, and `mieco.resolve()` all of
+it, for a form: which arguments apply, and why a choice can't be made. Both read what
+`mieco.schema()` says of the function: its arguments, their types, limits, defaults and choices.
+
+```python
+form = mieco.resolve("alpha_test", {"test": "wilcoxon", "groups": "colour"}, {"columns": {"site": {"class": "categorical"}}})
+for problem in form["problems"]:
+    print(problem["arg"], problem["code"], problem.get("columns"))      # groups unknown_column ['colour']; groups missing None
+print(form["params"]["contrast"]["active"])
+
+[argument["name"] for argument in mieco.schema("shannon")["params"]]
 ```
 
 Ctrl-C stops a call. Several threads may call mieco, and take turns: one call

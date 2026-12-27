@@ -107,8 +107,11 @@ plain_alpha_metrics()
 
   # Depth grids (iNEXT's knots). ====
 
-  for (g in fx$grids)
-    expect_identical(mieco:::hx_grid(168, NULL, g$endpoint, g$knots), as.double(g$m), info = paste(g$endpoint, g$knots))
+  one <- fx$tables$spider[1L, , drop = FALSE]
+  for (g in fx$grids) {
+    he <- hill_extrapolation(one, max_depth = g$endpoint, n_depths = g$knots, n_bootstraps = 0, cpus = cpus)
+    expect_identical(unique(he$size$depth), as.double(g$m), info = paste(g$endpoint, g$knots))
+  }
   he <- hill_extrapolation(fx$tables$spider, depths = c(5, 500, 10), n_bootstraps = 0, cpus = cpus)
   expect_identical(unique(he$size$depth[he$size$sample == 'Girdled']), c(5, 10, 168, 500))
   he <- hill_extrapolation(fx$tables$spider, depths = c(5, 500, 10), max_depth = 300, n_bootstraps = 0, cpus = cpus)
@@ -171,7 +174,7 @@ plain_alpha_metrics()
       i <- match(s, rownames(x))
       sz <- lapply(seq_len(nrow(x)), function (k) if (k == i) sort(unique(r$depth)) else numeric(0))
       em <- lapply(seq_len(nrow(x)), function (k) numeric(0))
-      res <- mieco:::hx_run(x, 1L, sz, em, em, 0:2, 0L, 0L, cpus)
+      res <- hx_run(x, 1L, sz, em, em, 0:2, 0L, 0L, cpus)
       v <- res$size[cbind(match(r$depth, sort(unique(r$depth))), r$q + 1)]
       expect_true(rel(v, r$qD) < 1e-10, info = paste(tb, s))
       expect_true(max(abs(res$size[match(r$depth, sort(unique(r$depth))), 4] - r$SC)) < 1e-10, info = paste(tb, s))

@@ -22,9 +22,9 @@
   # ConQuR's cases, through the internal hook with ConQuR's draws.
   run_case <- function (cs, draws) {
     counts <- fx$counts; margin <- 1L; cpus <- 1L
-    info   <- mieco:::batch_input()
-    design <- mieco:::batch_design(fx$batch, ~ sex + age, fx$covar, info, 1L)
-    o <- mieco:::conqur_options(
+    info   <- batch_input()
+    design <- batch_design(fx$batch, ~ sex + age, fx$covar, info, 1L)
+    o <- conqur_options(
       design, cs$batch_ref, isTRUE(cs$logistic_lasso),
       if (is.null(cs$quantile_type)) 'standard' else cs$quantile_type,
       isTRUE(cs$simple_match),
@@ -32,7 +32,7 @@
       isTRUE(cs$interplt), 0.4999,
       if (is.null(cs$taus)) seq(0.005, 0.995, by = 0.005) else cs$taus,
       isTRUE(cs$libsize), 10L )
-    mieco:::conqur_core(info, design, o, 0L, 1L, draws = draws)$adjusted
+    conqur_core(info, design, o, 0L, 1L, draws = draws)$adjusted
   }
 
   # Count by count where ConQuR's fits are exact: simple matching is

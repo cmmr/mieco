@@ -401,28 +401,6 @@ mieco_stamp <- function (kind, title = NULL, plots = NULL, norm = NULL, ..., ste
 }
 
 
-# A count table that mieco transformed: `x` with `.mieco` holding `fn`,
-# `norm` and `history`. A base matrix also gets the class
-# c('mieco', 'matrix', 'array'), so that print() leaves `.mieco` out;
-# sparse and other tables keep their class.
-mieco_table <- function (x, norm, step = mieco_step()) {
-  x     <- object_rows(x, step)
-  title <- default_title(step$fn)
-  info <- list(
-    fn      = step$fn,
-    kind    = 'table',
-    title   = title,
-    norm    = c(step$norm, norm),
-    history = step_history(step),
-    auto_title = title )
-  info <- info[!vapply(info, is.null, logical(1))]
-  if (is.matrix(x) && !isS4(x) && is.null(oldClass(x)))
-    oldClass(x) <- c('mieco', 'matrix', 'array')
-  attr(x, '.mieco') <- info
-  x
-}
-
-
 
 #------------------------------------------------------------------------------
 # History.
@@ -540,69 +518,6 @@ mieco_begin <- function (fn) {
 }
 
 
-# Records argument `name` of the exported function now running as `value`
-# in its history step, in place of what mieco_begin() recorded: for an
-# argument that the function itself puts in a form history can keep (such
-# as varpart()'s sets, a list); among the omitted arguments when `value` is
-# NULL. The arguments named in `drop` are forgotten (sets in `...` that
-# `name` now holds).
-mieco_step_record <- function (name, value, drop = character(0)) {
-  env <- mieco_step_env()
-  if (is.null(env)) return (invisible())  # nocov: called from exported functions only
-  rec  <- get('.mieco_step', envir = env, inherits = FALSE)
-  st   <- rec$step
-  args <- st$args[setdiff(names(st$args), c(name, drop))]
-  omit <- setdiff(st$omitted, c(name, drop))
-  if (is.null(value)) omit <- c(omit, name)
-  else                args[name] <- list(value)
-  rec$step <- c(
-    list(fn = st$fn),
-    if (length(args))      list(args = args),
-    if (length(omit))      list(omitted = omit),
-    if (length(st$inputs)) list(inputs = st$inputs),
-    st[names(st) %in% c('tables', 'levels')] )
-  assign('.mieco_step', rec, envir = env)
-  invisible()
-}
-
-
-# Records the tables of the list `tabs`, the argument of the exported
-# function now running (rpca_joint(), diablo()), in its history step: their
-# names (`tables`; `prefix` and a number for a list without), and the
-# history of each that mieco made (`inputs`, named by table). A list that
-# the function will refuse is not recorded.
-mieco_step_tables <- function (tabs, prefix) {
-  env <- mieco_step_env()
-  if (is.null(env) || !is.list(tabs) || is.object(tabs) || !length(tabs)) return (invisible())
-  nms <- names(tabs)
-  if (is.null(nms)) nms <- paste0(prefix, seq_along(tabs))
-  if (anyNA(nms) || !all(nzchar(nms)) || anyDuplicated(nms)) return (invisible())
-  past <- stats::setNames(lapply(tabs, function (x) mieco_attr(x)$history), nms)
-  past <- past[lengths(past) > 0L]
-  rec  <- get('.mieco_step', envir = env, inherits = FALSE)
-  st   <- rec$step
-  rec$step <- c(
-    st[setdiff(names(st), 'inputs')],
-    if (length(st$inputs) || length(past)) list(inputs = c(st$inputs, past)),
-    list(tables = nms) )
-  assign('.mieco_step', rec, envir = env)
-  invisible()
-}
-
-
-# Records the levels `lev` of the ordered variable `name`, in the order
-# tested, in the history step of the exported function now running
-# (alpha_clme()).
-mieco_step_levels <- function (name, lev) {
-  env <- mieco_step_env()
-  if (is.null(env)) return (invisible())
-  rec <- get('.mieco_step', envir = env, inherits = FALSE)
-  rec$step$levels <- stats::setNames(list(lev), name)
-  assign('.mieco_step', rec, envir = env)
-  invisible()
-}
-
-
 # An argument's value as history keeps it, or NULL when it is too large to
 # keep: NULL itself, a formula (as a string), or a vector of up to
 # STEP_MAX_LEN values (a factor as its labels), without attributes but
@@ -646,49 +561,6 @@ mieco_step <- function () {
       return (get('.mieco_step', envir = env, inherits = FALSE))
   }
   list()
-}
-
-
-# The frame of the exported function now running (the one mieco_begin()
-# set up), or NULL.
-mieco_step_env <- function () {
-  for (i in rev(seq_len(sys.nframe()))) {
-    env <- sys.frame(i)
-    if (exists('.mieco_step', envir = env, inherits = FALSE)) return (env)
-  }
-  NULL
-}
-
-
-# A table made from an object (rbiom, phyloseq, SummarizedExperiment, moxi;
-# `step$object`) has its samples in rows, mieco's default orientation,
-# however the object stores them: `x`, made with the samples on the
-# function's `margin`, is transposed when that is 2, its other attributes
-# kept. A table given as such keeps its orientation.
-object_rows <- function (x, step = mieco_step()) {
-  force(x)  # made first: it may set the function's `margin` (philr())
-  if (!isTRUE(step$object)) return (x)
-  env <- mieco_step_env()
-  m   <- if (!is.null(env)) tryCatch(get('margin', envir = env, inherits = FALSE), error = function (e) NULL)
-  if (!identical(as.integer(m), 2L)) return (x)
-  table_t(x)
-}
-
-
-# `x` transposed, of the same class (base, Matrix or slam), with its other
-# attributes (but `.mieco`, which the caller sets) kept.
-table_t <- function (x) {
-  att <- attributes(x)
-  keep <- att[setdiff(names(att), c('dim', 'dimnames', 'class', 'names', '.mieco',
-                                    'Dim', 'Dimnames', 'i', 'j', 'p', 'x', 'v', 'nrow', 'ncol', 'factors', 'uplo', 'diag'))]
-  out <- switch(
-    get_matrix_package(x),
-    base   = { cl <- oldClass(x); y <- t(unclass(x)); if (!is.null(cl)) oldClass(y) <- cl; y },
-    slam   = { y <- x; y$i <- x$j; y$j <- x$i; y$nrow <- x$ncol; y$ncol <- x$nrow
-               y$dimnames <- if (!is.null(x$dimnames)) rev(x$dimnames); y },
-    Matrix = Matrix::t(x) )
-  for (nm in names(keep)) attr(out, nm) <- keep[[nm]]
-  out
 }
 
 

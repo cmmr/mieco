@@ -187,6 +187,6 @@
 
   expect_identical(replace_zeros(counts = m, method = 'cmultRepl'), replace_zeros_gbm(m))
   expect_identical(replace_zeros(m, 'czm', threshold = 0.3), replace_zeros_czm(m, threshold = 0.3))
-  expect_error(replace_zeros(m, 'gbm', threshold = 0.3), 'unused argument')
+  expect_error(replace_zeros(m, 'gbm', threshold = 0.3), '`replace_zeros_gbm()` has no argument `threshold`.', fixed = TRUE, class = 'mieco_input_error')
 
 #})

@@ -399,7 +399,7 @@ static void check_sides (const cli_specs_t *specs, const mi_json_t *inputs, cons
 // The job with its inputs read and its arguments
 // checked, as the arguments of the call: cli_prepare().
 //======================================================
-static mi_node *prepare (cli_job_t *job, cli_problems_t *problems, input_t *in, const mi_node *given) {
+static mi_node *prepare (cli_job_t *job, mi_findings_t *problems, input_t *in, const mi_node *given) {
 
   const cli_specs_t *specs  = job->specs;
   const char        *fn     = specs->fn->name;
@@ -425,37 +425,6 @@ static mi_node *prepare (cli_job_t *job, cli_problems_t *problems, input_t *in, 
       mi_input_error(p->name, NULL, "%s() needs --%s.", fn, p->name);
   }
 
-  // A plot's result first: its kind says which arguments there are.
-  input_t drawn;
-  memset(&drawn, 0, sizeof drawn);
-  if (specs->fn->draws && !given) {
-    for (size_t k = 0; k < inputs->n; k++) if (strcmp(inputs->key[k], specs->param[0]->name) == 0 && inputs->v.item[k].type == MI_J_OBJECT) take_input(&inputs->v.item[k], specs->param[0], &drawn);
-    const cli_figure_t *f   = cli_figure_for(specs->fn, drawn.value);
-    const cli_specs_t  *own = cli_specs(&f->fn, NULL);
-    int                 split = mi_result_is(drawn.value, "split");
-    // (What every figure takes is checked before anything else, as in R's program.)
-    mi_json_t      *first = mi_json_new(MI_J_OBJECT);
-    int             as[MAX_PARAMS] = { P_NONE };
-    cli_problems_t  wrong = { NULL, 0, 0 };
-    cli_facts_t     none;
-    cli_call_t      call = { own, first, inputs, &none };
-    memset(&none, 0, sizeof none);
-    for (size_t k = 0; k < args->n; k++) if (cli_param_at(own, args->key[k]) >= own->n - f->n_graphic) mi_json_set(first, args->key[k], &args->v.item[k]);
-    if (first->n) cli_check_args(&call, as, &wrong);
-    for (int k = 0; k < wrong.n; k++) if (cli_param_at(own, wrong.all[k].arg) >= own->n - f->n_graphic) mi_input_error(wrong.all[k].arg, NULL, "%s", wrong.all[k].message);
-    for (int which = 0; which < 2; which++) {
-      mi_json_t *x = which ? args : inputs;
-      for (size_t k = 0; k < x->n; ) {
-        int at = cli_param_at(own, x->key[k]);
-        if (at >= 0 && (split || at < own->n - f->n_graphic - f->n_split || at >= own->n - f->n_graphic)) { k++; continue; }
-        cli_problem(problems, x->key[k], mi_text("`%s()` has no argument --%s for a result of kind \"%s\".", fn, x->key[k], f->kind), "invalid");
-        mi_json_drop(x, x->key[k]);
-      }
-    }
-    job->specs = specs = own;
-    cli.specs  = *specs;
-  }
-
   size_t   m = given ? given->n : 0, n = 0;
   mi_node *out = mi_node_new(NULL, MI_T_LIST, m + inputs->n + args->n + 1);
   memset(in, 0, MAX_PARAMS * sizeof(input_t));
@@ -465,7 +434,7 @@ static mi_node *prepare (cli_job_t *job, cli_problems_t *problems, input_t *in, 
     const cli_param_t *p  = specs->param[at];
     if (inputs->v.item[k].type != MI_J_OBJECT) mi_input_error(p->name, NULL, "The call's input \"%s\" names no file.", p->name);
     mi_json_drop(args, p->name);
-    if (drawn.value && at == 0) in[at] = drawn; else take_input(&inputs->v.item[k], p, &in[at]);
+    take_input(&inputs->v.item[k], p, &in[at]);
     // (A NULL in place of what a moxi file hasn't, which history has as the
     // file's, not as NULL.)
     mi_node *x = in[at].value;
@@ -474,24 +443,33 @@ static mi_node *prepare (cli_job_t *job, cli_problems_t *problems, input_t *in, 
     mi_node_set(NULL, out, n++, p->name, x);
   }
 
-  cli_facts_t facts;
-  memset(&facts, 0, sizeof facts);
-  facts.data = samples_of(specs, inputs, in);
-  if (!facts.data && mi_node_get(given, "data")) facts.data = mi_sample_data(mi_node_get(given, "data"));
-  check_sides(specs, inputs, in, facts.data);
+  cli_call_t call;
+  memset(&call, 0, sizeof call);
+  call.specs  = specs;
+  call.args   = args;
+  call.inputs = inputs;
+  call.given  = given;
+  call.data   = samples_of(specs, inputs, in);
+  if (!call.data && mi_node_get(given, "data")) call.data = mi_sample_data(mi_node_get(given, "data"));
+  check_sides(specs, inputs, in, call.data);
   for (int k = 0; k < specs->n; k++)
-    if (specs->param[k]->type == P_SAMPLES && in[k].value && mi_is_atomic(in[k].value)) facts.values[k] = in_order_of(&in[k], facts.data);
+    if (specs->param[k]->type == P_SAMPLES && in[k].value && mi_is_atomic(in[k].value)) call.values[k] = in_order_of(&in[k], call.data);
 
-  int        as[MAX_PARAMS] = { P_NONE };
-  cli_call_t call = { specs, args, inputs, &facts };
-  cli_check_args(&call, as, problems);
+  // A plot takes what it does for this kind of result.
+  if (specs->fn->draws) {
+    call.drawn = mi_node_get(given, specs->param[0]->name) ? mi_node_get(given, specs->param[0]->name) : in[0].value;
+    call.own   = given ? specs : cli_figure_specs(specs->fn, call.drawn);
+  }
+
+  mi_node *nodes[MAX_PARAMS] = { NULL };
+  cli_check_args(&call, nodes, problems);
   if (problems->n) return NULL;
   int cpus = 0;
   for (size_t k = 0; k < args->n; k++) {
     int                at = cli_param_at(specs, args->key[k]);
     const cli_param_t *p  = specs->param[at];
     if (strcmp(p->name, "cpus") == 0) { if (job->cpus) continue; cpus = 1; }
-    mi_node_set(NULL, out, n++, p->name, cli_arg_node(p, &args->v.item[k], as[at]));
+    mi_node_set(NULL, out, n++, p->name, nodes[at]);
   }
   if (job->cpus && !cpus && cli_param_at(specs, "cpus") >= 0) mi_node_set(NULL, out, n++, "cpus", mi_node_integer(NULL, job->cpus));
   out->n = n;
@@ -509,7 +487,7 @@ static void check_trees (const cli_specs_t *specs, const input_t *in) {
   }
 }
 
-mi_node *cli_prepare (cli_job_t *job, cli_problems_t *problems, const mi_node *given) {
+mi_node *cli_prepare (cli_job_t *job, mi_findings_t *problems, const mi_node *given) {
   return prepare(job, problems, (input_t *) mi_alloc(MAX_PARAMS, sizeof(input_t)), given);
 }
 
@@ -528,10 +506,10 @@ static mi_node *with_centroids (const cli_job_t *job, mi_node *args) {
 }
 
 static mi_node *prepare_and_run (cli_job_t *job, input_t *in) {
-  cli_problems_t problems = { NULL, 0, 0 };
+  mi_findings_t problems = { NULL, 0, 0 };
   if (!in) in = (input_t *) mi_alloc(MAX_PARAMS, sizeof(input_t));
   mi_node *args = prepare(job, &problems, in, NULL);
-  if (problems.n) mi_input_error(problems.all[0].arg, NULL, "%s", problems.all[0].message);
+  if (problems.n) cli_refuse(&problems);
   check_trees(job->specs, in);
   return mi_call(job->specs->fn->name, with_centroids(job, args), NULL);
 }
@@ -628,9 +606,9 @@ int cli_run (cli_job_t *job) {
   input_t *in = (input_t *) mi_alloc(MAX_PARAMS, sizeof(input_t));
   mi_node *x;
   if (draws) {
-    cli_problems_t problems = { NULL, 0, 0 };
-    mi_node       *args     = prepare(job, &problems, in, NULL);
-    if (problems.n) mi_input_error(problems.all[0].arg, NULL, "%s", problems.all[0].message);
+    mi_findings_t problems = { NULL, 0, 0 };
+    mi_node      *args     = prepare(job, &problems, in, NULL);
+    if (problems.n) cli_refuse(&problems);
     x = (mi_node *) cli_draw_call(job, args);
   }
   else x = prepare_and_run(job, in);
@@ -708,7 +686,7 @@ int cli_convert (char *const *words, int n) {
   if (moxi && strcmp(job.out, "-") == 0) mi_input_error(NULL, NULL, "--out must be a file: a moxi file can't go to the standard output.");
   cli_can_write(job.out);
 
-  cli_problems_t problems = { NULL, 0, 0 };
+  mi_findings_t problems = { NULL, 0, 0 };
   input_t       *in = (input_t *) mi_alloc(MAX_PARAMS, sizeof(input_t));
   prepare(&job, &problems, in, NULL);
   mi_study_t s = { in[0].is_moxi ? NULL : in[0].value, 1, "counts", in[1].value, NULL, in[2].value, NULL };
@@ -725,14 +703,33 @@ int cli_convert (char *const *words, int n) {
 }
 
 
-void cli_check_out (const cli_problems_t *problems, const mi_json_t *record) {
+// A finding's fields that are lists of names, by name; NULL for those that it hasn't.
+#define N_LISTS 4
+static const char *const LISTS[N_LISTS] = { "samples", "columns", "levels", "features" };
+
+static const mi_node *list_of (const mi_finding_t *f, int k) {
+  const mi_node *all[N_LISTS] = { f->samples, f->columns, f->levels, f->features };
+  return all[k] && all[k]->n ? all[k] : NULL;
+}
+
+static mi_json_t *names_of (const mi_node *x) {
+  const char *const *s   = mi_labels(x);
+  mi_json_t         *out = mi_json_new(MI_J_ARRAY);
+  for (size_t k = 0; k < x->n; k++) mi_json_add(out, mi_json_str(s[k]));
+  return out;
+}
+
+void cli_check_out (const mi_findings_t *problems, const mi_json_t *record) {
   mi_json_t *doc = mi_json_new(MI_J_OBJECT), *all = mi_json_new(MI_J_ARRAY);
   all->list = 1;
   for (int k = 0; k < problems->n; k++) {
-    mi_json_t *p = mi_json_new(MI_J_OBJECT);
-    mi_json_set(p, "arg",     problems->all[k].arg ? mi_json_str(problems->all[k].arg) : mi_json_new(MI_J_NULL));
-    mi_json_set(p, "message", mi_json_str(problems->all[k].message));
-    mi_json_set(p, "type",    mi_json_str(problems->all[k].type));
+    const mi_finding_t *f = &problems->all[k];
+    mi_json_t          *p = mi_json_new(MI_J_OBJECT);
+    mi_json_set(p, "arg",     f->arg ? mi_json_str(f->arg) : mi_json_new(MI_J_NULL));
+    mi_json_set(p, "message", mi_json_str(f->message));
+    mi_json_set(p, "type",    mi_json_str(f->type));
+    mi_json_set(p, "code",    mi_json_str(f->code));
+    for (int j = 0; j < N_LISTS; j++) if (list_of(f, j)) mi_json_set(p, LISTS[j], names_of(list_of(f, j)));
     mi_json_add(all, p);
   }
   mi_json_set(doc, "ok", mi_json_lgl(!problems->n));
@@ -745,8 +742,31 @@ void cli_check_out (const cli_problems_t *problems, const mi_json_t *record) {
   cli_close(f);
 }
 
+static void put_text (void *ctx, const char *s, size_t n) { mi_text_add((mi_text_t *) ctx, s, n); }
+
+MI_NORET void cli_refuse (const mi_findings_t *problems) {
+  const mi_finding_t *f = &problems->all[0];
+  mi_text_t           t = { NULL, 0, 0 };
+  const mi_out_t      out = { put_text, &t };
+  mi_text_adds(&t, "");
+  for (int j = 0; j < N_LISTS; j++) if (list_of(f, j)) {
+    mi_text_adds(&t, mi_text(",\"%s\":", LISTS[j]));
+    mi_out_json(&out, names_of(list_of(f, j)), 0);
+  }
+  // (Copies, as an error is said when the call's memory is gone.)
+  const char *more = mi_text_end(&t);
+  snprintf(cli.code, sizeof cli.code, "%s", f->code);
+  free(cli.more);
+  if ((cli.more = (char *) malloc(strlen(more) + 1)) != NULL) strcpy(cli.more, more);
+  mi_condition_t c;
+  memset(&c, 0, sizeof c);
+  c.text = f->message;
+  c.arg  = f->arg;
+  mi_raise(&c);
+}
+
 int cli_check (cli_job_t *job) {
-  cli_problems_t problems = { NULL, 0, 0 };
+  mi_findings_t problems = { NULL, 0, 0 };
   input_t *in = (input_t *) mi_alloc(MAX_PARAMS, sizeof(input_t));
   cli.checking = 1;    // (An input error from here on is the one problem.)
   prepare(job, &problems, in, NULL);

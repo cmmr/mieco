@@ -413,7 +413,7 @@ y <- good({
 })
 expect_identical(y$trees$phylogeny[c('rooted', 'parent')], list(rooted = FALSE, parent = rep(NA_integer_, 4)))
 expect_null(moxi_part(y, 'tree'))
-expect_error(faith(ex_counts, tree = y), 'has no tree of its features', class = 'mieco_input_error')
+expect_error(faith(mieco::ex_counts, tree = y), 'has no tree of its features', class = 'mieco_input_error')
 
 # A sequence of one element: marked with I(), but not where the format says that
 # the key has a sequence.

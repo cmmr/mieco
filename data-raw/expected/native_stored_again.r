@@ -1,13 +1,14 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 
-# Puts what a function gives now into tests/full/expected/native_<function>.rds
-# (native_stored.r), in those of its cases where it gives something else, beyond
-# 1e-9 of a number's size: for a change that is meant to be one, after looking
-# at each of them (it prints them). Run with the package installed, from the package
-# root, and the libraries that native_stored.r needs:
+# Puts what the functions of a family give now into tests/full/expected/native_<family>.rds
+# (native_stored.r), in those of its cases where they give something else, beyond 1e-9 of a
+# number's size: for a change that is meant to be one, after looking at each of them (it
+# prints the first, and says which). A new case goes in as `more` does in native_stored.r: with the argument
+# `add`, a file of R that makes `cases`, a list of list(<function>, <argument> = ...).
+# Run with the package installed, from the package root:
 #
-#   Rscript data-raw/expected/native_stored_again.r <function> ...
+#   Rscript data-raw/expected/native_stored_again.r <family> ... [add=<file.r>]
 #
 # So far:
 #   2026-12-26  alpha_lm, 19 cases: the correlation of random effects one of which has
@@ -15,23 +16,47 @@
 #               of one value, has no fit; and a time in seconds, whose fits were right to 1e-7. backward_select,
 #               4 cases: the same, and a likelihood ratio that is 0 but for rounding.
 #               (plans/maaslin3.md, "The random-effects fit")
+#   2026-12-27  tables, 778 cases, and rpca, 3: no other result; the digest no longer tells the
+#               order of an S4 object's slots. (The R code of ee46c41 gives the same new digests.)
 
 library(mieco)
 attach(loadNamespace('mieco'), name = 'all_mieco')
 rm(list = '.__NAMESPACE__.', envir = as.environment('all_mieco'))
 source(file.path('tests', 'full', 'helper.r'))
-root <- normalizePath('.')
+arg <- commandArgs(TRUE)
+add <- sub('^add=', '', grep('^add=', arg, value = TRUE))
+own <- new.env(parent = globalenv())
+if (length(add)) source(add, local = own)
 
-for (fn in commandArgs(TRUE)) {
-  setwd(file.path(root, 'tests', 'full', 'build'))   # (Where native_stored_differ() finds the file.)
-  i    <- native_stored_differ(fn, 1e-9)
-  file <- file.path(root, 'tests', 'full', 'expected', paste0('native_', fn, '.rds'))
+# Where `x` is in `all`, added if it isn't.
+place <- function (x, all) {
+  for (i in seq_along(all)) if (identical(all[[i]], x)) return (list(at = i, all = all))
+  all[length(all) + 1L] <- list(x)
+  list(at = length(all), all = all)
+}
+
+for (family in setdiff(arg, grep('^add=', arg, value = TRUE))) {
+  file <- file.path('tests', 'full', 'expected', paste0('native_', family, '.rds'))
   ref  <- readRDS(file)
-  for (k in i) {
-    case <- ref$cases[[k]]
-    args <- lapply(case$args, function (j) ref$pool[[j]])
-    ref$cases[[k]] <- c(call_outcome(do.call(fn, args, quote = TRUE)), case['args'])[names(case)]
+  bad  <- as.integer(sub('.* ', '', native_stored_differ(family, path = file)))
+  for (case in if (length(add)) own$cases) {
+    k <- place(case[[1L]], ref$fns);           ref$fns   <- unlist(k$all); ref$fn    <- c(ref$fn, k$at)
+    k <- place(names(case)[-1L], ref$names);   ref$names <- k$all;         ref$named <- c(ref$named, k$at)
+    at <- integer(0)
+    for (a in case[-1L]) { k <- place(a, ref$pool); ref$pool <- k$all; at <- c(at, k$at) }
+    ref$args  <- c(ref$args, list(at))
+    ref$value <- cbind(ref$value, NA_real_)
+    ref$heard <- c(ref$heard, NA_integer_)
+    bad <- c(bad, length(ref$fn))
   }
-  cat(fn, ':', length(i), 'of', length(ref$cases), 'cases:', i, '\n')
+  for (i in bad) {
+    args <- stats::setNames(lapply(ref$args[[i]], function (k) ref$pool[[k]]), ref$names[[ref$named[[i]]]])
+    now  <- native_digest(call_outcome(do.call(ref$fns[[ref$fn[[i]]]], args, quote = TRUE)))
+    k    <- place(now$said, ref$said)
+    ref$said       <- k$all
+    ref$heard[[i]] <- k$at
+    ref$value[, i] <- now$value
+  }
+  cat(family, ':', length(bad), 'of', length(ref$fn), 'cases:', utils::head(bad, 50L), '\n')
   saveRDS(ref, file, version = 2, compress = 'xz')
 }

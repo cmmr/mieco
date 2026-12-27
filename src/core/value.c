@@ -101,9 +101,16 @@ static mi_node *node_shell (mi_pool *pool, int type, size_t n) {
   return node;
 }
 
+#define MANY 4096
+
 mi_node *mi_node_new (mi_pool *pool, int type, size_t n) {
   mi_node *node = node_shell(pool, type, n);
   if (!node || type == MI_T_NULL) return node;
+  // (Many numbers of a call without a pool: the binding's own vector, if it gives one.)
+  if (!pool && n >= MANY && (type == MI_T_DOUBLE || type == MI_T_INTEGER || type == MI_T_LOGICAL) && (node->v.any = mi_vector(type, n)) != NULL) {
+    memset(node->v.any, 0, n * type_size(type));
+    return node;
+  }
   node->v.any = mi_pool_alloc(pool, n, type_size(type));
   if (!node->v.any) return NULL;
   if (type == MI_T_LIST)

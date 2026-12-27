@@ -381,7 +381,7 @@ source('../figure_parts.r', local = TRUE)
   expect_error(da_test(xi, 'ancom', data = meta, formula = ~ grp + age), 'compares one grouping')
   expect_error(da_test(xi, 'ancom', 'grp', meta, formula = ~ grp), 'not both')
   expect_error(da_test(xi, 'ancom', data = meta, formula = ~ log(age)), 'single variable')
-  expect_error(da_test(xi, 'da_ttest', meta$grp, n_draws = 3), 'unused argument')
+  expect_error(da_test(xi, 'da_ttest', meta$grp, n_draws = 3), '`da_ttest()` has no argument `n_draws`.', fixed = TRUE, class = 'mieco_input_error')
 
   # ancombc()'s `groups` alone is the model ~ groups.
   a <- ancombc(xi, data = meta, groups = 'grp', cpus = 1L)
@@ -455,8 +455,8 @@ source('../figure_parts.r', local = TRUE)
   expect_error(da_wilcoxon(matrix(letters[1:6], 2), 1:2), '`counts` must be numeric')
 
   # A group method's formula.
-  expect_error(da_formula_groups(1, 'da_x'), '`formula` must be a formula')
-  expect_error(da_formula_groups(y ~ g, 'da_x'), 'compares one grouping.*\\(2 terms\\)')
+  expect_error(da_test(dx, 'ttest', formula = 1), '`formula` must be a formula')
+  expect_error(da_test(dx, 'ttest', formula = y ~ g), 'compares one grouping.*\\(2 terms\\)')
   expect_error(match_da_test(1), '`test` must be a character vector')
 
 #})

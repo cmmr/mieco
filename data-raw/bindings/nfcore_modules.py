@@ -3,12 +3,13 @@
 
 """Writes nf-core modules, one a command of the C program, from the schema.
 
-    python data-raw/bindings/nfcore_modules.py [--check]              # the worked one, in nf-core/
+    python data-raw/bindings/nfcore_modules.py [--check]              # all of them, in nf-core/
     python data-raw/bindings/nfcore_modules.py --out <folder> [--all | <function> ...]
 
-nf-core/ has the layout of nf-core/modules, with one module: permanova. A pull
-request there takes a folder that ``--out`` writes, once bioconda has the
-package: plans/packaging.md, "nf-core".
+nf-core/ has the layout of nf-core/modules. A pull request there takes what
+``--out`` writes of a few modules, with their snapshots, once bioconda has the
+package: plans/packaging.md, "nf-core". The snapshots
+(``tests/main.nf.test.snap``) are nf-test's own, and are left as they are.
 """
 
 import argparse
@@ -24,9 +25,8 @@ from test_inputs import one as file_name
 from test_inputs import word_list
 
 FOLDER = "nf-core"
-WORKED = ("permanova",)
 # The build of bioconda's package, which names the container: known once it is there.
-BUILD = "h577a1d6_0"
+BUILD = "py312h577a1d6_0"
 
 FILES = {
     "counts": ("*.{tsv,biom,moxi}", "Table of counts: tab-separated text with samples in columns, a BIOM table (JSON) or a moxi file"),
@@ -55,7 +55,7 @@ def in_files(fn):
         type = a["type"]
         if type in ("object", "list") and a.get("required"):
             type = next((f for f in a.get("forms", ["counts"]) if f in FILES), "counts")
-        if type in FILES and (a.get("required") or name in ("data", "tree")):
+        if type in FILES:  # (Those that can be left out too: a file that is no input isn't there when the process runs.)
             out.append((name, a, type))
         elif other_forms(a) and a.get("required"):
             out.append((name, a, "table"))
@@ -69,6 +69,11 @@ def values(fn):
     return [(n, a) for n, a in arguments(fn).items() if a.get("required") and n not in files and n not in SKIP and n != "..."]
 
 
+def several(a):
+    """Whether a value can be a list: names of features, of tips."""
+    return a["type"] in ("features", "string", "columns") and a.get("max_n") != 1
+
+
 def at_sign(fn, name):
     return "@" if arguments(fn)[name]["type"] in ("samples", "columns") else ""
 
@@ -80,12 +85,15 @@ def command(fn):
         if a["type"] == "list":
             lets.append(f'    def {name}_arg = [{name}].flatten().collect {{ it -> "${{it.baseName}}=${{it}}" }}.join(\' \')')
             lines.append(f"--{name} ${{{name}_arg}}")
-        elif a.get("required"):
+        elif a.get("required") and not other_forms(a):
             lines.append(f"--{name} {at_sign(fn, name)}${{{name}}}")
         else:
-            lets.append(f"    def {name}_arg = {name} ? \"--{name} ${{{name}}}\" : ''")
+            lets.append(f"    def {name}_arg = {name} ? \"--{name} {at_sign(fn, name)}${{{name}}}\" : ''")
             lines.append(f"${{{name}_arg}}")
-    lines += [f"--{name} '${{{name}}}'" for name, _ in values(fn)]
+    for name, a in values(fn):
+        if several(a):
+            lets.append(f"    def {name}_arg = [{name}].flatten().collect {{ it -> \"'${{it}}'\" }}.join(' ')")
+        lines.append(f"--{name} ${{{name}_arg}}" if several(a) else f"--{name} '${{{name}}}'")
     return lets, lines
 
 
@@ -192,7 +200,9 @@ input:
         said = plain(a.get("desc", ""))
         what = f"{what}. {said}" if name not in ("counts", "data", "tree", "dm") else what + "."
         if not a.get("required"):
-            what += " Optional: [] for none."
+            what = what.rstrip() + " Optional: [] for none."
+        elif other_forms(a):
+            what = what.rstrip() + f" Or [], and the names of columns of the metadata in ext.args: --{name} <column> ..."
         out += f"""\
   - - meta{n if n > 1 else ''}:
         type: map
@@ -208,8 +218,8 @@ input:
     for name, a in values(fn):
         out += f"""\
   - {name}:
-      type: string
-      description: {block(plain(a.get("desc", "")), 8)}
+      type: {"list" if several(a) else "string"}
+      description: {block(plain(a.get("desc", "")) + (" One, or a list." if several(a) else ""), 8)}
 """
     out += "output:\n"
     kind = "nwk" if is_tree(fn) else "tsv"
@@ -273,6 +283,8 @@ def nf_test(fn):
         v = given.pop(name, None)
         if isinstance(v, dict):
             text = "[" + ", ".join(one(x) for x in v.values()) + "]"
+        elif name == "counts" and "feature_groups" in given:   # (A rank, of a table that has its taxonomy.)
+            text = "file(params.modules_testdata_base_path + 'mieco/study.biom', checkIfExists: true)"
         elif isinstance(v, calls.Of):
             text = one(v)
         else:
@@ -282,7 +294,7 @@ def nf_test(fn):
         lines += [f"input[{k}] = [", f"    [ id:'{'test' if k == 0 else 'study'}' ],", f"    {text}", "]"]
     for k, (name, _) in enumerate(vals, len(files)):
         v = given.pop(name)
-        lines.append(f"input[{k}] = '{v}'" if not isinstance(v, list) else f"input[{k}] = '{' '.join(map(str, v))}'")
+        lines.append(f"input[{k}] = '{v}'" if not isinstance(v, list) else f"input[{k}] = [{', '.join(repr(str(x)) for x in v)}]")
     more = [w if re.fullmatch(r"[\w.=-]+", w) else f"'{w}'" for w in word_list(fn, given)[1:]]
     inputs = "\n".join(" " * 16 + line for line in lines)
     check = (
@@ -426,9 +438,14 @@ def functions():
 
 def files():
     out = {f"{FOLDER}/{path}": text for path, text in AROUND.items()}
-    for fn in WORKED:
+    for fn in functions():
         out |= {f"{FOLDER}/{path}": text for path, text in module(fn).items()}
     return out
+
+
+def snapshots():
+    """nf-test's record of each module's test, which is made by running it."""
+    return tuple(f"{FOLDER}/modules/nf-core/mieco/{module_name(fn)}/tests/main.nf.test.snap" for fn in functions())
 
 
 def main():
@@ -442,14 +459,17 @@ def main():
         for path, text in AROUND.items():
             (args.out / path).parent.mkdir(parents=True, exist_ok=True)
             (args.out / path).write_text(text, encoding="utf-8")
-        for fn in functions() if args.all else args.fn or WORKED:
+        for fn in functions() if args.all or not args.fn else args.fn:
             if fn not in functions():
                 raise SystemExit(f"{fn}: a metric is run by alpha_div or beta_div, a method by its own name; the modules: {', '.join(functions())}.")
             for path, text in module(fn).items():
                 (args.out / path).parent.mkdir(parents=True, exist_ok=True)
                 (args.out / path).write_bytes(text if isinstance(text, bytes) else text.encode("utf-8"))
+            snap = f"modules/nf-core/mieco/{module_name(fn)}/tests/main.nf.test.snap"
+            if (common.ROOT / FOLDER / snap).exists():
+                (args.out / snap).write_bytes((common.ROOT / FOLDER / snap).read_bytes())
         return
-    stale = common.write_all(files(), FOLDER, args.check, keep=tuple(f"{FOLDER}/{k}" for k in ("modules/nf-core/mieco/permanova/tests/main.nf.test.snap", ".nf-test")))
+    stale = common.write_all(files(), FOLDER, args.check, keep=(*snapshots(), f"{FOLDER}/.nf-test", f"{FOLDER}/.nextflow"))
     if args.check and stale:
         raise SystemExit("Not as data-raw/bindings/nfcore_modules.py writes them: " + ", ".join(stale) + ". Run it.")
 

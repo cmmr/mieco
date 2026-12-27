@@ -106,6 +106,8 @@ if (identical(args, 'inputs')) {
 # References from R.
 #----------------------------------------------------------
 library(mieco)
+attach(loadNamespace('mieco'), name = 'all_mieco')   # (With what tests/full/kernels/README.md says.)
+for (f in list.files('tests/full/kernels', '[.]r$', full.names = TRUE)) source(f)
 stopifnot(
   packageVersion('HMP')        == '2.0.1',
   packageVersion('micropower') == '0.4',
@@ -162,7 +164,7 @@ codes <- as.integer(factor(grp)) - 1L
 idx   <- .Call(mieco:::C_power_draws, codes, c(5L, 5L), c(1L, 50L, 7L, 0L))
 adonis <- lapply(1:3, function (b) {
   i  <- idx[, b]
-  sd <- mieco:::pair_seed(7L, 1L * 50L + b)
+  sd <- pair_seed(7L, 1L * 50L + b)
   pm <- .Call(mieco:::C_perm_indices, 10L, 199L, NULL, sd)
   # permute 0.10.1 takes a set of permutations only as a 'permutationMatrix'
   # with its control (a bare matrix fails in getType()).

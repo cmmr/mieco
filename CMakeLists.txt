@@ -96,7 +96,7 @@ if(MIECO_CLI)
   set(CLI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/cli")
   add_executable(mieco_cli
     "${CLI_DIR}/main.c" "${CLI_DIR}/args.c" "${CLI_DIR}/run.c" "${CLI_DIR}/help.c" "${CLI_DIR}/files.c"
-    "${CLI_DIR}/md5.c" "${CLI_DIR}/plot.c" "${CLI_DIR}/schema.c" "${CLI_DIR}/rules.c" "${CLI_DIR}/schema_data.c" "${CLI_DIR}/schema_json.c")
+    "${CLI_DIR}/md5.c" "${CLI_DIR}/plot.c" "${CLI_DIR}/schema.c" "${CLI_DIR}/schema_data.c")
   set_target_properties(mieco_cli PROPERTIES OUTPUT_NAME mieco)
   # VALENCIA's reference centroids, for `mieco valencia` without --centroids: 21 kB of
   # data, in the program and not in the core (data-raw/valencia_centroids.r).

@@ -68,7 +68,11 @@ method, metric or normalization's name replaced by its id
 (\code{"Mann-Whitney"} by \code{"da_wilcoxon"}), a choice's prefix by the choice, whole
 numbers as integers, and a model given as parts by its formula, as a
 string. An invalid argument is an error of class \code{mieco_input_error}
-whose \code{arg} names it.
+whose \code{arg} names it. The error has fields for a program too: \code{code},
+what is wrong whatever the words of the message; the \code{columns} of the
+metadata, \code{levels} and \code{features} concerned, where there are any; and
+\code{problems}, every problem of the request, as \code{\link[=mieco_resolve]{mieco_resolve()}} lists them,
+whose section "Codes" has the codes.
 }
 \description{
 Checks the arguments of a call of a mieco function against its
@@ -96,6 +100,15 @@ what a rule requires or forbids.
 \code{mieco_check()} and \code{\link[=mieco_resolve]{mieco_resolve()}} share one evaluator:
 \code{mieco_check()} fails with the first of the problems that
 \code{mieco_resolve()} reports.
+
+What only the function itself finds, when it runs, is what the
+summary doesn't hold: whether samples and tables match by name, values
+that a method can't take (a sample without counts, a constant
+covariate, a design whose columns depend on each other), a file or an
+object that is damaged, and what is found on the way (no convergence).
+
+Text is only read, as a name, a value or a formula, and never run as R
+code.
 }
 \examples{
     meta <- data.frame(status = c('a', 'b', 'a', 'b'), age = c(30, 41, 52, 63))
@@ -106,6 +119,12 @@ what a rule requires or forbids.
       formula = list(terms = c('status', 'age'), interactions = list(c('status', 'age'))) ), meta)
 
     try(mieco_check('pcoa', list(correction = 'none', n_axes = 0)))
+
+    # What is wrong, for a program.
+    e <- tryCatch(
+      mieco_check('da_test', list(test = 'da_wilcoxon', groups = 'sex'), meta),
+      mieco_input_error = function (e) e )
+    e[c('arg', 'code', 'columns')]
 
     # A plot of an ordination.
     mieco_check('plot_scatter', list(groups = 'status', ellipses = 'conf'), meta, kind = 'ord')

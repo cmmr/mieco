@@ -18,7 +18,7 @@
 
   # Arguments the method doesn't take are an error, except `seed`, which is
   # dropped for methods without random parts.
-  expect_error(dist_ord(d, 'pcoa', n_starts = 3), 'unused argument')
+  expect_error(dist_ord(d, 'pcoa', n_starts = 3), '`pcoa()` has no argument `n_starts`.', fixed = TRUE, class = 'mieco_input_error')
   expect_identical(dist_ord(d, 'pcoa', seed = 1, cpus = 1), pcoa(d, cpus = 1))
   expect_identical(dist_ord(dm = d, method = 'pcoa'), pcoa(d))
 

@@ -84,13 +84,13 @@
   # The optima by hand, and the patristic distances of ape's cophenetic().
   res <- suppressMessages(phylo_signal(cm, meta, ~ pH + temp + moisture, tr, permutations = 0, cpus = 1))
   expect_equal(attr(res, 'optima'), ex$optima, tolerance = 1e-13)
-  pd_tree <- mieco:::ps_phylo_dist(tr, NULL, colnames(cm), ncol(cm), colnames(cm) %in% used, 1L)
+  pd_tree <- ps_phylo_dist(tr, NULL, colnames(cm), ncol(cm), colnames(cm) %in% used, 1L)
   expect_equal(pd_tree, ex$cophenetic, tolerance = 1e-13)
 
   # iCAMP's dniche(method = 'niche.value', overalldist = TRUE) on a table
   # whose samples have equal totals: its overall niche differences.
   env <- as.matrix(meta[c('pH', 'temp', 'moisture')])
-  nd  <- mieco:::ps_niche_dist(attr(res, 'optima'), apply(env, 2, sd))
+  nd  <- ps_niche_dist(attr(res, 'optima'), apply(env, 2, sd))
   expect_equal(nd, ex$icamp_nd, tolerance = 1e-12)
 
   # Identical for any number of threads, with more taxa.
@@ -106,8 +106,8 @@
   rr  <- lapply(c(1, 2, 4), function (k) phylo_signal(bm, env, tree = bt, permutations = 49, cpus = k))
   expect_identical(rr[[1]], rr[[2]])
   expect_identical(rr[[1]], rr[[3]])
-  pd1 <- mieco:::ps_phylo_dist(bt, NULL, colnames(bm), 300L, rep(TRUE, 300), 1L)
-  pd4 <- mieco:::ps_phylo_dist(bt, NULL, colnames(bm), 300L, rep(TRUE, 300), 4L)
+  pd1 <- ps_phylo_dist(bt, NULL, colnames(bm), 300L, rep(TRUE, 300), 1L)
+  pd4 <- ps_phylo_dist(bt, NULL, colnames(bm), 300L, rep(TRUE, 300), 4L)
   expect_identical(pd1, pd4)
 
 #})

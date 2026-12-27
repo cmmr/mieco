@@ -138,15 +138,6 @@
   expect_true(any(grepl('Above 10: 1.', out, fixed = TRUE)))
   expect_false(any(grepl('refit', out, fixed = TRUE)))
 
-  # Fewer than two samples: NA (cord_vif()).
-  expect_identical(
-    mieco:::cord_vif(matrix(1, 1, 2, dimnames = list(NULL, c('a', 'b'))), c(TRUE, TRUE)),
-    c(a = NA_real_, b = NA_real_) )
-  expect_identical(
-    mieco:::cord_vif(matrix(1:4, 2, 2, dimnames = list(NULL, c('a', 'b'))), c(FALSE, FALSE)),
-    c(a = NA_real_, b = NA_real_) )
-
-
 
   # Errors. ====
 

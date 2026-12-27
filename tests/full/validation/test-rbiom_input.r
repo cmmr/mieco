@@ -108,7 +108,8 @@
       attr(x, '.mieco') <- NULL
       x
     }
-    kinds <- vapply(ns$FN_RETURNS, function (r) paste(r$kind, collapse = ','), '')
+    use_schema_source('FN_RETURNS')
+    kinds <- vapply(FN_RETURNS, function (r) paste(r$kind, collapse = ','), '')
     swept <- character(0)
     fx$moxi_object <- moxi_object
     grDevices::pdf(NULL)
@@ -143,6 +144,7 @@
           # Its sensitivity fits record their calls' arguments, which differ.
           expect_equal(strip(r2)[setdiff(names(r2), 'sensitivity')], strip(r1)[setdiff(names(r1), 'sensitivity')], info = info)
         }
+        else if (fn == 'write_biom') expect_identical(grep('^"date"', readLines(r2), value = TRUE, invert = TRUE), grep('^"date"', readLines(r1), value = TRUE, invert = TRUE), info = info)   # (Files: what is in them.)
         else expect_equal(strip(r2), strip(r1), info = info)
       }
     }

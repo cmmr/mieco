@@ -155,9 +155,9 @@
   expect_identical(unname(all4), 1:15)
   expect_identical(names(all4)[c(1, 5, 10, 11, 15)], c('p', 'p+q', 'r+s', 'p+q+r', 'p+q+r+s'))
   for (id in 1:15)
-    expect_equal(mieco:::indsp_rank(mieco:::indsp_unrank(id, 4L), 4L), id)
-  expect_identical(mieco:::indsp_unrank(1023, 10L), 1:10)
-  expect_equal(mieco:::indsp_rank(c(2L, 9L, 10L), 10L),
+    expect_equal(indsp_rank(indsp_unrank(id, 4L), 4L), id)
+  expect_identical(indsp_unrank(1023, 10L), 1:10)
+  expect_equal(indsp_rank(c(2L, 9L, 10L), 10L),
                55 + which(apply(utils::combn(10, 3), 2, function (s) all(s == c(2, 9, 10)))))
   pg2 <- rep(c('a+b', 'a', 'b'), each = 4)
   r6  <- indicator_species(diag(12)[, 1:3] + 1, pg2, combinations = c('a+b+a', 'a+b'), permutations = 0, cpus = 1L)

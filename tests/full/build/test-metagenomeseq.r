@@ -14,7 +14,7 @@ invisible(.Call(mieco:::C_search_as_reference, TRUE))
   # metagenomeseq.r) on the cases described there.
 
   ref <- readRDS(file.path('..', 'expected', 'metagenomeseq.rds'))
-  md  <- mieco:::metagenomeseq_details
+  md  <- metagenomeseq_details
 
   # Relative difference, with an absolute floor for values near 0.
   maxrel <- function (a, b, floor = 1e-8) {

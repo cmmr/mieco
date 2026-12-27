@@ -39,7 +39,7 @@
   # The refused table: the log-ratio norms for every metric of abundances,
   # and the Mahalanobis distance's singular ones.
   want <- c(
-    as.vector(outer(c(METRICS_NONNEG_NORM, partition), c('clr', 'rclr', 'log'), paste)),
+    as.vector(outer(c(schema_source_env()$METRICS_NONNEG_NORM, partition), c('clr', 'rclr', 'log'), paste)),
     paste('mahalanobis_distance', c('percent', 'clr', 'rclr', 'chisq')) )
   expect_identical(sort(refused), sort(want))
 

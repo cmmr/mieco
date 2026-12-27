@@ -142,28 +142,5 @@
 capscale <- function (
     dm, formula = NULL, data = NULL, groups = NULL, n_axes = 3L, split = NULL,
     cpus = n_cpus() ) {
-  mieco_begin('capscale')
-
-  # The second argument takes a formula or, as shorthand, one variable
-  # (the same as `groups`).
-  if (!missing(formula) && !inherits(formula, 'formula') &&
-      !(is.null(formula) && !missing(groups))) {
-    if (is_formula_string(formula)) {
-      formula <- text_formula(formula, data_cols(data), parent.frame(), FORMULA_MSG)
-    } else {
-      if (!missing(groups))
-        stop_input('Give `groups` or `formula`, not both.')
-      groups  <- formula
-      formula <- NULL
-    }
-  }
-  if (!is.null(split)) return (split_run(environment()))
-
-  validate_cpus()
-  k <- ord_k(n_axes)
-
-  no_groups <- missing(groups)
-  constrained_ord(
-    'capscale', dm, if (no_groups) NULL else groups, no_groups,
-    data, formula, k, cpus, env = parent.frame() )
+  native_fn('capscale')
 }

@@ -872,7 +872,7 @@ static mi_node *frame_of (int n, const mi_node *cols, const char *const *names) 
   mi_node *df = mi_df_new(n);
   df->v.list  = cols->v.list;
   df->n       = cols->n;
-  mi_set(df, "names", mi_strings(names, (int) cols->n));
+  mi_node_set_attr(mi_result_pool(), df, "names", names ? mi_strings(names, (int) cols->n) : NULL);   // (None, after unname().)
   return df;
 }
 
@@ -893,7 +893,10 @@ static mi_node *kept_columns (const mi_frame_t *f, const mi_node *x, const char 
       cols->v.list[k] = mi_result_node(x->v.list[at[k]]);
       names[k]        = mi_data_name(x, at[k]);
     }
-    out = frame_of(n, cols, mi_make_unique(names, K));
+    const char *const *unique = mi_make_unique(names, K);
+    const char       **own    = (const char **) mi_alloc((size_t) K + 1, sizeof(char *));
+    for (int k = 0; k < K; k++) own[k] = names[k] ? unique[k] : NULL;   // (A missing name stays one.)
+    out = frame_of(n, cols, mi_node_attr(x, "names") ? own : NULL);
     if (other) mi_df_add(out, "Other", rest);
     mi_set(out, "row.names", mi_result_node(mi_node_attr(x, "row.names")));
     if (!other) mi_df_built(out);
@@ -922,7 +925,7 @@ static mi_node *kept_columns (const mi_frame_t *f, const mi_node *x, const char 
     col->v.d[K] = rest->v.d[c];
     cols->v.list[c] = col;
   }
-  rows = frame_of(K + 1, cols, mi_node_attr(x, "names")->v.s);
+  rows = frame_of(K + 1, cols, mi_node_attr(x, "names") ? mi_node_attr(x, "names")->v.s : NULL);
   mi_df_row_names(rows, own);
   if (K) keep_attributes(x, rows, 0);   // (rbind() has those of the first table with rows.)
   return in_order(rows);

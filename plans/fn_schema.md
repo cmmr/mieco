@@ -8,6 +8,11 @@ and `mieco_check()`, rbiom's names; the owner chose to rename them (decision
 **Tier:** R only, no C. rbiom's `R/fn_schema.r` and `R/schema.r` (same
 author, MIT) are the model and may be reused. No new dependencies.
 
+**Since 2026-12-27** the entries are data of the C core and the evaluator is there
+([core_schema.md](core_schema.md), which has the files). Below, `R/schema_specs.r` is
+`tests/full/schema/specs.r`, `tests/full/schema_json.r` is `tests/full/schema/json.r`, and what is
+said of the evaluator in `R/mieco_resolve.r` holds of `src/core/schema_*.c`.
+
 
 ## Why
 
@@ -1131,7 +1136,7 @@ the source.
 
 | What | Where |
 |:--|:--|
-| What makes the file's text, in base R | `tests/full/schema_json.r` |
+| What makes the file's text, in base R | `tests/full/schema/json.r` |
 | Writes the file | `data-raw/schema_json.r` (install mieco first: the descriptions come from its help pages) |
 | Fails when it is stale | `tests/full/build/test-schema_json.r` |
 

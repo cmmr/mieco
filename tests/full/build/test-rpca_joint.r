@@ -291,11 +291,6 @@ source('../figure_parts.r', local = TRUE)
   expect_warning(rpca_joint(lapply(tabs, function (x) x[1:6, ]), n_axes = 10, n_test_samples = 2, cpus = 1),
                  '`n_axes` reduced to 3: .*training samples \\(4\\)')
 
-  # Rounding-error axes are dropped, as by rpca(); none left is an error.
-  expect_warning(expect_identical(rpca_keep_axes(c(1, 1e-9), 0), c(TRUE, FALSE)), '`n_axes` reduced from 2 to 1')
-  expect_error(rpca_keep_axes(c(0, 0), 0), 'no variation')
-
-
 
   # ====================================================================
   # Pre-transformed tables: missing values.

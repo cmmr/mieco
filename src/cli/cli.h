@@ -41,6 +41,8 @@ typedef struct {
   int             own_error;  // The mi_error() to come is the program's.
   int             checking;   // `mieco check`: an input error is a problem.
   char           *unfinished; // A file being written (malloc()ed), or NULL.
+  char            code[32];   // Of the finding that the error to come is; or "".
+  char           *more;       // Its fields as JSON's members (malloc()ed), or NULL.
 } cli_state_t;
 
 extern cli_state_t cli;
@@ -158,9 +160,9 @@ int cli_plot_has(const cli_fn_t *fn, const char *type, const char *arg);
 void cli_draw(cli_job_t *job, const mi_node *x, const mi_node *data);
 
 // Of a command that is a plot (`plot_scatter`): the arguments that it has for the result
-// `x`, or an error; and the figure of the call's arguments, written: what the function
-// returns.
-const cli_figure_t *cli_figure_for(const cli_fn_t *fn, const mi_node *x);
+// `x`, or NULL when it can't draw it (which the check of the call says); and the figure of
+// the call's arguments, written: what the function returns.
+const cli_specs_t *cli_figure_specs(const cli_fn_t *fn, const mi_node *x);
 const mi_node      *cli_draw_call(cli_job_t *job, const mi_node *args);
 
 
@@ -170,12 +172,16 @@ const mi_node      *cli_draw_call(cli_job_t *job, const mi_node *args);
 // A job's files read and its arguments checked, as the arguments of the call;
 // `given`: others, that are at hand (a figure's result). NULL when there are
 // problems.
-mi_node *cli_prepare(cli_job_t *job, cli_problems_t *problems, const mi_node *given);
+mi_node *cli_prepare(cli_job_t *job, mi_findings_t *problems, const mi_node *given);
 
 int  cli_run(cli_job_t *job);
 int  cli_check(cli_job_t *job);
 int  cli_convert(char *const *words, int n);
-void cli_check_out(const cli_problems_t *problems, const mi_json_t *record);
+void cli_check_out(const mi_findings_t *problems, const mi_json_t *record);
+
+// Ends the command with the first of the problems that a call has.
+MI_NORET void cli_refuse(const mi_findings_t *problems);
+
 void cli_schema(char *const *words, int n);
 void cli_help(void);
 void cli_help_convert(void);

@@ -33,23 +33,18 @@ static const char *words_in (const mi_node *x, const char *name) {
   return s;
 }
 
-// The plots `types` as functions: "plot_volcano(), plot_ma()".
-static const char *as_functions (const char *types) {
-  const char *s = "";
-  for (int k = 0; mi_word(types, k); k++) s = mi_text("%s%splot_%s()", s, k ? ", " : "", mi_word(types, k));
-  return s;
-}
-
-const cli_figure_t *cli_figure_for (const cli_fn_t *fn, const mi_node *x) {
-  const char *kinds = words_in(x, "kind"), *has = words_in(x, "plots");
-  if (!*kinds) {
-    if (strcmp(fn->draws, "tree") == 0) mi_not_native("tree", "This program, which needs no R, draws %s() of results of lefse() alone: " USE_R " for trees.", fn->name);
-    mi_input_error(fn->params >= 0 ? cli_specs(fn, NULL)->param[0]->name : NULL, NULL, "%s() draws a result of mieco's, and the file holds none.", fn->name); // # nocov
+const cli_specs_t *cli_figure_specs (const cli_fn_t *fn, const mi_node *x) {
+  const char *kinds = words_in(x, "kind");
+  if (!*kinds && strcmp(fn->draws, "tree") == 0) mi_not_native("tree", "This program, which needs no R, draws %s() of results of lefse() alone: " USE_R " for trees.", fn->name);
+  const cli_figure_t *f = cli_among(fn->draws, words_in(x, "plots")) ? figure_of(kinds, fn->draws) : NULL;
+  if (!f) return NULL;
+  cli_specs_t *own = cli_specs(&f->fn, NULL);
+  // (Those of a split result come before the graphical ones.)
+  if (f->n_split && !cli_among("split", kinds)) {
+    memmove(own->param + own->n - f->n_graphic - f->n_split, own->param + own->n - f->n_graphic, (size_t) f->n_graphic * sizeof(own->param[0]));
+    own->n -= f->n_split;
   }
-  const cli_figure_t *f = figure_of(kinds, fn->draws);
-  if (f && !cli_among(fn->draws, has)) mi_input_error("kind", NULL, "%s() cannot draw this result: its plots are %s.", fn->name, *has ? as_functions(has) : "none");
-  if (!f) mi_input_error("kind", NULL, "%s() cannot draw a result of kind \"%s\", %s%s.", fn->name, mi_word(kinds, 0), *has ? "whose plots are " : "which has no plot", *has ? as_functions(has) : "");
-  return f;
+  return own;
 }
 
 // Lays a figure out and writes it: `args` are the plot's own, without the result `x`.
@@ -115,9 +110,9 @@ void cli_draw (cli_job_t *job, const mi_node *x, const mi_node *data) {
   fig.record = mi_json_new(MI_J_OBJECT);
   mi_json_set(fig.record, "inputs", inputs);
   mi_json_set(fig.record, "args",   args);
-  cli_problems_t problems = { NULL, 0, 0 };
+  mi_findings_t  problems = { NULL, 0, 0 };
   const mi_node *all      = cli_prepare(&fig, &problems, given);
-  if (problems.n) mi_input_error(problems.all[0].arg, NULL, "%s", problems.all[0].message);
+  if (problems.n) cli_refuse(&problems);
 
   (void) write_figure(job, type, x, all);
   cli.prefix = NULL;

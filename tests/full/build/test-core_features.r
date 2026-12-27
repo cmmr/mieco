@@ -364,7 +364,7 @@ expect_identical(A(r, 'prevalences'), c(0.2, 0.3, 1))
 # and `detection`.
 expect_identical(A(core_features(x > 0, detection = 1), 'detections'), c(0, 1))
 # Shares of 1 are counts: the grid ends below 1.
-expect_equal(A(core_features(diag(2000)[1:3, ]), 'detections'), c(0, 10 ^ seq(-3, log10(mieco:::ac_below(1)), length.out = 19)), tolerance = 1e-9)
+expect_equal(A(core_features(diag(2000)[1:3, ]), 'detections'), c(0, 10 ^ seq(-3, log10(1 - 2^-53), length.out = 19)), tolerance = 1e-9)
 
 
 #--------------------------------------------------

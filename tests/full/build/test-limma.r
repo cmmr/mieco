@@ -14,7 +14,7 @@ invisible(.Call(mieco:::C_search_as_reference, TRUE))
   # empirical Bayes code of src/core/ebayes.c on designed vectors.
 
   ref <- readRDS(file.path('..', 'expected', 'limma.rds'))
-  ld  <- mieco:::limma_details
+  ld  <- limma_details
 
   # Relative difference, with an absolute floor for values near 0.
   maxrel <- function (a, b, floor = 1e-8) {
@@ -193,20 +193,20 @@ invisible(.Call(mieco:::C_search_as_reference, TRUE))
   expect_identical(r$df2, 0)
 
   sq <- ref$squeeze
-  r  <- mieco:::ebayes_squeeze(sq$var, sq$df)
+  r  <- ebayes_squeeze(sq$var, sq$df)
   expect_true(maxrel(r$var_post,  sq$var_post)  < 1e-10)
   expect_true(maxrel(r$var_prior, sq$var_prior) < 1e-10)
   expect_true(maxrel(r$df_prior,  sq$df_prior)  < 1e-10)
   sq <- ref$squeeze_trend
-  r  <- mieco:::ebayes_squeeze(sq$var, sq$df, sq$cov)
+  r  <- ebayes_squeeze(sq$var, sq$df, sq$cov)
   expect_true(maxrel(r$var_post,  sq$var_post)  < 1e-10)
   expect_true(maxrel(r$var_prior, sq$var_prior) < 1e-10)
-  expect_warning(mieco:::ebayes_squeeze(c(0, 1, 2, 3), 3), 'exactly zero')
-  expect_warning(mieco:::ebayes_squeeze(c(0, 0, 0, 3), 3), 'More than half')
-  r <- mieco:::ebayes_squeeze(rep(2, 5), 4)              # d0 infinite
+  expect_warning(ebayes_squeeze(c(0, 1, 2, 3), 3), 'exactly zero')
+  expect_warning(ebayes_squeeze(c(0, 0, 0, 3), 3), 'More than half')
+  r <- ebayes_squeeze(rep(2, 5), 4)              # d0 infinite
   expect_identical(r$df_prior, Inf)
   expect_identical(r$var_post, rep(2, 5))
-  r <- mieco:::ebayes_squeeze(c(NA, NA), 4)              # nothing to fit
+  r <- ebayes_squeeze(c(NA, NA), 4)              # nothing to fit
   expect_true(all(is.nan(r$var_post)))
 
   sp <- function (x, what) .Call(mieco:::C_ebayes_special, as.double(x), what)

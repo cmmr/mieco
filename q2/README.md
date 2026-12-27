@@ -18,6 +18,7 @@ qiime mieco pcoa      --i-dm bray.qza --o-ordination pcoa.qza
 qiime mieco permanova --i-dm bray.qza --m-metadata-file metadata.tsv --p-formula "~ diet * day" --p-by terms \
                       --o-visualization permanova.qzv
 qiime mieco ancombc   --i-table table.qza --m-metadata-file metadata.tsv --p-formula "~ diet + ph" --o-differentials da.qza
+qiime metadata tabulate --m-input-file da.qza --o-visualization da.qzv
 ```
 
 - An action has the name and the parameters of the function in R and Python, and gives the same
@@ -25,10 +26,18 @@ qiime mieco ancombc   --i-table table.qza --m-metadata-file metadata.tsv --p-for
 - **What goes in:** `FeatureTable[Frequency]` (and `RelativeFrequency` where a method takes proportions), which is
   not made dense on the way; `DistanceMatrix`; `SampleData[AlphaDiversity]`; `Phylogeny[Rooted]`; metadata.
 - **What comes out:** `SampleData[AlphaDiversity]`, `DistanceMatrix`, `PCoAResults` (of ordinations without
-  eigenvalues, these are 0), a feature table, or `FeatureData[Differential]`, a row per feature with the
-  numbers of each covariate. Any other result is a visualization: a page with its tables, as text to
+  eigenvalues, these are 0), a feature table, or, of differential abundance, `FeatureData[MiecoDifferential]`
+  (below). Any other result is a visualization: a page with its tables, as text to
   download too, the figure where mieco's library draws one, and `result.moxi`, the whole of it for R, Python and the
   command line.
+- **Differential abundance has a type of its own**, `FeatureData[MiecoDifferential]`, since QIIME 2's
+  `FeatureData[Differential]` takes numbers alone. It keeps every column, text included (what is compared, why a
+  feature has no test), the result's other tables and its settings: `qiime tools export` gives
+  `differentials.tsv`, the table, and `result.moxi`, the whole result for R, Python and the command line. Where QIIME 2
+  takes metadata of features it can be given as it is (`metadata tabulate`, `feature-table filter-features --m-metadata-file da.qza
+  --p-where "[dietfibre: reject]='true'"`): a row per feature, a column for each covariate and column.
+  `qiime mieco to-differential` makes a `FeatureData[Differential]` of it, for actions that take
+  only that. What it loses: the columns of text, the other tables and the settings; true and false become 1 and 0.
 - The actions are made from mieco's own description of its functions when the plugin is loaded.
   Those whose arguments or results have no type in QIIME 2 are left out:
   `python -c "from q2_mieco._actions import left_out; print(left_out())"` says which and why.

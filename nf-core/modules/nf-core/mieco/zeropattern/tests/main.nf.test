@@ -1,0 +1,71 @@
+nextflow_process {
+
+    name "Test Process MIECO_ZEROPATTERN"
+    script "../main.nf"
+    process "MIECO_ZEROPATTERN"
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_nfcore"
+    tag "mieco"
+    tag "mieco/zeropattern"
+
+    test("zero_pattern of a study") {
+
+        when {
+            params {
+                module_args = ""
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test' ],
+                    file(params.modules_testdata_base_path + 'mieco/counts.tsv', checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert path(process.out.tsv[0][1]).readLines().size() > 1 },
+                { assert file(process.out.moxi[0][1]).size() > 200 },
+                { assert snapshot(
+                    path(process.out.tsv[0][1]).readLines()[0],
+                    file(process.out.moxi[0][1]).name,
+                    process.out.findAll { key, val -> key.startsWith('versions') }
+                ).match() }
+            )
+        }
+
+    }
+
+    test("zero_pattern of a study - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                module_args = ""
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test' ],
+                    file(params.modules_testdata_base_path + 'mieco/counts.tsv', checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert snapshot(sanitizeOutput(process.out)).match() }
+            )
+        }
+
+    }
+
+}

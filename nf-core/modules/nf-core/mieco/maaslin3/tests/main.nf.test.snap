@@ -1,0 +1,59 @@
+{
+    "maaslin3 of a study": {
+        "content": [
+            "feature\tcovariate\tcoef_abundance\tse_abundance\tdof_abundance\tnull_abundance\tp_abundance\tq_abundance\tcoef_prevalence\tse_prevalence\tnull_prevalence\tp_prevalence\tq_prevalence\tn_nonzero\tflag_abundance\tflag_prevalence\tp_value\tp_adjusted\treject\treject_abundance\treject_prevalence",
+            "test.moxi",
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_MAASLIN3",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T23:15:25.198486902",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "maaslin3 of a study - stub": {
+        "content": [
+            {
+                "moxi": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.moxi:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "parts": [
+                    
+                ],
+                "tsv": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_mieco": [
+                    [
+                        "MIECO_MAASLIN3",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T23:15:49.491915411",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

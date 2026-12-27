@@ -20,6 +20,8 @@
 #   for comparisons by distribution.
 
 library(mieco)
+attach(loadNamespace('mieco'), name = 'all_mieco')   # (With what tests/full/kernels/README.md says.)
+for (f in list.files('tests/full/kernels', '[.]r$', full.names = TRUE)) source(f)
 library(ALDEx3)
 library(ALDEx2)
 
@@ -71,7 +73,7 @@ aldex3_case <- function (scale_sd, seed) {
   # mieco's shifts for these draws (natural logs), as log2.
   shift <- rep(0, n_draws)
   if (scale_sd > 0)
-    shift <- mieco:::dirmult_ttest_details(
+    shift <- dirmult_ttest_details(
       counts, groups, contrast = c('b', 'a'), scale_sd = scale_sd,
       n_draws = n_draws, gamma_draws = G, seed = seed, cpus = 1 )$shift / log(2)
 

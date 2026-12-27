@@ -22,11 +22,6 @@ NORM_NAMES <- c(
   'none', 'percent', 'clr', 'chord', 'binary', 'rclr', 'hellinger', 'log',
   'chisq', 'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr' )
 
-# The size-factor norms, and how their errors name them.
-SF_NORM_LABELS <- c(
-  css = 'CSS', tmm = 'TMM', rle = 'RLE', rle_poscounts = 'RLE (poscounts)',
-  gmpr = 'GMPR' )
-
 
 # The stored values of a count table, with repeated (i, j) entries of a
 # triplet matrix summed, as the C code sums them.
@@ -41,46 +36,14 @@ stored_values <- function (counts) {
 }
 
 
-# The limits of an argument, from its spec in schema_specs.r, so that the
-# validators and mieco_schema() can't disagree.
-spec_min <- function (name) PARAM_SPECS[[name]][['min']]
-spec_max <- function (name) PARAM_SPECS[[name]][['max']]
-
-
-# For an argument with no validator of its own: a single number within the
-# limits that the schema gives argument `name` of function `fn`
-# (schema_spec(): its name's spec, or the function's own), a whole number
-# when the schema's type is "integer". `null_ok`: NULL passes too;
-# `auto_ok`: "auto" (or NULL) passes too. Returns the value, an integer for
-# a whole number.
-check_limits <- function (value, name, fn, null_ok = FALSE, auto_ok = FALSE) {
-
-  if (null_ok && is.null(value)) return (NULL)
-  if (auto_ok && is_auto(value)) return (value)
-  spec  <- schema_spec(fn, name)
-  whole <- identical(spec$type, 'integer')
-  lo    <- spec[['min']]
-  hi    <- spec[['max']]
-  lo_x  <- isTRUE(spec[['exclusive_min']])
-  hi_x  <- isTRUE(spec[['exclusive_max']])
-
-  ok <- is.numeric(value) && length(value) == 1L && !is.na(value) &&
-    (!whole || (is.finite(value) && value %% 1 == 0)) &&
-    (is.null(lo) || (if (lo_x) value > lo else value >= lo)) &&
-    (is.null(hi) || (if (hi_x) value < hi else value <= hi))
-
-  if (!ok) {
-    range <- if (!is.null(lo) && !is.null(hi) && !lo_x && !hi_x) paste('from', lo, 'to', hi)
-             else paste(c(
-               if (!is.null(lo)) paste(if (lo_x) 'greater than' else 'at least', lo),
-               if (!is.null(hi)) paste(if (hi_x) 'less than' else 'at most', hi) ), collapse = ' and ')
-    stop_input(
-      '`', name, '` must be ', if (null_ok) 'NULL or ', 'a single ',
-      if (whole) 'whole number' else 'number', if (nzchar(range)) ' ', range, '.', arg = name )
-  }
-
-  if (whole && abs(value) <= .Machine$integer.max) as.integer(value) else value
+# The limits of an argument that one validator checks for every function, as the
+# core has them (its own checks', and the schema's).
+spec_limit <- function (name, which) {
+  limits <- SCHEMA_CACHE$limits %||% (SCHEMA_CACHE$limits <- schema_call('.limits'))
+  limits[[which]][[match(name, limits$name)]]
 }
+spec_min <- function (name) spec_limit(name, 'min')
+spec_max <- function (name) spec_limit(name, 'max')
 
 
 validate_args <- function () {
@@ -92,30 +55,6 @@ validate_args <- function () {
   
   for (arg in args)
     do.call(paste0('validate_', arg), list(env))
-}
-
-
-validate_alpha <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      
-      if (!inherits(alpha, 'numeric'))
-        alpha <- as.numeric(alpha)
-      
-      stopifnot(length(alpha) == 1)
-      stopifnot(!is.na(alpha))
-      stopifnot(alpha >= spec_min('alpha') && alpha <= spec_max('alpha'))
-    }),
-    
-    error = function (e) 
-      stop_input('`alpha` must be a single number between ', spec_min('alpha'), ' and ', spec_max('alpha'), '.', arg = 'alpha')
-  )
-}
-
-
-validate_bias_corrected <- function (env = parent.frame()) {
-  if (!(identical(env$bias_corrected, TRUE) || identical(env$bias_corrected, FALSE)))
-    stop_input('`bias_corrected` must be TRUE or FALSE.', arg = 'bias_corrected')
 }
 
 
@@ -236,104 +175,6 @@ validate_cpus <- function (env = parent.frame()) {
 }
 
 
-validate_cutoff <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      
-      stopifnot(is.numeric(cutoff))
-      stopifnot(length(cutoff) == 1)
-      stopifnot(!is.na(cutoff))
-      stopifnot(cutoff >= spec_min('cutoff'))
-      stopifnot(cutoff %% 1 == 0)
-      stopifnot(cutoff <= .Machine$integer.max)
-      
-      cutoff <- as.integer(cutoff)
-      
-    }),
-    
-    error = function (e) 
-      stop_input('`cutoff` must be a positive integer.', arg = 'cutoff')
-  )
-}
-
-
-validate_coverage <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      if (!is.null(coverage)) {
-        stopifnot(is.numeric(coverage))
-        stopifnot(is.null(dim(coverage)))
-        stopifnot(length(coverage) == 1)
-        stopifnot(!is.na(coverage))
-        stopifnot(coverage > spec_min('coverage') && coverage <= spec_max('coverage'))
-        coverage <- as.double(coverage)
-      }
-    }),
-    error = function (e)
-      stop_input('`coverage` must be NULL or a single number greater than ', spec_min('coverage'), ' and at most ', spec_max('coverage'), '.', arg = 'coverage')
-  )
-}
-
-
-validate_depth <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      
-      if (!is_auto(depth)) {
-        
-        # One depth for every sample, or one per sample (matched to the
-        # samples in rarefy()).
-        stopifnot(is.numeric(depth))
-        stopifnot(is.null(dim(depth)))
-        stopifnot(length(depth) >= 1)
-        stopifnot(!anyNA(depth))
-        stopifnot(all(depth >= spec_min('depth')))
-        stopifnot(all(depth <= .Machine$integer.max))
-        stopifnot(all(depth %% 1 == 0))
-        
-        storage.mode(depth) <- 'integer'  # keeping any names
-      }
-      
-    }),
-    
-    error = function (e) 
-      stop_input('`depth` must be a positive integer, one per sample, or "auto".', arg = 'depth')
-  )
-}
-
-
-validate_digits <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      
-      stopifnot(is.numeric(digits))
-      stopifnot(length(digits) == 1)
-      stopifnot(!is.na(digits))
-      stopifnot(digits >= spec_min('digits'))
-      stopifnot(digits <= spec_max('digits'))
-      stopifnot(digits %% 1 == 0)
-      
-      digits <- as.integer(digits)
-      
-    }),
-    
-    error = function (e) 
-      stop_input('`digits` must be an integer between ', spec_min('digits'), ' and ', spec_max('digits'), '.', arg = 'digits')
-  )
-}
-
-
-validate_drop <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      stopifnot(identical(drop, TRUE) || identical(drop, FALSE))
-    }),
-    error = function (e) 
-      stop_input('`drop` must be either TRUE or FALSE.', arg = 'drop')
-  )
-}
-
-
 validate_file <- function (env = parent.frame()) {
   file <- env$file
   if (!is.character(file) || length(file) != 1L || is.na(file) || !nzchar(file))
@@ -347,23 +188,6 @@ validate_matrix <- function (env = parent.frame()) {
   matrix <- env$matrix
   if (!is.null(matrix) && (!is.character(matrix) || length(matrix) != 1L || is.na(matrix)))
     stop_input('`matrix` must be NULL or the name of a matrix.', arg = 'matrix')
-}
-
-
-validate_newick <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      
-      stopifnot(is.character(newick))
-      stopifnot(length(newick) == 1)
-      stopifnot(!is.na(newick))
-      newick <- trimws(newick)
-      stopifnot(nchar(newick) > 0)
-    }),
-    
-    error = function (e) 
-      stop_input('`newick` must be a character string.', arg = 'newick')
-  )
 }
 
 
@@ -424,56 +248,6 @@ validate_pairs <- function (env = parent.frame()) {
       if (inherits(e, 'mieco_input_error')) stop(e)
       else stop_input('`pairs` could not be evaluated: ', conditionMessage(e), arg = 'pairs')
   )
-}
-
-
-validate_power <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      
-      if (!inherits(power, 'numeric'))
-        power <- as.numeric(power)
-
-      stopifnot(length(power) == 1)
-      stopifnot(!is.na(power))
-    }),
-
-    error = function (e)
-      stop_input('`power` must be a single number.', arg = 'power')
-  )
-  # The Minkowski exponent, as minkowski() takes it.
-  check_limits(env$power, 'power', 'minkowski')
-  invisible()
-}
-
-
-validate_pseudocount <- function (env = parent.frame()) {
-  with(env, {
-    
-    if (!(identical(norm, NORM_CLR) || identical(norm, NORM_LOG))) {
-
-      # sqrt() of a negative proportion would be NaN.
-      if (identical(norm, NORM_HELLINGER) && isTRUE(any(stored_values(counts) < 0)))
-        stop_input('`counts` contains negative values; cannot perform Hellinger normalization.', arg = 'counts')
-
-      # sqrt() of a negative feature total would be NaN.
-      if (identical(norm, NORM_CHISQ) && isTRUE(any(stored_values(counts) < 0)))
-        stop_input('`counts` contains negative values; cannot perform chi-square normalization.', arg = 'counts')
-
-      # Size factors are defined for counts.
-      if (norm >= NORM_CSS && isTRUE(any(stored_values(counts) < 0)))
-        stop_input('`counts` contains negative values; cannot perform ',
-             SF_NORM_LABELS[[NORM_NAMES[[norm + 1L]]]], ' normalization.', arg = 'counts')
-
-      pseudocount <- 0
-    }
-
-    else {
-      pseudocount <- log_pseudocount(
-        counts, pseudocount,
-        if (identical(norm, NORM_CLR)) 'CLR normalization' else 'log normalization' )
-    }
-  })
 }
 
 
@@ -571,7 +345,7 @@ auto_pseudocount <- function (vals, exact = FALSE, why = 'half the smallest valu
 validate_margin <- function (env = parent.frame()) {
   tryCatch(
     with(env, {
-      stopifnot(is.numeric(margin), length(margin) == 1, margin %in% PARAM_SPECS$margin$choices)
+      stopifnot(is.numeric(margin), length(margin) == 1, margin %in% 1:2)
       margin <- as.integer(margin)
     }),
     
@@ -625,14 +399,6 @@ validate_norm <- function (env = parent.frame()) {
 }
 
 
-validate_q <- function (env = parent.frame()) {
-  q <- env$q
-  if (!is.numeric(q) || length(q) != 1 || is.na(q) || q < spec_min('q'))
-    stop_input('`q` must be a single number of at least ', spec_min('q'), ' (Inf is allowed).', arg = 'q')
-  env$q <- as.double(q)
-}
-
-
 validate_seed <- function (env = parent.frame()) {
   tryCatch(
     with(env, {
@@ -660,37 +426,6 @@ validate_sparse <- function (env = parent.frame()) {
 }
 
 
-validate_theta <- function (env = parent.frame()) {
-  theta <- env$theta
-  if (!is.numeric(theta) || length(theta) != 1 || is.na(theta) || theta < spec_min('theta') || theta > spec_max('theta'))
-    stop_input('`theta` must be a single number between ', spec_min('theta'), ' and ', spec_max('theta'), '.', arg = 'theta')
-  env$theta <- as.double(theta)
-}
-
-
-validate_times <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      
-      if (!is.null(times)) {
-        
-        stopifnot(is.numeric(times))
-        stopifnot(length(times) == 1)
-        stopifnot(!is.na(times))
-        stopifnot(times >= spec_min('times'))
-        stopifnot(times %% 1 == 0)
-
-        if (!is.integer(times))
-          times <- as.integer(times)
-      }
-    }),
-
-    error = function (e)
-      stop_input('`times` must be NULL or a whole number of at least ', spec_min('times'), '.', arg = 'times')
-  )
-}
-
-
 # The most that an argument that counts something may be: what sizes memory, or says how
 # often a loop goes round. Where memory is refused R says so and goes on; Windows may
 # grant 20 GB that aren't there, and the session ends. So each is checked first of all, by
@@ -707,7 +442,7 @@ validate_times <- function (env = parent.frame()) {
 #   repeats of a whole analysis of all features                    100,000
 #   anything else: draws, starts, trees, axes, neighbours, ...   1,000,000
 # COUNT_LIMITS_OF has the functions where another number is right. An argument with a `max`
-# of its own in schema_specs.r (`n_axes` of rpca(), 10) keeps that, and what the function
+# of its own in the schema (`n_axes` of rpca(), 10) keeps that, and what the function
 # says of it. What the data bound (`n_types` by the samples, `max_order` by the
 # groups) isn't here.
 COUNT_LIMITS <- c(
@@ -718,7 +453,7 @@ COUNT_LIMITS <- c(
   n_axes = 1e6, n_orthogonal = 1e6, n_pcoa_axes = 1e6, max_pcoa_axes = 1e6, n_neighbors = 1e6,
   n_classes = 1e6, n_depths = 1e6, sizes = 1e6 )
 COUNT_LIMITS_OF <- list(
-  permanova_power = c(n_draws = 1e7), alpha_power = c(n_draws = 1e7), distance_decay = c(n_draws = 1e7), assoc_network_robustness = c(n_draws = 1e7),
+  permanova_power = c(n_draws = 1e7), alpha_power = c(n_draws = 1e7), assoc_network_robustness = c(n_draws = 1e7),
   corncob = c(n_draws = 1e7), nodf_test = c(n_draws = 1e7), niche_breadth_test = c(n_draws = 1e7), sourcetracker = c(n_draws = 1e8, n_restarts = 16777215),
   mpd_ses = c(n_draws = 1e8), mntd_ses = c(n_draws = 1e8), beta_nti = c(n_draws = 1e8), raup_crick_bray = c(n_draws = 1e8), raup_crick_null = c(n_draws = 1e8),
   assembly_processes = c(n_draws = 1e8), icamp = c(n_draws = 1e8), mds = c(n_starts = 1000), nmds = c(n_starts = 1000), rpca = c(max_iters = 1e6), rpca_phylo = c(max_iters = 1e6),
@@ -732,13 +467,18 @@ COUNT_CAPPED <- list(
   n_neighbors    = c('diffusion_map', 'isomap', 'largevis', 'pacmap', 'phate', 'umap'),
   max_pcoa_axes  = 'capda', n_orthogonal = 'oplsda', max_exclusions = 'sparcc', n_folds = c('conqur', 'conqur_tune') )
 
-# The limit of argument `arg` of function `fn`, or NULL.
-count_limit <- function (fn, arg) {
+# The limit of argument `arg` of function `fn`, or NULL: by these tables (which the
+# schema has as the argument's `max`), and NULL for one with another `max`, its own.
+count_most <- function (fn, arg) {
   if (fn %in% COUNT_CAPPED[[arg]]) return (NULL)
   most <- COUNT_LIMITS_OF[[fn]][arg]
   if (is.null(most) || is.na(most)) most <- COUNT_LIMITS[arg]
-  if (is.na(most) || is.numeric(schema_spec(fn, arg)[['max']])) return (NULL)
-  unname(most)
+  if (!is.na(most)) unname(most)
+}
+count_limit <- function (fn, arg) {
+  most <- count_most(fn, arg)
+  own  <- schema_spec(fn, arg)[['max']]
+  if (is.null(most) || is.null(own) || isTRUE(own == most)) most
 }
 
 # The error for a value `x` above it. (Not of a matrix, such as `permutations` may be; and
@@ -759,123 +499,9 @@ at_most <- function (x, arg, most = 1e6) {
 }
 
 
-validate_tree <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      
-      stopifnot(inherits(tree, 'phylo'))
-      
-      stopifnot(hasName(tree, 'edge'))
-      stopifnot(is.matrix(tree$edge))
-      stopifnot(ncol(tree$edge) == 2)
-      if (typeof(tree$edge) != 'integer')
-        tree$edge <- matrix(
-          data     = as.integer(tree$edge), 
-          nrow     = nrow(tree$edge), 
-          ncol     = ncol(tree$edge),
-          dimnames = dimnames(tree$edge) )
-      
-      stopifnot(hasName(tree, 'edge.length'))
-      if (typeof(tree$edge.length) != 'double')
-        tree$edge.length <- as.numeric(tree$edge.length)
-      
-      stopifnot(hasName(tree, 'tip.label'))
-      
-      if (margin == 1L) {
-        
-        stopifnot(!is.null(colnames(counts)))
-        stopifnot(all(colnames(counts) %in% tree$tip.label))
-        
-        missing <- setdiff(tree$tip.label, colnames(counts))
-        if (length(missing))
-          counts <- cbind(
-            counts, 
-            matrix(
-              data     = 0, 
-              nrow     = nrow(counts),
-              ncol     = length(missing), 
-              dimnames = list(rownames(counts), missing) ))
-        remove('missing')
-        
-        # (By place: a tip without a name, "", is no index.)
-        counts <- counts[,match(as.character(tree$tip.label), colnames(counts)),drop=FALSE]
-      }
-      else {
-        
-        stopifnot(!is.null(rownames(counts)))
-        stopifnot(all(rownames(counts) %in% tree$tip.label))
-        
-        missing <- setdiff(tree$tip.label, rownames(counts))
-        if (length(missing))
-          counts <- rbind(
-            counts, 
-            matrix(
-              data     = 0, 
-              nrow     = length(missing), 
-              ncol     = ncol(counts),
-              dimnames = list(missing, colnames(counts)) ))
-        remove('missing')
-        
-        counts <- counts[match(as.character(tree$tip.label), rownames(counts)),,drop=FALSE]
-      }
-    }),
-    
-    error = function (e) 
-      stop_input('`tree` is not a valid phylo object, or its tips are not the features of `counts` (', conditionMessage(e), ').', arg = 'tree')
-  )
-}
-
-
-validate_underscores <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      
-      if (!is.logical(underscores))
-        underscores <- as.logical(underscores)
-      
-      stopifnot(length(underscores) == 1)
-      stopifnot(!is.na(underscores))
-    }),
-    
-    error = function (e) 
-      stop_input('`underscores` must be TRUE or FALSE.', arg = 'underscores')
-  )
-}
-
-
 validate_verify <- function (env = parent.frame()) {
   if (!(identical(env$verify, TRUE) || identical(env$verify, FALSE)))
     stop_input('`verify` must be TRUE or FALSE.', arg = 'verify')
-}
-
-
-validate_warn <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      stopifnot(identical(warn, TRUE) || identical(warn, FALSE))
-    }),
-    error = function (e) 
-      stop_input('`warn` must be either TRUE or FALSE.', arg = 'warn')
-  )
-}
-
-
-
-
-assert_integer_counts <- function (env = parent.frame()) {
-  with(env, {
-    
-    all_ints <- switch(
-      get_matrix_package(counts),
-      'base'   = all(counts   %% 1 == 0),
-      'slam'   = all(counts$v %% 1 == 0),
-      'Matrix' = all(counts@x %% 1 == 0) )
-    
-    if (!isTRUE(all_ints))
-      stop_input('`counts` must be whole numbers (integers).', arg = 'counts')
-    
-    remove('all_ints')
-  })
 }
 
 # The number of samples of a count table (already through validate_counts())
@@ -910,19 +536,4 @@ sum_triplets <- function (i, j, x, nrow) {
   key <- as.double(i) + as.double(j) * nrow
   if (!anyDuplicated(key)) return (x)
   as.vector(rowsum(as.double(x), key, reorder = FALSE))
-}
-
-
-
-# The number of samples of the count table `counts` in `env` (on
-# env$margin), after validate_counts(), validate_margin() and na_rule():
-# the `n_samples` a result reports (?mieco_missing).
-env_n_samples <- function (env) {
-  counts <- env$counts
-  dims   <- switch(
-    get_matrix_package(counts),
-    base   = dim(counts),
-    slam   = c(counts$nrow, counts$ncol),
-    Matrix = counts@Dim )
-  as.integer(dims[[env$margin]])
 }

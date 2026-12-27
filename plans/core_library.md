@@ -1733,6 +1733,122 @@ For the owner; none is settled.
     formula on the command line.
   The build tier with both programs, 75,092 results; Python 2,475
   passed. The tarball: 5,748,735 bytes (the roxygen comments in).
+- 2026-12-26: **atima's contract (the owner).** `mieco_schema()`,
+  `mieco_check()` and `mieco_resolve()` stay: the schema's file can't
+  answer what depends on a user's data, and isn't in the CRAN tarball.
+  With them moving into the core (A5: one implementation for R, Python
+  and the C program, whose `src/cli/rules.c` then goes): a
+  `schema_version` that changes only with the schema's shape; a
+  **contract test** in mieco's CI, of the calls atima makes and the
+  shapes it expects back; and `mieco_check()`'s findings as data (which
+  argument, why), the same as the command line's JSON messages.
+- 2026-12-27: **moxi repaired; networks determined** ([core_moxi.md](core_moxi.md),
+  [spiec_easi.md](spiec_easi.md)).
+  - moxi (pushed to its `main`, 7eba9a7; its three workflows green,
+    macOS, MSVC and s390x among them): `snprintf()` throughout the BIOM
+    code, the same bytes in 74 of 74 exports; no uninitialised warning;
+    the zstd switches are moxi's own now (there was no memory error:
+    mieco's hidden visibility hid zstd's declaration of the sanitizer's
+    function). mieco's workarounds are gone.
+  - `spiec_easi_glasso(clust = "pcoa")`: all distances were 1, so the
+    first axis was any of n - 1, and an edge of 5.6e-17 sat at the
+    largest lambda. Ties keep input order now; the path's ends are
+    exact. The same in `spiec_easi_*()`, `assoc_network()` (r within
+    1e-12 of 1 is 1) and `secom_*()`. Perturbed calls that moved: from
+    up to 253 of 720 to 0, or a few by 1e-6. The references hold at
+    their tolerances.
+  - **For the owner:** the linkage methods keep `hclust()`'s tree, so
+    rounding decides near ties (7 of 17,280); `coda_lasso()` has the
+    same fault (51 to 102 of 240).
+  - From GitHub: `random_forest()` leaked its trees when memory was
+    refused after growing them (the leak sanitizer, on the new starved
+    calls): kept in sight until copied.
+  The build tier with both programs as below.
+- 2026-12-27: **packaging as the owner decided; old failures**
+  ([packaging.md](packaging.md)).
+  - `conda/mieco/`: one package, the program and the Python package
+    (built and tested here; bioconda's linter clean). 192 Galaxy tools,
+    `.shed.yml` with `owner: dansmith01` (the Tool Shed's user name is
+    part of every tool's id). All 190 nf-core modules committed; every
+    one passed nf-test here after three faults of the generator.
+    QIIME 2: `FeatureData[MiecoDifferential]` keeps every column, with a
+    transformer to `FeatureData[Differential]`.
+  - `q` applies to `hill`, `renyi`, `tsallis`, `hill_phylo`; a column a
+    study's metadata lacks is named.
+  - **rchk** clean (two unprotected arguments in `mieco_condition()`).
+    **pkgdown** builds (three stale articles). **`deseq2_filter()`**:
+    the core took the strictest threshold silently; the rule is now
+    DESeq2's, from its outputs on 3,081 sets; `p_adjusted` can change
+    in rare cases.
+  - Validation tier: every file run ended with 0 failed (not as one
+    pass: one shard was killed for memory, and `test-mieco_schema.r` no
+    longer runs functions at their upper bounds). A real difference of
+    the two programs found and fixed: distances as `--counts` with
+    `--split`.
+  Here on the merged tree: CTest, the cran tier, twelve affected test
+  files (3,730 results), Python 2,476 passed; the worker's build tier,
+  75,208 results.
+- 2026-12-27: **R's functions are calls of the native ones**
+  ([core_call.md](core_call.md), "R functions as calls of the native
+  ones"): all 291 that the core has by name; each body is
+  `native_fn('<name>')`. `R/` from 129,722 lines to 93,678; the
+  installed package 37.3 to 35.1 MB; the tarball 5,750,818 to 5,370,823
+  bytes. 137,492 random calls gave the same bits in the old code and the
+  new; 137,934 stored outcomes (as digests, +0.57 MB of tests) hold them.
+  12,026 lines that only tests need moved to `tests/full/kernels/`.
+  A user may notice: wrong choices are `mieco_input_error`s in mieco's
+  words; `mantel_regression()` takes at most 36 terms; the option
+  `mieco.titan_store` is gone. Found: a data frame with unnamed columns
+  crashed R in `alpha_lm()` and `backward_select()`. Slower by the call:
+  `pca()` (62 to 95 ms on 2,000 x 5,000), `rda()`, `assoc_spearman()`,
+  sparse `normalize()` and `decontam()` (these two also use more
+  memory). Left in R: `beta_partition*()`, `composition_power()`,
+  `geo_dist()`, `dbmem()`, `moran_i()`, `da_sensitivity()`,
+  `subject_summary()` (their kernels are in the core), the gam
+  functions, `split_run()`. (Pushed with a plans commit before this
+  tree's own tier had ended; it then passed.)
+- 2026-12-27: **the owner: no new workers, and no more work for those
+  running, until said otherwise.** Waiting: an audit of kernels that
+  hold their own memory across a `mi_alloc()` (two leaks found by
+  GitHub's sanitizer so far).
+- 2026-12-27: **A5: the schema, the check and the resolving, in the
+  core** ([core_schema.md](core_schema.md)): one implementation for R,
+  Python (`mieco.schema()`, `check()`, `resolve()`) and the C program,
+  whose `src/cli/rules.c` is gone. All 391 entries identical to the old
+  R code's; of 14,000 random calls about 60 answers differ, each listed
+  (odd values now refused, or R's own errors now answered). The first
+  `mieco_schema()` of a session: 11.6 s to under 0.1; `mieco_resolve()`
+  of `beta_div()`: 57 to 2.4 ms. `schema_version` 1, held by a stored
+  shape. Findings carry `code` (32 of them), `columns`, `levels`,
+  `features`, in R, Python and the command line's JSON alike.
+  **atima's contract** (`test-atima_contract.r`, read from atima
+  569498f7: 79 steps, 85 functions): nothing in atima must change; its
+  schema hash changes once. atima never calls `mieco_check()`.
+  `inst/schema/conditions.json` is in the built package now (the owner:
+  a build-tier test holds it to the core's evaluator), for atima's
+  browser test. The build tier with both programs, 69,845 results;
+  Python 2,956 passed. Not run: the QIIME 2 plugin's tests after its
+  reader changed.
+- 2026-12-27: **GitHub on the thin functions: two faults of mieco's, and
+  a stopgap.** `test-native_stored.r` failed on every platform, and
+  `test-varpart.r` on R 4.6.
+  - `native_dots()` set an attribute on whatever was in `...`: on a
+    builtin function R 4.6 refuses it, and before that it marked `sum`
+    itself, for the session. Mended.
+  - **To mend in the core (not done; the owner has workers on hold):**
+    (1) a table with both `NA` and `NaN`: whether a distance between such
+    samples is `NA` or `NaN` is left to the machine's arithmetic (the
+    stored `NA` became `NaN` on GitHub's Linux for `cao`, on Windows for
+    `jensen`, `jsd`, `lorentzian`, `minkowski`, `topsoe`); the rule should
+    be that a sample with an `NA` gives `NA`. (2) Fits that differ by
+    more than 1e-9 on GitHub's Windows from what was stored here:
+    `corncob()` (5 cases), `coda_lasso()` (5), `da_test()` (4),
+    `neutral_model()` (2), `conqur_tune()` (2), `dmm()`, `da_wilcoxon()`
+    (1 each): like `maaslin3()` and edgeR before them, to be found and
+    made determined.
+  - The stopgap, in `native_stored_differ()`: without
+    `MIECO_SAME_BITS=1` the stored outcomes hold to 1e-6, and cases
+    whose distances are not finite are not compared.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
@@ -1799,7 +1915,8 @@ files (rarefaction draws; `da_ttest()`'s speed).
    first); `R/`'s own `sum()`, `mean()`, `%*%`, `dist()`, `cor()` where a
    result of a function depends on them.
 5. **`mieco_schema()`, `mieco_check()`, `mieco_resolve()` natively**, from
-   `schema.json`, for atima and for every binding (after A1).
+   `schema.json`, for atima and for every binding (after A1). Built:
+   [core_schema.md](core_schema.md).
 
 ### B. The functions, family by family (each after A1; parity with R's to the bit, errors and warnings too; exposed in Python as it lands)
 

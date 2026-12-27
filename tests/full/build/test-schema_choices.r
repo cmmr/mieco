@@ -20,6 +20,7 @@
   grDevices::dev.off()
 
   # A metric that takes only some norms has its rule under the wrappers.
+  use_schema_source('FN_NORMS', 'BETA_METRIC_NORMS')
   expect_identical(sort(intersect(names(FN_NORMS), list_metrics(div = 'beta', val = 'id'))), sort(BETA_METRIC_NORMS))
   expect_identical(intersect(names(FN_NORMS), list_metrics(div = 'alpha', val = 'id')), character(0))
 

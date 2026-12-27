@@ -7,6 +7,7 @@
 
 source('../figure_parts.r', local = TRUE)
 
+use_schema_source('CHOICES_ATTR', 'CHOICES_IN', 'FN_RETURNS', 'KIND_RULES', 'kind_plots', 'plot_kind_args')
 set.seed(11)
 rc_counts <- matrix(
   stats::rnbinom(30 * 40, mu = 30, size = 0.6), 30, 40,

@@ -14,7 +14,7 @@ invisible(.Call(mieco:::C_search_as_reference, TRUE))
   # R; fitFDistUnequalDF1() and weightedLowess() on designed vectors.
 
   ref <- readRDS(file.path('..', 'expected', 'edger.rds'))
-  ed  <- mieco:::edger_details
+  ed  <- edger_details
 
   maxrel <- function (a, b, floor = 1e-8) {
     a <- as.vector(a); b <- as.vector(b)
@@ -42,7 +42,7 @@ invisible(.Call(mieco:::C_search_as_reference, TRUE))
 
     # limma's fitFDistUnequalDF1() on edgeR's own quasi-dispersions.
     tr <- length(r$s2_prior) > 1L
-    eb <- mieco:::ebayes_squeeze(r$deviance_adj / r$df_adj, r$df_adj, if (tr) r$ave_log_cpm, method = 'unequal')
+    eb <- ebayes_squeeze(r$deviance_adj / r$df_adj, r$df_adj, if (tr) r$ave_log_cpm, method = 'unequal')
     expect_true(maxrel(eb$df_prior,  r$df_prior) < 1e-8, info = lab)
     expect_true(maxrel(eb$var_prior, r$s2_prior) < 1e-8, info = lab)
     expect_true(maxrel(eb$var_post,  r$s2_post)  < 1e-8, info = lab)
@@ -148,16 +148,16 @@ invisible(.Call(mieco:::C_search_as_reference, TRUE))
   # -----------------------------------------------------------------------
   for (nm in names(ref$ufd)) {
     d <- ref$ufd[[nm]]
-    r <- mieco:::ebayes_squeeze(d$x, d$df1, d$cov, method = 'unequal')
+    r <- ebayes_squeeze(d$x, d$df1, d$cov, method = 'unequal')
     expect_true(maxrel(r$df_prior,  d$df2)   < 1e-8, info = nm)
     expect_true(maxrel(r$var_prior, d$scale) < 1e-8, info = nm)
   }
   # Missing values at another value's covariate take its trend.
   d  <- ref$ufd$cov_na
   cv <- d$cov; cv[1:5] <- cv[11:15]
-  r  <- mieco:::ebayes_squeeze(d$x, d$df1, cv, method = 'unequal')
+  r  <- ebayes_squeeze(d$x, d$df1, cv, method = 'unequal')
   expect_true(maxrel(r$var_prior[1:5], r$var_prior[11:15]) < 1e-14)
-  r <- mieco:::ebayes_squeeze(2.5, 3, method = 'unequal')
+  r <- ebayes_squeeze(2.5, 3, method = 'unequal')
   expect_true(is.nan(r$df_prior) && is.nan(r$var_prior))
   for (w in ref$wlowess) {
     fv <- .Call(mieco:::C_ebayes_wlowess, w$x, w$y, w$w, w$span, 200L)

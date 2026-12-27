@@ -176,7 +176,7 @@ plain_alpha_metrics()
       i <- match(s, rownames(x))
       sz <- lapply(seq_len(nrow(x)), function (k) if (k == i) sort(unique(r$depth)) else numeric(0))
       em <- lapply(seq_len(nrow(x)), function (k) numeric(0))
-      res <- mieco:::hx_run(x, 1L, sz, em, em, 0:2, 0L, 0L, cpus)
+      res <- hx_run(x, 1L, sz, em, em, 0:2, 0L, 0L, cpus)
       v <- res$size[cbind(match(r$depth, sort(unique(r$depth))), r$q + 1)]
       expect_true(rel(v, r$qD) < 1e-10, info = paste(tb, s))
       expect_true(max(abs(res$size[match(r$depth, sort(unique(r$depth))), 4] - r$SC)) < 1e-10, info = paste(tb, s))
@@ -197,7 +197,7 @@ plain_alpha_metrics()
   f1 <- sum(x == 1); f2 <- sum(x == 2)
   expect_equal(length(b$p), sum(x > 0) + ceiling((n - 1) / n * f1^2 / (2 * f2)))
 
-  r1 <- mieco:::hx_run(x, 1L, list(sz), list(rep(NA_real_, length(sz))), list(sz), 0:2, 200L, 0L, cpus, boot = list(b$draws1))
+  r1 <- hx_run(x, 1L, list(sz), list(rep(NA_real_, length(sz))), list(sz), 0:2, 200L, 0L, cpus, boot = list(b$draws1))
   bs <- b$size
   for (q in 0:2) {
     k  <- which(bs$q == q & bs$depth > 1)
@@ -211,17 +211,17 @@ plain_alpha_metrics()
   # levels are its search's, so about 1e-5 off).
   bc  <- b$coverage[b$coverage$depth > 1, ]
   lv  <- unique(bc$SC)
-  rc  <- mieco:::hx_run(x, 1L, em, list(lv), list(rep(NA_real_, length(lv))), 0:2, 200L, 0L, cpus, boot = list(b$draws1))
+  rc  <- hx_run(x, 1L, em, list(lv), list(rep(NA_real_, length(lv))), 0:2, 200L, 0L, cpus, boot = list(b$draws1))
   expect_true(rel(rc$cov_sd[cbind(match(bc$SC, lv), bc$q + 1)], bc$se) < 1e-4)
 
   # The asymptotes, from the second set of draws (iNEXT always uses 100).
-  r2 <- mieco:::hx_run(x, 1L, em, em, em, 0:2, 100L, 0L, cpus, boot = list(b$draws2))
+  r2 <- hx_run(x, 1L, em, em, em, 0:2, 100L, 0L, cpus, boot = list(b$draws2))
   expect_true(rel(r2$asy_sd[1, ], b$asy_se) < 1e-10)
 
   # estimateD(): at size 100 exactly; at coverage 0.9 to iNEXT's search.
-  re <- mieco:::hx_run(x, 1L, list(100), em, em, 0:2, 60L, 0L, cpus, boot = list(b$draws_e))
+  re <- hx_run(x, 1L, list(100), em, em, 0:2, 60L, 0L, cpus, boot = list(b$draws_e))
   expect_true(rel(re$size_sd[1, 1:3], b$estd_size_se) < 1e-10)
-  re <- mieco:::hx_run(x, 1L, em, list(0.9), list(NA_real_), 0:2, 60L, 0L, cpus, boot = list(b$draws_e))
+  re <- hx_run(x, 1L, em, list(0.9), list(NA_real_), 0:2, 60L, 0L, cpus, boot = list(b$draws_e))
   expect_true(rel(re$cov_sd[1, ], b$estd_cov_se) < 1e-5)
 
   # The intervals: estimate +- z se, lower limits stopping at 0 (and the
@@ -301,12 +301,12 @@ plain_alpha_metrics()
 
   # Replicates in blocks: the first 20 of 21 replicates' streams are those of
   # 20 (one stream per replicate), so means of their values agree.
-  r20 <- mieco:::hx_run(x, 1L, lapply(1:4, function (i) numeric(0)), lapply(1:4, function (i) numeric(0)), lapply(1:4, function (i) numeric(0)), 0:2, 20L, 4L, 2L)
+  r20 <- hx_run(x, 1L, lapply(1:4, function (i) numeric(0)), lapply(1:4, function (i) numeric(0)), lapply(1:4, function (i) numeric(0)), 0:2, 20L, 4L, 2L)
   expect_true(all(is.finite(r20$asy_sd[, c(1, 3)])))
 
   # An empty sample's coverage rows are NA.
   x2 <- rbind(a = c(10, 5, 3, 1, 1), b = 0)
-  rb <- mieco:::hx_run(x2, 1L, list(c(10, 15), numeric(0)), list(NA_real_, 0.7), list(20, NA_real_), 0:2, 0L, 0L, 1L)
+  rb <- hx_run(x2, 1L, list(c(10, 15), numeric(0)), list(NA_real_, 0.7), list(20, NA_real_), 0:2, 0L, 0L, 1L)
   expect_identical(rb$cov_depth, c(20, NA))
   expect_identical(rb$cov_level[2], 0.7)
   expect_identical(rb$cov[2, ], rep(NA_real_, 3))

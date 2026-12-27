@@ -8,6 +8,8 @@ import os
 
 import mieco
 
+from ._convert import write_table
+
 STYLE = """
 body { font: 15px/1.5 system-ui, sans-serif; color: #222; margin: 2em auto; max-width: 70em; padding: 0 1em }
 table { border-collapse: collapse; margin: .5em 0 1.5em; font-size: 14px }
@@ -46,9 +48,7 @@ def write(output_dir, result, about, said=()):
             continue
         file = f"{part or 'table'}.tsv"
         rows = list(zip(*table.values()))
-        with open(os.path.join(output_dir, file), "w", encoding="utf-8", newline="") as f:
-            f.write("\t".join(table) + "\n")
-            f.writelines("\t".join("" if v is None or v != v else str(v) for v in row) + "\n" for row in rows)
+        write_table(table, os.path.join(output_dir, file))
         out.append(f"<h2>{html.escape((part or 'table').replace('_', ' '))}</h2><div class='wide'><table>")
         out.append("<tr>" + "".join(f"<th>{html.escape(c)}</th>" for c in table) + "</tr>")
         out += ["<tr>" + "".join(f"<td>{cell(v)}</td>" for v in row) + "</tr>" for row in rows[:MOST]]

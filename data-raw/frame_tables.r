@@ -47,7 +47,9 @@ table <- function (type, name, rows, end) {
   out <<- c(out, sprintf('const %s %s[] = {', type, name), rows, sprintf('  { %s }', end), '};', '')
 }
 
-specs <- get_('PARAM_SPECS')
+load <- new.env()
+sys.source('tests/full/schema/load.r', load)
+specs <- load$schema_source('tests/full/schema')$PARAM_SPECS
 specs <- specs[order(names(specs), method = 'radix')]
 lim   <- function (s, w, none) { v <- s[[w]]; if (is.numeric(v) && length(v) == 1L) v else none }
 keep  <- vapply(specs, function (s) is.finite(lim(s, 'min', Inf)) || is.finite(lim(s, 'max', Inf)), NA)

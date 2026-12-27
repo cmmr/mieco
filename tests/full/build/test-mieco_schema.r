@@ -13,6 +13,7 @@
 
   exps    <- sort(getNamespaceExports(ns))
   routers <- paste0('plot_', setdiff(PLOT_NAMES, 'tree'))
+  use_schema_source('FN_RETURNS', 'PLOT_PAGES', 'plot_kinds')
   kinds   <- plot_kinds()
   expect_true(all(routers %in% exps))
   expect_true(all(paste0('plot_', PLOT_NAMES) %in% exps))

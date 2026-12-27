@@ -13,12 +13,15 @@
 cli_prepare <- function (job, given = list(), all = FALSE) {
 
   fn     <- job$record$fn
-  entry  <- schema_entry(fn)
+  entry  <- mieco_schema(fn)
   specs  <- job$specs
   record <- job$record
   CLI$names  <- names(specs)
   CLI$prefix <- job$prefix %||% ''
-  labels <- as.list(stats::setNames(paste0('--', CLI$prefix, names(specs)), names(specs)))
+  labels <- lapply(stats::setNames(nm = as.character(names(specs))), function (nm) paste0('--', CLI$prefix, nm))
+  before <- CLI$labels
+  on.exit(CLI$labels <- before)   # (An input that is made again is a job inside this one.)
+  CLI$labels <- labels
   named  <- c(names(record$inputs), names(record$args))
 
   # (A record can name arguments that the function hasn't.)
@@ -31,8 +34,8 @@ cli_prepare <- function (job, given = list(), all = FALSE) {
   for (nm in setdiff(names(specs), c(names(given), named)))
     if (isTRUE(specs[[nm]]$required) && isTRUE(specs[[nm]]$r_only)) stop_input(fn, '() needs --', nm, '.', arg = nm)
 
-  read <- with_msg_labels(labels, lapply(stats::setNames(nm = names(record$inputs)), function (nm)
-    cli_input(record$inputs[[nm]], specs[[nm]], nm)))
+  read <- lapply(stats::setNames(nm = names(record$inputs)), function (nm)
+    cli_input(record$inputs[[nm]], specs[[nm]], nm))
   record$inputs[] <- lapply(read, `[[`, 'input')
   job$files <- lapply(read, `[[`, 'file')
   values <- c(given, lapply(read, `[[`, 'value'))
@@ -47,7 +50,7 @@ cli_prepare <- function (job, given = list(), all = FALSE) {
   own  <- vapply(names(args), function (nm) isTRUE(specs[[nm]]$r_only) || isTRUE(specs[[nm]]$graphic) ||
                  (is.list(args[[nm]]) && !is.null(names(args[[nm]])) && !specs[[nm]]$type %in% c('model', 'column_sets')), NA)
   for (nm in names(args)[own])
-    if (isTRUE(specs[[nm]]$graphic)) args[[nm]] <- with_msg_labels(labels, schema_value(nm, specs[[nm]], args[[nm]], args, list()))
+    if (isTRUE(specs[[nm]]$graphic)) args[[nm]] <- cli_graphic(nm, specs[[nm]], args[[nm]], labels)
 
   # Values per sample from a file are checked as a column is, once in the
   # order of the samples.
@@ -66,19 +69,19 @@ cli_prepare <- function (job, given = list(), all = FALSE) {
     for_it <- cli_specs(fn, kinds = mieco_kind(first))
     for (nm in names(args)) if (isTRUE(for_it[[nm]]$r_only)) own[[nm]] <- TRUE
   }
-  res   <- schema_resolve(
-    fn, args[!own], data, kind = if (!is.null(entry$plot) && is_mieco(first) && length(mieco_kind(first))) first, full = FALSE,
+  res   <- schema_request(
+    '.check', fn, args[!own], data, kind = if (!is.null(entry$plot) && is_mieco(first) && length(mieco_kind(first))) first,
     supplies = c(setdiff(names(values), names(args)[!own]), Filter(function (nm) !is.null(args[[nm]]), names(args)[own])), labels = labels )
   # (Files that a plot of this kind of result has no use for, which the schema isn't told of.)
   if (!is.null(kind)) {
     extra <- setdiff(names(record$inputs), names(for_it))
     res$problems <- Filter(function (p) !p$arg %in% extra, res$problems)
-    res$problems <- c(lapply(extra, function (nm) list(arg = nm, message = sprintf('`%s()` has no argument --%s for a result of kind "%s".', fn, nm, kind), type = 'invalid')), res$problems)
+    res$problems <- c(lapply(extra, function (nm) list(arg = nm, message = sprintf('`%s()` has no argument --%s for a result of kind "%s".', fn, nm, kind), type = 'invalid', code = 'unknown_argument')), res$problems)
     res$ok <- res$ok && !length(extra)
   }
   job$values <- values
   if (!res$ok) {
-    if (!all) stop_input(res$problems[[1L]]$message, arg = res$problems[[1L]]$arg)
+    if (!all) stop_problems(res$problems)
     job$problems <- res$problems
     return (job)
   }
@@ -88,6 +91,15 @@ cli_prepare <- function (job, given = list(), all = FALSE) {
   record$args <- args[setdiff(names(args), names(values))]
   job$record  <- record
   job
+}
+
+
+# A graphical parameter, checked against its description, as mieco_check() checks an
+# argument.
+cli_graphic <- function (nm, spec, value, labels) {
+  res <- schema_call('.check_value', arg = nm, spec = spec, value = value, labels = labels)
+  if (length(res$problems)) stop_problems(res$problems)
+  if (res$.same) value else res$value
 }
 
 
@@ -171,14 +183,19 @@ cli_compute <- function (job) {
   env  <- list2env(job$values, parent = asNamespace('mieco'))
   own  <- job$record$args
   # (The record has a formula as it was written; the function takes a formula.)
-  for (nm in names(own)) if (is_formula_word(job$specs[[nm]], own[[nm]])) own[[nm]] <- stats::as.formula(own[[nm]], env = baseenv())
+  for (nm in names(own)) if (cli_is_formula(job$specs[[nm]], own[[nm]])) own[[nm]] <- stats::as.formula(own[[nm]], env = baseenv())
   args <- c(sapply(names(job$values), as.name, simplify = FALSE), own)
-  if (!is.null(job$cpus) && 'cpus' %in% c(names(job$specs), names(formals(schema_fun(fn))))) args$cpus <- job$cpus
+  if (!is.null(job$cpus) && 'cpus' %in% c(names(job$specs), names(formals(get(fn, envir = asNamespace('mieco'), mode = 'function'))))) args$cpus <- job$cpus
   call <- as.call(c(list(as.name(fn)), args))
   said <- utils::capture.output(out <- withVisible(eval(call, env))$value)
   for (s in said[nzchar(trimws(said))]) message(s)  # nocov: no function prints anything but its notes
   out
 }
+
+
+# Whether a value for an argument of another type (`given`: columns) is a formula as text.
+cli_is_formula <- function (spec, value)
+  'formula' %in% spec$forms && !identical(spec$type, 'model') && is.character(value) && length(value) == 1L && !is.na(value) && startsWith(value, '~')
 
 
 # Runs the job and writes what it asks for. Gives the exit status.
@@ -259,7 +276,7 @@ cli_plot_job <- function (job, x) {
   specs <- cli_specs(fn, kinds = mieco_kind(x))
   CLI$prefix <- 'plot.'
   given <- cli_values_of(fn, job$plot$words, specs)
-  has   <- stats::setNames(list(x), schema_entry(fn)$params[[1L]]$name)
+  has   <- stats::setNames(list(x), mieco_schema(fn)$params[[1L]]$name)
   names_columns <- any(vapply(specs[names(given$args)], function (s) s$type %in% c('samples', 'columns'), NA))
   if (names_columns && 'data' %in% names(specs) && is.null(given$inputs$data))
     has$data <- job$values$data %||% Find(function (v) inherits(v, 'moxi'), job$values)
@@ -272,10 +289,11 @@ cli_check <- function (job) {
   job <- tryCatch(
     cli_prepare(job, all = TRUE),
     mieco_input_error = function (e) {
-      job$problems <- list(list(arg = e$arg, message = conditionMessage(e), type = 'invalid'))
+      job$problems <- list(c(list(arg = e$arg, message = conditionMessage(e), type = 'invalid', code = e$code %||% 'input'), unclass(e)[c('samples', 'columns')]))
       job
     } )
   ok  <- !length(job$problems)
+  job$problems <- lapply(job$problems, function (p) { own <- cli_fields(p); c(list(arg = p$arg, message = p$message, type = p$type), own[names(own) != 'arg']) })
   out <- c(list(ok = ok, problems = unname(as.list(job$problems))), if (ok) list(call = job$record))
   cli_print(json_text(out, indent = TRUE))
   if (ok) 0L else 2L
@@ -283,7 +301,10 @@ cli_check <- function (job) {
 
 
 # `mieco convert`: a study in one form, as a file in another (biom_convert(),
-# R/biom.r).
+# R/biom.r). Its arguments are as these functions have them.
+cli_convert_specs <- function () list(
+  counts = schema_spec('faith', 'counts'), data = schema_spec('alpha_wilcoxon', 'data'), tree = schema_spec('faith', 'tree') )
+
 cli_convert <- function (words) {
 
   flags <- cli_flags(words)
@@ -300,11 +321,6 @@ cli_convert <- function (words) {
     if (!to %in% c('moxi', 'biom', 'table')) stop_input('--to must be "moxi", "biom" or "table", not "', to, '".')
   }
 
-  # A command with the arguments that these functions have.
-  param <- function (nm, type, fn) Find(function (p) p$name == nm && p$type == type, schema_entry(fn)$params)
-  SCHEMA_CACHE[['entry:convert']] <- list(
-    params  = list(param('counts', 'counts', 'faith'), param('data', 'metadata', 'alpha_wilcoxon'), param('tree', 'tree', 'faith')),
-    returns = list() )
   job <- cli_job('convert', flags[!is_to])
   out <- job$out$out
   if (!is.null(job$out$result) || !is.null(job$out$call) || length(job$out$parts)) stop_input('`mieco convert` writes one file, --out.')

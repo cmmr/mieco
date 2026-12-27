@@ -1,0 +1,65 @@
+nextflow_process {
+
+    name "Test Process MIECO_ROOTMIDPOINT"
+    script "../main.nf"
+    process "MIECO_ROOTMIDPOINT"
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_nfcore"
+    tag "mieco"
+    tag "mieco/rootmidpoint"
+
+    test("root_midpoint of a study") {
+
+        when {
+            params {
+                module_args = ""
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test' ],
+                    file(params.modules_testdata_base_path + 'mieco/tree.nwk', checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert snapshot(process.out.nwk, process.out.findAll { key, val -> key.startsWith('versions') }).match() }
+            )
+        }
+
+    }
+
+    test("root_midpoint of a study - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                module_args = ""
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test' ],
+                    file(params.modules_testdata_base_path + 'mieco/tree.nwk', checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert snapshot(sanitizeOutput(process.out)).match() }
+            )
+        }
+
+    }
+
+}

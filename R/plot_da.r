@@ -170,13 +170,3 @@ plot_mieco_da_lm <- function (
 plot_mieco_da_table <- function (
     x, type = c('volcano', 'rank'), labels = 10, covariate = NULL,
     numerator = NULL, denominator = NULL, ... ) drawn_by_core()
-
-
-# "treatment (n = 3) vs all others (n = 4)", from the result's `contrast`
-# and `n`.
-da_plot_contrast <- function (x) {
-  ct  <- attr(x, 'contrast', exact = TRUE)
-  n   <- attr(x, 'n', exact = TRUE)
-  ref <- if (is.na(ct[[2]])) 'all others' else ct[[2]]
-  sprintf('%s (n = %d) vs %s (n = %d)', ct[[1]], n[[1]], ref, n[[2]])
-}
