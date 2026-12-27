@@ -1764,6 +1764,30 @@ For the owner; none is settled.
     refused after growing them (the leak sanitizer, on the new starved
     calls): kept in sight until copied.
   The build tier with both programs as below.
+- 2026-12-27: **packaging as the owner decided; old failures**
+  ([packaging.md](packaging.md)).
+  - `conda/mieco/`: one package, the program and the Python package
+    (built and tested here; bioconda's linter clean). 192 Galaxy tools,
+    `.shed.yml` with `owner: dansmith01` (the Tool Shed's user name is
+    part of every tool's id). All 190 nf-core modules committed; every
+    one passed nf-test here after three faults of the generator.
+    QIIME 2: `FeatureData[MiecoDifferential]` keeps every column, with a
+    transformer to `FeatureData[Differential]`.
+  - `q` applies to `hill`, `renyi`, `tsallis`, `hill_phylo`; a column a
+    study's metadata lacks is named.
+  - **rchk** clean (two unprotected arguments in `mieco_condition()`).
+    **pkgdown** builds (three stale articles). **`deseq2_filter()`**:
+    the core took the strictest threshold silently; the rule is now
+    DESeq2's, from its outputs on 3,081 sets; `p_adjusted` can change
+    in rare cases.
+  - Validation tier: every file run ended with 0 failed (not as one
+    pass: one shard was killed for memory, and `test-mieco_schema.r` no
+    longer runs functions at their upper bounds). A real difference of
+    the two programs found and fixed: distances as `--counts` with
+    `--split`.
+  Here on the merged tree: CTest, the cran tier, twelve affected test
+  files (3,730 results), Python 2,476 passed; the worker's build tier,
+  75,208 results.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
