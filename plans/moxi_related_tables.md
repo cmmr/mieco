@@ -117,26 +117,20 @@ Registered attributes, each the **name of a field**:
   attribute `unit`; that is also how real dates are kept out of a file.
 
 *`time_key` is the owner's choice, over `longitudinal_key`. No
-`control_key`: the field is found by its name, below.*
+`control_key`: the field is `sample_role`, below.*
 
-### Controls: the field `control_type`
+### Controls: the field `sample_role` (kept, the owner, 2026-12-27)
 
-The preferred field `sample_role` (15.3) becomes **`control_type`**. A
-missing value means the sample is not a control.
-
-| Value | |
-|:--|:--|
-| `negative` | a negative control, of no named kind |
-| `blank` | negative: a reagent or extraction blank |
-| `positive` | a positive control, of no named kind |
-| `mock_community` | positive: of known composition |
-| `pooled_qc` | neither: a pooled reference for a run's quality |
-
-Each registered value is negative, positive or neither, so a program finds
-the negatives without being told. Other values are allowed. A missing
-value's reason may say more (`not_applicable`: not a control;
-`not_collected`: not known whether it is one); without a reason it is not
-a control.
+The preferred field `sample_role` (15.3) stays as it is, with its values
+`sample`, `negative_control`, `positive_control`, `blank`,
+`mock_community`, `pooled_qc`. (For a day this draft renamed it
+`control_type`.) Established names beside it, which a file may carry too:
+MIxS has `neg_cont_type` (MIXS:0001321: the substance or equipment of a
+negative control, an enumeration) and `pos_cont_type` (MIXS:0001322, free
+text): they say **what** a control is made of, and that a sample is one
+only by being filled in; EMPO's first level has `Control`, with
+`Negative` and `Positive` below it. Open: whether `sample_role`'s values
+should be EMPO's.
 
 ### Field roles: the field attribute `role`
 
@@ -174,7 +168,7 @@ properties of the data, and have no tag.
 - An argument the user gives always wins.
 - An argument left out that needs **one field** is taken from the key, or
   from the tag when exactly one field has it (`subjects`, `batch`,
-  `strata`, the negatives from `control_type`); the call's record and the
+  `strata`, the negatives from `sample_role`); the call's record and the
   result's history say which field was used, as if the user had named it.
 - **A `formula` is never built from tags without the user seeing it.**
   Tags are what a form offers first (atima) and what an error names.
@@ -203,7 +197,7 @@ already does, and what a relational database would hold.
 ## What would be written
 
 1. Specification: 15.1 and 15.2 (the keys, `entity`, `complete`), 15.3
-   (`role`, `control_type` for `sample_role`, `covers`, `bound`), a new section "Related tables" with the example
+   (`role`, `covers`, `bound`), a new section "Related tables" with the example
    above, validation rules (18), a test file (19).
 2. Reference implementation: the checks; setting and reading the keys;
    nothing else.
