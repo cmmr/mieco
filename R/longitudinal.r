@@ -196,31 +196,7 @@ first_differences <- function (
     x, subjects, states, data = NULL, baseline = NULL, replicates = 'error',
     margin = 1L, norm = 'none', pseudocount = 'auto', seed = 0L,
     split = NULL ) {
-  mieco_begin('first_differences')
-  if (!is.null(split)) return (split_run(environment()))
-
-  validate_seed()
-  replicates <- long_choice(replicates, 'replicates', c('error', 'drop', 'random'))
-
-  inp <- long_x(x, data, margin, norm, pseudocount, table = TRUE)
-  md  <- long_meta(inp, subjects, states, missing(subjects), missing(states))
-  pr  <- long_pairs(md$subjects, md$states, baseline, replicates, seed)
-
-  vals <- inp$values[pr$to, , drop = FALSE] - inp$values[pr$from, , drop = FALSE]
-  keep <- if (inp$table) rep(TRUE, nrow(vals)) else !is.na(vals[, 1])
-  if (!any(keep)) long_empty()
-
-  res <- long_frame(inp$labels, md$subjects, md$states, pr, keep)
-  if (inp$table) {
-    feat <- inp$features
-    for (j in seq_along(feat)) res[[feat[[j]]]] <- unname(vals[keep, j])
-  }
-  else {
-    res$difference <- unname(vals[keep, 1])
-  }
-
-  if (!is.null(baseline)) attr(res, 'baseline') <- pr$baseline
-  new_mieco(res, 'first_differences', base = 'data.frame', norm = if (inp$table) norm_arg_id(norm))
+  native_fn('first_differences')
 }
 
 
@@ -299,32 +275,7 @@ first_differences <- function (
 first_distances <- function (
     dm, subjects, states, data = NULL, baseline = NULL, replicates = 'error',
     seed = 0L, split = NULL ) {
-  mieco_begin('first_distances')
-  if (!is.null(split)) return (split_run(environment()))
-
-  validate_seed()
-  replicates <- long_choice(replicates, 'replicates', c('error', 'drop', 'random'))
-
-  dv <- dist_vector(dm)
-  n  <- dv$n
-  if (n < 2)
-    stop_input('`dm` must have at least 2 samples.', arg = 'dm')
-
-  inp <- c(long_data(data, dv$labels, n, '`dm`'), list(labels = dv$labels, n = n, ref = '`dm`'))
-  md  <- long_meta(inp, subjects, states, missing(subjects), missing(states))
-  pr  <- long_pairs(md$subjects, md$states, baseline, replicates, seed)
-
-  # Each pair's place in the packed lower triangle (columns j < rows i).
-  i   <- as.double(pmax(pr$from, pr$to))
-  j   <- as.double(pmin(pr$from, pr$to))
-  pos <- (j - 1) * n - j * (j - 1) / 2 + (i - j)
-
-  res <- long_frame(dv$labels, md$subjects, md$states, pr, rep(TRUE, length(pos)))
-  res$distance <- as.vector(dv$dm[pos])
-
-  if (!is.null(baseline)) attr(res, 'baseline') <- pr$baseline
-  res <- new_mieco(res, 'first_distances', base = 'data.frame')
-  set_mieco(res, title = title_of('First Distances', dv$title))
+  native_fn('first_distances')
 }
 
 
@@ -441,76 +392,7 @@ first_distances <- function (
 volatility <- function (
     x, subjects, states, groups = NULL, data = NULL, conf_level = 0.95,
     n_bootstraps = 1000L, seed = 0L, split = NULL ) {
-  mieco_begin('volatility')
-  if (!is.null(split)) return (split_run(environment()))
-
-  validate_seed()
-
-  if (!is.numeric(conf_level) || length(conf_level) != 1 || is.na(conf_level) ||
-      conf_level <= 0 || conf_level >= 1)
-    stop_input('`conf_level` must be a number strictly between 0 and 1.', arg = 'conf_level')
-  if (!is.numeric(n_bootstraps) || length(n_bootstraps) != 1 || !is.finite(n_bootstraps) ||
-      n_bootstraps < 1 || n_bootstraps %% 1 != 0 || n_bootstraps > 1e7)
-    stop_input('`n_bootstraps` must be a whole number from 1 to 1e7.', arg = 'n_bootstraps')
-  n_bootstraps <- as.integer(n_bootstraps)
-
-  inp <- long_x(x, data, table = FALSE)
-  if (missing(subjects)) subjects <- NULL
-  if (missing(states))   states   <- NULL
-
-  # Samples with a missing subject, state or group are left out
-  # (?mieco_missing): volatility() pairs no samples.
-  kept     <- long_na_drop(inp, list(subjects = subjects, states = states, groups = groups))
-  inp      <- kept$inp
-  subjects <- kept$vars$subjects
-  states   <- kept$vars$states
-  groups   <- kept$vars$groups
-
-  md  <- long_meta(inp, subjects, states, FALSE, is.null(states), subjects_ok = TRUE)
-  n   <- inp$n
-  y   <- inp$values[, 1]
-  st  <- md$states
-
-  g <- if (is.null(groups)) NULL else long_var(groups, 'groups', inp)
-  grp <- if (is.null(g)) factor(rep('all', n)) else long_factor(g$val)
-
-
-  #--------------------------------------------------------
-  # Each group at each state, and the global control limits.
-  #--------------------------------------------------------
-  vc     <- long_vol_cells(matrix(y, ncol = 1), st, grp, n_bootstraps, seed, 1 - conf_level)
-  means  <- vc$means[, -1L]
-  rownames(means) <- NULL
-  global <- vc$global[1, ]
-
-
-  #--------------------------------------------------------
-  # Each subject's trajectory.
-  #--------------------------------------------------------
-  traj <- NULL
-  if (!is.null(md$subjects)) {
-    lev <- long_levels(md$subjects)
-    sc  <- match(as.character(md$subjects), lev)
-    o   <- order(sc, st, seq_len(n), method = 'radix')
-    traj <- data.frame(
-      sample  = if (is.null(inp$labels)) o else inp$labels[o],
-      subject = md$subjects[o],
-      group   = grp[o],
-      state   = st[o],
-      value   = as.vector(y[o]),
-      stringsAsFactors = FALSE )
-    rownames(traj) <- NULL
-  }
-
-  res <- structure(
-    list(means = means, global = global, trajectories = traj),
-    class = 'mieco', .mieco = mieco_stamp('volatility'),
-    conf_level  = conf_level,
-    n_bootstraps = n_bootstraps )
-
-  set_mieco(
-    res, title = 'Volatility', ylab = inp$name, xlab = md$states_col,
-    legend = if (!is.null(g)) g$col )
+  native_fn('volatility')
 }
 
 
@@ -636,68 +518,7 @@ nmit <- function (
     counts, subjects, data = NULL, method = 'kendall',
     matrix_norm = 'frobenius', margin = 1L, norm = 'percent',
     pseudocount = 'auto', clust = NULL, cpus = n_cpus() ) {
-  mieco_begin('nmit')
-
-  method      <- long_choice(method, 'method', c('kendall', 'pearson', 'spearman'))
-  matrix_norm <- long_choice(matrix_norm, 'matrix_norm', c('frobenius', 'nuclear'))
-
-  validate_counts()
-  validate_margin()
-  validate_norm()
-  validate_pseudocount()
-  validate_clust()
-  validate_cpus()
-
-  if (!all(is.finite(stored_values(counts))))
-    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
-
-  smp <- count_samples(counts, margin)
-  inp <- c(long_data(data, smp$labels, smp$n, '`counts`'),
-           list(labels = smp$labels, n = smp$n, ref = '`counts`'))
-
-  if (missing(subjects)) subjects <- NULL
-  sv  <- long_var(subjects, 'subjects', inp)
-  lev <- long_levels(sv$val)
-  sc  <- match(as.character(sv$val), lev)
-  S   <- length(lev)
-  if (S < 2)
-    stop_input('`subjects` must have at least 2 subjects.', arg = 'subjects')
-
-  dims <- switch(
-    get_matrix_package(counts),
-    base = dim(counts), slam = c(counts$nrow, counts$ncol), Matrix = counts@Dim )
-  D <- as.double(dims[[3L - margin]])
-  if (D < 1)
-    stop_input('`counts` has no features.', arg = 'counts') # nocov: validate_counts() refuses empty tables
-
-  ns  <- tabulate(sc, S)
-  few <- which(ns < 3)
-  if (length(few))
-    warning(
-      sprintf('%d subject%s %s fewer than 3 samples, so %s correlations are only +/-1 or 0: %s.',
-        length(few), if (length(few) == 1) '' else 's', if (length(few) == 1) 'has' else 'have',
-        if (length(few) == 1) 'its' else 'their',
-        paste(sprintf("'%s' (%d)", lev[few], ns[few]), collapse = ', ')),
-      call. = FALSE )
-
-  mb <- as.double(S) * D * (D + 1) / 2 * 8 / 1e6
-  if (mb > 500)  # nocov start: needs gigabytes of correlations to test
-    warning(sprintf(
-      'nmit() keeps every subject\'s correlations: %.0f MB for %d subjects and %d features. Consider filtering out rare features first.',
-      mb, S, as.integer(D) ), call. = FALSE)
-  # nocov end
-
-  res <- .Call(
-    C_nmit, counts, margin, norm, as.double(pseudocount), sc - 1L, S,
-    match(method, c('pearson', 'spearman', 'kendall')),
-    match(matrix_norm, c('frobenius', 'nuclear')), cpus )
-
-  attributes(res) <- list(
-    Size = S, Labels = lev, Diag = FALSE, Upper = FALSE,
-    class = c('mieco', 'dist'), .mieco = mieco_stamp('dist', norm = norm_arg_id(norm)),
-    method = 'nmit' )
-  res <- set_mieco(res, title = 'NMIT Distance')
-  dist_clust(res, clust, cpus)
+  native_fn('nmit')
 }
 
 
@@ -830,72 +651,6 @@ long_data <- function (data, labels, n, ref) {
 }
 
 
-# The samples of `x` for first_differences() and volatility(): a numeric
-# vector, the name of a numeric column of `data`, or (with `table`) a count
-# table. Returns list(values (n x p), table, features, name, labels, n,
-# data, idx, ref).
-long_x <- function (x, data, margin = 1L, norm = 'none', pseudocount = 'auto', table = FALSE) {
-
-  # A column of `data`: its rows are the samples.
-  if (is.character(x) && length(x) == 1 && !is.null(data)) {
-    if (!is.data.frame(data) && !is.matrix(data))
-      stop_input('`data` must be a data.frame.', arg = 'data')
-    data <- as.data.frame(data, stringsAsFactors = FALSE)
-    if (!x %in% names(data))
-      stop_input('`x` must be the name of a column of `data`, but ', name_list(x), ' is not one.', arg = 'x')
-    v <- data[[x]]
-    if (!is.numeric(v) || is.factor(v))
-      stop_input('`data` column ', name_list(x), ' must be numeric.', arg = 'data')
-    n      <- nrow(data)
-    labels <- if (.row_names_info(data) > 0) rownames(data) else NULL
-    return (list(
-      values = matrix(as.double(v), ncol = 1), table = FALSE, name = x,
-      labels = labels, n = n, data = data, idx = seq_len(n), ref = '`data`' ))
-  }
-
-  # A vector, one value per sample.
-  # (NULL is no vector in R 4.4 and later: the same error in each.)
-  if (is.null(x) || is.atomic(x) && is.null(dim(x))) {
-    if (!is.numeric(x) || is.factor(x))
-      stop_input(
-        '`x` must be a numeric vector with one value per sample',
-        if (!is.null(data)) ', or the name of a numeric column of `data`',
-        if (table) ', or a count table', '.', arg = 'x' )
-    n      <- length(x)
-    labels <- names(x)
-    if (!is.null(labels) && (anyNA(labels) || anyDuplicated(labels) || !all(nzchar(labels))))
-      labels <- NULL
-    if (n == 0)
-      stop_input('`x` has no values.', arg = 'x')
-    return (c(
-      list(values = matrix(as.double(x), ncol = 1), table = FALSE, name = NULL,
-           labels = labels, n = n, ref = '`x`'),
-      long_data(data, labels, n, '`x`') ))
-  }
-
-  if (!table)
-    stop_input(
-      '`x` must be a numeric vector with one value per sample, or the name of ',
-      'a numeric column of `data`.', arg = 'x' )
-
-  # A count table.
-  counts <- x
-  validate_counts()
-  validate_margin()
-  smp <- count_samples(counts, margin)
-  tab <- normalize(counts, norm, margin, pseudocount, cpus = 1L)
-  tab <- as.matrix(tab)
-  if (margin == 2L) tab <- t(tab)
-  storage.mode(tab) <- 'double'
-  feat <- colnames(tab)
-  if (is.null(feat)) feat <- as.character(seq_len(ncol(tab)))
-
-  c(list(values = unname(tab), table = TRUE, features = feat, name = NULL,
-         labels = smp$labels, n = smp$n, ref = '`x`'),
-    long_data(data, smp$labels, smp$n, '`x`') )
-}
-
-
 # One per-sample variable (`subjects`, `states`, `groups`) of the samples
 # in `inp` (from long_x() or long_data()): list(val, col (its column name
 # in `data`, or NULL)). No NAs.
@@ -923,65 +678,6 @@ long_var <- function (v, arg, inp) {
   }
 
   list(val = val, col = col)
-}
-
-
-#------------------------------------------------------------------------------
-# The rule for missing metadata (?mieco_missing) for volatility(), whose
-# input `inp` (from long_x()) may be a column of `data`: samples with a
-# missing value in any of `vars` (a named list of `subjects`, `states`,
-# `groups`: NULL, a column name of `inp$data`, or values) are left out, with
-# one warning of class mieco_na_dropped, as na_rule() gives it. Returns
-# list(inp, vars) for the samples kept: `inp` subset, and each variable
-# given as values without `data` subset too (with `data`, values are one
-# per row of `data`, and the rows kept follow `inp$idx`). An error if no
-# sample is left. Anything per_sample() can't read is left as it is, for
-# long_var() to report.
-#------------------------------------------------------------------------------
-long_na_drop <- function (inp, vars) {
-
-  vals <- lapply(names(vars), function (nm) tryCatch(
-    per_sample(vars[[nm]], nm, inp$data, inp$idx, inp$labels, inp$n, ref = inp$ref),
-    error = function (e) NULL ))
-  names(vals) <- names(vars)
-  miss <- logical(inp$n)
-  for (v in vals) if (length(v) == inp$n) miss <- miss | is.na(v)
-  if (!any(miss)) return (list(inp = inp, vars = vars))
-
-  is_col <- function (nm) {
-    v <- vars[[nm]]
-    !is.null(inp$data) && is.character(v) && length(v) == 1L && v %in% names(inp$data)
-  }
-  na <- names(vals)[vapply(vals, function (v) length(v) == inp$n && anyNA(v), logical(1))]
-  na_cols <- unique(unlist(lapply(na[vapply(na, is_col, logical(1))], function (nm) vars[[nm]])))
-  argcols <- na[!vapply(na, is_col, logical(1))]
-  where   <- paste(c(
-    if (length(na_cols))
-      paste0('`data` column', if (length(na_cols) > 1L) 's', ' ', name_list(na_cols)),
-    if (length(argcols)) paste0('`', argcols, '`') ), collapse = ' and ')
-  dropped <- if (is.null(inp$labels)) which(miss) else inp$labels[miss]
-
-  if (all(miss))
-    stop_input(
-      'Every sample has a missing value (NA) in ', where, ', so none are left ',
-      'to analyse. Fill in the missing values, or choose another variable.',
-      arg = if (length(na_cols)) 'data' else argcols[[1L]], samples = dropped,
-      columns = c(na_cols, argcols), class = 'mieco_na_error' )
-  na_drop_warning(miss, inp$labels, where, c(na_cols, argcols))
-
-  kept <- !miss
-  if (!is.null(inp$values)) inp$values <- inp$values[kept, , drop = FALSE]
-  if (!is.null(inp$labels)) inp$labels <- inp$labels[kept]
-  if (!is.null(inp$idx))    inp$idx    <- inp$idx[kept]
-  inp$n <- sum(kept)
-  if (is.null(inp$data))
-    for (nm in names(vars)) if (length(vals[[nm]]) == length(kept)) {
-      v <- vals[[nm]][kept]
-      names(v) <- inp$labels
-      vars[nm] <- list(v)
-    }
-
-  list(inp = inp, vars = vars)
 }
 
 
@@ -1093,111 +789,4 @@ long_vol_cells <- function (ys, st, grp, n_bootstraps, seed, alpha, stream_hi = 
 # `v` as a factor, in long_levels()'s order.
 long_factor <- function (v) {
   factor(as.character(v), levels = long_levels(v))
-}
-
-
-#------------------------------------------------------------------------------
-# The pairs of samples (q2's _first_differences() and _get_group_pairs()).
-#
-#   subj, st     Each sample's subject and state.
-#   baseline     NULL (consecutive states) or one of the states.
-#   replicates   'error', 'drop' or 'random'.
-#
-# Returns list(from, to (sample indices), k (the pair of states), baseline):
-# the pairs in order of pair of states, then subject.
-#------------------------------------------------------------------------------
-long_pairs <- function (subj, st, baseline, replicates, seed) {
-
-  st_u <- sort(unique(st))
-
-  if (!is.null(baseline)) {
-    if (!is.numeric(baseline) || length(baseline) != 1 || !is.finite(baseline))
-      stop_input('`baseline` must be NULL or one of the states (a number).', arg = 'baseline')
-    if (!baseline %in% st_u)
-      stop_input(sprintf('`baseline` must be one of the states: %s is not in %s.',
-                   format(baseline), paste(vapply(st_u, format, ''), collapse = ', ')), arg = 'baseline')
-    baseline <- st_u[match(baseline, st_u)]
-    from_st  <- rep(baseline, length(st_u) - 1L)
-    to_st    <- st_u[st_u != baseline]
-  }
-  else {
-    from_st <- st_u[-length(st_u)]
-    to_st   <- st_u[-1L]
-  }
-
-  lev <- long_levels(subj)
-  S   <- length(lev)
-  sc  <- match(as.character(subj), lev)
-  ti  <- match(st, st_u)
-  n_t <- length(st_u)
-
-  # Each (subject, state) cell's samples, in input order.
-  cell  <- (ti - 1L) * S + sc
-  cnt   <- tabulate(cell, S * n_t)
-  first <- match(seq_len(S * n_t), cell)
-
-  rep_cells <- which(cnt > 1L)
-  if (length(rep_cells) && replicates == 'error') {
-    c1 <- rep_cells[[1]]
-    s1 <- (c1 - 1L) %% S + 1L
-    t1 <- (c1 - 1L) %/% S + 1L
-    stop_input(sprintf(
-      paste0('Detected replicate samples for subject %s at state %s (%d samples). ',
-             'Remove the replicate samples, or set `replicates` to "drop" or "random" ',
-             'to select how replicates are handled.'),
-      lev[[s1]], format(st_u[[t1]]), cnt[[c1]]), arg = 'replicates')
-  }
-
-  members <- if (length(rep_cells)) split(seq_along(cell), factor(cell, levels = rep_cells))
-
-  pick <- function (k, s, side, t) {
-    c1 <- (t - 1L) * S + s
-    if (cnt[[c1]] == 1L) return (first[[c1]])
-    m <- members[[as.character(c1)]]
-    stream <- ((k - 1) * S + (s - 1)) * 2 + side
-    u <- .Call(C_rng_dist, 1L, 1L, 0, seed, stream)
-    m[[min(length(m), floor(u * length(m)) + 1L)]]
-  }
-
-  from <- to <- kk <- integer(0)
-  for (k in seq_along(to_st)) {
-    ta  <- match(from_st[[k]], st_u)
-    tb  <- match(to_st[[k]], st_u)
-    ca  <- cnt[(ta - 1L) * S + seq_len(S)]
-    cb  <- cnt[(tb - 1L) * S + seq_len(S)]
-    ok  <- if (replicates == 'drop') ca == 1L & cb == 1L else ca >= 1L & cb >= 1L
-    for (s in which(ok)) {
-      from <- c(from, pick(k, s, 0L, ta))
-      to   <- c(to,   pick(k, s, 1L, tb))
-      kk   <- c(kk, k)
-    }
-  }
-
-  if (length(from) == 0) long_empty()
-
-  list(from = from, to = to, k = kk, baseline = baseline)
-}
-
-
-long_empty <- function () {
-  stop_input(
-    'No pairs of samples: no subject has samples at two states that are ',
-    'compared (or they were dropped as replicates, or their values are NA). ',
-    'Check `subjects`, `states`, `baseline` and `replicates`.', arg = 'states' )
-}
-
-
-# The key columns of a first_differences() or first_distances() result:
-# the pairs `pr` whose `keep` is TRUE.
-long_frame <- function (labels, subj, st, pr, keep) {
-  to   <- pr$to[keep]
-  from <- pr$from[keep]
-  res  <- data.frame(
-    sample     = if (is.null(labels)) to else labels[to],
-    subject    = subj[to],
-    state_from = st[from],
-    state      = st[to],
-    stringsAsFactors = FALSE )
-  rownames(res) <- NULL
-  res
 }

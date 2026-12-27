@@ -166,15 +166,7 @@ is_similarity <- function (d) {
 #'       range(feature_assoc(ex_counts, m, pseudocount = 1)) )
 #'
 feature_assoc <- function (counts, method, ...) {
-  mieco_begin('feature_assoc')
-
-  method <- match_feature_assoc(method)
-
-  args <- list(...)
-  if (!'seed' %in% method$params) args$seed <- NULL
-
-  # quote(counts), so that a large table isn't copied into the call.
-  do.call(method$func, c(list(quote(counts)), args))
+  native_fn('feature_assoc')
 }
 
 

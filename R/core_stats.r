@@ -39,10 +39,6 @@ core_group_means <- function (x, grp) {
   k <- nlevels(grp)
   .Call(C_core_stats, 'rowsum', la_num(x), as.integer(grp) - 1L, as.double(k)) / tabulate(as.integer(grp), k)
 }
-
-# stats::cor(x), stats::cov(x) and stats::cor(x, use = 'pairwise.complete.obs')
-# of a matrix's columns.
-core_cor_matrix   <- function (x) core_by_column('cor_matrix', x)
 core_cor_pairwise <- function (x) core_by_column('cor_pairwise', x)
 core_by_column    <- function (fn, x) {
   out <- .Call(C_core_stats, fn, la_num(x), NULL, 0)
@@ -90,10 +86,8 @@ core_prob <- function (fn, args, lower.tail = TRUE) {
 core_pnorm   <- function (q, lower.tail = TRUE)              core_prob('pnorm',   list(q, 0, 1), lower.tail)
 core_qnorm   <- function (p)                                 core_prob('qnorm',   list(p, 0, 1))
 core_plogis  <- function (q)                                 core_prob('plogis',  list(q, 0, 1))
-core_pt      <- function (q, df, lower.tail = TRUE)          core_prob('pt',      list(q, df), lower.tail)
 core_qt      <- function (p, df, lower.tail = TRUE)          core_prob('qt',      list(p, df), lower.tail)
 core_pf      <- function (q, df1, df2, lower.tail = TRUE)    core_prob('pf',      list(q, df1, df2), lower.tail)
 core_pchisq  <- function (q, df, lower.tail = TRUE)          core_prob('pchisq',  list(q, df), lower.tail)
 core_qchisq  <- function (p, df)                             core_prob('qchisq',  list(p, df))
-core_pbinom  <- function (q, size, prob, lower.tail = TRUE)  core_prob('pbinom',  list(q, size, prob), lower.tail)
 core_phyper  <- function (q, m, n, k, lower.tail = TRUE)     core_prob('phyper',  list(q, m, n, k), lower.tail)
