@@ -1,0 +1,59 @@
+{
+    "assoc_cohesion of a study - stub": {
+        "content": [
+            {
+                "moxi": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.moxi:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "parts": [
+                    
+                ],
+                "tsv": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_mieco": [
+                    [
+                        "MIECO_ASSOCCOHESION",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-27T00:03:41.703540107",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "assoc_cohesion of a study": {
+        "content": [
+            "sample\tpositive\tnegative",
+            "test.moxi",
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_ASSOCCOHESION",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-27T00:03:22.627008062",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

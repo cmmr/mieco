@@ -1,0 +1,59 @@
+{
+    "alpha_power of a study": {
+        "content": [
+            "size\tn_total\tpower\tlower\tupper",
+            "test.moxi",
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_ALPHAPOWER",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-27T00:27:29.279080352",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "alpha_power of a study - stub": {
+        "content": [
+            {
+                "moxi": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.moxi:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "parts": [
+                    
+                ],
+                "tsv": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_mieco": [
+                    [
+                        "MIECO_ALPHAPOWER",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T22:30:21.192799046",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

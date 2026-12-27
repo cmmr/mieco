@@ -1,0 +1,22 @@
+{
+    "weighted_nodf of a study": {
+        "content": [
+            "nodf\tnodf_samples\tnodf_features",
+            "test.moxi",
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_WEIGHTEDNODF",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-26T23:58:44.528492251",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}
