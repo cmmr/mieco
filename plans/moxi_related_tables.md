@@ -83,47 +83,106 @@ the event axis):
   `covers = "medication"` and no `bound`: true, complete for the study's
   period; false or missing, not known.
 
-## Roles: which field is the subject, the time, ...
+## Roles (the owner's decisions, 2026-12-27)
 
 Functions for longitudinal, paired or batch designs need to know which
-field is which. Today the user names it in every call. **New registered
-axis attributes**, each the name of a field of that axis:
+field is which. Today the user names it in every call. Three things say
+it once, in the file.
 
-| Key | The field that holds | Used for |
-|:--|:--|:--|
-| `subject_key` | the individual or site (a ref to a subject axis, or an identifier) | paired and repeated measures, random effects, volatility |
-| `time_key` | when: a datetime, a date, a number (day, age, time point) or an ordered enum | longitudinal methods, trajectories, first differences |
-| `time_end_key` | on event axes: when the event ended | joining events to samples |
-| `sample_key` | on other axes: the sample an entry belongs to (a ref to the sample axis) | events tied to one sample |
-| `group_key` | the study's main grouping (treatment, condition) | the default of `groups`, `x`, a formula's first term |
-| `batch_key` | the batch or run | batch correction, batch as a covariate |
-| `role_key` | what kind of sample: `sample_role` (15.3) | finding controls and blanks (decontamination, filtering) |
-| `location_key` | where: one field, or two (latitude, longitude) | spatial methods, distance decay |
+### Structural keys
 
-- On the sample axis these are the file's "global" roles. An event axis has
-  its own `subject_key` and `time_key`, since its subject and time fields
-  are its own.
-- MIxS names are preferred for the fields themselves (`host_subject_id`,
+Registered attributes, each the **name of a field**:
+
+| Key | Names the field that holds |
+|:--|:--|
+| `subject_key` | who or what a row belongs to: the individual or site |
+| `time_key` | when: a datetime, a date, a number (day, age, time point) or an ordered enum |
+| `time_end_key` | on event tables: when the event ended |
+| `sample_key` | on tables other than of samples: the sample a row belongs to |
+
+- **Set at the file's level or an axis's; the axis's wins.** A file-level
+  key applies to every axis that has a field of that name, so a study
+  sets `subject_key = "subject"` and `time_key = "date"` once and uses
+  those field names in its sample, medication and measurement tables
+  alike. Writers SHOULD set keys at the file's level and reuse a field's
+  name wherever it holds the same property; an axis attribute is for the
+  table that must differ.
+- An axis-level key MUST name a field of that axis. A file-level key MUST
+  name a field of at least one axis. A file in which one does not is
+  invalid, as for `default`.
+- MIxS names are preferred for the fields (`host_subject_id`,
   `collection_date`) and **not required**: the key says which field plays
-  the role, whatever it is called.
-- A key MUST name a field of its axis (`location_key`: one or two). A file
-  in which it does not is invalid, as for `default`.
-- `time_key` for a relative time (days since enrolment) is a number with
-  the field attribute `unit`; that is also the way to keep real dates out
-  of a file.
+  the part, whatever it is called.
+- A relative time (days since enrolment) is a number with the field
+  attribute `unit`; that is also how real dates are kept out of a file.
 
-*`time_key` is the owner's choice (2026-12-27), over `longitudinal_key`.*
+*`time_key` is the owner's choice, over `longitudinal_key`. No
+`control_key`: the field is found by its name, below.*
+
+### Controls: the field `control_type`
+
+The preferred field `sample_role` (15.3) becomes **`control_type`**. A
+missing value means the sample is not a control.
+
+| Value | |
+|:--|:--|
+| `negative` | a negative control, of no named kind |
+| `blank` | negative: a reagent or extraction blank |
+| `positive` | a positive control, of no named kind |
+| `mock_community` | positive: of known composition |
+| `pooled_qc` | neither: a pooled reference for a run's quality |
+
+Each registered value is negative, positive or neither, so a program finds
+the negatives without being told. Other values are allowed. A missing
+value's reason may say more (`not_applicable`: not a control;
+`not_collected`: not known whether it is one); without a reason it is not
+a control.
+
+### Field roles: the field attribute `role`
+
+One or more tags on a field (a string, or a sequence of them). Tags that
+are not in this list are allowed.
+
+| Tag | The field is | Example |
+|:--|:--|:--|
+| `exposure` | a variable of interest: assigned, or what the study contrasts | treatment arm, diet |
+| `outcome` | a result measured on the sample or subject | disease score, weight change |
+| `covariate` | observed and recorded, not part of the design | rainfall, age, BMI |
+| `confounder` | to be adjusted for | antibiotic use, sex |
+| `block` | a grouping within whose levels samples are not independent | subject, cage, plot, family |
+| `batch` | a technical grouping from processing | extraction batch, sequencing run |
+| `load` | total microbial load or DNA concentration | qPCR copies, ng/uL |
+| `location` | spatial coordinates | latitude, longitude |
+| `technical` | a measurement of the process, not the biology | read depth, RNA integrity |
+| `identifier` | a label that is never a variable of an analysis | barcode, accession |
+
+A field may have several: a subject is often `block` and `exposure`.
+
+**The reference level of a factor is its first level** (the first level of
+an enum), always. There is no attribute for it.
+
+What mieco's arguments ask for, from its schema (functions that have the
+argument): `groups` 59, `split` 36, `formula` 23, a reference level
+(`contrast`, `control`, `ref_batch`) 14, `subjects` 8, time (`states`,
+`time`, `x`) 8, blocks (`strata`, `plots`) 8, `given` 7, an outcome (`y`)
+6, `batch` 4, negative controls (`neg`) 3, `folds` 3, load (`conc`,
+`load`) 5, `space` 1. `split` and `folds` are choices of an analysis, not
+properties of the data, and have no tag.
 
 ### How a program uses them (mieco)
 
 - An argument the user gives always wins.
-- An argument left out, where a function needs that role, is taken from
-  the key; the call's record and the result's history say which field was
-  used, as if the user had named it.
-- No key and no argument: the error of today, with a line that names the
-  key that would have answered it.
-- Writing: `write_moxi(..., roles = list(subject = "patient", time = "day"))`,
-  and a function to set them on an existing dataset.
+- An argument left out that needs **one field** is taken from the key, or
+  from the tag when exactly one field has it (`subjects`, `batch`,
+  `strata`, the negatives from `control_type`); the call's record and the
+  result's history say which field was used, as if the user had named it.
+- **A `formula` is never built from tags without the user seeing it.**
+  Tags are what a form offers first (atima) and what an error names.
+- No key, no tag and no argument: the error of today, with a line that
+  names what would have answered it.
+- Writing: `write_moxi(..., keys = list(subject = "patient", time = "day"),
+  roles = list(diet = "exposure", cage = "block"))`, and functions to set
+  them on an existing dataset.
 
 ## Why not structs
 
@@ -143,8 +202,8 @@ already does, and what a relational database would hold.
 
 ## What would be written
 
-1. Specification: section 15.2 (`entity`, the role keys, `complete`), 15.3
-   (`covers`, `bound`), a new section "Related tables" with the example
+1. Specification: 15.1 and 15.2 (the keys, `entity`, `complete`), 15.3
+   (`role`, `control_type` for `sample_role`, `covers`, `bound`), a new section "Related tables" with the example
    above, validation rules (18), a test file (19).
 2. Reference implementation: the checks; setting and reading the keys;
    nothing else.
