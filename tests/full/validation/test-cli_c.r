@@ -15,7 +15,9 @@ dir <- tempfile('cli_c')
 dir.create(dir)
 # The program runs all that is native.
 all   <- names(json_parse(paste(system2(CLI_C, 'schema', stdout = TRUE), collapse = '\n')))
-expect_identical(sort(all), sort(setdiff(native_functions(), names(CLI_REASONS))))
+plots <- grep('^plot_', all, value = TRUE)
+expect_identical(sort(setdiff(all, plots)), sort(setdiff(native_functions(), names(CLI_REASONS))))
+expect_true(length(plots) > 40L)
 fns   <- intersect(all, c(list_metrics('alpha', 'id'), 'alpha_div', list_metrics('beta', 'id'), 'beta_div'))
 expect_true(length(fns) > 80L)
 norms <- list_norms('id')
@@ -152,7 +154,7 @@ random_words <- function (s) {
   all[[sample(length(all), 1L)]]()
 }
 
-for (fn in intersect(all, names(probes))) {
+for (fn in setdiff(intersect(all, names(probes)), plots)) {
   given <- cli_words(cli_flags(sub(paste0(dir, '/'), '', cli_command(fn, probes[[fn]], fx, dir), fixed = TRUE)[-1L]))
   given$cpus <- NULL
   if ('data' %in% names(cli_specs(fn))) given$data <- 'm20.tsv'
@@ -167,6 +169,25 @@ for (fn in intersect(all, names(probes))) {
     if (stats::runif(1) < 0.05) w[[sample(length(w), 1L)]] <- NULL
     words <- c(fn, unlist(lapply(names(w), function (nm) c(paste0('--', nm), w[[nm]]))), if (length(none)) c('--null', none))
     expect_both(dir, if (k <= 10L) c('check', words) else c(words, '--messages', 'json'))
+  }
+}
+
+
+# The plots too, each of a result that has it, in a file.
+source('../plot_results.r', local = TRUE)
+jobs <- plot_jobs()
+for (j in jobs) {
+  fn <- paste0('plot_', j$type)
+  if (!fn %in% plots) next
+  if (inherits(try(suppressWarnings(suppressMessages(write_result(j$x, file.path(dir, 'x.moxi')))), silent = TRUE), 'try-error')) next
+  specs <- cli_specs(fn)
+  first <- names(specs)[[1L]]
+  more  <- Filter(function (s) cli_file_form(s) != 'path' && s$name != first, lapply(stats::setNames(nm = names(specs)), function (nm) c(specs[[nm]], if (is.null(specs[[nm]]$name)) list(name = nm))))
+  for (k in 1:2) {
+    w <- c(fn, paste0('--', first), 'x.moxi', '--data', 'm20.tsv')
+    if (!'data' %in% names(specs)) w <- w[1:3]
+    for (s in more[sample(length(more), sample(3L, 1L))]) w <- c(w, paste0('--', s$name), random_words(s))
+    expect_both(dir, c('check', w))
   }
 }
 
@@ -215,4 +236,5 @@ if (cli_cairo()) {
     expect_true(d == '' && attr(d, 'far') < 0.02, info = paste(c(words, d, attr(d, 'far')), collapse = ' '))
   }
 }
+if (cli_cairo()) expect_identical(cli_plots_differ(jobs), character(0))
 unlink(dir, recursive = TRUE)

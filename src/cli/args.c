@@ -81,6 +81,11 @@ static int own_flag (const char *name) {
   return -1;
 }
 
+// ... of the function `fn`: `samples` is an argument of plot_curve()'s own.
+static int own_flag_of (const cli_fn_t *fn, const char *name) {
+  return fn->draws && strcmp(name, "samples") == 0 && cli_param(cli_specs(fn, NULL), name) ? -1 : own_flag(name);
+}
+
 static int is_plot (const char *name) {
   return strncmp(name, "plot.", 5) == 0;
 }
@@ -295,6 +300,7 @@ static double number_of (const cli_flag_t *flags, int n, const char *name, doubl
 }
 
 // The figure that --plot and its flags ask for.
+#define SVG_ALONE "--plot: this program, which needs no R, writes figures as SVG alone: name an .svg file; or " USE_R "."
 static void give_plot (cli_job_t *job, const cli_flag_t *flags, int n) {
   const char *file = value_of(flags, n, "plot"), *fn = job->specs->fn->name, *plots = job->specs->fn->plots;
   if (!file) {
@@ -311,20 +317,26 @@ static void give_plot (cli_job_t *job, const cli_flag_t *flags, int n) {
   }
   if (!cli_same(format, "svg") && !cli_same(format, "pdf") && !cli_same(format, "png"))
     mi_input_error(NULL, NULL, "--plot: a figure is an SVG, PDF or PNG file: end its name in .svg, .pdf or .png, or give --plot.format.");
-  if (!plots) mi_input_error(NULL, NULL, "--plot: a result of %s() has no plot.", fn);
-  if (type && !cli_among(type, plots))
-    mi_input_error(NULL, NULL, "--plot.type: a result of %s() has the plots %s, not \"%s\".", fn, cli_listed(plots), type);
   job->plot.file   = file;
-  job->plot.type   = type;
   job->plot.width  = number_of(flags, n, "plot.width",  7, 0.1);
   job->plot.height = number_of(flags, n, "plot.height", 7, 0.1);
   number_of(flags, n, "plot.dpi", 150, 1);
+  if (job->specs->fn->draws) {
+    int theirs = type != NULL;
+    for (int k = 0; k < n; k++) theirs |= own_flag(flags[k].name) < 0 && is_plot(flags[k].name);
+    if (theirs) mi_input_error(NULL, NULL, "%s() draws one figure, and its arguments are flags of their own: leave out \"plot.\" before them.", fn);
+    if (!cli_same(format, "svg")) mi_not_native("plot", SVG_ALONE);
+    return;
+  }
+  if (!plots) mi_input_error(NULL, NULL, "--plot: a result of %s() has no plot.", fn);
+  if (type && !cli_among(type, plots))
+    mi_input_error(NULL, NULL, "--plot.type: a result of %s() has the plots %s, not \"%s\".", fn, cli_listed(plots), type);
+  job->plot.type = type;
   // What this program can't draw is known before the work starts.
   if (!cli_draws(job->specs->fn, type))
     mi_not_native("plot", "--plot: this program, which needs no R, doesn't draw the plot \"%s\" of %s() yet: " USE_R ", also from a file that --result writes.",
                   type ? type : mi_word(plots, 0), fn);
-  if (!cli_same(format, "svg"))
-    mi_not_native("plot", "--plot: this program, which needs no R, writes figures as SVG alone: name an .svg file; or " USE_R ".");
+  if (!cli_same(format, "svg")) mi_not_native("plot", SVG_ALONE);
 
   job->plot.flags = (cli_flag_t *) mi_alloc((size_t) n + 1, sizeof(cli_flag_t));
   for (int k = 0; k < n; k++) {
@@ -365,7 +377,7 @@ void cli_job (const cli_fn_t *fn, const cli_specs_t *specs, const cli_flag_t *fl
   memset(job, 0, sizeof(*job));
 
   for (int k = 0; k < n; k++) {
-    int o = own_flag(flags[k].name), least, times = 0;
+    int o = own_flag_of(fn, flags[k].name), least, times = 0;
     if (o < 0) continue;
     least = OWN[o].least;
     if (flags[k].n > OWN[o].most && !least)
@@ -376,7 +388,7 @@ void cli_job (const cli_fn_t *fn, const cli_specs_t *specs, const cli_flag_t *fl
     for (int j = 0; j < n; j++) times += strcmp(flags[j].name, flags[k].name) == 0;
     if (times > 1 && !OWN[o].again) mi_input_error(NULL, NULL, "--%s is given twice.", flags[k].name);
   }
-  const char *side = value_of(flags, n, "samples");
+  const char *side = own_flag_of(fn, "samples") < 0 ? NULL : value_of(flags, n, "samples");
   if (side && !cli_is_side(side)) mi_input_error("samples", NULL, "--samples must be \"rows\" or \"columns\", not \"%s\".", side);
   const char *said = value_of(flags, n, "messages");
   if (said && strcmp(said, "text") != 0 && strcmp(said, "json") != 0)
@@ -395,7 +407,7 @@ void cli_job (const cli_fn_t *fn, const cli_specs_t *specs, const cli_flag_t *fl
   cli.specs  = *specs;
   cli_flag_t *mine   = (cli_flag_t *) mi_alloc((size_t) n + 1, sizeof(cli_flag_t));
   int         n_mine = 0;
-  for (int k = 0; k < n; k++) if (own_flag(flags[k].name) < 0 && !is_plot(flags[k].name)) mine[n_mine++] = flags[k];
+  for (int k = 0; k < n; k++) if (own_flag_of(fn, flags[k].name) < 0 && !is_plot(flags[k].name)) mine[n_mine++] = flags[k];
   cli_give(specs, mine, n_mine, inputs, args);
   for (int k = 0; k < n; k++) {
     if (strcmp(flags[k].name, "null") != 0) continue;
@@ -484,7 +496,7 @@ void cli_job (const cli_fn_t *fn, const cli_specs_t *specs, const cli_flag_t *fl
   for (int k = 0; k < n_to; k++)
     for (int j = 0; j < k; j++)
       if (strcmp(to[j], to[k]) == 0) mi_input_error(NULL, NULL, "Two flags write to \"%s\".", to[k]);
-  if (!n_to) job->out = "-";
+  if (!n_to && !fn->draws) job->out = "-";
 
   const char *cpus = value_of(flags, n, "cpus");
   if (cpus) {

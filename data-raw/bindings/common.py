@@ -49,13 +49,14 @@ def arguments(fn):
 
 @functools.lru_cache(maxsize=None)
 def native():
-    """The functions that the core runs and a command has, in order: the C program's list."""
+    """The functions that the core runs and a command has, in order: the C program's list, without
+    its plots of a result (``plot_*``), which are ``Result.plot()`` in Python and ``--plot`` elsewhere."""
     text = read("src/cli/schema_data.c")
     table = text[text.index("CLI_FNS[]") :]
     fns = re.findall(r'^  \{ "([A-Za-z0-9_]+)"', table[: table.index("\n};")], re.M)
     if len(fns) < 200 or set(fns) - set(schema()["functions"]):
         raise SystemExit("data-raw/bindings/common.py: the list of functions in src/cli/schema_data.c isn't as it was.")
-    return tuple(sorted(fns))
+    return tuple(sorted(fn for fn in fns if not fn.startswith("plot_")))
 
 
 def version():

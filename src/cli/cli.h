@@ -157,6 +157,12 @@ int cli_plot_has(const cli_fn_t *fn, const char *type, const char *arg);
 // Draws the result `x` of a job, whose metadata is `data` (or NULL).
 void cli_draw(cli_job_t *job, const mi_node *x, const mi_node *data);
 
+// Of a command that is a plot (`plot_scatter`): the arguments that it has for the result
+// `x`, or an error; and the figure of the call's arguments, written: what the function
+// returns.
+const cli_figure_t *cli_figure_for(const cli_fn_t *fn, const mi_node *x);
+const mi_node      *cli_draw_call(cli_job_t *job, const mi_node *args);
+
 
 //======================================================
 // Running (run.c), and the help (help.c).

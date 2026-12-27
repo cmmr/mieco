@@ -267,8 +267,10 @@ matplotlib figure whose panels are Axes in the data's coordinates. Text is measu
 by the core's tables where matplotlib has a font of these widths, else by
 matplotlib, and the figure is laid out again.
 
-**The command-line program** needs two calls: `mieco_call(".plot", ...)`, then
-`mieco_call(".svg", ...)`, whose string is the file.
+**The command-line program** makes two calls: `mieco_call(".plot", ...)`, then
+`mieco_call(".svg", ...)`, whose string is the file. It has every plot that `.plots` lists, as
+`--plot` of the command that makes the result and as `plot_*` commands on a result file
+(`plans/cli_native.md`).
 
 ### What differs from the figures before
 

@@ -111,6 +111,10 @@ const char *cli_match (const char *from, const char *x) {
   const cli_name_t *rows = rows_of(from, &n);
   for (int k = 0; k < n; k++) if (strcmp(rows[k].id, x) == 0) return rows[k].id;
   if (strcmp(from, "norms") == 0) return match_norm(x);
+  if (strcmp(from, "gradients") == 0) {   // (By their whole name.)
+    for (int k = 0; k < n; k++) if (cli_same(rows[k].id, x)) return rows[k].id;
+    return NULL;
+  }
   const char *id;
   if (strcmp(from, "da_tests") == 0 && match_digits(rows, n, x, &id)) return id;
   const char *needle = mi_letters(x, strlen(x));

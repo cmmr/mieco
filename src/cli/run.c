@@ -425,6 +425,37 @@ static mi_node *prepare (cli_job_t *job, cli_problems_t *problems, input_t *in, 
       mi_input_error(p->name, NULL, "%s() needs --%s.", fn, p->name);
   }
 
+  // A plot's result first: its kind says which arguments there are.
+  input_t drawn;
+  memset(&drawn, 0, sizeof drawn);
+  if (specs->fn->draws && !given) {
+    for (size_t k = 0; k < inputs->n; k++) if (strcmp(inputs->key[k], specs->param[0]->name) == 0 && inputs->v.item[k].type == MI_J_OBJECT) take_input(&inputs->v.item[k], specs->param[0], &drawn);
+    const cli_figure_t *f   = cli_figure_for(specs->fn, drawn.value);
+    const cli_specs_t  *own = cli_specs(&f->fn, NULL);
+    int                 split = mi_result_is(drawn.value, "split");
+    // (What every figure takes is checked before anything else, as in R's program.)
+    mi_json_t      *first = mi_json_new(MI_J_OBJECT);
+    int             as[MAX_PARAMS] = { P_NONE };
+    cli_problems_t  wrong = { NULL, 0, 0 };
+    cli_facts_t     none;
+    cli_call_t      call = { own, first, inputs, &none };
+    memset(&none, 0, sizeof none);
+    for (size_t k = 0; k < args->n; k++) if (cli_param_at(own, args->key[k]) >= own->n - f->n_graphic) mi_json_set(first, args->key[k], &args->v.item[k]);
+    if (first->n) cli_check_args(&call, as, &wrong);
+    for (int k = 0; k < wrong.n; k++) if (cli_param_at(own, wrong.all[k].arg) >= own->n - f->n_graphic) mi_input_error(wrong.all[k].arg, NULL, "%s", wrong.all[k].message);
+    for (int which = 0; which < 2; which++) {
+      mi_json_t *x = which ? args : inputs;
+      for (size_t k = 0; k < x->n; ) {
+        int at = cli_param_at(own, x->key[k]);
+        if (at >= 0 && (split || at < own->n - f->n_graphic - f->n_split || at >= own->n - f->n_graphic)) { k++; continue; }
+        cli_problem(problems, x->key[k], mi_text("`%s()` has no argument --%s for a result of kind \"%s\".", fn, x->key[k], f->kind), "invalid");
+        mi_json_drop(x, x->key[k]);
+      }
+    }
+    job->specs = specs = own;
+    cli.specs  = *specs;
+  }
+
   size_t   m = given ? given->n : 0, n = 0;
   mi_node *out = mi_node_new(NULL, MI_T_LIST, m + inputs->n + args->n + 1);
   memset(in, 0, MAX_PARAMS * sizeof(input_t));
@@ -434,7 +465,7 @@ static mi_node *prepare (cli_job_t *job, cli_problems_t *problems, input_t *in, 
     const cli_param_t *p  = specs->param[at];
     if (inputs->v.item[k].type != MI_J_OBJECT) mi_input_error(p->name, NULL, "The call's input \"%s\" names no file.", p->name);
     mi_json_drop(args, p->name);
-    take_input(&inputs->v.item[k], p, &in[at]);
+    if (drawn.value && at == 0) in[at] = drawn; else take_input(&inputs->v.item[k], p, &in[at]);
     // (A NULL in place of what a moxi file hasn't, which history has as the
     // file's, not as NULL.)
     mi_node *x = in[at].value;
@@ -586,6 +617,8 @@ static int side_of (const cli_job_t *job) {
 // The commands.
 //======================================================
 int cli_run (cli_job_t *job) {
+  int draws = job->specs->fn->draws != NULL;
+  if (draws && !job->plot.file) mi_input_error(NULL, NULL, "%s() draws a figure: say where with --plot, a .svg, .pdf or .png file.", job->specs->fn->name);
   if (job->out) cli_can_write(job->out);
   for (int k = 0; k < job->n_parts; k++) cli_can_write(job->parts[k].file);
   if (job->result)    cli_can_write(job->result);
@@ -593,7 +626,14 @@ int cli_run (cli_job_t *job) {
   if (job->plot.file) cli_can_write(job->plot.file);
 
   input_t *in = (input_t *) mi_alloc(MAX_PARAMS, sizeof(input_t));
-  mi_node *x  = prepare_and_run(job, in);
+  mi_node *x;
+  if (draws) {
+    cli_problems_t problems = { NULL, 0, 0 };
+    mi_node       *args     = prepare(job, &problems, in, NULL);
+    if (problems.n) mi_input_error(problems.all[0].arg, NULL, "%s", problems.all[0].message);
+    x = (mi_node *) cli_draw_call(job, args);
+  }
+  else x = prepare_and_run(job, in);
   if (job->out) write_table(job->out, x, NULL, side_of(job));
   for (int k = 0; k < job->n_parts; k++) write_table(job->parts[k].file, x, job->parts[k].name, 0);
   if (job->result) write_result(job->result, x, job, in);
@@ -604,7 +644,7 @@ int cli_run (cli_job_t *job) {
     mi_out(&out, "\n");
     cli_close(f);
   }
-  if (job->plot.file) {
+  if (job->plot.file && !draws) {
     // (The columns that the figure's flags name are of the call's own metadata.)
     int            at   = cli_param_at(job->specs, "data");
     const mi_node *data = at >= 0 && in[at].value && is_table(in[at].value) ? in[at].value : NULL;

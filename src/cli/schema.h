@@ -123,6 +123,7 @@ typedef struct {
   const char *selector;     // The argument that chooses the method, or NULL.
   int         methods, n_methods;     // In CLI_METHODS.
   const char *title;
+  const char *draws;        // The plot that it is: plot_<draws>(), of a result in a file. Or NULL.
 } cli_fn_t;
 
 // A plot that the core draws of a kind of result, and its arguments: as a
