@@ -238,6 +238,28 @@
   expect_identical(d$n_fit, 2L)
   expect_true(all(is.na(d$path[, , 3])) && !anyNA(d$path[, , 1:2]))
 
+  # The path starts at the largest correlation itself, where nothing is
+  # linked; and of features that are the same, or in proportion, no lambda
+  # makes an edge of a rounding error.
+  like <- cbind(d20[, 1:8], a = d20[, 1], b = 3 * d20[, 2], c = d20[, 3])
+  z    <- log(like + 1)
+  top  <- max(abs(stats::cor(z - rowMeans(z)))[upper.tri(diag(11))])
+  for (m in c('mb', 'glasso')) {
+    d <- suppressWarnings(spiec_easi_details(like, m, n_subsamples = 3L, n_lambdas = 15L, max_instability = 1, cpus = 1L))
+    expect_equal(d$lambda[1], top, tolerance = 1e-14)
+    p <- apply(d$path, 3, function (x) x[upper.tri(x) | lower.tri(x)])
+    expect_true(all(p[, 1] == 0))
+    p <- p[!is.na(p)]
+    expect_true(all(p == 0 | abs(p) > 1e-12))
+  }
+
+  # Features that don't vary: no edges, by either (the glasso's path was NaN).
+  for (fn in list(spiec_easi_mb, spiec_easi_glasso)) {
+    d <- suppressWarnings(fn(matrix(5, 12, 4), n_subsamples = 3L, cpus = 1L))
+    expect_identical(as.vector(d), numeric(6))
+    expect_identical(attr(d, 'lambda'), numeric(20))
+  }
+
   # plot(type = 'curve') takes logs, and a title-less result.
   grDevices::pdf(NULL)
   expect_error(plot(r0, type = 'curve'), 'needs positive lambdas')

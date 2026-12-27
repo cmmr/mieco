@@ -575,7 +575,7 @@ static mi_node *secom (const mi_node *args, const char *id, int kind) {
     p[k] = 2 * mi_pt(-fabs(r[k] * (s < 0 ? NAN : sqrt(s))), df, 1, 0);
     if (fabs(r[k]) == 1) p[k] = 0;   // Also with 2 samples, as Hmisc.
     if (np[k] < 2 || mi_isnan(p[k])) p[k] = 1;
-    if (r[k] != 1 && fabs(r[k]) > top) top = fabs(r[k]);
+    if (r[k] <= 1 - 1e-12 && fabs(r[k]) > top) top = fabs(r[k]);   // (ANCOMBC leaves out 1. Here also 1 but for rounding.)
   }
   if (none) mi_warning("NaNs produced");
   for (size_t k = 0; k < P && perms; k++) p[k] = (hits[k] + 1) / ((double) perms + 1);

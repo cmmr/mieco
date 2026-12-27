@@ -45,7 +45,7 @@ mieco rho_p
         </param>
         <param argument="--pseudocount" type="float" optional="true" min="0" label="Added to every value before taking logs" help="Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same."/>
         <section name="advanced" title="More options" expanded="false">
-            <param argument="--clust" type="select" optional="true" label="Clust" help="Whether and how to cluster the samples (rows and columns) before returning the distance matrix: nothing (the default) or no to keep them in their input order, or one of stats::hclust()'s linkage methods, average (UPGMA), complete, single, ward.D, ward.D2, mcquitty (WPGMA), median or centroid, or pcoa to order them along the first axis of pcoa().">
+            <param argument="--clust" type="select" optional="true" label="Clust" help="Whether and how to cluster the samples (rows and columns) before returning the distance matrix: nothing (the default) or no to keep them in their input order, or one of stats::hclust()'s linkage methods, average (UPGMA), complete, single, ward.D, ward.D2, mcquitty (WPGMA), median or centroid, or pcoa to order them along the first axis of pcoa() (those at one place on it, and all of them when every distance is the same, stay in their input order).">
                 <option value="average">average</option>
                 <option value="complete">complete</option>
                 <option value="single">single</option>

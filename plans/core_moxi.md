@@ -26,9 +26,15 @@ objects.
 - `data-raw/sync_moxi.r` copies them, and `--check` says when they differ. moxi's
   reader has `# nocov` marks line by line, as before; its writer is marked as one
   part and `moxi_biom.c` is in `.covrignore`: moxi's own tests cover them.
-- `moxi_biom.c` calls `sprintf()`, which `R CMD check` reports and macOS warns
-  of. `moxi_biom_lib.c` gives it `mi_vsnprintf()` by that name. (For moxi: use
-  `snprintf()`.)
+- `moxi_biom.c` writes numbers and dates with `snprintf()`. `moxi_biom_lib.c` gives
+  it `mi_vsnprintf()` by that name, for exponents alike on every platform.
+- **Repaired in moxi, 2026-12-26** (`cmmr/moxi`, `e7c97f9` to `7eba9a7`), so that mieco
+  works around nothing: the 18 `sprintf()` calls, which `R CMD check` reported and macOS
+  warned of; two "may be used uninitialized" of MinGW's GCC at `-O3`, on a path that doesn't
+  exist; and Zstandard under the address and memory sanitizers. It marks the free parts of
+  the compressor's workspace by `__asan_poison_memory_region()`, which it declares itself,
+  and after `moxi_hidden.h`'s pragma that declaration is hidden: the library couldn't be
+  linked. No memory was read wrongly. moxi's bundled `zstd.c` turns the marks off now.
 - Memory: what a call opens or writes is `malloc()`ed and kept in a list, which
   `mi_call_reset()` frees when the call ends, however it does
   (`mi_moxi_memory()`, `mi_moxi_keep()`). Before, it was `safe_malloc()`'s, of a

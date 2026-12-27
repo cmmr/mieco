@@ -214,6 +214,9 @@ static mi_node *rmt_cutoff (const mi_node *x, const mi_node *cpus) {
 // assoc_network()
 //======================================================
 typedef struct { int from, to, k; double r, d; } edge_t;
+
+// An association this close to 1 or -1 is 1 or -1, but for rounding.
+#define NW_ONE 1e-12
 static int by_place (const void *a, const void *b) {
   const edge_t *x = (const edge_t *) a, *y = (const edge_t *) b;
   return x->from != y->from ? (x->from > y->from) - (x->from < y->from) : x->to != y->to ? (x->to > y->to) - (x->to < y->to) : x->k - y->k;
@@ -272,6 +275,8 @@ static mi_node *run_network (const mi_node *args) {
   // Edges, in the order of their features. The share of positive ones is of
   // those that pass, before `positive` drops the negative ones (as NetCoMi's
   // "signedPos"). An edge of weight 0 (r = -1 with 'signed') is no edge.
+  // (Two features in proportion have r = 1, whose distance 0 is not used by
+  // paths, or 1 - 2^-53, whose distance is 1e-8, and closeness 1e7.)
   mi_pairs_select(&a, threshold, alpha, adjust, strict, &sel);
   edge_t *e = (edge_t *) mi_alloc((size_t) sel.k + 1, sizeof(edge_t));
   int     m = 0, n = a.n, passed = 0, positive = 0;
@@ -280,7 +285,7 @@ static mi_node *run_network (const mi_node *args) {
     if (r == 0) continue;
     passed++; positive += r > 0;
     if (sign == 2 && r <= 0) continue;
-    r = r < -1 ? -1 : r > 1 ? 1 : r;
+    r = r < NW_ONE - 1 ? -1 : r > 1 - NW_ONE ? 1 : r;
     edge_t one = { sel.pos_from[j], sel.pos_to[j], j, r, sign == 1 ? sqrt(1 - r * r) : sqrt(0.5 * (1 - r)) };
     if (one.d < 1) e[m++] = one;
   }

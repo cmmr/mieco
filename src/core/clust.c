@@ -30,10 +30,97 @@ static int cmp_place (const void *a, const void *b) {
   return p->i - q->i;
 }
 
+static int cmp_input (const void *a, const void *b) {
+  return ((const place_t *) a)->i - ((const place_t *) b)->i;
+}
+
+
+// Eigenvalues this close to the first, relative to it, are the first again.
+#define CLUST_SAME 1e-8
+
+// Up to this many axes can share the first eigenvalue.
+#define CLUST_AXES 64
+
+// Coordinates this close, relative to the largest, are the same; and by how
+// much of trace / gap more, for the rounding errors that an eigenvector has
+// (they grow as the eigenvalue after it comes near).
+#define CLUST_TIE   1e-9
+#define CLUST_NOISE 1e-13
+
+
+//------------------------------------------------------
+// The first axis of pcoa(d) into `axis` (length n, of any
+// scale), when only the distances decide it. An eigenvalue
+// that is there m times has no first axis: every direction
+// in a space of m dimensions is as good, and which one
+// Lanczos's method returns is up to rounding errors. (All
+// distances equal, as of features in a network without
+// edges, or of samples that share nothing, is such a case,
+// with m = n - 1; so are groups that are equally far from
+// each other.) Then it is the direction nearest to the
+// input's own order: the projection of 1 .. n on that
+// space, which is one whatever basis the space comes in.
+//
+// Returns what coordinates may differ by and be the same,
+// relative to the largest; -1 when there is no axis (no
+// variation), and 1, that is, all the same, when more than
+// CLUST_AXES axes share the first eigenvalue.
+//------------------------------------------------------
+static double first_axis (const double *d, int n, int n_threads, double *axis) {
+  
+  int     most = n - 1 < CLUST_AXES + 1 ? n - 1 : CLUST_AXES + 1;
+  double *x    = (double *) mi_alloc((size_t) n * (size_t) most, sizeof(double));
+  double *eig  = (double *) mi_alloc((size_t) most, sizeof(double));
+  double *res  = (double *) mi_alloc((size_t) most, sizeof(double)), trace;
+  int     m    = 1, steps, converged;
+  
+  // As many axes as it takes to see one of another eigenvalue. (n >= 3)
+  for (int k = 2; ; k = 4 * k < most ? 4 * k : most) {
+    trace = pcoa_axes(d, n, k, n_threads, x, eig, res, &steps, &converged);
+    if (!converged) mi_warning("PCoA did not converge; coordinates may be inexact."); // # nocov
+    if (!(eig[0] > 0)) return -1;
+    for (m = 1; m < k && eig[m] > eig[0] * (1 - CLUST_SAME); m++);
+    if (m < k || k == most) break;
+  }
+  if (m > CLUST_AXES) return 1;
+  
+  if (m == 1) memcpy(axis, x, (size_t) n * sizeof(double));
+  else {
+    memset(axis, 0, (size_t) n * sizeof(double));
+    for (int j = 0; j < m; j++) {
+      const double *xj = x + (size_t) j * (size_t) n;
+      double along = 0;
+      for (int i = 0; i < n; i++) along += xj[i] * (i - (n - 1) / 2.0);
+      for (int i = 0; i < n; i++) axis[i] += along / eig[j] * xj[i];
+    }
+  }
+  
+  // (Nothing is after the axes when they are all there are.)
+  double top = 0, gap = m < n - 1 ? eig[0] - eig[m] : eig[0];
+  for (int i = 0; i < n; i++) if (fabs(axis[i]) > top) top = fabs(axis[i]);
+  if (m > 1 && !(top > 1e-6 * n)) return 1;   // (The input's order is at right angles to all of them.)
+  double tie = CLUST_TIE + CLUST_NOISE * trace / gap;
+  
+  // As pcoa()'s: the first of the largest coordinates is positive. (The
+  // projection has its own direction.)
+  if (m == 1)
+    for (int i = 0; i < n; i++)
+      if (fabs(axis[i]) >= top * (1 - tie)) {
+        if (axis[i] < 0) for (int k = 0; k < n; k++) axis[k] = -axis[k];
+        break;
+      }
+  return tie < 1 ? tie : 1;
+}
+
+
 //======================================================
 // The order along the first axis of pcoa(d), with its
 // checks and warning (dist_vector() and ord_keep(),
 // R/ord_utils.r); as they are when there is no axis.
+// Samples at the same place on it (such as the features of
+// a network that have no edges) stay in the input's order.
+// Neither the axis nor what is the same place is left to
+// rounding errors: see first_axis().
 //======================================================
 void clust_by_pcoa (const double *d, int n, int n_threads, int *ord) {
   
@@ -51,21 +138,22 @@ void clust_by_pcoa (const double *d, int n, int n_threads, int *ord) {
     for (size_t k = 0; k < n_dist; k++) kept[k] = d[k] < 0 ? 0 : d[k];
     d = kept;
   }
+  for (int i = 0; i < n; i++) ord[i] = i + 1;
+  
+  // (All the same: n - 1 axes of one eigenvalue, without looking for them.)
+  if (top > 0 && top - low <= 1e-12 * top) return;
+  
+  double *axis = (double *) mi_alloc((size_t) n, sizeof(double)), tie = first_axis(d, n, n_threads, axis), big = 0;
+  if (tie < 0) mi_warning("The result has no axes: there is no variation to show (no eigenvalue above 0).");
+  if (tie < 0 || tie >= 1) return;
   
   place_t *place = (place_t *) mi_alloc((size_t) n, sizeof(place_t));
-  double  *axis  = (double *)  mi_alloc((size_t) n, sizeof(double));
-  double   eig, res;
-  int      steps, converged;
-  pcoa_axes(d, n, 1, n_threads, axis, &eig, &res, &steps, &converged);
-  if (!converged) mi_warning("PCoA did not converge; coordinates may be inexact."); // # nocov
-  
-  if (!(eig > 0)) {
-    mi_warning("The result has no axes: there is no variation to show (no eigenvalue above 0).");
-    for (int i = 0; i < n; i++) ord[i] = i + 1;
-    return;
-  }
-  for (int i = 0; i < n; i++) { place[i].x = axis[i]; place[i].i = i; }
+  for (int i = 0; i < n; i++) { place[i].x = axis[i]; place[i].i = i; if (fabs(axis[i]) > big) big = fabs(axis[i]); }
   qsort(place, (size_t) n, sizeof(place_t), cmp_place);
+  for (int from = 0, to; from < n; from = to) {
+    for (to = from + 1; to < n && place[to].x - place[to - 1].x <= tie * big; to++);
+    if (to > from + 1) qsort(place + from, (size_t) (to - from), sizeof(place_t), cmp_input);
+  }
   for (int i = 0; i < n; i++) ord[i] = place[i].i + 1;
 }
 

@@ -108,7 +108,8 @@ def aitchison(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -186,7 +187,8 @@ def alt_gower(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -266,7 +268,8 @@ def beta_div(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -374,7 +377,8 @@ def beta_div_rarefied(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     seed : int, default 0
         An integer seed for the rarefactions: iteration t uses `seed + t - 1`, as `rarefy(times = )`
         does.
@@ -464,7 +468,8 @@ def bhattacharyya(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -528,7 +533,8 @@ def binomial_deviance(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -592,7 +598,8 @@ def bray(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -653,7 +660,8 @@ def bray_balanced(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -722,7 +730,8 @@ def bray_gradient(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -793,7 +802,8 @@ def canberra(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -847,7 +857,8 @@ def cao(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -903,7 +914,8 @@ def chao_jaccard(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -967,7 +979,8 @@ def chebyshev(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -1022,7 +1035,8 @@ def chisq_distance(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -1076,7 +1090,8 @@ def chord(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -1139,7 +1154,8 @@ def clark(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -1202,7 +1218,8 @@ def divergence(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -1266,7 +1283,8 @@ def euclidean(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -1328,7 +1346,8 @@ def generalized_unifrac(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -1392,7 +1411,8 @@ def gower(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -1446,7 +1466,8 @@ def hamming(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -1501,7 +1522,8 @@ def hellinger(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -1568,7 +1590,8 @@ def horn(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -1622,7 +1645,8 @@ def jaccard(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -1681,7 +1705,8 @@ def jaccard_nestedness(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -1759,7 +1784,8 @@ def jaccard_turnover(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -1835,7 +1861,8 @@ def jensen(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -1889,7 +1916,8 @@ def jsd(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -1953,7 +1981,8 @@ def kulczynski(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -2020,7 +2049,8 @@ def lorentzian(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -2085,7 +2115,8 @@ def mahalanobis_distance(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -2150,7 +2181,8 @@ def manhattan(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -2203,7 +2235,8 @@ def matusita(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -2270,7 +2303,8 @@ def minkowski(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -2325,7 +2359,8 @@ def morisita(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -2389,7 +2424,8 @@ def motyka(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -2443,7 +2479,8 @@ def mountford(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -2502,7 +2539,8 @@ def normalized_unifrac(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -2557,7 +2595,8 @@ def ochiai(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -2623,7 +2662,8 @@ def philr_distance(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -2682,7 +2722,8 @@ def psym_chisq(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -2738,7 +2779,8 @@ def raup_crick(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -2798,7 +2840,8 @@ def robust_aitchison(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -2866,7 +2909,8 @@ def soergel(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -2928,7 +2972,8 @@ def soergel_balanced(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -2997,7 +3042,8 @@ def soergel_gradient(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -3059,7 +3105,8 @@ def sorensen(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -3119,7 +3166,8 @@ def sorensen_nestedness(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -3197,7 +3245,8 @@ def sorensen_turnover(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -3273,7 +3322,8 @@ def squared_chisq(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -3328,7 +3378,8 @@ def squared_chord(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -3390,7 +3441,8 @@ def squared_euclidean(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -3443,7 +3495,8 @@ def topsoe(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -3503,7 +3556,8 @@ def unweighted_unifrac(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -3563,7 +3617,8 @@ def variance_adjusted_unifrac(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -3628,7 +3683,8 @@ def wave_hedges(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
@@ -3688,7 +3744,8 @@ def weighted_unifrac(
         `None` (the default) or `False` to keep them in their input order, or one of `stats::hclust()`'s
         linkage methods, `"average"` (UPGMA), `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
         `"mcquitty"` (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them along the first axis
-        of `pcoa()`.
+        of `pcoa()` (those at one place on it, and all of them when every distance is the same, stay in
+        their input order).
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.

@@ -4826,6 +4826,21 @@
   The models of a numeric covariate are fitted to the last digits: the log fold change of a
   feature with an outlying count could be 0.001 off.
 * `as.data.frame()` of a `zero_pattern()` result names its samples; they were numbered.
+* `clust = "pcoa"`, of every distance and association: samples at the same place on the first
+  axis keep their input order, and where no axis is the first, the one nearest to the input
+  order is taken: an association without edges, or distances that are all the same, stay as they
+  are. Rounding errors decided both, so that the order could differ between computers.
+  Other orders are the same as before.
+* `spiec_easi_mb()` and `spiec_easi_glasso()`: no edge is a rounding error. At the first
+  lambda, the largest correlation, nothing is linked (a pair could have a weight of 1e-17), and
+  nor are, by rounding, features with the same counts or in proportion, whose edges, and
+  so the stability of a network and the lambda chosen, differed between computers.
+  Of other tables, networks are the same, and weights to 1e-5. Of one whose features don't
+  vary, `spiec_easi_glasso()` too returns a network without edges (it was an error).
+* `assoc_network()` and what is made of its networks: a correlation that is 1 or -1 but for
+  rounding, as of two features in proportion, is 1 or -1. Its edge had a length of 1e-8, and
+  the features a closeness of 1e7. `secom_pearson()` and `secom_spearman()` leave such a one out
+  of the grid of thresholds, as they do a 1.
 * `deseq2()` and `deseq2_lrt()` choose the threshold of independent filtering as DESeq2 does
   in two rare cases, where `p_adjusted` was too often `NA` or not DESeq2's: no number of
   rejections comes near the peak of the fitted curve (the first above 0.9 of the peak is
