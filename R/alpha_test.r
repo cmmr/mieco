@@ -226,39 +226,7 @@ ALPHA_TESTS <- local({
 #'     plot(res)
 #'
 alpha_test <- function (x, test, groups = NULL, data = NULL, given = NULL, ..., formula = NULL, split = NULL) {
-  mieco_begin('alpha_test')
-
-  test <- match_alpha_test(test)
-  args <- list(...)
-
-  if (test$design == 'groups') {
-    if (!is.null(formula)) {
-      if (!is.null(groups))
-        stop_input(
-          '`', test$id, '` tests one variable: give `groups` or a formula ',
-          'of one variable, not both.' )
-      groups <- da_formula_groups(formula, test$id, models = '`alpha_lm`', cols = data_cols(data))
-    }
-    wrapper_design(test$id, 'groups', groups, given, data)
-    if (!is.null(groups)) test_group_type(groups, data, test, list_alpha_tests)
-    args <- c(list(groups = groups, data = data), args)
-  }
-  else {
-    model <- wrapper_design(test$id, 'model', groups, given, data, formula, style = 'additive')
-
-    # Column names became a formula and its term of interest. Otherwise,
-    # with a formula, the wrapper's `groups` is that term.
-    if (is.null(model$term)) {
-      model <- if (is.null(formula) || is.null(groups)) list(groups = groups) else list(term = groups)
-      model <- c(list(formula = formula, data = data), model)
-    }
-    args <- c(model, args)
-  }
-  if (!is.null(split)) args <- c(args, list(split = split))
-
-  # x's own expression, so that the test labels a vector by its name as a
-  # direct call does (and a large `x` isn't copied into the call).
-  eval(as.call(c(list(test$func, substitute(x)), args)), parent.frame())
+  native_fn('alpha_test')
 }
 
 

@@ -39,11 +39,6 @@
   expect_identical(sd4[[2]], 1)
   expect_identical(sd4[[3]], sd4[[1]])
   expect_error(.Call(C_signrank_dist, 2000L), 'differences')
-  # The exact interval's rank: qsignrank()'s, and the next rank where
-  # P(V <= q) is the tail itself (n = 4: P(V <= 0) = 1 / 16).
-  expect_identical(signrank_ci_rank(0.025, 6L), 1)
-  expect_identical(signrank_ci_rank(1 / 16, 4L), 1)
-  expect_identical(signrank_ci_rank(0.025, 3L), 0)
 
 
   #--------------------------------------------------------
@@ -200,7 +195,7 @@
   ss <- rep(1:6, 2)
   expect_error(alpha_wilcoxon(v, gg, subjects = ss, strata = ss), 'not both')
   expect_error(alpha_wilcoxon(v, gg, strata_method = 'van_elteren'), 'only used with `strata`')
-  expect_error(alpha_wilcoxon(v, gg, strata = ss, strata_method = 'x'), 'arg')
+  expect_error(alpha_wilcoxon(v, gg, strata = ss, strata_method = 'x'), "`strata_method` must be 'coin'")
   expect_error(alpha_wilcoxon(v, gg, strata = ss, strata_method = 1), 'coin')
   expect_error(alpha_ttest(v, gg, subjects = ss, var_equal = TRUE), 'paired t-test has one')
   expect_error(alpha_wilcoxon(v, gg, subjects = c(1, 1, 2:6, 1:5)), 'Subject "1" has more than one sample in "p"')

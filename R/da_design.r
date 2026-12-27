@@ -186,16 +186,6 @@ formula_with_random <- function (fixed, random, term = NULL) {
 }
 
 
-# Random slopes' columns (n x q, the intercept first) from `data`, and
-# their names.
-random_slope_z <- function (rnd, data) {
-  Z  <- formula_call('formula_random', formula = paste('~ 1 +', code_text(rnd$term)), slopes = 1L, data = data)$z
-  nm <- colnames(Z)
-  attributes(Z) <- list(dim = dim(Z))
-  list(Z = Z, names = nm)
-}
-
-
 
 # The term of interest of a model method. `groups` alone is the model
 # `~ groups`, and its own term of interest; with `formula`, `term` names the

@@ -19,12 +19,6 @@ la_mat <- function (x) la_num(if (is.matrix(x)) x else as.matrix(x))
 # qr(x, tol): the same list, less its dimnames. la_rank(): its `rank` alone.
 la_qr   <- function (x, tol = 1e-7) .Call(C_core_linalg, 'qr',   list(la_mat(x), tol))
 la_rank <- function (x, tol = 1e-7) .Call(C_core_linalg, 'rank', list(la_mat(x), tol))
-
-
-# Of la_qr()'s list: qr.R(q) (columns in q$pivot's order), the first `k`
-# columns of qr.Q(q); of the leading k x k block of qr.R(q), backsolve(R, b),
-# its inverse, and chol2inv(); and qr.coef(q, y).
-la_qr_r    <- function (q) .Call(C_core_linalg, 'qr_r', list(q, min(dim(q$qr)), ncol(q$qr)))
 la_qr_q    <- function (q, k = q$rank) .Call(C_core_linalg, 'qr_q', list(q, as.integer(k)))
 la_qr_back <- function (q, b, k = q$rank)
   .Call(C_core_linalg, 'backsolve', list(q$qr, la_mat(b), as.integer(k), TRUE, FALSE))
@@ -76,9 +70,3 @@ la_chol    <- function (a) .Call(C_core_linalg, 'chol', list(la_num(a)))
 la_eigenvalues <- function (a) .Call(C_core_linalg, 'eigenvalues', list(la_num(a)))
 la_eigen       <- function (a) .Call(C_core_linalg, 'eigen', list(la_num(a)))
 la_svd         <- function (x) .Call(C_core_linalg, 'svd',   list(la_mat(x)))
-
-
-# uniroot(f, c(lower, upper), tol = tol)$root, for an f with a zero there;
-# optimize(f, c(lower, upper), maximum = maximum, tol = tol)'s place.
-la_uniroot <- function (f, lower, upper, tol, f_lower = f(lower), f_upper = f(upper))
-  .Call(C_core_linalg, 'uniroot', list(f, lower, upper, f_lower, f_upper, tol, 1000L))$root

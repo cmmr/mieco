@@ -540,32 +540,6 @@ mieco_begin <- function (fn) {
 }
 
 
-# Records argument `name` of the exported function now running as `value`
-# in its history step, in place of what mieco_begin() recorded: for an
-# argument that the function itself puts in a form history can keep (such
-# as varpart()'s sets, a list); among the omitted arguments when `value` is
-# NULL. The arguments named in `drop` are forgotten (sets in `...` that
-# `name` now holds).
-mieco_step_record <- function (name, value, drop = character(0)) {
-  env <- mieco_step_env()
-  if (is.null(env)) return (invisible())  # nocov: called from exported functions only
-  rec  <- get('.mieco_step', envir = env, inherits = FALSE)
-  st   <- rec$step
-  args <- st$args[setdiff(names(st$args), c(name, drop))]
-  omit <- setdiff(st$omitted, c(name, drop))
-  if (is.null(value)) omit <- c(omit, name)
-  else                args[name] <- list(value)
-  rec$step <- c(
-    list(fn = st$fn),
-    if (length(args))      list(args = args),
-    if (length(omit))      list(omitted = omit),
-    if (length(st$inputs)) list(inputs = st$inputs),
-    st[names(st) %in% c('tables', 'levels')] )
-  assign('.mieco_step', rec, envir = env)
-  invisible()
-}
-
-
 # Records the tables of the list `tabs`, the argument of the exported
 # function now running (rpca_joint(), diablo()), in its history step: their
 # names (`tables`; `prefix` and a number for a list without), and the
@@ -585,19 +559,6 @@ mieco_step_tables <- function (tabs, prefix) {
     st[setdiff(names(st), 'inputs')],
     if (length(st$inputs) || length(past)) list(inputs = c(st$inputs, past)),
     list(tables = nms) )
-  assign('.mieco_step', rec, envir = env)
-  invisible()
-}
-
-
-# Records the levels `lev` of the ordered variable `name`, in the order
-# tested, in the history step of the exported function now running
-# (alpha_clme()).
-mieco_step_levels <- function (name, lev) {
-  env <- mieco_step_env()
-  if (is.null(env)) return (invisible())
-  rec <- get('.mieco_step', envir = env, inherits = FALSE)
-  rec$step$levels <- stats::setNames(list(lev), name)
   assign('.mieco_step', rec, envir = env)
   invisible()
 }

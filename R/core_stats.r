@@ -64,17 +64,6 @@ core_scale <- function (x, scale = TRUE) {
   out
 }
 
-
-# Student's t tests from summaries, one per row of `x`: columns n, mean and
-# variance (t.test(x)), or both sides' (t.test(x, y)). Returns list(t, dof, p,
-# ci_lower, ci_upper), two-sided; all NaN where t.test() stops (too few
-# values, or "data are essentially constant"), and all but dof where every
-# value is 0.
-core_t_tests <- function (x, conf_level, var_equal = FALSE) {
-  out <- .Call(C_core_stats, 't_tests', x, NULL, c(conf_level, var_equal))
-  list(t = out[, 1], dof = out[, 2], p = out[, 3], ci_lower = out[, 4], ci_upper = out[, 5])
-}
-
 # t.test(x, alternative = 'greater')$p.value, NaN where that stops.
 core_t_greater <- function (x) .Call(C_core_test, 't', as.double(x), NULL, c(2, 0.95, 0, 0, 0))$p_value
 
@@ -113,10 +102,6 @@ core_pt      <- function (q, df, lower.tail = TRUE)          core_prob('pt',    
 core_qt      <- function (p, df, lower.tail = TRUE)          core_prob('qt',      list(p, df), lower.tail)
 core_pf      <- function (q, df1, df2, lower.tail = TRUE)    core_prob('pf',      list(q, df1, df2), lower.tail)
 core_qf      <- function (p, df1, df2, lower.tail = TRUE)    core_prob('qf',      list(p, df1, df2), lower.tail)
-# pt(q, df, ncp) and pf(q, df1, df2, ncp).
-core_pt_nc   <- function (q, df, ncp, lower.tail = TRUE)     core_prob('pt_nc',   list(q, df, ncp), lower.tail)
-core_pf_nc   <- function (q, df1, df2, ncp, lower.tail = TRUE)
-  core_prob('pf_nc', list(q, df1, df2, ncp), lower.tail)
 core_pchisq  <- function (q, df, lower.tail = TRUE)          core_prob('pchisq',  list(q, df), lower.tail)
 core_qchisq  <- function (p, df)                             core_prob('qchisq',  list(p, df))
 core_pbeta   <- function (q, shape1, shape2, lower.tail = TRUE)

@@ -474,13 +474,7 @@ da_wilcoxon <- function (
     gfc_probs = seq(0.1, 0.9, 0.05),
     alpha = 0.05, p_adjust = 'BH',
     split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
-  mieco_begin('da_wilcoxon')
-  if (split_given(split, split_adjust)) return (split_run(environment()))
-
-  if (missing(groups)) groups <- NULL
-  da_zeros(environment())
-  sm_given <- !missing(strata_method)
-  da_two_sample(environment(), 'da_wilcoxon')
+  native_fn('da_wilcoxon')
 }
 
 
@@ -492,12 +486,7 @@ da_ttest <- function (
     var_equal = FALSE,
     conf_level = 0.95, alpha = 0.05, p_adjust = 'BH',
     split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
-  mieco_begin('da_ttest')
-  if (split_given(split, split_adjust)) return (split_run(environment()))
-
-  if (missing(groups)) groups <- NULL
-  da_zeros(environment())
-  da_two_sample(environment(), 'da_ttest')
+  native_fn('da_ttest')
 }
 
 
@@ -510,12 +499,7 @@ da_lm <- function (
     zeros = NULL, conf_level = 0.95, alpha = 0.05, p_adjust = 'BH',
     statistic = c('f', 'lrt', 'wald'), reml = TRUE,
     split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
-  mieco_begin('da_lm')
-  if (split_given(split, split_adjust)) return (split_run(environment()))
-  groups <- da_term(formula, groups, term)
-  da_zeros(environment())
-
-  da_lm_fit(environment())
+  native_fn('da_lm')
 }
 
 
@@ -596,293 +580,10 @@ da_input <- function (env) {
 }
 
 
-
-# The exact null distributions of Wilcoxon's W without ties, P(W = 0 ..
-# m n), one list element per (m, n) pair, from mieco's own counts: its
-# intervals, like its p-values (src/core/stats_tests.c), don't depend on the
-# running R's [pq]wilcox() (rewritten in R 4.6.0, and wrong in every R 4.6 so
-# far, 4.6.2 included, for a smaller m or n after a larger one in the same
-# call: PR#19375).
-wilcox_dist <- function (m, n) .Call(C_wilcox_dist, as.integer(m), as.integer(n))
-
-
-# wilcox.test()'s exact interval without ties (R 4.6.2): the rank qu of
-# its lower end among the m n sorted differences (the upper end's is
-# m n + 1 - qu), for the tail a2 = (1 - conf.level) / 2; 0 when no interval
-# reaches the level. qu is qwilcox(a2, m, n), the smallest q whose
-# P(W <= q) reaches a2 - 10 * .Machine$double.eps, plus one when P(W <= q)
-# is a2 itself (to 10 eps). That qwilcox() is the same as R's for every m,
-# n < 50 at the levels intervals use (at p = 0.5 with m n odd, where
-# P(W <= q) is exactly 0.5, R's running sum rounds below it: q + 1).
-wilcox_ci_rank <- function (a2, m, n) {
-  eps <- 10 * .Machine$double.eps
-  cdf <- cumsum(wilcox_dist(m, n)[[1]])
-  q   <- which(cdf >= a2 - eps)[[1]] - 1
-  if (cdf[[q + 1]] <= a2 + eps) q <- q + 1
-  q
-}
-
-
-# t.test(x, y, var.equal, conf.level) from C_da_tests()'s t-test columns
-# (n1, n2, mean1, mean2, var1, var2). NaN where t.test() stops: a side
-# without values, no variance, or "data are essentially constant".
-# Returns list(t, dof, p, ci_lower, ci_upper, pooled_sd).
-da_ttest_values <- function (res, var_equal, conf_level) {
-
-  m1 <- res[, 1]; m2 <- res[, 2]
-  q1 <- ifelse(m1 > 1, (m1 - 1) * res[, 5], 0)
-  q2 <- ifelse(m2 > 1, (m2 - 1) * res[, 6], 0)
-  pooled <- sqrt((q1 + q2) / (m1 + m2 - 2))
-  pooled[!(m1 + m2 > 2)] <- NaN
-
-  tt <- core_t_tests(res[, c(1, 3, 5, 2, 4, 6), drop = FALSE], conf_level, var_equal)
-  tt$dof[is.nan(tt$t)] <- NaN
-  c(tt, list(pooled_sd = pooled))
-}
-
-
-# The counts table as the alpha_ tests' kernels take it (two_sample_stats(),
-# lm_models()): normalized by feature in C, without a dense copy.
-da_source <- function (env) {
-  list(env$counts, env$margin, env$norm, as.double(env$pseudocount))
-}
-
-
 # p.adjust() over the non-NaN p-values; reject where p_adjusted <= alpha.
 da_adjust <- function (p, p_adjust, alpha) {
   padj <- p
   ok   <- !is.na(p)
   padj[ok] <- core_p_adjust(p[ok], p_adjust)
   list(p_adjusted = padj, reject = !is.na(padj) & padj <= alpha)
-}
-
-
-
-#------------------------------------------------------------------------------
-# da_wilcoxon() and da_ttest().
-#------------------------------------------------------------------------------
-da_two_sample <- function (env, id) {
-
-  mode  <- two_sample_mode(env)
-  info  <- da_input(env)
-  ttest <- id == 'da_ttest'
-
-  if (ttest) {
-    ve <- env$var_equal
-    if (!isTRUE(ve) && !isFALSE(ve))
-      stop_input('`var_equal` must be TRUE or FALSE.', arg = 'var_equal')
-    if (mode$type == 'paired' && ve)
-      stop_input(
-        '`var_equal` is for two independent groups: a paired t-test has one ',
-        'variance, of the differences.', arg = 'var_equal' )
-  }
-  else probs <- validate_gfc_probs(env$gfc_probs)
-
-  des <- test_group_values(env$groups, env$data, info$n, info$samples, ref = '`counts`')
-  ct  <- dirmult_contrast(des$groups, env$contrast)
-  n1  <- sum(ct$side == 1L)
-  n2  <- sum(ct$side == 2L)
-  lab <- ct$contrast
-  src <- da_source(env)
-  sv  <- function (v) sample_values(env[[v]], v, env$data, info$n, info$samples, '`counts`')
-
-  if (ttest && mode$type == 'unpaired' && !env$var_equal && (n1 < 2L || n2 < 2L))
-    warning(
-      'The ', if (n1 < 2L) 'treatment' else 'reference', ' side of `contrast` ',
-      'has a single sample, so no variance: `t`, the p-values and the ',
-      'intervals are NaN.', call. = FALSE )
-
-  # The alpha_ tests' statistics, of every feature's normalized values.
-  if (mode$type == 'paired') {
-    pr  <- paired_index(ct$side, sv('subjects'), lab[[1]], lab[[2]])
-    n1  <- n2 <- length(pr$i1)
-    res <- .Call(C_paired_tests, src, pr$i1, pr$i2, if (ttest) 2L else 1L, if (!ttest) probs, env$cpus)
-    if (ttest) {
-      tt <- paired_t_values(res, env$conf_level)
-      st <- list(
-        diff = tt$diff, ci_lower = tt$ci_lower, ci_upper = tt$ci_upper, t = tt$t,
-        dof = tt$dof, sd_diff = tt$sd, mean = res[, 7], p_value = tt$p )
-    }
-    else st <- list(v = res[, 2], median_diff = res[, 5], gfc = res[, 8], mean = res[, 7], p_value = res[, 3])
-  }
-  else if (mode$type == 'strata') {
-    blk <- strata_index(ct$side, sv('strata'), lab[[1]], lab[[2]])
-    st  <- strat_values(.Call(C_strat_tests, src, ct$side, blk, mode$method, env$cpus))
-    st$p_value <- st$p
-  }
-  else {
-    st <- two_sample_stats(src, ct$side, ttest, env$var_equal, env$conf_level, env$cpus)
-  }
-  if (!ttest && mode$type != 'paired')
-    st$gfc <- .Call(C_da_gfc, src, ct$side, probs, env$cpus)
-  adj <- da_adjust(st$p_value, env$p_adjust, env$alpha)
-
-  cols <- if (ttest) c('diff', 'ci_lower', 'ci_upper', 't', 'dof',
-                       if (mode$type == 'paired') 'sd_diff' else 'pooled_sd', 'mean')
-          else switch(mode$type,
-            paired = c('v', 'median_diff', 'gfc', 'mean'),
-            strata = c('w', 'z', 'auc', 'median_diff', 'gfc', 'mean'),
-            c('w', 'auc', 'median_diff', 'gfc', 'mean') )
-  out  <- data.frame(
-    feature = info$features, st[cols], p_value = st$p_value,
-    p_adjusted = adj$p_adjusted, reject = adj$reject, stringsAsFactors = FALSE )
-
-  for (j in seq_along(out)) if (is.double(out[[j]])) out[[j]][is.na(out[[j]])] <- NaN
-
-  attr(out, 'method')      <- id
-  attr(out, 'contrast')    <- ct$contrast
-  attr(out, 'n')           <- c(treatment = n1, reference = n2)
-  if (mode$type == 'paired') attr(out, 'paired') <- TRUE
-  if (mode$type == 'strata')
-    attr(out, 'strata_method') <- STRATA_METHODS[[mode$method + 1L]]
-  attr(out, 'norm')        <- info$norm
-  attr(out, 'pseudocount') <- env$pseudocount
-  if (!ttest) attr(out, 'gfc_probs') <- probs
-  if (ttest) {
-    if (mode$type != 'paired') attr(out, 'var_equal') <- env$var_equal
-    attr(out, 'conf_level') <- env$conf_level
-  }
-  attr(out, 'alpha')       <- env$alpha
-  attr(out, 'p_adjust')    <- env$p_adjust
-  attr(out, 'log_base')    <- info$log_base
-  attr(out, 'n_samples') <- env_n_samples(env)
-  out <- new_mieco(
-    out, c(id, 'da', 'features'), base = 'data.frame', norm = da_norm_record(out),
-    auto_title = two_sample_name(id, mode) )
-
-  out
-}
-
-
-
-#------------------------------------------------------------------------------
-# da_lm().
-#------------------------------------------------------------------------------
-da_lm_fit <- function (env) {
-
-  by   <- lm_by(env$by)
-  reml <- alpha_flag(env$reml, 'reml')
-  statistic <- lm_statistic(env$statistic)
-  pairwise  <- alpha_flag(env$pairwise, 'pairwise')
-  emm       <- lm_emm_args(env$at, env$trend, env$mu, env$alternative)
-  emm_used  <- pairwise || !is.null(emm$at) || !is.null(emm$trend)
-  lm_statistic_check(statistic, by, emm_used)
-  lm_mu_check(emm, by, statistic, emm_used)
-  info <- da_input(env)
-
-  rnd   <- formula_random(env$formula, slopes = TRUE)
-  mixed <- !is.null(rnd$random)
-  by    <- lm_by_mixed(by, mixed, statistic)
-  des   <- da_design(rnd$fixed, env$data, env$groups, info$samples, info$n, 'A linear model')
-  X     <- des$X
-  features <- info$features
-
-  # alpha_lm()'s models, of every feature's normalized values (rclr's zeros
-  # missing), with its model means and pairs (adjusted below, over the
-  # features).
-  res <- lm_models(
-    da_source(env), features, des, rnd, by, env$conf_level, pairwise,
-    'none', env$cpus, 'feature', emm, reml = reml, statistic = statistic )
-  fit <- res$fit
-  out <- res$out
-  names(out)[[1]] <- 'feature'
-
-  # One coefficient per row: the model's degrees of freedom are an
-  # attribute, unless they differ by coefficient (mixed models). Of the
-  # F-tests, the residuals' rows of by = 'terms' are left out.
-  if (by == 'onedf' && !mixed) out$dof <- NULL
-  if (by == 'terms') out <- out[out$term != 'Residuals', , drop = FALSE]
-  if (!is.null(out$term) && (by == 'random' || statistic == 'lrt'))
-    out <- out[out$term != '<none>', , drop = FALSE]
-
-  # p-values adjusted over the features, for each coefficient or term.
-  key  <- if (!is.null(out$covariate)) out$covariate else if (!is.null(out$term)) out$term else character(nrow(out))
-  p    <- out$p_value
-  padj <- p
-  rej  <- logical(length(p))
-  for (i in split(seq_along(p), factor(key, unique(key)))) {
-    adj     <- da_adjust(p[i], env$p_adjust, env$alpha)
-    padj[i] <- adj$p_adjusted
-    rej[i]  <- adj$reject
-  }
-  out <- as.list(out)
-  out$p_adjusted <- padj
-  out$reject     <- rej
-  for (j in seq_along(out)) if (is.double(out[[j]])) out[[j]][is.na(out[[j]])] <- NaN
-  out <- as.data.frame(out, stringsAsFactors = FALSE)
-
-  means <- da_lm_emm_adjust(res$means, length(features), env$p_adjust, env$alpha)
-  pw    <- da_lm_emm_adjust(res$pairwise, length(features), env$p_adjust, env$alpha)
-
-  if (mixed) {
-    resid_sd  <- fit$sigma
-    if (is.null(rnd$rhs)) {
-      random_sd <- fit$theta * fit$sigma
-      random_sd[is.na(random_sd)] <- NaN
-    }
-  }
-  else resid_sd <- sqrt(fit$rss / res$dfres)
-  resid_sd[is.na(resid_sd)] <- NaN
-
-  attr(out, 'method')      <- 'da_lm'
-  attr(out, 'formula')     <- if (mixed) formula_with_random(des$formula, rnd$random, rnd$term) else des$formula
-  attr(out, 'term')        <- des$groups
-  attr(out, 'by')          <- by
-  if (statistic != 'f' && by != 'random') attr(out, 'statistic') <- statistic
-  attr(out, 'norm')        <- info$norm
-  attr(out, 'pseudocount') <- env$pseudocount
-  attr(out, 'conf_level')  <- env$conf_level
-  attr(out, 'alpha')       <- env$alpha
-  attr(out, 'p_adjust')    <- env$p_adjust
-  if (emm$mu != 0)                    attr(out, 'mu')          <- emm$mu
-  if (emm$alternative != 'two.sided') attr(out, 'alternative') <- emm$alternative
-  attr(out, 'trend')       <- emm$trend
-  attr(out, 'means')       <- means
-  attr(out, 'pairwise')    <- pw
-  attr(out, 'log_base')    <- info$log_base
-  attr(out, 'design')      <- X
-  if (!mixed) attr(out, 'dof') <- stats::setNames(res$dfres, features)
-  attr(out, 'mean')        <- stats::setNames(fit$mean, features)
-  attr(out, 'resid_sd')    <- stats::setNames(resid_sd, features)
-  if (mixed) {
-    attr(out, 'reml')      <- reml
-    attr(out, 'random')    <- rnd$random
-    if (is.null(rnd$rhs)) attr(out, 'random_sd') <- stats::setNames(random_sd, features)
-    else attr(out, 'random_effects') <- random_effects_table(fit, features, 'feature')
-  }
-  attr(out, 'log_lik')   <- stats::setNames(res$lik$log_lik, features)
-  attr(out, 'n_params')  <- stats::setNames(res$lik$n_params, features)
-  attr(out, 'aic')       <- stats::setNames(res$lik$aic, features)
-  attr(out, 'bic')       <- stats::setNames(res$lik$bic, features)
-  attr(out, 'n_samples') <- env_n_samples(env)
-  out <- new_mieco(
-    out, c('da_lm', 'da', 'features'), base = 'data.frame',
-    norm  = da_norm_record(out),
-    plots = if (by != 'onedf') c('volcano', 'ma') )
-
-  out
-}
-
-
-# da_lm()'s model means (or slopes) or pairs, as lm_models() gives them
-# (rows by feature, then mean or pair, D features): `feature` for
-# `metric`, and the p-values adjusted over the features for each mean or
-# pair (at each `at` value), with `reject`. NULL stays NULL.
-da_lm_emm_adjust <- function (tab, D, p_adjust, alpha) {
-  if (is.null(tab)) return (NULL)
-  names(tab)[[1]] <- 'feature'
-  tab$p_adjusted  <- NULL
-  fam  <- rep(seq_len(nrow(tab) %/% D), times = D)
-  padj <- tab$p_value
-  rej  <- logical(nrow(tab))
-  for (i in split(seq_len(nrow(tab)), fam)) {
-    adj     <- da_adjust(tab$p_value[i], p_adjust, alpha)
-    padj[i] <- adj$p_adjusted
-    rej[i]  <- adj$reject
-  }
-  padj[is.na(padj)] <- NaN
-  tab$p_adjusted <- padj
-  tab$reject     <- rej
-  rownames(tab)  <- NULL
-  tab
 }
