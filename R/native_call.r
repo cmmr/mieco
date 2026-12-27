@@ -333,7 +333,9 @@ native_label <- function (args, expr) {
 native_dots <- function (fn, args, exprs) {
   fmls <- if (fn %in% c('varpart', 'varpart_hierarchical', 'mantel_regression', 'forward_select')) names(formals(get(fn))) else return (args)
   nms  <- if (is.null(names(args))) rep('', length(args)) else names(args)
-  for (i in which(!nms %in% fmls)) if (!is.null(args[[i]]))
+  # (Not on what shares its attributes with every other use of it: a function, an
+  # environment, a name. R 4.5 refuses that for a builtin; before, it marked `sum` itself.)
+  for (i in which(!nms %in% fmls)) if (!is.null(args[[i]]) && !is.function(args[[i]]) && !is.environment(args[[i]]) && !is.name(args[[i]]))
     attr(args[[i]], '.label') <- paste(deparse(exprs[[i]], width.cutoff = 500L), collapse = ' ')
   if ('x' %in% fmls && 'x' %in% nms && !inherits(args$x, c('dist', 'formula'))) args['x'] <- list(native_counts(args$x))
   args
