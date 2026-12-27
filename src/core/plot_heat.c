@@ -83,6 +83,13 @@ static void add_values (fig_chart_t *c, values_t v) {
 }
 
 static const char *decimals (double v, int digits) {   // formatC(round(v, digits), format = "f"), without a "-0.00"
+  // (A value that is exactly halfway between two of that many decimals, such as
+  // 0.125 at two: the C library of Linux gives the even one and that of Windows the
+  // larger. So the even one is chosen here, and the libraries agree on the rest.)
+  if (mi_isfinite(v) && fabs(v) < 1e15) {
+    double p = pow(10, digits), t = v * p, low = floor(t);
+    if (t - low == 0.5 && fma(v, p, -t) == 0) v = (fmod(low, 2) == 0 ? low : low + 1) / p;
+  }
   const char *s = mi_text("%.*f", digits, v);
   return *s == '-' && strspn(s + 1, "0.") == strlen(s + 1) ? s + 1 : s;
 }
