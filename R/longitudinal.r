@@ -614,18 +614,6 @@ print_mieco_volatility <- function (x, n = NULL, width = NULL, digits = 3L, ...)
 # Helpers
 #------------------------------------------------------------------------------
 
-# The normalize() id of a function's `norm` argument, for the `norm` of
-# its result (see ?mieco): NULL for 'none'. `norm` is the name given (or a
-# prefix of it, any case), or the code validate_norm() makes of it.
-norm_arg_id <- function (norm) {
-  if (is.numeric(norm) && length(norm) == 1 && !is.na(norm))
-    norm <- NORM_NAMES[[norm + 1L]]
-  if (!is.character(norm) || length(norm) != 1 || is.na(norm)) return (NULL)
-  id <- NORM_NAMES[pmatch(tolower(norm), NORM_NAMES)]
-  if (is.na(id)) id <- tolower(norm)
-  if (!identical(id, 'none')) id
-}
-
 
 # `v` (a string) matched to `choices`: exactly, or by a unique prefix,
 # ignoring case.
@@ -681,112 +669,8 @@ long_var <- function (v, arg, inp) {
 }
 
 
-# `subjects` and `states` of the samples in `inp`: list(subjects, states,
-# states_col). With `subjects_ok`, `subjects` may be NULL.
-long_meta <- function (inp, subjects, states, no_subjects, no_states, subjects_ok = FALSE) {
-
-  if (no_states) states <- NULL
-  if (no_subjects && !subjects_ok) subjects <- NULL
-
-  if (is.character(subjects) && is.character(states) && length(subjects) == 1 &&
-      length(states) == 1 && identical(subjects, states))
-    stop_input('`subjects` and `states` must be different columns.', arg = 'subjects')
-
-  sv <- if (!is.null(subjects) || !subjects_ok) long_var(subjects, 'subjects', inp)
-  tv <- long_var(states, 'states', inp)
-
-  st <- tv$val
-  if (!is.numeric(st) || is.factor(st))
-    stop_input('`states` must be numeric, such as days or visit numbers.', arg = 'states')
-  if (!all(is.finite(st)))
-    stop_input('`states` must be finite numbers.', arg = 'states')
-  st <- as.double(st)
-
-  if (length(unique(st)) < 2)
-    stop_input('`states` must have at least two distinct values (every sample has ',
-         format(st[[1]]), ').', arg = 'states')
-
-  list(subjects = sv$val, states = st, states_col = tv$col)
-}
-
-
 # The distinct subjects, in order: a factor's levels (those used), or sorted.
 long_levels <- function (v) {
   if (is.factor(v)) return (levels(droplevels(v)))
   as.character(sort(unique(v), method = 'radix'))
-}
-
-
-#------------------------------------------------------------------------------
-# volatility()'s numbers for each column of `ys` (samples x variables):
-# each group at each state (`grp` a factor, `st` numeric), the mean of the
-# non-NA values (in sample order), their number, and Vega's bootstrap
-# interval; and over all samples the mean, SD (n - 1; 0 for one value) and
-# the limits at 2 and 3 SDs.
-#
-# Cells are the (group, state) pairs that have samples, in group then state
-# order, the same for every variable; cell k (0-based) of variable j draws
-# from PCG stream base + (j - 1) * cells + k, base = stream_hi * 2^32
-# (volatility(): 0).
-#
-# Returns list(means: data frame of variable (column index), group, state,
-# mean, lower, upper, n; global: a matrix, one row per variable).
-#------------------------------------------------------------------------------
-long_vol_cells <- function (ys, st, grp, n_bootstraps, seed, alpha, stream_hi = NULL) {
-
-  n     <- nrow(ys)
-  st_u  <- sort(unique(st))
-  cell  <- (as.integer(grp) - 1L) * length(st_u) + match(st, st_u)
-  cells <- sort(unique(cell))
-  nc    <- length(cells)
-  o     <- order(cell, seq_len(n), method = 'radix')
-  co    <- match(cell[o], cells)
-  gi    <- (cells - 1L) %/% length(st_u) + 1L
-  si    <- (cells - 1L) %%  length(st_u) + 1L
-
-  vals <- vector('list', ncol(ys))
-  cnt  <- vector('list', ncol(ys))
-  for (j in seq_len(ncol(ys))) {
-    y  <- ys[o, j]
-    ok <- !is.na(y)
-    vals[[j]] <- as.double(y[ok])
-    cnt[[j]]  <- tabulate(co[ok], nc)
-  }
-  cnt  <- unlist(cnt)
-  vals <- unlist(vals)
-  pos  <- c(0L, cumsum(cnt))
-
-  mean_v <- vapply(seq_along(cnt), function (k) {
-    if (cnt[[k]] == 0) NA_real_ else core_sum(vals[seq_len(cnt[[k]]) + pos[[k]]]) / cnt[[k]]
-  }, numeric(1))
-
-  args <- c(n_bootstraps, seed, stream_hi)
-  ci <- .Call(C_volatility_ci, vals, as.integer(pos), as.integer(args), alpha)
-
-  means <- data.frame(
-    variable = rep(seq_len(ncol(ys)), each = nc),
-    group    = factor(levels(grp)[gi], levels = levels(grp))[rep(seq_len(nc), ncol(ys))],
-    state    = rep(st_u[si], ncol(ys)),
-    mean     = mean_v,
-    lower    = ci[1, ],
-    upper    = ci[2, ],
-    n        = cnt )
-
-  global <- t(vapply(seq_len(ncol(ys)), function (j) {
-    yy <- ys[, j]
-    yy <- as.double(yy[!is.na(yy)])
-    gm <- if (length(yy)) core_sum(yy) / length(yy) else NA_real_
-    gs <- if (length(yy) > 1) sqrt(core_sum((yy - gm)^2) / (length(yy) - 1)) else if (length(yy)) 0 else NA_real_
-    c(mean = gm, sd = gs,
-      lower_3sd = gm - 3 * gs, lower_2sd = gm - 2 * gs,
-      upper_2sd = gm + 2 * gs, upper_3sd = gm + 3 * gs )
-  }, numeric(6)))
-
-  list(means = means, global = global)
-}
-
-
-# `v` as a factor, in long_levels()'s order.
-long_factor <- function (v) {
-  factor(as.character(v), levels = long_levels(v))
 }

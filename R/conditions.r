@@ -335,15 +335,6 @@ record_auto <- function (arg, value) {
 }
 
 
-# Evaluates `expr` with say_auto() silent: nothing said or recorded (for a
-# caller that says what was chosen itself, once, as diablo() for its
-# blocks).
-quiet_auto <- function (expr) {
-  .mieco_quiet_auto <- TRUE
-  expr
-}
-
-
 # The line say_auto() prints: "n_folds = 5." or, with a reason, "n_folds =
 # 2: the smallest class has 2 samples."
 auto_line <- function (arg, value, why = NULL)
@@ -353,20 +344,6 @@ auto_line <- function (arg, value, why = NULL)
 # Whether `x` is "auto" (or NULL, which means the same where "auto" is
 # the default).
 is_auto <- function (x) is.null(x) || identical(x, 'auto')
-
-
-# Sinks too shallow for sourcetracker()'s `sink_depth` or feast()'s `depth`,
-# or empty, left out.
-warn_sinks_dropped <- function (samples, why) {
-  n <- length(samples)
-  warning(mieco_condition(
-    sprintf(
-      '%d sink%s %s %s, and %s left out: %s.',
-      n, if (n == 1) '' else 's', if (n == 1) 'has' else 'have', why,
-      if (n == 1) 'was' else 'were', name_list(samples) ),
-    c('mieco_sinks_dropped', 'mieco_warning', 'warning', 'condition'),
-    samples = samples ))
-}
 
 
 # Runs `expr`, a .Call() whose C code refuses a sample by its number

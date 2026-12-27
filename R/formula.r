@@ -75,20 +75,6 @@ formula_model_or_null <- function (f, data = NULL) {
 }
 
 
-# The design of the covariates `given`, a formula (or NULL: every column of
-# `data`), without its intercept; a sample with a missing covariate is missing
-# in every column. list(x (n x k), xlevels, fit, text (the formula, for new
-# data)). With `xlevels` and `fit`, a fit's, `x` has the fit's columns, and its
-# intercept.
-given_design <- function (given, data, xlevels = NULL, fit = NULL) {
-  res <- formula_call('given', formula = formula_text(given), data = data, xlevels = xlevels, fit = fit,
-                      who = '`given`', arg = 'given')
-  attributes(res$x) <- list(dim = dim(res$x), dimnames = list(NULL, colnames(res$x)))
-  if (!is.null(given) && !'.' %in% all.vars(given)) res$text <- formula_text(given)
-  res
-}
-
-
 # factor(x, exclude = exclude), but that a text's levels are sorted by code
 # point, as everywhere in the core, not in the order of the session's locale.
 sorted_factor <- function (x, exclude = NA) {

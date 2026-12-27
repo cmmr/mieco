@@ -18,8 +18,6 @@ core_var      <- function (x) core_number('var', x)
 core_sd       <- function (x) core_number('sd', x)
 core_cumsum   <- function (x) core_number('cumsum', x)
 core_median   <- function (x, na.rm = FALSE) core_number('median', x, NULL, as.double(na.rm))
-core_cor      <- function (x, y) core_number('cor', x, as.double(y))
-core_weighted_mean <- function (x, w) core_number('weighted.mean', x, as.double(w), 1)
 
 # stats::quantile(x, probs, names = FALSE, type = 7).
 core_quantile <- function (x, probs) core_number('quantile', x, as.double(probs))
@@ -30,15 +28,8 @@ core_quantile <- function (x, probs) core_number('quantile', x, as.double(probs)
 core_col_sums  <- function (x) .Call(C_core_stats, 'colSums', la_num(x), NULL, 0)
 core_col_means <- function (x) .Call(C_core_stats, 'colMeans', la_num(x), NULL, 0)
 core_row_sums  <- function (x) .Call(C_core_stats, 'rowSums', la_num(x), NULL, 0)
-core_row_means <- function (x) .Call(C_core_stats, 'rowMeans', la_num(x), NULL, 0)
 core_col_sds   <- function (x) vapply(seq_len(ncol(x)), function (j) core_sd(x[, j]), 0)
 core_row_sds   <- function (x) vapply(seq_len(nrow(x)), function (i) core_sd(x[i, ]), 0)
-
-# rowsum(x, grp) / table(grp): a matrix's mean in each level of a factor (NaN in one that none has).
-core_group_means <- function (x, grp) {
-  k <- nlevels(grp)
-  .Call(C_core_stats, 'rowsum', la_num(x), as.integer(grp) - 1L, as.double(k)) / tabulate(as.integer(grp), k)
-}
 core_cor_pairwise <- function (x) core_by_column('cor_pairwise', x)
 core_by_column    <- function (fn, x) {
   out <- .Call(C_core_stats, fn, la_num(x), NULL, 0)
@@ -52,9 +43,6 @@ core_scale <- function (x, scale = TRUE) {
   dimnames(out) <- dimnames(x)
   out
 }
-
-# t.test(x, alternative = 'greater')$p.value, NaN where that stops.
-core_t_greater <- function (x) .Call(C_core_test, 't', as.double(x), NULL, c(2, 0.95, 0, 0, 0))$p_value
 
 
 # stats::p.adjust(p, method, n), missing p-values left out (n = 0: as many
@@ -85,7 +73,6 @@ core_prob <- function (fn, args, lower.tail = TRUE) {
 
 core_pnorm   <- function (q, lower.tail = TRUE)              core_prob('pnorm',   list(q, 0, 1), lower.tail)
 core_qnorm   <- function (p)                                 core_prob('qnorm',   list(p, 0, 1))
-core_plogis  <- function (q)                                 core_prob('plogis',  list(q, 0, 1))
 core_qt      <- function (p, df, lower.tail = TRUE)          core_prob('qt',      list(p, df), lower.tail)
 core_pf      <- function (q, df1, df2, lower.tail = TRUE)    core_prob('pf',      list(q, df1, df2), lower.tail)
 core_pchisq  <- function (q, df, lower.tail = TRUE)          core_prob('pchisq',  list(q, df), lower.tail)

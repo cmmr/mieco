@@ -14,38 +14,7 @@ la_num <- function (x) {
   x
 }
 la_mat <- function (x) la_num(if (is.matrix(x)) x else as.matrix(x))
-
-
-# qr(x, tol): the same list, less its dimnames. la_rank(): its `rank` alone.
-la_qr   <- function (x, tol = 1e-7) .Call(C_core_linalg, 'qr',   list(la_mat(x), tol))
 la_rank <- function (x, tol = 1e-7) .Call(C_core_linalg, 'rank', list(la_mat(x), tol))
-
-
-# a %*% b, crossprod(a, b) and tcrossprod(a, b), in the core's order of sums,
-# whatever BLAS R has. A vector is one column.
-la_matmul     <- function (a, b)     .Call(C_core_linalg, 'matmul', list(la_mat(a), la_mat(b), 0L))
-la_crossprod  <- function (a, b = a) .Call(C_core_linalg, 'matmul', list(la_mat(a), la_mat(b), 1L))
-la_tcrossprod <- function (a, b = a) .Call(C_core_linalg, 'matmul', list(la_mat(a), la_mat(b), 2L))
-
-# lm.fit(x, y): coefficients, residuals, effects, rank, fitted.values, qr.
-la_lm_fit <- function (x, y, tol = 1e-7)
-  .Call(C_core_linalg, 'lm_fit', list(la_mat(x), as.double(y), tol))
-
-
-# glm.fit(x, y, offset =, family = binomial()): its components, and `warnings`,
-# the text of those that glm.fit() would raise, in its order.
-la_logistic_fit <- function (x, y, offset = NULL) {
-  fit <- .Call(C_core_linalg, 'glm', list(
-    la_mat(x), as.double(y), NULL, if (!is.null(offset)) as.double(offset), NULL, 1e-8, 25L, 0L))
-  if (fit$status) stop('glm.fit: no fit (status ', fit$status, ')') # nocov
-  fit$converged <- fit$converged == 1L
-  fit$warnings  <- c(
-    if (fit$non_integer) 'non-integer #successes in a binomial glm!',
-    if (!fit$converged)  'algorithm did not converge',
-    if (fit$boundary)    'algorithm stopped at boundary value', # nocov
-    if (fit$fitted_01)   'fitted probabilities numerically 0 or 1 occurred' )
-  fit
-}
 
 
 # solve(a, b), with its errors: a matrix, or for a vector `b` a vector.
@@ -55,4 +24,3 @@ la_solve <- function (a, b) {
   if (res$status) stop(sprintf('system is computationally singular: reciprocal condition number = %g', res$rcond))
   if (is.matrix(b)) res$x else as.vector(res$x)
 }
-la_inverse <- function (a) la_solve(a, diag(1, nrow(a), nrow(a)))

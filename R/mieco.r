@@ -540,30 +540,6 @@ mieco_begin <- function (fn) {
 }
 
 
-# Records the tables of the list `tabs`, the argument of the exported
-# function now running (rpca_joint(), diablo()), in its history step: their
-# names (`tables`; `prefix` and a number for a list without), and the
-# history of each that mieco made (`inputs`, named by table). A list that
-# the function will refuse is not recorded.
-mieco_step_tables <- function (tabs, prefix) {
-  env <- mieco_step_env()
-  if (is.null(env) || !is.list(tabs) || is.object(tabs) || !length(tabs)) return (invisible())
-  nms <- names(tabs)
-  if (is.null(nms)) nms <- paste0(prefix, seq_along(tabs))
-  if (anyNA(nms) || !all(nzchar(nms)) || anyDuplicated(nms)) return (invisible())
-  past <- stats::setNames(lapply(tabs, function (x) mieco_attr(x)$history), nms)
-  past <- past[lengths(past) > 0L]
-  rec  <- get('.mieco_step', envir = env, inherits = FALSE)
-  st   <- rec$step
-  rec$step <- c(
-    st[setdiff(names(st), 'inputs')],
-    if (length(st$inputs) || length(past)) list(inputs = c(st$inputs, past)),
-    list(tables = nms) )
-  assign('.mieco_step', rec, envir = env)
-  invisible()
-}
-
-
 # An argument's value as history keeps it, or NULL when it is too large to
 # keep: NULL itself, a formula (as a string), or a vector of up to
 # STEP_MAX_LEN values (a factor as its labels), without attributes but

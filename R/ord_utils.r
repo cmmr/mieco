@@ -118,44 +118,7 @@ formula_dm <- function (dm, formula) {
 
   list(dm = lhs, formula = rhs)
 }
-
-
-
-# Checks a numeric scalar argument against [lo, hi]; returns it as an
-# integer if `whole`, else as a double. `msg` is the error message.
-ord_arg <- function (x, msg, whole = FALSE, lo = 0, hi = Inf) {
-
-  ok <- is.numeric(x) && length(x) == 1 && is.finite(x) && x >= lo && x <= hi &&
-    (!whole || x == floor(x))  # not x %% 1, which warns for huge x
-
-  if (!isTRUE(ok)) stop_input(msg)
-
-  if (whole) as.integer(min(x, .Machine$integer.max)) else as.double(x)
-}
-
-
-# Checks `n_axes`, the number of axes (called `k` internally).
-ord_k <- function (k) {
-  ord_arg(k, '`n_axes` must be a whole number of at least 1.', whole = TRUE, lo = 1)
-}
 AXES_LEFT_OUT <- '(no eigenvalue above 0)'
-
-
-
-# Flips each column of `x` so that its first element whose magnitude is
-# within a relative 1e-8 of the largest is positive, as lz_sign_index() does
-# in C. Allowing for rounding keeps last-bit differences between platforms
-# from breaking a tie the other way.
-ord_flip <- function (x) {
-  for (j in seq_len(ncol(x))) {
-    v <- x[, j]
-    if (length(v) == 0) next
-    a <- abs(v)
-    i <- which(a >= max(a) * (1 - 1e-8))[[1]]
-    if (v[[i]] < 0) x[, j] <- -v
-  }
-  x
-}
 
 
 
