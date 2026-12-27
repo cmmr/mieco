@@ -19,9 +19,6 @@ core_sd       <- function (x) core_number('sd', x)
 core_cumsum   <- function (x) core_number('cumsum', x)
 core_median   <- function (x, na.rm = FALSE) core_number('median', x, NULL, as.double(na.rm))
 core_cor      <- function (x, y) core_number('cor', x, as.double(y))
-
-# mean(x, trim = trim), and stats::weighted.mean(x, w, na.rm = TRUE).
-core_mean_trim     <- function (x, trim) core_number('mean_trim', x, NULL, trim)
 core_weighted_mean <- function (x, w) core_number('weighted.mean', x, as.double(w), 1)
 
 # stats::quantile(x, probs, names = FALSE, type = 7).
@@ -101,10 +98,7 @@ core_pcauchy <- function (q, lower.tail = TRUE)              core_prob('pcauchy'
 core_pt      <- function (q, df, lower.tail = TRUE)          core_prob('pt',      list(q, df), lower.tail)
 core_qt      <- function (p, df, lower.tail = TRUE)          core_prob('qt',      list(p, df), lower.tail)
 core_pf      <- function (q, df1, df2, lower.tail = TRUE)    core_prob('pf',      list(q, df1, df2), lower.tail)
-core_qf      <- function (p, df1, df2, lower.tail = TRUE)    core_prob('qf',      list(p, df1, df2), lower.tail)
 core_pchisq  <- function (q, df, lower.tail = TRUE)          core_prob('pchisq',  list(q, df), lower.tail)
 core_qchisq  <- function (p, df)                             core_prob('qchisq',  list(p, df))
-core_pbeta   <- function (q, shape1, shape2, lower.tail = TRUE)
-  core_prob('pbeta', list(q, shape1, shape2), lower.tail)
 core_pbinom  <- function (q, size, prob, lower.tail = TRUE)  core_prob('pbinom',  list(q, size, prob), lower.tail)
 core_phyper  <- function (q, m, n, k, lower.tail = TRUE)     core_prob('phyper',  list(q, m, n, k), lower.tail)

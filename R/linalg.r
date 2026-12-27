@@ -23,8 +23,6 @@ la_qr_q    <- function (q, k = q$rank) .Call(C_core_linalg, 'qr_q', list(q, as.i
 la_qr_back <- function (q, b, k = q$rank)
   .Call(C_core_linalg, 'backsolve', list(q$qr, la_mat(b), as.integer(k), TRUE, FALSE))
 la_qr_rinv <- function (q, k = q$rank) la_qr_back(q, diag(1, k, k), k)
-la_qr_xtxi <- function (q, k = q$rank) .Call(C_core_linalg, 'chol2inv', list(q$qr, as.integer(k)))
-la_qr_coef <- function (q, y) drop(.Call(C_core_linalg, 'qr_y', list(q, la_mat(y), 0L)))
 
 
 # a %*% b, crossprod(a, b) and tcrossprod(a, b), in the core's order of sums,
@@ -62,7 +60,6 @@ la_solve <- function (a, b) {
   if (is.matrix(b)) res$x else as.vector(res$x)
 }
 la_inverse <- function (a) la_solve(a, diag(1, nrow(a), nrow(a)))
-la_chol    <- function (a) .Call(C_core_linalg, 'chol', list(la_num(a)))
 
 
 # eigen(a, symmetric = TRUE), its values alone, and svd(x): list(d, u, v).

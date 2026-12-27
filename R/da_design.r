@@ -177,15 +177,6 @@ formula_random <- function (formula, slopes = FALSE) {
 }
 
 
-# The fixed formula with the random term added back: ~ g + (1 | id), or the
-# random slopes' term as written.
-formula_with_random <- function (fixed, random, term = NULL) {
-  if (is.null(term)) term <- call('(', call('|', 1, as.name(random)))
-  rhs <- call('+', fixed[[length(fixed)]], term)
-  stats::as.formula(call('~', rhs), env = environment(fixed))
-}
-
-
 
 # The term of interest of a model method. `groups` alone is the model
 # `~ groups`, and its own term of interest; with `formula`, `term` names the

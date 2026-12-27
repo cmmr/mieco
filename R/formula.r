@@ -81,16 +81,6 @@ terms_addable <- function (labels, chosen)
   formula_call('model', formula = paste('~', paste(labels, collapse = ' + ')), keep_order = 1L, `in` = as.integer(chosen))$at
 
 
-# The design matrix of `f` in `data` (rows as they are, NA where a variable is
-# missing), with its `assign`. With `xlevels`, a fit's levels by column, its
-# columns are the fit's; and with `fit`, da_design()'s, so are the centres and
-# knots of its functions (`scale()`, `poly()`, `ns()`, `bs()`). `arg`: the
-# argument that errors name.
-formula_matrix <- function (f, data, xlevels = NULL, fit = NULL, arg = 'formula')
-  formula_call('design', formula = formula_text(f), data = data, xlevels = xlevels, fit = fit, own = 1L,
-               who = paste0('`', arg, '`'), arg = arg)$design
-
-
 # The design of the covariates `given`, a formula (or NULL: every column of
 # `data`), without its intercept; a sample with a missing covariate is missing
 # in every column. list(x (n x k), xlevels, fit, text (the formula, for new
