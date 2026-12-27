@@ -1811,6 +1811,24 @@ For the owner; none is settled.
   running, until said otherwise.** Waiting: an audit of kernels that
   hold their own memory across a `mi_alloc()` (two leaks found by
   GitHub's sanitizer so far).
+- 2026-12-27: **A5: the schema, the check and the resolving, in the
+  core** ([core_schema.md](core_schema.md)): one implementation for R,
+  Python (`mieco.schema()`, `check()`, `resolve()`) and the C program,
+  whose `src/cli/rules.c` is gone. All 391 entries identical to the old
+  R code's; of 14,000 random calls about 60 answers differ, each listed
+  (odd values now refused, or R's own errors now answered). The first
+  `mieco_schema()` of a session: 11.6 s to under 0.1; `mieco_resolve()`
+  of `beta_div()`: 57 to 2.4 ms. `schema_version` 1, held by a stored
+  shape. Findings carry `code` (32 of them), `columns`, `levels`,
+  `features`, in R, Python and the command line's JSON alike.
+  **atima's contract** (`test-atima_contract.r`, read from atima
+  569498f7: 79 steps, 85 functions): nothing in atima must change; its
+  schema hash changes once. atima never calls `mieco_check()`.
+  `inst/schema/conditions.json` is in the built package now (the owner:
+  a build-tier test holds it to the core's evaluator), for atima's
+  browser test. The build tier with both programs, 69,845 results;
+  Python 2,956 passed. Not run: the QIIME 2 plugin's tests after its
+  reader changed.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
