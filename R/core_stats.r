@@ -40,10 +40,6 @@ core_group_means <- function (x, grp) {
   .Call(C_core_stats, 'rowsum', la_num(x), as.integer(grp) - 1L, as.double(k)) / tabulate(as.integer(grp), k)
 }
 
-# rowsum(x, grp) of a vector, of the groups 1 .. k (0 for one that none has).
-core_group_sums <- function (x, grp, k)
-  as.vector(.Call(C_core_stats, 'rowsum', matrix(as.double(x), ncol = 1L), as.integer(grp) - 1L, as.double(k)))
-
 # stats::cor(x), stats::cov(x) and stats::cor(x, use = 'pairwise.complete.obs')
 # of a matrix's columns.
 core_cor_matrix   <- function (x) core_by_column('cor_matrix', x)

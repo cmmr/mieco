@@ -19,10 +19,6 @@ la_mat <- function (x) la_num(if (is.matrix(x)) x else as.matrix(x))
 # qr(x, tol): the same list, less its dimnames. la_rank(): its `rank` alone.
 la_qr   <- function (x, tol = 1e-7) .Call(C_core_linalg, 'qr',   list(la_mat(x), tol))
 la_rank <- function (x, tol = 1e-7) .Call(C_core_linalg, 'rank', list(la_mat(x), tol))
-la_qr_q    <- function (q, k = q$rank) .Call(C_core_linalg, 'qr_q', list(q, as.integer(k)))
-la_qr_back <- function (q, b, k = q$rank)
-  .Call(C_core_linalg, 'backsolve', list(q$qr, la_mat(b), as.integer(k), TRUE, FALSE))
-la_qr_rinv <- function (q, k = q$rank) la_qr_back(q, diag(1, k, k), k)
 
 
 # a %*% b, crossprod(a, b) and tcrossprod(a, b), in the core's order of sums,
@@ -60,5 +56,3 @@ la_solve <- function (a, b) {
   if (is.matrix(b)) res$x else as.vector(res$x)
 }
 la_inverse <- function (a) la_solve(a, diag(1, nrow(a), nrow(a)))
-la_eigen       <- function (a) .Call(C_core_linalg, 'eigen', list(la_num(a)))
-la_svd         <- function (x) .Call(C_core_linalg, 'svd',   list(la_mat(x)))

@@ -138,79 +138,7 @@ ord_arg <- function (x, msg, whole = FALSE, lo = 0, hi = Inf) {
 ord_k <- function (k) {
   ord_arg(k, '`n_axes` must be a whole number of at least 1.', whole = TRUE, lo = 1)
 }
-
-
-
-# Which of `eig` (the first `k` eigenvalues, largest first) to keep: the
-# positive ones, ignoring rounding-error ones below sqrt(eps) times the first.
-# Warns if any are dropped, as cmdscale() does.
-ord_keep <- function (eig, k = length(eig)) {
-
-  keep <- eig > max(0, sqrt(.Machine$double.eps) * eig[1])
-  keep[is.na(keep)] <- FALSE
-
-  if (sum(keep) < k)
-    axes_warning(sum(keep), k)
-
-  keep
-}
-
-# Warns that an ordination has `m` axes, not the `k` asked for, as the
-# others' eigenvalues aren't positive. (Where it doesn't matter, callers
-# muffle it, by AXES_LEFT_OUT.)
-axes_warning <- function (m, k) {
-  warning(if (m == 0L) 'The result has no axes: there is no variation to show' else
-    sprintf('`n_axes` reduced from %d to %d: the other axes show no variation', k, m),
-    ' ', AXES_LEFT_OUT, '.', call. = FALSE)
-}
 AXES_LEFT_OUT <- '(no eigenvalue above 0)'
-
-
-
-# tsne() and umap()'s `init`: one of `choices`, or a numeric matrix (or data
-# frame). Returns list(init = the choice, or 'matrix'; mtx = the matrix, or
-# NULL).
-ord_init_arg <- function (init, choices) {
-
-  if (is.matrix(init) || is.data.frame(init))
-    return (list(init = 'matrix', mtx = init))
-
-  if (!is.character(init) || length(init) != 1 || !init %in% choices)
-    stop_input('`init` must be ', paste0('"', choices, '"', collapse = ', '),
-         ', or a numeric matrix.', arg = 'init')
-
-  list(init = init, mtx = NULL)
-}
-
-
-# A given matrix of starting coordinates, checked to be finite and n x k.
-# Returns a plain double matrix.
-ord_init_matrix <- function (mtx, n, k) {
-
-  mtx <- unname(as.matrix(mtx))
-  if (!is.numeric(mtx) || !identical(dim(mtx), c(n, k)) || !all(is.finite(mtx)))
-    stop_input('`init` must be a numeric matrix with ', n, ' rows and ', k,
-         ' columns, without NA or infinite values.', arg = 'init')
-
-  storage.mode(mtx) <- 'double'
-  mtx
-}
-
-
-# The first k PCoA axes of `dm` (packed, n samples), as starting coordinates
-# for tsne() and umap(), which scale them their own ways. NULL if there are
-# fewer than k axes with positive eigenvalues.
-pcoa_start <- function (dm, n, k, cpus) {
-
-  if (k > n - 1) return (NULL)
-
-  res <- .Call(C_pcoa, dm, n, k, cpus)
-  eig <- res$eig
-  if (length(eig) < k || !isTRUE(all(eig > max(0, sqrt(.Machine$double.eps) * eig[[1]]))))   # (NaN: squares too large.)
-    return (NULL)
-
-  res$points
-}
 
 
 

@@ -609,28 +609,3 @@ ord_plot_look <- function (g, col, pch) {
 # stored in its scaling 2.
 ORD_PCA_FAMILY   <- c('pca', 'rpca', 'rpca_phylo')
 ORD_VEGAN_FAMILY <- c('rda', 'cca', 'ca')
-
-
-# Checks `scaling`: NULL, a name, or vegan's number. Returns NULL, or the
-# canonical name: 'form' (vegan's 1, "sites"), 'covariance' (2, "species"),
-# 'symmetric' (3) or 'contribution'.
-ord_scaling_arg <- function (scaling) {
-
-  if (is.null(scaling)) return (NULL)
-
-  canon <- c(
-    form = 'form', covariance = 'covariance', contribution = 'contribution',
-    symmetric = 'symmetric', sites = 'form', species = 'covariance' )
-
-  if (is.numeric(scaling) && length(scaling) == 1 && isTRUE(scaling %in% 1:3))
-    return (c('form', 'covariance', 'symmetric')[[scaling]])
-
-  if (is.character(scaling) && length(scaling) == 1 && !is.na(scaling)) {
-    i <- pmatch(tolower(scaling), names(canon))
-    if (!is.na(i)) return (canon[[i]])
-  }
-
-  stop_input(
-    "`scaling` must be 'form', 'covariance', 'contribution' or 'symmetric', ",
-    "or vegan's scaling 1, 2 or 3 ('sites', 'species' or 'symmetric').", arg = 'scaling' )
-}

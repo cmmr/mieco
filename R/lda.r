@@ -337,7 +337,3 @@ lda_fit <- function (x, grp, prior, cpus = 1L) {
   if (res$rank < ncol(x)) return (NULL)
   res[c('scores', 'scaling', 'means', 'sv', 'sv_sum2')]
 }
-
-lda_loo <- function (x, grp, prior, cpus = 1L) {
-  .Call(C_lda_loo, x, as.integer(grp), nlevels(grp), as.double(prior), as.integer(cpus))
-}

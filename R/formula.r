@@ -75,12 +75,6 @@ formula_model_or_null <- function (f, data = NULL) {
 }
 
 
-# Of the terms of `labels`, the numbers of those that can be added to a model
-# of the terms numbered `chosen`: every term they contain is in it.
-terms_addable <- function (labels, chosen)
-  formula_call('model', formula = paste('~', paste(labels, collapse = ' + ')), keep_order = 1L, `in` = as.integer(chosen))$at
-
-
 # The design of the covariates `given`, a formula (or NULL: every column of
 # `data`), without its intercept; a sample with a missing covariate is missing
 # in every column. list(x (n x k), xlevels, fit, text (the formula, for new
@@ -101,13 +95,6 @@ sorted_factor <- function (x, exclude = NA) {
   if (!is.character(x)) return (factor(x, exclude = exclude))
   lev <- sort(unique(as.vector(x)), method = 'radix', na.last = if (anyNA(exclude)) NA else TRUE)
   factor(x, levels = lev, exclude = exclude)
-}
-
-
-# 1 where `codes` (from 1) is 2, 3, ..., k: a category's treatment contrasts.
-treatment_columns <- function (codes, k) {
-  x <- outer(codes, seq_len(k)[-1L], '==') + 0
-  matrix(x, length(codes))
 }
 
 
