@@ -117,72 +117,46 @@ Registered attributes, each the **name of a field**:
   attribute `unit`; that is also how real dates are kept out of a file.
 
 *`time_key` is the owner's choice, over `longitudinal_key`. No
-`control_key`: the field is found by its name, below.*
+`control_key`: the field is `sample_role`, below.*
 
-### Controls: the field `control_type`
+### Controls: the field `sample_role` (kept, the owner, 2026-12-27)
 
-The preferred field `sample_role` (15.3) becomes **`control_type`**. A
-missing value means the sample is not a control.
+The preferred field `sample_role` (15.3) stays as it is, with its values
+`sample`, `negative_control`, `positive_control`, `blank`,
+`mock_community`, `pooled_qc`. (For a day this draft renamed it
+`control_type`.) Established names beside it, which a file may carry too:
+MIxS has `neg_cont_type` (MIXS:0001321: the substance or equipment of a
+negative control, an enumeration) and `pos_cont_type` (MIXS:0001322, free
+text): they say **what** a control is made of, and that a sample is one
+only by being filled in; EMPO's first level has `Control`, with
+`Negative` and `Positive` below it. Open: whether `sample_role`'s values
+should be EMPO's.
 
-| Value | |
-|:--|:--|
-| `negative` | a negative control, of no named kind |
-| `blank` | negative: a reagent or extraction blank |
-| `positive` | a positive control, of no named kind |
-| `mock_community` | positive: of known composition |
-| `pooled_qc` | neither: a pooled reference for a run's quality |
+### No tags for a field's part in an analysis (the owner, 2026-12-27)
 
-Each registered value is negative, positive or neither, so a program finds
-the negatives without being told. Other values are allowed. A missing
-value's reason may say more (`not_applicable`: not a control;
-`not_collected`: not known whether it is one); without a reason it is not
-a control.
-
-### Field roles: the field attribute `role`
-
-One or more tags on a field (a string, or a sequence of them). Tags that
-are not in this list are allowed.
-
-| Tag | The field is | Example |
-|:--|:--|:--|
-| `exposure` | a variable of interest: assigned, or what the study contrasts | treatment arm, diet |
-| `outcome` | a result measured on the sample or subject | disease score, weight change |
-| `covariate` | observed and recorded, not part of the design | rainfall, age, BMI |
-| `confounder` | to be adjusted for | antibiotic use, sex |
-| `block` | a grouping within whose levels samples are not independent | subject, cage, plot, family |
-| `batch` | a technical grouping from processing | extraction batch, sequencing run |
-| `load` | total microbial load or DNA concentration | qPCR copies, ng/uL |
-| `location` | spatial coordinates | latitude, longitude |
-| `technical` | a measurement of the process, not the biology | read depth, RNA integrity |
-| `identifier` | a label that is never a variable of an analysis | barcode, accession |
-
-A field may have several: a subject is often `block` and `exposure`.
+A field attribute `role` (study factor, outcome, covariate, block, batch,
+load, location, ...) was drafted and **dropped**: the keys above are
+already much to ask of most users, and nothing would read the tags yet. A
+file may still carry any attribute a tool wants, since unregistered keys
+are allowed; a list is registered when something uses it. Established
+vocabulary to draw on then: "study factor" (ISA-Tab, the Experimental
+Factor Ontology; OBI_0000750), a blocking variable (STATO), exposure,
+outcome and confounder (epidemiology).
 
 **The reference level of a factor is its first level** (the first level of
 an enum), always. There is no attribute for it.
 
-What mieco's arguments ask for, from its schema (functions that have the
-argument): `groups` 59, `split` 36, `formula` 23, a reference level
-(`contrast`, `control`, `ref_batch`) 14, `subjects` 8, time (`states`,
-`time`, `x`) 8, blocks (`strata`, `plots`) 8, `given` 7, an outcome (`y`)
-6, `batch` 4, negative controls (`neg`) 3, `folds` 3, load (`conc`,
-`load`) 5, `space` 1. `split` and `folds` are choices of an analysis, not
-properties of the data, and have no tag.
-
 ### How a program uses them (mieco)
 
 - An argument the user gives always wins.
-- An argument left out that needs **one field** is taken from the key, or
-  from the tag when exactly one field has it (`subjects`, `batch`,
-  `strata`, the negatives from `control_type`); the call's record and the
-  result's history say which field was used, as if the user had named it.
-- **A `formula` is never built from tags without the user seeing it.**
-  Tags are what a form offers first (atima) and what an error names.
-- No key, no tag and no argument: the error of today, with a line that
-  names what would have answered it.
-- Writing: `write_moxi(..., keys = list(subject = "patient", time = "day"),
-  roles = list(diet = "exposure", cage = "block"))`, and functions to set
-  them on an existing dataset.
+- An argument left out that needs the subject, the time or the controls
+  is taken from the key (the negatives from `sample_role`); the call's
+  record and the result's history say which field was used, as if the
+  user had named it.
+- No key and no argument: the error of today, with a line that names the
+  key that would have answered it.
+- Writing: `write_moxi(..., keys = list(subject = "patient", time = "day"))`,
+  and a function to set them on an existing dataset.
 
 ## Why not structs
 
@@ -203,7 +177,7 @@ already does, and what a relational database would hold.
 ## What would be written
 
 1. Specification: 15.1 and 15.2 (the keys, `entity`, `complete`), 15.3
-   (`role`, `control_type` for `sample_role`, `covers`, `bound`), a new section "Related tables" with the example
+   (`covers`, `bound`), a new section "Related tables" with the example
    above, validation rules (18), a test file (19).
 2. Reference implementation: the checks; setting and reading the keys;
    nothing else.
