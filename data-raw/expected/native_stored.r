@@ -27,7 +27,7 @@
 #   at ee46c41:  the others, n = Inf, m = 0 (alpha_clme(): 60)
 #
 # To see what the R code gave in a case, install that commit in a library of its
-# own and run the case there: data-raw/expected/native_before.r.
+# own and run the case there.
 #
 # A file is list(pool, names, fns, fn, args, named, value, said, heard): `pool` has every
 # distinct argument once; case i is fns[fn[i]] with the arguments pool[args[[i]]],
