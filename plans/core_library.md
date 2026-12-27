@@ -1861,6 +1861,21 @@ For the owner; none is settled.
     also `shannon`, `rarefaction_curve()`, `beta_div_rarefied()`. Each is
     to be looked at: an error or `NA` where there is no answer, a
     determined one where there is.
+- 2026-12-27: **every plot family is the core's** ([core_plots.md](core_plots.md),
+  with each family's table of visible differences): bars and
+  histograms, dot charts and forests, heat maps, trees, networks, circos
+  and set diagrams, ternary plots and the balances' dendrogram. **No
+  plot is drawn by R code any more**; `R/` a further 8,971 lines
+  shorter. The C program draws every plot: 43 `plot_*` commands on a
+  result file (237 kinds of figure), as SVG; not PDF or PNG, nor
+  `plot_tree` of other than `lefse()`, nor the four that take a table.
+  Stored marks are compared on every platform again (digests to 1e-7: 0
+  of 1,899 differ on R 3.6.3, 4.3.3, 4.6.2). No refused plot leaves an
+  empty page. For the owner: R's program now refuses a file that a
+  plot can't use, as the C program does; it ignored it before. The
+  worker's validation tier was not one clean run. Here on the merged
+  tree: CTest, the build tier with both programs, 71,220 results;
+  Python 2,987 passed. **No workers are running** (the owner's hold).
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
