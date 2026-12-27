@@ -1830,7 +1830,8 @@ files (rarefaction draws; `da_ttest()`'s speed).
    first); `R/`'s own `sum()`, `mean()`, `%*%`, `dist()`, `cor()` where a
    result of a function depends on them.
 5. **`mieco_schema()`, `mieco_check()`, `mieco_resolve()` natively**, from
-   `schema.json`, for atima and for every binding (after A1).
+   `schema.json`, for atima and for every binding (after A1). Built:
+   [core_schema.md](core_schema.md).
 
 ### B. The functions, family by family (each after A1; parity with R's to the bit, errors and warnings too; exposed in Python as it lands)
 

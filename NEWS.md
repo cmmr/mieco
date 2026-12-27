@@ -4854,3 +4854,17 @@
 * Distances given as a table of counts (`plsda(d, groups, split = )`) are the square matrix that
   they are at every level of a split too, with the same columns: only the rows are the level's
   samples. R took the level's columns alone; the command-line program and a call with `as.matrix(d)` didn't.
+* `mieco_schema()`, `mieco_check()` and `mieco_resolve()` are in the C library, and in Python:
+  `mieco.schema()`, `mieco.check()` and `mieco.resolve()`. The entries, answers and messages are
+  the same, and quicker: `mieco_schema()` takes 0.05 seconds the first time in a session, where it
+  took 11; a check of a table of metadata with 5,000 rows 6 ms, not 50.
+  * `mieco_schema()`: each entry has `schema_version`, 1, which changes when the fields do, not
+    when a function or an argument is added (`?mieco_schema`, "Version"). `schema.json` has it too.
+  * What is wrong with a call is data as well as words: each of `mieco_resolve()`'s `problems` has a
+    `code`, such as `"unknown_column"`, that doesn't change with the wording, and the
+    `columns`, `levels` or `features` concerned (`?mieco_resolve`, "Codes"). `mieco_check()`'s error has these
+    fields, and all the problems (`problems`); so have the command line's `mieco check` and
+    errors with `--messages json`.
+  * The functions are in the same order in every language (`names(mieco_schema())`).
+  * An argument that is a function or an expression is refused, as any other value of the wrong
+    type; it could stop `mieco_resolve()` with an error of R's own.
