@@ -159,8 +159,7 @@ expect_refused <- function (by = 1L) {
     info <- paste(deparse(e$call, 500L), collapse = '')
     expect_inherits(err, 'mieco_input_error', info = info)
     expect_identical(conditionMessage(err), e$says, info = info)
-    # (Of a split, the axes that a level has are known once its panels are measured.)
-    if (!grepl('split_', info)) expect_false(any(grepl('/Type /Page ', readLines(file, warn = FALSE), fixed = TRUE)), info = info)
+    expect_false(any(grepl('/Type /Page ', readLines(file, warn = FALSE), fixed = TRUE)), info = info)
     unlink(file)
   }
 }

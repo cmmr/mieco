@@ -346,7 +346,7 @@ first: in the core, which lays every plot out (`src/core/figure_*.c`,
   restore theirs.
 - Sample names on bars and heatmap columns shrink to the bars' spacing,
   and are left out (all of them) when that would be smaller than cex 0.35.
-- Box-plot brackets pack into levels (`brackets()` of `plot_alpha.c`), each a
+- Box-plot brackets pack into levels (`paint_brackets()` of `plot_box.c`), each a
   text line high; when they need more than 60% of the plot's height, only
   those with p <= 0.05 are drawn and the caption says so.
 - **Title, subtitle, caption** (the user's rule, 2026-12-02): the title

@@ -134,11 +134,21 @@ static mi_node *draw_one (const fig_dev_t *d, const fig_args_t *a, const fig_lev
   return fig_figure(d, f.title, &panel, 1, NULL);
 }
 
+static void none_drawn (const fig_levels_t *lv, int n) {   // An error: the first n levels to draw have nothing.
+  const char **names = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
+  for (int k = 0; k < n; k++) names[k] = lv->name[lv->shown[k]];
+  mi_input_error("panels", NULL, "None of these levels %s: %s.",
+                 strcmp(lv->untested, "Not tested") == 0 ? "could be tested" : "has a result to plot", mi_name_list(names, n));
+}
+
 mi_node *fig_panels (fig_dev_t *d, const fig_args_t *args, const fig_levels_t *lv, fig_draw_t draw, void *ctx) {
 
   const int  *shown = lv->shown;
   int         n     = lv->n_shown;
   fig_args_t  own   = *args;
+  int         some  = 0;
+  for (int k = 0; k < n; k++) some |= lv->ok[shown[k]];
+  if (!some) none_drawn(lv, n);   // (Before a page is begun.)
   fig_open(d, !(n == 1 && lv->ok[shown[0]]));
   double page_w = d->width, page_h = d->height;
 
@@ -157,12 +167,7 @@ mi_node *fig_panels (fig_dev_t *d, const fig_args_t *args, const fig_levels_t *l
       nr = nc = 1;
     }
     for (int k = 0; k < n; k++) any |= lv->ok[shown[k]];
-    if (!any) {
-      const char **names = (const char **) mi_alloc((size_t) n, sizeof(char *));
-      for (int k = 0; k < n; k++) names[k] = lv->name[shown[k]];
-      mi_input_error("panels", NULL, "None of these levels %s: %s.",
-                     strcmp(lv->untested, "Not tested") == 0 ? "could be tested" : "has a result to plot", mi_name_list(names, n));
-    }
+    if (!any) none_drawn(lv, n);
     double cell_w = page_w / nc, cell_h = (page_h - HEAD) / nr;
     double cex    = sqrt(fmin(cell_w / 3.2, cell_h / 3));
     cex = cex > 1 ? 1 : cex < 0.65 ? 0.65 : cex;
