@@ -76,7 +76,9 @@ subclass.</p>
 <li><p><code>samples</code> : The names (or, for unnamed samples, the positions) of the
 samples at fault.</p></li>
 <li><p><code>columns</code> : The columns of <code>data</code> at fault.</p></li>
-</ul><p>Messages name the argument in backticks, say what is wrong, and, where
+</ul><p>Those of <code><a href="mieco_check.html">mieco_check()</a></code> have <code>code</code>, <code>levels</code>, <code>features</code> and <code>problems</code> too,
+for a program that calls it.</p>
+<p>Messages name the argument in backticks, say what is wrong, and, where
 it isn't plain, what to do. <code>arg</code> is set wherever one argument is at
 fault; it is <code>NULL</code> for errors about the data as a whole (too few
 samples for a method, a design that can't be fitted). The C code's errors

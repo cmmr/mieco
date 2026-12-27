@@ -86,6 +86,49 @@
     refused with a `mieco_norm_error`
     ([`?mieco_norm`](https://cmmr.github.io/mieco/reference/mieco_norm.md)).
 
+- Every function that mieco’s C core has by name, 291 of them, is now a
+  call of it in R too: the metrics, tables, tests, models, ordinations,
+  associations, networks, phylogeny and learning. The R code that ran
+  them is gone, so R, Python and the `mieco` program run the same code.
+  Results, [`print()`](https://rdrr.io/r/base/print.html), history,
+  warnings and messages are as they were (137,934 stored calls, and
+  137,492 random ones compared once: the same bits). What you may
+  notice:
+
+  - Calls that spent their time around the kernels are faster: tests of
+    several metrics or features, `pairwise`, `split`, tuning.
+  - A choice that is none of an argument’s (`permanova(by = "x")`) is a
+    `mieco_input_error` with its `arg`, in mieco’s words (“`by` must be
+    one of ‘overall’, …”), where it had
+    [`match.arg()`](https://rdrr.io/r/base/match.arg.html)’s.
+  - An argument that a wrapper’s method lacks
+    (`da_test(x, "ttest", g, n_draws = 3)`) is a `mieco_input_error`
+    that names the method and the argument, where R said “unused
+    argument”. The start of a name still does.
+  - An error within an argument (`shannon(stop("mine"))`, a variable
+    that isn’t there) comes once, with your call; it came after one to
+    three warnings of “restarting interrupted promise evaluation”. Base
+    R’s warnings about huge numbers (“loss of accuracy in modulus”) and
+    empty tables (“no non-missing arguments to max”) are gone too.
+  - Numbers in messages and titles have up to 7 digits and a point,
+    whatever `options(digits = , OutDec = )` say, and what base R would
+    say in the session’s language is in English.
+  - Complex and raw vectors are refused in other words, as values of a
+    type that isn’t one per sample.
+  - [`mantel_regression()`](https://cmmr.github.io/mieco/reference/mantel_regression.md)
+    takes at most 36 terms in `...`.
+  - The option `mieco.titan_store`, for the memory that
+    [`titan()`](https://cmmr.github.io/mieco/reference/titan.md) keeps,
+    is gone.
+  - Fixed: a distance with `pairs` as a function, of a table of slam’s
+    class, stopped unless slam was loaded.
+  - Fixed:
+    [`alpha_lm()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)
+    and
+    [`backward_select()`](https://cmmr.github.io/mieco/reference/backward_select.md)
+    crashed R when columns of `data` had no names. A tree with too few
+    edge lengths is said to have that.
+
 - Random numbers have one page,
   [`?mieco_seed`](https://cmmr.github.io/mieco/reference/mieco_seed.md).
   As before, every function that draws them has a `seed` (`0` by
@@ -7369,3 +7412,36 @@
   with the same columns: only the rows are the level’s samples. R took
   the level’s columns alone; the command-line program and a call with
   `as.matrix(d)` didn’t.
+
+- [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md),
+  [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+  and
+  [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
+  are in the C library, and in Python: `mieco.schema()`, `mieco.check()`
+  and `mieco.resolve()`. The entries, answers and messages are the same,
+  and quicker:
+  [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md)
+  takes 0.05 seconds the first time in a session, where it took 11; a
+  check of a table of metadata with 5,000 rows 6 ms, not 50.
+
+  - [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md):
+    each entry has `schema_version`, 1, which changes when the fields
+    do, not when a function or an argument is added
+    ([`?mieco_schema`](https://cmmr.github.io/mieco/reference/mieco_schema.md),
+    “Version”). `schema.json` has it too.
+  - What is wrong with a call is data as well as words: each of
+    [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)’s
+    `problems` has a `code`, such as `"unknown_column"`, that doesn’t
+    change with the wording, and the `columns`, `levels` or `features`
+    concerned
+    ([`?mieco_resolve`](https://cmmr.github.io/mieco/reference/mieco_resolve.md),
+    “Codes”).
+    [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)’s
+    error has these fields, and all the problems (`problems`); so have
+    the command line’s `mieco check` and errors with `--messages json`.
+  - The functions are in the same order in every language
+    (`names(mieco_schema())`).
+  - An argument that is a function or an expression is refused, as any
+    other value of the wrong type; it could stop
+    [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
+    with an error of R’s own.

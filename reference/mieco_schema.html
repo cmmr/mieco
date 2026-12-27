@@ -208,6 +208,8 @@ message gives after its conditions: <code><a href="beta_div.html">beta_div()</a>
 that Bray-Curtis needs non-negative values, and what to use instead.</p></li>
 <li><p><code>params</code>: One entry per argument, in the order of <code><a href="https://rdrr.io/r/base/formals.html" class="external-link">formals()</a></code>. A plot
 function's <code>...</code> (see <code>kinds</code>) has <code>to</code>, <code>"x"</code>.</p></li>
+<li><p><code>schema_version</code>: The version of all this, a whole number, the same in
+every entry (see "Version").</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="arguments-1">Arguments<a class="anchor" aria-label="anchor" href="#arguments-1"></a></h2>
@@ -412,12 +414,35 @@ can give <code><a href="mieco_check.html">mieco_check()</a></code> the parts ins
 <span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>  <span class="at">condition    =</span> <span class="st">"batch"</span> )</span></code></pre><p></p></div>
     </div>
     <div class="section level2">
+    <h2 id="version">Version<a class="anchor" aria-label="anchor" href="#version"></a></h2>
+
+
+
+<p><code>schema_version</code> changes when the schema's <em>shape</em> does, so that a program
+that reads the schema may have to change with it: when a field is added,
+taken out or renamed, in an entry or in anything it holds; when a field
+holds another type of value than before, or several where it always held
+one; and when there is a new word for an argument's <code>type</code> or among its
+<code>forms</code>. It doesn't change when a function, an argument, a choice, a rule
+or a text is added or changed. mieco's own tests hold the two together.</p><ul><li><p>1: The fields described here.</p></li>
+</ul></div>
+    <div class="section level2">
+    <h2 id="in-other-languages">In other languages<a class="anchor" aria-label="anchor" href="#in-other-languages"></a></h2>
+
+
+
+<p>The entries are the C core's, and so are <code><a href="mieco_check.html">mieco_check()</a></code> and
+<code><a href="mieco_resolve.html">mieco_resolve()</a></code>: Python's <code>mieco.schema()</code>, <code>mieco.check()</code> and
+<code>mieco.resolve()</code>, and the command line's <code>mieco schema</code> and <code>mieco check</code>,
+give what these functions do.</p>
+    </div>
+    <div class="section level2">
     <h2 id="as-a-file">As a file<a class="anchor" aria-label="anchor" href="#as-a-file"></a></h2>
 
 
 
 <p><code>system.file("schema", "schema.json", package = "mieco")</code> holds the
-entries of every function as JSON, for a program that has no R, with the
+entries of every function as JSON, for a program that has none of these, with the
 rows of the registries that <code>from</code> names and the references that those
 cite. To be shorter, it has each distinct argument once: an entry's
 <code>params</code> are keys of its <code>arguments</code>, and the <code>choices</code> of an argument

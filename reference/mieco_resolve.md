@@ -105,7 +105,9 @@ A list:
   `type`: `"missing"` (a required argument, or one that a rule requires
   given the others, has no value), `"invalid"` (a value is refused) or
   `"data"` (the data don't meet a need of the function or of the method
-  chosen).
+  chosen); `code`, what is wrong, for a program (see "Codes"); and,
+  where it is about any, `columns` (of the metadata), `levels` (of a
+  column) and `features`: their names.
 
 - `notes`: What the data say of a request that can run, each a list of
   `arg`, `message` (a sentence) and, for `split`, `levels`: the levels
@@ -183,6 +185,39 @@ column of the metadata is a rule on the argument that names it (see
 [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md),
 "Entries"): a class, a number of levels, samples in every level, no
 missing values.
+
+## Codes
+
+A problem's `code` doesn't change with the wording of its message, nor
+with `labels`. More may be added.
+
+|  |  |  |
+|----|----|----|
+| Code | The problem | Fields |
+| `missing` | An argument is needed: always, with the others given, or one of a set |  |
+| `unknown_argument` | The function (or the method, or the plot of this kind of result) has no such argument |  |
+| `r_only` | Only an R caller can give it |  |
+| `null` | `NULL` isn't accepted |  |
+| `wrong_type` | The value is of another type |  |
+| `wrong_length`, `too_many` | Another number of values is wanted; more than the argument takes |  |
+| `out_of_range` | A number beyond the limits |  |
+| `not_a_choice` | None of the choices |  |
+| `unknown_column` | The metadata has no such column | `columns`: those it lacks |
+| `column_type` | A column is not of the class wanted | `columns` |
+| `unknown_level` | No level of the column | `levels`: those that aren't; `columns` |
+| `unknown_feature`, `unknown_rank` | The data have no such feature, or rank | `features` |
+| `formula` | A formula that can't be read, or holds what the function doesn't take | `columns` |
+| `conflict` | A value, or an argument, that can't go with the others |  |
+| `design` | What the method chosen doesn't take of `groups`, `given` and `formula` |  |
+| `column_levels` | A column has too many levels, or too few | `columns` |
+| `level_samples` | A level has too few samples | `columns`, `levels` |
+| `missing_values` | A column has missing values | `columns` |
+| `column_order` | A column's categories have no order | `columns` |
+| `column_varies` | A column changes within the levels of another | `columns` |
+| `split_column` | `split` is by a column that the call uses otherwise | `columns` |
+| `split_levels`, `split_empty` | A split of too many levels; one that leaves no level with a result | `columns` |
+| `data_values`, `data_tree`, `data_samples`, `data_features` | What the function or method needs of the table: its values, a tree, samples, features |  |
+| `bad_request`, `bad_data`, `bad_kind` | `args` or `supplies`, `data`, or `kind` can't be read, or the result has no such plot |  |
 
 ## Labels
 

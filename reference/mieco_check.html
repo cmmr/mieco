@@ -151,7 +151,11 @@ method, metric or normalization's name replaced by its id
 (<code>"Mann-Whitney"</code> by <code>"da_wilcoxon"</code>), a choice's prefix by the choice, whole
 numbers as integers, and a model given as parts by its formula, as a
 string. An invalid argument is an error of class <code>mieco_input_error</code>
-whose <code>arg</code> names it.</p>
+whose <code>arg</code> names it. The error has fields for a program too: <code>code</code>,
+what is wrong whatever the words of the message; the <code>columns</code> of the
+metadata, <code>levels</code> and <code>features</code> concerned, where there are any; and
+<code>problems</code>, every problem of the request, as <code><a href="mieco_resolve.html">mieco_resolve()</a></code> lists them,
+whose section "Codes" has the codes.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -171,6 +175,13 @@ what a rule requires or forbids.</p>
 <p><code>mieco_check()</code> and <code><a href="mieco_resolve.html">mieco_resolve()</a></code> share one evaluator:
 <code>mieco_check()</code> fails with the first of the problems that
 <code><a href="mieco_resolve.html">mieco_resolve()</a></code> reports.</p>
+<p>What only the function itself finds, when it runs, is what the
+summary doesn't hold: whether samples and tables match by name, values
+that a method can't take (a sample without counts, a constant
+covariate, a design whose columns depend on each other), a file or an
+object that is damaged, and what is found on the way (no convergence).</p>
+<p>Text is only read, as a name, a value or a formula, and never run as R
+code.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -197,6 +208,21 @@ what a rule requires or forbids.</p>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="kw"><a href="https://rdrr.io/r/base/try.html" class="external-link">try</a></span><span class="op">(</span><span class="fu">mieco_check</span><span class="op">(</span><span class="st">'pcoa'</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>correction <span class="op">=</span> <span class="st">'none'</span>, n_axes <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Error : `n_axes` must be at least 1.</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>    <span class="co"># What is wrong, for a program.</span></span></span>
+<span class="r-in"><span>    <span class="va">e</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>      <span class="fu">mieco_check</span><span class="op">(</span><span class="st">'da_test'</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>test <span class="op">=</span> <span class="st">'da_wilcoxon'</span>, groups <span class="op">=</span> <span class="st">'sex'</span><span class="op">)</span>, <span class="va">meta</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>      mieco_input_error <span class="op">=</span> <span class="kw">function</span> <span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="va">e</span> <span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="va">e</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">'arg'</span>, <span class="st">'code'</span>, <span class="st">'columns'</span><span class="op">)</span><span class="op">]</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $arg</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "groups"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $code</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "unknown_column"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $columns</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "sex"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="co"># A plot of an ordination.</span></span></span>
 <span class="r-in"><span>    <span class="fu">mieco_check</span><span class="op">(</span><span class="st">'plot_scatter'</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>groups <span class="op">=</span> <span class="st">'status'</span>, ellipses <span class="op">=</span> <span class="st">'conf'</span><span class="op">)</span>, <span class="va">meta</span>, kind <span class="op">=</span> <span class="st">'ord'</span><span class="op">)</span></span></span>

@@ -67,6 +67,20 @@
 <code>norm</code> records the normalizations and transformations mieco applied to the counts behind a result. <code><a href="../reference/rarefy.html">rarefy()</a></code>, <code><a href="../reference/normalize.html">normalize()</a></code>, <code><a href="../reference/replace_zeros.html">replace_zeros()</a></code>, the log-ratio transforms and batch correction now return tables that carry it, and a second transformation that would distort the data is refused with a <code>mieco_norm_error</code> (<code><a href="../reference/mieco_norm.html">?mieco_norm</a></code>).</li>
 </ul></li>
 <li>
+<p>Every function that mieco’s C core has by name, 291 of them, is now a call of it in R too: the metrics, tables, tests, models, ordinations, associations, networks, phylogeny and learning. The R code that ran them is gone, so R, Python and the <code>mieco</code> program run the same code. Results, <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code>, history, warnings and messages are as they were (137,934 stored calls, and 137,492 random ones compared once: the same bits). What you may notice:</p>
+<ul><li>Calls that spent their time around the kernels are faster: tests of several metrics or features, <code>pairwise</code>, <code>split</code>, tuning.</li>
+<li>A choice that is none of an argument’s (<code>permanova(by = "x")</code>) is a <code>mieco_input_error</code> with its <code>arg</code>, in mieco’s words (“<code>by</code> must be one of ‘overall’, …”), where it had <code><a href="https://rdrr.io/r/base/match.arg.html" class="external-link">match.arg()</a></code>’s.</li>
+<li>An argument that a wrapper’s method lacks (<code>da_test(x, "ttest", g, n_draws = 3)</code>) is a <code>mieco_input_error</code> that names the method and the argument, where R said “unused argument”. The start of a name still does.</li>
+<li>An error within an argument (<code>shannon(stop("mine"))</code>, a variable that isn’t there) comes once, with your call; it came after one to three warnings of “restarting interrupted promise evaluation”. Base R’s warnings about huge numbers (“loss of accuracy in modulus”) and empty tables (“no non-missing arguments to max”) are gone too.</li>
+<li>Numbers in messages and titles have up to 7 digits and a point, whatever <code>options(digits = , OutDec = )</code> say, and what base R would say in the session’s language is in English.</li>
+<li>Complex and raw vectors are refused in other words, as values of a type that isn’t one per sample.</li>
+<li>
+<code><a href="../reference/mantel_regression.html">mantel_regression()</a></code> takes at most 36 terms in <code>...</code>.</li>
+<li>The option <code>mieco.titan_store</code>, for the memory that <code><a href="../reference/titan.html">titan()</a></code> keeps, is gone.</li>
+<li>Fixed: a distance with <code>pairs</code> as a function, of a table of slam’s class, stopped unless slam was loaded.</li>
+<li>Fixed: <code><a href="../reference/alpha_wilcoxon.html">alpha_lm()</a></code> and <code><a href="../reference/backward_select.html">backward_select()</a></code> crashed R when columns of <code>data</code> had no names. A tree with too few edge lengths is said to have that.</li>
+</ul></li>
+<li>
 <p>Random numbers have one page, <code><a href="../reference/mieco_seed.html">?mieco_seed</a></code>. As before, every function that draws them has a <code>seed</code> (<code>0</code> by default), and neither uses nor changes R’s own generator.</p>
 <ul><li>The numbers drawn for a <code>seed</code> are now others, so the results of a seeded call change: p-values of permutation tests and bootstraps, rarefied tables, null models, folds, forests, random starts, Monte Carlo draws. They differ from the earlier ones by chance alone.</li>
 <li>Two seeds, and two permutations of one, are now independent. They were slightly alike: the p-values of seeds <code>s</code> and <code>s + 2</code> were correlated, by up to 0.09.</li>
@@ -919,6 +933,14 @@
 <li><p>A study given as <code>counts</code> (a moxi file, a phyloseq object) and the name of a column that its metadata doesn’t have: the message names the column, where it said that <code>data</code> is not given.</p></li>
 <li><p><code><a href="../reference/mieco_schema.html">mieco_schema()</a></code>: <code>q</code> of <code><a href="../reference/alpha_div.html">alpha_div()</a></code> is used by <code>renyi</code>, <code>tsallis</code> and <code>hill_phylo</code> too, not by <code>hill</code> alone; and <code><a href="../reference/read_biom.html">write_biom()</a></code> says which values its table may hold.</p></li>
 <li><p>Distances given as a table of counts (<code>plsda(d, groups, split = )</code>) are the square matrix that they are at every level of a split too, with the same columns: only the rows are the level’s samples. R took the level’s columns alone; the command-line program and a call with <code>as.matrix(d)</code> didn’t.</p></li>
+<li>
+<p><code><a href="../reference/mieco_schema.html">mieco_schema()</a></code>, <code><a href="../reference/mieco_check.html">mieco_check()</a></code> and <code><a href="../reference/mieco_resolve.html">mieco_resolve()</a></code> are in the C library, and in Python: <code>mieco.schema()</code>, <code>mieco.check()</code> and <code>mieco.resolve()</code>. The entries, answers and messages are the same, and quicker: <code><a href="../reference/mieco_schema.html">mieco_schema()</a></code> takes 0.05 seconds the first time in a session, where it took 11; a check of a table of metadata with 5,000 rows 6 ms, not 50.</p>
+<ul><li>
+<code><a href="../reference/mieco_schema.html">mieco_schema()</a></code>: each entry has <code>schema_version</code>, 1, which changes when the fields do, not when a function or an argument is added (<code><a href="../reference/mieco_schema.html">?mieco_schema</a></code>, “Version”). <code>schema.json</code> has it too.</li>
+<li>What is wrong with a call is data as well as words: each of <code><a href="../reference/mieco_resolve.html">mieco_resolve()</a></code>’s <code>problems</code> has a <code>code</code>, such as <code>"unknown_column"</code>, that doesn’t change with the wording, and the <code>columns</code>, <code>levels</code> or <code>features</code> concerned (<code><a href="../reference/mieco_resolve.html">?mieco_resolve</a></code>, “Codes”). <code><a href="../reference/mieco_check.html">mieco_check()</a></code>’s error has these fields, and all the problems (<code>problems</code>); so have the command line’s <code>mieco check</code> and errors with <code>--messages json</code>.</li>
+<li>The functions are in the same order in every language (<code>names(mieco_schema())</code>).</li>
+<li>An argument that is a function or an expression is refused, as any other value of the wrong type; it could stop <code><a href="../reference/mieco_resolve.html">mieco_resolve()</a></code> with an error of R’s own.</li>
+</ul></li>
 </ul></div>
   </main></div>
 

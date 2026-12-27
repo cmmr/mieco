@@ -35,6 +35,11 @@ Fields, which are `NULL` when they don't apply:
 
 - `columns` : The columns of `data` at fault.
 
+Those of
+[`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+have `code`, `levels`, `features` and `problems` too, for a program that
+calls it.
+
 Messages name the argument in backticks, say what is wrong, and, where
 it isn't plain, what to do. `arg` is set wherever one argument is at
 fault; it is `NULL` for errors about the data as a whole (too few

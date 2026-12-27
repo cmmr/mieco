@@ -187,6 +187,9 @@ Each entry has:
   [`formals()`](https://rdrr.io/r/base/formals.html). A plot function's
   `...` (see `kinds`) has `to`, `"x"`.
 
+- `schema_version`: The version of all this, a whole number, the same in
+  every entry (see "Version").
+
 ## Arguments
 
 Every argument has `name`, `type` and `desc`, the first sentence of its
@@ -476,15 +479,38 @@ the parts instead of a formula:
       random       = list(group = "subject", slope = "day", correlated = TRUE),
       condition    = "batch" )
 
+## Version
+
+`schema_version` changes when the schema's *shape* does, so that a
+program that reads the schema may have to change with it: when a field
+is added, taken out or renamed, in an entry or in anything it holds;
+when a field holds another type of value than before, or several where
+it always held one; and when there is a new word for an argument's
+`type` or among its `forms`. It doesn't change when a function, an
+argument, a choice, a rule or a text is added or changed. mieco's own
+tests hold the two together.
+
+- 1: The fields described here.
+
+## In other languages
+
+The entries are the C core's, and so are
+[`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+and
+[`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md):
+Python's `mieco.schema()`, `mieco.check()` and `mieco.resolve()`, and
+the command line's `mieco schema` and `mieco check`, give what these
+functions do.
+
 ## As a file
 
 `system.file("schema", "schema.json", package = "mieco")` holds the
-entries of every function as JSON, for a program that has no R, with the
-rows of the registries that `from` names and the references that those
-cite. To be shorter, it has each distinct argument once: an entry's
-`params` are keys of its `arguments`, and the `choices` of an argument
-with `from` are the ids of the registry's rows. Its `about` says the
-rest.
+entries of every function as JSON, for a program that has none of these,
+with the rows of the registries that `from` names and the references
+that those cite. To be shorter, it has each distinct argument once: an
+entry's `params` are keys of its `arguments`, and the `choices` of an
+argument with `from` are the ids of the registry's rows. Its `about`
+says the rest.
 
 ## See also
 
