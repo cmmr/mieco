@@ -42,9 +42,6 @@
   di <- d; di$a[1] <- Inf; di$b <- c(-Inf, 1:7)
   expect_error(model_design(di, ~ a + b, n = 8), "Infinite values in `data` columns: 'a', 'b'")
 
-  # Condition() bases.
-  expect_null(condition_basis(NULL))
-  expect_null(condition_basis(matrix(0, 4, 2)))      # rank 0
 
   # Per-sample values without `data`.
   expect_error(per_sample(1:3, 'y', NULL, NULL, NULL, 4), '`y` has 3 values, but `dm` has 4 samples')
@@ -103,9 +100,8 @@
 
 
 
-  # pairwise_table() and the p.adjust() methods' names. ====
+  # The p.adjust() methods' names. ====
 
-  expect_null(pairwise_table(NULL, factor('a'), NULL, 0, 1L, 'holm', 'F', NULL))
   expect_identical(
     vapply(c('holm', 'hochberg', 'hommel', 'bonferroni', 'BH', 'fdr', 'BY', 'none'), p_adjust_name, ''),
     c(holm = "Holm's method", hochberg = "Hochberg's method", hommel = "Hommel's method",

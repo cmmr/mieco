@@ -6,12 +6,6 @@
 # the philr package (GPL-3), whose code was not read. See plans/philr.md.
 
 
-# philr's part and ILR weightings.
-PHILR_PART_WEIGHTS <- c(
-  'uniform', 'gm.counts', 'anorm', 'anorm.x.gm.counts', 'enorm', 'enorm.x.gm.counts' )
-PHILR_ILR_WEIGHTS <- c('uniform', 'blw', 'blw.sqrt', 'mean.descendants')
-
-
 
 #' Phylogenetic Isometric Log-Ratio Transform (PhILR)
 #'
@@ -190,9 +184,7 @@ PHILR_ILR_WEIGHTS <- c('uniform', 'blw', 'blw.sqrt', 'mean.descendants')
 philr <- function (
     counts, tree = NULL, margin = 1L, pseudocount = 'auto',
     part_weights = 'uniform', ilr_weights = 'uniform', cpus = n_cpus() ) {
-  mieco_begin('philr')
-
-  mieco_table(philr_run(part_weights, ilr_weights), 'philr')
+  native_fn('philr')
 }
 
 
@@ -267,80 +259,7 @@ philr <- function (
 philr_distance <- function (
     counts, tree = NULL, margin = 1L, pseudocount = 'auto',
     pairs = NULL, clust = NULL, cpus = n_cpus() ) {
-  mieco_begin('philr_distance')
-
-  x <- philr_run('enorm.x.gm.counts', 'blw.sqrt')
-
-  # The coordinates replace the counts.
-  counts <- x
-  validate_pairs()
-  validate_clust()
-
-  d <- .Call(C_beta_div, BDIV_EUCLIDEAN, counts, margin, NORM_NONE, pairs, cpus, 0, NULL)
-  # The distances are of PhILR coordinates: recorded as a 'philr' step.
-  dist_result(d, 'philr_distance', norm = 'philr')
-}
-
-
-
-# philr() in the caller's frame, which holds counts, tree, margin,
-# pseudocount and cpus. Validates them, then returns the coordinates with
-# their attributes; the caller's pseudocount is set to the one used.
-philr_run <- function (part_weights, ilr_weights, env = parent.frame()) {
-
-  pw <- philr_weight_arg(part_weights, PHILR_PART_WEIGHTS, 'part_weights')
-  iw <- philr_weight_arg(ilr_weights,  PHILR_ILR_WEIGHTS,  'ilr_weights')
-
-  info   <- log_ratio_input(
-    'the PhILR transform', env = env, gate = 'philr',
-    check = function (features) philr_tree(env$tree, features) )
-  counts <- env$counts
-  margin <- env$margin
-  pc     <- env$pseudocount
-  tr     <- info$check
-  warn_unrooted(env$tree)
-
-  if (tr$n_poly > 0L)
-    warning(
-      sprintf(
-        '`tree` has %d %s with more than two children; resolved with zero-length branches, as ape::multi2di(random = FALSE) does. Resolve the tree first to choose how.',
-        tr$n_poly, if (tr$n_poly == 1L) 'node' else 'nodes' ),
-      call. = FALSE )
-
-  p <- philr_part_weights(pw, counts, margin, pc, info)
-  f <- philr_ilr_weights(iw, tr)  # Column order.
-
-  res <- .Call(
-    C_philr_coords, counts, margin, tr$c1, tr$c2, tr$col,
-    unname(p), unname(f)[tr$col + 1L], pc, env$cpus )
-
-  dimnames(res) <- if (margin == 1L) list(info$samples, tr$names)
-                   else              list(tr$names, info$samples)
-
-  attr(res, 'method')       <- 'philr'
-  attr(res, 'part_weights') <- p
-  attr(res, 'ilr_weights')  <- f
-  attr(res, 'tree')         <- tr$phylo
-  attr(res, 'pseudocount')  <- pc
-  res
-}
-
-
-
-# A weighting: one of `choices` (with '_' or '.'), or a numeric vector,
-# returned as given.
-philr_weight_arg <- function (x, choices, arg) {
-
-  if (is.numeric(x)) return (x)
-
-  if (is.character(x) && length(x) == 1L && !is.na(x)) {
-    i <- match(gsub('_', '.', x, fixed = TRUE), choices)
-    if (!is.na(i)) return (choices[[i]])
-  }
-
-  stop_input(
-    '`', arg, '` must be one of ', paste0('"', choices, '"', collapse = ', '),
-    ', or a numeric vector.', arg = arg )
+  native_fn('philr_distance')
 }
 
 
@@ -437,103 +356,4 @@ philr_tree <- function (tree, features) {
   tr$phylo <- structure(phy, class = 'phylo', order = 'cladewise')
 
   tr
-}
-
-
-
-# The part weights, named by feature in the count table's order.
-philr_part_weights <- function (pw, counts, margin, pc, info) {
-
-  D <- info$D
-
-  if (is.numeric(pw)) {
-    p <- philr_named_weights(pw, info$features, D, 'part_weights', 'feature')
-    if (!all(is.finite(p) & p > 0))
-      stop_input('`part_weights` must be positive numbers.', arg = 'part_weights')
-    return (stats::setNames(p, info$features))
-  }
-
-  if (pw == 'uniform')
-    return (stats::setNames(rep(1, D), info$features))
-
-  st <- .Call(C_philr_stats, counts, margin, pc)
-  gm <- exp(st[, 3])
-  en <- sqrt(st[, 2]) / st[, 1]
-  an <- sqrt(st[, 4])
-
-  p <- switch(
-    EXPR                = pw,
-    'gm.counts'         = gm,
-    'enorm'             = en,
-    'anorm'             = an,
-    'enorm.x.gm.counts' = en * gm,
-    'anorm.x.gm.counts' = an * gm )
-
-  if (!all(is.finite(p) & p > 0)) {
-    bad <- which(!(is.finite(p) & p > 0))
-    stop_input(
-      '`part_weights = "', pw, '"` gives ',
-      if (startsWith(pw, 'anorm')) 'a weight of 0 to features that have the same value in every sample'
-      else 'weights that are not positive numbers',
-      ' (', if (is.null(info$features)) paste(utils::head(bad, 5), collapse = ', ') # nocov (philr_tree() requires feature names)
-            else paste(dQuote(utils::head(info$features[bad], 5), FALSE), collapse = ', '),
-      if (length(bad) > 5) sprintf(', and %d more', length(bad) - 5), '). Remove them, or choose other weights.', arg = 'part_weights' )
-  }
-
-  stats::setNames(p, info$features)
-}
-
-
-
-# The ILR weights, named by coordinate in column order.
-philr_ilr_weights <- function (iw, tr) {
-
-  ni <- length(tr$c1)
-
-  if (is.numeric(iw)) {
-    f <- philr_named_weights(iw, tr$names, ni, 'ilr_weights', 'coordinate')
-    if (!all(is.finite(f) & f >= 0))
-      stop_input('`ilr_weights` must be non-negative numbers.', arg = 'ilr_weights')
-    return (stats::setNames(f, tr$names))
-  }
-
-  if (iw == 'uniform') return (stats::setNames(rep(1, ni), tr$names))
-
-  v <- if (iw == 'mean.descendants') tr$md else tr$blw
-  if (anyNA(v))
-    stop_input(
-      '`ilr_weights = "', iw, '"` needs `tree` to have branch lengths, ',
-      'with none missing and at least one positive.', arg = 'ilr_weights' )
-  if (iw == 'blw.sqrt') v <- sqrt(v)
-
-  f <- numeric(ni)
-  f[tr$col + 1L] <- v
-  stats::setNames(f, tr$names)
-}
-
-
-
-# A numeric weight vector, matched to `nms` by name when it has names, else
-# by position (length n).
-philr_named_weights <- function (w, nms, n, arg, what) {
-
-  w <- stats::setNames(as.double(w), names(w))
-
-  if (!is.null(nms) && !is.null(names(w))) {
-    miss <- setdiff(nms, names(w))
-    if (length(miss))
-      stop_input(
-        '`', arg, '` has no value for ', length(miss), ' ', what,
-        if (length(miss) > 1) 's', ': ',
-        paste(dQuote(utils::head(miss, 5), FALSE), collapse = ', '),
-        if (length(miss) > 5) sprintf(', and %d more', length(miss) - 5), '.', arg = arg )
-    if (anyDuplicated(names(w)))
-      stop_input('`', arg, '` has duplicated names.', arg = arg)
-    return (unname(w[nms]))
-  }
-
-  if (length(w) != n)
-    stop_input(
-      '`', arg, '` must have one value per ', what, ' (', n, '), or names.', arg = arg )
-  unname(w)
 }

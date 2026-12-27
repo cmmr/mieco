@@ -292,7 +292,7 @@
   expect_identical(no_mieco(permdisp(d, g, meta, permutations = 9, cpus = 1)), no_mieco(permdisp(d, g, permutations = 9, cpus = 1)))
   expect_error(permdisp(d, g[-1], meta), 'one value per row')
   expect_error(permdisp(d, matrix(1, 36, 2)), 'vector or factor')
-  expect_error(permdisp(d, g, type = 'mean'), "'arg' should be one of")
+  expect_error(permdisp(d, g, type = 'mean'), '`type` must be one of')
   expect_error(permdisp(d, g, bias_adjust = NA), 'bias_adjust')
   expect_error(permdisp(d, g, pairwise = 'yes'), 'pairwise')
   expect_error(permdisp(d, g, permutations = -1), 'permutations')

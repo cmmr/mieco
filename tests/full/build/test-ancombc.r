@@ -344,9 +344,6 @@
   expect_true(all(attr(res, 'n_iters') == 1L))
   expect_silent(ancombc(x3, ~ age, m3, split = rep(c('u', 'v'), length.out = 15), max_iters = 2L, cpus = 1L))
 
-  # numpy's nanquantile(): no values, and q = 1.
-  expect_identical(np_quantile(c(NA, NA), 0.5), NaN)
-  expect_identical(np_quantile(c(3, 1, 2), 1), 3)
   # Plot titles name the method, or any other as given.
   expect_identical(ancombc_plot_name(structure(1, method = 'ancombc')), 'ANCOM-BC')
   expect_identical(ancombc_plot_name(structure(1, method = 'ancombc2')), 'ANCOM-BC2')

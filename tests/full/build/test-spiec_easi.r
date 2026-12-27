@@ -197,7 +197,7 @@
   #--------------------------------------------------------------------
   expect_error(spiec_easi_mb(counts[, 1:2]), 'at least 3 features')
   expect_error(spiec_easi_mb(counts[1:3, ]), 'at least 4 samples')
-  expect_error(spiec_easi_mb(counts, rule = 'xor'), "'arg' should be one of")
+  expect_error(spiec_easi_mb(counts, rule = 'xor'), "`rule` must be one of 'or', 'and'")
   expect_error(spiec_easi_mb(counts, n_lambdas = 0), '`n_lambdas` must be')
   expect_error(spiec_easi_mb(counts, lambda_min_ratio = 1), '`lambda_min_ratio` must be')
   expect_error(spiec_easi_mb(counts, lambda = c(0.1, 0.2)), '`lambda` must be')

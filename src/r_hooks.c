@@ -65,12 +65,20 @@ static int r_interrupted (void) {
   return R_ToplevelExec(check_interrupt_fn, NULL) == FALSE;
 }
 
+typedef struct { void *vmax; SEXP vectors; } mark_t;
+
 static void *r_mark (void) {
-  return vmaxget();
+  void   *vmax = vmaxget();
+  mark_t *m    = (mark_t *) R_alloc(1, sizeof(mark_t));
+  m->vmax    = vmax;
+  m->vectors = mieco_vectors(NULL);
+  return m;
 }
 
 static void r_release (void *mark) {
-  vmaxset(mark);
+  mark_t m = *(mark_t *) mark;
+  mieco_vectors(m.vectors);
+  vmaxset(m.vmax);
 }
 
 static void r_print (const char *msg) {
@@ -92,7 +100,7 @@ void init_r_hooks (void) {
   mi_hooks_t h = {
     r_alloc, r_error, r_input_error, r_not_native, r_warning, mieco_message,
     r_check_interrupt, r_interrupted, r_print,
-    r_mark, r_release
+    r_mark, r_release, mieco_vector
   };
   mi_set_hooks(&h);
 

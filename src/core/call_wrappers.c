@@ -103,7 +103,7 @@ static const char *match_da_test (const mi_node *x) {
 //======================================================
 // The design (wrapper_design()).
 //======================================================
-typedef struct { const mi_node *groups, *data, *given, *formula, *term; } design_t;
+typedef struct { const mi_node *groups, *data, *given, *formula, *term; int back; } design_t;
 enum { CONDITION, COVARIATES, ADDITIVE };
 
 // The names of columns of `data` in `x`, the argument `arg`, once each, added
@@ -268,6 +268,14 @@ static mi_node *run_method (const mi_frame_t *f, const char *id, const char *inp
   size_t          n = 0, n_dots = f->dots ? f->dots->n : 0;
   const mi_arg_t *takes = mi_fn_args(id);
   int             seed = 0;
+  // (What only the binding has, alpha_gam(): what to call it with, beside the
+  // arguments that go on as they are. `.back` says that it can.)
+  if (!takes && w->back) {
+    mi_node *res = mi_list(4, "fn", mi_node_string(NULL, id), "groups", (mi_node *) w->groups, "formula", (mi_node *) w->formula,
+                           "term", (mi_node *) w->term);
+    mi_node_set_attr(NULL, res, "class", mi_node_string(NULL, ".r_call"));
+    return res;
+  }
   if (!takes) mi_not_native(mi_frame_value(f, "method") ? "method" : "test", "mieco's core has no `%s()` yet: use R's mieco.", id);
   for (; takes->name; takes++) seed |= strcmp(takes->name, "seed") == 0;
   mi_node *call = mi_node_new(NULL, MI_T_LIST, n_dots + 7);
@@ -284,6 +292,7 @@ static mi_node *run_method (const mi_frame_t *f, const char *id, const char *inp
 
 static void begin (mi_frame_t *f, const char *fn, const mi_node *args, design_t *w) {
   mi_frame_begin(f, fn, args);
+  w->back    = mi_node_attr(args, ".back") != NULL;
   w->groups  = mi_frame_value(f, "groups");
   w->data    = mi_frame_value(f, "data");
   if (mi_node_attr(w->data, ".found")) w->data = mi_da_bare_table(w->data);   // (Which the method is given.)

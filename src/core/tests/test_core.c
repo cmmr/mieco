@@ -4885,6 +4885,55 @@ static void test_result_table (void) {
   mi_pool_free(pool);
 }
 
+//======================================================
+// A data frame whose columns have no names, or lack one
+// (R's unname()): numbered, or "NA"; and never compared
+// as a NULL. A table of slam's class without `dimnames`.
+//======================================================
+static void test_nameless (void) {
+  mi_pool *pool = mi_pool_new();
+  static const double y[8] = { 1, 3, 2, 5, 4, 7, 6, 9 }, age[8] = { 20, 31, 25, 48, 39, 60, 52, 70 };
+  static const int    ids[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+  mi_node *data = mi_node_new(pool, MI_T_LIST, 2), *args = mi_node_new(pool, MI_T_LIST, 3), *res = NULL, *names;
+  data->v.list[0] = mi_node_wrap(pool, MI_T_DOUBLE, age, 8);
+  data->v.list[1] = mi_node_wrap(pool, MI_T_DOUBLE, y, 8);
+  mi_node_set_attr(pool, data, "row.names", mi_node_wrap(pool, MI_T_INTEGER, ids, 8));
+  mi_node_set_attr(pool, data, "class",     mi_node_string(pool, "data.frame"));
+  mi_node_set(pool, args, 0, "x",       mi_node_wrap(pool, MI_T_DOUBLE, y, 8));
+  mi_node_set(pool, args, 1, "formula", formula_node(pool, "~ V1"));
+  mi_node_set(pool, args, 2, "data",    data);
+  CHECK(mieco_call("alpha_lm", args, pool, &res) == MIECO_OK && res && res->n > 0);
+  mi_node_set(pool, args, 1, "formula", formula_node(pool, "~ age"));
+  CHECK(mieco_call("alpha_lm", args, pool, &res) == MIECO_INPUT_ERROR);
+  names = mi_node_new(pool, MI_T_STRING, 2);
+  names->v.s[0] = "age";
+  names->v.s[1] = NULL;
+  mi_node_set_attr(pool, data, "names", names);
+  CHECK(mieco_call("alpha_lm", args, pool, &res) == MIECO_OK && res && res->n > 0);
+
+  // Two levels of a split, in one of which the third feature is absent.
+  static const int    i[14] = { 1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6 }, j[14] = { 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 3, 3, 2, 2 };
+  static const double v[14] = { 5, 7, 3, 9, 4, 8, 6, 2, 3, 1, 4, 6, 2, 5 };
+  static const char *const two[8] = { "a", "b", "a", "b", "a", "b", "a", "b" }, *const half[8] = { "p", "p", "p", "p", "q", "q", "q", "q" };
+  mi_node *slam = mi_node_new(pool, MI_T_LIST, 5), *da = mi_node_new(pool, MI_T_LIST, 4);
+  mi_node_set(pool, slam, 0, "i", mi_node_wrap(pool, MI_T_INTEGER, i, 14));
+  mi_node_set(pool, slam, 1, "j", mi_node_wrap(pool, MI_T_INTEGER, j, 14));
+  mi_node_set(pool, slam, 2, "v", mi_node_wrap(pool, MI_T_DOUBLE, v, 14));
+  mi_node_set(pool, slam, 3, "nrow", mi_node_integer(pool, 8));
+  mi_node_set(pool, slam, 4, "ncol", mi_node_integer(pool, 3));
+  mi_node_set_attr(pool, slam, "class", mi_node_string(pool, "simple_triplet_matrix"));
+  mi_node_set(pool, da, 0, "counts", slam);
+  mi_node_set(pool, da, 1, "groups", strings(pool, 8, two));
+  mi_node_set(pool, da, 2, "split",  strings(pool, 8, half));
+  mi_node_set(pool, da, 3, "pseudocount", mi_node_double(pool, 1));
+  CHECK(mieco_call("da_ttest", da, pool, &res) == MIECO_OK && res);
+  const mi_node *feature = mi_node_get(res, "feature"), *reason = mi_node_get(res, "reason");
+  CHECK(feature && feature->n == 6 && strcmp(feature->v.s[5], "3") == 0);
+  CHECK(reason && reason->v.s[5] && strncmp(reason->v.s[5], "Absent", 6) == 0);
+  mi_pool_free(pool);
+}
+
+
 int main (void) {
   test_guard();
   test_x87();
@@ -4936,6 +4985,7 @@ int main (void) {
   test_ties();
   test_plots();
   test_charts();
+  test_nameless();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

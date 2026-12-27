@@ -62,8 +62,8 @@ expect_equal(core_nc('pf', list(1.3e14, 4, 7, 4e14)), stats::pchisq(7 / 1.3, 7, 
 expect_equal(core_nc('pchisq', list(1e14 + c(-2e7, 0, 2e7), 3, 1e14)), stats::pnorm(c(-1, 0, 1)), tolerance = 1e-6)
 
 # 5. alpha_power()'s closed forms are made of these.
-expect_equal(power_analytic(0.6, matrix(c(20, 9), 1), 0.05, 'cohen_d'),
+expect_equal(alpha_power(effect_size = 0.6, sizes = matrix(c(20, 9), 1, dimnames = list(NULL, c('a', 'b'))), test = 'alpha_ttest')$power,
              stats::pt(stats::qt(0.975, 27), 27, 0.6 * sqrt(180 / 29), lower.tail = FALSE) +
              stats::pt(-stats::qt(0.975, 27), 27, 0.6 * sqrt(180 / 29)), tolerance = 1e-11)
-expect_equal(power_analytic(0.4, matrix(12, 1, 4), 0.05, 'cohen_f'),
+expect_equal(alpha_power(effect_size = 0.4, sizes = matrix(12, 1, 4), test = 'alpha_lm')$power,
              stats::pf(stats::qf(0.95, 3, 44), 3, 44, 0.16 * 48, lower.tail = FALSE), tolerance = 1e-8)

@@ -62,7 +62,7 @@ expect_identical(as.data.frame(a, part = 'associations'), as.data.frame(b, part 
 # without ties.
 #--------------------------------------------------
 for (case in names(f$ties$d)) for (mth in names(f$ties$link[[case]])) {
-  Z <- .Call(mieco:::C_halla_linkage, list(f$ties$d[[case]]), mieco:::HALLA_LINKAGES[[mth]], 1L)[[1]]
+  Z <- .Call(mieco:::C_halla_linkage, list(f$ties$d[[case]]), HALLA_LINKAGES[[mth]], 1L)[[1]]
   E <- f$ties$link[[case]][[mth]]
   expect_identical(unname(Z[, c(1, 2, 4)]), unname(E[, c(1, 2, 4)] + 0), info = paste(case, mth))
   expect_identical(unname(Z[, 3]), unname(E[, 3]), info = paste(case, mth))
@@ -71,7 +71,7 @@ set.seed(7)
 for (m in c(2, 3, 17, 60)) {
   dd <- dist(matrix(rnorm(m * 3), m))
   for (mth in c('average', 'complete', 'single', 'mcquitty')) {
-    code <- mieco:::HALLA_LINKAGES[[if (mth == 'mcquitty') 'weighted' else mth]]
+    code <- HALLA_LINKAGES[[if (mth == 'mcquitty') 'weighted' else mth]]
     Z <- .Call(mieco:::C_halla_linkage, list(as.vector(dd)), code, 1L)[[1]]
     expect_equal(sort(Z[, 3]), sort(hclust(dd, mth)$height), tolerance = 1e-13, info = paste(m, mth))
   }
@@ -111,8 +111,8 @@ halla_ref <- function (R, Zx, Zy, fnr, gini) {
   out
 }
 blocks_c <- function (R, Zx, Zy, fnr, gini) {
-  tx <- mieco:::halla_tree(Zx, as.character(seq_len(nrow(R))), 'average', 'spearman')
-  ty <- mieco:::halla_tree(Zy, as.character(seq_len(ncol(R))), 'average', 'spearman')
+  tx <- halla_tree(Zx, as.character(seq_len(nrow(R))), 'average', 'spearman')
+  ty <- halla_tree(Zy, as.character(seq_len(ncol(R))), 'average', 'spearman')
   rm <- matrix(as.integer(R), nrow(R))[tx$order, ty$order, drop = FALSE]
   bl <- .Call(mieco:::C_halla_blocks, rm, tx$left, tx$right, tx$lo, tx$hi, tx$root,
               ty$left, ty$right, ty$lo, ty$hi, ty$root, fnr, gini)

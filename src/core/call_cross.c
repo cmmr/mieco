@@ -184,7 +184,7 @@ static void read_y (const mi_frame_t *f, const mi_data_t *data, const int *idx, 
     mi_data_t        d;
     mi_formula_err_t err = { 0 };
     if (mi_data_read(y, &d, &err)) mi_formula_raise(&err); // # nocov
-    nr = d.n; nc = (int) y->n; rn = d.rows; cn = nc ? mi_node_attr(y, "names")->v.s : NULL;
+    nr = d.n; nc = (int) y->n; rn = d.rows; cn = nc && mi_node_attr(y, "names") ? mi_node_attr(y, "names")->v.s : NULL;   // (unname() leaves none.)
   }
   else if (dim && dim->n == 2) {
     nr = mi_int_of(dim, 0); nc = mi_int_of(dim, 1);

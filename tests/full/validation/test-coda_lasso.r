@@ -86,7 +86,7 @@ for (nm in c('gaussian_given', 'binomial_given')) {
 # Without the constraint (elastic_net()'s solver), glmnet's lasso.
 L   <- log(ref$small$x)
 gn  <- ref$glmnet_nozs
-out <- mieco:::cl_zerosum(L, ref$small$y, NULL, ref$small$foldid, 5L, FALSE, 1, gn$lambda,
+out <- cl_zerosum(L, ref$small$y, NULL, ref$small$foldid, 5L, FALSE, 1, gn$lambda,
                             100L, NULL, FALSE, 'min', 1e-13, 1e5L, 2L, zero_sum = FALSE)
 
 

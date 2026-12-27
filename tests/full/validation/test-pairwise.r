@@ -57,7 +57,7 @@
       # The induced permutations, as the fixture wrote them with a loop.
       if (!is.null(cs$induced)) for (k in seq_along(labs)) {
         idx <- which(g %in% strsplit(labs[[k]], '-')[[1]])
-        expect_identical(mieco:::induced_perms(pm, idx), unname(cs$induced[[k]]), info = labs[[k]])
+        expect_identical(induced_perms(pm, idx), unname(cs$induced[[k]]), info = labs[[k]])
       }
     }
 
@@ -89,13 +89,13 @@
     for (k in c(1, 6)) {
       idx  <- which(g %in% strsplit(labs[[k]], '-')[[1]])
       full <- f(d, g, pairwise = TRUE, permutations = 49, seed = 3, cpus = 1)
-      one  <- f(pair_dm(d, idx), g[idx], permutations = 49, seed = mieco:::pair_seed(3L, k), cpus = 1)
+      one  <- f(pair_dm(d, idx), g[idx], permutations = 49, seed = pair_seed(3L, k), cpus = 1)
       expect_identical(full$pairwise$p_value[[k]], one$p_value, info = nm)
       expect_identical(full$pairwise$z[[k]], one$z, info = nm)
       expect_equal(full$pairwise[[1]][[k]], one$statistic[[1]], tolerance = 1e-14, info = nm)
 
       full <- f(d, g, pairwise = TRUE, permutations = pm, cpus = 1)
-      one  <- f(pair_dm(d, idx), g[idx], permutations = mieco:::induced_perms(pm, idx), cpus = 1)
+      one  <- f(pair_dm(d, idx), g[idx], permutations = induced_perms(pm, idx), cpus = 1)
       expect_identical(full$pairwise$p_value[[k]], one$p_value, info = nm)
     }
 
@@ -106,7 +106,7 @@
     expect_identical(no_mieco(r0), no_mieco(r1), info = nm)
 
     # Pairs have their own permutations: equal-sized pairs don't share them.
-    expect_true(mieco:::pair_seed(3L, 1L) != mieco:::pair_seed(3L, 2L))
+    expect_true(pair_seed(3L, 1L) != pair_seed(3L, 2L))
   }
 
 

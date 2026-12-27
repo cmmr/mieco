@@ -40,37 +40,6 @@
 # SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-# Integer IDs for C code.
-ADIV_ACE         <-  1L
-ADIV_BERGER      <-  2L
-ADIV_BRILLOUIN   <-  3L
-ADIV_CHAO1       <-  4L
-ADIV_FAITH       <-  5L
-ADIV_FISHER      <-  6L
-ADIV_INV_SIMPSON <-  7L
-ADIV_MARGALEF    <-  8L
-ADIV_MCINTOSH    <-  9L
-ADIV_MENHINICK   <- 10L
-ADIV_OBSERVED    <- 11L
-ADIV_SHANNON     <- 12L
-ADIV_SIMPSON     <- 13L
-ADIV_SQUARES     <- 14L
-ADIV_DOMINANCE   <- 15L
-ADIV_GINI        <- 16L
-ADIV_GOODS       <- 17L
-ADIV_HEIP        <- 18L
-ADIV_HILL        <- 19L
-ADIV_MCINTOSH_E  <- 20L
-ADIV_PIELOU      <- 21L
-ADIV_RENYI       <- 22L
-ADIV_SIMPSON_E   <- 23L
-ADIV_STRONG      <- 24L
-ADIV_TSALLIS     <- 25L
-ADIV_HILL_PHYLO  <- 26L
-ADIV_SHANNON_PHYLO <- 27L
-ADIV_BWPD        <- 28L
-
-
 #' Alpha Diversity Wrapper Function
 #' 
 #' @inherit documentation
@@ -191,12 +160,7 @@ alpha_div <- function (
     cpus   = n_cpus(),
     taxa_dm = NULL,
     theta  = 0.5 ) {
-  mieco_begin('alpha_div')
-  
-  metric <- match_metric(metric, div = 'alpha')
-  args   <- mget(metric$params, environment())
-  
-  do.call(metric$func, args)
+  native_fn('alpha_div')
 }
 
 
@@ -241,13 +205,7 @@ alpha_div <- function (
 #' @examples
 #'     ace(ex_counts)
 ace <- function (counts, cutoff = 10L, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('ace')
-  
-  norm <- 'none'
-  validate_args()
-  assert_integer_counts()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_ACE, counts, margin, norm, cpus, cutoff), 'ace')
+  native_fn('ace')
 }
 
 
@@ -282,12 +240,7 @@ ace <- function (counts, cutoff = 10L, margin = 1L, cpus = n_cpus()) {
 #' @examples
 #'     berger(ex_counts)
 berger <- function (counts, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('berger')
-  
-  norm <- 'percent'
-  validate_args()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_BERGER, counts, margin, norm, cpus, NULL), 'berger')
+  native_fn('berger')
 }
 
 
@@ -323,13 +276,7 @@ berger <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' @examples
 #'     brillouin(ex_counts)
 brillouin <- function (counts, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('brillouin')
-  
-  norm <- 'none'
-  validate_args()
-  assert_integer_counts()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_BRILLOUIN, counts, margin, norm, cpus, NULL), 'brillouin')
+  native_fn('brillouin')
 }
 
 
@@ -387,13 +334,7 @@ brillouin <- function (counts, margin = 1L, cpus = n_cpus()) {
 #'     # The classic form
 #'     chao1(ex_counts, bias_corrected = FALSE)
 chao1 <- function (counts, bias_corrected = TRUE, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('chao1')
-  
-  norm <- 'none'
-  validate_args()
-  assert_integer_counts()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_CHAO1, counts, margin, norm, cpus, bias_corrected), 'chao1')
+  native_fn('chao1')
 }
 
 
@@ -423,13 +364,7 @@ chao1 <- function (counts, bias_corrected = TRUE, margin = 1L, cpus = n_cpus()) 
 #' @examples
 #'     faith(ex_counts, tree = ex_tree)
 faith <- function (counts, tree = NULL, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('faith')
-  
-  norm <- 'none'
-  validate_args()
-  warn_unrooted(tree)
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_FAITH, counts, margin, norm, cpus, tree), 'faith')
+  native_fn('faith')
 }
 
 
@@ -464,13 +399,7 @@ faith <- function (counts, tree = NULL, margin = 1L, cpus = n_cpus()) {
 #' @examples
 #'     fisher(ex_counts)
 fisher <- function (counts, digits = 3L, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('fisher')
-  
-  norm <- 'none'
-  validate_args()
-  assert_integer_counts()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_FISHER, counts, margin, norm, cpus, digits), 'fisher')
+  native_fn('fisher')
 }
 
 
@@ -506,12 +435,7 @@ fisher <- function (counts, digits = 3L, margin = 1L, cpus = n_cpus()) {
 #' @examples
 #'     inv_simpson(ex_counts)
 inv_simpson <- function (counts, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('inv_simpson')
-  
-  norm <- 'percent'
-  validate_args()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_INV_SIMPSON, counts, margin, norm, cpus, NULL), 'inv_simpson')
+  native_fn('inv_simpson')
 }
 
 
@@ -546,13 +470,7 @@ inv_simpson <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' @examples
 #'     margalef(ex_counts)
 margalef <- function (counts, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('margalef')
-  
-  norm <- 'none'
-  validate_args()
-  assert_integer_counts()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_MARGALEF, counts, margin, norm, cpus, NULL), 'margalef')
+  native_fn('margalef')
 }
 
 
@@ -588,13 +506,7 @@ margalef <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' @examples
 #'     mcintosh(ex_counts)
 mcintosh <- function (counts, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('mcintosh')
-  
-  norm <- 'none'
-  validate_args()
-  assert_integer_counts()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_MCINTOSH, counts, margin, norm, cpus, NULL), 'mcintosh')
+  native_fn('mcintosh')
 }
 
 
@@ -629,13 +541,7 @@ mcintosh <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' @examples
 #'     menhinick(ex_counts)
 menhinick <- function (counts, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('menhinick')
-  
-  norm <- 'none'
-  validate_args()
-  assert_integer_counts()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_MENHINICK, counts, margin, norm, cpus, NULL), 'menhinick')
+  native_fn('menhinick')
 }
 
 
@@ -663,12 +569,7 @@ menhinick <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' @examples
 #'     observed(ex_counts)
 observed <- function (counts, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('observed')
-  
-  norm <- 'none'
-  validate_args()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_OBSERVED, counts, margin, norm, cpus, NULL), 'observed')
+  native_fn('observed')
 }
 
 
@@ -704,12 +605,7 @@ observed <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' @examples
 #'     shannon(ex_counts)
 shannon <- function (counts, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('shannon')
-  
-  norm <- 'percent'
-  validate_args()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_SHANNON, counts, margin, norm, cpus, NULL), 'shannon')
+  native_fn('shannon')
 }
 
 
@@ -745,12 +641,7 @@ shannon <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' @examples
 #'     simpson(ex_counts)
 simpson <- function (counts, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('simpson')
-  
-  norm <- 'percent'
-  validate_args()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_SIMPSON, counts, margin, norm, cpus, NULL), 'simpson')
+  native_fn('simpson')
 }
 
 
@@ -790,13 +681,7 @@ simpson <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' @examples
 #'     squares(ex_counts)
 squares <- function (counts, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('squares')
-  
-  norm <- 'none'
-  validate_args()
-  assert_integer_counts()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_SQUARES, counts, margin, norm, cpus, NULL), 'squares')
+  native_fn('squares')
 }
 
 
@@ -840,12 +725,7 @@ squares <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' @examples
 #'     dominance(ex_counts)
 dominance <- function (counts, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('dominance')
-  
-  norm <- 'percent'
-  validate_args()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_DOMINANCE, counts, margin, norm, cpus, NULL), 'dominance')
+  native_fn('dominance')
 }
 
 
@@ -901,12 +781,7 @@ dominance <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' @examples
 #'     gini(ex_counts)
 gini <- function (counts, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('gini')
-  
-  norm <- 'none'
-  validate_args()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_GINI, counts, margin, norm, cpus, NULL), 'gini')
+  native_fn('gini')
 }
 
 
@@ -951,13 +826,7 @@ gini <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' @examples
 #'     goods_coverage(ex_counts)
 goods_coverage <- function (counts, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('goods_coverage')
-  
-  norm <- 'none'
-  validate_args()
-  assert_integer_counts()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_GOODS, counts, margin, norm, cpus, NULL), 'goods_coverage')
+  native_fn('goods_coverage')
 }
 
 
@@ -995,12 +864,7 @@ goods_coverage <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' @examples
 #'     heip(ex_counts)
 heip <- function (counts, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('heip')
-  
-  norm <- 'percent'
-  validate_args()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_HEIP, counts, margin, norm, cpus, NULL), 'heip')
+  native_fn('heip')
 }
 
 
@@ -1065,12 +929,7 @@ heip <- function (counts, margin = 1L, cpus = n_cpus()) {
 #'     # Richness, exp(Shannon), inverse Simpson
 #'     sapply(c(0, 1, 2), function (q) hill(ex_counts, q = q))
 hill <- function (counts, q = 2, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('hill')
-  
-  norm <- 'percent'
-  validate_args()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_HILL, counts, margin, norm, cpus, as.double(q)), 'hill', paste('q =', format(q)))
+  native_fn('hill')
 }
 
 
@@ -1109,13 +968,7 @@ hill <- function (counts, q = 2, margin = 1L, cpus = n_cpus()) {
 #' @examples
 #'     mcintosh_evenness(ex_counts)
 mcintosh_evenness <- function (counts, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('mcintosh_evenness')
-  
-  norm <- 'none'
-  validate_args()
-  assert_integer_counts()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_MCINTOSH_E, counts, margin, norm, cpus, NULL), 'mcintosh_evenness')
+  native_fn('mcintosh_evenness')
 }
 
 
@@ -1158,12 +1011,7 @@ mcintosh_evenness <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' @examples
 #'     pielou(ex_counts)
 pielou <- function (counts, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('pielou')
-  
-  norm <- 'percent'
-  validate_args()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_PIELOU, counts, margin, norm, cpus, NULL), 'pielou')
+  native_fn('pielou')
 }
 
 
@@ -1214,12 +1062,7 @@ pielou <- function (counts, margin = 1L, cpus = n_cpus()) {
 #'     renyi(ex_counts)
 #'     renyi(ex_counts, q = 1) # Shannon's entropy
 renyi <- function (counts, q = 2, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('renyi')
-  
-  norm <- 'percent'
-  validate_args()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_RENYI, counts, margin, norm, cpus, as.double(q)), 'renyi', paste('q =', format(q)))
+  native_fn('renyi')
 }
 
 
@@ -1257,12 +1100,7 @@ renyi <- function (counts, q = 2, margin = 1L, cpus = n_cpus()) {
 #' @examples
 #'     simpson_evenness(ex_counts)
 simpson_evenness <- function (counts, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('simpson_evenness')
-  
-  norm <- 'percent'
-  validate_args()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_SIMPSON_E, counts, margin, norm, cpus, NULL), 'simpson_evenness')
+  native_fn('simpson_evenness')
 }
 
 
@@ -1303,12 +1141,7 @@ simpson_evenness <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' @examples
 #'     strong(ex_counts)
 strong <- function (counts, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('strong')
-  
-  norm <- 'none'
-  validate_args()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_STRONG, counts, margin, norm, cpus, NULL), 'strong')
+  native_fn('strong')
 }
 
 
@@ -1355,12 +1188,7 @@ strong <- function (counts, margin = 1L, cpus = n_cpus()) {
 #' @examples
 #'     tsallis(ex_counts)
 tsallis <- function (counts, q = 2, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('tsallis')
-  
-  norm <- 'percent'
-  validate_args()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_TSALLIS, counts, margin, norm, cpus, as.double(q)), 'tsallis', paste('q =', format(q)))
+  native_fn('tsallis')
 }
 
 
@@ -1467,13 +1295,7 @@ tsallis <- function (counts, q = 2, margin = 1L, cpus = n_cpus()) {
 #'     # A profile over orders
 #'     sapply(c(0, 1, 2, Inf), function (q) hill_phylo(ex_counts, ex_tree, q = q))
 hill_phylo <- function (counts, tree = NULL, q = 2, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('hill_phylo')
-  
-  norm <- 'none'
-  validate_args()
-  warn_unrooted(tree)
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_HILL_PHYLO, counts, margin, norm, cpus, list(tree, q)), 'hill_phylo', paste('q =', format(q)))
+  native_fn('hill_phylo')
 }
 
 
@@ -1520,13 +1342,7 @@ hill_phylo <- function (counts, tree = NULL, q = 2, margin = 1L, cpus = n_cpus()
 #' @examples
 #'     shannon_phylo(ex_counts, tree = ex_tree)
 shannon_phylo <- function (counts, tree = NULL, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('shannon_phylo')
-  
-  norm <- 'none'
-  validate_args()
-  warn_unrooted(tree)
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_SHANNON_PHYLO, counts, margin, norm, cpus, list(tree, 0)), 'shannon_phylo')
+  native_fn('shannon_phylo')
 }
 
 
@@ -1593,10 +1409,5 @@ shannon_phylo <- function (counts, tree = NULL, margin = 1L, cpus = n_cpus()) {
 #'     bwpd(ex_counts, tree = ex_tree, theta = 0)
 #'     bwpd(ex_counts, tree = ex_tree, theta = 1)
 bwpd <- function (counts, tree = NULL, theta = 0.5, margin = 1L, cpus = n_cpus()) {
-  mieco_begin('bwpd')
-  
-  norm <- 'none'
-  validate_args()
-  
-  alpha_values_result(.Call(C_alpha_div, ADIV_BWPD, counts, margin, norm, cpus, list(tree, theta)), 'bwpd', if (!isTRUE(all.equal(theta, 0.5))) paste('theta =', format(theta)))
+  native_fn('bwpd')
 }

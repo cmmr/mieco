@@ -115,9 +115,7 @@
 #'
 vlr <- function (
     counts, margin = 1L, pseudocount = 'auto', clust = NULL, cpus = n_cpus() ) {
-  mieco_begin('vlr')
-
-  proportionality('vlr', 'the variance of log ratios', denominator = NULL)
+  native_fn('vlr')
 }
 
 
@@ -205,9 +203,7 @@ vlr <- function (
 rho_p <- function (
     counts, margin = 1L, denominator = NULL, pseudocount = 'auto',
     clust = NULL, cpus = n_cpus() ) {
-  mieco_begin('rho_p')
-
-  proportionality('rho_p', 'proportionality', denominator)
+  native_fn('rho_p')
 }
 
 
@@ -266,9 +262,7 @@ rho_p <- function (
 phi_s <- function (
     counts, margin = 1L, denominator = NULL, pseudocount = 'auto',
     clust = NULL, cpus = n_cpus() ) {
-  mieco_begin('phi_s')
-
-  proportionality('phi_s', 'proportionality', denominator)
+  native_fn('phi_s')
 }
 
 

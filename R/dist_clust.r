@@ -15,24 +15,6 @@
 #   hclust_core()        the tree itself: what mieco has for stats::hclust().
 
 
-# The distance matrix `d` from metric `metric` (its ID, such as 'bray'),
-# with the ID as its `method` attribute, as stats::dist() and
-# vegan::vegdist() set it: a mieco result of kind 'dist', titled with the
-# metric's display name (see ?mieco), and with `norm` in `.mieco$norm`: by
-# default the metric function's own `norm` (when it has that argument, and
-# it isn't 'none'); a metric that transforms the counts itself passes its
-# id, such as 'philr'. Then clustered by `clust`, from the metric
-# function's frame `env`.
-dist_result <- function (d, metric, env = parent.frame(), norm = dist_norm_of(env)) {
-  attr(d, 'method') <- metric
-  dist_values_check(d, metric)
-  d <- new_mieco(
-    d, 'dist', title = METRICS$name[match(metric, METRICS$id)],
-    norm = norm, base = 'dist' )
-  dist_clust(d, get('clust', envir = env), get('cpus', envir = env))
-}
-
-
 # The name of the `norm` that the function running in frame `env` applied
 # (validate_norm() leaves its code there), when `norm` is one of that
 # function's arguments and not 'none'; else NULL. Metrics that normalize as

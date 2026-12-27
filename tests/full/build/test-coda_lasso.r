@@ -39,7 +39,7 @@ expect_equal(attr(fit, 'path')$lambda, ref$zs_path, tolerance = 1e-12)
 # Without the constraint (elastic_net()'s solver), glmnet's lasso.
 L   <- log(ref$small$x)
 gn  <- ref$glmnet_nozs
-out <- mieco:::cl_zerosum(L, ref$small$y, NULL, ref$small$foldid, 5L, FALSE, 1, gn$lambda,
+out <- cl_zerosum(L, ref$small$y, NULL, ref$small$foldid, 5L, FALSE, 1, gn$lambda,
                             100L, NULL, FALSE, 'min', 1e-13, 1e5L, 2L, zero_sum = FALSE)
 expect_true(close_to(out$coef_path, gn$coef[-1, ], 1e-5))
 expect_true(close_to(out$intercept, gn$coef[1, ], 1e-5))
@@ -251,7 +251,7 @@ expect_error(coda_lasso(x, y, folds = rep(1, 40), cpus = 1), 'at least two folds
 expect_error(coda_lasso(x, factor(rep('a', 40)), cpus = 1), '`y` must have two classes')
 expect_error(coda_lasso(x, rep(0, 40), family = 'binomial', cpus = 1), '`y` must have two classes')
 expect_error(coda_lasso(x, replace(y, 1, Inf), cpus = 1), '`y` must be finite')
-expect_error(coda_lasso(x, as.complex(y), cpus = 1), '`y` must be numeric, or a factor')
+expect_error(coda_lasso(x, as.complex(y), cpus = 1), '`y` must be a vector')
 # Folds that train on fewer than two samples, or on one class.
 expect_error(coda_lasso(x[1:3, ], y[1:3], n_folds = 2, cpus = 1), 'at least two samples to train on')
 expect_error(coda_lasso(x, yb, folds = ifelse(yb == 'case', 1, rep(2:3, 20)), cpus = 1),

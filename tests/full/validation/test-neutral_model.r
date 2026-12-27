@@ -135,7 +135,7 @@ for (cs in names(E$burns)) {
   w  <- neutral_wilson(td$freq.pred, n, 0.95)
   expect_true(max(abs(w$lower - td$pred.lwr)) < 1e-14, info = cs)
   expect_true(max(abs(w$upper - td$pred.upr)) < 1e-14, info = cs)
-  part <- mieco:::neutral_partition(td$freq, w)
+  part <- neutral_partition(td$freq, w)
   tp   <- c('As predicted' = 'neutral', 'Above prediction' = 'above',
             'Below prediction' = 'below')[td$fit_class]
   away <- pmin(abs(td$freq - w$lower), abs(td$freq - w$upper)) > 1e-9
@@ -239,7 +239,7 @@ for (rep in 1:20) {
   occ <- rowMeans(x > 1e-3)
   k   <- occ > 0
   o   <- order(p[k])
-  f   <- q(mieco:::neutral_fit(p[k][o], occ[k][o], 1000, 30L, 0.95))
+  f   <- q(neutral_fit(p[k][o], occ[k][o], 1000, 30L, 0.95))
   ms  <- c(ms, f$m)
   hits <- hits + (f$m_lower <= 0.05 && f$m_upper >= 0.05)
 }

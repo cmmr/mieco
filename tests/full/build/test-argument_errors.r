@@ -92,6 +92,4 @@ local(envir = fx, {
   # Column names that can't be written in a formula.
   mb <- meta; names(mb)[names(mb) == 'x'] <- '`x`'
   err(alpha_test(adiv, 'alpha_lm', groups = 'grp', given = '`x`', data = mb), 'Column names with a backtick can\'t be used in `given`.')
-  # Pair labels that aren't one per pair of groups.
-  err(cld_combn_levels(c('a-b', 'a-c')), 'The pairwise table\'s rows are not one per pair of groups.')
 })

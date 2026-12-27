@@ -9,7 +9,7 @@
 #
 #   * exact_<case>.txt: n; the packed lower triangle of the distances; the
 #     starting coordinates P (mieco's PCoA start, before the factor 0.01);
-#     the pair counts (mieco:::pacmap_counts()); n_axes, the learning
+#     the pair counts (pacmap_counts()); n_axes, the learning
 #     rate and the three phases.
 #   * quality_<data>.txt: coordinates, for PaCMAP's own end-to-end runs.
 #   * counts.csv: a grid of (n, n_neighbors, mn_ratio, fp_ratio).
@@ -23,6 +23,9 @@
 # tests/full/expected/pacmap.rds. Numbers are hexadecimal floats, read back
 # exactly.
 
+library(mieco)
+attach(loadNamespace('mieco'), name = 'all_mieco')   # (With what tests/full/kernels/README.md says.)
+for (f in list.files('tests/full/kernels', '[.]r$', full.names = TRUE)) source(f)
 dir <- file.path('data-raw', 'expected', 'pacmap')
 dir.create(dir, showWarnings = FALSE)
 
@@ -65,8 +68,8 @@ hellinger <- function (x) sqrt(x / rowSums(x))
 write_exact <- function (case, dm, n_axes, n_neighbors, mn_ratio, fp_ratio, lr, phases) {
   n      <- attr(dm, 'Size')
   dv     <- as.vector(dm)
-  P      <- mieco:::pcoa_start(dv, n, n_axes, 1L)
-  counts <- mieco:::pacmap_counts(n, n_neighbors, mn_ratio, fp_ratio)
+  P      <- pcoa_start(dv, n, n_axes, 1L)
+  counts <- pacmap_counts(n, n_neighbors, mn_ratio, fp_ratio)
   writeLines(c(
     paste('n', n),
     paste('n_axes', n_axes),

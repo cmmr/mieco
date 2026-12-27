@@ -6,14 +6,6 @@
 # papers, and vegan's outputs; vegan's source (GPL) was not read.
 
 
-# Refuses negative values in `counts` (already validated).
-vd_nonneg <- function (counts) {
-  if (isTRUE(any(stored_values(counts) < 0)))
-    stop_input('`counts` contains negative values.', arg = 'counts')
-  invisible()
-}
-
-
 #' Kulczynski dissimilarity
 #'
 #' The quantitative Kulczynski dissimilarity: one minus the mean of the
@@ -55,12 +47,7 @@ vd_nonneg <- function (counts) {
 #' @examples
 #'     kulczynski(ex_counts)
 kulczynski <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
-  mieco_begin('kulczynski')
-
-  validate_args()
-  metric_values_check('kulczynski')
-  vd_nonneg(counts)
-  dist_result(.Call(C_beta_div, BDIV_KULCZYNSKI, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'kulczynski')
+  native_fn('kulczynski')
 }
 
 
@@ -113,12 +100,7 @@ kulczynski <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto'
 #' @examples
 #'     binomial_deviance(ex_counts)
 binomial_deviance <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
-  mieco_begin('binomial_deviance')
-
-  validate_args()
-  metric_values_check('binomial_deviance')
-  vd_nonneg(counts)
-  dist_result(.Call(C_beta_div, BDIV_BINOMIAL, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'binomial_deviance')
+  native_fn('binomial_deviance')
 }
 
 
@@ -171,11 +153,7 @@ binomial_deviance <- function (counts, margin = 1L, norm = 'none', pseudocount =
 #' @examples
 #'     alt_gower(ex_counts)
 alt_gower <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
-  mieco_begin('alt_gower')
-
-  validate_args()
-  vd_nonneg(counts)
-  dist_result(.Call(C_beta_div, BDIV_ALT_GOWER, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'alt_gower')
+  native_fn('alt_gower')
 }
 
 
@@ -222,12 +200,7 @@ alt_gower <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto',
 #' @examples
 #'     cao(ex_counts)
 cao <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
-  mieco_begin('cao')
-
-  norm <- 'none'
-  validate_args()
-  vd_nonneg(counts)
-  dist_result(.Call(C_beta_div, BDIV_CAO, counts, margin, norm, pairs, cpus, 0, NULL), 'cao')
+  native_fn('cao')
 }
 
 
@@ -288,13 +261,7 @@ cao <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus(
 #' @examples
 #'     chao_jaccard(ex_counts)
 chao_jaccard <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
-  mieco_begin('chao_jaccard')
-
-  norm <- 'none'
-  validate_args()
-  vd_nonneg(counts)
-  assert_integer_counts()
-  dist_result(.Call(C_beta_div, BDIV_CHAO_JACCARD, counts, margin, norm, pairs, cpus, 0, NULL), 'chao_jaccard')
+  native_fn('chao_jaccard')
 }
 
 
@@ -355,11 +322,7 @@ chao_jaccard <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus 
 #'     dm <- mahalanobis_distance(iris[, 1:4])
 #'     dm
 mahalanobis_distance <- function (counts, margin = 1L, norm = 'none', pseudocount = 'auto', pairs = NULL, clust = NULL, cpus = n_cpus()) {
-  mieco_begin('mahalanobis_distance')
-
-  validate_args()
-  metric_values_check('mahalanobis_distance')
-  dist_result(.Call(C_beta_div, BDIV_MAHALANOBIS, counts, margin, norm, pairs, cpus, pseudocount, NULL), 'mahalanobis_distance')
+  native_fn('mahalanobis_distance')
 }
 
 
@@ -410,12 +373,7 @@ mahalanobis_distance <- function (counts, margin = 1L, norm = 'none', pseudocoun
 #' @examples
 #'     chisq_distance(ex_counts)
 chisq_distance <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
-  mieco_begin('chisq_distance')
-
-  norm <- 'chisq'
-  validate_args()
-  vd_nonneg(counts)
-  dist_result(.Call(C_beta_div, BDIV_EUCLIDEAN, counts, margin, norm, pairs, cpus, 0, NULL), 'chisq_distance')
+  native_fn('chisq_distance')
 }
 
 
@@ -467,12 +425,7 @@ chisq_distance <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpu
 #' @examples
 #'     mountford(ex_counts)
 mountford <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
-  mieco_begin('mountford')
-
-  norm <- 'none'
-  validate_args()
-  vd_nonneg(counts)
-  dist_result(.Call(C_beta_div, BDIV_MOUNTFORD, counts, margin, norm, pairs, cpus, 0, NULL), 'mountford')
+  native_fn('mountford')
 }
 
 
@@ -531,10 +484,5 @@ mountford <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n
 #' @examples
 #'     raup_crick(ex_counts)
 raup_crick <- function (counts, margin = 1L, pairs = NULL, clust = NULL, cpus = n_cpus()) {
-  mieco_begin('raup_crick')
-
-  norm <- 'none'
-  validate_args()
-  vd_nonneg(counts)
-  dist_result(.Call(C_beta_div, BDIV_RAUP_CRICK, counts, margin, norm, pairs, cpus, 0, NULL), 'raup_crick')
+  native_fn('raup_crick')
 }

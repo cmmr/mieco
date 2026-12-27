@@ -152,7 +152,7 @@
   # Whole plots: each permutation moves whole series of samples.
   rp <- run(1L, plots = dat$ditch[sub])
   expect_identical(rp$permutation, 'whole plots')
-  pp <- mieco:::prc_plot_perms(dat$ditch[sub], droplevels(dat$week[sub]), 49L, 0L)
+  pp <- prc_plot_perms(dat$ditch[sub], droplevels(dat$week[sub]), 49L, 0L)
   expect_true(any(pp$perms + 1L != seq_along(sub)))
   rm <- run(1L, permutations = t(pp$perms + 1L))
   expect_identical(rm$F_perm, rp$F_perm)

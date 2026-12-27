@@ -68,10 +68,10 @@
   # The decision rules, on fastANCOM's W of 600 random tables.
   for (i in seq_along(ref$decisions)) {
     d   <- ref$decisions[[i]]
-    up  <- mieco:::fastancom_detect(d$W, d$K)
+    up  <- fastancom_detect(d$W, d$K)
     det <- if (is.na(up)) logical(d$K) else d$W >= up
     expect_identical(det, d$detected, info = i)
-    dec <- mieco:::fastancom_reject(d$W, d$K, d$detect_rate)
+    dec <- fastancom_reject(d$W, d$K, d$detect_rate)
     expect_identical(dec$reject, d$reject, info = i)
     expect_identical(dec$reject, d$W >= dec$cutoff, info = i)
   }
@@ -153,7 +153,7 @@
       expect_true(maxrel(r$p_value, 2 * stats::pt(-abs(est / se), dof)) < 1e-10, info = cm)
     }
     expect_identical(r$p_adjusted, stats::p.adjust(r$p_value, 'BH'), info = cm)
-    expect_identical(r$reject, mieco:::fastancom_reject(W, K, 0.7)$reject, info = cm)
+    expect_identical(r$reject, fastancom_reject(W, K, 0.7)$reject, info = cm)
   }
 
 

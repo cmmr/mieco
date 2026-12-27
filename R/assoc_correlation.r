@@ -202,9 +202,7 @@ assoc_spearman <- function (
     counts, margin = 1L, norm = 'percent', pseudocount = 'auto',
     permutations = 0L, strata = NULL, clust = NULL, seed = 0L,
     cpus = n_cpus() ) {
-  mieco_begin('assoc_spearman')
-
-  assoc_cor_fit(environment(), 'spearman')
+  native_fn('assoc_spearman')
 }
 
 
@@ -214,106 +212,5 @@ assoc_pearson <- function (
     counts, margin = 1L, norm = 'clr', pseudocount = 'auto',
     permutations = 0L, strata = NULL, clust = NULL, seed = 0L,
     cpus = n_cpus() ) {
-  mieco_begin('assoc_pearson')
-
-  assoc_cor_fit(environment(), 'pearson')
-}
-
-
-
-#------------------------------------------------------------------------------
-# assoc_spearman() and assoc_pearson(), from their environment `env`.
-# `method`: 'spearman' or 'pearson'.
-#------------------------------------------------------------------------------
-assoc_cor_fit <- function (env, method) {
-
-  id   <- paste0('assoc_', method)
-  validate_cpus(env)
-  validate_seed(env)
-  validate_clust(env)
-  cpus <- env$cpus
-  seed <- env$seed
-
-  from <- mieco_title(env$counts)
-  xt   <- cross_x(env$counts, env$margin, env$norm, env$pseudocount, cpus, arg = 'counts')
-  n    <- xt$n
-  p    <- xt$p
-  if (p < 2L)
-    stop_input('`counts` must have at least 2 features to correlate.', arg = 'counts')
-
-
-  #--------------------------------------------------------
-  # Samples: those with a stratum, when `strata` is given.
-  #--------------------------------------------------------
-  sv   <- per_sample(env$strata, 'strata', NULL, NULL, xt$samples, n, ref = '`counts`')
-  keep <- if (is.null(sv)) rep(TRUE, n) else !is.na(sv)
-  if (!all(keep)) {
-    if (!any(keep))
-      stop_input(
-        'Every sample has a missing value (NA) in `strata`, so none are left ',
-        'to analyse. Fill in the missing values.', arg = 'strata', class = 'mieco_na_error' )
-    na_drop_warning(!keep, xt$samples, '`strata`', 'strata')
-  }
-  used   <- which(keep)
-  n_used <- length(used)
-  if (n_used < 3L)
-    stop_input(
-      '`counts` must have at least 3 samples', if (!all(keep)) ' with a stratum',
-      ' to correlate its features.', arg = 'counts' )
-  strata <- if (!is.null(sv)) strata_codes(sv[keep])
-
-  pm <- perm_matrix(env$permutations, n_used)
-
-
-  #--------------------------------------------------------
-  # The table as its own y: every feature, ranked (Spearman),
-  # centred and scaled, for cross_assoc()'s kernel.
-  #--------------------------------------------------------
-  res <- .Call(
-    C_cross_assoc, xt$x, assoc_cor_dense(xt)[used, , drop = FALSE], used, NULL,
-    CA_METHOD_CODES[[method]], 3L, pm, strata, seed, TRUE, cpus )
-  r    <- res$r
-  pval <- res$p_value
-
-  n_const <- sum(res$why == 1L)
-  if (n_const)
-    warning(sprintf(
-      paste0(
-        'The correlations of %d feature%s are NA: constant over the ',
-        'samples (the standard deviation is zero).' ),
-      n_const, if (n_const == 1L) '' else 's' ), call. = FALSE )
-
-
-  #--------------------------------------------------------
-  # The result.
-  #--------------------------------------------------------
-  attributes(r) <- list(
-    Size   = p,
-    Labels = xt$features,
-    Diag   = FALSE,
-    Upper  = FALSE,
-    class  = c('mieco', 'dist'),
-    .mieco = mieco_stamp('dist', norm = norm_arg_id(env$norm)) )
-  attr(r, 'method')    <- id
-  attr(r, 'n_samples') <- n_used
-  attr(r, 'p_value')   <- pval
-  if (pm$n_perm > 0) attr(r, 'n_perm') <- pm$n_perm
-
-  name <- FEATURE_ASSOCS$name[match(id, FEATURE_ASSOCS$id)]
-  r <- set_mieco(r, title = title_of(name, from))
-  dist_clust(r, env$clust, cpus)
-}
-
-
-
-#------------------------------------------------------------------------------
-# The normalized table of cross_x() as a dense n x p matrix.
-#------------------------------------------------------------------------------
-assoc_cor_dense <- function (xt) {
-  cx <- xt$x
-  if (!is.null(cx[[3]])) return (cx[[3]])
-  m <- matrix(0, xt$n, xt$p)
-  f <- rep.int(seq_len(xt$p), diff(cx[[4]]))
-  m[cbind(cx[[5]] + 1L, f)] <- cx[[6]]
-  m
+  native_fn('assoc_pearson')
 }

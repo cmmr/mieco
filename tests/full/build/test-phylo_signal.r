@@ -194,7 +194,7 @@
   expect_error(phylo_signal(small, site, ~ pH, small_tree, scale = NA), '`scale` must be TRUE or FALSE')
   expect_error(phylo_signal(small, site, ~ pH, small_tree, progressive = 1), '`progressive` must be TRUE or FALSE')
   expect_error(phylo_signal(small, site, ~ pH, small_tree, breaks = 1:3, n_classes = 2), 'not both')
-  expect_error(phylo_signal(small, site, ~ pH, small_tree, method = 'x'), 'should be one of')
+  expect_error(phylo_signal(small, site, ~ pH, small_tree, method = 'x'), '`method` must be one of')
   expect_error(phylo_signal(small, site, ~ pH, small_tree, p_adjust = 'x'), '`p_adjust` must be one of')
   expect_error(phylo_signal(small, site, ~ pH, small_tree, n_classes = 0), '`n_classes` must be')
   expect_error(phylo_signal(small, site, ~ pH, small_tree, permutations = matrix(1:5, 1)), '6 columns \\(one per taxon\\)')

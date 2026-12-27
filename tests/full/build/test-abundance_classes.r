@@ -69,16 +69,6 @@ rm <- abundance_classes(xm, abundant = 0.0625 + 1e-12, rare = 1 / 1024 + 1e-12, 
 expect_identical(as.character(rm$pooled), c('moderate', 'rare', 'moderate', 'abundant'))
 expect_false('class' %in% names(rm))
 
-# The largest double below a threshold: what makes the kernel's strict
-# detection limits inclusive.
-for (v in c(1e-4, 1e-3, 0.01, 0.0625, 0.5, 1 / 3, 2^-1000, .Machine$double.xmin)) {
-  b <- mieco:::ac_below(v)
-  expect_true(b < v, info = v)
-  expect_true((b + (v - b) / 2) %in% c(b, v), info = v)
-}
-expect_identical(mieco:::ac_below(0.5), 0.5 - 2^-54)
-expect_identical(mieco:::ac_below(0.75), 0.75 - 2^-53)
-
 
 #--------------------------------------------------
 # The result.

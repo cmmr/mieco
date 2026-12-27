@@ -195,44 +195,6 @@ da_settings <- function (id) {
 }
 
 
-# A DA method's `zeros`, for the methods that take a table without zeros
-# (`zero_free_ok`): the first step of the method, after mieco_begin().
-# When given, `counts` becomes replace_zeros(counts, zeros, margin =
-# margin), any input type converted first as the method would, and the
-# result's `norm` (?mieco_norm) records "zeros", as when the method is
-# given replace_zeros()'s table. A pseudocount given with it is an error:
-# the two are alternative treatments of the zeros.
-da_zeros <- function (env) {
-
-  z <- env$zeros
-  if (is.null(z)) return (invisible())
-
-  if (!is.character(z) || length(z) != 1L || is.na(z))
-    stop_input(
-      '`zeros` must be NULL or the name of a zero replacement method: ',
-      paste(list_zero_replacements('id'), collapse = ', '), '.', arg = 'zeros' )
-  z <- match_zero_replacement(z)$id
-
-  if (exists('pseudocount', envir = env, inherits = FALSE) &&
-      !eval(quote(missing(pseudocount)), env) && !is_auto(env$pseudocount))
-    stop_input(
-      '`zeros` and `pseudocount` are alternative treatments of the zeros: ',
-      'give one of them.', arg = 'zeros' )
-
-  validate_counts(env)
-  validate_margin(env)
-  env$counts <- replace_zeros(env$counts, z, margin = env$margin)
-  env$zeros  <- z
-
-  step <- env$.mieco_step
-  if (is.list(step)) {
-    step$norm <- c(step$norm, 'zeros')
-    assign('.mieco_step', step, envir = env)
-  }
-  invisible()
-}
-
-
 
 #' Differential Abundance Testing
 #'
@@ -431,74 +393,7 @@ da_zeros <- function (env) {
 #'       res$reject })
 #'
 da_test <- function (counts, test, groups = NULL, data = NULL, given = NULL, ..., formula = NULL, split = NULL) {
-  mieco_begin('da_test')
-
-  method <- match_da_test(test)
-
-  args <- list(...)
-  if (!'seed' %in% method$params) args$seed <- NULL
-
-  if (method$design == 'groups') {
-    if (!is.null(formula)) {
-      if (!is.null(groups))
-        stop_input(
-          '`', method$id, '` compares one grouping: give `groups` or a ',
-          'formula of one variable, not both.' )
-      groups <- da_formula_groups(formula, method$id, cols = data_cols(data))
-    }
-    wrapper_design(method$id, 'groups', groups, given, data)
-    args <- c(list(quote(counts), groups = groups, data = data), args)
-  }
-  else {
-    model <- wrapper_design(method$id, 'model', groups, given, data, formula, style = 'additive')
-
-    # Column names became a formula and its term of interest. Otherwise,
-    # with a formula, the wrapper's `groups` is that term.
-    if (is.null(model$term)) {
-      model <- if (is.null(formula) || is.null(groups)) list(groups = groups) else list(term = groups)
-      model <- c(list(formula = formula, data = data), model)
-    }
-    args <- c(list(quote(counts)), model, args)
-  }
-  if (!is.null(split)) args <- c(args, list(split = split))
-
-  # quote(counts), so that a large table isn't copied into the call.
-  do.call(method$func, args)
-}
-
-
-
-# The variable of a one-variable formula, such as ~ status, for a group
-# method (of da_test(), or of alpha_test() with its `models`); `cols`, the
-# columns of `data`.
-da_formula_groups <- function (formula, id, models = '`da_lm` or `ancombc2`', cols = NULL) {
-
-  if (is.character(formula) && length(formula) == 1L && !is.na(formula)) {
-    txt <- formula
-    f   <- formula_lang(formula, cols)
-    formula <- if (!is.null(f)) tryCatch(stats::as.formula(f), error = function (e) NULL)
-    if (!inherits(formula, 'formula'))
-      stop_input('`formula` must be a formula, such as `~ status`.', backtick_hint(txt, cols), arg = 'formula')
-  }
-  if (!inherits(formula, 'formula'))
-    stop_input('`formula` must be a formula, such as `~ status`.', arg = 'formula')
-
-  tt  <- formula_model_or_null(formula)
-  lab <- tt$labels
-  if (length(formula) == 3L) lab <- c(all.vars(formula[[2L]]), lab)
-
-  if (!is.null(tt) && length(lab) != 1L)
-    stop_input(
-      '`', id, '` compares one grouping; use a model method such as ',
-      models, ' for `formula` (', length(lab), ' terms).', arg = id )
-  # The term as a name: a column whose name needs backticks, such as
-  # ~ `Body Site`, is one variable too.
-  if (is.null(tt) || !identical(tt$variables, label_name(tt$labels)) || !identical(tt$columns, tt$variables))
-    stop_input(
-      '`formula` for `', id, '` must be a single variable of `data`, such ',
-      'as `~ status`.', arg = 'formula' )
-
-  tt$columns
+  native_fn('da_test')
 }
 
 
@@ -694,14 +589,6 @@ da_test_info <- function (row) {
   info$func    <- get(info$id, ENV)
   info$params  <- names(formals(info$func))
   registry_info(info)
-}
-
-
-# What a DA method's own `norm` did to the counts, for the result's
-# `.mieco$norm` (?mieco): its `norm` attribute, or NULL for 'none'.
-da_norm_record <- function (out) {
-  norm <- attr(out, 'norm', exact = TRUE)
-  if (is.character(norm) && length(norm) == 1L && !is.na(norm) && norm != 'none') norm
 }
 
 

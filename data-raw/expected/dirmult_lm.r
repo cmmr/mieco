@@ -23,6 +23,8 @@
 #   comparison with mieco's own draws.
 
 library(mieco)
+attach(loadNamespace('mieco'), name = 'all_mieco')   # (With what tests/full/kernels/README.md says.)
+for (f in list.files('tests/full/kernels', '[.]r$', full.names = TRUE)) source(f)
 library(ALDEx3)   # ALDEx2 is used through ::, as both export aldex()
 
 stopifnot(
@@ -126,7 +128,7 @@ for (fn in names(forms)) for (se in names(tests)) for (adj in adjs) {
       gamma_draws = gamma_draws, cpus = 1 )
     if (sm == 'load') { args$load <- 'load'; args$load_sd <- 0.4 }
     else              { args$scale_model <- sm; args$scale_sd <- 0.5 }
-    e <- do.call(mieco:::dirmult_lm_details, args)
+    e <- do.call(dirmult_lm_details, args)
     r <- aldex_on(form, e$draws$scale, tests[[se]], adj)
     add(
       paste(fn, se, adj, sm, sep = '/'), formula = form, se_type = se,

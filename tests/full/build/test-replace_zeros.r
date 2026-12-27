@@ -178,7 +178,7 @@
   expect_identical(replace_zeros(t(m), 'mult', margin = 2L), replace_zeros_mult(t(m), margin = 2L))
   expect_identical(replace_zeros(counts = m, method = 'mult'), replace_zeros_mult(m))
   expect_error(replace_zeros(m), '`method` is required')
-  expect_error(replace_zeros(m, 'mult', seed = 1), 'unused argument')
+  expect_error(replace_zeros(m, 'mult', seed = 1), '`replace_zeros_mult()` has no argument `seed`.', fixed = TRUE, class = 'mieco_input_error')
 
   mz <- function (x) match_zero_replacement(x)$id
   for (x in c('mult', 'MULT', 'm', 'mu', 'multiplicative', 'Multiplicative Replacement',
@@ -262,38 +262,6 @@
     expect_identical(intersect(c(ours, planned$id), names(mieco:::exact_names(reg))), character(0), info = reg)
 
 
-  # -----------------------------------------------------------------------
-  # The shared input checks, for the methods to come
-  # -----------------------------------------------------------------------
-
-  chk <- function (counts, margin = 1L, ...) mieco:::zero_replacement_input(...)
-  info <- chk(m)
-  expect_identical(info[c('D', 'n')], list(D = 20L, n = 30L))
-  expect_identical(info$features, colnames(m))
-  expect_identical(info$samples, rownames(m))
-  expect_identical(info$sample_zeros, unname(as.integer(rowSums(m == 0))))
-  expect_identical(info$feature_nonzeros, unname(as.integer(colSums(m > 0))))
-  expect_identical(chk(t(m), 2L), info)
-
-  mz <- m; mz[, c(2, 5)] <- 0
-  expect_silent(chk(mz))
-  expect_error(chk(mz, empty_features_ok = FALSE),
-               "2 features that are zero in every sample \\('F2', 'F5'\\)")
-  expect_warning(chk(m / 3, whole = TRUE), 'not whole numbers')
-  expect_silent(chk(m, whole = TRUE))
-  sp <- matrix(byrow = TRUE, nrow = 5, dimnames = list(letters[1:5], paste0('f', 1:5)), data = c(
-    1, 0, 0, 0, 0,
-    1, 0, 0, 0, 1,
-    1, 0, 0, 1, 1,
-    1, 1, 0, 1, 1,
-    1, 1, 1, 1, 1 ))
-  expect_warning(chk(sp, mostly_zero = TRUE),
-                 "1 sample \\('a'\\) and 1 feature \\('f3'\\) are at least 80% zeros, so most of their values will be imputed")
-  expect_warning(chk(sp[c('b', 'c', 'd'), ], mostly_zero = TRUE), "^1 feature \\('f3'\\) is at least 80% zeros")
-  expect_silent(chk(sp))
-  sp2 <- cbind(rbind(sp, a2 = sp['a', ]), f6 = c(0, 0, 0, 0, 1, 0))
-  expect_warning(chk(sp2, mostly_zero = TRUE),
-                 "^2 samples \\('a', 'a2'\\) and 2 features \\('f3', 'f6'\\) are at least 80% zeros")
 
 
   # A dense result from a huge sparse table is warned about. (Stopped at

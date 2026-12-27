@@ -104,28 +104,8 @@
 #'     vif(cca(counts, ~ Petal.Width + Sepal.Width + Condition(Sepal.Length), data = meta))
 #'
 vif <- function (ord) {
-  mieco_begin('vif')
-
-  method <- if (is_mieco(ord, 'ord')) attr(ord, 'method', exact = TRUE)
-  if (!isTRUE(method %in% VIF_METHODS))
-    stop_input(
-      '`ord` must be a result of rda(), cca(), dbrda() or capscale()',
-      if (is_mieco(ord, 'prc')) ' (a principal_response_curves() result keeps its RDA as `$rda`)',
-      if (!is.null(method)) paste0(', not of ', method, '()'), '.', arg = 'ord' )
-
-  v <- attr(ord, 'vif', exact = TRUE)
-  if (is.null(v))
-    stop_input(
-      '`ord` has no constraints (only conditions, or none): variance inflation ',
-      'factors are for the constraints of a constrained ordination.', arg = 'ord' )
-
-  new_mieco(
-    stats::setNames(as.vector(v, 'double'), names(v)), 'vif',
-    title = title_of('Variance Inflation Factors', mieco_title(ord)) )
+  native_fn('vif')
 }
-
-
-VIF_METHODS <- c('rda', 'cca', 'dbrda', 'capscale')
 
 
 # The values, then a footnote naming those above 10 and the aliased ones.

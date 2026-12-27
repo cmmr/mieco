@@ -37,6 +37,8 @@ void mieco_plain_warning(const char *msg);
 void mieco_class_warning(const char *cls, const char *const *samples, size_t n, const char *msg);
 void mieco_message(const mi_message_t *m);
 void mieco_condition(const mi_condition_t *c, int is_error);
+void *mieco_vector(int type, size_t n);   // A result's numbers, in a vector of R's (mieco_call.c).
+SEXP  mieco_vectors(SEXP back_to);        // Those made so far; or forget all since then.
 void set(SEXP, const char *, SEXP);
 void perm_source_init(perm_source_t *ps, int n, SEXP sexp_perms, SEXP sexp_strata, int seed);
 void da_table_init(SEXP sexp_counts, SEXP sexp_margin, int norm, double pc,

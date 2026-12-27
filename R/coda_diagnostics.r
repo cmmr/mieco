@@ -126,59 +126,7 @@
 #'
 variation_array <- function (
     counts, margin = 1L, pseudocount = 'auto', clust = NULL, cpus = n_cpus() ) {
-  mieco_begin('variation_array')
-
-  what <- 'the variation array'
-  validate_clust()
-  info <- log_ratio_input(what, zero_ok = TRUE, dense_out = FALSE, gate = 'log_ratio')
-
-  if (info$n < 2L)
-    stop_input('`counts` must have at least 2 samples for ', what, '.', arg = 'counts')
-
-  D <- info$D
-  if (D > 2000L)
-    warning(
-      sprintf(
-        'The result is a dense %d x %d matrix (%.2f GB). Filter out rare features first.',
-        D, D, as.double(D) * D * 8 / 1e9 ),
-      call. = FALSE )
-
-  labels <- if (is.null(info$features)) as.character(seq_len(D)) else info$features
-
-  # vlr()'s worker, which also returns each feature's mean log.
-  tau  <- .Call(
-    C_proportionality, counts, margin, 4L, NULL, seq_len(D) - 1L,
-    labels, pseudocount, cpus )
-  mlog <- attr(tau, 'mean_log', exact = TRUE)
-  attr(tau, 'mean_log') <- NULL
-
-  ord <- seq_len(D)
-  if (!is.null(clust) && !identical(clust, 'none'))
-    ord <- dist_clust_order(sqrt(tau), clust, cpus)
-
-  tm <- as.matrix(tau)
-  dimnames(tm) <- NULL
-
-  # Each feature's clr variance, from the row sums of tau.
-  totvar  <- core_sum(tm) / (2 * D)
-  clr_var <- (core_row_sums(tm) - totvar) / D
-
-  res <- tm[ord, ord, drop = FALSE]
-  lo  <- lower.tri(res)
-  res[lo]  <- outer(mlog[ord], mlog[ord], '-')[lo]
-  diag(res) <- NA_real_
-  dimnames(res) <- list(labels[ord], labels[ord])
-
-  attr(res, 'clr_var')     <- stats::setNames(clr_var[ord], labels[ord])
-  attr(res, 'total_var')   <- totvar
-  attr(res, 'pseudocount') <- pseudocount
-  attr(res, 'n')           <- info$n
-  if (!is.null(clust) && !identical(clust, 'none'))
-    attr(res, 'order') <- ord
-  attr(res, 'method')      <- 'variation_array'
-  new_mieco(
-    res, 'variation_array', title = 'Variation Array', clust = clust,
-    base = c('matrix', 'array') )
+  native_fn('variation_array')
 }
 
 
@@ -505,55 +453,7 @@ plot_mieco_variation_array <- function (x, digits = 2L, key = TRUE, ...) {
 #'     plot(zp)
 #'
 zero_pattern <- function (counts, margin = 1L) {
-  mieco_begin('zero_pattern')
-
-  validate_counts()
-  validate_margin()
-
-  vals <- stored_values(counts)
-  if (!is.numeric(vals) && !is.logical(vals))
-    stop_input('`counts` must be numeric.', arg = 'counts')
-  if (!all(is.finite(vals)))
-    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
-  if (any(vals < 0))
-    stop_input('`counts` must not contain negative values.', arg = 'counts')
-  if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
-  remove('vals')
-
-  switch(
-    EXPR = get_matrix_package(counts),
-    'base'   = { dims <- dim(counts);                 dn <- dimnames(counts) },
-    'slam'   = { dims <- c(counts$nrow, counts$ncol); dn <- counts$dimnames  },
-    'Matrix' = { dims <- counts@Dim;                  dn <- counts@Dimnames  } )
-  n <- as.integer(dims[[margin]])
-  D <- as.integer(dims[[3L - margin]])
-  if (n < 1L || D < 1L)
-    stop_input('`counts` must have at least 1 sample and 1 feature.', arg = 'counts') # nocov (validate_counts() requires both)
-  snames <- if (length(dn[[margin]])) as.character(dn[[margin]])
-  fnames <- if (length(dn[[3L - margin]])) as.character(dn[[3L - margin]])
-
-  zp <- .Call(C_zero_pattern, counts, margin)
-
-  # Renumber: the most frequent first, ties by first sample (which is the
-  # C code's numbering).
-  P     <- nrow(zp$patterns)
-  size  <- tabulate(zp$group, P)
-  perm  <- order(-size, seq_len(P))
-  newid <- integer(P)
-  newid[perm] <- seq_len(P)
-
-  pat <- zp$patterns[perm, , drop = FALSE]
-  dimnames(pat) <- list(as.character(seq_len(P)), fnames)
-
-  res <- newid[zp$group]
-  names(res) <- snames
-  attr(res, 'patterns')  <- pat
-  attr(res, 'n_samples') <- size[perm]
-  attr(res, 'zeros')     <- stats::setNames((n - zp$n_nonzero) / n, fnames)
-  attr(res, 'n')         <- n
-  attr(res, 'D')         <- D
-  res <- new_mieco(res, 'zero_pattern')
-  res
+  native_fn('zero_pattern')
 }
 
 

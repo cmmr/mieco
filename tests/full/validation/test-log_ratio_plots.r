@@ -57,7 +57,6 @@ lr_caption <- function (x) figure_text('caption', x, 'log_ratio')
   fit_lm <- da_lm(x, ~ grp + age, meta, term = 'grp', pseudocount = 0.5)
   fit_ld <- linda(x, ~ grp + age, meta, term = 'grp')
   ord <- pca(x, norm = 'clr', pseudocount = 0.5)
-  expect_identical(rank_source(ord, axes = 2L)$axis, 'PC2')
   if (requireNamespace('Matrix', quietly = TRUE)) {
     xs  <- Matrix::Matrix(x, sparse = TRUE)
     sel <- log_ratio_features(fit_dm, 5)

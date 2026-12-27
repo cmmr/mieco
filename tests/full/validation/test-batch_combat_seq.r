@@ -42,7 +42,7 @@ invisible(.Call(mieco:::C_search_as_reference, TRUE))
   expect_true(rel_diff(g[[2]], e$fitted) < 2e-4)
 
   # The common and genewise dispersions of batch b1 (with `~ g`).
-  d <- mieco:::batch_combat_seq_details(fx$counts, fx$batch, ~ g, dat)
+  d <- batch_combat_seq_details(fx$counts, fx$batch, ~ g, dat)
   expect_true(rel_diff(d$common[[1]], e$common) < 1e-9)
   expect_true(rel_diff(d$delta_hat[k, 1], e$tagwise) < 1e-9)
 

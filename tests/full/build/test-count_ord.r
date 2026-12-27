@@ -21,7 +21,7 @@
 
   # Arguments the method doesn't take are an error, except `seed`, which is
   # dropped for methods without random parts.
-  expect_error(count_ord(m, 'pca', n_starts = 3), 'unused argument')
+  expect_error(count_ord(m, 'pca', n_starts = 3), '`pca()` has no argument `n_starts`.', fixed = TRUE, class = 'mieco_input_error')
   expect_identical(count_ord(m, 'pca', seed = 1, cpus = 1), pca(m, cpus = 1))
 
   # Every method returns the common attributes first, in the same order.

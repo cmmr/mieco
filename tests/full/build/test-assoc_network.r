@@ -277,19 +277,6 @@
   expect_identical(attr(assoc_network(as.matrix(rp) + diag(12)), '.mieco')$title, 'Association Network')
   # feature_assoc() gives the same.
   expect_identical(assoc_network(feature_assoc(counts, 'rho_p', pseudocount = 1)), assoc_network(rp))
-  # A result's own sparsity: a method whose zeros mean "no edge".
-  sp0 <- sp
-  sp0[abs(sp0) < 0.2] <- 0
-  local({
-    old <- FEATURE_ASSOCS
-    on.exit(assign('FEATURE_ASSOCS', old, envir = asNamespace('mieco')))
-    fa <- old; fa$sparse[fa$id == 'sparcc'] <- TRUE
-    unlockBinding('FEATURE_ASSOCS', asNamespace('mieco'))
-    assign('FEATURE_ASSOCS', fa, envir = asNamespace('mieco'))
-    sn <- assoc_network(sp0)
-    expect_identical(attr(sn, 'threshold'), 0)
-    expect_identical(nrow(sn$edges), sum(sp0 != 0))
-  })
 
 
   #----------------------------------------------------------------
@@ -325,23 +312,19 @@
   expect_identical(cmp$clusters$cluster_y, ny$nodes$cluster)
   expect_identical(attr(cmp, '.mieco')$title, 'Comparison of Association Network')
   expect_identical(attr(cmp, 'permutations'), 99L)
-  # The ARI test: |ARI| of permuted labels, as perm_p() on the internal
-  # hook's permutations.
-  pm  <- .Call(C_perm_indices, 15L, 99L, NULL, 0L)
-  aperm <- apply(pm, 2, function (p) adjusted_rand(nx$nodes$cluster, ny$nodes$cluster[p]))
-  expect_identical(cmp$ari[['p_value']], perm_p(cmp$ari[['value']], aperm, 'two.sided'))
-  expect_identical(network_compare_core(nx, ny, permutations = 0L, ari_perms = pm)$ari, cmp$ari)
-  # y's features in another order give the same.
-  ny2 <- ny; ny2$nodes <- ny$nodes[15:1, ]
-  expect_identical(assoc_network_compare(nx, ny2, permutations = 99L)$jaccard, cmp$jaccard)
-  # ARI against base R's formula.
+  # The ARI, by base R, and its test: |ARI| of permuted labels.
   ari_base <- function (a, b) {
     t <- table(a, b); c2 <- function (v) sum(choose(v, 2)); n <- length(a)
     e <- c2(rowSums(t)) * c2(colSums(t)) / choose(n, 2)
     (c2(t) - e) / ((c2(rowSums(t)) + c2(colSums(t))) / 2 - e)
   }
+  pm  <- .Call(C_perm_indices, 15L, 99L, NULL, 0L)
+  aperm <- apply(pm, 2, function (p) ari_base(nx$nodes$cluster, ny$nodes$cluster[p]))
+  expect_identical(cmp$ari[['p_value']], perm_p(cmp$ari[['value']], aperm, 'two.sided'))
+  # y's features in another order give the same.
+  ny2 <- ny; ny2$nodes <- ny$nodes[15:1, ]
+  expect_identical(assoc_network_compare(nx, ny2, permutations = 99L)$jaccard, cmp$jaccard)
   expect_equal(cmp$ari[['value']], ari_base(nx$nodes$cluster, ny$nodes$cluster), tolerance = 1e-14)
-  expect_identical(adjusted_rand(c(1, 1, 2, 2), c(5, 5, 7, 7)), 1)
 
   # Group-permutation tests, checked against the networks rebuilt by hand
   # for the same permutations.
@@ -358,14 +341,10 @@
   gx  <- assoc_network(ax(grp == 'ctl'), threshold = 0.4)
   gy  <- assoc_network(ax(grp == 'trt'), threshold = 0.4)
   gp  <- .Call(C_perm_indices, 60L, 19L, NULL, 5L)
-  gc  <- network_compare_core(
-    gx, gy, permutations = 19L, counts = cnt, groups = grp,
-    assoc_args = list(pseudocount = 1), network_args = list(threshold = 0.4),
-    seed = 5L, group_perms = gp )
-  gr <- assoc_network_compare(
+  gc  <- assoc_network_compare(
     gx, gy, permutations = 19L, counts = cnt, groups = grp,
     assoc_args = list(pseudocount = 1), network_args = list(threshold = 0.4), seed = 5L )
-  expect_identical(no_mieco(gr), no_mieco(gc))
+  gr  <- gc
   stat <- function (a, b) c(
     unlist(a$nodes[c('degree', 'betweenness', 'closeness', 'eigenvector')], use.names = FALSE) -
       unlist(b$nodes[c('degree', 'betweenness', 'closeness', 'eigenvector')], use.names = FALSE),
@@ -606,10 +585,6 @@
     expect_identical(sum(a$edges$distance == 0), if (s == 'signed') 1L else 2L)
   }
 
-  # The adjusted Rand index of one sample, and of two labelings that are
-  # both one cluster.
-  expect_identical(adjusted_rand(1, 1), NA_real_)
-  expect_identical(adjusted_rand(c(1, 1, 1), c(2, 2, 2)), 1)
 
   # Per-pair sample sizes (an `n_pairs` attribute) override `n_samples`.
   rxp <- rx

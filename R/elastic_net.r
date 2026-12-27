@@ -241,10 +241,7 @@ elastic_net <- function (
     n_lambdas = 100L, lambda_min_ratio = 'auto', standardize = TRUE,
     n_folds = 'auto', folds = NULL, select = c('min', '1se'), tol = 1e-8,
     max_iters = 1e5L, seed = 0L, cpus = n_cpus() ) {
-  mieco_begin('elastic_net')
-
-  if (missing(y)) y <- NULL
-  cl_run(environment(), pairwise = FALSE, zero_sum = FALSE)
+  native_fn('elastic_net')
 }
 
 
