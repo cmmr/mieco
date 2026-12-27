@@ -660,6 +660,18 @@ With these, no plot of mieco's is drawn by R code any more: `plot_do()`, `plot_f
 and the functions that make the data of a plot that has no result.
 
 
+### Bytes, and what is left of the old code
+
+| Commit | `src/core/` compressed, kB | `R/`, lines |
+|:--|--:|--:|
+| Bars and histograms | +36 | -1,605 |
+| Dot charts, forests, signatures | +20 | -1,404 |
+| Heat maps | +23 | -1,419 |
+| Trees | +14 | -957 |
+| Networks, circles, sets | +24 | -1,292 |
+| Triangles, balances, and the frame, panels and legends of R | +6 | -1,926 |
+
+
 ## Stored marks, on every platform
 
 The PDFs whose marks are stored were made by R 4.3 on Linux. Other versions of R place a text up to 0.2 points elsewhere

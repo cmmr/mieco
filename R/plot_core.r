@@ -178,7 +178,7 @@ CORE_PLOT_ARGS <- c(
   'axes', 'col', 'pch', 'type', 'border', 'boxwex', 'names.arg', 'cex.names', 'axisnames', 'breaks', 'freq', 'probability', 'panels', 'max_panels', 'shared_axes', 'log',
   'main', 'sub', 'caption', 'xlab', 'ylab', 'xlim', 'ylim', 'asp', 'cex', 'bg', 'lwd', 'lty', 'ann', 'xaxt', 'yaxt', 'frame.plot',
   'las', 'cex.main', 'cex.sub', 'cex.lab', 'cex.axis', 'font.main', 'font.sub', 'font.lab', 'font.axis',
-  'col.main', 'col.sub', 'col.lab', 'col.axis', 'side', 'at', 'labels', 'tick' )
+  'col.main', 'col.sub', 'col.lab', 'col.axis', 'side', 'at', 'labels', 'tick', 'useRaster' )
 core_extras <- function (args, own = character()) args[!names(args) %in% c(CORE_PLOT_ARGS, own)]
 
 
