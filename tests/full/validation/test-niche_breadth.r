@@ -19,8 +19,8 @@ E <- readRDS(file.path('..', 'expected', 'niche_breadth.rds'))
 
 rel  <- function (a, b) max(abs(a - b) / pmax(abs(b), 1e-300), na.rm = TRUE)
 A    <- function (x, nm) attr(x, nm, exact = TRUE)
-core <- mieco:::niche_test_core
-ntab <- mieco:::niche_null_tables
+core <- niche_test_core
+ntab <- niche_null_tables
 ALL  <- c('levins', 'levins_std', 'shannon', 'hurlbert', 'feinsinger', 'occurrence')
 
 # Plain-R indices: x (samples x features), states from `groups` (means) or

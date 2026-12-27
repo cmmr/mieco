@@ -102,8 +102,7 @@
 beta_mpd <- function (
     counts, tree = NULL, taxa_dm = NULL, margin = 1L, pairs = NULL,
     clust = NULL, cpus = n_cpus() ) {
-  mieco_begin('beta_mpd')
-  bphylo_metric(counts, tree, taxa_dm, 0L, FALSE, margin, pairs, clust, cpus, 'beta_mpd')
+  native_fn('beta_mpd')
 }
 
 #' @rdname beta_mpd
@@ -111,8 +110,7 @@ beta_mpd <- function (
 weighted_beta_mpd <- function (
     counts, tree = NULL, taxa_dm = NULL, margin = 1L, pairs = NULL,
     clust = NULL, cpus = n_cpus() ) {
-  mieco_begin('weighted_beta_mpd')
-  bphylo_metric(counts, tree, taxa_dm, 0L, TRUE, margin, pairs, clust, cpus, 'weighted_beta_mpd')
+  native_fn('weighted_beta_mpd')
 }
 
 #' @rdname beta_mpd
@@ -120,8 +118,7 @@ weighted_beta_mpd <- function (
 beta_mntd <- function (
     counts, tree = NULL, taxa_dm = NULL, margin = 1L, pairs = NULL,
     clust = NULL, cpus = n_cpus() ) {
-  mieco_begin('beta_mntd')
-  bphylo_metric(counts, tree, taxa_dm, 1L, FALSE, margin, pairs, clust, cpus, 'beta_mntd')
+  native_fn('beta_mntd')
 }
 
 #' @rdname beta_mpd
@@ -129,8 +126,7 @@ beta_mntd <- function (
 weighted_beta_mntd <- function (
     counts, tree = NULL, taxa_dm = NULL, margin = 1L, pairs = NULL,
     clust = NULL, cpus = n_cpus() ) {
-  mieco_begin('weighted_beta_mntd')
-  bphylo_metric(counts, tree, taxa_dm, 1L, TRUE, margin, pairs, clust, cpus, 'weighted_beta_mntd')
+  native_fn('weighted_beta_mntd')
 }
 
 
@@ -232,8 +228,7 @@ weighted_beta_mntd <- function (
 beta_nti <- function (
     counts, tree = NULL, taxa_dm = NULL, weighted = TRUE, n_draws = 999L,
     margin = 1L, pairs = NULL, seed = 0L, cpus = n_cpus() ) {
-  mieco_begin('beta_nti')
-  beta_nti_core(counts, tree, taxa_dm, weighted, n_draws, margin, pairs, seed, cpus)
+  native_fn('beta_nti')
 }
 
 
@@ -363,8 +358,7 @@ beta_nti <- function (
 raup_crick_bray <- function (
     counts, n_draws = 999L, margin = 1L, pairs = NULL, seed = 0L,
     cpus = n_cpus() ) {
-  mieco_begin('raup_crick_bray')
-  raup_crick_core(counts, 0L, n_draws, margin, pairs, seed, cpus)
+  native_fn('raup_crick_bray')
 }
 
 #' @rdname raup_crick_bray
@@ -372,8 +366,7 @@ raup_crick_bray <- function (
 raup_crick_null <- function (
     counts, n_draws = 999L, margin = 1L, pairs = NULL, seed = 0L,
     cpus = n_cpus() ) {
-  mieco_begin('raup_crick_null')
-  raup_crick_core(counts, 1L, n_draws, margin, pairs, seed, cpus)
+  native_fn('raup_crick_null')
 }
 
 
@@ -516,11 +509,7 @@ assembly_processes <- function (
     n_draws = 999L, nti_threshold = 2, rc_threshold = 0.95,
     beta_nti = NULL, rc_bray = NULL, margin = 1L, seed = 0L,
     split = NULL, cpus = n_cpus() ) {
-  mieco_begin('assembly_processes')
-  if (!is.null(split)) return (split_run(environment()))
-  assembly_core(
-    counts, tree, taxa_dm, groups, data, n_draws, nti_threshold,
-    rc_threshold, beta_nti, rc_bray, margin, seed, cpus )
+  native_fn('assembly_processes')
 }
 
 
@@ -547,390 +536,6 @@ assembly_dist_info <- function (method) {
 ASSEMBLY_PROCESSES <- c(
   'homogeneous selection', 'heterogeneous selection',
   'homogenizing dispersal', 'dispersal limitation', 'undominated' )
-
-
-# A distance-matrix vector v (over the whole triangle) as a mieco dist.
-assembly_dist <- function (v, n, samples) {
-  attr(v, 'Size')   <- n
-  attr(v, 'Labels') <- samples
-  attr(v, 'Diag')   <- FALSE
-  attr(v, 'Upper')  <- FALSE
-  v <- new_mieco(v, 'dist', base = 'dist')
-  v
-}
-
-
-# Checks a count, `n_draws`.
-assembly_n_draws <- function (n_draws, min = 1) {
-  if (!is.numeric(n_draws) || length(n_draws) != 1 || !is.finite(n_draws) ||
-      n_draws < min || n_draws %% 1 != 0 || n_draws > 1e8)
-    stop_input('`n_draws` must be a whole number from ', min, ' to 1e8.', arg = 'n_draws')
-  as.integer(n_draws)
-}
-
-
-# The counts, tree or taxa_dm, and pairs, ready for C_beta_phylo().
-# `env` holds counts, tree, taxa_dm, margin, pairs, seed (optional), cpus.
-bphylo_inputs <- function (env = parent.frame()) {
-
-  if (!is.null(env$tree) && !is.null(env$taxa_dm))
-    stop_input('Give either `tree` or `taxa_dm`, not both.')
-  use_dm <- !is.null(env$taxa_dm)
-
-  validate_counts(env)
-  validate_margin(env)
-  na_rule(env, 'counts', 'groups')
-  validate_cpus(env)
-  validate_pairs(env)
-  if (exists('seed', envir = env, inherits = FALSE)) validate_seed(env)
-
-  counts <- env$counts
-  margin <- env$margin
-  tree   <- if (use_dm) NULL else env$tree
-
-  switch(
-    EXPR = get_matrix_package(counts),
-    'base'   = { dims <- dim(counts);                 dn <- dimnames(counts) },
-    'slam'   = { dims <- c(counts$nrow, counts$ncol); dn <- counts$dimnames  },
-    'Matrix' = { dims <- counts@Dim;                  dn <- counts@Dimnames  } )
-  if (is.null(dn)) dn <- list(NULL, NULL)
-  if (margin == 2L) { dims <- rev(dims); dn <- rev(dn) }
-
-  if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
-  vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
-  if (!is.numeric(vals)) stop_input('`counts` must be numeric.', arg = 'counts')
-
-  n        <- as.integer(dims[[1]])
-  D        <- as.integer(dims[[2]])
-  samples  <- if (length(dn[[1]])) as.character(dn[[1]])
-  features <- if (length(dn[[2]])) as.character(dn[[2]])
-
-  epar <- echd <- elen <- NULL
-  dm   <- numeric(0)
-  if (use_dm) {
-    dm <- phylo_taxa_dm(env$taxa_dm, features, D, FALSE)$dm
-  }
-  else {
-    if (is.null(tree))
-      stop_input(
-        '`tree` or `taxa_dm` is required: a phylo object whose tips are the ',
-        'taxa of `counts` (or a phyloseq, rbiom, TreeSummarizedExperiment or ',
-        'moxi object that holds one), or the dissimilarities among the taxa.', arg = 'tree' )
-    tree <- moxi_tree(tree)
-    if (!inherits(tree, 'phylo') || is.null(tree$tip.label))
-      stop_input('`tree` is not a valid phylo object.', arg = 'tree')
-    if (is.null(features))
-      stop_input('`counts` must have taxa names, to match them to the tips of `tree`.', arg = 'counts')
-    if (is.null(tree$edge.length) || anyNA(tree$edge.length))
-      stop_input('`tree` must have branch lengths, with none missing.', arg = 'tree')
-    if (!is.numeric(tree$edge.length) || any(tree$edge.length < 0))
-      stop_input('`tree` must not have negative branch lengths.', arg = 'tree')
-    if (D >= 2L) {
-      tr   <- philr_tree(tree, features)
-      epar <- tr$edge_par
-      echd <- tr$edge_child
-      elen <- tr$edge_len
-    }
-    else {
-      if (length(setdiff(features, as.character(tree$tip.label))))
-        philr_tree(tree, features) # for its error message
-    }
-  }
-
-  pairs <- env$pairs
-  if (!is.null(pairs)) pairs <- sort(unique(as.double(pairs)))
-
-  list(
-    counts = counts, margin = margin, n = n, D = D, samples = samples,
-    features = features, epar = epar, echd = echd, elen = elen,
-    dm = if (is.null(epar)) dm else NULL, pairs = pairs, cpus = env$cpus,
-    seed = if (exists('seed', envir = env, inherits = FALSE)) env$seed else 0L )
-}
-
-
-bphylo_call <- function (inp, stat, weighted, n_draws = 0L, perms = NULL) {
-  .Call(
-    C_beta_phylo, inp$counts, inp$margin, inp$epar, inp$echd, inp$elen,
-    inp$dm, as.integer(stat), as.logical(weighted), inp$pairs,
-    as.integer(n_draws), as.double(inp$seed), as.integer(inp$cpus), perms )
-}
-
-
-bphylo_metric <- function (counts, tree, taxa_dm, stat, weighted, margin, pairs, clust, cpus, id) {
-  validate_clust()
-  inp <- bphylo_inputs()
-  res <- bphylo_call(inp, stat, weighted)
-  d   <- assembly_dist(res$obs, inp$n, inp$samples)
-  dist_result(d, id)
-}
-
-
-# beta_nti(); `null_perms`, an internal hook for exact comparisons: an
-# n_draws x D integer matrix, row r giving for each taxon (in the order of
-# counts' columns) the 1-based position of the taxon whose tip it takes.
-beta_nti_core <- function (
-    counts, tree, taxa_dm, weighted, n_draws, margin, pairs, seed, cpus,
-    null_perms = NULL ) {
-
-  if (!is.logical(weighted) || length(weighted) != 1 || is.na(weighted))
-    stop_input('`weighted` must be TRUE or FALSE.', arg = 'weighted')
-  n_draws <- assembly_n_draws(n_draws)
-  inp     <- bphylo_inputs()
-
-  perms <- NULL
-  if (!is.null(null_perms)) {
-    null_perms <- as.matrix(null_perms)
-    if (ncol(null_perms) != inp$D)
-      stop_input('`null_perms` must have one column per taxon.', arg = 'null_perms') # nocov
-    n_draws <- nrow(null_perms)
-    perms   <- as.integer(t(null_perms) - 1L)
-  }
-
-  res  <- bphylo_call(inp, 1L, weighted, n_draws, perms)
-  z    <- (res$obs - res$mean) / res$sd
-  same <- which(res$sd == 0 & res$n_used > 1)
-  if (length(same)) {
-    tol     <- 1e-12 * pmax(abs(res$obs[same]), abs(res$mean[same]))
-    dev     <- res$obs[same] - res$mean[same]
-    z[same] <- ifelse(abs(dev) <= tol, 0, sign(dev) * Inf)
-  }
-
-  d <- assembly_dist(z, inp$n, inp$samples)
-  attr(d, 'method')    <- 'beta_nti'
-  attr(d, 'beta_mntd') <- res$obs
-  attr(d, 'null_mean') <- res$mean
-  attr(d, 'null_sd')   <- res$sd
-  attr(d, 'n_draws')   <- n_draws
-  attr(d, 'weighted')  <- weighted
-  set_mieco(d, title = ASSEMBLY_DISTS$beta_nti$title)
-}
-
-
-# raup_crick_bray() (mode 0) and raup_crick_null() (mode 1).
-# `null_tables`, an internal hook for exact comparisons: a list of n_draws
-# null tables, each a matrix of samples x taxa (columns in the order of
-# counts'), used instead of drawing them.
-raup_crick_core <- function (
-    counts, mode, n_draws, margin, pairs, seed, cpus, null_tables = NULL ) {
-
-  n_draws <- assembly_n_draws(n_draws)
-  validate_counts()
-  validate_margin()
-  validate_cpus()
-  validate_seed()
-  validate_pairs()
-
-  if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
-  vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
-  if (!is.numeric(vals)) stop_input('`counts` must be numeric.', arg = 'counts')
-  if (mode == 0L && any(vals %% 1 != 0, na.rm = TRUE))
-    stop_input(
-      '`counts` must be whole numbers (counts of individuals) for ',
-      'raup_crick_bray(): rarefy them first, with rarefy().', arg = 'counts' )
-  remove('vals')
-
-  switch(
-    EXPR = get_matrix_package(counts),
-    'base'   = { dims <- dim(counts);                 dn <- dimnames(counts) },
-    'slam'   = { dims <- c(counts$nrow, counts$ncol); dn <- counts$dimnames  },
-    'Matrix' = { dims <- counts@Dim;                  dn <- counts@Dimnames  } )
-  if (is.null(dn)) dn <- list(NULL, NULL)
-  if (margin == 2L) { dims <- rev(dims); dn <- rev(dn) }
-  n       <- as.integer(dims[[1]])
-  D       <- as.integer(dims[[2]])
-  samples <- if (length(dn[[1]])) as.character(dn[[1]])
-  if (!is.null(pairs)) pairs <- sort(unique(as.double(pairs)))
-
-  sup <- NULL
-  if (!is.null(null_tables)) {
-    n_draws <- length(null_tables)
-    sup <- do.call(rbind, lapply(null_tables, as.matrix))
-    storage.mode(sup) <- 'double'
-  }
-
-  res <- .Call(
-    C_raup_crick, counts, margin, as.integer(mode), pairs, n_draws,
-    as.double(seed), as.integer(cpus), sup )
-
-  if (mode == 0L) {
-    alpha <- (res$lt + res$eq / 2) / n_draws
-    d <- assembly_dist(2 * alpha - 1, n, samples)
-    attr(d, 'method')  <- 'raup_crick_bray'
-    attr(d, 'bray')    <- res$obs
-    attr(d, 'n_draws') <- n_draws
-    return (set_mieco(d, title = ASSEMBLY_DISTS$raup_crick_bray$title))
-  }
-
-  # A pair with an empty sample: NA.
-  rich  <- if (n > 0) phylo_richness(counts, margin, n) else integer(0) # nocov (validate_counts() requires a sample)
-  v     <- (res$eq + res$gt + 1) / (n_draws + 1)
-  empty <- rich == 0
-  if (any(empty) && n > 1) {
-    ij <- which(lower.tri(matrix(0, n, n)), arr.ind = TRUE)
-    v[empty[ij[, 1]] | empty[ij[, 2]]] <- NA_real_
-  }
-  d <- assembly_dist(v, n, samples)
-  attr(d, 'method')  <- 'raup_crick_null'
-  attr(d, 'shared')  <- as.integer(res$obs)
-  attr(d, 'n_draws') <- n_draws
-  set_mieco(d, title = ASSEMBLY_DISTS$raup_crick_null$title)
-}
-
-
-# A dist or square matrix of a statistic as a vector over the triangle,
-# with its labels.
-assembly_triangle <- function (x, what) {
-  if (inherits(x, 'dist') && is.numeric(x)) {
-    n <- attr(x, 'Size', exact = TRUE)
-    return (list(v = as.vector(unclass(x))[seq_len(n * (n - 1) / 2)], n = n,
-                 labels = attr(x, 'Labels', exact = TRUE)))
-  }
-  if (is.matrix(x) && is.numeric(x) && nrow(x) == ncol(x)) {
-    return (list(v = x[lower.tri(x)], n = nrow(x), labels = rownames(x)))
-  }
-  stop_input('`', what, '` must be a result of ', what, '(), a dist, or a square matrix.', arg = what)
-}
-
-
-assembly_core <- function (
-    counts, tree, taxa_dm, groups, data, n_draws, nti_threshold,
-    rc_threshold, beta_nti, rc_bray, margin, seed, cpus ) {
-
-  for (a in c('nti_threshold', 'rc_threshold')) {
-    v <- get(a)
-    if (!is.numeric(v) || length(v) != 1 || !is.finite(v) || v < 0)
-      stop_input('`', a, '` must be a single non-negative number.', arg = a)
-  }
-  given <- !is.null(beta_nti) && !is.null(rc_bray)
-  both  <- !is.null(tree) && !is.null(taxa_dm)  # An error, below.
-  if (!given) n_draws <- assembly_n_draws(n_draws)
-
-  # Samples with a missing group are left out (?mieco_missing): of the
-  # counts, and of the given results, which must then be distances over the
-  # same samples.
-  if (!is.null(groups)) {
-    square <- function (x) is.matrix(x) && is.numeric(x) && nrow(x) == ncol(x)
-    if (square(beta_nti)) beta_nti <- stats::as.dist(beta_nti)
-    if (square(rc_bray))  rc_bray  <- stats::as.dist(rc_bray)
-    if (!is.null(counts)) {
-      validate_counts()
-      validate_margin()
-      na_rule(environment(), 'counts', c('groups', 'beta_nti', 'rc_bray'))
-    }
-    else if (given) {
-      na_rule(environment(), 'beta_nti', c('groups', 'rc_bray'))
-    }
-  }
-
-  # The samples: from `counts`, or else from the given results.
-  if (!is.null(counts)) {
-    validate_counts()
-    validate_margin()
-    switch(
-      EXPR = get_matrix_package(counts),
-      'base'   = { dims <- dim(counts);                 dn <- dimnames(counts) },
-      'slam'   = { dims <- c(counts$nrow, counts$ncol); dn <- counts$dimnames  },
-      'Matrix' = { dims <- counts@Dim;                  dn <- counts@Dimnames  } )
-    if (is.null(dn)) dn <- list(NULL, NULL)
-    if (margin == 2L) { dims <- rev(dims); dn <- rev(dn) }
-    n      <- as.integer(dims[[1]])
-    labels <- if (length(dn[[1]])) as.character(dn[[1]])
-  }
-  else if (given) {
-    t1     <- assembly_triangle(beta_nti, 'beta_nti')
-    n      <- t1$n
-    labels <- if (length(t1$labels)) as.character(t1$labels)
-  }
-  else {
-    stop_input('`counts` is required, unless `beta_nti` and `rc_bray` are both given.', arg = 'counts')
-  }
-  if (n < 2) stop_input('`counts` must have at least two samples.', arg = 'counts')
-
-  # Within-group pairs.
-  g     <- NULL
-  pairs <- NULL
-  ij    <- which(lower.tri(matrix(0, n, n)), arr.ind = TRUE)  # (row j, col i), i < j
-  if (!is.null(groups)) {
-    g     <- test_group_values(groups, data, n, labels, ref = '`counts`')$groups
-    gi    <- as.character(g)
-    pairs <- which(gi[ij[, 2]] == gi[ij[, 1]])
-    if (length(pairs) == 0)
-      stop_input('No group has two or more samples.', arg = 'groups')
-  }
-
-  # The statistics.
-  if (is.null(beta_nti)) {
-    if (!both && !is.null(taxa_dm)) tree <- NULL  # An embedded tree isn't used.
-    beta_nti <- beta_nti_core(counts, tree, taxa_dm, TRUE, n_draws, margin, pairs, seed, cpus)
-  }
-  if (is.null(rc_bray)) {
-    # (Another seed: two null models on the same streams would not be
-    # independent of each other.)
-    validate_seed()
-    rc_bray <- raup_crick_core(counts, 0L, n_draws, margin, pairs, pair_seed(seed, 1L), cpus)
-  }
-  t1 <- assembly_triangle(beta_nti, 'beta_nti')
-  t2 <- assembly_triangle(rc_bray, 'rc_bray')
-  if (t1$n != n || t2$n != n)
-    stop_input('`beta_nti` and `rc_bray` must be over the same samples as `counts`.', arg = 'beta_nti')
-  if (!is.null(labels) && length(t1$labels) && !identical(as.character(t1$labels), labels))
-    stop_input('`beta_nti` is not over the same samples as `counts`.', arg = 'beta_nti')
-  if (!is.null(labels) && length(t2$labels) && !identical(as.character(t2$labels), labels))
-    stop_input('`rc_bray` is not over the same samples as `counts`.', arg = 'rc_bray')
-
-  keep <- if (is.null(pairs)) seq_len(nrow(ij)) else pairs
-  keep <- keep[!is.na(t1$v[keep])]
-
-  b  <- t1$v[keep]
-  rc <- t2$v[keep]
-  k  <- rep(NA_integer_, length(keep))
-  t1 <- nti_threshold[[1L]]
-  t2 <- rc_threshold[[1L]]
-  k[b > t1]  <- 2L
-  k[b < -t1] <- 1L
-  rest <- is.na(k)
-  k[rest & rc > t2]  <- 4L
-  k[rest & rc < -t2] <- 3L
-  k[rest & !is.na(rc) & abs(rc) <= t2] <- 5L
-  process <- factor(ASSEMBLY_PROCESSES[k], levels = ASSEMBLY_PROCESSES)
-
-  lab <- if (is.null(labels)) as.character(seq_len(n)) else labels
-  df  <- data.frame(
-    sample_1 = lab[ij[keep, 2]],
-    sample_2 = lab[ij[keep, 1]],
-    stringsAsFactors = FALSE )
-  if (!is.null(g)) df$group <- g[ij[keep, 2]]
-  df$beta_nti <- b
-  df$rc_bray  <- rc
-  df$process  <- process
-  rownames(df) <- NULL
-
-  # Proportions, overall and per group.
-  prop_row <- function (p, name) {
-    p  <- p[!is.na(p)]
-    tb <- as.vector(table(p)) / max(length(p), 1)
-    if (length(p) == 0) tb[] <- NA_real_
-    out <- data.frame(group = name, n_pairs = length(p), stringsAsFactors = FALSE)
-    for (i in seq_along(ASSEMBLY_PROCESSES))
-      out[[gsub(' ', '_', ASSEMBLY_PROCESSES[[i]])]] <- tb[[i]]
-    out
-  }
-  props <- prop_row(process, 'all')
-  if (!is.null(g)) {
-    gk  <- df$group
-    lev <- if (is.factor(gk)) levels(droplevels(gk)) else sort(unique(as.character(gk)), method = 'radix')
-    for (l in lev) props <- rbind(props, prop_row(process[as.character(gk) == l], l))
-  }
-  rownames(props) <- NULL
-
-  nd <- if (given) NA_integer_ else n_draws
-  attr(df, 'proportions')   <- props
-  attr(df, 'nti_threshold') <- nti_threshold
-  attr(df, 'rc_threshold')  <- rc_threshold
-  attr(df, 'n_draws')       <- nd
-  df <- new_mieco(df, 'assembly', base = 'data.frame')
-  set_mieco(df, title = 'Community Assembly Processes')
-}
 
 
 #------------------------------------------------------------------------------

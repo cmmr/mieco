@@ -79,7 +79,7 @@
         x   <- as.matrix(cs$counts)[idx, , drop = FALSE]
         if (identical(cs$norm, 'percent')) x <- x / rowSums(x)
         cp  <- clarke_p(x, as.character(cs$groups)[idx],
-                        mieco:::induced_perms(cs$perms, idx))
+                        induced_perms(cs$perms, idx))
         expect_equal(r$p_value, unname(cp[r$feature]), info = info)
         ok <- !is.na(e$p_value)
         expect_identical(is.na(r$p_value), is.na(e$p_value), info = info)

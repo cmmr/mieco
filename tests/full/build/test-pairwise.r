@@ -49,7 +49,7 @@
   idx <- which(g %in% c('a', 'b'))
   one <- permanova(
     pair_dm(d, idx), g[idx], strata = meta$block[idx], permutations = 49,
-    seed = mieco:::pair_seed(0L, 1L), cpus = 1 )
+    seed = pair_seed(0L, 1L), cpus = 1 )
   expect_identical(r1$pairwise$p_value[[1]], one$p_value)
 
   # Within strata, the induced permutations stay within strata.
@@ -57,7 +57,7 @@
   b   <- meta$block
   for (k in seq_along(labs)) {
     idx <- which(g %in% strsplit(labs[[k]], '-')[[1]])
-    ip  <- mieco:::induced_perms(pb, idx)
+    ip  <- induced_perms(pb, idx)
     expect_true(all(apply(ip, 1, function (r) all(sort(r) == seq_along(idx)) && all(b[idx][r] == b[idx]))))
   }
 
@@ -70,18 +70,10 @@
 
   # The induced permutations of the identity are the identity; a cycle
   # through samples outside the pair is skipped.
-  expect_identical(mieco:::induced_perms(matrix(1:5, 1), c(2L, 4L)), matrix(1:2, 1))
-  expect_identical(mieco:::induced_perms(matrix(c(2L, 3L, 4L, 5L, 1L), 1), c(1L, 4L)), matrix(2:1, 1))
-  expect_identical(mieco:::induced_perms(matrix(integer(0), 0, 5), 1:2), matrix(integer(0), 0, 2))
+  expect_identical(induced_perms(matrix(1:5, 1), c(2L, 4L)), matrix(1:2, 1))
+  expect_identical(induced_perms(matrix(c(2L, 3L, 4L, 5L, 1L), 1), c(1L, 4L)), matrix(2:1, 1))
+  expect_identical(induced_perms(matrix(integer(0), 0, 5), 1:2), matrix(integer(0), 0, 2))
 
-  # dist_subset() matches as.matrix().
-  dv <- mieco:::dist_vector(d)
-  sb <- mieco:::dist_subset(dv, c(2L, 5L, 9L, 34L))
-  expect_identical(c(sb), c(pair_dm(d, c(2, 5, 9, 34))))
-  expect_identical(attr(sb, 'Labels'), rownames(meta)[c(2, 5, 9, 34)])
-  du <- mieco:::dist_subset(mieco:::dist_vector(stats::as.dist(unname(as.matrix(d)))), c(2L, 5L, 9L, 34L))
-  expect_identical(c(du), c(sb))
-  expect_null(attr(du, 'Labels'))
 
 
 

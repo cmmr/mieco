@@ -85,6 +85,7 @@ if (identical(args, 'inputs')) {
   add('syn_zero',  'syn', setNames(c(rep(0, 10), r[11:30]), colnames(syn)), c(3, 10))
 
   # Rankings that mieco's results define.
+  # (rank_source() was R code of mieco's until it became the core's: install ee46c41 to run this.)
   eff <- function (x, ...) { s <- mieco:::rank_source(x, ...); setNames(s$effect, s$feature) }
   fit <- dirmult_ttest(da, meta$grp, contrast = c('a', 'b'), n_draws = 64L, seed = 1L, cpus = 1L)
   add('dirmult_ttest', 'da', eff(fit), c(1, 5, 20))

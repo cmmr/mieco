@@ -199,22 +199,7 @@
 ancombc_global <- function (
     fit, groups = attr(fit, 'term'), alpha = attr(fit, 'alpha'),
     p_adjust = attr(fit, 'p_adjust'), cpus = n_cpus() ) {
-  mieco_begin('ancombc_global')
-
-  ph  <- posthoc_setup(environment())
-  st  <- posthoc_global_stats(ph)
-  res <- posthoc_adjust_global(st$p, ph$p_adjust, ph$alpha)
-
-  out <- data.frame(
-    feature    = ph$features,
-    w          = st$W,
-    p_value    = st$p,
-    p_adjusted = res$q,
-    reject     = res$reject,
-    stringsAsFactors = FALSE )
-  out <- posthoc_result(out, ph, 'global')
-  posthoc_sensitivity(out, ph, function (f)
-    ancombc_global(f, ph$groups, ph$alpha, ph$p_adjust, ph$cpus) )
+  native_fn('ancombc_global')
 }
 
 
@@ -224,43 +209,7 @@ ancombc_global <- function (
 ancombc_pairwise <- function (
     fit, groups = attr(fit, 'term'), alpha = attr(fit, 'alpha'),
     p_adjust = attr(fit, 'p_adjust'), cpus = n_cpus() ) {
-  mieco_begin('ancombc_pairwise')
-
-  ph <- posthoc_setup(environment())
-  k  <- ph$k
-  D  <- ph$D
-  b  <- ph$beta
-  V  <- ph$vcov
-
-  # Each level against the reference, then each pair (j, i), i < j, as
-  # itertools.combinations(): b_j - b_i.
-  pairs <- if (k > 1L) utils::combn(k, 2L) else matrix(0L, 2L, 0L)  # nocov: posthoc_setup() needs 3 or more levels, so k >= 2
-  m     <- k + ncol(pairs)
-  beta  <- matrix(NA_real_, D, m)
-  var   <- matrix(NA_real_, D, m)
-  beta[, seq_len(k)] <- b
-  var[, seq_len(k)]  <- ph$var
-  for (q in seq_len(ncol(pairs))) {
-    i <- pairs[1L, q]
-    j <- pairs[2L, q]
-    beta[, k + q] <- b[, j] - b[, i]
-    var[, k + q]  <- V[, j, j] + V[, i, i] - 2 * V[, j, i]
-  }
-  labels <- c(ph$labels, if (ncol(pairs))
-    paste(ph$levels[pairs[2L, ]], '-', ph$levels[pairs[1L, ]]))
-
-  if (!is.null(ph$valid)) {
-    beta[!ph$valid, ] <- NaN
-    var[!ph$valid, ]  <- NaN
-  }
-
-  # The screen: the global test, with Benjamini-Hochberg.
-  st     <- posthoc_global_stats(ph)
-  screen <- posthoc_adjust_global(st$p, 'BH', ph$alpha)$reject
-
-  out <- posthoc_mdfdr(ph, beta, var, labels, screen, 'pairwise')
-  posthoc_sensitivity(out, ph, function (f)
-    ancombc_pairwise(f, ph$groups, ph$alpha, ph$p_adjust, ph$cpus) )
+  native_fn('ancombc_pairwise')
 }
 
 
@@ -271,9 +220,7 @@ ancombc_dunnett <- function (
     fit, groups = attr(fit, 'term'), alpha = attr(fit, 'alpha'),
     p_adjust = attr(fit, 'p_adjust'), n_bootstraps = 100L, seed = 0L,
     cpus = n_cpus() ) {
-  mieco_begin('ancombc_dunnett')
-
-  ancombc_dunnett_fit(environment(), null_draws = NULL)
+  native_fn('ancombc_dunnett')
 }
 
 
@@ -284,143 +231,7 @@ ancombc_trend <- function (
     fit, groups = attr(fit, 'term'), alpha = attr(fit, 'alpha'),
     p_adjust = attr(fit, 'p_adjust'), patterns = NULL, nodes = NULL,
     n_bootstraps = 100L, seed = 0L, cpus = n_cpus() ) {
-  mieco_begin('ancombc_trend')
-
-  ancombc_trend_fit(environment(), null_draws = NULL)
-}
-
-
-
-# The bootstrapped tests with given null draws (tests): `null_draws` is a
-# features x k x n_bootstraps array (Dunnett: t or normal values; trend:
-# standard normal coefficients), used in place of the sampler.
-ancombc_dunnett_details <- function (
-    fit, groups = attr(fit, 'term'), alpha = attr(fit, 'alpha'),
-    p_adjust = attr(fit, 'p_adjust'), n_bootstraps = 100L, seed = 0L,
-    cpus = n_cpus(), null_draws = NULL ) {
-
-  ancombc_dunnett_fit(environment(), null_draws)
-}
-
-ancombc_trend_details <- function (
-    fit, groups = attr(fit, 'term'), alpha = attr(fit, 'alpha'),
-    p_adjust = attr(fit, 'p_adjust'), patterns = NULL, nodes = NULL,
-    n_bootstraps = 100L, seed = 0L, cpus = n_cpus(), null_draws = NULL ) {
-
-  ancombc_trend_fit(environment(), null_draws)
-}
-
-
-
-ancombc_dunnett_fit <- function (env, null_draws) {
-
-  ph <- posthoc_setup(env, boot = TRUE)
-  D  <- ph$D
-  k  <- ph$k
-
-  beta <- ph$beta
-  var  <- ph$var
-  if (!is.null(ph$valid)) {
-    beta[!ph$valid, ] <- NaN
-    var[!ph$valid, ]  <- NaN
-  }
-  W <- beta / sqrt(pmax(var, 0))
-
-  draws <- posthoc_draws(null_draws, D, k, ph$n_bootstraps)
-  exceed <- .Call(
-    C_ancombc_dunnett, W, if (!is.null(ph$dof)) as.double(ph$dof),
-    ph$n_bootstraps, ph$seed, draws, ph$cpus )
-
-  # The screen (_dunn_global()).
-  p_global <- exceed / ph$n_bootstraps
-  if (!is.null(ph$valid)) p_global[!ph$valid] <- 1
-  screen <- posthoc_adjust_global(p_global, 'BH', ph$alpha)$reject
-
-  out <- posthoc_mdfdr(ph, beta, var, ph$labels, screen, 'dunnett')
-  posthoc_sensitivity(out, ph, function (f)
-    ancombc_dunnett(f, ph$groups, ph$alpha, ph$p_adjust, ph$n_bootstraps, ph$seed, ph$cpus) )
-}
-
-
-
-ancombc_trend_fit <- function (env, null_draws) {
-
-  ph <- posthoc_setup(env, boot = TRUE)
-  D  <- ph$D
-  k  <- ph$k
-
-
-  #--------------------------------------------------------
-  # Patterns and nodes.
-  #--------------------------------------------------------
-  patterns <- env$patterns
-  nodes    <- env$nodes
-
-  if (is.null(patterns)) {
-    inc <- diag(k)
-    if (k > 1L) inc[cbind(2:k, 1:(k - 1L))] <- -1
-    patterns <- list(increasing = inc, decreasing = -inc)
-  }
-  if (is.matrix(patterns)) patterns <- list(patterns)
-  if (!is.list(patterns) || length(patterns) == 0L)
-    stop_input('`patterns` must be a list of constraint matrices.', arg = 'patterns')
-  for (i in seq_along(patterns)) {
-    p <- patterns[[i]]
-    if (!is.numeric(p) || !is.matrix(p) || ncol(p) != k || nrow(p) < 1L || !all(is.finite(p)))
-      stop_input(
-        'Each of `patterns` must be a numeric matrix with one column per ',
-        'coefficient of `groups` (', k, ').' )
-    storage.mode(p) <- 'double'
-    patterns[[i]] <- unname(p)
-  }
-  nms <- names(patterns)
-  if (is.null(nms)) nms <- rep('', length(patterns))
-  nms[!nzchar(nms)] <- paste0('pattern', which(!nzchar(nms)))
-  names(patterns) <- nms
-
-  if (is.null(nodes)) nodes <- rep(k, length(patterns))
-  if (!is.null(names(nodes)) && all(names(nodes) %in% nms)) nodes <- nodes[nms]
-  if (!is.numeric(nodes) || length(nodes) != length(patterns) || anyNA(nodes) ||
-      any(nodes %% 1 != 0) || any(nodes < 1 | nodes > k))
-    stop_input('`nodes` must give each pattern a coefficient between 1 and ', k, '.', arg = 'nodes')
-
-
-  #--------------------------------------------------------
-  # Statistics and bootstrap (C).
-  #--------------------------------------------------------
-  draws <- posthoc_draws(null_draws, D, k, ph$n_bootstraps)
-  res   <- .Call(
-    C_ancombc_trend, ph$beta, ph$var, ph$vcov,
-    if (!is.null(ph$valid)) ph$valid, patterns, as.integer(nodes) - 1L,
-    ph$n_bootstraps, ph$seed, draws, ph$cpus )
-
-  pval <- res$counts[seq_len(D)] / ph$n_bootstraps
-  if (!is.null(ph$valid)) pval[!ph$valid] <- 1
-  adj  <- posthoc_adjust_global(pval, ph$p_adjust, ph$alpha)
-
-  out <- data.frame(
-    feature    = ph$features,
-    pattern    = nms[res$counts[D + seq_len(D)]],
-    w          = res$W,
-    p_value    = pval,
-    p_adjusted = adj$q,
-    reject     = adj$reject,
-    stringsAsFactors = FALSE )
-
-  out <- posthoc_result(out, ph, 'trend')
-
-  # The sensitivity analysis uses the global test's decisions, as ANCOMBC's
-  # (its trend test is random).
-  glob <- function (f) ancombc_global(f, ph$groups, ph$alpha, ph$p_adjust, ph$cpus)
-  if (!is.null(ph$sensitivity))
-    out <- posthoc_sensitivity(out, ph, glob, main_reject = glob(ph$fit)$reject)
-  attr(out, 'p_value_bound') <- 1 / ph$n_bootstraps
-  attr(out, 'patterns') <- patterns
-  attr(out, 'nodes')    <- stats::setNames(as.integer(nodes), nms)
-  beta <- res$beta
-  dimnames(beta) <- list(ph$features, ph$labels)
-  attr(out, 'coef') <- beta
-  out
+  native_fn('ancombc_trend')
 }
 
 
@@ -445,129 +256,6 @@ as_data_frame_mieco_ancombc_trend <- function (x, ...) {
 }
 
 
-#------------------------------------------------------------------------------
-# Shared pieces.
-#------------------------------------------------------------------------------
-
-# Checks the arguments of a post-hoc test (in env) and extracts the fit's
-# grouping coefficients. Returns a list: D, k, features, beta (D x k), var
-# (D x k), vcov (D x k x k), dof (NULL or D), valid (NULL or logical D),
-# levels (the non-reference levels, or every level without an intercept),
-# labels (each coefficient's comparison), groups, alpha, p_adjust, method,
-# cpus, and with boot = TRUE n_bootstraps and seed.
-posthoc_setup <- function (env, boot = FALSE) {
-
-  fit <- env$fit
-  if (!is_mieco(fit, 'ancombc') || is.null(attr(fit, 'coef')) ||
-      is.null(attr(attr(fit, 'design'), 'xlevels')))
-    stop_input('`fit` must be a result of ancombc() or ancombc2().', arg = 'fit')
-
-  validate_cpus(env)
-
-  groups <- env$groups
-  design <- attr(fit, 'design')
-  xlev   <- attr(design, 'xlevels')
-  terms  <- attr(design, 'term.labels')
-
-  if (is.null(groups))
-    stop_input(
-      '`groups` is required: the fit was made without one, so name a ',
-      'categorical variable of its formula.', arg = 'groups' )
-  if (!is.character(groups) || length(groups) != 1L || is.na(groups))
-    stop_input('`groups` must be the name of a variable in the fit\'s formula.', arg = 'groups')
-  term <- match(groups, label_name(terms))
-  if (is.na(term))
-    stop_input('`groups` must be a term in the fit\'s formula: ', name_list(groups), ' is not.', arg = 'groups')
-  if (!groups %in% names(xlev))
-    stop_input('`groups` (', name_list(groups), ') must be categorical.', arg = 'groups')
-  lev <- xlev[[groups]]
-  if (length(lev) < 3L)
-    stop_input('`groups` must have at least three observed levels.', arg = 'groups')
-  gi <- which(attr(design, 'assign') == term)
-  if (length(gi) < 2L)
-    # nocov start (the fits' designs code a factor of three or more levels
-    # in two or more columns, by treatment or full coding)
-    stop_input(
-      '`groups` (', name_list(groups), ') gives fewer than two design columns: ',
-      'it must be categorical.', arg = 'groups' )
-    # nocov end
-
-  # Treatment coding (with an intercept): the levels after the first, each
-  # against the first. Full coding: every level, as itself.
-  if (length(gi) == length(lev) - 1L) {
-    levels <- lev[-1L]
-    labels <- paste(levels, '-', lev[[1L]])
-  }
-  else {
-    levels <- lev
-    labels <- lev
-  }
-
-  alpha <- env$alpha
-  if (!is.numeric(alpha) || length(alpha) != 1L || is.na(alpha) || !(alpha > 0 && alpha < 1))
-    stop_input('`alpha` must be a single number strictly between 0 and 1.', arg = 'alpha')
-
-  p_adjust <- pairwise_method(TRUE, env$p_adjust, TRUE)
-
-  coef <- attr(fit, 'coef')
-  est  <- attr(fit, 'estimable')
-  # Features whose coefficients are not estimable, or not finite (as from
-  # a fit of zero variance), are left out as non-estimable.
-  valid <- apply(is.finite(coef[, gi, drop = FALSE]), 1L, all)
-  if (!is.null(est)) valid <- valid & apply(est[, gi, drop = FALSE], 1L, all)
-  if (all(valid)) valid <- NULL
-
-  out <- list(
-    D        = nrow(coef),
-    k        = length(gi),
-    features = rownames(coef),
-    beta     = unname(coef[, gi, drop = FALSE]),
-    var      = unname(attr(fit, 'var')[, gi, drop = FALSE]),
-    vcov     = unname(attr(fit, 'vcov')[, gi, gi, drop = FALSE]),
-    dof      = if (!is.null(attr(fit, 'dof'))) unname(attr(fit, 'dof')),
-    valid    = unname(valid),
-    levels   = levels,
-    labels   = labels,
-    groups   = groups,
-    alpha    = as.double(alpha),
-    p_adjust = p_adjust,
-    method   = attr(fit, 'method'),
-    cpus     = env$cpus,
-    fit      = fit,
-    sensitivity = attr(fit, 'sensitivity') )
-
-  if (boot) {
-    n_bootstraps <- env$n_bootstraps
-    if (!is.numeric(n_bootstraps) || length(n_bootstraps) != 1L || !is.finite(n_bootstraps) ||
-        n_bootstraps < 1 || n_bootstraps %% 1 != 0 || n_bootstraps > .Machine$integer.max)
-      stop_input('`n_bootstraps` must be a single positive integer.', arg = 'n_bootstraps')
-    validate_seed(env)
-    out$n_bootstraps <- as.integer(n_bootstraps)
-    out$seed         <- env$seed
-  }
-
-  out
-}
-
-
-# The global test's statistics and p-values (_global_stats()).
-posthoc_global_stats <- function (ph) {
-  W <- .Call(C_ancombc_global, ph$beta, ph$vcov, if (!is.null(ph$valid)) ph$valid, ph$cpus)
-  k <- ph$k
-  if (is.null(ph$dof)) {
-    lo <- core_pchisq(W, k)
-    hi <- core_pchisq(W, k, lower.tail = FALSE)
-  }
-  else {
-    lo <- suppressWarnings(core_pf(W, k, ph$dof))
-    hi <- suppressWarnings(core_pf(W, k, ph$dof, lower.tail = FALSE))
-  }
-  p <- 2 * pmin(lo, hi)
-  p[is.na(p)] <- NaN
-  if (!is.null(ph$valid)) p[!ph$valid] <- 1
-  list(W = W, p = p)
-}
-
 
 # Adjustment across features (p.adjust() over the p-values that aren't NaN),
 # NaN as 1, and the decisions.
@@ -577,84 +265,6 @@ posthoc_adjust_global <- function (p, p_adjust, alpha) {
   q[ok] <- core_p_adjust(p[ok], p_adjust)
   q[!ok] <- 1
   list(q = q, reject = q <= alpha)
-}
-
-
-# The mdFDR step shared by the pairwise and Dunnett's tests
-# (_mdfdr_pairwise(), _mdfdr_dunnett()), and their table.
-posthoc_mdfdr <- function (ph, beta, var, labels, screen, test) {
-
-  D  <- ph$D
-  m  <- ncol(beta)
-  se <- sqrt(pmax(var, 0))
-  W  <- beta / se
-
-  p <- if (is.null(ph$dof)) 2 * core_pnorm(abs(W), lower.tail = FALSE)
-       else suppressWarnings(2 * core_pt(abs(W), ph$dof, lower.tail = FALSE))
-  p <- p * screen
-  p[!is.na(p) & p == 0] <- 1
-  p[is.na(p)] <- 1
-
-  R <- sum(screen)
-  q <- matrix(1, D, m)
-  if (R > 0) {
-    n <- m * D / R
-    for (f in seq_len(D)) q[f, ] <- core_p_adjust(p[f, ], ph$p_adjust, n = n)
-  }
-
-  byrow <- function (x) as.vector(t(x))
-  out <- data.frame(
-    feature    = rep(ph$features, each = m),
-    comparison = rep(labels, times = D),
-    log_fc     = byrow(beta),
-    se         = byrow(se),
-    w          = byrow(W),
-    p_value    = byrow(p),
-    p_adjusted = byrow(q),
-    reject     = byrow(q <= ph$alpha),
-    stringsAsFactors = FALSE )
-
-  posthoc_result(out, ph, test)
-}
-
-
-# The sensitivity analysis of a post-hoc result, when the fit has one: the
-# same test (`rerun`, a function of a fit) on the fit at each pseudocount;
-# `passed_ss` is TRUE where its decision (or, for the trend test, the global
-# test's, `main_reject`) is the same in every fit, and `reject_robust` is
-# reject & passed_ss.
-posthoc_sensitivity <- function (out, ph, rerun, main_reject = out$reject) {
-  sens <- ph$sensitivity
-  if (is.null(sens)) return (out)
-  passed <- rep(TRUE, nrow(out))
-  for (f in sens$fits) passed <- passed & (rerun(f)$reject == main_reject)
-  out$passed_ss     <- passed
-  out$reject_robust <- out$reject & passed
-  attr(out, 'sensitivity') <- sens$pseudocounts
-  out
-}
-
-
-posthoc_result <- function (out, ph, test) {
-  attr(out, 'method')   <- ph$method
-  attr(out, 'term')     <- ph$groups
-  attr(out, 'alpha')    <- ph$alpha
-  attr(out, 'p_adjust') <- ph$p_adjust
-  if ('log_fc' %in% names(out)) attr(out, 'log_base') <- exp(1)
-  if (!is.null(ph$n_bootstraps)) {
-    attr(out, 'n_bootstraps') <- ph$n_bootstraps
-    attr(out, 'seed')         <- ph$seed
-  }
-  out <- new_mieco(out, paste0('ancombc_', test), base = 'data.frame')
-  out
-}
-
-
-posthoc_draws <- function (draws, D, k, B) {
-  if (is.null(draws)) return (NULL)
-  stopifnot(is.numeric(draws), identical(as.integer(dim(draws)), as.integer(c(D, k, B))))
-  storage.mode(draws) <- 'double'
-  draws
 }
 
 
@@ -706,46 +316,5 @@ posthoc_draws <- function (draws, D, k, B) {
 #'     structural_zeros(x, grp, neg_lb = TRUE)
 #'
 structural_zeros <- function (counts, groups, data = NULL, margin = 1L, neg_lb = FALSE) {
-
-  data_from_counts(environment(), 'structural_zeros')  # an object's metadata, for a column named
-  data <- sample_data(data)  # rbiom's `.sample` column, or an object's metadata
-  if (missing(groups)) groups <- NULL
-  validate_counts()
-  validate_margin()
-  na_rule(environment(), 'counts', 'groups')
-
-  if (!isTRUE(neg_lb) && !isFALSE(neg_lb))
-    stop_input('`neg_lb` must be TRUE or FALSE.', arg = 'neg_lb')
-
-  if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
-  pkg  <- get_matrix_package(counts)
-  vals <- switch(pkg, base = counts, slam = counts$v, Matrix = counts@x)
-  if (!is.numeric(vals))
-    stop_input('`counts` must be numeric.', arg = 'counts')
-  if (!all(is.finite(vals)))
-    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
-  remove('vals')
-
-  switch(
-    EXPR = pkg,
-    'base'   = { dims <- dim(counts);                 dn <- dimnames(counts) },
-    'slam'   = { dims <- c(counts$nrow, counts$ncol); dn <- counts$dimnames  },
-    'Matrix' = { dims <- counts@Dim;                  dn <- counts@Dimnames  } )
-  D <- as.integer(dims[[3L - margin]])
-  n <- as.integer(dims[[margin]])
-  features <- if (length(dn[[3L - margin]])) as.character(dn[[3L - margin]]) else as.character(seq_len(D))
-  samples  <- if (length(dn[[margin]])) as.character(dn[[margin]])
-
-  des <- test_group_values(groups, data, n, samples, ref = '`counts`')
-  val <- des$groups
-  lev <- if (is.factor(val)) levels(val) else sort(unique(val), method = 'radix')
-  gi  <- if (is.factor(val)) as.integer(val) else match(val, lev)
-
-  nz   <- .Call(C_ancombc_nonzero, counts, margin, gi - 1L, length(lev))
-  size <- rep(tabulate(gi, length(lev)), each = D)
-  p    <- nz / size
-  if (neg_lb) p <- p - 1.96 * sqrt(p * (1 - p) / size)
-
-  out <- matrix(p <= 0, D, length(lev), dimnames = list(features, as.character(lev)))
-  out
+  native_fn('structural_zeros')
 }

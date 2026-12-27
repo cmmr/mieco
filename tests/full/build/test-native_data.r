@@ -3,7 +3,7 @@
 # each against the R function that it follows, by names that begin with a dot
 # (src/core/frame_test.c): factors, the rule for missing values over every kind of
 # input, the taxonomy and feature groups, why a level of a split has no result,
-# and the registries. test-native_alpha_tests.r has whole functions.
+# and the registries. test-native_stored.r has whole functions.
 
 
 # The registries (data-raw/frame_tables.r) ===================================
@@ -136,18 +136,8 @@ same_table <- function (r, n) identical(call_outcome(r), call_outcome(n))
 for (nm in names(taxa)) for (f in list(NULL, c('f1', 'f2', 'f3'), c('f3', 'f2'), paste0('g', 1:7), c('f1', 'f2', 'f9'))) expect_true(
   same_table(taxonomy_table(taxa[[nm]], f), native_call('.taxonomy', taxonomy = taxa[[nm]], features = f)), info = paste(nm, length(f)) )
 
-fg <- list(
-  text = c('b', 'B', 'a', NA, '\u00c9', '\u00e8', 'z'), named = c(f7 = 'b', f2 = 'x', f3 = 'a', f4 = 'x', f5 = 'b', f6 = NA, f1 = 'c', f8 = 'more'), numbers = c(10, 9.5, NA, 10, 1e5, 2, 2),
-  ints = c(3L, 1L, 1L, NA, 2L, 2L, 3L), flags = c(TRUE, FALSE, NA, TRUE, TRUE, TRUE, FALSE), factor = factor(c('b', 'b', 'a', 'a', NA, 'a', 'b'), levels = c('c', 'b', 'a')),
-  given = c('Unassigned', NA, 'zz', 'a', 'a', 'a', 'a'), short = 1:3, one = 'a', empty = character(0), list = as.list(1:7), matrix = matrix(1:7), named_short = c(f1 = 'a', f2 = 'b') )
-# (tolower() knows the letters beyond ASCII only in a UTF-8 locale.)
-if (!l10n_info()[['UTF-8']]) fg$text <- replace(fg$text, 5:6, c('E', 'e'))
-for (nm in names(fg)) for (f in list(NULL, paste0('f', 1:7))) expect_true(
-  same_table(rollup_groups(fg[[nm]], f, 7L), native_call('.feature_groups', feature_groups = fg[[nm]], features = f, p = 7L)), info = nm )
 # The name of a rank: of the taxonomy that the table carries.
 carried <- structure(matrix(1, 2, 3), .taxonomy = tax)
-expect_identical(native_call('.feature_groups', feature_groups = 'phylum', counts = carried, features = c('f3', 'f1', 'f2'), p = 3L),
-                 rollup_groups(c(f3 = NA, f1 = 'Firmicutes', f2 = NA), c('f3', 'f1', 'f2'), 3L))
 expect_error(native_call('.feature_groups', feature_groups = 'Genus', counts = carried, p = 3L),
              '`feature_groups` must name a rank of the taxonomy in `counts` ("Kingdom", "Phylum", "Class"), not "Genus".', fixed = TRUE)
 expect_identical(native_call('.taxonomy', taxonomy = TRUE, counts = carried), taxonomy_table(tax))

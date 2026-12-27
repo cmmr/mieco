@@ -267,13 +267,6 @@ expect_identical(A(rb, 'presence'), pb)
 rb52 <- shared_features(big[1:52, ], sprintf('g%02d', 1:52))
 expect_identical(sum(rb52$n_features), 8L)
 
-# The two ways of counting inclusive sizes agree.
-for (res in list(res3, res5, rd, shared_features(counts, grp5))) {
-  pm <- A(res, 'patterns')
-  expect_identical(shared_inclusive(pm, res$n_features, zeta = TRUE), res$n_inclusive)
-  expect_identical(shared_inclusive(pm, res$n_features, zeta = FALSE), res$n_inclusive)
-}
-expect_identical(shared_inclusive(matrix(TRUE, 0, 3), integer(0)), integer(0))
 
 
 #--------------------------------------------------

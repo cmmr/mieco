@@ -660,8 +660,6 @@ DEFAULT_COLUMNS <- function (except = NULL, class = 'any')
   arg('columns', class = class, except = except, min_values = 2L, min_mean_per_level = 2L)[-1L]
 # nocov end
 
-ALPHA_TEST_IDS <- c('alpha_wilcoxon', 'alpha_kruskal', 'alpha_ttest', 'alpha_lm', 'alpha_gam', 'alpha_clme', 'alpha_cor')
-
 # Parameters shared by the methods of the result types below.
 x_alpha  <- list(x = ALPHA_VALUES)
 # The stratified Wilcoxon tests (alpha_wilcoxon(), da_wilcoxon()).

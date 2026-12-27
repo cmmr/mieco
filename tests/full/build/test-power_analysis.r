@@ -275,17 +275,17 @@ expect_true(rel(r3$power, ba) < 1e-8)
 # and the smallest whole size that reaches the target.
 s2 <- alpha_power(ab$shannon, ab$group, power = 0.8)
 n2 <- A(s2, 'size_required')
-expect_true(abs(power_root(A(s2, 'effect_size'), 2, 0.05, 0.8, 'cohen_d') - evn$n_cont[[1]]) < 1e-6)
+expect_identical(unname(n2), ceiling(evn$n_cont[[1]]))
 expect_identical(unname(2 * n2), evn$total[[1]])
 expect_identical(A(s2, 'power_target'), 0.8)
 s3 <- alpha_power(al$shannon, al$group, power = 0.8)
-expect_true(abs(power_root(A(s3, 'effect_size'), 3, 0.05, 0.8, 'cohen_f') - evn$n_cont[[2]]) < 1e-6)
-expect_true(abs(3 * power_root(A(s3, 'effect_size'), 3, 0.05, 0.8, 'cohen_f') - evn$total[[2]]) < 1e-6)
-for (cs in list(list(s2, 2, 'cohen_d'), list(s3, 3, 'cohen_f'))) {
+expect_identical(unname(A(s3, 'size_required')), ceiling(evn$n_cont[[2]]))
+power_at <- function (es, n, k, test) alpha_power(effect_size = es, sizes = matrix(n, 1, k), test = test)$power
+for (cs in list(list(s2, 2, 'alpha_ttest'), list(s3, 3, 'alpha_lm'))) {
   nr <- A(cs[[1]], 'size_required')
   es <- A(cs[[1]], 'effect_size')
-  expect_true(power_analytic(es, matrix(nr, 1, cs[[2]]), 0.05, cs[[3]]) >= 0.8)
-  expect_true(power_analytic(es, matrix(nr - 1, 1, cs[[2]]), 0.05, cs[[3]]) < 0.8)
+  expect_true(power_at(es, nr, cs[[2]], cs[[3]]) >= 0.8)
+  expect_true(power_at(es, nr - 1, cs[[2]], cs[[3]]) < 0.8)
   expect_true(nr %in% cs[[1]]$size)
 }
 
@@ -506,18 +506,6 @@ expect_identical(power_label(no_mieco(d5)), 'Power (alpha = 0.05; d = 0.5)')
 o1 <- alpha_power(c(1, 2, 3, 5), c('a', 'a', 'a', 'b'), sizes = 2)
 expect_equal(unname(A(o1, 'effect_size')), 3)
 
-# power_solve() steps from the root's ceiling to the smallest whole size
-# that reaches the target, so a root that is off, low or high, still gives
-# the answer (64 per group for d = 0.5 at 80% power).
-off_root <- function (r) {
-  f <- power_solve
-  environment(f) <- list2env(list(power_root = function (...) r), parent = environment(power_solve))
-  f
-}
-expect_identical(power_solve(0.5, 2, 0.05, 0.8, 'cohen_d'), 64)
-for (r in c(3.5, 90))
-  expect_identical(off_root(r)(0.5, 2, 0.05, 0.8, 'cohen_d'), 64)
-
 # Several metrics: the subtitle gives each one's d (two groups) or f.
 w2 <- alpha_power(
   cbind(shannon = c(1, 2, 3, 2, 4, 5, 6, 5), rich = c(10, 12, 11, 13, 20, 18, 22, 19)),
@@ -532,4 +520,4 @@ z0 <- composition_xmcupo(rbind(c(1, 2, 3), c(2, 2, 2), c(0, 0, 0)), c('a', 'a', 
 expect_true(is.na(z0$statistic) && is.na(z0$theta[[2]]) && all(is.na(z0$pi[, 2])))
 
 # Sizes whose product passes the integers.
-expect_true(is.finite(power_analytic(0.01, matrix(50000L, 1, 2), 0.05, 'cohen_d')))
+expect_true(is.finite(power_at(0.01, 50000L, 2, 'alpha_ttest')))

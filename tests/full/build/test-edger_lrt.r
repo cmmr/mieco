@@ -13,7 +13,7 @@ invisible(.Call(mieco:::C_search_as_reference, TRUE))
   # inputs.
 
   ref <- readRDS(file.path('..', 'expected', 'edger_lrt.rds'))
-  ed  <- mieco:::edger_disp_details
+  ed  <- edger_disp_details
 
   maxrel <- function (a, b, floor = 1e-8) {
     a <- as.vector(a); b <- as.vector(b)
@@ -161,7 +161,7 @@ invisible(.Call(mieco:::C_search_as_reference, TRUE))
   for (nm in c('q_a', 'q_a_flat', 'q_b')) {
     r  <- ref[[nm]]
     tr <- length(r$s2_prior) > 1L
-    sq <- mieco:::ebayes_squeeze(r$deviance_adj / r$df_adj, r$df_adj, if (tr) r$ave_log_cpm, method = 'robust')
+    sq <- ebayes_squeeze(r$deviance_adj / r$df_adj, r$df_adj, if (tr) r$ave_log_cpm, method = 'robust')
     expect_true(maxrel(sq$df_prior,  r$df_prior) < 1e-8, info = nm)
     expect_true(maxrel(sq$var_prior, r$s2_prior) < 1e-8, info = nm)
     expect_true(maxrel(sq$var_post,  r$s2_post)  < 1e-8, info = nm)

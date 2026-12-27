@@ -154,18 +154,7 @@ ZERO_REPLACEMENTS <- local({
 #'     })
 #'
 replace_zeros <- function (counts, method, ...) {
-  mieco_begin('replace_zeros')
-
-  if (missing(method))
-    stop_input(
-      '`method` is required: the zero replacement method, one of ',
-      paste(collapse = ', ', sort(ZERO_REPLACEMENTS$id)), '. There is no ',
-      'default, because the choice affects every downstream log ratio.', arg = 'method' )
-
-  method <- match_zero_replacement(method)
-
-  # quote(counts), so that a large table isn't copied into the call.
-  do.call(method$func, c(list(quote(counts)), list(...)))
+  native_fn('replace_zeros')
 }
 
 
@@ -388,46 +377,7 @@ zero_replacement_info <- function (row) {
 #'     attr(x, 'delta')
 #'
 replace_zeros_mult <- function (counts, margin = 1L, delta = NULL) {
-  mieco_begin('replace_zeros_mult')
-
-  info <- zero_replacement_input()
-
-  if (is.null(delta)) {
-    delta <- .Call(C_mult_default_delta, info$D)
-  }
-  else {
-    if (!is.numeric(delta) || !is.null(dim(delta)) || length(delta) == 0 ||
-        anyNA(delta) || !all(is.finite(delta)) || !all(delta > 0 & delta < 1))
-      stop_input(
-        '`delta` must be a proportion between 0 and 1 (exclusive): one value, ',
-        'or one per sample.', arg = 'delta' )
-    storage.mode(delta) <- 'double'  # keeping its names
-    if (length(delta) > 1L) {
-      delta <- per_sample(
-        delta, 'delta', NULL, NULL, info$samples, info$n, ref = '`counts`' )
-      names(delta) <- info$samples
-    }
-    else {
-      delta <- unname(delta)
-    }
-  }
-
-  # A sample's non-zero proportions are scaled by 1 - (its zeros) * delta.
-  bad <- which(1 - info$sample_zeros * delta <= 0)
-  if (length(bad))
-    stop_input(
-      sprintf(
-        paste0(
-          'Multiplicative replacement created negative proportions (or zeros) ',
-          'in %d sample%s (%s): `delta` times a sample\'s number of zeros must ',
-          'be below 1. Consider using a smaller `delta`.' ),
-        length(bad), if (length(bad) == 1) '' else 's',
-        name_list(if (is.null(info$samples)) bad else info$samples[bad]) ), arg = 'delta' )
-
-  res <- .Call(C_replace_zeros_mult, counts, margin, delta)
-
-  zero_replacement_result(
-    res, info, margin, 'mult', list(delta = delta) )
+  native_fn('replace_zeros_mult')
 }
 
 
@@ -566,24 +516,21 @@ replace_zeros_mult <- function (counts, margin = 1L, delta = NULL) {
 #'     attr(replace_zeros_czm(ex_counts, adjust = FALSE), 'n_adjusted')
 #'
 replace_zeros_gbm <- function (counts, margin = 1L, frac = 0.65, adjust = TRUE) {
-  mieco_begin('replace_zeros_gbm')
-  cmult_replace('gbm', frac, adjust = adjust)
+  native_fn('replace_zeros_gbm')
 }
 
 
 #' @rdname replace_zeros_cmult
 #' @export
 replace_zeros_sq <- function (counts, margin = 1L, frac = 0.65, adjust = TRUE) {
-  mieco_begin('replace_zeros_sq')
-  cmult_replace('sq', frac, adjust = adjust)
+  native_fn('replace_zeros_sq')
 }
 
 
 #' @rdname replace_zeros_cmult
 #' @export
 replace_zeros_bl <- function (counts, margin = 1L, frac = 0.65, adjust = TRUE) {
-  mieco_begin('replace_zeros_bl')
-  cmult_replace('bl', frac, adjust = adjust)
+  native_fn('replace_zeros_bl')
 }
 
 
@@ -591,210 +538,5 @@ replace_zeros_bl <- function (counts, margin = 1L, frac = 0.65, adjust = TRUE) {
 #' @export
 replace_zeros_czm <- function (
     counts, margin = 1L, frac = 0.65, threshold = 0.5, adjust = TRUE ) {
-  mieco_begin('replace_zeros_czm')
-  cmult_replace('czm', frac, threshold, adjust)
-}
-
-
-# The shared body of replace_zeros_czm(), _gbm(), _sq() and _bl(), with the
-# caller's `counts` and `margin`. See src/core/replace_zeros.c for the formulas.
-cmult_replace <- function (
-    method, frac, threshold = 0.5, adjust = TRUE, env = parent.frame() ) {
-
-  if (!is.numeric(frac) || length(frac) != 1 || is.na(frac) || !(frac > 0 && frac < 1))
-    stop_input('`frac` must be a single number between 0 and 1 (exclusive).', arg = 'frac')
-  if (!is.numeric(threshold) || length(threshold) != 1 || is.na(threshold) ||
-      !(threshold > 0 && threshold <= 1))
-    stop_input('`threshold` must be a single number above 0 and at most 1.', arg = 'threshold')
-  if (!is.logical(adjust) || length(adjust) != 1 || is.na(adjust))
-    stop_input('`adjust` must be TRUE or FALSE.', arg = 'adjust')
-
-  bayes <- method != 'czm'
-  info  <- zero_replacement_input(
-    empty_features_ok = !bayes, whole = TRUE,
-    min_samples = if (bayes) 2L else 1L, env = env )
-
-  if (method == 'gbm') {
-    single <- which(info$feature_nonzeros == 1L)
-    if (length(single))
-      stop_input(
-        sprintf(
-          paste0(
-            '`counts` has %d feature%s that %s non-zero in only one sample ',
-            '(%s). GBM cannot be computed for that sample: the feature\'s ',
-            'prior there is zero, so the prior strength is infinite. ',
-            'Remove %s first (e.g. keep the features found in at least 2 ',
-            'samples), or use `sq` or `bl`.' ),
-          length(single), if (length(single) == 1) '' else 's',
-          if (length(single) == 1) 'is' else 'are',
-          name_list(if (is.null(info$features)) single else info$features[single]),
-          if (length(single) == 1) 'it' else 'them' ), arg = 'counts' )
-  }
-
-  code <- match(method, c('czm', 'bl', 'sq', 'gbm')) - 1L
-  res  <- .Call(
-    C_replace_zeros_cmult, env$counts, env$margin, code,
-    as.double(frac), as.double(threshold), adjust )
-
-  # Only czm can impute more than a sample holds: a Bayesian imputation is
-  # below the sample's share n / (n + s) of its zero parts' priors.
-  bad <- which(!(res$kept > 0))
-  if (length(bad))
-    stop_input(
-      sprintf(
-        paste0(
-          'Count zero multiplicative replacement created negative proportions ',
-          '(or zeros) in %d sample%s (%s): the values imputed for %s zeros ',
-          'add up to 1 or more. Use a smaller `frac` or `threshold`.' ),
-        length(bad), if (length(bad) == 1) '' else 's',
-        name_list(if (is.null(info$samples)) bad else info$samples[bad]),
-        if (length(bad) == 1) 'its' else 'their' ), arg = 'frac' )
-
-  zero_replacement_result(
-    res$result, info, env$margin, method, list(n_adjusted = res$n_adjusted) )
-}
-
-
-
-# Checks the table of a zero replacement in the calling function, and sets
-# its `counts` (a table the C code reads) and `margin`. Returns the table's
-# sizes and names, and its zeros:
-#
-#   D, n               features and samples.
-#   features, samples  their names, or NULL.
-#   sample_zeros       the number of zeros in each sample.
-#   feature_nonzeros   the number of samples where each feature is non-zero.
-#
-# Every method refuses negative, non-finite and NA values, and samples with
-# no non-zero value. The options are for methods that need more:
-#
-#   empty_features_ok  FALSE: refuse features that are zero in every sample
-#                      (nothing can be estimated for them).
-#   whole              TRUE: warn if the values aren't whole numbers (the
-#                      method uses each sample's depth).
-#   mostly_zero        TRUE: warn when any sample or feature is at least 80%
-#                      zeros.
-#   min_samples        2: refuse a single sample (the method estimates each
-#                      sample's prior from the others).
-zero_replacement_input <- function (
-    empty_features_ok = TRUE, whole = FALSE, mostly_zero = FALSE,
-    min_samples = 1L, env = parent.frame() ) {
-
-  validate_counts(env)
-  norm_gate(norm_record(env$counts), 'zeros')
-  validate_margin(env)
-
-  counts <- env$counts
-  margin <- env$margin
-
-  if (is.logical(counts) && is.matrix(counts)) {
-    storage.mode(counts) <- 'double'
-    env$counts <- counts
-  }
-
-  pkg  <- get_matrix_package(counts)
-  vals <- switch(pkg, base = counts, slam = counts$v, Matrix = counts@x)
-  if (!is.numeric(vals))
-    stop_input('`counts` must be numeric.', arg = 'counts')
-  if (!all(is.finite(vals)))
-    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
-  if (any(vals < 0))
-    stop_input('`counts` must not contain negative values.', arg = 'counts')
-  if (whole && any(vals != round(vals)))
-    warning(
-      '`counts` has values that are not whole numbers. This method uses each ',
-      "sample's total as its number of reads, so give it counts, not ",
-      'proportions.', call. = FALSE )
-  remove('vals')
-
-  switch(
-    EXPR = pkg,
-    'base'   = { dims <- dim(counts);                 dn <- dimnames(counts) },
-    'slam'   = { dims <- c(counts$nrow, counts$ncol); dn <- counts$dimnames  },
-    'Matrix' = { dims <- counts@Dim;                  dn <- counts@Dimnames  } )
-
-  D <- as.integer(dims[[3L - margin]])
-  n <- as.integer(dims[[margin]])
-  features <- if (length(dn[[3L - margin]])) as.character(dn[[3L - margin]])
-  samples  <- if (length(dn[[margin]]))      as.character(dn[[margin]])
-
-  if (n < min_samples)
-    stop_input(
-      'This method needs at least ', min_samples, ' samples: the prior of ',
-      'each sample is estimated from the others. Use `czm` for a single ',
-      'sample.' )
-
-  zc <- .Call(C_zero_counts, counts, margin)
-
-  which_names <- function (i, nms) name_list(if (is.null(nms)) i else nms[i])
-
-  empty <- which(zc$sample_zeros == D)
-  if (length(empty))
-    stop_input(
-      sprintf(
-        '`counts` has %d sample%s with no non-zero values (%s): there is nothing to scale. Remove %s first.',
-        length(empty), if (length(empty) == 1) '' else 's',
-        which_names(empty, samples), if (length(empty) == 1) 'it' else 'them' ), arg = 'counts' )
-
-  if (!empty_features_ok) {
-    empty <- which(zc$feature_nonzeros == 0L)
-    if (length(empty))
-      stop_input(
-        sprintf(
-          '`counts` has %d feature%s that %s zero in every sample (%s): nothing can be estimated for %s. Remove %s first.',
-          length(empty), if (length(empty) == 1) '' else 's',
-          if (length(empty) == 1) 'is' else 'are',
-          which_names(empty, features),
-          if (length(empty) == 1) 'it' else 'them',
-          if (length(empty) == 1) 'it' else 'them' ), arg = 'counts' )
-  }
-
-  if (mostly_zero) {
-    s <- which(zc$sample_zeros >= 0.8 * D)
-    f <- which(n - zc$feature_nonzeros >= 0.8 * n)
-    if (length(s) || length(f))
-      warning(
-        paste0(
-          if (length(s))
-            sprintf('%d sample%s (%s)', length(s), if (length(s) == 1) '' else 's',
-                    which_names(s, samples)),
-          if (length(s) && length(f)) ' and ',
-          if (length(f))
-            sprintf('%d feature%s (%s)', length(f), if (length(f) == 1) '' else 's',
-                    which_names(f, features)),
-          if (length(s) + length(f) == 1) ' is' else ' are',
-          ' at least 80% zeros, so most of their values will be imputed. ',
-          'Consider filtering them out first.' ),
-        call. = FALSE )
-  }
-
-  if (as.double(n) * D > 1e8)
-    warning(
-      sprintf('The result is a dense %s x %s matrix (%.1f GB).',
-        n, D, as.double(n) * D * 8 / 1e9), call. = FALSE )
-
-  list(
-    D                = D,
-    n                = n,
-    features         = features,
-    samples          = samples,
-    sample_zeros     = zc$sample_zeros,
-    feature_nonzeros = zc$feature_nonzeros )
-}
-
-
-
-# The result of a zero replacement: `res` (the dense matrix from C, in the
-# input's orientation) with the input's names, and the attributes `method`,
-# then the method's parameters (`params`, a named list), then `n_replaced`.
-zero_replacement_result <- function (res, info, margin, method, params) {
-
-  dn <- if (margin == 1L) list(info$samples, info$features)
-        else              list(info$features, info$samples)
-  if (!all(vapply(dn, is.null, logical(1)))) dimnames(res) <- dn
-
-  attr(res, 'method') <- method
-  for (p in names(params)) attr(res, p) <- params[[p]]
-  attr(res, 'n_replaced') <- sum(as.double(info$sample_zeros))
-  mieco_table(res, 'zeros')
+  native_fn('replace_zeros_czm')
 }

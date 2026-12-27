@@ -275,8 +275,8 @@ halla_ref <- function (R, Zx, Zy, fnr, gini) {
   out
 }
 blocks_c <- function (R, Zx, Zy, fnr, gini) {
-  tx <- mieco:::halla_tree(Zx, as.character(seq_len(nrow(R))), 'average', 'spearman')
-  ty <- mieco:::halla_tree(Zy, as.character(seq_len(ncol(R))), 'average', 'spearman')
+  tx <- halla_tree(Zx, as.character(seq_len(nrow(R))), 'average', 'spearman')
+  ty <- halla_tree(Zy, as.character(seq_len(ncol(R))), 'average', 'spearman')
   rm <- matrix(as.integer(R), nrow(R))[tx$order, ty$order, drop = FALSE]
   bl <- .Call(mieco:::C_halla_blocks, rm, tx$left, tx$right, tx$lo, tx$hi, tx$root,
               ty$left, ty$right, ty$lo, ty$hi, ty$root, fnr, gini)
@@ -297,7 +297,7 @@ for (it in 1:6) {
 }
 # A full block is found at the root; a checkerboard splits to single cells.
 Zx <- link(4); Zy <- link(5)
-expect_identical(blocks_c(matrix(TRUE, 4, 5), Zx, Zy, 0.2, 0.02), list(list(Zx_o <- mieco:::halla_tree(Zx, letters[1:4], 'average', 'spearman')$order, mieco:::halla_tree(Zy, letters[1:5], 'average', 'spearman')$order)))
+expect_identical(blocks_c(matrix(TRUE, 4, 5), Zx, Zy, 0.2, 0.02), list(list(Zx_o <- halla_tree(Zx, letters[1:4], 'average', 'spearman')$order, halla_tree(Zy, letters[1:5], 'average', 'spearman')$order)))
 cb <- outer(1:4, 1:5, function (i, j) (i + j) %% 2 == 0)
 b  <- blocks_c(cb, Zx, Zy, 0, 0)
 expect_identical(length(b), sum(cb))
@@ -323,13 +323,13 @@ ties <- readRDS(file.path('..', 'expected', 'halla.rds'))$ties
 d8   <- ties$d[[1]]
 expect_identical(length(d8), 28L)
 for (mth in c('average', 'complete', 'single', 'weighted')) {
-  Z <- .Call(mieco:::C_halla_linkage, list(d8), mieco:::HALLA_LINKAGES[[mth]], 1L)[[1]]
+  Z <- .Call(mieco:::C_halla_linkage, list(d8), HALLA_LINKAGES[[mth]], 1L)[[1]]
   expect_identical(unname(Z), unname(ties$link[[1]][[mth]] + 0), info = mth)
 }
 set.seed(5)
 dd <- dist(matrix(rnorm(40), 20))
 for (mth in c('average', 'complete', 'single')) {
-  Z <- .Call(mieco:::C_halla_linkage, list(as.vector(dd)), mieco:::HALLA_LINKAGES[[mth]], 1L)[[1]]
+  Z <- .Call(mieco:::C_halla_linkage, list(as.vector(dd)), HALLA_LINKAGES[[mth]], 1L)[[1]]
   expect_equal(sort(Z[, 3]), sort(hclust(dd, mth)$height), tolerance = 1e-14, info = mth)
 }
 Z <- .Call(mieco:::C_halla_linkage, list(as.vector(dd)), 6L, 1L)[[1]]

@@ -10,7 +10,7 @@
   # references' own dispersions and size factors (deseq2_details()).
 
   ref <- readRDS(file.path('..', 'expected', 'deseq2.rds'))
-  dd  <- mieco:::deseq2_details
+  dd  <- deseq2_details
 
   # Relative difference, with an absolute floor for values near 0.
   maxrel <- function (a, b, floor = 1e-8) {
@@ -41,7 +41,7 @@
   # Two residual degrees of freedom: DESeq2 simulates; mieco's maximum
   # likelihood estimate under the same model is close (and warns).
   mc <- ref$i_mcols
-  expect_warning(pr <- mieco:::deseq2_prior(mc$dispGeneEst, mc$dispFit, mc$allZero, 4L, 2L), 'by simulation')
+  expect_warning(pr <- deseq2_prior(mc$dispGeneEst, mc$dispFit, mc$allZero, 4L, 2L), 'by simulation')
   expect_true(abs(pr$prior_var / ref$i_info[['prior_var']] - 1) < 0.1)
 
 
@@ -145,7 +145,7 @@
   set.seed(5)
   # Dispersions rising with the mean: a1 < 0 (-0.0026). Constant ones gave
   # a1 = 0 only to rounding, whose sign depends on the BLAS (ATLAS: > 0).
-  expect_identical(mieco:::deseq2_step(0L, c(1e-3, 2e-3, 3e-3), c(1, 2, 3), rep(FALSE, 3), FALSE)$status, 1L)
+  expect_identical(deseq2_step(0L, c(1e-3, 2e-3, 3e-3), c(1, 2, 3), rep(FALSE, 3), FALSE)$status, 1L)
 
 
   # -----------------------------------------------------------------------

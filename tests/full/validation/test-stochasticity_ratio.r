@@ -53,7 +53,7 @@ for (nm in c('pf', 'pe')) {
 }
 
 # The bootstrap's spread, as nst.boot()'s (999 resamples of 40 tables).
-res <- mieco:::sr_core(counts, groups, NULL, 'jaccard', 'pf', TRUE, 1L, TRUE, 999L,
+res <- sr_core(counts, groups, NULL, 'jaccard', 'pf', TRUE, 1L, TRUE, 999L,
                        'holm', 1L, 3L, 2L, null_tables = tabs)
 bs  <- attr(res, 'bootstrap')
 for (ix in c('st', 'nst', 'mst')) for (g in res$group) {

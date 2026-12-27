@@ -2,6 +2,7 @@
 # plot_abundance() with `split`: panels on shared axes, or one figure.
 
 ns <- asNamespace('mieco')
+use_schema_source('SPLIT_ONE_FIGURE', 'when_null')
 PANEL <- ns$PANEL  # an environment: the state of the panels
 op <- options(mieco.plot_note = FALSE)
 grDevices::pdf(NULL)
@@ -136,7 +137,7 @@ each <- list(
   core_features       = quiet(core_features(x, 'diet', cage, split = 'site')) )
 for (k in names(each)) {
   if (k != 'core_features') expect_null(get(paste0('split_merge_mieco_', k), ns)(each[[k]], 'bar'), info = k)   # (The core draws that.)
-  expect_identical(ns$SPLIT_ONE_FIGURE[[k]], list(ns$when_null('groups')), info = k)
+  expect_identical(SPLIT_ONE_FIGURE[[k]], list(when_null('groups')), info = k)
 }
 strings <- function (expr) {
   grDevices::pdf(NULL, 9, 7)

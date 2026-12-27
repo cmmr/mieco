@@ -108,7 +108,8 @@
       attr(x, '.mieco') <- NULL
       x
     }
-    kinds <- vapply(ns$FN_RETURNS, function (r) paste(r$kind, collapse = ','), '')
+    use_schema_source('FN_RETURNS')
+    kinds <- vapply(FN_RETURNS, function (r) paste(r$kind, collapse = ','), '')
     swept <- character(0)
     fx$moxi_object <- moxi_object
     grDevices::pdf(NULL)

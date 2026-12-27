@@ -16,7 +16,7 @@
   cm7 <- matrix(rpois(8 * 7, 6), 8, 7, dimnames = list(paste0('S', 1:8), tree7$tip.label))
 
   # Detail: every slot's values (the internal hook).
-  icd <- function (...) mieco:::icamp_core(..., detail = TRUE)
+  icd <- function (...) icamp_core(..., detail = TRUE)
 
 
 
@@ -45,13 +45,13 @@
   for (case in ex$bins) {
     tr <- read_tree(case$newick)
     cm <- matrix(1L, 2, length(tr$tip.label), dimnames = list(c('x', 'y'), tr$tip.label))
-    b  <- mieco:::icamp_bins_tree(mieco:::tree_check(tr), tr$tip.label, rep(TRUE, length(tr$tip.label)), case$ds, case$lim)
+    b  <- icamp_bins_tree(mieco:::tree_check(tr), tr$tip.label, rep(TRUE, length(tr$tip.label)), case$ds, case$lim)
     expect_identical(b$bin, case$bins$bin)
   }
   # A tree pruned to the table's taxa: the bins of ape::keep.tip()'s tree.
   pr <- ex$pruned
   tr <- read_tree(pr$newick)
-  b  <- mieco:::icamp_bins_tree(mieco:::tree_check(tr), pr$taxa, rep(TRUE, length(pr$taxa)), pr$ds, pr$lim)
+  b  <- icamp_bins_tree(mieco:::tree_check(tr), pr$taxa, rep(TRUE, length(pr$taxa)), pr$ds, pr$lim)
   t1 <- table(b$bin, pr$bins$bin)
   expect_true(all(rowSums(t1 > 0) == 1) && all(colSums(t1 > 0) == 1))
 

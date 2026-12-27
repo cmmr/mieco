@@ -8,7 +8,7 @@
 E    <- readRDS(file.path('..', 'expected', 'feature_volatility.rds'))
 meta <- E$meta
 cnt  <- E$counts
-fv_details <- mieco:::feature_volatility_details
+fv_details <- feature_volatility_details
 
 max_cpus <- 4L
 

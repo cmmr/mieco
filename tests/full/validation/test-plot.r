@@ -829,8 +829,6 @@ source('../figure_parts.r', local = TRUE)
   dimnames(attr(pcn, 'loadings')) <- NULL
   expect_true(invisibly(pcn))
   colnames(pcn) <- NULL
-  expect_identical(rank_source(pcn, axes = 2)$what, 'Axis 2')
-  expect_identical(rank_source(pcn)$feature, 1:4)
   expect_true(invisibly(pcn, type = 'rank'))
   zero <- matrix(0, 3, 2)
 
@@ -840,9 +838,6 @@ source('../figure_parts.r', local = TRUE)
   expect_null(plot_label(numeric(0), numeric(0), character(0), 'red'))
   expect_identical(plot_pct(NA), '')
   expect_error(plot(envfit(ord, iris, permutations = 0, cpus = cpus), p_max = 'a'), '`p_max` must be a single number')
-  expect_identical(
-    da_rank_contrast(structure(list(), contrast = c('a', NA), n = c(3L, 4L))),
-    'a (n = 3) vs all others (n = 4)' )
 
   # Distance matrices: all zero; reordered with numeric groups.
   expect_true(invisibly(bray(matrix(1, 3, 2), cpus = cpus)))

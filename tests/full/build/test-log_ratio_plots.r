@@ -28,11 +28,6 @@ lr_ylab    <- function (x) figure_text('y-title', x, 'log_ratio')
   meta <- ref$meta
   rk   <- function (id) ref$cases[[id]]$ranking
   same <- function (fit, id, ...) {
-    s <- rank_source(fit, ...)
-    e <- s$effect[is.finite(s$effect)]
-    f <- s$feature[is.finite(s$effect)]
-    expect_identical(f, names(rk(id)), info = id)
-    expect_true(max(abs(e - rk(id)) / pmax(abs(rk(id)), 1e-12)) < 1e-10, info = id)
     n <- ref$cases[[id]]$n
     expect_identical(
       log_ratio_features(fit, n, ...),
@@ -56,13 +51,6 @@ lr_ylab    <- function (x) figure_text('y-title', x, 'log_ratio')
   same(ord, 'pca_ax2_n10', axes = 2L)
   same(rpca(x), 'rpca_n5')
 
-  # Each method's own effect column.
-  expect_identical(rank_source(fit_dm)$effect, fit_dm$log2_fc)
-  expect_identical(rank_source(fit_bc, 'age')$effect, fit_bc$log_fc[fit_bc$covariate == 'age'])
-  expect_identical(rank_source(fit_bc)$what, 'grpb')
-  expect_identical(rank_source(fit_lm)$what, 'grpb')
-  expect_identical(rank_source(ord, axes = 2L)$effect, unname(attr(ord, 'loadings')[, 2]))
-  expect_identical(rank_source(ord, axes = 2L)$axis, 'PC2')
 
   # Threads and sparse input change nothing.
   for (k in c(2L, 4L))

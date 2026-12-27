@@ -135,38 +135,7 @@
 #'
 log_ratio <- function (
     counts, numerator, denominator, margin = 1L, pseudocount = 'auto' ) {
-  mieco_begin('log_ratio')
-
-  ratio_args_given(missing(numerator), missing(denominator))
-  # "auto": none, unless a sample's numerator or denominator sums to 0
-  # (below); the table is checked as for a given 0.
-  auto <- is_auto(pseudocount)
-  if (auto) pseudocount <- 0
-  info <- log_ratio_input('a log ratio', zero_ok = TRUE, dense_out = FALSE, gate = 'log_ratio')
-  sel  <- ratio_parts(numerator, denominator, info)
-
-  res <- .Call(
-    C_log_ratio, counts, margin, sel$num - 1L, sel$den - 1L, pseudocount )
-
-  # Samples with no defined ratio: with "auto", the shared rule's
-  # pseudocount (half the smallest value above zero of the whole table),
-  # for every sample, as if it were given.
-  zero <- sum(is.na(res))
-  if (auto && !zero) record_auto('pseudocount', 0)
-  if (auto && zero) {
-    pseudocount <- auto_pseudocount(stored_values(counts), why = sprintf(
-      'half the smallest value above zero; %d of %d samples %s a zero sum',
-      zero, length(res), if (zero == 1L) 'has' else 'have' ))
-    res <- .Call(
-      C_log_ratio, counts, margin, sel$num - 1L, sel$den - 1L, pseudocount )
-  }
-
-  ratio_na_warning(res, info,
-    'a numerator or denominator that sums to 0, so %s NA.',
-    c('its log ratio is', 'their log ratios are'),
-    'A positive `pseudocount` gives %s a value.' )
-
-  ratio_result(res, 'log_ratio', sel, info, pseudocount)
+  native_fn('log_ratio')
 }
 
 
@@ -283,58 +252,7 @@ log_ratio <- function (
 #'
 balance <- function (
     counts, numerator, denominator, margin = 1L, pseudocount = 'auto' ) {
-  mieco_begin('balance')
-
-  ratio_args_given(missing(numerator), missing(denominator))
-  info <- log_ratio_input('a balance', zero_ok = TRUE, dense_out = FALSE, gate = 'log_ratio')
-  sel  <- ratio_parts(numerator, denominator, info)
-
-  # The balance's row of sbp_basis(), as ilr_basis() stores it.
-  sbp <- matrix(0, 1L, info$D)
-  sbp[sel$num] <-  1
-  sbp[sel$den] <- -1
-  row  <- sbp_basis(sbp)
-  feat <- which(row != 0)
-
-  res <- .Call(
-    C_balance, counts, margin, feat - 1L, row[feat], pseudocount )
-
-  ratio_na_warning(res, info,
-    'a zero in a numerator or denominator feature, so %s NA.',
-    c('its balance is', 'their balances are'),
-    'Use `pseudocount = "auto"`, or replace_zeros() first, to give %s a value.' )
-
-  ratio_result(res, 'balance', sel, info, pseudocount)
-}
-
-
-
-# Both sides of a ratio are required.
-ratio_args_given <- function (no_num, no_den) {
-  if (no_num || no_den)
-    stop_input(
-      '`', if (no_num) 'numerator' else 'denominator', '` is required: ',
-      'the features on the ', if (no_num) 'top' else 'bottom', ' of the ratio, ',
-      'as names, indices, or a logical vector.' )
-}
-
-
-
-# The numerator's and denominator's features, checked: each a non-empty set
-# (feature_set()) and the two disjoint.
-ratio_parts <- function (numerator, denominator, info) {
-
-  num <- feature_set(numerator,   info$features, info$D, 'numerator')
-  den <- feature_set(denominator, info$features, info$D, 'denominator')
-
-  shared <- intersect(num, den)
-  if (length(shared))
-    stop_input(sprintf(
-      '`numerator` and `denominator` must not share features, but they share %s: %s.',
-      if (length(shared) == 1L) '1 feature' else paste(length(shared), 'features'),
-      name_list(if (is.null(info$features)) shared else info$features[shared]) ), arg = 'numerator' )
-
-  list(num = num, den = den)
+  native_fn('balance')
 }
 
 
@@ -400,36 +318,6 @@ feature_set <- function (x, features, D, arg, src = '`counts`') {
   }
 
   sort(i)
-}
-
-
-
-# One warning naming the samples whose value is NA. `why` and `fix` each
-# have one %s, filled with `what` (singular, plural) and 'it' / 'them'.
-ratio_na_warning <- function (res, info, why, what, fix) {
-  na <- which(is.na(res))
-  if (!length(na)) return (invisible())
-  one <- length(na) == 1L
-  ids <- if (is.null(info$samples)) na else info$samples[na]
-  warning(sprintf(
-    '%d %s (%s) %s %s %s', length(na), if (one) 'sample' else 'samples',
-    name_list(ids), if (one) 'has' else 'have',
-    sprintf(why, what[[2L - one]]), sprintf(fix, if (one) 'it' else 'them') ),
-    call. = FALSE )
-}
-
-
-
-# The per-sample vector with its names and attributes.
-ratio_result <- function (res, method, sel, info, pseudocount) {
-  names(res) <- info$samples
-  lab <- function (i) if (is.null(info$features)) i else info$features[i]
-  attr(res, 'method')      <- method
-  attr(res, 'numerator')   <- lab(sel$num)
-  attr(res, 'denominator') <- lab(sel$den)
-  attr(res, 'pseudocount') <- pseudocount
-  res <- new_mieco(res, 'log_ratio')
-  res
 }
 
 
@@ -530,43 +418,5 @@ ratio_result <- function (res, method, sel, info, pseudocount) {
 #'     # From an ordination's loadings.
 #'     log_ratio_features(pca(iris[, 1:4]), n = 1)
 log_ratio_features <- function (x, n = 'auto', covariate = NULL, axes = 1L) {
-
-  if (missing(x)) x <- NULL   # (The error of anything that can't be ranked.)
-  src <- rank_source(x, covariate, axes, has_axes = !missing(axes))
-  eff <- src$effect
-  ok  <- is.finite(eff)
-
-  # rpca_phylo(): only the tips are columns of the count table.
-  tree <- if (is_mieco(x, 'ord') && identical(attr(x, 'method', exact = TRUE), 'rpca_phylo'))
-    attr(x, 'tree', exact = TRUE)
-  if (!is.null(tree)) {
-    tip <- src$feature %in% tree$tip.label
-    if (any(!tip & ok))
-      message(sprintf(
-        'Ranking the %d tips only: the %d internal nodes of rpca_phylo() aren\'t features of the count table.',
-        sum(tip & ok), sum(!tip & ok) ))
-    ok <- ok & tip
-  }
-
-  m <- sum(ok)
-  if (is_auto(n)) {
-    n <- max(1L, min(5L, m %/% 2L))
-    if (2L * n <= m)
-      say_auto('n', n, auto_line('n', n, if (n < 5L) sprintf('%d features are ranked', m)),
-               fn = 'log_ratio_features', record = NULL)
-  }
-  if (!is.numeric(n) || length(n) != 1L || !is.finite(n) || n != floor(n) || n < 1)
-    stop_input('`n` must be a whole number of at least 1.', arg = 'n')
-  if (2 * n > m)
-    stop_input(sprintf(
-      '`n` must be at most %d: %d %s ranked, and `2 * n` must not exceed that.',
-      m %/% 2L, m, if (m == 1L) 'feature is' else 'features are' ), arg = 'n')
-  n <- as.integer(n)
-
-  i <- which(ok)
-  o <- i[order(eff[i])]
-  m <- length(o)
-  list(
-    numerator   = src$feature[rev(o[(m - n + 1L):m])],
-    denominator = src$feature[o[seq_len(n)]] )
+  native_fn('log_ratio_features')
 }

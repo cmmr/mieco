@@ -82,8 +82,3 @@ text_formula <- function (
 # The column names of `data` when it is a table, for backtick_hint() and
 # formula_lang(); else NULL.
 data_cols <- function (data) if (is.data.frame(data) || is.matrix(data)) colnames(data)
-
-
-# The error of text that isn't a formula, for the functions of
-# model_design().
-FORMULA_MSG <- '`formula` must be a formula, such as `~ treatment + ph`.'

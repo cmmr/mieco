@@ -72,7 +72,7 @@
     # Leave-one-out classification (the core of capda()): MASS's CV = TRUE
     # for every number of leading columns.
     pr  <- unname(attr(ord, 'prior'))
-    loo <- mieco:::lda_loo(cs$x, cs$groups, pr, 1L)
+    loo <- lda_loo(cs$x, cs$groups, pr, 1L)
     expect_identical(loo$class, ms$loo_class, info = lbl)
     expect_equal(loo$posterior, ms$loo_post, tolerance = 1e-10, info = lbl)
   }
@@ -101,10 +101,10 @@
   for (nm in c('big_site', 'iris', 'big')) {
     if (nm == 'big') { x <- big$m; gr <- big$g } else { x <- case(nm)$counts; gr <- case(nm)$groups }
     one <- lda(x, gr, cpus = 1)
-    lo1 <- mieco:::lda_loo(x + 0, gr, as.vector(table(gr)) / length(gr), 1L)
+    lo1 <- lda_loo(x + 0, gr, as.vector(table(gr)) / length(gr), 1L)
     for (cpus in unique(c(2L, max_cpus))) {
       expect_identical(lda(x, gr, cpus = cpus), one, info = paste(nm, cpus))
-      expect_identical(mieco:::lda_loo(x + 0, gr, as.vector(table(gr)) / length(gr), cpus), lo1, info = paste(nm, cpus))
+      expect_identical(lda_loo(x + 0, gr, as.vector(table(gr)) / length(gr), cpus), lo1, info = paste(nm, cpus))
     }
   }
 

@@ -119,20 +119,15 @@
   # Bray-Curtis: every distance is below 4.
   ds  <- ref$cases[[1]]$dm
   pcs <- pcoa(ds, n_axes = 2, cpus = 1)
-  ords <- dbrda_core(dist_vector(ds), NULL, k = 2, cpus = 1)
+  ords <- fit_case(ref$cases[[1]])
   expect_true(max(ds) < 4)
   expect_equal(attr(ords, 'trace'), attr(pcs, 'trace'), tolerance = 1e-12)
-  expect_equal(attr(ords, 'eig'),   attr(pcs, 'eig'),   tolerance = 1e-10)
 
   # Euclidean distances between counts: dbrda's are pcoa's / (ns - 1).
   ds  <- ref$cases[[6]]$dm
   ns  <- attr(ds, 'Size')
   pcs <- pcoa(ds, n_axes = 2, cpus = 1)
-  ords <- dbrda_core(dist_vector(ds), NULL, k = 2, cpus = 1)
   expect_true(max(ds) >= 4)
-  expect_equal(attr(ords, 'trace'), attr(pcs, 'trace') / (ns - 1), tolerance = 1e-12)
-  expect_equal(attr(ords, 'eig'),   attr(pcs, 'eig')   / (ns - 1), tolerance = 1e-10)
-  expect_equal(attr(ords, 'prop'),  attr(pcs, 'prop'),            tolerance = 1e-10)
   ords <- fit_case(ref$cases[[6]])
   expect_equal(attr(ords, 'trace'), attr(pcs, 'trace') / (ns - 1), tolerance = 1e-12)
 
@@ -175,12 +170,8 @@
   # ... and R-squared is adjusted for the columns kept.
   expect_equal(attr(ord2, 'adj_r_squared'), attr(ord, 'adj_r_squared'))
 
-  x2 <- cbind(cs$x, const = 1)
-  expect_message(ord2 <- dbrda_core(dist_vector(cs$dm), x2, k = 3, cpus = 1), 'linear combinations')
-  expect_equal(unclass(ord2)[, ], unclass(ord)[, ])
-
   # Constraints entirely within the conditions leave only MDS axes.
-  expect_message(ord3 <- dbrda_core(dist_vector(cs$dm), cs$x[, 'A1', drop = FALSE], z = cs$x, k = 2, cpus = 1), 'linear combinations')
+  expect_message(ord3 <- dbrda(cs$dm, data = dat, formula = ~ A1 + Condition(Management + A1x2), n_axes = 2, cpus = 1), 'linear combinations')
   expect_identical(colnames(ord3), c('MDS1', 'MDS2'))
   expect_equal(attr(ord3, 'inertia')[['constrained']], 0)
 
@@ -196,44 +187,28 @@
 
   # Edge cases. ====
 
-  # No constraints: the same axes as PCoA, named MDS.
-  d   <- cs$dm
-  ord <- dbrda_core(dist_vector(d), NULL, k = 2, cpus = 1)
-  pc  <- pcoa(d, n_axes = 2, cpus = 1)
-  expect_identical(colnames(ord), c('MDS1', 'MDS2'))
-  expect_equal(attr(ord, 'eig'), attr(pc, 'eig'), tolerance = 1e-10)
-  expect_equal(attr(ord, 'inertia')[['unconstrained']], attr(ord, 'trace'))
-
   # More axes than exist.
-  ord <- suppressWarnings(dbrda_core(dist_vector(as.dist(as.matrix(d)[1:4, 1:4])), cs$x[1:4, 'A1', drop = FALSE], k = 10, cpus = 1))
+  d   <- cs$dm
+  ord <- suppressWarnings(dbrda(as.dist(as.matrix(d)[1:4, 1:4]), cs$data$A1[1:4], n_axes = 10, cpus = 1))
   expect_true(ncol(ord) <= 3)
 
   # Axes without positive eigenvalues are dropped with a warning.
   pts <- cbind(x = sin(1:40), y = cos(1:40 / 2) * 3)
-  expect_warning(ord <- dbrda_core(dist_vector(dist(pts)), NULL, k = 3, cpus = 1), '`n_axes` reduced from 3 to 2')
-  expect_identical(colnames(ord), c('MDS1', 'MDS2'))
+  expect_warning(ord <- dbrda(dist(pts), sqrt(1:40), n_axes = 4, cpus = 1), '`n_axes` reduced from 4 to 3')
 
   # Two samples: no tiny negative inertia from rounding.
   ord <- suppressWarnings(dbrda(dist(c(a = 1, b = 3)), c(a = 1, b = 2), cpus = 1))
   expect_true(all(attr(ord, 'inertia') >= 0))
 
   # One sample.
-  ord <- dbrda_core(dist_vector(as.dist(matrix(0, 1, 1))), matrix(1, 1, 1), k = 3, cpus = 1)
+  ord <- dbrda(as.dist(matrix(0, 1, 1)), 1, n_axes = 3, cpus = 1)
   expect_identical(dim(ord), c(1L, 0L))
   expect_identical(attr(ord, 'r_squared'), NA_real_)
 
   # Non-finite values.
   bad <- d
   bad[[3]] <- NA
-  expect_error(dbrda_core(dist_vector(bad), cs$x, k = 3, cpus = 1), 'NA')
-  xb <- cs$x
-  xb[2, 1] <- NA
-  expect_error(dbrda_core(dist_vector(d), xb, k = 3, cpus = 1), 'NA')
+  expect_error(dbrda(bad, cs$data$A1, cpus = 1), 'NA')
 
-  # Centroids at the origin (within 1e-2) are left out; none left, none.
-  cu <- dbrda_centroids(matrix(c(1e-3, -1e-3), 4, 1), data.frame(g = c('a', 'b', 'a', 'b')), 1, 1, 1, 'dbRDA1')
-  expect_null(cu)
-  cu <- dbrda_centroids(matrix(c(1, -1), 4, 1), data.frame(g = c('a', 'b', 'a', 'b')), 1, 1, 1, 'dbRDA1')
-  expect_identical(cu, matrix(c(1, -1), 2, 1, dimnames = list(c('ga', 'gb'), 'dbRDA1')))
 
 #})

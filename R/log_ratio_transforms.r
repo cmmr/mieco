@@ -99,30 +99,7 @@
 #'
 alr <- function (
     counts, denominator, margin = 1L, pseudocount = 'auto', cpus = n_cpus() ) {
-  mieco_begin('alr')
-
-  if (missing(denominator))
-    stop_input(
-      '`denominator` is required: the name or index of the feature that the ',
-      'others are divided by. There is no default, because every coordinate is ',
-      'relative to it: choose a feature that is present in every sample, abundant ',
-      'and stable.', arg = 'denominator' )
-
-  info <- log_ratio_input('the additive log-ratio transform', gate = 'alr')
-  den  <- feature_index(denominator, info$features, info$D, 'denominator')
-
-  res <- .Call(
-    C_log_ratio_coords, counts, margin, den - 1L, NULL, pseudocount, cpus )
-
-  coords <- if (is.null(info$features)) paste0('alr', seq_len(info$D))[-den]
-            else info$features[-den]
-  dimnames(res) <- if (margin == 1L) list(info$samples, coords)
-                   else              list(coords, info$samples)
-
-  attr(res, 'method')      <- 'alr'
-  attr(res, 'denominator') <- if (is.null(info$features)) den else info$features[[den]]
-  attr(res, 'pseudocount') <- pseudocount
-  mieco_table(res, 'alr')
+  native_fn('alr')
 }
 
 
@@ -231,21 +208,7 @@ alr <- function (
 #'
 ilr <- function (
     counts, basis = NULL, margin = 1L, pseudocount = 'auto', cpus = n_cpus() ) {
-  mieco_begin('ilr')
-
-  info <- log_ratio_input('the isometric log-ratio transform', gate = 'ilr')
-  b    <- ilr_basis(basis, info$D, info$features)
-
-  res <- .Call(
-    C_log_ratio_coords, counts, margin, -1L, b$csr, pseudocount, cpus )
-
-  dimnames(res) <- if (margin == 1L) list(info$samples, b$names)
-                   else              list(b$names, info$samples)
-
-  attr(res, 'method')      <- 'ilr'
-  attr(res, 'basis')       <- b$basis
-  attr(res, 'pseudocount') <- pseudocount
-  mieco_table(res, 'ilr')
+  native_fn('ilr')
 }
 
 
@@ -333,40 +296,6 @@ log_ratio_input <- function (
     features = features,
     samples  = if (length(dn[[margin]])) as.character(dn[[margin]]),
     check    = checked )
-}
-
-
-
-# The 1-based index of one feature, given by name, index or a logical
-# vector with one TRUE.
-feature_index <- function (x, features, D, arg) {
-
-  msg <- sprintf('`%s` must be one feature: its name, its 1-based index, or a logical vector with one TRUE.', arg)
-
-  if (is.factor(x)) x <- as.character(x)
-  if (length(x) == 0L || anyNA(x)) stop_input(msg)
-
-  if (is.character(x)) {
-    if (length(x) != 1L) stop_input(msg)
-    if (is.null(features))
-      stop_input(sprintf('`counts` has no feature names; give `%s` as an index.', arg), arg = 'counts')
-    i <- match(x, features)
-    if (is.na(i))
-      stop_input(sprintf('`%s` "%s" is not a feature of `counts`.', arg, x), arg = arg)
-    return (i)
-  }
-
-  if (is.logical(x)) {
-    if (length(x) != D || sum(x) != 1L)
-      stop_input(msg, ' A logical `', arg, '` needs one value per feature.')
-    return (which(x))
-  }
-
-  if (!is.numeric(x) || length(x) != 1L || x %% 1 != 0)
-    stop_input(msg)
-  if (x < 1 || x > D)
-    stop_input(sprintf('`%s` = %s is not a feature index: `counts` has %d features.', arg, x, D), arg = arg)
-  as.integer(x)
 }
 
 

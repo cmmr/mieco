@@ -103,7 +103,7 @@
   for (k in seq_along(ref$modes)) {
     m <- ref$modes[[k]]
     v <- m$values
-    s <- mieco:::linda_shorth(v)
+    s <- linda_shorth(v)
     expect_true(abs(s - m$shorth) <= 1e-13 * max(1, abs(m$shorth)), info = k)
     md <- .Call(C_linda_mode, matrix(v), s, stats::bw.nrd0(v), sqrt(.Machine$double.eps), 1000L)$mode
     expect_true(abs(md - m$mode) <= 1e-12 * max(abs(m$mode), abs(v)), info = k)

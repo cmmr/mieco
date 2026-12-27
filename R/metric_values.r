@@ -20,11 +20,6 @@
 #------------------------------------------------------------------------------
 
 
-# The metrics whose dissimilarities can be negative by definition: the
-# Morisita index exceeds 1 for small samples.
-METRICS_NEGATIVE_OK <- 'morisita'
-
-
 # What to use instead of a metric of abundances, after a `norm` (or a
 # table) with negative values.
 metric_values_instead <- function (norm) {
@@ -105,37 +100,6 @@ dist_pairs_text <- function (pairs, max = 3L) {
   txt <- paste(txt, collapse = '; ')
   if (nrow(pairs) > m) txt <- paste0(txt, '; and ', nrow(pairs) - m, ' more')
   txt
-}
-
-
-# After distances `d` of metric `metric` are computed: a warning (class
-# mieco_invalid_distances, with the samples involved) when some aren't
-# finite (NaN or infinite; NA, a pair not asked for, is left alone), or
-# are negative for a metric that can't be.
-dist_values_check <- function (d, metric) {
-  v    <- as.vector(d)
-  n    <- attr(d, 'Size', exact = TRUE)
-  name <- METRICS$name[match(metric, METRICS$id)]
-  if (is.null(n) || !length(v)) return (invisible())
-  bad  <- which(is.nan(v) | is.infinite(v))
-  what <- 'not finite (NaN or infinite)'
-  if (!length(bad) && !metric %in% METRICS_NEGATIVE_OK) {
-    # (Rounding error leaves zeros a little below 0.)
-    tol  <- 1e-10 * max(1, abs(v), na.rm = TRUE)
-    bad  <- which(!is.na(v) & v < -tol)
-    what <- 'negative'
-  }
-  if (!length(bad)) return (invisible())
-  pairs <- dist_pair_samples(bad, n, attr(d, 'Labels', exact = TRUE))
-  one   <- length(bad) == 1L
-  warn_classed(
-    paste0(
-      length(bad), if (one) ' distance of ' else ' distances of ',
-      if (is.na(name)) 'the metric' else name, if (one) ' is ' else ' are ', what, ', between ',
-      dist_pairs_text(pairs), '. The metric may not be defined for these values ',
-      '(check `norm` and the table); clustering and ordination need finite ones.' ),
-    'mieco_invalid_distances', samples = unique(as.vector(pairs)) )
-  invisible()
 }
 
 

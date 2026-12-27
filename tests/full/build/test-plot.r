@@ -206,21 +206,6 @@ source('../figure_parts.r', local = TRUE)
 
   sc_fn <- ord_scaled
 
-  # Canonical names, vegan's numbers and names, and prefixes.
-  expect_identical(ord_scaling_arg(NULL), NULL)
-  expect_identical(ord_scaling_arg(1), 'form')
-  expect_identical(ord_scaling_arg(2L), 'covariance')
-  expect_identical(ord_scaling_arg(3), 'symmetric')
-  expect_identical(ord_scaling_arg('sites'), 'form')
-  expect_identical(ord_scaling_arg('species'), 'covariance')
-  expect_identical(ord_scaling_arg('cov'), 'covariance')
-  expect_identical(ord_scaling_arg('contr'), 'contribution')
-  expect_identical(ord_scaling_arg('Form'), 'form')
-  expect_error(ord_scaling_arg('x'), "`scaling` must be 'form', 'covariance', 'contribution' or 'symmetric'")
-  expect_error(ord_scaling_arg('co'), '`scaling` must be')    # ambiguous
-  expect_error(ord_scaling_arg(4), '`scaling` must be')
-  expect_error(ord_scaling_arg(c(1, 2)), '`scaling` must be')
-  expect_error(ord_scaling_arg(NA), '`scaling` must be')
 
 
   # A zero-free composition: its clr PCA on all axes.
@@ -833,7 +818,6 @@ source('../figure_parts.r', local = TRUE)
 
   # Differential abundance labels without a norm or log base.
   expect_identical(da_effect_label(structure(list(), norm = NULL), 'Difference'), 'Difference')
-  expect_null(da_rank_contrast(structure(list(), contrast = 'a')))
 
   # Distance matrices: all zero; reordered with numeric groups.
   expect_true(invisibly(bray(matrix(1, 3, 2), cpus = cpus)))

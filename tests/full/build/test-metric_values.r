@@ -69,9 +69,6 @@
   # Morisita's can be negative; no warning for it. Rounding error is not
   # a negative distance.
   dn <- structure(c(0.5, -0.2, 0.3), Size = 3L, class = 'dist')
-  expect_silent(dist_values_check(dn, 'morisita'))
-  expect_warning(dist_values_check(dn, 'bray'), 'is negative', class = 'mieco_invalid_distances')
-  expect_silent(dist_values_check(structure(c(0.5, -1e-17, 0.3), Size = 3L, class = 'dist'), 'bray'))
   ij <- which(lower.tri(matrix(0, 6, 6)), arr.ind = TRUE)
   expect_identical(dist_pair_samples(seq_len(15), 6L), cbind(as.character(ij[, 2]), as.character(ij[, 1])))
 
@@ -132,7 +129,5 @@
 expect_true(grepl("such as 'percent'", metric_values_instead('log'), fixed = TRUE))
 expect_true(grepl('needs non-negative values', metric_norm_why('bray'), fixed = TRUE))
 expect_null(metric_values_check('bray', list2env(list(norm = NULL, counts = matrix(1)))))
-expect_null(dist_values_check(structure(numeric(0), Size = 1L, class = 'dist'), 'bray'))
 d1 <- structure(c(1, NaN, 2), Size = 3L, Labels = c('a', 'b', 'c'), class = 'dist')
-expect_warning(dist_values_check(d1, 'no_such_metric'), "1 distance of the metric is not finite (NaN or infinite), between 'a' and 'c'", fixed = TRUE)
 expect_error(dist_finite_check(d1), '1 distance is not finite', fixed = TRUE)

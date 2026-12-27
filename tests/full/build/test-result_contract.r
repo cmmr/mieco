@@ -322,12 +322,6 @@ local({
   e <- tryCatch(suppressWarnings(da_test(cz, 'deseq2', 'site', rc_meta)), error = identity)
   expect_inherits(e, 'mieco_input_error')
   expect_identical(e$samples, 'S12')
-  # Other errors pass through unchanged.
-  e <- tryCatch(c_sample_error(stop('Something else'), 'S1'), error = identity)
-  expect_identical(conditionMessage(e), 'Something else')
-  expect_false(inherits(e, 'mieco_input_error'))
-  e <- tryCatch(c_sample_error(stop('Sample 3 has no counts'), c('a', 'b')), error = identity)
-  expect_identical(conditionMessage(e), 'Sample 3 has no counts')
 })
 
 

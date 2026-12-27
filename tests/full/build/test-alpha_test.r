@@ -237,12 +237,12 @@
 
   # mieco's own null distribution of W without ties (no [pq]wilcox()):
   # the 4-subsets of 7 ranks by their sum, one pass for several pairs.
-  wd <- mieco:::wilcox_dist(c(4, 3, 0), c(3, 4, 5))
+  wd <- wilcox_dist(c(4, 3, 0), c(3, 4, 5))
   W  <- colSums(utils::combn(7, 4)) - 10
   expect_equal(wd[[1]], as.vector(table(factor(W, 0:12))) / choose(7, 4), tolerance = 1e-15)
   expect_identical(wd[[2]], wd[[1]])
   expect_identical(wd[[3]], 1)
-  expect_error(mieco:::wilcox_dist(600L, 600L), 'sample sizes')
+  expect_error(wilcox_dist(600L, 600L), 'sample sizes')
 
   # Exact, without ties: 5 vs 6, and every pair of groups (13-14 each).
   v  <- wref$v
@@ -768,7 +768,7 @@
   expect_true(any(grepl("could not be fitted to metrics 'few', 'few2'", w, fixed = TRUE)))
   expect_true(all(is.nan(r$p_value[r$metric %in% c('few', 'few2')])))
   # Fai & Cornelius' df when a contrast's Satterthwaite df can't be found.
-  expect_identical(mieco:::lmm_ftest(diag(2), c(1, 1), diag(2), matrix(0, 2, 2), c(0, 0, 0), 1),
+  expect_identical(lmm_ftest(diag(2), c(1, 1), diag(2), matrix(0, 2, 2), c(0, 0, 0), 1),
                    c(1, NaN))
 
   # print() without the method; Pearson's correlation.

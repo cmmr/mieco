@@ -70,6 +70,22 @@ const char *const *mi_make_unique (const char *const *s, int n) {
   return out;
 }
 
+const mi_node *mi_columns_named (const mi_node *x) {
+  if (!x || x->type != MI_T_LIST || !mi_node_inherits(x, "data.frame")) return x;
+  const mi_node *names = mi_node_attr(x, "names");
+  int            all   = names && names->type == MI_T_STRING && names->n == x->n, lost = !all;
+  for (size_t j = 0; all && j < x->n; j++) lost |= !names->v.s[j];
+  if (!lost || !x->n) return x;
+  mi_pool *pool = mi_result_pool();
+  mi_node *out  = mi_node_new(pool, MI_T_NULL, 0), *own = mi_node_new(pool, MI_T_STRING, x->n);
+  for (size_t j = 0; j < x->n; j++) own->v.s[j] = !all ? mi_pool_string(pool, mi_text("V%d", (int) j + 1)) : names->v.s[j] ? names->v.s[j] : "NA";
+  *out = *x;
+  out->n_attr = 0;
+  mi_node_set_attr(pool, out, "names", own);
+  for (int a = 0; a < x->n_attr; a++) if (strcmp(x->attr_name[a], "names") != 0) mi_node_set_attr(pool, out, x->attr_name[a], x->attr[a]);
+  return out;
+}
+
 int mi_data_read (const mi_node *x, mi_data_t *d, mi_formula_err_t *err) {
 
   static const char *const NO_DATA = "`data` must be a data.frame, matrix, vector, or factor.";
@@ -78,7 +94,7 @@ int mi_data_read (const mi_node *x, mi_data_t *d, mi_formula_err_t *err) {
   if (!x || x->type == MI_T_NULL) return MI_F_OK;
   const mi_node *dim = mi_node_attr(x, "dim");
 
-  if (x->type == MI_T_LIST && mi_node_inherits(x, "data.frame")) d->node = x;
+  if (x->type == MI_T_LIST && mi_node_inherits(x, "data.frame")) d->node = mi_columns_named(x);
 
   // A vector is its one column, `group`.
   else if (!dim && mi_is_atomic(x)) {
@@ -151,6 +167,7 @@ const mi_node *mi_df_matrix (const mi_node *x) {
 const mi_node *mi_sample_data (const mi_node *x) {
 
   if (!x || x->type != MI_T_LIST || !mi_node_inherits(x, "data.frame")) return x;
+  x = mi_columns_named(x);
   const mi_node *rn = mi_node_attr(x, "row.names"), *s = mi_node_get(x, ".sample");
   if (rn && rn->type == MI_T_STRING) return x;
   if (!s || (s->type != MI_T_STRING && !mi_node_inherits(s, "factor"))) return x;

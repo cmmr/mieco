@@ -55,6 +55,37 @@
     return tables that carry it, and a second transformation that would
     distort the data is refused with a `mieco_norm_error` (`?mieco_norm`).
 
+* Every function that mieco's C core has by name, 291 of them, is now a call of
+  it in R too: the metrics, tables, tests, models, ordinations, associations,
+  networks, phylogeny and learning. The R code that ran them is gone, so R,
+  Python and the `mieco` program run the same code. Results, `print()`,
+  history, warnings and messages are as they were (137,934 stored calls, and
+  137,492 random ones compared once: the same bits). What you may notice:
+  * Calls that spent their time around the kernels are faster: tests of
+    several metrics or features, `pairwise`, `split`, tuning.
+  * A choice that is none of an argument's (`permanova(by = "x")`) is a
+    `mieco_input_error` with its `arg`, in mieco's words ("`by` must be one of
+    'overall', ..."), where it had `match.arg()`'s.
+  * An argument that a wrapper's method lacks (`da_test(x, "ttest", g,
+    n_draws = 3)`) is a `mieco_input_error` that names the method and the
+    argument, where R said "unused argument". The start of a name still does.
+  * An error within an argument (`shannon(stop("mine"))`, a variable that isn't
+    there) comes once, with your call; it came after one to three warnings
+    of "restarting interrupted promise evaluation". Base R's warnings about
+    huge numbers ("loss of accuracy in modulus") and empty tables
+    ("no non-missing arguments to max") are gone too.
+  * Numbers in messages and titles have up to 7 digits and a point, whatever
+    `options(digits = , OutDec = )` say, and what base R would say in the
+    session's language is in English.
+  * Complex and raw vectors are refused in other words, as values of a type
+    that isn't one per sample.
+  * `mantel_regression()` takes at most 36 terms in `...`.
+  * The option `mieco.titan_store`, for the memory that `titan()` keeps, is gone.
+  * Fixed: a distance with `pairs` as a function, of a table of slam's class, stopped
+    unless slam was loaded.
+  * Fixed: `alpha_lm()` and `backward_select()` crashed R when columns of `data` had
+    no names. A tree with too few edge lengths is said to have that.
+
 * Random numbers have one page, `?mieco_seed`. As before, every function
   that draws them has a `seed` (`0` by default), and neither uses nor
   changes R's own generator.
