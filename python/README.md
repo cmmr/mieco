@@ -180,6 +180,19 @@ except mieco.InputError as e:
     print(e.arg, e, sep=": ")      # groups: `groups` must be the name of a column of `data`, but 'colour' is not one.
 ```
 
+`mieco.check()` finds what is wrong with a call without running it, and `mieco.resolve()` all of
+it, for a form: which arguments apply, and why a choice can't be made. Both read what
+`mieco.schema()` says of the function: its arguments, their types, limits, defaults and choices.
+
+```python
+form = mieco.resolve("alpha_test", {"test": "wilcoxon", "groups": "colour"}, {"columns": {"site": {"class": "categorical"}}})
+for problem in form["problems"]:
+    print(problem["arg"], problem["code"], problem.get("columns"))      # groups unknown_column ['colour']; groups missing None
+print(form["params"]["contrast"]["active"])
+
+[argument["name"] for argument in mieco.schema("shannon")["params"]]
+```
+
 Ctrl-C stops a call. Several threads may call mieco, and take turns: one call
 already uses all the cores (`cpus=`).
 

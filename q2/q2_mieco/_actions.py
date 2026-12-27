@@ -150,8 +150,14 @@ def output(fn, kinds):
     return None
 
 
+def arguments(fn):
+    """The function's arguments by name, in order, whose "choices" are ids (keys of a registry)."""
+    all = _schema.document()["arguments"]
+    return {all[key]["name"]: all[key] for key in _schema.document()["functions"][fn]["params"]}
+
+
 def between_features(fn):
-    rows = _schema.schema()["registries"]["feature_assocs"].values()
+    rows = _schema.document()["registries"]["feature_assocs"].values()
     return any(row.get("fn") == fn for row in rows)
 
 
@@ -160,9 +166,9 @@ class Action:
 
     def __init__(self, fn):
         self.fn, self.why = fn, None
-        specs = _schema.arguments(fn)
+        specs = arguments(fn)
         kinds = _schema.kinds(fn)
-        entry = _schema.schema()["functions"][fn]
+        entry = _schema.document()["functions"][fn]
         self.inputs, self.parameters, self.names, self.required, self.default = {}, {}, {}, {}, {}
         self.input_descriptions, self.parameter_descriptions, self.views = {}, {}, {}
         needs_data = any(a.get("required") and a["type"] in ("samples", "model") for a in specs.values())
@@ -218,7 +224,7 @@ class Action:
 
     def tree(self):
         """Whether the function works on a tree: "required", or "metric" where one of its metrics does."""
-        for name, rows in _schema.schema()["registries"].items():
+        for name, rows in _schema.document()["registries"].items():
             for row in rows.values():
                 if row.get("fn") == self.fn and (row.get("tree") or row.get("phylo")):
                     return "required"
@@ -313,8 +319,8 @@ class Action:
     def citations(self):
         """The method's, as the registry has them."""
         out = {}
-        refs = _schema.schema()["references"]
-        for rows in _schema.schema()["registries"].values():
+        refs = _schema.document()["references"]
+        for rows in _schema.document()["registries"].values():
             for row in rows.values():
                 if row.get("fn") != self.fn:
                     continue
@@ -348,7 +354,7 @@ class Notes(logging.Handler):
 
 def functions():
     """mieco's functions but its metrics, each of which alpha_div or beta_div runs."""
-    registries = _schema.schema()["registries"]
+    registries = _schema.document()["registries"]
     metrics = {row["fn"] for name in ("metrics:alpha", "metrics:beta") for row in registries[name].values()}
     return [fn for fn in mieco.functions() if fn not in metrics]
 
