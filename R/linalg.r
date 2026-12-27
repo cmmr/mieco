@@ -14,7 +14,6 @@ la_num <- function (x) {
   x
 }
 la_mat <- function (x) la_num(if (is.matrix(x)) x else as.matrix(x))
-la_rank <- function (x, tol = 1e-7) .Call(C_core_linalg, 'rank', list(la_mat(x), tol))
 
 
 # solve(a, b), with its errors: a matrix, or for a vector `b` a vector.

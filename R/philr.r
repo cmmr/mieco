@@ -190,9 +190,7 @@ PHILR_ILR_WEIGHTS <- c('uniform', 'blw', 'blw.sqrt', 'mean.descendants')
 philr <- function (
     counts, tree = NULL, margin = 1L, pseudocount = 'auto',
     part_weights = 'uniform', ilr_weights = 'uniform', cpus = n_cpus() ) {
-  mieco_begin('philr')
-
-  mieco_table(philr_run(part_weights, ilr_weights), 'philr')
+  native_fn('philr')
 }
 
 

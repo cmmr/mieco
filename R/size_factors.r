@@ -168,35 +168,5 @@
 #'     d <- bray(ex_counts, norm = 'css')
 #'
 size_factors <- function (counts, norm, margin = 1L, cpus = n_cpus()) {
-
-  if (missing(norm))
-    stop_input("`norm` is required: 'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr', 'percent', or 'none'.", arg = 'norm')
-  if (!is.character(norm) || length(norm) != 1 || is.na(norm))
-    stop_input("`norm` must be one of 'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr', 'percent', or 'none'.", arg = 'norm')
-
-  validate_counts()
-
-  vals <- switch(get_matrix_package(counts), base = counts, slam = counts$v, Matrix = counts@x)
-  if (!all(is.finite(vals)))
-    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
-  remove('vals')
-
-  validate_norm()
-  if (!norm %in% c(NORM_NONE, NORM_PERCENT, NORM_CSS:NORM_GMPR))
-    stop_input("`norm = '", NORM_NAMES[[norm + 1L]], "'` is not a size-factor normalization: ",
-         "use 'css', 'tmm', 'rle', 'rle_poscounts', 'gmpr', 'percent', or 'none'.", arg = 'norm')
-  if (norm >= NORM_CSS && isTRUE(any(stored_values(counts) < 0)))
-    stop_input('`counts` contains negative values; cannot perform ',
-         SF_NORM_LABELS[[NORM_NAMES[[norm + 1L]]]], ' normalization.', arg = 'counts')
-  validate_margin()
-  validate_cpus()
-
-  if (is.logical(counts) && is.matrix(counts)) storage.mode(counts) <- 'double'
-
-  sf  <- c_sample_error(.Call(C_size_factors, counts, margin, norm, cpus, 0L), NULL)
-  att <- attributes(sf)
-  attributes(sf) <- c(
-    list(names = names(sf), norm = NORM_NAMES[[norm + 1L]]),
-    att[setdiff(names(att), 'names')] )
-  sf
+  native_fn('size_factors')
 }

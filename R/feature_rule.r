@@ -26,80 +26,8 @@
 # below each threshold (ac_below()).
 
 
-
-# A detection threshold or grid of them (`grid = TRUE`), checked. A grid
-# holds one kind, fractions or values of 1 or more (and 0), as the kernel
-# reads a table in one unit at a time.
-fr_detection <- function (x, arg = 'detection', grid = FALSE) {
-  ok <- is.numeric(x) && is.null(dim(x)) && length(x) >= 1L && (grid || length(x) == 1L) &&
-    all(is.finite(x)) && all(x >= 0)
-  if (!ok)
-    stop_input(
-      '`', arg, '` must be ', if (grid) 'NULL or numbers' else 'a single number',
-      ' of at least 0: 0 (any non-zero value), a fraction below 1 (a share of ',
-      'each sample\'s total), or 1 or more (in the table\'s units).', arg = arg )
-  if (grid && fr_mixed(x))
-    stop_input(
-      '`', arg, '` mixes fractions below 1 (shares of each sample\'s total) ',
-      'with values of 1 or more (in the table\'s units): give one kind ',
-      '(0 may go with either).', arg = arg )
-  as.double(x)
-}
-
-
-# A prevalence threshold or grid of them (`grid = TRUE`), checked. A grid
-# may mix fractions and numbers of samples: each asks for its own number.
-fr_prevalence <- function (x, arg = 'prevalence', grid = FALSE) {
-  ok <- is.numeric(x) && is.null(dim(x)) && length(x) >= 1L && (grid || length(x) == 1L) &&
-    !anyNA(x) && all(x >= 0) && all(x < 1 | x == Inf | x %% 1 == 0)
-  if (!ok)
-    stop_input(
-      '`', arg, '` must be ', if (grid) 'NULL or numbers' else 'a single number',
-      ' of at least 0: a fraction below 1 (a share of the samples), a ',
-      'whole number of samples (1 or more), or Inf (every sample).', arg = arg )
-  as.double(x)
-}
-
-
-# A total threshold, checked: a single number of at least 0.
-fr_total <- function (x, arg = 'total') {
-  if (!(is.numeric(x) && is.null(dim(x)) && length(x) == 1L && is.finite(x) && x >= 0))
-    stop_input(
-      '`', arg, '` must be a single number of at least 0: 0 (no condition), ',
-      'a fraction below 1 (a share of the table\'s total), or 1 or more (a ',
-      'feature\'s sum, in the table\'s units).', arg = arg )
-  as.double(x)
-}
-
-
-# Which features reach `total`, from their sums `sums` (in the table's
-# units): a count is compared with the sum, a fraction with the sum's share
-# of `grand`, the sum of the whole table. The share is a correctly rounded
-# quotient, so for whole numbers a feature exactly at a decimal share (75 of
-# 75,000 at 0.001) is kept. A table summing to 0 keeps nothing for a
-# fraction.
-fr_total_keep <- function (sums, total, grand = core_sum(sums)) {
-  if (total == 0) return (rep(TRUE, length(sums)))
-  if (total >= 1) return (sums >= total)
-  if (!(grand > 0)) return (rep(FALSE, length(sums)))
-  sums / grand >= total
-}
-
-
 # TRUE for the fractions: above 0 and below 1.
 fr_frac <- function (x) x > 0 & x < 1
-
-# TRUE when `x` holds both fractions and values of 1 or more.
-fr_mixed <- function (x) any(fr_frac(x)) && any(x >= 1)
-
-
-# The kernel's strict limits for detection thresholds `d`: 0 stays 0 (above
-# 0), and any other value v becomes the largest double below it (at least v).
-fr_cut <- function (d) {
-  out <- d
-  out[d > 0] <- ac_below(d[d > 0])
-  out
-}
 
 
 # The number of samples of `n` that prevalence `p` asks for: 0 for 0; for a
@@ -145,21 +73,6 @@ fr_text <- function (detection, prevalence, n = NULL, total = 0) {
                if (!is.null(n)) paste0(' (', fr_need(prevalence, n), ' of ', n, ')') )
            else paste('>=', fr_num(prevalence), if (prevalence == 1) 'sample' else 'samples')
   paste(c(paste(fr_det_text(detection), 'in', where), tot), collapse = ', ')
-}
-
-
-# The warning when no feature passes: the rule, and, when a count (1 or
-# more) was given for a table with no value above 1 (relative abundances),
-# a hint that a count is in the table's units.
-fr_empty_warning <- function (what, rule, vals, counts_given) {
-  hint <- counts_given && !any(vals > 1, na.rm = TRUE)
-  warning(
-    what, ' (', rule, ').',
-    if (hint)
-      paste0(
-        ' No value of `counts` is above 1, and a threshold of 1 or more is ',
-        'in the table\'s units: for a share, give a fraction below 1.' ),
-    call. = FALSE )
 }
 
 

@@ -318,23 +318,6 @@ auto_export_name <- function (cl, f, ns) {
 }
 
 
-# Records, without saying it, the value "auto" chose for `arg` of the
-# exported function now running, in its history (for the methods text):
-# for a choice that changes nothing, such as log_ratio()'s pseudocount of
-# 0 when every sample's sums are positive.
-record_auto <- function (arg, value) {
-  env <- mieco_step_env()
-  if (is.null(env)) return (invisible(value))
-  st <- get('.mieco_step', envir = env, inherits = FALSE)
-  if (!is.null(st$step) && !arg %in% st$auto) {
-    st$step$args[arg] <- list(value)
-    st$auto <- c(st$auto, arg)
-    assign('.mieco_step', st, envir = env)
-  }
-  invisible(value)
-}
-
-
 # The line say_auto() prints: "n_folds = 5." or, with a reason, "n_folds =
 # 2: the smallest class has 2 samples."
 auto_line <- function (arg, value, why = NULL)
@@ -344,24 +327,3 @@ auto_line <- function (arg, value, why = NULL)
 # Whether `x` is "auto" (or NULL, which means the same where "auto" is
 # the default).
 is_auto <- function (x) is.null(x) || identical(x, 'auto')
-
-
-# Runs `expr`, a .Call() whose C code refuses a sample by its number
-# ("Sample 12 has no counts ..."): the error names the sample instead, as
-# an input error with its `samples`. An error that names the sample itself
-# ("Sample 'S1' has ...") becomes an input error as it is.
-c_sample_error <- function (expr, samples) {
-  tryCatch(expr, error = function (e) {
-    m   <- conditionMessage(e)
-    hit <- regmatches(m, regexec('^Sample ([0-9]+) ', m))[[1L]]
-    if (length(hit) == 2L && length(samples)) {
-      i <- as.integer(hit[[2L]])
-      if (!is.na(i) && i >= 1L && i <= length(samples))
-        stop_input(sub('^Sample [0-9]+', paste0('Sample "', samples[[i]], '"'), m), samples = samples[[i]])
-    }
-    # C code that names the sample itself: "Sample 'S1' has ...".
-    hit <- regmatches(m, regexec("^Sample '([^']+)' ", m))[[1L]]
-    if (length(hit) == 2L) stop_input(m, samples = hit[[2L]])
-    stop(e)
-  })
-}

@@ -169,19 +169,6 @@ abundance_classes <- function (
     rule = 'all_samples', margin = 1L, split = NULL, cpus = n_cpus() ) {
   native_fn('abundance_classes')
 }
-
-
-# The largest double below each of `x` (positive, normal numbers): a value
-# is at least x exactly when it is above this, so the kernel's strict
-# detection limits count values at or above a threshold.
-ac_below <- function (x) {
-  e <- floor(log2(x))
-  e <- e - (2 ^ e > x)          # in case log2() rounded up ...
-  e <- e + (2 ^ (e + 1) <= x)   # ... or down
-  ulp <- 2 ^ (e - 52)
-  # Below a power of 2 the spacing halves, down to the smallest subnormal.
-  ifelse(x == 2 ^ e, x - pmax(ulp / 2, 2 ^ -1074), x - ulp)
-}
 AC_POOLED  <- c('abundant', 'moderate', 'rare')
 
 
