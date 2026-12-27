@@ -66,28 +66,5 @@
 #'     tree$tip.label
 #'
 read_tree <- function (newick, underscores = FALSE) {
-
-  validate_args()
-
-  #________________________________________________________
-  # Get the Newick data into a string
-  #________________________________________________________
-  if (!startsWith(newick, '(') && !startsWith(newick, '[')) {
-    newick <- paste(collapse = "\n", readLines(newick, warn = FALSE))
-  }
-
-
-  #________________________________________________________
-  # Parse the Newick string into a phylo object. Quotes,
-  # comments, and whitespace are all handled in C.
-  #________________________________________________________
-  tree        <- .Call(C_read_tree, newick, underscores)
-  names(tree) <- c('edge', 'Nnode', 'tip.label', 'edge.length', 'node.label')
-  attr(tree, 'class') <- 'phylo'
-  attr(tree, 'order') <- 'cladewise'
-
-  if (!any(nzchar(tree$node.label)))                    tree$node.label  <- NULL
-  if (isTRUE(all(tree$edge.length == 0, na.rm = TRUE))) tree$edge.length <- NULL
-
-  return (tree)
+  native_fn('read_tree')
 }

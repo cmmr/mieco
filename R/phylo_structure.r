@@ -361,11 +361,7 @@ mpd_ses <- function (
     counts, tree = NULL, taxa_dm = NULL, weighted = FALSE,
     null_model = 'taxa_labels', n_draws = 999L, n_swaps = 1000L,
     margin = 1L, seed = 0L, cpus = n_cpus() ) {
-  mieco_begin('mpd_ses')
-
-  phylo_ses(
-    counts, tree, taxa_dm, 0L, weighted, null_model, n_draws, n_swaps,
-    margin, seed, cpus )
+  native_fn('mpd_ses')
 }
 
 #' @rdname mpd_ses
@@ -374,11 +370,7 @@ mntd_ses <- function (
     counts, tree = NULL, taxa_dm = NULL, weighted = FALSE,
     null_model = 'taxa_labels', n_draws = 999L, n_swaps = 1000L,
     margin = 1L, seed = 0L, cpus = n_cpus() ) {
-  mieco_begin('mntd_ses')
-
-  phylo_ses(
-    counts, tree, taxa_dm, 1L, weighted, null_model, n_draws, n_swaps,
-    margin, seed, cpus )
+  native_fn('mntd_ses')
 }
 
 
@@ -396,84 +388,9 @@ PHYLO_NULLS <- c(
 PHYLO_ALL_TIPS <- c('taxa_labels', 'phylogeny_pool', 'exact')
 
 
-phylo_null_model <- function (null_model, stat) {
-  ok <- names(PHYLO_NULLS)
-  if (stat == 1L) ok <- setdiff(ok, 'exact')
-  key <- function (s) gsub('[._ ]', '', tolower(s))
-  i <- if (is.character(null_model) && length(null_model) == 1 && !is.na(null_model))
-    match(key(null_model), key(ok))
-  if (is.null(i) || is.na(i)) {
-    msg <- paste0("`null_model` must be one of ", name_list(ok, max = 10), ".")
-    if (identical(key(null_model), 'exact'))
-      msg <- paste(msg, 'No exact null moments are implemented for MNTD.')
-    stop_input(msg, arg = 'null_model')
-  }
-  ok[[i]]
-}
-
-
 phylo_observed <- function (counts, tree, taxa_dm, stat, weighted, margin, cpus) {
   res <- phylo_core(counts, tree, taxa_dm, stat, weighted, 'none', 0L, 0L, margin, 0L, cpus)
   stats::setNames(res$obs, res$samples)
-}
-
-
-phylo_ses <- function (
-    counts, tree, taxa_dm, stat, weighted, null_model, n_draws, n_swaps,
-    margin, seed, cpus, null_tables = NULL ) {
-
-  if (!is.logical(weighted) || length(weighted) != 1 || is.na(weighted))
-    stop_input('`weighted` must be TRUE or FALSE.', arg = 'weighted')
-  model <- phylo_null_model(null_model, stat)
-
-  if (!is.numeric(n_draws) || length(n_draws) != 1 || !is.finite(n_draws) ||
-      n_draws < 1 || n_draws %% 1 != 0 || n_draws > 1e8)
-    stop_input('`n_draws` must be a whole number from 1 to 1e8.', arg = 'n_draws')
-  if (!is.numeric(n_swaps) || length(n_swaps) != 1 || !is.finite(n_swaps) ||
-      n_swaps < 0 || n_swaps %% 1 != 0 || n_swaps > .Machine$integer.max)
-    stop_input('`n_swaps` must be a whole number of at least 0.', arg = 'n_swaps')
-  n_draws <- as.integer(n_draws)
-  n_swaps <- as.integer(n_swaps)
-
-  res <- phylo_core(
-    counts, tree, taxa_dm, stat, weighted, model, n_draws, n_swaps,
-    margin, seed, cpus, null_tables )
-
-  if (isTRUE(res$nested) && model %in% c('independent_swap', 'trial_swap') &&
-      is.null(null_tables))
-    warning(
-      'No swap is possible: every pair of samples is nested (one holds all ',
-      'the taxa of the other), so every null table is the observed one.',
-      call. = FALSE )
-
-  exact <- model == 'exact'
-  z     <- (res$obs - res$mean) / res$sd
-  used  <- if (exact) rep(NA_integer_, length(res$obs)) else res$n_used
-  p     <- if (exact) rep(NA_real_, length(res$obs)) else res$rank / (used + 1)
-
-  df <- data.frame(
-    sample    = if (is.null(res$samples)) as.character(seq_along(res$obs)) else res$samples,
-    n_taxa    = res$n_taxa,
-    obs       = res$obs,
-    null_mean = res$mean,
-    null_sd   = res$sd,
-    z         = z,
-    index     = -z,
-    rank      = res$rank,
-    p_value   = p,
-    n_draws   = used,
-    stringsAsFactors = FALSE )
-  names(df)[[7]] <- if (stat == 0L) 'nri' else 'nti'
-
-  method <- if (stat == 0L) 'mpd_ses' else 'mntd_ses'
-  attr(df, 'method')     <- method
-  attr(df, 'null_model') <- model
-  attr(df, 'n_draws')    <- if (exact) NA_integer_ else n_draws
-  if (model %in% c('independent_swap', 'trial_swap')) attr(df, 'n_swaps') <- n_swaps
-  attr(df, 'weighted')   <- weighted
-  new_mieco(
-    df, method, base = 'data.frame',
-    title = if (stat == 0L) 'Net Relatedness Index (NRI)' else 'Nearest Taxon Index (NTI)' )
 }
 
 

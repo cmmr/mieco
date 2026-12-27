@@ -113,12 +113,6 @@ validate_alpha <- function (env = parent.frame()) {
 }
 
 
-validate_bias_corrected <- function (env = parent.frame()) {
-  if (!(identical(env$bias_corrected, TRUE) || identical(env$bias_corrected, FALSE)))
-    stop_input('`bias_corrected` must be TRUE or FALSE.', arg = 'bias_corrected')
-}
-
-
 validate_counts <- function (env = parent.frame()) {
   # (The plots of a count table don't begin with mieco_begin(), which says so.)
   if (is_mieco(na_env_value(env, 'counts'), 'split')) stop_split_input(env$counts, 'counts')
@@ -236,27 +230,6 @@ validate_cpus <- function (env = parent.frame()) {
 }
 
 
-validate_cutoff <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      
-      stopifnot(is.numeric(cutoff))
-      stopifnot(length(cutoff) == 1)
-      stopifnot(!is.na(cutoff))
-      stopifnot(cutoff >= spec_min('cutoff'))
-      stopifnot(cutoff %% 1 == 0)
-      stopifnot(cutoff <= .Machine$integer.max)
-      
-      cutoff <- as.integer(cutoff)
-      
-    }),
-    
-    error = function (e) 
-      stop_input('`cutoff` must be a positive integer.', arg = 'cutoff')
-  )
-}
-
-
 validate_coverage <- function (env = parent.frame()) {
   tryCatch(
     with(env, {
@@ -298,27 +271,6 @@ validate_depth <- function (env = parent.frame()) {
     
     error = function (e) 
       stop_input('`depth` must be a positive integer, one per sample, or "auto".', arg = 'depth')
-  )
-}
-
-
-validate_digits <- function (env = parent.frame()) {
-  tryCatch(
-    with(env, {
-      
-      stopifnot(is.numeric(digits))
-      stopifnot(length(digits) == 1)
-      stopifnot(!is.na(digits))
-      stopifnot(digits >= spec_min('digits'))
-      stopifnot(digits <= spec_max('digits'))
-      stopifnot(digits %% 1 == 0)
-      
-      digits <- as.integer(digits)
-      
-    }),
-    
-    error = function (e) 
-      stop_input('`digits` must be an integer between ', spec_min('digits'), ' and ', spec_max('digits'), '.', arg = 'digits')
   )
 }
 
@@ -625,14 +577,6 @@ validate_norm <- function (env = parent.frame()) {
 }
 
 
-validate_q <- function (env = parent.frame()) {
-  q <- env$q
-  if (!is.numeric(q) || length(q) != 1 || is.na(q) || q < spec_min('q'))
-    stop_input('`q` must be a single number of at least ', spec_min('q'), ' (Inf is allowed).', arg = 'q')
-  env$q <- as.double(q)
-}
-
-
 validate_seed <- function (env = parent.frame()) {
   tryCatch(
     with(env, {
@@ -657,14 +601,6 @@ validate_seed <- function (env = parent.frame()) {
 validate_sparse <- function (env = parent.frame()) {
   if (!(identical(env$sparse, TRUE) || identical(env$sparse, FALSE)))
     stop_input('`sparse` must be TRUE or FALSE.', arg = 'sparse')
-}
-
-
-validate_theta <- function (env = parent.frame()) {
-  theta <- env$theta
-  if (!is.numeric(theta) || length(theta) != 1 || is.na(theta) || theta < spec_min('theta') || theta > spec_max('theta'))
-    stop_input('`theta` must be a single number between ', spec_min('theta'), ' and ', spec_max('theta'), '.', arg = 'theta')
-  env$theta <- as.double(theta)
 }
 
 
@@ -843,19 +779,4 @@ sum_triplets <- function (i, j, x, nrow) {
   key <- as.double(i) + as.double(j) * nrow
   if (!anyDuplicated(key)) return (x)
   as.vector(rowsum(as.double(x), key, reorder = FALSE))
-}
-
-
-
-# The number of samples of the count table `counts` in `env` (on
-# env$margin), after validate_counts(), validate_margin() and na_rule():
-# the `n_samples` a result reports (?mieco_missing).
-env_n_samples <- function (env) {
-  counts <- env$counts
-  dims   <- switch(
-    get_matrix_package(counts),
-    base   = dim(counts),
-    slam   = c(counts$nrow, counts$ncol),
-    Matrix = counts@Dim )
-  as.integer(dims[[env$margin]])
 }

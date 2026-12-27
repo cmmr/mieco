@@ -277,19 +277,6 @@ distance_decay <- function (
 
 
 #------------------------------------------------------------------------------
-# One of `choices`, matched exactly or by a unique prefix.
-#------------------------------------------------------------------------------
-decay_choice <- function (v, choices, arg) {
-  m <- if (is.character(v) && length(v) == 1 && !is.na(v)) pmatch(v, choices) else NA_integer_
-  if (is.na(m))
-    stop_input(
-      '`', arg, '` must be one of ', paste0("'", choices, "'", collapse = ', '), '.',
-      arg = arg )
-  choices[[m]]
-}
-
-
-#------------------------------------------------------------------------------
 # Printing and tables.
 #------------------------------------------------------------------------------
 

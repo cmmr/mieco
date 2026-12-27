@@ -16,20 +16,13 @@ core_sum      <- function (x) core_number('sum', x)
 core_mean     <- function (x) core_number('mean', x)
 core_var      <- function (x) core_number('var', x)
 core_sd       <- function (x) core_number('sd', x)
-core_cumsum   <- function (x) core_number('cumsum', x)
 core_median   <- function (x, na.rm = FALSE) core_number('median', x, NULL, as.double(na.rm))
 
 # stats::quantile(x, probs, names = FALSE, type = 7).
 core_quantile <- function (x, probs) core_number('quantile', x, as.double(probs))
-
-
-# colSums(x), colMeans(x), rowSums(x), apply(x, 2, stats::sd) and apply(x, 1, stats::sd) of a matrix,
-# without names.
-core_col_sums  <- function (x) .Call(C_core_stats, 'colSums', la_num(x), NULL, 0)
 core_col_means <- function (x) .Call(C_core_stats, 'colMeans', la_num(x), NULL, 0)
 core_row_sums  <- function (x) .Call(C_core_stats, 'rowSums', la_num(x), NULL, 0)
 core_col_sds   <- function (x) vapply(seq_len(ncol(x)), function (j) core_sd(x[, j]), 0)
-core_row_sds   <- function (x) vapply(seq_len(nrow(x)), function (i) core_sd(x[i, ]), 0)
 core_cor_pairwise <- function (x) core_by_column('cor_pairwise', x)
 core_by_column    <- function (fn, x) {
   out <- .Call(C_core_stats, fn, la_num(x), NULL, 0)

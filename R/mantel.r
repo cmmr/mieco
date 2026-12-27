@@ -363,32 +363,3 @@ as_data_frame_mieco_mantel <- function (x, row.names = NULL, optional = FALSE, .
   if (isTRUE(x$partial)) df$test <- 'mantel_partial'
   df
 }
-
-
-
-#------------------------------------------------------------------------------
-# Distances (or any values) centred and scaled to unit length, after ranking
-# for Spearman: their Pearson correlation is then a dot product. Also
-# bioenv()'s.
-#------------------------------------------------------------------------------
-mantel_std <- function (v, method) {
-  if (method == 'spearman') v <- rank(v)
-  v  <- v - core_mean(v)
-  ss <- core_sum(v * v)
-  # Very small or large values: scale first, so that the sum of squares
-  # neither underflows nor overflows.
-  if (!(is.finite(ss) && ss >= 1e-290) && max(abs(v)) > 0) {
-    v  <- v / max(abs(v))
-    ss <- core_sum(v * v)
-  }
-  v / sqrt(ss)
-}
-
-
-# Kendall: integer codes 0 .. K - 1 of the distinct values, and the pairs of
-# pairs tied in codes. Also bioenv()'s.
-mantel_codes <- function (v) match(v, sort.int(unique(v))) - 1L
-mantel_tied  <- function (codes) {
-  cnt <- as.double(tabulate(codes + 1L))
-  sum(cnt * (cnt - 1) / 2)
-}
