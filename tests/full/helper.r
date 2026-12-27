@@ -180,33 +180,90 @@ native_differ <- function (cases) {
   names(cases)[!ok]
 }
 
-# For a function whose R code is gone, whose body is a call of the native one
-# (native_fn(), R/native_call.r): what it did before, in every case that was
-# stored (data-raw/expected/native_stored.r). Returns the numbers of the cases
-# in which it no longer does, after printing the first few. Where another
-# machine's logarithms and powers have other last digits, the numbers may differ
-# by `tol` of their size, and nothing else may.
-native_stored_differ <- function (fn, tol = 1e-9) {
-  ref  <- readRDS(file.path('..', 'expected', paste0('native_', fn, '.rds')))
-  bare <- function (x) {   # All but the numbers.
-    a <- attributes(x)
-    if (is.double(x)) x <- is.na(x)
-    else if (is.list(x)) x <- lapply(unclass(x), bare)
-    c(list(x), if (!is.null(a)) list(lapply(a, bare)))
-  }
-  same <- function (a, b) identical(a, b, attrib.as.set = FALSE) || identical(bare(a), bare(b)) && isTRUE(all.equal(a, b, tolerance = tol))
-  ok <- vapply(ref$cases, function (case) {
-    args <- lapply(case$args, function (k) ref$pool[[k]])
-    same(call_outcome(do.call(fn, args, quote = TRUE)), case[names(case) != 'args'])
+# For the functions whose R code is gone, whose body is a call of the native one
+# (native_fn(), R/native_call.r): what that code gave, in every case that was
+# stored (data-raw/expected/native_stored.r), against what they give now. `file` is
+# the family: tests/full/expected/native_<file>.rds. Returns the cases in which they
+# no longer do, after printing the first few. Where another machine's logarithms
+# and powers have other last digits, the numbers may differ by `tol` of their size,
+# and nothing else may.
+native_stored_differ <- function (file, tol = 1e-9, fns = NULL, path = file.path('..', 'expected', paste0('native_', file, '.rds'))) {
+  ref   <- readRDS(path)
+  requireNamespace('Matrix', quietly = TRUE)   # (Or the first of its tables loads it, and says so.)
+  which <- seq_along(ref$fn)
+  if (!is.null(fns)) which <- which[ref$fns[ref$fn] %in% fns]
+  args  <- function (i) stats::setNames(lapply(ref$args[[i]], function (k) ref$pool[[k]]), ref$names[[ref$named[[i]]]])
+  out   <- function (i) call_outcome(do.call(ref$fns[[ref$fn[[i]]]], args(i), quote = TRUE))
+  ok <- vapply(which, function (i) {
+    now <- native_digest(out(i))
+    if (!identical(now$said, ref$said[[ref$heard[[i]]]])) return (FALSE)
+    was <- ref$value[, i]
+    identical(now$value[[1L]], was[[1L]]) || identical(now$value[[2L]], was[[2L]]) && isTRUE(abs(now$value[[3L]] - was[[3L]]) <= tol * max(1, was[[4L]]))
   }, NA)
-  for (i in utils::head(which(!ok), 5L)) {
-    case <- ref$cases[[i]]
-    args <- lapply(case$args, function (k) ref$pool[[k]])
-    now  <- call_outcome(do.call(fn, args, quote = TRUE))
-    cat(fn, 'case', i, ':', substr(paste(deparse(args[setdiff(names(args), c('x', 'counts', 'data', 'dm'))]), collapse = ' '), 1, 200), '\n')
-    cat(paste0('  ', utils::head(utils::capture.output(print(all.equal(case[names(case) != 'args'], now))), 8L)), sep = '\n')
+  bad <- which[!ok]
+  for (i in utils::head(bad, 5L)) {
+    a <- args(i)
+    cat(file, 'case', i, ':', ref$fns[[ref$fn[[i]]]], substr(paste(deparse(a[setdiff(names(a), c('x', 'counts', 'data', 'dm', 'tree'))]), collapse = ' '), 1, 300), '\n')
+    was <- ref$said[[ref$heard[[i]]]]
+    now <- native_digest(o <- out(i))
+    if (identical(was, now$said)) { cat('  the value is another:\n'); utils::str(o$value, list.len = 12L, give.attr = FALSE) }
+    else for (k in union(names(was), names(now$said))) if (!identical(was[[k]], now$said[[k]])) {
+      cat('  it had `', k, '`:\n', sep = '')
+      utils::str(was[[k]], give.attr = FALSE)
+      cat('  and has:\n')
+      utils::str(now$said[[k]], give.attr = FALSE)
+    }
   }
-  which(!ok)
+  sprintf('%s %d', ref$fns[ref$fn[bad]], bad)
+}
+
+# An outcome (call_outcome()) as it is stored: `said`, all of it but the value; and
+# of the value four numbers, for its size's sake: one that tells its bits, one that
+# tells everything but its numbers (types, names, attributes and their order, what
+# is missing), a weighted sum of its numbers, each vector's of its own size, and how
+# many these are.
+native_digest <- function (outcome) {
+  mod   <- 65521
+  steps <- function (n) (seq_len(n) * 7919) %% 524287 + 1
+  hash  <- function (r) {   # Of bytes.
+    r <- c(r, raw((-length(r)) %% 4L))
+    v <- readBin(r, 'integer', length(r) / 4L, endian = 'big')
+    v[is.na(v)] <- 0L
+    sum((v %% mod) * steps(length(v)))
+  }
+  vecs <- list()
+  bare <- function (x) {   # All but the numbers, which go into `vecs`.
+    if (is.environment(x)) return (environmentName(x))
+    if (is.function(x) || is.language(x)) {
+      a <- attributes(x)
+      a$srcref <- NULL
+      return (list(typeof(x), if (is.symbol(x)) as.character(x) else { attributes(x) <- NULL; deparse(x, width.cutoff = 500L) }, lapply(a, bare)))
+    }
+    a <- attributes(x)
+    if (isS4(x)) return (list('S4', lapply(a, bare)))
+    x <- unclass(x)
+    attributes(x) <- NULL
+    if (is.double(x)) {
+      vecs[[length(vecs) + 1L]] <<- x
+      odd <- which(!is.finite(x))
+      x <- list('double', length(x), odd, as.character(x[odd]))
+    }
+    else if (is.character(x)) x <- enc2utf8(x)
+    else if (is.list(x))      x <- lapply(x, bare)
+    list(x, if (length(a)) list(names(a), lapply(a, bare)))
+  }
+  value <- c(NA_real_, NA_real_, NA_real_, NA_real_)
+  if ('value' %in% names(outcome)) {
+    b    <- hash(serialize(bare(outcome$value), NULL, version = 2L)[-(1:14)])
+    nums <- unlist(vecs) + 0   # (-0 is 0.)
+    nums[is.nan(nums)] <- NaN
+    nums[is.na(nums) & !is.nan(nums)] <- NA
+    size <- vapply(vecs, function (v) { v <- abs(v[is.finite(v)]); if (length(v) && max(v) > 1e-9) max(v) else 1 }, 0)
+    fin  <- is.finite(nums)
+    sums <- sum((nums / rep(size, lengths(vecs)) * (steps(length(nums)) / 524288))[fin])
+    value <- c(hash(writeBin(c(b, as.double(nums)), raw(), endian = 'big')), b, sums, length(nums))
+  }
+  list(value = value, said = outcome[setdiff(names(outcome), 'value')])
 }
 
 # Where `a` (R's) and `b` (the core's) differ, for whoever makes a function
@@ -236,3 +293,4 @@ native_where <- function (a, b, path = 'result') {
   }
   invisible(FALSE)
 }
+

@@ -1,13 +1,17 @@
-# The functions whose R code is gone, whose body is a call of the native one
-# (native_fn(), R/native_call.r), against what that R code gave: results, errors,
-# warnings and messages, in every case of the parity tests that they had
+# The functions whose body is a call of the core's (native_fn(), R/native_call.r),
+# and those that will be, against what their R code gives or gave: results, errors, warnings and
+# messages, in every case of the parity tests that they had
 # (data-raw/expected/native_stored.r; plans/core_call.md, "R functions as calls
 # of the native ones").
 
-for (fn in c('alpha_lm', 'backward_select')) {
-  expect_true(any(grepl('native_fn', deparse(body(get(fn))), fixed = TRUE)), info = fn)
-  expect_identical(native_stored_differ(fn), integer(0), info = fn)
+files  <- sub('^native_(.*)[.]rds$', '\\1', list.files(file.path('..', 'expected'), '^native_.*[.]rds$'))
+stored <- character(0)
+for (f in setdiff(files, 'predict')) {
+  expect_identical(native_stored_differ(f), character(0), info = f)
+  stored <- c(stored, readRDS(file.path('..', 'expected', paste0('native_', f, '.rds')))$fns)
 }
+expect_identical(setdiff(native_functions(), stored), character(0))
+
 
 # What a stored case can't hold: how the call was written, and from where.
 n    <- 24L
