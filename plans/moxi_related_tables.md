@@ -131,9 +131,17 @@ Registered attributes, each the **name of a field**:
 - An axis-level key MUST name a field of that axis. A file-level key MUST
   name a field of at least one axis. A file in which one does not is
   invalid, as for `default`.
-- MIxS names are preferred for the fields (`host_subject_id`,
-  `collection_date`) and **not required**: the key says which field plays
-  the part, whatever it is called.
+- **MIxS names are preferred for the fields** (the owner, 2026-12-27; MIxS
+  7.0.1) and **not required**: the key says which field plays the part,
+  whatever it is called.
+
+  | What | Preferred field name | Notes |
+  |:--|:--|:--|
+  | the sample | *(none: the sample axis's identifiers)* | they are MIxS's `samp_name` (MIXS:0001107); the specification says so, for those who export. `source_mat_id` (MIXS:0000026) is a field, for a physical specimen's accession |
+  | the subject, a host | `host_subject_id` (MIXS:0000861) | "a unique identifier by which each subject can be referred to, de-identified" |
+  | the subject, not a host (a site, a plot, a reactor) | `subject` | MIxS has no term |
+  | the time, absolute | `collection_date` (MIXS:0000011) | |
+  | the time, relative | `timepoint` (MIXS:0001173) | from a reference point; **replaces moxi's `time_point`** (15.3). MIxS writes an ISO 8601 duration (`PT24H`); in moxi a number with the field attribute `unit` |
 - A relative time (days since enrolment) is a number with the field
   attribute `unit`; that is also how real dates are kept out of a file.
 
