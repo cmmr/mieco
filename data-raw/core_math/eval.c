@@ -23,7 +23,10 @@ typedef double (*two_t) (double, double);
 
 #define PORTED1(X) X(exp) X(expm1) X(exp2) X(log) X(log1p) X(log2) X(log10) X(sin) X(cos) X(tan) X(asin) X(atan) X(sinh) X(cosh) X(tanh) X(asinh) X(atanh) X(cbrt) X(lgamma)
 
-#ifdef CM_ONLY
+#ifdef FX_ONLY   // (The C library's and fixed_math.h's alone.)
+#  define CR(f) f
+#  define SET "sys"
+#elif defined(CM_ONLY)
 #  undef ONES
 #  define ONES PORTED1
 #  define CR(f) cm_##f
@@ -35,7 +38,9 @@ typedef double (*two_t) (double, double);
 
 #define DECLARE1(f) double CR(f) (double);
 #define DECLARE2(f) double CR(f) (double, double);
+#ifndef FX_ONLY
 ONES(DECLARE1) TWOS(DECLARE2)
+#endif
 
 static double w_exp    (double x) { return fx_exp(x); }
 static double w_qlog   (double x) { return fx_qlog(x); }

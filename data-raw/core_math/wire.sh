@@ -37,8 +37,8 @@ typedef int cm_${fn}_none;
 C
 done
 {
-  echo '#ifndef MIECO_WIRE_H'; echo '#define MIECO_WIRE_H'; echo '#include <math.h>'
-  echo '#if (defined(__x86_64__) || defined(_M_X64)) && !defined(__FMA__)'
+  echo '#ifndef MIECO_WIRE_H'; echo '#define MIECO_WIRE_H'; echo '#ifndef _GNU_SOURCE'; echo '#  define _GNU_SOURCE   // (cpus.c asks for it before its first header.)'; echo '#endif'; echo '#include <math.h>'
+  echo '#if (defined(__x86_64__) || defined(_M_X64)) && !defined(__FMA__) && !defined(CM_SOFT)'
   echo '#  define CM_CALL(f, args) (__builtin_cpu_supports("fma") ? cm_##f##_fma args : cm_##f args)'
   echo '#else'; echo '#  define CM_CALL(f, args) cm_##f args'; echo '#endif'
   for f in $one; do echo "double cm_$f (double); double cm_${f}_fma (double);"; echo "static inline double wire_$f (double x) { return CM_CALL($f, (x)); }"; done
