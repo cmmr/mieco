@@ -29,9 +29,7 @@ tables from it once. Every survey process was stopped; nothing was changed in an
 5. `test_core` and the program's own cases ran perturbed (below); Python's fixtures did not. Neither Arm, Windows nor macOS was run.
 6. Main is still to be merged into the branch (at the start they were the same).
 
-**The owner's new direction** is to look at the results of `exp()`, `log()`, `pow()`, `lgamma()` and the like themselves, not at mieco's functions one by one. What is here for that: `perturb.syms`
-is the list of the maths functions that mieco calls, `fixed_math.h` already has `exp`, `log`, `log2`, `powf`, `hypot`, `atan2` and the sine and cosine of a turn with the same bits everywhere, and the `ties`
-and `fma` columns, with nothing in them but NA against NaN, say that `qsort()` and contraction are not a source beside them.
+**Afterwards** the owner decided that the same bits on every platform are not a goal ([core_math.md](core_math.md), "Not pursued"), so this survey stays as it is: a list of the faults that are worth mending for themselves.
 
 ## In short, so far
 

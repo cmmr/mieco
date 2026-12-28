@@ -1,4 +1,6 @@
 #!/bin/sh
+# (Stopped by the owner's decision, plans/core_math.md: nothing uses it.)
+#
 # A copy of the tree whose core calls CORE-MATH's functions in place of the C library's, to see
 # what that would change (plans/core_math.md); never the core itself:
 #

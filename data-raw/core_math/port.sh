@@ -1,4 +1,6 @@
 #!/bin/sh
+# (Stopped by the owner's decision, plans/core_math.md: nothing uses it.)
+#
 # Makes, of a clone of CORE-MATH (https://gitlab.inria.fr/core-math/core-math), files for mieco:
 #
 #   sh data-raw/core_math/port.sh <clone> <musl's fma.c> <dir> [<fn> ...]
