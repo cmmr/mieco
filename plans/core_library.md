@@ -1876,6 +1876,24 @@ For the owner; none is settled.
   worker's validation tier was not one clean run. Here on the merged
   tree: CTest, the build tier with both programs, 71,220 results;
   Python 2,987 passed. **No workers are running** (the owner's hold).
+- 2026-12-28: **the same bits on every platform is not a goal (the
+  owner).** What mieco promises: the same result from R, Python and the
+  command line on one machine; and agreement across platforms to a
+  stated tolerance, because a result is determined by its inputs. Not:
+  identity to the last bit, which no comparable software promises, which
+  changes no conclusion, and for which a pinned environment serves those
+  who need it. So no library of the core's own for `pow()`, `lgamma()`
+  and the rest. A worker surveyed all 291 functions under moved last
+  bits of the mathematics before this was decided (paused part-way:
+  `plans/perturbation.md`, `data-raw/perturb/`, on the work branch
+  `claude/admiring-hopper-7empxt`, not merged): 199 clean, 8 steady to
+  1e-9, 90 move, of which 37 only in NA against NaN and 15 only under
+  absurd inputs; on ordinary data `conqur()`, `conqur_tune()` and
+  `coda_lasso()` move often. It is finishing an inventory of the
+  mathematics the core calls and a check of `fixed_math.h`'s accuracy,
+  and no more. **To mend, as faults of their own (not started):** the
+  rule for NA against NaN; those three functions; an error or `NA` for
+  input that has no answer. The hourly check-in is off (the owner).
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
