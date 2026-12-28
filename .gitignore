@@ -4,3 +4,4 @@
 *.dll
 *.a
 __pycache__/
+.claude/worktrees/
