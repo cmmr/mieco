@@ -4,7 +4,7 @@
 // Evaluates an elementary function of one of three libraries over a file of arguments
 // (inputs.py): `eval <set> <fn> <in> <out>`, or, with a number of repeats in place of
 // <out>, prints the nanoseconds of a call. Sets: sys, the C library's; fx, those of
-// src/core/fixed_math.h; cr, CORE-MATH's. plans/core_math.md.
+// src/core/fixed_math.h; cm, CORE-MATH's as port.sh makes them; cr, its own files (without CM_ONLY). plans/core_math.md.
 
 #include <math.h>
 #include <stdint.h>
@@ -21,8 +21,20 @@ typedef double (*two_t) (double, double);
   X(sinh) X(cosh) X(tanh) X(asinh) X(acosh) X(atanh) X(cbrt) X(lgamma) X(tgamma) X(erf) X(erfc)
 #define TWOS(X) X(pow) X(atan2) X(hypot)
 
-#define DECLARE1(f) double cr_##f (double);
-#define DECLARE2(f) double cr_##f (double, double);
+#define PORTED1(X) X(exp) X(expm1) X(exp2) X(log) X(log1p) X(log2) X(log10) X(sin) X(cos) X(tan) X(asin) X(atan) X(sinh) X(cosh) X(tanh) X(asinh) X(atanh) X(cbrt) X(lgamma)
+
+#ifdef CM_ONLY
+#  undef ONES
+#  define ONES PORTED1
+#  define CR(f) cm_##f
+#  define SET "cm"
+#else
+#  define CR(f) cr_##f
+#  define SET "cr"
+#endif
+
+#define DECLARE1(f) double CR(f) (double);
+#define DECLARE2(f) double CR(f) (double, double);
 ONES(DECLARE1) TWOS(DECLARE2)
 
 static double w_exp    (double x) { return fx_exp(x); }
@@ -34,8 +46,8 @@ static double w_hypot  (double x, double y) { return fx_hypot(x, y); }
 static double s_powf   (double x, double y) { return powf((float) x, (float) y); }
 
 typedef struct { const char *set, *name; one_t one; two_t two; } entry_t;
-#define ROW1(f) { "sys", #f, f, NULL }, { "cr", #f, cr_##f, NULL },
-#define ROW2(f) { "sys", #f, NULL, f }, { "cr", #f, NULL, cr_##f },
+#define ROW1(f) { "sys", #f, f, NULL }, { SET, #f, CR(f), NULL },
+#define ROW2(f) { "sys", #f, NULL, f }, { SET, #f, NULL, CR(f) },
 static const entry_t ALL[] = {
   ONES(ROW1) TWOS(ROW2)
   { "fx", "exp", w_exp, NULL }, { "fx", "log", fx_log, NULL }, { "fx", "qlog", w_qlog, NULL }, { "fx", "log2", fx_log2, NULL },

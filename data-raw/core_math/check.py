@@ -16,8 +16,9 @@ from pathlib import Path
 import numpy as np
 
 at, sets, builds = Path(sys.argv[1]), sys.argv[2].split(","), sys.argv[3:]
+N = 400000   # (The random arguments come first; the hard cases say nothing of how often.)
 order = "exp expm1 exp2 log qlog log1p log2 log10 pow powf sin cos sin_turn cos_turn tan asin acos atan atan2 sinh cosh tanh asinh acosh atanh cbrt hypot lgamma tgamma erf erfc".split()
-print(f"{'':14}{'values':>8}{'worst':>10}{'not nearest':>12}{'per 1000':>9}  other bits than {builds[0]}: " + " ".join(builds[1:]))
+print(f"{'':14}{'values':>8}{'worst':>10}{'not nearest':>12}{'per 1000 random':>16}  other bits than {builds[0]}: " + " ".join(builds[1:]))
 for s in sets:
     for fn in order:
         f = at / "out" / f"{builds[0]}.{s}.{fn}.bin"
@@ -37,4 +38,4 @@ for s in sets:
             z = np.fromfile(g) if g.exists() else None
             same.append("-" if z is None or len(z) != len(y) else str(int((z.view("u8") != y.view("u8")).sum())))
         n = int(odd.sum())
-        print(f"{s + ' ' + fn:14}{len(y):8}{err.max():10.3f}{n:12}{1000 * n / len(y):9.2f}  {' '.join(f'{v:>8}' for v in same)}" + (f"   ({int(gone.sum())} infinite or NaN where it should not be, or not where it should)" if gone.any() else ""))
+        print(f"{s + ' ' + fn:14}{len(y):8}{err.max():10.3f}{n:12}{1000 * odd[:N].mean():16.3f}  {' '.join(f'{v:>8}' for v in same)}" + (f"   ({int(gone.sum())} infinite or NaN where it should not be, or not where it should)" if gone.any() else ""))
