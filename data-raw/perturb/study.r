@@ -71,6 +71,11 @@ STUDIES <- list(
 extremes <- list(pseudo_tiny = list(pseudocount = 1e-290), pseudo_huge = list(pseudocount = 1e12), tol_loose = list(tol = 1e-2), tol_tight = list(tol = 1e-15), iters_few = list(max_iters = 3L))
 
 study <- arg[[3L]]
+# (random7, random8, ...: as many as wanted, of 6 to 12 subjects and 10 to 30 features.)
+if (is.null(STUDIES[[study]])) {
+  k <- as.integer(sub('^random', '', study))
+  STUDIES[[study]] <- function (s) random_study(s, k, 6L + k %% 7L, 10L + (k * 7L) %% 21L, c(0.2, 0.5, 1, 1.5, 2)[[1L + k %% 5L]])
+}
 s     <- STUDIES[[study]](base)
 rows  <- rownames(s$counts)
 s$tree <- if (ncol(s$counts) < ncol(base$counts)) prune_tree(base$tree, colnames(s$counts)) else base$tree

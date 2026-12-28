@@ -17,6 +17,7 @@ perturb_load <- function (dir) {
   .libPaths(c(file.path(dir, 'lib'), .libPaths()))
   suppressMessages(attach(loadNamespace('mieco'), name = 'all_mieco'))
   rm(list = '.__NAMESPACE__.', envir = as.environment('all_mieco'))
+  requireNamespace('Matrix', quietly = TRUE)   # (Or the first call that needs it says that it is loaded.)
   stopifnot(startsWith(getNamespaceInfo('mieco', 'path'), dir))
   PERTURB$so <- dyn.load(file.path(dir, 'libperturb.so'))
   at <- function (dll) getDLLRegisteredRoutines(dll)$.Call

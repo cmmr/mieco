@@ -54,6 +54,7 @@ for (i in all) {
       rows[[length(rows) + 1L]] <- data.frame(fn = as.character(case$call[[1L]])[[1L]], call = i, name = case$name, variant = v, move = move, at = at, what = paste(what, collapse = ' '), stringsAsFactors = FALSE)
   }
 }
+stopifnot(length(unlist(plain$num)) > 100L)
 fns <- vapply(f$cases[all], function (case) as.character(case$call[[1L]])[[1L]], '')
 setwd('../../..')
 saveRDS(list(calls = table(fns), moved = do.call(rbind, rows)), arg[[2L]])
