@@ -20,24 +20,7 @@ all  <- seq_along(ref$fn)
 if (length(arg) > 3L) all <- all[all %% as.integer(arg[[5L]]) == as.integer(arg[[4L]]) - 1L]
 args <- function (i) stats::setNames(lapply(ref$args[[i]], function (k) ref$pool[[k]]), ref$names[[ref$named[[i]]]])
 seed <- as.integer(Sys.getenv('MIECO_REDRAW', '0'))
-redraw <- function (x) {
-  if (is.data.frame(x) || is.object(x) && !inherits(x, 'dist') || !is.numeric(x) || length(x) < 8L) return (x)
-  v  <- as.vector(x)
-  ok <- which(is.finite(v))
-  if (!length(ok)) return (x)
-  if (inherits(x, 'dist'))         x[ok] <- v[ok] * exp(stats::rnorm(length(ok), 0, 0.05))
-  else if (any(v[ok] < 0))         x[ok] <- v[ok] + stats::rnorm(length(ok), 0, 0.2 * stats::sd(v[ok]))
-  else {
-    w <- v[ok] * exp(stats::rnorm(length(ok), 0, 0.5))
-    if (!all(v[ok] == round(v[ok]))) x[ok] <- w
-    else if (max(w) < 1e9)         x[ok] <- if (is.integer(x)) as.integer(stats::rpois(length(ok), w)) else as.double(stats::rpois(length(ok), w))
-  }
-  x
-}
-if (seed) for (k in unique(unlist(lapply(all, function (i) unlist(ref$args[[i]])[ref$names[[ref$named[[i]]]] %in% c('counts', 'x', 'y', 'dm')])))) {
-  set.seed(1000L * seed + k)
-  ref$pool[k] <- list(redraw(ref$pool[[k]]))
-}
+if (seed) ref <- redraw_pool(ref, all, seed)
 setwd('tests/full/build')
 warm <- tryCatch(suppressWarnings(suppressMessages(shannon(matrix(1:4, 2)))), error = identity)
 # Mode 0 must be the plain package: the outcomes stored.

@@ -6,6 +6,7 @@
 # them, from the first, that moves the result by more than <tol> is found by halves.
 #
 #   Rscript data-raw/perturb/where.r <dir of build.sh> <variant> <tol> stored <family> <case>
+#   MIECO_REDRAW=1 Rscript ...                       (one of the redrawn calls of stored.r)
 #   Rscript data-raw/perturb/where.r <dir of build.sh> <variant> <tol> study <study> <function>
 #
 # It names the function, its argument, and the C functions that it was called from, with
@@ -21,6 +22,7 @@ if (arg[[4L]] == 'stored') {
   source('tests/full/helper.r')
   ref  <- readRDS(file.path('tests/full/expected', paste0('native_', arg[[5L]], '.rds')))
   i    <- as.integer(arg[[6L]])
+  if (nzchar(Sys.getenv('MIECO_REDRAW'))) ref <- redraw_pool(ref, i, as.integer(Sys.getenv('MIECO_REDRAW')))
   fn   <- ref$fns[[ref$fn[[i]]]]
   args <- stats::setNames(lapply(ref$args[[i]], function (k) ref$pool[[k]]), ref$names[[ref$named[[i]]]])
 } else {
@@ -30,10 +32,6 @@ if (arg[[4L]] == 'stored') {
   sys.source('data-raw/perturb/study.r', env)
   fn    <- arg[[6L]]
   args  <- env$all[[fn]]
-  for (nm in ls('all_mieco')) NULL
-  source('data-raw/perturb/perturb.r', local = FALSE)
-  list2env(as.list(env$PERTURB), PERTURB)
-  source('tests/full/helper.r')
 }
 if ('cpus' %in% names(formals(get(fn)))) args$cpus <- 1L else options(mieco.cpus = 1L)
 short <- lapply(args[setdiff(names(args), c('counts', 'data', 'tree', 'dm'))], function (a) if (object.size(a) > 2000) class(a)[[1L]] else a)

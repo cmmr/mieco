@@ -8,6 +8,8 @@
 #                      maths functions, by a mode; mode 0 is the plain package
 #   fma/mieco.so       the same C with -march=haswell -ffp-contract=fast. mieco_core.h
 #                      forbids the contraction, so this shows whether that holds
+#   clang/mieco.so     the same C by Clang, whose order of operands and use of registers
+#                      are others: what macOS's compiler could change
 #   contract/mieco.so  the same without mieco_core.h's pragma: other last bits of the
 #                      arithmetic itself, which no platform has today
 #   x87/mieco.so       with -mfpmath=387: of NA + NaN always NA (perturb.c)
@@ -39,6 +41,7 @@ build () {
   find "$src/src" -name '*.o' -delete
   rm -f "$src"/src/*.so
   mkdir -p "$dir/lib-$1"
+  [ "$1" != clang ] || printf 'CC = clang\n' >> "$dir/$1.mk"
   if ! R_MAKEVARS_USER="$dir/$1.mk" MAKEFLAGS=-j$jobs R CMD INSTALL --no-docs --no-test-load --library="$dir/lib-$1" "$src" > "$dir/$1.log" 2>&1; then
     tail -20 "$dir/$1.log"; exit 1
   fi
@@ -49,6 +52,7 @@ build () {
 }
 build lib      '-g -O2'
 build fma      '-g -O2 -march=haswell -ffp-contract=fast'
+[ -z "$(command -v clang)" ] || build clang '-g -O2'
 build contract '-g -O2 -march=haswell -ffp-contract=fast'
 build x87      '-g -O2 -mfpmath=387'
 

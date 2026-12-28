@@ -5,10 +5,12 @@
 # has mieco from what build.sh built, perturbed() evaluates a call under one of
 # `VARIANTS`, and outcome_move() says how two outcomes differ.
 
-# The perturbations. The first ten are modes of perturb.c ('again' is mode 0, which must
+# The perturbations. The first nine are modes of perturb.c ('again' is mode 0, which must
 # give the same bits: a function whose result differs there has draws of its own, or
-# reads what it should not); the last three are other builds of the C code.
-VARIANTS <- c(again = 0, hash1 = 1, hash2 = 2, hash3 = 3, hash4 = 4, up = 5, down = 6, near = 7, ties = 8, fma = NA, contract = NA, x87 = NA)
+# reads what it should not); the last four are other builds of the C code.
+VARIANTS <- c(again = 0, hash1 = 1, hash2 = 2, hash3 = 3, hash4 = 4, up = 5, down = 6, near = 7, ties = 8, fma = NA, clang = NA, contract = NA, x87 = NA)
+# (Only some of them: MIECO_VARIANTS=near,clang in the environment.)
+if (nzchar(Sys.getenv('MIECO_VARIANTS'))) VARIANTS <- VARIANTS[strsplit(Sys.getenv('MIECO_VARIANTS'), ',')[[1L]]]
 
 PERTURB <- new.env()
 
@@ -23,7 +25,7 @@ perturb_load <- function (dir) {
   at <- function (dll) getDLLRegisteredRoutines(dll)$.Call
   PERTURB$routines <- c(
     list(plain = at(getLoadedDLLs()[['mieco']])),
-    sapply(c('fma', 'contract', 'x87'), function (b) at(dyn.load(file.path(dir, b, 'mieco.so'))), simplify = FALSE) )
+    sapply(intersect(c('fma', 'clang', 'contract', 'x87'), names(VARIANTS)), function (b) at(dyn.load(file.path(dir, b, 'mieco.so'))), simplify = FALSE) )
   ns  <- asNamespace('mieco')
   env <- as.environment('all_mieco')
   PERTURB$names <- intersect(names(PERTURB$routines$plain), ls(ns, all.names = TRUE))
@@ -83,6 +85,7 @@ outcome_move <- function (a, b) {
     if (!identical(names(ax), names(ay))) note('shape', paste0(path, '@'))
     for (k in intersect(names(ax), names(ay))) if (!identical(ax[[k]], ay[[k]]))
       walk(ax[[k]], ay[[k]], if (k %in% c('names', 'row.names', 'dimnames')) paste0(path, '@', k) else paste0(path, '@', k))
+    if (isS4(x)) return (invisible())   # (A matrix of the Matrix package: its slots are its attributes.)
     if (is.list(x)) {
       nms <- names(x)
       for (k in seq_along(x)) walk(.subset2(x, k), .subset2(y, k), paste0(path, '$', if (is.null(nms) || !nzchar(nms[[k]])) k else nms[[k]]))
@@ -135,4 +138,29 @@ survey_calls <- function (fn, run, variants = names(VARIANTS), tol = 1e-12, id =
     }
   }
   list(calls = n, moved = do.call(rbind, rows), low = low)
+}
+
+# A table of counts drawn again around `x`, or other values with noise: stored.r's MIECO_REDRAW.
+redraw <- function (x) {
+  if (is.data.frame(x) || is.object(x) && !inherits(x, 'dist') || !is.numeric(x) || length(x) < 8L) return (x)
+  v  <- as.vector(x)
+  ok <- which(is.finite(v))
+  if (!length(ok)) return (x)
+  if (inherits(x, 'dist'))         x[ok] <- v[ok] * exp(stats::rnorm(length(ok), 0, 0.05))
+  else if (any(v[ok] < 0))         x[ok] <- v[ok] + stats::rnorm(length(ok), 0, 0.2 * stats::sd(v[ok]))
+  else {
+    w <- v[ok] * exp(stats::rnorm(length(ok), 0, 0.5))
+    if (!all(v[ok] == round(v[ok]))) x[ok] <- w
+    else if (max(w) < 1e9)         x[ok] <- if (is.integer(x)) as.integer(stats::rpois(length(ok), w)) else as.double(stats::rpois(length(ok), w))
+  }
+  x
+}
+
+# The arguments that calls `which` of a family's stored ones take, so redrawn.
+redraw_pool <- function (ref, which, seed) {
+  for (k in unique(unlist(lapply(which, function (i) unlist(ref$args[[i]])[ref$names[[ref$named[[i]]]] %in% c('counts', 'x', 'y', 'dm')])))) {
+    set.seed(1000L * seed + k)
+    ref$pool[k] <- list(redraw(ref$pool[[k]]))
+  }
+  ref
 }

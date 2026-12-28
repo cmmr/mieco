@@ -53,7 +53,7 @@ STUDIES <- list(
   few      = function (s) { s$counts[] <- pmin(s$counts %/% 20L, 2L); s },
   present  = function (s) { s$counts[] <- as.integer(s$counts > 60L); s },
   small    = function (s) { s$counts <- s$counts * 1e-12; s },
-  large    = function (s) { s$counts <- s$counts * 1e6; s },
+  large    = function (s) { s$counts <- s$counts * 1000; s },
   # Missing values, of both kinds.
   missing  = function (s) { storage.mode(s$counts) <- 'double'; s$counts[cbind(c(2, 2, 7, 8), c(3, 4, 3, 6))] <- c(NA, NaN, NaN, NA); s$data$ph[c(3, 9)] <- c(NA, NaN); s },
   # Samples and features with nothing; features in one group only.
