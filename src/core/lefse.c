@@ -741,7 +741,7 @@ static void *cl_worker (void *arg) {
         int c = cl_clade[f + (size_t) r * D];
         if (c < 0) break;
         if (mark[c] != s) { mark[c] = s; acc[c] = 0; list[k++] = c; }
-        acc[c] += v;
+        acc[c] = mi_plus(acc[c], v);   // (count_rollup() takes tables with missing values.)
       }
     }
 
