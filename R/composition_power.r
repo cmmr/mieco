@@ -24,7 +24,6 @@
 # Changes Copyright 2026 mieco authors, under the same license.
 
 
-
 #' Power and Sample Size for Comparing Mean Compositions
 #'
 #' How many samples per group does a study need to show that groups differ
@@ -188,5 +187,3 @@ composition_power <- function (
     cpus = n_cpus() ) {
   native_fn('composition_power')
 }
-
-

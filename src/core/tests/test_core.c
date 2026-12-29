@@ -1372,10 +1372,10 @@ static void test_alpha (void) {
     mi_node_set(pool, name, 0, "name", mi_node_string(pool, fn));
     CHECK(mieco_call(".args", name, pool, &table) == MIECO_OK);
     if (strcmp(mi_node_get(table, "name")->v.s[0], "counts") != 0) continue;   // Of other data: test_frame().
-    CHECK(mi_node_get(table, "required")->v.i[0] == (strcmp(fn, "assembly_processes") != 0));
+    CHECK(mi_node_get(table, "required")->v.i[0] == (strcmp(fn, "assembly_processes") != 0 && strcmp(fn, "composition_power") != 0));
     // Those that need more: below, test_taxa(), test_features(), test_models(), test_tables(), test_da_models() and test_eco().
     const mi_node *args_of = mi_node_get(table, "name"), *need = mi_node_get(table, "required");
-    int            more = strcmp(args_of->v.s[1], "tree") == 0 || strcmp(args_of->v.s[1], "formula") == 0 || strcmp(fn, "phylo_signal") == 0 || strcmp(fn, "valencia") == 0 || strcmp(fn, "rpca_joint") == 0 || strcmp(args_of->v.s[1], "conc") == 0, cpus = 0;
+    int            more = strcmp(args_of->v.s[1], "tree") == 0 || strcmp(args_of->v.s[1], "formula") == 0 || strcmp(fn, "phylo_signal") == 0 || strcmp(fn, "valencia") == 0 || strcmp(fn, "rpca_joint") == 0 || strcmp(fn, "composition_power") == 0 || strcmp(args_of->v.s[1], "conc") == 0, cpus = 0;
     for (size_t j = 1; j < need->n; j++) { more |= need->v.i[j]; cpus |= strcmp(args_of->v.s[j], "cpus") == 0; more |= strcmp(args_of->v.s[j], "term") == 0; }
     if (more || !cpus) continue;
     CHECK(mieco_call(fn, few,  pool, &one) == MIECO_OK);
@@ -4320,7 +4320,9 @@ static void run_digests (const digest_t *c, size_t m, mi_pool *pool, const char 
     if (next) *next++ = 0;
     if (mieco_call(".args", more_args(pool, none, "name", mi_node_string(pool, fn), NULL), pool, &res) != MIECO_OK) { n_fail++; fprintf(stderr, "FAILED: no %s()\n", fn); continue; }
     const mi_node *table = mi_node_get(res, "name");
-    for (size_t a = 0; a < table->n; a++) for (int j = 0; names[j]; j++) if (strcmp(table->v.s[a], names[j]) == 0) args = more_args(pool, args, names[j], values[j], NULL);
+    int passes = strcmp(fn, "da_sensitivity") == 0;   // (Its `data` is of its `...`.)
+    for (size_t a = 0; a < table->n; a++) for (int j = 0; names[j]; j++)
+      if (strcmp(table->v.s[a], names[j]) == 0 || (passes && strcmp(table->v.s[a], "...") == 0 && strcmp(names[j], "data") == 0)) args = more_args(pool, args, names[j], values[j], NULL);
     while (next) {
       char *arg = next, *v = strchr(arg, '='), *end;
       next = strchr(v, ' ');
@@ -5233,6 +5235,83 @@ static void test_hull (void) {
 }
 
 
+// The functions of plans/core_remaining.md (call_space.c, call_sensitivity.c, and those
+// that joined call_beta.c, call_longitudinal.c and call_power.c): each call's result, R's.
+static void test_remaining (void) {
+  static const int         dim[2] = { 12, 6 }, two_cols[2] = { 12, 2 }, pi_dim[2] = { 2, 3 };
+  static const char *const two[12] = { "a", "b", "a", "b", "a", "b", "a", "b", "a", "b", "a", "b" }, *const id[12] = { "p", "p", "p", "p", "q", "q", "q", "q", "r", "r", "r", "r" };
+  static const char *const taxa[6] = { "t1", "t2", "t3", "t4", "t5", "t6" }, *const metrics[2] = { "first", "second" };
+  static const digest_t TABLES[] = {
+    { "beta_partition", 207, 186.18181818181816 },
+    { "beta_partition index=bray norm=percent clust=average", 243, 1216.4144255590122 },
+    { "beta_partition index=ruzicka split=two", 279, 2650.4946551140874 },
+    { "beta_partition_multi index=jaccard", 4, 51.028169014084504 },
+    { "beta_partition_multi index=bray n_sites=4 n_draws=9 seed=2", 41, 208.90214657989077 },
+    { "beta_partition_multi index=soergel n_sites=3 n_draws=5 split=two", 163, 1000.0541307701216 },
+    { "composition_power groups=two n_draws=9 sizes=4", 28, 107.47966135016895 },
+    { "composition_power groups=id n_draws=5 df=test seed=3", 71, 983.62998184321168 },
+    { "da_sensitivity test=ttest groups=two", 1004, 11547.828923435389 },
+    { "da_sensitivity test=da_lm formula=~two+num zeros=TRUE norm=TRUE crossed=TRUE", 5078, 126548.33331659921 },
+    { "da_sensitivity test=linda groups=two", 1276, 10527.057471387574 },
+    { "da_sensitivity test=ancombc2 groups=two pseudocount=TRUE", 1704, 13849.13283813461 },
+    { "da_sensitivity test=lefse groups=two", 499, 72489226.865167588 },
+  };
+  static const digest_t VALUES[] = {
+    { "subject_summary subjects=id", 9, 176.01739871925267 },
+    { "subject_summary subjects=id states=num measure=slope", 9, 20.713110098703098 },
+    { "subject_summary subjects=id states=num measure=auc", 9, 174.74123343587493 },
+    { "subject_summary subjects=id states=num measure=change baseline=2", 10, 70.881606333109133 },
+  };
+  static const digest_t PLACES[] = {
+    { "geo_dist", 70, 1172940.4340104253 },
+    { "geo_dist method=geodesic units=m", 69, 1127347952.7897611 },
+    { "dbmem", 59, 155.48906549326449 },
+    { "dbmem autocor=all threshold=60", 157, 248.4765962955365 },
+    { "moran_i x=num permutations=19", 30, 179.54756414123136 },
+    { "moran_i x=num permutations=9 style=variance alternative=two.sided seed=4", 20, 142.92300598753758 },
+  };
+  static const digest_t GIVEN[] = { { "composition_power theta=0.05 depths=200 sizes=5 n_draws=9", 20, 80.445725242097708 } };
+  mi_hooks_t mine = { .warning = no_warning, .message = no_message }, others = { .warning = keep_warning, .message = keep_message };
+  mi_set_hooks(&mine);
+  mi_pool *pool = mi_pool_new();
+  double   x[72], num[12], y[24], at[24], pi[6] = { 0.5, 0.4, 0.3, 0.4, 0.2, 0.2 };
+  for (int k = 0; k < 72; k++) x[k] = (k * 7919 % 41) * (k % 4 != 1) + (k % 12) * (k / 12 % 2) * (k % 2);
+  for (int i = 0; i < 12; i++) { num[i] = (i * i) % 7; y[i] = (i * 31) % 17 + (i % 2) * 3.5; y[12 + i] = sqrt(i + 1) - (i % 2); at[i] = (i * 53) % 90 - 30 + i / 8.0; at[12 + i] = (i * 29) % 60 - 20; }
+  mi_node *tab = mi_node_wrap(pool, MI_T_DOUBLE, x, 72), *dn = mi_node_new(pool, MI_T_LIST, 2), *names = mi_node_new(pool, MI_T_LIST, 2);
+  mi_node *alpha = mi_node_wrap(pool, MI_T_DOUBLE, y, 24), *space = mi_node_wrap(pool, MI_T_DOUBLE, at, 24), *props = mi_node_wrap(pool, MI_T_DOUBLE, pi, 6), *data = mi_node_new(pool, MI_T_LIST, 3);
+  mi_node_set(pool, dn, 1, NULL, strings(pool, 6, taxa));
+  mi_node_set_attr(pool, tab, "dim", integers(pool, 2, dim));
+  mi_node_set_attr(pool, tab, "dimnames", dn);
+  mi_node_set(pool, names, 1, NULL, strings(pool, 2, metrics));
+  mi_node_set_attr(pool, alpha, "dim", integers(pool, 2, two_cols));
+  mi_node_set_attr(pool, alpha, "dimnames", names);
+  mi_node_set_attr(pool, space, "dim", integers(pool, 2, two_cols));
+  mi_node_set_attr(pool, props, "dim", integers(pool, 2, pi_dim));
+  mi_node_set(pool, data, 0, "two", strings(pool, 12, two));
+  mi_node_set(pool, data, 1, "id",  strings(pool, 12, id));
+  mi_node_set(pool, data, 2, "num", mi_node_wrap(pool, MI_T_DOUBLE, num, 12));
+  mi_node_set_attr(pool, data, "class", mi_node_string(pool, "data.frame"));
+  static const char *const OF_COUNTS[] = { "counts", "data", NULL }, *const OF_X[] = { "x", "data", NULL }, *const OF_SPACE[] = { "space", "data", NULL }, *const OF_PI[] = { "pi", NULL };
+  mi_node *const table[] = { tab, data }, *const values[] = { alpha, data }, *const places[] = { space, data }, *const given[] = { props };
+#define DIGESTS(cases, names, of) run_digests(cases, sizeof(cases) / sizeof(cases[0]), pool, names, of)
+  DIGESTS(TABLES, OF_COUNTS, table);
+  DIGESTS(VALUES, OF_X,      values);
+  DIGESTS(PLACES, OF_SPACE,  places);
+  DIGESTS(GIVEN,  OF_PI,     given);
+#undef DIGESTS
+
+  // What they refuse.
+  mi_node *none = mi_node_new(pool, MI_T_LIST, 0), *res = NULL;
+  CHECK(mieco_call("geo_dist", more_args(pool, none, "space", space, "radius", mi_node_double(pool, 6371008.8), NULL), pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(strcmp(mieco_error(), "`radius` is in kilometres, and 6371009 km is more than any planet's: for a radius in metres, divide by 1000 (geosphere's 6378137 m is 6378.137).") == 0);
+  CHECK(mieco_call("moran_i", more_args(pool, none, "x", mi_node_string(pool, "num"), "space", space, NULL), pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(mieco_error_arg() && strcmp(mieco_error_arg(), "x") == 0);
+  CHECK(mieco_call("da_sensitivity", more_args(pool, none, "counts", tab, "test", mi_node_string(pool, "indicator_species"), NULL), pool, &res) == MIECO_INPUT_ERROR);
+  CHECK(strncmp(mieco_error(), "`indicator_species` has no settings that da_sensitivity() can vary. Methods that have: ancom, ancombc,", 100) == 0);
+  mi_set_hooks(&others);
+  mi_pool_free(pool);
+}
+
 int main (void) {
 #ifdef MIECO_TEST_WRAP
   mi_hooks_t ends = { .check_interrupt = check_interrupt, .interrupted = interrupted };
@@ -5291,6 +5370,7 @@ int main (void) {
   test_charts();
   test_hull();
   test_nameless();
+  test_remaining();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

@@ -25,8 +25,10 @@ FOLDER = "galaxy"
 PROFILE = "24.0"
 REVISION = 0  # @VERSION_SUFFIX@: raise it when a tool changes and mieco's version doesn't
 
-# Commands that have no tool: they run another by its name, whose tools there are.
-BY_NAME = {"alpha_test", "batch_correct", "count_ord", "da_test", "dist_ord", "dist_test", "feature_assoc", "replace_zeros"}
+# Commands that have no tool: they run another by its name, whose tools there are. (And
+# da_sensitivity(), which runs one again with other settings: a form would need every
+# method's own.)
+BY_NAME = {"alpha_test", "batch_correct", "count_ord", "da_sensitivity", "da_test", "dist_ord", "dist_test", "feature_assoc", "replace_zeros"}
 
 # Arguments that no form can give, or that Galaxy gives.
 SKIP = {
@@ -585,6 +587,14 @@ def from_metadata(name, a, table):
     )  # fmt: skip
 
 
+def with_places(specs):
+    """The arguments, those that say where the samples are (``space``) as columns of the metadata, or a table or distances."""
+    return {
+        name: {**a, "type": "columns", "forms": ["table" if f == "matrix" else f for f in a["forms"]]} if a["type"] == "object" and "columns" in a.get("forms", []) else a
+        for name, a in specs.items()
+    }
+
+
 def other_forms(a):
     """Whether the argument can be a file in place of columns (the second table of cross_assoc())."""
     forms = a.get("forms", [])
@@ -658,6 +668,7 @@ def form(fn):
             if why:
                 left_out[name] = why
     specs.pop("...", None)
+    specs = with_places(specs)
     # An argument that no value of another's allows.
     for name, a in list(specs.items()):
         if any(c.get("is") == [] for c in a.get("when") or []):

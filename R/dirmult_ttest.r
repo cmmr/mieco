@@ -12,7 +12,6 @@
 # inst/COPYRIGHTS.
 
 
-
 #' Dirichlet-multinomial Welch t-tests (ALDEx2-style)
 #'
 #' Finds features whose abundance differs between two sets of samples,
@@ -308,52 +307,4 @@ dirmult_ttest <- function (
     conf_level = 0.95, p_adjust = 'BH', seed = 0L,
     split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   native_fn('dirmult_ttest')
-}
-
-
-
-# The table's checks: any input type, numeric, finite and non-negative, at
-# least two features (`what` names the method in that message). Returns
-# list(D, n, features, samples).
-dirmult_input <- function (env, what = 'a Dirichlet-multinomial t-test') {
-
-  validate_counts(env)
-  validate_margin(env)
-  na_rule(env, 'counts', c('groups', 'formula', 'load'))
-  validate_cpus(env)
-
-  counts <- env$counts
-  margin <- env$margin
-
-  if (is.logical(counts) && is.matrix(counts)) {
-    storage.mode(counts) <- 'double'
-    env$counts <- counts
-  }
-
-  pkg  <- get_matrix_package(counts)
-  vals <- switch(pkg, base = counts, slam = counts$v, Matrix = counts@x)
-  if (!is.numeric(vals))
-    stop_input('`counts` must be numeric.', arg = 'counts')
-  if (!all(is.finite(vals)))
-    stop_input('`counts` must not contain NA, NaN, or infinite values.', arg = 'counts')
-  if (any(vals < 0))
-    stop_input('`counts` must not contain negative values.', arg = 'counts')
-  remove('vals')
-
-  switch(
-    EXPR = pkg,
-    'base'   = { dims <- dim(counts);                 dn <- dimnames(counts) },
-    'slam'   = { dims <- c(counts$nrow, counts$ncol); dn <- counts$dimnames  },
-    'Matrix' = { dims <- counts@Dim;                  dn <- counts@Dimnames  } )
-
-  D <- as.integer(dims[[3L - margin]])
-  n <- as.integer(dims[[margin]])
-  if (D < 2L)
-    stop_input('`counts` must have at least 2 features for ', what, '.', arg = 'counts')
-
-  list(
-    D        = D,
-    n        = n,
-    features = if (length(dn[[3L - margin]])) as.character(dn[[3L - margin]]),
-    samples  = if (length(dn[[margin]]))      as.character(dn[[margin]]) )
 }

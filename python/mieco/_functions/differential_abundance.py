@@ -25,6 +25,7 @@ __all__ = [
     "ancombc_trend",
     "corncob",
     "da_lm",
+    "da_sensitivity",
     "da_test",
     "da_ttest",
     "da_wilcoxon",
@@ -1261,6 +1262,117 @@ def da_lm(
     Notes
     -----
     R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/da_wilcoxon.html
+    """
+
+
+@native
+def da_sensitivity(
+    counts: Counts,
+    test: str,
+    crossed: bool = False,
+    **kwargs: Any,
+) -> Result:
+    """Sensitivity of a Differential Abundance Analysis.
+
+    Reruns a differential-abundance (DA) method of `da_test()` over the settings that have no right
+    value (the pseudocount, the treatment of zeros, the normalization, the assumed variation in total
+    load) and reports, feature by feature, whether its decision holds in every run.
+
+    Parameters
+    ----------
+    counts : table (array, DataFrame or sparse matrix) or Dataset
+        A numeric matrix of non-negative abundances (samples × features).
+    test : str
+        The name of a DA method, as for `da_test()`, that has settings to vary (see Settings): any but
+        `indicator_species()` and `metagenomeseq_zig()`.
+    **kwargs
+        The base run: everything `da_test()` takes after `test` (`groups`, `data`, `given`, `formula`)
+        and the method's own arguments (`alpha`, `p_adjust`, `seed`, `cpus`, ...).
+    crossed : bool, default False
+        `False` (the default) to vary one setting at a time around the base run; `True` for every
+        combination of the settings.
+
+    Returns
+    -------
+    Result
+        Of kind `da_sensitivity`.
+
+        A data frame of kind `"da_sensitivity"` (see mieco_kinds; its plots are described in
+        da_sensitivity_plots), one row per feature (and covariate, for the model methods) and run, with
+        columns:
+
+        - `feature`: the feature's name, as in the method's result.
+        - `covariate`: for the model methods, the column of the design (for `fastancom()`, the
+          comparison); every covariate but the intercept is kept. `NA` for the group methods.
+        - `run`: the run's number, `0` for the base run.
+        - `parameter`: what the run changed: `"base"`, the setting's name (`"pseudocount"`, `"zeros"`,
+          `"norm"`, ...), or, with `crossed=True`, `"crossed"` for runs that change more than one.
+        - `setting`: the run's setting in words, e.g. `"pseudocount = 0.5"`, `"zeros = mult"`,
+          `"pseudocount = 0.5, scale_sd = 1"`, or `"base"`.
+        - `effect`: the method's effect size, the column of its result named by `effect` in
+          `list_da_tests()` (`log_fc`, `log2_fc`, `median_diff`, `diff`, `estimate`, ...); `NA` for
+          `ancom()`, which has none.
+        - `p_adjusted`: the method's adjusted p-value (`NA` for `ancom()`).
+        - `reject`: the method's own decision, its `reject` column (for ANCOM-BC, not `reject_robust`).
+
+        Attributes:
+
+        - `method`: the method's id, e.g. `"ancombc2"`.
+        - `effect_name`: the name of the method's effect column (`NA` for ANCOM).
+        - `alpha`: the base run's significance level.
+        - `log_base`: the base of the effects' logs (`exp(1)`, `2`, or `NA` when the effects are not
+          logs).
+        - `covariate`: for the model methods, the covariate of the term of interest (the first column of
+          `groups`'s term, else the first covariate that isn't the intercept), which `plot()` shows by
+          default; `None` for the group methods.
+        - `runs`: a data frame of the runs, with columns `run`, `parameter`, a column for each setting
+          varied (`NA` where the run keeps the base run's) and `setting`.
+        - `settings`: a list by setting varied of `values` (the values tried, in the order given, `NA`
+          for the base run's) and `base` (the base run's value: the one given, else the method's
+          default; `None` when the method works it out from the data, as for `pseudocount="auto"`).
+        - `skipped`: a data frame of the runs skipped because they failed (see **The runs**), with the
+          columns of `runs` but `run`, and `reason`, the error's message; no rows when none was.
+        - `fits`: the method's result of every run, a list in run order (the base run first). This can
+          take much memory: one full result per run.
+        - `summary`: a data frame with a row per feature (and covariate): `feature`, `covariate`,
+          `n_runs` (the runs with a result for it), `n_reject` (those that reject it), `prop_reject`
+          (their proportion), `passed` (`True` when every run makes the same decision, rejected or not;
+          `NA` when none tested it, as `rademu()`'s `score_tests` can say), `robust` (`passed` and
+          rejected in the base run: the decisions to report), and `sign_stable` (`True` when the effect
+          has the same sign in every run where it is finite; `NA` without effects).
+
+    References
+    ----------
+    Lin, H., & Peddada, S. D. (2024). Multigroup analysis of compositions of microbiomes with covariate
+    adjustments and repeated measures. *Nature Methods*, 21, 83-91.
+    https://doi.org/10.1038/s41592-023-02092-7
+
+    Nixon, M. P., Gloor, G. B., & Silverman, J. D. (2025). Incorporating scale uncertainty in microbiome
+    and gene expression analysis as an extension of normalization. *Genome Biology*, 26, 139.
+    https://doi.org/10.1186/s13059-025-03609-3
+
+    Dos Santos, S. J., Murariu, A. C., Silverman, J. D., & Gloor, G. B. (2026). Not every gene is
+    special: modelling scale controls the false discovery rate when analysing high-throughput sequencing
+    data. *PLOS Computational Biology*, 22(9), e1014728. https://doi.org/10.1371/journal.pcbi.1014728
+
+    McGovern, K. C., Nixon, M. P., & Silverman, J. D. (2023). Addressing erroneous scale assumptions in
+    microbe and gene set enrichment analysis. *PLoS Computational Biology*, 19(11), e1011659.
+    https://doi.org/10.1371/journal.pcbi.1011659
+
+    Pelto, J., Auranen, K., Kujala, J. V., & Lahti, L. (2025). Elementary methods provide more
+    replicable results in microbial differential abundance analysis. *Briefings in Bioinformatics*, 26,
+    bbaf130. https://doi.org/10.1093/bib/bbaf130
+
+    Examples
+    --------
+    >>> import mieco
+    >>> study = mieco.example()
+    >>> r = mieco.da_sensitivity(study, test="da_ttest", groups="diet", pseudocount=[0.1, 0.5, 1])
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/da_sensitivity.html
     """
 
 

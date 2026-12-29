@@ -1,0 +1,110 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
+name: "mieco_dbmem"
+description: |
+  Distance-Based Moran's Eigenvector Maps. Turns the samples' positions into a set of uncorrelated spatial
+  variables, from broad-scale patterns to fine-scale ones: distance-based Moran's eigenvector maps (dbMEM,
+  formerly PCNM, principal coordinates of neighbour matrices). Used as explanatory variables, in rda(),
+  dbrda(), varpart() or forward_select(), they model the spatial structure of a community. Gives the same MEMs
+  as adespatial::dbmem(), computed in parallel C.
+keywords:
+  - microbiome
+  - statistics
+  - community ecology
+  - dbmem
+tools:
+  - "mieco":
+      description: "Microbial ecology statistics, computed in parallel C"
+      homepage: "https://cmmr.github.io/mieco/"
+      documentation: "https://cmmr.github.io/mieco/reference/dbmem.html"
+      tool_dev_url: "https://github.com/cmmr/mieco"
+      doi: ""
+      licence: ["MIT"]
+      identifier: ""
+input:
+  - - meta:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - space:
+        type: file
+        description: |
+          Table. The samples' positions, as for moran_i() but without spatial weights: Coordinates: a data
+          frame, or a matrix that isn't square, with one row per sample and one numeric column per coordinate;
+          or, with data, the names of its coordinate columns. Or [], and the names of columns of the metadata
+          in ext.args: --space <column> ...
+        pattern: "*.tsv"
+        ontologies: []
+  - - meta2:
+        type: map
+        description: |
+          Groovy Map containing sample information
+          e.g. `[ id:'test' ]`
+    - data:
+        type: file
+        description: |
+          Metadata, a row per sample: tab-separated text, or a moxi file that has it. Optional: [] for none.
+        pattern: "*.{tsv,moxi}"
+        ontologies: []
+output:
+  tsv:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.tsv":
+          type: file
+          description: |
+            The result's table
+          pattern: "*.tsv"
+          ontologies: []
+  moxi:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.moxi":
+          type: file
+          description: |
+            The whole result, for other mieco modules, R (mieco) and Python (mieco.read_result())
+          pattern: "*.moxi"
+          ontologies: []
+  parts:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "${prefix}.*.tsv":
+          type: file
+          description: |
+            Other tables of the result, where ext.args asks for them: --part name <prefix>.<name>.tsv
+          pattern: "*.*.tsv"
+          ontologies: []
+  versions_mieco:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+topics:
+  versions:
+    - - "${task.process}":
+          type: string
+          description: The name of the process
+      - "mieco":
+          type: string
+          description: The name of the tool
+      - "mieco --version | sed 's/^mieco //'":
+          type: eval
+          description: The expression to obtain the version of the tool
+authors:
+  - "@dansmith01"
+maintainers:
+  - "@dansmith01"

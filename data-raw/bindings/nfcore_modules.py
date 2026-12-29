@@ -19,8 +19,8 @@ from pathlib import Path
 
 import calls
 import common
-from common import Text, arguments, entry, kinds, native, pages, title
-from galaxy_tools import BY_NAME, draws, is_tree, other_forms, plain
+from common import Text, entry, kinds, native, pages, title
+from galaxy_tools import BY_NAME, draws, is_tree, other_forms, plain, with_places
 from test_inputs import one as file_name
 from test_inputs import word_list
 
@@ -39,6 +39,10 @@ FILES = {
     "table": ("*.tsv", "Table"),
 }
 SKIP = {"pairs", "margin", "cpus", "taxa_dm", "centroids", "patterns", "assoc_args", "network_args", "permutations"}
+
+
+def arguments(fn):
+    return with_places(common.arguments(fn))
 
 
 def module_name(fn):

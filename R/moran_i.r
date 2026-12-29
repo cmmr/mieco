@@ -39,7 +39,6 @@
 #   SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-
 #' Moran's I Test of Spatial Autocorrelation
 #'
 #' Tests whether a numeric variable, such as a taxon's abundance or a
@@ -241,7 +240,6 @@ moran_i <- function (
 }
 
 
-
 #------------------------------------------------------------------------------
 # Lines added to print_mieco_test()'s printout.
 #------------------------------------------------------------------------------
@@ -269,5 +267,3 @@ test_details_mieco_moran_i <- function (x, digits) {
       two.sided = 'two-sided' )),
     paste0('Samples: ', x$n) )
 }
-
-

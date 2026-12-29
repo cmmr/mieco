@@ -13,7 +13,7 @@ from typing import Any, Literal, Union
 
 from .._call import native
 from .._result import Result
-from .._types import DEFAULT, Columns, Counts, Distances, Metadata, Samples, Values
+from .._types import DEFAULT, Alpha, Columns, Counts, Distances, Metadata, Samples, Values
 
 __all__ = [
     "ctf",
@@ -22,6 +22,7 @@ __all__ = [
     "first_differences",
     "first_distances",
     "nmit",
+    "subject_summary",
     "volatility",
 ]
 
@@ -693,6 +694,85 @@ def nmit(
     Notes
     -----
     R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/nmit.html
+    """
+
+
+@native
+def subject_summary(
+    x: Alpha,
+    subjects: Samples,
+    states: Union[Samples, None] = None,
+    data: Union[Metadata, None] = None,
+    measure: Literal["mean", "slope", "auc", "change"] = "mean",
+    baseline: Union[float, None] = None,
+) -> Result:
+    """One Number per Subject.
+
+    For repeated measures: reduces each subject's samples to one number (the mean, the slope over time,
+    the area under the curve, or the change from baseline), so that an ordinary test of one value per
+    subject can follow, such as `alpha_wilcoxon()` or `alpha_ttest()`. This is the "summary measures"
+    analysis of serial measurements (Matthews et al. 1990), the safest repeated-measures analysis for
+    small studies.
+
+    Parameters
+    ----------
+    x : Result, one value per sample, or a table with a column per metric
+        The values: a numeric vector with one value per sample (such as from `alpha_div()`), or a matrix
+        or data frame with a row per sample and a column per metric (such as `sapply(["shannon",
+        "observed"], alpha_div, counts = counts)`).
+    subjects : name of a column of the metadata, or one value per sample
+        The subject of each sample: whatever was sampled repeatedly (a person, a mouse, a plot of soil,
+        a bioreactor).
+    states : name of a column of the metadata, or one value per sample, default None
+        The time of each sample, as a number (days, weeks, or visit numbers): one value per sample, or
+        the name of a column of `data`. `None`: Only for `measure="mean"`; the other measures need the
+        times.
+    data : DataFrame, dict of columns or Dataset, default None
+        A data frame of sample metadata, with a row per sample, holding `subjects` and `states` when
+        they are column names. `None`: No metadata: variables are given as values, one per sample, not
+        as column names.
+    measure : {"mean", "slope", "auc", "change"}, default "mean"
+        The number each subject gets, from its own samples: `"mean"` (the default): the average of its
+        values.
+    baseline : float, default None
+        For `measure="change"`: the time point to measure change from, one of the values of `states`.
+        `None` (the default) for each subject's own first time point.
+
+    Returns
+    -------
+    Result
+        What the function gives, as R has it.
+
+        A data frame with a row per subject, its row names the subjects (in the order of their factor
+        levels, or sorted). Its columns:
+
+        - The subject: named as the column of `data` that `subjects` names, else `subject`.
+        - Every other column of `data` that has a single value within each subject (such as its group,
+          sex or treatment), except `states`'s.
+        - `n_samples`: the number of the subject's samples.
+        - One column per metric of `x` (named as `x`'s columns, or for a vector, its variable name): the
+          subject's summary.
+
+        A subject that has too few values for `measure` gets `NA`, with a warning: `"slope"` and `"auc"`
+        need two or more time points, and `"change"` a value at `baseline` and at a later time point.
+        Attributes: `measure`, and `baseline` when given.
+
+    References
+    ----------
+    Matthews, J. N. S., Altman, D. G., Campbell, M. J., & Royston, P. (1990). Analysis of serial
+    measurements in medical research. *BMJ*, 300, 230-235. https://doi.org/10.1136/bmj.300.6719.230
+
+    Examples
+    --------
+    >>> import mieco
+    >>> study = mieco.example()
+    >>> adiv = mieco.shannon(study)
+    >>> r = mieco.subject_summary(adiv, subjects="subject", states="day", data=study, measure="slope")
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/subject_summary.html
     """
 
 

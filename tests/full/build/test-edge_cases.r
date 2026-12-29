@@ -313,8 +313,8 @@ local(envir = fx, {
   expect_silent(plot(df, covariate = 'Body Site'))
   expect_silent(plot(df))
   expect_silent(plot(quiet(da_lm(counts, ~ `Body Site` + x, bs, term = 'x', by = 'margin', cpus = 1L))))
-  err(da_need_coef(df, 'This'), 'has F-tests')
-  err(da_need_coef(quiet(da_lm(counts, ~ grp + x, meta, by = 'margin', statistic = 'lrt', cpus = 1L)), 'This'), 'has tests of whole terms')
+  err(quiet(da_sensitivity(counts, 'da_lm', formula = ~ grp + x, data = meta, by = 'margin', cpus = 1L)), 'has F-tests')
+  err(quiet(da_sensitivity(counts, 'da_lm', formula = ~ grp + x, data = meta, by = 'margin', statistic = 'lrt', cpus = 1L)), 'has tests of whole terms')
   # The log base of a result that lost it: its method's.
   lb <- function (x) { attr(x, 'log_base') <- NULL; attr(da_table(x), 'log_base') }
   expect_identical(lb(fit), exp(1))

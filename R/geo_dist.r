@@ -8,7 +8,6 @@
 # src/core/geo_dist.c.
 
 
-
 #' Great-Circle and Geodesic Distances Between Sites
 #'
 #' Distances between sampling sites from their longitudes and latitudes,
@@ -169,7 +168,6 @@ geo_dist <- function (
 }
 
 
-
 #------------------------------------------------------------------------------
 # Whether a recorded `method` (methods_text()) chose the geodesic.
 #------------------------------------------------------------------------------
@@ -177,4 +175,3 @@ geo_is_geodesic <- function (method) {
   is.character(method) && length(method) == 1L && !is.na(method) &&
     identical(pmatch(method, c('haversine', 'geodesic')), 2L)
 }
-

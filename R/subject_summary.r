@@ -2,7 +2,6 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-
 #' One Number per Subject
 #'
 #' For repeated measures: reduces each subject's samples to one number (the

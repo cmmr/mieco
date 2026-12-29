@@ -247,15 +247,16 @@ const mi_node *mi_dataset_args (const char *fn, const mi_arg_t *table, const mi_
         if (d->part.more_trees) mi_warning("%s", d->part.more_trees);
         if (d->part.tree) mi_node_set_attr(NULL, own, "tree", d->part.tree);
       }
-      static const char *const ROLLS[] = { "count_rollup", "lefse" };
-      if (is_one_of(fn, ROLLS, 2)) mi_node_set_attr(NULL, own, ".taxonomy", d->part.taxonomy ? d->part.taxonomy : mi_node_logical(NULL, MI_NA_INT));
+      static const char *const ROLLS[] = { "count_rollup", "lefse", "da_test", "da_sensitivity" };
+      if (is_one_of(fn, ROLLS, 4)) mi_node_set_attr(NULL, own, ".taxonomy", d->part.taxonomy ? d->part.taxonomy : mi_node_logical(NULL, MI_NA_INT));
       x = own;
     }
     mi_node_set(NULL, out, n++, name, (mi_node *) x);
   }
 
   // The metadata of the counts, when an argument names a column of it, or
-  // one that it hasn't.
+  // one that it hasn't. (da_sensitivity() passes both on.)
+  if (strcmp(fn, "da_sensitivity") == 0) table = mi_fn_args("da_test");
   if (counts && counts->part.data && (!data || data->type == MI_T_NULL) && has_arg(table, "data") && !is_one_of(fn, SKIP, 3)) {
     int take = strcmp(fn, "phylo_signal") == 0;
     for (size_t k = 0; k < args->n && !take; k++) {

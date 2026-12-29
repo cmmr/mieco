@@ -1,0 +1,129 @@
+<tool id="mieco_geo_dist" name="mieco geo_dist" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Great-Circle and Geodesic Distances Between Sites</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco geo_dist
+    #if $space_file
+        --space '@$space_file'
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if $samples_data.space
+            --space
+            #for $one in str($samples_data.space).split(',')
+                "\$(column '$samples_data.data' $one)"
+            #end for
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.space).strip()
+            --space
+            #for $word in [w.strip() for w in str($samples_data.space).replace('__cn__', '\n').splitlines() if w.strip()]
+                '$word'
+            #end for
+        #end if
+    #end if
+    #if str($method_options.method) != 'haversine'
+        --method '$method_options.method'
+    #end if
+    #if str($method_options.method) == 'haversine'
+        #if float(str($method_options.radius)) != 6371.0088
+            --radius $method_options.radius
+        #end if
+    #end if
+    #if str($units) != 'km'
+        --units '$units'
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    #if $outputs and 'matrix' in str($outputs).split(',')
+        --part matrix '$part_matrix'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param name="space_file" argument="--space" type="data" format="tabular" optional="true" label="Space: a file" help="Or columns of the metadata, below."/>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--space" type="data_column" data_ref="data" use_header_names="true" multiple="true" optional="true" label="Space" help="The sites' positions, longitude first, then latitude, in decimal degrees (east and north positive), one row per site: a data frame or a numeric matrix with two columns; or with data, the names of its two columns, such as c('Long', 'Lat')."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--space" type="text" area="true" optional="true" label="Space" help="The sites' positions, longitude first, then latitude, in decimal degrees (east and north positive), one row per site: a data frame or a numeric matrix with two columns; or with data, the names of its two columns, such as c('Long', 'Lat'). Names of columns, one per line.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <conditional name="method_options">
+            <param argument="--method" type="select" label="Method" help="Haversine (the default): the great-circle distance on a sphere of radius radius.">
+                <option value="haversine" selected="true">haversine</option>
+                <option value="geodesic">geodesic</option>
+            </param>
+            <when value="haversine">
+                <param argument="--radius" type="float" value="6371.0088" min="0" max="100000" label="Radius" help="For method = 'haversine': the sphere's radius, in kilometres whatever units is.">
+                    <validator type="in_range" min="0" exclude_min="true" max="100000"/>
+                </param>
+            </when>
+            <when value="geodesic"/>
+        </conditional>
+        <param argument="--units" type="select" label="The units of the distances" help="Km (the default) or m.">
+            <option value="km" selected="true">km</option>
+            <option value="m">m</option>
+        </param>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+            <option value="matrix">matrix: the distances as a square table</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+        <data name="part_matrix" format="tabular" label="${tool.name} on ${on_string}: matrix">
+            <filter>outputs and 'matrix' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <!-- No test: Its sites have longitudes and latitudes, and the study's samples have none. -->
+    </tests>
+    <help><![CDATA[
+Great-Circle and Geodesic Distances Between Sites
+===================================================
+
+Distances between sampling sites from their longitudes and latitudes, as a distance matrix that ``mantel()``, ``mantel_partial()``, ``mantel_correlogram()``, ``mantel_regression()``, ``moran_i()`` and ``dbmem()`` take as it is: along a great circle of a sphere (the haversine formula, the default), or along the geodesic of the WGS84 ellipsoid (Karney's algorithm, as ``geosphere::distGeo()`` and ``geodist(measure = "geodesic")``). In kilometres by default. Computed in parallel C.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A ``dist`` object of the distances between the sites, in ``units``, labelled with the sites' names when they have them, with attributes ``method`` (``haversine`` or ``geodesic``), ``radius`` (the haversine's, in km) and ``units``.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/geo_dist.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1007/s00190-012-0578-z</citation>
+        <citation type="doi">10.1007/s001900050278</citation>
+        <citation type="doi">10.1179/sre.1975.23.176.88</citation>
+    </expand>
+</tool>

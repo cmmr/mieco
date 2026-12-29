@@ -15,24 +15,6 @@
 #   hclust_core()        the tree itself: what mieco has for stats::hclust().
 
 
-# The name of the `norm` that the function running in frame `env` applied
-# (validate_norm() leaves its code there), when `norm` is one of that
-# function's arguments and not 'none'; else NULL. Metrics that normalize as
-# part of their definition (aitchison(), with no `norm` argument) record
-# nothing.
-dist_norm_of <- function (env) {
-  fun <- NULL
-  for (i in rev(seq_len(sys.nframe())))
-    if (identical(sys.frame(i), env)) { fun <- sys.function(i); break }
-  if (is.null(fun) || !'norm' %in% names(formals(fun))) return (NULL)
-  norm <- get0('norm', envir = env, inherits = FALSE)
-  if (is.numeric(norm) && length(norm) == 1 && !is.na(norm)) norm <- NORM_NAMES[norm + 1L]
-  if (!is.character(norm) || length(norm) != 1 || is.na(norm) || norm == 'none') return (NULL)
-  norm
-}
-
-
-
 # The values `clust` can take, besides NULL and FALSE: stats::hclust()'s
 # linkage methods, 'pcoa', and 'none'.
 DIST_CLUST <- c(
@@ -54,7 +36,6 @@ validate_clust <- function (env = parent.frame()) {
       paste0('"', DIST_CLUST, '"', collapse = ', '), '.', arg = 'clust' )
   invisible()
 }
-
 
 
 # `d`, with its samples reordered by the clustering `clust` (checked by
@@ -98,7 +79,6 @@ dist_metric_of <- function (d) {
 }
 
 
-
 # The order of the samples of `d` (a vector of their positions) that `clust`
 # gives: the leaf order of stats::hclust() with that linkage (from the core's
 # own clustering, src/core/hclust.c, which every binding uses), or for 'pcoa',
@@ -138,7 +118,6 @@ hclust_core <- function (d, method) {
   if (!is.double(d)) storage.mode(d) <- 'double'
   .Call(C_core_hclust, d, attr(d, 'Size', exact = TRUE), method, NULL)
 }
-
 
 
 # Attributes that hold one value per element of a distance matrix's packed
@@ -183,7 +162,6 @@ dist_reorder <- function (d, ord) {
   attributes(out) <- att
   out
 }
-
 
 
 # Arithmetic on a distance matrix gives new values, which the metric's title

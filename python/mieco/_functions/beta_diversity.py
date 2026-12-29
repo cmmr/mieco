@@ -13,13 +13,15 @@ from typing import Any, Callable, Literal, Sequence, Union
 
 from .._call import native
 from .._result import Result
-from .._types import DEFAULT, Counts, Distances, Tree
+from .._types import DEFAULT, Counts, Distances, Metadata, Samples, Tree
 
 __all__ = [
     "aitchison",
     "alt_gower",
     "beta_div",
     "beta_div_rarefied",
+    "beta_partition",
+    "beta_partition_multi",
     "bhattacharyya",
     "binomial_deviance",
     "bray",
@@ -439,6 +441,187 @@ def beta_div_rarefied(
     Notes
     -----
     R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/rarefied_diversity.html
+    """
+
+
+@native
+def beta_partition(
+    counts: Counts,
+    index: Literal["sorensen", "jaccard", "bray", "ruzicka"] = "sorensen",
+    margin: Literal[1, 2] = 1,
+    norm: str = "none",
+    pairs: Union[int, bool, Callable[[int, int], Any], Sequence[int], Sequence[bool], None] = None,
+    clust: Union[Literal["average", "complete", "single", "ward.D", "ward.D2", "mcquitty", "median", "centroid", "pcoa"], bool, None] = None,
+    data: Union[Metadata, None] = None,
+    split: Union[Samples, None] = None,
+    cpus: int = DEFAULT,
+) -> Result:
+    """Partition beta diversity into turnover and nestedness.
+
+    Baselga's partition of the dissimilarity between every pair of samples into turnover and nestedness
+    (presence/absence), or into balanced variation and abundance gradients (abundances): all three
+    distance matrices of one family, computed in one pass, as betapart's `beta.pair()` and
+    `beta.pair.abund()` return them.
+
+    Parameters
+    ----------
+    counts : table (array, DataFrame or sparse matrix) or Dataset
+        A numeric matrix of count data (samples × features).
+    index : {"sorensen", "jaccard", "bray", "ruzicka"}, default "sorensen"
+        The family of dissimilarities, as betapart's `index.family`: `"sorensen"` (the default) or
+        `"jaccard"`, of presence/absence, or `"bray"` (Bray-Curtis) or `"ruzicka"` (`"soergel"` is
+        accepted too), of abundances.
+    margin : {1, 2}, default 1
+        The margin containing samples.
+    norm : {"none", "percent", "chord", "hellinger", "binary", "chisq", "css", "tmm", "rle", "rle_poscounts", "gmpr"}, default "none"
+        Only for `index="bray"` or `"ruzicka"`.
+    pairs : int or bool or function of two positions, or several, default None
+        Which combinations of samples should distances be calculated for? The default value (`None`)
+        calculates all-vs-all. At least 1.
+    clust : {"average", "complete", "single", "ward.D", "ward.D2", "mcquitty", "median", "centroid", "pcoa"} or bool, default None
+        Whether and how to cluster the samples, as for any metric (see `beta_div()`): the samples are
+        ordered by the clustering of the total dissimilarity, and all three matrices are put in that
+        order, so that they stay aligned. `None` (the default) keeps the input order.
+    data : DataFrame, dict of columns or Dataset, default None
+        Only for `split`: a data frame of sample metadata with the column that it names, whose rows are
+        matched to the samples by row name (else in their order). `None`: No metadata: variables are
+        given as values, one per sample, not as column names.
+    split : name of a column of the metadata, or one value per sample, default None
+        To partition the dissimilarities separately within each level of a column of `data` (each body
+        site, say), on that level's samples alone: its name, or one value per sample. `None` (the
+        default) for one analysis of all the samples.
+    cpus : int, optional
+        How many threads to use, by default all the cores that the process may use. The results are the
+        same for any number.
+
+    Returns
+    -------
+    Result
+        Of kind `beta_partition`. Its tables, for `to_frame()`: `"pairs"`, `"levels"`.
+
+        A list, a mieco result of kind `beta_partition`, with three distance matrices (mieco results of
+        kind `dist`): `turnover`, `nestedness` and `total` for the presence/absence indices, or
+        `balanced`, `gradient` and `total` for the abundance indices. Attribute `index` is the family.
+        `plot()` draws each pair's two components against each other with `plot_scatter()` (see
+        beta_partition_plots).
+
+    References
+    ----------
+    Baselga, A. (2010). Partitioning the turnover and nestedness components of beta diversity. *Global
+    Ecology and Biogeography*, 19, 134-143. https://doi.org/10.1111/j.1466-8238.2009.00490.x
+
+    Baselga, A. (2013). Separating the two components of abundance-based dissimilarity: balanced changes
+    in abundance vs. abundance gradients. *Methods in Ecology and Evolution*, 4, 552-557.
+    https://doi.org/10.1111/2041-210X.12029
+
+    Baselga, A., & Orme, C. D. L. (2012). betapart: an R package for the study of beta diversity.
+    *Methods in Ecology and Evolution*, 3, 808-812. https://doi.org/10.1111/j.2041-210X.2012.00224.x
+
+    Examples
+    --------
+    >>> import mieco
+    >>> study = mieco.example()
+    >>> r = mieco.beta_partition(study)
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/beta_partition.html
+    """
+
+
+@native
+def beta_partition_multi(
+    counts: Counts,
+    index: Literal["sorensen", "jaccard", "bray", "ruzicka"] = "sorensen",
+    margin: Literal[1, 2] = 1,
+    norm: str = "none",
+    n_sites: Union[int, None] = None,
+    n_draws: int = 100,
+    seed: int = 0,
+    data: Union[Metadata, None] = None,
+    split: Union[Samples, None] = None,
+    cpus: int = DEFAULT,
+) -> Result:
+    """Multiple-site partition of beta diversity.
+
+    Baselga's multiple-site dissimilarity of a whole set of samples, and its partition into turnover and
+    nestedness (presence/absence) or balanced variation and abundance gradients (abundances), as
+    betapart's `beta.multi()` and `beta.multi.abund()` compute them; and, with `n_sites`, the same for
+    random subsets of a fixed number of samples, as `beta.sample()` and `beta.sample.abund()`.
+
+    Parameters
+    ----------
+    counts : table (array, DataFrame or sparse matrix) or Dataset
+        A numeric matrix of count data (samples × features).
+    index : {"sorensen", "jaccard", "bray", "ruzicka"}, default "sorensen"
+        The family of dissimilarities, as betapart's `index.family`: `"sorensen"` (the default) or
+        `"jaccard"`, of presence/absence, or `"bray"` (Bray-Curtis) or `"ruzicka"` (`"soergel"` is
+        accepted too), of abundances.
+    margin : {1, 2}, default 1
+        The margin containing samples.
+    norm : {"none", "percent", "chord", "hellinger", "binary", "chisq", "css", "tmm", "rle", "rle_poscounts", "gmpr"}, default "none"
+        Only for `index="bray"` or `"ruzicka"`.
+    n_sites : int, default None
+        `None` (the default) for the values of all the samples only; or a number of samples (at least 2,
+        at most the number of samples) to draw, without replacement, `n_draws` times (betapart's
+        `sites`). At least 2.
+    n_draws : int, default 100
+        How many random subsets of `n_sites` samples to draw (betapart's `samples`). At least 1 and at
+        most 1e+06.
+    seed : int, default 0
+        Random seed for the draws: any integer.
+    data : DataFrame, dict of columns or Dataset, default None
+        Only for `split`: a data frame of sample metadata with the column that it names, whose rows are
+        matched to the samples by row name (else in their order). `None`: No metadata: variables are
+        given as values, one per sample, not as column names.
+    split : name of a column of the metadata, or one value per sample, default None
+        To partition the dissimilarity separately within each level of a column of `data` (each body
+        site, say), on that level's samples alone: its name, or one value per sample. `None` (the
+        default) for one analysis of all the samples.
+    cpus : int, optional
+        How many threads to use, by default all the cores that the process may use. The results are the
+        same for any number.
+
+    Returns
+    -------
+    Result
+        Of kind `beta_partition_multi`. Its tables, for `to_frame()`: `"value"`, `"draws"`, `"levels"`.
+
+        A list, a mieco result of kind `beta_partition_multi` that `plot_partition()` draws (see
+        beta_partition_plots):
+
+        - `value`: the three values of all the samples, named `turnover`, `nestedness` and `total` (or
+          `balanced`, `gradient` and `total` for the abundance indices).
+        - With `n_sites`: `draws`, a matrix of the three values (columns) of each draw (rows); and
+          `mean` and `sd`, their means and standard deviations.
+
+        Attributes: `index`, the family; `n_samples`, the number of samples behind `value`; and with
+        `n_sites`, `n_sites` and `n_draws`.
+
+    References
+    ----------
+    Baselga, A. (2010). Partitioning the turnover and nestedness components of beta diversity. *Global
+    Ecology and Biogeography*, 19, 134-143. https://doi.org/10.1111/j.1466-8238.2009.00490.x
+
+    Baselga, A. (2012). The relationship between species replacement, dissimilarity derived from
+    nestedness, and nestedness. *Global Ecology and Biogeography*, 21, 1223-1232.
+    https://doi.org/10.1111/j.1466-8238.2011.00756.x
+
+    Baselga, A. (2017). Partitioning abundance-based multiple-site dissimilarity into components:
+    balanced variation in abundance and abundance gradients. *Methods in Ecology and Evolution*, 8,
+    799-808. https://doi.org/10.1111/2041-210X.12693
+
+    Examples
+    --------
+    >>> import mieco
+    >>> study = mieco.example()
+    >>> r = mieco.beta_partition_multi(study, n_sites=10, n_draws=20)
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/beta_partition_multi.html
     """
 
 

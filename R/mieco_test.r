@@ -32,7 +32,6 @@
 # (one element per line).
 
 
-
 #------------------------------------------------------------------------------
 # Builds a test result.
 #
@@ -75,7 +74,6 @@ new_mieco_test <- function (
 
   new_mieco(res, kind, title = title_of(title, from), plots = plots)
 }
-
 
 
 #------------------------------------------------------------------------------
@@ -179,7 +177,6 @@ strata_codes <- function (strata) {
 }
 
 
-
 #------------------------------------------------------------------------------
 # Lines a method adds to the printout, after the core results.
 #------------------------------------------------------------------------------
@@ -187,7 +184,6 @@ test_details <- function (x, digits) {
   f <- mieco_method('test_details', x)
   if (is.null(f)) character(0) else f(x, digits)
 }
-
 
 
 print_mieco_test <- function (x, digits = max(3L, getOption('digits') - 3L), ...) {
@@ -219,6 +215,3 @@ print_mieco_test <- function (x, digits = max(3L, getOption('digits') - 3L), ...
 
   invisible(x)
 }
-
-
-
