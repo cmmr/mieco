@@ -20,10 +20,13 @@
 // What is open, and its memory, until the call ends.
 //======================================================
 
-// A block that moxi's library asked for, in a list of all of them. (Only the
-// thread of the call reads and writes moxi files.)
+// A block that moxi's library asked for, in a list of all of them, but for
+// those that outlived the call that made them (mi_moxi_outlive()). (Only the
+// thread of the call reads and writes moxi files. What outlived one is let go
+// from any thread, which the list then has no part in.)
 typedef struct block {
   struct block *next, *prev;
+  size_t        listed;
 } block_t;
 #define HEAD ((sizeof(block_t) + 15) & ~(size_t) 15)
 
@@ -36,14 +39,18 @@ typedef struct kept {
 
 static block_t *blocks  = NULL;
 static kept_t  *kept    = NULL;
-static int      lasting = 0;
+static int      lasting = 0;   // The number of the call whose files are to outlive it, or 0;
+static int      n_lasting = 0;   // the last such number. (Up to 2^31 such calls: then it starts again.)
 
+// `ctx`: NULL, or for a file that is to outlive its call that call's number.
+// What such a file asks for in a later call is its own, and never listed.
 static void *lib_alloc (void *ctx, size_t size) {
-  (void) ctx;
   if (size > SIZE_MAX - HEAD) return NULL;
   block_t *b = (block_t *) malloc(HEAD + size);
   if (!b) return NULL;
-  b->prev = NULL;
+  b->prev   = b->next = NULL;
+  b->listed = !ctx || (size_t) ctx == (size_t) lasting;
+  if (!b->listed) return (char *) b + HEAD;
   b->next = blocks;
   if (blocks) blocks->prev = b;
   blocks = b;
@@ -54,17 +61,31 @@ static void lib_release (void *ctx, void *ptr) {
   (void) ctx;
   if (!ptr) return;
   block_t *b = (block_t *) ((char *) ptr - HEAD);
-  if (b->prev) b->prev->next = b->next; else blocks = b->next;
-  if (b->next) b->next->prev = b->prev;
+  if (b->listed) {
+    if (b->prev) b->prev->next = b->next; else blocks = b->next;
+    if (b->next) b->next->prev = b->prev;
+  }
   free(b);
 }
 
 moxi_allocator mi_moxi_memory (void) {
-  moxi_allocator al = { lib_alloc, lib_release, NULL }, plain = { NULL, NULL, NULL };
-  return lasting ? plain : al;
+  moxi_allocator al = { lib_alloc, lib_release, (void *) (size_t) lasting };
+  return al;
 }
 
-void mi_moxi_lasting (int on) { lasting = on; }
+void mi_moxi_lasting (void) {
+  n_lasting = n_lasting < INT_MAX ? n_lasting + 1 : 1;
+  lasting   = n_lasting;
+}
+
+void mi_moxi_outlive (void) {
+  while (blocks) {
+    block_t *b = blocks;
+    blocks    = b->next;
+    b->next   = b->prev = NULL;
+    b->listed = 0;
+  }
+}
 
 static void keep (moxi_file *f, moxi_writer *w) {
   kept_t *k = (kept_t *) malloc(sizeof(kept_t));

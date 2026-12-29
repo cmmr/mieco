@@ -210,9 +210,16 @@ if(BUILD_TESTING)
   # GNU's linker (and LLVM's) can put the test between the core and malloc(), to refuse it.
   if(NOT APPLE AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_definitions(test_core PRIVATE MIECO_TEST_WRAP)
-    target_link_options(test_core PRIVATE -Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc)
+    target_link_options(test_core PRIVATE -Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc -Wl,--wrap=free)
   endif()
   add_test(NAME core COMMAND test_core)
+  # Again, with every call ended at its every allocation, interrupt and warning in
+  # turn: it must leave no memory behind. (In a folder of its own, for its files.)
+  if(NOT APPLE AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/exits")
+    add_test(NAME core_exits COMMAND test_core WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/exits")
+    set_tests_properties(core_exits PROPERTIES ENVIRONMENT "MIECO_STARVE_ALL=0.05")
+  endif()
   # The program against what mieco's program on R gives (src/cli/tests).
   find_package(Python3 COMPONENTS Interpreter)
   if(MIECO_CLI AND Python3_Interpreter_FOUND)

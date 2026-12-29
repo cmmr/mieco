@@ -257,5 +257,6 @@ void mi_call_reset (void) {
   mi_call_depth = 0;
   result_pool   = NULL;
   mi_try_reset();
+  mi_dataset_let_go();
   mi_moxi_let_go();
 }
