@@ -50,9 +50,18 @@
  *   SOFTWARE.
  *
  * fx_log(), fx_log2(), fx_hypot(), fx_sincos_turn() and fx_atan2() are mieco's
- * own: all but fx_hypot() are series, after reducing the argument. The errors
- * are about 1 ulp at most (fx_atan2()'s, 3); fx_log2()'s is 0.5, the correct
- * rounding.
+ * own: all but fx_hypot() are series, after reducing the argument. The largest
+ * errors found (plans/core_math.md; against MPFR, 400,000 arguments each and
+ * more near rounding boundaries), in ulp: fx_log() 0.74, fx_sincos_turn() 1.8,
+ * fx_hypot() 1.9 (where it scales: above 1e150 and below 1e-140), fx_atan2()
+ * 4.1 (above 1 for one argument in 13). fx_log2() gives the nearest
+ * double but for arguments made to be hard, whose logarithm is within a
+ * millionth of an ulp of halfway between two: then it can be the other one.
+ *
+ * Two don't do at the edges what C's do, and none of their callers (euler.c;
+ * lanczos.c, dbrda.c) needs them to. fx_hypot() of two infinities, or of one and
+ * a NaN, is NaN. fx_atan2() of two infinities is NaN, and it takes -0 for 0: it
+ * gives pi for (-0, x < 0), not -pi, and 0 for (0, -0), not pi.
  */
 
 #ifndef MIECO_FIXED_MATH_H

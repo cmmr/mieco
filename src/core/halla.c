@@ -474,8 +474,7 @@ int halla_blocks (
   top = 1;
 
   size_t nb = 0, bcap = 64;
-  int *found = (int *) malloc(2 * bcap * sizeof(int));
-  if (!found) mi_no_memory("Out of memory."); // # nocov
+  int *found = (int *) mi_alloc(2 * bcap, sizeof(int));
 
   while (top > 0) {
     top--;
@@ -488,9 +487,9 @@ int halla_blocks (
     if (cnt / size >= dense) {
       if (nb == bcap) {
         bcap *= 2;
-        int *nf = (int *) realloc(found, 2 * bcap * sizeof(int));
-        if (!nf) { free(found); mi_no_memory("Out of memory."); } // # nocov
-        found = nf;
+        int *more = (int *) mi_alloc(2 * bcap, sizeof(int));
+        memcpy(more, found, 2 * nb * sizeof(int));
+        found = more;
       }
       found[2 * nb] = xn; found[2 * nb + 1] = yn; nb++;
       continue;
@@ -532,8 +531,6 @@ int halla_blocks (
   }
   #undef HL_COUNT
 
-  *blocks = (int *) mi_alloc(2 * nb + 1, sizeof(int));
-  memcpy(*blocks, found, 2 * nb * sizeof(int));
-  free(found);
+  *blocks = found;
   return (int) nb;
 }

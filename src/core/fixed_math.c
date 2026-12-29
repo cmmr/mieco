@@ -315,8 +315,10 @@ double fx_log(double x) {
 
 
 //------------------------------------------------------
-// The base-2 logarithm, correctly rounded (in all of 4 million
-// arguments compared with libquadmath's): carried in pairs of
+// The base-2 logarithm, to the nearest double (in all of 4 million
+// arguments compared with libquadmath's; of those made to be
+// hardest, one in six comes out as its neighbour, by less than a
+// millionth of an ulp too much): carried in pairs of
 // doubles, a value and its rest. glibc's log2() gives the same
 // bits for all but one argument in a thousand.
 //
@@ -387,7 +389,8 @@ double fx_log2(double x) {
 //------------------------------------------------------
 // The sine and cosine of 2 pi u, for u in [0, 1): of the
 // angle left after taking off the nearest quarter of a
-// turn (exactly), at most pi / 4, by their Taylor series.
+// turn (exactly), at most pi / 4, by their Taylor series. Off
+// by up to 1.8 ulp.
 //------------------------------------------------------
 void fx_sincos_turn(double u, double *s, double *c) {
 
@@ -415,7 +418,8 @@ void fx_sincos_turn(double u, double *s, double *c) {
 // The angle of the point (x, y), from -pi to pi. That of the
 // smaller coordinate over the larger, r <= 1, by its Taylor
 // series after halving it twice: tan(a / 2) = tan(a) / (1 +
-// sqrt(1 + tan(a)^2)).
+// sqrt(1 + tan(a)^2)). Off by up to 4.1 ulp; for infinities
+// and -0, see fixed_math.h.
 //------------------------------------------------------
 double fx_atan2(double y, double x) {
 

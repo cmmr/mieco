@@ -71,6 +71,20 @@ static mi_node *sparse_cells (mi_dataset_t *d, uint32_t number) {
   return x;
 }
 
+// One that is being made, until its call can't fail any more: an error frees it.
+static mi_dataset_t *making = NULL;
+
+void mi_dataset_made (void) {
+  making = NULL;
+  mi_moxi_outlive();
+}
+
+void mi_dataset_let_go (void) {
+  mi_dataset_t *d = making;
+  making = NULL;
+  mieco_dataset_free(d);
+}
+
 mi_dataset_t *mi_dataset_new (moxi_file *f, const char *matrix, int sparse, const mi_source_t *src) {
 
   // The parts first: what is wrong with the file is said before anything is kept.
@@ -84,9 +98,10 @@ mi_dataset_t *mi_dataset_new (moxi_file *f, const char *matrix, int sparse, cons
 
   mi_dataset_t *d = (mi_dataset_t *) calloc(1, sizeof(mi_dataset_t));
   if (!d) mi_no_memory("Insufficient memory."); // # nocov
+  making  = d;
   d->f    = mi_moxi_take(f);
   d->pool = mi_pool_new();
-  if (!d->pool) { mieco_dataset_free(d); mi_no_memory("Insufficient memory."); } // # nocov
+  if (!d->pool) mi_no_memory("Insufficient memory."); // # nocov
 
   mi_node *x = sparse && m.layout == MOXI_LAYOUT_SPARSE ? sparse_cells(d, number) : NULL;
   sparse = x != NULL;

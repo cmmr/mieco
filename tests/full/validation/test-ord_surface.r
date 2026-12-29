@@ -150,7 +150,9 @@ source('../figure_parts.r', local = TRUE)
   z <- attr(r, 'grid')[[1]]$z
   z0 <- attr(base, 'grid')[[1]]$z
   expect_false(anyNA(z))
-  expect_identical(z[!is.na(z0)], z0[!is.na(z0)])
+  # (Not the same bits: mgcv predicts at fewer points for z0, and OpenBLAS adds
+  # up a matrix product in an order that depends on its size.)
+  expect_equal(z[!is.na(z0)], z0[!is.na(z0)], tolerance = 1e-12)
   expect_false(attr(r, 'hull'))
 
   # keep_gam = FALSE: everything but the gam objects.

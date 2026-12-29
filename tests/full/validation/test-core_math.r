@@ -70,8 +70,14 @@ for (top in c(2, 4)) {                                # Shapes up to 100, and to
   k <- floor(stats::rgamma(n, s) * m / s * wide(-0.5, 0.7))
   agrees('pnbinom_mu', list(k, s, m), tol, sound)
   agrees('pnbinom', list(k, s, s / (s + m)), tol, sound)
-  agrees('qnbinom_mu', list(stats::runif(n), s, m), 0)
-  agrees('qnbinom', list(stats::runif(n), s, s / (s + m)), 0)
+  # (R 3.6's search can stop far too high for a small size: 29 where its own
+  # pnbinom(0) is above the probability already. The build tier's checks of the
+  # quantiles run there too. The numbers are drawn all the same.)
+  u <- stats::runif(n); w <- stats::runif(n)
+  if (getRversion() >= '4.2.0') {
+    agrees('qnbinom_mu', list(u, s, m), 0)
+    agrees('qnbinom', list(w, s, s / (s + m)), 0)
+  }
 }
 # Very many degrees of freedom.
 agrees('pt', list(stats::rnorm(n, 0, 6), wide(4, 12)), 1e-12, sound)

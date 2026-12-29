@@ -32,6 +32,7 @@
 #include "moxi_result.h"
 #include "call.h"
 #include "frame_data.h"
+#include "figure.h"
 
 #include <stdio.h>
 #include <time.h>
@@ -52,62 +53,179 @@ static int n_fail = 0;
 // every call by name in this file that gives a result is
 // made again with one allocation refused, or that one and
 // all after it, at several places in turn: it must end with an
-// error that says so, or give the same result, and never
-// crash. (MIECO_STARVE: how many times each; 0: none.)
+// error that says so, or give the same result, never
+// crash, and leave no memory behind. (MIECO_STARVE: how many
+// times each; 0: none.)
+//
+// And with MIECO_STARVE_ALL=<seconds> (the test "core_exits"),
+// each is made again with the first allocation refused, then the
+// second, and so to the last, and ended at its every
+// check for an interrupt and its every warning (which R turns into
+// errors when asked to), so that no exit is left to luck: as many as
+// can be in those seconds for each call, spread evenly where they
+// don't suffice for all. (MIECO_STARVE_TELL: says how long each took.)
 //======================================================
 static int starving = 0;   // Then nobody listens to what a call says.
 #ifdef MIECO_TEST_WRAP
 void *__real_malloc(size_t n);
 void *__real_calloc(size_t n, size_t size);
 void *__real_realloc(void *p, size_t n);
+void  __real_free(void *p);
 static volatile long asked = 0;   // Allocations since the count began, by any thread;
+static volatile long live  = 0;   // how many are not freed yet;
 static long refused = 0;          // which one gets nothing (0: none),
 static int  all_after = 0;        // and those after it.
+static long stops = 0, stop_at = 0;   // The same of places where a hook can end the call.
 
 static int no_memory_now (void) {
   long k = __sync_add_and_fetch(&asked, 1);
   return refused && (all_after ? k >= refused : k == refused);
 }
-void *__wrap_malloc  (size_t n)              { return no_memory_now() ? NULL : __real_malloc(n); }
-void *__wrap_calloc  (size_t n, size_t size) { return no_memory_now() ? NULL : __real_calloc(n, size); }
-void *__wrap_realloc (void *p, size_t n)     { return no_memory_now() ? NULL : __real_realloc(p, n); }
+static void *given (void *p) {
+  if (p) __sync_add_and_fetch(&live, 1);
+  return p;
+}
+void *__wrap_malloc  (size_t n)              { return no_memory_now() ? NULL : given(__real_malloc(n)); }
+void *__wrap_calloc  (size_t n, size_t size) { return no_memory_now() ? NULL : given(__real_calloc(n, size)); }
+void *__wrap_realloc (void *p, size_t n)     { return no_memory_now() ? NULL : p ? __real_realloc(p, n) : given(__real_realloc(p, n)); }
+void  __wrap_free    (void *p)               { if (p) __sync_sub_and_fetch(&live, 1); __real_free(p); }
+
+#ifndef _WIN32
+// (Its text is malloc()'s, from within the C library, where nothing stands between.)
+char *__real_realpath(const char *path, char *resolved);
+char *__wrap_realpath(const char *path, char *resolved) {
+  char *p = __real_realpath(path, resolved);
+  return resolved ? p : (char *) given(p);
+}
+#endif
+
+// The hooks that can leave a call: these two, and the warnings' below.
+static int  stop_now        (void) { return ++stops == stop_at; }
+static void check_interrupt (void) { if (stop_now()) mi_error("Interrupted."); }
+static int  interrupted     (void) { return stop_now(); }
+
+static void digest (const mi_node *x, double *n, double *sum, double *size);
+
+// There, moxi's library says that a file can't be opened, or written, where it had no
+// memory for the file's name.
+#ifdef _WIN32
+static const int on_windows = 1;
+#else
+static const int on_windows = 0;
+#endif
+
+// Whether a call with less memory gave the result `want`. (coda_lasso() has another
+// way to the same moves without the memory for its products: the same but for rounding.)
+static int as_good (const char *fn, const mi_node *r, const mi_node *want) {
+  if (r->type == MI_T_DATASET || mi_node_identical(r, want)) return 1;
+  if (strcmp(fn, "coda_lasso") != 0) return 0;
+  double a[3] = { 0, 0, 0 }, b[3] = { 0, 0, 0 };
+  digest(r,    a, a + 1, a + 2);
+  digest(want, b, b + 1, b + 2);
+  return a[0] == b[0] && fabs(a[1] - b[1]) <= 1e-7 * b[2];
+}
+
+// The call again, without its allocation `k` (0: with all) and ended at its
+// place `stop` (0: nowhere). Returns by how much more memory is out after it.
+static long call_again (const char *fn, const mi_node *args, const mi_node *want, long k, int after, long stop, int tell) {
+  long     before = live;
+  mi_pool *own    = mi_pool_new();
+  mi_node *r      = NULL;
+  asked = stops = 0;
+  all_after = after;
+  refused   = k;
+  stop_at   = stop;
+  int got = mieco_call(fn, args, own, &r);
+  refused = stop_at = 0;
+  const char *said = got == MIECO_OK ? "" : mieco_error();
+  // (Ended elsewhere than by memory, the call may have gone on without a level of
+  // its `split`, or say more than that.)
+  if (tell && k && (got == MIECO_OK ? !as_good(fn, r, want) : !(got == MIECO_ERROR && (strstr(said, "emory") || strstr(said, "allocate"))) && !(on_windows && strstr(said, "test_core.moxi")))) {
+    n_fail++;
+    fprintf(stderr, "FAILED %s() without memory (allocation %ld%s): status %d, %s\n", fn, k, after ? " and all after it" : "", got, got == MIECO_OK ? "another result" : said);
+  }
+  // (A dataset is its receiver's: mieco_api.h.)
+  if (got == MIECO_OK && r && r->type == MI_T_DATASET) mieco_dataset_free((mi_dataset_t *) r->v.any);
+  mi_pool_free(own);
+  return live - before;
+}
+
+// ... and what it leaves behind. (Memory kept in sight, which the next call
+// frees or uses, is no leak: so what a call leaves counts when it is left again
+// each time.)
+static void starve (const char *fn, const mi_node *args, const mi_node *want, long k, int after, long stop) {
+  if (call_again(fn, args, want, k, after, stop, 1) <= 0) return;
+  int  again = 0;
+  long left  = 0;
+  for (int t = 0; t < 3; t++) {
+    long n = call_again(fn, args, want, k, after, stop, 0);
+    if (n > 0) { again++; left = n; }
+  }
+  if (again < 2) return;
+  n_fail++;
+  fprintf(stderr, "FAILED %s() leaves %ld block(s) of memory each time it ends at %s %ld%s\n", fn, left, k ? "allocation" : "interrupt or warning", k ? k : stop, after ? " (and all after it refused)" : "");
+}
+
+static long walked = 0, walked_exits = 0, walked_part = 0;
+
+// The call ended at each of its `n` allocations, or places, in an order that
+// is spread evenly wherever it stops: after `budget` seconds. Returns 1 for all.
+static int walk_exits (const char *fn, const mi_node *args, const mi_node *want, long n, int stop, double budget) {
+  long    step = (long) (0.6180339887 * (double) n) | 1, a, b;
+  clock_t from = clock();
+  for (; n > 1; step += 2) {   // (Prime to n, for each to come once.)
+    for (a = n, b = step; b; ) { long t = a % b; a = b; b = t; }
+    if (a == 1) break;
+  }
+  for (long i = 0, k = 0; i < n; i++, k = (k + step) % n) {
+    if ((double) (clock() - from) / CLOCKS_PER_SEC > budget) return 0;
+    starve(fn, args, want, stop ? 0 : k + 1, 0, stop ? k + 1 : 0);
+    walked_exits++;
+  }
+  return 1;
+}
 
 static int starved_call (const char *fn, const mi_node *args, mi_pool *pool, mi_node **res) {
   static long times = -1, seed = 0, made = 0;
-  if (times < 0) times = getenv("MIECO_STARVE") ? strtol(getenv("MIECO_STARVE"), NULL, 10) : 6;
-  asked = 0;
+  static double budget = 0;
+  if (times < 0) {
+    times  = getenv("MIECO_STARVE")     ? strtol(getenv("MIECO_STARVE"), NULL, 10) : 6;
+    budget = getenv("MIECO_STARVE_ALL") ? strtod(getenv("MIECO_STARVE_ALL"), NULL) : 0;
+  }
+  asked = stops = 0;
   clock_t from   = clock();
   int     status = mieco_call(fn, args, pool, res);
-  long    total  = asked, n = times;
+  long    total  = asked, places = stops, n = times;
   // (A long call, of a thousand null models, say, is made again only once, or with the sanitizers not at all.)
   double took = (double) (clock() - from) / CLOCKS_PER_SEC;
   if (n > 1 && took * (double) n > 0.5) n = 1;
   if (took > 2) n = 0;
-  if (status != MIECO_OK || !res || !*res || *fn == '.') return status;
+  if (status != MIECO_OK || !res || !*res || strcmp(fn, ".fail") == 0) return status;
   starving = 1;
-  for (long t = 0; t < n; t++) {
-    mi_pool *own = mi_pool_new();
-    mi_node *r   = NULL;
-    seed      = (seed * 1103515245 + 12345) & 0x7fffffff;
-    all_after = made % 2;
-    refused   = 1 + (seed >> 8) % (total > 0 ? total : 1);
-    asked     = 0;
-    int got = mieco_call(fn, args, own, &r);
-    long at = refused;
-    refused = 0;
-    const char *said = got == MIECO_OK ? "" : mieco_error();
-    if (got == MIECO_OK ? !mi_node_identical(r, *res) : got != MIECO_ERROR || !(strstr(said, "emory") || strstr(said, "allocate"))) {
-      n_fail++;
-      fprintf(stderr, "FAILED %s() without memory (allocation %ld of %ld%s): status %d, %s\n", fn, at, total, all_after ? " and all after it" : "", got, got == MIECO_OK ? "another result" : said);
-    }
-    mi_pool_free(own);
-    made++;
+  if (budget > 0 && took > 40 * budget) { walked++; walked_part++; }   // (Too long for even one.)
+  else if (budget > 0) {
+    int all = walk_exits(fn, args, *res, total, 0, budget);
+    all    &= walk_exits(fn, args, *res, places, 1, budget);
+    walked++;
+    walked_part += !all;
+    if (getenv("MIECO_STARVE_TELL")) fprintf(stderr, "%s(): %.4f s, %ld allocations, %ld places%s\n", fn, took, total, places, all ? "" : ", some only");
+  }
+  else for (long t = 0; t < n; t++, made++) {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    starve(fn, args, *res, 1 + (seed >> 8) % (total > 0 ? total : 1), made % 2, 0);
   }
   starving = 0;
   return status;
 }
 #define mieco_call starved_call
 #endif
+
+// A warning is a place too where a hook may end the call.
+static void leave_at_warning (void) {
+#ifdef MIECO_TEST_WRAP
+  check_interrupt();
+#endif
+}
 
 
 //======================================================
@@ -1003,7 +1121,7 @@ static size_t n_samples_at_fault;
 static int    n_warnings = 0, n_messages = 0;
 
 static void keep_warning (const char *msg) {
-  if (starving) return;
+  if (starving) { leave_at_warning(); return; }
   const char *const *samples = mi_warning_samples(&n_samples_at_fault);
   snprintf(last_text,  sizeof(last_text),  "%s", msg);
   snprintf(last_class, sizeof(last_class), "%s", mi_warning_class() ? mi_warning_class() : "");
@@ -2630,6 +2748,11 @@ static void test_datasets (void) {
   static const char *const S[] = { "S1", "S2", "S3", "S4" }, *const F[] = { "F1", "F2", "F3" }, *const G[] = { "a", "b", "a", "b" };
   static const double      X[] = { 5, 0, 2, 1, 1, 7, 0, 3, 0.5, 2, 4, 0 };
   static const char        TREE[] = "((F1:1,F2:2):0.5,F3:1.5);";
+#ifdef MIECO_TEST_WRAP
+  // (The last error's fields are kept until the next call.)
+  CHECK(mieco_call("no such function", NULL, NULL, NULL) == MIECO_NO_FUNCTION);
+  long before = live;
+#endif
   mi_pool *pool = mi_pool_new();
   mi_node *x = mi_node_new(pool, MI_T_DOUBLE, 12), *dim = mi_node_new(pool, MI_T_INTEGER, 2), *dn = mi_node_new(pool, MI_T_LIST, 2);
   mi_node *data = mi_node_new(pool, MI_T_LIST, 1), *args = mi_node_new(pool, MI_T_LIST, 3), *tree = NULL, *ds = NULL, *a = NULL, *b = NULL;
@@ -2700,6 +2823,11 @@ static void test_datasets (void) {
   mieco_dataset_free((mi_dataset_t *) ds->v.any);
   mieco_dataset_free(NULL);
   mi_pool_free(pool);
+#ifdef MIECO_TEST_WRAP
+  // Datasets that calls with them ended at every place of are gone whole.
+  CHECK(mieco_call("no such function", NULL, NULL, NULL) == MIECO_NO_FUNCTION);
+  CHECK(live == before);
+#endif
 }
 
 //======================================================
@@ -2796,7 +2924,7 @@ static void test_results (void) {
 static char frame_said[2048];
 
 static void frame_warning (const char *msg) {
-  if (starving) return;
+  if (starving) { leave_at_warning(); return; }
   size_t n = strlen(frame_said);
   snprintf(frame_said + n, sizeof(frame_said) - n, "W:%s|", msg);
   const mi_condition_t *c = mi_condition();
@@ -3483,6 +3611,7 @@ static void test_da_models (void) {
     { "ancombc", "formula=~ two + num;sensitivity=TRUE;split=site", 3901, 40002.116109629082 },
     { "ancombc2", "groups=three", 2338, 20871.702946911253 },
     { "ancombc2", "formula=~ num + two;sensitivity=0.5;var_quantile=0;p_adjust=holm", 1206, 10231.601988047707 },
+    { "ancombc2", "formula=~ near;pseudocount=0", 1557, -274620.94894333021 },   // Fits of ill-conditioned columns.
     { "ancombc_global", "fit=ancombc", 61, 614.53114850821726 },
     { "ancombc_pairwise", "fit=ancombc2", 302, 3152.3508070502821 },
     { "ancombc_dunnett", "fit=ancombc2;n_bootstraps=20", 205, 1622.905485301432 },
@@ -3497,19 +3626,20 @@ static void test_da_models (void) {
   mi_hooks_t mine = { .warning = frame_warning, .message = frame_message }, others = { .warning = keep_warning, .message = keep_message };
   mi_set_hooks(&mine);
   mi_pool    *pool = mi_pool_new(), *copy = mi_pool_new();
-  double      x[N * D], num[N];
+  double      x[N * D], num[N], near[N];
   const char *two[N], *site[N], *three[N], *const of[3] = { "p", "q", "r" };
   for (int k = 0; k < N * D; k++) {
     int v = (k + 1) * 7919 % 61 * by[k / N % 4];
     x[k] = k == 3 + 2 * N ? 9000 : v % 5 == 0 || (k >= 5 * N && k < 5 * N + 8) ? 0 : v;
   }
-  for (int i = 0; i < N; i++) { two[i] = i % 2 ? "b" : "a"; site[i] = i < 8 ? "e" : "n"; num[i] = (i * i) % 7; three[i] = of[i % 3]; }
-  mi_node *tab = mi_node_wrap(pool, MI_T_DOUBLE, x, N * D), *data = mi_node_new(pool, MI_T_LIST, 4), *none = mi_node_new(pool, MI_T_LIST, 0), *res = NULL;
+  for (int i = 0; i < N; i++) { two[i] = i % 2 ? "b" : "a"; site[i] = i < 8 ? "e" : "n"; num[i] = (i * i) % 7; near[i] = i < 8 ? i : 1000 + 0.01 * (i % 4); three[i] = of[i % 3]; }
+  mi_node *tab = mi_node_wrap(pool, MI_T_DOUBLE, x, N * D), *data = mi_node_new(pool, MI_T_LIST, 5), *none = mi_node_new(pool, MI_T_LIST, 0), *res = NULL;
   mi_node_set_attr(pool, tab, "dim", integers(pool, 2, dim));
   mi_node_set(pool, data, 0, "two",  strings(pool, N, two));
   mi_node_set(pool, data, 1, "site", strings(pool, N, site));
   mi_node_set(pool, data, 2, "num",  mi_node_wrap(pool, MI_T_DOUBLE, num, N));
   mi_node_set(pool, data, 3, "three", strings(pool, N, three));
+  mi_node_set(pool, data, 4, "near", mi_node_wrap(pool, MI_T_DOUBLE, near, N));
   mi_node_set_attr(pool, data, "class", mi_node_string(pool, "data.frame"));
 
   for (size_t c = 0; c < sizeof(CASES) / sizeof(CASES[0]); c++) {
@@ -5074,7 +5204,40 @@ static void test_nameless (void) {
 }
 
 
+//======================================================
+// A hull is its corners, from the leftmost and lowest,
+// whatever rounding makes of points on its sides.
+//======================================================
+static void test_hull_inner (void) {
+  // Corners first, then points on the sides (level at the left too) and
+  // corners again, each moved by a rounding error or two.
+  static const double X[12] = { 0, 3, 5, 0, 1, 2, 4, 0, 0, 5, 3, 1 }, Y[12] = { 0, 0, 2, 4, 0, 0, 1, 1, 3, 2, 0, 1 };
+  uint32_t r = 12345;
+  for (int rep = 0; rep < 500; rep++) {
+    double z[24], far = rep % 2 ? 100 : 0;
+    int    at[14];
+    for (int i = 0; i < 24; i++) {
+      double v = (i < 12 ? X[i] / 7 : Y[i - 12] / 7) + far;
+      r = r * 1664525u + 1013904223u;
+      z[i] = v + ((int) (r >> 16) % 3 - 1) * (far ? 2e-14 : 2e-16);
+    }
+    int ok = ov_hull(z, 12, at) == 4;
+    for (int k = 0; k < 4 && ok; k++) ok = fabs(z[at[k]] - far - X[k] / 7) < 1e-12 && fabs(z[12 + at[k]] - far - Y[k] / 7) < 1e-12;
+    CHECK(ok);
+    if (!ok) return;
+  }
+}
+static void test_hull (void) {
+  if (MI_GUARD()) test_hull_inner();
+  CHECK(mi_end() == MI_OK);
+}
+
+
 int main (void) {
+#ifdef MIECO_TEST_WRAP
+  mi_hooks_t ends = { .check_interrupt = check_interrupt, .interrupted = interrupted };
+  mi_set_hooks(&ends);
+#endif
   test_guard();
   test_x87();
   test_na();
@@ -5126,12 +5289,16 @@ int main (void) {
   test_ties();
   test_plots();
   test_charts();
+  test_hull();
   test_nameless();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);
     return 1;
   }
+#ifdef MIECO_TEST_WRAP
+  if (walked) printf("core: %ld calls ended at %ld places in all; %ld of them at some only, or none\n", walked, walked_exits, walked_part);
+#endif
   printf("core: all checks passed (threads: %d)\n", mi_has_threads());
   return 0;
 }

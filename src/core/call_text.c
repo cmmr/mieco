@@ -252,7 +252,7 @@ static mi_node *run_dataset (const mi_node *args) {
   mi_source_t src = { "counts", "`counts`", "" };
   mi_study_t  s   = { node_arg(args, "counts"), mi_int_of(node_arg(args, "margin"), 0), string_arg(args, "matrix", "counts"),
                       node_arg(args, "data"), node_arg(args, "taxonomy"), node_arg(args, "tree"), NULL };
-  mi_moxi_lasting(1);
+  mi_moxi_lasting();
   moxi_file *f = s.counts ? NULL : node_arg(args, "text") ? biom_arg(args, &src) : file_arg(args, &src), *loaded;
   moxi_writer *w = mi_moxi_new();
   if (f) {
@@ -260,6 +260,7 @@ static mi_node *run_dataset (const mi_node *args) {
     memset(&change, 0, sizeof change);
     change.load = 1;
     int rc = moxi_add_dataset(w, f, &change);
+    if (rc == MOXI_E_NOMEM) mi_no_memory("Insufficient memory."); // # nocov
     if (rc != MOXI_OK) mi_input_error(src.arg, NULL, "Can't read %s (\"%s\"): %s.", src.label, src.file, moxi_writer_errmsg(w)); // # nocov: checked before
   }
   else {
@@ -268,7 +269,9 @@ static mi_node *run_dataset (const mi_node *args) {
   }
   loaded = mi_moxi_finish(w);
   mi_dataset_t *d = mi_dataset_new(loaded, f ? string_arg(args, "matrix", NULL) : NULL, flag_arg(args, "sparse"), &src);
-  return mi_node_wrap(mi_result_pool(), MI_T_DATASET, d, 1);
+  mi_node *res = mi_node_wrap(mi_result_pool(), MI_T_DATASET, d, 1);
+  mi_dataset_made();
+  return res;
 }
 
 static mi_node *run_dataset_parts (const mi_node *args) {
