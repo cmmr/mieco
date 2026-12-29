@@ -168,6 +168,19 @@ double egl_unit_dev (double y, double mu, double phi) {
 }
 
 
+// The unit deviance at mean m0 less that at m1, for a likelihood ratio: taken
+// from the two means' ratio, so that a ratio near 0 is as exact as another
+// (the difference of the two deviances has only their own digits).
+double egl_dev_gain (double y, double m1, double m0, double phi) {
+  if (!(m1 > 0) || !(m0 > 0)) return egl_unit_dev(y, m0, phi) - egl_unit_dev(y, m1, phi);
+  double u = m1 - m0, a = y > 0 ? y * log1p(u / m0) : 0;
+  if (!(phi > 0)) return 2 * (a - u);
+  double r = 1 / phi;
+  if (phi * y > 1) return 2 * ((y + r) * log1p(r * u / (m0 * (m1 + r))) - r * log1p(u / m0));
+  return 2 * (a - (y + r) * log1p(u / (m0 + r)));
+}
+
+
 // The NB log density at y (whole or fractional) with mean mu > 0 or 0.
 static double egl_logdens (double y, double mu, double phi) {
   if (!(mu > 0)) return (y > 0) ? (-INFINITY) : 0;

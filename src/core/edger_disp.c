@@ -377,6 +377,17 @@ static double dg_unit_dev (double y, double mu, double phi) {
   return 2 * (pl - (a + 1 / phi) * (log1p(phi * a) - log1p(phi * b)));
 }
 
+// The unit deviance at mean m0 less that at m1, as egl_dev_gain().
+static double dg_dev_gain (double y, double m1, double m0, double phi) {
+  double a = y + 1e-8, b1 = m1 + 1e-8, b0 = m0 + 1e-8, u = b1 - b0, d1 = a - b1, d0 = a - b0;
+  double pl = a * log1p(u / b0);
+  if (phi < 1e-4)
+    return 2 * (pl - u) - phi * u * (d0 + d1) + phi * phi * (d0 * d0 * (a + 2 * b0) - d1 * d1 * (a + 2 * b1)) / 3;
+  double r = 1 / phi;
+  if (phi * a > 1) return 2 * ((a + r) * log1p(r * u / (b0 * (b1 + r))) - r * log1p(u / b0));
+  return 2 * (pl - (a + r) * log1p(u / (b0 + r)));
+}
+
 // The conditional log-likelihood of n counts with equal means, size r.
 static double dg_condll (const double *y, int n, double r) {
   mi_sum_t t = { 0, 0 }, z = { 0, 0 };
@@ -453,11 +464,15 @@ static void *dg_worker (void *arg) {
       double ph = s->phis[g];
       egl_fit(d, y, s->off, ph, NULL, mu, gw);
       mi_sum_t dv = { 0, 0 };
+      double   tot = 0;
       for (int i = 0; i < n; i++) {
+        tot += y[i];
         mi_sum_add(&dv, dg_unit_dev(y[i], mu[i], ph));
         keep[i] = !(y[i] < DG_ZERO && mu[i] < DG_ZERO);
       }
-      s->dev[q] = mi_sum_get(dv);
+      // (An exact fit's deviance is 0, not what rounding leaves of it, whose logarithm
+      // would go into the prior.)
+      s->dev[q] = mi_sum_get(dv) <= 1e-13 * tot ? 0 : mi_sum_get(dv);
       int nk, rk = dg_reduce(d->X, n, d->p, keep, NULL, &nk, rw);
       s->dfa[q] = nk - rk;
       continue;
@@ -473,8 +488,8 @@ static void *dg_worker (void *arg) {
     for (int k = 0; k < s->K; k++) {
       egl_fit(&s->red[k], y, s->off, ph, NULL, yk, gw);
       mi_sum_t t = { 0, 0 };
-      for (int i = 0; i < n; i++) mi_sum_add(&t, dg_unit_dev(y[i], yk[i], ph));
-      s->lr[g + (size_t) s->G * k] = mi_sum_get(t) - mi_sum_get(dv);
+      for (int i = 0; i < n; i++) mi_sum_add(&t, dg_dev_gain(y[i], mu[i], yk[i], ph));
+      s->lr[g + (size_t) s->G * k] = mi_sum_get(t);
     }
     mi_sum_t ml = { 0, 0 };
     for (int i = 0; i < n; i++) mi_sum_add(&ml, s->L[i]);

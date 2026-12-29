@@ -237,7 +237,8 @@ static mi_node *fit (const char *fn, const mi_node *args, int v2) {
   // The design, and the fits.
   //--------------------------------------------------------
   mi_da_formula(&f, 0, &m);
-  mi_da_model(&f, &in, what, 1, &m);
+  mi_da_model(&f, &in, what, 0, &m);
+  mi_da_full_rank(&m, "formula");
   int     n = in.n, D = in.D, P = m.P, n_fac = m.lm.d.n_factors;
   size_t  N = (size_t) D * (size_t) P;
   double *Xinv = doubles((size_t) n * (size_t) P), *gsum = doubles((size_t) P);

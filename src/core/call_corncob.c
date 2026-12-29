@@ -19,8 +19,7 @@ static int    *ints    (size_t n) { return (int *)    mi_alloc(n + 1, sizeof(int
 static void one_design (mi_frame_t *f, const mi_da_input_t *in, const char *arg, mi_da_model_t *m) {
   mi_da_formula(f, 0, m);
   mi_da_model(f, in, "corncob", 0, m);
-  if (mi_da_rank(m->X, m->n, m->P) < m->P)
-    mi_input_error(arg, NULL, "The design of `%s` is rank deficient: some of its columns are combinations of others. Remove the redundant terms.", arg);
+  mi_da_full_rank(m, arg);
 }
 
 static int intercept (const char *column) { return strcmp(column, "(Intercept)") == 0; }
@@ -120,7 +119,7 @@ static mi_node *run_corncob (const mi_node *args) {
   // The fits, but of features that are zero everywhere, or
   // separated.
   //--------------------------------------------------------
-  enum { FITTED, ZERO, SEPARATED, DIVERGED };
+  enum { FITTED, ZERO, SEPARATED, DIVERGED, BINOMIAL };
   int    *scan = ints((size_t) D), *skip = ints((size_t) D), *state = ints((size_t) D);
   double *w = doubles((size_t) n);
   corncob_scan(&tab, depth, m.X, p, own.X, q, f.cpus, scan);
@@ -145,7 +144,7 @@ static mi_node *run_corncob (const mi_node *args) {
   if (n_draws) { o.n_ge = doubles(N); o.n_ok = doubles(N); }
   corncob_fit(&tab, depth, m.X, p, own.X, q, skip, T, tests, lrt, ctl, n_draws, f.seed, f.cpus, &o);
 
-  static const char *const REASONS[] = { NULL, "zero", "separated", "not converged" };
+  static const char *const REASONS[] = { NULL, "zero", "separated", "not converged", "no over-dispersion" };
   double  *pval = doubles(N), *padj = doubles(N);
   mi_node *reason = mi_node_new(mi_result_pool(), MI_T_STRING, (size_t) D * (size_t) R);
   for (int j = 0; j < D; j++) {
@@ -158,9 +157,12 @@ static mi_node *run_corncob (const mi_node *args) {
       int    ok = !bad && !mi_isnan(z) && (!(lrt || n_draws) || o.converged0[i] == 1) && (!n_draws || o.n_ok[i] > 0);
       pval[i] = !ok ? MI_NA_REAL : n_draws ? (o.n_ge[i] + 1) / (o.n_ok[i] + 1) : lrt ? mi_pchisq(z, 1, 0, 0) : 2 * mi_pnorm(-fabs(z), 0, 1, 1, 0);
       // (A test whose null fit failed: the feature has estimates, but no test.)
-      if (mi_isnan(pval[i]) && !bad) state[j] = DIVERGED;
+      // Or in the model of variability, it has none: logit(phi) has no finite coefficient.
+      if (mi_isnan(pval[i]) && !bad && state[j] != DIVERGED)
+        state[j] = tests[t] && o.converged[j] == 1 && mi_isnan(o.se[(size_t) test[t] * (size_t) D + (size_t) j]) && (!(lrt || n_draws) || o.converged0[i] == 1) ? BINOMIAL : DIVERGED;
     }
-    for (int k = 0; k < p + q && bad; k++) o.coef[(size_t) k * (size_t) D + (size_t) j] = o.se[(size_t) k * (size_t) D + (size_t) j] = MI_NA_REAL;
+    for (int k = 0; k < p + q; k++) if (bad || mi_isnan(o.coef[(size_t) k * (size_t) D + (size_t) j]))
+      o.coef[(size_t) k * (size_t) D + (size_t) j] = o.se[(size_t) k * (size_t) D + (size_t) j] = MI_NA_REAL;
     for (int r = 0; r < R; r++) reason->v.s[(size_t) j * (size_t) R + (size_t) r] = REASONS[state[j]];
   }
   mi_adjust_runs(pval, T, D, D, 1, in.p_adjust, padj);

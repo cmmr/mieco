@@ -369,8 +369,8 @@ static mi_node *fit (mi_frame_t *f, int lrt) {
   if (m.lm.rnd.found) mi_input_error("formula", NULL, "deseq2() fits fixed effects only: `formula` must not have `(1 | ...)`.");
   mi_da_model(f, &in, "DESeq2", 0, &m);
   int P = m.P;
-  if (mi_da_rank(m.X, n, P) < P)
-    mi_input_error("formula", NULL, "The design is rank deficient: some of its columns are combinations of others. Remove the redundant terms from `formula`.");
+  mi_da_full_rank(&m, "formula");
+  m.X = mi_da_centred(m.X, m.n, P);
 
   // Each sample's cell: its distinct row of the design (deseq2_cells()).
   int *cell = ints((size_t) n), *cell_n = ints((size_t) n), n_cells = 0;
@@ -422,7 +422,7 @@ static mi_node *fit (mi_frame_t *f, int lrt) {
   const double prior[] = { prior_var, 2 * sqrt(var_log), cutoff, min_rep, 0, replacing };
   const double *C = by_contrast ? ct.vec : NULL;
   int           K = by_contrast;
-  fit_pass(&d, A.disp, logs(values, D), prior, red.x.x, red.x.p, C, K, f->cpus, &B);
+  fit_pass(&d, A.disp, logs(values, D), prior, mi_da_centred(red.x.x, n, red.x.p), red.x.p, C, K, f->cpus, &B);
 
   // Outliers: replace and refit.
   int       *refitted = ints((size_t) D);
@@ -454,7 +454,7 @@ static mi_node *fit (mi_frame_t *f, int lrt) {
       lt[k] = log(deseq2_trend_at(coef, mean, A2.base_mean[k]));
       at[k] = exp(lt[k]);
     }
-    fit_pass(&d2, A2.disp, lt, prior, red.x.x, red.x.p, C, K, f->cpus, &B2);
+    fit_pass(&d2, A2.disp, lt, prior, mi_da_centred(red.x.x, n, red.x.p), red.x.p, C, K, f->cpus, &B2);
     put_rows(values,       D, 1, &r, at);
     put_rows(A.base_mean,  D, 1, &r, A2.base_mean);
     put_rows(A.disp,       D, 1, &r, A2.disp);

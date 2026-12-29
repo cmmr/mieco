@@ -37,6 +37,15 @@ int *mi_da_random(const mi_da_model_t *m, const char *msg);
 
 // The rank of n x p columns, as la_rank() has it.
 int  mi_da_rank(const double *x, int n, int p);
+// For a model that is fitted by its likelihood, all coefficients at once: an input error
+// about `arg` that names the columns that are combinations of others, if there are any.
+// (The least squares models drop such a column, whose coefficient is then NaN, as lm()'s.)
+void mi_da_full_rank(const mi_da_model_t *m, const char *arg);
+// The design x (n x p) with the columns that are far from 0 for their spread (a date, a year) centred,
+// where it has an intercept, whose coefficient alone it changes: without that the equations of such a
+// fit are nearly singular. For a function that doesn't report the intercept's. x itself where there is
+// no such column.
+const double *mi_da_centred(const double *x, int n, int p);
 
 // formula_matrix(): the design of another formula in the model's data. `arg`:
 // the argument that errors name.

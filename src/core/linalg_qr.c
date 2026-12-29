@@ -193,11 +193,15 @@ void la_qr_qy_cols(const la_qr_t *q, int k, int cols, double *Y) {
 
 
 int la_qr_coef(const la_qr_t *q, double *qty, double alias, double *coef) {
+  la_qr_qty(q, q->rank, qty);
+  return la_qr_back(q, qty, alias, coef);
+}
+
+int la_qr_back(const la_qr_t *q, const double *qty, double alias, double *coef) {
 
   int           n = q->n, k = q->rank;
   const double *qr = q->qr;
 
-  la_qr_qty(q, k, qty);
   for (int j = 0; j < q->p; j++) coef[j] = alias;
   if (k == 0) return LA_OK;
   for (int j = 0; j < k; j++) if (QR(j, j) == 0) return LA_SINGULAR;

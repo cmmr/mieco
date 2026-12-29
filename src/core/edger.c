@@ -73,9 +73,10 @@ typedef struct {
 
 static ed_t ED;
 
-static double ed_dev (const double *y, const double *mu, int n, double phi) {
+// The likelihood ratio of the fits mu and mu0.
+static double ed_gain (const double *y, const double *mu, const double *mu0, int n, double phi) {
   mi_sum_t t = { 0, 0 };
-  for (int i = 0; i < n; i++) mi_sum_add(&t, egl_unit_dev(y[i], mu[i], phi));
+  for (int i = 0; i < n; i++) mi_sum_add(&t, egl_dev_gain(y[i], mu[i], mu0[i], phi));
   return mi_sum_get(t);
 }
 
@@ -127,6 +128,8 @@ static void *ed_worker (void *arg) {
     // The adjusted unit deviances and df, at a.
     egl_leverage(s->des, mu, pw, h, gw);           // W at phi / a, either pass
     mi_sum_t sd = { 0, 0 }, sk = { 0, 0 }, dv = { 0, 0 };
+    double   tot = 0;
+    for (int i = 0; i < n; i++) tot += y[i];
     for (int i = 0; i < n; i++) {
       double ud = egl_unit_dev(y[i], mu[i], pw), ad = 0, ak = 0;
       mi_sum_add(&dv, ud);
@@ -142,6 +145,9 @@ static void *ed_worker (void *arg) {
         s->unit_d[z] = ad; s->unit_k[z] = ak; s->lev[z] = h[i]; s->fit[z] = mu[i];
       }
     }
+    // (Counts in proportion to the library sizes are fitted exactly: their deviance is 0,
+    // not the 1e-28 that rounding leaves, which has a logarithm.)
+    if (mi_sum_get(dv) <= 1e-20 * tot) sd = dv = (mi_sum_t) { 0, 0 };
     s->s2[g] = (mi_sum_get(sk) > 0) ? mi_sum_div(sd, mi_sum_get(sk)) : NAN;
     s->df[g] = mi_sum_get(sk);
     if (s->pass == ED_PASS_S2) continue;
@@ -151,7 +157,7 @@ static void *ed_worker (void *arg) {
     // The reduced models' deviances.
     for (int k = 0; k < s->K; k++) {
       egl_fit(&s->red[k], y, s->off, pw, NULL, yp, gw);
-      s->lr[g + (size_t) G * k] = ed_dev(y, yp, n, pw) - mi_sum_get(dv);
+      s->lr[g + (size_t) G * k] = ed_gain(y, mu, yp, n, pw);
     }
 
     // The coefficients with prior counts (predFC()).
@@ -213,6 +219,10 @@ static double ed_average (const double *ave, const double *s2, int G) {
       pt[m].x = ave[g]; pt[m].y = sqrt(sqrt(s2[g])); pt[m].i = g; m++;
     }
   if (m == 0) return 1;
+  double *at = (double *) mi_alloc(2 * (size_t) m, sizeof(double));
+  for (int i = 0; i < m; i++) at[i] = pt[i].x;
+  mi_snap(at, m, 0, at + m);
+  for (int i = 0; i < m; i++) pt[i].x = at[i];
   qsort(pt, (size_t) m, sizeof(ed_pt_t), ed_cmp_pt);
   double *x  = (double *) mi_alloc((size_t) m, sizeof(double));
   double *y  = (double *) mi_alloc((size_t) m, sizeof(double));

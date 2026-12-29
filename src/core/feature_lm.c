@@ -104,19 +104,32 @@ void flm_decompose(
 //======================================================
 // Q'y (n), the coefficients (p, in the design's column
 // order, NaN where aliased), and the residual sum of
-// squares, for a response y of the decomposed rows. As
+// squares, for a response y of the decomposed rows. One
+// that is fitted exactly has a sum of 0: its residuals
+// are the rounding errors of y (1e-32 of its squares),
+// which have a variance, and a logarithm, all the same. As
 // flm_resid(), it changes nothing of q's: threads can
 // share it.
 //======================================================
+#define FLM_EXACT 1e-26
+
 void flm_fit(const flm_t *q, const double *y, double *qty, double *coef, double *rss) {
 
   la_qr_t d = qr_of(q);
   memcpy(qty, y, (size_t) q->n * sizeof(double));
-  la_qr_coef(&d, qty, NAN, coef);
+  la_qr_qty(&d, q->rank, qty);
 
   mi_sum_t ss = { 0, 0 };
+  double   fitted = 0;
+  for (int i = 0; i < q->rank; i++) fitted += qty[i] * qty[i];
   for (int i = q->rank; i < q->n; i++) mi_sum_add(&ss, qty[i] * qty[i]);
   *rss = mi_sum_get(ss);
+  if (*rss <= FLM_EXACT * fitted) {
+    // (And so have the effects that are as small: over a variance of 0 they would be infinite.)
+    *rss = 0;
+    for (int i = 0; i < q->n; i++) if (i >= q->rank || qty[i] * qty[i] <= FLM_EXACT * fitted) qty[i] = 0;
+  }
+  la_qr_back(&d, qty, NAN, coef);
 }
 
 
