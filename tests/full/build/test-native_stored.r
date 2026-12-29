@@ -6,7 +6,7 @@
 
 # Every function that the core has is such a call. (One that is not yet needs parity
 # tests of its own: native_differ(), helper.r.)
-not_yet <- 'composition_power'
+not_yet <- character(0)
 for (fn in setdiff(native_functions(), not_yet)) expect_true(any(grepl('native_fn', deparse(body(get(fn))), fixed = TRUE)), info = fn)
 
 files  <- sub('^native_(.*)[.]rds$', '\\1', list.files(file.path('..', 'expected'), '^native_.*[.]rds$'))
