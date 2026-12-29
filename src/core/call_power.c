@@ -2,18 +2,24 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
 // alpha_power() by name: the closed forms' power, the size that a power asks
-// for, and the power that resampling a pilot finds; and permanova_power()
-// (plans/core_call.md). Ported from mieco's own R code (MIT, the owner's):
-// R/power.r, and match_alpha_test(), R/alpha_test.r. The distributions are
+// for, and the power that resampling a pilot finds; permanova_power(); and
+// composition_power() (plans/core_call.md, plans/core_remaining.md). Ported from
+// mieco's own R code (MIT, the owner's): R/power.r, R/composition_power.r, and
+// match_alpha_test(), R/alpha_test.r. The distributions are
 // dist_noncentral.c's, the draws power.c's.
 
 #include "alpha_input.h"
 #include "alpha_tests.h"
 #include "call.h"
+#include "call_tables.h"
+#include "composition_power.h"
+#include "da_model.h"
 #include "da_tests.h"
 #include "dist_tests.h"
+#include "eco.h"
 #include "ecomatrix.h"
 #include "linalg.h"
+#include "normalize.h"
 #include "permanova.h"
 #include "power.h"
 #include "two_sample.h"
@@ -33,6 +39,12 @@ static double level (const mi_frame_t *f, const char *arg) {
 }
 
 static int given (const mi_node *x) { return x && x->type != MI_T_NULL; }
+
+// power_groups()
+static void check_categories (const mi_node *x) {
+  if (!mi_node_inherits(x, "factor") && x->type != MI_T_STRING && x->type != MI_T_LOGICAL)
+    mi_input_error("groups", NULL, "`groups` must be categorical: a factor, character, or logical vector.");
+}
 
 static void check_seed (mi_frame_t *f) {
   double v, lo = 0, hi = 0;
@@ -128,8 +140,9 @@ static const mi_node *auto_sizes (mi_frame_t *f, double from, double top, const 
 }
 
 // `ng`: the groups' samples, from which studies are drawn, or NULL. `top`: the
-// largest default. `replace`: these may be drawn more than once.
-static sizes_t read_sizes (mi_frame_t *f, const mi_node *x, const char *const *lev, int G, const int *ng, double top, int replace, const char *why, int say) {
+// largest default. `replace`: these may be drawn more than once. `need_df`: a study needs
+// residual degrees of freedom.
+static sizes_t read_sizes (mi_frame_t *f, const mi_node *x, const char *const *lev, int G, const int *ng, double top, int replace, const char *why, int say, int need_df) {
 
   if (mi_is_auto(x)) {
     if (top < 2) {
@@ -159,7 +172,7 @@ static sizes_t read_sizes (mi_frame_t *f, const mi_node *x, const char *const *l
   for (int r = 0; r < s.S; r++) {
     double N = 0;
     for (int g = 0; g < G; g++) N += s.n[r + (size_t) g * (size_t) s.S] = v[(size_t) r + (s.equal ? 0 : (size_t) at[g] * (size_t) s.S)];
-    if (N <= G) ok = 0;
+    if (need_df && N <= G) ok = 0;
   }
   if (!ok) mi_input_error("sizes", NULL, "Each study needs more samples in all than groups (%d), to leave residual degrees of freedom.", G);
   for (int g = 0; ng && !replace && g < G; g++) {
@@ -477,7 +490,7 @@ static mi_node *run_power (const mi_node *args) {
     sizes = auto_sizes(&f, 2, top, mi_text("to a power of %s", mi_format(given(aim) ? target : 0.95)), 1);
   }
   if (analytic) {
-    sizes_t s  = read_sizes(&f, sizes, lev, G, NULL, 0, 1, NULL, 0);
+    sizes_t s  = read_sizes(&f, sizes, lev, G, NULL, 0, 1, NULL, 0, 1);
     double *pw = (double *) mi_alloc((size_t) s.S + 1, sizeof(double)), *n = (double *) mi_alloc((size_t) G + 1, sizeof(double));
     tab = table_new((size_t) s.S * (size_t) n_es, G, s.equal);
     for (int j = 0; j < n_es; j++) {
@@ -501,7 +514,7 @@ static mi_node *run_power (const mi_node *args) {
         if (!ng[g]) mi_input_error(NULL, NULL, "Group \"%s\" has no values for metric %s.", lev[g], in.x.metrics[j]);
         if (ng[g] < small) small = ng[g];
       }
-      sizes_t s = read_sizes(&f, sizes, lev, G, ng, small - 1, 0, "to one less than the smallest group", !j);
+      sizes_t s = read_sizes(&f, sizes, lev, G, ng, small - 1, 0, "to one less than the smallest group", !j, 1);
       if (!j) tab = table_new((size_t) m * (mi_is_auto(sizes) ? 10 : (size_t) s.S), G, s.equal);
       double *hits = (double *) mi_alloc((size_t) s.S + 1, sizeof(double));
       for (int i = 0; i < s.S; i++) {
@@ -575,8 +588,7 @@ static mi_node *run_permanova_power (const mi_node *args) {
   mi_na_rule(&f, DM, VARS, 0);
   dt_dm(&f, 3, &d);
   mi_test_groups(&f, d.labels, d.n, "`dm`", &v);
-  if (!mi_node_inherits(v.values, "factor") && v.values->type != MI_T_STRING && v.values->type != MI_T_LOGICAL)
-    mi_input_error("groups", NULL, "`groups` must be categorical: a factor, character, or logical vector.");
+  check_categories(v.values);
   mi_factor_read(v.values, "groups", &g);
   int n = d.n, G = g.n_levels, *ng = (int *) mi_alloc((size_t) G + 1, sizeof(int));
   if (G < 2) mi_input_error("groups", NULL, "`groups` must have at least two different values.");
@@ -584,7 +596,7 @@ static mi_node *run_permanova_power (const mi_node *args) {
   for (int i = 0; i < n; i++) ng[g.code[i]]++;
   for (int k = 0; k < G; k++) if (ng[k] < least) least = ng[k];
   sizes_t s = read_sizes(&f, mi_frame_value(&f, "sizes"), g.levels, G, ng, replace ? 2.0 * least : least - 1, replace,
-                         replace ? "to twice the smallest group" : "to one less than the smallest group", 1);
+                         replace ? "to twice the smallest group" : "to one less than the smallest group", 1, 1);
 
   // The pilot's effect size, from permanova()'s kernel.
   double        ssa, sst;
@@ -627,7 +639,235 @@ static mi_node *run_permanova_power (const mi_node *args) {
   return out;
 }
 
+
+//======================================================
+// composition_power() (R/composition_power.r)
+//======================================================
+static const mi_arg_t ARGS_COMPOSITION_POWER[] = {
+  MI_ARG_NULL("counts"), MI_ARG_NULL("groups"), MI_ARG_NULL("data"), MI_ARG_NULL("pi"), MI_ARG_NULL("theta"), MI_ARG_NULL("depths"), MI_ARG_STR("sizes", "auto"),
+  MI_ARG_INT("n_draws", 1000), MI_ARG_DBL("alpha", 0.05), MI_ARG_STR("df", "hmp"), MI_ARG_INT("margin", 1), MI_ARG_DBL("conf_level", 0.95), MI_ARG_INT("seed", 0),
+  MI_ARG_CPUS, MI_ARGS_END };
+
+// What is simulated: each group's mean proportions of J taxa (J x G), its
+// overdispersion, and its samples' depths, one group after another.
+typedef struct {
+  int                G, J;
+  const char *const *lev, *const *taxa;
+  double            *pi, *theta;
+  const double      *depth;
+  int               *from;              // G + 1 places of `depth`, or NULL: none yet
+  double             statistic, *own;   // The pilot's, and its theta (own NULL: none).
+} model_t;
+
+// From a pilot study, HMP's estimates.
+static void read_pilot (mi_frame_t *f, model_t *m) {
+
+  static const char *const COUNTS[] = { "counts", NULL }, *const VARS[] = { "groups", NULL };
+  mi_da_input_t in;
+  mi_variable_t v;
+  mi_factor_t   g;
+  if (given(mi_frame_value(f, "pi")) || given(mi_frame_value(f, "theta"))) mi_input_error(NULL, NULL, "Give `counts` (a pilot), or `pi` and `theta`, not both.");
+  mi_check_arg(f, "counts");
+  mi_check_arg(f, "margin");
+  mi_na_rule(f, COUNTS, VARS, 0);
+  mi_check_arg(f, "cpus");
+  mi_check_arg(f, "counts");   // (Those of the samples kept.)
+  mi_check_arg(f, "margin");
+  mi_check_values(f, MI_V_NUMERIC | MI_V_FINITE | MI_V_NONNEG);
+  mi_da_names(f, &in);
+  if (in.D < 2) mi_input_error("counts", NULL, "`counts` must have at least 2 features for composition_power().");
+  mi_test_groups(f, in.samples ? in.samples->v.s : NULL, in.n, "`counts`", &v);
+  check_categories(v.values);
+  mi_factor_read(v.values, "groups", &g);
+  if (g.n_levels < 2) mi_input_error("groups", NULL, "`groups` must have at least two different values.");
+
+  // The taxa with reads.
+  size_t       n = (size_t) in.n;
+  double      *X = dt_doubles(n * (size_t) in.D), *depth = dt_doubles(n), *own = dt_doubles(n), all;
+  const char **taxa = (const char **) mi_alloc((size_t) in.D + 1, sizeof(char *));
+  int          J = 0, G = g.n_levels, k = 0, most = 0;
+  init_n_ptrs(10);
+  ecomatrix_dense(mi_table_matrix(&f->counts, f->margin), 1, NULL, X);
+  free_all();
+  for (int j = 0; j < in.D; j++) {
+    int any = 0;
+    for (size_t i = 0; i < n; i++) any |= X[i + (size_t) j * n] > 0;
+    if (!any) continue;
+    if (J < j) memmove(X + (size_t) J * n, X + (size_t) j * n, n * sizeof(double));
+    taxa[J++] = in.features[j];
+  }
+  if (J < 2) mi_input_error("counts", NULL, "`counts` must have reads in at least 2 taxa.");
+  mi_row_sums(X, n, (size_t) J, 0, 0, depth);
+  for (size_t i = 0; i < n; i++) if (depth[i] == 0) mi_input_error(NULL, NULL, "Every sample in `counts` must have reads.");
+
+  m->G = G; m->J = J; m->lev = g.levels; m->taxa = taxa;
+  m->pi    = dt_doubles((size_t) G * (size_t) J);
+  m->theta = dt_doubles((size_t) G);
+  m->own   = dt_doubles((size_t) G);
+  m->from  = (int *) mi_alloc((size_t) G + 1, sizeof(int));
+  m->statistic = composition_xmcupo(in.n, J, G, X, g.code, 0, m->pi, m->theta);
+  memcpy(m->own, m->theta, (size_t) G * sizeof(double));
+  for (int h = 0; h < G; h++) {
+    m->from[h] = k;
+    for (size_t i = 0; i < n; i++) if (g.code[i] == h) own[k++] = depth[i];
+    if (k - m->from[h] > most) most = k - m->from[h];
+  }
+  m->from[G] = k;
+  m->depth   = own;
+  if (mi_is_auto(mi_frame_value(f, "sizes"))) {
+    all = 2 * (double) most;
+    mi_frame_replace(f, "sizes", auto_sizes(f, 2, all, "to twice the largest pilot group", 1));
+  }
+}
+
+// From the arguments `pi` and `theta`.
+static void read_given (const mi_frame_t *f, model_t *m) {
+
+  const mi_node *pi = mi_frame_value(f, "pi"), *theta = mi_frame_value(f, "theta");
+  if (!given(pi) || !given(theta))        mi_input_error(NULL, NULL, "Give the pilot's `counts`, or both `pi` and `theta`.");
+  if (!given(mi_frame_value(f, "depths"))) mi_input_error("depths", NULL, "`depths` is required with `pi`: the reads of each simulated sample.");
+  if (mi_is_auto(mi_frame_value(f, "sizes"))) mi_input_error("sizes", NULL, "`sizes` is required with `pi`: the samples per group to simulate.");
+  pi = dt_as_matrix(pi);
+  const mi_node *dim = mi_node_attr(pi, "dim"), *dn = mi_node_attr(pi, "dimnames");
+  int            ok  = dim && dim->n == 2 && mi_is_numeric(pi) && mi_int_of(dim, 0) >= 2 && mi_int_of(dim, 1) >= 2;
+  const double  *v   = ok ? mi_doubles(pi) : NULL;
+  for (size_t k = 0; ok && k < pi->n; k++) ok = mi_isfinite(v[k]) && v[k] >= 0;
+  if (!ok) mi_input_error("pi", NULL, "`pi` must be a numeric matrix with one row per group (at least 2) and one column per taxon (at least 2), of proportions.");
+  int     G = mi_int_of(dim, 0), J = mi_int_of(dim, 1);
+  double *rs = dt_doubles((size_t) G);
+  mi_row_sums(v, (size_t) G, (size_t) J, 0, 0, rs);
+  for (int g = 0; g < G; g++) if (!(rs[g] > 0)) mi_input_error(NULL, NULL, "Each row of `pi` must have a positive sum.");
+  const mi_node *names[2] = { dn ? dn->v.list[0] : NULL, dn ? dn->v.list[1] : NULL };
+  m->G = G; m->J = J;
+  m->lev  = names[0] && names[0]->type == MI_T_STRING ? names[0]->v.s : mi_names_or_numbers(NULL, G);
+  m->taxa = names[1] && names[1]->type == MI_T_STRING ? names[1]->v.s : mi_names_or_numbers(NULL, J);
+  m->pi   = dt_doubles(pi->n);
+  for (int g = 0; g < G; g++) for (int j = 0; j < J; j++) m->pi[(size_t) g * (size_t) J + (size_t) j] = v[(size_t) j * (size_t) G + (size_t) g] / rs[g];
+
+  const double *t = mi_is_numeric(theta) && (theta->n == 1 || theta->n == (size_t) G) ? mi_doubles(theta) : NULL;
+  for (size_t k = 0; t && k < theta->n; k++) if (!mi_isfinite(t[k])) t = NULL;
+  if (!t) mi_input_error("theta", NULL, "`theta` must be one number, or one per group (row of `pi`).");
+  m->theta = dt_doubles((size_t) G);
+  for (int g = 0; g < G; g++) m->theta[g] = t[theta->n == 1 ? 0 : g];
+}
+
+// The argument `depths`: of every group, or a list of each one's.
+static void read_depths (const mi_frame_t *f, model_t *m) {
+  const mi_node *x = mi_frame_value(f, "depths");
+  if (!given(x) && !m->from) return; // # nocov: read_given() needs them
+  int            list = given(x) && x->type == MI_T_LIST, G = m->G;
+  double        *all  = NULL;
+  size_t         N    = 0;
+  if (list && x->n != (size_t) G) mi_input_error(NULL, NULL, "A list of `depths` must have one vector per group (%d).", G);
+  if (given(x)) {
+    for (int g = 0; g < G; g++) N += (list ? x->v.list[g] : x)->n;
+    all     = dt_doubles(N);
+    m->from = (int *) mi_alloc((size_t) G + 1, sizeof(int));
+    N       = 0;
+  }
+  for (int g = 0; g < G; g++) {
+    const mi_node *d  = !given(x) ? NULL : list ? x->v.list[g] : x;
+    size_t         n  = d ? d->n : (size_t) (m->from[g + 1] - m->from[g]);
+    const double  *v  = !d ? m->depth + m->from[g] : mi_is_numeric(d) ? mi_doubles(d) : NULL;
+    int            ok = v && n;
+    for (size_t k = 0; ok && k < n; k++) ok = mi_isfinite(v[k]) && v[k] >= 1 && floor(v[k]) == v[k] && v[k] <= 9007199254740992.0;
+    if (!ok) mi_input_error("depths", NULL, "`depths` must be whole numbers of at least 1.");
+    if (!d) continue;
+    memcpy(all + N, v, n * sizeof(double));
+    m->from[g] = (int) N;
+    N         += n;
+  }
+  if (all) { m->from[G] = (int) N; m->depth = all; }
+}
+
+// HMP's modified Cramer's phi of the pilot: `deps`, `from`: its samples' depths.
+static double cramer_phi (const model_t *m, const double *deps, const int *from) {
+  size_t  G   = (size_t) m->G, most = 0;
+  for (size_t g = 0; g < G; g++) if ((size_t) (from[g + 1] - from[g]) > most) most = (size_t) (from[g + 1] - from[g]);
+  double *xsc = dt_doubles(G), *u = dt_doubles(G), *r = dt_doubles(G), *sq = dt_doubles(most);
+  for (size_t g = 0; g < G; g++) {
+    size_t        n = (size_t) (from[g + 1] - from[g]);
+    const double *N = deps + from[g];
+    for (size_t k = 0; k < n; k++) sq[k] = N[k] * N[k];
+    double s = mi_sum(N, n, 0);
+    xsc[g] = (m->own[g] * (mi_sum(sq, n, 0) - s) + s) / (s * s);
+  }
+  // composition_xmcupo_r(), of groups with a taxon each of their own.
+  for (size_t g = 0; g < G; g++) u[g] = 1 / xsc[g];
+  double all = mi_sum(u, G, 0);
+  for (size_t g = 0; g < G; g++) u[g] /= all;
+  for (size_t g = 0; g < G; g++) {
+    double *row = r;
+    for (size_t j = 0; j < G; j++) { double d = (j == g) - u[j]; row[j] = d * d / u[j]; }
+    xsc[g] = mi_sum(row, G, 0) / xsc[g];
+  }
+  double phi2 = m->statistic / mi_sum(xsc, G, 0);
+  if (phi2 < 0) mi_warning("NaNs produced");   // (R's own words, of groups that vary less than a multinomial.)
+  return phi2 < 0 ? NAN : sqrt(phi2);
+}
+
+static mi_node *run_composition_power (const mi_node *args) {
+
+  mi_frame_t f;
+  model_t    m;
+  mi_frame_begin(&f, "composition_power", args);
+  mi_check_arg(&f, "seed");
+  mi_check_arg(&f, "cpus");
+  int            n_draws = read_draws(&f);
+  double         alpha = level(&f, "alpha"), conf = level(&f, "conf_level");
+  const mi_node *df    = mi_frame_value(&f, "df");
+  const char    *how   = df->type == MI_T_STRING && df->n == 1 && df->v.s[0] ? df->v.s[0] : "";
+  if (strcmp(how, "hmp") != 0 && strcmp(how, "test") != 0) mi_input_error("df", NULL, "`df` must be 'hmp' or 'test'.");
+  memset(&m, 0, sizeof(m));
+  if (given(mi_frame_value(&f, "counts"))) read_pilot(&f, &m);
+  else                                     read_given(&f, &m);
+
+  int                G = m.G, J = m.J, over = 0, below = 0;
+  const char       **who  = (const char **) mi_alloc((size_t) G + 1, sizeof(char *));
+  const double      *deps = m.depth;   // The pilot's.
+  const int         *from = m.from;
+  for (int g = 0; g < G; g++) { over |= !(m.theta[g] < 1); if (m.theta[g] < 0) who[below++] = m.lev[g]; }
+  if (over) mi_input_error("theta", NULL, "`theta` must be below 1.");
+  if (below) {
+    if (!m.own) mi_input_error("theta", NULL, "`theta` must be at least 0.");
+    mi_warning("Group%s %s vary less than a multinomial (theta estimated below 0): simulated with theta = 0.", below > 1 ? "s" : "", mi_name_list(who, below));
+    for (int g = 0; g < G; g++) if (m.theta[g] < 0) m.theta[g] = 0;
+  }
+  read_depths(&f, &m);
+  sizes_t s   = read_sizes(&f, mi_frame_value(&f, "sizes"), m.lev, G, NULL, 0, 1, NULL, 0, 0);
+  double  phi = m.own && J >= G ? cramer_phi(&m, deps, from) : 0;
+
+  // The studies.
+  size_t  S = (size_t) s.S, B = (size_t) n_draws;
+  int    *sizes = (int *) mi_alloc(S * (size_t) G + 1, sizeof(int));
+  double *stat  = dt_doubles(S * B), *hits = dt_doubles(S), dof = strcmp(how, "hmp") == 0 ? G * ((double) J - 1) : ((double) G - 1) * ((double) J - 1);
+  for (size_t i = 0; i < S * (size_t) G; i++) sizes[i] = (int) s.n[i];
+  composition_power(J, G, m.pi, m.theta, m.depth, m.from, s.S, sizes, n_draws, f.seed, f.cpus, stat);
+  double crit = mi_qchisq(1 - alpha, dof, 1, 0);
+  for (size_t i = 0; i < S; i++) {
+    hits[i] = 0;
+    for (size_t b = 0; b < B; b++) hits[i] += stat[i * B + b] > crit;
+  }
+  table_t t = table_new(S, G, s.equal);
+  table_add(&t, 0, &s, NULL, hits, n_draws, conf);
+
+  mi_node *out = table_frame(&t, NULL, m.lev), *pi = mi_matrix(NULL, G, J, mi_strings(m.lev, G), mi_strings(m.taxa, J));
+  for (int g = 0; g < G; g++) for (int j = 0; j < J; j++) pi->v.d[(size_t) j * (size_t) G + (size_t) g] = m.pi[(size_t) g * (size_t) J + (size_t) j];
+  mi_set(out, "method",     mi_string(f.fn));
+  mi_set(out, "alpha",      mi_dbl(alpha));
+  mi_set(out, "n_draws",    mi_int(n_draws));
+  mi_set(out, "df",         mi_dbl(dof));
+  mi_set(out, "conf_level", mi_dbl(conf));
+  mi_set(out, "pi",         pi);
+  mi_set(out, "theta",      dt_named(m.theta, G, m.lev));
+  mi_set(out, "statistic",  m.own ? mi_dbl(m.statistic) : NULL);
+  mi_set(out, "phi",        m.own && J >= G ? mi_dbl(phi) : NULL);
+  power_end(&f, out, "Power of Dirichlet-Multinomial Mean Composition Test");
+  return out;
+}
+
 const mi_fn_t FNS_POWER[] = {
+  { "composition_power", run_composition_power, ARGS_COMPOSITION_POWER },
   { "permanova_power", run_permanova_power, ARGS_PERMANOVA_POWER },
   { "alpha_power", run_power, ARGS_POWER },
   { NULL, NULL, NULL }

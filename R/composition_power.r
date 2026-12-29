@@ -225,7 +225,7 @@ composition_power <- function (
     X    <- X[, keep, drop = FALSE]
     taxa <- taxa[keep]
 
-    dep <- rowSums(X)
+    dep <- core_row_sums(X)
     if (any(dep == 0))
       stop_input('Every sample in `counts` must have reads.')
 
@@ -253,7 +253,7 @@ composition_power <- function (
     if (!is.matrix(pi) || !is.numeric(pi) || nrow(pi) < 2 || ncol(pi) < 2 ||
         any(!is.finite(pi)) || any(pi < 0))
       stop_input('`pi` must be a numeric matrix with one row per group (at least 2) and one column per taxon (at least 2), of proportions.', arg = 'pi')
-    rs <- rowSums(pi)
+    rs <- core_row_sums(pi)
     if (any(rs <= 0))
       stop_input('Each row of `pi` must have a positive sum.')
     pmat <- pi / rs
@@ -304,7 +304,7 @@ composition_power <- function (
   if (!is.null(pilot) && J >= G) {
     xsc <- vapply(seq_len(G), function (k) {
       N <- pilot$deps[[k]]
-      (est$theta[[k]] * (sum(N^2) - sum(N)) + sum(N)) / sum(N)^2
+      (est$theta[[k]] * (core_sum(N^2) - core_sum(N)) + core_sum(N)) / core_sum(N)^2
     }, numeric(1))
     unit <- diag(1, G, J)
     phi  <- sqrt(pilot$statistic / composition_xmcupo_r(unit, xsc))
@@ -341,8 +341,8 @@ composition_power <- function (
 # groups x taxa; taxa with no share in any group are left out.
 composition_xmcupo_r <- function (pis, xsc) {
   pis <- pis[, colSums(pis) != 0, drop = FALSE]
-  pi0 <- colSums(pis / xsc) / sum(1 / xsc)
-  sum(rowSums(sweep(pis, 2, pi0)^2 / rep(pi0, each = nrow(pis))) / xsc)
+  pi0 <- core_col_sums(pis / xsc) / core_sum(1 / xsc)
+  core_sum(core_row_sums(sweep(pis, 2, pi0)^2 / rep(pi0, each = nrow(pis))) / xsc)
 }
 
 
