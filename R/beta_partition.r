@@ -72,38 +72,6 @@ part_index <- function (index) {
 }
 
 
-# Checks `norm` for an abundance partition: the norms that give negative
-# values are refused, as min() and max() of abundances need values of at
-# least 0. With `incidence`, only 'none' is accepted. Other values are left
-# to validate_norm().
-part_norm <- function (norm, incidence) {
-  if (!is.character(norm) || length(norm) != 1 || is.na(norm))
-    stop_input('`norm` must be a single string.', arg = 'norm')
-  m <- pmatch(tolower(norm), NORM_NAMES)
-  if (is.na(m)) return (invisible())
-  if (incidence && m != 1L)
-    stop_input(
-      "`norm` is only used by the abundance indices ('bray', 'ruzicka'); ",
-      "the incidence indices use presence and absence.", arg = 'norm' )
-  if (NORM_NAMES[[m]] %in% c('clr', 'rclr', 'log'))
-    stop_input(
-      "`norm = '", norm, "'` gives negative values, which the abundance ",
-      "partition can't use. Use one that keeps them non-negative, such as ",
-      "'none', 'percent', 'hellinger' or 'tmm'.", arg = 'norm' )
-  invisible()
-}
-
-
-# Refuses negative values in `counts` (already validated).
-part_nonneg <- function (counts) {
-  if (isTRUE(any(stored_values(counts) < 0)))
-    stop_input(
-      '`counts` contains negative values; the partition of beta diversity ',
-      'needs abundances of at least 0.', arg = 'counts' )
-  invisible()
-}
-
-
 #' Turnover and nestedness of presence/absence dissimilarity
 #'
 #' Baselga's partition of the Sorensen and Jaccard dissimilarities between
@@ -376,46 +344,7 @@ beta_partition <- function (
     counts, index = 'sorensen', margin = 1L, norm = 'none',
     pairs = NULL, clust = NULL, data = NULL, split = NULL,
     cpus = n_cpus() ) {
-  mieco_begin('beta_partition')
-  if (!is.null(split)) return (split_run(environment()))
-
-  fam <- part_index(index)
-  part_norm(norm, fam$incidence)
-
-  validate_counts()
-  part_nonneg(counts)
-  validate_margin()
-  validate_norm()
-  validate_pairs()
-  validate_clust()
-  validate_cpus()
-
-  res <- .Call(C_beta_partition, fam$code, counts, margin, norm, pairs, cpus)
-
-  ids <- c(fam$metric1, fam$metric2, fam$metric3)
-  nrm <- dist_norm_of(environment())
-  res <- lapply(1:3, function (i) {
-    d <- res[[i]]
-    attr(d, 'method') <- ids[[i]]
-    new_mieco(d, 'dist', title = METRICS$name[match(ids[[i]], METRICS$id)], norm = nrm, base = 'dist')
-  })
-
-  # Cluster by the total, and put the other two in the same order.
-  if (!is.null(clust)) {
-    total <- dist_clust(res[[3]], clust, cpus)
-    ord   <- attr(total, 'order', exact = TRUE)
-    res[1:2] <- lapply(res[1:2], function (d) {
-      if (!is.null(ord)) {
-        d <- dist_reorder(d, ord)
-        attr(d, 'order') <- ord
-      }
-      set_mieco(d, clust = clust)
-    })
-    res[[3]] <- total
-  }
-
-  names(res) <- c(fam$part1, fam$part2, 'total')
-  new_mieco(structure(res, index = fam$index), 'beta_partition', norm = nrm)
+  native_fn('beta_partition')
 }
 
 
@@ -521,55 +450,7 @@ beta_partition_multi <- function (
     counts, index = 'sorensen', margin = 1L, norm = 'none',
     n_sites = NULL, n_draws = 100L, seed = 0L, data = NULL,
     split = NULL, cpus = n_cpus() ) {
-  mieco_begin('beta_partition_multi')
-  if (!is.null(split)) return (split_run(environment()))
-
-  fam <- part_index(index)
-  part_norm(norm, fam$incidence)
-
-  validate_counts()
-  part_nonneg(counts)
-  validate_margin()
-  validate_norm()
-  validate_seed()
-  validate_cpus()
-
-  n <- if (margin == 1L) nrow(counts) else ncol(counts)
-  if (n < 2)
-    stop_input('`counts` must have at least two samples.', arg = 'counts')
-
-  if (!is.null(n_sites)) {
-    if (!is.numeric(n_sites) || length(n_sites) != 1 || is.na(n_sites) ||
-        n_sites %% 1 != 0 || n_sites < 2 || n_sites > n)
-      stop_input(sprintf(
-        '`n_sites` must be NULL or a whole number from 2 to %d (the number of samples).', n ), arg = 'n_sites' )
-    if (!is.numeric(n_draws) || length(n_draws) != 1 || is.na(n_draws) ||
-        n_draws %% 1 != 0 || n_draws < 1 || n_draws > .Machine$integer.max)
-      stop_input('`n_draws` must be a whole number of at least 1.', arg = 'n_draws')
-    n_sites <- as.integer(n_sites)
-    n_draws <- as.integer(n_draws)
-  }
-
-  parts <- c(fam$part1, fam$part2, 'total')
-
-  value <- .Call(C_beta_multi, fam$code, counts, margin, norm, 0L, 1L, seed, cpus)
-  value <- stats::setNames(as.vector(value), parts)
-  res   <- list(value = value)
-
-  if (!is.null(n_sites)) {
-    draws <- .Call(C_beta_multi, fam$code, counts, margin, norm, n_sites, n_draws, seed, cpus)
-    colnames(draws) <- parts
-    res$draws <- draws
-    res$mean  <- stats::setNames(core_col_means(draws), parts)
-    res$sd    <- stats::setNames(core_col_sds(draws), parts)
-  }
-
-  res <- structure(
-    res, index = fam$index,
-    n_samples = n,
-    n_sites   = if (!is.null(n_sites)) n_sites,
-    n_draws   = if (!is.null(n_sites)) n_draws )
-  new_mieco(res, 'beta_partition_multi', norm = dist_norm_of(environment()))
+  native_fn('beta_partition_multi')
 }
 
 

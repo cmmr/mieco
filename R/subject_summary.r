@@ -184,19 +184,19 @@ subject_summary <- function (
   #--------------------------------------------------------
   one <- function (y, t) {
     if (!length(y)) return (NA_real_)
-    if (measure == 'mean') return (sum(y) / length(y))
+    if (measure == 'mean') return (core_sum(y) / length(y))
     if (measure == 'slope') {
       if (length(unique(t)) < 2L) return (NA_real_)
-      tc <- t - sum(t) / length(t)
-      return (sum(tc * (y - sum(y) / length(y))) / sum(tc^2))
+      tc <- t - core_sum(t) / length(t)
+      return (core_sum(tc * (y - core_sum(y) / length(y))) / core_sum(tc^2))
     }
     # Replicates at one time point averaged, in time order.
     tu <- sort(unique(t))
-    v  <- vapply(tu, function (u) { w <- y[t == u]; sum(w) / length(w) }, numeric(1))
+    v  <- vapply(tu, function (u) { w <- y[t == u]; core_sum(w) / length(w) }, numeric(1))
     if (measure == 'auc') {
       k <- length(tu)
       if (k < 2L) return (NA_real_)
-      return (sum(diff(tu) * (v[-1L] + v[-k]) / 2) / (tu[[k]] - tu[[1L]]))
+      return (core_sum(diff(tu) * (v[-1L] + v[-k]) / 2) / (tu[[k]] - tu[[1L]]))
     }
     b <- if (is.null(baseline)) tu[[1L]] else baseline
     i <- match(b, tu)
