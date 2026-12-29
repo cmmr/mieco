@@ -142,14 +142,17 @@ static double fit_m (fit_t *f, neutral_fit_t *out) {
   double low = log(M_RANGE[0]), high = log(M_RANGE[1]), by = (high - low) / (GRID - 1), grid[GRID], vals[GRID], at[GRID], obj[GRID];
   int    n = 0, best = 0;
   for (int i = 0; i < GRID; i++) vals[i] = rss(grid[i] = i < GRID - 1 ? low + i * by : high, f);
-  // Around each of the grid's minima (a plateau's first point), the minimum.
+  // Around each of the grid's minima (a plateau's first point), the minimum. (On a plateau every
+  // value is the same but for rounding, which must not say where it is lowest.)
+  double tie = 0;
+  for (int i = 0; i < GRID; i++) if (1e-12 * vals[i] > tie) tie = 1e-12 * vals[i];
   for (int i = 0; i < GRID; i++) {
-    if ((i && !(vals[i] < vals[i - 1])) || (i < GRID - 1 && !(vals[i] <= vals[i + 1]))) continue;
+    if ((i && !(vals[i] < vals[i - 1] - tie)) || (i < GRID - 1 && !(vals[i] <= vals[i + 1] + tie))) continue;
     double u = la_optimize(rss, f, grid[i ? i - 1 : 0], grid[i < GRID - 1 ? i + 1 : i], 1e-12), ss = rss(u, f);
-    at[n]    = vals[i] < ss ? grid[i] : u;
-    obj[n++] = vals[i] < ss ? vals[i] : ss;
+    at[n]    = ss < vals[i] - tie ? u : grid[i];
+    obj[n++] = ss < vals[i] - tie ? ss : vals[i];
   }
-  for (int i = 1; i < n; i++) if (obj[i] < obj[best]) best = i;
+  for (int i = 1; i < n; i++) if (obj[i] < obj[best] - tie) best = i;
   double u = at[best], r0 = obj[best];
   for (int i = 0; i < n; i++) if (fabs(at[i] - u) > 1e-3 && obj[i] <= r0 + 1e-8 * (r0 > DBL_MIN ? r0 : DBL_MIN)) out->several = 1;
   if (u <= low + 1e-6 || u >= high - 1e-6) { out->edge = u < 0 ? -1 : 1; return exp(u); }
@@ -192,7 +195,10 @@ void neutral_fit (const double *p, const double *occ, int K, double N, double n,
   double sst = sum_sq(x, K, work);
   for (int k = 0; k < K; k++) r[k] = occ[k] - (out->predicted[k] = curve(&f, k, m));
   double ss  = sum_sq(r, K, work);
-  out->exact = !(ss > 0);
+  // (Exactly: up to what fit_m() takes for a tie. The curve nears 1 for ever, so that no m is the
+  // first to reach it.)
+  out->exact = ss <= 2e-12 * sum_sq(occ, K, work);
+  if (out->exact) { ss = 0; for (int k = 0; k < K; k++) r[k] = 0; }
   out->flat  = !(sst > 0);
 
   // The profile interval, and the delta method's standard error.
@@ -205,6 +211,8 @@ void neutral_fit (const double *p, const double *occ, int K, double N, double n,
     out->upper = u < high ? zero_of(profile, &f, u, high, 1e-13, INFINITY) : INFINITY;
     for (int k = 0; k < K; k++) x[k] = (curve(&f, k, m + h) - curve(&f, k, m - h)) / (2 * h);
     out->se = sqrt(f.s2 / sum_sq(x, K, work));
+    // (At an end of the range the curve doesn't depend on m, and its slopes are rounding errors.)
+    if (out->edge) out->se = MI_NA_REAL;
   }
 
   // Wilson's interval around the curve, without cancellation, and which side of

@@ -513,7 +513,7 @@ static void *loo_worker(void *arg) {
           d = e2[k] + c * ue[k] * ue[k] / den;
         }
         double sk = lo_lp[k] - df * d / 2;
-        if (sk > top) { top = sk; best = k; }
+        if (best < 0 || sk > top + 1e-11 * (1 + fabs(top))) { top = sk; best = k; }
       }
       *cls = best + 1;
 

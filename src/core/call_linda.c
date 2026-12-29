@@ -47,6 +47,7 @@ static mi_node *run_linda (const mi_node *args) {
   MI_DA_NUMBER(&f, "outlier_pct", pct, pct >= 0 && pct < 1, "`outlier_pct` must be a single number in [0, 1).");
   int standardize = mi_flag_arg(&f, "standardize"), is_auto = mi_is_auto(given);
   if (!is_auto) MI_DA_NUMBER(&f, "pseudocount", pc, mi_isfinite(pc) && pc >= 0, "`pseudocount` must be \"auto\" or a single non-negative number.");
+  if (!is_auto) mi_pseudocount_fits(&f, pc);
 
 
   //--------------------------------------------------------

@@ -32,6 +32,7 @@
 #include "moxi_result.h"
 #include "call.h"
 #include "frame_data.h"
+#include "rq_simplex.h"
 
 #include <stdio.h>
 #include <time.h>
@@ -4795,7 +4796,7 @@ static void test_charts (void) {
     { "da_ttest",          "GROUPS SPLIT", "volcano",    "labels", 2,   9, 5,   242, 1070.0546532073665 },
     { "da_ttest",          "GROUPS",       "rank",       "las",    1,   5, 4,   124, 1447.0893506089781 },
     { "abundance_classes", "",             "scatter",    "cex",    2,   7, 5,   172, 570.45346694396062 },
-    { "neutral_model",     "",             "neutral",    "las",    1,   7, 7,   4145, 9610.160003986115 },
+    { "neutral_model",     "",             "neutral",    "las",    1,   7, 7,   4145, 9596.2958546704613 },
     { "rarefaction_curve",         "",       "curve", "lwd", 2,   7, 7,   747, 276202.94869214203 },
     { "species_accumulation",      "GROUPS", "curve", "las", 1,   7, 5,   264, 5321.8564343210965 },
     { "species_accumulation",      "SPLIT",  "curve", "ci",  1,   9, 5,   298, 6517.892022755218 },
@@ -5074,6 +5075,87 @@ static void test_nameless (void) {
 }
 
 
+//======================================================
+// What rounding used to decide (plans/perturbation.md,
+// "Mended"), with noise in the last bits as another
+// maths library has it.
+//======================================================
+static double noisy (double x, int noise, int k) { return x * (1 + noise * DBL_EPSILON * ((k * 7 + noise) % 5 - 2)); }
+
+static void test_mended_inner (void) {
+
+  // NA wins over NaN, whichever is first.
+  CHECK(mi_is_na(mi_plus(NAN, MI_NA_REAL)) && mi_is_na(mi_plus(MI_NA_REAL, NAN)) && !mi_is_na(mi_plus(NAN, 1)) && mi_isnan(mi_plus(1, NAN)) && mi_plus(1, 2) == 3);
+  double both[3] = { 1, NAN, 2 };
+  CHECK(!mi_is_na(mi_sum(both, 3, 0)));
+  both[2] = MI_NA_REAL;
+  CHECK(mi_is_na(mi_sum(both, 3, 0)) && mi_is_na(mi_mean(both, 3, 0)));
+
+  // Values that are one but for rounding.
+  for (int noise = 0; noise < 4; noise++) {
+    double x[8], work[8];
+    for (int i = 0; i < 8; i++) x[i] = noisy(i % 3 - 1.25, noise, i);
+    x[5] = NAN;
+    mi_snap(x, 8, 0, work);
+    CHECK(x[0] == x[3] && x[0] == x[6] && x[1] == x[4] && x[1] == x[7] && x[2] > x[1] && x[1] > x[0] && mi_isnan(x[5]));
+  }
+
+  // A quantile regression with many optima (two groups of 4, and tau = 1/2): the same one of
+  // them, whatever the last bits of the response.
+  enum { N = 8, P = 2 };
+  static const double y[N] = { 0.1, 0.3, 0.7, 0.9, 0.3, 0.3, 0.7, 1.1 };
+  double b0[P] = { 0, 0 };
+  for (int noise = 0; noise < 4; noise++) {
+    double X[N * P], yn[N], b[P], *work = (double *) mi_alloc(rqs_work_doubles(N, P), sizeof(double));
+    int    basis[P] = { -1, -1 }, *iwork = (int *) mi_alloc(rqs_work_ints(N, P), sizeof(int));
+    for (int i = 0; i < N; i++) { X[i] = 1; X[i + N] = i >= 4; yn[i] = noisy(y[i], noise, i); }
+    CHECK(rqs_fit(N, P, X, yn, 0.5, NULL, NULL, basis, b, work, iwork) >= 0);
+    if (!noise) memcpy(b0, b, sizeof b0);
+    CHECK(fabs(b[0] - b0[0]) < 1e-14 && fabs(b[1] - b0[1]) < 1e-14);
+  }
+}
+
+static void test_mended (void) {
+
+  if (MI_GUARD()) test_mended_inner();
+  CHECK(mi_end() == MI_OK);
+
+  // Distances of samples with an NA, a NaN, both, and neither.
+  mi_hooks_t others = { .warning = keep_warning, .message = keep_message };
+  mi_set_hooks(&others);
+  mi_pool *pool = mi_pool_new();
+  mi_node *none = mi_node_new(pool, MI_T_LIST, 0), *res = NULL;
+  const double na = MI_NA_REAL, x[15] = { 1, na, 2, na, 3,   4, 1, NAN, NAN, 1,   2, 5, 1, 1, 2 };
+  static const int kind[5] = { 0, 2, 1, 2, 0 };
+  static const char *const FNS[] = { "bray", "cao", "canberra", "chebyshev", "gower", "jaccard", "jensen", "lorentzian", "minkowski", "topsoe", NULL };
+  for (int f = 0; FNS[f]; f++) {
+    CHECK(mieco_call(FNS[f], more_args(pool, none, "counts", flat(pool, x, 5, 3), NULL), pool, &res) == MIECO_OK);
+    int k = 0, bad = 0;
+    for (int i = 0; i < 4; i++) for (int j = i + 1; j < 5; j++, k++) {
+      int want = kind[i] > kind[j] ? kind[i] : kind[j], got = mi_is_na(res->v.d[k]) ? 2 : mi_isnan(res->v.d[k]);
+      bad += want != got;
+    }
+    if (bad) { n_fail++; fprintf(stderr, "FAILED %s(): %d distances of samples with missing values\n", FNS[f], bad); }
+  }
+
+  // A design whose columns say the same.
+  double counts[12 * 3];
+  for (int i = 0; i < 36; i++) counts[i] = (i * 37) % 101 + 5;
+  mi_node *data = mi_node_new(pool, MI_T_LIST, 2), *one = mi_node_new(pool, MI_T_DOUBLE, 12), *two = mi_node_new(pool, MI_T_DOUBLE, 12), *numbers = mi_node_new(pool, MI_T_INTEGER, 12);
+  for (int i = 0; i < 12; i++) { one->v.d[i] = i * 5 % 12; two->v.d[i] = 2 * one->v.d[i]; numbers->v.i[i] = i + 1; }
+  mi_node_set(pool, data, 0, "age",   one);
+  mi_node_set(pool, data, 1, "twice", two);
+  mi_node_set_attr(pool, data, "row.names", numbers);
+  mi_node_set_attr(pool, data, "class",     mi_node_string(pool, "data.frame"));
+  static const char *const MODELS[] = { "edger", "edger_lrt", "deseq2", "corncob", "ancombc", NULL };
+  for (int f = 0; MODELS[f]; f++) {
+    CHECK(mieco_call(MODELS[f], more_args(pool, none, "counts", flat(pool, counts, 12, 3), "formula", formula_node(pool, "~ age + twice"), "data", data, NULL), pool, &res) == MIECO_INPUT_ERROR);
+    CHECK(strstr(mieco_error(), "'twice' is a combination of its other columns") != NULL && mieco_error_arg() && strcmp(mieco_error_arg(), "formula") == 0);
+  }
+  mi_pool_free(pool);
+}
+
+
 int main (void) {
   test_guard();
   test_x87();
@@ -5127,6 +5209,7 @@ int main (void) {
   test_plots();
   test_charts();
   test_nameless();
+  test_mended();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

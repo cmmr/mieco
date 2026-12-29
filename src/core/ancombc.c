@@ -431,6 +431,9 @@ static int bias_em (
   //--------------------------------------------------------
   // _init_bias_params()
   //--------------------------------------------------------
+  // (A quantile is often one of the betas, or between two that are the same: which side
+  // of it a beta is on is then not for rounding to say.)
+  double same = 1e-11 * fmax(fabs(srt[0]), fabs(srt[m - 1]));
   double e0 = np_quantile_sorted(srt, m, 0.125);
   double e1 = np_quantile_sorted(srt, m, 0.25);
   double e2 = np_quantile_sorted(srt, m, 0.75);
@@ -440,7 +443,7 @@ static int bias_em (
   int    c;
 
   s = 0; c = 0;
-  for (int i = 0; i < m; i++) if (beta[i] >= e1 && beta[i] <= e2) { s += beta[i]; c++; }
+  for (int i = 0; i < m; i++) if (beta[i] >= e1 - same && beta[i] <= e2 + same) { s += beta[i]; c++; }
   if (c) delta = s / c;
   else {
     s = 0; for (int i = 0; i < m; i++) s += beta[i];
@@ -448,28 +451,28 @@ static int bias_em (
   }
 
   s = 0; c = 0;
-  for (int i = 0; i < m; i++) if (beta[i] < e0) { s += beta[i]; c++; }
+  for (int i = 0; i < m; i++) if (beta[i] < e0 - same) { s += beta[i]; c++; }
   if (c) {
     l1 = s / c;
     if (c > 1) {
       double v = 0;
-      for (int i = 0; i < m; i++) if (beta[i] < e0) v += (beta[i] - l1) * (beta[i] - l1);
+      for (int i = 0; i < m; i++) if (beta[i] < e0 - same) v += (beta[i] - l1) * (beta[i] - l1);
       v /= (c - 1);
-      kappa1 = (v == 0) ? 1.0 : v;
+      kappa1 = (v <= same * same) ? 1.0 : v;
     }
     else kappa1 = 1.0;
   }
   else { l1 = srt[0]; kappa1 = 1.0; }
 
   s = 0; c = 0;
-  for (int i = 0; i < m; i++) if (beta[i] > e3) { s += beta[i]; c++; }
+  for (int i = 0; i < m; i++) if (beta[i] > e3 + same) { s += beta[i]; c++; }
   if (c) {
     l2 = s / c;
     if (c > 1) {
       double v = 0;
-      for (int i = 0; i < m; i++) if (beta[i] > e3) v += (beta[i] - l2) * (beta[i] - l2);
+      for (int i = 0; i < m; i++) if (beta[i] > e3 + same) v += (beta[i] - l2) * (beta[i] - l2);
       v /= (c - 1);
-      kappa2 = (v == 0) ? 1.0 : v;
+      kappa2 = (v <= same * same) ? 1.0 : v;
     }
     else kappa2 = 1.0;
   }
@@ -576,8 +579,8 @@ static int bias_em (
   double wden = 0, wnum = 0;
   for (int i = 0; i < m; i++) {
     double nu = var[i], b = beta[i];
-    if (beta[i] <  q1) { nu += params[6]; b -= params[4]; }
-    if (beta[i] >= q2) { nu += params[7]; b -= params[5]; }
+    if (beta[i] <  q1 - same) { nu += params[6]; b -= params[4]; }
+    if (beta[i] >= q2 - same) { nu += params[7]; b -= params[5]; }
     double ni = 1.0 / nu;
     wden += ni;
     wnum += ni * b;

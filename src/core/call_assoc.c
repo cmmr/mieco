@@ -507,6 +507,7 @@ static mi_node *secom (const mi_node *args, const char *id, int kind) {
   if (n < 3) mi_input_error("counts", NULL, "`counts` must have at least 3 samples for SECOM.");
   double pc;
   if (!mi_one_number(mi_frame_value(&f, "pseudocount"), &pc) || !mi_isfinite(pc) || pc < 0) mi_input_error("pseudocount", NULL, "`pseudocount` must be a single non-negative number.");
+  mi_pseudocount_fits(&f, pc);
 
   const mi_node *other = mi_frame_value(&f, "bias_counts");
   b = t;

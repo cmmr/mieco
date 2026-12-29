@@ -268,6 +268,7 @@ void mi_step_gate(const mi_frame_t *f, const char *id, const char *step);
 // logs of `what` ("CLR normalization"), 0 for a table without zeros.
 // `ok`: one value repeated is a table too; 0 may be given.
 enum { MI_PC_CONSTANT = 1, MI_PC_ZERO = 2 };
+void   mi_pseudocount_fits(const mi_frame_t *f, double pc);   // An error for one far beyond the counts.
 double mi_log_pseudocount(mi_frame_t *f, const mi_node *x, const char *what, int ok);
 
 // 1 for a `pseudocount` that is left to be chosen, and check_limits()'s check

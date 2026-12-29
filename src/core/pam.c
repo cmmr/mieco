@@ -81,6 +81,11 @@ static const double *pm_dsec;    // E_j.
 static double       *pm_score;   // Per candidate: gain, or best T.
 static int          *pm_slot;    // Per candidate: best medoid slot.
 static double       *pm_work;    // Per-thread scratch (k each).
+static double        pm_total;   // The sum of D_j.
+
+// Two sums of distances that differ by less than this much of the total are the
+// same: which medoid is the better then isn't for rounding to say.
+#define PM_SAME 1e-12
 
 
 //------------------------------------------------------
@@ -156,7 +161,7 @@ static void *pam_swap_worker(void *arg) {
 
     int    best = 0;
     for (int m = 1; m < k; m++)
-      if (T[m] < T[best]) best = m;
+      if (T[m] < T[best] - PM_SAME * pm_total) best = m;
 
     pm_score[h] = T[best];
     pm_slot[h]  = best;
@@ -186,7 +191,7 @@ static double pam_assign(
       // A medoid is nearest to itself, even if another medoid is a
       // duplicate of it (at distance 0).
       double v = (med[m] == j) ? -1 : pam_d(d, j, med[m], n);
-      if (v < best) { second = best; best = v; nb = m; }
+      if (v < best - PM_SAME * fabs(best) || best == INFINITY) { second = best; best = v; nb = m; }
       else if (v < second) { second = v; }
     }
     if (best < 0) best = 0;
@@ -254,7 +259,9 @@ int pam_cluster(
   //--------------------------------------------------
   for (int step = 0; step < k; step++) {
 
-    pm_step = step;
+    pm_step  = step;
+    pm_total = 0;
+    if (step > 0) for (int j = 0; j < n; j++) pm_total += dnear[j];
     run_parallel(pam_build_worker, n_threads, n_tasks);
 
     int best = -1;
@@ -263,7 +270,8 @@ int pam_cluster(
       if (best < 0) { best = i; continue; }
       // Ties go to the highest index, as in cluster::pam()'s
       // outputs.
-      if (step == 0 ? (score[i] <= score[best]) : (score[i] >= score[best]))
+      double same = PM_SAME * (step == 0 ? score[best] : pm_total);
+      if (step == 0 ? (score[i] <= score[best] + same) : (score[i] >= score[best] - same))
         best = i;
     }
 
@@ -290,15 +298,16 @@ int pam_cluster(
   if (k < n) {
     for (;;) {
 
+      pm_total = total;
       run_parallel(pam_swap_worker, n_threads, n_tasks);
 
       int bh = -1;
       for (int h = 0; h < n; h++) {
         if (ismed[h]) continue;
-        if (bh < 0 || score[h] < score[bh]) bh = h;
+        if (bh < 0 || score[h] < score[bh] - PM_SAME * total) bh = h;
       }
 
-      if (!(score[bh] < -16 * DBL_EPSILON * total)) break;
+      if (!(score[bh] < -PM_SAME * total)) break;
 
       int out = med[slot[bh]];
       ismed[out] = 0;

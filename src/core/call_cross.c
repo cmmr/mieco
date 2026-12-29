@@ -86,9 +86,11 @@ void mi_cross_x (mi_frame_t *f, const char *arg, mi_cross_x_t *x) {
   init_n_ptrs(10);
   ecomatrix_t *em = mi_table_matrix(&g.counts, g.margin);
   if (g.norm) normalize(em, g.norm, f->cpus, g.pseudocount, NULL);
+  double *work = dt_doubles((size_t) n);
   if (logs || g.counts.form == MI_TABLE_DENSE) {
     double *d = dt_doubles((size_t) n * (size_t) p);
     ecomatrix_dense(em, 1, logs ? em->clr_vec : NULL, d);
+    if (g.norm) for (int j = 0; j < p; j++) mi_snap(d + (size_t) j * (size_t) n, n, 0, work);
     x->x.dense = d;
   }
   else {   // By feature, the samples in their order.
@@ -102,6 +104,7 @@ void mi_cross_x (mi_frame_t *f, const char *arg, mi_cross_x_t *x) {
       sample[at] = s;
       val[at]    = em->val_vec[e];
     }
+    if (g.norm) for (int j = 0; j < p; j++) mi_snap(val + start[j], start[j + 1] - start[j], 0, work);
     x->x.start = start; x->x.sample = sample; x->x.val = val;
   }
   free_all();

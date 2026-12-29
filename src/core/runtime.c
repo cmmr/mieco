@@ -405,7 +405,12 @@ double mi_fprec (double x, double digits) {
   if (x == 0 || !mi_isfinite(x)) return x;
   int    e = (int) digits - 1 - (int) floor(log10(fabs(x)));
   int    a = abs(e);
-  double p = a <= 22 ? TEN[a] : pow(10, a);
-  if (!mi_isfinite(p)) return x;   // Too small to scale.
+  // (A larger power of ten is no double, and pow()'s last bit is the library's.)
+  if (a > 22) {
+    char s[64];
+    snprintf(s, sizeof s, "%.*e", digits < 1 ? 0 : (int) digits - 1, x);
+    return strtod(s, NULL);
+  }
+  double p = TEN[a];
   return e >= 0 ? nearbyint(x * p) / p : nearbyint(x / p) * p;
 }

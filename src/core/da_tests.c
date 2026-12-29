@@ -110,6 +110,14 @@ const double *ysrc_column(const ysrc_t *s, int c, double *buf) {
   return buf;
 }
 
+// The same for a test by ranks: in buf, the values that are one but for rounding one.
+static const double *snapped (const ysrc_t *s, int c, double *buf, double *work) {
+  const double *y = ysrc_column(s, c, buf);
+  if (y != buf) memcpy(buf, y, (size_t) s->n * sizeof(double));
+  mi_snap(buf, s->n, 0, work);
+  return buf;
+}
+
 
 
 //======================================================
@@ -133,8 +141,8 @@ static void *dt_worker (void *arg) {
   int n = tab->n, D = tab->D, m = dt_m;
 
   double *y    = dt_buf + (size_t) thread_i * dt_doubles;
-  double *a    = y + n;             // treatment side's values
-  double *b    = a + m + 1;         // reference side's values
+  double *a    = y + n;             // treatment side's values (n: room to sort all)
+  double *b    = a + n + 1;         // reference side's values
   double *keep = b + 2 * (size_t) m + 1;
   double *work = keep + MI_RANKSUM_KEEP;
   keep[0] = 0;
@@ -142,6 +150,7 @@ static void *dt_worker (void *arg) {
   for (int f = thread_i; f < D; f += n_threads) {
 
     da_table_column(tab, f, y);
+    if (dt_test == 1) mi_snap(y, n, 0, a);
 
     int n1 = 0, n2 = 0;
     for (int s = 0; s < n; s++) {
@@ -217,7 +226,7 @@ void da_tests(
   dt_out  = out;
 
   // (Its scratch is up to 4 MB, for the exact distribution given ties.)
-  dt_doubles = (size_t) n + 3 * (size_t) m + 2 + MI_RANKSUM_KEEP + (test == 1 ? mi_ranksum_wlen(m1, m - m1) : 0);
+  dt_doubles = 2 * (size_t) n + 2 * (size_t) m + 2 + MI_RANKSUM_KEEP + (test == 1 ? mi_ranksum_wlen(m1, m - m1) : 0);
   dt_buf     = (double *) mi_alloc((size_t) nt * dt_doubles, sizeof(double));
 
   run_parallel(dt_worker, nt, D < 100 ? 100 : D);
@@ -347,7 +356,7 @@ static void *st_worker (void *arg) {
 
   for (int c = thread_i; c < m; c += n_threads) {
 
-    const double *y = ysrc_column(&st_src, c, buf);
+    const double *y = snapped(&st_src, c, buf, a);
     int na = 0, nb = 0, k = 0;
     for (int s = 0; s < n; s++) {
       int sd = st_side[s];
@@ -510,7 +519,7 @@ static void *pd_worker (void *arg) {
 
   for (int c = thread_i; c < m; c += n_threads) {
 
-    const double *y = ysrc_column(&pd_src, c, buf);
+    const double *y = pd_test == 1 ? snapped(&pd_src, c, buf, buf + n + 1) : ysrc_column(&pd_src, c, buf);
 
     // The complete pairs.
     int k = 0;
@@ -591,7 +600,7 @@ void paired_tests(
   pd_out   = out;
 
   size_t rank = mi_signrank_wlen(P), gfc = 2 * (size_t) pd_np + P;
-  pd_doubles = (size_t) n + 1 + 5 * ((size_t) P + 1) + (rank > gfc ? rank : gfc);
+  pd_doubles = 2 * (size_t) n + 1 + 5 * ((size_t) P + 1) + (rank > gfc ? rank : gfc);
   pd_buf     = (double *) mi_alloc((size_t) nt * pd_doubles, sizeof(double));
 
   run_parallel(pd_worker, nt, m < 100 ? 100 : m);
