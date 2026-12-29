@@ -353,12 +353,13 @@ static int pw_path (int f) {
   if (pw.alpha == 1) {
     unsigned char *twin = (unsigned char *) calloc((size_t) p + 1, 1);
     double        *one  = (double *) malloc((size_t) p * sizeof(double));
-    if (twin && one) {
-      for (int j = 0; j < p; j++) one[j] = 1;
-      (void) coda_twins(n, p, pw.x, F.w, one, 0, twin);
+    for (int j = 0; one && j < p; j++) one[j] = 1;
+    int lost = !twin || !one || coda_twins(n, p, pw.x, F.w, one, 0, twin);
+    if (!lost) {
       for (int j = 0; j < p; j++) for (int k = j + 1; k < p; k++) if (twin[j] || twin[k]) F.ever[j + (size_t) k * p] = 1;
     }
     free(twin); free(one);
+    if (lost) { free(mem); free(F.ever); free(F.C); return -1; }
   }
 
   // The null model (intercept with the offset).

@@ -71,6 +71,8 @@ sweep_of <- function (fn, args, tol, tails = TRUE) for (lower in if (tails) c(TR
   x <- core_dist(fn, args, lower, lg)
   keep <- if (lg) y > -460 else y > 1e-200 | y == 0
   keep[is.na(keep)] <- TRUE
+  # (R 3.6's phyper() gives NaN, not 0, for the logarithm of a certainty.)
+  if (fn == 'phyper' && getRversion() < '4.2.0') keep[is.nan(y)] <- FALSE
   e <- rel_diff(x, y)
   if (lg) e[!is.na(e) & abs(y) < 1e-3] <- 0          # The complement's.
   e[!keep] <- 0

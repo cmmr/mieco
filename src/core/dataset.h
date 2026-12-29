@@ -20,11 +20,17 @@ struct mi_dataset {
 };
 
 // `matrix` of a file (as mi_moxi_parts() has it), whose arrays are in memory that
-// outlives the call (mi_moxi_lasting()). The file is the dataset's from then on.
+// can outlive the call (mi_moxi_lasting()). The file is the dataset's from then on.
 // `sparse`: a matrix that is stored as sparse stays so, and what functions make of
 // it is sparse, too. (How it is stored is the writer's choice, so by default nobody
 // sees it.)
 mi_dataset_t *mi_dataset_new(moxi_file *f, const char *matrix, int sparse, const mi_source_t *src);
+
+// Until mi_dataset_made(), an error frees the one that mi_dataset_new() made last
+// (mi_call_reset(), by mi_dataset_let_go()): its maker calls it when nothing can fail
+// any more.
+void mi_dataset_made(void);
+void mi_dataset_let_go(void);
 
 // The arguments of a call of `fn` with a dataset's part in the place of each
 // dataset: `args` itself when there is none.

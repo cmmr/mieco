@@ -1625,6 +1625,10 @@ void rf_permutation (
   if (F->inbag == NULL || F->n_inbag != n_rows)
     mi_error("Permutation importance needs the forest's training rows."); // # nocov
 
+  // (Before the rest, which is malloc()'s own and would be lost by its error.)
+  int p = tab->p, T = F->n_trees;
+  int *n_nz = (int *) mi_alloc((size_t) (p > 0 ? p : 1), sizeof(int));
+
   rf_rows_t R;
   if (read_rows(tab, rows, n_rows, &R)) {
     free_rows(&R);  // # nocov start (malloc() failed)
@@ -1650,8 +1654,6 @@ void rf_permutation (
   if (n_threads < 1) n_threads = 1;
   if (F->n_trees > 0) run_parallel(perm_worker, n_threads, n_threads > 1 ? 100 : 1);
 
-  int p = R.p, T = F->n_trees;
-  int *n_nz = (int *) mi_alloc((size_t) (p > 0 ? p : 1), sizeof(int));
   memset(m, 0, (size_t) p * sizeof(double));
   memset(s, 0, (size_t) p * sizeof(double));
   memset(n_nz, 0, (size_t) p * sizeof(int));

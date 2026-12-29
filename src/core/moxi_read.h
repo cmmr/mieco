@@ -74,11 +74,14 @@ moxi_allocator mi_moxi_memory(void);
 moxi_file     *mi_moxi_keep(moxi_file *f);
 moxi_writer   *mi_moxi_keep_writer(moxi_writer *w);
 void           mi_moxi_let_go(void);
+void           mi_moxi_drop_arrays(void);   // Those that an error left half read: before any file is closed.
 
-// What outlives the call: after mi_moxi_lasting(1), mi_moxi_memory() is malloc()'s,
-// until the call ends or mi_moxi_lasting(0); and mi_moxi_take() gives a file that is
-// kept to the caller, who closes it.
-void       mi_moxi_lasting(int on);
+// What outlives the call: after mi_moxi_lasting(), until the call ends, the files
+// opened and made can. An error still frees them; mi_moxi_outlive(), when nothing can
+// fail any more, leaves all their memory to them. And mi_moxi_take() gives a file that
+// is kept to the caller, who closes it.
+void       mi_moxi_lasting(void);
+void       mi_moxi_outlive(void);
 moxi_file *mi_moxi_take(moxi_file *f);
 
 #endif

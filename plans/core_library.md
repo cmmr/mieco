@@ -1894,6 +1894,25 @@ For the owner; none is settled.
   and no more. **To mend, as faults of their own (not started):** the
   rule for NA against NaN; those three functions; an error or `NA` for
   input that has no answer. The hourly check-in is off (the owner).
+- **2026-12-29: the first validation-tier run on GitHub, its failures;
+  memory lost when a later call fails.** The survey and its plans are in
+  main (`568e2ff6`). The weekly validation tier ran on GitHub for the
+  first time and failed on every platform; a worker found each cause
+  ([validation_ci.md](validation_ci.md)): `sourcetracker()` was not at
+  fault (the test drew its own mixture, and `rmultinom()` draws once
+  more or less by the BLAS; the mixture is now a fixture); a hull's
+  first vertex and its points along a side were chosen by rounding
+  (`ov_hull()` now gives the corners only, from the leftmost and lowest;
+  two stored figures made again); the rest were tests asking more than
+  the method gives, or faults of R 3.6 and MinGW's library. The Windows
+  rows are inferred from logs, and no Mac ran: run the validation tier
+  by hand after this. Every raw allocation in `src/core` was read: six
+  places lost memory when a later call failed (`halla.c`,
+  `random_forest.c`, `ancombc.c`, `dataset.c`, two in `moxi_read.c`),
+  all mended; a new ctest `core_exits` repeats 1,277 calls refusing each
+  allocation in turn and counts live blocks itself. `fixed_math.h`'s
+  comments carry the measured figures. Seen, not changed: `ell_cross()`
+  in `euler.c` can take `sqrt()` of a slightly negative number.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 

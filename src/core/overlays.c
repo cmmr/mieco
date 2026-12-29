@@ -236,7 +236,26 @@ int ov_hull (const double *z, int m, int *at) {
   }
   for (int i = 1; i < m; i++) { x0 = fmin(x0, x[i]); x1 = fmax(x1, x[i]); y0 = fmin(y0, y[i]); y1 = fmax(y1, y[i]); }
   double ext = fmax(x1 - x0, y1 - y0);
-  if (n >= 3 && fabs(area) / 2 > 1e-10 * ext * ext) { memcpy(at, h, (size_t) n * sizeof(int)); return n; }
+  if (n >= 3 && fabs(area) / 2 > 1e-10 * ext * ext) {
+    // The corners alone, from the leftmost (the lowest of those): of points
+    // on one side, or level at the left, rounding alone would say which are
+    // vertices and which is first, and that differs by platform and BLAS.
+    double near = 1e-12 * fmax(ext, fmax(fmax(fabs(x0), fabs(x1)), fmax(fabs(y0), fabs(y1))));
+    int    s = -1, c = 0;
+    for (int k = 0; k < n; k++)
+      if (x[h[k]] <= x0 + near && (s < 0 || y[h[k]] < y[h[s]])) s = k;
+    for (int k = 0; k <= n; k++) {
+      int p = h[(s + k) % n];
+      while (c >= 2) {
+        int    a = at[c - 2], b = at[c - 1];
+        double dx = x[p] - x[a], dy = y[p] - y[a];
+        if (dx * (y[b] - y[a]) - dy * (x[b] - x[a]) < -near * sqrt(dx * dx + dy * dy)) break;
+        c--;
+      }
+      if (k < n) at[c++] = p;
+    }
+    return c;
+  }
 
   // No area: the segment between the two furthest apart.
   double most = -1;

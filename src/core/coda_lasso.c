@@ -875,7 +875,10 @@ static int zs_path (int f) {
   }
 
   // (With some of the ridge, the coefficients of such features are the same, and so determined.)
-  if (zs.alpha == 1) (void) coda_twins(n, P, zs.x, F.wOrg, zs.u, 0, F.twin);
+  if (zs.alpha == 1 && coda_twins(n, P, zs.x, F.wOrg, zs.u, 0, F.twin)) {
+    free(mem); free(act); free(stamp); free(F.twin); free(F.slot);
+    return 1;
+  }
 
   int done = L;
   for (int l = 0; l < L; l++) {
@@ -1164,8 +1167,7 @@ static int en_path (int f) {
   // So does one that says the same as another, without a ridge that gives both the same coefficient.
   if (zs.alpha == 1) {
     unsigned char *twin = (unsigned char *) calloc((size_t) P + 1, 1);
-    if (!twin) { free(mem); free(ip); free(ever); return 1; }  // # nocov
-    (void) coda_twins(n, P, zs.x, E.w0, zs.v, zs.standardize, twin);
+    if (!twin || coda_twins(n, P, zs.x, E.w0, zs.v, zs.standardize, twin)) { free(twin); free(mem); free(ip); free(ever); return 1; }  // # nocov
     for (int j = 0; j < P; j++) if (twin[j]) E.cst[j] = 1;
     free(twin);
   }

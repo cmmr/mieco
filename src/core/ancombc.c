@@ -168,7 +168,9 @@ typedef struct {
   double       *Sinv;     // D x P: inverted singular values, 0 when dropped.
   int          *rank;     // D
   double      **pinv;     // D: P x n full pseudoinverse of an ill-conditioned
-                          //    masked design, else NULL.
+                          //    masked design, else NULL: in pinv_mem.
+  double       *pinv_mem;
+  int           inverting;// svd_worker()'s second pass, which fills them.
   const int    *valid;    // D (1/0), or NULL for all valid.
   const int    *nmiss;    // D: missing values per feature.
 
@@ -644,7 +646,10 @@ static void apply_pinv (const ab_state_t *ab, int f, const double *resp, double 
 
 
 //======================================================
-// Worker: each feature's masked-design SVD (sparse).
+// Worker: each feature's masked-design SVD (sparse), and
+// whether it is ill-conditioned: then pinv[f] is not NULL.
+// With `inverting`, again for those features alone, into
+// the memory for a pseudoinverse that pinv[f] then is.
 // Scratch: n P + 2 P + n doubles.
 //======================================================
 static void *svd_worker (void *arg) {
@@ -659,6 +664,7 @@ static void *svd_worker (void *arg) {
     int f0 = b * AB_BLK, f1 = f0 + AB_BLK < ab->D ? f0 + AB_BLK : ab->D;
 
     for (int f = f0; f < f1; f++) {
+      if (ab->inverting && !ab->pinv[f]) continue;
       const double *y = ab->data + (size_t) f * n;
       double *V = ab->V + (size_t) f * P * P;
 
@@ -680,11 +686,10 @@ static void *svd_worker (void *arg) {
       ab->rank[f] = rk;
 
       double cond = (mi_isfinite(min_ret) && min_ret > 0) ? S[0] / min_ret : 1;
-      ab->pinv[f]  = NULL;
 
-      if (cond > AB_MAX_COND) {
-        double *pi = (double *) malloc((size_t) P * n * sizeof(double));
-        if (!pi) { ab->failed = 1; continue; }
+      if (!ab->inverting) ab->pinv[f] = cond > AB_MAX_COND ? ab->Sinv : NULL;
+      else {
+        double *pi = ab->pinv[f];
         // pinv = V diag(Sinv) U', with U = A / S.
         for (int s = 0; s < n; s++)
           for (int p = 0; p < P; p++) {
@@ -693,7 +698,6 @@ static void *svd_worker (void *arg) {
               if (Si[k] != 0) t += V[p + (size_t) k * P] * Si[k] * (A[s + (size_t) k * n] / S[k]);
             pi[p + (size_t) s * P] = t;
           }
-        ab->pinv[f] = pi;
       }
     }
   }
@@ -1087,7 +1091,7 @@ static const char *ab_load (
   // Sparse: masked-design SVDs, R's failed fits and
   // feature-local references (_r_fit_info()).
   //--------------------------------------------------------
-  ab->V = NULL; ab->Sinv = NULL; ab->rank = NULL; ab->pinv = NULL;
+  ab->V = NULL; ab->Sinv = NULL; ab->rank = NULL; ab->pinv = NULL; ab->pinv_mem = NULL;
   ab->valid = NULL; ab->valid_buf = NULL; ab->rb_col = NULL; ab->present = NULL;
 
   if (any_missing) {
@@ -1100,7 +1104,20 @@ static const char *ab_load (
     ab->pinv = (double **) safe_malloc((size_t) D * sizeof(double *) + 1);
     for (int f = 0; f < D; f++) ab->pinv[f] = NULL;
 
+    ab->inverting = 0;
     run_parallel_ctx(svd_worker, ab, nt, D);
+
+    // The few ill-conditioned ones' pseudoinverses, all in one piece: known only
+    // now, and a worker's own malloc() would be lost by an error.
+    size_t n_ill = 0;
+    for (int f = 0; f < D; f++) n_ill += ab->pinv[f] != NULL;
+    if (n_ill) {
+      ab->pinv_mem = (double *) safe_malloc(n_ill * P * n * sizeof(double));
+      n_ill = 0;
+      for (int f = 0; f < D; f++) if (ab->pinv[f]) ab->pinv[f] = ab->pinv_mem + (n_ill++) * P * n;
+      ab->inverting = 1;
+      run_parallel_ctx(svd_worker, ab, nt, D);
+    }
 
     int *valid = (int *) mi_alloc((size_t) D + 1, sizeof(int));
     for (int f = 0; f < D; f++) valid[f] = nmiss[f] < n;
@@ -1143,7 +1160,6 @@ static const char *ab_load (
     ab->present   = present;
   }
 
-  if (ab->failed) { free_all(); mi_no_memory("Out of memory."); }
   return NULL;
 }
 
@@ -1154,8 +1170,6 @@ static const char *ab_load (
 // (those not left to the caller or free_all()).
 //======================================================
 static void ab_release (ab_state_t *ab) {
-  if (ab->pinv)
-    for (int f = 0; f < ab->D; f++) if (ab->pinv[f]) { free(ab->pinv[f]); ab->pinv[f] = NULL; }
   ab->data     = free_one(ab->data);
   ab->scratch  = free_one(ab->scratch);
   ab->beta     = free_one(ab->beta);
@@ -1165,6 +1179,7 @@ static void ab_release (ab_state_t *ab) {
   ab->V        = maybe_free_one(ab->V);
   ab->Sinv     = maybe_free_one(ab->Sinv);
   ab->pinv     = maybe_free_one(ab->pinv);
+  ab->pinv_mem = maybe_free_one(ab->pinv_mem);
 }
 
 
@@ -1462,8 +1477,6 @@ const char *ancombc_fit (
   out->valid       = out->has_missing ? ab->valid : NULL;
   out->rank        = out->has_missing ? ab->rank  : NULL;
   out->n_missing   = out->has_missing ? ab->nmiss : NULL;
-  if (ab->pinv)
-    for (int f = 0; f < ab->D; f++) if (ab->pinv[f]) { free(ab->pinv[f]); ab->pinv[f] = NULL; }
 
   return NULL;
 }

@@ -580,7 +580,9 @@ void mi_biom_write (const mi_out_t *out, moxi_file *f, uint32_t matrix, int tabl
   opt.form         = table ? MOXI_BIOM_TABLE : MOXI_BIOM_JSON;
   opt.generated_by = mi_program();
   opt.date         = &when;
-  if (moxi_write_biom(f, matrix, &opt, &sink) != MOXI_OK) mi_input_error("counts", NULL, "The table can't be written as a BIOM file: %s.", why);
+  int rc = moxi_write_biom(f, matrix, &opt, &sink);
+  if (rc == MOXI_E_NOMEM) mi_no_memory("Insufficient memory."); // # nocov
+  if (rc != MOXI_OK) mi_input_error("counts", NULL, "The table can't be written as a BIOM file: %s.", why);
 }
 
 
