@@ -19,7 +19,7 @@
 #   2026-12-27  tables, 778 cases, and rpca, 3: no other result; the digest no longer tells the
 #               order of an S4 object's slots. (The R code of ee46c41 gives the same new digests.)
 #   2026-12-29  assoc 5, batch 43, beta 27, cross 24, da_models 548, da_tests 19, embed 65, forest 371,
-#               lm 10, neutral 21, rpca 1, tables 37, types 1, varpart 2, wrappers 26 cases: results that hung
+#               lm 10, neutral 21, rpca 1, tables 37, types 2, varpart 2, wrappers 26 cases: results that hung
 #               on a last bit (plans/perturbation.md, "Mended").
 
 library(mieco)

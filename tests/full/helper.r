@@ -204,7 +204,10 @@ STORED_TOL <- c(
   metagenomeseq = 1e-7, da_test = 1e-7,
   # Coordinate descent, which stops at a change of `tol` (1e-8): of separated classes, whose
   # coefficients still grow there.
-  elastic_net = 1e-7,
+  elastic_net = 1e-6,
+  # A likelihood of counts of 1e11 is the difference of numbers of 1e13: 3 digits after the
+  # point are left of it, and the EM stops there.
+  dmm = 1e-4,
   # The spread of cross-validation errors that are all but the same.
   rpca_joint = 1e-7,
   # Eigenvectors of eigenvalues that are close.

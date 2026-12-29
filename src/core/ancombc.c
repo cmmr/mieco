@@ -810,7 +810,7 @@ static void *var_worker (void *arg) {
         r2[s] = r * r;
       }
 
-      double rss = 0, yy = 0;
+      double rss = 0, yy = n;   // (Logs, centred or not: rounding errors of 1e-16 times 1 to 30 each.)
       for (int s = 0; s < n; s++) { rss += r2[s]; if (!mi_isnan(y[s])) yy += y[s] * y[s]; }
       if (rss <= 1e-26 * yy) { rss = 0; for (int s = 0; s < n; s++) r2[s] = 0; }   // (Fitted exactly.)
       ab->rss[f] = (ab->valid && !ab->valid[f]) ? NAN : rss;

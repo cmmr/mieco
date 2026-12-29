@@ -126,6 +126,8 @@
     It gave `NaN`, or numbers, for all coefficients of a feature.
   * `ancombc()`: a feature whose logs the design fits exactly has no variance, and so no test. Its Wald statistics
     were quotients of rounding errors.
+  * `dmm()`: of starts that end in the same optimum the first is taken (for its number of iterations), and with
+    counts of 1e10 and more the EM has converged where rounding is all that is left.
   * `diffusion_map()`: a graph whose parts hang together by links under 1e-8 of a sample's own is said to have
     those parts, and distances that are all 0 are an error.
   * A `pseudocount` over 1,000 times the largest count is an error: beside it the counts are rounding errors.

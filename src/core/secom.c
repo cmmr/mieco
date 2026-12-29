@@ -549,7 +549,7 @@ static void *sc_assoc_worker (void *arg) {
         double r2 = fast ? sc_dcor_fast_perm(ws, m, ws->perm, den, cst, Ky)
                          : sc_dcov_perm(ws->A, ws->B, ws->perm, m) / den;
         double rb = r2 > 0 ? sqrt(r2) : 0;
-        if (rb >= r - tol) hits++;
+        if (rb >= r - tol || r2 >= r * r - 1e-13) hits++;   // (The roots of two zeros can be 1e-7 apart.)
       }
       sc_hits[pi] = hits;
     }
