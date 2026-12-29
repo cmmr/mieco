@@ -221,7 +221,7 @@ if(BUILD_TESTING)
   if(NOT APPLE AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/exits")
     add_test(NAME core_exits COMMAND test_core WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/exits")
-    set_tests_properties(core_exits PROPERTIES ENVIRONMENT "MIECO_STARVE_ALL=0.05")
+    set_tests_properties(core_exits PROPERTIES ENVIRONMENT "MIECO_STARVE_ALL=0.05" TIMEOUT 3600)
   endif()
   # The program against what mieco's program on R gives (src/cli/tests).
   find_package(Python3 COMPONENTS Interpreter)

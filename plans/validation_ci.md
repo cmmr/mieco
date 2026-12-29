@@ -51,7 +51,8 @@ Found by the way: memory refused while a BIOM table was written, or a file read 
 
 **The test** (`src/core/tests/test_core.c`). The allocations of the core are counted (`--wrap` of `malloc()`, `calloc()`, `realloc()`, `free()` and `realpath()`: Linux and MinGW, not a Mac), so that a leak is seen without a sanitizer: what a call leaves is counted when it is left again each time.
 With `MIECO_STARVE_ALL=<seconds>` each of the 1,277 calls by name in the file (internal ones too) is made again without its first allocation, then its second, to the last, and ended at its every check for an interrupt and its every warning, for up to so many seconds each, in an order that is spread evenly wherever it stops. `ctest` runs that as
-`core_exits` with 0.05 s (243,000 exits, 3 minutes here; 389 of the calls at some of their places only); with 1 s all but about 100 calls are walked whole. The six above were each found by it, or are reached by it, in the code before.
+`core_exits` with 0.05 s (some 240,000 exits, 2.5 minutes here, 24 with the address sanitizer on a busy machine; about 390 of the calls at some of their places only, and those above 2 s at none). Once, by hand, with 6 s: 655,000 exits, all but 39 calls walked whole, and nothing left behind. Run on the
+code before, it finds each of the six; and it passes with Clang's thread sanitizer and on Windows' MinGW under Wine (0.02 s), where moxi's library says that a file can't be opened when it had no memory for its name.
 
 What it doesn't reach: kernels that only R's glue calls (read, not run); a level of `split` that ends by an input error; which allocation is the k-th varies between runs when several threads ask.
 

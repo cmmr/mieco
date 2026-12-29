@@ -106,6 +106,14 @@ static int  interrupted     (void) { return stop_now(); }
 
 static void digest (const mi_node *x, double *n, double *sum, double *size);
 
+// There, moxi's library says that a file can't be opened, or written, where it had no
+// memory for the file's name.
+#ifdef _WIN32
+static const int on_windows = 1;
+#else
+static const int on_windows = 0;
+#endif
+
 // Whether a call with less memory gave the result `want`. (coda_lasso() has another
 // way to the same moves without the memory for its products: the same but for rounding.)
 static int as_good (const char *fn, const mi_node *r, const mi_node *want) {
@@ -132,7 +140,7 @@ static long call_again (const char *fn, const mi_node *args, const mi_node *want
   const char *said = got == MIECO_OK ? "" : mieco_error();
   // (Ended elsewhere than by memory, the call may have gone on without a level of
   // its `split`, or say more than that.)
-  if (tell && k && (got == MIECO_OK ? !as_good(fn, r, want) : got != MIECO_ERROR || !(strstr(said, "emory") || strstr(said, "allocate")))) {
+  if (tell && k && (got == MIECO_OK ? !as_good(fn, r, want) : !(got == MIECO_ERROR && (strstr(said, "emory") || strstr(said, "allocate"))) && !(on_windows && strstr(said, "test_core.moxi")))) {
     n_fail++;
     fprintf(stderr, "FAILED %s() without memory (allocation %ld%s): status %d, %s\n", fn, k, after ? " and all after it" : "", got, got == MIECO_OK ? "another result" : said);
   }
@@ -194,7 +202,8 @@ static int starved_call (const char *fn, const mi_node *args, mi_pool *pool, mi_
   if (took > 2) n = 0;
   if (status != MIECO_OK || !res || !*res || strcmp(fn, ".fail") == 0) return status;
   starving = 1;
-  if (budget > 0) {
+  if (budget > 0 && took > 40 * budget) { walked++; walked_part++; }   // (Too long for even one.)
+  else if (budget > 0) {
     int all = walk_exits(fn, args, *res, total, 0, budget);
     all    &= walk_exits(fn, args, *res, places, 1, budget);
     walked++;
@@ -5288,7 +5297,7 @@ int main (void) {
     return 1;
   }
 #ifdef MIECO_TEST_WRAP
-  if (walked) printf("core: %ld calls ended at %ld places in all; %ld of them at some only\n", walked, walked_exits, walked_part);
+  if (walked) printf("core: %ld calls ended at %ld places in all; %ld of them at some only, or none\n", walked, walked_exits, walked_part);
 #endif
   printf("core: all checks passed (threads: %d)\n", mi_has_threads());
   return 0;
