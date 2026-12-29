@@ -67,4 +67,5 @@ The comments now have the figures of [core_math.md](core_math.md). No code chang
 ## Seen, not changed
 
 - `euler.c`, `ell_cross()`, two circles that all but touch: `sqrt((r1 - f0) (r1 + f0))` is NaN when `|f0|` is between `r1` and `r1 + r2`, with `r2` below 1e-13 of `r1`; `fmax(0, ...)` would do. Never seen to happen.
+- Nothing was run on a Mac, on real Windows or on Arm.
 - `coda_lasso()` without memory for a slot goes on by its direct moves, and gives a result that is the same but for rounding. The test allows it 1e-7 there, and asks everyone else for the same result. (`coda_lasso.c` is another branch's.)
