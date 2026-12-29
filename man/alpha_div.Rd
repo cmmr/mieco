@@ -100,7 +100,9 @@ within any limits set on it. Results are the same for any \code{cpus}.}
 number between 0 and 1. Only used by \code{\link[=bwpd]{bwpd()}}. Default: \code{0.5}.}
 }
 \value{
-A numeric vector, one value per sample, named by the samples.
+A numeric vector, one value per sample, named by the samples. That
+of a sample with a missing count is missing too, by every metric that
+takes such a table: \code{NA}, or \code{NaN} where the count is \code{NaN} and no other \code{NA}.
 To compute several metrics, call \code{alpha_div()} once for each (see the
 examples).
 }

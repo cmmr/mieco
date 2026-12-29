@@ -160,8 +160,10 @@ def alpha_div(
     Result
         Of kind `alpha`.
 
-        A numeric vector, one value per sample, named by the samples. To compute several metrics, call
-        `alpha_div()` once for each (see the examples).
+        A numeric vector, one value per sample, named by the samples. That of a sample with a missing
+        count is missing too, by every metric that takes such a table: `NA`, or `NaN` where the count is
+        `NaN` and no other `NA`. To compute several metrics, call `alpha_div()` once for each (see the
+        examples).
 
     Examples
     --------

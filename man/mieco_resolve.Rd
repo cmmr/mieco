@@ -174,7 +174,7 @@ with \code{labels}. More may be added.\tabular{lll}{
    \code{level_samples} \tab A level has too few samples \tab \code{columns}, \code{levels} \cr
    \code{missing_values} \tab A column has missing values \tab \code{columns} \cr
    \code{column_order} \tab A column's categories have no order \tab \code{columns} \cr
-   \code{column_varies} \tab A column changes within the levels of another \tab \code{columns} \cr
+   \code{column_varies} \tab A column changes within the levels of another \tab \code{columns}: it, and the other \cr
    \code{split_column} \tab \code{split} is by a column that the call uses otherwise \tab \code{columns} \cr
    \code{split_levels}, \code{split_empty} \tab A split of too many levels; one that leaves no level with a result \tab \code{columns} \cr
    \code{data_values}, \code{data_tree}, \code{data_samples}, \code{data_features} \tab What the function or method needs of the table: its values, a tree, samples, features \tab  \cr
