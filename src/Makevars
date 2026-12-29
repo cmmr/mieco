@@ -247,6 +247,7 @@ OBJECTS = \
   core/call_ratios.o \
   core/call_rpca.o \
   core/call_schema.o \
+  core/call_sensitivity.o \
   core/call_source.o \
   core/call_space.o \
   core/call_tables.o \

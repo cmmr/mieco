@@ -68,6 +68,7 @@ call_rademu.c
 call_ratios.c
 call_rpca.c
 call_schema.c
+call_sensitivity.c
 call_source.c
 call_space.c
 call_tables.c

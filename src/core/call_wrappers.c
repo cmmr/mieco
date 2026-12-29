@@ -35,6 +35,8 @@ static int design_of (const char *id, int other) {
   return other;
 }
 
+int mi_da_has_model (const char *id) { return design_of(id, MODEL) == MODEL; }
+
 static int given (const mi_node *x) { return x && x->type != MI_T_NULL; }
 
 static const mi_node *method_arg (const mi_frame_t *f, const char *arg) {
@@ -79,7 +81,7 @@ static const char *method_named (const char *reg, const char *needle) {
 }
 
 // match_da_test()
-static const char *match_da_test (const mi_node *x) {
+const char *mi_match_da_test (const mi_node *x) {
   const char *s = x->type == MI_T_STRING && x->n == 1 ? x->v.s[0] : NULL, *id;
   if (s && !mi_exact_method("DA_TESTS", s)) {
     // A name with its digits, which the letters alone don't have: "ANCOM-BC2".
@@ -356,7 +358,7 @@ static mi_node *run_da_test (const mi_node *args) {
   mi_frame_t f;
   design_t   w;
   begin(&f, "da_test", args, &w);
-  const char *id = match_da_test(method_arg(&f, "test"));
+  const char *id = mi_match_da_test(method_arg(&f, "test"));
   return by_name(&f, id, "counts", NULL, design_of(id, MODEL) == MODEL, "`da_lm` or `ancombc2`", &w);
 }
 

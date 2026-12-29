@@ -251,6 +251,7 @@ void mi_note(const char *fmt, ...) MI_PRINTF(1, 2);
 // becomes the table that replace_zeros() makes of it.
 //======================================================
 void mi_zeros_arg(mi_frame_t *f);
+const char *mi_zero_method(const char *name, int raise);   // match_zero_replacement(): the id, or an error (or NULL).
 
 // name_list() of the samples or features `at` (from 0), by their names or, where
 // these are NULL, by number.
@@ -307,6 +308,9 @@ void           mi_df_row_names(mi_node *df, const char *const *names);   // n_ro
 void           mi_df_built(mi_node *df);
 // The columns after one another: cbind().
 void           mi_df_bind(mi_node *df, const mi_node *more);
+// da_term_covariate() (R/da_plots.r): of the covariates `covs` of a test of features
+// by a model, that of the term of interest, or the first. (call_ratios.c)
+const char    *mi_term_covariate(const mi_node *x, const mi_names_t *covs);
 // The rows of `n` tables of the same columns, one under the other: rbind().
 mi_node       *mi_df_stack(const mi_node *const *tables, int n);
 // alpha_rows(): the same for tables with a row per metric, by metric.
@@ -374,17 +378,23 @@ typedef struct {
   const char *more;        // What else its row has, that the core's split
 } mi_split_fn_t;           // doesn't know yet; NULL: nothing.
 
+typedef struct { const char *id, *setting; int number, by_default; const char *values; } mi_da_setting_t;
+
 extern const mi_limit_t    MI_LIMITS[];
 extern const mi_count_t    MI_COUNT_LIMITS[];   // R's COUNT_LIMITS (R/validate.r, which has the rule)
 extern const mi_title_t    MI_TITLES[];
 extern const mi_words_t    MI_PLOTS[], MI_PARTS[], MI_SPLIT_PLOTS[];
 extern const mi_split_fn_t MI_SPLIT_FNS[];
+extern const mi_words_t    MI_DA_EFFECTS[];     // Of DA_TESTS: the column of each method's effect.
+extern const mi_da_setting_t MI_DA_SETTINGS[];  // What da_sensitivity() varies (call_sensitivity.c).
 // The methods of the wrappers (alpha_test() and the like), each registry's rows
 // together: `div` is its name, "ALPHA_TESTS".
 extern const mi_registry_t MI_METHODS[];
 int         mi_is_method(const char *reg, const char *needle);   // (call_power.c)
 int         mi_exact_method(const char *reg, const char *id);   // ... by its id
 const char *mi_no_alpha_test(const char *needle);               // match_alpha_test()'s `other`
+const char *mi_match_da_test(const mi_node *x);                 // match_da_test(): its id (call_wrappers.c)
+int         mi_da_has_model(const char *id);                    // ... whose `design` is "model".
 const char *mi_match_row(const mi_node *x, const char *arg, const char *reg, const char *(*other)(const char *needle));
 const char *mi_match_test(const mi_node *x, const char *reg, const char *(*other)(const char *needle));
 
