@@ -355,6 +355,7 @@ static mi_node *run_mmuphin (const mi_node *args) {
   if (chosen) mi_say_auto(&d.f, "pseudocount", mi_fprec(pc = least / 2, 3), "half the smallest value above zero", least / 2);
   else {
     if (!mi_one_number(given, &pc) || !mi_isfinite(pc) || pc < 0) mi_input_error("pseudocount", NULL, "`pseudocount` must be a single non-negative number.");
+    mi_pseudocount_fits(&d.f, pc);
     if (pc == 0 && !inflated && zeros)
       mi_input_error("pseudocount", NULL, "`pseudocount = 0` needs `zero_inflation = TRUE`: otherwise the zeros are fitted, and their log is undefined.");
   }
@@ -390,6 +391,9 @@ enum { STANDARD, LASSO, COMPOSITE };
 static const char TYPES[] = "standard lasso composite", LAMBDAS[] = "2p/n 2p/logn";
 
 typedef struct { int ref, logistic, type, simple, lambda, interp; } strategy_t;
+// (Of strategies, or reference batches, as good but for rounding, the first.)
+#define TIE_R2 1e-11
+
 typedef struct { int libsize, folds, K; double delta, *taus; } options_t;
 
 // What conqur_options() checks whatever the strategy.
@@ -622,7 +626,7 @@ static mi_node *run_conqur_tune (const mi_node *args) {
         if (!read++) read_options(&d, 1, NULL, &all);
         correct(&d, &part, &o, &all, got, fitted);
         double ri = batch_r2(&d, got, m);
-        if (mi_isnan(ri) || !(mi_isnan(best) || ri < best)) continue;
+        if (mi_isnan(ri) || !(mi_isnan(best) || ri < best - TIE_R2)) continue;
         best = ri;
         memcpy(pick, got, (size_t) n * (size_t) m * sizeof(double));
         chosen[i] = o.simple ? "simple_match" : mi_text("%s%s%s%s", o.logistic ? "logistic lasso + " : "", mi_word(TYPES, o.type),
@@ -645,7 +649,7 @@ static mi_node *run_conqur_tune (const mi_node *args) {
     }
     double rr = r2_refs->v.d[r] = batch_r2(&d, now, D);
     if (r && !mi_isnan(rr) && mi_isnan(best_r2)) mi_error("missing value where TRUE/FALSE needed");   // (R's own words.)
-    if (r && !(rr < best_r2)) continue;
+    if (r && !(rr < best_r2 - TIE_R2)) continue;
     memcpy(d.adjusted, now, cells * sizeof(double));
     best_r2  = rr;
     best_ref = refs[r];

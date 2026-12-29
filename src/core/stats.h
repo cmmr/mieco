@@ -65,6 +65,14 @@ double mi_quantile_between(double a, double b, double h);
 double mi_mad(const double *x, int n, double *work);
 double mi_bw_nrd0(const double *x, int n, double *work);   // NaN for fewer than two values.
 
+// Makes values that are the same but for rounding the same, before they are
+// ranked, tied or tested for being constant: normalized values that should be
+// one number come out of exp() and log() a last bit apart, and whether they
+// tie would be the maths library's. Of values nearer than 1e-13 of themselves,
+// or of the largest where some are negative (logs), or than `within`, the
+// smallest stands for all. Missing values stay. `work`: n.
+void mi_snap(double *x, int n, double within, double *work);
+
 #define MI_TIES_AVERAGE 0
 #define MI_TIES_FIRST   1
 // rank(x, ties.method), and NA for a missing value. `work`: 2 n. Returns

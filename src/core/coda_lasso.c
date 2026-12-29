@@ -58,6 +58,10 @@
 #define ZS_GAUSSIAN 0
 #define ZS_BINOMIAL 1
 #define ZS_BETA_CHANGE 1e-14   // zeroSum's BETA_CHANGE_PRECISION
+// A gradient beyond its threshold, or a cost above another, by less than this much of itself
+// is at it: which side it falls on is rounding's. So of features that are the same the first
+// is kept, and a fit that has converged isn't taken for one that got worse.
+#define ZS_TIE 1e-11
 
 
 //======================================================
@@ -362,15 +366,15 @@ static int zs_pair (zs_fit_t *F, int k, int s) {
     double D  = ukus * zs_grad(F, s) - zs_grad(F, k);
     double la = F->lambda * zs.alpha, lr = F->lambda * (1.0 - zs.alpha);
     if (*betak == 0.0 && *betas == 0.0) {
-      if (!(fabs(D) > la * (vk + vs * ukus))) return 0;
+      if (!(fabs(D) > la * (vk + vs * ukus) * (1 + ZS_TIE))) return 0;
     }
     else if (*betak == 0.0) {
       double c = D - lr * ukus * vs * vs * *betas - la * vs * ukus * (*betas > 0 ? 1.0 : -1.0);
-      if (!(fabs(c) > la * vk)) return 0;
+      if (!(fabs(c) > la * vk * (1 + ZS_TIE))) return 0;
     }
     else {
       double c = D + lr * vk * vk * *betak + la * vk * (*betak > 0 ? 1.0 : -1.0);
-      if (!(fabs(c) > la * vs * ukus)) return 0;
+      if (!(fabs(c) > la * vs * ukus * (1 + ZS_TIE))) return 0;
     }
   }
 
@@ -447,7 +451,7 @@ static int zs_ls_move (zs_fit_t *F, int k, int s, double delta_k) {
     : -0.5 * zs_wss_move(F->wOrg, zs.y, F->xb, xk, delta_k, xs, delta_s, n);
   double tmp_cost = -tmp_ll + F->lambda * ((1.0 - zs.alpha) * tmp_ridge / 2.0 + zs.alpha * tmp_lasso);
 
-  if (tmp_cost - F->cost < 0.0) {
+  if (tmp_cost - F->cost < -ZS_TIE * fabs(F->cost)) {
     double *restrict xb = F->xb;
     for (int i = 0; i < n; i++) xb[i] = (xb[i] + delta_k * xk[i]) + delta_s * xs[i];
     F->ridge = tmp_ridge; F->lasso = tmp_lasso; F->loglik = tmp_ll; F->cost = tmp_cost;
@@ -607,7 +611,7 @@ static int zs_ls_move_gram (zs_fit_t *F, int k, int s, double delta_k) {
     + delta_s * delta_s * F->Q[es + (size_t) es * cap];
   double tmp_ll = -0.5 * rss;
   double tmp_cost = -tmp_ll + F->lambda * ((1.0 - zs.alpha) * tmp_ridge / 2.0 + zs.alpha * tmp_lasso);
-  if (!(tmp_cost - F->cost < 0.0)) return 0;
+  if (!(tmp_cost - F->cost < -ZS_TIE * fabs(F->cost))) return 0;
 
   F->ridge = tmp_ridge; F->lasso = tmp_lasso; F->loglik = tmp_ll; F->cost = tmp_cost;
   F->beta[k] = betakNew; F->beta[s] = betasNew;
@@ -637,6 +641,10 @@ static void zs_save (zs_fit_t *F) {
 static void zs_restore (zs_fit_t *F) {
   memcpy(F->beta, F->last_beta, (size_t) zs.P * sizeof(double));
   F->intercept = F->last_intercept;
+}
+
+static int zs_worse (double before, double after) {
+  return after - before > ZS_TIE * fabs(before);
 }
 
 static void zs_fit_lambda (zs_fit_t *F) {
@@ -692,7 +700,7 @@ static void zs_fit_lambda (zs_fit_t *F) {
 
     zs_cost(F);
     double costAfter = F->cost;
-    if (mi_isnan(costAfter) || isinf(costAfter) || costBefore < costAfter) {
+    if (mi_isnan(costAfter) || isinf(costAfter) || zs_worse(costBefore, costAfter)) {
       zs_restore(F); zs_cost(F);
       break;
     }
@@ -722,12 +730,12 @@ static void zs_fit_lambda (zs_fit_t *F) {
 
       zs_cost(F);
       costAfter = F->cost;
-      if (mi_isnan(costAfter) || costBefore < costAfter) {
+      if (mi_isnan(costAfter) || zs_worse(costBefore, costAfter)) {
         gettingWorse = 1;
         zs_restore(F); zs_cost(F);
         break;
       }
-      if (success == 0 || fabs(costAfter - costBefore) < zs.precision) break;
+      if (success == 0 || fabs(costAfter - costBefore) < zs.precision || !zs_worse(costAfter, costBefore)) break;
     }
   }
 

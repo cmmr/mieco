@@ -178,10 +178,18 @@ static void linear (const double *x, int n, int p, const double *y, double *coef
 //======================================================
 // Scores of the fits.
 //======================================================
+// (Scores that are the same but for rounding are tied.)
+static void same_scores (double *s, int n) {
+  double top = 0;
+  for (int i = 0; i < n; i++) if (fabs(s[i]) > top) top = fabs(s[i]);
+  mi_snap(s, n, 1e-10 * top, doubles((size_t) n));
+}
+
 static double auc (const double *score, const double *y, int n, const int *at) {   // cl_auc(), of the n samples `at`
   double *s = doubles((size_t) n), *r = doubles((size_t) n), sum = 0, n1 = 0, n0 = 0;
   for (int i = 0; i < n; i++) { s[i] = score[at[i]]; n1 += y[at[i]] == 1; n0 += y[at[i]] == 0; }
   if (n1 == 0 || n0 == 0) return MI_NA_REAL;
+  same_scores(s, n);
   mi_rank(s, n, MI_TIES_AVERAGE, r, ints(2 * (size_t) n));
   for (int i = 0; i < n; i++) if (y[at[i]] == 1) sum += r[i];
   return (sum - n1 * (n1 + 1) / 2) / (n1 * n0);
@@ -191,6 +199,7 @@ static double ap (const double *score, const double *y, int n, const int *at) { 
   double    *s = doubles((size_t) n), *t = doubles((size_t) n);
   mi_curve_t c;
   for (int i = 0; i < n; i++) { s[i] = score[at[i]]; t[i] = y[at[i]]; }
+  same_scores(s, n);
   mi_pr_curve(t, s, n, &c);
   return mi_average_precision(&c);
 }
@@ -251,6 +260,24 @@ static int constant_y (const problem_t *q) {
   return 1;
 }
 
+// Whether an error (or an area) is below another by more than rounding: of two lambdas
+// that are as good, the larger is chosen.
+static int below (double a, double b, const problem_t *q) {
+  double yy = 0;
+  if (!q->binom) for (int i = 0; i < q->n; i++) yy += q->y[i] * q->y[i] / q->n;
+  return a < b - 1e-11 * fabs(b) - 1e-20 * yy;
+}
+
+// The residuals of `y` on the covariates: all 0 where these leave nothing but rounding
+// errors, which no feature is there to explain.
+static void left_of_y (const problem_t *q, double *res) {
+  double r2 = 0, y2 = 0;
+  for (int i = 0; i < q->n; i++) { r2 += res[i] * res[i]; y2 += q->y[i] * q->y[i]; }
+  if (r2 > 1e-24 * y2) return;
+  for (int i = 0; i < q->n; i++) res[i] = 0;
+  if (q->given.q) mi_warning("The covariates explain all of `y`, so every coefficient is 0.");
+}
+
 static double range_of (const double *x, int n) {
   double lo = x[0], hi = x[0];
   for (int j = 1; j < n; j++) { if (x[j] < lo) lo = x[j]; if (x[j] > hi) hi = x[j]; }
@@ -268,7 +295,10 @@ static void lambda_path (mi_frame_t *f, problem_t *q, double lmax, double m) {
   }
   double from = log(lmax), to = log(lmax * lmr), by = (to - from) / (n - 1);
   q->lambda = doubles((size_t) n);
-  for (int l = 0; l < n; l++) q->lambda[l] = exp(l == 0 ? from : l == n - 1 ? to : from + l * by);
+  for (int l = 0; l < n; l++) q->lambda[l] = exp(from + l * by);
+  // (The ends themselves: exp(log(lmax)) can be a bit below lmax, and then the first fit has a feature.)
+  q->lambda[n - 1] = lmax * lmr;
+  q->lambda[0]     = lmax;
 }
 
 // Each column minus its mean, and the mean of its squares.
@@ -290,6 +320,7 @@ static double zs_lambda_max (const problem_t *q) {   // cl_zs_lambda_max()
     for (int i = 0; i < n; i++) res[i] = q->y[i] - res[i];
   }
   else linear(with_one(&q->given, n), n, q->given.q + 1, q->y, doubles((size_t) q->given.q + 1), res);
+  left_of_y(q, res);
   for (int i = 0; i < n; i++) res[i] /= n;
   la_crossprod(q->L, n, p, res, 1, g);
   for (int j = 0; j < p; j++) v[j] = 1;
@@ -355,11 +386,11 @@ static void fit_zerosum (mi_frame_t *f, problem_t *q, fit_t *o) {
   o->sel = 0;
   if (q->K >= 2) {
     int low = -1, best = -1;
-    for (int l = 0; l < nl; l++) if (!mi_isnan(o->cv_error[l]) && (low < 0 || o->cv_error[l] < o->cv_error[low])) low = l;
+    for (int l = 0; l < nl; l++) if (!mi_isnan(o->cv_error[l]) && (low < 0 || below(o->cv_error[l], o->cv_error[low], q))) low = l;
     if (low < 0) low = 0; // # nocov
     if (q->one_se) {
       double at = o->cv_error[low] + o->cv_se[low];
-      for (int l = 0; l <= low; l++) { double d = fabs(o->cv_error[l] - at); if (!mi_isnan(d) && (best < 0 || d < fabs(o->cv_error[best] - at))) best = l; }
+      for (int l = 0; l <= low; l++) { double d = fabs(o->cv_error[l] - at); if (!mi_isnan(d) && (best < 0 || below(d, fabs(o->cv_error[best] - at), q))) best = l; }
     }
     o->sel = best < 0 ? low : best;
   }
@@ -391,6 +422,7 @@ static double pw_lambda_max (const problem_t *q, const double *off) {   // cl_pw
     double m = mi_mean(r, (size_t) n, 0);
     for (int i = 0; i < n; i++) r[i] -= m;
   }
+  left_of_y(q, r);
   const double *Lc = centred(q->L, n, p, dv);
   la_crossprod(Lc, n, p, r, 1, g);
   for (int j = 0; j < p; j++) g[j] /= n;
@@ -400,7 +432,7 @@ static double pw_lambda_max (const problem_t *q, const double *off) {   // cl_pw
     int m = p - j - 1;
     la_crossprod(Lc + (size_t) (j + 1) * n, n, m, Lc + (size_t) j * n, 1, cj);
     for (int k = 0; k < m; k++) {
-      double d = dv[j] + dv[j + 1 + k] - 2 * (cj[k] / n), sd = sqrt(d > 0 ? d : 0);
+      double d = dv[j] + dv[j + 1 + k] - 2 * (cj[k] / n), sd = d > 1e-12 * (dv[j] + dv[j + 1 + k]) ? sqrt(d) : 0;   // (A constant ratio: coda_lasso_pairwise.c)
       if (sd > 0) { double e = fabs(g[j] - g[j + 1 + k]) / sd; if (e > top) top = e; }
     }
   }
@@ -490,11 +522,11 @@ static void fit_pairwise (mi_frame_t *f, problem_t *q, fit_t *o) {
     const double *cvm = o->cv_error, *cvse = o->cv_se;
     for (int l = 0; l < nf; l++) {
       any |= mi_isfinite(cvm[l]);
-      if (!mi_isnan(cvm[l]) && (low < 0 || (by == AUC ? cvm[l] > cvm[low] : cvm[l] < cvm[low]))) low = l;
+      if (!mi_isnan(cvm[l]) && (low < 0 || (by == AUC ? below(cvm[low], cvm[l], q) : below(cvm[l], cvm[low], q)))) low = l;
     }
     if (!any) mi_input_error("max_iters", NULL, "`max_iters` was reached in every cross-validation fold before any `lambda` could be compared: raise `max_iters`."); // # nocov
     o->sel = low;
-    if (q->one_se) for (int l = 0; l < nf; l++) if (by == AUC ? cvm[l] >= cvm[low] - cvse[low] : cvm[l] <= cvm[low] + cvse[low]) { o->sel = l; break; }
+    if (q->one_se) for (int l = 0; l < nf; l++) if (by == AUC ? !below(cvm[l], cvm[low] - cvse[low], q) : !below(cvm[low] + cvse[low], cvm[l], q)) { o->sel = l; break; }
     o->measure = MEASURE[by];
   }
   o->num  = ints(out.n_pairs);
@@ -740,7 +772,10 @@ static mi_node *run (const mi_node *args, const char *fn, int how) {
       fold_auc(cvl, y.y, fold, n, K, auc, &at[0], &se[0]);
       fold_auc(cvl, y.y, fold, n, K, ap,  &at[1], &se[1]);
       x[1] = at[0]; x[2] = se[0]; x[4] = at[1]; x[5] = se[1];
-      mi_pr_curve(y.y, cvl, n, &c);
+      double *s = doubles((size_t) n);
+      memcpy(s, cvl, (size_t) n * sizeof(double));
+      same_scores(s, n);
+      mi_pr_curve(y.y, s, n, &c);
       double share = mi_mean(y.y, (size_t) n, 0);
       prc = mi_curves_node(&c, &y.second, 1, "recall", "precision");
       mi_set(prc, "prevalence", mi_named_numbers(&share, &y.second, 1));
