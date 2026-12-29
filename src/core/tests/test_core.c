@@ -4443,7 +4443,7 @@ static mi_node *b7_table (mi_pool *pool, char what, const double *w) {
   }
   mi_node *x = mi_node_new(pool, MI_T_DOUBLE, (size_t) (n * p)), *dn = mi_node_new(pool, MI_T_LIST, 2);
   for (int j = 0; j < p; j++) {
-    snprintf(text[24], 8, "T%d", j + 1);
+    snprintf(text[24], 8, "T%d", j % 99 + 1);
     name[j] = mi_pool_string(pool, text[24]);
     for (int i = 0; i < n; i++) x->v.d[i + j * n] = what == 'W' ? w[i + j * n] : j == 2 ? (i + 1) * 31 % 17 : 2 * w[i + 3 * j * n];
   }
