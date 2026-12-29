@@ -841,10 +841,11 @@ static void node_split_best (
       crit_update(crit, cur.pos);
       if (crit->wn_left < 0 || crit->wn_right < 0) continue;  // min_weight_leaf = 0
       current_proxy = crit_proxy(crit);
-      // (Entropies are sums of logarithms, whose order in two splits that are as good differs.)
+      // (Entropies are sums of logarithms, whose order in two splits that are as good differs:
+      // the first of them, where scikit-learn has the one that its rounding makes larger.)
       if (current_proxy > best_proxy + tie) {
         best_proxy = current_proxy;
-        tie        = crit->kind == CRIT_ENTROPY ? 1e-12 * fabs(best_proxy) : 0;
+        tie        = crit->kind == CRIT_ENTROPY && !eb_is_reference() ? 1e-12 * fabs(best_proxy) : 0;
         cur.threshold = fv[p_prev] / 2.0 + fv[p] / 2.0;
         *best = cur;
       }

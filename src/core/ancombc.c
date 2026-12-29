@@ -910,17 +910,21 @@ static void *em_worker (void *arg) {
   double *b = buf, *v = buf + D, *w = buf + 2 * (size_t) D;
 
   for (int i = wk->i; i < P; i += wk->n) {
-    int m = 0;
+    int m = 0, exact = 0;
     for (int f = 0; f < D; f++) {
       double vv = ab->var[f + (size_t) i * D];
       if (ab->valid && !ab->valid[f]) continue;
-      if (!mi_isfinite(vv)) continue;
+      if (!mi_isfinite(vv)) { exact += ab->rss[f] == 0; continue; }
       b[m] = ab->beta[i + (size_t) f * P];
       v[m] = vv;
       m++;
     }
     ab->em_m[i] = m;
-    if (m == 0) { ab->em_iters[i] = 0; continue; }
+    if (m == 0) {   // (Where nothing varies the caller says so.)
+      ab->em_m[i] = exact; ab->em_iters[i] = 0;
+      for (int k = 0; k < 3; k++) ab->em_out[3 * i + k] = NAN;
+      continue;
+    }
     ab->em_iters[i] = bias_em(b, v, m, ab->em_tol, ab->em_max_iter, w, ab->em_out + 3 * i);
   }
 

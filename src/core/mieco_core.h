@@ -895,6 +895,7 @@ int    eb_top(double (*df)(double, void *), void *ctx, double *x, double w,
 // 1: eb_top() leaves the search's own answer, as edgeR's and limma's are: for the
 // tests that hold everything after it to those packages' numbers. Returns what it was.
 int    eb_as_reference(int on);
+int    eb_is_reference(void);
 // A lowess with prior weights (limma's weightedLowess(), iterations = 1):
 // fit (n) at x, any order; npts anchor points.
 void   eb_wlowess(const double *x, const double *y, const double *w, int n,
