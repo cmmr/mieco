@@ -104,6 +104,19 @@ static int  stop_now        (void) { return ++stops == stop_at; }
 static void check_interrupt (void) { if (stop_now()) mi_error("Interrupted."); }
 static int  interrupted     (void) { return stop_now(); }
 
+static void digest (const mi_node *x, double *n, double *sum, double *size);
+
+// Whether a call with less memory gave the result `want`. (coda_lasso() has another
+// way to the same moves without the memory for its products: the same but for rounding.)
+static int as_good (const char *fn, const mi_node *r, const mi_node *want) {
+  if (r->type == MI_T_DATASET || mi_node_identical(r, want)) return 1;
+  if (strcmp(fn, "coda_lasso") != 0) return 0;
+  double a[3] = { 0, 0, 0 }, b[3] = { 0, 0, 0 };
+  digest(r,    a, a + 1, a + 2);
+  digest(want, b, b + 1, b + 2);
+  return a[0] == b[0] && fabs(a[1] - b[1]) <= 1e-7 * b[2];
+}
+
 // The call again, without its allocation `k` (0: with all) and ended at its
 // place `stop` (0: nowhere). Returns by how much more memory is out after it.
 static long call_again (const char *fn, const mi_node *args, const mi_node *want, long k, int after, long stop, int tell) {
@@ -119,7 +132,7 @@ static long call_again (const char *fn, const mi_node *args, const mi_node *want
   const char *said = got == MIECO_OK ? "" : mieco_error();
   // (Ended elsewhere than by memory, the call may have gone on without a level of
   // its `split`, or say more than that.)
-  if (tell && k && (got == MIECO_OK ? r->type != MI_T_DATASET && !mi_node_identical(r, want) : got != MIECO_ERROR || !(strstr(said, "emory") || strstr(said, "allocate")))) {
+  if (tell && k && (got == MIECO_OK ? !as_good(fn, r, want) : got != MIECO_ERROR || !(strstr(said, "emory") || strstr(said, "allocate")))) {
     n_fail++;
     fprintf(stderr, "FAILED %s() without memory (allocation %ld%s): status %d, %s\n", fn, k, after ? " and all after it" : "", got, got == MIECO_OK ? "another result" : said);
   }

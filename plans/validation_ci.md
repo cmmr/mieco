@@ -32,3 +32,38 @@ could only be reasoned out, with MinGW-w64 11 under Wine for the C library.
 
 Every `malloc()`, `calloc()` and `realloc()` of `src/core` (about 100 places in 24 files) was read for what can leave before its `free()`: `mi_alloc()`, `safe_malloc()`, `mi_error()` and its kin, a check for an interrupt, a warning (which R can turn into an error), and `run_parallel()`, which raises for a worker
 that had no memory. Workers are not at risk: nothing they call raises.
+
+What was lost, by file:
+
+| File | What, and when | Mended by |
+|:--|:--|:--|
+| `halla.c` | The list of blocks found, when the copy that the caller gets was refused | The list is the call's own memory (`mi_alloc()`), and is what the caller gets |
+| `random_forest.c` | `rf_permutation()`: a pair of arrays per tree and the rows (12 blocks for 5 trees), when a count per feature was refused: `random_forest()`, `feature_volatility()` | That one is asked for first |
+| `ancombc.c` | The pseudoinverses of ill-conditioned columns, made by workers: at any of some 20 exits after them | The workers say which features need one; the memory for all is then `safe_malloc()`'s, in one piece, and a second pass over those features fills it. The same bits. |
+| `dataset.c` | A dataset being made (itself, its nodes, its file), at any later exit of its call | `mi_call_reset()` frees the one being made; `mi_dataset_made()` ends that |
+| `moxi_read.c` | What moxi's library held for files that are to outlive their call (up to 142 blocks): asked of `malloc()` directly | In the same list as the others until the call can't fail any more (`mi_moxi_outlive()`) |
+| `moxi_read.c` | An array of a held dataset, half read by another call: the file counts who has it, and the count never came back to 0 | `open_array()`, `close_array()`: those open are in sight, and dropped at the call's end |
+
+So six, beside the two mended before (`call_forest.c`'s `kept_trees`, `coda_lasso_pairwise.c`'s pairs), which hold until the next call of the same function frees them. **Nothing found** in the other files with raw allocations: `assoc_network.c`, `coda_lasso.c`, `cpus.c`, `dirmult_lm.c`, `dmm.c`, `hill_extrapolation.c`,
+`pacmap.c`, `permdisp.c`, `spiec_easi.c` (freed in the worker or before anything that raises), `parallel.c` (the pool's threads, kept on purpose), `memory.c`, `standalone.c`, `value.c` (the pools themselves). `safe_malloc()`'s memory is freed when the call ends or by the next `init_n_ptrs()`.
+
+Found by the way: memory refused while a BIOM table was written, or a file read into a dataset, was reported as an *input error* of `counts` or `file`; now as what it is.
+
+**The test** (`src/core/tests/test_core.c`). The allocations of the core are counted (`--wrap` of `malloc()`, `calloc()`, `realloc()`, `free()` and `realpath()`: Linux and MinGW, not a Mac), so that a leak is seen without a sanitizer: what a call leaves is counted when it is left again each time.
+With `MIECO_STARVE_ALL=<seconds>` each of the 1,277 calls by name in the file (internal ones too) is made again without its first allocation, then its second, to the last, and ended at its every check for an interrupt and its every warning, for up to so many seconds each, in an order that is spread evenly wherever it stops. `ctest` runs that as
+`core_exits` with 0.05 s (243,000 exits, 3 minutes here; 389 of the calls at some of their places only); with 1 s all but about 100 calls are walked whole. The six above were each found by it, or are reached by it, in the code before.
+
+What it doesn't reach: kernels that only R's glue calls (read, not run); a level of `split` that ends by an input error; which allocation is the k-th varies between runs when several threads ask.
+
+## C. `fixed_math.h`
+
+The comments now have the figures of [core_math.md](core_math.md). No code changed. **Can a caller pass what `fx_atan2()` and `fx_hypot()` mishandle?**
+
+- `fx_atan2()`, in `euler.c` alone. *Two infinities:* only from an ellipse whose parameters are infinite, which the fit's rule (a finite sum that is smaller) never keeps. *-0:* yes, as `q` of an ellipse with `p` below 0, and as a crossing's coefficient: the angle is then pi, not -pi. Half of it is an
+  ellipse's (the same axis), and a crossing's is taken modulo a turn, so the figure is the same but for the sign of a half turn's quarter in the `angle` of an ellipse. *(0, -0):* no: both can only be 0 where the two ellipses are the same, which is asked before.
+- `fx_hypot()`, in `lanczos.c` and `dbrda.c` (the QL steps). One infinity beside a finite number is right. Two need a matrix that has an infinity already, or squares beyond 1e308 (distances above 1e154): then the eigenvalues are NaN in any case. The sign of 0 doesn't matter to it.
+
+## Seen, not changed
+
+- `euler.c`, `ell_cross()`, two circles that all but touch: `sqrt((r1 - f0) (r1 + f0))` is NaN when `|f0|` is between `r1` and `r1 + r2`, with `r2` below 1e-13 of `r1`; `fmax(0, ...)` would do. Never seen to happen.
+- `coda_lasso()` without memory for a slot goes on by its direct moves, and gives a result that is the same but for rounding. The test allows it 1e-7 there, and asks everyone else for the same result. (`coda_lasso.c` is another branch's.)
