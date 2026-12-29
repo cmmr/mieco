@@ -75,6 +75,22 @@ if(NOT WIN32)
   target_link_libraries(mieco_core PUBLIC m)
 endif()
 
+# For finding results that hang on the last bit of exp() and the like
+# (plans/perturbation.md), and never otherwise: everything linked with the core has a
+# maths library whose last bits MIECO_PERTURB=<mode>, in the environment, moves.
+option(MIECO_PERTURB "Move the last bits of the maths functions (x86-64 Linux, for tests)" OFF)
+if(MIECO_PERTURB)
+  set(PERTURB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/data-raw/perturb")
+  add_library(mieco_perturb SHARED "${PERTURB_DIR}/perturb.c")
+  target_compile_options(mieco_perturb PRIVATE -fno-builtin)
+  target_link_libraries(mieco_perturb PRIVATE m)
+  file(READ "${PERTURB_DIR}/perturb.syms" PERTURB_SYMS)
+  string(REGEX MATCHALL "[a-z0-9]+" PERTURB_SYMS "${PERTURB_SYMS}")
+  list(TRANSFORM PERTURB_SYMS PREPEND "-Wl,--wrap=")
+  target_link_libraries(mieco_core PUBLIC mieco_perturb)
+  target_link_options(mieco_core PUBLIC ${PERTURB_SYMS})
+endif()
+
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(mieco_core PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-sign-compare)
 endif()
