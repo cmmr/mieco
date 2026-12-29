@@ -53,37 +53,3 @@ SEXP C_moran_weights(SEXP sexp_w, SEXP sexp_n, SEXP sexp_inverse, SEXP sexp_styl
   UNPROTECT(4);
   return res;
 }
-
-
-//======================================================
-// R interface.
-//
-// S:      packed lower triangle (C_moran_weights()'s S).
-// z:      n centred values.
-// perms:  n x n_perm integer matrix of 0-based
-//         permutations, or NULL for random ones.
-// opts:   c(n_perm, seed, n_threads).
-//
-// Returns z' S z for the observed values, then for each
-// permutation (length n_perm + 1).
-//======================================================
-SEXP C_moran_perm(SEXP sexp_S, SEXP sexp_z, SEXP sexp_perms, SEXP sexp_opts) {
-
-  int n         = length(sexp_z);
-  int n_perm    = INTEGER(sexp_opts)[0];
-  int seed      = INTEGER(sexp_opts)[1];
-  int n_threads = INTEGER(sexp_opts)[2];
-
-  if (!isReal(sexp_S) || !isReal(sexp_z) || n < 2 || n_perm < 0 || n_threads < 1 ||
-      XLENGTH(sexp_S) != (R_xlen_t) n * (n - 1) / 2)
-    error("Invalid arguments to C_moran_perm()."); // # nocov
-
-  perm_source_t ps;
-  perm_source_init(&ps, n, sexp_perms, R_NilValue, seed);
-
-  SEXP sexp_out = PROTECT(allocVector(REALSXP, n_perm + 1));
-  moran_perm(n, REAL(sexp_S), REAL(sexp_z), &ps, n_perm, n_threads, REAL(sexp_out));
-
-  UNPROTECT(1);
-  return sexp_out;
-}

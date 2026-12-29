@@ -67,9 +67,7 @@
       expect_equal(res2$p_value_rand, e$p_rand2, tolerance = 1e-10, info = info)
 
       # libpysal's sums of the transformed weights.
-      sp <- mieco:::moran_space(k$w, NULL)
-      wt <- suppressWarnings(mieco:::moran_weights(sp, style))
-      expect_equal(c(wt$s0, wt$s1, wt$s2), c(e$s0, e$s1, e$s2), tolerance = 1e-12, info = info)
+      expect_equal(moran_sums(k$w, style), c(e$s0, e$s1, e$s2), tolerance = 1e-12, info = info)
     }
   }
 

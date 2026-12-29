@@ -129,7 +129,7 @@
   expect_identical(res$p_adjust, 'holm')
   expect_identical(pw$p_adjusted, stats::p.adjust(pw$p_value, 'holm'))
   expect_identical(pw$p_adjusted_perm, stats::p.adjust(pw$p_value_perm, 'holm'))
-  expect_equal(pw$z, mieco:::perm_z(pw$t, attr(res, 't_perm')))
+  expect_equal(pw$z, perm_z(pw$t, attr(res, 't_perm')))
   expect_identical(dim(attr(res, 't_perm')), c(19L, 3L))
   expect_identical(colnames(attr(res, 't_perm')), rownames(pw))
   out <- test_details_mieco_permdisp(res, 4)

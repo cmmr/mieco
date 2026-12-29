@@ -5,6 +5,8 @@
 
 core_sum      <- function (x) core_number('sum', x)
 
+core_mean     <- function (x) core_number('mean', x)
+
 core_cumsum   <- function (x) core_number('cumsum', x)
 
 core_mad      <- function (x) core_number('mad', x)
