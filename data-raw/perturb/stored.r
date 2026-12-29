@@ -6,6 +6,7 @@
 #   Rscript data-raw/perturb/stored.r <dir of build.sh> <out.rds> <family> [<k> <n>]
 #
 # (the k-th of n parts of the family's calls). From the root of the repository.
+# MIECO_FNS=edger,limma in the environment: only the calls of these functions.
 #
 # With MIECO_REDRAW=<seed> in the environment, the same calls on other numbers: each table
 # of counts is drawn again around the stored one (Poisson, about its values times
@@ -18,6 +19,8 @@ source('tests/full/helper.r')
 ref  <- readRDS(file.path('tests/full/expected', paste0('native_', arg[[3L]], '.rds')))
 all  <- seq_along(ref$fn)
 if (length(arg) > 3L) all <- all[all %% as.integer(arg[[5L]]) == as.integer(arg[[4L]]) - 1L]
+only <- strsplit(Sys.getenv('MIECO_FNS'), ',')[[1L]]
+if (length(only)) all <- all[ref$fns[ref$fn[all]] %in% only]
 args <- function (i) stats::setNames(lapply(ref$args[[i]], function (k) ref$pool[[k]]), ref$names[[ref$named[[i]]]])
 seed <- as.integer(Sys.getenv('MIECO_REDRAW', '0'))
 if (seed) ref <- redraw_pool(ref, all, seed)

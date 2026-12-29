@@ -14,6 +14,9 @@
 #                      arithmetic itself, which no platform has today
 #   x87/mieco.so       with -mfpmath=387: of NA + NaN always NA (perturb.c)
 #
+# (Only some of them: MIECO_BUILDS="lib clang" in the environment. With ccache, if it is
+# there, a second build is quick.)
+#
 # Nothing is compiled in the repository, and nothing in it changes a normal build: R's
 # own per-user Makevars (R_MAKEVARS_USER) has the flags. x86-64 Linux with GNU ld.
 # Where a last-bit difference is of interest, CMake has the same for test_core and the
@@ -24,13 +27,15 @@ root=$(cd "$here/../.." && pwd)
 mkdir -p "$1/lib"
 dir=$(cd "$1" && pwd)
 jobs=${MIECO_JOBS:-4}
+cache=$(command -v ccache || true)
 
 ${CC:-gcc} -O2 -fPIC -fno-builtin -shared -o "$dir/libperturb.so" "$here/perturb.c" -lm
 wrap=
 for f in $(cat "$here/perturb.syms"); do wrap="$wrap -Wl,--wrap=$f"; done
 
-# <name> <CFLAGS> <install into lib/ or only keep the .so>
+# <name> <CFLAGS>: into lib/ (`lib`), or only its .so.
 build () {
+  case " ${MIECO_BUILDS:-$1} " in *" $1 "*) ;; *) return 0 ;; esac
   src="$dir/src-$1"
   mkdir -p "$src"
   (cd "$root" && git ls-files -z -- DESCRIPTION NAMESPACE LICENSE R data exec inst man src .Rbuildignore) |
@@ -41,7 +46,8 @@ build () {
   find "$src/src" -name '*.o' -delete
   rm -f "$src"/src/*.so
   mkdir -p "$dir/lib-$1"
-  [ "$1" != clang ] || printf 'CC = clang\n' >> "$dir/$1.mk"
+  if [ "$1" = clang ]; then printf 'CC = %s clang\n' "$cache" >> "$dir/$1.mk"
+  elif [ -n "$cache" ]; then printf 'CC = %s gcc\n' "$cache" >> "$dir/$1.mk"; fi
   if ! R_MAKEVARS_USER="$dir/$1.mk" MAKEFLAGS=-j$jobs R CMD INSTALL --no-docs --no-test-load --library="$dir/lib-$1" "$src" > "$dir/$1.log" 2>&1; then
     tail -20 "$dir/$1.log"; exit 1
   fi

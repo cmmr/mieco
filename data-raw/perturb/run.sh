@@ -29,7 +29,7 @@ stored () {   # <redraw> <family> [<k> <n>]
       case $f in da_models|tables|predict) ;; *) stored $redraw "$f" ;; esac
     done
   done
-  for s in $(sed -n '/^STUDIES <- /,/^extremes <- /p' data-raw/perturb/study.r | grep -oE '[a-z_0-9]+ += function' | sed 's/ .*//') \
+  for s in $(sed -n '/^STUDIES <- /,/^extremes <- /p' data-raw/perturb/studies.r | grep -oE '[a-z_0-9]+ += function' | sed 's/ .*//') \
            $(seq 7 30 | sed 's/^/random/'); do
     echo "study_$s Rscript data-raw/perturb/study.r $dir $dir/out/study_$s.rds $s"
   done
