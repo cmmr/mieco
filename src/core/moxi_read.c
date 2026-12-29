@@ -100,6 +100,31 @@ static void keep (moxi_file *f, moxi_writer *w) {
   kept    = k;
 }
 
+// Arrays that are being read, for an error to leave none behind. (A file of the
+// call's own takes them with it, but one of a dataset's, which outlives the call,
+// counts who has each of its arrays.) No more than a few are at a time: a list of
+// lists of names. One that finds no room here is only not in sight.
+static struct { moxi_file *f; moxi_array a; } reading[16];
+#define N_READING ((int) (sizeof(reading) / sizeof(reading[0])))
+
+static int open_array (moxi_file *f, uint32_t number, moxi_array *a) {
+  int rc = moxi_read_array(f, number, a);
+  for (int k = 0; k < N_READING && rc == MOXI_OK; k++)
+    if (!reading[k].f) { reading[k].f = f; reading[k].a = *a; break; }
+  return rc;
+}
+
+static void close_array (moxi_file *f, moxi_array *a) {
+  for (int k = N_READING - 1; k >= 0; k--)
+    if (reading[k].f == f && reading[k].a.data == a->data && reading[k].a.owner_ == a->owner_) { reading[k].f = NULL; break; }
+  moxi_free_array(f, a);
+}
+
+void mi_moxi_drop_arrays (void) {
+  for (int k = 0; k < N_READING; k++)
+    if (reading[k].f) { moxi_free_array(reading[k].f, &reading[k].a); reading[k].f = NULL; }
+}
+
 moxi_file   *mi_moxi_keep        (moxi_file *f)   { keep(f, NULL); return f; }
 moxi_writer *mi_moxi_keep_writer (moxi_writer *w) { keep(NULL, w); return w; }
 
@@ -223,7 +248,7 @@ static mi_node *read_array (const reader_t *r, uint32_t number) {
 
   moxi_array a;
   mi_node   *x;
-  ok(r, moxi_read_array(r->f, number, &a));
+  ok(r, open_array(r->f, number, &a));
   int n = int_of(r, a.length);
 
   if (a.logical == MOXI_L_ENUM) {
@@ -267,7 +292,7 @@ static mi_node *read_array (const reader_t *r, uint32_t number) {
   }
   else x = narrow(numbers(r, &a, storage(a.type)), a.type);
 
-  moxi_free_array(r->f, &a);
+  close_array(r->f, &a);
   return x;
 }
 
@@ -285,18 +310,18 @@ mi_node *mi_moxi_values (moxi_file *f, uint32_t array, int type) {
   if (info.type == MOXI_STRING || info.logical == MOXI_L_REF || info.logical == MOXI_L_DATETIME) return NULL;
   if (type == MI_T_DOUBLE) {
     if (info.type != MOXI_FLOAT64 && info.logical != MOXI_L_DATE) return NULL;
-    ok(&r, moxi_read_array(f, array, &a));
+    ok(&r, open_array(f, array, &a));
     mi_node *x = info.logical == MOXI_L_DATE ? numbers(&r, &a, MI_T_DOUBLE) : mi_node_new(NULL, MI_T_DOUBLE, (size_t) info.length);
     if (info.logical != MOXI_L_DATE)
       for (size_t k = 0; k < x->n; k++) x->v.d[k] = MOXI_IS_VALID(&a, k) ? ((const double *) a.data)[k] : MI_NA_REAL;
-    moxi_free_array(f, &a);
+    close_array(f, &a);
     return x;
   }
   if (info.type >= MOXI_FLOAT32 || (type == MI_T_LOGICAL) != (info.type == MOXI_BOOL)) return NULL;
-  ok(&r, moxi_read_array(f, array, &a));
+  ok(&r, open_array(f, array, &a));
   mi_node *x = numbers(&r, &a, MI_T_INTEGER);
   if (info.logical == MOXI_L_ENUM) for (size_t k = 0; k < x->n; k++) if (x->v.i[k] != MI_NA_INT) x->v.i[k]++;
-  moxi_free_array(f, &a);
+  close_array(f, &a);
   x->type = type;
   return x;
 }
@@ -346,7 +371,7 @@ static void read_ids (reader_t *r) {
     r->ids[k] = (const char **) all->v.s;
     if (map == MOXI_NONE) continue;
     moxi_array at;
-    ok(r, moxi_read_array(r->f, map, &at));
+    ok(r, open_array(r->f, map, &at));
     r->ids[k]   = (const char **) mi_alloc((size_t) r->n[k] + 1, sizeof(const char *));
     r->entry[k] = (int *) mi_alloc((size_t) r->n[k] + 1, sizeof(int));
     for (int i = 0; i < r->n[k]; i++) {
@@ -354,7 +379,7 @@ static void read_ids (reader_t *r) {
       r->entry[k][i] = (int) e;
       r->ids[k][i]   = all->v.s[e];
     }
-    moxi_free_array(r->f, &at);
+    close_array(r->f, &at);
   }
 }
 
@@ -598,12 +623,12 @@ static mi_node *read_tree_of (const reader_t *r, int side, const char **several)
   int       *parent = (int *) mi_alloc(N, sizeof(int)), *first = (int *) mi_alloc(N, sizeof(int)), *size = (int *) mi_alloc(N, sizeof(int));
   int       *row    = (int *) mi_alloc(N, sizeof(int)), *last  = (int *) mi_alloc(N, sizeof(int)), *number = (int *) mi_alloc(N, sizeof(int));
   int       *at     = (int *) mi_alloc(N, sizeof(int));
-  ok(r, moxi_read_array(r->f, t.parent_array, &a));
+  ok(r, open_array(r->f, t.parent_array, &a));
   for (int i = 0; i < nodes; i++) {
     uint32_t p = ((const uint32_t *) a.data)[i];
     parent[i] = p == MOXI_NONE ? -1 : (int) p;
   }
-  moxi_free_array(r->f, &a);
+  close_array(r->f, &a);
 
   // Children before parents: each clade's first tip, and its number of edges,
   // its own included.

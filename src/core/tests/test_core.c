@@ -90,6 +90,15 @@ void *__wrap_calloc  (size_t n, size_t size) { return no_memory_now() ? NULL : g
 void *__wrap_realloc (void *p, size_t n)     { return no_memory_now() ? NULL : p ? __real_realloc(p, n) : given(__real_realloc(p, n)); }
 void  __wrap_free    (void *p)               { if (p) __sync_sub_and_fetch(&live, 1); __real_free(p); }
 
+#ifndef _WIN32
+// (Its text is malloc()'s, from within the C library, where nothing stands between.)
+char *__real_realpath(const char *path, char *resolved);
+char *__wrap_realpath(const char *path, char *resolved) {
+  char *p = __real_realpath(path, resolved);
+  return resolved ? p : (char *) given(p);
+}
+#endif
+
 // The hooks that can leave a call: these two, and the warnings' below.
 static int  stop_now        (void) { return ++stops == stop_at; }
 static void check_interrupt (void) { if (stop_now()) mi_error("Interrupted."); }
@@ -2717,6 +2726,11 @@ static void test_datasets (void) {
   static const char *const S[] = { "S1", "S2", "S3", "S4" }, *const F[] = { "F1", "F2", "F3" }, *const G[] = { "a", "b", "a", "b" };
   static const double      X[] = { 5, 0, 2, 1, 1, 7, 0, 3, 0.5, 2, 4, 0 };
   static const char        TREE[] = "((F1:1,F2:2):0.5,F3:1.5);";
+#ifdef MIECO_TEST_WRAP
+  // (The last error's fields are kept until the next call.)
+  CHECK(mieco_call("no such function", NULL, NULL, NULL) == MIECO_NO_FUNCTION);
+  long before = live;
+#endif
   mi_pool *pool = mi_pool_new();
   mi_node *x = mi_node_new(pool, MI_T_DOUBLE, 12), *dim = mi_node_new(pool, MI_T_INTEGER, 2), *dn = mi_node_new(pool, MI_T_LIST, 2);
   mi_node *data = mi_node_new(pool, MI_T_LIST, 1), *args = mi_node_new(pool, MI_T_LIST, 3), *tree = NULL, *ds = NULL, *a = NULL, *b = NULL;
@@ -2787,6 +2801,11 @@ static void test_datasets (void) {
   mieco_dataset_free((mi_dataset_t *) ds->v.any);
   mieco_dataset_free(NULL);
   mi_pool_free(pool);
+#ifdef MIECO_TEST_WRAP
+  // Datasets that calls with them ended at every place of are gone whole.
+  CHECK(mieco_call("no such function", NULL, NULL, NULL) == MIECO_NO_FUNCTION);
+  CHECK(live == before);
+#endif
 }
 
 //======================================================
