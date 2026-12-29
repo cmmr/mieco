@@ -11,7 +11,6 @@
 # function says otherwise.
 
 core_number <- function (fn, x, y = NULL, opts = 0) .Call(C_core_stats, fn, as.double(x), y, opts)
-core_sum      <- function (x) core_number('sum', x)
 core_var      <- function (x) core_number('var', x)
 core_sd       <- function (x) core_number('sd', x)
 core_median   <- function (x, na.rm = FALSE) core_number('median', x, NULL, as.double(na.rm))
