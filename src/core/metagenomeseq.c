@@ -573,7 +573,7 @@ static void *ffm_worker (void *arg) {
       // calcPosComponent(): least squares of the log
       // positive values on c(1, x).
       //--------------------------------------------------
-      double b[2] = { NAN, NAN }, rss, df = 0, s2;
+      double b[2] = { NAN, NAN }, rss = NAN, df = 0, s2;
       if (npos > 0) {
         flm_decompose(&pq, Mp, n, rows, npos, 2, 1e-7);
         flm_fit(&pq, yl, qty, b, &rss);
@@ -585,7 +585,7 @@ static void *ffm_worker (void *arg) {
           double r = yl[k] - (b[0] + b[1] * x[rows[k]]);
           mi_sum_add(&ss, r * r);
         }
-      s2 = mi_sum_get(ss) / df;
+      s2 = (rss == 0 ? 0 : mi_sum_get(ss)) / df;   // (0: fitted exactly, as flm_fit() has it.)
       fl[f0] = b[0]; fl[f1] = b[1]; fl[f2] = s2; fl[f3] = df;
 
       //--------------------------------------------------

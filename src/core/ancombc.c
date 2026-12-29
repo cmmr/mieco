@@ -432,8 +432,9 @@ static int bias_em (
   // _init_bias_params()
   //--------------------------------------------------------
   // (A quantile is often one of the betas, or between two that are the same: which side
-  // of it a beta is on is then not for rounding to say.)
-  double same = 1e-11 * fmax(fabs(srt[0]), fabs(srt[m - 1]));
+  // of it a beta is on is then not for rounding to say. They are of logarithms: all
+  // within 1e-13 are all the same, as the intercepts of centred ones are.)
+  double same = fmax(1e-11 * fmax(fabs(srt[0]), fabs(srt[m - 1])), 1e-13);
   double e0 = np_quantile_sorted(srt, m, 0.125);
   double e1 = np_quantile_sorted(srt, m, 0.25);
   double e2 = np_quantile_sorted(srt, m, 0.75);

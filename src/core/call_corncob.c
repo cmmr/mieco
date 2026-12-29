@@ -198,7 +198,7 @@ static mi_node *run_corncob (const mi_node *args) {
   corncob_summary(&tab, depth, lch, mean);
   for (int j = 0; j < D; j++) {
     done[j] = o.converged[j] == 1;
-    lch[j]  = state[j] == ZERO || state[j] == SEPARATED ? MI_NA_REAL : o.loglik[j] + lch[j];
+    lch[j]  = !done[j] ? MI_NA_REAL : o.loglik[j] + lch[j];   // (Of a fit that ended nowhere: of nothing.)
     mean[j] = mean[j] > 0 ? log10(mean[j]) : NAN;
   }
   const mi_node *seed = mi_frame_value(&f, "seed");

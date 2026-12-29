@@ -155,6 +155,7 @@
 #include <limits.h> // INT_MAX
 
 // Up to this many samples, eigenpairs come from a dense solver.
+#define DM_LINK  1e-8   // The smallest link (diffmap_eigen()).
 #define DM_DENSE 64
 
 // Lanczos basis: up to DM_BASIS vectors, within DM_BASIS_BYTES
@@ -611,14 +612,17 @@ void diffmap_eigen(
 
 
   //--------------------------------------------------
-  // Connected components (positive weights), by
-  // union-find, numbered in order of first sample.
+  // Connected components, by union-find, numbered in
+  // order of first sample. A link that a walk takes once
+  // in 1e8 steps is none: the eigenvalues that it keeps
+  // from 1 differ by as little, and their vectors would
+  // be any mixture that rounding makes of them.
   //--------------------------------------------------
   int *parent = (int *) mi_alloc(n, sizeof(int));
   for (int i = 0; i < n; i++) parent[i] = i;
   for (int i = 0; i < n; i++) {
     for (int e = tr_p[i]; e < tr_p[i + 1]; e++) {
-      if (!(x[e] > 0) || tr_j[e] == i) continue;
+      if (x[e] < DM_LINK || tr_j[e] == i) continue;
       int a = i, b = tr_j[e];
       while (parent[a] != a) a = parent[a] = parent[parent[a]];
       while (parent[b] != b) b = parent[b] = parent[parent[b]];
@@ -632,6 +636,8 @@ void diffmap_eigen(
     while (parent[a] != a) a = parent[a];
     memb[i] = (a == i) ? c++ : memb[a];
   }
+  for (int i = 0; i < n; i++)
+    for (int e = tr_p[i]; e < tr_p[i + 1]; e++) if (memb[i] != memb[tr_j[e]]) x[e] = 0;
 
 
   //--------------------------------------------------

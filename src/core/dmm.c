@@ -661,7 +661,8 @@ static int em_fit (int max_iters, double tol, int n_threads, double *nle, int *c
       dm_pi[k] = W / dm_n;
     }
     cur = estep(n_threads);
-    if (fabs(prev - cur) <= tol * fabs(cur)) { *conv = 1; break; }
+    // (Below 1e-13 of itself, it changes by rounding.)
+    if (fabs(prev - cur) <= fmax(tol, 1e-13) * fabs(cur)) { *conv = 1; break; }
     prev = cur;
     if (mi_interrupted()) { *conv = -1; break; }
   }

@@ -351,7 +351,7 @@ void rpca_joint_fit(
 
   double ss = 0;
   for (int e = 0; e < nnz; e++) ss += sval[e] * sval[e];
-  if (!(ss > 0))
+  if (!(ss > 1e-29 * nnz))   // (Robust clr of equal counts: 0, or 1e-16.)
     mi_error("There is no variation to ordinate: the training samples' observed values are all 0.");
 
   double rescal = sqrt((double) nnz * r / ss);

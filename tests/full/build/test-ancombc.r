@@ -282,7 +282,7 @@
   expect_error(ancombc(x, ~ status, meta[-1, ]), 'no row')
   expect_error(ancombc(x[c(1, 2, 6, 11), ], ~ status + age, meta), 'more samples than design columns')
   m3 <- meta; m3$age2 <- m3$age * 2
-  expect_warning(ancombc(x, ~ age + age2, m3, cpus = 1L), 'rank deficient')
+  expect_error(ancombc(x, ~ age + age2, m3, cpus = 1L), "rank deficient: 'age2' is a combination", class = 'mieco_input_error')
   # The term of interest's checks are the post-hoc tests' (da_test.md).
   fa <- ancombc(x, ~ status + age, meta, term = 'age', cpus = 1L)
   expect_identical(attr(fa, 'term'), 'age')

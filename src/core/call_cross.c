@@ -228,7 +228,9 @@ static void normalize_y (mi_frame_t *f, int n, cross_y_t *y) {
   if (norm->type == MI_T_STRING && norm->n == 1 && !mi_node_attr(norm, "names") && mi_one_of(norm, "none", 1) == 0) return;
   for (size_t k = 0; k < (size_t) n * (size_t) y->q; k++) if (mi_isnan(y->y[k])) mi_input_error("y", NULL, "`y` must not contain NAs when `y_norm` is not \"none\".");
   mi_frame_t g = table_frame(f, mi_matrix(y->y, n, y->q, NULL, mi_strings(y->names, y->q)), mi_int(1), norm);
-  y->y = mi_normalize(&g)->v.d;
+  double *v = mi_normalize(&g)->v.d, *work = dt_doubles((size_t) n);
+  for (int j = 0; j < y->q; j++) mi_snap(v + (size_t) j * (size_t) n, n, 0, work);
+  y->y = v;
   table_said(f, &g);
 }
 

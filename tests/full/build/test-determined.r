@@ -76,6 +76,10 @@ for (fn in c('coda_lasso', 'coda_lasso_pairwise')) {
   expect_identical(sum(k[, 1L] != 0), 0L, info = fn)                       # Nothing at the largest lambda.
   expect_true(max(abs(k)) < 1e3, info = fn)
 }
+r <- quiet(coda_lasso(twin, 'g', meta, n_folds = 3L, pseudocount = 0.5))
+expect_true(all(attr(r, 'coef_path')[9:14, ] == 0) && any(attr(r, 'coef_path')[1:4, ] != 0))   # The first of two that say the same.
+r <- quiet(elastic_net(twin, 'g', meta, n_folds = 3L, norm = 'log', pseudocount = 0.5))
+expect_true(all(attr(r, 'coef_path')[9:12, ] == 0) && any(attr(r, 'coef_path')[1:4, ] != 0))
 expect_warning(r <- suppressMessages(coda_lasso(x, 'age', meta, given = 'twice', n_folds = 3L)), 'explain all of `y`')
 expect_true(all(r$coefficient == 0))
 

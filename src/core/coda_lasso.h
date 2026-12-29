@@ -38,6 +38,13 @@ typedef struct {
   int     n_fit;                 // lambdas every fit reached
 } coda_lasso_t;
 
+// Marks in `twin` (P) the columns of x (n x P) that say the same over the samples of weight above
+// 0 as one before them: the same but for a constant and, with `scaled`, for their size. (Those
+// with a penalty v of 0 are left.) A lasso can share a coefficient between such columns in any way,
+// so that the shares are where its steps happened to go; only the first of them is fitted. Returns 1
+// where there is no memory for it.
+int coda_twins (int n, int P, const double *x, const double *w, const double *v, int scaled, unsigned char *twin);
+
 void coda_lasso (const coda_lasso_in_t *in, int n_threads, coda_lasso_t *out);
 
 #endif

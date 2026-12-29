@@ -53,6 +53,12 @@ static void read_dm (embed_t *e) {
   e->n = e->d.n;
 }
 
+static void apart (const embed_t *e) {
+  double far = 0;
+  for (size_t i = 0; i < (size_t) e->d.n_dist; i++) far = fmax(far, e->d.dm[i]);
+  if (far <= 0) mi_input_error("dm", NULL, "`dm` must have at least one distance greater than 0.");
+}
+
 // ord_init_arg()
 static void read_init (embed_t *e, int spectral) {
   const mi_node *x = mi_frame_value(&e->f, "init"), *dim = mi_node_attr(x, "dim");
@@ -635,10 +641,9 @@ static mi_node *run_phate (const mi_node *args) {
   }
   else {
     size_t  M = (size_t) e.d.n_dist;
-    double *V = doubles(M), far = 0;
+    double *V = doubles(M), far;
     int     vne_ok;
-    for (size_t i = 0; i < M; i++) if (e.d.dm[i] > far) far = e.d.dm[i];
-    if (far <= 0) mi_input_error("dm", NULL, "`dm` must have at least one distance greater than 0.");
+    apart(&e);
     if (t_auto) entropy = doubles(100);
     t   = phate_diffuse(e.d.dm, n, nn, decay, t, 100, (1 - gamma) / 2, e.f.cpus, part, entropy, &vne_ok);
     top = phate_potential(t, e.f.cpus, V);
@@ -708,6 +713,7 @@ static mi_node *run_diffusion (const mi_node *args) {
     nn    = 0;
   }
   else {
+    apart(&e);
     size_t           N = (size_t) n, m1 = (size_t) nn + 1;
     umap_graph_t     g;
     diffmap_kernel_t kr;

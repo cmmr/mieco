@@ -297,6 +297,11 @@ static int ds_irls (
       double step = 1, fn = (-INFINITY), mx = 0, bmx = 0;
       int ok = 0, near = 1;
       for (int j = 0; j < P; j++) if (!(fabs(b[j]) < DS_NEAR)) near = 0;
+      // (Or where it has nothing to gain that the likelihood's rounding would show: it is flat
+      // there, of a group without counts, and concave everywhere.)
+      double gain = 0;
+      for (int j = 0; j < P; j++) gain += g[j] * b[j] / 2;
+      if (gain < 1e-10 * (1 + fabs(f))) near = 1;
       for (int h = 0; h < 60; h++) {
         for (int j = 0; j < P; j++) bn[j] = beta[j] + step * b[j];
         fn = ds_pen_ll(c, X, P, y, a, bn, t);

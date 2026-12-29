@@ -29,6 +29,7 @@
 // with s_y the weighted sd of y (glmnet fits y / s_y with lambda / s_y).
 
 #include "coda_lasso_pairwise.h"
+#include "coda_lasso.h"
 #include <float.h>  // DBL_EPSILON
 
 #define PW_GAUSSIAN 0
@@ -89,7 +90,8 @@ typedef struct {
   double *xc;       // n: one column
   double  b0, ys, nulldev;
   pw_pair_t *S; int nS, capS;   // the working set, sorted by (j, k)
-  char   *ever;                 // p x p (upper): ever in the working set
+  char   *ever;                 // p x p (upper): ever in the working set; or never to be, as one of
+                                // the two features says the same as one before it
   int     passes;
 } pw_fit_t;
 
@@ -345,6 +347,18 @@ static int pw_path (int f) {
         F.C[j + (size_t) k * p] = F.C[k + (size_t) j * p] = s;
       }
     }
+  }
+
+  // A lasso can share a coefficient between such features' pairs in any way (coda_lasso.h).
+  if (pw.alpha == 1) {
+    unsigned char *twin = (unsigned char *) calloc((size_t) p + 1, 1);
+    double        *one  = (double *) malloc((size_t) p * sizeof(double));
+    if (twin && one) {
+      for (int j = 0; j < p; j++) one[j] = 1;
+      (void) coda_twins(n, p, pw.x, F.w, one, 0, twin);
+      for (int j = 0; j < p; j++) for (int k = j + 1; k < p; k++) if (twin[j] || twin[k]) F.ever[j + (size_t) k * p] = 1;
+    }
+    free(twin); free(one);
   }
 
   // The null model (intercept with the offset).

@@ -1201,6 +1201,7 @@ static mi_node *run_forward (const mi_node *args) {
   }
 
   // Forward selection.
+#define SAME_R2 1e-12   // Two that differ by less differ by rounding.
   step_t *steps = (step_t *) mi_alloc((size_t) T + 1, sizeof(step_t));
   int     next = 0;
   fit_t   prev = base;
@@ -1214,7 +1215,7 @@ static mi_node *run_forward (const mi_node *args) {
       any = 1;
       chosen[n_chosen] = k;
       fit_t one = fit_terms(&s, chosen, n_chosen + 1);
-      if (!mi_isnan(one.adj) && (t < 0 || one.adj > fit.adj)) { t = k; fit = one; }
+      if (!mi_isnan(one.adj) && (t < 0 || one.adj > fit.adj + SAME_R2)) { t = k; fit = one; }   // (Of two as good, the first.)
       mi_release(mark);
     }
     if (!any) { stop = "no candidates left"; break; }
@@ -1227,8 +1228,8 @@ static mi_node *run_forward (const mi_node *args) {
     now->p    = MI_NA_REAL;
     next      = 1;
     if (n_chosen >= most) stop = "max_vars reached";
-    else if (!(fit.adj > prev.adj)) stop = "adjusted R-squared does not increase";
-    else if (!mi_isnan(full.adj) && fit.adj > full.adj) stop = "adjusted R-squared would exceed the global model's";
+    else if (!(fit.adj > prev.adj + SAME_R2)) stop = "adjusted R-squared does not increase";
+    else if (!mi_isnan(full.adj) && fit.adj > full.adj + SAME_R2) stop = "adjusted R-squared would exceed the global model's";
     else {
       now->p = step_test(&s, &t, 1, chosen, n_chosen);
       if (testing && !(now->p <= alpha)) stop = "not significant";

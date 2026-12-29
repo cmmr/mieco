@@ -1134,7 +1134,7 @@ void rpca_fit(
   double ss = 0;
   for (int e = 0; e < nnz; e++) ss += rval[e] * rval[e];
 
-  if (!(ss > 0)) mi_error("%s", no_var);
+  if (!(ss > 1e-29 * nnz)) mi_error("%s", no_var);   // (Logarithms: 1e-16 of rounding errors each.)
 
   double rescal = sqrt((double) nnz * r / ss);
   double eps    = nnz / sqrt((double) m * n);
