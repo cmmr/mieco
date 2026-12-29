@@ -69,6 +69,7 @@ call_ratios.c
 call_rpca.c
 call_schema.c
 call_source.c
+call_space.c
 call_tables.c
 call_text.c
 call_trees.c

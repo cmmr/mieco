@@ -542,8 +542,8 @@ moran_weights <- function (sp, style) {
 moran_stat <- function (x, wt, pm, seed = 0L, cpus = 1L) {
 
   n  <- length(x)
-  z  <- x - mean(x)
-  ss <- sum(z * z)
+  z  <- x - core_mean(x)
+  ss <- core_sum(z * z)
 
   if (all(x == x[[1]]) || !(ss > 0)) {
     warning(
@@ -580,10 +580,10 @@ moran_moments <- function (x, wt, n) {
 
   sd_norm <- sd_of((n2 * s1 - n * s2 + 3 * s02) / ((n - 1) * (n + 1) * s02))
 
-  z  <- x - mean(x)
-  m2 <- sum(z^2) / n
+  z  <- x - core_mean(x)
+  m2 <- core_sum(z^2) / n
   sd_rand <- if (n < 4 || !(m2 > 0)) NA_real_ else {
-    k <- (sum(z^4) / n) / (m2 * m2)
+    k <- (core_sum((z^2)^2) / n) / (m2 * m2)
     a <- n * ((n2 - 3 * n + 3) * s1 - n * s2 + 3 * s02)
     b <- k * ((n2 - n) * s1 - 2 * n * s2 + 6 * s02)
     sd_of((a - b) / ((n - 1) * (n - 2) * (n - 3) * s02))
