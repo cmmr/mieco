@@ -15,7 +15,8 @@ pdf_marks <- function (draw, w = 7, h = 7, ...) {
   x <- strsplit(rawToChar(x), '\r?\n')[[1L]]
   out <- list()
   a <- grep('^stream', x); b <- grep('endstream', x, fixed = TRUE)
-  for (i in seq_along(a)) if (any(grepl(' (m|re|Tm .*)$', y <- x[(a[[i]] + 1L):(b[[i]] - 1L)]))) out <- c(out, stream_marks(y))
+  # (R 3.6 ends a path on the line that begins it: "1 2 m 3 4 l S".)
+  for (i in seq_along(a)) if (any(grepl('[0-9] (m|re|Tm)( |$)', y <- x[(a[[i]] + 1L):(b[[i]] - 1L)]))) out <- c(out, stream_marks(y))
   out
 }
 

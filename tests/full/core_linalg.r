@@ -85,7 +85,8 @@ la_check_solve <- function (X, b) {
 la_check_chol <- function (S, b) {
   R <- tryCatch(chol(S), error = conditionMessage)
   m <- tryCatch(la('chol', S), error = conditionMessage)
-  if (is.character(R) || is.character(m)) return (c(chol_error = identical(R, m)))
+  # (Before R 4.3: "... is not positive definite".)
+  if (is.character(R) || is.character(m)) return (c(chol_error = identical(sub(' definite$', '', R), m)))
   n <- nrow(S)
   c(chol = la_same(m, R), chol2inv = la_same(la('chol2inv', R, n), chol2inv(R)),
     backsolve    = la_same(la('backsolve', R, b, n, TRUE, FALSE), backsolve(R, b)),
@@ -94,7 +95,9 @@ la_check_chol <- function (S, b) {
     forward_t    = la_same(la('backsolve', t(R), b, n, FALSE, TRUE), forwardsolve(t(R), b, transpose = TRUE)) )
 }
 
-# eigen()'s values alone: the same bits. With vectors, and svd(): the values
+# eigen()'s values alone: the same bits where la_exact, else within `tol` n of
+# the largest (what either is sure of: the small ones of a matrix of 1e-8 to
+# 1e8 have no digits of their own). With vectors, and svd(): the values
 # within `tol` of the largest; unit vectors, orthogonal, that rebuild the
 # matrix to `tol`; the sign rule; and R's vectors up to sign where the
 # values are apart.
@@ -105,7 +108,9 @@ la_check_eigen <- function (S, tol = 1e-13) {
   V  <- m$vectors
   top <- max(abs(e$values), 1e-300)
   gap <- pmin(c(Inf, -diff(e$values)), c(-diff(e$values), Inf)) / top
-  c(values_only = la_same(la('eigenvalues', S), eigen(S, symmetric = TRUE, only.values = TRUE)$values),
+  a <- la('eigenvalues', S)
+  b <- eigen(S, symmetric = TRUE, only.values = TRUE)$values
+  c(values_only = if (la_exact) identical(a, b) else max(abs(a - b)) <= tol * n * top,
     values  = max(abs(m$values - e$values)) <= tol * n * top,
     ortho   = max(abs(crossprod(V) - diag(n))) <= tol * n,
     rebuild = max(abs(V %*% (m$values * t(V)) - S)) <= tol * n * top,

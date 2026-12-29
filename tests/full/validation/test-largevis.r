@@ -58,8 +58,12 @@
   for (g in ref$graphs) {
     p    <- weights(db, g$perplexity, g$n_neighbors)
     info <- paste(g$perplexity, g$n_neighbors)
-    expect_identical(fingerprint(p$ptr), g$p, info = info)
-    expect_identical(fingerprint(p$col), g$i, info = info)
+    # Whole numbers: their count, sum and sum of squares exactly. The last of
+    # the four is of cos(), whose last bit is the maths library's own: 1e-6,
+    # where the least change of an order or a value makes about 1.
+    same_ints <- function (x, y) expect_true(identical(x[1:3], y[1:3]) && abs(x[[4]] - y[[4]]) < 1e-6, info = info)
+    same_ints(fingerprint(p$ptr), g$p)
+    same_ints(fingerprint(p$col), g$i)
     expect_equal(fingerprint(p$val * 300), g$x, tolerance = 1e-12, info = info)
     expect_identical(weights(db, g$perplexity, g$n_neighbors, cpus = 4L), p, info = info)
   }

@@ -20,11 +20,21 @@ few <- as.list(x[sample(length(x), 1000L)])
 same_node(few, 'numbers')
 same_node(x, 'a vector')
 text <- paste0(paste(c('id\tv', paste0('r', seq_along(x), '\t', number_text(x))), collapse = '\n'), '\n')
-expect_identical(as.vector(core_text('.read_table', text = text)), x)
+got  <- as.vector(core_text('.read_table', text = text))
+near <- function (got, want) identical(is.finite(got), is.finite(want)) && all(abs(got - want) <= pmax(2^-1074, 2^-52 * abs(want)), na.rm = TRUE)
+# (R 3.6's Windows, with an older C library, doesn't get every number back from
+# the 17 digits that it writes, in R or in the core.)
+if (.Platform$OS.type == 'windows' && getRversion() < '4.2.0') expect_true(near(got, x)) else
+  expect_identical(got, x)
 for (digits in c(3, 9, 15, 17, 20, 40)) {
   txt <- sprintf('%.*e', digits, x)
   got <- as.vector(core_text('.read_table', text = paste0(paste(c('id\tv', paste0('r', seq_along(x), '\t', txt)), collapse = '\n'), '\n')))
-  expect_identical(got, strtod(txt), info = digits)
+  want <- strtod(txt)
+  # Windows: MinGW's strtod(), the core's, takes the 16 digits of the double
+  # just below a power of 2 for the power (3.839223843572815e-239), one unit
+  # in the last place up; R's reader there is another. So as near as that.
+  if (.Platform$OS.type == 'windows') expect_true(near(got, want), info = digits)
+  else                                expect_identical(got, want, info = digits)
 }
 
 

@@ -274,9 +274,15 @@ code <- paste(
   "r <- alpha_gam(y, ~ g + s(day, k = 5) + te(day, x2, k = 3) + (1 | g), d)",
   "cat(is_mieco(r, 'alpha_gam'), nrow(attr(r, 'smooths')), 'package:mgcv' %in% search(), exists('.Random.seed', envir = globalenv()), '\\n')",
   sep = '; ')
-out <- suppressWarnings(system2(
-  rscript, c('--vanilla', '-e', shQuote(code)), stdout = TRUE, stderr = TRUE,
-  env = paste0('R_LIBS=', paste(.libPaths(), collapse = .Platform$path.sep)) ))
+# (A file and Sys.setenv(): on Windows system2() puts `env` before the
+# program's arguments, which only R and make understand.)
+src <- tempfile(fileext = '.R')
+writeLines(code, src)
+libs <- Sys.getenv('R_LIBS', NA)
+Sys.setenv(R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep))
+out <- suppressWarnings(system2(rscript, c('--vanilla', shQuote(src)), stdout = TRUE, stderr = TRUE))
+if (is.na(libs)) Sys.unsetenv('R_LIBS') else Sys.setenv(R_LIBS = libs)
+unlink(src)
 expect_identical(trimws(out[length(out)]), 'TRUE 3 FALSE TRUE')
 # (The seed in that session is the script's own set.seed(1).)
 

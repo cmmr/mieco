@@ -86,7 +86,10 @@ for (r in 1:3000) {
   note('scale', unname(now$design[, 1L, drop = FALSE]), matrix(as.vector(scale(x)), n), 'scale', x)
   pos <- abs(x) + 0.5
   now <- design('~ 0 + log(x) + log(x, 2) + log(x, 3) + log10(x) + log1p(x) + sqrt(x) + exp(-x)', pos)$design
-  note('log, sqrt, exp', unname(now[, seq_len(7L)]), cbind(log(pos), log(pos, 2), log(pos, 3), log10(pos), log1p(pos), sqrt(pos), exp(-pos), deparse.level = 0), 'log', x)
+  want <- cbind(log(pos), log(pos, 2), log(pos, 3), log10(pos), log1p(pos), sqrt(pos), exp(-pos), deparse.level = 0)
+  # (Of its own size: R's sqrt() on Windows, before 4.6, is off in the last
+  # bit for one value in 4,096: MinGW's rounds twice, on the x87.)
+  note('log, sqrt, exp', unname(now[, seq_len(7L)]) / pmax(1, abs(want)), want / pmax(1, abs(want)), 'log', x)
   # (R writes some numbers of more than 15 digits with the last one other
   # than rounding makes it.)
   x   <- signif(x, 12)
