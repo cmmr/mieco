@@ -806,8 +806,9 @@ static void *var_worker (void *arg) {
         r2[s] = r * r;
       }
 
-      double rss = 0;
-      for (int s = 0; s < n; s++) rss += r2[s];
+      double rss = 0, yy = 0;
+      for (int s = 0; s < n; s++) { rss += r2[s]; if (!mi_isnan(y[s])) yy += y[s] * y[s]; }
+      if (rss <= 1e-26 * yy) { rss = 0; for (int s = 0; s < n; s++) r2[s] = 0; }   // (Fitted exactly.)
       ab->rss[f] = (ab->valid && !ab->valid[f]) ? NAN : rss;
 
       for (int i = 0; i < P * P; i++) acc[i] = 0;
@@ -830,7 +831,8 @@ static void *var_worker (void *arg) {
               acc[p + q * P] += c * (ab->gsum[p] * ab->gsum[q]);
       }
 
-      for (int p = 0; p < P; p++) ab->var[f + (size_t) p * D] = acc[p + p * P];
+      // (Without a variance, a feature has no test, and no weight in the search for the bias.)
+      for (int p = 0; p < P; p++) ab->var[f + (size_t) p * D] = acc[p + p * P] > 0 || rss > 0 ? acc[p + p * P] : NAN;
 
       if (ab->cov)
         for (int p = 0; p < P; p++)

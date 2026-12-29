@@ -386,7 +386,7 @@ double mgs_density_mode (const double *x, int n, double *bw_out) {
 
   double from = v[0] - 3 * bw, to = v[m - 1] + 3 * bw;
   double by   = (to - from) / 511;
-  double best = -1, mode = NAN;
+  double best = 0, mode = NAN;
   for (int k = 0; k < 512; k++) {
     double g = k == 511 ? to : from + k * by;
     mi_sum_t d = { 0, 0 };
@@ -394,7 +394,7 @@ double mgs_density_mode (const double *x, int n, double *bw_out) {
       double u = (g - v[i]) / bw;
       if (fabs(u) < 40) mi_sum_add(&d, exp(-0.5 * u * u));
     }
-    if (mi_sum_get(d) > best) { best = mi_sum_get(d); mode = g; }
+    if (mi_sum_get(d) > best * (1 + 1e-12)) { best = mi_sum_get(d); mode = g; }   // (Of two as high, the first.)
   }
   return mode;
 }
@@ -554,6 +554,7 @@ static void *ffm_worker (void *arg) {
       if (y[i] > 0) {
         rows[npos] = i;
         yl[npos]   = log(y[i]);
+        if (fabs(yl[npos]) < 1e-14) yl[npos] = 0;   // (Of a count that is its size factor, but for rounding.)
         mi_sum_add(&ml, yl[npos]);
         npos++;
         if (x[i] == 0) c0++; else c1++;
@@ -835,6 +836,7 @@ void metagenomeseq_ffm (
   for (int s = 0, k = 0; s < ns; s++)
     if (!use || use[s]) { nfu[k++] = norm == NORM_CSS ? nf[s] : sf[s]; }
   double *tmp = (double *) mi_alloc((size_t) n, sizeof(double));
+  mi_snap(nfu, n, 0, tmp);   // (Factors that are all the same are no covariate, whatever their last bits.)
   memcpy(tmp, nfu, (size_t) n * sizeof(double));
   double med = mgs_median(tmp, n);
 

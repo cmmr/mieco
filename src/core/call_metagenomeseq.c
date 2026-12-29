@@ -11,6 +11,7 @@
 #include "dist.h"
 #include "ebayes.h"
 #include "metagenomeseq.h"
+#include "stats.h"
 
 static double *doubles (size_t n) { return (double *) mi_alloc(n + 1, sizeof(double)); }
 static int    *ints    (size_t n) { return (int *)    mi_alloc(n + 1, sizeof(int)); }
@@ -152,7 +153,10 @@ static mi_node *run_zig (const mi_node *args) {
   for (int j = 0; j < m.P; j++) { cols[j] = m.columns[j]; asg[j] = m.lm.d.x.assign[j]; }
   if (css) {
     mi_da_factors(&f, &in, NORM_CSS, &nf);
-    for (int i = 0; i < n; i++) X[(size_t) n * (size_t) m.P + (size_t) i] = log2(nf[i] / 1000 + 1);
+    double *nz = (double *) mi_alloc(2 * (size_t) n + 1, sizeof(double));
+    memcpy(nz, nf, (size_t) n * sizeof(double));
+    mi_snap(nz, n, 0, nz + n);   // (Factors that are all the same are no covariate, whatever their last bits.)
+    for (int i = 0; i < n; i++) X[(size_t) n * (size_t) m.P + (size_t) i] = log2(nz[i] / 1000 + 1);
     cols[m.P] = "scalingFactor";
     asg[m.P]  = MI_NA_INT;
   }

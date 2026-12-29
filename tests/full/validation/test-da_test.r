@@ -61,14 +61,14 @@
     d <- cnt[n1 + 1, ]; s <- 0:S; obs <- sum(a[seq_len(n1)])
     min(1, 2 * min(sum(d[s <= obs]), sum(d[s >= obs])) / sum(d))
   }
-  # (To 13 digits: normalized values that are one number come out of log() a last bit
-  # apart, and da_wilcoxon() ties them.)
+  # (Ranks to 13 digits: normalized values that are one number come out of log() a last
+  # bit apart, and da_wilcoxon() ties them.)
   ref_w <- function (y, a, b) t(vapply(seq_len(ncol(y)), function (f) {
     u <- signif(y[a, f], 13); v <- signif(y[b, f], 13); u <- u[!is.na(u)]; v <- v[!is.na(v)]
     if (!length(u) || !length(v)) return (c(NaN, NaN, NaN))
     w <- suppressWarnings(stats::wilcox.test(u, v, exact = FALSE))
     p <- if (length(u) < 50 && length(v) < 50) exact_ties_p(u, v) else w$p.value
-    c(w$statistic, p, stats::median(u) - stats::median(v))
+    c(w$statistic, p, stats::median(y[a, f], na.rm = TRUE) - stats::median(y[b, f], na.rm = TRUE))
   }, numeric(3)))
 
   for (norm in c('clr', 'percent', 'rclr', 'log', 'none')) {

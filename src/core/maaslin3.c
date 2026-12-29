@@ -949,6 +949,29 @@ void maaslin3_fit(
     int *status, int *warn, double *n_obs, double *mean, double *rsd,
     double *theta ) {
 
+  // The mixed logistic model takes a design of full rank: that of the columns that are no
+  // combination of the others (as glmer() drops these), whose coefficients are then NaN.
+  if (model && groups && P > 1) {
+    int     n = tab->n, D = tab->D;
+    flm_t   q;
+    flm_init(&q, (double *) mi_alloc(flm_doubles(n, P, 0), sizeof(double)), (int *) mi_alloc((size_t) P + 1, sizeof(int)), n, P, 0);
+    flm_decompose(&q, X, n, NULL, n, P, 1e-7);
+    int r = q.rank;
+    if (r < P) {
+      int    *at = (int *) mi_alloc((size_t) P, sizeof(int)), c = 0;
+      double *Xr = (double *) mi_alloc((size_t) n * r + 1, sizeof(double)), *part = (double *) mi_alloc(4 * (size_t) D * r + 1, sizeof(double));
+      for (int j = 0; j < P; j++) at[j] = -1;
+      for (int j = 0; j < r; j++) at[q.pivot[j]] = 0;
+      for (int j = 0; j < P; j++) if (at[j] == 0) { memcpy(Xr + (size_t) n * c, X + (size_t) n * j, (size_t) n * sizeof(double)); at[j] = c++; }
+      double *to[4] = { coef, se, df, xsd };
+      maaslin3_fit(tab, norm, log2_values, Xr, r, model, groups, base, K, a, n_thr, part, part + (size_t) D * r, part + 2 * (size_t) D * r, part + 3 * (size_t) D * r,
+                   status, warn, n_obs, mean, rsd, theta);
+      for (int k = 0; k < 4; k++) for (int j = 0; j < P; j++) for (int f = 0; f < D; f++)
+        to[k][f + (size_t) D * j] = at[j] < 0 ? NAN : part[(size_t) k * D * r + f + (size_t) D * at[j]];
+      return;
+    }
+  }
+
   m3_prepare(tab, norm);
   m3_log  = log2_values;
   m3_prev = model;

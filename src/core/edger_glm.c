@@ -642,7 +642,8 @@ static double egl_apl_slope (
 // sum anywhere within that; here the maximum is made
 // exact by the slope's zero (eb_top()). At an end (0: no
 // more than Poisson's variance; or 4), where edgeR's
-// search does.
+// search does; and at 0's too where the maximum is no
+// higher than there but for rounding (a phi of 1e-8).
 //======================================================
 typedef struct {
   const egl_design_t *d;
@@ -681,6 +682,7 @@ static double egl_cd_sum (double t, egl_cd_t *s, int slope) {
 }
 static double egl_cd_obj   (double t, void *ctx) { return -egl_cd_sum(t, ctx, 0); }
 static double egl_cd_slope (double t, void *ctx) { return egl_cd_sum(t, ctx, 1); }
+static double egl_cd_end   (double t, void *ctx) { (void) ctx; return t; }
 
 double egl_common_disp (
     const egl_design_t *d, int G, const double *Y, const double *off,
@@ -694,6 +696,10 @@ double egl_common_disp (
   s->work = (double *) mi_alloc((size_t) s->n_threads * (s->wsz + d->n), sizeof(double));
   double t = eb_fmin(egl_cd_obj, s, 0, sqrt(2.0), 1e-3);
   if (t < 0.01 || !eb_top(egl_cd_slope, s, &t, 2e-3, 0.01, sqrt(2.0))) t = eb_fmin(egl_cd_obj, s, 0, sqrt(2.0), 1e-5);
+  if (t < 0.03) {
+    double end = eb_fmin(egl_cd_end, NULL, 0, sqrt(2.0), 1e-5), at = egl_cd_obj(end, s);
+    if (!(egl_cd_obj(t, s) < at - 1e-11 * (1 + fabs(at)))) t = end;
+  }
   return t * t * t * t;
 }
 

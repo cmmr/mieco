@@ -23,6 +23,14 @@ for (fn in c('da_lm', 'limma', 'linda')) {
   expect_true(all(is.nan(r[r$covariate == 'twice', 'p_value']) | is.na(r[r$covariate == 'twice', 'p_value'])), info = fn)
   expect_true(any(is.finite(r[r$covariate == 'age', 'p_value'])), info = fn)
 }
+# (The mixed logistic model too: the fit is that of the design without the column.)
+meta$who <- rep(letters[1:6], length.out = nrow(meta))
+two <- lapply(c('twice + (1 | who)', '(1 | who)'), function (more)
+  quiet(maaslin3(x, as.formula(paste('~ g + age +', more)), meta, n_draws = 100L, augment = FALSE, cpus = 1L)))   # (Its weight counts the columns.)
+at  <- two[[1L]]$covariate == 'twice'
+expect_true(all(is.nan(two[[1L]]$coef_prevalence[at])))
+expect_identical(two[[1L]]$coef_prevalence[!at], two[[2L]]$coef_prevalence)
+expect_identical(two[[1L]]$se_prevalence[!at], two[[2L]]$se_prevalence)
 
 
 # --- A date is centred: the same coefficients as in days from the first. ---
