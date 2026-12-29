@@ -268,6 +268,9 @@ static void split_check (const split_t *s) {
   const mi_node *v = mi_frame_value(s->f, "split"), *perms = mi_frame_value(s->f, "permutations"), *dim = mi_node_attr(perms, "dim");
   if (dim && dim->n == 2)
     mi_input_error("permutations", NULL, "`permutations` is a matrix for all the samples, which can't follow the split: give the number of permutations.");
+  // (`whole` of its row: beta_partition()'s alone.)
+  const mi_node *whole = more_has(s, "whole") ? mi_frame_value(s->f, "pairs") : NULL;
+  if (whole && whole->type != MI_T_NULL) mi_input_error("pairs", NULL, "`pairs` names pairs of all the samples, which can't follow the split: leave it out.");
   if (!v) return;   // (An input that is split already.)
   if (!mi_is_atomic(v) || mi_node_attr(v, "dim"))
     mi_input_error("split", NULL, "`split` must be the name of a column of `data`, or a vector with one value per sample.");
@@ -1382,10 +1385,10 @@ mi_node *mi_split_run (mi_frame_t *f) {
   for (int k = 0; MI_SPLIT_FNS[k].fn; k++) if (strcmp(MI_SPLIT_FNS[k].fn, f->fn) == 0) s.spec = &MI_SPLIT_FNS[k];
   // (Functions whose result is a data frame, their own table.)
   static const char *const MAIN[] = { "tests", "power", "scores", "test", "arrows", "classes", "fits", "pairs", "features", "groups", "curves", "size",
-                                      "samples", "differences", "means", "variables", "proportions", "importance", NULL };
+                                      "samples", "differences", "means", "variables", "proportions", "importance", "value", NULL };
   // (What of the rest of its row is known here; `more` is a row of EXTRAS.)
   static const char *const DECIDES[] = { "maaslin3", "ancombc", "ancombc2", "dirmult_ttest", NULL };
-  static const char *const MORE[] = { "refuse", "makes", "follows", "rows", "own", "adjusts", "floor", "columns", "input", "empty", "alone", "na_ok", "table_x", "repeats", NULL };
+  static const char *const MORE[] = { "refuse", "makes", "follows", "rows", "own", "adjusts", "floor", "columns", "input", "empty", "alone", "na_ok", "table_x", "repeats", "whole", NULL };
   int known = s.spec && in_words(MAIN, s.spec->main);
   for (int k = 0; EXTRAS[k].fn; k++) if (strcmp(EXTRAS[k].fn, f->fn) == 0) s.extra = &EXTRAS[k];
   for (int k = 0; known && mi_word(s.spec->more, k); k++) {
