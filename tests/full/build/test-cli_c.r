@@ -56,15 +56,11 @@ local({
                      c('plot_scatter', '--x', 'pcoa20.moxi', '--groups', 'grp', '--data', 'm20.tsv', '--col', 'green', 'maroon'),
                      c('plot_scatter', '--x', 'pcoa20.moxi', '--col', 'skyblue3')))
     expect_identical(figures_differ(dir, words), '', info = paste(words, collapse = ' '))
-  # A gzipped figure; and one that is too large, before the work starts.
+  # A gzipped figure (cli_bytes() unpacks it); and one that is too large, before the work starts.
   for (words in list(c('--plot', 'new.pdf.gz', '--plot.format', 'pdf'), c('--plot', 'new.png', '--plot.dpi', '6000'), c('--plot', 'new.png', '--plot.width', '1e300'),
                      c('--plot', 'new.png', '--plot.dpi', '6000', '--plot.type', 'none'))) {
     words <- c('pcoa', '--dm', 'bray20.moxi', words)
     r <- lapply(c('R', 'C'), function (by) cli_run_in(dir, by, words, as_is = TRUE))
-    for (k in 1:2) for (f in grep('[.]gz$', names(r[[k]]$files), value = TRUE)) {
-      expect_identical(r[[k]]$files[[f]][1:2], as.raw(c(0x1f, 0x8b)))
-      r[[k]]$files[[f]] <- memDecompress(r[[k]]$files[[f]], 'gzip')
-    }
     expect_identical(r[[1L]], r[[2L]], info = paste(words, collapse = ' '))
   }
   unlink(dir, recursive = TRUE)

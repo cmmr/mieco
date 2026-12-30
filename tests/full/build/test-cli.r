@@ -403,6 +403,8 @@ local({
   runs('plot_scatter', '--x', 'ord.moxi.gz', '--groups', 'grp', '--data', 'meta.tsv', '--plot', 'dat', '--plot.format', 'png', '--plot.dpi', '50')
   expect_identical(readBin('dat', 'raw', 24)[c(2:4, 17:24)], as.raw(c(0x50, 0x4e, 0x47, 0, 0, 0x01, 0x5e, 0, 0, 0x01, 0x5e)))   # (350 by 350.)
   said(runs('plot_scatter', '--x', 'ord.moxi.gz', '--main', '\u4e2d', '--plot', 'l.pdf'), 'mieco: warning: --plot: the font of this program\'s PDF and PNG files lacks some letters of the figure (\u4e2d)')
+  runs('plot_heatmap', '--x', 'bray.moxi', '--plot', 'h.pdf.gz', '--plot.format', 'pdf')
+  expect_identical(readBin('h.pdf.gz', 'raw', 2), as.raw(c(0x1f, 0x8b)))
   runs('plot_heatmap', '--x', 'bray.moxi', '--plot', 'h.pdf')
   expect_identical(readBin('h.pdf', 'raw', 4), charToRaw('%PDF'))
   runs('coda_dendrogram', '--counts', 'counts.tsv', '--plot', 'd.pdf', '--out', 'd.tsv')
