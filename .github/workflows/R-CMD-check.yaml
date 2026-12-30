@@ -57,16 +57,17 @@ jobs:
           - {os: windows-latest,   r: 'devel'}
           - {os: windows-latest,   r: 'release'}
           - {os: windows-latest,   r: 'oldrel-1'}
-          # x64 only: R 3.6 on Windows also checks 32-bit (i386), whose x87
+          # The oldest R that mieco supports. (On Windows it builds with Rtools40, and
+          # x64 only: R 4.0 there also checks 32-bit (i386), whose x87
           # arithmetic (80-bit registers, double rounding) differs in the
-          # last bits everywhere. R dropped 32-bit Windows in 4.2.
-          - {os: windows-latest,   r: '3.6', check-args: 'c("--no-manual", "--as-cran", "--no-multiarch")'}
+          # last bits everywhere. R dropped 32-bit Windows in 4.2.)
+          - {os: windows-latest,   r: '4.0', check-args: 'c("--no-manual", "--as-cran", "--no-multiarch")'}
           - {os: windows-2022,     r: 'release'}
           
           - {os: ubuntu-latest,    r: 'devel' }
           - {os: ubuntu-latest,    r: 'release'}
           - {os: ubuntu-latest,    r: 'oldrel-1'}
-          - {os: ubuntu-24.04,     r: '3.6'}
+          - {os: ubuntu-24.04,     r: '4.0'}
           - {os: ubuntu-22.04,     r: 'release'}
 
     env:

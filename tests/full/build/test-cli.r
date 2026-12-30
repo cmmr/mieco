@@ -52,8 +52,7 @@ local({
   s <- c('a"b\\c', '\n\t\r\b\f\001', paste0(intToUtf8(233), intToUtf8(128512)), NA, '')
   expect_identical(json_string(s), c('"a\\"b\\\\c"', '"\\n\\t\\r\\b\\f\\u0001"', paste0('"', s[[3]], '"'), 'null', '""'))
   expect_identical(json_parse(paste0('[', paste(json_string(s), collapse = ', '), ']')), s)
-  # (R 3.6 turns such a byte into "<ff>".)
-  if (l10n_info()[['UTF-8']] && getRversion() >= '4.0.0') expect_error(json_string('\xff'), 'not valid UTF-8')
+  if (l10n_info()[['UTF-8']]) expect_error(json_string('\xff'), 'not valid UTF-8')
   expect_identical(json_parse('"\\u00e9\\ud83d\\ude00\\/"'), paste0(intToUtf8(233), intToUtf8(128512), '/'))
 
   v <- list(a = 1, b = c(1, 2), c = I('x'), d = NULL, e = list(), f = stats::setNames(list(), character(0)),

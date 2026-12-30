@@ -109,7 +109,7 @@ METRICS <- local({
   "
   )
   
-  # R 3.6.3 doesn't offer read.table(tryLogical) parameter
+  # (An older R's read.table() has no `tryLogical`.)
   for (i in c('int_only', 'phylo', 'weighted', 'true_metric'))
     df[[i]] <- unname(c('YES' = TRUE, 'NO' = FALSE, 'NA' = NA)[df[[i]]])
 
