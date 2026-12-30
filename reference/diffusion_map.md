@@ -454,17 +454,17 @@ single-cell gene expression data analysis. *Genome Biology*, 19, 15.
     ord
 #> # A matrix: 150 samples × 3 axes
 #> # Diffusion Map of Bray-Curtis Dissimilarity
-#>     DC1    DC2       DC3
-#>  1 1.42 -0.25  -7.92e-13
-#>  2 1.42 -0.25  -7.93e-13
-#>  3 1.42 -0.249 -7.89e-13
-#>  4 1.42 -0.249 -7.91e-13
-#>  5 1.42 -0.25  -7.93e-13
-#>  6 1.42 -0.25  -7.96e-13
-#>  7 1.42 -0.249 -7.86e-13
-#>  8 1.42 -0.25  -7.92e-13
-#>  9 1.42 -0.248 -7.91e-13
-#> 10 1.42 -0.25  -7.94e-13
+#>     DC1    DC2      DC3
+#>  1 1.42 -0.25  1.04e-12
+#>  2 1.42 -0.25  1.04e-12
+#>  3 1.42 -0.249 1.04e-12
+#>  4 1.42 -0.249 1.03e-12
+#>  5 1.42 -0.25  1.04e-12
+#>  6 1.42 -0.25  1.03e-12
+#>  7 1.42 -0.249 1.03e-12
+#>  8 1.42 -0.25  1.04e-12
+#>  9 1.42 -0.248 1.03e-12
+#> 10 1.42 -0.25  1.04e-12
 #> # … 140 more samples
 #> # Use print(x, n = ...) to see more samples
 #> # Attributes: method, eig, prop, kernel, epsilon, alpha, t, n_neighbors,

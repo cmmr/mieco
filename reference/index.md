@@ -1082,6 +1082,8 @@ than every value.
   mieco Results
 - [`plot(`*`<mieco>`*`)`](https://cmmr.github.io/mieco/reference/plot.mieco.md)
   : Plot a mieco Result
+- [`save_plot()`](https://cmmr.github.io/mieco/reference/save_plot.md) :
+  Save a Plot as a PDF, PNG or SVG File
 - [`as.data.frame(`*`<mieco>`*`)`](https://cmmr.github.io/mieco/reference/as.data.frame.mieco.md)
   [`result_parts()`](https://cmmr.github.io/mieco/reference/as.data.frame.mieco.md)
   : A Result as a Data Frame

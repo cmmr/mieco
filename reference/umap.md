@@ -433,22 +433,22 @@ seeds and random numbers.
     ord
 #> # A matrix: 150 samples × 2 axes
 #> # Uniform Manifold Approximation and Projection of Bray-Curtis Dissimilarity
-#>    UMAP1 UMAP2
-#>  1  5.46 -2.57
-#>  2  7.61 -2.04
-#>  3  7.03 -2.65
-#>  4  7.31 -2.35
-#>  5  5.73 -2.73
-#>  6  4.57 -2.09
-#>  7  6.92 -2.7
-#>  8  5.97 -2.24
-#>  9  7.62 -2.55
-#> 10  7.41 -1.92
+#>    UMAP1  UMAP2
+#>  1  5.31 -1.51
+#>  2  7.36 -0.443
+#>  3  6.48 -0.366
+#>  4  6.86 -0.331
+#>  5  5.46 -1.2
+#>  6  5.36 -2.57
+#>  7  6.34 -0.334
+#>  8  5.91 -1.32
+#>  9  6.97  0.017
+#> 10  7.19 -0.554
 #> # … 140 more samples
 #> # Use print(x, n = ...) to see more samples
 #> # Attributes: method, eig, prop, a, b, init, n_epochs, n_neighbors
     str(ord)
-#>  'mieco' num [1:150, 1:2] 5.46 7.61 7.03 7.31 5.73 ...
+#>  'mieco' num [1:150, 1:2] 5.31 7.36 6.48 6.86 5.46 ...
 #>  - attr(*, "dimnames")=List of 2
 #>   ..$ : NULL
 #>   ..$ : chr [1:2] "UMAP1" "UMAP2"
