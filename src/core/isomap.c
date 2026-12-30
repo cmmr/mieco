@@ -55,7 +55,9 @@
  *    knn_from_dist() in knn.c; or every other sample within
  *    distance `r` (radius_neighbors_graph()). Ties in distance
  *    are broken by sample index, so the graph is defined by a
- *    total order. Edges of weight 0 (duplicate samples) are
+ *    total order. Distances within MI_TIE of themselves are a
+ *    tie, here and below, and one so near to `r` is within it:
+ *    how they were rounded decides nothing. Edges of weight 0 (duplicate samples) are
  *    edges, as in SciPy's sparse graphs.
  *
  *    Radius neighbors are found straight from the packed lower
@@ -70,7 +72,9 @@
  *    order of their first sample (as SciPy's connected_components()
  *    labels them), and for components a > b, ties are broken by
  *    the sample in a, then the sample in b (the first minimum in
- *    scikit-learn's row-major argmin). Unlike scikit-learn, joining
+ *    scikit-learn's row-major argmin): a first scan finds the
+ *    smallest distances, and a second one the first pairs that are
+ *    as near. Unlike scikit-learn, joining
  *    is refused (an error) when its c(c - 1) / 2 edges would be
  *    more than `ratio` times the graph's own edges and more than
  *    `floor` (10 and 65,536 from R), which bounds its extra memory
@@ -150,6 +154,8 @@ static edge_t       *jadj;       // ... and edges.
 static const int    *iso_mem;    // Each sample's component.
 static join_t       *jt;         // Per-thread tables of closest pairs.
 static size_t        jt_size;    // Entries per table.
+static double       *jt_min;     // Each pair of components' smallest distance ...
+static int           jt_first;   // ... which is known: look for the first pair with it.
 static double       *iso_geo;    // Packed lower triangle of geodesics.
 static double       *iso_max;    // Per source: largest geodesic.
 static int          *iso_reach;  // Per source: 1 if all targets reached.
@@ -262,10 +268,15 @@ static void *sort_rows(void *arg) {
 // The closest pair of samples between each pair of
 // components, ordered by distance, then the sample in the
 // higher-numbered component, then the other. Each thread
-// scans a fixed set of columns into its own table.
+// scans a fixed set of columns into its own table. A second
+// scan (jt_first) takes no notice of the distance but that it
+// ties with the smallest.
 //------------------------------------------------------
+static inline int pair_lt(int u, int v, const join_t *b) {
+  return u < b->u || (u == b->u && v < b->v);
+}
 static inline int join_lt(double w, int u, int v, const join_t *b) {
-  return w < b->w || (w == b->w && (u < b->u || (u == b->u && v < b->v)));
+  return w < b->w || (w == b->w && pair_lt(u, v, b));
 }
 
 static void *join_worker(void *arg) {
@@ -284,8 +295,12 @@ static void *join_worker(void *arg) {
       int a, b, u, v;
       if (ci > cj) { a = ci; b = cj; u = i; v = j; }
       else         { a = cj; b = ci; u = j; v = i; }
-      join_t *t = tab + (size_t) a * (a - 1) / 2 + b;
-      if (join_lt(d[i], u, v, t)) *t = (join_t){ d[i], u, v };
+      size_t  p = (size_t) a * (a - 1) / 2 + b;
+      join_t *t = tab + p;
+      if (jt_first) {
+        if (d[i] <= jt_min[p] * (1 + MI_TIE) && pair_lt(u, v, t)) *t = (join_t){ d[i], u, v };
+      }
+      else if (join_lt(d[i], u, v, t)) *t = (join_t){ d[i], u, v };
     }
   }
 
@@ -491,7 +506,7 @@ void isomap_geodesics(
 
   iso_n    = n;
   iso_d    = dist;
-  iso_r    = radius;
+  iso_r    = radius * (1 + MI_TIE);
   jadj     = NULL;
   jadj_off = NULL;
 
@@ -604,16 +619,23 @@ void isomap_geodesics(
     }
 
     jt = (join_t *) mi_alloc((size_t) jt_threads * jt_size, sizeof(join_t));
-    for (size_t t = 0; t < (size_t) jt_threads * jt_size; t++)
-      jt[t] = (join_t){ INFINITY, n, n };
+    jt_min = (double *) mi_alloc(jt_size, sizeof(double));
 
-    run_chunked(join_worker, jt_threads, n - 1, chunk_of((size_t) n, 2 * (size_t) jt_threads));
+    for (jt_first = 0; jt_first < 2; jt_first++) {
 
-    for (int t = 1; t < jt_threads; t++)
-      for (size_t p = 0; p < jt_size; p++) {
-        join_t *b = jt + (size_t) t * jt_size + p;
-        if (join_lt(b->w, b->u, b->v, jt + p)) jt[p] = *b;
-      }
+      for (size_t t = 0; t < (size_t) jt_threads * jt_size; t++)
+        jt[t] = (join_t){ INFINITY, n, n };
+
+      run_chunked(join_worker, jt_threads, n - 1, chunk_of((size_t) n, 2 * (size_t) jt_threads));
+
+      for (int t = 1; t < jt_threads; t++)
+        for (size_t p = 0; p < jt_size; p++) {
+          join_t *b = jt + (size_t) t * jt_size + p;
+          if (jt_first ? pair_lt(b->u, b->v, jt + p) : join_lt(b->w, b->u, b->v, jt + p)) jt[p] = *b;
+        }
+
+      if (!jt_first) for (size_t p = 0; p < jt_size; p++) jt_min[p] = jt[p].w;
+    }
 
     // Joining edges, as CSR.
     jadj_off = (size_t *) mi_alloc((size_t) n + 1, sizeof(size_t));

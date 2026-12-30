@@ -85,6 +85,11 @@ expect_equal(areas(c(0, 0, 2, 1, 0.3), c(0, 0, 2, 1, 0.3)), c(0, 0, 2 * pi))
 expect_equal(areas(c(0, 0, 1, 1, 0), c(1, 0, 2, 2, 0)), c(0, 3 * pi, pi), tolerance = 1e-9)
 expect_equal(areas(c(0, 0, 1, 1, 0), c(2, 0, 1, 1, 0)), c(pi, pi, 0), tolerance = 1e-9)
 expect_equal(areas(c(0, 0, 1, 1, 0), c(5, 0, 2, 1, 0)), c(pi, 2 * pi, 0))
+# Two that touch and are circles but for rounding: the square of the sine of the angle at which
+# they do can come out below 0, and its root as NaN, which left out all of both.
+touch <- function (a, b, by, long) areas(c(0, 0, a * (1 + long), a, 1), c((a + b) * (1 + by * 2^-53), 0, b * (1 + long), b, 2))
+for (a in c(0.7, 1, 1.3)) for (b in c(0.9, 1.7)) for (by in -8:8) for (long in c(0, 1e-15, 3e-15, 1e-14, 2e-14))
+  expect_equal(touch(a, b, by, long), c(pi * a^2, pi * b^2, 0), tolerance = 1e-6, info = paste(a, b, by, long))
 # Two ellipses that cross at four points: the overlap of a cross.
 cr <- 4 * 2 * 1 * atan(1 / 2)
 expect_equal(areas(c(0, 0, 2, 1, 0), c(0, 0, 2, 1, pi / 2)), c(2 * pi - cr, 2 * pi - cr, cr), tolerance = 1e-9)

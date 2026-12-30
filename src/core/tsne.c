@@ -200,6 +200,18 @@ static void gather_rows(int i0, int nr, double *buf) {
 
 
 //------------------------------------------------------
+// How far the squared distance `s` is beyond the nearest,
+// `shift`: 0 for those as near but for rounding. With several
+// of them, no beta may reach the target, and it grows until
+// rounding would tell them apart.
+//------------------------------------------------------
+static inline double beyond(double s, double shift) {
+  double t = s - shift;
+  return (t <= shift * (4 * MI_TIE)) ? 0 : t;
+}
+
+
+//------------------------------------------------------
 // Binary search for the precision beta of row i's
 // Gaussian, as in scikit-learn's
 // _binary_search_perplexity(). `sq` holds m squared
@@ -208,7 +220,7 @@ static void gather_rows(int i0, int nr, double *buf) {
 // beta, normalizer and shift they were computed with in
 // *beta_out, *sum_out and *shift_out:
 //
-//   p[j] = exp(-(sq[j] - shift) * beta) / sum
+//   p[j] = exp(-beyond(sq[j], shift) * beta) / sum
 //
 // Returns the sum of p.
 //
@@ -230,7 +242,7 @@ static double entropy_at(
   double sum_p = 0;
   for (int j = 0; j < m; j++) {
     if (j == self) continue;
-    p[j]   = fx_exp(-(sq[j] - shift) * beta);
+    p[j]   = fx_exp(-beyond(sq[j], shift) * beta);
     sum_p += p[j];
   }
   if (sum_p == 0.0) sum_p = TS_PERP_EPS;
@@ -238,7 +250,7 @@ static double entropy_at(
   double sum_dp = 0;
   for (int j = 0; j < m; j++) {
     p[j]   /= sum_p;
-    sum_dp += (sq[j] - shift) * p[j];
+    sum_dp += beyond(sq[j], shift) * p[j];
   }
 
   *sum_out = sum_p;
@@ -287,7 +299,7 @@ static double search_row(
     double mean = 0;
     int    cnt  = 0;
     for (int j = 0; j < m; j++)
-      if (j != self && sq[j] > shift) { mean += sq[j] - shift; cnt++; }
+      if (j != self && beyond(sq[j], shift) > 0) { mean += sq[j] - shift; cnt++; }
 
     beta     = cnt ? cnt / mean : 1.0;
     beta_min = 0;
@@ -445,7 +457,7 @@ static void *dense_worker(void *arg) {
     for (int t = 0; t < n - j - 1; t++) {
       int    i = j + 1 + t;
       double s = sqd(d[t]);
-      double v = fx_exp(-(s - pp_shift[i]) * pp_beta[i]) / pp_sum[i] + fx_exp(-(s - hj) * bj) / sj;
+      double v = fx_exp(-beyond(s, pp_shift[i]) * pp_beta[i]) / pp_sum[i] + fx_exp(-beyond(s, hj) * bj) / sj;
       v /= pp_total;
       out[t] = (v > TS_MACHINE_EPSILON) ? v : TS_MACHINE_EPSILON;
     }

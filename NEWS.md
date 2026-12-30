@@ -156,6 +156,14 @@
     `capscale()`, `diffusion_map()`, `dpcoa()`, `coinertia()`, `lda()`, `capda()`, `rpca()`, `plsda()`, `splsda()`, `diablo()`, `dca()`,
     `mds()`, `nmds()`, `phate()`, `procrustes()`, `principal_response_curves()`, `umap()` and what starts from a PCoA. Without ties, nothing
     changes.
+  * **Of neighbours that are equally near, the first sample is taken**, as the pages say, also where rounding has
+    their distances apart: two distances within 1e-13 of themselves are one. That was so only of distances with
+    the same bits, and on a regular layout, or with few different counts, the last bit of a distance
+    decided which samples are linked, and with that the whole figure. This changes `isomap()` (its `radius`, too, holds a
+    sample that is at that distance but for rounding, and parts of the graph are joined at the first of several closest pairs),
+    `pacmap()`, `largevis()`, `umap()`, `diffusion_map()` and `tsne()` with `gradient = "barnes_hut"`,
+    each only for distances that tie. In `tsne()` and `largevis()`, samples that are as near as a sample's nearest, and more than its
+    `perplexity`, share its affinity equally.
   * `splsda()`, `splsda_tune()` and `diablo()` keep all features that tie at the last place, though rounding has them apart.
   * `core_occupancy()` with `groups`: features with the same index keep the table's order, as its page says, also where the
     index is made of other shares (0.1 + 0.2 and 0.3 + 0). Rounding ranked them, and so could move the core's cut among them.
@@ -163,6 +171,8 @@
     is too low for numbers beyond 1e5 or so.)
   * Fixed: `pcoa()`, `pca()` and others with more than 4 axes, of data with many tied eigenvalues (a hundred samples all as
     far from each other, say), gave eigenvalues thousands of times too large, with a warning that they had not converged.
+  * Fixed: `plot_venn(layout = "proportional")` left out both of two ellipses that touch, and are circles but for
+    rounding, while it looked for the best figure.
   * Fixed: on Windows with R 3.6, the `sd` of `rarefaction_curve()` and `beta_div_rarefied()` was `NaN` where it is `NA`.
 
 * Random numbers have one page, `?mieco_seed`. As before, every function

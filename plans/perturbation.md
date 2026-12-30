@@ -167,7 +167,7 @@ another on every one of them but Ubuntu 22.04, by 1e-7 to 4e-3: grids and mirror
 than the survey, and is the only eigensolver that calls the maths library (`hypot()`), so it was the only one to show it.
 The harness had it at once (53 failures in 3 modes). **Every ordination had the same fault**: of 52 calls on symmetric
 data (a table in which each sample is the last one moved on by a feature, a grid, equal distances) whose
-input was moved by a last bit, 42 gave another result, by 0.2 to 3 of its size. (Now 5: `isomap()` twice, `tsne()`, `largevis()`, `pacmap()`; see "Left".) On ordinary data nothing ties, which is why the survey called them clean.
+input was moved by a last bit, 42 gave another result, by 0.2 to 3 of its size. (5 were left: `isomap()` twice, `tsne()`, `largevis()`, `pacmap()`. Now `tsne()` alone: "Tied neighbours", below.) On ordinary data nothing ties, which is why the survey called them clean.
 
 **The rule**, in one place, `lz_tied_axes()` (`lanczos.c`). Eigenvalues within 1e-13 of the largest of each other are tied (sqrt(n / 100) times that for n over 100; rounding was seen to part them by 3e-15 for 50 samples and 3e-14 for 1,000). The m vectors of a tie are
 one basis of a space, and only that space is the data's. *The first axis is the projection onto it of the first sample that has at least the mean share of one axis in it (1/n of its squared length);
@@ -214,8 +214,7 @@ machines, the permutations are the same numbers, and there is no fused multiply-
 
 **Left:**
 
-- *Nearest neighbours that tie but for rounding* (`isomap()`, and `knn.c` for the others): the lower index wins only where the distances are the same bits. Symmetric data with a distance made of logarithms can show it. *Recommended:* `mi_snap()` on each sample's distances; it costs a sort per sample.
-- `tsne()`, `largevis()`, `pacmap()`: another layout after any last bit of the distances, ties or none, as before.
+- `tsne()`: see "Tied neighbours", below. (So are the neighbours themselves, which were left here.)
 - On the study `turned`, by the maths library: `coda_lasso()`'s intercept by 4e-8, and nothing else over 1e-9. Under `contract`, which no platform has: 12 functions more, clusterings and networks of tied correlations, p-values of permutations that tie, and layouts.
 - Eigenvalues that nearly tie, by 1e-13 to 1e-6 of the largest: their axes have the digits that the gap leaves, as in any solver.
 - `dbmem()` still calls `hypot()`, not `fx_hypot()`: nothing hangs on it now, and the harness tests the rule by it.
@@ -225,6 +224,59 @@ machines, the permutations are the same numbers, and there is no fused multiply-
 **Run**, 2026-12-30: the stored-outcome test of all 40 families in the harness's 12 modes (`data-raw/perturb/stored_test.r`): none beyond its tolerance; R's build tier; 38 files of the validation tier (every ordination, and those above); `ctest` with
 `MIECO_SAME_BITS=1`; `test_core` under the address and undefined sanitizers, as MinGW's program under Wine and as Arm's under QEMU; Python's tests. 36 stored outcomes were stored again (25 of `dbmem()`; see `native_stored_again.r`). Not run: the
 whole survey (`run.sh`: the tables below are the last one's), the rest of the validation tier, a Mac, real Windows.
+
+## Tied neighbours, 2026-12-30
+
+`isomap()`, `largevis()`, `pacmap()`, `umap()`, `diffusion_map()` and `tsne()` (Barnes-Hut) start from each sample's nearest others. Of several that are equally near, the
+first was taken only where their distances had the same bits; else rounding chose. On a grid, a ring, or a table with few different counts, that is another graph, and another figure.
+
+**The rule.** Two distances within 1e-13 of themselves (`MI_TIE`, `mieco_core.h`) are a tie, and of a tie the first sample is taken. In one place for all of them, `knn_from_dist()` (`knn.c`): the k-th nearest's distance is found as before,
+and with it the smallest one that was left out. Only where these two tie are the row's distances read again, for the first samples of the tie. Each distance is reported as it is, so that nothing is moved. Where a function chooses for itself:
+
+| | |
+|:--|:--|
+| `isomap()` | A distance that ties with `radius` is within it. Parts of the graph are joined at the first of the closest pairs that tie (a second scan, where there are parts) |
+| `pacmap()` | The scaled distances (d^2 over two bandwidths: 4e-13), to the closer neighbour. Of the 6 random candidates for a mid-near pair the second closest, of ties the one drawn first (as before for equal bits: the draws are the same everywhere) |
+| `tsne()`, `largevis()` | Affinities. Where more samples than the perplexity are as near as the nearest, no width of the Gaussian reaches it, and the search ends at one of 1e300, which told 1 from 1 + 2e-16. They have the same share now (`beyond()`, `tsne.c`) |
+| `phate()` | Nothing: it takes the k-th distance, not the sample (`KNN_NUMBERS`), and is bit for bit as it was |
+
+**Before and after.** The last bits of the distances moved, twice over, in the stored calls of the family `embed` that have a value (calls that move by more than 1e-9, and the worst):
+
+| | Before | Now |
+|:--|:--|:--|
+| `isomap()` | 57 of 106, 1.8 | 0, 4e-13 |
+| `pacmap()` | 98 of 126, 2.1 | 0, 1e-10 |
+| `largevis()` | 3 of 148, 2.1 | 1, 4e-5 |
+| `umap()` | 18 of 169, 2.0 | 3, 2e-3 |
+| `diffusion_map()` | 8 of 119, 1.7 | 3, 2e-9 |
+| `phate()` | 20 of 111, 1.1 | 20, 1.1 |
+| `tsne()` | 106 of 133, 3.3 | 104, 3.3 |
+
+`data-raw/perturb/ties.r` has nine layouts that tie under every perturbation of the library, distances and all, and with the last bits of the distances moved eight times over; it fails when one of `isomap()` (by neighbours and by radius), `largevis()` and `pacmap()` moves. None does (the largest move is 2e-13).
+
+**What changed in results.** Of 7,172 stored calls that run one of the seven (3,586, and again with tables redrawn), 7,010 are the same bits. Each of the 162 others has distances that differ by less than 1e-13 of themselves, and not by nothing, within a row.
+98 were stored again: `isomap()` 42, `pacmap()` 38, `largevis()` 8, `umap()` 5, `tsne()` 3, `diffusion_map()` 2.
+
+**What it costs**: nothing that can be measured (2,000 samples, one thread, the best of several, before and after): the neighbours and `umap()`'s graph 0.079 and 0.068 s (on a 50 x 40 grid, where every row ties, 0.113 and 0.116); `isomap()` 0.75 and 0.72, of 20 clusters that are joined 0.49 and 0.49;
+`pacmap()` 0.48 and 0.49; `largevis()` of 50 epochs 0.30 and 0.30; `tsne()` of 50 iterations 0.42 and 0.41.
+
+**Left:**
+
+- **`tsne()` is not determined, with ties or without.** Its first iterations amplify a last bit of any distance into another layout: of 14 tables, 4 of them without a tie, all 14 give another one after each of 8 such changes, whose KL divergence is as good or better or worse (0.29 to 0.56 for one of 20 samples).
+  What the ties decided, which affinities are not 0 and what they are, is determined now (1e-9). The rest is not a tie's to decide: the exact gradient, of up to 500 samples, has no neighbours to choose. The same distances give the same layout on every platform, as before (`fixed_math.h`); but distances made of logarithms (`jsd()`, `aitchison()`) are not the same bits everywhere, and so another platform's layout can be another: 14 of 108 in `ties.r`, all of these two.
+  *What would mend it*: distances rounded to single precision before anything else (scikit-learn rounds their squares so). Tried from R: none of the 14 tables moved in 8 tries, and the KL divergences are of the same range. It would give **every** user another layout, once. Not done, since results without ties were to stay as they are. **For the owner.** *Recommended: do it before the first release.*
+- `umap()` of a grid, by up to 2 of its size in single tries: not its neighbours, which are determined, but its start. Two eigenvalues of the graph 2e-6 apart have axes with an error of 1e-10, and a coordinate that is 0 but for the jitter of 1e-4 has a last bit, in single precision, of 7e-12.
+- `phate()`, 20 of the 111 calls above, and samples all as far from each other, or in a cube: by up to 2. Not looked into further: it has no neighbours to choose, and what is left is its scaling (`mi_smacof()`), from a start as symmetric as the data.
+- `largevis()`, one stored call, by 4e-5; `diffusion_map()`, three, by 2e-9 (axes of close eigenvalues: `STORED_TOL` has 1e-7).
+- Distances that tie but whose rounding errors are larger than 1e-13 of themselves: such as those between samples that are all but the same, when a metric takes them as the root of a difference.
+
+**Found with it:** `ell_cross()` (`euler.c`) did take the root of a number below 0, for two ellipses that are circles but for rounding, and touch: their crossings were NaN, and both areas were left out. (67,559 of 200,000 random pairs made to touch; now 0, but for one whose sizes differ by 3e-5, where the crossing itself is
+only known to 1e-5.) That could only mislead the search for a figure of ellipses: circles have no such number. GCC's warning there ("'e' may be used uninitialized") was about no sets at all, which never happens; it is said in the code now, and the warning is gone.
+
+**The test**: `tests/full/build/test-tied_neighbours.r` (189 of its 530 checks fail on the code before), `test_tied_neighbours()` in `test_core.c`, and `data-raw/perturb/ties.r`.
+
+**Run**, 2026-12-30: `ctest` with `MIECO_SAME_BITS=1`; `test_core` under the address and undefined sanitizers; R's build tier; the validation tier's files of these seven functions, of `plot_venn()`, `ord_biplot()` and split ordinations; the stored outcomes of `embed` in ten of the harness's modes (none beyond its tolerance); Python's tests; the generators' `--check`.
+Not run: the rest of the validation tier, the whole survey (`run.sh`: the tables below are the last one's), Windows, Arm, a Mac.
 
 ## In short, as the survey found it (2026-12-28)
 
@@ -244,6 +296,7 @@ whole survey (`run.sh`: the tables below are the last one's), the rest of the va
 | `build.sh <dir>` | builds the R package linked to it, and four other builds of the C code; changes nothing in the repository or in a normal build |
 | `run.sh <dir>` | **the survey: builds, runs everything, writes the tables** (some two hours on four cores) |
 | `stored.r`, `study.r`, `calls.py`, `predict.r`, `figures.r` | the calls (below) |
+| `ties.r` | the ordinations that start from nearest neighbours, on nine layouts whose distances tie; fails when one of those that are determined moves |
 | `where.r` | of one call: the one `exp()` or `log()` whose last bit moves it, its argument, and the C functions that it was called from |
 | `collect.r`, `kinds.csv` | the tables: `kinds.csv` (kinds, places and notes) is written by hand, `survey.csv` and `moved.rds` are the results; `collect.r` says what changed since the last run, and writes the table below |
 

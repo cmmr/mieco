@@ -359,7 +359,7 @@ static void phate_bandwidths(int k, int n_threads) {
   int     n   = ph_n;
   int    *idx = (int *)    mi_alloc((size_t) n * k, sizeof(int));
   double *dd  = (double *) mi_alloc((size_t) n * k, sizeof(double));
-  knn_from_dist(ph_d, n, k, 0, idx, dd, n_threads);
+  knn_from_dist(ph_d, n, k, KNN_NUMBERS, idx, dd, n_threads);   // (Which sample is the k-th is nothing to it.)
   double far = fx_exp(fx_log(-fx_log(PH_THRESH)) / ph_alpha) * (1 + 1e-9);
   for (int i = 0; i < n; i++) {
     ph_eps[i]   = dd[(size_t) i * k + k - 1];

@@ -38,6 +38,8 @@
 #include "figure_file.h"
 #include "pcoa.h"
 #include "dbmem.h"
+#include "isomap.h"
+#include "euler.h"
 
 #include <stdio.h>
 #include <time.h>
@@ -5529,10 +5531,61 @@ static void test_tied_inner (void) {
   for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) A[i + 3 * j] = NUDGE(3 * ((i == j) - 2 * h[i] * h[j] / 9));
   CHECK(la_svd(A, 3, 3, val, u, v) == LA_OK && within(val, (double[]) { 3, 3, 3 }, 3, 1e-14));
   for (int i = 0; i < 9; i++) CHECK(fabs(v[i] - (i % 4 == 0)) < 1e-14 && fabs(u[i] - A[i] / 3) < 1e-14);
-#undef NUDGE
 }
 static void test_tied (void) {
   if (MI_GUARD()) test_tied_inner();
+  CHECK(mi_end() == MI_OK);
+}
+
+
+// Neighbours whose distances tie but for rounding (MI_TIE): on a grid, whose squared
+// distances are whole numbers, those of the smallest, the first sample first.
+static void test_tied_neighbours_inner (void) {
+  enum { SIDE = 9, N = SIDE * SIDE };
+  uint32_t r = 987654;
+  static double d[N * (N - 1) / 2], geo[N * (N - 1) / 2], geo1[N * (N - 1) / 2];
+  static int    mem[N];
+  for (int rep = 0; rep < 12; rep++) {
+    int q = 0, bad = 0, self = rep % 2, k = (int[]) { 1, 4, 9, 30, N - 1 }[rep % 5];
+    for (int j = 0; j < N; j++) for (int i = j + 1; i < N; i++) {
+      double a = i % SIDE - j % SIDE, b = i / SIDE - j / SIDE;
+      d[q++] = NUDGE(sqrt(a * a + b * b) / 3);
+    }
+    int    *idx = (int *)    mi_alloc((size_t) N * k, sizeof(int));
+    double *dd  = (double *) mi_alloc((size_t) N * k, sizeof(double));
+    knn_from_dist(d, N, k, self, idx, dd, 1 + rep % 3);
+    for (int i = 0; i < N; i++) {
+      int at = 0;
+      for (int sq = self ? 0 : 1; at < k; sq++) for (int j = 0; j < N && at < k; j++) {
+        int a = i % SIDE - j % SIDE, b = i / SIDE - j / SIDE;
+        if (a * a + b * b != sq) continue;
+        bad += idx[i * k + at] != j || fabs(dd[i * k + at] - sqrt((double) sq) / 3) > 1e-14;
+        at++;
+      }
+    }
+    CHECK(bad == 0);
+
+    // Isomap's graph: of the 4 nearest, and of those within a third.
+    isomap_t g;
+    isomap_geodesics(d, N, rep % 2 ? 4 : 0, 1.0 / 3, 1 + rep % 3, 1e6, 10, 65536, 1, geo, mem, &g);
+    CHECK(g.components == 1 && (rep % 2 || g.n_edges == 2 * SIDE * (SIDE - 1)));
+    if (rep % 2) continue;
+    if (!rep) memcpy(geo1, geo, sizeof(geo));
+    CHECK(within(geo, geo1, N * (N - 1) / 2, 1e-13) && fabs(geo[N - 2] - 2.0 * (SIDE - 1) / 3) < 1e-13);
+  }
+
+  // Two ellipses that are circles but for rounding, and touch: all of both.
+  for (int by = -8; by <= 8; by++) {
+    double a = 1.3, b = 0.9, out[3];
+    double shapes[10] = { 0, (a + b) * (1 + by * 1.1102230246251565e-16), 0, 0, a * (1 + 1e-14), b * (1 + 1e-14), a, b, 1, 2 };
+    euler_shape_areas(shapes, 2, out);
+    CHECK(fabs(out[0] - 3.14159265358979323846 * a * a) < 1e-6 && fabs(out[1] - 3.14159265358979323846 * b * b) < 1e-6 && fabs(out[2]) < 1e-6);
+  }
+}
+#undef NUDGE
+
+static void test_tied_neighbours (void) {
+  if (MI_GUARD()) test_tied_neighbours_inner();
   CHECK(mi_end() == MI_OK);
 }
 
@@ -5867,6 +5920,7 @@ int main (void) {
   test_figure_files();
   test_hull();
   test_tied();
+  test_tied_neighbours();
   test_nameless();
   test_mended();
   test_remaining();
