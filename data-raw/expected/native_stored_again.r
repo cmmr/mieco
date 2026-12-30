@@ -21,6 +21,9 @@
 #   2026-12-29  assoc 5, batch 43, beta 27, cross 24, da_models 548, da_tests 19, embed 65, forest 371,
 #               lm 10, neutral 21, rpca 1, tables 37, types 2, varpart 2, wrappers 26 cases: results that hung
 #               on a last bit (plans/perturbation.md, "Mended").
+#   2026-12-30  partition, 17 cases: a sample with a missing count has no partition (NA wins, as in
+#               beta_div()); sensitivity, 1: limma's warning of residual variances that are zero.
+#               The two families were stored before those rules were merged.
 
 library(mieco)
 attach(loadNamespace('mieco'), name = 'all_mieco')
