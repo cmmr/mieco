@@ -156,7 +156,16 @@ ink <- function (expr, w, h, res = 72) {
   dark[H:1, , drop = FALSE]
 }
 
-if (isTRUE(capabilities('cairo')) && .Platform$OS.type == 'unix') {
+# The device must also write its file: on GitHub's Macs capabilities() says
+# cairo is there and bmp() leaves nothing behind.
+bmp_writes <- function () {
+  f <- tempfile(fileext = '.bmp'); on.exit(unlink(f))
+  ok <- tryCatch({
+    grDevices::bmp(f, 2, 2, 'in', res = 72, type = 'cairo', antialias = 'none')
+    graphics::plot.new(); grDevices::dev.off(); TRUE }, error = function (e) FALSE, warning = function (w) FALSE)
+  ok && file.exists(f) && file.size(f) > 0
+}
+if (isTRUE(capabilities('cairo')) && .Platform$OS.type == 'unix' && bmp_writes()) {
   kw <- alpha_kruskal(adiv, 'diet', meta, pairwise = TRUE, split = 'site')
   cr <- quiet(alpha_cor(adiv, 'age', meta, split = 'site'))
   for (sz in list(c(9, 7), c(5, 5), c(12, 5), c(4, 9))) {
