@@ -167,7 +167,7 @@ another on every one of them but Ubuntu 22.04, by 1e-7 to 4e-3: grids and mirror
 than the survey, and is the only eigensolver that calls the maths library (`hypot()`), so it was the only one to show it.
 The harness had it at once (53 failures in 3 modes). **Every ordination had the same fault**: of 52 calls on symmetric
 data (a table in which each sample is the last one moved on by a feature, a grid, equal distances) whose
-input was moved by a last bit, 42 gave another result, by 0.2 to 3 of its size. (5 were left: `isomap()` twice, `tsne()`, `largevis()`, `pacmap()`. Now `tsne()` alone: "Tied neighbours", below.) On ordinary data nothing ties, which is why the survey called them clean.
+input was moved by a last bit, 42 gave another result, by 0.2 to 3 of its size. (5 were left: `isomap()` twice, `tsne()`, `largevis()`, `pacmap()`. None is now: "Tied neighbours" and "t-SNE's distances", below.) On ordinary data nothing ties, which is why the survey called them clean.
 
 **The rule**, in one place, `lz_tied_axes()` (`lanczos.c`). Eigenvalues within 1e-13 of the largest of each other are tied (sqrt(n / 100) times that for n over 100; rounding was seen to part them by 3e-15 for 50 samples and 3e-14 for 1,000). The m vectors of a tie are
 one basis of a space, and only that space is the data's. *The first axis is the projection onto it of the first sample that has at least the mean share of one axis in it (1/n of its squared length);
@@ -214,7 +214,7 @@ machines, the permutations are the same numbers, and there is no fused multiply-
 
 **Left:**
 
-- `tsne()`: see "Tied neighbours", below. (So are the neighbours themselves, which were left here.)
+- Nearest neighbours that tie but for rounding, and `tsne()`: mended since, "Tied neighbours" and "t-SNE's distances", below.
 - On the study `turned`, by the maths library: `coda_lasso()`'s intercept by 4e-8, and nothing else over 1e-9. Under `contract`, which no platform has: 12 functions more, clusterings and networks of tied correlations, p-values of permutations that tie, and layouts.
 - Eigenvalues that nearly tie, by 1e-13 to 1e-6 of the largest: their axes have the digits that the gap leaves, as in any solver.
 - `dbmem()` still calls `hypot()`, not `fx_hypot()`: nothing hangs on it now, and the harness tests the rule by it.
@@ -252,7 +252,7 @@ and with it the smallest one that was left out. Only where these two tie are the
 | `phate()` | 20 of 111, 1.1 | 20, 1.1 |
 | `tsne()` | 106 of 133, 3.3 | 104, 3.3 |
 
-`data-raw/perturb/ties.r` has nine layouts that tie under every perturbation of the library, distances and all, and with the last bits of the distances moved eight times over; it fails when one of `isomap()` (by neighbours and by radius), `largevis()` and `pacmap()` moves. None does (the largest move is 2e-13).
+`data-raw/perturb/ties.r` has nine layouts that tie (and, since, three that don't) under every perturbation of the library, distances and all, and with the last bits of the distances moved eight times over; it fails when one of `isomap()` (by neighbours and by radius), `largevis()`, `pacmap()` and, since, `tsne()` moves. None does (the largest move is 2e-13).
 
 **What changed in results.** Of 7,172 stored calls that run one of the seven (3,586, and again with tables redrawn), 7,010 are the same bits. Each of the 162 others has distances that differ by less than 1e-13 of themselves, and not by nothing, within a row.
 98 were stored again: `isomap()` 42, `pacmap()` 38, `largevis()` 8, `umap()` 5, `tsne()` 3, `diffusion_map()` 2.
@@ -262,9 +262,7 @@ and with it the smallest one that was left out. Only where these two tie are the
 
 **Left:**
 
-- **`tsne()` is not determined, with ties or without.** Its first iterations amplify a last bit of any distance into another layout: of 14 tables, 4 of them without a tie, all 14 give another one after each of 8 such changes, whose KL divergence is as good or better or worse (0.29 to 0.56 for one of 20 samples).
-  What the ties decided, which affinities are not 0 and what they are, is determined now (1e-9). The rest is not a tie's to decide: the exact gradient, of up to 500 samples, has no neighbours to choose. The same distances give the same layout on every platform, as before (`fixed_math.h`); but distances made of logarithms (`jsd()`, `aitchison()`) are not the same bits everywhere, and so another platform's layout can be another: 14 of 108 in `ties.r`, all of these two.
-  *What would mend it*: distances rounded to single precision before anything else (scikit-learn rounds their squares so). Tried from R: none of the 14 tables moved in 8 tries, and the KL divergences are of the same range. It would give **every** user another layout, once. Not done, since results without ties were to stay as they are. **For the owner.** *Recommended: do it before the first release.*
+- `tsne()`, which amplifies a last bit of any distance, tied or not: mended after this, "t-SNE's distances", below.
 - `umap()` of a grid, by up to 2 of its size in single tries: not its neighbours, which are determined, but its start. Two eigenvalues of the graph 2e-6 apart have axes with an error of 1e-10, and a coordinate that is 0 but for the jitter of 1e-4 has a last bit, in single precision, of 7e-12.
 - `phate()`, 20 of the 111 calls above, and samples all as far from each other, or in a cube: by up to 2. Not looked into further: it has no neighbours to choose, and what is left is its scaling (`mi_smacof()`), from a start as symmetric as the data.
 - `largevis()`, one stored call, by 4e-5; `diffusion_map()`, three, by 2e-9 (axes of close eigenvalues: `STORED_TOL` has 1e-7).
@@ -277,6 +275,43 @@ only known to 1e-5.) That could only mislead the search for a figure of ellipses
 
 **Run**, 2026-12-30: `ctest` with `MIECO_SAME_BITS=1`; `test_core` under the address and undefined sanitizers; R's build tier; the validation tier's files of these seven functions, of `plot_venn()`, `ord_biplot()` and split ordinations; the stored outcomes of `embed` in ten of the harness's modes (none beyond its tolerance); Python's tests; the generators' `--check`.
 Not run: the rest of the validation tier, the whole survey (`run.sh`: the tables below are the last one's), Windows, Arm, a Mac.
+
+## t-SNE's distances, 2026-12-30
+
+The first iterations of t-SNE amplify a last bit of any distance into another layout, with ties or without. The same distances gave the same layout on every platform (`fixed_math.h`), but distances made of logarithms (`jsd()`, `aitchison()`), or summed in another order, are not the same bits everywhere.
+
+**The rule** (decided by the owner, 2026-12-30): `tsne()` rounds its distances to single precision, 24 bits, before anything else: the neighbours, the PCoA start and the affinities are all made of these (`to_single()`, `call_embed.c`). scikit-learn is the precedent, which rounds their squares. It is `tsne()`'s alone: `largevis()`, which has the same affinities, and all
+others see the distances as they are. The size of the distances is no matter (the exponent is kept). What is halfway between two single numbers, or below that by up to 1,024 last bits (1e-13 of itself), goes up, so that numbers that are halfway by nature (every other whole number beyond 2^24) aren't on the edge.
+
+**Before and after**: the last bits of the distances moved, 8 times over. Before, every one gave another layout, by 0.03 to 10 of its size; now every one gives the same bits, KL divergence too.
+
+| Table | KL divergence, exact: before (as given; the 8) | Now | Barnes-Hut: before | Now |
+|:--|:--|--:|:--|--:|
+| ring of 12 | 0.1487; 0.1487 to 0.1489 | 0.1489 | 0.1487; 0.1487 to 0.3388 | 0.1488 |
+| grid of 4 x 4 | 0.2872; 0.2306 to 0.3711 | 0.2873 | 0.2862; 0.2302 to 0.3287 | 0.3636 |
+| 9, all as far | 0.2260; 0.2200 to 0.5062 | 0.2260 | 0.2260; 0.2171 to 0.5442 | 0.2260 |
+| grid of 10 x 10 | 0.1485; 0.1485 to 0.2865 | 0.3344 | 0.2910; 0.1413 to 0.3253 | 0.1425 |
+| ring of 40 | 0.0410; 0.0398 to 0.1642 | 0.2092 | 0.0390; 0.0372 to 0.1026 | 0.0377 |
+| ring of 150 | 0.2424; 0.2067 to 0.3130 | 0.1944 | 0.2216; 0.3150 to 0.4192 | 0.2310 |
+| ring of 40, `jsd()` | 0.0315; 0.0302 to 0.1419 | 0.0317 | 0.0282; 0.0288 to 0.1102 | 0.0285 |
+| ring of 40, `aitchison()` | 0.0280; 0.0271 to 0.4268 | 0.0275 | 0.0244; 0.0234 to 0.0966 | 0.0256 |
+| cube of 5 x 5 x 5 | 0.5323; 0.4922 to 0.5315 | 0.5169 | 0.4893; 0.4872 to 0.5245 | 0.5024 |
+| 60, few features, `jaccard()` | 0.5295; 0.5384 to 0.6058 | 0.5955 | 0.5359; 0.5432 to 0.5800 | 0.5652 |
+| 20 of counts, `bray()` | 0.5573; 0.2915 to 0.4012 | 0.3510 | 0.3602; 0.2879 to 0.4708 | 0.3256 |
+| 60, normal | 0.4599; 0.4106 to 0.4731 | 0.4559 | 0.4605; 0.4219 to 0.4735 | 0.4432 |
+| three groups of 50 | 0.0997; 0.0952 to 0.1110 | 0.0945 | 0.0972; 0.0961 to 0.1096 | 0.0948 |
+| 600, normal | 0.8247; 0.8247 to 0.8250 | 0.8248 | 0.8247; 0.8247 to 0.8250 | 0.8248 |
+
+One layout is one draw of many: three of the new ones are above all nine of the old (the two grids, once each, and the ring of 40). Over 40 draws of each table but the last (its distances times 40 numbers from 1 to 1.9), the medians are the same: 0.1488 and 0.1488, 0.2872 and 0.2872, 0.2259 and 0.2259, 0.1485 and 0.1485, 0.0953 and 0.1026, 0.2498 and 0.2443,
+0.0329 and 0.0330, 0.0284 and 0.0285, 0.4959 and 0.4960, 0.5545 and 0.5500, 0.3325 and 0.3238, 0.4598 and 0.4535, 0.0980 and 0.0965, in the table's order. The perplexity search needed no change.
+
+**What changed in results**: every layout of `tsne()`, once. Of its 135 stored calls that have a value, 122 are other bits (the others have two samples at most, or distances that are all 0), and 115 differ by more than 1e-9 and were stored again; so were 5 of `dist_ord(method = "tsne")` and its other names. Also `test_core.c` (2), the program's `cases.json` (1) and Python's `tsne.moxi` and `tsne-hut.moxi`, and `tsne()`'s entry of `regression.rds`.
+
+**Left:** any rounding has an edge. A distance whose last bits differ rounds to the other number in some 4 of 1e9 cases for each last bit (measured on 2e8 numbers: 0 for one last bit, 8 for ten, 54 for a hundred), and one such distance is another layout. For 2,000 samples, 2 million distances, that is about 1 table in 100 if each is a last bit off, and 1 in 10 at ten of them.
+
+**The test**: `test-tied_neighbours.r` (11 tables, four of them without ties to speak of, by both gradients and both starts: the same bits), and `ties.r`, in which `tsne()` is one of those that must not move now, with three tables more that have no ties.
+
+**Run**, 2026-12-30: `ctest` with `MIECO_SAME_BITS=1`; R's build tier; the validation tier's files of `tsne()`, `largevis()`, `plot()`, "auto", split ordinations and `ord_biplot()`; `ties.r` in 12 modes; the stored outcomes of `embed` in ten; `test_core` under the address and undefined sanitizers; Python's tests; the generators' `--check`. Not run: Windows, Arm, a Mac.
 
 ## In short, as the survey found it (2026-12-28)
 
@@ -296,7 +331,7 @@ Not run: the rest of the validation tier, the whole survey (`run.sh`: the tables
 | `build.sh <dir>` | builds the R package linked to it, and four other builds of the C code; changes nothing in the repository or in a normal build |
 | `run.sh <dir>` | **the survey: builds, runs everything, writes the tables** (some two hours on four cores) |
 | `stored.r`, `study.r`, `calls.py`, `predict.r`, `figures.r` | the calls (below) |
-| `ties.r` | the ordinations that start from nearest neighbours, on nine layouts whose distances tie; fails when one of those that are determined moves |
+| `ties.r` | the ordinations that start from nearest neighbours, on nine layouts whose distances tie and three more; fails when one of those that are determined moves |
 | `where.r` | of one call: the one `exp()` or `log()` whose last bit moves it, its argument, and the C functions that it was called from |
 | `collect.r`, `kinds.csv` | the tables: `kinds.csv` (kinds, places and notes) is written by hand, `survey.csv` and `moved.rds` are the results; `collect.r` says what changed since the last run, and writes the table below |
 
