@@ -260,6 +260,8 @@ native_method <- function (fn, metric) {
 #             was given none (`tree`).
 native_counts <- function (counts, treed = FALSE, tree = NULL) {
 
+  if (isS4(counts)) counts <- moxi_known(counts)
+
   if (inherits(counts, c('matrix', 'dgCMatrix', 'dgTMatrix', 'dgeMatrix', 'simple_triplet_matrix')) ||
       is.vector(counts) || is_mieco(counts, 'split')) return (counts)
 

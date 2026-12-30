@@ -31,6 +31,7 @@
 #include "gzip.h"
 #include "moxi_result.h"
 #include "call.h"
+#include "dataset.h"
 #include "frame_data.h"
 #include "rq_simplex.h"
 #include "figure.h"
@@ -2834,6 +2835,97 @@ static void test_datasets (void) {
 }
 
 //======================================================
+// The three ways in which moxi stores a matrix, one
+// after the other: a missing cell of each is NA.
+//======================================================
+static mi_node *call_list (mi_pool *pool, int n, const char *const *names, mi_node *const *values) {
+  mi_node *x = mi_node_new(pool, MI_T_LIST, (size_t) n);
+  for (int k = 0; k < n; k++) mi_node_set(pool, x, (size_t) k, names[k], values[k]);
+  return x;
+}
+
+static mi_node *named_matrix (mi_pool *pool, const double *v, int n, int m) {
+  mi_node *x = mi_node_new(pool, MI_T_DOUBLE, (size_t) n * (size_t) m), *dim = mi_node_new(pool, MI_T_INTEGER, 2), *dn = mi_node_new(pool, MI_T_LIST, 2);
+  memcpy(x->v.d, v, x->n * sizeof(double));
+  dim->v.i[0] = n;
+  dim->v.i[1] = m;
+  for (int k = 0; k < 2; k++) {
+    char name[16];
+    dn->v.list[k] = mi_node_new(pool, MI_T_STRING, (size_t) dim->v.i[k]);
+    for (int i = 0; i < dim->v.i[k]; i++) { snprintf(name, sizeof name, "%c%d", k ? 'F' : 'S', i + 1); dn->v.list[k]->v.s[i] = mi_pool_string(pool, name); }
+  }
+  mi_node_set_attr(pool, x, "dim", dim);
+  mi_node_set_attr(pool, x, "dimnames", dn);
+  return x;
+}
+
+// The flags of the first matrix of a file, or -1.
+static int flags_of (const char *path) {
+  moxi_open_options opt;
+  moxi_file        *f;
+  moxi_matrix       m;
+  memset(&opt, 0, sizeof opt);
+  if (moxi_open_path(path, &opt, &f) != MOXI_OK) return -1;
+  int flags = moxi_get_matrix(f, 0, &m) == MOXI_OK ? m.flags : -1;
+  moxi_close(f);
+  return flags;
+}
+
+static void test_stored_forms (void) {
+
+  enum { N = 24, M = 15 };
+  static const char *const SAVE[] = { "counts", "to", "out", "date" }, *const OPEN[] = { "file", "sparse" }, *const COUNTS[] = { "counts" };
+  static const char *const RESULT[] = { "x", "out", "date" }, *const FILE_[] = { "file" };
+  static const int FLAGS[3] = { 0, MOXI_MATRIX_SPARSE, MOXI_MATRIX_SPARSE | MOXI_MATRIX_IMPLICIT_MISSING };
+  const char *path = "test_core.moxi";
+  double      v[N * M];
+  mi_pool    *pool = mi_pool_new();
+  for (int form = 0; form < 3; form++) {
+    // Mostly numbers, mostly zeros, mostly missing: each with some of the others.
+    for (int k = 0; k < N * M; k++) v[k] = form == 0 ? k + 0.5 : form == 1 ? 0 : mi_node_na_real();
+    v[3] = 2;  v[N + 3] = form == 2 ? 0 : mi_node_na_real();  v[2 * N + 5] = -0.25;  v[N * M - 1] = 0;
+    mi_node *x = named_matrix(pool, v, N, M), *a = NULL, *b = NULL, *ds = NULL;
+    mi_node *const save[] = { x, mi_node_string(pool, "moxi"), mi_node_string(pool, path), mi_node_double(pool, 0) };
+    CHECK(mieco_call(".convert", call_list(pool, 4, SAVE, save), pool, &a) == MIECO_OK);
+    CHECK(flags_of(path) == FLAGS[form]);
+    for (int sparse = 0; sparse < 2; sparse++) {
+      mi_node *const open[] = { mi_node_string(pool, path), mi_node_logical(pool, sparse) };
+      CHECK(mieco_call(".dataset", call_list(pool, 2, OPEN, open), pool, &ds) == MIECO_OK && ds);
+      if (!ds) continue;
+      const mi_node *own = ((const mi_dataset_t *) ds->v.any)->part.counts;
+      // (As a sparse table only when what that leaves out is zero.)
+      CHECK((own->type == MI_T_LIST) == (sparse && form == 1));
+      for (int k = 0; own->type == MI_T_DOUBLE && k < N * M; k++) {
+        double y = own->v.d[(size_t) (k % N) * M + (size_t) (k / N)];
+        CHECK(mi_node_is_na(v[k]) ? mi_node_is_na(y) : y == v[k]);
+      }
+      if (own->type == MI_T_LIST) {
+        const mi_node *cells = mi_node_get(own, "x");
+        CHECK(cells->n == 3 && cells->v.d[0] == 2 && mi_node_is_na(cells->v.d[1]) && cells->v.d[2] == -0.25);
+      }
+      mi_node *const with[] = { ds }, *const plain[] = { x };
+      CHECK(mieco_call("observed", call_list(pool, 1, COUNTS, plain), pool, &a) == mieco_call("observed", call_list(pool, 1, COUNTS, with), pool, &b));
+      if (a && b) for (int i = 0; i < N; i++) CHECK(mi_node_is_na(a->v.d[i]) == mi_node_is_na(b->v.d[i]) && (mi_node_is_na(a->v.d[i]) || a->v.d[i] == b->v.d[i]));
+      mieco_dataset_free((mi_dataset_t *) ds->v.any);
+    }
+    remove(path);
+
+    // Distances of which most are the same, and those of a result file.
+    enum { D = 20 };
+    mi_node *d = mi_node_new(pool, MI_T_DOUBLE, D * (D - 1) / 2);
+    for (size_t k = 0; k < d->n; k++) d->v.d[k] = form == 0 ? k + 0.5 : k % 17 == 4 ? 0.75 : k % 17 == 6 ? 0 : k == 9 || form == 2 ? mi_node_na_real() : 0;
+    mi_node_set_attr(pool, d, "Size",  mi_node_integer(pool, D));
+    mi_node_set_attr(pool, d, "class", mi_node_string(pool, "dist"));
+    mi_node *const write[] = { d, mi_node_string(pool, path), mi_node_double(pool, 0) }, *const read[] = { mi_node_string(pool, path) };
+    CHECK(mieco_call(".write_result", call_list(pool, 3, RESULT, write), pool, &a) == MIECO_OK);
+    CHECK(flags_of(path) == (FLAGS[form] | MOXI_MATRIX_SYMMETRIC));
+    CHECK(mieco_call(".read_result", call_list(pool, 1, FILE_, read), pool, &b) == MIECO_OK && b && mi_node_identical(mi_node_get(b, "value"), d));
+    remove(path);
+  }
+  mi_pool_free(pool);
+}
+
+//======================================================
 // Result files, whole and damaged: list(a = c(1.5, 2), b = "x") as another
 // program might leave it. Its nodes: the list, its two elements, its names.
 //======================================================
@@ -5497,6 +5589,7 @@ int main (void) {
   test_files();
   test_biom();
   test_datasets();
+  test_stored_forms();
   test_results();
   test_result_table();
   test_schema();

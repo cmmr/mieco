@@ -1,7 +1,7 @@
 /*
  * moxi.h - reference reader and writer for the moxi file format.
  *
- * Format version 0.2 (draft). See spec/moxi-format.md.
+ * Format version 0.3 (draft). See spec/moxi-format.md.
  *
  * Plain C99. No global state. Every function returns a status code and never
  * aborts. Text is UTF-8 and is passed as pointer plus length; it is never
@@ -50,8 +50,8 @@ extern "C" {
 #endif
 
 #define MOXI_FORMAT_MAJOR 0
-#define MOXI_FORMAT_MINOR 2
-#define MOXI_LIBRARY_VERSION "0.5.0"
+#define MOXI_FORMAT_MINOR 3
+#define MOXI_LIBRARY_VERSION "0.6.0"
 
 /* "None" wherever a record refers to another, or a node to its parent, by
  * number. */
@@ -124,7 +124,17 @@ enum { /* logical types, spec 7.4 */
 
 #define MOXI_ARRAY_ORDERED 0x0001u /* ARRAY flags bit 0: ordered enum */
 
-enum { MOXI_ROLE_SAMPLE = 1, MOXI_ROLE_FEATURE = 2, MOXI_ROLE_OTHER = 3 };
+enum { /* roles of an axis, spec 8.1 */
+    MOXI_ROLE_SAMPLE = 1,
+    MOXI_ROLE_FEATURE = 2,
+    MOXI_ROLE_SUBJECT = 3, /* whom or what samples are taken from */
+    MOXI_ROLE_OTHER = 255
+};
+
+/* The name of a role as the specification has it, such as "subject"; "unknown" for any
+ * other code. And the code of a name, 0 when it is no role. */
+const char *moxi_role_name(uint8_t role);
+uint8_t moxi_role_code(const char *name, size_t name_len);
 
 enum { /* owner codes, spec 9.2 */
     MOXI_OWNER_FILE = 0,
@@ -138,11 +148,16 @@ enum { /* owner codes, spec 9.2 */
     MOXI_OWNER_HISTORY = 8
 };
 
+/* What to ask a writer for. In a file, and in moxi_matrix, it is a flag. */
 enum { MOXI_LAYOUT_DENSE = 1, MOXI_LAYOUT_SPARSE = 2 };
+enum { MOXI_IMPLICIT_ZERO = 1, MOXI_IMPLICIT_MISSING = 2 }; /* what a sparse matrix leaves out */
 
-#define MOXI_MATRIX_SYMMETRIC 0x0001u /* MATRIX flags bit 0 */
-#define MOXI_TREE_ROOTED 0x00000001u  /* TREE flags bit 0   */
-#define MOXI_ATTR_SCALAR 0x01u        /* ATTR flags bit 0   */
+#define MOXI_MATRIX_SPARSE 0x01u           /* MATRIX flags bit 0; clear: dense        */
+#define MOXI_MATRIX_IMPLICIT_MISSING 0x02u /* bit 1: a cell that a sparse matrix does not
+                                            * store is missing; clear: it is zero     */
+#define MOXI_MATRIX_SYMMETRIC 0x04u        /* bit 2                                   */
+#define MOXI_TREE_ROOTED 0x00000001u       /* TREE flags bit 0                        */
+#define MOXI_ATTR_SCALAR 0x01u             /* ATTR flags bit 0                        */
 
 enum { MOXI_CODEC_NONE = 0, MOXI_CODEC_ZSTD = 1 };
 enum { MOXI_FILTER_NONE = 0, MOXI_FILTER_SHUFFLE = 1, MOXI_FILTER_DELTA_SHUFFLE = 2 };
@@ -349,8 +364,8 @@ typedef struct moxi_matrix {
     uint32_t row_map, col_map;
     uint64_t n_rows, n_cols, n_stored;
     uint32_t first_chunk, n_chunks;
-    uint8_t elem_type, layout;
-    uint16_t flags;
+    uint8_t elem_type;
+    uint8_t flags; /* MOXI_MATRIX_SPARSE, _IMPLICIT_MISSING, _SYMMETRIC */
 } moxi_matrix;
 
 typedef struct moxi_chunk {
@@ -408,6 +423,14 @@ uint32_t moxi_find_attr(const moxi_file *file, uint8_t owner_type, uint32_t owne
  * one the file attribute `default` names; without that attribute, the only
  * matrix when there is exactly one. Otherwise MOXI_E_ARG. */
 int moxi_default_matrix(moxi_file *file, uint32_t *matrix_no);
+/* The structural keys (spec 15.1): attributes of the file or of an axis that say which field
+ * of a table holds the subject and which the time. */
+enum { MOXI_KEY_SUBJECT = 1, MOXI_KEY_TIME = 2 };
+/* The field that a key names for an axis: the one that the axis's own attribute names;
+ * without that, the one that the file's names, when the axis has a field of that name.
+ * Otherwise MOXI_OK with *field_no MOXI_NONE. MOXI_E_FORMAT when the keys of the file or of
+ * this axis, either of the two, break a rule: opening a file does not check them. */
+int moxi_axis_key(moxi_file *file, uint32_t axis, int key, uint32_t *field_no);
 /* The run of FIELD records that belong to one owner: first number and count. */
 void moxi_fields_of(const moxi_file *file, uint8_t owner_type, uint32_t owner,
                     uint32_t *first, uint32_t *count);
@@ -490,6 +513,13 @@ int moxi_array_copy(const moxi_array *array, uint8_t type, void *out, const void
  * for a symmetric matrix also those after them, where the other halves of the
  * rows are. Symmetric matrices are expanded to both triangles.
  *
+ * The value of a missing cell is zero, or *missing when that is given. Which cells are
+ * missing is in `validity`, and how many in n_missing. The file has a bitmap only for a
+ * dense matrix; for a sparse one the function makes it from what is stored: a missing cell
+ * is one that is stored as zero, or with MOXI_MATRIX_IMPLICIT_MISSING one that is not
+ * stored. (moxi_read_array gives the values of a chunk without any of this.) A caller to
+ * whom an unknown cell is not a zero has to look at one of these.
+ *
  * `type`, `missing` and MOXI_E_RANGE are as for moxi_array_copy. 0 for type means
  * the one of the matrix, with MOXI_UINT8 for bool; the function sets it. */
 #define MOXI_ALL UINT64_MAX
@@ -520,18 +550,26 @@ int moxi_read_matrix_array(moxi_file *file, uint32_t number, uint8_t type, moxi_
 /* A matrix in compressed rows, or with by_column in compressed columns. Row r
  * (column c) owns entries offsets[r] .. offsets[r+1]-1; indices are the numbers
  * of their columns (rows) and increase within it. Rows are counted from
- * first_row. A zero cell is never listed, whatever its sign. */
+ * first_row.
+ *
+ * The value of a cell that is not listed is zero. In most matrices it is a zero, and zero
+ * cells are never listed, but for a negative zero. With implicit_missing it is the other way
+ * round: every cell that is not listed is missing, and all that are listed, zeros among
+ * them, are present. */
 typedef struct moxi_sparse {
     /* set by the caller */
     uint8_t type;
     int by_column;
     const void *missing;
     /* set by the function; moxi_free_sparse frees the memory */
-    uint64_t n_rows, n_cols, n_entries, n_missing;
+    int implicit_missing; /* 1: a cell that is not listed is missing; 0: it is zero */
+    uint64_t n_rows, n_cols, n_entries;
+    uint64_t n_missing; /* of all cells, listed or not */
     uint64_t *offsets; /* n_rows + 1 (n_cols + 1) */
     uint32_t *indices; /* n_entries */
     void *values;      /* n_entries elements of `type` */
-    uint8_t *validity; /* bitmap of n_entries bits, or NULL when nothing is missing */
+    uint8_t *validity; /* bitmap of n_entries bits, or NULL when nothing is missing. With
+                        * implicit_missing, all are set */
 } moxi_sparse;
 
 int moxi_read_matrix_sparse(moxi_file *file, uint32_t number, uint64_t first_row, uint64_t n_rows,
@@ -575,7 +613,8 @@ typedef struct moxi_writer_options {
     /* For moxi_writer_open_path: non-zero makes moxi_writer_finish read the
      * new file back and run moxi_validate on it before it gets its name. The
      * writer itself does not check rules that need decoded arrays, such as
-     * unique identifiers or the shape of a tree. */
+     * unique identifiers or the shape of a tree. (It does check that `default`
+     * and the structural keys name what they must.) */
     int validate;
     /* Optional buffer that receives a message when opening fails. */
     char *errbuf;
@@ -718,7 +757,7 @@ int moxi_add_attr(moxi_writer *writer, uint8_t owner_type, uint32_t owner,
  *
  *   file_written  microseconds since 1970-01-01T00:00:00Z
  *   file_writer   the program writing the file, with its version, for
- *                 example "mieco 1.2.0 (moxi-c 0.5.0)" */
+ *                 example "mieco 1.2.0 (moxi-c 0.6.0)" */
 int moxi_set_file_written(moxi_writer *writer, int64_t microseconds);
 int moxi_set_file_writer(moxi_writer *writer, const char *program);
 
@@ -760,14 +799,16 @@ typedef struct moxi_matrix_spec {
 } moxi_matrix_spec;
 
 /* Low level: declare a matrix, then add its chunks in row order. The arrays
- * must already follow spec 10.3 for the layout. */
+ * must already follow spec 10.2 and 10.3 for the layout and the implicit value, which are
+ * those of the enums above; for a dense matrix, implicit is 0. */
 int moxi_begin_matrix(moxi_writer *writer, const moxi_matrix_spec *spec, uint8_t elem_type,
-                      uint8_t layout, uint32_t *matrix_no);
+                      uint8_t layout, uint8_t implicit, uint32_t *matrix_no);
 int moxi_add_chunk(moxi_writer *writer, uint32_t matrix_no, uint64_t row_count,
                    uint32_t values_array, uint32_t indices_array, uint32_t offsets_array);
 
 /* High level: hand over the cells as they are in memory, and the library chooses
- * the type (as for all moxi_values), the layout (spec 10.2) and the chunks (10.3),
+ * the type (as for all moxi_values), whether the matrix is dense, sparse without its zeros
+ * or sparse without its missing cells (spec 10.2), and the chunks (10.3),
  * and puts everything into the order of the file. Cells are not copied but for
  * one chunk at a time; compressed input needs up to 16 bytes per entry besides. */
 typedef struct moxi_cells {
@@ -781,13 +822,21 @@ typedef struct moxi_cells {
     /* Both NULL: `values` holds n_rows * n_cols cells. Otherwise it holds the
      * n_entries cells of compressed rows (columns); offsets has one element more
      * than there are rows (columns), and indices, the numbers of the columns
-     * (rows), increase within each of them. Zeros may be listed. */
+     * (rows), increase within each of them. What is not listed is zero, or with
+     * unlisted_missing it is missing. Zeros and missing cells may be listed in either
+     * case: a listed zero is a zero, and never becomes a missing cell. What
+     * moxi_read_matrix_sparse gave is handed over with unlisted_missing = its
+     * implicit_missing. */
     const void *offsets, *indices;
     uint8_t offsets_type, indices_type; /* any integer type, such as MOXI_INT32 */
     uint64_t n_entries;
+    int unlisted_missing;
 
     /* How to store them. Zero leaves the choice to the library. */
     uint8_t layout;             /* MOXI_LAYOUT_DENSE or MOXI_LAYOUT_SPARSE */
+    uint8_t implicit;           /* MOXI_IMPLICIT_ZERO or MOXI_IMPLICIT_MISSING, if it
+                                 * becomes sparse. A matter of size only: values and
+                                 * missing cells read the same */
     int keep_true;              /* list the values of a sparse bool matrix also when all
                                  * are true, which says nothing */
     const uint64_t *chunk_rows; /* the number of rows of each of n_chunks chunks */
@@ -851,7 +900,8 @@ typedef struct moxi_change {
      * and attributes that refer to its entries; with a field, the level of a hierarchy
      * that it is, and with its last level the hierarchy; with a matrix, the fields of its
      * rows and columns and the attribute `default` that names it; and with any object its
-     * attributes. */
+     * attributes. A structural key goes when no field that it names is left, and that of
+     * the file also when an axis without its own would have a field by it that cannot be one. */
     const moxi_object *drop;
     uint32_t n_drop;
 
@@ -914,6 +964,23 @@ typedef struct moxi_step {
  * the writer of a file, which has the history on disk already: make a dataset, and write
  * that. */
 int moxi_add_step(moxi_writer *writer, const moxi_step *step);
+
+#ifndef MOXI_NO_STDIO
+/* Adds the objects of a file to a writer that has none yet, and a row to their history
+ * unless step is NULL. That is what it takes to add something to a file: its arrays are
+ * carried over without compressing them again, and the older file is replaced only when the
+ * new one is complete.
+ *
+ *   moxi_writer_open_path("study.moxi", &options, &w);     first, to have the path
+ *   moxi_add_file(w, "study.moxi", &step);
+ *   moxi_add_axis(w, ...);                                 their numbers go on where those
+ *   moxi_write_matrix(w, ...);                             of the file end
+ *   moxi_writer_finish(w);
+ *
+ * The new file names the older one in derived_from. After a failure the writer can only be
+ * closed. */
+int moxi_add_file(moxi_writer *writer, const char *path, const moxi_step *step);
+#endif
 
 #endif /* MOXI_NO_WRITER */
 

@@ -98,7 +98,7 @@ TABLES <- list(
   axes        = c(role = 1, reserved = 3, ids = 4, length = 8),
   fields      = c(on = 1, reserved = 3, owner = 4, array = 4, reason = 4),
   matrices    = c(rows = 4, cols = 4, row_map = 4, col_map = 4, n_rows = 8, n_cols = 8, stored = 8,
-                  chunk = 4, chunks = 4, type = 1, layout = 1, flags = 2, reserved = 4),
+                  chunk = 4, chunks = 4, type = 1, flags = 1, reserved = 6),
   chunks      = c(start = 8, n = 8, values = 4, indices = 4, offsets = 4, reserved = 4),
   trees       = c(axis = 4, flags = 4, nodes = 8, parent = 4, length = 4, label = 4, support = 4),
   hierarchies = c(axis = 4, level = 4, levels = 4, reserved = 4),
@@ -106,6 +106,10 @@ TABLES <- list(
   attrs       = c(on = 1, flags = 1, reserved = 2, owner = 4, array = 4, reserved2 = 4) )
 NAMED  <- c('axes', 'fields', 'matrices', 'trees', 'hierarchies', 'attrs')
 NONE   <- NA
+# The flags of a matrix.
+SPARSE    <- 1
+MISSING   <- 2   # (Implicit: of a cell that isn't stored.)
+SYMMETRIC <- 4
 ROOT   <- 2 ^ 32 - 1   # NONE among the elements of an array, where NA is a missing one
 
 # An array of the elements `x`, NA where missing (but not NaN). For a list, `x`
@@ -137,7 +141,7 @@ arr <- function (type, x, ...) {
 # changes the list of tables, and `s$pad` makes the records of a table longer.
 moxi_bytes <- function (s, hash = TRUE) {
 
-  file   <- c(as.raw(c(0x89, 0x4D, 0x4F, 0x58, 0x49, 0x0D, 0x0A, 0x1A, 0x0A)), le(c(0, 2), 1), raw(5))
+  file   <- c(as.raw(c(0x89, 0x4D, 0x4F, 0x58, 0x49, 0x0D, 0x0A, 0x1A, 0x0A)), le(c(0, 3), 1), raw(5))
   block  <- function (b) {
     if (is.raw(b)) b <- list(bytes = b)
     at   <- length(file)
@@ -208,7 +212,7 @@ BASE <- list(
     writer  = arr('string',  'test'),
     written = arr('int64',   1e15, logical = 3),
     cells   = arr('uint8',   1:12),
-    values  = arr('float64', c(1.5, NA, -1)),
+    values  = arr('float64', c(1.5, 0, -1)),   # (Of `sparse`, where a stored zero is a missing cell.)
     indices = arr('uint32',  c(0, 3, 1)),
     offsets = arr('uint64',  c(0, 2, 2, 3)),
     half    = arr('int16',   c(0, 1, 0, -2, 3, NA)),
@@ -239,11 +243,11 @@ BASE <- list(
     list(name = 'tool',     on = 8, owner = 0, array = 'tools',  reason = NONE) ),
   matrices = list(
     list(name = 'counts', rows = 0, cols = 1, row_map = NONE, col_map = NONE, n_rows = 3, n_cols = 4, stored = 12,
-         chunk = 0, chunks = 1, type = 6, layout = 1),
+         chunk = 0, chunks = 1, type = 6),
     list(name = 'sparse', rows = 0, cols = 1, row_map = 'order', col_map = NONE, n_rows = 3, n_cols = 4, stored = 3,
-         chunk = 1, chunks = 1, type = 11, layout = 2),
+         chunk = 1, chunks = 1, type = 11, flags = SPARSE),
     list(name = 'distance', rows = 0, cols = 0, row_map = 'order2', col_map = 'order2', n_rows = 3, n_cols = 3, stored = 6,
-         chunk = 2, chunks = 1, type = 3, layout = 1, flags = 1) ),
+         chunk = 2, chunks = 1, type = 3, flags = SYMMETRIC) ),
   chunks = list(
     list(start = 0, n = 3, values = 'cells',  indices = NONE,      offsets = NONE),
     list(start = 0, n = 3, values = 'values', indices = 'indices', offsets = 'offsets'),
@@ -302,7 +306,7 @@ expect_forms <- function (no, want, info = NULL) expect_identical(forms(no), rep
 x    <- good()
 ids  <- list(c('s1', 's2', 's3'), c('t1', 't2', 't3', 't4'))
 cell <- function (x, name) x$matrices[[name]]$values
-expect_identical(x$version, '0.2')
+expect_identical(x$version, '0.3')
 expect_identical(x$attributes, list(default = 'counts', file_writer = 'test', file_written = as.POSIXct(1e9, origin = '1970-01-01', tz = 'UTC')))
 expect_identical(x$axes$sample$fields$age, c(30L, NA, 50L))
 expect_identical(x$axes$sample$field_info, list(age = list(reason = factor(c(NA, 'not asked', NA), levels = c('lost', 'not asked')))))
@@ -351,9 +355,9 @@ expect_identical(y[names(y) != 'sha256'], x[names(x) != 'sha256'])
 # One empty matrix without chunks.
 y <- good({
   s$arrays$none  <- arr('string', character(0))
-  s$axes[[3]]    <- list(name = 'nothing', role = 3, ids = 'none', length = 0)
+  s$axes[[3]]    <- list(name = 'nothing', role = 255, ids = 'none', length = 0)
   s$matrices[[4]] <- list(name = 'empty', rows = 2, cols = 1, row_map = NONE, col_map = NONE, n_rows = 0, n_cols = 4, stored = 0,
-                          chunk = 3, chunks = 0, type = 8, layout = 2)
+                          chunk = 3, chunks = 0, type = 8, flags = SPARSE)
 })
 expect_identical(y$matrices[1:3], x$matrices)
 expect_identical(cell(y, 'empty'), matrix(0L, 0, 4, dimnames = list(NULL, ids[[2]])))
@@ -375,18 +379,50 @@ for (type in TYPES[1:11]) {
   expect_forms(0L, unname(v), info = type)
 }
 
+# A sparse matrix of what isn't missing: a zero that it stores is a zero, and what it
+# doesn't store is NA. Of symmetric ones, the other half too. No binding is given it as a
+# sparse table, in which those cells would be zeros.
+y <- good({
+  s$matrices[[2]]$flags <- SPARSE + MISSING
+  s$matrices[[3]] <- utils::modifyList(s$matrices[[3]], list(stored = 3, flags = SPARSE + MISSING + SYMMETRIC))
+  s$arrays$half     <- arr('int16',  c(0, 5, 0))
+  s$arrays$half_col <- arr('uint32', c(0, 0, 1))
+  s$arrays$half_off <- arr('uint64', c(0, 1, 2, 3))
+  s$chunks[[3]] <- list(start = 0, n = 3, values = 'half', indices = 'half_col', offsets = 'half_off')
+})
+known <- rbind(s3 = c(t1 = 1.5, t2 = NA, t3 = NA, t4 = 0), s1 = NA, s2 = c(NA, -1, NA, NA))
+expect_identical(cell(y, 'sparse'), known)
+expect_identical(cell(y, 'distance'), matrix(c(0L, 5L, NA, 5L, NA, 0L, NA, 0L, NA), 3, dimnames = dimnames(cell(x, 'distance'))))
+expect_identical(.Call(C_moxi_r_matrix, tmp, 1L, 0L), unname(known))
+expect_identical(moxi_part(read_moxi(tmp, 'sparse'), 'counts'), known)
+if (requireNamespace('Matrix', quietly = TRUE)) {
+  z <- read_moxi(tmp, 'sparse', sparse = TRUE)
+  expect_identical(z$matrices, y$matrices)
+  # As moxi::moxi_read(sparse = TRUE) gives it: with a mark that mieco looks at.
+  z$matrices$sparse$values   <- methods::new('dgCMatrix', i = c(0L, 2L, 0L), p = c(0L, 1L, 2L, 2L, 3L), x = c(1.5, -1, 0), Dim = 3:4, Dimnames = dimnames(known))
+  z$matrices$sparse$implicit <- 'missing'
+  expect_identical(moxi_part(z, 'counts'), known)
+  v <- structure(z$matrices$sparse$values, moxi_implicit = 'missing')
+  expect_identical(native_counts(v), known)
+  expect_identical(no_mieco(shannon(structure(abs(v), moxi_implicit = 'missing'))), no_mieco(shannon(abs(known))))
+  for (cls in c('TsparseMatrix', 'RsparseMatrix')) expect_identical(moxi_known(methods::as(v, cls), 'missing'), known, info = cls)
+  expect_identical(moxi_known(v, 'zero'), v)
+  half <- methods::new('dsCMatrix', i = c(0L, 0L), p = c(0L, 1L, 2L), x = c(1, 2), Dim = c(2L, 2L), uplo = 'U')
+  expect_identical(moxi_known(half, 'missing'), matrix(c(1, 2, 2, NA), 2))
+}
+
 # The lower triangle of a symmetric matrix, stored as sparse, in two chunks; as
 # numbers, and as the places of what is true.
 for (type in c('int8', 'bool')) {
   y <- good({
-    s$arrays$v1 <- arr('int8',   c(5, NA))
+    s$arrays$v1 <- arr('int8',   c(5, 0))
     s$arrays$v2 <- arr('int8',   c(2, 1))
     s$arrays$i1 <- arr('uint32', c(0, 0))
     s$arrays$i2 <- arr('uint32', c(1, 3))
     s$arrays$o1 <- arr('uint64', c(0, 1, 2))
     s$arrays$o2 <- arr('uint64', c(0, 0, 2))
     s$matrices[[4]] <- list(name = 'linked', rows = 1, cols = 1, row_map = NONE, col_map = NONE, n_rows = 4, n_cols = 4, stored = 4,
-                            chunk = 3, chunks = 2, type = match(type, TYPES), layout = 2, flags = 1)
+                            chunk = 3, chunks = 2, type = match(type, TYPES), flags = SPARSE + SYMMETRIC)
     s$chunks[4:5] <- list(
       list(start = 0, n = 2, values = if (type == 'bool') NONE else 'v1', indices = 'i1', offsets = 'o1'),
       list(start = 2, n = 2, values = if (type == 'bool') NONE else 'v2', indices = 'i2', offsets = 'o2') )
@@ -397,6 +433,31 @@ for (type in c('int8', 'bool')) {
   expect_true(y$matrices$linked$symmetric)
   expect_forms(3L, v, info = type)
 }
+
+# The structural keys: the file's, for each axis with a field of that name, and an
+# axis's own. (The subjects of the samples are entries of an axis of their own.)
+keyed <- quote({
+  s$arrays$people  <- arr('string', c('anna', 'ben'))
+  s$axes[[3]]      <- list(name = 'subject', role = 3, ids = 'people', length = 2)
+  s$arrays$who     <- arr('uint32', c(1, 0, NA), logical = 4, param = 2)
+  s$fields         <- c(s$fields[1], list(list(name = 'who', on = 1, owner = 0, array = 'who', reason = NONE)), s$fields[-1])
+  s$levels         <- list(list(field = 2, confidence = NONE), list(field = 3, confidence = 4))
+  s$arrays$subject <- arr('string', 'who')
+  s$arrays$time    <- arr('string', 'age')
+  s$attrs          <- c(s$attrs, list(list(name = 'subject_key', on = 0, flags = 1, array = 'subject'), list(name = 'time_key', on = 1, owner = 0, flags = 1, array = 'time')))
+})
+y <- read_moxi(put(changed(keyed, TRUE)))
+expect_identical(y$axes$subject$role, 'subject')
+expect_identical(y$attributes$subject_key, 'who')
+expect_identical(y$axes$sample$attributes, list(time_key = 'age'))
+expect_identical(sample_data(y)$who, c('ben', 'anna', NA))
+expect_true('keys: subject = who' %in% utils::capture.output(print(y)))
+broken <- function (message, change) refused(changed(bquote({ .(keyed); .(substitute(change)) })), message)
+broken('names a field that no axis has (15.1)',         s$arrays$subject <- arr('string', 'none'))
+broken('axis 0: its `time_key` names a field that it',  s$arrays$time <- arr('string', 'none'))
+broken('is not a ref to an axis of role subject',       s$arrays$subject <- arr('string', 'age'))
+broken('is not a ref to an axis of role subject',       s$axes[[3]]$role <- 255)
+broken('must be one string (15.1)',                     s$attrs[[4]]$flags <- 0)
 
 # A dataset of samples only.
 y <- good(s <- list(arrays = s$arrays, axes = s$axes[1], attrs = s$attrs[-1]))
@@ -436,23 +497,23 @@ wide <- quote({
   s$levels <- list(list(field = 4, confidence = NONE), list(field = 5, confidence = 6))
 
   s$arrays$none <- arr('string', character(0))
-  s$axes[[3]]   <- list(name = 'nothing', role = 3, ids = 'none', length = 0)
+  s$axes[[3]]   <- list(name = 'nothing', role = 255, ids = 'none', length = 0)
   s$arrays$a1   <- arr('int32', c(1:7, NA))
   s$arrays$a2   <- arr('int32', c(-2 ^ 31, NA, 0, 5))
-  s$arrays$b    <- arr('int32', c(-2 ^ 31, NA, 7))
+  s$arrays$b    <- arr('int32', c(-2 ^ 31, 0, 7))
   s$arrays$void <- arr('int32', numeric(0))
-  s$arrays$huge <- arr('uint64', c(2 ^ 60, NA, 7))
-  s$arrays$fits <- arr('uint64', c(2 ^ 31 - 1, NA, 7))
+  s$arrays$huge <- arr('uint64', c(2 ^ 60, 0, 7))
+  s$arrays$fits <- arr('uint64', c(2 ^ 31 - 1, 0, 7))
   for (n in 2:4) {
     s$arrays[[paste0('indices', n)]] <- s$arrays$indices
     s$arrays[[paste0('offsets', n)]] <- s$arrays$offsets
   }
-  to <- function (name, chunk, chunks, type, layout, stored) list(
+  to <- function (name, chunk, chunks, type, flags, stored) list(
     name = name, rows = 0, cols = 1, row_map = NONE, col_map = NONE, n_rows = 3, n_cols = 4, stored = stored,
-    chunk = chunk, chunks = chunks, type = type, layout = layout)
+    chunk = chunk, chunks = chunks, type = type, flags = flags)
   s$matrices[4:8] <- list(
-    to('dense32', 3, 2, 4, 1, 12), to('sparse32', 5, 1, 4, 2, 3), to('huge', 6, 1, 9, 2, 3),
-    utils::modifyList(to('void', 7, 1, 4, 1, 0), list(cols = 2, n_cols = 0)), to('fits', 8, 1, 9, 2, 3) )
+    to('dense32', 3, 2, 4, 0, 12), to('sparse32', 5, 1, 4, SPARSE, 3), to('huge', 6, 1, 9, SPARSE, 3),
+    utils::modifyList(to('void', 7, 1, 4, 0, 0), list(cols = 2, n_cols = 0)), to('fits', 8, 1, 9, SPARSE, 3) )
   s$chunks[4:9] <- list(
     list(start = 0, n = 2, values = 'a1',   indices = NONE,       offsets = NONE),
     list(start = 2, n = 1, values = 'a2',   indices = NONE,       offsets = NONE),
@@ -501,8 +562,8 @@ end  <- length(base)
 set  <- function (at, to) { base[at + seq_along(to) - 1] <- as.raw(to); base }
 refused(base[1:95],          'too short to be a moxi file')
 refused(set(3, 0),           'the magic bytes are wrong (3)')
-refused(set(10, 1),          'unknown format version: format version 1.2 is not supported (17)')
-refused(set(11, 1),          'format version 0.1 is not supported (17)')
+refused(set(10, 1),          'unknown format version: format version 1.3 is not supported (17)')
+refused(set(11, 2),          'format version 0.2 is not supported (17)')
 refused(base[-end],          'the end magic is wrong: the file is truncated')
 refused(c(base, raw(8)),     'the end magic is wrong')
 refused(base[-(17:24)],      'file_size in the trailer does not match the file (4)')
@@ -679,12 +740,12 @@ bad('matrix 0: axis out of range (10.1)',              s$matrices[[1]]$cols <- 2
 bad('matrix 0: elem_type 0 is never valid (17)',       s$matrices[[1]]$type <- 0)
 bad('matrix 0: unknown elem_type 14 (17)',             s$matrices[[1]]$type <- 14)
 bad('matrix 0: elem_type must be bool or a number',    s$matrices[[1]]$type <- 12)
-bad('matrix 0: layout 0 is never valid (17)',          s$matrices[[1]]$layout <- 0)
-bad('matrix 0: unknown layout 3 (17)',                 s$matrices[[1]]$layout <- 3)
-bad('matrix 0: unknown flag bits (17)',                s$matrices[[1]]$flags <- 2)
+bad('matrix 0: a flag bit is set that must be zero (10.1)', s$matrices[[1]]$flags <- 8)
+bad('matrix 0: a dense matrix has the flag for implicit missing (10.1)', s$matrices[[1]]$flags <- MISSING)
+bad('the values_array of a sparse matrix has a validity bitmap (10.2)', s$arrays$values <- arr('float64', c(1.5, NA, -1)))
 bad('without a map the shape must equal the axis',     s$matrices[[1]]$n_cols <- 5)
 bad('a map must be a complete uint32 array of the',    s$matrices[[1]]$row_map <- 'cells')
-bad('a symmetric matrix needs the same axis, map and', s$matrices[[1]]$flags <- 1)
+bad('a symmetric matrix needs the same axis, map and', s$matrices[[1]]$flags <- SYMMETRIC)
 bad('a symmetric matrix needs the same axis, map and', s$matrices[[3]]$col_map <- 'order')
 bad('its chunks must follow those of the matrix',      s$matrices[[1]]$chunk <- 1)
 bad('its chunks must follow those of the matrix',      s$matrices[[3]]$chunks <- 2)
@@ -712,9 +773,8 @@ for (v in c(TRUE, FALSE)) {
   bad('chunk 0: offsets decrease or overrun (10.3)',     s$arrays$offsets <- arr('uint64', c(0, 2, 1, 3)), verify = v)
   bad('out of range or out of order in row 0 (10.3)',    s$arrays$indices <- arr('uint32', c(0, 4, 1)), verify = v)
   bad('out of range or out of order in row 0 (10.3)',    s$arrays$indices <- arr('uint32', c(3, 0, 1)), verify = v)
-  bad('a zero is stored explicitly in row 2 (10.2)',     s$arrays$values <- arr('float64', c(1.5, NA, 0)), verify = v)
   bad('a cell above the diagonal is stored in row 0 (10.2)', {
-    s$matrices[[2]] <- utils::modifyList(s$matrices[[2]], list(cols = 0, col_map = 'order', n_cols = 3, flags = 1))
+    s$matrices[[2]] <- utils::modifyList(s$matrices[[2]], list(cols = 0, col_map = 'order', n_cols = 3, flags = SPARSE + SYMMETRIC))
     s$arrays$indices <- arr('uint32', c(0, 2, 1))
   }, verify = v)
 }
@@ -731,7 +791,7 @@ bad('matrix 0, chunk 0: size overflow', {
 bad('matrix 0, chunk 1: size overflow', {
   s$arrays$map <- claim('uint32', 2 ^ 61)
   s$arrays$row <- arr('uint8', 1)
-  s$matrices   <- big(n_rows = 2 ^ 61, n_cols = 2 ^ 61, cols = 0, flags = 1, chunks = 2)
+  s$matrices   <- big(n_rows = 2 ^ 61, n_cols = 2 ^ 61, cols = 0, flags = SYMMETRIC, chunks = 2)
   s$chunks     <- list(list(start = 0, n = 1, values = 'row',             indices = NONE, offsets = NONE),
                        list(start = 1, n = 2 ^ 60, values = 'cells', indices = NONE, offsets = NONE))
 })
@@ -739,7 +799,7 @@ bad('matrix 0: size overflow', {
   s$arrays$map <- arr('uint32', 0:7)
   s$arrays$two <- arr('uint64', c(0, 0))
   s$arrays$all <- claim('uint32', 2 ^ 61)
-  s$matrices   <- big(n_rows = 8, n_cols = 8, type = 1, layout = 2, chunks = 8)
+  s$matrices   <- big(n_rows = 8, n_cols = 8, type = 1, flags = SPARSE, chunks = 8)
   s$chunks     <- lapply(0:7, function (i) list(start = i, n = 1, values = NONE, indices = 'all', offsets = 'two'))
 })
 for (n in 2 ^ c(30, 31)) {
@@ -749,12 +809,12 @@ for (n in 2 ^ c(30, 31)) {
     s$arrays$off  <- claim('uint64', n + 1)
     s$arrays$idx  <- arr('uint32', numeric(0))
     s$arrays$val  <- arr('uint8', numeric(0))
-    s$matrices    <- big(n_rows = n, n_cols = 2 ^ 23, row_map = 'rows', col_map = 'cols', type = 6, layout = 2, stored = 0)
+    s$matrices    <- big(n_rows = n, n_cols = 2 ^ 23, row_map = 'rows', col_map = 'cols', type = 6, flags = SPARSE, stored = 0)
     s$chunks      <- list(list(start = 0, n = n, values = 'val', indices = 'idx', offsets = 'off'))
     if (n == 2 ^ 31) {   # as dense, without columns: the offsets would be beyond the limit
       s$arrays$off  <- NULL
       s$arrays$cols <- arr('uint32', numeric(0))
-      s$matrices[[1]] <- utils::modifyList(s$matrices[[1]], list(n_cols = 0, layout = 1))
+      s$matrices[[1]] <- utils::modifyList(s$matrices[[1]], list(n_cols = 0, flags = 0))
       s$chunks[[1]]   <- list(start = 0, n = n, values = 'val', indices = NONE, offsets = NONE)
     }
     s$fields      <- s$fields[-5]

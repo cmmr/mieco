@@ -30,8 +30,11 @@
 #' @param sparse   Return the matrices that the file stores as sparse as sparse
 #'        matrices (`dgCMatrix`, or `lgCMatrix` for `TRUE` and `FALSE`)? They
 #'        take less memory when most of the values are zero, and mieco's
-#'        functions read them as they are. Needs the \pkg{Matrix} package, which
-#'        comes with R. Default: `FALSE`, ordinary matrices.
+#'        functions read them as they are. One that is mostly missing, which the
+#'        file stores without its missing cells, is an ordinary matrix in any case:
+#'        in a sparse one the cells that it leaves out are zeros. Needs the
+#'        \pkg{Matrix} package, which comes with R. Default: `FALSE`, ordinary
+#'        matrices.
 #'
 #' @param verify   Check the file first: every rule of the format, and the
 #'        hash that covers all of its bytes, so that any damage is found.
@@ -49,8 +52,9 @@
 #'   * `attributes` : A named list of what the file says about the dataset,
 #'     such as `title`, `data_citation` and `data_license`. `default` is the
 #'     name of the matrix to use when none is named.
-#'   * `axes` : A named list of the samples and of each kind of feature. An
-#'     axis has a `role` (`"sample"`, `"feature"` or `"other"`) and `fields`, a
+#'   * `axes` : A named list of the samples, of each kind of feature, and of any
+#'     other table, such as that of the subjects. An axis has a `role`
+#'     (`"sample"`, `"feature"`, `"subject"` or `"other"`) and `fields`, a
 #'     data frame of metadata with the names of the samples or features as
 #'     row names.
 #'   * `matrices` : A named list. A matrix has `values`, with row and column
@@ -71,8 +75,8 @@
 #'   a summary of what it holds whether or not that package is loaded.
 #'
 #' @section Versions of the format:
-#'   This function reads version 0.2 of the format, which is still a draft.
-#'   Files of version 0.1 are refused: write them again from their sources,
+#'   This function reads version 0.3 of the format, which is still a draft.
+#'   Files of earlier versions are refused: write them again from their sources,
 #'   with the current \pkg{moxi} package or program.
 #'
 #' @section What mieco takes from the object:
@@ -102,8 +106,8 @@
 #'   no tip, and the functions that need a tree need one for every feature.
 #'
 #' @section Missing values:
-#'   A cell that the file marks as missing is `NA`, which is not the same as
-#'   zero. Sequence counts normally have none. Many of mieco's functions
+#'   A cell that is missing in the file is `NA`, however the file stores its
+#'   matrix, which is not the same as zero. Sequence counts normally have none. Many of mieco's functions
 #'   refuse a table with `NA`, and the results of others are `NA` for the
 #'   samples that have one: first replace them, or leave out their features, as
 #'   suits the data. Missing metadata are `NA` too; see [mieco_missing] for how
@@ -191,13 +195,16 @@ read_moxi <- function (file, matrix = NULL, sparse = FALSE, verify = TRUE) {
     ids    <- list(side(m$row_axis, m$row_map), side(m$col_axis, m$col_map))
     row    <- table_of('matrix_rows', i - 1L, ids[[1L]])
     col    <- table_of('matrix_cols', i - 1L, ids[[2L]])
-    values <- moxi_read_cells(file, i - 1L, sparse && m$layout == 'sparse', ids)
+    # (Not as sparse where the cells that aren't stored are missing: to most of what
+    # reads such a matrix, they would be zeros.)
+    values <- moxi_read_cells(file, i - 1L, sparse && identical(m$implicit, 'zero'), ids)
     list(
       row_axis       = axis[[m$row_axis + 1L]],
       col_axis       = axis[[m$col_axis + 1L]],
       values         = values,
       type           = if (m$type %in% MOXI_INTEGERS && !is.integer(values)) 'integer',
       symmetric      = m$symmetric,
+      implicit       = if (isS4(values)) m$implicit,
       row_fields     = if (length(row$fields)) row$fields,
       row_field_info = row$info,
       col_fields     = if (length(col$fields)) col$fields,

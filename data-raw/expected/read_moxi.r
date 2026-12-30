@@ -9,7 +9,8 @@
 #
 # read_moxi_types.moxi has the rest of what the format can store: every type,
 # integers that R holds as doubles, lists, ordered factors, reasons why a value
-# is missing, attributes of everything, and a history.
+# is missing, a matrix that is mostly missing and stored without those cells, subjects
+# and the structural keys, attributes of everything, and a history.
 #
 # read_moxi.rds has the objects that moxi_read() returns for these two files
 # and the example, and how they print: read_moxi() must return the same.
@@ -148,6 +149,7 @@ types$l_date  <- of(as.Date('2024-01-01'), as.Date(c('2024-01-02', NA)))
 types$l_level <- of(factor('a', levels = c('a', 'b')), factor(c('b', NA), levels = c('a', 'b')))
 types$l_ref   <- of(structure(1:2, moxi_ref = 'sample'), structure(3L, moxi_ref = 'sample'))
 types$l_none  <- rep(list(NULL), n)
+types$who     <- ints('anna', 'ben')   # subjects, by the key below
 
 y <- moxi_new(attributes = list(
   title = 'Every type', data_owner = 'one', data_citation = c('one', 'two'), 'test:single' = 1L,
@@ -172,7 +174,13 @@ y <- moxi_add_matrix(
 y <- moxi_add_matrix(y, 'present', cells > 0, col_axis = 'taxon')
 y <- moxi_add_matrix(y, 'float', cells / 2, col_axis = 'taxon', type = 'float32')
 y <- moxi_add_matrix(y, 'large', cells * 2^40, col_axis = 'taxon', type = 'integer')
+# Three cells that are known, one of them a zero: stored without the others.
+few <- cells
+few[] <- NA
+few[cbind(c(2, 50, 299), c(5, 3, 2))] <- c(1, 0, 7)
+y <- moxi_add_matrix(y, 'few', few, col_axis = 'taxon', type = 'integer')
 y$attributes$default <- 'counts'
+moxi_keys(y) <- c(subject = 'who', time = 'date')
 y <- moxi_add_hierarchy(y, 'Genus', axis = 'taxon', attributes = list(source = 'SILVA'))
 y <- moxi_add_tree(y, structure(class = 'phylo', list(
   edge = matrix(c(4L, 4L, 4L, 1L, 2L, 3L), ncol = 2), Nnode = 1L, tip.label = c('t1', 't2', 't3'),
@@ -192,6 +200,7 @@ files <- c(
   example = 'inst/extdata/example.moxi',
   edge    = 'tests/full/expected/read_moxi.moxi',
   types   = 'tests/full/expected/read_moxi_types.moxi' )
+stopifnot(identical(moxi_info(files[['types']])$matrices$implicit, c('zero', 'zero', 'zero', 'zero', 'missing')))
 saveRDS(
   lapply(files, function (f) {
     x <- moxi_read(f)

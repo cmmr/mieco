@@ -38,10 +38,17 @@ static const char *copy_of (moxi_str s) {
   return out;
 }
 
+// What reading an array or a matrix returned: a lack of memory ends the call here, and is
+// no fault of the file's.
+static int read_rc (int rc) {
+  if (rc == MOXI_E_NOMEM) mi_no_memory("Insufficient memory."); // # nocov
+  return rc;
+}
+
 // The text of an array, a node.
 static mi_node *texts_of (moxi_file *f, uint32_t number) {
   moxi_array a;
-  if (moxi_read_array(f, number, &a) != MOXI_OK) return NULL;
+  if (read_rc(moxi_read_array(f, number, &a)) != MOXI_OK) return NULL;
   if (a.type != MOXI_STRING || a.length > INT_MAX) { moxi_free_array(f, &a); return NULL; }
   mi_node *x = mi_node_new(NULL, MI_T_STRING, (size_t) a.length);
   for (uint64_t k = 0; k < a.length; k++) {
@@ -865,7 +872,7 @@ static const mi_node *column_of (const get_t *g, const char *key, int type) {
   moxi_array a;
   mi_node   *x = NULL;
   if (number != MOXI_NONE && type == MI_T_STRING) x = texts_of(g->f, number);
-  else if (number != MOXI_NONE && moxi_read_array(g->f, number, &a) == MOXI_OK) {
+  else if (number != MOXI_NONE && read_rc(moxi_read_array(g->f, number, &a)) == MOXI_OK) {
     int real = a.type == MOXI_FLOAT64;
     if (a.length <= INT_MAX && a.type != MOXI_STRING && a.type != MOXI_LIST && (type == MI_T_DOUBLE) == real) {
       x = mi_node_new(NULL, type, (size_t) a.length);
@@ -906,7 +913,7 @@ static mi_node *entries_at (const get_t *g, uint32_t axis, uint32_t map) {
   if (!all) damaged(g, "an axis has no names."); // # nocov
   if (map == MOXI_NONE) return all;
   moxi_array a;
-  if (moxi_read_array(g->f, map, &a) != MOXI_OK) damaged(g, moxi_errmsg(g->f)); // # nocov
+  if (read_rc(moxi_read_array(g->f, map, &a)) != MOXI_OK) damaged(g, moxi_errmsg(g->f)); // # nocov
   mi_node *x = mi_node_new(NULL, MI_T_STRING, (size_t) a.length);
   for (size_t k = 0; k < x->n; k++) x->v.s[k] = all->v.s[((const uint32_t *) a.data)[k]];
   moxi_free_array(g->f, &a);
@@ -922,7 +929,7 @@ static void read_cells (const get_t *g, uint32_t no, uint64_t first, uint64_t n,
   d.missing   = x->type == MI_T_DOUBLE ? (const void *) &na : (const void *) &na_int;
   d.by_column = by_column;
   d.data      = x->type == MI_T_DOUBLE ? (void *) (x->v.d + at) : (void *) (x->v.i + at);
-  if (moxi_read_matrix_dense(g->f, no, first, n, &d) != MOXI_OK) damaged(g, moxi_errmsg(g->f));
+  if (read_rc(moxi_read_matrix_dense(g->f, no, first, n, &d)) != MOXI_OK) damaged(g, moxi_errmsg(g->f));
 }
 
 // The n values that `from` leads to.
@@ -950,8 +957,9 @@ static mi_node *values_at (const get_t *g, const char *from, int type, size_t n)
     s.type      = MOXI_FLOAT64;
     s.missing   = &na;
     s.by_column = 1;
-    if (moxi_read_matrix_sparse(g->f, no, 0, MOXI_ALL, &s) != MOXI_OK) damaged(g, moxi_errmsg(g->f));
+    if (read_rc(moxi_read_matrix_sparse(g->f, no, 0, MOXI_ALL, &s)) != MOXI_OK) damaged(g, moxi_errmsg(g->f));
     const double *v = (const double *) s.values;
+    if (s.implicit_missing) for (size_t k = 0; k < n; k++) x->v.d[k] = na;   // (What isn't listed.)
     for (size_t c = 0, start = 0; c < N; start += N - 1 - c, c++)
       for (uint64_t k = s.offsets[c]; k < s.offsets[c + 1]; k++)
         if (s.indices[k] > c) x->v.d[start + s.indices[k] - c - 1] = v[k];

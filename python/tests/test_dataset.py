@@ -207,3 +207,24 @@ def test_a_figure_with_the_metadata_of_a_study(tmp_path):
     assert (tmp_path / "0.svg").read_bytes() == (tmp_path / "1.svg").read_bytes()
     with pytest.raises(mieco.InputError, match="no metadata"):
         ord.plot(groups="site", data=Dataset(x))
+
+
+def test_a_table_that_is_mostly_missing(tmp_path):
+    # The file stores it without its missing cells, and with the zeros that are known.
+    x = np.full((40, 25), np.nan)
+    x[[0, 3, 3, 39], [1, 2, 24, 0]] = [4, 0, 2.5, 7]
+    x[5] = np.arange(25)
+    study = Dataset(x)
+    study.save(tmp_path / "x.moxi")
+    assert (tmp_path / "x.moxi").stat().st_size < 4000
+    for sparse in (False, True):  # (As a sparse table, what it leaves out would be zeros.)
+        back = mieco.read_moxi(tmp_path / "x.moxi", sparse=sparse)
+        assert isinstance(back.counts, np.ndarray) and same(back.counts, x) and same(study.counts, x)
+        assert same(mieco.observed(back).values, mieco.observed(x).values) and np.isnan(mieco.observed(back).values[0])
+    # A sparse one with a missing cell: that one alone is missing.
+    sp = pytest.importorskip("scipy.sparse")
+    y = np.zeros((40, 25))
+    y[[0, 3, 39], [1, 24, 0]] = [4, np.nan, 7]
+    Dataset(sp.csr_array(y)).save(tmp_path / "y.moxi")
+    assert same(mieco.read_moxi(tmp_path / "y.moxi").counts, y)
+    assert same(mieco.read_moxi(tmp_path / "y.moxi", sparse=True).counts.toarray(), y)

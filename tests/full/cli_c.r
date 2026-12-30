@@ -477,6 +477,14 @@ cli_fixture_files <- function (fx = cli_fixtures()) {
     r <- cli_run_in(dir, 'R', c('convert', '--counts', 'n20.tsv', '--data', 'm20.tsv', '--out', 'new.moxi'), as_is = TRUE)
     r$files[['new.moxi']]
   })
+  # A table that is mostly missing, which the file stores without the missing cells.
+  few <- replace(fx$counts, TRUE, NA)
+  few[cbind(c(1, 1, 5, 20), c(2, 3, 1, 12))] <- c(4, 0, 2.5, 7)
+  tsv('few20.tsv', cli_table(structure(few, .mieco = list(kind = 'table'))))
+  put('few20.moxi', {
+    r <- cli_run_in(dir, 'R', c('convert', '--counts', 'few20.tsv', '--out', 'new.moxi'), as_is = TRUE)
+    r$files[['new.moxi']]
+  })
   res('bray20.moxi',  'bray', '--counts', 'n20.moxi')
   res('pcoa20.moxi',  'pcoa', '--dm', 'bray20.moxi')
   res('split20.moxi', 'pcoa', '--dm', 'bray20.moxi', '--split', 'grp', '--data', 'n20.moxi')
@@ -524,6 +532,8 @@ cli_fixture_cases <- function () {
     # The metadata in the file of the counts.
     c('da_ttest', s, '--groups', 'grp', r), c('da_lm', s, '--formula', '~ x + grp', '--term', 'grp', r), c('da_ttest', s, '--groups', 'nope'), c('cca', s, '--formula', '~ grp', p, r), c('pca', s, '--split', 'grp', r),
     c('pca', s, '--split', 'grp', '--data', 'n20.moxi', '--part', 'levels', '-'), c('batch_correct', s, '--method', 'combat', '--batch', 'grp', '--norm', 'clr', r), c('core_features', s, '--groups', 'grp', r),
+    # A table that is mostly missing.
+    c('observed', '--counts', 'few20.moxi', r), c('bray', '--counts', 'few20.moxi', '--result', 'new.moxi'), c('convert', '--counts', 'few20.moxi', '--out', 'new.tsv'), c('convert', '--counts', 'few20.moxi', '--out', 'new.biom'), c('convert', '--counts', 'few20.tsv', '--out', 'new.moxi'),
     # Trees written and read, and a file that has one.
     c('prune_tree', '--tree', 'study.moxi', '--tips', '@study.moxi', '--out', 'new.nwk', r), c('prune_tree', '--tree', 'tree.nwk', '--tips', 'F1', 'F3', 'F6'), c('prune_tree', '--tree', 'tree.nwk', '--tips', '@biom.tsv', '--out', 'new.nwk.gz'), c('prune_tree', '--tree', 'tree.nwk', '--tips', 'zz'),
     c('root_midpoint', '--tree', 'tree.nwk', '--out', '-', '--result', 'new.moxi'), c('philr', '--counts', 'study.moxi', r), c('ilr', '--counts', 'cols.tsv', '--basis', 'tree.nwk', r), c('ilr', '--counts', 'cols.tsv', '--basis', 'cols.tsv'),

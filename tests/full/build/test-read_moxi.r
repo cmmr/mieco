@@ -79,7 +79,16 @@ for (f in c('example', 'edge', 'types')) {
   expect_identical(class(x), c('moxi', 'mieco'), info = f)
   expect_identical(as_moxi(x), ref[[f]]$object, info = f)
   expect_identical(read_moxi(path, verify = FALSE), x, info = f)
-  if (has_matrix) expect_identical(as_moxi(read_moxi(path, sparse = TRUE)), ref[[f]]$sparse, info = f)
+  if (has_matrix) {
+    # (But for a matrix that is stored without its missing cells, which moxi_read()
+    # gives as a sparse one with a mark, and read_moxi() as an ordinary one.)
+    want <- ref[[f]]$sparse
+    for (m in names(want$matrices)) if (identical(want$matrices[[m]]$implicit, 'missing')) {
+      expect_identical(attr(want$matrices[[m]]$values, 'moxi_implicit'), 'missing')
+      want$matrices[[m]] <- ref[[f]]$object$matrices[[m]]
+    }
+    expect_identical(as_moxi(read_moxi(path, sparse = TRUE)), want, info = f)
+  }
   # Printed by print.mieco() as the moxi package prints it.
   expect_identical(utils::capture.output(print(x, width = 80)), ref[[f]]$lines, info = f)
   expect_identical(utils::capture.output(print(x, width = 30)), ref[[f]]$narrow, info = f)
@@ -91,8 +100,8 @@ expect_identical(class(ref$types$sparse$matrices$present$values)[[1]], 'lgCMatri
 marked <- Filter(function (v) !is.null(attr(v, 'moxi_type')), ref$types$object$axes$sample$fields)
 expect_identical(names(marked), c('u32_1', 'i64', 'u64', 'l_u64'))
 expect_identical(unique(lapply(marked, attr, 'moxi_type')), list('integer'))
-expect_identical(lapply(ref$types$object$matrices, `[[`, 'type'), list(counts = NULL, present = NULL, float = NULL, large = 'integer'))
-expect_identical(lapply(ref$types$sparse$matrices, `[[`, 'type'), list(counts = 'integer', present = NULL, float = NULL, large = 'integer'))
+expect_identical(lapply(ref$types$object$matrices, `[[`, 'type'), list(counts = NULL, present = NULL, float = NULL, large = 'integer', few = NULL))
+expect_identical(lapply(ref$types$sparse$matrices, `[[`, 'type'), list(counts = 'integer', present = NULL, float = NULL, large = 'integer', few = 'integer'))
 
 # `matrix` sets the default, and nothing else.
 x <- read_moxi(edge, matrix = 'part')
@@ -108,7 +117,7 @@ expect_identical(read_moxi(types, 'present')$attributes$default, 'present')
 x <- read_moxi(example)
 expect_identical(class(x), c('moxi', 'mieco'))
 expect_identical(names(x), PARTS)
-expect_identical(x$version, '0.2')
+expect_identical(x$version, '0.3')
 expect_identical(x$attributes$title, 'Genera on four human body sites')
 expect_identical(x$attributes$file_written, as.POSIXct('2026-12-22', tz = 'UTC'))
 expect_identical(x$matrices[['16s']]$attributes, list(normalization = 'none', value_type = 'count'))
@@ -206,6 +215,23 @@ if (has_matrix) {
   expect_identical(as.matrix(s), parts(read_moxi(types, 'present'))$counts + 0)
   expect_equal(as.vector(observed(read_moxi(types, 'present', sparse = TRUE)))[c(1, 50, 300)], c(1, 1, 1))
   expect_identical(no_mieco(count_rollup(read_moxi(types, 'present', sparse = TRUE), 'Genus'))[c(1, 50), 'A'], c(s001 = 1, s050 = 0))
+}
+
+# A matrix that is mostly missing, which the file stores without its missing cells:
+# every function has NA there, and the zero that is known is one, whichever way it is
+# read, and of the moxi package's own object, sparse with a mark.
+few <- read_moxi(types, 'few')
+p   <- parts(few)$counts
+expect_identical(sum(!is.na(p)), 3L)
+expect_identical(p[cbind(c('s002', 's050', 's299'), c('t5', 't3', 't2'))], c(1L, 0L, 7L))
+expect_true(all(is.na(suppressWarnings(shannon(few)))))
+expect_identical(no_mieco(suppressWarnings(observed(few))), no_mieco(suppressWarnings(observed(p))))
+if (has_matrix) {
+  expect_identical(parts(read_moxi(types, 'few', sparse = TRUE))$counts, p)
+  own <- ref$types$sparse
+  own$attributes$default <- 'few'
+  expect_identical(parts(own)$counts, p + 0)
+  expect_identical(no_mieco(suppressWarnings(observed(own$matrices$few$values))), no_mieco(suppressWarnings(observed(p))))
 }
 
 # Features in rows: turned around.

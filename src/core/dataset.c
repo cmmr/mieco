@@ -46,7 +46,8 @@ static mi_node *dense_cells (mi_dataset_t *d, uint32_t number, const moxi_matrix
 }
 
 // Those of a sparse one, moxi's compressed rows, as the compressed columns of
-// the Matrix package.
+// the Matrix package. (What isn't listed there is zero: of a matrix whose cells that
+// aren't stored are missing, dense_cells() makes a table.)
 static mi_node *sparse_cells (mi_dataset_t *d, uint32_t number) {
   const double na = MI_NA_REAL;
   moxi_sparse  s;
@@ -93,8 +94,9 @@ mi_dataset_t *mi_dataset_new (moxi_file *f, const char *matrix, int sparse, cons
   uint32_t    number = moxi_find_matrix(f, part.matrix, strlen(part.matrix));
   moxi_matrix m;
   moxi_get_matrix(f, number, &m);
-  if ((double) m.n_rows * (double) m.n_cols > INT_MAX && !sparse)
-    mi_input_error(src->arg, NULL, "%s: the matrix \"%s\" has more cells than a dense table can: give `sparse`.", src->label, part.matrix);
+  int zeros = (m.flags & MOXI_MATRIX_SPARSE) && !(m.flags & MOXI_MATRIX_IMPLICIT_MISSING);   // What it leaves out.
+  if ((double) m.n_rows * (double) m.n_cols > INT_MAX && !(sparse && zeros))
+    mi_input_error(src->arg, NULL, "%s: the matrix \"%s\" has more cells than a dense table can%s", src->label, part.matrix, zeros ? ": give `sparse`." : ".");
 
   mi_dataset_t *d = (mi_dataset_t *) calloc(1, sizeof(mi_dataset_t));
   if (!d) mi_no_memory("Insufficient memory."); // # nocov
@@ -103,7 +105,7 @@ mi_dataset_t *mi_dataset_new (moxi_file *f, const char *matrix, int sparse, cons
   d->pool = mi_pool_new();
   if (!d->pool) mi_no_memory("Insufficient memory."); // # nocov
 
-  mi_node *x = sparse && m.layout == MOXI_LAYOUT_SPARSE ? sparse_cells(d, number) : NULL;
+  mi_node *x = sparse && zeros ? sparse_cells(d, number) : NULL;
   sparse = x != NULL;
   if (!x) x = dense_cells(d, number, &m);
   mi_node *dim = mi_node_new(d->pool, MI_T_INTEGER, 2), *dn = mi_node_new(d->pool, MI_T_LIST, 2);

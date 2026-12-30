@@ -88,6 +88,7 @@ validate_counts <- function (env = parent.frame()) {
       }
       
       # Derive matrix from simple vector or complex object.
+      if (isS4(counts)) counts <- moxi_known(counts)
       if (!inherits(counts, c('matrix', 'dgCMatrix', 'dgTMatrix', 'dgeMatrix', 'simple_triplet_matrix'))) {
         
         if (inherits(counts, 'rbiom')) {
