@@ -56,9 +56,9 @@
 //======================================================
 // Soft-thresholding to `keep` features: v (length p) in
 // place. Every feature whose |v_j| is at least the
-// keep-th largest |v| is kept (so ties at that value
-// keep more than `keep`), shrunk towards 0 by the
-// largest |v| of the features dropped. `work` needs p
+// keep-th largest |v| is kept (so ties at that value,
+// to 1e-11 of it, keep more than `keep`), shrunk towards
+// 0 by the largest |v| of the features dropped. `work` needs p
 // doubles. Returns the number of non-zero entries.
 //======================================================
 int spls_soft_threshold(double *v, int p, int keep, double *work) {
@@ -72,7 +72,7 @@ int spls_soft_threshold(double *v, int p, int keep, double *work) {
 
   for (int j = 0; j < p; j++) work[j] = fabs(v[j]);
   select_kth(work, p, p - keep);
-  double ak = work[p - keep]; // The keep-th largest |v|.
+  double ak = work[p - keep] * (1 - 1e-11); // The keep-th largest |v|.
 
   double lam = 0; // The largest |v| below it.
   for (int j = 0; j < p; j++) {

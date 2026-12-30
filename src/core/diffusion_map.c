@@ -724,6 +724,7 @@ void diffmap_eigen(
           if (memb[i] == memb[j]) A[i + (size_t) j * n] -= 2 * u[i] * u[j];
 
       if (lz_sym_eigen(A, n, ew, ev, tmp)) converged = 0; // # nocov
+      lz_tied_axes(ew, n, ev, n, NULL, 0, tmp);
 
       memcpy(lzval, ew, klz * sizeof(double));
       memcpy(lzvec, ev, (size_t) n * klz * sizeof(double));
@@ -796,7 +797,7 @@ void diffmap_eigen(
         double *H   = (double *) mi_alloc((size_t) klz * klz, sizeof(double));
         double *Y   = (double *) mi_alloc((size_t) klz * klz, sizeof(double));
         double *ew  = (double *) mi_alloc(klz, sizeof(double));
-        double *tmp = (double *) mi_alloc(2 * (size_t) klz, sizeof(double));
+        double *tmp = (double *) mi_alloc((size_t) klz + n, sizeof(double));
         double *nv  = (double *) mi_alloc((size_t) n * klz, sizeof(double));
         b_apply(lzvec, BV, klz, &ctx);
         for (int a = 0; a < klz; a++)
@@ -807,6 +808,7 @@ void diffmap_eigen(
             H[a + (size_t) b * klz] = H[b + (size_t) a * klz] = (H[a + (size_t) b * klz] + H[b + (size_t) a * klz]) / 2;
         lz_sym_eigen(H, klz, ew, Y, tmp);
         lz_combine(lzvec, n, klz, Y, klz, nv);
+        lz_tied_axes(ew, klz, nv, n, NULL, 0, tmp);
         memcpy(lzvec, nv, (size_t) n * klz * sizeof(double));
         memcpy(lzval, ew, klz * sizeof(double));
       }

@@ -172,6 +172,8 @@ double pls_weights(const pls_x_t *x, const double *Y, int g, double *M, double *
     mi_error("PLS weights: eigen-decomposition failed to converge."); // # nocov
   }
 
+  lz_tied_axes(vals, g, vecs, g, NULL, 0, tmp);
+
   // w = M c / |M c|.
   for (int j = 0; j < p; j++) {
     double s = 0;

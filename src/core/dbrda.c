@@ -47,7 +47,8 @@
  *
  * Sign convention: each axis is flipped so that its score
  * with the largest absolute value is positive (the first such
- * sample, if tied).
+ * sample, if tied). Axes of tied eigenvalues are chosen in the
+ * space of the samples, by lz_tied_axes().
  *
  *
  * capscale() is the same analysis of G's positive part, G+:
@@ -258,7 +259,7 @@ static int has_negative(gower_t *g, int n, double trace, double limit, int *step
     .vecs = vec, .vals = &val, .resid = &res,
     .max_basis = CAP_BASIS, .rr_every = CAP_RR_EVERY,
     .early_stop = 1, .stop_above = limit, .stop_tol = INFINITY,
-    .stream = 61u, .max_steps = max };
+    .stream = 61u, .max_steps = max, .any_basis = 1 };
 
   lanczos(&lz);
 
@@ -971,6 +972,14 @@ static void cord_solve(
 
   if (rx > 0 && sym_eigen(C, rx, lam, Y, tmp))
     mi_error("The constrained eigenproblem did not converge."); // # nocov
+
+
+  // Tied ones: the axes u = Qx y are chosen, and y with them.
+  if (rx > 1) {
+    double *ux = (double *) mi_alloc((size_t) n * rx, sizeof(double));
+    combine(Qx, n, rx, Y, rx, ux);
+    lz_tied_axes(lam, rx, ux, n, Y, rx, (double *) mi_alloc((size_t) n + rx, sizeof(double)));
+  }
 
 
   //--------------------------------------------------

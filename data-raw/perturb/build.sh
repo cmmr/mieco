@@ -56,7 +56,7 @@ build () {
   rm -rf "$dir/lib-$1"
   echo "$1: built"
 }
-build lib      '-g -O2'
+build lib      '-g -O2 -fno-builtin-sqrt'   # (perturb.c, mode 9)
 build fma      '-g -O2 -march=haswell -ffp-contract=fast'
 [ -z "$(command -v clang)" ] || build clang '-g -O2'
 build contract '-g -O2 -march=haswell -ffp-contract=fast'

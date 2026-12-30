@@ -1061,6 +1061,8 @@ void rpca_pca(const double *U, const double *S, const double *V, int n,
     }
   }
 
+  lz_tied_axes(sv, r, scores, n, loadings, m, (double *) mi_alloc((size_t) r + (n > m ? n : m), sizeof(double)));
+
   // Each axis's largest score (the first, if tied) is positive.
   for (int j = 0; j < r; j++) {
 

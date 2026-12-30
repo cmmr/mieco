@@ -31,6 +31,16 @@ static const char **strs (size_t n) { return (const char **) mi_alloc(n + 1, siz
 static double most  (double a, double b) { return mi_isnan(a) || a >= b ? a : b; }
 static double least (double a, double b) { return mi_isnan(a) || a <= b ? a : b; }
 
+// Of `times` values the mean, and the standard deviation, from their total (mi_plus())
+// and the sum of their squares about the mean. Missing as the total is: a C library's
+// sqrt() of an NA may be a plain NaN (R 3.6's on Windows).
+static double mean_from (double total, int times) { return mi_isnan(total) ? total : total / times; }
+static double sd_from (double squares, double total, int times) {
+  if (times < 2) return MI_NA_REAL;
+  if (mi_isnan(squares)) return mi_is_na(total) ? MI_NA_REAL : NAN;
+  return sqrt(squares / (times - 1));
+}
+
 
 //======================================================
 // Arguments.
@@ -952,7 +962,7 @@ static mi_node *run_curve (const mi_node *args) {
       for (int k = 0; k < m; k++) for (int r = 0; r < n_rows; r++) {
         size_t c = (size_t) k * RR + (size_t) rows[r];
         double a = (j == G_used ? base : got)[k][r], delta = a - mean[c];
-        sum[c]  += a;
+        sum[c]   = mi_plus(sum[c], a);
         mean[c] += delta / t;
         m2[c]   += delta * (a - mean[c]);
         if (median) all[(size_t) k * RR * (size_t) times + (size_t) (t - 1) * RR + (size_t) rows[r]] = a;
@@ -962,8 +972,9 @@ static mi_node *run_curve (const mi_node *args) {
       double *v = val + (size_t) at[k] * RR, *s = sd + (size_t) at[k] * RR;
       if (median) row_medians(all + (size_t) k * RR * (size_t) times, R, times, f.cpus, v);
       for (size_t r = 0; r < RR; r++) {
-        if (!median) v[r] = sum[(size_t) k * RR + r] / times;
-        s[r] = times > 1 ? sqrt(m2[(size_t) k * RR + r] / (times - 1)) : MI_NA_REAL;
+        double total = sum[(size_t) k * RR + r];
+        if (!median) v[r] = mean_from(total, times);
+        s[r] = sd_from(m2[(size_t) k * RR + r], total, times);
       }
     }
     store_warn(&store);
@@ -1054,10 +1065,10 @@ static mi_node *run_alpha_rarefied (const mi_node *args) {
     got[0] = all + M * (size_t) (t - 1);
     draw_t w = { &f, &id, 1, s.depth, seed_of(&f, t), NULL, got, 0, NULL, NULL };
     draw(&w, &store);
-    for (size_t i = 0; i < M; i++) acc[i] = t == 1 ? got[0][i] : acc[i] + got[0][i];
+    for (size_t i = 0; i < M; i++) acc[i] = t == 1 ? got[0][i] : mi_plus(acc[i], got[0][i]);
   }
   if (s.average == MEDIAN) row_medians(all, m, times, f.cpus, v);
-  else for (size_t i = 0; i < M; i++) v[i] = acc[i] / times;
+  else for (size_t i = 0; i < M; i++) v[i] = mean_from(acc[i], times);
 
   const mi_node *names = s.d.samples ? mi_take(s.d.samples, s.kept, m) : NULL;
   mi_node       *out = mi_numbers(v, m, names);
@@ -1110,13 +1121,13 @@ static mi_node *run_beta_rarefied (const mi_node *args) {
       DRAW(t, pairs);
       for (size_t i = 0; i < N; i++) {
         if (t == 1) { val[i] = mean[i] = v[i]; sd[i] = 0; continue; }
-        val[i] += v[i];
+        val[i] = mi_plus(val[i], v[i]);
         double delta = v[i] - mean[i];
         mean[i] += delta / t;
         sd[i]   += delta * (v[i] - mean[i]);
       }
     }
-    for (size_t i = 0; i < N; i++) { val[i] /= times; sd[i] = times > 1 ? sqrt(sd[i] / (times - 1)) : MI_NA_REAL; }
+    for (size_t i = 0; i < N; i++) { sd[i] = sd_from(sd[i], val[i], times); val[i] = mean_from(val[i], times); }
   }
   else {
     // Every draw's value of a pair at once, in blocks of pairs, whose draws are
@@ -1148,7 +1159,7 @@ static mi_node *run_beta_rarefied (const mi_node *args) {
       for (size_t i = 0; i < b; i++) {
         double s2 = 0;
         for (size_t t = 0; t < T; t++) { double e = M[i + t * b] - mu[i]; s2 += e * e; }
-        sd[todo[from + i] - 1] = sqrt(s2 / (times - 1));
+        sd[todo[from + i] - 1] = sd_from(s2, mu[i], times);
       }
     }
     if (s.average == MEDOID) {   // The draw nearest to the others, whole.

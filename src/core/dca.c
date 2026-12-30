@@ -276,11 +276,13 @@ static double dca_axis(double *v, int a, int *ok) {
       norm = sqrt(lz_dot(w, w, n));
       s++;
 
-      // Nothing new: the basis holds the eigenvectors exactly.
-      int last = !(norm > 1e-14 * norm0) || norm < 1e-15;
+      // Nothing new: the basis holds the eigenvectors exactly. (Not to go
+      // on from what rounding has left: where an eigenvalue has two of
+      // them, the one that the start gives would be mixed with another.)
+      int last = !(norm > 1e-12 * norm0) || norm < 1e-15;
       if (last) norm = 0;
       h[s] = norm;
-      if (!last && s < m && s % DCA_CHECK) {
+      if (!last && s < m && s % DCA_CHECK && norm > 1e-6 * norm0) {
         for (int i = 0; i < n; i++) V[(size_t) s * n + i] = w[i] / norm;
         continue;
       }

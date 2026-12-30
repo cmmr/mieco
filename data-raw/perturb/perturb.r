@@ -5,10 +5,10 @@
 # has mieco from what build.sh built, perturbed() evaluates a call under one of
 # `VARIANTS`, and outcome_move() says how two outcomes differ.
 
-# The perturbations. The first nine are modes of perturb.c ('again' is mode 0, which must
+# The perturbations. The first ten are modes of perturb.c ('again' is mode 0, which must
 # give the same bits: a function whose result differs there has draws of its own, or
 # reads what it should not); the last four are other builds of the C code.
-VARIANTS <- c(again = 0, hash1 = 1, hash2 = 2, hash3 = 3, hash4 = 4, up = 5, down = 6, near = 7, ties = 8, fma = NA, clang = NA, contract = NA, x87 = NA)
+VARIANTS <- c(again = 0, hash1 = 1, hash2 = 2, hash3 = 3, hash4 = 4, up = 5, down = 6, near = 7, ties = 8, nan = 9, fma = NA, clang = NA, contract = NA, x87 = NA)
 # (Only some of them: MIECO_VARIANTS=near,clang in the environment.)
 if (nzchar(Sys.getenv('MIECO_VARIANTS'))) VARIANTS <- VARIANTS[strsplit(Sys.getenv('MIECO_VARIANTS'), ',')[[1L]]]
 

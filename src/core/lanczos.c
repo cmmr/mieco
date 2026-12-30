@@ -33,6 +33,12 @@
  * MathWorks and the National Institute of Standards and
  * Technology), and themselves follow EISPACK.
  *
+ * Tied eigenvalues: any orthonormal basis of their
+ * eigenvectors would do, and rounding would choose one. A
+ * rule does (lz_tied_axes(), below), for lanczos()'s own
+ * results and for every other eigen- and singular value
+ * decomposition whose vectors reach a user.
+ *
  * Determinism: the starting vectors come from a fixed PCG
  * stream, and every value is computed in a fixed order.
  * With lanczos_t.n_threads > 1, the steps on blocks of
@@ -70,6 +76,16 @@
 
 // Give up after this many products with blocks of vectors.
 #define LZ_MAX_STEPS 10000
+
+// Eigenvalues are tied when they are within LZ_TIED of the
+// largest of each other. Where the last one wanted is so
+// near the next Ritz value (LZ_NEAR: that one has not
+// converged), lanczos() finds more.
+// In a tie of LZ_MANY or more, each axis is sought for
+// itself.
+#define LZ_TIED 1e-11
+#define LZ_NEAR 1e-6
+#define LZ_MANY 64
 
 
 //------------------------------------------------------
@@ -219,12 +235,30 @@ static int orthonormalize_block(
     double *r = R + (size_t) kept * n;
     if (c != kept) memcpy(r, R + (size_t) c * n, (size_t) n * sizeof(double));
 
+    double norm1 = sqrt(dot(r, r, n));
     for (int pass = 0; pass < 2 && kept > 0; pass++) {
       cross_tn(R, kept, r, 1, n, H);
       combine_ld(R, n, kept, H, kept, 1, r, 1);
     }
 
     double norm = sqrt(dot(r, r, n));
+
+    // Little is left of a column that was all but in the span
+    // of the block's others, and what rounding had left in it
+    // of V is as much more of it: once more off everything.
+    // (Without, tied eigenvalues made the basis lose its
+    // orthogonality, and the Ritz values were anything.)
+    if (norm > 1e-8 * norm0[c] && norm < 0.1 * norm1) {
+      if (deflate) center(r, n);
+      for (int z = 0; z < 3; z++) {
+        const double *Q  = z == 0 ? F : z == 1 ? V : R;
+        int           nq = z == 0 ? f : z == 1 ? s : kept;
+        if (nq == 0 || !Q) continue;
+        cross_tn(Q, nq, r, 1, n, H);
+        combine_ld(Q, n, nq, H, nq, 1, r, 1);
+      }
+      norm = sqrt(dot(r, r, n));
+    }
 
     if (norm > 1e-8 * norm0[c]) {
       for (int i = 0; i < n; i++) r[i] /= norm;
@@ -817,14 +851,34 @@ static double rayleigh_ritz(
 }
 
 
-//======================================================
-// The k largest eigenpairs of the n x n operator that
-// lz->op applies. See lanczos_t in mieco_core.h. B's range
-// must have at most lz->dims dimensions (n - 1 or fewer
-// with lz->deflate, and n_basis fewer again with a
-// basis), and k <= dims.
-//======================================================
-void lanczos(lanczos_t *lz) {
+//------------------------------------------------------
+// r (n) as lz_orthonormalize() has it, for a Krylov space
+// that must have no other vector: 0 where r is in the span
+// of the others but for rounding, and the space complete.
+//------------------------------------------------------
+static int extend_krylov(const double *V, int s, double *r, int n, int deflate, const double *F, int f) {
+  double norm0 = sqrt(dot(r, r, n));
+  for (int pass = 0; pass < 2; pass++) {
+    if (deflate) center(r, n);
+    lz_project_out(F, f, r, n);
+    lz_project_out(V, s, r, n);
+  }
+  double norm = sqrt(dot(r, r, n));
+  if (!(norm > 1e-12 * norm0)) return 0;
+  for (int i = 0; i < n; i++) r[i] /= norm;
+  return 1;
+}
+
+
+//------------------------------------------------------
+// lanczos(), but for the choice among the vectors of tied
+// eigenvalues. *more: whether the k-th may be tied with
+// one that wasn't asked for. With `start` (n; k = 1), the
+// basis is that vector's Krylov space and nothing else:
+// the eigenvector is the projection of `start` onto those
+// of the largest eigenvalue that it has a part in.
+//------------------------------------------------------
+static void lanczos_run(lanczos_t *lz, const double *start, int *more) {
 
   int    n       = lz->n;
   int    k       = lz->k;
@@ -846,7 +900,7 @@ void lanczos(lanczos_t *lz) {
   // Sizes: block p >= k; basis of at most M columns;
   // q Ritz vectors kept at each restart.
   //--------------------------------------------------
-  int p = (k > LZ_BLOCK) ? k : LZ_BLOCK;
+  int p = start ? 1 : (k > LZ_BLOCK) ? k : LZ_BLOCK;
   int M = (lz->max_basis > 0) ? lz->max_basis : LZ_BASIS;
   if (M < 2 * k + 2 * p) M = 2 * k + 2 * p;
   if (p > dims) p = dims;
@@ -902,7 +956,8 @@ void lanczos(lanczos_t *lz) {
     ? orthonormalize_block(Vb, sb, Rb, mb, n, deflate, F, f, &rng, Hb, nb0, ab, bb) \
     : orthonormalize(Vb, sb, Rb, mb, n, deflate, F, f, &rng))
 
-  fill_random(R, (size_t) n * p, &rng);
+  if (start) memcpy(R, start, (size_t) n * sizeof(double));
+  else       fill_random(R, (size_t) n * p, &rng);
   int s_v = ORTHO(V, 0, R, p); // columns in V
   int s_w = 0;                                            // ... with W = B * V
   memcpy(V, R, (size_t) n * s_v * sizeof(double));
@@ -959,7 +1014,7 @@ void lanczos(lanczos_t *lz) {
     // against the basis.
     //------------------------------------------------
     memcpy(R, W + (size_t) n * (s_w - m), (size_t) n * m * sizeof(double));
-    int r = ORTHO(V, s_v, R, m);
+    int r = start ? extend_krylov(V, s_v, R, n, deflate, F, f) : ORTHO(V, s_v, R, m);
     if (r == 0) { // # nocov start: only if the space is exhausted,
       if (!fresh) // which makes Rayleigh-Ritz exact.
         rayleigh_ritz(V, W, H, M, s_w, n, k, trace, Hc, eig, Y, tmp, u, bu, res, &ql_failed);
@@ -1008,10 +1063,210 @@ void lanczos(lanczos_t *lz) {
   lz->steps     = steps;
   lz->converged = converged;
 
+  // (A block of p vectors sees no more than p of the vectors
+  // of one eigenvalue: k of them that tie may not be all.)
+  double top = (fabs(eig[0]) > fabs(eig[k - 1])) ? fabs(eig[0]) : fabs(eig[k - 1]);
+  *more = k < dims && (s_w == k || eig[k - 1] - eig[k] <= LZ_NEAR * top ||
+                       (p <= k && eig[0] - eig[k - 1] <= LZ_NEAR * top));
+
   lz_nt   = 1;
   dt_max  = 0;
   cx_max  = 0;
   cx_part = NULL;
+}
+
+
+//------------------------------------------------------
+// lz_tied_axes()'s axes `from` to lz->k - 1 where the tie
+// has too many to find them all (distances that are all
+// the same tie n - 1). An axis is the projection of one
+// sample onto the tie's space, and that is what its Krylov
+// space gives, a few products with B each. all: some
+// all->k - from vectors of the tie, after the axes of
+// larger eigenvalues, which get the axes in their place.
+//------------------------------------------------------
+static void directed_axes(lanczos_t *lz, lanczos_t *all, int from) {
+
+  int           n = lz->n, k = lz->k, f = lz->basis ? lz->n_basis : 0, known = all->k - from;
+  double        val, res, top = fabs(all->vals[0]) > fabs(all->vals[all->k - 1]) ? fabs(all->vals[0]) : fabs(all->vals[all->k - 1]);
+  const double *tie = all->vecs + (size_t) n * from;
+  double       *F   = (double *) mi_alloc((size_t) n * (f + k), sizeof(double));
+  double       *e   = (double *) mi_alloc(n, sizeof(double));
+  double       *u   = (double *) mi_alloc(n, sizeof(double));
+  double       *own = (double *) mi_alloc(n, sizeof(double));
+  if (f) memcpy(F, lz->basis, (size_t) n * f * sizeof(double));
+  if (from) memcpy(F + (size_t) n * f, all->vecs, (size_t) n * from * sizeof(double));
+
+  // Each sample's share in the vectors known: next to
+  // nothing in these is less than 1 / n in all of them.
+  for (int i = 0; i < n; i++) own[i] = 0;
+  for (int c = 0; c < known; c++) for (int i = 0; i < n; i++) own[i] += tie[(size_t) n * c + i] * tie[(size_t) n * c + i];
+
+  lanczos_t one = *lz;
+  one.k = 1; one.basis = F; one.vecs = u; one.vals = &val; one.resid = &res; one.ritz = NULL;
+
+  int a = from;
+  for (int i = 0; i < n && a < k; i++) {
+    int more;
+    if (own[i] < 1e-3 * known / n / n) continue;
+    for (int j = 0; j < n; j++) e[j] = j == i;
+    one.n_basis = f + a;
+    one.dims    = lz->dims - a;
+    lanczos_run(&one, e, &more);
+    lz->steps += one.steps;
+    if (!one.converged || !(fabs(val - all->vals[a]) <= LZ_NEAR * top) || u[i] * u[i] < (1 - 1e-8) / n) continue;
+    double *x = all->vecs + (size_t) n * a;
+    double  s = u[i] < 0 ? -1 : 1;
+    for (int j = 0; j < n; j++) x[j] = s * u[j];
+    memcpy(F + (size_t) n * (f + a), x, (size_t) n * sizeof(double));
+    all->resid[a++] = res;
+  }
+  if (a < k) lz->converged = 0; // # nocov
+}
+
+
+//======================================================
+// The k largest eigenpairs of the n x n operator that
+// lz->op applies. See lanczos_t in mieco_core.h. B's range
+// must have at most lz->dims dimensions (n - 1 or fewer
+// with lz->deflate, and n_basis fewer again with a
+// basis), and k <= dims.
+//======================================================
+void lanczos(lanczos_t *lz) {
+
+  int more = 0, n = lz->n, k = lz->k;
+  lanczos_run(lz, NULL, &more);
+  if (lz->any_basis) return;
+
+  // Where the k-th eigenvalue is tied with the next, which
+  // vectors are the first k is a question for all of the
+  // tied ones: find them, in another run.
+  lanczos_t all  = *lz;
+  int       from = k;     // Axes that are still to be found, from this one on.
+  while (more) {
+    int k2 = (all.k > 4) ? 2 * all.k : all.k + 4;
+    if (k2 > lz->dims) k2 = lz->dims;
+    all.k     = k2;
+    all.ritz  = NULL;
+    all.vecs  = (double *) mi_alloc((size_t) n * k2, sizeof(double));
+    all.vals  = (double *) mi_alloc(k2, sizeof(double));
+    all.resid = (double *) mi_alloc(k2, sizeof(double));
+    lanczos_run(&all, NULL, &more);
+    lz->steps += all.steps;
+
+    int j = k;
+    while (j < k2 && lz_tied(all.vals, k2, j - 1)) j++;
+    more = j == k2 && k2 < lz->dims;
+    if (more) {
+      from = k - 1;
+      while (from > 0 && lz_tied(all.vals, k2, from - 1)) from--;
+      if (k2 - from >= LZ_MANY) break;
+      from = k;
+      continue;
+    }
+    all.k = j;
+  }
+  if (all.vecs != lz->vecs && !all.converged)
+    for (int c = 0; c < all.k; c++) if (!(all.resid[c] <= LZ_TOL_STALL)) lz->converged = 0; // # nocov
+
+  double *work = (double *) mi_alloc((size_t) all.k + n, sizeof(double));
+  lz_tied_axes(all.vals, more ? from : all.k, all.vecs, n, NULL, 0, work);
+  if (more) directed_axes(lz, &all, from);
+
+  if (all.vecs != lz->vecs) {
+    memcpy(lz->vecs,  all.vecs,  (size_t) n * k * sizeof(double));
+    memcpy(lz->vals,  all.vals,  (size_t) k * sizeof(double));
+    memcpy(lz->resid, all.resid, (size_t) k * sizeof(double));
+  }
+}
+
+
+//------------------------------------------------------
+// Whether eigenvalue j of the k in `vals` (decreasing) is
+// tied with the next.
+//------------------------------------------------------
+int lz_tied(const double *vals, int k, int j) {
+  double a = fabs(vals[0]), b = fabs(vals[k - 1]);
+  return j + 1 < k && vals[j] - vals[j + 1] <= LZ_TIED * ((a > b) ? a : b);
+}
+
+
+//======================================================
+// The axes of tied eigenvalues. X is n x k, the vectors of
+// the k eigenvalues `vals` (decreasing), orthogonal and,
+// among those of a tie, of one length. The m vectors of a
+// tie are one basis of a space of m dimensions, picked by
+// rounding, which this turns into the one that is laid
+// down by the space itself:
+//
+//   the first axis is the projection onto the space of the
+//   first sample (row) that has at least the mean share of
+//   one axis in it, 1 / n of its squared length; the next
+//   that of the next such sample in what is left of the
+//   space, orthogonal to the first; and so on.
+//
+// (There always is one, as the shares of the n samples in
+// one axis or more add up to 1 or more; asking for that much
+// keeps an axis from being that of a sample which is at 0
+// but for rounding.) So the samples that lay down the axes
+// come in order, the coordinates that they have on the axes
+// after their own are 0, and the first k axes are the same
+// however many more are asked for. An axis's sign is the
+// caller's to fix (lz_sign_index()), as any other's.
+//
+// Y (ny x k, or NULL) are vectors that go with X's, such as
+// a singular value decomposition's other side: turned alike.
+// `work`: k + the larger of n and ny doubles.
+//======================================================
+void lz_tied_axes(const double *vals, int k, double *X, int n, double *Y, int ny, double *work) {
+
+  double *v = work, *s = work + k;
+
+  for (int from = 0, to; from < k - 1; from = to) {
+
+    to = from + 1;
+    while (lz_tied(vals, k, to - 1)) to++;
+    int m = to - from;
+    if (m == 1) continue;
+
+    double size = 0;
+    for (size_t e = (size_t) from * n; e < (size_t) to * n; e++) size += X[e] * X[e];
+    double share = size / m / n * (1 - 1e-8);
+
+    // Each sample's row in the axes left is reflected onto
+    // the first of them.
+    for (int t = 0, i = 0; t < m - 1; t++, i++) {
+
+      int           left = m - t;
+      const double *row  = X + (size_t) (from + t) * n;
+      double        r2   = 0;
+      for (; i < n; i++) {
+        r2 = 0;
+        for (int c = 0; c < left; c++) r2 += row[(size_t) c * n + i] * row[(size_t) c * n + i];
+        if (r2 >= share) break;
+      }
+      if (i == n || !(r2 > 0)) break;
+
+      for (int c = 0; c < left; c++) v[c] = row[(size_t) c * n + i];
+      double r = sqrt(r2);
+      int    up = v[0] > 0;               // The reflection that has no cancellation,
+      v[0] += up ? r : -r;                // and then another of the axis itself.
+      double beta = 1 / (r * fabs(v[0]));
+
+      for (int side = 0; side < 2; side++) {
+        double *Z  = side ? Y : X;
+        int     nz = side ? ny : n;
+        if (!Z) continue;
+        Z += (size_t) (from + t) * nz;
+        for (int e = 0; e < nz; e++) s[e] = 0;
+        for (int c = 0; c < left; c++) for (int e = 0; e < nz; e++) s[e] += v[c] * Z[(size_t) c * nz + e];
+        for (int c = 0; c < left; c++) for (int e = 0; e < nz; e++) Z[(size_t) c * nz + e] -= beta * v[c] * s[e];
+        if (up) for (int e = 0; e < nz; e++) Z[e] = -Z[e];
+      }
+      X[(size_t) (from + t) * n + i] = r;
+      for (int c = 1; c < left; c++) X[(size_t) (from + t + c) * n + i] = 0;
+    }
+  }
 }
 
 

@@ -586,7 +586,7 @@ int dpcoa_solve(
         .n = D, .k = 1, .dims = D - 1, .deflate = 1, .scale = trace_k,
         .op = neg_gower, .ctx = &g, .n_threads = n_threads,
         .vecs = vec, .vals = &val, .resid = &resid,
-        .early_stop = 1, .stop_above = lim, .stop_tol = INFINITY };
+        .early_stop = 1, .stop_above = lim, .stop_tol = INFINITY, .any_basis = 1 };
       lanczos(&lz);
       if (val > lim) {
         res->neg = -val / trace_k;
