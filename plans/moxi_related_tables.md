@@ -18,9 +18,8 @@ otherwise on 2026-12-30:
 - **coverage (`covers`, `bound`, `complete`) is left out for now;**
 - one call that adds a matrix or table to an existing file is planned.
 
-Nothing is implemented, in moxi or in mieco. mieco's part (after moxi's
-library is 0.3 and synced): every stored `.moxi` file written again, keys
-as defaults of arguments, `samp_category` for the negatives.
+Implemented in moxi (its library 0.6.0) and, 2026-12-30, in mieco:
+[core_moxi.md](core_moxi.md), section 5.
 
 ## The need
 

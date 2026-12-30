@@ -17,7 +17,7 @@ objects.
 
 | File | |
 |:--|:--|
-| `src/core/moxi/moxi.c`, `moxi.h` | moxi 0.5.0 (MIT), reader and writer |
+| `src/core/moxi/moxi.c`, `moxi.h` | moxi 0.6.0 (MIT), reader and writer, of version 0.3 of the format |
 | `src/core/moxi/moxi_biom.c`, `moxi_biom.h` | its BIOM code |
 | `src/core/moxi/zstd.tar.gz` | Zstandard 1.6.0 (BSD-3-Clause), compressor and all, without comments |
 | `src/moxi/moxi_r_read.c` | moxi's file that makes R lists of a moxi file (`read_moxi()`) |
@@ -248,3 +248,79 @@ merged with JSON files needs only these two run again.
   error: `::name` is a count table. `mieco` reads the one result that made the file.
 - **R has no function** that reads or writes a result file outside the command line
   (`cli_result_read()` is internal). Python has `read_result()` and `Result.save()`.
+
+
+## 5. moxi library 0.6.0, format 0.3 (2026-12-30)
+
+moxi at `ad23aa2`. What it changed is in its `plans/format-0.3.md` and `docs/design.md`,
+sections 24 to 27.
+
+**Three ways to store a matrix.** Dense; sparse, where a cell that isn't stored is zero, and a
+stored zero is a missing cell; and sparse where a cell that isn't stored is missing. moxi's
+library chooses by size, and every matrix that mieco writes goes through `moxi_write_matrix()`, so
+that needed nothing. Where mieco reads:
+
+| | |
+|:--|:--|
+| `moxi_read_matrix_dense()` (the parts of a file, dense datasets, tables of a result) | gives NA for a missing cell of any form: no change |
+| `mi_dataset_new(sparse = 1)` | stays sparse only when what is left out is zero; else a dense table with NA. (Matrix's and SciPy's classes have no other meaning for a cell that isn't there, and the kernels neither.) |
+| distances of a result file | `moxi_read_matrix_sparse()`, which lists what is known: the others are filled with NA first |
+| `moxi_read_array()` | never of a chunk's values |
+| R, `read_moxi(sparse = TRUE)` | as for a dataset. Here it isn't what `moxi_read(sparse = TRUE)` returns, which gives a sparse matrix with a mark: with the mark overlooked, every unknown cell is a zero. `moxi_known()` reads that mark on what the moxi package made (`moxi_counts()`, `native_counts()`, `validate_counts()`) |
+
+A negative zero is kept in a sparse matrix now, so fewer results need their values twice.
+
+**Keys** (15.1 of the specification). `mi_moxi_parts()` gives the columns that `subject_key` and
+`time_key` name for the samples (`moxi_axis_key()`), and `samp_category` when it has a negative control.
+`mi_key_arg()` (`dataset.c`) is the one list of the arguments that they stand for; `mi_dataset_args()` (Python),
+the C program (`add_keys()`, into the call's record) and R (`native_keys()`, by `.key_args`) all ask it, and so does the
+generator of Python's signatures (`common.keyed()`, from its source).
+
+| Function | Argument, from |
+|:--|:--|
+| `ctf()`, `feature_volatility()`, `first_differences()`, `first_distances()`, `volatility()` | `subjects`, subject; `states`, time |
+| `nmit()` | `subjects`, subject |
+| `principal_response_curves()` | `time`, time |
+| `subject_summary()` | `subjects`, subject; `states`, time, for a `measure` other than `"mean"` |
+| `decontam()`, `decontam_not()`; `plot_frequency()` (R alone) | `neg`, `samp_category` |
+
+- **The rule: an argument that a function can't do without, and is left out.** An argument given is used,
+  `NULL` too. The record says the column, as if it had been named.
+- The study is that of `data`, or, without it, that of `counts`. A function of other objects (`x`, `dm`) needs
+  the study as `data`.
+- **Not given a default:** `subjects` of `alpha_wilcoxon()`, `alpha_ttest()`, `da_wilcoxon()`, `da_ttest()`,
+  `dysbiosis_score()` and `rademu()` (and what reaches these by `alpha_test()`, `da_test()`, `da_sensitivity()`). There
+  `NULL` means something: an unpaired test. A file that has subjects, as most should, would turn
+  every comparison of two groups of people into a paired test, which stops, or drops everyone who isn't in both.
+  To change it: one line in `mi_key_arg()`. Recommended instead, if anything: a message that the study
+  names subjects and the test doesn't use them.
+- A random effect is a term of a formula (`(1 | subject)`), and no argument that a key could fill.
+
+**Written:** `mi_study_t.key`. `.dataset` and `.convert` take `keys`; `mieco convert --keys subject=<column>
+time=<column>`, `Dataset(keys = )`, `Dataset.save(keys = )`. The column of the subjects becomes references to an axis
+`subject` of role subject, made of the names in it, and is read back as text. Of a file that is there
+(`with_keys()`), everything stays; the key is the file's, unless that says something else already or
+another table has a column of that name: then it is the samples' own.
+
+**Result files.** A key of the file holds for each table that has a column of that name, the
+results' too, such as `subject` of `subject_summary()`: the writer refuses one that isn't what the key
+says. `put_table()` makes references of it when all of them are subjects of the file, and else gives the column
+another name (`subject_2`); the result that is read back has its own. New metadata (`--data`) with a
+key's column: written as the key says, or the key goes. `MI_RESULT_VERSION` stays 2: mieco's own
+layout is as it was.
+
+**`samp_category`** (15.3): `negative control` is TRUE, `sample` FALSE, and what is neither (a positive control,
+a PCR standard, `Other`) NA, which both tests leave out: a mock community is no true sample. `neg_cont_type` and
+`pos_cont_type` say what a control is made of, and nothing in mieco asks that.
+
+**Beside the moxi R package:** `read_moxi()`'s class is `c("moxi", "mieco")` and theirs `"moxi"`. With both loaded,
+theirs prints (the first class), in the same words; no exported name is in both; each package's
+functions take the other's objects, both ways through a file (`test-moxi_keys.r`, where moxi is installed).
+
+**Left:**
+
+- `mieco_check()` and `mieco_resolve()` know a table of metadata, not a study: they still say that
+  `subjects` is missing. `mieco_data()` could give `keys` for them, and forms fill the field in.
+- The error of a call without the argument doesn't mention the key that would have answered it.
+- R has no function that writes a moxi file of a study: `mieco convert`, or the moxi package. A `write_moxi()`
+  beside `write_biom()` would be `biom_convert(..., 'moxi')`, which takes `keys` already.

@@ -2789,8 +2789,8 @@
   `root_midpoint()`, it stands for the tree of its features. They use the matrix that the file names as its default, or its only
   one; `matrix` chooses another. `sparse = TRUE` keeps sparse matrices
   sparse, and `verify` (`TRUE`) checks the whole file first. It reads version
-  0.2 of the format. moxi's
-  C library (MIT, 0.5.0) and Zstandard (BSD-3-Clause) are included, so no
+  0.3 of the format. moxi's
+  C library (MIT, 0.6.0) and Zstandard (BSD-3-Clause) are included, so no
   other package is needed.
 
 * New `read_biom(file)` and `write_biom(counts, file)` read and write tables in
@@ -4989,3 +4989,20 @@
   * The functions are in the same order in every language (`names(mieco_schema())`).
   * An argument that is a function or an expression is refused, as any other value of the wrong
     type; it could stop `mieco_resolve()` with an error of R's own.
+* moxi files are of version 0.3 of the format, those that `read_moxi()` reads and those that
+  `write_result()`, `mieco convert`, `--result` and Python's `save()` write. Files of version 0.2 are refused,
+  result files too: write them again.
+  * A table that is mostly missing takes little room: it is stored without its missing cells. They
+    are `NA` as before, and with `sparse = TRUE` such a matrix is an ordinary one, since in a sparse one
+    what is left out is zero. A sparse matrix with the mark that the moxi package gives one of these
+    (`moxi_implicit`) is read as what it means.
+  * The file can say which columns of the metadata hold the subject and the time of each sample
+    (`?read_moxi`, "Keys"). `ctf()`, `feature_volatility()`, `first_differences()`, `first_distances()`,
+    `nmit()`, `principal_response_curves()`, `subject_summary()` and `volatility()` take them from there when
+    `subjects`, `states` or `time` isn't given: `nmit(x)`. What is given is used, `NULL` too, and
+    tests that can do without `subjects` stay unpaired without it. `mieco convert --keys subject=patient
+    time=day` writes them, and in Python `Dataset(..., keys={"subject": "patient", "time": "day"})` and
+    `Dataset.save(path, keys=)`; `Dataset.keys` has them.
+  * `neg` of `decontam()`, `decontam_not()` and `plot_frequency()` takes MIxS's `samp_category`, and that column
+    of a moxi object is used when `neg` isn't given and it has a `"negative control"`. With `conc` alone,
+    `decontam()` then uses both tests, which it says; `neg = NULL` is the frequency test as before.
