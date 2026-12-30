@@ -78,12 +78,14 @@
 #define LZ_MAX_STEPS 10000
 
 // Eigenvalues are tied when they are within LZ_TIED of the
-// largest of each other. Where the last one wanted is so
+// largest of each other (sqrt(n / 100) times that for more
+// than 100 samples, as rounding adds up: 3e-14 was seen
+// for 1,000). Where the last one wanted is so
 // near the next Ritz value (LZ_NEAR: that one has not
 // converged), lanczos() finds more.
 // In a tie of LZ_MANY or more, each axis is sought for
 // itself.
-#define LZ_TIED 1e-11
+#define LZ_TIED 1e-13
 #define LZ_NEAR 1e-6
 #define LZ_MANY 64
 
@@ -1155,11 +1157,11 @@ void lanczos(lanczos_t *lz) {
     lz->steps += all.steps;
 
     int j = k;
-    while (j < k2 && lz_tied(all.vals, k2, j - 1)) j++;
+    while (j < k2 && lz_tied(all.vals, k2, j - 1, n)) j++;
     more = j == k2 && k2 < lz->dims;
     if (more) {
       from = k - 1;
-      while (from > 0 && lz_tied(all.vals, k2, from - 1)) from--;
+      while (from > 0 && lz_tied(all.vals, k2, from - 1, n)) from--;
       if (k2 - from >= LZ_MANY) break;
       from = k;
       continue;
@@ -1182,12 +1184,12 @@ void lanczos(lanczos_t *lz) {
 
 
 //------------------------------------------------------
-// Whether eigenvalue j of the k in `vals` (decreasing) is
-// tied with the next.
+// Whether eigenvalue j of the k in `vals` (decreasing), of
+// an n x n matrix, is tied with the next.
 //------------------------------------------------------
-int lz_tied(const double *vals, int k, int j) {
-  double a = fabs(vals[0]), b = fabs(vals[k - 1]);
-  return j + 1 < k && vals[j] - vals[j + 1] <= LZ_TIED * ((a > b) ? a : b);
+int lz_tied(const double *vals, int k, int j, int n) {
+  double a = fabs(vals[0]), b = fabs(vals[k - 1]), slack = LZ_TIED * ((n > 100) ? sqrt(n / 100.0) : 1);
+  return j + 1 < k && vals[j] - vals[j + 1] <= slack * ((a > b) ? a : b);
 }
 
 
@@ -1225,7 +1227,7 @@ void lz_tied_axes(const double *vals, int k, double *X, int n, double *Y, int ny
   for (int from = 0, to; from < k - 1; from = to) {
 
     to = from + 1;
-    while (lz_tied(vals, k, to - 1)) to++;
+    while (lz_tied(vals, k, to - 1, n)) to++;
     int m = to - from;
     if (m == 1) continue;
 

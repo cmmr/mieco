@@ -167,7 +167,7 @@ The harness had it at once (53 failures in 3 modes). **Every ordination had the 
 data (a table in which each sample is the last one moved on by a feature, a grid, equal distances) whose
 input was moved by a last bit, 42 gave another result, by 0.2 to 3 of its size. (Now 5: `isomap()` twice, `tsne()`, `largevis()`, `pacmap()`; see "Left".) On ordinary data nothing ties, which is why the survey called them clean.
 
-**The rule**, in one place, `lz_tied_axes()` (`lanczos.c`). Eigenvalues within 1e-11 of the largest of each other are tied. The m vectors of a tie are
+**The rule**, in one place, `lz_tied_axes()` (`lanczos.c`). Eigenvalues within 1e-13 of the largest of each other are tied (sqrt(n / 100) times that for n over 100; rounding was seen to part them by 3e-15 for 50 samples and 3e-14 for 1,000). The m vectors of a tie are
 one basis of a space, and only that space is the data's. *The first axis is the projection onto it of the first sample that has at least the mean share of one axis in it (1/n of its squared length);
 the next that of the next such sample in what is left; and so on. Then the sign as ever* (`lz_sign_index()`). Why this one:
 
@@ -214,7 +214,7 @@ The difference in `shannon()` of 2026-12-27 went with the rule "an NA wins".
 - *`core_occupancy()`*: features whose index is the same number are ranked by the rounding of a sum of shares (277 of 3,000 in the validation tier's table out of the table's order). The same on every platform, and as the reference script has it. *Recommended:* tie them (whole numbers, where all groups are of one size).
 - `tsne()`, `largevis()`, `pacmap()`: another layout after any last bit of the distances, ties or none, as before.
 - On the study `turned`, by the maths library: `coda_lasso()`'s intercept by 4e-8, and nothing else over 1e-9. Under `contract`, which no platform has: 12 functions more, clusterings and networks of tied correlations, p-values of permutations that tie, and layouts.
-- Eigenvalues that nearly tie, by 1e-11 to 1e-6 of the largest: their axes have the digits that the gap leaves, as in any solver.
+- Eigenvalues that nearly tie, by 1e-13 to 1e-6 of the largest: their axes have the digits that the gap leaves, as in any solver.
 - `dbmem()` still calls `hypot()`, not `fx_hypot()`: nothing hangs on it now, and the harness tests the rule by it.
 
 **The test**: `tests/full/build/test-tied_axes.r` (against the rule by hand, from the projection alone; k axes against more; last bits of the input moved, for 27 functions; 55 of its 63 checks fail on the code before), `test_tied()` in `test_core.c`, and a study for the survey, `turned`.
