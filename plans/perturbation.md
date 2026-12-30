@@ -275,6 +275,9 @@ only known to 1e-5.) That could only mislead the search for a figure of ellipses
 
 **The test**: `tests/full/build/test-tied_neighbours.r` (189 of its 530 checks fail on the code before), `test_tied_neighbours()` in `test_core.c`, and `data-raw/perturb/ties.r`.
 
+**Run**, 2026-12-30: `ctest` with `MIECO_SAME_BITS=1`; `test_core` under the address and undefined sanitizers; R's build tier; the validation tier's files of these seven functions, of `plot_venn()`, `ord_biplot()` and split ordinations; the stored outcomes of `embed` in ten of the harness's modes (none beyond its tolerance); Python's tests; the generators' `--check`.
+Not run: the rest of the validation tier, the whole survey (`run.sh`: the tables below are the last one's), Windows, Arm, a Mac.
+
 ## In short, as the survey found it (2026-12-28)
 
 - 291,196 calls of all 291 native functions and six `predict()` methods: **199 clean** (nothing above 1e-12), **8 steady** (nothing above 1e-9), **90 that move**. Of the 90, 37 (distances, and `count_rollup()`)
