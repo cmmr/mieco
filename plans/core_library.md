@@ -1995,6 +1995,24 @@ For the owner; none is settled.
   R's `plot()` still draws on R's devices; an exported `save_plot()` is open
   decision 2 of `core_plots.md`. The R tarball grew 63,395 bytes, to
   5,861,794 with vignettes (limit 10,000,000).
+- **2026-12-30: `save_plot()`, and more symbols.** R has
+  `save_plot(x, file, type, width, height, dpi, format, ...)`: the core's
+  PDF, PNG or SVG of a result's plot, with R's names of colours (decision 2
+  of [core_plots.md](core_plots.md), the owner's). The font has some 90 more
+  characters of scientific text (12 kB); what Arimo lacks stays boxes with a
+  warning (proportional to, element of, union, much less/greater, tilde
+  operator, dot operator, check mark, double arrows, nabla). The owner:
+  keep Arimo; no system fonts and no choice of engine in Python's
+  `Figure.save()`, since `fig.draw().savefig()` is matplotlib's way.
+- **2026-12-30: tied neighbours** ([perturbation.md](perturbation.md),
+  "Tied neighbours"). Distances within 1e-13 (`MI_TIE`) tie, the first
+  sample wins: `knn_from_dist()`, so `isomap()`, `largevis()`, `pacmap()`,
+  `umap()`, `diffusion_map()`. 98 stored outcomes of `native_embed.rds`
+  again, each with a near-tie. `ell_cross()` in `euler.c` mended. *Left:*
+  `tsne()` moves with any last bit of its distances (exact gradient below
+  500 samples): rounding the distances to single precision would settle it
+  and change every layout once; the owner's to decide. `phate()`, and
+  `umap()` on grids, as before.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
