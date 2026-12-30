@@ -1,12 +1,24 @@
-# moxi: related tables and field roles (draft for the owner)
+# moxi: related tables and field roles (now in moxi's specification)
 
-2026-12-27. A proposal for `cmmr/moxi`'s specification. Nothing here is in
-moxi yet. It is tables that the format can already hold, plus registered keys and
-preferred names (section 15 of the specification), and **one change of
-the binary format**: two more values of an axis's role, and `other` moved
-to the end. To be confirmed while writing the
-reference implementation's checks: that an axis which no matrix uses is
-accepted by every reader.
+**2026-12-30: written into `cmmr/moxi`** (`03cef15`) as version 0.3 of the
+format: `spec/moxi-format.md` (8.1, 15.1 to 15.3, 15.7, 17), `docs/design.md`
+section 24, and what is to be implemented in `plans/format-0.3.md` and
+`plans/add-to-file.md` there. Those are the record now; the draft below is
+kept for its reasoning and differs from them where the owner decided
+otherwise on 2026-12-30:
+
+- several axes of role `subject` are allowed;
+- the field that `subject_key` names is always a ref to a subject axis;
+- an event axis must have a subject or sample field named by a key;
+- the version is 0.3, and a reader of 0.3 refuses files of 0.2;
+- of 15.3, `subject` and `time_point` are removed; MIxS's
+  `collection_date` and `host_subject_id` stay;
+- **coverage (`covers`, `bound`, `complete`) is left out for now;**
+- one call that adds a matrix or table to an existing file is planned.
+
+Nothing is implemented, in moxi or in mieco. mieco's part (after moxi's
+library is 0.3 and synced): every stored `.moxi` file written again, keys
+as defaults of arguments, `samp_category` for the negatives.
 
 ## The need
 
