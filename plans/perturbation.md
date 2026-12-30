@@ -137,7 +137,7 @@ not asked of (`STORED_OPEN`: an average linkage of three samples, open below). T
 **What only GitHub's Windows and macOS can confirm:**
 
 - what isn't in the harness: `strtod()` and `snprintf()` of their C libraries (messages with numbers); another processor's order of operands, for which `clang` and `x87` stand in;
-- a library worse than `near` allows (more than 0.625 units of the last place): the older msvcrt of R 3.6 has such functions. There `shannon()`, `rarefaction_curve()` and `beta_div_rarefied()` differed on 2026-12-27, which nothing here reproduces;
+- a library worse than `near` allows (more than 0.625 units of the last place): the older msvcrt of R 3.6 has such functions. (`shannon()`, `rarefaction_curve()` and `beta_div_rarefied()` differed there on 2026-12-27: mended, see "Tied eigenvalues", below);
 - the first run will tell. A function that fails there and passes here is a finding, not a reason to loosen the test.
 
 **Left, and why** (all that still moves is in the last table):
@@ -157,6 +157,72 @@ not asked of (`STORED_OPEN`: an average linkage of three samples, open below). T
 2. *`ancombc()` and `ancombc2()` with an aliased design* were a warning. *Recommended: keep the error*, which is what the other count models have.
 3. *`deseq2()` centres a date* and so differs there from DESeq2, whose penalty on the intercept shrinks the covariate's standard error by up to 140 times, and which tells its users to centre. *Recommended: keep it.*
 4. *Linkage clusterings near ties* (`clust = "average"`): as before, not decided ([spiec_easi.md](spiec_easi.md)).
+
+## Tied eigenvalues, 2026-12-30
+
+The first run of the stored-outcome test on other machines (GitHub's 52657572363) found 14 of `dbmem()`'s cases
+another on every one of them but Ubuntu 22.04, by 1e-7 to 4e-3: grids and mirrored transects, whose eigenvalues tie. `dbmem()` was newer
+than the survey, and is the only eigensolver that calls the maths library (`hypot()`), so it was the only one to show it.
+The harness had it at once (53 failures in 3 modes). **Every ordination had the same fault**: of 52 calls on symmetric
+data (a table in which each sample is the last one moved on by a feature, a grid, equal distances) whose
+input was moved by a last bit, 42 gave another result, by 0.2 to 3 of its size. (Now 5: `isomap()` twice, `tsne()`, `largevis()`, `pacmap()`; see "Left".) On ordinary data nothing ties, which is why the survey called them clean.
+
+**The rule**, in one place, `lz_tied_axes()` (`lanczos.c`). Eigenvalues within 1e-13 of the largest of each other are tied (sqrt(n / 100) times that for n over 100; rounding was seen to part them by 3e-15 for 50 samples and 3e-14 for 1,000). The m vectors of a tie are
+one basis of a space, and only that space is the data's. *The first axis is the projection onto it of the first sample that has at least the mean share of one axis in it (1/n of its squared length);
+the next that of the next such sample in what is left; and so on. Then the sign as ever* (`lz_sign_index()`). Why this one:
+
+- it needs the space alone, and an axis has at most sqrt(n) times the error of the space. (The *first* sample with *any* part would often be one that is at 0 but for rounding);
+- there always is such a sample: the n shares in one axis or more add up to 1 or more;
+- the first k axes are the same however many are asked for;
+- one sample's projection is what its own Krylov space gives, so that a tie of thousands needs no more than k of them.
+
+**A tie that the last axis cuts.** Which two of three tied axes are the first two is a question for all three. `lanczos()` looks at the next Ritz value and, where that is within 1e-6, runs again for more until the tie ends (where there
+was none, the first run's vectors are kept, bit for bit). In a tie of 64 or more it finds each axis for itself, from its sample (`directed_axes()`): `pcoa()` of 2,000 samples all as far from
+each other takes 0.4 s, where finding all 1,999 axes took 53 s.
+
+**Where it is applied:** in `lanczos()` (`pcoa()` and all that start from it, `pca()`, `rda()`, `cca()`, `dbrda()`, `capscale()`, `dpcoa()`, `diffusion_map()`, `umap()`, `rpca()`; `any_basis` for the four runs that only want a value), `la_eigen()` and `la_svd()` (`coinertia()`, `procrustes()`, `phate()`; both
+sides turned alike), and after the solvers of `dbmem()`, `dbrda()`'s constrained axes, `diffusion_map()`, `lda()`, `plsda()`, `splsda()`, `diablo()`, `rpca_pca()`, `nmds()` and `mds()`. "Sample" is the row of what is decomposed: a sample in all of them but
+`pca()` of fewer features than samples (a feature) and `lda()`, `plsda()`, `splsda()` and `diablo()` (a class). Not applied: `permdisp()`, `mirkat()`, `nmit()`, the pseudoinverses of `ancombc()` (what they give doesn't depend on the basis), `lefse()` (its jitter breaks ties), `ctf()` (starts of its own).
+
+**Found with it, and mended:**
+
+| | |
+|:--|:--|
+| `lanczos()`, blocks of more than 4 (more than 4 axes) | `orthonormalize_block()` lost the basis's orthogonality where most of a block is in the span of the rest, as with ties: `pcoa(n_axes = 8)` of 300 samples, 100 of them all as far from each other, had a first eigenvalue of 453,208 (and a warning) for 33.6. Such a column is projected once more |
+| `dca()` | Its Krylov space went on for up to 9 steps after it had converged, made of rounding errors, and so mixed the start's own vector of a tie with another. It is asked at each of the first 40 steps |
+| `splsda()`, `diablo()` | Which of tied features are kept: 1e-11 of slack |
+| `principal_response_curves()` | Which of two coefficients as large has the sign: `lz_sign_index()`'s 1e-8. `nmds()`, `mds()` too |
+| `fastancom()` | An effect of 2e-16, whose sign `da_sensitivity()` compared (case 573 of `sensitivity`, whose function is newer than the survey too): 0 |
+| `dbrda()` and its kin | Axes of 1e-15 of the inertia, in a table of numbers of 1e80, where vegan's fixed limit of 1.5e-8 says nothing: 1e-13 of it |
+
+**Windows with R 3.6** (28 cases of `curves`): `sqrt(NA)`. GCC 4.9 leaves the root of a NaN to the C library, whose answer is a NaN that is no `NA`; later compilers don't ask it. So `sd` was `NaN` beside a `value` of `NA`. The harness has a mode for it now, `nan` (every function of the maths library
+gives a plain NaN for a missing argument; `lib` is built with `-fno-builtin-sqrt`), and it gives those 28 cases and no other in all the families. Said outright now (`sd_from()`, `mean_from()`, `call_curves.c`). MinGW 13 under Wine keeps the `NA`, so that it's the old compiler's library is inferred.
+The difference in `shannon()` of 2026-12-27 went with the rule "an NA wins".
+
+**A Mac** (four files of the validation tier, on arm64). R there has no long doubles, and those files asked for R's own sums, bit for bit or nearly. An R 4.5.2 built here with `--disable-long-double` fails the same checks (1, 2, 1, 1) with
+the same figures as GitHub's Macs (run 52673139185), to the last digit printed: 3.53413654618474 units, 567 mismatches, 0.0084585099940568398 for the core's 0.0084585099939999964. So it is R that differs, not the core: the core's value is the same on all three
+machines, the permutations are the same numbers, and there is no fused multiply-add in it (`mieco_core.h` forbids the contraction to both compilers).
+
+| File | The check | Now |
+|:--|:--|:--|
+| `test-core_formula.r` | means against `colMeans()`, which is off by 3.5 units there | against `mean()`, whose second pass mends that |
+| `test-core_occupancy.r` (2) | the index, and so the order, bit for bit as R's `rowSums()` of shares gives them | in whole numbers. **Which the core failed**: 277 of 3,000 features with a tied index were not in the table's order, as the page says they are. `mi_snap()` ties them |
+| `test-core_random.r` | the share of sums `>= 9.5`, where 3 of the 252 are 9.5, and R's `sum()` there has 2 of them below | 1e-9 of slack, on both sides |
+| `test-core_stats.r` | `kruskal.test()`'s p-value to 1e-12: R's statistic is a difference of two large sums | 1e-10 there |
+
+**Left:**
+
+- *Nearest neighbours that tie but for rounding* (`isomap()`, and `knn.c` for the others): the lower index wins only where the distances are the same bits. Symmetric data with a distance made of logarithms can show it. *Recommended:* `mi_snap()` on each sample's distances; it costs a sort per sample.
+- `tsne()`, `largevis()`, `pacmap()`: another layout after any last bit of the distances, ties or none, as before.
+- On the study `turned`, by the maths library: `coda_lasso()`'s intercept by 4e-8, and nothing else over 1e-9. Under `contract`, which no platform has: 12 functions more, clusterings and networks of tied correlations, p-values of permutations that tie, and layouts.
+- Eigenvalues that nearly tie, by 1e-13 to 1e-6 of the largest: their axes have the digits that the gap leaves, as in any solver.
+- `dbmem()` still calls `hypot()`, not `fx_hypot()`: nothing hangs on it now, and the harness tests the rule by it.
+
+**The test**: `tests/full/build/test-tied_axes.r` (against the rule by hand, from the projection alone; k axes against more; last bits of the input moved, for 27 functions; 55 of its 63 checks fail on the code before), `test_tied()` in `test_core.c`, and a study for the survey, `turned`.
+
+**Run**, 2026-12-30: the stored-outcome test of all 40 families in the harness's 12 modes (`data-raw/perturb/stored_test.r`): none beyond its tolerance; R's build tier; 38 files of the validation tier (every ordination, and those above); `ctest` with
+`MIECO_SAME_BITS=1`; `test_core` under the address and undefined sanitizers, as MinGW's program under Wine and as Arm's under QEMU; Python's tests. 36 stored outcomes were stored again (25 of `dbmem()`; see `native_stored_again.r`). Not run: the
+whole survey (`run.sh`: the tables below are the last one's), the rest of the validation tier, a Mac, real Windows.
 
 ## In short, as the survey found it (2026-12-28)
 
@@ -197,6 +263,7 @@ two results number by number.
 | `up`, `down` | up, or down, in every call |
 | `near` | the other neighbour of the true value, only where that is more than 0.375 units of the last place from the nearest double: what a good library may give. **What moves here is what real platforms will show** |
 | `ties` | `qsort()` leaves ties in the opposite order |
+| `nan` | no last bit moved, but a function of the maths library, `sqrt()` too, gives a plain NaN for a missing argument, as R 3.6 on Windows has it |
 | `fma` | GCC with `-march=haswell -ffp-contract=fast` |
 | `clang` | the same C by Clang 18: other registers, other order of operands |
 | `x87` | `-mfpmath=387` at the precision of a double: its additions give NA for NA + NaN and for NaN + NA, where SSE's (and Arm's) give the first. Only which of the two is missing counts: the x87 keeps `float` arithmetic in double |

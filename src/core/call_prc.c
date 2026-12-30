@@ -180,11 +180,12 @@ static mi_node *run_prc (const mi_node *args) {
   for (int a = 0; a < k; a++) {
     double *c = cf + (size_t) a * (size_t) R, *v = mean + (size_t) a * (size_t) R;
     int     top = 0;
+    double  most = 0;
     for (int r = 0; r < R; r++) {
       c[r] = cnt[r] && cnt[r % T] ? v[r] - v[r % T] : MI_NA_REAL;
-      double u = mi_isnan(c[r]) ? 0 : fabs(c[r]), w = mi_isnan(c[top]) ? 0 : fabs(c[top]);
-      if (u > w) top = r;
+      if (!mi_isnan(c[r]) && fabs(c[r]) > most) most = fabs(c[r]);
     }
+    while (top < R - 1 && !(fabs(c[top]) >= most * (1 - 1e-8))) top++;   // The first of them, as lz_sign_index() has it.
     flip[a] = c[top] < 0 ? -1 : 1;   // Each axis's largest coefficient is positive.
   }
   const char **gone = (const char **) mi_alloc((size_t) T + 1, sizeof(char *));

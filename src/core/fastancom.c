@@ -78,6 +78,14 @@ static double fa_quad(const double *d, const double *A, int q) {
 
 
 
+// a - b, which is 0, and has no sign, where it is but for rounding.
+static inline double fa_less(double a, double b) {
+  double d = a - b;
+  return fabs(d) <= 1e-13 * (fabs(a) + fabs(b)) ? 0 : d;
+}
+
+
+
 //======================================================
 // Phase 1: every feature's fit.
 //======================================================
@@ -164,7 +172,7 @@ static void *fa_pair_worker (void *arg) {
 
       for (int c = 0; c < m; c++) {
         int q = fa_q[c], o = fa_qoff[c];
-        for (int i = 0; i < q; i++) d[i] = bk[o + i] - bj[o + i];
+        for (int i = 0; i < q; i++) d[i] = fa_less(bk[o + i], bj[o + i]);
         double num = fa_quad(d, fa_A[c], q);
         if (num == 0 && s2 == 0) continue;        // No test: NaN.
         if (num / s2 > fa_crit[c]) {               // Inf when s2 == 0.
@@ -199,7 +207,7 @@ static void *fa_effect_worker (void *arg) {
     double rss = 0;
     for (int s = 0; s < n; s++) { double r = ek[s] - fa_ebar[s]; rss += r * r; }
     double s2 = rss / fa_df;
-    for (int i = 0; i < q; i++) d[i] = bk[i] - fa_bbar[i];
+    for (int i = 0; i < q; i++) d[i] = fa_less(bk[i], fa_bbar[i]);
 
     size_t at = k + (size_t) D * c;
     if (q == 1) {

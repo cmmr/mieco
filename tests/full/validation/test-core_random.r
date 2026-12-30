@@ -45,9 +45,11 @@ n <- 10L
 v <- c(0.3, 1.9, 0.2, 4.1, 2.2, 0.7, 3.3, 1.1, 0.9, 2.8)
 beyond <- vapply(0:1999, function (s) {
   pm <- .Call(mieco:::C_perm_indices, n, 999L, NULL, s)
-  sum(colSums(matrix(v[pm[1:5, ]], 5)) >= 9.5)
+  sum(colSums(matrix(v[pm[1:5, ]], 5)) >= 9.5 - 1e-9)
 }, 0)
-exact <- mean(utils::combn(v, 5, sum) >= 9.5)
+# (Some of the sums are 9.5 but for the rounding of R's own, which is another where it
+# has no long doubles, as on Arm.)
+exact <- mean(utils::combn(v, 5, sum) >= 9.5 - 1e-9)
 expect_true(abs(mean(beyond) / 999 - exact) < 4 * sqrt(exact * (1 - exact) / 999 / 2000))
 expect_true(abs(var(beyond) / (999 * exact * (1 - exact)) - 1) < 4 * sqrt(2 / 2000))
 for (lag in 1:3) expect_true(abs(cor(beyond[-seq_len(lag)], head(beyond, -lag))) < 4 / sqrt(2000), info = lag)

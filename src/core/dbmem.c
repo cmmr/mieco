@@ -34,7 +34,11 @@
  *    plane rotations of each QL sweep (recorded, then applied) by row of
  *    the eigenvector matrix.
  *
- * 5. Moran's I of each MEM v, with the weights W as given, is
+ * 5. Regular layouts (grids, transects, mirrored ones) have tied
+ *    eigenvalues, whose eigenvectors may be turned among themselves:
+ *    lz_tied_axes() chooses, as for every other ordination.
+ *
+ * 6. Moran's I of each MEM v, with the weights W as given, is
  *    n / S0 * v'Wv / v'v (S0 = sum of W), from the list of neighbour
  *    pairs. It equals n / S0 * lambda.
  *
@@ -102,6 +106,7 @@ enum {
   JOB_RANK2,    // B22 -= v w' + w v'.
   JOB_ACCUM,    // Q22 = H_k Q22.
   JOB_ROTATE,   // A QL sweep's rotations on blocks of rows of V.
+  JOB_VECTORS,  // A's eigenvectors from B's.
   JOB_MEMS      // Eigenvectors to MEMs, and Moran's I.
 };
 
@@ -242,7 +247,7 @@ static void rotate_block(int b) {
 }
 
 
-static void mem_col(int c) {
+static void vector_col(int c) {
 
   int n = dbm.n, m = dbm.m, col = dbm.sel[c];
   double *x = dbm.out + (size_t) c * n;
@@ -258,8 +263,14 @@ static void mem_col(int c) {
   s *= dbm.ui * dbm.h;
   x[0] -= dbm.u0 * s;
   for (int i = 1; i < n; i++) x[i] -= dbm.ui * s;
+}
+
+
+static void mem_col(int c) {
 
   // Unit length, then sqrt(n), with the sign fixed.
+  int     n = dbm.n;
+  double *x = dbm.out + (size_t) c * n;
   double ss = 0;
   for (int i = 0; i < n; i++) ss += x[i] * x[i];
   int    imax = lz_sign_index(x, n);
@@ -290,6 +301,7 @@ static void *dbm_worker(void *arg) {
     case JOB_ROTATE:
       for (int b = t; b * DBM_ROWS < dbm.m; b += nt) rotate_block(b);
       break;
+    case JOB_VECTORS: for (int c = t; c < dbm.n_mem; c += nt) vector_col(c); break;
     case JOB_MEMS:   for (int c = t; c < dbm.n_mem; c += nt) mem_col(c);    break;
   }
 
@@ -616,8 +628,9 @@ void dbmem_maps(
   double *values  = (double *) mi_alloc((size_t) k + 1, sizeof(double));
   double *moran   = (double *) mi_alloc((size_t) k + 1, sizeof(double));
 
+  double *lams = (double *) mi_alloc((size_t) k + 1, sizeof(double));
   for (int c = 0; c < k; c++) {
-    double lam = vals[sel[c]];
+    double lam = lams[c] = vals[sel[c]];
     values[c] = (fabs(lam) > tol) ? lam / n : 0;
   }
 
@@ -626,7 +639,12 @@ void dbmem_maps(
   dbm.h   = h;    dbm.u0 = u0;
   dbm.s0  = s0;
   dbm.pi  = pi;   dbm.pj = pj; dbm.pw = pw; dbm.n_pairs = n_pairs;
-  if (k > 0) run_job(JOB_MEMS, n_threads < k ? n_threads : k, (double) k * (2.0 * n_pairs + 6.0 * n));
+  if (k > 0) {
+    int nt = n_threads < k ? n_threads : k;
+    run_job(JOB_VECTORS, nt, (double) k * 5.0 * n);
+    lz_tied_axes(lams, k, vectors, n, NULL, 0, (double *) mi_alloc((size_t) n + k, sizeof(double)));
+    run_job(JOB_MEMS, nt, (double) k * (2.0 * n_pairs + 5.0 * n));
+  }
 
   res->k         = k;
   res->vectors   = vectors;

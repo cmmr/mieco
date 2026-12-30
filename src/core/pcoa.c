@@ -28,7 +28,8 @@
  *
  * Sign convention: each axis is flipped so that its coordinate
  * with the largest absolute value is positive (the first such
- * sample, allowing for rounding; see lz_sign_index()).
+ * sample, allowing for rounding; see lz_sign_index()). Axes of
+ * tied eigenvalues are lz_tied_axes()'s.
  *
  *
  * Negative eigenvalue corrections (pcoa_correct(); Gower &
@@ -225,7 +226,7 @@ static double neg_largest(
     .vecs = vec, .vals = &val, .resid = &res,
     .max_basis = PC_BASIS_MIN, .rr_every = PC_RR_EVERY, .tol = tol,
     .early_stop = early_stop, .stop_above = stop_above, .stop_tol = stop_tol,
-    .stream = stream, .ritz = ritz, .n_ritz = n_ritz };
+    .stream = stream, .ritz = ritz, .n_ritz = n_ritz, .any_basis = 1 };
 
   lanczos(&lz);
 

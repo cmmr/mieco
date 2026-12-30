@@ -133,13 +133,15 @@ expect_identical(core_formula('terms', formula = '~ (a + b + c + d + e + f + g +
 
 
 #------------------------------------------------------------------------------
-# Means and scaled columns against R's, whose sums are long doubles.
+# Means and scaled columns against R's. (mean(), whose second pass over the values adds
+# back what the first sum lost: colMeans() has none, and is off by more where R has no
+# long doubles, as on Arm.)
 #------------------------------------------------------------------------------
 worst <- c(mean = 0, centred = 0, scale = 0)
 for (k in 1:3000) {
   n <- sample(c(2:12, 50, 333), 1L)
   x <- switch(sample.int(4L, 1L), rnorm(n), rexp(n) * 10^sample(-8:8, 1L), round(rnorm(n, 50, 20), 1), c(1e8, -1e8, rnorm(n)))
-  m <- colMeans(matrix(x))
+  m <- mean(x)
   worst[['mean']] <- max(worst[['mean']], abs(core_formula('mean', x = x)$mean - m) / (.Machine$double.eps * max(abs(x))))
   d <- core_formula('model_design', formula = '~ x', data = data.frame(x = x))$x
   worst[['centred']] <- max(worst[['centred']], abs(as.vector(d) - (x - m)) / (.Machine$double.eps * max(abs(x))))
@@ -149,4 +151,5 @@ for (k in 1:3000) {
     worst[['scale']] <- max(worst[['scale']], abs(d - s) / (.Machine$double.eps * max(abs(s), 1)))
   }
 }
-expect_true(worst[['mean']] <= 1 && worst[['centred']] <= 1 && worst[['scale']] <= 16, info = paste(names(worst), worst, collapse = '; '))
+# (Centred: the mean's difference, and the rounding of the two subtractions.)
+expect_true(worst[['mean']] <= 1 && worst[['centred']] <= 2 && worst[['scale']] <= 16, info = paste(names(worst), worst, collapse = '; '))

@@ -160,6 +160,7 @@ static double top_pair(dbl_ws_t *ws, int q, double *u, double *v) {
 
   if (g == 1) { vals[0] = G[0]; vecs[0] = 1; }
   else if (lz_sym_eigen(G, g, vals, vecs, tmp)) return -1; // # nocov
+  lz_tied_axes(vals, g, vecs, g, NULL, 0, tmp);
 
   for (int j = 0; j < p; j++) {
     double s = 0;

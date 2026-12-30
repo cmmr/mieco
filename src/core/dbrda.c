@@ -47,7 +47,8 @@
  *
  * Sign convention: each axis is flipped so that its score
  * with the largest absolute value is positive (the first such
- * sample, if tied).
+ * sample, if tied). Axes of tied eigenvalues are chosen in the
+ * space of the samples, by lz_tied_axes().
  *
  *
  * capscale() is the same analysis of G's positive part, G+:
@@ -90,6 +91,10 @@
 // leaves less than this fraction of its centred norm: the
 // same rule and tolerance as R's qr(), which vegan uses.
 #define DBRDA_QR_TOL 1e-7
+
+// An axis with less than this share of the inertia has none
+// but rounding's.
+#define CORD_NONE 1e-13
 
 // capscale()'s probe for a negative eigenvalue: Lanczos
 // with a large basis, and Rayleigh-Ritz every few steps
@@ -258,7 +263,7 @@ static int has_negative(gower_t *g, int n, double trace, double limit, int *step
     .vecs = vec, .vals = &val, .resid = &res,
     .max_basis = CAP_BASIS, .rr_every = CAP_RR_EVERY,
     .early_stop = 1, .stop_above = limit, .stop_tol = INFINITY,
-    .stream = 61u, .max_steps = max };
+    .stream = 61u, .max_steps = max, .any_basis = 1 };
 
   lanczos(&lz);
 
@@ -973,6 +978,14 @@ static void cord_solve(
     mi_error("The constrained eigenproblem did not converge."); // # nocov
 
 
+  // Tied ones: the axes u = Qx y are chosen, and y with them.
+  if (rx > 1) {
+    double *ux = (double *) mi_alloc((size_t) n * rx, sizeof(double));
+    combine(Qx, n, rx, Y, rx, ux);
+    lz_tied_axes(lam, rx, ux, n, Y, rx, (double *) mi_alloc((size_t) n + rx, sizeof(double)));
+  }
+
+
   //--------------------------------------------------
   // vegan's rule for zero eigenvalues: |lambda| below
   // max(ZERO, ZERO * largest). The rest, positive and
@@ -981,6 +994,11 @@ static void cord_solve(
   int    n_nonzero = 0, n_pos = 0;
   double constrained = 0;
   double con_zero    = (rx > 0 && ZERO * lam[0] * adj > ZERO) ? ZERO * lam[0] * adj : ZERO;
+
+  // (And, as vegan's is 1.5e-8 for a table of any size, what
+  // rounding leaves of the whole inertia.)
+  double none = CORD_NONE * real_g * adj;
+  if (con_zero < none) con_zero = none;
 
   int *con_idx = (int *) mi_alloc(rx + 1, sizeof(int)); // nonzero eigenvalues' indices
   for (int j = 0; j < rx; j++) {
@@ -1035,6 +1053,7 @@ static void cord_solve(
     // Keep the positive, non-zero ones (vegan's ordResid).
     double res_zero = (ZERO * r_vals[0] * adj > ZERO) ? ZERO * r_vals[0] * adj : ZERO;
     int    keep     = 0;
+    if (res_zero < none) res_zero = none;
     while (keep < kr && r_vals[keep] * adj >= res_zero) keep++;
     kr = keep;
   }

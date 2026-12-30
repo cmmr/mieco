@@ -526,6 +526,9 @@ typedef struct {
                           //     one). Each step on blocks of vectors takes
                           //     as many as its work is worth (threads_for());
                           //     results are the same for any number.
+  int          any_basis; // In: any vectors of tied eigenvalues will do (for
+                          //     those who want the values, or one vector to
+                          //     start from). Otherwise lz_tied_axes()'s.
 } lanczos_t;
 
 void   lanczos(lanczos_t *lz);
@@ -535,6 +538,8 @@ int    lz_sym_eigen(const double *A, int s, double *vals, double *vecs, double *
 int    lz_sym_eigenvalues(const double *A, int s, double *vals, double *work, double *tmp);
 int    lz_gen_eigenvalues(double *A, int s, double *wr, double *wi, double *ort);
 int    lz_sign_index(const double *x, int n);
+int    lz_tied(const double *vals, int k, int j, int n);
+void   lz_tied_axes(const double *vals, int k, double *X, int n, double *Y, int ny, double *work);
 void   lz_combine(const double *V, int n, int s, const double *Y, int m, double *X);
 void   lz_project_out(const double *F, int f, double *x, int n);
 void   lz_fill_random(double *x, size_t n, pcg32_random_t *rng);

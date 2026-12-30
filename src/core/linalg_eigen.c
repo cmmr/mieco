@@ -11,7 +11,8 @@
 // and dgesdd, whose vectors have the signs that their arithmetic happens to
 // leave, others with another BLAS: so there is no sign of R's to keep. Here
 // every vector's sign is fixed by a rule (la_sign(), which is R/'s
-// ord_flip()). plans/core_linalg.md, "Vectors", has the reasons.
+// ord_flip()), and so is the basis of the vectors of a tied value
+// (lz_tied_axes()). plans/core_linalg.md, "Vectors", has the reasons.
 
 #include "linalg_loops.h"
 
@@ -38,6 +39,7 @@ int la_eigen(const double *a, int n, double *values, double *vectors, double *wo
       A[(size_t) n * j + i] = ldexp(a[i >= j ? (size_t) n * j + i : (size_t) n * i + j], -e);
 
   int failed = lz_sym_eigen(A, n, values, vectors, work + (size_t) n * n);
+  lz_tied_axes(values, n, vectors, n, NULL, 0, work);
   for (int j = 0; j < n; j++) {
     double *v = vectors + (size_t) n * j;
     values[j] = ldexp(values[j], e);
@@ -112,7 +114,6 @@ int la_svd(const double *x, int n, int p, double *d, double *u, double *v) {
     have++;
   }
   complete(W, m, m, have);
-  for (int j = 0; j < m; j++) d[j] = ldexp(d[j], e);
 
   // The vectors of the taller side: Q W, and of the shorter: V.
   double *tall = wide ? v : u, *lean = wide ? u : v;
@@ -123,6 +124,20 @@ int la_svd(const double *x, int n, int p, double *d, double *u, double *v) {
     memcpy(y, W + (size_t) m * j, (size_t) m * sizeof(double));
   }
   la_qr_qy_cols(&q, m, m, Y);
+
+  // Tied values: the axes are chosen on v's side, and u's are turned with
+  // them, but for those of 0, which u's never belonged to.
+  double *work = (double *) mi_alloc((size_t) m + big, sizeof(double));
+  for (int part = 0; part < 2; part++) {
+    int     from = part ? have : 0, len = part ? m - have : have;
+    double *vm = V + (size_t) m * from, *yb = Y + (size_t) big * from;
+    if (len < 2) continue;
+    if (part) for (int j = 0; j < len; j++) tmp[j] = 0;
+    const double *val = part ? tmp : d;
+    if (wide) lz_tied_axes(val, len, yb, big, part ? NULL : vm, m, work);
+    else      lz_tied_axes(val, len, vm, m, part ? NULL : yb, big, work);
+  }
+  for (int j = 0; j < m; j++) d[j] = ldexp(d[j], e);
   for (int j = 0; j < m; j++) {
     double *y = Y + (size_t) big * j;
     double  s = wide ? la_sign(y, big) : la_sign(V + (size_t) m * j, m);

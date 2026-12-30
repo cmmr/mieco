@@ -25,7 +25,10 @@
  * need for the power iteration that DECORANA runs: Arnoldi
  * iteration (the operator isn't symmetric) finds the same
  * eigenvector to rounding, in tens of products rather than
- * hundreds. Da maps constants to 0, so everything runs on
+ * hundreds. Of an eigenvalue with several eigenvectors that
+ * is the one that the start has a part in, as long as the
+ * iteration ends with convergence: what follows is made of
+ * rounding errors, and would mix it with another. Da maps constants to 0, so everything runs on
  * vectors orthogonal to the trivial axis, with the products
  * of cca.c.
  *
@@ -44,7 +47,8 @@
 
 #define DCA_BASIS     40     // Krylov vectors before the first restart.
 #define DCA_BASIS_MAX 320    // ... and the most, after doublings.
-#define DCA_CHECK     10     // Look for convergence every this many.
+#define DCA_CHECK     10     // Look for convergence every this many (but at
+                             // each of the first DCA_BASIS).
 #define DCA_CYCLES    200
 #define DCA_TOL       1e-12  // Residual, relative to the eigenvalue,
 #define DCA_TOL_MIN   2e-15  // ... but no less than rounding leaves.
@@ -277,10 +281,10 @@ static double dca_axis(double *v, int a, int *ok) {
       s++;
 
       // Nothing new: the basis holds the eigenvectors exactly.
-      int last = !(norm > 1e-14 * norm0) || norm < 1e-15;
+      int last = !(norm > 1e-12 * norm0) || norm < 1e-15;
       if (last) norm = 0;
       h[s] = norm;
-      if (!last && s < m && s % DCA_CHECK) {
+      if (!last && s < m && s > DCA_BASIS && s % DCA_CHECK) {
         for (int i = 0; i < n; i++) V[(size_t) s * n + i] = w[i] / norm;
         continue;
       }

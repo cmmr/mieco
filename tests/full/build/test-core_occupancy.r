@@ -271,3 +271,13 @@ expect_identical(core_occupancy(sw$counts, sw$groups, cpus = 2L), ref)
 expect_identical(no_mieco(core_occupancy(t(sw$counts), sw$groups, margin = 2L, cpus = 2L)), no_mieco(ref))
 if (requireNamespace('Matrix', quietly = TRUE))
   expect_identical(no_mieco(core_occupancy(Matrix::Matrix(sw$counts, sparse = TRUE), sw$groups)), no_mieco(ref))
+
+# An index that is the same number from other shares (3 of 10 and none; 1 of 10 and 2 of
+# 10, whose sum is 0.30000000000000004) is a tie, and ties keep the table's order.
+local({
+  up <- function (a, b) c(rep(c(1L, 0L), c(a, 10L - a)), rep(c(1L, 0L), c(b, 10L - b)))
+  X  <- cbind(one = up(3L, 0L), two = up(1L, 2L), all = 1L, three = up(3L, 0L), four = up(2L, 1L))
+  r  <- core_occupancy(X, rep(c('a', 'b'), each = 10L), max_rank = Inf)
+  expect_identical(r$feature, c('all', 'one', 'two', 'three', 'four'))
+  expect_identical(length(unique(r$index)), 2L)
+})

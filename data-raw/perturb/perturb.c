@@ -18,6 +18,9 @@
  *          What moves here will most likely be seen between real platforms.
  *   8      no function moved, but qsort() leaves ties in the opposite order: C says
  *          nothing of their order, and the C libraries differ
+ *   9      no last bit moved, but a function of a missing value gives a NaN that is not
+ *          NA, as R 3.6 on Windows does: sqrt() too, which its GCC 4.9 leaves to the
+ *          library for a NaN (later ones don't, so build.sh has -fno-builtin-sqrt)
  *
  * What every library gets right never moves: a true value that is a double or is
  * within 1/16 of a unit of one (exp(0), log(1), pow(x, 1), log10(1000), exp(1e-20)),
@@ -118,24 +121,30 @@ static double nudge (const char *name, double r, long double t, int id, double x
   return v;
 }
 
+// Mode 9's: r, or a plain NaN where that is one of a missing argument.
+static double plain (double r, double x, double y) {
+  return mode == 9 && isnan(r) && (isnan(x) || isnan(y)) ? (double) NAN : r;
+}
+
 #define EXPORT __attribute__((visibility("default")))
 #define ONE(fn, id, top) \
   EXPORT double __wrap_##fn (double x) { \
     double r = fn(x); \
-    return mode ? nudge(#fn, r, fn##l((long double) x), id, x, 0, top) : r; \
+    return mode ? nudge(#fn, plain(r, x, 0), fn##l((long double) x), id, x, 0, top) : r; \
   }
 #define TWO(fn, id, top) \
   EXPORT double __wrap_##fn (double x, double y) { \
     double r = fn(x, y); \
-    return mode ? nudge(#fn, r, fn##l((long double) x, (long double) y), id, x, y, top) : r; \
+    return mode ? nudge(#fn, plain(r, x, y), fn##l((long double) x, (long double) y), id, x, y, top) : r; \
   }
 
 EXPORT double __wrap_exp (double x) {   // (Not beyond 1 below 0, nor below 1 above.)
   double r = exp(x);
   if (!mode) return r;
-  double v = nudge("exp", r, expl((long double) x), 1, x, 0, HUGE_VAL);
+  double v = nudge("exp", plain(r, x, 0), expl((long double) x), 1, x, 0, HUGE_VAL);
   return (x < 0 && v > 1) || (x > 0 && v < 1) ? r : v;
 }
+EXPORT double __wrap_sqrt (double x) { return plain(sqrt(x), x, 0); }
 ONE(exp2,   2,  HUGE_VAL)
 ONE(expm1,  3,  HUGE_VAL)
 ONE(log,    4,  HUGE_VAL)

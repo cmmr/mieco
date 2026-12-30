@@ -344,6 +344,8 @@ int lda_fit(
   // At most min(g, p) singular values are not 0 (g - 1, as the rows of
   // B are dependent, but rounding leaves the g-th nonzero).
   int nb = (g < p) ? g : p;
+  // (Tied ones: B's columns are the groups' means on the axes.)
+  lz_tied_axes(Db, nb, B, g, Vb, p, (double *) mi_alloc((size_t) nb + g + p, sizeof(double)));
   double ss = 0;
   for (int a = 0; a < nb; a++) ss += Db[a] * Db[a];
   fit->sv_sum2 = ss;

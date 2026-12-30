@@ -1245,11 +1245,12 @@ static void start_config(
 
 /*======================================================
  * Final configuration: centered, rotated to principal
- * axes (Jacobi eigendecomposition of X'X), multiplied by
+ * axes (Jacobi eigendecomposition of X'X; those of the same
+ * variance are lz_tied_axes()'s), multiplied by
  * `mult`, or, if rms > 0, scaled so that the root mean
  * square distance between points is rms; and each axis
  * flipped so that its largest absolute coordinate is
- * positive. All sums run in a fixed order.
+ * positive (lz_sign_index()). All sums run in a fixed order.
  *====================================================*/
 static void finalize(const double *x, int n, int k, double rms, double mult, double *out) {
 
@@ -1328,9 +1329,14 @@ static void finalize(const double *x, int n, int k, double rms, double mult, dou
       for (int a = 0; a < k; a++) s += z[(size_t) a * n + i] * V[a * k + ax[c]];
       o[i] = s * mult;
     }
-    int imax = 0;
-    for (int i = 1; i < n; i++) if (fabs(o[i]) > fabs(o[imax])) imax = i;
-    if (o[imax] < 0) for (int i = 0; i < n; i++) o[i] = -o[i];
+  }
+
+  double *vals = (double *) mi_alloc(k, sizeof(double));
+  for (int c = 0; c < k; c++) vals[c] = A[ax[c] * k + ax[c]];
+  lz_tied_axes(vals, k, out, n, NULL, 0, (double *) mi_alloc((size_t) n + k, sizeof(double)));
+  for (int c = 0; c < k; c++) {
+    double *o = out + (size_t) c * n;
+    if (o[lz_sign_index(o, n)] < 0) for (int i = 0; i < n; i++) o[i] = -o[i];
   }
 }
 

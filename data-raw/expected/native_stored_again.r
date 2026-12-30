@@ -24,6 +24,9 @@
 #   2026-12-30  partition, 17 cases: a sample with a missing count has no partition (NA wins, as in
 #               beta_div()); sensitivity, 1: limma's warning of residual variances that are zero.
 #               The two families were stored before those rules were merged.
+#   2026-12-30  space, 25 cases, and ord, 7: the axes of tied eigenvalues, which rounding chose (and, of
+#               ord, 2: axes of 1e-15 of the inertia); learn, 3: features that tie in sPLS-DA; rpca, 1: a table
+#               of ones, whose axes tie at 0 (plans/perturbation.md, "Tied eigenvalues").
 
 library(mieco)
 attach(loadNamespace('mieco'), name = 'all_mieco')
