@@ -81,7 +81,9 @@
 #'   when that is of its kind (`--dm bray.moxi`), else the study (`--data bray.moxi`).
 #' * `--plot <file>`: a figure, `.svg`, `.pdf` or `.png`. `--plot.type`
 #'   chooses which, and `--plot.<argument>` gives the plot's own arguments
-#'   (`--plot.groups site`).
+#'   (`--plot.groups site`). `--plot.dpi` is of a `.png`: pixels to the inch, 150 by
+#'   default. No graphics device is needed. Colours have CSS's names (`green` is
+#'   `#008000`), as in Python.
 #' * `--call <file>`: the call, for `mieco run`.
 #'
 #' `--cpus` sets the number of threads. `--messages json` writes errors and
