@@ -1943,12 +1943,27 @@ For the owner; none is settled.
   validation tier on GitHub passes on Linux and Windows at `2d5071b8`;
   on macOS, where it had never run, five files fail (`test-cli.r` 318
   checks) and are being read.
+- **2026-12-30: tied eigenvalues; first validation run off this machine.**
+  The stored-outcome test failed on GitHub for 14 `dbmem()` cases
+  (regular layouts tie eigenvalues, so rounding chose the axes), and every
+  ordination had the fault. One rule, `lz_tied_axes()` in `lanczos.c`
+  ([perturbation.md](perturbation.md), "Tied eigenvalues"): eigenvalues
+  within 1e-13 of the largest (times sqrt(n/100) above 100 samples) are
+  tied, and their axes are laid down by the samples in order. 36 stored
+  outcomes made again. Also mended: `lanczos()` losing orthogonality with
+  more than 4 axes among many ties, `dca()` iterating past convergence,
+  `core_occupancy()` ordering tied features by rounding, `sqrt(NA)` on
+  Windows with R 3.6 (`call_curves.c`). Four validation tests asked for
+  R's long doubles, which arm64 macOS lacks; found with R built
+  `--disable-long-double`. Not yet confirmed on a real Mac or Windows.
+  Open: neighbours that tie but for rounding (`isomap()`, `knn.c`);
+  `tsne()`, `largevis()`, `pacmap()` on symmetric data; near-ties.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
 Two conventions exist, and each keeps its place.
 
-- **In memory, in every binding: samples in rows.** A matrix given to or
+- **2026-12-30: tied eigenvalues; first validation run off this machine.**
   returned by an R or a Python function is samples by features, as
   vegan, `dist()`, scikit-learn, scikit-bio, pandas and AnnData have it,
   and as one row a sample of metadata lies beside it. `margin = 2` says
