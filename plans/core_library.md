@@ -1913,6 +1913,36 @@ For the owner; none is settled.
   allocation in turn and counts live blocks itself. `fixed_math.h`'s
   comments carry the measured figures. Seen, not changed: `ell_cross()`
   in `euler.c` can take `sqrt()` of a slightly negative number.
+- **2026-12-30: results determined; eight more functions native (299);
+  moxi 0.3 specified.** Two workers, merged together.
+  *Determined* ([perturbation.md](perturbation.md), "Mended"): NA wins
+  over NaN in every family (125 violations to 0); `conqur()`,
+  `conqur_tune()`, `coda_lasso()`, `coda_lasso_pairwise()`, `corncob()`,
+  `edger()`, `edger_lrt()` no longer move on ordinary data; aliased
+  designs are an input error in the count models (`ancombc()` and
+  `ancombc2()` too, new) and still `NaN` with a warning in least squares;
+  a pseudocount over 1,000 times the largest count is an error. Of 90
+  functions that moved under last bits, 18 do. `native_stored_differ()`
+  is a test again on every platform: 1e-9, with ten functions at 1e-8 to
+  1e-4, listed there, and one `secom_dcor` case only on this machine;
+  1,202 stored outcomes (0.9%) made again. Bugs mended on the way:
+  `conqur`'s simplex cycling on ties, `gower`'s range by where the NA was,
+  `forward_select` stopping on rounding, `ancombc` W = -4e15 for exact
+  fits. **For the owner:** presence metrics give `NA` for a missing count
+  (they counted it as present); `ancombc()` refuses aliased designs;
+  `deseq2()` centres a date covariate, unlike DESeq2.
+  *Native* ([core_remaining.md](core_remaining.md)): `geo_dist()`,
+  `dbmem()`, `moran_i()`, `beta_partition()`, `beta_partition_multi()`,
+  `subject_summary()`, `composition_power()`, `da_sensitivity()`, the
+  same bits as the R code but `moran_i()` (1.1e-14, the core's sums).
+  Left to R: `alpha_gam()`, `ord_surface()` (mgcv), `split_run()`;
+  `coda_dendrogram()` can move with the plots. *moxi:* format 0.3 (roles
+  of an axis, structural keys, related tables, `samp_category`) is in
+  moxi's specification and plans (`cmmr/moxi` `03cef15`), not
+  implemented; [moxi_related_tables.md](moxi_related_tables.md). The
+  validation tier on GitHub passes on Linux and Windows at `2d5071b8`;
+  on macOS, where it had never run, five files fail (`test-cli.r` 318
+  checks) and are being read.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
