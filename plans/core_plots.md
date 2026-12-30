@@ -803,6 +803,6 @@ One worker can take a row; 4 to 8 in parallel.
 
 1. **The names with a dot.** *When the C program draws*, `plot_scatter` becomes a function of the
    core's that a user can name, with its arguments in a table as the others'.
-2. **A function of R's that saves a figure by the core** (`save_plot(x, file, width, height, dpi, ...)`): the same PDF, PNG or SVG on every machine,
+2. *(Done 2026-12-30, the owner asked: `save_plot(x, file, type, width, height, dpi, format, ...)`, `R/save_plot.r`; R's names of colours; any `dpi` of at least 1 within the PNG limits.)* **A function of R's that saves a figure by the core** (`save_plot(x, file, width, height, dpi, ...)`): the same PDF, PNG or SVG on every machine,
    also where R has no cairo, and the same as the command line's and Python's. All of it is there but the export and its help. *Yes, if R users ask for
    it:* `pdf()` and `png()` do for most. Its colours should then be R's by name, unlike the command line's.

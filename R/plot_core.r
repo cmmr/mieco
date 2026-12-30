@@ -37,6 +37,7 @@ PLOT_CORE$plots <- NULL
 PLOT_CORE$math  <- list()
 PLOT_CORE$seen  <- NULL
 PLOT_CORE$page  <- NULL   # list(width, height), and the figure drawn on it: core_page().
+PLOT_CORE$r_colors <- NULL # TRUE: a page's colours have R's names (save_plot()), not CSS's.
 PLOT_CORE$drawn <- NULL
 
 
@@ -142,7 +143,8 @@ core_colors <- function (col) {
     bg <- !is.na(col) & col == 0
     out <- rep(NA_character_, length(col))
     if (any(ok <- !is.na(col) & !bg)) out[ok] <- core_hex(col[ok])
-    out[bg] <- core_hex(graphics::par('bg'))
+    # (No device is opened for a page: its background is white.)
+    out[bg] <- if (is.null(PLOT_CORE$page)) core_hex(graphics::par('bg')) else '#FFFFFF'
   }
   else {
     out <- as.character(col)
@@ -162,7 +164,7 @@ core_hex <- function (col) {
 # The user's arguments for the core: colours in one form, and values that only R
 # can put in order with their order (native_order()).
 core_args <- function (args, own = character()) {
-  if (is.null(PLOT_CORE$page)) for (nm in intersect(names(args), c('col', 'bg', 'border', 'col.main', 'col.sub', 'col.lab', 'col.axis')))
+  if (is.null(PLOT_CORE$page) || isTRUE(PLOT_CORE$r_colors)) for (nm in intersect(names(args), c('col', 'bg', 'border', 'col.main', 'col.sub', 'col.lab', 'col.axis')))
     if (!(nm == 'col' && is_gradient(args[[nm]])) && !is.null(args[[nm]])) args[[nm]] <- core_colors(args[[nm]])
   # (A title that is an expression is drawn as such: the core has its name.)
   for (nm in c('main', 'sub', 'caption', 'xlab', 'ylab')) if (is.language(args[[nm]])) {

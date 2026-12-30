@@ -340,6 +340,7 @@ SCHEMA_PROBES <- list(
   write_biom = quote(write_biom(mieco::ex_counts, tempfile())),
   read_result = quote(read_result({ file <- tempfile(); write_result(ord, file); file })),
   write_result = quote(write_result(ord, tempfile())),
+  save_plot = quote(save_plot(ord, tempfile(fileext = '.svg'))),
   read_moxi = quote(read_moxi(system.file('extdata', 'example.moxi', package = 'mieco'))),
   read_tree = quote(read_tree('((A:1,B:2):1,C:3);')),
   renyi = quote(renyi(counts, cpus = cpus)),

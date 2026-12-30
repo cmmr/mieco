@@ -1,5 +1,15 @@
 # mieco 0.1.0
 
+* `save_plot()` saves a result's plot as a PDF, PNG or SVG file that mieco
+  writes itself: no graphics device, no cairo, the same file on every machine
+  and the same as the command line's `--plot` and Python's `Figure.save()`.
+  `dpi` sets a PNG's resolution (150 by default; 300 and 600 for print).
+  Colours take R's names.
+* The font of mieco's PDF and PNG files has more symbols: other forms of
+  Greek letters, primes, per mille, infinity, the square root, sum, product,
+  integral, partial differential and increment signs, degrees Celsius, the
+  angstrom, fractions, subscript letters, the female and male signs, and
+  filled and open squares, circles and triangles.
 * mieco is the successor to ecodive. It starts from ecodive 2.3.2's alpha
   and beta diversity metrics, rarefaction and tree parsing, and adds
   everything listed below. ecodive itself stays on CRAN and at

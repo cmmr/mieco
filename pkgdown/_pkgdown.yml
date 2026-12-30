@@ -515,6 +515,7 @@ reference:
   - zero_pattern_plots
   - mieco
   - plot.mieco
+  - save_plot
   - as.data.frame.mieco
   - mieco_plots
   - mieco_split

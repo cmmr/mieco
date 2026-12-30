@@ -64,7 +64,9 @@ expect_true(is_mieco(res, 'split'))
 free <- c(
   grep('^(list|match)_', fns, value = TRUE), 'blas_threads', 'n_cpus', 'mieco_check', 'mieco_cli', 'mieco_resolve', 'mieco_schema', 'read_biom', 'read_moxi', 'read_tree', 'read_result',
   # Of any result, a split one too.
-  'is_mieco', 'methods_text', 'result_parts', 'split_level', 'write_result' )
+  'is_mieco', 'methods_text', 'result_parts', 'split_level', 'write_result',
+  # What plot() draws of it, as a file.
+  'save_plot' )
 reads <- c(ns$SPLIT_READERS, 'split_level')
 drawn <- paste0('plot_', attr(res, '.mieco')$plots)
 for (fn in setdiff(fns, c(free, reads, drawn))) {
