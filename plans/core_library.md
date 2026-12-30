@@ -2022,6 +2022,28 @@ For the owner; none is settled.
   varied, in the check that the command line, `mieco_check()` and `mieco_resolve()` share. *R 4.0* is the oldest R
   (3.6 before); the workarounds for 3.6's compiler on Windows stay, as they cost nothing. Decided, with nothing to build: writing a moxi file of a study in R is left to
   the moxi package.
+- **2026-12-30: the owner's decisions of the day, carried out.** R 4.0 is
+  the oldest R (R 4.0.5 runs the build tier). Key defaults
+  ([core_moxi.md](core_moxi.md); `src/core/study_keys.c`,
+  `?mieco_key_defaults`): `subject_key`, `time_key`, `batch_key` and
+  `samp_category` fill arguments only when switched on
+  (`MIECO_KEY_DEFAULTS=1`, `options(mieco.key_defaults = TRUE)`,
+  `mieco.options.key_defaults = True`, `--key-defaults`); each use is said
+  and recorded; a given argument wins. Ties in linkage clustering
+  ([core_hclust.md](core_hclust.md), "Ties"): within 1e-12 of the largest
+  distance, the cluster that begins first merges first; four stored outcomes
+  again. `mantel_regression()` without its 36-term limit; `da_sensitivity()`
+  takes `zeros` with `pseudocount` everywhere (left: no way to say `NA`
+  among varied settings on the command line). moxi: `batch_key`, an axis
+  opts out of a key, no tags, no dual indexing; its design document is by
+  topic now.
+- **2026-12-30: `tsne()` rounds its distances to single precision** (the
+  owner's decision; [perturbation.md](perturbation.md), "t-SNE's
+  distances"), so a last bit of a distance no longer gives another layout.
+  Every layout changed once: 115 stored outcomes of `native_embed.rds`, 5
+  of `native_wrappers.rds`. *Left:* a distance within a last bit of halfway
+  between two single numbers (about 4 in 1e9 per last bit); `umap()` on
+  grids, `phate()`.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
