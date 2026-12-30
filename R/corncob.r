@@ -114,7 +114,9 @@
 #'   * `reason`: why a feature has no tests (`NA` when it has them):
 #'     `"zero"` (zero in every sample), `"separated"` (its presence is
 #'     perfectly predicted by a design, so its estimates are infinite;
-#'     corncob's discriminant taxa) or `"not converged"`.
+#'     corncob's discriminant taxa), `"not converged"`, or, with
+#'     `variability = TRUE`, `"no over-dispersion"` (it has the tests of
+#'     abundance and lacks one of variability).
 #'
 #'   Attributes: `method` (`'corncob'`), `formula`, `phi_formula`, `term`
 #'   (the term of interest, or `NULL`), `design` and `phi_design` (the model
@@ -124,7 +126,7 @@
 #'   feature (named by feature): `loglik` (the log-likelihood, with the
 #'   binomial coefficients), `converged`, `coef_phi` (the variability
 #'   model's coefficients, a feature \eqn{\times} column matrix, with
-#'   `se_phi`) and `mean` (the log10 mean relative abundance). With
+#'   `se_phi`; `NA` for a coefficient without a finite estimate) and `mean` (the log10 mean relative abundance). With
 #'   `n_draws`, `n_draws_used` (feature \eqn{\times} test: the draws whose
 #'   fits could be used; draws whose presence pattern makes a design
 #'   separable are left out).
@@ -161,6 +163,16 @@
 #' linear feasibility problem on the null space of the design over the
 #' samples where the feature is present), and reported with `reason =
 #' "separated"` and `NA` tests, as corncob filters its discriminant taxa.
+#'
+#' **No over-dispersion.** Where a feature's counts vary no more than
+#' binomial ones do (over all samples, or within a group that
+#' `phi_formula` tells apart), the likelihood is highest at \eqn{\phi = 0},
+#' and \eqn{\mathrm{logit}(\phi)} has no finite estimate. The fit is then
+#' that limit: those samples are binomial, the abundance coefficients and
+#' their tests are as good as any other feature's, and the variability
+#' coefficients that would be infinite are `NA`. (corncob reports the
+#' number at which its optimizer stopped, about -15, with a standard error
+#' of thousands.)
 #'
 #' **Benchmarks.** corncob is one of the few methods that model
 #' variability. In Nearing et al. (2022) its results resembled the other

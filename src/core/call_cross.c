@@ -86,9 +86,11 @@ void mi_cross_x (mi_frame_t *f, const char *arg, mi_cross_x_t *x) {
   init_n_ptrs(10);
   ecomatrix_t *em = mi_table_matrix(&g.counts, g.margin);
   if (g.norm) normalize(em, g.norm, f->cpus, g.pseudocount, NULL);
+  double *work = dt_doubles((size_t) n);
   if (logs || g.counts.form == MI_TABLE_DENSE) {
     double *d = dt_doubles((size_t) n * (size_t) p);
     ecomatrix_dense(em, 1, logs ? em->clr_vec : NULL, d);
+    if (g.norm) for (int j = 0; j < p; j++) mi_snap(d + (size_t) j * (size_t) n, n, 0, work);
     x->x.dense = d;
   }
   else {   // By feature, the samples in their order.
@@ -102,6 +104,7 @@ void mi_cross_x (mi_frame_t *f, const char *arg, mi_cross_x_t *x) {
       sample[at] = s;
       val[at]    = em->val_vec[e];
     }
+    if (g.norm) for (int j = 0; j < p; j++) mi_snap(val + start[j], start[j + 1] - start[j], 0, work);
     x->x.start = start; x->x.sample = sample; x->x.val = val;
   }
   free_all();
@@ -225,7 +228,9 @@ static void normalize_y (mi_frame_t *f, int n, cross_y_t *y) {
   if (norm->type == MI_T_STRING && norm->n == 1 && !mi_node_attr(norm, "names") && mi_one_of(norm, "none", 1) == 0) return;
   for (size_t k = 0; k < (size_t) n * (size_t) y->q; k++) if (mi_isnan(y->y[k])) mi_input_error("y", NULL, "`y` must not contain NAs when `y_norm` is not \"none\".");
   mi_frame_t g = table_frame(f, mi_matrix(y->y, n, y->q, NULL, mi_strings(y->names, y->q)), mi_int(1), norm);
-  y->y = mi_normalize(&g)->v.d;
+  double *v = mi_normalize(&g)->v.d, *work = dt_doubles((size_t) n);
+  for (int j = 0; j < y->q; j++) mi_snap(v + (size_t) j * (size_t) n, n, 0, work);
+  y->y = v;
   table_said(f, &g);
 }
 

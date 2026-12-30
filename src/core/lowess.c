@@ -106,6 +106,9 @@ void lowess (
   if (ns > n) ns = n;
   if (ns < 2) ns = 2;
 
+  double top = 0;
+  for (int i = 0; i < n; i++) if (fabs(y[i]) > top) top = fabs(y[i]);
+
   for (int it = 0; it <= iter; it++) {
 
     int nleft = 0, nright = ns - 1, last = -1, i = 0;
@@ -159,7 +162,9 @@ void lowess (
     double cmad = (n % 2) ? 6 * work[n + m1]
                           : 3 * (work[n + m1 - 1] + work[n + m1]);
 
-    if (cmad < 1e-7 * sc) break;
+    // (Nor where all the residuals are rounding errors, of a curve through few points: the
+    // weights would be those errors', and drop some points and not others.)
+    if (cmad < 1e-7 * sc || cmad <= 6e-12 * top) break;
 
     double c9 = 0.999 * cmad, c1 = 0.001 * cmad;
     for (i = 0; i < n; i++) {

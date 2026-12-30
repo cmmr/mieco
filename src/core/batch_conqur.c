@@ -57,6 +57,10 @@
 #define CQ_LASSO     1
 #define CQ_COMPOSITE 2
 
+// Two levels (or shares of the samples) nearer than this are one: 1 - pi of a feature that
+// is in 3 of 4 samples is the level 0.25, whichever way its last bit fell.
+#define CQ_TIE   1e-10
+
 #define CQ_PMIN  1e-5    // glmnet's pmin
 #define CQ_FDEV  1e-5    // glmnet's fdev
 #define CQ_DEVMAX 0.999  // glmnet's devmax
@@ -287,7 +291,7 @@ static void cq_logit_lasso (
     cvm[l] = s / n;
   }
   int best = 0;
-  for (int l = 1; l < Lf; l++) if (cvm[l] < cvm[best]) best = l;
+  for (int l = 1; l < Lf; l++) if (cvm[l] < cvm[best] * (1 - 1e-11)) best = l;   // (Of equal ones the largest lambda.)
   double lmin = lam[best];
   (void) pw;
 
@@ -321,7 +325,19 @@ static inline int cq_near (const double *taus, int K, double t) {
   if (t <= taus[0]) return 0;
   if (t >= taus[K - 1]) return K - 1;
   while (hi - lo > 1) { int m = (lo + hi) / 2; if (taus[m] <= t) lo = m; else hi = m; }
-  return (fabs(taus[hi] - t) < fabs(taus[lo] - t)) ? hi : lo;
+  return (fabs(taus[hi] - t) < fabs(taus[lo] - t) - CQ_TIE) ? hi : lo;
+}
+
+// ceiling(), of a number that is a whole one but for rounding that one.
+static inline double cq_ceil (double x) {
+  double r = nearbyint(x);
+  return fabs(x - r) <= CQ_TIE * (fabs(x) > 1 ? fabs(x) : 1) ? r : ceil(x);
+}
+
+// round() to the even one of two as near, where a number is halfway but for rounding.
+static inline double cq_round (double x) {
+  double h = nearbyint(2 * x) / 2;
+  return nearbyint(fabs(x - h) <= CQ_TIE * (fabs(x) > 1 ? fabs(x) : 1) ? h : x);
 }
 
 // One sample's quantile function on the grid: qw (K) the fitted quantiles
@@ -332,17 +348,17 @@ static void cq_qfun (const cq_t *s, const double *qw, double pi, double Li, doub
   double cp = 1 - pi;
   double w = pow((double) s->n, -s->delta);
   double wtop = 1;
-  if (s->interp && !(w / pi > 1)) wtop = qw[cq_near(taus, K, w / pi)];
+  if (s->interp && !(w / pi > 1 + CQ_TIE)) wtop = qw[cq_near(taus, K, w / pi)];
   for (int k = 0; k < K; k++) {
     double t = taus[k];
-    if (t <= cp) { v[k] = 0; continue; }
+    if (t <= cp + CQ_TIE) { v[k] = 0; continue; }
     if (s->libsize) {
-      if (s->interp && t <= cp + w) v[k] = exp(wtop) * Li * (t - cp) / w;
+      if (s->interp && t <= cp + w + CQ_TIE) v[k] = exp(wtop) * Li * (t - cp) / w;
       else v[k] = exp(qw[cq_near(taus, K, (t - cp) / pi)]) * Li;
       continue;
     }
-    if (s->interp && t <= cp + w) v[k] = ceil(wtop * (t - cp) / w - 1);
-    else v[k] = ceil(qw[cq_near(taus, K, (t - cp) / pi)] - 1);
+    if (s->interp && t <= cp + w + CQ_TIE) v[k] = cq_ceil(wtop * (t - cp) / w - 1);
+    else v[k] = cq_ceil(qw[cq_near(taus, K, (t - cp) / pi)] - 1);
   }
 }
 
@@ -356,7 +372,7 @@ static double cq_match (double y, const double *qo, const double *qc, int K, dou
     if (fabs(qo[k] - y) <= eq) { s += qc[k]; m++; }
     else if (qo[k] < y) below = k;
   }
-  if (m) return nearbyint((double) (s / m));
+  if (m) return cq_round(s / m);
   return (below >= 0) ? qc[below] : qc[0];
 }
 
@@ -461,7 +477,7 @@ static void cq_taxon (const cq_t *s, int j, double *buf, int *ibuf) {
 
   // Jitter (or the library-size model's response).
   if (s->libsize) {
-    for (int a = 0; a < m; a++) W[a] = log(y[rows[a]]) - log(s->L[rows[a]]);
+    for (int a = 0; a < m; a++) W[a] = log(y[rows[a]] / s->L[rows[a]]);   // (Equal shares are the same number.)
   }
   else if (s->hU) {
     const double *u = s->hU[j];
@@ -579,7 +595,7 @@ static void cq_taxon (const cq_t *s, int j, double *buf, int *ibuf) {
     // The library-size model's quantiles are continuous: one equal to the
     // count up to rounding (the sample's own fitted point) is equal.
     double v = cq_match(y[i], qo, qc, K, s->libsize ? 1e-8 : 0);
-    if (s->libsize) v = nearbyint(v);
+    if (s->libsize) v = cq_round(v);
     outj[i] = v > 0 ? v : 0;
   }
   CQ.fitted[j] = 1;

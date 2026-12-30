@@ -711,6 +711,17 @@ int mi_is_auto (const mi_node *x) {
     (x->type == MI_T_STRING && x->n == 1 && !x->n_attr && x->v.s[0] && strcmp(x->v.s[0], "auto") == 0);
 }
 
+// Beside a pseudocount of 1e12, counts are all the same number but for its last digits, and
+// their log ratios are those digits' rounding.
+void mi_pseudocount_fits (const mi_frame_t *f, double pc) {
+  size_t        n;
+  const double *v = mi_table_values(&f->counts, &n);
+  double        largest = 0;
+  for (size_t k = 0; v && k < n; k++) if (v[k] > largest) largest = v[k];
+  if (largest > 0 && pc > 1000 * largest)
+    mi_input_error("pseudocount", NULL, "`pseudocount` (%g) is more than 1,000 times the largest value of `counts` (%g), which would drown what they differ by.", pc, largest);
+}
+
 // log_pseudocount() (R/validate.r).
 double mi_log_pseudocount (mi_frame_t *f, const mi_node *x, const char *what, int ok) {
 
@@ -741,6 +752,7 @@ double mi_log_pseudocount (mi_frame_t *f, const mi_node *x, const char *what, in
     double pc;
     if (!mi_one_number(x, &pc) || !mi_isfinite(pc) || pc < 0 || (pc == 0 && !(ok & MI_PC_ZERO)))
       mi_input_error("pseudocount", NULL, "`pseudocount` must be a single %s number, or \"auto\".", ok & MI_PC_ZERO ? "non-negative" : "positive");
+    mi_pseudocount_fits(f, pc);
     return pc;
   }
 

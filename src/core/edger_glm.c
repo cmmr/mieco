@@ -168,6 +168,19 @@ double egl_unit_dev (double y, double mu, double phi) {
 }
 
 
+// The unit deviance at mean m0 less that at m1, for a likelihood ratio: taken
+// from the two means' ratio, so that a ratio near 0 is as exact as another
+// (the difference of the two deviances has only their own digits).
+double egl_dev_gain (double y, double m1, double m0, double phi) {
+  if (!(m1 > 0) || !(m0 > 0)) return egl_unit_dev(y, m0, phi) - egl_unit_dev(y, m1, phi);
+  double u = m1 - m0, a = y > 0 ? y * log1p(u / m0) : 0;
+  if (!(phi > 0)) return 2 * (a - u);
+  double r = 1 / phi;
+  if (phi * y > 1) return 2 * ((y + r) * log1p(r * u / (m0 * (m1 + r))) - r * log1p(u / m0));
+  return 2 * (a - (y + r) * log1p(u / (m0 + r)));
+}
+
+
 // The NB log density at y (whole or fractional) with mean mu > 0 or 0.
 static double egl_logdens (double y, double mu, double phi) {
   if (!(mu > 0)) return (y > 0) ? (-INFINITY) : 0;
@@ -629,7 +642,8 @@ static double egl_apl_slope (
 // sum anywhere within that; here the maximum is made
 // exact by the slope's zero (eb_top()). At an end (0: no
 // more than Poisson's variance; or 4), where edgeR's
-// search does.
+// search does; and at 0's too where the maximum is no
+// higher than there but for rounding (a phi of 1e-8).
 //======================================================
 typedef struct {
   const egl_design_t *d;
@@ -668,6 +682,7 @@ static double egl_cd_sum (double t, egl_cd_t *s, int slope) {
 }
 static double egl_cd_obj   (double t, void *ctx) { return -egl_cd_sum(t, ctx, 0); }
 static double egl_cd_slope (double t, void *ctx) { return egl_cd_sum(t, ctx, 1); }
+static double egl_cd_end   (double t, void *ctx) { (void) ctx; return t; }
 
 double egl_common_disp (
     const egl_design_t *d, int G, const double *Y, const double *off,
@@ -681,6 +696,10 @@ double egl_common_disp (
   s->work = (double *) mi_alloc((size_t) s->n_threads * (s->wsz + d->n), sizeof(double));
   double t = eb_fmin(egl_cd_obj, s, 0, sqrt(2.0), 1e-3);
   if (t < 0.01 || !eb_top(egl_cd_slope, s, &t, 2e-3, 0.01, sqrt(2.0))) t = eb_fmin(egl_cd_obj, s, 0, sqrt(2.0), 1e-5);
+  if (t < 0.03) {
+    double end = eb_fmin(egl_cd_end, NULL, 0, sqrt(2.0), 1e-5), at = egl_cd_obj(end, s);
+    if (!(egl_cd_obj(t, s) < at - 1e-11 * (1 + fabs(at)))) t = end;
+  }
   return t * t * t * t;
 }
 

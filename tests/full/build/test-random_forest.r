@@ -63,6 +63,10 @@ for (z in ref$rng$np_sum)
 
 # Identical trees to scikit-learn's, given its draws. ====
 
+# (Of two splits whose entropies are the same but for rounding scikit-learn has the larger
+# sum, and mieco the first; here as scikit-learn, in the one case that has such splits.)
+as_sklearn <- function (f) .Call(mieco:::C_search_as_reference, f)
+as_sklearn(TRUE)
 for (nm in names(ref$cases)) {
   cs  <- ref$cases[[nm]]
   fit <- suppressWarnings(do.call(rf_details, case_args(cs, max_cpus)))
@@ -96,6 +100,7 @@ for (nm in names(ref$cases)) {
   pr <- if (cs$data == 'reg') predict(fit, x, cpus = 1) else t(predict(fit, x, 'prob', cpus = 1))
   expect_true(rel_ok(unname(pr), cs$pred), info = nm)
 }
+as_sklearn(FALSE)
 
 
 

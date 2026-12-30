@@ -58,7 +58,9 @@
 #'   class `c("mieco", "dist")` (see [mieco]), so that `plot()` draws it as
 #'   a heatmap (see [dist_plots]); every function for `dist` objects, such
 #'   as `as.matrix()`, works on it as before. Each metric's own function,
-#'   such as [bray()], returns the same.
+#'   such as [bray()], returns the same. A distance is missing when one of its
+#'   samples has a missing count: `NA`, or `NaN` where counts of the two are
+#'   `NaN` and none is `NA`.
 #'
 #'   Besides `dist`'s `Size`, `Labels`, `Diag` and `Upper`, it has
 #'   attributes `method`, the metric's ID (such as `"bray"`), as

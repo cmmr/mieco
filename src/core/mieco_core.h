@@ -362,6 +362,13 @@ static inline int mi_is_na (double x) {
   return (uint32_t) u == 1954;
 }
 
+// a + b, where an NA wins over another NaN. (Of the two, a processor gives
+// the first, and which one that is the compiler chooses; the x87 gives the NA.)
+static inline double mi_plus (double a, double b) {
+  double s = a + b;
+  return mi_isnan(s) && (mi_is_na(a) || mi_is_na(b)) ? MI_NA_REAL : s;
+}
+
 
 //======================================================
 // The entry point of a binding that has no error
@@ -451,6 +458,15 @@ int*    rw_pos_vec(ecomatrix_t *em);
 int*    rw_otu_vec(ecomatrix_t *em);
 double* rw_val_vec(ecomatrix_t *em);
 double* rw_clr_vec(ecomatrix_t *em);
+
+// The rule for missing abundances, of every metric and in one place: what is
+// computed from a sample with an NA is NA; from one with NaN and no NA, NaN.
+// mi_missing() says of each sample which it has (or NULL: none has either),
+// before `norm`; the others put it into one value per sample, or per pair.
+enum { MISSING_NONE = 0, MISSING_NAN = 1, MISSING_NA = 2 };
+unsigned char *mi_missing(const ecomatrix_t *em);
+void mi_missing_samples(double *v, int n, const unsigned char *missing);
+void mi_missing_pairs(double *d, int n, const int *pairs, int n_pairs, int shared, const unsigned char *missing);
 
 // ecotree data structures
 typedef struct {
@@ -879,6 +895,7 @@ int    eb_top(double (*df)(double, void *), void *ctx, double *x, double w,
 // 1: eb_top() leaves the search's own answer, as edgeR's and limma's are: for the
 // tests that hold everything after it to those packages' numbers. Returns what it was.
 int    eb_as_reference(int on);
+int    eb_is_reference(void);
 // A lowess with prior weights (limma's weightedLowess(), iterations = 1):
 // fit (n) at x, any order; npts anchor points.
 void   eb_wlowess(const double *x, const double *y, const double *w, int n,
@@ -916,6 +933,7 @@ typedef struct {
 void   egl_design_init(egl_design_t *d, const double *X, int n, int p);
 size_t egl_work_doubles(int n, int p);
 double egl_unit_dev(double y, double mu, double phi);
+double egl_dev_gain(double y, double m1, double m0, double phi);   // unit deviance at m0 less that at m1
 int    egl_fit(const egl_design_t *d, const double *y, const double *off,
                double phi, double *beta, double *mu, double *work);
 void   egl_leverage(const egl_design_t *d, const double *mu, double phi,

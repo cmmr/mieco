@@ -951,6 +951,7 @@ void alpha_div(
     int algorithm, ecomatrix_t *em, int norm, int n_threads, double param,
     ecotree_t *et, double *out ) {
   
+  const unsigned char *missing = mi_missing(em);
   if (norm) normalize(em, norm, n_threads, 0, NULL);
   
   n_samples = em->n_samples;
@@ -1002,4 +1003,5 @@ void alpha_div(
   result_vec = out;
   
   run_parallel(adiv_func, n_threads, n_samples);
+  mi_missing_samples(out, n_samples, missing);
 }

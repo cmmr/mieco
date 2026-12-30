@@ -589,3 +589,54 @@ ecomatrix_t* ecomatrix_from_csc (
   compact_entries(em);
   return em;
 }
+
+
+//=========================================================
+// Missing abundances (mieco_core.h). mi_alloc()'s memory.
+//=========================================================
+unsigned char *mi_missing (const ecomatrix_t *em) {
+  unsigned char *missing = NULL;
+  for (int s = 0; s < em->n_samples; s++)
+    for (int e = em->pos_vec[s]; e < em->pos_vec[s + 1]; e++) {
+      if (!mi_isnan(em->val_vec[e])) continue;
+      if (!missing) {
+        missing = (unsigned char *) mi_alloc((size_t) em->n_samples, 1);
+        memset(missing, MISSING_NONE, (size_t) em->n_samples);
+      }
+      if (mi_is_na(em->val_vec[e]))          missing[s] = MISSING_NA;
+      else if (missing[s] == MISSING_NONE) missing[s] = MISSING_NAN;
+    }
+  return missing;
+}
+
+static double missing_value (int how) {
+  return how == MISSING_NA ? MI_NA_REAL : NAN;
+}
+
+void mi_missing_samples (double *v, int n, const unsigned char *missing) {
+  if (missing) for (int s = 0; s < n; s++) if (missing[s]) v[s] = missing_value(missing[s]);
+}
+
+// d: a dist object's packed triangle, with the pairs that were asked for (their
+// places, from 1), or NULL for all. `shared`: 1 if `norm` took something from all the
+// samples together, so that a NaN of any pair can come from another's NA; 2 if all it gives
+// depends on all of them.
+void mi_missing_pairs (double *d, int n, const int *pairs, int n_pairs, int shared, const unsigned char *missing) {
+  if (!missing) return;
+  size_t         n_dist = (size_t) n * ((size_t) n - 1) / 2, k = 0;
+  unsigned char *asked  = NULL;
+  int            any    = 0;
+  if (pairs) {
+    asked = (unsigned char *) mi_alloc(n_dist + 1, 1);
+    memset(asked, 0, n_dist + 1);
+    for (int p = 0; p < n_pairs; p++) asked[pairs[p] - 1] = 1;
+  }
+  if (shared) for (int s = 0; s < n; s++) if (missing[s] > any) any = missing[s];
+  for (int i = 0; i < n - 1; i++)
+    for (int j = i + 1; j < n; j++, k++) {
+      if (asked && !asked[k]) continue;
+      int how = missing[i] > missing[j] ? missing[i] : missing[j];
+      if (any && (how || shared == 2 || mi_isnan(d[k]))) how = any;
+      if (how) d[k] = missing_value(how);
+    }
+}

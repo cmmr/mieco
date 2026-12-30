@@ -995,16 +995,18 @@ def corncob(
           (logit of the over-dispersion φ).
         - `reason`: why a feature has no tests (`NA` when it has them): `"zero"` (zero in every sample),
           `"separated"` (its presence is perfectly predicted by a design, so its estimates are infinite;
-          corncob's discriminant taxa) or `"not converged"`.
+          corncob's discriminant taxa), `"not converged"`, or, with `variability=True`, `"no
+          over-dispersion"` (it has the tests of abundance and lacks one of variability).
 
         Attributes: `method` (`"corncob"`), `formula`, `phi_formula`, `term` (the term of interest, or
         `None`), `design` and `phi_design` (the model matrices), `test` (`"wald"` or `"lrt"`),
         `variability`, `n_draws`, `seed`, `alpha`, `p_adjust`, `log_base` (`NA`: the effects are on the
         logit scale), `depth` (each sample's total, named by sample), and per feature (named by
         feature): `loglik` (the log-likelihood, with the binomial coefficients), `converged`, `coef_phi`
-        (the variability model's coefficients, a feature × column matrix, with `se_phi`) and `mean` (the
-        log10 mean relative abundance). With `n_draws`, `n_draws_used` (feature × test: the draws whose
-        fits could be used; draws whose presence pattern makes a design separable are left out).
+        (the variability model's coefficients, a feature × column matrix, with `se_phi`; `NA` for a
+        coefficient without a finite estimate) and `mean` (the log10 mean relative abundance). With
+        `n_draws`, `n_draws_used` (feature × test: the draws whose fits could be used; draws whose
+        presence pattern makes a design separable are left out).
 
     References
     ----------

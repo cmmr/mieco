@@ -58,6 +58,10 @@
 #define ZS_GAUSSIAN 0
 #define ZS_BINOMIAL 1
 #define ZS_BETA_CHANGE 1e-14   // zeroSum's BETA_CHANGE_PRECISION
+// A gradient beyond its threshold, or a cost above another, by less than this much of itself
+// is at it: which side it falls on is rounding's. So of features that are the same the first
+// is kept, and a fit that has converged isn't taken for one that got worse.
+#define ZS_TIE 1e-11
 
 
 //======================================================
@@ -111,8 +115,64 @@ typedef struct {
   double *Gs;                  // capE: sum_i w_i x_ij r_i (active slots)
   double  R, sumW;             // sum_i w_i r_i; sum_i w_i
   int     gstale;
+  unsigned char *twin;         // P: says the same as a feature before it
   int     lazy_xb;             // xb is left stale by the Gram moves (no covariates)
 } zs_fit_t;
+
+
+//======================================================
+// Columns that say the same (coda_lasso.h).
+//======================================================
+typedef struct { double sig; int j; } twin_t;
+
+static int cmp_twin (const void *a, const void *b) {
+  const twin_t *x = (const twin_t *) a, *y = (const twin_t *) b;
+  if (x->sig != y->sig) return x->sig < y->sig ? -1 : 1;
+  return (x->j > y->j) - (x->j < y->j);
+}
+
+int coda_twins (int n, int P, const double *x, const double *w, const double *v, int scaled, unsigned char *twin) {
+
+  memset(twin, 0, (size_t) P);
+  twin_t *t = (twin_t *) malloc(((size_t) P + 1) * sizeof(twin_t));
+  double *m = (double *) malloc((3 * (size_t) P + 1) * sizeof(double)), *s = m + P, *near = s + P;
+  if (!t || !m) { free(t); free(m); return 1; }   // # nocov
+
+  // A sum of each centred column over the samples, each sample with a factor of its own, brings
+  // those that are the same together.
+  int k = 0;
+  for (int j = 0; j < P; j++) {
+    const double *xj = x + (size_t) j * n;
+    double sw = 0, sx = 0, ss = 0, top = 0, sig = 0;
+    if (v[j] == 0) continue;
+    for (int i = 0; i < n; i++) if (w[i] > 0) { sw += w[i]; sx += w[i] * xj[i]; if (fabs(xj[i]) > top) top = fabs(xj[i]); }
+    m[j] = sx / sw;
+    for (int i = 0; i < n; i++) if (w[i] > 0) ss += (xj[i] - m[j]) * (xj[i] - m[j]);
+    s[j]    = scaled && ss > 1e-24 * n * top * top ? 1 / sqrt(ss) : 1;
+    near[j] = 1e-12 * top * s[j];
+    for (int i = 0; i < n; i++) if (w[i] > 0) sig += (xj[i] - m[j]) * s[j] * (1 + (i * 7919 % 1009) / 1009.0);
+    t[k].sig = sig;
+    t[k++].j = j;
+  }
+  qsort(t, (size_t) k, sizeof(twin_t), cmp_twin);
+
+  for (int a = 1; a < k; a++) {
+    int           j  = t[a].j;
+    const double *xj = x + (size_t) j * n;
+    for (int b = a - 1; b >= 0 && !twin[j]; b--) {
+      int           c   = t[b].j;
+      const double *xc  = x + (size_t) c * n;
+      double        tol = near[j] + near[c];
+      if (t[a].sig - t[b].sig > 2 * n * tol) break;
+      int same = 1;
+      for (int i = 0; i < n && same; i++)
+        if (w[i] > 0 && fabs((xj[i] - m[j]) * s[j] - (xc[i] - m[c]) * s[c]) > tol) same = 0;
+      if (same) twin[j > c ? j : c] = 1;
+    }
+  }
+  free(t); free(m);
+  return 0;
+}
 
 
 //======================================================
@@ -362,15 +422,15 @@ static int zs_pair (zs_fit_t *F, int k, int s) {
     double D  = ukus * zs_grad(F, s) - zs_grad(F, k);
     double la = F->lambda * zs.alpha, lr = F->lambda * (1.0 - zs.alpha);
     if (*betak == 0.0 && *betas == 0.0) {
-      if (!(fabs(D) > la * (vk + vs * ukus))) return 0;
+      if (!(fabs(D) > la * (vk + vs * ukus) * (1 + ZS_TIE))) return 0;
     }
     else if (*betak == 0.0) {
       double c = D - lr * ukus * vs * vs * *betas - la * vs * ukus * (*betas > 0 ? 1.0 : -1.0);
-      if (!(fabs(c) > la * vk)) return 0;
+      if (!(fabs(c) > la * vk * (1 + ZS_TIE))) return 0;
     }
     else {
       double c = D + lr * vk * vk * *betak + la * vk * (*betak > 0 ? 1.0 : -1.0);
-      if (!(fabs(c) > la * vs * ukus)) return 0;
+      if (!(fabs(c) > la * vs * ukus * (1 + ZS_TIE))) return 0;
     }
   }
 
@@ -447,7 +507,7 @@ static int zs_ls_move (zs_fit_t *F, int k, int s, double delta_k) {
     : -0.5 * zs_wss_move(F->wOrg, zs.y, F->xb, xk, delta_k, xs, delta_s, n);
   double tmp_cost = -tmp_ll + F->lambda * ((1.0 - zs.alpha) * tmp_ridge / 2.0 + zs.alpha * tmp_lasso);
 
-  if (tmp_cost - F->cost < 0.0) {
+  if (tmp_cost - F->cost < -ZS_TIE * fabs(F->cost)) {
     double *restrict xb = F->xb;
     for (int i = 0; i < n; i++) xb[i] = (xb[i] + delta_k * xk[i]) + delta_s * xs[i];
     F->ridge = tmp_ridge; F->lasso = tmp_lasso; F->loglik = tmp_ll; F->cost = tmp_cost;
@@ -607,7 +667,7 @@ static int zs_ls_move_gram (zs_fit_t *F, int k, int s, double delta_k) {
     + delta_s * delta_s * F->Q[es + (size_t) es * cap];
   double tmp_ll = -0.5 * rss;
   double tmp_cost = -tmp_ll + F->lambda * ((1.0 - zs.alpha) * tmp_ridge / 2.0 + zs.alpha * tmp_lasso);
-  if (!(tmp_cost - F->cost < 0.0)) return 0;
+  if (!(tmp_cost - F->cost < -ZS_TIE * fabs(F->cost))) return 0;
 
   F->ridge = tmp_ridge; F->lasso = tmp_lasso; F->loglik = tmp_ll; F->cost = tmp_cost;
   F->beta[k] = betakNew; F->beta[s] = betasNew;
@@ -639,6 +699,10 @@ static void zs_restore (zs_fit_t *F) {
   F->intercept = F->last_intercept;
 }
 
+static int zs_worse (double before, double after) {
+  return after - before > ZS_TIE * fabs(before);
+}
+
 static void zs_fit_lambda (zs_fit_t *F) {
   int P = zs.P;
   const double *u = zs.u;
@@ -656,6 +720,7 @@ static void zs_fit_lambda (zs_fit_t *F) {
     zs_intercept_move(F);
 
     for (int s = 0; s < P; s++) {
+      if (F->twin[s]) continue;
       if (u[s] == 0) {
         if (zs_cd_move(F, s)) asc += as_insert(F, s);
         continue;
@@ -669,7 +734,7 @@ static void zs_fit_lambda (zs_fit_t *F) {
       }
       else {
         for (int k = s + 1; k < P; k++) {
-          if (u[k] == 0) continue;
+          if (u[k] == 0 || F->twin[k]) continue;
           if (zs_pair(F, s, k)) { asc += as_insert(F, k); asc += as_insert(F, s); }
         }
       }
@@ -692,7 +757,7 @@ static void zs_fit_lambda (zs_fit_t *F) {
 
     zs_cost(F);
     double costAfter = F->cost;
-    if (mi_isnan(costAfter) || isinf(costAfter) || costBefore < costAfter) {
+    if (mi_isnan(costAfter) || isinf(costAfter) || zs_worse(costBefore, costAfter)) {
       zs_restore(F); zs_cost(F);
       break;
     }
@@ -722,12 +787,12 @@ static void zs_fit_lambda (zs_fit_t *F) {
 
       zs_cost(F);
       costAfter = F->cost;
-      if (mi_isnan(costAfter) || costBefore < costAfter) {
+      if (mi_isnan(costAfter) || zs_worse(costBefore, costAfter)) {
         gettingWorse = 1;
         zs_restore(F); zs_cost(F);
         break;
       }
-      if (success == 0 || fabs(costAfter - costBefore) < zs.precision) break;
+      if (success == 0 || fabs(costAfter - costBefore) < zs.precision || !zs_worse(costAfter, costBefore)) break;
     }
   }
 
@@ -749,8 +814,9 @@ static int zs_path (int f) {
 
   double *mem = (double *) calloc((size_t) 7 * n + (size_t) 4 * P, sizeof(double));
   int    *act = (int *) malloc(((size_t) P + 1) * sizeof(int));
+  F.twin = (unsigned char *) calloc((size_t) P + 1, 1);
   uint64_t *stamp = (uint64_t *) malloc(((size_t) P + 1) * sizeof(uint64_t));
-  if (!mem || !act || !stamp) { free(mem); free(act); free(stamp); return 1; }
+  if (!mem || !act || !stamp || !F.twin) { free(mem); free(act); free(stamp); free(F.twin); return 1; }
   F.w = mem; F.wOrg = F.w + n; F.wCV = F.wOrg + n; F.yw = F.wCV + n;
   F.xb = F.yw + n; F.xbTmp = F.xb + n;
   F.beta = F.xbTmp + 2 * (size_t) n; F.last_beta = F.beta + P; F.v = F.last_beta + P;
@@ -808,6 +874,12 @@ static int zs_path (int f) {
     }
   }
 
+  // (With some of the ridge, the coefficients of such features are the same, and so determined.)
+  if (zs.alpha == 1 && coda_twins(n, P, zs.x, F.wOrg, zs.u, 0, F.twin)) {
+    free(mem); free(act); free(stamp); free(F.twin); free(F.slot);
+    return 1;
+  }
+
   int done = L;
   for (int l = 0; l < L; l++) {
     F.lambda = zs.lambdas[l] * F.ySD;
@@ -830,7 +902,7 @@ static int zs_path (int f) {
   }
   zs.n_done[f] = done;
 
-  free(mem); free(act); free(stamp);
+  free(mem); free(act); free(stamp); free(F.twin);
   free(F.slot); free(F.sfeat); free(F.Q); free(F.m); free(F.Gs);
   return 0;
 }
@@ -1084,12 +1156,20 @@ static int en_path (int f) {
   // values are rounding error).
   for (int j = 0; j < P; j++) {
     const double *xj = zs.x + (size_t) j * n;
-    int first = -1, c = 1;
-    for (int i = 0; i < n && c; i++) {
+    double lo = INFINITY, hi = -INFINITY;
+    for (int i = 0; i < n; i++) {
       if (E.w0[i] == 0.0) continue;
-      if (first < 0) first = i; else if (xj[i] != xj[first]) c = 0;
+      if (xj[i] < lo) lo = xj[i];
+      if (xj[i] > hi) hi = xj[i];
     }
-    E.cst[j] = (unsigned char) c;
+    E.cst[j] = !(hi - lo > 1e-12 * fmax(fabs(lo), fabs(hi)));
+  }
+  // So does one that says the same as another, without a ridge that gives both the same coefficient.
+  if (zs.alpha == 1) {
+    unsigned char *twin = (unsigned char *) calloc((size_t) P + 1, 1);
+    if (!twin || coda_twins(n, P, zs.x, E.w0, zs.v, zs.standardize, twin)) { free(twin); free(mem); free(ip); free(ever); return 1; }  // # nocov
+    for (int j = 0; j < P; j++) if (twin[j]) E.cst[j] = 1;
+    free(twin);
   }
 
   // Penalty factors (zs.v: 1 for features, 0 for covariates), times the

@@ -18,6 +18,9 @@
 #               (plans/maaslin3.md, "The random-effects fit")
 #   2026-12-27  tables, 778 cases, and rpca, 3: no other result; the digest no longer tells the
 #               order of an S4 object's slots. (The R code of ee46c41 gives the same new digests.)
+#   2026-12-29  assoc 5, batch 43, beta 27, cross 24, da_models 548, da_tests 19, embed 65, forest 371,
+#               lm 10, neutral 21, rpca 1, tables 37, types 2, varpart 2, wrappers 26 cases: results that hung
+#               on a last bit (plans/perturbation.md, "Mended").
 
 library(mieco)
 attach(loadNamespace('mieco'), name = 'all_mieco')
@@ -38,7 +41,7 @@ place <- function (x, all) {
 for (family in setdiff(arg, grep('^add=', arg, value = TRUE))) {
   file <- file.path('tests', 'full', 'expected', paste0('native_', family, '.rds'))
   ref  <- readRDS(file)
-  bad  <- as.integer(sub('.* ', '', native_stored_differ(family, path = file)))
+  bad  <- as.integer(sub('.* ', '', native_stored_differ(family, tol = 1e-9, path = file)))
   for (case in if (length(add)) own$cases) {
     k <- place(case[[1L]], ref$fns);           ref$fns   <- unlist(k$all); ref$fn    <- c(ref$fn, k$at)
     k <- place(names(case)[-1L], ref$names);   ref$names <- k$all;         ref$named <- c(ref$named, k$at)

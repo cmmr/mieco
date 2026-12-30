@@ -184,39 +184,66 @@ native_differ <- function (cases) {
 # (native_fn(), R/native_call.r): what that code gave, in every case that was
 # stored (data-raw/expected/native_stored.r), against what they give now. `file` is
 # the family: tests/full/expected/native_<file>.rds. Returns the cases in which they
-# no longer do, after printing the first few. Where another machine's logarithms
-# and powers have other last digits, the numbers may differ by `tol` of their size,
-# and nothing else may.
-native_stored_differ <- function (file, tol = 1e-9, fns = NULL, path = file.path('..', 'expected', paste0('native_', file, '.rds'))) {
-  # (Where the cases were stored, MIECO_SAME_BITS=1, they hold to 1e-9. Elsewhere, for
-  # now: to 1e-6, since several fits end where their iterations stop (corncob(),
-  # coda_lasso(), conqur_tune(), dmm(), neutral_model() differed on GitHub's
-  # Windows); and a table with both NA and NaN is not compared, since which of the
-  # two a distance of such samples is depends on the machine's arithmetic. Both are
-  # faults to mend in the core: plans/core_library.md, 2026-12-27.)
-  home <- identical(Sys.getenv('MIECO_SAME_BITS'), '1')
-  if (!home && missing(tol)) tol <- 1e-6
-  odd  <- function (said) any(vapply(said$warnings, function (w) 'mieco_invalid_distances' %in% w[[1L]], NA))
+# no longer do, after printing the first few.
+#
+# The same on every platform: errors, warnings, messages, names, order, integers,
+# logical values, text and what is missing are identical, and the numbers are within `tol` of
+# their vector's size (on average: a digest keeps their weighted sum). That is
+# 1e-9, and of the functions in STORED_TOL what their method can hold, whose
+# last digits are of another maths library's logarithms.
+# data-raw/perturb/stored_test.r runs this under every one of the survey's
+# perturbations (plans/perturbation.md), which are the other platforms' stand-in.
+STORED_TOL <- c(
+  # A likelihood ratio near 0 is the difference of two likelihoods of 1e2 to 1e6, and its
+  # p-value goes by the root of that.
+  corncob = 1e-7, deseq2_lrt = 1e-8, edger_lrt = 1e-8,
+  # The variance of a mixed logistic model of nearly separated samples: a flat maximum.
+  maaslin3 = 1e-7,
+  # An EM that stops at a change of 1e-4, with nearly separated samples in the zero part
+  # (and da_test(), which calls it).
+  metagenomeseq = 1e-7, da_test = 1e-7,
+  # Coordinate descent, which stops at a change of `tol` (1e-8): of separated classes, whose
+  # coefficients still grow there.
+  elastic_net = 1e-6,
+  # A likelihood of counts of 1e11 is the difference of numbers of 1e13: 3 digits after the
+  # point are left of it, and the EM stops there.
+  dmm = 1e-4,
+  # The spread of cross-validation errors that are all but the same.
+  rpca_joint = 1e-7,
+  # Eigenvectors of eigenvalues that are close.
+  diffusion_map = 1e-7 )
+# Cases that wait for a decision (plans/perturbation.md, "Open"): asked of only where
+# MIECO_SAME_BITS says that the machine is as the one that stored them.
+STORED_OPEN <- c(
+  # Three samples: the order of an average linkage's tied distances.
+  'secom_dcor 3166' )
+native_stored_differ <- function (file, tol = NULL, fns = NULL, path = file.path('..', 'expected', paste0('native_', file, '.rds'))) {
   ref   <- readRDS(path)
   requireNamespace('Matrix', quietly = TRUE)   # (Or the first of its tables loads it, and says so.)
   which <- seq_along(ref$fn)
   if (!is.null(fns)) which <- which[ref$fns[ref$fn] %in% fns]
+  within <- function (fn) if (!is.null(tol)) tol else if (fn %in% names(STORED_TOL)) STORED_TOL[[fn]] else 1e-9
   args  <- function (i) stats::setNames(lapply(ref$args[[i]], function (k) ref$pool[[k]]), ref$names[[ref$named[[i]]]])
   out   <- function (i) call_outcome(do.call(ref$fns[[ref$fn[[i]]]], args(i), quote = TRUE))
   ok <- vapply(which, function (i) {
     now <- native_digest(out(i))
-    if (!home && (odd(now$said) || odd(ref$said[[ref$heard[[i]]]]))) return (TRUE)
     if (!identical(now$said, ref$said[[ref$heard[[i]]]])) return (FALSE)
     was <- ref$value[, i]
-    identical(now$value[[1L]], was[[1L]]) || identical(now$value[[2L]], was[[2L]]) && isTRUE(abs(now$value[[3L]] - was[[3L]]) <= tol * max(1, was[[4L]]))
+    identical(now$value[[1L]], was[[1L]]) || identical(now$value[[2L]], was[[2L]]) &&
+      isTRUE(abs(now$value[[3L]] - was[[3L]]) <= within(ref$fns[[ref$fn[[i]]]]) * max(1, was[[4L]]))
   }, NA)
+  if (is.null(tol) && !identical(Sys.getenv('MIECO_SAME_BITS'), '1')) ok <- ok | sprintf('%s %d', ref$fns[ref$fn[which]], which) %in% STORED_OPEN
   bad <- which[!ok]
   for (i in utils::head(bad, 5L)) {
     a <- args(i)
     cat(file, 'case', i, ':', ref$fns[[ref$fn[[i]]]], substr(paste(deparse(a[setdiff(names(a), c('x', 'counts', 'data', 'dm', 'tree'))]), collapse = ' '), 1, 300), '\n')
     was <- ref$said[[ref$heard[[i]]]]
     now <- native_digest(o <- out(i))
-    if (identical(was, now$said)) { cat('  the value is another:\n'); utils::str(o$value, list.len = 12L, give.attr = FALSE) }
+    if (identical(was, now$said)) {
+      same <- identical(now$value[[2L]], ref$value[2L, i])
+      cat('  the value is another', if (same) sprintf('(its numbers, by %.2g of their size)', abs(now$value[[3L]] - ref$value[3L, i]) / max(1, ref$value[4L, i])) else '(and not in its numbers alone)', ':\n')
+      utils::str(o$value, list.len = 12L, give.attr = FALSE)
+    }
     else for (k in union(names(was), names(now$said))) if (!identical(was[[k]], now$said[[k]])) {
       cat('  it had `', k, '`:\n', sep = '')
       utils::str(was[[k]], give.attr = FALSE)
@@ -224,13 +251,7 @@ native_stored_differ <- function (file, tol = 1e-9, fns = NULL, path = file.path
       utils::str(now$said[[k]], give.attr = FALSE)
     }
   }
-  # (Elsewhere than where they were stored, what differs is printed above for the log
-  # and does not fail the test, until the calls that differ there have one answer
-  # everywhere: on GitHub's Windows and macOS they are calls whose input has no
-  # proper answer, such as edger() with a design of aliased columns (a log fold
-  # change of 1.5 million), aitchison() with a pseudocount of 1e-290, and fits that
-  # stop at a tolerance. plans/core_library.md, 2026-12-27.)
-  if (!home && length(bad)) { cat(file, ':', length(bad), 'stored cases differ on this machine\n'); return (character(0)) }
+  if (length(bad)) cat(file, ':', length(bad), 'of', length(which), 'stored cases differ\n')
   sprintf('%s %d', ref$fns[ref$fn[bad]], bad)
 }
 

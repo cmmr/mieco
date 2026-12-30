@@ -367,8 +367,8 @@
 #'     ANCOMBC (scikit-bio: not built in), and available for `ancombc()`
 #'     too (ANCOMBC: `ancombc2()` only).
 #'   * A design with as many columns as samples, or more, is an error (the
-#'     residuals would all be zero); a rank-deficient design gives a
-#'     warning.
+#'     residuals would all be zero), and so is a rank-deficient one, whose
+#'     coefficients are not unique.
 #'   * The p-values of each covariate are adjusted with [stats::p.adjust()]
 #'     over the features whose p-value isn't `NaN`, as scikit-bio does.
 #'

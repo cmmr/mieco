@@ -106,7 +106,8 @@
 #'    components, is then their diffusion distance at time \eqn{t}: how
 #'    differently \eqn{t} steps of the walk spread from each.
 #'    Components with eigenvalues that aren't positive are dropped with a
-#'    warning.
+#'    warning. Links weaker than \eqn{10^{-8}} of the samples' own don't
+#'    connect parts of the graph.
 #'
 #'
 #' **Kernels**

@@ -433,6 +433,10 @@ static int bias_em (
   //--------------------------------------------------------
   // _init_bias_params()
   //--------------------------------------------------------
+  // (A quantile is often one of the betas, or between two that are the same: which side
+  // of it a beta is on is then not for rounding to say. They are of logarithms: all
+  // within 1e-13 are all the same, as the intercepts of centred ones are.)
+  double same = fmax(1e-11 * fmax(fabs(srt[0]), fabs(srt[m - 1])), 1e-13);
   double e0 = np_quantile_sorted(srt, m, 0.125);
   double e1 = np_quantile_sorted(srt, m, 0.25);
   double e2 = np_quantile_sorted(srt, m, 0.75);
@@ -442,7 +446,7 @@ static int bias_em (
   int    c;
 
   s = 0; c = 0;
-  for (int i = 0; i < m; i++) if (beta[i] >= e1 && beta[i] <= e2) { s += beta[i]; c++; }
+  for (int i = 0; i < m; i++) if (beta[i] >= e1 - same && beta[i] <= e2 + same) { s += beta[i]; c++; }
   if (c) delta = s / c;
   else {
     s = 0; for (int i = 0; i < m; i++) s += beta[i];
@@ -450,28 +454,28 @@ static int bias_em (
   }
 
   s = 0; c = 0;
-  for (int i = 0; i < m; i++) if (beta[i] < e0) { s += beta[i]; c++; }
+  for (int i = 0; i < m; i++) if (beta[i] < e0 - same) { s += beta[i]; c++; }
   if (c) {
     l1 = s / c;
     if (c > 1) {
       double v = 0;
-      for (int i = 0; i < m; i++) if (beta[i] < e0) v += (beta[i] - l1) * (beta[i] - l1);
+      for (int i = 0; i < m; i++) if (beta[i] < e0 - same) v += (beta[i] - l1) * (beta[i] - l1);
       v /= (c - 1);
-      kappa1 = (v == 0) ? 1.0 : v;
+      kappa1 = (v <= same * same) ? 1.0 : v;
     }
     else kappa1 = 1.0;
   }
   else { l1 = srt[0]; kappa1 = 1.0; }
 
   s = 0; c = 0;
-  for (int i = 0; i < m; i++) if (beta[i] > e3) { s += beta[i]; c++; }
+  for (int i = 0; i < m; i++) if (beta[i] > e3 + same) { s += beta[i]; c++; }
   if (c) {
     l2 = s / c;
     if (c > 1) {
       double v = 0;
-      for (int i = 0; i < m; i++) if (beta[i] > e3) v += (beta[i] - l2) * (beta[i] - l2);
+      for (int i = 0; i < m; i++) if (beta[i] > e3 + same) v += (beta[i] - l2) * (beta[i] - l2);
       v /= (c - 1);
-      kappa2 = (v == 0) ? 1.0 : v;
+      kappa2 = (v <= same * same) ? 1.0 : v;
     }
     else kappa2 = 1.0;
   }
@@ -578,8 +582,8 @@ static int bias_em (
   double wden = 0, wnum = 0;
   for (int i = 0; i < m; i++) {
     double nu = var[i], b = beta[i];
-    if (beta[i] <  q1) { nu += params[6]; b -= params[4]; }
-    if (beta[i] >= q2) { nu += params[7]; b -= params[5]; }
+    if (beta[i] <  q1 - same) { nu += params[6]; b -= params[4]; }
+    if (beta[i] >= q2 - same) { nu += params[7]; b -= params[5]; }
     double ni = 1.0 / nu;
     wden += ni;
     wnum += ni * b;
@@ -806,8 +810,9 @@ static void *var_worker (void *arg) {
         r2[s] = r * r;
       }
 
-      double rss = 0;
-      for (int s = 0; s < n; s++) rss += r2[s];
+      double rss = 0, yy = n;   // (Logs, centred or not: rounding errors of 1e-16 times 1 to 30 each.)
+      for (int s = 0; s < n; s++) { rss += r2[s]; if (!mi_isnan(y[s])) yy += y[s] * y[s]; }
+      if (rss <= 1e-26 * yy) { rss = 0; for (int s = 0; s < n; s++) r2[s] = 0; }   // (Fitted exactly.)
       ab->rss[f] = (ab->valid && !ab->valid[f]) ? NAN : rss;
 
       for (int i = 0; i < P * P; i++) acc[i] = 0;
@@ -830,7 +835,8 @@ static void *var_worker (void *arg) {
               acc[p + q * P] += c * (ab->gsum[p] * ab->gsum[q]);
       }
 
-      for (int p = 0; p < P; p++) ab->var[f + (size_t) p * D] = acc[p + p * P];
+      // (Without a variance, a feature has no test, and no weight in the search for the bias.)
+      for (int p = 0; p < P; p++) ab->var[f + (size_t) p * D] = acc[p + p * P] > 0 || rss > 0 ? acc[p + p * P] : NAN;
 
       if (ab->cov)
         for (int p = 0; p < P; p++)
@@ -908,17 +914,21 @@ static void *em_worker (void *arg) {
   double *b = buf, *v = buf + D, *w = buf + 2 * (size_t) D;
 
   for (int i = wk->i; i < P; i += wk->n) {
-    int m = 0;
+    int m = 0, exact = 0;
     for (int f = 0; f < D; f++) {
       double vv = ab->var[f + (size_t) i * D];
       if (ab->valid && !ab->valid[f]) continue;
-      if (!mi_isfinite(vv)) continue;
+      if (!mi_isfinite(vv)) { exact += ab->rss[f] == 0; continue; }
       b[m] = ab->beta[i + (size_t) f * P];
       v[m] = vv;
       m++;
     }
     ab->em_m[i] = m;
-    if (m == 0) { ab->em_iters[i] = 0; continue; }
+    if (m == 0) {   // (Where nothing varies the caller says so.)
+      ab->em_m[i] = exact; ab->em_iters[i] = 0;
+      for (int k = 0; k < 3; k++) ab->em_out[3 * i + k] = NAN;
+      continue;
+    }
     ab->em_iters[i] = bias_em(b, v, m, ab->em_tol, ab->em_max_iter, w, ab->em_out + 3 * i);
   }
 

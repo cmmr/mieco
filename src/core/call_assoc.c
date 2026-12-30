@@ -507,6 +507,7 @@ static mi_node *secom (const mi_node *args, const char *id, int kind) {
   if (n < 3) mi_input_error("counts", NULL, "`counts` must have at least 3 samples for SECOM.");
   double pc;
   if (!mi_one_number(mi_frame_value(&f, "pseudocount"), &pc) || !mi_isfinite(pc) || pc < 0) mi_input_error("pseudocount", NULL, "`pseudocount` must be a single non-negative number.");
+  mi_pseudocount_fits(&f, pc);
 
   const mi_node *other = mi_frame_value(&f, "bias_counts");
   b = t;
@@ -551,6 +552,7 @@ static mi_node *secom (const mi_node *args, const char *id, int kind) {
     int     m  = secom_correct(n, bias, y + (size_t) j * N, wj, cs + j, work, work + N, work + 2 * N), seen = 0;
     sort_values(work, m);
     secom_winsorise(n, wj, work, m, pw[0], pw[1]);
+    mi_snap(wj, n, 0, work);   // (Two values that are one but for rounding are tied.)
     for (int i = 0; i < n; i++) seen += !mi_isnan(wj[i]);
     few |= seen < 10;
   }
@@ -589,7 +591,7 @@ static mi_node *secom (const mi_node *args, const char *id, int kind) {
     mi_col_sums(loss, (size_t) splits, (size_t) T, 1, 0, error);
     for (at = 0; at < T && mi_isnan(error[at]); at++);
     if (at == T) mi_error("subscript out of bounds"); // # nocov
-    for (int k = at; k < T; k++) if (error[k] < error[at]) at = k;
+    for (int k = at; k < T; k++) if (error[k] < error[at] * (1 - 1e-11)) at = k;   // (Where it is flat, the first.)
   }
 
   // The false-positive filter.

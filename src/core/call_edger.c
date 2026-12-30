@@ -59,7 +59,9 @@ static mi_node *run_edger (const mi_node *args) {
   mi_da_input(&f, &in);
   mi_da_nonneg(&f);
   mi_da_formula(&f, 0, &m);
-  mi_da_model(&f, &in, "edger", 1, &m);
+  mi_da_model(&f, &in, "edger", 0, &m);
+  mi_da_full_rank(&m, "formula");
+  m.X = mi_da_centred(m.X, m.n, m.P);
   mi_da_tested(&f, &m, &t);
   mi_da_prepare(&f, &in, m.X, m.P, filter, &pp);
 
@@ -150,7 +152,9 @@ static mi_node *run_disp (const char *fn, const mi_node *args, int lrt) {
 
   if (lrt) {
     mi_da_formula(&f, 0, &m);
-    mi_da_model(&f, &in, "edger_lrt", 1, &m);
+    mi_da_model(&f, &in, "edger_lrt", 0, &m);
+    mi_da_full_rank(&m, "formula");
+    m.X = mi_da_centred(m.X, m.n, m.P);
     mi_da_tested(&f, &m, &t);
     n_red = mi_da_reduced(&m, &t, &red, &p_red);
     X     = m.X;

@@ -58,11 +58,11 @@ static double r_of (double sxy, double sxx, double syy, size_t n) {
 }
 
 
-// A result r of x's values: a NaN is x's first missing value's, if it has
-// one. (Which one an addition of two would keep differs by processor.)
+// A result r of x's values: where it is a NaN, NA if x has one, wherever.
+// (Which of two an addition would keep differs by processor.)
 static double or_missing (double r, const double *x, size_t n, size_t by) {
   if (!mi_isnan(r)) return r;
-  for (size_t i = 0; i < n; i++) if (mi_isnan(x[i * by])) return x[i * by];
+  for (size_t i = 0; i < n; i++) if (mi_is_na(x[i * by])) return MI_NA_REAL;
   return mi_is_na(r) ? r : NAN;
 }
 
@@ -127,7 +127,7 @@ double mi_cor (const double *x, const double *y, size_t n) {
 }
 
 void mi_cumsum (const double *x, size_t n, double *out) {
-  // (From a missing value on, that value.)
+  // (From a missing value on, that value; from an NA on, NA.)
   mi_sum_t s = { 0, 0 };
   size_t   k = 0;
   for (; k < n && !mi_isnan(x[k]); k++) {
@@ -135,7 +135,7 @@ void mi_cumsum (const double *x, size_t n, double *out) {
     out[k] = mi_sum_get(s);
   }
   double na = k < n ? x[k] : 0;
-  for (; k < n; k++) out[k] = na;
+  for (; k < n; k++) out[k] = na = mi_plus(na, x[k]);
 }
 
 void mi_col_sums (const double *x, size_t n, size_t p, int mean, int na_rm, double *out) {

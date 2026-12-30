@@ -381,6 +381,8 @@ void philr_stats(const ecomatrix_t *em, double pc, double *sx) {
   for (int j = 0; j < D; j++) {
     int z = n - nnz[j];
     if (z > 0) { double d = lz - ml[j]; ssl[j] += z * d * d; }
+    // (A feature of one value has no spread, not the rounding of its logarithms' mean.)
+    if (ssl[j] <= 1e-26 * n * ml[j] * ml[j]) ssl[j] = 0;
   }
 }
 

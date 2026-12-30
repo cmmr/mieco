@@ -416,8 +416,8 @@ examples) and its structural-zero detection (see
 ANCOMBC (scikit-bio: not built in), and available for \code{ancombc()}
 too (ANCOMBC: \code{ancombc2()} only).
 \item A design with as many columns as samples, or more, is an error (the
-residuals would all be zero); a rank-deficient design gives a
-warning.
+residuals would all be zero), and so is a rank-deficient one, whose
+coefficients are not unique.
 \item The p-values of each covariate are adjusted with \code{\link[stats:p.adjust]{stats::p.adjust()}}
 over the features whose p-value isn't \code{NaN}, as scikit-bio does.
 }

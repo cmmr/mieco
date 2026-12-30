@@ -142,7 +142,9 @@ over-dispersion \eqn{\phi}).
 \item \code{reason}: why a feature has no tests (\code{NA} when it has them):
 \code{"zero"} (zero in every sample), \code{"separated"} (its presence is
 perfectly predicted by a design, so its estimates are infinite;
-corncob's discriminant taxa) or \code{"not converged"}.
+corncob's discriminant taxa), \code{"not converged"}, or, with
+\code{variability = TRUE}, \code{"no over-dispersion"} (it has the tests of
+abundance and lacks one of variability).
 }
 
 Attributes: \code{method} (\code{'corncob'}), \code{formula}, \code{phi_formula}, \code{term}
@@ -153,7 +155,7 @@ logit scale), \code{depth} (each sample's total, named by sample), and per
 feature (named by feature): \code{loglik} (the log-likelihood, with the
 binomial coefficients), \code{converged}, \code{coef_phi} (the variability
 model's coefficients, a feature \eqn{\times} column matrix, with
-\code{se_phi}) and \code{mean} (the log10 mean relative abundance). With
+\code{se_phi}; \code{NA} for a coefficient without a finite estimate) and \code{mean} (the log10 mean relative abundance). With
 \code{n_draws}, \code{n_draws_used} (feature \eqn{\times} test: the draws whose
 fits could be used; draws whose presence pattern makes a design
 separable are left out).
@@ -198,6 +200,16 @@ samples where the feature is present and only lowers (raises) the mean
 estimates diverge. Such features are found exactly beforehand (by a
 linear feasibility problem on the null space of the design over the
 samples where the feature is present), and reported with \code{reason = "separated"} and \code{NA} tests, as corncob filters its discriminant taxa.
+
+\strong{No over-dispersion.} Where a feature's counts vary no more than
+binomial ones do (over all samples, or within a group that
+\code{phi_formula} tells apart), the likelihood is highest at \eqn{\phi = 0},
+and \eqn{\mathrm{logit}(\phi)} has no finite estimate. The fit is then
+that limit: those samples are binomial, the abundance coefficients and
+their tests are as good as any other feature's, and the variability
+coefficients that would be infinite are \code{NA}. (corncob reports the
+number at which its optimizer stopped, about -15, with a standard error
+of thousands.)
 
 \strong{Benchmarks.} corncob is one of the few methods that model
 variability. In Nearing et al. (2022) its results resembled the other

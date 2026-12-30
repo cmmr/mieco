@@ -314,6 +314,10 @@ original counts); a contrast may be shrunk. Not offered: DESeq2's
 intercept-only dispersions and a likelihood of the best-fitting 95\%
 of features), solved to full precision; DESeq2's factors differ by
 about 1e-3.
+\item A covariate far from 0 for its spread (a date, a year) is centred,
+as DESeq2 advises its users to do themselves: otherwise the small
+penalty on the intercept, which has to undo that distance, shrinks the
+covariate's coefficient, and its standard error by a hundred times.
 \item Every covariate is reported at once; \code{alpha} defaults to 0.05; the
 default \code{norm} is \code{'rle_poscounts'}. Not offered: \code{fitType = "local"} or \code{"glmGamPoi"}, the VST and rlog transforms, observation
 weights, and per-sample normalization factors.

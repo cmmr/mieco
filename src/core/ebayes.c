@@ -467,6 +467,7 @@ double eb_fmin (double (*f)(double, void *), void *ctx, double a, double b, doub
 //======================================================
 static int eb_reference = 0;
 int eb_as_reference (int on) { int was = eb_reference; eb_reference = on; return was; }
+int eb_is_reference (void) { return eb_reference; }
 
 int eb_top (double (*df)(double, void *), void *ctx, double *x, double w, double a, double b) {
 

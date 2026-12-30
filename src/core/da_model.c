@@ -15,6 +15,7 @@
 #include "ebayes.h"
 #include "limma.h"
 #include "linalg.h"
+#include "stats.h"
 
 
 //======================================================
@@ -79,6 +80,40 @@ int mi_da_rank (const double *x, int n, int p) {
   la_qr_t q;
   if (la_qr_new(&q, x, n, p, 1e-7) == LA_NOT_FINITE) mi_error("NA/NaN/Inf in a matrix to decompose");
   return q.rank;
+}
+
+void mi_da_full_rank (const mi_da_model_t *m, const char *arg) {
+  la_qr_t q;
+  if (la_qr_new(&q, m->X, m->n, m->P, 1e-7) == LA_NOT_FINITE) mi_error("NA/NaN/Inf in a matrix to decompose");
+  if (q.rank == m->P) return;
+  int          k   = m->P - q.rank;
+  const char **bad = (const char **) mi_alloc((size_t) k, sizeof(char *));
+  for (int j = 0; j < k; j++) bad[j] = m->columns[q.pivot[q.rank + j]];
+  mi_input_error(arg, NULL, "The design of `%s` is rank deficient: %s %s of its other columns, so %s has no coefficient of its own. Remove the redundant terms.",
+                 arg, mi_name_list(bad, k), k == 1 ? "is a combination" : "are combinations", k == 1 ? "it" : "each");
+}
+
+const double *mi_da_centred (const double *x, int n, int p) {
+  size_t  N = (size_t) n;
+  double *y = NULL;
+  int     one = -1;
+  for (int j = 0; j < p && one < 0; j++) {
+    int i = 0;
+    while (i < n && x[(size_t) i + N * (size_t) j] == 1) i++;
+    if (i == n) one = j;
+  }
+  for (int j = 0; j < p && one >= 0; j++) {
+    const double *v = x + N * (size_t) j;
+    double mean = mi_mean(v, N, 0), far = 0;
+    for (int i = 0; i < n; i++) far = fmax(far, fabs(v[i] - mean));
+    if (j == one || !(far > 0 && fabs(mean) > 100 * far)) continue;
+    if (!y) {
+      y = (double *) mi_alloc(N * (size_t) p + 1, sizeof(double));
+      memcpy(y, x, N * (size_t) p * sizeof(double));
+    }
+    for (int i = 0; i < n; i++) y[(size_t) i + N * (size_t) j] = v[i] - mean;
+  }
+  return y ? y : x;
 }
 
 void mi_da_matrix (const char *text, const mi_node *data, const char *arg, mi_design_t *d) {

@@ -390,6 +390,8 @@ static pthread_func_t gower_setup(void) {
   double *max_vec = (double*) safe_malloc(n_otus * sizeof(double));
 
 
+  for (int otu = 0; otu < n_otus; otu++) { min_vec[otu] = INFINITY; max_vec[otu] = -INFINITY; }
+
   // Search for min/max values across all samples, including the
   // implicit values of absent OTUs. Those are 0, except after CLR
   // normalization, where they are clr_vec[sam].
@@ -404,14 +406,15 @@ static pthread_func_t gower_setup(void) {
       double val = zero;
       if (i < end && otu_vec[i] == otu) { val = val_vec[i]; i++; }
 
-      if (sam == 0 || val < min_vec[otu]) min_vec[otu] = val;
-      if (sam == 0 || val > max_vec[otu]) max_vec[otu] = val;
+      if (mi_isnan(val)) continue;   // (Not in the way of the other samples' distances.)
+      if (val < min_vec[otu]) min_vec[otu] = val;
+      if (val > max_vec[otu]) max_vec[otu] = val;
     }
   }
 
   // Assign final range values
   for (int otu = 0; otu < n_otus; otu++) {
-    gower_range_vec[otu] = max_vec[otu] - min_vec[otu];
+    gower_range_vec[otu] = max_vec[otu] >= min_vec[otu] ? max_vec[otu] - min_vec[otu] : 0;
   }
 
   free_one(min_vec);
@@ -1229,7 +1232,15 @@ static void *multi_rows(void *arg) {
 // smaller and larger unshared parts; and shared, the multiple-site shared
 // part: sum(S_i) - S_T for incidence (Baselga 2010, 2012), and
 // sum_k (sum_i x_ik - max_i x_ik) for abundance (Baselga 2017).
-static void multi_values(int index, double shared, double sum_min, double sum_max, double *out) {
+static const unsigned char *multi_missing;   // mi_missing()'s
+
+static void multi_values(int index, const int *sites, int n, double shared, double sum_min, double sum_max, double *out) {
+  int how = MISSING_NONE;
+  if (multi_missing) for (int s = 0; s < n; s++) if (multi_missing[sites[s]] > how) how = multi_missing[sites[s]];
+  if (how) {
+    out[0] = out[1] = out[2] = how == MISSING_NA ? MI_NA_REAL : NAN;
+    return;
+  }
   double tu, to;
   switch (index) {
     case PART_SORENSEN:
@@ -1315,7 +1326,7 @@ static void *multi_draws(void *arg) {
     }
 
     double vals[3];
-    multi_values(multi_index, multi_shared(sites, k, fmax), sum_min, sum_max, vals);
+    multi_values(multi_index, sites, k, multi_shared(sites, k, fmax), sum_min, sum_max, vals);
     for (int v = 0; v < 3; v++)
       multi_out[r + (size_t) v * multi_n_draws] = vals[v];
   }
@@ -1324,6 +1335,12 @@ static void *multi_draws(void *arg) {
 }
 
 
+
+// What `norm` takes from all the samples together: 0 nothing; 1 something (a
+// reference sample, a median); 2 the features' totals, so that no value is without them.
+static int norm_is_shared(int norm) {
+  return norm == NORM_CHISQ ? 2 : IS_SF_NORM(norm);
+}
 
 // Sets this file's globals to the table, normalized by `norm` first unless
 // that is 0.
@@ -1355,6 +1372,7 @@ void beta_div(
     int n_pairs_, int n_threads, double power, double *out ) {
   
   mink_power = power;
+  const unsigned char *missing = mi_missing(em);
   set_table(em, norm, n_threads, pseudocount);
   
   
@@ -1431,6 +1449,7 @@ void beta_div(
   
   
   run_parallel(bdiv_func, n_threads, n_pairs);
+  mi_missing_pairs(dist_vec, n_samples, pairs, n_pairs, norm_is_shared(norm), missing);
 }
 
 
@@ -1443,6 +1462,7 @@ void beta_partition(
     int index, ecomatrix_t *em, int norm, int *pairs, int n_pairs_,
     int n_threads, double *out_tu, double *out_ne, double *out_tot ) {
 
+  const unsigned char *missing = mi_missing(em);
   set_table(em, norm, n_threads, 0);
 
   pthread_func_t func = NULL;
@@ -1474,6 +1494,9 @@ void beta_partition(
   }
 
   if (n_pairs > 0) run_parallel(func, n_threads, n_pairs);
+  mi_missing_pairs(out_tu,  n_samples, pairs, n_pairs, norm_is_shared(norm), missing);
+  mi_missing_pairs(out_ne,  n_samples, pairs, n_pairs, norm_is_shared(norm), missing);
+  mi_missing_pairs(out_tot, n_samples, pairs, n_pairs, norm_is_shared(norm), missing);
 }
 
 
@@ -1492,6 +1515,7 @@ void beta_multi(
   multi_n_draws  = multi_n_sites ? n_draws : 1;
   multi_seed     = seed;
   part_incidence = multi_index == PART_SORENSEN || multi_index == PART_JACCARD;
+  multi_missing  = mi_missing(em);
 
   set_table(em, norm, n_threads, 0);
   multi_out = out;
@@ -1512,7 +1536,7 @@ void beta_multi(
     double sum_min = 0, sum_max = 0;
     for (int i = 0; i < n_samples - 1; i++) { sum_min += mins[i]; sum_max += maxs[i]; }
 
-    multi_values(multi_index, multi_shared(sites, n_samples, fmax), sum_min, sum_max, multi_out);
+    multi_values(multi_index, sites, n_samples, multi_shared(sites, n_samples, fmax), sum_min, sum_max, multi_out);
   }
 
   else {

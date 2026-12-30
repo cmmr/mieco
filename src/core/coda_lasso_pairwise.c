@@ -29,6 +29,7 @@
 // with s_y the weighted sd of y (glmnet fits y / s_y with lambda / s_y).
 
 #include "coda_lasso_pairwise.h"
+#include "coda_lasso.h"
 #include <float.h>  // DBL_EPSILON
 
 #define PW_GAUSSIAN 0
@@ -89,16 +90,24 @@ typedef struct {
   double *xc;       // n: one column
   double  b0, ys, nulldev;
   pw_pair_t *S; int nS, capS;   // the working set, sorted by (j, k)
-  char   *ever;                 // p x p (upper): ever in the working set
+  char   *ever;                 // p x p (upper): ever in the working set; or never to be, as one of
+                                // the two features says the same as one before it
   int     passes;
 } pw_fit_t;
 
+
+// A pair whose log ratio is constant over the samples (two features that are the same, or in
+// proportion) has no coefficient. Its variance comes out as rounding errors of either sign,
+// of this much of the features' own at most (squared, where the ratio itself is summed), and
+// a coefficient of 1e16 would come of dividing by it.
+#define PW_NONE  1e-12
+#define PW_NONE2 1e-24
 
 static inline double pw_a (const pw_fit_t *F, int j, int k) {
   if (!pw.standardize) return 1.0;
   int p = pw.p;
   double v = F->C[j + (size_t) j * p] + F->C[k + (size_t) k * p] - 2.0 * F->C[j + (size_t) k * p];
-  return v > 0 ? sqrt(v) : 0.0;
+  return v > PW_NONE * (F->C[j + (size_t) j * p] + F->C[k + (size_t) k * p]) ? sqrt(v) : 0.0;
 }
 
 static inline void pw_column (const pw_fit_t *F, int j, int k, double *xc) {
@@ -106,6 +115,20 @@ static inline void pw_column (const pw_fit_t *F, int j, int k, double *xc) {
   const double *xj = pw.x + (size_t) j * n, *xk = pw.x + (size_t) k * n;
   double m = F->mu[j] - F->mu[k];
   for (int i = 0; i < n; i++) xc[i] = (xj[i] - xk[i]) - m;
+}
+
+// The pair's sum_i w_i x_c^2, with its column in F->xc.
+static double pw_square (pw_fit_t *F, int j, int k) {
+  int n = pw.n;
+  const double *xj = pw.x + (size_t) j * n, *xk = pw.x + (size_t) k * n;
+  double xv = 0.0, all = 0.0;
+  pw_column(F, j, k, F->xc);
+  for (int i = 0; i < n; i++) {
+    double s = fabs(xj[i]) + fabs(xk[i]);
+    xv  += F->W[i] * F->xc[i] * F->xc[i];
+    all += F->W[i] * s * s;
+  }
+  return xv > PW_NONE2 * all ? xv : 0.0;
 }
 
 static int pw_add (pw_fit_t *F, int j, int k) {
@@ -126,10 +149,7 @@ static int pw_add (pw_fit_t *F, int j, int k) {
   memmove(F->S + lo + 1, F->S + lo, (size_t) (F->nS - lo) * sizeof(pw_pair_t));
   pw_pair_t *q = F->S + lo;
   q->j = j; q->k = k; q->t = 0.0; q->a = pw_a(F, j, k);
-  pw_column(F, j, k, F->xc);
-  double xv = 0.0;
-  for (int i = 0; i < pw.n; i++) xv += F->W[i] * F->xc[i] * F->xc[i];
-  q->xv = xv;
+  q->xv = pw_square(F, j, k);
   F->nS++;
   F->ever[j + (size_t) k * pw.p] = 1;
   return 1;
@@ -161,10 +181,7 @@ static void pw_irls (pw_fit_t *F) {
   for (int i = 0; i < n; i++) F->r[i] = F->z[i] - (F->eta[i] - pw.off[i]);
   for (int c = 0; c < F->nS; c++) {
     pw_pair_t *q = F->S + c;
-    pw_column(F, q->j, q->k, F->xc);
-    double xv = 0.0;
-    for (int i = 0; i < n; i++) xv += F->W[i] * F->xc[i] * F->xc[i];
-    q->xv = xv;
+    q->xv = pw_square(F, q->j, q->k);
   }
 }
 
@@ -332,6 +349,19 @@ static int pw_path (int f) {
     }
   }
 
+  // A lasso can share a coefficient between such features' pairs in any way (coda_lasso.h).
+  if (pw.alpha == 1) {
+    unsigned char *twin = (unsigned char *) calloc((size_t) p + 1, 1);
+    double        *one  = (double *) malloc((size_t) p * sizeof(double));
+    for (int j = 0; one && j < p; j++) one[j] = 1;
+    int lost = !twin || !one || coda_twins(n, p, pw.x, F.w, one, 0, twin);
+    if (!lost) {
+      for (int j = 0; j < p; j++) for (int k = j + 1; k < p; k++) if (twin[j] || twin[k]) F.ever[j + (size_t) k * p] = 1;
+    }
+    free(twin); free(one);
+    if (lost) { free(mem); free(F.ever); free(F.C); return -1; }
+  }
+
   // The null model (intercept with the offset).
   if (pw.family == PW_GAUSSIAN) {
     double ym = 0.0;
@@ -370,7 +400,7 @@ static int pw_path (int f) {
 
   int done = L, hit = 0;
   double dr_prev = 0.0;
-  double *beta = (double *) malloc((size_t) p * sizeof(double));
+  double *beta = (double *) malloc(2 * (size_t) p * sizeof(double)), *size = beta + p;
   if (!beta) { free(mem); free(F.ever); free(F.C); free(F.S); return -1; }
   for (int l = 0; l < L; l++) {
     double lam = pw.lambdas[l];
@@ -384,12 +414,13 @@ static int pw_path (int f) {
         if (pw.foldid[i] - 1 == f) pw.cv_link[i + (size_t) l * n] = F.eta[i];
     }
     else {
-      for (int j = 0; j < p; j++) beta[j] = 0.0;
+      for (int j = 0; j < p; j++) beta[j] = size[j] = 0.0;
       double b0 = F.b0;
       for (int c = 0; c < F.nS; c++) {
         pw_pair_t *q = F.S + c;
         if (q->t == 0.0) continue;
         beta[q->j] += q->t; beta[q->k] -= q->t;
+        size[q->j] += fabs(q->t); size[q->k] += fabs(q->t);
         b0 -= q->t * (F.mu[q->j] - F.mu[q->k]);
         if (pw.pr_n == pw.pr_cap) {
           size_t cap = pw.pr_cap ? 2 * pw.pr_cap : 1024;
@@ -407,6 +438,8 @@ static int pw_path (int f) {
         pw.pr_l[pw.pr_n] = l; pw.pr_j[pw.pr_n] = q->j; pw.pr_k[pw.pr_n] = q->k;
         pw.pr_t[pw.pr_n] = q->t; pw.pr_n++;
       }
+      // (A feature whose pairs cancel is not in the signature, whatever rounding leaves of it.)
+      for (int j = 0; j < p; j++) if (fabs(beta[j]) <= 1e-12 * size[j]) beta[j] = 0.0;
       memcpy(pw.beta_path + (size_t) l * p, beta, (size_t) p * sizeof(double));
       pw.intercept_path[l] = b0;
     }

@@ -180,9 +180,7 @@ static mi_node *run_lm (const mi_node *args) {
   mi_da_model(&f, in, "dirmult_lm()", 0, &m);
   int    n = in->n, P = m.P;
   size_t D = (size_t) in->D, N = D * (size_t) P;
-  if (mi_da_rank(m.X, n, P) < P)
-    mi_input_error("formula", NULL, "The design is rank deficient: some of its columns are combinations of others, so their coefficients are not unique. "
-                   "Remove the redundant terms from `formula`.");
+  mi_da_full_rank(&m, "formula");
   memset(&k, 0, sizeof(k));
   k.groups = mi_da_random(&m, NULL);
   if (k.groups) {

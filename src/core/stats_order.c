@@ -159,6 +159,29 @@ void mi_order (const mi_key_t *keys, int n_keys, int n, int *out, int *work) {
 }
 
 
+void mi_snap (double *x, int n, double within, double *work) {
+  int k = take_values(x, n, 1, work), near = 0;
+  if (k < 2) return;
+  sort_values(work, k);
+  if (work[0] < 0) {
+    double top = fmax(fabs(work[0]), fabs(work[k - 1]));
+    if (mi_isfinite(top) && 1e-13 * top > within) within = 1e-13 * top;
+  }
+  // (work: each value's stand-in, still in order, and so found by its place.)
+#define SAME(a, b) ((b) - (a) <= within || (b) - (a) <= 1e-13 * fabs(b))
+  for (int i = 1; i < k && !near; i++) near = work[i] != work[i - 1] && SAME(work[i - 1], work[i]);
+  if (!near) return;
+  for (int i = 0; i < n; i++) {
+    if (mi_isnan(x[i])) continue;
+    int lo = 0, hi = k - 1;                // The first value that is not below x[i] ...
+    while (lo < hi) { int mid = (lo + hi) / 2; if (work[mid] < x[i]) lo = mid + 1; else hi = mid; }
+    while (lo > 0 && SAME(work[lo - 1], work[lo])) lo--;   // ... and the first of its run.
+    x[i] = work[lo];
+  }
+#undef SAME
+}
+
+
 double mi_rank (const double *x, int n, int ties, double *out, int *work) {
   mi_key_t key = { x, NULL, 0 };
   int     *o   = work;

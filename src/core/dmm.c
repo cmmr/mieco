@@ -126,6 +126,7 @@ static int    *dm_fpos, *dm_fsam; // by feature
 static double *dm_fval;
 static double *dm_J;              // each sample's total
 static double *dm_mc;             // log(J! / prod x!)
+static double  dm_noise;          // the rounding error of the likelihood: of sums of log(J!)
 static double  dm_eta, dm_nu;
 
 // The current fit.
@@ -661,7 +662,8 @@ static int em_fit (int max_iters, double tol, int n_threads, double *nle, int *c
       dm_pi[k] = W / dm_n;
     }
     cur = estep(n_threads);
-    if (fabs(prev - cur) <= tol * fabs(cur)) { *conv = 1; break; }
+    // (Below 1e-13 of itself, or the rounding errors of its terms, it changes by chance.)
+    if (fabs(prev - cur) <= fmax(fmax(tol, 1e-13) * fabs(cur), dm_noise)) { *conv = 1; break; }
     prev = cur;
     if (mi_interrupted()) { *conv = -1; break; }
   }
@@ -705,6 +707,7 @@ void dmm_fit (
   dm_nu  = nu;
 
   // Totals and multinomial constants.
+  dm_noise = 0;
   dm_J  = (double *) safe_malloc((size_t) (n + 1) * sizeof(double));
   dm_mc = (double *) safe_malloc((size_t) (n + 1) * sizeof(double));
   dm_pp = (double *) safe_malloc((size_t) (n + 1) * sizeof(double));
@@ -713,6 +716,7 @@ void dmm_fit (
     for (int p = dm_pos[i]; p < dm_pos[i + 1]; p++) { J += dm_val[p]; lf += mi_lgammafn(dm_val[p] + 1); }
     dm_J[i]  = J;
     dm_mc[i] = mi_lgammafn(J + 1) - lf;
+    dm_noise += DBL_EPSILON * mi_lgammafn(J + 1);
     double pp = 0;
     for (int p = dm_pos[i]; p < dm_pos[i + 1]; p++) { double q = dm_val[p] / J; pp += q * q; }
     dm_pp[i] = pp;
@@ -800,7 +804,8 @@ void dmm_fit (
       int    iters = em_fit(max_iters, tol, n_threads, &nle, &conv);
       if (conv < 0) { interrupted = 1; break; }
 
-      if (!any || nle < best) {
+      // (Of starts that end in the same optimum, the first.)
+      if (!any || nle < best - fmax(1e-12 * fabs(best), dm_noise)) {
         any     = 1;
         best    = nle;
         b_iters = iters;

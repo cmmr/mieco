@@ -23,6 +23,14 @@
 // use), damped as Levenberg-Marquardt where a step fails, from a binomial
 // GLM's coefficients and a moment estimate of phi.
 //
+// Counts that vary no more than a binomial's (or less) have their highest
+// likelihood at phi = 0, which no coefficient of logit(phi) reaches: gamma runs
+// to minus infinity, and where the steps stop is the tolerance's. cc_fit() then
+// takes the limit itself: the samples whose phi goes to 0 are binomial, the others
+// keep the part of gamma that they determine, and a coefficient that they
+// don't determine is NaN. The abundance coefficients, their standard
+// errors and the likelihood are those of that limit.
+//
 //   corncob_scan()  Per feature: -1 if it is zero everywhere, else bit 1 if
 //                   the abundance design restricted to the samples with
 //                   0 < W < M has lower rank than the design, bit 2 the
@@ -33,6 +41,7 @@
 
 #include "corncob.h"
 #include "special.h"
+#include "stats.h"
 
 #define CC_SMALL  8     // sum the terms of a gamma ratio up to this many
 #define CC_ETA    100   // |eta| beyond this: a step is refused
@@ -44,6 +53,7 @@
 typedef struct {
   const da_table_t *tab;
   int           n, p, q, k;    // samples; columns of X, Z; p + q
+  double        all;           // the sum of the totals
   const double *M, *X, *Z;     // totals; n x p; n x q (column-major)
   int           max_iters;
   double        tol;
@@ -55,6 +65,8 @@ typedef struct {
   uint64_t      seed;
   size_t        ws_size;
   double       *ws;
+  const double *x0, *z0;       // p, q: what was taken from the columns; or NULL
+  int           xi, zi;        // the intercepts' columns
   flm_t        *flm;           // per thread, for the rank checks
   // Out.
   double *coef, *se, *loglik, *stat, *n_ge, *n_ok;
@@ -251,6 +263,22 @@ static inline double cc_obs (
 }
 
 
+// The same at phi = 0: a binomial count.
+static double cc_obs_binomial (double W, double M, double eta, double *d) {
+  double mu, omu, V = M - W;
+  if (eta >= 0) { double e = exp(-eta); mu = 1 / (1 + e); omu = e / (1 + e); }
+  else          { double e = exp(eta);  mu = e / (1 + e); omu = 1 / (1 + e); }
+  d[0] = W * omu - V * mu;
+  d[1] = 0;
+  d[2] = -M * mu * omu;
+  d[3] = 0;
+  d[4] = 0;
+  double lmu  = eta >= 0 ? -log1p(exp(-eta)) : eta - log1p(exp(eta));
+  double lomu = eta >= 0 ? -eta - log1p(exp(-eta)) : -log1p(exp(eta));
+  return (W > 0 ? W * lmu : 0) + (V > 0 ? V * lomu : 0);
+}
+
+
 //======================================================
 // Small dense linear algebra (k x k, column-major).
 //======================================================
@@ -302,8 +330,9 @@ static void cc_chol_invdiag (const double *L, int k, double *diag, double *e, do
 // X and za (qa) of Z: theta = (beta, gamma).
 //======================================================
 typedef struct {
-  const int *xa, *za;
-  int        pa, qa, k;
+  const int  *xa, *za;
+  int         pa, qa, k;
+  const char *binom;     // n: 1 for a sample whose phi is 0; or NULL
 } cc_cols_t;
 
 
@@ -315,7 +344,7 @@ static int cc_predict (const cc_t *c, const cc_cols_t *m, const double *th, doub
     for (int j = 0; j < m->pa; j++) e += c->X[i + (size_t) n * m->xa[j]] * th[j];
     for (int j = 0; j < m->qa; j++) z += c->Z[i + (size_t) n * m->za[j]] * th[m->pa + j];
     eta[i] = e; zeta[i] = z;
-    if (!(fabs(e) <= CC_ETA && fabs(z) <= CC_ZETA)) ok = 0;
+    if (!(fabs(e) <= CC_ETA && (fabs(z) <= CC_ZETA || (m->binom && m->binom[i])))) ok = 0;
   }
   return ok;
 }
@@ -333,7 +362,8 @@ static double cc_loglik (
 
   mi_sum_t ll = { 0, 0 };
   for (int i = 0; i < n; i++)
-    mi_sum_add(&ll, cc_obs(W[i], c->M[i], eta[i], zeta[i], g != NULL, d + 5 * (size_t) i));
+    mi_sum_add(&ll, m->binom && m->binom[i] ? cc_obs_binomial(W[i], c->M[i], eta[i], d + 5 * (size_t) i)
+                                            : cc_obs(W[i], c->M[i], eta[i], zeta[i], g != NULL, d + 5 * (size_t) i));
   if (!g) return mi_sum_get(ll);
 
   memset(g, 0, (size_t) k * sizeof(double));
@@ -444,11 +474,17 @@ static void cc_start (const cc_t *c, const cc_cols_t *m, const double *W, double
 }
 
 
-// Maximizes the log-likelihood from the starting values. Sets *ll, and
+// How far off two log-likelihoods of the size of f can be by rounding: they are
+// sums of terms up to M log(M).
+static double cc_slack (const cc_t *c, double f) {
+  return 1e-12 * fabs(f) + 1e-14 * c->all;
+}
+
+// Maximizes the log-likelihood from the starting values th. Sets *ll, and
 // returns the iterations (negative: not converged). With `se` (k), the
 // standard errors from the inverse observed information (NaN if it is not
-// positive definite). ws: cc_ws().
-static int cc_fit (
+// positive definite). ws: cc_newton_ws().
+static int cc_newton (
     const cc_t *c, const cc_cols_t *m, const double *W, double *th,
     double *ll, double *se, double *ws ) {
 
@@ -457,7 +493,6 @@ static int cc_fit (
   double *s  = L + (size_t) k * k, *t = s + k, *e = t + k, *x = e + k;
   double *rest = x + k;
 
-  cc_start(c, m, W, th, rest);
   double f = cc_loglik(c, m, W, th, g, H, rest);
   if (!mi_isfinite(f)) {
     // # nocov start: the binomial start keeps |eta| within bounds
@@ -502,12 +537,12 @@ static int cc_fit (
         double scale = smax > 10 ? 10 / smax : 1;
         for (int r = 0; r < k; r++) t[r] = th[r] + scale * s[r];
         fn = cc_loglik(c, m, W, t, NULL, NULL, rest);
-        if (fn >= f - 1e-12 * fabs(f)) break;
+        if (fn >= f - cc_slack(c, f)) break;
       }
       lambda = lambda > 0 ? lambda * 10 : 1e-3;
       if (lambda > 1e20) break;
     }
-    if (!(fn >= f - 1e-12 * fabs(f))) { it = -it; break; }  // # nocov: no ascent direction
+    if (!(fn >= f - cc_slack(c, f))) { it = -it; break; }  // # nocov: no ascent direction
 
     // Converged: an undamped step whose predicted gain is below tol, which
     // is taken.
@@ -524,6 +559,16 @@ static int cc_fit (
       for (int q = 0; q < k; q++) A[r + (size_t) k * q] = -H[r + (size_t) k * q];
     if (cc_chol(A, NULL, k, L)) {
       cc_chol_invdiag(L, k, se, e, x);
+      // (An intercept's, of columns that were centred: of b_0 - sum_j m_j b_j.)
+      for (int r = 0; r < k; r++) {
+        int           rz = r >= m->pa, at = rz ? m->za[r - m->pa] : m->xa[r];
+        const double *of = rz ? c->z0 : c->x0;
+        if (!of || at != (rz ? c->zi : c->xi)) continue;
+        for (int s = 0; s < k; s++) e[s] = s == r ? 1 : (s >= m->pa) != rz ? 0 : -of[rz ? m->za[s - m->pa] : m->xa[s]];
+        cc_chol_solve(L, k, e, x);
+        se[r] = 0;
+        for (int s = 0; s < k; s++) se[r] += e[s] * x[s];
+      }
       for (int r = 0; r < k; r++) se[r] = sqrt(se[r]);
     }
     else for (int r = 0; r < k; r++) se[r] = NAN;  // # nocov: a maximum's information
@@ -532,9 +577,154 @@ static int cc_fit (
 }
 
 
+// Doubles of workspace that cc_newton() needs for k parameters.
+static size_t cc_newton_ws (int n, int k) {
+  return 8 * (size_t) k + 6 * (size_t) k * k + 11 * (size_t) n;
+}
+
+
+// Of the qa columns za of Z on the samples that aren't binomial, those that
+// are no combination of the ones before them (to 1e-7 of their length), but without
+// column `out` (-1: with all): into keep (NULL: only counted). Returns their
+// number. Q: n x qa.
+static int cc_basis (const cc_t *c, const int *za, int qa, const char *binom, int out, int *keep, double *Q) {
+  int n = c->n, r = 0;
+  for (int j = 0; j < qa; j++) {
+    if (j == out) continue;
+    const double *z = c->Z + (size_t) n * za[j];
+    double       *q = Q + (size_t) n * r, all = 0, left = 0;
+    for (int i = 0; i < n; i++) { q[i] = binom[i] ? 0 : z[i]; all += q[i] * q[i]; }
+    for (int twice = 0; twice < 2; twice++)
+      for (int t = 0; t < r; t++) {
+        const double *u = Q + (size_t) n * t;
+        double s = 0;
+        for (int i = 0; i < n; i++) s += u[i] * q[i];
+        for (int i = 0; i < n; i++) q[i] -= s * u[i];
+      }
+    for (int i = 0; i < n; i++) left += q[i] * q[i];
+    if (!(left > 1e-14 * all)) continue;
+    left = sqrt(left);
+    for (int i = 0; i < n; i++) q[i] /= left;
+    if (keep) keep[r] = za[j];
+    r++;
+  }
+  return r;
+}
+
+// M (M - 1) phi, by which a sample's phi can move the log-likelihood: below this
+// (where a fit without over-dispersion ends, far below what one with any has), the
+// limit phi = 0 is tried.
+#define CC_BINOMIAL 1e-4
+
+// A standard error of logit(phi) this large, over the range of its variable, is of a
+// coefficient that has no estimate (they come out at 1e5 and more).
+#define CC_NO_SE 1e3
+
+// The fit of model m, from cc_start()'s values: cc_newton()'s, or that of its limit
+// where some samples have no over-dispersion, whose likelihood is no lower.
+// th, se: k, NaN for a coefficient of gamma that has no finite estimate. zout (n, or NULL):
+// each sample's logit(phi), -Inf at the limit. ws: cc_fit_ws().
+static int cc_fit (
+    const cc_t *c, const cc_cols_t *m, const double *W, double *th,
+    double *ll, double *se, double *zout, double *ws ) {
+
+  int     n = c->n, k = m->k, pa = m->pa, it, tried = 0, taken = 0;
+  double *rest = ws + 2 * (size_t) k + (size_t) n * (k + 2) + n + (size_t) k * k * 2 + 6 * (size_t) k;
+
+  cc_start(c, m, W, th, rest);
+  it = cc_newton(c, m, W, th, ll, se, rest);
+
+  // The samples that end at phi = 0, more of them at each turn.
+  double *t2 = ws, *se2 = t2 + k, *Q = se2 + k, *eta = Q + (size_t) n * k, *zeta = eta + n;
+  char   *was = (char *) (zeta + n), *binom = was + n;             // (2 n of the n doubles)
+  double *A = zeta + 2 * (size_t) n, *L = A + (size_t) k * k, *b = L + (size_t) k * k, *x = b + k, *wide = x + k;
+  int    *cols = (int *) (wide + k), *more = cols + k, *kept = more + k;
+  cc_cols_t lim = *m;
+  double    f   = *ll;
+  double    near = 100 * c->tol > CC_BINOMIAL ? 100 * c->tol : CC_BINOMIAL;
+  int       all_it = it < 0 ? -it : it;
+  if (zout) cc_predict(c, m, th, eta, zout);
+  memset(was, 0, (size_t) n);
+  memcpy(cols, m->za, (size_t) m->qa * sizeof(int));
+  lim.za = cols;
+  memcpy(t2, th, (size_t) k * sizeof(double));
+  while (lim.qa > 0) {
+    int found = 0;
+    cc_predict(c, &lim, t2, eta, zeta);
+    for (int i = 0; i < n; i++) {
+      binom[i] = was[i] || c->M[i] * (c->M[i] - 1) * exp(zeta[i]) < near;
+      found   |= binom[i] && !was[i];
+    }
+    if (!found) break;
+    int r = cc_basis(c, m->za, m->qa, binom, -1, more, Q);
+    if (r == lim.qa) break;                       // (Its phi is small, but the others determine it.)
+
+    // gamma on that basis: the same logit(phi) of the others.
+    for (int a = 0; a < r; a++) {
+      const double *za = c->Z + (size_t) n * more[a];
+      b[a] = 0;
+      for (int i = 0; i < n; i++) if (!binom[i]) b[a] += za[i] * zeta[i];
+      for (int e = 0; e <= a; e++) {
+        const double *ze = c->Z + (size_t) n * more[e];
+        double s = 0;
+        for (int i = 0; i < n; i++) if (!binom[i]) s += za[i] * ze[i];
+        A[a + (size_t) r * e] = A[e + (size_t) r * a] = s;
+      }
+    }
+    if (r > 0) {
+      if (!cc_chol(A, NULL, r, L)) break;  // # nocov: a basis
+      cc_chol_solve(L, r, b, x);
+      for (int a = 0; a < r; a++) t2[pa + a] = x[a];
+    }
+    memcpy(cols, more, (size_t) r * sizeof(int));
+    memcpy(was, binom, (size_t) n);
+    lim.qa    = r;
+    lim.k     = pa + r;
+    lim.binom = was;
+    double f2;
+    int    it2 = cc_newton(c, &lim, W, t2, &f2, se ? se2 : NULL, rest);
+    all_it += it2 < 0 ? -it2 : it2;
+    if (it2 < 0 || !(f2 >= f - 1e-9 - cc_slack(c, f))) break;   // The maximum is inside.
+
+    // Taken: into the places of m's coefficients.
+    tried = 1;
+    taken = r;
+    memcpy(kept, cols, (size_t) r * sizeof(int));
+    f     = f2;
+    if (se) memcpy(wide, se2 + pa, (size_t) r * sizeof(double));
+    if (zout) {
+      cc_predict(c, &lim, t2, eta, zout);
+      for (int i = 0; i < n; i++) if (was[i]) zout[i] = -INFINITY;
+    }
+    memcpy(th, t2, (size_t) pa * sizeof(double));
+    if (se) memcpy(se, se2, (size_t) pa * sizeof(double));
+    for (int j = 0, a = 0; j < m->qa; j++) {
+      th[pa + j] = NAN;
+      if (se) se[pa + j] = NAN;
+      if (a == r || more[a] != m->za[j]) continue;
+      // (Its own only if the others can't stand in for it.)
+      if (cc_basis(c, m->za, m->qa, binom, j, NULL, Q) < r) { th[pa + j] = t2[pa + a]; if (se) se[pa + j] = se2[pa + a]; }
+      a++;
+    }
+  }
+  if (tried) { *ll = f; it = all_it; }
+
+  // Still without a maximum (few samples for the columns of Z, so that some phi goes to 1, or
+  // to 0 along a slope): not converged, whatever the last step had to gain.
+  if (se && it >= 0) for (int j = 0; j < (tried ? taken : m->qa); j++) {
+    int           at = (tried ? kept : m->za)[j];
+    const double *z  = c->Z + (size_t) n * at;
+    double        lo = z[0], hi = z[0];
+    if (c->z0 && at == c->zi) continue;   // (Its standard error is that far from the samples' dates.)
+    for (int i = 1; i < n; i++) { if (z[i] < lo) lo = z[i]; if (z[i] > hi) hi = z[i]; }
+    if (!((tried ? wide : se + pa)[j] * (hi > lo ? hi - lo : fabs(hi)) < CC_NO_SE)) return it > 0 ? -it : -1;
+  }
+  return it;
+}
+
 // Doubles of workspace that cc_fit() needs for k parameters.
 static size_t cc_fit_ws (int n, int k) {
-  return 8 * (size_t) k + 6 * (size_t) k * k + 11 * (size_t) n;
+  return 8 * (size_t) k + (size_t) n * (k + 3) + 2 * (size_t) k * k + cc_newton_ws(n, k);
 }
 
 
@@ -593,6 +783,7 @@ static void cc_setup (
   c->q   = q;
   c->k   = c->p + c->q;
   c->M = M;
+  for (int i = 0; i < n; i++) c->all += M[i];
   c->X = X;
   c->Z = Z;
 
@@ -635,27 +826,29 @@ static void cc_cols (const cc_t *c, int t, int *xa, int *za, cc_cols_t *m) {
   int pa = 0, qa = 0;
   for (int j = 0; j < c->p; j++) if (!(t >= 0 && c->t_mod[t] == 0 && c->t_col[t] == j)) xa[pa++] = j;
   for (int j = 0; j < c->q; j++) if (!(t >= 0 && c->t_mod[t] == 1 && c->t_col[t] == j)) za[qa++] = j;
-  m->xa = xa; m->za = za; m->pa = pa; m->qa = qa; m->k = pa + qa;
+  m->xa = xa; m->za = za; m->pa = pa; m->qa = qa; m->k = pa + qa; m->binom = NULL;
 }
 
 
-// Beta-binomial draws from the fit `th` of model m: W*_i ~ BB(M_i, mu_i,
-// phi_i), from Gamma draws (on the log scale, for small shapes) and a
-// binomial draw.
+// Beta-binomial draws from the fit `th` of model m, whose logit(phi_i) are zeta
+// (cc_fit()): W*_i ~ BB(M_i, mu_i, phi_i), from Gamma draws (on the log scale,
+// for small shapes) and a binomial draw.
 static void cc_draw (
-    const cc_t *c, const cc_cols_t *m, const double *th, rng_t *rng,
-    double *Wb, double *ws ) {
+    const cc_t *c, const cc_cols_t *m, const double *th, const double *zeta, rng_t *rng,
+    double *Wb ) {
 
   int n = c->n;
-  double *eta = ws, *zeta = ws + n;
-  cc_predict(c, m, th, eta, zeta);
   for (int i = 0; i < n; i++) {
-    double mu  = 1 / (1 + exp(-eta[i]));
-    double tau = exp(-zeta[i]);
-    double a = mu * tau, b = (1 - mu) * tau;
-    double la = rng_log_gamma(rng, a), lb = rng_log_gamma(rng, b);
-    double p  = 1 / (1 + exp(lb - la));
-    if (!(p >= 0 && p <= 1)) p = mu;  // # nocov: both draws underflow
+    double eta = 0;
+    for (int j = 0; j < m->pa; j++) eta += c->X[i + (size_t) n * m->xa[j]] * th[j];
+    double mu = 1 / (1 + exp(-eta)), p = mu;
+    if (zeta[i] != -INFINITY) {
+      double tau = exp(-zeta[i]);
+      double a = mu * tau, b = (1 - mu) * tau;
+      double la = rng_log_gamma(rng, a), lb = rng_log_gamma(rng, b);
+      p = 1 / (1 + exp(lb - la));
+      if (!(p >= 0 && p <= 1)) p = mu;  // # nocov: both draws underflow
+    }
     Wb[i] = (double) rng_binom(rng, (int64_t) c->M[i], p);
   }
 }
@@ -673,7 +866,8 @@ static void *cc_worker (void *arg) {
   double *th  = Wb + n, *th0 = th + k, *thb = th0 + k, *thb0 = thb + k, *se = thb0 + k, *seb = se + k;
   int    *xa  = (int *) (seb + k), *za = xa + k, *xa0 = za + k, *za0 = xa0 + k;
   int    *rows = za0 + k;
-  double *fws  = seb + k + (4 * (size_t) k + (size_t) n + 2) / 2 + 1;
+  double *z0   = seb + k + (4 * (size_t) k + (size_t) n + 2) / 2 + 1;   // n
+  double *fws  = z0 + n;
   flm_t  *q    = c->flm + thread_i;
 
   cc_cols_t full, null;
@@ -694,11 +888,13 @@ static void *cc_worker (void *arg) {
 
     da_table_column(c->tab, f, W);
     double ll;
-    int it = cc_fit(c, &full, W, th, &ll, se, fws);
+    int it = cc_fit(c, &full, W, th, &ll, se, NULL, fws);
     c->loglik[f] = ll;
     c->conv[f]   = it >= 0;
     c->iters[f]  = it >= 0 ? it : -it;
     for (int j = 0; j < k; j++) { c->coef[f + fD * j] = th[j]; c->se[f + fD * j] = se[j]; }
+    if (c->x0) for (int j = 0; j < c->p; j++) if (c->x0[j] != 0) c->coef[f + fD * c->xi] -= th[j] * c->x0[j];
+    if (c->z0) for (int j = 0; j < c->q; j++) if (c->z0[j] != 0) c->coef[f + fD * (c->p + c->zi)] -= th[c->p + j] * c->z0[j];
 
     for (int t = 0; t < T; t++) {
 
@@ -707,7 +903,7 @@ static void *cc_worker (void *arg) {
       int    need0 = c->lrt || c->n_draws > 0;
 
       cc_cols(c, t, xa0, za0, &null);
-      int it0 = need0 ? cc_fit(c, &null, W, th0, &ll0, NULL, fws) : 0;
+      int it0 = need0 ? cc_fit(c, &null, W, th0, &ll0, NULL, z0, fws) : 0;
       c->conv0[f + fD * t] = need0 ? it0 >= 0 : MI_NA_INT;
 
       if (c->lrt) {
@@ -725,13 +921,13 @@ static void *cc_worker (void *arg) {
       rng_t  rng;
       rng_seed(&rng, c->seed, (uint64_t) f * (uint64_t) T + (uint64_t) t);
       for (int b = 0; b < c->n_draws; b++) {
-        cc_draw(c, &null, th0, &rng, Wb, fws);
+        cc_draw(c, &null, th0, z0, &rng, Wb);
         if (!cc_full_rank(c, Wb, 0, q, rows) || !cc_full_rank(c, Wb, 1, q, rows)) continue;
         double llb, llb0, sb;
-        int itb = cc_fit(c, &full, Wb, thb, &llb, c->lrt ? NULL : seb, fws);
+        int itb = cc_fit(c, &full, Wb, thb, &llb, c->lrt ? NULL : seb, NULL, fws);
         if (itb < 0) continue;  // # nocov: draws converge
         if (c->lrt) {
-          int itb0 = cc_fit(c, &null, Wb, thb0, &llb0, NULL, fws);
+          int itb0 = cc_fit(c, &null, Wb, thb0, &llb0, NULL, NULL, fws);
           if (itb0 < 0) continue;  // # nocov: draws converge
           sb = 2 * (llb - llb0);
         }
@@ -751,6 +947,36 @@ static void *cc_worker (void *arg) {
 }
 
 
+// A design with an intercept and a column far from 0 for its spread (a date, a year): with
+// that column centred, which changes only the intercept, taken back in cc_worker(); without
+// it, the fit's equations are of columns that are nearly the same, and its last digits
+// are lost. x0: what was taken from each column, or NULL (and X as it is).
+static const double *cc_centred (const double *X, int n, int p, int *at, const double **x0) {
+  double *m = (double *) mi_alloc((size_t) p + 1, sizeof(double)), *Y = NULL;
+  *x0 = NULL;
+  *at = -1;
+  for (int j = 0; j < p && *at < 0; j++) {
+    int i = 0;
+    while (i < n && X[i + (size_t) n * j] == 1) i++;
+    if (i == n) *at = j;
+  }
+  if (*at < 0) return X;
+  for (int j = 0; j < p; j++) {
+    const double *x = X + (size_t) n * j;
+    double mean = mi_mean(x, (size_t) n, 0), far = 0;
+    for (int i = 0; i < n; i++) if (fabs(x[i] - mean) > far) far = fabs(x[i] - mean);
+    m[j] = j != *at && far > 0 && fabs(mean) > 100 * far ? mean : 0;
+    if (m[j] == 0) continue;
+    if (!Y) {
+      Y = (double *) mi_alloc((size_t) n * p, sizeof(double));
+      memcpy(Y, X, (size_t) n * p * sizeof(double));
+    }
+    for (int i = 0; i < n; i++) Y[i + (size_t) n * j] = x[i] - mean;
+  }
+  if (Y) *x0 = m;
+  return Y ? Y : X;
+}
+
 // tests: T x 2 (model: 0 abundance, 1 variability; column, 0-based); lrt:
 // likelihood ratio (1) or Wald (0) statistics; ctl: max_iters, tol; skip:
 // per feature. Fills `out` (see corncob.h).
@@ -767,9 +993,15 @@ void corncob_fit (
                 (1 + (double) n_draws * (1 + lrt));
   int nt = threads_for(n_thr, work, 1e6);
 
-  size_t extra = 6 * (size_t) k + 5 * (size_t) k + (size_t) n + 4 + cc_fit_ws(n, k);
+  size_t extra = 6 * (size_t) k + 5 * (size_t) k + 2 * (size_t) n + 4 + cc_fit_ws(n, k);
   cc_t c;
+  const double *x0, *z0;
+  int           xi, zi;
+  X = cc_centred(X, n, p, &xi, &x0);
+  Z = cc_centred(Z, n, q, &zi, &z0);
   cc_setup(&c, tab, M, X, p, Z, q, nt, extra);
+  c.x0 = x0; c.xi = xi;
+  c.z0 = z0; c.zi = zi;
   c.max_iters = (int) ctl[0];
   c.tol       = ctl[1];
   c.skip      = skip;

@@ -27,8 +27,14 @@
 // outputs only, never read.
 //
 // For continuous responses (ConQuR jitters its counts) the solution is
-// unique with probability one and this finds it; where it is not unique,
-// any optimal vertex may be returned.
+// unique with probability one and this finds it. Responses that are tied, or
+// that sum to one another, make vertices at which more than p observations are
+// fitted: which of these to go on from would be rounding's to say, and the
+// steps can go round for ever. So each response is moved, while the vertex is looked
+// for, by some 1e-11 of the largest, more for one row than for another; and of two
+// slopes that are the same but for rounding the first is followed. The
+// solution is the vertex's own, of the responses as they are: where several
+// are optimal, always the same one of them.
 //
 // Every function may run in threads, given its own workspace.
 
@@ -109,7 +115,17 @@ typedef struct {
   int n, p, N;
   const double *X, *y, *lam;
   const int *pen;      // the penalized columns, in order (N - n of them)
+  double move;         // how far the responses are moved (0: not at all)
 } rqs_prob_t;
+
+// Row i's share of the move, in (0.5, 1.5): a hash of it (splitmix64), as in cqr_simplex.c.
+static double rqs_eps (int i) {
+  uint64_t z = (uint64_t) i + 0x9E3779B97F4A7C15ULL;
+  z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+  z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+  z ^= z >> 31;
+  return 0.5 + (double) (z >> 11) * 0x1.0p-53;
+}
 
 static inline double rqs_x (const rqs_prob_t *P, int i, int j) {
   if (i < P->n) return P->X[i + (size_t) P->n * j];
@@ -117,7 +133,8 @@ static inline double rqs_x (const rqs_prob_t *P, int i, int j) {
   return (j == k) ? P->lam[k] : 0;
 }
 static inline double rqs_y (const rqs_prob_t *P, int i) {
-  return (i < P->n) ? P->y[i] : 0;
+  double y = (i < P->n) ? P->y[i] : 0;
+  return P->move > 0 ? y + P->move * rqs_eps(i) : y;
 }
 static inline double rqs_xb (const rqs_prob_t *P, int i, const double *b) {
   if (i < P->n) {
@@ -133,6 +150,8 @@ static inline double rqs_xb (const rqs_prob_t *P, int i, const double *b) {
 // The step ends at the first breakpoint where the slope is no longer
 // negative (within rounding).
 #define RQS_STOP(s) ((s) >= -1e-10)
+
+#define RQS_SAME 1e-11   // Two slopes no further apart are the same.
 
 typedef struct { double t, w; int i; } rqs_bp_t;
 
@@ -174,7 +193,9 @@ int rqs_fit (
   if (lam) for (int j = 0; j < p; j++) if (lam[j] > 0) pen[npen++] = j;
   int N = n + npen;
 
-  rqs_prob_t P = { n, p, N, X, y, lam, pen };
+  double top = 0;
+  for (int i = 0; i < n; i++) if (fabs(y[i]) > top) top = fabs(y[i]);
+  rqs_prob_t P = { n, p, N, X, y, lam, pen, top > 0 ? 1e-11 * top : 1e-11 };
 
   double  *r   = work;            // N: residuals
   double  *c   = r + N;           // N: x_i' d
@@ -234,8 +255,8 @@ int rqs_fit (
           }
         }
         double s1 = -sp + zp, s2 = sp + zm;
-        if (s1 < best) { best = s1; bj = j; for (int q = 0; q < p; q++) db[q] = dd[q]; }
-        if (s2 < best) { best = s2; bj = j; for (int q = 0; q < p; q++) db[q] = -dd[q]; }
+        if (s1 < best - RQS_SAME * (1 + fabs(s1))) { best = s1; bj = j; for (int q = 0; q < p; q++) db[q] = dd[q]; }
+        if (s2 < best - RQS_SAME * (1 + fabs(s2))) { best = s2; bj = j; for (int q = 0; q < p; q++) db[q] = -dd[q]; }
       }
       if (bj < 0) return -1;   // # nocov
 
@@ -306,10 +327,16 @@ int rqs_fit (
     for (int m = 0; m < p; m++) {
       int k = basis[m];
       double dp = -g[m] + WM(k), dm = g[m] + WP(k);
-      if (dp < best) { best = dp; bm = m; bs = 1; }
-      if (dm < best) { best = dm; bm = m; bs = -1; }
+      if (dp < best - RQS_SAME) { best = dp; bm = m; bs = 1; }
+      if (dm < best - RQS_SAME) { best = dm; bm = m; bs = -1; }
     }
-    if (bm < 0) return step;
+    if (bm < 0) {
+      // Optimal: the vertex of the responses as they are.
+      P.move = 0;
+      for (int m = 0; m < p; m++) b[m] = rqs_y(&P, basis[m]);
+      rqs_solve(LU, p, piv, b, 0);
+      return step;
+    }
 
     // Direction d = s X_h^-1 e_m, and c_i = x_i' d.
     for (int j = 0; j < p; j++) d[j] = 0;

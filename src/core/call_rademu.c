@@ -154,8 +154,7 @@ static mi_node *run_rademu (const mi_node *args) {
     mi_input_error("formula", NULL, "rademu() fits fixed effects only: `formula` must not have `(1 | ...)`. For repeated measures, name the subjects in `subjects`.");
   mi_da_model(&f, &in, "rademu", 0, &m);
   int p = m.P, K = p - 1, G = 0, *grp = ints((size_t) n), moved = 0;
-  if (mi_da_rank(m.X, n, p) < p)
-    mi_input_error("formula", NULL, "The design of `formula` is rank deficient: some of its columns are combinations of others. Remove the redundant terms.");
+  mi_da_full_rank(&m, "formula");
   if (m.intercept != 0) mi_input_error("formula", NULL, "`formula` must keep its intercept: remove `0` or `- 1`.");
   if (p < 2) mi_input_error("formula", NULL, "`formula` must have at least one term besides the intercept.");
   if (p > 64) mi_input_error("formula", NULL, "rademu() fits designs of at most 64 columns; this one has %d.", p);

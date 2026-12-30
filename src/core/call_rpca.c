@@ -600,7 +600,11 @@ static int *test_of (const mi_frame_t *f, const tables_t *t, int n_test, int k) 
     rj_rows(t1, all, n, 0, &rpos, &ridx, &rval);
     rpca_fit(n, t1->m, rpos, ridx, rval, kk, 5, 1e-5, 0, STEP_SIZE, f->cpus,
              "There is no variation in the first table to choose test samples by: every sample's non-zero counts are equal.", &fit);
-    mi_key_t key = { fit.scores, NULL, 0 };
+    // (Samples at one place on it but for rounding are in the input's order.)
+    double *at = (double *) mi_alloc(2 * (size_t) n, sizeof(double)), top = 0;
+    for (int i = 0; i < n; i++) { at[i] = fit.scores[i]; top = fmax(top, fabs(at[i])); }
+    mi_snap(at, n, 1e-9 * top, at + n);
+    mi_key_t key = { at, NULL, 0 };
     mi_order(&key, 1, n, o, ints((size_t) n));
     double by = n_test > 1 ? (double) (n - 1) / (n_test - 1) : 0;
     for (int i = 0; i < n_test; i++) test[o[n_test == 1 ? 0 : i == n_test - 1 ? n - 1 : (int) rint(i * by)]] = 1;

@@ -86,8 +86,7 @@ static mi_node *run_fastancom (const mi_node *args) {
   //--------------------------------------------------------
   mi_da_formula(&f, 0, &m);
   mi_da_model(&f, &in, "fastANCOM", 0, &m);
-  if (m.lm.d.deficient)
-    mi_input_error("formula", NULL, "The design is rank deficient: some of its columns are combinations of others. Remove the redundant terms from `formula`.");
+  mi_da_full_rank(&m, "formula");
   if (m.intercept < 0)
     mi_input_error("formula", NULL, "fastANCOM needs a model with an intercept: `formula` must not remove it (`- 1` or `+ 0`).");
   const mi_terms_t *t = &m.lm.d.terms;

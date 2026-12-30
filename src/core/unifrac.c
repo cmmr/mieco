@@ -543,4 +543,5 @@ void unifrac(
   
   run_parallel(calc_weight_mtx, n_threads, n_pairs);
   run_parallel(calc_dist_vec,   n_threads, n_pairs);
+  mi_missing_pairs(dist_vec, n_samples, pairs, n_pairs, 0, mi_missing(em));
 }

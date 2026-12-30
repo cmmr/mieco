@@ -119,11 +119,16 @@ static void *pair_worker(void *arg) {
       double ss = pair_ss(fi, fj);
       double v;
       switch (pr_method) {
-        case PROP_RHO_P: v = 1 - ss / (pr_V[fi] + pr_V[fj]);               break;
+        case PROP_RHO_P: {
+          double all = pr_V[fi] + pr_V[fj];
+          v = all > 0 ? 1 - ss / all : NAN;
+          break;
+        }
         case PROP_PHI_S: {
-          // var(z_i + z_j); not above 0 only for reciprocal pairs, by rounding.
-          double den = 2 * pr_V[fi] + 2 * pr_V[fj] - ss;
-          v = den > 0 ? ss / den : ss > 0 ? INFINITY : NAN;
+          // var(z_i + z_j): 0, but for rounding, for a reciprocal pair (the two
+          // features of `denominator`, say).
+          double all = 2 * pr_V[fi] + 2 * pr_V[fj], den = all - ss;
+          v = !(all > 0) ? NAN : den > 1e-13 * all ? ss / den : INFINITY;
           break;
         }
         default:         v = ss / n1;
@@ -220,14 +225,15 @@ void proportionality(
 
     V = (double *) mi_alloc((size_t) D, sizeof(double));
     for (int f = 0; f < D; f++) {
-      double ss = 0, d;
+      double ss = 0, d, top = fabs(gmean) + fabs(lz - fzero[f]);
       int    e  = fpos[f], e_end = fpos[f + 1];
       for (int s = 0; s < n; s++) {
         if (e < e_end && fsam[e] == s) d = fval[e++] - g[s];
         else                           d = fzero[f]  - g[s];
         ss += d * d;
       }
-      V[f] = ss;
+      // (A feature whose log ratio is constant has none, not the rounding of its logs.)
+      V[f] = ss > 1e-26 * n * top * top ? ss : 0;
     }
   }
 

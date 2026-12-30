@@ -86,6 +86,52 @@
   * Fixed: `alpha_lm()` and `backward_select()` crashed R when columns of `data` had
     no names. A tree with too few edge lengths is said to have that.
 
+* Results follow from their input alone. Several turned on the last bit of a logarithm, which differs
+  between platforms: a tie, or a search that stopped a step sooner. (Every function was run with such bits
+  moved: `plans/perturbation.md`.) Most results are what they were; what is not:
+  * **An `NA` wins over a `NaN`.** A metric of a sample with an `NA` count is `NA`, of one with a `NaN` (and no
+    `NA`) it is `NaN`, and so for a pair of samples and for the sums of `count_rollup()`. With both in a table,
+    which one came out was up to the processor. And no metric gives a number for such a sample any more:
+    `berger()` gave 0 where the missing count left no larger share, `strong()` -Inf, `chebyshev()`,
+    `bray_balanced()` and `binomial_deviance()` a distance without that feature, and the metrics of presence
+    (`observed()`, `jaccard()`, `sorensen()`, `unweighted_unifrac()`, ...) counted it as present.
+  * **`edger()`, `edger_lrt()`, `ancombc()` and `ancombc2()` refuse a design in which some columns are combinations
+    of others**, as `deseq2()`, `corncob()` and the other count models did, and all of them name those columns. They
+    warned, and gave numbers (a log fold change of 1.5 million). The least squares models (`limma()`,
+    `linda()`, `maaslin2()`, `da_lm()`, ...) still leave such a coefficient `NaN`, as `lm()` does.
+  * **`corncob()` of a feature without over-dispersion**, over all samples or within a group: its variability has
+    no finite coefficient, and is `NA`, where it had the number at which the fit stopped (-36.6, with a standard
+    error of 4.6 million). With `variability = TRUE` its `reason` is "no over-dispersion". Its abundance coefficients
+    and their tests are those of the limit (they move by less than 1e-6). A feature whose variability
+    has no estimate for want of samples is "not converged".
+  * `conqur()` and `conqur_tune()`: a level of `taus` that is exactly the share of samples without the feature is
+    below it, as the method has it, whatever rounding makes of 1 - 3/4; shares that are the same, and counts halfway
+    between two whole numbers, are treated as such with `libsize = TRUE`; and of two strategies that are as good, the
+    first is chosen. In small tables single corrected counts change.
+  * `coda_lasso()`, `coda_lasso_pairwise()` and `elastic_net()`: no feature is selected at the largest `lambda` of
+    a path; of features that say the same (the same counts, or, for the log ratios, counts in proportion) the first
+    is in the model, where they shared its coefficient as the search went (with `l1_ratio = 1`; below that they
+    share it equally); of lambdas as good, the largest is taken; the log ratio of two features in proportion has
+    no coefficient (it could be 1e16); and covariates that explain all of `y` give a warning and no features.
+  * `da_wilcoxon()`, `cross_assoc()`, `assoc_spearman()` and `halla()` tie normalized values that are the same number but for
+    rounding, and a feature that `norm` makes constant is constant (a correlation of `NA`, not of rounding errors).
+  * `edger()` of few features (up to some 7): the average quasi-dispersion, where the smooth curve goes through
+    every point. `ancombc()` and `ancombc2()`: the bias, where one of the quantiles that start the search is a
+    coefficient itself. `enterotype()`: which of two samples that are the same is a type's medoid.
+  * A feature that a linear model fits exactly has a residual variance of 0, not 1e-32: `limma()`, `limma_voom()`,
+    `metagenomeseq()`, `edger_lrt()` and `edger_exact()` then say so, and estimate their prior without its logarithm.
+  * `deseq2()`, `edger()`, `edger_lrt()` and `corncob()` centre a covariate that is far from 0 for its spread (a date, a
+    year). In `deseq2()` that changes its coefficient and standard error, which the penalty on the intercept shrank.
+  * `maaslin3()` with random intercepts and aliased columns: the prevalence model is that of the other columns.
+    It gave `NaN`, or numbers, for all coefficients of a feature.
+  * `ancombc()`: a feature whose logs the design fits exactly has no variance, and so no test. Its Wald statistics
+    were quotients of rounding errors.
+  * `dmm()`: of starts that end in the same optimum the first is taken (for its number of iterations), and with
+    counts of 1e10 and more the EM has converged where rounding is all that is left.
+  * `diffusion_map()`: a graph whose parts hang together by links under 1e-8 of a sample's own is said to have
+    those parts, and distances that are all 0 are an error.
+  * A `pseudocount` over 1,000 times the largest count is an error: beside it the counts are rounding errors.
+
 * Random numbers have one page, `?mieco_seed`. As before, every function
   that draws them has a `seed` (`0` by default), and neither uses nor
   changes R's own generator.

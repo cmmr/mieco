@@ -120,7 +120,9 @@ samples (the packed lower triangle), labelled with the sample names, as
 class \code{c("mieco", "dist")} (see \link{mieco}), so that \code{plot()} draws it as
 a heatmap (see \link{dist_plots}); every function for \code{dist} objects, such
 as \code{as.matrix()}, works on it as before. Each metric's own function,
-such as \code{\link[=bray]{bray()}}, returns the same.
+such as \code{\link[=bray]{bray()}}, returns the same. A distance is missing when one of its
+samples has a missing count: \code{NA}, or \code{NaN} where counts of the two are
+\code{NaN} and none is \code{NA}.
 
 Besides \code{dist}'s \code{Size}, \code{Labels}, \code{Diag} and \code{Upper}, it has
 attributes \code{method}, the metric's ID (such as \code{"bray"}), as

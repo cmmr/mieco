@@ -241,6 +241,9 @@ random numbers, so its chosen model differs.
 \section{Differences from glmnet}{
 
 \itemize{
+\item With \code{l1_ratio = 1}, of columns that are the same after
+standardizing, only the first is fitted: nothing determines how a
+lasso shares a coefficient among them.
 \item \eqn{\lambda} is chosen by zeroSum's rules (see "Choosing lambda"),
 not \code{cv.glmnet()}'s (folds weighted by size, standard error from
 their weighted variance, and the largest \eqn{\lambda} within a
