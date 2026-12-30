@@ -392,3 +392,6 @@ of its own for figures.
   under way: one run of `data-raw/cli_schema.r` had all 33 of them in the program. What
   the comparison found in them: `diablo_tune()` returned names in memory that it had
   released (mended), which R's binding did not show.
+- 2026-12-30: figures as PDF and PNG. `run_cases.py` (9,209 checks) passes on Linux x86-64 with gcc, clang, and gcc's
+  address and undefined sanitizers, as an aarch64 program under QEMU and as a MinGW-w64 one (msvcrt) under Wine; the
+  sanitizers also on 705 figures in the three formats, and the validation tier's `test-cli_c.r` (13,815 results). Not run: macOS, Windows itself, `core.yaml`.
