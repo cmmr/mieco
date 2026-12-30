@@ -39,6 +39,7 @@
 #include "pcoa.h"
 #include "dbmem.h"
 #include "isomap.h"
+#include "euler.h"
 
 #include <stdio.h>
 #include <time.h>
@@ -5571,6 +5572,14 @@ static void test_tied_neighbours_inner (void) {
     if (rep % 2) continue;
     if (!rep) memcpy(geo1, geo, sizeof(geo));
     CHECK(within(geo, geo1, N * (N - 1) / 2, 1e-13) && fabs(geo[N - 2] - 2.0 * (SIDE - 1) / 3) < 1e-13);
+  }
+
+  // Two ellipses that are circles but for rounding, and touch: all of both.
+  for (int by = -8; by <= 8; by++) {
+    double a = 1.3, b = 0.9, out[3];
+    double shapes[10] = { 0, (a + b) * (1 + by * 1.1102230246251565e-16), 0, 0, a * (1 + 1e-14), b * (1 + 1e-14), a, b, 1, 2 };
+    euler_shape_areas(shapes, 2, out);
+    CHECK(fabs(out[0] - 3.14159265358979323846 * a * a) < 1e-6 && fabs(out[1] - 3.14159265358979323846 * b * b) < 1e-6 && fabs(out[2]) < 1e-6);
   }
 }
 #undef NUDGE

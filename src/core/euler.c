@@ -214,7 +214,8 @@ static int ell_cross (const ell_t *e, const ell_t *o, double *f, double *t) {
 
   int n = 0;
   if (r2 < 1e-13 * r1) {        // two circles
-    double psi = fx_atan2(f[2], f[1]), th = fx_atan2(sqrt((r1 - f[0]) * (r1 + f[0])), -f[0]);
+    // (Two that touch can have |f0| above r1, by less than r2: one point, twice.)
+    double psi = fx_atan2(f[2], f[1]), th = fx_atan2(sqrt(fmax((r1 - f[0]) * (r1 + f[0]), 0)), -f[0]);
     t[n++] = psi - th;
     t[n++] = psi + th;
   }
@@ -379,6 +380,7 @@ static double smooth_resid (double x, double eps, double *d) {
 // The final stage: a residual per region.
 static int resid_final (const euler_t *eu, const double *par, double *r, double *J) {
   int    k = eu->k, dims = eu->dims, m = (1 << k) - 1, n = k * dims;
+  if (k < 1) return 0;   // (No sets, no areas: and so `e`, below, is never read unset.)
   ell_t  e[EUL_K];
   double area[EUL_R], jac[EUL_R * EUL_P];
   const double *t = eu->want + 1, *f = area + 1;

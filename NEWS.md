@@ -161,6 +161,8 @@
     is too low for numbers beyond 1e5 or so.)
   * Fixed: `pcoa()`, `pca()` and others with more than 4 axes, of data with many tied eigenvalues (a hundred samples all as
     far from each other, say), gave eigenvalues thousands of times too large, with a warning that they had not converged.
+  * Fixed: `plot_venn(layout = "proportional")` left out both of two ellipses that touch, and are circles but for
+    rounding, while it looked for the best figure.
   * Fixed: on Windows with R 3.6, the `sd` of `rarefaction_curve()` and `beta_div_rarefied()` was `NaN` where it is `NA`.
 
 * Random numbers have one page, `?mieco_seed`. As before, every function
