@@ -88,10 +88,10 @@ for (k in c(1, 2, 10, 40))
 expect_equal(cr$mean_bc[[3000]], pair_bc(seq_len(3000)), tolerance = 1e-13)
 expect_equal(A(ref, 'total_bc'), pair_bc(seq_len(3000)), tolerance = 1e-13)
 # The index, as the script computes it per group.
-# (R's rowSums() of the shares are rounded otherwise where it has no long doubles, as on
-# Arm, and so tie others: the mean of a group's is what the rank goes by, within rounding.)
-Fg  <- sapply(split(seq_len(120), bg), function (i) colSums(big[i, ] > 0) / length(i))
-idx <- (rowSums(Fg) + rowSums(Fg == 1)) / (2 * 6)
-expect_equal(ref$index, unname(idx[ref$feature]), tolerance = 1e-15)
-expect_true(all(diff(ref$index) <= 0) && all(diff(idx[ref$feature]) <= 1e-15))
-expect_true(all(diff(match(ref$feature, colnames(big)))[diff(ref$index) == 0] > 0))
+# (In whole numbers, as the groups are of one size: rowSums() of the shares is rounded, and
+# otherwise where R has no long doubles, as on Arm, and so parts or ties others.)
+Ng  <- sapply(split(seq_len(120), bg), function (i) colSums(big[i, ] > 0))
+idx <- rowSums(Ng) + 20 * rowSums(Ng == 20)
+expect_equal(ref$index, unname(idx[ref$feature]) / (20 * 2 * 6), tolerance = 1e-14)
+expect_identical(ref$feature, names(idx)[order(-idx, method = 'radix')])
+expect_identical(diff(ref$index) == 0, unname(diff(idx[ref$feature])) == 0)

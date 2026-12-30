@@ -490,6 +490,9 @@ static mi_node *run_core_occupancy (const mi_node *args) {
     mean[j] /= n;
     index[j] = (mi_sum(share_of, (size_t) m, 0) + full) / (2.0 * some);
   }
+  // (The same index from other shares, 0.05 + 0.1 and 0.15 + 0, is a tie, whatever the
+  // rounding of their sums; ties keep the table's order.)
+  if (c.grouped) mi_snap(index, D1, 0, dbls(D));
   const mi_key_t key = { c.grouped ? index : occ, NULL, 1 };
   mi_order(&key, 1, D1, ord, work);
 

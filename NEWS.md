@@ -147,6 +147,8 @@
     `mds()`, `nmds()`, `phate()`, `procrustes()`, `principal_response_curves()`, `umap()` and what starts from a PCoA. Without ties, nothing
     changes.
   * `splsda()`, `splsda_tune()` and `diablo()` keep all features that tie at the last place, though rounding has them apart.
+  * `core_occupancy()` with `groups`: features with the same index keep the table's order, as its page says, also where the
+    index is made of other shares (0.1 + 0.2 and 0.3 + 0). Rounding ranked them, and so could move the core's cut among them.
   * `dbrda()`, `capscale()`, `rda()` and `cca()`: an axis with less than 1e-13 of the inertia is none. (vegan's limit, 1.5e-8,
     is too low for numbers beyond 1e5 or so.)
   * Fixed: `pcoa()`, `pca()` and others with more than 4 axes, of data with many tied eigenvalues (a hundred samples all as

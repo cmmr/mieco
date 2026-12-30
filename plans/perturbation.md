@@ -199,25 +199,30 @@ sides turned alike), and after the solvers of `dbmem()`, `dbrda()`'s constrained
 gives a plain NaN for a missing argument; `lib` is built with `-fno-builtin-sqrt`), and it gives those 28 cases and no other in all the families. Said outright now (`sd_from()`, `mean_from()`, `call_curves.c`). MinGW 13 under Wine keeps the `NA`, so that it's the old compiler's library is inferred.
 The difference in `shannon()` of 2026-12-27 went with the rule "an NA wins".
 
-**A Mac** (four files of the validation tier): R there has no long doubles, and those files asked for R's own sums. An R 4.5.2 built here with `--disable-long-double` fails the same number of checks in each (1, 2, 1, 1):
+**A Mac** (four files of the validation tier, on arm64). R there has no long doubles, and those files asked for R's own sums, bit for bit or nearly. An R 4.5.2 built here with `--disable-long-double` fails the same checks (1, 2, 1, 1) with
+the same figures as GitHub's Macs (run 52673139185), to the last digit printed: 3.53413654618474 units, 567 mismatches, 0.0084585099940568398 for the core's 0.0084585099939999964. So it is R that differs, not the core: the core's value is the same on all three
+machines, the permutations are the same numbers, and there is no fused multiply-add in it (`mieco_core.h` forbids the contraction to both compilers).
 
 | File | The check | Now |
 |:--|:--|:--|
 | `test-core_formula.r` | means against `colMeans()`, which is off by 3.5 units there | against `mean()`, whose second pass mends that |
-| `test-core_occupancy.r` (2) | the index, and so the order, bit for bit as R's `rowSums()` of shares gives them | within 1e-15, and the order by the index given |
-| `test-core_random.r` | the share of sums `>= 9.5`, some of which are 9.5 | 1e-9 of slack, on both sides |
+| `test-core_occupancy.r` (2) | the index, and so the order, bit for bit as R's `rowSums()` of shares gives them | in whole numbers. **Which the core failed**: 277 of 3,000 features with a tied index were not in the table's order, as the page says they are. `mi_snap()` ties them |
+| `test-core_random.r` | the share of sums `>= 9.5`, where 3 of the 252 are 9.5, and R's `sum()` there has 2 of them below | 1e-9 of slack, on both sides |
 | `test-core_stats.r` | `kruskal.test()`'s p-value to 1e-12: R's statistic is a difference of two large sums | 1e-10 there |
 
 **Left:**
 
 - *Nearest neighbours that tie but for rounding* (`isomap()`, and `knn.c` for the others): the lower index wins only where the distances are the same bits. Symmetric data with a distance made of logarithms can show it. *Recommended:* `mi_snap()` on each sample's distances; it costs a sort per sample.
-- *`core_occupancy()`*: features whose index is the same number are ranked by the rounding of a sum of shares (277 of 3,000 in the validation tier's table out of the table's order). The same on every platform, and as the reference script has it. *Recommended:* tie them (whole numbers, where all groups are of one size).
 - `tsne()`, `largevis()`, `pacmap()`: another layout after any last bit of the distances, ties or none, as before.
 - On the study `turned`, by the maths library: `coda_lasso()`'s intercept by 4e-8, and nothing else over 1e-9. Under `contract`, which no platform has: 12 functions more, clusterings and networks of tied correlations, p-values of permutations that tie, and layouts.
 - Eigenvalues that nearly tie, by 1e-13 to 1e-6 of the largest: their axes have the digits that the gap leaves, as in any solver.
 - `dbmem()` still calls `hypot()`, not `fx_hypot()`: nothing hangs on it now, and the harness tests the rule by it.
 
 **The test**: `tests/full/build/test-tied_axes.r` (against the rule by hand, from the projection alone; k axes against more; last bits of the input moved, for 27 functions; 55 of its 63 checks fail on the code before), `test_tied()` in `test_core.c`, and a study for the survey, `turned`.
+
+**Run**, 2026-12-30: the stored-outcome test of all 40 families in the harness's 12 modes (`data-raw/perturb/stored_test.r`): none beyond its tolerance; R's build tier; 38 files of the validation tier (every ordination, and those above); `ctest` with
+`MIECO_SAME_BITS=1`; `test_core` under the address and undefined sanitizers, as MinGW's program under Wine and as Arm's under QEMU; Python's tests. 36 stored outcomes were stored again (25 of `dbmem()`; see `native_stored_again.r`). Not run: the
+whole survey (`run.sh`: the tables below are the last one's), the rest of the validation tier, a Mac, real Windows.
 
 ## In short, as the survey found it (2026-12-28)
 
