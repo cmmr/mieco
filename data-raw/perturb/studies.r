@@ -42,6 +42,8 @@ STUDIES <- list(
   samples  = function (s) { s$counts[seq(2L, n, 2L), ] <- s$counts[seq(1L, n, 2L), ]; s },
   deeper   = function (s) { s$counts[seq(2L, n, 2L), ] <- 3L * s$counts[seq(1L, n, 2L), ]; s },
   flat     = function (s) { s$counts[] <- 5L; s },
+  # Each sample is the last one moved on by a feature, round and round: tied eigenvalues.
+  turned   = function (s) { p <- ncol(s$counts); v <- c(90L, 41L, 17L, 6L, 2L, rep(0L, p - 8L), 3L, 11L, 38L); s$counts[] <- v[(col(s$counts) - row(s$counts)) %% p + 1L]; s },
   # Few different numbers, and so ties; tiny and huge ones.
   few      = function (s) { s$counts[] <- pmin(s$counts %/% 20L, 2L); s },
   present  = function (s) { s$counts[] <- as.integer(s$counts > 60L); s },

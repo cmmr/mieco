@@ -34,6 +34,8 @@
 #include "frame_data.h"
 #include "rq_simplex.h"
 #include "figure.h"
+#include "pcoa.h"
+#include "dbmem.h"
 
 #include <stdio.h>
 #include <time.h>
@@ -5318,6 +5320,70 @@ static void test_hull (void) {
 }
 
 
+//======================================================
+// The axes of tied eigenvalues (lz_tied_axes()), with the
+// last bits of what they are made from moved about.
+//======================================================
+static void test_tied_inner (void) {
+  enum { N = 16, M = 200 };
+  uint32_t r = 54321;
+#define NUDGE(v) (r = r * 1664525u + 1013904223u, (v) * (1 + ((int) (r >> 16) % 3 - 1) * 2.220446049250313e-16))
+
+  // The distances in a 4 x 4 grid. Its two axes tie: the first is that of the first
+  // corner, -(a + b), and the next what is left of the second sample, a - b.
+  double root = sqrt(0.5), want[2 * N];
+  for (int i = 0; i < N; i++) {
+    double a = i % 4 - 1.5, b = i / 4 - 1.5;
+    want[i]     = -(a + b) * root;
+    want[i + N] = (a - b) * root;
+  }
+  for (int rep = 0; rep < 20; rep++) {
+    double d[N * (N - 1) / 2], x[2 * N], eig[2], res[2];
+    int    q = 0, steps, ok;
+    for (int j = 0; j < N; j++) for (int i = j + 1; i < N; i++) {
+      double a = i % 4 - j % 4, b = i / 4 - j / 4;
+      d[q++] = NUDGE(sqrt(a * a + b * b));
+    }
+    for (int k = 1; k <= 2; k++) {
+      (void) pcoa_axes(d, N, k, 1 + rep % 2, x, eig, res, &steps, &ok);
+      CHECK(ok && within(x, want, N * k, 1e-12) && within(eig, (double[]) { 20, 20 }, k, 1e-12));
+    }
+
+    // Its maps: every one of 15, whose values are as many ties (R/dbmem.r, stored).
+    dbmem_t m;
+    dbmem_maps(d, N, NAN, AUTOCOR_POSITIVE, 1 + rep % 2, &m);
+    CHECK(m.k == 5 && m.converged && fabs(m.moran[0] - m.moran[1]) < 1e-12 && m.vectors[0] > 0 && fabs(m.vectors[N]) < 1e-12);
+    CHECK(fabs(m.vectors[0] - 4 * 0.31622776601683794) < 1e-12 && fabs(m.vectors[N + 1] - 0.63245553203367588) < 1e-12);
+  }
+
+  // Samples all as far from each other: one tie of M - 1, whose axes are found one by one.
+  double *d = (double *) mi_alloc(M * (M - 1) / 2, sizeof(double)), *x = (double *) mi_alloc(2 * M, sizeof(double)), eig[2], res[2];
+  int     steps, ok;
+  for (int i = 0; i < M * (M - 1) / 2; i++) d[i] = NUDGE(1.0);
+  (void) pcoa_axes(d, M, 2, 2, x, eig, res, &steps, &ok);
+  CHECK(ok);
+  double own = sqrt(0.5 * (M - 1) / M), next = sqrt(0.5 * (M - 2) / (M - 1));
+  CHECK(fabs(x[0] - own) < 1e-12 && fabs(x[1] + own / (M - 1)) < 1e-12 && fabs(x[M - 1] + own / (M - 1)) < 1e-12);
+  CHECK(fabs(x[M]) < 1e-12 && fabs(x[M + 1] - next) < 1e-12 && fabs(x[M + 2] + next / (M - 2)) < 1e-12);
+
+  // eigen() and svd() of ties: 2 I + 1 1' (5, 2, 2), and an orthogonal matrix, three times.
+  double A[9], val[3], vec[9], u[9], v[9], work[15], h[3] = { 1, 2, 2 };
+  for (int i = 0; i < 9; i++) A[i] = NUDGE(i % 4 ? 1.0 : 3.0);
+  A[3] = A[1]; A[6] = A[2]; A[7] = A[5];
+  CHECK(la_eigen(A, 3, val, vec, work) == LA_OK && within(val, (double[]) { 5, 2, 2 }, 3, 1e-14));
+  double s2 = sqrt(0.5), s3 = sqrt(1.0 / 3), s6 = sqrt(1.0 / 6);
+  CHECK(within(vec, (double[]) { s3, s3, s3, 2 * s6, -s6, -s6, 0, s2, -s2 }, 9, 1e-14));
+  for (int j = 0; j < 3; j++) for (int i = 0; i < 3; i++) A[i + 3 * j] = NUDGE(3 * ((i == j) - 2 * h[i] * h[j] / 9));
+  CHECK(la_svd(A, 3, 3, val, u, v) == LA_OK && within(val, (double[]) { 3, 3, 3 }, 3, 1e-14));
+  for (int i = 0; i < 9; i++) CHECK(fabs(v[i] - (i % 4 == 0)) < 1e-14 && fabs(u[i] - A[i] / 3) < 1e-14);
+#undef NUDGE
+}
+static void test_tied (void) {
+  if (MI_GUARD()) test_tied_inner();
+  CHECK(mi_end() == MI_OK);
+}
+
+
 // The functions of plans/core_remaining.md (call_space.c, call_sensitivity.c, and those
 // that joined call_beta.c, call_longitudinal.c and call_power.c): each call's result, R's.
 static void test_remaining (void) {
@@ -5452,6 +5518,7 @@ int main (void) {
   test_plots();
   test_charts();
   test_hull();
+  test_tied();
   test_nameless();
   test_mended();
   test_remaining();

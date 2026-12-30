@@ -136,6 +136,22 @@
   * `diffusion_map()`: a graph whose parts hang together by links under 1e-8 of a sample's own is said to have
     those parts, and distances that are all 0 are an error.
   * A `pseudocount` over 1,000 times the largest count is an error: beside it the counts are rounding errors.
+  * **Axes of tied eigenvalues follow from the data.** On a regular layout (a grid, a ring, mirrored transects), in a
+    fully balanced design, or where all distances are the same, some eigenvalues are equal, and their axes may be
+    turned among themselves: any choice is as right as another, and rounding made it, another one on another
+    platform. Now the first axis of a tie runs through the first sample that has a part in it, the next one through the
+    next sample in what is left, and the first axes are the same however many are asked for. This changes `dbmem()` on
+    every regular grid, whose maps with the same Moran's I come turned (what they span, and so what all of them
+    together explain, is the same), and, where they have ties, `pcoa()`, `pca()`, `rda()`, `ca()`, `cca()`, `dbrda()`,
+    `capscale()`, `diffusion_map()`, `dpcoa()`, `coinertia()`, `lda()`, `capda()`, `rpca()`, `plsda()`, `splsda()`, `diablo()`, `dca()`,
+    `mds()`, `nmds()`, `phate()`, `procrustes()`, `principal_response_curves()`, `umap()` and what starts from a PCoA. Without ties, nothing
+    changes.
+  * `splsda()`, `splsda_tune()` and `diablo()` keep all features that tie at the last place, though rounding has them apart.
+  * `dbrda()`, `capscale()`, `rda()` and `cca()`: an axis with less than 1e-13 of the inertia is none. (vegan's limit, 1.5e-8,
+    is too low for numbers beyond 1e5 or so.)
+  * Fixed: `pcoa()`, `pca()` and others with more than 4 axes, of data with many tied eigenvalues (a hundred samples all as
+    far from each other, say), gave eigenvalues thousands of times too large, with a warning that they had not converged.
+  * Fixed: on Windows with R 3.6, the `sd` of `rarefaction_curve()` and `beta_div_rarefied()` was `NaN` where it is `NA`.
 
 * Random numbers have one page, `?mieco_seed`. As before, every function
   that draws them has a `seed` (`0` by default), and neither uses nor
