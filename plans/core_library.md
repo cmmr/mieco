@@ -1983,6 +1983,18 @@ For the owner; none is settled.
   `mieco convert --keys`; Python's `Dataset(keys=)`. Not given a default:
   optional `subjects` of the paired tests, where `NULL` means unpaired.
   No `write_moxi()` in R yet.
+- **2026-12-30: the core writes PDF and PNG** ([core_plots.md](core_plots.md)).
+  This replaces what the entry above says of `src/cli/`: the writers are
+  `src/core/figure_pdf.c`, `figure_png.c`, `figure_letters.c`, and the font
+  (Arimo, Apache-2.0, 42 kB gzipped) is C source, `figure_font.c`, written by
+  `data-raw/figure_widths.py`; the `.ttf` files are gone. One entry,
+  `.figure_file(figure, format, dpi)`. The R command line writes SVG, PDF and
+  PNG by it on no device (no cairo), byte for byte as the C program does, so
+  its colours take CSS's names; Python's `Figure.save()` needs no matplotlib
+  for the three formats (PNG at 150 dpi); Galaxy and nf-core offer all three.
+  R's `plot()` still draws on R's devices; an exported `save_plot()` is open
+  decision 2 of `core_plots.md`. The R tarball grew 63,395 bytes, to
+  5,861,794 with vignettes (limit 10,000,000).
 
 ## Where the samples are (decided 2026-12-25, the owner)
 

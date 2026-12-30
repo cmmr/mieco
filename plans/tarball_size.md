@@ -1,5 +1,8 @@
 # The size of the CRAN tarball
 
+**Correction, 2026-12-30:** CRAN's limit is 10,000,000 bytes, not the
+5,000,000 this page was written against; read its figures with that in mind.
+
 **Status:** measured 2026-12-25, and what needs no decision is done. CRAN
 takes at most 5,000,000 bytes. **The tarball is 4,857,844 bytes** as
 `data-raw/cran_tarball.sh` makes it, 142,156 under. That is not enough room for
