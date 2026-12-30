@@ -163,9 +163,9 @@ not asked of (`STORED_OPEN`: an average linkage of three samples, open below). T
 The first run of the stored-outcome test on other machines (GitHub's 52657572363) found 14 of `dbmem()`'s cases
 another on every one of them but Ubuntu 22.04, by 1e-7 to 4e-3: grids and mirrored transects, whose eigenvalues tie. `dbmem()` was newer
 than the survey, and is the only eigensolver that calls the maths library (`hypot()`), so it was the only one to show it.
-The harness had it at once (53 failures in 3 modes). **Every ordination had the same fault**: of 47 calls on symmetric
+The harness had it at once (53 failures in 3 modes). **Every ordination had the same fault**: of 52 calls on symmetric
 data (a table in which each sample is the last one moved on by a feature, a grid, equal distances) whose
-input was moved by a last bit, 36 gave another result, by 0.2 to 3 of its size. On ordinary data nothing ties, which is why the survey called them clean.
+input was moved by a last bit, 42 gave another result, by 0.2 to 3 of its size. (Now 5: `isomap()` twice, `tsne()`, `largevis()`, `pacmap()`; see "Left".) On ordinary data nothing ties, which is why the survey called them clean.
 
 **The rule**, in one place, `lz_tied_axes()` (`lanczos.c`). Eigenvalues within 1e-11 of the largest of each other are tied. The m vectors of a tie are
 one basis of a space, and only that space is the data's. *The first axis is the projection onto it of the first sample that has at least the mean share of one axis in it (1/n of its squared length);
@@ -189,9 +189,10 @@ sides turned alike), and after the solvers of `dbmem()`, `dbrda()`'s constrained
 | | |
 |:--|:--|
 | `lanczos()`, blocks of more than 4 (more than 4 axes) | `orthonormalize_block()` lost the basis's orthogonality where most of a block is in the span of the rest, as with ties: `pcoa(n_axes = 8)` of 300 samples, 100 of them all as far from each other, had a first eigenvalue of 453,208 (and a warning) for 33.6. Such a column is projected once more |
-| `dca()` | Its Krylov space, exhausted, went on from rounding errors, and so mixed the start's own vector of a tie with another. It ends there |
+| `dca()` | Its Krylov space went on for up to 9 steps after it had converged, made of rounding errors, and so mixed the start's own vector of a tie with another. It is asked at each of the first 40 steps |
 | `splsda()`, `diablo()` | Which of tied features are kept: 1e-11 of slack |
 | `principal_response_curves()` | Which of two coefficients as large has the sign: `lz_sign_index()`'s 1e-8. `nmds()`, `mds()` too |
+| `fastancom()` | An effect of 2e-16, whose sign `da_sensitivity()` compared (case 573 of `sensitivity`, whose function is newer than the survey too): 0 |
 | `dbrda()` and its kin | Axes of 1e-15 of the inertia, in a table of numbers of 1e80, where vegan's fixed limit of 1.5e-8 says nothing: 1e-13 of it |
 
 **Windows with R 3.6** (28 cases of `curves`): `sqrt(NA)`. GCC 4.9 leaves the root of a NaN to the C library, whose answer is a NaN that is no `NA`; later compilers don't ask it. So `sd` was `NaN` beside a `value` of `NA`. The harness has a mode for it now, `nan` (every function of the maths library
@@ -212,6 +213,7 @@ The difference in `shannon()` of 2026-12-27 went with the rule "an NA wins".
 - *Nearest neighbours that tie but for rounding* (`isomap()`, and `knn.c` for the others): the lower index wins only where the distances are the same bits. Symmetric data with a distance made of logarithms can show it. *Recommended:* `mi_snap()` on each sample's distances; it costs a sort per sample.
 - *`core_occupancy()`*: features whose index is the same number are ranked by the rounding of a sum of shares (277 of 3,000 in the validation tier's table out of the table's order). The same on every platform, and as the reference script has it. *Recommended:* tie them (whole numbers, where all groups are of one size).
 - `tsne()`, `largevis()`, `pacmap()`: another layout after any last bit of the distances, ties or none, as before.
+- On the study `turned`, by the maths library: `coda_lasso()`'s intercept by 4e-8, and nothing else over 1e-9. Under `contract`, which no platform has: 12 functions more, clusterings and networks of tied correlations, p-values of permutations that tie, and layouts.
 - Eigenvalues that nearly tie, by 1e-11 to 1e-6 of the largest: their axes have the digits that the gap leaves, as in any solver.
 - `dbmem()` still calls `hypot()`, not `fx_hypot()`: nothing hangs on it now, and the harness tests the rule by it.
 
