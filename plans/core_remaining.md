@@ -76,6 +76,11 @@ the core's (`mi_sum()`), and compared with the release's by random calls: `moran
 1.1e-14 of the number (no p-value of a permutation test changed); `subject_summary()` and `composition_power()` in none of 2,000 each.
 `test_core` has 24 calls with R's numbers (1e-9 of the sum of their sizes), and Python 15 fixtures.
 
+**What was run** (2026-12-30): the build tier with the C program (71,273 results; R 4.3.3); the stored cases and these functions' own tests with
+R 4.5.2 and 3.6.3 as well; CTest with `MIECO_SAME_BITS=1` (`core`, `core_exits`, `cli`); `test_core` with the address and undefined-behaviour sanitizers, for
+Windows (MinGW, under Wine) and for Arm (QEMU); Python's tests; nf-test for the six new modules, whose snapshots it made; the examples of the help pages and calls
+as people write them, in the old package and the new. *Not run:* macOS; Galaxy's tools (`planemo`), which are only as their generator writes them.
+
 ### Where the two differ
 
 - `moran_i(style = )`, `alternative`: a choice that is none has mieco's words, not `match.arg()`'s, and is a `mieco_input_error`.
@@ -89,6 +94,10 @@ the core's (`mi_sum()`), and compared with the release's by random calls: `moran
 
 ### Found on the way
 
+- `cpus` in a wrapper's `...` went into the core's record of the call, as R's `mieco_begin()` never had it: only `da_sensitivity()` showed it (its result
+  is its own; the wrappers' are their methods'). Mended in `mi_frame_begin()`. The parity test hadn't given `cpus`; the validation tier did.
+- The rules of a method's arguments (`mieco_check()`, and so the command line) refuse `--zeros` beside `--pseudocount`, which the test itself can't take
+  together but `da_sensitivity()` can vary both of. As it was: not changed.
 - `data-raw/bindings/common.py` and the generators took an `object` that is a table *or* columns (`space`) as a file only.
 - A study (`Dataset`, a moxi file) given to `da_test(test = "lefse", taxonomy = TRUE)` didn't hand over its taxonomy, as R does. Mended
   in the line that `da_sensitivity()` needed (`dataset.c`).

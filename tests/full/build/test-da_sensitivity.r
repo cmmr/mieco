@@ -548,6 +548,8 @@ source('../figure_parts.r', local = TRUE)
     suppressWarnings(da_sensitivity(x1, 'da_ttest', 'grp', meta, zeros = c('mult', 'gbm'), cpus = 1)),
     'The run with zeros = gbm failed: .*only one sample' )
   expect_error(suppressWarnings(loads()), 'Only the base run of `dirmult_lm` could be made.*The run with scale_model = tss failed: ')
+  # How many threads is no part of the history.
+  expect_null(get_mieco(da_sensitivity(x, 'da_ttest', 'grp', meta, pseudocount = c(0.5, 2), cpus = 1), 'history')[[1L]]$args$cpus)
   # None skipped: no rows.
   res <- da_sensitivity(x, 'da_ttest', 'grp', meta, pseudocount = c(0.5, 2), cpus = 1)
   expect_identical(nrow(attr(res, 'skipped')), 0L)

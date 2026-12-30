@@ -428,7 +428,7 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
     // How to compute, not what: never recorded. Nor what the binding found in
     // another argument (the metadata of an object that `counts` was).
     const mi_node *val  = dot < 0 ? f->value[a] : f->dots->v.list[dot];
-    if (arg->def == MI_DEF_CPUS || strcmp(arg->name, "warn") == 0 || mi_node_attr(val, ".found")) continue;
+    if (arg->def == MI_DEF_CPUS || strcmp(arg->name, "cpus") == 0 || strcmp(arg->name, "warn") == 0 || mi_node_attr(val, ".found")) continue;
     
     // (What was a formula's left side: history has the formula, and below, that
     // of the value.)
