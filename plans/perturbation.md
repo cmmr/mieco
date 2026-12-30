@@ -156,6 +156,8 @@ not asked of (`STORED_OPEN`: an average linkage of three samples, open below). T
    other says so by filling the table.
 2. *`ancombc()` and `ancombc2()` with an aliased design* were a warning. *Recommended: keep the error*, which is what the other count models have.
 3. *`deseq2()` centres a date* and so differs there from DESeq2, whose penalty on the intercept shrinks the covariate's standard error by up to 140 times, and which tells its users to centre. *Recommended: keep it.*
+
+   **Decided by the owner, 2026-12-30:** 1, 2 and 3 stay as they are: `NA` for a presence metric with a missing count, an error for an aliased design in `ancombc()` and `ancombc2()`, and `deseq2()` keeps centring.
 4. *Linkage clusterings near ties* (`clust = "average"`): as before, not decided ([spiec_easi.md](spiec_easi.md)).
 
 ## Tied eigenvalues, 2026-12-30

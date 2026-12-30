@@ -1930,7 +1930,8 @@ For the owner; none is settled.
   `forward_select` stopping on rounding, `ancombc` W = -4e15 for exact
   fits. **For the owner:** presence metrics give `NA` for a missing count
   (they counted it as present); `ancombc()` refuses aliased designs;
-  `deseq2()` centres a date covariate, unlike DESeq2.
+  `deseq2()` centres a date covariate, unlike DESeq2. (All three kept,
+  the owner, 2026-12-30.)
   *Native* ([core_remaining.md](core_remaining.md)): `geo_dist()`,
   `dbmem()`, `moran_i()`, `beta_partition()`, `beta_partition_multi()`,
   `subject_summary()`, `composition_power()`, `da_sensitivity()`, the
