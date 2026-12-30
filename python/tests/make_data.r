@@ -678,7 +678,7 @@ wide('beta_partition_multi-split', 'beta_partition_multi', '--index', 'ruzicka',
 result('subject_summary',          'subject_summary', '--x', 'places.tsv', long, '--measure', 'slope')
 result('subject_summary-change',   'subject_summary', '--x', 'places.tsv', long, '--measure', 'change', '--baseline', '1')
 wide('composition_power',          'composition_power', '--groups', 'site', '--data', 'wide_meta.tsv', '--n_draws', '20', '--sizes', '3', '6')
-wide('da_sensitivity',             'da_sensitivity', '--test', 'da_ttest', '--groups', 'batch', '--data', 'wide_meta.tsv', '--pseudocount', '0.5', '1', '--zeros', 'true')
+wide('da_sensitivity',             'da_sensitivity', '--test', 'da_ttest', '--groups', 'batch', '--data', 'wide_meta.tsv', '--zeros', 'true')
 wide('da_sensitivity-crossed',     'da_sensitivity', '--test', 'da_lm', '--formula', '~ batch + ph', '--data', 'wide_meta.tsv', '--norm', 'clr', 'log', '--pseudocount', '0.5', '1', '--crossed')
 
 # Contaminants, by the concentration of DNA (`age`) and the negative controls.
