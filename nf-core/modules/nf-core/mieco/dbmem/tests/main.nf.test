@@ -24,7 +24,7 @@ nextflow_process {
                 ]
                 input[1] = [
                     [ id:'study' ],
-                    []
+                    file(params.modules_testdata_base_path + 'mieco/metadata.tsv', checkIfExists: true)
                 ]
                 """
             }
@@ -61,7 +61,7 @@ nextflow_process {
                 ]
                 input[1] = [
                     [ id:'study' ],
-                    []
+                    file(params.modules_testdata_base_path + 'mieco/metadata.tsv', checkIfExists: true)
                 ]
                 """
             }

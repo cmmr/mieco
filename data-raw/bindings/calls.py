@@ -109,7 +109,7 @@ CALLS = {
     "da_test": {"test": "linda", "groups": "diet"},
     "da_ttest": groups,
     "da_wilcoxon": groups,
-    "dbmem": {"space": ["ph", "age"]},
+    "dbmem": {"space": ["ph", "age"], "data": DATA},
     "dbrda": {"formula": "~ diet + ph", "data": DATA},
     "decontam": {"conc": "dna"},
     "decontam_not": {"neg": "blank"},

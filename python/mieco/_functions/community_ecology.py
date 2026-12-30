@@ -999,7 +999,8 @@ def dbmem(
     Examples
     --------
     >>> import mieco
-    >>> r = mieco.dbmem(["ph", "age"])
+    >>> study = mieco.example()
+    >>> r = mieco.dbmem(["ph", "age"], data=study)
     >>> table = r.to_frame()
 
     Notes

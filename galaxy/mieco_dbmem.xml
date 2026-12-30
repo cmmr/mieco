@@ -85,6 +85,7 @@ mieco dbmem
         <test expect_num_outputs="2">
             <conditional name="samples_data">
                 <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
                 <param name="space" value="9,8"/>
             </conditional>
             <param name="outputs" value="result"/>
@@ -101,6 +102,7 @@ mieco dbmem
             </output>
             <assert_command>
                 <has_text text="--space "/>
+                <has_text text="--data "/>
             </assert_command>
         </test>
     </tests>
