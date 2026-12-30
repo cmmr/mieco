@@ -90,7 +90,9 @@ tables of the format. Where an argument takes such a file, it takes the result
 when that is of its kind (\verb{--dm bray.moxi}), else the study (\verb{--data bray.moxi}).
 \item \verb{--plot <file>}: a figure, \code{.svg}, \code{.pdf} or \code{.png}. \code{--plot.type}
 chooses which, and \verb{--plot.<argument>} gives the plot's own arguments
-(\verb{--plot.groups site}).
+(\verb{--plot.groups site}). \code{--plot.dpi} is of a \code{.png}: pixels to the inch, 150 by
+default. No graphics device is needed. Colours have CSS's names (\code{green} is
+\verb{#008000}), as in Python.
 \item \verb{--call <file>}: the call, for \verb{mieco run}.
 }
 

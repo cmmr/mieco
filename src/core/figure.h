@@ -12,13 +12,13 @@
 //   figure_frame.c    margins, titles, axes, legends round one plot region
 //   figure_panels.c   a panel per level of a split result
 //   figure_draw.c     the node drawn, by a pen: a writer of some format
-//   figure_svg.c      the pen that writes SVG (src/cli/ has PDF's and PNG's)
+//   figure_svg.c      the pen that writes SVG; figure_file.h has PDF's and PNG's
 //   overlays.c        groups' ellipses, hulls and spiders
 //   figure_chart.c    a plot of one region, described before it is laid out
 //   figure_image.c    grids of coloured cells, keys of colours, dendrograms
 //   plot.h            what the plots read of a result (plot_data.c, plot_split.c)
 //   plot_ord.c        the scatter of an ordination; plot_*.c, the other plots
-//   call_plot.c       the entries of mi_call(): .plot, .svg, ...
+//   call_plot.c       the entries of mi_call(): .plot, .figure_file, ...
 //
 // Sizes are in inches, and type is measured in multiples ("size") of the
 // device's own. Ported from mieco's own R code (R/plot_layout.r, plot.r,

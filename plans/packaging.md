@@ -129,7 +129,7 @@ How a form is made of the schema:
 | an argument that only some choices use (`when`) | shown with those choices (`conditional`); where a condition is of files or columns, said in the help |
 | several words | a text of a line each: names of taxa hold commas and spaces |
 | `seed`, `tol`, ... | a closed section, "More options" |
-| the result | its table always; the other tables, the moxi file and the figure (SVG; the program writes PDF and PNG too) when asked for |
+| the result | its table always; the other tables, the moxi file and the figure (SVG, PDF or PNG, by a choice) when asked for |
 
 Only what differs from a default is put on the command line, since a function can refuse an argument that has no use.
 What has no place in a form (`pairs`, matrices of patterns) is named in the tool's help.
@@ -171,7 +171,7 @@ They can be used from here without nf-core's approval: copied into a pipeline's 
 
 By nf-core's rules: files and what a command can't do without are inputs (`val groups`); everything else is
 `task.ext.args`. A file that a command can do without (metadata, a tree, `alpha_power()`'s pilot study) can be `[]`. Other tables (`--part pairwise ${prefix}.pairwise.tsv`) and a figure
-(`--plot ${prefix}.svg`) are optional outputs, asked for in `ext.args`.
+(`--plot ${prefix}.svg`, `.pdf` or `.png`: an output for each format) are optional outputs, asked for in `ext.args`.
 
 **To publish:**
 

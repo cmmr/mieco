@@ -48,6 +48,7 @@ mieco oplsda
         #if $figure.ellipses
             --plot.ellipses '$figure.ellipses'
         #end if
+        --plot.format '$figure.format'
     #end if
     --out '$output'
     #if $outputs and 'result' in str($outputs).split(',')
@@ -66,7 +67,7 @@ mieco oplsda
         --part levels '$part_levels'
     #end if
     #if str($figure.draw) == 'yes'
-        --plot '$figure_svg' --plot.format svg
+        --plot '$figure_file'
     #end if
     --cpus "\${GALAXY_SLOTS:-1}"
     ]]></command>
@@ -139,7 +140,7 @@ mieco oplsda
         <param argument="--scale" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Scale" help="Scale each feature to unit variance (after norm, before the analysis), as ropls::opls() (scaleC = 'standard') and pyopls (scale = True) do by default, so that every feature has equal weight."/>
         <param argument="--n_orthogonal" type="integer" value="1" min="0" label="The number of orthogonal components"/>
         <conditional name="figure">
-            <param name="draw" type="select" label="Draw a figure" help="As SVG.">
+            <param name="draw" type="select" label="Draw a figure">
                 <option value="no" selected="true">No</option>
                 <option value="yes">Yes</option>
             </param>
@@ -151,6 +152,11 @@ mieco oplsda
                 <param name="ellipses" type="select" optional="true" label="Ellipses of the groups">
                     <option value="conf">Confidence of the group's center</option>
                     <option value="data">Spread of the samples</option>
+                </param>
+                <param name="format" type="select" label="Format of the figure" help="SVG and PDF can be enlarged and edited; PNG is a picture of 150 pixels to the inch.">
+                    <option value="svg" selected="true">SVG</option>
+                    <option value="pdf">PDF</option>
+                    <option value="png">PNG</option>
                 </param>
             </when>
         </conditional>
@@ -179,8 +185,12 @@ mieco oplsda
         <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
             <filter>outputs and 'levels' in outputs</filter>
         </data>
-        <data name="figure_svg" format="svg" label="${tool.name} on ${on_string}: figure">
+        <data name="figure_file" format="svg" label="${tool.name} on ${on_string}: figure">
             <filter>figure['draw'] == 'yes'</filter>
+            <change_format>
+                <when input="figure.format" value="pdf" format="pdf"/>
+                <when input="figure.format" value="png" format="png"/>
+            </change_format>
         </data>
     </outputs>
     <tests>

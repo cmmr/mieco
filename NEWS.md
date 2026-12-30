@@ -245,9 +245,16 @@
   such as `--data`, is refused by both; and `mieco plot_tree --tree study.moxi`
   works on R, where it stopped with "subscript out of bounds".
 
-* The command-line program that needs no R writes figures as PDF and PNG too (`--plot fig.pdf`; `--plot fig.png`
-  with `--plot.dpi`), with nothing to install for it. Text in a PDF can be searched and copied. Letters that its
-  font lacks (it has Latin, Greek and Cyrillic) are boxes in these two, with a warning.
+* mieco writes figures as PDF and PNG itself, as it does SVG, with nothing to install for it: on the command line
+  (`--plot fig.pdf`; `--plot fig.png` with `--plot.dpi`) and in Python. Text in a PDF can be searched and copied.
+  Letters that its font lacks (it has Latin, Greek and Cyrillic) are boxes in these two, with a warning.
+  * The command line on R and the program that needs no R write the same files, byte for byte. R's needs no
+    cairo any more: on macOS without XQuartz it writes SVG and PNG too. Colours named there are CSS's in both
+    (`green` is `#008000`), and R's other names, such as `skyblue3`, are an error; in R's plot functions nothing changes.
+  * In Python, `mieco.Figure.save()` writes `.pdf` and `.png` without matplotlib, at 150 pixels to the inch or
+    `dpi`; `format` names the format where the file's name doesn't. `Figure.pdf()` and `Figure.png()` give the bytes.
+    With any other format or option of `savefig()`, matplotlib draws the figure, as before.
+  * The Galaxy tools of ordinations offer the three formats, and the nf-core modules have an output for each.
 
 * Figures as SVG (`mieco.Figure.svg()` in Python, and the command-line program's), and those that
   matplotlib draws in Python, have the names in networks beside their nodes, where some lay over

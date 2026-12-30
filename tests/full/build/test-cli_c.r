@@ -43,17 +43,25 @@ for (k in seq_along(by_r)) {
 
 
 #------------------------------------------------------------------------------
-# Figures: the same points, colours and letters, and the samples in the same places.
+# Figures: the same files. (No device of R's is opened for them: any R can write each.)
 #------------------------------------------------------------------------------
-if (cli_cairo()) {
-  dir <- tempfile('cli_svg')
+local({
+  dir <- tempfile('cli_figures')
   dir.create(dir)
-  for (nm in c('bray20.moxi', 'm20.tsv', 'n20.tsv')) cli_put_file(dir, nm, shared$files[[nm]])
+  for (nm in c('bray20.moxi', 'm20.tsv', 'n20.tsv', 'pcoa20.moxi')) cli_put_file(dir, nm, shared$files[[nm]])
   pc <- c('pcoa', '--dm', 'bray20.moxi', '--data', 'm20.tsv')
   for (words in list(pc, c(pc, '--split', 'grp', '--plot.groups', 'g3', '--plot.ellipses', 'conf', '--plot.width', '9'),
-                     c('rda', '--counts', 'n20.tsv', '--data', 'm20.tsv', '--formula', '~ grp + x', '--plot.groups', 'grp'))) {
-    d <- svg_differ(dir, words)
-    expect_true(d == '' && attr(d, 'far') < 0.02, info = paste(c(words, d, attr(d, 'far')), collapse = ' '))
+                     c('rda', '--counts', 'n20.tsv', '--data', 'm20.tsv', '--formula', '~ grp + x', '--plot.groups', 'grp'),
+                     # (Names of colours are CSS's in both; what is none is refused by both.)
+                     c('plot_scatter', '--x', 'pcoa20.moxi', '--groups', 'grp', '--data', 'm20.tsv', '--col', 'green', 'maroon'),
+                     c('plot_scatter', '--x', 'pcoa20.moxi', '--col', 'skyblue3')))
+    expect_identical(figures_differ(dir, words), '', info = paste(words, collapse = ' '))
+  # A gzipped figure (cli_bytes() unpacks it); and one that is too large, before the work starts.
+  for (words in list(c('--plot', 'new.pdf.gz', '--plot.format', 'pdf'), c('--plot', 'new.png', '--plot.dpi', '6000'), c('--plot', 'new.png', '--plot.width', '1e300'),
+                     c('--plot', 'new.png', '--plot.dpi', '6000', '--plot.type', 'none'))) {
+    words <- c('pcoa', '--dm', 'bray20.moxi', words)
+    r <- lapply(c('R', 'C'), function (by) cli_run_in(dir, by, words, as_is = TRUE))
+    expect_identical(r[[1L]], r[[2L]], info = paste(words, collapse = ' '))
   }
   unlink(dir, recursive = TRUE)
 
@@ -62,4 +70,4 @@ if (cli_cairo()) {
   jobs <- plot_jobs(more = FALSE)
   expect_true(length(jobs) > 150L)
   expect_identical(cli_plots_differ(jobs[seq(1L, length(jobs), 6L)]), character(0))
-}
+})

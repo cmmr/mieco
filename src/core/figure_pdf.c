@@ -1,12 +1,12 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// A figure as PDF 1.4 (draw.h): the numbers of its lines and shapes are those
+// A figure as PDF 1.4 (figure_file.h): the numbers of its lines and shapes are those
 // of the SVG, in points from the page's upper left corner. Text is text, in the
 // font's letters that the figure has. New code, of the format as
 // ISO 32000-1 has it; no time is in the file, so the same figure is the same bytes.
 
-#include "draw.h"
+#include "figure_file.h"
 #include "version.h"
 
 #include <stdio.h>
@@ -24,7 +24,7 @@ typedef struct {
   int         alpha[2], outer[2];     // Of what is filled and of lines, now, and when the
   char        used[2][256];           // clipped part is over; and those that there are.
   mi_text_t   images;                 // The pictures' names and objects.
-  cli_fonts_t fonts;
+  fig_fonts_t fonts;
   int        *code[2];                // By font and glyph, the letter that it is; -1: not used.
 } pdf_t;
 
@@ -95,7 +95,7 @@ static void end (pdf_t *p) { put(&p->out, "\nendobj\n"); }
 // An object of bytes, compressed; `more`: what else its dictionary has.
 static void stream (pdf_t *p, int id, const char *more, const char *s, size_t n) {
   mi_text_t z = { NULL, 0, 0 };
-  cli_zlib(s, n, &z);
+  fig_zlib(s, n, &z);
   begin(p, id);
   put(&p->out, "<<");
   mi_text_adds(&p->out, more);
@@ -112,7 +112,7 @@ static void stream (pdf_t *p, int id, const char *more, const char *s, size_t n)
 // The colour of what is filled (0) or of lines (1).
 static void color_of (pdf_t *p, int line, const char *color) {
   int v[4];
-  cli_rgba(color, v);
+  fig_rgba(color, v);
   for (int k = 0; k < 3; k++) put(&p->page, "%.4g ", v[k] / 255.0);
   put(&p->page, line ? "RG\n" : "rg\n");
   if (p->alpha[line] == v[3]) return;
@@ -233,7 +233,7 @@ static void pdf_image (void *ctx, const fig_cells_t *c) {
   put(&more, "%s /ColorSpace [/Indexed /DeviceRGB %d <", size, c->k);
   for (int k = 0; k <= c->k; k++) {
     int *w = rgba + 4 * k;
-    if (k && c->color[k - 1]) cli_rgba(c->color[k - 1], w); else { w[0] = w[1] = w[2] = 255; w[3] = 0; }
+    if (k && c->color[k - 1]) fig_rgba(c->color[k - 1], w); else { w[0] = w[1] = w[2] = 255; w[3] = 0; }
     put(&more, "%02X%02X%02X", (unsigned) w[0], (unsigned) w[1], (unsigned) w[2]);
   }
   put(&more, ">]");
@@ -267,10 +267,10 @@ static void pdf_image (void *ctx, const fig_cells_t *c) {
 //======================================================
 typedef struct { pdf_t *p; const fig_string_t *t; } string_t;
 
-static void put_letters (void *ctx, const cli_letters_t *l) {
+static void put_letters (void *ctx, const fig_letters_t *l) {
   pdf_t              *p = ((string_t *) ctx)->p;
   const fig_string_t *t = ((string_t *) ctx)->t;
-  double a = t->turned ? t->angle * M_PI / 180 : 0, c = cos(a), s = sin(a), lean = l->slanted ? CLI_SLANT : 0;
+  double a = t->turned ? t->angle * M_PI / 180 : 0, c = cos(a), s = sin(a), lean = l->slanted ? FIG_SLANT : 0;
   if (l->stretch != 1) { put(&p->page, "/Span <</ActualText "); put(&p->page, "<FEFF"); hex16(&p->page, l->code[0]); put(&p->page, ">"); put(&p->page, ">> BDC\n"); }
   put(&p->page, "/F%d ", l->bold);
   num(&p->page, l->size);
@@ -297,7 +297,7 @@ static void pdf_text (void *ctx, const fig_string_t *t) {
   color_of(p, 0, t->color);
   if (t->halo > 0) { color_of(p, 1, t->color); num(&p->page, t->halo); put(&p->page, "w\n"); }
   put(&p->page, "BT %d Tr\n", t->halo > 0 ? 2 : 0);
-  cli_letters(&p->fonts, t, put_letters, &s);
+  fig_letters(&p->fonts, t, put_letters, &s);
   put(&p->page, "ET\n");
 }
 
@@ -316,8 +316,8 @@ static uint32_t sum32 (const char *b, size_t n) {
   return s;
 }
 
-static mi_text_t font_file (const cli_font_t *f, const int *code) {
-  static const char *const NAMES[] = { "glyf", "head", "hhea", "hmtx", "loca", "maxp" };   // (By their bytes.)
+static mi_text_t font_file (const fig_font_t *f, const int *code) {
+  static const char *const NAMES[] = { "glyf", "head", "hhea", "hmtx", "loca", "maxp" };   // (By their bytes: FIG_GLYF, ...)
   mi_text_t part[6], out = { NULL, 0, 0 };
   char     *keep = (char *) mi_alloc((size_t) f->n_glyphs, 1);
   memset(part, 0, sizeof part);
@@ -326,21 +326,18 @@ static mi_text_t font_file (const cli_font_t *f, const int *code) {
     size_t at = 0;
     int    of, dx, dy;
     keep[g] = 1;
-    while (cli_glyph_part(f, g, &at, &of, &dx, &dy)) keep[of] = 1;
+    while (fig_glyph_part(f, g, &at, &of, &dx, &dy)) keep[of] = 1;
   }
   for (int g = 0; g < f->n_glyphs; g++) {
     size_t               n;
-    const unsigned char *b = cli_glyph_bytes(f, g, &n);
+    const unsigned char *b = fig_glyph_bytes(f, g, &n);
     be32(&part[4], (uint32_t) part[0].n);
     if (!keep[g]) continue;
     mi_text_add(&part[0], (const char *) b, n);
     while (part[0].n % 4) mi_text_add(&part[0], "", 1);
   }
   be32(&part[4], (uint32_t) part[0].n);
-  for (int k = 1; k < 6; k++) if (k != 4) {
-    size_t n, at = cli_font_table(f, NAMES[k], &n);
-    mi_text_add(&part[k], (const char *) f->b + at, n);
-  }
+  for (int k = 1; k < 6; k++) if (k != FIG_LOCA) mi_text_add(&part[k], (const char *) f->table[k], f->n[k]);
   set32(part[1].s + 8, 0);                              // The whole file's sum, below; and
   part[1].s[50] = 0; part[1].s[51] = 1;                 // the places in `loca` are of 4 bytes.
   be32(&out, 0x00010000);
@@ -363,11 +360,11 @@ static mi_text_t font_file (const cli_font_t *f, const int *code) {
 }
 
 static int put_font (pdf_t *p, int bold) {
-  const cli_font_t *f    = &p->fonts.font[bold];
+  const fig_font_t *f    = &p->fonts.font[bold];
   const int        *code = p->code[bold];
   const char       *name = bold ? "MIECOB+Arimo-Bold" : "MIECOP+Arimo";
   int       font = new_object(p), kid = new_object(p), about = new_object(p), file = new_object(p), map = new_object(p);
-  double    em   = 1000 / CLI_EM;
+  double    em   = 1000 / FIG_EM;
   mi_text_t b    = font_file(f, code), m = { NULL, 0, 0 };
   stream(p, file, mi_text(" /Length1 %lu", (unsigned long) b.n), b.s, b.n);
 
@@ -390,17 +387,17 @@ static int put_font (pdf_t *p, int bold) {
 
   begin(p, about);
   put(&p->out, "<</Type /FontDescriptor /FontName /%s /Flags 4 /ItalicAngle 0 /StemV %d /FontBBox [", name, bold ? 138 : 80);
-  for (int k = 0; k < 4; k++) num(&p->out, em * cli_i16(f, f->head + 36 + 2 * (size_t) k));
+  for (int k = 0; k < 4; k++) num(&p->out, em * fig_i16(f->table[FIG_HEAD], 36 + 2 * (size_t) k));
   put(&p->out, "] /Ascent ");
-  num(&p->out, em * cli_i16(f, f->hhea + 4));
+  num(&p->out, em * fig_i16(f->table[FIG_HHEA], 4));
   put(&p->out, "/Descent ");
-  num(&p->out, em * cli_i16(f, f->hhea + 6));
+  num(&p->out, em * fig_i16(f->table[FIG_HHEA], 6));
   put(&p->out, "/CapHeight 688 /FontFile2 %d 0 R>>", file);
   end(p);
 
   begin(p, kid);
   put(&p->out, "<</Type /Font /Subtype /CIDFontType2 /BaseFont /%s /CIDSystemInfo <</Registry (Adobe) /Ordering (Identity) /Supplement 0>> /FontDescriptor %d 0 R /CIDToGIDMap /Identity /W [", name, about);
-  for (int g = 0; g < f->n_glyphs; g++) if (!g || code[g] >= 0) { put(&p->out, "%d [", g); num(&p->out, em * cli_advance(f, g)); put(&p->out, "] "); }
+  for (int g = 0; g < f->n_glyphs; g++) if (!g || code[g] >= 0) { put(&p->out, "%d [", g); num(&p->out, em * fig_advance(f, g)); put(&p->out, "] "); }
   put(&p->out, "]>>");
   end(p);
 
@@ -456,12 +453,12 @@ static void pdf_end (void *ctx) {
   put(&p->out, "trailer\n<</Size %d /Root %d 0 R /Info %d 0 R>>\nstartxref\n%lu\n%%%%EOF\n", p->n_objects + 1, catalog, info, (unsigned long) xref);
 }
 
-const char *cli_pdf (const mi_node *figure, size_t *n, const char **lacks) {
+const char *fig_pdf (const mi_node *figure, size_t *n, const char **lacks) {
   static const fig_pen_t PEN = { pdf_page, pdf_panel, pdf_group, pdf_group_end, pdf_path, pdf_rect, pdf_text, pdf_image, pdf_end };
   pdf_t *p = (pdf_t *) mi_alloc(1, sizeof(pdf_t));
   memset(p, 0, sizeof *p);
   p->alpha[0] = p->alpha[1] = 255;
-  cli_fonts(&p->fonts);
+  fig_fonts(&p->fonts);
   for (int bold = 0; bold < 2; bold++) {
     int m = p->fonts.font[bold].n_glyphs;
     p->code[bold] = (int *) mi_alloc((size_t) m, sizeof(int));
@@ -471,6 +468,6 @@ const char *cli_pdf (const mi_node *figure, size_t *n, const char **lacks) {
   mi_text_adds(&p->out, "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
   fig_draw(figure, &PEN, p);
   *n     = p->out.n;
-  *lacks = cli_lacks(&p->fonts);
+  *lacks = fig_lacks(&p->fonts);
   return p->out.s;
 }

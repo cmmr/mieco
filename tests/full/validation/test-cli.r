@@ -56,8 +56,9 @@ grDevices::dev.off()
 #------------------------------------------------------------------------------
 # Plots: each of each kind of result, once.
 #------------------------------------------------------------------------------
-# An R without cairo (GitHub's Macs, without XQuartz) writes no SVG: a PDF there.
-fig    <- if (cli_cairo()) 'f.svg' else 'f.pdf'
+fig    <- c('f.svg', 'f.pdf', 'f.png')
+open   <- grDevices::dev.list()
+unlink('Rplots.pdf')
 probes <- c(SCHEMA_PROBES[setdiff(fns, grep('^(plot|list)_', fns, value = TRUE))], CLI_PROBES['ord_surface'], SCHEMA_PLOT_PROBES, SPLIT_PROBES)
 seen   <- character(0)
 for (i in seq_along(probes)) {
@@ -70,9 +71,11 @@ for (i in seq_along(probes)) {
   seen <- c(seen, todo)
   cli_result_write(x, list(fn = 'none'), 'x.moxi')
   for (plot in sub('^.* ', '', todo)) {
+    # (Each in one of the formats: that the two programs agree on all is test-cli_c.r's.)
+    fig <- c(fig[-1L], fig[[1L]])
     unlink(fig)
-    r <- cli_try(paste0('plot_', plot), if (plot == 'tree') '--tree' else '--x', 'x.moxi', '--plot', fig)
-    expect_true(r$status == 0L && file.exists(fig), info = paste(c(kind, plot, r$said), collapse = ' '))
+    r <- cli_try(paste0('plot_', plot), if (plot == 'tree') '--tree' else '--x', 'x.moxi', '--plot', fig[[1L]], if (fig[[1L]] == 'f.png') c('--plot.dpi', '50'))
+    expect_true(r$status == 0L && file.exists(fig[[1L]]), info = paste(c(kind, plot, r$said), collapse = ' '))
   }
 }
 # (plot_map() needs the samples' places.)
@@ -80,7 +83,7 @@ seen <- c(sub('^.* ', '', seen), 'map')
 expect_identical(setdiff(PLOT_NAMES, seen), character(0))
 writeLines(cli_table_text(id_frame(fx$meta, 'id')), 'meta.tsv', sep = '')
 writeLines(cli_table_text(id_frame(fx$meta[c('x', 'day')], 'id')), 'xy.tsv', sep = '')
-r <- cli_try('dbmem', '--space', 'x', 'day', '--data', 'meta.tsv', '--plot', sub('^f', 'm', fig), '--plot.type', 'map', '--plot.coords', '@xy.tsv')
+r <- cli_try('dbmem', '--space', 'x', 'day', '--data', 'meta.tsv', '--plot', 'm.svg', '--plot.type', 'map', '--plot.coords', '@xy.tsv')
 expect_identical(r$status, 0L, info = paste(r$said, collapse = ' '))
 
 setwd(cli_old)

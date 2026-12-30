@@ -17,7 +17,7 @@ them all. Both follow one contract and one set of tests.
 
 | What | Where |
 |:--|:--|
-| The program | `src/cli/`: `main.c` (a command, its errors and status), `args.c` (words to a job, call records), `run.c` (inputs, the call, outputs), `schema.c` (types of arguments, and the core's check of a call, [core_schema.md](core_schema.md)), `plot.c` (figures), `draw.h`, `letters.c`, `figure_pdf.c` and `figure_png.c` (PDF and PNG files), `fonts/`, `help.c`, `files.c`, `md5.c` |
+| The program | `src/cli/`: `main.c` (a command, its errors and status), `args.c` (words to a job, call records), `run.c` (inputs, the call, outputs), `schema.c` (types of arguments, and the core's check of a call, [core_schema.md](core_schema.md)), `plot.c` (figures, which the core writes), `help.c`, `files.c`, `md5.c` |
 | What it knows of the functions: flags, types, limits, choices, defaults, help | `src/cli/schema_data.c`, written by `data-raw/cli_schema.r` from `mieco_schema()` |
 | What `mieco schema` prints, and the check of a call | the core's `src/core/schema_data.c` and `schema_*.c` ([core_schema.md](core_schema.md)) |
 | Readers and writers that every binding can use | `src/core/`: `text_table.c` (tables of counts, metadata, values, distances; trees), `result_table.c` (every kind of result as tables, trees as Newick), `moxi_read.c`, `gzip.c`, `json.c`, `moxi_result.c` (result files), `moxi_write.c`, `text_out.c` (numbers, JSON strings, UTF-8) |
@@ -140,8 +140,8 @@ already, for `read_moxi()`) are now the core's, in `src/core/moxi/`.
 | `args.c`, `run.c`, `main.c`, `help.c`, `schema.c`, `plot.c` | `R/cli*.r`, `R/mieco_schema.r`, `R/mieco_resolve.r`, `R/norms.r`, `R/utils.r` |
 | `md5.c` | the text of RFC 1321, sections 3.1 to 3.5, not its appendix's program, whose licence is RSA's |
 | `gzip.c` | the text of RFC 1951 and RFC 1952; no zlib code |
-| `figure_pdf.c`, `figure_png.c`, `letters.c` | new, from what is generally known of PDF 1.4 (ISO 32000-1), PNG (ISO/IEC 15948), TrueType's tables and RFC 1950: no document and no other program's source was open |
-| `fonts/arimo.ttf`, `fonts/arimo_bold.ttf` | Arimo 1.31 of Chromium OS's `croscorefonts-1.31.0`, Apache-2.0 by its name table: the 551 characters that `figure_widths.c` measures, without instructions (`data-raw/figure_widths.py`; `inst/COPYRIGHTS`) |
+| `figure_pdf.c`, `figure_png.c`, `figure_letters.c` (the core's since 2026-12-30) | new, from what is generally known of PDF 1.4 (ISO 32000-1), PNG (ISO/IEC 15948), TrueType's tables and RFC 1950: no document and no other program's source was open |
+| `figure_font.c` (the core's) | Arimo 1.31 of Chromium OS's `croscorefonts-1.31.0`, Apache-2.0 by its name table: the 551 characters that `figure_widths.c` measures, without instructions (`data-raw/figure_widths.py`; `inst/COPYRIGHTS`) |
 
 
 ## How it is held to the contract
@@ -162,9 +162,8 @@ already, for `read_moxi()`) are now the core's, in `src/core/moxi/`.
   tables, trees, moxi and gzip files, and 800 damaged metadata, taxonomy,
   distances, results; 30 figures.
 - **What this adds to the build tier**: 40 s, on a machine as busy as this one was.
-- **Figures**: the circles, their colours and the number of letters of both SVG
-  files are the same, and the samples' places in the plot region differ by less
-  than 0.02 points (measured: 0.006, the rounding of the files' digits).
+- **Figures**: both programs write the same bytes, as SVG, PDF and PNG, of every plot of every kind of result. (Until
+  2026-12-30 R's program drew by cairo, and the marks of both SVG files were compared.)
 - **`run_cases.py`**, by CTest on every platform of `core.yaml`: the same
   commands against what R's program gave, then what only this program says,
   gzip of other writers, and 43 bad files in seven places each: 6,852 checks,
@@ -279,8 +278,8 @@ other arguments left unchecked, as in the function.
 2026-12-30. Nothing is linked for them: no zlib, libpng, FreeType or cairo.
 
 - **One pen for each format.** `fig_draw()` (`src/core/figure_draw.c`) works out where every mark lies, in
-  points, and calls a pen (`fig_pen_t`): SVG's is the core's (`figure_svg.c`), the other two are in `src/cli/`. They take from
-  the program only `draw.h`, so they could be the core's (decision 4, below).
+  points, and calls a pen (`fig_pen_t`). All three were the core's from the same day on, with one entry for every binding: [core_plots.md](core_plots.md),
+  "Figures as files".
 - **PDF**: one page, with the SVG's numbers, to a hundredth of a point. Text is text, and the file has the letters that the
   figure uses, as a TrueType font. No time is in it, so the same command gives the same bytes. A cell of a heat map
   reaches 0.3 points under the next one: poppler showed a pale line where two only touched.
@@ -329,7 +328,6 @@ itself.
    | `alpha_gam()`, `ord_surface()` | mgcv's fits ([core_remaining.md](core_remaining.md)) |
 3. **For the owner to decide:** a command `predict` (the core has it for five kinds of model, by names with a dot), and whether
    `da_sensitivity()` takes `--zeros` beside `--pseudocount` ([core_remaining.md](core_remaining.md)).
-4. **The Galaxy tools and nf-core modules** ask for SVG alone, and could offer the other two.
 
 
 ## Decisions
@@ -354,8 +352,7 @@ Open, each with a recommendation. The code does what is recommended.
    *As now*: a workflow that declares the figure as an output would fail later
    and less clearly.
 
-4. **Should PDF and PNG be the core's**, by name as `.svg` is, so that Python's `Figure.save()` needs no matplotlib for them? It would
-   put the code and the font in the R package's tarball, which has devices of its own. *Not now.*
+Closed by the owner, 2026-12-30: PDF and PNG are the core's ([core_plots.md](core_plots.md), "Figures as files").
 
 Closed by later stages: `--part levels` is in the schema; `plot_*` are commands of this
 program too (2026-12-27). A plot is a row of `CLI_FIGURES` for each kind of result that it is

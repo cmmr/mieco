@@ -244,10 +244,11 @@ under "Provenance".
 | `figure_color.c` | 220 | palettes, gradients, colours by name |
 | `figure_frame.c` | 345 | margins, axes, titles, legends (`plot_frame()`, `plot_annotate()`) |
 | `figure_panels.c` | 311 | a panel per level (`plot_panels()`) |
-| `figure_draw.c`, `figure_svg.c` | 399, 305 | where every mark lies on the page, for a pen (`fig_pen_t`), and the pen that writes SVG; one file until 2026-12-30. The pens of PDF and PNG are the command-line program's ([cli_native.md](cli_native.md)) |
+| `figure_draw.c`, `figure_svg.c` | 399, 305 | where every mark lies on the page, for a pen (`fig_pen_t`), and the pen that writes SVG; one file until 2026-12-30 |
+| `figure_pdf.c`, `figure_png.c`, `figure_letters.c`, `figure_font.c`, `figure_file.h` | 473, 553, 302, 465, 109 | the pens of PDF and PNG, and their font: ["Figures as files"](#figures-as-files-svg-pdf-png) |
 | `overlays.c` | 315 | ellipses, intervals, hulls, spiders |
 | `plot_ord.c` | 1,683 | the ordination scatter: groups, colours, texts, biplot scalings, arrows, centroids, strips, split results, `procrustes_test()`, `coinertia()` |
-| `call_plot.c` | 118 | `.plot`, `.svg`, `.overlay`, `.scale` |
+| `call_plot.c` | 118 | `.plot`, `.svg`, `.figure_file`, `.overlay`, `.scale` |
 | `src/r_plot.c`, `R/plot_core.r` | 38, 235 | R's hooks and its replay |
 | `python/mieco/_plot.py` | 503 | `mieco.Figure`, and its replay on matplotlib |
 
@@ -683,6 +684,44 @@ numbers it has and their weighted sum, to 1e-7) with the stored one. All cases a
 C locale and in UTF-8. Where `MIECO_SAME_BITS=1`, the PDFs are compared too, with the marks that R's code drew.
 
 
+## Figures as files: SVG, PDF, PNG
+
+2026-12-30, by the owner's decision of that day. The PDF and PNG writers were the command-line program's for a day; how they work, and how
+exactly they draw what the SVG does, is in [cli_native.md](cli_native.md), "Figures as PDF and PNG". Now they are in `src/core/`, and nothing
+of a binding's is needed for a file: no graphics device, no cairo, no matplotlib, no zlib, no font of the machine.
+
+**The entry:** `.figure_file` of `mi_call()` takes `figure`, `format` ("svg", "pdf", "png") and `dpi` (of a PNG; 150), and gives `bytes`, the file, as
+whole numbers (no type of the API holds bytes, and a string ends at a NUL), and `lacks`, the letters that the font lacks, where there are any:
+the binding says so in its own words. In C it is `fig_file()`. `.svg` stays, as text.
+
+| Who | How a figure is saved | Written by |
+|:--|:--|:--|
+| The C program | `--plot x.svg`, `.pdf`, `.png`; `--plot.format`, `--plot.dpi` | the core, all three |
+| The command line on R | the same | the core, all three: `core_page()` lays out what a call draws for a page, on no device (`R/plot_core.r`); `cli_figure()` writes it |
+| Python | `Figure.save(path, format=, dpi=)`; `Figure.svg()`, `.pdf()`, `.png(dpi)` | the core, all three; matplotlib for its other formats (EPS, TIFF, ...) and with its own options |
+| R | `pdf()`, `png()`, ... around `plot()` | R's devices, as ever. `core_file(core_page(7, 7, function () plot(x)), "pdf")` has the bytes, but is internal (open decision 2) |
+
+**The two programs' files are the same bytes**, for every plot of every kind of result (`cli_plots_differ()`, `tests/full/cli_c.r`), and Python's
+are too. For that, R's program has the names of colours that CSS has (decision 6: the command line's), not R's; and text is measured by the
+core's tables, not on a device. *Lost there:* a PDF of the program on R had any letter that the machine's fonts have, by cairo; now East Asian
+letters are boxes in a PDF or PNG, with a warning, as in the C program. An SVG has them.
+
+**The font** has to be C source: R's `make` has no way to make bytes of a file, and three builds should not have three ways. `data-raw/figure_widths.py` writes
+`figure_font.c` from the release's files: the seven tables that are used, of both faces, those of a kind side by side, gzipped (zopfli) and in
+base 64, which the core unpacks (`mi_gunzip()`) for each file it writes. The glyphs in a PDF are the bytes that they were. Bytes in a tarball:
+
+| How it could be carried | Compressed |
+|:--|--:|
+| The two files as an array of numbers | 54,900 |
+| ... as base 64 | 52,200 |
+| gzipped, as numbers | 54,700 |
+| **gzipped, as base 64; tables of a kind together, places in `glyf` as lengths** | **42,000** |
+| ... and the glyphs' flags, x and y apart, as WOFF2 has them | 38,000, for some 40 lines more: not done |
+
+**Tests:** `test_core.c` (every letter of the font and its width, zlib's streams, the parts of both formats, and what is refused), `test-core_plots.r`,
+`test-cli.r` and `test-cli_c.r` of both tiers, `python/tests/test_plots.py`, and CTest's `run_cases.py` with `figures.py`, as before.
+
+
 ## The recipe: the other families
 
 **Corrected after families 2 to 4** (above, "What the recipe got wrong"). A family is one file, `src/core/plot_<family>.c`:
@@ -764,3 +803,6 @@ One worker can take a row; 4 to 8 in parallel.
 
 1. **The names with a dot.** *When the C program draws*, `plot_scatter` becomes a function of the
    core's that a user can name, with its arguments in a table as the others'.
+2. **A function of R's that saves a figure by the core** (`save_plot(x, file, width, height, dpi, ...)`): the same PDF, PNG or SVG on every machine,
+   also where R has no cairo, and the same as the command line's and Python's. All of it is there but the export and its help. *Yes, if R users ask for
+   it:* `pdf()` and `png()` do for most. Its colours should then be R's by name, unlike the command line's.

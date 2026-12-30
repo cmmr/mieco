@@ -2,7 +2,7 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
 // A figure's display list drawn (figure.h; plans/core_plots.md has the node),
-// by a pen that writes SVG (figure_svg.c), PDF or PNG (src/cli/): where each mark
+// by a pen that writes SVG (figure_svg.c), PDF or PNG (figure_file.h): where each mark
 // lies is worked out here, once for all of them. Where a symbol's lines and a
 // text's baseline lie is as R draws them, from its drawn output.
 

@@ -177,7 +177,7 @@ plot_overlays <- function (
 
   if (is.null(g$f)) {
     sets <- list(all = seq_len(nrow(Z)))
-    cols <- list(all = if (is.null(col) || length(col) != 1L) graphics::par('fg') else col)
+    cols <- list(all = if (is.null(col) || length(col) != 1L) plot_fg() else col)
   }
   else {
     lev  <- levels(g$f)

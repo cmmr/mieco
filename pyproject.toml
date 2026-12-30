@@ -71,7 +71,6 @@ sdist.include = [
   "/python/tests/data/*",
   "/src/cli/*.c",
   "/src/cli/*.h",
-  "/src/cli/fonts/*.ttf",
   "/src/core/**",
 ]
 

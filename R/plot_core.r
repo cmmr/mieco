@@ -9,6 +9,9 @@
 #                     device, and core_replay() draws what it says.
 #   core_figure()     only the layout: the figure, a list of panels and marks.
 #   core_svg()        a figure as SVG, which the core writes itself.
+#   core_file()       a figure as an SVG, PDF or PNG file, which the core writes too.
+#   core_page()       what a call draws, as a figure laid out for a page of that
+#                     size: no device of R's is open or opened. For files (R/cli_files.r).
 #
 # Three things are asked of R's graphics while the core works: the device's
 # settings (core_device()), its size once the arguments have been checked, so
@@ -33,6 +36,8 @@ PLOT_CORE <- new.env(parent = emptyenv())
 PLOT_CORE$plots <- NULL
 PLOT_CORE$math  <- list()
 PLOT_CORE$seen  <- NULL
+PLOT_CORE$page  <- NULL   # list(width, height), and the figure drawn on it: core_page().
+PLOT_CORE$drawn <- NULL
 
 
 core_plot <- function (x, type, args) {
@@ -46,6 +51,10 @@ core_draw <- function (x, type, args) {
   core_check_args(type, args)
   # (A test's: tests/full/plot_marks.r.)
   if (is.function(PLOT_CORE$seen)) PLOT_CORE$seen(x, type, args)
+  if (!is.null(PLOT_CORE$page)) {
+    on.exit(PLOT_CORE$math <- list())
+    return (invisible(PLOT_CORE$drawn <- core_figure(x, type, args, PLOT_CORE$page)))
+  }
   op  <- graphics::par(no.readonly = TRUE)
   own <- core_own_args(x, type)
   on.exit(PLOT_CORE$math <- list())
@@ -97,6 +106,27 @@ core_figure <- function (x, type, args = list(), device = core_device()) {
 
 core_svg <- function (figure) .Call(C_mieco_call, '.svg', list(figure = figure), cpu_limits())
 
+# The bytes of a figure's file, `format` "svg", "pdf" or "png" (of `dpi` pixels to the inch),
+# as list(bytes, lacks): `lacks` names the letters that the font of PDF and PNG lacks.
+core_file <- function (figure, format, dpi = 150) {
+  out <- .Call(C_mieco_call, '.figure_file', list(figure = figure, format = format, dpi = as.double(dpi)), cpu_limits())
+  list(bytes = as.raw(out$bytes), lacks = out$lacks)
+}
+
+# The (last) figure that `draw()` draws, for a page of so many inches: laid out by the core's
+# own widths of text, and with its names of colours (CSS's), as mieco's program in C does.
+core_page <- function (width, height, draw) {
+  old <- mget(c('page', 'drawn'), envir = PLOT_CORE)
+  on.exit(for (nm in names(old)) assign(nm, old[[nm]], envir = PLOT_CORE))
+  PLOT_CORE$page  <- list(width = as.double(width), height = as.double(height))
+  PLOT_CORE$drawn <- NULL
+  draw()
+  PLOT_CORE$drawn
+}
+
+# The colour of what has none of its own.
+plot_fg <- function () if (is.null(PLOT_CORE$page)) graphics::par('fg') else '#000000'
+
 
 #------------------------------------------------------------------------------
 # What the core is told.
@@ -132,7 +162,7 @@ core_hex <- function (col) {
 # The user's arguments for the core: colours in one form, and values that only R
 # can put in order with their order (native_order()).
 core_args <- function (args, own = character()) {
-  for (nm in intersect(names(args), c('col', 'bg', 'border', 'col.main', 'col.sub', 'col.lab', 'col.axis')))
+  if (is.null(PLOT_CORE$page)) for (nm in intersect(names(args), c('col', 'bg', 'border', 'col.main', 'col.sub', 'col.lab', 'col.axis')))
     if (!(nm == 'col' && is_gradient(args[[nm]])) && !is.null(args[[nm]])) args[[nm]] <- core_colors(args[[nm]])
   # (A title that is an expression is drawn as such: the core has its name.)
   for (nm in c('main', 'sub', 'caption', 'xlab', 'ylab')) if (is.language(args[[nm]])) {

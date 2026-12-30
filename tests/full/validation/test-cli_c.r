@@ -219,9 +219,9 @@ for (i in 1:800) {
 
 
 #------------------------------------------------------------------------------
-# Figures: the marks of both programs' SVG.
+# Figures: the same files of both programs, SVG, PDF and PNG.
 #------------------------------------------------------------------------------
-if (cli_cairo()) {
+local({
   pc <- c('pcoa', '--dm', 'bray20.moxi', '--data', 'm20.tsv')
   figures <- c(
     lapply(c('grp', 'g3', 'x', 'day', 'tf', 'miss', 'Body Site'), function (g) c(pc, '--plot.groups', g)),
@@ -231,12 +231,9 @@ if (cli_cairo()) {
     list(c(pc, '--split', 'g3'), c(pc, '--split', 'grp', '--plot.groups', 'tf', '--plot.shared_axes', 'both'), c(pc, '--split', 'grp', '--plot.panels', 'b'),
          c('pca', '--counts', 'n20.tsv', '--norm', 'clr'), c('pca', '--counts', 'n20.tsv', '--norm', 'clr', '--plot.loadings', '4', '--plot.scaling', 'covariance'), c('cca', '--counts', 'n20.tsv', '--data', 'm20.tsv', '--formula', '~ grp + x', '--plot.biplot'),
          c('procrustes_test', '--ord', 'bray20.moxi', '--target', 'pcoa20.moxi', '--permutations', '9'), c('coinertia', '--x', 'n20.tsv', '--y', 'x', 'day', '--data', 'm20.tsv', '--plot.groups', 'grp')) )
-  for (words in figures) {
-    d <- svg_differ(dir, words)
-    expect_true(d == '' && attr(d, 'far') < 0.02, info = paste(c(words, d, attr(d, 'far')), collapse = ' '))
-  }
-}
-if (cli_cairo()) expect_identical(cli_plots_differ(jobs), character(0))
+  for (words in figures) expect_identical(figures_differ(dir, words), '', info = paste(words, collapse = ' '))
+})
+expect_identical(cli_plots_differ(jobs), character(0))
 
 # ... and every one of them as PDF and PNG beside the SVG (src/cli/tests/figures.py: the same
 # marks to 0.011 points, letters to 0.02, and what poppler draws, where it is installed).

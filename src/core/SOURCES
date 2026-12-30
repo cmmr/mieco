@@ -136,9 +136,13 @@ figure.c
 figure_chart.c
 figure_color.c
 figure_draw.c
+figure_font.c
 figure_frame.c
 figure_image.c
+figure_letters.c
 figure_panels.c
+figure_pdf.c
+figure_png.c
 figure_svg.c
 figure_text.c
 figure_widths.c

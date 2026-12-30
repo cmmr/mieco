@@ -7,12 +7,16 @@
 //
 //   .plot      x, type, args, device: the figure of a result, as a display list
 //   .svg       figure: that as SVG, one string
+//   .figure_file  figure, format ("svg", "pdf" or "png"), dpi (150; pixels to the inch of a
+//              PNG): the bytes of the file, as whole numbers; and `lacks`, the letters that
+//              the font of PDF and PNG lacks, where there are any
 //   .plots     none: the kinds of result that .plot draws, and the types of each
 //   .overlay   the parts of overlays.c, one at a time (R/plot_overlays.r)
 //   .scale     ticks and colours, for the bindings' tests
 
 #include "call.h"
 #include "plot.h"
+#include "figure_file.h"
 #include "linalg.h"
 
 static const mi_node *arg (const mi_node *args, const char *name) {
@@ -93,6 +97,19 @@ static mi_node *run_svg (const mi_node *args) {
   return mi_string(fig_svg(arg(args, "figure")));
 }
 
+static mi_node *run_figure_file (const mi_node *args) {
+  const mi_node *d      = arg(args, "dpi");
+  int            format = fig_file_format(string(args, "format"));
+  double         dpi    = 150;
+  if (format < 0) mi_input_error("format", NULL, "`format` must be \"svg\", \"pdf\" or \"png\".");
+  if ((d && !mi_one_number(d, &dpi)) || !mi_isfinite(dpi) || dpi < 1) mi_input_error("dpi", NULL, "`dpi` must be a number of at least 1.");
+  size_t      n;
+  const char *lacks, *s = fig_file(arg(args, "figure"), format, dpi, &n, &lacks);
+  mi_node    *bytes = mi_node_new(mi_result_pool(), MI_T_INTEGER, n);
+  for (size_t k = 0; k < n; k++) bytes->v.i[k] = (unsigned char) s[k];
+  return lacks ? mi_list(2, "bytes", bytes, "lacks", mi_string(lacks)) : mi_list(1, "bytes", bytes);
+}
+
 
 //======================================================
 // The overlays' parts: z, m x p; `what` one of the names
@@ -161,6 +178,7 @@ static mi_node *run_scale (const mi_node *args) {
 const mi_fn_t FNS_PLOT[] = {
   { ".plot",    run_plot,    NULL },
   { ".svg",     run_svg,     NULL },
+  { ".figure_file", run_figure_file, NULL },
   { ".plots",   run_plots,   NULL },
   { ".overlay", run_overlay, NULL },
   { ".scale",   run_scale,   NULL },

@@ -48,6 +48,7 @@ mieco plsda
         #if $figure.ellipses
             --plot.ellipses '$figure.ellipses'
         #end if
+        --plot.format '$figure.format'
     #end if
     --out '$output'
     #if $outputs and 'result' in str($outputs).split(',')
@@ -63,7 +64,7 @@ mieco plsda
         --part levels '$part_levels'
     #end if
     #if str($figure.draw) == 'yes'
-        --plot '$figure_svg' --plot.format svg
+        --plot '$figure_file'
     #end if
     --cpus "\${GALAXY_SLOTS:-1}"
     ]]></command>
@@ -136,7 +137,7 @@ mieco plsda
         <param argument="--scale" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Scale" help="Scale each feature to unit variance (after norm, before the analysis), and each column of the dummy matrix too, as scikit-learn's PLSRegression(scale = True) and mixOmics::plsda(scale = yes) do, so that every feature has equal weight."/>
         <param argument="--n_axes" type="integer" value="2" min="1" label="The number of components to return"/>
         <conditional name="figure">
-            <param name="draw" type="select" label="Draw a figure" help="As SVG.">
+            <param name="draw" type="select" label="Draw a figure">
                 <option value="no" selected="true">No</option>
                 <option value="yes">Yes</option>
             </param>
@@ -148,6 +149,11 @@ mieco plsda
                 <param name="ellipses" type="select" optional="true" label="Ellipses of the groups">
                     <option value="conf">Confidence of the group's center</option>
                     <option value="data">Spread of the samples</option>
+                </param>
+                <param name="format" type="select" label="Format of the figure" help="SVG and PDF can be enlarged and edited; PNG is a picture of 150 pixels to the inch.">
+                    <option value="svg" selected="true">SVG</option>
+                    <option value="pdf">PDF</option>
+                    <option value="png">PNG</option>
                 </param>
             </when>
         </conditional>
@@ -172,8 +178,12 @@ mieco plsda
         <data name="part_levels" format="tabular" label="${tool.name} on ${on_string}: levels">
             <filter>outputs and 'levels' in outputs</filter>
         </data>
-        <data name="figure_svg" format="svg" label="${tool.name} on ${on_string}: figure">
+        <data name="figure_file" format="svg" label="${tool.name} on ${on_string}: figure">
             <filter>figure['draw'] == 'yes'</filter>
+            <change_format>
+                <when input="figure.format" value="pdf" format="pdf"/>
+                <when input="figure.format" value="png" format="png"/>
+            </change_format>
         </data>
     </outputs>
     <tests>

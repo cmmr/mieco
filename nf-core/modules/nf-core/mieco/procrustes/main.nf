@@ -17,6 +17,8 @@ process MIECO_PROCRUSTES {
     tuple val(meta), path("${prefix}.moxi"), emit: moxi
     tuple val(meta), path("${prefix}.*.tsv"), emit: parts, optional: true
     tuple val(meta), path("*.svg"), emit: svg, optional: true
+    tuple val(meta), path("*.pdf"), emit: pdf, optional: true
+    tuple val(meta), path("*.png"), emit: png, optional: true
     tuple val("${task.process}"), val('mieco'), eval("mieco --version | sed 's/^mieco //'"), topic: versions, emit: versions_mieco
 
     when:

@@ -545,7 +545,7 @@ cd_groups <- function (info, groups, data) {
 # ordination plots colour groups; without groups, `col` or the foreground.
 cd_colours <- function (g, col) {
   if (is.null(g$f))
-    return (if (is.null(col)) graphics::par('fg') else col[[1L]])
+    return (if (is.null(col)) plot_fg() else col[[1L]])
   look <- ord_plot_look(list(f = factor(g$all, levels = g$all, exclude = NULL)), col, NULL)
   look$pal[g$used]
 }

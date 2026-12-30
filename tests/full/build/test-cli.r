@@ -390,22 +390,21 @@ local({
     expect_identical(runs('permanova', '--dm', f, '--groups', 'grp', '--data', 'meta.tsv', '--permutations', '99')$out, want, info = f)
 
   # Ordination, its parts and its figure, with the call's own metadata.
-  # (svg and png are cairo's, which an R may be built without or unable to
-  # load: GitHub's macOS is, having no XQuartz. pdf is always there.)
-  cairo <- cli_cairo()
-  fig   <- if (cairo) 'ord.svg' else 'ord.pdf'
+  # (The core writes it, in any format: no device of R's is opened, here or below.)
+  unlink('Rplots.pdf')
+  devices <- grDevices::dev.list()
   runs('dbrda', '--dm', 'bray.moxi', '--groups', 'g3', '--data', 'meta.tsv', '--n_axes', '2', '--result', 'ord.moxi.gz',
-       '--part', 'axes', 'axes.tsv', '--plot', fig, '--plot.groups', 'grp', '--plot.main', 'A title', '--plot.width', '5', '--cpus', '1')
+       '--part', 'axes', 'axes.tsv', '--plot', 'ord.svg', '--plot.groups', 'grp', '--plot.main', 'A title', '--plot.width', '5', '--cpus', '1')
   expect_identical(readBin('ord.moxi.gz', 'raw', 2), as.raw(c(0x1f, 0x8b)))
-  if (cairo) expect_true(any(grepl('<svg', readLines('ord.svg', 5), fixed = TRUE)))
-  else       expect_identical(readBin('ord.pdf', 'raw', 4), charToRaw('%PDF'))
+  expect_true(startsWith(readLines('ord.svg', 1), '<svg '))
   # (Read by R, whose reading of a decimal number is off by a bit where
   # there is no long double: macOS on Arm. The file's numbers are exact.)
   expect_equal(utils::read.delim('axes.tsv')$eigenvalue, as.data.frame(dbrda(dm, 'g3', fx$meta, n_axes = 2), part = 'axes')$eigenvalue, tolerance = 1e-14)
-  if (cairo) {
-    runs('plot_scatter', '--x', 'ord.moxi.gz', '--groups', 'grp', '--data', 'meta.tsv', '--plot', 'dat', '--plot.format', 'png', '--plot.dpi', '50')
-    expect_identical(readBin('dat', 'raw', 4)[2:4], charToRaw('PNG'))
-  }
+  runs('plot_scatter', '--x', 'ord.moxi.gz', '--groups', 'grp', '--data', 'meta.tsv', '--plot', 'dat', '--plot.format', 'png', '--plot.dpi', '50')
+  expect_identical(readBin('dat', 'raw', 24)[c(2:4, 17:24)], as.raw(c(0x50, 0x4e, 0x47, 0, 0, 0x01, 0x5e, 0, 0, 0x01, 0x5e)))   # (350 by 350.)
+  said(runs('plot_scatter', '--x', 'ord.moxi.gz', '--main', '\u4e2d', '--plot', 'l.pdf'), 'mieco: warning: --plot: the font of this program\'s PDF and PNG files lacks some letters of the figure (\u4e2d)')
+  runs('plot_heatmap', '--x', 'bray.moxi', '--plot', 'h.pdf.gz', '--plot.format', 'pdf')
+  expect_identical(readBin('h.pdf.gz', 'raw', 2), as.raw(c(0x1f, 0x8b)))
   runs('plot_heatmap', '--x', 'bray.moxi', '--plot', 'h.pdf')
   expect_identical(readBin('h.pdf', 'raw', 4), charToRaw('%PDF'))
   runs('coda_dendrogram', '--counts', 'counts.tsv', '--plot', 'd.pdf', '--out', 'd.tsv')
@@ -465,6 +464,8 @@ local({
   runs('rarefy', '--counts', 'counts.tsv', '--depth', '30', '--call', 'rare.json')
   expect_identical(runs('run', 'rare.json', '--null', 'depth')$out, runs('rarefy', '--counts', 'counts.tsv')$out)
   runs('coda_dendrogram', '--counts', 'counts.tsv', '--null', 'legend', '--plot', 'd.pdf')
+  expect_identical(grDevices::dev.list(), devices)
+  expect_false(file.exists('Rplots.pdf'))
 })
 
 
@@ -717,6 +718,7 @@ local({
   fails(2L, 'must be true or false', 'faith', '--counts', 'counts.tsv', '--tree', 't.nwk', '--tree.underscores', 'maybe')
   fails(2L, 'end its name in .svg, .pdf or .png', 'pcoa', dm, '--plot', 'a.jpg')
   fails(2L, 'can\'t go to the standard output', 'pcoa', dm, '--plot', '-')
+  fails(2L, 'a figure of 42000 by 42000 pixels is too large for a PNG file', 'pcoa', dm, '--plot', 'a.png', '--plot.dpi', '6000')
   fails(2L, '--plot.width must be a number of at least 0.1', 'pcoa', dm, '--plot', 'a.svg', '--plot.width', 'x')
   fails(2L, 'has the plots scatter, not "volcano"', 'pcoa', dm, '--plot', 'a.svg', '--plot.type', 'volcano')
   fails(2L, 'has no such argument', 'pcoa', dm, '--plot', 'a.svg', '--plot.type', 'scatter', '--plot.zz', '1')

@@ -1,14 +1,21 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 
-"""Figures: what the core lays out, its SVG, and matplotlib's drawing of it.
+"""Figures: what the core lays out, its SVG, PDF and PNG, and matplotlib's drawing of it.
 
 Marks are compared, not pictures: R's tests hold the same figure to what R draws
 (tests/full/build/test-core_plots.r).
 """
 
+import io
 import re
+import shutil
+import struct
+import subprocess
+import sys
+import warnings
 import xml.etree.ElementTree as ET
+import zlib
 
 import numpy as np
 import pytest
@@ -162,6 +169,92 @@ def test_a_figure_is_a_plain_node_and_its_svg(name, tmp_path):
     assert all(0 <= x <= 72 * fig.width and 0 <= y <= 72 * fig.height for _, _, x, y in texts)
     fig.save(tmp_path / "x.svg")
     assert (tmp_path / "x.svg").read_text(encoding="utf-8") == fig.svg() == fig._repr_svg_()
+
+
+def png_parts(data):
+    """The chunks of a PNG, once their sums are checked."""
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    at, out = 8, []
+    while at < len(data):
+        (n,), kind = struct.unpack(">L", data[at : at + 4]), data[at + 4 : at + 8]
+        assert zlib.crc32(data[at + 4 : at + 8 + n]) == struct.unpack(">L", data[at + 8 + n : at + 12 + n])[0]
+        out.append((kind.decode(), data[at + 8 : at + 8 + n]))
+        at += 12 + n
+    assert at == len(data) and out[0][0] == "IHDR" and out[-1] == ("IEND", b"")
+    return out
+
+
+@pytest.mark.parametrize("name", ALL)
+def test_the_core_writes_pdf_and_png(name, tmp_path, monkeypatch):
+    monkeypatch.setitem(sys.modules, "matplotlib", None)  # Not by matplotlib.
+    fig = ALL[name]
+    for kind in ("svg", "pdf", "png"):
+        fig.save(tmp_path / f"x.{kind}", dpi=40)
+    # PDF: its objects are where its table says, and its text is the figure's.
+    pdf = (tmp_path / "x.pdf").read_bytes()
+    assert pdf == fig.pdf() and pdf.startswith(b"%PDF-1.4\n") and pdf.endswith(b"%%EOF\n")
+    xref = int(re.search(rb"startxref\n(\d+)\n", pdf).group(1))
+    rows = pdf[xref:].split(b"\n")
+    assert rows[0] == b"xref"
+    n = int(rows[1].split()[1])
+    assert all(pdf[int(rows[2 + k][:10]) :].startswith(b"%d 0 obj\n" % k) for k in range(1, n))
+    for m in re.finditer(rb"/FlateDecode /Length (\d+)>>\nstream\n", pdf):
+        assert zlib.decompress(pdf[m.end() : m.end() + int(m.group(1))])
+    assert "/MediaBox [0 0 %g %g ]" % (72 * fig.width, 72 * fig.height) in pdf.decode("latin-1")
+    # PNG: of that size, with a picture in it.
+    png = (tmp_path / "x.png").read_bytes()
+    assert png == fig.png(dpi=40)
+    parts = png_parts(png)
+    width, height, bits, color = struct.unpack(">LLBB", parts[0][1][:10])
+    assert (width, height, bits) == (40 * fig.width, 40 * fig.height, 8)
+    rows = zlib.decompress(b"".join(data for kind, data in parts if kind == "IDAT"))
+    assert len(rows) == height * (1 + width * {3: 1, 2: 3}[color]) and len(set(rows)) > 5
+
+
+@pytest.mark.skipif(not shutil.which("pdftotext") or not shutil.which("pdftoppm"), reason="needs poppler-utils")
+def test_others_read_the_pdf_and_png(tmp_path):
+    fig = ALL["groups"]
+    fig.save(tmp_path / "x.pdf")
+    fig.save(tmp_path / "x.png", dpi=100)
+    text = subprocess.run(["pdftotext", str(tmp_path / "x.pdf"), "-"], check=True, stdout=subprocess.PIPE).stdout.decode("utf-8")
+    assert all(word in text for word in SITE[:3])
+    done = subprocess.run(["pdftoppm", "-r", "100", str(tmp_path / "x.pdf"), str(tmp_path / "x")], check=True, stderr=subprocess.PIPE)
+    assert not done.stderr
+    if shutil.which("pngcheck"):
+        subprocess.run(["pngcheck", "-q", str(tmp_path / "x.png")], check=True)
+
+
+def test_saving_by_format_and_to_a_file(tmp_path):
+    fig = ALL["groups"]
+    fig.save(tmp_path / "x.dat", format="PDF")
+    assert (tmp_path / "x.dat").read_bytes() == fig.pdf()
+    out = io.BytesIO()
+    fig.save(out, format="png", dpi=30)
+    assert out.getvalue() == fig.png(30) and fig.png() == fig.png(dpi=150)
+    for bad in ("x", 0.5, float("nan"), True, None):
+        with pytest.raises(mieco.InputError, match="`dpi` must be a number") as e:
+            fig.png(bad)
+        assert e.value.arg == "dpi"
+    with pytest.raises(mieco.InputError, match="pixels is too large"):
+        fig.save(tmp_path / "big.png", dpi=6000)
+    assert not (tmp_path / "big.png").exists()
+    # Letters that the font lacks are named.
+    odd = mieco.pcoa(mieco.bray(X)).plot(main="\u4e2d \u03b1")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        odd.save(tmp_path / "odd.svg")
+    with pytest.warns(mieco.MiecoWarning, match="\u4e2d"):
+        odd.save(tmp_path / "odd.pdf")
+
+
+def test_matplotlib_saves_the_rest(tmp_path):
+    pytest.importorskip("matplotlib")
+    fig = ALL["groups"]
+    fig.save(tmp_path / "x.eps")
+    assert (tmp_path / "x.eps").read_bytes().startswith(b"%!PS")
+    fig.save(tmp_path / "x.png", dpi=50, transparent=True)
+    made = png_parts((tmp_path / "x.png").read_bytes())[0][1]
+    assert struct.unpack(">LLBB", made[:10])[:2] == (350, 350) and (tmp_path / "x.png").read_bytes() != fig.png(50)
 
 
 @pytest.mark.parametrize("name", ALL)
