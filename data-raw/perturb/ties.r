@@ -1,0 +1,69 @@
+# Copyright (c) 2026 mieco authors
+# Licensed under the MIT License: https://opensource.org/license/mit
+
+# The ordinations that start from each sample's nearest neighbours, on distances that tie
+# (plans/perturbation.md, "Tied neighbours"):
+#
+#   Rscript data-raw/perturb/ties.r <dir of build.sh>
+#
+# From the root of the repository. Each call is made plainly, and then
+#   library   under every perturbation of `VARIANTS`, distances and all (MIECO_VARIANTS=
+#             near,clang for some of them): what another platform would give;
+#   input     with the last bit of each distance moved, up, down or not at all, 8 times over.
+# It prints how many of the calls move by over 1e-9 of their size, and the largest move, and
+# fails where a function of `KEPT` has one. (umap(), phate() and diffusion_map() are shown for
+# what else moves them; tsne() moves with any last bit of any distances, ties or none.)
+
+arg <- commandArgs(TRUE)
+source('data-raw/perturb/perturb.r')
+perturb_load(arg[[1L]])
+source('tests/full/helper.r')
+
+turned <- function (v) `dimnames<-`(t(sapply(seq_along(v), function (k) v[(seq_along(v) - k) %% length(v) + 1L])), list(sprintf('S%03d', seq_along(v)), sprintf('F%03d', seq_along(v))))
+profile <- function (n) c(90, 41, 17, 6, 2, rep(0, n - 8L), 3, 11, 38)
+set.seed(1)
+few <- `dimnames<-`(matrix(rbinom(60L * 12L, 1L, 0.4), 60L), list(sprintf('S%03d', 1:60), sprintf('F%03d', 1:12)))
+LAYOUTS <- list(
+  ring12  = function () bray(turned(c(9, 5, 2, 1, 0, 0, 0, 0, 0, 1, 2, 5))),
+  ring40  = function () bray(turned(profile(40L))),
+  ring150 = function () bray(turned(profile(150L))),
+  jsd     = function () jsd(turned(profile(40L))),
+  logs    = function () aitchison(turned(profile(40L)), pseudocount = 1),
+  grid    = function () dist(expand.grid(1:10, 1:10)),
+  cube    = function () dist(expand.grid(1:5, 1:5, 1:5)),
+  equal   = function () as.dist(1 - diag(9L)),
+  few     = function () jaccard(few) )
+CALLS <- list(
+  isomap        = function (d) isomap(d),
+  isomap_radius = function (d) isomap(d, radius = min(d)),
+  largevis      = function (d) largevis(d),
+  pacmap        = function (d) pacmap(d),
+  umap          = function (d) umap(d),
+  phate         = function (d) phate(d),
+  diffusion_map = function (d) diffusion_map(d),
+  tsne          = function (d) tsne(d),
+  tsne_bh       = function (d) tsne(d, gradient = 'barnes_hut') )
+KEPT <- c('isomap', 'isomap_radius', 'largevis', 'pacmap')
+
+moves <- function (a, b) { m <- outcome_move(a, b); if (is.null(m)) 0 else if (length(m$what)) Inf else m$move }
+last  <- function (d, seed) { set.seed(seed); d[] <- as.vector(d) * (1 + sample(c(-1, 0, 1), length(d), TRUE) * 2^-52); d }
+bad   <- 0L
+cat(sprintf('%-14s %-22s %-22s\n', '', 'library', 'input'))
+for (fn in names(CALLS)) {
+  res <- list(library = numeric(0), input = numeric(0))
+  for (nm in names(LAYOUTS)) {
+    d     <- LAYOUTS[[nm]]()
+    plain <- call_outcome(CALLS[[fn]](d))
+    # (`contract` is a platform that there isn't, and the x87's numbers are another arithmetic's.)
+    for (v in setdiff(names(VARIANTS), c('contract', 'x87')))
+      res$library[[paste(nm, v)]] <- moves(plain, perturbed(v, call_outcome(CALLS[[fn]](LAYOUTS[[nm]]()))))
+    for (s in 1:8) res$input[[paste(nm, s)]] <- moves(plain, call_outcome(CALLS[[fn]](last(d, s))))
+  }
+  over <- lapply(res, function (x) x[x > 1e-9])
+  if (fn %in% KEPT) bad <- bad + sum(lengths(over))
+  cat(sprintf('%-14s %-22s %-22s %s\n', fn, sprintf('%d of %d, %.1e', length(over$library), length(res$library), max(res$library)),
+              sprintf('%d of %d, %.1e', length(over$input), length(res$input), max(res$input)),
+              paste(unique(sub(' .*', '', unlist(lapply(over, names)))), collapse = ' ')))
+}
+cat(bad, 'moves of a kept function\n')
+quit(status = as.integer(bad > 0L))
