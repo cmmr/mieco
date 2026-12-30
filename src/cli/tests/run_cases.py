@@ -25,6 +25,9 @@ import tempfile
 
 PROGRAM = os.path.abspath(sys.argv[1])
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.dont_write_bytecode = True  # (Nothing is left beside the sources.)
+sys.path.insert(0, HERE)
+import figures  # noqa: E402
 # (Not on every Linux on x86-64: the C library chooses its exp() and log() by
 # the processor, and those differ in the last bit. MIECO_SAME_BITS=1 says that
 # this is the machine the cases were made on.)
@@ -70,30 +73,17 @@ def run(folder, words, **more):
     return p.returncode, p.stdout, p.stderr.decode("utf-8")
 
 
-def bare(lines):
-    """Without what differs by design (plans/cli_native.md)."""
-    out = []
-    for x in lines:
-        if x.startswith("Plots (--plot.type)"):
-            if out[-1:] == [""]:
-                out.pop()
-        else:
-            out.append(x)
-    for k, x in enumerate(out):
-        if x.startswith("What to write ("):
-            return out[:k]
-    return out
-
-
 def lines_of(data):
+    if data[1:4] in (b"PDF", b"PNG"):  # (R's device draws the same marks otherwise: test_figures().)
+        return [data[1:4].decode().lower()]
     if b"\0" in data:  # no text
         return ["md5:" + hashlib.md5(data).hexdigest()]
     text = data.decode("utf-8")
-    if re.match(r"(<\?xml[^>]*>\s*)?<svg", text):  # (R's device draws the same marks otherwise.)
+    if re.match(r"(<\?xml[^>]*>\s*)?<svg", text):  # (The same.)
         return ["svg"]
     if not text:
         return []
-    return bare(text.split("\n")[:-1] if text.endswith("\n") else text.split("\n"))
+    return text.split("\n")[:-1] if text.endswith("\n") else text.split("\n")
 
 
 def content(path):
@@ -132,12 +122,12 @@ def test_cases(folder):
             path = os.path.join(folder, name)
             data = content(path)
             got = lines_of(data)
-            if got != ["svg"] and b"\0" not in data:
+            if got not in (["svg"], ["pdf"], ["png"]) and b"\0" not in data:
                 got.append("end")
             want = case.get("files", {}).get(name)
-            if not (EXACT and same_version) and b"\0" in data and want is not None:
+            if not (EXACT and same_version) and data[:5] == b"\x89MOXI" and want is not None:
                 # (Compressed: a last digit that differs changes all of it.)
-                want = got if data[:5] == b"\x89MOXI" and want[0].startswith("md5:") else want
+                want = got if want[0].startswith("md5:") else want
             check(want is not None and same_lines(got, want, most), what, name + ":", got, "should be", want)
             os.remove(path)
         check(not [x for x in os.listdir(folder) if x.startswith(".mieco")], what, "an unfinished file is left")
@@ -151,7 +141,7 @@ def test_own(folder):
     check(status == 2 and b"Usage:" in out, "mieco alone prints its help, with status 2")
     status, out, said = run(folder, ["--help"])
     check(status == 0 and b"weighted_unifrac" in out and b"--samples" in out, "mieco --help")
-    for words in (["alpha_gam", "--x", "x"], ["plot_ternary", "--help"], ["plot_scatter", "--x", "pcoa20.moxi", "--plot", "x.pdf"], ["pcoa", "--dm", "bray20.moxi", "--plot", "x.pdf"], ["check", "ord_surface"]):
+    for words in (["alpha_gam", "--x", "x"], ["plot_ternary", "--help"], ["check", "ord_surface"]):
         status, out, said = run(folder, words + ["--messages", "json"])
         last = json.loads(said)
         check(status == 3 and last["class"][0] == "mieco_cli_unsupported" and "R package" in last["message"] and not out, "mieco " + " ".join(words), said)
@@ -207,6 +197,93 @@ def test_own(folder):
 
 
 #------------------------------------------------------------------------------
+# Figures: PDF and PNG draw what the SVG does (figures.py).
+#------------------------------------------------------------------------------
+def test_figure(folder, words, png=True, others=True, dpi=75):
+    what = "mieco " + " ".join(words)
+    data = {}
+    for kind in ("svg", "pdf", "png"):
+        status, out, said = run(folder, words + ["--plot", "fig." + kind] + (["--plot.dpi", str(dpi)] if kind == "png" else []))
+        check(status == 0, what + ", as " + kind, status, said)
+        if status:
+            return
+        with open(os.path.join(folder, "fig." + kind), "rb") as f:
+            data[kind] = f.read()
+    measured = 0
+    for kind, test in (
+        ("pdf", lambda: figures.check_pdf(data["svg"], data["pdf"])),
+        ("png", lambda: figures.check_png(data["svg"], data["png"], dpi) if png else (0, 0)),
+        ("others", lambda: figures.check_others(folder, "fig.pdf", "fig.png", dpi) if others else 0),
+    ):
+        try:
+            got = test()
+            if kind == "pdf":
+                check(got[0] < 0.011 and got[1] < 0.02, what + ", as PDF: its marks are not where the SVG has them", got)
+            if kind == "png":
+                measured = got[1]
+            check(True, what)
+        except figures.Wrong as e:
+            check(False, what + ", as " + kind, e)
+    return measured
+
+
+def test_figures(folder):
+    with open(os.path.join(HERE, "cases.json"), encoding="utf-8") as f:
+        cases = json.load(f)["cases"]
+    # Those that draw, and one call more of every function whose result has a plot.
+    schema = json.loads(run(folder, ["schema"])[1].decode("utf-8"))
+    jobs, seen = [], set()
+    for c in cases:
+        w = c["words"]
+        if c["status"] or not w or w[0] not in schema or "--help" in w or "--plot.format" in w:
+            continue
+        if "--plot" in w:
+            jobs.append(w)
+        elif schema[w[0]].get("returns", {}).get("plots") and w[0] not in seen:
+            seen.add(w[0])
+            jobs.append(w)
+    check(len(jobs) > 150, "figures among the cases", len(jobs))
+    measured = 0
+    for k, w in enumerate(jobs):
+        for own, n in (("--out", 2), ("--call", 2), ("--result", 2), ("--part", 3), ("--plot", 2), ("--plot.dpi", 2)):  # (What else it writes.)
+            while own in w:
+                w = w[: w.index(own)] + w[w.index(own) + n :]
+        measured += test_figure(folder, w, k % 3 == 0, k % 6 == 0) or 0
+    check(measured > 60, "marks measured in PNG files", measured)
+
+    # Letters of four alphabets, those that the font lacks, and markup in a name.
+    main = "Gr\u00f6\u00dfe \u03a9\u03bc\u03ad\u03b3\u03b1 \u0416\u0443\u043a <a & b> \u201cq\u201d \u2265 3 *x*"
+    scatter = ["plot_scatter", "--x", "pcoa20.moxi", "--main", main, "--plot.width", "5"]
+    test_figure(folder, scatter + ["--plot.height", "4", "--groups", "g3", "--data", "m20.tsv", "--ellipses", "conf"], dpi=110)
+    for kind in ("svg", "pdf", "png"):
+        name = ["--plot", "fig." + kind]
+        status, out, said = run(folder, scatter[:3] + name + ["--main", "\u4e2d e\u0301 \U0001f600"])
+        check(status == 0 and ("lacks some letters" in said and "\u4e2d, \u0301, \U0001f600" in said) == (kind != "svg"), "letters that the font lacks, in " + kind, said)
+    try:
+        with open(os.path.join(folder, "fig.svg"), "rb") as f, open(os.path.join(folder, "fig.pdf"), "rb") as g:
+            figures.check_pdf(f.read(), g.read())
+        check(True, "boxes")
+    except figures.Wrong as e:
+        check(False, "a PDF with letters that the font lacks", e)
+
+    # Its size, by the flags; the same bytes again; the format by its name; no figure that is too large.
+    for flags, size in ((["--plot.dpi", "50"], (350, 350)), (["--plot.width", "3", "--plot.height", "2.5", "--plot.dpi", "101"], (303, 253)), (["--plot.dpi", "1"], (7, 7)), ([], (1050, 1050))):
+        status, out, said = run(folder, scatter[:3] + ["--plot", "fig.dat", "--plot.format", "PNG"] + flags)
+        with open(os.path.join(folder, "fig.dat"), "rb") as f:
+            w, h, dpi, rows = figures.read_png(f.read())
+        check(status == 0 and (w, h) == size, "a PNG of " + " ".join(flags), w, h, said)
+    for kind in ("pdf", "png"):
+        got = []
+        for _ in range(2):
+            run(folder, scatter[:3] + ["--plot", "fig." + kind + ".gz", "--plot.format", kind])
+            got.append(content(os.path.join(folder, "fig." + kind + ".gz")))
+        check(got[0] == got[1] and got[0][1:4] in (b"PDF", b"PNG"), "the same " + kind + " twice, gzipped")
+    for flags in (["--plot.dpi", "6000"], ["--plot.width", "300", "--plot.height", "300"], ["--plot.width", "1e300"]):
+        status, out, said = run(folder, ["pcoa", "--dm", "bray20.moxi", "--plot", "newbig.png"] + flags)
+        check(status == 2 and "too large for a PNG file" in said and not os.path.exists(os.path.join(folder, "newbig.png")), "a PNG of " + " ".join(flags), said)
+
+
+#------------------------------------------------------------------------------
 # Files that are damaged, or meant to do harm: an input error, always.
 #------------------------------------------------------------------------------
 def test_bad_files(folder):
@@ -249,8 +326,19 @@ def test_bad_files(folder):
             check(ok, "mieco " + " ".join(words) + ", of a file with " + what, status, said)
 
 
+# Figures of a list of commands, one of tab-separated words a line, run in a folder
+# (tests/full/validation/test-cli_c.r): run_cases.py <the program> --figures <folder> <list>
+if "--figures" in sys.argv:
+    folder, name = sys.argv[sys.argv.index("--figures") + 1 :][:2]
+    with open(os.path.join(folder, name), encoding="utf-8") as f:
+        for k, line in enumerate(f.read().splitlines()):
+            test_figure(folder, line.split("\t"), k % 4 == 0, k % 8 == 0)
+    print("%d checks, %d failed" % (n_checks, failed))
+    sys.exit(1 if failed else 0)
+
 with tempfile.TemporaryDirectory() as folder:
     test_cases(folder)
+    test_figures(folder)
     test_own(folder)
     test_bad_files(folder)
 print("%d checks, %d failed%s" % (n_checks, failed, "" if EXACT else " (numbers to 1e-12, or 1e-8)"))

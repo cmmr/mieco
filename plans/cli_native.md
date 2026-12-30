@@ -1,8 +1,8 @@
 # The command-line program in C
 
 **Status:** third stage built (2026-12-26): every native function that has a
-command runs (280 at this writing), whatever its arguments and its result, and
-the figures that the core draws. Part of
+command runs (298 of the 299, 2026-12-30), whatever its arguments and its result, and
+the figures that the core draws, as SVG, PDF and PNG ([below](#figures-as-pdf-and-png), 2026-12-30). Part of
 [core_library.md](core_library.md). [cli.md](cli.md) is the contract, of
 this program and of the one on R; [core_call.md](core_call.md) says how a
 function runs natively.
@@ -17,12 +17,12 @@ them all. Both follow one contract and one set of tests.
 
 | What | Where |
 |:--|:--|
-| The program | `src/cli/`: `main.c` (a command, its errors and status), `args.c` (words to a job, call records), `run.c` (inputs, the call, outputs), `schema.c` (types of arguments, and the core's check of a call, [core_schema.md](core_schema.md)), `plot.c` (figures), `help.c`, `files.c`, `md5.c` |
+| The program | `src/cli/`: `main.c` (a command, its errors and status), `args.c` (words to a job, call records), `run.c` (inputs, the call, outputs), `schema.c` (types of arguments, and the core's check of a call, [core_schema.md](core_schema.md)), `plot.c` (figures), `draw.h`, `letters.c`, `figure_pdf.c` and `figure_png.c` (PDF and PNG files), `fonts/`, `help.c`, `files.c`, `md5.c` |
 | What it knows of the functions: flags, types, limits, choices, defaults, help | `src/cli/schema_data.c`, written by `data-raw/cli_schema.r` from `mieco_schema()` |
 | What `mieco schema` prints, and the check of a call | the core's `src/core/schema_data.c` and `schema_*.c` ([core_schema.md](core_schema.md)) |
 | Readers and writers that every binding can use | `src/core/`: `text_table.c` (tables of counts, metadata, values, distances; trees), `result_table.c` (every kind of result as tables, trees as Newick), `moxi_read.c`, `gzip.c`, `json.c`, `moxi_result.c` (result files), `moxi_write.c`, `text_out.c` (numbers, JSON strings, UTF-8) |
 | ... by name, for the bindings: `.read_table` (`as` "matrix", "counts", "data", "values", "dist"), `.read_tree`, `.read_moxi`, `.read_json`, `.read_result`, `.write_result`, `.write_table`, `.write_tree`, `.result_parts`, `.read_distances` | `src/core/call_text.c` |
-| Tests without R | `src/cli/tests/run_cases.py` and `cases.json` (written by `data-raw/cli_cases.r` from the program on R), run by CTest |
+| Tests without R | `src/cli/tests/run_cases.py`, `figures.py` (PDF and PNG beside the SVG) and `cases.json` (written by `data-raw/cli_cases.r` from the program on R), run by CTest |
 | Tests beside R's program | `tests/full/cli_c.r`, `test-cli_c.r` of both tiers, with `MIECO_CLI` naming the program |
 | Tests of the readers against R's | `tests/full/core_text.r`, `test-core_text.r` of both tiers |
 
@@ -71,7 +71,7 @@ The parts of [cli.md](cli.md), and where they stand:
 
 | Part of the contract | |
 |:--|:--|
-| `mieco <function>`, `run`, `check`, `schema`, `--help`, `help <function>`, `--version`, `convert` | yes, for the 290 native functions (all but `read_tree()`, which has no command) |
+| `mieco <function>`, `run`, `check`, `schema`, `--help`, `help <function>`, `--version`, `convert` | yes, for the 298 native functions (all but `read_tree()`, which has no command) |
 | Words, values, `NULL`, `file::part`, `@file`, unknown flags and the nearest one | yes |
 | Lists, sets of columns (`name=~formula`), several tables, a wrapper's method and its arguments | yes |
 | `--out`, `--part`, `--result`, `--call`, `--cpus`, `--null`, `--messages`, `--samples`, `--tree.underscores` | yes |
@@ -81,11 +81,11 @@ The parts of [cli.md](cli.md), and where they stand:
 | Every kind of result as tables, with its parts and `levels` of a split; a tree as Newick | yes |
 | Call records, and a file that is gone made again from its record | yes |
 | Complete or absent: a file is renamed when done, a link stays a link | yes |
-| `--plot x.svg`, with `--plot.*` | every plot of every kind of result (`CLI_FIGURES`: 237); PDF and PNG are status 3 |
+| `--plot x.svg`, with `--plot.*` | every plot of every kind of result (`CLI_FIGURES`: 237), as `.svg`, `.pdf` or `.png`, with `--plot.format` and `--plot.dpi` |
 | `plot_*` on a result file (`mieco plot_scatter --x ord.moxi --plot fig.svg --groups site --data meta.tsv`), with `--out`, `--result`, `--call`, `check`, `--help` and `schema` | 43 commands: those of `plot_*` that draw a result. `plot_tree` of `lefse()`'s alone |
 | `methods` in a result file | left out (below) |
 | HDF5 | refused, as by the contract |
-| The other functions: 58 that are not native or are about a session of R (4 of them `plot_*`, which draw a table: `plot_abundance()`, `plot_composition()`, `plot_frequency()`, `plot_ternary()`; 14 `list_*`; the rest under "What is left") | status 3 |
+| The other functions: 25 that are not native ("What is left"), and 25 that have no command in either program | status 3 |
 
 **What it says for what it lacks:** status 3, with the class
 `mieco_cli_unsupported` that the contract's program has for "can't be done
@@ -105,9 +105,8 @@ compare.
    "with the R package mieco (version ...) in R 4.3.3", which is not so here,
    and its sentences are R's. (A result file written in Python has none
    either; every reader takes it as optional.)
-2. **The help's last part** names one format of figures, and `mieco --help` lists
-   the functions that this program runs. The part that is the function's own is
-   the same.
+2. **`mieco --help`** lists the functions that this program runs. The help of a
+   function is the same, to the byte (compared for all 341, 2026-12-30).
 3. **`mieco schema`** without a name gives the functions that this program runs,
    and one that it doesn't is status 3.
 4. **The bytes of a `.gz` file**: what is inside is the same.
@@ -118,11 +117,12 @@ compare.
    any table of more than 2^31 - 1 cells, are refused.
 7. **`valencia()`** needs `--centroids`: VALENCIA's own are data of the R package.
    Status 3, with those words.
-8. **Figures**: SVG alone, and the plots that the core draws; anything else is
+8. **Figures**: the plots that the core draws; anything else is
    status 3, before anything is computed. The two SVG files hold the same marks but not the
    same bytes: R's device writes letters as outlines. Text is measured by the
    core's tables, not the device's fonts, so margins differ by up to a point or
-   so ([core_plots.md](core_plots.md)).
+   so ([core_plots.md](core_plots.md)). In a PDF or PNG, a letter that this program's font lacks is a
+   box, with a warning; and a PNG has at most 32,767 pixels on a side and 268 million in all (more is an input error).
 
 
 ## Provenance
@@ -140,6 +140,8 @@ already, for `read_moxi()`) are now the core's, in `src/core/moxi/`.
 | `args.c`, `run.c`, `main.c`, `help.c`, `schema.c`, `plot.c` | `R/cli*.r`, `R/mieco_schema.r`, `R/mieco_resolve.r`, `R/norms.r`, `R/utils.r` |
 | `md5.c` | the text of RFC 1321, sections 3.1 to 3.5, not its appendix's program, whose licence is RSA's |
 | `gzip.c` | the text of RFC 1951 and RFC 1952; no zlib code |
+| `figure_pdf.c`, `figure_png.c`, `letters.c` | new, from what is generally known of PDF 1.4 (ISO 32000-1), PNG (ISO/IEC 15948), TrueType's tables and RFC 1950: no document and no other program's source was open |
+| `fonts/arimo.ttf`, `fonts/arimo_bold.ttf` | Arimo 1.31 of Chromium OS's `croscorefonts-1.31.0`, Apache-2.0 by its name table: the 551 characters that `figure_widths.c` measures, without instructions (`data-raw/figure_widths.py`; `inst/COPYRIGHTS`) |
 
 
 ## How it is held to the contract
@@ -272,16 +274,62 @@ metadata out of the history. In R's `check`, a wrapper's unknown method has its
 other arguments left unchecked, as in the function.
 
 
+## Figures as PDF and PNG
+
+2026-12-30. Nothing is linked for them: no zlib, libpng, FreeType or cairo.
+
+- **One pen for each format.** `fig_draw()` (`src/core/figure_draw.c`) works out where every mark lies, in
+  points, and calls a pen (`fig_pen_t`): SVG's is the core's (`figure_svg.c`), the other two are in `src/cli/`. They take from
+  the program only `draw.h`, so they could be the core's (decision 4, below).
+- **PDF**: one page, with the SVG's numbers, to a hundredth of a point. Text is text, and the file has the letters that the
+  figure uses, as a TrueType font. No time is in it, so the same command gives the same bytes. A cell of a heat map
+  reaches 0.3 points under the next one: poppler showed a pale line where two only touched.
+- **PNG**: 150 pixels to the inch, or `--plot.dpi`; smooth edges (16 lines a row, exact along each); a list of colours when there are
+  at most 256. The resolution and the figure's title are in it.
+- **The font**: Latin, Greek, Cyrillic and signs, plain and bold. Italics are the plain letters slanted by 12 degrees. A letter that is
+  lacking (East Asian writing, pictures) is an empty box as wide as the layout has it, and a warning names it. In an SVG it is
+  shown by a font of the reader's machine.
+
+**Measured** on 705 figures, every plot of every kind of result (`src/cli/tests/figures.py`; the validation tier has all of them, CTest
+those of the cases and one of every function whose result has a plot):
+
+| | Allowed | Worst |
+|:--|--:|--:|
+| PDF: each shape and line beside the SVG's, in order, with its colours and width | 0.011 points | 0 (the same digits) |
+| PDF: each line of text: its place; and its letters, face, size, angle | 0.02 points | 0.013 |
+| PNG, 1050 x 1050: the middle of 4,386 ticks and points that touch nothing else, and the points' colours | 0.12 pixels | 0.11 |
+| PNG beside what poppler makes of the PDF: pixels that differ by more than half of the scale | 0.5% | 0.03% |
+
+`pngcheck` and `qpdf --check` accept all of them; Ghostscript and MuPDF drew the one tried. *Not tried:* Acrobat, Preview, Illustrator.
+Bytes, on average: SVG 13,700, PDF 12,900, PNG 49,400. Time of the whole command, 48 of the figures: at most 5, 13 and 122 ms.
+
+**Cost:** the program grows by 106 kB (8.85 to 8.96 MB, stripped), 69 of them the font; the R package's tarball by some 2.8 kB, all of it
+`src/core/`'s, as `src/cli/` isn't in it.
+
+**Two faults of the SVG** came to light, and are mended: names in networks lay over their nodes (text beside a place by part of its width
+began, ended or had its middle there), and the thick arcs of `plot_circos()` stuck out at both ends. 50 of the 1,902 stored figures
+changed, all with these; the others are the same bytes.
+
+
 ## What is left, in order
+
+**One of the 299 native functions has no command: `read_tree()`,** in both programs by the contract, as every function reads its tree
+itself.
 
 1. **`methods`**, when `methods_text()` is in the core, with words for a
    program that is not R.
-2. The functions that are not native yet, one command each: `alpha_gam()`,
-   `ord_surface()`, `beta_partition()` and `beta_partition_multi()`, `dbmem()`, `moran_i()`,
-   `geo_dist()`, `ctf()`, `rpca()` and its kin, `balance()`, `log_ratio()`,
-   `coda_dendrogram()`, `variation_array()`, `zero_pattern()`, `composition_power()`,
-   `da_sensitivity()`, `feature_volatility()`, `subject_summary()`, `methods_text()`, the
-   tables `da_table()` and `alpha_table()`, `split_level()`, `log_ratio_features()`; and `list_*`.
+2. **The 25 functions that only the program on R runs.** None is native; a command comes with the function, once it is:
+
+   | Functions | What they wait for |
+   |:--|:--|
+   | `alpha_table()`, `da_table()`, `split_level()` | to be ported: they rearrange a result. *First*: one table for every method of `da_test()` is of use to a workflow |
+   | `list_*` (14) | the registries' tables. `mieco schema` has the names and choices |
+   | `plot_abundance()`, `plot_composition()`, `plot_ternary()`, `plot_frequency()`, `coda_dendrogram()` | what they draw is worked out in R, from a table; the drawing is the core's |
+   | `methods_text()` | as 1 |
+   | `alpha_gam()`, `ord_surface()` | mgcv's fits ([core_remaining.md](core_remaining.md)) |
+3. **For the owner to decide:** a command `predict` (the core has it for five kinds of model, by names with a dot), and whether
+   `da_sensitivity()` takes `--zeros` beside `--pseudocount` ([core_remaining.md](core_remaining.md)).
+4. **The Galaxy tools and nf-core modules** ask for SVG alone, and could offer the other two.
 
 
 ## Decisions
@@ -305,6 +353,9 @@ Open, each with a recommendation. The code does what is recommended.
    tables:** status 3 and nothing is written, as now, or the tables and a warning?
    *As now*: a workflow that declares the figure as an output would fail later
    and less clearly.
+
+4. **Should PDF and PNG be the core's**, by name as `.svg` is, so that Python's `Figure.save()` needs no matplotlib for them? It would
+   put the code and the font in the R package's tarball, which has devices of its own. *Not now.*
 
 Closed by later stages: `--part levels` is in the schema; `plot_*` are commands of this
 program too (2026-12-27). A plot is a row of `CLI_FIGURES` for each kind of result that it is
@@ -341,3 +392,6 @@ of its own for figures.
   under way: one run of `data-raw/cli_schema.r` had all 33 of them in the program. What
   the comparison found in them: `diablo_tune()` returned names in memory that it had
   released (mended), which R's binding did not show.
+- 2026-12-30: figures as PDF and PNG. `run_cases.py` (9,209 checks) passes on Linux x86-64 with gcc, clang, and gcc's
+  address and undefined sanitizers, as an aarch64 program under QEMU and as a MinGW-w64 one (msvcrt) under Wine; the
+  sanitizers also on 705 figures in the three formats, and the validation tier's `test-cli_c.r` (13,815 results). Not run: macOS, Windows itself, `core.yaml`.

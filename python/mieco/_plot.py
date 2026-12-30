@@ -511,7 +511,11 @@ class Replay:
         turn = math.radians(angle)
         for k, row in enumerate(rows):
             up = (len(rows) - 1 - k) * leading - v * (cap + (len(rows) - 1) * leading)
-            shift = ScaledTranslation(-up * math.sin(turn) / 72, up * math.cos(turn) / 72, self.figure.dpi_scale_trans)
+            # (matplotlib has the beginning, the middle or the end of a line at a place. One that has
+            # another part of it there, as a name beside a node, is moved by its width.)
+            anchor = 0 if h <= 0.25 else 1 if h > 0.75 else 0.5
+            along = 0 if h == anchor or m.get("markup") else 72 * (anchor - h) * measure([row], em / 12, font)[0]
+            shift = ScaledTranslation((along * math.cos(turn) - up * math.sin(turn)) / 72, (along * math.sin(turn) + up * math.cos(turn)) / 72, self.figure.dpi_scale_trans)
             t = self.owner().text(
                 x,
                 y,
@@ -521,7 +525,7 @@ class Replay:
                 color=color or "none",
                 fontweight="bold" if font in (2, 4) else "normal",
                 fontstyle="italic" if font in (3, 4) else "normal",
-                ha="left" if h < 0.25 else "right" if h > 0.75 else "center",
+                ha={0: "left", 0.5: "center", 1: "right"}[anchor],
                 va="baseline",
                 rotation=angle,
                 rotation_mode="anchor",

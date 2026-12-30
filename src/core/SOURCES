@@ -135,6 +135,7 @@ feature_prevalence.c
 figure.c
 figure_chart.c
 figure_color.c
+figure_draw.c
 figure_frame.c
 figure_image.c
 figure_panels.c

@@ -237,4 +237,25 @@ if (cli_cairo()) {
   }
 }
 if (cli_cairo()) expect_identical(cli_plots_differ(jobs), character(0))
+
+# ... and every one of them as PDF and PNG beside the SVG (src/cli/tests/figures.py: the same
+# marks to 0.011 points, letters to 0.02, and what poppler draws, where it is installed).
+python <- Sys.which('python3')
+script <- file.path('..', '..', '..', 'src', 'cli', 'tests', 'run_cases.py')
+if (nzchar(python) && file.exists(script)) {
+  words <- character()
+  for (k in seq_along(jobs)) {
+    j    <- jobs[[k]]
+    file <- paste0('x', k, '.moxi')
+    if (!paste0('plot_', j$type) %in% schema_functions()) next
+    if (inherits(try(suppressWarnings(suppressMessages(write_result(j$x, file.path(dir, file)))), silent = TRUE), 'try-error')) next
+    # (Refused, where it needs more than the result, as a map does its coordinates.)
+    w <- c(paste0('plot_', j$type), if (j$type == 'tree') '--tree' else '--x', file)
+    if (cli_run_in(dir, 'C', c(w, '--plot', 'new.svg'), as_is = TRUE)$status == 0L) words <- c(words, paste(w, collapse = '\t'))
+  }
+  expect_true(length(words) > 600L)
+  writeLines(words, file.path(dir, 'figures.txt'))
+  said <- suppressWarnings(system2(python, shQuote(c(script, CLI_C, '--figures', dir, 'figures.txt')), stdout = TRUE, stderr = TRUE))
+  expect_true(any(grepl(' 0 failed', said, fixed = TRUE)), info = paste(said, collapse = '\n'))
+}
 unlink(dir, recursive = TRUE)

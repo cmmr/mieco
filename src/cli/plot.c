@@ -1,10 +1,11 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// Figures: what the core draws of a result (plans/core_plots.md), as SVG.
+// Figures: what the core draws of a result (plans/core_plots.md), as SVG, PDF or PNG.
 // cli_plot_job() (R/cli_run.r), for the plots that the core has.
 
 #include "cli.h"
+#include "draw.h"
 #include "frame_data.h"
 
 // The figure of a kind of result (words, the most specific first), or NULL.
@@ -62,11 +63,16 @@ static const mi_node *write_figure (const cli_job_t *job, const char *type, cons
   mi_node_set(NULL, device, 0, "width",  mi_node_double(NULL, job->plot.width));
   mi_node_set(NULL, device, 1, "height", mi_node_double(NULL, job->plot.height));
   const mi_node *fig  = mi_call(".plot", mi_list(4, "x", x, "type", mi_node_string(NULL, type), "args", own, "device", device), NULL);
-  mi_node       *svg  = mi_call(".svg", mi_list(1, "figure", fig), NULL);
-  cli_file_t    *file = cli_create(job->plot.file);
-  mi_out_t       out  = cli_out(file);
-  mi_out(&out, svg->v.s[0]);
+  const char    *lacks = NULL, *bytes = NULL;
+  size_t         n_bytes;
+  if (job->plot.format == FIGURE_PDF)      bytes = cli_pdf(fig, &n_bytes, &lacks);
+  else if (job->plot.format == FIGURE_PNG) bytes = cli_png(fig, job->plot.dpi, &n_bytes, &lacks);
+  else { bytes = fig_svg(fig); n_bytes = strlen(bytes); }
+  cli_file_t *file = cli_create(job->plot.file);
+  mi_out_t    out  = cli_out(file);
+  out.put(out.ctx, bytes, n_bytes);
   cli_close(file);
+  if (lacks) cli_say("warning", mi_text("--plot: the font of this program's PDF and PNG files lacks some letters of the figure (%s): they are boxes there, or left out. An .svg file has them, in the fonts of whatever shows it.", lacks));
   return mi_node_get(fig, "value") ? mi_node_get(fig, "value") : x;
 }
 

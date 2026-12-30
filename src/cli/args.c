@@ -6,6 +6,7 @@
 // (R/cli.r).
 
 #include "cli.h"
+#include "draw.h"
 #include "frame_data.h"   // mi_word()
 
 
@@ -300,7 +301,6 @@ static double number_of (const cli_flag_t *flags, int n, const char *name, doubl
 }
 
 // The figure that --plot and its flags ask for.
-#define SVG_ALONE "--plot: this program, which needs no R, writes figures as SVG alone: name an .svg file; or " USE_R "."
 static void give_plot (cli_job_t *job, const cli_flag_t *flags, int n) {
   const char *file = value_of(flags, n, "plot"), *fn = job->specs->fn->name, *plots = job->specs->fn->plots;
   if (!file) {
@@ -315,17 +315,20 @@ static void give_plot (cli_job_t *job, const cli_flag_t *flags, int n) {
     for (const char *s = file; *s; s++) if (*s == '/') base = s + 1;
     format = strrchr(base, '.') ? strrchr(base, '.') + 1 : base;
   }
-  if (!cli_same(format, "svg") && !cli_same(format, "pdf") && !cli_same(format, "png"))
+  int pdf = cli_same(format, "pdf"), png = cli_same(format, "png");
+  if (!pdf && !png && !cli_same(format, "svg"))
     mi_input_error(NULL, NULL, "--plot: a figure is an SVG, PDF or PNG file: end its name in .svg, .pdf or .png, or give --plot.format.");
   job->plot.file   = file;
+  job->plot.format = pdf ? FIGURE_PDF : png ? FIGURE_PNG : FIGURE_SVG;
   job->plot.width  = number_of(flags, n, "plot.width",  7, 0.1);
   job->plot.height = number_of(flags, n, "plot.height", 7, 0.1);
-  number_of(flags, n, "plot.dpi", 150, 1);
+  job->plot.dpi    = number_of(flags, n, "plot.dpi",    150, 1);
+  int nx, ny;
+  if (png) cli_png_size(job->plot.width, job->plot.height, job->plot.dpi, &nx, &ny);   // (Known before the work starts.)
   if (job->specs->fn->draws) {
     int theirs = type != NULL;
     for (int k = 0; k < n; k++) theirs |= own_flag(flags[k].name) < 0 && is_plot(flags[k].name);
     if (theirs) mi_input_error(NULL, NULL, "%s() draws one figure, and its arguments are flags of their own: leave out \"plot.\" before them.", fn);
-    if (!cli_same(format, "svg")) mi_not_native("plot", SVG_ALONE);
     return;
   }
   if (!plots) mi_input_error(NULL, NULL, "--plot: a result of %s() has no plot.", fn);
@@ -336,7 +339,6 @@ static void give_plot (cli_job_t *job, const cli_flag_t *flags, int n) {
   if (!cli_draws(job->specs->fn, type))
     mi_not_native("plot", "--plot: this program, which needs no R, doesn't draw the plot \"%s\" of %s() yet: " USE_R ", also from a file that --result writes.",
                   type ? type : mi_word(plots, 0), fn);
-  if (!cli_same(format, "svg")) mi_not_native("plot", SVG_ALONE);
 
   job->plot.flags = (cli_flag_t *) mi_alloc((size_t) n + 1, sizeof(cli_flag_t));
   for (int k = 0; k < n; k++) {

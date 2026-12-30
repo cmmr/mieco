@@ -3587,12 +3587,15 @@ License:
    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
    OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Files: src/core/figure_widths.c
+Files: src/core/figure_widths.c src/cli/fonts/arimo.ttf
+ src/cli/fonts/arimo_bold.ttf
 Copyright: 2010-2014 Google Inc.
 Comment: The widths of the characters of the font Arimo 1.31, plain and bold, read
  from the font files of Chromium OS's release croscorefonts-1.31.0 by
- data-raw/figure_widths.py: numbers alone, with nothing of the outlines (Apache
- License 2.0, by the fonts' own licence entry; its full text is in the
+ data-raw/figure_widths.py: numbers alone, with nothing of the outlines. The two
+ font files are of the command-line program, not of the R package: the same script
+ made them from those of the release, with some of their characters and without
+ their instructions, which their name tables say (Apache License 2.0, by the fonts' own licence entry; its full text is in the
  src/core/pcg_basic.c stanza above). Arimo is a trademark of Google Inc.
 License:
    Copyright 2010-2014 Google Inc.

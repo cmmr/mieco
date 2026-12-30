@@ -245,6 +245,14 @@
   such as `--data`, is refused by both; and `mieco plot_tree --tree study.moxi`
   works on R, where it stopped with "subscript out of bounds".
 
+* The command-line program that needs no R writes figures as PDF and PNG too (`--plot fig.pdf`; `--plot fig.png`
+  with `--plot.dpi`), with nothing to install for it. Text in a PDF can be searched and copied. Letters that its
+  font lacks (it has Latin, Greek and Cyrillic) are boxes in these two, with a warning.
+
+* Figures as SVG (`mieco.Figure.svg()` in Python, and the command-line program's), and those that
+  matplotlib draws in Python, have the names in networks beside their nodes, where some lay over
+  them. In an SVG the thick arcs of `plot_circos()` are as long as they are elsewhere.
+
 * In all of these plots, an argument of `...` that they have no use for is an error of class `mieco_input_error`: a
   `type` other than `"n"` (or `"p"`, of points), a `log` for an axis that is of names or reaches 0, `panel.first`,
   and what is `boxplot()`'s own, such as `notch` or `horizontal`. In Python, colours are named as in CSS and
