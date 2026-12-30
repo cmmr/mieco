@@ -22,7 +22,8 @@
 #'        [stats::hclust()]'s linkage methods (`"average"`, `"complete"`,
 #'        `"single"`, `"ward.D"`, `"ward.D2"`, `"mcquitty"`, `"median"`,
 #'        `"centroid"`), or `"pcoa"` to order them along the first axis of
-#'        [pcoa()], each of the distances \eqn{\sqrt{\tau_{ij}}}. The result's
+#'        [pcoa()], each of the distances \eqn{\sqrt{\tau_{ij}}}. (Ties:
+#'        [mieco_clustering].) The result's
 #'        rows and columns are then reordered, and its `order` attribute
 #'        gives each feature's position in the input. With `NULL`, [plot()]
 #'        clusters the features itself (average linkage), without changing

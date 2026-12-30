@@ -1,4 +1,5 @@
-# The core's hierarchical clustering against stats::hclust(), over many
+# The core's hierarchical clustering against stats::hclust() where no distances tie,
+# and the rule for ties done by hand (hc_rule()) where some do, over many
 # random distances: identical() merges, heights and orders
 # (tests/full/build/test-core_hclust.r has the edge cases; hc_all() is in
 # core_hclust.r).
@@ -33,13 +34,14 @@ for (nm in names(draws)) {
     bad     <- c(bad, hc_all(d, members, plain = nm %in% c('plain', 'points')))
   }
   # (The first is printed: nothing should differ at all on x86-64.)
+  bad <- c(bad, unlist(lapply(rep(sizes, 4L), function (n) hc_moved(hc_dist(draws[[nm]](n))))))
   expect_identical(utils::head(bad, 3L), character(0), info = nm)
 }
 
 # Large ones.
 for (n in c(700L, 1500L)) {
   expect_identical(hc_all(hc_dist(stats::dist(matrix(stats::rnorm(4 * n), n))), plain = TRUE), character(0))
-  expect_identical(hc_all(hc_dist(sample(1:30, n * (n - 1) / 2, TRUE))), character(0))
+  expect_identical(hc_moved(hc_dist(sample(1:30, n * (n - 1) / 2, TRUE))), character(0))
 }
 
 # Cutting, cophenetic distances and leaves by weight: weights that tie, and not.
@@ -53,12 +55,12 @@ for (nm in names(draws)) {
 }
 expect_identical(hc_all_uses(hc_dist(stats::dist(matrix(stats::rnorm(600), 200))), stats::rnorm(200)), character(0))
 
-# `clust` puts the samples in hclust()'s order, whatever the metric.
-if (HC_EXACT) for (id in setdiff(METRICS$id[METRICS$div == 'beta' & !METRICS$phylo], 'mahalanobis_distance')) {
+# `clust` puts the samples in the tree's order, whatever the metric.
+for (id in setdiff(METRICS$id[METRICS$div == 'beta' & !METRICS$phylo], 'mahalanobis_distance')) {
   x <- matrix(stats::rpois(25 * 8, 3), 25) + 1
   f <- get(id)
   d <- f(x, cpus = 1L)
   if (any(!is.finite(d))) next
   for (m in HC_METHODS)
-    expect_identical(attr(f(x, clust = m, cpus = 1L), 'order'), stats::hclust(hc_dist(d), m)$order, info = paste(id, m))
+    expect_identical(attr(f(x, clust = m, cpus = 1L), 'order'), hc_rule(hc_dist(d), m)$order, info = paste(id, m))
 }

@@ -21,7 +21,9 @@ supported (see below). Programmatic access via
 \item{batch}{The batch of each sample: one value per sample (matched to
 the samples by name when both are named), or the name of a column
 of \code{data}. \code{NULL} is an error, except for \code{percentile_norm}, whose
-samples are then one batch.}
+samples are then one batch.
+With \link{mieco_key_defaults} on, a moxi file's \code{batch_key} when not
+given.}
 
 \item{formula}{A one-sided formula over the columns of \code{data} naming the covariates
 whose effects are \strong{kept}, such as \code{~ disease + age}. See

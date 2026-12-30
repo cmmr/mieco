@@ -133,7 +133,9 @@ a sample in only one of them are left out, with a message. Then
 \code{alpha_wilcoxon()} is Wilcoxon's signed rank test and
 \code{alpha_ttest()} the paired t-test, of the differences between each
 subject's two samples (see "Paired and stratified tests" below).
-\code{NULL} (the default) for independent groups.}
+\code{NULL} (the default) for independent groups. With
+\link{mieco_key_defaults} on, a moxi file's \code{subject_key} when neither
+this nor \code{strata} is given: then the test is paired.}
 
 \item{strata}{\code{alpha_wilcoxon()}: for a stratified (blocked) test, each
 sample's stratum (study, batch, country, sex), as \code{subjects}: the

@@ -89,7 +89,6 @@
     session's language is in English.
   * Complex and raw vectors are refused in other words, as values of a type
     that isn't one per sample.
-  * `mantel_regression()` takes at most 36 terms in `...`.
   * The option `mieco.titan_store`, for the memory that `titan()` keeps, is gone.
   * Fixed: a distance with `pairs` as a function, of a table of slam's class, stopped
     unless slam was loaded.
@@ -4634,11 +4633,12 @@
   `plot_abundance()`, the heatmap of `cross_assoc()`, the partition that
   `coda_dendrogram()` finds and the bins of `icamp()` with `taxa_dm` now use
   mieco's own hierarchical clustering, not R's, so that every binding gives
-  the same order. It is `stats::hclust()`'s, tied distances
-  included, on x86-64 computers, in about half the time. On Arm (Apple
-  silicon), where R's own `hclust()` rounds differently from x86-64's, the
-  order of samples or features whose distances tie may differ from earlier
-  builds, and is now the same as elsewhere. Distances above 1e300, for which `hclust()`
+  the same order. It is `stats::hclust()`'s, to the last bit, in about half
+  the time, unless distances tie. Of clusters that are equally far apart,
+  within 1e-12 of the largest distance, those that begin first in the input are
+  merged first, and merges that tie have one height (`?mieco_clustering`); `hclust()` goes by
+  the last digits of the distances, so that its tree of such data could change
+  with the computer. Distances above 1e300, for which `hclust()`
   returned an order with samples missing, are clustered, or are an error.
 
 * The QR decompositions, least squares and logistic fits, and small linear
@@ -5032,12 +5032,17 @@
     what is left out is zero. A sparse matrix with the mark that the moxi package gives one of these
     (`moxi_implicit`) is read as what it means.
   * The file can say which columns of the metadata hold the subject and the time of each sample
-    (`?read_moxi`, "Keys"). `ctf()`, `feature_volatility()`, `first_differences()`, `first_distances()`,
-    `nmit()`, `principal_response_curves()`, `subject_summary()` and `volatility()` take them from there when
-    `subjects`, `states` or `time` isn't given: `nmit(x)`. What is given is used, `NULL` too, and
-    tests that can do without `subjects` stay unpaired without it. `mieco convert --keys subject=patient
-    time=day` writes them, and in Python `Dataset(..., keys={"subject": "patient", "time": "day"})` and
-    `Dataset.save(path, keys=)`; `Dataset.keys` has them.
-  * `neg` of `decontam()`, `decontam_not()` and `plot_frequency()` takes MIxS's `samp_category`, and that column
-    of a moxi object is used when `neg` isn't given and it has a `"negative control"`. With `conc` alone,
-    `decontam()` then uses both tests, which it says; `neg = NULL` is the frequency test as before.
+    (`?read_moxi`, "Keys"), and the batch it was processed in: `subject_key`, `time_key` and `batch_key`.
+    `mieco convert --keys subject=patient time=day batch=run` writes them, and in Python `Dataset(..., keys={"subject":
+    "patient", "time": "day", "batch": "run"})` and `Dataset.save(path, keys=)`; `Dataset.keys` has them.
+  * Functions can take these columns, when `mieco` is told to, for the arguments that aren't given (`?mieco_key_defaults`): `options(mieco.key_defaults =
+    TRUE)`, `mieco.options.key_defaults = True` in Python, `--key-defaults` on the command line, or the environment variable
+    `MIECO_KEY_DEFAULTS=1` for all three. Then `nmit(x)` needs no `subjects`; `da_ttest()` and the
+    other tests that can be paired, are; `permanova()` permutes whole subjects; `combat()` knows the batches; and `decontam()` takes its
+    negative controls from MIxS's `samp_category`. Each call says which columns it took and why, and its record has them. What is given is
+    used, `NULL` too. It is off unless you turn it on; a call that lacks such a column then says which one the file names.
+  * `neg` of `decontam()`, `decontam_not()` and `plot_frequency()` takes the name of a column with MIxS's
+    `samp_category`.
+* mieco needs R 4.0 or newer (it was 3.6).
+* `da_sensitivity()` on the command line, and `mieco_check()` of it, take `zeros` and `pseudocount` together when one of them
+  is varied (`--zeros true --pseudocount 0.5 1`), as the R function did.

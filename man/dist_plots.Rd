@@ -27,7 +27,7 @@ function that made \code{x}, kept in its \code{.mieco} attribute
 (\code{attr(x, ".mieco")$clust}; see \link{mieco}):
 \itemize{
 \item Not set (\code{clust = NULL}, the default): the plot clusters them itself,
-by average linkage (UPGMA, \code{\link[stats:hclust]{stats::hclust()}}), so that similar samples
+by average linkage (UPGMA; see \link{mieco_clustering}), so that similar samples
 sit together. \code{x} is not changed.
 \item \code{"none"} (\code{clust = FALSE}): their order in \code{x}, which is the input's.
 \item A clustering method: \code{x} is already in that order, which is kept.

@@ -626,7 +626,7 @@ int mi_at_most (double v, const char *arg, int most) {
 }
 
 void mi_frame_replace (mi_frame_t *f, const char *name, const mi_node *value) {
-  for (int a = 0; a < f->n_args; a++) if (strcmp(f->table[a].name, name) == 0) f->value[a] = value;
+  for (int a = 0; a < f->n_args; a++) if (strcmp(f->table[a].name, name) == 0) { if (a < MI_MAX_ARGS) f->value[a] = value; else f->more[a - MI_MAX_ARGS] = value; }
 }
 
 static void mark (mi_scan_t *s, const char *arg, const char *miss, const mi_node *names) {
@@ -664,7 +664,14 @@ static void formula_columns (mi_scan_t *s, const char *text) {
 int mi_sample_scan (const mi_frame_t *f, const char *const *inputs, const char *const *vars, int margin, mi_scan_t *s) {
 
   mi_formula_err_t err;
+  size_t           most = 0;
   memset(s, 0, sizeof(*s));
+  while (vars[most]) most++;
+  s->value_of   = (const char **)    mi_alloc(most + 1, sizeof(char *));
+  s->value      = (const mi_node **) mi_alloc(most + 1, sizeof(mi_node *));
+  s->table_of   = (const char **)    mi_alloc(most + 1, sizeof(char *));
+  s->table_rows = (int **)           mi_alloc(most + 1, sizeof(int *));
+  s->dist_of    = (const char **)    mi_alloc(most + 1, sizeof(char *));
   for (int k = 0; inputs[k]; k++) {
     s->input[k] = inputs[k];
     if (!mi_samples_read(f, mi_frame_value(f, inputs[k]), inputs[k], margin, &s->xs[k])) return 0;

@@ -84,6 +84,10 @@ variable.
 column (\code{by}), the number of levels and of those tested (\code{n_levels},
 \code{n_tested}), what the p-values were adjusted over (\code{adjust}) and how
 (\code{p_adjust}); for the result of one level, \code{by} and its \code{level}.
+\item \code{keys}: of the arguments that were taken from what a moxi file says of its
+samples, the keys that they came from, named by argument:
+\code{c(subjects = "subject_key")}. The columns are in \code{args}; and \code{key_defaults},
+\code{TRUE}, says that this was turned on (see \link{mieco_key_defaults}).
 }
 
 The steps of the first argument that is a mieco result come first, so a

@@ -65,7 +65,8 @@ principal component of their centred log ratios; one of
 \code{\link[stats:hclust]{stats::hclust()}}'s linkage methods (\code{"average"}, \code{"complete"},
 \code{"single"}, \code{"ward.D"}, \code{"ward.D2"}, \code{"mcquitty"}, \code{"median"} or
 \code{"centroid"}) for its leaf order; or \code{"none"}, \code{FALSE} or \code{NULL}
-for their input order. The same values as \code{\link[=beta_div]{beta_div()}}'s \code{clust}.}
+for their input order. The same values as \code{\link[=beta_div]{beta_div()}}'s \code{clust}.
+(Ties: \link{mieco_clustering}.)}
 
 \item{heatmap}{Also draw, below the bars, a heatmap of the drawn
 features' centred log ratios (see Details). Default: \code{FALSE}.}

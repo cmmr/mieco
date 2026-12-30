@@ -35,6 +35,7 @@ from ._dataset import example, read_biom, read_moxi, read_result, write_biom
 from ._errors import Error, InputError, MiecoWarning, NotNativeError
 from ._functions import *  # noqa: F403
 from ._node import NA, Node, is_na
+from ._options import options
 from ._plot import Figure
 from ._result import Dataset, Result
 from ._schema import check, resolve, schema
@@ -58,6 +59,7 @@ __all__ = [
     "functions",
     "has",
     "is_na",
+    "options",
     "read_biom",
     "read_moxi",
     "read_result",

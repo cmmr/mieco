@@ -227,10 +227,10 @@ static void add_field (moxi_writer *w, uint32_t axis, const char *name, uint32_t
 //======================================================
 // The structural keys (moxi's specification, 15.1).
 //======================================================
-static const char *const KEY_NAMES[MI_N_KEYS] = { "subject", "time" };
+static const char *const KEY_NAMES[MI_N_KEYS] = { "subject", "time", "batch" };
 
-MI_NORET static void same_column (const char *name) {
-  mi_input_error("keys", NULL, "`keys`: the column \"%s\" can't be both the subject and the time.", name);
+MI_NORET static void same_column (const char *name, int a, int b) {
+  mi_input_error("keys", NULL, "`keys`: the column \"%s\" can't be both the %s and the %s.", name, KEY_NAMES[a < b ? a : b], KEY_NAMES[a < b ? b : a]);
 }
 
 void mi_study_keys (const mi_node *keys, mi_study_t *s) {
@@ -244,14 +244,14 @@ void mi_study_keys (const mi_node *keys, mi_study_t *s) {
     while (k < MI_N_KEYS && !(names->v.s[j] && strcmp(names->v.s[j], KEY_NAMES[k]) == 0)) k++;
     if (k == MI_N_KEYS || !x || !*x || s->key[k]) ok = 0; else s->key[k] = x;
   }
-  if (!ok) mi_input_error("keys", NULL, "`keys` must be names of columns of `data`, called \"subject\" and \"time\", each once.");
-  if (s->key[0] && s->key[1] && strcmp(s->key[0], s->key[1]) == 0) same_column(s->key[0]);
+  if (!ok) mi_input_error("keys", NULL, "`keys` must be names of columns of `data`, called \"subject\", \"time\" and \"batch\", each once.");
+  for (int a = 0; a < MI_N_KEYS; a++) for (int b = 0; b < a; b++) if (s->key[a] && s->key[b] && strcmp(s->key[a], s->key[b]) == 0) same_column(s->key[a], a, b);
 }
 
 int mi_moxi_key_fits (int key, const mi_node *x) {
   if (mi_node_attr(x, "dim")) return 0;
   if (x->type == MI_T_INTEGER || (key == MI_KEY_TIME && x->type == MI_T_DOUBLE)) return 1;
-  return key == MI_KEY_SUBJECT && (x->type == MI_T_STRING || (x->type == MI_T_DOUBLE && !mi_node_attr(x, "class")));
+  return key != MI_KEY_TIME && (x->type == MI_T_STRING || (x->type == MI_T_DOUBLE && !mi_node_attr(x, "class")));
 }
 
 // Column `name` of `data`, or NULL.
@@ -266,6 +266,7 @@ static void check_key (int k, const char *name, const mi_node *x) {
   if (!x) mi_input_error("keys", NULL, "`keys`: the metadata of the samples has no column \"%s\".", name);
   if (mi_moxi_key_fits(k, x)) return;
   if (k == MI_KEY_SUBJECT) mi_input_error("keys", NULL, "`keys`: the column \"%s\" can't name subjects: it must be text, whole numbers or a factor.", name);
+  if (k == MI_KEY_BATCH) mi_input_error("keys", NULL, "`keys`: the column \"%s\" can't name batches: it must be text, whole numbers or a factor.", name);
   mi_input_error("keys", NULL, "`keys`: the column \"%s\" has no times: it must be numbers, dates, or a factor whose levels are in order.", name);
 }
 
@@ -329,7 +330,22 @@ static mi_node *taken (const mi_node *x, const int *at, int n) {
   return out;
 }
 
-static void add_data (moxi_writer *w, uint32_t axis, const mi_node *data, const char *const *ids, int n, const char *subject, moxi_file *from) {
+// The names of batches: of whole numbers, a factor of these, in their order (a batch is a
+// name in the format, too).
+static const mi_node *batch_names (const mi_node *x) {
+  if (mi_node_inherits(x, "factor") || !(x->type == MI_T_INTEGER || x->type == MI_T_DOUBLE)) return x;
+  mi_factor_t g;
+  mi_factor_read(x, "keys", &g);
+  g.names = NULL;
+  return mi_factor_node(&g);
+}
+
+// Whether column `name` is what key k of the study says.
+static int is_key (const char *const key[MI_N_KEYS], int k, const char *name, const mi_node *x) {
+  return key && key[k] && strcmp(name, key[k]) == 0 && mi_moxi_key_fits(k, x);
+}
+
+static void add_data (moxi_writer *w, uint32_t axis, const mi_node *data, const char *const *ids, int n, const char *const key[MI_N_KEYS], moxi_file *from) {
   const mi_node *names = mi_node_attr(data, "names"), *rows = mi_node_attr(data, "row.names");
   if (data->type != MI_T_LIST || !names || !data->n) return;
   size_t n_rows = data->v.list[0]->type == MI_T_LIST || !mi_node_attr(data->v.list[0], "dim") ? data->v.list[0]->n : rows ? rows->n : 0;
@@ -339,7 +355,8 @@ static void add_data (moxi_writer *w, uint32_t axis, const mi_node *data, const 
     const mi_node *x    = data->v.list[j];
     const char    *name = unique[j] && *unique[j] ? unique[j] : mi_text("V%d", (int) j + 1);
     uint32_t       no   = mi_node_attr(x, "dim") ? MOXI_NONE
-      : subject && strcmp(name, subject) == 0 && mi_moxi_key_fits(MI_KEY_SUBJECT, x) ? add_subjects(w, taken(x, at, n), from) : mi_moxi_column(w, taken(x, at, n));
+      : is_key(key, MI_KEY_SUBJECT, name, x) ? add_subjects(w, taken(x, at, n), from)
+      : mi_moxi_column(w, taken(is_key(key, MI_KEY_BATCH, name, x) ? batch_names(x) : x, at, n));
     if (no == MOXI_NONE) { mi_warning("`data`: the column \"%s\" was left out: a file has no type for it.", name); continue; }
     add_field(w, axis, name, no, NULL);
   }
@@ -567,8 +584,8 @@ static int are_counts (const mi_node *x) {
   return 1;
 }
 
-void mi_moxi_add_data (moxi_writer *w, uint32_t axis, const mi_node *data, const mi_node *ids, const char *subject, moxi_file *from) {
-  add_data(w, axis, data, ids->v.s, (int) ids->n, subject, from);
+void mi_moxi_add_data (moxi_writer *w, uint32_t axis, const mi_node *data, const mi_node *ids, const char *const key[MI_N_KEYS], moxi_file *from) {
+  add_data(w, axis, data, ids->v.s, (int) ids->n, key, from);
 }
 
 uint32_t mi_moxi_add_tree (moxi_writer *w, uint32_t axis, const char *name, const mi_node *tree, const mi_node *ids) {
@@ -622,7 +639,7 @@ void mi_moxi_add_study (moxi_writer *w, const mi_study_t *s, mi_study_at_t *at) 
 
   at->samples = add_axis(w, "sample", MOXI_ROLE_SAMPLE, ids, n, s->counts ? "counts" : "data", "sample");
   for (int k = 0; k < MI_N_KEYS; k++) if (s->key[k]) check_key(k, s->key[k], column_named(s->data, s->key[k]));
-  if (s->data) add_data(w, at->samples, s->data, ids, n, s->key[MI_KEY_SUBJECT], NULL);
+  if (s->data) add_data(w, at->samples, s->data, ids, n, s->key, NULL);
   for (int k = 0; k < MI_N_KEYS; k++) if (s->key[k]) mi_moxi_text(w, MOXI_OWNER_FILE, 0, MI_KEY_ATTR[k], s->key[k]);
   if (!s->counts) return;
   at->features = add_axis(w, "feature", MOXI_ROLE_FEATURE, features, all, map ? "tree" : "counts", "feature");
@@ -637,9 +654,10 @@ void mi_moxi_add_study (moxi_writer *w, const mi_study_t *s, mi_study_at_t *at) 
 // samples'.
 static moxi_file *with_keys (moxi_file *f, const mi_study_t *s) {
   static const mi_source_t src = { "keys", "`keys`", "" };
+  static const int NUMBER[MI_N_KEYS] = { MOXI_KEY_SUBJECT, MOXI_KEY_TIME, MOXI_KEY_BATCH };
   moxi_object    drop[3 * MI_N_KEYS];
-  uint8_t        owner[MI_N_KEYS] = { MOXI_OWNER_FILE, MOXI_OWNER_FILE };
-  const mi_node *subjects = NULL;
+  uint8_t        owner[MI_N_KEYS] = { MOXI_OWNER_FILE, MOXI_OWNER_FILE, MOXI_OWNER_FILE };
+  const mi_node *subjects = NULL, *batches = NULL;
   moxi_change    change;
   moxi_info      info;
   uint32_t       n = 0;
@@ -652,7 +670,7 @@ static moxi_file *with_keys (moxi_file *f, const mi_study_t *s) {
     const mi_node *x = NULL;
     if (field != MOXI_NONE) { moxi_get_field(f, field, &fd); x = mi_moxi_column_at(f, fd.array, &src); }
     check_key(k, name, x);
-    if (!s->key[1 - k] && moxi_axis_key(f, 0, k == MI_KEY_TIME ? MOXI_KEY_SUBJECT : MOXI_KEY_TIME, &other) == MOXI_OK && other == field) same_column(name);
+    for (int j = 0; j < MI_N_KEYS; j++) if (j != k && !s->key[j] && moxi_axis_key(f, 0, NUMBER[j], &other) == MOXI_OK && other == field) same_column(name, j, k);
     if ((a = moxi_find_attr(f, MOXI_OWNER_AXIS, 0, MI_KEY_ATTR[k], strlen(MI_KEY_ATTR[k]))) != MOXI_NONE) { drop[n].kind = MOXI_ATTRIBUTE; drop[n++].number = a; }
     if ((a = moxi_find_attr(f, MOXI_OWNER_FILE, 0, MI_KEY_ATTR[k], strlen(MI_KEY_ATTR[k]))) != MOXI_NONE) {
       moxi_attr      at;
@@ -662,6 +680,7 @@ static moxi_file *with_keys (moxi_file *f, const mi_study_t *s) {
       else owner[k] = MOXI_OWNER_AXIS;
     }
     else for (uint32_t j = 1; j < info.n_axes; j++) if (moxi_find_field(f, MOXI_OWNER_AXIS, j, name, strlen(name)) != MOXI_NONE) owner[k] = MOXI_OWNER_AXIS;
+    if (k == MI_KEY_BATCH && batch_names(x) != x) { batches = batch_names(x); drop[n].kind = MOXI_OWNER_FIELD; drop[n++].number = field; }
     if (k == MI_KEY_SUBJECT) { subjects = x; drop[n].kind = MOXI_OWNER_FIELD; drop[n++].number = field; }
   }
   moxi_writer *w = mi_moxi_new();
@@ -670,6 +689,7 @@ static moxi_file *with_keys (moxi_file *f, const mi_study_t *s) {
   change.n_drop = n;
   mi_moxi_ok(w, moxi_add_dataset(w, f, &change));
   if (subjects) add_field(w, 0, s->key[MI_KEY_SUBJECT], add_subjects(w, subjects, f), NULL);
+  if (batches)  add_field(w, 0, s->key[MI_KEY_BATCH], mi_moxi_column(w, batches), NULL);
   for (int k = 0; k < MI_N_KEYS; k++) if (s->key[k]) mi_moxi_text(w, owner[k], 0, MI_KEY_ATTR[k], s->key[k]);
   return mi_moxi_finish(w);
 }
@@ -695,7 +715,7 @@ void mi_study_file (moxi_file *f, const char *matrix, const mi_study_t *s, const
     // (What the file says of its columns holds for those of the same names.)
     for (int k = 0; k < MI_N_KEYS; k++) {
       const mi_node *col = s->key[k] ? NULL : column_named(own.data, x.key[k]);
-      if (col && s->key[1 - k] && strcmp(s->key[1 - k], x.key[k]) == 0) same_column(x.key[k]);
+      for (int j = 0; col && j < MI_N_KEYS; j++) if (j != k && s->key[j] && strcmp(s->key[j], x.key[k]) == 0) same_column(x.key[k], j, k);
       if (col && mi_moxi_key_fits(k, col)) own.key[k] = x.key[k];
     }
     if (!s->tree)     own.tree     = x.tree;

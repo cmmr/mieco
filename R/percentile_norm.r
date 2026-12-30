@@ -29,6 +29,8 @@
 #'        the samples by name when both are named), or the name of a column
 #'        of `data`. Each batch needs at least `min_controls` controls.
 #'        Default `NULL`: all the samples are one batch.
+#'        With [mieco_key_defaults] on, a moxi file's `batch_key` when not
+#'        given.
 #'
 #' @param groups  Each sample's group, of which one is the controls
 #'        (`control`) and every other the cases: one value per sample, or

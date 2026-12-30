@@ -1,5 +1,8 @@
 # Hierarchical clustering in the core
 
+> **2026-12-30: ties are no longer `hclust()`'s** (the owner's decision). See [Ties](#ties). What is said below of the same
+> bits as R's holds where no distances tie; the comparisons of tied matrices are of 2026-12-25.
+
 What `stats::hclust()` stood before ([core_library.md](core_library.md), "What
 the core still takes from R", part 3): the argument `clust` of every distance.
 Built 2026-12-25. `clust` is native, in every binding, and R's functions use
@@ -65,7 +68,7 @@ two steps; its source was not read.
    shortest distances", is not R's: it differed in up to 3% of the matrices
    with ties, for single, centroid and median.
 
-**No input is known where ties leave the answer open:** see the next section.
+Since 2026-12-30 this is no longer the core's rule: "Ties", below.
 
 ## How accurate
 
@@ -107,6 +110,39 @@ MinGW-w64 program under Wine.
 on (or 1e150, squared by ward.D2) `hclust()` returns an order with points that
 don't exist. The core clusters what it can, and otherwise returns
 `HCLUST_TOO_LARGE`: "The distances are too large to cluster; rescale them."
+
+## Ties
+
+Built 2026-12-30. `hclust()` merges whatever is nearest to the last bit. Distances that are the same but were computed
+differently (`exp()` of another library, another order of a sum) then give another tree on another computer.
+
+**The rule** (`hclust.c`, for all eight methods and every caller):
+
+1. A merge ties with the shortest one when its distance is within 1e-12 of the largest distance of it (ward.D2: of the largest square).
+2. A cluster has the place of its first sample. Of tied merges, the one whose first cluster begins earliest goes first, and of
+   these the one whose second does.
+3. The heights of consecutive merges within that of the first of them are that one's. So they never decrease by a last bit, and
+   a cut at a height takes all of a tie or none.
+
+What isn't determined still: distances that differ by about 1e-12 itself (a tie to one computer and not to the other), which
+data don't have but by accident; the rule moves the edge there from 0, where every real tie lies.
+
+**Why 1e-12.** `data-raw/perturb/ties_linkage.r` puts the features of seven tables in another order (few values, repeated samples, features turned round; up to 500
+samples, 30,000 features), for every metric but UniFrac: the distances part by up to 3.4e-14 of the largest (aitchison, 30,000
+features), and the heights by 1.0e-13 (ward.D, 400 samples). With 1e-12 no tree had other merges. Distances of real data that
+differ have more between them: Bray-Curtis of samples of 10^5 reads, 1e-11 at the least.
+
+**Beside `hclust()`:** without ties, the same bits as before (`tests/full/core_hclust.r`: random trees of 2 to 200 points).
+With ties, the tree is that of the rule done by hand in R (`hc_rule()`), and stays when the distances are moved by their last bits (`hc_moved()`).
+
+**On other machines** (`data-raw/perturb/trees.r`: five tables with ties, every metric, the eight linkages, 12 stand-ins for another maths library or compiler):
+of 20,544 trees, none has other merges than the plain build's; of R's `hclust()` of the same distances, 602 have. No stored outcome is beyond its tolerance in
+`stored_test.r`, which had left one out.
+
+**Stored again:** 4 of the 137,934 outcomes, `jaccard()` twice and `sorensen_nestedness()` once with `clust`, and `nmit(clust = "average")`. Each has ties
+(5,349 exact ones; the other two, one pair that rounding had parted).
+
+`halla()` keeps SciPy's own clustering (`halla.c`), ties included.
 
 ## `clust` in a call by name
 

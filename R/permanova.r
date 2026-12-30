@@ -75,7 +75,9 @@
 #'        plot, such as each subject's treatment. Give at most one of
 #'        `strata`, `plots` and a `permutations` matrix. A tested variable that
 #'        changes within plots is an error. See **Repeated
-#'        samples**. Default: `NULL`: samples are permuted, not whole plots.
+#'        samples**. Default: `NULL`: samples are permuted, not whole plots. With
+#'        [mieco_key_defaults] on, a moxi file's `subject_key` when neither
+#'        this, `strata` nor a `permutations` matrix is given.
 #'
 #' @param seed  An integer seed for the random permutations. The same seed
 #'        gives the same p-values. Default: `0`

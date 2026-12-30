@@ -6,6 +6,7 @@
 // data_column() (R/mieco_resolve.r). And the nodes as R's functions look at them.
 
 #include "schema_ask.h"
+#include "study_keys.h"
 
 #include <limits.h>
 
@@ -219,7 +220,7 @@ static void frame_columns (const mi_node *data, info_t *info) {
 //======================================================
 // A summary, as a list: schema_data().
 //======================================================
-static const char *const FIELDS[] = { "columns", "features", "tips", "ranks", "n_samples", "n_features", "tree", "values", NULL };
+static const char *const FIELDS[] = { "columns", "features", "tips", "ranks", "n_samples", "n_features", "tree", "values", "keys", NULL };
 
 static int is_one_of (const char *s, const char *const *words) {
   for (int k = 0; words[k]; k++) if (same(s, words[k])) return 1;
@@ -276,7 +277,7 @@ static const char *read_column (const char *name, const mi_node *k, facts_t *f) 
 
 const char *ask_data (const mi_node *data, info_t *info) {
 
-  static const info_t NOTHING = { 0, 0, NULL, NULL, NULL, NULL, NONE, NONE, NONE, NULL, NULL, NULL };
+  static const info_t NOTHING = { 0, 0, NULL, NULL, NULL, NULL, NONE, NONE, NONE, NULL, NULL, NULL, NULL };
   const mi_node      *x;
   double              d;
   *info = NOTHING;
@@ -284,13 +285,14 @@ const char *ask_data (const mi_node *data, info_t *info) {
   if ((x = mi_node_attr(data, ".error")) != NULL) return x->v.s[0];   // (What the binding found.)
   if (mi_node_inherits(data, "data.frame") && data->type == MI_T_LIST) {
     frame_columns(mi_sample_data(data), info);
+    info->keys = mi_node_attr(data, ".keys");   // (Of a study's metadata, by the binding.)
     return NULL;
   }
 
   const mi_node *names = data->type == MI_T_LIST ? mi_node_attr(data, "names") : NULL;
   int            ok    = names != NULL;
   for (size_t k = 0; ok && k < names->n; k++) ok = is_one_of(names->v.s[k], FIELDS);
-  if (!ok) return "`data` must be NULL, a data frame of sample metadata, or a list with `columns`, `features`, `tips`, `ranks`, `n_samples`, `n_features`, `tree` and `values`.";
+  if (!ok) return "`data` must be NULL, a data frame of sample metadata, or a list with `columns`, `features`, `tips`, `ranks`, `n_samples`, `n_features`, `tree`, `values` and `keys`.";
 
   info_t         out  = NOTHING;
   const mi_node *cols = ask_get(data, "columns");
@@ -328,6 +330,19 @@ const char *ask_data (const mi_node *data, info_t *info) {
     out.n_features = (int) d;
   }
   else if (out.features) out.n_features = (int) out.features->n;
+  if (!is_null(x = ask_get(data, "keys"))) {
+    // (From JSON, a list of a text each.)
+    const mi_node *nms = mi_node_attr(x, "names");
+    mi_node       *all = mi_node_new(NULL, MI_T_STRING, x->n);
+    int            good = !x->n || (nms && (x->type == MI_T_STRING || x->type == MI_T_LIST));
+    for (size_t k = 0; good && k < x->n; k++) {
+      all->v.s[k] = x->type == MI_T_STRING ? x->v.s[k] : ask_one(ask_unlist(x->v.list[k]));
+      good = all->v.s[k] && mi_key_named(nms->v.s[k]);
+    }
+    if (!good) return "`data$keys` must name columns, by \"subject\", \"time\", \"batch\" and \"controls\".";
+    if (x->n) mi_node_set_attr(NULL, all, "names", (mi_node *) nms);
+    out.keys = all;
+  }
   for (int k = 0; k < out.n_columns; k++) out.column[k].n_samples = out.n_samples;
   *info = out;
   return NULL;

@@ -18,6 +18,8 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence
 from . import _convert
 from ._errors import InputError
 from ._node import Node, named_list, strings
+from ._options import options
+from ._result import Dataset
 
 # The fields that can hold several values: lists, also when they hold one.
 SEVERAL = frozenset(
@@ -30,7 +32,7 @@ ONE = {("model", "columns"), ("argument", "class"), ("condition", "class"), ("ch
 BY_NAME = frozenset(["levels", "left_out", "plots"])
 
 # The fields of a summary of the data, by which it is told from a table of columns.
-SUMMARY = frozenset("columns features tips ranks n_samples n_features tree values".split())
+SUMMARY = frozenset("columns features tips ranks n_samples n_features tree values keys".split())
 
 
 def plain(node: Node, field: str = "", of: str = "") -> Any:
@@ -144,6 +146,10 @@ def data_node(data: Any) -> Optional[Node]:
         return None
     if isinstance(data, Mapping) and data and set(data) <= SUMMARY:
         return _convert.argument("data", dict(data))
+    if isinstance(data, Dataset):  # Its metadata, and which columns its keys name.
+        parts, roles = data._part("data"), data._part("roles")
+        keys = strings([]) if roles.type == "null" else roles
+        return named_list({"keys": keys}) if parts.type == "null" else Node(parts.type, parts.values, {**parts.attrs, ".keys": keys})
     return _convert.argument("data", data, _convert.metadata)
 
 
@@ -161,6 +167,8 @@ def request(what: str, fn: str, args: Any, data: Any, kind: Any, supplies: Any, 
     nodes.update({name: _convert.argument(name, value) for name, value in more.items() if value is not None})
     if data is not None:
         nodes["data"] = data_node(data)
+    if options.key_defaults is not None:
+        nodes["key_defaults"] = _convert.argument("key_defaults", options.key_defaults)
     out = plain_answer(_call.finish(what, _call.run_core(what, nodes)))
     same = out.pop(".same")
     if out["args"] is not None:
@@ -196,9 +204,10 @@ def check(
     """Check the arguments of a call without running it: their types, limits, choices, and what the data can say.
 
     ``args`` is a dict of the arguments, without those that hold tables or results. ``data``
-    is the metadata (a DataFrame, or a dict of columns), or a summary of the data as R's
+    is the metadata (a DataFrame, or a dict of columns; or a :class:`mieco.Dataset`, whose keys
+    stand for arguments that are left out when ``mieco.options.key_defaults`` is on), or a summary of the data as R's
     ``mieco_data()`` makes it (a dict of ``columns``, ``n_samples``, ``features``,
-    ``tree``, ``values``, ...). ``kind`` is the result that a ``plot_*`` function draws, or
+    ``tree``, ``values``, ``keys``, ...). ``kind`` is the result that a ``plot_*`` function draws, or
     its kinds; ``supplies`` names the arguments that the call will have besides; and
     ``labels`` are a form's words for the arguments. See R's ``?mieco_check``.
 

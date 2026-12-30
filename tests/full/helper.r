@@ -212,11 +212,6 @@ STORED_TOL <- c(
   rpca_joint = 1e-7,
   # Eigenvectors of eigenvalues that are close.
   diffusion_map = 1e-7 )
-# Cases that wait for a decision (plans/perturbation.md, "Open"): asked of only where
-# MIECO_SAME_BITS says that the machine is as the one that stored them.
-STORED_OPEN <- c(
-  # Three samples: the order of an average linkage's tied distances.
-  'secom_dcor 3166' )
 native_stored_differ <- function (file, tol = NULL, fns = NULL, path = file.path('..', 'expected', paste0('native_', file, '.rds'))) {
   ref   <- readRDS(path)
   requireNamespace('Matrix', quietly = TRUE)   # (Or the first of its tables loads it, and says so.)
@@ -232,7 +227,6 @@ native_stored_differ <- function (file, tol = NULL, fns = NULL, path = file.path
     identical(now$value[[1L]], was[[1L]]) || identical(now$value[[2L]], was[[2L]]) &&
       isTRUE(abs(now$value[[3L]] - was[[3L]]) <= within(ref$fns[[ref$fn[[i]]]]) * max(1, was[[4L]]))
   }, NA)
-  if (is.null(tol) && !identical(Sys.getenv('MIECO_SAME_BITS'), '1')) ok <- ok | sprintf('%s %d', ref$fns[ref$fn[which]], which) %in% STORED_OPEN
   bad <- which[!ok]
   for (i in utils::head(bad, 5L)) {
     a <- args(i)

@@ -26,7 +26,9 @@ sample's relative abundances matter.}
 \item{batch}{The batch of each sample: one value per sample (matched to
 the samples by name when both are named), or the name of a column
 of \code{data}. Each batch needs at least \code{min_controls} controls.
-Default \code{NULL}: all the samples are one batch.}
+Default \code{NULL}: all the samples are one batch.
+With \link{mieco_key_defaults} on, a moxi file's \code{batch_key} when not
+given.}
 
 \item{groups}{Each sample's group, of which one is the controls
 (\code{control}) and every other the cases: one value per sample, or

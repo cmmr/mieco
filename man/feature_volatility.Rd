@@ -35,15 +35,15 @@ sparse).}
 \item{subjects}{Optional: the subject (individual) of each sample, for
 the chart's trajectories (q2's \code{individual_id_column}): one value
 per sample, or a column name of \code{data}. \code{NULL} for none.
-A moxi object with a \code{subject_key} needs none (\strong{Keys} in
-\code{\link[=read_moxi]{read_moxi()}}).}
+With \link{mieco_key_defaults} on, a moxi file's \code{subject_key} when not
+given.}
 
 \item{states}{The state (time point) of each sample, the forest's
 target: numeric, such as days or visit numbers (q2's
 \code{state_column}), one value per sample or a column name of \code{data}.
 At least two distinct values.
-A moxi object with a \code{time_key} needs none (\strong{Keys} in
-\code{\link[=read_moxi]{read_moxi()}}).}
+With \link{mieco_key_defaults} on, a moxi file's \code{time_key} when not
+given.}
 
 \item{groups}{Optional: the group of each sample, a mean line per group
 in the chart, given as \code{states} is. Default: \code{NULL}, one group of

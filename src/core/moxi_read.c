@@ -459,7 +459,7 @@ static mi_node *read_data (const reader_t *r, const char *matrix, int side) {
 //======================================================
 // The columns that play a part: moxi_roles().
 //======================================================
-const char *const MI_KEY_ATTR[MI_N_KEYS] = { "subject_key", "time_key" };
+const char *const MI_KEY_ATTR[MI_N_KEYS] = { "subject_key", "time_key", "batch_key" };
 
 static const char *const CATEGORIES[] = { "negative control", "sample", "positive control", "PCR standard", "Other" };
 #define N_CATEGORIES 5
@@ -489,7 +489,7 @@ mi_node *mi_category_negative (const mi_node *x) {
 }
 
 static void read_roles (const reader_t *r, int side, mi_moxi_t *out) {
-  static const int KEYS[MI_N_KEYS] = { MOXI_KEY_SUBJECT, MOXI_KEY_TIME };
+  static const int KEYS[MI_N_KEYS] = { MOXI_KEY_SUBJECT, MOXI_KEY_TIME, MOXI_KEY_BATCH };
   for (int k = 0; k < MI_N_KEYS; k++) {
     uint32_t   field;
     moxi_field f;

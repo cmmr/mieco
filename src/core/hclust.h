@@ -2,7 +2,7 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
 // What core/hclust.c gives its callers: hierarchical clustering, with the
-// results of R's stats::hclust(). And core/hclust_cut.c: what R's cutree(),
+// results of R's stats::hclust() but for ties, which have a rule of their own. And core/hclust_cut.c: what R's cutree(),
 // cophenetic() and reorder.dendrogram() do with such a tree.
 
 #ifndef MIECO_HCLUST_H

@@ -252,7 +252,7 @@ merged with JSON files needs only these two run again.
 
 ## 5. moxi library 0.6.0, format 0.3 (2026-12-30)
 
-moxi at `ad23aa2`. What it changed is in its `plans/format-0.3.md` and `docs/design.md`,
+moxi at `21629a9`. What it changed is in its `plans/format-0.3.md` and `docs/design.md`,
 sections 24 to 27.
 
 **Three ways to store a matrix.** Dense; sparse, where a cell that isn't stored is zero, and a
@@ -270,43 +270,61 @@ that needed nothing. Where mieco reads:
 
 A negative zero is kept in a sparse matrix now, so fewer results need their values twice.
 
-**Keys** (15.1 of the specification). `mi_moxi_parts()` gives the columns that `subject_key` and
-`time_key` name for the samples (`moxi_axis_key()`), and `samp_category` when it has a negative control.
-`mi_key_arg()` (`dataset.c`) is the one list of the arguments that they stand for; `mi_dataset_args()` (Python),
-the C program (`add_keys()`, into the call's record) and R (`native_keys()`, by `.key_args`) all ask it, and so does the
-generator of Python's signatures (`common.keyed()`, from its source).
+**Keys** (15.1 of the specification): `subject_key`, `time_key` and `batch_key`, and `samp_category` when it has a
+negative control. `mi_moxi_parts()` gives the samples' columns (`moxi_axis_key()`).
 
-| Function | Argument, from |
+**The switch (the owner, 2026-12-30): key defaults are off unless they are turned on.** mieco doesn't mind which format
+its input came in, so the same call on the same numbers mustn't change with a file's attributes unless that is asked for.
+
+| Where | Setting |
 |:--|:--|
-| `ctf()`, `feature_volatility()`, `first_differences()`, `first_distances()`, `volatility()` | `subjects`, subject; `states`, time |
-| `nmit()` | `subjects`, subject |
-| `principal_response_curves()` | `time`, time |
-| `subject_summary()` | `subjects`, subject; `states`, time, for a `measure` other than `"mean"` |
-| `decontam()`, `decontam_not()`; `plot_frequency()` (R alone) | `neg`, `samp_category` |
+| all | the environment variable `MIECO_KEY_DEFAULTS`: 1 or true; unset, empty, 0 or false is off; anything else is an error |
+| R | `options(mieco.key_defaults = TRUE)`; `FALSE` is off, whatever the environment says |
+| Python | `mieco.options.key_defaults`: `True`, `False`, or `None` for the environment |
+| Command line | `--key-defaults`; `--key-defaults false` is off, whatever the environment says |
 
-- **The rule: an argument that a function can't do without, and is left out.** An argument given is used,
-  `NULL` too. The record says the column, as if it had been named.
-- The study is that of `data`, or, without it, that of `counts`. A function of other objects (`x`, `dm`) needs
-  the study as `data`.
-- **Not given a default:** `subjects` of `alpha_wilcoxon()`, `alpha_ttest()`, `da_wilcoxon()`, `da_ttest()`,
-  `dysbiosis_score()` and `rademu()` (and what reaches these by `alpha_test()`, `da_test()`, `da_sensitivity()`). There
-  `NULL` means something: an unpaired test. A file that has subjects, as most should, would turn
-  every comparison of two groups of people into a paired test, which stops, or drops everyone who isn't in both.
-  To change it: one line in `mi_key_arg()`. Recommended instead, if anything: a message that the study
-  names subjects and the test doesn't use them.
-- A random effect is a term of a formula (`(1 | subject)`), and no argument that a key could fill.
+`mi_key_defaults()` (`study_keys.c`) alone reads it. Off: as if the file had no keys, without a message, except that the error of a
+required argument that is missing names the file's column and says how to turn them on. The help is `?mieco_key_defaults`.
+
+**On** (the owner, the same day: "all in", which replaces "optional subjects get no default"):
+
+| Argument | From | Functions |
+|:--|:--|:--|
+| `subjects` | subject | `ctf()`, `feature_volatility()`, `first_differences()`, `first_distances()`, `volatility()`, `nmit()`, `subject_summary()`; and optional, `alpha_wilcoxon()`, `alpha_ttest()`, `da_wilcoxon()`, `da_ttest()`, `dysbiosis_score()`, `rademu()` |
+| `plots` | subject | `permanova()`, `principal_response_curves()` |
+| `states`, `time` | time | the longitudinal functions, `subject_summary()` for a `measure` other than `"mean"`, `principal_response_curves()` |
+| `batch` | batch | `combat()`, `combat_seq()`, `mmuphin()`, `conqur()`, `conqur_tune()`, `batch_correct()`, `decontam()`, `percentile_norm()` |
+| `neg` | `samp_category` | `decontam()`, `decontam_not()`; `plot_frequency()` (R alone) |
+
+- `alpha_test()`, `da_test()`, `dist_test()` and `da_sensitivity()` as the test that they call. `mi_key_fill()` is the one
+  list; R (`native_keys()`), Python and the C program (`add_keys()`) ask it, and the generator of Python's
+  signatures reads its source.
+- **What is given is used**, no value too: `NULL` in R, `None` in Python (not given is `mieco`'s own default there, so such an
+  argument is optional in the signature and its absence an error of the call), `--null subjects` on the command line.
+- **It is said**, in the same words everywhere: `subjects: column 'who' (the file's subject_key), so the test is paired: give NULL for
+  an unpaired one.` (class `mieco_keys`.) The record's `args` have the column as if it had been named, and beside them `keys` says which
+  argument came from which key, and `key_defaults` that they were on. `print()` and `methods_text()` say the column.
+- `mieco_check()` and `mieco_resolve()` know the keys when `data` is a study or `mieco_data()` of one.
+- The study is that of `data`, or, without it, that of `counts`. A function of other objects (`x`, `dm`) needs the study as `data`.
+- **Not filled, and why.** `subjects` or `plots` when `strata` or a matrix of permutations is given: that says already what is exchanged.
+  `strata` itself, of 22 functions: blocks of any kind, and where a variable is one of whole subjects, blocks of these leave nothing to
+  permute. `trend` of `alpha_lm()` and `da_lm()`: it asks another question. `gradient` of `titan()`: an environmental variable. `folds`, `split`,
+  `groups`, `sources`: a question of the design. A random effect is a term of a formula (`(1 | subject)`).
+- **`plots` from the subjects changes what can be asked**: `permanova()` of a variable that varies within subjects has no answer by
+  permutations of whole subjects, and stops with the advice to use `strata`; `principal_response_curves()` needs every subject at every time.
 
 **Written:** `mi_study_t.key`. `.dataset` and `.convert` take `keys`; `mieco convert --keys subject=<column>
-time=<column>`, `Dataset(keys = )`, `Dataset.save(keys = )`. The column of the subjects becomes references to an axis
+time=<column> batch=<column>`, `Dataset(keys = )`, `Dataset.save(keys = )`. The column of the subjects becomes references to an axis
 `subject` of role subject, made of the names in it, and is read back as text. Of a file that is there
 (`with_keys()`), everything stays; the key is the file's, unless that says something else already or
-another table has a column of that name: then it is the samples' own.
+another table has a column of that name: then it is the samples' own. The batch is text; one of whole numbers is written as
+an enum of them, in their order.
 
 **Result files.** A key of the file holds for each table that has a column of that name, the
 results' too, such as `subject` of `subject_summary()`: the writer refuses one that isn't what the key
-says. `put_table()` makes references of it when all of them are subjects of the file, and else gives the column
-another name (`subject_2`); the result that is read back has its own. New metadata (`--data`) with a
-key's column: written as the key says, or the key goes. `MI_RESULT_VERSION` stays 2: mieco's own
+says. `put_table()` makes references of it when all of them are subjects of the file; else the table opts out: its axis has
+the key with a missing value (moxi 15.1, 2026-12-30), and the column keeps its name. (Before, it was renamed `subject_2`.) New metadata (`--data`) with a
+key's column is written as the key says, or else the samples opt out and the file's key stays for the other tables. `MI_RESULT_VERSION` stays 2: mieco's own
 layout is as it was.
 
 **`samp_category`** (15.3): `negative control` is TRUE, `sample` FALSE, and what is neither (a positive control,
@@ -319,8 +337,4 @@ functions take the other's objects, both ways through a file (`test-moxi_keys.r`
 
 **Left:**
 
-- `mieco_check()` and `mieco_resolve()` know a table of metadata, not a study: they still say that
-  `subjects` is missing. `mieco_data()` could give `keys` for them, and forms fill the field in.
-- The error of a call without the argument doesn't mention the key that would have answered it.
-- R has no function that writes a moxi file of a study: `mieco convert`, or the moxi package. A `write_moxi()`
-  beside `write_biom()` would be `biom_convert(..., 'moxi')`, which takes `keys` already.
+- R has no function that writes a moxi file of a study: `mieco convert`, or the moxi package. (Decided by the owner, 2026-12-30: that is left to moxi.)

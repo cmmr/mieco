@@ -2935,7 +2935,7 @@ static void test_keys (void) {
   static const char *const WHO[N] = { "anna", "ben", "anna", "ben", "anna", "ben", "anna", "ben" };
   static const char *const WHAT[N] = { "negative control", "sample", "sample", "Other", "negative control", "sample", NULL, "sample" };
   static const char *const DATA[] = { "who", "day", "samp_category" }, *const STUDY[] = { "counts", "data", "keys" }, *const CALL[] = { "counts", "subjects", "data" };
-  static const char *const NEG[] = { "counts", "neg", "data" }, *const SAVE[] = { "x", "to", "out", "date" }, *const OPEN[] = { "file" }, *const ASK[] = { "fn", "measure" };
+  static const char *const NEG[] = { "counts", "neg", "data" }, *const SAVE[] = { "x", "to", "out", "date" }, *const OPEN[] = { "file" }, *const ASK[] = { "key_defaults", "fn", "args" };
   const char *path = "test_core.moxi";
   double      v[N * M];
   mi_pool    *pool = mi_pool_new();
@@ -2958,22 +2958,38 @@ static void test_keys (void) {
   CHECK(mieco_call(".dataset", call_list(pool, 1, OPEN, open), pool, &two) == MIECO_OK && two);
   remove(path);
 
-  // The same as when they are named; and what is given wins, a NULL too.
+  // Only when key defaults are on, by the binding's setting or else by the environment, are
+  // they the same as when they are named; and what is given wins, a NULL too.
   mi_node *const named[] = { x, mi_node_string(pool, "who"), data }, *const nil[] = { ds, mi_node_null(pool) };
   CHECK(mieco_call("nmit", call_list(pool, 3, CALL, named), pool, &a) == MIECO_OK && a && a->n == 1);
   for (int j = 0; j < 2 && two && a; j++) {
     mi_node *const held[] = { j ? two : ds };
-    CHECK(mieco_call("nmit", call_list(pool, 1, CALL, held), pool, &b) == MIECO_OK && b && b->n == a->n && b->v.d[0] == a->v.d[0]);
+    CHECK(mieco_call("nmit", call_list(pool, 1, CALL, held), pool, &b) == MIECO_INPUT_ERROR && strstr(mieco_error(), "The file has the `subject_key` 'who', which is taken only when"));
+    mi_node *on = call_list(pool, 1, CALL, held);
+    mi_node_set_attr(pool, on, ".key_defaults", mi_node_logical(pool, 1));
+    CHECK(mieco_call("nmit", on, pool, &b) == MIECO_OK && b && b->n == a->n && b->v.d[0] == a->v.d[0]);
+    const mi_node *steps = b ? mi_node_get(mi_node_attr(b, ".mieco"), "history") : NULL, *step = steps && steps->n ? steps->v.list[steps->n - 1] : NULL;
+    CHECK(step && mi_node_get(step, "keys") && is_string(mi_node_get(mi_node_get(step, "keys"), "subjects"), "subject_key") && mi_node_get(step, "key_defaults")->v.i[0] == 1);
   }
-  CHECK(mieco_call("nmit", call_list(pool, 2, CALL, nil), pool, &b) == MIECO_INPUT_ERROR && strstr(mieco_error(), "`subjects` is required"));
+  mi_node *off = call_list(pool, 2, CALL, nil);
+  mi_node_set_attr(pool, off, ".key_defaults", mi_node_logical(pool, 1));
+  CHECK(mieco_call("nmit", off, pool, &b) == MIECO_INPUT_ERROR && strstr(mieco_error(), "`subjects` is required"));
 
   // MIxS's words for the negative controls: two are, five are not or are not known.
   mi_node *const negative[] = { x, mi_node_string(pool, "samp_category"), data }, *const own[] = { ds };
   CHECK(mieco_call("decontam_not", call_list(pool, 3, NEG, negative), pool, &a) == MIECO_OK && a && mi_node_attr(a, "n_neg")->v.i[0] == 2 && mi_node_attr(a, "n_pos")->v.i[0] == 4);
-  CHECK(mieco_call("decontam_not", call_list(pool, 1, NEG, own), pool, &b) == MIECO_OK && b && mi_node_attr(b, "n_neg")->v.i[0] == 2);
-  mi_node *const ask[] = { mi_node_string(pool, "subject_summary"), mi_node_string(pool, "slope") };
-  CHECK(mieco_call(".key_args", call_list(pool, 2, ASK, ask), pool, &a) == MIECO_OK && a->n == 2 && strcmp(a->v.s[1], "time") == 0);
-  CHECK(mieco_call(".key_args", call_list(pool, 1, ASK, ask), pool, &a) == MIECO_OK && a->n == 1 && strcmp(a->v.s[0], "subject") == 0);
+  CHECK(mieco_call("decontam_not", call_list(pool, 1, NEG, own), pool, &b) == MIECO_INPUT_ERROR && strstr(mieco_error(), "negative controls in column 'samp_category'"));
+  mi_node *with = call_list(pool, 1, NEG, own);
+  mi_node_set_attr(pool, with, ".key_defaults", mi_node_logical(pool, 1));
+  CHECK(mieco_call("decontam_not", with, pool, &b) == MIECO_OK && b && mi_node_attr(b, "n_neg")->v.i[0] == 2);
+  static const char *const MEASURE[] = { "measure" }, *const TEST[] = { "test", "strata" };
+  mi_node *const slope[] = { mi_node_string(pool, "slope") }, *const paired[] = { mi_node_string(pool, "ttest"), mi_node_string(pool, "site") };
+  mi_node *const ask[]   = { mi_node_logical(pool, 1), mi_node_string(pool, "subject_summary"), call_list(pool, 1, MEASURE, slope) };
+  CHECK(mieco_call(".key_args", call_list(pool, 3, ASK, ask), pool, &a) == MIECO_OK && mi_node_get(a, "columns")->n == 2 && strcmp(mi_node_get(a, "words")->v.s[1], "time_key") == 0);
+  CHECK(mieco_call(".key_args", call_list(pool, 2, ASK, ask), pool, &a) == MIECO_OK && mi_node_get(a, "columns")->n == 1);
+  mi_node *const test[]  = { ask[0], mi_node_string(pool, "da_test"), call_list(pool, 1, TEST, paired) }, *const blocks[] = { ask[0], test[1], call_list(pool, 2, TEST, paired) };
+  CHECK(mieco_call(".key_args", call_list(pool, 3, ASK, test), pool, &a) == MIECO_OK && mi_node_get(a, "columns")->n == 1);
+  CHECK(mieco_call(".key_args", call_list(pool, 3, ASK, blocks), pool, &a) == MIECO_OK && mi_node_get(a, "columns")->type == MI_T_NULL);
 
   keys->v.s[1] = "samp_category";
   CHECK(mieco_call(".dataset", call_list(pool, 3, STUDY, study), pool, &a) == MIECO_INPUT_ERROR && strstr(mieco_error(), "has no times"));

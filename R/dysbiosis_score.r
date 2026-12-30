@@ -45,7 +45,8 @@
 #'        alike, as Lloyd-Price et al. did: a subject's repeated samples are
 #'        more alike than samples of different people, and would pull its
 #'        score down. `NULL` (the default): a control's score leaves out
-#'        only the control itself.
+#'        only the control itself. With
+#'        [mieco_key_defaults] on, a moxi file's `subject_key` when not given.
 #'
 #' @param quantile  The quantile of the controls' scores that a sample's
 #'        score must be above to be called dysbiotic: a number from 0 to 1.

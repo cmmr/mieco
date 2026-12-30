@@ -273,9 +273,9 @@
 #'        frequency test, the controls are left out. Extraction blanks give
 #'        the best results. Also MIxS's `samp_category`, text or a factor:
 #'        `"negative control"` is `TRUE`, `"sample"` is `FALSE`, and
-#'        `"positive control"`, `"PCR standard"` and `"Other"` are `NA`. A
-#'        column of that name in a moxi object is used when `neg` isn't given and
-#'        the object has a negative control. Default: `NULL`.
+#'        `"positive control"`, `"PCR standard"` and `"Other"` are `NA`.
+#'        Default: `NULL`. With [mieco_key_defaults] on, a moxi file's
+#'        `samp_category` when not given, if it has a negative control.
 #'
 #' @param data  Optional sample metadata: a data frame with one row per
 #'        sample, holding `conc`, `neg` or `batch` as columns. Rows are
@@ -302,6 +302,8 @@
 #'        combined by `batch_combine`. Each batch needs at least two
 #'        samples, controls included (a warning at four or fewer). Default:
 #'        `NULL`, one batch.
+#'        With [mieco_key_defaults] on, a moxi file's `batch_key` when not
+#'        given.
 #'
 #' @param batch_combine  How a feature's scores in the batches are combined
 #'        into one: `'minimum'` (the default; the lowest score of the
@@ -657,7 +659,7 @@ plot_mieco_decontam_not <- plot_mieco_decontam
 #' @param neg  Optional: which samples are negative controls, as for
 #'        [decontam()]. Controls are drawn in their own colour and left out
 #'        of the fitted lines, as they are out of the frequency test.
-#'        Default: `NULL`.
+#'        Default: `NULL`. With [mieco_key_defaults] on, as for [decontam()].
 #'
 #' @param models  Whether to draw the two fitted lines. Default: `TRUE`.
 #'
@@ -713,7 +715,10 @@ plot_frequency <- function (
     counts, features, conc, neg = NULL, data = NULL, margin = 1L,
     norm = 'percent', models = TRUE, log = TRUE, legend = 'right', ... ) {
 
-  if (missing(neg) && inherits(from <- data %||% counts, 'moxi')) neg <- as.list(moxi_roles(from))$controls
+  if (missing(neg)) {
+    own <- native_keys('plot_frequency', list(counts = counts, data = data))
+    if (!is.null(own$neg)) { neg <- as.vector(own$neg); schema_call('.key_say', fn = 'plot_frequency', args = own['neg']) }
+  }
   data_from_counts(environment(), 'plot_frequency')  # an object's metadata, for a column named
   data <- sample_data(data)  # rbiom's `.sample` column, or an object's metadata
   cpus <- 1L

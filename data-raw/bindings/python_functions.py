@@ -255,9 +255,13 @@ def parameter(name, a):
         more.append(prose(said) if said.startswith("`") else f"`None`: {prose(said)}")
     if a.get("auto") and a["auto"] not in a["desc"]:
         more.append(prose(a["auto"]) if "auto" in a["auto"][:12] else f'`"auto"`: {prose(a["auto"])}')
-    if common.by_key(name, a):
-        key = {"subjects": "subject", "neg": "`samp_category` column"}.get(name, "time")
-        more.append(f"Left out: what a Dataset says itself, by its {key}." if name == "neg" else f'Left out: the column that a Dataset has as its `keys["{key}"]`.')
+    if common.by_key(name):
+        # (R's help says it of a moxi file.)
+        text = re.sub(r" *With `?mieco_key_defaults`? on, [^.]*\.", "", text)
+        more = [re.sub(r" *With `?mieco_key_defaults`? on, [^.]*\.", "", m) for m in more]
+        key = {"subjects": '`keys["subject"]`', "plots": '`keys["subject"]`', "batch": '`keys["batch"]`', "neg": "`samp_category`, if that has a negative control"}
+        key = key.get(name, '`keys["time"]`')
+        more.append(("Required, but with" if a.get("required") else "With") + f" `mieco.options.key_defaults` on, a Dataset's {key} when left out.")
     if a.get("default_note"):
         more.append("Default: " + prose(a["default_note"]))
     elif steps(a.get("default")):
@@ -392,11 +396,12 @@ def source(fn):
         if name == "...":
             dots = True
             continue
-        required = a.get("required") and not common.by_key(name, a)
+        keyed = common.by_key(name)  # (Left out isn't None.)
+        required = a.get("required") and not keyed
         if required and seen_default and not star:
             out.append("*")  # R lets a required argument follow others.
             star = True
-        out.append(f"{python_name(name)}: {annotation(a)}" + ("" if required else f" = {default(a)}"))
+        out.append(f"{python_name(name)}: {annotation(a)}" + ("" if required else f" = {'DEFAULT' if keyed else default(a)}"))
         seen_default = seen_default or not required
     if dots:
         out.append("**kwargs: Any")

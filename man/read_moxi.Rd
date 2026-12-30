@@ -101,13 +101,9 @@ its nodes numbered as \code{\link[=read_tree]{read_tree()}} numbers them. A bran
 length gets 0. Unlike with \code{read_tree()}, the length of the root is
 kept, as \code{root.edge}. A tree given as \code{tree} is used instead, such as
 the same one with another root (\code{\link[=root_midpoint]{root_midpoint()}}).
-\item \strong{The subject and the time of the samples} (\code{subjects}, and \code{states} or
-\code{time}, when a function needs them and they aren't given): the columns
-that the object's \code{subject_key} and \code{time_key} name, the samples'
-own \code{attributes} before the file's. See \strong{Keys}.
-\item \strong{Negative controls} (\code{neg} of \code{\link[=decontam]{decontam()}} and \code{\link[=decontam_not]{decontam_not()}}, when
-it isn't given): a column \code{samp_category} in MIxS's words, when it says
-\code{"negative control"} of a sample.
+\item \strong{The subject, the time and the batch of the samples, and the negative
+controls}, in place of arguments that aren't given, but only when that is
+turned on: see \link{mieco_key_defaults}.
 }
 
 With several classifications or trees and none of the usual name, none is
@@ -117,19 +113,10 @@ no tip, and the functions that need a tree need one for every feature.
 
 \section{Keys}{
 
-A file can say which columns hold whom each sample is of (\code{subject_key})
-and when it was taken (\code{time_key}), whatever they are called. The functions
-that need these, \code{\link[=ctf]{ctf()}}, \code{\link[=feature_volatility]{feature_volatility()}},
-\code{\link[=first_differences]{first_differences()}}, \code{\link[=first_distances]{first_distances()}}, \code{\link[=nmit]{nmit()}},
-\code{\link[=principal_response_curves]{principal_response_curves()}} (\code{time}), \code{\link[=subject_summary]{subject_summary()}} (\code{states} only for
-a \code{measure} over time) and \code{\link[=volatility]{volatility()}}, then take them from the object given as
-\code{data}, or else as \code{counts}: \code{nmit(x)} is \code{nmit(x, subjects = 'patient')}, and
-its history says the same. An argument that is given is used in any case, \code{NULL}
-too. Functions that can do without subjects never take them so, as they would run
-another test: \code{\link[=da_wilcoxon]{da_wilcoxon()}}, say, is paired only when \code{subjects} is given.
-
-\verb{mieco convert --keys subject=patient time=day} (\code{\link[=mieco_cli]{mieco_cli()}}) writes such a file,
-and so does the \pkg{moxi} package. The column of the subjects comes back as text.
+A file can say which columns hold whom each sample is of (\code{subject_key}), when it
+was taken (\code{time_key}) and in which batch it was processed (\code{batch_key}), whatever
+they are called. \link{mieco_key_defaults} says how functions can take these in place of
+arguments, which they don't by default. The column of the subjects comes back as text.
 }
 
 \section{Missing values}{

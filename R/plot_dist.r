@@ -54,7 +54,7 @@
 #' (`attr(x, ".mieco")$clust`; see [mieco]):
 #'
 #' * Not set (`clust = NULL`, the default): the plot clusters them itself,
-#'   by average linkage (UPGMA, [stats::hclust()]), so that similar samples
+#'   by average linkage (UPGMA; see [mieco_clustering]), so that similar samples
 #'   sit together. `x` is not changed.
 #' * `"none"` (`clust = FALSE`): their order in `x`, which is the input's.
 #' * A clustering method: `x` is already in that order, which is kept.

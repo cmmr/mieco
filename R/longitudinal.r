@@ -64,14 +64,14 @@
 #'        sample, matched to the samples by name when both are named, else
 #'        in the samples' order; or, with `data`, the name of one of its
 #'        columns (q2's `individual_id_column`). No `NA`s.
-#'        A moxi object with a `subject_key` needs none (**Keys** in
-#'        [read_moxi()]).
+#'        With [mieco_key_defaults] on, a moxi file's `subject_key` when not
+#'        given.
 #'
 #' @param states  The time point of each sample, as a number (days, weeks,
 #'        or visit numbers): given as `subjects` is (q2's `state_column`).
 #'        At least two distinct values; no `NA`s.
-#'        A moxi object with a `time_key` needs none (**Keys** in
-#'        [read_moxi()]).
+#'        With [mieco_key_defaults] on, a moxi file's `time_key` when not
+#'        given.
 #'
 #' @param data  Optional sample metadata: a data frame with one row per
 #'        sample, holding the columns named in `x`, `subjects` and
@@ -301,14 +301,14 @@ first_distances <- function (
 #' @param subjects  Optional: the subject of each sample, for the
 #'        trajectories (q2's `individual_id_column`), given as `x` is.
 #'        `NULL` for none.
-#'        A moxi object with a `subject_key` needs none (**Keys** in
-#'        [read_moxi()]).
+#'        With [mieco_key_defaults] on, a moxi file's `subject_key` when not
+#'        given.
 #'
 #' @param states  The time point of each sample, as a number (days, weeks,
 #'        or visit numbers): given as `x` is (q2's `state_column`). At
 #'        least two distinct values.
-#'        A moxi object with a `time_key` needs none (**Keys** in
-#'        [read_moxi()]).
+#'        With [mieco_key_defaults] on, a moxi file's `time_key` when not
+#'        given.
 #'
 #' @param groups  Optional: the group of each sample (q2's
 #'        `default_group_column`), given as `x` is: a mean line per group.
@@ -424,8 +424,8 @@ volatility <- function (
 #'        sample, matched to the samples by name when both are named, else
 #'        in the samples' order; or, with `data`, the name of one of its
 #'        columns (q2's `individual_id_column`). No `NA`s.
-#'        A moxi object with a `subject_key` needs none (**Keys** in
-#'        [read_moxi()]).
+#'        With [mieco_key_defaults] on, a moxi file's `subject_key` when not
+#'        given.
 #'
 #' @param data  Optional sample metadata: a data frame with one row per
 #'        sample, holding the `subjects` column. Rows are matched to the
@@ -449,7 +449,7 @@ volatility <- function (
 #' @param clust  Whether and how to order the subjects by clustering, as
 #'        for [beta_div()]: `NULL` (the default) or `FALSE` to keep their
 #'        order, or one of `stats::hclust()`'s linkage methods (such as
-#'        `"average"`), or `"pcoa"`. The `order` attribute then gives each
+#'        `"average"`; ties: [mieco_clustering]), or `"pcoa"`. The `order` attribute then gives each
 #'        subject's position before clustering.
 #'
 #' @return A `dist` object over the **subjects**, a mieco result of kind

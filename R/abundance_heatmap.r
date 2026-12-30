@@ -184,7 +184,7 @@
 #' `"pcoa"` along their first principal component. `"none"` keeps the
 #' `rank` order, the highest at the top. The `"Other"` row is always last.
 #' Neither tree is reordered after clustering, so its leaves are in
-#' [stats::hclust()]'s order. Fewer than 3 samples or features keep their
+#' [stats::hclust()]'s order, but for ties (see [mieco_clustering]). Fewer than 3 samples or features keep their
 #' order.
 #'
 #' Up to 60 sample columns are labelled with their names, as large as the

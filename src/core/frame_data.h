@@ -188,13 +188,13 @@ typedef struct {
   const int          *rows;                  // Each sample's row of `data`.
   mi_names_t          columns;               // Those that the call uses.
   int                 n_values;              // Arguments given as values,
-  const char         *value_of[MI_MAX_VARS];
-  const mi_node      *value[MI_MAX_VARS];    // ... one per sample;
+  const char        **value_of;
+  const mi_node     **value;                 // ... one per sample;
   int                 n_tables;              // as tables,
-  const char         *table_of[MI_MAX_VARS];
-  int                *table_rows[MI_MAX_VARS];   // ... each sample's row;
+  const char        **table_of;
+  int               **table_rows;            // ... each sample's row;
   int                 n_dists;               // as distances.
-  const char         *dist_of[MI_MAX_VARS];
+  const char        **dist_of;
   char               *miss;                  // By sample: one is missing,
   const mi_node      *miss_names;            // (R's names of that vector)
   mi_names_t          na_columns, na_args;   // in these.
@@ -203,6 +203,7 @@ typedef struct {
 // `inputs` and `vars` end with NULL; `margin` is for an input `x` that is a
 // table (0: none). Returns 0 when the arguments can't be read: the function's
 // own checks then say why.
+// `vars` can be of any number.
 int mi_sample_scan(const mi_frame_t *f, const char *const *inputs, const char *const *vars, int margin, mi_scan_t *s);
 
 // 1 for a count table that the binding turned (`.margin`), whose `margin` is
@@ -394,6 +395,8 @@ int         mi_is_method(const char *reg, const char *needle);   // (call_power.
 int         mi_exact_method(const char *reg, const char *id);   // ... by its id
 const char *mi_no_alpha_test(const char *needle);               // match_alpha_test()'s `other`
 const char *mi_match_da_test(const mi_node *x);                 // match_da_test(): its id (call_wrappers.c)
+// The method that dist_test(), alpha_test(), da_test() or da_sensitivity() runs for `test`.
+const char *mi_wrapped_test(const char *fn, const mi_node *test);
 int         mi_da_has_model(const char *id);                    // ... whose `design` is "model".
 const char *mi_match_row(const mi_node *x, const char *arg, const char *reg, const char *(*other)(const char *needle));
 const char *mi_match_test(const mi_node *x, const char *reg, const char *(*other)(const char *needle));

@@ -27,6 +27,8 @@
 #' @param batch  The batch of each sample: one value per sample (matched to
 #'        the samples by name when both are named), or the name of a column
 #'        of `data`. At least two batches, each of at least two samples.
+#'        With [mieco_key_defaults] on, a moxi file's `batch_key` when not
+#'        given.
 #'
 #' @param formula  A one-sided formula over the columns of `data` naming the covariates
 #'        whose effects are **kept**, such as `~ disease + age`. See

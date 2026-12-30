@@ -398,6 +398,30 @@
   expect_identical(rownames(as.data.frame(r6, row.names = c('i', 'p'))), c('i', 'p'))
 
 
+  # Any number of terms: 45 and 60 among 18 samples, by name and as a formula, beside
+  # lm(); and without the samples that a term has no value of. ====
+
+  set.seed(11)
+  many <- matrix(stats::rnorm(18 * 60), 18, dimnames = list(paste0('s', 1:18), paste0('v', 1:60)))
+  md   <- stats::dist(matrix(stats::rnorm(18 * 3), 18, dimnames = list(rownames(many), NULL)))
+  of   <- function (n) lapply(stats::setNames(nm = colnames(many)[seq_len(n)]), function (j) stats::dist(many[, j, drop = FALSE]))
+  for (n in c(36L, 37L, 45L, 60L)) {
+    r   <- do.call(mantel_regression, c(list(md), of(n), permutations = 9))
+    ref <- summary(stats::lm(y ~ ., data.frame(y = as.vector(md), lapply(of(n), as.vector))))$coefficients
+    expect_identical(r$coefficients$term, rownames(ref), info = n)
+    expect_equal(r$coefficients$estimate, unname(ref[, 1L]), tolerance = 1e-9, info = n)
+    expect_equal(r$coefficients$t, unname(ref[, 3L]), tolerance = 1e-9, info = n)
+    expect_identical(mantel_regression(md, data = as.data.frame(many), formula = stats::reformulate(colnames(many)[seq_len(n)]), permutations = 9)$coefficients$estimate, r$coefficients$estimate)
+  }
+  gone <- many
+  gone['s3', 'v44'] <- NA
+  kept <- setdiff(rownames(many), 's3')
+  args <- function (x) c(list(md), lapply(stats::setNames(nm = colnames(x)[1:45]), function (j) x[, j]), permutations = 9)
+  r    <- suppressWarnings(do.call(mantel_regression, args(gone)))
+  ref  <- do.call(mantel_regression, c(list(stats::as.dist(as.matrix(md)[kept, kept])), lapply(stats::setNames(nm = colnames(many)[1:45]), function (j) many[kept, j]), permutations = 9))
+  expect_equal(r$coefficients$estimate, ref$coefficients$estimate, tolerance = 1e-12)
+
+
   # The result as mieco records it. ====
 
   inf <- attr(r6, '.mieco')

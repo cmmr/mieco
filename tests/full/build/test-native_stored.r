@@ -173,7 +173,7 @@ expect_error(shannon(rarefy(-X)), '`counts` must not contain negative values.', 
 expect_error(permanova(d, 'g', meta, by = 'x'), "`by` must be one of 'overall', 'terms', 'margin', 'onedf'.", fixed = TRUE, class = 'mieco_input_error')
 expect_error(alpha_wilcoxon(shan, two, strata = meta$s, strata_method = 'x'), "`strata_method` must be 'coin', 'within' or 'van_elteren'.", fixed = TRUE)
 expect_error(phylo_signal(X, tr, meta, method = 'x'), "`method` must be one of 'pearson', 'spearman', 'kendall'.", fixed = TRUE)
-expect_error(do.call(mantel_regression, c(list(d), stats::setNames(rep(list(d), 40), paste0('t', 1:40)))), 'at most 36 terms', class = 'mieco_not_native')
+expect_error(do.call(mantel_regression, c(list(d), stats::setNames(rep(list(d), 40), paste0('t', 1:40)))), '^Collinear terms', class = 'mieco_input_error')
 
 # Names that a result has rows of its own by, and pairs of groups that would have the
 # same name.

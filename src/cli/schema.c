@@ -323,7 +323,13 @@ void cli_check_args (const cli_call_t *c, mi_node **nodes, mi_findings_t *out) {
   if (n) mi_node_attr(args, "names")->n = n;
   if (!entry) return;   // (`mieco convert`.)
 
-  mi_request_t q = { fn, NULL, args, c->data, first && mi_node_attr(first, ".mieco") ? first : NULL, supplies, labels };
+  // (What the keys stand for is in `args` by now: this is for the words of what is missing.)
+  const mi_node *data = c->data;
+  if (c->keys) {
+    if (!data) data = mi_list(1, "keys", (mi_node *) c->keys);
+    else { mi_node *own = mi_node_copy(NULL, data); mi_node_set_attr(NULL, own, ".keys", (mi_node *) c->keys); data = own; }
+  }
+  mi_request_t q = { fn, NULL, args, data, first && mi_node_attr(first, ".mieco") ? first : NULL, supplies, labels, c->key_defaults };
   mi_answer_t  a;
   mi_schema_resolve(&q, 0, &a);
   for (int j = 0; j < a.problems.n; j++) mi_finding_add(out, &a.problems.all[j]);

@@ -1,15 +1,25 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 #
-# Writes src/core/tests/hclust_values.h: trees that stats::hclust() makes, to
-# which test_core.c holds the core's hclust_tree() on platforms without R, and
+# Writes src/core/tests/hclust_values.h: the trees of the rule done by hand (hc_rule(),
+# tests/full/core_hclust.r), which are stats::hclust()'s where no distances tie, to
+# which test_core.c holds the core's hclust_tree() on platforms without R; and
 # what cutree(), cophenetic() and reorder() make of the first ones, to which it
 # holds hclust_cut() and the others.
 # From the repository's root, with nothing but R:
 #
 #   Rscript data-raw/expected/core_hclust.r
 #
-# The same from R 3.6.3, 4.3.3 and 4.5.2 (2026-12-25, x86-64 Linux).
+# The same from R 4.0.5, 4.3.3 and 4.5.2 (2026-12-30, x86-64 Linux).
+
+DIST_CLUST <- character(0)
+source('tests/full/core_hclust.r')
+tree <- function (d, m) {
+  h <- c(hc_rule(d, m), list(labels = NULL, method = m))
+  r <- stats::hclust(d, m)
+  cat(sprintf('%-8s %s\n', m, if (identical(h$merge, unname(r$merge)) && identical(h$height, r$height)) 'as hclust()' else 'a tie: not as hclust()'))
+  structure(h, class = 'hclust')
+}
 
 methods <- c('single', 'complete', 'average', 'mcquitty', 'ward.D', 'centroid', 'median', 'ward.D2')
 k       <- 1:28
@@ -19,7 +29,7 @@ dists   <- list(
 
 num <- function (x) paste(sprintf('%.17g', x), collapse = ', ')
 out <- c(
-  '// Written by data-raw/expected/core_hclust.r: what R\'s stats::hclust() gives.',
+  '// Written by data-raw/expected/core_hclust.r: trees by linkage (hclust.c).',
   '', '#define HCLUST_N 8', '',
   'typedef struct {',
   '  const char *method;',
@@ -34,7 +44,7 @@ for (nm in names(dists)) {
     strwrap(num(d), 90, prefix = '  '), '};',
     sprintf('static const hclust_case_t HCLUST_%s_TREES[] = {', toupper(nm)) )
   for (m in methods) {
-    h   <- stats::hclust(d, m)
+    h   <- tree(d, m)
     out <- c(
       out, sprintf('  { "%s", { %s },', m, num(h$merge)),
       sprintf('    { %s },', num(h$height)), sprintf('    { %s } },', num(h$order)) )
@@ -55,7 +65,7 @@ out <- c(
   sprintf('static const double HCLUST_WEIGHTS[HCLUST_N] = { %s };', num(weights)),
   'static const hclust_use_t HCLUST_THIRDS_USES[] = {' )
 for (m in methods) {
-  h    <- stats::hclust(structure(dists$thirds, Size = 8L, class = 'dist'), m)
+  h    <- tree(structure(dists$thirds, Size = 8L, class = 'dist'), m)
   turn <- function (f) stats::order.dendrogram(stats::reorder(stats::as.dendrogram(h), weights, f))
   at   <- if (is.unsorted(h$height)) integer(8) else stats::cutree(h, h = h$height[[5]])
   out  <- c(

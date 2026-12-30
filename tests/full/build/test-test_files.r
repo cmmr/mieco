@@ -1,6 +1,6 @@
 # (Build tier.)
 
-# The test files themselves. R 3.6's CI job gets tinytest 1.4.1, whose
+# The test files themselves. An old R's CI job may get tinytest 1.4.1, whose
 # package tests don't have expect_match() (tinytest 1.4.3 added it there):
 # a call stops the whole run with "could not find function". Use
 # expect_true(grepl(..., fixed = TRUE)). And its exit_if_not() always

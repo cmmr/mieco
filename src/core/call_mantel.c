@@ -807,7 +807,6 @@ static mi_node *run_regression (const mi_node *args) {
   int             D    = f.dots ? (int) f.dots->n : 0, skip = 0, formula_in = mi_frame_value(&f, "data")->type == MI_T_FORMULA;
   const mi_node **dot  = (const mi_node **) mi_alloc((size_t) D + 1, sizeof(mi_node *));
   const char    **given = (const char **) mi_alloc((size_t) D + 1, sizeof(char *)), **var = (const char **) mi_alloc((size_t) D + 1, sizeof(char *));
-  if (D > 36) mi_not_native("...", "mieco's core takes at most 36 terms in `...`.");
   for (int k = 0; k < D; k++) {
     dot[k]   = f.dots->v.list[k];
     given[k] = mi_node_attr(f.dots, "names")->v.s[k];
@@ -824,20 +823,22 @@ static mi_node *run_regression (const mi_node *args) {
   // arguments and the terms, together in a frame of their own.
   static const char *const OWN[] = { "dm", "data", "formula", "strata", "permutations" };
   mi_arg_t   *table = (mi_arg_t *) mi_alloc((size_t) D + 6, sizeof(mi_arg_t));
-  const char *vars[MI_MAX_VARS] = { "formula", "strata" };
+  const char **vars = (const char **) mi_alloc((size_t) D + 3, sizeof(char *));
   mi_frame_t  s = f;
+  s.more  = (const mi_node **) mi_alloc((size_t) D + 1, sizeof(mi_node *));
+  vars[0] = "formula"; vars[1] = "strata"; vars[D + 2] = NULL;
   memset(table, 0, ((size_t) D + 6) * sizeof(mi_arg_t));
   s.table  = table;
   s.n_args = 5 + D;
   for (int k = 0; k < 5; k++) { table[k].name = OWN[k]; s.value[k] = mi_frame_value(&f, OWN[k]); }
   for (int k = 0; k < D; k++) {
     table[5 + k].name = vars[2 + k] = var[k];
-    s.value[5 + k]    = dot[k];
+    *(5 + k < MI_MAX_ARGS ? &s.value[5 + k] : &s.more[5 + k - MI_MAX_ARGS]) = dot[k];
     for (int j = 0; j < 5 + k; j++) skip |= strcmp(table[j].name, var[k]) == 0;
   }
   if (!skip) mi_na_rule(&s, DM, vars, 0);
   const mi_node *data = s.value[1], *strata = s.value[3], *fo = mi_frame_value(&f, "formula");
-  for (int k = 0; k < D; k++) dot[k] = s.value[5 + k];
+  for (int k = 0; k < D; k++) dot[k] = 5 + k < MI_MAX_ARGS ? s.value[5 + k] : s.more[5 + k - MI_MAX_ARGS];
 
   dt_dist_t dm = packed(s.value[0], "dm", 1);
   int       n  = dm.n;

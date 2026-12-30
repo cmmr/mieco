@@ -1254,7 +1254,7 @@ const cli_param_t CLI_PARAMS[] = {
   { "norm", P_CHOICE, { 0 }, "norms", "none percent chord hellinger binary clr rclr log chisq css tmm rle rle_poscounts gmpr", 0, NONE, NONE, 0, 0, 1, 0, 0, 0, DFLT_TEXT, "percent", 
     "How to normalize `counts` first: `'percent'` (relative abundances, the default, as q2 expects), `'none'`, `'clr'`, or any other `norm` of `normalize()`." },
   { "clust", P_CHOICE, { P_LOGICAL }, NULL, "average complete single ward.D ward.D2 mcquitty median centroid pcoa", 0, NONE, NONE, 0, 0, 1, 0, 0, 0, DFLT_NONE, NULL, 
-    "Whether and how to order the subjects by clustering, as for `beta_div()`: `NULL` (the default) or `FALSE` to keep their order, or one of `stats::hclust()`'s linkage methods (such as `\"average\"`), or `\"pcoa\"`." },
+    "Whether and how to order the subjects by clustering, as for `beta_div()`: `NULL` (the default) or `FALSE` to keep their order, or one of `stats::hclust()`'s linkage methods (such as `\"average\"`; ties: mieco_clustering), or `\"pcoa\"`." },
   { "counts", P_COUNTS, { 0 }, NULL, NULL, 0, NONE, NONE, 0, 0, 0, 1, 1, 0, DFLT_NONE, NULL, 
     "A count table: samples × features, or any of the table types listed under Input Types (sparse tables stay sparse)." },
   { "subjects", P_SAMPLES, { 0 }, NULL, NULL, 0, NONE, NONE, 0, 0, 0, 1, 0, 0, DFLT_NONE, NULL, 

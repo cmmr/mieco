@@ -486,6 +486,20 @@ source('../figure_parts.r', local = TRUE)
   expect_error(da_sensitivity(x, 'dirmult_ttest', 'grp', meta, scale_sd = c(NA, 0)), "every value is the base run's")
   expect_error(da_sensitivity(x, 'dirmult_ttest', 'grp', meta, pseudocount = c(0.5, NA)), "every value is the base run's")
   expect_error(da_sensitivity(x, 'da_ttest', 'grp', meta, zeros = 'mult', pseudocount = 1), 'alternative treatments')
+  # The check, which the command line does first, takes what the function takes: both
+  # where one of them is varied, and not both as they are. (An NA among the values, the base
+  # run's, is the function's alone: the check takes it for none of the choices.)
+  took <- 0L
+  for (pseudocount in list(0.5, c(0.5, 1), TRUE)) for (zeros in list('mult', c('mult', 'gbm'), TRUE)) for (crossed in c(FALSE, TRUE)) {
+    args <- list(test = 'da_ttest', groups = 'grp', pseudocount = pseudocount, zeros = zeros, crossed = crossed)
+    ran  <- tryCatch({ suppressWarnings(do.call(da_sensitivity, c(list(x), args, list(data = meta, cpus = 1)))); TRUE }, error = function (e) FALSE)
+    said <- tryCatch({ mieco_check('da_sensitivity', args, meta); TRUE }, mieco_input_error = function (e) FALSE)
+    expect_identical(said, ran, info = paste(deparse(args), collapse = ''))
+    took <- took + ran
+  }
+  expect_identical(took, 16L)
+  # Other rules of the method hold still.
+  expect_error(mieco_check('da_sensitivity', list(test = 'dirmult_ttest', groups = 'grp', zeros = TRUE), meta), class = 'mieco_input_error')
   expect_error(da_sensitivity(x, 'bray', 'grp', meta, pseudocount = c(1, 2)))
   expect_error(
     da_sensitivity(x, 'da_ttest', 'grp', meta, pseudocount = 1, zeros = c(NA, 'mult'), contrast = c('a', 'zz')),

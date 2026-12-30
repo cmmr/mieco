@@ -27,7 +27,7 @@ typedef struct {
   const char    *key[MI_N_KEYS];   // Columns of `data` that are the file's keys, or NULL.
 } mi_study_t;
 
-// `keys`, text with the names "subject" and "time" or a list of it, as the keys of a
+// `keys`, text with the names "subject", "time" and "batch" or a list of it, as the keys of a
 // study. An input error of `keys` when it is something else.
 void mi_study_keys(const mi_node *keys, mi_study_t *s);
 
@@ -55,9 +55,10 @@ void mi_moxi_add_study(moxi_writer *w, const mi_study_t *s, mi_study_at_t *at);
 // The columns of a data frame as fields of an axis whose entries have the names `ids`;
 // and a tree over one, called `name`. As above, but the tips must all be entries, or
 // there is no tree: MOXI_NONE, else its number.
-// `subject`: the column, if any, that is written as references to subjects, those of
-// `from` (a dataset that the writer has, or NULL) when it has all of them.
-void mi_moxi_add_data(moxi_writer *w, uint32_t axis, const mi_node *data, const mi_node *ids, const char *subject, moxi_file *from);
+// `key`: the columns, if any, that are the samples' keys: that of the subjects is written as
+// references to them, those of `from` (a dataset that the writer has, or NULL) when it has all
+// of them, and that of the batches as text or a factor.
+void mi_moxi_add_data(moxi_writer *w, uint32_t axis, const mi_node *data, const mi_node *ids, const char *const key[MI_N_KEYS], moxi_file *from);
 uint32_t mi_moxi_add_tree(moxi_writer *w, uint32_t axis, const char *name, const mi_node *tree, const mi_node *ids);
 
 // A writer of a dataset in memory, and the dataset that it makes, both kept
@@ -69,7 +70,7 @@ moxi_file   *mi_moxi_finish(moxi_writer *w);
 void mi_moxi_ok(moxi_writer *w, int rc);
 
 // Whether a column can be what key MI_KEY_* says: text, numbers or a factor for a
-// subject; and for a time, numbers, dates or a factor.
+// subject or a batch; and for a time, numbers, dates or a factor.
 int mi_moxi_key_fits(int key, const mi_node *x);
 
 // Arrays from nodes: the number of the new array. MOXI_NONE for what moxi has no
@@ -77,7 +78,7 @@ int mi_moxi_key_fits(int key, const mi_node *x);
 uint32_t mi_moxi_strings(moxi_writer *w, const char *const *s, size_t n);
 uint32_t mi_moxi_column(moxi_writer *w, const mi_node *x);
 
-// Attributes of an owner: one text, and a sequence of them.
+// Attributes of an owner: one text (NULL: a missing one), and a sequence of them.
 void mi_moxi_text(moxi_writer *w, uint8_t owner_type, uint32_t owner, const char *key, const char *value);
 void mi_moxi_texts(moxi_writer *w, uint8_t owner_type, uint32_t owner, const char *key, const char *const *value, size_t n);
 

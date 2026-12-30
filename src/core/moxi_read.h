@@ -19,7 +19,7 @@
 
 enum { MI_MOXI_COUNTS = 1, MI_MOXI_DATA = 2, MI_MOXI_TREE = 4, MI_MOXI_TAXONOMY = 8 };
 
-enum { MI_KEY_SUBJECT, MI_KEY_TIME, MI_N_KEYS, MI_KEY_CONTROLS = MI_N_KEYS };
+enum { MI_KEY_SUBJECT, MI_KEY_TIME, MI_KEY_BATCH, MI_N_KEYS, MI_KEY_CONTROLS = MI_N_KEYS, MI_N_ROLES };
 
 typedef struct {
   const char *matrix;     // The matrix's name.
@@ -36,7 +36,7 @@ typedef struct {
   // Columns of `data` that play a part (moxi's specification, 15.1 and 15.3), when it was
   // wanted: those that the file's keys name for the samples, by MI_KEY_*, and
   // `samp_category` when it says that a sample is a negative control. NULL: none.
-  const char *key[3];
+  const char *key[MI_N_ROLES];
   const char *more_trees, *more_taxonomies;   // Why there is none, to be said as
                           // a warning by who wants it: several, with no usual
                           // name; else NULL.
@@ -68,7 +68,7 @@ void mi_moxi_parts(moxi_file *f, const char *matrix, int want, const mi_source_t
 // when it is square but holds no distances.
 mi_node *mi_moxi_distances(moxi_file *f, const char *matrix, const mi_source_t *src);
 
-// The attribute of a file that is a key's (15.1): "subject_key", "time_key".
+// The attribute of a file that is a key's (15.1): "subject_key", "time_key", "batch_key".
 extern const char *const MI_KEY_ATTR[MI_N_KEYS];
 
 // Whether a value per sample says what each is in MIxS's words (`samp_category`,

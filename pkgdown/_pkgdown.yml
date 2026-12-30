@@ -549,6 +549,8 @@ reference:
   - mieco_kinds
   - mieco_formula
   - mieco_missing
+  - mieco_clustering
+  - mieco_key_defaults
   - mieco_conditions
   - mieco_seed
   - n_cpus

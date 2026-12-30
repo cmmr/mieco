@@ -41,11 +41,21 @@ cli_prepare <- function (job, given = list(), all = FALSE) {
   values <- c(given, lapply(read, `[[`, 'value'))
 
   # The columns that the keys of the study in a file stand for, as if they had been named.
-  keyed       <- native_keys(fn, c(values, record$args))
-  record$args <- keyed[setdiff(names(keyed), names(values))]
+  keyed <- native_keys(fn, c(values, record$args))
+  for (nm in setdiff(names(keyed), c(names(values), names(record$args)))) {
+    record$args[[nm]] <- as.vector(keyed[[nm]])
+    record$keys         <- c(as.list(record$keys), stats::setNames(list(attr(keyed[[nm]], '.key')), nm))
+    record$key_defaults <- TRUE
+  }
 
   data <- cli_samples(values)
   cli_check_sides(values, record$inputs, specs, data)
+  # (What the check is told of a study's keys, for the words of what is missing.)
+  told <- data
+  from <- study_keys(values$data %||% values$counts)
+  if (!is.null(from)) {
+    if (is.null(told)) told <- list(keys = from) else attr(told, '.keys') <- from
+  }
 
   # Values for R objects (columns for moran_i()'s `space`) are for the
   # function to check, and graphical parameters aren't in its schema.
@@ -74,7 +84,7 @@ cli_prepare <- function (job, given = list(), all = FALSE) {
     for (nm in names(args)) if (isTRUE(for_it[[nm]]$r_only)) own[[nm]] <- TRUE
   }
   res   <- schema_request(
-    '.check', fn, args[!own], data, kind = if (!is.null(entry$plot) && is_mieco(first) && length(mieco_kind(first))) first,
+    '.check', fn, args[!own], told, kind = if (!is.null(entry$plot) && is_mieco(first) && length(mieco_kind(first))) first,
     supplies = c(setdiff(names(values), names(args)[!own]), Filter(function (nm) !is.null(args[[nm]]), names(args)[own])), labels = labels )
   # (Files that a plot of this kind of result has no use for, which the schema isn't told of.)
   if (!is.null(kind)) {
@@ -186,6 +196,7 @@ cli_compute <- function (job) {
     stop_input('`', nm, '` must be a valid numeric matrix, with at least one sample and one feature.', arg = nm)
   env  <- list2env(job$values, parent = asNamespace('mieco'))
   own  <- job$record$args
+  for (nm in names(job$record$keys)) attr(own[[nm]], '.key') <- job$record$keys[[nm]]
   # (The record has a formula as it was written; the function takes a formula.)
   for (nm in names(own)) if (cli_is_formula(job$specs[[nm]], own[[nm]])) own[[nm]] <- stats::as.formula(own[[nm]], env = baseenv())
   args <- c(sapply(names(job$values), as.name, simplify = FALSE), own)

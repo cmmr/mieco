@@ -352,7 +352,7 @@ for (flip in c(FALSE, TRUE)) {
   expect_equal(plot_heatmap(m12), plot_heatmap(cts))
   md <- mieco_data(m12)
   expect_identical(md$ranks, names(tax))
-  expect_identical(md[names(md) != 'ranks'], mieco_data(cts, meta), info = flip)
+  expect_identical(md[!names(md) %in% c('ranks', 'keys')], mieco_data(cts, meta), info = flip)
 }
 grDevices::dev.off()
 

@@ -103,7 +103,9 @@ of \code{data}, such as \code{'subject'}, or one value per sample, given as
 plot, such as each subject's treatment. Give at most one of
 \code{strata}, \code{plots} and a \code{permutations} matrix. A tested variable that
 changes within plots is an error. See \strong{Repeated
-samples}. Default: \code{NULL}: samples are permuted, not whole plots.}
+samples}. Default: \code{NULL}: samples are permuted, not whole plots. With
+\link{mieco_key_defaults} on, a moxi file's \code{subject_key} when neither
+this, \code{strata} nor a \code{permutations} matrix is given.}
 
 \item{seed}{An integer seed for the random permutations. The same seed
 gives the same p-values. Default: \code{0}}

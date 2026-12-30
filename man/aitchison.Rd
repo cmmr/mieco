@@ -42,7 +42,8 @@ before returning the distance matrix: \code{NULL} (the default) or
 (WPGMA), \code{"median"} or \code{"centroid"}, or \code{"pcoa"} to order them
 along the first axis of \code{\link[=pcoa]{pcoa()}} (those at one place on it, and
 all of them when every distance is the same, stay in their input
-order). Clustering \strong{reorders the samples} of the result, with
+order). Samples or clusters that are equally far apart are merged in
+the input's order (see \link{mieco_clustering}). Clustering \strong{reorders the samples} of the result, with
 their labels (samples without names are labelled with their
 positions in the input): its \code{order}
 attribute gives each one's position in the input, so that

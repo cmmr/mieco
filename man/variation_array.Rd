@@ -36,7 +36,8 @@ default) or \code{FALSE} to keep their input order, or one of
 \code{\link[stats:hclust]{stats::hclust()}}'s linkage methods (\code{"average"}, \code{"complete"},
 \code{"single"}, \code{"ward.D"}, \code{"ward.D2"}, \code{"mcquitty"}, \code{"median"},
 \code{"centroid"}), or \code{"pcoa"} to order them along the first axis of
-\code{\link[=pcoa]{pcoa()}}, each of the distances \eqn{\sqrt{\tau_{ij}}}. The result's
+\code{\link[=pcoa]{pcoa()}}, each of the distances \eqn{\sqrt{\tau_{ij}}}. (Ties:
+\link{mieco_clustering}.) The result's
 rows and columns are then reordered, and its \code{order} attribute
 gives each feature's position in the input. With \code{NULL}, \code{\link[=plot]{plot()}}
 clusters the features itself (average linkage), without changing

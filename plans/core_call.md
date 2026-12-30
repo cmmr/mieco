@@ -554,7 +554,7 @@ Read "The frame, as built" and this section, `frame.h`, `frame_data.h`, and
     the C locale* (it sorts names), and `data-raw/cli_cases.r`. A function that
     `src/cli/` can't run yet is left out by the rule in both `cli_schema.r` and
     `tests/full/cli_c.r`: change both.
-13. Before you hand over: the build tier; your files with R 3.6 and the newest
+13. Before you hand over: the build tier; your files with R 4.0 and the newest
     (`/opt/R`), and with `LC_ALL=C.UTF-8` as well as `C`; `pytest`.
 
 **What went wrong here, so that it needn't again:** a data frame that

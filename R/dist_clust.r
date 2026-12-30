@@ -2,6 +2,44 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
+#' Linkage Clustering, and Clusters That Are Equally Far Apart
+#'
+#' mieco clusters samples and features hierarchically by the linkage methods of
+#' [stats::hclust()] (`"average"`, `"complete"`, `"single"`, `"ward.D"`, `"ward.D2"`,
+#' `"mcquitty"`, `"median"` and `"centroid"`): for `clust` of [beta_div()] and of every
+#' metric, in heatmaps and bar charts, and for the trees of [coda_dendrogram()] and
+#' [icamp()]. The tree is `hclust()`'s, to the last bit, **unless two merges tie**.
+#'
+#' @details
+#' Merges tie when the distances between their clusters are the same, as they are for
+#' samples that share nothing, repeated samples, or data of few different values.
+#' Computed distances that ought to be equal then differ in their last digit or
+#' not, as rounding has it. `hclust()` merges the pair whose number happens to be the smallest,
+#' so that its tree of such data can be another on another computer, or
+#' for another order of the same sums. mieco has a rule:
+#'
+#' * Merges are tied when their distances differ by at most \eqn{10^{-12}} of the largest
+#'   distance (for `"ward.D2"`, of the squares).
+#' * Each cluster has the place of its first sample, in the order of the input. Of tied
+#'   merges, the one with the earliest first cluster goes first; of
+#'   those, the one whose second cluster is the earliest.
+#' * Merges that follow one another and tie with the first of them get its height, so that a
+#'   cut of the tree at a height keeps all of them or none.
+#'
+#' So with ties the order of the leaves, and for `"average"` and the methods that
+#' average distances the later heights too, can differ from `hclust()`'s. Both are
+#' trees of the data by the same method. [halla()] keeps SciPy's rule for its trees.
+#'
+#' @name mieco_clustering
+#' @seealso [beta_div()], [plot_heatmap()]
+#' @examples
+#'     # Three samples that share nothing: all as far from each other.
+#'     x <- diag(3)
+#'     rownames(x) <- c('a', 'b', 'c')
+#'     attr(bray(x, clust = 'average'), 'order')
+NULL
+
+
 # Clustering the samples of a distance matrix: the `clust` argument of
 # beta_div(), its metric functions, vlr(), rho_p(), phi_s() and sparcc(), and the
 # default order of plot_mieco_dist().
@@ -12,7 +50,8 @@
 #   dist_clust()         reorders a distance matrix by `clust`.
 #   dist_clust_order()   the order of the samples that `clust` gives.
 #   dist_reorder()       a distance matrix with its samples in a new order.
-#   hclust_core()        the tree itself: what mieco has for stats::hclust().
+#   hclust_core()        the tree itself: what mieco has for stats::hclust(),
+#                        whose tree it is but for ties (?mieco_clustering).
 
 
 # The values `clust` can take, besides NULL and FALSE: stats::hclust()'s

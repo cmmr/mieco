@@ -361,6 +361,10 @@ class Result:
         others = [name for name in node.attrs if name not in OWN]
         if others:
             info.append("attrs: " + ", ".join(others))
+        step = (self.history or [{}])[-1]
+        taken = step.get("keys")
+        if taken:
+            info.append("from the file's keys: " + ", ".join(f"{arg} = {step['args'][arg]!r} ({key})" for arg, key in taken.items()))
         return "\n  ".join([f"<{head}>", *info])
 
 
@@ -378,11 +382,11 @@ class Dataset:
     ``counts``, its metadata need not be given when another argument names a column of it:
     ``mieco.da_wilcoxon(study, groups="site")``. It never changes.
 
-    ``keys`` says which columns of ``data`` hold whom each sample is of and when it was taken,
-    such as ``{"subject": "patient", "time": "day"}``. A moxi file keeps them, and a function
-    that needs the ``subjects``, ``states`` or ``time`` of the samples takes these when it isn't
-    given any: ``mieco.nmit(study)``. (So do :func:`mieco.decontam` and
-    :func:`mieco.decontam_not` with the negative controls of a column ``samp_category``, in MIxS's words.)
+    ``keys`` says which columns of ``data`` hold whom each sample is of, when it was taken and
+    in which batch it was processed, such as ``{"subject": "patient", "time": "day", "batch":
+    "run"}``. A moxi file keeps them. Functions take the ``subjects``, ``states``, ``batch``, ... that
+    they aren't given from there only when ``mieco.options.key_defaults`` is on
+    (``help(mieco.options)``).
 
     ``samples`` and ``features`` name the rows and columns of a table that has no names
     of its own, as a SciPy sparse matrix:
@@ -472,7 +476,7 @@ class Dataset:
 
     @property
     def keys(self) -> Dict[str, str]:
-        """The columns of ``data`` that hold the ``"subject"`` and the ``"time"`` of each sample, as far as it says."""
+        """The columns of ``data`` that hold the ``"subject"``, the ``"time"`` and the ``"batch"`` of each sample, as far as it says."""
         node = self._part("keys")
         return {} if node.type == "null" else dict(zip(node.names, node.values))
 

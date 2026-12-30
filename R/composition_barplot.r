@@ -66,6 +66,7 @@
 #'        `"single"`, `"ward.D"`, `"ward.D2"`, `"mcquitty"`, `"median"` or
 #'        `"centroid"`) for its leaf order; or `"none"`, `FALSE` or `NULL`
 #'        for their input order. The same values as [beta_div()]'s `clust`.
+#'        (Ties: [mieco_clustering].)
 #'
 #' @param heatmap  Also draw, below the bars, a heatmap of the drawn
 #'        features' centred log ratios (see Details). Default: `FALSE`.

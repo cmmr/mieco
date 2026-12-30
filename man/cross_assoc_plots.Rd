@@ -23,7 +23,8 @@ average-linkage clustering (\code{\link[stats:hclust]{stats::hclust()}}) on \eqn
 their profiles of correlations in the shown block. The values are those
 of \code{\link[=beta_div]{beta_div()}}'s \code{clust}: another linkage method of
 \code{\link[stats:hclust]{stats::hclust()}}, by its full name; \code{'pcoa'}, along the first axis of
-\code{\link[=pcoa]{pcoa()}}; or \code{'none'}, \code{FALSE} or \code{NULL} to keep the input order.
+\code{\link[=pcoa]{pcoa()}}; or \code{'none'}, \code{FALSE} or \code{NULL} to keep the input order. (Ties:
+\link{mieco_clustering}.)
 \item \code{stars}: thresholds of the adjusted p-values for \code{*}, \verb{**}, \verb{***}
 (any number of them, largest first). Default: \code{c(0.05, 0.01, 0.001)}.
 \code{NULL} marks the cells with \code{reject} by a dot instead.
