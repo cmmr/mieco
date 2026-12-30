@@ -261,7 +261,8 @@ CLI_REASONS <- local({
     match_batch_correction = schema,
     is_mieco = session, result_parts = session, n_cpus = session, blas_threads = session, mieco_cli = session,
     read_moxi = reads, read_biom = reads, read_tree = reads,
-    write_biom = 'use `mieco convert`.', read_result = reads, write_result = 'every command writes its result with --result.' )
+    write_biom = 'use `mieco convert`.', read_result = reads, write_result = 'every command writes its result with --result.',
+    save_plot = 'every command saves its figure with --plot.' )
 })
 
 cli_reason <- function (fn) if (fn %in% names(CLI_REASONS)) CLI_REASONS[[fn]]

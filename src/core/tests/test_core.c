@@ -5648,7 +5648,7 @@ static void file_parts (void) {
   // The font: the letters that the tables of widths have are all in it, as wide as they say.
   fig_fonts_t f;
   fig_fonts(&f);
-  CHECK(f.font[0].n_glyphs == 573 && f.font[1].n_glyphs == 572);
+  CHECK(f.font[0].n_glyphs == 652 && f.font[1].n_glyphs == 653);
   int n = 0, wrong = 0;
   for (int bold = 0; bold < 2; bold++) {
     CHECK(f.font[bold].at[f.font[bold].n_glyphs] == f.font[bold].n[FIG_GLYF]);

@@ -735,6 +735,9 @@ FN_PARAMS <- list(
   is_mieco           = list(x = OBJ, kind = arg('string', max_n = NA, note = 'A kind, as ?mieco_kinds lists them.')),
   methods_text       = list(x = RESULT, format = CHOICE),
   write_result       = list(x = OBJ),
+  save_plot          = list(x = RESULT, type = arg('string', note = 'One of the result\'s plots: attr(x, ".mieco")$plots.'),
+                            width = POS, height = POS, dpi = arg('number', min = 1),
+                            format = arg('choice', choices = c('pdf', 'png', 'svg'))),
 
   # Alpha diversity tests and their kin.
   alpha_wilcoxon     = c(x_alpha, WILCOX_STRATA),
@@ -1618,6 +1621,7 @@ FN_RETURNS <- list(
   methods_text = list(class = 'mieco', kind = 'methods_text'),
   read_result = list(class = 'mieco'),
   write_result = list(class = 'character'),
+  save_plot = list(class = 'character'),
   log_ratio_features = list(class = 'list'),
   split_level = list(class = c('mieco', 'data.frame'), kind = c('alpha_kruskal', 'alpha_test'), plots_depend = TRUE),
   lorentzian = list(class = c('mieco', 'dist'), kind = 'dist'),
