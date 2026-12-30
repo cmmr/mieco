@@ -9,6 +9,7 @@
 #include "dataset.h"
 #include "frame_data.h"
 #include "moxi_write.h"
+#include "study_keys.h"
 
 #include <time.h>
 
@@ -395,17 +396,43 @@ static void check_sides (const cli_specs_t *specs, const mi_json_t *inputs, cons
 }
 
 
-// The columns that the keys of the study in a file stand for, as if the command had named
-// them (mi_key_arg()): the study of `data`, or, without it, of `counts`.
-static void add_keys (const cli_specs_t *specs, const input_t *in, const mi_json_t *inputs, const mi_node *given, mi_json_t *args) {
-  int              data = cli_param_at(specs, "data"), at = data >= 0 && (mi_json_get(inputs, "data") || mi_node_get(given, "data")) ? data : cli_param_at(specs, "counts"), key;
-  const mi_json_t *m    = mi_json_get(args, "measure");
-  const char      *arg;
+// The columns that the keys of the study in a file stand for (study_keys.h), as if the
+// command had named them: the study of `data`, or, without it, of `counts`. The record says which
+// key each is of (`keys`). `lacks` gets the words of what is missing, and `own` the study's keys.
+static void add_keys (const cli_job_t *job, const input_t *in, const mi_json_t *inputs, const mi_node *given, mi_json_t *args, const mi_node **lacks, const mi_node **own) {
+  static const char *const READ[] = { "test", "measure", "strata", "permutations" };
+  const cli_specs_t *specs = job->specs;
+  int                data = cli_param_at(specs, "data"), at = data >= 0 && (mi_json_get(inputs, "data") || mi_node_get(given, "data")) ? data : cli_param_at(specs, "counts");
   if (data < 0 || at < 0 || !in[at].is_moxi) return;
-  for (int k = 0; (key = mi_key_arg(k, specs->fn->name, m && m->type == MI_J_STRING ? m->v.s : NULL, &arg)) >= 0; k++) {
-    const char *column = key == MI_KEY_NONE ? NULL : in[at].study.part.key[key];
-    if (column && !mi_json_get(args, arg) && !mi_json_get(inputs, arg) && !mi_node_get(given, arg)) mi_json_set(args, arg, mi_json_str(column));
+  size_t   n = 0;
+  mi_node *all = mi_node_new(NULL, MI_T_LIST, args->n + inputs->n + (given ? given->n : 0)), *columns, *words;
+  for (size_t k = 0; k < args->n; k++) {
+    const mi_json_t *x = &args->v.item[k];
+    int              read = 0;
+    for (int j = 0; j < 4; j++) read |= strcmp(args->key[k], READ[j]) == 0;
+    // (Of a value that is no text, that it is there.)
+    mi_node_set(NULL, all, n++, args->key[k], !read || x->type == MI_J_NULL ? mi_node_null(NULL) : x->type == MI_J_STRING ? mi_node_string(NULL, x->v.s) : mi_flag(1));
   }
+  for (size_t k = 0; k < inputs->n; k++) mi_node_set(NULL, all, n++, inputs->key[k], in[cli_param_at(specs, inputs->key[k])].value ? in[cli_param_at(specs, inputs->key[k])].value : mi_node_null(NULL));
+  for (size_t k = 0; given && k < given->n; k++) mi_node_set(NULL, all, n++, mi_data_name(given, (int) k), given->v.list[k]);
+  static const char *const KEYS[MI_N_ROLES] = { "subject", "time", "batch", "controls" };
+  const char *const *has = in[at].study.part.key;
+  mi_node       *x = mi_node_new(NULL, MI_T_STRING, MI_N_ROLES), *names = mi_node_new(NULL, MI_T_STRING, MI_N_ROLES);
+  x->n = names->n = 0;
+  for (int k = 0; k < MI_N_ROLES; k++) if (has[k]) { x->v.s[x->n++] = has[k]; names->v.s[names->n++] = KEYS[k]; }
+  mi_node_set_attr(NULL, x, "names", names);
+  *own = x;
+  const mi_node *filled = mi_key_fill(specs->fn->name, all, has, job->key_defaults);
+  *lacks = mi_node_attr(filled, ".no_keys");
+  if (!mi_key_marks(filled, &columns, &words)) return;
+  mi_json_t     *keys = mi_json_get(job->record, "keys") ? mi_json_get(job->record, "keys") : mi_json_new(MI_J_OBJECT);
+  const mi_node *arg  = mi_node_attr(columns, "names");
+  for (size_t k = 0; k < columns->n; k++) {
+    mi_json_set(args, arg->v.s[k], mi_json_str(columns->v.s[k]));
+    mi_json_set(keys, arg->v.s[k], mi_json_str(words->v.s[k]));
+  }
+  mi_json_set(job->record, "keys", keys);
+  mi_json_set(job->record, "key_defaults", mi_json_lgl(1));
 }
 
 
@@ -457,7 +484,8 @@ static mi_node *prepare (cli_job_t *job, mi_findings_t *problems, input_t *in, c
     mi_node_set(NULL, out, n++, p->name, x);
   }
 
-  add_keys(specs, in, inputs, given, args);
+  const mi_node *lacks = NULL, *keys = NULL;
+  add_keys(job, in, inputs, given, args, &lacks, &keys);
 
   cli_call_t call;
   memset(&call, 0, sizeof call);
@@ -465,6 +493,8 @@ static mi_node *prepare (cli_job_t *job, mi_findings_t *problems, input_t *in, c
   call.args   = args;
   call.inputs = inputs;
   call.given  = given;
+  call.keys   = keys;
+  call.key_defaults = job->key_defaults;
   call.data   = samples_of(specs, inputs, in);
   if (!call.data && mi_node_get(given, "data")) call.data = mi_sample_data(mi_node_get(given, "data"));
   check_sides(specs, inputs, in, call.data);
@@ -485,11 +515,14 @@ static mi_node *prepare (cli_job_t *job, mi_findings_t *problems, input_t *in, c
     int                at = cli_param_at(specs, args->key[k]);
     const cli_param_t *p  = specs->param[at];
     if (strcmp(p->name, "cpus") == 0) { if (job->cpus) continue; cpus = 1; }
+    const mi_json_t *key = mi_json_get(mi_json_get(job->record, "keys"), p->name);
+    if (key && nodes[at]) { nodes[at] = mi_node_copy(NULL, nodes[at]); mi_node_set_attr(NULL, nodes[at], ".key", mi_node_string(NULL, key->v.s)); }
     mi_node_set(NULL, out, n++, p->name, nodes[at]);
   }
   if (job->cpus && !cpus && cli_param_at(specs, "cpus") >= 0) mi_node_set(NULL, out, n++, "cpus", mi_node_integer(NULL, job->cpus));
   out->n = n;
   if (n) mi_node_attr(out, "names")->n = n;
+  if (lacks) mi_node_set_attr(NULL, out, ".no_keys", (mi_node *) lacks);
   return out;
 }
 

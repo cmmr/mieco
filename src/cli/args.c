@@ -72,7 +72,7 @@ static const struct { const char *name; int least, most, again; } OWN[] = {
   { "out", 1, 1, 0 }, { "part", 2, 2, 1 }, { "result", 1, 1, 0 }, { "plot", 1, 1, 0 }, { "call", 1, 1, 0 },
   { "messages", 1, 1, 0 }, { "null", 1, MANY, 1 }, { "cpus", 1, 1, 0 }, { "samples", 1, 1, 0 },
   { "data.categorical", 1, MANY, 1 }, { "data.numeric", 1, MANY, 1 }, { "data.levels", 2, MANY, 1 }, { "data.missing", 1, MANY, 1 },
-  { "tree.underscores", 0, 1, 0 },
+  { "tree.underscores", 0, 1, 0 }, { "key_defaults", 0, 1, 0 },
   { "plot.type", 1, 1, 0 }, { "plot.format", 1, 1, 0 }, { "plot.width", 1, 1, 0 }, { "plot.height", 1, 1, 0 }, { "plot.dpi", 1, 1, 0 },
 };
 #define N_OWN ((int) (sizeof(OWN) / sizeof(OWN[0])))
@@ -422,6 +422,11 @@ void cli_job (const cli_fn_t *fn, const cli_specs_t *specs, const cli_flag_t *fl
     }
   }
 
+  // Whether what a file says of its samples stands for arguments (study_keys.h).
+  const cli_flag_t *on = flag_of(flags, n, "key_defaults");
+  job->key_defaults = !on ? -1 : !on->n || cli_same(on->values[0], "true") ? 1 : cli_same(on->values[0], "false") ? 0 : -2;
+  if (job->key_defaults == -2) mi_input_error(NULL, NULL, "--key-defaults must be true or false.");
+
   // How files are read.
   give_types(specs, flags, n, inputs);
   const cli_flag_t *under = flag_of(flags, n, "tree.underscores");
@@ -470,6 +475,15 @@ void cli_job (const cli_fn_t *fn, const cli_specs_t *specs, const cli_flag_t *fl
   mi_json_set(job->record, "fn",            mi_json_str(fn->name));
   mi_json_set(job->record, "inputs",        in_order(specs, inputs));
   mi_json_set(job->record, "args",          in_order(specs, args));
+  // (Of a call that is run again: what a file's keys gave, and no flag has changed since.)
+  const mi_json_t *was = mi_json_get(record, "keys"), *had = mi_json_get(record, "args");
+  mi_json_t       *keys = mi_json_new(MI_J_OBJECT);
+  for (size_t k = 0; was && was->type == MI_J_OBJECT && k < was->n; k++) {
+    const mi_json_t *then = mi_json_get(had, was->key[k]), *now = mi_json_get(args, was->key[k]);
+    if (was->v.item[k].type == MI_J_STRING && then && now && then->type == MI_J_STRING && now->type == MI_J_STRING && strcmp(then->v.s, now->v.s) == 0)
+      mi_json_set(keys, was->key[k], &was->v.item[k]);
+  }
+  if (keys->n) { mi_json_set(job->record, "keys", keys); mi_json_set(job->record, "key_defaults", mi_json_lgl(1)); }
 
   // The files to write.
   job->parts = (cli_part_t *) mi_alloc((size_t) n + 1, sizeof(cli_part_t));
@@ -534,7 +548,7 @@ mi_json_t *cli_call_read (const char *path) {
 
 mi_json_t *cli_call_check (const mi_json_t *x) {
 
-  static const char *const KNOWN[] = { "mieco_call", "mieco_version", "fn", "inputs", "args" };
+  static const char *const KNOWN[] = { "mieco_call", "mieco_version", "fn", "inputs", "args", "keys", "key_defaults" };
   mi_json_t *doc = copy_object(x);
   mi_json_as_r(doc);
   const mi_json_t *version = mi_json_get(doc, "mieco_call"), *fn = mi_json_get(doc, "fn");
@@ -545,11 +559,11 @@ mi_json_t *cli_call_check (const mi_json_t *x) {
   }
   for (size_t k = 0; k < doc->n; k++) {
     int known = 0;
-    for (int j = 0; j < 5; j++) known |= strcmp(doc->key[k], KNOWN[j]) == 0;
-    if (!known) mi_input_error(NULL, NULL, "A call has no \"%s\". It has: mieco_call, mieco_version, fn, inputs, args.", doc->key[k]);
+    for (int j = 0; j < 7; j++) known |= strcmp(doc->key[k], KNOWN[j]) == 0;
+    if (!known) mi_input_error(NULL, NULL, "A call has no \"%s\". It has: mieco_call, mieco_version, fn, inputs, args, keys, key_defaults.", doc->key[k]);
   }
   if (!fn || fn->type != MI_J_STRING) mi_input_error(NULL, NULL, "The call names no function (`fn`).");
-  for (int k = 3; k < 5; k++) {
+  for (int k = 3; k < 6; k++) {
     const mi_json_t *v = mi_json_get(doc, KNOWN[k]);
     if (v && v->type != MI_J_NULL && v->type != MI_J_OBJECT && !(v->type == MI_J_ARRAY && !v->n))
       mi_input_error(NULL, NULL, "The call's `%s` must be an object, named by argument.", KNOWN[k]);

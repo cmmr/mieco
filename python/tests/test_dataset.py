@@ -236,7 +236,7 @@ def visits(table):
     return table, data
 
 
-def test_keys(visits, tmp_path):
+def test_keys(visits, tmp_path, key_defaults):
     table, data = visits
     study = Dataset(table, data=data, keys={"subject": "who", "time": "day"})
     assert study.keys == {"subject": "who", "time": "day"} and "keys: subject = who, time = day" in repr(study)
@@ -245,7 +245,8 @@ def test_keys(visits, tmp_path):
     back = mieco.read_moxi(tmp_path / "x.moxi")
     assert back.keys == study.keys and back.data["who"].tolist() == data["who"].tolist()
 
-    # A function that needs them takes them, as if they were named.
+    # With key defaults on, a function that needs them takes them, as if they were named.
+    key_defaults(True)
     dm, x = mieco.bray(table), mieco.shannon(table)
     named = {"subjects": "who", "states": "day"}
     for d in (study, back):
@@ -266,8 +267,6 @@ def test_keys(visits, tmp_path):
         mieco.nmit(study, subjects=None)
     with pytest.raises(mieco.InputError, match="`subjects`"):
         mieco.nmit(Dataset(table, data=data))
-    # A test that can do without subjects is not made a paired one.
-    assert same(mieco.alpha_wilcoxon(x, "arm", data=study).to_frame()["p_value"], mieco.alpha_wilcoxon(x, "arm", data=data).to_frame()["p_value"])
 
     # A result's file says them again, of the study and of its own table.
     mieco.first_distances(dm, data=back).save(tmp_path / "r.moxi", study=back)
@@ -287,8 +286,9 @@ def test_keys_that_a_file_gets(visits, tmp_path):
     for keys, says in (
         ({"subject": "nobody"}, 'no column "nobody"'),
         ({"time": "who"}, '"who" has no times'),
-        ({"visit": "day"}, 'called "subject" and "time"'),
-        ({"time": ""}, 'called "subject" and "time"'),
+        ({"visit": "day"}, 'called "subject", "time" and "batch"'),
+        ({"time": ""}, 'called "subject", "time" and "batch"'),
+        ({"batch": "who", "subject": "who"}, "both the subject and the batch"),
     ):
         with pytest.raises(mieco.InputError, match=says) as e:
             Dataset(table, data=data, keys=keys)
@@ -301,21 +301,192 @@ def test_keys_that_a_file_gets(visits, tmp_path):
     assert Dataset(table, data=data, keys={}).keys == {}
 
 
-def test_negative_controls(visits, tmp_path):
+@pytest.fixture
+def key_defaults(monkeypatch):
+    """Sets them on or off for a test, and puts back what was."""
+    was = mieco.options.key_defaults
+    monkeypatch.delenv("MIECO_KEY_DEFAULTS", raising=False)
+
+    def switch(value):
+        mieco.options.key_defaults = value
+
+    switch(None)
+    yield switch
+    switch(was)
+
+
+def test_negative_controls(visits, key_defaults):
     table, data = visits
     what = ["negative control", "sample", "sample", "Other", "negative control", "sample", None, "sample"]
     neg = pd.array([True, False, False, None, True, False, None, False], "boolean")
     data = data.assign(samp_category=what, neg=neg, conc=np.arange(1.0, 9))
     study = Dataset(table, data=data)
     want = mieco.decontam_not(table, neg="neg", data=data)
-    for d in (study, table):
-        given = {} if d is study else {"neg": "samp_category", "data": data}
-        assert same(mieco.decontam_not(d, **given)["p"].values, want["p"].values) and mieco.decontam_not(d, **given).attrs["n_neg"] == 2
-        assert same(mieco.decontam(d, conc="conc", **given)["p"].values, mieco.decontam(table, conc="conc", neg="neg", data=data)["p"].values)
+    got = mieco.decontam_not(study, neg="samp_category")
+    assert same(got["p"].values, want["p"].values) and got.attrs["n_neg"] == 2
+    assert mieco.decontam(study, conc="conc").attrs["test"] == "frequency"
+    with pytest.raises(mieco.InputError, match="negative controls in column 'samp_category', which is taken only when"):
+        mieco.decontam_not(study)
+    key_defaults(True)
+    assert same(mieco.decontam_not(study)["p"].values, want["p"].values)
     assert mieco.decontam(study).attrs["test"] == "prevalence"
+    assert mieco.decontam(study, conc="conc").attrs["test"] == "combined"
     assert mieco.decontam(study, conc="conc", neg=None).attrs["test"] == "frequency"
     # Without a negative control in it, the column answers nothing.
     none = Dataset(table, data=data.assign(samp_category="sample"))
     assert mieco.decontam(none, conc="conc").attrs["test"] == "frequency"
-    with pytest.raises(mieco.InputError, match="`neg` is required"):
+    with pytest.raises(mieco.InputError, match='`neg` is required.*no column `samp_category` with a "negative control"'):
         mieco.decontam_not(none)
+
+
+def test_the_switch(visits, key_defaults, monkeypatch, caplog):
+    table, data = visits
+    study = Dataset(table, data=data, keys={"subject": "who"})
+
+    def on():
+        try:
+            mieco.nmit(study)
+        except mieco.InputError as e:
+            assert e.arg == "subjects" and "mieco.options.key_defaults = True" in str(e)
+            return False
+        return True
+
+    for setting in (None, False, True):
+        for env, says in ((None, False), ("", False), ("0", False), ("false", False), ("1", True), ("TRUE", True)):
+            key_defaults(setting)
+            monkeypatch.delenv("MIECO_KEY_DEFAULTS", raising=False) if env is None else monkeypatch.setenv("MIECO_KEY_DEFAULTS", env)
+            assert on() is (says if setting is None else setting)
+    key_defaults(None)
+    monkeypatch.setenv("MIECO_KEY_DEFAULTS", "yes")
+    with pytest.raises(mieco.InputError, match="must be 1 or true"):
+        mieco.nmit(study)
+    with pytest.raises(TypeError, match="True, False or None"):
+        mieco.options.key_defaults = "yes"
+    with pytest.raises(AttributeError):
+        mieco.options.keys = True
+    assert repr(mieco.options) == "<mieco.options: key_defaults = None>"
+
+
+# Each family: the call, the arguments that the keys give, those that it needs, and what is said beside.
+PAIRED = "so the test is paired: give NULL for an unpaired one"
+WORD = {"subjects": "subject_key", "plots": "subject_key", "states": "time_key", "time": "time_key", "batch": "batch_key", "neg": "samp_category"}
+COLUMN = {"subjects": "who", "plots": "who", "states": "day", "time": "day", "batch": "run", "neg": "samp_category"}
+CALLS = [
+    (lambda x, d, a, m, **k: mieco.alpha_wilcoxon(a, "arm", data=d, **k), ["subjects"], None, PAIRED),
+    (lambda x, d, a, m, **k: mieco.alpha_ttest(a, "arm", data=d, **k), ["subjects"], None, PAIRED),
+    (lambda x, d, a, m, **k: mieco.da_wilcoxon(x, "arm", data=d, **k), ["subjects"], None, PAIRED),
+    (lambda x, d, a, m, **k: mieco.da_ttest(x, "arm", data=d, **k), ["subjects"], None, PAIRED),
+    (lambda x, d, a, m, **k: mieco.alpha_test(a, "wilcoxon", "arm", data=d, **k), ["subjects"], None, PAIRED),
+    (lambda x, d, a, m, **k: mieco.da_test(x, "da_ttest", "arm", data=d, **k), ["subjects"], None, PAIRED),
+    (lambda x, d, a, m, **k: mieco.da_sensitivity(x, "da_ttest", groups="arm", data=d, **k), ["subjects"], None, PAIRED),
+    (lambda x, d, a, m, **k: mieco.dysbiosis_score(m, "fixed", "u", data=d, **k), ["subjects"], None, "of its own subject"),
+    (lambda x, d, a, m, **k: mieco.rademu(x, groups="fixed", data=d, **k), ["subjects"], None, "repeated measures"),
+    (lambda x, d, a, m, **k: mieco.permanova(m, "~ fixed", data=d, permutations=9, **k), ["plots"], None, "whole subjects"),
+    (lambda x, d, a, m, **k: mieco.dist_test(m, "permanova", "fixed", data=d, permutations=9, **k), ["plots"], None, "whole subjects"),
+    (lambda x, d, a, m, **k: mieco.principal_response_curves(x, "fixed", data=d, permutations=9, **k), ["plots", "time"], "time", "whole subjects"),
+    (lambda x, d, a, m, **k: mieco.nmit(x, data=d, **k), ["subjects"], "subjects", ""),
+    (lambda x, d, a, m, **k: mieco.ctf(x, data=d, n_axes=1, **k), ["subjects", "states"], "subjects", ""),
+    (lambda x, d, a, m, **k: mieco.first_distances(m, data=d, **k), ["subjects", "states"], "subjects", ""),
+    (lambda x, d, a, m, **k: mieco.first_differences(a, data=d, **k), ["subjects", "states"], "subjects", ""),
+    (lambda x, d, a, m, **k: mieco.volatility(a, data=d, **k), ["subjects", "states"], "states", ""),
+    (lambda x, d, a, m, **k: mieco.feature_volatility(x, data=d, seed=1, **k), ["subjects", "states"], "states", ""),
+    (lambda x, d, a, m, **k: mieco.subject_summary(a, data=d, measure="slope", **k), ["subjects", "states"], "subjects", ""),
+    (lambda x, d, a, m, **k: mieco.decontam(x, conc="conc", data=d, **k), ["batch", "neg"], None, "each batch is scored on its own"),
+    (lambda x, d, a, m, **k: mieco.decontam_not(x, data=d, **k), ["neg"], "neg", ""),
+    (lambda x, d, a, m, **k: mieco.combat(x, data=d, norm="log", **k), ["batch"], "batch", ""),
+    (lambda x, d, a, m, **k: mieco.combat_seq(x, data=d, **k), ["batch"], "batch", ""),
+    (lambda x, d, a, m, **k: mieco.batch_correct(x, "combat_seq", data=d, **k), ["batch"], "batch", ""),
+    (lambda x, d, a, m, **k: mieco.mmuphin(x, data=d, **k), ["batch"], "batch", ""),
+    (lambda x, d, a, m, **k: mieco.conqur(x, data=d, **k), ["batch"], "batch", ""),
+    (lambda x, d, a, m, **k: mieco.conqur_tune(x, data=d, **k), ["batch"], "batch", ""),
+    (lambda x, d, a, m, **k: mieco.percentile_norm(x, groups="fixed", control="u", data=d, min_controls=2, **k), ["batch"], None, "one batch"),
+]
+
+
+@pytest.fixture(scope="module")
+def pairs():
+    rng = np.random.default_rng(4)
+    names = [f"S{k + 1}" for k in range(16)]
+    table = pd.DataFrame(rng.negative_binomial(2, 2 / 32, (16, 8)), index=names, columns=[f"F{k + 1}" for k in range(8)])
+    table.iloc[2, 3] = 0  # (Which ctf() needs.)
+    data = pd.DataFrame(
+        {
+            "who": [f"p{k + 1}" for k in range(8)] * 2, "day": [0.0] * 8 + [7.0] * 8, "arm": ["x"] * 8 + ["y"] * 8, "fixed": ["u", "v"] * 8,
+            "run": ["r1", "r1", "r2", "r2"] * 4, "conc": np.arange(1.0, 17), "samp_category": ["negative control", "sample", "sample", "negative control"] * 4,
+        },
+        index=names,
+    )
+    study = Dataset(table, data=data, keys={"subject": "who", "time": "day", "batch": "run"})
+    assert study.keys == {"subject": "who", "time": "day", "batch": "run"}
+    return table, data, study, mieco.shannon(table), mieco.bray(table)
+
+
+@pytest.mark.filterwarnings("ignore::mieco.MiecoWarning")
+@pytest.mark.parametrize("which", range(len(CALLS)))
+def test_every_family(which, pairs, key_defaults, caplog):
+    call, of, needs, more = CALLS[which]
+    table, data, study, alpha, dm = pairs
+    want = call(table, data, alpha, dm, **{name: COLUMN[name] for name in of})
+    for setting in (True, None):
+        key_defaults(setting)
+        caplog.clear()
+        with caplog.at_level("INFO", logger="mieco"):
+            try:
+                got = call(table, study, alpha, dm)
+            except mieco.InputError as e:
+                assert setting is None and e.arg == needs and "which is taken only when key defaults are on" in str(e)
+                assert not [r for r in caplog.messages if "(the file's" in r]
+                continue
+        said = [r for r in caplog.messages if "(the file's" in r]
+        if not want.history:  # (subject_summary()'s is a plain data frame.)
+            assert setting and len(said) == 1 and all(f"{name}: column '{COLUMN[name]}'" in said[0] for name in of)
+            assert repr(got) == repr(want)
+            continue
+        step = got.history[-1]
+        if setting is None:
+            assert needs is None and not said and "keys" not in step
+            assert repr(got) == repr(call(table, data, alpha, dm))
+            continue
+        assert len(said) == 1 and more in said[0]
+        for name in of:
+            assert f"{name}: column '{COLUMN[name]}' (the file's {'negative controls' if name == 'neg' else WORD[name]})" in said[0]
+            assert step["args"][name] == COLUMN[name] and step["keys"][name] == WORD[name] and step["key_defaults"] is True
+            assert f"{name} = '{COLUMN[name]}' ({WORD[name]})" in repr(got)
+        then = want.history[-1]
+        assert step["args"] == then["args"]
+        assert [line for line in repr(got).split("\n") if "from the file's keys" not in line] == repr(want).split("\n")
+
+
+def test_what_is_given_wins(pairs, key_defaults):
+    table, data, study, alpha, dm = pairs
+    key_defaults(True)
+    plain = mieco.da_ttest(table, "arm", data=data)
+    for got in (mieco.da_ttest(study, "arm", subjects=None), mieco.da_test(study, "da_ttest", "arm", subjects=None)):
+        assert same(got["p_value"].values, plain["p_value"].values) and "keys" not in got.history[-1]
+    assert not same(mieco.da_ttest(study, "arm")["p_value"].values, plain["p_value"].values)
+    assert "keys" not in mieco.da_wilcoxon(study, "arm", strata="fixed").history[-1]
+    # A form's check, and its state, know the keys.
+    assert mieco.check("nmit", {}, study) == {"subjects": "who"}
+    state = mieco.resolve("da_ttest", {"groups": "arm"}, study)
+    assert state["args"] == {"groups": "arm", "subjects": "who"} and PAIRED in state["notes"][0]["message"]
+    key_defaults(False)
+    assert mieco.check("da_ttest", {"groups": "arm"}, study) == {"groups": "arm"}
+    with pytest.raises(mieco.InputError, match="needs `subjects`. The file has the `subject_key` 'who'"):
+        mieco.check("nmit", {}, study)
+
+
+def test_zeros_beside_a_pseudocount(visits):
+    """da_sensitivity() takes both when one is varied, and its check says the same."""
+    table, data = visits
+    args = {"test": "da_ttest", "groups": "arm"}
+    for zeros, pseudocount, ok in (("mult", 0.5, False), (True, 0.5, True), ("mult", [0.5, 1.0], True), (["mult", "gbm"], [0.5, 1.0], True)):
+        more = {"zeros": zeros, "pseudocount": pseudocount}
+        if ok:
+            res = mieco.da_sensitivity(table, "da_ttest", groups="arm", data=data, **more)
+            assert res.history[-1]["fn"] == "da_sensitivity"
+            assert mieco.check("da_sensitivity", {**args, **more}, data)["zeros"] is not None
+        else:
+            with pytest.raises(mieco.InputError):
+                mieco.da_sensitivity(table, "da_ttest", groups="arm", data=data, **more)
+            with pytest.raises(mieco.InputError, match="zeros"):
+                mieco.check("da_sensitivity", {**args, **more}, data)

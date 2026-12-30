@@ -86,7 +86,9 @@
 #'        `alpha_wilcoxon()` is Wilcoxon's signed rank test and
 #'        `alpha_ttest()` the paired t-test, of the differences between each
 #'        subject's two samples (see "Paired and stratified tests" below).
-#'        `NULL` (the default) for independent groups.
+#'        `NULL` (the default) for independent groups. With
+#'        [mieco_key_defaults] on, a moxi file's `subject_key` when neither
+#'        this nor `strata` is given: then the test is paired.
 #'
 #' @param strata  `alpha_wilcoxon()`: for a stratified (blocked) test, each
 #'        sample's stratum (study, batch, country, sex), as `subjects`: the

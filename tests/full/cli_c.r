@@ -467,13 +467,13 @@ cli_fixture_files <- function (fx = cli_fixtures()) {
     r <- cli_run_in(dir, 'R', c('convert', '--counts', 'n20.tsv', '--data', 'm20.tsv', '--out', 'new.moxi'), as_is = TRUE)
     r$files[['new.moxi']]
   })
-  # A study that says whose each sample is and when it was taken, and which are the
-  # negative controls, in MIxS's words; and a table that is mostly missing, which the
+  # A study that says whose each sample is, when it was taken and in which batch it was
+  # processed, and which are the negative controls, in MIxS's words; and a table that is mostly missing, which the
   # file stores without the missing cells.
-  tsv('v20.tsv', data.frame(id = ids, who = rep(paste0('p', 1:5), 4L), visit = rep(1:4, each = 5L), word = rep(c('w1', 'w2', 'w3', 'w4'), each = 5L), grp = meta$grp,
-                            samp_category = c('negative control', rep('sample', 17L), 'PCR standard', 'negative control'), conc = 1:20 / 4, stringsAsFactors = FALSE))
+  tsv('v20.tsv', data.frame(id = ids, who = rep(paste0('p', 1:5), 4L), visit = rep(1:4, each = 5L), plate = rep(1:2, 10L), word = rep(c('w1', 'w2', 'w3', 'w4'), each = 5L), grp = meta$grp,
+                            samp_category = c('negative control', 'negative control', rep('sample', 15L), 'PCR standard', 'negative control', 'negative control'), conc = 1:20 / 4, stringsAsFactors = FALSE))
   put('v20.moxi', {
-    r <- cli_run_in(dir, 'R', c('convert', '--counts', 'n20.tsv', '--data', 'v20.tsv', '--keys', 'subject=who', 'time=visit', '--out', 'new.moxi'), as_is = TRUE)
+    r <- cli_run_in(dir, 'R', c('convert', '--counts', 'n20.tsv', '--data', 'v20.tsv', '--keys', 'subject=who', 'time=visit', 'batch=plate', '--out', 'new.moxi'), as_is = TRUE)
     r$files[['new.moxi']]
   })
   few <- replace(fx$counts, TRUE, NA)
@@ -506,6 +506,7 @@ cli_fixture_cases <- function () {
   r  <- c('--result', 'new.moxi', '--call', '-')
   v  <- c('--counts', 'v20.moxi')
   p  <- c('--permutations', '9')
+  on <- '--key-defaults'
   svg <- c('--plot', 'new.svg')
   pc  <- c('pcoa', dm, svg)
   models <- c('deseq2', 'deseq2_lrt', 'edger', 'edger_lrt', 'limma', 'limma_voom')
@@ -531,13 +532,22 @@ cli_fixture_cases <- function () {
     # The metadata in the file of the counts.
     c('da_ttest', s, '--groups', 'grp', r), c('da_lm', s, '--formula', '~ x + grp', '--term', 'grp', r), c('da_ttest', s, '--groups', 'nope'), c('cca', s, '--formula', '~ grp', p, r), c('pca', s, '--split', 'grp', r),
     c('pca', s, '--split', 'grp', '--data', 'n20.moxi', '--part', 'levels', '-'), c('batch_correct', s, '--method', 'combat', '--batch', 'grp', '--norm', 'clr', r), c('core_features', s, '--groups', 'grp', r),
-    # What the study says of its samples, in place of an argument that isn't given.
-    c('nmit', v, r), c('nmit', v, '--subjects', 'grp', '--call', '-'), c('nmit', n, '--data', 'v20.tsv'), c('nmit', n, '--data', 'v20.moxi', r), c('nmit', v, '--data', 'v20.tsv'), c('nmit', '--counts', 'n20.moxi'), c('check', 'nmit', v),
-    c('first_distances', dm, '--data', 'v20.moxi', r), c('first_distances', dm, '--data', 'v20.moxi', '--states', 'word'), c('first_differences', '--x', '@a20.tsv', '--data', 'v20.moxi', r), c('volatility', '--x', '@a20.tsv', '--data', 'v20.moxi', '--n_bootstraps', '20', '--out', '-'),
-    c('subject_summary', a, '--data', 'v20.moxi', '--measure', 'slope', r), c('subject_summary', a, '--data', 'v20.moxi', r), c('ctf', v, r), c('principal_response_curves', v, '--treatment', 'grp', p, r),
-    c('decontam_not', v, r), c('decontam', v, '--conc', 'conc', r), c('decontam_not', n, '--data', 'v20.tsv', '--neg', 'samp_category', '--out', '-'), c('decontam_not', n, '--data', 'v20.tsv', '--neg', 'word'), c('da_wilcoxon', v, '--groups', 'grp', r),
+    # What the study says of its samples, in place of an argument that isn't given: only with
+    # --key-defaults (or the environment variable, which test-cli_c.r sets), and then said.
+    c('nmit', v), c('nmit', v, on, r), c('nmit', v, '--key-defaults', 'false'), c('nmit', v, '--key-defaults', 'maybe'), c('nmit', v, on, '--subjects', 'grp', '--call', '-'), c('nmit', v, on, '--call', '-'),
+    c('nmit', v, on, '--null', 'subjects'), c('nmit', n, '--data', 'v20.tsv', on), c('nmit', n, '--data', 'v20.moxi', on, r), c('nmit', v, '--data', 'v20.tsv', on), c('nmit', '--counts', 'n20.moxi', on), c('nmit', '--counts', 'n20.moxi'),
+    c('check', 'nmit', v), c('check', 'nmit', v, on), c('check', 'nmit', '--counts', 'n20.moxi', on), c('check', 'da_ttest', v, '--groups', 'word', '--contrast', 'w1', 'w2', on), c('check', 'da_ttest', v, '--groups', 'word', '--contrast', 'w1', 'w2'),
+    c('da_ttest', v, '--groups', 'word', '--contrast', 'w1', 'w2', r), c('da_ttest', v, '--groups', 'word', '--contrast', 'w1', 'w2', on, r), c('da_ttest', v, '--groups', 'word', '--contrast', 'w1', 'w2', on, '--null', 'subjects', r),
+    c('da_test', v, '--test', 'da_wilcoxon', '--groups', 'word', '--contrast', 'w1', 'w2', on, r), c('da_wilcoxon', v, '--groups', 'word', '--contrast', 'w1', 'w2', '--strata', 'plate', on, '--call', '-'),
+    c('da_sensitivity', v, '--test', 'da_ttest', '--groups', 'word', '--contrast', 'w1', 'w2', on, r), c('alpha_wilcoxon', '--x', '@a20.tsv', '--data', 'v20.moxi', '--groups', 'word', '--contrast', 'w1', 'w2', on, r),
+    c('alpha_test', '--x', '@a20.tsv', '--test', 'ttest', '--data', 'v20.moxi', '--groups', 'word', '--contrast', 'w1', 'w2', on, '--call', '-'), c('permanova', dm, '--data', 'v20.moxi', '--formula', '~ word', on), c('permanova', dm, '--data', 'v20.moxi', '--formula', '~ word', p, r),
+    c('permanova', dm, '--data', 'v20.moxi', '--groups', 'who', '--permutations', '9', on), c('dysbiosis_score', dm, '--data', 'v20.moxi', '--groups', 'grp', '--control', 'a', on, r), c('rademu', v, '--groups', 'grp', on, '--call', '-'),
+    c('first_distances', dm, '--data', 'v20.moxi', on, r), c('first_distances', dm, '--data', 'v20.moxi', '--states', 'word', on), c('first_differences', '--x', '@a20.tsv', '--data', 'v20.moxi', on, r), c('volatility', '--x', '@a20.tsv', '--data', 'v20.moxi', '--n_bootstraps', '20', on, '--out', '-'),
+    c('subject_summary', a, '--data', 'v20.moxi', '--measure', 'slope', on, r), c('subject_summary', a, '--data', 'v20.moxi', on, r), c('ctf', v, on, r), c('principal_response_curves', v, '--treatment', 'grp', p, '--null', 'plots', on, r),
+    c('decontam_not', v, on, r), c('decontam_not', v), c('decontam', v, '--conc', 'conc', on, r), c('decontam', v, '--conc', 'conc', '--null', 'batch', 'neg', on, r), c('decontam', v, '--conc', 'conc', r), c('decontam_not', n, '--data', 'v20.tsv', '--neg', 'samp_category', '--out', '-'), c('decontam_not', n, '--data', 'v20.tsv', '--neg', 'word'),
+    c('combat_seq', v, on, r), c('combat_seq', v), c('percentile_norm', v, '--groups', 'grp', '--control', 'a', '--min_controls', '2', on, r), c('batch_correct', v, '--method', 'combat', '--norm', 'clr', on, '--call', '-'), c('da_wilcoxon', v, '--groups', 'grp', r),
     # ... and how a file is told: new, or one that has something to say already.
-    c('convert', n, '--data', 'v20.tsv', '--keys', 'subject=who', 'time=visit', '--out', 'new.moxi'), c('convert', v, '--keys', 'subject=word', '--out', 'new.moxi'), c('convert', v, '--data', 'm20.tsv', '--out', 'new.moxi'),
+    c('convert', n, '--data', 'v20.tsv', '--keys', 'subject=who', 'time=visit', '--out', 'new.moxi'), c('convert', v, '--keys', 'subject=word', '--out', 'new.moxi'), c('convert', v, '--keys', 'batch=grp', '--out', 'new.moxi'), c('convert', n, '--data', 'v20.tsv', '--keys', 'batch=conc', '--out', 'new.moxi'), c('convert', v, '--keys', 'batch=who', '--out', 'new.moxi'), c('convert', v, '--data', 'm20.tsv', '--out', 'new.moxi'),
     c('convert', v, '--data', 'v20.tsv', '--keys', 'time=conc', '--out', 'new.moxi'), c('convert', v, '--keys', 'time=who', '--out', 'new.moxi'), c('convert', v, '--keys', 'subject=zz', '--out', 'new.moxi'), c('convert', v, '--keys', 'day=visit', '--out', 'new.moxi'),
     c('convert', v, '--keys', 'visit', '--out', 'new.moxi'), c('convert', v, '--keys', 'time=visit', 'time=conc', '--out', 'new.moxi'), c('convert', v, '--keys', 'time=visit', '--out', 'new.biom'), c('convert', v, '--keys', 'time=visit', '--keys', 'time=conc', '--out', 'new.moxi'),
     c('alpha_wilcoxon', a, '--data', 'v20.tsv', '--groups', 'grp', '--result', 'new.moxi'),
@@ -588,7 +598,8 @@ cli_fixture_cases <- function () {
     c('dbmem', '--space', '@xy20.tsv', '--autocor', 'all', '--out', '-', '--result', 'new.moxi'), c('dbmem', '--space', '@bray20.moxi', r), c('dbmem', '--space', 'x', 'grp', m), c('moran_i', '--x', 'x', '--space', '@xy20.tsv', m, p, r), c('moran_i', '--x', 'x', '--space', 'day', m), c('moran_i', '--x', 'grp', '--space', '@bray20.moxi', m),
     c('composition_power', '--pi', 'pi2.tsv', '--theta', '0.02', '--depths', '500', '--sizes', '5', '10', '--n_draws', '9', r), c('composition_power', '--pi', 'pi2.tsv', '--theta', '0.02'), c('composition_power', n, '--groups', 'grp', m, '--n_draws', '5', '--messages', 'json', '--out', '-'),
     c('subject_summary', a, '--subjects', 'subj', '--states', 'day', m, '--measure', 'slope', r), c('subject_summary', a, '--subjects', 'subj', m, '--measure', 'auc'), c('beta_partition', s, '--index', 'bray', '--split', 'grp', '--clust', 'average', r), c('beta_partition_multi', n, '--n_sites', '30'),
-    c('da_sensitivity', s, '--test', 'ttest', '--groups', 'grp', '--zeros', 'mult', 'gbm', '--pseudocount', '0.5', '1', '--out', '-', r), c('da_sensitivity', s, '--test', 'da_lm', '--formula', '~ x + grp', '--norm', 'clr', 'log', '--pseudocount', 'true', '--crossed', r), c('da_sensitivity', s, '--test', 'linda', '--groups', 'grp', '--norm', 'clr', 'log'),
+    c('da_sensitivity', s, '--test', 'ttest', '--groups', 'grp', '--zeros', 'mult', 'gbm', '--pseudocount', '0.5', '1', '--out', '-', r), c('da_sensitivity', s, '--test', 'ttest', '--groups', 'grp', '--zeros', 'true', '--pseudocount', '0.5', '--out', '-', r), c('da_sensitivity', s, '--test', 'ttest', '--groups', 'grp', '--zeros', 'mult', '--pseudocount', '0.5', '1', '--crossed', '--out', '-', r),
+    c('da_sensitivity', s, '--test', 'ttest', '--groups', 'grp', '--zeros', 'mult', '--pseudocount', '0.5'), c('check', 'da_sensitivity', s, '--test', 'da_ttest', '--groups', 'grp', '--zeros', 'mult', 'gbm', '--pseudocount', '0.5', '1'), c('da_sensitivity', s, '--test', 'da_lm', '--formula', '~ x + grp', '--norm', 'clr', 'log', '--pseudocount', 'true', '--crossed', r), c('da_sensitivity', s, '--test', 'linda', '--groups', 'grp', '--norm', 'clr', 'log'),
     c('da_sensitivity', s, '--test', 'indicator_species', '--groups', 'grp'), c('da_sensitivity', s, '--test', 'edger', '--groups', 'grp', '--split', 'g3'), c('da_sensitivity', '--test', 'linda', '--help'), c('check', 'da_sensitivity', s, '--test', 'da_ttest', '--groups', 'grp', '--zeros', 'mult', 'xx'),
     # Records.
     c('run', 'pcoa20.moxi', '--n_axes', '1', '--call', '-'), c('run', 'rda20.moxi', r), c('check', 'pcoa20.moxi'), c('schema', 'dist_test'), c('schema', 'permanova'),

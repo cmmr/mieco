@@ -300,6 +300,7 @@ stats_order.c
 stats_sum.c
 stats_tests.c
 stochasticity_ratio.c
+study_keys.c
 ternary_plot.c
 text_out.c
 text_table.c

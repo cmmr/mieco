@@ -43,6 +43,36 @@ for (k in seq_along(by_r)) {
 
 
 #------------------------------------------------------------------------------
+# What a file says of its samples stands for arguments when the environment variable says
+# so, and a flag goes before it (?mieco_key_defaults).
+#------------------------------------------------------------------------------
+dir <- tempfile('cli_keys')
+dir.create(dir)
+for (nm in c('v20.moxi', 'n20.moxi')) cli_put_file(dir, nm, shared$files[[nm]])
+was <- Sys.getenv('MIECO_KEY_DEFAULTS', NA)
+for (env in c('1', 'true', '0', '', 'yes')) for (flag in list(NULL, '--key-defaults', c('--key-defaults', 'false'))) {
+  Sys.setenv(MIECO_KEY_DEFAULTS = env)
+  words <- c('nmit', '--counts', 'v20.moxi', flag, '--call', '-')
+  b     <- cli_both(dir, words)
+  on    <- if (is.null(flag)) env %in% c('1', 'true') else length(flag) == 1L
+  expect_identical(b$C, b$R, info = paste(c(env, words, cli_first(b)), collapse = ' '))
+  expect_identical(b$R$status, if (on) 0L else 2L, info = paste(c(env, words), collapse = ' '))
+  expect_true(any(grepl(if (on) "subjects: column 'who' (the file's subject_key)." else if (env == 'yes' && is.null(flag)) 'must be 1 or true' else 'taken only when key defaults are on',
+                        b$R$said, fixed = TRUE)), info = paste(c(env, words), collapse = ' '))
+  if (on) expect_true(any(grepl('"key_defaults":true', gsub(' ', '', b$R$out), fixed = TRUE)))
+}
+if (is.na(was)) Sys.unsetenv('MIECO_KEY_DEFAULTS') else Sys.setenv(MIECO_KEY_DEFAULTS = was)
+# A call that is run again has what it had, whatever the setting.
+b <- cli_both(dir, c('nmit', '--counts', 'v20.moxi', '--key-defaults', '--call', 'new.json', '--out', '-'))
+for (by in c('R', 'C')) {
+  writeLines(utils::head(b[[by]]$files$new.json, -1L), file.path(dir, 'call.json'))   # (cli_lines() says where a file ends.)
+  again <- cli_run_in(dir, by, c('run', 'call.json', '--out', '-'))
+  expect_identical(again[c('status', 'out', 'said')], b[[by]][c('status', 'out', 'said')], info = by)
+}
+unlink(dir, recursive = TRUE)
+
+
+#------------------------------------------------------------------------------
 # Figures: the same points, colours and letters, and the samples in the same places.
 #------------------------------------------------------------------------------
 if (cli_cairo()) {

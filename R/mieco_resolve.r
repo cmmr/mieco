@@ -9,7 +9,7 @@
 #------------------------------------------------------------------------------
 
 # The fields of the summary's list form.
-DATA_FIELDS <- c('columns', 'features', 'tips', 'ranks', 'n_samples', 'n_features', 'tree', 'values')
+DATA_FIELDS <- c('columns', 'features', 'tips', 'ranks', 'n_samples', 'n_features', 'tree', 'values', 'keys')
 
 
 # A column of sample metadata, as the summary describes it: its class, and
@@ -109,7 +109,10 @@ constant_columns <- function (data) {
 #'   phyloseq, rbiom, SummarizedExperiment or moxi `counts` holds, which
 #'   `feature_groups` can name), and `values`: what the table holds,
 #'   `"counts"` (whole numbers), `"proportions"` (each sample's values add
-#'   up to 1) or `"abundances"` (any other non-negative values). Fields that
+#'   up to 1) or `"abundances"` (any other non-negative values); and, of a
+#'   moxi object, `keys`: the columns that hold the `subject`, the `time` and the
+#'   `batch` of each sample and the negative `controls`, as far as it says (see
+#'   [mieco_key_defaults]). Fields that
 #'   can't be known from what is given are left out.
 #'
 #' @seealso [mieco_resolve()], [mieco_check()]
@@ -124,6 +127,7 @@ constant_columns <- function (data) {
 mieco_data <- function (counts = NULL, data = NULL, tree = NULL) {
 
   out  <- list()
+  keys <- study_keys(data %||% counts)
   data <- sample_data(data)  # rbiom's `.sample` column, or an object's metadata
   # Without `data`, an object's own metadata, which the functions use when
   # an argument names one of its columns (data_from_counts()).
@@ -175,6 +179,9 @@ mieco_data <- function (counts = NULL, data = NULL, tree = NULL) {
   }
   else if (!is.null(counts)) out$tree <- FALSE
 
+  # (Of a list, as JSON has it.)
+  if (!is.null(keys)) out$keys <- as.list(keys)
+
   out[intersect(DATA_FIELDS, names(out))]
 }
 
@@ -200,7 +207,7 @@ mieco_data <- function (counts = NULL, data = NULL, tree = NULL) {
 #' @param data  What is known of the data: `NULL`, a data frame of sample
 #'        metadata, or a list as [mieco_data()] makes it, with any of
 #'        `columns`, `features`, `tips`, `ranks`, `n_samples`, `n_features`,
-#'        `tree` and `values` (see "Data").
+#'        `tree`, `values` and `keys` (see "Data").
 #'
 #' @param kind  For a function that draws results: the kinds of the result
 #'        to draw, or the result (see [mieco_check()]). `NULL` (the
@@ -297,7 +304,12 @@ mieco_data <- function (counts = NULL, data = NULL, tree = NULL) {
 #' tree's tip labels) and `tree` (whether there is a tree; `TRUE` when
 #' `tips` are given); `n_samples`; `ranks`; and `values`, what the count
 #' table holds: `"counts"` (whole numbers), `"proportions"` or
-#' `"abundances"`. A need or a condition that the summary can't settle,
+#' `"abundances"`. For a moxi object or file it also has `keys`, the columns
+#' that the file's keys name: `list(subject = "patient", time = "day",
+#' batch = "run", controls = "samp_category")`, or fewer. When key defaults are on
+#' ([mieco_key_defaults]), an argument that isn't given and that one of these stands
+#' for is then in the `args` that come back, with a note that says so. A moxi object as `data` says
+#' its own. A need or a condition that the summary can't settle,
 #' for want of the fact it is about, is taken to be met.
 #'
 #' @section Needs:

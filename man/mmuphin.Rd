@@ -24,7 +24,9 @@ any of the objects listed under \strong{Input Types}.}
 
 \item{batch}{The batch of each sample: one value per sample (matched to
 the samples by name when both are named), or the name of a column
-of \code{data}. At least two batches, each of at least two samples.}
+of \code{data}. At least two batches, each of at least two samples.
+With \link{mieco_key_defaults} on, a moxi file's \code{batch_key} when not
+given.}
 
 \item{formula}{A one-sided formula over the columns of \code{data} naming the covariates
 whose effects are \strong{kept}, such as \code{~ disease + age}. See

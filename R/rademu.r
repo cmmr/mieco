@@ -39,7 +39,8 @@
 #'        a vector with one value per sample (radEmu's `cluster`). The
 #'        standard errors and tests then allow for correlation within
 #'        subjects; the estimates do not change. `NULL` (the default):
-#'        independent samples.
+#'        independent samples. With
+#'        [mieco_key_defaults] on, a moxi file's `subject_key` when not given.
 #'
 #' @param penalize  `TRUE` (the default) for estimates with Firth's bias
 #'        reduction, which are finite even for a feature that is absent

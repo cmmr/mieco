@@ -59,6 +59,8 @@ BATCH_CORRECTIONS <- local({
 #'        the samples by name when both are named), or the name of a column
 #'        of `data`. `NULL` is an error, except for `percentile_norm`, whose
 #'        samples are then one batch.
+#'        With [mieco_key_defaults] on, a moxi file's `batch_key` when not
+#'        given.
 #'
 #' @param formula  A one-sided formula over the columns of `data` naming the covariates
 #'        whose effects are **kept**, such as `~ disease + age`. See

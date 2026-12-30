@@ -17,6 +17,7 @@
 #include "normalize.h"
 #include "learn.h"
 #include "random_forest.h"
+#include "study_keys.h"
 #include "stats.h"
 
 static const char *const FRAME[] = { "data.frame", NULL }, *const LIST[] = { NULL };
@@ -35,6 +36,7 @@ static mi_node *bare (const mi_node *x) {   // Without its names.
 // long_meta().
 //======================================================
 typedef struct {
+  const mi_frame_t  *f;
   mi_samples_of_t    of;         // And their `data`.
   const double      *y;          // n x p values, by column,
   int                p;
@@ -48,6 +50,7 @@ static void read_x (mi_frame_t *f, int table, samples_t *s) {
   mi_formula_err_t err  = { 0 };
   int              have = !IS_NULL(data), *all;
   memset(s, 0, sizeof(*s));
+  s->f  = f;
   if (!x) mi_error("argument \"x\" is missing, with no default");   // (R's own words.)
   s->p   = 1;
   s->of.ref = "`x`";
@@ -112,7 +115,7 @@ static const mi_node *variable (const mi_node *v, const char *arg, const samples
   const mi_node   *out;
   mi_formula_err_t err = { 0 };
   *column = NULL;
-  if (IS_NULL(v)) mi_input_error(arg, NULL, "`%s` is required: one value per sample, or a column name of `data`.", arg);
+  if (IS_NULL(v)) mi_input_error(arg, NULL, "`%s` is required: one value per sample, or a column name of `data`.%s", arg, mi_no_key(s->f, arg));
   if (mi_per_sample(v, arg, &s->of.data, s->of.rows, s->of.labels, s->of.n, s->of.ref, &out, &err)) mi_formula_raise(&err);
   if (s->of.data.node && v->type == MI_T_STRING && v->n == 1 && v->v.s[0] && mi_data_column(s->of.data.node, v->v.s[0])) *column = v->v.s[0];
 
@@ -287,6 +290,7 @@ static mi_node *run_distances (const mi_node *args) {
   int replicates = mi_word_start(&f, "replicates", "error drop random", '\'');
   dt_dm(&f, 2, &d);
   memset(&s, 0, sizeof(s));
+  s.f = &f;
   s.of.n = d.n; s.of.labels = d.labels; s.of.ref = "`dm`";
   mi_samples_data(&f, &s.of);
   read_meta(&s, mi_frame_value(&f, "subjects"), mi_frame_value(&f, "states"), 0, &m);
@@ -492,6 +496,7 @@ static mi_node *run_nmit (const mi_node *args) {
   mi_check_values(&f, MI_V_FINITE | MI_V_SUMMED);
   const mi_node *ids = mi_table_names(&f.counts, f.margin);
   memset(&s, 0, sizeof(s));
+  s.f = &f;
   s.of.n = mi_n_samples(&f); s.of.labels = ids ? ids->v.s : NULL; s.of.ref = "`counts`";
   mi_samples_data(&f, &s.of);
   mi_factor_t g;
@@ -606,6 +611,7 @@ static mi_node *run_feature_volatility (const mi_node *args) {
   int n = d.n, p = d.p, G = 1, T;
   if (n < 2) mi_input_error("counts", NULL, "`counts` must have at least two samples.");
   memset(&s, 0, sizeof(s));
+  s.f = &f;
   s.of.n = n; s.of.labels = d.samples && d.samples->n ? d.samples->v.s : NULL; s.of.ref = "`counts`";
   mi_samples_data(&f, &s.of);
   read_meta(&s, mi_frame_value(&f, "subjects"), mi_frame_value(&f, "states"), 1, &m);
@@ -938,6 +944,7 @@ static mi_node *run_summary (const mi_node *args) {
   if (!mi_frame_value(&f, "x")) mi_error("argument \"x\" is missing, with no default");   // (R's own words.)
   mi_alpha_values(&f, &x);
   memset(&s, 0, sizeof(s));
+  s.f = &f;
   s.of.n = x.n; s.of.labels = x.samples; s.of.ref = "`x`";
   mi_samples_data(&f, &s.of);
 
@@ -945,7 +952,7 @@ static mi_node *run_summary (const mi_node *args) {
   const mi_node *subjects = variable(mi_frame_value(&f, "subjects"), "subjects", &s, &who), *states = mi_frame_value(&f, "states");
   const double  *t = NULL;
   if (IS_NULL(states)) {
-    if (measure != S_MEAN) mi_input_error("states", NULL, "`states` is required for `measure = '%s'`: the time of each sample.", MEASURES[measure]);
+    if (measure != S_MEAN) mi_input_error("states", NULL, "`states` is required for `measure = '%s'`: the time of each sample.%s", MEASURES[measure], mi_no_key(&f, "states"));
   }
   else {
     const mi_node *v = variable(states, "states", &s, &when);

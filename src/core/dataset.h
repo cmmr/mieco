@@ -33,15 +33,9 @@ void mi_dataset_made(void);
 void mi_dataset_let_go(void);
 
 // The arguments of a call of `fn` with a dataset's part in the place of each
-// dataset, and columns of its metadata for those that its keys stand for (mi_key_arg()):
+// dataset, and columns of its metadata for those that its keys stand for (study_keys.h):
 // `args` itself when there is none.
 const mi_node *mi_dataset_args(const char *fn, const mi_arg_t *table, const mi_node *args);
-
-// The arguments that a study's keys stand for when a call hasn't them, k = 0, 1, ...:
-// the key, MI_KEY_*, of argument *arg of `fn` (with `measure`, or NULL), or MI_KEY_NONE
-// when `fn` has no such argument, or doesn't need it; -1 after the last.
-#define MI_KEY_NONE (MI_KEY_CONTROLS + 1)
-int mi_key_arg(int k, const char *fn, const char *measure, const char **arg);
 
 // The dataset that a node is, or NULL.
 const mi_dataset_t *mi_dataset_in(const mi_node *x);

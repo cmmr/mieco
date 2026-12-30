@@ -9,6 +9,7 @@
 #include "mieco_api.h"
 #include "call.h"
 #include "dataset.h"
+#include "study_keys.h"
 #include "version.h"
 
 
@@ -228,10 +229,13 @@ mi_node *mi_call (const char *fn, const mi_node *args, mi_pool *pool) {
   // keeps the pool. An error leaves these as they are: the next outermost
   // call sets them again (mi_call_reset()).
   mi_pool *outer = result_pool;
-  if (mi_call_depth == 0) result_pool = pool;
+  int      outermost = mi_call_depth == 0;
+  if (outermost) result_pool = pool;
   mi_call_depth++;
 
-  mi_node *res = e->run(mi_dataset_args(fn, e->args, args));
+  args = mi_dataset_args(fn, e->args, args);
+  if (outermost && *fn != '.') mi_key_say(fn, args);
+  mi_node *res = e->run(args);
 
   mi_call_depth--;
   if (mi_call_depth == 0) result_pool = outer;

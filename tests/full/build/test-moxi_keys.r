@@ -1,7 +1,12 @@
-# What a moxi object says of its samples stands for arguments that a call lacks: its
-# keys (`subject_key`, `time_key`) for `subjects`, `states` and `time`, and MIxS's
+# What a moxi object says of its samples stands for arguments that a call lacks, when
+# key defaults are on (?mieco_key_defaults): its keys (`subject_key`, `time_key`,
+# `batch_key`) for `subjects`, `plots`, `states`, `time` and `batch`, and MIxS's
 # `samp_category` for the negative controls. The same call with them named is the
-# reference. And that the class "moxi" is no trouble beside the moxi package's.
+# reference; off, it is that without them. A message and the history say what was taken. And that the class "moxi" is no trouble beside the moxi package's.
+
+was_on  <- options(mieco.key_defaults = NULL)
+was_env <- Sys.getenv('MIECO_KEY_DEFAULTS', NA)
+Sys.unsetenv('MIECO_KEY_DEFAULTS')
 
 counts <- matrix(c(12, 3, 0, 7, 5, 9, 2, 0, 1, 14, 6, 8, 4, 0, 11, 2, 9, 5, 3, 3, 8, 1, 0, 6, 7, 2, 10, 4, 5, 13, 0, 9),
                  8, 4, dimnames = list(paste0('S', 1:8), paste0('F', 1:4)))
@@ -15,7 +20,15 @@ plain <- moxi_object(counts, meta[names(meta) != 'samp_category'])
 x     <- plain
 x$attributes$subject_key <- 'who'
 x$attributes$time_key    <- 'day'
-same  <- function (a, b, info = NULL) expect_identical(no_mieco(a), no_mieco(b), info = info)
+# (The forest of feature_volatility(), and each fit of a split, and the distances of ctf(), have the history too.)
+bare  <- function (x) {
+  x <- no_mieco(x)
+  if (is.list(x) && is_mieco(x$forest)) x$forest <- no_mieco(x$forest)
+  if (is_mieco(attr(x, 'dm'))) attr(x, 'dm') <- no_mieco(attr(x, 'dm'))
+  if (!is.null(attr(x, 'fits'))) attr(x, 'fits') <- lapply(attr(x, 'fits'), no_mieco)
+  x
+}
+same  <- function (a, b, info = NULL) expect_identical(bare(a), bare(b), info = info)
 args  <- function (x) { h <- attr(x, '.mieco')$history; h[[length(h)]]$args }
 
 
@@ -32,18 +45,27 @@ z <- moxi_object(counts, meta)
 expect_identical(moxi_roles(z), c(controls = 'samp_category'))
 z$axes$sample$fields$samp_category[] <- 'sample'
 expect_null(moxi_roles(z))
+y$axes$sample$attributes$time_key <- NA_character_   # An axis can say that it has no such key.
+expect_null(moxi_roles(y))
+y$axes$sample$attributes <- list(subject_key = NA)
+y$attributes[c('subject_key', 'batch_key')] <- c('who', 'arm')
+expect_identical(moxi_roles(y), c(time = 'day', batch = 'arm'))
+y$attributes$time_key <- NA_character_               # Of the file, as if it weren't there.
+expect_identical(moxi_roles(y), c(batch = 'arm'))
 expect_null(moxi_roles(moxi_object(counts)))
 expect_true('keys: subject = who, time = day' %in% utils::capture.output(print(structure(x, class = c('moxi', 'mieco')))))
 
 
 # The functions that need them. ====
 
+options(mieco.key_defaults = TRUE)
+
 dm <- bray(counts)
 a  <- shannon(counts)
 same(nmit(x), nmit(counts, 'who', meta))
 expect_identical(as.vector(ctf(x, n_axes = 1)), as.vector(ctf(counts, 'who', 'day', meta, n_axes = 1)))
 same(feature_volatility(x, seed = 1)$samples, feature_volatility(counts, 'who', 'day', data = meta, seed = 1)$samples)
-same(principal_response_curves(x, 'arm', permutations = 0), principal_response_curves(counts, 'arm', 'day', meta, permutations = 0))
+same(principal_response_curves(x, 'arm', permutations = 0), principal_response_curves(counts, 'arm', 'day', meta, permutations = 0, plots = 'who'))
 same(first_distances(dm, data = x), first_distances(dm, 'who', 'day', meta))
 same(first_differences(a, data = x), first_differences(a, 'who', 'day', meta))
 same(volatility(a, data = x), volatility(a, 'who', 'day', data = meta))
@@ -63,30 +85,227 @@ same(volatility(a, NULL, data = x), volatility(a, NULL, 'day', data = meta))
 expect_error(nmit(x, data = meta), '`subjects`', class = 'mieco_input_error')
 expect_error(nmit(plain), '`subjects`', class = 'mieco_input_error')
 
-# A test that does without subjects isn't made a paired one.
-same(alpha_wilcoxon(a, 'arm', x), alpha_wilcoxon(a, 'arm', meta))
-same(da_wilcoxon(x, 'arm'), da_wilcoxon(counts, 'arm', meta))
+# A file without the key says so where the argument can't be done without.
+expect_error(nmit(plain), 'The file has no `subject_key` that says which column it is, either', class = 'mieco_input_error')
+expect_error(first_distances(dm, data = plain), 'no `subject_key`', class = 'mieco_input_error')
+expect_error(first_distances(dm, 'who', data = plain), 'no `time_key`', class = 'mieco_input_error')
+expect_error(principal_response_curves(plain, 'arm', permutations = 0), 'no `time_key`', class = 'mieco_input_error')
+expect_error(ctf(plain, n_axes = 1), 'no `subject_key`', class = 'mieco_input_error')
+expect_error(subject_summary(a, 'who', data = plain, measure = 'slope'), 'no `time_key`', class = 'mieco_input_error')
+expect_error(combat(plain), 'no `batch_key`', class = 'mieco_input_error')
+expect_error(decontam_not(plain), 'no column `samp_category` with a "negative control"', class = 'mieco_input_error')
+expect_false(grepl('file', conditionMessage(tryCatch(nmit(counts, data = meta), error = identity))))   # (A data frame isn't one.)
 
 
-# The negative controls. ====
+# Every argument that a key stands for, of every function: on, what is taken, what is
+# said, and what the history says; off, that nothing is. ====
+
+# Sixteen samples of eight people, each on two days, with a treatment of their own, `fixed`.
+set.seed(4)
+big   <- matrix(rnbinom(16 * 8, mu = 30, size = 2), 16, 8, dimnames = list(paste0('S', 1:16), paste0('F', 1:8)))
+big[3, 4] <- 0   # (ctf() needs one.)
+pairs <- data.frame(
+  row.names = rownames(big), who = rep(paste0('p', 1:8), 2), day = rep(c(0, 7), each = 8), arm = rep(c('x', 'y'), each = 8), fixed = rep(c('u', 'v'), 8),
+  run = rep(rep(c('r1', 'r2'), each = 2), 4), conc = 1:16 + 0.5, samp_category = rep(c('negative control', 'sample', 'sample', 'negative control'), 4), stringsAsFactors = FALSE )
+w <- moxi_object(big, pairs)
+w$attributes[c('subject_key', 'time_key', 'batch_key')] <- c('who', 'day', 'run')
+D <- bray(big)
+A <- shannon(big)
+heard <- function (call) {   # The value (or an error), and what mieco_keys said.
+  said  <- NULL
+  value <- withCallingHandlers(suppressWarnings(tryCatch(call, error = identity)), message = function (m) {
+    if (inherits(m, 'mieco_keys')) said <<- c(said, list(m))
+    invokeRestart('muffleMessage')
+  })
+  list(value = value, said = said)
+}
+WORD <- c(subjects = 'subject_key', plots = 'subject_key', states = 'time_key', time = 'time_key', batch = 'batch_key', neg = 'samp_category')
+COL  <- c(subjects = 'who', plots = 'who', states = 'day', time = 'day', batch = 'run', neg = 'samp_category')
+last <- function (x) { h <- attr(x, '.mieco')$history; if (length(h)) h[[length(h)]] }
+SEEN <- character(0)
+
+# `f(x, d, ...)`: a call with the counts `x` and the metadata `d`. `of`: the arguments that
+# the keys give; `needs`: those of them that it can't do without; `more`: what is said beside.
+taken <- function (f, of, needs = NULL, more = NULL, counts_too = 'x' %in% all.names(body(f))) {
+  info <- deparse(body(f))[[1L]]
+  SEEN <<- c(SEEN, paste(as.character(body(f)[[1L]]), of))
+  want <- heard(do.call(f, c(list(big, pairs), as.list(COL[of]))))$value
+  expect_false(inherits(want, 'error'), info = info)
+  for (d in c(list(list(big, w)), if (counts_too) list(list(w, NULL)))) {
+    options(mieco.key_defaults = TRUE)
+    got <- heard(do.call(f, d))
+    if (inherits(got$value, 'error')) { expect_identical(conditionMessage(got$value), '', info = info); next }
+    same(got$value, want, info = info)
+    expect_identical(length(got$said), 1L, info = info)
+    m <- got$said[[1L]]
+    expect_identical(m$value[of], COL[of], info = info)
+    for (nm in of) expect_true(grepl(sprintf("%s: column '%s' (the file's %s)", nm, COL[[nm]], if (nm == 'neg') 'negative controls' else WORD[[nm]]), m$message, fixed = TRUE), info = info)
+    for (x in more) expect_true(grepl(x, m$message, fixed = TRUE), info = info)
+    # (subject_summary() returns a plain data frame, without a history.)
+    if (is_mieco(want)) {
+      h <- last(got$value)
+      expect_identical(unlist(h$args[of]), COL[of], info = info)
+      expect_identical(h$keys[of], as.list(WORD[of]), info = info)
+      expect_true(h$key_defaults, info = info)
+      g <- last(want)
+      expect_identical(h$args[order(names(h$args))], g$args[order(names(g$args))], info = info)
+      expect_true(any(grepl("# From the file's keys: ", utils::capture.output(print(got$value)), fixed = TRUE)), info = info)
+      text <- methods_text(got$value)[[1L]]
+      for (nm in of) expect_true(grepl(sprintf("%s = '%s'", nm, COL[[nm]]), text, fixed = TRUE), info = info)
+    }
+
+    options(mieco.key_defaults = FALSE)
+    off <- heard(do.call(f, d))
+    expect_null(off$said, info = info)
+    if (length(needs)) {
+      expect_inherits(off$value, 'mieco_input_error', info = info)
+      expect_identical(off$value$arg, needs[[1L]], info = info)
+      expect_true(grepl(sprintf("The file has %s '%s', which is taken only when key defaults are on: with --key-defaults or MIECO_KEY_DEFAULTS=1",
+                                if (needs[[1L]] == 'neg') 'negative controls in column' else sprintf('the `%s`', WORD[[needs[[1L]]]]), COL[[needs[[1L]]]]), conditionMessage(off$value), fixed = TRUE), info = info)
+    }
+    else {
+      ref <- heard(f(big, pairs))$value
+      if (inherits(ref, 'error')) expect_identical(conditionMessage(off$value), conditionMessage(ref), info = info)
+      else {
+        same(off$value, ref, info = info)
+        # (`omitted` has `data` where it was given apart from the counts.)
+        expect_identical(last(off$value)[c('fn', 'args', 'keys')], last(ref)[c('fn', 'args', 'keys')], info = info)
+      }
+    }
+  }
+  options(mieco.key_defaults = TRUE)
+}
+PAIRED <- 'so the test is paired: give NULL for an unpaired one'
+WHOLE  <- 'so whole subjects are permuted: give NULL to permute samples'
+taken(function (x, d, ...) alpha_wilcoxon(A, 'arm', d, ...), 'subjects', more = PAIRED)
+taken(function (x, d, ...) alpha_ttest(A, 'arm', d, ...), 'subjects', more = PAIRED)
+taken(function (x, d, ...) da_wilcoxon(x, 'arm', d, ...), 'subjects', more = PAIRED)
+taken(function (x, d, ...) da_ttest(x, 'arm', d, ...), 'subjects', more = PAIRED)
+taken(function (x, d, ...) alpha_test(A, 'wilcoxon', 'arm', d, ...), 'subjects', more = PAIRED)
+taken(function (x, d, ...) da_test(x, 'da_ttest', 'arm', d, ...), 'subjects', more = PAIRED)
+taken(function (x, d, ...) da_sensitivity(x, 'da_ttest', groups = 'arm', data = d, ...), 'subjects', more = PAIRED)
+taken(function (x, d, ...) alpha_wilcoxon(A, 'arm', d, split = 'fixed', ...), 'subjects', more = PAIRED)
+taken(function (x, d, ...) dysbiosis_score(D, 'fixed', 'u', d, ...), 'subjects', more = 'leaves out the controls of its own subject')
+taken(function (x, d, ...) rademu(x, groups = 'fixed', data = d, ...), 'subjects', more = 'repeated measures')
+taken(function (x, d, ...) permanova(D, ~ fixed, d, permutations = 9, ...), 'plots', more = WHOLE)
+taken(function (x, d, ...) dist_test(D, 'permanova', 'fixed', d, permutations = 9, ...), 'plots', more = WHOLE)
+taken(function (x, d, ...) principal_response_curves(x, 'fixed', data = d, permutations = 9, ...), c('plots', 'time'), needs = 'time', more = WHOLE)
+taken(function (x, d, ...) nmit(x, data = d, ...), 'subjects', needs = 'subjects')
+taken(function (x, d, ...) ctf(x, data = d, n_axes = 1, ...), c('subjects', 'states'), needs = 'subjects')
+taken(function (x, d, ...) feature_volatility(x, data = d, seed = 1, ...), c('subjects', 'states'), needs = 'states')
+taken(function (x, d, ...) first_distances(D, data = d, ...), c('subjects', 'states'), needs = 'subjects')
+taken(function (x, d, ...) first_differences(A, data = d, ...), c('subjects', 'states'), needs = 'subjects')
+taken(function (x, d, ...) volatility(A, data = d, ...), c('subjects', 'states'), needs = 'states')
+taken(function (x, d, ...) subject_summary(A, data = d, ...), 'subjects', needs = 'subjects')
+taken(function (x, d, ...) subject_summary(A, data = d, measure = 'slope', ...), c('subjects', 'states'), needs = 'subjects')
+taken(function (x, d, ...) decontam(x, conc = 'conc', data = d, ...), c('batch', 'neg'), more = c('each batch is scored on its own and the scores combined: give NULL', 'give NULL for none'))
+taken(function (x, d, ...) decontam_not(x, data = d, ...), 'neg', needs = 'neg')
+taken(function (x, d, ...) batch_correct(x, 'combat_seq', data = d, ...), 'batch', needs = 'batch')
+taken(function (x, d, ...) combat(x, data = d, norm = 'log', ...), 'batch', needs = 'batch')
+taken(function (x, d, ...) combat_seq(x, data = d, ...), 'batch', needs = 'batch')
+taken(function (x, d, ...) conqur(x, data = d, ...), 'batch', needs = 'batch')
+taken(function (x, d, ...) conqur_tune(x, data = d, ...), 'batch', needs = 'batch')
+taken(function (x, d, ...) mmuphin(x, data = d, ...), 'batch', needs = 'batch')
+taken(function (x, d, ...) percentile_norm(x, groups = 'fixed', control = 'u', data = d, min_controls = 2, ...), 'batch', more = 'give NULL for one batch')
+
+# These are all of them: a function with such an argument is here.
+has <- lapply(stats::setNames(nm = native_functions()), function (fn) intersect(names(WORD), native_takes(fn)))
+expect_identical(setdiff(unlist(lapply(names(has), function (fn) paste(rep(fn, length(has[[fn]])), has[[fn]]))), SEEN), character(0))
+
+# One that is given is used, NULL too: nothing is taken, and nothing said.
+silent <- function (call, ref) {
+  got <- heard(call)
+  expect_null(got$said)
+  same(got$value, heard(ref)$value)
+  expect_null(last(got$value)$keys)
+}
+silent(alpha_wilcoxon(A, 'arm', w, subjects = NULL), alpha_wilcoxon(A, 'arm', pairs))
+silent(da_ttest(w, 'arm', subjects = NULL), da_ttest(big, 'arm', pairs))
+silent(da_test(w, 'da_ttest', 'arm', subjects = NULL), da_ttest(big, 'arm', pairs))
+silent(rademu(w, groups = 'fixed', subjects = NULL), rademu(big, groups = 'fixed', data = pairs))
+silent(permanova(D, ~ arm, w, permutations = 9, plots = NULL), permanova(D, ~ arm, pairs, permutations = 9))
+silent(decontam(w, conc = 'conc', neg = NULL, batch = NULL), decontam(big, conc = 'conc', data = pairs))
+silent(dysbiosis_score(D, 'fixed', 'u', w, subjects = pairs$fixed), dysbiosis_score(D, 'fixed', 'u', pairs, subjects = pairs$fixed))
+silent(percentile_norm(w, NULL, 'fixed', 'u', min_controls = 2), percentile_norm(big, NULL, 'fixed', 'u', pairs, min_controls = 2))
+expect_error(combat(w, NULL), '`batch` is required', class = 'mieco_input_error')
+# Nor with `strata`, or a matrix of permutations.
+silent(da_wilcoxon(w, 'arm', strata = 'fixed'), da_wilcoxon(big, 'arm', pairs, strata = 'fixed'))
+silent(permanova(D, ~ arm, w, permutations = 9, strata = 'who'), permanova(D, ~ arm, pairs, permutations = 9, strata = 'who'))
+orders <- rbind(16:1, c(2:16, 1L))
+silent(permanova(D, ~ arm, w, permutations = orders), permanova(D, ~ arm, pairs, permutations = orders))
+# What changes within a subject can't be tested by permuting whole ones: the error says what to do.
+expect_error(suppressMessages(permanova(D, ~ arm, w, permutations = 9)), 'give `strata` in place of `plots`', class = 'mieco_input_error')
+# `strata`, blocks of any kind, is never taken.
+silent(anosim(D, 'arm', w, permutations = 9), anosim(D, 'arm', pairs, permutations = 9))
+
+
+# The switch. ====
+
+on <- function () length(heard(da_ttest(w, 'arm'))$said) == 1L
+for (v in list(NULL, FALSE, TRUE)) for (env in list(NA, '', '0', 'false', 'FALSE', '1', 'true', 'True')) {
+  options(mieco.key_defaults = v)
+  if (is.na(env)) Sys.unsetenv('MIECO_KEY_DEFAULTS') else Sys.setenv(MIECO_KEY_DEFAULTS = env)
+  expect_identical(on(), if (is.null(v)) env %in% c('1', 'true', 'True') else v, info = paste(deparse(v), env))
+}
+options(mieco.key_defaults = NULL)
+Sys.setenv(MIECO_KEY_DEFAULTS = 'yes')
+expect_error(da_ttest(w, 'arm'), 'MIECO_KEY_DEFAULTS must be 1 or true, or 0 or false, not "yes"', class = 'mieco_input_error')
+expect_silent(suppressMessages(da_ttest(big, 'arm', pairs, pseudocount = 1)))   # (Nothing asks.)
+Sys.unsetenv('MIECO_KEY_DEFAULTS')
+options(mieco.key_defaults = 'yes')
+expect_error(da_ttest(w, 'arm'), '`mieco.key_defaults` must be TRUE or FALSE', class = 'mieco_input_error')
+options(mieco.key_defaults = TRUE)
+
+
+# mieco_check(), mieco_resolve() and mieco_data() know the keys. ====
+
+for (d in list(w, mieco_data(w))) {
+  expect_identical(mieco_check('nmit', list(), d), list(subjects = 'who'))
+  expect_identical(mieco_check('first_distances', list(), d)[c('subjects', 'states')], list(subjects = 'who', states = 'day'))
+  expect_identical(mieco_check('da_test', list(test = 'da_ttest', groups = 'arm'), d)$subjects, 'who')
+  expect_identical(mieco_check('decontam_not', list(), d), list(neg = 'samp_category'))
+  expect_identical(mieco_check('combat', list(), d), list(batch = 'run'))
+  r <- mieco_resolve('alpha_wilcoxon', list(groups = 'arm'), d)
+  expect_identical(r$args, list(groups = 'arm', subjects = 'who'))
+  expect_identical(r$notes[[1L]]$arg, 'subjects')
+  expect_true(grepl(PAIRED, r$notes[[1L]]$message, fixed = TRUE))
+  expect_null(mieco_check('alpha_wilcoxon', list(groups = 'arm', subjects = NULL), d)$subjects)
+  expect_identical(mieco_check('nmit', list(subjects = 'fixed'), d), list(subjects = 'fixed'))
+  expect_identical(length(mieco_resolve('nmit', list(), d, supplies = 'subjects')$notes), 0L)
+  options(mieco.key_defaults = FALSE)
+  expect_error(mieco_check('nmit', list(), d), "`nmit()` needs `subjects`. The file has the `subject_key` 'who', which is taken only when", class = 'mieco_input_error', fixed = TRUE)
+  expect_identical(mieco_check('alpha_wilcoxon', list(groups = 'arm'), d), list(groups = 'arm'))
+  options(mieco.key_defaults = TRUE)
+}
+expect_identical(mieco_data(w)$keys, list(subject = 'who', time = 'day', batch = 'run', controls = 'samp_category'))
+expect_null(mieco_data(big, pairs)$keys)
+for (d in list(plain, mieco_data(plain))) expect_error(mieco_check('nmit', list(), d), 'needs `subjects`. The file has no `subject_key`', class = 'mieco_input_error')
+expect_error(mieco_check('nmit', list(), meta), 'needs `subjects`.$', class = 'mieco_input_error')
+expect_error(mieco_check('nmit', list(), list(keys = list(who = 'x'))), '`data$keys` must name columns', class = 'mieco_input_error', fixed = TRUE)
+
+
+# MIxS's words for the negative controls. ====
 
 z <- moxi_object(counts, meta)
 expect_identical(category_negative(meta$samp_category), meta$neg)
 expect_identical(category_negative(factor(meta$samp_category)), meta$neg)
 for (v in list(c('sample', 'blank'), c(NA_character_, NA), 1:2, NULL)) expect_null(category_negative(v))
-same(decontam_not(z), decontam_not(counts, meta$neg))
 same(decontam_not(counts, 'samp_category', meta), decontam_not(counts, meta$neg))
 same(decontam_not(counts, factor(meta$samp_category)), decontam_not(counts, meta$neg))
-same(decontam(z, method = 'prevalence'), decontam(counts, neg = 'neg', data = meta, method = 'prevalence'))
 expect_identical(attr(suppressMessages(decontam(z, conc = 'conc')), 'test'), 'combined')
 expect_identical(attr(suppressMessages(decontam(z, conc = 'conc', neg = NULL)), 'test'), 'frequency')
-expect_identical(attr(suppressMessages(decontam(plain, conc = 'conc')), 'test'), 'frequency')
-expect_identical(args(decontam_not(z))$neg, 'samp_category')
-expect_error(decontam_not(plain), '`neg` is required', class = 'mieco_input_error')
 expect_error(decontam_not(counts, 'arm', meta), 'must be logical', class = 'mieco_input_error')
 grDevices::pdf(NULL)
-expect_identical(plot_frequency(z, 'F1', 'conc')$neg, meta$neg)
-expect_identical(plot_frequency(z, 'F1', 'conc', NULL)$neg, rep(FALSE, 8))
+drawn <- heard(plot_frequency(z, 'F1', 'conc'))
+expect_identical(drawn$value$neg, meta$neg)
+expect_identical(conditionMessage(drawn$said[[1L]]), "neg: column 'samp_category' (the file's negative controls): give NULL for none.")
+expect_null(heard(plot_frequency(z, 'F1', 'conc', NULL))$said)
+options(mieco.key_defaults = FALSE)
+drawn <- heard(plot_frequency(z, 'F1', 'conc'))
+expect_identical(drawn$value$neg, rep(FALSE, 8))
+expect_null(drawn$said)
+expect_identical(attr(suppressMessages(decontam(z, conc = 'conc')), 'test'), 'frequency')
+options(mieco.key_defaults = TRUE)
 grDevices::dev.off()
 
 
@@ -104,8 +323,16 @@ same(nmit(y), nmit(counts, 'who', meta))
 own  <- transform(meta, who = c(3L, 1L, NA, 1L, 3L, 1L, 3L, 2L), arm = factor(arm, levels = c('y', 'x')), day = as.Date('2026-01-01') + day)
 expect_identical(sample_data(put(counts = counts, data = own, keys = c(subject = 'who')))$who, c('3', '1', NA, '1', '3', '1', '3', '2'))
 expect_identical(sample_data(put(counts = counts, data = own, keys = list(time = 'day', subject = 'arm')))[c('day', 'arm')], transform(own[c('day', 'arm')], arm = as.character(arm)))
-for (bad in list(c(subject = 'zz'), c(time = 'who'), c(time = 'neg'), c(day = 'day'), 'who', c(time = 'day', time = 'conc'), list(time = 1), c(time = NA_character_)))
+for (bad in list(c(subject = 'zz'), c(time = 'who'), c(time = 'neg'), c(day = 'day'), 'who', c(time = 'day', time = 'conc'), list(time = 1), c(time = NA_character_), c(batch = 'neg'), c(batch = 'arm', subject = 'arm')))
   expect_error(put(counts = counts, data = meta, keys = bad), '`keys`', class = 'mieco_input_error', info = toString(bad))
+
+# Batches are names: text and a factor as they are, whole numbers as a factor in their order.
+runs <- transform(meta, run = rep(c(2L, 10L), 4), plate = factor(rep(c('q', 'p'), 4), levels = c('q', 'p')))
+y    <- put(counts = counts, data = runs, keys = c(batch = 'run'))
+expect_identical(y$attributes$batch_key, 'run')
+expect_identical(sample_data(y)$run, factor(runs$run))
+expect_identical(sample_data(put(counts = counts, data = runs, keys = c(batch = 'plate')))$plate, runs$plate)
+same(combat(y, norm = 'log'), combat(counts, 'run', data = runs, norm = 'log'))
 
 # To a file that is there: all of it stays, and the keys are its own unless they are
 # other tables' too. (Its subjects are those of the table that it has, where these are all.)
@@ -155,6 +382,7 @@ if (nzchar(system.file(package = 'moxi')) && utils::packageVersion('moxi') >= '0
     text    <- format(theirs, width = 80)   # (Theirs is the first class of both.)
     stopifnot(identical(utils::capture.output(print(theirs)), text), identical(utils::capture.output(print(ours)), text))
     same(bray(theirs), bray(ours))
+    options(mieco.key_defaults = TRUE)
     x       <- moxi_new(counts, samples = meta, keys = c(subject = 'who', time = 'day'))
     same(nmit(x), nmit(counts, 'who', meta))
     same(decontam_not(x)$p, decontam_not(counts, meta$samp_category == 'negative control')$p)
@@ -178,3 +406,6 @@ if (nzchar(system.file(package = 'moxi')) && utils::packageVersion('moxi') >= '0
   expect_identical(utils::tail(out, 1L), 'done', info = paste(out, collapse = '\n'))
   unlink(code)
 }
+
+options(was_on)
+if (!is.na(was_env)) Sys.setenv(MIECO_KEY_DEFAULTS = was_env)

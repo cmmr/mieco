@@ -625,7 +625,9 @@ mieco_schema <- function (fn = NULL) {
 #'        tree's tip labels) and `tree` (whether there is a tree), `ranks`
 #'        (the ranks of the counts' taxonomy, for an argument of type
 #'        `"rank"`), `n_samples` and `values` (what the count table holds:
-#'        `"counts"`, `"proportions"` or `"abundances"`).
+#'        `"counts"`, `"proportions"` or `"abundances"`), and `keys` (the columns
+#'        that a moxi file's keys name, by `subject`, `time`, `batch` and
+#'        `controls`: see [mieco_key_defaults]).
 #'
 #' @param kind  For a function that draws results ([plot_scatter()] and
 #'        the others of [mieco_plots], and [plot_tree()]): the result to
@@ -746,7 +748,7 @@ schema_name <- function (fn) {
 # The arguments that the function reads as they were given are the caller's own
 # objects: the core has no form for some (a function).
 schema_request <- function (.what, fn, args, data, kind, supplies, labels) {
-  res <- schema_call(.what, fn = schema_name(fn), args = args, data = schema_frame(data), kind = kind, supplies = supplies, labels = labels)
+  res <- schema_call(.what, fn = schema_name(fn), args = args, data = schema_frame(data), kind = kind, supplies = supplies, labels = labels, key_defaults = key_defaults())
   for (nm in if (!is.null(res$args)) res$.same) res$args[nm] <- list(args[[nm]])
   res$.same <- NULL
   res
@@ -756,8 +758,10 @@ schema_request <- function (.what, fn, args, data, kind, supplies, labels) {
 # columns of classes that the core doesn't know (times, lists) are text; a summary,
 # as it is; or, of what can't be read, the error, for the core to report in its turn.
 schema_frame <- function (data) {
+  keys <- study_keys(data) %||% attr(data, '.keys', exact = TRUE)
   data <- tryCatch(sample_data(data), mieco_input_error = function (e) structure(list(), .error = conditionMessage(e)))
   if (!is.data.frame(data)) return (data)
+  attr(data, '.keys') <- keys
   odd  <- !vapply(data, function (v) is.factor(v) || is.numeric(v) || (is.atomic(v) && (!is.object(v) || inherits(v, c('Date', 'AsIs')))), NA)
   data[odd] <- lapply(data[odd], as.character)
   data

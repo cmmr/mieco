@@ -34,8 +34,8 @@
 #'        other values are taken in sorted order (give a factor to set their
 #'        order). Every time point is a level: time is not treated as a
 #'        number.
-#'        A moxi object with a `time_key` needs none (**Keys** in
-#'        [read_moxi()]).
+#'        With [mieco_key_defaults] on, a moxi file's `time_key` when not
+#'        given.
 #'
 #' @param data  Sample metadata: a data frame with one row per sample,
 #'        holding the columns named in `treatment`, `time`, `strata` or
@@ -80,7 +80,9 @@
 #'        series of samples together, as `permute::how(plots =
 #'        Plots(strata = plots, type = "free"), within = Within(type =
 #'        "none"))` does in `vegan`. Every plot must have one sample at each
-#'        time point, all of one treatment. Default: `NULL`.
+#'        time point, all of one treatment. Default: `NULL`. With
+#'        [mieco_key_defaults] on, a moxi file's `subject_key` when neither
+#'        this, `strata` nor a `permutations` matrix is given.
 #'
 #' @param seed  The random seed for the permutations: an integer. Default:
 #'        `0`.

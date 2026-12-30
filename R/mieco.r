@@ -66,6 +66,10 @@
 #'   column (`by`), the number of levels and of those tested (`n_levels`,
 #'   `n_tested`), what the p-values were adjusted over (`adjust`) and how
 #'   (`p_adjust`); for the result of one level, `by` and its `level`.
+#' * `keys`: of the arguments that were taken from what a moxi file says of its
+#'   samples, the keys that they came from, named by argument:
+#'   `c(subjects = "subject_key")`. The columns are in `args`; and `key_defaults`,
+#'   `TRUE`, says that this was turned on (see [mieco_key_defaults]).
 #'
 #' The steps of the first argument that is a mieco result come first, so a
 #' PCoA of Bray-Curtis distances of rarefied counts has three steps:
@@ -620,7 +624,17 @@ print.mieco <- function (x, ...) {
   else if (inherits(x, 'moxi')) cat(moxi_lines(x, ...), sep = '\n')  # read_moxi()'s
   else if (is.data.frame(x)) print_table_result(x, ...)
   else                       print(mieco_plain(x), ...)
+  if (length(line <- keys_line(x))) cat('# ', line, '\n', sep = '')
   invisible(x)
+}
+
+# Which columns the function that made `x` took by the keys of a moxi file (?read_moxi, "Keys"):
+# "From the file's keys: subjects = 'patient' (subject_key)". NULL: none.
+keys_line <- function (x) {
+  h <- get_mieco(x, 'history')
+  s <- if (is.list(h) && length(h)) h[[length(h)]]
+  if (length(s$keys))
+    paste0('From the file\'s keys: ', paste0(names(s$keys), ' = \'', unlist(s$args[names(s$keys)]), '\' (', s$keys, ')', collapse = ', '))
 }
 
 

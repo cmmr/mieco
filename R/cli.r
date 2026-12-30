@@ -134,6 +134,8 @@ mieco_cli <- function (args = commandArgs(trailingOnly = TRUE)) {
   CLI$json   <- cli_wants_json(args)
   CLI$names  <- character(0)
   CLI$prefix <- ''
+  CLI$key_defaults <- NULL   # (--key-defaults: cli_job(). For this command alone.)
+  on.exit(CLI$key_defaults <- NULL, add = TRUE)
   CLI$labels <- NULL
 
   fail <- function (status) function (e) { cli_say('error', e); status }
@@ -295,7 +297,7 @@ CLI_FLAGS <- list(
   help = c(0, 0), out = c(1, 1), part = c(2, 2), result = c(1, 1), plot = c(1, 1), call = c(1, 1),
   messages = c(1, 1), null = c(1, Inf), cpus = c(1, 1),
   data.categorical = c(1, Inf), data.numeric = c(1, Inf), data.levels = c(2, Inf), data.missing = c(1, Inf),
-  tree.underscores = c(0, 1), samples = c(1, 1),
+  tree.underscores = c(0, 1), key_defaults = c(0, 1), samples = c(1, 1),
   plot.type = c(1, 1), plot.format = c(1, 1), plot.width = c(1, 1), plot.height = c(1, 1), plot.dpi = c(1, 1) )
 
 # Graphical parameters that every figure takes, beside its own arguments.
@@ -342,6 +344,7 @@ cli_job <- function (fn, flags, record = NULL) {
   CLI$names <- names(specs)
 
   record$fn     <- fn
+  had <- record$args
   record$inputs <- as.list(record$inputs)
   record$args   <- as.list(record$args)
   given  <- cli_values_of(fn, words, specs)
@@ -351,6 +354,12 @@ cli_job <- function (fn, flags, record = NULL) {
     if (is.null(specs[[nm]])) stop_input('--null: ', fn, '() has no argument "', nm, '".')
     record$inputs[[nm]] <- NULL
     record$args[nm] <- list(NULL)
+  }
+
+  # Whether what a file says of its samples stands for arguments: ?mieco_key_defaults.
+  if ('key_defaults' %in% names_of) {
+    CLI$key_defaults <- cli_logical(c(values('key_defaults'), 'true')[[1L]])
+    if (is.na(CLI$key_defaults)) stop_input('--key-defaults must be true or false.')
   }
 
   # The types of the metadata's columns, and how trees are read.
@@ -396,7 +405,10 @@ cli_job <- function (fn, flags, record = NULL) {
     mieco_version = as.character(utils::packageVersion('mieco')),
     fn            = fn,
     inputs        = if (length(record$inputs)) put(record$inputs) else stats::setNames(list(), character(0)),
-    args          = if (length(record$args))   put(record$args)   else stats::setNames(list(), character(0)) )
+    args          = if (length(record$args))   put(record$args)   else stats::setNames(list(), character(0)),
+    # (Of a call that is run again: what a file's keys gave, and no flag has changed since.)
+    keys          = if (length(kept <- Filter(function (nm) identical(record$args[[nm]], had[[nm]]), names(record$keys)))) record$keys[kept] )
+  if (length(record$keys)) record$key_defaults <- TRUE else record$keys <- NULL
 
   # The files to write.
   returns <- cli_returns(fn)
@@ -657,10 +669,10 @@ cli_call_read <- function (file) {
 cli_call_check <- function (doc) {
   if (!is.numeric(doc$mieco_call) || doc$mieco_call > CLI_CALL_VERSION)
     stop_input('The call has version ', format(doc$mieco_call), ' of the format, which a later mieco wrote: this one reads version ', CLI_CALL_VERSION, '.')
-  known <- c('mieco_call', 'mieco_version', 'fn', 'inputs', 'args')
+  known <- c('mieco_call', 'mieco_version', 'fn', 'inputs', 'args', 'keys', 'key_defaults')
   if (length(miss <- setdiff(names(doc), known))) stop_input('A call has no "', miss[[1L]], '". It has: ', paste(known, collapse = ', '), '.')
   if (!is.character(doc$fn) || length(doc$fn) != 1L) stop_input('The call names no function (`fn`).')
-  for (k in c('inputs', 'args'))
+  for (k in c('inputs', 'args', 'keys'))
     if (!is.null(doc[[k]]) && !(is.list(doc[[k]]) && (!length(doc[[k]]) || !is.null(names(doc[[k]])))))
       stop_input('The call\'s `', k, '` must be an object, named by argument.')
   doc$fn <- cli_function(doc$fn)
@@ -671,7 +683,7 @@ cli_call_check <- function (doc) {
       if (is.list(t) && !is.null(t$samples) && !(is.character(t$samples) && length(t$samples) == 1L && t$samples %in% CLI_SIDES))
         stop_input('The call\'s input "', nm, '" must have "rows" or "columns" as its `samples`.', arg = nm)
   }
-  doc[c('fn', 'inputs', 'args')[c('fn', 'inputs', 'args') %in% names(doc)]]
+  doc[intersect(c('fn', 'inputs', 'args', 'keys'), names(doc))]
 }
 
 

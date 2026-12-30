@@ -102,6 +102,7 @@ typedef struct {
   const mi_node *kind;       // A result, or its kinds.
   const mi_node *supplies;
   const mi_node *labels;
+  int            key_defaults;   // Whether a study's keys stand for what `args` lacks: mi_key_defaults()'.
 } mi_request_t;
 
 typedef struct {

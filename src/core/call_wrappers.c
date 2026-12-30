@@ -303,6 +303,12 @@ static void begin (mi_frame_t *f, const char *fn, const mi_node *args, design_t 
   w->term    = NULL;
 }
 
+const char *mi_wrapped_test (const char *fn, const mi_node *test) {
+  if (strcmp(fn, "dist_test") == 0)  return mi_match_test(test, "DIST_TESTS", no_dist_test);
+  if (strcmp(fn, "alpha_test") == 0) return mi_match_test(test, "ALPHA_TESTS", mi_no_alpha_test);
+  return mi_match_da_test(test);
+}
+
 static mi_node *run_dist_test (const mi_node *args) {
   mi_frame_t      f;
   design_t        w;

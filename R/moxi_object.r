@@ -290,20 +290,20 @@ moxi_kind <- function (m) {
 
 
 # The structural keys among the attributes `a` of a file or an axis: names of columns,
-# named `subject` and `time`.
+# named `subject`, `time` and `batch`. NA: the attribute is there and says that there is none.
 moxi_keys_of <- function (a) {
-  keys <- lapply(list(subject = 'subject_key', time = 'time_key'), function (k) {
+  keys <- lapply(list(subject = 'subject_key', time = 'time_key', batch = 'batch_key'), function (k) {
     v <- a[[k]]
-    if (is.character(v) && length(v) == 1L && !is.na(v)) as.vector(v)
+    if (length(v) == 1L && (is.character(v) || (is.logical(v) && is.na(v)))) as.character(v)
   })
   unlist(keys)
 }
 
 
-# What the columns of moxi_part(x, 'data') are for, by their names: `subject` and `time`,
+# What the columns of moxi_part(x, 'data') are for, by their names: `subject`, `time` and `batch`,
 # which the keys say, the samples' own or else the file's, when the samples have such a
-# column; and `controls`, "samp_category" when it says that one is a negative control.
-# NULL: none does. (An object that lacks what is needed: the function's to say.)
+# column and don't say themselves that they have no such key (NA); and `controls`,
+# "samp_category" when it says that one is a negative control. NULL: none does. (An object that lacks what is needed: the function's to say.)
 moxi_roles <- function (x) {
   data <- tryCatch(moxi_part(x, 'data'), mieco_input_error = function (e) NULL)
   if (is.null(data)) return (NULL)
@@ -356,7 +356,7 @@ moxi_lines <- function (x, width = getOption('width'), ...) {
   lines <- c(
     paste0('<moxi>, format version ', x$version),
     if (length(shown)) paste0(names(shown), ': ', vapply(shown, value, '')),
-    if (length(keys)) paste0('keys: ', paste(names(keys), '=', keys, collapse = ', ')),
+    if (any(!is.na(keys))) paste0('keys: ', paste(names(keys)[!is.na(keys)], '=', keys[!is.na(keys)], collapse = ', ')),
     if (rest > 0L) paste0('(', some(rest, 'more attribute'), ')'),
 
     section('axes', x$axes, cols = list(vapply(x$axes, `[[`, '', 'role')), f = function (a, name)

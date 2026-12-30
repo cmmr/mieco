@@ -1797,7 +1797,8 @@ For the owner; none is settled.
   new; 137,934 stored outcomes (as digests, +0.57 MB of tests) hold them.
   12,026 lines that only tests need moved to `tests/full/kernels/`.
   A user may notice: wrong choices are `mieco_input_error`s in mieco's
-  words; `mantel_regression()` takes at most 36 terms; the option
+  words; `mantel_regression()` takes at most 36 terms (any number since
+  2026-12-30); the option
   `mieco.titan_store` is gone. Found: a data frame with unnamed columns
   crashed R in `alpha_lm()` and `backward_select()`. Slower by the call:
   `pca()` (62 to 95 ms on 2,000 x 5,000), `rda()`, `assoc_spearman()`,
@@ -1983,6 +1984,14 @@ For the owner; none is settled.
   `mieco convert --keys`; Python's `Dataset(keys=)`. Not given a default:
   optional `subjects` of the paired tests, where `NULL` means unpaired.
   No `write_moxi()` in R yet.
+- **2026-12-30: the owner's decisions of the day, built.**
+  *Key defaults* ([core_moxi.md](core_moxi.md), section 5): subject, time, batch and negative controls from what a moxi
+  file says, for every argument that they fit, off unless turned on; `study_keys.c`. *Ties of linkage clustering* have a
+  rule ([core_hclust.md](core_hclust.md), "Ties"). *`mantel_regression()`* takes any number of terms
+  (`mi_scan_t` and the scope's added names are allocated). *`da_sensitivity()`*: `zeros` beside `pseudocount` when one of them is
+  varied, in the check that the command line, `mieco_check()` and `mieco_resolve()` share. *R 4.0* is the oldest R
+  (3.6 before); the workarounds for 3.6's compiler on Windows stay, as they cost nothing. Decided, with nothing to build: writing a moxi file of a study in R is left to
+  the moxi package.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 

@@ -61,7 +61,8 @@ subject (or cage, site, ...), as the name of a column of \code{data} or
 a vector with one value per sample (radEmu's \code{cluster}). The
 standard errors and tests then allow for correlation within
 subjects; the estimates do not change. \code{NULL} (the default):
-independent samples.}
+independent samples. With
+\link{mieco_key_defaults} on, a moxi file's \code{subject_key} when not given.}
 
 \item{penalize}{\code{TRUE} (the default) for estimates with Firth's bias
 reduction, which are finite even for a feature that is absent

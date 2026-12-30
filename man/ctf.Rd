@@ -30,16 +30,16 @@ subject, at every state.}
 \item{subjects}{Which subject each sample comes from: a vector with one
 value per sample, or the name of a column of \code{data} (gemelli's
 \code{individual_id_column}).
-A moxi object with a \code{subject_key} needs none (\strong{Keys} in
-\code{\link[=read_moxi]{read_moxi()}}).}
+With \link{mieco_key_defaults} on, a moxi file's \code{subject_key} when not
+given.}
 
 \item{states}{The state (time point, or other condition) of each sample:
 a vector with one value per sample, or the name of a column of
 \code{data} (gemelli's \code{state_column}). Numbers, text or a factor; their
 order (numeric, alphabetical, or the factor's levels) is the order
 of the results, but plays no part in the factorization.
-A moxi object with a \code{time_key} needs none (\strong{Keys} in
-\code{\link[=read_moxi]{read_moxi()}}).}
+With \link{mieco_key_defaults} on, a moxi file's \code{time_key} when not
+given.}
 
 \item{data}{A data frame of sample metadata with a row per sample,
 matched to the samples by row name (or else in the same order),

@@ -51,9 +51,9 @@ left out of both tests. Needed for the prevalence test; for the
 frequency test, the controls are left out. Extraction blanks give
 the best results. Also MIxS's \code{samp_category}, text or a factor:
 \code{"negative control"} is \code{TRUE}, \code{"sample"} is \code{FALSE}, and
-\code{"positive control"}, \code{"PCR standard"} and \code{"Other"} are \code{NA}. A
-column of that name in a moxi object is used when \code{neg} isn't given and
-the object has a negative control. Default: \code{NULL}.}
+\code{"positive control"}, \code{"PCR standard"} and \code{"Other"} are \code{NA}.
+Default: \code{NULL}. With \link{mieco_key_defaults} on, a moxi file's
+\code{samp_category} when not given, if it has a negative control.}
 
 \item{data}{Optional sample metadata: a data frame with one row per
 sample, holding \code{conc}, \code{neg} or \code{batch} as columns. Rows are
@@ -85,7 +85,9 @@ one value per sample, matched as \code{conc}, or the name of a column
 of \code{data}. Each batch is scored on its own, and the scores are
 combined by \code{batch_combine}. Each batch needs at least two
 samples, controls included (a warning at four or fewer). Default:
-\code{NULL}, one batch.}
+\code{NULL}, one batch.
+With \link{mieco_key_defaults} on, a moxi file's \code{batch_key} when not
+given.}
 
 \item{batch_combine}{How a feature's scores in the batches are combined
 into one: \code{'minimum'} (the default; the lowest score of the

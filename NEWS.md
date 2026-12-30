@@ -79,7 +79,6 @@
     session's language is in English.
   * Complex and raw vectors are refused in other words, as values of a type
     that isn't one per sample.
-  * `mantel_regression()` takes at most 36 terms in `...`.
   * The option `mieco.titan_store`, for the memory that `titan()` keeps, is gone.
   * Fixed: a distance with `pairs` as a function, of a table of slam's class, stopped
     unless slam was loaded.
@@ -5006,12 +5005,17 @@
     what is left out is zero. A sparse matrix with the mark that the moxi package gives one of these
     (`moxi_implicit`) is read as what it means.
   * The file can say which columns of the metadata hold the subject and the time of each sample
-    (`?read_moxi`, "Keys"). `ctf()`, `feature_volatility()`, `first_differences()`, `first_distances()`,
-    `nmit()`, `principal_response_curves()`, `subject_summary()` and `volatility()` take them from there when
-    `subjects`, `states` or `time` isn't given: `nmit(x)`. What is given is used, `NULL` too, and
-    tests that can do without `subjects` stay unpaired without it. `mieco convert --keys subject=patient
-    time=day` writes them, and in Python `Dataset(..., keys={"subject": "patient", "time": "day"})` and
-    `Dataset.save(path, keys=)`; `Dataset.keys` has them.
-  * `neg` of `decontam()`, `decontam_not()` and `plot_frequency()` takes MIxS's `samp_category`, and that column
-    of a moxi object is used when `neg` isn't given and it has a `"negative control"`. With `conc` alone,
-    `decontam()` then uses both tests, which it says; `neg = NULL` is the frequency test as before.
+    (`?read_moxi`, "Keys"), and the batch it was processed in: `subject_key`, `time_key` and `batch_key`.
+    `mieco convert --keys subject=patient time=day batch=run` writes them, and in Python `Dataset(..., keys={"subject":
+    "patient", "time": "day", "batch": "run"})` and `Dataset.save(path, keys=)`; `Dataset.keys` has them.
+  * Functions can take these columns, when `mieco` is told to, for the arguments that aren't given (`?mieco_key_defaults`): `options(mieco.key_defaults =
+    TRUE)`, `mieco.options.key_defaults = True` in Python, `--key-defaults` on the command line, or the environment variable
+    `MIECO_KEY_DEFAULTS=1` for all three. Then `nmit(x)` needs no `subjects`; `da_ttest()` and the
+    other tests that can be paired, are; `permanova()` permutes whole subjects; `combat()` knows the batches; and `decontam()` takes its
+    negative controls from MIxS's `samp_category`. Each call says which columns it took and why, and its record has them. What is given is
+    used, `NULL` too. It is off unless you turn it on; a call that lacks such a column then says which one the file names.
+  * `neg` of `decontam()`, `decontam_not()` and `plot_frequency()` takes the name of a column with MIxS's
+    `samp_category`.
+* mieco needs R 4.0 or newer (it was 3.6).
+* `da_sensitivity()` on the command line, and `mieco_check()` of it, take `zeros` and `pseudocount` together when one of them
+  is varied (`--zeros true --pseudocount 0.5 1`), as the R function did.

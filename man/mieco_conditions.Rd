@@ -12,6 +12,7 @@
 \alias{mieco_sinks_dropped}
 \alias{mieco_invalid_distances}
 \alias{mieco_auto}
+\alias{mieco_keys}
 \title{Errors and Warnings mieco Raises}
 \description{
 Every error that mieco's R code raises is a condition of class
@@ -75,6 +76,7 @@ warnings are plain.
 \strong{Messages}\tabular{lll}{
    Class \tab Signalled when \tab Fields \cr
    \code{mieco_auto} \tab An argument given as \code{"auto"} (its default, where it has one) was chosen from the data, such as \code{\link[=random_forest]{random_forest()}}'s \code{n_folds}, or the \code{pseudocount} of a table with zeros; or the default candidates of \code{\link[=forward_select]{forward_select()}} and \code{\link[=bioenv]{bioenv()}} left columns out. Of class \code{c("mieco_auto", "message", "condition")}. \tab \code{fn}, \code{arg}, \code{value}, \code{columns} \cr
+   \code{mieco_keys} \tab Arguments that weren't given were taken from what a moxi file says of its samples (only when that is on: see \link{mieco_key_defaults}): \code{value} has the columns, named by argument, and \code{arg} the first of these. Of class \code{c("mieco_keys", "message", "condition")}. \tab \code{fn}, \code{arg}, \code{value} \cr
 }
 
 

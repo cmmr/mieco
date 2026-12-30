@@ -34,7 +34,7 @@ required.}
 \item{neg}{Optional: which samples are negative controls, as for
 \code{\link[=decontam]{decontam()}}. Controls are drawn in their own colour and left out
 of the fitted lines, as they are out of the frequency test.
-Default: \code{NULL}.}
+Default: \code{NULL}. With \link{mieco_key_defaults} on, as for \code{\link[=decontam]{decontam()}}.}
 
 \item{data}{Optional sample metadata: a data frame with one row per
 sample, holding \code{conc}, \code{neg} or \code{batch} as columns. Rows are

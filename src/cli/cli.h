@@ -128,6 +128,7 @@ typedef struct {
   cli_plot_t      plot;               // `file` NULL: none.
   const char     *side;               // --samples, or NULL.
   int             cpus;               // 0: not given
+  int             key_defaults;       // 1, 0, or -1: not given (study_keys.h)
 } cli_job_t;
 
 const cli_fn_t *cli_function(const char *word);

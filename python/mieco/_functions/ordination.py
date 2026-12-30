@@ -3055,7 +3055,7 @@ def principal_response_curves(
     scaling: Literal["sites", "species", "symmetric"] = "symmetric",
     permutations: Union[int, Matrix] = 999,
     strata: Union[Samples, None] = None,
-    plots: Union[Samples, None] = None,
+    plots: Union[Samples, None] = DEFAULT,
     seed: int = 0,
     cpus: int = DEFAULT,
 ) -> Result:
@@ -3079,8 +3079,8 @@ def principal_response_curves(
         name when both are named, else in the same order), or, with `data`, the name of one of its
         columns.
     time : name of a column of the metadata, or one value per sample
-        Each sample's time point, given as `treatment` is. Left out: the column that a Dataset has as
-        its `keys["time"]`.
+        Each sample's time point, given as `treatment` is. Required, but with
+        `mieco.options.key_defaults` on, a Dataset's `keys["time"]` when left out.
     data : DataFrame, dict of columns or Dataset, default None
         Sample metadata: a data frame with one row per sample, holding the columns named in `treatment`,
         `time`, `strata` or `plots`. `None`: No metadata: variables are given as values, one per sample,
@@ -3111,7 +3111,8 @@ def principal_response_curves(
     plots : name of a column of the metadata, or one value per sample, default None
         Permute whole plots (the experimental units, such as the ponds or ditches sampled at each time
         point) instead of samples: the name of a column of `data`, or a vector with one value per
-        sample. `None`: Samples are permuted, not whole plots.
+        sample. `None`: Samples are permuted, not whole plots. With `mieco.options.key_defaults` on, a
+        Dataset's `keys["subject"]` when left out.
     seed : int, default 0
         The random seed for the permutations: an integer.
     cpus : int, optional

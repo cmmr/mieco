@@ -478,6 +478,7 @@ OBJECTS = \
   core/stats_sum.o \
   core/stats_tests.o \
   core/stochasticity_ratio.o \
+  core/study_keys.o \
   core/ternary_plot.o \
   core/text_out.o \
   core/text_table.o \

@@ -142,6 +142,8 @@ typedef struct {
   const mi_json_t   *inputs;                // and files.
   const mi_node     *given;                 // What else is at hand (a figure's result), or NULL.
   const mi_node     *data;                  // The metadata of the samples, or NULL.
+  const mi_node     *keys;                  // The columns that the keys of the study in a file name, or NULL: none is one,
+  int                key_defaults;          // and whether they stand for what isn't given (study_keys.h).
   const mi_node     *drawn;                 // Of a plot: its result, and
   const cli_specs_t *own;                   // the arguments that it has for that; or NULL: none, or
                                             // it isn't one that the plot draws.

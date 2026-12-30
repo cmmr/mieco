@@ -26,8 +26,8 @@ enters its correlations, in any order.}
 sample, matched to the samples by name when both are named, else
 in the samples' order; or, with \code{data}, the name of one of its
 columns (q2's \code{individual_id_column}). No \code{NA}s.
-A moxi object with a \code{subject_key} needs none (\strong{Keys} in
-\code{\link[=read_moxi]{read_moxi()}}).}
+With \link{mieco_key_defaults} on, a moxi file's \code{subject_key} when not
+given.}
 
 \item{data}{Optional sample metadata: a data frame with one row per
 sample, holding the \code{subjects} column. Rows are matched to the
