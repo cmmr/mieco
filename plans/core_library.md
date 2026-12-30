@@ -1959,6 +1959,20 @@ For the owner; none is settled.
   `--disable-long-double`. Not yet confirmed on a real Mac or Windows.
   Open: neighbours that tie but for rounding (`isomap()`, `knn.c`);
   `tsne()`, `largevis()`, `pacmap()` on symmetric data; near-ties.
+- **2026-12-30: the C program draws PDF and PNG.** `fig_draw()`
+  (`figure_draw.c`) places every mark once and calls a pen; SVG is one
+  pen, and `src/cli/figure_pdf.c`, `figure_png.c`, `letters.c` are two
+  more, written from the formats' specifications, with a subset of Arimo
+  in the program (+106 kB; nothing of it in the R tarball). 705 figures:
+  PDF within 0.013 pt of the SVG, PNG ticks within 0.11 px. Two SVG faults
+  mended on the way (network labels over their nodes, `plot_circos()`
+  arcs), and the same label fault in Python. No command added: the 25
+  functions the C program lacks are those not yet native. Also today:
+  the owner keeps `NA` for presence metrics, the aliased-design error and
+  `deseq2()`'s centring; the validation tier passes on every platform
+  that ran at `860c8b31`; moxi 0.3 is implemented in moxi (library
+  0.6.0: no event axis, a flags byte, sparse matrices without a bitmap),
+  and mieco's sync to it is under way.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
