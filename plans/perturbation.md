@@ -1,37 +1,162 @@
 # Results that their inputs do not determine
 
-**Unfinished: paused by the owner on 2026-12-28.** Where it stopped, and the next steps, are the next section.
-
-A survey, 2026-12-28, of every native function: which results hang on the last bit of
+A survey (2026-12-28) of every native function: which results hang on the last bit of
 `exp()`, `log()` and the like, on the order in which a C library's `qsort()` leaves ties, or on
-which of NA and NaN a machine's addition gives. **Nothing was mended**: the owner decides from
-the list. The harness stays in the repository, and one command runs the survey again.
-Three rounds of the same were found and mended one function at a time before
+which of NA and NaN a machine's addition gives; and what was mended after it (2026-12-29, next section).
+What it is not: a way to the same bits everywhere, which the owner decided against
+([core_math.md](core_math.md), "Not pursued"). What it is for: a result is the optimum, a determined
+choice, or "no answer", and so the same on every platform to a stated tolerance.
+Three rounds of the same had been mended one function at a time before
 ([maaslin3.md](maaslin3.md), "The random-effects fit"; [edger.md](edger.md), "The maxima
 themselves"; [spiec_easi.md](spiec_easi.md)).
 
-## Where this stopped
+## Mended, 2026-12-29
 
-The survey under every perturbation but `clang` had run over all the calls below, and `collect.r` had made the
-tables from it once. Every survey process was stopped; nothing was changed in any function. **Not done:**
+**The rules**, each in one place for its family; the numbers are the slack within which two are one:
 
-1. `clang`, a variant added late, ran only over the families `embed`, `beta`, `taxa` and the study `missing` (all the same bits, but for NA
-   against NaN in distances). The run over everything failed at once: the library's folder was reached by a link, which
-   `perturb_load()` refuses. *This was the step in hand: the same run again, on the real folder.*
-2. `run.sh`, the one command, was written and its list of work looked at, but **it was never run from start to end**: the pieces
-   were run one by one, from copies of these scripts as they grew. `build.sh` has not been run whole since `clang` went into it. `where.r` was tidied after its last use
-   with a study: try that form first.
-3. Not classified: `hill_extrapolation()` (one call, 1.2e-9), and 44 calls of `philr()` whose warnings or messages differ. `predict_en()` is no fault: the
-   first call says that it loads Matrix (mended in `perturb.r` since, not run again).
-4. The kinds in `kinds.csv` are of three strengths. *Tried*: those of the table under "Tried". *Seen* in single
-   calls with `where.r` or by printing both results: `diffusion_map()`, `neutral_model()`, `corncob()`, `deseq2()`, `metagenomeseq()`, `edger_exact()`, `phi_s()`, `dmm()`. *Read from the
-   code or taken from the arguments only*: the others, among them `forward_select()`, `random_forest()`, `rpca_joint()`, `secom_dcor()`, `count_rollup()`, `rho_p()`. Not every call of a function was looked at.
-5. `test_core` and the program's own cases ran perturbed (below); Python's fixtures did not. Neither Arm, Windows nor macOS was run.
-6. Main is still to be merged into the branch (at the start they were the same).
+| What rounding decided | Now | Where |
+|:--|:--|:--|
+| Which of NA and NaN a sum of both gives | **An NA wins.** A metric of a sample with an `NA` is `NA`; with a `NaN` and no `NA`, `NaN`; a pair of samples has the worse of its two. After the kernel, from what the table had before `norm`, and so no metric gives a *number* for such a sample either. (`norm = "chisq"` takes the features' totals: every distance of a table with an `NA` depends on it) | `mi_missing()` and the two beside it (`ecomatrix.c`), called by `alpha_div()`, `beta_div()`, `beta_partition()`, `beta_multi()`, `unifrac()`; `mi_plus()` for `count_rollup()`; `or_missing()` (`stats_sum.c`) for sums and means |
+| A tie of normalized values that are one number computed two ways; a feature that `norm` makes constant | Within 1e-13 of themselves (of the largest, for logs) they are one, the smallest | `mi_snap()` (`stats_order.c`): `da_wilcoxon()`, paired and stratified too, `cross_assoc()`, `assoc_*()`, `halla()`, `secom_*()`, the AUCs of the lassos, the average dispersions of `edger()`, the test samples of `rpca_joint()`, the size factors of `metagenomeseq()` |
+| `conqur()`: a level of `taus` equal to 1 - pi, or between two levels; a quantile regression with several optima; a mean of 7.5 | The rule as written, 1e-10 of slack; each response moved by 1e-11 of the largest while the vertex is looked for, by a hash of its row, so that no vertex is degenerate (and none goes round for ever, which happened for exactly tied responses: the taxon was left as it was); half to even | `batch_conqur.c`, `rq_simplex.c` |
+| Two strategies, lambdas, variables, thresholds, medoids, classes, splits as good as each other | The first (of lambdas, the largest), 1e-11 or 1e-12 of slack | `call_batch.c`, `call_lasso.c`, `call_varpart.c`, `call_assoc.c`, `pam.c`, `lda.c`, `random_forest.c` (entropy) |
+| `coda_lasso()`: a cost that rises by rounding ended the fit; a feature at lambda itself; the path's ends | 1e-11 of slack; the ends are `lmax` and `lmax * ratio` themselves | `coda_lasso.c`, `lambda_path()` |
+| The lassos: how features that say the same share a coefficient (a feature constant in a fold's training samples is such a one, so on sparse tables this was common) | Only the first of them is fitted, in each training set, where there is no ridge (with one, they share it equally, and that is unique) | `coda_twins()` (`coda_lasso.c`), for all three |
+| `coda_lasso_pairwise()`: the log ratio of two features in proportion, whose variance is a rounding error: a coefficient of 1e16 | It has none | `pw_a()`, `pw_square()` |
+| `corncob()`: where the fit stopped on its way to phi = 0 | **The limit itself.** The samples whose phi goes to 0 are binomial, the others keep what they determine of gamma, the rest of it is `NA` ("no over-dispersion"). Accepted where its likelihood is no lower. A gamma that has no estimate for another reason (a standard error over 1e3 on the logit's scale; they come out at 1e5) is "not converged" | `cc_fit()` (`corncob.c`) |
+| A fit's variance, or deviance, of 0 but for rounding | 0: least squares within 1e-26 of the squares of y, with the effects that are as small; deviances within 1e-13 (or 1e-20, where they are computed without cancellation) of the counts | `flm_fit()`, `edger.c`, `edger_disp.c`, `metagenomeseq.c`, `proportionality.c`, `philr.c` |
+| `lowess()` through every point: the robustness weights of rounding errors | No weights | `lowess.c` |
+| A likelihood ratio near 0 as the difference of two deviances | Summed from the ratios of the two fits' means | `egl_dev_gain()`, `dg_dev_gain()` |
+| A date as a covariate: nearly singular equations | Centred, where the design has an intercept | `mi_da_centred()` (`edger()`, `edger_lrt()`, `deseq2()`), `cc_centred()` |
+| `ancombc()`: a coefficient that is itself one of the search's quantiles | 1e-11 of slack | `ancombc.c` |
+| `diffusion_map()`: a graph that hangs together by links of 1e-12 | Links below 1e-8 of a sample's own don't join parts of the graph: it has its pieces, and the warning that says so | `diffusion_map.c` |
+| `ancombc()`: a feature whose logs the design fits exactly: W = -4e15 | Residuals of 0: no variance, no test, no weight in the search for the bias; where that is every feature, the error that says so | `ancombc.c` |
+| `maaslin3()`, random intercepts, aliased columns: whether "separated" | The fit is that of the columns left, as in the models beside it, and the aliased one's coefficient `NaN` | `maaslin3_fit()` |
+| `edger()`, `edger_lrt()`: a common dispersion of 1e-8, where the likelihood is Poisson's to the last digit | The end of the search, as for data whose maximum is there | `egl_common_disp()` |
+| `random_forest(criterion = "entropy")`: two splits as good. Scikit-learn's own choice, by its rounding, is a switch for the test that has its trees (`eb_as_reference()`, as `edger()`'s) | The first | `node_split_best()` |
+| `dmm()`: of starts that end in the same optimum, one; and with counts of 1e11, whether the EM converged | The first start, 1e-12 of slack; it has converged where the change is below the rounding of sums of log(J!) | `dmm.c` |
+| `secom_dcor()`: permutations of a correlation of 0 | Tied by the square, 1e-13 | `secom.c` |
+| `neutral_model()`: m on a plateau | The plateau's first point; no standard error at an end of the range | `neutral_model.c` |
 
-**Afterwards** the owner decided that the same bits on every platform are not a goal ([core_math.md](core_math.md), "Not pursued"), so this survey stays as it is: a list of the faults that are worth mending for themselves.
+**No answer.** For designs whose columns say the same, this is the rule:
 
-## In short, so far
+- *An input error that names the columns*, in every model fitted by its likelihood, or by a method of its own, all coefficients at once: `edger()`, `edger_lrt()`, `ancombc()`, `ancombc2()` (new), `deseq2()`,
+  `deseq2_lrt()`, `corncob()`, `dirmult_lm()`, `fastancom()`, `rademu()` (they had it, without the names). One function, `mi_da_full_rank()` (`da_model.c`), so the same words everywhere:
+  "The design of `formula` is rank deficient: 'twice' is a combination of its other columns, so it has no coefficient of its own. Remove the redundant terms." edgeR refuses such a design too. ANCOM-BC's
+  generalized inverse gives each of the columns a part of the coefficient, with nothing said; mieco did the same with a warning.
+- *`NaN` for the aliased coefficient, and a warning*, in the least squares models, as `lm()`, limma and MaAsLin have it (unchanged): `limma()`, `limma_voom()`, `linda()`, `maaslin2()`, `maaslin3()`, `metagenomeseq()`, `da_lm()`, `alpha_lm()`.
+
+Also errors now: a `pseudocount` over 1,000 times the largest count (not a fixed limit in the schema: cell counts of 1e11 have
+pseudocounts of 1e6 and more, so that only the table can say what is absurd); a table that is one number (`rpca_joint()`), and distances that are all 0 (`diffusion_map()`). A tiny pseudocount (1e-290) moves
+nothing once the number that "auto" says is the same everywhere (`mi_fprec()` had `pow()`'s last bit beyond 1e22), so there is no lower limit. No limit was put on `tol`: a fit asked for more than doubles
+hold ends where rounding begins, and says nothing false.
+
+**Before and after**, over the same calls (`sh data-raw/perturb/run.sh`, now run whole, in 2 hours on a shared machine; the studies, `types`, `assoc` and part of `da_models` once more after the last three mends): 90 functions moved, 18 do; 16 are steady and 263 clean.
+
+The 36 of NA and NaN (`alt_gower()`, `beta_div()`, `bhattacharyya()`, `bray()`, `bray_gradient()`, `canberra()`, `chisq_distance()`, `chord()`, `clark()`, `count_rollup()`, `divergence()`, `euclidean()`, `generalized_unifrac()`, `gower()`, `hellinger()`, `horn()`, `jensen()`, `jsd()`, `kulczynski()`, `lorentzian()`, `manhattan()`, `matusita()`, `minkowski()`, `motyka()`, `normalized_unifrac()`, `psym_chisq()`, `robust_aitchison()`, `soergel()`, `soergel_gradient()`, `squared_chisq()`, `squared_chord()`, `squared_euclidean()`, `topsoe()`, `variance_adjusted_unifrac()`, `wave_hedges()`, `weighted_unifrac()`): none moves. The others:
+
+| Function | Calls that moved | Now | Worst | Now |
+|:--|--:|--:|--:|--:|
+| `coda_lasso()` | 353 of 881 | 1 | 1 | 2e-05 |
+| `edger()` | 336 of 2990 | 0 | 2e+06 | 4e-10 |
+| `corncob()` | 290 of 3179 | 5 | 1 | 4e-08 |
+| `da_wilcoxon()` | 80 of 6134 | 0 | 2 | 1e-14 |
+| `conqur_tune()` | 71 of 956 | 0 | 1e+01 | - |
+| `deseq2_lrt()` | 65 of 3536 | 15 | 0.0003 | 1e-07 |
+| `conqur()` | 64 of 1330 | 0 | 0.6 | - |
+| `edger_lrt()` | 60 of 2672 | 2 | 2 | 2e-09 |
+| `philr()` | 46 of 1320 | 0 | 7e-06 | 4e-15 |
+| `da_test()` | 41 of 3532 | 16 | 2 | 1e-08 |
+| `diffusion_map()` | 32 of 916 | 5 | 2 | 2e-08 |
+| `enterotype()` | 31 of 276 | 0 | 1 | 2e-15 |
+| `ancombc()` | 21 of 2855 | 0 | 7 | 1e-12 |
+| `elastic_net()` | 19 of 925 | 15 | 0.1 | 3e-07 |
+| `cross_assoc()` | 17 of 1912 | 0 | 1 | 6e-16 |
+| `deseq2()` | 17 of 3628 | 0 | 0.0003 | 3e-10 |
+| `halla()` | 15 of 1620 | 0 | 2e+01 | 5e-16 |
+| `coda_lasso_pairwise()` | 14 of 881 | 1 | 0.1 | 2e-09 |
+| `metagenomeseq()` | 14 of 2378 | 10 | 4 | 6e-08 |
+| `ancombc2()` | 13 of 3221 | 1 | 0.2 | 3e-10 |
+| `phi_s()` | 11 of 704 | 0 | 0.5 | 1e-13 |
+| `neutral_model()` | 10 of 686 | 0 | 0.03 | 1e-10 |
+| `dmm()` | 9 of 215 | 6 | 7e-06 | 1e-05 |
+| `limma()` | 9 of 3162 | 0 | 0.0001 | 9e-13 |
+| `maaslin3()` | 9 of 4158 | 7 | 0.3 | 0.1 |
+| `aitchison()` | 7 of 150 | 0 | 2e-06 | 9e-14 |
+| `da_lm()` | 7 of 5830 | 0 | 6e-05 | 2e-12 |
+| `limma_voom()` | 6 of 3004 | 0 | 1 | 5e-11 |
+| `edger_exact()` | 5 of 2290 | 1 | 2 | 1e-09 |
+| `rpca_joint()` | 4 of 579 | 2 | 4 | 3e-08 |
+| `assoc_pearson()` | 3 of 838 | 0 | 1 | 8e-13 |
+| `cao()` | 3 of 100 | 0 | 8e-16 | 8e-16 |
+| `rho_p()` | 3 of 704 | 0 | 3e-05 | 7e-15 |
+| `secom_spearman()` | 3 of 886 | 0 | 0.1 | 3e-15 |
+| `spiec_easi_glasso()` | 3 of 1213 | 2 | 0.003 | 2e-12 |
+| `forward_select()` | 2 of 838 | 1 | 1e-09 | 1e-09 |
+| `varpart()` | 2 of 1984 | 0 | 6 | 2e-14 |
+| `varpart_hierarchical()` | 2 of 2622 | 0 | 6 | 4e-14 |
+| `alr()` | 1 of 658 | 0 | 1e-06 | 1e-15 |
+| `balance()` | 1 of 1278 | 0 | 4e-06 | 1e-14 |
+| `capda()` | 1 of 1078 | 0 | 0.2 | - |
+| `combat()` | 1 of 1027 | 0 | 9e-05 | 4e-14 |
+| `da_ttest()` | 1 of 5168 | 0 | 0.0001 | 2e-14 |
+| `fastancom()` | 1 of 2728 | 0 | 6e-05 | 1e-14 |
+| `hill_extrapolation()` | 1 of 1420 | 1 | 1e-09 | 1e-09 |
+| `ilr()` | 1 of 754 | 0 | 1e-06 | 3e-15 |
+| `linda()` | 1 of 3024 | 0 | 8e-05 | 1e-11 |
+| `mmuphin()` | 1 of 817 | 0 | 2e-07 | 1e-13 |
+| `normalize()` | 1 of 1088 | 0 | 2e-06 | 2e-15 |
+| `philr_distance()` | 1 of 902 | 0 | 2e-06 | 3e-15 |
+| `predict_en()` | 1 of 148 | 0 | 2e-14 | 2e-14 |
+| `random_forest()` | 1 of 1170 | 0 | 0.1 | 7e-16 |
+| `secom_dcor()` | 1 of 866 | 1 | 0.2 | 0.2 |
+| `spiec_easi_mb()` | 1 of 1221 | 0 | 0.001 | 1e-12 |
+
+**What changed in results** (NEWS has it for users): of the 137,934 stored outcomes, 1,202 were stored again (0.9%): `corncob()` 266, `elastic_net()` 182 and `coda_lasso()` 181 (the path's first lambda has no feature), `edger()` 114, `diffusion_map()` 65, under 40 of any other. The others hold to 1e-9. Every comparison with a reference holds at the tolerance that it had, in the whole validation tier; one needed a new
+test-only switch, scikit-learn's entropy trees (above). One test compares with `wilcox.test()` of values that it rounds to 13 digits now, since R's own ranks turn on the last bit.
+
+**The test.** `native_stored_differ()` (`tests/full/helper.r`) fails on every platform again: errors, warnings, messages, names, order, integers, text and what is missing are identical, and the numbers are within 1e-9 of their
+vector's size (on average: a digest holds their weighted sum), but in the functions of `STORED_TOL`:
+
+| | Tolerance | Worst in the stored calls | Why |
+|:--|--:|--:|:--|
+| `dmm()` | 1e-4 | 1.4e-5 | counts of 1e11: the likelihood is what is left of numbers of 1e13. (Other tables: 2e-8) |
+| `elastic_net()` | 1e-6 | 2.6e-7 | coordinate descent stops at `tol`; separated classes, whose coefficients still grow |
+| `corncob()` | 1e-7 | 3.6e-8 | the p-value of a likelihood ratio near 0 |
+| `metagenomeseq()`, `da_test()` | 1e-7 | 5.7e-8 | an EM that stops at `tol`, and samples all but separated in its zero part |
+| `rpca_joint()` | 1e-7 | 2.6e-8 | the spread of errors that are all but the same |
+| `diffusion_map()` | 1e-7 | 3.3e-9 | axes of eigenvalues that all but tie |
+| `maaslin3()` | 1e-7 | 1.4e-8 | a mixed logistic model of samples all but separated |
+| `deseq2_lrt()`, `edger_lrt()` | 1e-8 | 2.9e-9 | as `corncob()` |
+
+Its stand-in for another platform is `data-raw/perturb/stored_test.r`, the test itself under every mode but `contract` and `x87`: of the 137,934 stored outcomes, in 11 modes, none is beyond its tolerance but one that is
+not asked of (`STORED_OPEN`: an average linkage of three samples, open below). The last bits are asked of nowhere; `MIECO_SAME_BITS=1` only asks of that one too.
+
+**What only GitHub's Windows and macOS can confirm:**
+
+- what isn't in the harness: `strtod()` and `snprintf()` of their C libraries (messages with numbers); another processor's order of operands, for which `clang` and `x87` stand in;
+- a library worse than `near` allows (more than 0.625 units of the last place): the older msvcrt of R 3.6 has such functions. There `shannon()`, `rarefaction_curve()` and `beta_div_rarefied()` differed on 2026-12-27, which nothing here reproduces;
+- the first run will tell. A function that fails there and passes here is a finding, not a reason to loosen the test.
+
+**Left, and why** (all that still moves is in the last table):
+
+- what the tolerances above are for;
+- `secom_dcor()`, and whatever else gives a tree by average linkage of tied distances: open, below;
+- `maaslin3()` with two columns that differ by 1e-9 of themselves (`nearly`): of full rank or not is a tolerance's to say, as for `lm()`;
+- `spiec_easi_glasso()` at `lambda` = 0 of collinear features: an error, or a graph;
+- `coda_lasso(tol = 1e-15)`: 2e-5 of a standard error. Not refused: `tol` is taken as 1e-13;
+- `deseq2()` of a group whose counts are all 0: a fold change where the ridge stops it, as DESeq2 has it. It is determined, but no estimate;
+- what moves under `contract`, which no platform does.
+
+**Open, for the owner:**
+
+1. *Presence and missing counts.* `observed()`, `jaccard()`, `unweighted_unifrac()` and the like counted a missing count as a presence, and `chebyshev()` and `berger()` left it out. By the rule they are missing now. *Recommended: keep it*; whoever wants the
+   other says so by filling the table.
+2. *`ancombc()` and `ancombc2()` with an aliased design* were a warning. *Recommended: keep the error*, which is what the other count models have.
+3. *`deseq2()` centres a date* and so differs there from DESeq2, whose penalty on the intercept shrinks the covariate's standard error by up to 140 times, and which tells its users to centre. *Recommended: keep it.*
+4. *Linkage clusterings near ties* (`clust = "average"`): as before, not decided ([spiec_easi.md](spiec_easi.md)).
+
+## In short, as the survey found it (2026-12-28)
 
 - 291,196 calls of all 291 native functions and six `predict()` methods: **199 clean** (nothing above 1e-12), **8 steady** (nothing above 1e-9), **90 that move**. Of the 90, 37 (distances, and `count_rollup()`)
   only in which of NA and NaN they give, 15 only with a `pseudocount` of 3e9 or 1e12 or the like, and `predict_en()` not at all.
@@ -47,7 +172,7 @@ tables from it once. Every survey process was stopped; nothing was changed in an
 |:--|:--|
 | `perturb.c`, `perturb.syms` | the maths library with its last bits moved, and the functions that it stands before |
 | `build.sh <dir>` | builds the R package linked to it, and four other builds of the C code; changes nothing in the repository or in a normal build |
-| `run.sh <dir>` | **the survey: builds, runs everything, writes the tables** (not yet run whole) |
+| `run.sh <dir>` | **the survey: builds, runs everything, writes the tables** (some two hours on four cores) |
 | `stored.r`, `study.r`, `calls.py`, `predict.r`, `figures.r` | the calls (below) |
 | `where.r` | of one call: the one `exp()` or `log()` whose last bit moves it, its argument, and the C functions that it was called from |
 | `collect.r`, `kinds.csv` | the tables: `kinds.csv` (kinds, places and notes) is written by hand, `survey.csv` and `moved.rds` are the results; `collect.r` says what changed since the last run, and writes the table below |
@@ -94,7 +219,7 @@ an integer, a logical value or text; a number in place of a missing one; NA in p
 - `predict()`: 700 stored calls. Figures: the 1,899 stored in `plot_marks.rds`. Three move, all `plot_network()` of `assoc_network_diff()`: the legend's alignment is one number or two equal ones, as `cos()` of a right angle is or isn't the same twice. Nothing shows.
 - `test_core` in every mode: one check fails, in modes 1 to 4 and 6: `metagenomeseq(shrink_zero = TRUE, norm = "tmm", split = )`, by 1e-8 in 19,000. The program's 7,160 checks, in modes 0, 1, 5 and 7: none fails.
 
-**Added**, as the stored calls have few of them (`STUDIES` in `study.r`): features that are the same (`twins`) or in proportion
+**Added**, as the stored calls have few of them (`STUDIES` in `studies.r`): features that are the same (`twins`) or in proportion
 (`multiple`), features that never change, among them all-zero ones (`constant`), pairs of samples that are the same (`samples`) or in
 proportion (`deeper`), a table that is one number (`flat`), counts of 0, 1 and 2 (`few`), presence only (`present`), counts of 1e-12 and
 times 1000 (`small`, `large`), a table with NA and NaN and metadata with both (`missing`), empty samples and an empty feature (`empty`), features in one
@@ -123,7 +248,7 @@ that the cause is the right one, not that the change is the right mend: none was
 
 Tried without success: `deseq2.c:260` with a tolerance a million times smaller, and Newton's method in its place. Neither is the mend.
 
-**Not tried**, by kind:
+**Not tried then**, by kind (what became of each is in "Mended"):
 
 - (c) `edger()` and `edger_lrt()` fit designs of less than full rank, which `corncob()`, `deseq2()`, `dirmult_lm()` and `rademu()` refuse in words: the same check in `call_edger.c`, a few lines. It changes what a user gets from such a call.
 - (c) `corncob()`: a group without overdispersion has no finite coefficient for phi (-36.6 with a standard error of 4.6 million is reported): a flag and `NaN`, as for separated features and in `maaslin3()`. The size of that round.
@@ -135,7 +260,7 @@ Tried without success: `deseq2.c:260` with a tolerance a million times smaller, 
 
 ## What else was seen
 
-- `ancombc()` of a table whose counts are all equal gives W = -4e15 and p = 0 for the intercept: a standard error of 3e-16. On a table of presence only, the intercept's p went from 1.7e-27 to 0.99 with the last bit of one logarithm.
+- `ancombc()` of a table whose counts are all equal gave W = -4e15 and p = 0 for the intercept, from a standard error of 3e-16: no variance now, and so no test.
 - `dmm()`'s warning that EM did not converge comes or not by the last bit.
 - Rarefying takes time in proportion to a sample's depth: tables with 1e8 reads and more in a sample took minutes.
 
@@ -149,103 +274,31 @@ distance that is a last bit off, given to `pcoa()`, does that too). The same tab
 
 | Function | Kind | Calls that move | Under `near` | Worst | Other than numbers (calls) | Where it is decided | What |
 |:--|:--|--:|--:|--:|:--|:--|:--|
-| `edger()` | bcf | 336 of 2990 | 150 | 1.8e+06 | choice 5, gone 17 | lowess.c:162: the robustness weights of residuals that are all rounding errors; designs of less than full rank are fitted (call_edger.c:62 doesn't ask) | up to some 7 features: average_ql from 4.5 to 1. Aliased columns: s2_prior by 1.8e6 of itself. A date as a covariate: 1e-8 |
-| `halla()` | bc | 15 of 1620 | 14 | 2.4e+01 | shape 2, choice 4 | ranks after `norm`: values equal but for rounding are tied or not (stats_order.c:169, rank_tests.c:62) | and a feature that `norm` makes constant but for rounding; the tree, the blocks and q follow |
-| `conqur_tune()` | bf | 71 of 956 | 62 | 1.4e+01 | said 2, choice 45 | as conqur(); then call_batch.c:625, :648 choose by R squared | the strategy or the reference batch chosen is another |
-| `ancombc()` | bcf | 21 of 2855 | 2 | 6.6e+00 | choice 3 | ancombc.c:443 to :470 and :579, :580 (beta < quantile, where the quantile is one of the betas) | few features, or many alike: the bias jumps by 0.02 to 0.2. And: every count equal, W = -4e15; a covariate nearly another |
-| `varpart()` | f | 2 of 1984 | 2 | 6.0e+00 |  | normalize.c:119 | only a pseudocount of 3e9 beside counts: shares of a variance that is 1e-16 |
-| `varpart_hierarchical()` | f | 2 of 2622 | 2 | 6.0e+00 |  | normalize.c:119 | only a pseudocount of 3e9 beside counts: shares of a variance that is 1e-16 |
-| `metagenomeseq()` | c | 14 of 2378 | 12 | 4.5e+00 | said 3, choice 4, gone 4 | ebayes.c:190 (a variance of 0 is told by == 0); linalg_glm.c, separated zeros | presence only, or counts all alike: variances of 1e-33. A feature that a group separates: 5e-8 of its standard error |
-| `rpca_joint()` | bc | 4 of 579 | 4 | 3.9e+00 | choice 1, gone 1 | call_rpca.c:604: the test samples are taken by the order of the first axis | samples whose robust clr is the same tie; a table that is all one number has no axis |
-| `diffusion_map()` | c | 32 of 916 | 26 | 2.3e+00 |  | diffusion_map.c:658: the c - 1 vectors of eigenvalue 1 | a graph in several pieces, or samples that are all the same: any rotation of the axes is right |
-| `da_wilcoxon()` | b | 80 of 6134 | 36 | 2.2e+00 |  | ranks after `norm`: values equal but for rounding are tied or not (stats_order.c:169, rank_tests.c:62) | counts whose normalized values are the same number, computed two ways |
-| `da_test()` | cbf | 41 of 3532 | 34 | 2.0e+00 | choice 6, gone 3 | the method's | test = edger, edger_lrt, deseq2, corncob, ancombc: see there |
-| `edger_lrt()` | cf | 60 of 2672 | 46 | 2.0e+00 | choice 2, gone 3 | designs of less than full rank (call_edger.c:172 doesn't ask); ebayes.c:190 (a deviance of 0 but for rounding) | aliased columns: log fold changes of any size; a feature in proportion to the size factors: prior_df from Inf to 0.46; p where the likelihood ratio is 0 but for rounding: 4e-7 |
-| `edger_exact()` | c | 5 of 2290 | 3 | 1.6e+00 | choice 1, gone 3 | edger_disp.c, the prior degrees of freedom; ebayes.c:190 | a feature in proportion to the size factors (norm = rle): deviance 0 or 1e-30, prior_df Inf or 0.46, and other features are rejected |
-| `limma_voom()` | b | 6 of 3004 | 4 | 1.4e+00 | choice 4, gone 2 | lowess.c:162: the robustness weights of residuals that are all rounding errors | few features |
-| `corncob()` | ca | 290 of 3179 | 192 | 1.3e+00 | choice 3, gone 3 | corncob.c:514 (stops at a predicted gain of `tol`) | a group without overdispersion: phi goes to 0, its coefficient to minus infinity, and what is reported (-36.6, standard error 4.6 million) is where the fit stopped. Ordinary data: 3 of 31 random studies, by 3e-5 |
-| `assoc_pearson()` | c | 3 of 838 | 3 | 1.2e+00 |  | call_cross.c:339 (correlations of cross_assoc.c): constant is tested as exactly equal | a feature in proportion to the size factors (norm = rle): its correlations are of rounding errors, p from 0.27 to 0.83 |
-| `cross_assoc()` | bc | 17 of 1912 | 14 | 1.2e+00 | choice 2 | ranks after `norm`: values equal but for rounding are tied or not (stats_order.c:169, rank_tests.c:62) | and a feature in proportion to the size factors: constant but for rounding, and correlated all the same |
-| `coda_lasso()` | ab | 353 of 881 | 324 | 1.0e+00 | shape 1, choice 93 | coda_lasso.c:695, :725 (a cost that rises by rounding ends the fit), :450, :610; call_lasso.c:271 (the first lambda is exp(log(max))) | ordinary data: 18 of 31 random studies, a feature more or less at a lambda; with features that are the same, another selection |
-| `enterotype()` | b | 31 of 276 | 0 | 1.0e+00 | shape 7, choice 31 | pam.c:266 and :159 | samples that are the same: which is the medoid, by which types are numbered; the partition stays |
-| `conqur()` | bf | 64 of 1330 | 39 | 6.4e-01 |  | batch_conqur.c:338 (t <= 1 - pi), :324 (the nearest level), :340, :344 | a feature present in 1/2, 1/3, ... of a group's samples: 1 - pi is a level of `taus`. Ordinary data: 18 of 31 random studies |
-| `phi_s()` | c | 11 of 704 | 5 | 5.0e-01 | said 1, gone 9 | proportionality.c:126 (den > 0) | the two features of `denominator` against each other: their sum's variance is 0 but for rounding |
-| `maaslin3()` | cf | 9 of 4158 | 9 | 2.6e-01 | choice 3, gone 3 | maaslin3.c, m3_separated(): a rank by a tolerance; :233 | aliased or nearly aliased columns: flagged as separated or not. augment = FALSE and a separated feature: 9e-9 of a standard error |
-| `ancombc2()` | bf | 13 of 3221 | 9 | 2.3e-01 | choice 2 | as ancombc() | the bias of a pseudocount of the sensitivity analysis; designs with aliased or nearly aliased columns |
-| `capda()` | b | 1 of 1078 | 0 | 2.0e-01 | choice 1 | lda.c:516 (sk > top) | a left-out sample as near to one group as to the other: the class is a coin's |
-| `secom_dcor()` | b | 1 of 866 | 0 | 2.0e-01 | shape 1, choice 1 | hclust.c, through `clust`: distances that tie but for rounding | the tree is hclust()'s, which goes by the last bit (open in plans/spiec_easi.md) |
-| `coda_lasso_pairwise()` | cb | 14 of 881 | 7 | 1.4e-01 | shape 3, choice 2 | call_lasso.c:271, and the fits of coda_lasso_pairwise.c on folds in which log ratios are collinear | coefficients of 5e16 that cancel; the number of pairs selected |
-| `secom_spearman()` | b | 3 of 886 | 3 | 1.3e-01 |  | call_assoc.c:592 (error[k] < error[at]); a correlation at a threshold of the grid, secom.c:564 | the cross-validated threshold: a flat stretch of the error |
-| `elastic_net()` | cb | 19 of 925 | 9 | 1.1e-01 |  | call_lasso.c:271; coda_lasso.c:1081 (precision) | classes that the features separate: the last lambdas' cross-validated error; a feature more or less at the first lambda |
-| `random_forest()` | b | 1 of 1170 | 0 | 1.0e-01 |  | random_forest.c:844 (current_proxy > best_proxy), criterion = "entropy" | two splits that are equally good: sums of p log p in another order |
-| `neutral_model()` | cf | 10 of 686 | 4 | 3.4e-02 |  | neutral_model.c:148 (the minimum on a plateau), :204 (slopes by differences) | m at an end of its range, where the fit doesn't depend on it: m from 1.4e-12 to 4.4e-12, m_se by 2% |
-| `spiec_easi_glasso()` | fc | 3 of 1213 | 3 | 2.5e-03 | said 2 | spiec_easi.c at lambda = 0 | lambda = 0 and collinear features: an error, or none |
-| `spiec_easi_mb()` | f | 1 of 1221 | 1 | 1.3e-03 |  | normalize.c:89, :119: log(x + pseudocount) | only a pseudocount of 3e9 or 1e12 beside counts: the difference of two logarithms has 4 digits left |
-| `deseq2_lrt()` | cf | 65 of 3536 | 28 | 3.4e-04 |  | as deseq2() | as deseq2() |
-| `deseq2()` | cf | 17 of 3628 | 10 | 3.0e-04 |  | deseq2.c:260 (beta_tol), :306 (no step gains) | all counts of a group 0: the fold change is where the fit stopped. A date as a covariate, not centred: normal equations of condition 1e17 |
-| `limma()` | c | 9 of 3162 | 9 | 1.2e-04 | said 8 | ebayes.c:190 | a variance of 1e-33 in place of 0: only whether the warning is given |
-| `da_ttest()` | f | 1 of 5168 | 1 | 1.1e-04 |  | normalize.c:89, :119: log(x + pseudocount) | only a pseudocount of 3e9 or 1e12 beside counts: the difference of two logarithms has 4 digits left |
-| `combat()` | f | 1 of 1027 | 1 | 8.7e-05 |  | normalize.c:89, :119: log(x + pseudocount) | only a pseudocount of 3e9 or 1e12 beside counts: the difference of two logarithms has 4 digits left |
-| `linda()` | f | 1 of 3024 | 1 | 8.1e-05 |  | normalize.c:89, :119: log(x + pseudocount) | only a pseudocount of 3e9 or 1e12 beside counts: the difference of two logarithms has 4 digits left |
-| `da_lm()` | f | 7 of 5830 | 7 | 5.8e-05 |  | normalize.c:89, :119: log(x + pseudocount) | only a pseudocount of 3e9 or 1e12 beside counts: the difference of two logarithms has 4 digits left |
-| `fastancom()` | f | 1 of 2728 | 1 | 5.6e-05 |  | normalize.c:89, :119: log(x + pseudocount) | only a pseudocount of 3e9 or 1e12 beside counts: the difference of two logarithms has 4 digits left |
-| `rho_p()` | c | 3 of 704 | 3 | 2.7e-05 | said 1, gone 1 | proportionality.c:122: 1 - 0 / 0 | features that never change: 0 / 0 is NaN, or 1e-32 / 1e-32 a number |
-| `dmm()` | a | 9 of 215 | 5 | 7.3e-06 | said 4, choice 9 | dmm.c:664 (the likelihood's change against `tol`) | converged after 6 iterations or not after 50: the likelihood is flat to `tol` |
-| `philr()` | cf | 46 of 1320 | 2 | 7.0e-06 | said 44 | philr.c:378 (the weights `anorm` of a feature that never changes: sqrt(1e-16)) | a coordinate of size 3e-5 that is right to 1e-5 of itself |
-| `balance()` | f | 1 of 1278 | 1 | 4.1e-06 |  | normalize.c:89, :119: log(x + pseudocount) | only a pseudocount of 3e9 or 1e12 beside counts: the difference of two logarithms has 4 digits left |
-| `philr_distance()` | f | 1 of 902 | 1 | 2.0e-06 |  | normalize.c:89, :119: log(x + pseudocount) | only a pseudocount of 3e9 or 1e12 beside counts: the difference of two logarithms has 4 digits left |
-| `normalize()` | f | 1 of 1088 | 1 | 1.8e-06 |  | normalize.c:89, :119: log(x + pseudocount) | only a pseudocount of 3e9 or 1e12 beside counts: the difference of two logarithms has 4 digits left |
-| `aitchison()` | f | 7 of 150 | 3 | 1.5e-06 | said 6 | normalize.c:89 | a pseudocount of 1e12 beside counts; counts of 1e-290 (how many distances are warned of) |
-| `alr()` | f | 1 of 658 | 1 | 1.3e-06 |  | normalize.c:89, :119: log(x + pseudocount) | only a pseudocount of 3e9 or 1e12 beside counts: the difference of two logarithms has 4 digits left |
-| `ilr()` | f | 1 of 754 | 1 | 1.0e-06 |  | normalize.c:89, :119: log(x + pseudocount) | only a pseudocount of 3e9 or 1e12 beside counts: the difference of two logarithms has 4 digits left |
-| `mmuphin()` | f | 1 of 817 | 1 | 2.1e-07 |  | normalize.c:89, :119: log(x + pseudocount) | only a pseudocount of 3e9 or 1e12 beside counts: the difference of two logarithms has 4 digits left |
-| `forward_select()` | b | 2 of 838 | 0 | 1.2e-09 | choice 1 | call_varpart.c:1259: the next best variable, by adjusted R squared | two variables that say the same (x and 2 x): the first of two equals |
-| `hill_extrapolation()` |  | 1 of 1420 | 1 | 1.2e-09 |  |  |  |
-| `predict_en()` |  | 1 of 148 | 1 | 1.9e-14 | said 1 |  |  |
-| `beta_div()` | d | 1 of 392 | 0 | 2.7e-15 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `soergel_gradient()` | d | 3 of 134 | 0 | 2.6e-15 | missing 3 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `robust_aitchison()` | d | 1 of 100 | 0 | 1.5e-15 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `cao()` | d | 3 of 100 | 0 | 8.2e-16 | said 3, missing 3 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two |
-| `jensen()` | d | 3 of 102 | 0 | 7.3e-16 | missing 3 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `minkowski()` | d | 3 of 158 | 0 | 7.2e-16 | missing 3 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `jsd()` | d | 3 of 104 | 0 | 7.0e-16 | missing 3 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `topsoe()` | d | 3 of 100 | 0 | 7.0e-16 | missing 3 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `euclidean()` | d | 1 of 548 | 0 | 6.9e-16 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `generalized_unifrac()` | d | 1 of 168 | 0 | 6.9e-16 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `kulczynski()` | d | 3 of 186 | 0 | 6.7e-16 | missing 3 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `lorentzian()` | d | 3 of 102 | 0 | 6.4e-16 | missing 3 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `bray()` | d | 1 of 396 | 0 | 5.0e-16 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `bhattacharyya()` | d | 1 of 104 | 0 | 2.2e-16 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `alt_gower()` | d | 1 of 102 | - | 0.0e+00 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `bray_gradient()` | d | 1 of 100 | - | 0.0e+00 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `canberra()` | d | 1 of 104 | - | 0.0e+00 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `chisq_distance()` | d | 3 of 100 | - | 0.0e+00 | missing 3 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `chord()` | d | 1 of 100 | - | 0.0e+00 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `clark()` | d | 1 of 102 | - | 0.0e+00 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `count_rollup()` | d | 1 of 1498 | - | 0.0e+00 | missing 1 | the sums of a group's features | NA + NaN is the first of the two |
-| `divergence()` | d | 1 of 218 | - | 0.0e+00 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `gower()` | d | 1 of 102 | - | 0.0e+00 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `hellinger()` | d | 1 of 100 | - | 0.0e+00 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `horn()` | d | 1 of 102 | - | 0.0e+00 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `manhattan()` | d | 1 of 104 | - | 0.0e+00 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `matusita()` | d | 1 of 100 | - | 0.0e+00 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `motyka()` | d | 3 of 102 | - | 0.0e+00 | missing 3 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `normalized_unifrac()` | d | 1 of 118 | - | 0.0e+00 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `psym_chisq()` | d | 1 of 100 | - | 0.0e+00 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `soergel()` | d | 3 of 102 | - | 0.0e+00 | missing 3 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `squared_chisq()` | d | 1 of 106 | - | 0.0e+00 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `squared_chord()` | d | 1 of 100 | - | 0.0e+00 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `squared_euclidean()` | d | 1 of 102 | - | 0.0e+00 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `variance_adjusted_unifrac()` | d | 1 of 118 | - | 0.0e+00 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `wave_hedges()` | d | 1 of 102 | - | 0.0e+00 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
-| `weighted_unifrac()` | d | 1 of 136 | - | 0.0e+00 | missing 1 | beta_div.c, sums of a pair's terms | NA + NaN is the first of the two (of a table with both) |
+| `secom_dcor()` | b | 1 of 868 | 0 | 2.0e-01 | shape 1, choice 1 | hclust.c, through `clust`: distances that tie but for rounding | 3 samples: the tree is hclust()'s, which goes by the last bit (open in plans/spiec_easi.md); the correlations and p are the same, in another order |
+| `maaslin3()` | fa | 7 of 4160 | 7 | 1.0e-01 | choice 1, gone 1 | maaslin3.c, m3_separated(): a rank by a tolerance; the fit of a mixed logistic model | two columns that differ by 1e-9 of themselves (`nearly`): separated or not. augment = FALSE and samples all but separated: 1e-8 of a standard error, on a flat maximum |
+| `coda_lasso()` | a | 1 of 883 | 1 | 2.0e-05 |  | coda_lasso.c: `tol` = 1e-15 is 1e-13 | asked for more digits than doubles have: the error of cross-validation by 2e-5 |
+| `dmm()` | f | 6 of 217 | 2 | 1.4e-05 | choice 4 | dmm.c: the likelihood as the difference of sums of log(J!) | counts of 1e11 (J! of 1e13): 1e-3 of the likelihood is rounding. And the top feature of a type, of two that are the same |
+| `elastic_net()` | a | 15 of 927 | 14 | 2.6e-07 |  | coda_lasso.c (`tol`) | classes that the features separate: coefficients that still grow at the last lambdas |
+| `deseq2_lrt()` | f | 15 of 3538 | 2 | 9.5e-08 |  | the p-value of a likelihood ratio near 0 | a ratio of 1e-10 is the difference of two likelihoods of 1e2 and more, and p is 1 less its root |
+| `metagenomeseq()` | a | 10 of 2380 | 10 | 5.7e-08 |  | the EM (`tol`); linalg_glm.c, separated zeros | a feature that a group separates: 6e-8 of its standard error |
+| `corncob()` | f | 5 of 3181 | 5 | 3.6e-08 |  | the p-value of a likelihood ratio near 0 | as deseq2_lrt() |
+| `rpca_joint()` | f | 2 of 581 | 2 | 2.6e-08 |  | the spread of errors that are all but the same | the errors differ by 1e-8 of themselves, and so do the digits left of their standard deviation |
+| `diffusion_map()` | f | 5 of 918 | 1 | 2.2e-08 |  | diffusion_map.c, diffmap_eigen() | eigenvalues that all but tie, or are 1e-9 of the first: their axes have the digits that the gap leaves |
+| `da_test()` | a | 16 of 3534 | 16 | 1.3e-08 |  | metagenomeseq()'s | test = metagenomeseq: see there |
+| `coda_lasso_pairwise()` | a | 1 of 883 | 1 | 1.9e-09 |  | coda_lasso_pairwise.c (`tol`) | features in proportion |
+| `edger_lrt()` | f | 2 of 2674 | 1 | 1.7e-09 |  | the p-value of a likelihood ratio near 0 | as deseq2_lrt() |
+| `forward_select()` | f | 1 of 840 | 0 | 1.2e-09 |  | call_varpart.c | a design that all but explains everything: an adjusted R squared by 1.2e-9 |
+| `hill_extrapolation()` | f | 1 of 1422 | 1 | 1.2e-09 |  | call_curves.c | counts of 1e8: a bound by 1.2e-9 |
+| `edger_exact()` | a | 1 of 2292 | 0 | 1.1e-09 |  | edger_disp.c | counts of 1e8: 1e-9 of a dispersion |
+| `ancombc2()` | b | 1 of 3223 | 0 | 3.4e-10 | said 1 | call_ancombc.c, whether anything varies | counts that vary by their totals alone: the error that says so, or numbers |
+| `spiec_easi_glasso()` | f | 2 of 1215 | 2 | 1.5e-12 | said 2 | spiec_easi.c at lambda = 0 | lambda = 0 and collinear features: an error, or none |
 
-**Steady** (8): some number moves by more than 1e-12 of its vector's size, none by more than 1e-9:
+**Steady** (16): some number moves by more than 1e-12 of its vector's size, none by more than 1e-9:
 
-`combat_seq`, `alpha_lm`*, `metagenomeseq_zig`*, `pca`*, `backward_select`*, `alpha_clme`, `feast`, `hill_standardize`
+`combat_seq`, `edger`*, `deseq2`, `neutral_model`, `limma_voom`*, `alpha_lm`*, `metagenomeseq_zig`, `pca`*, `backward_select`, `linda`, `alpha_clme`, `da_lm`, `spiec_easi_mb`, `ancombc`*, `feast`, `hill_standardize`
 
-**Clean** (199): no number moves by more than 1e-12, and nothing else differs:
+**Clean** (263): no number moves by more than 1e-12, and nothing else differs:
 
-`principal_response_curves`, `ctf`, `rpca_phylo`, `batch_correct`, `distance_decay`*, `rarefaction_curve`, `predict_coda`, `beta_div_rarefied`, `mirkat`*, `splsda`*, `maaslin2`*, `ord_biplot`, `secom_pearson`, `plsda`, `rpca`, `rda`, `diablo`*, `oplsda`, `alpha_div`, `hill`, `count_ord`, `dist_ord`*, `alpha_div_rarefied`, `variation_array`, `rademu`*, `alpha_ttest`, `mountford`, `envfit`, `cca`, `feature_assoc`, `capscale`*, `dbrda`*, `first_differences`, `alpha_test`, `species_pool_accumulation`, `assoc_network_diff`, `decontam`, `permanova`, `vlr`, `binomial_deviance`, `assoc_network_robustness`*, `heip`, `predict_pair`, `alpha_power`, `dirmult_lm`, `predict_splsda`, `alpha_cor`, `niche_breadth_test`, `lefse`*, `bray_balanced`, `assoc_rmt`*, `nmit`, `mantel_regression`*, `phylo_signal`*, `predict_diablo`, `pielou`, `alpha_kruskal`, `dist_test`, `mantel_correlogram`, `shannon`, `dirmult_ttest`, `size_factors`*, `hill_phylo`, `bwpd`, `simper`, `renyi`, `species_pool`, `shannon_phylo`, `niche_breadth`, `decontam_not`, `niche_breadth_community`, `ancombc_global`, `tsallis`, `alpha_wilcoxon`, `margalef`, `raup_crick`, `assoc_spearman`, `species_accumulation`, `assoc_network_compare`, `permdisp`, `ancombc_dunnett`, `ancombc_pairwise`, `log_ratio`, `replace_zeros`, `replace_zeros_gbm`, `replace_zeros_mult`, `assoc_network`, `abundance_classes`, `ace`, `ancom`, `ancombc_trend`, `anosim`, `assembly_processes`, `assoc_cohesion`*, `assoc_network_random`*, `assoc_network_vulnerability`, `assoc_pairs`, `berger`, `beta_mntd`, `beta_mpd`, `beta_nti`, `bioenv`, `brillouin`, `ca`, `chao1`, `chao_jaccard`, `chebyshev`, `coinertia`*, `core_abundance`, `core_features`, `core_occupancy`, `dca`, `diablo_tune`*, `dominance`, `dpcoa`, `dysbiosis_score`, `faith`, `feature_volatility`, `filter_features`, `first_distances`, `fisher`, `gini`, `goods_coverage`, `hamming`, `icamp`*, `indicator_species`*, `inv_simpson`, `isomap`, `jaccard`*, `jaccard_nestedness`, `jaccard_turnover`, `largevis`*, `lda`, `log_ratio_features`, `mahalanobis_distance`, `mantel`, `mantel_partial`, `mcintosh`, `mcintosh_evenness`, `mds`*, `menhinick`, `mntd`, `mntd_ses`, `morisita`, `mpd`, `mpd_ses`, `mrpp`, `nmds`*, `nodf`, `nodf_test`, `observed`, `ochiai`, `pacmap`*, `pairwise_letters`, `pcoa`*, `percentile_norm`, `permanova_power`, `phate`*, `predict_rf`, `procrustes`*, `procrustes_test`*, `prune_tree`, `qmp_rarefy`, `qmp_scale`, `rarefy`, `raup_crick_bray`, `raup_crick_null`, `read_tree`, `replace_zeros_bl`, `replace_zeros_czm`, `replace_zeros_sq`, `root_midpoint`, `shared_features`, `simpson`, `simpson_evenness`, `soergel_balanced`, `sorensen`, `sorensen_nestedness`, `sorensen_turnover`, `sourcetracker`, `sparcc`*, `splsda_tune`*, `squares`, `stochasticity_ratio`, `strong`, `structural_zeros`, `titan`*, `tsne`*, `umap`*, `unweighted_unifrac`, `valencia`, `vif`, `volatility`, `weighted_beta_mntd`, `weighted_beta_mpd`, `weighted_mntd`, `weighted_mpd`, `weighted_nodf`, `zero_pattern`
+`limma`, `assoc_pearson`, `principal_response_curves`, `ctf`, `rpca_phylo`, `batch_correct`, `distance_decay`*, `mmuphin`, `phi_s`, `rarefaction_curve`, `aitchison`, `predict_coda`, `beta_div_rarefied`, `mirkat`*, `splsda`*, `maaslin2`*, `ord_biplot`, `secom_pearson`, `plsda`, `rpca`, `varpart_hierarchical`, `combat`, `rda`, `diablo`*, `oplsda`, `da_ttest`, `varpart`, `predict_en`, `alpha_div`, `hill`, `count_ord`, `balance`, `dist_ord`*, `fastancom`, `alpha_div_rarefied`, `rademu`*, `alpha_ttest`, `da_wilcoxon`, `mountford`, `envfit`, `cca`, `feature_assoc`, `rho_p`, `capscale`*, `assoc_network_diff`, `dbrda`*, `first_differences`, `alpha_test`, `philr`, `variation_array`, `species_pool_accumulation`, `decontam`, `permanova`, `secom_spearman`, `vlr`, `beta_div`, `binomial_deviance`, `ilr`, `philr_distance`, `soergel_gradient`, `assoc_network_robustness`*, `heip`, `enterotype`, `predict_pair`, `alpha_power`, `normalize`, `dirmult_lm`, `predict_splsda`, `alpha_cor`, `niche_breadth_test`, `lefse`*, `bray_balanced`, `robust_aitchison`, `assoc_rmt`*, `nmit`, `mantel_regression`*, `phylo_signal`*, `predict_diablo`, `alr`, `pielou`, `alpha_kruskal`, `dist_test`, `cao`, `mantel_correlogram`, `shannon`, `random_forest`*, `jensen`, `dirmult_ttest`, `minkowski`, `size_factors`*, `hill_phylo`, `jsd`, `topsoe`, `bwpd`, `euclidean`, `generalized_unifrac`, `kulczynski`, `simper`, `lorentzian`, `renyi`, `cross_assoc`, `species_pool`, `shannon_phylo`, `bray`, `halla`*, `niche_breadth`, `decontam_not`, `niche_breadth_community`, `ancombc_global`, `tsallis`, `alpha_wilcoxon`, `margalef`, `raup_crick`, `assoc_spearman`, `species_accumulation`, `assoc_network_compare`, `permdisp`, `ancombc_dunnett`, `ancombc_pairwise`, `bhattacharyya`, `log_ratio`, `replace_zeros`, `replace_zeros_gbm`, `replace_zeros_mult`, `assoc_network`, `abundance_classes`, `ace`, `alt_gower`, `ancom`, `ancombc_trend`, `anosim`, `assembly_processes`, `assoc_cohesion`*, `assoc_network_random`*, `assoc_network_vulnerability`, `assoc_pairs`, `berger`, `beta_mntd`, `beta_mpd`, `beta_nti`, `bioenv`, `bray_gradient`, `brillouin`, `ca`, `canberra`, `capda`*, `chao1`, `chao_jaccard`, `chebyshev`, `chisq_distance`, `chord`, `clark`, `coinertia`*, `conqur`, `conqur_tune`, `core_abundance`, `core_features`, `core_occupancy`, `count_rollup`, `dca`, `diablo_tune`*, `divergence`, `dominance`, `dpcoa`, `dysbiosis_score`, `faith`, `feature_volatility`, `filter_features`, `first_distances`, `fisher`, `gini`, `goods_coverage`, `gower`, `hamming`, `hellinger`, `horn`, `icamp`*, `indicator_species`*, `inv_simpson`, `isomap`, `jaccard`*, `jaccard_nestedness`, `jaccard_turnover`, `largevis`*, `lda`, `log_ratio_features`, `mahalanobis_distance`, `manhattan`, `mantel`, `mantel_partial`, `matusita`, `mcintosh`, `mcintosh_evenness`, `mds`*, `menhinick`, `mntd`, `mntd_ses`, `morisita`, `motyka`, `mpd`, `mpd_ses`, `mrpp`, `nmds`*, `nodf`, `nodf_test`, `normalized_unifrac`, `observed`, `ochiai`, `pacmap`*, `pairwise_letters`, `pcoa`*, `percentile_norm`, `permanova_power`, `phate`*, `predict_rf`, `procrustes`*, `procrustes_test`*, `prune_tree`, `psym_chisq`, `qmp_rarefy`, `qmp_scale`, `rarefy`, `raup_crick_bray`, `raup_crick_null`, `read_tree`, `replace_zeros_bl`, `replace_zeros_czm`, `replace_zeros_sq`, `root_midpoint`, `shared_features`, `simpson`, `simpson_evenness`, `soergel`, `soergel_balanced`, `sorensen`, `sorensen_nestedness`, `sorensen_turnover`, `sourcetracker`, `sparcc`*, `splsda_tune`*, `squared_chisq`, `squared_chord`, `squared_euclidean`, `squares`, `stochasticity_ratio`, `strong`, `structural_zeros`, `titan`*, `tsne`*, `umap`*, `unweighted_unifrac`, `valencia`, `variance_adjusted_unifrac`, `vif`, `volatility`, `wave_hedges`, `weighted_beta_mntd`, `weighted_beta_mpd`, `weighted_mntd`, `weighted_mpd`, `weighted_nodf`, `weighted_unifrac`, `zero_pattern`
 
 <!-- END survey -->
