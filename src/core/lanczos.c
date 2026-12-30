@@ -1164,7 +1164,7 @@ void lanczos(lanczos_t *lz) {
       from = k;
       continue;
     }
-    all.k = j;
+    if (j > k) all.k = j; else all = *lz;   // (No tie: the vectors that there were.)
   }
   if (all.vecs != lz->vecs && !all.converged)
     for (int c = 0; c < all.k; c++) if (!(all.resid[c] <= LZ_TOL_STALL)) lz->converged = 0; // # nocov

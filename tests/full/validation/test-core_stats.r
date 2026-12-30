@@ -158,8 +158,10 @@ same('V, ties and zeros', P2, function (x) core_wilcox3(x[[1L]], x[[2L]], paired
 same('V of shares', P2, function (x) core_wilcox3(x[[1L]] / x[[3L]], x[[2L]] / x[[3L]], paired = TRUE), function (x) hand_wilcox(x[[1L]], x[[2L]], paired = TRUE), 1e-12)
 same('V of percent', P2, function (x) core_wilcox3(x[[1L]] / x[[3L]] * 100, x[[2L]] / x[[3L]] * 100, paired = TRUE), function (x) hand_wilcox(x[[1L]], x[[2L]], paired = TRUE), 1e-12)
 same('V from mu', P2, function (x) core_wilcox3(x[[1L]] / x[[3L]], mu = 2 / x[[3L]]), function (x) hand_wilcox(x[[1L]] - 2), 1e-12)
+# (R's statistic is what is left of two sums of some hundreds: without long doubles, which
+# Arm has not, up to 7e-12 of a small one's p-value.)
 same('kruskal', T2, function (x) ours(core_kruskal(unlist(x[1:2]), rep_len(c(0, 1, 2, 2, 1), sum(lengths(x[1:2]))))),
-     function (x) as_r(stats::kruskal.test(unlist(x[1:2]), factor(rep_len(c(0, 1, 2, 2, 1), sum(lengths(x[1:2])))))), 1e-12)
+     function (x) as_r(stats::kruskal.test(unlist(x[1:2]), factor(rep_len(c(0, 1, 2, 2, 1), sum(lengths(x[1:2])))))), if (wide) 1e-12 else 1e-10)
 same_sums('kruskal statistic', T2, function (x) core_kruskal(unlist(x[1:2]), rep_len(0:3, sum(lengths(x[1:2]))))$statistic,
      function (x) unname(stats::kruskal.test(unlist(x[1:2]), rep_len(0:3, sum(lengths(x[1:2]))))$statistic))
 for (how in c('pearson', 'kendall', 'spearman')) {

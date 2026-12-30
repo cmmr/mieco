@@ -92,6 +92,10 @@
 // same rule and tolerance as R's qr(), which vegan uses.
 #define DBRDA_QR_TOL 1e-7
 
+// An axis with less than this share of the inertia has none
+// but rounding's.
+#define CORD_NONE 1e-13
+
 // capscale()'s probe for a negative eigenvalue: Lanczos
 // with a large basis, and Rayleigh-Ritz every few steps
 // (cheaper per step than pcoa()'s 200 and 4, for about as
@@ -991,6 +995,11 @@ static void cord_solve(
   double constrained = 0;
   double con_zero    = (rx > 0 && ZERO * lam[0] * adj > ZERO) ? ZERO * lam[0] * adj : ZERO;
 
+  // (And, as vegan's is 1.5e-8 for a table of any size, what
+  // rounding leaves of the whole inertia.)
+  double none = CORD_NONE * real_g * adj;
+  if (con_zero < none) con_zero = none;
+
   int *con_idx = (int *) mi_alloc(rx + 1, sizeof(int)); // nonzero eigenvalues' indices
   for (int j = 0; j < rx; j++) {
     double l = lam[j] * adj;
@@ -1044,6 +1053,7 @@ static void cord_solve(
     // Keep the positive, non-zero ones (vegan's ordResid).
     double res_zero = (ZERO * r_vals[0] * adj > ZERO) ? ZERO * r_vals[0] * adj : ZERO;
     int    keep     = 0;
+    if (res_zero < none) res_zero = none;
     while (keep < kr && r_vals[keep] * adj >= res_zero) keep++;
     kr = keep;
   }
