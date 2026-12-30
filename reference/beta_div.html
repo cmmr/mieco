@@ -196,7 +196,9 @@ samples (the packed lower triangle), labelled with the sample names, as
 class <code>c("mieco", "dist")</code> (see <a href="mieco.html">mieco</a>), so that <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws it as
 a heatmap (see <a href="dist_plots.html">dist_plots</a>); every function for <code>dist</code> objects, such
 as <code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix()</a></code>, works on it as before. Each metric's own function,
-such as <code><a href="bray.html">bray()</a></code>, returns the same.</p>
+such as <code><a href="bray.html">bray()</a></code>, returns the same. A distance is missing when one of its
+samples has a missing count: <code>NA</code>, or <code>NaN</code> where counts of the two are
+<code>NaN</code> and none is <code>NA</code>.</p>
 <p>Besides <code>dist</code>'s <code>Size</code>, <code>Labels</code>, <code>Diag</code> and <code>Upper</code>, it has
 attributes <code>method</code>, the metric's ID (such as <code>"bray"</code>), as
 <code><a href="https://rdrr.io/r/stats/dist.html" class="external-link">stats::dist()</a></code> sets it; with <code>clust</code>, <code>order</code> (see <code>clust</code>); and

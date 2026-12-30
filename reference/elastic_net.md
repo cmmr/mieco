@@ -327,6 +327,10 @@ model differs.
 
 ## Differences from glmnet
 
+- With `l1_ratio = 1`, of columns that are the same after standardizing,
+  only the first is fitted: nothing determines how a lasso shares a
+  coefficient among them.
+
 - \\\lambda\\ is chosen by zeroSum's rules (see "Choosing lambda"), not
   `cv.glmnet()`'s (folds weighted by size, standard error from their
   weighted variance, and the largest \\\lambda\\ within a standard error

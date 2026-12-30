@@ -213,7 +213,7 @@ with `labels`. More may be added.
 | `level_samples` | A level has too few samples | `columns`, `levels` |
 | `missing_values` | A column has missing values | `columns` |
 | `column_order` | A column's categories have no order | `columns` |
-| `column_varies` | A column changes within the levels of another | `columns` |
+| `column_varies` | A column changes within the levels of another | `columns`: it, and the other |
 | `split_column` | `split` is by a column that the call uses otherwise | `columns` |
 | `split_levels`, `split_empty` | A split of too many levels; one that leaves no level with a result | `columns` |
 | `data_values`, `data_tree`, `data_samples`, `data_features` | What the function or method needs of the table: its values, a tree, samples, features |  |

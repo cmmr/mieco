@@ -180,7 +180,8 @@ every function for `dist` objects, such as
 [`as.matrix()`](https://rdrr.io/r/base/matrix.html), works on it as
 before. Each metric's own function, such as
 [`bray()`](https://cmmr.github.io/mieco/reference/bray.md), returns the
-same.
+same. A distance is missing when one of its samples has a missing count:
+`NA`, or `NaN` where counts of the two are `NaN` and none is `NA`.
 
 Besides `dist`'s `Size`, `Labels`, `Diag` and `Upper`, it has attributes
 `method`, the metric's ID (such as `"bray"`), as

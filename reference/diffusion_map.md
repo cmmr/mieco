@@ -160,6 +160,8 @@ result" below. Its attributes are:
     components, is then their diffusion distance at time \\t\\: how
     differently \\t\\ steps of the walk spread from each. Components
     with eigenvalues that aren't positive are dropped with a warning.
+    Links weaker than \\10^{-8}\\ of the samples' own don't connect
+    parts of the graph.
 
 **Kernels**
 

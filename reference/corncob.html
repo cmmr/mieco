@@ -250,7 +250,9 @@ over-dispersion \(\phi\)).</p></li>
 <li><p><code>reason</code>: why a feature has no tests (<code>NA</code> when it has them):
 <code>"zero"</code> (zero in every sample), <code>"separated"</code> (its presence is
 perfectly predicted by a design, so its estimates are infinite;
-corncob's discriminant taxa) or <code>"not converged"</code>.</p></li>
+corncob's discriminant taxa), <code>"not converged"</code>, or, with
+<code>variability = TRUE</code>, <code>"no over-dispersion"</code> (it has the tests of
+abundance and lacks one of variability).</p></li>
 </ul><p>Attributes: <code>method</code> (<code>'corncob'</code>), <code>formula</code>, <code>phi_formula</code>, <code>term</code>
 (the term of interest, or <code>NULL</code>), <code>design</code> and <code>phi_design</code> (the model
 matrices), <code>test</code> (<code>'wald'</code> or <code>'lrt'</code>), <code>variability</code>, <code>n_draws</code>,
@@ -259,7 +261,7 @@ logit scale), <code>depth</code> (each sample's total, named by sample), and per
 feature (named by feature): <code>loglik</code> (the log-likelihood, with the
 binomial coefficients), <code>converged</code>, <code>coef_phi</code> (the variability
 model's coefficients, a feature \(\times\) column matrix, with
-<code>se_phi</code>) and <code>mean</code> (the log10 mean relative abundance). With
+<code>se_phi</code>; <code>NA</code> for a coefficient without a finite estimate) and <code>mean</code> (the log10 mean relative abundance). With
 <code>n_draws</code>, <code>n_draws_used</code> (feature \(\times\) test: the draws whose
 fits could be used; draws whose presence pattern makes a design
 separable are left out).</p>
@@ -294,6 +296,15 @@ samples where the feature is present and only lowers (raises) the mean
 estimates diverge. Such features are found exactly beforehand (by a
 linear feasibility problem on the null space of the design over the
 samples where the feature is present), and reported with <code>reason = "separated"</code> and <code>NA</code> tests, as corncob filters its discriminant taxa.</p>
+<p><strong>No over-dispersion.</strong> Where a feature's counts vary no more than
+binomial ones do (over all samples, or within a group that
+<code>phi_formula</code> tells apart), the likelihood is highest at \(\phi = 0\),
+and \(\mathrm{logit}(\phi)\) has no finite estimate. The fit is then
+that limit: those samples are binomial, the abundance coefficients and
+their tests are as good as any other feature's, and the variability
+coefficients that would be infinite are <code>NA</code>. (corncob reports the
+number at which its optimizer stopped, about -15, with a standard error
+of thousands.)</p>
 <p><strong>Benchmarks.</strong> corncob is one of the few methods that model
 variability. In Nearing et al. (2022) its results resembled the other
 count models', with many significant features and inflated false

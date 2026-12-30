@@ -86,7 +86,7 @@
     refused with a `mieco_norm_error`
     ([`?mieco_norm`](https://cmmr.github.io/mieco/reference/mieco_norm.md)).
 
-- Every function that mieco’s C core has by name, 291 of them, is now a
+- Every function that mieco’s C core has by name, 299 of them, is now a
   call of it in R too: the metrics, tables, tests, models, ordinations,
   associations, networks, phylogeny and learning. The R code that ran
   them is gone, so R, Python and the `mieco` program run the same code.
@@ -128,6 +128,143 @@
     [`backward_select()`](https://cmmr.github.io/mieco/reference/backward_select.md)
     crashed R when columns of `data` had no names. A tree with too few
     edge lengths is said to have that.
+  - The last to come were
+    [`geo_dist()`](https://cmmr.github.io/mieco/reference/geo_dist.md),
+    [`dbmem()`](https://cmmr.github.io/mieco/reference/dbmem.md),
+    [`moran_i()`](https://cmmr.github.io/mieco/reference/moran_i.md),
+    [`beta_partition()`](https://cmmr.github.io/mieco/reference/beta_partition.md),
+    [`beta_partition_multi()`](https://cmmr.github.io/mieco/reference/beta_partition_multi.md),
+    [`subject_summary()`](https://cmmr.github.io/mieco/reference/subject_summary.md),
+    [`composition_power()`](https://cmmr.github.io/mieco/reference/composition_power.md)
+    and
+    [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md),
+    which Python and the `mieco` program now have too. The numbers of
+    [`moran_i()`](https://cmmr.github.io/mieco/reference/moran_i.md) may
+    differ in their last digits (by 1e-14 of themselves).
+    [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)
+    of a table with missing values, or with text, says so, where base
+    R’s error came first.
+
+- Results follow from their input alone. Several turned on the last bit
+  of a logarithm, which differs between platforms: a tie, or a search
+  that stopped a step sooner. (Every function was run with such bits
+  moved: `plans/perturbation.md`.) Most results are what they were; what
+  is not:
+
+  - **An `NA` wins over a `NaN`.** A metric of a sample with an `NA`
+    count is `NA`, of one with a `NaN` (and no `NA`) it is `NaN`, and so
+    for a pair of samples and for the sums of
+    [`count_rollup()`](https://cmmr.github.io/mieco/reference/count_rollup.md).
+    With both in a table, which one came out was up to the processor.
+    And no metric gives a number for such a sample any more:
+    [`berger()`](https://cmmr.github.io/mieco/reference/berger.md) gave
+    0 where the missing count left no larger share,
+    [`strong()`](https://cmmr.github.io/mieco/reference/strong.md) -Inf,
+    [`chebyshev()`](https://cmmr.github.io/mieco/reference/chebyshev.md),
+    [`bray_balanced()`](https://cmmr.github.io/mieco/reference/bray_balanced.md)
+    and
+    [`binomial_deviance()`](https://cmmr.github.io/mieco/reference/binomial_deviance.md)
+    a distance without that feature, and the metrics of presence
+    ([`observed()`](https://cmmr.github.io/mieco/reference/observed.md),
+    [`jaccard()`](https://cmmr.github.io/mieco/reference/jaccard.md),
+    [`sorensen()`](https://cmmr.github.io/mieco/reference/sorensen.md),
+    [`unweighted_unifrac()`](https://cmmr.github.io/mieco/reference/unweighted_unifrac.md),
+    …) counted it as present.
+  - **[`edger()`](https://cmmr.github.io/mieco/reference/edger.md),
+    [`edger_lrt()`](https://cmmr.github.io/mieco/reference/edger_lrt.md),
+    [`ancombc()`](https://cmmr.github.io/mieco/reference/ancombc.md) and
+    [`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md)
+    refuse a design in which some columns are combinations of others**,
+    as [`deseq2()`](https://cmmr.github.io/mieco/reference/deseq2.md),
+    [`corncob()`](https://cmmr.github.io/mieco/reference/corncob.md) and
+    the other count models did, and all of them name those columns. They
+    warned, and gave numbers (a log fold change of 1.5 million). The
+    least squares models
+    ([`limma()`](https://cmmr.github.io/mieco/reference/limma_voom.md),
+    [`linda()`](https://cmmr.github.io/mieco/reference/linda.md),
+    [`maaslin2()`](https://cmmr.github.io/mieco/reference/maaslin2.md),
+    [`da_lm()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
+    …) still leave such a coefficient `NaN`, as
+    [`lm()`](https://rdrr.io/r/stats/lm.html) does.
+  - **[`corncob()`](https://cmmr.github.io/mieco/reference/corncob.md)
+    of a feature without over-dispersion**, over all samples or within a
+    group: its variability has no finite coefficient, and is `NA`, where
+    it had the number at which the fit stopped (-36.6, with a standard
+    error of 4.6 million). With `variability = TRUE` its `reason` is “no
+    over-dispersion”. Its abundance coefficients and their tests are
+    those of the limit (they move by less than 1e-6). A feature whose
+    variability has no estimate for want of samples is “not converged”.
+  - [`conqur()`](https://cmmr.github.io/mieco/reference/conqur.md) and
+    [`conqur_tune()`](https://cmmr.github.io/mieco/reference/conqur_tune.md):
+    a level of `taus` that is exactly the share of samples without the
+    feature is below it, as the method has it, whatever rounding makes
+    of 1 - 3/4; shares that are the same, and counts halfway between two
+    whole numbers, are treated as such with `libsize = TRUE`; and of two
+    strategies that are as good, the first is chosen. In small tables
+    single corrected counts change.
+  - [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md),
+    [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md)
+    and
+    [`elastic_net()`](https://cmmr.github.io/mieco/reference/elastic_net.md):
+    no feature is selected at the largest `lambda` of a path; of
+    features that say the same (the same counts, or, for the log ratios,
+    counts in proportion) the first is in the model, where they shared
+    its coefficient as the search went (with `l1_ratio = 1`; below that
+    they share it equally); of lambdas as good, the largest is taken;
+    the log ratio of two features in proportion has no coefficient (it
+    could be 1e16); and covariates that explain all of `y` give a
+    warning and no features.
+  - [`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
+    [`cross_assoc()`](https://cmmr.github.io/mieco/reference/cross_assoc.md),
+    [`assoc_spearman()`](https://cmmr.github.io/mieco/reference/assoc_spearman.md)
+    and [`halla()`](https://cmmr.github.io/mieco/reference/halla.md) tie
+    normalized values that are the same number but for rounding, and a
+    feature that `norm` makes constant is constant (a correlation of
+    `NA`, not of rounding errors).
+  - [`edger()`](https://cmmr.github.io/mieco/reference/edger.md) of few
+    features (up to some 7): the average quasi-dispersion, where the
+    smooth curve goes through every point.
+    [`ancombc()`](https://cmmr.github.io/mieco/reference/ancombc.md) and
+    [`ancombc2()`](https://cmmr.github.io/mieco/reference/ancombc.md):
+    the bias, where one of the quantiles that start the search is a
+    coefficient itself.
+    [`enterotype()`](https://cmmr.github.io/mieco/reference/enterotype.md):
+    which of two samples that are the same is a type’s medoid.
+  - A feature that a linear model fits exactly has a residual variance
+    of 0, not 1e-32:
+    [`limma()`](https://cmmr.github.io/mieco/reference/limma_voom.md),
+    [`limma_voom()`](https://cmmr.github.io/mieco/reference/limma_voom.md),
+    [`metagenomeseq()`](https://cmmr.github.io/mieco/reference/metagenomeseq.md),
+    [`edger_lrt()`](https://cmmr.github.io/mieco/reference/edger_lrt.md)
+    and
+    [`edger_exact()`](https://cmmr.github.io/mieco/reference/edger_lrt.md)
+    then say so, and estimate their prior without its logarithm.
+  - [`deseq2()`](https://cmmr.github.io/mieco/reference/deseq2.md),
+    [`edger()`](https://cmmr.github.io/mieco/reference/edger.md),
+    [`edger_lrt()`](https://cmmr.github.io/mieco/reference/edger_lrt.md)
+    and [`corncob()`](https://cmmr.github.io/mieco/reference/corncob.md)
+    centre a covariate that is far from 0 for its spread (a date, a
+    year). In
+    [`deseq2()`](https://cmmr.github.io/mieco/reference/deseq2.md) that
+    changes its coefficient and standard error, which the penalty on the
+    intercept shrank.
+  - [`maaslin3()`](https://cmmr.github.io/mieco/reference/maaslin3.md)
+    with random intercepts and aliased columns: the prevalence model is
+    that of the other columns. It gave `NaN`, or numbers, for all
+    coefficients of a feature.
+  - [`ancombc()`](https://cmmr.github.io/mieco/reference/ancombc.md): a
+    feature whose logs the design fits exactly has no variance, and so
+    no test. Its Wald statistics were quotients of rounding errors.
+  - [`dmm()`](https://cmmr.github.io/mieco/reference/dmm.md): of starts
+    that end in the same optimum the first is taken (for its number of
+    iterations), and with counts of 1e10 and more the EM has converged
+    where rounding is all that is left.
+  - [`diffusion_map()`](https://cmmr.github.io/mieco/reference/diffusion_map.md):
+    a graph whose parts hang together by links under 1e-8 of a sample’s
+    own is said to have those parts, and distances that are all 0 are an
+    error.
+  - A `pseudocount` over 1,000 times the largest count is an error:
+    beside it the counts are rounding errors.
 
 - Random numbers have one page,
   [`?mieco_seed`](https://cmmr.github.io/mieco/reference/mieco_seed.md).
@@ -248,6 +385,46 @@
   [`species_accumulation()`](https://cmmr.github.io/mieco/reference/species_accumulation.md).
   In panels that share a y axis the left margin fits the tick labels
   that are drawn.
+
+- And all the others, so that every plot of a result is there in Python
+  (`result.plot()`) and from the command-line program that needs no R:
+  bars and histograms, dot charts, forests, signatures, heat maps,
+  trees, networks, circles, Venn, Euler and UpSet diagrams.
+  [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md),
+  [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md),
+  [`plot_ternary()`](https://cmmr.github.io/mieco/reference/plot_ternary.md),
+  [`plot_tree()`](https://cmmr.github.io/mieco/reference/plot_tree.md)
+  and
+  [`coda_dendrogram()`](https://cmmr.github.io/mieco/reference/coda_dendrogram.md)
+  are laid out by the core too. What differs from the figures before is
+  what was wrong with them:
+
+  - Names under bars that would touch are slanted, turned or smaller;
+    some were left out.
+  - Titles that ran off the page are wrapped
+    ([`plot_signature()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+    [`plot_circos()`](https://cmmr.github.io/mieco/reference/mieco_plots.md),
+    [`plot_upset()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)),
+    and `main`, `sub`, `caption`, `las`, `cex.axis` and `col` work in
+    the plots that ignored them or stopped with an error.
+  - [`plot_venn()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+    of [`varpart()`](https://cmmr.github.io/mieco/reference/varpart.md)
+    and
+    [`varpart_hierarchical()`](https://cmmr.github.io/mieco/reference/varpart_hierarchical.md)
+    takes `caption`.
+  - Heat maps, dot charts, trees and dendrograms fit pages that were too
+    small for them.
+  - `axes = TRUE` no longer draws axes over a heat map, a network or a
+    diagram.
+  - A plot that is refused leaves no empty page.
+
+- The command-line program that needs no R draws every plot of a result,
+  as SVG: with `--plot`, and with commands of its own on a result file,
+  as the one on R has
+  (`mieco plot_volcano --x da.moxi --plot volcano.svg`). A file that a
+  plot has no use for, such as `--data`, is refused by both; and
+  `mieco plot_tree --tree study.moxi` works on R, where it stopped with
+  “subscript out of bounds”.
 
 - In all of these plots, an argument of `...` that they have no use for
   is an error of class `mieco_input_error`: a `type` other than `"n"`

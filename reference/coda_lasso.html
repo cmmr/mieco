@@ -363,6 +363,10 @@ constraint, by zeroSum's coordinate descent over pairs of coefficients
 (raising one while lowering another keeps the sum at zero). For
 gaussian <code>y</code> the ridge term is divided by the standard deviation of
 <code>y</code>, as zeroSum and glmnet do.</p>
+<p>Features whose log ratio is the same in every sample (within a training
+set, for cross-validation) say the same about <code>y</code>. With <code>l1_ratio = 1</code>
+nothing determines how they share a coefficient, so the first of them
+has it all and the others are not selected.</p>
 <p><code>coda_lasso_pairwise()</code> fits the same model through the log ratios of
 every pair of features, \(\log(x_j / x_k)\), \(j &lt; k\), as
 coda4microbiome does: \(\beta_j = \sum_k \theta_{jk} - \sum_k

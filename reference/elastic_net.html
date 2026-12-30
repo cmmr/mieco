@@ -378,7 +378,10 @@ random numbers, so its chosen model differs.</p>
     <h2 id="differences-from-glmnet">Differences from glmnet<a class="anchor" aria-label="anchor" href="#differences-from-glmnet"></a></h2>
 
 
-<ul><li><p>\(\lambda\) is chosen by zeroSum's rules (see "Choosing lambda"),
+<ul><li><p>With <code>l1_ratio = 1</code>, of columns that are the same after
+standardizing, only the first is fitted: nothing determines how a
+lasso shares a coefficient among them.</p></li>
+<li><p>\(\lambda\) is chosen by zeroSum's rules (see "Choosing lambda"),
 not <code>cv.glmnet()</code>'s (folds weighted by size, standard error from
 their weighted variance, and the largest \(\lambda\) within a
 standard error for <code>'1se'</code>).</p></li>

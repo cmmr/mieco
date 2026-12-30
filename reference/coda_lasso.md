@@ -312,6 +312,11 @@ pairs of coefficients (raising one while lowering another keeps the sum
 at zero). For gaussian `y` the ridge term is divided by the standard
 deviation of `y`, as zeroSum and glmnet do.
 
+Features whose log ratio is the same in every sample (within a training
+set, for cross-validation) say the same about `y`. With `l1_ratio = 1`
+nothing determines how they share a coefficient, so the first of them
+has it all and the others are not selected.
+
 `coda_lasso_pairwise()` fits the same model through the log ratios of
 every pair of features, \\\log(x_j / x_k)\\, \\j \< k\\, as
 coda4microbiome does: \\\beta_j = \sum_k \theta\_{jk} - \sum_k

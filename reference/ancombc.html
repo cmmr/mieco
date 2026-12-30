@@ -498,8 +498,8 @@ examples) and its structural-zero detection (see
 ANCOMBC (scikit-bio: not built in), and available for <code>ancombc()</code>
 too (ANCOMBC: <code>ancombc2()</code> only).</p></li>
 <li><p>A design with as many columns as samples, or more, is an error (the
-residuals would all be zero); a rank-deficient design gives a
-warning.</p></li>
+residuals would all be zero), and so is a rank-deficient one, whose
+coefficients are not unique.</p></li>
 <li><p>The p-values of each covariate are adjusted with <code><a href="https://rdrr.io/r/stats/p.adjust.html" class="external-link">stats::p.adjust()</a></code>
 over the features whose p-value isn't <code>NaN</code>, as scikit-bio does.</p></li>
 </ul><p><strong>Computation.</strong> The per-feature fits and variances run in parallel C,

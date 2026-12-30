@@ -209,7 +209,8 @@ Euclidean distance between two samples' coordinates, over all the
 components, is then their diffusion distance at time \(t\): how
 differently \(t\) steps of the walk spread from each.
 Components with eigenvalues that aren't positive are dropped with a
-warning.</p></li>
+warning. Links weaker than \(10^{-8}\) of the samples' own don't
+connect parts of the graph.</p></li>
 </ol><p><strong>Kernels</strong></p><ul><li><p><code>"gaussian"</code>, pydiffmap's: \(K_{ij} = \exp(-d_{ij}^2 /
   4\varepsilon)\), and \(K_{ii} = 1\), since pydiffmap counts each
 sample among its own neighbours. With <code>epsilon = "bgh"</code>,
