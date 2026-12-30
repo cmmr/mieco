@@ -1963,7 +1963,7 @@ For the owner; none is settled.
 
 Two conventions exist, and each keeps its place.
 
-- **2026-12-30: tied eigenvalues; first validation run off this machine.**
+- **In memory, in every binding: samples in rows.** A matrix given to or
   returned by an R or a Python function is samples by features, as
   vegan, `dist()`, scikit-learn, scikit-bio, pandas and AnnData have it,
   and as one row a sample of metadata lies beside it. `margin = 2` says
