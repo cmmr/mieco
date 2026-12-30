@@ -1,0 +1,59 @@
+{
+    "dbmem of a study - stub": {
+        "content": [
+            {
+                "moxi": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.moxi:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "parts": [
+                    
+                ],
+                "tsv": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_mieco": [
+                    [
+                        "MIECO_DBMEM",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-30T00:06:46.131943221",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "dbmem of a study": {
+        "content": [
+            "sample\tMEM1\tMEM2\tMEM3\tMEM4\tMEM5\tMEM6",
+            "test.moxi",
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_DBMEM",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-30T00:06:35.709180503",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

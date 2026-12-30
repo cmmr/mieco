@@ -30,8 +30,6 @@ extern SEXP C_anosim(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_mieco_call(SEXP, SEXP, SEXP);
 extern SEXP C_mieco_functions(void);
 extern SEXP C_beta_div(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
-extern SEXP C_beta_multi(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
-extern SEXP C_beta_partition(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_balance(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_bioenv(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_blas_settable(void);
@@ -163,7 +161,6 @@ extern SEXP C_halla_pairwise(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_halla_blocks(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_mantel(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_mantel_classes(SEXP, SEXP, SEXP, SEXP, SEXP);
-extern SEXP C_dbmem(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_diffmap_eigen(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_diffmap_kernel(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_mantel_regression(SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -175,9 +172,7 @@ extern SEXP C_patristic(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_icamp_bins(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_icamp(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_fixed_math(SEXP, SEXP, SEXP);
-extern SEXP C_geo_dist(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_gunzip(SEXP);
-extern SEXP C_moran_perm(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_moran_weights(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_mirkat_perm(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_mirkat_qf(SEXP, SEXP);
@@ -212,7 +207,6 @@ extern SEXP C_pcoa_biplot(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_permanova(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_permanova_power(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_power_draws(SEXP, SEXP, SEXP);
-extern SEXP C_composition_power(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_xmcupo(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_permdisp(SEXP, SEXP, SEXP);
 extern SEXP C_protest(SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -335,8 +329,6 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_ancombc_nonzero", (DL_FUNC) &C_ancombc_nonzero,  4},
   {"C_anosim",    (DL_FUNC) &C_anosim,    6},
   {"C_beta_div",  (DL_FUNC) &C_beta_div,  8},
-  {"C_beta_multi",     (DL_FUNC) &C_beta_multi,     8},
-  {"C_beta_partition", (DL_FUNC) &C_beta_partition, 6},
   {"C_balance",   (DL_FUNC) &C_balance,   5},
   {"C_bioenv",    (DL_FUNC) &C_bioenv,    5},
   {"C_blas_settable", (DL_FUNC) &C_blas_settable, 0},
@@ -468,7 +460,6 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_halla_blocks",   (DL_FUNC) &C_halla_blocks,  13},
   {"C_mantel",    (DL_FUNC) &C_mantel,    7},
   {"C_mantel_classes", (DL_FUNC) &C_mantel_classes, 5},
-  {"C_dbmem",         (DL_FUNC) &C_dbmem,         5},
   {"C_diffmap_eigen",  (DL_FUNC) &C_diffmap_eigen,  6},
   {"C_diffmap_kernel", (DL_FUNC) &C_diffmap_kernel, 6},
   {"C_mantel_regression", (DL_FUNC) &C_mantel_regression, 5},
@@ -480,9 +471,7 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_icamp_bins", (DL_FUNC) &C_icamp_bins, 5},
   {"C_icamp",      (DL_FUNC) &C_icamp,     15},
   {"C_fixed_math", (DL_FUNC) &C_fixed_math, 3},
-  {"C_geo_dist",   (DL_FUNC) &C_geo_dist,   5},
   {"C_gunzip",     (DL_FUNC) &C_gunzip,     1},
-  {"C_moran_perm",    (DL_FUNC) &C_moran_perm,    4},
   {"C_moran_weights", (DL_FUNC) &C_moran_weights, 4},
   {"C_mirkat_perm", (DL_FUNC) &C_mirkat_perm, 5},
   {"C_mirkat_qf",   (DL_FUNC) &C_mirkat_qf,   2},
@@ -517,7 +506,6 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_permanova", (DL_FUNC) &C_permanova, 9},
   {"C_permanova_power",   (DL_FUNC) &C_permanova_power,   4},
   {"C_power_draws",       (DL_FUNC) &C_power_draws,       3},
-  {"C_composition_power", (DL_FUNC) &C_composition_power, 6},
   {"C_xmcupo",            (DL_FUNC) &C_xmcupo,            4},
   {"C_permdisp",  (DL_FUNC) &C_permdisp,  3},
   {"C_permdisp_perm", (DL_FUNC) &C_permdisp_perm, 6},

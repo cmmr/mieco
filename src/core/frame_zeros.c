@@ -54,6 +54,12 @@ static int match_method (const char *given) {
   mi_input_error("method", NULL, "`method = \"%s\"` does not match any option: %s", given, comma_list(ids, N_METHODS));
 }
 
+const char *mi_zero_method (const char *name, int raise) {
+  const char *needle = mi_letters(name, strlen(name)), *ids[N_METHODS];
+  if (raise || method_of(name) < N_METHODS) return METHODS[match_method(name)].id;
+  return *needle && mi_match_name(METHODS, N_METHODS, needle, "", ids) == 1 ? ids[0] : NULL;
+}
+
 // The samples or features `at`, by name (`names`, or NULL) or number.
 const char *mi_whose (const int *at, int n, const mi_node *names) {
   const char **s = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));

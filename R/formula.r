@@ -58,23 +58,6 @@ formula_text <- function (f) {
 code_text <- function (e) paste(deparse(e, width.cutoff = 500L, backtick = TRUE), collapse = ' ')
 
 
-# The terms of a formula (or of its text, whose `~` may be missing), as a
-# list: `labels`, `order`, `intercept`, `factors` (variables by terms: 0 not in
-# it, 1 coded by contrasts, 2 in full), `variables` (columns by their names,
-# `I()` by its text), `columns` (those of `data` that it names), `droppable`
-# (the labels of the terms that no other contains) and `text`. `data`: its
-# columns are what a `.` stands for. The left side is left out.
-formula_model <- function (f, data = NULL)
-  formula_call('model', formula = formula_text(f), data = data, own = 1L)$terms
-
-# The same, or NULL for what isn't a formula of mieco's.
-formula_model_or_null <- function (f, data = NULL) {
-  txt <- formula_text(f)
-  if (is.null(txt)) return (NULL)
-  tryCatch(formula_model(txt, data), mieco_input_error = function (e) NULL)
-}
-
-
 # factor(x, exclude = exclude), but that a text's levels are sorted by code
 # point, as everywhere in the core, not in the order of the session's locale.
 sorted_factor <- function (x, exclude = NA) {

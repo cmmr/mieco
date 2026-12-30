@@ -164,3 +164,49 @@ long_factor <- function (v) {
 volatility_details <- function (n, n_bootstraps, seed, cell) {
   .Call(C_rng_dist, as.integer(n * n_bootstraps), 1L, 0, as.integer(seed), cell)
 }
+
+# `data` checked and matched to the n samples (named `labels`): list(data,
+# idx), or NULLs.
+long_data <- function (data, labels, n, ref) {
+  if (is.null(data)) return (list(data = NULL, idx = NULL))
+  if (!is.data.frame(data) && !is.matrix(data))
+    stop_input('`data` must be a data.frame.', arg = 'data')
+  data <- as.data.frame(data, stringsAsFactors = FALSE)
+  rn   <- if (.row_names_info(data) > 0) rownames(data) else NULL
+  list(data = data, idx = match_rows(labels, n, rn, nrow(data), ref = ref))
+}
+
+# One per-sample variable (`subjects`, `states`, `groups`) of the samples
+# in `inp` (from long_x() or long_data()): list(val, col (its column name
+# in `data`, or NULL)). No NAs.
+long_var <- function (v, arg, inp) {
+
+  if (is.null(v))
+    stop_input('`', arg, '` is required: one value per sample, or a column name of `data`.', arg = arg)
+
+  val <- per_sample(v, arg, inp$data, inp$idx, inp$labels, inp$n, ref = inp$ref)
+  col <- if (!is.null(inp$data) && is.character(v) && length(v) == 1 && v %in% names(inp$data)) v
+
+  # An exception to ?mieco_missing: a sample is compared with its subject's
+  # other samples, so none is left out.
+  if (anyNA(val)) {
+    bad <- if (is.null(inp$labels)) which(is.na(val)) else inp$labels[is.na(val)]
+    stop_input(
+      if (is.null(col)) paste0('Missing values (NA) in `', arg, '`')
+      else paste0('Missing values (NA) in `data` column ', name_list(col)),
+      ' for ', length(bad), ' sample', if (length(bad) > 1) 's', ': ', name_list(bad),
+      '. A longitudinal method pairs each sample with its subject\'s other ',
+      'samples, so it doesn\'t leave samples out: remove them from the input ',
+      'first, or fill in the values.',
+      arg = if (is.null(col)) arg else 'data', samples = bad, columns = if (is.null(col)) arg else col,
+      class = 'mieco_na_error' )
+  }
+
+  list(val = val, col = col)
+}
+
+# The distinct subjects, in order: a factor's levels (those used), or sorted.
+long_levels <- function (v) {
+  if (is.factor(v)) return (levels(droplevels(v)))
+  as.character(sort(unique(v), method = 'radix'))
+}

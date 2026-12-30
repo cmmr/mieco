@@ -251,7 +251,7 @@ static void rank_ordination (const mi_frame_t *f, const mi_node *x, ranking_t *r
 // The labels of the model's terms, as names of columns: the design's, or its
 // formula's; and da_term_covariate() with them: the first column of the term of
 // interest, or the first that isn't the intercept.
-static const char *term_covariate (const mi_node *x, const mi_names_t *covs) {
+const char *mi_term_covariate (const mi_node *x, const mi_names_t *covs) {
   const mi_node *g = text_attr(x, "term"), *design = mi_node_attr(x, "design"), *formula = mi_node_attr(x, "formula");
   const mi_node *assign = design ? mi_node_attr(design, "assign") : NULL, *labels = design ? text_attr(design, "term.labels") : NULL;
   const mi_node *dn = design ? mi_node_attr(design, "dimnames") : NULL, *cols = dn && dn->type == MI_T_LIST && dn->n == 2 ? dn->v.list[1] : NULL;
@@ -304,7 +304,7 @@ static void rank_table (const mi_frame_t *f, const mi_node *x, ranking_t *r) {
         want = covs.n ? covs.s[0] : NULL;
         for (int k = covs.n - 1; k >= 0; k--) if (strcmp(covs.s[k], "(Intercept)") != 0) want = covs.s[k];
       }
-      else want = term_covariate(x, &covs);
+      else want = mi_term_covariate(x, &covs);
     }
     else if (given->type == MI_T_STRING && given->n == 1 && given->v.s[0])
       for (int k = 0; k < covs.n; k++) if (strcmp(covs.s[k], given->v.s[0]) == 0) want = covs.s[k];

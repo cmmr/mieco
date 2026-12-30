@@ -11,15 +11,11 @@
 # function says otherwise.
 
 core_number <- function (fn, x, y = NULL, opts = 0) .Call(C_core_stats, fn, as.double(x), y, opts)
-core_mean     <- function (x) core_number('mean', x)
 core_var      <- function (x) core_number('var', x)
-core_sd       <- function (x) core_number('sd', x)
 core_median   <- function (x, na.rm = FALSE) core_number('median', x, NULL, as.double(na.rm))
 
 # stats::quantile(x, probs, names = FALSE, type = 7).
 core_quantile <- function (x, probs) core_number('quantile', x, as.double(probs))
-core_col_means <- function (x) .Call(C_core_stats, 'colMeans', la_num(x), NULL, 0)
-core_col_sds   <- function (x) vapply(seq_len(ncol(x)), function (j) core_sd(x[, j]), 0)
 core_by_column    <- function (fn, x) {
   out <- .Call(C_core_stats, fn, la_num(x), NULL, 0)
   if (!is.null(colnames(x))) dimnames(out) <- list(colnames(x), colnames(x))
@@ -65,4 +61,3 @@ core_qnorm   <- function (p)                                 core_prob('qnorm', 
 core_qt      <- function (p, df, lower.tail = TRUE)          core_prob('qt',      list(p, df), lower.tail)
 core_pf      <- function (q, df1, df2, lower.tail = TRUE)    core_prob('pf',      list(q, df1, df2), lower.tail)
 core_pchisq  <- function (q, df, lower.tail = TRUE)          core_prob('pchisq',  list(q, df), lower.tail)
-core_qchisq  <- function (p, df)                             core_prob('qchisq',  list(p, df))

@@ -94,8 +94,7 @@ cli_schema_c <- function () {
     entry <- ns$mieco_schema(fn)
     draws <- if (fn %in% names(figures)) entry$plot
     sel   <- ns$cli_selector(fn)
-    dots  <- Find(function (p) p$name == '...', entry$params)
-    if ((!is.null(entry$plot) && is.null(draws)) || !is.null(dots$via) || isTRUE(dots$vary)) stop('src/cli can\'t run ', fn, '()')
+    if (!is.null(entry$plot) && is.null(draws)) stop('src/cli can\'t run ', fn, '()')
     specs <- named(ns$cli_specs(fn, if (!is.null(sel)) ''))
     at    <- give(specs)
 

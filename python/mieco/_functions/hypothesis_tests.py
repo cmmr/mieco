@@ -13,7 +13,7 @@ from typing import Any, Literal, Mapping, Sequence, Union
 
 from .._call import native
 from .._result import Result
-from .._types import DEFAULT, Alpha, Columns, Distances, Matrix, Metadata, Samples, Table, Values
+from .._types import DEFAULT, Alpha, Columns, Counts, Distances, Matrix, Metadata, Samples, Table, Values
 
 __all__ = [
     "alpha_clme",
@@ -26,6 +26,7 @@ __all__ = [
     "alpha_wilcoxon",
     "anosim",
     "backward_select",
+    "composition_power",
     "dist_test",
     "distance_decay",
     "mantel",
@@ -1764,6 +1765,113 @@ def backward_select(
     Notes
     -----
     R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/backward_select.html
+    """
+
+
+@native
+def composition_power(
+    counts: Union[Counts, None] = None,
+    groups: Union[Samples, None] = None,
+    data: Union[Metadata, None] = None,
+    pi: Union[Table, None] = None,
+    theta: Union[float, None] = None,
+    depths: Union[int, Sequence[int], None] = None,
+    sizes: Union[int, Matrix, Literal["auto"], Sequence[int]] = "auto",
+    n_draws: int = 1000,
+    alpha: float = 0.05,
+    df: Literal["hmp", "test"] = "hmp",
+    margin: Literal[1, 2] = 1,
+    conf_level: float = 0.95,
+    seed: int = 0,
+    cpus: int = DEFAULT,
+) -> Result:
+    """Power and Sample Size for Comparing Mean Compositions.
+
+    How many samples per group does a study need to show that groups differ in their mean taxa
+    composition? `composition_power()` simulates studies of read counts from a Dirichlet-multinomial
+    distribution for each group, with the mean proportions and overdispersion of a pilot study (or ones
+    you give), tests each with the generalized Wald-type statistic of La Rosa et al. (2012), and reports
+    the share that reject: the power. It ports the power calculation of the HMP package
+    (`MC.Xmcupo.statistics()`), in parallel C.
+
+    Parameters
+    ----------
+    counts : table (array, DataFrame or sparse matrix) or Dataset, default None
+        The pilot study's counts: a matrix of samples (rows) by taxa, or a sparse matrix, phyloseq,
+        rbiom or moxi object, as `dirmult_ttest()` takes (see `margin`). `None`: Or `None`, with `pi`
+        and `theta`.
+    groups : name of a column of the metadata, or one value per sample, default None
+        The pilot's groups: a vector with one value per sample, or the name of a column of `data`.
+        `None`: Needed with `counts`.
+    data : DataFrame, dict of columns or Dataset, default None
+        Sample metadata, holding the column named in `groups`. `None`: No metadata: variables are given
+        as values, one per sample, not as column names.
+    pi : DataFrame or array, default None
+        Instead of `counts`: each group's mean proportions, a matrix with one row per group (row names
+        are the groups' names) and one column per taxon. `None`: Estimated from `counts`.
+    theta : float, default None
+        With `pi`: each group's overdispersion, between 0 (a multinomial: no more variation between
+        samples than sampling gives) and 1. `None`: Estimated from `counts`. At least 0 and at most 1.
+    depths : int, or several, default None
+        The number of reads of each simulated sample. `None`: With `counts`: each group's depths in the
+        pilot (needed with `pi`). At least 1.
+    sizes : int or Result or array or "auto", or several, default "auto"
+        The study sizes to evaluate: the number of samples in each group (a vector), or a matrix with
+        one column per group for unequal designs. `"auto"` (the default), with `counts`, uses 10 evenly
+        spaced whole numbers from 2 to twice the largest pilot group, and says which (see
+        mieco_conditions); `None` is the same. At least 1 and at most 1e+06.
+    n_draws : int, default 1000
+        The number of studies simulated at each size. At least 1 and at most 1e+06.
+    alpha : float, default 0.05
+        The significance level of each simulated study's test. Above 0 and below 1.
+    df : {"hmp", "test"}, default "hmp"
+        The degrees of freedom of the χ^2 critical value: `"hmp"` (the default): K(J - 1), for K groups
+        and J taxa, as HMP's `MC.Xmcupo.statistics()` uses.
+    margin : {1, 2}, default 1
+        When `counts` is a matrix: `1` if samples are rows (the default), `2` if samples are columns.
+    conf_level : float, default 0.95
+        The confidence level of the interval around each power estimate. Above 0 and below 1.
+    seed : int, default 0
+        An integer seed for the simulation.
+    cpus : int, optional
+        How many threads to use, by default all the cores that the process may use. The results are the
+        same for any number.
+
+    Returns
+    -------
+    Result
+        Of kind `power`.
+
+        A data frame, a mieco result of kind `power` (its plot: power_plots), with one row per study
+        size: `size` (or one `n_<group>` column per group, for unequal sizes), `n_total`, `power` (the
+        share of studies whose statistic exceeds the critical value), and Wilson's interval `lower`,
+        `upper`.
+
+        Attributes: `method` (`"composition_power"`); `alpha`, `n_draws`, `df` (the degrees of freedom
+        used) and `conf_level`; the parameters simulated, `pi` (groups by taxa) and `theta`; and with
+        `counts`, the pilot's own `statistic` (its X_(mcupo)) and `phi` (HMP's modified Cramér's φ, the
+        pilot's effect size, from 0 to 1).
+
+    References
+    ----------
+    La Rosa, P. S., Brooks, J. P., Deych, E., Boone, E. L., Edwards, D. J., Wang, Q., Sodergren, E.,
+    Weinstock, G., & Shannon, W. D. (2012). Hypothesis testing and power calculations for
+    taxonomic-based human microbiome data. *PLoS ONE*, 7, e52078.
+    https://doi.org/10.1371/journal.pone.0052078
+
+    Weir, B. S., & Hill, W. G. (2002). Estimating F-statistics. *Annual Review of Genetics*, 36,
+    721-750. https://doi.org/10.1146/annurev.genet.36.050802.090940
+
+    Examples
+    --------
+    >>> import mieco
+    >>> study = mieco.example()
+    >>> r = mieco.composition_power(study, groups="diet", sizes=[5, 10], n_draws=50)
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/composition_power.html
     """
 
 

@@ -3,11 +3,12 @@
 //
 // Samples of subjects over time, by name (plans/core_call.md, "Family B7, as
 // built"): first_differences(), first_distances(), volatility(), nmit(),
-// feature_volatility(); and dysbiosis_score(). Ported from mieco's own R code (MIT, the owner's),
-// R/longitudinal.r, R/feature_volatility.r and R/dysbiosis_score.r. The first two of these
+// feature_volatility(), subject_summary(); and dysbiosis_score(). Ported from mieco's own R code (MIT, the owner's),
+// R/longitudinal.r, R/feature_volatility.r, R/subject_summary.r and R/dysbiosis_score.r. The first two of these
 // follow q2-longitudinal 2026.10.0, Copyright (c) 2017-2026, QIIME 2 development team,
 // under the BSD-3 license that longitudinal.c gives.
 
+#include "alpha_input.h"
 #include "assoc.h"
 #include "call.h"
 #include "call_tables.h"
@@ -866,7 +867,171 @@ static const mi_arg_t ARGS_DYSBIOSIS[] = {
   MI_ARG("dm"), MI_ARG("groups"), MI_ARG("control"), MI_ARG_NULL("data"), MI_ARG_NULL("subjects"), MI_ARG_DBL("quantile", 0.9), MI_ARG_STR("average", "median"),
   MI_ARG_NULL("split"), MI_ARGS_END };
 
+
+//======================================================
+// subject_summary() (R/subject_summary.r)
+//======================================================
+enum { S_MEAN, S_SLOPE, S_AUC, S_CHANGE };
+
+static double total (const double *x, int n) { return mi_sum(x, (size_t) n, 0); }
+
+// One subject's n values y at the times t (`time`: t is there): their mean, or
+// the slope, the area under them for each unit of time, or the change since
+// `base` (NULL: the first time). `w`: 4 n.
+static double summary_of (const double *y, const double *t, int n, int measure, const double *base, double *w) {
+  double *a = w + n, *u = a + n, *v = u + n;
+  if (!n) return MI_NA_REAL;
+  if (measure == S_MEAN) return total(y, n) / n;
+  int T, *at = mi_int_alloc((size_t) n);
+  const double *times = mi_sort_unique(t, n, &T, at);
+  if (measure == S_SLOPE) {
+    if (T < 2) return MI_NA_REAL;
+    double tm = total(t, n) / n, ym = total(y, n) / n;
+    for (int i = 0; i < n; i++) { double c = t[i] - tm; w[i] = c * (y[i] - ym); a[i] = c * c; }
+    return total(w, n) / total(a, n);
+  }
+  // Replicates at one time averaged, in time order.
+  for (int k = 0; k < T; k++) {
+    int m = 0;
+    for (int i = 0; i < n; i++) if (at[i] == k) w[m++] = y[i];
+    v[k] = total(w, m) / m;
+  }
+  if (measure == S_AUC) {
+    if (T < 2) return MI_NA_REAL;
+    for (int k = 1; k < T; k++) u[k - 1] = (times[k] - times[k - 1]) * (v[k] + v[k - 1]) / 2;
+    return total(u, T - 1) / (times[T - 1] - times[0]);
+  }
+  int from = base ? -1 : 0;
+  for (int k = 0; base && k < T; k++) if (times[k] == *base) from = k;
+  return from < 0 || from == T - 1 ? MI_NA_REAL : v[T - 1] - v[from];
+}
+
+// Whether the values of column `v` are the same in all samples of each subject.
+static int constant_within (const mi_node *v, const int *code, const int *first, int n) {
+  for (int i = 0; i < n; i++) {
+    size_t a = (size_t) i, b = (size_t) first[code[i]];
+    int same = v->type == MI_T_DOUBLE ? v->v.d[a] == v->v.d[b] || (mi_isnan(v->v.d[a]) && mi_isnan(v->v.d[b]) && mi_is_na(v->v.d[a]) == mi_is_na(v->v.d[b]))
+      : v->type == MI_T_STRING ? v->v.s[a] == v->v.s[b] || (v->v.s[a] && v->v.s[b] && strcmp(v->v.s[a], v->v.s[b]) == 0)
+      : v->v.i[a] == v->v.i[b];
+    if (!same) return 0;
+  }
+  return 1;
+}
+
+static mi_node *run_summary (const mi_node *args) {
+
+  static const char *const X[] = { "x", NULL }, *const VARS[] = { "subjects", "states", NULL }, *const MEASURES[] = { "mean", "slope", "auc", "change" },
+                    *const NEEDS[] = { "no values", "it needs two or more time points", "it needs two or more time points", "it needs a value at the baseline and at a later time point" };
+  mi_frame_t   f;
+  samples_t    s;
+  mi_alpha_x_t x;
+  double       base = 0;
+  const char  *who, *when = NULL;
+  mi_frame_begin(&f, "subject_summary", args);
+  int            measure = mi_word_start(&f, "measure", "mean slope auc change", '\'');
+  const mi_node *b = mi_frame_value(&f, "baseline");
+  if (!IS_NULL(b)) {
+    if (measure != S_CHANGE) mi_input_error("baseline", NULL, "`baseline` is for `measure = 'change'`.");
+    if (!mi_one_number(b, &base) || !mi_isfinite(base)) mi_input_error("baseline", NULL, "`baseline` must be one number: one of the values of `states`.");
+  }
+  mi_na_rule(&f, X, VARS, 0);
+  if (!mi_frame_value(&f, "x")) mi_error("argument \"x\" is missing, with no default");   // (R's own words.)
+  mi_alpha_values(&f, &x);
+  memset(&s, 0, sizeof(s));
+  s.of.n = x.n; s.of.labels = x.samples; s.of.ref = "`x`";
+  mi_samples_data(&f, &s.of);
+
+  int            n = x.n;
+  const mi_node *subjects = variable(mi_frame_value(&f, "subjects"), "subjects", &s, &who), *states = mi_frame_value(&f, "states");
+  const double  *t = NULL;
+  if (IS_NULL(states)) {
+    if (measure != S_MEAN) mi_input_error("states", NULL, "`states` is required for `measure = '%s'`: the time of each sample.", MEASURES[measure]);
+  }
+  else {
+    const mi_node *v = variable(states, "states", &s, &when);
+    if (!mi_is_numeric(v)) mi_input_error("states", NULL, "`states` must be numeric, such as days or visit numbers.");
+    int is = IS_NULL(b);
+    t = mi_doubles(v);
+    for (int i = 0; i < n; i++) if (!mi_isfinite(t[i])) mi_input_error("states", NULL, "`states` must be finite numbers.");
+    if (who && when && strcmp(who, when) == 0) mi_input_error("subjects", NULL, "`subjects` and `states` must be different columns.");
+    for (int i = 0; i < n; i++) is |= t[i] == base;
+    if (!is) mi_input_error("baseline", NULL, "`baseline` must be one of the values of `states`: %s is not.", mi_format(base));
+  }
+
+  mi_factor_t g;
+  mi_factor_read(subjects, "subjects", &g);
+  int     S = g.n_levels, *first = mi_int_alloc((size_t) S), *size = mi_int_alloc((size_t) S), *start = mi_int_alloc((size_t) S), *in = mi_int_alloc((size_t) n), at = 0;
+  double *y = dt_doubles((size_t) n), *u = dt_doubles((size_t) n), *w = dt_doubles(4 * (size_t) n);
+  memset(size, 0, ((size_t) S + 1) * sizeof(int));
+  for (int i = n - 1; i >= 0; i--) { first[g.code[i]] = i; size[g.code[i]]++; }
+  for (int k = 0; k < S; k++) { start[k] = at; at += size[k]; }
+  for (int i = 0; i < n; i++) in[start[g.code[i]]++] = i;   // Each subject's samples, in order: up to start[k], now.
+
+  // Each subject's summary of each metric.
+  mi_node **res = (mi_node **) mi_alloc((size_t) x.m + 1, sizeof(mi_node *));
+  for (int j = 0; j < x.m; j++) {
+    const double *v    = x.x + (size_t) j * (size_t) n;
+    const char  **none = (const char **) mi_alloc((size_t) S + 1, sizeof(char *)), *name = mi_name_list(&x.metrics[j], 1);
+    int           m = 0, n_none = 0;
+    for (int i = 0; i < n; i++) m += mi_isnan(v[i]);
+    if (m) mi_warning("Metric %s: %d sample%s with a missing or non-finite value (NA, NaN, or Inf) %s left out of %s summary.", name, m, m > 1 ? "s" : "", m > 1 ? "were" : "was",
+                      m > 1 ? "their subjects'" : "its subject's");
+    res[j] = mi_node_new(mi_result_pool(), MI_T_DOUBLE, (size_t) S);
+    for (int k = 0; k < S; k++) {
+      void *mark = mi_mark();
+      int   c    = 0;
+      for (int a = start[k] - size[k]; a < start[k]; a++) if (!mi_isnan(v[in[a]])) { if (t) u[c] = t[in[a]]; y[c++] = v[in[a]]; }
+      res[j]->v.d[k] = summary_of(y, u, c, measure, IS_NULL(b) ? NULL : &base, w);
+      if (mi_isnan(res[j]->v.d[k])) none[n_none++] = g.levels[k];
+      mi_release(mark);
+    }
+    if (n_none) mi_warning("Metric %s: %d subject%s too few values for `measure = '%s'` (%s), so %s summary is NA: %s.", name, n_none, n_none > 1 ? "s have" : " has",
+                           MEASURES[measure], NEEDS[measure], n_none > 1 ? "their" : "its", mi_name_list(none, n_none));
+  }
+
+  // The table: the subject, `data`'s columns that are constant within each
+  // subject, n_samples, the metrics.
+  mi_node    *out = mi_df_new(S);
+  mi_names_t  own = { NULL, 0, 0 }, twice = own;
+  const char *scol = who ? who : "subject";
+  mi_df_row_names(out, g.levels);
+  if (mi_node_inherits(subjects, "factor")) {
+    mi_factor_t each = g;
+    int        *all  = mi_int_alloc((size_t) S);
+    for (int k = 0; k < S; k++) all[k] = k;
+    each.n = S; each.code = all; each.ordered = 0; each.names = NULL;
+    mi_df_add(out, scol, mi_factor_node(&each));
+  }
+  else mi_df_add(out, scol, bare(mi_take(subjects, first, S)));
+  mi_names_add(&own, scol);
+  for (int j = -1; j < x.m; j++) {
+    const char *nm = j < 0 ? "n_samples" : x.metrics[j];
+    if (mi_names_find(&own, nm) >= 0) mi_names_add(&twice, nm); else mi_names_add(&own, nm);
+  }
+  if (twice.n) mi_input_error("x", NULL, "A metric of `x` has the name of another column of the result (%s): rename it.", mi_name_list(twice.s, twice.n));
+  if (when) mi_names_add(&own, when);
+  const mi_node *data = s.of.data.node;
+  for (size_t k = 0; data && k < data->n; k++) {
+    const char    *nm = mi_data_name(data, (int) k);
+    const mi_node *v  = data->v.list[k];
+    if (mi_names_find(&own, nm) >= 0) continue;
+    mi_names_add(&own, nm);
+    if (!mi_is_atomic(v) || mi_node_attr(v, "dim")) continue;
+    v = mi_take(v, s.of.rows, n);
+    if (constant_within(v, g.code, first, n)) mi_df_add(out, nm, bare(mi_take(v, first, S)));
+  }
+  mi_df_add(out, "n_samples", mi_ints(size, S));
+  for (int j = 0; j < x.m; j++) mi_df_add(out, x.metrics[j], res[j]);
+  mi_set(out, "measure",  mi_string(MEASURES[measure]));
+  mi_set(out, "baseline", IS_NULL(b) ? NULL : mi_arg_node(&f, "baseline"));
+  return out;
+}
+
+static const mi_arg_t ARGS_SUMMARY[] = {
+  MI_ARG("x"), MI_ARG("subjects"), MI_ARG_NULL("states"), MI_ARG_NULL("data"), MI_ARG_STR("measure", "mean"), MI_ARG_NULL("baseline"), MI_ARGS_END };
+
 const mi_fn_t FNS_LONGITUDINAL[] = {
+  { "subject_summary", run_summary, ARGS_SUMMARY },
   { "first_differences", run_differences, ARGS_DIFFERENCES },
   { "first_distances",   run_distances,   ARGS_DISTANCES },
   { "volatility",        run_volatility,  ARGS_VOLATILITY },

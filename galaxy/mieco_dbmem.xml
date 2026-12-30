@@ -1,0 +1,138 @@
+<tool id="mieco_dbmem" name="mieco dbmem" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Distance-Based Moran's Eigenvector Maps</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco dbmem
+    #if $space_file
+        --space '@$space_file'
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if $samples_data.space
+            --space
+            #for $one in str($samples_data.space).split(',')
+                "\$(column '$samples_data.data' $one)"
+            #end for
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.space).strip()
+            --space
+            #for $word in [w.strip() for w in str($samples_data.space).replace('__cn__', '\n').splitlines() if w.strip()]
+                '$word'
+            #end for
+        #end if
+    #end if
+    #if str($threshold) != ''
+        --threshold $threshold
+    #end if
+    #if str($autocor) != 'positive'
+        --autocor '$autocor'
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param name="space_file" argument="--space" type="data" format="tabular,binary" optional="true" label="The samples' positions, as for moran_i() but without spatial weights: a file" help="Or columns of the metadata, below."/>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--space" type="data_column" data_ref="data" use_header_names="true" multiple="true" optional="true" label="The samples' positions, as for moran_i() but without spatial weights" help="Coordinates: a data frame, or a matrix that isn't square, with one row per sample and one numeric column per coordinate; or, with data, the names of its coordinate columns."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--space" type="text" area="true" optional="true" label="The samples' positions, as for moran_i() but without spatial weights" help="Coordinates: a data frame, or a matrix that isn't square, with one row per sample and one numeric column per coordinate; or, with data, the names of its coordinate columns. Names of columns, one per line.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--threshold" type="float" optional="true" min="0" label="The truncation distance t" help="Samples at most t apart are neighbours. Empty: nothing (the default) uses the longest edge of the minimum spanning tree of the distances, the smallest distance that leaves no sample, or group of samples, without a neighbour outside it.">
+            <validator type="in_range" min="0" exclude_min="true"/>
+        </param>
+        <param argument="--autocor" type="select" label="Autocor" help="Which MEMs to return, by the sign of their spatial autocorrelation (Moran's I), as adespatial's MEM.autocor: positive: positive autocorrelation (the default), the MEMs usually used to model spatial structure; negative: negative autocorrelation; non-null: either; all: all n - 1, including any whose eigenvalue is 0.">
+            <option value="positive" selected="true">positive</option>
+            <option value="negative">negative</option>
+            <option value="non-null">non-null</option>
+            <option value="all">all</option>
+        </param>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="space" value="9,8"/>
+            </conditional>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--space "/>
+                <has_text text="--data "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Distance-Based Moran's Eigenvector Maps
+=========================================
+
+Turns the samples' positions into a set of uncorrelated spatial variables, from broad-scale patterns to fine-scale ones: distance-based Moran's eigenvector maps (dbMEM, formerly PCNM, principal coordinates of neighbour matrices). Used as explanatory variables, in ``rda()``, ``dbrda()``, ``varpart()`` or ``forward_select()``, they model the spatial structure of a community. Gives the same MEMs as ``adespatial::dbmem()``, computed in parallel C.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A numeric matrix with one row per sample (named as the samples of ``space``) and one column per MEM, named ``MEM1``, ``MEM2``, ..., in order of decreasing eigenvalue (from broad-scale positive autocorrelation to fine-scale negative). Each column has mean 0 and sum of squares n, and the columns are orthogonal. Its attributes are:
+
+- ``values``: The eigenvalues, as adespatial gives them: those of the doubly centred spatial weights W, divided by n.
+- ``moran_i``: Each MEM's Moran's I, with the weights W as they are (``moran_i(x, style = 'none')``): n² λ/ S_0, for eigenvalue λ (``values``) and S_0 the sum of the weights.
+- ``threshold``: The truncation distance t.
+- ``method``: ``dbmem``.
+
+The matrix can be given as is wherever a table of explanatory variables is taken (or converted with The table). Columns taken with ``[`` are a plain matrix, without the attributes. ``plot()`` draws each MEM's Moran's I with ``plot_bar()``, and ``plot_map()`` maps MEMs over the samples' coordinates (see dbmem_plots).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/dbmem.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1016/S0304-3800(01)00501-4</citation>
+        <citation type="doi">10.1016/j.ecolmodel.2006.02.015</citation>
+    </expand>
+</tool>

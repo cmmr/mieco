@@ -13,7 +13,7 @@ from typing import Any, Callable, Literal, Sequence, Union
 
 from .._call import native
 from .._result import Result
-from .._types import DEFAULT, Counts, Distances, Matrix, Metadata, Samples, Table, Tree, Values
+from .._types import DEFAULT, Columns, Counts, Distances, Matrix, Metadata, Samples, Table, Tree, Values
 
 __all__ = [
     "abundance_classes",
@@ -24,12 +24,15 @@ __all__ = [
     "core_abundance",
     "core_features",
     "core_occupancy",
+    "dbmem",
     "dmm",
     "enterotype",
     "feast",
+    "geo_dist",
     "icamp",
     "mntd",
     "mntd_ses",
+    "moran_i",
     "mpd",
     "mpd_ses",
     "neutral_model",
@@ -924,6 +927,89 @@ def core_occupancy(
 
 
 @native
+def dbmem(
+    space: Union[Matrix, Distances, Columns],
+    data: Union[Metadata, None] = None,
+    threshold: Union[float, None] = None,
+    autocor: Literal["positive", "negative", "non-null", "all"] = "positive",
+    cpus: int = DEFAULT,
+) -> Result:
+    """Distance-Based Moran's Eigenvector Maps.
+
+    Turns the samples' positions into a set of uncorrelated spatial variables, from broad-scale patterns
+    to fine-scale ones: distance-based Moran's eigenvector maps (dbMEM, formerly PCNM, principal
+    coordinates of neighbour matrices). Used as explanatory variables, in `rda()`, `dbrda()`,
+    `varpart()` or `forward_select()`, they model the spatial structure of a community. Gives the same
+    MEMs as `adespatial::dbmem()`, computed in parallel C.
+
+    Parameters
+    ----------
+    space : Result or array or Result or square array or str or list of str
+        The samples' positions, as for `moran_i()` but without spatial weights: Coordinates: a data
+        frame, or a matrix that isn't square, with one row per sample and one numeric column per
+        coordinate; or, with `data`, the names of its coordinate columns.
+    data : DataFrame, dict of columns or Dataset, default None
+        Optional sample metadata: a data frame with one row per sample, whose coordinate columns `space`
+        names. `None`: No metadata: variables are given as values, one per sample, not as column names.
+    threshold : float, default None
+        The truncation distance t: samples at most t apart are neighbours. `None` (the default) uses the
+        longest edge of the minimum spanning tree of the distances, the smallest distance that leaves no
+        sample, or group of samples, without a neighbour outside it. Above 0.
+    autocor : {"positive", "negative", "non-null", "all"}, default "positive"
+        Which MEMs to return, by the sign of their spatial autocorrelation (Moran's I), as adespatial's
+        `MEM.autocor`: `"positive"`: positive autocorrelation (the default), the MEMs usually used to
+        model spatial structure; `"negative"`: negative autocorrelation; `"non-null"`: either; `"all"`:
+        all n - 1, including any whose eigenvalue is 0.
+    cpus : int, optional
+        How many threads to use, by default all the cores that the process may use. The results are the
+        same for any number.
+
+    Returns
+    -------
+    Result
+        Of kind `dbmem`.
+
+        A numeric matrix with one row per sample (named as the samples of `space`) and one column per
+        MEM, named `MEM1`, `MEM2`, ..., in order of decreasing eigenvalue (from broad-scale positive
+        autocorrelation to fine-scale negative). Each column has mean 0 and sum of squares n, and the
+        columns are orthogonal. Its attributes are:
+
+        - `values`: The eigenvalues, as adespatial gives them: those of the doubly centred spatial
+          weights W, divided by n.
+        - `moran_i`: Each MEM's Moran's I, with the weights W as they are (`moran_i(x, style =
+          "none")`): n² λ/ S_0, for eigenvalue λ (`values`) and S_0 the sum of the weights.
+        - `threshold`: The truncation distance t.
+        - `method`: `"dbmem"`.
+
+        The matrix can be given as is wherever a table of explanatory variables is taken (or converted
+        with `to_frame()`). Columns taken with `[` are a plain matrix, without the attributes. `plot()`
+        draws each MEM's Moran's I with `plot_bar()`, and `plot_map()` maps MEMs over the samples'
+        coordinates (see dbmem_plots).
+
+    References
+    ----------
+    Borcard, D., & Legendre, P. (2002). All-scale spatial analysis of ecological data by means of
+    principal coordinates of neighbour matrices. *Ecological Modelling*, 153(1-2), 51-68.
+    https://doi.org/10.1016/S0304-3800(01)00501-4
+
+    Dray, S., Legendre, P., & Peres-Neto, P. R. (2006). Spatial modelling: a comprehensive framework for
+    principal coordinate analysis of neighbour matrices (PCNM). *Ecological Modelling*, 196(3-4),
+    483-493. https://doi.org/10.1016/j.ecolmodel.2006.02.015
+
+    Examples
+    --------
+    >>> import mieco
+    >>> study = mieco.example()
+    >>> r = mieco.dbmem(["ph", "age"], data=study)
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/dbmem.html
+    """
+
+
+@native
 def dmm(
     counts: Counts,
     n_types: Union[int, Literal["auto"], Sequence[int]] = "auto",
@@ -1214,6 +1300,76 @@ def feast(
     Notes
     -----
     R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/feast.html
+    """
+
+
+@native
+def geo_dist(
+    space: Union[Matrix, Columns],
+    data: Union[Metadata, None] = None,
+    method: Literal["haversine", "geodesic"] = "haversine",
+    radius: float = 6371.0088,
+    units: Literal["km", "m"] = "km",
+    cpus: int = DEFAULT,
+) -> Result:
+    """Great-Circle and Geodesic Distances Between Sites.
+
+    Distances between sampling sites from their longitudes and latitudes, as a distance matrix that
+    `mantel()`, `mantel_partial()`, `mantel_correlogram()`, `mantel_regression()`, `moran_i()` and
+    `dbmem()` take as it is: along a great circle of a sphere (the haversine formula, the default), or
+    along the geodesic of the WGS84 ellipsoid (Karney's algorithm, as `geosphere::distGeo()` and
+    `geodist(measure = "geodesic")`). In kilometres by default. Computed in parallel C.
+
+    Parameters
+    ----------
+    space : Result or array or str or list of str
+        The sites' positions, longitude first, then latitude, in decimal degrees (east and north
+        positive), one row per site: a data frame or a numeric matrix with two columns; or with `data`,
+        the names of its two columns, such as `["Long", "Lat"]`.
+    data : DataFrame, dict of columns or Dataset, default None
+        Optional sample metadata: a data frame with one row per site, whose columns `space` names.
+        `None`: No metadata: variables are given as values, one per sample, not as column names.
+    method : {"haversine", "geodesic"}, default "haversine"
+        `"haversine"` (the default): the great-circle distance on a sphere of radius `radius`.
+    radius : float, default 6371.0088
+        For `method="haversine"`: the sphere's radius, in kilometres whatever `units` is. Above 0 and at
+        most 100000.
+    units : {"km", "m"}, default "km"
+        The units of the distances: `"km"` (the default) or `"m"`.
+    cpus : int, optional
+        How many threads to use, by default all the cores that the process may use. The results are the
+        same for any number.
+
+    Returns
+    -------
+    Result
+        Of kind `dist`.
+
+        A `dist` object of the distances between the sites, in `units`, labelled with the sites' names
+        when they have them, with attributes `method` (`"haversine"` or `"geodesic"`), `radius` (the
+        haversine's, in km) and `units`.
+
+    References
+    ----------
+    Karney, C. F. F. (2013). Algorithms for geodesics. *Journal of Geodesy*, 87, 43-55.
+    https://doi.org/10.1007/s00190-012-0578-z
+
+    Moritz, H. (2000). Geodetic Reference System 1980. *Journal of Geodesy*, 74, 128-133.
+    https://doi.org/10.1007/s001900050278
+
+    Sinnott, R. W. (1984). Virtues of the haversine. *Sky and Telescope*, 68(2), 159.
+
+    Vincenty, T. (1975). Direct and inverse solutions of geodesics on the ellipsoid with application of
+    nested equations. *Survey Review*, 23(176), 88-93. https://doi.org/10.1179/sre.1975.23.176.88
+
+    Examples
+    --------
+
+    No example: its sites have longitudes and latitudes, and the study's samples have none.
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/geo_dist.html
     """
 
 
@@ -1557,6 +1713,104 @@ def mntd_ses(
     Notes
     -----
     R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/mpd_ses.html
+    """
+
+
+@native
+def moran_i(
+    x: Samples,
+    space: Union[Matrix, Distances, Columns],
+    data: Union[Metadata, None] = None,
+    style: Literal["row", "binary", "variance", "none"] = "row",
+    alternative: Literal["two.sided", "less", "greater"] = "greater",
+    permutations: Union[int, Matrix] = 999,
+    seed: int = 0,
+    cpus: int = DEFAULT,
+) -> Result:
+    """Moran's I Test of Spatial Autocorrelation.
+
+    Tests whether a numeric variable, such as a taxon's abundance or a sample's alpha diversity, is more
+    similar (or less similar) at nearby sites than at distant ones. Gives the same statistic and
+    analytic tests as PySAL's `esda.Moran`, with a permutation test computed in parallel C.
+
+    Parameters
+    ----------
+    x : name of a column of the metadata, or one value per sample
+        The variable: a numeric vector with one value per sample, matched to the samples of `space` by
+        name when both have names, otherwise in the same order.
+    space : Result or array or Result or square array or str or list of str
+        The samples' positions, in one of three forms: Spatial weights: a square numeric matrix, samples
+        × samples, where `space[i, j]` is the weight of sample `j` as a neighbour of sample `i`: larger
+        for closer samples, and 0 for samples that aren't neighbours.
+    data : DataFrame, dict of columns or Dataset, default None
+        Optional sample metadata: a data frame with one row per sample, whose columns `x` and `space`
+        can name. `None`: No metadata: variables are given as values, one per sample, not as column
+        names.
+    style : {"row", "binary", "variance", "none"}, default "row"
+        How the weights are transformed before use, as esda's `transformation` (and spdep's `style`):
+        `"row"`: row-standardised, so that each sample's weights sum to 1 (esda's and spdep's default);
+        `"binary"`: every non-zero weight becomes 1; `"variance"`: variance-stabilising (Tiefelsdorf et
+        al. 1999): each sample's weights are divided by the square root of their sum of squares, then
+        all are scaled to sum to the number of samples; `"none"`: as given.
+    alternative : {"two.sided", "less", "greater"}, default "greater"
+        Which values of I count as more extreme than the observed one, for both the permutation and the
+        analytic p-values: `"greater"` (more positive: neighbours are more alike than by chance),
+        `"less"` (more negative: neighbours are less alike), or `"two.sided"`.
+    permutations : int or Result or array, default 999
+        The number of permutations. At least 0 and at most 1e+08.
+    seed : int, default 0
+        An integer seed for the random permutations.
+    cpus : int, optional
+        How many threads to use, by default all the cores that the process may use. The results are the
+        same for any number.
+
+    Returns
+    -------
+    Result
+        Of kind `moran_i`, `test`. Its tables, for `to_frame()`: `"test"`.
+
+        A list with:
+
+        - `statistic`: Moran's I, `c(I = ...)`.
+        - `p_value`: The permutation p-value.
+        - `z`: The standardized effect size, `(I - mean(i_perm)) / sd(i_perm)`.
+        - `n_perm`: The number of permutations.
+        - `expected`: The expected value of I under no spatial autocorrelation, -1 / (n - 1).
+        - `sd_norm`, `p_value_norm`: The standard deviation of I, and the analytic p-value of (I - E[I])
+          / sd, under the normality assumption (esda's `seI_norm` and `p_norm`).
+        - `sd_rand`, `p_value_rand`: The same under the randomisation assumption (esda's `seI_rand` and
+          `p_rand`; spdep's default; and `ape::Moran.I()`'s `sd` and `p.value`).
+        - `style`: How the weights were transformed.
+        - `alternative`: `"greater"`, `"less"`, or `"two.sided"`.
+        - `n`: The number of samples.
+        - `space_type`: What `space` was, which says how the weights were made: `"weights"`,
+          `"distances"` or `"coordinates"`.
+        - `permutation`: `"free"` or `"supplied matrix"`.
+
+        Attribute `i_perm` is a vector of the statistics of the permutations, as esda's `sim`.
+        `to_frame()` gives the main results as one row, and `plot()` draws `plot_null()` (see
+        test_plots).
+
+    References
+    ----------
+    Cliff, A. D., & Ord, J. K. (1981). *Spatial Processes: Models and Applications*. Pion.
+
+    Moran, P. A. P. (1950). Notes on continuous stochastic phenomena. *Biometrika*, 37(1/2), 17-23.
+    https://doi.org/10.2307/2332142
+
+    Tiefelsdorf, M., Griffith, D. A., & Boots, B. (1999). A variance-stabilizing coding scheme for
+    spatial link matrices. *Environment and Planning A*, 31(1), 165-180. https://doi.org/10.1068/a310165
+
+    Examples
+    --------
+    >>> import mieco
+    >>> study = mieco.example()
+    >>> r = mieco.moran_i("dna", space=["ph", "age"], data=study, permutations=99)
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/moran_i.html
     """
 
 

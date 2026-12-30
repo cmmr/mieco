@@ -10,6 +10,7 @@
 #include "beta_div.h"
 #include "unifrac.h"
 #include "eco.h"
+#include "stats.h"
 
 
 //======================================================
@@ -192,11 +193,13 @@ static void vd_nonneg (const mi_frame_t *f) {
 }
 
 // part_norm() and part_nonneg() (R/beta_partition.r)
-static void part_norm (const mi_frame_t *f) {
+static void part_norm (const mi_frame_t *f, int incidence) {
   const mi_node *x = mi_frame_value(f, "norm");
   if (x->type != MI_T_STRING || x->n != 1 || !x->v.s[0])
     mi_input_error("norm", NULL, "`norm` must be a single string.");
   int norm = mi_norm_starting(x);
+  if (incidence && norm >= 0 && norm != NORM_NONE)
+    mi_input_error("norm", NULL, "`norm` is only used by the abundance indices ('bray', 'ruzicka'); the incidence indices use presence and absence.");
   if (norm >= 0 && gives_negative(norm))
     mi_input_error(
       "norm", NULL, "`norm = '%s'` gives negative values, which the abundance partition can't use. Use one that keeps "
@@ -757,7 +760,7 @@ static mi_node *run_jaccard_nestedness (const mi_node *args) {
 static mi_node *run_bray_balanced (const mi_node *args) {
   mi_frame_t f;
   mi_frame_begin(&f, "bray_balanced", args);
-  part_norm(&f);
+  part_norm(&f, 0);
   mi_validate_args(&f);
   part_nonneg(&f);
   return dist_result(&f, beta_kernel(&f, BDIV_BRAY_BALANCED), "bray_balanced");
@@ -766,7 +769,7 @@ static mi_node *run_bray_balanced (const mi_node *args) {
 static mi_node *run_bray_gradient (const mi_node *args) {
   mi_frame_t f;
   mi_frame_begin(&f, "bray_gradient", args);
-  part_norm(&f);
+  part_norm(&f, 0);
   mi_validate_args(&f);
   part_nonneg(&f);
   return dist_result(&f, beta_kernel(&f, BDIV_BRAY_GRADIENT), "bray_gradient");
@@ -775,7 +778,7 @@ static mi_node *run_bray_gradient (const mi_node *args) {
 static mi_node *run_soergel_balanced (const mi_node *args) {
   mi_frame_t f;
   mi_frame_begin(&f, "soergel_balanced", args);
-  part_norm(&f);
+  part_norm(&f, 0);
   mi_validate_args(&f);
   part_nonneg(&f);
   return dist_result(&f, beta_kernel(&f, BDIV_SOERGEL_BALANCED), "soergel_balanced");
@@ -784,11 +787,126 @@ static mi_node *run_soergel_balanced (const mi_node *args) {
 static mi_node *run_soergel_gradient (const mi_node *args) {
   mi_frame_t f;
   mi_frame_begin(&f, "soergel_gradient", args);
-  part_norm(&f);
+  part_norm(&f, 0);
   mi_validate_args(&f);
   part_nonneg(&f);
   return dist_result(&f, beta_kernel(&f, BDIV_SOERGEL_GRADIENT), "soergel_gradient");
 }
+
+// beta_partition() and beta_partition_multi(): PARTITIONS and part_index().
+typedef struct { const char *index; int code; const char *part[4], *metric[3]; } family_t;
+static const family_t PARTITIONS[] = {
+  { "sorensen", PART_SORENSEN, { "turnover", "nestedness", "total", NULL }, { "sorensen_turnover", "sorensen_nestedness", "sorensen" } },
+  { "jaccard",  PART_JACCARD,  { "turnover", "nestedness", "total", NULL }, { "jaccard_turnover", "jaccard_nestedness", "jaccard" } },
+  { "bray",     PART_BRAY,     { "balanced", "gradient", "total", NULL },   { "bray_balanced", "bray_gradient", "bray" } },
+  { "ruzicka",  PART_RUZICKA,  { "balanced", "gradient", "total", NULL },   { "soergel_balanced", "soergel_gradient", "soergel" } } };
+
+// What both do before the arguments of their own: the index, and the table.
+static const family_t *part_input (mi_frame_t *f) {
+  const mi_node  *x   = mi_frame_value(f, "index");
+  const family_t *fam = NULL;
+  for (int k = 0; k < 4 && x->type == MI_T_STRING && x->n == 1 && x->v.s[0]; k++)
+    if (mi_same_text(x->v.s[0], PARTITIONS[k].index) || (k == 3 && mi_same_text(x->v.s[0], "soergel"))) fam = &PARTITIONS[k];
+  if (!fam) mi_input_error("index", NULL, "`index` must be one of \"sorensen\", \"jaccard\", \"bray\" or \"ruzicka\".");
+  part_norm(f, fam->code == PART_SORENSEN || fam->code == PART_JACCARD);
+  mi_check_arg(f, "counts");
+  part_nonneg(f);
+  mi_check_arg(f, "margin");
+  mi_check_arg(f, "norm");
+  return fam;
+}
+
+static mi_node *run_beta_partition (const mi_node *args) {
+
+  static const char *const KIND[] = { "beta_partition", NULL }, *const DIST[] = { "dist", NULL }, *const NONE[] = { NULL };
+  mi_frame_t f;
+  mi_node   *d[3];
+  mi_frame_begin(&f, "beta_partition", args);
+  if (mi_split_given(&f)) return mi_split_run(&f);
+  const family_t *fam = part_input(&f);
+  mi_check_arg(&f, "pairs");
+  mi_check_arg(&f, "clust");
+  mi_check_arg(&f, "cpus");
+
+  init_n_ptrs(16);
+  ecomatrix_t *em   = mi_table_matrix(&f.counts, f.margin);
+  const char  *norm = f.norm == NORM_NONE ? NULL : mi_norm_id(f.norm);
+  for (int k = 0; k < 3; k++) d[k] = new_dist(em->n_samples, mi_table_names(&f.counts, f.margin));
+  beta_partition(fam->code, em, f.norm, f.pairs, f.n_pairs, f.cpus, d[0]->v.d, d[1]->v.d, d[2]->v.d);
+  free_all();
+  for (int k = 0; k < 3; k++) {
+    mi_node_set_attr(mi_result_pool(), d[k], "method", mi_string(fam->metric[k]));
+    mi_new_mieco(&f, d[k], DIST, mi_metric_name(fam->metric[k]), norm, DIST);
+  }
+
+  // Clustered by the total, and the other two in the same order.
+  mi_dist_clust(&f, d[2]);
+  for (int k = 0; k < 2; k++) mi_dist_clust_as(&f, d[k], d[2]);
+
+  mi_node *x = mi_list(3, fam->part[0], d[0], fam->part[1], d[1], fam->part[2], d[2]);
+  mi_set(x, "index", mi_string(fam->index));
+  mi_stamp_t stamp = { KIND, NONE, NULL, NULL, NULL, norm };
+  mi_stamp(&f, x, &stamp);
+  return x;
+}
+
+static mi_node *run_beta_partition_multi (const mi_node *args) {
+
+  static const char *const KIND[] = { "beta_partition_multi", NULL }, *const NONE[] = { NULL };
+  mi_frame_t f;
+  double     sites = 0, draws = 0, all[3];
+  mi_frame_begin(&f, "beta_partition_multi", args);
+  if (mi_split_given(&f)) return mi_split_run(&f);
+  const family_t *fam = part_input(&f);
+  mi_check_arg(&f, "seed");
+  mi_check_arg(&f, "cpus");
+  int            n  = mi_n_samples(&f), some = mi_frame_value(&f, "n_sites")->type != MI_T_NULL;
+  const mi_node *nd = mi_frame_value(&f, "n_draws");
+  if (n < 2) mi_input_error("counts", NULL, "`counts` must have at least two samples.");
+  if (some) {
+    if (!mi_one_number(mi_frame_value(&f, "n_sites"), &sites) || !(sites >= 2 && sites <= n) || floor(sites) != sites)
+      mi_input_error("n_sites", NULL, "`n_sites` must be NULL or a whole number from 2 to %d (the number of samples).", n);
+    if (!mi_one_number(nd, &draws) || !(draws >= 1 && draws <= INT_MAX) || floor(draws) != draws)
+      mi_input_error("n_draws", NULL, "`n_draws` must be a whole number of at least 1.");
+  }
+
+  mi_node *value = mi_node_new(mi_result_pool(), MI_T_DOUBLE, 3), *names = mi_words(fam->part);
+  init_n_ptrs(16);
+  beta_multi(fam->code, mi_table_matrix(&f.counts, f.margin), f.norm, 0, 1, f.seed, f.cpus, value->v.d);
+  free_all();
+  mi_set(value, "names", names);
+  mi_node *x = mi_list(some ? 4 : 1, "value", value, "draws", NULL, "mean", NULL, "sd", NULL);
+  if (some) {
+    int      m = (int) draws;
+    mi_node *b = mi_matrix(NULL, m, 3, NULL, names), *mean = mi_node_new(mi_result_pool(), MI_T_DOUBLE, 3), *sd = mi_node_new(mi_result_pool(), MI_T_DOUBLE, 3);
+    init_n_ptrs(16);
+    beta_multi(fam->code, mi_table_matrix(&f.counts, f.margin), f.norm, (int) sites, m, f.seed, f.cpus, b->v.d);
+    free_all();
+    mi_col_sums(b->v.d, (size_t) m, 3, 1, 0, all);
+    for (int k = 0; k < 3; k++) {
+      mean->v.d[k] = all[k];
+      sd->v.d[k]   = mi_sd(b->v.d + (size_t) k * (size_t) m, (size_t) m, 0);
+    }
+    mi_set(mean, "names", names);
+    mi_set(sd,   "names", names);
+    mi_node *parts[] = { b, mean, sd };
+    for (int k = 0; k < 3; k++) x->v.list[k + 1] = parts[k];
+  }
+  mi_set(x, "index",     mi_string(fam->index));
+  mi_set(x, "n_samples", mi_int(n));
+  mi_set(x, "n_sites",   some ? mi_int((int) sites) : NULL);
+  mi_set(x, "n_draws",   some ? mi_int((int) draws) : NULL);
+  mi_stamp_t stamp = { KIND, NONE, NULL, NULL, NULL, f.norm == NORM_NONE ? NULL : mi_norm_id(f.norm) };
+  mi_stamp(&f, x, &stamp);
+  return x;
+}
+
+static const mi_arg_t ARGS_PARTITION[] = {
+  MI_ARG("counts"), MI_ARG_STR("index", "sorensen"), MI_ARG_INT("margin", 1), MI_ARG_STR("norm", "none"), MI_ARG_NULL("pairs"), MI_ARG_NULL("clust"),
+  MI_ARG_NULL("data"), MI_ARG_NULL("split"), MI_ARG_CPUS, MI_ARGS_END };
+static const mi_arg_t ARGS_PARTITION_MULTI[] = {
+  MI_ARG("counts"), MI_ARG_STR("index", "sorensen"), MI_ARG_INT("margin", 1), MI_ARG_STR("norm", "none"), MI_ARG_NULL("n_sites"), MI_ARG_INT("n_draws", 100),
+  MI_ARG_INT("seed", 0), MI_ARG_NULL("data"), MI_ARG_NULL("split"), MI_ARG_CPUS, MI_ARGS_END };
 
 
 // The UniFrac family.
@@ -927,5 +1045,7 @@ const mi_fn_t FNS_BETA[] = {
   { "beta_mntd",                 run_beta_mntd,                 ARGS_TAXA },
   { "weighted_beta_mntd",        run_weighted_beta_mntd,        ARGS_TAXA },
   { "philr_distance",            run_philr_distance,            ARGS_PHILR },
+  { "beta_partition",            run_beta_partition,            ARGS_PARTITION },
+  { "beta_partition_multi",      run_beta_partition_multi,      ARGS_PARTITION_MULTI },
   { NULL, NULL, NULL }
 };

@@ -31,6 +31,8 @@ for (fn in names(SPLIT_FNS)) {
   expect_identical(o$draws, word(if (length(s$draws)) unlist(strsplit(paste(s$draws, collapse = ' '), ' '))), info = fn)
   expect_identical(o$tables[plain], word(vapply(names(s$tables)[plain], function (p) paste0(p, ':', paste(s$tables[[p]], collapse = ',')), '')), info = fn)
 }
+expect_identical(unlist(own$da_effects), stats::setNames(DA_TESTS$effect, DA_TESTS$id)[!is.na(DA_TESTS$effect)])
+expect_identical(own$da_settings, with(DA_SETTINGS, paste0(id, ' ', setting, ' ', type, ' ', default, ': ', vapply(values, paste, '', collapse = ' '))))
 # What the core's split doesn't read of a row is named.
 expect_identical(own$split$permanova$more, 'more')
 expect_identical(own$split$alpha_kruskal$more, character(0))

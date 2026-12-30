@@ -535,20 +535,21 @@ source('../figure_parts.r', local = TRUE)
   expect_identical(attr(res, 'skipped')$setting, c('zeros = gbm', 'zeros = gbm, norm = log'))
   expect_identical(nrow(attr(res, 'runs')), 9L)
   expect_true(any(grepl('skipped the runs with zeros = gbm; zeros = gbm, norm = log, which', w, fixed = TRUE)))
-  # A setting none of whose runs is left is no longer varied.
-  rr <- da_sens_runs(list(zeros = c('mult', 'gbm'), norm = c('log')), FALSE)
-  pl <- list(grids = list(zeros = c('mult', 'gbm'), norm = 'log'), base = list(zeros = NULL, norm = 'clr'))
-  sk <- suppressWarnings(da_sens_skip('da_ttest', rr, c(NA, NA, NA, 'no'), pl))
-  expect_identical(names(sk$settings), 'zeros')
-  expect_identical(names(sk$runs), c('run', 'parameter', 'zeros', 'setting'))
-  expect_identical(sk$settings$zeros, list(values = c('mult', 'gbm'), base = NULL))
+  # A setting none of whose runs is left is no longer varied. (A scale model is
+  # refused beside measured loads.)
+  loads <- function (...) da_sensitivity(x, 'dirmult_lm', formula = ~ grp, data = meta, load = rep(1:2, 8), load_sd = 0.1, n_draws = 20, scale_model = TRUE, cpus = 1, ...)
+  res   <- suppressWarnings(loads(pseudocount = c(0.5, 1)))
+  expect_identical(names(attr(res, 'settings')), 'pseudocount')
+  expect_identical(names(attr(res, 'runs')), c('run', 'parameter', 'pseudocount', 'setting'))
+  expect_identical(attr(res, 'settings')$pseudocount, list(values = c(NA, 1), base = 0.5))
+  expect_identical(attr(res, 'skipped')$scale_model, 'tss')
   # Values the call gave: an error. Only the base run left: an error.
   expect_error(
     suppressWarnings(da_sensitivity(x1, 'da_ttest', 'grp', meta, zeros = c('mult', 'gbm'), cpus = 1)),
     'The run with zeros = gbm failed: .*only one sample' )
-  expect_error(
-    da_sens_skip('da_ttest', rr, c(NA, 'boom', 'bang', 'pow'), pl),
-    'Only the base run of `da_ttest` could be made.*zeros = mult failed: boom.*norm = log failed: pow' )
+  expect_error(suppressWarnings(loads()), 'Only the base run of `dirmult_lm` could be made.*The run with scale_model = tss failed: ')
+  # How many threads is no part of the history.
+  expect_null(get_mieco(da_sensitivity(x, 'da_ttest', 'grp', meta, pseudocount = c(0.5, 2), cpus = 1), 'history')[[1L]]$args$cpus)
   # None skipped: no rows.
   res <- da_sensitivity(x, 'da_ttest', 'grp', meta, pseudocount = c(0.5, 2), cpus = 1)
   expect_identical(nrow(attr(res, 'skipped')), 0L)
@@ -682,18 +683,11 @@ source('../figure_parts.r', local = TRUE)
   expect_true(grepl('has a single sample', w))
 
   # A model's covariate of interest: of the term `term` names, else the
-  # first that isn't the intercept, also when the design lost its terms.
-  f <- da_lm(x, ~ grp + age, meta, term = 'grp', pseudocount = 1, cpus = 1)
-  expect_identical(da_term_covariate(f), 'grpb')
-  attr(f, 'term') <- 'age'
-  expect_identical(da_term_covariate(f), 'age')
-  des <- attr(f, 'design')
-  attr(des, 'term.labels') <- NULL
-  attr(f, 'design') <- des
-  expect_identical(da_term_covariate(f), 'age')
-  attr(f, 'term') <- NULL
-  expect_identical(da_term_covariate(f), 'grpb')
-  f$covariate <- '(Intercept)'
-  expect_identical(da_term_covariate(f), '(Intercept)')
+  # first that isn't the intercept.
+  covariate <- function (...) attr(da_sensitivity(x, 'da_lm', data = meta, pseudocount = c(0.5, 1), cpus = 1, ...), 'covariate')
+  expect_identical(covariate(formula = ~ grp + age, term = 'grp'), 'grpb')
+  expect_identical(covariate(formula = ~ grp + age, term = 'age'), 'age')
+  expect_identical(covariate(formula = ~ age + grp), 'age')
+  expect_identical(covariate(formula = ~ 1), '(Intercept)')
 
 #})

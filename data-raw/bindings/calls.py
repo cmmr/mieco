@@ -86,6 +86,7 @@ CALLS = {
     "beta_div": {"metric": "bray"},
     "beta_div_rarefied": {"metric": "bray", "depth": 1000, "times": 5},
     "beta_nti": {"tree": TREE, "n_draws": 19},
+    "beta_partition_multi": {"n_sites": 10, "n_draws": 20},
     "bioenv": {"data": DATA, "formula": "~ ph + day + age"},
     "capda": groups | perms,
     "capscale": {"formula": "~ diet + ph", "data": DATA},
@@ -95,6 +96,7 @@ CALLS = {
     "coinertia": {"x": COUNTS, "y": ["ph", "age", "day"]} | perms,
     "combat": {"norm": "clr"} | batch,
     "combat_seq": batch,
+    "composition_power": {"counts": COUNTS} | groups | {"sizes": [5, 10], "n_draws": 50},
     "conqur": {"taus": [0.25, 0.5, 0.75]} | batch,
     "conqur_tune": {"taus": [0.25, 0.5, 0.75], "prevalence": [0, 1], "quantile_type": "standard"} | batch,
     "corncob": {"formula": "~ diet + ph"},
@@ -103,9 +105,11 @@ CALLS = {
     "cross_assoc": {"x": COUNTS, "y": ["ph", "age", "day"], "norm": "clr"},
     "ctf": series,
     "da_lm": {"formula": "~ diet + (1 | subject)", "term": "diet"},
+    "da_sensitivity": {"test": "da_ttest"} | groups | {"pseudocount": [0.1, 0.5, 1]},
     "da_test": {"test": "linda", "groups": "diet"},
     "da_ttest": groups,
     "da_wilcoxon": groups,
+    "dbmem": {"space": ["ph", "age"], "data": DATA},
     "dbrda": {"formula": "~ diet + ph", "data": DATA},
     "decontam": {"conc": "dna"},
     "decontam_not": {"neg": "blank"},
@@ -158,6 +162,7 @@ CALLS = {
     "mmuphin": batch,
     "mntd_ses": {"tree": TREE, "n_draws": 99},
     "mpd_ses": {"tree": TREE, "n_draws": 99},
+    "moran_i": {"x": "dna", "space": ["ph", "age"]} | perms,
     "mrpp": groups | perms,
     "niche_breadth": {"groups": "site"},
     "niche_breadth_test": {"groups": "site", "n_draws": 19},
@@ -200,6 +205,7 @@ CALLS = {
     "splsda_tune": groups | {"n_features": [3, 6], "n_axes": 2, "n_folds": 3, "n_repeats": 1},
     "stochasticity_ratio": {"n_draws": 19},
     "structural_zeros": groups,
+    "subject_summary": series | {"measure": "slope"},
     "titan": {"gradient": "ph", "n_bootstraps": 5} | perms,
     "tsne": {"perplexity": 8},
     "umap": {"n_neighbors": 8},
@@ -211,6 +217,7 @@ CALLS = {
 
 # Functions that have no example: what they need, the study hasn't.
 NONE = {
+    "geo_dist": "Its sites have longitudes and latitudes, and the study's samples have none.",
     "valencia": "Its types are of vaginal communities, and the study's samples are not.",
 }
 

@@ -68,7 +68,6 @@ OBJECTS = \
   r_cross_assoc.o \
   r_ctf.o \
   r_da_tests.o \
-  r_dbmem.o \
   r_dbrda.o \
   r_dca.o \
   r_decontam.o \
@@ -94,7 +93,6 @@ OBJECTS = \
   r_feature_prevalence.o \
   r_fixed_math.o \
   r_formula.o \
-  r_geo_dist.o \
   r_gzip.o \
   r_halla.o \
   r_hill_extrapolation.o \
@@ -249,7 +247,9 @@ OBJECTS = \
   core/call_ratios.o \
   core/call_rpca.o \
   core/call_schema.o \
+  core/call_sensitivity.o \
   core/call_source.o \
+  core/call_space.o \
   core/call_tables.o \
   core/call_text.o \
   core/call_trees.o \

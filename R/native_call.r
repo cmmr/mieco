@@ -103,6 +103,13 @@ native_sides <- function (args) {
 # to those without a name those of the method's next arguments.
 native_dot_names <- function (fn, args, nms) {
   if (!length(nms)) return (nms)
+  if (fn == 'da_sensitivity') {   # (They go on to da_test(), which has these before its own `...`.)
+    bare <- which(!nzchar(nms))
+    own  <- setdiff(c('groups', 'data', 'given'), nms)
+    own  <- own[seq_len(min(length(bare), length(own)))]
+    nms[bare[seq_along(own)]] <- own
+    fn   <- 'da_test'
+  }
   k <- match(fn, WRAPPERS$wrapper)
   f <- if (fn == 'feature_volatility') random_forest
        else if (!is.na(k)) tryCatch(get(WRAPPERS$matcher[[k]])(args[[WRAPPERS$selector[[k]]]])$func, error = function (e) NULL)
@@ -168,7 +175,7 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE, caller = pa
       # (Of a data frame that is no table, these say which column.)
       if (is.data.frame(given) && native_assoc(fn, args[['method']]) %in% c('assoc_spearman', 'assoc_pearson')) args['counts'] <- list(native_table(given))
       # What only these read of an object: its taxonomy, and that it is a data frame.
-      if (fn %in% c('count_rollup', 'lefse', 'da_test') && !is.null(args$counts) && inherits(given, OBJECTS))
+      if (fn %in% c('count_rollup', 'lefse', 'da_test', 'da_sensitivity') && !is.null(args$counts) && inherits(given, OBJECTS))
         attr(args$counts, '.taxonomy') <- native_taxonomy(given)
       if (fn == 'filter_features' && is.data.frame(given) && !is.null(args$counts)) attr(args$counts, '.frame') <- given
     }
@@ -179,7 +186,7 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE, caller = pa
   if (fn == 'prune_tree' && !is.null(args[['tips']]) && !is.atomic(args$tips)) args['tips'] <- list(native_counts(args$tips) %||% args$tips)
   if (fn == 'neutral_model' && !is.null(args[['pool']])) args['pool'] <- list(native_pool(args$pool))
   if (fn == 'read_tree') args['newick'] <- list(native_newick(args[['newick']]))
-  if (fn %in% c('ancombc2', 'da_test') && !is.null(b <- args[['bias_counts']])) {
+  if (fn %in% c('ancombc2', 'da_test', 'da_sensitivity') && !is.null(b <- args[['bias_counts']])) {
     args$bias_counts <- native_counts(b) %||% b
     if (is.null(dim(b)) && !is.null(dim(args$bias_counts))) attr(args$bias_counts, '.object') <- TRUE   # (What `split` looks at.)
   }
@@ -352,6 +359,7 @@ OBJECTS <- c('rbiom', 'phyloseq', 'SummarizedExperiment', 'moxi')
 native_data <- function (fn, args) {
   if (inherits(args[['data']], OBJECTS)) args['data'] <- list(native_record(sample_data(args[['data']]), args[['data']]))
   if (!is.null(args[['data']]) || !inherits(args[['counts']], OBJECTS) || fn %in% FROM_COUNTS_SKIP) return (args)
+  if (fn == 'da_sensitivity') fn <- 'da_test'   # (To which it passes them on.)
   if (!'data' %in% native_takes(fn)) return (args)
   meta <- tryCatch(sample_data(args$counts), error = function (e) NULL)
   if (fn == 'phylo_signal' && is.data.frame(meta)) args$data <- structure(meta, .found = TRUE)

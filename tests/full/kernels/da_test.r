@@ -9,3 +9,12 @@ da_norm_record <- function (out) {
   norm <- attr(out, 'norm', exact = TRUE)
   if (is.character(norm) && length(norm) == 1L && !is.na(norm) && norm != 'none') norm
 }
+
+# A DA method's settings for da_sensitivity(): the rows of DA_SETTINGS, as
+# a list by setting of list(type, default, values).
+da_settings <- function (id) {
+  rows <- DA_SETTINGS[DA_SETTINGS$id == id, , drop = FALSE]
+  out  <- lapply(seq_len(nrow(rows)), function (i)
+    list(type = rows$type[[i]], default = rows$default[[i]], values = rows$values[[i]]) )
+  stats::setNames(out, rows$setting)
+}

@@ -8,6 +8,7 @@
 // are the kernels'.
 
 #include "ord.h"
+#include "result_table.h"
 #include "dist_tests.h"
 #include "call.h"
 #include "linalg.h"
@@ -906,6 +907,8 @@ const mi_node *mi_result_table (const mi_node *fit, const char *part) {
   if (strcmp(kind->v.s[kind->n - 1], "ord") == 0) return ord_table(fit, part);
   if (strcmp(own, "ord_biplot") == 0) return mi_id_frame(fit, "feature");
 
+  if (strcmp(own, "beta_partition") == 0)       return mi_result_frame(fit, NULL);
+  if (strcmp(own, "beta_partition_multi") == 0) return !mi_node_get(fit, part) ? NULL : mi_result_frame(fit, part);
   if (strcmp(own, "source") == 0) return mi_source_table(fit, part);
   if (strcmp(own, "random_forest") == 0) return mi_forest_table(fit, part);
 

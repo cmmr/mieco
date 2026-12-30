@@ -662,6 +662,25 @@ wide('nmit-nuclear',               'nmit', '--subjects', 'subject', '--data', 'w
 result('dysbiosis_score',          'dysbiosis_score', '--dm', 'wide_dm.moxi', '--groups', 'site', '--control', 'gut', '--data', 'wide_meta.tsv', '--subjects', 'subject')
 result('dysbiosis_score-split',    'dysbiosis_score', '--dm', 'wide_dm.moxi', '--groups', 'site', '--control', 'gut', '--data', 'wide_meta.tsv', '--average', 'mean', '--split', 'batch')
 
+# Where the samples are, the partition of their dissimilarity, one number per subject,
+# the power of a comparison of compositions, and a test at several settings.
+table_file(matrix(c((1:24 * 53L) %% 90L - 30, (1:24 * 29L) %% 60L - 20.5), 24, dimnames = list(rownames(W), c('lon', 'lat'))), 'places.tsv')
+result('geo_dist',                 'geo_dist', '--space', '@places.tsv')
+result('geo_dist-geodesic',        'geo_dist', '--space', '@places.tsv', '--method', 'geodesic', '--units', 'm')
+result('dbmem',                    'dbmem', '--space', '@places.tsv')
+result('dbmem-all',                'dbmem', '--space', 'day', 'age', '--data', 'wide_meta.tsv', '--autocor', 'all', '--threshold', '20')
+result('moran_i',                  'moran_i', '--x', 'age', '--space', '@wide_dm.moxi', '--data', 'wide_meta.tsv', '--permutations', '19')
+result('moran_i-style',            'moran_i', '--x', 'age', '--space', '@wide_dm.moxi', '--data', 'wide_meta.tsv', '--permutations', '19', '--style', 'variance', '--alternative', 'two.sided', '--seed', '3')
+wide('beta_partition',             'beta_partition', '--index', 'bray', '--clust', 'average')
+wide('beta_partition-split',       'beta_partition', '--split', 'batch', '--data', 'wide_meta.tsv')
+wide('beta_partition_multi',       'beta_partition_multi', '--index', 'jaccard', '--n_sites', '5', '--n_draws', '9')
+wide('beta_partition_multi-split', 'beta_partition_multi', '--index', 'ruzicka', '--split', 'batch', '--data', 'wide_meta.tsv')
+result('subject_summary',          'subject_summary', '--x', 'places.tsv', long, '--measure', 'slope')
+result('subject_summary-change',   'subject_summary', '--x', 'places.tsv', long, '--measure', 'change', '--baseline', '1')
+wide('composition_power',          'composition_power', '--groups', 'site', '--data', 'wide_meta.tsv', '--n_draws', '20', '--sizes', '3', '6')
+wide('da_sensitivity',             'da_sensitivity', '--test', 'da_ttest', '--groups', 'batch', '--data', 'wide_meta.tsv', '--zeros', 'true')
+wide('da_sensitivity-crossed',     'da_sensitivity', '--test', 'da_lm', '--formula', '~ batch + ph', '--data', 'wide_meta.tsv', '--norm', 'clr', 'log', '--pseudocount', '0.5', '1', '--crossed')
+
 # Contaminants, by the concentration of DNA (`age`) and the negative controls.
 control <- function (name, fn, ...) of_values(name, fn, list(counts = 'wide.tsv'), neg = wide_meta$batch == 'b1' & wide_meta$day < 3, ...)
 control('decontam',                'decontam', conc = wide_meta$age + 1)

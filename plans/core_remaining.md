@@ -1,0 +1,153 @@
+# The functions still computed in R
+
+2026-12-29. 291 of the package's functions were calls of the core's (`native_fn()`, `R/native_call.r`;
+[core_call.md](core_call.md), "R functions as calls of the native ones"). This is the list of those that
+weren't, what each takes from R, and whether it can move; then what was moved, and how. **Now 299 are:**
+`geo_dist()`, `dbmem()`, `moran_i()`, `beta_partition()`, `beta_partition_multi()`, `subject_summary()`,
+`composition_power()` and `da_sensitivity()` are the core's, in R, Python and the C program. What still
+computes in R is what mgcv fits, and tables that are made to be drawn.
+
+The list is every export of `NAMESPACE` whose body has neither `native_fn()` nor `native_predict()`, without
+what computes nothing of its own: printing, the replay of plots (`plot_<kind>()`, one line each in `R/plot_fns.r`),
+the command line (`mieco_cli()`), the schema (`mieco_schema()`, `mieco_check()`, `mieco_resolve()`), and accessors
+(`list_*()`, `match_*()`, `is_mieco()`, `methods_text()`, `n_cpus()`, `mieco_data()`).
+
+## The list
+
+| Function | R code | What it took from R | |
+|:--|:--|:--|:--|
+| `geo_dist()` | 200 lines | nothing: reads two columns; its kernel is `geo_dist.c` | **moved** |
+| `dbmem()` | 110 | nothing; `dbmem.c` | **moved** |
+| `moran_i()` | 400 | sums, a normal's tail; `moran_i.c` | **moved** |
+| `beta_partition()`, `beta_partition_multi()` | 210 | R's `split_run()`, for `split`; `beta_div.c` | **moved**, `split` too |
+| `subject_summary()` | 150 | plain sums by subject | **moved** |
+| `composition_power()` | 220 | a chi-square quantile; `composition_power.c` | **moved** |
+| `da_sensitivity()` | 700 | `withCallingHandlers()` around runs of `da_test()`, which is native | **moved**: `mi_try()` around `mi_call()` |
+| `alpha_gam()`, and `alpha_test(test = "gam")` | 900 | **mgcv** (GPL): `gam()`, `predict.gam()`, `summary.gam()`, `s()`, `nb()`, `betar()` | not started: below |
+| `ord_surface()` | 600 | **mgcv**: `gam()`, `te()`, `nb()`, `tw()`; `glm()`, `poly()` for the plain surfaces | not started: below |
+| `split_run()` (not exported; `R/split.r`) | 1,800 | it runs *R* functions, with their environments and calls | goes with the last function that needs it: below |
+| `coda_dendrogram()` | 450 | draws, and returns a table; `log_ratio_coords`, `hclust_tree()` are the core's | can: below |
+| `plot_abundance()`, `plot_composition()`, `plot_ternary()`, `plot_frequency()` | 1,900 | the table that is drawn is made in R (kernels in C: `composition_barplot.c`, `ternary_plot.c`), the drawing is the core's | can, but it is a plot's work ([core_plots.md](core_plots.md)) |
+| `alpha_table()`, `da_table()`, `result_parts()`, `split_level()` | 150 | only re-arrange a result | the core has the first three by name with a dot, for the other bindings |
+| `read_biom()`, `write_biom()`, `read_moxi()`, `read_result()`, `write_result()` | 250 | R's objects of other packages around the core's readers | are calls of the core already, under other names |
+| `blas_threads()` | 10 | sets R's BLAS | no: about R itself |
+
+
+## What was built
+
+All of it is ported from mieco's own R code (MIT, the owner's). No other source was read. The kernels, and
+whose they are, are as they were (`inst/COPYRIGHTS`).
+
+| Functions | File |
+|:--|:--|
+| `geo_dist()`, `dbmem()`, `moran_i()` | `src/core/call_space.c`, new |
+| `da_sensitivity()` | `src/core/call_sensitivity.c`, new; `DA_SETTINGS` and each method's effect come to the core by `data-raw/frame_tables.r` (`MI_DA_SETTINGS`, `MI_DA_EFFECTS`) |
+| `beta_partition()`, `beta_partition_multi()` | `call_beta.c`; `mi_dist_clust_as()` (`call_clust.c`) puts one matrix in the order of another; `split` knows `whole` and the table `value` (`frame_split.c`), and has these tables from `mi_result_frame()` |
+| `subject_summary()` | `call_longitudinal.c` |
+| `composition_power()` | `call_power.c`, on `alpha_power()`'s sizes and table |
+
+**`da_sensitivity()`** runs `da_test()` by `mi_call()`. The base run's warnings are passed on as they came; the others'
+are collected and given once; a run that fails with a value that the call didn't give is left out, with its reason, else its
+error is the call's. What "auto" chose is said once for each method and argument, as `say_auto()` did. Its `data` is
+an argument in `...`, so a study given as `counts` (`dataset.c`, `native_data()`) is asked for its metadata as for `da_test()`.
+
+**In the C program** `--pseudocount 0.5 1`, `--zeros true` and `--crossed` work: `.schema_takes` already
+widened the settings, and only a guard in `data-raw/cli_schema.r` had kept the function out. **Galaxy and nf-core** have a tool
+and a module of each of the others but `geo_dist()` in nf-core (the example study has no places), and none of `da_sensitivity()`, whose
+form would need every method's own arguments. An argument that says where the samples are (`space`) is a
+choice of columns there, or a file (`with_places()`, `galaxy_tools.py`).
+
+### How it was tested
+
+For each function: a parity test in the way of the recipe (every form of input, every argument at good and bad
+values, `split`), then stored as digests in `tests/full/expected/native_{space,partition,subjects,composition,sensitivity}.rds`, which
+`test-native_stored.r` runs; and random calls compared once.
+
+| | Stored cases (with a result) | Random calls (with a result) | Differing |
+|:--|--:|--:|:--|
+| `geo_dist()`, `dbmem()`, `moran_i()` | 2,736 (883) | 6,000 (4,160) | 0 |
+| `beta_partition()`, `beta_partition_multi()` | 2,275 (1,051) | 4,000 (2,724) | 0 |
+| `subject_summary()` | 1,054 (475) | 2,000 (1,989) | 0 |
+| `composition_power()` | 745 (227) | 2,000 (1,564) | 0 |
+| `da_sensitivity()` | 747 (314) | 2,600 (2,153) | 3: an error, below |
+
+"0" is `identical()`: every bit, attribute, its place, warning and message. Before that, the R code's sums were made
+the core's (`mi_sum()`), and compared with the release's by random calls: `moran_i()` differs in 215 of 3,944 calls, by at most
+1.1e-14 of the number (no p-value of a permutation test changed); `subject_summary()` and `composition_power()` in none of 2,000 each.
+`test_core` has 24 calls with R's numbers (1e-9 of the sum of their sizes), and Python 15 fixtures.
+
+**What was run** (2026-12-30): the build tier with the C program (71,276 results; R 4.3.3); the stored cases and these functions' own tests with
+R 4.5.2 and 3.6.3 as well; CTest with `MIECO_SAME_BITS=1` (`core`, `core_exits`, `cli`); `test_core` with the address and undefined-behaviour sanitizers, for
+Windows (MinGW, under Wine) and for Arm (QEMU); Python's tests; nf-test for the six new modules, whose snapshots it made; the examples of the help pages and calls
+as people write them, in the old package and the new. *Not run:* macOS; Galaxy's tools (`planemo`), which are only as their generator writes them.
+
+### Where the two differ
+
+- `moran_i(style = )`, `alternative`: a choice that is none has mieco's words, not `match.arg()`'s, and is a `mieco_input_error`.
+- `da_sensitivity()` with the default pseudocounts, of a table with missing values or of text: base R's error of `if` or `round()` came
+  first; now the test's own, "`counts` must not contain NA ...".
+- `da_sensitivity()` of a model without covariates (`~ 1`): an error of `data.frame()`'s before; a result without rows now.
+- Settings and groups in `...` without a name, or by the start of one, are recorded in the history by their whole names.
+- `subject_summary()`: a list as `subjects` is an input error. Columns of `data` without names are called V1, V2, ..., and so can be in
+  the result; R's function left them out.
+- `geo_dist()`: a missing name of a column says nothing of what the column holds; R stopped with "missing value where TRUE/FALSE needed".
+
+### Found on the way
+
+- `cpus` in a wrapper's `...` went into the core's record of the call, as R's `mieco_begin()` never had it: only `da_sensitivity()` showed it (its result
+  is its own; the wrappers' are their methods'). Mended in `mi_frame_begin()`. The parity test hadn't given `cpus`; the validation tier did.
+- The rules of a method's arguments (`mieco_check()`, and so the command line) refuse `--zeros` beside `--pseudocount`, which the test itself can't take
+  together but `da_sensitivity()` can vary both of. As it was: not changed.
+- `data-raw/bindings/common.py` and the generators took an `object` that is a table *or* columns (`space`) as a file only.
+- A study (`Dataset`, a moxi file) given to `da_test(test = "lefse", taxonomy = TRUE)` didn't hand over its taxonomy, as R does. Mended
+  in the line that `da_sensitivity()` needed (`dataset.c`).
+- `composition_power()` warns "NaNs produced" when a pilot's groups vary less than a multinomial, so that Cramer's phi has no value: kept
+  as it was. *It should be `NA`, without a word, or with mieco's.*
+
+
+## What is left
+
+### `alpha_gam()` and `ord_surface()`
+
+They call mgcv, which is GPL: its source must not be read, and was not. What a core version would take, from the papers that mgcv's
+help cites (Wood 2003, thin plate regression splines; 2011, REML by P-IRLS; 2013, p-values of smooths; Wood, Pya and Saefken 2016,
+the extended families; Wood 2017, the book):
+
+1. **Bases and penalties**: thin plate regression splines in one and two dimensions (the default, `bs = "tp"`: a truncated
+   eigendecomposition of the radial basis with its null space), cubic (`"cr"`, `"cc"`), random effects (`"re"`), `by =`, tensor products
+   (`te()`), shrinkage (`"ts"`, `select = TRUE`), and the constraints that make smooths of one model identifiable.
+2. **Fitting**: penalized least squares, and P-IRLS for the Poisson, Gamma, beta, negative binomial (its theta estimated) and Tweedie families;
+   the smoothing parameters by Newton steps on REML, ML or GCV, which needs the derivatives of the fit in each. This is the bulk.
+3. **Inference**: effective degrees of freedom, the Bayesian covariance, the tests of smooths (a statistic of fractional rank, whose
+   null distribution is a weighted sum of chi-squares), the test of a random effect, `AIC` with its correction.
+
+Some 3,000 to 4,000 lines of C. The numbers would not be mgcv's to the digit: where a search stops, and the choice of a basis's
+signs, are its own. Data with an answer (a well determined smooth) could agree to about 1e-6 in fitted values.
+
+*Recommendation:* **leave both to R.** In the other bindings `alpha_test(test = "gam")` says that the core has no `alpha_gam()`. What
+users of Python and the command line would miss most is a smooth of time or of pH for one alpha metric. If one asks, a small
+function of the core's own (a Gaussian model with cubic splines and random intercepts, by REML, under a name that isn't `alpha_gam`) is
+the first tenth of the work, can be written from the papers and tested against mgcv's output, and doesn't have to match it.
+
+### `split_run()`
+
+R's own is now needed by three kinds of call: `alpha_gam(split = )`, `ord_surface()` of a split ordination, and `alpha_*(x ~ g, split = )`,
+whose left side only R can look up. It turns on what only R has: the frames of the function that called it, `substitute()`, `sys.call()`.
+It does not fit the core, which has its own (`frame_split.c`). *Recommendation:* evaluate the left side of `x ~ g` in the binding
+(`native_sides()` does it already for `alpha_test()`), and then cut `R/split.r` to what the two mgcv functions need: some 600 of its 1,800 lines, with
+no change for a user. Not done here: the registry `SPLIT_FNS` in the same file is the source of the core's table, and
+its help pages are made from it, so it wants a pass of its own.
+
+### `coda_dendrogram()`
+
+Its table (the balances' means, variances and quantiles by group, and the layout) needs nothing of R. What stops a one-line body is that it draws while it
+computes, and returns its table invisibly. *Recommendation:* with `plot_abundance()` and the others that make a table to draw:
+a `.coda_dendrogram` of the core's that gives the table and the figure's parts, as `plot_tree()` has.
+
+
+## Open decisions, each with a recommendation
+
+1. **A module and a tool for `da_sensitivity()`**: in Galaxy as an option of each test's tool ("try other settings"), rather than a tool of its own. *When someone asks.*
+2. **`geo_dist()`'s example**: the study of the bindings has no longitudes and latitudes, so its help in Python has no example and nf-core no module. *Add two columns to
+   `example_study.py` at its next change*: every snapshot of it changes with them.
+3. **`da_sensitivity(~ 1)`**: a result without rows says little. *An input error that the model has no covariate*; not changed, for it is no longer a crash.

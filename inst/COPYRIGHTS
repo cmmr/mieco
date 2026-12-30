@@ -1009,7 +1009,7 @@ Comment: lz_sym_eigen() and lz_gen_eigenvalues() follow the JAMA routines
  are in the public domain, and themselves follow EISPACK. Noted as a
  courtesy; no licence terms apply.
 
-Files: src/r_dbmem.c src/core/dbmem.c
+Files: src/core/dbmem.c
 Comment: The QL iteration in dbm_eigen() follows the JAMA routine tql2()
  (JAMA: A Java Matrix Package, by The MathWorks and the National Institute
  of Standards and Technology), which is in the public domain, and itself

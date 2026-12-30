@@ -1,0 +1,137 @@
+<tool id="mieco_subject_summary" name="mieco subject_summary" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>One Number per Subject</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco subject_summary
+    --x '$x'
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        --subjects "\$(column '$samples_data.data' $samples_data.subjects)"
+        #if $samples_data.states
+            --states "\$(column '$samples_data.data' $samples_data.states)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        --subjects '$samples_data.subjects'
+        #if str($samples_data.states).strip()
+            --states '$samples_data.states'
+        #end if
+    #end if
+    #if str($measure) != 'mean'
+        --measure '$measure'
+    #end if
+    #if str($baseline) != ''
+        --baseline $baseline
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--x" type="data" format="tabular,binary" label="The values" help="A numeric vector with one value per sample (such as from alpha_div()), or a matrix or data frame with a row per sample and a column per metric (such as sapply(c('shannon', 'observed'), alpha_div, counts = counts))."/>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--subjects" type="data_column" data_ref="data" use_header_names="true" label="The subject of each sample" help="Whatever was sampled repeatedly (a person, a mouse, a plot of soil, a bioreactor)."/>
+                <param argument="--states" type="data_column" data_ref="data" use_header_names="true" optional="true" label="The time of each sample, as a number (days, weeks, or visit numbers)" help="One value per sample, or the name of a column of data."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--subjects" type="text" optional="false" label="The subject of each sample" help="Whatever was sampled repeatedly (a person, a mouse, a plot of soil, a bioreactor). The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--states" type="text" optional="true" label="The time of each sample, as a number (days, weeks, or visit numbers)" help="One value per sample, or the name of a column of data. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--measure" type="select" label="The number each subject gets, from its own samples" help="Mean (the default): the average of its values.">
+            <option value="mean" selected="true">mean</option>
+            <option value="slope">slope</option>
+            <option value="auc">auc</option>
+            <option value="change">change</option>
+        </param>
+        <param argument="--baseline" type="float" optional="true" label="Baseline" help="For measure = 'change': the time point to measure change from, one of the values of states. Empty: nothing (the default) for each subject's own first time point."/>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="x" value="adiv.moxi" ftype="binary"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="subjects" value="3"/>
+                <param name="states" value="4"/>
+            </conditional>
+            <param name="measure" value="slope"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--x "/>
+                <has_text text="--subjects "/>
+                <has_text text="--states "/>
+                <has_text text="--data "/>
+                <has_text text="--measure "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+One Number per Subject
+========================
+
+For repeated measures: reduces each subject's samples to one number (the mean, the slope over time, the area under the curve, or the change from baseline), so that an ordinary test of one value per subject can follow, such as ``alpha_wilcoxon()`` or ``alpha_ttest()``. This is the "summary measures" analysis of serial measurements (Matthews et al. 1990), the safest repeated-measures analysis for small studies.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A data frame with a row per subject, its row names the subjects (in the order of their factor levels, or sorted). Its columns:
+
+- The subject: named as the column of ``data`` that ``subjects`` names, else ``subject``.
+- Every other column of ``data`` that has a single value within each subject (such as its group, sex or treatment), except ``states``'s.
+- ``n_samples``: the number of the subject's samples.
+- One column per metric of ``x`` (named as ``x``'s columns, or for a vector, its variable name): the subject's summary.
+
+A subject that has too few values for ``measure`` gets ``NA``, with a warning: ``slope`` and ``auc`` need two or more time points, and ``change`` a value at ``baseline`` and at a later time point. Attributes: ``measure``, and ``baseline`` when given.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/subject_summary.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1136/bmj.300.6719.230</citation>
+    </expand>
+</tool>

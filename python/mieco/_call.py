@@ -80,6 +80,9 @@ def run(fn, args):
     if not has(fn):
         raise NotNativeError(fn, _schema.known(fn))
     specs = PREDICT if fn == ".predict" else _schema.arguments(fn)
+    via = (specs or {}).get("...", {}).get("via")  # Whose arguments its `...` are too: da_sensitivity()'s, da_test()'s.
+    if via:
+        specs = {**_schema.arguments(via), **specs}
     if specs is not None and fn != ".predict":
         names = {_schema.python_name(name): name for name in specs}
         args = {names.get(name, name): value for name, value in args.items()}

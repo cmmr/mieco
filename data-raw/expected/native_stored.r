@@ -25,6 +25,8 @@
 #
 #   at 5cc6ebf:  lm, for alpha_lm and backward_select, with n = Inf, m = 300
 #   at ee46c41:  the others, n = Inf, m = 0 (alpha_clme(): 60)
+#   later, all with n = Inf, m = 0 (plans/core_remaining.md):
+#     00217934 space, 0b63ff17 partition, 284ed944 subjects, f2865def composition, 73525041 sensitivity
 #
 # To see what the R code gave in a case, install that commit in a library of its
 # own and run the case there.

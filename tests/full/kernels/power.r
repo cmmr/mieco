@@ -99,3 +99,14 @@ alpha_power_draws <- function (v, g, size, s, n_draws, id, seed, cpus) {
       core_pf((ss / df) / (fit$rss / dfres), df, dfres, lower.tail = FALSE)
     } )
 }
+
+# Wilson's score interval for x successes in n, as prop.test(correct =
+# FALSE).
+power_wilson <- function (x, n, conf_level) {
+  z  <- core_qnorm(1 - (1 - conf_level) / 2)
+  p  <- x / n
+  z2 <- z * z
+  ce <- (p + z2 / (2 * n)) / (1 + z2 / n)
+  hw <- z * sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / (1 + z2 / n)
+  list(lower = pmax(0, ce - hw), upper = pmin(1, ce + hw))
+}

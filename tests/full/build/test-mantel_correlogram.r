@@ -119,13 +119,13 @@
     k  <- which(!is.na(ra$r))
     expect_identical(
       ra$p_value[k],
-      vapply(k, function (i) mieco:::perm_p(ra$r[[i]], attr(ra, 'r_perm')[i, ], alt), 0),
+      vapply(k, function (i) perm_p(ra$r[[i]], attr(ra, 'r_perm')[i, ], alt), 0),
       info = alt )
   }
   k <- which(!is.na(res$r))
   expect_identical(
     res$p_value[k],
-    vapply(k, function (i) mieco:::perm_p(
+    vapply(k, function (i) perm_p(
       res$r[[i]], attr(res, 'r_perm')[i, ], if (res$r[[i]] > 0) 'greater' else 'less'), 0) )
 
   # p_adjust and progressive.

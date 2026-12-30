@@ -1,0 +1,166 @@
+<tool id="mieco_moran_i" name="mieco moran_i" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Moran's I Test of Spatial Autocorrelation</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco moran_i
+    #if $space_file
+        --space '@$space_file'
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        --x "\$(column '$samples_data.data' $samples_data.x)"
+        #if $samples_data.space
+            --space
+            #for $one in str($samples_data.space).split(',')
+                "\$(column '$samples_data.data' $one)"
+            #end for
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        --x '$samples_data.x'
+        #if str($samples_data.space).strip()
+            --space
+            #for $word in [w.strip() for w in str($samples_data.space).replace('__cn__', '\n').splitlines() if w.strip()]
+                '$word'
+            #end for
+        #end if
+    #end if
+    #if str($style) != 'row'
+        --style '$style'
+    #end if
+    #if str($alternative) != 'greater'
+        --alternative '$alternative'
+    #end if
+    #if float(str($permutations)) != 999
+        --permutations $permutations
+    #end if
+    #if float(str($advanced.seed)) != 0
+        --seed $advanced.seed
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param name="space_file" argument="--space" type="data" format="tabular,binary" optional="true" label="The samples' positions, in one of three forms: a file" help="Or columns of the metadata, below."/>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--x" type="data_column" data_ref="data" use_header_names="true" label="The variable" help="A numeric vector with one value per sample, matched to the samples of space by name when both have names, otherwise in the same order."/>
+                <param argument="--space" type="data_column" data_ref="data" use_header_names="true" multiple="true" optional="true" label="The samples' positions, in one of three forms" help="Spatial weights: a square numeric matrix, samples × samples, where space[i, j] is the weight of sample j as a neighbour of sample i: larger for closer samples, and 0 for samples that aren't neighbours."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--x" type="text" optional="false" label="The variable" help="A numeric vector with one value per sample, matched to the samples of space by name when both have names, otherwise in the same order. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--space" type="text" area="true" optional="true" label="The samples' positions, in one of three forms" help="Spatial weights: a square numeric matrix, samples × samples, where space[i, j] is the weight of sample j as a neighbour of sample i: larger for closer samples, and 0 for samples that aren't neighbours. Names of columns, one per line.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--style" type="select" label="Style" help="How the weights are transformed before use, as esda's transformation (and spdep's style): row: row-standardised, so that each sample's weights sum to 1 (esda's and spdep's default); binary: every non-zero weight becomes 1; variance: variance-stabilising (Tiefelsdorf et al. 1999): each sample's weights are divided by the square root of their sum of squares, then all are scaled to sum to the number of samples; none: as given.">
+            <option value="row" selected="true">row</option>
+            <option value="binary">binary</option>
+            <option value="variance">variance</option>
+            <option value="none">none</option>
+        </param>
+        <param argument="--alternative" type="select" label="Alternative" help="Which values of I count as more extreme than the observed one, for both the permutation and the analytic p-values: greater (more positive: neighbours are more alike than by chance), less (more negative: neighbours are less alike), or two.sided.">
+            <option value="two.sided">two.sided</option>
+            <option value="less">less</option>
+            <option value="greater" selected="true">greater</option>
+        </param>
+        <param argument="--permutations" type="integer" value="999" min="0" max="100000000" label="The number of permutations"/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--seed" type="integer" value="0" label="An integer seed for the random permutations"/>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The result's table is always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="x" value="11"/>
+                <param name="space" value="9,8"/>
+            </conditional>
+            <param name="permutations" value="99"/>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--x "/>
+                <has_text text="--space "/>
+                <has_text text="--data "/>
+                <has_text text="--permutations "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Moran's I Test of Spatial Autocorrelation
+===========================================
+
+Tests whether a numeric variable, such as a taxon's abundance or a sample's alpha diversity, is more similar (or less similar) at nearby sites than at distant ones. Gives the same statistic and analytic tests as PySAL's ``esda.Moran``, with a permutation test computed in parallel C.
+
+**What it gives**
+
+As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
+
+A list with:
+
+- ``statistic``: Moran's I, ``c(I = ...)``.
+- ``p_value``: The permutation p-value.
+- ``z``: The standardized effect size, ``(I - mean(i_perm)) / sd(i_perm)``.
+- ``n_perm``: The number of permutations.
+- ``expected``: The expected value of I under no spatial autocorrelation, -1 / (n - 1).
+- ``sd_norm``, ``p_value_norm``: The standard deviation of I, and the analytic p-value of (I - E[I]) / sd, under the normality assumption (esda's ``seI_norm`` and ``p_norm``).
+- ``sd_rand``, ``p_value_rand``: The same under the randomisation assumption (esda's ``seI_rand`` and ``p_rand``; spdep's default; and ``ape::Moran.I()``'s ``sd`` and ``p.value``).
+- ``style``: How the weights were transformed.
+- ``alternative``: ``greater``, ``less``, or ``two.sided``.
+- ``n``: The number of samples.
+- ``space_type``: What ``space`` was, which says how the weights were made: ``weights``, ``distances`` or ``coordinates``.
+- ``permutation``: ``free`` or ``supplied matrix``.
+
+Attribute ``i_perm`` is a vector of the statistics of the permutations, as esda's ``sim``. The table gives the main results as one row, and ``plot()`` draws ``plot_null()`` (see test_plots).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+The function's own page: https://cmmr.github.io/mieco/reference/moran_i.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.2307/2332142</citation>
+        <citation type="doi">10.1068/a310165</citation>
+    </expand>
+</tool>

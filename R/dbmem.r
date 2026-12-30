@@ -172,76 +172,7 @@
 #'
 dbmem <- function (
     space, data = NULL, threshold = NULL, autocor = 'positive', cpus = n_cpus() ) {
-  mieco_begin('dbmem')
-
-  validate_cpus()
-
-  if (!is.character(autocor) || length(autocor) != 1 || is.na(autocor) ||
-      is.na(code <- pmatch(autocor, c('positive', 'negative', 'non-null', 'all'))))
-    stop_input('`autocor` must be "positive", "negative", "non-null", or "all".', arg = 'autocor')
-
-  if (missing(space) || is.null(space))
-    stop_input('`space` is required: coordinates, or distances.', arg = 'space')
-
-  if (!is.null(threshold) && (
-      !is.numeric(threshold) || length(threshold) != 1 || is.na(threshold) ||
-      !is.finite(threshold) || !(threshold > 0) ))
-    stop_input('`threshold` must be a positive number, or NULL.', arg = 'threshold')
-
-  sp <- moran_space(space, data, distances = TRUE)
-  n  <- sp$n
-
-  if (n < 3)
-    stop_input('`space` must have at least 3 samples.', arg = 'space')
-
-  res <- .Call(
-    C_dbmem, sp$w, n, if (is.null(threshold)) NA_real_ else as.double(threshold),
-    code - 1L, cpus )
-
-  if (res$n_pairs == 0) {
-    if (res$mst == 0)
-      stop_input('Every sample of `space` is at the same place.')
-    stop_input(
-      sprintf(
-        'No two samples are within `threshold` (%s) of each other. ',
-        format(res$threshold, digits = 4) ),
-      'The default, the longest edge of the minimum spanning tree, is ',
-      format(res$mst, digits = 4), '.' )
-  }
-
-  # With the same allowance for rounding as the neighbours (src/core/dbmem.c).
-  if (res$threshold * (1 + 1e-6) < res$mst)
-    warning(
-      sprintf(
-        '`threshold` (%s) is below the longest edge of the minimum spanning tree (%s), ',
-        format(res$threshold, digits = 4), format(res$mst, digits = 4) ),
-      'so some samples aren\'t connected to the others through neighbours',
-      if (res$islands > 0) sprintf(
-        ', and %d %s none', res$islands,
-        if (res$islands == 1) 'sample has' else 'samples have' ),
-      '.', call. = FALSE )
-
-  if (!res$converged) # nocov start
-    warning('The eigendecomposition did not converge; MEMs may be inexact.', call. = FALSE)
-  # nocov end
-
-  k  <- ncol(res$vectors)
-  nm <- if (k > 0) paste0('MEM', seq_len(k)) else character(0)
-
-  if (k == 0)
-    warning(
-      'No MEM has ', switch(code, 'positive', 'negative', 'non-zero', ''), # nocov (only "positive" can keep none: C W C's trace is negative, so a negative MEM always exists)
-      ' spatial autocorrelation.', call. = FALSE )
-
-  out <- res$vectors
-  dimnames(out) <- list(sp$labels, nm)
-
-  attr(out, 'values')    <- stats::setNames(res$values, nm)
-  attr(out, 'moran_i')   <- stats::setNames(res$moran, nm)
-  attr(out, 'threshold') <- res$threshold
-  attr(out, 'method')    <- 'dbmem'
-  out <- new_mieco(out, 'dbmem', plots = c('bar', 'map'), base = c('matrix', 'array'))
-  out
+  native_fn('dbmem')
 }
 
 

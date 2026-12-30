@@ -71,6 +71,34 @@ static void reorder_parallel (mi_node *d, int n, const int *ord) {
 }
 
 
+// dist_reorder(), of a finished result, whose attribute `order` is then `ord`.
+static void set_order (mi_node *d, int n, mi_node *ord) {
+  mi_pool *pool = mi_result_pool();
+  clust_reorder(d->v.d, n, ord->v.i);
+  reorder_parallel(d, n, ord->v.i);
+
+  // Samples without names are named by their places in the input.
+  const mi_node *ids    = mi_node_attr(d, "Labels");
+  mi_node       *labels = mi_node_new(pool, MI_T_STRING, (size_t) n);
+  for (int i = 0; i < n; i++)
+    labels->v.s[i] = ids ? ids->v.s[ord->v.i[i] - 1] : mi_pool_string(pool, mi_text("%d", ord->v.i[i]));
+
+  mi_node *info = mi_node_attr(d, ".mieco");   // Stays the last.
+  mi_node_set_attr(pool, d, ".mieco", NULL);
+  mi_node_set_attr(pool, d, "Labels", labels);
+  mi_node_set_attr(pool, d, "order",  ord);
+  mi_node_set_attr(pool, d, ".mieco", info);
+}
+
+// The same samples' other distances `d`, in the order that `clust` gave to `by`.
+void mi_dist_clust_as (const mi_frame_t *f, mi_node *d, const mi_node *by) {
+  if (!f->clust) return;
+  mi_node *ord = mi_node_attr(by, "order");
+  if (ord) set_order(d, mi_node_attr(d, "Size")->v.i[0], ord);
+  mi_set_mieco(d, "clust", mi_node_get(mi_node_attr(by, ".mieco"), "clust"));
+}
+
+
 //======================================================
 // `d`, a finished result, with its samples in the order
 // that `clust` asks for: attribute `order` has the input
@@ -106,20 +134,7 @@ void mi_dist_clust (const mi_frame_t *f, mi_node *d) {
     if (n < 3)                                        for (int i = 0; i < n; i++) ord->v.i[i] = i + 1;
     else if (!named && strcmp(f->clust, "pcoa") == 0) clust_by_pcoa(from, n, f->cpus, ord->v.i);
     else                                              clust_by_linkage(from, n, f->clust, ord->v.i);
-    clust_reorder(d->v.d, n, ord->v.i);
-    reorder_parallel(d, n, ord->v.i);
-    
-    // Samples without names are named by their places in the input.
-    const mi_node *ids    = mi_node_attr(d, "Labels");
-    mi_node       *labels = mi_node_new(pool, MI_T_STRING, (size_t) n);
-    for (int i = 0; i < n; i++)
-      labels->v.s[i] = ids ? ids->v.s[ord->v.i[i] - 1] : mi_pool_string(pool, mi_text("%d", ord->v.i[i]));
-    
-    mi_node *info = mi_node_attr(d, ".mieco");   // Stays the last.
-    mi_node_set_attr(pool, d, ".mieco", NULL);
-    mi_node_set_attr(pool, d, "Labels", labels);
-    mi_node_set_attr(pool, d, "order",  ord);
-    mi_node_set_attr(pool, d, ".mieco", info);
+    set_order(d, n, ord);
   }
   mi_set_mieco(d, "clust", named ? mi_result_node(given) : mi_node_string(pool, f->clust));
 }

@@ -2,7 +2,6 @@
 # Licensed under the MIT License: https://opensource.org/license/mit
 
 
-
 # The settings of each DA method that da_sensitivity() can vary: arguments
 # with no right value, which a sensitivity analysis reruns the method over.
 #
@@ -182,18 +181,6 @@ DA_TESTS <- local({
 })
 
 DA_DIGIT_ALIASES <- c(aldex3 = 'dirmult_lm')
-
-
-
-# A DA method's settings for da_sensitivity(): the rows of DA_SETTINGS, as
-# a list by setting of list(type, default, values).
-da_settings <- function (id) {
-  rows <- DA_SETTINGS[DA_SETTINGS$id == id, , drop = FALSE]
-  out  <- lapply(seq_len(nrow(rows)), function (i)
-    list(type = rows$type[[i]], default = rows$default[[i]], values = rows$values[[i]]) )
-  stats::setNames(out, rows$setting)
-}
-
 
 
 #' Differential Abundance Testing
@@ -395,7 +382,6 @@ da_settings <- function (id) {
 da_test <- function (counts, test, groups = NULL, data = NULL, given = NULL, ..., formula = NULL, split = NULL) {
   native_fn('da_test')
 }
-
 
 
 #' Find and Browse Differential Abundance Methods
@@ -601,7 +587,6 @@ da_method_name <- function (id) {
 }
 
 
-
 #' One Table from Any Differential Abundance Result
 #'
 #' Every differential-abundance method of [da_test()] returns a data frame
@@ -720,15 +705,4 @@ da_table <- function (x) {
 da_ftests <- function (x) {
   by <- attr(x, 'by', exact = TRUE)
   identical(attr(x, 'method', exact = TRUE), 'da_lm') && is.character(by) && !identical(by, 'onedf')
-}
-
-
-# Stops for F-test results (da_ftests()) where `what` needs coefficients.
-da_need_coef <- function (x, what) {
-  if (da_ftests(x))
-    stop_input(
-      what, ' needs coefficients, with a direction: this da_lm() result has ',
-      if ('f' %in% names(x)) 'F-tests' else 'tests of whole terms', " (`by = '",
-      attr(x, 'by', exact = TRUE), "'`). Fit it again with `by = 'onedf'`." )
-  invisible()
 }

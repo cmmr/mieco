@@ -468,6 +468,7 @@ cli_fixture_files <- function (fx = cli_fixtures()) {
   tsv('m12.tsv', data.frame(id = rownames(fx$xd), gap = round(sin(1:12), 3), three = rep(c('a', 'b', 'c'), 4L), two = rep(c('u', 'v'), 6L), stringsAsFactors = FALSE))
   tsv('a20.tsv', cli_ids(fx$adiv, 'sample'))
   tsv('xy20.tsv', data.frame(id = ids, lon = 1:20, lat = (1:20)^2 / 10, stringsAsFactors = FALSE))
+  tsv('pi2.tsv', data.frame(group = c('a', 'b'), t1 = c(0.5, 0.4), t2 = c(0.3, 0.4), t3 = 0.2, stringsAsFactors = FALSE))
   tsv('mix20.tsv', data.frame(id = ids, grp = meta$grp, v = 1:20, stringsAsFactors = FALSE))
   tsv('load20.tsv', data.frame(id = ids, load = seq(1, 2, length.out = 20) * 1e9, stringsAsFactors = FALSE))
   tsv('perms20.tsv', cbind(data.frame(id = paste0('p', 1:9), stringsAsFactors = FALSE), as.data.frame(t(vapply(1:9, function (i) (seq_len(20) * c(1L, 2L, 4L, 5L, 8L, 10L, 11L, 13L, 16L)[[i]]) %% 21L, 1:20 + 0)))))
@@ -563,6 +564,13 @@ cli_fixture_cases <- function () {
     c('permanova', dm, m), c('permanova', dm, '--groups', 'x', '--plots', 'subj', m), c('permanova', dm, '--groups', 'one', m), c('check', 'permanova', dm, '--groups', 'grp', '--strata', 'miss', '--split', 'grp', m), c('permanova', dm, '--groups', 'miss', m, p, '--messages', 'json'),
     c('alpha_lm', a, '--formula', '~ x + (day | subj)', m, '--part', 'random_effects', '-'), c('check', 'alpha_lm', a, '--formula', '~ x + (day | subj)', '--split', 'subj', '--term', 'grp', m), c('alpha_clme', a, '--groups', 'g3', m), c('check', 'neutral_model', n, '--groups', 'two', m),
     c('check', 'lefse', n, '--groups', 'one', m), c('check', 'nmit', n, '--subjects', 'miss', m), c('check', 'core_occupancy', '--counts', 'three.tsv'), c('alpha_power', a, '--groups', '@g20.tsv', '--sizes', '5', '--n_draws', '5', '--out', '-'),
+    # Places, power without a pilot, one number per subject, and a test at several settings.
+    c('geo_dist', '--space', '@xy20.tsv', '--units', 'm', r), c('geo_dist', '--space', 'lat', 'lon', '--data', 'xy20.tsv'), c('geo_dist', '--space', 'lon', 'lat', '--data', 'xy20.tsv', '--method', 'geodesic', '--out', '-'), c('geo_dist', '--space', '@xy20.tsv', '--radius', '6371000'),
+    c('dbmem', '--space', '@xy20.tsv', '--autocor', 'all', '--out', '-', '--result', 'new.moxi'), c('dbmem', '--space', '@bray20.moxi', r), c('dbmem', '--space', 'x', 'grp', m), c('moran_i', '--x', 'x', '--space', '@xy20.tsv', m, p, r), c('moran_i', '--x', 'x', '--space', 'day', m), c('moran_i', '--x', 'grp', '--space', '@bray20.moxi', m),
+    c('composition_power', '--pi', 'pi2.tsv', '--theta', '0.02', '--depths', '500', '--sizes', '5', '10', '--n_draws', '9', r), c('composition_power', '--pi', 'pi2.tsv', '--theta', '0.02'), c('composition_power', n, '--groups', 'grp', m, '--n_draws', '5', '--messages', 'json', '--out', '-'),
+    c('subject_summary', a, '--subjects', 'subj', '--states', 'day', m, '--measure', 'slope', r), c('subject_summary', a, '--subjects', 'subj', m, '--measure', 'auc'), c('beta_partition', s, '--index', 'bray', '--split', 'grp', '--clust', 'average', r), c('beta_partition_multi', n, '--n_sites', '30'),
+    c('da_sensitivity', s, '--test', 'ttest', '--groups', 'grp', '--zeros', 'mult', 'gbm', '--pseudocount', '0.5', '1', '--out', '-', r), c('da_sensitivity', s, '--test', 'da_lm', '--formula', '~ x + grp', '--norm', 'clr', 'log', '--pseudocount', 'true', '--crossed', r), c('da_sensitivity', s, '--test', 'linda', '--groups', 'grp', '--norm', 'clr', 'log'),
+    c('da_sensitivity', s, '--test', 'indicator_species', '--groups', 'grp'), c('da_sensitivity', s, '--test', 'edger', '--groups', 'grp', '--split', 'g3'), c('da_sensitivity', '--test', 'linda', '--help'), c('check', 'da_sensitivity', s, '--test', 'da_ttest', '--groups', 'grp', '--zeros', 'mult', 'xx'),
     # Records.
     c('run', 'pcoa20.moxi', '--n_axes', '1', '--call', '-'), c('run', 'rda20.moxi', r), c('check', 'pcoa20.moxi'), c('schema', 'dist_test'), c('schema', 'permanova'),
     # Figures.

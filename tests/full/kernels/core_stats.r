@@ -5,6 +5,8 @@
 
 core_sum      <- function (x) core_number('sum', x)
 
+core_mean     <- function (x) core_number('mean', x)
+
 core_cumsum   <- function (x) core_number('cumsum', x)
 
 core_mad      <- function (x) core_number('mad', x)
@@ -57,3 +59,11 @@ core_pbeta   <- function (q, shape1, shape2, lower.tail = TRUE)
 core_pbinom  <- function (q, size, prob, lower.tail = TRUE)  core_prob('pbinom',  list(q, size, prob), lower.tail)
 
 core_trigamma <- function (x)                                core_prob('trigamma', list(x))
+
+core_sd       <- function (x) core_number('sd', x)
+
+core_col_means <- function (x) .Call(C_core_stats, 'colMeans', la_num(x), NULL, 0)
+
+core_col_sds   <- function (x) vapply(seq_len(ncol(x)), function (j) core_sd(x[, j]), 0)
+
+core_qchisq  <- function (p, df)                             core_prob('qchisq',  list(p, df))

@@ -12,6 +12,7 @@
 #   RESULT_PARTS   the tables of each kind of result
 #   SPLIT_PLOTS    what each plot draws for a split result
 #   SPLIT_FNS      how each function is split
+#   DA_SETTINGS    what da_sensitivity() varies
 #   ALPHA_TESTS    the methods of the wrappers, by the names that a user may
 #   and the like   give them
 #
@@ -108,5 +109,13 @@ table('mi_registry_t', 'MI_METHODS', unlist(lapply(regs, function (r) {
   df <- get_(r)
   vapply(seq_len(nrow(df)), function (i) rows(text(df$id[[i]]), text(r), text(df$name[[i]]), text(df$alt_ids[[i]])), '')
 })), 'NULL, NULL, NULL, NULL')
+
+# What each test of features calls its effect, and the settings that da_sensitivity()
+# varies for it, with the values that it tries.
+da <- get_('DA_TESTS')
+table('mi_words_t', 'MI_DA_EFFECTS', vapply(which(!is.na(da$effect)), function (i) rows(text(da$id[[i]]), text(da$effect[[i]])), ''), 'NULL, NULL')
+ds <- get_('DA_SETTINGS')
+table('mi_da_setting_t', 'MI_DA_SETTINGS', vapply(seq_len(nrow(ds)), function (i)
+  rows(text(ds$id[[i]]), text(ds$setting[[i]]), as.integer(ds$type[[i]] == 'number'), as.integer(ds$default[[i]]), text(paste(ds$values[[i]], collapse = ' '))), ''), 'NULL, NULL, 0, 0, NULL')
 
 writeLines(out[-length(out)], file.path(root, 'src', 'core', 'frame_tables.c'))
