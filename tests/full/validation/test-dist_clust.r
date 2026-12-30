@@ -20,11 +20,13 @@
     expect_null(formals(f)$clust)
   }
 
-  # Each linkage: the samples in hclust()'s leaf order, with their labels.
+  # Each linkage: the samples in the tree's leaf order, with their labels. (These
+  # distances tie, for which mieco has a rule: ?mieco_clustering.)
+  source('../core_hclust.r', local = TRUE)
   for (cl in c('average', 'complete', 'single', 'ward.D', 'ward.D2', 'mcquitty', 'median', 'centroid')) {
     d <- bray(x, clust = cl, cpus = cpus)
     o <- attr(d, 'order')
-    expect_identical(o, stats::hclust(stats::as.dist(m0), method = cl)$order, info = cl)
+    expect_identical(o, hc_rule(stats::as.dist(m0), cl)$order, info = cl)
     expect_identical(attr(d, '.mieco')$clust, cl, info = cl)
     expect_identical(class(d), c('mieco', 'dist'), info = cl)
     expect_identical(labels(d), labels(d0)[o], info = cl)
