@@ -1351,6 +1351,8 @@ static void follow (split_t *s, const mi_node *x) {
   s->scan.n_inputs    = 1;
   s->scan.input[0]    = s->spec->input;
   s->scan.n_values    = 1;
+  s->scan.value_of    = (const char **)    mi_alloc(1, sizeof(char *));
+  s->scan.value       = (const mi_node **) mi_alloc(1, sizeof(mi_node *));
   s->scan.value_of[0] = "split";
   s->scan.value[0]    = own;
   mi_samples_read(s->f, rows, "ord", 0, &s->scan.xs[0]);

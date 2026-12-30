@@ -47,8 +47,9 @@ def test_what_distances_are_compared_with():
     # Terms by name, and those of a formula.
     r = mieco.mantel_regression(D, data=DATA, formula="~ w", far=other, permutations=9)
     assert r["coefficients"]["term"].values == ["(Intercept)", "w", "far"]
+    # (As many as there are, by name: these are all one.)
     many = {f"t{k}": other for k in range(40)}
-    with pytest.raises(mieco.NotNativeError):
+    with pytest.raises(mieco.InputError, match="Collinear terms: 't1', 't2'"):
         mieco.mantel_regression(D, **many)
 
 

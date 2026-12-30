@@ -186,6 +186,8 @@ typedef struct {
                                         // for `cpus` or a required one that
                                         // was not given.
   char            given[MI_MAX_ARGS];
+  const mi_node **more;         // Of a frame that a function makes itself, with more
+                                // arguments than that: the values of the others; or NULL.
   mi_node        *dots;         // Of a function with `...` in its table: the
                                 // others, by name or without; NULL: none.
 
@@ -201,6 +203,8 @@ typedef struct {
   const mi_node  *prior_norm;   // and its `norm`.
   mi_node        *levels;       // The order of a variable's levels (alpha_clme()).
   mi_node        *split;        // What mi_split_run() adds to the step.
+  mi_node        *keys;         // Of the arguments that the study's keys gave, the keys' words
+  const mi_node  *no_keys;      // ... and of those that it couldn't: mi_no_key().
 
   // What mi_validate_args() leaves: each argument that the function has, as
   // R's function has it after validate_args().
