@@ -1,5 +1,7 @@
 # moxi: related tables and field roles (now in moxi's specification)
 
+> **2026-12-30, later (the owner):** the event axis, `time_end_key` and `sample_key` are cut from moxi 0.3 and deferred until a tool reads one. 0.3 keeps roles sample, feature, subject and other, and the keys `subject_key` and `time_key`.
+
 **2026-12-30: written into `cmmr/moxi`** (`03cef15`) as version 0.3 of the
 format: `spec/moxi-format.md` (8.1, 15.1 to 15.3, 15.7, 17), `docs/design.md`
 section 24, and what is to be implemented in `plans/format-0.3.md` and
