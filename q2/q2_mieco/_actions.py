@@ -27,7 +27,7 @@ from mieco import _schema
 from . import _convert, _report, _types
 
 # Functions that only run another by its name: each method is an action itself.
-BY_NAME = {"alpha_test", "batch_correct", "count_ord", "da_test", "dist_ord", "dist_test", "feature_assoc", "replace_zeros"}
+BY_NAME = {"alpha_test", "batch_correct", "count_ord", "da_sensitivity", "da_test", "dist_ord", "dist_test", "feature_assoc", "replace_zeros"}
 SKIP = {"margin", "pairs", "taxa_dm", "warn", "clust"}
 
 # What the methods that were ported from QIIME 2's own plugins, or follow them, are there.
