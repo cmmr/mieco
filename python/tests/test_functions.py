@@ -36,7 +36,7 @@ def run_examples(thing, name):
 def test_the_examples_of_the_help_run(fn):
     pytest.importorskip("pandas")
     tried = run_examples(getattr(mieco, fn), fn)
-    assert tried or fn == "valencia"
+    assert tried or fn in ("geo_dist", "valencia")  # (NONE of data-raw/bindings/calls.py)
 
 
 @pytest.mark.parametrize("name", ["mieco", "Result", "Dataset", "example"])
