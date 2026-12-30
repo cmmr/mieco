@@ -249,9 +249,9 @@
   with `--plot.dpi`), with nothing to install for it. Text in a PDF can be searched and copied. Letters that its
   font lacks (it has Latin, Greek and Cyrillic) are boxes in these two, with a warning.
 
-* Figures as SVG (`mieco.Figure.svg()` in Python, and the command-line program's) have
-  the names in networks beside their nodes, where some lay over them, and the thick arcs of
-  `plot_circos()` as long as they are elsewhere.
+* Figures as SVG (`mieco.Figure.svg()` in Python, and the command-line program's), and those that
+  matplotlib draws in Python, have the names in networks beside their nodes, where some lay over
+  them. In an SVG the thick arcs of `plot_circos()` are as long as they are elsewhere.
 
 * In all of these plots, an argument of `...` that they have no use for is an error of class `mieco_input_error`: a
   `type` other than `"n"` (or `"p"`, of points), a `log` for an axis that is of names or reaches 0, `panel.first`,
