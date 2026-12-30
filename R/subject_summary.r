@@ -23,10 +23,14 @@
 #' @param subjects  The subject of each sample: whatever was sampled
 #'        repeatedly (a person, a mouse, a plot of soil, a bioreactor). One
 #'        value per sample, or the name of a column of `data`.
+#'        A moxi object with a `subject_key` needs none (**Keys** in
+#'        [read_moxi()]).
 #'
 #' @param states  The time of each sample, as a number (days, weeks, or
 #'        visit numbers): one value per sample, or the name of a column of
 #'        `data`. Not needed for `measure = 'mean'`.
+#'        A moxi object with a `time_key` needs none (**Keys** in
+#'        [read_moxi()]).
 #'
 #' @param data  A data frame of sample metadata, with a row per sample,
 #'        holding `subjects` and `states` when they are column names. Its

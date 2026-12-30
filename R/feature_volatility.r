@@ -62,11 +62,15 @@
 #' @param subjects  Optional: the subject (individual) of each sample, for
 #'        the chart's trajectories (q2's `individual_id_column`): one value
 #'        per sample, or a column name of `data`. `NULL` for none.
+#'        A moxi object with a `subject_key` needs none (**Keys** in
+#'        [read_moxi()]).
 #'
 #' @param states  The state (time point) of each sample, the forest's
 #'        target: numeric, such as days or visit numbers (q2's
 #'        `state_column`), one value per sample or a column name of `data`.
 #'        At least two distinct values.
+#'        A moxi object with a `time_key` needs none (**Keys** in
+#'        [read_moxi()]).
 #'
 #' @param groups  Optional: the group of each sample, a mean line per group
 #'        in the chart, given as `states` is. Default: `NULL`, one group of

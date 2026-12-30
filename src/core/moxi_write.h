@@ -24,12 +24,18 @@ typedef struct {
   const mi_node *tree;       // Of class "phylo".
   const mi_node *samples;    // Without counts: their names, when they are not those of
                              // the rows of `data`.
+  const char    *key[MI_N_KEYS];   // Columns of `data` that are the file's keys, or NULL.
 } mi_study_t;
+
+// `keys`, text with the names "subject" and "time" or a list of it, as the keys of a
+// study. An input error of `keys` when it is something else.
+void mi_study_keys(const mi_node *keys, mi_study_t *s);
 
 // The study `s` as a dataset, and its matrix. With a file `f`, what `s` gives takes the
 // place of what the file has, but for its counts, which are those of the file's
 // matrix `matrix` (NULL: as mi_moxi_parts() has it); when `s` gives nothing, the
-// dataset is the file itself.
+// dataset is the file itself, and when it gives keys alone, all of the file with
+// these.
 void mi_study_file(moxi_file *f, const char *matrix, const mi_study_t *s, const mi_source_t *src, moxi_file **out, uint32_t *number);
 
 // The places of a study's objects, MOXI_NONE for those that it hasn't.
@@ -41,13 +47,17 @@ typedef struct {
 // Adds a study to a writer that has nothing yet. An input error of the argument
 // `counts`, `data`, `taxonomy` or `tree` when one can't be kept: two samples of one
 // name, say. Axes are named "sample" and "feature"; the tree "phylogeny", and the
-// classification "taxonomy".
+// classification "taxonomy". The subjects that a key names are entries of an axis
+// "subject", and the column refers to them. An input error of `keys` when there is no
+// such column, or it can't be what the key says.
 void mi_moxi_add_study(moxi_writer *w, const mi_study_t *s, mi_study_at_t *at);
 
 // The columns of a data frame as fields of an axis whose entries have the names `ids`;
 // and a tree over one, called `name`. As above, but the tips must all be entries, or
 // there is no tree: MOXI_NONE, else its number.
-void mi_moxi_add_data(moxi_writer *w, uint32_t axis, const mi_node *data, const mi_node *ids);
+// `subject`: the column, if any, that is written as references to subjects, those of
+// `from` (a dataset that the writer has, or NULL) when it has all of them.
+void mi_moxi_add_data(moxi_writer *w, uint32_t axis, const mi_node *data, const mi_node *ids, const char *subject, moxi_file *from);
 uint32_t mi_moxi_add_tree(moxi_writer *w, uint32_t axis, const char *name, const mi_node *tree, const mi_node *ids);
 
 // A writer of a dataset in memory, and the dataset that it makes, both kept
@@ -57,6 +67,10 @@ moxi_file   *mi_moxi_finish(moxi_writer *w);
 
 // Ends the call with the writer's own error, unless `rc` is MOXI_OK.
 void mi_moxi_ok(moxi_writer *w, int rc);
+
+// Whether a column can be what key MI_KEY_* says: text, numbers or a factor for a
+// subject; and for a time, numbers, dates or a factor.
+int mi_moxi_key_fits(int key, const mi_node *x);
 
 // Arrays from nodes: the number of the new array. MOXI_NONE for what moxi has no
 // type for (a column that is a matrix, or a list of lists).

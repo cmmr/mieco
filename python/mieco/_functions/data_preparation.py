@@ -814,7 +814,7 @@ def decontam(
 @native
 def decontam_not(
     counts: Counts,
-    neg: Samples,
+    neg: Samples = DEFAULT,
     data: Union[Metadata, None] = None,
     margin: Literal[1, 2] = 1,
     threshold: float = 0.5,
@@ -832,7 +832,8 @@ def decontam_not(
         A count table (samples × features).
     neg : name of a column of the metadata, or one value per sample
         Which samples are negative controls: a logical vector, `True` for a control and `False` for a
-        true sample, matched as `conc`, or the name of a column of `data`.
+        true sample, matched as `conc`, or the name of a column of `data`. Left out: what a Dataset says
+        itself, by its `samp_category` column.
     data : DataFrame, dict of columns or Dataset, default None
         Optional sample metadata: a data frame with one row per sample, holding `conc`, `neg` or `batch`
         as columns. `None`: No metadata: variables are given as values, one per sample, not as column

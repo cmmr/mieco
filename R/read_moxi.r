@@ -51,7 +51,8 @@
 #'     It is the one stored in the file, not the one that `sha256sum` gives.
 #'   * `attributes` : A named list of what the file says about the dataset,
 #'     such as `title`, `data_citation` and `data_license`. `default` is the
-#'     name of the matrix to use when none is named.
+#'     name of the matrix to use when none is named; `subject_key` and
+#'     `time_key` are the names of columns (see below).
 #'   * `axes` : A named list of the samples, of each kind of feature, and of any
 #'     other table, such as that of the subjects. An axis has a `role`
 #'     (`"sample"`, `"feature"`, `"subject"` or `"other"`) and `fields`, a
@@ -101,9 +102,32 @@
 #'     kept, as `root.edge`. A tree given as `tree` is used instead, such as
 #'     the same one with another root ([root_midpoint()]).
 #'
+#'   * **The subject and the time of the samples** (`subjects`, and `states` or
+#'     `time`, when a function needs them and they aren't given): the columns
+#'     that the object's `subject_key` and `time_key` name, the samples'
+#'     own `attributes` before the file's. See **Keys**.
+#'   * **Negative controls** (`neg` of [decontam()] and [decontam_not()], when
+#'     it isn't given): a column `samp_category` in MIxS's words, when it says
+#'     `"negative control"` of a sample.
+#'
 #'   With several classifications or trees and none of the usual name, none is
 #'   used, with a warning. Features that the file leaves out of its tree have
 #'   no tip, and the functions that need a tree need one for every feature.
+#'
+#' @section Keys:
+#'   A file can say which columns hold whom each sample is of (`subject_key`)
+#'   and when it was taken (`time_key`), whatever they are called. The functions
+#'   that need these, [ctf()], [feature_volatility()],
+#'   [first_differences()], [first_distances()], [nmit()],
+#'   [principal_response_curves()] (`time`), [subject_summary()] (`states` only for
+#'   a `measure` over time) and [volatility()], then take them from the object given as
+#'   `data`, or else as `counts`: `nmit(x)` is `nmit(x, subjects = 'patient')`, and
+#'   its history says the same. An argument that is given is used in any case, `NULL`
+#'   too. Functions that can do without subjects never take them so, as they would run
+#'   another test: [da_wilcoxon()], say, is paired only when `subjects` is given.
+#'
+#'   `mieco convert --keys subject=patient time=day` ([mieco_cli()]) writes such a file,
+#'   and so does the \pkg{moxi} package. The column of the subjects comes back as text.
 #'
 #' @section Missing values:
 #'   A cell that is missing in the file is `NA`, however the file stores its

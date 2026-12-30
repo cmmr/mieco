@@ -395,6 +395,20 @@ static void check_sides (const cli_specs_t *specs, const mi_json_t *inputs, cons
 }
 
 
+// The columns that the keys of the study in a file stand for, as if the command had named
+// them (mi_key_arg()): the study of `data`, or, without it, of `counts`.
+static void add_keys (const cli_specs_t *specs, const input_t *in, const mi_json_t *inputs, const mi_node *given, mi_json_t *args) {
+  int              data = cli_param_at(specs, "data"), at = data >= 0 && (mi_json_get(inputs, "data") || mi_node_get(given, "data")) ? data : cli_param_at(specs, "counts"), key;
+  const mi_json_t *m    = mi_json_get(args, "measure");
+  const char      *arg;
+  if (data < 0 || at < 0 || !in[at].is_moxi) return;
+  for (int k = 0; (key = mi_key_arg(k, specs->fn->name, m && m->type == MI_J_STRING ? m->v.s : NULL, &arg)) >= 0; k++) {
+    const char *column = key == MI_KEY_NONE ? NULL : in[at].study.part.key[key];
+    if (column && !mi_json_get(args, arg) && !mi_json_get(inputs, arg) && !mi_node_get(given, arg)) mi_json_set(args, arg, mi_json_str(column));
+  }
+}
+
+
 //======================================================
 // The job with its inputs read and its arguments
 // checked, as the arguments of the call: cli_prepare().
@@ -426,7 +440,7 @@ static mi_node *prepare (cli_job_t *job, mi_findings_t *problems, input_t *in, c
   }
 
   size_t   m = given ? given->n : 0, n = 0;
-  mi_node *out = mi_node_new(NULL, MI_T_LIST, m + inputs->n + args->n + 1);
+  mi_node *out = mi_node_new(NULL, MI_T_LIST, m + inputs->n + (size_t) specs->n + 1);   // (add_keys() can add to `args`.)
   memset(in, 0, MAX_PARAMS * sizeof(input_t));
   for (size_t k = 0; k < m; k++) mi_node_set(NULL, out, n++, mi_data_name(given, (int) k), given->v.list[k]);
   for (size_t k = 0; k < inputs->n; k++) {
@@ -442,6 +456,8 @@ static mi_node *prepare (cli_job_t *job, mi_findings_t *problems, input_t *in, c
     else if (p->type == P_COUNTS && in[at].taken) x = as_counts(x);
     mi_node_set(NULL, out, n++, p->name, x);
   }
+
+  add_keys(specs, in, inputs, given, args);
 
   cli_call_t call;
   memset(&call, 0, sizeof call);
@@ -643,6 +659,12 @@ static int ends_in (const char *s, const char *end) {
   return n > m && strncmp(s + n - m, end, m) == 0;
 }
 
+static mi_json_t *key_of (const char *arg, const char *const *words, int n) {
+  (void) arg;
+  (void) n;
+  return mi_json_str(words[0]);
+}
+
 int cli_convert (char *const *words, int n) {
 
   // Its arguments are those of other functions of the same names.
@@ -666,8 +688,14 @@ int cli_convert (char *const *words, int n) {
   cli_flag_t *flags;
   int         n_flags = cli_flags(words, n, &flags), m = 0;
   const char *to = NULL;
+  mi_json_t  *keys = NULL;
   for (int k = 0; k < n_flags; k++) if (strcmp(flags[k].name, "help") == 0) { cli_help_convert(); return 0; }
   for (int k = 0; k < n_flags; k++) {
+    if (strcmp(flags[k].name, "keys") == 0) {
+      if (keys) mi_input_error(NULL, NULL, "--keys is given twice.");
+      cli_named("keys", (const char *const *) flags[k].values, flags[k].n, 1, keys = mi_json_new(MI_J_OBJECT), key_of);
+      continue;
+    }
     if (strcmp(flags[k].name, "to") != 0) { flags[m++] = flags[k]; continue; }
     if (to) mi_input_error(NULL, NULL, "--to is given twice.");
     if (flags[k].n != 1) mi_input_error(NULL, NULL, "--to takes 1 value, not %d.", flags[k].n);
@@ -683,13 +711,20 @@ int cli_convert (char *const *words, int n) {
               : ends_in(job.out, ".tsv") || ends_in(job.out, ".txt") ? "table" : NULL;
   if (!to) mi_input_error(NULL, NULL, "Say what to write, with --to moxi, --to biom or --to table: the name of --out doesn't.");
   int moxi = strcmp(to, "moxi") == 0;
+  if (keys && !moxi) mi_input_error(NULL, NULL, "--keys is for a moxi file: a BIOM table has none.");
   if (moxi && strcmp(job.out, "-") == 0) mi_input_error(NULL, NULL, "--out must be a file: a moxi file can't go to the standard output.");
   cli_can_write(job.out);
 
   mi_findings_t problems = { NULL, 0, 0 };
   input_t       *in = (input_t *) mi_alloc(MAX_PARAMS, sizeof(input_t));
   prepare(&job, &problems, in, NULL);
-  mi_study_t s = { in[0].is_moxi ? NULL : in[0].value, 1, "counts", in[1].value, NULL, in[2].value, NULL };
+  mi_study_t s = { in[0].is_moxi ? NULL : in[0].value, 1, "counts", in[1].value, NULL, in[2].value, NULL, { NULL } };
+  if (keys) {
+    mi_node *x = mi_node_new(NULL, MI_T_STRING, keys->n);
+    for (size_t k = 0; k < keys->n; k++) x->v.s[k] = keys->v.item[k].v.s;
+    mi_node_set_attr(NULL, x, "names", mi_node_wrap(NULL, MI_T_STRING, keys->key, keys->n));
+    mi_study_keys(x, &s);
+  }
   const mi_json_t *part = mi_json_get(mi_json_get(inputs, "counts"), "part");
   moxi_file       *f;
   uint32_t         matrix;

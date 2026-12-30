@@ -40,6 +40,10 @@ cli_prepare <- function (job, given = list(), all = FALSE) {
   job$files <- lapply(read, `[[`, 'file')
   values <- c(given, lapply(read, `[[`, 'value'))
 
+  # The columns that the keys of the study in a file stand for, as if they had been named.
+  keyed       <- native_keys(fn, c(values, record$args))
+  record$args <- keyed[setdiff(names(keyed), names(values))]
+
   data <- cli_samples(values)
   cli_check_sides(values, record$inputs, specs, data)
 
@@ -308,7 +312,8 @@ cli_convert_specs <- function () list(
 cli_convert <- function (words) {
 
   flags <- cli_flags(words)
-  is_to <- vapply(flags, `[[`, '', 'name') == 'to'
+  is_to  <- vapply(flags, `[[`, '', 'name') == 'to'
+  is_key <- vapply(flags, `[[`, '', 'name') == 'keys'
   if (any(vapply(flags, `[[`, '', 'name') == 'help')) {
     cli_print(CLI_USAGE_CONVERT)
     return (0L)
@@ -321,7 +326,9 @@ cli_convert <- function (words) {
     if (!to %in% c('moxi', 'biom', 'table')) stop_input('--to must be "moxi", "biom" or "table", not "', to, '".')
   }
 
-  job <- cli_job('convert', flags[!is_to])
+  if (sum(is_key) > 1L) stop_input('--keys is given twice.')
+  keys <- if (any(is_key)) unlist(cli_named('keys', flags[[which(is_key)]]$values, once = TRUE))
+  job  <- cli_job('convert', flags[!is_to & !is_key])
   out <- job$out$out
   if (!is.null(job$out$result) || !is.null(job$out$call) || length(job$out$parts)) stop_input('`mieco convert` writes one file, --out.')
   if (is.null(job$record$inputs$counts)) stop_input('`mieco convert` needs --counts.', arg = 'counts')
@@ -331,6 +338,7 @@ cli_convert <- function (words) {
     if (is.null(to)) stop_input('Say what to write, with --to moxi, --to biom or --to table: the name of --out doesn\'t.')
   }
   if (to == 'moxi' && out == '-') stop_input('--out must be a file: a moxi file can\'t go to the standard output.')
+  if (!is.null(keys) && to != 'moxi') stop_input('--keys is for a moxi file: a BIOM table has none.')
   cli_can_write(out)
 
   specs <- job$specs
@@ -354,7 +362,7 @@ cli_convert <- function (words) {
     list(counts = values$counts) )
   from$data <- if (!is.null(values$data)) sample_data(values$data)
   from$tree <- if (!is.null(values$tree)) moxi_tree(values$tree)
-  from <- c(from, list(arg = 'counts', label = '--counts'))
+  from <- c(from, list(arg = 'counts', label = '--counts', keys = keys))
   if (to == 'moxi') {
     cli_put_moxi(out, function (file) biom_convert(from, 'moxi', file))
   }

@@ -30,8 +30,8 @@ __all__ = [
 @native
 def ctf(
     counts: Counts,
-    subjects: Samples,
-    states: Samples,
+    subjects: Samples = DEFAULT,
+    states: Samples = DEFAULT,
     data: Union[Metadata, None] = None,
     margin: Literal[1, 2] = 1,
     n_axes: int = 3,
@@ -61,10 +61,12 @@ def ctf(
         of the other objects listed in "Input Types": every sample of every subject, at every state.
     subjects : name of a column of the metadata, or one value per sample
         Which subject each sample comes from: a vector with one value per sample, or the name of a
-        column of `data` (gemelli's `individual_id_column`).
+        column of `data` (gemelli's `individual_id_column`). Left out: the column that a Dataset has as
+        its `keys["subject"]`.
     states : name of a column of the metadata, or one value per sample
         The state (time point, or other condition) of each sample: a vector with one value per sample,
-        or the name of a column of `data` (gemelli's `state_column`).
+        or the name of a column of `data` (gemelli's `state_column`). Left out: the column that a
+        Dataset has as its `keys["time"]`.
     data : DataFrame, dict of columns or Dataset, default None
         A data frame of sample metadata with a row per sample, matched to the samples by row name (or
         else in the same order), when `subjects` or `states` name its columns; or an rbiom or phyloseq
@@ -265,8 +267,8 @@ def dysbiosis_score(
 @native
 def feature_volatility(
     counts: Counts,
-    subjects: Samples,
-    states: Samples,
+    subjects: Samples = DEFAULT,
+    states: Samples = DEFAULT,
     groups: Union[Samples, None] = None,
     data: Union[Metadata, None] = None,
     n_features: int = 100,
@@ -300,10 +302,12 @@ def feature_volatility(
         tables stay sparse).
     subjects : name of a column of the metadata, or one value per sample
         Optional: the subject (individual) of each sample, for the chart's trajectories (q2's
-        `individual_id_column`): one value per sample, or a column name of `data`.
+        `individual_id_column`): one value per sample, or a column name of `data`. Left out: the column
+        that a Dataset has as its `keys["subject"]`.
     states : name of a column of the metadata, or one value per sample
         The state (time point) of each sample, the forest's target: numeric, such as days or visit
-        numbers (q2's `state_column`), one value per sample or a column name of `data`.
+        numbers (q2's `state_column`), one value per sample or a column name of `data`. Left out: the
+        column that a Dataset has as its `keys["time"]`.
     groups : name of a column of the metadata, or one value per sample, default None
         Optional: the group of each sample, a mean line per group in the chart, given as `states` is.
         `None`: one group of every sample.
@@ -429,8 +433,8 @@ def feature_volatility(
 @native
 def first_differences(
     x: Union[Samples, str, Values, Counts],
-    subjects: Samples,
-    states: Samples,
+    subjects: Samples = DEFAULT,
+    states: Samples = DEFAULT,
     data: Union[Metadata, None] = None,
     baseline: Union[float, None] = None,
     replicates: Literal["error", "drop", "random"] = "error",
@@ -456,10 +460,10 @@ def first_differences(
     subjects : name of a column of the metadata, or one value per sample
         The subject (individual) of each sample: one value per sample, matched to the samples by name
         when both are named, else in the samples' order; or, with `data`, the name of one of its columns
-        (q2's `individual_id_column`).
+        (q2's `individual_id_column`). Left out: the column that a Dataset has as its `keys["subject"]`.
     states : name of a column of the metadata, or one value per sample
         The time point of each sample, as a number (days, weeks, or visit numbers): given as `subjects`
-        is (q2's `state_column`).
+        is (q2's `state_column`). Left out: the column that a Dataset has as its `keys["time"]`.
     data : DataFrame, dict of columns or Dataset, default None
         Optional sample metadata: a data frame with one row per sample, holding the columns named in
         `x`, `subjects` and `states`. `None`: No metadata: variables are given as values, one per
@@ -532,8 +536,8 @@ def first_differences(
 @native
 def first_distances(
     dm: Distances,
-    subjects: Samples,
-    states: Samples,
+    subjects: Samples = DEFAULT,
+    states: Samples = DEFAULT,
     data: Union[Metadata, None] = None,
     baseline: Union[float, None] = None,
     replicates: Literal["error", "drop", "random"] = "error",
@@ -556,10 +560,10 @@ def first_distances(
     subjects : name of a column of the metadata, or one value per sample
         The subject (individual) of each sample: one value per sample, matched to the samples by name
         when both are named, else in the samples' order; or, with `data`, the name of one of its columns
-        (q2's `individual_id_column`).
+        (q2's `individual_id_column`). Left out: the column that a Dataset has as its `keys["subject"]`.
     states : name of a column of the metadata, or one value per sample
         The time point of each sample, as a number (days, weeks, or visit numbers): given as `subjects`
-        is (q2's `state_column`).
+        is (q2's `state_column`). Left out: the column that a Dataset has as its `keys["time"]`.
     data : DataFrame, dict of columns or Dataset, default None
         Optional sample metadata: a data frame with one row per sample, holding the columns named in
         `subjects` and `states`. `None`: No metadata: variables are given as values, one per sample, not
@@ -611,7 +615,7 @@ def first_distances(
 @native
 def nmit(
     counts: Counts,
-    subjects: Samples,
+    subjects: Samples = DEFAULT,
     data: Union[Metadata, None] = None,
     method: Literal["pearson", "spearman", "kendall"] = "kendall",
     matrix_norm: Literal["frobenius", "nuclear"] = "frobenius",
@@ -636,7 +640,7 @@ def nmit(
     subjects : name of a column of the metadata, or one value per sample
         The subject (individual) of each sample: one value per sample, matched to the samples by name
         when both are named, else in the samples' order; or, with `data`, the name of one of its columns
-        (q2's `individual_id_column`).
+        (q2's `individual_id_column`). Left out: the column that a Dataset has as its `keys["subject"]`.
     data : DataFrame, dict of columns or Dataset, default None
         Optional sample metadata: a data frame with one row per sample, holding the `subjects` column.
         `None`: No metadata: variables are given as values, one per sample, not as column names.
@@ -700,7 +704,7 @@ def nmit(
 @native
 def subject_summary(
     x: Alpha,
-    subjects: Samples,
+    subjects: Samples = DEFAULT,
     states: Union[Samples, None] = None,
     data: Union[Metadata, None] = None,
     measure: Literal["mean", "slope", "auc", "change"] = "mean",
@@ -722,7 +726,7 @@ def subject_summary(
         "observed"], alpha_div, counts = counts)`).
     subjects : name of a column of the metadata, or one value per sample
         The subject of each sample: whatever was sampled repeatedly (a person, a mouse, a plot of soil,
-        a bioreactor).
+        a bioreactor). Left out: the column that a Dataset has as its `keys["subject"]`.
     states : name of a column of the metadata, or one value per sample, default None
         The time of each sample, as a number (days, weeks, or visit numbers): one value per sample, or
         the name of a column of `data`. `None`: Only for `measure="mean"`; the other measures need the
@@ -779,8 +783,8 @@ def subject_summary(
 @native
 def volatility(
     x: Union[Samples, str, Values],
-    subjects: Samples,
-    states: Samples,
+    subjects: Samples = DEFAULT,
+    states: Samples = DEFAULT,
     groups: Union[Samples, None] = None,
     data: Union[Metadata, None] = None,
     conf_level: float = 0.95,
@@ -802,10 +806,10 @@ def volatility(
         the name of a numeric column of `data`.
     subjects : name of a column of the metadata, or one value per sample
         Optional: the subject of each sample, for the trajectories (q2's `individual_id_column`), given
-        as `x` is.
+        as `x` is. Left out: the column that a Dataset has as its `keys["subject"]`.
     states : name of a column of the metadata, or one value per sample
         The time point of each sample, as a number (days, weeks, or visit numbers): given as `x` is
-        (q2's `state_column`).
+        (q2's `state_column`). Left out: the column that a Dataset has as its `keys["time"]`.
     groups : name of a column of the metadata, or one value per sample, default None
         Optional: the group of each sample (q2's `default_group_column`), given as `x` is: a mean line
         per group. `None`: one group of every sample.

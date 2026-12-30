@@ -134,6 +134,7 @@ mi_dataset_t *mi_dataset_new (moxi_file *f, const char *matrix, int sparse, cons
   d->part.data            = KEEP(data);
   d->part.taxonomy        = KEEP(taxonomy);
   d->part.tree            = KEEP(tree);
+  for (int k = 0; k <= MI_KEY_CONTROLS; k++) d->part.key[k] = mi_pool_string(d->pool, part.key[k]);
   d->part.more_trees      = mi_pool_string(d->pool, part.more_trees);
   d->part.more_taxonomies = mi_pool_string(d->pool, part.more_taxonomies);
 #undef KEEP
@@ -222,12 +223,56 @@ static int names_none (const char *name, const mi_node *x, const mi_node *data) 
   return strcmp(name, "given") == 0 || (x->n == 1 && !(rows && rows->n == 1));
 }
 
+// The arguments that a study's own keys can stand for, and which.
+static const struct { const char *arg; int key; } KEY_ARGS[] = {
+  { "subjects", MI_KEY_SUBJECT }, { "states", MI_KEY_TIME }, { "time", MI_KEY_TIME }, { "neg", MI_KEY_CONTROLS } };
+#define N_KEY_ARGS ((int) (sizeof(KEY_ARGS) / sizeof(KEY_ARGS[0])))
+
+int mi_key_arg (int k, const char *fn, const char *measure, const char **arg) {
+  if (k >= N_KEY_ARGS) return -1;
+  *arg = KEY_ARGS[k].arg;
+  const mi_arg_t *a = mi_fn_args(fn);
+  while (a && a->name && strcmp(a->name, *arg) != 0) a++;
+  if (!a || !a->name) return MI_KEY_NONE;
+  // (An argument that a call can be without is no default's to give: with `subjects`, a
+  // test is another one. But for what else needs it: a summary over time; and controls.)
+  int needs = a->def == MI_DEF_NONE || KEY_ARGS[k].key == MI_KEY_CONTROLS ||
+              (strcmp(fn, "subject_summary") == 0 && measure && strncmp("mean", measure, strlen(measure)) != 0);   // (Or the start of a word.)
+  return needs ? KEY_ARGS[k].key : MI_KEY_NONE;
+}
+
+// The arguments with those that the study's keys stand for, by the name of a column, as
+// if the caller had named it: the study of `data`, or, without it, of `counts`. An
+// argument that was given, NULL too, stays.
+static const mi_node *with_keys (const char *fn, const mi_arg_t *table, const mi_node *args) {
+  const mi_node      *data = mi_node_get(args, "data"), *measure = mi_node_get(args, "measure"), *names = mi_node_attr(args, "names");
+  const mi_dataset_t *d    = mi_dataset_in(data && data->type != MI_T_NULL ? data : mi_node_get(args, "counts"));
+  const char         *arg;
+  if (!d || !has_arg(table, "data")) return args;
+  mi_node *out = NULL;
+  size_t   n   = args->n;
+  for (int k = 0, key; (key = mi_key_arg(k, fn, measure && measure->type == MI_T_STRING && measure->n == 1 ? measure->v.s[0] : NULL, &arg)) >= 0; k++) {
+    if (key == MI_KEY_NONE || !d->part.key[key] || mi_node_get(args, arg)) continue;
+    if (!out) {
+      out = mi_node_new(NULL, MI_T_LIST, args->n + (size_t) N_KEY_ARGS);
+      for (size_t j = 0; j < args->n; j++) mi_node_set(NULL, out, j, names->v.s[j], args->v.list[j]);
+    }
+    mi_node_set(NULL, out, n++, arg, mi_node_string(NULL, d->part.key[key]));
+  }
+  if (!out) return args;
+  out->n = n;
+  mi_node_attr(out, "names")->n = n;
+  return out;
+}
+
 const mi_node *mi_dataset_args (const char *fn, const mi_arg_t *table, const mi_node *args) {
 
   int found = 0;
   for (size_t k = 0; args && args->type == MI_T_LIST && k < args->n; k++) found |= args->v.list[k]->type == MI_T_DATASET;
   const mi_node *names = found ? mi_node_attr(args, "names") : NULL;
   if (!names || *fn == '.') return args;   // (Those of the bindings take one as it is.)
+  args  = with_keys(fn, table, args);
+  names = mi_node_attr(args, "names");
 
   const mi_dataset_t *counts = mi_dataset_in(mi_node_get(args, "counts"));
   const mi_node      *tree = mi_node_get(args, "tree"), *data = mi_node_get(args, "data");

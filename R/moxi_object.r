@@ -300,6 +300,31 @@ moxi_keys_of <- function (a) {
 }
 
 
+# What the columns of moxi_part(x, 'data') are for, by their names: `subject` and `time`,
+# which the keys say, the samples' own or else the file's, when the samples have such a
+# column; and `controls`, "samp_category" when it says that one is a negative control.
+# NULL: none does. (An object that lacks what is needed: the function's to say.)
+moxi_roles <- function (x) {
+  data <- tryCatch(moxi_part(x, 'data'), mieco_input_error = function (e) NULL)
+  if (is.null(data)) return (NULL)
+  axis <- Find(function (a) identical(a$role, 'sample'), x$axes)
+  own  <- moxi_keys_of(axis$attributes)
+  file <- moxi_keys_of(x$attributes)
+  out  <- c(own, file[!names(file) %in% names(own)])
+  out  <- c(out[out %in% names(axis$fields)], if (any(category_negative(data[['samp_category']]) %in% TRUE)) c(controls = 'samp_category'))
+  if (length(out)) out
+}
+
+# MIxS's `samp_category` (MIXS:0001383) as which samples are negative controls: NA where
+# that isn't known, and for what is neither one nor a sample. NULL for other values.
+category_negative <- function (v) {
+  if (!is.character(v) && !is.factor(v)) return (NULL)
+  v <- as.character(v)
+  if (all(is.na(v)) || !all(v %in% c('negative control', 'sample', 'positive control', 'PCR standard', 'Other', NA))) return (NULL)
+  ifelse(v %in% c('negative control', 'sample'), v == 'negative control', NA)
+}
+
+
 #------------------------------------------------------------------------------
 # A summary of what the object holds, for print.mieco(): read_moxi()'s result
 # is a "mieco" object too, after "moxi", so that it prints this way when the

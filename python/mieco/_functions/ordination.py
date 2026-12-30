@@ -3045,7 +3045,7 @@ def plsda(
 def principal_response_curves(
     counts: Counts,
     treatment: Samples,
-    time: Samples,
+    time: Samples = DEFAULT,
     data: Union[Metadata, None] = None,
     control: Union[Columns, None] = None,
     margin: Literal[1, 2] = 1,
@@ -3079,7 +3079,8 @@ def principal_response_curves(
         name when both are named, else in the same order), or, with `data`, the name of one of its
         columns.
     time : name of a column of the metadata, or one value per sample
-        Each sample's time point, given as `treatment` is.
+        Each sample's time point, given as `treatment` is. Left out: the column that a Dataset has as
+        its `keys["time"]`.
     data : DataFrame, dict of columns or Dataset, default None
         Sample metadata: a data frame with one row per sample, holding the columns named in `treatment`,
         `time`, `strata` or `plots`. `None`: No metadata: variables are given as values, one per sample,

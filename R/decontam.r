@@ -271,7 +271,11 @@
 #'        `conc`, or the name of a column of `data`. Samples with `NA` are
 #'        left out of both tests. Needed for the prevalence test; for the
 #'        frequency test, the controls are left out. Extraction blanks give
-#'        the best results. Default: `NULL`.
+#'        the best results. Also MIxS's `samp_category`, text or a factor:
+#'        `"negative control"` is `TRUE`, `"sample"` is `FALSE`, and
+#'        `"positive control"`, `"PCR standard"` and `"Other"` are `NA`. A
+#'        column of that name in a moxi object is used when `neg` isn't given and
+#'        the object has a negative control. Default: `NULL`.
 #'
 #' @param data  Optional sample metadata: a data frame with one row per
 #'        sample, holding `conc`, `neg` or `batch` as columns. Rows are
@@ -709,6 +713,7 @@ plot_frequency <- function (
     counts, features, conc, neg = NULL, data = NULL, margin = 1L,
     norm = 'percent', models = TRUE, log = TRUE, legend = 'right', ... ) {
 
+  if (missing(neg) && inherits(from <- data %||% counts, 'moxi')) neg <- as.list(moxi_roles(from))$controls
   data_from_counts(environment(), 'plot_frequency')  # an object's metadata, for a column named
   data <- sample_data(data)  # rbiom's `.sample` column, or an object's metadata
   cpus <- 1L
@@ -743,6 +748,7 @@ plot_frequency <- function (
   negv <- rep(FALSE, info$n)
   if (!is.null(neg)) {
     v <- decontam_values(neg, 'neg', info)
+    v$val <- category_negative(v$val) %||% v$val
     if (!is.logical(v$val))
       stop_input(v$what, ' must be logical: TRUE for a negative control, FALSE for a true sample.', arg = 'neg')
     negv <- v$val
