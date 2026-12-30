@@ -178,6 +178,43 @@ expect_identical(sub('^<text x="([0-9.]+)".*?( text-anchor="[a-z]+")?( fill.*)$'
                  c('72', '69.33', '72 text-anchor="middle"', '69.33 text-anchor="middle"', '72 text-anchor="end"'))
 expect_true(any(startsWith(s, '<path') & grepl(' stroke-width="6" stroke-linecap="butt"/>', s, fixed = TRUE)))
 
+# The figure as a file (core_file(); the command line's: test-cli.r): SVG is core_svg()'s, and a PDF and a
+# PNG have the parts that their formats ask for. No device is opened.
+fig  <- core_page(5, 4, function () plot(o, groups = iris$Species, main = 'Caf\u00e9 \u03b1'))
+word <- function (b) sum(as.numeric(b) * 256 ^ (length(b):1 - 1))
+expect_identical(c(fig$width, fig$height), c(5, 4))
+expect_identical(core_file(fig, 'svg'), list(bytes = charToRaw(core_svg(fig)), lacks = NULL))
+b <- core_file(fig, 'pdf')$bytes
+s <- replace(b, b > as.raw(126) | b == as.raw(0), as.raw(1))
+s <- rawToChar(s)
+expect_true(startsWith(s, '%PDF-1.4\n') && endsWith(s, '%%EOF\n') && grepl('/MediaBox [0 0 360 288 ]', s, fixed = TRUE))
+xref <- as.numeric(sub('^.*\nstartxref\n([0-9]+)\n.*$', '\\1', s))
+rows <- strsplit(substring(s, xref + 1), '\n', fixed = TRUE)[[1L]]
+expect_identical(rows[[1L]], 'xref')
+n    <- as.integer(sub('^0 ', '', rows[[2L]]))
+at   <- as.numeric(substr(rows[4:(n + 2L)], 1L, 10L))
+expect_identical(vapply(seq_along(at), function (k) substr(s, at[[k]] + 1, at[[k]] + nchar(paste(k, '0 obj'))), ''), paste(seq_along(at), '0 obj'))
+b <- core_file(fig, 'png', 60)$bytes
+expect_identical(b[1:8], as.raw(c(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)))
+expect_identical(c(word(b[17:20]), word(b[21:24])), c(300, 240))
+at <- 8; seen <- character()
+while (at < length(b)) { seen <- c(seen, rawToChar(b[at + 5:8])); at <- at + 12 + word(b[at + 1:4]) }
+expect_identical(at, as.numeric(length(b)))
+expect_true(all(c('IHDR', 'pHYs', 'iTXt', 'IDAT') %in% seen) && identical(seen[[length(seen)]], 'IEND'))
+expect_identical(core_file(fig, 'png', 60), core_file(fig, 'png', 60))
+expect_identical(unname(grDevices::dev.cur()), 1L)
+
+# Letters that the font of PDF and PNG lacks are named; and what is wrong is said.
+fig <- core_page(4, 4, function () plot(o, main = '\u4e2d e\u0301 \u03b1'))
+for (f in c('svg', 'pdf', 'png')) expect_identical(core_file(fig, f)$lacks, if (f != 'svg') '\u4e2d, \u0301')
+expect_error(core_file(fig, 'gif'), '`format` must be', class = 'mieco_input_error')
+expect_error(core_file(fig, 'png', 0.5), '`dpi` must be', class = 'mieco_input_error')
+expect_error(core_file(fig, 'png', 1e5), 'A figure of 400000 by 400000 pixels is too large', class = 'mieco_input_error')
+expect_error(core_file(list(1), 'pdf'), 'must be a figure', class = 'mieco_input_error')
+# (An error in what draws leaves R's own devices in use again.)
+expect_error(core_page(4, 4, function () stop('no')), 'no')
+expect_null(PLOT_CORE$page)
+
 # What the core doesn't draw yet says so.
 expect_error(core_figure(structure(list(), .mieco = list(kind = 'other')), 'network'), "doesn't draw plot_network() of this result yet", fixed = TRUE, class = 'mieco_not_native')
 options(op)

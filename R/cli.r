@@ -414,6 +414,8 @@ cli_job <- function (fn, flags, record = NULL) {
     format <- tolower(values('plot.format') %||% sub('^.*[.]', '', basename(file)))
     if (!format %in% CLI_FIGURES)
       stop_input('--plot: a figure is an SVG, PDF or PNG file: end its name in .svg, .pdf or .png, or give --plot.format.')
+    plot <- list(file = file, format = format, width = number('plot.width', 7, 0.1), height = number('plot.height', 7, 0.1), dpi = number('plot.dpi', 150, 1))
+    if (format == 'png') cli_check_pixels(plot$width, plot$height, plot$dpi)
     type <- values('plot.type')
     if (figure) {
       if (!is.null(type) || length(theirs)) stop_input(fn, '() draws one figure, and its arguments are flags of their own: leave out "plot." before them.')
@@ -421,8 +423,7 @@ cli_job <- function (fn, flags, record = NULL) {
     else if (!length(returns$plots)) stop_input('--plot: a result of ', fn, '() has no plot.')
     else if (!is.null(type) && !type %in% returns$plots)
       stop_input('--plot.type: a result of ', fn, '() has the plots ', paste(returns$plots, collapse = ', '), ', not "', type, '".')
-    plot <- list(file = file, format = format, width = number('plot.width', 7, 0.1), height = number('plot.height', 7, 0.1),
-                 dpi = number('plot.dpi', 150, 1), type = type, words = cli_words(theirs, 'plot.'))
+    plot <- c(plot, list(type = type, words = cli_words(theirs, 'plot.')))
     # An argument that no such figure has is known before the work starts.
     if (length(plot$words)) {
       known <- unlist(lapply(type %||% returns$plots, function (t) names(cli_specs(paste0('plot_', t), kinds = returns$kind))))

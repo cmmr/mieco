@@ -629,51 +629,27 @@ cli_takes <- function (x, wants, alone) {
 
 
 #------------------------------------------------------------------------------
-# Figures: `draw()` on a device that writes `path`.
+# Figures: what `draw()` draws, as a file. The core lays it out and writes it
+# (core_page(), core_file()), as it does for the program in C, whose files are the
+# same: no graphics device is needed, nor cairo.
 #------------------------------------------------------------------------------
 CLI_FIGURES <- c('svg', 'pdf', 'png')
 
-# Whether this R can draw with cairo, which svg and png need. An R that
-# was built with it may still fail to load it (macOS without XQuartz), and
-# svg() then only warns and opens nothing: so one is opened, once.
-CLI_DEVICES <- new.env(parent = emptyenv())
-
-cli_cairo <- function () {
-  if (!is.null(CLI_DEVICES$cairo)) return (CLI_DEVICES$cairo)
-  ok <- isTRUE(unname(capabilities('cairo')))
-  # CRAN's R for macOS links cairo to XQuartz's libraries. Without them the
-  # device fails to load, and in R 4.5 the next package loaded after that
-  # failure crashes R (in dyn.load()): there it isn't tried.
-  if (ok && Sys.info()[['sysname']] == 'Darwin' && startsWith(R.home(), '/Library/Frameworks/R.framework') &&
-      !file.exists('/opt/X11/lib/libXrender.1.dylib')) ok <- FALSE  # nocov: macOS without XQuartz
-  if (ok) {
-    tmp    <- tempfile(fileext = '.svg')
-    before <- grDevices::dev.cur()
-    ok <- tryCatch({
-      suppressWarnings(grDevices::svg(tmp, 1, 1))
-      opened <- !identical(grDevices::dev.cur(), before)
-      if (opened) grDevices::dev.off()
-      opened
-    }, error = function (e) FALSE)  # nocov: an error where a warning is usual
-    if (before > 1L && before %in% grDevices::dev.list()) grDevices::dev.set(before)  # nocov: a device open before
-    unlink(tmp)
-  }
-  CLI_DEVICES$cairo <- ok
-  ok
+cli_figure <- function (path, format, width, height, dpi, draw) {
+  file <- core_file(core_page(width, height, draw), format, dpi)
+  cli_put(path, function (tmp) {
+    con <- if (grepl('[.]gz$', path)) gzfile(tmp, 'wb') else file(tmp, 'wb')
+    on.exit(close(con))
+    writeBin(file$bytes, con)
+  })
+  if (!is.null(file$lacks))
+    warning('--plot: the font of this program\'s PDF and PNG files lacks some letters of the figure (', file$lacks,
+            '): they are boxes there, or left out. An .svg file has them, in the fonts of whatever shows it.', call. = FALSE)
 }
 
-cli_figure <- function (path, format, width, height, dpi, draw) {
-  if (format != 'pdf' && !cli_cairo())
-    stop_unsupported('This R can\'t draw with cairo (it was built without it, or can\'t load it: on macOS that needs XQuartz), so it can\'t write ', toupper(format), ' figures: write a PDF.')  # nocov: R without cairo
-  cli_put(path, function (tmp) {
-    switch(
-      format,
-      svg = grDevices::svg(tmp, width, height),
-      pdf = if (cli_cairo()) grDevices::cairo_pdf(tmp, width, height, onefile = TRUE)
-            else grDevices::pdf(tmp, width, height),  # nocov: R without cairo
-      png = grDevices::png(tmp, width, height, units = 'in', res = dpi, type = 'cairo') )
-    dev <- grDevices::dev.cur()
-    on.exit(grDevices::dev.off(dev))
-    draw()
-  })
+# Whether a PNG of that size can be (fig_png_size(), src/core/figure_png.c): known before the work starts.
+cli_check_pixels <- function (width, height, dpi) {
+  px <- pmax(floor(c(width, height) * dpi + 0.500001), 1)
+  if (any(px > 32767) || prod(px) > 2^28)
+    stop_input(sprintf('--plot: a figure of %.0f by %.0f pixels is too large for a PNG file: at most 32767 on a side, and 268 million in all. Give a smaller --plot.dpi, --plot.width or --plot.height.', px[[1L]], px[[2L]]))
 }

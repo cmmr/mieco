@@ -551,7 +551,7 @@ ord_plot_look <- function (g, col, pch) {
   # No groups: the user's col and pch, as plot() takes them.
   if (is.null(g$f) && is.null(g$values))
     return (list(
-      col = if (is.null(col)) graphics::par('fg') else col,
+      col = if (is.null(col)) plot_fg() else col,
       pch = if (is.null(pch)) 1 else pch ))
 
   if (is.null(pch)) pch <- 16

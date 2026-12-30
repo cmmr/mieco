@@ -41,21 +41,26 @@ cli_md5 <- function (raw) {
   unname(tools::md5sum(file))
 }
 
-# The lines of a file; one that is no text is its MD5. A figure is one word: R's
-# device and the core write the same marks in other ways (test-cli_c.r of the
-# validation tier compares them; src/cli/tests/figures.py, PDF and PNG with SVG).
-cli_lines <- function (raw) {
+# The format of a figure's file, or NULL.
+cli_figure_kind <- function (raw) {
   for (nm in c('PDF', 'PNG')) if (identical(raw[2:4], charToRaw(nm))) return (tolower(nm))
+  if (identical(raw[1:5], charToRaw('<svg '))) 'svg'
+}
+
+# The lines of a file; one that is no text is its MD5. A figure is one word (its MD5 is beside
+# it, in cli_run_in(); src/cli/tests/figures.py holds PDF and PNG to SVG).
+cli_lines <- function (raw) {
+  if (!is.null(kind <- cli_figure_kind(raw))) return (kind)
   if (any(raw == 0)) return (paste0('md5:', cli_md5(raw)))
   txt   <- rawToChar(raw)
-  if (grepl('^(<[?]xml[^>]*>\\s*)?<svg', txt, useBytes = TRUE)) return ('svg')
   lines <- strsplit(txt, '\n', fixed = TRUE, useBytes = TRUE)[[1L]]
   Encoding(lines) <- 'UTF-8'
   c(lines, if (endsWith(txt, '\n')) 'end' else 'no end')
 }
 
 # Runs the words in the folder `dir`, by "R" or by "C": list(status, out,
-# said, files), `files` the content of those that it wrote there.
+# said, files, figures), `files` the content of those that it wrote there, and `figures`
+# the MD5 of those that are figures.
 cli_run_in <- function (dir, by, words, as_is = FALSE) {
   old  <- setwd(dir)
   time <- Sys.getenv('SOURCE_DATE_EPOCH', NA)
@@ -72,7 +77,10 @@ cli_run_in <- function (dir, by, words, as_is = FALSE) {
     r <- list(status = status, said = readLines(err, encoding = 'UTF-8'), out = readLines(out, encoding = 'UTF-8', warn = FALSE))
   }
   new   <- list.files('.', '^new', all.files = TRUE)
-  r$files <- lapply(stats::setNames(nm = sort(new)), function (f) if (as_is) cli_bytes(f) else cli_lines(cli_bytes(f)))
+  bytes   <- lapply(stats::setNames(nm = sort(new)), cli_bytes)
+  r$files <- if (as_is) bytes else lapply(bytes, cli_lines)
+  figures <- bytes[!vapply(lapply(bytes, cli_figure_kind), is.null, NA)]
+  if (length(figures)) r$figures <- vapply(figures, cli_md5, '')
   left  <- list.files('.', '^[.]mieco', all.files = TRUE)
   if (length(left)) r$left <- left
   unlink(new)
@@ -668,8 +676,9 @@ cli_plots_differ <- function (jobs) {
     if (!paste0('plot_', j$type) %in% schema_functions()) next
     # (One with a model of mgcv's can't be in a file.)
     if (inherits(try(suppressWarnings(suppressMessages(write_result(j$x, file.path(dir, 'x.moxi')))), silent = TRUE), 'try-error')) next
-    d <- svg_differ(dir, c(paste0('plot_', j$type), if (j$type == 'tree') '--tree' else '--x', 'x.moxi', '--plot.width', '9', '--plot.height', '8'), letters = 20L)   # (Where two labels just touch, one program leaves one out.)
-    if (d != '' || isTRUE(attr(d, 'far') > 0.02)) out <- c(out, paste(j$name, j$type, d, attr(d, 'far')))
+    # (Refused by both, where it needs more than the result, as a map does its coordinates.)
+    d <- figures_differ(dir, c(paste0('plot_', j$type), if (j$type == 'tree') '--tree' else '--x', 'x.moxi', '--plot.width', '9', '--plot.height', '8'))
+    if (d != '') out <- c(out, paste(j$name, j$type, d))
   }
   out
 }
@@ -685,65 +694,16 @@ cli_shared_run <- function (shared, by) {
 
 
 #------------------------------------------------------------------------------
-# A figure of both programs: the marks in the SVG that R's device (cairo) writes, and
-# in the core's. They are laid out alike, but text is measured on the device in the one
-# and by the core's tables in the other, so margins differ by a point or so: positions
-# are compared as places in the plot region, by the line that fits them best.
+# What differs between the figures of a command (--plot is added) by the two programs, in
+# each format: '' for nothing. The core lays them out and writes them in both, so the files
+# are the same bytes, and so is what is said.
 #------------------------------------------------------------------------------
-svg_marks <- function (lines, by) {
-
-  num <- function (s) as.numeric(regmatches(s, gregexpr('-?[0-9]+[.]?[0-9]*', s))[[1L]])
-  # (The letters' shapes come first in R's.)
-  if (by == 'R' && any(k <- grepl('</defs>', lines, fixed = TRUE))) lines <- lines[-seq_len(max(which(k)))]
-  hex <- function (s) if (grepl('rgb', s)) { v <- num(s); toupper(sprintf('#%02x%02x%02x', round(v[[1L]] * 2.55), round(v[[2L]] * 2.55), round(v[[3L]] * 2.55))) } else s
-  attr_of <- function (s, name) if (grepl(paste0(' ', name, '="'), s)) sub(paste0('.* ', name, '="([^"]*)".*'), '\\1', s) else 'none'
-
-  # Circles, the points of the samples: two or four curves in R's, two arcs in the core's.
-  d    <- vapply(lines, attr_of, '', name = 'd', USE.NAMES = FALSE)
-  ops  <- gsub('[^A-Za-z]', '', d)
-  at   <- which(startsWith(lines, '<path') & grepl('^M(C{2,4}Z?M?|AAZ)$', ops))
-  xy   <- vapply(at, function (i) {
-    v <- num(if (by == 'R') d[[i]] else gsub('A[0-9.]+,[0-9.]+ 0 1 0 ', ' ', d[[i]]))
-    c(mean(range(v[c(TRUE, FALSE)])), mean(range(v[c(FALSE, TRUE)])))
-  }, c(0, 0))
-  paint <- vapply(at, function (i) paste(hex(attr_of(lines[[i]], 'fill')), hex(attr_of(lines[[i]], 'stroke'))), '')
-
-  # Letters: cairo writes one glyph for each, the core the text.
-  text <- if (by == 'R') sum(startsWith(lines, '<use')) else {
-    s <- unlist(regmatches(lines, gregexpr('<text.*</text>', lines)))
-    times <- ifelse(grepl('^<text[^>]* stroke="#000000', s), 8, ifelse(grepl('^<text[^>]* stroke="#', s), 12, 1))   # (A label's halo, which R draws as 12 copies, or 8 of a black edge.)
-    s <- gsub('<[^>]*>', '', s)
-    for (e in c('lt', 'gt', 'quot', 'amp')) s <- gsub(paste0('&', e, ';'), 'x', s, fixed = TRUE)
-    sum(nchar(s) * times)
+figures_differ <- function (dir, words, formats = c('svg', 'pdf', 'png')) {
+  out <- character()
+  for (f in formats) {
+    r <- lapply(c('R', 'C'), function (by) cli_run_in(dir, by, c(words, '--plot', paste0('new.', f), if (f == 'png') c('--plot.dpi', '50'))))
+    if (!identical(r[[1L]], r[[2L]])) out <- c(out, paste0(f, ': ', cli_first(list(R = r[[1L]], C = r[[2L]]))))
+    else if (r[[1L]]$status == 0L && !identical(r[[1L]]$files[[1L]], f)) out <- c(out, paste0(f, ': no figure'))
   }
-  # The samples of a panel are one group of the core's.
-  panel <- cumsum(startsWith(lines, '<g class="samples'))[at]
-  own   <- if (by == 'C') { open <- which(startsWith(lines, '<g class="')); startsWith(lines[open[findInterval(at, open)]], '<g class="samples') }
-  list(xy = xy, paint = paint, text = text, panel = panel, own = own, halo = by == 'C' && any(times > 1))
-}
-
-# What differs between the figures of a command (--plot is added): '' for nothing, and
-# as an attribute the largest distance between two samples' places, in points.
-svg_differ <- function (dir, words, letters = 2L) {
-  svg <- lapply(c(R = 'R', C = 'C'), function (by) {
-    r <- cli_run_in(dir, by, c(words, '--plot', 'new.svg'), as_is = TRUE)
-    if (r$status) return (paste(r$said, collapse = ' '))
-    svg_marks(strsplit(rawToChar(r$files[['new.svg']]), '\n', fixed = TRUE)[[1L]], by)
-  })
-  a <- svg$R; b <- svg$C
-  if (letters > 2L && is.character(a) && identical(a, b)) return ('')   # (Refused by both: a map needs coordinates.)
-  if (!is.list(a) || !is.list(b)) return ('a program failed')
-  if (!identical(a$paint, b$paint)) return (paste0('circles: ', length(a$paint), ' and ', length(b$paint), ', painted ', paste(utils::head(a$paint, 3L), collapse = ', '), ' and ', paste(utils::head(b$paint, 3L), collapse = ', ')))
-  # (GitHub's cairo wrote 307 glyphs where this counts 308 letters, in one figure
-  # of three; why is not known. Two of some hundreds are let pass.)
-  # (Which names of points there is room for is a matter of a point, and each is drawn 13 times.)
-  if (letters > 2L && b$halo) letters <- 0.4 * b$text
-  if (abs(a$text - b$text) > letters) return (paste('letters:', a$text, 'and', b$text))
-  far <- 0
-  for (p in unique(b$panel[b$own])) for (k in 1:2) {
-    i <- which(b$own & b$panel == p)
-    x <- a$xy[k, i]; y <- b$xy[k, i]
-    if (length(i) > 2L && diff(range(x)) > 0) far <- max(far, abs(stats::lm.fit(cbind(1, x), y)$residuals))
-  }
-  structure('', far = far)
+  paste(out, collapse = '; ')
 }
