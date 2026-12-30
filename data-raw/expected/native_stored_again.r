@@ -32,6 +32,8 @@
 #   2026-12-30  beta, 3 cases (jaccard 1810 and 1943, sorensen_nestedness 2053), and longitudinal, 1 (nmit 1460):
 #               the leaf order of `clust` where distances tie, by the rule and not by hclust()'s last bit
 #               (plans/core_hclust.md, "Ties"). Each of the four was seen to have ties.
+#   2026-12-30  embed, 115 cases of tsne(), and wrappers, 5 of dist_ord(method = "tsne") and its other names: the
+#               distances are rounded to single precision ("t-SNE's distances", there).
 
 library(mieco)
 attach(loadNamespace('mieco'), name = 'all_mieco')

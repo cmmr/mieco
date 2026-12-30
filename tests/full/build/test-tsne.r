@@ -295,8 +295,11 @@
   expect_identical(dist_ord(d60, 't-SNE', cpus = 1), ord)
 
   # The KL divergence is that of the result.
+  # (Of the distances in single precision, which is how tsne() takes them.)
+  single <- function (v) readBin(writeBin(as.vector(v), raw(), size = 4L), 'double', length(v), size = 4L)
+  s60  <- single(d60)
   sc60 <- 2^-floor(log2(max(d60)))
-  P60  <- tsne_p(as.vector(d60), 60L, 59 / 3, scale = sc60)
+  P60  <- tsne_p(s60, 60L, 59 / 3, scale = sc60)
   expect_equal(tsne_run(P60, x)$kl, attr(ord, 'kl_divergence'), tolerance = 1e-12)
 
   # Barnes-Hut, k = 1 and 3, and options.
@@ -327,7 +330,7 @@
 
   # Starting layouts. A matrix start with the PCoA start's values gives
   # the PCoA result.
-  y0 <- tsne_run(P60, pcoa_start(as.vector(d60), 60L, 2L, 1L), start = 1L)$points
+  y0 <- tsne_run(P60, pcoa_start(s60, 60L, 2L, 1L), start = 1L)$points
   expect_equal(sqrt(mean((y0[, 1] - mean(y0[, 1]))^2)), 1e-4, tolerance = 1e-12)
   o <- tsne(d60, init = y0, cpus = 1)
   expect_identical(attr(o, 'init'), 'matrix')

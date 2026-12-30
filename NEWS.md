@@ -163,6 +163,10 @@
     `pacmap()`, `largevis()`, `umap()`, `diffusion_map()` and `tsne()` with `gradient = "barnes_hut"`,
     each only for distances that tie. In `tsne()` and `largevis()`, samples that are as near as a sample's nearest, and more than its
     `perplexity`, share its affinity equally.
+  * **`tsne()` rounds its distances to single precision** (some 7 digits) before it starts, and so gives another layout, once: one as
+    good as the one before. t-SNE amplifies the last bit of any distance into another layout, and distances made of
+    logarithms, or by another package, differ there from platform to platform. Now the same data give the same figure,
+    but in very rare cases. No other function rounds them.
   * `splsda()`, `splsda_tune()` and `diablo()` keep all features that tie at the last place, though rounding has them apart.
   * `core_occupancy()` with `groups`: features with the same index keep the table's order, as its page says, also where the
     index is made of other shares (0.1 + 0.2 and 0.3 + 0). Rounding ranked them, and so could move the core's cut among them.

@@ -209,12 +209,12 @@ iterations as scikit-learn's to within rounding; and, as in
 scikit-learn, \code{dm} is squared before the affinities are found. These are
 the differences:
 \itemize{
-\item Everything is computed in double precision. scikit-learn rounds the
-squared distances to single precision before finding the affinities,
-and runs Barnes-Hut in single precision, which changes affinities and
-gradients by about 1 part in \eqn{10^7}. Since t-SNE is chaotic, two
-runs that differ by that much end at different (but equally good)
-layouts.
+\item The distances are rounded to single precision (see "Reproducibility"),
+and everything else is in double precision. scikit-learn rounds the
+squared distances instead, and runs Barnes-Hut in single precision.
+Either changes affinities and gradients by about 1 part in
+\eqn{10^7}. Since t-SNE is chaotic, two runs that differ by that much
+end at different (but equally good) layouts.
 \item \eqn{q_{ij}} always has one degree of freedom. scikit-learn uses
 \eqn{\max(k - 1, 1)}, i.e. 2 for \code{n_axes = 3}, with a gradient that isn't
 exactly the divergence's for more than one degree of freedom. For
@@ -273,10 +273,13 @@ starts come from a PCG random number generator seeded with \code{seed}, not
 from R's, so \code{set.seed()} has no effect and R's random number stream is
 left untouched.
 
-That takes the same \code{dm}, to the last bit: t-SNE's early iterations
-amplify any difference, so distances computed another way (by another
-package, or by a metric that takes logarithms, on another platform) can
-give a different (but equally good) layout.
+t-SNE's early iterations amplify any difference in \code{dm} into another
+(but equally good) layout, and distances computed another way (by another
+package, or by a metric that takes logarithms, on another platform)
+differ in their last digits. So \code{tsne()} first rounds the distances to
+single precision, some 7 digits, which leaves none of that but in very
+rare cases: a distance that lies between two such numbers, within its
+own error of the middle.
 }
 \section{Ordination result}{
 
