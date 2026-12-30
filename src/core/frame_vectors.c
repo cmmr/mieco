@@ -519,7 +519,14 @@ mi_node *mi_frame_registries (void) {
   mi_df_add(counts, "fn", of);
   mi_df_add(counts, "arg", arg);
   mi_df_add(counts, "most", most);
-  return mi_list(6, "counts", counts, "titles", titles, "plots", words_node(MI_PLOTS), "parts", words_node(MI_PARTS),
+  size_t   v = 0;
+  while (MI_DA_SETTINGS[v].id) v++;
+  mi_node *varied = mi_node_new(mi_result_pool(), MI_T_STRING, v);
+  for (size_t k = 0; k < v; k++) {
+    const mi_da_setting_t *d = &MI_DA_SETTINGS[k];
+    varied->v.s[k] = mi_pool_string(mi_result_pool(), mi_text("%s %s %s %s: %s", d->id, d->setting, d->number ? "number" : "name", d->by_default ? "TRUE" : "FALSE", d->values));
+  }
+  return mi_list(8, "counts", counts, "da_effects", words_node(MI_DA_EFFECTS), "da_settings", varied, "titles", titles, "plots", words_node(MI_PLOTS), "parts", words_node(MI_PARTS),
                  "split_plots", words_node(MI_SPLIT_PLOTS), "split", split);
 }
 
