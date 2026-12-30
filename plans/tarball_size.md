@@ -140,6 +140,20 @@ tests (`test-native_*.r`) have nothing to compare with: stored values of R's
 results on their cases, made once before, take their place.
 
 
+## PDF and PNG figures in the core (2026-12-30)
+
+The limit is 10,000,000 bytes now (`data-raw/cran_tarball.sh`), not the 5,000,000 of the text above.
+
+| | Before (d56cee27) | After | |
+|:--|--:|--:|--:|
+| `R CMD build`, with vignettes | 5,798,399 | 5,861,794 | +63,395 |
+| `sh data-raw/cran_tarball.sh` | 5,536,075 | 5,596,188 | +60,113 |
+
+42,000 of it are the font (`src/core/figure_font.c`), some 20,000 the writers. What the font would be in other forms is in
+[core_plots.md](core_plots.md), "Figures as files". The Python sdist had both already, for the C program; in
+the wheel the extension module has them too now, beside the program.
+
+
 ## What the roadmap adds
 
 | | Compressed |
