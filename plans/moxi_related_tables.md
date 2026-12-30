@@ -4,7 +4,7 @@
 
 **2026-12-30: written into `cmmr/moxi`** (`03cef15`) as version 0.3 of the
 format: `spec/moxi-format.md` (8.1, 15.1 to 15.3, 15.7, 17), `docs/design.md`
-section 24, and what is to be implemented in `plans/format-0.3.md` and
+sections 2.1 to 2.4, 12.1 and 12.2, and what is to be implemented in `plans/format-0.3.md` and
 `plans/add-to-file.md` there. Those are the record now; the draft below is
 kept for its reasoning and differs from them where the owner decided
 otherwise on 2026-12-30:

@@ -3,7 +3,7 @@
 **Status:** built (2026-12-26). Part of
 [core_library.md](core_library.md); [cli.md](cli.md) is the contract of the
 command line, and moxi's own `spec/moxi-format.md` (section 15.6, "Results") and
-`docs/design.md` (sections 18 to 23) are what this builds on.
+`docs/design.md` (sections 7.1 to 7.4, 8, 2.12 and 9) are what this builds on.
 
 **The owner's decisions:** atima will use moxi files as its preferred type, so
 mieco drops JSON for files of data and of results (the function schema and the
@@ -253,7 +253,7 @@ merged with JSON files needs only these two run again.
 ## 5. moxi library 0.6.0, format 0.3 (2026-12-30)
 
 moxi at `21629a9`. What it changed is in its `plans/format-0.3.md` and `docs/design.md`,
-sections 24 to 27.
+sections 2.1 to 2.4, 2.6, 7.5, 7.6 and 12.
 
 **Three ways to store a matrix.** Dense; sparse, where a cell that isn't stored is zero, and a
 stored zero is a missing cell; and sparse where a cell that isn't stored is missing. moxi's
