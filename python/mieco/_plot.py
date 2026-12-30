@@ -1,21 +1,23 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
 
-"""Figures: what the core lays out, as SVG or drawn by matplotlib.
+"""Figures: what the core lays out, as SVG, PDF or PNG, or drawn by matplotlib.
 
 plans/core_plots.md describes the node: a page with panels, each with marks in
 the data's coordinates or in inches. R draws the same node with base graphics.
-matplotlib is needed only by ``Figure.draw()`` and to save as anything but SVG.
+The core writes the three formats itself; matplotlib is needed only by
+``Figure.draw()`` and to save with its options or in its other formats.
 """
 
 import math
+import numbers
 import os
 import re
 
 import numpy as np
 
 from . import _convert, _core
-from ._call import finish, run_core
+from ._call import finish, run_core, warn
 from ._errors import Error, InputError
 from ._node import Node, named_list, strings
 from ._result import Dataset
@@ -24,6 +26,7 @@ from ._result import Dataset
 SAME_WIDTHS = ("Arimo", "Liberation Sans", "Arial", "Helvetica", "Nimbus Sans")
 
 MAPPINGS = ("col",)  # Arguments that can be a dict: a value by group.
+FORMATS = ("svg", "pdf", "png")  # Those that the core writes.
 COLORS = ("col", "bg", "border")  # And col.main, col.lab, ...: colours.
 
 
@@ -100,9 +103,9 @@ class Figure:
     """A plot, laid out for a page of ``width`` by ``height`` inches.
 
     ``node`` is all that it draws (:class:`mieco.Node`): a list of panels with
-    their marks, which :attr:`panels` and :attr:`marks` give as dicts. It is drawn
-    as SVG by mieco itself (:meth:`svg`, and what a notebook shows), and by
-    matplotlib (:meth:`draw`).
+    their marks, which :attr:`panels` and :attr:`marks` give as dicts. mieco itself
+    writes it as SVG (:meth:`svg`, and what a notebook shows), PDF (:meth:`pdf`) and
+    PNG (:meth:`png`), and matplotlib can draw it (:meth:`draw`).
     """
 
     __slots__ = ("node", "_source")
@@ -141,16 +144,48 @@ class Figure:
         """The figure as the text of an SVG file."""
         return core(".svg", {"figure": self.node}).values[0]
 
+    def pdf(self):
+        """The figure as the bytes of a PDF file, whose text is text in a font that is in the file."""
+        return self._file("pdf")
+
+    def png(self, dpi=150):
+        """The figure as the bytes of a PNG file of ``dpi`` pixels to the inch."""
+        return self._file("png", dpi)
+
+    def _file(self, format, dpi=150):
+        if isinstance(dpi, bool) or not isinstance(dpi, numbers.Real):
+            raise InputError("`dpi` must be a number of at least 1.", arg="dpi")
+        made = core(".figure_file", {"figure": self.node, "format": strings([format]), "dpi": double(dpi)})
+        lacks = made.get("lacks")
+        if lacks is not None:
+            warn(
+                f"The font of mieco's PDF and PNG files lacks some letters of the figure ({lacks.values[0]}): they are boxes there, "
+                "or left out. An .svg file has them, in the fonts of whatever shows it, and .draw().savefig() in matplotlib's."
+            )
+        return made.get("bytes").values.astype(np.uint8).tobytes()
+
     def _repr_svg_(self):
         return self.svg()
 
-    def save(self, path, **options):
-        """Write it to ``path``: ``.svg`` by mieco itself, and what else matplotlib can write by ``savefig(path, **options)``."""
-        if os.fspath(path).lower().endswith(".svg") and not options:
-            with open(path, "w", encoding="utf-8", newline="\n") as file:
-                file.write(self.svg())
+    def save(self, path, format=None, dpi=150, **options):
+        """Write it to ``path``, the name of a file or a file open for bytes.
+
+        ``format`` is by default what the name ends in. mieco itself writes "svg",
+        "pdf" and "png" (of ``dpi`` pixels to the inch): the files that its command
+        line writes. For another format, or with ``options``, matplotlib draws it:
+        ``savefig(path, format=format, dpi=dpi, **options)``.
+        """
+        to_file = hasattr(path, "write")
+        kind = str(format or ("" if to_file else os.path.splitext(os.fspath(path))[1][1:])).lower()
+        if options or kind not in FORMATS:
+            self.draw().savefig(path, format=format, dpi=dpi, **options)
+            return
+        data = self._file(kind, dpi)
+        if to_file:
+            path.write(data)
         else:
-            self.draw().savefig(path, **options)
+            with open(path, "wb") as file:
+                file.write(data)
 
     def draw(self, figure=None):
         """Draw it with matplotlib, on a new figure or on ``figure`` (or a subfigure), and return that.
@@ -160,7 +195,7 @@ class Figure:
         try:
             import matplotlib
         except ImportError:
-            raise Error("Drawing a figure needs matplotlib: pip install matplotlib. (`save('x.svg')` doesn't.)") from None
+            raise Error("Drawing a figure needs matplotlib: pip install matplotlib. (Saving it as .svg, .pdf or .png doesn't.)") from None
         from matplotlib.figure import Figure as Canvas
 
         font = same_widths()

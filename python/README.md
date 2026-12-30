@@ -146,8 +146,9 @@ the method allows it.
 ```python
 ord = mieco.pcoa(dm)
 fig = ord.plot(groups="diet", data=study, ellipses="data")    # R's plot_scatter(), a mieco.Figure
-fig.save("pcoa.svg")                                          # needs nothing else
-fig.save("pcoa.png", dpi=200)                                 # drawn by matplotlib, if installed
+fig.save("pcoa.pdf")                                          # or .svg, or .png: needs nothing else
+fig.save("pcoa.png", dpi=300)                                 # (fig.png(dpi=300) is its bytes)
+fig.save("pcoa.tiff")                                         # drawn by matplotlib, if installed
 ax = fig.draw().axes[0]                                       # its Axes, to add to
 ```
 
