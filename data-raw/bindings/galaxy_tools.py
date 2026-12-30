@@ -769,9 +769,14 @@ def figure_part(fn):
                 body=["<option value=\"conf\">Confidence of the group's center</option>", '<option value="data">Spread of the samples</option>'],
                 command=lambda ref: given_if(f"${ref}", f"--plot.ellipses '${ref}'"),
             ),
+            Param(
+                "format", "select", "Format of the figure", "SVG and PDF can be enlarged and edited; PNG is a picture of 150 pixels to the inch.",
+                body=['<option value="svg" selected="true">SVG</option>', '<option value="pdf">PDF</option>', '<option value="png">PNG</option>'],
+                command=lambda ref: [f"--plot.format '${ref}'"],
+            ),
         ],
     }  # fmt: skip
-    chooser = Param("draw", "select", "Draw a figure", "As SVG.", body=['<option value="no" selected="true">No</option>', '<option value="yes">Yes</option>'])
+    chooser = Param("draw", "select", "Draw a figure", None, body=['<option value="no" selected="true">No</option>', '<option value="yes">Yes</option>'])
     part = Conditional("figure", chooser, whens, pick=lambda given: "yes")
     part.used = lambda given: False
     return part
@@ -811,8 +816,15 @@ def outputs(fn):
         ]
         lines += given_if(f"$outputs and '{p}' in str($outputs).split(',')", f"--part {p} '$part_{p}'")
     if draws(fn):
-        xml += ['<data name="figure_svg" format="svg" label="${tool.name} on ${on_string}: figure">', "    <filter>figure['draw'] == 'yes'</filter>", "</data>"]
-        lines += given_if("str($figure.draw) == 'yes'", "--plot '$figure_svg' --plot.format svg")
+        xml += [
+            '<data name="figure_file" format="svg" label="${tool.name} on ${on_string}: figure">',
+            "    <filter>figure['draw'] == 'yes'</filter>",
+            "    <change_format>",
+            *(f'        <when input="figure.format" value="{f}" format="{f}"/>' for f in ("pdf", "png")),
+            "    </change_format>",
+            "</data>",
+        ]
+        lines += given_if("str($figure.draw) == 'yes'", "--plot '$figure_file'")
     return choice, xml, lines
 
 
@@ -874,12 +886,29 @@ MORE_TESTS = {
                     <has_text text="PCoA1"/>
                 </assert_contents>
             </output>
-            <output name="figure_svg" ftype="svg">
+            <output name="figure_file" ftype="svg">
                 <assert_contents>
                     <has_text text="fibre"/>
                 </assert_contents>
             </output>
-        </test>""",
+        </test>
+"""
+    + "\n".join(
+        f"""\
+        <test expect_num_outputs="2">
+            <param name="dm" value="dm.moxi" ftype="binary"/>
+            <conditional name="figure">
+                <param name="draw" value="yes"/>
+                <param name="format" value="{f}"/>
+            </conditional>
+            <output name="figure_file" ftype="{f}">
+                <assert_contents>
+                    {check}
+                </assert_contents>
+            </output>
+        </test>"""
+        for f, check in (("pdf", '<has_text text="%PDF-1.4"/>'), ("png", '<has_image_width width="1050"/>'))
+    ),
     "da_wilcoxon": """\
         <test expect_num_outputs="1">
             <param name="counts" value="study.biom" ftype="biom1"/>

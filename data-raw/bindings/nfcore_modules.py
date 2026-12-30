@@ -38,6 +38,7 @@ FILES = {
     "alpha": ("*.{moxi,tsv}", "Alpha diversity: a moxi file of another mieco module, or a table"),
     "table": ("*.tsv", "Table"),
 }
+FIGURES = ("svg", "pdf", "png")  # The formats of a figure: the one that ext.args names.
 SKIP = {"pairs", "margin", "cpus", "taxa_dm", "centroids", "patterns", "assoc_args", "network_args", "permutations"}
 
 
@@ -114,7 +115,7 @@ def main_nf(fn):
         outputs += ['    tuple val(meta), path("${prefix}.moxi"), emit: moxi']
         outputs += ['    tuple val(meta), path("${prefix}.*.tsv"), emit: parts, optional: true']
     if draws(fn):
-        outputs += ['    tuple val(meta), path("*.svg"), emit: svg, optional: true']
+        outputs += [f'    tuple val(meta), path("*.{f}"), emit: {f}, optional: true' for f in FIGURES]
     outputs += ['    tuple val("${task.process}"), val(\'mieco\'), eval("mieco --version | sed \'s/^mieco //\'"), topic: versions, emit: versions_mieco']
     body = [f"mieco {fn}", *lines, "$args", "--cpus $task.cpus", f"--out ${{prefix}}.{out}", *([] if is_tree(fn) else ["--result ${prefix}.moxi"])]
     same = [n for n, _, t in in_files(fn)]
@@ -234,7 +235,7 @@ input:
             ("parts", "${prefix}.*.tsv", "*.*.tsv", "Other tables of the result, where ext.args asks for them: --part " + f"{(entry(fn)['returns'].get('parts') or ['name'])[-1]} <prefix>.<name>.tsv"),
         ]  # fmt: skip
     if draws(fn):
-        outs += [("svg", "*.svg", "*.svg", "Figure, where ext.args asks for it: --plot <prefix>.svg --plot.groups <column>")]
+        outs += [(f, f"*.{f}", f"*.{f}", f"Figure, where ext.args asks for it as {f.upper()}: --plot <prefix>.{f} --plot.groups <column>") for f in FIGURES]
     for emit, path, pattern, what in outs:
         out += f"""\
   {emit}:

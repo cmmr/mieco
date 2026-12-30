@@ -100,8 +100,32 @@ output:
       - "*.svg":
           type: file
           description: |
-            Figure, where ext.args asks for it: --plot <prefix>.svg --plot.groups <column>
+            Figure, where ext.args asks for it as SVG: --plot <prefix>.svg --plot.groups <column>
           pattern: "*.svg"
+          ontologies: []
+  pdf:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "*.pdf":
+          type: file
+          description: |
+            Figure, where ext.args asks for it as PDF: --plot <prefix>.pdf --plot.groups <column>
+          pattern: "*.pdf"
+          ontologies: []
+  png:
+    - - meta:
+          type: map
+          description: |
+            Groovy Map containing sample information
+            e.g. `[ id:'test' ]`
+      - "*.png":
+          type: file
+          description: |
+            Figure, where ext.args asks for it as PNG: --plot <prefix>.png --plot.groups <column>
+          pattern: "*.png"
           ontologies: []
   versions_mieco:
     - - "${task.process}":
