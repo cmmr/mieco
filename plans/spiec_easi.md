@@ -452,8 +452,7 @@ scikit-learn, SpiecEasi, NetCoMi and ANCOMBC hold at the tolerances they had: no
 **Left: the linkage methods.** `clust = "average"` and the like have `hclust()`'s tree to the last bit (`plans/core_hclust.md`), so distances that are equal but for rounding are merged as rounding has it, as in R. For metrics of
 logarithms that is not determined: 7 of 17,280 perturbed calls on tables of 0, 1 and 2, 65 of 17,280 with features in proportion, and up to 7 in 10 where features are shifts of each other.
 Rounding the distances to 2^-32 of the largest before clustering was tried, and ends it (none of 18 such calls on 80 tables); but it also changes the tree where every machine agrees with
-`hclust()`: iris's Bray-Curtis distances have 3,448 near ties, and their order differs then in 49 of 150 places. *Open: which of the two.* Recommended: leave `hclust()`'s tree. If the
-owner prefers the other, it is six lines in `clust_by_linkage()`, the same in `hclust_core()`'s callers, and tests that compare with `hclust()` of the rounded distances.
+`hclust()`: iris's Bray-Curtis distances have 3,448 near ties, and their order differs then in 49 of 150 places. **Decided by the owner, 2026-12-30:** a rule for ties, in the tree itself and not by rounding the distances ([core_hclust.md](core_hclust.md), "Ties").
 
 **Seen, not changed:** `coda_lasso()`'s path begins at `exp(log(lmax))` too, and its number of selected features at a lambda, and with features that are the same the features selected, move under the same perturbations
 (51 to 102 of 240 calls, tables of all five kinds, by over 1e-7). `coda_lasso_pairwise()` doesn't. *Recommended: the two rules above, in `lambda_path()` and in its solver.*

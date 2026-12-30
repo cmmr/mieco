@@ -4607,11 +4607,12 @@
   `plot_abundance()`, the heatmap of `cross_assoc()`, the partition that
   `coda_dendrogram()` finds and the bins of `icamp()` with `taxa_dm` now use
   mieco's own hierarchical clustering, not R's, so that every binding gives
-  the same order. It is `stats::hclust()`'s, tied distances
-  included, on x86-64 computers, in about half the time. On Arm (Apple
-  silicon), where R's own `hclust()` rounds differently from x86-64's, the
-  order of samples or features whose distances tie may differ from earlier
-  builds, and is now the same as elsewhere. Distances above 1e300, for which `hclust()`
+  the same order. It is `stats::hclust()`'s, to the last bit, in about half
+  the time, unless distances tie. Of clusters that are equally far apart,
+  within 1e-12 of the largest distance, those that begin first in the input are
+  merged first, and merges that tie have one height (`?mieco_clustering`); `hclust()` goes by
+  the last digits of the distances, so that its tree of such data could change
+  with the computer. Distances above 1e300, for which `hclust()`
   returned an order with samples missing, are clustered, or are an error.
 
 * The QR decompositions, least squares and logistic fits, and small linear

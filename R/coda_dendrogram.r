@@ -181,7 +181,7 @@
 #'   `philr()`'s columns. [philr()]'s weighted coordinates are not balances
 #'   and are not drawn.
 #' * Otherwise, **clustering**: Ward's method ([stats::hclust()]'s
-#'   `"ward.D2"`) on the features' distances \eqn{\sqrt{\tau_{ij}}}, the
+#'   `"ward.D2"`; ties as [mieco_clustering] says) on the features' distances \eqn{\sqrt{\tau_{ij}}}, the
 #'   square roots of their log-ratio variances ([vlr()], with the same
 #'   pseudocount), which are Euclidean distances between the features'
 #'   sample-centred log values. Each merge is a balance, its second branch

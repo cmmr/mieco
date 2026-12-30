@@ -305,7 +305,8 @@ as_matrix_mieco_cross_assoc <- function (x, what = 'association', ...) {
 #'   their profiles of correlations in the shown block. The values are those
 #'   of [beta_div()]'s `clust`: another linkage method of
 #'   [stats::hclust()], by its full name; `'pcoa'`, along the first axis of
-#'   [pcoa()]; or `'none'`, `FALSE` or `NULL` to keep the input order.
+#'   [pcoa()]; or `'none'`, `FALSE` or `NULL` to keep the input order. (Ties:
+#'   [mieco_clustering].)
 #' * `stars`: thresholds of the adjusted p-values for `*`, `**`, `***`
 #'   (any number of them, largest first). Default: `c(0.05, 0.01, 0.001)`.
 #'   `NULL` marks the cells with `reject` by a dot instead.

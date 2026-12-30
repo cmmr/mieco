@@ -27,6 +27,9 @@
 #   2026-12-30  space, 25 cases, and ord, 7: the axes of tied eigenvalues, which rounding chose (and, of
 #               ord, 2: axes of 1e-15 of the inertia); learn, 3: features that tie in sPLS-DA; rpca, 1: a table
 #               of ones, whose axes tie at 0 (plans/perturbation.md, "Tied eigenvalues").
+#   2026-12-30  beta, 3 cases (jaccard 1810 and 1943, sorensen_nestedness 2053), and longitudinal, 1 (nmit 1460):
+#               the leaf order of `clust` where distances tie, by the rule and not by hclust()'s last bit
+#               (plans/core_hclust.md, "Ties"). Each of the four was seen to have ties.
 
 library(mieco)
 attach(loadNamespace('mieco'), name = 'all_mieco')

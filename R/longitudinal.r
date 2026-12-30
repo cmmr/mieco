@@ -449,7 +449,7 @@ volatility <- function (
 #' @param clust  Whether and how to order the subjects by clustering, as
 #'        for [beta_div()]: `NULL` (the default) or `FALSE` to keep their
 #'        order, or one of `stats::hclust()`'s linkage methods (such as
-#'        `"average"`), or `"pcoa"`. The `order` attribute then gives each
+#'        `"average"`; ties: [mieco_clustering]), or `"pcoa"`. The `order` attribute then gives each
 #'        subject's position before clustering.
 #'
 #' @return A `dist` object over the **subjects**, a mieco result of kind

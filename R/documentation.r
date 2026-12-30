@@ -72,7 +72,8 @@
 #'        (WPGMA), `"median"` or `"centroid"`, or `"pcoa"` to order them
 #'        along the first axis of [pcoa()] (those at one place on it, and
 #'        all of them when every distance is the same, stay in their input
-#'        order). Clustering **reorders the samples** of the result, with
+#'        order). Samples or clusters that are equally far apart are merged in
+#'        the input's order (see [mieco_clustering]). Clustering **reorders the samples** of the result, with
 #'        their labels (samples without names are labelled with their
 #'        positions in the input): its `order`
 #'        attribute gives each one's position in the input, so that

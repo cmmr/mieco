@@ -119,7 +119,7 @@ mieco nmit
             <when value="gmpr"/>
         </conditional>
         <section name="advanced" title="More options" expanded="false">
-            <param argument="--clust" type="select" optional="true" label="Whether and how to order the subjects by clustering, as for beta_div()" help="Nothing (the default) or no to keep their order, or one of stats::hclust()'s linkage methods (such as average), or pcoa. None: Whether and how to order the subjects by clustering, as for beta_div(): nothing (the default) or no to keep their order, or one of stats::hclust()'s linkage methods (such as average), or pcoa.">
+            <param argument="--clust" type="select" optional="true" label="Whether and how to order the subjects by clustering, as for beta_div()" help="Nothing (the default) or no to keep their order, or one of stats::hclust()'s linkage methods (such as average; ties: mieco_clustering), or pcoa. None: Whether and how to order the subjects by clustering, as for beta_div(): nothing (the default) or no to keep their order, or one of stats::hclust()'s linkage methods (such as average; ties: mieco_clustering), or pcoa.">
                 <option value="average">average</option>
                 <option value="complete">complete</option>
                 <option value="single">single</option>

@@ -1,6 +1,7 @@
 # The core's hierarchical clustering (src/core/hclust.c), which `clust` uses in
 # every binding, against stats::hclust(): the same merges, heights and order,
-# to the last bit. And cutting a tree, its cophenetic distances and its leaves
+# to the last bit, where no distances tie; and where some do, against the rule for
+# ties done by hand. And cutting a tree, its cophenetic distances and its leaves
 # by weight, against stats::cutree(), cophenetic() and reorder().
 # tests/full/validation/test-core_hclust.r has many more; hc_core(), hc_r(),
 # hc_all() and hc_all_uses() are in core_hclust.r.
@@ -44,6 +45,17 @@ for (nm in names(cases)) {
   expect_identical(hc_all(d, members = as.double(1 + (1:20 * 7) %% 5), plain = p), character(0), info = nm)
   expect_identical(hc_all(d, members = 0.3 + (1:20 * 7) %% 5 / 7, plain = p), character(0), info = nm)
 }
+
+# Ties hold when the distances are moved by their last bits, and heights that tie are
+# the same number, so that a cut at one of them keeps all of its merges.
+set.seed(3)
+for (nm in names(cases)) for (i in 1:5) expect_identical(hc_moved(hc_dist(cases[[nm]])), character(0), info = nm)
+nearly <- hc_dist(1 + ((k * 7919) %% 4) * .Machine$double.eps)
+for (m in HC_METHODS) expect_identical(hc_core(nearly, m)[-2L], hc_core(hc_dist(rep(1, 190)), m)[-2L], info = m)
+expect_identical(unique(hc_core(nearly, 'average')$height), 1 + .Machine$double.eps * ((1:1 * 7919) %% 4))
+# The lowest first point goes first, whatever the pairs' own order: 1-4, 2-3 and 2-5 tie.
+tie <- matrix(9, 5, 5); tie[cbind(c(4, 3, 5), c(1, 2, 2))] <- 1
+expect_identical(hc_core(hc_dist(tie[lower.tri(tie)]), 'single')$merge, matrix(c(-1L, -2L, -5L, 1L, -4L, -3L, 2L, 3L), 4))
 
 # Cut at every number of groups and at, between and beyond the heights; and
 # turned by weights, equal ones among them.

@@ -129,8 +129,8 @@ vector's size (on average: a digest holds their weighted sum), but in the functi
 | `maaslin3()` | 1e-7 | 1.4e-8 | a mixed logistic model of samples all but separated |
 | `deseq2_lrt()`, `edger_lrt()` | 1e-8 | 2.9e-9 | as `corncob()` |
 
-Its stand-in for another platform is `data-raw/perturb/stored_test.r`, the test itself under every mode but `contract` and `x87`: of the 137,934 stored outcomes, in 11 modes, none is beyond its tolerance but one that is
-not asked of (`STORED_OPEN`: an average linkage of three samples, open below). The last bits are asked of nowhere; `MIECO_SAME_BITS=1` only asks of that one too.
+Its stand-in for another platform is `data-raw/perturb/stored_test.r`, the test itself under every mode but `contract` and `x87`: of the 137,934 stored outcomes, in 11 modes, none was beyond its tolerance but one, an average linkage of three samples
+(determined since 2026-12-30: [core_hclust.md](core_hclust.md), "Ties"). The last bits are asked of nowhere.
 
 **Run**, 2026-12-30, at the last change of code: R's build tier and the whole validation tier (R 4.3.3, Linux on x86-64); `test_core` there, under the address and undefined sanitizers, with memory refused at every place (`core_exits`), as MinGW's program under Wine and as Arm's under QEMU; Python's tests, a few mends earlier. Not run: the R package on Windows, macOS, or another version of R.
 
@@ -143,7 +143,7 @@ not asked of (`STORED_OPEN`: an average linkage of three samples, open below). T
 **Left, and why** (all that still moves is in the last table):
 
 - what the tolerances above are for;
-- `secom_dcor()`, and whatever else gives a tree by average linkage of tied distances: open, below;
+- `secom_dcor()`, and whatever else gave a tree by average linkage of tied distances: mended 2026-12-30, below;
 - `maaslin3()` with two columns that differ by 1e-9 of themselves (`nearly`): of full rank or not is a tolerance's to say, as for `lm()`;
 - `spiec_easi_glasso()` at `lambda` = 0 of collinear features: an error, or a graph;
 - `coda_lasso(tol = 1e-15)`: 2e-5 of a standard error. Not refused: `tol` is taken as 1e-13;
@@ -158,7 +158,7 @@ not asked of (`STORED_OPEN`: an average linkage of three samples, open below). T
 3. *`deseq2()` centres a date* and so differs there from DESeq2, whose penalty on the intercept shrinks the covariate's standard error by up to 140 times, and which tells its users to centre. *Recommended: keep it.*
 
    **Decided by the owner, 2026-12-30:** 1, 2 and 3 stay as they are: `NA` for a presence metric with a missing count, an error for an aliased design in `ancombc()` and `ancombc2()`, and `deseq2()` keeps centring.
-4. *Linkage clusterings near ties* (`clust = "average"`): as before, not decided ([spiec_easi.md](spiec_easi.md)).
+4. *Linkage clusterings near ties* (`clust = "average"`): **decided by the owner, 2026-12-30: a rule for ties**, not `hclust()`'s last bit. Built the same day ([core_hclust.md](core_hclust.md), "Ties"): within 1e-12 of the largest distance, clusters are merged in the input's order. Of 20,544 trees of tied distances under 12 perturbations none moved, where `hclust()`'s moved in 602 (`data-raw/perturb/trees.r`).
 
 ## Tied eigenvalues, 2026-12-30
 

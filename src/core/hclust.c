@@ -2,7 +2,8 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
 // Hierarchical clustering with the merges, heights and leaf order of R's
-// stats::hclust(), to the last bit, tied distances included.
+// stats::hclust(), to the last bit, where no two clusters are as far apart as
+// two others; and by a rule of its own where some are (below).
 //
 // A modified C port of fastcluster 1.3.0: generic_linkage(), with its list
 // of active nodes and update formulas (src/fastcluster.cpp), and
@@ -40,26 +41,33 @@
 //   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 //
 // fastcluster leaves open which of several equal distances is merged first,
-// and its last digits are not hclust()'s. What was changed so that both are
-// (the changes are the mieco authors', under the MIT license above):
+// and its last digits are not hclust()'s. What was changed (the changes are the
+// mieco authors', under the MIT license above):
 //
 //   - the rows' nearest neighbours are kept exact, as in Anderberg's (1973)
 //     algorithm, instead of lazily with a heap: a row looks for its
-//     neighbour again when that one was merged, and takes the new cluster
-//     only when it is strictly nearer;
-//   - of equal distances, the first row's is merged, with that row's first
-//     neighbour;
-//   - the new cluster takes the place of the lower of the two rows;
-//   - the formulas' order of operations.
+//     neighbour again when that one was merged;
+//   - the new cluster takes the place of the lower of the two rows, so that a
+//     row is the first point of its cluster;
+//   - the formulas' order of operations, which was found from the second height
+//     that hclust() returns for 3 points (R 3.6.3, 4.3.3 and 4.5.2);
+//   - ties, which hclust() leaves to the last bit of the distances. Here a merge
+//     whose distance is within HC_TIED of the largest distance of the shortest
+//     one ties with it. Of merges that tie, the one with the lowest first
+//     point goes first (the cluster of two that begins earlier), and of those the
+//     one whose other cluster begins earliest. Merges one after another whose
+//     heights tie with the first of them have its height, so that a cut at a
+//     height keeps all of them or none.
 //
-// Each of these was found from what hclust() returns (R 3.6.3, 4.3.3 and
-// 4.5.2): the formulas from the second height of 3 points, the rest from
-// integer distances with many ties. R's source is GPL and was not read.
+// R's source is GPL and was not read.
 // (fastcluster_R.cpp also has distance functions that are R's own code:
 // nothing was taken from those.) plans/core_hclust.md has the details.
 
 #include "hclust.h"
 
+// Rounding was seen to part distances that are the same by up to 3e-14 of the largest, and the
+// heights of trees of them by 1e-13 (data-raw/perturb/ties.r; plans/core_hclust.md, "Ties").
+#define HC_TIED 1e-12
 
 int hclust_method (const char *name) {
   static const char *const NAMES[] = {
@@ -170,6 +178,7 @@ int hclust_tree (
   int    *size    = (int *)    mi_alloc((size_t) n, sizeof(int));     // The points of each step's cluster.
   int    *stack   = (int *)    mi_alloc((size_t) n, sizeof(int));
   
+  double tied = 0, run = 0;   // What ties; and the height that the running merges have.
   if (method == HCLUST_WARD_D2) for (size_t k = 0; k < n_dist; k++) D[k] = d[k] * d[k];
   else                          memcpy(D, d, n_dist * sizeof(double));
   
@@ -180,7 +189,10 @@ int hclust_tree (
     pred[i]   = i - 1;
   }
   
-  // The nearest later row of row i, the first of equals.
+  for (size_t k = 0; k < n_dist; k++) if (fabs(D[k]) > tied) tied = fabs(D[k]);
+  tied *= HC_TIED;
+  
+  // The nearest later row of row i.
   #define HC_NEAREST(i) do {                                      \
     double    min_ = INFINITY;                                    \
     int       at_  = -1;                                          \
@@ -199,13 +211,15 @@ int hclust_tree (
     
     if (step % 256 == 255) mi_check_interrupt();
     
-    // The closest two, the first of equals: i1 < i2.
-    int    i1 = -1, i2;
+    // The closest two, the first of those that tie: i1 < i2.
+    int    i1 = 0, i2;
     double c  = INFINITY;
-    for (int i = 0; i < n; i = succ[i])
-      if (mindist[i] < c) { c = mindist[i]; i1 = i; }
-    if (i1 < 0) { status = HCLUST_TOO_LARGE; break; }
-    i2 = nghbr[i1];
+    for (int i = 0; i < n; i = succ[i]) if (mindist[i] < c) c = mindist[i];
+    if (!(c < INFINITY)) { status = HCLUST_TOO_LARGE; break; }
+    while (!(mindist[i1] <= c + tied)) i1 = succ[i1];
+    for (i2 = succ[i1]; !(D_(i1, i2) <= c + tied); i2 = succ[i2]) {}
+    c = D_(i1, i2);
+    if (step == 0 || !(fabs(c - run) <= tied)) run = c;
     
     // A point goes left of a cluster, and the earlier of two clusters left
     // of the later. (Of two points, i1 is the earlier.)
@@ -213,7 +227,7 @@ int hclust_tree (
     int swap = a > 0 && a > b;
     merge[step]         = swap ? b : a;
     merge[step + n - 1] = swap ? a : b;
-    height[step]        = method == HCLUST_WARD_D2 ? sqrt(c) : c;
+    height[step]        = method == HCLUST_WARD_D2 ? sqrt(run) : run;
     size[step]          = (a < 0 ? 1 : size[a - 1]) + (b < 0 ? 1 : size[b - 1]);
     
     // i2 goes; i1 is the new cluster.

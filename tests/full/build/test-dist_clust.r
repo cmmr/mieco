@@ -208,7 +208,9 @@ source('../figure_parts.r', local = TRUE)
   # plot(): clusters by average linkage when `clust` isn't set; keeps the
   # order otherwise. ====
 
-  expect_identical(dist_clust_order(d0, 'average'), stats::hclust(stats::as.dist(m0), 'average')$order)
+  # (These distances tie: ?mieco_clustering.)
+  source('../core_hclust.r', local = TRUE)
+  expect_identical(dist_clust_order(d0, 'average'), hc_rule(stats::as.dist(m0), 'average')$order)
   expect_identical(dist_plot_order_name(NULL), NULL)
   expect_identical(dist_plot_order_name('none'), NULL)
   expect_identical(dist_plot_order_name('average'), 'clustered (average linkage)')

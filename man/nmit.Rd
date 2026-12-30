@@ -62,7 +62,7 @@ same. See \strong{Pseudocount} section.}
 \item{clust}{Whether and how to order the subjects by clustering, as
 for \code{\link[=beta_div]{beta_div()}}: \code{NULL} (the default) or \code{FALSE} to keep their
 order, or one of \code{stats::hclust()}'s linkage methods (such as
-\code{"average"}), or \code{"pcoa"}. The \code{order} attribute then gives each
+\code{"average"}; ties: \link{mieco_clustering}), or \code{"pcoa"}. The \code{order} attribute then gives each
 subject's position before clustering.}
 
 \item{cpus}{How many parallel processing threads should be used. The

@@ -211,7 +211,7 @@ coordinates with uniform weights), else \code{n1}, \code{n2}, ... in the order o
 \code{philr()}'s columns. \code{\link[=philr]{philr()}}'s weighted coordinates are not balances
 and are not drawn.
 \item Otherwise, \strong{clustering}: Ward's method (\code{\link[stats:hclust]{stats::hclust()}}'s
-\code{"ward.D2"}) on the features' distances \eqn{\sqrt{\tau_{ij}}}, the
+\code{"ward.D2"}; ties as \link{mieco_clustering} says) on the features' distances \eqn{\sqrt{\tau_{ij}}}, the
 square roots of their log-ratio variances (\code{\link[=vlr]{vlr()}}, with the same
 pseudocount), which are Euclidean distances between the features'
 sample-centred log values. Each merge is a balance, its second branch

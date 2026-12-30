@@ -238,7 +238,7 @@ the scale, square roots, percentages, or centred log ratios), or with
 \code{"pcoa"} along their first principal component. \code{"none"} keeps the
 \code{rank} order, the highest at the top. The \code{"Other"} row is always last.
 Neither tree is reordered after clustering, so its leaves are in
-\code{\link[stats:hclust]{stats::hclust()}}'s order. Fewer than 3 samples or features keep their
+\code{\link[stats:hclust]{stats::hclust()}}'s order, but for ties (see \link{mieco_clustering}). Fewer than 3 samples or features keep their
 order.
 
 Up to 60 sample columns are labelled with their names, as large as the
