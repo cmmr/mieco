@@ -13,6 +13,7 @@
 #include "da_tests.h"
 #include "decontam.h"
 #include "dist.h"
+#include "moxi_read.h"   // mi_is_category()
 #include "normalize.h"
 
 enum { FREQUENCY = 1, PREVALENCE = 2 };
@@ -106,6 +107,7 @@ static void run_tests (decontam_t *d, int tests, int how) {
   if (!IS_NULL(v)) {
     has_neg = 1;
     v = read_values(d, "neg", &what);
+    if (mi_is_category(v)) v = mi_category_negative(v);   // (MIxS's `samp_category`.)
     if (v->type != MI_T_LOGICAL) mi_input_error("neg", NULL, "%s must be logical: TRUE for a negative control, FALSE for a true sample.", what);
     for (int s = 0; s < n; s++) neg[s] = v->v.i[s] == MI_NA_INT ? -1 : v->v.i[s] != 0;
   }

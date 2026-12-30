@@ -24,11 +24,15 @@ of \code{subjects} and \code{states}.}
 \item{subjects}{The subject (individual) of each sample: one value per
 sample, matched to the samples by name when both are named, else
 in the samples' order; or, with \code{data}, the name of one of its
-columns (q2's \code{individual_id_column}). No \code{NA}s.}
+columns (q2's \code{individual_id_column}). No \code{NA}s.
+A moxi object with a \code{subject_key} needs none (\strong{Keys} in
+\code{\link[=read_moxi]{read_moxi()}}).}
 
 \item{states}{The time point of each sample, as a number (days, weeks,
 or visit numbers): given as \code{subjects} is (q2's \code{state_column}).
-At least two distinct values; no \code{NA}s.}
+At least two distinct values; no \code{NA}s.
+A moxi object with a \code{time_key} needs none (\strong{Keys} in
+\code{\link[=read_moxi]{read_moxi()}}).}
 
 \item{data}{Optional sample metadata: a data frame with one row per
 sample, holding the columns named in \code{subjects} and \code{states}.

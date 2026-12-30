@@ -49,7 +49,11 @@ for the frequency test. Default: \code{NULL}.}
 \code{conc}, or the name of a column of \code{data}. Samples with \code{NA} are
 left out of both tests. Needed for the prevalence test; for the
 frequency test, the controls are left out. Extraction blanks give
-the best results. Default: \code{NULL}.}
+the best results. Also MIxS's \code{samp_category}, text or a factor:
+\code{"negative control"} is \code{TRUE}, \code{"sample"} is \code{FALSE}, and
+\code{"positive control"}, \code{"PCR standard"} and \code{"Other"} are \code{NA}. A
+column of that name in a moxi object is used when \code{neg} isn't given and
+the object has a negative control. Default: \code{NULL}.}
 
 \item{data}{Optional sample metadata: a data frame with one row per
 sample, holding \code{conc}, \code{neg} or \code{batch} as columns. Rows are

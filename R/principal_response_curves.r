@@ -34,6 +34,8 @@
 #'        other values are taken in sorted order (give a factor to set their
 #'        order). Every time point is a level: time is not treated as a
 #'        number.
+#'        A moxi object with a `time_key` needs none (**Keys** in
+#'        [read_moxi()]).
 #'
 #' @param data  Sample metadata: a data frame with one row per sample,
 #'        holding the columns named in `treatment`, `time`, `strata` or

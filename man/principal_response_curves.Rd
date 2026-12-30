@@ -38,7 +38,9 @@ their order: each has its own curve.}
 levels set the order of the time points; numbers are sorted, and
 other values are taken in sorted order (give a factor to set their
 order). Every time point is a level: time is not treated as a
-number.}
+number.
+A moxi object with a \code{time_key} needs none (\strong{Keys} in
+\code{\link[=read_moxi]{read_moxi()}}).}
 
 \item{data}{Sample metadata: a data frame with one row per sample,
 holding the columns named in \code{treatment}, \code{time}, \code{strata} or

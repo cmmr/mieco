@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import os
-from typing import TYPE_CHECKING, Any, Dict, Iterator, List, Optional, Sequence, Union
+from typing import TYPE_CHECKING, Any, Dict, Iterator, List, Mapping, Optional, Sequence, Union
 
 import numpy as np
 
@@ -378,6 +378,12 @@ class Dataset:
     ``counts``, its metadata need not be given when another argument names a column of it:
     ``mieco.da_wilcoxon(study, groups="site")``. It never changes.
 
+    ``keys`` says which columns of ``data`` hold whom each sample is of and when it was taken,
+    such as ``{"subject": "patient", "time": "day"}``. A moxi file keeps them, and a function
+    that needs the ``subjects``, ``states`` or ``time`` of the samples takes these when it isn't
+    given any: ``mieco.nmit(study)``. (So do :func:`mieco.decontam` and
+    :func:`mieco.decontam_not` with the negative controls of a column ``samp_category``, in MIxS's words.)
+
     ``samples`` and ``features`` name the rows and columns of a table that has no names
     of its own, as a SciPy sparse matrix:
 
@@ -412,11 +418,12 @@ class Dataset:
         margin: int = 1,
         samples: Optional[Sequence[str]] = None,
         features: Optional[Sequence[str]] = None,
+        keys: Optional[Mapping[str, str]] = None,
         _node: Any = None,
     ) -> None:
         from . import _dataset
 
-        self.node = _node if _node is not None else _dataset.make(counts, data, taxonomy, tree, matrix, margin, samples, features)
+        self.node = _node if _node is not None else _dataset.make(counts, data, taxonomy, tree, matrix, margin, samples, features, keys)
         self._parts = None
 
     def _part(self, name):
@@ -464,6 +471,12 @@ class Dataset:
         return self._view("data")
 
     @property
+    def keys(self) -> Dict[str, str]:
+        """The columns of ``data`` that hold the ``"subject"`` and the ``"time"`` of each sample, as far as it says."""
+        node = self._part("keys")
+        return {} if node.type == "null" else dict(zip(node.names, node.values))
+
+    @property
     def taxonomy(self) -> Optional[pd.DataFrame]:
         """The taxonomy of the features, a DataFrame with a column per rank (without pandas an array), or None."""
         node = self._part("taxonomy")
@@ -486,11 +499,12 @@ class Dataset:
         node = self._part(name)
         return None if node.type == "null" else Result(node).values
 
-    def save(self, path: Path, format: Optional[str] = None) -> None:
+    def save(self, path: Path, format: Optional[str] = None, keys: Optional[Mapping[str, str]] = None) -> None:
         """Write it: ``format`` is ``"moxi"``, ``"json"`` (a BIOM table) or ``"table"`` (BIOM's text).
 
         By default the name says it: ``.biom`` and ``.json``, ``.tsv`` and ``.txt``, else a
         moxi file. Of a dataset that was read from a moxi file, all that the file has is written.
+        ``keys``, as those of :class:`mieco.Dataset`, are written to a moxi file in place of its own.
         """
         from . import _dataset
 
@@ -500,7 +514,9 @@ class Dataset:
             format = "json" if name.endswith((".biom", ".json")) else "table" if name.endswith((".tsv", ".txt")) else "moxi"
         if format != "moxi" and format not in ("json", "table"):
             raise ValueError(f'`format` must be "moxi", "json" or "table", not {format!r}.')
-        _dataset.save(self, path, format)
+        if keys and format != "moxi":
+            raise ValueError("save(): `keys` are for a moxi file.")
+        _dataset.save(self, path, format, keys)
 
     def __repr__(self):
         ranks = self._part("taxonomy").dimnames
@@ -509,6 +525,7 @@ class Dataset:
         lines += [f"samples{preview(self.samples)}", f"features{preview(self.features)}"]
         lines += [f"data{preview(data)}"] if data else []
         lines += [f"taxonomy{preview(ranks[1])}"] if ranks else []
+        lines += [f"keys: {', '.join(f'{k} = {v}' for k, v in self.keys.items())}"] if self.keys else []
         lines += ["tree"] if self._part("tree").type != "null" else []
         return "\n  ".join(lines) + ">"
 

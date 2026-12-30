@@ -148,6 +148,7 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE, caller = pa
   force(caller)
   args   <- native_label(args, exprs[['x']])
   args   <- native_dots(fn, args, exprs)
+  args   <- native_keys(fn, args)
   args   <- native_data(fn, args)
   if (times) args <- native_order(args)
   formula_env <- if (inherits(args[['formula']], 'formula')) environment(args[['formula']])
@@ -260,6 +261,8 @@ native_method <- function (fn, metric) {
 #             was given none (`tree`).
 native_counts <- function (counts, treed = FALSE, tree = NULL) {
 
+  if (isS4(counts)) counts <- moxi_known(counts)
+
   if (inherits(counts, c('matrix', 'dgCMatrix', 'dgTMatrix', 'dgeMatrix', 'simple_triplet_matrix')) ||
       is.vector(counts) || is_mieco(counts, 'split')) return (counts)
 
@@ -345,6 +348,22 @@ native_dots <- function (fn, args, exprs) {
   for (i in which(!nms %in% fmls)) if (!is.null(args[[i]]) && !is.function(args[[i]]) && !is.environment(args[[i]]) && !is.name(args[[i]]))
     attr(args[[i]], '.label') <- paste(deparse(exprs[[i]], width.cutoff = 500L), collapse = ' ')
   if ('x' %in% fmls && 'x' %in% nms && !inherits(args$x, c('dist', 'formula'))) args['x'] <- list(native_counts(args$x))
+  args
+}
+
+
+# The arguments with those that the keys of a moxi object stand for (`subject_key`, ...,
+# moxi_roles()), by the name of a column, as if the caller had named it: those of `data`, or,
+# without it, of `counts`. An argument that was given, NULL too, stays. Which
+# arguments, the core says (mi_key_arg(), src/core/dataset.c).
+native_keys <- function (fn, args) {
+  from  <- args[['data']] %||% args[['counts']]
+  roles <- if (inherits(from, 'moxi')) moxi_roles(from)
+  if (is.null(roles)) return (args)
+  measure <- args[['measure']]
+  takes   <- .Call(C_mieco_call, '.key_args', list(fn = fn, measure = if (is.character(measure) && length(measure) == 1L && !is.na(measure)) measure), cpu_limits())
+  takes   <- takes[takes %in% names(roles) & !names(takes) %in% names(args)]
+  args[names(takes)] <- as.list(unname(roles[takes]))
   args
 }
 

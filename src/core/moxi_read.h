@@ -19,6 +19,8 @@
 
 enum { MI_MOXI_COUNTS = 1, MI_MOXI_DATA = 2, MI_MOXI_TREE = 4, MI_MOXI_TAXONOMY = 8 };
 
+enum { MI_KEY_SUBJECT, MI_KEY_TIME, MI_N_KEYS, MI_KEY_CONTROLS = MI_N_KEYS };
+
 typedef struct {
   const char *matrix;     // The matrix's name.
   int         margin;     // Where its samples are: 1 (rows) or 2 (columns).
@@ -31,6 +33,10 @@ typedef struct {
                           // none.
   mi_node    *tree;       // Of class "phylo", numbered as read_tree()'s. NULL:
                           // none.
+  // Columns of `data` that play a part (moxi's specification, 15.1 and 15.3), when it was
+  // wanted: those that the file's keys name for the samples, by MI_KEY_*, and
+  // `samp_category` when it says that a sample is a negative control. NULL: none.
+  const char *key[3];
   const char *more_trees, *more_taxonomies;   // Why there is none, to be said as
                           // a warning by who wants it: several, with no usual
                           // name; else NULL.
@@ -61,6 +67,19 @@ void mi_moxi_parts(moxi_file *f, const char *matrix, int want, const mi_source_t
 // one axis. An input error of `src` when the file has none of that name, or
 // when it is square but holds no distances.
 mi_node *mi_moxi_distances(moxi_file *f, const char *matrix, const mi_source_t *src);
+
+// The attribute of a file that is a key's (15.1): "subject_key", "time_key".
+extern const char *const MI_KEY_ATTR[MI_N_KEYS];
+
+// Whether a value per sample says what each is in MIxS's words (`samp_category`,
+// MIXS:0001383): text, or a factor, of nothing but them. And those values as whether a
+// sample is a negative control: missing where that isn't known, and for what is neither
+// that nor a sample (a positive control, a PCR standard, "Other").
+int      mi_is_category(const mi_node *x);
+mi_node *mi_category_negative(const mi_node *x);
+
+// A column of a file, as mi_moxi_parts() has them.
+mi_node *mi_moxi_column_at(moxi_file *f, uint32_t array, const mi_source_t *src);
 
 // The values of an array of a file, whatever holds it, as a node of the type `type`:
 // numbers with their bits as they are, the codes of an enum as those of a factor,

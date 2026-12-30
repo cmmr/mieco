@@ -467,6 +467,22 @@ cli_fixture_files <- function (fx = cli_fixtures()) {
     r <- cli_run_in(dir, 'R', c('convert', '--counts', 'n20.tsv', '--data', 'm20.tsv', '--out', 'new.moxi'), as_is = TRUE)
     r$files[['new.moxi']]
   })
+  # A study that says whose each sample is and when it was taken, and which are the
+  # negative controls, in MIxS's words; and a table that is mostly missing, which the
+  # file stores without the missing cells.
+  tsv('v20.tsv', data.frame(id = ids, who = rep(paste0('p', 1:5), 4L), visit = rep(1:4, each = 5L), word = rep(c('w1', 'w2', 'w3', 'w4'), each = 5L), grp = meta$grp,
+                            samp_category = c('negative control', rep('sample', 17L), 'PCR standard', 'negative control'), conc = 1:20 / 4, stringsAsFactors = FALSE))
+  put('v20.moxi', {
+    r <- cli_run_in(dir, 'R', c('convert', '--counts', 'n20.tsv', '--data', 'v20.tsv', '--keys', 'subject=who', 'time=visit', '--out', 'new.moxi'), as_is = TRUE)
+    r$files[['new.moxi']]
+  })
+  few <- replace(fx$counts, TRUE, NA)
+  few[cbind(c(1, 1, 5, 20), c(2, 3, 1, 12))] <- c(4, 0, 2.5, 7)
+  tsv('few20.tsv', cli_table(structure(few, .mieco = list(kind = 'table'))))
+  put('few20.moxi', {
+    r <- cli_run_in(dir, 'R', c('convert', '--counts', 'few20.tsv', '--out', 'new.moxi'), as_is = TRUE)
+    r$files[['new.moxi']]
+  })
   res('bray20.moxi',  'bray', '--counts', 'n20.moxi')
   res('pcoa20.moxi',  'pcoa', '--dm', 'bray20.moxi')
   res('split20.moxi', 'pcoa', '--dm', 'bray20.moxi', '--split', 'grp', '--data', 'n20.moxi')
@@ -488,6 +504,7 @@ cli_fixture_cases <- function () {
   dm <- c('--dm', 'bray20.moxi')
   a  <- c('--x', 'a20.tsv')
   r  <- c('--result', 'new.moxi', '--call', '-')
+  v  <- c('--counts', 'v20.moxi')
   p  <- c('--permutations', '9')
   svg <- c('--plot', 'new.svg')
   pc  <- c('pcoa', dm, svg)
@@ -514,6 +531,18 @@ cli_fixture_cases <- function () {
     # The metadata in the file of the counts.
     c('da_ttest', s, '--groups', 'grp', r), c('da_lm', s, '--formula', '~ x + grp', '--term', 'grp', r), c('da_ttest', s, '--groups', 'nope'), c('cca', s, '--formula', '~ grp', p, r), c('pca', s, '--split', 'grp', r),
     c('pca', s, '--split', 'grp', '--data', 'n20.moxi', '--part', 'levels', '-'), c('batch_correct', s, '--method', 'combat', '--batch', 'grp', '--norm', 'clr', r), c('core_features', s, '--groups', 'grp', r),
+    # What the study says of its samples, in place of an argument that isn't given.
+    c('nmit', v, r), c('nmit', v, '--subjects', 'grp', '--call', '-'), c('nmit', n, '--data', 'v20.tsv'), c('nmit', n, '--data', 'v20.moxi', r), c('nmit', v, '--data', 'v20.tsv'), c('nmit', '--counts', 'n20.moxi'), c('check', 'nmit', v),
+    c('first_distances', dm, '--data', 'v20.moxi', r), c('first_distances', dm, '--data', 'v20.moxi', '--states', 'word'), c('first_differences', '--x', '@a20.tsv', '--data', 'v20.moxi', r), c('volatility', '--x', '@a20.tsv', '--data', 'v20.moxi', '--n_bootstraps', '20', '--out', '-'),
+    c('subject_summary', a, '--data', 'v20.moxi', '--measure', 'slope', r), c('subject_summary', a, '--data', 'v20.moxi', r), c('ctf', v, r), c('principal_response_curves', v, '--treatment', 'grp', p, r),
+    c('decontam_not', v, r), c('decontam', v, '--conc', 'conc', r), c('decontam_not', n, '--data', 'v20.tsv', '--neg', 'samp_category', '--out', '-'), c('decontam_not', n, '--data', 'v20.tsv', '--neg', 'word'), c('da_wilcoxon', v, '--groups', 'grp', r),
+    # ... and how a file is told: new, or one that has something to say already.
+    c('convert', n, '--data', 'v20.tsv', '--keys', 'subject=who', 'time=visit', '--out', 'new.moxi'), c('convert', v, '--keys', 'subject=word', '--out', 'new.moxi'), c('convert', v, '--data', 'm20.tsv', '--out', 'new.moxi'),
+    c('convert', v, '--data', 'v20.tsv', '--keys', 'time=conc', '--out', 'new.moxi'), c('convert', v, '--keys', 'time=who', '--out', 'new.moxi'), c('convert', v, '--keys', 'subject=zz', '--out', 'new.moxi'), c('convert', v, '--keys', 'day=visit', '--out', 'new.moxi'),
+    c('convert', v, '--keys', 'visit', '--out', 'new.moxi'), c('convert', v, '--keys', 'time=visit', 'time=conc', '--out', 'new.moxi'), c('convert', v, '--keys', 'time=visit', '--out', 'new.biom'), c('convert', v, '--keys', 'time=visit', '--keys', 'time=conc', '--out', 'new.moxi'),
+    c('alpha_wilcoxon', a, '--data', 'v20.tsv', '--groups', 'grp', '--result', 'new.moxi'),
+    # A table that is mostly missing.
+    c('observed', '--counts', 'few20.moxi', r), c('bray', '--counts', 'few20.moxi', '--result', 'new.moxi'), c('convert', '--counts', 'few20.moxi', '--out', 'new.tsv'), c('convert', '--counts', 'few20.moxi', '--out', 'new.biom'), c('convert', '--counts', 'few20.tsv', '--out', 'new.moxi'),
     # Trees written and read, and a file that has one.
     c('prune_tree', '--tree', 'study.moxi', '--tips', '@study.moxi', '--out', 'new.nwk', r), c('prune_tree', '--tree', 'tree.nwk', '--tips', 'F1', 'F3', 'F6'), c('prune_tree', '--tree', 'tree.nwk', '--tips', '@biom.tsv', '--out', 'new.nwk.gz'), c('prune_tree', '--tree', 'tree.nwk', '--tips', 'zz'),
     c('root_midpoint', '--tree', 'tree.nwk', '--out', '-', '--result', 'new.moxi'), c('philr', '--counts', 'study.moxi', r), c('ilr', '--counts', 'cols.tsv', '--basis', 'tree.nwk', r), c('ilr', '--counts', 'cols.tsv', '--basis', 'cols.tsv'),

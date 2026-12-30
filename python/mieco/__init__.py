@@ -19,6 +19,7 @@ arguments apply.
   features: Bacteroides, Phocaeicola, Prevotella, Alistipes, Parabacteroides, Odoribacter, ...
   data: diet, subject, day, visit, site, run, ...
   taxonomy: Phylum, Class, Order, Family, Genus
+  keys: subject = subject, time = day
   tree>
 >>> test = mieco.permanova(mieco.bray(study), "~ diet * day", data=study, by="terms")
 >>> test.kind

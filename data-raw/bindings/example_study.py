@@ -126,7 +126,7 @@ def main():
     x = pd.DataFrame(counts, index=names, columns=genera)
     data = pd.DataFrame(rows, index=names)
     taxonomy = pd.DataFrame(lineages, index=genera, columns=RANKS)
-    study = mieco.Dataset(x, data=data, taxonomy=taxonomy, tree=tree)
+    study = mieco.Dataset(x, data=data, taxonomy=taxonomy, tree=tree, keys={"subject": "subject", "time": "day"})
     study.save(ROOT / "python/mieco/example.moxi")
 
     out = ROOT / "galaxy/test-data"

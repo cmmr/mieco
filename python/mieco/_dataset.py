@@ -9,7 +9,7 @@ import os
 import time
 import uuid
 from importlib import resources
-from typing import Any, Optional
+from typing import Any, Mapping, Optional
 
 from . import _convert
 from ._call import ask
@@ -180,10 +180,17 @@ def bad_format(format):
     raise InputError(f'`format` must be "json" or "table", not {format!r}.', arg="format")
 
 
-def save(dataset, path, to):
-    date = file_time()
+def keys_node(keys):
+    """Names of columns by what they are for; the core checks them."""
+    if not isinstance(keys, Mapping):
+        raise TypeError('`keys` must be a dict, such as {"subject": "patient", "time": "day"}.')
+    return Node("string", [str(v) for v in keys.values()], {"names": Node("string", [str(k) for k in keys])}) if keys else None
+
+
+def save(dataset, path, to, keys=None):
+    date, keys = file_time(), None if keys is None else keys_node(keys)
     if to == "moxi":
-        write_file(path, lambda part: ask(".convert", x=dataset.node, to="moxi", out=part, date=date))
+        write_file(path, lambda part: ask(".convert", x=dataset.node, to="moxi", out=part, date=date, keys=keys))
     else:
         text = ask(".convert", x=dataset.node, to=to, date=date).values[0].encode("utf-8")
 
@@ -230,13 +237,15 @@ def named(node, samples, features, margin):
     return Node(node.type, node.values, {**node.attrs, "dimnames": names})
 
 
-def make(counts, data, taxonomy, tree, matrix, margin, samples=None, features=None):
+def make(counts, data, taxonomy, tree, matrix, margin, samples=None, features=None, keys=None):
     if counts is None:
         raise InputError("`counts` is required: the table of the study.", arg="counts")
     table = named(_convert.argument("counts", counts, lambda x: _convert.matrix(x)[0]), samples, features, margin)
     args = {"counts": table, "margin": int(margin), "matrix": matrix, "sparse": True if is_sparse(table) else None}
     if data is not None:
         args["data"] = _convert.argument("data", data, _convert.metadata)
+    if keys is not None:
+        args["keys"] = keys_node(keys)
     if taxonomy is not None:
         args["taxonomy"] = _convert.argument("taxonomy", taxonomy, taxonomy_node)
     if tree is not None:

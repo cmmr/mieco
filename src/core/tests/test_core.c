@@ -31,6 +31,7 @@
 #include "gzip.h"
 #include "moxi_result.h"
 #include "call.h"
+#include "dataset.h"
 #include "frame_data.h"
 #include "rq_simplex.h"
 #include "figure.h"
@@ -2834,6 +2835,157 @@ static void test_datasets (void) {
 }
 
 //======================================================
+// The three ways in which moxi stores a matrix, one
+// after the other: a missing cell of each is NA. And the
+// keys of a study, which stand for arguments (dataset.c).
+//======================================================
+static mi_node *call_list (mi_pool *pool, int n, const char *const *names, mi_node *const *values) {
+  mi_node *x = mi_node_new(pool, MI_T_LIST, (size_t) n);
+  for (int k = 0; k < n; k++) mi_node_set(pool, x, (size_t) k, names[k], values[k]);
+  return x;
+}
+
+static mi_node *named_matrix (mi_pool *pool, const double *v, int n, int m) {
+  mi_node *x = mi_node_new(pool, MI_T_DOUBLE, (size_t) n * (size_t) m), *dim = mi_node_new(pool, MI_T_INTEGER, 2), *dn = mi_node_new(pool, MI_T_LIST, 2);
+  memcpy(x->v.d, v, x->n * sizeof(double));
+  dim->v.i[0] = n;
+  dim->v.i[1] = m;
+  for (int k = 0; k < 2; k++) {
+    char name[16];
+    dn->v.list[k] = mi_node_new(pool, MI_T_STRING, (size_t) dim->v.i[k]);
+    for (int i = 0; i < dim->v.i[k]; i++) { snprintf(name, sizeof name, "%c%d", k ? 'F' : 'S', i + 1); dn->v.list[k]->v.s[i] = mi_pool_string(pool, name); }
+  }
+  mi_node_set_attr(pool, x, "dim", dim);
+  mi_node_set_attr(pool, x, "dimnames", dn);
+  return x;
+}
+
+// The flags of the first matrix of a file, or -1.
+static int flags_of (const char *path) {
+  moxi_open_options opt;
+  moxi_file        *f;
+  moxi_matrix       m;
+  memset(&opt, 0, sizeof opt);
+  if (moxi_open_path(path, &opt, &f) != MOXI_OK) return -1;
+  int flags = moxi_get_matrix(f, 0, &m) == MOXI_OK ? m.flags : -1;
+  moxi_close(f);
+  return flags;
+}
+
+static void test_stored_forms (void) {
+
+  enum { N = 24, M = 15 };
+  static const char *const SAVE[] = { "counts", "to", "out", "date" }, *const OPEN[] = { "file", "sparse" }, *const COUNTS[] = { "counts" };
+  static const char *const RESULT[] = { "x", "out", "date" }, *const FILE_[] = { "file" };
+  static const int FLAGS[3] = { 0, MOXI_MATRIX_SPARSE, MOXI_MATRIX_SPARSE | MOXI_MATRIX_IMPLICIT_MISSING };
+  const char *path = "test_core.moxi";
+  double      v[N * M];
+  mi_pool    *pool = mi_pool_new();
+  for (int form = 0; form < 3; form++) {
+    // Mostly numbers, mostly zeros, mostly missing: each with some of the others.
+    for (int k = 0; k < N * M; k++) v[k] = form == 0 ? k + 0.5 : form == 1 ? 0 : mi_node_na_real();
+    v[3] = 2;  v[N + 3] = form == 2 ? 0 : mi_node_na_real();  v[2 * N + 5] = -0.25;  v[N * M - 1] = 0;
+    mi_node *x = named_matrix(pool, v, N, M), *a = NULL, *b = NULL, *ds = NULL;
+    mi_node *const save[] = { x, mi_node_string(pool, "moxi"), mi_node_string(pool, path), mi_node_double(pool, 0) };
+    CHECK(mieco_call(".convert", call_list(pool, 4, SAVE, save), pool, &a) == MIECO_OK);
+    CHECK(flags_of(path) == FLAGS[form]);
+    for (int sparse = 0; sparse < 2; sparse++) {
+      mi_node *const open[] = { mi_node_string(pool, path), mi_node_logical(pool, sparse) };
+      CHECK(mieco_call(".dataset", call_list(pool, 2, OPEN, open), pool, &ds) == MIECO_OK && ds);
+      if (!ds) continue;
+      const mi_node *own = ((const mi_dataset_t *) ds->v.any)->part.counts;
+      // (As a sparse table only when what that leaves out is zero.)
+      CHECK((own->type == MI_T_LIST) == (sparse && form == 1));
+      for (int k = 0; own->type == MI_T_DOUBLE && k < N * M; k++) {
+        double y = own->v.d[(size_t) (k % N) * M + (size_t) (k / N)];
+        CHECK(mi_node_is_na(v[k]) ? mi_node_is_na(y) : y == v[k]);
+      }
+      if (own->type == MI_T_LIST) {
+        const mi_node *cells = mi_node_get(own, "x");
+        CHECK(cells->n == 3 && cells->v.d[0] == 2 && mi_node_is_na(cells->v.d[1]) && cells->v.d[2] == -0.25);
+      }
+      mi_node *const with[] = { ds }, *const plain[] = { x };
+      CHECK(mieco_call("observed", call_list(pool, 1, COUNTS, plain), pool, &a) == mieco_call("observed", call_list(pool, 1, COUNTS, with), pool, &b));
+      if (a && b) for (int i = 0; i < N; i++) CHECK(mi_node_is_na(a->v.d[i]) == mi_node_is_na(b->v.d[i]) && (mi_node_is_na(a->v.d[i]) || a->v.d[i] == b->v.d[i]));
+      mieco_dataset_free((mi_dataset_t *) ds->v.any);
+    }
+    remove(path);
+
+    // Distances of which most are the same, and those of a result file.
+    enum { D = 20 };
+    mi_node *d = mi_node_new(pool, MI_T_DOUBLE, D * (D - 1) / 2);
+    for (size_t k = 0; k < d->n; k++) d->v.d[k] = form == 0 ? k + 0.5 : k % 17 == 4 ? 0.75 : k % 17 == 6 ? 0 : k == 9 || form == 2 ? mi_node_na_real() : 0;
+    mi_node_set_attr(pool, d, "Size",  mi_node_integer(pool, D));
+    mi_node_set_attr(pool, d, "class", mi_node_string(pool, "dist"));
+    mi_node *const write[] = { d, mi_node_string(pool, path), mi_node_double(pool, 0) }, *const read[] = { mi_node_string(pool, path) };
+    CHECK(mieco_call(".write_result", call_list(pool, 3, RESULT, write), pool, &a) == MIECO_OK);
+    CHECK(flags_of(path) == (FLAGS[form] | MOXI_MATRIX_SYMMETRIC));
+    CHECK(mieco_call(".read_result", call_list(pool, 1, FILE_, read), pool, &b) == MIECO_OK && b && mi_node_identical(mi_node_get(b, "value"), d));
+    remove(path);
+  }
+  mi_pool_free(pool);
+}
+
+static void test_keys (void) {
+
+  enum { N = 8, M = 4 };
+  static const char *const WHO[N] = { "anna", "ben", "anna", "ben", "anna", "ben", "anna", "ben" };
+  static const char *const WHAT[N] = { "negative control", "sample", "sample", "Other", "negative control", "sample", NULL, "sample" };
+  static const char *const DATA[] = { "who", "day", "samp_category" }, *const STUDY[] = { "counts", "data", "keys" }, *const CALL[] = { "counts", "subjects", "data" };
+  static const char *const NEG[] = { "counts", "neg", "data" }, *const SAVE[] = { "x", "to", "out", "date" }, *const OPEN[] = { "file" }, *const ASK[] = { "fn", "measure" };
+  const char *path = "test_core.moxi";
+  double      v[N * M];
+  mi_pool    *pool = mi_pool_new();
+  for (int k = 0; k < N * M; k++) v[k] = (k * 7 + k / 5) % 11 + 1;
+  mi_node *x = named_matrix(pool, v, N, M), *day = mi_node_new(pool, MI_T_DOUBLE, N), *what = mi_node_new(pool, MI_T_STRING, N), *a = NULL, *b = NULL, *ds = NULL, *two = NULL;
+  for (int i = 0; i < N; i++) { day->v.d[i] = 7 * (i / 2); what->v.s[i] = WHAT[i]; }
+  mi_node *const cols[] = { text_node(pool, WHO, N), day, what };
+  mi_node *data = call_list(pool, 3, DATA, cols), *keys = mi_node_new(pool, MI_T_STRING, 2);
+  mi_node_set_attr(pool, data, "row.names", mi_node_attr(x, "dimnames")->v.list[0]);
+  mi_node_set_attr(pool, data, "class", mi_node_string(pool, "data.frame"));
+  static const char *const KEYS[] = { "subject", "time" };
+  keys->v.s[0] = "who";
+  keys->v.s[1] = "day";
+  mi_node_set_attr(pool, keys, "names", text_node(pool, KEYS, 2));
+  mi_node *const study[] = { x, data, keys };
+  CHECK(mieco_call(".dataset", call_list(pool, 3, STUDY, study), pool, &ds) == MIECO_OK && ds);
+  if (!ds) { mi_pool_free(pool); return; }
+  mi_node *const save[] = { ds, mi_node_string(pool, "moxi"), mi_node_string(pool, path), mi_node_double(pool, 0) }, *const open[] = { mi_node_string(pool, path) };
+  CHECK(mieco_call(".convert", call_list(pool, 4, SAVE, save), pool, &a) == MIECO_OK);
+  CHECK(mieco_call(".dataset", call_list(pool, 1, OPEN, open), pool, &two) == MIECO_OK && two);
+  remove(path);
+
+  // The same as when they are named; and what is given wins, a NULL too.
+  mi_node *const named[] = { x, mi_node_string(pool, "who"), data }, *const nil[] = { ds, mi_node_null(pool) };
+  CHECK(mieco_call("nmit", call_list(pool, 3, CALL, named), pool, &a) == MIECO_OK && a && a->n == 1);
+  for (int j = 0; j < 2 && two && a; j++) {
+    mi_node *const held[] = { j ? two : ds };
+    CHECK(mieco_call("nmit", call_list(pool, 1, CALL, held), pool, &b) == MIECO_OK && b && b->n == a->n && b->v.d[0] == a->v.d[0]);
+  }
+  CHECK(mieco_call("nmit", call_list(pool, 2, CALL, nil), pool, &b) == MIECO_INPUT_ERROR && strstr(mieco_error(), "`subjects` is required"));
+
+  // MIxS's words for the negative controls: two are, five are not or are not known.
+  mi_node *const negative[] = { x, mi_node_string(pool, "samp_category"), data }, *const own[] = { ds };
+  CHECK(mieco_call("decontam_not", call_list(pool, 3, NEG, negative), pool, &a) == MIECO_OK && a && mi_node_attr(a, "n_neg")->v.i[0] == 2 && mi_node_attr(a, "n_pos")->v.i[0] == 4);
+  CHECK(mieco_call("decontam_not", call_list(pool, 1, NEG, own), pool, &b) == MIECO_OK && b && mi_node_attr(b, "n_neg")->v.i[0] == 2);
+  mi_node *const ask[] = { mi_node_string(pool, "subject_summary"), mi_node_string(pool, "slope") };
+  CHECK(mieco_call(".key_args", call_list(pool, 2, ASK, ask), pool, &a) == MIECO_OK && a->n == 2 && strcmp(a->v.s[1], "time") == 0);
+  CHECK(mieco_call(".key_args", call_list(pool, 1, ASK, ask), pool, &a) == MIECO_OK && a->n == 1 && strcmp(a->v.s[0], "subject") == 0);
+
+  keys->v.s[1] = "samp_category";
+  CHECK(mieco_call(".dataset", call_list(pool, 3, STUDY, study), pool, &a) == MIECO_INPUT_ERROR && strstr(mieco_error(), "has no times"));
+  keys->v.s[0] = "day";
+  keys->v.s[1] = "day";
+  CHECK(mieco_call(".dataset", call_list(pool, 3, STUDY, study), pool, &a) == MIECO_INPUT_ERROR && strstr(mieco_error(), "both the subject and the time"));
+  keys->v.s[0] = "who";
+  keys->v.s[1] = "nobody";
+  CHECK(mieco_call(".dataset", call_list(pool, 3, STUDY, study), pool, &a) == MIECO_INPUT_ERROR && strstr(mieco_error(), "no column \"nobody\""));
+  if (two) mieco_dataset_free((mi_dataset_t *) two->v.any);
+  mieco_dataset_free((mi_dataset_t *) ds->v.any);
+  mi_pool_free(pool);
+}
+
+//======================================================
 // Result files, whole and damaged: list(a = c(1.5, 2), b = "x") as another
 // program might leave it. Its nodes: the list, its two elements, its names.
 //======================================================
@@ -5497,6 +5649,8 @@ int main (void) {
   test_files();
   test_biom();
   test_datasets();
+  test_stored_forms();
+  test_keys();
   test_results();
   test_result_table();
   test_schema();

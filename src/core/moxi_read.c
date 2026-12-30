@@ -410,6 +410,14 @@ static void add_fields (const reader_t *r, uint8_t owner_type, uint32_t owner, c
   }
 }
 
+mi_node *mi_moxi_column_at (moxi_file *f, uint32_t array, const mi_source_t *src) {
+  reader_t r;
+  memset(&r, 0, sizeof r);
+  r.f   = f;
+  r.src = src;
+  return read_array(&r, array);
+}
+
 static int is_taken (const columns_t *c, int n, const char *name) {
   for (int k = 0; k < n; k++) if (strcmp(c->name[k], name) == 0) return 1;
   return 0;
@@ -445,6 +453,55 @@ static mi_node *read_data (const reader_t *r, const char *matrix, int side) {
   mi_node_set_attr(NULL, df, "row.names", mi_node_wrap(NULL, MI_T_STRING, r->ids[side], (size_t) r->n[side]));
   mi_node_set_attr(NULL, df, "class",     mi_node_string(NULL, "data.frame"));
   return df;
+}
+
+
+//======================================================
+// The columns that play a part: moxi_roles().
+//======================================================
+const char *const MI_KEY_ATTR[MI_N_KEYS] = { "subject_key", "time_key" };
+
+static const char *const CATEGORIES[] = { "negative control", "sample", "positive control", "PCR standard", "Other" };
+#define N_CATEGORIES 5
+
+// Which of them `s` is, or -1.
+static int category_of (const char *s) {
+  for (int k = 0; k < N_CATEGORIES; k++) if (strcmp(s, CATEGORIES[k]) == 0) return k;
+  return -1;
+}
+
+int mi_is_category (const mi_node *x) {
+  if (x->type != MI_T_STRING && !mi_node_inherits(x, "factor")) return 0;
+  const char *const *s = mi_labels(x);
+  size_t some = 0;
+  for (size_t k = 0; k < x->n; k++) if (s[k]) { if (category_of(s[k]) < 0) return 0; some++; }
+  return some > 0;
+}
+
+mi_node *mi_category_negative (const mi_node *x) {
+  const char *const *s   = mi_labels(x);
+  mi_node           *out = mi_node_new(NULL, MI_T_LOGICAL, x->n);
+  for (size_t k = 0; k < x->n; k++) {
+    int what = s[k] ? category_of(s[k]) : -1;
+    out->v.i[k] = what == 0 ? 1 : what == 1 ? 0 : MI_NA_INT;
+  }
+  return out;
+}
+
+static void read_roles (const reader_t *r, int side, mi_moxi_t *out) {
+  static const int KEYS[MI_N_KEYS] = { MOXI_KEY_SUBJECT, MOXI_KEY_TIME };
+  for (int k = 0; k < MI_N_KEYS; k++) {
+    uint32_t   field;
+    moxi_field f;
+    ok(r, moxi_axis_key(r->f, r->axis[side], KEYS[k], &field));
+    if (field == MOXI_NONE) continue;
+    ok(r, moxi_get_field(r->f, field, &f));
+    out->key[k] = text_of(r, f.name);
+  }
+  const mi_node *x = mi_node_get(out->data, "samp_category");
+  if (!x || !mi_is_category(x)) return;
+  const mi_node *neg = mi_category_negative(x);
+  for (size_t k = 0; k < neg->n; k++) if (neg->v.i[k] == 1) out->key[MI_KEY_CONTROLS] = "samp_category";
 }
 
 
@@ -855,6 +912,7 @@ void mi_moxi_parts (moxi_file *f, const char *matrix, int want, const mi_source_
   out->features = mi_node_wrap(NULL, MI_T_STRING, r.ids[1 - side], (size_t) r.n[1 - side]);
   if (want & MI_MOXI_COUNTS)   out->counts   = read_counts(&r, out->margin);
   if (want & MI_MOXI_DATA)     out->data     = read_data(&r, out->matrix, side);
+  if (out->data)               read_roles(&r, side, out);
   if (want & MI_MOXI_TREE)     out->tree     = read_tree_of(&r, 1 - side, &out->more_trees);
   if (want & MI_MOXI_TAXONOMY) out->taxonomy = read_taxonomy(&r, 1 - side, &out->more_taxonomies);
 }

@@ -62,12 +62,16 @@
 #' @param subjects   Which subject each sample comes from: a vector with one
 #'        value per sample, or the name of a column of `data` (gemelli's
 #'        `individual_id_column`).
+#'        A moxi object with a `subject_key` needs none (**Keys** in
+#'        [read_moxi()]).
 #'
 #' @param states   The state (time point, or other condition) of each sample:
 #'        a vector with one value per sample, or the name of a column of
 #'        `data` (gemelli's `state_column`). Numbers, text or a factor; their
 #'        order (numeric, alphabetical, or the factor's levels) is the order
 #'        of the results, but plays no part in the factorization.
+#'        A moxi object with a `time_key` needs none (**Keys** in
+#'        [read_moxi()]).
 #'
 #' @param data   A data frame of sample metadata with a row per sample,
 #'        matched to the samples by row name (or else in the same order),

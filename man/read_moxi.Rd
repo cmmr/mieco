@@ -17,8 +17,11 @@ has it. Default: \code{NULL}.}
 \item{sparse}{Return the matrices that the file stores as sparse as sparse
 matrices (\code{dgCMatrix}, or \code{lgCMatrix} for \code{TRUE} and \code{FALSE})? They
 take less memory when most of the values are zero, and mieco's
-functions read them as they are. Needs the \pkg{Matrix} package, which
-comes with R. Default: \code{FALSE}, ordinary matrices.}
+functions read them as they are. One that is mostly missing, which the
+file stores without its missing cells, is an ordinary matrix in any case:
+in a sparse one the cells that it leaves out are zeros. Needs the
+\pkg{Matrix} package, which comes with R. Default: \code{FALSE}, ordinary
+matrices.}
 
 \item{verify}{Check the file first: every rule of the format, and the
 hash that covers all of its bytes, so that any damage is found.
@@ -36,9 +39,11 @@ changed like those of any list:
 It is the one stored in the file, not the one that \code{sha256sum} gives.
 \item \code{attributes} : A named list of what the file says about the dataset,
 such as \code{title}, \code{data_citation} and \code{data_license}. \code{default} is the
-name of the matrix to use when none is named.
-\item \code{axes} : A named list of the samples and of each kind of feature. An
-axis has a \code{role} (\code{"sample"}, \code{"feature"} or \code{"other"}) and \code{fields}, a
+name of the matrix to use when none is named; \code{subject_key} and
+\code{time_key} are the names of columns (see below).
+\item \code{axes} : A named list of the samples, of each kind of feature, and of any
+other table, such as that of the subjects. An axis has a \code{role}
+(\code{"sample"}, \code{"feature"}, \code{"subject"} or \code{"other"}) and \code{fields}, a
 data frame of metadata with the names of the samples or features as
 row names.
 \item \code{matrices} : A named list. A matrix has \code{values}, with row and column
@@ -69,8 +74,8 @@ rbiom or phyloseq object: as \code{counts}, with its tree and taxonomy, and as
 }
 \section{Versions of the format}{
 
-This function reads version 0.2 of the format, which is still a draft.
-Files of version 0.1 are refused: write them again from their sources,
+This function reads version 0.3 of the format, which is still a draft.
+Files of earlier versions are refused: write them again from their sources,
 with the current \pkg{moxi} package or program.
 }
 
@@ -96,6 +101,13 @@ its nodes numbered as \code{\link[=read_tree]{read_tree()}} numbers them. A bran
 length gets 0. Unlike with \code{read_tree()}, the length of the root is
 kept, as \code{root.edge}. A tree given as \code{tree} is used instead, such as
 the same one with another root (\code{\link[=root_midpoint]{root_midpoint()}}).
+\item \strong{The subject and the time of the samples} (\code{subjects}, and \code{states} or
+\code{time}, when a function needs them and they aren't given): the columns
+that the object's \code{subject_key} and \code{time_key} name, the samples'
+own \code{attributes} before the file's. See \strong{Keys}.
+\item \strong{Negative controls} (\code{neg} of \code{\link[=decontam]{decontam()}} and \code{\link[=decontam_not]{decontam_not()}}, when
+it isn't given): a column \code{samp_category} in MIxS's words, when it says
+\code{"negative control"} of a sample.
 }
 
 With several classifications or trees and none of the usual name, none is
@@ -103,10 +115,27 @@ used, with a warning. Features that the file leaves out of its tree have
 no tip, and the functions that need a tree need one for every feature.
 }
 
+\section{Keys}{
+
+A file can say which columns hold whom each sample is of (\code{subject_key})
+and when it was taken (\code{time_key}), whatever they are called. The functions
+that need these, \code{\link[=ctf]{ctf()}}, \code{\link[=feature_volatility]{feature_volatility()}},
+\code{\link[=first_differences]{first_differences()}}, \code{\link[=first_distances]{first_distances()}}, \code{\link[=nmit]{nmit()}},
+\code{\link[=principal_response_curves]{principal_response_curves()}} (\code{time}), \code{\link[=subject_summary]{subject_summary()}} (\code{states} only for
+a \code{measure} over time) and \code{\link[=volatility]{volatility()}}, then take them from the object given as
+\code{data}, or else as \code{counts}: \code{nmit(x)} is \code{nmit(x, subjects = 'patient')}, and
+its history says the same. An argument that is given is used in any case, \code{NULL}
+too. Functions that can do without subjects never take them so, as they would run
+another test: \code{\link[=da_wilcoxon]{da_wilcoxon()}}, say, is paired only when \code{subjects} is given.
+
+\verb{mieco convert --keys subject=patient time=day} (\code{\link[=mieco_cli]{mieco_cli()}}) writes such a file,
+and so does the \pkg{moxi} package. The column of the subjects comes back as text.
+}
+
 \section{Missing values}{
 
-A cell that the file marks as missing is \code{NA}, which is not the same as
-zero. Sequence counts normally have none. Many of mieco's functions
+A cell that is missing in the file is \code{NA}, however the file stores its
+matrix, which is not the same as zero. Sequence counts normally have none. Many of mieco's functions
 refuse a table with \code{NA}, and the results of others are \code{NA} for the
 samples that have one: first replace them, or leave out their features, as
 suits the data. Missing metadata are \code{NA} too; see \link{mieco_missing} for how

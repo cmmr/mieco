@@ -8,6 +8,7 @@
 * ``R/topics.r``: the topic that each function is under
 * ``R/references.r``: the references, by key
 * ``src/cli/schema_data.c``: the functions that the core has, and so every binding
+* ``src/core/dataset.c``: the arguments that a study's keys stand for
 
 plans/packaging.md says what is made of it.
 """
@@ -57,6 +58,19 @@ def native():
     if len(fns) < 200 or set(fns) - set(schema()["functions"]):
         raise SystemExit("data-raw/bindings/common.py: the list of functions in src/cli/schema_data.c isn't as it was.")
     return tuple(sorted(fn for fn in fns if not fn.startswith("plot_")))
+
+
+@functools.lru_cache(maxsize=None)
+def keyed():
+    """The arguments that a study's keys stand for where a call lacks them: KEY_ARGS of the core."""
+    text = read("src/core/dataset.c")
+    table = text[text.index("KEY_ARGS[] = {") :]
+    return tuple(re.findall(r'\{ "(\w+)", MI_KEY_\w+ \}', table[: table.index("};")]))
+
+
+def by_key(name, a):
+    """Whether a required argument can be left out of a call with such a study."""
+    return bool(a.get("required")) and name in keyed()
 
 
 def version():

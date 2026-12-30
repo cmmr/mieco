@@ -207,3 +207,115 @@ def test_a_figure_with_the_metadata_of_a_study(tmp_path):
     assert (tmp_path / "0.svg").read_bytes() == (tmp_path / "1.svg").read_bytes()
     with pytest.raises(mieco.InputError, match="no metadata"):
         ord.plot(groups="site", data=Dataset(x))
+
+
+def test_a_table_that_is_mostly_missing(tmp_path):
+    # The file stores it without its missing cells, and with the zeros that are known.
+    x = np.full((40, 25), np.nan)
+    x[[0, 3, 3, 39], [1, 2, 24, 0]] = [4, 0, 2.5, 7]
+    x[5] = np.arange(25)
+    study = Dataset(x)
+    study.save(tmp_path / "x.moxi")
+    assert (tmp_path / "x.moxi").stat().st_size < 4000
+    for sparse in (False, True):  # (As a sparse table, what it leaves out would be zeros.)
+        back = mieco.read_moxi(tmp_path / "x.moxi", sparse=sparse)
+        assert isinstance(back.counts, np.ndarray) and same(back.counts, x) and same(study.counts, x)
+        assert same(mieco.observed(back).values, mieco.observed(x).values) and np.isnan(mieco.observed(back).values[0])
+    # A sparse one with a missing cell: that one alone is missing.
+    sp = pytest.importorskip("scipy.sparse")
+    y = np.zeros((40, 25))
+    y[[0, 3, 39], [1, 24, 0]] = [4, np.nan, 7]
+    Dataset(sp.csr_array(y)).save(tmp_path / "y.moxi")
+    assert same(mieco.read_moxi(tmp_path / "y.moxi").counts, y)
+    assert same(mieco.read_moxi(tmp_path / "y.moxi", sparse=True).counts.toarray(), y)
+
+
+@pytest.fixture
+def visits(table):
+    data = pd.DataFrame({"who": ["anna", "ben"] * 4, "day": [0, 0, 7, 7, 14, 14, 21, 21], "arm": ["x", "y"] * 4, "other": list("ppqqppqq")}, index=SAMPLES)
+    return table, data
+
+
+def test_keys(visits, tmp_path):
+    table, data = visits
+    study = Dataset(table, data=data, keys={"subject": "who", "time": "day"})
+    assert study.keys == {"subject": "who", "time": "day"} and "keys: subject = who, time = day" in repr(study)
+    assert Dataset(table, data=data).keys == {}
+    study.save(tmp_path / "x.moxi")
+    back = mieco.read_moxi(tmp_path / "x.moxi")
+    assert back.keys == study.keys and back.data["who"].tolist() == data["who"].tolist()
+
+    # A function that needs them takes them, as if they were named.
+    dm, x = mieco.bray(table), mieco.shannon(table)
+    named = {"subjects": "who", "states": "day"}
+    for d in (study, back):
+        a, b = mieco.nmit(d), mieco.nmit(table, subjects="who", data=data)
+        assert same(a.values, b.values)
+        assert "who" in str(a.history) if hasattr(a, "history") else True
+        assert same(mieco.ctf(d).values, mieco.ctf(table, data=data, **named).values)
+        assert same(mieco.first_distances(dm, data=d)["distance"].values, mieco.first_distances(dm, data=data, **named)["distance"].values)
+        assert same(mieco.first_differences(x, data=d)["difference"].values, mieco.first_differences(x, data=data, **named)["difference"].values)
+        assert same(mieco.subject_summary(x, data=d, measure="slope").to_frame()["shannon"], mieco.subject_summary(x, data=data, measure="slope", **named).to_frame()["shannon"])
+        assert same(
+            mieco.principal_response_curves(d, treatment="arm", permutations=0)["coefficients"].values["PRC1"],
+            mieco.principal_response_curves(table, treatment="arm", time="day", data=data, permutations=0)["coefficients"].values["PRC1"],
+        )
+    # What is given wins, and None is given.
+    assert same(mieco.nmit(study, subjects="other").values, mieco.nmit(table, subjects="other", data=data).values)
+    with pytest.raises(mieco.InputError, match="`subjects` is required"):
+        mieco.nmit(study, subjects=None)
+    with pytest.raises(mieco.InputError, match="`subjects`"):
+        mieco.nmit(Dataset(table, data=data))
+    # A test that can do without subjects is not made a paired one.
+    assert same(mieco.alpha_wilcoxon(x, "arm", data=study).to_frame()["p_value"], mieco.alpha_wilcoxon(x, "arm", data=data).to_frame()["p_value"])
+
+    # A result's file says them again, of the study and of its own table.
+    mieco.first_distances(dm, data=back).save(tmp_path / "r.moxi", study=back)
+    assert mieco.read_moxi(tmp_path / "r.moxi", matrix="counts").keys == study.keys
+    assert mieco.read_result(tmp_path / "r.moxi")["subject"].values == mieco.first_distances(dm, data=data, **named)["subject"].values
+
+
+def test_keys_that_a_file_gets(visits, tmp_path):
+    table, data = visits
+    study = Dataset(table, data=data, keys={"subject": "who"})
+    study.save(tmp_path / "x.moxi", keys={"subject": "other", "time": "day"})
+    back = mieco.read_moxi(tmp_path / "x.moxi")
+    assert back.keys == {"subject": "other", "time": "day"} and back.data["other"].tolist() == data["other"].tolist()
+    assert study.keys == {"subject": "who"}
+    with pytest.raises(ValueError, match="moxi file"):
+        study.save(tmp_path / "x.biom", keys={"time": "day"})
+    for keys, says in (
+        ({"subject": "nobody"}, 'no column "nobody"'),
+        ({"time": "who"}, '"who" has no times'),
+        ({"visit": "day"}, 'called "subject" and "time"'),
+        ({"time": ""}, 'called "subject" and "time"'),
+    ):
+        with pytest.raises(mieco.InputError, match=says) as e:
+            Dataset(table, data=data, keys=keys)
+        assert e.value.arg == "keys"
+        with pytest.raises(mieco.InputError, match=says):
+            study.save(tmp_path / "y.moxi", keys=keys)
+    assert not (tmp_path / "y.moxi").exists()
+    with pytest.raises(TypeError, match="must be a dict"):
+        Dataset(table, data=data, keys="who")
+    assert Dataset(table, data=data, keys={}).keys == {}
+
+
+def test_negative_controls(visits, tmp_path):
+    table, data = visits
+    what = ["negative control", "sample", "sample", "Other", "negative control", "sample", None, "sample"]
+    neg = pd.array([True, False, False, None, True, False, None, False], "boolean")
+    data = data.assign(samp_category=what, neg=neg, conc=np.arange(1.0, 9))
+    study = Dataset(table, data=data)
+    want = mieco.decontam_not(table, neg="neg", data=data)
+    for d in (study, table):
+        given = {} if d is study else {"neg": "samp_category", "data": data}
+        assert same(mieco.decontam_not(d, **given)["p"].values, want["p"].values) and mieco.decontam_not(d, **given).attrs["n_neg"] == 2
+        assert same(mieco.decontam(d, conc="conc", **given)["p"].values, mieco.decontam(table, conc="conc", neg="neg", data=data)["p"].values)
+    assert mieco.decontam(study).attrs["test"] == "prevalence"
+    assert mieco.decontam(study, conc="conc", neg=None).attrs["test"] == "frequency"
+    # Without a negative control in it, the column answers nothing.
+    none = Dataset(table, data=data.assign(samp_category="sample"))
+    assert mieco.decontam(none, conc="conc").attrs["test"] == "frequency"
+    with pytest.raises(mieco.InputError, match="`neg` is required"):
+        mieco.decontam_not(none)

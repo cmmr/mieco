@@ -102,7 +102,7 @@ moxi_ids <- function (x, m) {
 # The cells of `m`, with names, in a class that the C code reads.
 moxi_counts <- function (x, m) {
 
-  v <- m$values
+  v <- moxi_known(m$values, m$implicit)
   if (inherits(v, 'lgCMatrix')) {
     need_package('Matrix', 'read_moxi')
     v <- Matrix::sparseMatrix(
@@ -115,6 +115,23 @@ moxi_counts <- function (x, m) {
   }
   else if (is.null(rownames(v)) || is.null(colnames(v))) dimnames(v) <- moxi_ids(x, m)
   v
+}
+
+
+# `v`, a sparse matrix whose cells without an entry are missing, as an ordinary one with
+# NA there; anything else as it is. moxi's package makes such matrices, and says so in
+# the element `implicit` beside one (here `implicit`) or its attribute `moxi_implicit`.
+moxi_known <- function (v, implicit = NULL) {
+  if (!identical(implicit %||% attr(v, 'moxi_implicit', exact = TRUE), 'missing') || !isS4(v)) return (v)
+  # (Of compressed columns, compressed rows or triplets: slots are attributes.)
+  slot <- function (name) attr(v, name, exact = TRUE)
+  of_p <- function () rep(seq_along(v@p[-1L]) - 1L, diff(v@p))
+  at   <- cbind(slot('i') %||% of_p(), slot('j') %||% of_p()) + 1L
+  x    <- slot('x') %||% rep(TRUE, nrow(at))
+  out  <- array(x[0L][1L], v@Dim, if (!all(vapply(v@Dimnames, is.null, NA))) v@Dimnames)
+  out[at] <- x
+  if (inherits(v, 'symmetricMatrix')) out[at[, 2:1, drop = FALSE]] <- x
+  out
 }
 
 
@@ -272,6 +289,42 @@ moxi_kind <- function (m) {
 }
 
 
+# The structural keys among the attributes `a` of a file or an axis: names of columns,
+# named `subject` and `time`.
+moxi_keys_of <- function (a) {
+  keys <- lapply(list(subject = 'subject_key', time = 'time_key'), function (k) {
+    v <- a[[k]]
+    if (is.character(v) && length(v) == 1L && !is.na(v)) as.vector(v)
+  })
+  unlist(keys)
+}
+
+
+# What the columns of moxi_part(x, 'data') are for, by their names: `subject` and `time`,
+# which the keys say, the samples' own or else the file's, when the samples have such a
+# column; and `controls`, "samp_category" when it says that one is a negative control.
+# NULL: none does. (An object that lacks what is needed: the function's to say.)
+moxi_roles <- function (x) {
+  data <- tryCatch(moxi_part(x, 'data'), mieco_input_error = function (e) NULL)
+  if (is.null(data)) return (NULL)
+  axis <- Find(function (a) identical(a$role, 'sample'), x$axes)
+  own  <- moxi_keys_of(axis$attributes)
+  file <- moxi_keys_of(x$attributes)
+  out  <- c(own, file[!names(file) %in% names(own)])
+  out  <- c(out[out %in% names(axis$fields)], if (any(category_negative(data[['samp_category']]) %in% TRUE)) c(controls = 'samp_category'))
+  if (length(out)) out
+}
+
+# MIxS's `samp_category` (MIXS:0001383) as which samples are negative controls: NA where
+# that isn't known, and for what is neither one nor a sample. NULL for other values.
+category_negative <- function (v) {
+  if (!is.character(v) && !is.factor(v)) return (NULL)
+  v <- as.character(v)
+  if (all(is.na(v)) || !all(v %in% c('negative control', 'sample', 'positive control', 'PCR standard', 'Other', NA))) return (NULL)
+  ifelse(v %in% c('negative control', 'sample'), v == 'negative control', NA)
+}
+
+
 #------------------------------------------------------------------------------
 # A summary of what the object holds, for print.mieco(): read_moxi()'s result
 # is a "mieco" object too, after "moxi", so that it prints this way when the
@@ -293,7 +346,8 @@ moxi_lines <- function (x, width = getOption('width'), ...) {
 
   a     <- x$attributes
   shown <- a[names(a) %in% c('title', 'identifier', 'description', 'file_written', 'file_writer')]
-  rest  <- length(a) - length(shown)
+  keys  <- moxi_keys_of(a)
+  rest  <- length(a) - length(shown) - length(keys)
   value <- function (v) {
     v <- if (inherits(v, 'POSIXct')) format(v, '%Y-%m-%d %H:%M:%S', tz = 'UTC', usetz = TRUE) else format(as.vector(v))
     paste(gsub('[[:space:]]+', ' ', v), collapse = '; ')
@@ -302,6 +356,7 @@ moxi_lines <- function (x, width = getOption('width'), ...) {
   lines <- c(
     paste0('<moxi>, format version ', x$version),
     if (length(shown)) paste0(names(shown), ': ', vapply(shown, value, '')),
+    if (length(keys)) paste0('keys: ', paste(names(keys), '=', keys, collapse = ', ')),
     if (rest > 0L) paste0('(', some(rest, 'more attribute'), ')'),
 
     section('axes', x$axes, cols = list(vapply(x$axes, `[[`, '', 'role')), f = function (a, name)

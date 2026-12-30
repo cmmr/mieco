@@ -1973,6 +1973,16 @@ For the owner; none is settled.
   that ran at `860c8b31`; moxi 0.3 is implemented in moxi (library
   0.6.0: no event axis, a flags byte, sparse matrices without a bitmap),
   and mieco's sync to it is under way.
+- **2026-12-30: mieco on moxi library 0.6.0, format 0.3**
+  ([core_moxi.md](core_moxi.md), section 5). A missing cell of any stored
+  form reaches a function as `NA`; all 620 `.moxi` files written again. A
+  file's `subject_key` and `time_key` stand for `subjects`, `states` or
+  `time` where a function requires them (the volatility family, `ctf()`,
+  `nmit()`, `principal_response_curves()`, `subject_summary()`), and
+  `samp_category` for `neg` in `decontam()`; a given argument wins.
+  `mieco convert --keys`; Python's `Dataset(keys=)`. Not given a default:
+  optional `subjects` of the paired tests, where `NULL` means unpaired.
+  No `write_moxi()` in R yet.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
