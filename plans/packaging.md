@@ -129,7 +129,7 @@ How a form is made of the schema:
 | an argument that only some choices use (`when`) | shown with those choices (`conditional`); where a condition is of files or columns, said in the help |
 | several words | a text of a line each: names of taxa hold commas and spaces |
 | `seed`, `tol`, ... | a closed section, "More options" |
-| the result | its table always; the other tables, the moxi file and the figure (SVG, of ordinations) when asked for |
+| the result | its table always; the other tables, the moxi file and the figure (SVG; the program writes PDF and PNG too) when asked for |
 
 Only what differs from a default is put on the command line, since a function can refuse an argument that has no use.
 What has no place in a form (`pairs`, matrices of patterns) is named in the tool's help.

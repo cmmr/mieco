@@ -244,7 +244,7 @@ under "Provenance".
 | `figure_color.c` | 220 | palettes, gradients, colours by name |
 | `figure_frame.c` | 345 | margins, axes, titles, legends (`plot_frame()`, `plot_annotate()`) |
 | `figure_panels.c` | 311 | a panel per level (`plot_panels()`) |
-| `figure_svg.c` | 422 | the SVG writer |
+| `figure_draw.c`, `figure_svg.c` | 399, 305 | where every mark lies on the page, for a pen (`fig_pen_t`), and the pen that writes SVG; one file until 2026-12-30. The pens of PDF and PNG are the command-line program's ([cli_native.md](cli_native.md)) |
 | `overlays.c` | 315 | ellipses, intervals, hulls, spiders |
 | `plot_ord.c` | 1,683 | the ordination scatter: groups, colours, texts, biplot scalings, arrows, centroids, strips, split results, `procrustes_test()`, `coinertia()` |
 | `call_plot.c` | 118 | `.plot`, `.svg`, `.overlay`, `.scale` |

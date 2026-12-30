@@ -2,7 +2,8 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
 // The font of figures in PDF and PNG files, and lines of text as its letters
-// (draw.h). From the descriptions of TrueType's tables; zlib's format from RFC 1950.
+// (draw.h). New code, of TrueType's tables as Apple and Microsoft describe them, and of
+// zlib's format as RFC 1950 does.
 
 #include "draw.h"
 #include "gzip.h"

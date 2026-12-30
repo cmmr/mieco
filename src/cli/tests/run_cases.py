@@ -25,6 +25,7 @@ import tempfile
 
 PROGRAM = os.path.abspath(sys.argv[1])
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.dont_write_bytecode = True  # (Nothing is left beside the sources.)
 sys.path.insert(0, HERE)
 import figures  # noqa: E402
 # (Not on every Linux on x86-64: the C library chooses its exp() and log() by

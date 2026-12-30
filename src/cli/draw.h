@@ -2,9 +2,8 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
 // Figures as PDF and PNG: pens of the core's fig_draw() (figure.h), so what they
-// draw lies where the SVG has it. Of the standards' own descriptions: PDF 1.4
-// (ISO 32000-1), PNG (ISO/IEC 15948), TrueType (Apple's and Microsoft's
-// specifications of its tables). They take nothing from the program but
+// draw lies where the SVG has it. The formats are PDF 1.4
+// (ISO 32000-1), PNG (ISO/IEC 15948) and TrueType. They take nothing from the program but
 // this header, so that they could be the core's.
 //
 //   letters.c      the font, and lines of text as letters in their places

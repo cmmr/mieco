@@ -3,8 +3,8 @@
 //
 // A figure as PDF 1.4 (draw.h): the numbers of its lines and shapes are those
 // of the SVG, in points from the page's upper left corner. Text is text, in the
-// font's letters that the figure has. From the text of ISO 32000-1; no time and no
-// name of the user are in the file, so the same figure is the same bytes.
+// font's letters that the figure has. New code, of the format as
+// ISO 32000-1 has it; no time is in the file, so the same figure is the same bytes.
 
 #include "draw.h"
 #include "version.h"
