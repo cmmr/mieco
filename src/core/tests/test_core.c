@@ -35,6 +35,7 @@
 #include "frame_data.h"
 #include "rq_simplex.h"
 #include "figure.h"
+#include "figure_file.h"
 #include "pcoa.h"
 #include "dbmem.h"
 
@@ -5613,6 +5614,198 @@ static void test_remaining (void) {
   mi_pool_free(pool);
 }
 
+// Figures as files (figure_file.h): the parts of a PDF and of a PNG, and what is in them.
+static uint32_t file_word (const int *b) { return (uint32_t) b[0] << 24 | (uint32_t) b[1] << 16 | (uint32_t) b[2] << 8 | (uint32_t) b[3]; }
+static uint32_t file_crc (const char *s, size_t n) {
+  uint32_t crc = 0xFFFFFFFFu;
+  for (size_t k = 0; k < n; k++) {
+    crc ^= (unsigned char) s[k];
+    for (int j = 0; j < 8; j++) crc = crc & 1 ? 0xEDB88320u ^ crc >> 1 : crc >> 1;
+  }
+  return ~crc;
+}
+// What a zlib stream whose `size` bytes are known holds: its data in a gzipped file. NULL: damaged.
+static char *file_unzip (const char *z, size_t n, const char *plain, size_t size) {
+  char    *g = (char *) mi_alloc(n + 12, 1), *out;
+  uint32_t end[2] = { file_crc(plain, size), (uint32_t) size };
+  memcpy(g, "\x1f\x8b\x08\0\0\0\0\0\0\x03", 10);
+  memcpy(g + 10, z + 2, n - 6);
+  for (int k = 0; k < 8; k++) g[n + 4 + (size_t) k] = (char) (end[k / 4] >> (8 * (k % 4)) & 255);
+  size_t m;
+  out = mi_gunzip(g, n + 12, &m);
+  return out && m == size ? out : NULL;
+}
+
+typedef struct { const fig_fonts_t *f; double wide; int n, boxes; } file_letters_t;
+static void file_measure (void *ctx, const fig_letters_t *l) {
+  file_letters_t *t = (file_letters_t *) ctx;
+  for (int k = 0; k < l->n; k++) t->wide += fig_advance(&t->f->font[l->bold], l->glyph[k]) * l->stretch;
+  t->n     += l->n;
+  t->boxes += l->stretch != 1;
+}
+
+static void file_parts (void) {
+  // The font: the letters that the tables of widths have are all in it, as wide as they say.
+  fig_fonts_t f;
+  fig_fonts(&f);
+  CHECK(f.font[0].n_glyphs == 573 && f.font[1].n_glyphs == 572);
+  int n = 0, wrong = 0;
+  for (int bold = 0; bold < 2; bold++) {
+    CHECK(f.font[bold].at[f.font[bold].n_glyphs] == f.font[bold].n[FIG_GLYF]);
+    for (const fig_range_t *r = FIG_RANGES; r->hi; r++) for (int c = r->lo; c <= r->hi; c++) {
+      const unsigned short *w = FIG_WIDTHS[bold];
+      for (const fig_range_t *q = FIG_RANGES; q != r; q++) w += q->hi - q->lo + 1;
+      if (!w[c - r->lo]) continue;   // (Not in the font.)
+      char s[4] = { 0, 0, 0, 0 };
+      if (c < 0x80) s[0] = (char) c;
+      else if (c < 0x800) { s[0] = (char) (0xC0 | c >> 6); s[1] = (char) (0x80 | (c & 63)); }
+      else { s[0] = (char) (0xE0 | c >> 12); s[1] = (char) (0x80 | (c >> 6 & 63)); s[2] = (char) (0x80 | (c & 63)); }
+      file_letters_t t = { &f, 0, 0, 0 };
+      fig_string_t   o;
+      memset(&o, 0, sizeof o);
+      o.text = s;
+      o.n    = 1;
+      o.font = 1 + bold;
+      o.size = 12;
+      fig_letters(&f, &o, file_measure, &t);
+      n++;
+      wrong += t.n != 1 || t.boxes || t.wide != fig_char_width(c, bold);
+    }
+  }
+  CHECK(n > 1000 && wrong == 0 && !fig_lacks(&f));
+
+  // Zlib's streams.
+  char      text[30000];
+  mi_text_t z = { NULL, 0, 0 };
+  for (int k = 0; k < 30000; k++) text[k] = (char) ((k * k) >> 7);
+  fig_zlib(text, sizeof text, &z);
+  char *back = file_unzip(z.s, z.n, text, sizeof text);
+  CHECK(back && memcmp(back, text, sizeof text) == 0);
+
+  CHECK(fig_file_format("svg") == FIG_FILE_SVG && fig_file_format("PDF") == FIG_FILE_PDF && fig_file_format("Png") == FIG_FILE_PNG);
+  CHECK(fig_file_format("") < 0 && fig_file_format("pn") < 0 && fig_file_format("pngs") < 0 && fig_file_format("sv\xE0\xE0") < 0);
+  double px[2];
+  CHECK(fig_png_size(2.5, 1, 101, px) && px[0] == 253 && px[1] == 101 && !fig_png_size(1, 1, 40000, px) && !fig_png_size(1e300, 1, 100, px));
+}
+
+static mi_node *file_mark (mi_pool *pool, const char *type, const double at[4], const char *color, const char *fill) {
+  static const char *const NAMES[] = { "x", "y", "x1", "y1" };
+  mi_node *m = mi_node_new(pool, MI_T_LIST, 10);
+  size_t   n = 0;
+  mi_node_set(pool, m, n++, "type",  mi_node_string(pool, type));
+  mi_node_set(pool, m, n++, "role",  mi_node_string(pool, "test"));
+  mi_node_set(pool, m, n++, "units", mi_node_string(pool, "inches"));
+  for (int k = 0; k < (strcmp(type, "text") == 0 ? 2 : 4); k++) mi_node_set(pool, m, n++, NAMES[k], mi_node_double(pool, at[k]));
+  if (color) mi_node_set(pool, m, n++, "color", mi_node_string(pool, color));
+  if (fill)  mi_node_set(pool, m, n++, "fill",  mi_node_string(pool, fill));
+  if (strcmp(type, "text") == 0) mi_node_set(pool, m, n++, "label", mi_node_string(pool, "\xC3\x89""A \xE4\xB8\xAD"));   // (The last, U+4E2D, is not in the font.)
+  mi_node *out = mi_node_new(pool, MI_T_LIST, n);
+  for (size_t k = 0; k < n; k++) mi_node_set(pool, out, k, mi_node_attr(m, "names")->v.s[k], m->v.list[k]);
+  return out;
+}
+
+static const mi_node *file_of (mi_pool *pool, mi_node *figure, const char *format, double dpi) {
+  mi_node *args = mi_node_new(pool, MI_T_LIST, 3), *res = NULL;
+  mi_node_set(pool, args, 0, "figure", figure);
+  mi_node_set(pool, args, 1, "format", mi_node_string(pool, format));
+  mi_node_set(pool, args, 2, "dpi",    mi_node_double(pool, dpi));
+  return mieco_call(".figure_file", args, pool, &res) == MIECO_OK ? res : NULL;
+}
+
+static void test_figure_files (void) {
+  if (MI_GUARD()) file_parts();
+  CHECK(mi_end() == MI_OK);
+
+  // A page of 2 by 1 inches: a red rectangle from (0.5, 0.25) to (1, 0.75), a line, and text.
+  mi_pool *pool = mi_pool_new();
+  static const double RECT[4] = { 0.5, 0.25, 1, 0.75 }, LINE[4] = { 1.25, 0.1, 1.25, 0.9 }, TEXT[4] = { 1.4, 0.5, 0, 0 }, CELL[4] = { 0, 0, 1, 1 }, NONE[4] = { 0, 0, 0, 0 };
+  mi_node *marks = mi_node_new(pool, MI_T_LIST, 3), *panel = mi_node_new(pool, MI_T_LIST, 5), *panels = mi_node_new(pool, MI_T_LIST, 1), *figure = mi_node_new(pool, MI_T_LIST, 6);
+  marks->v.list[0] = file_mark(pool, "rect", RECT, NULL, "#FF0000");
+  marks->v.list[1] = file_mark(pool, "segments", LINE, "#0000FF80", NULL);
+  marks->v.list[2] = file_mark(pool, "text", TEXT, "#000000", NULL);
+  mi_node_set(pool, panel, 0, "cell",      flat(pool, CELL, 4, 1));
+  mi_node_set(pool, panel, 1, "margins",   flat(pool, NONE, 4, 1));
+  mi_node_set(pool, panel, 2, "window",    flat(pool, (const double[4]) { 0, 1, 0, 1 }, 4, 1));
+  mi_node_set(pool, panel, 3, "text_size", mi_node_double(pool, 1));
+  mi_node_set(pool, panel, 4, "marks",     marks);
+  panels->v.list[0] = panel;
+  mi_node_set(pool, figure, 0, "width",     mi_node_double(pool, 2));
+  mi_node_set(pool, figure, 1, "height",    mi_node_double(pool, 1));
+  mi_node_set(pool, figure, 2, "pointsize", mi_node_double(pool, 12));
+  mi_node_set(pool, figure, 3, "title",     mi_node_string(pool, "A (title)"));
+  mi_node_set(pool, figure, 4, "marks",     mi_node_new(pool, MI_T_LIST, 0));
+  mi_node_set(pool, figure, 5, "panels",    panels);
+
+  // SVG: what .svg gives.
+  mi_node *one = mi_node_new(pool, MI_T_LIST, 1), *svg = NULL;
+  mi_node_set(pool, one, 0, "figure", figure);
+  CHECK(mieco_call(".svg", one, pool, &svg) == MIECO_OK);
+  const mi_node *res = file_of(pool, figure, "svg", 150);
+  CHECK(res && svg && !mi_node_get(res, "lacks") && mi_node_get(res, "bytes")->n == strlen(svg->v.s[0]));
+  if (!res) { fprintf(stderr, "  %s\n", mieco_error()); mi_pool_free(pool); return; }
+
+  // PDF: every object is where the table at its end says, and the table where the last lines do.
+  res = file_of(pool, figure, "pdf", 150);
+  CHECK(res && mi_node_get(res, "lacks") && strcmp(mi_node_get(res, "lacks")->v.s[0], "\xE4\xB8\xAD") == 0);
+  if (res) {
+    const mi_node *b = mi_node_get(res, "bytes");
+    char          *s = (char *) malloc(b->n + 1);
+    int            top = 1;
+    for (size_t k = 0; k < b->n; k++) { s[k] = (char) b->v.i[k]; top &= b->v.i[k] >= 0 && b->v.i[k] < 256; if (!s[k]) s[k] = 1; }   // (No NUL, to look for text in it.)
+    s[b->n] = 0;
+    CHECK(top && strncmp(s, "%PDF-1.4\n", 9) == 0 && strcmp(s + b->n - 6, "%%EOF\n") == 0);
+    const char *last = strstr(s, "\nstartxref\n");
+    size_t      xref = last ? (size_t) strtoul(last + 11, NULL, 10) : 0;
+    CHECK(xref > 0 && xref < b->n && strncmp(s + xref, "xref\n0 ", 7) == 0);
+    int         n = (int) strtoul(s + xref + 7, NULL, 10);
+    const char *row = strchr(s + xref + 5, '\n') + 1;
+    CHECK(n > 8 && n < 40);
+    for (int k = 1; k < n && k < 40; k++) {
+      char what[32];
+      snprintf(what, sizeof what, "%d 0 obj\n", k);
+      size_t at = (size_t) strtoul(row + 20 * k, NULL, 10);
+      CHECK(at < b->n && strncmp(s + at, what, strlen(what)) == 0);
+    }
+    CHECK(strstr(s, "/MediaBox [0 0 144 72 ]") && strstr(s, "/FontFile2 ") && strstr(s, "/BaseFont /MIECOP+Arimo ") && !strstr(s, "Arimo-Bold") && strstr(s, "/L128 <</CA 0.502>>"));
+    CHECK(strstr(s, "/Title <FEFF004100200028007400690074006C00650029>"));   // (The letters in hexadecimal, so that none is a bracket.)
+    free(s);
+  }
+
+  // PNG, 100 pixels to the inch: its chunks and their sums, and the picture.
+  res = file_of(pool, figure, "png", 100);
+  CHECK(res && mi_node_get(res, "lacks"));
+  if (res) {
+    const mi_node *b = mi_node_get(res, "bytes");
+    const int     *v = b->v.i;
+    static const int SIGN[8] = { 0x89, 'P', 'N', 'G', 13, 10, 26, 10 };
+    CHECK(b->n > 100 && memcmp(v, SIGN, sizeof SIGN) == 0);
+    int    n_chunks = 0, ended = 0;
+    size_t k = 8;
+    while (k + 12 <= b->n) {
+      size_t n = file_word(v + k);
+      if (n > b->n - k - 12) break;
+      char *s = (char *) malloc(n + 4);
+      for (size_t j = 0; j < n + 4; j++) s[j] = (char) v[k + 4 + j];
+      CHECK(file_crc(s, n + 4) == file_word(v + k + 8 + n));
+      if (n_chunks == 0) CHECK(memcmp(s, "IHDR", 4) == 0 && file_word(v + k + 8) == 200 && file_word(v + k + 12) == 100 && s[12] == 8 && s[13] == 3);   // (A list of colours.)
+      if (memcmp(s, "pHYs", 4) == 0) CHECK(file_word(v + k + 8) == 3937);
+      ended = memcmp(s, "IEND", 4) == 0;
+      free(s);
+      n_chunks++;
+      k += 12 + n;
+    }
+    CHECK(k == b->n && ended && n_chunks >= 5);
+  }
+
+  // What is wrong is said.
+  CHECK(!file_of(pool, figure, "gif", 150) && strcmp(mieco_error_arg(), "format") == 0);
+  CHECK(!file_of(pool, figure, "png", 0)   && strcmp(mieco_error_arg(), "dpi") == 0);
+  CHECK(!file_of(pool, figure, "png", NAN) && strcmp(mieco_error_arg(), "dpi") == 0);
+  CHECK(!file_of(pool, figure, "png", 1e6) && strstr(mieco_error(), "A figure of 2000000 by 1000000 pixels is too large"));
+  CHECK(!file_of(pool, mi_node_double(pool, 1), "pdf", 150) && strcmp(mieco_error_arg(), "figure") == 0);
+  mi_pool_free(pool);
+}
+
 int main (void) {
 #ifdef MIECO_TEST_WRAP
   mi_hooks_t ends = { .check_interrupt = check_interrupt, .interrupted = interrupted };
@@ -5671,6 +5864,7 @@ int main (void) {
   test_ties();
   test_plots();
   test_charts();
+  test_figure_files();
   test_hull();
   test_tied();
   test_nameless();

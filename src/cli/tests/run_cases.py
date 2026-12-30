@@ -74,7 +74,7 @@ def run(folder, words, **more):
 
 
 def lines_of(data):
-    if data[1:4] in (b"PDF", b"PNG"):  # (R's device draws the same marks otherwise: test_figures().)
+    if data[1:4] in (b"PDF", b"PNG"):  # (Their bytes: tests/full/cli_c.r, and test_figures().)
         return [data[1:4].decode().lower()]
     if b"\0" in data:  # no text
         return ["md5:" + hashlib.md5(data).hexdigest()]

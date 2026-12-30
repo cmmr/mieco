@@ -5,7 +5,7 @@
 // cli_plot_job() (R/cli_run.r), for the plots that the core has.
 
 #include "cli.h"
-#include "draw.h"
+#include "figure_file.h"
 #include "frame_data.h"
 
 // The figure of a kind of result (words, the most specific first), or NULL.
@@ -63,11 +63,8 @@ static const mi_node *write_figure (const cli_job_t *job, const char *type, cons
   mi_node_set(NULL, device, 0, "width",  mi_node_double(NULL, job->plot.width));
   mi_node_set(NULL, device, 1, "height", mi_node_double(NULL, job->plot.height));
   const mi_node *fig  = mi_call(".plot", mi_list(4, "x", x, "type", mi_node_string(NULL, type), "args", own, "device", device), NULL);
-  const char    *lacks = NULL, *bytes = NULL;
   size_t         n_bytes;
-  if (job->plot.format == FIGURE_PDF)      bytes = cli_pdf(fig, &n_bytes, &lacks);
-  else if (job->plot.format == FIGURE_PNG) bytes = cli_png(fig, job->plot.dpi, &n_bytes, &lacks);
-  else { bytes = fig_svg(fig); n_bytes = strlen(bytes); }
+  const char    *lacks, *bytes = fig_file(fig, job->plot.format, job->plot.dpi, &n_bytes, &lacks);
   cli_file_t *file = cli_create(job->plot.file);
   mi_out_t    out  = cli_out(file);
   out.put(out.ctx, bytes, n_bytes);

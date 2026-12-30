@@ -1,7 +1,6 @@
 """Writes src/core/figure_widths.c, the widths of one font's characters, and
-src/cli/fonts/, the same characters' outlines, which the command-line program
-draws in PDF and PNG files. (The outlines are in the program alone, not in the
-core or the R package.)
+src/core/figure_font.c, the same characters' outlines, which PDF and PNG files
+are drawn with: tables of a TrueType file, compressed, as text.
 
     python3 -I data-raw/figure_widths.py Arimo-Regular.ttf Arimo-Bold.ttf
 
@@ -10,12 +9,16 @@ The fonts are those of Chromium OS's release of the Croscore fonts, 1.31.0
 sha256 672c3487883ec1ef83d9254240d4327b014212abc823d06d15816095867315e1), whose
 name tables say "Licensed under the Apache License, Version 2.0". Later
 releases of Arimo are under the SIL Open Font License: not these. Needs fonttools
-(the files were written by 4.69).
+(the files were written by 4.69) and zopfli (by 0.4.3).
 """
 
+import base64
+import io
 import os
+import struct
 import sys
 
+import zopfli.gzip
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
@@ -44,26 +47,70 @@ def read(path):
     return lambda code: hmtx[cmap[code]][0] if code in cmap else 0
 
 
-def outlines(path, to):
-    """The font with those characters alone, and without instructions for screens of few
-    pixels. Letters with accents stay made of their parts, which src/cli/letters.c puts
-    together: moved, never scaled."""
+TABLES = ["glyf", "head", "hhea", "hmtx", "loca", "maxp", "cmap"]  # As figure_file.h numbers them.
+
+
+def outlines(path):
+    """The tables of the font with those characters alone, and without instructions for screens
+    of few pixels. Letters with accents stay made of their parts, which src/core/figure_letters.c
+    puts together: moved, never scaled."""
     font = TTFont(path, recalcTimestamp=False)
     options = subset.Options()
     options.hinting = options.glyph_names = False
     options.notdef_outline = True
     options.layout_features = []
-    options.name_IDs = [0, 1, 2, 3, 4, 5, 6, 7, 13, 14]
     options.drop_tables += ["DSIG", "GDEF", "GPOS", "GSUB", "LTSH", "OS/2", "PCLT", "VDMX", "gasp", "hdmx", "kern", "meta"]
     s = subset.Subsetter(options)
     s.populate(unicodes=[c for lo, hi, _ in RANGES for c in range(lo, hi + 1)])
     s.subset(font)
-    font["name"].setName("Changed for mieco (data-raw/figure_widths.py): some of the characters, without instructions.", 10, 3, 1, 0x409)
     glyf = font["glyf"]
     for name in font.getGlyphOrder():
         for part in glyf[name].components if glyf[name].isComposite() else []:
             assert not hasattr(part, "transform") and hasattr(part, "x") and not glyf[part.glyphName].isComposite()
-    font.save(to)
+    file = io.BytesIO()
+    font.save(file)
+    font = TTFont(file)
+    out = {name: font.reader[name] for name in TABLES}
+    # Lengths compress better than places; and of the characters' tables, the one of the form 4.
+    assert font["head"].indexToLocFormat == 0
+    at = [2 * v for v in struct.unpack(f">{len(out['loca']) // 2}H", out["loca"])]
+    out["loca"] = b"".join(struct.pack(">H", hi - lo) for lo, hi in zip(at, at[1:]))
+    n = struct.unpack(">H", out["cmap"][2:4])[0]
+    places = {struct.unpack(">L", out["cmap"][8 + 8 * k : 12 + 8 * k])[0] for k in range(n)}
+    forms = [out["cmap"][k:] for k in places if out["cmap"][k : k + 2] == b"\0\4"]
+    assert len(forms) == 1
+    out["cmap"] = forms[0][: struct.unpack(">H", forms[0][2:4])[0]]
+    return out
+
+
+def font_c(fonts):
+    data = b"".join(f[name] for name in TABLES for f in fonts)
+    text = base64.b64encode(zopfli.gzip.compress(data, numiterations=100)).decode()
+    rows = [text[k : k + 120] for k in range(0, len(text), 120)]
+    return [
+        "// Copyright 2010-2014 Google Inc. All Rights Reserved. (the font)",
+        "// Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0",
+        "//",
+        "// The font of figures in PDF and PNG files (figure_file.h): Arimo 1.31, plain and",
+        "// bold, by Steve Matteson, Monotype Imaging Inc. Arimo is a trademark of Google Inc.",
+        "// and may be registered in certain jurisdictions. Changed for mieco by",
+        "// data-raw/figure_widths.py, which says where the font is from and wrote this file:",
+        "// some of the characters, without instructions, and of the files' tables these alone.",
+        "// Not edited by hand.",
+        "",
+        '#include "figure_file.h"',
+        "",
+        "// " + ", ".join(TABLES),
+        "const int FIG_FONT_SIZES[FIG_N_TABLES][2] = {",
+        "  " + ", ".join("{ " + ", ".join(str(len(f[name])) for f in fonts) + " }" for name in TABLES),
+        "};",
+        "",
+        "const char FIG_FONT[][121] = {",
+        *[f'  "{row}",' for row in rows],
+        "};",
+        "const int FIG_FONT_ROWS = sizeof FIG_FONT / sizeof FIG_FONT[0];",
+        "",
+    ]
 
 
 def main(plain, bold):
@@ -92,10 +139,8 @@ def main(plain, bold):
     out += ["  { 0, 0 }", "};", "", "const unsigned short *const FIG_WIDTHS[2] = { PLAIN, BOLD };", ""]
     with open(os.path.join(HERE, "..", "src", "core", "figure_widths.c"), "w") as f:
         f.write("\n".join(out))
-    fonts = os.path.join(HERE, "..", "src", "cli", "fonts")
-    os.makedirs(fonts, exist_ok=True)
-    outlines(plain, os.path.join(fonts, "arimo.ttf"))
-    outlines(bold, os.path.join(fonts, "arimo_bold.ttf"))
+    with open(os.path.join(HERE, "..", "src", "core", "figure_font.c"), "w") as f:
+        f.write("\n".join(font_c([outlines(plain), outlines(bold)])))
 
 
 main(*sys.argv[1:])

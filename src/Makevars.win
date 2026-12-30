@@ -317,9 +317,13 @@ OBJECTS = \
   core/figure_chart.o \
   core/figure_color.o \
   core/figure_draw.o \
+  core/figure_font.o \
   core/figure_frame.o \
   core/figure_image.o \
+  core/figure_letters.o \
   core/figure_panels.o \
+  core/figure_pdf.o \
+  core/figure_png.o \
   core/figure_svg.o \
   core/figure_text.o \
   core/figure_widths.o \

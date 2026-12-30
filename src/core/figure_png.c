@@ -1,12 +1,12 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// A figure as PNG (draw.h; ISO/IEC 15948): its shapes drawn with smooth edges.
+// A figure as PNG (figure_file.h; ISO/IEC 15948): its shapes drawn with smooth edges.
 // Every shape, a line's or a letter's too, becomes polygons, and a pixel takes as
 // much of its colour as it covers of it: exactly along 16 lines in each row.
 // The usual way to fill polygons by lines, written for this.
 
-#include "draw.h"
+#include "figure_file.h"
 
 typedef struct { double x0, y0, x1, y1; int up; } edge_t;   // y0 < y1; `up`: it ran the other way.
 
@@ -29,10 +29,10 @@ typedef struct {
   size_t         n_pt, pt_cap;
   // How the letters are placed.
   const fig_string_t *string;
-  const cli_letters_t *letters;
+  const fig_letters_t *letters;
   double         pen_x;
   int            outline;
-  cli_fonts_t    fonts;
+  fig_fonts_t    fonts;
 } png_t;
 
 #define LINES 16
@@ -64,7 +64,7 @@ static void fill (png_t *p, const char *color) {
   int    c[4];
   p->n = 0;
   if (!n || !color) return;
-  cli_rgba(color, c);
+  fig_rgba(color, c);
 
   // The rows that it is in, and which edges begin in each.
   double top = INFINITY, foot = -INFINITY;
@@ -239,18 +239,19 @@ static void add_point (png_t *p, double x, double y) {
 //======================================================
 // The pen.
 //======================================================
-void cli_png_size (double w, double h, double scale, int *nx, int *ny) {
+int fig_png_size (double w, double h, double scale, double pixels[2]) {
   // (2.5 inches of 101 pixels are 253, though w * scale is a little less than 252.5.)
-  double x = fmax(floor(w * scale + 0.500001), 1), y = fmax(floor(h * scale + 0.500001), 1);
-  if (x > 32767 || y > 32767 || x * y > (1 << 28))
-    mi_input_error(NULL, NULL, "--plot: a figure of %.0f by %.0f pixels is too large for a PNG file: at most 32767 on a side, and 268 million in all. Give a smaller --plot.dpi, --plot.width or --plot.height.", x, y);
-  *nx = (int) x;
-  *ny = (int) y;
+  double x = pixels[0] = fmax(floor(w * scale + 0.500001), 1), y = pixels[1] = fmax(floor(h * scale + 0.500001), 1);
+  return x <= 32767 && y <= 32767 && x * y <= (1 << 28);
 }
 
 static void png_page (void *ctx, double w, double h, const char *title, const char *background) {
   png_t *p = (png_t *) ctx;
-  cli_png_size(w, h, p->scale, &p->w, &p->h);
+  double size[2];
+  if (!fig_png_size(w, h, p->scale, size))
+    mi_input_error("dpi", NULL, "A figure of %.0f by %.0f pixels is too large for a PNG file: " FIG_PNG_LIMITS ". Give a smaller `dpi`, `width` or `height`.", size[0], size[1]);
+  p->w     = (int) size[0];
+  p->h     = (int) size[1];
   p->title = title ? title : "";
   size_t n = 3 * (size_t) p->w * (size_t) p->h;
   p->rgb   = (unsigned char *) mi_alloc(n, 1);
@@ -337,7 +338,7 @@ static void png_image (void *ctx, const fig_cells_t *c) {
   double cx = x0 + w * (double) c->nx, cy = y0 + h * (double) c->ny;
   int   *rgba = (int *) mi_alloc(4 * (size_t) (c->k + 1), sizeof(int));
   for (int k = 0; k <= c->k; k++) {
-    if (k && c->color[k - 1]) cli_rgba(c->color[k - 1], rgba + 4 * k);
+    if (k && c->color[k - 1]) fig_rgba(c->color[k - 1], rgba + 4 * k);
     else rgba[4 * k] = rgba[4 * k + 1] = rgba[4 * k + 2] = rgba[4 * k + 3] = 0;
   }
   double left = fmax(x0, p->clip[0]), right = fmin(cx, p->clip[2]), top = fmax(y0, p->clip[1]), foot = fmin(cy, p->clip[3]);
@@ -368,8 +369,8 @@ static void png_image (void *ctx, const fig_cells_t *c) {
 // From a letter's own units to pixels.
 static void place (const png_t *p, double u, double v, double *x, double *y) {
   const fig_string_t  *t = p->string;
-  const cli_letters_t *l = p->letters;
-  double e = l->size / CLI_EM, lx = l->x + e * (p->pen_x + l->stretch * u + (l->slanted ? CLI_SLANT * v : 0)), ly = l->y - e * v;
+  const fig_letters_t *l = p->letters;
+  double e = l->size / FIG_EM, lx = l->x + e * (p->pen_x + l->stretch * u + (l->slanted ? FIG_SLANT * v : 0)), ly = l->y - e * v;
   double a = t->turned ? t->angle * M_PI / 180 : 0, c = cos(a), s = sin(a);
   *x = p->scale * (t->x0 + lx * c + ly * s);
   *y = p->scale * (t->y0 - lx * s + ly * c);
@@ -409,19 +410,19 @@ static void letter_line (void *ctx, const double *c, double x, double y) {
   p->y = y2;
 }
 
-static void put_letters (void *ctx, const cli_letters_t *l) {
-  static const cli_outline_t TO = { letter_move, letter_line };
+static void put_letters (void *ctx, const fig_letters_t *l) {
+  static const fig_outline_t TO = { letter_move, letter_line };
   png_t            *p = (png_t *) ctx;
-  const cli_font_t *f = &p->fonts.font[l->bold];
+  const fig_font_t *f = &p->fonts.font[l->bold];
   p->letters = l;
   // (Outlines of letters turn the other way than lines do, so a halo is drawn beside what it is round.)
   for (p->outline = 0; p->outline <= (p->string->halo > 0); p->outline++) {
     p->pen_x = 0;
     for (int k = 0; k < l->n; k++) {
-      cli_glyph_outline(f, l->glyph[k], &TO, p);
+      fig_glyph_outline(f, l->glyph[k], &TO, p);
       end_outline(p);
       fill(p, p->string->color);
-      p->pen_x += cli_advance(f, l->glyph[k]);
+      p->pen_x += fig_advance(f, l->glyph[k]);
     }
   }
 }
@@ -429,7 +430,7 @@ static void png_text (void *ctx, const fig_string_t *t) {
   png_t *p  = (png_t *) ctx;
   p->string = t;
   p->n_pt   = 0;
-  cli_letters(&p->fonts, t, put_letters, p);
+  fig_letters(&p->fonts, t, put_letters, p);
 }
 
 
@@ -476,14 +477,14 @@ static int palette_of (const png_t *p, uint32_t *list) {
 
 static void png_end (void *ctx) { (void) ctx; }
 
-const char *cli_png (const mi_node *figure, double dpi, size_t *n, const char **lacks) {
+const char *fig_png (const mi_node *figure, double dpi, size_t *n, const char **lacks) {
   static const fig_pen_t PEN = { png_page, png_panel, png_group, png_group_end, png_path, png_rect, png_text, png_image, png_end };
   png_t *p = (png_t *) mi_alloc(1, sizeof(png_t));
   memset(p, 0, sizeof *p);
   p->scale = dpi / 72;
-  cli_fonts(&p->fonts);
+  fig_fonts(&p->fonts);
   fig_draw(figure, &PEN, p);
-  *lacks = cli_lacks(&p->fonts);
+  *lacks = fig_lacks(&p->fonts);
 
   mi_text_t out = { NULL, 0, 0 }, t = { NULL, 0, 0 };
   mi_text_add(&out, "\x89PNG\r\n\x1A\n", 8);
@@ -501,8 +502,9 @@ const char *cli_png (const mi_node *figure, double dpi, size_t *n, const char **
   }
   // Pixels to the metre, and the title.
   t.n = 0;
-  be32(&t, (uint32_t) (dpi / 0.0254 + 0.5));
-  be32(&t, (uint32_t) (dpi / 0.0254 + 0.5));
+  uint32_t metre = (uint32_t) fmin(dpi / 0.0254 + 0.5, 2147483647);
+  be32(&t, metre);
+  be32(&t, metre);
   mi_text_add(&t, "\1", 1);
   chunk(&out, "pHYs", t.s, t.n);
   if (*p->title) {
@@ -543,7 +545,7 @@ const char *cli_png (const mi_node *figure, double dpi, size_t *n, const char **
     for (size_t k = 0; k < wide; k++) to[k] = (unsigned char) (px[k] - (up ? px[k - wide] : k >= 3 ? px[k - 3] : 0));
   }
   t.n = 0;
-  cli_zlib(data, rows, &t);
+  fig_zlib(data, rows, &t);
   chunk(&out, "IDAT", t.s, t.n);
   chunk(&out, "IEND", "", 0);
   *n = out.n;

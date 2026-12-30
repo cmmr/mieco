@@ -6,7 +6,7 @@
 // (R/cli.r).
 
 #include "cli.h"
-#include "draw.h"
+#include "figure_file.h"
 #include "frame_data.h"   // mi_word()
 
 
@@ -315,16 +315,16 @@ static void give_plot (cli_job_t *job, const cli_flag_t *flags, int n) {
     for (const char *s = file; *s; s++) if (*s == '/') base = s + 1;
     format = strrchr(base, '.') ? strrchr(base, '.') + 1 : base;
   }
-  int pdf = cli_same(format, "pdf"), png = cli_same(format, "png");
-  if (!pdf && !png && !cli_same(format, "svg"))
+  job->plot.format = fig_file_format(format);
+  if (job->plot.format < 0)
     mi_input_error(NULL, NULL, "--plot: a figure is an SVG, PDF or PNG file: end its name in .svg, .pdf or .png, or give --plot.format.");
   job->plot.file   = file;
-  job->plot.format = pdf ? FIGURE_PDF : png ? FIGURE_PNG : FIGURE_SVG;
   job->plot.width  = number_of(flags, n, "plot.width",  7, 0.1);
   job->plot.height = number_of(flags, n, "plot.height", 7, 0.1);
   job->plot.dpi    = number_of(flags, n, "plot.dpi",    150, 1);
-  int nx, ny;
-  if (png) cli_png_size(job->plot.width, job->plot.height, job->plot.dpi, &nx, &ny);   // (Known before the work starts.)
+  double size[2];
+  if (job->plot.format == FIG_FILE_PNG && !fig_png_size(job->plot.width, job->plot.height, job->plot.dpi, size))   // (Known before the work starts.)
+    mi_input_error(NULL, NULL, "--plot: a figure of %.0f by %.0f pixels is too large for a PNG file: " FIG_PNG_LIMITS ". Give a smaller --plot.dpi, --plot.width or --plot.height.", size[0], size[1]);
   if (job->specs->fn->draws) {
     int theirs = type != NULL;
     for (int k = 0; k < n; k++) theirs |= own_flag(flags[k].name) < 0 && is_plot(flags[k].name);
