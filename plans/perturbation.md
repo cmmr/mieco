@@ -132,6 +132,8 @@ vector's size (on average: a digest holds their weighted sum), but in the functi
 Its stand-in for another platform is `data-raw/perturb/stored_test.r`, the test itself under every mode but `contract` and `x87`: of the 137,934 stored outcomes, in 11 modes, none is beyond its tolerance but one that is
 not asked of (`STORED_OPEN`: an average linkage of three samples, open below). The last bits are asked of nowhere; `MIECO_SAME_BITS=1` only asks of that one too.
 
+**Run**, 2026-12-30, at the last change of code: R's build tier and the whole validation tier (R 4.3.3, Linux on x86-64); `test_core` there, under the address and undefined sanitizers, with memory refused at every place (`core_exits`), as MinGW's program under Wine and as Arm's under QEMU; Python's tests, a few mends earlier. Not run: the R package on Windows, macOS, or another version of R.
+
 **What only GitHub's Windows and macOS can confirm:**
 
 - what isn't in the harness: `strtod()` and `snprintf()` of their C libraries (messages with numbers); another processor's order of operands, for which `clang` and `x87` stand in;
