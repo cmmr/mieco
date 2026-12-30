@@ -297,8 +297,8 @@
 
 - **Google Inc.**. Contributor, copyright holder.  
   hierarchical clustering (\`clust\`), ported from 'fastcluster'; the
-  widths of the characters of the font 'Arimo', with which figures are
-  laid out
+  font 'Arimo', with which figures are laid out and written as PDF and
+  PNG
 
 - **Johan Larsson**. Contributor, copyright holder.  
   the fit of area-proportional Euler diagrams (plot_venn(layout =

@@ -145,7 +145,9 @@ tables of the format. Where an argument takes such a file, it takes the result
 when that is of its kind (<code>--dm bray.moxi</code>), else the study (<code>--data bray.moxi</code>).</p></li>
 <li><p><code>--plot &lt;file&gt;</code>: a figure, <code>.svg</code>, <code>.pdf</code> or <code>.png</code>. <code>--plot.type</code>
 chooses which, and <code>--plot.&lt;argument&gt;</code> gives the plot's own arguments
-(<code>--plot.groups site</code>).</p></li>
+(<code>--plot.groups site</code>). <code>--plot.dpi</code> is of a <code>.png</code>: pixels to the inch, 150 by
+default. No graphics device is needed. Colours have CSS's names (<code>green</code> is
+<code>#008000</code>), as in Python.</p></li>
 <li><p><code>--call &lt;file&gt;</code>: the call, for <code>mieco run</code>.</p></li>
 </ul><p><code>--cpus</code> sets the number of threads. <code>--messages json</code> writes errors and
 warnings as JSON, one per line. The columns of a metadata table are numeric
