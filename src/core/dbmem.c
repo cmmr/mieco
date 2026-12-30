@@ -263,22 +263,18 @@ static void vector_col(int c) {
   s *= dbm.ui * dbm.h;
   x[0] -= dbm.u0 * s;
   for (int i = 1; i < n; i++) x[i] -= dbm.ui * s;
-
-  // Unit length.
-  double ss = 0;
-  for (int i = 0; i < n; i++) ss += x[i] * x[i];
-  ss = sqrt(ss);
-  for (int i = 0; i < n; i++) x[i] /= ss;
 }
 
 
 static void mem_col(int c) {
 
-  // Length sqrt(n), with the sign fixed.
+  // Unit length, then sqrt(n), with the sign fixed.
   int     n = dbm.n;
   double *x = dbm.out + (size_t) c * n;
+  double ss = 0;
+  for (int i = 0; i < n; i++) ss += x[i] * x[i];
   int    imax = lz_sign_index(x, n);
-  double mult = sqrt((double) n);
+  double mult = sqrt((double) n / ss);
   if (x[imax] < 0) mult = -mult;
   for (int i = 0; i < n; i++) x[i] *= mult;
 
@@ -645,9 +641,9 @@ void dbmem_maps(
   dbm.pi  = pi;   dbm.pj = pj; dbm.pw = pw; dbm.n_pairs = n_pairs;
   if (k > 0) {
     int nt = n_threads < k ? n_threads : k;
-    run_job(JOB_VECTORS, nt, (double) k * 8.0 * n);
+    run_job(JOB_VECTORS, nt, (double) k * 5.0 * n);
     lz_tied_axes(lams, k, vectors, n, NULL, 0, (double *) mi_alloc((size_t) n + k, sizeof(double)));
-    run_job(JOB_MEMS, nt, (double) k * (2.0 * n_pairs + 3.0 * n));
+    run_job(JOB_MEMS, nt, (double) k * (2.0 * n_pairs + 5.0 * n));
   }
 
   res->k         = k;
