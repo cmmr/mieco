@@ -27,6 +27,8 @@
 #   2026-12-30  space, 25 cases, and ord, 7: the axes of tied eigenvalues, which rounding chose (and, of
 #               ord, 2: axes of 1e-15 of the inertia); learn, 3: features that tie in sPLS-DA; rpca, 1: a table
 #               of ones, whose axes tie at 0 (plans/perturbation.md, "Tied eigenvalues").
+#   2026-12-30  embed, 98 cases (isomap 42, pacmap 38, largevis 8, umap 5, tsne 3, diffusion_map 2): which of
+#               several neighbours at one distance, which rounding chose ("Tied neighbours", there).
 
 library(mieco)
 attach(loadNamespace('mieco'), name = 'all_mieco')

@@ -606,6 +606,11 @@ double gower_set_shift(gower_t *g, double shift);
 void   gower_mult2(const double *V, double *W, double *W2, int m, gower_t *g);
 
 /* --- knn.c --- */
+// Two distances within this of themselves are a tie, which rounding parted: the
+// first sample wins (plans/perturbation.md, "Tied neighbours").
+#define MI_TIE 1e-13
+
+#define KNN_NUMBERS 2   // As `include_self`: see knn.c.
 void knn_from_dist(const double *dist, int n, int k, int include_self,
                    int *idx, double *dd, int n_threads);
 

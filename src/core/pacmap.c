@@ -20,9 +20,11 @@
  *     Results are identical for any number of threads. A test hook
  *     takes the draws (uniform integers in 0 .. n - 1) from R instead.
  *   - Ties in the scaled neighbour distances go to the closer
- *     neighbour (a stable sort), and sigma is the mean of the 4th to
- *     6th neighbours' distances, or of all of them when there are
- *     fewer than 4.
+ *     neighbour (a stable sort), those of mid-near candidates to the
+ *     one drawn first, and distances that differ by rounding alone are
+ *     ties (MI_TIE; plans/perturbation.md, "Tied neighbours"). Sigma is
+ *     the mean of the 4th to 6th neighbours' distances, or of all of
+ *     them when there are fewer than 4.
  *   - Each sample's gradient is summed by one thread, over the pairs
  *     it belongs to, in the order of PaCMAP's serial loop, so the
  *     result is the same as that loop's in double precision.
@@ -92,6 +94,21 @@ static int pm_sample (
     }
   }
   return 0;
+}
+
+
+// Scaled distances are the square of one over two others: so
+// is what rounding leaves of a tie.
+#define PM_TIE (4 * MI_TIE)
+
+// The first of the `m` candidates (but for `skip`) that is as
+// near as the nearest.
+static inline int pm_nearest (const double *d, int m, int skip) {
+  double least = INFINITY;
+  int    t;
+  for (t = 0; t < m; t++) if (t != skip && d[t] < least) least = d[t];
+  for (t = 0; t < m - 1; t++) if (t != skip && d[t] <= least * (1 + MI_TIE)) break;
+  return t;
 }
 
 
@@ -189,6 +206,16 @@ static void *pairs_worker (void *arg) {
         ord[p] = c;
       }
 
+      // Ties but for rounding keep the closer one too: each run of them.
+      for (int s0 = 0, s1; s0 < ke; s0 = s1) {
+        double most = sc[ord[s0]] * (1 + PM_TIE);
+        for (s1 = s0 + 1; s1 < ke && sc[ord[s1]] <= most; s1++) {
+          int o = ord[s1], p = s1;
+          while (p > s0 && ord[p - 1] > o) { ord[p] = ord[p - 1]; p--; }
+          ord[p] = o;
+        }
+      }
+
       int *nbo = pp_nb_out + (size_t) i * nb;
       for (int c = 0; c < nb; c++) nbo[c] = ki[ord[c]];
 
@@ -212,11 +239,7 @@ static void *pairs_worker (void *arg) {
           double dc[PM_MN_CAND];
           if (pm_sample(&s, n, PM_MN_CAND, mno, j, i, cand)) { pp_fail[i] = 1; break; }
           for (int t = 0; t < PM_MN_CAND; t++) dc[t] = pm_dist(pp_d, n, i, cand[t]);
-          int a = 0;
-          for (int t = 1; t < PM_MN_CAND; t++) if (dc[t] < dc[a]) a = t;
-          int b = (a == 0) ? 1 : 0;
-          for (int t = b + 1; t < PM_MN_CAND; t++) if (t != a && dc[t] < dc[b]) b = t;
-          mno[j] = cand[b];
+          mno[j] = cand[pm_nearest(dc, PM_MN_CAND, pm_nearest(dc, PM_MN_CAND, -1))];
         }
       }
 

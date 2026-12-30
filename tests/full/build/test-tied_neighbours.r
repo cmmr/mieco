@@ -1,0 +1,105 @@
+# Neighbours whose distances tie but for rounding (MI_TIE, src/core/mieco_core.h): the first
+# sample wins, and not the one that rounding has nearer. Regular layouts, and tables whose samples are
+# each other moved on by a feature, have such ties (plans/perturbation.md, "Tied neighbours").
+
+turn  <- function (v) { n <- length(v); t(sapply(seq_len(n), function (k) v[(seq_len(n) - k) %% n + 1L])) }
+named <- function (X) `dimnames<-`(X, list(sprintf('S%03d', seq_len(nrow(X))), sprintf('F%03d', seq_len(ncol(X)))))
+wide  <- named(turn(c(90, 41, 17, 6, 2, rep(0, 32L), 3, 11, 38)))
+set.seed(3)
+ties <- list(
+  turned = bray(named(turn(c(9, 5, 2, 1, 0, 0, 0, 0, 0, 1, 2, 5)))),
+  wide   = bray(wide),
+  logs   = jsd(wide),                       # (Made of logarithms, so that rounding parts the ties.)
+  grid   = dist(expand.grid(1:10, 1:10)),
+  cube   = dist(expand.grid(1:5, 1:5, 1:5)),
+  same   = as.dist(1 - diag(9)),
+  few    = jaccard(named(matrix(rbinom(60L * 12L, 1L, 0.4), 60L))) )
+size   <- function (d) attr(d, 'Size')
+jitter <- function (d, seed) { set.seed(seed); d[] <- as.vector(d) * (1 + sample(c(-1, 0, 1), length(d), TRUE) * 2^-52); d }
+quiet  <- function (x) suppressWarnings(suppressMessages(x))
+
+
+#--------------------------------------------------
+# The neighbours: those of R's order() of the distances without their last digits.
+#--------------------------------------------------
+nearest <- function (d, k, cpus = 1L) .Call(C_umap_graph, as.double(d), size(d), as.integer(k), c(1, 1, 1), cpus)[c('idx', 'dist')]
+by_hand <- function (d, k, digits) t(apply(as.matrix(d), 1L, function (v) order(if (is.null(digits)) v else signif(v, digits))[seq_len(k)]))
+for (nm in names(ties)) for (seed in 0:3) {
+  d <- if (seed) jitter(ties[[nm]], seed) else ties[[nm]]
+  for (k in unique(pmin(c(2L, 5L, 9L, 16L, 40L, size(d)), size(d)))) {
+    x <- nearest(d, k)
+    expect_equal(x$idx, unname(by_hand(d, k, 12L)), info = paste(nm, seed, k))
+    # (Each with its own distance, not the tie's.)
+    expect_identical(as.vector(x$dist), as.matrix(d)[cbind(rep(seq_len(size(d)), k), as.vector(x$idx))], info = paste(nm, seed, k))
+    expect_identical(nearest(d, k, 2L), x)
+  }
+}
+# Without ties, the smallest numbers, as they are.
+set.seed(4)
+d <- dist(matrix(rnorm(300L * 4L), 300L))
+for (k in c(2L, 15L, 300L)) expect_identical(nearest(d, k)$idx, unname(by_hand(d, k, NULL)))
+# Numbers that differ by more than rounding are no tie.
+d <- as.dist(matrix(c(0, 1 + 4e-13, 1, 1 + 4e-13, 0, 2, 1, 2, 0), 3L))
+expect_identical(nearest(d, 2L)$idx[1L, ], c(1L, 3L))
+d <- as.dist(matrix(c(0, 1 + 4e-15, 1, 1 + 4e-15, 0, 2, 1, 2, 0), 3L))
+expect_identical(nearest(d, 2L)$idx[1L, ], c(1L, 2L))
+
+
+#--------------------------------------------------
+# isomap(): a radius that a distance ties with holds it, and components that are joined at
+# one of several pairs as near are joined at the first.
+#--------------------------------------------------
+graph <- function (d, k = 0L, radius = NA_real_) .Call(C_isomap, as.double(d), size(d), k, radius, 1L, c(16 * 2^20, 10, 65536), TRUE)
+flat  <- dist(expand.grid(1:6, 1:5))
+expect_identical(nrow(graph(flat, radius = 1)$edges), 49L)
+rows  <- dist(cbind(rep(1:5, 2L), rep(c(0, 30), each = 5L)))   # (Two rows of five, each pair of facing samples as near.)
+for (seed in 1:3) {
+  expect_identical(graph(jitter(flat, seed), radius = 1)$edges, graph(flat, radius = 1)$edges)
+  expect_identical(graph(jitter(flat / 3, seed), radius = 1 / 3)$edges, graph(flat, radius = 1)$edges)
+  g <- graph(jitter(rows, seed), 2L)
+  expect_identical(g$components, 2L)
+  expect_identical(g$edges[g$edges[, 1L] <= 5L & g$edges[, 2L] > 5L, ], c(1L, 6L))
+}
+
+
+#--------------------------------------------------
+# pacmap(): its pairs, of scaled distances and of random candidates that tie.
+#--------------------------------------------------
+pairs <- function (d, cpus = 1L) {
+  n <- size(d)
+  .Call(C_pacmap_pairs, as.double(d), n, c(3L, min(53L, n - 1L), min(5L, n - 6L), min(6L, n - 4L)), 0L, NULL, cpus)
+}
+for (nm in names(ties)) {
+  p <- pairs(ties[[nm]])
+  for (seed in 1:3) expect_identical(pairs(jitter(ties[[nm]], seed), 1L + seed %% 2L), p, info = paste(nm, seed))
+}
+
+
+#--------------------------------------------------
+# t-SNE's affinities: which are not 0, and what they are; also of samples with more nearest
+# others than the perplexity, whose share no width of the Gaussian can lessen.
+#--------------------------------------------------
+affinities <- function (d, k, perplexity) .Call(C_tsne_p, as.double(d), size(d), perplexity, k, 0L, 1, 1L)
+for (nm in names(ties)) for (k in c(0L, 7L)) {
+  p <- affinities(ties[[nm]], k, 7 / 3)
+  for (seed in 1:3) expect_equal(affinities(jitter(ties[[nm]], seed), k, 7 / 3), p, tolerance = 1e-9, info = paste(nm, k, seed))
+}
+expect_equal(as.vector(affinities(jitter(ties$same, 1L), 0L, 7 / 3)), rep(1 / 36 / 2, 36L), tolerance = 1e-9)
+
+
+#--------------------------------------------------
+# Moving the last bits of the distances moves only last bits of the layout: with a tie left to
+# rounding, everything. (Not tsne(), which does that to any distances, without ties too:
+# plans/perturbation.md.)
+#--------------------------------------------------
+moved <- function (a, b) max(abs(unclass(a)[] - unclass(b)[])) / max(abs(unclass(a)[]))
+for (nm in names(ties)) for (fn in c('isomap', 'isomap_radius', 'largevis', 'pacmap')) {
+  call  <- switch(fn,
+    isomap        = isomap,
+    isomap_radius = function (d) isomap(d, radius = min(d) * (1 + 1e-15)),
+    largevis      = function (d) largevis(d, n_epochs = 200L),
+    pacmap        = pacmap )
+  plain <- quiet(call(ties[[nm]]))
+  worst <- max(vapply(1:3, function (s) { x <- quiet(call(jitter(ties[[nm]], s))); if (identical(dim(x), dim(plain))) moved(plain, x) else Inf }, 0))
+  expect_true(worst < 1e-9, info = sprintf('%s of %s: %.2g', fn, nm, worst))
+}
