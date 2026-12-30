@@ -29,6 +29,8 @@
 #               of ones, whose axes tie at 0 (plans/perturbation.md, "Tied eigenvalues").
 #   2026-12-30  embed, 98 cases (isomap 42, pacmap 38, largevis 8, umap 5, tsne 3, diffusion_map 2): which of
 #               several neighbours at one distance, which rounding chose ("Tied neighbours", there).
+#   2026-12-30  embed, 115 cases of tsne(), and wrappers, 5 of dist_ord(method = "tsne") and its other names: the
+#               distances are rounded to single precision ("t-SNE's distances", there).
 
 library(mieco)
 attach(loadNamespace('mieco'), name = 'all_mieco')

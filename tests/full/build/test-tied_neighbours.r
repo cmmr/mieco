@@ -89,8 +89,7 @@ expect_equal(as.vector(affinities(jitter(ties$same, 1L), 0L, 7 / 3)), rep(1 / 36
 
 #--------------------------------------------------
 # Moving the last bits of the distances moves only last bits of the layout: with a tie left to
-# rounding, everything. (Not tsne(), which does that to any distances, without ties too:
-# plans/perturbation.md.)
+# rounding, everything.
 #--------------------------------------------------
 moved <- function (a, b) max(abs(unclass(a)[] - unclass(b)[])) / max(abs(unclass(a)[]))
 for (nm in names(ties)) for (fn in c('isomap', 'isomap_radius', 'largevis', 'pacmap')) {
@@ -103,3 +102,32 @@ for (nm in names(ties)) for (fn in c('isomap', 'isomap_radius', 'largevis', 'pac
   worst <- max(vapply(1:3, function (s) { x <- quiet(call(jitter(ties[[nm]], s))); if (identical(dim(x), dim(plain))) moved(plain, x) else Inf }, 0))
   expect_true(worst < 1e-9, info = sprintf('%s of %s: %.2g', fn, nm, worst))
 }
+
+
+#--------------------------------------------------
+# tsne() amplifies a last bit of any distance, tied or not, into another layout. It takes them in
+# single precision, and so there is none: the same bits, by either gradient and from either start.
+#--------------------------------------------------
+set.seed(5)
+others <- list(
+  norm   = dist(matrix(rnorm(60L * 6L), 60L)),
+  counts = bray(named(matrix(rpois(20L * 15L, 9), 20L))),
+  groups = dist(rbind(matrix(rnorm(75L), 25L), matrix(rnorm(75L, 6), 25L))),
+  large  = dist(matrix(rnorm(501L * 3L), 501L)) )   # (Over 500 samples: Barnes-Hut.)
+bits <- function (x) list(as.vector(unclass(x)), attr(x, 'kl_divergence'))
+for (nm in names(c(ties, others))) for (how in list(list(), list(gradient = 'barnes_hut'), list(init = 'random', n_axes = 3L))) {
+  d     <- c(ties, others)[[nm]]
+  call  <- function (d) quiet(do.call(tsne, c(list(d, max_iters = 300L), how)))
+  plain <- call(d)
+  for (s in 1:3) expect_identical(bits(call(jitter(d, s))), bits(plain), info = paste(nm, deparse(how), s))
+}
+# Whole numbers beyond 2^24, every other one of which is halfway between two single ones: up,
+# also where rounding has it below.
+d    <- round(others$groups * 2^21)
+expect_true(any(d %% 2 == 1 & d > 2^24))
+last <- quiet(tsne(d, max_iters = 300L))
+for (s in 1:3) expect_identical(bits(quiet(tsne(jitter(d, s), max_iters = 300L))), bits(last))
+# Whatever the size of the distances: a power of 2 is no matter.
+for (e in c(-900, -60, 300, 490)) expect_identical(bits(quiet(tsne(others$counts * 2^e, max_iters = 300L))), bits(quiet(tsne(others$counts, max_iters = 300L))))
+# The others see the distances as they are.
+expect_false(identical(bits(quiet(pcoa(jitter(others$norm, 1L)))), bits(quiet(pcoa(others$norm)))))

@@ -4556,8 +4556,8 @@ static void test_by_name (void) {
   static const digest_t DISTANCES[] = {
     { "permanova_power groups=two n_draws=9 permutations=29", 35, 275.42291702991992 },
     { "permanova_power groups=two n_draws=9 permutations=29 replace=TRUE sizes=5", 17, 241.08092786933162 },
-    { "tsne max_iters=60 seed=3", 30, 609.35354918998428 },
-    { "tsne max_iters=60 gradient=barnes_hut n_axes=3 init=random split=two", 147, 2166.9325620478703 },
+    { "tsne max_iters=60 seed=3", 30, 475.68592129017878 },
+    { "tsne max_iters=60 gradient=barnes_hut n_axes=3 init=random split=two", 147, 2270.4792243586603 },
     { "umap n_epochs=30", 30, 127.31447731805899 },
     { "umap n_epochs=30 init=pcoa n_neighbors=4 repulsion_strength=2.5", 30, 79.999728463372179 },
     { "largevis n_epochs=30 perplexity=2.5", 29, 322.37516445914906 },

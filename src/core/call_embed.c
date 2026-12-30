@@ -19,6 +19,7 @@
 #include "phate.h"
 #include "diffusion_map.h"
 #include "isomap.h"
+#include "fixed_math.h"
 
 #include <float.h>
 
@@ -221,6 +222,23 @@ static const mi_arg_t ARGS_TSNE[] = {
   MI_ARG("dm"), MI_ARG_INT("n_axes", 2), MI_ARG_STR("perplexity", "auto"), MI_ARG_DBL("theta", 0.5), MI_ARG_STR("gradient", "auto"), MI_ARG_STR("init", "pcoa"),
   MI_ARG_INT("max_iters", 1000), MI_ARG_DBL("early_exaggeration", 12), MI_ARG_STR("learning_rate", "auto"), MI_ARG_INT("seed", 0), MI_ARG_NULL("data"), SPLIT_CPUS };
 
+// The distances to the 24 bits of single precision, whatever their size. The first
+// iterations of t-SNE amplify a last bit of any distance into another layout, and a
+// distance made of logarithms, or summed in another order, has another last bit: of
+// what is rounded here nothing is left (plans/perturbation.md, "t-SNE's distances").
+// (scikit-learn is the precedent: it rounds their squares.) What is halfway between two,
+// or below that by up to 1,024 last bits, some 1e-13, goes up: whole numbers beyond
+// 2^24 are halfway.
+static void to_single (embed_t *e) {
+  size_t  N = (size_t) e->d.n_dist;
+  double *v = doubles(N);
+  for (size_t i = 0; i < N; i++) {   // (Numbers from 0 to 1e150: mi_dist_read().)
+    uint64_t u = (fx_bits(e->d.dm[i]) + ((uint64_t) 1 << 28) + 1024) & ~(((uint64_t) 1 << 29) - 1);
+    v[i] = fx_double(u);
+  }
+  e->d.dm = v;
+}
+
 static int is_word (const mi_node *x, const char *s) { return x->type == MI_T_STRING && x->n == 1 && !x->n_attr && x->v.s[0] && strcmp(x->v.s[0], s) == 0; }
 
 static mi_node *run_tsne (const mi_node *args) {
@@ -240,6 +258,7 @@ static mi_node *run_tsne (const mi_node *args) {
   if (g == 2 && e.k > 3) mi_input_error("gradient", NULL, "`gradient = \"barnes_hut\"` supports at most `n_axes = 3` dimensions.");
   read_init(&e, 0);
   read_dm(&e);
+  to_single(&e);   // (Here alone: before the neighbours, the start and the affinities.)
   check_axes(&e);
   read_start(&e);
   int n = e.n, k = e.k;
