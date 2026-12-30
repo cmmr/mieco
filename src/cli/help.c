@@ -27,9 +27,10 @@ static const char FLAGS[] =
   "  --part <name> <file>    Another of its tables. Can be repeated.\n"
   "  --result <file>         The whole result, with the study that it was made from,\n"
   "                          as a moxi file, for another command, R or Python.\n"
-  "  --plot <file.svg>       A figure: every plot that mieco has of a result. With\n"
-  "                          --plot.type, --plot.width, --plot.height (inches), and\n"
-  "                          --plot.<argument> for the plot's own arguments.\n"
+  "  --plot <file>           A figure: .svg, .pdf or .png. With --plot.type,\n"
+  "                          --plot.width, --plot.height (inches), --plot.dpi,\n"
+  "                          --plot.format, and --plot.<argument> for the\n"
+  "                          plot's own arguments.\n"
   "  --call <file>           The call, as JSON, for `mieco run`.\n"
   "\n"
   "For any function:\n"
@@ -122,7 +123,7 @@ void cli_help (void) {
     wrap(&out, t->fns, 2);
   }
   mi_out(&out, "\nEverything else:\n");
-  wrap(&out, "This program needs no R, and runs the functions above. For the others, and for figures as PDF or PNG, " USE_R ". Both have "
+  wrap(&out, "This program needs no R, and runs the functions above. For the others, " USE_R ". Both have "
        "the same flags and files.", 2);
   cli_close(f);
 }

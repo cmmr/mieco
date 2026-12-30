@@ -5,8 +5,9 @@
 # process) and the one in C (src/cli/, built by CMake), which needs no R. The
 # same words must give the same exit status, the same bytes on the standard
 # output and in every file, and the same errors, warnings and notes. For
-# test-cli_c.r of both tiers. plans/cli_native.md has what differs by design,
-# which is what differs() below takes out before it compares.
+# test-cli_c.r of both tiers. plans/cli_native.md has what differs by design: of
+# that, the methods paragraph of a result file, which names R's version, is left out
+# by R's program here (cli_run_in()).
 #
 # MIECO_CLI names the program in C; without it, the tests that need it are
 # left out.
@@ -20,17 +21,6 @@ cli_bytes <- function (file) {
   out <- list()
   while (length(b <- readBin(con, 'raw', 1048576L))) out[[length(out) + 1L]] <- b
   as.raw(unlist(out))
-}
-
-# What the program in C doesn't write, by design: in the help, its own flags for
-# figures and metadata. (And the methods paragraph of a result file, which names R's
-# version: cli_run_in() has R's program leave it out.)
-differs <- function (lines) {
-  flags <- which(startsWith(lines, 'What to write ('))
-  if (length(flags)) lines <- lines[seq_len(flags[[1L]] - 1L)]
-  plots <- which(startsWith(lines, 'Plots (--plot.type)'))
-  if (length(plots)) lines <- lines[-c(plots, if (lines[[plots - 1L]] == '') plots - 1L)]
-  lines
 }
 
 # Bytes as base64.
@@ -53,14 +43,15 @@ cli_md5 <- function (raw) {
 
 # The lines of a file; one that is no text is its MD5. A figure is one word: R's
 # device and the core write the same marks in other ways (test-cli_c.r of the
-# validation tier compares them).
+# validation tier compares them; src/cli/tests/figures.py, PDF and PNG with SVG).
 cli_lines <- function (raw) {
+  for (nm in c('PDF', 'PNG')) if (identical(raw[2:4], charToRaw(nm))) return (tolower(nm))
   if (any(raw == 0)) return (paste0('md5:', cli_md5(raw)))
   txt   <- rawToChar(raw)
   if (grepl('^(<[?]xml[^>]*>\\s*)?<svg', txt, useBytes = TRUE)) return ('svg')
   lines <- strsplit(txt, '\n', fixed = TRUE, useBytes = TRUE)[[1L]]
   Encoding(lines) <- 'UTF-8'
-  c(differs(lines), if (endsWith(txt, '\n')) 'end' else 'no end')
+  c(lines, if (endsWith(txt, '\n')) 'end' else 'no end')
 }
 
 # Runs the words in the folder `dir`, by "R" or by "C": list(status, out,
@@ -80,7 +71,6 @@ cli_run_in <- function (dir, by, words, as_is = FALSE) {
     status <- system2(CLI_C, shQuote(words), stdout = out, stderr = err)
     r <- list(status = status, said = readLines(err, encoding = 'UTF-8'), out = readLines(out, encoding = 'UTF-8', warn = FALSE))
   }
-  r$out <- differs(r$out)
   new   <- list.files('.', '^new', all.files = TRUE)
   r$files <- lapply(stats::setNames(nm = sort(new)), function (f) if (as_is) cli_bytes(f) else cli_lines(cli_bytes(f)))
   left  <- list.files('.', '^[.]mieco', all.files = TRUE)
@@ -579,6 +569,8 @@ cli_fixture_cases <- function () {
     c(pc, '--plot.main', 'a', 'b'), c(pc, '--plot.axes', '9', '8'), c(pc, '--plot.groups', '@g20.tsv'), c(pc, '--plot.data', 'm20.tsv', '--plot.groups', 'x', '--plot.col', 'viridis'), c(pc, '--plot.data', 'no.tsv', '--plot.groups', 'x'), c(pc, '--plot.nope', '1'),
     c('rda', n, m, '--formula', '~ grp + x', svg, '--plot.groups', 'grp', '--plot.biplot'), c('pca', n, '--norm', 'clr', svg, '--plot.loadings', '3', '--plot.scaling', 'symm'), c('coinertia', '--x', 'n20.tsv', '--y', 'x', 'day', m, svg, '--plot.type', 'scatter'),
     c('procrustes_test', '--ord', 'bray20.moxi', '--target', 'pcoa20.moxi', p, svg), c('pcoa', dm, '--plot', 'new.xyz'), c('pcoa', dm, '--plot', 'newfig', '--plot.format', 'SVG'), c(pc, '--out', 'new.svg'),
+    c('pcoa', dm, '--plot', 'new.pdf'), c('pcoa', dm, '--plot', 'new.png', '--plot.dpi', '50', m, '--plot.groups', 'g3'), c('pcoa', dm, '--plot', 'new.dat', '--plot.format', 'PDF', '--plot.width', '4', '--out', 'new.tsv'),
+    c('plot_scatter', '--x', 'pcoa20.moxi', '--plot', 'new.PNG', '--main', 'A'), c('plot_heatmap', '--x', 'bray20.moxi', '--plot', 'new.pdf'), c('pcoa', dm, '--plot', 'new.png', '--plot.dpi', '0'), c('pcoa', dm, '--plot', 'new.png', '--plot.dpi', 'x'),
     # A plot of a result in a file.
     c('plot_scatter', '--x', 'pcoa20.moxi', svg), c('plot-scatter', '--x', 'pcoa20.moxi', svg, '--groups', 'g3', m, '--ellipses', 'conf', '--main', 'A', '--out', '-', '--call', 'newc.json'), c('plot_scatter', '--x', 'pcoa20.moxi', svg, '--groups', 'g3'),
     c('plot_scatter', '--x', 'pcoa20.moxi'), c('plot_scatter', svg), c('plot_scatter', '--x', 'n20.tsv', svg), c('plot_scatter', '--x', 'no.moxi', svg), c('plot_scatter', '--x', 'bray20.moxi', svg), c('plot_box', '--x', 'pcoa20.moxi', svg, '--messages', 'json'),

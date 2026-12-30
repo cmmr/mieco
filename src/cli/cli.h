@@ -110,9 +110,11 @@ typedef struct {
 typedef struct { const char *name, *file; } cli_part_t;
 
 // A figure (--plot), and the flags of its own arguments, without "plot.".
+enum { FIGURE_SVG, FIGURE_PDF, FIGURE_PNG };
 typedef struct {
   const char *file, *type;            // `type` NULL: the default one.
-  double      width, height;
+  int         format;
+  double      width, height, dpi;     // Inches; pixels to the inch, of a PNG.
   cli_flag_t *flags;
   int         n_flags;
 } cli_plot_t;
