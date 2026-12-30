@@ -55,7 +55,7 @@
     return tables that carry it, and a second transformation that would
     distort the data is refused with a `mieco_norm_error` (`?mieco_norm`).
 
-* Every function that mieco's C core has by name, 291 of them, is now a call of
+* Every function that mieco's C core has by name, 299 of them, is now a call of
   it in R too: the metrics, tables, tests, models, ordinations, associations,
   networks, phylogeny and learning. The R code that ran them is gone, so R,
   Python and the `mieco` program run the same code. Results, `print()`,
@@ -85,6 +85,11 @@
     unless slam was loaded.
   * Fixed: `alpha_lm()` and `backward_select()` crashed R when columns of `data` had
     no names. A tree with too few edge lengths is said to have that.
+  * The last to come were `geo_dist()`, `dbmem()`, `moran_i()`, `beta_partition()`,
+    `beta_partition_multi()`, `subject_summary()`, `composition_power()` and
+    `da_sensitivity()`, which Python and the `mieco` program now have too. The numbers
+    of `moran_i()` may differ in their last digits (by 1e-14 of themselves). `da_sensitivity()` of a table with missing
+    values, or with text, says so, where base R's error came first.
 
 * Random numbers have one page, `?mieco_seed`. As before, every function
   that draws them has a `seed` (`0` by default), and neither uses nor
