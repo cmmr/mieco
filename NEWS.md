@@ -245,6 +245,10 @@
   such as `--data`, is refused by both; and `mieco plot_tree --tree study.moxi`
   works on R, where it stopped with "subscript out of bounds".
 
+* Figures as SVG (`mieco.Figure.svg()` in Python, and the command-line program's) have
+  the names in networks beside their nodes, where some lay over them, and the thick arcs of
+  `plot_circos()` as long as they are elsewhere.
+
 * In all of these plots, an argument of `...` that they have no use for is an error of class `mieco_input_error`: a
   `type` other than `"n"` (or `"p"`, of points), a `log` for an axis that is of names or reaches 0, `panel.first`,
   and what is `boxplot()`'s own, such as `notch` or `horizontal`. In Python, colours are named as in CSS and

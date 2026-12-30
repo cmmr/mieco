@@ -11,7 +11,8 @@
 //   figure_color.c    colours, palettes, gradients
 //   figure_frame.c    margins, titles, axes, legends round one plot region
 //   figure_panels.c   a panel per level of a split result
-//   figure_svg.c      the node as SVG
+//   figure_draw.c     the node drawn, by a pen: a writer of some format
+//   figure_svg.c      the pen that writes SVG (src/cli/ has PDF's and PNG's)
 //   overlays.c        groups' ellipses, hulls and spiders
 //   figure_chart.c    a plot of one region, described before it is laid out
 //   figure_image.c    grids of coloured cells, keys of colours, dendrograms
@@ -193,6 +194,7 @@ double      fig_widest(const fig_t *f, const char *const *s, int n, double size,
 int         fig_lines(const char *s);
 int         fig_has_text(const char *s);
 int         fig_code(const char *s);                      // The code point of its first character.
+int         fig_char_width(int c, int bold);              // Of the tables, in units of 1/2048 of the type's size.
 const char *fig_wrap(const fig_t *f, const char *s, double width, double size, int font);        // plot_fit_text()
 const char *fig_ellipsize(const fig_t *f, const char *s, double width, double size, int font);
 const char *fig_notes(const char *const *parts, int n);   // plot_join_notes()
@@ -414,8 +416,62 @@ mi_node *fig_panels(fig_dev_t *d, const fig_args_t *a, const fig_levels_t *lv, f
 
 
 //======================================================
-// The figure as SVG (figure_svg.c): text of the call's.
+// The figure drawn (figure_draw.c), by a pen that writes
+// some format. All of it is in points, 72 to the inch,
+// y downwards from the page's upper left corner; ends and
+// corners of lines are round.
 //======================================================
+typedef struct {
+  const char *fill, *stroke;      // "#RRGGBB" or "#RRGGBBAA"; NULL: none.
+  double      width;              // Of the line, above 0 where there is a `stroke`.
+  double      dash[4];            // On, off, on, off (or on, off);
+  int         n_dash;             // 0: a whole line.
+  int         butt;               // Ends that don't stick out.
+  int         crisp;              // One cell of many, whose edges are not to be seen: 1, and 2 where another is
+                                  // drawn after it all along its right side, 4 along its upper one.
+} fig_ink_t;
+
+// A path: 'M' (move to) and 'L' (line to) take a point of `at`, 'Z' (close) none, 'O' (a
+// circle, a part of its own) its centre, and its radius and 0.
+typedef struct { const char *op; const double *at; } fig_path_t;
+
+// Lines of text, the first with its baseline from (x, y), the next `leading` below;
+// `turned`: about (0, 0), which is moved to (x0, y0) and turned by `angle` degrees against the clock.
+typedef struct {
+  const char *text;               // `n` lines, by \n.
+  int         n, turned, font;    // 1 plain, 2 bold, 3 italic, 4 both
+  double      x0, y0, angle, x, y, leading, size;
+  double      h;                  // Which part of a line is there: 0 its start, 1 its end.
+  const char *color;
+  double      halo;               // Above 0: the letters with a line of this width round them.
+  int         markup;             // FIG_MARKUP's parts are in it.
+} fig_string_t;
+
+// Cells of one size: `cell` as in the mark `image` (1 to k, else none), the lowest row first.
+typedef struct {
+  double             x, y, w, h;
+  const int         *cell;
+  size_t             nx, ny;
+  const char *const *color;
+  int                k;
+} fig_cells_t;
+
+typedef struct {
+  void (*page)(void *ctx, double w, double h, const char *title, const char *background);   // (Either may be NULL.)
+  void (*panel)(void *ctx, const double *region);     // x, y, w, h of its plot region; NULL: it ends.
+  void (*group)(void *ctx, const char *role, int clip);   // `clip`: to the panel's region.
+  void (*group_end)(void *ctx);
+  void (*path)(void *ctx, const fig_path_t *p, const fig_ink_t *ink);
+  void (*rect)(void *ctx, double x, double y, double w, double h, const fig_ink_t *ink);
+  void (*text)(void *ctx, const fig_string_t *t);
+  void (*image)(void *ctx, const fig_cells_t *c);
+  void (*end)(void *ctx);
+} fig_pen_t;
+
+// Draws the figure (an input error when it is none).
+void fig_draw(const mi_node *figure, const fig_pen_t *pen, void *ctx);
+
+// The figure as SVG (figure_svg.c): text of the call's.
 const char *fig_svg(const mi_node *figure);
 
 

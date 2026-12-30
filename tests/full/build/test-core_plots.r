@@ -167,6 +167,17 @@ expect_error(core_svg(list(1)), 'must be a figure', class = 'mieco_input_error')
 s <- core_svg(core_figure(o, 'scatter', list(main = 'a <b> & "c"\nd'), list(width = 4, height = 4)))
 expect_true(grepl('a &lt;b&gt; &amp; &quot;c&quot;</tspan>', s, fixed = TRUE) && startsWith(s, '<svg ') && endsWith(s, '</svg>\n'))
 
+# Text beside a place by any part of its width, as in a network: SVG has a beginning, a middle and an end
+# alone, so it is moved by its width ("AA" of 10 points: 13.34). And a line whose ends don't stick out.
+s <- core_svg(list(width = 2, height = 2, pointsize = 10, marks = list(), panels = list(list(
+  cell = c(0, 0, 1, 1), margins = c(0, 0, 0, 0), text_size = 1, window = c(0, 1, 0, 1), marks = list(
+    list(type = 'text', role = 'names', units = 'inches', x = 1, y = 1, label = rep('AA', 5L), h = c(0, 0.2, 0.5, 0.7, 1), v = 0, color = '#000000'),
+    list(type = 'lines', role = 'blocks', units = 'inches', x = c(0, 1), y = c(0, 1), color = '#000000', width = 8, cap = 'butt')) ))))
+s <- strsplit(s, '\n', fixed = TRUE)[[1L]]
+expect_identical(sub('^<text x="([0-9.]+)".*?( text-anchor="[a-z]+")?( fill.*)$', '\\1\\2', s[startsWith(s, '<text')], perl = TRUE),
+                 c('72', '69.33', '72 text-anchor="middle"', '69.33 text-anchor="middle"', '72 text-anchor="end"'))
+expect_true(any(startsWith(s, '<path') & grepl(' stroke-width="6" stroke-linecap="butt"/>', s, fixed = TRUE)))
+
 # What the core doesn't draw yet says so.
 expect_error(core_figure(structure(list(), .mieco = list(kind = 'other')), 'network'), "doesn't draw plot_network() of this result yet", fixed = TRUE, class = 'mieco_not_native')
 options(op)

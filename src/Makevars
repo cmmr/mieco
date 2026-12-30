@@ -314,6 +314,7 @@ OBJECTS = \
   core/figure.o \
   core/figure_chart.o \
   core/figure_color.o \
+  core/figure_draw.o \
   core/figure_frame.o \
   core/figure_image.o \
   core/figure_panels.o \

@@ -30,7 +30,7 @@ int fig_code (const char *s) { return next_char(&s); }
 // In units of 1/2048 of the type's size. What the font lacks: nothing for a
 // mark over the letter before, a square for East Asian writing and pictures,
 // else a letter's.
-static int char_width (int c, int bold) {
+int fig_char_width (int c, int bold) {
   int at = 0;
   for (const fig_range_t *r = FIG_RANGES; r->hi; r++) {
     if (c >= r->lo && c <= r->hi && FIG_WIDTHS[bold][at + c - r->lo]) return FIG_WIDTHS[bold][at + c - r->lo];
@@ -54,7 +54,7 @@ void fig_widths (const fig_t *f, const char *const *s, int n, double size, int f
     for (const char *p = t[k]; *p; ) {
       int c = next_char(&p);
       if (c == '\n') w = 0;
-      else w += char_width(c, bold);
+      else w += fig_char_width(c, bold);
       if (w > widest) widest = w;
     }
     out[k] = widest / 2048.0 * size * f->d->points / 72;
