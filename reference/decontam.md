@@ -57,7 +57,11 @@ decontam_not(
   control and `FALSE` for a true sample, matched as `conc`, or the name
   of a column of `data`. Samples with `NA` are left out of both tests.
   Needed for the prevalence test; for the frequency test, the controls
-  are left out. Extraction blanks give the best results. Default:
+  are left out. Extraction blanks give the best results. Also MIxS's
+  `samp_category`, text or a factor: `"negative control"` is `TRUE`,
+  `"sample"` is `FALSE`, and `"positive control"`, `"PCR standard"` and
+  `"Other"` are `NA`. A column of that name in a moxi object is used
+  when `neg` isn't given and the object has a negative control. Default:
   `NULL`.
 
 - data:

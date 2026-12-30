@@ -31,8 +31,10 @@ read_moxi(file, matrix = NULL, sparse = FALSE, verify = TRUE)
   Return the matrices that the file stores as sparse as sparse matrices
   (`dgCMatrix`, or `lgCMatrix` for `TRUE` and `FALSE`)? They take less
   memory when most of the values are zero, and mieco's functions read
-  them as they are. Needs the Matrix package, which comes with R.
-  Default: `FALSE`, ordinary matrices.
+  them as they are. One that is mostly missing, which the file stores
+  without its missing cells, is an ordinary matrix in any case: in a
+  sparse one the cells that it leaves out are zeros. Needs the Matrix
+  package, which comes with R. Default: `FALSE`, ordinary matrices.
 
 - verify:
 
@@ -56,11 +58,13 @@ changed like those of any list:
 
 - `attributes` : A named list of what the file says about the dataset,
   such as `title`, `data_citation` and `data_license`. `default` is the
-  name of the matrix to use when none is named.
+  name of the matrix to use when none is named; `subject_key` and
+  `time_key` are the names of columns (see below).
 
-- `axes` : A named list of the samples and of each kind of feature. An
-  axis has a `role` (`"sample"`, `"feature"` or `"other"`) and `fields`,
-  a data frame of metadata with the names of the samples or features as
+- `axes` : A named list of the samples, of each kind of feature, and of
+  any other table, such as that of the subjects. An axis has a `role`
+  (`"sample"`, `"feature"`, `"subject"` or `"other"`) and `fields`, a
+  data frame of metadata with the names of the samples or features as
   row names.
 
 - `matrices` : A named list. A matrix has `values`, with row and column
@@ -85,9 +89,9 @@ summary of what it holds whether or not that package is loaded.
 
 ## Versions of the format
 
-This function reads version 0.2 of the format, which is still a draft.
-Files of version 0.1 are refused: write them again from their sources,
-with the current moxi package or program.
+This function reads version 0.3 of the format, which is still a draft.
+Files of earlier versions are refused: write them again from their
+sources, with the current moxi package or program.
 
 ## What mieco takes from the object
 
@@ -119,18 +123,58 @@ rbiom or phyloseq object (see **Input Types** in
   is used instead, such as the same one with another root
   ([`root_midpoint()`](https://cmmr.github.io/mieco/reference/root_midpoint.md)).
 
+- **The subject and the time of the samples** (`subjects`, and `states`
+  or `time`, when a function needs them and they aren't given): the
+  columns that the object's `subject_key` and `time_key` name, the
+  samples' own `attributes` before the file's. See **Keys**.
+
+- **Negative controls** (`neg` of
+  [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md) and
+  [`decontam_not()`](https://cmmr.github.io/mieco/reference/decontam.md),
+  when it isn't given): a column `samp_category` in MIxS's words, when
+  it says `"negative control"` of a sample.
+
 With several classifications or trees and none of the usual name, none
 is used, with a warning. Features that the file leaves out of its tree
 have no tip, and the functions that need a tree need one for every
 feature.
 
+## Keys
+
+A file can say which columns hold whom each sample is of (`subject_key`)
+and when it was taken (`time_key`), whatever they are called. The
+functions that need these,
+[`ctf()`](https://cmmr.github.io/mieco/reference/ctf.md),
+[`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md),
+[`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md),
+[`first_distances()`](https://cmmr.github.io/mieco/reference/first_distances.md),
+[`nmit()`](https://cmmr.github.io/mieco/reference/nmit.md),
+[`principal_response_curves()`](https://cmmr.github.io/mieco/reference/principal_response_curves.md)
+(`time`),
+[`subject_summary()`](https://cmmr.github.io/mieco/reference/subject_summary.md)
+(`states` only for a `measure` over time) and
+[`volatility()`](https://cmmr.github.io/mieco/reference/volatility.md),
+then take them from the object given as `data`, or else as `counts`:
+`nmit(x)` is `nmit(x, subjects = 'patient')`, and its history says the
+same. An argument that is given is used in any case, `NULL` too.
+Functions that can do without subjects never take them so, as they would
+run another test:
+[`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
+say, is paired only when `subjects` is given.
+
+`mieco convert --keys subject=patient time=day`
+([`mieco_cli()`](https://cmmr.github.io/mieco/reference/mieco_cli.md))
+writes such a file, and so does the moxi package. The column of the
+subjects comes back as text.
+
 ## Missing values
 
-A cell that the file marks as missing is `NA`, which is not the same as
-zero. Sequence counts normally have none. Many of mieco's functions
-refuse a table with `NA`, and the results of others are `NA` for the
-samples that have one: first replace them, or leave out their features,
-as suits the data. Missing metadata are `NA` too; see
+A cell that is missing in the file is `NA`, however the file stores its
+matrix, which is not the same as zero. Sequence counts normally have
+none. Many of mieco's functions refuse a table with `NA`, and the
+results of others are `NA` for the samples that have one: first replace
+them, or leave out their features, as suits the data. Missing metadata
+are `NA` too; see
 [mieco_missing](https://cmmr.github.io/mieco/reference/mieco_missing.md)
 for how they are handled.
 
@@ -156,7 +200,7 @@ for a tree in a file of its own;
     file <- system.file('extdata', 'example.moxi', package = 'mieco')
     x    <- read_moxi(file)
     x
-#> <moxi>, format version 0.2
+#> <moxi>, format version 0.3
 #> description: The example dataset of the mieco R package. The sample metadata ...
 #> file_writer: mieco data-raw/example_moxi.r
 #> file_written: 2026-12-22 00:00:00 UTC

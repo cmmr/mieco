@@ -122,7 +122,7 @@ for a format that holds more;
 
     x <- read_biom(file)
     x
-#> <moxi>, format version 0.2
+#> <moxi>, format version 0.3
 #> axes:
 #>   sample   sample   4 entries, 0 fields
 #>   feature  feature  6 entries, 2 fields

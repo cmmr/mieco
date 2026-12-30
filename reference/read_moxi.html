@@ -92,8 +92,11 @@ has it. Default: <code>NULL</code>.</p></dd>
 <dd><p>Return the matrices that the file stores as sparse as sparse
 matrices (<code>dgCMatrix</code>, or <code>lgCMatrix</code> for <code>TRUE</code> and <code>FALSE</code>)? They
 take less memory when most of the values are zero, and mieco's
-functions read them as they are. Needs the <span class="pkg">Matrix</span> package, which
-comes with R. Default: <code>FALSE</code>, ordinary matrices.</p></dd>
+functions read them as they are. One that is mostly missing, which the
+file stores without its missing cells, is an ordinary matrix in any case:
+in a sparse one the cells that it leaves out are zeros. Needs the
+<span class="pkg">Matrix</span> package, which comes with R. Default: <code>FALSE</code>, ordinary
+matrices.</p></dd>
 
 
 <dt id="arg-verify">verify<a class="anchor" aria-label="anchor" href="#arg-verify"></a></dt>
@@ -113,9 +116,11 @@ changed like those of any list:</p><ul><li><p><code>version</code> : The version
 It is the one stored in the file, not the one that <code>sha256sum</code> gives.</p></li>
 <li><p><code>attributes</code> : A named list of what the file says about the dataset,
 such as <code>title</code>, <code>data_citation</code> and <code>data_license</code>. <code>default</code> is the
-name of the matrix to use when none is named.</p></li>
-<li><p><code>axes</code> : A named list of the samples and of each kind of feature. An
-axis has a <code>role</code> (<code>"sample"</code>, <code>"feature"</code> or <code>"other"</code>) and <code>fields</code>, a
+name of the matrix to use when none is named; <code>subject_key</code> and
+<code>time_key</code> are the names of columns (see below).</p></li>
+<li><p><code>axes</code> : A named list of the samples, of each kind of feature, and of any
+other table, such as that of the subjects. An axis has a <code>role</code>
+(<code>"sample"</code>, <code>"feature"</code>, <code>"subject"</code> or <code>"other"</code>) and <code>fields</code>, a
 data frame of metadata with the names of the samples or features as
 row names.</p></li>
 <li><p><code>matrices</code> : A named list. A matrix has <code>values</code>, with row and column
@@ -138,8 +143,8 @@ a summary of what it holds whether or not that package is loaded.</p>
     <h2 id="versions-of-the-format">Versions of the format<a class="anchor" aria-label="anchor" href="#versions-of-the-format"></a></h2>
 
 
-<p>This function reads version 0.2 of the format, which is still a draft.
-Files of version 0.1 are refused: write them again from their sources,
+<p>This function reads version 0.3 of the format, which is still a draft.
+Files of earlier versions are refused: write them again from their sources,
 with the current <span class="pkg">moxi</span> package or program.</p>
     </div>
     <div class="section level2">
@@ -164,16 +169,40 @@ its nodes numbered as <code><a href="read_tree.html">read_tree()</a></code> numb
 length gets 0. Unlike with <code><a href="read_tree.html">read_tree()</a></code>, the length of the root is
 kept, as <code>root.edge</code>. A tree given as <code>tree</code> is used instead, such as
 the same one with another root (<code><a href="root_midpoint.html">root_midpoint()</a></code>).</p></li>
+<li><p><strong>The subject and the time of the samples</strong> (<code>subjects</code>, and <code>states</code> or
+<code>time</code>, when a function needs them and they aren't given): the columns
+that the object's <code>subject_key</code> and <code>time_key</code> name, the samples'
+own <code>attributes</code> before the file's. See <strong>Keys</strong>.</p></li>
+<li><p><strong>Negative controls</strong> (<code>neg</code> of <code><a href="decontam.html">decontam()</a></code> and <code><a href="decontam.html">decontam_not()</a></code>, when
+it isn't given): a column <code>samp_category</code> in MIxS's words, when it says
+<code>"negative control"</code> of a sample.</p></li>
 </ul><p>With several classifications or trees and none of the usual name, none is
 used, with a warning. Features that the file leaves out of its tree have
 no tip, and the functions that need a tree need one for every feature.</p>
     </div>
     <div class="section level2">
+    <h2 id="keys">Keys<a class="anchor" aria-label="anchor" href="#keys"></a></h2>
+
+
+<p>A file can say which columns hold whom each sample is of (<code>subject_key</code>)
+and when it was taken (<code>time_key</code>), whatever they are called. The functions
+that need these, <code><a href="ctf.html">ctf()</a></code>, <code><a href="feature_volatility.html">feature_volatility()</a></code>,
+<code><a href="first_differences.html">first_differences()</a></code>, <code><a href="first_distances.html">first_distances()</a></code>, <code><a href="nmit.html">nmit()</a></code>,
+<code><a href="principal_response_curves.html">principal_response_curves()</a></code> (<code>time</code>), <code><a href="subject_summary.html">subject_summary()</a></code> (<code>states</code> only for
+a <code>measure</code> over time) and <code><a href="volatility.html">volatility()</a></code>, then take them from the object given as
+<code>data</code>, or else as <code>counts</code>: <code>nmit(x)</code> is <code>nmit(x, subjects = 'patient')</code>, and
+its history says the same. An argument that is given is used in any case, <code>NULL</code>
+too. Functions that can do without subjects never take them so, as they would run
+another test: <code><a href="da_wilcoxon.html">da_wilcoxon()</a></code>, say, is paired only when <code>subjects</code> is given.</p>
+<p><code>mieco convert --keys subject=patient time=day</code> (<code><a href="mieco_cli.html">mieco_cli()</a></code>) writes such a file,
+and so does the <span class="pkg">moxi</span> package. The column of the subjects comes back as text.</p>
+    </div>
+    <div class="section level2">
     <h2 id="missing-values">Missing values<a class="anchor" aria-label="anchor" href="#missing-values"></a></h2>
 
 
-<p>A cell that the file marks as missing is <code>NA</code>, which is not the same as
-zero. Sequence counts normally have none. Many of mieco's functions
+<p>A cell that is missing in the file is <code>NA</code>, however the file stores its
+matrix, which is not the same as zero. Sequence counts normally have none. Many of mieco's functions
 refuse a table with <code>NA</code>, and the results of others are <code>NA</code> for the
 samples that have one: first replace them, or leave out their features, as
 suits the data. Missing metadata are <code>NA</code> too; see <a href="mieco_missing.html">mieco_missing</a> for how
@@ -199,7 +228,7 @@ into <code>phylo</code> objects; mieco doesn't need it.</p>
 <span class="r-in"><span>    <span class="va">file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">'extdata'</span>, <span class="st">'example.moxi'</span>, package <span class="op">=</span> <span class="st">'mieco'</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="va">x</span>    <span class="op">&lt;-</span> <span class="fu">read_moxi</span><span class="op">(</span><span class="va">file</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="va">x</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;moxi&gt;, format version 0.2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;moxi&gt;, format version 0.3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> description: The example dataset of the mieco R package. The sample metadata ...</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> file_writer: mieco data-raw/example_moxi.r</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> file_written: 2026-12-22 00:00:00 UTC</span>

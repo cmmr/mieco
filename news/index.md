@@ -265,6 +265,69 @@
     error.
   - A `pseudocount` over 1,000 times the largest count is an error:
     beside it the counts are rounding errors.
+  - **Axes of tied eigenvalues follow from the data.** On a regular
+    layout (a grid, a ring, mirrored transects), in a fully balanced
+    design, or where all distances are the same, some eigenvalues are
+    equal, and their axes may be turned among themselves: any choice is
+    as right as another, and rounding made it, another one on another
+    platform. Now the first axis of a tie runs through the first sample
+    that has a part in it, the next one through the next sample in what
+    is left, and the first axes are the same however many are asked for.
+    This changes
+    [`dbmem()`](https://cmmr.github.io/mieco/reference/dbmem.md) on
+    every regular grid, whose maps with the same Moran’s I come turned
+    (what they span, and so what all of them together explain, is the
+    same), and, where they have ties,
+    [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md),
+    [`pca()`](https://cmmr.github.io/mieco/reference/pca.md),
+    [`rda()`](https://cmmr.github.io/mieco/reference/rda.md),
+    [`ca()`](https://cmmr.github.io/mieco/reference/ca.md),
+    [`cca()`](https://cmmr.github.io/mieco/reference/cca.md),
+    [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md),
+    [`capscale()`](https://cmmr.github.io/mieco/reference/capscale.md),
+    [`diffusion_map()`](https://cmmr.github.io/mieco/reference/diffusion_map.md),
+    [`dpcoa()`](https://cmmr.github.io/mieco/reference/dpcoa.md),
+    [`coinertia()`](https://cmmr.github.io/mieco/reference/coinertia.md),
+    [`lda()`](https://cmmr.github.io/mieco/reference/lda.md),
+    [`capda()`](https://cmmr.github.io/mieco/reference/capda.md),
+    [`rpca()`](https://cmmr.github.io/mieco/reference/rpca.md),
+    [`plsda()`](https://cmmr.github.io/mieco/reference/plsda.md),
+    [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md),
+    [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md),
+    [`dca()`](https://cmmr.github.io/mieco/reference/dca.md),
+    [`mds()`](https://cmmr.github.io/mieco/reference/mds.md),
+    [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md),
+    [`phate()`](https://cmmr.github.io/mieco/reference/phate.md),
+    [`procrustes()`](https://cmmr.github.io/mieco/reference/procrustes.md),
+    [`principal_response_curves()`](https://cmmr.github.io/mieco/reference/principal_response_curves.md),
+    [`umap()`](https://cmmr.github.io/mieco/reference/umap.md) and what
+    starts from a PCoA. Without ties, nothing changes.
+  - [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md),
+    [`splsda_tune()`](https://cmmr.github.io/mieco/reference/splsda_tune.md)
+    and [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md)
+    keep all features that tie at the last place, though rounding has
+    them apart.
+  - [`core_occupancy()`](https://cmmr.github.io/mieco/reference/core_occupancy.md)
+    with `groups`: features with the same index keep the table’s order,
+    as its page says, also where the index is made of other shares
+    (0.1 + 0.2 and 0.3 + 0). Rounding ranked them, and so could move the
+    core’s cut among them.
+  - [`dbrda()`](https://cmmr.github.io/mieco/reference/dbrda.md),
+    [`capscale()`](https://cmmr.github.io/mieco/reference/capscale.md),
+    [`rda()`](https://cmmr.github.io/mieco/reference/rda.md) and
+    [`cca()`](https://cmmr.github.io/mieco/reference/cca.md): an axis
+    with less than 1e-13 of the inertia is none. (vegan’s limit, 1.5e-8,
+    is too low for numbers beyond 1e5 or so.)
+  - Fixed: [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md),
+    [`pca()`](https://cmmr.github.io/mieco/reference/pca.md) and others
+    with more than 4 axes, of data with many tied eigenvalues (a hundred
+    samples all as far from each other, say), gave eigenvalues thousands
+    of times too large, with a warning that they had not converged.
+  - Fixed: on Windows with R 3.6, the `sd` of
+    [`rarefaction_curve()`](https://cmmr.github.io/mieco/reference/rarefaction_curve.md)
+    and
+    [`beta_div_rarefied()`](https://cmmr.github.io/mieco/reference/rarefied_diversity.md)
+    was `NaN` where it is `NA`.
 
 - Random numbers have one page,
   [`?mieco_seed`](https://cmmr.github.io/mieco/reference/mieco_seed.md).
@@ -425,6 +488,19 @@
   plot has no use for, such as `--data`, is refused by both; and
   `mieco plot_tree --tree study.moxi` works on R, where it stopped with
   “subscript out of bounds”.
+
+- The command-line program that needs no R writes figures as PDF and PNG
+  too (`--plot fig.pdf`; `--plot fig.png` with `--plot.dpi`), with
+  nothing to install for it. Text in a PDF can be searched and copied.
+  Letters that its font lacks (it has Latin, Greek and Cyrillic) are
+  boxes in these two, with a warning.
+
+- Figures as SVG (`mieco.Figure.svg()` in Python, and the command-line
+  program’s), and those that matplotlib draws in Python, have the names
+  in networks beside their nodes, where some lay over them. In an SVG
+  the thick arcs of
+  [`plot_circos()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
+  are as long as they are elsewhere.
 
 - In all of these plots, an argument of `...` that they have no use for
   is an error of class `mieco_input_error`: a `type` other than `"n"`
@@ -4165,8 +4241,8 @@
   it stands for the tree of its features. They use the matrix that the
   file names as its default, or its only one; `matrix` chooses another.
   `sparse = TRUE` keeps sparse matrices sparse, and `verify` (`TRUE`)
-  checks the whole file first. It reads version 0.2 of the format.
-  moxi’s C library (MIT, 0.5.0) and Zstandard (BSD-3-Clause) are
+  checks the whole file first. It reads version 0.3 of the format.
+  moxi’s C library (MIT, 0.6.0) and Zstandard (BSD-3-Clause) are
   included, so no other package is needed.
 
 - New `read_biom(file)` and `write_biom(counts, file)` read and write
@@ -7622,3 +7698,47 @@
     other value of the wrong type; it could stop
     [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
     with an error of R’s own.
+
+- moxi files are of version 0.3 of the format, those that
+  [`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)
+  reads and those that
+  [`write_result()`](https://cmmr.github.io/mieco/reference/write_result.md),
+  `mieco convert`, `--result` and Python’s
+  [`save()`](https://rdrr.io/r/base/save.html) write. Files of version
+  0.2 are refused, result files too: write them again.
+
+  - A table that is mostly missing takes little room: it is stored
+    without its missing cells. They are `NA` as before, and with
+    `sparse = TRUE` such a matrix is an ordinary one, since in a sparse
+    one what is left out is zero. A sparse matrix with the mark that the
+    moxi package gives one of these (`moxi_implicit`) is read as what it
+    means.
+  - The file can say which columns of the metadata hold the subject and
+    the time of each sample
+    ([`?read_moxi`](https://cmmr.github.io/mieco/reference/read_moxi.md),
+    “Keys”). [`ctf()`](https://cmmr.github.io/mieco/reference/ctf.md),
+    [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md),
+    [`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md),
+    [`first_distances()`](https://cmmr.github.io/mieco/reference/first_distances.md),
+    [`nmit()`](https://cmmr.github.io/mieco/reference/nmit.md),
+    [`principal_response_curves()`](https://cmmr.github.io/mieco/reference/principal_response_curves.md),
+    [`subject_summary()`](https://cmmr.github.io/mieco/reference/subject_summary.md)
+    and
+    [`volatility()`](https://cmmr.github.io/mieco/reference/volatility.md)
+    take them from there when `subjects`, `states` or `time` isn’t
+    given: `nmit(x)`. What is given is used, `NULL` too, and tests that
+    can do without `subjects` stay unpaired without it.
+    `mieco convert --keys subject=patient time=day` writes them, and in
+    Python `Dataset(..., keys={"subject": "patient", "time": "day"})`
+    and `Dataset.save(path, keys=)`; `Dataset.keys` has them.
+  - `neg` of
+    [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md),
+    [`decontam_not()`](https://cmmr.github.io/mieco/reference/decontam.md)
+    and
+    [`plot_frequency()`](https://cmmr.github.io/mieco/reference/plot_frequency.md)
+    takes MIxS’s `samp_category`, and that column of a moxi object is
+    used when `neg` isn’t given and it has a `"negative control"`. With
+    `conc` alone,
+    [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md)
+    then uses both tests, which it says; `neg = NULL` is the frequency
+    test as before.

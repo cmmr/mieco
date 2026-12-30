@@ -111,7 +111,11 @@ for the frequency test. Default: <code>NULL</code>.</p></dd>
 <code>conc</code>, or the name of a column of <code>data</code>. Samples with <code>NA</code> are
 left out of both tests. Needed for the prevalence test; for the
 frequency test, the controls are left out. Extraction blanks give
-the best results. Default: <code>NULL</code>.</p></dd>
+the best results. Also MIxS's <code>samp_category</code>, text or a factor:
+<code>"negative control"</code> is <code>TRUE</code>, <code>"sample"</code> is <code>FALSE</code>, and
+<code>"positive control"</code>, <code>"PCR standard"</code> and <code>"Other"</code> are <code>NA</code>. A
+column of that name in a moxi object is used when <code>neg</code> isn't given and
+the object has a negative control. Default: <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>

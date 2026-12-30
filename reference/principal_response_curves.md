@@ -54,7 +54,9 @@ principal_response_curves(
   Each sample's time point, given as `treatment` is. A factor's levels
   set the order of the time points; numbers are sorted, and other values
   are taken in sorted order (give a factor to set their order). Every
-  time point is a level: time is not treated as a number.
+  time point is a level: time is not treated as a number. A moxi object
+  with a `time_key` needs none (**Keys** in
+  [`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)).
 
 - data:
 

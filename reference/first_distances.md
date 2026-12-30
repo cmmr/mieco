@@ -38,13 +38,17 @@ first_distances(
   The subject (individual) of each sample: one value per sample, matched
   to the samples by name when both are named, else in the samples'
   order; or, with `data`, the name of one of its columns (q2's
-  `individual_id_column`). No `NA`s.
+  `individual_id_column`). No `NA`s. A moxi object with a `subject_key`
+  needs none (**Keys** in
+  [`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)).
 
 - states:
 
   The time point of each sample, as a number (days, weeks, or visit
   numbers): given as `subjects` is (q2's `state_column`). At least two
-  distinct values; no `NA`s.
+  distinct values; no `NA`s. A moxi object with a `time_key` needs none
+  (**Keys** in
+  [`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)).
 
 - data:
 

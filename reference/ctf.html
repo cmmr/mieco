@@ -117,7 +117,9 @@ subject, at every state.</p></dd>
 <dt id="arg-subjects">subjects<a class="anchor" aria-label="anchor" href="#arg-subjects"></a></dt>
 <dd><p>Which subject each sample comes from: a vector with one
 value per sample, or the name of a column of <code>data</code> (gemelli's
-<code>individual_id_column</code>).</p></dd>
+<code>individual_id_column</code>).
+A moxi object with a <code>subject_key</code> needs none (<strong>Keys</strong> in
+<code><a href="read_moxi.html">read_moxi()</a></code>).</p></dd>
 
 
 <dt id="arg-states">states<a class="anchor" aria-label="anchor" href="#arg-states"></a></dt>
@@ -125,7 +127,9 @@ value per sample, or the name of a column of <code>data</code> (gemelli's
 a vector with one value per sample, or the name of a column of
 <code>data</code> (gemelli's <code>state_column</code>). Numbers, text or a factor; their
 order (numeric, alphabetical, or the factor's levels) is the order
-of the results, but plays no part in the factorization.</p></dd>
+of the results, but plays no part in the factorization.
+A moxi object with a <code>time_key</code> needs none (<strong>Keys</strong> in
+<code><a href="read_moxi.html">read_moxi()</a></code>).</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
