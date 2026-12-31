@@ -58,6 +58,26 @@ jobs:
       - name: Test
         run: env/bin/pytest
 
+  # With the least of numpy, pandas, SciPy and matplotlib that pyproject.toml asks for, on the
+  # oldest Python.
+  oldest:
+    name: the oldest NumPy, pandas, SciPy and matplotlib
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+      - name: Install
+        run: |
+          uv venv --python 3.9 env
+          uv pip install --python env/bin/python --resolution lowest-direct '.[test]'
+          uv pip list --python env/bin/python | tee installed
+          for p in numpy pandas scipy matplotlib; do
+            least=$(sed -nE "s/^(dependencies|pandas|scipy|plot) = .*\"$p>=([0-9.]+)\".*/\2/p" pyproject.toml)
+            grep -qE "^$p +$least(\.0)*\$" installed || { echo "::error::$p is not at $least, the least that pyproject.toml asks for"; exit 1; }
+          done
+      - name: Test
+        run: env/bin/pytest
+
   # The types of the functions, for editors and type checkers, and the
   # reference as web pages (an artifact; nothing is put on a site).
   docs:

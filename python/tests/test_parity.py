@@ -110,7 +110,7 @@ def metadata(name):
         if has.isin(["TRUE", "FALSE"]).all():
             df[c] = df[c].map({"TRUE": True, "FALSE": False}).astype("boolean")
         elif has.str.fullmatch(r"-?\d+").all():
-            df[c] = df[c].astype("Int64")
+            df[c] = pd.to_numeric(df[c]).astype("Int64")  # (Not of text, before pandas 1.4.)
         elif has.str.fullmatch(r"-?[\d.]+").all():
             df[c] = df[c].astype(float)
     return df
