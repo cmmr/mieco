@@ -1,0 +1,102 @@
+{
+    "plot_abundance of a study - png": {
+        "content": [
+            "test.png",
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_PLOTABUNDANCE",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-31T17:13:38.103200464",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "plot_abundance of a study - stub": {
+        "content": [
+            {
+                "figure": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.svg:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "moxi": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.moxi:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "tsv": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_mieco": [
+                    [
+                        "MIECO_PLOTABUNDANCE",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-31T17:13:48.012361305",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "plot_abundance of a study": {
+        "content": [
+            "feature\tP09d00\tP09d07\tP09d14\tP07d00\tP05d14\tP07d14\tP01d14\tP11d00\tP03d14\tP03d00\tP05d00\tP03d07\tP01d07\tP05d07\tP11d07\tP07d07\tP01d00\tP11d14\tP02d14\tP02d00\tP02d07\tP06d14\tP08d14\tP12d00\tP12d07\tP12d14\tP06d07\tP04d07\tP04d14\tP04d00\tP10d14\tP10d00\tP10d07\tP08d07\tP06d00\tP08d00",
+            "test.moxi",
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_PLOTABUNDANCE",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-31T17:13:08.185296246",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "plot_abundance of a study - pdf": {
+        "content": [
+            "test.pdf",
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_PLOTABUNDANCE",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-31T17:13:24.459821775",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

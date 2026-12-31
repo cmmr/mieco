@@ -1,0 +1,102 @@
+{
+    "plot_composition of a study - pdf": {
+        "content": [
+            "test.pdf",
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_PLOTCOMPOSITION",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-31T17:04:35.017955498",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "plot_composition of a study": {
+        "content": [
+            "sample\tgroup\tfeature\tproportion",
+            "test.moxi",
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_PLOTCOMPOSITION",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-31T17:04:20.56321408",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "plot_composition of a study - png": {
+        "content": [
+            "test.png",
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_PLOTCOMPOSITION",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-31T17:04:48.8642297",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "plot_composition of a study - stub": {
+        "content": [
+            {
+                "figure": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.svg:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "moxi": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.moxi:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "tsv": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_mieco": [
+                    [
+                        "MIECO_PLOTCOMPOSITION",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-31T17:05:01.924777735",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}
