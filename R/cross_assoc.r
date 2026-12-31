@@ -64,7 +64,9 @@ CROSS_ASSOCS <- c(
 #' @param given  Covariates to partial out, for partial correlations: a
 #'        one-sided formula over the columns of `data` (such as `~ age +
 #'        sex`), the names of columns of `data`, or a data frame or matrix
-#'        with one row per sample. Not available for Kendall. Samples with
+#'        with one row per sample. An rbiom, phyloseq, SummarizedExperiment
+#'        or moxi object gives its sample metadata, every column of it. Not
+#'        available for Kendall. Samples with
 #'        `NA` in `given` are left out of everything, with a warning.
 #'        Default: `NULL`.
 #'

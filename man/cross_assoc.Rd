@@ -67,7 +67,9 @@ same. See \strong{Pseudocount}.}
 
 \item{given}{Covariates to partial out, for partial correlations: a
 one-sided formula over the columns of \code{data} (such as \code{~ age + sex}), the names of columns of \code{data}, or a data frame or matrix
-with one row per sample. Not available for Kendall. Samples with
+with one row per sample. An rbiom, phyloseq, SummarizedExperiment
+or moxi object gives its sample metadata, every column of it. Not
+available for Kendall. Samples with
 \code{NA} in \code{given} are left out of everything, with a warning.
 Default: \code{NULL}.}
 

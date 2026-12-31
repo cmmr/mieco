@@ -133,7 +133,9 @@ def annotation(a):
     if a.get("auto") and "str" not in found and "auto" not in c:
         found.append('Literal["auto"]')
     if many(a) and plain:
-        found += [f"Sequence[{t}]" for t in plain]
+        # (Numbers and words in one list: [0.3, "sqrt"].)
+        both = c and "str" not in plain and len(plain) > 1
+        found += [f"Sequence[Union[{', '.join(plain)}]]"] if both else [f"Sequence[{t}]" for t in plain]
     if "null" in a or ("default" in a and a["default"] is None and not a.get("default_expr")):
         found.append("None")
     return found[0] if len(found) == 1 else f"Union[{', '.join(found)}]"

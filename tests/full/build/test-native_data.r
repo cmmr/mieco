@@ -191,3 +191,42 @@ local({
   }
   expect_identical(sort(known), sort(setdiff(unique(wanted), 'test_samples')))
 })
+
+
+# `given`, the covariates of a fit, as an object =============================
+
+# Its sample metadata, as `data` gives them.
+x     <- matrix(1 + (0:239 * 7919) %% 101, 40, dimnames = list(paste0('S', 1:40), paste0('f', 1:6)))
+meta  <- data.frame(age = 20 + (0:39 * 31) %% 47, ph = 5 + (0:39 * 17) %% 23 / 10, row.names = rownames(x))
+y     <- stats::setNames(meta$ph * 2 + log(x[, 1L] / x[, 2L]), rownames(x))
+biom  <- structure(list(metadata = meta), class = 'rbiom')
+moxi  <- read_moxi(system.file('extdata', 'example.moxi', package = 'mieco'))
+moxi$matrices[[1L]]$values <- x
+moxi$axes$sample$fields    <- meta
+none  <- structure(list(metadata = NULL), class = 'rbiom')
+cls   <- environment()
+setClass('phyloseq', representation(sam_data = 'ANY'), where = cls)
+setClass('mock_sd', contains = 'list', representation(names = 'character', row.names = 'character'), where = cls)
+phy   <- methods::new('phyloseq', sam_data = methods::new('mock_sd', unname(as.list(meta)), names = names(meta), row.names = rownames(meta)))
+calls <- list(
+  elastic_net         = function (g, ...) elastic_net(x, y, given = g, lambda = 0.1, ...),
+  coda_lasso          = function (g, ...) coda_lasso(x, y, given = g, lambda = 0.1, ...),
+  coda_lasso_pairwise = function (g, ...) coda_lasso_pairwise(x, y, given = g, lambda = 0.1, ...),
+  cross_assoc         = function (g, ...) cross_assoc(x, data.frame(y = y), given = g, ...) )
+quiet <- function (e) suppressWarnings(suppressMessages(e))
+for (fn in names(calls)) {
+  want <- quiet(calls[[fn]](meta))
+  expect_identical(quiet(calls[[fn]](biom)), want, info = fn)
+  expect_identical(quiet(calls[[fn]](phy)),  want, info = fn)
+  expect_identical(quiet(calls[[fn]](moxi)), want, info = fn)
+  # The samples' names in a column, as rbiom has them, and in another order.
+  expect_identical(quiet(calls[[fn]](cbind(.sample = rownames(meta), `rownames<-`(meta, NULL))[40:1, ])), want, info = fn)
+  err  <- tryCatch(quiet(calls[[fn]](none)), error = identity)
+  expect_inherits(err, 'mieco_input_error', info = fn)
+  expect_identical(err$arg, 'given', info = fn)
+  expect_identical(conditionMessage(err), '`given`: the object has no metadata of its samples to use.', info = fn)
+}
+# Where `given` is columns of `data`, an object is what a table is.
+says <- function (g) tryCatch(quiet(da_test(x, 'linda', y, given = g)), error = conditionMessage)
+expect_identical(says(biom), '`given` must name columns of `data`.')
+for (k in c('phyloseq', 'mock_sd')) removeClass(k, where = cls)

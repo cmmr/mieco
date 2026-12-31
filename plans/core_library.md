@@ -2098,6 +2098,21 @@ For the owner; none is settled.
   out-of-memory walk of `test_core` reports leaks in `.convert()` and
   `.write_result()`, also before this work.
 
+- **The `match_*()` functions, and nine leftovers (2026-12-31).** The ten
+  `match_*()` are native, with commands in both programs (the contract had
+  said that they have none: for the owner to confirm).
+  `tests/full/expected/native_match.rds` holds 4,072 calls of the old code.
+  A dataset object as `given` when fitting; `Result.save()` of Python writes
+  the methods paragraph; `list_metrics(val = "list")` has logicals; Python
+  takes `max_features=[0.3, "sqrt"]`; the least numpy, pandas, SciPy and
+  matplotlib are stated and tested by a job; a job builds with clang's
+  sanitizers. A log axis with a limit of 0 has no ticks: it was undefined
+  behaviour that ended the process on macOS. Still R only: `alpha_gam()`,
+  `ord_surface()` (mgcv), `split_run()`, `blas_threads()`. Left: `umap()` on
+  grids and `phate()` still move; `match_metric("Chao1")` is ambiguous;
+  `match_norm()` lacks `negative`; moxi's `mx_delete()` allocates on Windows
+  (a patch waits for the owner).
+
 ## Where the samples are (decided 2026-12-25, the owner)
 
 Two conventions exist, and each keeps its place.

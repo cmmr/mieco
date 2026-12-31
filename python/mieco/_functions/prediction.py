@@ -610,7 +610,7 @@ def random_forest(
     norm: str = "percent",
     pseudocount: Union[float, Literal["auto"]] = "auto",
     n_trees: int = 500,
-    max_features: Union[Literal["sqrt", "log2", "all"], float, Literal["auto"], Sequence[Literal["sqrt", "log2", "all"]], Sequence[float]] = "auto",
+    max_features: Union[Literal["sqrt", "log2", "all"], float, Literal["auto"], Sequence[Union[Literal["sqrt", "log2", "all"], float]]] = "auto",
     min_samples_leaf: Union[int, Sequence[int]] = 1,
     min_samples_split: int = 2,
     max_depth: Union[int, None] = None,

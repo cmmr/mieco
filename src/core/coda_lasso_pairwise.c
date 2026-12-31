@@ -281,7 +281,7 @@ static int pw_fit_lambda (pw_fit_t *F, double lambda, double lambda_prev) {
   for (;;) {
     if (binom) {
       // IRLS around coordinate descent.
-      for (int it = 0; ; it++) {
+      for (;;) {
         pw_irls(F);
         int np = pw_cd(F, lambda);
         if (np < 0) return 1;
@@ -400,8 +400,9 @@ static int pw_path (int f) {
 
   int done = L, hit = 0;
   double dr_prev = 0.0;
-  double *beta = (double *) malloc(2 * (size_t) p * sizeof(double)), *size = beta + p;
+  double *beta = (double *) malloc(2 * (size_t) p * sizeof(double));
   if (!beta) { free(mem); free(F.ever); free(F.C); free(F.S); return -1; }
+  double *size = beta + p;
   for (int l = 0; l < L; l++) {
     double lam = pw.lambdas[l];
     double lprev = l == 0 ? lam : pw.lambdas[l - 1];

@@ -41,6 +41,7 @@
 #include "isomap.h"
 #include "euler.h"
 
+#include <errno.h>
 #include <stdio.h>
 #include <time.h>
 
@@ -92,17 +93,20 @@ static void *given (void *p) {
   if (p) __sync_add_and_fetch(&live, 1);
   return p;
 }
-void *__wrap_malloc  (size_t n)              { return no_memory_now() ? NULL : given(__real_malloc(n)); }
-void *__wrap_calloc  (size_t n, size_t size) { return no_memory_now() ? NULL : given(__real_calloc(n, size)); }
-void *__wrap_realloc (void *p, size_t n)     { return no_memory_now() ? NULL : p ? __real_realloc(p, n) : given(__real_realloc(p, n)); }
+static void *none_left (void) { errno = ENOMEM; return NULL; }   // (As malloc() says it, to the C library too.)
+void *__wrap_malloc  (size_t n)              { return no_memory_now() ? none_left() : given(__real_malloc(n)); }
+void *__wrap_calloc  (size_t n, size_t size) { return no_memory_now() ? none_left() : given(__real_calloc(n, size)); }
+void *__wrap_realloc (void *p, size_t n)     { return no_memory_now() ? none_left() : p ? __real_realloc(p, n) : given(__real_realloc(p, n)); }
 void  __wrap_free    (void *p)               { if (p) __sync_sub_and_fetch(&live, 1); __real_free(p); }
 
 #ifndef _WIN32
-// (Its text is malloc()'s, from within the C library, where nothing stands between.)
+// (Its text is malloc()'s, from within the C library, where nothing stands between; but in a
+// static program, whose C library is linked as the rest is, it has been counted.)
 char *__real_realpath(const char *path, char *resolved);
 char *__wrap_realpath(const char *path, char *resolved) {
-  char *p = __real_realpath(path, resolved);
-  return resolved ? p : (char *) given(p);
+  long  before = live;
+  char *p      = __real_realpath(path, resolved);
+  return resolved || live != before ? p : (char *) given(p);
 }
 #endif
 
@@ -1368,6 +1372,10 @@ static void test_alpha (void) {
   mi_node *b = mi_node_wrap(pool, MI_T_DOUBLE, big, N * D);
   mi_node_set_attr(pool, b, "dim", integers(pool, 2, bdim));
   mi_node_set(pool, args, 0, "counts", b);
+  // (Of all pairs of 400 samples, stochasticity_ratio() took longer than all the rest: 100 for it.)
+  static const int  qdim[2] = { N / 4, D };
+  mi_node          *quarter = mi_node_wrap(pool, MI_T_DOUBLE, big, N / 4 * D);
+  mi_node_set_attr(pool, quarter, "dim", integers(pool, 2, qdim));
   mi_node *few  = mi_node_new(pool, MI_T_LIST, 2);
   mi_node *name = mi_node_new(pool, MI_T_LIST, 1);
   mi_node_set(pool, few, 0, "counts", b);
@@ -1385,6 +1393,9 @@ static void test_alpha (void) {
     int            more = strcmp(args_of->v.s[1], "tree") == 0 || strcmp(args_of->v.s[1], "formula") == 0 || strcmp(fn, "phylo_signal") == 0 || strcmp(fn, "valencia") == 0 || strcmp(fn, "rpca_joint") == 0 || strcmp(fn, "composition_power") == 0 || strcmp(args_of->v.s[1], "conc") == 0, cpus = 0;
     for (size_t j = 1; j < need->n; j++) { more |= need->v.i[j]; cpus |= strcmp(args_of->v.s[j], "cpus") == 0; more |= strcmp(args_of->v.s[j], "term") == 0; }
     if (more || !cpus) continue;
+    mi_node *of = strcmp(fn, "stochasticity_ratio") == 0 ? quarter : b;
+    mi_node_set(pool, few,  0, "counts", of);
+    mi_node_set(pool, args, 0, "counts", of);
     CHECK(mieco_call(fn, few,  pool, &one) == MIECO_OK);
     CHECK(mieco_call(fn, args, pool, &res) == MIECO_OK);
     CHECK(one && res && mi_node_identical(one, res));
@@ -5741,7 +5752,7 @@ static void test_small (void) {
   CHECK(CALL("list_methods", "wrapper", WORD("normalize")) == MIECO_OK && strcmp(mi_node_get(res, "design")->v.s[0], "none") == 0);
   CHECK(CALL("list_metrics", "div", WORD("alpha"), "val", WORD("id"), "phylo", mi_node_logical(pool, 1)) == MIECO_OK && res->type == MI_T_STRING && res->n > 5);
   CHECK(CALL("list_metrics", "val", WORD("list")) == MIECO_OK && strcmp(mi_node_get(mi_node_get(res, "faith"), "func")->v.s[0], "faith") == 0);
-  CHECK(strcmp(mi_node_get(mi_node_get(res, "faith"), "phylo")->v.s[0], "TRUE") == 0 && mi_node_get(mi_node_get(res, "faith"), "params")->n > 2);
+  CHECK(mi_node_get(mi_node_get(res, "faith"), "phylo")->type == MI_T_LOGICAL && mi_node_get(mi_node_get(res, "faith"), "phylo")->v.i[0] == 1 && mi_node_get(mi_node_get(res, "faith"), "params")->n > 2);
   CHECK(CALL("list_da_tests", "val", WORD("func"), "nm", mi_node_null(pool)) == MIECO_OK && !mi_node_attr(res, "names"));
   CHECK(CALL("list_norms", "nm", WORD("id"), "kind", WORD("log_ratio")) == MIECO_OK && strcmp(mi_node_attr(res, "row.names")->v.s[0], "clr") == 0);
   CHECK(CALL("list_dist_tests", "groups", WORD("numeric"), "val", WORD("id")) == MIECO_OK && res->n >= 3);

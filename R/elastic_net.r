@@ -35,9 +35,10 @@
 #'
 #' @param given   Covariates to adjust for (age, sex, BMI): a one-sided
 #'   formula over the columns of `data` (such as `~ age + sex`), the names
-#'   of columns of `data`, or a data frame with one row per sample. They
-#'   are fitted alongside the features, unpenalized (glmnet's
-#'   `penalty.factor = 0`). Samples with `NA` in `given` are left out, with
+#'   of columns of `data`, or a data frame with one row per sample. An
+#'   rbiom, phyloseq, SummarizedExperiment or moxi object gives its sample
+#'   metadata, every column of it. The covariates are fitted alongside the
+#'   features, unpenalized (glmnet's `penalty.factor = 0`). Samples with `NA` in `given` are left out, with
 #'   a warning; covariates that are linear combinations of others are
 #'   dropped, with a warning. Default: `NULL`
 #'

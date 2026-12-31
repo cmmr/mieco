@@ -202,7 +202,11 @@ target_link_libraries(mieco_core_links PRIVATE Threads::Threads)
 if(NOT WIN32)
   target_link_libraries(mieco_core_links PRIVATE m)
 endif()
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+# (Clang links a sanitizer's functions into programs alone, never into a shared
+# library, where they are undefined by design: with one, there is no check. GCC's
+# are a library of their own.)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND
+   NOT (CMAKE_C_COMPILER_ID MATCHES "Clang" AND "${CMAKE_C_FLAGS}" MATCHES "-fsanitize="))
   target_link_options(mieco_core_links PRIVATE -Wl,--no-undefined)
 endif()
 

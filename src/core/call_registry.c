@@ -158,8 +158,8 @@ static mi_node *params_of (mi_schema_t *s, const char *fn) {
 }
 
 // One method as a list: the registry's own columns, the function and its arguments.
-// METRICS_LIST: of list_metrics(), whose values in such a list are all text, and which has no
-// `seed`, `tree` and `added`; METRIC: of match_metric(), where they are what they are.
+// METRICS_LIST: of list_metrics(), which has no `seed`, `tree` and `added`; METRIC: of
+// match_metric().
 // NORMS_LIST: a normalization, which is no function.
 enum { PLAIN, METRICS_LIST, METRIC, NORMS_LIST };
 
@@ -169,13 +169,7 @@ static mi_node *one_method (mi_schema_t *s, const mi_node *row, const mi_names_t
   size_t      m    = 0;
   mi_node    *one  = mi_node_new(pool, MI_T_LIST, (size_t) own->n + (kind == NORMS_LIST ? 0 : kind == PLAIN ? 5 : 2));
   for (int j = 0; j < own->n; j++) {
-    const mi_node *x = value_at(row, own->s[j]);
-    if (kind == METRICS_LIST && x->type == MI_T_LOGICAL) {
-      mi_node *t = mi_node_new(pool, MI_T_STRING, 1);
-      t->v.s[0] = x->v.i[0] == MI_NA_INT ? NULL : x->v.i[0] ? "TRUE" : "FALSE";
-      x = t;
-    }
-    mi_node_set(pool, one, m++, own->s[j], mi_node_copy(pool, x));
+    mi_node_set(pool, one, m++, own->s[j], mi_node_copy(pool, value_at(row, own->s[j])));
   }
   if (kind != NORMS_LIST) {
     mi_node_set(pool, one, m++, "func",   mi_node_string(pool, fn));

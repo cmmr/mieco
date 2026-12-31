@@ -135,8 +135,9 @@ int coda_twins (int n, int P, const double *x, const double *w, const double *v,
 
   memset(twin, 0, (size_t) P);
   twin_t *t = (twin_t *) malloc(((size_t) P + 1) * sizeof(twin_t));
-  double *m = (double *) malloc((3 * (size_t) P + 1) * sizeof(double)), *s = m + P, *near = s + P;
+  double *m = (double *) malloc((3 * (size_t) P + 1) * sizeof(double));
   if (!t || !m) { free(t); free(m); return 1; }   // # nocov
+  double *s = m + P, *near = s + P;
 
   // A sum of each centred column over the samples, each sample with a factor of its own, brings
   // those that are the same together.

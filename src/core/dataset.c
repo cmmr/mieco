@@ -274,6 +274,10 @@ const mi_node *mi_dataset_args (const char *fn, const mi_arg_t *table, const mi_
       x = d->part.tree;
     }
     else if (d && strcmp(name, "data") == 0) x = d->part.data ? d->part.data : mi_node_null(NULL);
+    else if (d && strcmp(name, "given") == 0) {   // (A table of covariates; and none is not that nothing is adjusted for.)
+      if (!d->part.data) mi_input_error("given", NULL, "`given`: the dataset has no metadata of its samples to use.");
+      x = d->part.data;
+    }
     else if (d) {
       mi_node *own = own_node(d->part.counts);
       if (d == counts && has_arg(table, "tree") && (!tree || tree->type == MI_T_NULL)) {

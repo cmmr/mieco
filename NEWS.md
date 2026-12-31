@@ -59,10 +59,21 @@
     locale: `chao1` comes before `chao_jaccard`.
 * The subtitle of an ordination's contribution biplot has its times sign in
   every locale (it was the letter "x" in one that isn't UTF-8).
-* `predict()` of a fit with covariates takes an rbiom, phyloseq,
-  SummarizedExperiment or moxi object as `given`, as it did as `data`, and
+* `elastic_net()`, `coda_lasso()`, `coda_lasso_pairwise()`, `cross_assoc()` and
+  `predict()` of a fit with covariates take an rbiom, phyloseq,
+  SummarizedExperiment or moxi object as `given` (in Python, a `Dataset`), as
+  they did as `data`: its sample metadata, every column of it. `predict()`
   names the one of the two that was given in what it says of it ("Not found
-  in `given`").
+  in `given`"). A `Dataset` as `given` was taken for its counts. A data frame
+  that has the samples' names in a column `.sample` is matched by them, as
+  `data` is.
+* `list_metrics(val = "list")` has TRUE and FALSE where it had their text, as
+  `match_metric()` does.
+* Python: `max_features` of `random_forest()` and `feature_volatility()` takes
+  numbers and words in one list (`[0.3, "sqrt"]`); `Result.save()` writes the
+  paragraph of `methods_text()` and its references into the file, as the
+  command line and R do; and the package says which numpy (1.19.3), pandas
+  (1.1.3) and SciPy (1.8) it needs at least, with which it is tested.
 * On the command line, `NA` among several values of a setting that
   `da_sensitivity()` varies is the base run's (`--pseudocount NA 0.5 1`), as in
   R; `mieco_check()` accepts it, which it refused, and several formulas for
