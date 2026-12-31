@@ -47,13 +47,43 @@ native_fn <- function (fn) {
     exprs <- c(exprs, stats::setNames(as.list(eval(quote(substitute(list(...))), env))[-1L], names(dots)))
   }
   if (fn == 'alpha_test') attr(args, '.back') <- TRUE
+  if (fn %in% NATIVE_DRAWS) args <- native_to_draw(args)
   res <- native_run(fn, args, exprs, from, times = TRUE, caller = parent.frame(2L))
+  if (fn %in% NATIVE_DRAWS) return (native_draw(res, dots))
   if (!inherits(res, '.r_call')) return (res)
 
   # (alpha_gam(), whose fits are mgcv's, by alpha_test(): with what this made of the
   # design. `x` by its variable's name, by which a vector is called.)
   mine <- c(list(if (is.name(exprs[['x']])) exprs[['x']] else call('quote', args[['x']])), Filter(Negate(is.null), list(groups = res$groups, formula = res$formula, term = res$term)), args['data'], args['split'], dots)
   eval(as.call(c(list(get(res$fn)), Filter(Negate(is.null), mine))), parent.frame(2L))
+}
+
+
+# The functions that draw what they compute. The core gives their result with `.figure`,
+# what it draws of it (src/core/call_drawn.h): list(x, type, args), as core_plot() takes them.
+NATIVE_DRAWS <- c('plot_abundance', 'plot_composition', 'plot_frequency', 'plot_ternary', 'coda_dendrogram')
+
+# Their arguments for the core: with `col`, what its colours are in the core's words
+# (`.colors`), and without what it has no type for (a title that is an expression), of
+# which it needs only that it is there.
+native_to_draw <- function (args) {
+  col <- args[['col']]
+  if (is.atomic(col) && !is.null(col) && !is_gradient(col) && (!is.character(col) || is.null(PLOT_CORE$page) || isTRUE(PLOT_CORE$r_colors)))
+    attr(args$col, '.colors') <- tryCatch(suppressWarnings(core_colors(col)), error = function (e) stats::setNames(as.character(col), names(col)))   # (The core refuses it.)
+  for (nm in intersect(names(args), c('main', 'sub', 'caption', 'xlab', 'ylab'))) if (is.language(args[[nm]])) args[[nm]] <- paste0('\001\002', nm)
+  args
+}
+
+# Draws it, and gives the result, invisibly. `dots`: the user's own arguments in `...`.
+native_draw <- function (res, dots) {
+  fig <- attr(res, '.figure', exact = TRUE)
+  attr(res, '.figure') <- NULL
+  args <- fig$args
+  own  <- names(dots) %||% rep('', length(dots))
+  for (i in seq_along(dots)) if (nzchar(own[[i]]) && own[[i]] %in% names(args)) args[own[[i]]] <- dots[i]
+  if (is.language(dots[['main']]) && !'main' %in% names(args)) PLOT_CORE$math$main <- dots[['main']]   # (In `x`.)
+  core_plot(fig$x, fig$type, args)
+  invisible(res)
 }
 
 
@@ -177,7 +207,7 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE, caller = pa
       # (Of a data frame that is no table, these say which column.)
       if (is.data.frame(given) && native_assoc(fn, args[['method']]) %in% c('assoc_spearman', 'assoc_pearson')) args['counts'] <- list(native_table(given))
       # What only these read of an object: its taxonomy, and that it is a data frame.
-      if (fn %in% c('count_rollup', 'lefse', 'da_test', 'da_sensitivity') && !is.null(args$counts) && inherits(given, OBJECTS))
+      if (fn %in% c('count_rollup', 'lefse', 'da_test', 'da_sensitivity', 'plot_abundance', 'plot_composition') && !is.null(args$counts) && inherits(given, OBJECTS))
         attr(args$counts, '.taxonomy') <- native_taxonomy(given)
       if (fn == 'filter_features' && is.data.frame(given) && !is.null(args$counts)) attr(args$counts, '.frame') <- given
     }
@@ -442,6 +472,8 @@ native_order <- function (args) {
   for (nm in setdiff(names(args), c('x', 'data', 'counts', 'dm'))) if (is.object(args[[nm]])) args[[nm]] <- mark(args[[nm]])
   d <- args[['data']]
   if (is.data.frame(d)) for (k in which(vapply(d, is.object, NA))) args$data[[k]] <- mark(d[[k]])
+  d <- args[['annotations']]
+  if (is.data.frame(d)) for (k in which(vapply(d, is.object, NA))) args$annotations[[k]] <- mark(d[[k]])
   args
 }
 

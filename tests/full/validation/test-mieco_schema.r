@@ -211,7 +211,7 @@
     expect_identical(mieco_kind(r), as.character(ret$kind), info = fn)
     if (isTRUE(ret$plots_depend)) expect_true(all(mieco_plots(r) %in% ret[['plots']]), info = fn)
     else                          expect_identical(mieco_plots(r), as.character(ret[['plots']]), info = fn)
-    expect_identical(isTRUE(ret$figure), startsWith(fn, 'plot_'), info = fn)
+    expect_identical(isTRUE(ret$figure), startsWith(fn, 'plot_') || fn %in% NATIVE_DRAWS, info = fn)
   }
   for (fn in routers) expect_identical(schema[[fn]]$returns, list(figure = TRUE), info = fn)
 

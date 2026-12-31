@@ -40,8 +40,6 @@ extern SEXP C_dca(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_coda_lasso(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_coda_lasso_pairwise(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_cpu_info(SEXP);
-extern SEXP C_comp_bar_means(SEXP, SEXP, SEXP);
-extern SEXP C_comp_bar_segments(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_core_ancombc_kappa(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_core_linalg(SEXP, SEXP);
 extern SEXP C_core_math(SEXP, SEXP, SEXP, SEXP);
@@ -150,7 +148,6 @@ extern SEXP C_metagenomeseq_zig(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_mgs_density_mode(SEXP);
 extern SEXP C_lda_loo(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_log_ratio(SEXP, SEXP, SEXP, SEXP, SEXP);
-extern SEXP C_log_ratio_coords(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_rmt_spacings(SEXP, SEXP);
 extern SEXP C_rmt_chisq(SEXP, SEXP);
 extern SEXP C_network_analyze(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -283,8 +280,6 @@ extern SEXP C_st_collapse(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_st_cond_prob(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_feast(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_sourcetracker(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
-extern SEXP C_ternary_means(SEXP, SEXP, SEXP);
-extern SEXP C_ternary_sums(SEXP, SEXP, SEXP);
 extern SEXP C_tsne_p(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_tsne_run(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_pacmap_layout(SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -339,8 +334,6 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_coda_lasso", (DL_FUNC) &C_coda_lasso, 15},
   {"C_coda_lasso_pairwise", (DL_FUNC) &C_coda_lasso_pairwise, 13},
   {"C_cpu_info",  (DL_FUNC) &C_cpu_info,  1},
-  {"C_comp_bar_means",    (DL_FUNC) &C_comp_bar_means,     3},
-  {"C_comp_bar_segments", (DL_FUNC) &C_comp_bar_segments, 10},
   {"C_core_ancombc_kappa", (DL_FUNC) &C_core_ancombc_kappa, 4},
   {"C_core_linalg", (DL_FUNC) &C_core_linalg, 2},
   {"C_core_math", (DL_FUNC) &C_core_math, 4},
@@ -449,7 +442,6 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_helmert_basis", (DL_FUNC) &C_helmert_basis, 1},
   {"C_lda_loo",   (DL_FUNC) &C_lda_loo,   5},
   {"C_log_ratio", (DL_FUNC) &C_log_ratio, 5},
-  {"C_log_ratio_coords", (DL_FUNC) &C_log_ratio_coords, 6},
   {"C_rmt_spacings", (DL_FUNC) &C_rmt_spacings, 2},
   {"C_rmt_chisq", (DL_FUNC) &C_rmt_chisq, 2},
   {"C_network_analyze", (DL_FUNC) &C_network_analyze, 11},
@@ -582,8 +574,6 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_assoc_rmt",          (DL_FUNC) &C_assoc_rmt,          4},
   {"C_network_random",     (DL_FUNC) &C_network_random,     10},
   {"C_perm_indices",   (DL_FUNC) &C_perm_indices,   4},
-  {"C_ternary_means", (DL_FUNC) &C_ternary_means, 3},
-  {"C_ternary_sums",  (DL_FUNC) &C_ternary_sums,  3},
   {"C_tsne_p",    (DL_FUNC) &C_tsne_p,    7},
   {"C_tsne_run",  (DL_FUNC) &C_tsne_run,  4},
   {"C_pacmap_layout", (DL_FUNC) &C_pacmap_layout, 5},

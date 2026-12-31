@@ -219,6 +219,9 @@ void mi_sample_subset(mi_frame_t *f, const mi_scan_t *s, const char *keep);
 // the call uses, with one warning. Returns which were kept, or NULL when none
 // was left out.
 const char *mi_na_rule(mi_frame_t *f, const char *const *inputs, const char *const *vars, int margin);
+// na_drop_warning(): that m of n samples were left out (`dropped`: their names, or numbers
+// from 1; `shown`, as text) for a missing value in `where`, the n_cols columns or arguments `cols`.
+void mi_na_dropped(mi_node *dropped, const char *const *shown, int m, int n, const char *where, const char *const *cols, int n_cols);
 
 // The frame's argument `name`, replaced.
 void mi_frame_replace(mi_frame_t *f, const char *name, const mi_node *value);
@@ -290,6 +293,7 @@ typedef struct {
 } mi_feature_groups_t;
 // ... which feature_groups_rank() makes a vector of, before `counts` is checked.
 const mi_node *mi_feature_rank(const mi_node *x, const mi_node *counts);
+mi_node       *mi_feature_match(const mi_node *x, const char *const *features, int n_features);   // ... and those, in the features' order.
 void mi_feature_groups(const mi_node *x, const mi_node *counts, const char *const *features, int n_features, mi_feature_groups_t *g);
 
 
@@ -349,6 +353,19 @@ int      mi_split_given(const mi_frame_t *f);
 // split_run(). What the function is to it is its row of MI_SPLIT_FNS.
 mi_node *mi_split_run(mi_frame_t *f);
 
+// `split` of a function that draws the levels itself, and doesn't run once for each
+// (cb_split(), which plot_composition() and plot_abundance() had): each sample's level, and
+// split_info() as a result has it. The samples with a missing value are left out of the
+// frame's `counts`, `data` and the arguments `vars` (which end with NULL), with the warning.
+typedef struct {
+  const char  *by;         // The column, or NULL.
+  int          n_levels, m;
+  const char **levels;
+  int         *level;      // Of each of the m samples kept, from 0,
+  int         *kept;       // ... and its place among all of them, from 0.
+  mi_node     *info;
+} mi_split_samples_t;
+void     mi_split_samples(mi_frame_t *f, const char *const *vars, mi_split_samples_t *out);
 // split_why() (R/split_reasons.r), for a test: the text of an error as a
 // reason. `labels` and `same`: string nodes with names.
 const char *mi_split_why(const char *msg, const mi_node *labels, const mi_node *same, int n);

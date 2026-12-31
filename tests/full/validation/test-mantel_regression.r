@@ -8,7 +8,7 @@
   # dist(ex$xy) as on x86-64, where ecodist's results were made: R's own
   # dist() is fused-multiply-add arithmetic on Apple silicon, which breaks
   # some ties among the grid's distances and so moves the ranks.
-  geo   <- mieco:::coord_dist(as.matrix(ex$xy))
+  geo   <- coord_dist(as.matrix(ex$xy))
   dens  <- dist(ex$env$SubsDens)
   water <- dist(ex$env$WatrCont)
   topo  <- as.dist(outer(ex$env$Topo, ex$env$Topo, '!=') * 1)

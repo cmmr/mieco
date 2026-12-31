@@ -343,6 +343,7 @@ void mi_set_mieco(mi_node *x, const char *name, mi_node *value);
 void mi_dist_clust(const mi_frame_t *f, mi_node *d);
 void mi_dist_clust_as(const mi_frame_t *f, mi_node *d, const mi_node *by);   // ... in the order that it gave to `by`.
 void mi_dist_finite(const mi_node *d, int n);   // Of n samples: an error that names them where one is infinite or NaN.
+void mi_dist_finite_of(const mi_node *d, int n, const char *arg);   // ... of this argument, and not of `clust`.
 
 // An argument's node (or part of one) for the result: itself when both live
 // as long as the call, else a copy in the result's pool.

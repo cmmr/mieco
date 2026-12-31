@@ -67,3 +67,10 @@ core_col_means <- function (x) .Call(C_core_stats, 'colMeans', la_num(x), NULL, 
 core_col_sds   <- function (x) vapply(seq_len(ncol(x)), function (j) core_sd(x[, j]), 0)
 
 core_qchisq  <- function (p, df)                             core_prob('qchisq',  list(p, df))
+
+
+core_var      <- function (x) core_number('var', x)
+
+
+# stats::quantile(x, probs, names = FALSE, type = 7).
+core_quantile <- function (x, probs) core_number('quantile', x, as.double(probs))

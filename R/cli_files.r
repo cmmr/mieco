@@ -486,8 +486,9 @@ cli_table <- function (x, part = NULL, side = 'columns') {
   # (Those of no table of their own, ord_biplot()'s and vif()'s, are what they are:
   # a matrix or a vector, with its names.)
   if (is_mieco(x) && (is.data.frame(x) || !is.null(mieco_method('as_data_frame', x)))) return (as.data.frame(x, part = part))
-  # (plot_composition() returns what it drew as `table`, beside the rest.)
+  # (plot_composition() returns what it drew as `table`, beside the rest; and plot_abundance() as `values`.)
   if (is.list(x) && is.data.frame(x$table)) x <- x$table
+  if (is.list(x) && is.matrix(x$values)) return (id_frame(x$values, 'feature'))
   if (is.data.frame(x)) return (tidy_rows(x, 'plain'))
   if (length(dim(x)) == 2L) return (id_frame(as.matrix(mieco_plain(x)), 'name'))
   if (is.list(x) && all(vapply(x, is.atomic, NA)))

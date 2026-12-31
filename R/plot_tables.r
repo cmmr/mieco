@@ -211,13 +211,6 @@ plot_mieco_dirmult_ttest <- function (
     n_features = 30, numerator = NULL, denominator = NULL, ... ) drawn_by_core()
 
 
-# "95%", from a confidence level.
-plot_pct <- function (level) {
-  if (!is.numeric(level) || length(level) != 1L || is.na(level)) return ('')
-  paste0(format(100 * level, digits = 6), '%')
-}
-
-
 #' Plots of ANCOM Results
 #'
 #' `plot()` of an [ancom()] result calls [plot_dotchart()]: a dot chart of the

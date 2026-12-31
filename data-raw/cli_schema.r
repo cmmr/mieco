@@ -26,7 +26,7 @@ CLI_C_COMMANDS <- 'predict'
 
 # The plots that the core draws of results (.plots, core_draws() in R/plot_core.r), by the
 # function that draws them in R, which is a command: the kinds of result of each. (Those that a
-# function makes of a table, such as plot_abundance()'s, have no kind of their own in the schema.)
+# function makes of a table, such as plot_abundance()'s, are native functions: NATIVE_DRAWS.)
 cli_c_plots <- function (ns = asNamespace('mieco')) {
   drawn <- .Call(ns$C_mieco_call, '.plots', list(), 1L)
   fns   <- grep('^plot_', ns$schema_functions(), value = TRUE)
@@ -96,7 +96,8 @@ cli_schema_c <- function () {
   named   <- function (specs) lapply(stats::setNames(nm = names(specs)), function (nm) c(specs[[nm]], if (is.null(specs[[nm]]$name)) list(name = nm)))
   for (fn in c(fns, CLI_C_COMMANDS)) {
     entry <- ns$mieco_schema(fn)
-    draws <- if (fn %in% names(figures)) entry$plot
+    # (CLI_OWN: one that draws what it makes of a table.)
+    draws <- if (fn %in% names(figures)) entry$plot else if (fn %in% ns$NATIVE_DRAWS) 'own'
     sel   <- ns$cli_selector(fn)
     if (!is.null(entry$plot) && is.null(draws)) stop('src/cli can\'t run ', fn, '()')
     specs <- named(ns$cli_specs(fn, if (!is.null(sel)) ''))

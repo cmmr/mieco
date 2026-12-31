@@ -497,9 +497,8 @@ cli_specs <- function (fn, chosen = NULL, kinds = NULL) {
   specs
 }
 
-# Whether a function draws a figure. (The schema's `figure` is for those named
-# plot_*(); coda_dendrogram() draws one too, and returns its table.)
-cli_draws <- function (fn) isTRUE(cli_returns(fn)$figure) || fn == 'coda_dendrogram'
+# Whether a function draws a figure.
+cli_draws <- function (fn) isTRUE(cli_returns(fn)$figure)
 
 # Whether what a command takes goes by the kind of the result in its first argument: a plot's, and
 # that of `mieco predict`.

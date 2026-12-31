@@ -27,7 +27,9 @@
 #   at ee46c41:  the others, n = Inf, m = 0 (alpha_clme(): 60)
 #   later, all with n = Inf, m = 0 (plans/core_remaining.md):
 #     00217934 space, 0b63ff17 partition, 284ed944 subjects, f2865def composition, 73525041 sensitivity,
-#     d596b61a reread (alpha_table(), da_table(), split_level(); of methods_text(): methods_text.r)
+#     d596b61a reread (alpha_table(), da_table(), split_level(); of methods_text(): methods_text.r),
+#     92c9aad6 drawn (the five that draw what they make of a table: the outcome is value_of()'s, which has the
+#     figure too; without the cases that differ on purpose, which plans/core_plots.md lists)
 #
 # To see what the R code gave in a case, install that commit in a library of its
 # own and run the case there.
@@ -100,7 +102,7 @@ note <- function (case, tier) {
   })
   # (A file of the session's own isn't there the next time.)
   if (any(vapply(args, function (a) is.character(a) && any(startsWith(a, tempdir()), na.rm = TRUE), NA))) return (invisible())
-  kept[[length(kept) + 1L]] <<- list(fn = fn, args = args, out = native_digest(call_outcome(do.call(fn, args, quote = TRUE))))
+  kept[[length(kept) + 1L]] <<- list(fn = fn, args = args, out = native_digest(call_outcome(value_of(fn, args))))
 }
 
 for (tier in c('build', 'validation')) {

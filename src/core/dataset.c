@@ -209,7 +209,7 @@ static int names_columns (const mi_node *x, const mi_node *data) {
 // not `test_samples`, which may name a sample. test-native_data.r holds the
 // list to the schema.)
 static const char *const COLUMN_ARGS[] = {
-  "batch", "conc", "folds", "given", "gradient", "groups", "load", "load_sd", "neg", "plots", "sources", "split", "states",
+  "annotations", "batch", "conc", "folds", "given", "gradient", "groups", "load", "load_sd", "neg", "plots", "sources", "split", "states",
   "strata", "subgroups", "subjects", "time", "treatment", "trend", "y", "formula", "phi_formula", "reduced"
 };
 #define N_COLUMN_ARGS ((int) (sizeof(COLUMN_ARGS) / sizeof(COLUMN_ARGS[0])))
@@ -280,8 +280,8 @@ const mi_node *mi_dataset_args (const char *fn, const mi_arg_t *table, const mi_
         if (d->part.more_trees) mi_warning("%s", d->part.more_trees);
         if (d->part.tree) mi_node_set_attr(NULL, own, "tree", d->part.tree);
       }
-      static const char *const ROLLS[] = { "count_rollup", "lefse", "da_test", "da_sensitivity" };
-      if (is_one_of(fn, ROLLS, 4)) mi_node_set_attr(NULL, own, ".taxonomy", d->part.taxonomy ? d->part.taxonomy : mi_node_logical(NULL, MI_NA_INT));
+      static const char *const ROLLS[] = { "count_rollup", "lefse", "da_test", "da_sensitivity", "plot_abundance", "plot_composition" };
+      if (is_one_of(fn, ROLLS, 6)) mi_node_set_attr(NULL, own, ".taxonomy", d->part.taxonomy ? d->part.taxonomy : mi_node_logical(NULL, MI_NA_INT));
       x = own;
     }
     else if (holds_dataset(x)) x = each_counts(x);

@@ -116,8 +116,6 @@ local(envir = fx, {
   expect_identical(norm_step_label('philr'), 'the PhILR transform')
   err(pacmap(dm, n_neighbors = 1, fp_ratio = 0.1), 'would get no further pairs.')
   err(pacmap(dm, n_neighbors = 0), '`n_neighbors`')
-  expect_identical(gradient_colors(NULL, default = c('red', 'blue')), gradient_colors(c('red', 'blue')))
-  expect_identical(length(gradient_colors(NULL, 5)), 5L)
   expect_identical(fr_text(0, Inf), '> 0 in every sample')
   expect_identical(fr_text(0, Inf, 5), '> 0 in every sample (5 of 5)')
   err(surface_spec(5, 'tp', NA, FALSE, TRUE), '`fx` must be TRUE or FALSE, or one for each axis.')

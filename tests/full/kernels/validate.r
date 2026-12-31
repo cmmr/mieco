@@ -49,3 +49,16 @@ env_n_samples <- function (env) {
     Matrix = counts@Dim )
   as.integer(dims[[env$margin]])
 }
+
+
+# The number of samples of a count table (already through validate_counts())
+# and their names (NULL if none), for per_sample().
+count_samples <- function (counts, margin) {
+  switch(
+    EXPR = get_matrix_package(counts),
+    'base'   = { dims <- dim(counts);                 dn <- dimnames(counts) },
+    'slam'   = { dims <- c(counts$nrow, counts$ncol); dn <- counts$dimnames  },
+    'Matrix' = { dims <- counts@Dim;                  dn <- counts@Dimnames  } )
+  labels <- if (length(dn[[margin]])) as.character(dn[[margin]])
+  list(n = as.integer(dims[[margin]]), labels = labels)
+}

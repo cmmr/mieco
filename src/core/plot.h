@@ -134,6 +134,8 @@ typedef struct {
   char               *shown;        // By level.
 } pl_split_t;
 void            pl_split_read(const mi_node *x, const mi_node *args, pl_split_t *s);
+// ... which of its n levels, by the arguments `panels` and `max_panels`: *n_shown of *of.
+const int      *pl_panels(const mi_node *args, const char *const *names, int n, const char *by, int *n_shown, int *of);
 // The user's `shared_axes`, or else `dflt`: which of them are shared.
 void            pl_shared_axes(const mi_node *args, const char *dflt, fig_levels_t *lv);
 // attr(x, "fits")[[level]], and as split_fit() gives it: with the p-values that the

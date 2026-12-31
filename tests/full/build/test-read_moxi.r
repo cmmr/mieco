@@ -349,6 +349,8 @@ for (flip in c(FALSE, TRUE)) {
   expect_identical(plot_scatter(ord, groups = 'site', data = m12), ord)
   expect_equal(plot_composition(m12, groups = 'site', feature_groups = 'Phylum'),
                plot_composition(cts, groups = 'site', data = meta, feature_groups = tax$Phylum))
+  expect_equal(plot_abundance(m12, groups = 'site', feature_groups = 'Phylum', annotations = 'site'),
+               plot_abundance(cts, groups = 'site', data = meta, feature_groups = tax$Phylum, annotations = 'site'))
   expect_equal(plot_heatmap(m12), plot_heatmap(cts))
   md <- mieco_data(m12)
   expect_identical(md$ranks, names(tax))

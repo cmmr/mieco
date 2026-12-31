@@ -332,7 +332,7 @@ look <- function (r, level, ...) {
   k <- figure_marks(f, 'legend', 'text')
   list(col = rep_len(s$color, length(s$x)), pch = s$shape, size = s$size, keys = if (length(k)) k[[length(k)]]$label)
 }
-pal  <- stats::setNames(ns$plot_palette(3), c('a', 'b', 'c'))
+pal  <- stats::setNames(plot_palette(3), c('a', 'b', 'c'))
 of   <- function (diet) unname(pal[diet])
 for (r in list(x, um)) for (g in list(list(groups = 'diet', data = meta), list(groups = meta$diet))) {
   expect_identical(do.call(look, c(list(r, 'gut'), g))$col, of(meta$diet[site == 'gut']))

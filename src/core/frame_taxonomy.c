@@ -194,13 +194,9 @@ const mi_node *mi_feature_rank (const mi_node *x, const mi_node *counts) {
   return v;
 }
 
-void mi_feature_groups (const mi_node *x, const mi_node *counts, const char *const *features, int D, mi_feature_groups_t *g) {
-
-  x = mi_feature_rank(x, counts);
+// match_feature_groups(): one value per feature: by name, when every feature has one, else in order.
+mi_node *mi_feature_match (const mi_node *x, const char *const *features, int D) {
   const mi_node *names = mi_node_attr(x, "names");
-  memset(g, 0, sizeof(*g));
-
-  // One value per feature: by name, when every feature has one, else in order.
   if (!mi_is_atomic(x) || mi_node_attr(x, "dim") || !x->n)
     mi_input_error(ARG, NULL, "`feature_groups` must be a vector with one value per feature of `counts`.");
   int *at = NULL, *hit, named = features && names && names->type == MI_T_STRING && names->n == x->n;
@@ -216,7 +212,13 @@ void mi_feature_groups (const mi_node *x, const mi_node *counts, const char *con
     at = (int *) mi_alloc((size_t) D + 1, sizeof(int));
     for (int i = 0; i < D; i++) at[i] = i;
   }
-  x = mi_take(x, at, D);
+  return mi_take(x, at, D);
+}
+
+void mi_feature_groups (const mi_node *x, const mi_node *counts, const char *const *features, int D, mi_feature_groups_t *g) {
+
+  x = mi_feature_match(mi_feature_rank(x, counts), features, D);
+  memset(g, 0, sizeof(*g));
 
   // The groups in the output's order: a factor's levels, all of them; numbers
   // by size; text by its letters, whatever their case.

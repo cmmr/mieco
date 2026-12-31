@@ -2388,7 +2388,10 @@ rm(fn, nm, k, over)
 
 # plot_abundance() orders the samples by distances it computes from the
 # counts alone, so its metrics are those that need no tree.
-FN_PARAMS$plot_abundance$metric <- arg('choice', from = 'metrics:beta', subset = function () ah_metric_ids())
+FN_PARAMS$plot_abundance$metric <- arg('choice', from = 'metrics:beta', subset = function () {
+  ids <- list_metrics(div = 'beta', val = 'id')
+  ids[!vapply(ids, function (id) any(c('tree', 'taxa_dm') %in% names(formals(get(id)))), NA)]
+})
 
 
 

@@ -90,3 +90,13 @@ qmp_load <- function (load, data, labels, n) {
 
   stats::setNames(as.double(val), labels)
 }
+
+
+# Each sample's total, for a validated count table.
+sample_totals <- function (counts, margin) {
+  as.vector(switch(
+    get_matrix_package(counts),
+    base   = if (margin == 1L) rowSums(counts) else colSums(counts),
+    slam   = if (margin == 1L) slam::row_sums(counts) else slam::col_sums(counts),
+    Matrix = if (margin == 1L) Matrix::rowSums(counts) else Matrix::colSums(counts) ))
+}

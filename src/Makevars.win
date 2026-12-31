@@ -61,7 +61,6 @@ OBJECTS = \
   r_coda_lasso.o \
   r_coda_lasso_pairwise.o \
   r_coinertia.o \
-  r_composition_barplot.o \
   r_composition_power.o \
   r_core_occupancy.o \
   r_corncob.o \
@@ -171,7 +170,6 @@ OBJECTS = \
   r_spiec_easi.o \
   r_splsda.o \
   r_stochasticity_ratio.o \
-  r_ternary_plot.o \
   r_titan.o \
   r_tsne.o \
   r_umap.o \
@@ -197,6 +195,7 @@ OBJECTS = \
   core/beta_div.o \
   core/bioenv.o \
   core/call.o \
+  core/call_abundance.o \
   core/call_alpha.o \
   core/call_alpha_tests.o \
   core/call_ancombc.o \
@@ -206,17 +205,20 @@ OBJECTS = \
   core/call_clme.o \
   core/call_clust.o \
   core/call_community.o \
+  core/call_composition.o \
   core/call_core.o \
   core/call_corncob.o \
   core/call_cross.o \
   core/call_curves.o \
   core/call_da_tests.o \
   core/call_decontam.o \
+  core/call_dendrogram.o \
   core/call_deseq2.o \
   core/call_diablo.o \
   core/call_dirmult.o \
   core/call_discrim.o \
   core/call_dist_tests.o \
+  core/call_drawn.o \
   core/call_ecology.o \
   core/call_edger.o \
   core/call_embed.o \
@@ -256,6 +258,7 @@ OBJECTS = \
   core/call_source.o \
   core/call_space.o \
   core/call_tables.o \
+  core/call_ternary.o \
   core/call_text.o \
   core/call_trees.o \
   core/call_varpart.o \

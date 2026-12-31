@@ -16,6 +16,7 @@ batch_mmuphin.c
 beta_div.c
 bioenv.c
 call.c
+call_abundance.c
 call_alpha.c
 call_alpha_tests.c
 call_ancombc.c
@@ -25,17 +26,20 @@ call_beta.c
 call_clme.c
 call_clust.c
 call_community.c
+call_composition.c
 call_core.c
 call_corncob.c
 call_cross.c
 call_curves.c
 call_da_tests.c
 call_decontam.c
+call_dendrogram.c
 call_deseq2.c
 call_diablo.c
 call_dirmult.c
 call_discrim.c
 call_dist_tests.c
+call_drawn.c
 call_ecology.c
 call_edger.c
 call_embed.c
@@ -75,6 +79,7 @@ call_sensitivity.c
 call_source.c
 call_space.c
 call_tables.c
+call_ternary.c
 call_text.c
 call_trees.c
 call_varpart.c

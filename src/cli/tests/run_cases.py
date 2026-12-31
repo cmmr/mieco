@@ -141,7 +141,7 @@ def test_own(folder):
     check(status == 2 and b"Usage:" in out, "mieco alone prints its help, with status 2")
     status, out, said = run(folder, ["--help"])
     check(status == 0 and b"weighted_unifrac" in out and b"--samples" in out, "mieco --help")
-    for words in (["alpha_gam", "--x", "x"], ["plot_ternary", "--help"], ["check", "ord_surface"]):
+    for words in (["alpha_gam", "--x", "x"], ["alpha_gam", "--help"], ["check", "ord_surface"]):
         status, out, said = run(folder, words + ["--messages", "json"])
         last = json.loads(said)
         check(status == 3 and last["class"][0] == "mieco_cli_unsupported" and "R package" in last["message"] and not out, "mieco " + " ".join(words), said)

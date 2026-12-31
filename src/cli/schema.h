@@ -68,8 +68,11 @@ typedef struct {
   const char *selector;     // The argument that chooses the method, or NULL.
   int         methods, n_methods;     // In CLI_METHODS.
   const char *title;
-  const char *draws;        // The plot that it is: plot_<draws>(), of a result in a file. Or NULL.
+  const char *draws;        // The plot that it is: plot_<draws>(), of a result in a file; or CLI_OWN, of a
+                            // table, which its result says how to draw (core/call_drawn.h). Or NULL.
 } cli_fn_t;
+
+#define CLI_OWN "own"
 
 // A plot that the core draws of a kind of result, and its arguments: as a
 // function's, the last being those of a split result (n_split) and those
