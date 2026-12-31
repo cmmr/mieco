@@ -4401,7 +4401,7 @@
   file names as its default, or its only one; `matrix` chooses another.
   `sparse = TRUE` keeps sparse matrices sparse, and `verify` (`TRUE`)
   checks the whole file first. It reads version 0.3 of the format.
-  moxi’s C library (MIT, 0.6.0) and Zstandard (BSD-3-Clause) are
+  moxi’s C library (MIT, 0.7.0) and Zstandard (BSD-3-Clause) are
   included, so no other package is needed.
 
 - New `read_biom(file)` and `write_biom(counts, file)` read and write
@@ -7868,6 +7868,12 @@
   [`save()`](https://rdrr.io/r/base/save.html) write. Files of version
   0.2 are refused, result files too: write them again.
 
+  - The axes of a file have no roles. An axis of a
+    [`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)
+    object has `feature` (`TRUE` for one of features) in place of
+    `role`, and the first axis is that of the samples. The subjects of
+    the samples can be on any axis. Files written before this, of
+    version 0.3 too, are refused.
   - A table that is mostly missing takes little room: it is stored
     without its missing cells. They are `NA` as before, and with
     `sparse = TRUE` such a matrix is an ordinary one, since in a sparse

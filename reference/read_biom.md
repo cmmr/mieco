@@ -124,8 +124,8 @@ for a format that holds more;
     x
 #> <moxi>, format version 0.3
 #> axes:
-#>   sample   sample   4 entries, 0 fields
-#>   feature  feature  6 entries, 2 fields
+#>   sample   4 samples, 0 fields
+#>   feature  6 features, 2 fields
 #> matrices:
 #>   counts  4 x 6  (sample x feature), float64
 #> hierarchies:

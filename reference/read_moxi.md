@@ -62,10 +62,10 @@ changed like those of any list:
   `time_key` are the names of columns (see below).
 
 - `axes` : A named list of the samples, of each kind of feature, and of
-  any other table, such as that of the subjects. An axis has a `role`
-  (`"sample"`, `"feature"`, `"subject"` or `"other"`) and `fields`, a
-  data frame of metadata with the names of the samples or features as
-  row names.
+  any other table, such as that of the subjects. The first is that of
+  the samples. An axis has `feature`, which is `TRUE` when its entries
+  are features, and `fields`, a data frame of metadata with the names of
+  the samples or features as row names.
 
 - `matrices` : A named list. A matrix has `values`, with row and column
   names; `row_axis` and `col_axis`, the names of its axes; `row_fields`
@@ -181,8 +181,8 @@ for a tree in a file of its own;
 #> file_written: 2026-12-22 00:00:00 UTC
 #> title: Genera on four human body sites
 #> axes:
-#>   sample  sample   4 entries, 3 fields
-#>   16s     feature  6 entries, 5 fields
+#>   sample  4 samples, 3 fields
+#>   16s     6 features, 5 fields
 #> matrices:
 #>   16s  4 x 6  (sample x 16s), integer
 #> trees:

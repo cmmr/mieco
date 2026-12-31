@@ -119,10 +119,10 @@ such as <code>title</code>, <code>data_citation</code> and <code>data_license</c
 name of the matrix to use when none is named; <code>subject_key</code> and
 <code>time_key</code> are the names of columns (see below).</p></li>
 <li><p><code>axes</code> : A named list of the samples, of each kind of feature, and of any
-other table, such as that of the subjects. An axis has a <code>role</code>
-(<code>"sample"</code>, <code>"feature"</code>, <code>"subject"</code> or <code>"other"</code>) and <code>fields</code>, a
-data frame of metadata with the names of the samples or features as
-row names.</p></li>
+other table, such as that of the subjects. The first is that of the
+samples. An axis has <code>feature</code>, which is <code>TRUE</code> when its entries are
+features, and <code>fields</code>, a data frame of metadata with the names of the
+samples or features as row names.</p></li>
 <li><p><code>matrices</code> : A named list. A matrix has <code>values</code>, with row and column
 names; <code>row_axis</code> and <code>col_axis</code>, the names of its axes; <code>row_fields</code>
 and <code>col_fields</code>, metadata that belong to this matrix only, such as its
@@ -222,8 +222,8 @@ into <code>phylo</code> objects; mieco doesn't need it.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> file_written: 2026-12-22 00:00:00 UTC</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> title: Genera on four human body sites</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> axes:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   sample  sample   4 entries, 3 fields</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   16s     feature  6 entries, 5 fields</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   sample  4 samples, 3 fields</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   16s     6 features, 5 fields</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> matrices:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   16s  4 x 6  (sample x 16s), integer</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> trees:</span>
