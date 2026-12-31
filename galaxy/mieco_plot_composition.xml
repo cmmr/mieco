@@ -1,0 +1,384 @@
+<tool id="mieco_plot_composition" name="mieco plot_composition" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Composition Barplot</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco plot_composition
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if $samples_data.groups
+            --groups "\$(column '$samples_data.data' $samples_data.groups)"
+        #end if
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.groups).strip()
+            --groups '$samples_data.groups'
+        #end if
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if str($groups_of.source) == 'table'
+        --feature_groups "@$groups_of.taxonomy::\$(column '$groups_of.taxonomy' $groups_of.rank)"
+    #elif str($groups_of.source) == 'study'
+        --feature_groups '$groups_of.rank'
+    #end if
+    #if str($n_features) != ''
+        --n_features $n_features
+    #end if
+    #if float(str($n_feature_groups)) != 5
+        --n_feature_groups $n_feature_groups
+    #end if
+    #if str($clust) != 'pcoa'
+        --clust '$clust'
+    #end if
+    #if str($heatmap) != 'false'
+        --heatmap $heatmap
+    #end if
+    #if str($pseudocount) != ''
+        --pseudocount $pseudocount
+    #end if
+    #if str($legend) != 'right'
+        --legend '$legend'
+    #end if
+    #if str($col).strip()
+        --col
+        #for $word in [w.strip() for w in str($col).replace('__cn__', '\n').splitlines() if w.strip()]
+            '$word'
+        #end for
+    #end if
+    #if str($panels).strip()
+        --panels
+        #for $word in [w.strip() for w in str($panels).replace('__cn__', '\n').splitlines() if w.strip()]
+            '$word'
+        #end for
+    #end if
+    #if float(str($max_panels)) != 12
+        --max_panels $max_panels
+    #end if
+    #if str($shared_axes) != 'y'
+        --shared_axes '$shared_axes'
+    #end if
+    --plot.format '$figure.file.format'
+    #if str($figure.file.format) == 'png'
+        #if float(str($figure.file.dpi)) != 150
+            --plot.dpi $figure.file.dpi
+        #end if
+    #end if
+    #if float(str($figure.width)) != 7
+        --plot.width $figure.width
+    #end if
+    #if float(str($figure.height)) != 7
+        --plot.height $figure.height
+    #end if
+    #if str($figure.main).strip()
+        --main '$figure.main'
+    #end if
+    --plot '$figure_file'
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Groups" help="Draws the samples in panels, one per group, separated by a gap and labelled beneath: the name of a column of data, or a vector with one value per sample (matched by name when both are named, as for permanova())."/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="Draws a panel per level of a column of data (each body site, say), with one legend: its name, or one value per sample, as groups, which can then arrange the bars within each panel."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--groups" type="text" optional="true" label="Groups" help="Draws the samples in panels, one per group, separated by a gap and labelled beneath: the name of a column of data, or a vector with one value per sample (matched by name when both are named, as for permanova()). The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--split" type="text" optional="true" label="Split" help="Draws a panel per level of a column of data (each body site, say), with one legend: its name, or one value per sample, as groups, which can then arrange the bars within each panel. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <conditional name="groups_of">
+            <param name="source" type="select" label="Groups of the features" help="Such as their phylum: each group has a hue of its own, and its most abundant features the shades of it.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A column of a table with a row per feature</option>
+                <option value="study">A rank of the taxonomy in the moxi or BIOM file of counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param name="taxonomy" type="data" format="tabular" label="Table of the features" help="Its first column has their names."/>
+                <param name="rank" argument="--feature_groups" type="data_column" data_ref="taxonomy" use_header_names="true" label="Column of groups"/>
+            </when>
+            <when value="study">
+                <param name="rank" argument="--feature_groups" type="text" optional="false" label="Rank" help="Such as Phylum.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--n_features" type="integer" optional="true" min="1" label="How many features to draw" help="Without feature_groups, the n_features with the largest mean proportion (default 12); with them, the n_features most abundant members of each drawn group (default 4, microshades' maximum). Empty: The 12 most abundant features; with feature_groups, the 4 most abundant of each group."/>
+        <param argument="--n_feature_groups" type="integer" value="5" min="1" label="With feature_groups, how many groups to draw in colour" help="Those with the largest mean proportion."/>
+        <param argument="--clust" type="select" label="How the samples are ordered, within each group" help="Pcoa, along the first axis of a principal coordinates analysis of their Aitchison distances; by the leaves of a clustering, of any of the linkage methods; or none, as in the table.">
+            <option value="pcoa" selected="true">pcoa</option>
+            <option value="average">average</option>
+            <option value="complete">complete</option>
+            <option value="single">single</option>
+            <option value="ward.D">ward.D</option>
+            <option value="ward.D2">ward.D2</option>
+            <option value="mcquitty">mcquitty</option>
+            <option value="median">median</option>
+            <option value="centroid">centroid</option>
+            <option value="none">none</option>
+        </param>
+        <param argument="--heatmap" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Heatmap" help="Also draw, below the bars, a heatmap of the drawn features' centred log ratios (see Details)."/>
+        <param argument="--pseudocount" type="float" optional="true" min="0" label="Pseudocount" help="Added to every count before taking logs, for the ordering and the heatmap only: the bars show the proportions themselves. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+            <validator type="in_range" min="0" exclude_min="true"/>
+        </param>
+        <param argument="--legend" type="select" label="Where to draw the legend, outside the plot" help="Right (the default), bottom, or nothing (or no) for none.">
+            <option value="right" selected="true">right</option>
+            <option value="bottom">bottom</option>
+            <option value="false">none</option>
+        </param>
+        <param argument="--col" type="text" area="true" optional="true" label="Colours to replace the defaults" help="One per drawn segment, from the bottom of the bars to the top. One per line.">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--panels" type="text" area="true" optional="true" label="Which levels to draw, by name or by number" help="Only with split. One per line.">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--max_panels" type="integer" value="12" min="1" label="Max panels" help="The most levels to draw, the first ones; the caption says how many are left out. Only with split."/>
+        <param argument="--shared_axes" type="select" label="Which axes the panels share" help="Both, x, y or none. Only with split.">
+            <option value="both">both</option>
+            <option value="x">x</option>
+            <option value="y" selected="true">y</option>
+            <option value="none">none</option>
+        </param>
+        <section name="figure" title="Figure" expanded="true">
+            <conditional name="file">
+                <param name="format" type="select" label="Format of the figure" help="SVG and PDF can be enlarged and edited; PNG is a picture.">
+                    <option value="svg" selected="true">SVG</option>
+                    <option value="pdf">PDF</option>
+                    <option value="png">PNG</option>
+                </param>
+                <when value="svg"/>
+                <when value="pdf"/>
+                <when value="png">
+                    <param name="dpi" type="integer" value="150" min="1" label="Pixels to the inch" help="150 is for a screen; 300 or 600 for print."/>
+                </when>
+            </conditional>
+            <param name="width" type="float" value="7" min="0.1" label="Width of the figure, in inches"/>
+            <param name="height" type="float" value="7" min="0.1" label="Height of the figure, in inches"/>
+            <param name="main" type="text" optional="true" label="Title of the figure" help="Empty: the figure's own.">
+                <expand macro="sanitize"/>
+            </param>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The figure and the table of what it draws are always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="figure_file" format="svg" label="${tool.name} on ${on_string}">
+            <change_format>
+                <when input="figure.file.format" value="pdf" format="pdf"/>
+                <when input="figure.file.format" value="png" format="png"/>
+            </change_format>
+        </data>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}: table"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="3">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="groups" value="2"/>
+            </conditional>
+            <conditional name="groups_of">
+                <param name="source" value="table"/>
+                <param name="taxonomy" value="taxonomy.tsv" ftype="tabular"/>
+                <param name="rank" value="5"/>
+            </conditional>
+            <param name="n_feature_groups" value="6"/>
+            <section name="figure">
+                <conditional name="file">
+                    <param name="format" value="svg"/>
+                </conditional>
+            </section>
+            <param name="outputs" value="result"/>
+            <output name="figure_file" ftype="svg">
+                <assert_contents>
+                    <has_text text="&lt;svg"/>
+                    <has_text text="Blautia"/>
+                </assert_contents>
+            </output>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--groups "/>
+                <has_text text="--data "/>
+                <has_text text="--feature_groups "/>
+                <has_text text="--n_feature_groups "/>
+                <has_text text="--plot "/>
+            </assert_command>
+        </test>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="groups" value="2"/>
+            </conditional>
+            <conditional name="groups_of">
+                <param name="source" value="table"/>
+                <param name="taxonomy" value="taxonomy.tsv" ftype="tabular"/>
+                <param name="rank" value="5"/>
+            </conditional>
+            <param name="n_feature_groups" value="6"/>
+            <section name="figure">
+                <conditional name="file">
+                    <param name="format" value="pdf"/>
+                </conditional>
+                <param name="main" value="Gut &amp; diet"/>
+            </section>
+            <output name="figure_file" ftype="pdf">
+                <assert_contents>
+                    <has_text text="%PDF-1.4"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--main "/>
+            </assert_command>
+        </test>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="groups" value="2"/>
+            </conditional>
+            <conditional name="groups_of">
+                <param name="source" value="table"/>
+                <param name="taxonomy" value="taxonomy.tsv" ftype="tabular"/>
+                <param name="rank" value="5"/>
+            </conditional>
+            <param name="n_feature_groups" value="6"/>
+            <section name="figure">
+                <conditional name="file">
+                    <param name="format" value="png"/>
+                    <param name="dpi" value="72"/>
+                </conditional>
+                <param name="width" value="5"/>
+                <param name="height" value="4"/>
+            </section>
+            <output name="figure_file" ftype="png">
+                <assert_contents>
+                    <has_image_width width="360"/>
+                    <has_image_height height="288"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--plot.dpi "/>
+                <has_text text="--plot.width "/>
+                <has_text text="--plot.height "/>
+            </assert_command>
+        </test>
+        <test expect_num_outputs="2">
+            <param name="counts" value="study.biom" ftype="biom1"/>
+            <conditional name="samples_data">
+                <param name="source" value="study"/>
+                <param name="data" value="study.biom" ftype="biom1"/>
+                <param name="split" value="visit"/>
+            </conditional>
+            <conditional name="groups_of">
+                <param name="source" value="study"/>
+                <param name="rank" value="Phylum"/>
+            </conditional>
+            <param name="clust" value="none"/>
+            <param name="legend" value="false"/>
+            <param name="panels" value="first&#10;third"/>
+            <param name="shared_axes" value="both"/>
+            <output name="figure_file" ftype="svg">
+                <assert_contents>
+                    <has_text text="third"/>
+                    <not_has_text text="Firmicutes"/>
+                </assert_contents>
+            </output>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_text text="Firmicutes"/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
+    <help><![CDATA[
+Composition Barplot
+=====================
+
+Stacked bars of relative abundance, one per sample, drawn so that they can be read: the samples ordered by their compositions (neighbouring bars are similar), the most abundant features on the common baseline, and, with ``feature_groups``, one hue per higher-level group (such as a phylum) with shades for its most abundant members (microshades' idea; Dahl et al. 2022). An optional heatmap of centred log ratios below the bars gives every drawn feature its own aligned row.
+
+**What it gives**
+
+The figure, as SVG, PDF or PNG, and a table of what it draws. The moxi file has all that R's function returns, as its help says it:
+
+A list of what was drawn:
+
+- ``proportions``: a matrix of the segments (rows, in stack order from the bottom, named by feature, ``Other <group>`` or ``Other``) by the drawn samples (columns, in their drawn order). Each column sums to 1.
+- ``col``: the segments' colours, named by segment.
+- ``order``: the drawn samples' positions in ``counts``, in their drawn order.
+- ``x``: the bars' positions on the x axis, as ``graphics::barplot()`` returns them.
+- ``table``: the same as a data frame, a row per drawn sample and segment: ``sample``, ``group`` (with ``groups``), ``feature`` (the segment) and ``proportion``; with ``split``, after the split column.
+- ``level`` and ``split`` (with ``split``): each drawn sample's level, a factor, and what was split (``by``, ``levels`` and ``samples``, as in mieco_split). The samples are in the order of the levels, and ``x`` is within each one's panel (``NA`` for a level that wasn't drawn).
+- ``clr``: with ``heatmap = yes``, the heatmap's values (drawn features by drawn samples).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+**Not offered here**
+
+- ``sub, caption, xlab, ylab, cex``: The other titles, and the size of the text.
+
+The function's own page: https://cmmr.github.io/mieco/reference/plot_composition.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1128/mra.00795-22</citation>
+        <citation type="doi">10.3389/fbinf.2024.1331043</citation>
+        <citation type="doi">10.12688/f1000research.151662.1</citation>
+        <citation type="doi">10.3389/fmicb.2017.02224</citation>
+    </expand>
+</tool>

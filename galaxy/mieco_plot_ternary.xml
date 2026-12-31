@@ -1,0 +1,344 @@
+<tool id="mieco_plot_ternary" name="mieco plot_ternary" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Ternary Plot</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco plot_ternary
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if $samples_data.groups
+            --groups "\$(column '$samples_data.data' $samples_data.groups)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.groups).strip()
+            --groups '$samples_data.groups'
+        #end if
+    #end if
+    #if str($parts).strip()
+        --parts
+        #for $word in [w.strip() for w in str($parts).replace('__cn__', '\n').splitlines() if w.strip()]
+            '$word'
+        #end for
+    #end if
+    #if str($pseudocount) != ''
+        --pseudocount $pseudocount
+    #end if
+    #if str($center) != 'false'
+        --center $center
+    #end if
+    #if str($ellipses) != 'none'
+        --ellipses '$ellipses'
+    #end if
+    #if str($grid) != 'true'
+        --grid $grid
+    #end if
+    #if float(str($labels)) != 10
+        --labels $labels
+    #end if
+    #if str($legend) != 'right'
+        --legend '$legend'
+    #end if
+    #if str($col).strip()
+        --col
+        #for $word in [w.strip() for w in str($col).replace('__cn__', '\n').splitlines() if w.strip()]
+            '$word'
+        #end for
+    #end if
+    #if str($pch).strip() != ''
+        --pch $pch
+    #end if
+    #if str($hulls) != 'false'
+        --hulls $hulls
+    #end if
+    #if str($spiders) != 'false'
+        --spiders '$spiders'
+    #end if
+    #if float(str($fill)) != 0
+        --fill $fill
+    #end if
+    #if float(str($advanced.conf_level)) != 0.95
+        --conf_level $advanced.conf_level
+    #end if
+    --plot.format '$figure.file.format'
+    #if str($figure.file.format) == 'png'
+        #if float(str($figure.file.dpi)) != 150
+            --plot.dpi $figure.file.dpi
+        #end if
+    #end if
+    #if float(str($figure.width)) != 7
+        --plot.width $figure.width
+    #end if
+    #if float(str($figure.height)) != 7
+        --plot.height $figure.height
+    #end if
+    #if str($figure.main).strip()
+        --main '$figure.main'
+    #end if
+    --plot '$figure_file'
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="The samples' groups" help="The name of a column of data, or a vector with one value per sample (matched to the samples by name when both are named, as for permanova())."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--groups" type="text" optional="true" label="The samples' groups" help="The name of a column of data, or a vector with one value per sample (matched to the samples by name when both are named, as for permanova()). The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--parts" type="text" area="true" optional="true" label="Three features, one for each corner of the triangle" help="Bottom left, bottom right, top. A point is then a sample. Empty: a point is a feature, by its abundance in three groups of samples, which are needed then. One per line.">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--pseudocount" type="float" optional="true" min="0" label="Added to each of the three part sums before taking logs" help="Only with parts, and center = yes or ellipses. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">
+            <validator type="in_range" min="0" exclude_min="true"/>
+        </param>
+        <param argument="--center" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Center" help="Whether to centre the points, perturbing each by the inverse of their geometric mean so that it moves to the middle of the triangle (see Centring). Only with parts."/>
+        <param argument="--ellipses" type="select" label="Ellipses" help="None (the default), confidence for a confidence region of each group's mean, or prediction for a region that holds a new sample of the group, at conf_level (see Ellipses); or any other kind that an ordination's plots draw (ord_plots): data, data_t, sd, se or ehull. Only with parts.">
+            <option value="none" selected="true">none</option>
+            <option value="confidence">confidence</option>
+            <option value="prediction">prediction</option>
+            <option value="data">data</option>
+            <option value="data_t">data_t</option>
+            <option value="sd">sd</option>
+            <option value="se">se</option>
+            <option value="ehull">ehull</option>
+        </param>
+        <param argument="--grid" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Grid" help="Whether to draw gridlines at proportions 0.2, 0.4, 0.6 and 0.8 of each part, labelled on the edge they meet."/>
+        <param argument="--labels" type="integer" value="10" min="0" label="How many features to name, the most abundant first" help="A number, Inf (or yes) for all, or 0 (or no) for none. Only without parts."/>
+        <param argument="--legend" type="select" label="Where to put the legend, outside the plot" help="Right (the default) or bottom, or nothing (or no) for none.">
+            <option value="right" selected="true">right</option>
+            <option value="bottom">bottom</option>
+            <option value="false">none</option>
+        </param>
+        <param argument="--col" type="text" area="true" optional="true" label="The points' colours" help="One per line.">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--pch" type="text" optional="true" label="The points' symbols, as for plot()" help="Numbers, separated by spaces.">
+            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        </param>
+        <param argument="--hulls" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Hulls" help="Whether to draw each group's convex hull, in ilr coordinates (see Ellipses). Only with parts."/>
+        <param argument="--spiders" type="select" label="Whether to join each sample to its group's centre, in ilr coordinates" help="No (the default), yes or centroid for the centre of the log ratios (the closed geometric mean), or median for their spatial median. Only with parts.">
+            <option value="centroid">centroid</option>
+            <option value="median">median</option>
+            <option value="false" selected="true">none</option>
+        </param>
+        <param argument="--fill" type="float" value="0" min="0" max="1" label="Fill" help="The opacity of the group's colour that fills the ellipses and hulls, under the points: from 0 (the default: no fill) to 1. Only with parts."/>
+        <section name="advanced" title="More options" expanded="false">
+            <param argument="--conf_level" type="float" value="0.95" min="0" max="1" label="Conf level" help="The confidence level of ellipses, strictly between 0 and 1, or nothing with sd and se for one standard deviation or error (see ord_plots).">
+                <validator type="in_range" min="0" exclude_min="true" max="1" exclude_max="true"/>
+            </param>
+        </section>
+        <section name="figure" title="Figure" expanded="true">
+            <conditional name="file">
+                <param name="format" type="select" label="Format of the figure" help="SVG and PDF can be enlarged and edited; PNG is a picture.">
+                    <option value="svg" selected="true">SVG</option>
+                    <option value="pdf">PDF</option>
+                    <option value="png">PNG</option>
+                </param>
+                <when value="svg"/>
+                <when value="pdf"/>
+                <when value="png">
+                    <param name="dpi" type="integer" value="150" min="1" label="Pixels to the inch" help="150 is for a screen; 300 or 600 for print."/>
+                </when>
+            </conditional>
+            <param name="width" type="float" value="7" min="0.1" label="Width of the figure, in inches"/>
+            <param name="height" type="float" value="7" min="0.1" label="Height of the figure, in inches"/>
+            <param name="main" type="text" optional="true" label="Title of the figure" help="Empty: the figure's own.">
+                <expand macro="sanitize"/>
+            </param>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The figure and the table of what it draws are always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="figure_file" format="svg" label="${tool.name} on ${on_string}">
+            <change_format>
+                <when input="figure.file.format" value="pdf" format="pdf"/>
+                <when input="figure.file.format" value="png" format="png"/>
+            </change_format>
+        </data>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}: table"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="3">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="groups" value="2"/>
+            </conditional>
+            <param name="parts" value="Bacteroides&#10;Faecalibacterium&#10;Blautia"/>
+            <section name="figure">
+                <conditional name="file">
+                    <param name="format" value="svg"/>
+                </conditional>
+            </section>
+            <param name="outputs" value="result"/>
+            <output name="figure_file" ftype="svg">
+                <assert_contents>
+                    <has_text text="&lt;svg"/>
+                    <has_text text="Blautia"/>
+                </assert_contents>
+            </output>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--parts "/>
+                <has_text text="--groups "/>
+                <has_text text="--data "/>
+                <has_text text="--plot "/>
+            </assert_command>
+        </test>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="groups" value="2"/>
+            </conditional>
+            <param name="parts" value="Bacteroides&#10;Faecalibacterium&#10;Blautia"/>
+            <section name="figure">
+                <conditional name="file">
+                    <param name="format" value="pdf"/>
+                </conditional>
+                <param name="main" value="Gut &amp; diet"/>
+            </section>
+            <output name="figure_file" ftype="pdf">
+                <assert_contents>
+                    <has_text text="%PDF-1.4"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--main "/>
+            </assert_command>
+        </test>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="groups" value="2"/>
+            </conditional>
+            <param name="parts" value="Bacteroides&#10;Faecalibacterium&#10;Blautia"/>
+            <section name="figure">
+                <conditional name="file">
+                    <param name="format" value="png"/>
+                    <param name="dpi" value="72"/>
+                </conditional>
+                <param name="width" value="5"/>
+                <param name="height" value="4"/>
+            </section>
+            <output name="figure_file" ftype="png">
+                <assert_contents>
+                    <has_image_width width="360"/>
+                    <has_image_height height="288"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--plot.dpi "/>
+                <has_text text="--plot.width "/>
+                <has_text text="--plot.height "/>
+            </assert_command>
+        </test>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="groups" value="6"/>
+            </conditional>
+            <param name="labels" value="3"/>
+            <output name="figure_file" ftype="svg">
+                <assert_contents>
+                    <has_text text="clinic C"/>
+                </assert_contents>
+            </output>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines n="31"/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
+    <help><![CDATA[
+Ternary Plot
+==============
+
+Draws three-part compositions in a ternary diagram: an equilateral triangle whose vertices are the pure parts, where each point's distance from an edge is its share of the part at the opposite vertex. It has two modes:
+
+- **Samples mode** (``parts`` given): one point per sample, at its three-part subcomposition, such as three phyla, or Bacteroidota, Bacillota and everything else. The points can be **centred** (``center = yes``) and given **confidence or prediction regions** (``ellipses``), per group.
+- **Features mode** (``parts = nothing``): one point per feature, at its mean relative abundance in each of three sample groups (``groups``), sized by its overall abundance, to show where each feature is enriched.
+
+**What it gives**
+
+The figure, as SVG, PDF or PNG, and a table of what it draws. The moxi file has all that R's function returns, as its help says it:
+
+A data frame with one row per point (sample or feature): the three closed proportions as drawn (centred, with ``center = yes``), named after the parts or groups; ``x`` and ``y``, the point's coordinates; and ``group`` (samples mode, with ``groups``) or ``abundance`` (features mode: the mean relative abundance that sizes the point). Its attributes:
+
+- ``mode``: ``samples`` or ``features``.
+- ``center``: the centre g that was removed, named by part, or ``nothing``.
+- ``pseudocount``: the pseudocount added to the part sums (``0`` for none).
+- ``ellipses``: a list with one matrix per drawn region, named by group (``all`` without ``groups``): 200 points with the three proportions, ``x`` and ``y`` as columns. Empty without ellipses.
+- ``hulls``: the same for the drawn hulls: 50 points per edge (a hull of two points is 51 points along its one edge).
+- ``spiders``: a list with a one-row matrix per group, the centre its spiders join, with the same five columns.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+**Not offered here**
+
+- ``sub, caption, xlab, ylab, cex``: The other titles, and the size of the text.
+
+The function's own page: https://cmmr.github.io/mieco/reference/plot_ternary.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1023/A:1014826205533</citation>
+        <citation type="doi">10.1023/A:1023818214614</citation>
+        <citation type="doi">10.18637/jss.v087.c03</citation>
+    </expand>
+</tool>

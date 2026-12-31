@@ -151,6 +151,9 @@ Contaminant Identification (decontam)
 
 Find the features (ASVs, OTUs, taxa, ...) that come from contaminating DNA, by decontam's two signatures of contamination (Davis et al. 2018):
 
+- **Frequency:** a contaminant adds a roughly constant amount of DNA to every sample, so its relative abundance falls as the sample's total DNA concentration rises: it goes as 1/C. A true sequence's relative abundance doesn't depend on C. Needs ``conc``.
+- **Prevalence:** a contaminant is present in more of the negative controls than of the true samples. Needs ``neg``.
+
 **What it gives**
 
 As R's help says it. The data frame is the table here, and all else, attributes too, is in the moxi file.
