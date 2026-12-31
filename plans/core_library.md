@@ -2081,6 +2081,13 @@ For the owner; none is settled.
   object>` when fitting, and Python's `Result.save()` writes no methods
   paragraph.
 
+- **moxi's library 0.7.0: axes without roles (2026-12-30, the owner).** An
+  axis has a flag for features in place of a role, the first axis is the
+  samples', and the keys for subjects and batches may refer to any axis.
+  `read_moxi()` gives `feature` for each axis; which axis holds the subjects
+  is told by the refs (`mi_moxi_is_subjects()`). Every `.moxi` file was
+  written again; files written with roles are no longer read.
+
 ## Where the samples are (decided 2026-12-25, the owner)
 
 Two conventions exist, and each keeps its place.
