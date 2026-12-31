@@ -85,7 +85,7 @@ The parts of [cli.md](cli.md), and where they stand:
 | `plot_*` on a result file (`mieco plot_scatter --x ord.moxi --plot fig.svg --groups site --data meta.tsv`), with `--out`, `--result`, `--call`, `check`, `--help` and `schema` | 43 commands: those of `plot_*` that draw a result. `plot_tree` of `lefse()`'s alone |
 | `methods` in a result file | yes, but for who ran it (below) |
 | HDF5 | refused, as by the contract |
-| The other functions: 25 that are not native ("What is left"), and 25 that have no command in either program | status 3 |
+| The other functions: 25 that are not native ("What is left"), and those that have no command in either program (`CLI_REASONS`, `R/cli.r`; until 2026-12-31 the 10 `match_*` were among them) | status 3 |
 
 **What it says for what it lacks:** status 3, with the class
 `mieco_cli_unsupported` that the contract's program has for "can't be done

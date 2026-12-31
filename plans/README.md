@@ -382,8 +382,8 @@ first: in the core, which lays every plot out (`src/core/figure_*.c`,
   `R/stat_tests.r`. Methods that return tables or take two inputs are plain
   functions, with no wrapper.
 - **Aliases:**
-  - Matching tries an exact name or alias first (`match_name()` in
-    `R/utils.r`), then prefixes.
+  - Matching tries an exact name or alias first (`mi_match_name()`
+    in `src/core/metrics.c`), then prefixes.
   - Keep `cap` for `capscale`.
   - Check every new alias against all the registries with the snippet
     below.
@@ -622,11 +622,12 @@ Names still worth a word of warning in the docs:
 - `mds` is SMACOF, not classical MDS (that's `pcoa`).
 
 
-To check a new alias (run with mieco installed):
+To check a new alias (run at the repository's root, with mieco installed):
 
 ```r
+sys.source('tests/full/kernels/utils.r', e <- new.env(parent = asNamespace('mieco')))
 for (reg in c('METRICS', 'ORDINATIONS', 'COUNT_ORDS', 'DIST_TESTS', 'ZERO_REPLACEMENTS', 'DA_TESTS', 'ALPHA_TESTS'))
-  print(grep('^newalias', names(mieco:::exact_names(reg)), value = TRUE))
+  print(grep('^newalias', names(e$exact_names(reg)), value = TRUE))
 ```
 
 

@@ -7,12 +7,14 @@ weren't, what each takes from R, and whether it can move; then what was moved, a
 `composition_power()` and `da_sensitivity()` are the core's, in R, Python and the C program. What still
 computes in R is what mgcv fits, and tables that are made to be drawn. (Since 2026-12-31 also the listers,
 `alpha_table()`, `da_table()`, `split_level()` and `methods_text()`, 317: "The small functions", below; and the five that draw a
-table, 322: [core_plots.md](core_plots.md), "Functions that draw what they compute". Only mgcv's two are left.)
+table, 322: [core_plots.md](core_plots.md), "Functions that draw what they compute"; and the ten `match_*()`, 332: "One method by name", below.
+Only mgcv's two are left.)
 
 The list is every export of `NAMESPACE` whose body has neither `native_fn()` nor `native_predict()`, without
 what computes nothing of its own: printing, the replay of plots (`plot_<kind>()`, one line each in `R/plot_fns.r`),
 the command line (`mieco_cli()`), the schema (`mieco_schema()`, `mieco_check()`, `mieco_resolve()`), and accessors
-(`list_*()`, `match_*()`, `is_mieco()`, `methods_text()`, `n_cpus()`, `mieco_data()`).
+(`list_*()`, `match_*()`, `is_mieco()`, `methods_text()`, `n_cpus()`, `mieco_data()`). (Of these the listers, the
+matchers and `methods_text()` are the core's since.)
 
 ## The list
 
@@ -128,7 +130,60 @@ as people write them, in the old package and the new. *Not run:* macOS; Galaxy's
 - **A new function that returns a result**: a row of `SENTENCES` in `call_methods.c`.
 - **Tests:** every value of every argument of the listers (3,474 calls), `methods_text()` of 21,177 results' histories and 52,000 made-up ones, 12,290 tables and
   7,684 levels were compared once with the R code's; `native_reread.rds` and `methods_text.rds` hold some. The listers are held to the registries (`test-registries.r`).
-- **Not done:** the `match_*()` functions, R's only (the core has them for itself: `mi_schema_match()`); tools in Galaxy and nf-core (`ABOUT`, `galaxy_tools.py`): none, on purpose.
+- **Not done:** tools in Galaxy and nf-core (`ABOUT`, `galaxy_tools.py`): none, on purpose. (The `match_*()` functions: next.)
+
+
+## One method by name
+
+2026-12-31. The ten `match_*()` (`match_metric()`, `match_norm()`, `match_dist_ord()`, `match_count_ord()`, `match_dist_test()`,
+`match_alpha_test()`, `match_da_test()`, `match_feature_assoc()`, `match_zero_replacement()`, `match_batch_correction()`), ported from mieco's
+own R code (MIT, the owner's); no other source was read.
+
+- **Which method a name is** was in the core already, for the wrappers, with its errors: `mi_match_row()`, `mi_match_da_test()`,
+  `mi_match_metric()`, `mi_zero_method()`. The ten ask the same (`call_registry.c`), so a wrapper and its matcher can't differ. New are the matching
+  among some of a registry (`mi_match_row_of()`, `mi_match_metric_of()`: `groups`; `div`, `phylo`, ...) and the normalizations that a name
+  fits (`mi_schema_norms()`, taken out of `mi_schema_match()`).
+- **What it gives of the method** is a row of the schema's, as `list_*(val = "list")` gives it (`one_method()`); `func` is a name, for which R
+  puts the function (`native_read()`).
+- **They are commands** of both programs, as the listers are: a table of `name` and `value`. They were not until now (`CLI_REASONS`).
+- **Gone from R:** `match_name()`, `exact_names()`, `make_haystack()`, `registry_info()` and each registry's own. The tests that no name is
+  taken twice have two of them in `tests/full/kernels/utils.r`.
+
+**How it was tested.** 46,540 calls of the old code: every id, name and alias of every registry with every matcher, every beginning of its own,
+2,500 misspelt ones each, what is no name (numbers, `NA`, factors, text in other alphabets), and `match_metric()`'s and `match_dist_test()`'s other
+arguments, in the C locale and in UTF-8.
+
+| | Calls | Identical | Differing |
+|:--|--:|--:|--:|
+| `match_metric()` | 13,551 | 12,213 | 1,338 |
+| `match_dist_test()` | 8,912 | 8,911 | 1 |
+| the other eight | 24,077 | 24,071 | 6 |
+
+"Identical" is `identical()`: the value, or the error's words, class and argument (of an error that lists options, in the C locale: next). 4,072 of the calls
+are kept, `native_match.rds`; what is said of each method is held to R's registries (`test-registries.r`).
+
+Of the calls that the other bindings can write, 9,000 in Python and 2,187 by the program in C gave R's result, or its error, every one.
+
+**What was run** (2026-12-31, Linux x86-64, R 4.3.3): the build tier with the C program (75,282 results); 20 files of the validation tier; CTest with
+`MIECO_SAME_BITS=1`, and with gcc's address and undefined-behaviour sanitizers; Python's tests. *Not run:* other versions of R, Windows, Arm, macOS; nf-test
+and `planemo` (their files didn't change).
+
+**Where the two differ**
+
+- `match_metric(div = NA)` was an error of `match.arg()`'s, against its help; it is both kinds now, as in `list_metrics()`.
+- `div`, `phylo`, `weighted`, `int_only`, `true_metric` that are none of their values: the words of `list_metrics()`, an input error; they were base R's ("the
+  condition has length > 1", "missing value where TRUE/FALSE needed"). `list(TRUE)` is refused, which was taken as `TRUE`.
+- A 1 x 1 matrix of text as the name was an error of `Ops.data.frame()`'s, and is taken as the text.
+- Options in an error are in the order of their bytes in every locale, where R's `sort()` went by the locale ("chao_jaccard, chao1" in UTF-8).
+- In R's C locale, letters beyond ASCII whose lower case is an ASCII letter (the Kelvin sign) count as that letter, as in UTF-8.
+
+**Found, not changed**
+
+- `match_metric("Chao1")`, the metric's own name, is ambiguous: without its digit it is also an alias of `chao_jaccard`. (`"chao1"` is the id, and
+  `alpha_div(x, "Chao1")` looks among alpha's only.) *An exact name with its digits first, as `match_da_test()` has it.*
+- `match_norm()` doesn't give `negative`, though its help, and `list_norms("list")`, have it. *Give it.*
+- `match_metric(NA_character_)` says "missing value where TRUE/FALSE needed", as `alpha_div()` does; its nine siblings say "must not be NA". *Say so too, in
+  `mi_match_metric()`.*
 
 
 ## What is left
