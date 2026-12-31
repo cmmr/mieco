@@ -488,6 +488,22 @@ mi_node *mi_category_negative (const mi_node *x) {
   return out;
 }
 
+int mi_moxi_is_subjects (moxi_file *f, uint32_t axis) {
+  moxi_info info;
+  moxi_axis a;
+  moxi_get_info(f, &info);
+  if (moxi_get_axis(f, axis, &a) != MOXI_OK) return 0; // # nocov
+  if (axis != 0 && !a.is_feature && a.name.len == 7 && memcmp(a.name.ptr, "subject", 7) == 0) return 1;
+  for (uint32_t k = 0; k < info.n_axes; k++) {
+    uint32_t        no;
+    moxi_field      c;
+    moxi_array_info of;
+    if (moxi_axis_key(f, k, MOXI_KEY_SUBJECT, &no) != MOXI_OK || moxi_get_field(f, no, &c) != MOXI_OK) continue;
+    if (moxi_get_array(f, c.array, &of) == MOXI_OK && of.logical == MOXI_L_REF && of.logical_param == axis) return 1;
+  }
+  return 0;
+}
+
 static void read_roles (const reader_t *r, int side, mi_moxi_t *out) {
   static const int KEYS[MI_N_KEYS] = { MOXI_KEY_SUBJECT, MOXI_KEY_TIME, MOXI_KEY_BATCH };
   for (int k = 0; k < MI_N_KEYS; k++) {
@@ -897,7 +913,7 @@ void mi_moxi_parts (moxi_file *f, const char *matrix, int want, const mi_source_
   for (int k = 0; k < 2; k++) {
     moxi_axis a;
     ok(&r, moxi_get_axis(r.f, r.axis[k], &a));
-    samples[k]   = a.role == MOXI_ROLE_SAMPLE;
+    samples[k]   = r.axis[k] == 0;   // (The sample axis is the first.)
     axis_name[k] = text_of(&r, a.name);
   }
   if (samples[0] == samples[1])

@@ -2,6 +2,8 @@
 
 > **2026-12-30, later (the owner):** the event axis, `time_end_key` and `sample_key` are cut from moxi 0.3 and deferred until a tool reads one. 0.3 keeps roles sample, feature, subject and other, and the keys `subject_key` and `time_key`; and `batch_key` was added, and an axis can say that it has no such key.
 
+> **2026-12-31 (the owner):** no roles at all. An axis has one flag, for features; axis 0 is the sample axis by its position; the subjects and the batches can be on any axis; what is above and below a sample is told by refs, without recommended names. moxi's library 0.7.0, format still 0.3, and in mieco the same day. What is said of roles below is of before.
+
 **2026-12-30: written into `cmmr/moxi`** (`03cef15`) as version 0.3 of the
 format: `spec/moxi-format.md` (8.1, 15.1 to 15.3, 15.7, 17), `docs/design.md`
 sections 2.1 to 2.4, 12.1 and 12.2, and what is to be implemented in `plans/format-0.3.md` and

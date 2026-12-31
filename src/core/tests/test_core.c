@@ -3025,7 +3025,7 @@ static const char *read_odd (const odd_result_t *o, int *same) {
   if (MI_GUARD()) {
     mi_call_reset();
     moxi_writer *w = mi_moxi_new();
-    mi_moxi_ok(w, moxi_add_axis(w, "sample", 6, MOXI_ROLE_SAMPLE, mi_moxi_strings(w, NULL, 0), NULL));
+    mi_moxi_ok(w, moxi_add_axis(w, "sample", 6, 0, mi_moxi_strings(w, NULL, 0), NULL));
     if (o->version) odd_column(w, "mieco:result", mi_moxi_column(w, mi_node_integer(NULL, o->version)));
     odd_column(w, "mieco:node_type",       mi_moxi_column(w, mi_node_wrap(NULL, MI_T_INTEGER, o->type,   (size_t) o->n)));
     odd_column(w, "mieco:node_length",     mi_moxi_column(w, mi_node_wrap(NULL, MI_T_INTEGER, o->length, (size_t) o->n)));

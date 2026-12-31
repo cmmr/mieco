@@ -196,13 +196,13 @@ static const char *const *names_or_numbers (const mi_node *own, int n) {
   return s;
 }
 
-static uint32_t add_axis (moxi_writer *w, const char *name, uint8_t role, const char *const *ids, int n, const char *arg, const char *what) {
+static uint32_t add_axis (moxi_writer *w, const char *name, int is_feature, const char *const *ids, int n, const char *arg, const char *what) {
   int     *first;
   uint32_t no;
   for (int k = 0; k < n; k++) if (!ids[k] || !*ids[k]) mi_input_error(arg, NULL, "`%s` has a %s without a name, which a file can't hold.", arg, what);
   mi_match_names(ids, n, ids, n, &first);
   for (int k = 0; k < n; k++) if (first[k] != k) mi_input_error(arg, NULL, "`%s` has two %ss with the name \"%s\", which a file can't hold.", arg, what, ids[k]);
-  mi_moxi_ok(w, moxi_add_axis(w, name, strlen(name), role, mi_moxi_strings(w, ids, (size_t) n), &no));
+  mi_moxi_ok(w, moxi_add_axis(w, name, strlen(name), is_feature, mi_moxi_strings(w, ids, (size_t) n), &no));
   return no;
 }
 
@@ -287,7 +287,7 @@ static uint32_t add_subjects (moxi_writer *w, const mi_node *x, moxi_file *from)
     moxi_axis r;
     moxi_get_axis(from, a, &r);
     mi_names_add(&taken, mi_text("%.*s", (int) r.name.len, r.name.ptr));
-    if (axis != MOXI_NONE || r.role != MOXI_ROLE_SUBJECT) continue;
+    if (axis != MOXI_NONE || !mi_moxi_is_subjects(from, a)) continue;
     const mi_node *ids = mi_moxi_column_at(from, r.ids_array, &src);
     int            all = 1;
     mi_match_names(own, n, ids->v.s, (int) ids->n, &at);
@@ -306,7 +306,7 @@ static uint32_t add_subjects (moxi_writer *w, const mi_node *x, moxi_file *from)
       at[i] = entry[first[i]];
     }
     for (int k = 2; mi_names_find(&taken, name) >= 0; k++) name = mi_text("subject_%d", k);
-    mi_moxi_ok(w, moxi_add_axis(w, name, strlen(name), MOXI_ROLE_SUBJECT, mi_moxi_strings(w, ids, (size_t) m), &axis));
+    mi_moxi_ok(w, moxi_add_axis(w, name, strlen(name), 0, mi_moxi_strings(w, ids, (size_t) m), &axis));
   }
   else for (int i = 0; i < n; i++) if (!own[i]) at[i] = none;
   moxi_values v;
@@ -637,12 +637,12 @@ void mi_moxi_add_study (moxi_writer *w, const mi_study_t *s, mi_study_at_t *at) 
     }
   }
 
-  at->samples = add_axis(w, "sample", MOXI_ROLE_SAMPLE, ids, n, s->counts ? "counts" : "data", "sample");
+  at->samples = add_axis(w, "sample", 0, ids, n, s->counts ? "counts" : "data", "sample");
   for (int k = 0; k < MI_N_KEYS; k++) if (s->key[k]) check_key(k, s->key[k], column_named(s->data, s->key[k]));
   if (s->data) add_data(w, at->samples, s->data, ids, n, s->key, NULL);
   for (int k = 0; k < MI_N_KEYS; k++) if (s->key[k]) mi_moxi_text(w, MOXI_OWNER_FILE, 0, MI_KEY_ATTR[k], s->key[k]);
   if (!s->counts) return;
-  at->features = add_axis(w, "feature", MOXI_ROLE_FEATURE, features, all, map ? "tree" : "counts", "feature");
+  at->features = add_axis(w, "feature", 1, features, all, map ? "tree" : "counts", "feature");
   if (s->taxonomy) add_taxonomy(w, at->features, s->taxonomy, features, all);
   add_counts(w, s, &t, margin, at->features, map, &at->matrix);
   if (are_counts(t.values)) mi_moxi_text(w, MOXI_OWNER_MATRIX, at->matrix, "value_type", "count");
@@ -667,6 +667,7 @@ static moxi_file *with_keys (moxi_file *f, const mi_study_t *s) {
     if (!name) continue;
     uint32_t       field = moxi_find_field(f, MOXI_OWNER_AXIS, 0, name, strlen(name)), a, other;
     moxi_field     fd;
+    moxi_array_info of;
     const mi_node *x = NULL;
     if (field != MOXI_NONE) { moxi_get_field(f, field, &fd); x = mi_moxi_column_at(f, fd.array, &src); }
     check_key(k, name, x);
@@ -681,7 +682,8 @@ static moxi_file *with_keys (moxi_file *f, const mi_study_t *s) {
     }
     else for (uint32_t j = 1; j < info.n_axes; j++) if (moxi_find_field(f, MOXI_OWNER_AXIS, j, name, strlen(name)) != MOXI_NONE) owner[k] = MOXI_OWNER_AXIS;
     if (k == MI_KEY_BATCH && batch_names(x) != x) { batches = batch_names(x); drop[n].kind = MOXI_OWNER_FIELD; drop[n++].number = field; }
-    if (k == MI_KEY_SUBJECT) { subjects = x; drop[n].kind = MOXI_OWNER_FIELD; drop[n++].number = field; }
+    // (A column that refers to an axis, whichever, stays as it is.)
+    if (k == MI_KEY_SUBJECT && !(moxi_get_array(f, fd.array, &of) == MOXI_OK && of.logical == MOXI_L_REF)) { subjects = x; drop[n].kind = MOXI_OWNER_FIELD; drop[n++].number = field; }
   }
   moxi_writer *w = mi_moxi_new();
   memset(&change, 0, sizeof change);

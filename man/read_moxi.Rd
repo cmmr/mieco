@@ -42,10 +42,10 @@ such as \code{title}, \code{data_citation} and \code{data_license}. \code{defaul
 name of the matrix to use when none is named; \code{subject_key} and
 \code{time_key} are the names of columns (see below).
 \item \code{axes} : A named list of the samples, of each kind of feature, and of any
-other table, such as that of the subjects. An axis has a \code{role}
-(\code{"sample"}, \code{"feature"}, \code{"subject"} or \code{"other"}) and \code{fields}, a
-data frame of metadata with the names of the samples or features as
-row names.
+other table, such as that of the subjects. The first is that of the
+samples. An axis has \code{feature}, which is \code{TRUE} when its entries are
+features, and \code{fields}, a data frame of metadata with the names of the
+samples or features as row names.
 \item \code{matrices} : A named list. A matrix has \code{values}, with row and column
 names; \code{row_axis} and \code{col_axis}, the names of its axes; \code{row_fields}
 and \code{col_fields}, metadata that belong to this matrix only, such as its

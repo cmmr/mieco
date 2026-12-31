@@ -78,6 +78,11 @@ extern const char *const MI_KEY_ATTR[MI_N_KEYS];
 int      mi_is_category(const mi_node *x);
 mi_node *mi_category_negative(const mi_node *x);
 
+// Whether axis `axis` is one of subjects: one that a column which `subject_key` names, of
+// any table of the file, refers to; or the one called "subject", unless that is of the samples
+// or of features.
+int mi_moxi_is_subjects(moxi_file *f, uint32_t axis);
+
 // A column of a file, as mi_moxi_parts() has them.
 mi_node *mi_moxi_column_at(moxi_file *f, uint32_t array, const mi_source_t *src);
 

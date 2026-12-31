@@ -45,7 +45,7 @@ x <- moxi_new(samples = samples, attributes = list(title = 'Edge cases', data_ow
 x <- moxi_add_axis(x, 'asv', asv)
 x <- moxi_add_axis(x, 'gene', data.frame(
   row.names = c('g1', 'g2', 'g3'), a = c('x', 'y', NA), b = c('u', 'v', 'w'), stringsAsFactors = FALSE))
-x <- moxi_add_axis(x, 'component', c('PC1', 'PC2'), role = 'other')
+x <- moxi_add_axis(x, 'component', c('PC1', 'PC2'), feature = FALSE)
 
 # Three of the samples and four of the features, in another order.
 m <- matrix(
@@ -158,7 +158,7 @@ y <- moxi_new(attributes = list(
 y$axes <- list()
 reason <- factor(ifelse(is.na(types$i8), 'lost', NA))
 y <- moxi_add_axis(
-  y, 'sample', types, role = 'sample', attributes = list(description = 'Samples'),
+  y, 'sample', types, feature = FALSE, attributes = list(description = 'Samples'),
   field_info = list(i8 = list(attributes = list(unit = 'cm', 'test:one' = I(TRUE)), reason = reason)) )
 # So many taxa and so few counts that moxi stores them as sparse.
 taxa <- paste0('t', 1:100)
