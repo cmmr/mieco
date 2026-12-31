@@ -492,7 +492,12 @@ cli_table <- function (x, part = NULL, side = 'columns') {
   if (is.data.frame(x)) return (tidy_rows(x, 'plain'))
   if (length(dim(x)) == 2L) return (id_frame(as.matrix(mieco_plain(x)), 'name'))
   if (is.list(x) && all(vapply(x, is.atomic, NA)))
-    return (data.frame(name = rep(names(x), lengths(x)), value = unlist(x, use.names = FALSE), stringsAsFactors = FALSE))
+    return (if (length(x)) data.frame(name = rep(names(x), lengths(x)), value = unlist(x, use.names = FALSE), stringsAsFactors = FALSE) else data.frame(name = character(0), value = character(0)))
+  # (Several of them, as list_metrics(val = 'list') gives: under one another.)
+  if (is.list(x) && all(vapply(x, function (one) is.list(one) && !is.object(one) && !is.null(names(one)) && all(vapply(one, is.atomic, NA)), NA)))
+    return (data.frame(
+      method = rep(names(x) %||% as.character(seq_along(x)), vapply(x, function (one) sum(lengths(one)), 0L)),
+      name   = unlist(lapply(x, function (one) rep(names(one), lengths(one))), use.names = FALSE), value = unlist(x, use.names = FALSE), stringsAsFactors = FALSE))
   if (is.atomic(x)) return (data.frame(
     c(if (!is.null(names(x))) list(name = names(x)), list(value = as.vector(x))), stringsAsFactors = FALSE))
   stop_unsupported('This result has no table: write it with --result.')

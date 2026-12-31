@@ -994,6 +994,46 @@ const char *const *mi_result_parts (const mi_node *x, int *n) {
   return out;
 }
 
+// A list of vectors as `name` and `value`; and several such lists, as list_metrics(val =
+// "list") gives, under one another, each beside its own name (or its number). NULL for any
+// other list.
+static tab_t *listed (const mi_node *x) {
+  int                   several = x->n && x->v.list[0]->type == MI_T_LIST, text = 0, real = 0;
+  size_t                n = several ? x->n : 1, m = 0, at = 0;
+  const mi_node *const *each = several ? (const mi_node *const *) x->v.list : &x, *own = mi_node_attr(x, "names");
+  if (several && !own) own = positions(n);
+  for (size_t j = 0; j < n; j++) {
+    if (each[j]->type != MI_T_LIST || (each[j]->n && !mi_node_attr(each[j], "names")) || (several && mi_node_attr(each[j], "class"))) return NULL;
+    for (size_t k = 0; k < each[j]->n; k++) {
+      const mi_node *v = each[j]->v.list[k];
+      if (!mi_is_atomic(v)) return NULL;
+      m    += v->n;
+      text |= v->type == MI_T_STRING;   // (unlist(): text where one of them is, else numbers.)
+      real |= v->type == MI_T_DOUBLE;
+    }
+  }
+  mi_node *of = texts(several ? m : 0), *name = texts(m), *value = mi_node_new(NULL, text ? MI_T_STRING : real ? MI_T_DOUBLE : MI_T_INTEGER, m);
+  for (size_t j = 0; j < n; j++) {
+    const mi_node *names = mi_node_attr(each[j], "names");
+    for (size_t k = 0; k < each[j]->n; k++) {
+      const mi_node *v = each[j]->v.list[k];
+      const char   **s = text ? mi_labels(v) : NULL;
+      for (size_t i = 0; i < v->n; i++, at++) {
+        if (several)   of->v.s[at] = own->v.s[j];
+        name->v.s[at] = names->v.s[k];
+        if (text)      value->v.s[at] = s[i];
+        else if (real) value->v.d[at] = v->type == MI_T_DOUBLE ? v->v.d[i] : v->v.i[i] == MI_NA_INT ? MI_NA_REAL : v->v.i[i];
+        else           value->v.i[at] = v->v.i[i];
+      }
+    }
+  }
+  tab_t *t = tab_new(m);
+  if (several) tab_add(t, "method", of);
+  tab_add(t, "name", name);
+  tab_add(t, "value", value);
+  return t;
+}
+
 // The table of a result; NULL for none.
 static tab_t *table_of (const mi_node *x, const char *part) {
 
@@ -1033,28 +1073,7 @@ static tab_t *table_of (const mi_node *x, const char *part) {
   // segment, and a row per feature.)
   if (x->type == MI_T_LIST && names && is_frame(mi_node_get(x, "table"))) return tidy_rows(x, mi_node_get(x, "table"));
   if (x->type == MI_T_LIST && names && is_matrix(mi_node_get(x, "values"))) return id_frame(mi_node_get(x, "values"), "feature");
-  if (x->type == MI_T_LIST && names) {
-    size_t m = 0, at = 0;
-    for (size_t k = 0; k < x->n; k++) { if (!mi_is_atomic(x->v.list[k])) return NULL; m += x->v.list[k]->n; }
-    // unlist(): text where one of them is, else numbers.
-    int text = 0, real = 0;
-    for (size_t k = 0; k < x->n; k++) { text |= x->v.list[k]->type == MI_T_STRING; real |= x->v.list[k]->type == MI_T_DOUBLE; }
-    mi_node *name = texts(m), *value = mi_node_new(NULL, text ? MI_T_STRING : real ? MI_T_DOUBLE : MI_T_INTEGER, m);
-    for (size_t k = 0; k < x->n; k++) {
-      const mi_node *v = x->v.list[k];
-      const char   **s = text ? mi_labels(v) : NULL;
-      for (size_t i = 0; i < v->n; i++, at++) {
-        name->v.s[at] = names->v.s[k];
-        if (text)      value->v.s[at] = s[i];
-        else if (real) value->v.d[at] = v->type == MI_T_DOUBLE ? v->v.d[i] : v->v.i[i] == MI_NA_INT ? MI_NA_REAL : v->v.i[i];
-        else           value->v.i[at] = v->v.i[i];
-      }
-    }
-    tab_t *t = tab_new(m);
-    tab_add(t, "name", name);
-    tab_add(t, "value", value);
-    return t;
-  }
+  if (x->type == MI_T_LIST) return listed(x);
   if (!mi_is_atomic(x) || mi_node_attr(x, "dim")) return NULL;
   tab_t *t = tab_new(x->n);
   if (names) tab_add(t, "name", names);

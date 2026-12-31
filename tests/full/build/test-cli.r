@@ -745,6 +745,7 @@ local({
   if (requireNamespace('mgcv', quietly = TRUE))
     fails(3L, '--keep_gam false', 'ord_surface', '--ord', 'ord.moxi.gz', '--y', 'x', '--data', 'meta.tsv', '--n_knots', '4', '--result', 'os.moxi')
   expect_error(cli_table(list(sum)), 'has no table', class = 'mieco_cli_unsupported')
+  expect_error(cli_table(list(a = list(b = 1), 2)), 'has no table', class = 'mieco_cli_unsupported')
   r <- cli_try('pcoa', '--dm=none.json', '--messages=json')
   expect_identical(json_parse(r$said)[c('level', 'message', 'arg')], list(level = 'error', message = '--dm: there is no file "none.json".', arg = 'dm'))
   expect_error(mieco_cli(NA_character_), class = 'mieco_input_error')

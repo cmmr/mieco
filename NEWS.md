@@ -64,6 +64,9 @@
   * A missing `metric` is an input error that says so, here and in `alpha_div()`,
     `beta_div()` and the others that take one; it was R's "missing value where
     TRUE/FALSE needed".
+* `--val list` of the `list_*` commands writes a table: `method`, `name`,
+  `value`, a row for each thing that is said of each method. They stopped with
+  "This result has no table".
 * The subtitle of an ordination's contribution biplot has its times sign in
   every locale (it was the letter "x" in one that isn't UTF-8).
 * `elastic_net()`, `coda_lasso()`, `coda_lasso_pairwise()`, `cross_assoc()` and

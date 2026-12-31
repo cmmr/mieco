@@ -92,7 +92,7 @@ def test_every_result_has_the_tables_that_the_command_line_writes(data):
     n = 0
     for path in sorted(data.glob("*.moxi")):
         x = mieco.read_result(path)
-        if path.stem in ("nodes", "list_metrics-list") or "phylo" in x.r_class or x.node.type == "null":
+        if path.stem == "nodes" or "phylo" in x.r_class or x.node.type == "null":
             continue
         for part in [None, *x.parts]:
             if part == "matrix" or (part is None and x._is_table()):
