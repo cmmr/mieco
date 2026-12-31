@@ -16,6 +16,8 @@
     order of `counts`, as before. A covariate of another type than in the fit
     is named in the error, with both types.
   * There is a Galaxy tool and an nf-core module for it.
+* `diablo`, `diablo_tune` and `rpca_joint` of the command-line program in C take
+  moxi and BIOM files as tables, as R's do (`--counts taxa=a.moxi genes=b.tsv`).
 * Python's `Result.predict()` takes a `Dataset` as `counts` or `data`.
 * `feature_volatility()`'s settings of the forest (`max_features`,
   `min_samples_leaf`, `min_samples_split`, `max_depth`, `criterion`,

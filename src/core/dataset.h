@@ -33,7 +33,7 @@ void mi_dataset_made(void);
 void mi_dataset_let_go(void);
 
 // The arguments of a call of `fn` with a dataset's part in the place of each
-// dataset, and columns of its metadata for those that its keys stand for (study_keys.h):
+// dataset (and its counts, in a list of several tables), and columns of its metadata for those that its keys stand for (study_keys.h):
 // `args` itself when there is none.
 const mi_node *mi_dataset_args(const char *fn, const mi_arg_t *table, const mi_node *args);
 

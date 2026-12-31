@@ -517,10 +517,12 @@ cli_fixture_files <- function (fx = cli_fixtures()) {
   tsv('right20.tsv', table_of(fx$counts[, 7:12]))
   tsv('left6.tsv', table_of(new[, 7:11]))
   tsv('right6.tsv', table_of(new[6:1, 1:6]))
-  put('whole6.moxi', {
-    r <- cli_run_in(dir, 'R', c('convert', '--counts', 'whole6.tsv', '--data', 'mfresh6.tsv', '--out', 'new.moxi'), as_is = TRUE)
-    r$files[['new.moxi']]
-  })
+  tsv('mtext6.tsv', transform(more, x = paste0(x, 'mm')))
+  study <- function (name, ...) put(name, cli_run_in(dir, 'R', c('convert', ..., '--out', 'new.moxi'), as_is = TRUE)$files[['new.moxi']])
+  study('whole6.moxi',  '--counts', 'whole6.tsv',  '--data', 'mfresh6.tsv')
+  study('left20.moxi',  '--counts', 'left20.tsv',  '--data', 'm20.tsv')
+  study('right20.moxi', '--counts', 'right20.tsv')
+  study('right6.moxi',  '--counts', 'right6.tsv')
   n  <- c('--counts', 'n20.tsv')
   m  <- c('--data', 'm20.tsv')
   of <- c('--n_folds', '3', '--n_lambdas', '5')
@@ -540,6 +542,7 @@ cli_fixture_files <- function (fx = cli_fixtures()) {
 cli_fixture_cases <- function () {
   n  <- c('--counts', 'n20.tsv')
   s  <- c('--counts', 'n20.moxi')
+  two <- c('--counts', 'left=left20.moxi', 'right=right20.moxi')
   m  <- c('--data', 'm20.tsv')
   dm <- c('--dm', 'bray20.moxi')
   a  <- c('--x', 'a20.tsv')
@@ -627,6 +630,9 @@ cli_fixture_cases <- function () {
     c('envfit', '--ord', 'pcoa20.moxi', m, p, '--messages', 'json', r),
     # A formula where columns are usual: one word that starts with `~`.
     c('cross_assoc', '--x', 'n20.tsv', '--y', 'x', m, '--given', '~ grp', r), c('cross_assoc', '--x', 'n20.tsv', '--y', 'x', m, '--given', '~  log(day+1)+ grp', '--call', '-', r), c('cross_assoc', '--x', 'n20.tsv', '--y', 'x', m, '--given', 'grp ~ day'),
+    # Several tables, of which some are studies.
+    c('diablo', two, m, '--groups', 'grp', '--out', 'new.tsv', r), c('diablo', two, '--data', 'left20.moxi', '--groups', 'grp', '--norm', 'clr', '--out', 'new.tsv', r), c('diablo', two, '--groups', 'grp'), c('diablo', '--counts', 'left=left20.moxi', 'right=right20.tsv', m, '--groups', 'grp', '--out', 'new.tsv', r),
+    c('diablo_tune', two, m, '--groups', 'grp', '--n_features', '2', '4', '--n_folds', '3', '--n_repeats', '2', '--out', 'new.tsv', r), c('rpca_joint', two, '--out', 'new.tsv', r), c('rpca_joint', '--counts', 'left=left20.tsv', 'right=right20.moxi', '--out', 'new.tsv', r),
     c('elastic_net', s, '--y', 'x', '--given', '~ grp', '--n_lambdas', '4', '--n_folds', '3', r), c('coda_lasso', s, '--y', 'x', '--given', '~ nope'), c('coda_lasso_pairwise', s, '--y', 'x', '--given', '~ grp +'), c('check', 'coda_lasso', s, '--y', 'x', '--given', '~ grp', 'day'),
     # Formulas and rules.
     c('permanova', dm, '--formula', '~ `Body Site` * x', '--by', 'terms', m, p, r), c('permanova', dm, '--formula', '~ Body Site', m), c('permanova', dm, '--formula', '~ x + (1 | subj)', m), c('permanova', dm, '--formula', '~ x', '--groups', 'grp', m),
@@ -679,10 +685,11 @@ cli_predict_cases <- function () {
     p('forest', 'n20.moxi'), p('numbers', n, r), p('numbers', n, '--type', 'prob'),
     # The covariates are found by the samples' names, wherever they are.
     p('coda', w, m, r), p('coda', w, m, '--type', 'response', r), p('coda', w, '--given', 'mfresh6.tsv'), p('coda', 'whole6.moxi', r), p('coda', w, '--data', 'whole6.moxi'), p('coda', w), p('coda', n, m), p('coda', w, '--data', 'mfresh5.tsv'),
+    p('coda', w, '--data', 'mtext6.tsv'), p('coda', w, '--data', 'mtext6.tsv', '--messages', 'json'),
     p('coda', 'whole6.moxi', '--data', 'mfresh5.tsv', '--messages', 'json'), p('coda', 'n20.tsv', '--data', 'm20.tsv', '--key-defaults'),
     p('pairwise', w, r), p('pairwise', w, m), p('elastic', w, '--given', 'mfresh6.tsv', r), p('elastic', w, m, '--type', 'resp', '--cpus', '1'),
     p('splsda', w, r), p('splsda', n), p('splsda', w, '--type', 'scores', r), p('splsda', w, '--type', 'dummy', '--n_axes', '1', r), p('splsda', w, '--prediction', 'mahalanobis'), p('splsda', w, '--prediction', 'centroids', '--null', 'n_axes'),
-    p('diablo', b, r), p('diablo', b, '--type', 'blocks', r), p('diablo', b, '--type', 'scores', '--n_axes', '1', r), p('diablo', b, '--type', 'dummy', r), p('diablo', b[[2L]], '--vote', 'majority', '--prediction', 'centroids'),
+    p('diablo', b, r), p('diablo', b, '--type', 'blocks', r), p('diablo', b, '--type', 'scores', '--n_axes', '1', r), p('diablo', b, '--type', 'dummy', r), p('diablo', b[[2L]], '--vote', 'majority', '--prediction', 'centroids'), p('diablo', b[[1L]], 'right=right6.moxi', r),
     # What is refused.
     p('diablo', n), p('diablo', 'left=left6.tsv', 'none=right6.tsv'), p('diablo', b, '--n_axes', '9'), p('splsda', b), p('splsda', 'left=left6.tsv'), p('splsda', w, '--samples', 'rows'), p('splsda', w, '--margin', '2'),
     p('forest', n, '--type', 'link'), p('forest', n, '--vote', 'majority'), p('forest', n, m), p('forest', n, '--nope', '1'), p('forest', n, '--n_axe', '1'), p('forest', 'mfresh6.tsv'), p('forest', 'bray20.moxi::bray'),

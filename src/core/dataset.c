@@ -232,10 +232,28 @@ static const mi_node *with_keys (const char *fn, const mi_node *args) {
   return d ? mi_key_fill(fn, args, d->part.key, mi_key_setting(mi_node_attr(args, ".key_defaults"))) : args;
 }
 
+// Whether a list holds a dataset: several tables (`counts` of diablo(), diablo_tune() and
+// rpca_joint()), of which some are studies.
+static int holds_dataset (const mi_node *x) {
+  for (size_t k = 0; x && x->type == MI_T_LIST && k < x->n; k++) if (mi_dataset_in(x->v.list[k])) return 1;
+  return 0;
+}
+
+// The list with each study's table of counts in its place: native_run()'s, of such functions.
+static mi_node *each_counts (const mi_node *x) {
+  mi_node *out = mi_node_new(NULL, MI_T_LIST, x->n);
+  for (int k = 0; k < x->n_attr; k++) mi_node_set_attr(NULL, out, x->attr_name[k], x->attr[k]);
+  for (size_t k = 0; k < x->n; k++) {
+    const mi_dataset_t *d = mi_dataset_in(x->v.list[k]);
+    out->v.list[k] = d ? own_node(d->part.counts) : x->v.list[k];
+  }
+  return out;
+}
+
 const mi_node *mi_dataset_args (const char *fn, const mi_arg_t *table, const mi_node *args) {
 
   int found = 0;
-  for (size_t k = 0; args && args->type == MI_T_LIST && k < args->n; k++) found |= args->v.list[k]->type == MI_T_DATASET;
+  for (size_t k = 0; args && args->type == MI_T_LIST && k < args->n; k++) found |= mi_dataset_in(args->v.list[k]) || holds_dataset(args->v.list[k]);
   const mi_node *names = found ? mi_node_attr(args, "names") : NULL;
   if (!names || *fn == '.') return args;   // (Those of the bindings take one as it is.)
   args  = with_keys(fn, args);
@@ -266,6 +284,7 @@ const mi_node *mi_dataset_args (const char *fn, const mi_arg_t *table, const mi_
       if (is_one_of(fn, ROLLS, 4)) mi_node_set_attr(NULL, own, ".taxonomy", d->part.taxonomy ? d->part.taxonomy : mi_node_logical(NULL, MI_NA_INT));
       x = own;
     }
+    else if (holds_dataset(x)) x = each_counts(x);
     mi_node_set(NULL, out, n++, name, (mi_node *) x);
   }
 
