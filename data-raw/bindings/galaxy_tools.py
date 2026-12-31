@@ -53,14 +53,16 @@ SAYS = {
     "pcoa, along the first axis of a principal coordinates analysis; or none, the samples as in the table and the features by rank.",
     "clust@plot_composition": "How the samples are ordered, within each group: pcoa, along the first axis of a principal coordinates analysis of "
     "their Aitchison distances; by the leaves of a clustering, of any of the linkage methods; or none, as in the table.",
-    "col@coda_dendrogram": "The colours: one per group, in the order of the groups' levels, else one for everything.",
-    "col@plot_composition": "Colours to replace the defaults: one per drawn segment, from the bottom of the bars to the top.",
+    "col@coda_dendrogram": "The colours: one per group, in the order of the groups' levels or by name, as in control=black, else one for everything.",
+    "col@plot_composition": "Colours to replace the defaults: one per drawn segment, from the bottom of the bars to the top; or by name, as in Other=black, to "
+    "replace only those.",
     "feature_groups@plot_abundance": "Such as their phylum: a colour bar left of the rows.",
     "feature_groups@plot_composition": "Such as their phylum: each group has a hue of its own, and its most abundant features the shades of it.",
     "labels@coda_dendrogram": "How many features to name, from the numerator's end; 0 for none.",
     "limits@coda_dendrogram": "The interval that every balance's axis stands for: two numbers, -u and u.",
     "n_features@plot_abundance": "How many features to draw: those ranked highest. All of them, where there are fewer.",
-    "parts@plot_ternary": "Three features, one for each corner of the triangle: bottom left, bottom right, top. A point is then a sample. "
+    "parts@plot_ternary": "Three features, one for each corner of the triangle: bottom left, bottom right, top; or features to be summed into "
+    "three parts, each after its part's name, as in Other=Blautia, a line for each feature. A point is then a sample. "
     "Empty: a point is a feature, by its abundance in three groups of samples, which are needed then.",
     "rank@plot_abundance": "How the features are ranked: by the mean, the median or the largest of their relative abundances, or by the share of the "
     "samples that have them (prevalence).",
@@ -1183,9 +1185,7 @@ def help_text(fn, left_out):
     page = pages().get(fn, {})
     r = Rst(words)
     head = title(fn)
-    out = [head, "=" * (len(head) + 2), "", r.paragraphs(page.get("description", []))]
-    if out[-1].endswith(":"):  # What it announces is the first of the details.
-        out += ["", next((r.paragraphs([x]) for x in page.get("details", []) if isinstance(x, common.Tag)), "")]
+    out = [head, "=" * (len(head) + 2), "", common.description(fn, r)]
     if fn in ("alpha_div", "beta_div"):
         rows = schema()["registries"][arguments(fn)["metric"]["from"]]
         out += ["", "**Metrics**", ""]

@@ -133,6 +133,9 @@ unsigned cli_wants(const cli_param_t *p);
 // Whether it takes a table whose samples may be on either side: cli_sided().
 int cli_sided(const cli_param_t *p);
 
+// Whether its values, text or features, can have names, "name=value": cli_by_name().
+int cli_by_name(const cli_param_t *p);
+
 // 1 if `word` is one of `words`, which have a space between.
 int cli_among(const char *word, const char *words);
 

@@ -555,6 +555,15 @@ def ancombc_dunnett(
     Multigroup tests on a fit from `ancombc()` or `ancombc2()`, for a categorical variable with three or
     more levels (Lin & Peddada 2024), as scikit-bio's `ANCOMBCResult` methods:
 
+    - `ancombc_global()`: does the feature differ between any of the levels? A Wald-type test of all the
+      variable's coefficients at once.
+    - `ancombc_pairwise()`: every level against the reference, and every pair of the other levels, with
+      the mixed directional false discovery rate (mdFDR) screened by the global test.
+    - `ancombc_dunnett()`: every level against the reference only, with mdFDR screened by a bootstrapped
+      global test (Dunnett's type).
+    - `ancombc_trend()`: does the feature follow an ordered pattern across the levels (by default
+      increasing or decreasing)? Constrained estimates, with a bootstrapped p-value.
+
     Parameters
     ----------
     fit : Result
@@ -641,6 +650,15 @@ def ancombc_global(
     Multigroup tests on a fit from `ancombc()` or `ancombc2()`, for a categorical variable with three or
     more levels (Lin & Peddada 2024), as scikit-bio's `ANCOMBCResult` methods:
 
+    - `ancombc_global()`: does the feature differ between any of the levels? A Wald-type test of all the
+      variable's coefficients at once.
+    - `ancombc_pairwise()`: every level against the reference, and every pair of the other levels, with
+      the mixed directional false discovery rate (mdFDR) screened by the global test.
+    - `ancombc_dunnett()`: every level against the reference only, with mdFDR screened by a bootstrapped
+      global test (Dunnett's type).
+    - `ancombc_trend()`: does the feature follow an ordered pattern across the levels (by default
+      increasing or decreasing)? Constrained estimates, with a bootstrapped p-value.
+
     Parameters
     ----------
     fit : Result
@@ -722,6 +740,15 @@ def ancombc_pairwise(
 
     Multigroup tests on a fit from `ancombc()` or `ancombc2()`, for a categorical variable with three or
     more levels (Lin & Peddada 2024), as scikit-bio's `ANCOMBCResult` methods:
+
+    - `ancombc_global()`: does the feature differ between any of the levels? A Wald-type test of all the
+      variable's coefficients at once.
+    - `ancombc_pairwise()`: every level against the reference, and every pair of the other levels, with
+      the mixed directional false discovery rate (mdFDR) screened by the global test.
+    - `ancombc_dunnett()`: every level against the reference only, with mdFDR screened by a bootstrapped
+      global test (Dunnett's type).
+    - `ancombc_trend()`: does the feature follow an ordered pattern across the levels (by default
+      increasing or decreasing)? Constrained estimates, with a bootstrapped p-value.
 
     Parameters
     ----------
@@ -808,6 +835,15 @@ def ancombc_trend(
 
     Multigroup tests on a fit from `ancombc()` or `ancombc2()`, for a categorical variable with three or
     more levels (Lin & Peddada 2024), as scikit-bio's `ANCOMBCResult` methods:
+
+    - `ancombc_global()`: does the feature differ between any of the levels? A Wald-type test of all the
+      variable's coefficients at once.
+    - `ancombc_pairwise()`: every level against the reference, and every pair of the other levels, with
+      the mixed directional false discovery rate (mdFDR) screened by the global test.
+    - `ancombc_dunnett()`: every level against the reference only, with mdFDR screened by a bootstrapped
+      global test (Dunnett's type).
+    - `ancombc_trend()`: does the feature follow an ordered pattern across the levels (by default
+      increasing or decreasing)? Constrained estimates, with a bootstrapped p-value.
 
     Parameters
     ----------

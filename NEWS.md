@@ -4,6 +4,21 @@
   and `coda_dendrogram()` have a Galaxy tool and an nf-core module each. The
   figure is the main output, as SVG, PDF or PNG, of any size (a PNG of any
   resolution); the table that it draws is the second.
+  * They are visualizers of the QIIME 2 plugin too: the page has the figure, to
+    download as SVG, PDF or PNG, and its table. `plot-abundance` and
+    `plot-composition` take a `FeatureData[Taxonomy]`, a rank of which
+    `--p-feature-groups` names.
+* On the command line, in both programs, more of what R takes:
+  * `mieco plot_abundance --n_features Blautia Roseburia` draws the features
+    named, and `mieco_check()` accepts them;
+  * colours by name: `plot_composition --col Other=black Blautia=#ff0000`, and
+    `--col control=black fibre=red` of `plot_ternary`, `coda_dendrogram`,
+    `plot_curve` of `rarefaction_curve()` and `plot_log_ratio`;
+  * `plot_ternary --parts a=Blautia a=Roseburia b=Bacteroides c=Prevotella` sums
+    features into three parts.
+* Python's help of `plot_ternary()`, `decontam()`, `decontam_not()` and the
+  `ancombc_*()` post-hoc tests has the list that its first paragraph announces,
+  which was missing.
 * `mieco predict --model fit.moxi --counts new.tsv` on the command line: what a
   fitted model (`random_forest()`, `coda_lasso()`, `coda_lasso_pairwise()`,
   `elastic_net()`, `splsda()` or `diablo()`), saved with `--result` or

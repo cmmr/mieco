@@ -422,7 +422,9 @@ literal_value <- function (x) {
 #' * `min_n`: For `"column_sets"`, the fewest sets; absent, 2.
 #' * `max_n`: How many values may be given; absent, any number. (Those of
 #'   [random_forest()]'s `max_features` may be numbers and `choices`
-#'   together, as text: `c("0.3", "sqrt")`.)
+#'   together, as text: `c("0.3", "sqrt")`. Names of features, where
+#'   `"features"` is among the `forms` of a number, may be any number:
+#'   `n_features` of [plot_abundance()].)
 #' * `class`: For `"samples"` and `"columns"`, the kind of column.
 #' * `of`: For `"levels"`, the argument whose column they are levels of
 #'   (see `type`).
@@ -430,7 +432,8 @@ literal_value <- function (x) {
 #'   `"number"`, `"string"`, `"choice"`, `"values"`, `"columns"`,
 #'   `"features"`, `"matrix"`, `"table"`, `"list"`, `"function"`,
 #'   `"formula"`, `"dist"`, `"counts"`, `"tree"`, `"ordination"`,
-#'   `"result"`.
+#'   `"result"`. (`"list"` of a `"string"`, as the `col` of
+#'   [plot_composition()]: each value may have a name.)
 #' * `model`: For `"model"`: which parts the function accepts (see
 #'   "Models").
 #' * `to`: For the `...` of a wrapper: the argument that chooses the method

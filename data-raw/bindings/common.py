@@ -481,6 +481,16 @@ class Text:
         return "\n\n".join(out)
 
 
+def description(fn, text):
+    """The page's description as ``text``, a Text, has it: with the list that it ends by announcing ("It has
+    two modes:"), which roxygen puts first in the details."""
+    page = pages().get(fn, {})
+    out = text.paragraphs(page.get("description", []))
+    if out.endswith(":"):
+        out += "\n\n" + next((text.paragraphs([x]) for x in page.get("details", []) if isinstance(x, Tag)), "")
+    return out.strip()
+
+
 def title(fn):
     """The name of a method or metric, or else its page's title: in one line, without a full stop."""
     _, row = registry_row(fn)

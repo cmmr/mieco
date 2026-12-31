@@ -145,6 +145,8 @@ STR      <- arg('string')
 CHOICE   <- arg('choice', choices = FORMALS)
 COL      <- arg('string', note = 'A color, as R names them (see grDevices::colors()) or "#RRGGBB".')
 COLS     <- arg('string', max_n = NA, note = 'Colors, as R names them (see grDevices::colors()) or "#RRGGBB".')
+# ... that can also be named, by what each is the color of.
+COLS_BY_NAME <- arg('string', max_n = NA, forms = c('string', 'list'), note = COLS$note)
 # A continuous scale's colours: a gradient by name (list_gradients(); its
 # choices carry `kind` and `colors`, for a menu with previews), or, from R,
 # colours of one's own.
@@ -1039,12 +1041,12 @@ FN_PARAMS <- list(
                             legend = arg('choice', choices = c('right', 'bottom'), forms = c('choice', 'logical')),
                             n_features = arg('integer', min = 1, forms = c('integer', 'logical', 'features'))),
   plot_composition   = list(legend = arg('choice', choices = c('right', 'bottom'), forms = c('choice', 'logical')),
-                            clust = arg('choice', choices = c('pcoa', LINKAGE, 'none'))),
-  coda_dendrogram    = list(limits = arg('number', max_n = 2), groups = SAMPLES('categorical')),
+                            clust = arg('choice', choices = c('pcoa', LINKAGE, 'none')), col = COLS_BY_NAME),
+  coda_dendrogram    = list(col = COLS_BY_NAME, limits = arg('number', max_n = 2), groups = SAMPLES('categorical')),
   plot_tree          = list(tree = arg('object', r_only = TRUE, forms = c('tree', 'ordination', 'result')),
                             col = GRADIENT,
                             legend = LGL, axes = INT1),
-  plot_ternary       = list(conf_level = list(null = 'One standard deviation or error, for "sd" and "se".')),
+  plot_ternary       = list(col = COLS_BY_NAME, conf_level = list(null = 'One standard deviation or error, for "sd" and "se".')),
   plot_frequency     = list(features = FEATURES),
 
   # The drawing functions of the kinds of result, whose arguments the
@@ -1080,10 +1082,10 @@ FN_PARAMS <- list(
   plot_mieco_varpart_hierarchical = VENN_ARGS,
   plot_mieco_hill_extrapolation = list(by = arg('choice', choices = c('depth', 'size', 'completeness', 'coverage')),
                             q = NUM0),
-  plot_mieco_rarefaction_curve = list(by = arg('choice', choices = c('depth', 'coverage', 'completeness')),
+  plot_mieco_rarefaction_curve = list(col = COLS_BY_NAME, by = arg('choice', choices = c('depth', 'coverage', 'completeness')),
                             depth = arg('number', min = 0, when = list(when_is('by', 'depth', 'completeness'))),
                             groups = SAMPLES('any'), metric = arg('string', forms = c('string', 'integer'))),
-  plot_mieco_log_ratio = list(groups = SAMPLES('any')),
+  plot_mieco_log_ratio = list(groups = SAMPLES('any'), col = COLS_BY_NAME),
   plot_mieco_cohesion = list(labels = LGL, groups = arg('object', r_only = TRUE, forms = 'values')),
   plot_mieco_network = list(labels = LGL),
   plot_mieco_network_compare = list(labels = LGL),

@@ -4,6 +4,8 @@
 """QIIME 2's objects as mieco's, and back."""
 
 import csv
+import os
+import tempfile
 
 import biom
 import numpy as np
@@ -14,11 +16,45 @@ from scipy.sparse import csr_matrix, issparse
 import mieco
 
 
-def study(table, tree=None):
+def study(table, tree=None, taxonomy=None):
     """A biom.Table (features by samples, sparse) as a mieco.Dataset, never made dense here."""
+    features = list(table.ids(axis="observation"))
     return mieco.Dataset(
-        table.matrix_data, margin=2, samples=list(table.ids()), features=list(table.ids(axis="observation")), tree=None if tree is None else newick(tree)
-    )
+        table.matrix_data, margin=2, samples=list(table.ids()), features=features,
+        tree=None if tree is None else newick(tree), taxonomy=None if taxonomy is None else ranks(taxonomy, features),
+    )  # fmt: skip
+
+
+def ranks(taxonomy, features):
+    """The lineages of FeatureData[Taxonomy] ("d__Bacteria; p__Bacillota") as a table of these features by ranks.
+
+    mieco takes them apart as those of a BIOM table, and names the ranks ("Phylum"): so it reads them as one.
+    """
+    lacking = [f for f in features if f not in taxonomy.index]
+    if lacking:
+        raise ValueError(f"The taxonomy lacks {len(lacking)} of the table's features: {', '.join(lacking[:5])}{', ...' if len(lacking) > 5 else ''}.")
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "taxonomy.tsv")
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write("#OTU ID\tsample\ttaxonomy\n")
+            f.writelines(f"{name}\t1\t{lineage}\n" for name, lineage in taxonomy.loc[features].items())
+        return mieco.read_biom(path).taxonomy
+
+
+def by_name(words, several):
+    """"Other=black" and the like as a dict, when every word has a name, as on mieco's command line; else the words.
+
+    ``several``: a name can have several values, and has a list of them.
+    """
+    pairs = [w.partition("=") for w in words]
+    if not all(name and value for name, _, value in pairs):
+        return words
+    out = {}
+    for name, _, value in pairs:
+        if name in out and not several:
+            raise ValueError(f'"{name}" is named twice.')
+        out.setdefault(name, []).append(value)
+    return out if several else {name: value for name, (value,) in out.items()}
 
 
 def newick(file):

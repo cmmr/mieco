@@ -66,6 +66,9 @@ cli_prepare <- function (job, given = list(), all = FALSE) {
   for (nm in names(args)[own])
     if (isTRUE(specs[[nm]]$graphic)) args[[nm]] <- cli_graphic(nm, specs[[nm]], args[[nm]], labels)
 
+  for (nm in names(args)[own]) if (is.list(args[[nm]]) && specs[[nm]]$type == 'string' && cli_by_name(specs[[nm]]) && !all(vapply(args[[nm]], function (v) is.character(v) && length(v) == 1L, NA)))
+    stop_input(labels[[nm]], ' takes one value for each name.', arg = nm)
+
   # Values per sample from a file are checked as a column is, once in the
   # order of the samples.
   for (nm in names(values)) {
@@ -210,6 +213,8 @@ cli_compute <- function (job) {
   for (nm in names(job$record$keys)) attr(own[[nm]], '.key') <- job$record$keys[[nm]]
   # (The record has a formula as it was written; the function takes a formula.)
   for (nm in names(own)) if (cli_is_formula(job$specs[[nm]], own[[nm]])) own[[nm]] <- stats::as.formula(own[[nm]], env = baseenv())
+  # (Colours by name are a vector.)
+  for (nm in names(own)) if (is.list(own[[nm]]) && job$specs[[nm]]$type == 'string' && cli_by_name(job$specs[[nm]])) own[[nm]] <- unlist(own[[nm]])
   args <- c(sapply(names(job$values), as.name, simplify = FALSE), own)
   if (!is.null(job$cpus) && 'cpus' %in% c(names(job$specs), names(formals(get(fn, envir = asNamespace('mieco'), mode = 'function'))))) args$cpus <- job$cpus
   call <- as.call(c(list(as.name(fn)), args))

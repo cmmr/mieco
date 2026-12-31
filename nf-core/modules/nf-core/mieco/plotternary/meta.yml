@@ -4,6 +4,11 @@ description: |
   Ternary Plot. Draws three-part compositions in a ternary diagram: an equilateral triangle whose vertices are
   the pure parts, where each point's distance from an edge is its share of the part at the opposite vertex. It
   has two modes:
+  - **Samples mode** (parts given): one point per sample, at its three-part subcomposition, such as three
+    phyla, or Bacteroidota, Bacillota and everything else. The points can be **centred** (center = TRUE) and
+    given **confidence or prediction regions** (ellipses), per group.
+  - **Features mode** (parts = NULL): one point per feature, at its mean relative abundance in each of three
+    sample groups (groups), sized by its overall abundance, to show where each feature is enriched.
 keywords:
   - microbiome
   - statistics

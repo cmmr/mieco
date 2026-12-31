@@ -74,6 +74,7 @@ TYPES = {
     "function": "Callable[[int, int], Any]",
 }
 BLOCKS = "Union[Sequence[Counts], Mapping[str, Counts]]"  # several tables of the same samples
+NAMED = "Mapping[str, str]"  # colours by name
 WORDS = {
     "Counts": "table (array, DataFrame or sparse matrix) or Dataset",
     "Metadata": "DataFrame, dict of columns or Dataset",
@@ -90,6 +91,7 @@ WORDS = {
     TYPES["column_sets"]: "dict of formulas or lists of columns",
     TYPES["list"]: "one value, or a list or dict of them",
     BLOCKS: "list or dict of tables",
+    NAMED: "a dict of them by name",
     TYPES["function"]: "function of two positions",
 }
 
@@ -106,7 +108,7 @@ def types_of(a):
             continue
         if type == "object":
             continue
-        out.append(BLOCKS if type == "list" and a["name"] == "counts" else TYPES[type])
+        out.append(BLOCKS if type == "list" and a["name"] == "counts" else NAMED if type == "list" and a["type"] == "string" else TYPES[type])
     if a["name"] == "x" and a["type"] == "object" and not out:
         out.append("Any")
     return list(dict.fromkeys(out))
@@ -371,7 +373,7 @@ def documentation(fn):
     args = arguments(fn)
     page = pages().get(fn, {})
     lines = [f"{title(fn)}.", ""]
-    about = Text(words).paragraphs(page.get("description", []))
+    about = common.description(fn, Text(words))
     lines += [*wrap(about), ""] if about else []
     lines += ["Parameters", "----------"]
     for name, a in args.items():

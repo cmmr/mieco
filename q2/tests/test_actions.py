@@ -23,6 +23,13 @@ import calls  # noqa: E402
 STUDY = mieco.example()
 
 
+def lineages():
+    """The study's taxonomy as QIIME 2 has it: "d__Bacteria; p__Bacteroidota; ..."."""
+    x = STUDY.taxonomy
+    text = ["; ".join(f"{rank[0].lower()}__{'' if v is None or v != v else v}" for rank, v in row.items()) for _, row in x.iterrows()]
+    return pd.DataFrame({"Taxon": text}, index=pd.Index(x.index, name="Feature ID"))
+
+
 def artifacts():
     table = biom.Table(STUDY.counts.T, observation_ids=STUDY.features, sample_ids=STUDY.samples)
     data = STUDY.data.copy()
@@ -35,6 +42,7 @@ def artifacts():
         "table": qiime2.Artifact.import_data("FeatureTable[Frequency]", table),
         "metadata": qiime2.Metadata(data),
         "tree": qiime2.Artifact.import_data("Phylogeny[Rooted]", tree),
+        "taxonomy": qiime2.Artifact.import_data("FeatureData[Taxonomy]", lineages()),
     }
     out["dm"] = q2.methods.beta_div(table=out["table"], metric="bray")[0]
     out["x"] = q2.methods.alpha_div(table=out["table"], metric="shannon")[0]
@@ -60,6 +68,8 @@ def given_to(action, made):
             v = call[name]
             view = action.views[own]
             out[own] = [v] if view is list and not isinstance(v, list) else float(v) if view is float else v
+    if "taxonomy" in action.inputs and "feature_groups" in call:
+        out["taxonomy"] = made["taxonomy"]
     if any(action.names[own] in call and isinstance(call[action.names[own]], str) for own in action.parameters) and "metadata" in action.parameters:
         out["metadata"] = made["metadata"]
     return out
@@ -77,12 +87,86 @@ def test_every_action_runs(action, made, tmp_path):
     if action.output is None:
         result.export_data(tmp_path)
         page = (tmp_path / "index.html").read_text(encoding="utf-8")
-        assert "<table>" in page and mieco.read_result(tmp_path / "result.moxi").fn == action.fn
+        # (What a figure is drawn of has no record of its function.)
+        assert "<table>" in page and mieco.read_result(tmp_path / "result.moxi").fn == (None if action.drawn else action.fn)
     else:
         assert result.type <= action.output[1] or result.type == action.output[1]
         if str(result.type) == "FeatureData[MiecoDifferential]":
             result.view(qiime2.Metadata)
             q2.methods.to_differential(differentials=result)
+
+
+# ---------------------------------------------------------------- the figures of a table
+
+FIGURES = {
+    "plot_abundance": dict(n_features=5, groups="diet", annotations=["site"], feature_groups="Phylum", clust="none"),
+    "plot_composition": dict(groups="diet", feature_groups="Phylum", n_feature_groups=2, col=["Other=black"]),
+    "plot_ternary": dict(parts=["a=Blautia", "a=Roseburia", "b=Bacteroides", "Other=Prevotella"], groups="diet", col=["fibre=blue", "control=red"], legend="none"),
+    "plot_frequency": dict(features=["Bacteroides", "Blautia"], conc="dna"),
+    "coda_dendrogram": dict(groups="diet", labels=3, limits=[-4.0, 4.0]),
+}
+AS_PYTHON = {
+    "plot_abundance": dict(clust=False),
+    "plot_composition": dict(col={"Other": "black"}),
+    "plot_ternary": dict(parts={"a": ["Blautia", "Roseburia"], "b": "Bacteroides", "Other": "Prevotella"}, col={"fibre": "blue", "control": "red"}, legend=False),
+}
+
+
+def test_the_functions_that_draw_a_table_are_visualizers():
+    drawn = {a.fn: a for a in _actions.actions() if a.drawn}
+    assert set(drawn) == set(FIGURES) and all(a.output is None for a in drawn.values())
+    assert {fn for fn, a in drawn.items() if "taxonomy" in a.inputs} == {"plot_abundance", "plot_composition"}
+    assert "It has two modes: Samples mode" in q2.visualizers.plot_ternary.description
+
+
+@pytest.mark.parametrize("fn", FIGURES)
+def test_a_figure_and_its_table(fn, made, tmp_path):
+    args = FIGURES[fn]
+    given = {k: made[k] for k in ("table", "metadata")} | ({"taxonomy": made["taxonomy"]} if "feature_groups" in args else {})
+    getattr(q2.visualizers, fn)(**given, **args, width=8.0, height=5.0)[0].export_data(tmp_path)
+    study = mieco.Dataset(STUDY.counts, samples=STUDY.samples, features=STUDY.features, taxonomy=STUDY.taxonomy)
+    want = mieco.call(fn, counts=study, data=STUDY.data, **{**args, **AS_PYTHON.get(fn, {})}, width=8, height=5)
+
+    assert (tmp_path / "figure.svg").read_text(encoding="utf-8") == want.svg()
+    assert (tmp_path / "figure.pdf").read_bytes()[:4] == b"%PDF" and (tmp_path / "figure.png").read_bytes()[1:4] == b"PNG"
+    page = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert f"<h1>{getattr(q2.visualizers, fn).name}</h1>" in page
+    assert page.count("<svg") == 1 and all(f"href='figure.{f}'" in page for f in ("svg", "pdf", "png"))
+    table = want.table.to_dict()
+    text = pd.read_csv(tmp_path / "table.tsv", sep="\t")
+    assert list(text.columns) == list(table) and "href='table.tsv'" in page and all(f"<th>{c}</th>" in page for c in table)
+    for c in table:
+        got, own = text[c], pd.Series(table[c])
+        assert np.allclose(got, own.astype(float), rtol=1e-12, equal_nan=True) if got.dtype.kind in "if" else list(got.dropna().astype(str)) == list(own.dropna().astype(str))
+    assert list(mieco.read_result(tmp_path / "result.moxi").to_dict()) == list(table)
+
+
+def test_features_without_parts(made, tmp_path):
+    """plot_ternary()'s other mode, whose three corners are groups; and "all" for a number of features."""
+    q2.visualizers.plot_ternary(table=made["table"], metadata=made["metadata"], groups="visit", labels="all")[0].export_data(tmp_path)
+    want = mieco.plot_ternary(STUDY, groups="visit", labels=True)
+    assert (tmp_path / "figure.svg").read_text(encoding="utf-8") == want.svg()
+
+
+def test_a_taxonomy(made):
+    """Its ranks are the study's, and it has to have every feature of the table."""
+    lines = made["taxonomy"].view(pd.Series)
+    ranks = _convert.ranks(lines, STUDY.features)
+    want = STUDY.taxonomy
+    assert list(ranks.columns) == list(want.columns) and list(ranks.index) == STUDY.features
+    assert ranks.astype(object).where(ranks.notna(), None).to_numpy().tolist() == want.astype(object).where(want.notna(), None).to_numpy().tolist()
+    with pytest.raises(ValueError, match="lacks 1 of the table's features: Blautia"):
+        _convert.ranks(lines.drop("Blautia"), STUDY.features)
+    with pytest.raises(ValueError, match="feature_groups"):
+        q2.visualizers.plot_composition(table=made["table"], feature_groups="Phylum")
+
+
+def test_values_by_name():
+    assert _convert.by_name(["a=x", "b=y=z"], False) == {"a": "x", "b": "y=z"}
+    assert _convert.by_name(["a=x", "b=y", "a=z"], True) == {"a": ["x", "z"], "b": ["y"]}
+    assert _convert.by_name(["a=x", "red"], False) == ["a=x", "red"]
+    with pytest.raises(ValueError, match='"a" is named twice'):
+        _convert.by_name(["a=x", "a=y"], False)
 
 
 # ---------------------------------------------------------------- the same numbers as mieco's

@@ -199,9 +199,17 @@ carries: so it can't be stale, and has no generated code.
 | distances, alpha diversity, a tree | `DistanceMatrix`, `SampleData[AlphaDiversity]`, `Phylogeny[Rooted]` (names keep their `_`) |
 | `data` and its columns | `Metadata`, and `Str` |
 | ordinations | `PCoAResults` |
+| a rank of the taxonomy (`feature_groups` of the figures) | `FeatureData[Taxonomy]`, and `Str`, the rank's name; the core takes the lineages apart, as a BIOM table's |
 | tables | `FeatureTable[Frequency, Normalized, Composition, Balance, PercentileNormalized]`, by the function |
 | differential abundance | `FeatureData[MiecoDifferential]`, below |
+| a figure of a table (`plot_composition()` and the other four) | a visualization: the figure (SVG in the page; SVG, PDF and PNG to download), the table drawn, the moxi file |
 | anything else | a visualization: tables, figure, the moxi file |
+
+**The five that draw a table** (by the owner's decision, 2026-12-31) take what the others leave out: `clust`, columns by
+their names (`annotations`), `none` for no legend and `all` for every label, colours and parts by name
+(`--p-col Other=black`), and the page's `width` and `height`. The schema's text is replaced (`SAYS`) where it is of
+what only R takes. Not there: `main` and the other graphical parameters, `basis` of `coda_dendrogram()` (a matrix), and names
+of features for `n_features` of `plot_abundance()`, a number here.
 
 **`FeatureData[MiecoDifferential]`** (`q2_mieco/_types.py`) keeps a whole result, since QIIME 2's `FeatureData[Differential]` takes numbers
 alone and a row per feature. The artifact holds `differentials.tsv`, the table with every column, text included, for people and other
@@ -251,6 +259,10 @@ the package); older QIIME 2 releases; the amplicon distribution, whose q2-divers
 (Nextflow 26.10.9, nf-test 0.9.5) of the five modules, with the program on the path: all passed. *Not run:* the other tools and modules (their files
 did not change, but for the help of six tools); `modules lint`; containers.
 
+**The same five in QIIME 2** (2026-12-31): 2026.10, tiny distribution, with `mieco` and `q2-mieco` installed by `pip` as the workflow does: 168
+tests passed, 2 skipped (`valencia` and `decontam_not`, as before); 145 of mieco's functions are actions, 140 before. Each of the five was run by
+`qiime mieco` on the example study, and its `.qzv` opened: the page has the figure and the table. *Not run:* the amplicon distribution; older releases.
+
 
 ## Decisions for the owner
 
@@ -272,4 +284,6 @@ QIIME 2 actions, a type for differential abundance (above). Open:
 - A job that publishes. Each step above is a person's, until the owner says otherwise.
 - Wheels for musl (Alpine) and for 32 bits; free-threaded Python (no stable ABI: `pip` compiles it).
 - `Phylogeny[Rooted]` as a result (`root_midpoint()`), `SampleData[ClusterLabels]`-like types for community types, and pipelines.
-- `qiime mieco decontam-not`: QIIME 2's metadata has no column of true and false.
+- `qiime mieco decontam-not`, and `--p-neg` of `decontam` and `plot-frequency`: QIIME 2's metadata has no column of true and false.
+- Taxonomies elsewhere in the plugin: `count_rollup()` and `lefse(taxonomy = )` could take the `FeatureData[Taxonomy]` that the figures take. And
+  columns named by `given` or `trend`, which the other actions leave out.

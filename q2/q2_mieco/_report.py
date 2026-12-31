@@ -28,17 +28,29 @@ def cell(v):
     return html.escape(f"{v:.4g}" if isinstance(v, float) else str(v))
 
 
-def write(output_dir, result, about, said=()):
-    name, title = result.fn, result.title or about
+def draw(output_dir, figure, formats):
+    """The figure for the page, and its files."""
+    for f in formats:
+        figure.save(os.path.join(output_dir, f"figure.{f}"))
+    with open(os.path.join(output_dir, "figure.svg"), encoding="utf-8") as f:
+        svg = f.read().split("?>")[-1]
+    files = ", ".join(f"<a href='figure.{f}'>{f.upper()}</a>" for f in formats[1:])
+    return [svg, "<p><a href='figure.svg'>The figure</a>" + (f", also as {files}" if files else "") + "</p>"]
+
+
+def write(output_dir, result, about, said=(), called=""):
+    """The page of a result; or of a figure, of what a function (``called`` so) makes of a table, and that table."""
+    figure = result if isinstance(result, mieco.Figure) else None
+    result = result if figure is None else figure.table
+    name, title = result.fn, (called if figure else result.title) or about
     out = [f"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><title>{html.escape(title)}</title><style>{STYLE}</style></head><body>"]
     out += [f"<h1>{html.escape(title)}</h1>", f"<p>{html.escape(about)}</p>"]
     out += [f"<p class='note'>{html.escape(s)}</p>" for s in said]
-    if result.plots:
+    if figure:
+        out += draw(output_dir, figure, ["svg", "pdf", "png"])
+    elif result.plots:
         try:
-            result.plot().save(os.path.join(output_dir, "figure.svg"))
-            with open(os.path.join(output_dir, "figure.svg"), encoding="utf-8") as f:
-                out.append(f.read().split("?>")[-1])
-            out.append("<p><a href='figure.svg'>The figure</a></p>")
+            out += draw(output_dir, result.plot(), ["svg"])
         except mieco.NotNativeError:
             pass  # R's mieco draws it.
     for part in result.parts or [None]:

@@ -182,9 +182,11 @@ class Yaml(Text):
         return s
 
 
-def block(text, pad):
-    """A text of several words, folded."""
-    lines = textwrap.wrap(" ".join(text.split()), 110 - pad, break_long_words=False, break_on_hyphens=False)
+def block(text, pad, bullet=""):
+    """A text of several words, folded; the item of a list, after its ``bullet``."""
+    lines = textwrap.wrap(
+        " ".join(text.split()), 110 - pad, initial_indent=bullet, subsequent_indent=" " * len(bullet), break_long_words=False, break_on_hyphens=False
+    )
     return "|\n" + "\n".join(" " * pad + line for line in lines)
 
 
@@ -197,12 +199,13 @@ def meta_entry(n, pad, dash="- "):
 
 def meta_yml(fn):
     page = pages().get(fn, {})
-    about = Yaml().paragraphs(page.get("description", [])).split("\n\n")[0]
+    about, *more = common.description(fn, Yaml()).split("\n\n")
+    more = "".join("\n" + block(item, 2, "- ")[2:] for item in more[0][2:].split("\n- ")) if about.endswith(":") and more else ""  # The list it announces.
     words = [w for w in ("microbiome", "statistics", common.headings()[common.group(fn)].lower(), fn.replace("_", " "))]
     out = f"""\
 # yaml-language-server: $schema=https://raw.githubusercontent.com/nf-core/modules/master/modules/meta-schema.json
 name: "mieco_{module_name(fn)}"
-description: {block(f"{title(fn)}. {about}", 2)}
+description: {block(f"{title(fn)}. {about}", 2)}{more}
 keywords:
 {chr(10).join(f"  - {w}" for w in dict.fromkeys(words))}
 tools:

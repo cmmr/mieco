@@ -152,6 +152,12 @@
                'ternary_plot', 'tree_plot', 'plot_ord', 'plot_kernels'))
     expect_identical(arg_of(mieco_check(fn)), 'fn', info = fn)
   expect_identical(mieco_check('plot_abundance', list(n_features = 10, legend = 'bottom')), list(n_features = 10L, legend = 'bottom'))
+  # Names of features, several, where a number would do; and colours by name, as JSON has them.
+  expect_identical(mieco_check('plot_abundance', list(n_features = c('a', 'b'))), list(n_features = c('a', 'b')))
+  expect_identical(mieco_check('plot_abundance', list(n_features = list('a', 'b'))), list(n_features = c('a', 'b')))
+  expect_error(mieco_check('plot_abundance', list(n_features = 3:4)), 'takes at most 1 value, not 2')
+  expect_error(mieco_check('plot_abundance', list(n_features = c('a', 'z')), list(features = c('a', 'b'))), "names features that the data don't have: z")
+  expect_identical(mieco_check('plot_composition', list(col = list(Other = 'black'))), list(col = c(Other = 'black')))
 
   # A request that plot_scatter() accepts is accepted, and draws.
   args <- mieco_check('plot_scatter', list(groups = 'grp', spiders = 'median', hulls = TRUE),

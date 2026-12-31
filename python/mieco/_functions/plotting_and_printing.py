@@ -39,7 +39,7 @@ def coda_dendrogram(
     horiz: bool = True,
     labels: Union[int, bool] = True,
     legend: Union[Literal["right", "bottom"], bool, None] = "right",
-    col: Union[str, Sequence[str], None] = None,
+    col: Union[str, Mapping[str, str], Sequence[str], None] = None,
     cpus: int = DEFAULT,
     *,
     width: float = 7,
@@ -98,7 +98,7 @@ def coda_dendrogram(
     legend : {"right", "bottom"} or bool, default "right"
         Where to put the legend of the groups, outside the plot: `"right"` (the default) or `"bottom"`,
         or `None` (or `False`) for none. `None`: No legend.
-    col : str, or several, default None
+    col : str or a dict of them by name, or several, default None
         The colours: one per group, in the order of the groups' levels (or named by level), else one for
         everything. `None`: Default `None`: the palette of mieco's other plots for groups, and the
         foreground colour without.
@@ -344,7 +344,7 @@ def plot_composition(
     margin: Literal[1, 2] = 1,
     pseudocount: Union[float, Literal["auto"]] = "auto",
     legend: Union[Literal["right", "bottom"], bool] = "right",
-    col: Union[str, Sequence[str], None] = None,
+    col: Union[str, Mapping[str, str], Sequence[str], None] = None,
     split: Union[Samples, None] = None,
     cpus: int = DEFAULT,
     *,
@@ -402,7 +402,7 @@ def plot_composition(
     legend : {"right", "bottom"} or bool, default "right"
         Where to draw the legend, outside the plot: `"right"` (the default), `"bottom"`, or `None` (or
         `False`) for none.
-    col : str, or several, default None
+    col : str or a dict of them by name, or several, default None
         Colours to replace the defaults: one per drawn segment, in stack order (bottom to top), or named
         by segment (see Value) to replace only those. `None`: The built-in colors.
     split : name of a column of the metadata, or one value per sample, default None
@@ -484,7 +484,7 @@ def plot_ternary(
     grid: bool = True,
     labels: Union[int, bool] = 10,
     legend: Union[Literal["right", "bottom"], bool, None] = "right",
-    col: Union[str, Sequence[str], None] = None,
+    col: Union[str, Mapping[str, str], Sequence[str], None] = None,
     pch: Union[int, str, Sequence[int], Sequence[str], None] = None,
     hulls: bool = False,
     spiders: Union[Literal["centroid", "median"], bool] = False,
@@ -499,6 +499,13 @@ def plot_ternary(
     Draws three-part compositions in a ternary diagram: an equilateral triangle whose vertices are the
     pure parts, where each point's distance from an edge is its share of the part at the opposite
     vertex. It has two modes:
+
+    - **Samples mode** (`parts` given): one point per sample, at its three-part subcomposition, such as
+      three phyla, or Bacteroidota, Bacillota and everything else. The points can be **centred**
+      (`center=True`) and given **confidence or prediction regions** (`ellipses`), per group.
+    - **Features mode** (`parts=None`): one point per feature, at its mean relative abundance in each of
+      three sample groups (`groups`), sized by its overall abundance, to show where each feature is
+      enriched.
 
     Parameters
     ----------
@@ -545,7 +552,7 @@ def plot_ternary(
     legend : {"right", "bottom"} or bool, default "right"
         Where to put the legend, outside the plot: `"right"` (the default) or `"bottom"`, or `None` (or
         `False`) for none. `None`: No legend.
-    col : str, or several, default None
+    col : str or a dict of them by name, or several, default None
         The points' colours. `None`: The built-in colors.
     pch : int or str, or several, default None
         The points' symbols, as for `plot()`. `None`: Open circles; filled circles with groups and in
