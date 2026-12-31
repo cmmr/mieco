@@ -2,6 +2,38 @@
 
 ## mieco 0.1.0
 
+- `mieco predict --model fit.moxi --counts new.tsv` on the command line:
+  what a fitted model
+  ([`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md),
+  [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md),
+  [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md),
+  [`elastic_net()`](https://cmmr.github.io/mieco/reference/elastic_net.md),
+  [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md) or
+  [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md)), saved
+  with `--result` or
+  [`write_result()`](https://cmmr.github.io/mieco/reference/write_result.md),
+  says of new samples, as a table with a row per sample.
+
+  - The arguments of [`predict()`](https://rdrr.io/r/stats/predict.html)
+    for the model’s kind are its flags: `mieco predict --help` lists
+    them, `mieco check predict` checks a call, and
+    `mieco_schema("predict")` describes them.
+    [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md) takes
+    a table per block: `--counts taxa=new.tsv genes=genes.tsv`.
+  - Covariates (`--data`, `--given`) are matched to the new samples by
+    name, or come from the moxi or BIOM file of the counts.
+  - There is a Galaxy tool and an nf-core module for it.
+
+- [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md)’s
+  settings of the forest (`max_features`, `min_samples_leaf`,
+  `min_samples_split`, `max_depth`, `criterion`, `max_samples`,
+  `n_folds`, `keep_forest`) are flags on the command line, arguments of
+  the Python function and options of the Galaxy tool.
+  [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+  and
+  [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
+  know them too.
+
 - [`save_plot()`](https://cmmr.github.io/mieco/reference/save_plot.md)
   saves a result’s plot as a PDF, PNG or SVG file that mieco writes
   itself: no graphics device, no cairo, the same file on every machine

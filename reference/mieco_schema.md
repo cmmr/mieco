@@ -127,7 +127,8 @@ Each entry has:
   is an error; with `split_only` (`TRUE`), only split results have the
   plot. The last of a split result's kinds is `"split"`:
   [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
-  takes the arguments of `split$args` when the `kind` has it.
+  takes the arguments of `split$args` when the `kind` has it. The entry
+  of `"predict"` has `kinds` too: see "Predictions".
 
 - `split`: For a function that can run within each level of a column
   (its argument `split`, see
@@ -374,7 +375,11 @@ sub- and superscripts), never as markup.
   and
   [`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md)
   take them, with that wrapper's rules and its check of the method's
-  design.
+  design. For the `...` of
+  [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md),
+  `"random_forest"`: the function some of whose arguments it takes,
+  which `choices` names; `default`, a list by name, has the defaults
+  that are others here than there.
 
 - `r_only`: `TRUE` when only an R caller can give it: an R object, or a
   setting of the host, such as `cpus`.
@@ -452,6 +457,24 @@ sub- and superscripts), never as markup.
   [`plot_scatter()`](https://cmmr.github.io/mieco/reference/mieco_plots.md).
 
 - `note`: Anything else a caller needs to know.
+
+## Predictions
+
+`mieco_schema("predict")` describes the command `mieco predict`
+([`mieco_cli()`](https://cmmr.github.io/mieco/reference/mieco_cli.md)),
+which is
+[predict()](https://cmmr.github.io/mieco/reference/predict.mieco.md) of
+a fitted model for new samples. It is given by this name alone, and is
+not in the list of entries, whose names are the package's functions. Its
+`params` are the `model` (the `object` of
+[`predict()`](https://rdrr.io/r/stats/predict.html)) and the `counts`,
+and its `kinds`, named by the kinds of model, have the arguments that
+each kind takes beside these (`args`), and the help page that says more
+(`page`).
+[`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+and
+[`mieco_resolve()`](https://cmmr.github.io/mieco/reference/mieco_resolve.md),
+given the model as `kind`, judge a call by them.
 
 ## Models
 

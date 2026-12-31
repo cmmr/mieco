@@ -68,7 +68,8 @@ mieco_check(
   `c("deseq2", "da", "features")`), whose arguments `args` are checked
   against. A plot that the result doesn't have is an error. `NULL` (the
   default) checks each argument against every kind of result that the
-  function draws, and accepts it when one accepts it.
+  function draws, and accepts it when one accepts it. And so for
+  `"predict"`, of the fitted model.
 
 - supplies:
 

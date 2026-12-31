@@ -102,22 +102,61 @@ writes a file that says so, as does the moxi package.
 
 ``` r
     # A file that says whose each sample is, in its column `patient`.
-    counts <- matrix(c(12, 3, 0, 7, 5, 9, 2, 1, 4, 14, 6, 8), 6, dimnames = list(paste0('S', 1:6), c('A', 'B')))
-    meta   <- data.frame(patient = rep(c('p1', 'p2', 'p3'), 2), arm = rep(c('x', 'y'), each = 3), row.names = rownames(counts))
-    file   <- tempfile(fileext = '.moxi')
-    biom_convert(list(counts = counts, data = meta, keys = c(subject = 'patient')), 'moxi', file)
-#> Error in biom_convert(list(counts = counts, data = meta, keys = c(subject = "patient")),     "moxi", file): could not find function "biom_convert"
+    counts <- matrix(c(12, 3, 0, 7, 5, 9, 2, 1, 4, 14, 6, 8), 6)
+    dimnames(counts) <- list(paste0('S', 1:6), c('A', 'B'))
+    meta   <- data.frame(patient = rep(c('p1', 'p2', 'p3'), 2), arm = rep(c('x', 'y'), each = 3))
+    rownames(meta) <- rownames(counts)
+    dir    <- tempfile()
+    dir.create(dir)
+    table  <- file.path(dir, 'counts.tsv')
+    data   <- file.path(dir, 'samples.tsv')
+    file   <- file.path(dir, 'study.moxi')
+    write.table(t(counts), table, sep = '\t', quote = FALSE, col.names = NA)
+    write.table(meta,   data,  sep = '\t', quote = FALSE, col.names = NA)
+
+    # mieco convert --counts counts.tsv --data samples.tsv --keys subject=patient \
+    #   --out study.moxi
+    mieco_cli(c('convert', '--counts', table, '--data', data,
+                '--keys', 'subject=patient', '--out', file))
     x <- read_moxi(file)
-#> Error: There is no file "/tmp/RtmpfKFWhF/file1fca4939eeba.moxi".
 
     # Off: an unpaired test. On: a paired one, which it says.
     da_ttest(x, 'arm')
-#> Error in da_ttest(x, "arm"): object 'x' not found
+#> pseudocount = 0.5: half the smallest value above zero.
+#> # A data.frame: 2 × 11
+#> # Welch t-test
+#>   feature   diff ci_lower ci_upper      t   dof pooled_sd   mean p_value
+#>   <chr>    <dbl>    <dbl>    <dbl>  <dbl> <dbl>     <dbl>  <dbl>   <dbl>
+#> 1 A        0.162    -2.22     2.55  0.274  2.15     0.725 -0.038   0.808
+#> 2 B       -0.162    -2.55     2.22 -0.274  2.15     0.725  0.038   0.808
+#> # … 2 more columns: p_adjusted <dbl>, reject <lgl>
+#> # Attributes: method, contrast, n, norm, pseudocount, var_equal, conf_level,
+#> #   alpha, p_adjust, log_base, n_samples
     old <- options(mieco.key_defaults = TRUE)
     da_ttest(x, 'arm')
-#> Error in da_ttest(x, "arm"): object 'x' not found
+#> subjects: column 'patient' (the file's subject_key), so the test is paired: give NULL for an unpaired one.
+#> pseudocount = 0.5: half the smallest value above zero.
+#> # A data.frame: 2 × 11
+#> # Welch t-test
+#>   feature   diff ci_lower ci_upper      t   dof sd_diff   mean p_value
+#>   <chr>    <dbl>    <dbl>    <dbl>  <dbl> <dbl>   <dbl>  <dbl>   <dbl>
+#> 1 A        0.162    -2.78     3.1   0.238     2    1.18 -0.038   0.834
+#> 2 B       -0.162    -3.1      2.78 -0.238     2    1.18  0.038   0.834
+#> # … 2 more columns: p_adjusted <dbl>, reject <lgl>
+#> # Attributes: method, contrast, n, paired, norm, pseudocount, conf_level,
+#> #   alpha, p_adjust, log_base, n_samples
+#> # From the file's keys: subjects = 'patient' (subject_key)
     da_ttest(x, 'arm', subjects = NULL)
-#> Error in da_ttest(x, "arm", subjects = NULL): object 'x' not found
+#> pseudocount = 0.5: half the smallest value above zero.
+#> # A data.frame: 2 × 11
+#> # Welch t-test
+#>   feature   diff ci_lower ci_upper      t   dof pooled_sd   mean p_value
+#>   <chr>    <dbl>    <dbl>    <dbl>  <dbl> <dbl>     <dbl>  <dbl>   <dbl>
+#> 1 A        0.162    -2.22     2.55  0.274  2.15     0.725 -0.038   0.808
+#> 2 B       -0.162    -2.55     2.22 -0.274  2.15     0.725  0.038   0.808
+#> # … 2 more columns: p_adjusted <dbl>, reject <lgl>
+#> # Attributes: method, contrast, n, norm, pseudocount, var_equal, conf_level,
+#> #   alpha, p_adjust, log_base, n_samples
     options(old)
-    unlink(file)
+    unlink(dir, recursive = TRUE)
 ```

@@ -53,6 +53,18 @@ On Windows, add its folder to the `PATH`: `mieco.cmd` there runs it.
   [`mieco_schema()`](https://cmmr.github.io/mieco/reference/mieco_schema.md)
   as JSON.
 
+- `mieco predict --model <file> --counts <file>` says what a fitted
+  model, the result file of
+  [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md),
+  [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md),
+  [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md),
+  [`elastic_net()`](https://cmmr.github.io/mieco/reference/elastic_net.md),
+  [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md) or
+  [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md),
+  predicts for new samples: see
+  [`predict.mieco()`](https://cmmr.github.io/mieco/reference/predict.mieco.md),
+  and `mieco predict --help`.
+
 - `mieco convert --counts <file> --out <file>` writes a count table,
   with what is known of its samples and features, as a moxi file or as a
   BIOM table: `mieco convert --help`.

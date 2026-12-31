@@ -168,7 +168,8 @@ is given (<code><a href="stochasticity_ratio.html">stochasticity_ratio()</a></co
 and <code>args</code>, the arguments that it takes beside the others for a split
 result. Without <code>split</code>, the plot of a split result is an error; with
 <code>split_only</code> (<code>TRUE</code>), only split results have the plot. The last of a split result's kinds is <code>"split"</code>: <code><a href="mieco_check.html">mieco_check()</a></code> takes the
-arguments of <code>split$args</code> when the <code>kind</code> has it.</p></li>
+arguments of <code>split$args</code> when the <code>kind</code> has it.
+The entry of <code>"predict"</code> has <code>kinds</code> too: see "Predictions".</p></li>
 <li><p><code>split</code>: For a function that can run within each level of a column (its
 argument <code>split</code>, see <a href="mieco_split.html">mieco_split</a>): <code>max_columns</code>, the most columns it
 takes; <code>adjust</code>, whether it has p-values to adjust over the levels
@@ -333,7 +334,10 @@ take several values, or <code>TRUE</code>, as well as the method's one value.</p
 whose arguments after its selector (<code>groups</code>, <code>data</code>, <code>given</code>,
 <code>formula</code>) the <code>...</code> takes too, as the base run. <code><a href="mieco_check.html">mieco_check()</a></code> and
 <code><a href="mieco_resolve.html">mieco_resolve()</a></code> take them, with that wrapper's rules and its
-check of the method's design.</p></li>
+check of the method's design. For the <code>...</code> of <code><a href="feature_volatility.html">feature_volatility()</a></code>,
+<code>"random_forest"</code>: the function some of whose arguments it takes,
+which <code>choices</code> names; <code>default</code>, a list by name, has the defaults that are
+others here than there.</p></li>
 <li><p><code>r_only</code>: <code>TRUE</code> when only an R caller can give it: an R object, or a
 setting of the host, such as <code>cpus</code>. <code><a href="mieco_check.html">mieco_check()</a></code> refuses it.</p></li>
 <li><p><code>when</code>: Conditions under which the argument has an effect and may be
@@ -389,6 +393,20 @@ results it takes, which a program runs as a step before, such as
 <code>"ord_biplot"</code> for the <code>arrows</code> of an ordination's <code><a href="mieco_plots.html">plot_scatter()</a></code>.</p></li>
 <li><p><code>note</code>: Anything else a caller needs to know.</p></li>
 </ul></div>
+    <div class="section level2">
+    <h2 id="predictions">Predictions<a class="anchor" aria-label="anchor" href="#predictions"></a></h2>
+
+
+
+<p><code>mieco_schema("predict")</code> describes the command <code>mieco predict</code>
+(<code><a href="mieco_cli.html">mieco_cli()</a></code>), which is <a href="predict.mieco.html">predict()</a> of a fitted model for new
+samples. It is given by this name alone, and is not in the list of entries, whose
+names are the package's functions. Its <code>params</code> are the <code>model</code> (the
+<code>object</code> of <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>) and the <code>counts</code>, and its <code>kinds</code>, named by the kinds of
+model, have the arguments that each kind takes beside these (<code>args</code>), and
+the help page that says more (<code>page</code>). <code><a href="mieco_check.html">mieco_check()</a></code> and <code><a href="mieco_resolve.html">mieco_resolve()</a></code>, given the
+model as <code>kind</code>, judge a call by them.</p>
+    </div>
     <div class="section level2">
     <h2 id="models">Models<a class="anchor" aria-label="anchor" href="#models"></a></h2>
 

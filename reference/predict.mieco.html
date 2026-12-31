@@ -74,12 +74,30 @@ describes its arguments and what it returns.</p>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>The model's arguments, such as <code>newdata</code>.</p></dd>
+<dd><p>The model's arguments, such as <code>counts</code>, the new samples' table.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>The predictions, as the model's page describes.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="on-the-command-line">On the command line<a class="anchor" aria-label="anchor" href="#on-the-command-line"></a></h2>
+
+
+<p><code>mieco predict --model fit.moxi --counts new.tsv</code> (see <code><a href="mieco_cli.html">mieco_cli()</a></code>) writes a
+table with a row per new sample: its name, as <code>sample</code>, and what is <code>predicted</code>,
+or a column per class, component or block. For the <code>"scores"</code> and <code>"dummy"</code> of
+<code><a href="diablo.html">diablo()</a></code> it has a row per block and sample. The other arguments are flags,
+those of the model's kind: <code>mieco predict --help</code> lists them, and
+<code>mieco_schema("predict")</code> describes them (<code>kinds</code>).</p><ul><li><p><code>model</code>: The fitted model, the result file that <code>--result</code> or <code><a href="write_result.html">write_result()</a></code>
+wrote.</p></li>
+<li><p><code>counts</code>: The new samples' table, with the features that the model was fitted
+to, matched by name; for a model of <code><a href="diablo.html">diablo()</a></code>, a table for each block, by the
+block's name, as in <code>taxa=new.tsv genes=genes.tsv</code>.</p></li>
+</ul><p>Unlike in R, where the new samples' <code>data</code> (or <code>given</code>) has a row per sample in
+the order of <code>counts</code>, the command finds each sample's row by its name. Without
+<code>data</code>, it takes the metadata of the moxi or BIOM file of <code>counts</code>.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

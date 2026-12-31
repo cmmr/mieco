@@ -106,6 +106,10 @@ the one inside a result file.</p></li>
 <li><p><code>mieco check &lt;function&gt; [--argument value ...]</code> says, as JSON, whether
 the call is valid, without running it.</p></li>
 <li><p><code>mieco schema [&lt;function&gt; ...]</code> writes <code><a href="mieco_schema.html">mieco_schema()</a></code> as JSON.</p></li>
+<li><p><code>mieco predict --model &lt;file&gt; --counts &lt;file&gt;</code> says what a fitted model, the
+result file of <code><a href="random_forest.html">random_forest()</a></code>, <code><a href="coda_lasso.html">coda_lasso()</a></code>, <code><a href="coda_lasso.html">coda_lasso_pairwise()</a></code>,
+<code><a href="elastic_net.html">elastic_net()</a></code>, <code><a href="splsda.html">splsda()</a></code> or <code><a href="diablo.html">diablo()</a></code>, predicts for new samples: see
+<code><a href="predict.mieco.html">predict.mieco()</a></code>, and <code>mieco predict --help</code>.</p></li>
 <li><p><code>mieco convert --counts &lt;file&gt; --out &lt;file&gt;</code> writes a count table, with
 what is known of its samples and features, as a moxi file or as a BIOM table:
 <code>mieco convert --help</code>.</p></li>
