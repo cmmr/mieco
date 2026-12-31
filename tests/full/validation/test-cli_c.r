@@ -133,6 +133,7 @@ some   <- function (x, k = 1L) sample(x, min(k, length(x)))
 # just outside.
 random_words <- function (s) {
   ids  <- if (is.null(s$from)) as.character(s$choices) else vapply(s$choices, `[[`, '', 'id')
+  ids  <- ids[!is.na(ids)]   # (A default that no word gives: list_metrics()'s `div`.)
   odd  <- list(
     function () some(cols), function () some(cols, 2L), function () some(c('-1', '0', '1', '2', '3', '0.5', '1e6', 'Inf', 'NaN', '1.5', '100', 'auto')), function () some(c('0', '1', '2', '5', '0.3', '0.9'), 2L),
     function () some(c('true', 'false')), function () 'zzz', function () character(0) )
@@ -166,7 +167,7 @@ for (fn in setdiff(intersect(all, names(probes)), plots)) {
     for (s in specs[sample(length(specs), min(length(specs), sample(4L, 1L)))]) w[s$name] <- list(random_words(s))
     none <- if (stats::runif(1) < 0.15 && length(specs)) some(names(specs))
     if (length(none)) w[[none]] <- NULL
-    if (stats::runif(1) < 0.05) w[[sample(length(w), 1L)]] <- NULL
+    if (stats::runif(1) < 0.05 && length(w)) w[[sample(length(w), 1L)]] <- NULL
     words <- c(fn, unlist(lapply(names(w), function (nm) c(paste0('--', nm), w[[nm]]))), if (length(none)) c('--null', none))
     expect_both(dir, if (k <= 10L) c('check', words) else c(words, '--messages', 'json'))
   }
