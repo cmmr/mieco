@@ -152,6 +152,11 @@ const double *mi_table_values (const mi_table_t *t, size_t *n) {
   if (t->form != MI_TABLE_TRIPLETS || !t->i || !t->j || t->i->type != MI_T_INTEGER ||
       t->j->type != MI_T_INTEGER || t->i->n != x->n || t->j->n != x->n || !x->n) return v;
 
+  // None are repeated of cells that increase, as Matrix's and slam's do, column by column.
+  size_t up = 1;
+  while (up < x->n && (t->j->v.i[up - 1] < t->j->v.i[up] || (t->j->v.i[up - 1] == t->j->v.i[up] && t->i->v.i[up - 1] < t->i->v.i[up]))) up++;
+  if (up == x->n) return v;
+
   // Repeats: sorted by cell, each in the order given.
   cell_t *c = (cell_t *) mi_alloc(x->n, sizeof(cell_t));
   for (size_t k = 0; k < x->n; k++) {

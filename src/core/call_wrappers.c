@@ -62,17 +62,6 @@ static const char *no_da_test (const char *needle) {
     : mi_is_method("ORDINATIONS", needle)    ? "an ordination, not a differential abundance test: use dist_ord()." : NULL;
 }
 
-// The letters and digits of `s`, in lower case.
-static const char *with_digits (const char *s) {
-  char *t = (char *) mi_text("%s", s), *o = t;
-  for (; *s; s++) {
-    char c = *s >= 'A' && *s <= 'Z' ? (char) (*s - 'A' + 'a') : *s;
-    if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) *o++ = c;
-  }
-  *o = 0;
-  return t;
-}
-
 // The id of the method of `reg` whose whole name `needle` is, or NULL.
 static const char *method_named (const char *reg, const char *needle) {
   const char *id = NULL;
@@ -85,12 +74,12 @@ const char *mi_match_da_test (const mi_node *x) {
   const char *s = x->type == MI_T_STRING && x->n == 1 ? x->v.s[0] : NULL, *id;
   if (s && !mi_exact_method("DA_TESTS", s)) {
     // A name with its digits, which the letters alone don't have: "ANCOM-BC2".
-    const char *digits = with_digits(s), *hit = strcmp(digits, "aldex3") == 0 ? "dirmult_lm" : NULL;
+    const char *digits = mi_letters_digits(s), *hit = strcmp(digits, "aldex3") == 0 ? "dirmult_lm" : NULL;
     int         hits   = hit != NULL;
     if (strncmp(digits, "maaslin", 7) == 0 && ((digits[7] >= '0' && digits[7] <= '1') || (digits[7] >= '4' && digits[7] <= '9')))
       mi_input_error("test", NULL, "`test = \"%s\"`: of the MaAsLin methods, mieco has MaAsLin 2 (`maaslin2`) and MaAsLin 3 (`maaslin3`).", s);
     for (int k = 0; MI_METHODS[k].id; k++)
-      if (strcmp(MI_METHODS[k].div, "DA_TESTS") == 0 && (strcmp(with_digits(MI_METHODS[k].id), digits) == 0 || strcmp(with_digits(MI_METHODS[k].name), digits) == 0)) {
+      if (strcmp(MI_METHODS[k].div, "DA_TESTS") == 0 && (strcmp(mi_letters_digits(MI_METHODS[k].id), digits) == 0 || strcmp(mi_letters_digits(MI_METHODS[k].name), digits) == 0)) {
         hits++;
         hit = MI_METHODS[k].id;
       }

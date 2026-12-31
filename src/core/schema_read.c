@@ -360,27 +360,16 @@ int mi_schema_norms (const char *x, const char ***hits) {
   return match_norm(rows, n, x, *hits);
 }
 
-// The letters and digits of `s`, in lower case.
-static const char *with_digits (const char *s) {
-  char *out = (char *) mi_alloc(strlen(s) + 1, 1), *to = out;
-  for (; *s; s++) {
-    char c = *s >= 'A' && *s <= 'Z' ? (char) (*s + 32) : *s;
-    if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) *to++ = c;
-  }
-  *to = '\0';
-  return out;
-}
-
 // A test of differential abundance by its name with the digits: "ANCOM-BC2". 1, and
 // *id, NULL for one that is none ("MaAsLin 4"); 0 to go on by its letters. match_da_test()
 static int match_digits (const known_t *rows, int n, const char *x, const char **id) {
-  const char *digits = with_digits(x);
+  const char *digits = mi_letters_digits(x);
   int         hits   = 0;
   *id = NULL;
   if (strncmp(digits, "maaslin", 7) == 0 && digits[7] && strchr("01456789", digits[7])) return 1;
   for (int k = 0; k < n; k++) {
-    int here = strcmp(with_digits(rows[k].name), digits) == 0 || strcmp(with_digits(rows[k].id), digits) == 0;
-    for (int j = 0; j < rows[k].n_digits; j++) here |= strcmp(with_digits(rows[k].digits[j]), digits) == 0;
+    int here = strcmp(mi_letters_digits(rows[k].name), digits) == 0 || strcmp(mi_letters_digits(rows[k].id), digits) == 0;
+    for (int j = 0; j < rows[k].n_digits; j++) here |= strcmp(mi_letters_digits(rows[k].digits[j]), digits) == 0;
     if (here) { *id = rows[k].id; hits++; }
   }
   if (hits == 1) return 1;
@@ -431,5 +420,5 @@ const char *mi_schema_match (const char *from, const char *x) {
   mi_registry_t *reg  = (mi_registry_t *) mi_alloc((size_t) n + 1, sizeof(mi_registry_t));
   const char    *hits[MAX_ROWS + 1];
   for (int k = 0; k < n; k++) { mi_registry_t one = { rows[k].id, from, rows[k].name, *rows[k].more ? rows[k].more : NULL }; reg[k] = one; }
-  return mi_match_name(reg, n, needle, from, hits) == 1 ? hits[0] : NULL;
+  return mi_match_name(reg, n, x, from, hits) == 1 ? hits[0] : NULL;
 }

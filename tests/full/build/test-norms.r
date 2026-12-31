@@ -20,7 +20,8 @@ x <- matrix(rpois(6 * 12, 20) + 2, 6, 12, dimnames = list(paste0('s', 1:6), past
 for (id in setdiff(df$id, 'none'))
   expect_true(is.numeric(as.matrix(suppressWarnings(normalize(x, id, cpus = 1)))), info = id)
 
-expect_identical(match_norm('clr'), list(id = 'clr', name = 'Centered Log Ratio', kind = 'log_ratio', pseudocount = TRUE, dense = TRUE))
+expect_identical(match_norm('clr'), list(id = 'clr', name = 'Centered Log Ratio', kind = 'log_ratio', pseudocount = TRUE, dense = TRUE, negative = TRUE))
+expect_identical(lapply(stats::setNames(nm = NORMS$id), match_norm), list_norms('list'))
 expect_identical(match_norm('TSS')$id, 'percent')
 expect_identical(match_norm('Relative Abundance')$id, 'percent')
 expect_identical(match_norm('hell')$id, 'hellinger')

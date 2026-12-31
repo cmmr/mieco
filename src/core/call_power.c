@@ -95,7 +95,7 @@ const char *mi_match_row_of (const mi_node *x, const char *arg, const char *reg,
   if (other && !mi_is_method(reg, needle) && (what = other(needle)) != NULL) mi_input_error(arg, NULL, "`%s = \"%s\"`%s%s", arg, test, *what == ':' ? "" : " is ", what);
 
   const char **ids  = (const char **) mi_alloc((size_t) n + 1, sizeof(char *)), *list = "";
-  int          hits = mi_match_name(rows, n, needle, reg, ids);
+  int          hits = mi_match_name(rows, n, test, reg, ids);
   // (match_da_test(): "MaAsLin" without its digit names both.)
   for (int k = 0, two = 0; strcmp(reg, "DA_TESTS") == 0 && strncmp("maaslin", needle, strlen(needle)) == 0 && k < hits; k++) if (strncmp(ids[k], "maaslin", 7) == 0) {
     for (int j = 0; j < hits; j++) two += strncmp(ids[j], "maaslin", 7) == 0;

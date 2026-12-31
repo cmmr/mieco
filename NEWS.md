@@ -61,6 +61,19 @@
     `weighted`, `int_only` or `true_metric` that is none of their values.
   * The options that an error lists are sorted by their bytes, whatever the
     locale: `chao1` comes before `chao_jaccard`.
+  * `match_metric("Chao1")` finds `chao1`; it said that the name was
+    `chao_jaccard`'s too. A method's own name or id, digits and all, comes
+    before the other methods' aliases, in every `match_*()`.
+  * `match_norm()` has `negative`, as its help says and `list_norms("list")` has.
+  * A missing `metric` is an input error that says so, here and in `alpha_div()`,
+    `beta_div()` and the others that take one; it was R's "missing value where
+    TRUE/FALSE needed".
+* `--val list` of the `list_*` commands writes a table: `method`, `name`,
+  `value`, a row for each thing that is said of each method. They stopped with
+  "This result has no table".
+* `normalize()` and `decontam()` of a sparse table take a third to two thirds
+  less memory beyond the table. (`"clr"` and `"log"` give a dense table, as
+  their zeros get a value.)
 * The subtitle of an ordination's contribution biplot has its times sign in
   every locale (it was the letter "x" in one that isn't UTF-8).
 * `elastic_net()`, `coda_lasso()`, `coda_lasso_pairwise()`, `cross_assoc()` and

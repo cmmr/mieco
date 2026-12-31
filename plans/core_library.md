@@ -2109,9 +2109,11 @@ For the owner; none is settled.
   sanitizers. A log axis with a limit of 0 has no ticks: it was undefined
   behaviour that ended the process on macOS. Still R only: `alpha_gam()`,
   `ord_surface()` (mgcv), `split_run()`, `blas_threads()`. Left: `umap()` on
-  grids and `phate()` still move; `match_metric("Chao1")` is ambiguous;
-  `match_norm()` lacks `negative`; moxi's `mx_delete()` allocates on Windows
-  (a patch waits for the owner).
+  grids and `phate()` still move. (Since done: `match_metric("Chao1")`,
+  `match_norm()`'s `negative`, moxi's `mx_delete()` on Windows.)
+- 2026-12-31: Static release binaries, a Nix flake and an Apptainer image: not
+  now (the owner, 2026-12-31); binaries once development settles. BioContainers
+  will have images once mieco is on bioconda.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 

@@ -363,7 +363,7 @@ void ecomatrix_dense(
 //======================================================
 // The same table's non-zero entries (nnz of them): the
 // 0-based row (ri) and column (rj), and value (rx) of
-// each, in column-major order.
+// each, in column-major order. rj may be NULL.
 //======================================================
 void ecomatrix_triplets(
     const ecomatrix_t *em, int margin, int *ri, int *rj, double *rx ) {
@@ -380,8 +380,8 @@ void ecomatrix_triplets(
     for (int s = 0; s < ns; s++)
       for (int e = pos[s]; e < pos[s + 1]; e++) {
         ri[e] = otu[e];
-        rj[e] = s;
         rx[e] = val[e];
+        if (rj) rj[e] = s;
       }
   }
   else {
@@ -395,8 +395,8 @@ void ecomatrix_triplets(
       for (int e = pos[s]; e < pos[s + 1]; e++) {
         int d = fill[otu[e]]++;
         ri[d] = s;
-        rj[d] = otu[e];
         rx[d] = val[e];
+        if (rj) rj[d] = otu[e];
       }
   }
 }

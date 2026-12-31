@@ -328,6 +328,9 @@ cli_cases <- function () {
       w(fn, '--groups', 'site', '--split', 'arm', '--pairwise', '--out', 'new.tsv') ))), recursive = FALSE)
 
   c(each, tests, list(
+    # What a lister gives for each method, under one another.
+    c('list_norms', '--val', 'list'), c('list_metrics', '--val', 'list', '--phylo', 'true', '--nm', 'name'), c('list_dist_tests', '--val', 'list', '--groups', 'numeric', all),
+    c('list_metrics', '--div', 'alpha', '--true_metric', 'true', '--val', 'list'), c('list_alpha_tests', '--val', 'list', '--null', 'nm'),
     # ... and their arguments.
     w('alpha_wilcoxon', '--groups', 'arm', '--strata', 'site', all), w('alpha_wilcoxon', '--groups', 'arm', '--strata', 'block', '--strata-method', 'van', '--result', 'new.moxi'),
     w('alpha_wilcoxon', '--groups', 'arm', '--strata', 'block', '--split', 'flag'), w('alpha_wilcoxon', '--groups', 'arm', '--strata', 'block', '--subjects', 'subject'),

@@ -615,8 +615,7 @@ static mi_node *run_match_norm (const mi_node *args) {
     mi_input_error("norm", NULL, n ? "`norm = \"%s\"` matches multiple options: %s" : "`norm = \"%s\"` does not match any option: %s", x, all);
   }
   const mi_node *row = mi_schema_row(s, "norms", hits[0]);
-  mi_names_t     has = own_columns(row), own = { NULL, 0, 0 };
-  for (int k = 0; k < has.n; k++) if (strcmp(has.s[k], "negative") != 0) mi_names_add(&own, has.s[k]);
+  mi_names_t     own = own_columns(row);
   return one_method(s, row, &own, NORMS_LIST);
 }
 

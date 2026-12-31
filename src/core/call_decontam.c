@@ -96,10 +96,12 @@ static void run_tests (decontam_t *d, int tests, int how) {
 
   // Samples with no counts are left out, as decontam does.
   init_n_ptrs(10);
-  da_table_set(mi_table_matrix(&d->f.counts, d->f.margin), NORM_NONE, 0, 1, &tab);
+  const ecomatrix_t *em = mi_table_matrix(&d->f.counts, d->f.margin);
+  for (int s = 0; s < n; s++) {
+    keep[s] = 0;
+    for (int e = em->pos_vec[s]; !keep[s] && e < em->pos_vec[s + 1]; e++) keep[s] = em->val_vec[e] > 0;
+  }
   free_all();
-  memset(keep, 0, (size_t) n + 1);
-  for (int e = 0; e < tab.fpos[D]; e++) if (tab.fval[e] > 0) keep[tab.fsam[e]] = 1;
   for (int s = 0; s < n; s++) m += keep[s];
   if (!m) mi_input_error(NULL, NULL, "Every sample in `counts` is empty (no counts).");
   if (m < n) mi_warning("Removed %d sample%s with zero total counts (or frequency).", n - m, n - m == 1 ? "" : "s");
@@ -170,11 +172,9 @@ static void run_tests (decontam_t *d, int tests, int how) {
   size_t   cells = (size_t) B * (size_t) D;
   double  *freq = dt_doubles((size_t) D), *ss0 = dt_doubles(cells), *ss1 = dt_doubles(cells);
   int     *prev = mi_int_alloc((size_t) D), *k = mi_int_alloc(cells), *a = mi_int_alloc(cells), *c = mi_int_alloc(cells), *n1 = mi_int_alloc((size_t) B), *n2 = mi_int_alloc((size_t) B), used = 0;
-  if (d->f.norm != NORM_NONE) {
-    init_n_ptrs(10);
-    da_table_set(mi_table_matrix(&d->f.counts, d->f.margin), d->f.norm, 0, d->f.cpus, &tab);
-    free_all();
-  }
+  init_n_ptrs(10);
+  da_table_set(mi_table_matrix(&d->f.counts, d->f.margin), d->f.norm, 0, d->f.cpus, &tab);
+  free_all();
   decontam_sums(&tab, code, B, neg, logc, d->f.cpus, freq, prev, k, ss0, ss1, a, c);
   memset(n1, 0, (size_t) B * sizeof(int));
   memset(n2, 0, (size_t) B * sizeof(int));

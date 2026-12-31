@@ -5770,6 +5770,7 @@ static void test_small (void) {
 #define FINDS(fn, arg, word, id) CHECK(CALL(fn, arg, WORD(word)) == MIECO_OK && res && strcmp(mi_node_get(res, "id")->v.s[0], id) == 0)
   FINDS("match_metric",           "metric", "otus",             "observed");
   FINDS("match_metric",           "metric", "Bray Curtis",      "bray");
+  FINDS("match_metric",           "metric", "Chao1",            "chao1");   // (By its letters, an alias of another too.)
   FINDS("match_norm",             "norm",   "TSS",              "percent");
   FINDS("match_dist_ord",         "method", "cap",              "capscale");
   FINDS("match_count_ord",        "method", "ca",               "ca");
@@ -5785,8 +5786,11 @@ static void test_small (void) {
   CHECK(CALL("match_metric", "metric", WORD("faith")) == MIECO_OK && mi_node_get(res, "phylo")->type == MI_T_LOGICAL && mi_node_get(res, "phylo")->v.i[0] == 1);
   CHECK(CALL("match_metric", "metric", WORD("bray"), "div", WORD("alpha"), "phylo", mi_node_logical(pool, 1), "weighted", mi_node_logical(pool, 0)) == MIECO_INPUT_ERROR);
   SAYS("`metric = \"bray\"` does not match any option: \nfaith, mntd, mpd");
+  CHECK(CALL("match_norm", "norm", WORD("rclr")) == MIECO_OK && mi_node_get(res, "negative")->v.i[0] == 1);
   CHECK(CALL("match_norm", "norm", WORD("c")) == MIECO_INPUT_ERROR);
   SAYS("`norm = \"c\"` matches multiple options: none, chord, clr, chisq, css");
+  CHECK(CALL("match_metric", "metric", mi_node_string(pool, NULL)) == MIECO_INPUT_ERROR);
+  SAYS("`metric` must not be NA");
   CHECK(CALL("match_dist_test", "test", WORD("anosim"), "groups", WORD("numeric")) == MIECO_INPUT_ERROR);
   SAYS("`test = \"anosim\"` does not match any option: mantel, mantel_partial, mirkat, permanova");
   CHECK(CALL("match_da_test", "test", WORD("MaAsLin")) == MIECO_INPUT_ERROR);
