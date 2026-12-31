@@ -116,7 +116,7 @@ mieco plot_ternary
                 </param>
             </when>
         </conditional>
-        <param argument="--parts" type="text" area="true" optional="true" label="Three features, one for each corner of the triangle" help="Bottom left, bottom right, top. A point is then a sample. Empty: a point is a feature, by its abundance in three groups of samples, which are needed then. One per line.">
+        <param argument="--parts" type="text" area="true" optional="true" label="Three features, one for each corner of the triangle" help="Bottom left, bottom right, top; or features to be summed into three parts, each after its part's name, as in Other=Blautia, a line for each feature. A point is then a sample. Empty: a point is a feature, by its abundance in three groups of samples, which are needed then. One per line.">
             <expand macro="sanitize"/>
         </param>
         <param argument="--pseudocount" type="float" optional="true" min="0" label="Added to each of the three part sums before taking logs" help="Only with parts, and center = yes or ellipses. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.">

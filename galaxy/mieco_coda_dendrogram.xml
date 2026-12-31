@@ -120,7 +120,7 @@ mieco coda_dendrogram
             <option value="bottom">bottom</option>
             <option value="false">none</option>
         </param>
-        <param argument="--col" type="text" area="true" optional="true" label="The colours" help="One per group, in the order of the groups' levels, else one for everything. One per line.">
+        <param argument="--col" type="text" area="true" optional="true" label="The colours" help="One per group, in the order of the groups' levels or by name, as in control=black, else one for everything. One per line.">
             <expand macro="sanitize"/>
         </param>
         <section name="figure" title="Figure" expanded="true">

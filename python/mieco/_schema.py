@@ -213,13 +213,18 @@ def request(what: str, fn: str, args: Any, data: Any, kind: Any, supplies: Any, 
     return out
 
 
+def argument(node: Node) -> Any:
+    """The value of an argument: text with names (colours by what they are of) is a dict."""
+    return dict(zip(node.names or [], node.values)) if node.type == "string" and "names" in node.attrs else plain(node)
+
+
 def plain_answer(node: Node) -> Dict[str, Any]:
     out = {}
     for name, value in zip(node.names, node.values):
         if name == ".same":
             out[name] = list(value.values)
         elif name == "args":  # (Values, not fields.)
-            out[name] = None if value.type == "null" else {k: plain(v) for k, v in zip(value.names or [], value.values)}
+            out[name] = None if value.type == "null" else {k: argument(v) for k, v in zip(value.names or [], value.values)}
         elif name == "choices":
             out[name] = {arg: {k: plain(v) for k, v in zip(each.names or [], each.values)} for arg, each in zip(value.names or [], value.values)}
         elif name == "params":

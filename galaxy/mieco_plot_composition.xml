@@ -162,7 +162,7 @@ mieco plot_composition
             <option value="bottom">bottom</option>
             <option value="false">none</option>
         </param>
-        <param argument="--col" type="text" area="true" optional="true" label="Colours to replace the defaults" help="One per drawn segment, from the bottom of the bars to the top. One per line.">
+        <param argument="--col" type="text" area="true" optional="true" label="Colours to replace the defaults" help="One per drawn segment, from the bottom of the bars to the top; or by name, as in Other=black, to replace only those. One per line.">
             <expand macro="sanitize"/>
         </param>
         <param argument="--panels" type="text" area="true" optional="true" label="Which levels to draw, by name or by number" help="Only with split. One per line.">

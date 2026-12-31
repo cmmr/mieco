@@ -499,3 +499,17 @@ def test_numbers_and_words_in_one_list():
         with pytest.raises(mieco.InputError, match="`max_features` must be") as e:
             mieco.random_forest(study, "age", n_trees=10, max_features=v)
         assert e.value.arg == "max_features"
+
+
+def test_values_by_name():
+    """Colours by what they are of, and parts of features that are summed; several names of features where a number would do."""
+    study = mieco.example()
+    col = {"Other": "black", "Blautia": "#ff0000"}
+    assert mieco.check("plot_composition", {"col": col}) == {"col": col}
+    figure = mieco.plot_composition(study, col=col)
+    assert "#000000" in figure.svg() and "#ff0000" in figure.svg().lower()
+    parts = {"a": ["Blautia", "Roseburia"], "b": "Bacteroides", "c": "Prevotella"}
+    assert list(mieco.plot_ternary(study, parts=parts).table.to_dict())[1:4] == ["a", "b", "c"]
+    names = ["Blautia", "Bacteroides"]
+    assert mieco.check("plot_abundance", {"n_features": names}) == {"n_features": names}
+    assert sorted(mieco.plot_abundance(study, n_features=names).table.to_dict()["feature"]) == sorted(names)
