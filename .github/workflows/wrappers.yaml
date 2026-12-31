@@ -77,7 +77,7 @@ jobs:
           GALAXY_CONFIG_OVERRIDE_ENABLE_CELERY_TASKS: 'true'
         run: |
           cd galaxy
-          tools="mieco_alpha_div.xml mieco_beta_div.xml mieco_convert.xml mieco_pcoa.xml mieco_permanova.xml mieco_da_wilcoxon.xml mieco_ancombc.xml mieco_count_rollup.xml mieco_diablo.xml mieco_varpart.xml mieco_first_differences.xml mieco_root_midpoint.xml"
+          tools="mieco_alpha_div.xml mieco_beta_div.xml mieco_convert.xml mieco_pcoa.xml mieco_permanova.xml mieco_da_wilcoxon.xml mieco_ancombc.xml mieco_count_rollup.xml mieco_diablo.xml mieco_varpart.xml mieco_first_differences.xml mieco_root_midpoint.xml mieco_plot_composition.xml"
           if [ "$ALL" = true ]; then tools=$(ls mieco_*.xml); fi
           planemo test --galaxy_branch release_26.0 --no_dependency_resolution --no_conda_auto_install --no_conda_auto_init \
             --test_output ../galaxy-tests.html $tools
@@ -112,7 +112,7 @@ jobs:
         run: |
           chmod +x bin/mieco && export PATH="$PWD/bin:$PATH"
           cd nf-core
-          modules="alphadiv betadiv permanova pcoa ancombc varpart rootmidpoint diablo"
+          modules="alphadiv betadiv permanova pcoa ancombc varpart rootmidpoint diablo plotcomposition"
           if [ "$ALL" = true ]; then modules=$(ls modules/nf-core/mieco); fi
           nf-test test $(printf 'modules/nf-core/mieco/%s ' $modules) --ci
       # `nf-core modules lint` asks bioconda for the package, and fails until it is there.

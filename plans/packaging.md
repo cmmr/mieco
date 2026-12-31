@@ -108,7 +108,7 @@ and pins, runs its tests, and installs it.
 
 ## 3. Galaxy
 
-A tool for **each function** ("mieco permanova"), 198 of them, but
+A tool for **each function** ("mieco permanova"), 203 of them, but
 
 - the 91 metrics are two tools with a choice, `alpha_div` and `beta_div`, each metric with its own options;
 - functions that only run another by its name (`da_test()`, `dist_ord()`, ...) have none: their methods are tools;
@@ -131,6 +131,7 @@ How a form is made of the schema:
 | several words | a text of a line each: names of taxa hold commas and spaces |
 | `seed`, `tol`, ... | a closed section, "More options" |
 | the result | its table always; the other tables, the moxi file and the figure (SVG, PDF or PNG, by a choice) when asked for |
+| a function that draws a table (`returns$figure`: `plot_composition()`, `plot_abundance()`, `plot_ternary()`, `plot_frequency()`, `coda_dendrogram()`) | the figure first, then the table that is drawn, both always; the moxi file when asked for. A section "Figure": format, a PNG's dpi, width, height, title. A figure of panels (`split`) also takes `panels`, `max_panels` and `shared_axes` |
 
 Only what differs from a default is put on the command line, since a function can refuse an argument that has no use.
 What has no place in a form (`pairs`, matrices of patterns) is named in the tool's help.
@@ -146,7 +147,7 @@ From this repository, on the owner's own account of the Tool Shed; there is no r
 3. `pip install planemo`; `planemo config_init`, and put the two keys in `~/.planemo.yml`, under `sheds:`. (Or give `--shed_key`.)
 4. `cd galaxy`, `planemo shed_lint --tools --ensure_metadata .` (no account needed), and look at what would go up:
    `planemo shed_build .`
-5. On the test shed: `planemo shed_create --shed_target testtoolshed .` makes the 193 repositories (one a tool, and `suite_mieco`, which
+5. On the test shed: `planemo shed_create --shed_target testtoolshed .` makes the 206 repositories (one a tool, and `suite_mieco`, which
    installs all) and puts the files up. Install one from there in a Galaxy of your own.
 6. The same with `--shed_target toolshed`.
 7. A change of a tool, later: raise `REVISION` in the generator (or mieco's version), run it, commit, and
@@ -161,7 +162,7 @@ From this repository, on the owner's own account of the Tool Shed; there is no r
 
 ## 4. nf-core
 
-`nf-core/` has the layout of `nf-core/modules`, with **all 197 modules**, one a function but for the metrics, and `predict`: `main.nf`, `meta.yml`,
+`nf-core/` has the layout of `nf-core/modules`, with **all 202 modules**, one a function but for the metrics, and `predict`: `main.nf`, `meta.yml`,
 `environment.yml`, tests and their snapshot, and the files that the tests read. `nfcore_modules.py` writes them (`--check`: none is
 stale, none is left over), but for the snapshots, which are nf-test's: after a new module, or a change of a result's columns,
 `cd nf-core && nf-test test modules/nf-core/mieco/<name> --update-snapshot` with the program on the path.
@@ -173,6 +174,8 @@ They can be used from here without nf-core's approval: copied into a pipeline's 
 By nf-core's rules: files and what a command can't do without are inputs (`val groups`); everything else is
 `task.ext.args`. A file that a command can do without (metadata, a tree, `alpha_power()`'s pilot study) can be `[]`. Other tables (`--part pairwise ${prefix}.pairwise.tsv`) and a figure
 (`--plot ${prefix}.svg`, `.pdf` or `.png`: an output for each format) are optional outputs, asked for in `ext.args`.
+Of a function that draws a table (`plotcomposition`) the figure is the first output, `figure`, and always there: an SVG, or what
+`--plot.format pdf` or `png` in `ext.args` says; `--plot.dpi`, `--plot.width` and `--plot.height` go there too.
 
 **To publish:**
 
@@ -242,6 +245,11 @@ QIIME 2 plugin passed. macOS on arm64 for conda was never run: no runner was fre
 
 **Not run:** the workflows as changed since (one conda package, eight nf-core modules); containers (there are none before bioconda has
 the package); older QIIME 2 releases; the amplicon distribution, whose q2-diversity could be compared action by action.
+
+
+**The five that draw a table** (2026-12-31, by the owner's decision): `planemo lint` and `planemo test` (Galaxy 26.0) of the five tools, and nf-test
+(Nextflow 26.10.9, nf-test 0.9.5) of the five modules, with the program on the path: all passed. *Not run:* the other tools and modules (their files
+did not change, but for the help of six tools); `modules lint`; containers.
 
 
 ## Decisions for the owner

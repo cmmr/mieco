@@ -1,5 +1,9 @@
 # mieco 0.1.0
 
+* `plot_composition()`, `plot_abundance()`, `plot_ternary()`, `plot_frequency()`
+  and `coda_dendrogram()` have a Galaxy tool and an nf-core module each. The
+  figure is the main output, as SVG, PDF or PNG, of any size (a PNG of any
+  resolution); the table that it draws is the second.
 * `mieco predict --model fit.moxi --counts new.tsv` on the command line: what a
   fitted model (`random_forest()`, `coda_lasso()`, `coda_lasso_pairwise()`,
   `elastic_net()`, `splsda()` or `diablo()`), saved with `--result` or
