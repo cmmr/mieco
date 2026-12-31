@@ -26,6 +26,18 @@
   integral, partial differential and increment signs, degrees Celsius, the
   angstrom, fractions, subscript letters, the female and male signs, and
   filled and open squares, circles and triangles.
+* `methods_text()`, `alpha_table()`, `da_table()`, `split_level()`,
+  `list_metrics()`, `list_methods()`, `list_references()` and the other
+  `list_*()` functions run in mieco's core, so Python and the command-line
+  program have them too, with the same answers (there, a list of functions is
+  their names). `methods_text()` says which of them ran the analyses. In R:
+  * A choice that is none (`list_norms(val = "x")`) has mieco's words, as an
+    input error, and `list_metrics(phylo = c(TRUE, FALSE))` too. `nm = NA`
+    and `div = NA` are taken as the help says.
+  * `nm = NA` leaves out the names of `val = "func"`, as it does of the others.
+  * References are sorted by their keys' bytes, whatever the locale.
+  * `methods_text()` of `niche_breadth()` with several indices, which was an
+    error, cites each; `alpha_table()` of a result without rows has none.
 * mieco is the successor to ecodive. It starts from ecodive 2.3.2's alpha
   and beta diversity metrics, rarefaction and tree parsing, and adds
   everything listed below. ecodive itself stays on CRAN and at

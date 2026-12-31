@@ -378,17 +378,7 @@
 #'     as.data.frame(ord, part = 'axes')
 #'
 split_level <- function (x, level) {
-
-  stop_if_data(x)
-  if (!is_mieco(x, 'split'))
-    stop_input('`x` was not made with `split`: it has no levels to choose from.', arg = 'x')
-  info <- split_info(x)
-  i    <- split_pick(level, info, 'level', 1L)
-  why  <- info$levels$reason[[i]]
-  if (!info$levels$tested[[i]])
-    stop_input(
-      split_level_name(info, i), ' has no result', if (split_untested(info) == 'Not tested') ': it could not be tested', '. ', why, arg = 'level' )
-  attr(x, 'fits', exact = TRUE)[[split_names(info)[[i]]]]
+  native_fn('split_level')
 }
 
 
@@ -1533,11 +1523,6 @@ split_spec <- function (x) SPLIT_FNS[[split_info(x)$fn]]
 # The levels' names.
 split_names <- function (info) as.character(info$levels[[1L]])
 
-# "Level 'gut' of 'Body Site'".
-split_level_name <- function (info, i) {
-  paste0("Level '", split_names(info)[[i]], "' of ", if (is.null(info$by)) '`split`' else paste0("'", info$by, "'"))
-}
-
 # How the split is named in a title or caption.
 split_label <- function (info) if (is.null(info$by)) 'split' else info$by
 
@@ -1546,15 +1531,15 @@ split_title <- function (title, info) {
 }
 
 
-# Levels chosen by name, or by number when no level has that name; at
-# most `max_n`. Their positions.
-split_pick <- function (v, info, arg, max_n = Inf) {
+# Levels chosen by name, or by number when no level has that name. Their
+# positions.
+split_pick <- function (v, info, arg) {
   nms <- split_names(info)
   bad <- function () stop_input(
-    '`', arg, '` must be ', if (max_n == 1L) 'a level' else 'levels', ' of ', name_list(split_label(info)), ' (',
+    '`', arg, '` must be levels of ', name_list(split_label(info)), ' (',
     name_list(nms, 10), '), by name or by number.', arg = arg )
   if (is.factor(v)) v <- as.character(v)
-  if (!is.atomic(v) || !length(v) || length(v) > max_n || anyNA(v)) bad()
+  if (!is.atomic(v) || !length(v) || anyNA(v)) bad()
   i <- match(as.character(v), nms)
   if (anyNA(i) && is.numeric(v) && all(v %in% seq_along(nms))) i <- as.integer(v)
   if (anyNA(i)) bad()

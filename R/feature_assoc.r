@@ -238,35 +238,7 @@ feature_assoc <- function (counts, method, ...) {
 list_feature_assocs <- function (
     val = c('data.frame', 'list', 'func', 'id', 'name'),
     nm  = c(NA, 'id', 'name') ) {
-
-  val <- match.arg(val)
-
-  if (missing(nm)) { nm <- ifelse(val %in% c('list', 'func'), 'id', NA) }
-  else             { nm <- match.arg(nm)                                }
-
-  df <- FEATURE_ASSOCS
-
-  if (val == 'data.frame') {
-    df <- registry_table(df, wrapper = 'feature_assoc')
-    if (!is.na(nm)) rownames(df) <- df[[nm]]
-    return (df)
-  }
-
-  if (val == 'list') {
-    result <- lapply(df$id, function (id) feature_assoc_entry(df[df$id == id,]))
-    if (!is.na(nm)) names(result) <- df[[nm]]
-    return (result)
-  }
-
-  if (val == 'func') {
-    result <- mget(df$id, ENV)
-    if (!is.na(nm)) names(result) <- df[[nm]]
-    return (result)
-  }
-
-  result <- df[[val]]
-  if (!is.na(nm)) names(result) <- df[[nm]]
-  return (result)
+  native_fn('list_feature_assocs')
 }
 
 

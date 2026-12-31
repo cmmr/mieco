@@ -4,7 +4,8 @@
 
   refs <- list_references()
   expect_identical(nrow(refs), length(REFERENCES))
-  expect_identical(refs$key, sort(names(REFERENCES)))
+  expect_identical(refs$text, unname(REFERENCES[refs$key]))   # (The core's: run data-raw/references.r.)
+  expect_identical(refs$key, sort(names(REFERENCES), method = 'radix'))
   expect_false(anyDuplicated(refs$key) > 0)
   expect_true(all(grepl('^[a-z][a-z0-9_]*$', refs$key)))
 
@@ -18,6 +19,14 @@
   has_doi <- grepl('\\doi{', refs$text, fixed = TRUE)
   expect_identical(!is.na(refs$doi), has_doi)
   expect_identical(anyDuplicated(tolower(refs$doi[has_doi])), 0L)
+
+  # What the core has is written from the table, and of the help pages' titles.
+  script <- file.path('..', '..', '..', 'data-raw', 'references.r')
+  if (file.exists(script)) {
+    env <- new.env()
+    sys.source(script, env)
+    expect_identical(readLines(file.path('..', '..', '..', 'src', 'core', 'references_data.c')), env$references_lines(), info = 'src/core/references_data.c is stale: run data-raw/references.r')
+  }
 
   # Lookup by key, in the order given.
   z <- list_references(c('zhou2022b', 'bray1957'))

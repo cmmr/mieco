@@ -7,6 +7,7 @@ test_parity.py holds their results to R's.
 """
 
 import os
+import platform
 import subprocess
 import sysconfig
 from pathlib import Path
@@ -152,3 +153,33 @@ def test_a_number_that_sizes_memory_has_an_upper_bound():
     with pytest.raises(mieco.InputError, match="`n_trees` must be at most 1,000,000.") as e:
         mieco.random_forest(X, TWO, n_trees=3e9)
     assert e.value.arg == "n_trees"
+
+
+def test_methods_text_says_who_ran_the_analyses():
+    ord = mieco.read_result(DATA / "wide_ord.moxi")
+    r = mieco.methods_text(ord)
+    assert r.names[0] == "text" and r.names[-1] == "gower1966"
+    last = f"Analyses were run with the Python package mieco (version {mieco._core.version()}) in Python {platform.python_version()}."
+    assert r.values[0].endswith(last)
+    assert "Samples were ordinated by Principal Coordinates Analysis (`pcoa(" in mieco.methods_text(ord, format="markdown").values[0]
+    with pytest.raises(mieco.InputError, match="`x` has no history"):
+        mieco.methods_text(mieco.list_norms())
+
+
+def test_methods_text_has_the_columns_that_it_has_in_r():
+    pytest.importorskip("pandas")
+    assert list(mieco.methods_text(mieco.read_result(DATA / "wide_ord.moxi")).to_frame()) == ["key", "text"]
+
+
+def test_what_lists_mieco_has_names_its_functions():
+    assert mieco.list_dist_tests(val="func").values["permanova"] == "permanova"
+    assert mieco.list_metrics(val="list").values["faith"]["func"] == "faith"
+    assert set(mieco.list_metrics("alpha", val="id").values) <= set(mieco.functions())
+
+
+def test_a_level_of_a_split_result_is_the_result_that_it_would_be_alone():
+    r = mieco.read_result(DATA / "alpha_kruskal-split.moxi")
+    one = mieco.split_level(r, "left")
+    assert one.node == r.node.attrs["fits"].get("left") and mieco.split_level(r, 1) == one
+    with pytest.raises(mieco.InputError, match="has no result"):
+        mieco.split_level(r, "none")

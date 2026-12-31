@@ -46,38 +46,27 @@ method_added <- function (ids) {
 }
 
 
-# A registry as its lister returns it: the standard columns first and
-# last, the registry's own in between.
+# Each wrapper's registry, as the schema names it, and the columns that the listers
+# (src/core/call_registry.c) have beside a registry's own (what they are, and where
+# from: tests/full/schema/method_info.r).
+WRAPPER_REGISTRY <- c(
+  alpha_div = 'metrics:alpha', beta_div = 'metrics:beta', normalize = 'norms',
+  replace_zeros = 'zero_replacements', batch_correct = 'batch_corrections',
+  feature_assoc = 'feature_assocs', dist_ord = 'dist_ords', count_ord = 'count_ords',
+  dist_test = 'dist_tests', alpha_test = 'alpha_tests', da_test = 'da_tests' )
+
+METHOD_INFO_COLS <- c('input', 'continuous', 'covariates', 'blocked', 'random',
+                      'cost', 'draws', 'cpus', 'citation', 'tier', 'use_when')
+
+
+# One method's list, from a matcher, which has `func` and `params`: the columns that
+# every lister has first and last, the registry's own in between.
 #
 #   id, name  As typed in the registry.
 #   design    As typed, or `design` for a registry without the column.
 #   seed      Whether the method's function takes `seed`.
 #   tree      Whether it takes a phylogenetic `tree`.
 #   added     The version of mieco it was added in.
-#
-# `prefix` is what the function's name has before the id.
-registry_table <- function (df, prefix = '', design = 'none', wrapper = NULL) {
-
-  params <- lapply(paste0(prefix, df$id), function (f) names(formals(get(f, ENV))))
-
-  if (is.null(df$design)) df$design <- rep(design, nrow(df))
-  df$seed    <- vapply(params, function (p) 'seed' %in% p, logical(1))
-  df$tree    <- vapply(params, function (p) 'tree' %in% p, logical(1))
-  df$added   <- method_added(df$id)
-  df$alt_ids <- NULL
-  if (!is.null(wrapper)) df <- method_info_cols(df, wrapper)
-
-  first <- c('id', 'name', 'design')
-  last  <- c('seed', 'tree', 'added')
-  own   <- setdiff(names(df), c(first, METHOD_INFO_COLS, last))
-  df    <- df[, c(first, own, intersect(METHOD_INFO_COLS, names(df)), last), drop = FALSE]
-  rownames(df) <- NULL
-  df
-}
-
-
-# The same for one method's list (from a matcher), which already has
-# `func` and `params`.
 registry_info <- function (info, design = 'none') {
   if (is.null(info$design)) info$design <- design
   info$seed  <- 'seed' %in% info$params
@@ -228,43 +217,12 @@ registry_info <- function (info, design = 'none') {
 #'       dist_test(dm, id, 'depth', meta, given = 'evenness', seed = 1)$p_value })
 #'
 list_wrappers <- function () {
-  WRAPPERS
+  native_fn('list_wrappers')
 }
 
 
 #' @rdname wrappers
 #' @export
 list_methods <- function (wrapper) {
-
-  if (!is.character(wrapper) || length(wrapper) != 1L || is.na(wrapper) ||
-      !wrapper %in% WRAPPERS$wrapper)
-    stop_input(
-      '`wrapper` must be one of ', paste0('"', WRAPPERS$wrapper, '"', collapse = ', '),
-      '.', arg = 'wrapper' )
-
-  if (wrapper %in% c('alpha_div', 'beta_div')) {
-    df         <- list_metrics(sub('_div', '', wrapper, fixed = TRUE))
-    df$design  <- 'none'
-    df$seed    <- FALSE
-    df$tree    <- df$phylo
-    df$added   <- method_added(df$id)
-  }
-  else if (wrapper == 'normalize') {
-    df         <- list_norms()
-    df         <- df[df$id != 'none', , drop = FALSE]
-    df$design  <- 'none'
-    df$seed    <- FALSE
-    df$tree    <- FALSE
-    df$added   <- method_added(df$id)
-  }
-  else {
-    return (get(WRAPPERS$lister[WRAPPERS$wrapper == wrapper], ENV)())
-  }
-
-  first <- c('id', 'name', 'design')
-  last  <- c('seed', 'tree', 'added')
-  own   <- setdiff(names(df), c(first, METHOD_INFO_COLS, last))
-  df    <- df[, c(first, own, intersect(METHOD_INFO_COLS, names(df)), last), drop = FALSE]
-  rownames(df) <- NULL
-  df
+  native_fn('list_methods')
 }

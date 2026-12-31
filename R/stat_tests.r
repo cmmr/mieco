@@ -265,49 +265,7 @@ list_dist_tests <- function (
     val    = c('data.frame', 'list', 'func', 'id', 'name', 'design', 'groups'),
     nm     = c(NA, 'id', 'name'),
     groups = NULL ) {
-
-  val <- match.arg(val)
-
-  if (missing(nm)) { nm <- ifelse(val %in% c('list', 'func'), 'id', NA) }
-  else             { nm <- match.arg(nm)                                }
-
-
-  df <- DIST_TESTS
-
-  if (!is.null(groups)) {
-
-    kinds <- c('categorical', 'numeric')
-    if (length(bad <- setdiff(groups, kinds)) > 0)
-      stop_input(
-        "Invalid value for `groups`: ", paste(collapse = ", ", bad), "\n",
-        "Options are: NULL, ", paste(collapse = ", ", kinds), "." )
-
-    has <- vapply(strsplit(df$groups, ' ', fixed = TRUE), function (g) any(groups %in% g), logical(1))
-    df  <- df[has,, drop = FALSE]
-  }
-
-
-  if (val == 'data.frame') {
-    df <- registry_table(df, wrapper = 'dist_test')
-    if (!is.na(nm)) rownames(df) <- df[[nm]]
-    return (df)
-  }
-
-  if (val == 'list') {
-    result <- lapply(df$id, function (id) dist_test_info(df[df$id == id,]))
-    if (!is.na(nm)) names(result) <- df[[nm]]
-    return (result)
-  }
-
-  if (val == 'func') {
-    result <- mget(df$id, ENV)
-    if (!is.na(nm)) names(result) <- df[[nm]]
-    return (result)
-  }
-
-  result <- df[[val]]
-  if (!is.na(nm)) names(result) <- df[[nm]]
-  return (result)
+  native_fn('list_dist_tests')
 }
 
 

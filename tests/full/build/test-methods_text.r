@@ -85,27 +85,24 @@
   expect_true(grepl('Variables were fitted onto the ordination, with permutation tests (envfit(seed = 1); Dargie 1984), with 999 permutations.', body, fixed = TRUE))
 
 
-  # Every method of every wrapper can be named, and every lead's function
-  # exists.
-  reg <- methods_registry()
-  expect_true(all(unique(reg$wrapper) %in% names(METHODS_WRAPPER_LEADS)))
-  expect_true(all(WRAPPERS$wrapper %in% reg$wrapper))
-  expect_true(all(names(METHODS_FNS) %in% getNamespaceExports('mieco')))
-  expect_false(any(names(METHODS_FNS) %in% reg$fn))
-  keys <- unique(unlist(strsplit(reg$citation, ' ', fixed = TRUE)))
-  cite <- methods_cite(keys[nzchar(keys)])
-  expect_false(anyNA(cite) || any(duplicated(cite)))
-  expect_true(all(grepl('^[^,;()]+ [0-9]{4}[a-z]?$', cite)), info = paste(cite[!grepl('^[^,;()]+ [0-9]{4}[a-z]?$', cite)], collapse = ' | '))
-  expect_identical(unname(cite[c('zhao2015', 'bray1957', 'gower1966')]),
-                   c('Zhao et al. 2015', 'Bray & Curtis 1957', 'Gower 1966'))
+  # Every method of every wrapper can be named, and every sentence is of a function that
+  # is no such method.
+  said <- native_run('.methods_sentences', list(), list())
+  rows <- unlist(lapply(setdiff(WRAPPERS$wrapper, 'normalize'), function (w) paste0(if (w == 'replace_zeros') 'replace_zeros_', list_methods(w)$id)))
+  expect_true(all(said$fn %in% getNamespaceExports('mieco')) && !anyDuplicated(said$fn))
+  expect_false(any(said$fn %in% rows))
+  of  <- function (...) methods_text(structure(1, class = 'mieco', .mieco = list(history = list(...))))
+  for (fn in rows) expect_false(grepl('step', of(list(fn = fn))[[1L]], fixed = TRUE), info = fn)
 
-
-  # Argument values as code.
-  expect_identical(methods_value(NULL), 'NULL')
-  expect_identical(methods_value(c(a = 1, b = 2.5)), 'c(a = 1, b = 2.5)')
-  expect_identical(methods_value(c('x', NA)), "c('x', NA)")
-  expect_identical(methods_value(TRUE), 'TRUE')
-  expect_identical(methods_value('y ~ x'), 'y ~ x')
+  # How a text cites: every reference of a method.
+  cite <- vapply(REFERENCES[!is.na(list_references(names(REFERENCES))$year)], function (r) '', '')
+  keys <- unique(unlist(strsplit(unlist(lapply(WRAPPERS$wrapper, function (w) list_methods(w)$citation)), ' ', fixed = TRUE)))
+  expect_true(all(keys %in% names(REFERENCES)))
+  expect_true(all(keys %in% names(cite)))
+  expect_true(grepl('; Zhao et al. 2015)', of(list(fn = 'mirkat'))[[1L]], fixed = TRUE))
+  # Two that would read the same have their keys' letters.
+  both <- of(list(fn = 'coda_lasso'), list(fn = 'umap'), list(fn = 'beta_nti'), list(fn = 'phylo_signal'))
+  expect_false(grepl('2012[a-z]?; Stegen et al. 2012;', both[[1L]]))
 
 
   # Printing wraps the paragraph and lists the references.
@@ -118,28 +115,43 @@
   # Nothing to describe.
   expect_error(methods_text(ex_counts), 'no history', class = 'mieco_input_error')
   expect_error(methods_text(sqrt(shannon(ex_counts))), 'no history', class = 'mieco_input_error')
-  expect_error(methods_text(ord, 'html'))
+  expect_error(methods_text(ord, 'html'), "`format` must be one of 'text', 'markdown'.", fixed = TRUE, class = 'mieco_input_error')
 
 # Steps no registry or entry describes: their help page's title, else a
-# generic sentence; and the internals' corners.
-expect_identical(methods_sentence(list(fn = 'not_a_function', args = list()))$lead, 'A further step was run')
-expect_identical(methods_title('pcoa'), 'Principal Coordinates Analysis (PCoA)')
-expect_null(methods_title('not_a_function'))
-expect_true(startsWith(methods_sentence(list(fn = 'plot_histogram', args = list()))$lead, 'The step "'))
-old <- SCHEMA_CACHE$rd
-SCHEMA_CACHE$rd <- c(old, list(zz = list(structure(list('zz'), Rd_tag = '\\name'))))
-expect_null(methods_title('zz'))
-SCHEMA_CACHE$rd <- old
-expect_identical(methods_flatten(list(1, list(fn = 'pcoa', args = list())))[[1]]$fn, 'pcoa')
-expect_identical(methods_shown('pcoa', list(), 'not_an_argument'), list())
+# generic sentence; and corners of a step.
+of    <- function (...) methods_text(structure(1, class = 'mieco', .mieco = list(history = list(...))))[['text']]
+first <- function (...) sub(' ?Analyses were run with .*', '', of(...))
+expect_identical(first(list(fn = 'not_a_function')), 'A further step was run (not_a_function()).')
+expect_identical(first(list(fn = 'subject_summary')), 'The step "One Number per Subject" was run (subject_summary()).')
+expect_identical(first(1, list(fn = 'pcoa')), 'Samples were ordinated by Principal Coordinates Analysis (pcoa(); Gower 1966).')
+args <- function (...) sub('^.*?\\(not_a_function(.*)\\)[.]$', '\\1', first(list(fn = 'not_a_function', args = list(...))))
+expect_identical(args(a = NULL, b = c(a = 1, b = 2.5), c = c('x', NA), d = TRUE, e = 'y ~ x', f = list('p q' = 1L, 'z')),
+                 "(a = NULL, b = c(a = 1, b = 2.5), c = c('x', NA), d = TRUE, e = y ~ x, f = list(`p q` = 1, `` = 'z'))")
 # The two-sample tests: paired, stratified (with its method), or not.
-expect_false(identical(methods_variant('alpha_wilcoxon', list(args = list(subjects = 's')), 'x'), 'x'))
-expect_false(identical(methods_variant('alpha_wilcoxon', list(args = list(strata = 's', strata_method = 'nope')), 'x'), 'x'))
-expect_identical(methods_variant('alpha_wilcoxon', list(args = list()), 'x'), methods_variant('alpha_wilcoxon', list(args = list(strata_method = 1)), 'x'))
-# A reference without authors is cited by its key.
-expect_identical(unname(methods_cite('vegan')), 'vegan')
-expect_null(methods_permutations(list(fn = 'not_a_function', args = list())))
-expect_null(methods_permutations(list(fn = 'varpart', args = list(chisquare = TRUE, adjusted = FALSE))))
+expect_true(startsWith(first(list(fn = 'alpha_wilcoxon', omitted = 'subjects')), 'Alpha diversity was tested by Wilcoxon Signed-Rank Test ('))
+expect_true(startsWith(first(list(fn = 'da_wilcoxon', args = list(strata = 's', strata_method = 'van_elteren'))), 'Differential abundance of the features was tested by van Elteren Test ('))
+expect_true(startsWith(first(list(fn = 'da_ttest', args = list(strata_method = 1))), 'Differential abundance of the features was tested by Welch t-test ('))
+# A test of the values of a function that are no diversity names them.
+expect_true(startsWith(sub('.*[.] ', '', first(list(fn = 'dysbiosis_score'), list(fn = 'alpha_kruskal'))), 'Dysbiosis Score was tested by'))
+for (fn in c('alpha_div_rarefied', 'shannon', 'pcoa')) expect_true(grepl('Alpha diversity was tested by', first(list(fn = fn), list(fn = 'alpha_kruskal')), fixed = TRUE), info = fn)
+expect_false(grepl('permutations', first(list(fn = 'varpart', args = list(chisquare = TRUE, adjusted = FALSE)))))
+expect_true(grepl(', with 1000 permutations.', first(list(fn = 'varpart', args = list(chisquare = TRUE))), fixed = TRUE))
+expect_true(grepl('an input from bray()', first(list(fn = 'mantel_regression', inputs = list(..1 = list(list(fn = 'bray'))))), fixed = TRUE))
+expect_true(all(c('levins1968', 'hurlbert1978') %in% names(methods_text(structure(1, class = 'mieco', .mieco = list(history = list(list(fn = 'niche_breadth', args = list(index = c('levins', 'hurlbert'))))))))))
+# What only R has.
+expect_error(methods_text(read_moxi(system.file('extdata', 'example.moxi', package = 'mieco'))), 'is a moxi object', class = 'mieco_input_error')
+
+# What the R code said of 1,344 histories, before the function became the core's
+# (data-raw/expected/methods_text.r).
+ref <- readRDS(file.path('..', 'expected', 'methods_text.rds'))
+bad <- which(!vapply(seq_along(ref$history), function (i) {
+  x <- structure(1, class = 'mieco', .mieco = list(history = ref$history[[i]]))
+  v <- methods_text(x)
+  w <- methods_text(x, 'markdown')
+  identical(names(v)[-1L], ref$keys[[i]]) && identical(sub(' ?Analyses were run with .*$', '', v[[1L]]), ref$text[[i]]) && identical(sub(' ?Analyses were run with .*$', '', w[[1L]]), ref$markdown[[i]])
+}, NA))
+expect_identical(bad, integer(0), info = if (length(bad)) paste(ref$text[[bad[[1L]]]], '\n', first(ref$history[[bad[[1L]]]][[1L]])))
+
 # Printing wraps to the console's width.
 expect_stdout(print(methods_text(pcoa(bray(mieco::ex_counts, cpus = 1L), cpus = 1L))), 'References')
 

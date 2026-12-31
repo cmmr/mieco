@@ -21,6 +21,7 @@ __all__ = [
     "alpha_kruskal",
     "alpha_lm",
     "alpha_power",
+    "alpha_table",
     "alpha_test",
     "alpha_ttest",
     "alpha_wilcoxon",
@@ -29,6 +30,8 @@ __all__ = [
     "composition_power",
     "dist_test",
     "distance_decay",
+    "list_alpha_tests",
+    "list_dist_tests",
     "mantel",
     "mantel_correlogram",
     "mantel_partial",
@@ -998,6 +1001,57 @@ def alpha_power(
     Notes
     -----
     R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/alpha_power.html
+    """
+
+
+@native
+def alpha_table(
+    x: Result,
+) -> Result:
+    """The Same Table from Any Alpha Diversity Test.
+
+    Returns the columns that every test of alpha diversity values shares, under the same names, so that
+    code can read a result without knowing which test made it, as `da_table()` does for differential
+    abundance.
+
+    Parameters
+    ----------
+    x : Result
+        A result of `alpha_test()` or of any of its tests (a mieco result of kind `alpha_test`).
+
+    Returns
+    -------
+    Result
+        What the function gives, as R has it.
+
+        A data frame with a row per row of `x`, in the same order:
+
+        - `metric`: the alpha diversity metric.
+        - `comparison`: what the row tests: the two groups compared (`"a vs b"`), the model's term, or
+          `alpha_clme()`'s winning pattern; `NA` for a test of one variable as a whole
+          (`alpha_kruskal()`, `alpha_cor()`).
+        - `effect`: the test's effect size (`NA` if it has none: the terms of `alpha_lm()`).
+        - `statistic`: the test statistic.
+        - `p_value`, `p_adjusted`: the p-value, and its adjustment over pairwise comparisons, and over
+          the levels of a `split` (`NA` when the result has none).
+
+        A result made with `split` (mieco_split) has the split column first.
+
+        Attributes: `method` (the test's id), `effect_name` and `statistic_name` (the names of those
+        columns in `x`, or `NA`), and for `alpha_clme()` `p_value_bound`, what a p-value of 0 is below.
+
+    Examples
+    --------
+    >>> import mieco
+    >>> study = mieco.example()
+    >>> adiv = mieco.shannon(study)
+    >>> tests = mieco.alpha_kruskal(adiv, groups="visit", data=study, pairwise=True)
+    >>> r = mieco.alpha_table(tests)
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/alpha_table.html
     """
 
 
@@ -2106,6 +2160,143 @@ def distance_decay(
     Notes
     -----
     R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/distance_decay.html
+    """
+
+
+@native
+def list_alpha_tests(
+    val: Literal["data.frame", "list", "func", "id", "name", "design", "groups"] = "data.frame",
+    nm: Union[Literal["id", "name"], None] = None,
+    groups: Union[Literal["categorical", "numeric"], None] = None,
+) -> Result:
+    """Find and Browse Alpha Diversity Tests.
+
+    Programmatic access to the list of tests of alpha diversity values that `alpha_test()` runs, and
+    their associated functions.
+
+    Parameters
+    ----------
+    val : {"data.frame", "list", "func", "id", "name", "design", "groups"}, default "data.frame"
+        Sets the return value for this function call.
+    nm : {"id", "name"}, default None
+        What value to use for the names of the returned object. `None`: No names.
+    groups : {"categorical", "numeric"}, default None
+        Filter by the kind of variable the test takes: `"categorical"` or `"numeric"`. `None`: Default:
+        `None` (no filtering).
+
+    Returns
+    -------
+    Result
+        What the function gives, as R has it.
+
+        **`match_alpha_test()`**
+
+        A `list` with the following elements.
+
+        - `name` : Test name, e.g. `"Kruskal-Wallis Test"`
+        - `id` : Test ID - also the name of the function, e.g. `"alpha_kruskal"`
+        - `design` : `"groups"` (one variable, given as `groups`) or `"model"` (a model: `groups` and
+          `given`, or `formula`)
+        - `groups` : The kinds of variable the test takes, e.g. `"categorical"`, or `"categorical
+          numeric"`.
+        - `func` : The function for this test, e.g. `mieco::alpha_kruskal`
+        - `params` : Formal args for `func`, e.g. `["x", "groups", "data", ...]`
+        - `seed`, `tree` : Whether it takes `seed`, and a phylogenetic `tree`
+        - `added` : The version of mieco that added it
+
+        **`list_alpha_tests()`**
+
+        The returned object's type and values are controlled with the `val` and `nm` arguments.
+
+        - `val="data.frame"` : The data.frame from which the below options are sourced.
+        - `val="list"` : A list of objects as returned by `match_alpha_test()` (above).
+        - `val="func"` : A list of functions.
+        - `val="id"` : A character vector of test IDs.
+        - `val="name"` : A character vector of test names.
+        - `val="design"` : A character vector of each test's design.
+        - `val="groups"` : A character vector of the kinds of variable each test takes.
+
+        If `nm` is set, then the names of the vector or list will be the test ID (`nm="id"`) or name
+        (`nm="name"`). When `val="data.frame"`, the names will be applied to the `rownames()` property
+        of the `data.frame`.
+
+    Examples
+    --------
+    >>> import mieco
+    >>> r = mieco.list_alpha_tests()
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/alpha_tests.html
+    """
+
+
+@native
+def list_dist_tests(
+    val: Literal["data.frame", "list", "func", "id", "name", "design", "groups"] = "data.frame",
+    nm: Union[Literal["id", "name"], None] = None,
+    groups: Union[Literal["categorical", "numeric"], None] = None,
+) -> Result:
+    """Find and Browse Distance Tests.
+
+    Programmatic access to the list of available statistical tests of a distance matrix, and their
+    associated functions.
+
+    Parameters
+    ----------
+    val : {"data.frame", "list", "func", "id", "name", "design", "groups"}, default "data.frame"
+        Sets the return value for this function call.
+    nm : {"id", "name"}, default None
+        What value to use for the names of the returned object. `None`: No names.
+    groups : {"categorical", "numeric"}, default None
+        Filter by the kind of variable the test takes: `"categorical"` or `"numeric"`. `None`: Default:
+        `None` (no filtering).
+
+    Returns
+    -------
+    Result
+        What the function gives, as R has it.
+
+        **`match_dist_test()`**
+
+        A `list` with the following elements.
+
+        - `name` : Test name, e.g. `"Multi-Response Permutation Procedure"`
+        - `id` : Test ID - also the name of the function, e.g. `"mrpp"`
+        - `design` : `"groups"` (one variable, as `groups`) or `"model"` (also takes `given`); see
+          `dist_test()`
+        - `groups` : The kinds of variable the test takes, e.g. `"categorical"`, or `"categorical
+          numeric"`.
+        - `func` : The function for this test, e.g. `mieco::mrpp`
+        - `params` : Formal args for `func`, e.g. `["dm", "groups", "data", ...]`
+        - `seed`, `tree` : Whether it takes `seed`, and a phylogenetic `tree`
+        - `added` : The version of mieco that added it
+
+        **`list_dist_tests()`**
+
+        The returned object's type and values are controlled with the `val` and `nm` arguments.
+
+        - `val="data.frame"` : The data.frame from which the below options are sourced.
+        - `val="list"` : A list of objects as returned by `match_dist_test()` (above).
+        - `val="func"` : A list of functions.
+        - `val="id"` : A character vector of test IDs.
+        - `val="name"` : A character vector of test names.
+        - `val="groups"` : A character vector of the kinds of variable each test takes.
+
+        If `nm` is set, then the names of the vector or list will be the test ID (`nm="id"`) or name
+        (`nm="name"`). When `val="data.frame"`, the names will be applied to the `rownames()` property
+        of the `data.frame`.
+
+    Examples
+    --------
+    >>> import mieco
+    >>> r = mieco.list_dist_tests()
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/dist_tests.html
     """
 
 

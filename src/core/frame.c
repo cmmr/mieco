@@ -129,6 +129,13 @@ mi_node *mi_arg_default (const mi_arg_t *a) {
       for (size_t k = 0; k < n; k++) x->v.s[k] = mi_word(a->str, (int) k);
       return x;
     }
+    case MI_DEF_OR_NA: {
+      size_t n = 0;
+      while (mi_word(a->str, (int) n)) n++;
+      mi_node *x = mi_node_new(NULL, MI_T_STRING, n + 1);
+      for (size_t k = 0; k < n; k++) x->v.s[k + 1] = mi_word(a->str, (int) k);
+      return x;
+    }
     case MI_DEF_NUMBERS: {
       int n = 0;
       while (mi_word(a->str, n)) n++;
@@ -353,7 +360,11 @@ static int same_value (const mi_node *x, const mi_node *own) {
 
 // Whether the function reads a result of several levels: SPLIT_READERS
 // (R/split.r), those of them that are here.
-static int reads_split (const char *fn) { return strcmp(fn, "pairwise_letters") == 0 || strcmp(fn, "ord_biplot") == 0 || strcmp(fn, "envfit") == 0; }
+static int reads_split (const char *fn) {
+  static const char *const READERS[] = { "pairwise_letters", "ord_biplot", "envfit", "alpha_table", "da_table", "split_level", "methods_text" };
+  for (int k = 0; k < 7; k++) if (strcmp(READERS[k], fn) == 0) return 1;
+  return 0;
+}
 
 // check_count() (R/validate.r) of every argument given that counts something: before
 // anything is allocated for it.

@@ -222,9 +222,6 @@ meta <- data.frame(
   sh_txt <- methods_text(alpha_test(sh, 'kruskal', 'dx', meta))[['text']]
   expect_true(grepl('Alpha diversity was tested by Kruskal-Wallis Test', sh_txt, fixed = TRUE))
   expect_identical(get_mieco(alpha_kruskal(sh, 'dx', meta), 'title'), 'Kruskal-Wallis Test of Shannon Diversity Index')
-  expect_identical(methods_lead('alpha_test', 'alpha_div_rarefied'), 'Alpha diversity was tested by')
-  expect_identical(methods_lead('alpha_test', NA_character_), 'Alpha diversity was tested by')
-  expect_identical(methods_lead('da_test', 'dysbiosis_score'), METHODS_WRAPPER_LEADS[['da_test']])
 
   # The methods paragraph.
   txt <- methods_text(ds)

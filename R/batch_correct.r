@@ -198,35 +198,7 @@ batch_correct <- function (counts, method, batch = NULL, formula = NULL, data = 
 list_batch_corrections <- function (
     val = c('data.frame', 'list', 'func', 'id', 'name'),
     nm  = c(NA, 'id', 'name') ) {
-
-  val <- match.arg(val)
-
-  if (missing(nm)) { nm <- ifelse(val %in% c('list', 'func'), 'id', NA) }
-  else             { nm <- match.arg(nm)                                }
-
-  df <- BATCH_CORRECTIONS
-
-  if (val == 'data.frame') {
-    df <- registry_table(df, '', 'batch', wrapper = 'batch_correct')
-    if (!is.na(nm)) rownames(df) <- df[[nm]]
-    return (df)
-  }
-
-  if (val == 'list') {
-    result <- lapply(df$id, function (id) batch_correction_info(df[df$id == id,]))
-    if (!is.na(nm)) names(result) <- df[[nm]]
-    return (result)
-  }
-
-  if (val == 'func') {
-    result <- mget(df$id, ENV)
-    names(result) <- if (is.na(nm)) NULL else df[[nm]]
-    return (result)
-  }
-
-  result <- df[[val]]
-  if (!is.na(nm)) names(result) <- df[[nm]]
-  return (result)
+  native_fn('list_batch_corrections')
 }
 
 

@@ -33,6 +33,7 @@ enum {
   MI_DEF_DOUBLE,
   MI_DEF_STRING,
   MI_DEF_CHOICES,   // c("all", "level"): several, the first of them the default
+  MI_DEF_OR_NA,     // c(NA, "id", "name"): NA, the default, or one of several
   MI_DEF_SEQ,       // seq(0.1, 0.9, 0.05)
   MI_DEF_NUMBERS,   // c(5, 10, 15)
   MI_DEF_TWO,       // c(0.05, 0.95)
@@ -48,7 +49,7 @@ typedef struct {
   const char *name;
   int         def;   // MI_DEF_*
   double      num;   // The default, of the first three types with one.
-  const char *str;   // Of MI_DEF_STRING, MI_DEF_CHOICES ("all level"), MI_DEF_NUMBERS ("5 10 15"), MI_DEF_FORMULA, MI_DEF_OF and MI_DEF_OF_FIRST.
+  const char *str;   // Of MI_DEF_STRING, MI_DEF_CHOICES ("all level"), MI_DEF_OR_NA ("id name"), MI_DEF_NUMBERS ("5 10 15"), MI_DEF_FORMULA, MI_DEF_OF and MI_DEF_OF_FIRST.
   double      to, by;   // Of MI_DEF_SEQ, whose first value is `num`; `to` of MI_DEF_TWO.
 } mi_arg_t;
 
@@ -59,6 +60,7 @@ typedef struct {
 #define MI_ARG_DBL(name, x)   { name, MI_DEF_DOUBLE,  x, NULL, 0, 0 }
 #define MI_ARG_STR(name, s)   { name, MI_DEF_STRING,  0, s, 0, 0 }
 #define MI_ARG_CHOICES(name, s) { name, MI_DEF_CHOICES, 0, s, 0, 0 }
+#define MI_ARG_OR_NA(name, s)   { name, MI_DEF_OR_NA, 0, s, 0, 0 }
 #define MI_ARG_SEQ(name, from, to, by) { name, MI_DEF_SEQ, from, NULL, to, by }
 #define MI_ARG_NUMBERS(name, s) { name, MI_DEF_NUMBERS, 0, s, 0, 0 }
 #define MI_ARG_TWO(name, a, b) { name, MI_DEF_TWO, a, NULL, b, 0 }

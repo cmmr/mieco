@@ -395,36 +395,28 @@ schema_spec <- function (fn, name) {
 
 
 #------------------------------------------------------------------------------
-# The registries a selector's choices come from, as the listers give them.
+# The registries a selector's choices come from, as the listers give them
+# (registries.r).
 # `fn` is the function a method's id names.
 #------------------------------------------------------------------------------
 SCHEMA_REGISTRIES <- list(
-  'metrics:alpha'     = function () list_methods('alpha_div'),
-  'metrics:beta'      = function () list_methods('beta_div'),
-  'norms'             = function () list_norms(),
-  'dist_ords'         = function () list_methods('dist_ord'),
-  'count_ords'        = function () list_methods('count_ord'),
-  'dist_tests'        = function () list_methods('dist_test'),
-  'alpha_tests'       = function () list_methods('alpha_test'),
-  'da_tests'          = function () list_methods('da_test'),
-  'feature_assocs'    = function () list_methods('feature_assoc'),
-  'zero_replacements' = function () list_methods('replace_zeros'),
-  'batch_corrections' = function () list_methods('batch_correct'),
-  'gradients'         = function () list_gradients(),
-  'wrappers'          = function () list_wrappers() )
+  'metrics:alpha'     = function () methods_of('alpha_div'),
+  'metrics:beta'      = function () methods_of('beta_div'),
+  'norms'             = function () norms_of(),
+  'dist_ords'         = function () methods_of('dist_ord'),
+  'count_ords'        = function () methods_of('count_ord'),
+  'dist_tests'        = function () methods_of('dist_test'),
+  'alpha_tests'       = function () methods_of('alpha_test'),
+  'da_tests'          = function () methods_of('da_test'),
+  'feature_assocs'    = function () methods_of('feature_assoc'),
+  'zero_replacements' = function () methods_of('replace_zeros'),
+  'batch_corrections' = function () methods_of('batch_correct'),
+  'gradients'         = function () GRADIENTS,
+  'wrappers'          = function () WRAPPERS )
 
 # `subset`: the ids to keep, or a function that gives them.
 registry_rows <- function (from, subset = NULL) {
   df <- SCHEMA_REGISTRIES[[from]]()
-  # (Two of its columns are made of the specifications: of these ones, not of what
-  # the installed package's core still has.)
-  if (!is.null(df$continuous)) {
-    comp <- method_info_computed(
-      df, from, if (is.null(df$design)) rep('none', nrow(df)) else df$design,
-      if (is.null(df$groups)) rep(NA_character_, nrow(df)) else df$groups, spec_of = schema_spec )
-    df$continuous <- comp$continuous
-    df$random     <- comp$random
-  }
   if (from == 'wrappers') df$id <- df$wrapper
   if (is.function(subset)) subset <- subset()
   if (!is.null(subset)) df <- df[df$id %in% subset, , drop = FALSE]

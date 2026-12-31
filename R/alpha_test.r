@@ -304,47 +304,7 @@ list_alpha_tests <- function (
     val    = c('data.frame', 'list', 'func', 'id', 'name', 'design', 'groups'),
     nm     = c(NA, 'id', 'name'),
     groups = NULL ) {
-
-  val <- match.arg(val)
-
-  if (missing(nm)) { nm <- ifelse(val %in% c('list', 'func'), 'id', NA) }
-  else             { nm <- match.arg(nm)                                }
-
-  df <- ALPHA_TESTS
-
-  if (!is.null(groups)) {
-
-    kinds <- c('categorical', 'numeric')
-    if (length(bad <- setdiff(groups, kinds)) > 0)
-      stop_input(
-        "Invalid value for `groups`: ", paste(collapse = ", ", bad), "\n",
-        "Options are: NULL, ", paste(collapse = ", ", kinds), "." )
-
-    has <- vapply(strsplit(df$groups, ' ', fixed = TRUE), function (g) any(groups %in% g), logical(1))
-    df  <- df[has,, drop = FALSE]
-  }
-
-  if (val == 'data.frame') {
-    df <- registry_table(df, wrapper = 'alpha_test')
-    if (!is.na(nm)) rownames(df) <- df[[nm]]
-    return (df)
-  }
-
-  if (val == 'list') {
-    result <- lapply(df$id, function (id) alpha_test_info(df[df$id == id,]))
-    if (!is.na(nm)) names(result) <- df[[nm]]
-    return (result)
-  }
-
-  if (val == 'func') {
-    result <- mget(df$id, ENV)
-    if (!is.na(nm)) names(result) <- df[[nm]]
-    return (result)
-  }
-
-  result <- df[[val]]
-  if (!is.na(nm)) names(result) <- df[[nm]]
-  return (result)
+  native_fn('list_alpha_tests')
 }
 
 
@@ -466,40 +426,5 @@ alpha_method_name <- function (id) {
 #'     alpha_table(alpha_test(adiv, 'wilcoxon', g, pairwise = TRUE))
 #'
 alpha_table <- function (x) {
-
-  if (!is_mieco(x, 'alpha_test'))
-    stop_input('`x` must be a result of alpha_test() or of one of its tests.', arg = 'x')
-
-  n     <- nrow(x)
-  first <- function (cols) { hit <- cols[cols %in% names(x)]; if (length(hit)) hit[[1L]] else NA_character_ }
-  num   <- function (col) if (is.na(col)) rep(NA_real_, n) else as.double(x[[col]])
-
-  eff  <- first(c('median_diff', 'diff', 'epsilon_squared', 'estimate'))
-  stat <- first(c('w', 'v', 't', 'h', 'f', 'statistic', 'chisq', 'z', 'lrt'))
-
-  comparison <- rep(NA_character_, n)
-  if (all(c('group1', 'group2') %in% names(x)))
-    comparison <- paste(x[['group1']], 'vs', x[['group2']])
-  else if (!is.null(x[['term']]))
-    comparison <- as.character(x[['term']])
-  else if (!is.null(x[['pattern']]))
-    comparison <- as.character(x[['pattern']])
-
-  out <- data.frame(
-    metric     = as.character(x[['metric']]),
-    comparison = comparison,
-    effect     = num(eff),
-    statistic  = num(stat),
-    p_value    = num(first('p_value')),
-    p_adjusted = num(first('p_adjusted')),
-    stringsAsFactors = FALSE )
-
-  # A split result: which level each row is of.
-  if (is_mieco(x, 'split')) out <- cbind(mieco_plain(x)[split_info(x)$column], out)
-
-  attr(out, 'method')         <- attr(x, 'method', exact = TRUE)
-  attr(out, 'effect_name')    <- eff
-  attr(out, 'statistic_name') <- stat
-  attr(out, 'p_value_bound')  <- attr(x, 'p_value_bound', exact = TRUE)
-  out
+  native_fn('alpha_table')
 }

@@ -110,33 +110,7 @@ list_norms <- function (
     val  = c('data.frame', 'list', 'id', 'name'),
     nm   = c(NA, 'id', 'name'),
     kind = NULL ) {
-
-  val <- match.arg(val)
-
-  if (missing(nm)) { nm <- ifelse(val == 'list', 'id', NA) }
-  else             { nm <- match.arg(nm)                    }
-
-  df <- NORMS
-
-  if (!is.null(kind)) {
-    kinds <- unique(df$kind)
-    if (!is.character(kind) || length(kind) != 1 || is.na(kind) || !kind %in% kinds)
-      stop_input('`kind` must be NULL or one of ', paste0('"', kinds, '"', collapse = ', '), '.', arg = 'kind')
-    df <- df[df$kind == kind, , drop = FALSE]
-  }
-
-  df <- df[, c('id', 'name', 'kind', 'pseudocount', 'dense', 'negative'), drop = FALSE]
-  if (val == 'data.frame') df <- method_info_cols(df, 'normalize')
-  rownames(df) <- NULL
-
-  if (val == 'data.frame') {
-    if (!is.na(nm)) rownames(df) <- df[[nm]]
-    return (df)
-  }
-
-  result <- if (val == 'list') lapply(seq_len(nrow(df)), function (i) as.list(df[i, ])) else df[[val]]
-  if (!is.na(nm)) names(result) <- df[[nm]]
-  result
+  native_fn('list_norms')
 }
 
 

@@ -34,6 +34,8 @@
 #               (plans/core_hclust.md, "Ties"). Each of the four was seen to have ties.
 #   2026-12-30  embed, 115 cases of tsne(), and wrappers, 5 of dist_ord(method = "tsne") and its other names: the
 #               distances are rounded to single precision ("t-SNE's distances", there).
+#   2026-12-31  reread, 1 case: alpha_table() of a result without rows is a table without rows (an error of
+#               data.frame()'s before).
 
 library(mieco)
 attach(loadNamespace('mieco'), name = 'all_mieco')

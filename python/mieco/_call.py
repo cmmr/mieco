@@ -7,6 +7,7 @@ import functools
 import inspect
 import logging
 import os
+import platform
 import sys
 import threading
 import warnings
@@ -149,6 +150,8 @@ def run_core(fn, nodes):
     args = named_list(nodes)
     if options.key_defaults is not None and not fn.startswith("."):  # (Else the core looks at the environment.)
         args.attrs[".key_defaults"] = _convert.argument("key_defaults", options.key_defaults)
+    if fn == "methods_text":  # Who ran the analyses, in its last sentence.
+        args.attrs[".software"] = strings([f"the Python package mieco (version {_core.version()}) in Python {platform.python_version()}"])
     packed = pack(args)
     with _lock:
         return _core.call(fn, packed)

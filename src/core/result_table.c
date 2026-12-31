@@ -793,6 +793,15 @@ static tab_t *of_phylo_signal (const mi_node *x, const char *part) {
 }
 
 
+static tab_t *of_methods_text (const mi_node *x, const char *part) {
+  (void) part;
+  tab_t *t = tab_new(x->n);
+  tab_add(t, "key",  names_or(mi_node_attr(x, "names"), x->n));
+  tab_add(t, "text", slice(x, 0, x->n));
+  return t;
+}
+
+
 //======================================================
 // Bounds of p-values that are 0: clme_p_bounds(),
 // trend_p_bounds().
@@ -932,6 +941,7 @@ static const kind_t KINDS[] = {
   { "mantel_regression",    of_mantel_regression,    NULL },
   { "network",              of_network,              has_list_part },
   { "network_compare",      of_parts,                has_list_part },
+  { "methods_text",         of_methods_text,         NULL },
   { "neutral_model",        of_neutral,              has_neutral },
   { "nodf",                 of_nodf,                 NULL },
   { "ord",                  of_ord,                  has_ord },

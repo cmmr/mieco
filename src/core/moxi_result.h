@@ -23,7 +23,7 @@ typedef struct {
   mi_study_t       study;     // What else it was given (`counts` not with a base).
   const mi_node   *dm;        // Distances that it was given as a table.
   const mi_json_t *call;      // The record of the call.
-  const char      *methods;   // methods_text()'s, which only R has:
+  const char      *methods;   // methods_text()'s, which R's program gives:
   const mi_node   *references;   // text, with names.
   double           date;      // For the history: microseconds since 1970.
 } mi_result_from_t;

@@ -465,35 +465,7 @@ da_test <- function (counts, test, groups = NULL, data = NULL, given = NULL, ...
 list_da_tests <- function (
     val = c('data.frame', 'list', 'func', 'id', 'name', 'design'),
     nm  = c(NA, 'id', 'name') ) {
-
-  val <- match.arg(val)
-
-  if (missing(nm)) { nm <- ifelse(val %in% c('list', 'func'), 'id', NA) }
-  else             { nm <- match.arg(nm)                                }
-
-  df <- DA_TESTS
-
-  if (val == 'data.frame') {
-    df <- registry_table(df, wrapper = 'da_test')
-    if (!is.na(nm)) rownames(df) <- df[[nm]]
-    return (df)
-  }
-
-  if (val == 'list') {
-    result <- lapply(df$id, function (id) da_test_info(df[df$id == id,]))
-    if (!is.na(nm)) names(result) <- df[[nm]]
-    return (result)
-  }
-
-  if (val == 'func') {
-    result <- mget(df$id, ENV)
-    if (!is.na(nm)) names(result) <- df[[nm]]
-    return (result)
-  }
-
-  result <- df[[val]]
-  if (!is.na(nm)) names(result) <- df[[nm]]
-  return (result)
+  native_fn('list_da_tests')
 }
 
 
@@ -642,60 +614,7 @@ da_method_name <- function (id) {
 #'     da_table(da_test(x, 'wilcoxon', g, pseudocount = 0.5, cpus = 1))
 #'
 da_table <- function (x) {
-
-  if (!is_mieco(x, 'da')) {
-    # da_lm()'s pairs and means: already one table each, with no
-    # covariate per row.
-    if (is.data.frame(x) && 'feature' %in% names(x) && any(c('group1', 'group', 'estimate') %in% names(x)) &&
-        all(c('p_adjusted', 'reject') %in% names(x)))
-      stop_input(
-        '`x` looks like the `pairwise` or `means` attribute of a da_lm() ',
-        'result: da_table() reads the main table of a result, and these ',
-        'tables are already one table each (`feature`, the pair or mean, ',
-        '`estimate`, `p_value`, `p_adjusted`, `reject`).', arg = 'x' )
-    stop_input('`x` must be a result of da_test() or of one of its methods.', arg = 'x')
-  }
-
-  id     <- attr(x, 'method', exact = TRUE)
-  method <- match_da_test(id)
-  ftest  <- da_ftests(x)
-  eff    <- if (ftest) intersect(c('lrt', 'chisq', 'f'), names(x))[1] else method$effect
-  rows   <- if (ftest) 'term' else 'covariate'
-
-  n    <- nrow(x)
-  cov  <- if (is.null(x[[rows]])) rep(NA_character_, n) else as.character(x[[rows]])
-  keep <- is.na(cov) | cov != '(Intercept)'
-  num  <- function (col) {
-    if (is.na(col) || is.null(x[[col]])) rep(NA_real_, sum(keep)) else as.double(x[[col]][keep])
-  }
-
-  out <- data.frame(
-    feature    = as.character(x[['feature']])[keep],
-    covariate  = cov[keep],
-    effect     = num(eff),
-    p_value    = num('p_value'),
-    p_adjusted = num('p_adjusted'),
-    reject     = as.logical(x[['reject']][keep]),
-    stringsAsFactors = FALSE )
-
-  # A split result: which level each row is of, and why it wasn't tested.
-  if (is_mieco(x, 'split')) {
-    by  <- split_info(x)$column
-    out <- cbind(mieco_plain(x)[keep, by, drop = FALSE], out, reason = x[['reason']][keep], stringsAsFactors = FALSE)
-    rownames(out) <- NULL
-    attr(out, 'split') <- by
-  }
-
-  log_base <- if (ftest) NA_real_ else attr(x, 'log_base', exact = TRUE)
-  if (is.null(log_base))
-    log_base <- switch(paste0('', method$base), e = exp(1), '2' = 2, NA_real_)
-
-  attr(out, 'method')      <- id
-  attr(out, 'effect_name') <- eff
-  attr(out, 'log_base')    <- log_base
-  attr(out, 'alpha')       <- attr(x, 'alpha', exact = TRUE)
-  attr(out, 'p_adjust')    <- attr(x, 'p_adjust', exact = TRUE)
-  out
+  native_fn('da_table')
 }
 
 

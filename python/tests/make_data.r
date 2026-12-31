@@ -711,6 +711,24 @@ result('envfit-split',             'envfit', '--ord', 'wide_ord-split.moxi', '--
 
 
 #------------------------------------------------------------------------------
+# Results read again, and what mieco has. (methods_text() names who ran the analyses:
+# test_results.py.)
+#------------------------------------------------------------------------------
+result('alpha_table',         'alpha_table', '--x', 'alpha_kruskal-pairs.moxi')
+result('alpha_table-split',   'alpha_table', '--x', 'alpha_kruskal-split.moxi')
+result('alpha_table-pairs',   'alpha_table', '--x', 'alpha_ttest-pairs.moxi')
+result('da_table',            'da_table',    '--x', 'da_ttest.moxi')
+result('da_table-split',      'da_table',    '--x', 'da_wilcoxon-split.moxi')
+result('split_level',         'split_level', '--x', 'alpha_kruskal-split.moxi', '--level', 'left')
+for (fn in grep('^list_', getNamespaceExports('mieco'), value = TRUE))
+  result(fn, fn, if (fn == 'list_methods') c('--wrapper', 'normalize'), if (fn == 'list_references') c('--keys', 'zhou2022b', 'bray1957'))
+result('list_metrics-alpha',  'list_metrics', '--div', 'alpha', '--phylo', 'true', '--nm', 'id')
+result('list_metrics-list',   'list_metrics', '--div', 'beta', '--val', 'list', '--weighted', 'false')
+result('list_norms-names',    'list_norms',   '--val', 'name', '--nm', 'id', '--kind', 'log_ratio')
+result('list_dist_tests-func', 'list_dist_tests', '--val', 'func', '--groups', 'numeric')
+
+
+#------------------------------------------------------------------------------
 # What nodes can hold, whether or not a result has it.
 #------------------------------------------------------------------------------
 x <- seq(0.1, 200, length.out = 1001)

@@ -27,6 +27,8 @@ __all__ = [
     "decontam_not",
     "filter_features",
     "ilr",
+    "list_batch_corrections",
+    "list_zero_replacements",
     "mmuphin",
     "normalize",
     "percentile_norm",
@@ -1098,6 +1100,123 @@ def ilr(
     Notes
     -----
     R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/ilr.html
+    """
+
+
+@native
+def list_batch_corrections(
+    val: Literal["data.frame", "list", "func", "id", "name"] = "data.frame",
+    nm: Union[Literal["id", "name"], None] = None,
+) -> Result:
+    """Find and Browse Batch Correction Methods.
+
+    Programmatic access to the list of batch correction methods that `batch_correct()` runs, and their
+    associated functions.
+
+    Parameters
+    ----------
+    val : {"data.frame", "list", "func", "id", "name"}, default "data.frame"
+        Sets the return value for this function call.
+    nm : {"id", "name"}, default None
+        What value to use for the names of the returned object. `None`: No names.
+
+    Returns
+    -------
+    Result
+        What the function gives, as R has it.
+
+        **`match_batch_correction()`**
+
+        A `list` with the following elements.
+
+        - `name` : Method name, e.g. `"ComBat-seq"`
+        - `id` : Method ID, e.g. `"combat_seq"`
+        - `means` : What `plot_means()` shows (see batch_plots).
+        - `func` : The function for this method, e.g. `mieco::combat_seq`
+        - `params` : Formal args for `func`.
+        - `design`, `seed`, `tree`, `added` : As in `list_methods()`
+
+        **`list_batch_corrections()`**
+
+        The returned object's type and values are controlled with the `val` and `nm` arguments.
+
+        - `val="data.frame"` : The data.frame from which the below options are sourced.
+        - `val="list"` : A list of objects as returned by `match_batch_correction()` (above).
+        - `val="func"` : A list of functions.
+        - `val="id"` : A character vector of method IDs.
+        - `val="name"` : A character vector of method names.
+
+        If `nm` is set, then the names of the vector or list will be the method ID (`nm="id"`) or name
+        (`nm="name"`). When `val="data.frame"`, the names will be applied to the `rownames()` property
+        of the `data.frame`.
+
+    Examples
+    --------
+    >>> import mieco
+    >>> r = mieco.list_batch_corrections()
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/batch_corrections.html
+    """
+
+
+@native
+def list_zero_replacements(
+    val: Literal["data.frame", "list", "func", "id", "name"] = "data.frame",
+    nm: Union[Literal["id", "name"], None] = None,
+) -> Result:
+    """Find and Browse Zero Replacement Methods.
+
+    Programmatic access to the list of zero replacement methods that `replace_zeros()` runs, and their
+    associated functions.
+
+    Parameters
+    ----------
+    val : {"data.frame", "list", "func", "id", "name"}, default "data.frame"
+        Sets the return value for this function call.
+    nm : {"id", "name"}, default None
+        What value to use for the names of the returned object. `None`: No names.
+
+    Returns
+    -------
+    Result
+        What the function gives, as R has it.
+
+        **`match_zero_replacement()`**
+
+        A `list` with the following elements.
+
+        - `name` : Method name, e.g. `"Multiplicative Replacement"`
+        - `id` : Method ID, e.g. `"mult"`
+        - `func` : The function for this method, e.g. `mieco::replace_zeros_mult`
+        - `params` : Formal args for `func`, e.g. `["counts", "margin", "delta"]`
+        - `design`, `seed`, `tree`, `added` : As in `list_methods()`
+
+        **`list_zero_replacements()`**
+
+        The returned object's type and values are controlled with the `val` and `nm` arguments.
+
+        - `val="data.frame"` : The data.frame from which the below options are sourced.
+        - `val="list"` : A list of objects as returned by `match_zero_replacement()` (above).
+        - `val="func"` : A list of functions.
+        - `val="id"` : A character vector of method IDs.
+        - `val="name"` : A character vector of method names.
+
+        If `nm` is set, then the names of the vector or list will be the method ID (`nm="id"`) or name
+        (`nm="name"`). When `val="data.frame"`, the names will be applied to the `rownames()` property
+        of the `data.frame`.
+
+    Examples
+    --------
+    >>> import mieco
+    >>> r = mieco.list_zero_replacements()
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/zero_replacements.html
     """
 
 

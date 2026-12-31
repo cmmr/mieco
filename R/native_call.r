@@ -146,6 +146,7 @@ native_call <- function (fn, ...) native_run(fn, list(...), as.list(substitute(l
 # values that only R can put in order are given with it (native_order()).
 native_run <- function (fn, args, exprs, from = NULL, times = FALSE, caller = parent.frame(2L)) {
   force(caller)
+  if (fn %in% NATIVE_READERS || startsWith(fn, 'list_')) return (native_read(fn, args, from))
   args   <- native_label(args, exprs[['x']])
   args   <- native_dots(fn, args, exprs)
   args   <- native_keys(fn, args)
@@ -221,6 +222,35 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE, caller = pa
   # (corncob()'s second formula has an environment of its own.)
   formula_own <- if (inherits(args[['phi_formula']], 'formula')) args$phi_formula
   .Call(C_mieco_call, fn, args, cpu_limits())
+}
+
+
+# The functions that read a result again, and those that list what mieco has: they
+# take no data, and give or read what only R has.
+NATIVE_READERS <- c('alpha_table', 'da_table', 'split_level', 'methods_text')
+
+native_read <- function (fn, args, from) {
+  formula_env <- NULL   # (native_stop() finds `from` beside it.)
+  x <- args[['x']]
+  if (fn %in% c('split_level', 'methods_text')) stop_if_data(x)
+  # (Of a result, only its record: whatever else it is, a table of any class.)
+  if (fn == 'methods_text') {
+    if (!is.null(x)) args$x <- structure(list(), .mieco = mieco_info(x))
+    # (Not in the tests that hold the two command-line programs to each other.)
+    if (getOption('mieco.cli_methods', TRUE)) attr(args, '.software') <- sprintf('the R package mieco (version %s) in R %s.%s', native_version(), R.version$major, R.version$minor)
+  }
+  # (The levels' results aren't read, but for the one that is asked for: it is given
+  # as it is, with the environments of its formulas.)
+  else if (is_mieco(x, 'split')) attr(args$x, 'fits') <- NULL
+  if (fn == 'split_level') attr(args, '.which') <- TRUE
+  res <- .Call(C_mieco_call, fn, args, cpu_limits())
+
+  if (fn == 'split_level') return (attr(x, 'fits', exact = TRUE)[[res]])
+  # (A function of mieco's is its name in the core.)
+  own <- function (name) get(name, envir = ENV)
+  if (startsWith(fn, 'list_') && is.list(res) && !is.data.frame(res))
+    res[] <- lapply(res, function (e) { if (is.character(e)) return (own(e)); if (!is.null(e$func)) e$func <- own(e$func); e })
+  res
 }
 
 
