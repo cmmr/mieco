@@ -631,6 +631,9 @@ cli_file <- function (path) {
   list(file = sub('^(.*)::(.*)$', '\\1', path), part = sub('^(.*)::(.*)$', '\\2', path))
 }
 
+# Whether the values of an argument, text or features, can have names, "name=value".
+cli_by_name <- function (spec) spec$type %in% c('string', 'features') && 'list' %in% spec$forms
+
 # Values of no declared type: numbers, true and false when all of them are.
 cli_untyped <- function (x) {
   if (all(grepl(CLI_NUMBER, x))) return (strtod(x))
@@ -649,6 +652,8 @@ cli_typed <- function (spec, words) {
     v <- cli_typed(spec, words[!na])
     return (v[replace(rep(NA_integer_, length(words)), !na, seq_len(sum(!na)))])
   }
+  # Colours, or parts of features, by name: when every word has one.
+  if (cli_by_name(spec) && all(grepl('^[^=]+=.', words))) return (as.list(cli_named(spec$name, words, once = spec$type == 'string')))
   for (type in unique(c(spec$type, spec$forms))) {
     v <- switch(
       type,

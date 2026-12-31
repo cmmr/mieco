@@ -586,6 +586,12 @@ static const mi_node *check_mixed (const check_t *c, int *refused) {
   return out;
 }
 
+// Whether it is names of features, given to an argument of another type that takes them too
+// (plot_abundance()'s `n_features`): several, whatever its `max_n`.
+static int names_features (const check_t *c) {
+  return is_text(c->x) && takes(c->spec, "features") && !same(ask_text(c->spec, "type"), "features");
+}
+
 // The value as one of the types that the argument takes: its own, or another form.
 static const mi_node *check_forms (const check_t *c) {
 
@@ -601,6 +607,8 @@ static const mi_node *check_forms (const check_t *c) {
   for (size_t k = 0; forms && k < forms->n; k++)
     if (!same(forms->v.s[k], type) && (out = check_type(&also, forms->v.s[k])) != NULL) return out;
 
+  // (Words where a number or the names of features would do are read as names.)
+  if (names_features(c)) return check_type(c, "features");
   const char *more = ask_among(type, "logical integer number string choice") ? forms_text(c) : NULL;
   if (more) c->bad->message = mi_text("%s It may also be %s.", c->bad->message, more);
   return NULL;
@@ -657,12 +665,15 @@ const mi_node *ask_value (ask_t *a, const char *arg, const mi_node *spec, const 
   if (is_null(x)) return is_null(ask_get(spec, "null")) ? says(&c, "null", " must not be NULL.") : &NOTHING;
 
   // JSON arrays come as lists of single values.
-  if (x->type == MI_T_LIST && !ask_among(type, "model list column_sets") && x->n && ask_flat(x) && !(same(type, "features") && takes(spec, "list")))
+  if (x->type == MI_T_LIST && !ask_among(type, "model list column_sets") && x->n && ask_flat(x) && !(same(type, "features") && takes(spec, "list"))) {
+    const mi_node *names = same(type, "string") && takes(spec, "list") ? mi_node_attr(x, "names") : NULL;
     c.x = x = ask_unlist(x);
+    if (names) mi_node_set_attr(NULL, (mi_node *) x, "names", (mi_node *) names);   // (Colours by what they are of.)
+  }
 
   double most;
   size_t n = ask_length(x);
-  if (ask_number(spec, "max_n", &most) && (double) n > most && x->type != MI_T_LIST && !same(type, "samples"))
+  if (ask_number(spec, "max_n", &most) && (double) n > most && x->type != MI_T_LIST && !same(type, "samples") && !names_features(&c))
     return says(&c, "too_many", mi_text(" takes at most %s value%s, not %.0f.", ask_num(most), most > 1 ? "s" : "", (double) n));
 
   // One word that starts with `~` is a formula wherever one can be given, and no column's name.

@@ -249,7 +249,9 @@ inclusive unless the \code{exclusive_} field is \code{TRUE}.
 \item \code{min_n}: For \code{"column_sets"}, the fewest sets; absent, 2.
 \item \code{max_n}: How many values may be given; absent, any number. (Those of
 \code{\link[=random_forest]{random_forest()}}'s \code{max_features} may be numbers and \code{choices}
-together, as text: \code{c("0.3", "sqrt")}.)
+together, as text: \code{c("0.3", "sqrt")}. Names of features, where
+\code{"features"} is among the \code{forms} of a number, may be any number:
+\code{n_features} of \code{\link[=plot_abundance]{plot_abundance()}}.)
 \item \code{class}: For \code{"samples"} and \code{"columns"}, the kind of column.
 \item \code{of}: For \code{"levels"}, the argument whose column they are levels of
 (see \code{type}).
@@ -257,7 +259,8 @@ together, as text: \code{c("0.3", "sqrt")}.)
 \code{"number"}, \code{"string"}, \code{"choice"}, \code{"values"}, \code{"columns"},
 \code{"features"}, \code{"matrix"}, \code{"table"}, \code{"list"}, \code{"function"},
 \code{"formula"}, \code{"dist"}, \code{"counts"}, \code{"tree"}, \code{"ordination"},
-\code{"result"}.
+\code{"result"}. (\code{"list"} of a \code{"string"}, as the \code{col} of
+\code{\link[=plot_composition]{plot_composition()}}: each value may have a name.)
 \item \code{model}: For \code{"model"}: which parts the function accepts (see
 "Models").
 \item \code{to}: For the \code{...} of a wrapper: the argument that chooses the method

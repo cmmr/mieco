@@ -148,12 +148,28 @@ static mi_json_t *untyped_of (const char *arg, const char *const *words, int n) 
   return cli_untyped(words, n);
 }
 
+static mi_json_t *text_of (const char *arg, const char *const *words, int n) {
+  (void) arg;
+  return all_text(words, n);
+}
+
+// Whether a word is "name=value".
+static int has_name (const char *s) {
+  size_t eq = strcspn(s, "=");
+  return eq && s[eq] && s[eq + 1];
+}
+
+// Whether an argument of text can have a name for each of its values.
+int cli_by_name (const cli_param_t *p) {
+  return (p->type == P_STRING || p->type == P_FEATURES) && (cli_types(p) & BIT(P_LIST));
+}
+
 void cli_named (const char *arg, const char *const *words, int n, int once, mi_json_t *out, mi_json_t *(*make)(const char *arg, const char *const *words, int n)) {
 
   const char **key = (const char **) mi_alloc((size_t) n + 1, sizeof(char *)), **value = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
   for (int k = 0; k < n; k++) {
     size_t eq = strcspn(words[k], "=");
-    if (!eq || !words[k][eq] || !words[k][eq + 1])
+    if (!has_name(words[k]))
       mi_input_error(arg, NULL, "--%s takes named values, as in \"%s a=... b=...\": \"%s\" has no name.", arg, arg, words[k]);
     key[k]   = mi_text("%.*s", (int) eq, words[k]);
     value[k] = words[k] + eq + 1;
@@ -188,6 +204,16 @@ mi_json_t *cli_typed (const cli_param_t *p, const char *const *words, int n) {
 
   unsigned   all = cli_types(p);
   mi_json_t *out;
+  // Colours, or parts of features, by name: when every word has one.
+  if (cli_by_name(p)) {
+    int named = 1;
+    for (int j = 0; j < n; j++) named &= has_name(words[j]);
+    if (named) {
+      out = mi_json_new(MI_J_OBJECT);
+      cli_named(p->name, words, n, p->type == P_STRING, out, text_of);
+      return out;
+    }
+  }
   for (int k = -1; k < 0 || p->forms[k]; k++) {
     int type = k < 0 ? p->type : p->forms[k];
     switch (type) {
@@ -209,7 +235,7 @@ mi_json_t *cli_typed (const cli_param_t *p, const char *const *words, int n) {
         break;
       case P_LIST: {
         int named = 1;
-        for (int j = 0; j < n; j++) { size_t eq = strcspn(words[j], "="); named &= eq && words[j][eq] && words[j][eq + 1]; }
+        for (int j = 0; j < n; j++) named &= has_name(words[j]);
         if (!named) break;
         out = mi_json_new(MI_J_OBJECT);
         cli_named(p->name, words, n, 0, out, untyped_of);
@@ -286,6 +312,18 @@ static mi_json_t *json_of (const mi_node *x) {
 // The check, which is the core's.
 //======================================================
 
+// One text for each name (colours), as R has them: a vector with names.
+static mi_node *named_text (const cli_param_t *p, const mi_json_t *x) {
+  mi_node *out = mi_node_new(NULL, MI_T_STRING, x->n), *names = mi_node_new(NULL, MI_T_STRING, x->n);
+  for (size_t k = 0; k < x->n; k++) {
+    if (x->v.item[k].type != MI_J_STRING) mi_input_error(p->name, NULL, "%s takes one value for each name.", cli_flag_name(p->name));
+    out->v.s[k]   = x->v.item[k].v.s;
+    names->v.s[k] = x->key[k];
+  }
+  mi_node_set_attr(NULL, out, "names", names);
+  return out;
+}
+
 // A graphical parameter, which no function's schema has, as a spec.
 static mi_node *spec_of (const cli_param_t *p) {
   return mi_list(3, "name", mi_string(p->name), "type", mi_string(p->type == P_NUMBER ? "number" : "string"), "max_n", mi_node_integer(NULL, p->max_n));
@@ -322,7 +360,7 @@ void cli_check_args (const cli_call_t *c, mi_node **nodes, mi_findings_t *out) {
     int                k = cli_param_at(s, c->args->key[a]);
     const cli_param_t *p = s->param[k];
     const mi_json_t   *x = &c->args->v.item[a];
-    nodes[k] = node_of(x);
+    nodes[k] = x->type == MI_J_OBJECT && p->type == P_STRING && cli_by_name(p) ? named_text(p, x) : node_of(x);
     const cli_param_t *mine = c->own ? cli_param(c->own, p->name) : NULL;
     if (plot && k >= s->n - paper && !(known && mi_node_get(known, p->name)) && x->type != MI_J_OBJECT) {
       const mi_node *res = mi_call(".check_value", mi_list(4, "arg", mi_string(p->name), "spec", spec_of(p), "value", nodes[k], "labels", labels), NULL);

@@ -77,6 +77,7 @@ own message.
 | `columns`, `features`, `levels` | names. Not numbers of columns or features: an OTU can be named `12` | `--contrast case control` |
 | `model`, `formula` | the formula, as text. Names that aren't R's need backticks | ``--formula "~ `Body Site` + (1 | subject)"`` |
 | `column_sets` | `name=column`, repeated for more columns; or `name=~formula` | `--sets env=ph env=temp space="~ x + y"` |
+| `string` or `features` with `list` among the forms (colours, the parts of `plot_ternary()`) | the values; or, when every word is one, `name=value`, always as text. A colour has one name; a part's name can be repeated, for features that are summed | `--col Other=black Blautia=#ff0000`, `--parts a=Blautia a=Roseburia b=Bacteroides c=Prevotella` |
 | `list` (of values) | `name=value`; values of no declared type are numbers, true or false, or text. Without names, one vector | `--n_features taxa=5 taxa=5 genes=20` |
 | `counts`, `metadata`, `dist`, `tree`, `result`, `ordination`, `alpha`, `table`, `object` | a file (one word, where the argument takes other values too: `lefse --taxonomy tax.tsv`) | `--dm bray.moxi` |
 | `list` (of tables), or several files for one argument | `name=file` | `--counts taxa=t.tsv genes=g.tsv` |
