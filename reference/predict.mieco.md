@@ -53,7 +53,6 @@ model's kind: `mieco predict --help` lists them, and
   table for each block, by the block's name, as in
   `taxa=new.tsv genes=genes.tsv`.
 
-Unlike in R, where the new samples' `data` (or `given`) has a row per
-sample in the order of `counts`, the command finds each sample's row by
-its name. Without `data`, it takes the metadata of the moxi or BIOM file
-of `counts`.
+As in R, each new sample's row of `data` (or `given`) is found by its
+name. Without `data`, the command takes the metadata of the moxi or BIOM
+file of `counts`.

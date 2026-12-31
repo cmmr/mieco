@@ -22,7 +22,25 @@
     a table per block: `--counts taxa=new.tsv genes=genes.tsv`.
   - Covariates (`--data`, `--given`) are matched to the new samples by
     name, or come from the moxi or BIOM file of the counts.
+  - [`predict()`](https://rdrr.io/r/stats/predict.html) in R and Python
+    matches them by name too: rows of `data` (or `given`) in another
+    order than `counts` gave wrong predictions, without a word. A sample
+    without a row is an error; rows without names are in the order of
+    `counts`, as before. A covariate of another type than in the fit is
+    named in the error, with both types.
   - There is a Galaxy tool and an nf-core module for it.
+
+- `diablo`, `diablo_tune` and `rpca_joint` of the command-line program
+  in C take moxi and BIOM files as tables, as R’s do
+  (`--counts taxa=a.moxi genes=b.tsv`).
+
+- Python’s `Result.predict()` takes a `Dataset` as `counts` or `data`.
+
+- The Galaxy tools of
+  [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md)
+  and
+  [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md)
+  accept `sqrt`, `log2` and `all` as `max_features`.
 
 - [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md)’s
   settings of the forest (`max_features`, `min_samples_leaf`,
@@ -46,6 +64,32 @@
   product, integral, partial differential and increment signs, degrees
   Celsius, the angstrom, fractions, subscript letters, the female and
   male signs, and filled and open squares, circles and triangles.
+
+- [`methods_text()`](https://cmmr.github.io/mieco/reference/methods_text.md),
+  [`alpha_table()`](https://cmmr.github.io/mieco/reference/alpha_table.md),
+  [`da_table()`](https://cmmr.github.io/mieco/reference/da_table.md),
+  [`split_level()`](https://cmmr.github.io/mieco/reference/mieco_split.md),
+  [`list_metrics()`](https://cmmr.github.io/mieco/reference/metrics.md),
+  [`list_methods()`](https://cmmr.github.io/mieco/reference/wrappers.md),
+  [`list_references()`](https://cmmr.github.io/mieco/reference/list_references.md)
+  and the other `list_*()` functions run in mieco’s core, so Python and
+  the command-line program have them too, with the same answers (there,
+  a list of functions is their names).
+  [`methods_text()`](https://cmmr.github.io/mieco/reference/methods_text.md)
+  says which of them ran the analyses. In R:
+
+  - A choice that is none (`list_norms(val = "x")`) has mieco’s words,
+    as an input error, and `list_metrics(phylo = c(TRUE, FALSE))` too.
+    `nm = NA` and `div = NA` are taken as the help says.
+  - `nm = NA` leaves out the names of `val = "func"`, as it does of the
+    others.
+  - References are sorted by their keys’ bytes, whatever the locale.
+  - [`methods_text()`](https://cmmr.github.io/mieco/reference/methods_text.md)
+    of
+    [`niche_breadth()`](https://cmmr.github.io/mieco/reference/niche_breadth.md)
+    with several indices, which was an error, cites each;
+    [`alpha_table()`](https://cmmr.github.io/mieco/reference/alpha_table.md)
+    of a result without rows has none.
 
 - mieco is the successor to ecodive. It starts from ecodive 2.3.2’s
   alpha and beta diversity metrics, rarefaction and tree parsing, and

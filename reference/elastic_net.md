@@ -387,6 +387,10 @@ a numeric vector with one value per new sample:
   fit), or `'response'` (the probability of the second class for a
   binomial fit; the same as `'link'` for gaussian). Default: `'link'`.
 
+The rows of `data` (or `given`) are matched to the new samples by name,
+in any order, as those of the fit were; without sample names on both
+sides, they are in the order of `counts`.
+
 ## Machine learning
 
 Log-ratio transforms (clr, rclr, alr, ilr, PhILR) serve interpretation
