@@ -30,6 +30,10 @@ REVISION = 0  # @VERSION_SUFFIX@: raise it when a tool changes and mieco's versi
 # method's own.)
 BY_NAME = {"alpha_test", "batch_correct", "count_ord", "da_sensitivity", "da_test", "dist_ord", "dist_test", "feature_assoc", "replace_zeros"}
 
+# Nor have those that say what mieco has, or read a result again: a tool's table and a
+# workflow's report have that.
+ABOUT = {fn for fn in native() if fn.startswith("list_")} | {"alpha_table", "da_table", "methods_text", "split_level"}
+
 # Arguments that no form can give, or that Galaxy gives.
 SKIP = {
     "cpus": None,
@@ -1213,7 +1217,7 @@ suite:
 
 def tools():
     metrics = {m for m in native() if (registry_row(m)[0] or "").startswith("metrics:")}
-    return [fn for fn in native() if fn not in metrics and fn not in BY_NAME]
+    return [fn for fn in native() if fn not in metrics | BY_NAME | ABOUT]
 
 
 def files():

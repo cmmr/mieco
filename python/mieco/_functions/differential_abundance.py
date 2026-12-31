@@ -26,6 +26,7 @@ __all__ = [
     "corncob",
     "da_lm",
     "da_sensitivity",
+    "da_table",
     "da_test",
     "da_ttest",
     "da_wilcoxon",
@@ -42,6 +43,7 @@ __all__ = [
     "limma",
     "limma_voom",
     "linda",
+    "list_da_tests",
     "maaslin2",
     "maaslin3",
     "metagenomeseq",
@@ -1375,6 +1377,67 @@ def da_sensitivity(
     Notes
     -----
     R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/da_sensitivity.html
+    """
+
+
+@native
+def da_table(
+    x: Result,
+) -> Result:
+    """One Table from Any Differential Abundance Result.
+
+    Every differential-abundance method of `da_test()` returns a data frame of kind `da` (see
+    mieco_kinds) with its own columns: the effect is `log2_fc` for one method, `median_diff` or
+    `lda_score` for another. `da_table()` returns the same six columns for all of them, so that code
+    written for one method works for every method, including ones added later.
+
+    Parameters
+    ----------
+    x : Result
+        A result of `da_test()` or of any of its methods (of kind `da`).
+
+    Returns
+    -------
+    Result
+        What the function gives, as R has it.
+
+        A data frame with a row per feature (and per covariate, for the model methods, the intercept
+        left out), in the order of `x`:
+
+        - `feature`: the feature's name.
+        - `covariate`: the design column, for the model methods; else `NA`. For the F-tests of `da_lm()`
+          (`by` other than `"onedf"`), the term tested (`NA` for `by="overall"`).
+        - `effect`: the method's effect size, the column of `x` that `list_da_tests()` names in `effect`
+          (`NA` for a method with none, `ancom()`). For the F-tests of `da_lm()`, the F statistic (`f`),
+          which has no direction; for its likelihood-ratio tests (`by="random"`, or `statistic="lrt"`),
+          their statistic (`lrt`); for its Wald tests of terms (`statistic="wald"`), the chi-square
+          (`chisq`).
+        - `p_value`, `p_adjusted`: the p-value and its adjustment (`NA` for `ancom()`, which has
+          neither).
+        - `reject`: the method's own decision.
+
+        Of a result made with `split` (mieco_split), the rows of every level, with the split column
+        first and `reason` last. (Such a table has several rows per feature: draw the split result
+        itself, not its `da_table()`.)
+
+        Attributes: `method` (the method's id), `effect_name` (the name of the effect's column in `x`,
+        or `NA`), `log_base` (the base of the effect's logs, or `NA`), `alpha` and `p_adjust`.
+
+        It is a plain data frame, and `plot_volcano()` and `plot_rank()` draw it (see da_plots). For
+        `da_lm()`, it is the main table's (by `by`); the model means and pairs (`pairwise=True`) are
+        attributes of the result, tables of their own, which `da_table()` does not read.
+
+    Examples
+    --------
+    >>> import mieco
+    >>> study = mieco.example()
+    >>> da = mieco.linda(study, formula="~ diet")
+    >>> r = mieco.da_table(da)
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/da_table.html
     """
 
 
@@ -3981,6 +4044,82 @@ def linda(
     Notes
     -----
     R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/linda.html
+    """
+
+
+@native
+def list_da_tests(
+    val: Literal["data.frame", "list", "func", "id", "name", "design"] = "data.frame",
+    nm: Union[Literal["id", "name"], None] = None,
+) -> Result:
+    """Find and Browse Differential Abundance Methods.
+
+    Programmatic access to the list of differential-abundance methods that `da_test()` runs, and their
+    associated functions.
+
+    Parameters
+    ----------
+    val : {"data.frame", "list", "func", "id", "name", "design"}, default "data.frame"
+        Sets the return value for this function call.
+    nm : {"id", "name"}, default None
+        What value to use for the names of the returned object. `None`: No names.
+
+    Returns
+    -------
+    Result
+        What the function gives, as R has it.
+
+        **`match_da_test()`**
+
+        A `list` with the following elements.
+
+        - `name` : Method name, e.g. `"Welch t-test"`
+        - `id` : Method ID - also the name of the function, e.g. `"da_ttest"`
+        - `design` : `"groups"` (one grouping, given as `groups`) or `"model"` (a model: `groups` and
+          `given`, or `formula`)
+        - `effect` : The result's column of effect sizes, e.g. `"log2_fc"`, or `NA` (ANCOM gives none)
+        - `base` : The base of the effect sizes' logs: `"e"`, `"2"`, or `"norm"` (natural logs for a
+          log-ratio `norm`, no logs otherwise); `"logit"` for log odds ratios (`corncob()`); `NA`
+          without effect sizes
+        - `zero_free_ok` : Whether the method may be given a table with its zeros replaced
+          (`replace_zeros()`): `False` for the methods that model counts
+        - `signed` : Whether the effect sizes have a direction, so that they rank the features for
+          `log_ratio_features()` and rank plots: `False` for LEfSe's LDA scores (a magnitude, with the
+          class in `enriched`) and for ANCOM
+        - `settings` : The method's settings that `da_sensitivity()` can vary, e.g. `"pseudocount,
+          zeros, norm"`, or `NA` for none
+        - `default_settings` : Those it varies when the call varies none, e.g. `"pseudocount, zeros"`
+        - `setting_values` : The values each setting is varied over, when the call varies none or gives
+          the setting `True`, e.g. `"pseudocount: 0.1, 0.5, 1; zeros: mult, czm, gbm, sq, bl"`, or `NA`
+        - `func` : The function for this method, e.g. `mieco::da_ttest`
+        - `params` : Formal args for `func`, e.g. `["counts", "groups", ...]`
+        - `seed`, `tree` : Whether it takes `seed`, and a phylogenetic `tree`
+        - `added` : The version of mieco that added it
+
+        **`list_da_tests()`**
+
+        The returned object's type and values are controlled with the `val` and `nm` arguments.
+
+        - `val="data.frame"` : The data.frame from which the below options are sourced.
+        - `val="list"` : A list of objects as returned by `match_da_test()` (above).
+        - `val="func"` : A list of functions.
+        - `val="id"` : A character vector of method IDs.
+        - `val="name"` : A character vector of method names.
+        - `val="design"` : A character vector of each method's design.
+
+        If `nm` is set, then the names of the vector or list will be the method ID (`nm="id"`) or name
+        (`nm="name"`). When `val="data.frame"`, the names will be applied to the `rownames()` property
+        of the `data.frame`.
+
+    Examples
+    --------
+    >>> import mieco
+    >>> r = mieco.list_da_tests()
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/da_tests.html
     """
 
 

@@ -43,6 +43,7 @@ INPUTS = {
     "assoc2": ("assoc_spearman", {"norm": "percent"}),
     "net": ("assoc_network", {"threshold": 0.4}),
     "families": ("count_rollup", {"feature_groups": "Family"}),
+    "by_diet": ("alpha_kruskal", {"groups": "visit", "split": "diet"}),
     "net2": ("assoc_network", {"x": Made("assoc2"), "threshold": 0.4}),
 }
 
@@ -54,6 +55,12 @@ two = {"numerator": ["Bifidobacterium", "Faecalibacterium"], "denominator": ["Ba
 series = {"subjects": "subject", "states": "day"}
 
 CALLS = {
+    "alpha_table": {"x": Made("tests")},
+    "da_table": {"x": Made("da")},
+    "list_methods": {"wrapper": "da_test"},
+    "list_references": {"keys": ["bray1957", "zhou2022b"]},
+    "methods_text": {"x": Made("ord")},
+    "split_level": {"x": Made("by_diet"), "level": "control"},
     "alpha_clme": {"formula": "~ day + ph", "term": "day", "n_bootstraps": 100},
     "alpha_cor": {"groups": "ph"},
     "alpha_div": {"metric": "shannon"},

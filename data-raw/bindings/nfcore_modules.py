@@ -20,7 +20,7 @@ from pathlib import Path
 import calls
 import common
 from common import Text, entry, kinds, native, pages, title
-from galaxy_tools import BY_NAME, draws, is_tree, other_forms, plain, with_places
+from galaxy_tools import ABOUT, BY_NAME, draws, is_tree, other_forms, plain, with_places
 from test_inputs import one as file_name
 from test_inputs import word_list
 
@@ -438,7 +438,7 @@ profiles {
 
 def functions():
     metrics = {m for m in native() if (common.registry_row(m)[0] or "").startswith("metrics:")}
-    return [fn for fn in native() if fn not in metrics and fn not in BY_NAME and fn not in calls.NONE]
+    return [fn for fn in native() if fn not in metrics | BY_NAME | ABOUT and fn not in calls.NONE]
 
 
 def files():
