@@ -106,6 +106,12 @@ def arguments(fn: str) -> Optional[Dict[str, Dict[str, Any]]]:
     return out
 
 
+def takes_words(spec: Mapping[str, Any]) -> bool:
+    """Whether an argument takes numbers and words, as ``max_features`` does: 0.3, ``"sqrt"``, or several of either."""
+    forms = {spec.get("type"), *(spec.get("forms") or ())}
+    return bool(spec.get("choices")) and not forms.isdisjoint(("number", "integer"))
+
+
 def kinds(fn: str) -> List[str]:
     return entry(fn)["returns"].get("kind", []) if known(fn) else []
 
@@ -185,9 +191,14 @@ def request(what: str, fn: str, args: Any, data: Any, kind: Any, supplies: Any, 
         raise InputError(f"`{fn}` is not a function that mieco.schema() describes: see `list(mieco.schema())`.", arg="fn")
     entry_ = entry(fn)
     listed = [entry_, *entry_.get("kinds", {}).values()]
-    own = {python_name(p["name"]): p["name"] for e in listed for p in e.get("params", e.get("args", []))}
+    specs = {p["name"]: p for e in listed for p in e.get("params", e.get("args", []))}
+    if "params" in entry_:
+        specs.update(arguments(fn) or {})  # (Those in place of its `...` too.)
+    own = {python_name(name): name for name in specs}
     given = {own.get(name, name): value for name, value in dict(args or {}).items()}
-    nodes = {"fn": strings([fn]), "args": named_list({name: _convert.argument(name, in_range(value)) for name, value in given.items()})}
+    both = {name for name, value in given.items() if takes_words(specs.get(name, {})) and _convert.both(value)}
+    read = {name: _convert.argument(name, in_range(value), (lambda x: _convert.typed(x, None, True)) if name in both else None) for name, value in given.items()}
+    nodes = {"fn": strings([fn]), "args": named_list(read)}
     more = {"kind": kind, "supplies": supplies, "labels": labels}
     nodes.update({name: _convert.argument(name, value) for name, value in more.items() if value is not None})
     if data is not None:

@@ -11,7 +11,7 @@ import numpy as np
 
 from ._errors import InputError
 from ._node import NA, NA_INT, Node, integers, named_list, null, strings
-from ._numbers import number_text
+from ._numbers import number, number_text
 from ._result import Dataset, Result
 
 INT_MAX = 2**31 - 1
@@ -86,12 +86,15 @@ def node(x):
     raise Refused(f"a {type(x).__module__}.{type(x).__qualname__} can't be given to mieco.")
 
 
-def typed(x, type):
+def typed(x, type, words=False):
     """The node of an argument of the schema's ``type``.
 
     R writes 2 for a double and 2L for an integer, and Python 2 for both, so
     numbers take the type that the argument has, as on the command line.
+    ``words``: it takes numbers and words, and so a list of both.
     """
+    if words and both(x):
+        return strings(v if isinstance(v, str) else number(v) for v in x)
     out = node(x)
     if type in ("number", "list") and out.type == "integer" and not out.attrs:
         return vector_node(np.ma.MaskedArray(out.values, out.values == NA_INT).astype(np.float64))
@@ -100,6 +103,15 @@ def typed(x, type):
         if len(v) and np.isfinite(v).all() and (v == np.floor(v)).all() and np.abs(v).max() <= INT_MAX:
             return integers(v)
     return out
+
+
+def both(x):
+    """Whether it is a list of numbers and text, such as ``[0.3, "sqrt"]``: text to R, ``c(0.3, "sqrt")``, and to the core."""
+    return (
+        isinstance(x, (list, tuple))
+        and all(isinstance(v, (str, numbers.Real)) and not isinstance(v, (bool, np.bool_)) for v in x)
+        and len({isinstance(v, str) for v in x}) == 2
+    )
 
 
 def newick(x):

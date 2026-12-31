@@ -269,7 +269,8 @@ def convert(fn, args, specs, turn):
         elif type == "metadata":
             node = _convert.argument(name, value, _convert.metadata)
         else:
-            node = _convert.argument(name, value, lambda x, t=type: _convert.typed(x, t))
+            words = _schema.takes_words(specs.get(name, {}))
+            node = _convert.argument(name, value, lambda x, t=type, w=words: _convert.typed(x, t, w))
         out[name] = node
     if turned:
         # The core is told where the node's samples are (`.margin`), and

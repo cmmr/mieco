@@ -483,3 +483,19 @@ def test_types_of_arguments(fake):
         mieco.call("shannon", counts=pd.DataFrame({"t": ["a"]}))
     mieco.shannon(np.eye(2), cpus=1)
     assert fake.calls[-1].names[-1] == "cpus" and fake.calls[-1].get("cpus").type == "integer"
+
+
+def test_numbers_and_words_in_one_list():
+    """`[0.3, "sqrt"]` is R's c(0.3, "sqrt"), which is text."""
+    study = mieco.example()
+    want = mieco.random_forest(study, "age", n_trees=10, max_features=["0.3", "sqrt"])
+    for v in ([0.3, "sqrt"], (np.float64(0.3), "sqrt")):
+        assert mieco.random_forest(study, "age", n_trees=10, max_features=v) == want
+        assert mieco.check("random_forest", {"y": "age", "max_features": v})["max_features"] == ["0.3", "sqrt"]
+    want = mieco.feature_volatility(study, "subject", "day", n_trees=10, max_features=["5", "sqrt"])
+    assert mieco.feature_volatility(study, "subject", "day", n_trees=10, max_features=[5, "sqrt"]) == want
+    assert mieco.check("feature_volatility", {"states": "day", "subjects": "subject", "max_features": [5, "log2"]})["max_features"] == ["5", "log2"]
+    for v in ([True, "sqrt"], [None, "sqrt"], [0.3, "x"], [[0.3], "sqrt"]):
+        with pytest.raises(mieco.InputError, match="`max_features` must be") as e:
+            mieco.random_forest(study, "age", n_trees=10, max_features=v)
+        assert e.value.arg == "max_features"
