@@ -402,6 +402,8 @@ rank correlation to 0.011, less than the spread of the seeds. Stored again: 103 
 
 **The test**: `test-tied_neighbours.r` (the start's bits on every layout, and the layout that moved), `test-largevis.r` (the steps, by hand), `test_determined_layouts()`, `ties.r` (`largevis_200`, on a table of 1,500).
 
+**Run**, 2026-12-31: as for `umap()` above, all of it again, but the thread sanitizer.
+
 ## In short, as the survey found it (2026-12-28)
 
 - 291,196 calls of all 291 native functions and six `predict()` methods: **199 clean** (nothing above 1e-12), **8 steady** (nothing above 1e-9), **90 that move**. Of the 90, 37 (distances, and `count_rollup()`)
