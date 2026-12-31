@@ -60,8 +60,11 @@ JSON_CONTROL <- c(
 # Strings as JSON strings; NA as null.
 json_string <- function (x) {
   if (!length(x)) return (character(0))
-  out <- enc2utf8(as.character(x))
-  if (!all(validUTF8(out))) stop_mieco('Text that is not valid UTF-8 can\'t be written as JSON.')
+  out <- as.character(x)
+  # Before the conversion: R 4.0 writes a byte that is no UTF-8 as "<ff>".
+  bad <- !validUTF8(out) & (Encoding(out) == 'UTF-8' | (Encoding(out) == 'unknown' & isTRUE(l10n_info()[['UTF-8']])))
+  out <- enc2utf8(out)
+  if (any(bad) || !all(validUTF8(out))) stop_mieco('Text that is not valid UTF-8 can\'t be written as JSON.')
   if (any(grepl('["\\\\[:cntrl:]]', out))) {
     out <- gsub('\\', '\\\\', out, fixed = TRUE)
     out <- gsub('"', '\\"', out, fixed = TRUE)
