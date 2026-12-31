@@ -12,9 +12,9 @@ from importlib import resources
 from typing import Any, Mapping, Optional
 
 from . import _convert
-from ._call import ask
+from ._call import OK, ask, run_core
 from ._errors import InputError
-from ._node import Node, is_sparse
+from ._node import Node, is_sparse, unpack
 from ._result import Dataset, Path, Result
 from ._types import Counts, Metadata
 
@@ -157,7 +157,23 @@ def save_result(result, path, study):
     if study is not None and not isinstance(study, Dataset):
         raise TypeError("save(): `study` must be a mieco.Dataset.")
     date, given = file_time(), None if study is None else study.node
-    write_file(path, lambda part: ask(".write_result", x=result.node, out=part, date=date, study=given))
+    text, references = methods_of(result.node)
+    write_file(path, lambda part: ask(".write_result", x=result.node, out=part, date=date, study=given, methods=text, references=references))
+
+
+def methods_of(node):
+    """What methods_text() says of a result, and what that cites, by key; None of one that has no
+    history, or whose history can't be told: its file is written without, as the command line's is."""
+    info = node.attrs.get(".mieco")
+    history = None if info is None else info.get("history")
+    if history is None or not len(history):
+        return None, None
+    done = run_core("methods_text", {"x": Node("list", [], {".mieco": info})})  # (Of a result, only its record is read.)
+    if done[0] != OK:
+        return None, None
+    said = unpack(done[1])
+    text, keys = list(said.values), said.names
+    return text[0], Node("string", text[1:], {"names": Node("string", keys[1:])}) if len(text) > 1 else None
 
 
 def write_biom(

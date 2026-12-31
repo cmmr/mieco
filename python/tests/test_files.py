@@ -14,7 +14,7 @@ import pytest
 from conftest import DATA, result_files
 
 import mieco
-from mieco import NA, is_na
+from mieco import NA, Node, is_na
 from mieco._numbers import number
 
 
@@ -96,6 +96,46 @@ def test_a_result_with_its_study(tmp_path):
         assert back.counts.tolist() == study.counts.tolist() and back.samples == study.samples
     with pytest.raises(TypeError, match="must be a mieco.Dataset"):
         result.save(tmp_path / "x.moxi", study=[[1, 2]])
+
+
+def test_the_methods_paragraph(tmp_path, monkeypatch):
+    """The file is that of the program in C, but for its record of the call and the sentence that says who ran it."""
+    import sysconfig
+    from pathlib import Path
+
+    from mieco._call import ask
+    from mieco._dataset import methods_of
+
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
+    program = Path(sysconfig.get_path("scripts")) / ("mieco.exe" if os.name == "nt" else "mieco")
+    if not program.exists():
+        pytest.skip("the program is not beside this package")
+    study = mieco.example()
+    study.save(tmp_path / "study.moxi")
+    subprocess.run([program, "bray", "--counts", "study.moxi", "--result", "c.moxi"], check=True, cwd=tmp_path)
+    c = mieco.read_result(tmp_path / "c.moxi")
+    study = mieco.read_moxi(tmp_path / "study.moxi")
+    result = mieco.bray(study)
+    assert result == c
+    text, references = methods_of(result.node)
+    assert text == mieco.methods_text(result).values[0] and "in Python 3." in text
+    assert references.names == ["bray1957"] and references.values == mieco.methods_text(result).values[1:]
+
+    def written(name, text, **more):
+        ask(".write_result", x=result.node, out=str(tmp_path / name), date=1.7e15, study=study.node, methods=text, references=references, **more)
+        return (tmp_path / name).read_bytes()
+
+    result.save(tmp_path / "py.moxi", study=study)
+    assert (tmp_path / "py.moxi").read_bytes() == written("a.moxi", text)
+    head = text[: text.index("Analyses were run with")]
+    said = f"{head}Analyses were run with mieco (version {mieco.__version__.split('.post')[0]})."
+    if mieco.__version__.count(".") == 2:  # (Of a version in development, the program says R's.)
+        assert (tmp_path / "c.moxi").read_bytes() == written("b.moxi", said, call=c._call)
+    # A result without a history has none, nor one whose history the core can't tell.
+    assert methods_of(mieco.call(".echo", x=1).node) == (None, None)
+    info = Node("list", [Node("string", ["bray"])], {"names": Node("string", ["history"])})
+    odd = Node(result.node.type, result.node.values, {**result.node.attrs, ".mieco": info})
+    assert methods_of(odd) == (None, None)
 
 
 def test_files_that_are_not_results(tmp_path):

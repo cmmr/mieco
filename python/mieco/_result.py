@@ -314,7 +314,8 @@ class Result:
         """Write it as a result file, a moxi file; gzipped when the name ends in ``.gz``.
 
         R's mieco and its command line read it, as they read their own, and any program that
-        reads moxi files finds its matrices and tables in it. ``study``: the
+        reads moxi files finds its matrices and tables in it, and what :func:`mieco.methods_text`
+        says of it, with the references. ``study``: the
         :class:`mieco.Dataset` that it was made from, which then goes into the file. A result that
         was read from a file is written as it was there.
         """
