@@ -61,6 +61,28 @@ expect_identical(core_colors(factor(c('b', 'a'))), core_hex(2:1))
 expect_marks('^(ord|split) ', by = 2L)
 expect_refused(by = 2L)
 
+# The same figure in every locale: a times sign too, which the "C" locale's text can't have but a figure can.
+in_locale <- function (locale, expr) {
+  old <- Sys.getlocale('LC_CTYPE')
+  on.exit(Sys.setlocale('LC_CTYPE', old))
+  suppressWarnings(Sys.setlocale('LC_CTYPE', locale))
+  force(expr)
+}
+biplot <- pca(mieco::ex_counts, norm = 'clr', pseudocount = 1)
+drawn  <- function () {
+  file <- tempfile(fileext = '.pdf')
+  on.exit(unlink(file))
+  grDevices::pdf(file, 6, 5, compress = FALSE, encoding = 'ISOLatin1.enc')
+  plot(biplot, scaling = 'contribution', loadings = 3)
+  grDevices::dev.off()
+  x <- readBin(file, 'raw', file.size(file))
+  list(pdf = x[-seq_len(grepRaw('endobj', x))],   # (Before it is when it was drawn.)
+       svg = core_svg(core_figure(biplot, 'scatter', list(scaling = 'contribution', loadings = 3), list(width = 6, height = 5))))
+}
+here <- in_locale('C', drawn())
+expect_true(length(grepRaw(as.raw(c(0x73, 0x20, 0xd7, 0x20)), here$pdf, fixed = TRUE)) == 1L && grepl('feature coordinates \u00d7 ', here$svg, fixed = TRUE))
+for (l in c('C.UTF-8', 'en_US.UTF-8')) expect_identical(in_locale(l, drawn()), here, info = l)
+
 # Nor does one that is known only when the figure is laid out: whether an axis can be logarithmic.
 for (e in expression(plot_heatmap(bray(iris[1:9, 1:4]), log = 'xy'), plot_forest(alpha_wilcoxon(iris[, 1], iris$Species, pairwise = TRUE), log = 'x'), plot_dotchart(simper(iris[, 1:4], iris$Species, permutations = 0), col = 'none such'))) {
   file <- tempfile(fileext = '.pdf')

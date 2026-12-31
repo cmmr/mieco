@@ -42,6 +42,7 @@ typedef struct {
   int           required;
   int           r_only;     // Given as a file (or `cpus`): not checked here.
   int           has_auto;
+  int           varied;     // da_sensitivity() varies it: "NA" among its values is the base run's.
   int           dflt_is;    // DFLT_*
   const char   *dflt;       // As the help shows it (several with a space between), or NULL.
   const char   *desc;

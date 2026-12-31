@@ -62,19 +62,22 @@ void mi_formula_own (mi_formula_opts_t *o, const int *rows, int n_rows) {
   o->contrasts_ordered = "contr.treatment";
 }
 
-void mi_formula_say (mi_formula_err_t *err, const char *who, const char *arg) {
-  static const char WORD[] = "`formula`";
-  if (err->arg && strcmp(err->arg, "formula") == 0) err->arg = arg;
+static void say_for (mi_formula_err_t *err, const char *was, const char *who, const char *arg) {
+  const char *word = paste("`", was, "`", NULL);
+  if (err->arg && strcmp(err->arg, was) == 0) err->arg = arg;
   const char *s = err->text, *at;
   mi_text_t   t = { NULL, 0, 0 };
-  while ((at = strstr(s, WORD)) != NULL) {
+  while ((at = strstr(s, word)) != NULL) {
     mi_text_add(&t, s, (size_t) (at - s));
     mi_text_adds(&t, who);
-    s = at + sizeof(WORD) - 1;
+    s = at + strlen(word);
   }
   mi_text_adds(&t, s);
   err->text = mi_text_end(&t);
 }
+
+void mi_formula_say      (mi_formula_err_t *err, const char *who, const char *arg) { say_for(err, "formula", who, arg); }
+void mi_formula_say_data (mi_formula_err_t *err, const char *arg) { say_for(err, "data", paste("`", arg, "`", NULL), arg); }
 
 
 //======================================================

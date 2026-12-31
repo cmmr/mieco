@@ -174,3 +174,42 @@
   expect_identical(says(rules[3], list(a = 1, b = 1, c = 1)), "`b` can't be given when `a` is 1.")
 
 #})
+
+# NA among the values that da_sensitivity() varies is the base run's, of every setting of every
+# method; the others are checked as ever, and come back as the function reads them.
+tests <- list_da_tests()
+for (i in which(!is.na(tests$settings))) for (nm in strsplit(tests$settings[[i]], ', ', fixed = TRUE)[[1L]]) {
+  info  <- paste(tests$id[[i]], nm)
+  spec  <- schema_call('.schema_takes', fn = 'da_sensitivity', chosen = tests$id[[i]], kinds = NULL)[[nm]]
+  own   <- if (nm == 'phi_formula') c('~1', '~age') else if (is.null(spec$from)) spec$choices else vapply(spec$choices, `[[`, '', 'id')
+  own   <- if (is.null(own) || 'number' %in% spec$forms) c(0.25, 0.75) else own[1:min(2L, length(own))]
+  asked <- function (v) schema_request('.check', 'da_sensitivity', c(list(test = tests$id[[i]], groups = 'status'), stats::setNames(list(v), nm)), meta, NULL, 'counts', NULL)
+  expect_true(isTRUE(spec$vary), info = info)
+  a <- asked(own); b <- asked(c(own[1L], NA, own[-1L]))
+  z     <- asked(if (nm == 'phi_formula') c(NA, own) else as.list(c(NA, own)))   # (A list for a formula is its parts.)
+  expect_true(length(own) > 1L, info = info)
+  expect_identical(b[c('ok', 'problems')], a[c('ok', 'problems')], info = info)
+  if (a$ok) { expect_identical(b$args[[nm]], c(own[1L], NA, own[-1L]), info = info); expect_identical(z$args[[nm]], c(NA, own), info = info) }
+  expect_identical(asked(c(NA, NA))$problems[[1L]]$message, paste0('`', nm, '`: every value is the base run\'s, so there is nothing to vary.'), info = info)
+  expect_identical(asked(NA)$problems[[1L]]$arg, nm, info = info)
+  expect_identical(asked(c(NA, TRUE))$problems[[1L]]$arg, nm, info = info)
+}
+vary <- function (...) mieco_check('da_sensitivity', list(test = 'da_ttest', groups = 'status', ...), meta)
+expect_identical(vary(zeros = c('MULT', NA))$zeros, c('mult', NA))
+expect_identical(vary(pseudocount = c(1L, NA))$pseudocount, c(1L, NA))
+phi <- function (v) mieco_check('da_sensitivity', list(test = 'corncob', groups = 'status', phi_formula = v), meta)$phi_formula
+expect_identical(phi(c('~ 1', NA, '~ age+subj')), c('~1', NA, '~age + subj'))
+expect_error(phi(c('~ 1', '~ nope')), 'nope', class = 'mieco_input_error')
+expect_error(vary(pseudocount = c(NA, -1)), 'must be greater than 0', class = 'mieco_input_error')
+expect_error(vary(zeros = c(NA, 'zz')), 'not "zz"', class = 'mieco_input_error')
+expect_error(vary(pseudocount = c(NA, 'auto')), 'must be a number', class = 'mieco_input_error')
+expect_error(vary(pseudocount = c(NA, 1), alpha = c(NA, 0.1)), '`alpha` takes at most 1 value', class = 'mieco_input_error')
+expect_error(mieco_check('da_test', list(test = 'da_ttest', groups = 'status', pseudocount = c(NA, 1)), meta), '`pseudocount` takes at most 1 value', class = 'mieco_input_error')
+
+# Numbers and words together, where an argument takes several of both; as text, or as JSON has them.
+rf <- function (v) mieco_check('random_forest', list(y = 'status', max_features = v), meta, supplies = 'counts')$max_features
+expect_identical(rf(c('0.3', 'sqrt')), c('0.3', 'sqrt'))
+expect_identical(rf(list(0.3, 'SQRT', 5)), c('0.3', 'sqrt', '5'))
+expect_identical(rf(c('log2', 'all')), c('log2', 'all'))
+expect_error(rf(c('sqrt', '-1')), '`max_features` must be greater than 0.', class = 'mieco_input_error')
+for (v in list(c('0.3', 'some'), c('0.3', '0.5'), c('sqrt', NA), c('sqrt', 'NaN'), c('sqrt', ''))) expect_error(rf(v), 'must be a number. It may also be "sqrt"', class = 'mieco_input_error', info = paste(v, collapse = ' '))

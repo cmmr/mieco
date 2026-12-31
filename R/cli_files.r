@@ -570,7 +570,7 @@ result_check <- function (x) {
 cli_result_write <- function (x, record, path, study = list()) {
 
   result_check(x)
-  text <- if (length(mieco_info(x)$history) && getOption('mieco.cli_methods', TRUE)) tryCatch(methods_text(x), error = function (e) NULL)
+  text <- if (length(mieco_info(x)$history)) tryCatch(methods_text(x), error = function (e) NULL)
   args <- c(study, list(
     date       = file_time(),
     call       = if (!is.null(record)) json_text(record),

@@ -75,6 +75,7 @@ want <- runs('--model', 'coda.moxi', '--counts', 'new.tsv', '--data', 'meta.tsv'
 expect_identical(runs('--model', 'coda.moxi', '--counts', 'rows.tsv', '--samples', 'rows', '--data', 'meta.tsv')$out, want)
 expect_identical(cli_try('convert', '--counts', 'new.tsv', '--data', 'meta.tsv', '--out', 'study.moxi')$status, 0L)
 expect_identical(runs('--model', 'coda.moxi', '--counts', 'study.moxi')$out, want)
+expect_identical(runs('--model', 'coda.moxi', '--counts', 'new.tsv', '--given', 'study.moxi')$out, want)
 expect_identical(cli_try('run', 'said.moxi')$out, runs('--model', 'classes.moxi', '--counts', 'new.tsv')$out)
 
 #------------------------------------------------------------------------------

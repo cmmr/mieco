@@ -83,7 +83,7 @@ The parts of [cli.md](cli.md), and where they stand:
 | Complete or absent: a file is renamed when done, a link stays a link | yes |
 | `--plot x.svg`, with `--plot.*` | every plot of every kind of result (`CLI_FIGURES`: 237), as `.svg`, `.pdf` or `.png`, with `--plot.format` and `--plot.dpi` |
 | `plot_*` on a result file (`mieco plot_scatter --x ord.moxi --plot fig.svg --groups site --data meta.tsv`), with `--out`, `--result`, `--call`, `check`, `--help` and `schema` | 43 commands: those of `plot_*` that draw a result. `plot_tree` of `lefse()`'s alone |
-| `methods` in a result file | left out (below) |
+| `methods` in a result file | yes, but for who ran it (below) |
 | HDF5 | refused, as by the contract |
 | The other functions: 25 that are not native ("What is left"), and 25 that have no command in either program | status 3 |
 
@@ -98,13 +98,13 @@ mieco: error: This program, which needs no R, can't run alpha_gam() yet: use mie
 
 ## Where the two programs differ
 
-By design; the tests leave the first out of R's files, and take the second out before they
-compare.
+By design; the tests have R's program say the first as this one does, and take the second out
+before they compare.
 
-1. **`methods`** is not in this program's result files. The paragraph says
-   "with the R package mieco (version ...) in R 4.3.3", which is not so here,
-   and its sentences are R's. (A result file written in Python has none
-   either; every reader takes it as optional.)
+1. **The last sentence of `methods`** in a result file (and of `mieco methods_text`): "Analyses were
+   run with mieco (version ...)." here, and "with the R package mieco (version ...) in R 4.3.3"
+   there. (Since 2026-12-31; until then this program left the paragraph out. A result file written in
+   Python has none; every reader takes it as optional.)
 2. **`mieco --help`** lists the functions that this program runs. The help of a
    function is the same, to the byte (compared for all 341, 2026-12-30).
 3. **`mieco schema`** without a name gives the functions that this program runs,
@@ -315,8 +315,7 @@ changed, all with these; the others are the same bytes.
 **One of the 299 native functions has no command: `read_tree()`,** in both programs by the contract, as every function reads its tree
 itself.
 
-1. **`methods`**, when `methods_text()` is in the core, with words for a
-   program that is not R.
+1. **`methods`**: done (2026-12-31).
 2. **The 25 functions that only the program on R runs.** None is native; a command comes with the function, once it is:
 
    | Functions | What they wait for |

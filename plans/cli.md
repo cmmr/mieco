@@ -84,6 +84,10 @@ own message.
 - **`NULL`** is `--null <argument ...>`, a flag of its own, because any word
   could be the name of a column. It matters where the default isn't `NULL`,
   and to undo a value in `mieco run`.
+- **`NA`** is a word for one kind of argument alone: among several values of a
+  setting that `da_sensitivity()` varies (`vary` in what `.schema_takes` gives,
+  `varied` in `src/cli/schema.h`), where it is the base run's value, `null` in the
+  record. Anywhere else, and alone, it is text.
 - **`@file`** gives a file where the argument also takes other values
   (`--groups @groups.tsv`, `--permutations @perms.tsv`, `--space
   @coords.tsv`). A value that starts with `@` is written `@@`. For an
@@ -420,8 +424,8 @@ without its study, `--counts` takes the result, whatever it is.
 - With a name ending in `.gz` it is gzipped, though moxi compresses already. It can't
   go to the standard output: `--result -` is an error.
 - The same command gives the same bytes when `SOURCE_DATE_EPOCH` is set (seconds since
-  1970, for the time in the history and the file's own), but for the methods
-  paragraph, which only the program on R writes.
+  1970, for the time in the history and the file's own), but for the sentence of
+  the methods paragraph that names what ran the analyses: R and its version, or the program in C.
 
 2,000 samples, 1,999,000 distances: 12.6 MB (16.0 in memory), written in 0.4 s and read
 in 0.25; 13.0 MB with their counts of 300 features.

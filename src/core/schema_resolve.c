@@ -418,7 +418,7 @@ static mi_node *resolve_choices (call_t *c, const state_t *s, const mi_node *che
 //======================================================
 
 // The method that `id` names, and its own arguments. (A setting that da_sensitivity()
-// varies takes several values, or TRUE.)
+// varies, `vary`, takes several values, NA among them for the base run's, or TRUE.)
 static void take_method (call_t *c, const char *from, const char *id, const mi_node *dots) {
   c->row    = mi_schema_row(c->a.s, from, id);
   c->method = ask_text(c->row, "fn");
@@ -430,7 +430,7 @@ static void take_method (call_t *c, const char *from, const char *id, const mi_n
     if (ask_true(dots, "vary") && ask_has(settings, nm)) {
       const mi_node *names = mi_node_attr(spec, "names"), *forms = ask_get(spec, "forms");
       const char    *type  = ask_text(spec, "type");
-      mi_node       *x     = mi_node_new(NULL, MI_T_LIST, spec->n + 1);
+      mi_node       *x     = mi_node_new(NULL, MI_T_LIST, spec->n + 2);
       mi_names_t     all   = { NULL, 0, 0 };
       size_t         n     = 0;
       mi_names_add(&all, type);
@@ -438,6 +438,7 @@ static void take_method (call_t *c, const char *from, const char *id, const mi_n
       mi_names_add(&all, "logical");
       for (size_t f = 0; f < spec->n; f++) if (!same(names->v.s[f], "max_n") && !same(names->v.s[f], "forms")) mi_node_set(NULL, x, n++, names->v.s[f], spec->v.list[f]);
       mi_node_set(NULL, x, n++, "forms", (mi_node *) ask_words(all.s, all.n));
+      mi_node_set(NULL, x, n++, "vary", mi_node_logical(NULL, 1));
       x->n = mi_node_attr(x, "names")->n = n;
       spec = x;
     }

@@ -2311,7 +2311,7 @@ const char *const MI_SCHEMA_TEXT[] = {
   "{name:'counts' type:'counts' desc:'The new samples'' table, with the features that the model was fitted to, matched by name; for a model of `diablo()`, a table for each block, by the block''s name, as in `taxa=new.tsv genes=genes.tsv`.' required:T forms:'list' r_only:T}",
   "{name:'...' type:'dots' desc:'The model''s arguments, such as `counts`, the new samples'' table.' to:'model' r_only:T}",
   "{name:'data' type:'metadata' desc:'Metadata of the new samples, for a fit with a `given` formula or column names.' default:_ null:'None: a fit without covariates needs none.' r_only:T}",
-  "{name:'given' type:'metadata' desc:'For a fit whose `given` was a data frame, the new samples'' covariates, as a data frame with the same columns.' default:_ null:'None: a fit without covariates needs none.' r_only:T}",
+  "{name:'given' type:'metadata' desc:'For a fit whose `given` was a data frame, the new samples'' covariates, as a data frame with the same columns, or an object with such sample metadata, as `data` takes.' default:_ null:'None: a fit without covariates needs none.' r_only:T}",
   "{name:'margin' type:'choice' desc:'`1` if the new samples are rows, `2` if columns.' default:1L choices:(1L 2L) max_n:1L}",
   "{name:'type' type:'choice' desc:'`''link''`, the linear predictor (the log odds for a binomial fit), or `''response''` (the probability of the second class for a binomial fit; the same as `''link''` for gaussian).' default:'link' choices:('link' 'response') max_n:1L}",
   "{name:'margin' type:'choice' desc:'The margin containing samples in each table: one value, or one per block.' default:1L choices:(1L 2L) max_n:1L}",

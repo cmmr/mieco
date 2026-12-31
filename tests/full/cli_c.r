@@ -6,8 +6,8 @@
 # same words must give the same exit status, the same bytes on the standard
 # output and in every file, and the same errors, warnings and notes. For
 # test-cli_c.r of both tiers. plans/cli_native.md has what differs by design: of
-# that, the methods paragraph of a result file, which names R's version, is left out
-# by R's program here (cli_run_in()).
+# that, the sentence of a methods paragraph that names what ran the analyses, R's
+# version for one, is that of the program in C here (cli_run_in()).
 #
 # MIECO_CLI names the program in C; without it, the tests that need it are
 # left out.
@@ -66,7 +66,7 @@ cli_run_in <- function (dir, by, words, as_is = FALSE) {
   time <- Sys.getenv('SOURCE_DATE_EPOCH', NA)
   on.exit({ setwd(old); if (is.na(time)) Sys.unsetenv('SOURCE_DATE_EPOCH') else Sys.setenv(SOURCE_DATE_EPOCH = time) })
   Sys.setenv(SOURCE_DATE_EPOCH = '1700000000')   # (The time that files say they were written.)
-  op   <- options(mieco.cli_methods = FALSE)     # (Which only R's program has.)
+  op   <- options(mieco.cli_methods = FALSE)     # (No word of R in methods_text().)
   on.exit(options(op), add = TRUE)
   if (by == 'R') r <- cli_try(words)
   else {
@@ -77,7 +77,7 @@ cli_run_in <- function (dir, by, words, as_is = FALSE) {
     r <- list(status = status, said = readLines(err, encoding = 'UTF-8'), out = readLines(out, encoding = 'UTF-8', warn = FALSE))
   }
   new   <- list.files('.', '^new', all.files = TRUE)
-  bytes   <- lapply(stats::setNames(nm = sort(new)), cli_bytes)
+  bytes   <- lapply(stats::setNames(nm = sort(new, method = 'radix')), cli_bytes)
   r$files <- if (as_is) bytes else lapply(bytes, cli_lines)
   figures <- bytes[!vapply(lapply(bytes, cli_figure_kind), is.null, NA)]
   if (length(figures)) r$figures <- vapply(figures, cli_md5, '')
@@ -174,7 +174,7 @@ CLI_GZ <- paste0(
 cli_read_bytes <- function (file) readBin(file, 'raw', file.size(file))
 
 # The result file of a command on the table `x`, its samples in rows, as the program
-# in C writes it (without `methods`), dated as the tests are.
+# in C writes it, dated as the tests are.
 cli_result_bytes <- function (x, ...) {
   dir <- tempfile('result')
   dir.create(dir)
@@ -512,6 +512,7 @@ cli_fixture_files <- function (fx = cli_fixtures()) {
   tsv('whole6.tsv', table_of(new))
   tsv('fresh6.tsv', table_of(new[, -12]))
   tsv('mfresh6.tsv', more[6:1, ])
+  tsv('mless6.tsv', more[c('id', 'grp')])
   tsv('mfresh5.tsv', more[c(6, 2:4, 1), ])
   tsv('left20.tsv', table_of(fx$counts[, 1:6]))
   tsv('right20.tsv', table_of(fx$counts[, 7:12]))
@@ -644,9 +645,15 @@ cli_fixture_cases <- function () {
     c('dbmem', '--space', '@xy20.tsv', '--autocor', 'all', '--out', '-', '--result', 'new.moxi'), c('dbmem', '--space', '@bray20.moxi', r), c('dbmem', '--space', 'x', 'grp', m), c('moran_i', '--x', 'x', '--space', '@xy20.tsv', m, p, r), c('moran_i', '--x', 'x', '--space', 'day', m), c('moran_i', '--x', 'grp', '--space', '@bray20.moxi', m),
     c('composition_power', '--pi', 'pi2.tsv', '--theta', '0.02', '--depths', '500', '--sizes', '5', '10', '--n_draws', '9', r), c('composition_power', '--pi', 'pi2.tsv', '--theta', '0.02'), c('composition_power', n, '--groups', 'grp', m, '--n_draws', '5', '--messages', 'json', '--out', '-'),
     c('subject_summary', a, '--subjects', 'subj', '--states', 'day', m, '--measure', 'slope', r), c('subject_summary', a, '--subjects', 'subj', m, '--measure', 'auc'), c('beta_partition', s, '--index', 'bray', '--split', 'grp', '--clust', 'average', r), c('beta_partition_multi', n, '--n_sites', '30'),
-    c('da_sensitivity', s, '--test', 'ttest', '--groups', 'grp', '--zeros', 'mult', 'gbm', '--pseudocount', '0.5', '1', '--out', '-', r), c('da_sensitivity', s, '--test', 'ttest', '--groups', 'grp', '--zeros', 'true', '--pseudocount', '0.5', '--out', '-', r), c('da_sensitivity', s, '--test', 'ttest', '--groups', 'grp', '--zeros', 'mult', '--pseudocount', '0.5', '1', '--crossed', '--out', '-', r),
+    c('da_sensitivity', s, '--test', 'ttest', '--groups', 'grp', '--zeros', 'mult', 'gbm', '--pseudocount', '0.5', '1', '--out', 'new.tsv', r), c('da_sensitivity', s, '--test', 'ttest', '--groups', 'grp', '--zeros', 'true', '--pseudocount', '0.5', '--out', 'new.tsv', r), c('da_sensitivity', s, '--test', 'ttest', '--groups', 'grp', '--zeros', 'mult', '--pseudocount', '0.5', '1', '--crossed', '--out', 'new.tsv', r),
     c('da_sensitivity', s, '--test', 'ttest', '--groups', 'grp', '--zeros', 'mult', '--pseudocount', '0.5'), c('check', 'da_sensitivity', s, '--test', 'da_ttest', '--groups', 'grp', '--zeros', 'mult', 'gbm', '--pseudocount', '0.5', '1'), c('da_sensitivity', s, '--test', 'da_lm', '--formula', '~ x + grp', '--norm', 'clr', 'log', '--pseudocount', 'true', '--crossed', r), c('da_sensitivity', s, '--test', 'linda', '--groups', 'grp', '--norm', 'clr', 'log'),
     c('da_sensitivity', s, '--test', 'indicator_species', '--groups', 'grp'), c('da_sensitivity', s, '--test', 'edger', '--groups', 'grp', '--split', 'g3'), c('da_sensitivity', '--test', 'linda', '--help'), c('check', 'da_sensitivity', s, '--test', 'da_ttest', '--groups', 'grp', '--zeros', 'mult', 'xx'),
+    # (NA among the values: the base run's.)
+    c('da_sensitivity', s, '--test', 'ttest', '--groups', 'grp', '--pseudocount', 'NA', '0.5', '--zeros', 'mult', 'NA', '--crossed', '--out', 'new.tsv', r), c('da_sensitivity', s, '--test', 'da_lm', '--groups', 'grp', '--pseudocount', '0.5', '--norm', 'LOG', 'NA', 'clr', '--out', 'new.tsv', r),
+    c('check', 'da_sensitivity', s, '--test', 'ttest', '--groups', 'grp', '--pseudocount', '1', 'NA', '--zeros', 'NA', 'NA'), c('da_sensitivity', s, '--test', 'ttest', '--groups', 'grp', '--pseudocount', 'NA'), c('check', 'da_sensitivity', s, '--test', 'ttest', '--groups', 'grp', '--pseudocount', 'NA', '-1', '--alpha', 'NA', '0.1'),
+    c('da_sensitivity', s, m, '--test', 'corncob', '--groups', 'grp', '--phi_formula', '~ 1', 'NA', '~ x', '--out', 'new.tsv', r), c('check', 'da_sensitivity', s, m, '--test', 'corncob', '--groups', 'grp', '--phi_formula', '~ 1', '~ grp+x'), c('check', 'da_sensitivity', s, m, '--test', 'corncob', '--groups', 'grp', '--phi_formula', '~ 1', '~ nope'),
+    # Numbers and words together.
+    c('random_forest', s, m, '--y', 'grp', '--n_trees', '5', '--n_folds', '0', '--max_features', '0.3', 'sqrt', '1', '--out', 'new.tsv', r), c('check', 'random_forest', s, m, '--y', 'grp', '--max_features', 'LOG2', '.5'), c('random_forest', s, m, '--y', 'grp', '--max_features', '-1', 'sqrt'), c('random_forest', s, m, '--y', 'grp', '--max_features', '0.3', 'some'),
     # Records.
     c('run', 'pcoa20.moxi', '--n_axes', '1', '--call', '-'), c('run', 'rda20.moxi', r), c('check', 'pcoa20.moxi'), c('schema', 'dist_test'), c('schema', 'permanova'),
     # Figures.
@@ -684,7 +691,7 @@ cli_predict_cases <- function () {
     p('forest', n, r), p('forest', n, '--type', 'prob', r), p('forest', n, '--type', 'prob', '--cpus', '2', '--out', 'new.tsv', '--call', 'newc.json'), p('forest', 'whole6.moxi', r),
     p('forest', 'n20.moxi'), p('numbers', n, r), p('numbers', n, '--type', 'prob'),
     # The covariates are found by the samples' names, wherever they are.
-    p('coda', w, m, r), p('coda', w, m, '--type', 'response', r), p('coda', w, '--given', 'mfresh6.tsv'), p('coda', 'whole6.moxi', r), p('coda', w, '--data', 'whole6.moxi'), p('coda', w), p('coda', n, m), p('coda', w, '--data', 'mfresh5.tsv'),
+    p('coda', w, m, r), p('coda', w, m, '--type', 'response', r), p('coda', w, '--given', 'mfresh6.tsv'), p('coda', w, '--given', 'whole6.moxi'), p('coda', w, '--given', 'mless6.tsv'), p('coda', w, '--data', 'mless6.tsv', '--messages', 'json'), p('coda', 'whole6.moxi', r), p('coda', w, '--data', 'whole6.moxi'), p('coda', w), p('coda', n, m), p('coda', w, '--data', 'mfresh5.tsv'),
     p('coda', w, '--data', 'mtext6.tsv'), p('coda', w, '--data', 'mtext6.tsv', '--messages', 'json'),
     p('coda', 'whole6.moxi', '--data', 'mfresh5.tsv', '--messages', 'json'), p('coda', 'n20.tsv', '--data', 'm20.tsv', '--key-defaults'),
     p('pairwise', w, r), p('pairwise', w, m), p('elastic', w, '--given', 'mfresh6.tsv', r), p('elastic', w, m, '--type', 'resp', '--cpus', '1'),

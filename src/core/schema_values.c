@@ -8,6 +8,7 @@
 // schema_model().
 
 #include "schema_ask.h"
+#include "text_table.h"   // mi_is_number_text()
 
 #include <limits.h>
 
@@ -562,6 +563,85 @@ static const char *forms_text (const check_t *c) {
   return *all ? all : NULL;
 }
 
+// Text that is numbers and words together, for an argument that takes several of either
+// (c("0.3", "sqrt"), of random_forest()'s `max_features`), with the words as the choices
+// have them. NULL when it isn't that; and with *bad, when a number of it is out of range.
+static const mi_node *check_mixed (const check_t *c, int *refused) {
+  const mi_node *x = c->x, *forms = ask_get(c->spec, "forms"), *choices = ask_get(c->spec, "choices");
+  if (x->type != MI_T_STRING || x->n < 2 || any_missing(x) || !takes(c->spec, "choice") || !choices || choices->type != MI_T_STRING) return NULL;
+  if (!same(ask_text(c->spec, "type"), "number") && !ask_has(forms, "number")) return NULL;
+  mi_node *out = mi_node_new(NULL, MI_T_STRING, x->n), *num = mi_node_new(NULL, MI_T_DOUBLE, x->n);
+  size_t   n   = 0;
+  for (size_t k = 0; k < x->n; k++) {
+    const char *id = fixed_choice(choices, x->v.s[k]);
+    out->v.s[k] = id ? id : x->v.s[k];
+    if (id) continue;
+    if (!mi_is_number_text(x->v.s[k])) return NULL;
+    num->v.d[n] = mi_number_of_text(x->v.s[k]);
+    if (mi_isnan(num->v.d[n++])) return NULL;
+  }
+  num->n = n;
+  if (!n || n == x->n) return NULL;
+  if (!check_limits(c, num)) { *refused = 1; return NULL; }
+  return out;
+}
+
+// The value as one of the types that the argument takes: its own, or another form.
+static const mi_node *check_forms (const check_t *c) {
+
+  const char    *type = ask_text(c->spec, "type");
+  const mi_node *out  = check_type(c, type), *forms = ask_get(c->spec, "forms");
+  if (out) return out;
+  int refused = 0;
+  if ((out = check_mixed(c, &refused)) != NULL || refused) return out;
+
+  mi_finding_t other;
+  check_t      also = *c;
+  also.bad = &other;
+  for (size_t k = 0; forms && k < forms->n; k++)
+    if (!same(forms->v.s[k], type) && (out = check_type(&also, forms->v.s[k])) != NULL) return out;
+
+  const char *more = ask_among(type, "logical integer number string choice") ? forms_text(c) : NULL;
+  if (more) c->bad->message = mi_text("%s It may also be %s.", c->bad->message, more);
+  return NULL;
+}
+
+// The values of `x` at `at` (from 0; -1: a missing one).
+static mi_node *values_at (const mi_node *x, const int *at, size_t n) {
+  mi_node *out = mi_node_new(NULL, x->type, n);
+  for (size_t k = 0; k < n; k++) {
+    if      (x->type == MI_T_STRING) out->v.s[k] = at[k] < 0 ? NULL       : x->v.s[at[k]];
+    else if (x->type == MI_T_DOUBLE) out->v.d[k] = at[k] < 0 ? MI_NA_REAL : x->v.d[at[k]];
+    else                             out->v.i[k] = at[k] < 0 ? MI_NA_INT  : x->v.i[at[k]];
+  }
+  return out;
+}
+
+// The values that da_sensitivity() is to try of a setting. Those that are missing are the base
+// run's own, and the others are checked without them; formulas one by one.
+static const mi_node *check_varied (check_t *c) {
+  const mi_node *x  = c->x;
+  int           *at = (int *) mi_alloc(x->n + 1, sizeof(int)), *back = (int *) mi_alloc(x->n + 1, sizeof(int)), n = 0;
+  for (size_t k = 0; k < x->n; k++) {
+    back[k] = mi_is_missing(x, k) ? -1 : n;
+    if (back[k] >= 0) at[n++] = (int) k;
+  }
+  if (!n) return says(c, "wrong_type", ": every value is the base run's, so there is nothing to vary.");
+  c->x = values_at(x, at, (size_t) n);
+  if (c->x->type != MI_T_STRING || !same(ask_text(c->spec, "type"), "model")) {
+    const mi_node *some = check_forms(c);
+    return some ? values_at(some, back, x->n) : NULL;
+  }
+  mi_node *all = mi_node_new(NULL, MI_T_STRING, (size_t) n);
+  for (int k = 0; k < n; k++) {
+    c->x = mi_node_string(NULL, x->v.s[at[k]]);
+    const mi_node *one = check_forms(c);
+    if (!one) return NULL;
+    all->v.s[k] = ask_one(one);
+  }
+  return values_at(all, back, x->n);
+}
+
 const mi_node *ask_value (ask_t *a, const char *arg, const mi_node *spec, const mi_node *x, mi_finding_t *bad) {
 
   static const mi_node NOTHING = { MI_T_NULL, 0, { NULL }, 0, NULL, NULL };
@@ -592,16 +672,10 @@ const mi_node *ask_value (ask_t *a, const char *arg, const mi_node *spec, const 
     return mi_formula_parse(x->v.s[0], &f, &err) ? says(&c, "formula", " is not a formula.") : x;
   }
 
-  const mi_node *out = check_type(&c, type), *forms = ask_get(spec, "forms");
-  if (out) return out;
-
-  // Another form that the argument accepts.
-  mi_finding_t other;
-  c.bad = &other;
-  for (size_t k = 0; forms && k < forms->n; k++)
-    if (!same(forms->v.s[k], type) && (out = check_type(&c, forms->v.s[k])) != NULL) return out;
-
-  const char *also = ask_among(type, "logical integer number string choice") ? forms_text(&c) : NULL;
-  if (also) bad->message = mi_text("%s It may also be %s.", bad->message, also);
-  return NULL;
+  if (ask_true(spec, "vary") && ask_is_vector(x) && x->n > 1 && (any_missing(x) || (same(type, "model") && x->type == MI_T_STRING))) {
+    int none = 1;
+    for (size_t k = 0; k < x->n; k++) none &= mi_is_missing(x, k);
+    if (none || x->type != MI_T_LOGICAL) return check_varied(&c);
+  }
+  return check_forms(&c);
 }

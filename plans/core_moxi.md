@@ -211,7 +211,8 @@ function returns a dendrogram: `clust = ` orders the samples.
 
 **One writer.** `mi_result_dataset()` and `mi_moxi_save()` make every result file: of the
 C program, of R's (`.write_result` by name) and of Python's `Result.save()`. So both
-programs write the same bytes for the same call, but for `methods`, which only R has.
+programs write the same bytes for the same call, but for the sentence of `methods` that names
+what ran it.
 
 **Read by:** `mi_result_take()`, wherever a JSON result file was read. A file is a moxi
 file either way, so an argument takes **the result when it is of a kind that the

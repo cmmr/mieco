@@ -165,6 +165,7 @@ static void help_param (const mi_out_t *out, const cli_param_t *p) {
   if (hi)       note = mi_text("%s%s%s %s", note, lo ? ", " : "", p->below_max ? (lo ? "less than" : "Less than") : (lo ? "at most" : "At most"), mi_as_character(p->max));
   if (lo || hi) note = mi_text("%s. ", note);
   if (p->dflt)  note = mi_text("%sDefault: %s. ", note, p->dflt);
+  if (p->varied) note = mi_text("%sSeveral values, or true, to vary it: NA among them is the base run's. ", note);
   if (form == FORM_AT && p->type > P_OBJECT) note = mi_text("%sOr a file: @file. ", note);
   if (cli_sided(p))    note = mi_text("%sAs a table of text: samples in columns, unless --samples is rows.", note);
   if (*note) wrap(out, note, 6);

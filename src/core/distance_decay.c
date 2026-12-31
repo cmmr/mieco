@@ -298,7 +298,7 @@ static void *dd_worker (void *arg) {
   int thread_i  = ((worker_t *) arg)->i;
   int n_threads = ((worker_t *) arg)->n;
 
-  double *xs = dd_xs + (size_t) thread_i * dd_np;
+  double *xs = dd_xs ? dd_xs + (size_t) thread_i * dd_np : NULL;   // (Of a bootstrap only.)
   double *ys = dd_ys + (size_t) thread_i * dd_np;
   int    *iw = dd_iw + (size_t) thread_i * dd_iwlen;
   double *wk = dd_wk ? dd_wk + (size_t) thread_i * 2 * dd_np : NULL;

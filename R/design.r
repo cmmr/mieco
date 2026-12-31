@@ -185,7 +185,7 @@ match_rows <- function (
 # Called on `data` by mieco_begin() (every function that returns a result),
 # plot_route() (the plots of results) and the plots of count tables.
 #------------------------------------------------------------------------------
-sample_data <- function (data) {
+sample_data <- function (data, arg = 'data') {
 
   if (inherits(data, 'rbiom')) {
     data <- data$metadata
@@ -201,7 +201,7 @@ sample_data <- function (data) {
     if (!is.null(cd@rownames)) attr(data, 'row.names') <- cd@rownames
   }
   else if (inherits(data, 'moxi')) {
-    data <- moxi_part(data, 'data', arg = 'data')
+    data <- moxi_part(data, 'data', arg = arg)
   }
 
   # Row names of its own are text: a tibble's are numbers, even when

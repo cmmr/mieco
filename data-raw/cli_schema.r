@@ -74,7 +74,7 @@ cli_schema_c <- function () {
       str(s$from), if (is.null(ids)) 'NULL' else words(ids), flag(is.numeric(ids)),
       num(s[['min']]), num(s[['max']]), flag(s$exclusive_min), flag(s$exclusive_max),
       if (is.null(s$max_n) || is.infinite(s$max_n)) 0 else s$max_n, flag(s$required), flag(s$r_only),
-      flag(!is.null(s$auto)),
+      flag(!is.null(s$auto)), flag(s$vary),
       if (length(dflt)) c(character = 'DFLT_TEXT', numeric = 'DFLT_NUMBER', integer = 'DFLT_NUMBER', logical = 'DFLT_LOGICAL')[[class(dflt)[[1L]]]]
       else if (!is.null(s$default_expr)) 'DFLT_SET' else 'DFLT_NONE',
       if (length(dflt)) str(paste(lower(dflt), collapse = ' ')) else 'NULL',
@@ -154,7 +154,7 @@ cli_schema_c <- function () {
     '',
     '// The arguments: name, type, forms, registry, choices and whether they are',
     '// numbers, limits and whether each is excluded, most values, required, a file',
-    '// (or not recorded), "auto", default, description.',
+    '// (or not recorded), "auto", varied by da_sensitivity(), default, description.',
     'const cli_param_t CLI_PARAMS[] = {', params, '};', '',
     'const short CLI_ARGS[] = {', paste0('  ', vapply(split(args, (seq_along(args) - 1L) %/% 30L), paste, '', collapse = ', '), ','), '};', '',
     'const cli_method_t CLI_METHODS[] = {', methods, '};', '',
