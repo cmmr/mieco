@@ -151,7 +151,9 @@ same. See <strong>Pseudocount</strong>.</p></dd>
 <dt id="arg-given">given<a class="anchor" aria-label="anchor" href="#arg-given"></a></dt>
 <dd><p>Covariates to partial out, for partial correlations: a
 one-sided formula over the columns of <code>data</code> (such as <code>~ age + sex</code>), the names of columns of <code>data</code>, or a data frame or matrix
-with one row per sample. Not available for Kendall. Samples with
+with one row per sample. An rbiom, phyloseq, SummarizedExperiment
+or moxi object gives its sample metadata, every column of it. Not
+available for Kendall. Samples with
 <code>NA</code> in <code>given</code> are left out of everything, with a warning.
 Default: <code>NULL</code>.</p></dd>
 

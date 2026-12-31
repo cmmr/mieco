@@ -89,9 +89,11 @@ coda_lasso_pairwise(
 
   Covariates to adjust for (age, sex, BMI): a one-sided formula over the
   columns of `data` (such as `~ age + sex`), the names of columns of
-  `data`, or a data frame with one row per sample. `coda_lasso()` fits
-  them alongside the features, unpenalized and outside the zero-sum
-  constraint (zeroSum's `penalty.factor = 0` and `zeroSum.weights = 0`);
+  `data`, or a data frame with one row per sample. An rbiom, phyloseq,
+  SummarizedExperiment or moxi object gives its sample metadata, every
+  column of it. `coda_lasso()` fits them alongside the features,
+  unpenalized and outside the zero-sum constraint (zeroSum's
+  `penalty.factor = 0` and `zeroSum.weights = 0`);
   `coda_lasso_pairwise()` first regresses `y` on them alone and passes
   that fit as an offset (coda4microbiome's `covar`). Samples with `NA`
   in `given` are left out, with a warning; covariates that are linear

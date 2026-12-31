@@ -91,13 +91,53 @@
     [`alpha_table()`](https://cmmr.github.io/mieco/reference/alpha_table.md)
     of a result without rows has none.
 
+- [`match_metric()`](https://cmmr.github.io/mieco/reference/metrics.md),
+  [`match_norm()`](https://cmmr.github.io/mieco/reference/norms.md),
+  [`match_da_test()`](https://cmmr.github.io/mieco/reference/da_tests.md)
+  and the other seven `match_*()` functions run in mieco’s core too, so
+  Python and both command-line programs have them, with the same answers
+  (`mieco match_metric --metric otus`). In R:
+
+  - [`match_metric()`](https://cmmr.github.io/mieco/reference/metrics.md)
+    takes `div = NA` as the help of `div` says (it was an error), and
+    has mieco’s words, as an input error, for a `div`, `phylo`,
+    `weighted`, `int_only` or `true_metric` that is none of their
+    values.
+  - The options that an error lists are sorted by their bytes, whatever
+    the locale: `chao1` comes before `chao_jaccard`.
+
 - The subtitle of an ordination’s contribution biplot has its times sign
   in every locale (it was the letter “x” in one that isn’t UTF-8).
 
-- [`predict()`](https://rdrr.io/r/stats/predict.html) of a fit with
-  covariates takes an rbiom, phyloseq, SummarizedExperiment or moxi
-  object as `given`, as it did as `data`, and names the one of the two
-  that was given in what it says of it (“Not found in `given`”).
+- [`elastic_net()`](https://cmmr.github.io/mieco/reference/elastic_net.md),
+  [`coda_lasso()`](https://cmmr.github.io/mieco/reference/coda_lasso.md),
+  [`coda_lasso_pairwise()`](https://cmmr.github.io/mieco/reference/coda_lasso.md),
+  [`cross_assoc()`](https://cmmr.github.io/mieco/reference/cross_assoc.md)
+  and [`predict()`](https://rdrr.io/r/stats/predict.html) of a fit with
+  covariates take an rbiom, phyloseq, SummarizedExperiment or moxi
+  object as `given` (in Python, a `Dataset`), as they did as `data`: its
+  sample metadata, every column of it.
+  [`predict()`](https://rdrr.io/r/stats/predict.html) names the one of
+  the two that was given in what it says of it (“Not found in `given`”).
+  A `Dataset` as `given` was taken for its counts. A data frame that has
+  the samples’ names in a column `.sample` is matched by them, as `data`
+  is.
+
+- `list_metrics(val = "list")` has TRUE and FALSE where it had their
+  text, as
+  [`match_metric()`](https://cmmr.github.io/mieco/reference/metrics.md)
+  does.
+
+- Python: `max_features` of
+  [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md)
+  and
+  [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md)
+  takes numbers and words in one list (`[0.3, "sqrt"]`); `Result.save()`
+  writes the paragraph of
+  [`methods_text()`](https://cmmr.github.io/mieco/reference/methods_text.md)
+  and its references into the file, as the command line and R do; and
+  the package says which numpy (1.19.3), pandas (1.1.3) and SciPy (1.8)
+  it needs at least, with which it is tested.
 
 - On the command line, `NA` among several values of a setting that
   [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)
@@ -119,6 +159,40 @@
   methods paragraph and its references, as those of R’s program have:
   the two write the same file but for the sentence that names what ran
   the analyses.
+
+- [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md),
+  [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md),
+  [`plot_ternary()`](https://cmmr.github.io/mieco/reference/plot_ternary.md),
+  [`plot_frequency()`](https://cmmr.github.io/mieco/reference/plot_frequency.md)
+  and
+  [`coda_dendrogram()`](https://cmmr.github.io/mieco/reference/coda_dendrogram.md)
+  run in mieco’s core, so Python and the command-line program that needs
+  no R have them too:
+  `mieco plot_composition --counts study.moxi --groups diet --plot bars.svg`.
+
+  - In Python they return the figure, whose `table` is what R’s return:
+    `mieco.plot_composition(study, groups="diet").save("bars.pdf")`.
+  - On the command line `--out` of
+    [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md)
+    is the matrix that is drawn, a row per feature; it had no table.
+  - `mieco_schema("coda_dendrogram")` has `returns$figure`, as the
+    others do.
+  - In R, tables and figures are as they were, but for some numbers in
+    their last digit (at most 2 units in the 15th). What you may notice:
+    - A colour that is none is an input error that names `col`, and so
+      is a list as `col`. A `type` that
+      [`coda_dendrogram()`](https://cmmr.github.io/mieco/reference/coda_dendrogram.md)
+      doesn’t have is an error in mieco’s words.
+    - [`plot_ternary()`](https://cmmr.github.io/mieco/reference/plot_ternary.md)
+      has letters as `pch` in its legend, without a warning, and draws a
+      named logical vector as `parts`, which was an error.
+    - [`coda_dendrogram()`](https://cmmr.github.io/mieco/reference/coda_dendrogram.md)
+      names the balances of a `basis` that is a data frame without row
+      names `b1`, `b2`, …, as its help says.
+    - [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md)
+      takes numbers of
+      [`palette()`](https://rdrr.io/r/grDevices/palette.html) as `col`,
+      and an expression as `main`.
 
 - mieco is the successor to ecodive. It starts from ecodive 2.3.2’s
   alpha and beta diversity metrics, rarefaction and tree parsing, and

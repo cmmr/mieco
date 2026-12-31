@@ -135,9 +135,10 @@ out, with a warning: see <a href="mieco_missing.html">mieco_missing</a>.</p></dd
 <dt id="arg-given">given<a class="anchor" aria-label="anchor" href="#arg-given"></a></dt>
 <dd><p>Covariates to adjust for (age, sex, BMI): a one-sided
 formula over the columns of <code>data</code> (such as <code>~ age + sex</code>), the names
-of columns of <code>data</code>, or a data frame with one row per sample. They
-are fitted alongside the features, unpenalized (glmnet's
-<code>penalty.factor = 0</code>). Samples with <code>NA</code> in <code>given</code> are left out, with
+of columns of <code>data</code>, or a data frame with one row per sample. An
+rbiom, phyloseq, SummarizedExperiment or moxi object gives its sample
+metadata, every column of it. The covariates are fitted alongside the
+features, unpenalized (glmnet's <code>penalty.factor = 0</code>). Samples with <code>NA</code> in <code>given</code> are left out, with
 a warning; covariates that are linear combinations of others are
 dropped, with a warning. Default: <code>NULL</code></p></dd>
 
