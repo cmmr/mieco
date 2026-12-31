@@ -46,9 +46,10 @@ out, with a warning: see \link{mieco_missing}.}
 
 \item{given}{Covariates to adjust for (age, sex, BMI): a one-sided
 formula over the columns of \code{data} (such as \code{~ age + sex}), the names
-of columns of \code{data}, or a data frame with one row per sample. They
-are fitted alongside the features, unpenalized (glmnet's
-\code{penalty.factor = 0}). Samples with \code{NA} in \code{given} are left out, with
+of columns of \code{data}, or a data frame with one row per sample. An
+rbiom, phyloseq, SummarizedExperiment or moxi object gives its sample
+metadata, every column of it. The covariates are fitted alongside the
+features, unpenalized (glmnet's \code{penalty.factor = 0}). Samples with \code{NA} in \code{given} are left out, with
 a warning; covariates that are linear combinations of others are
 dropped, with a warning. Default: \code{NULL}}
 

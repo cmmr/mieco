@@ -69,7 +69,9 @@ out, with a warning: see \link{mieco_missing}.}
 
 \item{given}{Covariates to adjust for (age, sex, BMI): a one-sided
 formula over the columns of \code{data} (such as \code{~ age + sex}), the names
-of columns of \code{data}, or a data frame with one row per sample.
+of columns of \code{data}, or a data frame with one row per sample. An
+rbiom, phyloseq, SummarizedExperiment or moxi object gives its sample
+metadata, every column of it.
 \code{coda_lasso()} fits them alongside the features, unpenalized and
 outside the zero-sum constraint (zeroSum's \code{penalty.factor = 0} and
 \code{zeroSum.weights = 0}); \code{coda_lasso_pairwise()} first regresses \code{y} on

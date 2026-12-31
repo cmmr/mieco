@@ -102,6 +102,29 @@ def test_calls_give_what_the_pieces_give(study, table, meta):
     assert same(mieco.bray(study, pairs=lambda i, j: i == 1), mieco.bray(table, pairs=lambda i, j: i == 1))
 
 
+def test_covariates_from_a_study():
+    """`given`, where it is a table: a Dataset is its metadata, as it is as `data`."""
+    rng = np.random.default_rng(1)
+    names = [f"S{i}" for i in range(40)]
+    x = pd.DataFrame(rng.poisson(20, (40, 6)) + 1.0, index=names, columns=list("abcdef"))
+    data = pd.DataFrame({"age": rng.normal(35, 9, 40), "ph": rng.normal(6, 1, 40)}, index=names)
+    y = x["a"] / x["b"] + data["ph"]
+    study, bare = Dataset(x, data=data), Dataset(x)
+    for fn, args in (
+        ("elastic_net", {"counts": x, "y": y, "lambda": 0.1}),
+        ("coda_lasso", {"counts": x, "y": y, "lambda": 0.1}),
+        ("coda_lasso_pairwise", {"counts": x, "y": y, "lambda": 0.1}),
+        ("cross_assoc", {"x": x, "y": y.to_frame("y")}),
+    ):
+        assert mieco.call(fn, given=study, **args) == mieco.call(fn, given=data, **args)
+        assert mieco.call(fn, given=data.rename_axis(".sample").reset_index()[::-1].reset_index(drop=True), **args) == mieco.call(fn, given=data, **args)
+        with pytest.raises(mieco.InputError, match="`given`: the dataset has no metadata") as e:
+            mieco.call(fn, given=bare, **args)
+        assert e.value.arg == "given"
+    with pytest.raises(mieco.InputError, match="`given` must name columns of `data`"):
+        mieco.da_test(x, "linda", y, given=study)
+
+
 def test_a_column_that_the_metadata_lacks(study, table, meta):
     """The message names the column, and is what `data` given by itself gives."""
     for args in (dict(groups="zzz"), dict(groups="site", split="zzz"), dict(groups="a b")):

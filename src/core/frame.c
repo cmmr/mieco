@@ -476,9 +476,9 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
     f->prior_norm = mi_node_get(lhs, "norm");
   }
 
-  // Sample metadata with its samples as row names.
-  for (int a = 0; a < f->n_args; a++)
-    if (strcmp(f->table[a].name, "data") == 0 && f->given[a]) f->value[a] = mi_sample_data(f->value[a]);
+  // Sample metadata with its samples as row names (`given` can be a table of it).
+  for (int a = 0; a < f->n_args && a < MI_MAX_ARGS; a++)
+    if ((strcmp(f->table[a].name, "data") == 0 || strcmp(f->table[a].name, "given") == 0) && f->given[a]) f->value[a] = mi_sample_data(f->value[a]);
   
   if (n_omit) {
     f->omitted = mi_node_new(mi_result_pool(), MI_T_STRING, n_omit);

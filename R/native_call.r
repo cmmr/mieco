@@ -437,17 +437,21 @@ native_keys <- function (fn, args) {
 study_keys <- function (from) if (inherits(from, 'moxi')) moxi_roles(from) %||% stats::setNames(character(0), character(0))
 
 
-# `data` as the core reads it, a data frame (or a matrix, or a vector): the
-# sample metadata of an rbiom, phyloseq, SummarizedExperiment or moxi object;
-# and, when it isn't given and `counts` is such an object, that of `counts`,
+# `data` (and `given`) as the core reads it, a data frame (or a matrix, or a vector):
+# the sample metadata of an rbiom, phyloseq, SummarizedExperiment or moxi object;
+# and, when `data` isn't given and `counts` is such an object, that of `counts`,
 # if another argument names a column of it (names_data(), R/design.r): then
 # with `.found`, for history doesn't say that it was given.
 OBJECTS <- c('rbiom', 'phyloseq', 'SummarizedExperiment', 'moxi')
 
 native_data <- function (fn, args) {
-  # (A model's `given` is a table of covariates, as `data` is: predict().)
-  for (nm in c('data', if (fn %in% c('.predict', '.predict_new')) 'given'))
-    if (inherits(args[[nm]], OBJECTS)) args[nm] <- list(native_record(sample_data(args[[nm]], nm), args[[nm]]))
+  # (A `given` that isn't columns of `data` is a table of covariates, as `data` is.)
+  for (nm in c('data', 'given')) if (inherits(args[[nm]], OBJECTS)) {
+    meta <- sample_data(args[[nm]], nm)
+    # (None is not that nothing is adjusted for. predict() says itself what it needs.)
+    if (nm == 'given' && is.null(meta) && !startsWith(fn, '.predict')) stop_input('`given`: the object has no metadata of its samples to use.', arg = nm)
+    args[nm] <- list(native_record(meta, args[[nm]]))
+  }
   if (!is.null(args[['data']]) || !inherits(args[['counts']], OBJECTS) || fn %in% FROM_COUNTS_SKIP) return (args)
   if (fn == 'da_sensitivity') fn <- 'da_test'   # (To which it passes them on.)
   if (!'data' %in% native_takes(fn)) return (args)
