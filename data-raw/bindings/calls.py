@@ -44,6 +44,7 @@ INPUTS = {
     "net": ("assoc_network", {"threshold": 0.4}),
     "families": ("count_rollup", {"feature_groups": "Family"}),
     "net2": ("assoc_network", {"x": Made("assoc2"), "threshold": 0.4}),
+    "model": ("random_forest", {"y": "diet", "n_trees": 20, "n_folds": 0}),
 }
 
 BLOCKS = {"genera": COUNTS, "families": Made("families")}
@@ -236,7 +237,7 @@ def call(fn):
             row = registry_row(fn)[1]
             if a.get("required") or (row and row.get("tree")):
                 given[name] = TREE
-        elif name in ("dm", "ord", "fit", "net"):
+        elif name in ("dm", "ord", "fit", "net", "model"):
             given[name] = Made(name)
         elif a["type"] == "alpha":
             given[name] = Made("adiv")

@@ -33,8 +33,20 @@ def schema():
     return json.loads(read("inst/schema/schema.json"))
 
 
+# `mieco predict` is a command and no function, so it isn't in schema.json (`mieco schema predict` describes
+# it): the files that it takes. What else it takes depends on the kind of the model.
+PREDICT = {
+    "counts": {"name": "counts", "type": "counts", "required": True, "desc": "The new samples, with the features that the model was fitted to."},
+    "model": {
+        "name": "model", "type": "result", "required": True,
+        "desc": "The fitted model, of random_forest, coda_lasso, coda_lasso_pairwise, elastic_net, splsda or diablo.",
+    },
+    "data": {"name": "data", "type": "metadata", "default": None, "desc": "Metadata of the new samples, for a model that was fitted with covariates (given)."},
+}  # fmt: skip
+
+
 def entry(fn):
-    return schema()["functions"][fn]
+    return {"fn": fn, "returns": {}} if fn == "predict" else schema()["functions"][fn]
 
 
 def look_up(keys):
@@ -45,16 +57,30 @@ def look_up(keys):
 
 @functools.lru_cache(maxsize=None)
 def arguments(fn):
-    return look_up(entry(fn)["params"])
+    if fn == "predict":
+        return PREDICT
+    out = look_up(entry(fn)["params"])
+    # `...` that takes arguments of another function (`choices` of those of `via`: the forest's settings
+    # of feature_volatility()): these, with the default that they have here, in its place.
+    dots = out.get("...", {})
+    if "via" in dots and "choices" in dots:
+        del out["..."]
+        own, default = arguments(dots["via"]), dots.get("default", {})
+        out |= {name: {**own[name], **({"default": default[name]} if name in default else {})} for name in dots["choices"]}
+    return out
 
 
 @functools.lru_cache(maxsize=None)
 def native():
     """The functions that the core runs and a command has, in order: the C program's list, without
-    its plots of a result (``plot_*``), which are ``Result.plot()`` in Python and ``--plot`` elsewhere."""
+    its plots of a result (``plot_*``), which are ``Result.plot()`` in Python and ``--plot`` elsewhere,
+    and without ``predict``, which is no function: ``Result.predict()`` in Python, and a wrapper of its
+    own in galaxy_tools.py and nfcore_modules.py."""
     text = read("src/cli/schema_data.c")
     table = text[text.index("CLI_FNS[]") :]
     fns = re.findall(r'^  \{ "([A-Za-z0-9_]+)"', table[: table.index("\n};")], re.M)
+    if "predict" in fns:
+        fns.remove("predict")
     if len(fns) < 200 or set(fns) - set(schema()["functions"]):
         raise SystemExit("data-raw/bindings/common.py: the list of functions in src/cli/schema_data.c isn't as it was.")
     return tuple(sorted(fn for fn in fns if not fn.startswith("plot_")))
@@ -122,7 +148,7 @@ def topics():
 
 def group(fn):
     """The topic at the first level that the function is under."""
-    return topics()[0][fn][1].split("/")[0]
+    return topics()[0]["predict.mieco" if fn == "predict" else fn][1].split("/")[0]
 
 
 def headings():
@@ -292,6 +318,7 @@ def pages():
                 page[tag.name] = tag.args[0]
         for a in aliases:
             out[a] = page
+    out["predict"] = out["predict.mieco"]
     return out
 
 

@@ -108,11 +108,12 @@ and pins, runs its tests, and installs it.
 
 ## 3. Galaxy
 
-A tool for **each function** ("mieco permanova"), 192 of them, but
+A tool for **each function** ("mieco permanova"), 198 of them, but
 
 - the 91 metrics are two tools with a choice, `alpha_div` and `beta_div`, each metric with its own options;
 - functions that only run another by its name (`da_test()`, `dist_ord()`, ...) have none: their methods are tools;
-- `convert` is written by hand, in the generator.
+- `convert` and `predict` are written by hand, in the generator: neither is a function. `predict` asks which function fitted the
+  model, and shows the options of that kind. Its test reads `galaxy/test-data/model.moxi`, a small forest (`INPUTS` of `calls.py`).
 
 Users find a method by its name in Galaxy's search, and a tool's form has one method's options and help. A tool
 per family would be a form of nested choices (25 differential abundance methods with some 200 options).
@@ -160,7 +161,7 @@ From this repository, on the owner's own account of the Tool Shed; there is no r
 
 ## 4. nf-core
 
-`nf-core/` has the layout of `nf-core/modules`, with **all 190 modules**, one a function but for the metrics: `main.nf`, `meta.yml`,
+`nf-core/` has the layout of `nf-core/modules`, with **all 197 modules**, one a function but for the metrics, and `predict`: `main.nf`, `meta.yml`,
 `environment.yml`, tests and their snapshot, and the files that the tests read. `nfcore_modules.py` writes them (`--check`: none is
 stale, none is left over), but for the snapshots, which are nf-test's: after a new module, or a change of a result's columns,
 `cd nf-core && nf-test test modules/nf-core/mieco/<name> --update-snapshot` with the program on the path.

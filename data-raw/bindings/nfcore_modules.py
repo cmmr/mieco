@@ -87,7 +87,10 @@ def command(fn):
     """The process's variables, and the lines of its command."""
     lets, lines = [], []
     for name, a, _ in in_files(fn):
-        if a["type"] == "list":
+        if fn == "predict" and name == "counts":  # A table; of a model of diablo(), one for each block, by its file's name.
+            lets.append("    def counts_arg = [counts].flatten().size() > 1 ? [counts].flatten().collect { it -> \"${it.baseName}=${it}\" }.join(' ') : \"${counts}\"")
+            lines.append("--counts ${counts_arg}")
+        elif a["type"] == "list":
             lets.append(f'    def {name}_arg = [{name}].flatten().collect {{ it -> "${{it.baseName}}=${{it}}" }}.join(\' \')')
             lines.append(f"--{name} ${{{name}_arg}}")
         elif a.get("required") and not other_forms(a):
@@ -204,6 +207,12 @@ input:
         pattern, what = FILES[type]
         said = plain(a.get("desc", ""))
         what = f"{what}. {said}" if name not in ("counts", "data", "tree", "dm") else what + "."
+        if fn == "predict":
+            what = {
+                "counts": f"{what} {said} For a model of diablo(), a table for each block, in files of the blocks' names",
+                "data": f"{what} {said}",
+            }.get(name, what) + ("" if name == "data" else ".")
+            what = what.replace("..", ".")
         if not a.get("required"):
             what = what.rstrip() + " Optional: [] for none."
         elif other_forms(a):
@@ -438,7 +447,7 @@ profiles {
 
 def functions():
     metrics = {m for m in native() if (common.registry_row(m)[0] or "").startswith("metrics:")}
-    return [fn for fn in native() if fn not in metrics and fn not in BY_NAME and fn not in calls.NONE]
+    return sorted([fn for fn in native() if fn not in metrics and fn not in BY_NAME and fn not in calls.NONE] + ["predict"])
 
 
 def files():

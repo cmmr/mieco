@@ -9,7 +9,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Literal, Union
+from typing import Literal, Sequence, Union
 
 from .._call import native
 from .._result import Result
@@ -286,7 +286,14 @@ def feature_volatility(
     n_bootstraps: int = 1000,
     seed: int = 0,
     cpus: int = DEFAULT,
-    **kwargs: Any,
+    max_features: Union[Literal["sqrt", "log2", "all"], float, Literal["auto"], Sequence[Literal["sqrt", "log2", "all"]], Sequence[float]] = "auto",
+    min_samples_leaf: Union[int, Sequence[int]] = 1,
+    min_samples_split: int = 2,
+    max_depth: Union[int, None] = None,
+    criterion: Union[Literal["gini", "entropy", "squared_error"], Literal["auto"]] = "auto",
+    max_samples: Union[float, None] = None,
+    n_folds: Union[int, Literal["auto"]] = 0,
+    keep_forest: bool = True,
 ) -> Result:
     """Feature Volatility.
 
@@ -359,10 +366,32 @@ def feature_volatility(
     cpus : int, optional
         How many threads to use, by default all the cores that the process may use. The results are the
         same for any number.
-    **kwargs
-        More settings of the forest, passed to `random_forest()`: `max_features`, `min_samples_leaf`,
-        `min_samples_split`, `max_depth`, `criterion`, `max_samples`, `n_folds` (default `0`: no
-        cross-validation, as q2's fit; the held-out samples measure the accuracy) and `keep_forest`.
+    max_features : {"sqrt", "log2", "all"} or float or "auto", or several, default "auto"
+        How many features each split chooses among: a count, a fraction of the features (below 1),
+        `"sqrt"`, `"log2"`, or `"all"`. `"auto"` uses scikit-learn's defaults (`"sqrt"` for
+        classification, `"all"` for regression) and says which (see mieco_conditions); `None` is the
+        same. Above 0.
+    min_samples_leaf : int, or several, default 1
+        The fewest (distinct) samples a leaf may hold. At least 1.
+    min_samples_split : int, default 2
+        The fewest (distinct) samples a node needs to be split; at least twice `min_samples_leaf` is
+        used. At least 2.
+    max_depth : int, default None
+        The deepest a tree may grow, or `None` for no limit. At least 1.
+    criterion : {"gini", "entropy", "squared_error"} or "auto", default "auto"
+        The impurity to split on: `"gini"` or `"entropy"` for classification; `"squared_error"` for
+        regression. `"auto"` (the default) chooses by `y`, `"gini"` for classes and `"squared_error"`
+        for numbers, and says which (see mieco_conditions); `None` is the same.
+    max_samples : float, default None
+        The size of each tree's bootstrap sample: `None` (as many draws as training samples), a count,
+        or a fraction (below 1) of the training samples (of their total class weight, with
+        `class_weight`). Above 0 and at most 1e+07.
+    n_folds : int or "auto", default 0
+        The number of cross-validation folds; `0` or `1` for none (out-of-bag estimates only). `"auto"`
+        uses 5, or fewer where the data have fewer: as many as the smallest class of `y` has samples
+        (for numbers, as there are samples), but at least 2. At least 0 and at most 1e+06.
+    keep_forest : bool, default True
+        Keep the full-data forest in the result, for predict().
 
     Returns
     -------
