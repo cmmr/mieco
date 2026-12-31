@@ -648,8 +648,8 @@ before.
 
 - `tests/full/build/test-read_moxi_format.r` writes its own files: a writer
   in 150 lines of base R makes a moxi file of lists of records, so that a
-  test changes one member (`bad('axis 1: unknown role 4 (17)',
-  s$axes[[2]]$role <- 4)`), and the CRC-32s and the SHA-256 are right
+  test changes one member (`bad('axis 1: unknown flags (8.1)',
+  s$axes[[2]]$flags <- 2)`), and the CRC-32s and the SHA-256 are right
   again. It has every rule of the format broken once, with the message and
   the class of error it must give, and the forms that the moxi package never
   writes. The files that package does write (`expected/read_moxi*.moxi`)

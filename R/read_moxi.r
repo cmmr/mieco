@@ -54,10 +54,10 @@
 #'     name of the matrix to use when none is named; `subject_key` and
 #'     `time_key` are the names of columns (see below).
 #'   * `axes` : A named list of the samples, of each kind of feature, and of any
-#'     other table, such as that of the subjects. An axis has a `role`
-#'     (`"sample"`, `"feature"`, `"subject"` or `"other"`) and `fields`, a
-#'     data frame of metadata with the names of the samples or features as
-#'     row names.
+#'     other table, such as that of the subjects. The first is that of the
+#'     samples. An axis has `feature`, which is `TRUE` when its entries are
+#'     features, and `fields`, a data frame of metadata with the names of the
+#'     samples or features as row names.
 #'   * `matrices` : A named list. A matrix has `values`, with row and column
 #'     names; `row_axis` and `col_axis`, the names of its axes; `row_fields`
 #'     and `col_fields`, metadata that belong to this matrix only, such as its
@@ -190,7 +190,7 @@ read_moxi <- function (file, matrix = NULL, sparse = FALSE, verify = TRUE) {
   x$axes <- lapply(seq_along(d$axes), function (i) {
     tab <- table_of('axis', i - 1L, d$axes[[i]]$ids)
     list(
-      role       = d$axes[[i]]$role,
+      feature    = d$axes[[i]]$feature,
       fields     = tab$fields,
       field_info = tab$info,
       attributes = attributes_of('axis', i - 1L) )

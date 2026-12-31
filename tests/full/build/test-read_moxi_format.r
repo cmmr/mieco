@@ -95,7 +95,7 @@ TABLES <- list(
   names       = NULL,
   blocks      = c(offset = 8, stored = 8, decoded = 8, crc = 4, codec = 1, filter = 1, item = 1, reserved = 1),
   arrays      = c(type = 1, logical = 1, flags = 2, validity = 4, data = 4, extra = 4, child = 4, param = 4, length = 8, nulls = 8),
-  axes        = c(role = 1, reserved = 3, ids = 4, length = 8),
+  axes        = c(flags = 1, reserved = 3, ids = 4, length = 8),
   fields      = c(on = 1, reserved = 3, owner = 4, array = 4, reason = 4),
   matrices    = c(rows = 4, cols = 4, row_map = 4, col_map = 4, n_rows = 8, n_cols = 8, stored = 8,
                   chunk = 4, chunks = 4, type = 1, flags = 1, reserved = 6),
@@ -232,8 +232,8 @@ BASE <- list(
     support = arr('float64', c(0.5, NA)),
     order2  = arr('uint32',  c(2, 0, 1)) ),
   axes = list(
-    list(name = 'sample', role = 1, ids = 'ids',  length = 3),
-    list(name = 'taxon',  role = 2, ids = 'taxa', length = 4) ),
+    list(name = 'sample', flags = 0, ids = 'ids',  length = 3),
+    list(name = 'taxon',  flags = 1, ids = 'taxa', length = 4) ),
   fields = list(
     list(name = 'age',      on = 1, owner = 0, array = 'age', reason = 'why'),
     list(name = 'phylum',   on = 1, owner = 1, array = 'phylum', reason = NONE),
@@ -355,7 +355,7 @@ expect_identical(y[names(y) != 'sha256'], x[names(x) != 'sha256'])
 # One empty matrix without chunks.
 y <- good({
   s$arrays$none  <- arr('string', character(0))
-  s$axes[[3]]    <- list(name = 'nothing', role = 255, ids = 'none', length = 0)
+  s$axes[[3]]    <- list(name = 'nothing', flags = 0, ids = 'none', length = 0)
   s$matrices[[4]] <- list(name = 'empty', rows = 2, cols = 1, row_map = NONE, col_map = NONE, n_rows = 0, n_cols = 4, stored = 0,
                           chunk = 3, chunks = 0, type = 8, flags = SPARSE)
 })
@@ -438,7 +438,7 @@ for (type in c('int8', 'bool')) {
 # axis's own. (The subjects of the samples are entries of an axis of their own.)
 keyed <- quote({
   s$arrays$people  <- arr('string', c('anna', 'ben'))
-  s$axes[[3]]      <- list(name = 'subject', role = 3, ids = 'people', length = 2)
+  s$axes[[3]]      <- list(name = 'subject', flags = 0, ids = 'people', length = 2)
   s$arrays$who     <- arr('uint32', c(1, 0, NA), logical = 4, param = 2)
   s$fields         <- c(s$fields[1], list(list(name = 'who', on = 1, owner = 0, array = 'who', reason = NONE)), s$fields[-1])
   s$levels         <- list(list(field = 2, confidence = NONE), list(field = 3, confidence = 4))
@@ -447,23 +447,39 @@ keyed <- quote({
   s$attrs          <- c(s$attrs, list(list(name = 'subject_key', on = 0, flags = 1, array = 'subject'), list(name = 'time_key', on = 1, owner = 0, flags = 1, array = 'time')))
 })
 y <- read_moxi(put(changed(keyed, TRUE)))
-expect_identical(y$axes$subject$role, 'subject')
+expect_identical(vapply(y$axes, `[[`, NA, 'feature'), c(sample = FALSE, taxon = TRUE, subject = FALSE))
 expect_identical(y$attributes$subject_key, 'who')
 expect_identical(y$axes$sample$attributes, list(time_key = 'age'))
 expect_identical(sample_data(y)$who, c('ben', 'anna', NA))
 expect_true('keys: subject = who' %in% utils::capture.output(print(y)))
+# The subjects can be on any axis: the column says which, also when the file has no key yet.
+out <- tempfile(fileext = '.moxi')
+for (none in c(FALSE, TRUE)) {
+  biom_convert(list(file = put(changed(bquote({
+    .(keyed)
+    s$axes[[3]]$name <- 'person'
+    if (.(none)) s$attrs[[4]]$name <- 'title'
+  }), TRUE)), keys = c(subject = 'who')), 'moxi', out)
+  y <- read_moxi(out)
+  expect_identical(names(y$axes), c('sample', 'taxon', 'person'), info = none)
+  expect_identical(attr(y$axes$sample$fields$who, 'moxi_ref'), 'person', info = none)
+  expect_identical(moxi_roles(y)[['subject']], 'who', info = none)
+  expect_identical(sample_data(y)$who, c('ben', 'anna', NA), info = none)
+}
+unlink(out)
+y <- read_moxi(put(changed(bquote({ .(keyed); s$axes[[3]]$flags <- 1 }), TRUE)))
+expect_identical(sample_data(y)$who, c('ben', 'anna', NA))
 broken <- function (message, change) refused(changed(bquote({ .(keyed); .(substitute(change)) })), message)
 broken('names a field that no axis has (15.1)',         s$arrays$subject <- arr('string', 'none'))
 broken('axis 0: its `time_key` names a field that it',  s$arrays$time <- arr('string', 'none'))
-broken('is not a ref to an axis of role subject',       s$arrays$subject <- arr('string', 'age'))
-broken('is not a ref to an axis of role subject',       s$axes[[3]]$role <- 255)
+broken('is not a ref to an axis (15.1)',                s$arrays$subject <- arr('string', 'age'))
 broken('must be one string (15.1)',                     s$attrs[[4]]$flags <- 0)
 
 # A dataset of samples only.
 y <- good(s <- list(arrays = s$arrays, axes = s$axes[1], attrs = s$attrs[-1]))
 expect_identical(lengths(unclass(y)[c('axes', 'matrices', 'trees', 'hierarchies', 'history')]),
                  c(axes = 1L, matrices = 0L, trees = 0L, hierarchies = 0L, history = 0L))
-expect_identical(utils::capture.output(print(y))[-(1:3)], c('axes:', '  sample  sample  3 entries, 0 fields'))
+expect_identical(utils::capture.output(print(y))[-(1:3)], c('axes:', '  sample  3 samples, 0 fields'))
 expect_error(read_moxi(tmp, 'counts'), '`file` has no matrix "counts". It has none.', class = 'mieco_input_error')
 expect_error(bray(y), 'without matrices', class = 'mieco_input_error')
 
@@ -497,7 +513,7 @@ wide <- quote({
   s$levels <- list(list(field = 4, confidence = NONE), list(field = 5, confidence = 6))
 
   s$arrays$none <- arr('string', character(0))
-  s$axes[[3]]   <- list(name = 'nothing', role = 255, ids = 'none', length = 0)
+  s$axes[[3]]   <- list(name = 'nothing', flags = 0, ids = 'none', length = 0)
   s$arrays$a1   <- arr('int32', c(1:7, NA))
   s$arrays$a2   <- arr('int32', c(-2 ^ 31, NA, 0, 5))
   s$arrays$b    <- arr('int32', c(-2 ^ 31, 0, 7))
@@ -723,10 +739,10 @@ expect_identical(read_moxi(put(moxi_bytes(y, FALSE)), verify = FALSE)$axes$sampl
 bad('the file has no sample axis (8.1)',               s$axes <- list())
 bad('axis 1: the name is empty',                       s$axes[[2]]$name <- '')
 bad('axis 1: the name is not valid UTF-8 (2)',         s$axes[[2]]$name <- as.raw(0xFF))
-bad('axis 1: role 0 is never valid (17)',              s$axes[[2]]$role <- 0)
-bad('axis 1: unknown role 4 (17)',                     s$axes[[2]]$role <- 4)
+bad('axis 1: unknown flags (8.1)',                     s$axes[[2]]$flags <- 2)
+bad('axis 1: unknown flags (8.1)',                     s$axes[[2]]$flags <- 129)
 bad('axis 1: it has more than 2^32 - 2 entries (8.1)', s$axes[[2]]$length <- 2 ^ 32 - 1)
-bad('axis 0, and only axis 0, has the sample role',    s$axes[[2]]$role <- 1)
+bad('axis 0 is the sample axis, and has the feature',  s$axes[[1]]$flags <- 1)
 bad('ids_array must be a complete string array',       s$axes[[2]]$length <- 5)
 bad('ids_array must be a complete string array',       s$axes[[2]]$ids <- 1000)
 bad('two axes have the same name (8.1)',               s$axes[[2]]$name <- 'sample')

@@ -32,7 +32,7 @@ moxi_part <- function (x, what, arg = 'counts') {
   name <- moxi_matrix_name(x, arg)
   m    <- x$matrices[[name]]
   axes <- c(m$row_axis, m$col_axis)
-  is_s <- vapply(axes, function (a) identical(x$axes[[a]]$role, 'sample'), NA)
+  is_s <- axes %in% names(x$axes)[1L]  # (The sample axis is the first.)
   if (sum(is_s) != 1L)
     stop_input(
       '`', arg, '`: the matrix "', name, '" is a table of "', axes[[1L]], '" by "', axes[[2L]],
@@ -307,7 +307,7 @@ moxi_keys_of <- function (a) {
 moxi_roles <- function (x) {
   data <- tryCatch(moxi_part(x, 'data'), mieco_input_error = function (e) NULL)
   if (is.null(data)) return (NULL)
-  axis <- Find(function (a) identical(a$role, 'sample'), x$axes)
+  axis <- x$axes[[1L]]
   own  <- moxi_keys_of(axis$attributes)
   file <- moxi_keys_of(x$attributes)
   out  <- c(own, file[!names(file) %in% names(own)])
@@ -337,11 +337,11 @@ moxi_lines <- function (x, width = getOption('width'), ...) {
   some <- function (n, one, many = paste0(one, 's')) paste(num(n), if (n == 1) one else many)
   pad  <- function (s) paste0(s, strrep(' ', max(nchar(s, 'width'), 0L) - nchar(s, 'width')))
 
-  # A line for each of `parts`: its name, then `cols`, aligned, then f(part).
-  section <- function (title, parts, f, cols = NULL) {
+  # A line for each of `parts`: its name, then f(part, name).
+  section <- function (title, parts, f) {
     if (!length(parts)) return (NULL)
     text <- vapply(seq_along(parts), function (i) f(parts[[i]], names(parts)[[i]]), '')
-    c(paste0(title, ':'), do.call(paste, c(list(paste0('  ', pad(names(parts)))), lapply(cols, pad), list(text), sep = '  ')))
+    c(paste0(title, ':'), paste(paste0('  ', pad(names(parts))), text, sep = '  '))
   }
 
   a     <- x$attributes
@@ -359,8 +359,11 @@ moxi_lines <- function (x, width = getOption('width'), ...) {
     if (any(!is.na(keys))) paste0('keys: ', paste(names(keys)[!is.na(keys)], '=', keys[!is.na(keys)], collapse = ', ')),
     if (rest > 0L) paste0('(', some(rest, 'more attribute'), ')'),
 
-    section('axes', x$axes, cols = list(vapply(x$axes, `[[`, '', 'role')), f = function (a, name)
-      paste0(some(nrow(a$fields), 'entry', 'entries'), ', ', some(length(a$fields), 'field'))),
+    section('axes', x$axes, function (a, name) paste0(
+      if (name == names(x$axes)[[1L]]) some(nrow(a$fields), 'sample')
+      else if (isTRUE(a$feature)) some(nrow(a$fields), 'feature')
+      else some(nrow(a$fields), 'entry', 'entries'),
+      ', ', some(length(a$fields), 'field') )),
 
     section('matrices', x$matrices, function (m, name) paste0(
       paste(num(dims(m$values)), collapse = ' x '), '  (', m$row_axis, ' x ', m$col_axis, ')',

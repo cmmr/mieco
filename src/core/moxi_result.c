@@ -92,7 +92,7 @@ const char *mi_result_used (moxi_file *f, const char *matrix, int taken) {
 static int is_counts (moxi_file *f, uint32_t k, moxi_matrix *m) {
   moxi_axis r, c;
   if (moxi_get_matrix(f, k, m) != MOXI_OK || moxi_get_axis(f, m->row_axis, &r) != MOXI_OK || moxi_get_axis(f, m->col_axis, &c) != MOXI_OK) return 0; // # nocov
-  return (r.role == MOXI_ROLE_SAMPLE && c.role == MOXI_ROLE_FEATURE) || (r.role == MOXI_ROLE_FEATURE && c.role == MOXI_ROLE_SAMPLE);
+  return (m->row_axis == 0 && c.is_feature) || (r.is_feature && m->col_axis == 0);
 }
 
 int mi_result_alone (moxi_file *f) {
@@ -133,8 +133,8 @@ typedef struct {
   int          n_axes;     // Of `w`: their names and entries.
   const char  *axis_name[64];
   mi_node     *entries[64];
-  int          is_free[64];   // Of role "other", such as those that this result made,
   int          is_feature[64], is_subject[64];
+  int          is_free[64];   // Of neither these nor the samples, such as those that this result made.
   const char  *key[MI_N_KEYS];   // The file's keys: names of columns, which are bound by
                              // them in the tables of results, too; or NULL.
   mi_names_t   matrices, fields;   // Names taken: of matrices, and of fields of the samples.
@@ -189,14 +189,14 @@ static void describe (put_t *p, uint8_t type, uint32_t owner, const char *method
   if (p->n_source && type != MOXI_OWNER_FIELD)     mi_moxi_texts(p->w, type, owner, "computed_from", p->source, (size_t) p->n_source);
 }
 
-// A new axis of the result's own, of role "other".
+// A new axis of the result's own, not of features.
 static int new_axis (put_t *p, const char *name, mi_node *entries) {
   mi_names_t taken = { NULL, 0, 0 };
   for (int k = 0; k < p->n_axes; k++) mi_names_add(&taken, p->axis_name[k]);
   if (p->n_axes == 64) mi_error("The result has too many tables for one file."); // # nocov
   name = own_name(&taken, name);
   uint32_t no;
-  mi_moxi_ok(p->w, moxi_add_axis(p->w, name, strlen(name), MOXI_ROLE_OTHER, mi_moxi_strings(p->w, entries->v.s, entries->n), &no));
+  mi_moxi_ok(p->w, moxi_add_axis(p->w, name, strlen(name), 0, mi_moxi_strings(p->w, entries->v.s, entries->n), &no));
   p->axis_name[p->n_axes] = name;
   p->entries[p->n_axes]   = entries;
   p->is_free[p->n_axes]   = 1;
@@ -509,7 +509,7 @@ static void put_result (put_t *p, const mi_node *x, const char *fn) {
     int            axis = -1;
     for (int k = 0; k < p->n_axes; k++) if (p->is_feature[k]) { axis = k; break; }
     if (axis < 0 && can_name(tips)) {
-      mi_moxi_ok(p->w, moxi_add_axis(p->w, "feature", 7, MOXI_ROLE_FEATURE, mi_moxi_strings(p->w, tips->v.s, tips->n), NULL));
+      mi_moxi_ok(p->w, moxi_add_axis(p->w, "feature", 7, 1, mi_moxi_strings(p->w, tips->v.s, tips->n), NULL));
       axis = p->n_axes++;
       p->axis_name[axis] = "feature";
       p->entries[axis]   = (mi_node *) tips;
@@ -649,7 +649,7 @@ static moxi_file *study_of (const mi_node *x, const mi_result_from_t *from, mi_s
         mi_node_set_attr(NULL, (mi_node *) data, "names", mi_node_new(NULL, MI_T_STRING, 0));
       }
       if (!data) {
-        mi_moxi_ok(w, moxi_add_axis(w, "sample", 6, MOXI_ROLE_SAMPLE, mi_moxi_strings(w, NULL, 0), NULL));
+        mi_moxi_ok(w, moxi_add_axis(w, "sample", 6, 0, mi_moxi_strings(w, NULL, 0), NULL));
         return mi_moxi_finish(w);
       }
       own.data    = data;
@@ -785,9 +785,9 @@ static moxi_file *build (moxi_file *s, const mi_node *x, const mi_result_from_t 
     moxi_get_axis(s, k, &a);
     p.axis_name[k] = copy_of(a.name);
     p.entries[k]   = entries_of(s, k);
-    p.is_free[k]    = a.role == MOXI_ROLE_OTHER;
-    p.is_feature[k] = a.role == MOXI_ROLE_FEATURE;
-    p.is_subject[k] = a.role == MOXI_ROLE_SUBJECT;
+    p.is_feature[k] = a.is_feature;
+    p.is_subject[k] = mi_moxi_is_subjects(s, k);
+    p.is_free[k]    = k != 0 && !p.is_feature[k] && !p.is_subject[k];
     p.n_axes++;
   }
   for (uint32_t k = 0; k < info.n_matrices; k++) { moxi_matrix m; moxi_get_matrix(s, k, &m); mi_names_add(&p.matrices, copy_of(m.name)); }

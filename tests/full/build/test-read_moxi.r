@@ -386,7 +386,7 @@ expect_error(bray(y), 'without matrices', class = 'mieco_input_error')
 expect_error(bray(rd('distance')), 'the matrix "distance" is a table of "sample" by "sample"', class = 'mieco_input_error')
 expect_error(sample_data(rd('distance')), '`data`: the matrix "distance"', class = 'mieco_input_error')
 y <- x
-y$axes$sample$role <- 'other'
+y$axes <- c(list(first = y$axes$sample), y$axes)   # (The samples are those of the first axis.)
 expect_error(bray(y), 'must have the samples on one side', class = 'mieco_input_error')
 
 

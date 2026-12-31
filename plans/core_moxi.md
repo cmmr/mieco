@@ -17,7 +17,7 @@ objects.
 
 | File | |
 |:--|:--|
-| `src/core/moxi/moxi.c`, `moxi.h` | moxi 0.6.0 (MIT), reader and writer, of version 0.3 of the format |
+| `src/core/moxi/moxi.c`, `moxi.h` | moxi 0.7.0 (MIT), reader and writer, of version 0.3 of the format |
 | `src/core/moxi/moxi_biom.c`, `moxi_biom.h` | its BIOM code |
 | `src/core/moxi/zstd.tar.gz` | Zstandard 1.6.0 (BSD-3-Clause), compressor and all, without comments |
 | `src/moxi/moxi_r_read.c` | moxi's file that makes R lists of a moxi file (`read_moxi()`) |
@@ -174,8 +174,8 @@ mieco makes the same object again.** It has four layers:
    | A result of | is |
    |:--|:--|
    | distances (class `dist`) | a symmetric matrix over the samples, `value_type` `distance`, `method` the metric. Of features, over theirs |
-   | an ordination (kind `ord`) | an axis of role "other", `feature_type` `component`, with the fields `eigenvalue` and `variance_explained`; a matrix of samples by it, `value_type` `coordinate`; its loadings, a matrix of features by it |
-   | a table of tests, or any data frame | an axis of role "other" with an entry per row and a field per column: `p_value`, `p_adjusted`, `statistic` are mieco's own names for them. A column of samples or features is a `ref` to their axis |
+   | an ordination (kind `ord`) | an axis without the feature flag, `feature_type` `component`, with the fields `eigenvalue` and `variance_explained`; a matrix of samples by it, `value_type` `coordinate`; its loadings, a matrix of features by it |
+   | a table of tests, or any data frame | an axis without the feature flag, with an entry per row and a field per column: `p_value`, `p_adjusted`, `statistic` are mieco's own names for them. A column of samples or features is a `ref` to their axis |
    | a table of the input's kind (`table`, `batch`) | a matrix of samples by features, with `value_type`, `normalization` and `transform` by the steps of its record |
    | alpha diversity (`alpha`) | a field of the samples |
    | a list (`permanova()`, `icamp()`, ...) | its data frames, matrices and distances, each as above, called `<name>_<element>` |
@@ -315,7 +315,8 @@ required argument that is missing names the file's column and says how to turn t
 
 **Written:** `mi_study_t.key`. `.dataset` and `.convert` take `keys`; `mieco convert --keys subject=<column>
 time=<column> batch=<column>`, `Dataset(keys = )`, `Dataset.save(keys = )`. The column of the subjects becomes references to an axis
-`subject` of role subject, made of the names in it, and is read back as text. Of a file that is there
+`subject`, made of the names in it, and is read back as text; one that refers to an axis already, whichever it is, stays as it is.
+An axis is one of subjects when a column that `subject_key` names refers to it, or when it is called `subject` (`mi_moxi_is_subjects()`). Of a file that is there
 (`with_keys()`), everything stays; the key is the file's, unless that says something else already or
 another table has a column of that name: then it is the samples' own. The batch is text; one of whole numbers is written as
 an enum of them, in their order.
