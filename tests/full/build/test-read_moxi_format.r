@@ -1,7 +1,7 @@
 # read_moxi(), on moxi files that this test writes itself, byte by byte: the
 # parts of the format that the moxi package never writes, and files that break
-# each of its rules. The numbers in brackets in the messages are the sections
-# of the specification (github.com/cmmr/moxi, spec/moxi-format.md).
+# each of its rules. D7.1 in brackets in a message is section 7.1 of the
+# specification's rules (github.com/cmmr/moxi, spec/development.md).
 # test-read_moxi.r reads the moxi package's own files.
 
 
@@ -271,15 +271,15 @@ changed <- function (change, hash = FALSE) {
 good <- function (change = NULL, ...) read_moxi(put(changed(substitute(change), TRUE)), ...)
 
 # The file must be refused with an input error that says `message`, and with the
-# right class by the C code: what it doesn't know (section 17 of the
-# specification), what is too large (5.3), or what is wrong.
+# right class by the C code: what it doesn't know (D1), what is too
+# large (D17.2), or what is wrong.
 refused <- function (bytes, message, ...) {
   e  <- tryCatch(read_moxi(put(bytes), ...), error = identity)
   ok <- inherits(e, 'mieco_input_error') && identical(e$arg, 'file') && grepl(message, conditionMessage(e), fixed = TRUE)
   expect_true(ok, info = paste0(message, '\n  is not in\n', if (inherits(e, 'error')) conditionMessage(e) else 'a result'))
   text <- if (inherits(e, 'error')) conditionMessage(e) else ''
-  want <- if (grepl('(5.3)', text, fixed = TRUE)) 'limit'
-          else if (grepl('(17)', text, fixed = TRUE) && !grepl('never valid', text, fixed = TRUE)) 'unsupported'
+  want <- if (grepl('(D17.2)', text, fixed = TRUE)) 'limit'
+          else if (grepl('(D1)', text, fixed = TRUE) && !grepl('never valid', text, fixed = TRUE)) 'unsupported'
           else 'invalid'
   expect_identical(attr(.Call(C_moxi_r_validate, tmp), 'result'), want, info = message)
 }
@@ -474,10 +474,10 @@ y <- read_moxi(put(changed(bquote({ .(keyed); s$arrays$who <- arr('string', c('b
 expect_identical(sample_data(y)$who, c('ben', 'anna', 'ben'))
 expect_identical(moxi_roles(y)[['subject']], 'who')
 broken <- function (message, change) refused(changed(bquote({ .(keyed); .(substitute(change)) })), message)
-broken('names a field that no axis has (15.1)',         s$arrays$subject <- arr('string', 'none'))
+broken('names a field that no axis has (D15.3)',        s$arrays$subject <- arr('string', 'none'))
 broken('axis 0: its `time_key` names a field that it',  s$arrays$time <- arr('string', 'none'))
 broken('is not an enum, a string or a ref to an axis',  s$arrays$subject <- arr('string', 'age'))
-broken('must be one string (15.1)',                     s$attrs[[4]]$flags <- 0)
+broken('must be one string (D15.3)',                    s$attrs[[4]]$flags <- 0)
 
 # A dataset of samples only.
 y <- good(s <- list(arrays = s$arrays, axes = s$axes[1], attrs = s$attrs[-1]))
@@ -581,12 +581,12 @@ base <- moxi_bytes(BASE)
 end  <- length(base)
 set  <- function (at, to) { base[at + seq_along(to) - 1] <- as.raw(to); base }
 refused(base[1:95],          'too short to be a moxi file')
-refused(set(3, 0),           'the magic bytes are wrong (3)')
-refused(set(10, 1),          'unknown format version: format version 1.3 is not supported (17)')
-refused(set(11, 2),          'format version 0.2 is not supported (17)')
+refused(set(3, 0),           'the magic bytes are wrong (D3)')
+refused(set(10, 1),          'unknown format version: format version 1.3 is not supported (D1)')
+refused(set(11, 2),          'format version 0.2 is not supported (D1)')
 refused(base[-end],          'the end magic is wrong: the file is truncated')
 refused(c(base, raw(8)),     'the end magic is wrong')
-refused(base[-(17:24)],      'file_size in the trailer does not match the file (4)')
+refused(base[-(17:24)],      'file_size in the trailer does not match the file (D4)')
 refused(set(end - 31, 0:1),  'checksum mismatch: the SHA-256 at the end does not match')
 refused(set(12, 1),          'the SHA-256 at the end does not match')   # a reserved byte
 expect_identical(read_moxi(put(set(12, 1)), verify = FALSE)$sha256, x$sha256)
@@ -607,46 +607,46 @@ bad('directory 0: lies outside the data area',         s$dir <- function (b) lis
 bad('directory 0: lies outside the data area',         s$dir <- function (b) list(bytes = b, stored = length(b) + 8))
 bad('gap of 8 or more bytes between the directory',    s$dir <- function (b) list(bytes = c(b, raw(8)), stored = length(b), decoded = length(b)))
 bad('directory: CRC-32 mismatch in the block',         s$dir <- function (b) list(bytes = b, crc = 1))
-bad('the file decodes to 34359738368 bytes, which exceeds the limit of 17179869184 (5.3)',
+bad('the file decodes to 34359738368 bytes, which exceeds the limit of 17179869184 (D17.2)',
     s$dir <- function (b) list(bytes = b, codec = 1, decoded = 2 ^ 35))
-bad('the directory is too short (6.1)',                s$dir <- function (b) b[1:4])
-bad('the table entries run past the directory (6.1)',  s$dir <- function (b) b[1:8])
+bad('the directory is too short (D6.1)',               s$dir <- function (b) b[1:4])
+bad('the table entries run past the directory (D6.1)', s$dir <- function (b) b[1:8])
 
 # The list of tables.
 entry <- function (i, ...) { force(i); new <- list(...); function (t) { t[[i]] <- utils::modifyList(t[[i]], new); t } }
 extra <- function (...) list(utils::modifyList(list(id = 40, flags = 0, size = 8, count = 0, bytes = raw(0)), list(...)))
-bad('table entries are not sorted by id (6.1)',        s$entries <- function (t) t[c(2, 1, 3:11)])
-bad('table 4 does not start at a multiple of 8 (6.1)', s$entries <- entry('axes', offset = 12))
-bad('table 4 runs past the directory (6.1)',           s$entries <- entry('axes', count = 2 ^ 40))
-bad('table 4: unknown flag bits (17)',                 s$entries <- entry('axes', flags = 3))
-bad('table 4 has an invalid record_size 8 (6.1)',      s$entries <- entry('axes', size = 8))
-bad('table 4 has an invalid record_size 20 (6.1)',     s$entries <- entry('axes', size = 20))
-bad('table 1 has an invalid record_size 2 (6.1)',      s$entries <- entry('names', size = 2, count = 1))
-bad('table 4 must have the critical bit set (6.2)',    s$entries <- entry('axes', flags = 0))
-bad('directory tables overlap (6.1)',                  s$entries <- entry('axes', offset = 8))
-bad('table 11 is absent (6.2)',                        s$entries <- function (t) t[1:10])
-bad('not supported by this reader: unknown critical table 40 (17)', s$more <- extra(flags = 1))
-bad('table 40 has an invalid record_size 4 (6.1)',     s$more <- extra(size = 4))
-bad('table 40 has too many records (6.1)',             s$more <- extra(size = 0, count = 2 ^ 33))
+bad('table entries are not sorted by id (D6.1)',       s$entries <- function (t) t[c(2, 1, 3:11)])
+bad('table 4 does not start at a multiple of 8 (D6.1)', s$entries <- entry('axes', offset = 12))
+bad('table 4 runs past the directory (D6.1)',          s$entries <- entry('axes', count = 2 ^ 40))
+bad('table 4: unknown flag bits (D1)',                 s$entries <- entry('axes', flags = 3))
+bad('table 4 has an invalid record_size 8 (D6.1)',     s$entries <- entry('axes', size = 8))
+bad('table 4 has an invalid record_size 20 (D6.1)',    s$entries <- entry('axes', size = 20))
+bad('table 1 has an invalid record_size 2 (D6.1)',     s$entries <- entry('names', size = 2, count = 1))
+bad('table 4 must have the critical bit set (D6.2)',   s$entries <- entry('axes', flags = 0))
+bad('directory tables overlap (D6.1)',                 s$entries <- entry('axes', offset = 8))
+bad('table 11 is absent (D6.2)',                       s$entries <- function (t) t[1:10])
+bad('not supported by this reader: unknown critical table 40 (D1)', s$more <- extra(flags = 1))
+bad('table 40 has an invalid record_size 4 (D6.1)',    s$more <- extra(size = 4))
+bad('table 40 has too many records (D6.1)',            s$more <- extra(size = 0, count = 2 ^ 33))
 
 # Names.
 bad('NAMES has fewer names than there are records',    s$names <- function (b) raw(0))
 for (n in cumsum(lengths(BASE[NAMED])))   # without the last name of each table
-  bad('NAMES has fewer names than there are records (6.3)', s$names <- function (b) b[seq_len(which(b == 0)[[n]] - 1)])
+  bad('NAMES has fewer names than there are records (D6.3)', s$names <- function (b) b[seq_len(which(b == 0)[[n]] - 1)])
 bad('NAMES has more names than there are records',     s$names <- function (b) c(b, raw(1)))
 
 # Blocks. In `s$arrays$cells$data`, the bytes of 1:12.
 cells <- BASE$arrays$cells$data
 bad('block 9: offset is not a multiple of 8',          s$arrays$cells$data <- list(bytes = cells, offset = 19))
-bad('lies outside the data area (5.1)',                s$arrays$cells$data <- list(bytes = cells, offset = 0))
-bad('unknown codec 2 (17)',                            s$arrays$cells$data <- list(bytes = cells, codec = 2))
-bad('unknown filter 3 (17)',                           s$arrays$cells$data <- list(bytes = cells, filter = 3))
-bad('item_size must be 1, 2, 4 or 8 (5.1)',            s$arrays$cells$data <- list(bytes = cells, filter = 1, item = 3))
-bad('item_size must be 1 without a filter (5.1)',      s$arrays$cells$data <- list(bytes = cells, item = 4))
+bad('lies outside the data area (D5.1)',               s$arrays$cells$data <- list(bytes = cells, offset = 0))
+bad('unknown codec 2 (D1)',                            s$arrays$cells$data <- list(bytes = cells, codec = 2))
+bad('unknown filter 3 (D1)',                           s$arrays$cells$data <- list(bytes = cells, filter = 3))
+bad('item_size must be 1, 2, 4 or 8 (D5.1)',           s$arrays$cells$data <- list(bytes = cells, filter = 1, item = 3))
+bad('item_size must be 1 without a filter (D5.1)',     s$arrays$cells$data <- list(bytes = cells, item = 4))
 bad('decoded_size is not a multiple of item_size',     s$arrays$cells$data <- list(bytes = cells, filter = 1, item = 8))
 bad('an empty block must be stored empty',             s$arrays$cells$data <- list(bytes = cells, decoded = 0))
 bad('stored and decoded sizes differ without a codec', s$arrays$cells$data <- list(bytes = cells, decoded = 13))
-bad('blocks overlap at offset 16 (5.1)',               s$arrays$cells$data <- list(bytes = cells, offset = 16))
+bad('blocks overlap at offset 16 (D5.1)',              s$arrays$cells$data <- list(bytes = cells, offset = 16))
 bad('gap of 8 or more bytes before offset',            s$arrays$cells$data <- list(bytes = c(cells, raw(20)), stored = 12, decoded = 12))
 bad('gap of 8 or more bytes before the directory',     s$arrays$extra      <- arr('uint8', 1, data = list(bytes = raw(20), stored = 1, decoded = 1)))
 bad('array 5: CRC-32 mismatch in the block',           s$arrays$cells$data <- list(bytes = cells, crc = 1))
@@ -654,9 +654,9 @@ bad('array 5: CRC-32 mismatch in the block',           s$arrays$cells$data <- li
 # Arrays that would decode to more than 16 GiB: all together, or one by itself,
 # in a file so long that together they may (1024 bytes for each of its own).
 claim <- function (type, n) arr(type, 0, length = n, data = list(bytes = raw(1), codec = 1, decoded = n * max(WIDTH[[type]], 1)))
-bad('bytes, which exceeds the limit of 17179869184 (5.3)', for (n in c('a', 'b', 'c')) s$arrays[[n]] <- claim('uint8', 2 ^ 33))
+bad('bytes, which exceeds the limit of 17179869184 (D17.2)', for (n in c('a', 'b', 'c')) s$arrays[[n]] <- claim('uint8', 2 ^ 33))
 bad('the file decodes to 18446744073709551615 bytes or more, which exceeds', for (n in c('a', 'b')) s$arrays[[n]] <- claim('uint8', 2 ^ 63))
-bad('array 26: a block of 17179869185 bytes exceeds the limit of 17179869184 (5.3)', {
+bad('array 26: a block of 17179869185 bytes exceeds the limit of 17179869184 (D17.2)', {
   s$arrays$long  <- arr('uint8', 0, length = 2 ^ 24 + 2 ^ 20, data = raw(2 ^ 24 + 2 ^ 20))
   s$arrays$large <- claim('uint8', 2 ^ 34 + 1)
 })
@@ -672,67 +672,67 @@ for (b in list(
   y$arrays$cells$data <- b
   expect_identical(cell(read_moxi(put(moxi_bytes(y))), 'counts'), cell(x, 'counts'))
 }
-bad('must be exactly one frame (5.2)',                 s$arrays$cells$data <- frame(cells, tail = raw(1)))
-bad('must be exactly one frame (5.2)',                 s$arrays$cells$data <- frame(cells, type = 3))
-bad('must be one ordinary frame (5.2)',                s$arrays$cells$data <- list(bytes = cells, codec = 1))
-bad('must be one ordinary frame (5.2)',                s$arrays$cells$data <- list(
+bad('must be exactly one frame (D5.2)',                s$arrays$cells$data <- frame(cells, tail = raw(1)))
+bad('must be exactly one frame (D5.2)',                s$arrays$cells$data <- frame(cells, type = 3))
+bad('must be one ordinary frame (D5.2)',               s$arrays$cells$data <- list(bytes = cells, codec = 1))
+bad('must be one ordinary frame (D5.2)',               s$arrays$cells$data <- list(
   bytes = c(as.raw(c(0x50, 0x2A, 0x4D, 0x18)), le(4, 4), raw(4)), decoded = 12, codec = 1 ))
-bad('the header of a zstd frame is invalid (5.2)',     s$arrays$cells$data <- frame(cells, head = as.raw(c(0x08, 0))))
-bad('must not use a dictionary (5.2)',                 s$arrays$cells$data <- frame(cells, head = as.raw(c(0x01, 0, 7))))
-bad('needs a window larger than 2^27 bytes (5.2)',     s$arrays$cells$data <- frame(cells, head = as.raw(c(0, 18 * 8))))
-bad('disagrees with decoded_size (5.2)',               s$arrays$cells$data <- frame(cells, size = 13))
-bad('decoded to the wrong length (5.2)',               s$arrays$cells$data <- frame(cells[1:9], head = as.raw(c(0, 0))))
+bad('the header of a zstd frame is invalid (D5.2)',    s$arrays$cells$data <- frame(cells, head = as.raw(c(0x08, 0))))
+bad('must not use a dictionary (D5.2)',                s$arrays$cells$data <- frame(cells, head = as.raw(c(0x01, 0, 7))))
+bad('needs a window larger than 2^27 bytes (D5.2)',    s$arrays$cells$data <- frame(cells, head = as.raw(c(0, 18 * 8))))
+bad('disagrees with decoded_size (D5.2)',              s$arrays$cells$data <- frame(cells, size = 13))
+bad('decoded to the wrong length (D5.2)',              s$arrays$cells$data <- frame(cells[1:9], head = as.raw(c(0, 0))))
 bad('zstd: ',                                          s$arrays$cells$data <- frame(c(cells, cells), head = as.raw(c(0, 0))))
 bad('zstd: ',                                          s$arrays$cells$data <- frame(cells, type = 2))
 bad('zstd: ',                                          s$arrays$cells$data <- frame(cells, head = c(as.raw(0xA4), le(12, 4)), tail = raw(4)))
 
 # Arrays.
-bad('array 5: type 0 is never valid (17)',             s$arrays$cells$type <- 0)
-bad('array 5: unknown type 14 (17)',                   s$arrays$cells$type <- 14)
-bad('array 5: unknown logical type 5 (17)',            s$arrays$cells$logical <- 5)
-bad('array 5: unknown flag bits (17)',                 s$arrays$cells$flags <- 2)
+bad('array 5: type 0 is never valid (D1)',             s$arrays$cells$type <- 0)
+bad('array 5: unknown type 14 (D1)',                   s$arrays$cells$type <- 14)
+bad('array 5: unknown logical type 5 (D1)',            s$arrays$cells$logical <- 5)
+bad('array 5: unknown flag bits (D1)',                 s$arrays$cells$flags <- 2)
 bad('array 5: the ordered flag is for enum arrays',    s$arrays$cells$flags <- 1)
-bad('array 5: data_block out of range (7.1)',          s$arrays$cells$data <- 1000)
-bad('array 5: validity_block out of range (7.1)',      s$arrays$cells$validity <- 1000)
+bad('array 5: data_block out of range (D7.1)',         s$arrays$cells$data <- 1000)
+bad('array 5: validity_block out of range (D7.1)',     s$arrays$cells$validity <- 1000)
 bad('array 0: a string array needs an extra_block',    s$arrays$ids$extra <- 1000)
 bad('array 5: extra_block must be NONE',               s$arrays$cells$extra <- 0)
 bad('array 12: child_array missing or out of range',   s$arrays$why$child <- 1000)
 bad('array 5: child_array must be NONE',               s$arrays$cells$child <- 0)
 bad('array 6: enum codes must be uint8, uint16 or',    { s$arrays$values$logical <- 1; s$arrays$values$child <- 'reasons' })
-bad('array 5: a date must be int32 (7.4)',             s$arrays$cells$logical <- 2)
-bad('array 5: a datetime must be int64 (7.4)',         s$arrays$cells$logical <- 3)
-bad('array 5: a ref must be uint32 (7.4)',             s$arrays$cells$logical <- 4)
-bad('ref points at an axis that does not exist (7.4)', { s$arrays$order$logical <- 4; s$arrays$order$param <- 2 })
-bad('array 5: logical_param must be zero (7.1)',       s$arrays$cells$param <- 1)
-bad('array 5: null_count exceeds length (7.3)',        s$arrays$cells$nulls <- 13)
+bad('array 5: a date must be int32 (D7.4)',            s$arrays$cells$logical <- 2)
+bad('array 5: a datetime must be int64 (D7.4)',        s$arrays$cells$logical <- 3)
+bad('array 5: a ref must be uint32 (D7.4)',            s$arrays$cells$logical <- 4)
+bad('ref points at an axis that does not exist (D7.4)', { s$arrays$order$logical <- 4; s$arrays$order$param <- 2 })
+bad('array 5: logical_param must be zero (D7.1)',      s$arrays$cells$param <- 1)
+bad('array 5: null_count exceeds length (D7.3)',       s$arrays$cells$nulls <- 13)
 bad('array 5: null_count without a validity block',    s$arrays$cells$nulls <- 1)
 bad('array 5: validity block has the wrong size',      s$arrays$cells$validity <- as.raw(255))
 bad('array 5: data block has the wrong size for its',  s$arrays$cells$length <- 13)
 bad('array 0: data block has the wrong size for its',  s$arrays$ids$length <- 2 ^ 63)
-bad('array 25: a list of lists (7.2)',                 s$arrays$list <- arr('list', c(0, 1), child = 'list'))
+bad('array 25: a list of lists (D7.2)',                s$arrays$list <- arr('list', c(0, 1), child = 'list'))
 bad('enum levels must be a string array with nothing', s$arrays$why$child <- 'cells')
 
 # What arrays hold. Checked where the array is read, also with `verify = FALSE`.
 for (v in c(TRUE, FALSE)) {
-  bad('unused bits of the validity bitmap are set (2)',  s$arrays$age$validity <- as.raw(0xF5), verify = v)
+  bad('unused bits of the validity bitmap are set (D2)', s$arrays$age$validity <- as.raw(0xF5), verify = v)
   bad('null_count does not match the validity bitmap',   s$arrays$age$nulls <- 2, verify = v)
-  bad('data under missing element 1 is not zero (7.3)',  s$arrays$age$data <- le(1:3, 4), verify = v)
-  bad('unused bits of a bool array are set (2)',         s$arrays$age <- arr('bool', c(NA, 1, NA), data = as.raw(0x0A)), verify = v)
-  bad('data under a missing element is not zero (7.3)',  s$arrays$age <- arr('bool', c(NA, 1, NA), data = as.raw(0x03)), verify = v)
-  bad('the first offset is not zero (7.2)',              s$arrays$ids$data <- le(c(1, 2, 4, 6), 8), verify = v)
-  bad('offsets decrease at element 1 (7.2)',             s$arrays$ids$data <- le(c(0, 2, 1, 6), 8), verify = v)
-  bad('an offset runs past the end at element 1 (7.2)',  s$arrays$ids$data <- le(c(0, 2, 1e9, 6), 8), verify = v)
+  bad('data under missing element 1 is not zero (D7.3)', s$arrays$age$data <- le(1:3, 4), verify = v)
+  bad('unused bits of a bool array are set (D2)',        s$arrays$age <- arr('bool', c(NA, 1, NA), data = as.raw(0x0A)), verify = v)
+  bad('data under a missing element is not zero (D7.3)', s$arrays$age <- arr('bool', c(NA, 1, NA), data = as.raw(0x03)), verify = v)
+  bad('the first offset is not zero (D7.2)',             s$arrays$ids$data <- le(c(1, 2, 4, 6), 8), verify = v)
+  bad('offsets decrease at element 1 (D7.2)',            s$arrays$ids$data <- le(c(0, 2, 1, 6), 8), verify = v)
+  bad('an offset runs past the end at element 1 (D7.2)', s$arrays$ids$data <- le(c(0, 2, 1e9, 6), 8), verify = v)
   bad('the last offset does not match the data it',     s$arrays$ids$data <- le(c(0, 2, 4, 5), 8), verify = v)
-  bad('missing element 2 is not empty (7.3)',            { s$arrays$genus$data <- le(c(0, 1, 2, 4, 4), 8) }, verify = v)
-  bad('element 1 is out of range for its levels (7.4)',  s$arrays$why$data <- as.raw(c(0, 2, 0)), verify = v)
-  bad('element 0 is out of range for its axis (7.4)',    s$arrays$age <- arr('uint32', c(3, NA, 0), logical = 4), verify = v)
+  bad('missing element 2 is not empty (D7.3)',           { s$arrays$genus$data <- le(c(0, 1, 2, 4, 4), 8) }, verify = v)
+  bad('element 1 is out of range for its levels (D7.4)', s$arrays$why$data <- as.raw(c(0, 2, 0)), verify = v)
+  bad('element 0 is out of range for its axis (D7.4)',   s$arrays$age <- arr('uint32', c(3, NA, 0), logical = 4), verify = v)
 }
 
 # Text that isn't UTF-8, and text that is.
 text  <- function (...) { b <- as.raw(c(...)); arr('string', c('', 'a', 'a'), data = le(c(0, length(b), length(b), length(b)), 8), extra = b) }
 for (b in list(0, 0x80, 0xC1, c(0xC3, 0x28), 0xC3, c(0xE2, 0x28, 0xA1), c(0xE2, 0x82), c(0xE0, 0x9F, 0x80), c(0xED, 0xA0, 0x80),
                c(0xF0, 0x28, 0x8C, 0xBC), c(0xF0, 0x9F, 0x98), c(0xF0, 0x8F, 0x80, 0x80), c(0xF4, 0x90, 0x80, 0x80), 0xF5))
-  bad('element 0 is not valid UTF-8 without zero bytes (2)', { s$arrays$age <- text(b); s$fields[[1]]$reason <- NONE })
+  bad('element 0 is not valid UTF-8 without zero bytes (D2)', { s$arrays$age <- text(b); s$fields[[1]]$reason <- NONE })
 b <- c(0x61, 0xC3, 0xA9, 0xE2, 0x82, 0xAC, 0xF0, 0x9F, 0x98, 0x80)
 y <- BASE
 y$arrays$age         <- text(b)
@@ -740,29 +740,29 @@ y$fields[[1]]$reason <- NONE
 expect_identical(read_moxi(put(moxi_bytes(y, FALSE)), verify = FALSE)$axes$sample$fields$age, c(intToUtf8(c(0x61, 0xE9, 0x20AC, 0x1F600)), '', ''))
 
 # Axes.
-bad('the file has no sample axis (8.1)',               s$axes <- list())
+bad('the file has no sample axis (D8.1)',              s$axes <- list())
 bad('axis 1: the name is empty',                       s$axes[[2]]$name <- '')
-bad('axis 1: the name is not valid UTF-8 (2)',         s$axes[[2]]$name <- as.raw(0xFF))
-bad('axis 1: unknown flags (8.1)',                     s$axes[[2]]$flags <- 2)
-bad('axis 1: unknown flags (8.1)',                     s$axes[[2]]$flags <- 129)
-bad('axis 1: it has more than 2^32 - 2 entries (8.1)', s$axes[[2]]$length <- 2 ^ 32 - 1)
+bad('axis 1: the name is not valid UTF-8 (D2)',        s$axes[[2]]$name <- as.raw(0xFF))
+bad('axis 1: unknown flags (D8.1)',                    s$axes[[2]]$flags <- 2)
+bad('axis 1: unknown flags (D8.1)',                    s$axes[[2]]$flags <- 129)
+bad('axis 1: it has more than 2^32 - 2 entries (D8.1)', s$axes[[2]]$length <- 2 ^ 32 - 1)
 bad('axis 0 is the sample axis, and has the feature',  s$axes[[1]]$flags <- 1)
 bad('ids_array must be a complete string array',       s$axes[[2]]$length <- 5)
 bad('ids_array must be a complete string array',       s$axes[[2]]$ids <- 1000)
-bad('two axes have the same name (8.1)',               s$axes[[2]]$name <- 'sample')
+bad('two axes have the same name (D8.1)',              s$axes[[2]]$name <- 'sample')
 bad('identifiers of axis 0: element 1 is empty',       s$arrays$ids <- arr('string', c('a', '', 'b')))
 bad('identifiers of axis 0: two elements are the same', s$arrays$ids <- arr('string', c('a', 'b', 'a')))
 bad('enum levels of array 12: two elements are',       s$arrays$reasons <- arr('string', c('a', 'a')))
 
 # Matrices.
 bad('matrix 0: the name is empty',                     s$matrices[[1]]$name <- '')
-bad('matrix 0: axis out of range (10.1)',              s$matrices[[1]]$cols <- 2)
-bad('matrix 0: elem_type 0 is never valid (17)',       s$matrices[[1]]$type <- 0)
-bad('matrix 0: unknown elem_type 14 (17)',             s$matrices[[1]]$type <- 14)
+bad('matrix 0: axis out of range (D10.1)',             s$matrices[[1]]$cols <- 2)
+bad('matrix 0: elem_type 0 is never valid (D1)',       s$matrices[[1]]$type <- 0)
+bad('matrix 0: unknown elem_type 14 (D1)',             s$matrices[[1]]$type <- 14)
 bad('matrix 0: elem_type must be bool or a number',    s$matrices[[1]]$type <- 12)
-bad('matrix 0: a flag bit is set that must be zero (10.1)', s$matrices[[1]]$flags <- 8)
-bad('matrix 0: a dense matrix has the flag for implicit missing (10.1)', s$matrices[[1]]$flags <- MISSING)
-bad('the values_array of a sparse matrix has a validity bitmap (10.2)', s$arrays$values <- arr('float64', c(1.5, NA, -1)))
+bad('matrix 0: a flag bit is set that must be zero (D10.1)', s$matrices[[1]]$flags <- 8)
+bad('matrix 0: a dense matrix has the flag for implicit missing (D10.1)', s$matrices[[1]]$flags <- MISSING)
+bad('the values_array of a sparse matrix has a validity bitmap (D10.2)', s$arrays$values <- arr('float64', c(1.5, NA, -1)))
 bad('without a map the shape must equal the axis',     s$matrices[[1]]$n_cols <- 5)
 bad('a map must be a complete uint32 array of the',    s$matrices[[1]]$row_map <- 'cells')
 bad('a symmetric matrix needs the same axis, map and', s$matrices[[1]]$flags <- SYMMETRIC)
@@ -776,24 +776,24 @@ bad('values_array must have the matrix\'s elem_type',  s$chunks[[1]]$values <- '
 bad('a dense chunk has only a values_array of the',    s$chunks[[1]]$indices <- 'indices')
 bad('offsets_array must be a complete uint64 array',   s$chunks[[2]]$offsets <- 'indices')
 bad('indices_array must be a complete uint32 array',   s$chunks[[2]]$indices <- 'offsets')
-bad('only a bool matrix may omit values_array (10.3)', s$chunks[[2]]$values <- NONE)
-bad('values and indices differ in length (10.3)',      s$arrays$indices <- arr('uint32', 0:1))
+bad('only a bool matrix may omit values_array (D10.3)', s$chunks[[2]]$values <- NONE)
+bad('values and indices differ in length (D10.3)',     s$arrays$indices <- arr('uint32', 0:1))
 bad('matrix 0: the chunks do not cover every row',     { s$chunks[[1]]$n <- 2; s$arrays$cells <- arr('uint8', 1:8) })
 bad('matrix 0: n_stored does not match the chunks',    s$matrices[[1]]$stored <- 11)
-bad('CHUNK has 4 records but the matrices have 3 chunks (10.1)', s$chunks[[4]] <- s$chunks[[1]])
-bad('two matrices have the same name (10.1)',          s$matrices[[2]]$name <- 'counts')
+bad('CHUNK has 4 records but the matrices have 3 chunks (D10.1)', s$chunks[[4]] <- s$chunks[[1]])
+bad('two matrices have the same name (D10.1)',         s$matrices[[2]]$name <- 'counts')
 bad('matrix 1: a map value is out of range or',        s$arrays$order <- arr('uint32', c(0, 1, 3)))
 bad('matrix 1: a map value is out of range or',        s$arrays$order <- arr('uint32', c(0, 1, 1)))
 bad('matrix 0: a map value is out of range or',        { s$arrays$map <- arr('uint32', c(0, 1, 2, 4)); s$matrices[[1]]$col_map <- 'map' })
-bad('a map points past the end of its axis (10.1)',    s$arrays$order <- arr('uint32', c(0, 1, 3)), verify = FALSE)
+bad('a map points past the end of its axis (D10.1)',   s$arrays$order <- arr('uint32', c(0, 1, 3)), verify = FALSE)
 
 # Cells of sparse matrices.
 for (v in c(TRUE, FALSE)) {
-  bad('chunk 0: offsets do not span the entries (10.3)', s$arrays$offsets <- arr('uint64', c(0, 2, 2, 4)), verify = v)
-  bad('chunk 0: offsets decrease or overrun (10.3)',     s$arrays$offsets <- arr('uint64', c(0, 2, 1, 3)), verify = v)
-  bad('out of range or out of order in row 0 (10.3)',    s$arrays$indices <- arr('uint32', c(0, 4, 1)), verify = v)
-  bad('out of range or out of order in row 0 (10.3)',    s$arrays$indices <- arr('uint32', c(3, 0, 1)), verify = v)
-  bad('a cell above the diagonal is stored in row 0 (10.2)', {
+  bad('chunk 0: offsets do not span the entries (D10.3)', s$arrays$offsets <- arr('uint64', c(0, 2, 2, 4)), verify = v)
+  bad('chunk 0: offsets decrease or overrun (D10.3)',    s$arrays$offsets <- arr('uint64', c(0, 2, 1, 3)), verify = v)
+  bad('out of range or out of order in row 0 (D10.3)',   s$arrays$indices <- arr('uint32', c(0, 4, 1)), verify = v)
+  bad('out of range or out of order in row 0 (D10.3)',   s$arrays$indices <- arr('uint32', c(3, 0, 1)), verify = v)
+  bad('a cell above the diagonal is stored in row 0 (D10.2)', {
     s$matrices[[2]] <- utils::modifyList(s$matrices[[2]], list(cols = 0, col_map = 'order', n_cols = 3, flags = SPARSE + SYMMETRIC))
     s$arrays$indices <- arr('uint32', c(0, 2, 1))
   }, verify = v)
@@ -845,89 +845,100 @@ for (n in 2 ^ c(30, 31)) {
 
 # Fields.
 bad('field 0: the name is empty',                      s$fields[[1]]$name <- '')
-bad('field 0: array out of range (9.1)',               s$fields[[1]]$array <- 1000)
-bad('field 5: a history field has owner 0 (9.2)',      s$fields[[6]]$owner <- 1)
-bad('field 5: unknown owner code 9 (17)',              s$fields[[6]]$on <- 9)
-bad('field 0: owner code 0 cannot own fields (9.2)',   s$fields[[1]]$on <- 0)
-bad('field 4: owner out of range (9.2)',               s$fields[[5]]$owner <- 3)
-bad('field 4: owner out of range (9.2)',               { s$fields[[5]]$owner <- 3; s$fields[[5]]$on <- 7 })
-bad('field 3: owner out of range (9.2)',               s$fields[[4]]$owner <- 2)
+bad('field 0: array out of range (D9.1)',              s$fields[[1]]$array <- 1000)
+bad('field 5: a history field has owner 0 (D9.2)',     s$fields[[6]]$owner <- 1)
+bad('field 5: unknown owner code 9 (D1)',              s$fields[[6]]$on <- 9)
+bad('field 0: owner code 0 cannot own fields (D9.2)',  s$fields[[1]]$on <- 0)
+bad('field 4: owner out of range (D9.2)',              s$fields[[5]]$owner <- 3)
+bad('field 4: owner out of range (D9.2)',              { s$fields[[5]]$owner <- 3; s$fields[[5]]$on <- 7 })
+bad('field 3: owner out of range (D9.2)',              s$fields[[4]]$owner <- 2)
 bad('field 0: its length differs from its owner\'s',   s$fields[[1]]$array <- 'cells')
 bad('field 4: its length differs from its owner\'s',   s$fields[[5]]$on <- 7)
 bad('reason_array must be an enum array of the same',  s$fields[[1]]$reason <- 'age')
-bad('the FIELD table is not sorted by owner (9.3)',    s$fields <- s$fields[c(2:4, 1, 5, 6)])
+bad('the FIELD table is not sorted by owner (D9.3)',   s$fields <- s$fields[c(2:4, 1, 5, 6)])
 bad('two fields of one owner have the same name',      s$fields[[3]]$name <- 'phylum')
-bad('both a value and a reason for missing it (9.4)',  s$arrays$why <- arr('uint8', c(1, NA, NA), logical = 1, child = 'reasons'))
-bad('must be a date or datetime (15.4)',               s$arrays$day$logical <- 0)
+bad('both a value and a reason for missing it (D9.4)', s$arrays$why <- arr('uint8', c(1, NA, NA), logical = 1, child = 'reasons'))
+bad('must be a date or datetime (D15.4)',              s$arrays$day$logical <- 0)
 bad('`run_date` both as an attribute and as a field',  s$attrs[[4]] <- list(name = 'run_date', on = 3, array = 'day'))
 
 # Trees.
 bad('tree 0: the name is empty',                       s$trees[[1]]$name <- '')
-bad('tree 0: axis out of range (11.1)',                s$trees[[1]]$axis <- 2)
-bad('tree 0: unknown flag bits (17)',                  s$trees[[1]]$flags <- 2)
+bad('tree 0: axis out of range (D11.1)',               s$trees[[1]]$axis <- 2)
+bad('tree 0: unknown flag bits (D1)',                  s$trees[[1]]$flags <- 2)
 bad('tree 0: n_nodes is less than the axis length',    s$trees[[1]]$nodes <- 3)
-bad('tree 0: it has more than 2^32 - 2 nodes (11.2)',  s$trees[[1]]$nodes <- 2 ^ 32 - 1)
+bad('tree 0: it has more than 2^32 - 2 nodes (D11.2)', s$trees[[1]]$nodes <- 2 ^ 32 - 1)
 bad('parent_array must be a complete uint32 array',    s$trees[[1]]$parent <- 'cells')
 bad('length_array must be a float64 array of n_nodes', s$trees[[1]]$length <- 'support')
 bad('label_array must be a string array, one per',     s$trees[[1]]$label <- 'ids')
 bad('support_array must be a float64 array, one per',  s$trees[[1]]$support <- 'length')
-bad('two trees on one axis have the same name (11.1)', s$trees[[2]] <- s$trees[[1]])
+bad('two trees on one axis have the same name (D11.1)', s$trees[[2]] <- s$trees[[1]])
 bad('tip 3 is not in the tree but has a branch',       s$arrays$length <- arr('float64', c(1, 1, 2, 1, 1, NA)))
 for (v in c(TRUE, FALSE)) {
-  bad('internal node 4 has no parent and is not the root (11.2)', s$arrays$parent <- arr('uint32', c(4, 4, 5, ROOT, ROOT, ROOT)), verify = v)
+  bad('internal node 4 has no parent and is not the root (D11.2)', s$arrays$parent <- arr('uint32', c(4, 4, 5, ROOT, ROOT, ROOT)), verify = v)
   for (p in list(c(1, 4, 5, ROOT, 5, ROOT), c(6, 4, 5, ROOT, 5, ROOT)))
-    bad('the parent of node 0 is not an internal node that comes after it (11.2)', s$arrays$parent <- arr('uint32', p), verify = v)
-  bad('the parent of node 4 is not an internal node that comes after it (11.2)', s$arrays$parent <- arr('uint32', c(4, 4, 5, ROOT, 4, ROOT)), verify = v)
-  bad('internal node 4 has no children (11.2)',          s$arrays$parent <- arr('uint32', c(5, 5, 5, ROOT, 5, ROOT)), verify = v)
+    bad('the parent of node 0 is not an internal node that comes after it (D11.2)', s$arrays$parent <- arr('uint32', p), verify = v)
+  bad('the parent of node 4 is not an internal node that comes after it (D11.2)', s$arrays$parent <- arr('uint32', c(4, 4, 5, ROOT, 4, ROOT)), verify = v)
+  bad('internal node 4 has no children (D11.2)',         s$arrays$parent <- arr('uint32', c(5, 5, 5, ROOT, 5, ROOT)), verify = v)
 }
 
 # Hierarchies.
 bad('hierarchy 0: the name is empty',                  s$hierarchies[[1]]$name <- '')
-bad('hierarchy 0: axis out of range (12)',             s$hierarchies[[1]]$axis <- 2)
-bad('hierarchy 0: it has no levels (12)',              s$hierarchies[[1]]$levels <- 0)
+bad('hierarchy 0: axis out of range (D12)',            s$hierarchies[[1]]$axis <- 2)
+bad('hierarchy 0: it has no levels (D12)',             s$hierarchies[[1]]$levels <- 0)
 bad('its levels must follow those of the hierarchy',   s$hierarchies[[1]]$level <- 1)
-bad('LEVEL has 3 records but the hierarchies have 2 levels (12)', s$levels[[3]] <- list(field = 2, confidence = NONE))
-bad('hierarchy 0, level 0: field out of range (12)',   s$levels[[1]]$field <- 6)
+bad('LEVEL has 3 records but the hierarchies have 2 levels (D12)', s$levels[[3]] <- list(field = 2, confidence = NONE))
+bad('hierarchy 0, level 0: field out of range (D12)',  s$levels[[1]]$field <- 6)
 bad('level 0: the field belongs to another owner',     s$levels[[1]]$field <- 0)
 bad('level 0: a level must be a string or enum field', s$levels[[1]]$field <- 3)
-bad('level 1: confidence_field out of range (12)',     s$levels[[2]]$confidence <- 6)
+bad('level 1: confidence_field out of range (D12)',    s$levels[[2]]$confidence <- 6)
 bad('level 1: confidence_field must be a numeric',     s$levels[[2]]$confidence <- 1)
-bad('a field appears twice in one hierarchy (12)',     s$levels[[2]]$field <- 1)
+bad('a field appears twice in one hierarchy (D12)',    s$levels[[2]]$field <- 1)
 bad('two hierarchies on one axis have the same name',  { s$hierarchies[[2]] <- list(name = 'taxonomy', axis = 1, level = 2, levels = 1); s$levels[[3]] <- list(field = 1, confidence = NONE) })
 bad('level 1: a present value is an empty string',     s$arrays$genus <- arr('string', c('G1', '', NA, NA)))
 
 # Attributes.
 bad('attribute 2: owner code 6 cannot own attributes', s$attrs[[3]]$on <- 6)
-bad('attribute 2: unknown owner code 9 (17)',          s$attrs[[3]]$on <- 9)
+bad('attribute 2: unknown owner code 9 (D1)',          s$attrs[[3]]$on <- 9)
 kinds <- c('file', 'axis', 'field', 'matrix', 'tree', 'hierarchy')
-for (i in 0:5) bad(paste('attribute 3: its', kinds[[i + 1]], 'owner is out of range (13)'),
+for (i in 0:5) bad(paste('attribute 3: its', kinds[[i + 1]], 'owner is out of range (D13)'),
                    s$attrs[[4]] <- list(name = 'x', on = i, owner = 100, array = 'ids'))
-bad('attribute 0: unknown flag bits (17)',             s$attrs[[1]]$flags <- 2)
-bad('attribute 0: array out of range (13)',            s$attrs[[1]]$array <- 1000)
+bad('attribute 0: unknown flag bits (D1)',             s$attrs[[1]]$flags <- 2)
+bad('attribute 0: array out of range (D13)',           s$attrs[[1]]$array <- 1000)
 bad('attribute 0: a scalar value must have length 1',  s$attrs[[1]]$array <- 'ids')
-for (key in c('', 'Title', '1a', 'a:', ':a', 'a:b:c', '_a'))
-  bad('the key is not of the form name or namespace:', s$attrs[[1]]$name <- key)
-bad('attribute 1: the ATTR table is not sorted (13)',  s$attrs <- s$attrs[c(2, 1, 3)])
-bad('attribute 4: the ATTR table is not sorted (13)',  s$attrs[4:5] <- list(list(name = 'x:a', on = 1, owner = 1, array = 'ids'), list(name = 'x:a', on = 1, owner = 0, array = 'ids')))
+bad('attribute 0: the key is empty (D13)',              s$attrs[[1]]$name <- '')
+for (b in c(0x01, 0x09, 0x0A, 0x1F, 0x7F))
+  bad('attribute 0: the key has a control character (D13)', s$attrs[[1]]$name <- as.raw(c(0x61, b, 0x62)))
+bad('attribute 0: the key is not valid UTF-8 (D2)',    s$attrs[[1]]$name <- as.raw(c(0x61, 0xFF)))
+# Any other text is a user's own, whatever the format's own keys look like.
+for (key in list('Title', '1a', 'a:', ':a', 'a:b:c', '_a', ' ', 'pH (water)', 'default_x', '\\', as.raw(c(0xC2, 0x80)), as.raw(c(0xF0, 0x9F, 0x98, 0x80)))) {
+  y <- BASE
+  y$attrs <- c(y$attrs, list(list(name = key, on = 1, owner = 0, flags = 1, array = 'mine')))
+  y$arrays$mine <- arr('string', 'x')
+  y <- read_moxi(put(moxi_bytes(y)))$axes$sample$attributes
+  expect_identical(unname(y), list('x'))
+  expect_identical(charToRaw(enc2utf8(names(y))), if (is.raw(key)) key else charToRaw(key))
+}
+bad('attribute 1: the ATTR table is not sorted (D13)',  s$attrs <- s$attrs[c(2, 1, 3)])
+bad('attribute 4: the ATTR table is not sorted (D13)',  s$attrs[4:5] <- list(list(name = 'x:a', on = 1, owner = 1, array = 'ids'), list(name = 'x:a', on = 1, owner = 0, array = 'ids')))
 bad('attribute 1: the key is repeated for one owner',  s$attrs <- s$attrs[c(1, 1, 2, 3)])
-bad('the file has no `file_writer` attribute (15.1)',  s$attrs <- s$attrs[-2])
-bad('the file has no `file_written` attribute (15.1)', s$attrs <- s$attrs[-3])
-bad('`file_writer` must be one string (15.1)',         s$attrs[[2]]$flags <- 0)
-bad('`file_written` must be one datetime (15.1)',      s$attrs[[3]]$array <- 'writer')
-bad('`file_writer` is empty (15.1)',                   s$arrays$writer <- arr('string', ''))
-bad('`identifier` is empty (15.1)',                    { s$arrays$blank <- arr('string', ''); s$attrs[[4]] <- list(name = 'identifier', on = 0, flags = 1, array = 'blank') })
+bad('the file has no `file_writer` attribute (D15.1)', s$attrs <- s$attrs[-2])
+bad('the file has no `file_written` attribute (D15.1)', s$attrs <- s$attrs[-3])
+bad('`file_writer` must be one string (D15.1)',        s$attrs[[2]]$flags <- 0)
+bad('`file_written` must be one datetime (D15.1)',     s$attrs[[3]]$array <- 'writer')
+bad('`file_writer` is empty (D15.1)',                  s$arrays$writer <- arr('string', ''))
+bad('`identifier` is empty (D15.5)',                   { s$arrays$blank <- arr('string', ''); s$attrs[[4]] <- list(name = 'identifier', on = 0, flags = 1, array = 'blank') })
 bad('the `default` attribute must be one string',      s$attrs[[1]]$flags <- 0)
-bad('names a matrix that does not exist (15.1)',       s$arrays$default <- arr('string', 'none'))
+bad('names a matrix that does not exist (D15.2)',      s$arrays$default <- arr('string', 'none'))
 
 # Everything has one use.
-bad('array 7: it has a block that is used before (7.1)',       s$arrays$indices$data <- 9)
-bad('array 15: it has an array that is used elsewhere (7.1)',  s$arrays$phylum$child <- 'reasons')
-bad('axis 1: it has an array that is used elsewhere (7.1)',    s$arrays$phylum$child <- 'taxa')
-bad('field 5: it has an array that is used elsewhere (7.1)',   s$fields[[6]]$array <- 'age')
-bad('matrix 2: it has an array that is used elsewhere (7.1)',  s$matrices[[3]][c('row_map', 'col_map')] <- 'order')
-bad('chunk 1: it has an array that is used elsewhere (7.1)',   s$chunks[[2]]$indices <- 'order2')
-bad('tree 1: it has an array that is used elsewhere (7.1)',    s$trees[[2]] <- utils::modifyList(s$trees[[1]], list(name = 'other')))
-bad('attribute 3: it has an array that is used elsewhere (7.1)', s$attrs[[4]] <- list(name = 'x:a', on = 1, owner = 0, array = 'tools'))
+bad('array 7: it has a block that is used before (D7.1)',      s$arrays$indices$data <- 9)
+bad('array 15: it has an array that is used elsewhere (D7.1)', s$arrays$phylum$child <- 'reasons')
+bad('axis 1: it has an array that is used elsewhere (D7.1)',   s$arrays$phylum$child <- 'taxa')
+bad('field 5: it has an array that is used elsewhere (D7.1)',  s$fields[[6]]$array <- 'age')
+bad('matrix 2: it has an array that is used elsewhere (D7.1)', s$matrices[[3]][c('row_map', 'col_map')] <- 'order')
+bad('chunk 1: it has an array that is used elsewhere (D7.1)',  s$chunks[[2]]$indices <- 'order2')
+bad('tree 1: it has an array that is used elsewhere (D7.1)',   s$trees[[2]] <- utils::modifyList(s$trees[[1]], list(name = 'other')))
+bad('attribute 3: it has an array that is used elsewhere (D7.1)', s$attrs[[4]] <- list(name = 'x:a', on = 1, owner = 0, array = 'tools'))
 
 
 

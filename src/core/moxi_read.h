@@ -33,7 +33,7 @@ typedef struct {
                           // none.
   mi_node    *tree;       // Of class "phylo", numbered as read_tree()'s. NULL:
                           // none.
-  // Columns of `data` that play a part (moxi's specification, 15.1 and 15.3), when it was
+  // Columns of `data` that play a part (moxi's specification, D15.3 and U3.3), when it was
   // wanted: those that the file's keys name for the samples, by MI_KEY_*, and
   // `samp_category` when it says that a sample is a negative control. NULL: none.
   const char *key[MI_N_ROLES];
@@ -68,7 +68,7 @@ void mi_moxi_parts(moxi_file *f, const char *matrix, int want, const mi_source_t
 // when it is square but holds no distances.
 mi_node *mi_moxi_distances(moxi_file *f, const char *matrix, const mi_source_t *src);
 
-// The attribute of a file that is a key's (15.1): "subject_key", "time_key", "batch_key".
+// The attribute of a file that is a key's (D15.3): "subject_key", "time_key", "batch_key".
 extern const char *const MI_KEY_ATTR[MI_N_KEYS];
 
 // Whether a value per sample says what each is in MIxS's words (`samp_category`,

@@ -52,7 +52,10 @@
 #'   * `attributes` : A named list of what the file says about the dataset,
 #'     such as `title`, `data_citation` and `data_license`. `default` is the
 #'     name of the matrix to use when none is named; `subject_key` and
-#'     `time_key` are the names of columns (see below).
+#'     `time_key` are the names of columns (see below). Those that the format
+#'     doesn't know are the user's own, of any name, such as
+#'     `x$attributes[["Sampling Site"]]`. (With `$`, R also takes a longer name
+#'     that begins with the one given: `[["default"]]` finds `default` alone.)
 #'   * `axes` : A named list of the samples, of each kind of feature, and of any
 #'     other table, such as that of the subjects. The first is that of the
 #'     samples. An axis has `feature`, which is `TRUE` when its entries are

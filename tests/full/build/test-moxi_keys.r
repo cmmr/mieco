@@ -361,7 +361,31 @@ for (more in list(list(), list(data = meta)))
 # New metadata: a key goes with its column, and stays where the column does.
 expect_identical(put(file = held, data = meta[c('who', 'day')], keys = c(subject = 'who'))$attributes[c('subject_key', 'time_key')], list(subject_key = 'who', time_key = 'day'))
 expect_null(put(file = held, data = meta['arm'])$attributes$time_key)
-unlink(c(file, held))
+unlink(held)
+
+
+# A user's own attributes, of any name (data-raw/expected/read_moxi.r). ====
+
+# Written again they are as they were, on everything, with a key added or not; and in the
+# file of a result, beside mieco's own.
+named <- file.path('..', 'expected', 'read_moxi_keys.moxi')
+x     <- read_moxi(named)
+of    <- function (x) c(
+  list(x$attributes[!names(x$attributes) %in% c('file_written', 'file_writer', 'derived_from', 'subject_key', 'default') & !startsWith(names(x$attributes), 'mieco:')],
+       x$axes$sample$field_info[['Body Site']]$attributes),
+  lapply(list(x$axes$sample, x$axes$feature, x$matrices[['matrix']], x$hierarchies$taxonomy, x$trees$phylogeny), `[[`, 'attributes') )
+expect_true(all(c('Sampling Site', 'pH (water)', 'default_x', 'Default', ' ', intToUtf8(c(0x6E29, 0x5EA6))) %in% names(of(x)[[1L]])))
+expect_true(all(lengths(of(x)) > 0L))
+expect_identical(of(put(file = named)), of(x))
+y <- put(file = named, keys = c(subject = 'who'))
+expect_identical(of(y), of(x))
+expect_identical(y$attributes[['subject_key']], 'who')
+expect_identical(cli_main(c('bray', '--counts', named, '--result', file, '--out', tempfile())), 0L)
+y <- read_moxi(file)
+expect_identical(of(y), of(x))
+expect_true('mieco:fn' %in% names(y$attributes))
+expect_identical(as.vector(read_result(file)), as.vector(bray(x)))
+unlink(file)
 
 
 # The moxi package's class. ====

@@ -225,7 +225,7 @@ static void add_field (moxi_writer *w, uint32_t axis, const char *name, uint32_t
 }
 
 //======================================================
-// The structural keys (moxi's specification, 15.1).
+// The structural keys (moxi's specification, D15.3).
 //======================================================
 static const char *const KEY_NAMES[MI_N_KEYS] = { "subject", "time", "batch" };
 
@@ -766,10 +766,9 @@ void mi_moxi_save (const mi_out_t *out, const char *path, moxi_file *f, double d
   moxi_sink           sink = { put_text, (void *) out };
   moxi_writer_options opt;
   moxi_writer_options_init(&opt);
-  opt.allocator               = mi_moxi_memory();
-  opt.allow_unregistered_keys = 1;   // (Of a file that a later moxi wrote.)
-  opt.errbuf                  = why;
-  opt.errbuf_size             = sizeof why;
+  opt.allocator   = mi_moxi_memory();
+  opt.errbuf      = why;
+  opt.errbuf_size = sizeof why;
   int rc = out ? moxi_writer_open(&sink, &opt, &w) : moxi_writer_open_path(path, &opt, &w);
   if (rc != MOXI_OK) mi_error("\"%s\" can't be written: %s.", out ? "-" : path, why);
   mi_moxi_keep_writer(w);

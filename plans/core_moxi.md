@@ -2,7 +2,7 @@
 
 **Status:** built (2026-12-26). Part of
 [core_library.md](core_library.md); [cli.md](cli.md) is the contract of the
-command line, and moxi's own `spec/moxi-format.md` (section 15.6, "Results") and
+command line, and moxi's own specification (`spec/standard-usage.md`, U6, "Results") and
 `docs/design.md` (sections 7.1 to 7.4, 8, 2.12 and 9) are what this builds on.
 
 **The owner's decisions:** atima will use moxi files as its preferred type, so
@@ -169,7 +169,7 @@ mieco makes the same object again.** It has four layers:
 1. **The study** that the call was given: the counts, the metadata, the tree, or all of
    the file that was given (moxi, BIOM, or a result file with the study in it, whose
    results stay in it too: `bray` in the file of its `pcoa`).
-2. **The result by the format's conventions** (section 15.6), where it has a place:
+2. **The result by the format's conventions** (U6), where it has a place:
 
    | A result of | is |
    |:--|:--|
@@ -271,7 +271,7 @@ that needed nothing. Where mieco reads:
 
 A negative zero is kept in a sparse matrix now, so fewer results need their values twice.
 
-**Keys** (15.1 of the specification): `subject_key`, `time_key` and `batch_key`, and `samp_category` when it has a
+**Keys** (D15.3 of the specification): `subject_key`, `time_key` and `batch_key`, and `samp_category` when it has a
 negative control. `mi_moxi_parts()` gives the samples' columns (`moxi_axis_key()`).
 
 **The switch (the owner, 2026-12-30): key defaults are off unless they are turned on.** mieco doesn't mind which format
@@ -325,11 +325,11 @@ an enum of them, in their order.
 **Result files.** A key of the file holds for each table that has a column of that name, the
 results' too, such as `subject` of `subject_summary()`: the writer refuses one that isn't what the key
 says. `put_table()` makes references of it when all of them are subjects of the file; else the table opts out: its axis has
-the key with a missing value (moxi 15.1, 2026-12-30), and the column keeps its name. (Before, it was renamed `subject_2`.) New metadata (`--data`) with a
+the key with a missing value (moxi D15.3, 2026-12-30), and the column keeps its name. (Before, it was renamed `subject_2`.) New metadata (`--data`) with a
 key's column is written as the key says, or else the samples opt out and the file's key stays for the other tables. `MI_RESULT_VERSION` stays 2: mieco's own
 layout is as it was.
 
-**`samp_category`** (15.3): `negative control` is TRUE, `sample` FALSE, and what is neither (a positive control,
+**`samp_category`** (U3.3): `negative control` is TRUE, `sample` FALSE, and what is neither (a positive control,
 a PCR standard, `Other`) NA, which both tests leave out: a mock community is no true sample. `neg_cont_type` and
 `pos_cont_type` say what a control is made of, and nothing in mieco asks that.
 
@@ -340,3 +340,25 @@ functions take the other's objects, both ways through a file (`test-moxi_keys.r`
 **Left:**
 
 - R has no function that writes a moxi file of a study: `mieco convert`, or the moxi package. (Decided by the owner, 2026-12-30: that is left to moxi.)
+
+
+## 6. Attributes of any name; the specification in three documents (2026-12-31)
+
+moxi at `7361d11`; its library is still 0.7.0 and the format 0.3, and no file's bytes changed.
+
+- **An attribute's key is any text that isn't empty and has no control characters** (D13). A key that the format
+  registers keeps its meaning and type; any other is the user's own. The option `allow_unregistered_keys` of moxi's writer,
+  which `mi_moxi_save()` set, is gone with the rule. Nothing in mieco itself asked for a namespace or for lower case.
+- **mieco's own attributes keep the namespace `mieco:`**: they are a program's state and not a user's (U2.1). What a
+  file says of the result that it holds itself is dropped by that prefix when another result is added.
+- **What goes along:** a file that is given is taken whole by `mieco convert` (with `--keys` too), by a result's file and by Python's
+  `save()`, its attributes with it. When `--data` or `--tree` replaces a part, a new study is made of the parts, without any
+  attributes but the keys, as before.
+- **Reads by exact name.** `$` on a list takes the start of a name too: a user's `default_x` would have been the
+  default matrix. No code in `R/` read attributes that way (`[[`, which is exact, everywhere);
+  `test-read_moxi.r` has such names now, and those that differ from the format's own by case.
+- **The specification** is `spec/file-format.md` (F), `spec/development.md` (D) and `spec/standard-usage.md` (U), with the letter in
+  each citation. The messages of moxi's library cite the rules by the new numbers; `test-read_moxi_format.r` has them.
+- **Tests:** `tests/full/expected/read_moxi_keys.moxi`, which the moxi package wrote (`data-raw/expected/read_moxi.r`), has such
+  attributes on everything that can have them. R, the program in C (`src/cli/tests/cases.json` too, so also where there
+  is no R) and Python (`test_files.py`, where R reads what Python writes) read it and write it again.

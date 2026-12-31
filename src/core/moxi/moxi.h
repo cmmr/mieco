@@ -1,7 +1,9 @@
 /*
  * moxi.h - reference reader and writer for the moxi file format.
  *
- * Format version 0.3 (draft). See spec/moxi-format.md.
+ * Format version 0.3 (draft). Sections in comments are those of the specification:
+ * F of spec/file-format.md, D of spec/development.md and U of
+ * spec/standard-usage.md.
  *
  * Plain C99. No global state. Every function returns a status code and never
  * aborts. Text is UTF-8 and is passed as pointer plus length; it is never
@@ -61,7 +63,7 @@ extern "C" {
 
 /* A file is invalid after MOXI_E_FORMAT and MOXI_E_CHECKSUM. It is unsupported,
  * which means that a newer reader may read it, after MOXI_E_VERSION and
- * MOXI_E_UNSUPPORTED (spec 17). The other codes say nothing about the file. */
+ * MOXI_E_UNSUPPORTED (spec D1). The other codes say nothing about the file. */
 enum {
     MOXI_OK = 0,
     MOXI_E_IO = 1,          /* the source or sink reported a failure        */
@@ -94,7 +96,7 @@ const char *moxi_status_class(int status);
 
 /* ---- codes used in records --------------------------------------------- */
 
-enum { /* physical types, spec 7.2 */
+enum { /* physical types, spec F7.2 */
     MOXI_BOOL = 1,
     MOXI_INT8 = 2,
     MOXI_INT16 = 3,
@@ -114,7 +116,7 @@ enum { /* physical types, spec 7.2 */
  * "unknown" for any other code. */
 const char *moxi_type_name(uint8_t type);
 
-enum { /* logical types, spec 7.4 */
+enum { /* logical types, spec F7.4 */
     MOXI_L_NONE = 0,
     MOXI_L_ENUM = 1,
     MOXI_L_DATE = 2,
@@ -124,7 +126,7 @@ enum { /* logical types, spec 7.4 */
 
 #define MOXI_ARRAY_ORDERED 0x0001u /* ARRAY flags bit 0: ordered enum */
 
-enum { /* owner codes, spec 9.2 */
+enum { /* owner codes, spec F9.2 */
     MOXI_OWNER_FILE = 0,
     MOXI_OWNER_AXIS = 1,
     MOXI_OWNER_FIELD = 2,
@@ -166,7 +168,7 @@ typedef struct moxi_allocator {
     void *ctx;
 } moxi_allocator;
 
-/* ---- registered keys (spec 15) ------------------------------------------- */
+/* ---- registered keys (spec U2) ------------------------------------------- */
 
 typedef struct moxi_key {
     const char *key;
@@ -180,7 +182,8 @@ typedef struct moxi_key {
 
 /* Looks up the attribute key that the format registers for a kind of owner,
  * MOXI_OWNER_FILE to MOXI_OWNER_HIERARCHY. Returns NULL when it registers none
- * of this name; such a key needs a namespace (spec 13). */
+ * of this name: the key is then the user's own, and its value can be anything
+ * (spec D13). */
 const moxi_key *moxi_key_info(uint8_t owner_type, const char *key, size_t key_len);
 /* The registered keys of a kind of owner, one by one from 0; NULL after the
  * last. */
@@ -188,7 +191,7 @@ const moxi_key *moxi_key_at(uint8_t owner_type, uint32_t index);
 
 /* ---- trees --------------------------------------------------------------- */
 
-/* Checks the shape of a tree over an axis of n_tips entries (spec 11.2): every
+/* Checks the shape of a tree over an axis of n_tips entries (spec D11.2): every
  * parent is an internal node that comes after its child, only the last node is
  * without one, and every internal node has a child. moxi_validate does this for
  * the trees of a file. MOXI_E_FORMAT when it is not a tree; err, which may be
@@ -210,7 +213,7 @@ typedef struct moxi_values {
      * Booleans that take a byte or an int each are held as integers, 0 and 1. */
     uint8_t type;
     /* What to store:
-     *   0             the kind that they have (spec 7.5): integers in the
+     *   0             the kind that they have (spec D16.3): integers in the
      *                 narrowest integer type that holds them all, floating-point
      *                 numbers and bitmaps as they are
      *   MOXI_INTEGER  the same for integers that are held as floating point
@@ -257,7 +260,7 @@ typedef struct moxi_open_options {
     moxi_allocator allocator;
     /* Refuse to decode any block larger than this. 0 means 1 GiB. */
     uint64_t max_block_size;
-    /* Refuse a file whose blocks decode to more than this together (spec 5.3).
+    /* Refuse a file whose blocks decode to more than this together (spec D17.2).
      * 0 means the larger of max_block_size and 1024 times the size of the
      * file. */
     uint64_t max_total_size;
@@ -302,7 +305,7 @@ const char *moxi_errmsg(const moxi_file *file);
  * then verifies the hash of the file. */
 int moxi_validate(moxi_file *file);
 
-/* Recomputes the SHA-256 of the file (spec 4.1) and compares it with the
+/* Recomputes the SHA-256 of the file (spec F4.1) and compares it with the
  * one stored in the trailer. MOXI_E_CHECKSUM on a mismatch. */
 int moxi_verify_sha256(moxi_file *file);
 
@@ -410,11 +413,11 @@ uint32_t moxi_find_field(const moxi_file *file, uint8_t owner_type, uint32_t own
                          const char *name, size_t name_len);
 uint32_t moxi_find_attr(const moxi_file *file, uint8_t owner_type, uint32_t owner,
                         const char *key, size_t key_len);
-/* The matrix to use when a caller needs one and names none (spec 15.1): the
+/* The matrix to use when a caller needs one and names none (spec D17.4): the
  * one the file attribute `default` names; without that attribute, the only
  * matrix when there is exactly one. Otherwise MOXI_E_ARG. */
 int moxi_default_matrix(moxi_file *file, uint32_t *matrix_no);
-/* The structural keys (spec 15.1): attributes of the file or of an axis that say which field
+/* The structural keys (spec D15.3): attributes of the file or of an axis that say which field
  * of a table holds the subject, which the time and which the processing batch. */
 enum { MOXI_KEY_SUBJECT = 1, MOXI_KEY_TIME = 2, MOXI_KEY_BATCH = 3 };
 /* The field that a key names for an axis: the one that the axis's own attribute names;
@@ -599,9 +602,6 @@ typedef struct moxi_writer_options {
     int level;
     /* Close a matrix chunk before this many stored entries. 0 means 2^22. */
     uint64_t chunk_entries;
-    /* Non-zero lets keys without a namespace through even when the format
-     * does not register them. Only for programs that copy a file (spec 13). */
-    int allow_unregistered_keys;
     /* For moxi_writer_open_path: non-zero makes moxi_writer_finish read the
      * new file back and run moxi_validate on it before it gets its name. The
      * writer itself does not check rules that need decoded arrays, such as
@@ -743,7 +743,7 @@ int moxi_add_field(moxi_writer *writer, uint8_t owner_type, uint32_t owner,
 int moxi_add_attr(moxi_writer *writer, uint8_t owner_type, uint32_t owner,
                   const char *key, size_t key_len, uint32_t array, int scalar);
 
-/* Every file has `file_written` and `file_writer` attributes (spec 15.1).
+/* Every file has `file_written` and `file_writer` attributes (spec D15.1).
  * moxi_writer_finish fills in whatever the caller did not set: the current
  * time and "moxi-c <version>". Set file_written to get the same bytes, and
  * so the same hash, on every run.
@@ -754,7 +754,7 @@ int moxi_add_attr(moxi_writer *writer, uint8_t owner_type, uint32_t owner,
 int moxi_set_file_written(moxi_writer *writer, int64_t microseconds);
 int moxi_set_file_writer(moxi_writer *writer, const char *program);
 
-/* The SHA-256 of the file (spec 4.1), available once moxi_writer_finish has
+/* The SHA-256 of the file (spec F4.1), available once moxi_writer_finish has
  * succeeded. The writer computes it; a caller cannot set it. */
 int moxi_writer_sha256(const moxi_writer *writer, uint8_t sha256[32]);
 
@@ -792,7 +792,7 @@ typedef struct moxi_matrix_spec {
 } moxi_matrix_spec;
 
 /* Low level: declare a matrix, then add its chunks in row order. The arrays
- * must already follow spec 10.2 and 10.3 for the layout and the implicit value, which are
+ * must already follow spec D10.2 and D10.3 for the layout and the implicit value, which are
  * those of the enums above; for a dense matrix, implicit is 0. */
 int moxi_begin_matrix(moxi_writer *writer, const moxi_matrix_spec *spec, uint8_t elem_type,
                       uint8_t layout, uint8_t implicit, uint32_t *matrix_no);
@@ -801,7 +801,7 @@ int moxi_add_chunk(moxi_writer *writer, uint32_t matrix_no, uint64_t row_count,
 
 /* High level: hand over the cells as they are in memory, and the library chooses
  * the type (as for all moxi_values), whether the matrix is dense, sparse without its zeros
- * or sparse without its missing cells (spec 10.2), and the chunks (10.3),
+ * or sparse without its missing cells (spec D16.4), and the chunks (D16.5),
  * and puts everything into the order of the file. Cells are not copied but for
  * one chunk at a time; compressed input needs up to 16 bytes per entry besides. */
 typedef struct moxi_cells {
@@ -871,7 +871,7 @@ int moxi_write_matrix(moxi_writer *writer, const moxi_matrix_spec *spec, const m
  * be absent. moxi_validate leaves out the hash. */
 
 /* Starts a dataset. Of the options, the allocator, chunk_entries,
- * allow_unregistered_keys, validate (by moxi_writer_finish_dataset) and errbuf apply. */
+ * validate (by moxi_writer_finish_dataset) and errbuf apply. */
 int moxi_writer_open_dataset(const moxi_writer_options *options, moxi_writer **out);
 
 /* Checks what moxi_writer_finish checks, and hands over the dataset. What is left of the
@@ -939,10 +939,10 @@ typedef struct moxi_change {
  *
  * A writer in memory shares the arrays. A writer of a file copies compressed blocks as they
  * are, after checking them, and writes an array that several objects share for each of
- * them. Unregistered keys are kept. After a failure the writer can only be closed. */
+ * them. After a failure the writer can only be closed. */
 int moxi_add_dataset(moxi_writer *writer, moxi_file *from, const moxi_change *change);
 
-/* A processing step, for the history (spec 14). NULL is what is not known. */
+/* A processing step, for the history (spec U3.6). NULL is what is not known. */
 typedef struct moxi_step {
     const int64_t *time;    /* when it ran: microseconds since 1970-01-01T00:00:00Z. The
                              * library never looks at the clock for it */

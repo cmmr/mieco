@@ -3,9 +3,9 @@
 //
 // A result of mieco's in a moxi file, and back (plans/core_moxi.md, 4;
 // plans/cli.md, "Result files"). The file holds the study that the call was given;
-// the result by the format's own conventions (spec/moxi-format.md, 15.6),
+// the result by the format's own conventions (spec/standard-usage.md, U6),
 // for any program that reads moxi files; a row of the history; and, under the
-// namespace `mieco:`, what makes the same R object, or Python Result, of it again.
+// namespace `mieco:` (U2.1), what makes the same R object, or Python Result, of it again.
 
 #ifndef MIECO_MOXI_RESULT_H
 #define MIECO_MOXI_RESULT_H
