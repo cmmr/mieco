@@ -46,8 +46,11 @@ source('../figure_parts.r', local = TRUE)
     e   <- vapply(1:98, function (b) sum(abs(fit(x <= b))) + sum(abs(fit(x >= b - 1)[-1])), 0)
     which(e <= min(e) + 1e-9 * max(H))[[1]]
   }
-  # SMACOF from eigenvectors times eigenvalues, and the Procrustes fit.
+  # SMACOF from eigenvectors times eigenvalues, and the Procrustes fit, of the
+  # potential distances in mieco's steps (plans/perturbation.md, "PHATE's saddles").
   ref_embed <- function (V, n, k = 2) {
+    step <- 2^(floor(log2(max(V))) + 1 - 30)
+    V  <- floor(V / step + 0.5 + 1e-6) * step
     V  <- as.matrix(structure(V, Size = n, class = 'dist'))
     J  <- diag(n) - 1 / n
     e  <- eigen(J %*% V^2 %*% J, symmetric = TRUE)

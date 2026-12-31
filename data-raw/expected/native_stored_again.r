@@ -36,6 +36,9 @@
 #               distances are rounded to single precision ("t-SNE's distances", there).
 #   2026-12-31  reread, 1 case: alpha_table() of a result without rows is a table without rows (an error of
 #               data.frame()'s before).
+#   2026-12-31  embed, 183 cases (umap 128, phate 55), and wrappers, 4 of dist_ord() by umap's names: umap()'s start
+#               and phate()'s potential distances are taken in steps, so that their last bits don't choose the
+#               layout (plans/perturbation.md, "UMAP's start and PHATE's saddles").
 
 library(mieco)
 attach(loadNamespace('mieco'), name = 'all_mieco')

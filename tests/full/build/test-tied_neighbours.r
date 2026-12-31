@@ -131,3 +131,61 @@ for (s in 1:3) expect_identical(bits(quiet(tsne(jitter(d, s), max_iters = 300L))
 for (e in c(-900, -60, 300, 490)) expect_identical(bits(quiet(tsne(others$counts * 2^e, max_iters = 300L))), bits(quiet(tsne(others$counts, max_iters = 300L))))
 # The others see the distances as they are.
 expect_false(identical(bits(quiet(pcoa(jitter(others$norm, 1L)))), bits(quiet(pcoa(others$norm)))))
+
+
+#--------------------------------------------------
+# umap() amplifies a last bit of its start, which is taken in steps: the same bits. On a grid the last
+# bits were seen in most runs, and in some of a table without ties once it has some hundred samples.
+#--------------------------------------------------
+layout <- function (x) as.vector(unclass(x))
+grids  <- list(
+  grid = ties$grid,
+  rect = dist(expand.grid(1:12, 1:7)),
+  cube = ties$cube,
+  line = dist(1:30) )
+set.seed(1)
+many   <- dist(matrix(rnorm(600L * 6L), 600L))
+for (nm in names(c(ties, others, grids[c('rect', 'line')]))) for (how in list(list(), list(init = 'pcoa', n_neighbors = 6L), list(n_axes = 3L))) {
+  d     <- c(ties, others, grids)[[nm]]
+  call  <- function (d, ...) quiet(do.call(umap, c(list(d, n_epochs = 100L, ...), how)))
+  plain <- call(d)
+  for (s in 1:3) expect_identical(layout(call(jitter(d, s))), layout(plain), info = paste('umap', nm, deparse(how), s))
+}
+plain <- quiet(umap(many, n_epochs = 20L))
+for (s in 1:10) expect_identical(layout(quiet(umap(jitter(many, s), n_epochs = 20L))), layout(plain), info = paste('umap, 600 samples', s))
+# (Its start is that of before to half a step, 2^-13. A matrix is used as it is.)
+start <- quiet(umap(others$norm, n_epochs = 0L, init = 'pcoa'))
+exact <- .Call(C_umap_scale, unclass(quiet(pcoa(others$norm, n_axes = 2L)))[, 1:2], 1e-4)
+expect_true(max(abs(abs(unclass(start)[]) - abs(exact))) <= 1e-4 * 2^-12)
+own   <- cbind(1:60 / 7, (1:60 / 7) %% 1)
+expect_equal(abs(layout(quiet(umap(others$norm, n_epochs = 0L, init = own)))), as.vector(abs(scale(own, scale = FALSE))), tolerance = 1e-15)
+
+
+#--------------------------------------------------
+# phate(): its scaling leaves a start as symmetric as the data in the direction of the last bits, and
+# so to another layout. The potential distances are taken in steps. And a distance that ties with
+# the bandwidth is the bandwidth, whatever the power that `decay` takes it to.
+#--------------------------------------------------
+for (nm in names(c(ties, others[c('norm', 'counts', 'groups')], grids[c('rect', 'line')]))) for (how in list(list(), list(t = 4L), list(n_axes = 3L, n_neighbors = 3L), list(gamma = 0), list(decay = 3e9), list(decay = 1e300))) {
+  d     <- c(ties, others, grids)[[nm]]
+  call  <- function (d) quiet(do.call(phate, c(list(d), how)))
+  plain <- call(d)
+  for (s in 1:3) {
+    x <- call(jitter(d, s))
+    expect_true(moved(plain, x) < 1e-9 && identical(attr(x, 't'), attr(plain, 't')) && identical(attr(x, 'n_iters'), attr(plain, 'n_iters')), info = paste('phate', nm, deparse(how), s))
+  }
+}
+
+
+#--------------------------------------------------
+# Both: the same bits again, and for any number of threads (enough samples that there are several).
+#--------------------------------------------------
+wide_grid <- dist(expand.grid(1:30, 1:20))
+for (nm in c('grid', 'norm', 'wide_grid', 'many')) {
+  d <- switch(nm, grid = ties$grid, norm = others$norm, wide_grid = wide_grid, many = many)
+  for (fn in c('umap', 'phate')) {
+    call  <- function (cpus) quiet(if (fn == 'umap') umap(d, n_epochs = 60L, cpus = cpus) else phate(d, cpus = cpus))
+    plain <- call(1L)
+    for (cpus in c(1L, 2L, 4L)) expect_identical(call(cpus), plain, info = paste(fn, nm, cpus, 'threads'))
+  }
+}
