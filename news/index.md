@@ -2,6 +2,16 @@
 
 ## mieco 0.1.0
 
+- [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md),
+  [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md),
+  [`plot_ternary()`](https://cmmr.github.io/mieco/reference/plot_ternary.md),
+  [`plot_frequency()`](https://cmmr.github.io/mieco/reference/plot_frequency.md)
+  and
+  [`coda_dendrogram()`](https://cmmr.github.io/mieco/reference/coda_dendrogram.md)
+  have a Galaxy tool and an nf-core module each. The figure is the main
+  output, as SVG, PDF or PNG, of any size (a PNG of any resolution); the
+  table that it draws is the second.
+
 - `mieco predict --model fit.moxi --counts new.tsv` on the command line:
   what a fitted model
   ([`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md),
