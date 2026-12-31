@@ -571,8 +571,8 @@ def plot_ternary(
     Figure
         The figure, a `mieco.Figure`. Its `table` is what R's function returns, a `Result`. A data frame
         with one row per point (sample or feature): the three closed proportions as drawn (centred, with
-        `center=True), named after the parts or groups; `x`and`y`, the point's coordinates; and
-        `group`(samples mode, with`groups`) or `abundance` (features mode: the mean relative abundance
+        `center=True`), named after the parts or groups; `x` and `y`, the point's coordinates; and
+        `group` (samples mode, with `groups`) or `abundance` (features mode: the mean relative abundance
         that sizes the point). Its attributes:
 
         - `mode`: `"samples"` or `"features"`.

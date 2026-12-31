@@ -1,0 +1,102 @@
+{
+    "coda_dendrogram of a study": {
+        "content": [
+            "balance\tnumerator\tdenominator\tgroup\tn\tmean\tvar\tvar_prop\tq05\tq25\tq50\tq75\tq95\tx\ty",
+            "test.moxi",
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_CODADENDROGRAM",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-31T17:12:05.047404774",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "coda_dendrogram of a study - stub": {
+        "content": [
+            {
+                "figure": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.svg:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "moxi": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.moxi:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "tsv": [
+                    [
+                        {
+                            "id": "test"
+                        },
+                        "test.tsv:md5,d41d8cd98f00b204e9800998ecf8427e"
+                    ]
+                ],
+                "versions_mieco": [
+                    [
+                        "MIECO_CODADENDROGRAM",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-31T17:12:52.649746008",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "coda_dendrogram of a study - png": {
+        "content": [
+            "test.png",
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_CODADENDROGRAM",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-31T17:12:35.909907153",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    },
+    "coda_dendrogram of a study - pdf": {
+        "content": [
+            "test.pdf",
+            {
+                "versions_mieco": [
+                    [
+                        "MIECO_CODADENDROGRAM",
+                        "mieco",
+                        "0.1.0"
+                    ]
+                ]
+            }
+        ],
+        "timestamp": "2026-12-31T17:12:18.967878096",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.9"
+        }
+    }
+}

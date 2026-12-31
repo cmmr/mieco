@@ -39,6 +39,12 @@ FILES = {
     "table": ("*.tsv", "Table"),
 }
 FIGURES = ("svg", "pdf", "png")  # The formats of a figure: the one that ext.args names.
+# Of a function that draws a table (plot_composition()) the figure is the main output, always there: the format
+# that ext.args names, as the program reads it, or SVG.
+SUFFIX = """\
+    def args = task.ext.args ?: ''
+    prefix = task.ext.prefix ?: "${meta.id}"
+    suffix = args.find(/(?i)--plot\\.format[\\s=]+['"]?(svg|pdf|png)/) { found -> found[1].toLowerCase() } ?: 'svg'"""
 SKIP = {"pairs", "margin", "cpus", "taxa_dm", "centroids", "patterns", "assoc_args", "network_args", "permutations"}
 
 
@@ -113,21 +119,29 @@ def main_nf(fn):
         inputs.append(f"    tuple val(meta{n if n > 1 else ''}), path({name})")
     inputs += [f"    val {name}" for name, _ in values(fn)]
     out = "nwk" if is_tree(fn) else "tsv"
-    outputs = [f'    tuple val(meta), path("${{prefix}}.{out}"), emit: {out}']
+    drawn = common.draws(fn)
+    outputs = ['    tuple val(meta), path("${prefix}.${suffix}"), emit: figure'] if drawn else []
+    outputs += [f'    tuple val(meta), path("${{prefix}}.{out}"), emit: {out}']
     if not is_tree(fn):
         outputs += ['    tuple val(meta), path("${prefix}.moxi"), emit: moxi']
+    if not is_tree(fn) and not drawn:
         outputs += ['    tuple val(meta), path("${prefix}.*.tsv"), emit: parts, optional: true']
     if draws(fn):
         outputs += [f'    tuple val(meta), path("*.{f}"), emit: {f}, optional: true' for f in FIGURES]
     outputs += ['    tuple val("${task.process}"), val(\'mieco\'), eval("mieco --version | sed \'s/^mieco //\'"), topic: versions, emit: versions_mieco']
-    body = [f"mieco {fn}", *lines, "$args", "--cpus $task.cpus", f"--out ${{prefix}}.{out}", *([] if is_tree(fn) else ["--result ${prefix}.moxi"])]
+    body = [f"mieco {fn}", *lines, "$args", "--cpus $task.cpus", *(["--plot ${prefix}.${suffix}"] if drawn else []), f"--out ${{prefix}}.{out}", *([] if is_tree(fn) else ["--result ${prefix}.moxi"])]
     same = [n for n, _, t in in_files(fn)]
     guard = [
         f"    if ([{', '.join(same)}].flatten().any {{ it -> \"${{it}}\" in {names} }}) {{ error(\"Input and output names are the same, set prefix in module configuration to disambiguate!\") }}"
         for names in (['["${prefix}.tsv", "${prefix}.moxi"]'] if not is_tree(fn) else ['["${prefix}.nwk"]'])
     ]  # fmt: skip
-    files = [f"touch ${{prefix}}.{out}", *([] if is_tree(fn) else ["touch ${prefix}.moxi"])]
+    files = [*(["touch ${prefix}.${suffix}"] if drawn else []), f"touch ${{prefix}}.{out}", *([] if is_tree(fn) else ["touch ${prefix}.moxi"])]
     label = "process_medium" if any(a in arguments(fn) for a in ("permutations", "n_draws", "n_bootstraps", "n_trees")) else "process_low"
+    before = SUFFIX if drawn else """\
+    def args = task.ext.args ?: ''
+    prefix = task.ext.prefix ?: "${meta.id}\""""
+    stub = SUFFIX if drawn else """\
+    prefix = task.ext.prefix ?: "${meta.id}\""""
     return f"""\
 process MIECO_{module_name(fn).upper()} {{
     tag "$meta.id"
@@ -148,15 +162,14 @@ process MIECO_{module_name(fn).upper()} {{
     task.ext.when == null || task.ext.when
 
     script:
-    def args = task.ext.args ?: ''
-    prefix = task.ext.prefix ?: "${{meta.id}}"
+{before}
 {chr(10).join(lets + guard)}
     \"\"\"
     {(' ' + chr(92) * 2 + chr(10) + '        ').join(body)}
     \"\"\"
 
     stub:
-    prefix = task.ext.prefix ?: "${{meta.id}}"
+{stub}
     \"\"\"
     {(chr(10) + '    ').join(files)}
     \"\"\"
@@ -238,9 +251,13 @@ input:
     out += "output:\n"
     kind = "nwk" if is_tree(fn) else "tsv"
     outs = [(kind, f"${{prefix}}.{kind}", f"*.{kind}", "Tree, in Newick format" if is_tree(fn) else "The result's table")]
+    if common.draws(fn):
+        figure = "The figure: SVG, or PDF or PNG where ext.args asks for it: --plot.format pdf, or --plot.format png --plot.dpi 300. Its size is --plot.width and --plot.height, in inches"
+        outs = [("figure", "${prefix}.${suffix}", "*.{svg,pdf,png}", figure), (kind, f"${{prefix}}.{kind}", f"*.{kind}", "The table of what is drawn")]
     if not is_tree(fn):
+        outs += [("moxi", "${prefix}.moxi", "*.moxi", "The whole result, for other mieco modules, R (mieco) and Python (mieco.read_result())")]
+    if not is_tree(fn) and not common.draws(fn):
         outs += [
-            ("moxi", "${prefix}.moxi", "*.moxi", "The whole result, for other mieco modules, R (mieco) and Python (mieco.read_result())"),
             ("parts", "${prefix}.*.tsv", "*.*.tsv", "Other tables of the result, where ext.args asks for them: --part " + f"{(entry(fn)['returns'].get('parts') or ['name'])[-1]} <prefix>.<name>.tsv"),
         ]  # fmt: skip
     if draws(fn):
@@ -309,7 +326,11 @@ def nf_test(fn):
     for k, (name, _) in enumerate(vals, len(files)):
         v = given.pop(name)
         lines.append(f"input[{k}] = '{v}'" if not isinstance(v, list) else f"input[{k}] = [{', '.join(repr(str(x)) for x in v)}]")
-    more = [w if re.fullmatch(r"[\w.=-]+", w) else f"'{w}'" for w in word_list(fn, given)[1:]]
+    if common.draws(fn) and "feature_groups" in given:  # (word_list() has a table's column in place of the rank.)
+        more = ["--feature_groups", given.pop("feature_groups")]
+    else:
+        more = []
+    more += [w if re.fullmatch(r"[\w.=-]+", w) else f"'{w}'" for w in word_list(fn, given)[1:]]
     inputs = "\n".join(" " * 16 + line for line in lines)
     check = (
         "{ assert snapshot(process.out.nwk, process.out.findAll { key, val -> key.startsWith('versions') }).match() }"
@@ -329,6 +350,22 @@ process {{
     }}
 }}
 """
+    if not common.draws(fn):
+        cases = [("", more, check, ""), (" - stub", [], STUB, "-stub")]
+    else:  # A test for each format.
+        figure = "path(process.out.figure[0][1])"
+        named = """,
+                { assert snapshot(
+                    file(process.out.figure[0][1]).name,
+                    process.out.findAll { key, val -> key.startsWith('versions') }
+                ).match() }"""
+        cases = [
+            ("", more, f"{{ assert {figure}.text.contains('Blautia') }},\n{' ' * 16}{check}", ""),
+            (" - pdf", [*more, "--plot.format", "pdf"], f"{{ assert {figure}.bytes[0..3] == '%PDF'.bytes.toList() }}{named}", ""),
+            (" - png", [*more, "--plot.format", "png", "--plot.dpi", "72"], f"{{ assert javax.imageio.ImageIO.read({figure}.toFile()).width == 504 }}{named}", ""),
+            (" - stub", [], STUB, "-stub"),
+        ]  # fmt: skip
+    tests = "\n".join(one_test(f"{fn} of a study{name}", options, " ".join(words), inputs, asserts) for name, words, asserts, options in cases)
     test = f"""\
 nextflow_process {{
 
@@ -342,11 +379,23 @@ nextflow_process {{
     tag "mieco"
     tag "mieco/{module_name(fn)}"
 
-    test("{fn} of a study") {{
+{tests}
+}}
+"""
+    return test, config
 
+
+STUB = "{ assert snapshot(sanitizeOutput(process.out)).match() }"
+
+
+def one_test(name, options, args, inputs, check):
+    first = f'\n        options "{options}"\n' if options else ""
+    return f"""\
+    test("{name}") {{
+{first}
         when {{
             params {{
-                module_args = "{' '.join(more)}"
+                module_args = "{args}"
             }}
             process {{
                 \"\"\"
@@ -363,34 +412,7 @@ nextflow_process {{
         }}
 
     }}
-
-    test("{fn} of a study - stub") {{
-
-        options "-stub"
-
-        when {{
-            params {{
-                module_args = ""
-            }}
-            process {{
-                \"\"\"
-{inputs}
-                \"\"\"
-            }}
-        }}
-
-        then {{
-            assert process.success
-            assertAll(
-                {{ assert snapshot(sanitizeOutput(process.out)).match() }}
-            )
-        }}
-
-    }}
-
-}}
 """
-    return test, config
 
 
 def module(fn):

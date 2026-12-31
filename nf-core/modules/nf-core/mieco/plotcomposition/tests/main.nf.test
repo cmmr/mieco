@@ -1,0 +1,146 @@
+nextflow_process {
+
+    name "Test Process MIECO_PLOTCOMPOSITION"
+    script "../main.nf"
+    process "MIECO_PLOTCOMPOSITION"
+    config "./nextflow.config"
+
+    tag "modules"
+    tag "modules_nfcore"
+    tag "mieco"
+    tag "mieco/plotcomposition"
+
+    test("plot_composition of a study") {
+
+        when {
+            params {
+                module_args = "--feature_groups Family --groups diet --n_feature_groups 6"
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test' ],
+                    file(params.modules_testdata_base_path + 'mieco/study.biom', checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'study' ],
+                    file(params.modules_testdata_base_path + 'mieco/metadata.tsv', checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert path(process.out.figure[0][1]).text.contains('Blautia') },
+                { assert path(process.out.tsv[0][1]).readLines().size() > 1 },
+                { assert file(process.out.moxi[0][1]).size() > 200 },
+                { assert snapshot(
+                    path(process.out.tsv[0][1]).readLines()[0],
+                    file(process.out.moxi[0][1]).name,
+                    process.out.findAll { key, val -> key.startsWith('versions') }
+                ).match() }
+            )
+        }
+
+    }
+
+    test("plot_composition of a study - pdf") {
+
+        when {
+            params {
+                module_args = "--feature_groups Family --groups diet --n_feature_groups 6 --plot.format pdf"
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test' ],
+                    file(params.modules_testdata_base_path + 'mieco/study.biom', checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'study' ],
+                    file(params.modules_testdata_base_path + 'mieco/metadata.tsv', checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert path(process.out.figure[0][1]).bytes[0..3] == '%PDF'.bytes.toList() },
+                { assert snapshot(
+                    file(process.out.figure[0][1]).name,
+                    process.out.findAll { key, val -> key.startsWith('versions') }
+                ).match() }
+            )
+        }
+
+    }
+
+    test("plot_composition of a study - png") {
+
+        when {
+            params {
+                module_args = "--feature_groups Family --groups diet --n_feature_groups 6 --plot.format png --plot.dpi 72"
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test' ],
+                    file(params.modules_testdata_base_path + 'mieco/study.biom', checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'study' ],
+                    file(params.modules_testdata_base_path + 'mieco/metadata.tsv', checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert javax.imageio.ImageIO.read(path(process.out.figure[0][1]).toFile()).width == 504 },
+                { assert snapshot(
+                    file(process.out.figure[0][1]).name,
+                    process.out.findAll { key, val -> key.startsWith('versions') }
+                ).match() }
+            )
+        }
+
+    }
+
+    test("plot_composition of a study - stub") {
+
+        options "-stub"
+
+        when {
+            params {
+                module_args = ""
+            }
+            process {
+                """
+                input[0] = [
+                    [ id:'test' ],
+                    file(params.modules_testdata_base_path + 'mieco/study.biom', checkIfExists: true)
+                ]
+                input[1] = [
+                    [ id:'study' ],
+                    file(params.modules_testdata_base_path + 'mieco/metadata.tsv', checkIfExists: true)
+                ]
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assertAll(
+                { assert snapshot(sanitizeOutput(process.out)).match() }
+            )
+        }
+
+    }
+
+}

@@ -1,0 +1,259 @@
+<tool id="mieco_plot_frequency" name="mieco plot_frequency" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Plot Feature Frequency against DNA Concentration (decontam)</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco plot_frequency
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        --conc "\$(column '$samples_data.data' $samples_data.conc)"
+        #if $samples_data.neg
+            --neg "\$(column '$samples_data.data' $samples_data.neg)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        --conc '$samples_data.conc'
+        #if str($samples_data.neg).strip()
+            --neg '$samples_data.neg'
+        #end if
+    #end if
+    --features
+    #for $word in [w.strip() for w in str($features).replace('__cn__', '\n').splitlines() if w.strip()]
+        '$word'
+    #end for
+    #if str($norm) != 'percent'
+        --norm '$norm'
+    #end if
+    #if str($models) != 'true'
+        --models $models
+    #end if
+    #if str($log) != 'true'
+        --log $log
+    #end if
+    #if str($legend) != 'right'
+        --legend '$legend'
+    #end if
+    --plot.format '$figure.file.format'
+    #if str($figure.file.format) == 'png'
+        #if float(str($figure.file.dpi)) != 150
+            --plot.dpi $figure.file.dpi
+        #end if
+    #end if
+    #if float(str($figure.width)) != 7
+        --plot.width $figure.width
+    #end if
+    #if float(str($figure.height)) != 7
+        --plot.height $figure.height
+    #end if
+    #if str($figure.main).strip()
+        --main '$figure.main'
+    #end if
+    --plot '$figure_file'
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="table" selected="true">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--conc" type="data_column" data_ref="data" use_header_names="true" label="Each sample's DNA concentration, as for decontam()" help="Required."/>
+                <param argument="--neg" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Neg" help="Optional: which samples are negative controls, as for decontam()."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--conc" type="text" optional="false" label="Each sample's DNA concentration, as for decontam()" help="Required. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--neg" type="text" optional="true" label="Neg" help="Optional: which samples are negative controls, as for decontam(). The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--features" type="text" area="true" optional="false" label="The features to plot" help="Their names, their 1-based indices, or a logical vector with one value per feature. One per line.">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--norm" type="select" label="Norm" help="Percent (the default): each sample's values are divided by its total, as decontam's normalize = yes.">
+            <option value="none">none</option>
+            <option value="percent" selected="true">percent: Relative Abundance</option>
+        </param>
+        <param argument="--models" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Whether to draw the two fitted lines"/>
+        <param argument="--log" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Whether both axes are on a log scale"/>
+        <param argument="--legend" type="select" label="Where the legend goes, outside the plot" help="Right (the default) or bottom, or nothing (or no) for none.">
+            <option value="right" selected="true">right</option>
+            <option value="bottom">bottom</option>
+            <option value="false">none</option>
+        </param>
+        <section name="figure" title="Figure" expanded="true">
+            <conditional name="file">
+                <param name="format" type="select" label="Format of the figure" help="SVG and PDF can be enlarged and edited; PNG is a picture.">
+                    <option value="svg" selected="true">SVG</option>
+                    <option value="pdf">PDF</option>
+                    <option value="png">PNG</option>
+                </param>
+                <when value="svg"/>
+                <when value="pdf"/>
+                <when value="png">
+                    <param name="dpi" type="integer" value="150" min="1" label="Pixels to the inch" help="150 is for a screen; 300 or 600 for print."/>
+                </when>
+            </conditional>
+            <param name="width" type="float" value="7" min="0.1" label="Width of the figure, in inches"/>
+            <param name="height" type="float" value="7" min="0.1" label="Height of the figure, in inches"/>
+            <param name="main" type="text" optional="true" label="Title of the figure" help="Empty: the figure's own.">
+                <expand macro="sanitize"/>
+            </param>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The figure and the table of what it draws are always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="figure_file" format="svg" label="${tool.name} on ${on_string}">
+            <change_format>
+                <when input="figure.file.format" value="pdf" format="pdf"/>
+                <when input="figure.file.format" value="png" format="png"/>
+            </change_format>
+        </data>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}: table"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="3">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="conc" value="11"/>
+            </conditional>
+            <param name="features" value="Bacteroides&#10;Blautia"/>
+            <section name="figure">
+                <conditional name="file">
+                    <param name="format" value="svg"/>
+                </conditional>
+            </section>
+            <param name="outputs" value="result"/>
+            <output name="figure_file" ftype="svg">
+                <assert_contents>
+                    <has_text text="&lt;svg"/>
+                    <has_text text="Blautia"/>
+                </assert_contents>
+            </output>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--features "/>
+                <has_text text="--conc "/>
+                <has_text text="--data "/>
+                <has_text text="--plot "/>
+            </assert_command>
+        </test>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="conc" value="11"/>
+            </conditional>
+            <param name="features" value="Bacteroides&#10;Blautia"/>
+            <section name="figure">
+                <conditional name="file">
+                    <param name="format" value="pdf"/>
+                </conditional>
+                <param name="main" value="Gut &amp; diet"/>
+            </section>
+            <output name="figure_file" ftype="pdf">
+                <assert_contents>
+                    <has_text text="%PDF-1.4"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--main "/>
+            </assert_command>
+        </test>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="conc" value="11"/>
+            </conditional>
+            <param name="features" value="Bacteroides&#10;Blautia"/>
+            <section name="figure">
+                <conditional name="file">
+                    <param name="format" value="png"/>
+                    <param name="dpi" value="72"/>
+                </conditional>
+                <param name="width" value="5"/>
+                <param name="height" value="4"/>
+            </section>
+            <output name="figure_file" ftype="png">
+                <assert_contents>
+                    <has_image_width width="360"/>
+                    <has_image_height height="288"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--plot.dpi "/>
+                <has_text text="--plot.width "/>
+                <has_text text="--plot.height "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Plot Feature Frequency against DNA Concentration (decontam)
+=============================================================
+
+decontam's frequency test in pictures (decontam's own function of the same name, drawn with base graphics): each sample's relative abundance of a feature against its DNA concentration, on log scales, with the two models that ``decontam()``'s frequency score compares. A contaminant falls along the line of slope -1 (frequency ∝1/C); a true sequence along the horizontal line (frequency independent of C).
+
+**What it gives**
+
+The figure, as SVG, PDF or PNG, and a table of what it draws. The moxi file has all that R's function returns, as its help says it:
+
+A data frame of what was drawn: ``feature``, ``sample`` (the sample's name, or index), ``conc``, ``neg`` and ``abundance`` (after ``norm``), one row per feature and sample.
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+**Not offered here**
+
+- ``sub, caption, xlab, ylab, cex``: The other titles, and the size of the text.
+
+The function's own page: https://cmmr.github.io/mieco/reference/plot_frequency.html
+    ]]></help>
+    <expand macro="citations">
+    </expand>
+</tool>

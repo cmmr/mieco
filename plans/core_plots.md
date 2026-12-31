@@ -698,7 +698,7 @@ attribute off and gives the three to `.plot`, with its device. So the core's fun
 | Command line | `--out`, `--result` | `--plot`, which must be given. `--main`, `--xlab`, ... are flags of the command's own |
 
 `cli_table()` has the table: of `plot_composition()` its `table`, a row per sample and segment; of `plot_abundance()` its `values`, a row per feature.
-In the schema a function that draws has `returns$figure`, `coda_dendrogram()` too. Galaxy and nf-core have none of the five (`ABOUT`, `galaxy_tools.py`): see the open decisions.
+In the schema a function that draws has `returns$figure`, `coda_dendrogram()` too. Galaxy and nf-core have had a tool and a module of each since 2026-12-31 (below, decision 3).
 
 **How it was tested.** The old code and the new were run on the same calls, and value, attributes, visibility, warnings, messages, errors
 and the figure's node compared by `identical()`:
@@ -868,6 +868,6 @@ One worker can take a row; 4 to 8 in parallel.
 2. *(Done 2026-12-30, the owner asked: `save_plot(x, file, type, width, height, dpi, format, ...)`, `R/save_plot.r`; R's names of colours; any `dpi` of at least 1 within the PNG limits.)* **A function of R's that saves a figure by the core** (`save_plot(x, file, width, height, dpi, ...)`): the same PDF, PNG or SVG on every machine,
    also where R has no cairo, and the same as the command line's and Python's. All of it is there but the export and its help. *Yes, if R users ask for
    it:* `pdf()` and `png()` do for most. Its colours should then be R's by name, unlike the command line's.
-3. **Tools in Galaxy, and modules of nf-core, for the five that draw a table.** They have none: a tool's outputs there are a table and a result, and its
-   figure is of that. `plot_composition()` is what a user of Galaxy would ask for first. *A tool of its own for it and `plot_abundance()`, with the figure as
-   the main output, when someone asks.*
+3. *(Done 2026-12-31, the owner asked: all five.)* **Tools in Galaxy, and modules of nf-core, for the five that draw a table.** The figure is the main output
+   (SVG, PDF or PNG with its dpi, width and height), and the table that is drawn the second: `common.draws()`, `drawing_part()` of `galaxy_tools.py`, `SUFFIX`
+   of `nfcore_modules.py`; [packaging.md](packaging.md), 3 and 4.

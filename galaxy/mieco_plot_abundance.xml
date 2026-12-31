@@ -1,0 +1,479 @@
+<tool id="mieco_plot_abundance" name="mieco plot_abundance" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>Abundance Heatmap</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+@COLUMN@
+mieco plot_abundance
+    --counts '$counts'
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    #if str($samples_data.source) == 'table'
+        --data '$samples_data.data'
+        #if $samples_data.groups
+            --groups "\$(column '$samples_data.data' $samples_data.groups)"
+        #end if
+        #if $samples_data.annotations
+            --annotations
+            #for $one in str($samples_data.annotations).split(',')
+                "\$(column '$samples_data.data' $one)"
+            #end for
+        #end if
+        #if $samples_data.split
+            --split "\$(column '$samples_data.data' $samples_data.split)"
+        #end if
+    #elif str($samples_data.source) == 'study'
+        --data '$samples_data.data'
+        #if str($samples_data.groups).strip()
+            --groups '$samples_data.groups'
+        #end if
+        #if str($samples_data.annotations).strip()
+            --annotations
+            #for $word in [w.strip() for w in str($samples_data.annotations).replace('__cn__', '\n').splitlines() if w.strip()]
+                '$word'
+            #end for
+        #end if
+        #if str($samples_data.split).strip()
+            --split '$samples_data.split'
+        #end if
+    #end if
+    #if str($groups_of.source) == 'table'
+        --feature_groups "@$groups_of.taxonomy::\$(column '$groups_of.taxonomy' $groups_of.rank)"
+    #elif str($groups_of.source) == 'study'
+        --feature_groups '$groups_of.rank'
+    #end if
+    #if float(str($n_features)) != 30
+        --n_features $n_features
+    #end if
+    #if str($rank) != 'mean'
+        --rank '$rank'
+    #end if
+    #if str($metric) != 'bray'
+        --metric '$metric'
+    #end if
+    #if $dm
+        --dm '$dm'
+    #end if
+    #if str($clust) != 'average'
+        --clust '$clust'
+    #end if
+    #if str($norm_options.norm) != 'percent'
+        --norm '$norm_options.norm'
+    #end if
+    #if str($norm_options.norm) == 'percent'
+        #if str($norm_options.col_scale) != 'log'
+            --col_scale '$norm_options.col_scale'
+        #end if
+    #end if
+    #if str($dendrogram) != 'true'
+        --dendrogram $dendrogram
+    #end if
+    #if str($group_means) != 'false'
+        --group_means $group_means
+    #end if
+    #if str($cell_values) != 'false'
+        --cell_values $cell_values
+    #end if
+    #if str($other) != 'false'
+        --other $other
+    #end if
+    #if str($pseudocount) != ''
+        --pseudocount $pseudocount
+    #end if
+    #if str($legend) != 'right'
+        --legend '$legend'
+    #end if
+    #if $col
+        --col '$col'
+    #end if
+    #if str($key) != 'true'
+        --key $key
+    #end if
+    #if str($panels).strip()
+        --panels
+        #for $word in [w.strip() for w in str($panels).replace('__cn__', '\n').splitlines() if w.strip()]
+            '$word'
+        #end for
+    #end if
+    #if float(str($max_panels)) != 12
+        --max_panels $max_panels
+    #end if
+    --plot.format '$figure.file.format'
+    #if str($figure.file.format) == 'png'
+        #if float(str($figure.file.dpi)) != 150
+            --plot.dpi $figure.file.dpi
+        #end if
+    #end if
+    #if float(str($figure.width)) != 7
+        --plot.width $figure.width
+    #end if
+    #if float(str($figure.height)) != 7
+        --plot.height $figure.height
+    #end if
+    #if str($figure.main).strip()
+        --main '$figure.main'
+    #end if
+    --plot '$figure_file'
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file."/>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <conditional name="samples_data">
+            <param name="source" type="select" label="Metadata of the samples" help="A table with a row per sample, whose first column has the samples' names; or the file of the study itself.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A table of text</option>
+                <option value="study">A moxi or BIOM file that has it, such as that of the counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param argument="--data" type="data" format="tabular" label="Table of metadata"/>
+                <param argument="--groups" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Groups" help="Sorts the samples into panels, one per group, separated by a gap and labelled beneath, and draws the groups as the top annotation bar: the name of a column of data, or a vector with one value per sample (matched by name when both are named, as for permanova())."/>
+                <param argument="--annotations" type="data_column" data_ref="data" use_header_names="true" multiple="true" optional="true" label="Colour bars above the columns, one per variable" help="The names of columns of data, or a data frame with one row per sample (matched by row name when both have names, else in order)."/>
+                <param argument="--split" type="data_column" data_ref="data" use_header_names="true" optional="true" label="Split" help="Draws a block of columns per level of a column of data (each body site, say), named beneath it: its name, or one value per sample, as groups, which then orders and colours the samples within each block."/>
+            </when>
+            <when value="study">
+                <param argument="--data" type="data" format="biom1,binary" label="File that has the metadata" help="The columns are named by hand."/>
+                <param argument="--groups" type="text" optional="true" label="Groups" help="Sorts the samples into panels, one per group, separated by a gap and labelled beneath, and draws the groups as the top annotation bar: the name of a column of data, or a vector with one value per sample (matched by name when both are named, as for permanova()). The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--annotations" type="text" area="true" optional="true" label="Colour bars above the columns, one per variable" help="The names of columns of data, or a data frame with one row per sample (matched by row name when both have names, else in order). Names of columns, one per line.">
+                    <expand macro="sanitize"/>
+                </param>
+                <param argument="--split" type="text" optional="true" label="Split" help="Draws a block of columns per level of a column of data (each body site, say), named beneath it: its name, or one value per sample, as groups, which then orders and colours the samples within each block. The name of a column.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <conditional name="groups_of">
+            <param name="source" type="select" label="Groups of the features" help="Such as their phylum: a colour bar left of the rows.">
+                <option value="none" selected="true">None</option>
+                <option value="table">A column of a table with a row per feature</option>
+                <option value="study">A rank of the taxonomy in the moxi or BIOM file of counts</option>
+            </param>
+            <when value="none"/>
+            <when value="table">
+                <param name="taxonomy" type="data" format="tabular" label="Table of the features" help="Its first column has their names."/>
+                <param name="rank" argument="--feature_groups" type="data_column" data_ref="taxonomy" use_header_names="true" label="Column of groups"/>
+            </when>
+            <when value="study">
+                <param name="rank" argument="--feature_groups" type="text" optional="false" label="Rank" help="Such as Phylum.">
+                    <expand macro="sanitize"/>
+                </param>
+            </when>
+        </conditional>
+        <param argument="--n_features" type="integer" value="30" min="1" label="How many features to draw" help="Those ranked highest. All of them, where there are fewer."/>
+        <param argument="--rank" type="select" label="How the features are ranked" help="By the mean, the median or the largest of their relative abundances, or by the share of the samples that have them (prevalence).">
+            <option value="mean" selected="true">mean</option>
+            <option value="median">median</option>
+            <option value="max">max</option>
+            <option value="prevalence">prevalence</option>
+        </param>
+        <param argument="--metric" type="select" label="Metric" help="The beta_div() metric whose distances order the samples, computed over all features.">
+            <option value="aitchison">Aitchison Distance</option>
+            <option value="alt_gower">Alternative Gower Distance</option>
+            <option value="bhattacharyya">Bhattacharyya Distance</option>
+            <option value="binomial_deviance">Binomial Deviance Dissimilarity</option>
+            <option value="bray_gradient">Bray-Curtis Abundance Gradient</option>
+            <option value="bray_balanced">Bray-Curtis Balanced Variation</option>
+            <option value="bray" selected="true">Bray-Curtis Dissimilarity</option>
+            <option value="canberra">Canberra Distance</option>
+            <option value="cao">Cao Dissimilarity (CYd)</option>
+            <option value="chao_jaccard">Chao-Jaccard Dissimilarity</option>
+            <option value="chebyshev">Chebyshev Distance</option>
+            <option value="chisq_distance">Chi-Square Distance</option>
+            <option value="chord">Chord Distance</option>
+            <option value="clark">Clark's Divergence Distance</option>
+            <option value="sorensen">Dice-Sorensen Dissimilarity</option>
+            <option value="divergence">Divergence</option>
+            <option value="euclidean">Euclidean Distance</option>
+            <option value="gower">Gower Distance</option>
+            <option value="hamming">Hamming Distance</option>
+            <option value="hellinger">Hellinger Distance</option>
+            <option value="horn">Horn-Morisita Dissimilarity</option>
+            <option value="jaccard">Jaccard Distance</option>
+            <option value="jaccard_nestedness">Jaccard Nestedness</option>
+            <option value="jaccard_turnover">Jaccard Turnover</option>
+            <option value="jensen">Jensen-Shannon Distance</option>
+            <option value="jsd">Jensen-Shannon Divergence (JSD)</option>
+            <option value="kulczynski">Kulczynski Dissimilarity</option>
+            <option value="lorentzian">Lorentzian Distance</option>
+            <option value="mahalanobis_distance">Mahalanobis Distance</option>
+            <option value="manhattan">Manhattan Distance</option>
+            <option value="matusita">Matusita Distance</option>
+            <option value="minkowski">Minkowski Distance</option>
+            <option value="morisita">Morisita Dissimilarity</option>
+            <option value="motyka">Motyka Dissimilarity</option>
+            <option value="mountford">Mountford Dissimilarity</option>
+            <option value="ochiai">Otsuka-Ochiai Dissimilarity</option>
+            <option value="psym_chisq">Probabilistic Symmetric Chi-Squared Distance</option>
+            <option value="raup_crick">Raup-Crick Dissimilarity</option>
+            <option value="robust_aitchison">Robust Aitchison Distance</option>
+            <option value="soergel_gradient">Ruzicka Abundance Gradient</option>
+            <option value="soergel_balanced">Ruzicka Balanced Variation</option>
+            <option value="sorensen_turnover">Simpson Dissimilarity (Sorensen Turnover)</option>
+            <option value="soergel">Soergel Distance</option>
+            <option value="sorensen_nestedness">Sorensen Nestedness</option>
+            <option value="squared_chisq">Squared Chi-Squared Distance</option>
+            <option value="squared_chord">Squared Chord Distance</option>
+            <option value="squared_euclidean">Squared Euclidean Distance</option>
+            <option value="topsoe">Topsoe Distance</option>
+            <option value="wave_hedges">Wave Hedges Distance</option>
+        </param>
+        <param argument="--dm" type="data" format="tabular,binary" optional="true" label="Distances between the samples" help="A result file (moxi) of another mieco tool, or a table: square, or a row per pair of samples."/>
+        <param argument="--clust" type="select" label="How the samples and the features are ordered" help="By the leaves of a clustering of them, of any of the linkage methods; pcoa, along the first axis of a principal coordinates analysis; or none, the samples as in the table and the features by rank.">
+            <option value="average" selected="true">average</option>
+            <option value="complete">complete</option>
+            <option value="single">single</option>
+            <option value="ward.D">ward.D</option>
+            <option value="ward.D2">ward.D2</option>
+            <option value="mcquitty">mcquitty</option>
+            <option value="median">median</option>
+            <option value="centroid">centroid</option>
+            <option value="pcoa">pcoa</option>
+            <option value="false">none</option>
+        </param>
+        <conditional name="norm_options">
+            <param argument="--norm" type="select" label="What the colours show" help="Percent (the default), each sample's relative abundances in percent; or clr, the centred log ratios of plot_composition()'s heatmap.">
+                <option value="percent" selected="true">percent: Relative Abundance</option>
+                <option value="clr">clr: Centered Log Ratio</option>
+            </param>
+            <when value="percent">
+                <param argument="--col_scale" type="select" label="How percentages map to colours" help="Log (the default, log10), sqrt or linear.">
+                    <option value="log" selected="true">log</option>
+                    <option value="sqrt">sqrt</option>
+                    <option value="linear">linear</option>
+                </param>
+            </when>
+            <when value="clr"/>
+        </conditional>
+        <param argument="--dendrogram" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Draw the trees of the clustered axes (when clust is a linkage method)"/>
+        <param argument="--group_means" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Group means" help="With groups, draw one column per group, the mean of its samples' values (ampvis2's group_by), in the groups' order, instead of one column per sample."/>
+        <param argument="--cell_values" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Cell values" help="Print each cell's value in it (ampvis2's plot_values), to 2 significant digits."/>
+        <param argument="--other" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Add a row Other at the bottom" help="The total of the features not drawn (ampvis2's showRemainingTaxa)."/>
+        <param argument="--pseudocount" type="float" optional="true" min="0" label="Added to every count before taking logs" help='For norm = "clr", and for a log-ratio metric such as aitchison. Only with norm: clr or with metric: aitchison or philr_distance. Empty: chosen from the data. auto (the default) adds nothing when counts has no zeros, else half the smallest value above zero, to two significant digits (0.5 for counts), and says so (see mieco_conditions); nothing is the same.'>
+            <validator type="in_range" min="0" exclude_min="true"/>
+        </param>
+        <param argument="--legend" type="select" label="Where to draw the annotation bars' legends" help="Right (the default), bottom, or nothing (or no) for none.">
+            <option value="right" selected="true">right</option>
+            <option value="bottom">bottom</option>
+            <option value="false">none</option>
+        </param>
+        <param argument="--col" type="select" optional="true" label="The colour scale, from the smallest value to the largest" help="A gradient's name (list_gradients(), such as roma; -roma reverses it) or colours. None: The plot's default gradient.">
+            <option value="ylorrd">ylorrd</option>
+            <option value="ylgnbu">ylgnbu</option>
+            <option value="blues">blues</option>
+            <option value="viridis">viridis</option>
+            <option value="acton">acton</option>
+            <option value="bamako">bamako</option>
+            <option value="batlow">batlow</option>
+            <option value="bilbao">bilbao</option>
+            <option value="buda">buda</option>
+            <option value="davos">davos</option>
+            <option value="devon">devon</option>
+            <option value="hawaii">hawaii</option>
+            <option value="imola">imola</option>
+            <option value="lajolla">lajolla</option>
+            <option value="lapaz">lapaz</option>
+            <option value="nuuk">nuuk</option>
+            <option value="oslo">oslo</option>
+            <option value="tokyo">tokyo</option>
+            <option value="turku">turku</option>
+            <option value="reds">reds</option>
+            <option value="oranges">oranges</option>
+            <option value="greens">greens</option>
+            <option value="purples">purples</option>
+            <option value="grays">grays</option>
+            <option value="bluered">bluered</option>
+            <option value="bam">bam</option>
+            <option value="berlin">berlin</option>
+            <option value="broc">broc</option>
+            <option value="cork">cork</option>
+            <option value="lisbon">lisbon</option>
+            <option value="roma">roma</option>
+            <option value="tofino">tofino</option>
+            <option value="vanimo">vanimo</option>
+            <option value="vik">vik</option>
+        </param>
+        <param argument="--key" type="boolean" truevalue="true" falsevalue="false" checked="true" label="Draw the colour key on the right"/>
+        <param argument="--panels" type="text" area="true" optional="true" label="Which levels to draw, by name or by number" help="Only with split. One per line.">
+            <expand macro="sanitize"/>
+        </param>
+        <param argument="--max_panels" type="integer" value="12" min="1" label="Max panels" help="The most levels to draw, the first ones; the caption says how many are left out. Only with split."/>
+        <section name="figure" title="Figure" expanded="true">
+            <conditional name="file">
+                <param name="format" type="select" label="Format of the figure" help="SVG and PDF can be enlarged and edited; PNG is a picture.">
+                    <option value="svg" selected="true">SVG</option>
+                    <option value="pdf">PDF</option>
+                    <option value="png">PNG</option>
+                </param>
+                <when value="svg"/>
+                <when value="pdf"/>
+                <when value="png">
+                    <param name="dpi" type="integer" value="150" min="1" label="Pixels to the inch" help="150 is for a screen; 300 or 600 for print."/>
+                </when>
+            </conditional>
+            <param name="width" type="float" value="7" min="0.1" label="Width of the figure, in inches"/>
+            <param name="height" type="float" value="7" min="0.1" label="Height of the figure, in inches"/>
+            <param name="main" type="text" optional="true" label="Title of the figure" help="Empty: the figure's own.">
+                <expand macro="sanitize"/>
+            </param>
+        </section>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The figure and the table of what it draws are always written.">
+            <option value="result">The whole result, as a moxi file: for other mieco tools, R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="figure_file" format="svg" label="${tool.name} on ${on_string}">
+            <change_format>
+                <when input="figure.file.format" value="pdf" format="pdf"/>
+                <when input="figure.file.format" value="png" format="png"/>
+            </change_format>
+        </data>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}: table"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="3">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="groups" value="2"/>
+            </conditional>
+            <param name="n_features" value="12"/>
+            <section name="figure">
+                <conditional name="file">
+                    <param name="format" value="svg"/>
+                </conditional>
+            </section>
+            <param name="outputs" value="result"/>
+            <output name="figure_file" ftype="svg">
+                <assert_contents>
+                    <has_text text="&lt;svg"/>
+                    <has_text text="Blautia"/>
+                </assert_contents>
+            </output>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                    <has_n_columns min="2"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--counts "/>
+                <has_text text="--groups "/>
+                <has_text text="--data "/>
+                <has_text text="--n_features "/>
+                <has_text text="--plot "/>
+            </assert_command>
+        </test>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="groups" value="2"/>
+            </conditional>
+            <param name="n_features" value="12"/>
+            <section name="figure">
+                <conditional name="file">
+                    <param name="format" value="pdf"/>
+                </conditional>
+                <param name="main" value="Gut &amp; diet"/>
+            </section>
+            <output name="figure_file" ftype="pdf">
+                <assert_contents>
+                    <has_text text="%PDF-1.4"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--main "/>
+            </assert_command>
+        </test>
+        <test expect_num_outputs="2">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="groups" value="2"/>
+            </conditional>
+            <param name="n_features" value="12"/>
+            <section name="figure">
+                <conditional name="file">
+                    <param name="format" value="png"/>
+                    <param name="dpi" value="72"/>
+                </conditional>
+                <param name="width" value="5"/>
+                <param name="height" value="4"/>
+            </section>
+            <output name="figure_file" ftype="png">
+                <assert_contents>
+                    <has_image_width width="360"/>
+                    <has_image_height height="288"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--plot.dpi "/>
+                <has_text text="--plot.width "/>
+                <has_text text="--plot.height "/>
+            </assert_command>
+        </test>
+    </tests>
+    <help><![CDATA[
+Abundance Heatmap
+===================
+
+A heatmap of the most abundant features (rows) across samples (columns), coloured by relative abundance on a log scale, with the samples clustered by their community distances (Bray-Curtis by default, or any distance matrix such as UniFrac through ``dm``), the features clustered by their drawn values, and colour bars for sample metadata above the columns: the second most common microbiome figure, after stacked bars.
+
+**What it gives**
+
+The figure, as SVG, PDF or PNG, and a table of what it draws. The moxi file has all that R's function returns, as its help says it:
+
+A list of what was drawn:
+
+- ``values``: the drawn values, features (and ``Other``) by sample columns (or groups, with ``group_means = yes``), in their drawn order: percent, or centred clr. Gaps are not included.
+- ``features``: the drawn features' names, from the top.
+- ``samples``: the drawn samples' positions in ``counts`` (counting those left out), in their drawn order.
+- ``breaks``: the colour scale's breaks, in the units mapped to colours: log10 percent for ``col_scale = "log"``, the square root of percent for ``sqrt``, percent for ``linear``, or clr.
+- ``col``: the colours between the ``breaks``.
+- ``hclust_samples``, ``hclust_features``: the ``stats::hclust()`` trees that ordered the samples and the features, or ``nothing``.
+- ``level`` and ``split`` (with ``split``): each drawn sample's level, a factor, and what was split (``by``, ``levels`` and ``samples``, as in mieco_split).
+
+**Files**
+
+Tables are tab-separated text with a header. A table of counts may also be a BIOM table (JSON or text; not HDF5: ``biom convert --to-json`` first) or a `moxi <https://github.com/cmmr/moxi>`_ file, which holds a whole study: counts, metadata, taxonomy and tree. The result as a moxi file goes into other mieco tools, and into R and Python. Galaxy has no datatype of its own for moxi: such files are ``binary``.
+
+**Not offered here**
+
+- ``sub, caption, xlab, ylab, cex``: The other titles, and the size of the text.
+
+The function's own page: https://cmmr.github.io/mieco/reference/plot_abundance.html
+    ]]></help>
+    <expand macro="citations">
+        <citation type="doi">10.1101/299537</citation>
+        <citation type="doi">10.1093/bioinformatics/btw313</citation>
+        <citation type="doi">10.1371/journal.pone.0061217</citation>
+        <citation type="doi">10.1186/1471-2105-11-45</citation>
+    </expand>
+</tool>

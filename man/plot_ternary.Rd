@@ -130,7 +130,8 @@ instead. They replace the defaults.}
 }
 \value{
 Invisibly, a data frame with one row per point (sample or
-feature): the three closed proportions as drawn (centred, with \verb{center = TRUE), named after the parts or groups; }x\code{and}y\verb{, the point's coordinates; and }group\verb{(samples mode, with}groups\verb{) or }abundance`
+feature): the three closed proportions as drawn (centred, with \code{center = TRUE}), named after the parts or groups; \code{x} and \code{y}, the point's
+coordinates; and \code{group} (samples mode, with \code{groups}) or \code{abundance}
 (features mode: the mean relative abundance that sizes the point). Its
 attributes:
 \itemize{
