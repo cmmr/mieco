@@ -8031,6 +8031,17 @@
     one what is left out is zero. A sparse matrix with the mark that the
     moxi package gives one of these (`moxi_implicit`) is read as what it
     means.
+  - An attribute can have any name: `Sampling Site` or `pH (water)`,
+    with capitals and spaces and without a prefix such as `lab:`. Files
+    that have such names were refused as invalid. They are in
+    `x$attributes` of a
+    [`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)
+    object under the names that they have, and `mieco convert`, the
+    results of calls on the file and Python’s
+    [`save()`](https://rdrr.io/r/base/save.html) keep them.
+  - The number at the end of an error about a file that breaks a rule of
+    the format is that of the rule in moxi’s `spec/development.md`:
+    `(D10.1)`, where it was `(10.1)`.
   - The file can say which columns of the metadata hold the subject and
     the time of each sample
     ([`?read_moxi`](https://cmmr.github.io/mieco/reference/read_moxi.md),
