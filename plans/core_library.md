@@ -2100,7 +2100,7 @@ For the owner; none is settled.
 
 - **The `match_*()` functions, and nine leftovers (2026-12-31).** The ten
   `match_*()` are native, with commands in both programs (the contract had
-  said that they have none: for the owner to confirm).
+  said that they have none; the owner keeps them, 2026-12-31).
   `tests/full/expected/native_match.rds` holds 4,072 calls of the old code.
   A dataset object as `given` when fitting; `Result.save()` of Python writes
   the methods paragraph; `list_metrics(val = "list")` has logicals; Python
