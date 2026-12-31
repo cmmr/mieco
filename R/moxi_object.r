@@ -23,7 +23,7 @@
 #               names and a column per rank, or NULL.
 #   'tree'      A phylo object, or NULL.
 #
-# The matrix is the one that the format's section 15.1 says: the default that
+# The matrix is the one that moxi's specification says (D17.4): the default that
 # the object names, else its only one. `arg` is the argument that `x` was
 # given as.
 #------------------------------------------------------------------------------

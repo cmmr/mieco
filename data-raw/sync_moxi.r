@@ -108,7 +108,7 @@ unreached <- list(
 
     'a directory of more than 4 GiB' = list(
       c('        } else if (count > (id == MX_T_NAMES ? 0xFFFFFFFFu : MX_MAX_RECORDS)) {', NA,
-        '            rc = mx_fail(e, MOXI_E_FORMAT, "table %u has too many records (6.1)", id);') ),
+        '            rc = mx_fail(e, MOXI_E_FORMAT, "table %u has too many records (D6.1)", id);') ),
 
     'the callers rule it out' = list(
       '    case MOXI_OK: return "success";',

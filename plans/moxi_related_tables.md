@@ -5,8 +5,8 @@
 > **2026-12-31 (the owner):** no roles at all. An axis has one flag, for features; axis 0 is the sample axis by its position; the subjects and the batches can be on any axis; what is above and below a sample is told by refs, without recommended names. moxi's library 0.7.0, format still 0.3, and in mieco the same day. What is said of roles below is of before.
 
 **2026-12-30: written into `cmmr/moxi`** (`03cef15`) as version 0.3 of the
-format: `spec/moxi-format.md` (8.1, 15.1 to 15.3, 15.7, 17), `docs/design.md`
-sections 2.1 to 2.4, 12.1 and 12.2, and what is to be implemented in `plans/format-0.3.md` and
+format: now `spec/development.md` (D8.1, D15.2, D15.3, D19) and `spec/standard-usage.md` (U2, U3, U7),
+`docs/design.md` sections 2.1 to 2.4, 12.1 and 12.2, and what is to be implemented in `plans/format-0.3.md` and
 `plans/add-to-file.md` there. Those are the record now; the draft below is
 kept for its reasoning and differs from them where the owner decided
 otherwise on 2026-12-30:
@@ -15,7 +15,7 @@ otherwise on 2026-12-30:
 - the field that `subject_key` names is always a ref to a subject axis;
 - an event axis must have a subject or sample field named by a key;
 - the version is 0.3, and a reader of 0.3 refuses files of 0.2;
-- of 15.3, `subject` and `time_point` are removed; MIxS's
+- of the preferred field names (U3.2), `subject` and `time_point` are removed; MIxS's
   `collection_date` and `host_subject_id` stay;
 - **coverage (`covers`, `bound`, `complete`) is left out for now;**
 - one call that adds a matrix or table to an existing file is planned.
@@ -43,7 +43,7 @@ does not come one row per sample:
 | a table that is not of samples or features | an axis of role 3 ("other") with its fields |
 | a key from one table to another | logical type `ref`: entry numbers of a named axis, checked by readers |
 | a list in a cell | physical type `list` (of enums, refs, numbers, strings) |
-| an empty list against an unknown one | a missing list is not an empty list (7.3), and may have a reason (9.4) |
+| an empty list against an unknown one | a missing list is not an empty list (F7.3), and may have a reason (F9.4) |
 | times | `date`, `datetime`, the field attribute `tz` |
 
 ## Tables
@@ -68,7 +68,7 @@ One axis per kind of thing; one row per thing.
 
 ### More roles for an axis (the owner, 2026-12-27)
 
-An axis's `role` (8.1: one byte) is `sample`, `feature` or `other` today.
+An axis's `role` (F8.1: one byte) is `sample`, `feature` or `other` today.
 It gains two values, `other` moves to the end, and there is **no `entity`
 attribute**:
 
@@ -86,7 +86,7 @@ attribute**:
   others point to is `other`. (`measurement` and `vocabulary` were
   drafted as roles of their own and dropped.)
 - 255 is the largest value of the byte; the specification reserves none
-  of a role's values today (to be confirmed in 8.1 when it is written).
+  of a role's values today (to be confirmed in F8.1 when it is written).
 - **This is the one change of the binary format here.** The codes are
   contiguous, so 3 was `other` and is `subject`. moxi is in development
   (the owner): **a reader does not look at a file's version to read the
@@ -159,7 +159,7 @@ Registered attributes, each the **name of a field**:
 
 ### Controls: MIxS's `samp_category` (the owner, 2026-12-27)
 
-The preferred field `sample_role` (15.3) is **replaced by MIxS's
+The preferred field `sample_role` (now U3.3) is **replaced by MIxS's
 `samp_category`** (MIXS:0001383, "sample category", MIxS 7.0.1), used as
 MIxS defines it:
 
@@ -189,11 +189,10 @@ MIxS defines it:
 A field attribute `role` (study factor, outcome, covariate, block, batch,
 load, location, ...) was drafted and **dropped**: the keys above are
 already much to ask of most users, and nothing would read the tags yet. A
-file may still carry any attribute a tool wants, since unregistered keys
-are allowed; a list is registered when something uses it. Established
-vocabulary to draw on then: "study factor" (ISA-Tab, the Experimental
-Factor Ontology; OBI_0000750), a blocking variable (STATO), exposure,
-outcome and confounder (epidemiology).
+file may still carry any attribute, of any name (D13); a list is registered
+when something uses it. Established vocabulary to draw on then:
+"study factor" (ISA-Tab, the Experimental Factor Ontology; OBI_0000750), a
+blocking variable (STATO), exposure, outcome and confounder (epidemiology).
 
 **The reference level of a factor is its first level** (the first level of
 an enum), always. There is no attribute for it.
@@ -228,10 +227,10 @@ already does, and what a relational database would hold.
 
 ## What would be written
 
-1. Specification: 8.1 (the roles) and 17 (the version), 15.1 and 15.2
-   (the keys, `complete`), 15.3
-   (`covers`, `bound`), a new section "Related tables" with the example
-   above, validation rules (18), a test file (19).
+1. Specification: F8.1 (the roles) and D19 (the version), D15.3 and U2
+   (the keys, `complete`), U3
+   (`covers`, `bound`), a new section "Related tables" (now U7.2) with the
+   example above, validation rules (D18), a test file (D20).
 2. Reference implementation: the checks; setting and reading the keys;
    nothing else.
 3. R and Python packages of moxi: the readers' help.
