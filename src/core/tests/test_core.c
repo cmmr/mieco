@@ -4690,7 +4690,18 @@ static void test_by_name (void) {
       n_fail++;
       fprintf(stderr, "FAILED predict() of %s(): %s; %g numbers, sum %.17g; not %g, %.17g\n", MODELS[k].fn, status == MIECO_OK ? "" : mieco_error(), n, sum, MODELS[k].n, MODELS[k].sum);
     }
+    // `mieco predict`: the same, and a table with a row for each sample (of each block).
+    args = more_args(pool, none, "model", fit, "counts", new_counts, "type", mi_node_string(pool, MODELS[k].type), NULL);
+    if (MODELS[k].given) args = more_args(pool, args, "data", data, NULL);
+    mi_node *said = NULL;
+    CHECK(mieco_call(".predict_new", args, pool, &said) == MIECO_OK);
+    const mi_node *value = said ? mi_node_get(said, "value") : NULL, *frame = said ? mi_node_get(said, "table") : NULL;
+    double         n2 = 0, sum2 = 0, size2 = 0;
+    if (value) digest(value, &n2, &sum2, &size2);
+    CHECK(n2 == n && sum2 == sum);
+    CHECK(frame && strcmp(mi_node_attr(frame, "names")->v.s[blocked], "sample") == 0 && frame->v.list[0]->n == (blocked ? 24 : 12));
   }
+  CHECK(mieco_call(".predict_new", more_args(pool, none, "model", dm, "counts", tab, NULL), pool, &res) == MIECO_INPUT_ERROR && strcmp(mieco_error_arg(), "model") == 0);
   CHECK(mieco_call(".predict", more_args(pool, none, "object", dm, "counts", tab, NULL), pool, &res) == MIECO_INPUT_ERROR && strcmp(mieco_error_arg(), "object") == 0);
 
   // A number that sizes memory has an upper bound (R's COUNT_LIMITS), which is looked at

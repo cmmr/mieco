@@ -46,7 +46,7 @@ draw, or its kinds (\code{attr(x, ".mieco")$kind}, such as
 checked against. A plot that the result doesn't have is an
 error. \code{NULL} (the default) checks each argument against every
 kind of result that the function draws, and accepts it when one
-accepts it.}
+accepts it. And so for \code{"predict"}, of the fitted model.}
 
 \item{supplies}{The arguments that the caller will give the function
 itself, not in \code{args}: those only an R caller gives (\code{r_only} in

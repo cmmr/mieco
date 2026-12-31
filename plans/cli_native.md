@@ -71,7 +71,7 @@ The parts of [cli.md](cli.md), and where they stand:
 
 | Part of the contract | |
 |:--|:--|
-| `mieco <function>`, `run`, `check`, `schema`, `--help`, `help <function>`, `--version`, `convert` | yes, for the 298 native functions (all but `read_tree()`, which has no command) |
+| `mieco <function>`, `run`, `check`, `schema`, `--help`, `help <function>`, `--version`, `predict`, `convert` | yes, for the 298 native functions (all but `read_tree()`, which has no command) |
 | Words, values, `NULL`, `file::part`, `@file`, unknown flags and the nearest one | yes |
 | Lists, sets of columns (`name=~formula`), several tables, a wrapper's method and its arguments | yes |
 | `--out`, `--part`, `--result`, `--call`, `--cpus`, `--null`, `--messages`, `--samples`, `--tree.underscores` | yes |

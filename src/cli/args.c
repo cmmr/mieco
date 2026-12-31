@@ -155,8 +155,11 @@ static void give_words (const cli_param_t *p, const char **words, int n, mi_json
     return;
   }
 
-  // Several files are several tables, by name.
-  if (form == FORM_TABLES || (form == FORM_PATH && n > 1)) {
+  // Several files are several tables, by name. (And one by a name, where there can be
+  // several: a block of a model of diablo().)
+  size_t eq    = strcspn(words[0], "=");
+  int    named = form == FORM_PATH && n == 1 && (cli_types(p) & BIT(P_LIST)) && eq && words[0][eq] && words[0][eq + 1] && !cli_exists(words[0]);
+  if (form == FORM_TABLES || named || (form == FORM_PATH && n > 1)) {
     mi_json_t *tables = mi_json_new(MI_J_OBJECT), *in = mi_json_new(MI_J_OBJECT);
     cli_named(name, words, n, 1, tables, file_of);
     mi_json_set(in, "tables", tables);
@@ -184,7 +187,7 @@ static void give_words (const cli_param_t *p, const char **words, int n, mi_json
     for (int k = 0; k < n; k++) if (words[k][0] == '@') words[k]++;
   }
 
-  int named = 0;
+  named = 0;
   for (int k = 0; k < n; k++) named |= strchr(words[k], '=') != NULL;
   if (p->type == P_COLUMN_SETS || (p->type == P_LIST && named)) {
     mi_json_t *all = mi_json_new(MI_J_OBJECT);

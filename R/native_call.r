@@ -182,7 +182,7 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE, caller = pa
     }
   }
   # (Several tables. What is wrong with one is the core's to say, of that one.)
-  if (fn %in% c('diablo', 'diablo_tune', 'rpca_joint', '.predict') && is.list(args$counts) && !is.object(args$counts))
+  if (fn %in% c('diablo', 'diablo_tune', 'rpca_joint', '.predict', '.predict_new') && is.list(args$counts) && !is.object(args$counts))
     args$counts[] <- lapply(args$counts, function (x) tryCatch(native_counts(if (is.data.frame(x)) as.matrix(x) else x), error = function (e) NULL) %||% x)
   if (fn == 'prune_tree' && !is.null(args[['tips']]) && !is.atomic(args$tips)) args['tips'] <- list(native_counts(args$tips) %||% args$tips)
   if (fn == 'neutral_model' && !is.null(args[['pool']])) args['pool'] <- list(native_pool(args$pool))

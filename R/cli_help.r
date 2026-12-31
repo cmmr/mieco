@@ -15,6 +15,9 @@ CLI_USAGE <- c(
   '  mieco run <call.json> [--argument ...]    Run a recorded call again.',
   '  mieco check <function> [--argument ...]   Check a call without running it.',
   '  mieco schema [<function> ...]             Describe functions, as JSON.',
+  '  mieco predict --model <file> --counts <file> [--argument ...]',
+  '                                            What a fitted model, a result file, says',
+  '                                            of new samples.',
   '  mieco convert --counts <file> --out <file>',
   '                                            A moxi file, BIOM table or table of',
   '                                            text, as another of these.',
@@ -122,8 +125,7 @@ cli_help_function <- function (fn, flags) {
   specs <- specs[order(!form %in% c('path', 'tables'))]
   entry <- mieco_schema(fn)
 
-  one <- function (nm) {
-    s    <- specs[[nm]]
+  one <- function (nm, s = specs[[nm]]) {
     what <- CLI_PLACES[[s$type]]
     if (form[[nm]] == 'tables') what <- 'name=table ...'
     else if (s$type %in% CLI_SEVERAL && !identical(as.integer(s$max_n), 1L)) what <- paste(what, '...')
@@ -143,18 +145,30 @@ cli_help_function <- function (fn, flags) {
       cli_wrap(desc, 6L), if (length(note)) cli_wrap(paste(note, collapse = ' '), 6L))
   }
 
-  title <- Find(function (x) identical(attr(x, 'Rd_tag'), '\\title'), rd_page(fn))
+  title <- Find(function (x) identical(attr(x, 'Rd_tag'), '\\title'), rd_page(if (fn == 'predict') 'predict.mieco' else fn))
   title <- if (!is.null(title)) paste0(': ', trimws(gsub('\\s+', ' ', rd_text(title))))
   need  <- names(specs)[vapply(specs, function (s) isTRUE(s$required), NA)]
   parts <- c(entry$returns$parts, if ('dist' %in% entry$returns$kind) 'matrix')
   c(cli_wrap(paste0('mieco ', fn, title), 0L), '',
     cli_wrap(paste0('Usage: mieco ', fn, ' ', paste0(sprintf('--%s ... ', need), collapse = ''), '[--argument value ...]',
                     if (cli_draws(fn)) ' --plot <file>'), 0L), '',
-    if (length(specs)) 'Arguments:', unlist(lapply(names(specs), one)),
+    if (length(specs)) 'Arguments:', unlist(lapply(if (fn == 'predict') need else names(specs), one)),
+    if (fn == 'predict') cli_help_models(entry, one),
     if (!is.null(sel) && is.null(words[[sel]])) c('', cli_wrap(paste0(
       'Each choice of --', sel, ' has arguments of its own: `mieco ', fn, ' --', sel, ' <choice> --help` lists them too.'), 2L)),
     if (length(parts) || length(entry$returns$plots)) '',
     if (length(parts)) cli_wrap(paste0('Tables (--part): ', paste(parts, collapse = ', '), '.'), 0L),
     if (length(entry$returns$plots)) cli_wrap(paste0('Plots (--plot.type): ', paste(entry$returns$plots, collapse = ', '), '.'), 0L),
     '', CLI_USAGE_FLAGS, if (any(sided)) c('', 'For its tables of counts:', CLI_USAGE_SAMPLES) )
+}
+
+
+# What `mieco predict` takes beside the model and the table, by the function that made the
+# model: those that take the same are together.
+cli_help_models <- function (entry, one) {
+  takes <- lapply(entry$kinds, function (k) Filter(function (a) a$name != 'margin', k$args))
+  first <- match(takes, takes)
+  unlist(lapply(unique(first), function (i) c(
+    '', cli_wrap(paste0('For a model of ', sub(', ([^,]*)$', ' or \\1', paste0(names(takes)[first == i], '()', collapse = ', ')), ':'), 0L),
+    unlist(lapply(takes[[i]], function (a) one(a$name, a))) )))
 }

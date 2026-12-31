@@ -43,6 +43,7 @@ typedef struct { const char *kind, *plots; }      mi_schema_kind_t;
 extern const int              MI_SCHEMA_VERSION;
 extern const char *const      MI_SCHEMA_TEXT[];
 extern const mi_schema_fn_t   MI_SCHEMA_FNS[];     // By name; ends with a NULL name, as those below.
+extern const mi_schema_fn_t   MI_SCHEMA_COMMANDS[];   // Those that are no function (`mieco predict`): not listed.
 extern const int              MI_SCHEMA_ARGS[];
 extern const int              MI_SCHEMA_N_ARGS;
 extern const mi_schema_row_t  MI_SCHEMA_ROWS[];

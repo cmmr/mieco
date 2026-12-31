@@ -134,6 +134,23 @@ static const char *plot_kind (const call_t *c, const mi_node *kind, mi_findings_
 #undef SAY
 }
 
+// Of a command that goes by the kind of a result and draws none (`mieco predict`): the kind,
+// among the entry's `kinds`, that `kind` is.
+static const char *model_kind (const call_t *c, const mi_node *kind, mi_findings_t *out) {
+  const mi_node *kinds = ask_get(c->entry, "kinds"), *chain = chain_of(kind);
+  const char    *arg   = spec_name(ask_get(c->entry, "params")->v.list[0]), *all = "";
+  int            split = ask_has(chain, "split");
+  for (size_t k = 0; k < chain->n && !split; k++) if (chain->v.s[k] && ask_get(kinds, chain->v.s[k])) return chain->v.s[k];
+  if (split) {
+    ask_problem(out, arg, "invalid", "bad_kind", mi_text("%s is the result of a call with `split`, a model for each level: fit the level's samples alone.", ask_arg(&c->a.words, arg)));
+    return NULL;
+  }
+  for (size_t k = 0; k < kinds->n; k++) all = mi_text("%s%s%s()", all, !k ? "" : k + 1 < kinds->n ? ", " : " and ", mi_data_name(kinds, (int) k));
+  const char *what = chain->n && chain->v.s[0] ? mi_text(" (it is of kind \"%s\")", chain->v.s[0]) : "";
+  ask_problem(out, arg, "invalid", "bad_kind", mi_text("%s is not a fitted model%s: %s() is for the results of %s.", ask_arg(&c->a.words, arg), what, c->a.fn, all));
+  return NULL;
+}
+
 // A table of a result, or NULL when it has none (or is damaged).
 typedef struct { const mi_node *x; const char *part; mi_node *out; } table_t;
 static void run_table (void *arg) { table_t *t = (table_t *) arg; t->out = mi_result_frame(t->x, t->part); }
@@ -438,16 +455,32 @@ static void put_kind (call_t *c, const mi_node *k, int split) {
   for (size_t j = 0; j < length_of(more); j++) ask_put(&c->specs, spec_name(more->v.list[j]), more->v.list[j]);
 }
 
-// The function's own arguments, and those of another wrapper that its `...` takes too (`via`:
-// da_sensitivity()'s base run is da_test()'s): those after its selector.
+// The argument `spec` of another function as `...` takes it: with the default that it has there
+// (`own`: the `...`'s), where that is another.
+static const mi_node *with_default (const mi_node *spec, const mi_node *own) {
+  const mi_node *x = ask_get(own, spec_name(spec));
+  if (!x) return spec;
+  mi_node *out = mi_node_new(NULL, MI_T_LIST, spec->n);
+  for (size_t k = 0; k < spec->n; k++) mi_node_set(NULL, out, k, mi_data_name(spec, (int) k), same(mi_data_name(spec, (int) k), "default") ? (mi_node *) x : spec->v.list[k]);
+  return out;
+}
+
+// The function's own arguments, and those of another that its `...` takes too (`via`): of a
+// wrapper (da_sensitivity()'s base run is da_test()'s), those after its selector; else those that
+// `choices` names (feature_volatility()'s settings of random_forest()).
 static const mi_node *put_own (call_t *c) {
   const mi_node *params = ask_get(c->entry, "params");
   for (size_t k = 0; k < length_of(params); k++) ask_put(&c->specs, spec_name(params->v.list[k]), params->v.list[k]);
   const mi_node *dots = ask_spec(&c->specs, "...");
   const char    *via  = ask_text(dots, "via");
-  c->wrapper = via ? via : c->a.fn;
+  const mi_node *some = ask_get(dots, "choices");
+  c->wrapper = via && !some ? via : c->a.fn;
   c->rules[0] = ask_get(c->entry, "rules");
-  if (via) {
+  if (via && some) {
+    const mi_node *own = ask_get(mi_schema_entry(c->a.s, via), "params"), *dflt = ask_get(dots, "default");
+    for (size_t k = 0; k < own->n; k++) if (ask_has(some, spec_name(own->v.list[k]))) ask_put(&c->specs, spec_name(own->v.list[k]), with_default(own->v.list[k], dflt));
+  }
+  else if (via) {
     const mi_node *e = mi_schema_entry(c->a.s, via), *own = ask_get(e, "params");
     const char    *sel = NULL;
     int            after = 0;
@@ -546,18 +579,19 @@ void mi_schema_resolve (const mi_request_t *q, int full, mi_answer_t *ans) {
     }
   }
   if (!why && c.a.info.keys) args = with_keys(&c, args, q->key_defaults, &keyed, &lacks);
-  if (kind && !plot) {
+  if (kind && !kinds) {
     ask_problem(out, "kind", "invalid", "bad_kind", "`kind` is only for the functions that draw results, such as plot_scatter().");
     kind = NULL;
   }
 
   // A plot: the arguments of the kind of result drawn; without a kind, of any kind that
-  // the plot draws (`either`: a list of the specs that each of these can have).
+  // the plot draws (`either`: a list of the specs that each of these can have). And so of a
+  // model that predicts.
   mi_names_t drop = { NULL, 0, 0 };
   specs_t    either = { NULL, NULL, 0, 0 };
   int        result = is_result(kind);
-  if (plot) {
-    if (kind && (c.kind = plot_kind(&c, kind, out)) != NULL) {
+  if (kinds) {
+    if (kind && (c.kind = plot ? plot_kind(&c, kind, out) : model_kind(&c, kind, out)) != NULL) {
       put_kind(&c, ask_get(kinds, c.kind), ask_has(chain_of(kind), "split"));
       c.rules[2] = ask_get(ask_get(kinds, c.kind), "rules");
     }

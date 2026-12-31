@@ -52,7 +52,9 @@
 #              (DA_SETTINGS) take several values, or TRUE.
 #   via        For `...` of da_sensitivity(): 'da_test', the wrapper whose
 #              arguments after its selector `...` takes too, with its
-#              rules and design.
+#              rules and design. For that of feature_volatility():
+#              'random_forest', whose arguments named in `choices` it takes,
+#              with the `default` of those whose own is another there.
 #   r_only     Only an R caller can give it.
 #   when       Conditions under which it has any effect (see when_is()).
 #              mieco_schema() adds those of the function's rules that
@@ -153,6 +155,9 @@ LEGEND   <- arg('choice', choices = c('right', 'bottom'), forms = c('choice', 'l
                 null = 'No legend.', note = 'Outside the plot: on the right, or below it.')
 PCH      <- arg('integer', max_n = NA, forms = c('integer', 'string'))
 OBJ      <- arg('object', r_only = TRUE)
+# predict()'s covariates of new samples: tables of them, no names of columns.
+NEW_DATA  <- arg('metadata', r_only = TRUE, null = 'None: a fit without covariates needs none.')
+NEW_GIVEN <- NEW_DATA
 RESULT   <- arg('result', r_only = TRUE)
 TABLE    <- arg('table', r_only = TRUE)
 DIST     <- arg('dist', r_only = TRUE)
@@ -1094,6 +1099,13 @@ FN_PARAMS <- list(
     labels   = LGL,
     levels   = arg('number', max_n = NA),
     col      = COL ),
+  # predict() of each kind of model (schema_predict_entry()).
+  predict_mieco_random_forest       = list(type = CHOICE),
+  predict_mieco_coda_lasso          = list(type = CHOICE, data = NEW_DATA, given = NEW_GIVEN),
+  predict_mieco_coda_lasso_pairwise = list(type = CHOICE, data = NEW_DATA, given = NEW_GIVEN),
+  predict_mieco_elastic_net         = list(type = CHOICE, data = NEW_DATA, given = NEW_GIVEN),
+  predict_mieco_splsda              = list(n_axes = arg('integer', min = 1, null = 'All of the fit\'s.'), type = arg('choice', choices = c('class', 'scores', 'dummy'))),
+  predict_mieco_diablo              = list(n_axes = arg('integer', min = 1, null = 'All of the fit\'s.'), type = arg('choice', choices = c('class', 'blocks', 'scores', 'dummy'))),
   # The arguments of every plot of a split result (plot_split()).
   plot_split            = list(
     panels      = arg('string', max_n = NA, forms = c('string', 'integer'), note = 'Levels of the split, by name or number.'),
@@ -1944,7 +1956,9 @@ FN_PARAMS_CHECKED <- list(
   secom_dcor         = list(pseudocount = NUM0),
   balance            = list(pseudocount = NUM0),
   mantel_regression  = list(alpha = arg('number', min = 0, max = 1, when = list(when_is('backward', TRUE)))),
-  feature_volatility = list(n_features = INT1, importance = arg('choice', choices = c('impurity', 'permutation')))
+  feature_volatility = list(n_features = INT1, importance = arg('choice', choices = c('impurity', 'permutation')),
+                            '...' = arg('dots', r_only = TRUE, via = 'random_forest', default = list(n_folds = 0L),
+                                        choices = c('max_features', 'min_samples_leaf', 'min_samples_split', 'max_depth', 'criterion', 'max_samples', 'n_folds', 'keep_forest')))
 )
 
 # Methods without a model of the samples need `data` for `split` alone.

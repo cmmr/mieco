@@ -106,7 +106,7 @@ schema_core_lines <- function () {
   })
   in_split <- function (s) { if (!is.null(s$args)) s$args <- args(s$args); s }
 
-  fn_lines <- vapply(fns, function (fn) {
+  fn_line <- function (fn) {
     e <- schema_entry(fn)
     e$params <- args(e$params)
     if (!is.null(e$split)) e$split <- in_split(e$split)
@@ -118,7 +118,9 @@ schema_core_lines <- function () {
     least <- if (is.na(SPLIT_LEAST[fn])) 2L else SPLIT_LEAST[[fn]]
     paste0('  { ', str(fn), ', ', put(e), ', ', all_words(e$returns$kind), ', ', least, ', ', as.integer(fn %in% SPLIT_ONE_GROUP), ', ',
            all_words(SPLIT_FNS[[fn]]$na_ok), ' },')
-  }, '', USE.NAMES = FALSE)
+  }
+  fn_lines  <- vapply(fns, fn_line, '', USE.NAMES = FALSE)
+  cmd_lines <- vapply(SCHEMA_COMMANDS, fn_line, '', USE.NAMES = FALSE)
 
   arg_at     <- vapply(pool, put, 0L)
   kind_lines <- vapply(plot_kinds(), function (k) paste0('  { ', str(k), ', ', all_words(kind_plots(k)), ' },'), '', USE.NAMES = FALSE)
@@ -140,6 +142,9 @@ schema_core_lines <- function () {
     '// samples that a level of a split can have, whether one group in a level will',
     '// do, and the arguments whose missing values leave no sample out.',
     'const mi_schema_fn_t MI_SCHEMA_FNS[] = {', fn_lines, '  { 0, 0, 0, 0, 0, 0 }', '};',
+    '',
+    '// The commands that are no function of R\'s: with an entry, and in no list.',
+    'const mi_schema_fn_t MI_SCHEMA_COMMANDS[] = {', cmd_lines, '  { 0, 0, 0, 0, 0, 0 }', '};',
     '',
     '// Where each distinct argument begins.',
     'const int MI_SCHEMA_ARGS[] = {', paste0('  ', vapply(split(arg_at, (seq_along(arg_at) - 1L) %/% 20L), paste, '', collapse = ', '), ','), '};',

@@ -615,10 +615,43 @@ schema_param <- function (fn, name, fml, plot = NULL, text = NULL) {
 }
 
 
+# What is no function of R's and has an entry all the same: the commands of the
+# command-line program that run a method of R's. mieco_schema() gives them by name, and
+# doesn't list them.
+SCHEMA_COMMANDS <- 'predict'
+
+# `mieco predict`: the model and the new samples' table, and, by the kind of model, what its
+# method of predict() takes beside them (predict_mieco_<kind>()), in the words of the
+# "Predictions" on its page.
+schema_predict_entry <- function () {
+  text  <- rd_section_items('predict.mieco', 'On the command line')
+  first <- function (nm, spec) c(list(name = nm, type = spec$type, desc = first_sentence(text[[nm]]), required = TRUE), spec[-1L])
+  drawn <- grep('^predict_mieco_', ls(asNamespace('mieco')), value = TRUE)
+  kinds <- sort(sub('^predict_mieco_', '', drawn), method = 'radix')
+  list(
+    fn      = 'predict',
+    returns = list(as_data_frame = FALSE, predict = FALSE),
+    input   = 'result',
+    kinds   = lapply(stats::setNames(nm = kinds), function (k) {
+      fn   <- paste0('predict_mieco_', k)
+      fmls <- formals(schema_fun(fn))
+      said <- rd_section_items(k, 'Predictions')
+      list(page = k, args = lapply(setdiff(names(fmls), c('object', 'counts', '...')), function (nm)
+        schema_param(fn, nm, fmls[[nm]], plot = 'predict', text = paste0(toupper(substr(said[[nm]], 1L, 1L)), substring(said[[nm]], 2L)))))
+    }),
+    params  = list(
+      first('model',  arg('result', r_only = TRUE, made_by = kinds)),
+      first('counts', arg('counts', forms = 'list', r_only = TRUE)),
+      list(name = '...', type = 'dots', desc = first_sentence(rd_param_text('predict.mieco', '...')), to = 'model', r_only = TRUE) ),
+    schema_version = SCHEMA_VERSION )
+}
+
+
 schema_entry <- function (fn) {
 
   key <- paste0('entry:', fn)
   if (!is.null(SCHEMA_CACHE[[key]])) return (SCHEMA_CACHE[[key]])
+  if (fn == 'predict') return (SCHEMA_CACHE[[key]] <- schema_predict_entry())
 
   fmls   <- formals(schema_fun(fn))
   params <- lapply(names(fmls), function (nm) schema_param(fn, nm, fmls[[nm]]))

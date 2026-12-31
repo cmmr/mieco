@@ -38,6 +38,10 @@
 #' * `mieco check <function> [--argument value ...]` says, as JSON, whether
 #'   the call is valid, without running it.
 #' * `mieco schema [<function> ...]` writes [mieco_schema()] as JSON.
+#' * `mieco predict --model <file> --counts <file>` says what a fitted model, the
+#'   result file of [random_forest()], [coda_lasso()], [coda_lasso_pairwise()],
+#'   [elastic_net()], [splsda()] or [diablo()], predicts for new samples: see
+#'   [predict.mieco()], and `mieco predict --help`.
 #' * `mieco convert --counts <file> --out <file>` writes a count table, with
 #'   what is known of its samples and features, as a moxi file or as a BIOM table:
 #'   `mieco convert --help`.
@@ -245,8 +249,9 @@ cli_main <- function (args) {
 # The function a word names, "-" standing for "_".
 cli_function <- function (word) {
   fn <- gsub('-', '_', word, fixed = TRUE)
-  if (fn %in% schema_functions()) return (fn)
-  near <- schema_functions()[utils::adist(fn, schema_functions())[1L, ] <= max(1, nchar(fn) %/% 4)]
+  all <- c(schema_functions(), 'predict')
+  if (fn %in% all) return (fn)
+  near <- all[utils::adist(fn, all)[1L, ] <= max(1, nchar(fn) %/% 4)]
   stop_input('mieco has no function "', word, '"',
              if (length(near)) paste0('. Did you mean ', paste(utils::head(near, 3L), collapse = ', '), '?') else ': see `mieco --help`.')
 }
@@ -496,13 +501,17 @@ cli_specs <- function (fn, chosen = NULL, kinds = NULL) {
 # plot_*(); coda_dendrogram() draws one too, and returns its table.)
 cli_draws <- function (fn) isTRUE(cli_returns(fn)$figure) || fn == 'coda_dendrogram'
 
+# Whether what a command takes goes by the kind of the result in its first argument: a plot's, and
+# that of `mieco predict`.
+cli_by_kind <- function (entry) !is.null(entry$kinds)
+
 # What a command's function returns. (`mieco convert` is none.)
 cli_returns <- function (fn) if (fn != 'convert') mieco_schema(fn)$returns
 
 # The argument that chooses a wrapper's method, or NULL.
 cli_selector <- function (fn) {
-  if (fn != 'convert') for (p in mieco_schema(fn)$params)
-    if (p$name == '...' && !is.null(p$to) && p$to != 'x' && p$to != 'tree') return (p$to)
+  entry <- if (fn != 'convert') mieco_schema(fn)
+  if (!cli_by_kind(entry)) for (p in entry$params) if (p$name == '...' && !is.null(p$to)) return (p$to)
   NULL
 }
 
@@ -584,7 +593,9 @@ cli_value <- function (name, spec, words) {
     bad('needs a value.')
   }
 
-  if (form == 'tables' || (form == 'path' && length(words) > 1L))
+  # (One table by a name, where there can be several: a block of a model of diablo().)
+  named <- form == 'path' && 'list' %in% spec$forms && length(words) == 1L && grepl('^[^=]+=.', words) && !file.exists(words)
+  if (form == 'tables' || named || (form == 'path' && length(words) > 1L))
     return (list(input = list(tables = lapply(cli_named(name, words, once = TRUE), cli_file))))
   if (form == 'path') return (list(input = cli_file(sub('^@', '', words))))
 

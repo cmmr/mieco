@@ -16,6 +16,9 @@ static const char USAGE[] =
   "  mieco run <call.json> [--argument ...]    Run a recorded call again.\n"
   "  mieco check <function> [--argument ...]   Check a call without running it.\n"
   "  mieco schema [<function> ...]             Describe functions, as JSON.\n"
+  "  mieco predict --model <file> --counts <file> [--argument ...]\n"
+  "                                            What a fitted model, a result file, says\n"
+  "                                            of new samples.\n"
   "  mieco convert --counts <file> --out <file>\n"
   "                                            A moxi file, BIOM table or table of\n"
   "                                            text, as another of these.\n"
@@ -167,6 +170,26 @@ static void help_param (const mi_out_t *out, const cli_param_t *p) {
   if (*note) wrap(out, note, 6);
 }
 
+// What `mieco predict` takes beside the model and the table, by the function that made the model:
+// those that take the same are together.
+static int same_args (const cli_method_t *a, const cli_method_t *b) {
+  return a->n_params == b->n_params && memcmp(CLI_ARGS + a->params, CLI_ARGS + b->params, (size_t) a->n_params * sizeof(CLI_ARGS[0])) == 0;
+}
+
+static void help_models (const mi_out_t *out) {
+  for (const cli_method_t *m = CLI_MODELS; m->id; m++) {
+    int before = 0, n = 0, k = 0;
+    for (const cli_method_t *o = CLI_MODELS; o < m; o++) before |= same_args(o, m);
+    if (before) continue;
+    for (const cli_method_t *o = m; o->id; o++) n += same_args(o, m);
+    const char *names = "";
+    for (const cli_method_t *o = m; o->id; o++) if (same_args(o, m)) { names = mi_text("%s%s%s()", names, !k ? "" : k + 1 < n ? ", " : " or ", o->id); k++; }
+    mi_out(out, "\n");
+    wrap(out, mi_text("For a model of %s:", names), 0);
+    for (int j = 0; j < m->n_params; j++) if (!CLI_PARAMS[CLI_ARGS[m->params + j]].required) help_param(out, &CLI_PARAMS[CLI_ARGS[m->params + j]]);
+  }
+}
+
 void cli_help_function (const cli_specs_t *specs, int chosen) {
 
   const cli_fn_t *fn  = specs->fn;
@@ -186,7 +209,9 @@ void cli_help_function (const cli_specs_t *specs, int chosen) {
   mi_out(&out, "\n");
   wrap(&out, mi_text("Usage: mieco %s %s[--argument value ...]%s", fn->name, need, fn->draws ? " --plot <file>" : ""), 0);
   mi_out(&out, n ? "\nArguments:\n" : "\n");
-  for (int k = 0; k < n; k++) help_param(&out, all[k]);
+  int models = cli_predicts(fn);
+  for (int k = 0; k < n; k++) if (!models || all[k]->required) help_param(&out, all[k]);
+  if (models) help_models(&out);
   if (fn->selector && !chosen) {
     mi_out(&out, "\n");
     wrap(&out, mi_text("Each choice of --%s has arguments of its own: `mieco %s --%s <choice> --help` lists them too.", fn->selector, fn->name, fn->selector), 2);
@@ -212,7 +237,7 @@ void cli_schema (char *const *words, int n) {
 
   for (int k = 0; k < n; k++) if (*words[k] == '-') mi_input_error(NULL, NULL, "`mieco schema` takes the names of functions, and no flags.");
   int n_all = 0;
-  while (CLI_FNS[n_all].name) n_all++;
+  while (CLI_FNS[n_all].name && !cli_predicts(&CLI_FNS[n_all])) n_all++;   // (The last, which is no function.)
   const cli_fn_t **fns = (const cli_fn_t **) mi_alloc((size_t) (n ? n : n_all), sizeof(const cli_fn_t *));
   for (int k = 0; k < n; k++) fns[k] = cli_function(words[k]);
   if (!n) for (n = 0; n < n_all; n++) fns[n] = &CLI_FNS[n];

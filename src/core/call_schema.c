@@ -7,6 +7,7 @@
 //
 //   .schema(fn)            an entry; of several names, or none (every function),
 //                          a list by name
+//                          (and, by its name alone, that of a command that is no function: `predict`)
 //   .schema_functions()    the names
 //   .schema_arg(fn, name)  one argument's description, or NULL
 //   .schema_takes(fn, chosen, kinds)   the arguments that a call has, by name

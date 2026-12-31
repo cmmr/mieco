@@ -276,6 +276,7 @@ literal_value <- function (x) {
 #'   result. Without `split`, the plot of a split result is an error; with
 #'   `split_only` (`TRUE`), only split results have the plot. The last of a split result's kinds is `"split"`: [mieco_check()] takes the
 #'   arguments of `split$args` when the `kind` has it.
+#'   The entry of `"predict"` has `kinds` too: see "Predictions".
 #' * `split`: For a function that can run within each level of a column (its
 #'   argument `split`, see [mieco_split]): `max_columns`, the most columns it
 #'   takes; `adjust`, whether it has p-values to adjust over the levels
@@ -441,7 +442,10 @@ literal_value <- function (x) {
 #'   whose arguments after its selector (`groups`, `data`, `given`,
 #'   `formula`) the `...` takes too, as the base run. [mieco_check()] and
 #'   [mieco_resolve()] take them, with that wrapper's rules and its
-#'   check of the method's design.
+#'   check of the method's design. For the `...` of [feature_volatility()],
+#'   `"random_forest"`: the function some of whose arguments it takes,
+#'   which `choices` names; `default`, a list by name, has the defaults that are
+#'   others here than there.
 #' * `r_only`: `TRUE` when only an R caller can give it: an R object, or a
 #'   setting of the host, such as `cpus`. [mieco_check()] refuses it.
 #' * `when`: Conditions under which the argument has an effect and may be
@@ -498,6 +502,17 @@ literal_value <- function (x) {
 #'   results it takes, which a program runs as a step before, such as
 #'   `"ord_biplot"` for the `arrows` of an ordination's [plot_scatter()].
 #' * `note`: Anything else a caller needs to know.
+#'
+#' @section Predictions:
+#'
+#' `mieco_schema("predict")` describes the command `mieco predict`
+#' ([mieco_cli()]), which is [predict()][predict.mieco()] of a fitted model for new
+#' samples. It is given by this name alone, and is not in the list of entries, whose
+#' names are the package's functions. Its `params` are the `model` (the
+#' `object` of `predict()`) and the `counts`, and its `kinds`, named by the kinds of
+#' model, have the arguments that each kind takes beside these (`args`), and
+#' the help page that says more (`page`). [mieco_check()] and [mieco_resolve()], given the
+#' model as `kind`, judge a call by them.
 #'
 #' @section Models:
 #'
@@ -636,7 +651,7 @@ mieco_schema <- function (fn = NULL) {
 #'        checked against. A plot that the result doesn't have is an
 #'        error. `NULL` (the default) checks each argument against every
 #'        kind of result that the function draws, and accepts it when one
-#'        accepts it.
+#'        accepts it. And so for `"predict"`, of the fitted model.
 #'
 #' @param supplies  The arguments that the caller will give the function
 #'        itself, not in `args`: those only an R caller gives (`r_only` in
