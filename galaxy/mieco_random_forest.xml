@@ -160,8 +160,8 @@ mieco random_forest
             </when>
         </conditional>
         <param argument="--n_trees" type="integer" value="500" min="1" max="1000000" label="The number of trees in each forest"/>
-        <param argument="--max_features" type="text" optional="true" label="How many features each split chooses among" help="A count, a fraction of the features (below 1), sqrt, log2, or all. Numbers, separated by spaces.">
-            <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
+        <param argument="--max_features" type="text" optional="true" label="How many features each split chooses among" help="A count, a fraction of the features (below 1), sqrt, log2, or all. Numbers, or these words, separated by spaces.">
+            <validator type="regex" message="Numbers, or these words, separated by spaces">^([-+0-9.eE ]*| *((sqrt|log2|all)( +|$))*)$</validator>
         </param>
         <param argument="--min_samples_leaf" type="text" value="1" optional="true" label="The fewest (distinct) samples a leaf may hold" help="Numbers, separated by spaces.">
             <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
@@ -252,6 +252,25 @@ mieco random_forest
                 <has_text text="--data "/>
                 <has_text text="--n_trees "/>
                 <has_text text="--n_folds "/>
+            </assert_command>
+        </test>
+        <test expect_num_outputs="1">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="y" value="2"/>
+            </conditional>
+            <param name="n_trees" value="20"/>
+            <param name="n_folds" value="0"/>
+            <param name="max_features" value="sqrt all"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--max_features sqrt all"/>
             </assert_command>
         </test>
     </tests>

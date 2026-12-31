@@ -19,6 +19,8 @@
 * `diablo`, `diablo_tune` and `rpca_joint` of the command-line program in C take
   moxi and BIOM files as tables, as R's do (`--counts taxa=a.moxi genes=b.tsv`).
 * Python's `Result.predict()` takes a `Dataset` as `counts` or `data`.
+* The Galaxy tools of `random_forest()` and `feature_volatility()` accept `sqrt`,
+  `log2` and `all` as `max_features`.
 * `feature_volatility()`'s settings of the forest (`max_features`,
   `min_samples_leaf`, `min_samples_split`, `max_depth`, `criterion`,
   `max_samples`, `n_folds`, `keep_forest`) are flags on the command line,
