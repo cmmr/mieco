@@ -10,7 +10,13 @@
     block: `--counts taxa=new.tsv genes=genes.tsv`.
   * Covariates (`--data`, `--given`) are matched to the new samples by name,
     or come from the moxi or BIOM file of the counts.
+  * `predict()` in R and Python matches them by name too: rows of `data` (or
+    `given`) in another order than `counts` gave wrong predictions, without a
+    word. A sample without a row is an error; rows without names are in the
+    order of `counts`, as before. A covariate of another type than in the fit
+    is named in the error, with both types.
   * There is a Galaxy tool and an nf-core module for it.
+* Python's `Result.predict()` takes a `Dataset` as `counts` or `data`.
 * `feature_volatility()`'s settings of the forest (`max_features`,
   `min_samples_leaf`, `min_samples_split`, `max_depth`, `criterion`,
   `max_samples`, `n_folds`, `keep_forest`) are flags on the command line,

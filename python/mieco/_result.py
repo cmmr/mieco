@@ -226,7 +226,8 @@ class Result:
         of the model's kind, which the section "Predictions" of its help in R has, and
         ``mieco.schema("predict")["kinds"]``:
         ``type``, ``margin`` and ``cpus``, ``n_axes``, ``prediction`` and ``vote``, or the new
-        samples' ``data`` (or ``given``) for a fit with covariates.
+        samples' ``data`` (or ``given``) for a fit with covariates, whose rows are matched to
+        the samples of ``counts`` by name (by position when one of them has no names).
         """
         from ._call import run
 

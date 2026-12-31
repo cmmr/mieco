@@ -175,6 +175,10 @@
 #'   fit), or `'response'` (the probability of the second class for a
 #'   binomial fit; the same as `'link'` for gaussian). Default: `'link'`.
 #'
+#' The rows of `data` (or `given`) are matched to the new samples by name,
+#' in any order, as those of the fit were; without sample names on both
+#' sides, they are in the order of `counts`.
+#'
 #' @return A data frame, a mieco result of kinds `elastic_net`, `model` and
 #' `features` (see [mieco] and [mieco_kinds]), one row per feature in
 #' table order: `feature`, `coefficient` (\eqn{\beta_j} at the chosen

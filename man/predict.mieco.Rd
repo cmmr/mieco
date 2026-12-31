@@ -35,8 +35,7 @@ to, matched by name; for a model of \code{\link[=diablo]{diablo()}}, a table for
 block's name, as in \verb{taxa=new.tsv genes=genes.tsv}.
 }
 
-Unlike in R, where the new samples' \code{data} (or \code{given}) has a row per sample in
-the order of \code{counts}, the command finds each sample's row by its name. Without
-\code{data}, it takes the metadata of the moxi or BIOM file of \code{counts}.
+As in R, each new sample's row of \code{data} (or \code{given}) is found by its name.
+Without \code{data}, the command takes the metadata of the moxi or BIOM file of \code{counts}.
 }
 

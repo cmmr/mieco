@@ -190,7 +190,7 @@ expect_stdout(print(elastic_net(x, y, n_folds = 5, cpus = 1)), 'Positive')
 # predict() of a fit that adjusted for `given`: the new samples' covariates
 # are needed, one row each.
 expect_error(predict(fg, x), "supply the new samples' `data`", fixed = TRUE)
-expect_error(predict(fg, x, data = ref$small$z[1:3, ]), 'one row per new sample')
+expect_error(predict(fg, x, data = ref$small$z[1:3, ]), "37 samples in `counts` have no row in `data`: ", fixed = TRUE, class = 'mieco_match_error')
 gv <- ref$c4m$gaussian_covar$covar
 fv <- coda_lasso_pairwise(x, y, given = gv, n_folds = 5, cpus = 1)
 expect_error(predict(fv, x), 'supply the new samples\' `given` (or `data`)', fixed = TRUE)

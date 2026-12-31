@@ -163,7 +163,7 @@ expect_identical(names(attr(fz, 'covariates')), 'a')
 
 # `given`, in every form, and its errors.
 z <- ref$small$z
-expect_error(predict(fg, x, given = z[1:3, ]), 'one row per new sample')
+expect_error(predict(fg, x, given = z[1:3, ]), "37 samples in `counts` have no row in `given`: ", fixed = TRUE, class = 'mieco_match_error')
 
 # `data` and `given` without row names (matched by position); one sample
 # with NA in `given`; two collinear covariates dropped.

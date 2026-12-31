@@ -212,27 +212,80 @@ static void read_linear (const mi_node *object, const char *fn, linear_t *o) {
   o->pseudocount = number_attr(object, "pseudocount");
 }
 
-// cl_predict_given(): the covariates' part, added to `eta` of n samples.
-static void add_given (const mi_frame_t *f, const mi_node *object, int n, double *eta) {
+// What a column has, for a message.
+static const char *type_words (const mi_node *x) {
+  if (x->type == MI_T_STRING)   return "text";
+  if (x->type == MI_T_LOGICAL)  return "true or false";
+  return mi_node_attr(x, "levels") ? "categories" : "numbers";
+}
+
+// The covariates that have another type than in the fit, in an error that says of each what
+// it is and what it was. The fit's categories are those in `xlevels`, with their levels; its
+// others were numbers. (Of a number that is the name of a level, as "1" is, the type is right.)
+static void check_types (const mi_terms_t *t, const mi_node *data, const char *arg, const mi_node *xlevels, const int *rows, int n) {
+  mi_names_t  bad = { NULL, 0, 0 };
+  const char *said = "";
+  for (int v = 0; v < t->n_vars; v++) {
+    const mi_var_t *var    = &t->vars[v];
+    const char     *name   = var->kind == MI_V_COLUMN ? var->expr->name : var->text;
+    const mi_node  *levels = mi_node_get(xlevels, name);
+    mi_names_t      of     = { NULL, 0, 0 };
+    if (levels && var->kind != MI_V_COLUMN) continue;   // (factor() makes categories of any.)
+    mi_expr_names(var->expr, &of);
+    for (int k = 0; k < of.n; k++) {
+      const mi_node *x = mi_data_column(data, of.s[k]);
+      const char    *was = "numbers";
+      int            wrong;
+      if (!x || !mi_data_flat(x)) continue;
+      if (levels) {
+        mi_formula_opts_t o;
+        mi_formula_err_t  err;
+        mi_column_t       c;
+        int               known = 0, other = 0, flag = levels->n == 2 && levels->v.s[0] && levels->v.s[1] && strcmp(levels->v.s[0], "FALSE") == 0 && strcmp(levels->v.s[1], "TRUE") == 0;
+        mi_formula_own(&o, rows, n);
+        o.xlevels = xlevels;
+        if (mi_column_read(x, name, &o, &c, &err)) continue; // # nocov
+        for (int i = 0; i < n; i++) { known |= c.code[i] >= 0; other |= c.code[i] < -1; }
+        was   = flag ? "true or false" : mi_text("categories (%s)", mi_name_list(levels->v.s, (int) levels->n));
+        wrong = other && !known && (flag || x->type == MI_T_LOGICAL || (x->type != MI_T_STRING && !mi_node_attr(x, "levels")));
+      }
+      // (In log(x), true and false are numbers.)
+      else wrong = x->type == MI_T_STRING || mi_node_attr(x, "levels") || (x->type == MI_T_LOGICAL && var->kind == MI_V_COLUMN);
+      int before = bad.n;
+      if (wrong) mi_names_add(&bad, of.s[k]);
+      if (bad.n > before) said = mi_text("%s%s'%s' is %s, not %s", said, before ? "; " : "", of.s[k], type_words(x), was);
+    }
+  }
+  if (!bad.n) return;
+  mi_condition_t c = { mi_text("The covariates in `%s` must have the types that they had in the fit: %s.", arg, said), NULL, arg, NULL, mi_strings(bad.s, bad.n), 0, 0 };
+  mi_raise(&c);
+}
+
+// cl_predict_given(): the covariates' part, added to `eta` of the n samples `samples`, to
+// which the rows of the covariates are matched by name, as those of the fit were.
+static void add_given (const mi_frame_t *f, const mi_node *object, int n, const mi_node *samples, double *eta) {
 
   const mi_node *gm = mi_node_attr(object, "given_model"), *cov = mi_node_attr(object, "covariates"), *names = mi_node_attr(cov, "names"), *text = mi_node_get(gm, "formula"), *fit = mi_node_get(gm, "fit");
-  const mi_node *x = mi_frame_value(f, "given");
+  const mi_node *x = mi_frame_value(f, "given"), *xlevels = mi_node_get(gm, "xlevels");
+  const char    *arg = "given";
   if (IS_NULL(gm)) return;
-  if (IS_NULL(x)) x = mi_frame_value(f, "data");
+  if (IS_NULL(x)) { x = mi_frame_value(f, "data"); arg = "data"; }
   if (IS_NULL(x)) mi_input_error(NULL, NULL, "The fit adjusted for `given`; supply the new samples' %s.", IS_NULL(mi_node_get(gm, "cols")) ? "`data`" : "`given` (or `data`)");
   mi_data_t        d;
   mi_formula_err_t err = { 0 };
   mi_given_t       des;
-  if (mi_data_read(x, &d, &err)) mi_formula_raise(&err);
-  if (d.n != n) mi_input_error("data", NULL, "`data` (or `given`) must have one row per new sample.");
+  int             *rows, *at, q, status;
+  if (mi_data_read(mi_sample_data(x), &d, &err) || mi_match_rows(samples ? samples->v.s : NULL, n, d.rows, d.n, "`counts`", mi_text("`%s`", arg), "row", &rows, &err)) mi_formula_raise(&err);
   if (!text || !text->n || (text->type != MI_T_STRING && text->type != MI_T_FORMULA) || !cov || cov->type != MI_T_DOUBLE || !names) mi_input_error("object", NULL, "`object` is damaged: its covariates can't be read.");
-  int *rows = ints((size_t) n);
-  for (int i = 0; i < n; i++) rows[i] = i;
-  if (mi_given_design(text->v.s[0], d.node, mi_node_get(gm, "xlevels"), rows, n, IS_NULL(fit) ? NULL : fit, &des, &err)) {
+  status = mi_given_design(text->v.s[0], d.node, xlevels, rows, n, IS_NULL(fit) ? NULL : fit, &des, &err);
+  q      = (int) cov->n;
+  // (Without a sample that has them all, nothing can be said of any, whatever the columns are.)
+  if (!status && !des.frame.n) { for (int i = 0; i < n; i++) eta[i] = MI_NA_REAL; return; }
+  if (status || mi_match_names(names->v.s, q, des.x.columns, des.x.p, &at)) check_types(&des.terms, d.node, arg, xlevels, rows, n);
+  if (status) {
     mi_formula_say(&err, "`given`", "given");
     mi_formula_raise(&err);
   }
-  int     q = (int) cov->n, *at;
   double *z = cells(n, q), *add = doubles((size_t) n);
   if (mi_match_names(names->v.s, q, des.x.columns, des.x.p, &at)) mi_input_error("object", NULL, "`object` is damaged: its covariates can't be read."); // # nocov
   for (int c = 0; c < q; c++) memcpy(z + (size_t) c * n, des.x.x + (size_t) at[c] * n, (size_t) n * sizeof(double));
@@ -242,7 +295,7 @@ static void add_given (const mi_frame_t *f, const mi_node *object, int n, double
 
 static mi_node *finish_linear (const mi_frame_t *f, const mi_node *object, int type, int n, double *eta, const mi_node *names) {
   const mi_node *fam = mi_node_attr(object, "family");
-  add_given(f, object, n, eta);
+  add_given(f, object, n, names, eta);
   if (type == 1 && fam && fam->type == MI_T_STRING && fam->n == 1 && fam->v.s[0] && strcmp(fam->v.s[0], "binomial") == 0)
     for (int i = 0; i < n; i++) eta[i] = mi_plogis(eta[i], 0, 1, 1, 0);
   return mi_numbers(eta, n, names);
@@ -354,38 +407,37 @@ static const char *method_for (const mi_node *object) {
   return NULL;
 }
 
+// The new samples' table, or several by name: of a study, its counts.
+static const mi_node *counts_in (const mi_node *x) {
+  const mi_dataset_t *d = mi_dataset_in(x);
+  if (d) return d->part.counts;
+  if (!x || x->type != MI_T_LIST || mi_node_inherits(x, "data.frame")) return x;
+  mi_node *out = mi_node_new(NULL, MI_T_LIST, x->n);
+  for (int k = 0; k < x->n_attr; k++) mi_node_set_attr(NULL, out, x->attr_name[k], x->attr[k]);
+  for (size_t k = 0; k < x->n; k++) out->v.list[k] = mi_dataset_in(x->v.list[k]) ? (mi_node *) mi_dataset_in(x->v.list[k])->part.counts : x->v.list[k];
+  return out;
+}
+
 static mi_node *run_predict (const mi_node *args) {
   const char *fn = method_for(mi_node_get(args, "object"));
   if (!fn) mi_input_error("object", NULL, "This result is not a model: predict() is for results of random_forest(), coda_lasso(), elastic_net(), splsda() and diablo().");
-  return mi_call(fn, args, NULL);
+  // (A study that a binding holds, in the place of its counts or of its metadata.)
+  const mi_node *names = mi_node_attr(args, "names");
+  mi_node       *out   = mi_node_new(NULL, MI_T_LIST, args->n);
+  for (size_t k = 0; k < args->n; k++) {
+    const mi_node      *x = args->v.list[k];
+    const mi_dataset_t *d = mi_dataset_in(x);
+    if (strcmp(names->v.s[k], "counts") == 0) x = counts_in(x);
+    else if (d && strcmp(names->v.s[k], "data") == 0) x = d->part.data ? d->part.data : mi_node_null(NULL);
+    mi_node_set(NULL, out, k, names->v.s[k], (mi_node *) x);
+  }
+  return mi_call(fn, out, NULL);
 }
 
 
 //======================================================
 // `.predict_new`: `mieco predict`.
 //======================================================
-
-// The rows of the table `x`, argument `arg`, of the new samples, by their names. (A caller of
-// predict() gives them in the order of `counts`; what is in a file is in any.)
-static const mi_node *of_samples (const mi_node *x, const char *arg, const mi_dims_t *d) {
-  mi_data_t        t;
-  mi_formula_err_t err = { 0 };
-  int             *at;
-  x = mi_sample_data(x);
-  if (!d->samples || !mi_node_inherits(x, "data.frame")) return x;
-  if (mi_data_read(x, &t, &err) || mi_match_rows(d->samples->v.s, d->n, t.rows, t.n, "`counts`", mi_text("`%s`", arg), "row", &at, &err)) mi_formula_raise(&err);
-  mi_node *out = mi_node_new(NULL, MI_T_LIST, x->n);
-  for (size_t j = 0; j < x->n; j++) out->v.list[j] = mi_take(x->v.list[j], at, d->n);
-  mi_node_set_attr(NULL, out, "names",     mi_node_attr(x, "names"));
-  mi_node_set_attr(NULL, out, "row.names", (mi_node *) d->samples);
-  mi_node_set_attr(NULL, out, "class",     mi_node_string(NULL, "data.frame"));
-  return out;
-}
-
-static const mi_node *counts_in (const mi_node *x) {
-  const mi_dataset_t *d = mi_dataset_in(x);
-  return d ? d->part.counts : x;
-}
 
 // The predictions as a table: a row per sample (and per block, of a list of matrices), with
 // its name as `sample`, and what is `predicted`, or the columns that there are. (A column can have
@@ -456,12 +508,6 @@ static mi_node *run_predict_new (const mi_node *args) {
   const mi_node      *data = NULL, *given = NULL;
   size_t              n    = 0;
   mi_node_set(NULL, out, n++, "object", (mi_node *) model);
-  if (several) {
-    mi_node *each = mi_node_new(NULL, MI_T_LIST, counts->n);
-    for (size_t k = 0; k < counts->n; k++) each->v.list[k] = (mi_node *) counts_in(counts->v.list[k]);
-    mi_node_set_attr(NULL, each, "names", mi_node_attr(counts, "names"));
-    counts = each;
-  }
   mi_node_set(NULL, out, n++, "counts", (mi_node *) counts_in(counts));
   for (size_t k = 0; k < args->n; k++) {
     const char    *nm = names->v.s[k];
@@ -479,15 +525,6 @@ static mi_node *run_predict_new (const mi_node *args) {
   // none is given.
   if (!IS_NULL(mi_node_attr(model, "given_model"))) {
     if (IS_NULL(given) && IS_NULL(data) && study) data = study->part.data;
-    mi_frame_t f;
-    mi_dims_t  d;
-    out->n = mi_node_attr(out, "names")->n = n;
-    mi_frame_begin(&f, fn, out);
-    mi_check_arg(&f, "counts");
-    mi_check_arg(&f, "margin");
-    mi_dims_read(&f, &d);
-    if (!IS_NULL(given)) given = of_samples(given, "given", &d);
-    if (!IS_NULL(data))  data  = of_samples(data,  "data",  &d);
     if (!IS_NULL(data))  mi_node_set(NULL, out, n++, "data",  (mi_node *) data);
     if (!IS_NULL(given)) mi_node_set(NULL, out, n++, "given", (mi_node *) given);
   }

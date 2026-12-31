@@ -329,9 +329,9 @@ doesn't take is an error that says so, once the model is read; `mieco predict --
   `mieco.schema("predict")` describe it, by its name alone, for the names of `mieco_schema()` are the
   exports and nothing else (atima's contract). Its entry has `kinds`, as a plot's: the arguments for each
   kind of model. `mieco check predict` and `mieco run` work as for any function.
-- **Samples are matched by name.** `predict()` in R takes the rows of `data` and `given` in the order of
-  `counts`; the command finds each new sample's row by its name, wherever it is, and one without a row is
-  an error. Without `--data`, a model with covariates takes the metadata of the moxi or BIOM file of `--counts`.
+- **Samples are matched by name**, as `predict()` in R and Python does (`add_given()`, `call_predict.c`): each
+  new sample's row of `data` or `given` is found by its name, wherever it is, and one without a row is
+  an error. Only without names on both sides are the rows in the order of `counts`. Without `--data`, a model with covariates takes the metadata of the moxi or BIOM file of `--counts`.
 - **The table** has a row per new sample: `sample`, then `predicted` (a class or a number), or a column per
   class (`--type prob`), component (`scores`), group (`dummy`) or block (`blocks`). `scores` and `dummy` of
   `diablo()` have a row per block and sample, after a column `block`.

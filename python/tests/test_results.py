@@ -79,6 +79,34 @@ def test_a_fitted_model_says_of_new_samples_what_it_says_in_r(model, type):
     assert got.identical(want) if SAME_BITS else close(got, want, (1e-9, 1e-9))
 
 
+@pytest.mark.parametrize("model", ["coda_lasso", "elastic_net-given"])
+def test_covariates_are_the_samples_by_name(model):
+    """In any order; by position only without names; and of the types of the fit."""
+    fit, new, meta = mieco.read_result(DATA / f"{model}.moxi"), table("new.tsv"), metadata("new_meta.tsv")
+    want = fit.predict(new, data=meta).values
+    assert len(set(want)) > 1
+    assert (fit.predict(new, data=meta.iloc[::-1]).values == want).all()
+    assert (fit.predict(new, given=meta.iloc[::-1]).values == want).all()
+    assert (fit.predict(new.iloc[::-1], data=meta).values == want[::-1]).all()
+    assert (fit.predict(new, data=meta.reset_index(drop=True)).values == want).all()
+    assert (fit.predict(new, data={name: list(meta[name]) for name in meta}).values == want).all()
+    with pytest.raises(mieco.InputError, match="1 sample in `counts` has no row in `data`: 'new2'") as e:
+        fit.predict(new, data=meta.drop(index="new2"))
+    assert (e.value.arg, e.value.samples) == ("data", ["new2"])
+    with pytest.raises(mieco.InputError, match="had in the fit: 'day' is text, not numbers") as e:
+        fit.predict(new, data=meta.assign(day=[f"day {d}" for d in meta["day"]]))
+    assert (e.value.arg, e.value.columns) == ("data", ["day"])
+
+
+@pytest.mark.filterwarnings("ignore::mieco.MiecoWarning")
+def test_a_study_of_new_samples():
+    """A Dataset gives predict() its counts, and its metadata where it is ``data``."""
+    study = mieco.Dataset(table("new.tsv"), data=metadata("new_meta.tsv").iloc[::-1])
+    for model, args, more in (("coda_lasso", {"data": metadata("new_meta.tsv")}, {"data": study}), ("random_forest", {}, {})):
+        fit = mieco.read_result(DATA / f"{model}.moxi")
+        assert fit.predict(study, **more).node.identical(fit.predict(table("new.tsv"), **args).node)
+
+
 @pytest.mark.parametrize("model,type", PREDICTED)
 def test_the_command_says_of_new_samples_what_predict_does(model, type, tmp_path):
     """``mieco predict`` on the same files: its table and its result file."""

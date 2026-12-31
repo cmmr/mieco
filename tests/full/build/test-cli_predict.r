@@ -77,6 +77,69 @@ expect_identical(cli_try('convert', '--counts', 'new.tsv', '--data', 'meta.tsv',
 expect_identical(runs('--model', 'coda.moxi', '--counts', 'study.moxi')$out, want)
 expect_identical(cli_try('run', 'said.moxi')$out, runs('--model', 'classes.moxi', '--counts', 'new.tsv')$out)
 
+#------------------------------------------------------------------------------
+# The covariates' rows are the samples' by name, in R as on the command line, in any order and
+# with others among them; by position only where one side has no names.
+#------------------------------------------------------------------------------
+turned <- meta[c(25:30, 3, 24:21), ]
+bare   <- structure(new_m, row.names = seq_len(nrow(new_m)))
+for (nm in c('coda', 'elastic')) for (arg in c('data', 'given')) {
+  says <- function (x, d, ...) do.call(predict, c(list(models[[nm]], x), stats::setNames(list(d), arg), list(...)))
+  info <- paste(nm, arg)
+  want <- says(new_x, new_m)
+  expect_true(length(unique(want)) > 1L, info = info)
+  expect_identical(says(new_x, turned), want, info = info)
+  expect_identical(says(t(new_x), turned, margin = 2L), want, info = info)
+  expect_identical(says(new_x, bare), want, info = info)
+  expect_identical(says(new_x, cbind(bare, .sample = rownames(new_m))[10:1, ]), want, info = info)
+  expect_identical(says(new_x[10:1, ], new_m), rev(want), info = info)
+  expect_identical(says(unname(new_x), new_m[10:1, ]), unname(says(new_x, bare[10:1, ])), info = info)   # (The order that they are in.)
+  e <- tryCatch(says(new_x, turned[-1L, ]), error = identity)
+  expect_inherits(e, 'mieco_match_error', info = info)
+  expect_identical(list(conditionMessage(e), e$arg, e$samples), list(paste0("1 sample in `counts` has no row in `", arg, "`: 's25'"), arg, 's25'), info = info)
+  expect_error(says(new_x, old_m), '10 samples in `counts` have no row in', info = info)
+  expect_error(says(new_x, bare[1:3, ]), 'has 3 rows, but `counts` has 10 samples', info = info)
+}
+
+
+#------------------------------------------------------------------------------
+# A covariate of another type than in the fit: which, what it is, and what it was.
+#------------------------------------------------------------------------------
+old_m$sick <- rep(c(TRUE, FALSE, FALSE, TRUE), 5L)
+new_m$sick <- rep(c(FALSE, TRUE), 5L)
+model <- quiet(coda_lasso(old_x, 'g', old_m, given = ~ age + arm + sick, n_folds = 3L, n_lambdas = 5L))
+want  <- predict(model, new_x, new_m)
+wrong <- function (..., of = model) {
+  d <- new_m
+  d[names(list(...))] <- list(...)
+  e <- tryCatch(predict(of, new_x, d), error = identity)
+  expect_inherits(e, 'mieco_input_error')
+  expect_identical(e$arg, 'data')
+  c(sub('^The covariates in `data` must have the types that they had in the fit: ', '', conditionMessage(e)), e$columns)
+}
+expect_identical(wrong(age = as.character(new_m$age)),     c("'age' is text, not numbers.", 'age'))
+expect_identical(wrong(age = 'old'),                       c("'age' is text, not numbers.", 'age'))
+expect_identical(wrong(age = factor(new_m$arm)),           c("'age' is categories, not numbers.", 'age'))
+expect_identical(wrong(age = new_m$sick),                  c("'age' is true or false, not numbers.", 'age'))
+expect_identical(wrong(arm = 1:10),                        c("'arm' is numbers, not categories ('u', 'v', 'w').", 'arm'))
+expect_identical(wrong(arm = new_m$sick),                  c("'arm' is true or false, not categories ('u', 'v', 'w').", 'arm'))
+expect_identical(wrong(sick = 'yes'),                      c("'sick' is text, not true or false.", 'sick'))
+expect_identical(wrong(age = 'a', arm = 0.5, sick = 0),    c("'age' is text, not numbers; 'arm' is numbers, not categories ('u', 'v', 'w'); 'sick' is numbers, not true or false.", 'age', 'arm', 'sick'))
+# What is no matter of types stays as it was: a new level, and text that says the same.
+expect_identical(wrong(arm = 'x'), 'factor arm has new levels x')
+expect_identical(predict(model, new_x, transform(new_m, arm = factor(arm), sick = as.character(sick))), want)
+# In a function; and by its name, which is no word.
+model <- quiet(coda_lasso(old_x, 'g', data.frame(old_m, `the arm` = old_m$arm, check.names = FALSE), given = ~ log(age + 9) + `the arm`, n_folds = 3L, n_lambdas = 5L))
+expect_identical(wrong(age = 'a', `the arm` = new_m$arm, of = model), c("'age' is text, not numbers.", 'age'))
+expect_identical(wrong(`the arm` = 1, of = model),                    c("'the arm' is numbers, not categories ('u', 'v', 'w').", 'the arm'))
+# A sample without a value has no prediction, nor has any when none has one.
+model <- models$coda
+some  <- predict(model, new_x, transform(new_m, age = ifelse(seq_along(age) == 2L, NA, age)))
+expect_identical(is.na(unname(some)), 1:10 == 2L)
+expect_true(all(is.na(predict(model, new_x, transform(new_m, age = NA)))))
+expect_identical(names(predict(model, new_x, transform(new_m, age = NA))), rownames(new_x))
+
+
 # A result that is no model.
 write_result(bray(new_x), 'bray.moxi')
 r <- cli_try('predict', '--model', 'bray.moxi', '--counts', 'new.tsv')
