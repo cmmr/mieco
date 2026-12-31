@@ -61,13 +61,15 @@ jobs:
           # x64 only: R 4.0 there also checks 32-bit (i386), whose x87
           # arithmetic (80-bit registers, double rounding) differs in the
           # last bits everywhere. R dropped 32-bit Windows in 4.2.)
-          - {os: windows-latest,   r: '4.0', check-args: 'c("--no-manual", "--as-cran", "--no-multiarch")'}
+          # Its packages are those of a day when all of them still ran on R 4.0: of the
+          # newest, fs and rappdirs (for rmarkdown) need R 4.1.
+          - {os: windows-latest,   r: '4.0', check-args: 'c("--no-manual", "--as-cran", "--no-multiarch")', rspm: 'https://packagemanager.posit.co/cran/2024-05-25'}
           - {os: windows-2022,     r: 'release'}
           
           - {os: ubuntu-latest,    r: 'devel' }
           - {os: ubuntu-latest,    r: 'release'}
           - {os: ubuntu-latest,    r: 'oldrel-1'}
-          - {os: ubuntu-24.04,     r: '4.0'}
+          - {os: ubuntu-24.04,     r: '4.0', rspm: 'https://packagemanager.posit.co/cran/__linux__/noble/2024-05-25'}
           - {os: ubuntu-22.04,     r: 'release'}
 
     env:
@@ -90,6 +92,11 @@ jobs:
         shell: bash
 
       - uses: r-lib/actions/setup-pandoc@v2
+
+      - name: Packages of a set day
+        if: matrix.config.rspm
+        run: echo "RSPM=${{ matrix.config.rspm }}" >> "$GITHUB_ENV"
+        shell: bash
 
       - uses: r-lib/actions/setup-r@v2
         with:
