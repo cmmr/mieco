@@ -209,8 +209,8 @@
 #' `plot_ternary()`, so none is masked.
 #'
 #' @return Invisibly, a data frame with one row per point (sample or
-#'   feature): the three closed proportions as drawn (centred, with `center
-#'   = TRUE), named after the parts or groups; `x` and `y`, the point's
+#'   feature): the three closed proportions as drawn (centred, with `center =
+#'   TRUE`), named after the parts or groups; `x` and `y`, the point's
 #'   coordinates; and `group` (samples mode, with `groups`) or `abundance`
 #'   (features mode: the mean relative abundance that sizes the point). Its
 #'   attributes:
