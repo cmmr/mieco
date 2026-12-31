@@ -359,3 +359,79 @@ def test_arguments_that_are_wrong():
     assert e.value.arg == "log"
     with pytest.raises(mieco.InputError, match="inches"):
         ord.plot(width=0)
+
+
+# ---------------------------------------------------------------- the functions that draw what they make of a table
+
+
+def drawn():
+    study = mieco.example()
+    yield "plot_abundance", mieco.plot_abundance(study, groups="diet", n_features=9, split="visit", width=9), (9, 37)
+    yield "plot_composition", mieco.plot_composition(study, groups="diet", n_features=5, main="~ A", heatmap=True), (36 * 6, 4)
+    yield "plot_ternary", mieco.plot_ternary(study, ["Bacteroides", "Faecalibacterium", "Blautia"], groups="diet", ellipses="conf"), (36, 6)
+    yield "plot_frequency", mieco.plot_frequency(study, ["Bacteroides", "Blautia"], conc="dna", height=4), (72, 5)
+    yield "coda_dendrogram", mieco.coda_dendrogram(study, groups="diet", type="mean"), (2 * 29, None)
+
+
+def test_a_function_that_draws_a_table_gives_the_figure_and_the_table():
+    pytest.importorskip("pandas")
+    for name, fig, (rows, columns) in drawn():
+        assert isinstance(fig, mieco.Figure), name
+        assert fig.svg().startswith("<svg") and fig.png(dpi=30)[1:4] == b"PNG", name
+        table = fig.table
+        assert table.fn == name and ".figure" not in table.node.attrs, name
+        frame = table.to_frame()
+        assert len(frame) == rows and columns in (None, frame.shape[1]), (name, frame.shape)
+    assert mieco.pcoa(mieco.bray(X)).plot().table is None
+
+
+def test_what_they_draw_is_drawn_by_matplotlib_and_at_another_size():
+    pytest.importorskip("matplotlib")
+    from matplotlib.figure import Figure as Canvas
+
+    for name, fig, _ in drawn():
+        assert fig.draw().axes, name
+        fig.draw(Canvas(figsize=(5, 6)))
+
+
+def test_their_arguments():
+    study = mieco.example()
+    fig = mieco.plot_ternary(study, ["Bacteroides", "Faecalibacterium", "Blautia"], groups="diet", col={"control": "red", "fibre": (0, 0, 1)}, width=5, height=4)
+    assert (fig.width, fig.height) == (5, 4)
+    assert "#FF0000" in fig.svg() and "#0000FF" in fig.svg()
+    assert fig.svg() == mieco.call("plot_ternary", counts=study, parts=["Bacteroides", "Faecalibacterium", "Blautia"], groups="diet", col=["#FF0000", "blue"], width=5, height=4).svg()
+    with pytest.raises(mieco.InputError, match="number of inches") as e:
+        mieco.plot_composition(study, width=0)
+    assert e.value.arg == "width"
+    with pytest.raises(mieco.InputError, match="must be colours") as e:
+        mieco.plot_composition(study, col=["no colour"] * 13)
+    assert e.value.arg == "col"
+    with pytest.raises(mieco.InputError) as e:
+        mieco.plot_composition(study, groups="nope")
+    assert e.value.arg == "groups"
+
+
+def test_a_study_hands_over_its_metadata_and_taxonomy():
+    pytest.importorskip("pandas")
+    study = mieco.example()
+    family = study.taxonomy["Family"].tolist()
+    assert mieco.plot_composition(study, groups="diet", feature_groups="Family").svg() == mieco.plot_composition(study.to_frame(), "diet", study.data, family).svg()
+    a = mieco.plot_abundance(study, annotations="visit", feature_groups="Family")
+    assert a.svg() == mieco.plot_abundance(study.to_frame(), data=study.data, annotations="visit", feature_groups=family).svg()
+    with pytest.raises(mieco.InputError, match="must name a rank of the taxonomy"):
+        mieco.plot_abundance(study, feature_groups="nope")
+
+
+def test_the_command_line_draws_the_same(tmp_path):
+    import os
+    import sysconfig
+
+    program = os.path.join(sysconfig.get_path("scripts"), "mieco.exe" if os.name == "nt" else "mieco")
+    if not os.path.exists(program):
+        pytest.skip("built without it")
+    study = mieco.example()
+    study.save(tmp_path / "study.moxi")
+    fig = mieco.plot_composition(study, groups="diet", n_features=5, main="A", width=8)
+    subprocess.run([program, "plot_composition", "--counts", "study.moxi", "--groups", "diet", "--n_features", "5", "--main", "A", "--plot", "a.svg", "--plot.width", "8", "--result", "a.moxi"], cwd=tmp_path, check=True)
+    assert (tmp_path / "a.svg").read_text(encoding="utf-8").strip() == fig.svg().strip()
+    assert np.array_equal(mieco.read_result(tmp_path / "a.moxi")["proportions"].values, fig.table["proportions"].values)

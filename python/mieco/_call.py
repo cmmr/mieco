@@ -56,7 +56,7 @@ def functions() -> List[str]:
     return sorted(fn for fn in _core.functions() if not fn.startswith("."))
 
 
-def call(fn: str, /, **args: Any) -> Result:
+def call(fn: str, /, **args: Any) -> Any:
     """Run the mieco function named ``fn``.
 
     ``mieco.call("bray", counts=x, norm="percent")`` is
@@ -64,7 +64,8 @@ def call(fn: str, /, **args: Any) -> Result:
     those that Python can't write, ``lambda_`` for ``lambda`` and ``na_rm`` for
     ``na.rm``); those left out have their defaults.
 
-    Returns a :class:`mieco.Result`. Raises :class:`mieco.InputError`,
+    Returns a :class:`mieco.Result`, or a :class:`mieco.Figure` where the function draws one
+    (``plot_composition()``), whose ``table`` is the result. Raises :class:`mieco.InputError`,
     :class:`mieco.Error`, or :class:`mieco.NotNativeError` for a function, or an
     argument's value, that only R has. A warning of mieco's is a
     :class:`mieco.MiecoWarning`; what it chose where an argument is ``"auto"``
@@ -92,6 +93,12 @@ def run(fn, args):
             if name not in specs and "..." not in specs:
                 raise TypeError(f"{fn}() has no argument {name!r}. Its arguments: {', '.join(specs)}.")
 
+    page = None
+    if _schema.draws(fn):
+        from . import _plot
+
+        args = dict(args)
+        page = _plot.page(args.pop("width", 7), args.pop("height", 7))
     nodes, turned = convert(fn, args, specs or {}, turn=True)
     if fn == "valencia" and "centroids" not in args:
         nodes["centroids"] = valencia_centroids()
@@ -100,7 +107,8 @@ def run(fn, args):
         # Its words may be of rows and columns: those of the caller's table.
         nodes = {**nodes, **convert(fn, args, specs, turn=False)[0]}
         done = run_core(fn, nodes)
-    return Result(finish(fn, done), fn)
+    node = finish(fn, done)
+    return Result(node, fn) if page is None else _plot.drawn(node, fn, page)
 
 
 @functools.lru_cache(maxsize=None)
@@ -228,6 +236,12 @@ def convert(fn, args, specs, turn):
         and set(_schema.kinds(fn)) <= {"alpha", "dist"}
     )
     out, turned = {}, False
+    if _schema.draws(fn):  # Its colours, and what every figure takes (`main`, `cex`).
+        from . import _plot
+
+        look = [name for name in args if name not in specs or name in _plot.COLORS]
+        out = {name: _plot.argument(name, args[name]) for name in look}
+        args = {name: value for name, value in args.items() if name not in out}
     for name, value in args.items():
         type = specs.get(name, {}).get("type")
         if "counts" in (specs.get(name, {}).get("forms") or ()):

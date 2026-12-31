@@ -17,4 +17,5 @@ mieco.alpha_power(effect_size=0.5, power=0.8)
 mieco.permanova(dm, by="nothing")  # type: ignore[arg-type]
 mieco.shannon()  # type: ignore[call-arg]
 mieco.shannon(study, dept=3)  # type: ignore[call-arg]
+bars: mieco.Figure = mieco.plot_composition(study, groups="diet", width=9)
 square: "np.ndarray" = dm.to_square()
