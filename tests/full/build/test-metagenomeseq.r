@@ -267,7 +267,7 @@ invisible(.Call(mieco:::C_search_as_reference, TRUE))
   for (reg in c('METRICS', 'ORDINATIONS', 'COUNT_ORDS', 'DIST_TESTS', 'ZERO_REPLACEMENTS', 'ALPHA_TESTS', 'FEATURE_ASSOCS'))
     expect_identical(intersect(
       c('metagenomeseq', 'metagenomeseqzig', 'fitfeaturemodel', 'zeroinflatedlognormal', 'fitzig', 'zig', 'zeroinflatedgaussian'),
-      names(mieco:::exact_names(reg)) ), character(0), info = reg)
+      names(exact_names(reg)) ), character(0), info = reg)
 
   # Other norms: only the factors' ratios matter.
   rt <- metagenomeseq(xt[two, ], gt[two], norm = 'tmm', cpus = 1L)

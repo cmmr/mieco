@@ -3,12 +3,15 @@
 //
 // What mieco has, for a program that offers it: list_metrics(), list_norms(), the
 // other listers of the wrappers' methods, list_methods(), list_wrappers(),
-// list_gradients() and list_references(). Ported from mieco's own R code (MIT, the
-// owner's), those functions as they were on 2026-12-30.
+// list_gradients() and list_references(); and one method by any of its names,
+// match_metric(), match_da_test() and the like. Ported from mieco's own R code (MIT, the
+// owner's), those functions as they were on 2026-12-30 (the last ones, 2026-12-31).
 //
 // The rows are the schema's (MI_SCHEMA_ROWS), which are made of R's registries. A
-// function is given by its name (`val = "func"`, and `func` with `val = "list"`): a
-// binding whose functions are values puts its own there, as R's does.
+// function is given by its name (`val = "func"`, and `func` of one method): a
+// binding whose functions are values puts its own there, as R's does. Which method a
+// name means is the wrappers' own question, and has one answer: mi_match_row() and
+// what is beside it.
 
 #include "call.h"
 #include "dist_tests.h"   // dt_choice(), dt_pmatch()
@@ -154,12 +157,36 @@ static mi_node *params_of (mi_schema_t *s, const char *fn) {
   return out;
 }
 
-// What a lister returns: the table, one column of it, the functions' names, or a list
-// for each method, which has the registry's own columns, the function and its arguments.
-// `metrics`: list_metrics(), whose values in such a list are all text, and which has no
-// `seed`, `tree` and `added`. `bare`: list_norms(), whose rows have no functions.
-enum { PLAIN, METRICS_LIST, NORMS_LIST };
+// One method as a list: the registry's own columns, the function and its arguments.
+// METRICS_LIST: of list_metrics(), whose values in such a list are all text, and which has no
+// `seed`, `tree` and `added`; METRIC: of match_metric(), where they are what they are.
+// NORMS_LIST: a normalization, which is no function.
+enum { PLAIN, METRICS_LIST, METRIC, NORMS_LIST };
 
+static mi_node *one_method (mi_schema_t *s, const mi_node *row, const mi_names_t *own, int kind) {
+  mi_pool    *pool = mi_result_pool();
+  const char *fn   = text_at(row, "fn"), *w;
+  size_t      m    = 0;
+  mi_node    *one  = mi_node_new(pool, MI_T_LIST, (size_t) own->n + (kind == NORMS_LIST ? 0 : kind == PLAIN ? 5 : 2));
+  for (int j = 0; j < own->n; j++) {
+    const mi_node *x = value_at(row, own->s[j]);
+    if (kind == METRICS_LIST && x->type == MI_T_LOGICAL) {
+      mi_node *t = mi_node_new(pool, MI_T_STRING, 1);
+      t->v.s[0] = x->v.i[0] == MI_NA_INT ? NULL : x->v.i[0] ? "TRUE" : "FALSE";
+      x = t;
+    }
+    mi_node_set(pool, one, m++, own->s[j], mi_node_copy(pool, x));
+  }
+  if (kind != NORMS_LIST) {
+    mi_node_set(pool, one, m++, "func",   mi_node_string(pool, fn));
+    mi_node_set(pool, one, m++, "params", params_of(s, fn));
+  }
+  if (kind == PLAIN) for (int j = 0; (w = mi_word(LAST + 1, j)) != NULL; j++) mi_node_set(pool, one, m++, w, mi_node_copy(pool, mi_node_get(row, w)));
+  return one;
+}
+
+// What a lister returns: the table, one column of it, the functions' names, or a list
+// for each method.
 static mi_node *listed (mi_schema_t *s, const rows_t *r, const mi_names_t *own, const mi_names_t *all, const mi_node *like, const char *val, const char *nm, int kind) {
 
   mi_pool *pool = mi_result_pool();
@@ -172,27 +199,7 @@ static mi_node *listed (mi_schema_t *s, const rows_t *r, const mi_names_t *own, 
   }
   else if (strcmp(val, "list") == 0) {
     out = mi_node_new(pool, MI_T_LIST, (size_t) r->n);
-    for (int k = 0; k < r->n; k++) {
-      const mi_node *row = r->row[k];
-      const char    *fn  = text_at(row, "fn"), *w;
-      size_t         m   = 0;
-      mi_node       *one = mi_node_new(pool, MI_T_LIST, (size_t) own->n + (kind == NORMS_LIST ? 0 : kind == METRICS_LIST ? 2 : 5));
-      for (int j = 0; j < own->n; j++) {
-        const mi_node *x = value_at(row, own->s[j]);
-        if (kind == METRICS_LIST && x->type == MI_T_LOGICAL) {
-          mi_node *t = mi_node_new(pool, MI_T_STRING, 1);
-          t->v.s[0] = x->v.i[0] == MI_NA_INT ? NULL : x->v.i[0] ? "TRUE" : "FALSE";
-          x = t;
-        }
-        mi_node_set(pool, one, m++, own->s[j], mi_node_copy(pool, x));
-      }
-      if (kind != NORMS_LIST) {
-        mi_node_set(pool, one, m++, "func",   mi_node_string(pool, fn));
-        mi_node_set(pool, one, m++, "params", params_of(s, fn));
-      }
-      if (kind == PLAIN) for (int j = 0; (w = mi_word(LAST + 1, j)) != NULL; j++) mi_node_set(pool, one, m++, w, mi_node_copy(pool, mi_node_get(row, w)));
-      out->v.list[k] = one;
-    }
+    for (int k = 0; k < r->n; k++) out->v.list[k] = one_method(s, r->row[k], own, kind);
   }
   else {
     const mi_node *x = mi_node_get(like, val);
@@ -281,25 +288,43 @@ static void keep_flag (const mi_frame_t *f, const char *name, rows_t *r) {
   r->n = n;
 }
 
-static mi_node *run_metrics (const mi_node *args) {
+static const char *div_of (mi_frame_t *f) {
+  static const char *const DIVS[] = { NULL, "alpha", "beta" };
+  return DIVS[or_na(f, "div", "alpha beta")];
+}
 
-  static const char *const FLAGS[] = { "phylo", "weighted", "int_only", "true_metric" }, *const DIVS[] = { NULL, "alpha", "beta" };
-  mi_frame_t f;
-  mi_frame_begin(&f, "list_metrics", args);
-  const char    *div  = DIVS[or_na(&f, "div", "alpha beta")];
-  const char    *val  = val_of(&f, "data.frame list func id name div phylo weighted int_only true_metric"), *nm = names_by(&f, val);
-  mi_schema_t   *s    = mi_schema_open(NULL);
+static const char *const FLAGS[] = { "phylo", "weighted", "int_only", "true_metric" };
 
-  // In the order of METRICS (R/metrics.r), whose names come before the ids.
+// The metrics of `div` (NULL: all) that the four arguments ask for, in the order of METRICS
+// (R/metrics.r). `like`: one of them all.
+static rows_t metric_rows (const mi_frame_t *f, mi_schema_t *s, const char *div, const mi_node **like) {
   const mi_node *known = mi_frame_metrics(), *id = mi_node_get(known, "id"), *of = mi_node_get(known, "div");
   rows_t         r     = { (const mi_node **) mi_alloc(id->n + 1, sizeof(mi_node *)), 0 };
   for (size_t k = 0; k < id->n; k++) if (!div || strcmp(div, of->v.s[k]) == 0) r.row[r.n++] = mi_schema_row(s, mi_text("metrics:%s", of->v.s[k]), id->v.s[k]);
-  const mi_node *like = r.row[0];
-  for (int k = 0; k < 4; k++) keep_flag(&f, FLAGS[k], &r);
+  *like = r.row[0];
+  for (int k = 0; k < 4; k++) keep_flag(f, FLAGS[k], &r);
+  return r;
+}
 
-  mi_names_t own = { NULL, 0, 0 }, all = { NULL, 0, 0 }, has = own_columns(like);
+// Their columns: the names come before the ids.
+static mi_names_t metric_columns (const mi_node *row) {
+  mi_names_t own = { NULL, 0, 0 }, has = own_columns(row);
   mi_names_add(&own, "name");
   for (int k = 0; k < has.n; k++) if (strcmp(has.s[k], "design") != 0) mi_names_add(&own, has.s[k]);
+  return own;
+}
+
+static mi_node *run_metrics (const mi_node *args) {
+
+  mi_frame_t f;
+  mi_frame_begin(&f, "list_metrics", args);
+  const char    *div  = div_of(&f);
+  const char    *val  = val_of(&f, "data.frame list func id name div phylo weighted int_only true_metric"), *nm = names_by(&f, val);
+  mi_schema_t   *s    = mi_schema_open(NULL);
+
+  const mi_node *like;
+  rows_t         r   = metric_rows(&f, s, div, &like);
+  mi_names_t     own = metric_columns(like), all = { NULL, 0, 0 };
   for (int k = 0; k < own.n; k++) mi_names_add(&all, own.s[k]);
   if (r.n) add_words(&all, INFO);
   return listed(s, &r, &own, &all, like, val, nm, METRICS_LIST);
@@ -472,6 +497,137 @@ static mi_node *run_references (const mi_node *args) {
 
 
 //======================================================
+// One method, by its id, its name, an alias or the start
+// of one: match_metric(), match_da_test() and the like.
+//======================================================
+
+// The argument that names it. (Whether it is one text is for those that match to say.)
+static const mi_node *named (const mi_frame_t *f, const char *arg) {
+  const mi_node *x = mi_frame_value(f, arg);
+  if (!x) mi_error("argument \"%s\" is missing, with no default", arg);   // (R's own words.)
+  return x;
+}
+
+static const char *one_text (const mi_node *x, const char *arg) {
+  if (x->type != MI_T_STRING) mi_input_error(arg, NULL, "`%s` must be a character vector", arg);
+  if (x->n != 1)              mi_input_error(arg, NULL, "`%s` must be length 1", arg);
+  if (!x->v.s[0])             mi_input_error(arg, NULL, "`%s` must not be NA", arg);
+  return x->v.s[0];
+}
+
+static mi_names_t ids_of (const rows_t *r) {
+  mi_names_t out = { NULL, 0, 0 };
+  for (int k = 0; k < r->n; k++) mi_names_add(&out, text_at(r->row[k], "id"));
+  return out;
+}
+
+static mi_node *method_of (const char *from, const char *id) {
+  mi_schema_t   *s   = mi_schema_open(NULL);
+  const mi_node *row = mi_schema_row(s, from, id);
+  mi_names_t     own = own_columns(row);
+  return one_method(s, row, &own, PLAIN);
+}
+
+static mi_node *run_match_alpha_test (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "match_alpha_test", args);
+  return method_of("alpha_tests", mi_wrapped_test("alpha_test", named(&f, "test")));
+}
+
+static mi_node *run_match_da_test (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "match_da_test", args);
+  return method_of("da_tests", mi_match_da_test(named(&f, "test")));
+}
+
+static mi_node *run_match_dist_test (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "match_dist_test", args);
+  const mi_node *x = named(&f, "test");
+  (void) one_text(x, "test");   // (Before what `groups` is.)
+  rows_t r = rows_from(mi_schema_open(NULL), "dist_tests");
+  keep_groups(&f, &r);
+  mi_names_t of = ids_of(&r);
+  return method_of("dist_tests", mi_match_dist_test(x, &of));
+}
+
+static mi_node *run_match_count_ord (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "match_count_ord", args);
+  return method_of("count_ords", mi_match_ord(named(&f, "method"), 1));
+}
+
+static mi_node *run_match_dist_ord (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "match_dist_ord", args);
+  return method_of("dist_ords", mi_match_ord(named(&f, "method"), 0));
+}
+
+static mi_node *run_match_feature_assoc (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "match_feature_assoc", args);
+  return method_of("feature_assocs", mi_match_row(named(&f, "method"), "method", "FEATURE_ASSOCS", NULL));
+}
+
+static mi_node *run_match_batch_correction (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "match_batch_correction", args);
+  return method_of("batch_corrections", mi_match_row(named(&f, "method"), "method", "BATCH_CORRECTIONS", NULL));
+}
+
+static mi_node *run_match_zero_replacement (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "match_zero_replacement", args);
+  return method_of("zero_replacements", mi_zero_method(one_text(named(&f, "method"), "method"), 1));
+}
+
+static mi_node *run_match_metric (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "match_metric", args);
+  const mi_node *x  = named(&f, "metric"), *like;
+  mi_names_t     of = { NULL, 0, 0 };
+  mi_schema_t   *s  = mi_schema_open(NULL);
+  if (x->type == MI_T_STRING && x->n == 1) {   // (What `metric` is comes first.)
+    const char *div = div_of(&f);
+    int         any = 0;
+    for (int k = 0; k < 4; k++) any |= mi_given(&f, FLAGS[k]);
+    if (any) {
+      rows_t r = metric_rows(&f, s, div, &like);
+      of = ids_of(&r);
+    }
+    else {   // (Without reading every row: alpha_div() and beta_div() ask this in R.)
+      const mi_node *known = mi_frame_metrics(), *id = mi_node_get(known, "id"), *is = mi_node_get(known, "div");
+      for (size_t k = 0; k < id->n; k++) if (!div || strcmp(div, is->v.s[k]) == 0) mi_names_add(&of, id->v.s[k]);
+    }
+  }
+  const char    *id  = mi_match_metric_of(x, &of);
+  const mi_node *row = mi_schema_row(s, "metrics:alpha", id);
+  if (!row) row = mi_schema_row(s, "metrics:beta", id);
+  mi_names_t own = metric_columns(row);
+  return one_method(s, row, &own, METRIC);
+}
+
+static mi_node *run_match_norm (const mi_node *args) {
+  mi_frame_t f;
+  mi_frame_begin(&f, "match_norm", args);
+  const char  *x = one_text(named(&f, "norm"), "norm"), **hits, *all = "";
+  int          n = mi_schema_norms(x, &hits);
+  mi_schema_t *s = mi_schema_open(NULL);
+  if (n != 1) {
+    if (!*mi_letters(x, strlen(x))) mi_input_error("norm", NULL, "`norm` must contain alphabetic characters");
+    rows_t     r    = rows_from(s, "norms");
+    mi_names_t each = ids_of(&r);
+    for (int k = 0; k < (n ? n : each.n); k++) all = mi_text("%s%s%s", all, k ? ", " : "", n ? hits[k] : each.s[k]);
+    mi_input_error("norm", NULL, n ? "`norm = \"%s\"` matches multiple options: %s" : "`norm = \"%s\"` does not match any option: %s", x, all);
+  }
+  const mi_node *row = mi_schema_row(s, "norms", hits[0]);
+  mi_names_t     has = own_columns(row), own = { NULL, 0, 0 };
+  for (int k = 0; k < has.n; k++) if (strcmp(has.s[k], "negative") != 0) mi_names_add(&own, has.s[k]);
+  return one_method(s, row, &own, NORMS_LIST);
+}
+
+
+//======================================================
 // By name.
 //======================================================
 #define VAL(words) MI_ARG_CHOICES("val", words)
@@ -486,6 +642,12 @@ static const mi_arg_t ARGS_METRICS[]  = {
 static const mi_arg_t ARGS_NORMS[]    = { VAL("data.frame list id name"), NM, MI_ARG_NULL("kind"), MI_ARGS_END };
 static const mi_arg_t ARGS_METHODS[]  = { MI_ARG("wrapper"), MI_ARGS_END };
 static const mi_arg_t ARGS_KIND[]     = { MI_ARG_NULL("kind"), MI_ARGS_END };
+static const mi_arg_t ARGS_TEST[]     = { MI_ARG("test"), MI_ARGS_END };
+static const mi_arg_t ARGS_TEST_OF[]  = { MI_ARG("test"), MI_ARG_NULL("groups"), MI_ARGS_END };
+static const mi_arg_t ARGS_METHOD[]   = { MI_ARG("method"), MI_ARGS_END };
+static const mi_arg_t ARGS_NORM[]     = { MI_ARG("norm"), MI_ARGS_END };
+static const mi_arg_t ARGS_METRIC[]   = {
+  MI_ARG("metric"), MI_ARG_NULL("div"), MI_ARG_NULL("phylo"), MI_ARG_NULL("weighted"), MI_ARG_NULL("int_only"), MI_ARG_NULL("true_metric"), MI_ARGS_END };
 static const mi_arg_t ARGS_KEYS[]     = { MI_ARG_NULL("keys"), MI_ARGS_END };
 
 const mi_fn_t FNS_REGISTRY[] = {
@@ -503,5 +665,15 @@ const mi_fn_t FNS_REGISTRY[] = {
   { "list_references",        run_references,        ARGS_KEYS },
   { "list_wrappers",          run_wrappers,          ARGS_NONE },
   { "list_zero_replacements", run_zero_replacements, ARGS_PLAIN },
+  { "match_alpha_test",       run_match_alpha_test,       ARGS_TEST },
+  { "match_batch_correction", run_match_batch_correction, ARGS_METHOD },
+  { "match_count_ord",        run_match_count_ord,        ARGS_METHOD },
+  { "match_da_test",          run_match_da_test,          ARGS_TEST },
+  { "match_dist_ord",         run_match_dist_ord,         ARGS_METHOD },
+  { "match_dist_test",        run_match_dist_test,        ARGS_TEST_OF },
+  { "match_feature_assoc",    run_match_feature_assoc,    ARGS_METHOD },
+  { "match_metric",           run_match_metric,           ARGS_METRIC },
+  { "match_norm",             run_match_norm,             ARGS_NORM },
+  { "match_zero_replacement", run_match_zero_replacement, ARGS_METHOD },
   { NULL, NULL, NULL }
 };

@@ -229,45 +229,8 @@ list_zero_replacements <- function (
 #' @export
 #'
 match_zero_replacement <- function (method) {
-
-  if (!is.character(method)) stop_input('`method` must be a character vector', arg = 'method')
-  if (length(method) != 1)   stop_input('`method` must be length 1', arg = 'method')
-  if (is.na(method))         stop_input('`method` must not be NA', arg = 'method')
-
-  df <- ZERO_REPLACEMENTS
-
-  # Exact match
-  if (method %in% df$id)
-    return (zero_replacement_info(df[df$id == method,]))
-
-  # Use partial matching
-  needle <- gsub('[^a-z]', '', tolower(method))
-  if (nchar(needle) == 0) stop_input('`method` must contain alphabetic characters', arg = 'method')
-
-  match <- match_name(needle, 'ZERO_REPLACEMENTS', df$id)
-
-  if (length(match) > 1) stop_input(
-    '`method = "', method, '"` matches multiple options: ',
-    paste(collapse = ', ', sort(match)), arg = 'method' )
-
-  if (length(match) == 0) stop_input(
-    '`method = "', method, '"` does not match any option: ',
-    paste(collapse = ', ', sort(df$id)), arg = 'method' )
-
-  zero_replacement_info(df[df$id == match,])
+  native_fn('match_zero_replacement')
 }
-
-
-# One row of ZERO_REPLACEMENTS as a list, with the method's function
-# (replace_zeros_<id>) and its args.
-zero_replacement_info <- function (row) {
-  info         <- as.list(row)
-  info$alt_ids <- NULL
-  info$func    <- get(paste0('replace_zeros_', info$id), ENV)
-  info$params  <- names(formals(info$func))
-  registry_info(info)
-}
-
 
 
 #' Multiplicative Zero Replacement

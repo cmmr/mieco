@@ -5,6 +5,13 @@
 # run data-raw/schema_json.r.
 use_schema_source('methods_of', 'norms_of')
 
+# What match_metric() and the like give of row `i` of such a table: its own columns, the
+# function, the names of the function's arguments, and `last` columns.
+method_list <- function (df, i, f, last = c('seed', 'tree', 'added')) {
+  f <- get(f)
+  c(as.list(df[i, setdiff(names(df), c(METHOD_INFO_COLS, 'seed', 'tree', 'added')), drop = FALSE]), list(func = f, params = names(formals(f))), as.list(df[i, last, drop = FALSE]))
+}
+
 LISTERS <- stats::setNames(WRAPPERS$lister, WRAPPERS$wrapper)
 own     <- function (df) df[setdiff(names(df), c(METHOD_INFO_COLS, 'seed', 'tree', 'added'))]
 for (w in setdiff(WRAPPERS$wrapper, 'normalize')) {
@@ -19,7 +26,9 @@ for (w in setdiff(WRAPPERS$wrapper, 'normalize')) {
   # A method's list is what its matcher gives, and `func` the function itself.
   one <- f('list')
   expect_identical(names(one), df$id, info = w)
-  expect_identical(one, lapply(stats::setNames(nm = df$id), get(WRAPPERS$matcher[WRAPPERS$wrapper == w])), info = w)
+  matcher <- get(WRAPPERS$matcher[WRAPPERS$wrapper == w])
+  expect_identical(one, lapply(stats::setNames(nm = df$id), matcher), info = w)
+  for (i in seq_len(nrow(df))) expect_identical(matcher(df$id[[i]]), method_list(df, i, paste0(if (w == 'replace_zeros') 'replace_zeros_', df$id[[i]])), info = df$id[[i]])
   expect_identical(f('func'), stats::setNames(lapply(one, `[[`, 'func'), df$id), info = w)
   expect_identical(names(f('list', nm = NA_character_)), NULL, info = w)
 }
@@ -44,6 +53,20 @@ expect_identical(rownames(list_metrics('alpha', nm = 'id')), METRICS$id[METRICS$
 f <- list_metrics(val = 'list')$faith
 expect_identical(f[c('id', 'phylo', 'func', 'params')], list(id = 'faith', phylo = 'TRUE', func = faith, params = names(formals(faith))))
 expect_identical(nrow(list_metrics('alpha', true_metric = TRUE)), 0L)
+for (i in seq_len(nrow(m))) expect_identical(match_metric(m$id[[i]]), method_list(m, i, m$id[[i]], character(0)), info = m$id[[i]])
+for (i in seq_len(nrow(n))) expect_identical(match_norm(n$id[[i]]), as.list(n[i, c('id', 'name', 'kind', 'pseudocount', 'dense')]), info = n$id[[i]])
+
+# One method by its names, of some of them. (In every other way: native_match.rds.)
+expect_identical(match_metric('chao', div = 'beta')$id, 'chao_jaccard')
+for (none in list(NULL, NA, c(NA, 'alpha', 'beta'))) expect_identical(match_metric('Bray Curtis', div = none)$id, 'bray')
+expect_identical(match_metric('uni', weighted = FALSE)$id, 'unweighted_unifrac')
+expect_error(match_metric('jac'), 'matches multiple options: ', fixed = TRUE, class = 'mieco_input_error')
+expect_error(match_metric('bray', div = 'alpha', phylo = TRUE, weighted = FALSE), '`metric = "bray"` does not match any option: \nfaith, mntd, mpd', fixed = TRUE, class = 'mieco_input_error')
+expect_error(match_metric('bray', div = 'alpha', true_metric = TRUE), '`metric = "bray"` does not match any option: \n', fixed = TRUE, class = 'mieco_input_error')
+expect_error(match_metric('bray', div = 'gamma'), "`div` must be 'alpha', 'beta' or NA.", fixed = TRUE, class = 'mieco_input_error')
+expect_error(match_metric('bray', phylo = c(TRUE, FALSE)), '`phylo` must be TRUE, FALSE or NULL.', fixed = TRUE, class = 'mieco_input_error')
+expect_error(match_dist_test('anosim', groups = 'numeric'), '`test = "anosim"` does not match any option: mantel, mantel_partial, mirkat, permanova', fixed = TRUE, class = 'mieco_input_error')
+expect_error(match_norm('c'), 'matches multiple options: ', fixed = TRUE, class = 'mieco_input_error')
 
 expect_identical(list_wrappers(), WRAPPERS)
 expect_identical(list_gradients(), GRADIENTS)

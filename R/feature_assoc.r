@@ -246,40 +246,5 @@ list_feature_assocs <- function (
 #' @export
 #'
 match_feature_assoc <- function (method) {
-
-  if (!is.character(method)) stop_input('`method` must be a character vector', arg = 'method')
-  if (length(method) != 1)   stop_input('`method` must be length 1', arg = 'method')
-  if (is.na(method))         stop_input('`method` must not be NA', arg = 'method')
-
-  df <- FEATURE_ASSOCS
-
-  # Exact match
-  if (method %in% df$id)
-    return (feature_assoc_entry(df[df$id == method,]))
-
-  # Use partial matching
-  needle <- gsub('[^a-z]', '', tolower(method))
-  if (nchar(needle) == 0) stop_input('`method` must contain alphabetic characters', arg = 'method')
-
-  match <- match_name(needle, 'FEATURE_ASSOCS', df$id)
-
-  if (length(match) > 1) stop_input(
-    '`method = "', method, '"` matches multiple options: ',
-    paste(collapse = ', ', sort(match)), arg = 'method' )
-
-  if (length(match) == 0) stop_input(
-    '`method = "', method, '"` does not match any option: ',
-    paste(collapse = ', ', sort(df$id)), arg = 'method' )
-
-  feature_assoc_entry(df[df$id == match,])
-}
-
-
-# One row of FEATURE_ASSOCS as a list, with the method's function and its args.
-feature_assoc_entry <- function (row) {
-  info         <- as.list(row)
-  info$alt_ids <- NULL
-  info$func    <- get(info$id, ENV)
-  info$params  <- names(formals(info$func))
-  registry_info(info)
+  native_fn('match_feature_assoc')
 }

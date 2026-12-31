@@ -3,7 +3,6 @@
 
 
 
-
 METRICS <- local({
   
   df <- read.table(
@@ -130,25 +129,6 @@ METRICS <- local({
   return (df)
 })
 
-# For flexible matching: the IDs in a registry like METRICS, named by each
-# row's name, id, and alt_ids, lowercased with non-letters removed. Names
-# that only prefix one already present are left out.
-make_haystack <- function (df) {
-  result        <- character(0)
-  names(result) <- character(0)
-  alt_ids <- strsplit(df$alt_ids, ' ', fixed = TRUE)
-  for (i in seq_len(nrow(df))) {
-    ids <- c(df$name[[i]], df$id[[i]], stats::na.omit(alt_ids[[i]]))
-    ids <- unique(gsub('[^a-z]', '', tolower(ids)))
-    ids <- ids[order(nchar(ids), decreasing = TRUE)]
-    res <- rep_len(df$id[[i]], length(ids))
-    names(res) <- ids
-    for (j in seq_along(res))
-      if (!any(startsWith(names(result), names(res)[j])))
-        result <- c(result, res[j])
-  }
-  return (result)
-}
 
 ENV <- environment()
 
@@ -257,62 +237,5 @@ list_metrics <- function (
 #' 
 match_metric <- function (
     metric, div = NULL, phylo = NULL, weighted = NULL, int_only = NULL, true_metric = NULL ) {
-    
-  if (!is.character(metric)) stop_input('`metric` must be a character vector', arg = 'metric')
-  if (length(metric) != 1)   stop_input('`metric` must be length 1', arg = 'metric')
-  
-  
-  df <- metrics_rows(div, phylo, weighted, int_only, true_metric)
-  
-  
-  # Exact match
-  if (metric %in% df$id) {
-    metric <- as.list(df[df$id == metric,])
-  }
-  
-  # Use partial matching
-  else {
-    
-    needle <- gsub('[^a-z]', '', tolower(metric))
-    if (nchar(needle) == 0) stop_input('`metric` must contain alphabetic characters', arg = 'metric')
-    
-    match <- match_name(needle, 'METRICS', df$id)
-
-    if (length(match) > 1) stop_input(
-      '`metric = "', metric, '"` matches multiple options: ', 
-      paste(collapse = ', ', sort(match)), arg = 'metric' )
-    
-    if (length(match) == 0) stop_input(
-      '`metric = "', metric, '"` does not match any option: \n', 
-      paste(collapse = '\n', strwrap(paste(collapse = ', ', sort(df$id)))), arg = 'metric' )
-    
-    metric <- as.list(df[df$id == match,])
-  }
-  
-  metric$alt_ids <- NULL
-  metric$func    <- get(metric$id, ENV)
-  metric$params  <- names(formals(metric$func))
-  
-  return (metric)
-}
-
-
-# The rows of METRICS that match_metric() looks in: those of `div` ("alpha" or "beta"; NULL:
-# both), and of the metrics that these say.
-metrics_rows <- function (div, phylo, weighted, int_only, true_metric) {
-
-  df <- METRICS
-  if (!is.null(div) && !is.na(div <- match.arg(div, c(NA, 'alpha', 'beta')))) df <- df[df$div == div,, drop=FALSE]
-
-  for (k in c('phylo', 'weighted', 'int_only', 'true_metric')) {
-    v <- get(k, inherits = FALSE)
-    if (is.null(v) || is.na(v)) next
-    if (length(bad <- setdiff(v, METRICS[[k]])) > 0)
-      stop_input(
-        "Invalid value for `", k, "`: ", paste(collapse = ", ", bad), "\n",
-        "Options are: NULL, ", paste(collapse = ", ", sort(unique(METRICS[[k]]))), "." )
-    df <- df[df[[k]] %in% v,, drop=FALSE]
-  }
-
-  df
+  native_fn('match_metric')
 }

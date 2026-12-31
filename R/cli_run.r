@@ -186,8 +186,9 @@ cli_check_sides <- function (values, inputs, specs, data) {
 }
 
 
-# What a lister gives with `--val func` or `list`: mieco's functions by their names, as
-# text can hold them (and as the core, and the program in C, have them).
+# What a lister gives with `--val func` or `list`, and match_metric() and the like: mieco's
+# functions by their names, as text can hold them (and as the core, and the program in C,
+# have them).
 cli_function_names <- function (x) {
   if (is.function(x)) return (Find(function (nm) identical(get(nm, envir = ENV), x), schema_functions()))
   if (is.list(x) && !is.data.frame(x)) x[] <- lapply(x, cli_function_names)
@@ -213,7 +214,7 @@ cli_compute <- function (job) {
   if (!is.null(job$cpus) && 'cpus' %in% c(names(job$specs), names(formals(get(fn, envir = asNamespace('mieco'), mode = 'function'))))) args$cpus <- job$cpus
   call <- as.call(c(list(as.name(fn)), args))
   said <- utils::capture.output(out <- withVisible(eval(call, env))$value)
-  if (startsWith(fn, 'list_')) out <- cli_function_names(out)
+  if (grepl('^(list|match)_', fn)) out <- cli_function_names(out)
   for (s in said[nzchar(trimws(said))]) message(s)  # nocov: no function prints anything but its notes
   out
 }

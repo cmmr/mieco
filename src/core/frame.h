@@ -362,7 +362,7 @@ const char *mi_match_metric(const mi_node *x, const char *div);
 // ... that `metric` names, or NULL where that is an error.
 const char *mi_metric_match(const char *metric, const char *div);
 
-// A registry's rows, and match_name() (R/utils.r): those of `div` that `needle`
+// A registry's rows, and R's old match_name(): those of `div` that `needle`
 // (mi_letters()) names, their ids into `hits` (n_rows): the one of which it is
 // a whole name (id, name or alias), else all with a name that it begins.
 // Returns how many.

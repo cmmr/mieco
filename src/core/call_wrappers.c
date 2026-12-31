@@ -303,8 +303,10 @@ static void begin (mi_frame_t *f, const char *fn, const mi_node *args, design_t 
   w->term    = NULL;
 }
 
+const char *mi_match_dist_test (const mi_node *x, const mi_names_t *of) { return mi_match_row_of(x, "test", "DIST_TESTS", no_dist_test, of); }
+
 const char *mi_wrapped_test (const char *fn, const mi_node *test) {
-  if (strcmp(fn, "dist_test") == 0)  return mi_match_test(test, "DIST_TESTS", no_dist_test);
+  if (strcmp(fn, "dist_test") == 0)  return mi_match_dist_test(test, NULL);
   if (strcmp(fn, "alpha_test") == 0) return mi_match_test(test, "ALPHA_TESTS", mi_no_alpha_test);
   return mi_match_da_test(test);
 }
@@ -313,7 +315,7 @@ static mi_node *run_dist_test (const mi_node *args) {
   mi_frame_t      f;
   design_t        w;
   begin(&f, "dist_test", args, &w);
-  const char     *id = mi_match_test(method_arg(&f, "test"), "DIST_TESTS", no_dist_test);
+  const char     *id = mi_match_dist_test(method_arg(&f, "test"), NULL);
   const method_t *t  = DIST_TESTS;
   while (strcmp(t->id, id) != 0) t++;
   // mantel() and mantel_partial() call the variable `y`; the latter's `given`
@@ -378,12 +380,13 @@ static const char *no_ord (const char *needle, int counts) {
 }
 static const char *no_count_ord (const char *needle) { return no_ord(needle, 1); }
 static const char *no_dist_ord  (const char *needle) { return no_ord(needle, 0); }
+const char *mi_match_ord (const mi_node *x, int counts) { return mi_match_row(x, "method", counts ? "COUNT_ORDS" : "ORDINATIONS", counts ? no_count_ord : no_dist_ord); }
 
 static mi_node *ordination (const mi_node *args, int counts) {
   mi_frame_t  f;
   design_t    w;
   begin(&f, counts ? "count_ord" : "dist_ord", args, &w);
-  const char *id = mi_match_row(method_arg(&f, "method"), "method", counts ? "COUNT_ORDS" : "ORDINATIONS", counts ? no_count_ord : no_dist_ord);
+  const char *id = mi_match_ord(method_arg(&f, "method"), counts);
   const mi_node *data = w.data;
   wrapper_design(id, design_of(id, NONE), CONDITION, &w);
   if (given(mi_frame_value(&f, "split"))) w.data = data;

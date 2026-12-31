@@ -5755,6 +5755,34 @@ static void test_small (void) {
   CHECK(strcmp(mi_node_get(res, "doi")->v.s[0], "10.2307/1942268") == 0);
   CHECK(CALL("list_references", "keys", WORD("nobody")) == MIECO_INPUT_ERROR);
 
+  // One method, by any of its names.
+#define FINDS(fn, arg, word, id) CHECK(CALL(fn, arg, WORD(word)) == MIECO_OK && res && strcmp(mi_node_get(res, "id")->v.s[0], id) == 0)
+  FINDS("match_metric",           "metric", "otus",             "observed");
+  FINDS("match_metric",           "metric", "Bray Curtis",      "bray");
+  FINDS("match_norm",             "norm",   "TSS",              "percent");
+  FINDS("match_dist_ord",         "method", "cap",              "capscale");
+  FINDS("match_count_ord",        "method", "ca",               "ca");
+  FINDS("match_dist_test",        "test",   "adonis2",          "permanova");
+  FINDS("match_alpha_test",       "test",   "Kruskal-Wallis",   "alpha_kruskal");
+  FINDS("match_da_test",          "test",   "ANCOM-BC2",        "ancombc2");
+  FINDS("match_da_test",          "test",   "ALDEx3",           "dirmult_lm");
+  FINDS("match_feature_assoc",    "method", "rho",              "rho_p");
+  FINDS("match_batch_correction", "method", "ComBat-Seq",       "combat_seq");
+  FINDS("match_zero_replacement", "method", "Bayes-Laplace",    "bl");
+#undef FINDS
+  CHECK(strcmp(mi_node_get(res, "func")->v.s[0], "replace_zeros_bl") == 0 && mi_node_get(res, "seed")->type == MI_T_LOGICAL);
+  CHECK(CALL("match_metric", "metric", WORD("faith")) == MIECO_OK && mi_node_get(res, "phylo")->type == MI_T_LOGICAL && mi_node_get(res, "phylo")->v.i[0] == 1);
+  CHECK(CALL("match_metric", "metric", WORD("bray"), "div", WORD("alpha"), "phylo", mi_node_logical(pool, 1), "weighted", mi_node_logical(pool, 0)) == MIECO_INPUT_ERROR);
+  SAYS("`metric = \"bray\"` does not match any option: \nfaith, mntd, mpd");
+  CHECK(CALL("match_norm", "norm", WORD("c")) == MIECO_INPUT_ERROR);
+  SAYS("`norm = \"c\"` matches multiple options: none, chord, clr, chisq, css");
+  CHECK(CALL("match_dist_test", "test", WORD("anosim"), "groups", WORD("numeric")) == MIECO_INPUT_ERROR);
+  SAYS("`test = \"anosim\"` does not match any option: mantel, mantel_partial, mirkat, permanova");
+  CHECK(CALL("match_da_test", "test", WORD("MaAsLin")) == MIECO_INPUT_ERROR);
+  SAYS("`test = \"MaAsLin\"` matches multiple options: maaslin2, maaslin3");
+  CHECK(CALL("match_dist_ord", "method", WORD("pca")) == MIECO_INPUT_ERROR);
+  SAYS("`method = \"pca\"`: pca() takes a count table, not distances. Use count_ord(counts, \"pca\"), or call pca() directly.");
+
   // A history of two steps, and a test of them that is split.
   static const double      x[24]  = { 5, 3, 0, 9, 2, 8, 1, 7, 4, 6, 2, 3, 1, 1, 4, 0, 6, 2, 5, 3, 2, 8, 7, 1 };
   static const char *const two[8] = { "a", "b", "a", "b", "a", "b", "a", "b" }, *const by[8] = { "p", "p", "p", "p", "q", "q", "q", "q" };

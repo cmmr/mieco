@@ -184,6 +184,8 @@ native_differ <- function (cases) {
 # core lays it out for a page of its own (numbers that no device has a part in).
 DRAW_FNS <- c('plot_abundance', 'plot_composition', 'plot_frequency', 'plot_ternary', 'coda_dendrogram')
 value_of <- function (fn, args) {
+  # (Which method a name is; what is said of the method is the registries': test-registries.r.)
+  if (startsWith(fn, 'match_')) return (do.call(fn, args, quote = TRUE)$id)
   if (!fn %in% DRAW_FNS) return (do.call(fn, args, quote = TRUE))
   value  <- NULL
   old    <- PLOT_CORE$r_colors

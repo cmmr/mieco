@@ -71,8 +71,11 @@ int mi_exact_method (const char *reg, const char *id) {
 
 // mi_match_row(): match_alpha_test(), match_dist_ord() and the like: the method of `reg` that `x`, the
 // argument `arg`, names. `other`: what a name is that is none here, but of another
-// wrapper (or, from a colon on, the rest of the message), or NULL.
-const char *mi_match_row (const mi_node *x, const char *arg, const char *reg, const char *(*other)(const char *needle)) {
+// wrapper (or, from a colon on, the rest of the message), or NULL. mi_match_row_of(): of the
+// methods with the ids `of`, or of all where that is NULL.
+const char *mi_match_row (const mi_node *x, const char *arg, const char *reg, const char *(*other)(const char *needle)) { return mi_match_row_of(x, arg, reg, other, NULL); }
+
+const char *mi_match_row_of (const mi_node *x, const char *arg, const char *reg, const char *(*other)(const char *needle), const mi_names_t *of) {
 
   if (x->type != MI_T_STRING) mi_input_error(arg, NULL, "`%s` must be a character vector", arg);
   if (x->n != 1)              mi_input_error(arg, NULL, "`%s` must be length 1", arg);
@@ -80,13 +83,19 @@ const char *mi_match_row (const mi_node *x, const char *arg, const char *reg, co
   if (!test)                  mi_input_error(arg, NULL, "`%s` must not be NA", arg);
   int n = 0, first = 0;       // (A registry's rows are together.)
   while (strcmp(MI_METHODS[first].div, reg) != 0) first++;
-  for (; MI_METHODS[first + n].id && strcmp(MI_METHODS[first + n].div, reg) == 0; n++) if (strcmp(MI_METHODS[first + n].id, test) == 0) return MI_METHODS[first + n].id;
+  while (MI_METHODS[first + n].id && strcmp(MI_METHODS[first + n].div, reg) == 0) n++;
+  mi_registry_t *rows = (mi_registry_t *) mi_alloc((size_t) n + 1, sizeof(mi_registry_t));
+  for (int k = 0; k < n; k++) {
+    rows[k] = MI_METHODS[first + k];
+    if (of && mi_names_find(of, rows[k].id) < 0) rows[k].div = "";   // (Its names count still: mi_match_name().)
+    else if (strcmp(rows[k].id, test) == 0) return rows[k].id;
+  }
   const char *needle = mi_letters(test, strlen(test));
   if (!*needle) mi_input_error(arg, NULL, "`%s` must contain alphabetic characters", arg);
   if (other && !mi_is_method(reg, needle) && (what = other(needle)) != NULL) mi_input_error(arg, NULL, "`%s = \"%s\"`%s%s", arg, test, *what == ':' ? "" : " is ", what);
 
   const char **ids  = (const char **) mi_alloc((size_t) n + 1, sizeof(char *)), *list = "";
-  int          hits = mi_match_name(MI_METHODS + first, n, needle, reg, ids);
+  int          hits = mi_match_name(rows, n, needle, reg, ids);
   // (match_da_test(): "MaAsLin" without its digit names both.)
   for (int k = 0, two = 0; strcmp(reg, "DA_TESTS") == 0 && strncmp("maaslin", needle, strlen(needle)) == 0 && k < hits; k++) if (strncmp(ids[k], "maaslin", 7) == 0) {
     for (int j = 0; j < hits; j++) two += strncmp(ids[j], "maaslin", 7) == 0;
@@ -94,8 +103,8 @@ const char *mi_match_row (const mi_node *x, const char *arg, const char *reg, co
     break;
   }
   if (hits == 1) return ids[0];
-  int m = hits ? hits : n;
-  if (!hits) for (int k = 0; k < n; k++) ids[k] = MI_METHODS[first + k].id;
+  int m = hits;
+  if (!hits) for (int k = 0; k < n; k++) if (*rows[k].div) ids[m++] = rows[k].id;
   qsort(ids, (size_t) m, sizeof(char *), cmp_text);
   for (int k = 0; k < m; k++) list = mi_text("%s%s%s", list, k ? ", " : "", ids[k]);
   if (hits) mi_input_error(arg, NULL, "`%s = \"%s\"` matches multiple options: %s", arg, test, list);

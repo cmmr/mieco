@@ -264,9 +264,6 @@ CLI_REASONS <- local({
   session <- 'it is about a session of R.'
   reads   <- 'the functions that take such a file read it themselves.'
   c(mieco_schema = schema, mieco_check = schema, mieco_resolve = schema, mieco_data = schema,
-    match_metric = schema, match_norm = schema, match_dist_ord = schema, match_count_ord = schema, match_dist_test = schema,
-    match_alpha_test = schema, match_da_test = schema, match_feature_assoc = schema, match_zero_replacement = schema,
-    match_batch_correction = schema,
     is_mieco = session, result_parts = session, n_cpus = session, blas_threads = session, mieco_cli = session,
     read_moxi = reads, read_biom = reads, read_tree = reads,
     write_biom = 'use `mieco convert`.', read_result = reads, write_result = 'every command writes its result with --result.',

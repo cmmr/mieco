@@ -312,63 +312,7 @@ list_alpha_tests <- function (
 #' @export
 #'
 match_alpha_test <- function (test) {
-
-  if (!is.character(test)) stop_input('`test` must be a character vector', arg = 'test')
-  if (length(test) != 1)   stop_input('`test` must be length 1', arg = 'test')
-  if (is.na(test))         stop_input('`test` must not be NA', arg = 'test')
-
-  df <- ALPHA_TESTS
-
-  # Exact match
-  if (test %in% df$id)
-    return (alpha_test_info(df[df$id == test,]))
-
-  # Use partial matching
-  needle <- gsub('[^a-z]', '', tolower(test))
-  if (nchar(needle) == 0) stop_input('`test` must contain alphabetic characters', arg = 'test')
-
-  # The other wrappers' methods, unless also a name here.
-  if (!needle %in% names(exact_names('ALPHA_TESTS'))) {
-    if (needle %in% names(exact_names('DIST_TESTS')))
-      stop_input(
-        '`test = "', test, '"` is a test of a distance matrix, not of alpha ',
-        'diversity values: use dist_test().', arg = 'test' )
-    if (needle %in% names(exact_names('DA_TESTS')))
-      stop_input(
-        '`test = "', test, '"` is a differential abundance test of a count ',
-        'table: use da_test().', arg = 'test' )
-    for (reg in c('COUNT_ORDS', 'ORDINATIONS'))
-      if (needle %in% names(exact_names(reg)))
-        stop_input(
-          '`test = "', test, '"` is an ordination, not a test: use ',
-          if (reg == 'COUNT_ORDS') 'count_ord()' else 'dist_ord()', '.', arg = 'test' )
-    if (needle %in% names(exact_names('METRICS')))
-      stop_input(
-        '`test = "', test, '"` is a diversity metric, not a test: compute ',
-        'it with alpha_div(), then test the values with alpha_test().', arg = 'test' )
-  }
-
-  match <- match_name(needle, 'ALPHA_TESTS', df$id)
-
-  if (length(match) > 1) stop_input(
-    '`test = "', test, '"` matches multiple options: ',
-    paste(collapse = ', ', sort(match)), arg = 'test' )
-
-  if (length(match) == 0) stop_input(
-    '`test = "', test, '"` does not match any option: ',
-    paste(collapse = ', ', sort(df$id)), arg = 'test' )
-
-  alpha_test_info(df[df$id == match,])
-}
-
-
-# One row of ALPHA_TESTS as a list, with the test's function and its args.
-alpha_test_info <- function (row) {
-  info         <- as.list(row)
-  info$alt_ids <- NULL
-  info$func    <- get(info$id, ENV)
-  info$params  <- names(formals(info$func))
-  registry_info(info)
+  native_fn('match_alpha_test')
 }
 
 

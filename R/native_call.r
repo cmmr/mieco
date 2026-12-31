@@ -176,7 +176,7 @@ native_call <- function (fn, ...) native_run(fn, list(...), as.list(substitute(l
 # values that only R can put in order are given with it (native_order()).
 native_run <- function (fn, args, exprs, from = NULL, times = FALSE, caller = parent.frame(2L)) {
   force(caller)
-  if (fn %in% NATIVE_READERS || startsWith(fn, 'list_')) return (native_read(fn, args, from))
+  if (fn %in% NATIVE_READERS || grepl('^(list|match)_', fn)) return (native_read(fn, args, from))
   args   <- native_label(args, exprs[['x']])
   args   <- native_dots(fn, args, exprs)
   args   <- native_keys(fn, args)
@@ -255,8 +255,8 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE, caller = pa
 }
 
 
-# The functions that read a result again, and those that list what mieco has: they
-# take no data, and give or read what only R has.
+# The functions that read a result again, and those that list what mieco has or find a
+# method by name: they take no data, and give or read what only R has.
 NATIVE_READERS <- c('alpha_table', 'da_table', 'split_level', 'methods_text')
 
 native_read <- function (fn, args, from) {
@@ -281,6 +281,7 @@ native_read <- function (fn, args, from) {
   own <- function (name) get(name, envir = ENV)
   if (startsWith(fn, 'list_') && is.list(res) && !is.data.frame(res))
     res[] <- lapply(res, function (e) { if (is.character(e)) return (own(e)); if (!is.null(e$func)) e$func <- own(e$func); e })
+  if (startsWith(fn, 'match_') && !is.null(res$func)) res$func <- own(res$func)
   res
 }
 
