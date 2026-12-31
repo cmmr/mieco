@@ -2067,6 +2067,20 @@ For the owner; none is settled.
   in the C program; `predict(given = <moxi object>)` in R; "Not found in `data`" when the column is
   missing from `given`.
 
+- **Seven loose ends (2026-12-30).** `da_sensitivity()` takes `NA` among the
+  values of a setting on the command line (`--pseudocount NA 0.5 1`), and
+  `mieco_check()` accepts it; `--max_features 0.3 sqrt` is taken by both
+  programs; `predict(given = )` takes a dataset object, and a missing column
+  or row is reported for the argument that was used; the C program writes
+  the methods paragraph into its result files; figures no longer depend on
+  the locale (the times sign is always drawn); no arithmetic on a null
+  pointer in `distance_decay.c`. `json_string()` refuses text that is not
+  UTF-8 on R 4.0 as well. Left: `figure_png.c:540` stops clang's sanitizer
+  (harmless), no CI job builds with clang's sanitizer, Python's
+  `random_forest(max_features=[0.3, "sqrt"])` is refused, `given = <moxi
+  object>` when fitting, and Python's `Result.save()` writes no methods
+  paragraph.
+
 ## Where the samples are (decided 2026-12-25, the owner)
 
 Two conventions exist, and each keeps its place.
