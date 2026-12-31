@@ -1368,6 +1368,10 @@ static void test_alpha (void) {
   mi_node *b = mi_node_wrap(pool, MI_T_DOUBLE, big, N * D);
   mi_node_set_attr(pool, b, "dim", integers(pool, 2, bdim));
   mi_node_set(pool, args, 0, "counts", b);
+  // (Of all pairs of 400 samples, stochasticity_ratio() took longer than all the rest: 100 for it.)
+  static const int  qdim[2] = { N / 4, D };
+  mi_node          *quarter = mi_node_wrap(pool, MI_T_DOUBLE, big, N / 4 * D);
+  mi_node_set_attr(pool, quarter, "dim", integers(pool, 2, qdim));
   mi_node *few  = mi_node_new(pool, MI_T_LIST, 2);
   mi_node *name = mi_node_new(pool, MI_T_LIST, 1);
   mi_node_set(pool, few, 0, "counts", b);
@@ -1385,6 +1389,9 @@ static void test_alpha (void) {
     int            more = strcmp(args_of->v.s[1], "tree") == 0 || strcmp(args_of->v.s[1], "formula") == 0 || strcmp(fn, "phylo_signal") == 0 || strcmp(fn, "valencia") == 0 || strcmp(fn, "rpca_joint") == 0 || strcmp(fn, "composition_power") == 0 || strcmp(args_of->v.s[1], "conc") == 0, cpus = 0;
     for (size_t j = 1; j < need->n; j++) { more |= need->v.i[j]; cpus |= strcmp(args_of->v.s[j], "cpus") == 0; more |= strcmp(args_of->v.s[j], "term") == 0; }
     if (more || !cpus) continue;
+    mi_node *of = strcmp(fn, "stochasticity_ratio") == 0 ? quarter : b;
+    mi_node_set(pool, few,  0, "counts", of);
+    mi_node_set(pool, args, 0, "counts", of);
     CHECK(mieco_call(fn, few,  pool, &one) == MIECO_OK);
     CHECK(mieco_call(fn, args, pool, &res) == MIECO_OK);
     CHECK(one && res && mi_node_identical(one, res));

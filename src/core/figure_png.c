@@ -535,14 +535,15 @@ const char *fig_png (const mi_node *figure, double dpi, size_t *n, const char **
       }
       continue;
     }
-    size_t sum[2] = { 0, 0 };
+    const unsigned char *above  = r ? px - wide : NULL;
+    size_t               sum[2] = { 0, 0 };
     for (size_t k = 0; k < wide; k++) for (int up1 = 0; up1 < 2; up1++) {
-      int d = (signed char) (unsigned char) (px[k] - (up1 ? (r ? px[k - wide] : 0) : k >= 3 ? px[k - 3] : 0));
+      int d = (signed char) (unsigned char) (px[k] - (up1 ? (above ? above[k] : 0) : k >= 3 ? px[k - 3] : 0));
       sum[up1] += (size_t) (d < 0 ? -d : d);
     }
-    int up = r && sum[1] <= sum[0];
+    int up = above && sum[1] <= sum[0];
     *to++  = up ? 2 : 1;
-    for (size_t k = 0; k < wide; k++) to[k] = (unsigned char) (px[k] - (up ? px[k - wide] : k >= 3 ? px[k - 3] : 0));
+    for (size_t k = 0; k < wide; k++) to[k] = (unsigned char) (px[k] - (up ? above[k] : k >= 3 ? px[k - 3] : 0));
   }
   t.n = 0;
   fig_zlib(data, rows, &t);

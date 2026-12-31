@@ -158,17 +158,21 @@ jobs:
             quit(status = as.integer(nrow(d) < 200L || !all(d$result)))'
 
   sanitizers:
-    name: ${{ matrix.sanitizer }} sanitizer
+    name: ${{ matrix.sanitizer }} sanitizer (${{ matrix.cc }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        sanitizer: ['address,undefined', 'thread']
+        include:
+          - {cc: gcc,   sanitizer: 'address,undefined'}
+          - {cc: gcc,   sanitizer: thread}
+          # Clang's sees more: an offset that wraps, or one added to a null pointer.
+          - {cc: clang, sanitizer: 'address,undefined'}
     steps:
       - uses: actions/checkout@v5
       - name: Configure
         run: >
-          cmake -B build -DCMAKE_BUILD_TYPE=Debug
+          cmake -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_COMPILER=${{ matrix.cc }}
           -DCMAKE_C_FLAGS="-fsanitize=${{ matrix.sanitizer }} -fno-sanitize-recover=undefined -fno-omit-frame-pointer -g"
       - name: Build
         run: cmake --build build -j 4
