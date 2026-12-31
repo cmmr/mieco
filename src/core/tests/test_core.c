@@ -5786,6 +5786,7 @@ static void test_small (void) {
   CHECK(CALL("match_metric", "metric", WORD("faith")) == MIECO_OK && mi_node_get(res, "phylo")->type == MI_T_LOGICAL && mi_node_get(res, "phylo")->v.i[0] == 1);
   CHECK(CALL("match_metric", "metric", WORD("bray"), "div", WORD("alpha"), "phylo", mi_node_logical(pool, 1), "weighted", mi_node_logical(pool, 0)) == MIECO_INPUT_ERROR);
   SAYS("`metric = \"bray\"` does not match any option: \nfaith, mntd, mpd");
+  CHECK(CALL("match_norm", "norm", WORD("rclr")) == MIECO_OK && mi_node_get(res, "negative")->v.i[0] == 1);
   CHECK(CALL("match_norm", "norm", WORD("c")) == MIECO_INPUT_ERROR);
   SAYS("`norm = \"c\"` matches multiple options: none, chord, clr, chisq, css");
   CHECK(CALL("match_dist_test", "test", WORD("anosim"), "groups", WORD("numeric")) == MIECO_INPUT_ERROR);

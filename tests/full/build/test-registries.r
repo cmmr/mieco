@@ -58,7 +58,7 @@ for (id in names(one)) expect_identical(one[[id]][names(match_metric(id, div = o
 expect_identical(lapply(one, `[[`, 'weighted'), as.list(stats::setNames(METRICS$weighted, METRICS$id)))
 expect_identical(nrow(list_metrics('alpha', true_metric = TRUE)), 0L)
 for (i in seq_len(nrow(m))) expect_identical(match_metric(m$id[[i]]), method_list(m, i, m$id[[i]], character(0)), info = m$id[[i]])
-for (i in seq_len(nrow(n))) expect_identical(match_norm(n$id[[i]]), as.list(n[i, c('id', 'name', 'kind', 'pseudocount', 'dense')]), info = n$id[[i]])
+for (i in seq_len(nrow(n))) expect_identical(match_norm(n$id[[i]]), as.list(n[i, 1:6]), info = n$id[[i]])
 
 # One method by its names, of some of them. (In every other way: native_match.rds.)
 expect_identical(match_metric('chao', div = 'beta')$id, 'chao_jaccard')
