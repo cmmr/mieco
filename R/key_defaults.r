@@ -77,10 +77,22 @@
 #' @seealso [read_moxi()]
 #' @examples
 #'     # A file that says whose each sample is, in its column `patient`.
-#'     counts <- matrix(c(12, 3, 0, 7, 5, 9, 2, 1, 4, 14, 6, 8), 6, dimnames = list(paste0('S', 1:6), c('A', 'B')))
-#'     meta   <- data.frame(patient = rep(c('p1', 'p2', 'p3'), 2), arm = rep(c('x', 'y'), each = 3), row.names = rownames(counts))
-#'     file   <- tempfile(fileext = '.moxi')
-#'     biom_convert(list(counts = counts, data = meta, keys = c(subject = 'patient')), 'moxi', file)
+#'     counts <- matrix(c(12, 3, 0, 7, 5, 9, 2, 1, 4, 14, 6, 8), 6)
+#'     dimnames(counts) <- list(paste0('S', 1:6), c('A', 'B'))
+#'     meta   <- data.frame(patient = rep(c('p1', 'p2', 'p3'), 2), arm = rep(c('x', 'y'), each = 3))
+#'     rownames(meta) <- rownames(counts)
+#'     dir    <- tempfile()
+#'     dir.create(dir)
+#'     table  <- file.path(dir, 'counts.tsv')
+#'     data   <- file.path(dir, 'samples.tsv')
+#'     file   <- file.path(dir, 'study.moxi')
+#'     write.table(t(counts), table, sep = '\t', quote = FALSE, col.names = NA)
+#'     write.table(meta,   data,  sep = '\t', quote = FALSE, col.names = NA)
+#'
+#'     # mieco convert --counts counts.tsv --data samples.tsv --keys subject=patient \
+#'     #   --out study.moxi
+#'     mieco_cli(c('convert', '--counts', table, '--data', data,
+#'                 '--keys', 'subject=patient', '--out', file))
 #'     x <- read_moxi(file)
 #'
 #'     # Off: an unpaired test. On: a paired one, which it says.
@@ -89,7 +101,7 @@
 #'     da_ttest(x, 'arm')
 #'     da_ttest(x, 'arm', subjects = NULL)
 #'     options(old)
-#'     unlink(file)
+#'     unlink(dir, recursive = TRUE)
 NULL
 
 
