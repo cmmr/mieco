@@ -44,9 +44,9 @@ static int method_of (const char *id) {
 static int match_method (const char *given) {
   int k = method_of(given);
   if (k < N_METHODS) return k;
-  const char *needle = mi_letters(given, strlen(given)), *ids[N_METHODS];
-  if (!*needle) mi_input_error("method", NULL, "`method` must contain alphabetic characters");
-  int n = mi_match_name(METHODS, N_METHODS, needle, "", ids);
+  const char *ids[N_METHODS];
+  if (!*mi_letters(given, strlen(given))) mi_input_error("method", NULL, "`method` must contain alphabetic characters");
+  int n = mi_match_name(METHODS, N_METHODS, given, "", ids);
   if (n == 1) return method_of(ids[0]);
   if (!n) for (k = 0; k < N_METHODS; k++) ids[k] = METHODS[k].id;
   qsort(ids, (size_t) (n ? n : N_METHODS), sizeof(char *), mi_cmp_text);
@@ -55,9 +55,9 @@ static int match_method (const char *given) {
 }
 
 const char *mi_zero_method (const char *name, int raise) {
-  const char *needle = mi_letters(name, strlen(name)), *ids[N_METHODS];
+  const char *ids[N_METHODS];
   if (raise || method_of(name) < N_METHODS) return METHODS[match_method(name)].id;
-  return *needle && mi_match_name(METHODS, N_METHODS, needle, "", ids) == 1 ? ids[0] : NULL;
+  return *mi_letters(name, strlen(name)) && mi_match_name(METHODS, N_METHODS, name, "", ids) == 1 ? ids[0] : NULL;
 }
 
 // The samples or features `at`, by name (`names`, or NULL) or number.

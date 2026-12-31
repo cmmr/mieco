@@ -36,6 +36,7 @@
 #               distances are rounded to single precision ("t-SNE's distances", there).
 #   2026-12-31  reread, 1 case: alpha_table() of a result without rows is a table without rows (an error of
 #               data.frame()'s before).
+#   2026-12-31  match, 1 case: match_metric("Chao1", ...) finds chao1, whose own name it is.
 
 library(mieco)
 attach(loadNamespace('mieco'), name = 'all_mieco')
@@ -69,7 +70,7 @@ for (family in setdiff(arg, grep('^add=', arg, value = TRUE))) {
   }
   for (i in bad) {
     args <- stats::setNames(lapply(ref$args[[i]], function (k) ref$pool[[k]]), ref$names[[ref$named[[i]]]])
-    now  <- native_digest(call_outcome(do.call(ref$fns[[ref$fn[[i]]]], args, quote = TRUE)))
+    now  <- native_digest(call_outcome(value_of(ref$fns[[ref$fn[[i]]]], args)))
     k    <- place(now$said, ref$said)
     ref$said       <- k$all
     ref$heard[[i]] <- k$at

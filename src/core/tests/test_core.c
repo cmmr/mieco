@@ -5770,6 +5770,7 @@ static void test_small (void) {
 #define FINDS(fn, arg, word, id) CHECK(CALL(fn, arg, WORD(word)) == MIECO_OK && res && strcmp(mi_node_get(res, "id")->v.s[0], id) == 0)
   FINDS("match_metric",           "metric", "otus",             "observed");
   FINDS("match_metric",           "metric", "Bray Curtis",      "bray");
+  FINDS("match_metric",           "metric", "Chao1",            "chao1");   // (By its letters, an alias of another too.)
   FINDS("match_norm",             "norm",   "TSS",              "percent");
   FINDS("match_dist_ord",         "method", "cap",              "capscale");
   FINDS("match_count_ord",        "method", "ca",               "ca");

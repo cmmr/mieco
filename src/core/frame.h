@@ -362,14 +362,16 @@ const char *mi_match_metric(const mi_node *x, const char *div);
 // ... that `metric` names, or NULL where that is an error.
 const char *mi_metric_match(const char *metric, const char *div);
 
-// A registry's rows, and R's old match_name(): those of `div` that `needle`
-// (mi_letters()) names, their ids into `hits` (n_rows): the one of which it is
-// a whole name (id, name or alias), else all with a name that it begins.
-// Returns how many.
+// A registry's rows, and R's old match_name(): those of `div` that `given`, which has
+// letters, names, their ids into `hits` (n_rows): the one whose own id or name it is,
+// digits and all; else, by its letters alone (mi_letters()), the one of which it is a
+// whole name (id, name or alias), else all with a name that it begins. Returns how many.
 typedef struct { const char *id, *div, *name, *alt_ids; } mi_registry_t;
-int         mi_match_name(const mi_registry_t *reg, int n_rows, const char *needle, const char *div, const char **hits);
+int         mi_match_name(const mi_registry_t *reg, int n_rows, const char *given, const char *div, const char **hits);
 // Its letters, of the first n bytes, in lower case, and nothing else.
 const char *mi_letters(const char *s, size_t n);
+// ... of the letters and the digits.
+const char *mi_letters_digits(const char *s);
 // Whether `needle` is a whole name of the row, or of any metric (exact_names()).
 int         mi_is_name(const mi_registry_t *row, const char *needle);
 int         mi_is_metric_name(const char *needle);

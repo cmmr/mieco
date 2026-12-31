@@ -28,4 +28,16 @@
   expect_identical(match_metric('inverse Simpson')$id, 'inv_simpson')
   expect_identical(match_metric('Gini-Simpson')$id, 'simpson')
 
+  # A method's own id and name are its, in any case, whatever aliases the others have
+  # ("Chao1", without its digit, is one of chao_jaccard's).
+  own <- list(match_metric = list_metrics(), match_norm = list_norms(), match_alpha_test = list_alpha_tests(), match_batch_correction = list_batch_corrections(),
+              match_count_ord = list_count_ords(), match_da_test = list_da_tests(), match_dist_ord = list_dist_ords(), match_dist_test = list_dist_tests(),
+              match_feature_assoc = list_feature_assocs(), match_zero_replacement = list_zero_replacements())
+  for (fn in names(own)) for (as in list(identity, tolower, toupper)) for (col in c('id', 'name'))
+    expect_identical(vapply(as(own[[fn]][[col]]), function (x) tryCatch(get(fn)(x)$id, error = conditionMessage), '', USE.NAMES = FALSE), own[[fn]]$id, info = paste(fn, col))
+  expect_identical(match_metric('Chao 1')$id, 'chao1')
+  expect_error(match_metric('Chao'), 'matches multiple options: chao1, chao_jaccard')
+  expect_identical(match_metric('Chao1', div = 'beta')$id, 'chao_jaccard')
+  expect_identical(schema_call('.schema_match', from = 'metrics:alpha', x = 'CHAO1'), 'chao1')
+
 #})

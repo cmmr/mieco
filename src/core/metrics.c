@@ -159,6 +159,17 @@ const char *mi_letters (const char *s, size_t n) {
   return out;
 }
 
+// Its letters and digits, the letters in lower case.
+const char *mi_letters_digits (const char *s) {
+  char *out = (char *) mi_alloc(strlen(s) + 1, 1), *to = out;
+  for (; *s; s++) {
+    char c = *s >= 'A' && *s <= 'Z' ? (char) (*s - 'A' + 'a') : *s;
+    if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) *to++ = c;
+  }
+  *to = '\0';
+  return out;
+}
+
 // The names of metric `m`, as letters, each once: its name, id and aliases.
 // Returns how many.
 #define MAX_NAMES 16
@@ -195,8 +206,17 @@ static int cmp_text (const void *a, const void *b) {
   return strcmp(*(const char *const *) a, *(const char *const *) b);
 }
 
-int mi_match_name (const mi_registry_t *reg, int n_rows, const char *needle, const char *div, const char **hits) {
+int mi_match_name (const mi_registry_t *reg, int n_rows, const char *given, const char *div, const char **hits) {
 
+  // A row's own name or id, with its digits: "Chao1", which by its letters is also
+  // an alias of chao_jaccard.
+  const char *whole = mi_letters_digits(given);
+  int         n_own = 0;
+  for (int k = 0; k < n_rows; k++)
+    if (strcmp(reg[k].div, div) == 0 && (strcmp(mi_letters_digits(reg[k].id), whole) == 0 || strcmp(mi_letters_digits(reg[k].name), whole) == 0)) hits[n_own++] = reg[k].id;
+  if (n_own == 1) return 1;
+
+  const char  *needle = mi_letters(given, strlen(given));
   const char **names = (const char **) mi_alloc((size_t) n_rows * MAX_NAMES, sizeof(const char *));
   int         *n     = (int *) mi_alloc((size_t) n_rows, sizeof(int));
   int          n_hit = 0;
@@ -237,9 +257,8 @@ int mi_match_name (const mi_registry_t *reg, int n_rows, const char *needle, con
 const char *mi_metric_match (const char *metric, const char *div) {
   for (int k = 0; k < N_METRICS; k++)
     if (strcmp(METRICS[k].id, metric) == 0 && strcmp(METRICS[k].div, div) == 0) return METRICS[k].id;
-  const char  *needle = mi_letters(metric, strlen(metric));
-  const char **ids    = (const char **) mi_alloc((size_t) N_METRICS, sizeof(const char *));
-  return *needle && mi_match_name(METRICS, N_METRICS, needle, div, ids) == 1 ? ids[0] : NULL;
+  const char **ids = (const char **) mi_alloc((size_t) N_METRICS, sizeof(const char *));
+  return *mi_letters(metric, strlen(metric)) && mi_match_name(METRICS, N_METRICS, metric, div, ids) == 1 ? ids[0] : NULL;
 }
 // # nocov end
 
@@ -267,11 +286,10 @@ const char *mi_match_metric_of (const mi_node *x, const mi_names_t *of) {
     if (*rows[k].div && strcmp(rows[k].id, metric) == 0) return rows[k].id;
   }
 
-  const char *needle = mi_letters(metric, strlen(metric));
-  if (!*needle) mi_input_error("metric", NULL, "`metric` must contain alphabetic characters");
+  if (!*mi_letters(metric, strlen(metric))) mi_input_error("metric", NULL, "`metric` must contain alphabetic characters");
 
   const char **ids  = (const char **) mi_alloc((size_t) N_METRICS, sizeof(const char *));
-  int          n    = mi_match_name(rows, N_METRICS, needle, "here", ids);
+  int          n    = mi_match_name(rows, N_METRICS, metric, "here", ids);
   const char  *list = "";
   if (n == 1) return ids[0];
   if (n > 1) {

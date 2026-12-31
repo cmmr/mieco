@@ -57,6 +57,9 @@
     `weighted`, `int_only` or `true_metric` that is none of their values.
   * The options that an error lists are sorted by their bytes, whatever the
     locale: `chao1` comes before `chao_jaccard`.
+  * `match_metric("Chao1")` finds `chao1`; it said that the name was
+    `chao_jaccard`'s too. A method's own name or id, digits and all, comes
+    before the other methods' aliases, in every `match_*()`.
 * The subtitle of an ordination's contribution biplot has its times sign in
   every locale (it was the letter "x" in one that isn't UTF-8).
 * `elastic_net()`, `coda_lasso()`, `coda_lasso_pairwise()`, `cross_assoc()` and
