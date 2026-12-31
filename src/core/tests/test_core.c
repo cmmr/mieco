@@ -5665,28 +5665,29 @@ static void test_tied_neighbours (void) {
 // moved, again, and for any number of threads.
 //======================================================
 static void test_determined_layouts (void) {
-  enum { WIDE = 12, HIGH = 7, N = WIDE * HIGH };
-  static const char *const FNS[] = { "umap", "phate" };
-  static double d[N * (N - 1) / 2];
+  enum { MOST = 100 };
+  static const struct { const char *fn; int wide, high; } GRIDS[] = { { "umap", 10, 10 }, { "phate", 12, 7 } };
+  static double d[MOST * (MOST - 1) / 2];
   uint32_t      r = 13579;
   mi_hooks_t mine = { .warning = no_warning, .message = no_message }, others = { .warning = keep_warning, .message = keep_message };
   mi_set_hooks(&mine);
   for (int f = 0; f < 2; f++) {
     mi_pool *pool = mi_pool_new();
-    double   first[2 * N];
+    double   first[2 * MOST];
+    int      wide = GRIDS[f].wide, n = wide * GRIDS[f].high;
     for (int rep = 0; rep < 8; rep++) {
       int q = 0;
-      for (int j = 0; j < N; j++) for (int i = j + 1; i < N; i++) {
-        double a = i % WIDE - j % WIDE, b = i / WIDE - j / WIDE, v = sqrt(a * a + b * b);
+      for (int j = 0; j < n; j++) for (int i = j + 1; i < n; i++) {
+        double a = i % wide - j % wide, b = i / wide - j / wide, v = sqrt(a * a + b * b);
         d[q++] = rep < 3 ? v : NUDGE(v);
       }
-      mi_node *dm = mi_node_wrap(pool, MI_T_DOUBLE, d, N * (N - 1) / 2), *none = mi_node_new(pool, MI_T_LIST, 0), *res = NULL;
-      mi_node_set_attr(pool, dm, "Size", mi_node_integer(pool, N));
+      mi_node *dm = mi_node_wrap(pool, MI_T_DOUBLE, d, (size_t) (n * (n - 1) / 2)), *none = mi_node_new(pool, MI_T_LIST, 0), *res = NULL;
+      mi_node_set_attr(pool, dm, "Size", mi_node_integer(pool, n));
       mi_node_set_attr(pool, dm, "class", mi_node_string(pool, "dist"));
-      CHECK(mieco_call(FNS[f], more_args(pool, none, "dm", dm, "cpus", mi_node_integer(pool, 1 + rep % 3), NULL), pool, &res) == MIECO_OK);
-      if (!res || res->n != 2 * N) { CHECK(0); break; }
-      if (!rep) memcpy(first, res->v.d, sizeof(first));
-      CHECK(within(res->v.d, first, 2 * N, rep < 3 || f == 0 ? 0 : 1e-9));
+      CHECK(mieco_call(GRIDS[f].fn, more_args(pool, none, "dm", dm, "cpus", mi_node_integer(pool, 1 + rep % 3), NULL), pool, &res) == MIECO_OK);
+      if (!res || res->n != (size_t) (2 * n)) { CHECK(0); break; }
+      if (!rep) memcpy(first, res->v.d, (size_t) (2 * n) * sizeof(double));
+      CHECK(within(res->v.d, first, 2 * n, rep < 3 || f == 0 ? 0 : 1e-9));
     }
     mi_pool_free(pool);
   }
