@@ -2056,6 +2056,17 @@ For the owner; none is settled.
   `max_features` takes only numbers. The same day, the example of `?mieco_key_defaults` called a
   function that is not exported and failed R CMD check everywhere: it now uses `mieco_cli()`.
 
+- **2026-12-30, the small functions and the follow-up of `predict`.** `alpha_table()`, `da_table()`,
+  `split_level()`, `methods_text()` and the 14 `list_*()` are native (317 native functions): see
+  [core_remaining.md](core_remaining.md), "The small functions". `predict()` matches the covariates of
+  new samples by name, as the fit does, and refuses a sample without a row (it paired by position and
+  said nothing); a covariate of another type is named in the error; the C program takes moxi and BIOM
+  files as the tables of `diablo`, `diablo_tune` and `rpca_joint`; Galaxy's `max_features` takes the
+  words its help offers. The R 4.0 jobs of CI take their packages from a set day, since the newest
+  `fs` and `rappdirs` need R 4.1. Found and not fixed: `max_features` as a mix of numbers and words
+  in the C program; `predict(given = <moxi object>)` in R; "Not found in `data`" when the column is
+  missing from `given`.
+
 ## Where the samples are (decided 2026-12-25, the owner)
 
 Two conventions exist, and each keeps its place.
