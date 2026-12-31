@@ -41,6 +41,7 @@
 #include "isomap.h"
 #include "euler.h"
 
+#include <errno.h>
 #include <stdio.h>
 #include <time.h>
 
@@ -92,17 +93,20 @@ static void *given (void *p) {
   if (p) __sync_add_and_fetch(&live, 1);
   return p;
 }
-void *__wrap_malloc  (size_t n)              { return no_memory_now() ? NULL : given(__real_malloc(n)); }
-void *__wrap_calloc  (size_t n, size_t size) { return no_memory_now() ? NULL : given(__real_calloc(n, size)); }
-void *__wrap_realloc (void *p, size_t n)     { return no_memory_now() ? NULL : p ? __real_realloc(p, n) : given(__real_realloc(p, n)); }
+static void *none_left (void) { errno = ENOMEM; return NULL; }   // (As malloc() says it, to the C library too.)
+void *__wrap_malloc  (size_t n)              { return no_memory_now() ? none_left() : given(__real_malloc(n)); }
+void *__wrap_calloc  (size_t n, size_t size) { return no_memory_now() ? none_left() : given(__real_calloc(n, size)); }
+void *__wrap_realloc (void *p, size_t n)     { return no_memory_now() ? none_left() : p ? __real_realloc(p, n) : given(__real_realloc(p, n)); }
 void  __wrap_free    (void *p)               { if (p) __sync_sub_and_fetch(&live, 1); __real_free(p); }
 
 #ifndef _WIN32
-// (Its text is malloc()'s, from within the C library, where nothing stands between.)
+// (Its text is malloc()'s, from within the C library, where nothing stands between; but in a
+// static program, whose C library is linked as the rest is, it has been counted.)
 char *__real_realpath(const char *path, char *resolved);
 char *__wrap_realpath(const char *path, char *resolved) {
-  char *p = __real_realpath(path, resolved);
-  return resolved ? p : (char *) given(p);
+  long  before = live;
+  char *p      = __real_realpath(path, resolved);
+  return resolved || live != before ? p : (char *) given(p);
 }
 #endif
 
