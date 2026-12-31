@@ -5,7 +5,8 @@
 weren't, what each takes from R, and whether it can move; then what was moved, and how. **Now 299 are:**
 `geo_dist()`, `dbmem()`, `moran_i()`, `beta_partition()`, `beta_partition_multi()`, `subject_summary()`,
 `composition_power()` and `da_sensitivity()` are the core's, in R, Python and the C program. What still
-computes in R is what mgcv fits, and tables that are made to be drawn.
+computes in R is what mgcv fits, and tables that are made to be drawn. (Since 2026-12-31 also the listers,
+`alpha_table()`, `da_table()`, `split_level()` and `methods_text()`, 317: "The small functions", below.)
 
 The list is every export of `NAMESPACE` whose body has neither `native_fn()` nor `native_predict()`, without
 what computes nothing of its own: printing, the replay of plots (`plot_<kind>()`, one line each in `R/plot_fns.r`),
@@ -28,7 +29,7 @@ the command line (`mieco_cli()`), the schema (`mieco_schema()`, `mieco_check()`,
 | `split_run()` (not exported; `R/split.r`) | 1,800 | it runs *R* functions, with their environments and calls | goes with the last function that needs it: below |
 | `coda_dendrogram()` | 450 | draws, and returns a table; `log_ratio_coords`, `hclust_tree()` are the core's | can: below |
 | `plot_abundance()`, `plot_composition()`, `plot_ternary()`, `plot_frequency()` | 1,900 | the table that is drawn is made in R (kernels in C: `composition_barplot.c`, `ternary_plot.c`), the drawing is the core's | can, but it is a plot's work ([core_plots.md](core_plots.md)) |
-| `alpha_table()`, `da_table()`, `result_parts()`, `split_level()` | 150 | only re-arrange a result | the core has the first three by name with a dot, for the other bindings |
+| `alpha_table()`, `da_table()`, `split_level()` | 150 | only re-arrange a result | **moved** (`result_parts()` is `.result_parts` in the core, for the other bindings) |
 | `read_biom()`, `write_biom()`, `read_moxi()`, `read_result()`, `write_result()` | 250 | R's objects of other packages around the core's readers | are calls of the core already, under other names |
 | `blas_threads()` | 10 | sets R's BLAS | no: about R itself |
 
@@ -103,6 +104,31 @@ as people write them, in the old package and the new. *Not run:* macOS; Galaxy's
   in the line that `da_sensitivity()` needed (`dataset.c`).
 - `composition_power()` warns "NaNs produced" when a pilot's groups vary less than a multinomial, so that Cramer's phi has no value: kept
   as it was. *It should be `NA`, without a word, or with mieco's.*
+
+
+## The small functions
+
+2026-12-31. Ported from mieco's own R code (MIT, the owner's); no other source was read.
+
+| Functions | File | What they took from R |
+|:--|:--|:--|
+| the 14 `list_*()` | `call_registry.c` | data frames, `match.arg()`, functions as values. The rows are the schema's (`MI_SCHEMA_ROWS`), so there is no second copy |
+| `list_references()` | the same; `references.c`, `references_data.c` | two regular expressions; `sort()`, by the locale |
+| `methods_text()` | `call_methods.c`, with its sentences | `format()`, help pages' titles, formals' defaults; `sort()` |
+| `alpha_table()`, `da_table()`, `split_level()` | `call_reread.c` | nothing |
+
+- **What stays in R's glue** (`native_read()`, `R/native_call.r`): the core gives a function by its name, and R puts the function there;
+  `split_level()` asks the core which level it is, and takes the level's result out itself, so that its formulas keep their environments
+  and nothing large is copied; `methods_text()` is given the record alone, and what ran the analyses (`.software`).
+- **The registries' source.** The listers read what the installed package was built with, so the schema's generator can't ask them any more:
+  `tests/full/schema/registries.r` makes the rows, of R's tables and of `METHOD_INFO` and `METHOD_GUIDE`, which moved there. The order after a
+  change to a registry: install, `data-raw/schema_json.r`, install, `data-raw/frame_tables.r`, `data-raw/references.r`, install, `data-raw/cli_schema.r`, the bindings'.
+- **A new reference**: `R/references.r` (from which the help pages have it), then `data-raw/references.r`.
+- **A new function that returns a result**: a row of `SENTENCES` in `call_methods.c`.
+- **Tests:** every value of every argument of the listers (3,474 calls), `methods_text()` of 21,177 results' histories and 52,000 made-up ones, 12,290 tables and
+  7,684 levels were compared once with the R code's; `native_reread.rds` and `methods_text.rds` hold some. The listers are held to the registries (`test-registries.r`).
+- **Not done:** the `match_*()` functions, R's only (the core has them for itself: `mi_schema_match()`); the methods paragraph in the result files of the C program, which R's
+  program writes and it could now (`mi_result_from_t`); tools in Galaxy and nf-core (`ABOUT`, `galaxy_tools.py`): none, on purpose.
 
 
 ## What is left

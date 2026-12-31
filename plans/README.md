@@ -497,7 +497,7 @@ first: in the core, which lays every plot out (`src/core/figure_*.c`,
   is only for a distance whose bare name is taken
   (`mahalanobis_distance()`).
 - **Standard registry columns.** Every lister returns `id`, `name`,
-  `design` first and `seed`, `tree`, `added` last (`registry_table()`),
+  `design` first and `seed`, `tree`, `added` last (`registry_table()`, `tests/full/schema/registries.r`),
   with the registry's own columns between. `seed` and `tree` are read
   from the method's formals; `added` is `'0.1.0'` unless the id is in
   `METHOD_ADDED` (`R/wrappers.r`): add an entry there for every method

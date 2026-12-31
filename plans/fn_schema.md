@@ -499,7 +499,7 @@ before `seed`, `tree`, `added`:
 
 | Column | Source |
 |:--|:--|
-| `input` | `METHOD_INFO` (`R/method_info.r`), observed by `data-raw/method_input.r`, and checked again by `tests/full/{build,validation}/test-method_info.r` |
+| `input` | `METHOD_INFO` (`tests/full/schema/method_info.r`), observed by `data-raw/method_input.r`, and checked again by `tests/full/{build,validation}/test-method_info.r` |
 | `continuous`, `covariates`, `blocked`, `random` | computed from the functions and the schema (`groups`'s class, `design`, `strata` / `subjects`, the `formula` model's random effects) |
 | `cost` | `METHOD_INFO`, measured by `data-raw/method_cost.r` |
 | `draws`, `cpus` | computed from the functions' formals |
@@ -531,7 +531,7 @@ before `seed`, `tree`, `added`:
 Proposed for all 179 methods (33 recommended, 74 standard, 72
 specialist) on a review page, with the reason for each tier. **The owner
 approved all of them as proposed on 2026-12-03.** They are
-`METHOD_GUIDE` (`R/method_guide.r`), which `method_info_cols()` adds to
+`METHOD_GUIDE` (`tests/full/schema/method_guide.r`), which `method_info_cols()` adds to
 every lister as `tier` and `use_when`, after `citation`; the schema's
 choices carry them too. `test-method_info.r` checks that every
 registered method has both.
