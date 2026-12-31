@@ -4619,7 +4619,7 @@ static void test_by_name (void) {
     { "tsne max_iters=60 gradient=barnes_hut n_axes=3 init=random split=two", 147, 2270.4792243586603 },
     { "umap n_epochs=30", 30, 127.51381054964473 },
     { "umap n_epochs=30 init=pcoa n_neighbors=4 repulsion_strength=2.5", 30, 80.382014672364392 },
-    { "largevis n_epochs=30 perplexity=2.5", 29, 322.37516445914906 },
+    { "largevis n_epochs=30 perplexity=2.5", 29, 322.37507488826907 },
     { "pacmap n_iters=250", 32, 1583.5412944325369 },
     { "pacmap n_iters=40 init=random n_neighbors=4 mn_ratio=0.25", 32, 338.05409465492068 },
     { "phate", 146, 275.66946019058634 },
@@ -5660,18 +5660,19 @@ static void test_tied_neighbours (void) {
 }
 
 //======================================================
-// umap() and phate() of a grid, whose layouts hung on the last bits of the distances
+// umap() and phate() of a grid, whose layouts hung on the last bits of the distances,
+// and largevis()'s start
 // (plans/perturbation.md, "UMAP's start", "PHATE's saddles"): the same with those
 // moved, again, and for any number of threads.
 //======================================================
 static void test_determined_layouts (void) {
   enum { MOST = 100 };
-  static const struct { const char *fn; int wide, high; } GRIDS[] = { { "umap", 10, 10 }, { "phate", 12, 7 } };
+  static const struct { const char *fn; int wide, high, epochs; double tol; } GRIDS[] = { { "umap", 10, 10, 500, 0 }, { "largevis", 10, 10, 0, 0 }, { "phate", 12, 7, -1, 1e-9 } };
   static double d[MOST * (MOST - 1) / 2];
   uint32_t      r = 13579;
   mi_hooks_t mine = { .warning = no_warning, .message = no_message }, others = { .warning = keep_warning, .message = keep_message };
   mi_set_hooks(&mine);
-  for (int f = 0; f < 2; f++) {
+  for (int f = 0; f < 3; f++) {
     mi_pool *pool = mi_pool_new();
     double   first[2 * MOST];
     int      wide = GRIDS[f].wide, n = wide * GRIDS[f].high;
@@ -5684,10 +5685,10 @@ static void test_determined_layouts (void) {
       mi_node *dm = mi_node_wrap(pool, MI_T_DOUBLE, d, (size_t) (n * (n - 1) / 2)), *none = mi_node_new(pool, MI_T_LIST, 0), *res = NULL;
       mi_node_set_attr(pool, dm, "Size", mi_node_integer(pool, n));
       mi_node_set_attr(pool, dm, "class", mi_node_string(pool, "dist"));
-      CHECK(mieco_call(GRIDS[f].fn, more_args(pool, none, "dm", dm, "cpus", mi_node_integer(pool, 1 + rep % 3), NULL), pool, &res) == MIECO_OK);
+      CHECK(mieco_call(GRIDS[f].fn, more_args(pool, none, "dm", dm, "cpus", mi_node_integer(pool, 1 + rep % 3), GRIDS[f].epochs < 0 ? NULL : "n_epochs", mi_node_integer(pool, GRIDS[f].epochs), NULL), pool, &res) == MIECO_OK);
       if (!res || res->n != (size_t) (2 * n)) { CHECK(0); break; }
       if (!rep) memcpy(first, res->v.d, (size_t) (2 * n) * sizeof(double));
-      CHECK(within(res->v.d, first, 2 * n, rep < 3 || f == 0 ? 0 : 1e-9));
+      CHECK(within(res->v.d, first, 2 * n, rep < 3 ? 0 : GRIDS[f].tol));
     }
     mi_pool_free(pool);
   }

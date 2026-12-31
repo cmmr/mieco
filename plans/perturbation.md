@@ -365,8 +365,7 @@ of the worse of its layouts (stress 0.056): which one is an accident of the roun
 
 **Left:**
 
-- `largevis()` has `umap()`'s optimizer and the same fault: on tables of normal numbers, none of 48 tries moved for 200 and 600 samples, and 1 of 24 for 1,500, by 2.0. The same rule for its
-  PCoA start would mend it, and would change each of its layouts once.
+- `largevis()`, which has `umap()`'s optimizer and the same fault: mended after this, "LargeVis's start", below.
 - Any rounding has an edge: a value that lies on it within its own error.
 - `phate()` amplifies a change of 1e-9 on tables with many ties to 1e-4; one distance that crosses an edge there does that too. Nothing shows.
 
@@ -375,6 +374,33 @@ of the worse of its layouts (stress 0.056): which one is an accident of the roun
 **Run**, 2026-12-31: R's build tier; 15 files of the validation tier (the embeddings, `mds()`, `nmds()`, `procrustes()`, `plot()`, `ord_biplot()`, "auto", split ordinations); `ties.r` in 12 modes, and the stored outcomes of `embed` and `wrappers` in the same;
 `ctest` (`test_core`, `core_exits`, the program); `test_core` under the address, undefined and thread sanitizers; Python's tests; the generators' `--check`. Not run: the rest of the validation tier, the whole survey, Windows, Arm, a Mac.
 (GCC's thread sanitizer with `-O1` crashes in its own runtime in `test_charts()`, on the code before this too; with the flags of `core.yaml` it passes.)
+
+## LargeVis's start, 2026-12-31
+
+Decided by the owner, 2026-12-31: `largevis()` rounds its PCoA start as `umap()` does (`stepped_start()`, `call_embed.c`: steps of 2^-12 of a standard deviation, then times 1e-4). A random start, or a matrix, is used as it is; it has no spectral one.
+
+**Before and after.** Each of 108 tries (12 on each of 9 tables: grids, a cube, a ring, normal numbers for 600 samples) had a start of other bits, and now none has. The layout showed it rarely: the first step of the optimizer is some 1e4 times the size of the start, and swallows
+its last bits but for a few. Of four tables of 1,500 samples without a tie, 12 tries each, one try moved the layout, by 2.0; now none does.
+
+**The weights** are cast to single precision as well. They are good to 1e-14, and on one of five tables of 1,500 samples 2 of 310,000 edges were another number in half of the tries. No layout moved for it, in 50 tries from a matrix and 50 from the
+PCoA, of some 2,000 epochs each: a weight says only in which epochs its edge is sampled. Left as it is.
+
+**What changed in results.** Every layout from the PCoA start, once: by 0.6 to 1.8 of its size in the median of 20 seeds, as from another `seed`. On the 8 tables of above the share of neighbours kept is the same to 0.007 and the
+rank correlation to 0.011, less than the spread of the seeds. Stored again: 103 cases of `embed`, 3 of `wrappers` (`dist_ord()`), 1 of `test_core.c`, 1 of `cases.json`, its entry of `regression.rds`, and Python's `largevis.moxi`.
+
+**The other embeddings**, before this change, on 12 layouts (tables of 200, 600 and 1,500 samples without ties, five grids and cubes, 30 samples all as far from each other), the last bits moved 4 to 8 times each. (mieco has no TriMap.)
+
+| | Calls that move by more than 1e-9 | |
+|:--|:--|:--|
+| `pacmap()` | none, 9e-11 | in double precision, from a PCoA start that isn't rounded; its error grows with the samples: 3e-14, 3e-11 and 9e-11 for 200, 600 and 1,500 |
+| `tsne()` | none, same bits | its distances are rounded |
+| `isomap()`, `diffusion_map()` | none, 3e-11 and 6e-10 | (up to 600 samples) |
+| `mds()` | **the cube 8 of 8, 2.0; all as far 3 of 8, 1.9** | `phate()`'s saddle: the same SMACOF, from the same kind of start (up to 600 samples) |
+| `nmds()` | **the cube 8 of 8, 2.0; all as far 8 of 8, 1.9** | the same |
+
+**Left**, not changed: `mds()` and `nmds()` of such data. `steps_of()` on their distances would settle them as it did `phate()`; what it would change elsewhere is not measured.
+
+**The test**: `test-tied_neighbours.r` (the start's bits on every layout, and the layout that moved), `test-largevis.r` (the steps, by hand), `test_determined_layouts()`, `ties.r` (`largevis_200`, on a table of 1,500).
 
 ## In short, as the survey found it (2026-12-28)
 
@@ -394,7 +420,7 @@ of the worse of its layouts (stress 0.056): which one is an accident of the roun
 | `build.sh <dir>` | builds the R package linked to it, and four other builds of the C code; changes nothing in the repository or in a normal build |
 | `run.sh <dir>` | **the survey: builds, runs everything, writes the tables** (some two hours on four cores) |
 | `stored.r`, `study.r`, `calls.py`, `predict.r`, `figures.r` | the calls (below) |
-| `ties.r` | the ordinations that start from nearest neighbours, on ten layouts whose distances tie and four more; fails when one of those that are determined moves |
+| `ties.r` | the ordinations that start from nearest neighbours, on ten layouts whose distances tie and five more; fails when one of those that are determined moves |
 | `where.r` | of one call: the one `exp()` or `log()` whose last bit moves it, its argument, and the C functions that it was called from |
 | `collect.r`, `kinds.csv` | the tables: `kinds.csv` (kinds, places and notes) is written by hand, `survey.csv` and `moved.rds` are the results; `collect.r` says what changed since the last run, and writes the table below |
 

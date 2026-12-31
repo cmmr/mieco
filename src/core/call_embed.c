@@ -124,7 +124,7 @@ static const double *scaled (const embed_t *e, double scale) {
   return v;
 }
 
-// umap()'s start in whole steps of 2^-12, for coordinates of size 1 to 10. The layout
+// umap()'s and largevis()'s start in whole steps of 2^-12, for coordinates of size 1 to 10. The layout
 // is computed in single precision, and amplifies its last bit into another layout, so a
 // start whose rounding errors reach across the edge between two single numbers gave one
 // of two: on a grid, whose axes have eigenvalues that nearly tie and coordinates that are
@@ -146,9 +146,9 @@ static int scaled_start (embed_t *e, const double *dm, double sd) {
   return 1;
 }
 
-// umap()'s: the same, in steps.
-static int stepped_start (embed_t *e, double sd) {
-  if (!scaled_start(e, e->d.dm, 1)) return 0;
+// umap()'s and largevis()'s: the same, in steps.
+static int stepped_start (embed_t *e, const double *dm, double sd) {
+  if (!scaled_start(e, dm, 1)) return 0;
   in_steps(e->x, e->N);
   for (size_t i = 0; i < e->N; i++) e->x[i] *= sd;
   return 1;
@@ -382,7 +382,7 @@ static mi_node *run_umap (const mi_node *args) {
     umap_graph(e.d.dm, n, nn, local, band, mix, e.f.cpus, ints((size_t) n * (size_t) nn), doubles((size_t) n * (size_t) nn), doubles((size_t) n), doubles((size_t) n), &g);
     if (e.init == SPECTRAL) {
       if (n < 3 || k > n - 2) e.init = RANDOM;
-      else if (g.n_components > 1) e.init = stepped_start(&e, 1) ? PCOA : RANDOM;
+      else if (g.n_components > 1) e.init = stepped_start(&e, e.d.dm, 1) ? PCOA : RANDOM;
       else {
         double top = 0, *noise = random_start(&e, 1, 1e-4);
         e.x = doubles(e.N);
@@ -394,7 +394,7 @@ static mi_node *run_umap (const mi_node *args) {
         for (size_t i = 0; i < e.N; i++) e.x[i] += noise[i];
       }
     }
-    else if (e.init == PCOA && !stepped_start(&e, 1e-4)) e.init = RANDOM;
+    else if (e.init == PCOA && !stepped_start(&e, e.d.dm, 1e-4)) e.init = RANDOM;
     if (e.init == RANDOM) e.x = random_start(&e, 0, 1);
     if (epochs > 0) {
       const double opt[] = { rate, negative, 0.5, 0.9, 1e-7 };
@@ -483,7 +483,7 @@ static mi_node *run_largevis (const mi_node *args) {
       epochs = m > 1 ? (int) m : 1;
       say_int(&e, "n_epochs", epochs, "about 10,000 neighbour pairs sampled per sample");
     }
-    if (e.init == PCOA && !scaled_start(&e, scaled(&e, scale), 1e-4)) e.init = RANDOM;
+    if (e.init == PCOA && !stepped_start(&e, scaled(&e, scale), 1e-4)) e.init = RANDOM;
     if (e.init == RANDOM) e.x = random_start(&e, 1, 1e-4);
     if (epochs > 0) {
       const double opt[] = { rate, negative, 0.5, 0.9, 1e-7 };

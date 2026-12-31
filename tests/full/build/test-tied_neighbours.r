@@ -160,6 +160,19 @@ expect_true(max(abs(abs(unclass(start)[]) - abs(exact))) <= 1e-4 * 2^-12)
 own   <- cbind(1:60 / 7, (1:60 / 7) %% 1)
 expect_equal(abs(layout(quiet(umap(others$norm, n_epochs = 0L, init = own)))), as.vector(abs(scale(own, scale = FALSE))), tolerance = 1e-15)
 
+# largevis() has the same optimizer, from a PCoA start of 1e-4 in size, whose last bits its first
+# step swallows but for a few: the start itself has the same bits, and so has the layout of 1,500 samples
+# without a tie that one of 12 tries moved.
+for (nm in names(c(ties, others, grids[c('rect', 'line')]))) for (k in 1:3) {
+  d     <- c(ties, others, grids)[[nm]]
+  plain <- quiet(largevis(d, n_axes = k, n_epochs = 0L))
+  if (attr(plain, 'init') != 'pcoa') next
+  for (s in 1:3) expect_identical(layout(quiet(largevis(jitter(d, s), n_axes = k, n_epochs = 0L))), layout(plain), info = paste('largevis, start', nm, k, s))
+}
+set.seed(3)
+more <- dist(matrix(rnorm(1500L * 6L), 1500L))
+expect_identical(layout(quiet(largevis(jitter(more, 8L), n_epochs = 200L))), layout(quiet(largevis(more, n_epochs = 200L))))
+
 
 #--------------------------------------------------
 # phate(): its scaling leaves a start as symmetric as the data in the direction of the last bits, and
@@ -178,13 +191,13 @@ for (nm in names(c(ties, others[c('norm', 'counts', 'groups')], grids[c('rect', 
 
 
 #--------------------------------------------------
-# Both: the same bits again, and for any number of threads (enough samples that there are several).
+# All three: the same bits again, and for any number of threads (enough samples that there are several).
 #--------------------------------------------------
 wide_grid <- dist(expand.grid(1:30, 1:20))
 for (nm in c('grid', 'norm', 'wide_grid', 'many')) {
   d <- switch(nm, grid = ties$grid, norm = others$norm, wide_grid = wide_grid, many = many)
-  for (fn in c('umap', 'phate')) {
-    call  <- function (cpus) quiet(if (fn == 'umap') umap(d, n_epochs = 60L, cpus = cpus) else phate(d, cpus = cpus))
+  for (fn in c('umap', 'largevis', 'phate')) {
+    call  <- function (cpus) quiet(switch(fn, umap = umap(d, n_epochs = 60L, cpus = cpus), largevis = largevis(d, n_epochs = 60L, cpus = cpus), phate = phate(d, cpus = cpus)))
     plain <- call(1L)
     for (cpus in c(1L, 2L, 4L)) expect_identical(call(cpus), plain, info = paste(fn, nm, cpus, 'threads'))
   }
