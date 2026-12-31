@@ -93,7 +93,7 @@
   r <- draw(x, pseudocount = 1)
   sbp <- attr(r, 'sbp')
   B <- plain(ilr(x, basis = sbp, pseudocount = 1))
-  expect_identical(r$mean, unname(colMeans(B)))
+  expect_equal(r$mean, unname(colMeans(B)), tolerance = 1e-12)   # (R sums in long double where it has one.)
   expect_equal(r$var, unname(apply(B, 2L, stats::var)), tolerance = 1e-14)
   clr <- log(x + 1) - rowMeans(log(x + 1))
   expect_equal(sum(r$var), sum(apply(clr, 2L, stats::var)), tolerance = 1e-12)
@@ -297,7 +297,7 @@
   expect_identical(r$group, rep(c('a', 'b', 'c'), 5))
   for (g in c('a', 'b', 'c')) {
     i <- grp == g
-    expect_identical(r$mean[r$group == g], unname(colMeans(B[i, ])))
+    expect_equal(r$mean[r$group == g], unname(colMeans(B[i, ])), tolerance = 1e-12)
     expect_equal(r$var[r$group == g], unname(apply(B[i, ], 2L, stats::var)), tolerance = 1e-14)
     expect_equal(sum(r$var_prop[r$group == g]), 1, tolerance = 1e-12)
   }
