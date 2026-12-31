@@ -42,7 +42,11 @@ expect_identical(as.list(list_metrics()), as.list(m))
 expect_identical(list_metrics('beta', 'id', phylo = TRUE), METRICS$id[METRICS$div == 'beta' & METRICS$phylo])
 expect_identical(rownames(list_metrics('alpha', nm = 'id')), METRICS$id[METRICS$div == 'alpha'])
 f <- list_metrics(val = 'list')$faith
-expect_identical(f[c('id', 'phylo', 'func', 'params')], list(id = 'faith', phylo = 'TRUE', func = faith, params = names(formals(faith))))
+expect_identical(f[c('id', 'phylo', 'func', 'params')], list(id = 'faith', phylo = TRUE, func = faith, params = names(formals(faith))))
+# A metric's list is what match_metric() gives: TRUE and FALSE, not their text.
+one <- list_metrics(val = 'list')
+for (id in names(one)) expect_identical(one[[id]][names(match_metric(id, div = one[[id]]$div))], match_metric(id, div = one[[id]]$div), info = id)
+expect_identical(lapply(one, `[[`, 'weighted'), as.list(stats::setNames(METRICS$weighted, METRICS$id)))
 expect_identical(nrow(list_metrics('alpha', true_metric = TRUE)), 0L)
 
 expect_identical(list_wrappers(), WRAPPERS)

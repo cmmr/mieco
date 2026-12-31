@@ -156,8 +156,8 @@ static mi_node *params_of (mi_schema_t *s, const char *fn) {
 
 // What a lister returns: the table, one column of it, the functions' names, or a list
 // for each method, which has the registry's own columns, the function and its arguments.
-// `metrics`: list_metrics(), whose values in such a list are all text, and which has no
-// `seed`, `tree` and `added`. `bare`: list_norms(), whose rows have no functions.
+// METRICS_LIST: list_metrics(), which has no `seed`, `tree` and `added`. NORMS_LIST:
+// list_norms(), whose rows have no functions.
 enum { PLAIN, METRICS_LIST, NORMS_LIST };
 
 static mi_node *listed (mi_schema_t *s, const rows_t *r, const mi_names_t *own, const mi_names_t *all, const mi_node *like, const char *val, const char *nm, int kind) {
@@ -178,13 +178,7 @@ static mi_node *listed (mi_schema_t *s, const rows_t *r, const mi_names_t *own, 
       size_t         m   = 0;
       mi_node       *one = mi_node_new(pool, MI_T_LIST, (size_t) own->n + (kind == NORMS_LIST ? 0 : kind == METRICS_LIST ? 2 : 5));
       for (int j = 0; j < own->n; j++) {
-        const mi_node *x = value_at(row, own->s[j]);
-        if (kind == METRICS_LIST && x->type == MI_T_LOGICAL) {
-          mi_node *t = mi_node_new(pool, MI_T_STRING, 1);
-          t->v.s[0] = x->v.i[0] == MI_NA_INT ? NULL : x->v.i[0] ? "TRUE" : "FALSE";
-          x = t;
-        }
-        mi_node_set(pool, one, m++, own->s[j], mi_node_copy(pool, x));
+        mi_node_set(pool, one, m++, own->s[j], mi_node_copy(pool, value_at(row, own->s[j])));
       }
       if (kind != NORMS_LIST) {
         mi_node_set(pool, one, m++, "func",   mi_node_string(pool, fn));

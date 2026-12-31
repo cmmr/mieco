@@ -5752,7 +5752,7 @@ static void test_small (void) {
   CHECK(CALL("list_methods", "wrapper", WORD("normalize")) == MIECO_OK && strcmp(mi_node_get(res, "design")->v.s[0], "none") == 0);
   CHECK(CALL("list_metrics", "div", WORD("alpha"), "val", WORD("id"), "phylo", mi_node_logical(pool, 1)) == MIECO_OK && res->type == MI_T_STRING && res->n > 5);
   CHECK(CALL("list_metrics", "val", WORD("list")) == MIECO_OK && strcmp(mi_node_get(mi_node_get(res, "faith"), "func")->v.s[0], "faith") == 0);
-  CHECK(strcmp(mi_node_get(mi_node_get(res, "faith"), "phylo")->v.s[0], "TRUE") == 0 && mi_node_get(mi_node_get(res, "faith"), "params")->n > 2);
+  CHECK(mi_node_get(mi_node_get(res, "faith"), "phylo")->type == MI_T_LOGICAL && mi_node_get(mi_node_get(res, "faith"), "phylo")->v.i[0] == 1 && mi_node_get(mi_node_get(res, "faith"), "params")->n > 2);
   CHECK(CALL("list_da_tests", "val", WORD("func"), "nm", mi_node_null(pool)) == MIECO_OK && !mi_node_attr(res, "names"));
   CHECK(CALL("list_norms", "nm", WORD("id"), "kind", WORD("log_ratio")) == MIECO_OK && strcmp(mi_node_attr(res, "row.names")->v.s[0], "clr") == 0);
   CHECK(CALL("list_dist_tests", "groups", WORD("numeric"), "val", WORD("id")) == MIECO_OK && res->n >= 3);
