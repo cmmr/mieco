@@ -645,8 +645,9 @@ it. There the gap between a tip and its name is now 0.06 inches in both directio
 
 ### Triangles and balances
 
-`plot_ternary()` and `coda_dendrogram()` (`plot_coda.c`). Both work out their own data from a table and return it; they hand the core an object that only
-the drawing knows ("ternary", "balances"), as `plot_tree()` does. Python has neither function, so these are drawn in R only.
+`plot_ternary()` and `coda_dendrogram()` (`plot_coda.c`). Both work out their own data from a table and return it; they hand the drawing an object that only
+it knows ("ternary", "balances"), as `plot_tree()` does. (Since 2026-12-31 the core works them out:
+["Functions that draw what they compute"](#functions-that-draw-what-they-compute).)
 
 **Compared:** 900 random figures.
 
@@ -671,6 +672,67 @@ and the functions that make the data of a plot that has no result.
 | Trees | +14 | -957 |
 | Networks, circles, sets | +24 | -1,292 |
 | Triangles, balances, and the frame, panels and legends of R | +6 | -1,926 |
+
+
+## Functions that draw what they compute
+
+2026-12-31. `plot_abundance()`, `plot_composition()`, `plot_ternary()`, `plot_frequency()` and `coda_dendrogram()` take a table, not a
+result, and return what they drew. They were the last R code of a plot; now each is a call of the core's (`native_fn()`), and Python and the
+C program have them. Ported from mieco's own R code (MIT, the owner's; `plot_frequency()`'s fitted lines are decontam's, Artistic 2.0, as before:
+`inst/COPYRIGHTS`); no other source was read.
+
+| File in `src/core/` | |
+|:--|:--|
+| `call_ternary.c`, `call_dendrogram.c`, `call_composition.c`, `call_abundance.c`; `call_decontam.c` for `plot_frequency()` | each function: its table, and the object that is drawn |
+| `call_drawn.c` | what they share: samples and groups, colours, the legend's room, panels of a `split`, orders and trees |
+
+**A result says how it is drawn.** The function returns R's value with an attribute more, `.figure`: a list of `x`, what is drawn (the
+table, or an object that only the drawing knows), `type`, its plot, and `args`, the plot's arguments, those in `...` among them. A binding takes the
+attribute off and gives the three to `.plot`, with its device. So the core's functions know of no device, and a colour that is the device's own
+(`par("fg")`) is missing in `x`: the drawing puts it in. Rejected: a `.<name>` of the core's beside each function, which would check every argument twice.
+
+| | The table | The figure |
+|:--|:--|:--|
+| R | returned, invisibly | drawn on the open device (`native_draw()`) |
+| Python | `figure.table`, a `Result` | returned, a `mieco.Figure`; `width` and `height` are arguments |
+| Command line | `--out`, `--result` | `--plot`, which must be given. `--main`, `--xlab`, ... are flags of the command's own |
+
+`cli_table()` has the table: of `plot_composition()` its `table`, a row per sample and segment; of `plot_abundance()` its `values`, a row per feature.
+In the schema a function that draws has `returns$figure`, `coda_dendrogram()` too. Galaxy and nf-core have none of the five (`ABOUT`, `galaxy_tools.py`): see the open decisions.
+
+**How it was tested.** The old code and the new were run on the same calls, and value, attributes, visibility, warnings, messages, errors
+and the figure's node compared by `identical()`:
+
+| | Chosen calls | the same | last digits | differ | | Random calls | the same | last digits (at most) | differ |
+|:--|--:|--:|--:|--:|--|--:|--:|:--|--:|
+| `plot_frequency()` | 354 | 354 | 0 | 0 | | 2,000 | 1,948 | 52 (1.1e-15) | 0 |
+| `plot_ternary()` | 2,572 | 2,359 | 4 | 209 | | 2,000 | 1,988 | 12 (2.2e-16) | 0 |
+| `coda_dendrogram()` | 1,205 | 1,130 | 8 | 67 | | 2,000 | 1,903 | 97 (3.2e-16) | 0 |
+| `plot_composition()` | 1,712 | 1,712 | 0 | 0 | | 2,000 | 2,000 | 0 | 0 |
+| `plot_abundance()` | 3,664 | 3,662 | 0 | 2 | | 2,000 | 1,976 | 20 (1.5e-16) | 4 |
+
+With studies as `counts` (a moxi object, a stand-in of rbiom's, a data frame, a sparse matrix; ranks and columns by name; a study's keys on and off), 2,800
+calls more: the same values, conditions and PDFs to the byte, but for one last digit.
+
+The last digits are of sums: the core's are compensated, R's `sum()` is of `long double`. `native_drawn.rds` keeps the 9,229 chosen calls that
+don't differ, `test_core.c` has 12 digests of the old code's numbers, and each figure is drawn there too.
+
+**What was run** (2026-12-31): the build tier with the C program (74,585 results; R 4.3.3), and its files that concern these functions on R 4.0.5 and 4.6.2
+(18,206 each); the files of the validation tier that use them or what moved, `test-cli_c.r` among them, whose random calls draw the five; CTest (`core`, `core_exits`, `cli`);
+`test_core` with the address and undefined-behaviour sanitizers, and for Windows (MinGW, under Wine); Python's tests. For Arm (QEMU, a static build) `test_core` passes but for its
+walk without memory through `.convert()` and `.write_result()`, which fails there at 92c9aad6 as well. *Not run:* macOS; the rest of the validation tier.
+
+**What differs, on purpose:**
+
+- A colour that is none ("`col` must be colours: "x" is none."), or a `col` that is no vector, is an input error; the device refused it, once the
+  page was begun. `0`, `TRUE`, `Inf` and an empty vector as `col` are what other plots make of them.
+- `pch` of letters is in the legend too, without base R's "NAs introduced by coercion"; an empty one, or a list, is the default.
+- `plot_ternary()` with groups both missing and called "NA": both have their ellipses. A named logical vector as `parts` was an error.
+  Two samples of one name: the same error, without base R's warning before it.
+- `coda_dendrogram(type = )`: mieco's words, not `match.arg()`'s. A `basis` that is a data frame without row names has balances `b1`, `b2`, ..., as the
+  help says, not `ilr1`, ....
+- `plot_abundance()`: `col = c(0, 50)` are two colours of `palette()`. An expression as `main` is drawn. The key of a bar of numbers
+  (`annotations`) keeps a tick at the end of its range where rounding had dropped it.
 
 
 ## Stored marks, on every platform
@@ -796,7 +858,7 @@ One worker can take a row; 4 to 8 in parallel.
 7. **The C program gets `plot_*` commands as families land.** Every plot is drawn from the result alone: `.plots` lists the kinds and
    types, `.plot(x, type, args, device)` makes the figure, `.svg(figure)` the file. What isn't in a result file and must
    be given: `coords` for `dbmem()`'s map, and the metadata table (`data`) where `groups` names a column. `add = TRUE` needs a plot to draw over,
-   and `plot_frequency()` has no result object: neither is for a file.
+   and `plot_frequency()` has no result object: neither is for a file. (It is a command since 2026-12-31, of a table.)
 
 
 ## Open decisions, each with a recommendation
@@ -806,3 +868,6 @@ One worker can take a row; 4 to 8 in parallel.
 2. *(Done 2026-12-30, the owner asked: `save_plot(x, file, type, width, height, dpi, format, ...)`, `R/save_plot.r`; R's names of colours; any `dpi` of at least 1 within the PNG limits.)* **A function of R's that saves a figure by the core** (`save_plot(x, file, width, height, dpi, ...)`): the same PDF, PNG or SVG on every machine,
    also where R has no cairo, and the same as the command line's and Python's. All of it is there but the export and its help. *Yes, if R users ask for
    it:* `pdf()` and `png()` do for most. Its colours should then be R's by name, unlike the command line's.
+3. **Tools in Galaxy, and modules of nf-core, for the five that draw a table.** They have none: a tool's outputs there are a table and a result, and its
+   figure is of that. `plot_composition()` is what a user of Galaxy would ask for first. *A tool of its own for it and `plot_abundance()`, with the figure as
+   the main output, when someone asks.*

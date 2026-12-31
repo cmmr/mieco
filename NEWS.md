@@ -48,6 +48,26 @@
   * References are sorted by their keys' bytes, whatever the locale.
   * `methods_text()` of `niche_breadth()` with several indices, which was an
     error, cites each; `alpha_table()` of a result without rows has none.
+* `plot_abundance()`, `plot_composition()`, `plot_ternary()`,
+  `plot_frequency()` and `coda_dendrogram()` run in mieco's core, so Python and
+  the command-line program that needs no R have them too:
+  `mieco plot_composition --counts study.moxi --groups diet --plot bars.svg`.
+  * In Python they return the figure, whose `table` is what R's return:
+    `mieco.plot_composition(study, groups="diet").save("bars.pdf")`.
+  * On the command line `--out` of `plot_abundance()` is the matrix that is
+    drawn, a row per feature; it had no table.
+  * `mieco_schema("coda_dendrogram")` has `returns$figure`, as the others do.
+  * In R, tables and figures are as they were, but for some numbers in their
+    last digit (at most 2 units in the 15th). What you may notice:
+    * A colour that is none is an input error that names `col`, and so is a list
+      as `col`. A `type` that `coda_dendrogram()` doesn't have is an error in
+      mieco's words.
+    * `plot_ternary()` has letters as `pch` in its legend, without a warning,
+      and draws a named logical vector as `parts`, which was an error.
+    * `coda_dendrogram()` names the balances of a `basis` that is a data frame
+      without row names `b1`, `b2`, ..., as its help says.
+    * `plot_abundance()` takes numbers of `palette()` as `col`, and an
+      expression as `main`.
 * mieco is the successor to ecodive. It starts from ecodive 2.3.2's alpha
   and beta diversity metrics, rarefaction and tree parsing, and adds
   everything listed below. ecodive itself stays on CRAN and at
