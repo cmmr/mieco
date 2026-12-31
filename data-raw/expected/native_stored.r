@@ -29,7 +29,9 @@
 #     00217934 space, 0b63ff17 partition, 284ed944 subjects, f2865def composition, 73525041 sensitivity,
 #     d596b61a reread (alpha_table(), da_table(), split_level(); of methods_text(): methods_text.r),
 #     92c9aad6 drawn (the five that draw what they make of a table: the outcome is value_of()'s, which has the
-#     figure too; without the cases that differ on purpose, which plans/core_plots.md lists)
+#     figure too; without the cases that differ on purpose, which plans/core_plots.md lists),
+#     f367c0b9 match (the ten match_*(): the outcome is value_of()'s, the method's id; without the cases that
+#     differ on purpose, which plans/core_remaining.md lists)
 #
 # To see what the R code gave in a case, install that commit in a library of its
 # own and run the case there.

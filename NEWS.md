@@ -48,6 +48,15 @@
   * References are sorted by their keys' bytes, whatever the locale.
   * `methods_text()` of `niche_breadth()` with several indices, which was an
     error, cites each; `alpha_table()` of a result without rows has none.
+* `match_metric()`, `match_norm()`, `match_da_test()` and the other seven
+  `match_*()` functions run in mieco's core too, so Python and both
+  command-line programs have them, with the same answers
+  (`mieco match_metric --metric otus`). In R:
+  * `match_metric()` takes `div = NA` as the help of `div` says (it was an
+    error), and has mieco's words, as an input error, for a `div`, `phylo`,
+    `weighted`, `int_only` or `true_metric` that is none of their values.
+  * The options that an error lists are sorted by their bytes, whatever the
+    locale: `chao1` comes before `chao_jaccard`.
 * The subtitle of an ordination's contribution biplot has its times sign in
   every locale (it was the letter "x" in one that isn't UTF-8).
 * `predict()` of a fit with covariates takes an rbiom, phyloseq,

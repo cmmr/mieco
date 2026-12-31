@@ -326,14 +326,15 @@ static int known_as (mi_schema_t *s, const char *from, known_t *out) {
   return n;
 }
 
-static const char *match_norm (const known_t *rows, int n, const char *x) {
+// The normalizations that `x` names, their ids into `hits`: how many.
+static int match_norm (const known_t *rows, int n, const char *x, const char **hits) {
   const char *needle = mi_letters(x, strlen(x));
   size_t      l      = strlen(needle);
-  if (!l) return NULL;
+  int         m      = 0;
+  if (!l) return 0;
   // A whole name of one of them, else the start of one's.
   for (int whole = 1; whole >= 0; whole--) {
-    const char *hit = NULL;
-    int         m   = 0;
+    m = 0;
     for (int r = 0; r < n; r++) {
       const char *names[2] = { mi_letters(rows[r].id, strlen(rows[r].id)), mi_letters(rows[r].name, strlen(rows[r].name)) };
       int         here     = 0;
@@ -344,11 +345,19 @@ static const char *match_norm (const known_t *rows, int n, const char *x) {
         w += len;
         w += strspn(w, " ");
       }
-      if (here) { hit = rows[r].id; m++; }
+      if (here) hits[m++] = rows[r].id;
     }
-    if (m == 1) return hit;
+    if (m == 1) return 1;
   }
-  return NULL;
+  return m;
+}
+
+int mi_schema_norms (const char *x, const char ***hits) {
+  known_t *rows = (known_t *) mi_alloc(MAX_ROWS, sizeof(known_t));
+  int      n    = known_as(mi_schema_open(NULL), "norms", rows);
+  *hits = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
+  for (int k = 0; k < n; k++) if (strcmp(rows[k].id, x) == 0) { (*hits)[0] = rows[k].id; return 1; }
+  return match_norm(rows, n, x, *hits);
 }
 
 // The letters and digits of `s`, in lower case.
@@ -401,9 +410,12 @@ const char *mi_schema_match (const char *from, const char *x) {
     for (int k = 0; k < n; k++) if (strcmp(r[k].id, x) == 0) return r[k].id;
     return NULL;
   }
+  if (strcmp(from, "norms") == 0) {
+    const char **norms;
+    return mi_schema_norms(x, &norms) == 1 ? norms[0] : NULL;
+  }
   known_t *rows = (known_t *) mi_alloc(MAX_ROWS, sizeof(known_t));
   n = known_as(mi_schema_open(NULL), from, rows);
-  if (strcmp(from, "norms") == 0) return match_norm(rows, n, x);
   const char *id;
   if (strcmp(from, "da_tests") == 0 && match_digits(rows, n, x, &id)) return id;
   const char *needle = mi_letters(x, strlen(x));

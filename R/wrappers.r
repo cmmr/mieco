@@ -59,26 +59,6 @@ METHOD_INFO_COLS <- c('input', 'continuous', 'covariates', 'blocked', 'random',
                       'cost', 'draws', 'cpus', 'citation', 'tier', 'use_when')
 
 
-# One method's list, from a matcher, which has `func` and `params`: the columns that
-# every lister has first and last, the registry's own in between.
-#
-#   id, name  As typed in the registry.
-#   design    As typed, or `design` for a registry without the column.
-#   seed      Whether the method's function takes `seed`.
-#   tree      Whether it takes a phylogenetic `tree`.
-#   added     The version of mieco it was added in.
-registry_info <- function (info, design = 'none') {
-  if (is.null(info$design)) info$design <- design
-  info$seed  <- 'seed' %in% info$params
-  info$tree  <- 'tree' %in% info$params
-  info$added <- method_added(info$id)
-  first <- c('id', 'name', 'design')
-  last  <- c('seed', 'tree', 'added')
-  info[c(first, setdiff(names(info), c(first, last)), last)]
-}
-
-
-
 #' Find and Browse the Wrappers and Their Methods
 #'
 #' Programmatic access to mieco's wrapper functions, each of which runs any

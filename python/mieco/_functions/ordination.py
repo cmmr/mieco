@@ -37,6 +37,8 @@ __all__ = [
     "lda",
     "list_count_ords",
     "list_dist_ords",
+    "match_count_ord",
+    "match_dist_ord",
     "mds",
     "nmds",
     "oplsda",
@@ -2254,6 +2256,124 @@ def list_dist_ords(
     --------
     >>> import mieco
     >>> r = mieco.list_dist_ords()
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/dist_ords.html
+    """
+
+
+@native
+def match_count_ord(
+    method: str,
+) -> Result:
+    """Find and Browse Count Table Ordination Methods.
+
+    Programmatic access to the list of ordination methods that `count_ord()` runs, and their associated
+    functions.
+
+    Parameters
+    ----------
+    method : str
+        The name of an ordination method to search for.
+
+    Returns
+    -------
+    Result
+        What the function gives, as R has it.
+
+        **`match_count_ord()`**
+
+        A `list` with the following elements.
+
+        - `name` : Method name, e.g. `"Principal Component Analysis"`
+        - `id` : Method ID - also the name of the function, e.g. `"pca"`
+        - `design` : What it takes of `groups` and `given`: `"none"`, `"groups"` or `"model"`; see
+          `count_ord()`
+        - `func` : The function for this method, e.g. `mieco::pca`
+        - `params` : Formal args for `func`, e.g. `["counts", "margin", ...]`
+        - `seed`, `tree` : Whether it takes `seed`, and a phylogenetic `tree`
+        - `added` : The version of mieco that added it
+
+        **`list_count_ords()`**
+
+        The returned object's type and values are controlled with the `val` and `nm` arguments.
+
+        - `val="data.frame"` : The data.frame from which the below options are sourced.
+        - `val="list"` : A list of objects as returned by `match_count_ord()` (above).
+        - `val="func"` : A list of functions.
+        - `val="id"` : A character vector of method IDs.
+        - `val="name"` : A character vector of method names.
+        - `val="design"` : A character vector of each method's design.
+
+        If `nm` is set, then the names of the vector or list will be the method ID (`nm="id"`) or name
+        (`nm="name"`). When `val="data.frame"`, the names will be applied to the `rownames()` property
+        of the `data.frame`.
+
+    Examples
+    --------
+    >>> import mieco
+    >>> r = mieco.match_count_ord("PCA")
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/count_ords.html
+    """
+
+
+@native
+def match_dist_ord(
+    method: str,
+) -> Result:
+    """Find and Browse Distance-based Ordination Methods.
+
+    Programmatic access to the list of ordination methods that `dist_ord()` runs, and their associated
+    functions.
+
+    Parameters
+    ----------
+    method : str
+        The name of an ordination method to search for.
+
+    Returns
+    -------
+    Result
+        What the function gives, as R has it.
+
+        **`match_dist_ord()`**
+
+        A `list` with the following elements.
+
+        - `name` : Method name, e.g. `"Principal Coordinates Analysis"`
+        - `id` : Method ID - also the name of the function, e.g. `"pcoa"`
+        - `design` : What it takes of `groups` and `given`: `"none"`, `"groups"` or `"model"`; see
+          `dist_ord()`
+        - `func` : The function for this method, e.g. `mieco::pcoa`
+        - `params` : Formal args for `func`, e.g. `["dm", "n_axes", "cpus"]`
+        - `seed`, `tree` : Whether it takes `seed`, and a phylogenetic `tree`
+        - `added` : The version of mieco that added it
+
+        **`list_dist_ords()`**
+
+        The returned object's type and values are controlled with the `val` and `nm` arguments.
+
+        - `val="data.frame"` : The data.frame from which the below options are sourced.
+        - `val="list"` : A list of objects as returned by `match_dist_ord()` (above).
+        - `val="func"` : A list of functions.
+        - `val="id"` : A character vector of method IDs.
+        - `val="name"` : A character vector of method names.
+        - `val="design"` : A character vector of each method's design.
+
+        If `nm` is set, then the names of the vector or list will be the method ID (`nm="id"`) or name
+        (`nm="name"`). When `val="data.frame"`, the names will be applied to the `rownames()` property
+        of the `data.frame`.
+
+    Examples
+    --------
+    >>> import mieco
+    >>> r = mieco.match_dist_ord("Principal Coordinates Analysis")
     >>> table = r.to_frame()
 
     Notes

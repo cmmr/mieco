@@ -412,10 +412,14 @@ int         mi_is_method(const char *reg, const char *needle);   // (call_power.
 int         mi_exact_method(const char *reg, const char *id);   // ... by its id
 const char *mi_no_alpha_test(const char *needle);               // match_alpha_test()'s `other`
 const char *mi_match_da_test(const mi_node *x);                 // match_da_test(): its id (call_wrappers.c)
+const char *mi_match_dist_test(const mi_node *x, const mi_names_t *of);   // match_dist_test(), of the tests with these ids, or (NULL) of all
+const char *mi_match_ord(const mi_node *x, int counts);         // match_count_ord(), or match_dist_ord()
+const char *mi_match_metric_of(const mi_node *x, const mi_names_t *of);   // mi_match_metric(), of the metrics with these ids
 // The method that dist_test(), alpha_test(), da_test() or da_sensitivity() runs for `test`.
 const char *mi_wrapped_test(const char *fn, const mi_node *test);
 int         mi_da_has_model(const char *id);                    // ... whose `design` is "model".
 const char *mi_match_row(const mi_node *x, const char *arg, const char *reg, const char *(*other)(const char *needle));
+const char *mi_match_row_of(const mi_node *x, const char *arg, const char *reg, const char *(*other)(const char *needle), const mi_names_t *of);
 const char *mi_match_test(const mi_node *x, const char *reg, const char *(*other)(const char *needle));
 
 const char *mi_words_of(const mi_words_t *table, const char *name);   // Or NULL.

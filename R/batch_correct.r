@@ -206,43 +206,7 @@ list_batch_corrections <- function (
 #' @export
 #'
 match_batch_correction <- function (method) {
-
-  if (!is.character(method)) stop_input('`method` must be a character vector', arg = 'method')
-  if (length(method) != 1)   stop_input('`method` must be length 1', arg = 'method')
-  if (is.na(method))         stop_input('`method` must not be NA', arg = 'method')
-
-  df <- BATCH_CORRECTIONS
-
-  # Exact match
-  if (method %in% df$id)
-    return (batch_correction_info(df[df$id == method,]))
-
-  # Use partial matching
-  needle <- gsub('[^a-z]', '', tolower(method))
-  if (nchar(needle) == 0) stop_input('`method` must contain alphabetic characters', arg = 'method')
-
-  match <- match_name(needle, 'BATCH_CORRECTIONS', df$id)
-
-  if (length(match) > 1) stop_input(
-    '`method = "', method, '"` matches multiple options: ',
-    paste(collapse = ', ', sort(match)), arg = 'method' )
-
-  if (length(match) == 0) stop_input(
-    '`method = "', method, '"` does not match any option: ',
-    paste(collapse = ', ', sort(df$id)), arg = 'method' )
-
-  batch_correction_info(df[df$id == match,])
-}
-
-
-# One row of BATCH_CORRECTIONS as a list, with the method's function
-# (batch_<id>) and its args.
-batch_correction_info <- function (row) {
-  info         <- as.list(row)
-  info$alt_ids <- NULL
-  info$func    <- get(info$id, ENV)
-  info$params  <- names(formals(info$func))
-  registry_info(info, 'batch')
+  native_fn('match_batch_correction')
 }
 
 

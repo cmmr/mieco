@@ -246,7 +246,7 @@
     alt_ids = c('multiplicative multreplacement multirepl multireplace',
                 'countzeromultiplicative', 'geometricbayesianmultiplicative cmultrepl',
                 'squareroot sqrtbm', 'bayeslaplace laplace') )
-  hay <- mieco:::make_haystack(planned)
+  hay <- make_haystack(planned)
   for (i in seq_len(nrow(planned)))
     for (a in c(planned$id[[i]], strsplit(planned$alt_ids[[i]], ' ')[[1]]))
       expect_identical(unique(unname(hay[startsWith(names(hay), a)])), planned$id[[i]], info = a)
@@ -257,9 +257,9 @@
 
   # The current registry's ids and aliases begin no name of the other
   # registries' entries exactly (where the other wrappers look).
-  ours <- names(mieco:::exact_names('ZERO_REPLACEMENTS'))
+  ours <- names(exact_names('ZERO_REPLACEMENTS'))
   for (reg in c('METRICS', 'ORDINATIONS', 'COUNT_ORDS', 'DIST_TESTS', 'DA_TESTS', 'FEATURE_ASSOCS'))
-    expect_identical(intersect(c(ours, planned$id), names(mieco:::exact_names(reg))), character(0), info = reg)
+    expect_identical(intersect(c(ours, planned$id), names(exact_names(reg))), character(0), info = reg)
 
 
 

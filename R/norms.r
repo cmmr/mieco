@@ -118,40 +118,7 @@ list_norms <- function (
 #' @rdname norms
 #' @export
 match_norm <- function (norm) {
-
-  if (!is.character(norm)) stop_input('`norm` must be a character vector', arg = 'norm')
-  if (length(norm) != 1)   stop_input('`norm` must be length 1', arg = 'norm')
-  if (is.na(norm))         stop_input('`norm` must not be NA', arg = 'norm')
-
-  df <- NORMS
-  as_info <- function (id) {
-    row <- df[df$id == id, c('id', 'name', 'kind', 'pseudocount', 'dense')]
-    rownames(row) <- NULL
-    as.list(row)
-  }
-
-  if (norm %in% df$id) return (as_info(norm))
-
-  needle <- gsub('[^a-z]', '', tolower(norm))
-  if (nchar(needle) == 0) stop_input('`norm` must contain alphabetic characters', arg = 'norm')
-
-  # Exact id, name or other name first; then prefixes.
-  keys <- lapply(seq_len(nrow(df)), function (i) {
-    alt <- if (is.na(df$alt_ids[i])) character(0) else strsplit(df$alt_ids[i], ' +')[[1]]
-    unique(c(gsub('[^a-z]', '', tolower(c(df$id[i], df$name[i]))), alt))
-  })
-  exact <- df$id[vapply(keys, function (k) needle %in% k, logical(1))]
-  if (length(exact) == 1) return (as_info(exact))
-
-  hits <- df$id[vapply(keys, function (k) any(startsWith(k, needle)), logical(1))]
-  if (length(hits) == 1) return (as_info(hits))
-
-  if (length(hits) > 1)
-    stop_input('`norm = "', norm, '"` matches multiple options: ', paste(collapse = ', ', hits), arg = 'norm')
-
-  stop_input(
-    '`norm = "', norm, '"` does not match any option: ',
-    paste(collapse = ', ', df$id), arg = 'norm' )
+  native_fn('match_norm')
 }
 
 

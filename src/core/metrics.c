@@ -1,12 +1,12 @@
 // Copyright (c) 2026 mieco authors
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
-// The metrics by name: mieco's own METRICS, match_metric() (R/metrics.r) and
-// match_name() (R/utils.r), and the two functions that run any metric by its
-// name, alpha_div() (R/alpha_div.r) and beta_div() (R/beta_div.r).
+// The metrics by name: mieco's own METRICS, how match_metric() and the like match a
+// name (R code of mieco's until 2026-12-31), and the two functions that run any metric
+// by its name, alpha_div() (R/alpha_div.r) and beta_div() (R/beta_div.r).
 
 #include "call.h"
-#include "frame.h"
+#include "frame_data.h"
 
 
 //======================================================
@@ -244,6 +244,12 @@ const char *mi_metric_match (const char *metric, const char *div) {
 // # nocov end
 
 const char *mi_match_metric (const mi_node *x, const char *div) {
+  mi_names_t of = { NULL, 0, 0 };
+  for (int k = 0; k < N_METRICS; k++) if (strcmp(METRICS[k].div, div) == 0) mi_names_add(&of, METRICS[k].id);
+  return mi_match_metric_of(x, &of);
+}
+
+const char *mi_match_metric_of (const mi_node *x, const mi_names_t *of) {
 
   // (R's own words, of an argument that is missing.)
   if (!x)                    mi_error("argument \"metric\" is missing, with no default");
@@ -254,14 +260,18 @@ const char *mi_match_metric (const mi_node *x, const char *div) {
   const char *metric = x->v.s[0];
   if (!metric) mi_error("missing value where TRUE/FALSE needed");
 
-  for (int k = 0; k < N_METRICS; k++)
-    if (strcmp(METRICS[k].id, metric) == 0 && strcmp(METRICS[k].div, div) == 0) return METRICS[k].id;
+  mi_registry_t *rows = (mi_registry_t *) mi_alloc((size_t) N_METRICS, sizeof(mi_registry_t));
+  for (int k = 0; k < N_METRICS; k++) {
+    rows[k]     = METRICS[k];
+    rows[k].div = mi_names_find(of, METRICS[k].id) < 0 ? "" : "here";   // (The others' names count still: mi_match_name().)
+    if (*rows[k].div && strcmp(rows[k].id, metric) == 0) return rows[k].id;
+  }
 
   const char *needle = mi_letters(metric, strlen(metric));
   if (!*needle) mi_input_error("metric", NULL, "`metric` must contain alphabetic characters");
 
   const char **ids  = (const char **) mi_alloc((size_t) N_METRICS, sizeof(const char *));
-  int          n    = mi_match_name(METRICS, N_METRICS, needle, div, ids);
+  int          n    = mi_match_name(rows, N_METRICS, needle, "here", ids);
   const char  *list = "";
   if (n == 1) return ids[0];
   if (n > 1) {
@@ -272,7 +282,7 @@ const char *mi_match_metric (const mi_node *x, const char *div) {
 
   // Every id, in lines of less than 72 characters (R's strwrap(), at its
   // default width).
-  for (int k = 0; k < N_METRICS; k++) if (strcmp(METRICS[k].div, div) == 0) ids[n++] = METRICS[k].id;
+  for (int k = 0; k < N_METRICS; k++) if (*rows[k].div) ids[n++] = rows[k].id;
   qsort(ids, (size_t) n, sizeof(const char *), cmp_text);
   size_t line = 0;
   for (int k = 0; k < n; k++) {

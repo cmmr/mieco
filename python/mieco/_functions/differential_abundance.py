@@ -46,6 +46,7 @@ __all__ = [
     "list_da_tests",
     "maaslin2",
     "maaslin3",
+    "match_da_test",
     "metagenomeseq",
     "metagenomeseq_zig",
     "rademu",
@@ -4473,6 +4474,79 @@ def maaslin3(
     Notes
     -----
     R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/maaslin3.html
+    """
+
+
+@native
+def match_da_test(
+    test: str,
+) -> Result:
+    """Find and Browse Differential Abundance Methods.
+
+    Programmatic access to the list of differential-abundance methods that `da_test()` runs, and their
+    associated functions.
+
+    Parameters
+    ----------
+    test : str
+        The name of a DA method to search for.
+
+    Returns
+    -------
+    Result
+        What the function gives, as R has it.
+
+        **`match_da_test()`**
+
+        A `list` with the following elements.
+
+        - `name` : Method name, e.g. `"Welch t-test"`
+        - `id` : Method ID - also the name of the function, e.g. `"da_ttest"`
+        - `design` : `"groups"` (one grouping, given as `groups`) or `"model"` (a model: `groups` and
+          `given`, or `formula`)
+        - `effect` : The result's column of effect sizes, e.g. `"log2_fc"`, or `NA` (ANCOM gives none)
+        - `base` : The base of the effect sizes' logs: `"e"`, `"2"`, or `"norm"` (natural logs for a
+          log-ratio `norm`, no logs otherwise); `"logit"` for log odds ratios (`corncob()`); `NA`
+          without effect sizes
+        - `zero_free_ok` : Whether the method may be given a table with its zeros replaced
+          (`replace_zeros()`): `False` for the methods that model counts
+        - `signed` : Whether the effect sizes have a direction, so that they rank the features for
+          `log_ratio_features()` and rank plots: `False` for LEfSe's LDA scores (a magnitude, with the
+          class in `enriched`) and for ANCOM
+        - `settings` : The method's settings that `da_sensitivity()` can vary, e.g. `"pseudocount,
+          zeros, norm"`, or `NA` for none
+        - `default_settings` : Those it varies when the call varies none, e.g. `"pseudocount, zeros"`
+        - `setting_values` : The values each setting is varied over, when the call varies none or gives
+          the setting `True`, e.g. `"pseudocount: 0.1, 0.5, 1; zeros: mult, czm, gbm, sq, bl"`, or `NA`
+        - `func` : The function for this method, e.g. `mieco::da_ttest`
+        - `params` : Formal args for `func`, e.g. `["counts", "groups", ...]`
+        - `seed`, `tree` : Whether it takes `seed`, and a phylogenetic `tree`
+        - `added` : The version of mieco that added it
+
+        **`list_da_tests()`**
+
+        The returned object's type and values are controlled with the `val` and `nm` arguments.
+
+        - `val="data.frame"` : The data.frame from which the below options are sourced.
+        - `val="list"` : A list of objects as returned by `match_da_test()` (above).
+        - `val="func"` : A list of functions.
+        - `val="id"` : A character vector of method IDs.
+        - `val="name"` : A character vector of method names.
+        - `val="design"` : A character vector of each method's design.
+
+        If `nm` is set, then the names of the vector or list will be the method ID (`nm="id"`) or name
+        (`nm="name"`). When `val="data.frame"`, the names will be applied to the `rownames()` property
+        of the `data.frame`.
+
+    Examples
+    --------
+    >>> import mieco
+    >>> r = mieco.match_da_test("ANCOM-BC2")
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/da_tests.html
     """
 
 

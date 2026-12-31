@@ -184,7 +184,7 @@ source('../figure_parts.r', local = TRUE)
   expect_identical(li$effect[li$id == 'maaslin2'], 'coef')
   expect_identical(li$zero_free_ok[li$id == 'maaslin2'], TRUE)
   for (reg in c('METRICS', 'ORDINATIONS', 'COUNT_ORDS', 'DIST_TESTS', 'ZERO_REPLACEMENTS', 'ALPHA_TESTS'))
-    expect_identical(unname(grep('^maaslin', names(mieco:::exact_names(reg)), value = TRUE)), character(0), info = reg)
+    expect_identical(unname(grep('^maaslin', names(exact_names(reg)), value = TRUE)), character(0), info = reg)
 
   # da_sensitivity(): zero replacements and norms, by default; no pseudocount.
   s <- da_sensitivity(tb$x, 'maaslin2', 'grp', tb$meta, zeros = c('mult', 'gbm'), cpus = 1L)

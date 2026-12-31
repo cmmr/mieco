@@ -557,17 +557,18 @@ ask of a program, both programs do:
 
 ## What runs, and what can't be said
 
-Measured from the schema on 2026-12-24. **366 of 389 functions run.** Of
+Measured from the schema on 2026-12-24. **366 of 389 functions run** (and
+since 2026-12-31 the 10 `match_*`, as the `list_*` always did). Of
 each, one call (the probe of `schema_probes.r`) was run as a command, and
 its result file held what the call returns in R, value for value; the 42
 `plot_*` functions drew every plot of every kind of result that the probes
 give.
 
-**The 23 that have no command** (status 3; `CLI_REASONS` in `R/cli.r`):
+**The 13 that have no command** (status 3; `CLI_REASONS` in `R/cli.r`):
 
 | | Functions |
 |:--|:--|
-| they describe mieco to a program, which `mieco schema` and `mieco check` do | `mieco_schema`, `mieco_check`, `mieco_resolve`, `mieco_data` and the 10 `match_*` |
+| they describe mieco to a program, which `mieco schema` and `mieco check` do | `mieco_schema`, `mieco_check`, `mieco_resolve`, `mieco_data` |
 | they are about a session of R | `is_mieco`, `result_parts`, `n_cpus`, `blas_threads`, `mieco_cli` |
 | they read a file that every function reads itself, or write one that `mieco convert` writes | `read_biom`, `read_moxi`, `read_tree`, `write_biom` |
 

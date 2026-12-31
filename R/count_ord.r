@@ -273,52 +273,5 @@ list_count_ords <- function (
 #' @export
 #'
 match_count_ord <- function (method) {
-
-  if (!is.character(method)) stop_input('`method` must be a character vector', arg = 'method')
-  if (length(method) != 1)   stop_input('`method` must be length 1', arg = 'method')
-  if (is.na(method))         stop_input('`method` must not be NA', arg = 'method')
-
-  df <- COUNT_ORDS
-
-  # Exact match
-  if (method %in% df$id)
-    return (count_ord_info(df[df$id == method,]))
-
-  # Use partial matching
-  needle <- gsub('[^a-z]', '', tolower(method))
-  if (nchar(needle) == 0) stop_input('`method` must contain alphabetic characters', arg = 'method')
-
-  # Methods of the other wrappers.
-  if (needle %in% names(exact_names('ORDINATIONS'))) {
-    id <- exact_names('ORDINATIONS')[[needle]]
-    stop_input(
-      '`method = "', method, '"`: ', id, '() takes distances, not a count table. ',
-      'Use dist_ord(dm, "', id, '"), or call ', id, '() directly.', arg = 'method' )
-  }
-  if (needle %in% names(exact_names('DIST_TESTS')))
-    stop_input('`method = "', method, '"` is a test, not an ordination: use dist_test().', arg = 'method')
-  if (needle %in% names(exact_names('DA_TESTS')))
-    stop_input('`method = "', method, '"` is a differential abundance test, not an ordination: use da_test().', arg = 'method')
-
-  match <- match_name(needle, 'COUNT_ORDS', df$id)
-
-  if (length(match) > 1) stop_input(
-    '`method = "', method, '"` matches multiple options: ',
-    paste(collapse = ', ', sort(match)), arg = 'method' )
-
-  if (length(match) == 0) stop_input(
-    '`method = "', method, '"` does not match any option: ',
-    paste(collapse = ', ', sort(df$id)), arg = 'method' )
-
-  count_ord_info(df[df$id == match,])
-}
-
-
-# One row of COUNT_ORDS as a list, with the method's function and its args.
-count_ord_info <- function (row) {
-  info         <- as.list(row)
-  info$alt_ids <- NULL
-  info$func    <- get(info$id, ENV)
-  info$params  <- names(formals(info$func))
-  registry_info(info)
+  native_fn('match_count_ord')
 }

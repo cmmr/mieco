@@ -65,6 +65,8 @@ const mi_node *mi_schema_row(mi_schema_t *s, const char *from, const char *id); 
 // The id of the method, metric, norm, ... that `word` names in the registry
 // `from`, or NULL.
 const char *mi_schema_match(const char *from, const char *word);
+// The normalizations that `word` names, or begins the names of: how many, their ids in *hits.
+int         mi_schema_norms(const char *word, const char ***hits);
 
 // Argument `name` of an entry (or of a kind of result that plot_mieco_<kind>
 // draws), or NULL.

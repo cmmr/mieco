@@ -726,6 +726,11 @@ result('list_metrics-alpha',  'list_metrics', '--div', 'alpha', '--phylo', 'true
 result('list_metrics-list',   'list_metrics', '--div', 'beta', '--val', 'list', '--weighted', 'false')
 result('list_norms-names',    'list_norms',   '--val', 'name', '--nm', 'id', '--kind', 'log_ratio')
 result('list_dist_tests-func', 'list_dist_tests', '--val', 'func', '--groups', 'numeric')
+for (one in list(
+  c('match_alpha_test', '--test', 'Kruskal-Wallis'), c('match_batch_correction', '--method', 'ComBat-seq'), c('match_count_ord', '--method', 'PCA'),
+  c('match_da_test', '--test', 'ANCOM-BC2'), c('match_dist_ord', '--method', 'cap'), c('match_dist_test', '--test', 'adonis2', '--groups', 'categorical'),
+  c('match_feature_assoc', '--method', 'SparCC'), c('match_metric', '--metric', 'chao', '--div', 'beta', '--phylo', 'false'), c('match_norm', '--norm', 'TSS'),
+  c('match_zero_replacement', '--method', 'Bayes-Laplace') )) result(one[[1L]], one)
 
 
 #------------------------------------------------------------------------------
