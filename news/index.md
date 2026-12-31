@@ -12,6 +12,33 @@
   output, as SVG, PDF or PNG, of any size (a PNG of any resolution); the
   table that it draws is the second.
 
+  - They are visualizers of the QIIME 2 plugin too: the page has the
+    figure, to download as SVG, PDF or PNG, and its table.
+    `plot-abundance` and `plot-composition` take a
+    `FeatureData[Taxonomy]`, a rank of which `--p-feature-groups` names.
+
+- On the command line, in both programs, more of what R takes:
+
+  - `mieco plot_abundance --n_features Blautia Roseburia` draws the
+    features named, and
+    [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+    accepts them;
+  - colours by name:
+    `plot_composition --col Other=black Blautia=#ff0000`, and
+    `--col control=black fibre=red` of `plot_ternary`,
+    `coda_dendrogram`, `plot_curve` of
+    [`rarefaction_curve()`](https://cmmr.github.io/mieco/reference/rarefaction_curve.md)
+    and `plot_log_ratio`;
+  - `plot_ternary --parts a=Blautia a=Roseburia b=Bacteroides c=Prevotella`
+    sums features into three parts.
+
+- Python’s help of
+  [`plot_ternary()`](https://cmmr.github.io/mieco/reference/plot_ternary.md),
+  [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md),
+  [`decontam_not()`](https://cmmr.github.io/mieco/reference/decontam.md)
+  and the `ancombc_*()` post-hoc tests has the list that its first
+  paragraph announces, which was missing.
+
 - `mieco predict --model fit.moxi --counts new.tsv` on the command line:
   what a fitted model
   ([`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md),
@@ -115,6 +142,26 @@
     values.
   - The options that an error lists are sorted by their bytes, whatever
     the locale: `chao1` comes before `chao_jaccard`.
+  - `match_metric("Chao1")` finds `chao1`; it said that the name was
+    `chao_jaccard`‘s too. A method’s own name or id, digits and all,
+    comes before the other methods’ aliases, in every `match_*()`.
+  - [`match_norm()`](https://cmmr.github.io/mieco/reference/norms.md)
+    has `negative`, as its help says and `list_norms("list")` has.
+  - A missing `metric` is an input error that says so, here and in
+    [`alpha_div()`](https://cmmr.github.io/mieco/reference/alpha_div.md),
+    [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)
+    and the others that take one; it was R’s “missing value where
+    TRUE/FALSE needed”.
+
+- `--val list` of the `list_*` commands writes a table: `method`,
+  `name`, `value`, a row for each thing that is said of each method.
+  They stopped with “This result has no table”.
+
+- [`normalize()`](https://cmmr.github.io/mieco/reference/normalize.md)
+  and [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md)
+  of a sparse table take a third to two thirds less memory beyond the
+  table. (`"clr"` and `"log"` give a dense table, as their zeros get a
+  value.)
 
 - The subtitle of an ordination’s contribution biplot has its times sign
   in every locale (it was the letter “x” in one that isn’t UTF-8).

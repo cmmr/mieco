@@ -343,7 +343,9 @@ sub- and superscripts), never as markup.
 - `max_n`: How many values may be given; absent, any number. (Those of
   [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md)'s
   `max_features` may be numbers and `choices` together, as text:
-  `c("0.3", "sqrt")`.)
+  `c("0.3", "sqrt")`. Names of features, where `"features"` is among the
+  `forms` of a number, may be any number: `n_features` of
+  [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md).)
 
 - `class`: For `"samples"` and `"columns"`, the kind of column.
 
@@ -354,7 +356,9 @@ sub- and superscripts), never as markup.
   `"number"`, `"string"`, `"choice"`, `"values"`, `"columns"`,
   `"features"`, `"matrix"`, `"table"`, `"list"`, `"function"`,
   `"formula"`, `"dist"`, `"counts"`, `"tree"`, `"ordination"`,
-  `"result"`.
+  `"result"`. (`"list"` of a `"string"`, as the `col` of
+  [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md):
+  each value may have a name.)
 
 - `model`: For `"model"`: which parts the function accepts (see
   "Models").

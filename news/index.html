@@ -50,7 +50,19 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="mieco-010">mieco 0.1.0<a class="anchor" aria-label="anchor" href="#mieco-010"></a></h2>
-<ul><li><p><code><a href="../reference/plot_composition.html">plot_composition()</a></code>, <code><a href="../reference/plot_abundance.html">plot_abundance()</a></code>, <code><a href="../reference/plot_ternary.html">plot_ternary()</a></code>, <code><a href="../reference/plot_frequency.html">plot_frequency()</a></code> and <code><a href="../reference/coda_dendrogram.html">coda_dendrogram()</a></code> have a Galaxy tool and an nf-core module each. The figure is the main output, as SVG, PDF or PNG, of any size (a PNG of any resolution); the table that it draws is the second.</p></li>
+<ul><li>
+<p><code><a href="../reference/plot_composition.html">plot_composition()</a></code>, <code><a href="../reference/plot_abundance.html">plot_abundance()</a></code>, <code><a href="../reference/plot_ternary.html">plot_ternary()</a></code>, <code><a href="../reference/plot_frequency.html">plot_frequency()</a></code> and <code><a href="../reference/coda_dendrogram.html">coda_dendrogram()</a></code> have a Galaxy tool and an nf-core module each. The figure is the main output, as SVG, PDF or PNG, of any size (a PNG of any resolution); the table that it draws is the second.</p>
+<ul><li>They are visualizers of the QIIME 2 plugin too: the page has the figure, to download as SVG, PDF or PNG, and its table. <code>plot-abundance</code> and <code>plot-composition</code> take a <code>FeatureData[Taxonomy]</code>, a rank of which <code>--p-feature-groups</code> names.</li>
+</ul></li>
+<li>
+<p>On the command line, in both programs, more of what R takes:</p>
+<ul><li>
+<code>mieco plot_abundance --n_features Blautia Roseburia</code> draws the features named, and <code><a href="../reference/mieco_check.html">mieco_check()</a></code> accepts them;</li>
+<li>colours by name: <code>plot_composition --col Other=black Blautia=#ff0000</code>, and <code>--col control=black fibre=red</code> of <code>plot_ternary</code>, <code>coda_dendrogram</code>, <code>plot_curve</code> of <code><a href="../reference/rarefaction_curve.html">rarefaction_curve()</a></code> and <code>plot_log_ratio</code>;</li>
+<li>
+<code>plot_ternary --parts a=Blautia a=Roseburia b=Bacteroides c=Prevotella</code> sums features into three parts.</li>
+</ul></li>
+<li><p>Python’s help of <code><a href="../reference/plot_ternary.html">plot_ternary()</a></code>, <code><a href="../reference/decontam.html">decontam()</a></code>, <code><a href="../reference/decontam.html">decontam_not()</a></code> and the <code>ancombc_*()</code> post-hoc tests has the list that its first paragraph announces, which was missing.</p></li>
 <li>
 <p><code>mieco predict --model fit.moxi --counts new.tsv</code> on the command line: what a fitted model (<code><a href="../reference/random_forest.html">random_forest()</a></code>, <code><a href="../reference/coda_lasso.html">coda_lasso()</a></code>, <code><a href="../reference/coda_lasso.html">coda_lasso_pairwise()</a></code>, <code><a href="../reference/elastic_net.html">elastic_net()</a></code>, <code><a href="../reference/splsda.html">splsda()</a></code> or <code><a href="../reference/diablo.html">diablo()</a></code>), saved with <code>--result</code> or <code><a href="../reference/write_result.html">write_result()</a></code>, says of new samples, as a table with a row per sample.</p>
 <ul><li>The arguments of <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> for the model’s kind are its flags: <code>mieco predict --help</code> lists them, <code>mieco check predict</code> checks a call, and <code>mieco_schema("predict")</code> describes them. <code><a href="../reference/diablo.html">diablo()</a></code> takes a table per block: <code>--counts taxa=new.tsv genes=genes.tsv</code>.</li>
@@ -79,7 +91,14 @@
 <ul><li>
 <code><a href="../reference/metrics.html">match_metric()</a></code> takes <code>div = NA</code> as the help of <code>div</code> says (it was an error), and has mieco’s words, as an input error, for a <code>div</code>, <code>phylo</code>, <code>weighted</code>, <code>int_only</code> or <code>true_metric</code> that is none of their values.</li>
 <li>The options that an error lists are sorted by their bytes, whatever the locale: <code>chao1</code> comes before <code>chao_jaccard</code>.</li>
+<li>
+<code>match_metric("Chao1")</code> finds <code>chao1</code>; it said that the name was <code>chao_jaccard</code>‘s too. A method’s own name or id, digits and all, comes before the other methods’ aliases, in every <code>match_*()</code>.</li>
+<li>
+<code><a href="../reference/norms.html">match_norm()</a></code> has <code>negative</code>, as its help says and <code>list_norms("list")</code> has.</li>
+<li>A missing <code>metric</code> is an input error that says so, here and in <code><a href="../reference/alpha_div.html">alpha_div()</a></code>, <code><a href="../reference/beta_div.html">beta_div()</a></code> and the others that take one; it was R’s “missing value where TRUE/FALSE needed”.</li>
 </ul></li>
+<li><p><code>--val list</code> of the <code>list_*</code> commands writes a table: <code>method</code>, <code>name</code>, <code>value</code>, a row for each thing that is said of each method. They stopped with “This result has no table”.</p></li>
+<li><p><code><a href="../reference/normalize.html">normalize()</a></code> and <code><a href="../reference/decontam.html">decontam()</a></code> of a sparse table take a third to two thirds less memory beyond the table. (<code>"clr"</code> and <code>"log"</code> give a dense table, as their zeros get a value.)</p></li>
 <li><p>The subtitle of an ordination’s contribution biplot has its times sign in every locale (it was the letter “x” in one that isn’t UTF-8).</p></li>
 <li><p><code><a href="../reference/elastic_net.html">elastic_net()</a></code>, <code><a href="../reference/coda_lasso.html">coda_lasso()</a></code>, <code><a href="../reference/coda_lasso.html">coda_lasso_pairwise()</a></code>, <code><a href="../reference/cross_assoc.html">cross_assoc()</a></code> and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> of a fit with covariates take an rbiom, phyloseq, SummarizedExperiment or moxi object as <code>given</code> (in Python, a <code>Dataset</code>), as they did as <code>data</code>: its sample metadata, every column of it. <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> names the one of the two that was given in what it says of it (“Not found in <code>given</code>”). A <code>Dataset</code> as <code>given</code> was taken for its counts. A data frame that has the samples’ names in a column <code>.sample</code> is matched by them, as <code>data</code> is.</p></li>
 <li><p><code>list_metrics(val = "list")</code> has TRUE and FALSE where it had their text, as <code><a href="../reference/metrics.html">match_metric()</a></code> does.</p></li>
