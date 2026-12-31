@@ -14,7 +14,7 @@ import pandas as pd
 import qiime2
 import skbio
 from q2_types.distance_matrix import DistanceMatrix
-from q2_types.feature_data import FeatureData
+from q2_types.feature_data import FeatureData, Taxonomy
 from q2_types.feature_table import Balance, Composition, FeatureTable, Frequency, Normalized, PercentileNormalized, RelativeFrequency
 from q2_types.ordination import PCoAResults
 from q2_types.sample_data import AlphaDiversity, SampleData
@@ -28,7 +28,7 @@ from . import _convert, _report, _types
 
 # Functions that only run another by its name: each method is an action itself.
 BY_NAME = {"alpha_test", "batch_correct", "count_ord", "da_sensitivity", "da_test", "dist_ord", "dist_test", "feature_assoc", "replace_zeros"}
-SKIP = {"margin", "pairs", "taxa_dm", "warn", "clust"}
+SKIP = {"margin", "pairs", "taxa_dm", "warn", "clust"}  # (`clust` of a figure orders what it draws: that is there.)
 
 # What the methods that were ported from QIIME 2's own plugins, or follow them, are there.
 FOLLOWS = {
@@ -60,6 +60,29 @@ ALSO = {
     "umap": "q2-diversity's umap",
     "tsne": "q2-diversity's tsne",
 }
+
+# What is said of an argument in place of the schema's text, where that is of what isn't taken here.
+SAYS = {
+    "clust@plot_abundance": "How the samples (within each group, with groups) and the features are ordered: by the leaves of a clustering of them, of any of "
+    "the linkage methods; pcoa, along the first axis of a principal coordinates analysis; or none, the samples as in the table and the features by rank.",
+    "clust@plot_composition": "How the samples (within each group, with groups) are ordered: pcoa, along the first axis of a principal coordinates analysis "
+    "of their Aitchison distances; by the leaves of a clustering, of any of the linkage methods; or none, as in the table.",
+    "col@coda_dendrogram": "The colours: one per group, in the order of the groups' levels, or by name, as in control=black; else one for everything.",
+    "col@plot_composition": "Colours to replace the defaults: one per drawn segment, from the bottom of the bars to the top; or by name, as in "
+    "Other=black, to replace only those.",
+    "col@plot_ternary": "The points' colours: with groups, one per group, or by name, as in control=black.",
+    "feature_groups@plot_abundance": "A rank of the taxonomy, such as Phylum, drawn as a colour bar left of the rows. It needs the taxonomy.",
+    "feature_groups@plot_composition": "A rank of the taxonomy, such as Phylum: each group has a hue of its own, and its most abundant features "
+    "the shades of it. It needs the taxonomy.",
+    "labels@coda_dendrogram": "How many features to name, from the numerator's end; 0 for none.",
+    "labels@plot_ternary": "Features mode: how many features to name, the most abundant first; 0 for none.",
+    "legend": "Where to draw the legend, outside the plot: right or bottom; or none.",
+    "limits@coda_dendrogram": "The interval that every balance's axis stands for: two numbers, -u and u.",
+    "n_features@plot_abundance": "How many features to draw: those ranked highest by `rank`.",
+    "parts@plot_ternary": "Three features, one for each corner of the triangle: bottom left, bottom right, top; or features to be summed into three "
+    "parts, each after its part's name, as in Other=Blautia. A point is then a sample. Without them a point is a feature, by its abundance in three "
+    "groups of samples, which are needed then.",
+}  # fmt: skip
 
 # The table that a function gives.
 TABLES = {
@@ -98,6 +121,15 @@ def in_range(kind, a):
     )
 
 
+def words(a):
+    """{word: value}: what an argument of a figure takes that isn't of its type, "none" for false (a legend) and "all" for true (labels)."""
+    if "logical" not in a.get("forms", []):
+        return {}
+    if a["type"] == "choice":
+        return {} if "none" in choices(a) else {"none": False}
+    return {"all": True} if a["type"] == "integer" else {}
+
+
 def parameter(name, a):
     """(the type in QIIME 2, the view), or None."""
     type, many = a["type"], a.get("max_n") != 1
@@ -131,7 +163,9 @@ INPUTS = {
     "dist": (DistanceMatrix, skbio.DistanceMatrix, "Distances between the samples."),
     "tree": (Phylogeny[Rooted], NewickFormat, "The phylogeny of the features, whose tips have their names."),
     "alpha": (SampleData[AlphaDiversity], pd.Series, "Alpha diversity, one value per sample."),
+    "taxonomy": (FeatureData[Taxonomy], pd.Series, "The lineages of the features, whose ranks are named by their prefixes (p__ is Phylum), or Rank1, Rank2, ..."),
 }
+OF_STUDY = ("tree", "taxonomy")  # They go with the table.
 
 
 def output(fn, kinds):
@@ -172,12 +206,15 @@ class Action:
         self.inputs, self.parameters, self.names, self.required, self.default = {}, {}, {}, {}, {}
         self.input_descriptions, self.parameter_descriptions, self.views = {}, {}, {}
         needs_data = any(a.get("required") and a["type"] in ("samples", "model") for a in specs.values())
+        self.drawn = _schema.draws(fn)  # A figure, of what it makes of a table.
+        self.words, self.lists = {}, {}
+        skip = SKIP - {"clust"} if self.drawn else SKIP
         tree = self.tree()
         self.output = output(fn, kinds)
 
         if fn in BY_NAME:
             self.why = "it runs another method by its name, and those are actions"
-        elif not kinds or "table" in kinds and fn not in TABLES or "batch" in kinds and fn not in TABLES:
+        elif not kinds and not self.drawn or "table" in kinds and fn not in TABLES or "batch" in kinds and fn not in TABLES:
             self.why = "its result has no type in QIIME 2"
         elif "dist" in kinds and between_features(fn):
             self.why = "its distances are between features, which have no type in QIIME 2"
@@ -191,8 +228,10 @@ class Action:
         for name, a in specs.items():
             own = python_name(name)
             required = bool(a.get("required")) or (name == "tree" and tree == "required") or (name == "data" and needs_data)
-            if name in SKIP or name == "...":
+            if name in skip or name == "...":
                 continue
+            if self.drawn:
+                a = self.of_figure(own, a)
             if a["type"] == "counts" or "counts" in (a.get("forms") or []) and a.get("required") and name == "x":
                 if name not in ("counts", "x") or "table" in self.inputs:
                     continue
@@ -200,6 +239,9 @@ class Action:
                 own = "table"
                 self.inputs[own], self.views[own] = FeatureTable[most], biom.Table
                 self.input_descriptions[own] = "The feature table."
+                if self.drawn and any(b["type"] == "rank" for b in specs.values()):
+                    self.inputs["taxonomy"], self.views["taxonomy"], self.input_descriptions["taxonomy"] = INPUTS["taxonomy"]
+                    self.names["taxonomy"], self.required["taxonomy"], self.default["taxonomy"] = "taxonomy", False, None
             elif a["type"] in INPUTS and (required or name in ("tree", "dm")):
                 self.inputs[own], self.views[own], self.input_descriptions[own] = INPUTS[a["type"]]
             elif a["type"] == "metadata":
@@ -221,6 +263,27 @@ class Action:
                 self.default[own] = self.default_of(own, a)
         if not self.inputs:
             self.why = "it takes nothing that has a type in QIIME 2"
+        if self.drawn:
+            for own in ("width", "height"):
+                self.parameters[own], self.views[own] = Float % Range(0, 100, inclusive_start=False), float
+                self.parameter_descriptions[own] = f"The {own} of the figure, in inches."
+                self.names[own], self.required[own], self.default[own] = own, False, 7.0
+
+    def of_figure(self, own, a):
+        """An argument of a function that draws, in QIIME 2's types: true and false are words where it isn't a Bool,
+        columns are Str, and what can be given by name is ``name=value``."""
+        a = {**a, "desc": SAYS.get(f"{a['name']}@{self.fn}", SAYS.get(a["name"], a.get("desc", "")))}
+        if words(a):
+            self.words[own] = words(a)
+            said = {value: word for word, value in words(a).items()}
+            a["choices"] = [*choices(a), *words(a)]
+            if a.get("default") in (True, False) and a["default"] in said and isinstance(a["default"], bool):
+                a["default"] = said[a["default"]]
+        if a["type"] in ("string", "features") and "list" in a.get("forms", []):
+            self.lists[own] = a["type"] == "features"
+        if a["type"] == "columns":
+            a["type"] = "levels"
+        return a
 
     def tree(self):
         """Whether the function works on a tree: "required", or "metric" where one of its metrics does."""
@@ -255,22 +318,26 @@ class Action:
         """A function of the signature that QIIME 2 looks at."""
 
         def run(output_dir=None, **given):
-            tree = given.get("tree")
+            of_study = {name: given.get(name) for name in OF_STUDY}
             args, said = {}, []
             for own, value in given.items():
-                if value is None or (own == "tree" and "table" in given):
+                if value is None or (own in OF_STUDY and "table" in given):
                     continue
                 if own in self.default and value == self.default[own] and own != "threads" if not isinstance(value, (pd.Series, pd.DataFrame, biom.Table, skbio.DistanceMatrix, qiime2.Metadata)) else False:
                     continue  # mieco tells a value that is given from a default
                 view = self.views[own]
                 if view is biom.Table:
-                    value = _convert.study(value, tree)
+                    value = _convert.study(value, **of_study)
                 elif view is NewickFormat:
                     value = _convert.newick(value)
                 elif view is skbio.DistanceMatrix:
                     value = _convert.distances(value)
                 elif view is qiime2.Metadata:
                     value = _convert.metadata(value)
+                elif own in self.words and isinstance(value, str):
+                    value = self.words[own].get(value, value)
+                elif own in self.lists:
+                    value = _convert.by_name(value, self.lists[own])
                 args[self.names[own]] = value
             with warnings.catch_warnings(record=True) as found:
                 warnings.simplefilter("always", mieco.MiecoWarning)
@@ -280,7 +347,7 @@ class Action:
             for s in said:
                 print(s)  # QIIME 2 shows it with --verbose, and keeps it for an error
             if self.output is None:
-                return _report.write(output_dir, result, self.about(), said)
+                return _report.write(output_dir, result, self.about(), said, self.title())
             return self.output[3](result)
 
         own = sorted(self.names, key=lambda n: (not self.required[n], n not in self.inputs))
@@ -309,7 +376,10 @@ class Action:
 
     def about(self):
         text = inspect.getdoc(getattr(mieco, self.fn)).split("\nParameters\n")[0].split("\n", 2)[-1]
-        first = " ".join(text.strip().split("\n\n")[0].split()).replace("`", "")
+        first, *more = text.strip().split("\n\n")
+        if first.endswith(":") and more:  # The list that it announces, in a line.
+            first += " " + re.sub(r"^- ", "", more[0], flags=re.M).replace("**", "")
+        first = " ".join(first.split()).replace("`", "")
         if self.fn in FOLLOWS:
             first += f" The same method as {FOLLOWS[self.fn]}, which it follows."
         if self.fn in ALSO:
