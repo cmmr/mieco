@@ -34,7 +34,7 @@ BY_NAME = {"alpha_test", "batch_correct", "count_ord", "da_sensitivity", "da_tes
 # workflow's report have that.
 # And those that draw a table (plot_composition()): a tool's output is a table or a result, and
 # its figure is of that.
-ABOUT = {fn for fn in native() if fn.startswith("list_") or common.draws(fn)} | {"alpha_table", "da_table", "methods_text", "split_level"}
+ABOUT = {fn for fn in native() if fn.startswith(("list_", "match_")) or common.draws(fn)} | {"alpha_table", "da_table", "methods_text", "split_level"}
 
 # Arguments that no form can give, or that Galaxy gives.
 SKIP = {

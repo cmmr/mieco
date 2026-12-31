@@ -22,6 +22,8 @@ __all__ = [
     "list_norms",
     "list_references",
     "list_wrappers",
+    "match_metric",
+    "match_norm",
     "methods_text",
 ]
 
@@ -421,6 +423,151 @@ def list_wrappers(
     Notes
     -----
     R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/wrappers.html
+    """
+
+
+@native
+def match_metric(
+    metric: str,
+    div: Union[Literal["alpha", "beta"], None] = None,
+    phylo: Union[bool, None] = None,
+    weighted: Union[bool, None] = None,
+    int_only: Union[bool, None] = None,
+    true_metric: Union[bool, None] = None,
+) -> Result:
+    """Find and Browse Available Metrics.
+
+    Programmatic access to the lists of available metrics, and their associated functions.
+
+    Parameters
+    ----------
+    metric : str
+        The name of an alpha/beta diversity metric to search for.
+    div : {"alpha", "beta"}, default None
+        Filter by diversity type. `None`: Alpha and beta diversity metrics both.
+    phylo : bool, default None
+        Filter by whether a phylogenetic tree is required. `None`: Default: `None` (no filtering).
+    weighted : bool, default None
+        Filter by whether relative abundance is used. `None`: Default: `None` (no filtering).
+    int_only : bool, default None
+        Filter by whether integer counts are required. `None`: Default: `None` (no filtering).
+    true_metric : bool, default None
+        Filter by whether the metric satisfies the triangle inequality. `None`: Default: `None` (no
+        filtering).
+
+    Returns
+    -------
+    Result
+        What the function gives, as R has it.
+
+        **`match_metric()`**
+
+        A `list` with the following elements.
+
+        - `name` : Metric name, e.g. `"Faith's Phylogenetic Diversity"`
+        - `id` : Metric ID - also the name of the function, e.g. `"faith"`
+        - `div` : Either `"alpha"` or `"beta"`.
+        - `phylo` : `True` if metric requires a phylogenetic tree; `False` otherwise.
+        - `weighted` : `True` if metric takes relative abundance into account; `False` if it only uses
+          presence/absence.
+        - `int_only` : `True` if metric requires integer counts; `False` otherwise.
+        - `true_metric` : `True` if metric is a true metric and satisfies the triangle inequality;
+          `False` if it is a non-metric dissimilarity; `NA` for alpha diversity metrics.
+        - `values` : The values the metric is defined for: `"counts"` (whole numbers), `"presence"` (it
+          reads only which features are present), `"nonneg"` (abundances, none below 0, as its sums,
+          ratios, square roots or logs need) or `"any"` (any real values: Euclidean, Manhattan,
+          Chebyshev, Minkowski, Gower, Lorentzian, chord and Mahalanobis distances). A `"nonneg"` metric
+          refuses a `norm` that gives negative values (`"clr"`, `"rclr"`, `"log"`; see `list_norms()`),
+          and a table with negative values: for log ratios, use Euclidean distance (the Aitchison
+          distance, on CLR values), or `metric="aitchison"` or `"robust_aitchison"`.
+        - `func` : The function for this metric, e.g. `mieco::faith`
+        - `params` : Formal args for `func`, e.g. `["counts", "norm", "tree", "cpus"]`
+
+        **`list_metrics()`**
+
+        The returned object's type and values are controlled with the `val` and `nm` arguments.
+
+        - `val="data.frame"` : The data.frame from which the below options are sourced.
+        - `val="list"` : A list of objects as returned by `match_metric()` (above).
+        - `val="func"` : A list of functions.
+        - `val="id"` : A character vector of metric IDs.
+        - `val="name"` : A character vector of metric names.
+        - `val="div"` : A character vector `"alpha"` and/or `"beta"`.
+        - `val="phylo"` : A logical vector indicating which metrics require a tree.
+        - `val="weighted"` : A logical vector indicating which metrics take relative abundance into
+          account (as opposed to just presence/absence).
+        - `val="int_only"` : A logical vector indicating which metrics require integer counts.
+        - `val="true_metric"` : A logical vector indicating which metrics are true metrics and satisfy
+          the triangle inequality, which work better for ordinations such as PCoA.
+
+        If `nm` is set, then the names of the vector or list will be the metric ID (`nm="id"`) or name
+        (`nm="name"`). When `val="data.frame"`, the names will be applied to the `rownames()` property
+        of the `data.table`.
+
+    Examples
+    --------
+    >>> import mieco
+    >>> r = mieco.match_metric("otus")
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/metrics.html
+    """
+
+
+@native
+def match_norm(
+    norm: str,
+) -> Result:
+    """Find and Browse the Normalizations.
+
+    Programmatic access to the transformations that `norm` names, in `normalize()` and in every function
+    with a `norm` argument.
+
+    Parameters
+    ----------
+    norm : str
+        The name of a normalization to search for.
+
+    Returns
+    -------
+    Result
+        What the function gives, as R has it.
+
+        **`match_norm()`**
+
+        A `list` with the following elements.
+
+        - `id` : Its ID, the value `norm` takes, e.g. `"clr"`
+        - `name` : The normalization's name, e.g. `"Centered Log Ratio"`
+        - `kind` : `"scaling"` (each sample's values divided by one number), `"presence"`,
+          `"log_ratio"`, `"size_factor"` (each sample's counts divided by a library-size factor; see
+          `size_factors()`), or `"none"`
+        - `pseudocount` : Whether it uses `pseudocount`
+        - `dense` : Whether zeros get a value, so that a sparse table becomes dense
+        - `negative` : Whether it can give negative values (`"clr"`, `"rclr"` and `"log"`), which the
+          metrics for abundances (see `list_metrics()`'s `values`) can't take
+
+        **`list_norms()`**
+
+        - `val="data.frame"` : A data.frame with the columns above.
+        - `val="list"` : A list of objects as returned by `match_norm()`.
+        - `val="id"` : A character vector of IDs.
+        - `val="name"` : A character vector of names.
+
+        Not every function takes every normalization: each function's `norm` argument says which it
+        accepts, as do its choices in `mieco_schema()`. `normalize()` takes them all.
+
+    Examples
+    --------
+    >>> import mieco
+    >>> r = mieco.match_norm("TSS")
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/norms.html
     """
 
 

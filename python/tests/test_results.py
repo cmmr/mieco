@@ -210,6 +210,15 @@ def test_what_lists_mieco_has_names_its_functions():
     assert set(mieco.list_metrics("alpha", val="id").values) <= set(mieco.functions())
 
 
+def test_a_method_is_found_by_any_of_its_names():
+    r = mieco.match_metric("otus").values
+    assert r["id"] == "observed" and r["func"] == "observed" and r["phylo"] is False and "counts" in r["params"]
+    assert mieco.match_da_test("ANCOM-BC2").values["id"] == "ancombc2"
+    with pytest.raises(mieco.InputError, match='`test = "anosim"` does not match any option: mantel, ') as e:
+        mieco.match_dist_test("anosim", groups="numeric")
+    assert e.value.arg == "test"
+
+
 def test_a_level_of_a_split_result_is_the_result_that_it_would_be_alone():
     r = mieco.read_result(DATA / "alpha_kruskal-split.moxi")
     one = mieco.split_level(r, "left")

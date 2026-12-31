@@ -31,6 +31,7 @@ __all__ = [
     "feature_assoc",
     "halla",
     "list_feature_assocs",
+    "match_feature_assoc",
     "secom_dcor",
     "secom_pearson",
     "secom_spearman",
@@ -1482,6 +1483,67 @@ def list_feature_assocs(
     --------
     >>> import mieco
     >>> r = mieco.list_feature_assocs()
+    >>> table = r.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/feature_assocs.html
+    """
+
+
+@native
+def match_feature_assoc(
+    method: str,
+) -> Result:
+    """Find and Browse Association Measures.
+
+    Programmatic access to the list of association measures that `feature_assoc()` runs, and their
+    associated functions.
+
+    Parameters
+    ----------
+    method : str
+        The name of an association measure to search for.
+
+    Returns
+    -------
+    Result
+        What the function gives, as R has it.
+
+        **`match_feature_assoc()`**
+
+        A `list` with the following elements.
+
+        - `name` : Measure name, e.g. `"SparCC Correlation"`
+        - `id` : Measure ID - also the name of the function, e.g. `"sparcc"`
+        - `kind` : `"similarity"` (larger means more associated) or `"dissimilarity"`.
+        - `lower`, `upper` : The range of its values.
+        - `fisher_z` : Whether its values are Pearson-type correlations, which `assoc_network_diff()`
+          can compare with Fisher's z.
+        - `sparse` : Whether its zeros mean "no edge" (a selected graph).
+        - `strict` : Whether its own cutoff keeps |r| > the cutoff, rather than ≥.
+        - `func` : The function for this measure, e.g. `mieco::sparcc`
+        - `params` : Formal args for `func`, e.g. `["counts", "margin", ...]`
+        - `design`, `seed`, `tree`, `added` : As in `list_methods()`
+
+        **`list_feature_assocs()`**
+
+        The returned object's type and values are controlled with the `val` and `nm` arguments.
+
+        - `val="data.frame"` : The data.frame from which the below options are sourced.
+        - `val="list"` : A list of objects as returned by `match_feature_assoc()` (above).
+        - `val="func"` : A list of functions.
+        - `val="id"` : A character vector of measure IDs.
+        - `val="name"` : A character vector of measure names.
+
+        If `nm` is set, then the names of the vector or list will be the measure ID (`nm="id"`) or name
+        (`nm="name"`). When `val="data.frame"`, the names will be applied to the `rownames()` property
+        of the `data.frame`.
+
+    Examples
+    --------
+    >>> import mieco
+    >>> r = mieco.match_feature_assoc("SparCC")
     >>> table = r.to_frame()
 
     Notes
