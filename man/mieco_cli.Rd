@@ -63,7 +63,8 @@ Every argument of the function is a flag of the same name:
 \verb{--permutations 999}. A flag takes the words up to the next one that
 starts with \verb{--}, so several values follow one another (\verb{--groups site day}); \code{--name=value} gives one value that may start with \verb{--}. \code{TRUE} is
 the flag alone or \code{true}, \code{FALSE} is \code{false}, and \verb{--null norm} gives \code{norm}
-as \code{NULL}. Text is never split or evaluated. A formula is text:
+as \code{NULL}. Among several values of a setting that \code{\link[=da_sensitivity]{da_sensitivity()}} varies, \code{NA} is the
+base run's (\verb{--pseudocount NA 0.5 1}). Text is never split or evaluated. A formula is text:
 \verb{--formula "~ site + (1 | subject)"}.
 
 An argument that is an R object takes a file: a count table, metadata or

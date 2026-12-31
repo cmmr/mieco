@@ -173,6 +173,19 @@ mi_json_t *cli_typed (const cli_param_t *p, const char *const *words, int n) {
 
   if (p->has_auto && n == 1 && strcmp(words[0], "auto") == 0) return mi_json_str("auto");
 
+  // Of a setting that da_sensitivity() varies, one of several values: the base run's.
+  int missing = 0;
+  for (int k = 0; k < n && p->varied && n > 1; k++) missing += strcmp(words[k], "NA") == 0;
+  if (missing) {
+    const char **some = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
+    int          m    = 0;
+    for (int k = 0; k < n; k++) if (strcmp(words[k], "NA") != 0) some[m++] = words[k];
+    mi_json_t *v = m ? cli_typed(p, some, m) : NULL, *all = mi_json_new(MI_J_ARRAY);
+    for (int k = 0, j = 0; k < n; k++)
+      mi_json_add(all, strcmp(words[k], "NA") == 0 ? mi_json_new(MI_J_NULL) : v->type == MI_J_ARRAY ? &v->v.item[j++] : v);
+    return all;
+  }
+
   unsigned   all = cli_types(p);
   mi_json_t *out;
   for (int k = -1; k < 0 || p->forms[k]; k++) {
@@ -358,7 +371,9 @@ void cli_check_args (const cli_call_t *c, mi_node **nodes, mi_findings_t *out) {
     mi_json_t  *x  = mi_json_get(c->args, nm);
     if (!x) continue;   // (A file's.)
     // (A formula stays as it was written, not as R writes it.)
-    int text = s->param[k]->type == P_MODEL && x->type == MI_J_STRING && strchr(x->v.s, '~');
+    int text = 0;
+    for (size_t e = 0; e < n_values(x) && s->param[k]->type == P_MODEL && x->type != MI_J_OBJECT; e++)
+      text |= value_at(x, e)->type == MI_J_STRING && strchr(value_at(x, e)->v.s, '~');
     if (!text && !a.as_given[j]) { *x = *json_of(a.args->v.list[j]); nodes[k] = a.args->v.list[j]; }
     nodes[k] = as_formula(s->param[k], nodes[k]);
   }

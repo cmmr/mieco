@@ -84,6 +84,10 @@ own message.
 - **`NULL`** is `--null <argument ...>`, a flag of its own, because any word
   could be the name of a column. It matters where the default isn't `NULL`,
   and to undo a value in `mieco run`.
+- **`NA`** is a word for one kind of argument alone: among several values of a
+  setting that `da_sensitivity()` varies (`vary` in what `.schema_takes` gives,
+  `varied` in `src/cli/schema.h`), where it is the base run's value, `null` in the
+  record. Anywhere else, and alone, it is text.
 - **`@file`** gives a file where the argument also takes other values
   (`--groups @groups.tsv`, `--permutations @perms.tsv`, `--space
   @coords.tsv`). A value that starts with `@` is written `@@`. For an

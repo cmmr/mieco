@@ -151,6 +151,9 @@ random_words <- function (s) {
     features    = list(function () some(c('F1', 'F2', 'nope'), 2L), function () some(c('1', '2', '99', '0'))),
     string      = list(function () some(c('grp', 'g3', 'x', 'a'))),
     list        = list(function () c('x=0.5', 'day=1', 'day=3'), function () c('0.5', '1')) )
+  # (Settings that da_sensitivity() varies, NA being the base run's; numbers and words together.)
+  if (isTRUE(s$vary)) own <- c(own, function () some(c('NA', 'NA', '0.5', '1', '~ 1', '~ x', ids[1:2]), 3L))
+  if (length(ids) && 'number' %in% s$forms) own <- c(own, function () some(c('0.5', '1', '-1', ids), 3L))
   all <- c(odd, rep(own, 3L))
   all[[sample(length(all), 1L)]]()
 }

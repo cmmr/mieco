@@ -53,7 +53,8 @@
 #' starts with `--`, so several values follow one another (`--groups site
 #' day`); `--name=value` gives one value that may start with `--`. `TRUE` is
 #' the flag alone or `true`, `FALSE` is `false`, and `--null norm` gives `norm`
-#' as `NULL`. Text is never split or evaluated. A formula is text:
+#' as `NULL`. Among several values of a setting that [da_sensitivity()] varies, `NA` is the
+#' base run's (`--pseudocount NA 0.5 1`). Text is never split or evaluated. A formula is text:
 #' `--formula "~ site + (1 | subject)"`.
 #'
 #' An argument that is an R object takes a file: a count table, metadata or
@@ -646,6 +647,12 @@ cli_untyped <- function (x) {
 # that they all are; else as text, for mieco_check() to refuse.
 cli_typed <- function (spec, words) {
   if (!is.null(spec$auto) && identical(words, 'auto')) return ('auto')
+  # (Of a setting that da_sensitivity() varies, one of several values: the base run's.)
+  if (isTRUE(spec$vary) && length(words) > 1L && any(na <- words == 'NA')) {
+    if (all(na)) return (rep(NA, length(words)))
+    v <- cli_typed(spec, words[!na])
+    return (v[replace(rep(NA_integer_, length(words)), !na, seq_len(sum(!na)))])
+  }
   for (type in unique(c(spec$type, spec$forms))) {
     v <- switch(
       type,

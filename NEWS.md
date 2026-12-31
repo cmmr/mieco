@@ -54,6 +54,13 @@
   SummarizedExperiment or moxi object as `given`, as it did as `data`, and
   names the one of the two that was given in what it says of it ("Not found
   in `given`").
+* On the command line, `NA` among several values of a setting that
+  `da_sensitivity()` varies is the base run's (`--pseudocount NA 0.5 1`), as in
+  R; `mieco_check()` accepts it, which it refused, and several formulas for
+  `corncob()`'s `phi_formula`.
+* `mieco_check()` and the command line accept numbers and words together where
+  the function does: `--max_features 0.3 sqrt`, for `random_forest()` and
+  `feature_volatility()`. So does the field of their Galaxy tools.
 * mieco is the successor to ecodive. It starts from ecodive 2.3.2's alpha
   and beta diversity metrics, rarefaction and tree parsing, and adds
   everything listed below. ecodive itself stays on CRAN and at

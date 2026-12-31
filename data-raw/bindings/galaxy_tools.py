@@ -369,9 +369,9 @@ def numbers_param(name, a, label, help):
     default = " ".join(number_text(x) for x in v)
     choices = [str(c) for c in a.get("choices", []) if c is not None]
     what, pattern = "Numbers, separated by spaces", "[-+0-9.eE ]*"
-    if choices:  # (Not both in one: the command takes the values as numbers or as words.)
-        what = "Numbers, or these words, separated by spaces"
-        pattern = f"([-+0-9.eE ]*| *(({'|'.join(map(re.escape, choices))})( +|$))*)"
+    if choices:
+        what = "Numbers or these words, or some of both, separated by spaces"
+        pattern = f" *(([-+0-9.eE]+|{'|'.join(map(re.escape, choices))})( +|$))*"
     body = [f'<validator type="regex" message={quoteattr(what)}>^{escape(pattern)}$</validator>']
     if len(v) > 6:
         default, help = "", sentence(help, f"Empty: {number_text(v[0])}, {number_text(v[1])}, ..., {number_text(v[-1])}.")
@@ -952,14 +952,14 @@ MORE_TESTS = {
             </conditional>
             <param name="n_trees" value="20"/>
             <param name="n_folds" value="0"/>
-            <param name="max_features" value="sqrt all"/>
+            <param name="max_features" value="0.3 sqrt"/>
             <output name="output" ftype="tabular">
                 <assert_contents>
                     <has_n_lines min="2"/>
                 </assert_contents>
             </output>
             <assert_command>
-                <has_text text="--max_features sqrt all"/>
+                <has_text text="--max_features 0.3 sqrt"/>
             </assert_command>
         </test>""",
 }

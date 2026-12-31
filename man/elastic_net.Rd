@@ -285,7 +285,8 @@ missing from \code{counts} are taken as 0, with a warning.
 \item \code{data}: metadata of the new samples, for a fit with a \code{given} formula
 or column names. Default: \code{NULL}.
 \item \code{given}: for a fit whose \code{given} was a data frame, the new samples'
-covariates, as a data frame with the same columns. Default: \code{NULL}.
+covariates, as a data frame with the same columns, or an object with such
+sample metadata, as \code{data} takes. Default: \code{NULL}.
 \item \code{margin}: \code{1} if the new samples are rows, \code{2} if columns. Default:
 \code{1}.
 \item \code{type}: \code{'link'}, the linear predictor (the log odds for a binomial

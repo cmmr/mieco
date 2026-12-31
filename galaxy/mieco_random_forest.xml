@@ -160,8 +160,8 @@ mieco random_forest
             </when>
         </conditional>
         <param argument="--n_trees" type="integer" value="500" min="1" max="1000000" label="The number of trees in each forest"/>
-        <param argument="--max_features" type="text" optional="true" label="How many features each split chooses among" help="A count, a fraction of the features (below 1), sqrt, log2, or all. Numbers, or these words, separated by spaces.">
-            <validator type="regex" message="Numbers, or these words, separated by spaces">^([-+0-9.eE ]*| *((sqrt|log2|all)( +|$))*)$</validator>
+        <param argument="--max_features" type="text" optional="true" label="How many features each split chooses among" help="A count, a fraction of the features (below 1), sqrt, log2, or all. Numbers or these words, or some of both, separated by spaces.">
+            <validator type="regex" message="Numbers or these words, or some of both, separated by spaces">^ *(([-+0-9.eE]+|sqrt|log2|all)( +|$))*$</validator>
         </param>
         <param argument="--min_samples_leaf" type="text" value="1" optional="true" label="The fewest (distinct) samples a leaf may hold" help="Numbers, separated by spaces.">
             <validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>
@@ -263,14 +263,14 @@ mieco random_forest
             </conditional>
             <param name="n_trees" value="20"/>
             <param name="n_folds" value="0"/>
-            <param name="max_features" value="sqrt all"/>
+            <param name="max_features" value="0.3 sqrt"/>
             <output name="output" ftype="tabular">
                 <assert_contents>
                     <has_n_lines min="2"/>
                 </assert_contents>
             </output>
             <assert_command>
-                <has_text text="--max_features sqrt all"/>
+                <has_text text="--max_features 0.3 sqrt"/>
             </assert_command>
         </test>
     </tests>
