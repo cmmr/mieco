@@ -8,10 +8,12 @@ for (fn in c('random_forest', 'coda_lasso', 'coda_lasso_pairwise', 'elastic_net'
   expect_true(any(grepl('native_predict', deparse(body(get(paste0('predict_mieco_', fn))))), fixed = TRUE), info = fn)
 
 # What differs from then: base R's words for a `type` that is none, and for a missing
-# value of a selected feature, are mieco's now.
+# value of a selected feature, are mieco's now; and too few rows of covariates, which are matched
+# to the samples by name where both have names, are refused in the words of every other function.
 reworded <- function (then, now) identical(then$error[[1L]], 'simpleError') && inherits(structure(1, class = now$error), 'mieco_input_error') &&
   (startsWith(then$message, "'arg' should be one of") && startsWith(now$message, '`type` must be one of') ||
-   then$message == 'missing value where TRUE/FALSE needed' && now$message == '`counts` must not contain NA, NaN, or infinite values.')
+   then$message == 'missing value where TRUE/FALSE needed' && now$message == '`counts` must not contain NA, NaN, or infinite values.') ||
+  identical(then$message, '`data` (or `given`) must have one row per new sample.') && now$error[[1L]] == 'mieco_match_error' && grepl('^`data` has [0-9]+ rows?, but `counts` has ', now$message)
 differ <- Filter(function (i) {
   case <- ref$cases[[i]]
   now  <- unclass(call_outcome(do.call(predict, c(list(ref$fits[[case$model]]), case$args), quote = TRUE)))

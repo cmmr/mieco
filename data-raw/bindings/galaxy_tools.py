@@ -363,13 +363,16 @@ def number_text(v):
 
 
 def numbers_param(name, a, label, help):
-    """Several numbers: text."""
+    """Several numbers: text. (Or the words that can stand for them: `sqrt` of random_forest(max_features = ).)"""
     v = a.get("default")
     v = v if isinstance(v, list) else [] if v is None or v == "auto" else [v]
     default = " ".join(number_text(x) for x in v)
-    body = [
-        '<validator type="regex" message="Numbers, separated by spaces">^[-+0-9.eE ]*$</validator>',
-    ]
+    choices = [str(c) for c in a.get("choices", []) if c is not None]
+    what, pattern = "Numbers, separated by spaces", "[-+0-9.eE ]*"
+    if choices:  # (Not both in one: the command takes the values as numbers or as words.)
+        what = "Numbers, or these words, separated by spaces"
+        pattern = f"([-+0-9.eE ]*| *(({'|'.join(map(re.escape, choices))})( +|$))*)"
+    body = [f'<validator type="regex" message={quoteattr(what)}>^{escape(pattern)}$</validator>']
     if len(v) > 6:
         default, help = "", sentence(help, f"Empty: {number_text(v[0])}, {number_text(v[1])}, ..., {number_text(v[-1])}.")
 
@@ -377,7 +380,7 @@ def numbers_param(name, a, label, help):
         return given_if(f"str(${ref}).strip() != '{default}'", f"--{name} ${ref}")
 
     return Param(
-        slug(name), "text", label, sentence(help, "Numbers, separated by spaces."), name, body, command, lambda v: " ".join(map(str, v if isinstance(v, list) else [v])), value=default, optional="true",
+        slug(name), "text", label, sentence(help, what), name, body, command, lambda v: " ".join(map(str, v if isinstance(v, list) else [v])), value=default, optional="true",
     )  # fmt: skip
 
 
@@ -938,6 +941,26 @@ MORE_TESTS = {
             <assert_stderr>
                 <has_text text="colour"/>
             </assert_stderr>
+        </test>""",
+    "random_forest": """\
+        <test expect_num_outputs="1">
+            <param name="counts" value="counts.tsv" ftype="tabular"/>
+            <conditional name="samples_data">
+                <param name="source" value="table"/>
+                <param name="data" value="metadata.tsv" ftype="tabular"/>
+                <param name="y" value="2"/>
+            </conditional>
+            <param name="n_trees" value="20"/>
+            <param name="n_folds" value="0"/>
+            <param name="max_features" value="sqrt all"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines min="2"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--max_features sqrt all"/>
+            </assert_command>
         </test>""",
 }
 

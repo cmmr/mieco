@@ -292,6 +292,10 @@ covariates, as a data frame with the same columns. Default: \code{NULL}.
 fit), or \code{'response'} (the probability of the second class for a
 binomial fit; the same as \code{'link'} for gaussian). Default: \code{'link'}.
 }
+
+The rows of \code{data} (or \code{given}) are matched to the new samples by name,
+in any order, as those of the fit were; without sample names on both
+sides, they are in the order of \code{counts}.
 }
 
 \section{Machine learning}{
