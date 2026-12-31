@@ -576,6 +576,26 @@
     layout, and distances made of logarithms, or by another package,
     differ there from platform to platform. Now the same data give the
     same figure, but in very rare cases. No other function rounds them.
+  - **[`umap()`](https://cmmr.github.io/mieco/reference/umap.md) rounds
+    its spectral and PCoA starts** (to 0.0002 of a layout whose largest
+    coordinate is 10), and so gives another layout, once: one as good as
+    the one before. UMAP too amplifies a last bit, that of its starting
+    coordinates, into another layout: on a grid nearly always, and in
+    some tables of 600 samples and more without any ties. With
+    `init = "random"` or a matrix nothing changes.
+    **[`largevis()`](https://cmmr.github.io/mieco/reference/largevis.md)
+    rounds its PCoA start** in the same way (to 0.0002 of its standard
+    deviation), and gives another layout, once, too: it has the same
+    optimizer, and the same fault in some tables of 1,500 samples.
+  - **[`phate()`](https://cmmr.github.io/mieco/reference/phate.md) of
+    symmetric data** (a grid, a cube, samples all as far from each
+    other) no longer has one of several layouts by the last bits of the
+    distances: the potential distances are rounded to some 9 digits
+    before they are scaled. Without ties, coordinates change by a few
+    1e-9 at most; with many ties usually by less than 0.001 of the
+    figure’s size, and where rounding chose the layout it may be
+    another. A distance that ties with a sample’s bandwidth is that
+    bandwidth, also for a `decay` of billions.
   - [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md),
     [`splsda_tune()`](https://cmmr.github.io/mieco/reference/splsda_tune.md)
     and [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md)

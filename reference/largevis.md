@@ -261,6 +261,13 @@ mieco's own, not those of the system's math library).
 [`set.seed()`](https://rdrr.io/r/base/Random.html) has no effect, and
 R's random number stream is left untouched.
 
+As in [`umap()`](https://cmmr.github.io/mieco/reference/umap.md), the
+layout amplifies any difference in the starting coordinates into another
+(but equally good) one, and distances computed another way differ in
+their last digits. So the `"pcoa"` start is rounded, to steps of
+\\2^{-12}\\ (0.0002) of its standard deviation, which leaves none of
+that but in very rare cases. `lvish()` doesn't round it.
+
 `dm` is first multiplied by a power of 2 (which is exact) that brings
 its largest distance to between 1 and 2, as in
 [`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md). So `dm`
@@ -431,16 +438,16 @@ seeds and random numbers.
 #> # A matrix: 150 samples × 2 axes
 #> # LargeVis of Bray-Curtis Dissimilarity
 #>    LargeVis1 LargeVis2
-#>  1      14.7    -0.685
-#>  2      16.1    -1.41
-#>  3      14.7    -1.79
-#>  4      16.3    -3.67
-#>  5      13.5     0.635
-#>  6      16.4     1.7
-#>  7      15.3    -2.28
-#>  8      17      -0.502
-#>  9      16.4    -3.31
-#> 10      15.4    -4.29
+#>  1      18.3      6.75
+#>  2      15.7      8.74
+#>  3      16.4      7.87
+#>  4      14.4      6.14
+#>  5      18.6      5.47
+#>  6      16.4      3.53
+#>  7      13.3      6.01
+#>  8      14.4      5.1
+#>  9      15.3      8.36
+#> 10      15.9      7.31
 #> # … 140 more samples
 #> # Use print(x, n = ...) to see more samples
 #> # Attributes: method, eig, prop, init, n_epochs, perplexity, n_neighbors

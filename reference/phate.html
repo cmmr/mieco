@@ -284,6 +284,13 @@ potentials, and their distances: about 24 \(n^2\) bytes at most, with
 bit-for-bit identical from run to run, in fresh R sessions, and for any
 number of <code>cpus</code>. No random numbers are drawn from R, so <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> has
 no effect and R's random number stream is left untouched.</p>
+<p>On symmetric data (a grid, a cube, samples all as far from each other),
+the PCoA that step 4 starts from is symmetric too, and lies between several
+layouts that are about as good; the last digits of the distances would choose
+among them. So the potential distances are first rounded to 9 digits or so
+of the largest (steps of \(2^{-30}\) to \(2^{-29}\) of it), and the same
+data give the same layout, also where another platform or package has other
+last digits in <code>dm</code>.</p>
 <p><strong>Same names in other packages</strong></p>
 <p><code>phateR::phate()</code> takes a feature table and returns a list. Whichever
 package was attached last masks the other's function; write

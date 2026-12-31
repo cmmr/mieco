@@ -282,6 +282,11 @@ epoch's gradients. Beyond <code>dm</code> itself, memory use is proportional to
 from the same <code>dm</code>, on any platform (to rounding: the exponentials are
 mieco's own, not those of the system's math library). <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> has no
 effect, and R's random number stream is left untouched.</p>
+<p>As in <code><a href="umap.html">umap()</a></code>, the layout amplifies any difference in the starting
+coordinates into another (but equally good) one, and distances computed
+another way differ in their last digits. So the <code>"pcoa"</code> start is rounded,
+to steps of \(2^{-12}\) (0.0002) of its standard deviation, which leaves
+none of that but in very rare cases. <code>lvish()</code> doesn't round it.</p>
 <p><code>dm</code> is first multiplied by a power of 2 (which is exact) that brings its
 largest distance to between 1 and 2, as in <code><a href="tsne.html">tsne()</a></code>. So <code>dm</code> times a power
 of 2 gives exactly the same result. Times another number, the weights are
@@ -385,16 +390,16 @@ own, one colour per group in all, and one legend. <code>ellipses</code>, <code>h
 <span class="r-out co"><span class="r-pr">#&gt;</span> # A matrix: 150 samples × 2 axes</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # LargeVis of Bray-Curtis Dissimilarity</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    LargeVis1 LargeVis2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  1      14.7    -0.685</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  2      16.1    -1.41</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  3      14.7    -1.79</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  4      16.3    -3.67</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  5      13.5     0.635</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  6      16.4     1.7</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  7      15.3    -2.28</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  8      17      -0.502</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  9      16.4    -3.31</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10      15.4    -4.29</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  1      18.3      6.75</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2      15.7      8.74</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  3      16.4      7.87</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  4      14.4      6.14</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  5      18.6      5.47</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  6      16.4      3.53</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  7      13.3      6.01</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  8      14.4      5.1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  9      15.3      8.36</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10      15.9      7.31</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # … 140 more samples</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Use print(x, n = ...) to see more samples</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> # Attributes: method, eig, prop, init, n_epochs, perplexity, n_neighbors</span>

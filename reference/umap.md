@@ -271,6 +271,16 @@ Results are identical from run to run, for any number of `cpus`, and,
 from the same `dm`, on any platform (to rounding: the exponentials and
 powers are mieco's own, not those of the system's math library).
 
+The layout is optimized in single precision, and amplifies any
+difference in the starting coordinates into another (but equally good)
+layout, and distances computed another way (by another package, or by a
+metric that takes logarithms, on another platform) differ in their last
+digits. So the `"spectral"` and `"pcoa"` starts are rounded, to steps of
+\\2^{-12}\\ (0.0002, where the largest spectral coordinate is 10, or in
+standard deviations of a `"pcoa"` start), which leaves none of that but
+in very rare cases. `uwot::umap()` doesn't round them. A matrix given in
+`init` is used as it is.
+
 ## Ordination result
 
 Every ordination function
@@ -433,22 +443,22 @@ seeds and random numbers.
     ord
 #> # A matrix: 150 samples × 2 axes
 #> # Uniform Manifold Approximation and Projection of Bray-Curtis Dissimilarity
-#>    UMAP1  UMAP2
-#>  1  5.31 -1.51
-#>  2  7.36 -0.443
-#>  3  6.48 -0.366
-#>  4  6.86 -0.331
-#>  5  5.46 -1.2
-#>  6  5.36 -2.57
-#>  7  6.34 -0.334
-#>  8  5.91 -1.32
-#>  9  6.97  0.017
-#> 10  7.19 -0.554
+#>    UMAP1   UMAP2
+#>  1  3.64 -1.86
+#>  2  3.99  0.0757
+#>  3  4.56 -0.369
+#>  4  4.45 -0.136
+#>  5  3.75 -1.57
+#>  6  3.7  -2.86
+#>  7  4.76 -0.515
+#>  8  4.1  -1.48
+#>  9  4.57  0.251
+#> 10  3.95 -0.241
 #> # … 140 more samples
 #> # Use print(x, n = ...) to see more samples
 #> # Attributes: method, eig, prop, a, b, init, n_epochs, n_neighbors
     str(ord)
-#>  'mieco' num [1:150, 1:2] 5.31 7.36 6.48 6.86 5.46 ...
+#>  'mieco' num [1:150, 1:2] 3.64 3.99 4.56 4.45 3.75 ...
 #>  - attr(*, "dimnames")=List of 2
 #>   ..$ : NULL
 #>   ..$ : chr [1:2] "UMAP1" "UMAP2"
