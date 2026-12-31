@@ -62,6 +62,25 @@ for (env in c('1', 'true', '0', '', 'yes')) for (flag in list(NULL, '--key-defau
   if (on) expect_true(any(grepl('"key_defaults":true', gsub(' ', '', b$R$out), fixed = TRUE)))
 }
 if (is.na(was)) Sys.unsetenv('MIECO_KEY_DEFAULTS') else Sys.setenv(MIECO_KEY_DEFAULTS = was)
+# A result file is the same in both, but for the sentence of the methods paragraph that names what ran the
+# analyses (which cli_run_in() has R's program leave to the core, for the files above).
+files <- lapply(c(R = 'R', C = 'C'), function (by) {
+  file <- file.path(dir, paste0(by, '.moxi'))
+  old  <- Sys.getenv('SOURCE_DATE_EPOCH', NA)
+  on.exit(if (is.na(old)) Sys.unsetenv('SOURCE_DATE_EPOCH') else Sys.setenv(SOURCE_DATE_EPOCH = old))
+  Sys.setenv(SOURCE_DATE_EPOCH = '1700000000')
+  words <- c('nmit', '--counts', file.path(dir, 'v20.moxi'), '--subjects', 'who', '--result', file)
+  expect_identical(if (by == 'R') cli_try(words)$status else system2(CLI_C, shQuote(words), stdout = FALSE, stderr = FALSE), 0L, info = by)
+  unclass(read_moxi(file))[c('version', 'attributes', 'axes', 'matrices', 'history')]
+})
+said  <- vapply(files, function (f) f$attributes[['mieco:methods']], '')
+who   <- 'Analyses were run with [^)]*[)]( in R [0-9.]+)?[.]$'
+expect_identical(sub(who, '', said[['C']]), sub(who, '', said[['R']]))
+expect_identical(regmatches(said[['C']], regexpr(who, said[['C']])), paste0('Analyses were run with mieco (version ', native_version(), ').'))
+expect_true(grepl('Analyses were run with the R package mieco (version ', said[['R']], fixed = TRUE))
+expect_true(length(files$C$attributes[['mieco:references']]) > 0L)
+expect_identical(replace(files$C$attributes, 'mieco:methods', NULL), replace(files$R$attributes, 'mieco:methods', NULL))
+expect_identical(files$C[-2L], files$R[-2L])
 # A call that is run again has what it had, whatever the setting.
 b <- cli_both(dir, c('nmit', '--counts', 'v20.moxi', '--key-defaults', '--call', 'new.json', '--out', '-'))
 for (by in c('R', 'C')) {

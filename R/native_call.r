@@ -236,7 +236,8 @@ native_read <- function (fn, args, from) {
   # (Of a result, only its record: whatever else it is, a table of any class.)
   if (fn == 'methods_text') {
     if (!is.null(x)) args$x <- structure(list(), .mieco = mieco_info(x))
-    # (Not in the tests that hold the two command-line programs to each other.)
+    # (Not in the tests that hold the two command-line programs to each other: the one in C
+    # is what the core says when nobody is named.)
     if (getOption('mieco.cli_methods', TRUE)) attr(args, '.software') <- sprintf('the R package mieco (version %s) in R %s.%s', native_version(), R.version$major, R.version$minor)
   }
   # (The levels' results aren't read, but for the one that is asked for: it is given

@@ -6,8 +6,8 @@
 # same words must give the same exit status, the same bytes on the standard
 # output and in every file, and the same errors, warnings and notes. For
 # test-cli_c.r of both tiers. plans/cli_native.md has what differs by design: of
-# that, the methods paragraph of a result file, which names R's version, is left out
-# by R's program here (cli_run_in()).
+# that, the sentence of a methods paragraph that names what ran the analyses, R's
+# version for one, is that of the program in C here (cli_run_in()).
 #
 # MIECO_CLI names the program in C; without it, the tests that need it are
 # left out.
@@ -66,7 +66,7 @@ cli_run_in <- function (dir, by, words, as_is = FALSE) {
   time <- Sys.getenv('SOURCE_DATE_EPOCH', NA)
   on.exit({ setwd(old); if (is.na(time)) Sys.unsetenv('SOURCE_DATE_EPOCH') else Sys.setenv(SOURCE_DATE_EPOCH = time) })
   Sys.setenv(SOURCE_DATE_EPOCH = '1700000000')   # (The time that files say they were written.)
-  op   <- options(mieco.cli_methods = FALSE)     # (Which only R's program has.)
+  op   <- options(mieco.cli_methods = FALSE)     # (No word of R in methods_text().)
   on.exit(options(op), add = TRUE)
   if (by == 'R') r <- cli_try(words)
   else {
@@ -174,7 +174,7 @@ CLI_GZ <- paste0(
 cli_read_bytes <- function (file) readBin(file, 'raw', file.size(file))
 
 # The result file of a command on the table `x`, its samples in rows, as the program
-# in C writes it (without `methods`), dated as the tests are.
+# in C writes it, dated as the tests are.
 cli_result_bytes <- function (x, ...) {
   dir <- tempfile('result')
   dir.create(dir)

@@ -127,8 +127,7 @@ as people write them, in the old package and the new. *Not run:* macOS; Galaxy's
 - **A new function that returns a result**: a row of `SENTENCES` in `call_methods.c`.
 - **Tests:** every value of every argument of the listers (3,474 calls), `methods_text()` of 21,177 results' histories and 52,000 made-up ones, 12,290 tables and
   7,684 levels were compared once with the R code's; `native_reread.rds` and `methods_text.rds` hold some. The listers are held to the registries (`test-registries.r`).
-- **Not done:** the `match_*()` functions, R's only (the core has them for itself: `mi_schema_match()`); the methods paragraph in the result files of the C program, which R's
-  program writes and it could now (`mi_result_from_t`); tools in Galaxy and nf-core (`ABOUT`, `galaxy_tools.py`): none, on purpose.
+- **Not done:** the `match_*()` functions, R's only (the core has them for itself: `mi_schema_match()`); tools in Galaxy and nf-core (`ABOUT`, `galaxy_tools.py`): none, on purpose.
 
 
 ## What is left

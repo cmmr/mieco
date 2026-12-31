@@ -61,6 +61,9 @@
 * `mieco_check()` and the command line accept numbers and words together where
   the function does: `--max_features 0.3 sqrt`, for `random_forest()` and
   `feature_volatility()`. So does the field of their Galaxy tools.
+* Result files of the command-line program that needs no R have the methods
+  paragraph and its references, as those of R's program have: the two write
+  the same file but for the sentence that names what ran the analyses.
 * mieco is the successor to ecodive. It starts from ecodive 2.3.2's alpha
   and beta diversity metrics, rarefaction and tree parsing, and adds
   everything listed below. ecodive itself stays on CRAN and at

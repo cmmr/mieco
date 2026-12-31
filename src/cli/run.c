@@ -6,6 +6,7 @@
 // cli_result_write() (R/cli_run.r, R/cli.r, R/cli_files.r).
 
 #include "cli.h"
+#include "call.h"   // mi_call_apart()
 #include "dataset.h"
 #include "frame_data.h"
 #include "moxi_write.h"
@@ -614,12 +615,29 @@ static void study_given (const cli_job_t *job, const input_t *in, mi_result_from
   from->used = mi_result_used(base->file, base->part, base->taken);
 }
 
+// The methods paragraph, and what it cites; as in cli_result_write() (R/cli_files.r), a
+// result that has none, or whose history can't be told, is written without.
+static void tell_methods (const mi_node *x, mi_result_from_t *from) {
+  const mi_node *info = mi_node_attr(x, ".mieco"), *history = mi_node_get(info, "history");
+  if (!history || !history->n) return;
+  mi_node      *bare = mi_node_new(NULL, MI_T_LIST, 0), *said = NULL;   // (Of a result, only its record is read.)
+  mi_outcome_t  out;
+  mi_node_set_attr(NULL, bare, ".mieco", (mi_node *) info);
+  if (mi_call_apart("methods_text", mi_list(1, "x", bare), &said, &out) != MI_OK) return;
+  from->methods = said->v.s[0];
+  if (said->n < 2) return;
+  mi_node *refs = mi_node_wrap(NULL, MI_T_STRING, said->v.s + 1, said->n - 1);
+  mi_node_set_attr(NULL, refs, "names", mi_node_wrap(NULL, MI_T_STRING, mi_node_attr(said, "names")->v.s + 1, said->n - 1));
+  from->references = refs;
+}
+
 static void write_result (const char *path, const mi_node *x, const cli_job_t *job, const input_t *in) {
   mi_result_from_t from;
   memset(&from, 0, sizeof from);
   study_given(job, in, &from);
   from.call = job->record;
   from.date = now();
+  tell_methods(x, &from);
   // (A copy, in which no value is two at once: the file says of each where it is, and
   // R's program, whose values are all their own, is to write the same.)
   moxi_file  *data = mi_result_dataset(mi_node_copy(NULL, x), &from);
