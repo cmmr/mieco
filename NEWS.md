@@ -67,6 +67,9 @@
 * `--val list` of the `list_*` commands writes a table: `method`, `name`,
   `value`, a row for each thing that is said of each method. They stopped with
   "This result has no table".
+* `normalize()` and `decontam()` of a sparse table take a third to two thirds
+  less memory beyond the table. (`"clr"` and `"log"` give a dense table, as
+  their zeros get a value.)
 * The subtitle of an ordination's contribution biplot has its times sign in
   every locale (it was the letter "x" in one that isn't UTF-8).
 * `elastic_net()`, `coda_lasso()`, `coda_lasso_pairwise()`, `cross_assoc()` and

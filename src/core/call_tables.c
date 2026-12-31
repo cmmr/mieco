@@ -142,11 +142,23 @@ static void read_cells (const mi_node *x, cells_t *c) {
   *c = out;
 }
 
+// A sparse table of the class of `x`, of the vectors of one: `j` has a dgCMatrix's column
+// pointers. (Indices from 1 in one of slam's.)
+static mi_node *sparse_of (const mi_node *x, int keep, int nr, int nc, mi_node *i, mi_node *j, mi_node *v, const mi_node *names) {
+  int      slam = is_slam(x), csc = mi_node_inherits(x, "dgCMatrix"), dims[2] = { nr, nc };
+  mi_node *dn   = names ? mi_result_node(names) : slam ? NULL : mi_two_names(NULL, NULL), *out;
+  out = slam ? mi_list(6, "i", i, "j", j, "v", v, "nrow", mi_int(nr), "ncol", mi_int(nc), "dimnames", dn)
+             : mi_list(5, "i", i, csc ? "p" : "j", j, "x", v, "Dim", mi_ints(dims, 2), "Dimnames", dn);
+  if (slam && keep && !dn && !mi_node_get(x, "dimnames")) mi_node_attr(out, "names")->n = out->n = 5;
+  mi_set(out, "class", mi_string(slam ? "simple_triplet_matrix" : csc ? "dgCMatrix" : "dgTMatrix"));
+  if (keep) keep_attributes(x, out, 0);
+  return out;
+}
+
 static mi_node *sparse_table (const mi_node *x, int keep, const cells_t *c) {
 
-  int      slam = is_slam(x), csc = mi_node_inherits(x, "dgCMatrix"), n = c->n, dims[2] = { c->nr, c->nc };
-  mi_node *i  = mi_node_new(mi_result_pool(), MI_T_INTEGER, (size_t) n), *j = mi_node_new(mi_result_pool(), MI_T_INTEGER, csc ? (size_t) c->nc + 1 : (size_t) n);
-  mi_node *dn = c->dn ? mi_result_node(c->dn) : slam ? NULL : mi_two_names(NULL, NULL), *v, *out;
+  int      slam = is_slam(x), csc = mi_node_inherits(x, "dgCMatrix"), n = c->n;
+  mi_node *i  = mi_node_new(mi_result_pool(), MI_T_INTEGER, (size_t) n), *j = mi_node_new(mi_result_pool(), MI_T_INTEGER, csc ? (size_t) c->nc + 1 : (size_t) n), *v;
   int     *at = csc ? by_key(c->j, n, c->nc, NULL) : NULL;   // (In each column the rows increase.)
   for (int e = 0; e < n; e++) {
     i->v.i[e] = c->i[at ? at[e] : e] + slam;
@@ -159,12 +171,7 @@ static mi_node *sparse_table (const mi_node *x, int keep, const cells_t *c) {
     bare.n_attr  = 0;
     v = mi_node_copy(mi_result_pool(), &bare);
   }
-  out = slam ? mi_list(6, "i", i, "j", j, "v", v, "nrow", mi_int(c->nr), "ncol", mi_int(c->nc), "dimnames", dn)
-             : mi_list(5, "i", i, csc ? "p" : "j", j, "x", v, "Dim", mi_ints(dims, 2), "Dimnames", dn);
-  if (slam && keep && !dn && !mi_node_get(x, "dimnames")) mi_node_attr(out, "names")->n = out->n = 5;
-  mi_set(out, "class", mi_string(slam ? "simple_triplet_matrix" : csc ? "dgCMatrix" : "dgTMatrix"));
-  if (keep) keep_attributes(x, out, 0);
-  return out;
+  return sparse_of(x, keep, c->nr, c->nc, i, j, v, c->dn);
 }
 
 // A matrix `m` as it is, or as the values of a dgeMatrix when `x` is one.
@@ -249,9 +256,8 @@ void mi_check_values (const mi_frame_t *f, int what) {
   const mi_node *x = f->counts.values;
   if (what & MI_V_NUMERIC) mi_assert_numeric_counts(f);
   if (x->type == MI_T_LIST) mi_error("default method not implemented for type 'list'");
-  size_t        n;
-  const double *v = mi_table_values(&f->counts, &n);
-  if (!(what & MI_V_SUMMED) && x->type == MI_T_DOUBLE) { v = x->v.d; n = x->n; }
+  size_t        n = x->n;
+  const double *v = !(what & MI_V_SUMMED) && x->type == MI_T_DOUBLE ? x->v.d : mi_table_values(&f->counts, &n);
   int finite = v != NULL, negative = 0;
   for (size_t k = 0; finite && k < n; k++) { finite = mi_isfinite(v[k]); negative |= v[k] < 0; }
   if ((what & MI_V_FINITE) && !finite)   mi_input_error("counts", NULL, "`counts` must not contain NA, NaN, or infinite values.");
@@ -267,11 +273,19 @@ static mi_node *table_output (const mi_node *x, const mi_table_t *t, int margin,
     mi_set(m, "dimnames", mi_tidy_names(t->dimnames, 0));
     return plain ? m : dense_table(x, 1, m);
   }
-  int     *i = ints((size_t) em->nnz), *j = ints((size_t) em->nnz);
-  double  *v = (double *) mi_alloc((size_t) em->nnz + 1, sizeof(double));
-  ecomatrix_triplets(em, margin, i, j, v);
-  cells_t  c = { t->n_rows, t->n_cols, em->nnz, i, j, mi_node_wrap(NULL, MI_T_DOUBLE, v, (size_t) em->nnz), t->dimnames };
-  return sparse_table(x, !is_slam(x), &c);
+  // (The cells are written where the result has them: a table of many has no other copy.)
+  int      slam = is_slam(x), csc = mi_node_inherits(x, "dgCMatrix");
+  size_t   n    = (size_t) em->nnz;
+  mi_node *i = mi_node_new(mi_result_pool(), MI_T_INTEGER, n), *j = mi_node_new(mi_result_pool(), MI_T_INTEGER, csc ? (size_t) t->n_cols + 1 : n);
+  mi_node *v = mi_node_new(mi_result_pool(), MI_T_DOUBLE, n);
+  ecomatrix_triplets(em, margin, i->v.i, csc ? NULL : j->v.i, v->v.d);
+  if (csc && margin == 2) memcpy(j->v.i, em->pos_vec, ((size_t) t->n_cols + 1) * sizeof(int));
+  else if (csc) {
+    for (size_t e = 0; e < n; e++) j->v.i[em->otu_vec[e] + 1]++;
+    for (int k = 0; k < t->n_cols; k++) j->v.i[k + 1] += j->v.i[k];
+  }
+  for (size_t e = 0; slam && e < n; e++) { i->v.i[e]++; j->v.i[e]++; }
+  return sparse_of(x, !slam, t->n_rows, t->n_cols, i, j, v, t->dimnames);
 }
 
 
