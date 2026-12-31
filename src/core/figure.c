@@ -306,6 +306,8 @@ double *fig_pretty (double lo, double hi, int n, int *n_out) {
 double *fig_log_ticks (double lo, double hi, int n, int *n_out) {
   int back = hi < lo;
   if (back) { double t = lo; lo = hi; hi = t; }
+  // (A limit of 0 on a log axis is no power of 10: no ticks, as fig_ticks() has none.)
+  if (!mi_isfinite(lo) || !mi_isfinite(hi) || hi - lo > 1e6) { *n_out = 0; return NULL; }
   double *at;
   if (hi - lo < 1) at = fig_ticks(pow(10, lo), pow(10, hi), n, n_out);
   else {
