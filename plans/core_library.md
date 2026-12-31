@@ -1712,7 +1712,7 @@ For the owner; none is settled.
   - Native: `rpca()`, `rpca_phylo()`, `rpca_joint()`, `ctf()` (every
     method of `count_ord()` now), `feature_volatility()`, and
     `predict()` of the six learning functions as the core's `.predict`
-    (Python: `result.predict()`; no command yet). `valencia()` has its
+    (Python: `result.predict()`; the command `mieco predict`, 2026-12-30). `valencia()` has its
     centroids in Python and the C program. Not native, and staying so:
     `alpha_gam()`, `ord_surface()` (mgcv).
   - **Every argument that sizes memory has an upper bound**
@@ -2044,6 +2044,17 @@ For the owner; none is settled.
   of `native_wrappers.rds`. *Left:* a distance within a last bit of halfway
   between two single numbers (about 4 in 1e9 per last bit); `umap()` on
   grids, `phate()`.
+
+- **2026-12-30, `mieco predict`.** The command is in the C program and in `mieco_cli()`, over the
+  core's `.predict`, for the results of `random_forest`, `coda_lasso`, `coda_lasso_pairwise`,
+  `elastic_net`, `splsda` and `diablo`; its flags are the R method's arguments, and both programs
+  write the same bytes. `feature_volatility()`'s forest arguments are flags, named arguments in
+  Python and options of the Galaxy tool. `predict` answers `mieco_schema("predict")` by name but is
+  not among `names(mieco_schema())`, which stay the exports. Found and not fixed: `predict()` pairs
+  the new samples' `data` by position, not by name; the C program's `diablo` refuses moxi files as
+  blocks; a covariate of another type than in the fit gives a misleading error; Galaxy's
+  `max_features` takes only numbers. The same day, the example of `?mieco_key_defaults` called a
+  function that is not exported and failed R CMD check everywhere: it now uses `mieco_cli()`.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
