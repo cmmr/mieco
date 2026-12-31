@@ -246,6 +246,7 @@ void fig_label(fig_t *f, const char *role, const double *x, const double *y, con
 const char  *fig_color(const char *s);
 int          fig_dark(const char *color);                        // Whether white is read on it better than black.
 const char  *fig_fade(const char *color, double alpha);         // adjustcolor(alpha.f = )
+const char  *fig_hcl(double h, double c, double l);             // hcl(): of a hue in degrees, chroma and luminance
 const char **fig_palette(int k);                                // plot_palette()
 int          fig_is_gradient(const char *s);
 // gradient_colors(): n steps of a gradient by name ("-" before it reverses it),
@@ -501,6 +502,10 @@ int    ov_center(const double *z, int m, int p, int median, const double *w, dou
 int    ov_kind(const mi_node *x, const mi_node *conf_level, double *level);   // plot_ellipses_arg()
 const char *const *ov_kinds(void);                                            // Ends with NULL.
 const char *ov_pct(double level);                                             // plot_pct()
+int    ov_spiders(const mi_node *x);                                          // plot_spiders_arg(): 0, 1 (centroids) or 2 (medians)
+double ov_fill(const mi_node *x);                                             // plot_fill_arg()
+void   ov_notes(int kind, double level, int hulls, int spiders, int weighted, const char *word, const char **out);   // plot_overlay_caption(): 4 of them
+void   ov_no_groups(int kind, int hulls, int spiders);                        // The warning for numeric groups.
 
 
 //======================================================

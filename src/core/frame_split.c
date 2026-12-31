@@ -338,6 +338,82 @@ static int split_values (const split_t *s, mi_factor_t *g) {
 }
 
 
+static void split_check_levels (int L, int n) {
+  if (L >= 2 && L > n / 2.0)
+    mi_input_error("split", NULL, "`split` has %d different values among %d samples, fewer than two samples each. Give a column of categories, "
+                   "such as a body site (cut() makes them from numbers).", L, n);
+}
+
+// split_levels_table() of a function that draws: every level has a place.
+static mi_node *levels_table (const mi_factor_t *g, const char *column) {
+  int      L   = g->n_levels;
+  mi_node *df  = mi_df_new(L), *size = mi_node_new(mi_result_pool(), MI_T_INTEGER, (size_t) L), *ok = mi_node_new(mi_result_pool(), MI_T_LOGICAL, (size_t) L);
+  mi_factor_t each = *g;
+  each.n     = L;
+  each.names = NULL;
+  each.code  = (int *) mi_alloc((size_t) L + 1, sizeof(int));
+  each.ordered = 0;
+  for (int k = 0; k < L; k++) { each.code[k] = k; ok->v.i[k] = 1; }
+  for (int i = 0; i < g->n; i++) if (g->code[i] >= 0) size->v.i[g->code[i]]++;
+  mi_df_add(df, "\001", mi_factor_node(&each));
+  mi_df_add(df, "n_samples", size);
+  mi_df_add(df, "tested",    ok);
+  mi_df_add(df, "reason",    mi_node_new(mi_result_pool(), MI_T_STRING, (size_t) L));
+  mi_node_attr(df, "names")->v.s[0] = mi_pool_string(mi_result_pool(), column);
+  mi_df_built(df);
+  return df;
+}
+
+void mi_split_samples (mi_frame_t *f, const char *const *vars, mi_split_samples_t *out) {
+
+  static const mi_split_fn_t SPEC   = { "", "counts", "groups", NULL, NULL, NULL, NULL, 0, 0, NULL, NULL };
+  static const char *const   INPUT[] = { "counts", NULL };
+  split_t     s;
+  mi_factor_t g;
+  int         n_vars = 0;
+  memset(&s, 0, sizeof(s));
+  memset(out, 0, sizeof(*out));
+  s.f    = f;
+  s.spec = &SPEC;
+  s.vars = words(SPEC.vars, NULL, NULL);
+  split_check(&s);
+  s.named = split_values(&s, &g);
+  split_check_levels(g.n_levels, g.n);
+  const mi_node   *v = mi_frame_value(f, "split"), *names = g.names;
+  mi_data_t        d;
+  mi_formula_err_t err;
+  if (v->type == MI_T_STRING && v->n == 1 && v->v.s[0] && !mi_data_read(mi_frame_value(f, "data"), &d, &err) && d.node && mi_data_column(d.node, v->v.s[0])) out->by = v->v.s[0];
+
+  // Those without a level are left out.
+  int          n = g.n, lost = 0;
+  char        *keep  = (char *) mi_alloc((size_t) n + 1, 1);
+  const char **shown = (const char **) mi_alloc((size_t) n + 1, sizeof(char *)), *column = out->by ? out->by : "split";
+  out->level = (int *) mi_alloc((size_t) n + 1, sizeof(int));
+  out->kept  = (int *) mi_alloc((size_t) n + 1, sizeof(int));
+  for (int i = 0; i < n; i++) {
+    if ((keep[i] = g.code[i] >= 0) != 0) { out->level[out->m] = g.code[i]; out->kept[out->m++] = i; }
+    else shown[lost++] = names ? (names->v.s[i] ? names->v.s[i] : "NA") : mi_text("%d", i + 1);
+  }
+  if (lost) {
+    mi_node *dropped = mi_node_new(NULL, names ? MI_T_STRING : MI_T_INTEGER, (size_t) lost);
+    for (int i = 0, k = 0; i < n; i++) if (!keep[i]) { if (names) dropped->v.s[k++] = names->v.s[i]; else dropped->v.i[k++] = i + 1; }
+    while (vars[n_vars]) n_vars++;
+    const char **with = (const char **) mi_alloc((size_t) n_vars + 2, sizeof(char *));
+    memcpy(with, vars, (size_t) n_vars * sizeof(char *));
+    with[n_vars]     = "split";
+    with[n_vars + 1] = NULL;
+    if (mi_sample_scan(f, INPUT, with, 0, &s.scan)) mi_sample_subset(f, &s.scan, keep);
+    mi_na_dropped(dropped, shown, lost, n, out->by ? mi_text("`data` column '%s'", out->by) : "`split`", &column, 1);
+  }
+  out->n_levels = g.n_levels;
+  out->levels   = g.levels;
+  if (!s.named) g.names = NULL;   // (Then they are the last of its attributes.)
+  mi_node *samples = mi_factor_node(&g);
+  if (names && !s.named) mi_set(samples, "names", mi_result_node(names));
+  out->info     = mi_list(4, "by", out->by ? mi_string(out->by) : NULL, "column", mi_string(column), "levels", levels_table(&g, column), "samples", samples);
+}
+
+
 //======================================================
 // A level's own run (split_one()).
 //======================================================
@@ -1475,10 +1551,7 @@ mi_node *mi_split_run (mi_frame_t *f) {
     mi_input_error("split", NULL, "The arguments that describe the samples can't be split: give one value per sample."); // # nocov
   }
 
-  // split_check_levels()
-  if (L >= 2 && L > s.before.n / 2.0)
-    mi_input_error("split", NULL, "`split` has %d different values among %d samples, fewer than two samples each. Give a column of categories, "
-                   "such as a body site (cut() makes them from numbers).", L, s.before.n);
+  split_check_levels(L, s.before.n);
 
   if (split && split->type == MI_T_STRING && split->n == 1 && split->v.s[0] && s.scan.data.node && mi_data_column(s.scan.data.node, split->v.s[0]))
     s.by = split->v.s[0];

@@ -118,7 +118,6 @@ formula_dm <- function (dm, formula) {
 
   list(dm = lhs, formula = rhs)
 }
-AXES_LEFT_OUT <- '(no eigenvalue above 0)'
 
 
 

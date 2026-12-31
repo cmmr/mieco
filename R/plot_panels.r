@@ -64,12 +64,6 @@ panel_choice <- function (info, panels, max_panels) {
 }
 
 
-# The caption's words for the levels left out: `n` of `of` shown.
-panel_left_out <- function (info, n, of) {
-  if (n < of) sprintf('the first %d of %d levels of %s', n, of, split_label(info))
-}
-
-
 # Draws over the panels that are on the page (`add = TRUE`): over each
 # panel, the same level of this result, in the panel's coordinates.
 panel_add <- function (info, shown, draw, args) {

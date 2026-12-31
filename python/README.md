@@ -158,7 +158,7 @@ rare.to_sparse()              # as a SciPy csr array,
 rare.values                   # or as an array: sparse, when a sparse table was given
 ```
 
-Every function returns a `mieco.Result`. Given to another function, it carries its history
+Every function returns a `mieco.Result` (but for five that draw a table: "Plots", below). Given to another function, it carries its history
 along. A table in any layout gives the same results, and a sparse one is not made dense where
 the method allows it.
 
@@ -176,6 +176,17 @@ ax = fig.draw().axes[0]                                       # its Axes, to add
 mieco's core lays the figure out, the same as in R, and a notebook shows it. Every
 plot of a result is there, with all of R's arguments (`help(mieco.Result.plot)`); a
 result's `.plots` names those that it has.
+
+`plot_composition()`, `plot_abundance()`, `plot_ternary()`, `plot_frequency()` and
+`coda_dendrogram()` draw what they make of a count table. They return the figure, whose
+`.table` is what R's return:
+
+```python
+fig = mieco.plot_composition(study, groups="diet", n_features=8, width=9)
+fig.save("composition.svg")
+fig.table.to_frame()                                          # what each bar is made of
+```
+
 Colours are named as in CSS and matplotlib (`"green"` is `#008000`, where R's is
 `#00FF00`), or `"#RRGGBB"`; with matplotlib installed, also as it writes them (`"C0"`,
 a tuple). `col={"fibre": "tomato", "control": "navy"}` gives them by group.

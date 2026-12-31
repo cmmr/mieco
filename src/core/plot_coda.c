@@ -3,9 +3,9 @@
 //
 // Plots of compositions that a function draws from a table, without a result (figure.h,
 // plot.h): plot_ternary()'s triangle, and coda_dendrogram()'s balances. The points and the
-// statistics are worked out by those functions, which hand them over as objects that only
-// the drawing knows ("ternary", "balances"). Ported from mieco's own R code (R/ternary_plot.r,
-// R/coda_dendrogram.r).
+// statistics are worked out by those functions (call_ternary.c, call_dendrogram.c), which
+// hand them over as objects that only the drawing knows ("ternary", "balances"). Ported
+// from mieco's own R code (R/ternary_plot.r, R/coda_dendrogram.r).
 
 #include "plot.h"
 
@@ -114,9 +114,10 @@ static void make_ternary (const mi_node *x, pl_ctx_t *k, fig_chart_t *c) {
   // Spiders, hulls and ellipses: filled under the points, their outlines over them.
   int            R = reg && reg->type == MI_T_LIST ? (int) reg->n : 0;
   const char   **kind = pl_words(R), **color = pl_words(R);
-  for (int i = 0; i < R; i++) { kind[i] = text_in(reg->v.list[i], "kind"); color[i] = text_in(reg->v.list[i], "color"); if (!kind[i] || !color[i]) (void) pl_need(NULL, "regions", 2); }
+  for (int i = 0; i < R; i++) { kind[i] = text_in(reg->v.list[i], "kind"); color[i] = text_in(reg->v.list[i], "color"); if (!kind[i]) (void) pl_need(NULL, "regions", 2); if (!color[i]) color[i] = k->d->fg; }
   for (int j = 1; fill > 0 && j < 3; j++) for (int i = 0; i < R; i++) if (strcmp(kind[i], KIND[j]) == 0 && true_in(reg->v.list[i], "closed")) outline(c, 1, "regions", reg->v.list[i], NULL, 1, fig_fade(color[i], fill));
-  fig_style_t s = { mi_node_get(x, "shape"), mi_node_get(x, "size"), mi_node_get(x, "color"), NULL, NULL };
+  const mi_node *ink = mi_node_get(x, "color");   // (None: the device's own.)
+  fig_style_t    s = { mi_node_get(x, "shape"), mi_node_get(x, "size"), ink && ink->type == MI_T_STRING ? ink : mi_string(k->d->fg), NULL, NULL };
   fig_points(c, k->a, mi_doubles(px), mi_doubles(py), (int) px->n, s);
   for (int j = 0; j < 3; j++) for (int i = 0; i < R; i++) if (strcmp(kind[i], KIND[j]) == 0) {
     const mi_node *p = reg->v.list[i];

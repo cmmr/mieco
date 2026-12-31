@@ -84,6 +84,10 @@ extern const mi_fn_t FNS_SENSITIVITY[]; // call_sensitivity.c
 extern const mi_fn_t FNS_REGISTRY[]; // call_registry.c
 extern const mi_fn_t FNS_REREAD[];   // call_reread.c
 extern const mi_fn_t FNS_METHODS[];  // call_methods.c
+extern const mi_fn_t FNS_TERNARY[];  // call_ternary.c
+extern const mi_fn_t FNS_DENDROGRAM[]; // call_dendrogram.c
+extern const mi_fn_t FNS_COMPOSITION[]; // call_composition.c
+extern const mi_fn_t FNS_ABUNDANCE[]; // call_abundance.c
 extern const mi_fn_t FNS_PLOT[];     // call_plot.c
 extern const mi_fn_t FNS_SCHEMA[];   // call_schema.c
 extern const mi_fn_t FNS_FRAME_TEST[];  // frame_test.c: the parts of the frame, for their tests

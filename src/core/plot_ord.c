@@ -68,18 +68,8 @@ static void read_opts (const mi_node *args, opts_t *o) {
   else o->few = 1;
   o->kind = ov_kind(mi_node_get(args, "ellipses"), mi_node_get(args, "conf_level"), &o->conf_level);
   o->hulls = pl_flag_arg(args, "hulls", 0);
-  if ((x = mi_node_get(args, "spiders")) != NULL) {
-    const char *s = x->type == MI_T_STRING && x->n == 1 ? x->v.s[0] : NULL;
-    if (pl_flag(x) >= 0) o->spiders = pl_flag(x);
-    else if (s && *s && strncmp(s, "centroid", strlen(s)) == 0) o->spiders = 1;
-    else if (s && *s && strncmp(s, "median", strlen(s)) == 0) o->spiders = 2;
-    else mi_input_error("spiders", NULL, "`spiders` must be TRUE, FALSE, \"centroid\" or \"median\".");
-  }
-  if ((x = mi_node_get(args, "fill")) != NULL) {
-    if (pl_flag(x) >= 0) o->fill = 0.25 * pl_flag(x);
-    else if (!mi_one_number(x, &o->fill) || o->fill < 0 || o->fill > 1)
-      mi_input_error("fill", NULL, "`fill` must be TRUE, FALSE, or an opacity from 0 to 1.");
-  }
+  if ((x = mi_node_get(args, "spiders")) != NULL) o->spiders = ov_spiders(x);
+  if ((x = mi_node_get(args, "fill"))    != NULL) o->fill    = ov_fill(x);
   o->legend = pl_legend_arg(mi_node_get(args, "legend"));
   if (pl_given(args, "numerator") || pl_given(args, "denominator"))
     mi_input_error("numerator", NULL, "`numerator` and `denominator` are for `type = \"rank\"`.");
@@ -205,16 +195,7 @@ static const char *caption_of (const mi_node *x, int target) {   // ord_caption(
 
 // plot_overlay_caption()
 static void overlay_notes (const opts_t *o, int weighted, const char *word, const char **out) {
-  const char *kind = ov_kinds()[o->kind], *pct = ov_pct(o->conf_level);
-  int         one  = mi_isnan(o->conf_level);
-  out[0] = o->kind == OV_NONE ? NULL
-    : o->kind == OV_EHULL  ? mi_text("enclosing %s", word)
-    : o->kind == OV_DATA_T ? mi_text("%s robust data %s", pct, word)
-    : one                  ? mi_text("1-%s %s", kind, word)
-                           : mi_text("%s %s %s", pct, kind, word);
-  out[1] = o->hulls ? "convex hulls" : NULL;
-  out[2] = o->spiders ? (o->spiders == 1 ? "spiders to centroids" : "spiders to medians") : NULL;
-  out[3] = weighted ? "weighted by sample totals" : NULL;
+  ov_notes(o->kind, o->conf_level, o->hulls, o->spiders, weighted, word, out);
 }
 
 // ord_formula_vars(): the variables of the formula that a constrained
@@ -572,13 +553,7 @@ static group_t *read_overlays (const double *z, int n, int p, const pl_groups_t 
   *n_out = 0;
   if (o->kind == OV_NONE && !o->hulls && !o->spiders) return NULL;
   if (g->values) {
-    const char *nms[3] = { "", "", "" };
-    int         m = 0;
-    if (o->kind != OV_NONE) nms[m++] = "ellipses";
-    if (o->hulls)   nms[m++] = "hulls";
-    if (o->spiders) nms[m++] = "spiders";
-    mi_warning("Numeric `groups` are drawn as a gradient, so no %s are drawn. Give factor(groups) for one per value.",
-               m == 1 ? nms[0] : m == 2 ? mi_text("%s or %s", nms[0], nms[1]) : mi_text("%s, %s or %s", nms[0], nms[1], nms[2]));
+    ov_no_groups(o->kind, o->hulls, o->spiders);
     return NULL;
   }
   int          sets = g->code ? g->n_levels : 1, m = 0, n_none = 0;

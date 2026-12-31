@@ -2,8 +2,8 @@
 // Licensed under the MIT License: https://opensource.org/license/mit
 //
 // Plots of a count table (figure.h, plot.h): plot_composition()'s stacked bars, one per
-// sample, and plot_abundance()'s heat map. Both work out what to draw in R
-// (R/composition_barplot.r, R/abundance_heatmap.r), which hands it over as an object
+// sample, and plot_abundance()'s heat map. What they draw is worked out in
+// call_composition.c and call_abundance.c, which hand it over as an object
 // that only the drawing knows:
 //
 //   composition  proportions (segments x samples, named), col, entries (the legend's:

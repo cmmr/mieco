@@ -293,7 +293,8 @@ def test_every_function_has_a_signature():
         function = getattr(mieco, fn)
         assert function.__name__ == fn and "Parameters" in function.__doc__ and "Examples" in function.__doc__
         names = list(inspect.signature(function).parameters)
-        assert sorted(names) == sorted("kwargs" if n == "..." else _schema.python_name(n) for n in _schema.arguments(fn)), fn
+        page = ["width", "height"] if _schema.draws(fn) else []
+        assert sorted(names) == sorted([*("kwargs" if n == "..." else _schema.python_name(n) for n in _schema.arguments(fn)), *page]), fn
     assert str(inspect.signature(mieco.shannon)) == "(counts: 'Counts', margin: 'Literal[1, 2]' = 1, cpus: 'int' = <default>) -> 'Result'"
     assert "Shannon" in mieco.shannon.__doc__
     assert "lambda_" in inspect.signature(mieco.coda_lasso).parameters

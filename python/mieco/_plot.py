@@ -13,6 +13,7 @@ import math
 import numbers
 import os
 import re
+from typing import Optional
 
 import numpy as np
 
@@ -20,7 +21,7 @@ from . import _convert, _core
 from ._call import finish, run_core, warn
 from ._errors import Error, InputError
 from ._node import Node, named_list, strings
-from ._result import Dataset
+from ._result import Dataset, Result
 
 # Fonts with the widths that the core measures with (figure_widths.c).
 SAME_WIDTHS = ("Arimo", "Liberation Sans", "Arial", "Helvetica", "Nimbus Sans")
@@ -36,11 +37,25 @@ def plot(result, type, width, height, args):
     if type is None or type not in plots:
         has = f"which has {', '.join(plots)}" if plots else "which has no plot"
         raise InputError(f"plot_{type}() cannot draw a result of {result.fn}(), {has}.", arg="type")
+    page(width, height)
+    nodes = {name: argument(name, value) for name, value in args.items()}
+    return Figure(layout(result.node, type, nodes, width, height), (result.node, type, nodes))
+
+
+def page(width, height):
+    """The size of a page, checked."""
     for name, value in (("width", width), ("height", height)):
         if not isinstance(value, (int, float)) or not 0 < value < 1000:
             raise InputError(f"`{name}` must be a number of inches above 0.", arg=name)
-    nodes = {name: argument(name, value) for name, value in args.items()}
-    return Figure(layout(result.node, type, nodes, width, height), (result.node, type, nodes))
+    return width, height
+
+
+def drawn(node, fn, size):
+    """The figure of a function that draws what it makes of a table: what it returns says how (core/call_drawn.h)."""
+    own = node.attrs.pop(".figure")
+    args = own.get("args")
+    source = (own.get("x"), own.get("type").values[0], dict(zip(args.names or [], args.values)))
+    return Figure(layout(*source, *size), source, Result(node, fn))
 
 
 def argument(name, value):
@@ -108,11 +123,20 @@ class Figure:
     PNG (:meth:`png`), and matplotlib can draw it (:meth:`draw`).
     """
 
-    __slots__ = ("node", "_source")
+    __slots__ = ("node", "_source", "_table")
 
-    def __init__(self, node, source=None):
+    def __init__(self, node, source=None, table=None):
         self.node = node
         self._source = source  # What it is a plot of, to lay it out again.
+        self._table = table
+
+    @property
+    def table(self) -> Optional[Result]:
+        """What a function that draws a table returns in R (``plot_composition()``): a :class:`mieco.Result`.
+
+        None for the plot of a result (:meth:`mieco.Result.plot`).
+        """
+        return self._table
 
     @property
     def width(self):
@@ -397,7 +421,7 @@ class Replay:
 
         transform, (x, y) = self.place(m, "x", "y")
         n = len(x)
-        shapes, sizes = each(m["shape"], n), each(m["size"], n)
+        shapes, sizes = [int(s) if s is not None and np.isfinite(s) else None for s in each(m["shape"], n)], each(m["size"], n)
         colors, fills, widths = each(m.get("color"), n), each(m.get("fill"), n), each(m.get("width", 1), n)
         em = self.fig["pointsize"] * self.scale
         for shape in dict.fromkeys(shapes):

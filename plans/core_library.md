@@ -2088,6 +2088,16 @@ For the owner; none is settled.
   is told by the refs (`mi_moxi_is_subjects()`). Every `.moxi` file was
   written again; files written with roles are no longer read.
 
+- **The five that draw a table (2026-12-31).** `plot_abundance()`,
+  `plot_composition()`, `plot_ternary()`, `plot_frequency()` and
+  `coda_dendrogram()` are native (322 native functions): Python returns the
+  figure with the table as `.table`, and both programs take `--plot`, with
+  the table by `--out`. `tests/full/expected/native_drawn.rds` holds 9,229
+  calls of the old R code. No Galaxy or nf-core tool for them yet (an open
+  decision in `plans/core_plots.md`). Found: on Arm under QEMU the
+  out-of-memory walk of `test_core` reports leaks in `.convert()` and
+  `.write_result()`, also before this work.
+
 ## Where the samples are (decided 2026-12-25, the owner)
 
 Two conventions exist, and each keeps its place.

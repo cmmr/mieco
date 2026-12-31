@@ -310,7 +310,7 @@ void cli_check_args (const cli_call_t *c, mi_node **nodes, mi_findings_t *out) {
   const char        *fn    = s->fn->name;
   const mi_node     *entry = mi_schema_fn(fn) ? mi_schema_entry(mi_schema_open(NULL), fn) : NULL;
   const mi_node     *first = entry && mi_node_get(entry, "kinds") ? c->drawn : NULL;
-  int                paper = s->fn->draws ? CLI_FIGURES[0].n_graphic : 0;   // What every figure takes, the last of a plot's.
+  int                plot  = s->fn->draws && (first || strcmp(s->fn->draws, CLI_OWN) == 0), paper = plot ? CLI_FIGURES[0].n_graphic : 0;   // What every figure takes, the last of a plot's.
   const mi_node     *known = first ? mi_schema_takes(mi_schema_open(NULL), NULL, fn, NULL, mi_node_get(mi_node_attr(first, ".mieco"), "kind")) : NULL;
   size_t             most  = c->args->n + c->inputs->n + (c->given ? c->given->n : 0) + 1, n = 0, m = 0;
   mi_node           *args  = mi_node_new(NULL, MI_T_LIST, most), *supplies = mi_node_new(NULL, MI_T_STRING, most), *labels = mi_node_new(NULL, MI_T_LIST, (size_t) s->n);
@@ -324,7 +324,7 @@ void cli_check_args (const cli_call_t *c, mi_node **nodes, mi_findings_t *out) {
     const mi_json_t   *x = &c->args->v.item[a];
     nodes[k] = node_of(x);
     const cli_param_t *mine = c->own ? cli_param(c->own, p->name) : NULL;
-    if (first && k >= s->n - paper && !mi_node_get(known, p->name) && x->type != MI_J_OBJECT) {
+    if (plot && k >= s->n - paper && !(known && mi_node_get(known, p->name)) && x->type != MI_J_OBJECT) {
       const mi_node *res = mi_call(".check_value", mi_list(4, "arg", mi_string(p->name), "spec", spec_of(p), "value", nodes[k], "labels", labels), NULL);
       const mi_node *bad = mi_node_get(res, "problems");
       if (bad->n) {

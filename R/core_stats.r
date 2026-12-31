@@ -11,11 +11,8 @@
 # function says otherwise.
 
 core_number <- function (fn, x, y = NULL, opts = 0) .Call(C_core_stats, fn, as.double(x), y, opts)
-core_var      <- function (x) core_number('var', x)
 core_median   <- function (x, na.rm = FALSE) core_number('median', x, NULL, as.double(na.rm))
 
-# stats::quantile(x, probs, names = FALSE, type = 7).
-core_quantile <- function (x, probs) core_number('quantile', x, as.double(probs))
 core_by_column    <- function (fn, x) {
   out <- .Call(C_core_stats, fn, la_num(x), NULL, 0)
   if (!is.null(colnames(x))) dimnames(out) <- list(colnames(x), colnames(x))

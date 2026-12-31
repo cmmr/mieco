@@ -3607,7 +3607,7 @@ static void digest (const mi_node *x, double *n, double *sum, double *size) {
     *size += fabs(v);
     ++*n;
   }
-  for (int a = 0; a < x->n_attr; a++) if (strcmp(x->attr_name[a], ".mieco") != 0) digest(x->attr[a], n, sum, size);
+  for (int a = 0; a < x->n_attr; a++) if (strcmp(x->attr_name[a], ".mieco") != 0 && strcmp(x->attr_name[a], ".figure") != 0) digest(x->attr[a], n, sum, size);
 }
 
 static void test_ord (void) {
@@ -4505,12 +4505,29 @@ static void run_digests (const digest_t *c, size_t m, mi_pool *pool, const char 
       double   d   = strtod(v, &end);
       mi_node *val = !*end ? (strchr(v, '.') || d != floor(d) ? mi_node_double(pool, d) : mi_node_integer(pool, (int) d))
         : strcmp(v, "TRUE") == 0 || strcmp(v, "FALSE") == 0 ? mi_node_logical(pool, *v == 'T') : mi_node_string(pool, v);
+      if (*end && *v != '~' && strchr(v, ',')) {   // (Several words.)
+        int         m2 = 0;
+        const char *w[8];
+        for (char *t = v; t && m2 < 8; ) { w[m2++] = t; if ((t = strchr(t, ',')) != NULL) *t++ = 0; }
+        val = mi_node_new(pool, MI_T_STRING, (size_t) m2);
+        for (int j = 0; j < m2; j++) val->v.s[j] = mi_pool_string(pool, w[j]);
+      }
       args = more_args(pool, args, arg, val, NULL);
     }
     int status = mieco_call(fn, args, pool, &res);
     if (status != MIECO_OK) { n_fail++; fprintf(stderr, "FAILED %s: %s\n", c[k].call, mieco_error()); continue; }
     digest(res, &n, &sum, &size);
     CHECK(mi_node_identical(mi_node_copy(copy, res), res));
+    // (What it draws of that, where it does.)
+    const mi_node *own = mi_node_attr(res, ".figure");
+    if (own) {
+      mi_node *fig = NULL;
+      if (mieco_call(".plot", more_args(pool, none, "x", mi_node_get(own, "x"), "type", mi_node_get(own, "type"), "args", mi_node_get(own, "args"),
+                      "device", more_args(pool, none, "width", mi_node_double(pool, 9), "height", mi_node_double(pool, 6), NULL), NULL), pool, &fig) != MIECO_OK || !mi_node_get(fig, "panels")) {
+        n_fail++;
+        fprintf(stderr, "FAILED figure of %s: %s\n", c[k].call, mieco_error());
+      }
+    }
     if (n != c[k].n || !(fabs(sum - c[k].sum) <= 1e-9 * size)) {
       n_fail++;
       fprintf(stderr, "FAILED    { \"%s\", %.0f, %.17g },   (not %.0f, %.17g; sizes add up to %g)\n", c[k].call, n, sum, c[k].n, c[k].sum, size);
@@ -4568,6 +4585,21 @@ static void test_by_name (void) {
     { "ctf subjects=two states=num n_axes=2 n_starts=3", 305, 9291.6983560917615 },
     { "feature_volatility states=num2 n_trees=5 n_bootstraps=20 groups=two", 1195, 26657.013311237999 },
     { "feature_volatility states=num subjects=site n_trees=5 n_bootstraps=20 rfe=TRUE rfe_step=2 rfe_folds=2 norm=clr importance=permutation", 741, 5013.9869553306444 },
+  };
+  // (Those that draw what they return.)
+  static const digest_t DRAWN[] = {
+    { "plot_composition", 314, 19538.073619968778 },
+    { "plot_composition groups=two n_features=3 clust=average heatmap=TRUE", 256, 5882.4402242492124 },
+    { "plot_composition split=site n_features=2 clust=none legend=bottom", 202, 3727.7288825707597 },
+    { "plot_abundance", 253, 5426.196812364934 },
+    { "plot_abundance groups=two annotations=num norm=clr n_features=4 cell_values=TRUE", 190, 843.9154503468792 },
+    { "plot_abundance split=site group_means=TRUE other=TRUE n_features=3 col=viridis", 130, 1531.076421707794 },
+    { "plot_ternary parts=t1,t4,t6 groups=two ellipses=data center=TRUE pseudocount=1", 2080, 5622.1280903990582 },
+    { "plot_ternary parts=t1,t2,t3 spiders=TRUE hulls=TRUE groups=site", 2341, 4587.3721224949977 },
+    { "coda_dendrogram", 145, 629.53415023942341 },
+    { "coda_dendrogram groups=two type=mean horiz=FALSE", 229, 1114.3528240018395 },
+    { "plot_frequency features=t1 conc=num2", 60, 884.38066760829986 },
+    { "plot_frequency features=t4 conc=num2 log=FALSE models=FALSE", 60, 874.26540514963972 },
   };
   static const digest_t DISTANCES[] = {
     { "permanova_power groups=two n_draws=9 permutations=29", 35, 275.42291702991992 },
@@ -4644,6 +4676,7 @@ static void test_by_name (void) {
   mi_node *const table[] = { tab, tab, data }, *const dist[] = { dm, dm, data }, *const values[] = { NULL, alpha, data }, *const blocks[] = { both, NULL, data };
 #define DIGESTS(cases, names, of) run_digests(cases, sizeof(cases) / sizeof(cases[0]), pool, names, of)
   DIGESTS(TABLES,    NAMES, table);
+  DIGESTS(DRAWN,     NAMES, table);
   DIGESTS(DISTANCES, OF_DM, dist);
   DIGESTS(VALUES,    NAMES, values);
   DIGESTS(BLOCKS,    NAMES, blocks);

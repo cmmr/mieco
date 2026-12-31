@@ -12,6 +12,7 @@ from __future__ import annotations
 from typing import Any, Literal, Sequence, Union
 
 from .._call import native
+from .._plot import Figure
 from .._result import Result
 from .._types import DEFAULT, Columns, Counts, Features, Matrix, Metadata, Samples, Table, Tree, Values
 
@@ -33,6 +34,7 @@ __all__ = [
     "normalize",
     "percentile_norm",
     "philr",
+    "plot_frequency",
     "prune_tree",
     "qmp_rarefy",
     "qmp_scale",
@@ -1607,6 +1609,86 @@ def philr(
     Notes
     -----
     R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/philr.html
+    """
+
+
+@native
+def plot_frequency(
+    counts: Counts,
+    features: Features,
+    conc: Samples,
+    neg: Union[Samples, None] = DEFAULT,
+    data: Union[Metadata, None] = None,
+    margin: Literal[1, 2] = 1,
+    norm: str = "percent",
+    models: bool = True,
+    log: bool = True,
+    legend: Union[Literal["right", "bottom"], bool, None] = "right",
+    *,
+    width: float = 7,
+    height: float = 7,
+    **kwargs: Any,
+) -> Figure:
+    """Plot Feature Frequency against DNA Concentration (decontam).
+
+    decontam's frequency test in pictures (decontam's own function of the same name, drawn with base
+    graphics): each sample's relative abundance of a feature against its DNA concentration, on log
+    scales, with the two models that `decontam()`'s frequency score compares. A contaminant falls along
+    the line of slope -1 (frequency ∝1/C); a true sequence along the horizontal line (frequency
+    independent of C).
+
+    Parameters
+    ----------
+    counts : table (array, DataFrame or sparse matrix) or Dataset
+        A count table (samples × features).
+    features : names or positions of features
+        The features to plot: their names, their 1-based indices, or a logical vector with one value per
+        feature.
+    conc : name of a column of the metadata, or one value per sample
+        Each sample's DNA concentration, as for `decontam()`: required.
+    neg : name of a column of the metadata, or one value per sample, default None
+        Optional: which samples are negative controls, as for `decontam()`. `None`: No negative
+        controls: no prevalence test. With `mieco.options.key_defaults` on, a Dataset's `samp_category`,
+        if that has a negative control when left out.
+    data : DataFrame, dict of columns or Dataset, default None
+        Optional sample metadata: a data frame with one row per sample, holding `conc`, `neg` or `batch`
+        as columns. `None`: No metadata: variables are given as values, one per sample, not as column
+        names.
+    margin : {1, 2}, default 1
+        The margin containing samples.
+    norm : {"none", "percent"}, default "percent"
+        `"percent"` (the default): each sample's values are divided by its total, as decontam's
+        `normalize=True`.
+    models : bool, default True
+        Whether to draw the two fitted lines.
+    log : bool, default True
+        Whether both axes are on a log scale.
+    legend : {"right", "bottom"} or bool, default "right"
+        Where the legend goes, outside the plot: `"right"` (the default) or `"bottom"`, or `None` (or
+        `False`) for none. `None`: No legend.
+    width, height : float, default 7
+        The size of the page, in inches.
+    **kwargs
+        Passed on to `graphics::plot()`, such as `main`, `pch` or `cex`.
+
+    Returns
+    -------
+    Figure
+        The figure, a `mieco.Figure`. Its `table` is what R's function returns, a `Result`. A data frame
+        of what was drawn, invisibly: `feature`, `sample` (the sample's name, or index), `conc`, `neg`
+        and `abundance` (after `norm`), one row per feature and sample.
+
+    Examples
+    --------
+    >>> import mieco
+    >>> study = mieco.example()
+    >>> figure = mieco.plot_frequency(study, features=["Bacteroides", "Blautia"], conc="dna")
+    >>> text = figure.svg()
+    >>> table = figure.table.to_frame()
+
+    Notes
+    -----
+    R's help has more, and speaks of R: https://cmmr.github.io/mieco/reference/plot_frequency.html
     """
 
 

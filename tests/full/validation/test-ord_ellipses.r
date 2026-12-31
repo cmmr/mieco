@@ -159,7 +159,7 @@
     H  <- attr(r, 'hulls')[[k]]
     hv <- ilr(H[seq(1, nrow(H), by = 50), 1:3])
     expect_equal(unname(hv), unname(plot_hull(Z[i, ])), tolerance = 1e-12)
-    expect_equal(unname(H[, 'x']), unname(tp_xy(H[, 1:3])[, 'x']))
+    expect_equal(unname(H[, 'x']), unname(H[, 2] + H[, 3] / 2))
     # Spiders: to the closed geometric mean.
     gm <- exp(colMeans(log(as.matrix(r[i, 1:3]))))
     expect_equal(unname(attr(r, 'spiders')[[k]][1, 1:3]), unname(gm / sum(gm)), tolerance = 1e-13)

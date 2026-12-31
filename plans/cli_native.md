@@ -316,14 +316,11 @@ changed, all with these; the others are the same bytes.
 itself.
 
 1. **`methods`**: done (2026-12-31).
-2. **The 25 functions that only the program on R runs.** None is native; a command comes with the function, once it is:
+2. **The functions that only the program on R runs.** None is native; a command comes with the function, once it is. (Of 25,
+   the listers, the tables of results, `methods_text()` and the five that draw a table have come: 2026-12-31.)
 
    | Functions | What they wait for |
    |:--|:--|
-   | `alpha_table()`, `da_table()`, `split_level()` | to be ported: they rearrange a result. *First*: one table for every method of `da_test()` is of use to a workflow |
-   | `list_*` (14) | the registries' tables. `mieco schema` has the names and choices |
-   | `plot_abundance()`, `plot_composition()`, `plot_ternary()`, `plot_frequency()`, `coda_dendrogram()` | what they draw is worked out in R, from a table; the drawing is the core's |
-   | `methods_text()` | as 1 |
    | `alpha_gam()`, `ord_surface()` | mgcv's fits ([core_remaining.md](core_remaining.md)) |
 3. **For the owner to decide:** a command `predict` (the core has it for five kinds of model, by names with a dot), and whether
    `da_sensitivity()` takes `--zeros` beside `--pseudocount` ([core_remaining.md](core_remaining.md)).

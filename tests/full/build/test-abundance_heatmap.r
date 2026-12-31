@@ -132,7 +132,7 @@ for (d in list(eu_d <- stats::dist(log10(cts + 1)), structure(as.vector(eu_d), S
   dd <- d
   class(dd) <- 'dist'
   for (clust in c('average', 'ward.D2')) {
-    mine <- ah_hclust(d, clust)
+    mine <- ah(cts, dm = dd, clust = clust)$hclust_samples
     r    <- stats::hclust(d = dd, method = clust)
     expect_identical(mine[names(mine) != 'height'], r[names(r) != 'height'], info = clust)
     expect_equal(mine$height, r$height, tolerance = 1e-14, info = clust)
@@ -284,12 +284,19 @@ expect_equal(range(ah(tie, n_features = 'c', col_scale = 'sqrt')$breaks), c(0, 1
 expect_equal(range(ah(matrix(5, 4, 4), norm = 'clr')$breaks), c(-1, 1))
 expect_equal(range(ah(tie, n_features = 'c', col_scale = 'linear')$breaks), c(0, 1))
 
-expect_identical(mieco:::ah_log_ticks(0.01, 40), c(0.01, 0.1, 1, 10))
-expect_identical(mieco:::ah_log_ticks(3, 40), c(5, 10, 20))
-expect_identical(mieco:::ah_log_ticks(3, 4), c(3, 4))
-expect_identical(mieco:::ah_fmt_tick(c(0.001, 0.1, 1, 100)), c('0.001', '0.1', '1', '100'))
-expect_identical(mieco:::ah_fmt_cell(c(0.0123, 2, 38, 100, 3.21, 0, -1.25, NA)),
-                 c('0.012', '2.0', '38', '100', '3.2', '0', '-1.2', ''))
+# The key's ticks, and the cells' values, as the core writes them.
+said <- function (role, ...) {
+  fig <- core_page(7, 7, function () plot_abundance(...))
+  unlist(lapply(fig$panels[[1L]]$marks, function (m) if (m$type == 'text' && m$role == role) m$label))
+}
+ticks <- function (...) setdiff(said('key', cts, zlim = c(...)), c('%', '0'))
+expect_identical(ticks(0.01, 40), c('0.01', '0.1', '1', '10'))
+expect_identical(ticks(3, 40), c('5', '10', '20'))
+expect_identical(ticks(3, 4), c('3', '4'))
+expect_identical(ticks(0.001, 100), c('0.001', '0.01', '0.1', '1', '10', '100'))
+one <- matrix(c(0.0123, 2, 38, 3.21, 0, 56.7767), 1L, dimnames = list('s', letters[1:6]))
+expect_identical(sort(said('values', one, clust = 'none', cell_values = TRUE)), sort(c('0.012', '2.0', '38', '3.2', '57')))   # (`e` is in no sample.)
+expect_identical(said('values', one[, 1L, drop = FALSE], cell_values = TRUE), '100')
 
 
 #--------------------------------------------------

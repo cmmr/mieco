@@ -384,7 +384,9 @@ def check_png(svg, png, dpi):
                 b = (x - e, y - one / 4, x + e, y + one / 4) if up else (x - one / 4, y - e, x + one / 4, y + e)
                 if alone(b, own) and b[0] > 0 and b[1] > 0 and b[2] < size[0] and b[3] < size[1]:
                     cx, cy, _ = center(*b)
-                    far = max(far, abs(cx - x * z) if up else abs(cy - y * z))
+                    # (A line thinner than a pixel that lies within one has its ink in that
+                    # one's middle: up to half of what it leaves, less 0.03 of the 0.12.)
+                    far = max(far, (abs(cx - x * z) if up else abs(cy - y * z)) - (0.03 if a[4] * z < 1 else 0))
                     measured += 1
     need(far < 0.12, "a mark is", far, "pixels away")
     return far, measured

@@ -373,7 +373,7 @@
   expect_error(draw(x, limits = c(1, -1)), '`limits`')
   expect_error(draw(x, limits = 3), '`limits`')
   expect_error(draw(x, limits = c(-Inf, Inf)), '`limits`')
-  expect_error(draw(x, type = 'x'), 'should be one of')
+  expect_error(draw(x, type = 'x'), '`type` must be one of')
   expect_error(draw(x, horiz = NA), '`horiz` must be TRUE or FALSE')
   expect_error(draw(x, labels = -1), '`labels`')
   expect_error(draw(x, legend = 'nowhere'), '`legend`')

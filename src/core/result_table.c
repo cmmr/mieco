@@ -1029,6 +1029,10 @@ static tab_t *table_of (const mi_node *x, const char *part) {
   if (is_frame(x)) return tidy_rows(x, x);
   if (is_matrix(x)) return id_frame(x, "name");
   const mi_node *names = mi_node_attr(x, "names");
+  // (What plot_composition() and plot_abundance() drew, beside the rest: a row per sample and
+  // segment, and a row per feature.)
+  if (x->type == MI_T_LIST && names && is_frame(mi_node_get(x, "table"))) return tidy_rows(x, mi_node_get(x, "table"));
+  if (x->type == MI_T_LIST && names && is_matrix(mi_node_get(x, "values"))) return id_frame(mi_node_get(x, "values"), "feature");
   if (x->type == MI_T_LIST && names) {
     size_t m = 0, at = 0;
     for (size_t k = 0; k < x->n; k++) { if (!mi_is_atomic(x->v.list[k])) return NULL; m += x->v.list[k]->n; }

@@ -53,6 +53,13 @@ mi_node *mi_philr(mi_frame_t *f, const mi_node *part_weights, const mi_node *ilr
 // table, checked, for `what` ("proportionality"). `id`, `step`: of
 // mi_step_gate(), or NULL. (call_log_ratio.c)
 void mi_log_ratio_table(mi_frame_t *f, const char *id, const char *step, const char *what);
+double mi_log_ratio_pseudocount(mi_frame_t *f, const char *what);   // ... and that, with a warning of a large result.
+// ilr_basis(): `basis`, D - 1 x D by column, in the features' order; its names; and whether it is
+// a sequential binary partition, whose signs it then has. mi_cut_tree()'s tree as a phylo, whose tip
+// j + 1 is feature j, with a name for each balance; and what R warns of it. (call_log_ratio.c)
+double  *mi_basis_read(const mi_node *x, int D, const char *const *features, const char *const **names, const char *const **columns, int *partition);
+mi_node *mi_cut_tree_node(const mi_node *tree, const mi_cut_tree_t *tr, int D, const mi_node *features);
+void     mi_cut_tree_warn(mi_frame_t *f, const mi_cut_tree_t *tr);
 // .Call(C_rarefy, ...): the table with every sample of more than its `depth` (one,
 // or one per sample) drawn down to it; `drop`: without those of less. The samples'
 // totals; and say_auto_depth(), the depth chosen for them.

@@ -5,7 +5,7 @@
 // The tables are those of R/plot.r and R/palettes.r (mieco's own R code), which
 // say whose colours they are.
 //
-// The colours of hcl_color() follow the CIE's definition of L*u*v* (1976) in
+// The colours of fig_hcl() follow the CIE's definition of L*u*v* (1976) in
 // polar form and sRGB (IEC 61966-2-1); the palettes made of them, the formulas
 // of Zeileis, Hornik & Murrell (2009, Computational Statistics & Data Analysis
 // 53:3259) and Zeileis et al. (2020, Journal of Statistical Software 96:1), with
@@ -109,7 +109,7 @@ const char *fig_fade (const char *color, double alpha) {
 //======================================================
 // Hue, chroma and luminance.
 //======================================================
-static const char *hcl_color (double h, double c, double l) {
+const char *fig_hcl (double h, double c, double l) {
   const double U = 0.1978398, V = 0.4683363;   // Of white (D65).
   int rgb[4] = { 0, 0, 0, 255 };
   h *= M_PI / 180;
@@ -148,7 +148,7 @@ static const char *hcl_at (const hcl_t *p, double i, double h1, double h2) {
     c = t <= j ? p->c2 - (p->c2 - p->cmax) * t / j : p->cmax - (p->cmax - p->c1) * (t - j) / (1 - j);
   }
   else c = p->c2 - (p->c2 - p->c1) * t;
-  return hcl_color(h2 - (h2 - h1) * i, c, p->l2 - (p->l2 - p->l1) * pow(i, p->p2));
+  return fig_hcl(h2 - (h2 - h1) * i, c, p->l2 - (p->l2 - p->l1) * pow(i, p->p2));
 }
 
 static const char *hcl_step (const hcl_t *p, int k, int n) {
@@ -166,7 +166,7 @@ const char **fig_palette (int k) {
   // apart by everyone: then even hues ("Dark 3").
   static const char *const SAFE[] = { "#E69F00", "#56B4E9", "#009E73", "#0072B2", "#D55E00", "#CC79A7", "#F0E442", "#000000" };
   const char **out = (const char **) mi_alloc((size_t) (k > 0 ? k : 1), sizeof(char *));
-  for (int i = 0; i < k; i++) out[i] = k <= 8 ? SAFE[i] : hcl_color(360.0 * i / k, 80, 60);
+  for (int i = 0; i < k; i++) out[i] = k <= 8 ? SAFE[i] : fig_hcl(360.0 * i / k, 80, 60);
   return out;
 }
 

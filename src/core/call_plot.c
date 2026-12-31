@@ -11,7 +11,7 @@
 //              PNG): the bytes of the file, as whole numbers; and `lacks`, the letters that
 //              the font of PDF and PNG lacks, where there are any
 //   .plots     none: the kinds of result that .plot draws, and the types of each
-//   .overlay   the parts of overlays.c, one at a time (R/plot_overlays.r)
+//   .overlay   the parts of overlays.c, one at a time, for the tests
 //   .scale     ticks and colours, for the bindings' tests
 
 #include "call.h"

@@ -110,6 +110,11 @@ def kinds(fn: str) -> List[str]:
     return entry(fn)["returns"].get("kind", []) if known(fn) else []
 
 
+def draws(fn: str) -> bool:
+    """Whether the function draws a figure: of those that Python can run, one that draws what it makes of a table."""
+    return known(fn) and bool(entry(fn)["returns"].get("figure"))
+
+
 def python_name(name: str) -> str:
     """R's name of an argument as Python can write it: lambda_, na_rm."""
     name = name.replace(".", "_")

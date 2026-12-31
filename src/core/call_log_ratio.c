@@ -33,7 +33,7 @@ void mi_log_ratio_table (mi_frame_t *f, const char *id, const char *step, const 
   if (mi_n_features(f) < 2) mi_input_error("counts", NULL, "`counts` must have at least 2 features for %s.", what);
 }
 
-static double read_pseudocount (mi_frame_t *f, const char *what) {
+double mi_log_ratio_pseudocount (mi_frame_t *f, const char *what) {
   double pc = mi_log_pseudocount(f, mi_frame_value(f, "pseudocount"), what, 1), cells = (double) mi_n_samples(f) * (mi_n_features(f) - 1);
   if (cells > 1e8)   // # nocov start: a table of gigabytes
     mi_warning("The result is a dense %d x %s matrix (%.1f GB).", mi_n_samples(f), mi_as_character(mi_n_features(f) - 1), cells * 8 / 1e9); // # nocov end
@@ -104,7 +104,7 @@ static mi_node *run_alr (const mi_node *args) {
     mi_input_error("denominator", NULL, "`denominator` is required: the name or index of the feature that the others are divided by. There is no default, "
                    "because every coordinate is relative to it: choose a feature that is present in every sample, abundant and stable.");
   mi_log_ratio_table(&f, "alr", "the alr transform", "the additive log-ratio transform");
-  double         pc  = read_pseudocount(&f, "the additive log-ratio transform");
+  double         pc  = mi_log_ratio_pseudocount(&f, "the additive log-ratio transform");
   int            D   = mi_n_features(&f);
   const mi_node *own = mi_table_names(&f.counts, 3 - f.margin), *all = own ? own : numbered("alr", D);
   int            den = feature_index(denominator, own, D, "denominator"), *at = (int *) mi_alloc((size_t) D, sizeof(int));
@@ -166,8 +166,9 @@ static double *read_matrix (const mi_node *x, int *nr, int *nc, const char *cons
 }
 
 // ilr_basis() for one given: nc x D, by column, in the features' order; its
-// names by row, and by column (those of the table, or its own).
-static double *read_basis (const mi_node *x, int D, const char *const *features, const char *const **names, const char *const **columns) {
+// names by row, and by column (those of the table, or its own). *partition: it was
+// given as a sequential binary partition, whose signs it has.
+double *mi_basis_read (const mi_node *x, int D, const char *const *features, const char *const **names, const char *const **columns, int *partition) {
 
   static const char *const ARG = "basis";
   int     nc = D - 1, nr, np, *at, sbp = 1;
@@ -215,6 +216,7 @@ static double *read_basis (const mi_node *x, int D, const char *const *features,
   }
   mi_row_sums(b, R, (size_t) D, 0, 0, row);
   for (int i = 0; i < nc; i++) if (!(fabs(row[i]) < 1e-6 * sqrt(D))) mi_input_error(NULL, NULL, "Each row of `basis` must sum to 0: a basis of clr coordinates.");
+  *partition = sbp;
   return b;
 }
 
@@ -223,13 +225,13 @@ static mi_node *run_ilr (const mi_node *args) {
   mi_frame_t f;
   mi_frame_begin(&f, "ilr", args);
   mi_log_ratio_table(&f, "ilr", "the ilr transform", "the isometric log-ratio transform");
-  double         pc = read_pseudocount(&f, "the isometric log-ratio transform");
+  double         pc = mi_log_ratio_pseudocount(&f, "the isometric log-ratio transform");
   const mi_node *x  = mi_frame_value(&f, "basis"), *features = mi_table_names(&f.counts, 3 - f.margin);
-  int            D  = mi_n_features(&f), nc = D - 1, *p = NULL, *i = NULL, n = 0;
+  int            D  = mi_n_features(&f), nc = D - 1, *p = NULL, *i = NULL, n = 0, partition;
   const char *const *rows = NULL, *const *cols = strings_of(features);
   double        *b = NULL, *v = NULL;
   if (x->type != MI_T_NULL) {
-    b = read_basis(x, D, cols, &rows, &cols);
+    b = mi_basis_read(x, D, cols, &rows, &cols, &partition);
     // Its non-zero entries, row by row.
     p = (int *) mi_alloc((size_t) D, sizeof(int));
     i = (int *) mi_alloc((size_t) nc * (size_t) D, sizeof(int));
@@ -336,6 +338,18 @@ static mi_node *used_tree (const mi_cut_tree_t *tr, int D, const mi_node *featur
   return out;
 }
 
+mi_node *mi_cut_tree_node (const mi_node *tree, const mi_cut_tree_t *tr, int D, const mi_node *features) {
+  return used_tree(tr, D, features, balance_names(tree, tr));
+}
+
+// The warnings of what was made of the tree.
+void mi_cut_tree_warn (mi_frame_t *f, const mi_cut_tree_t *tr) {
+  if (tr->whole.length) { f->tree = tr->whole; mi_warn_unrooted(f); }
+  if (tr->t.n_poly > 0)
+    mi_warning("`tree` has %d %s with more than two children; resolved with zero-length branches, as ape::multi2di(random = FALSE) does. Resolve the tree first "
+               "to choose how.", tr->t.n_poly, tr->t.n_poly == 1 ? "node" : "nodes");
+}
+
 mi_node *mi_philr (mi_frame_t *f, const mi_node *part, const mi_node *ilr) {
 
   static const char *const WHAT = "the PhILR transform";
@@ -347,11 +361,8 @@ mi_node *mi_philr (mi_frame_t *f, const mi_node *part, const mi_node *ilr) {
   mi_cut_tree(tree, strings_of(features), D, &tr);
   const philr_tree_t *t = &tr.t;
   int    ni = t->ni;
-  double pc = read_pseudocount(f, WHAT);
-  if (tr.whole.length) { f->tree = tr.whole; mi_warn_unrooted(f); }
-  if (t->n_poly > 0)
-    mi_warning("`tree` has %d %s with more than two children; resolved with zero-length branches, as ape::multi2di(random = FALSE) does. Resolve the tree first "
-               "to choose how.", t->n_poly, t->n_poly == 1 ? "node" : "nodes");
+  double pc = mi_log_ratio_pseudocount(f, WHAT);
+  mi_cut_tree_warn(f, &tr);
 
   // philr_part_weights()
   mi_node *p;

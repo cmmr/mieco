@@ -125,10 +125,6 @@ core_page <- function (width, height, draw) {
   PLOT_CORE$drawn
 }
 
-# The colour of what has none of its own.
-plot_fg <- function () if (is.null(PLOT_CORE$page)) graphics::par('fg') else '#000000'
-
-
 #------------------------------------------------------------------------------
 # What the core is told.
 #------------------------------------------------------------------------------

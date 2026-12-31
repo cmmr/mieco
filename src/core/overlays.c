@@ -3,7 +3,7 @@
 //
 // The regions drawn round groups of points: ellipses (or, on one axis,
 // intervals), convex hulls and spiders (figure.h). Ported from mieco's own R
-// code (R/plot_overlays.r), which was written from Hotelling (1931), Friendly,
+// code (R/plot_overlays.r, now tests/full/kernels/plot_overlays.r), which was written from Hotelling (1931), Friendly,
 // Monette & Fox (2013), Kent, Tyler & Vardi (1994) and Titterington (1976), and
 // from the documentation and outputs of vegan, ggplot2, MASS and cluster
 // (plans/ord_ellipses.md). The convex hull is Andrew's (1979) monotone chain.
@@ -331,4 +331,50 @@ int ov_kind (const mi_node *x, const mi_node *conf_level, double *level) {
 
 const char *ov_pct (double level) {
   return mi_isnan(level) ? "" : mi_text("%s%%", mi_format_to(100 * level, 6));
+}
+
+// plot_spiders_arg(): 0 for none, 1 to the centroids, 2 to the medians.
+int ov_spiders (const mi_node *x) {
+  const char *s = x->type == MI_T_STRING && x->n == 1 ? x->v.s[0] : NULL;
+  if (x->type == MI_T_LOGICAL && x->n == 1 && x->v.i[0] != MI_NA_INT) return x->v.i[0] != 0;
+  if (s && *s && strncmp(s, "centroid", strlen(s)) == 0) return 1;
+  if (s && *s && strncmp(s, "median", strlen(s)) == 0) return 2;
+  mi_input_error("spiders", NULL, "`spiders` must be TRUE, FALSE, \"centroid\" or \"median\".");
+}
+
+// plot_fill_arg(): an opacity; TRUE: 0.25.
+double ov_fill (const mi_node *x) {
+  double v;
+  if (x->type == MI_T_LOGICAL && x->n == 1 && x->v.i[0] != MI_NA_INT) return 0.25 * (x->v.i[0] != 0);
+  if (!mi_one_number(x, &v) || v < 0 || v > 1) mi_input_error("fill", NULL, "`fill` must be TRUE, FALSE, or an opacity from 0 to 1.");
+  return v;
+}
+
+
+//======================================================
+// What is said of them.
+//======================================================
+// plot_overlay_caption(): the four notes, NULL for those that don't apply. `word`:
+// "ellipses", "regions" (plot_ternary()) or "intervals" (one axis).
+void ov_notes (int kind, double level, int hulls, int spiders, int weighted, const char *word, const char **out) {
+  const char *name = ov_kinds()[kind], *pct = ov_pct(level);
+  out[0] = kind == OV_NONE ? NULL
+    : kind == OV_EHULL  ? mi_text("enclosing %s", word)
+    : kind == OV_DATA_T ? mi_text("%s robust data %s", pct, word)
+    : mi_isnan(level)   ? mi_text("1-%s %s", name, word)
+                        : mi_text("%s %s %s", pct, name, word);
+  out[1] = hulls ? "convex hulls" : NULL;
+  out[2] = spiders ? (spiders == 1 ? "spiders to centroids" : "spiders to medians") : NULL;
+  out[3] = weighted ? "weighted by sample totals" : NULL;
+}
+
+// The warning that numbers are drawn as a gradient, and so have none of them.
+void ov_no_groups (int kind, int hulls, int spiders) {
+  const char *nms[3] = { "", "", "" };
+  int         m = 0;
+  if (kind != OV_NONE) nms[m++] = "ellipses";
+  if (hulls)   nms[m++] = "hulls";
+  if (spiders) nms[m++] = "spiders";
+  mi_warning("Numeric `groups` are drawn as a gradient, so no %s are drawn. Give factor(groups) for one per value.",
+             m == 1 ? nms[0] : m == 2 ? mi_text("%s or %s", nms[0], nms[1]) : mi_text("%s, %s or %s", nms[0], nms[1], nms[2]));
 }

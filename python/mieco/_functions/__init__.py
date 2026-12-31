@@ -194,6 +194,7 @@ from .data_preparation import (
     normalize,
     percentile_norm,
     philr,
+    plot_frequency,
     prune_tree,
     qmp_rarefy,
     qmp_scale,
@@ -331,6 +332,10 @@ from .ordination import (
     vif,
 )
 from .plotting_and_printing import (
+    coda_dendrogram,
+    plot_abundance,
+    plot_composition,
+    plot_ternary,
     split_level,
 )
 from .prediction import (
@@ -371,6 +376,7 @@ TOPICS = {
             "normalize",
             "percentile_norm",
             "philr",
+            "plot_frequency",
             "prune_tree",
             "qmp_rarefy",
             "qmp_scale",
@@ -718,6 +724,10 @@ TOPICS = {
     "plotting_and_printing": (
         "Plotting and Printing",
         [
+            "coda_dendrogram",
+            "plot_abundance",
+            "plot_composition",
+            "plot_ternary",
             "split_level",
         ],
     ),
@@ -803,6 +813,7 @@ __all__ = [
     "chisq_distance",
     "chord",
     "clark",
+    "coda_dendrogram",
     "coda_lasso",
     "coda_lasso_pairwise",
     "coinertia",
@@ -967,6 +978,10 @@ __all__ = [
     "philr_distance",
     "phylo_signal",
     "pielou",
+    "plot_abundance",
+    "plot_composition",
+    "plot_frequency",
+    "plot_ternary",
     "plsda",
     "principal_response_curves",
     "procrustes",

@@ -698,7 +698,7 @@ schema_returns <- function (fn) {
     as_data_frame = 'data.frame' %in% cls || !is.null(mieco_method('as_data_frame', fake)),
     parts         = schema_parts(fn, FN_PARTS[[fn]] %||% (if (length(kind_parts(kind))) kind_parts(kind))),
     predict       = !is.null(mieco_method('predict', fake)),
-    figure        = if (startsWith(fn, 'plot_')) TRUE )
+    figure        = if (startsWith(fn, 'plot_') || fn %in% NATIVE_DRAWS) TRUE )
   out[!vapply(out, is.null, logical(1))]
 }
 

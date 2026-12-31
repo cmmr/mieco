@@ -24,13 +24,14 @@
 
   # A name (any case), reversed with "-", or colours; the defaults are the
   # colours they were.
-  expect_identical(gradient_ramp('Roma'), rev(gradient_ramp('-roma')))
-  expect_identical(scale_colors(NULL, 65L, 'diverging'), grDevices::hcl.colors(65, 'Blue-Red 3'))
-  expect_identical(scale_colors(NULL, 64L, 'sequential'), grDevices::hcl.colors(64, 'YlOrRd', rev = TRUE))
-  expect_identical(scale_colors('-bluered', 65L), rev(grDevices::hcl.colors(65, 'Blue-Red 3')))
-  expect_identical(length(scale_colors('vik', 65L)), 65L)
-  expect_identical(scale_colors(c('white', 'black'), 65L), c('white', 'black'))
-  expect_error(scale_colors('nope', 65L), 'gradient', class = 'mieco_input_error')
+  ab <- function (...) { grDevices::pdf(NULL); on.exit(grDevices::dev.off()); plot_abundance(matrix(1:12, 4), clust = 'none', ...)$col }
+  expect_identical(ab(col = 'Roma')[c(1L, 64L)], ab(col = '-roma')[c(64L, 1L)])
+  expect_identical(ab(norm = 'clr', pseudocount = 1), grDevices::hcl.colors(65, 'Blue-Red 3'))
+  expect_identical(ab(), grDevices::hcl.colors(64, 'YlOrRd', rev = TRUE))
+  expect_identical(ab(col = '-bluered'), rev(grDevices::hcl.colors(64, 'Blue-Red 3')))
+  expect_identical(length(ab(col = 'vik', norm = 'clr', pseudocount = 1)), 65L)
+  expect_identical(ab(col = c('white', 'black')), c('white', 'black'))
+  expect_error(ab(col = 'nope'), 'gradient', class = 'mieco_input_error')
 
   # The plots take them.
   set.seed(1)

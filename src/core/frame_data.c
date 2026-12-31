@@ -843,6 +843,16 @@ void mi_sample_subset (mi_frame_t *f, const mi_scan_t *s, const char *keep) {
   }
 }
 
+// na_drop_warning(): m of n samples were left out, `dropped` (their names, or numbers from
+// 1), which are `shown`; `where` says in what, `cols`.
+void mi_na_dropped (mi_node *dropped, const char *const *shown, int m, int n, const char *where, const char *const *cols, int n_cols) {
+  int            left = n - m;
+  mi_condition_t c    = { NULL, "mieco_na_dropped", NULL, dropped, mi_node_wrap(NULL, MI_T_STRING, cols, (size_t) n_cols), m, left };
+  c.text = mi_text("%d sample%s with a missing value (NA) in %s %s left out: %s. %d sample%s remain%s.", m, m > 1 ? "s" : "", where,
+                   m > 1 ? "were" : "was", mi_name_list(shown, m), left, left != 1 ? "s" : "", left == 1 ? "s" : "");
+  mi_warn(&c);
+}
+
 const char *mi_na_rule (mi_frame_t *f, const char *const *inputs, const char *const *vars, int margin) {
 
   mi_scan_t s;
@@ -899,14 +909,7 @@ const char *mi_na_rule (mi_frame_t *f, const char *const *inputs, const char *co
     mi_raise(&c);
   }
 
-  // na_drop_warning()
-  int left    = n - m;
-  c.cls       = "mieco_na_dropped";
-  c.n_dropped = m;
-  c.n_used    = left;
-  c.text      = mi_text("%d sample%s with a missing value (NA) in %s %s left out: %s. %d sample%s remain%s.", m, m > 1 ? "s" : "", where,
-                        m > 1 ? "were" : "was", mi_name_list(shown, m), left, left != 1 ? "s" : "", left == 1 ? "s" : "");
-  mi_warn(&c);
+  mi_na_dropped(dropped, shown, m, n, where, cols, n_cols);
 
   char *kept = (char *) mi_alloc((size_t) n + 1, 1);
   for (int i = 0; i < n; i++) kept[i] = !s.miss[i];

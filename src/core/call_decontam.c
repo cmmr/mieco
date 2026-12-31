@@ -5,10 +5,12 @@
 // built"): the arguments, the samples and the result, ported from mieco's own
 // parts of R/decontam.r (MIT, the owner's). The sums and the scores, which
 // are ported from decontam (Artistic License 2.0), are decontam.c's, with
-// its notice.
+// its notice. And plot_frequency(), the table that it draws (call_drawn.h; the lines
+// are drawn by plot_fitted.c), from mieco's own R code too.
 
 #include "assoc.h"
 #include "call.h"
+#include "call_drawn.h"
 #include "call_tables.h"
 #include "da_tests.h"
 #include "decontam.h"
@@ -36,7 +38,7 @@ static void read_input (decontam_t *d) {
   mi_frame_t *f = &d->f;
   mi_check_arg(f, "counts");
   mi_check_arg(f, "margin");
-  mi_check_arg(f, "cpus");
+  if (strcmp(f->fn, "plot_frequency") == 0) f->cpus = 1; else mi_check_arg(f, "cpus");
   mi_check_values(f, MI_V_NUMERIC | MI_V_FINITE | MI_V_NONNEG);
   int norm = mi_one_of(mi_frame_value(f, "norm"), "percent none", 1);
   if (norm < 0) mi_input_error("norm", NULL, "`norm` must be \"percent\" or \"none\": both tests need non-negative relative abundances.");
@@ -293,15 +295,104 @@ static mi_node *run_decontam_not (const mi_node *args) {
   return finish(&d);
 }
 
+
+//======================================================
+// plot_frequency(): each sample's abundance of the features
+// chosen, beside its DNA concentration.
+//======================================================
+static mi_node *run_plot_frequency (const mi_node *args) {
+
+  decontam_t  d;
+  mi_frame_t *f = &d.f;
+  mi_frame_begin(f, "plot_frequency", args);
+  read_input(&d);
+  (void) dw_legend(f);
+  (void) mi_flag_arg(f, "models");
+  (void) mi_flag_arg(f, "log");
+  if (IS_NULL(mi_frame_value(f, "conc"))) mi_input_error("conc", NULL, "`conc` is required: each sample's DNA concentration.");
+  const mi_node *own = mi_table_names(&f->counts, 3 - f->margin), *v;
+  if (!mi_frame_value(f, "features")) mi_error("argument \"features\" is missing, with no default");   // (R's own words.)
+  int            n = d.s.n, *feat, K = mi_feature_set(mi_frame_value(f, "features"), own, d.D, "features", &feat), m = 0, bad = 0, *at = mi_int_alloc((size_t) n);
+  const char    *what, **who = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
+
+  // Samples with no counts are left out.
+  double *total = mi_sample_sums(f);
+  for (int s = 0; s < n; s++) if (total[s] > 0) at[m++] = s;
+  if (!m) mi_input_error(NULL, NULL, "Every sample in `counts` is empty (no counts).");
+  if (m < n) mi_warning("Removed %d sample%s with zero total counts (or frequency).", n - m, n - m == 1 ? "" : "s");
+
+  v = read_values(&d, "conc", &what);
+  if (!mi_is_numeric(v)) mi_input_error("conc", NULL, "%s must be numeric: each sample's DNA concentration.", what);
+  const double *conc = mi_doubles(v);
+  int          *odd  = mi_int_alloc((size_t) n);
+  for (int k = 0; k < m; k++) if (!mi_isfinite(conc[at[k]]) || conc[at[k]] <= 0) odd[bad++] = at[k];
+  if (bad) mi_input_error("conc", NULL, "%s must be finite and greater than 0, but is not for %s", what, list_samples(&d, odd, bad, who));
+
+  const mi_node *neg = mi_frame_value(f, "neg");
+  if (IS_NULL(neg)) neg = NULL;
+  else {
+    neg = read_values(&d, "neg", &what);
+    if (mi_is_category(neg)) neg = mi_category_negative(neg);
+    if (neg->type != MI_T_LOGICAL) mi_input_error("neg", NULL, "%s must be logical: TRUE for a negative control, FALSE for a true sample.", what);
+  }
+
+  // A row per feature and sample: the features' values are 0 where a table has none.
+  mi_pool *pool = mi_result_pool();
+  size_t   rows = (size_t) K * (size_t) m;
+  mi_node *feature = mi_node_new(pool, MI_T_STRING, rows), *sample = mi_node_new(pool, d.s.labels ? MI_T_STRING : MI_T_INTEGER, rows);
+  mi_node *c = mi_node_new(pool, MI_T_DOUBLE, rows), *g = mi_node_new(pool, MI_T_LOGICAL, rows), *a = mi_node_new(pool, MI_T_DOUBLE, rows);
+  int     *to = mi_int_alloc((size_t) d.D), *row = mi_int_alloc((size_t) n);
+  for (int j = 0; j < d.D; j++) to[j] = -1;
+  for (int j = 0; j < K; j++) to[feat[j]] = j;
+  for (int s = 0; s < n; s++) row[s] = -1;
+  for (int k = 0; k < m; k++) row[at[k]] = k;
+  for (int j = 0; j < K; j++) {
+    const char *name = mi_pool_string(pool, d.features[feat[j]]);
+    for (int k = 0; k < m; k++) {
+      size_t r = (size_t) j * (size_t) m + (size_t) k;
+      feature->v.s[r] = name;
+      if (d.s.labels) sample->v.s[r] = j ? sample->v.s[k] : mi_pool_string(pool, d.s.labels[at[k]]); else sample->v.i[r] = at[k] + 1;
+      c->v.d[r] = conc[at[k]];
+      g->v.i[r] = neg ? neg->v.i[at[k]] : 0;
+    }
+  }
+  init_n_ptrs(10);
+  const ecomatrix_t *em = mi_table_matrix(&f->counts, f->margin);
+  for (int s = 0; s < n; s++) for (int e = em->pos_vec[s]; row[s] >= 0 && e < em->pos_vec[s + 1]; e++)
+    if (to[em->otu_vec[e]] >= 0) a->v.d[(size_t) to[em->otu_vec[e]] * (size_t) m + (size_t) row[s]] = f->norm == NORM_PERCENT ? em->val_vec[e] / total[s] : em->val_vec[e];
+  free_all();
+
+  mi_node *out = mi_df_new((int) rows);
+  mi_df_add(out, "feature",   feature);
+  mi_df_add(out, "sample",    sample);
+  mi_df_add(out, "conc",      c);
+  mi_df_add(out, "neg",       g);
+  mi_df_add(out, "abundance", a);
+  // (With one feature, rows are named as the values of `neg` are: data.frame()'s way.)
+  const mi_node *nms = neg && K == 1 ? mi_node_attr(neg, "names") : NULL;
+  if (nms && nms->type == MI_T_STRING) {
+    for (int k = 0; k < m; k++) who[k] = nms->v.s[at[k]];
+    if (mi_first_repeat(who, m) < 0) mi_df_row_names(out, who);
+  }
+  mi_df_built(out);
+  mi_node *x = mi_node_copy(pool, out);
+  mi_set(x, "norm", mi_string(f->norm == NORM_PERCENT ? "percent" : "none"));
+  return dw_figure(out, x, "frequency", "frequency", dw_args(f, "models log legend"));
+}
+
 static const mi_arg_t ARGS_DECONTAM[] = {
   MI_ARG("counts"), MI_ARG_NULL("conc"), MI_ARG_NULL("neg"), MI_ARG_NULL("data"), MI_ARG_INT("margin", 1),
   MI_ARG_CHOICES("method", "auto frequency prevalence combined minimum either both"), MI_ARG_NULL("batch"), MI_ARG_CHOICES("batch_combine", "minimum product fisher"),
   MI_ARG_DBL("threshold", 0.1), MI_ARG_STR("norm", "percent"), MI_ARG_CPUS, MI_ARGS_END };
 static const mi_arg_t ARGS_DECONTAM_NOT[] = {
   MI_ARG("counts"), MI_ARG("neg"), MI_ARG_NULL("data"), MI_ARG_INT("margin", 1), MI_ARG_DBL("threshold", 0.5), MI_ARG_STR("norm", "percent"), MI_ARG_CPUS, MI_ARGS_END };
+static const mi_arg_t ARGS_PLOT_FREQUENCY[] = {
+  MI_ARG("counts"), MI_ARG("features"), MI_ARG("conc"), MI_ARG_NULL("neg"), MI_ARG_NULL("data"), MI_ARG_INT("margin", 1), MI_ARG_STR("norm", "percent"),
+  MI_ARG_LGL("models", 1), MI_ARG_LGL("log", 1), MI_ARG_STR("legend", "right"), MI_ARG("..."), MI_ARGS_END };
 
 const mi_fn_t FNS_DECONTAM[] = {
-  { "decontam",     run_decontam,     ARGS_DECONTAM },
-  { "decontam_not", run_decontam_not, ARGS_DECONTAM_NOT },
+  { "decontam",       run_decontam,       ARGS_DECONTAM },
+  { "decontam_not",   run_decontam_not,   ARGS_DECONTAM_NOT },
+  { "plot_frequency", run_plot_frequency, ARGS_PLOT_FREQUENCY },
   { NULL, NULL, NULL }
 };

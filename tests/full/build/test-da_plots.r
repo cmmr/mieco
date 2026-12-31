@@ -267,7 +267,6 @@ source('../figure_parts.r', local = TRUE)
   expect_true(invisibly(tp, type = 'effect'))
   expect_true(startsWith(heads(dt)$sub, 'a (n = 6) vs b (n = 6): '))
   expect_true(startsWith(heads(da_ttest(x, grp, pseudocount = 1, cpus = 1L))$sub, 'a (n = 6) vs all others (n = 12): '))
-  expect_identical(plot_pct(0.95), '95%')
   # Counts in the subtitle; what filled points mean, and what is left out,
   # in the caption.
   f3 <- fs[fs$covariate == 'grpb', ][1:3, ]

@@ -22,8 +22,10 @@ static const char *name_of (const mi_node *d, int i) {
 // dist_finite_check(): an error that names the samples
 // of the first infinite distances.
 //------------------------------------------------------
-void mi_dist_finite (const mi_node *d, int n) {
-  
+void mi_dist_finite (const mi_node *d, int n) { mi_dist_finite_of(d, n, "clust"); }
+
+void mi_dist_finite_of (const mi_node *d, int n, const char *arg) {
+
   size_t n_bad = 0;
   for (size_t k = 0; k < d->n; k++) n_bad += !mi_isfinite(d->v.d[k]);
   if (!n_bad) return;
@@ -50,7 +52,7 @@ void mi_dist_finite (const mi_node *d, int n) {
   mi_condition_t c = {
     mi_text("The samples can't be clustered: %d %s not finite (NaN or infinite), between %s.%s", (int) n_bad, n_bad == 1 ? "distance is" : "distances are", text,
             metric ? mi_text(" %s may not be defined for these values: check its `norm`.", metric) : ""),
-    NULL, "clust", mi_strings(who, n_who), NULL, 0, 0 };
+    NULL, arg, mi_strings(who, n_who), NULL, 0, 0 };
   mi_raise(&c);
 }
 

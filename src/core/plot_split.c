@@ -12,7 +12,7 @@
 // The levels.
 //======================================================
 // panel_choice() and split_pick(): the levels to draw.
-static const int *panels_of (const mi_node *args, const char *const *names, int n, const char *by, int *n_shown, int *of) {
+const int *pl_panels (const mi_node *args, const char *const *names, int n, const char *by, int *n_shown, int *of) {
   const mi_node *x = pl_given(args, "panels"), *m = mi_node_get(args, "max_panels");
   int           *at = (int *) mi_alloc((size_t) (x && x->n > (size_t) n ? x->n : (size_t) n) + 1, sizeof(int)), k = 0;
   double         most = 12;
@@ -98,7 +98,7 @@ void pl_split_read (const mi_node *x, const mi_node *args, pl_split_t *s) {
   lv->name     = mi_labels(lev->v.list[0]);
   lv->by       = by && by->type == MI_T_STRING ? by->v.s[0] : NULL;
   lv->untested = adjust ? "Not tested" : "No result";
-  lv->shown    = panels_of(args, lv->name, n, lv->by, &lv->n_shown, &lv->of);
+  lv->shown    = pl_panels(args, lv->name, n, lv->by, &lv->n_shown, &lv->of);
   s->shown     = (char *) mi_alloc((size_t) n + 1, 1);
   memset(s->shown, 0, (size_t) n + 1);
   for (int k = 0; k < lv->n_shown; k++) s->shown[lv->shown[k]] = 1;

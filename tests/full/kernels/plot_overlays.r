@@ -1,10 +1,7 @@
 # Copyright (c) 2026 mieco authors
 # Licensed under the MIT License: https://opensource.org/license/mit
-
-
-# Group overlays for plot_mieco_ord() and plot_ternary(): ellipses (or,
-# on one axis, intervals), convex hulls and spiders, one per group. See
-# "Ellipses, hulls and spiders" in ?ord_plots and plans/ord_ellipses.md.
+#
+# From R/plot_overlays.r, for the tests alone: README.md, here.
 #
 # No reference code was read. The normal-theory regions are textbook
 # (Hotelling 1931; Friendly, Monette & Fox 2013). The data ellipse's radius
@@ -14,6 +11,77 @@
 # (cluster::ellipsoidhull(), Titterington 1976) were settled from those
 # functions' documentation and outputs only.
 
+
+# The kinds of `ellipses`, in the order the docs list them.
+PLOT_ELLIPSE_KINDS <- c('confidence', 'prediction', 'data', 'data_t', 'sd', 'se', 'ehull')
+
+
+# Checks `ellipses` (a kind, or its unique prefix) and `conf_level`.
+# Returns the canonical kind, or 'none'.
+plot_ellipses_arg <- function (ellipses, conf_level, kinds = PLOT_ELLIPSE_KINDS) {
+
+  all <- c('none', kinds)
+  msg <- paste0(
+    '`ellipses` must be ', paste0('"', all[-length(all)], '"', collapse = ', '),
+    ' or "', all[[length(all)]], '".' )
+  if (!is.character(ellipses) || length(ellipses) != 1L || is.na(ellipses) || !nzchar(ellipses))
+    stop_input(msg, arg = 'ellipses')
+
+  kind <- if (ellipses %in% all) ellipses else {
+    hit <- all[startsWith(all, ellipses)]
+    if (length(hit) > 1L)
+      stop_input(sprintf(
+        '`ellipses = "%s"` is ambiguous: it could be %s.', ellipses,
+        paste0('"', hit, '"', collapse = ' or ') ), arg = 'ellipses')
+    if (length(hit) == 0L) stop_input(msg, arg = 'ellipses')
+    hit
+  }
+
+  if (is.null(conf_level)) {
+    if (!kind %in% c('none', 'sd', 'se', 'ehull'))
+      stop_input(
+        '`conf_level = NULL` (one standard deviation or error) is for ',
+        '`ellipses = "sd"` or `"se"`.', arg = 'conf_level' )
+  }
+  else if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
+           !(conf_level > 0 && conf_level < 1)) {
+    stop_input('`conf_level` must be a single number strictly between 0 and 1.', arg = 'conf_level')
+  }
+
+  kind
+}
+
+
+# Checks `hulls`: TRUE or FALSE.
+plot_hulls_arg <- function (hulls) {
+  if (!isTRUE(hulls) && !isFALSE(hulls))
+    stop_input('`hulls` must be TRUE or FALSE.', arg = 'hulls')
+  hulls
+}
+
+
+# Checks `spiders`: FALSE, TRUE (centroids), "centroid" or "median" (or a
+# prefix). Returns NULL, 'centroid' or 'median'.
+plot_spiders_arg <- function (spiders) {
+  if (isFALSE(spiders)) return (NULL)
+  if (isTRUE(spiders))  return ('centroid')
+  if (is.character(spiders) && length(spiders) == 1L && !is.na(spiders) && nzchar(spiders)) {
+    i <- pmatch(spiders, c('centroid', 'median'))
+    if (!is.na(i)) return (c('centroid', 'median')[[i]])
+  }
+  stop_input('`spiders` must be TRUE, FALSE, "centroid" or "median".', arg = 'spiders')
+}
+
+
+# Checks `fill`: FALSE (0), TRUE (0.25), or an opacity from 0 to 1.
+# Returns the opacity.
+plot_fill_arg <- function (fill) {
+  if (isFALSE(fill)) return (0)
+  if (isTRUE(fill))  return (0.25)
+  if (!is.numeric(fill) || length(fill) != 1L || is.na(fill) || fill < 0 || fill > 1)
+    stop_input('`fill` must be TRUE, FALSE, or an opacity from 0 to 1.', arg = 'fill')
+  as.double(fill)
+}
 
 # The kinds of `ellipses`, in the order the docs list them.
 PLOT_ELLIPSE_KINDS <- c('confidence', 'prediction', 'data', 'data_t', 'sd', 'se', 'ehull')
@@ -97,29 +165,12 @@ core_overlay <- function (.what, .z = NULL, ...)
   .Call(C_mieco_call, '.overlay', list(what = .what, z = if (!is.null(.z)) unname(.z) * 1, ...), cpu_limits())
 
 
-# The mean and covariance: list(center, cov); of the weighted points,
-# stats::cov.wt()'s unbiased one.
-plot_moments <- function (Z, w = NULL) core_overlay('moments', Z, w = w)
-
-# Those of a multivariate t distribution with `nu` degrees of freedom (as
-# MASS::cov.trob()), and of the spanning ellipse (as cluster::ellipsoidhull()).
-plot_trob      <- function (Z, nu = 5, tol = 0.01, maxit = 25L) core_overlay('trob', Z, nu = nu, tol = tol, maxit = as.integer(maxit))
-plot_ehull_fit <- function (Z, tol = 0.01, maxit = 5000L)       core_overlay('ehull', Z, tol = tol, maxit = as.integer(maxit))
-
-
-# The squared Mahalanobis radius of a `kind` region for m points in p
-# dimensions, at `conf_level` (NULL: one standard deviation or error), with
-# `sw2` = sum(w^2) of the normalized weights (1 / m unweighted), which 'se'
-# uses: the covariance of the (weighted) mean is S * sw2.
-plot_ellipse_r2 <- function (m, kind, conf_level, p = 2L, sw2 = 1 / m)
-  core_overlay('radius2', m = as.integer(m), kind = kind, conf_level = conf_level, p = p, sw2 = sw2)
-
-
 # The `kind` ellipse of the points `Z` (m x 2): list(xy = 200 points (200 x 2),
 # center, cov, r2), the curve (z - center)' cov^-1 (z - center) = r2. NULL for
 # fewer than 3 points or a singular covariance.
 plot_ellipse <- function (Z, kind, conf_level, w = NULL)
   core_overlay('region', Z, kind = kind, conf_level = conf_level, w = w)
+
 
 # The one-axis form, of the values `z`: list(range = c(low, high), center, var,
 # r2), or NULL for fewer than 2 values or none apart. 'ehull' gives the range.
@@ -145,10 +196,6 @@ plot_spider_center <- function (Z, how, w = NULL) {
   if (!is.null(ctr)) stats::setNames(ctr, colnames(Z))
 }
 
-
-#--------------------------------------------------
-# All the overlays of a plot.
-#--------------------------------------------------
 
 # The overlays of the points `Z` (n x p, p = 1 or 2) in the groups `g`
 # (draw_groups()'s list) coloured by `look` (ord_plot_look()'s), with the
@@ -253,3 +300,19 @@ plot_overlay_caption <- function (kind, conf_level, hulls, spiders, weighted = F
     if (!is.null(spiders)) paste0('spiders to ', spiders, 's'),
     if (weighted) 'weighted by sample totals' )
 }
+
+
+# Those of a multivariate t distribution with `nu` degrees of freedom (as
+# MASS::cov.trob()), and of the spanning ellipse (as cluster::ellipsoidhull()).
+plot_trob      <- function (Z, nu = 5, tol = 0.01, maxit = 25L) core_overlay('trob', Z, nu = nu, tol = tol, maxit = as.integer(maxit))
+
+
+plot_ehull_fit <- function (Z, tol = 0.01, maxit = 5000L)       core_overlay('ehull', Z, tol = tol, maxit = as.integer(maxit))
+
+
+# The squared Mahalanobis radius of a `kind` region for m points in p
+# dimensions, at `conf_level` (NULL: one standard deviation or error), with
+# `sw2` = sum(w^2) of the normalized weights (1 / m unweighted), which 'se'
+# uses: the covariance of the (weighted) mean is S * sw2.
+plot_ellipse_r2 <- function (m, kind, conf_level, p = 2L, sw2 = 1 / m)
+  core_overlay('radius2', m = as.integer(m), kind = kind, conf_level = conf_level, p = p, sw2 = sw2)

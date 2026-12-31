@@ -74,7 +74,14 @@ static const mi_node *write_figure (const cli_job_t *job, const char *type, cons
 }
 
 const mi_node *cli_draw_call (cli_job_t *job, const mi_node *args) {
-  return write_figure(job, job->specs->fn->draws ? job->specs->fn->draws : "", mi_node_get(args, job->specs->param[0]->name), args);
+  const cli_fn_t *fn = job->specs->fn;
+  if (strcmp(fn->draws, CLI_OWN) == 0) {
+    mi_node *x = mi_call(fn->name, args, NULL), *fig = mi_node_attr(x, ".figure");
+    mi_node_set_attr(NULL, x, ".figure", NULL);
+    (void) write_figure(job, mi_node_get(fig, "type")->v.s[0], mi_node_get(fig, "x"), mi_node_get(fig, "args"));
+    return x;
+  }
+  return write_figure(job, fn->draws, mi_node_get(args, job->specs->param[0]->name), args);
 }
 
 void cli_draw (cli_job_t *job, const mi_node *x, const mi_node *data) {

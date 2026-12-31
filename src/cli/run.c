@@ -503,7 +503,7 @@ static mi_node *prepare (cli_job_t *job, mi_findings_t *problems, input_t *in, c
     if (specs->param[k]->type == P_SAMPLES && in[k].value && mi_is_atomic(in[k].value)) call.values[k] = in_order_of(&in[k], call.data);
 
   // A plot takes what it does for this kind of result.
-  if (specs->fn->draws) {
+  if (specs->fn->draws && strcmp(specs->fn->draws, CLI_OWN) != 0) {
     call.drawn = mi_node_get(given, specs->param[0]->name) ? mi_node_get(given, specs->param[0]->name) : in[0].value;
     call.own   = given ? specs : cli_figure_specs(specs->fn, call.drawn);
   }

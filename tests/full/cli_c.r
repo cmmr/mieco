@@ -671,7 +671,16 @@ cli_fixture_cases <- function () {
     c('check', 'plot_scatter', '--x', 'pcoa20.moxi', '--axes', '2', '3'), c('plot_scatter', '--x', 'pcoa20.moxi', svg, '--plot.main', 'A'), c('plot_scatter', '--x', 'pcoa20.moxi', svg, '--plot.type', 'scatter', '--plot.width', '5'), c('plot_scatter', '--x', 'pcoa20.moxi', '--plot', 'new.xyz'),
     c('plot_scatter', '--x', 'pcoa20.moxi', svg, '--nope', '1'), c('plot_scatter', '--x', 'pcoa20.moxi', svg, '--part', 'x', '-'), c('plot_heatmap', '--x', 'bray20.moxi', svg, '--col', 'Viridis'), c('plot_heatmap', '--x', 'bray20.moxi', svg, '--col', 'red'),
     c('plot_box', '--x', 'kw20.moxi', svg, '--p_max', '1', '--plot.width', '5', r), c('plot_box', '--x', 'kw20.moxi', svg, '--p_max', '3'), c('plot_network', '--x', 'net20.moxi', svg, '--labels', 'false', '--curved'), c('plot_curve', '--x', 'pcoa20.moxi', svg, '--samples', 'a'),
-    c('plot_scatter', '--help'), c('help', 'plot_curve'), c('plot_tree', '--help'), c('schema', 'plot_volcano') ),
+    c('plot_scatter', '--help'), c('help', 'plot_curve'), c('plot_tree', '--help'), c('schema', 'plot_volcano'),
+    # A plot of a table, and the table that is drawn.
+    c('plot_composition', s, svg), c('plot_composition', n, m, '--groups', 'g3', svg, '--out', '-', '--result', 'new.moxi'), c('plot_composition', s, '--split', 'grp', '--groups', 'g3', svg, '--out', 'new.tsv'), c('plot_composition', s, '--split', 'miss', svg, '--messages', 'json'),
+    c('plot_composition', s, '--heatmap', '--n_features', '4', '--clust', 'average', svg, '--main', 'A <b>', '--xlab', 'x', '--col', 'green', 'gray', 'blue', '#010203', 'red'), c('plot_composition', s, '--heatmap', '--split', 'grp', svg), c('plot_composition', s, svg, '--n_features', '0'),
+    c('plot_composition', s, svg, '--plot.main', 'A'), c('plot_composition', s), c('plot_composition', s, svg, '--groups', 'zz'), c('plot_composition', '--help'), c('check', 'plot_composition', s, '--clust', 'x'), c('check', 'plot_composition', s, '--groups', 'grp', '--main', 'A'),
+    c('plot_composition', s, svg, '--null', 'legend', '--plot.width', '5', '--plot.height', '4', '--part', 'x', '-'), c('plot-abundance', s, svg, '--out', '-', '--result', 'new.moxi'), c('plot_abundance', s, '--groups', 'grp', '--annotations', 'x', 'g3', '--norm', 'clr', '--cell_values', svg),
+    c('plot_abundance', s, '--split', 'grp', '--group_means', svg, '--out', 'new.tsv'), c('plot_abundance', n, '--dm', 'bray20.moxi', '--n_features', '5', '--other', '--col', 'viridis', svg, '--caption', 'C'), c('plot_abundance', s, '--metric', 'unweighted_unifrac', svg), c('plot_abundance', s, '--null', 'clust', svg, '--out', 'new.tsv', '--call', '-'),
+    c('plot_ternary', n, m, '--parts', 'F1', 'F2', 'F3', '--groups', 'grp', '--ellipses', 'conf', '--center', svg, '--out', '-', '--result', 'new.moxi'), c('plot_ternary', n, m, '--groups', 'Body Site', '--labels', '3', svg, '--out', 'new.tsv'), c('plot_ternary', n, m, '--groups', 'grp', svg),
+    c('coda_dendrogram', s, svg, '--out', '-', '--result', 'new.moxi'), c('coda_dendrogram', n, m, '--groups', 'grp', '--type', 'mean', '--horiz', 'false', '--limits', '-2', '2', '--main', 'M', svg), c('coda_dendrogram', '--counts', 'cols.tsv', '--tree', 'tree.nwk', svg, '--out', 'new.tsv'),
+    c('plot_frequency', n, m, '--features', 'F1', 'F5', '--conc', '@load20.tsv', svg, '--out', '-', '--result', 'new.moxi'), c('plot_frequency', n, m, '--features', 'F1', '--conc', 'x', svg), c('plot_frequency', n, m, '--features', 'F1', svg), c('plot_frequency', '--counts', 'v20.moxi', '--features', 'F2', '--conc', 'conc', on, svg, '--out', '-') ),
     # Names whose digits say which.
     if ('da_test' %in% native_functions()) lapply(c('ANCOM-BC2', 'ancom-bc', 'ALDEx3', 'MaAsLin 2', 'MaAsLin 4', 'maaslin', 'pcoa'), function (x) c('check', 'da_test', n, m, '--groups', 'grp', '--test', x)))
 }
@@ -723,9 +732,10 @@ cli_probe_cases <- function (fx = cli_fixtures()) {
     # (A gzipped or a second name isn't needed: `fn-arg.tsv`.)
     words <- sub(paste0(dir, '/'), '', cli_command(fn, probes[[fn]], fx, dir), fixed = TRUE)
     kind  <- mieco_schema(fn)$returns
-    x     <- suppressWarnings(suppressMessages(eval(probes[[fn]], fx)))
+    plot  <- cli_draws(fn)
+    x     <- if (!plot) suppressWarnings(suppressMessages(eval(probes[[fn]], fx)))
     parts <- c(if (is_mieco(x)) intersect(result_parts(x), kind$parts), if (inherits(x, 'dist')) 'matrix')
-    c(words, '--out', 'new.tsv', '--result', 'new.moxi', unlist(lapply(parts, function (p) c('--part', p, paste0('new-', p, '.tsv')))))
+    c(words, if (plot) c('--plot', 'new.svg'), '--out', 'new.tsv', '--result', 'new.moxi', unlist(lapply(parts, function (p) c('--part', p, paste0('new-', p, '.tsv')))))
   })), recursive = FALSE)
   names <- sort(list.files(dir), method = 'radix')
   sums  <- unname(tools::md5sum(file.path(dir, names)))

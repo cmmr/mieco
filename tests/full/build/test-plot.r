@@ -680,17 +680,6 @@ source('../figure_parts.r', local = TRUE)
   expect_identical(plot_num(NA), 'NA')
   expect_identical(plot_p(0.001), '0.001')
   expect_identical(plot_cap('spearman'), 'Spearman')
-  expect_identical(plot_count(TRUE, 'n'), Inf)
-  expect_identical(plot_count(FALSE, 'n'), 0)
-  expect_identical(plot_count(2.7, 'n'), 2)
-  expect_null(plot_legend_pos(NULL))
-  expect_null(plot_legend_pos(FALSE))
-  # Legends are drawn outside the plot: the old keywords of a position
-  # inside it go to the nearest side.
-  expect_identical(plot_legend_pos('topleft'), 'right')
-  expect_identical(plot_legend_pos('bottomleft'), 'bottom')
-  expect_identical(plot_legend_pos('right'), 'right')
-  expect_error(plot_legend_pos('middle'), '`legend` must be "right", "bottom"')
 
   grDevices::dev.off()
 
@@ -763,8 +752,6 @@ source('../figure_parts.r', local = TRUE)
   attributes(ord0) <- c(list(dim = c(150L, 0L)), attributes(ord)[setdiff(names(attributes(ord)), c('dim', 'dimnames'))])
   expect_error(plot(ord0), '`x` has no axes to plot')
   expect_error(plot(ord, 'Species', data = list(Species = iris$Species)), '`data` must be a data.frame')
-  look <- ord_plot_look(list(f = NULL, values = c(1, 1 + 1e-15)), NULL, NULL)
-  expect_identical(length(look$legend), 2L)
   iso <- isomap(dm, radius = 0.5, cpus = cpus)
   expect_identical(ord_caption(iso), 'Neighbours within a radius of 0.5')
   pcn <- pca(iris[, 1:4], cpus = cpus)
@@ -775,7 +762,6 @@ source('../figure_parts.r', local = TRUE)
   # The shared helpers.
   expect_identical(plot_p(NA), 'NA')
   expect_identical(plot_p(numeric(0)), 'NA')
-  expect_identical(plot_pct(NA), '')
   expect_error(plot(envfit(ord, iris, permutations = 0, cpus = cpus), p_max = 'a'), '`p_max` must be a single number')
 
 

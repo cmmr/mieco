@@ -73,7 +73,7 @@ def arguments(fn):
 @functools.lru_cache(maxsize=None)
 def native():
     """The functions that the core runs and a command has, in order: the C program's list, without
-    its plots of a result (``plot_*``), which are ``Result.plot()`` in Python and ``--plot`` elsewhere,
+    its plots of a result (``plot_scatter``), which are ``Result.plot()`` in Python and ``--plot`` elsewhere,
     and without ``predict``, which is no function: ``Result.predict()`` in Python, and a wrapper of its
     own in galaxy_tools.py and nfcore_modules.py."""
     text = read("src/cli/schema_data.c")
@@ -83,7 +83,12 @@ def native():
         fns.remove("predict")
     if len(fns) < 200 or set(fns) - set(schema()["functions"]):
         raise SystemExit("data-raw/bindings/common.py: the list of functions in src/cli/schema_data.c isn't as it was.")
-    return tuple(sorted(fn for fn in fns if not fn.startswith("plot_")))
+    return tuple(sorted(fn for fn in fns if "kinds" not in entry(fn)))
+
+
+def draws(fn):
+    """Whether it draws a figure, of what it makes of a table (``plot_composition``)."""
+    return bool(entry(fn)["returns"].get("figure"))
 
 
 @functools.lru_cache(maxsize=None)

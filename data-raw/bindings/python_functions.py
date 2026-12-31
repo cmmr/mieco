@@ -281,6 +281,9 @@ def parameter(name, a):
 def returns(fn):
     page = pages().get(fn, {})
     kind, p = kinds(fn), parts(fn)
+    if common.draws(fn):
+        text = re.sub(r"^Invisibly, (.)", lambda m: m[1].upper(), Text(words).paragraphs(page.get("value", [])))
+        return ["Figure", *wrap(f"The figure, a `mieco.Figure`. Its `table` is what R's function returns, a `Result`. {text}", "    ")]
     out = ["Result", "    " + (f"Of kind {', '.join(f'`{k}`' for k in kind)}." if kind else "What the function gives, as R has it.")]
     if p:
         out[-1] += f" Its tables, for `to_frame()`: {', '.join(f'`{json_text(x)}`' for x in p)}."
@@ -336,8 +339,10 @@ def example(fn):
     last = code(fn, given)
     study = "study" in " ".join([*lines, last])
     out = [">>> import mieco"] + ([">>> study = mieco.example()"] if study else [])
-    for line in [*lines, f"r = {last}"]:
+    for line in [*lines, f"{'figure' if common.draws(fn) else 'r'} = {last}"]:
         out += statement(line)
+    if common.draws(fn):
+        return out + [">>> text = figure.svg()", ">>> table = figure.table.to_frame()"]
     if fn in ("root_midpoint", "prune_tree", "read_tree"):
         return out + [">>> text = r.to_newick()"]
     return out + [">>> table = r.to_frame()"]
@@ -369,6 +374,7 @@ def documentation(fn):
     lines += ["Parameters", "----------"]
     for name, a in args.items():
         if name == "...":
+            lines += ["width, height : float, default 7", "    The size of the page, in inches."] if common.draws(fn) else []
             lines.append("**kwargs")
         else:
             lines.append(f"{python_name(name)} : {describe(a)}")
@@ -403,11 +409,14 @@ def source(fn):
             star = True
         out.append(f"{python_name(name)}: {annotation(a)}" + ("" if required else f" = {'DEFAULT' if keyed else default(a)}"))
         seen_default = seen_default or not required
+    if common.draws(fn):
+        out += [*([] if star else ["*"]), "width: float = 7", "height: float = 7"]
     if dots:
         out.append("**kwargs: Any")
     text = documentation(fn).replace("\\", "\\\\").replace('"""', '\\"\\"\\"')
     body = "\n".join(("    " + line) if line else "" for line in text.splitlines())
-    return "@native\ndef {}(\n{}\n) -> Result:\n    \"\"\"{}\n    \"\"\"\n".format(fn, "\n".join(f"    {p}," for p in out), body.lstrip())
+    result = "Figure" if common.draws(fn) else "Result"
+    return "@native\ndef {}(\n{}\n) -> {}:\n    \"\"\"{}\n    \"\"\"\n".format(fn, "\n".join(f"    {p}," for p in out), result, body.lstrip())
 
 
 def files():
@@ -422,7 +431,9 @@ def files():
         names = [t for t in ("Any", "Callable", "Literal", "Mapping", "Sequence", "Union") if re.search(rf"\b{t}\b", re.sub(r'"""[\s\S]*?"""', "", body))]
         own = [t for t in sorted({v for v in TYPES.values() if v.isidentifier() and v[0].isupper()} - {"Result"}) if re.search(rf"\b{t}\b", re.sub(r'"""[\s\S]*?"""', "", body))]
         text = HEAD + "# mypy: disable-error-code=empty-body\n\n" + f'"""{head[g]}."""\n\nfrom __future__ import annotations\n\n'
-        text += f"from typing import {', '.join(names)}\n\nfrom .._call import native\nfrom .._result import Result\n"
+        text += f"from typing import {', '.join(names)}\n\nfrom .._call import native\n"
+        text += "from .._plot import Figure\n" if "-> Figure:" in body else ""
+        text += "from .._result import Result\n" if "-> Result:" in body else ""
         text += f"from .._types import {', '.join(['DEFAULT', *own])}\n\n__all__ = [\n" + "".join(f'    "{fn}",\n' for fn in groups[g]) + "]\n\n\n" + body
         out[f"{FOLDER}/{g}.py"] = text
     text = HEAD + '"""The functions that the core runs, by topic."""\n\n'

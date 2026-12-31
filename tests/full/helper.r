@@ -180,6 +180,19 @@ native_differ <- function (cases) {
   names(cases)[!ok]
 }
 
+# The value of a call; of a function that draws what it computes, with the figure, as the
+# core lays it out for a page of its own (numbers that no device has a part in).
+DRAW_FNS <- c('plot_abundance', 'plot_composition', 'plot_frequency', 'plot_ternary', 'coda_dendrogram')
+value_of <- function (fn, args) {
+  if (!fn %in% DRAW_FNS) return (do.call(fn, args, quote = TRUE))
+  value  <- NULL
+  old    <- PLOT_CORE$r_colors
+  on.exit(PLOT_CORE$r_colors <- old)
+  PLOT_CORE$r_colors <- TRUE
+  figure <- core_page(7, 7, function () value <<- withVisible(do.call(fn, args, quote = TRUE)))
+  c(value, list(figure = figure))
+}
+
 # For the functions whose R code is gone, whose body is a call of the native one
 # (native_fn(), R/native_call.r): what that code gave, in every case that was
 # stored (data-raw/expected/native_stored.r), against what they give now. `file` is
@@ -219,7 +232,7 @@ native_stored_differ <- function (file, tol = NULL, fns = NULL, path = file.path
   if (!is.null(fns)) which <- which[ref$fns[ref$fn] %in% fns]
   within <- function (fn) if (!is.null(tol)) tol else if (fn %in% names(STORED_TOL)) STORED_TOL[[fn]] else 1e-9
   args  <- function (i) stats::setNames(lapply(ref$args[[i]], function (k) ref$pool[[k]]), ref$names[[ref$named[[i]]]])
-  out   <- function (i) call_outcome(do.call(ref$fns[[ref$fn[[i]]]], args(i), quote = TRUE))
+  out   <- function (i) call_outcome(value_of(ref$fns[[ref$fn[[i]]]], args(i)))
   ok <- vapply(which, function (i) {
     now <- native_digest(out(i))
     if (!identical(now$said, ref$said[[ref$heard[[i]]]])) return (FALSE)

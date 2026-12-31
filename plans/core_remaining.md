@@ -6,7 +6,8 @@ weren't, what each takes from R, and whether it can move; then what was moved, a
 `geo_dist()`, `dbmem()`, `moran_i()`, `beta_partition()`, `beta_partition_multi()`, `subject_summary()`,
 `composition_power()` and `da_sensitivity()` are the core's, in R, Python and the C program. What still
 computes in R is what mgcv fits, and tables that are made to be drawn. (Since 2026-12-31 also the listers,
-`alpha_table()`, `da_table()`, `split_level()` and `methods_text()`, 317: "The small functions", below.)
+`alpha_table()`, `da_table()`, `split_level()` and `methods_text()`, 317: "The small functions", below; and the five that draw a
+table, 322: [core_plots.md](core_plots.md), "Functions that draw what they compute". Only mgcv's two are left.)
 
 The list is every export of `NAMESPACE` whose body has neither `native_fn()` nor `native_predict()`, without
 what computes nothing of its own: printing, the replay of plots (`plot_<kind>()`, one line each in `R/plot_fns.r`),
@@ -27,8 +28,8 @@ the command line (`mieco_cli()`), the schema (`mieco_schema()`, `mieco_check()`,
 | `alpha_gam()`, and `alpha_test(test = "gam")` | 900 | **mgcv** (GPL): `gam()`, `predict.gam()`, `summary.gam()`, `s()`, `nb()`, `betar()` | not started: below |
 | `ord_surface()` | 600 | **mgcv**: `gam()`, `te()`, `nb()`, `tw()`; `glm()`, `poly()` for the plain surfaces | not started: below |
 | `split_run()` (not exported; `R/split.r`) | 1,800 | it runs *R* functions, with their environments and calls | goes with the last function that needs it: below |
-| `coda_dendrogram()` | 450 | draws, and returns a table; `log_ratio_coords`, `hclust_tree()` are the core's | can: below |
-| `plot_abundance()`, `plot_composition()`, `plot_ternary()`, `plot_frequency()` | 1,900 | the table that is drawn is made in R (kernels in C: `composition_barplot.c`, `ternary_plot.c`), the drawing is the core's | can, but it is a plot's work ([core_plots.md](core_plots.md)) |
+| `coda_dendrogram()` | 450 | draws, and returns a table; `log_ratio_coords`, `hclust_tree()` are the core's | **moved** |
+| `plot_abundance()`, `plot_composition()`, `plot_ternary()`, `plot_frequency()` | 1,900 | the table that is drawn is made in R (kernels in C: `composition_barplot.c`, `ternary_plot.c`), the drawing is the core's | **moved** ([core_plots.md](core_plots.md)) |
 | `alpha_table()`, `da_table()`, `split_level()` | 150 | only re-arrange a result | **moved** (`result_parts()` is `.result_parts` in the core, for the other bindings) |
 | `read_biom()`, `write_biom()`, `read_moxi()`, `read_result()`, `write_result()` | 250 | R's objects of other packages around the core's readers | are calls of the core already, under other names |
 | `blas_threads()` | 10 | sets R's BLAS | no: about R itself |
@@ -162,12 +163,6 @@ It does not fit the core, which has its own (`frame_split.c`). *Recommendation:*
 (`native_sides()` does it already for `alpha_test()`), and then cut `R/split.r` to what the two mgcv functions need: some 600 of its 1,800 lines, with
 no change for a user. Not done here: the registry `SPLIT_FNS` in the same file is the source of the core's table, and
 its help pages are made from it, so it wants a pass of its own.
-
-### `coda_dendrogram()`
-
-Its table (the balances' means, variances and quantiles by group, and the layout) needs nothing of R. What stops a one-line body is that it draws while it
-computes, and returns its table invisibly. *Recommendation:* with `plot_abundance()` and the others that make a table to draw:
-a `.coda_dendrogram` of the core's that gives the table and the figure's parts, as `plot_tree()` has.
 
 
 ## Open decisions, each with a recommendation
