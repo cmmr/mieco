@@ -168,7 +168,8 @@
 #' * `data`: metadata of the new samples, for a fit with a `given` formula
 #'   or column names. Default: `NULL`.
 #' * `given`: for a fit whose `given` was a data frame, the new samples'
-#'   covariates, as a data frame with the same columns. Default: `NULL`.
+#'   covariates, as a data frame with the same columns, or an object with such
+#'   sample metadata, as `data` takes. Default: `NULL`.
 #' * `margin`: `1` if the new samples are rows, `2` if columns. Default:
 #'   `1`.
 #' * `type`: `'link'`, the linear predictor (the log odds for a binomial

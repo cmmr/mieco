@@ -414,7 +414,9 @@ study_keys <- function (from) if (inherits(from, 'moxi')) moxi_roles(from) %||% 
 OBJECTS <- c('rbiom', 'phyloseq', 'SummarizedExperiment', 'moxi')
 
 native_data <- function (fn, args) {
-  if (inherits(args[['data']], OBJECTS)) args['data'] <- list(native_record(sample_data(args[['data']]), args[['data']]))
+  # (A model's `given` is a table of covariates, as `data` is: predict().)
+  for (nm in c('data', if (fn %in% c('.predict', '.predict_new')) 'given'))
+    if (inherits(args[[nm]], OBJECTS)) args[nm] <- list(native_record(sample_data(args[[nm]], nm), args[[nm]]))
   if (!is.null(args[['data']]) || !inherits(args[['counts']], OBJECTS) || fn %in% FROM_COUNTS_SKIP) return (args)
   if (fn == 'da_sensitivity') fn <- 'da_test'   # (To which it passes them on.)
   if (!'data' %in% native_takes(fn)) return (args)

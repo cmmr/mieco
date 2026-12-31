@@ -275,15 +275,19 @@ static void add_given (const mi_frame_t *f, const mi_node *object, int n, const 
   mi_formula_err_t err = { 0 };
   mi_given_t       des;
   int             *rows, *at, q, status;
-  if (mi_data_read(mi_sample_data(x), &d, &err) || mi_match_rows(samples ? samples->v.s : NULL, n, d.rows, d.n, "`counts`", mi_text("`%s`", arg), "row", &rows, &err)) mi_formula_raise(&err);
+  if (mi_data_read(mi_sample_data(x), &d, &err) || mi_match_rows(samples ? samples->v.s : NULL, n, d.rows, d.n, "`counts`", mi_text("`%s`", arg), "row", &rows, &err)) {
+    mi_formula_say_data(&err, arg);
+    mi_formula_raise(&err);
+  }
   if (!text || !text->n || (text->type != MI_T_STRING && text->type != MI_T_FORMULA) || !cov || cov->type != MI_T_DOUBLE || !names) mi_input_error("object", NULL, "`object` is damaged: its covariates can't be read.");
   status = mi_given_design(text->v.s[0], d.node, xlevels, rows, n, IS_NULL(fit) ? NULL : fit, &des, &err);
   q      = (int) cov->n;
   // (Without a sample that has them all, nothing can be said of any, whatever the columns are.)
   if (!status && !des.frame.n) { for (int i = 0; i < n; i++) eta[i] = MI_NA_REAL; return; }
   if (status || mi_match_names(names->v.s, q, des.x.columns, des.x.p, &at)) check_types(&des.terms, d.node, arg, xlevels, rows, n);
-  if (status) {
-    mi_formula_say(&err, "`given`", "given");
+  if (status) {   // (The formula was right for the fit: what is wrong is the table.)
+    mi_formula_say_data(&err, arg);
+    mi_formula_say(&err, "`given`", arg);
     mi_formula_raise(&err);
   }
   double *z = cells(n, q), *add = doubles((size_t) n);
@@ -418,6 +422,12 @@ static const mi_node *counts_in (const mi_node *x) {
   return out;
 }
 
+// The new samples' covariates: of a study, its metadata.
+static const mi_node *covariates_in (const mi_node *x) {
+  const mi_dataset_t *d = mi_dataset_in(x);
+  return !d ? x : d->part.data ? d->part.data : mi_node_null(NULL);
+}
+
 static mi_node *run_predict (const mi_node *args) {
   const char *fn = method_for(mi_node_get(args, "object"));
   if (!fn) mi_input_error("object", NULL, "This result is not a model: predict() is for results of random_forest(), coda_lasso(), elastic_net(), splsda() and diablo().");
@@ -425,10 +435,9 @@ static mi_node *run_predict (const mi_node *args) {
   const mi_node *names = mi_node_attr(args, "names");
   mi_node       *out   = mi_node_new(NULL, MI_T_LIST, args->n);
   for (size_t k = 0; k < args->n; k++) {
-    const mi_node      *x = args->v.list[k];
-    const mi_dataset_t *d = mi_dataset_in(x);
+    const mi_node *x = args->v.list[k];
     if (strcmp(names->v.s[k], "counts") == 0) x = counts_in(x);
-    else if (d && strcmp(names->v.s[k], "data") == 0) x = d->part.data ? d->part.data : mi_node_null(NULL);
+    else if (strcmp(names->v.s[k], "data") == 0 || strcmp(names->v.s[k], "given") == 0) x = covariates_in(x);
     mi_node_set(NULL, out, k, names->v.s[k], (mi_node *) x);
   }
   return mi_call(fn, out, NULL);
@@ -514,8 +523,8 @@ static mi_node *run_predict_new (const mi_node *args) {
     const mi_node *x  = args->v.list[k];
     int            a  = 0;
     if (strcmp(nm, "model") == 0 || strcmp(nm, "counts") == 0) continue;
-    if (strcmp(nm, "data")  == 0) { data  = x; continue; }
-    if (strcmp(nm, "given") == 0) { given = x; continue; }
+    if (strcmp(nm, "data")  == 0) { data  = covariates_in(x); continue; }
+    if (strcmp(nm, "given") == 0) { given = covariates_in(x); continue; }
     while (table[a].name && strcmp(table[a].name, nm) != 0) a++;
     if (!table[a].name && strcmp(nm, "cpus") == 0) continue;   // (Which every command takes.)
     mi_node_set(NULL, out, n++, nm, (mi_node *) x);

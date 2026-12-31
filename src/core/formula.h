@@ -62,6 +62,8 @@ int mi_formula_fail(mi_formula_err_t *err, int kind, const char *arg, const char
 // The error of another argument that takes a formula: `who`, how messages
 // name it ("`reduced`"), for "`formula`", and `arg` for "formula".
 void mi_formula_say(mi_formula_err_t *err, const char *who, const char *arg);
+// ... and of the argument that the table is, where that isn't `data`.
+void mi_formula_say_data(mi_formula_err_t *err, const char *arg);
 
 
 //======================================================

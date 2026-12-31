@@ -50,6 +50,10 @@
     error, cites each; `alpha_table()` of a result without rows has none.
 * The subtitle of an ordination's contribution biplot has its times sign in
   every locale (it was the letter "x" in one that isn't UTF-8).
+* `predict()` of a fit with covariates takes an rbiom, phyloseq,
+  SummarizedExperiment or moxi object as `given`, as it did as `data`, and
+  names the one of the two that was given in what it says of it ("Not found
+  in `given`").
 * mieco is the successor to ecodive. It starts from ecodive 2.3.2's alpha
   and beta diversity metrics, rarefaction and tree parsing, and adds
   everything listed below. ecodive itself stays on CRAN and at

@@ -94,6 +94,10 @@ def test_covariates_are_the_samples_by_name(model):
     with pytest.raises(mieco.InputError, match="1 sample in `counts` has no row in `data`: 'new2'") as e:
         fit.predict(new, data=meta.drop(index="new2"))
     assert (e.value.arg, e.value.samples) == ("data", ["new2"])
+    for arg in ("data", "given"):
+        with pytest.raises(mieco.InputError, match=f"Not found in `{arg}`: 'day'") as e:
+            fit.predict(new, **{arg: meta.drop(columns="day")})
+        assert e.value.arg == arg
     with pytest.raises(mieco.InputError, match="had in the fit: 'day' is text, not numbers") as e:
         fit.predict(new, data=meta.assign(day=[f"day {d}" for d in meta["day"]]))
     assert (e.value.arg, e.value.columns) == ("data", ["day"])
@@ -101,9 +105,10 @@ def test_covariates_are_the_samples_by_name(model):
 
 @pytest.mark.filterwarnings("ignore::mieco.MiecoWarning")
 def test_a_study_of_new_samples():
-    """A Dataset gives predict() its counts, and its metadata where it is ``data``."""
+    """A Dataset gives predict() its counts, and its metadata where it is ``data`` or ``given``."""
     study = mieco.Dataset(table("new.tsv"), data=metadata("new_meta.tsv").iloc[::-1])
-    for model, args, more in (("coda_lasso", {"data": metadata("new_meta.tsv")}, {"data": study}), ("random_forest", {}, {})):
+    covariates = {"data": metadata("new_meta.tsv")}
+    for model, args, more in (("coda_lasso", covariates, {"data": study}), ("coda_lasso", covariates, {"given": study}), ("random_forest", {}, {})):
         fit = mieco.read_result(DATA / f"{model}.moxi")
         assert fit.predict(study, **more).node.identical(fit.predict(table("new.tsv"), **args).node)
 
