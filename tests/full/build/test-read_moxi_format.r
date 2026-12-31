@@ -469,10 +469,14 @@ for (none in c(FALSE, TRUE)) {
 unlink(out)
 y <- read_moxi(put(changed(bquote({ .(keyed); s$axes[[3]]$flags <- 1 }), TRUE)))
 expect_identical(sample_data(y)$who, c('ben', 'anna', NA))
+# Subjects that are text, with no table of their own: which samples are of one subject.
+y <- read_moxi(put(changed(bquote({ .(keyed); s$arrays$who <- arr('string', c('ben', 'anna', 'ben')) }), TRUE)))
+expect_identical(sample_data(y)$who, c('ben', 'anna', 'ben'))
+expect_identical(moxi_roles(y)[['subject']], 'who')
 broken <- function (message, change) refused(changed(bquote({ .(keyed); .(substitute(change)) })), message)
 broken('names a field that no axis has (15.1)',         s$arrays$subject <- arr('string', 'none'))
 broken('axis 0: its `time_key` names a field that it',  s$arrays$time <- arr('string', 'none'))
-broken('is not a ref to an axis (15.1)',                s$arrays$subject <- arr('string', 'age'))
+broken('is not an enum, a string or a ref to an axis',  s$arrays$subject <- arr('string', 'age'))
 broken('must be one string (15.1)',                     s$attrs[[4]]$flags <- 0)
 
 # A dataset of samples only.
