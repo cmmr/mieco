@@ -32,10 +32,10 @@ local({
   # (split_level() takes a result out of another; its history has the
   # function that made it.)
   fns  <- setdiff(intersect(fns, getNamespaceExports('mieco')), c('methods_text', 'split_level'))
-  reg  <- methods_registry()
+  said <- native_run('.methods_sentences', list(), list())
+  rows <- unlist(lapply(setdiff(WRAPPERS$wrapper, 'normalize'), function (w) paste0(if (w == 'replace_zeros') 'replace_zeros_', list_methods(w)$id)))
   # The wrappers record the method they ran.
-  wrappers <- names(METHODS_WRAPPER_LEADS)
-  left <- setdiff(fns, c(reg$fn, names(METHODS_FNS), wrappers))
+  left <- setdiff(fns, c(rows, said$fn, WRAPPERS$wrapper))
   expect_identical(left, character(0), info = paste(left, collapse = ', '))
 
   # Each key is a reference, and one that the function's help page cites.
@@ -44,11 +44,13 @@ local({
     tags <- vapply(rd, function (x) paste0('', attr(x, 'Rd_tag')), '')
     paste(vapply(rd[tags == '\\references'], rd_text, ''), collapse = ' ')
   }
-  for (fn in names(METHODS_FNS)) {
-    m    <- METHODS_FNS[[fn]]
-    keys <- if (is.function(m$keys)) unique(unlist(lapply(
-      list(list(), list(coverage = 0.9, method = 'random', index = 'hurlbert', method = 'kendall')),
-      m$keys ))) else m$keys
+  # (Of those whose references depend on the arguments, each that they can have.)
+  some <- list(list(), list(coverage = 0.9, method = 'random', index = 'hurlbert', model = 'gnm', groups = 'g'),
+               list(method = 'kendall', index = 'feinsinger'), list(method = 'coleman'), list(method = 'rarefaction'), list(method = 'geodesic'))
+  for (i in seq_along(said$fn)) {
+    fn   <- said$fn[[i]]
+    keys <- if (!is.na(said$keys[[i]])) strsplit(said$keys[[i]], ' ', fixed = TRUE)[[1L]]
+            else unique(unlist(lapply(some, function (a) names(methods_text(structure(1, class = 'mieco', .mieco = list(history = list(list(fn = fn, args = a))))))[-1L])))
     expect_true(all(keys %in% names(REFERENCES)), info = fn)
     txt  <- page_refs(fn)
     for (k in keys) {
@@ -57,7 +59,7 @@ local({
              else grepl(substr(gsub('*', '', REFERENCES[[k]], fixed = TRUE), 1L, 25L), txt, fixed = TRUE)
       expect_true(ok, info = paste(fn, k))
     }
-    expect_true(all(m$show %in% names(formals(get(fn, envir = asNamespace('mieco'))))), info = fn)
+    expect_true(all(strsplit(said$show[[i]], ' ', fixed = TRUE)[[1L]] %in% names(formals(get(fn, envir = asNamespace('mieco'))))), info = fn)
   }
 
   # SIMPER: a sentence naming the method, its reference, and its key
@@ -78,10 +80,6 @@ local({
   r1 <- rarefy(rc_counts, coverage = 0.9, seed = 1)
   expect_true('chao2012' %in% names(methods_text(r1)))
   expect_false('chao2012' %in% names(methods_text(rc_rare)))
-
-  # An unnamed input of `...` is "an input".
-  expect_true(grepl('an input from', methods_sentence(list(
-    fn = 'mantel_regression', inputs = list(..1 = list(list(fn = 'bray'))) ))$tail, fixed = TRUE))
 })
 
 
@@ -92,7 +90,7 @@ local({
 local({
   fr  <- FN_RETURNS
   fns <- names(fr)[vapply(fr, function (r) 'mieco' %in% r$class && length(r$kind) > 0, logical(1))]
-  fns <- setdiff(intersect(fns, getNamespaceExports('mieco')), c('methods_text', 'split_level', names(METHODS_WRAPPER_LEADS)))
+  fns <- setdiff(intersect(fns, getNamespaceExports('mieco')), c('methods_text', 'split_level', WRAPPERS$wrapper))
   none <- fns[vapply(fns, function (f) is.null(default_title(f)), logical(1))]
   expect_identical(none, character(0), info = paste(none, collapse = ', '))
 

@@ -61,8 +61,9 @@ cli_schema_c <- function () {
     forms <- setdiff(s$forms, s$type)
     if (length(forms) > 6L) stop('src/cli: `', s$name, '` has too many forms')
     ids   <- if (is.null(s$from)) s$choices else vapply(s$choices, `[[`, '', 'id')
-    if (anyNA(ids)) stop('src/cli has no choice NA, of `', s$name, '`')
-    dflt  <- s[['default']]
+    # (NA, "none of them", is a default that no flag gives.)
+    ids   <- ids[!is.na(ids)]
+    dflt  <- if (!anyNA(s[['default']])) s[['default']]
     # (`margin` is for matrices in R.)
     if (ns$cli_sided(s)) s$desc <- gsub('[,;]? [(]?see `margin`[)]?', '', s$desc)
     x <- paste0('  { ', paste(c(

@@ -2,6 +2,7 @@
 
 #test_that("every method's input, cost and citation are known, and true", {
 
+  use_schema_source('METHOD_INFO', 'METHOD_GUIDE')
   wrappers <- list_wrappers()$wrapper
   listed   <- do.call(rbind, lapply(wrappers, function (w) {
     m <- list_methods(w)

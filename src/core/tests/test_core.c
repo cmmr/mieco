@@ -1378,7 +1378,7 @@ static void test_alpha (void) {
     mi_node *one = NULL, *table = NULL;
     mi_node_set(pool, name, 0, "name", mi_node_string(pool, fn));
     CHECK(mieco_call(".args", name, pool, &table) == MIECO_OK);
-    if (strcmp(mi_node_get(table, "name")->v.s[0], "counts") != 0) continue;   // Of other data: test_frame().
+    if (!mi_node_get(table, "name")->n || strcmp(mi_node_get(table, "name")->v.s[0], "counts") != 0) continue;   // Of other data: test_frame().
     CHECK(mi_node_get(table, "required")->v.i[0] == (strcmp(fn, "assembly_processes") != 0 && strcmp(fn, "composition_power") != 0));
     // Those that need more: below, test_taxa(), test_features(), test_models(), test_tables(), test_da_models() and test_eco().
     const mi_node *args_of = mi_node_get(table, "name"), *need = mi_node_get(table, "required");
@@ -5683,6 +5683,73 @@ static void test_remaining (void) {
   mi_pool_free(pool);
 }
 
+// What mieco has (call_registry.c), and what a result's record and its table say
+// (call_methods.c, call_reread.c). The texts are R's, of 2026-12-30.
+static void test_small (void) {
+  mi_pool *pool = mi_pool_new();
+  mi_node *none = mi_node_new(pool, MI_T_LIST, 0), *res = NULL, *d = NULL, *t = NULL;
+#define WORD(s) mi_node_string(pool, s)
+#define CALL(fn, ...) mieco_call(fn, more_args(pool, none, __VA_ARGS__, NULL), pool, &res)
+#define SAYS(s) CHECK(strcmp(mieco_error(), s) == 0)
+
+  // The registries.
+  CHECK(mieco_call("list_wrappers", none, pool, &res) == MIECO_OK && mi_node_get(res, "wrapper")->n == 11);
+  CHECK(CALL("list_methods", "wrapper", WORD("normalize")) == MIECO_OK && strcmp(mi_node_get(res, "design")->v.s[0], "none") == 0);
+  CHECK(CALL("list_metrics", "div", WORD("alpha"), "val", WORD("id"), "phylo", mi_node_logical(pool, 1)) == MIECO_OK && res->type == MI_T_STRING && res->n > 5);
+  CHECK(CALL("list_metrics", "val", WORD("list")) == MIECO_OK && strcmp(mi_node_get(mi_node_get(res, "faith"), "func")->v.s[0], "faith") == 0);
+  CHECK(strcmp(mi_node_get(mi_node_get(res, "faith"), "phylo")->v.s[0], "TRUE") == 0 && mi_node_get(mi_node_get(res, "faith"), "params")->n > 2);
+  CHECK(CALL("list_da_tests", "val", WORD("func"), "nm", mi_node_null(pool)) == MIECO_OK && !mi_node_attr(res, "names"));
+  CHECK(CALL("list_norms", "nm", WORD("id"), "kind", WORD("log_ratio")) == MIECO_OK && strcmp(mi_node_attr(res, "row.names")->v.s[0], "clr") == 0);
+  CHECK(CALL("list_dist_tests", "groups", WORD("numeric"), "val", WORD("id")) == MIECO_OK && res->n >= 3);
+  CHECK(CALL("list_gradients", "kind", WORD("diverging")) == MIECO_OK && strlen(mi_node_get(res, "colors")->v.s[0]) == 9 * 8 - 1);
+  CHECK(CALL("list_metrics", "div", WORD("gamma")) == MIECO_INPUT_ERROR);
+  SAYS("`div` must be 'alpha', 'beta' or NA.");
+  CHECK(CALL("list_metrics", "phylo", WORD("yes")) == MIECO_INPUT_ERROR);
+  SAYS("Invalid value for `phylo`: yes\nOptions are: NULL, FALSE, TRUE.");
+  CHECK(CALL("list_references", "keys", WORD("bray1957")) == MIECO_OK && mi_node_get(res, "year")->v.i[0] == 1957);
+  CHECK(strcmp(mi_node_get(res, "authors")->v.s[0], "Bray, J. R., & Curtis, J. T.") == 0 && strcmp(mi_node_get(res, "source")->v.s[0], "Ecological Monographs") == 0);
+  CHECK(strcmp(mi_node_get(res, "doi")->v.s[0], "10.2307/1942268") == 0);
+  CHECK(CALL("list_references", "keys", WORD("nobody")) == MIECO_INPUT_ERROR);
+
+  // A history of two steps, and a test of them that is split.
+  static const double      x[24]  = { 5, 3, 0, 9, 2, 8, 1, 7, 4, 6, 2, 3, 1, 1, 4, 0, 6, 2, 5, 3, 2, 8, 7, 1 };
+  static const char *const two[8] = { "a", "b", "a", "b", "a", "b", "a", "b" }, *const by[8] = { "p", "p", "p", "p", "q", "q", "q", "q" };
+  mi_node *tab = matrix_of(pool, x, 8, 3, NULL, NULL);
+  CHECK(CALL("bray", "counts", tab, "norm", WORD("percent")) == MIECO_OK);
+  d = res;
+  CHECK(CALL("pcoa", "dm", d, "n_axes", mi_node_integer(pool, 2)) == MIECO_OK && CALL("methods_text", "x", res) == MIECO_OK);
+  CHECK(res && res->n == 3 && strcmp(mi_node_attr(res, "names")->v.s[2], "gower1966") == 0);
+  CHECK(res && strncmp(res->v.s[0], "Dissimilarities between samples were measured by Bray-Curtis Dissimilarity (bray(norm = 'percent'); Bray & Curtis 1957). Samples were ordinated by "
+                       "Principal Coordinates Analysis (pcoa(n_axes = 2); Gower 1966). Analyses were run with mieco (version ", 247) == 0);
+  CHECK(res && strcmp(res->v.s[1], "Bray, J. R., & Curtis, J. T. (1957). An ordination of the upland forest communities of southern Wisconsin. Ecological Monographs, 27(4), 325-349. "
+                      "https://doi.org/10.2307/1942268") == 0);
+  CHECK(CALL("methods_text", "x", tab) == MIECO_INPUT_ERROR && mieco_error_arg() && strcmp(mieco_error_arg(), "x") == 0);
+  mi_node *shan = NULL;
+  CHECK(CALL("shannon", "counts", tab) == MIECO_OK);
+  shan = res;
+  CHECK(CALL("alpha_wilcoxon", "x", shan, "groups", strings(pool, 8, two), "split", strings(pool, 8, by)) == MIECO_OK);
+  t = res;
+  CHECK(CALL("methods_text", "x", t, "format", WORD("mark")) == MIECO_OK);
+  CHECK(res && strstr(res->v.s[0], "Alpha diversity was tested by Wilcoxon Rank-Sum Test (`alpha_wilcoxon(groups = c('a', 'b', 'a', 'b', 'a', 'b', 'a', 'b'), split = "));
+  CHECK(res && strstr(res->v.s[0], "), separately in each of 2 levels of a grouping of the samples, with p-values adjusted by Holm's method over all the levels. "));
+
+  // The table of a test, and one level of it.
+  CHECK(CALL("alpha_table", "x", t) == MIECO_OK && mi_node_attr(res, "row.names")->n == 2 && strcmp(mi_node_attr(res, "names")->v.s[0], "split") == 0);
+  CHECK(res && strcmp(mi_node_get(res, "comparison")->v.s[0], "a vs b") == 0 && strcmp(mi_node_attr(res, "statistic_name")->v.s[0], "w") == 0);
+  CHECK(CALL("split_level", "x", t, "level", WORD("q")) == MIECO_OK && mi_node_inherits(res, "mieco") && mi_node_get(res, "metric")->n == 1);
+  CHECK(CALL("split_level", "x", t, "level", mi_node_integer(pool, 3)) == MIECO_INPUT_ERROR);
+  SAYS("`level` must be a level of 'split' ('p', 'q'), by name or by number.");
+  CHECK(CALL("split_level", "x", shan, "level", WORD("q")) == MIECO_INPUT_ERROR);
+  CHECK(CALL("da_wilcoxon", "counts", tab, "groups", strings(pool, 8, two), "pseudocount", mi_node_double(pool, 1)) == MIECO_OK);
+  CHECK(CALL("da_table", "x", res) == MIECO_OK && mi_node_attr(res, "row.names")->n == 3 && mi_node_attr(res, "log_base")->v.d[0] == exp(1));
+  CHECK(CALL("da_table", "x", t) == MIECO_INPUT_ERROR);
+  SAYS("`x` must be a result of da_test() or of one of its methods.");
+#undef WORD
+#undef CALL
+#undef SAYS
+  mi_pool_free(pool);
+}
+
 // Figures as files (figure_file.h): the parts of a PDF and of a PNG, and what is in them.
 static uint32_t file_word (const int *b) { return (uint32_t) b[0] << 24 | (uint32_t) b[1] << 16 | (uint32_t) b[2] << 8 | (uint32_t) b[3]; }
 static uint32_t file_crc (const char *s, size_t n) {
@@ -5940,6 +6007,7 @@ int main (void) {
   test_nameless();
   test_mended();
   test_remaining();
+  test_small();
   stop_thread_pool();
   if (n_fail) {
     fprintf(stderr, "%d check(s) failed\n", n_fail);

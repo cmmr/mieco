@@ -222,9 +222,11 @@ mieco_title <- function (x) {
 default_title <- function (fn) {
   if (!is.character(fn) || length(fn) != 1L || is.na(fn)) return (NULL)
   if (!is.null(RESULT_TITLES[[fn]])) return (RESULT_TITLES[[fn]])
-  reg <- tryCatch(methods_registry(), error = function (e) NULL)
-  if (!is.null(reg) && fn %in% rownames(reg)) return (reg[fn, 'name'])
-  NULL
+  regs <- list(METRICS, ZERO_REPLACEMENTS, BATCH_CORRECTIONS, FEATURE_ASSOCS, ORDINATIONS, COUNT_ORDS, DIST_TESTS, ALPHA_TESTS, DA_TESTS)
+  ids  <- lapply(regs, `[[`, 'id')
+  ids[[2L]] <- paste0('replace_zeros_', ids[[2L]])   # (Their functions' names.)
+  at   <- match(fn, unlist(ids))
+  if (!is.na(at)) unlist(lapply(regs, `[[`, 'name'))[[at]]
 }
 
 

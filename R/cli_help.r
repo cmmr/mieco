@@ -134,7 +134,7 @@ cli_help_function <- function (fn, flags) {
     note <- c(
       if (length(ids))    paste0('One of: ', paste(ids[!is.na(ids)], collapse = ', '), '.'),
       if (length(lim))    paste0(sub('^at', 'At', sub('^less', 'Less', paste(lim, collapse = ', '))), '.'),
-      if (length(dflt))   paste0('Default: ', paste(if (is.logical(dflt)) tolower(dflt) else dflt, collapse = ' '), '.'),
+      if (length(dflt) && !anyNA(dflt)) paste0('Default: ', paste(if (is.logical(dflt)) tolower(dflt) else dflt, collapse = ' '), '.'),
       if (form[[nm]] == 'at' && !s$type %in% CLI_FILES) 'Or a file: @file.',
       if (sided[[nm]])    'As a table of text: samples in columns, unless --samples is rows.' )
     # (`margin` is for matrices in R.)

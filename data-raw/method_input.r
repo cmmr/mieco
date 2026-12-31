@@ -1,5 +1,5 @@
 # What values each registered method accepts: the `input` column of the
-# method registries (R/method_info.r, plans/fn_schema.md Part B), observed
+# method registries (tests/full/schema/method_info.r, plans/fn_schema.md Part B), observed
 # rather than declared. Run by hand from the package root with mieco
 # installed; writes data-raw/method_input.csv. tests/full/{build,validation}/test-method_info.r
 # checks the same rules against the registries.

@@ -15,7 +15,10 @@ for (f in setdiff(files, 'predict')) {
   expect_identical(native_stored_differ(f), character(0), info = f)
   stored <- c(stored, readRDS(file.path('..', 'expected', paste0('native_', f, '.rds')))$fns)
 }
-expect_identical(setdiff(native_functions(), stored), character(0))
+# (The listers are held to the registries by test-registries.r and test-references.r, and
+# methods_text(), which names versions, to what it said by test-methods_text.r.)
+else_ <- c(grep('^list_', native_functions(), value = TRUE), 'methods_text')
+expect_identical(setdiff(native_functions(), c(stored, else_)), character(0))
 
 
 # What a stored case can't hold: how the call was written, and from where.
@@ -93,6 +96,12 @@ expect_identical(no_mieco(split_level(r, 'p')), no_mieco(alpha_kruskal(cbind(sha
 expect_identical(nrow(as.data.frame(r, part = 'pairwise')), 18L)
 expect_identical(nrow(da_table(da_wilcoxon(X, 's', meta, split = 'g', pseudocount = 1))), 24L)
 expect_identical(nrow(da_lm(X, '~ 1', meta, by = 'terms', split = 's')), 0L)
+# ... of which some rows were taken, whatever R calls them then.
+for (rows in list(1:2, 1:3, 3:2, 2L, integer(0))) {
+  expect_identical(alpha_table(r[rows, ])$p_value, r$p_value[rows], info = paste(rows, collapse = ' '))
+  expect_identical(rownames(alpha_table(r[rows, ])), as.character(rows), info = paste(rows, collapse = ' '))
+}
+expect_error(alpha_table(`attr<-`(r, 'split', NULL)), 'has lost its `split` attribute', fixed = TRUE, class = 'mieco_input_error')
 expect_error(shannon(r), 'is a split result', fixed = TRUE)
 
 # `dm ~ terms`, and `x ~ terms`, with `split`: only R can look the left side up.

@@ -53,6 +53,7 @@ call_longitudinal.c
 call_maaslin.c
 call_mantel.c
 call_metagenomeseq.c
+call_methods.c
 call_mirkat.c
 call_network.c
 call_neutral.c
@@ -66,6 +67,8 @@ call_prc.c
 call_predict.c
 call_rademu.c
 call_ratios.c
+call_registry.c
+call_reread.c
 call_rpca.c
 call_schema.c
 call_sensitivity.c
@@ -271,6 +274,8 @@ rarefaction_curve.c
 rarefied.c
 rarefy.c
 read_tree.c
+references.c
+references_data.c
 replace_zeros.c
 result_table.c
 rng_binomial.c

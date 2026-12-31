@@ -1,5 +1,5 @@
 # How each registered method's run time grows with the samples (n) and the
-# features (p): the `cost` column of the method registries (R/method_info.r,
+# features (p): the `cost` column of the method registries (tests/full/schema/method_info.r,
 # plans/fn_schema.md Part B). Run by hand from the package root with mieco
 # installed; writes data-raw/method_cost.csv.
 #

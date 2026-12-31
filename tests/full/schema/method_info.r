@@ -32,8 +32,9 @@
 #   citation  The method's own references: keys of list_references(),
 #             space separated; empty for textbook statistics.
 #
-# The listers add these, and columns computed from the functions themselves,
-# so that they can't drift (method_info_cols()).
+# The listers have these, and columns computed from the functions themselves,
+# so that they can't drift (method_info_cols()): in the core, by its schema
+# (src/core/call_registry.c). After a change: data-raw/schema_json.r.
 #------------------------------------------------------------------------------
 METHOD_INFO <- utils::read.csv(
   quote            = "",
@@ -236,7 +237,7 @@ METHOD_INFO <- utils::read.csv(
 
 
 
-# The columns that every lister adds to its registry's own, for `wrapper`'s
+# The columns that every lister has beside its registry's own, for `wrapper`'s
 # methods `ids`:
 #
 #   input, cost, citation  From METHOD_INFO.
@@ -251,7 +252,7 @@ METHOD_INFO <- utils::read.csv(
 #   draws        Whether it takes permutations, draws or bootstraps, which
 #                its run time grows with linearly.
 #   cpus         Whether it takes `cpus`.
-#   tier, use_when  From METHOD_GUIDE (R/method_guide.r).
+#   tier, use_when  From METHOD_GUIDE (method_guide.r).
 method_info_cols <- function (df, wrapper) {
 
   info <- METHOD_INFO[METHOD_INFO$wrapper == wrapper, , drop = FALSE]
@@ -260,16 +261,7 @@ method_info_cols <- function (df, wrapper) {
   design <- if (is.null(df$design)) rep('none', nrow(df)) else df$design
   groups <- if (is.null(df$groups)) rep(NA_character_, nrow(df)) else df$groups
 
-  # The computed columns depend only on the functions, so each method's
-  # are worked out once per session.
-  key    <- paste('info', wrapper, df$id, design, groups)
-  cached <- lapply(key, function (k) SCHEMA_CACHE[[k]])
-  if (any(miss <- vapply(cached, is.null, logical(1)))) {
-    new <- method_info_computed(df[miss, , drop = FALSE], from, design[miss], groups[miss])
-    for (j in seq_len(nrow(new))) SCHEMA_CACHE[[key[miss][[j]]]] <- new[j, , drop = FALSE]
-    cached <- lapply(key, function (k) SCHEMA_CACHE[[k]])
-  }
-  comp <- do.call(rbind, cached)
+  comp <- method_info_computed(df, from, design, groups)
 
   df$input      <- info$input[i]
   df$continuous <- comp$continuous
@@ -290,11 +282,11 @@ method_info_cols <- function (df, wrapper) {
 
 
 # The columns method_info_cols() reads from the functions and the schema.
-method_info_computed <- function (df, from, design, groups, spec_of = schema_spec) {
+method_info_computed <- function (df, from, design, groups) {
 
   fn   <- vapply(df$id, function (id) registry_fn(from, id), '', USE.NAMES = FALSE)
   fmls <- lapply(fn, function (f) if (is.na(f)) character(0) else names(formals(get(f, ENV))))
-  spec <- function (f, arg) if (is.na(f) || !arg %in% names(formals(get(f, ENV)))) NULL else spec_of(f, arg)
+  spec <- function (f, arg) if (is.na(f) || !arg %in% names(formals(get(f, ENV)))) NULL else schema_spec(f, arg)
 
   continuous <- mapply(function (f, d, g) {
     if (d == 'none') return (FALSE)
@@ -320,13 +312,3 @@ method_info_computed <- function (df, from, design, groups, spec_of = schema_spe
     cpus       = vapply(fmls, function (p) 'cpus' %in% p, logical(1)),
     stringsAsFactors = FALSE )
 }
-
-METHOD_INFO_COLS <- c('input', 'continuous', 'covariates', 'blocked', 'random',
-                      'cost', 'draws', 'cpus', 'citation', 'tier', 'use_when')
-
-# Each wrapper's registry, as the schema names it.
-WRAPPER_REGISTRY <- c(
-  alpha_div = 'metrics:alpha', beta_div = 'metrics:beta', normalize = 'norms',
-  replace_zeros = 'zero_replacements', batch_correct = 'batch_corrections',
-  feature_assoc = 'feature_assocs', dist_ord = 'dist_ords', count_ord = 'count_ords',
-  dist_test = 'dist_tests', alpha_test = 'alpha_tests', da_test = 'da_tests' )

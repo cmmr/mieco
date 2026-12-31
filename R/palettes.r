@@ -125,12 +125,7 @@ GRADIENT_DEFAULT <- c(diverging = 'bluered', sequential = 'ylorrd')
 #'     plot_heatmap(bray(ex_counts), col = 'davos')
 #'
 list_gradients <- function (kind = NULL) {
-  if (!is.null(kind) && (!is.character(kind) || !all(kind %in% c('sequential', 'diverging'))))
-    stop_input('`kind` must be "sequential", "diverging", or NULL for both.', arg = 'kind')
-  df <- GRADIENTS
-  if (!is.null(kind)) df <- df[df$kind %in% kind, , drop = FALSE]
-  rownames(df) <- NULL
-  df
+  native_fn('list_gradients')
 }
 
 

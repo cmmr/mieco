@@ -265,35 +265,7 @@ count_ord <- function (
 list_count_ords <- function (
     val = c('data.frame', 'list', 'func', 'id', 'name', 'design'),
     nm  = c(NA, 'id', 'name') ) {
-
-  val <- match.arg(val)
-
-  if (missing(nm)) { nm <- ifelse(val %in% c('list', 'func'), 'id', NA) }
-  else             { nm <- match.arg(nm)                                }
-
-  df <- COUNT_ORDS
-
-  if (val == 'data.frame') {
-    df <- registry_table(df, wrapper = 'count_ord')
-    if (!is.na(nm)) rownames(df) <- df[[nm]]
-    return (df)
-  }
-
-  if (val == 'list') {
-    result <- lapply(df$id, function (id) count_ord_info(df[df$id == id,]))
-    if (!is.na(nm)) names(result) <- df[[nm]]
-    return (result)
-  }
-
-  if (val == 'func') {
-    result <- mget(df$id, ENV)
-    if (!is.na(nm)) names(result) <- df[[nm]]
-    return (result)
-  }
-
-  result <- df[[val]]
-  if (!is.na(nm)) names(result) <- df[[nm]]
-  return (result)
+  native_fn('list_count_ords')
 }
 
 

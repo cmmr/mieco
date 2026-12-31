@@ -1106,18 +1106,6 @@ alpha_result <- function (out, id, ..., .name = NULL) {
 }
 
 
-# A two-sample test's name as its arguments make it: "Wilcoxon Signed-Rank
-# Test" for alpha_wilcoxon(subjects = ), ...; NULL for the registry's.
-two_sample_name <- function (id, mode) {
-  wilcoxon <- id %in% c('alpha_wilcoxon', 'da_wilcoxon')
-  switch(mode$type,
-    paired = if (wilcoxon) 'Wilcoxon Signed-Rank Test' else 'Paired t-test',
-    strata = c('Stratified Wilcoxon Rank-Sum Test', 'Stratified Wilcoxon Rank-Sum Test (Ranks Within Strata)',
-               'van Elteren Test')[[mode$method + 1L]],
-    NULL )
-}
-
-
 # The values as kept, with the metrics' names.
 alpha_x <- function (X, metrics) {
   colnames(X) <- metrics
@@ -1129,10 +1117,6 @@ alpha_x <- function (X, metrics) {
 #------------------------------------------------------------------------------
 # Paired and stratified tests (alpha_ and da_ wilcoxon and ttest).
 #------------------------------------------------------------------------------
-
-# The stratified rank-sum tests (`strata_method`), coded 0, 1, 2 in C.
-STRATA_METHODS <- c('coin', 'within', 'van_elteren')
-
 
 # A per-sample argument (`subjects`, `strata`) in the samples' order, by
 # per_sample()'s rule, or NULL.

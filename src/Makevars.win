@@ -234,6 +234,7 @@ OBJECTS = \
   core/call_maaslin.o \
   core/call_mantel.o \
   core/call_metagenomeseq.o \
+  core/call_methods.o \
   core/call_mirkat.o \
   core/call_network.o \
   core/call_neutral.o \
@@ -247,6 +248,8 @@ OBJECTS = \
   core/call_predict.o \
   core/call_rademu.o \
   core/call_ratios.o \
+  core/call_registry.o \
+  core/call_reread.o \
   core/call_rpca.o \
   core/call_schema.o \
   core/call_sensitivity.o \
@@ -452,6 +455,8 @@ OBJECTS = \
   core/rarefied.o \
   core/rarefy.o \
   core/read_tree.o \
+  core/references.o \
+  core/references_data.o \
   core/replace_zeros.o \
   core/result_table.o \
   core/rng_binomial.o \

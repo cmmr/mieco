@@ -166,12 +166,3 @@ geo_dist <- function (
     units = 'km', cpus = n_cpus() ) {
   native_fn('geo_dist')
 }
-
-
-#------------------------------------------------------------------------------
-# Whether a recorded `method` (methods_text()) chose the geodesic.
-#------------------------------------------------------------------------------
-geo_is_geodesic <- function (method) {
-  is.character(method) && length(method) == 1L && !is.na(method) &&
-    identical(pmatch(method, c('haversine', 'geodesic')), 2L)
-}

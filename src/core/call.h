@@ -81,6 +81,9 @@ extern const mi_fn_t FNS_PREDICT[];  // call_predict.c
 extern const mi_fn_t FNS_RPCA[];     // call_rpca.c
 extern const mi_fn_t FNS_SPACE[];    // call_space.c
 extern const mi_fn_t FNS_SENSITIVITY[]; // call_sensitivity.c
+extern const mi_fn_t FNS_REGISTRY[]; // call_registry.c
+extern const mi_fn_t FNS_REREAD[];   // call_reread.c
+extern const mi_fn_t FNS_METHODS[];  // call_methods.c
 extern const mi_fn_t FNS_PLOT[];     // call_plot.c
 extern const mi_fn_t FNS_SCHEMA[];   // call_schema.c
 extern const mi_fn_t FNS_FRAME_TEST[];  // frame_test.c: the parts of the frame, for their tests

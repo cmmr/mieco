@@ -8,10 +8,12 @@
 # the first author's surname and the year, with a letter when that is not
 # enough. The help pages render theirs with mieco_refs() (roxygen's inline
 # code), the registries' `citation` column names keys, and list_references()
-# gives the table, each text parsed into authors, year, title, source and DOI.
+# gives the table, each text parsed into authors, year, title, source and DOI:
+# the core has them as src/core/references_data.c, which data-raw/references.r
+# writes.
 #
 # A new reference: add it here (markdown, as it should print), and cite it
-# as `r mieco_refs('key')` under @references.
+# as `r mieco_refs('key')` under @references; then run data-raw/references.r.
 #------------------------------------------------------------------------------
 REFERENCES <- c(
   aitchison1982 = "Aitchison, J. (1982). The statistical analysis of compositional data. *Journal of the Royal Statistical Society: Series B (Methodological)*, 44(2), 139-160. \\doi{10.1111/j.2517-6161.1982.tb01195.x}",
@@ -610,55 +612,5 @@ mieco_refs <- function (...) {
 #'     list_references(strsplit(m$citation[m$id == 'linda'], ' ')[[1]])$text
 #'
 list_references <- function (keys = NULL) {
-
-  if (is.null(keys)) keys <- sort(names(REFERENCES))
-  if (!is.character(keys) || anyNA(keys))
-    stop_input('`keys` must be reference keys, such as "bray1957".', arg = 'keys')
-  if (length(miss <- setdiff(keys, names(REFERENCES))))
-    stop_input('Unknown reference key: ', paste(miss, collapse = ', '), '.', arg = 'keys')
-
-  parts <- lapply(unname(REFERENCES[keys]), parse_reference)
-  data.frame(
-    key     = keys,
-    authors = vapply(parts, `[[`, '', 'authors'),
-    year    = vapply(parts, `[[`, 0L, 'year'),
-    title   = vapply(parts, `[[`, '', 'title'),
-    source  = vapply(parts, `[[`, '', 'source'),
-    doi     = vapply(parts, `[[`, '', 'doi'),
-    text    = unname(REFERENCES[keys]),
-    stringsAsFactors = FALSE )
-}
-
-
-# One reference's text in parts: "Authors (Year). Title. *Source*, ...".
-parse_reference <- function (text) {
-
-  out <- list(authors = NA_character_, year = NA_integer_, title = NA_character_,
-              source = NA_character_, doi = NA_character_)
-
-  doi <- regmatches(text, regexec('\\\\doi\\{([^}]*)\\}', text))[[1L]]
-  if (length(doi)) out$doi <- doi[[2L]]
-
-  m <- regmatches(text, regexec('^(.*?) \\((\\d{4})[a-z]?[^)]*\\)\\.\\s*(.*)$', text))[[1L]]
-  if (!length(m)) return (out)
-
-  out$authors <- trimws(m[[2L]])
-  out$year    <- as.integer(m[[3L]])
-  rest        <- m[[4L]]
-
-  # The title runs to the source in italics, or else to the first period.
-  if (startsWith(rest, '*')) {
-    t <- regmatches(rest, regexec('^\\*([^*]+)\\*', rest))[[1L]]
-    out$title <- t[[2L]]
-  } else {
-    t <- regmatches(rest, regexec('^(.*?[^.])\\.\\s+\\*([^*]+)\\*', rest))[[1L]]
-    if (length(t)) {
-      out$title  <- t[[2L]]
-      out$source <- t[[3L]]
-    } else {
-      out$title <- sub('\\..*$', '', rest)
-    }
-  }
-  out$title <- trimws(gsub('\\*', '', out$title))
-  out
+  native_fn('list_references')
 }

@@ -19,9 +19,9 @@ expect_error(native_call('no_such'), 'mieco\'s core has no function "no_such".',
 for (fn in all_fns) {
   own  <- native_call('.args', name = fn)
   fmls <- formals(get(fn))
-  expect_identical(own$name, names(fmls), info = fn)
+  expect_identical(own$name, as.character(names(fmls)), info = fn)
   expect_identical(own$name, vapply(mieco_schema(fn)$params, `[[`, '', 'name'), info = fn)
-  expect_identical(own$required, unname(vapply(fmls, identical, NA, quote(expr = ))), info = fn)
+  expect_identical(own$required, unname(vapply(as.list(fmls), identical, NA, quote(expr = ))), info = fn)
   # (That of `cpus` is n_cpus(), a call; a choice's is a call of c(); one that is an
   # attribute of the first argument is NULL without it.)
   k <- which(!own$required & own$name != 'cpus')
