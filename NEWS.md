@@ -61,6 +61,9 @@
     `chao_jaccard`'s too. A method's own name or id, digits and all, comes
     before the other methods' aliases, in every `match_*()`.
   * `match_norm()` has `negative`, as its help says and `list_norms("list")` has.
+  * A missing `metric` is an input error that says so, here and in `alpha_div()`,
+    `beta_div()` and the others that take one; it was R's "missing value where
+    TRUE/FALSE needed".
 * The subtitle of an ordination's contribution biplot has its times sign in
   every locale (it was the letter "x" in one that isn't UTF-8).
 * `elastic_net()`, `coda_lasso()`, `coda_lasso_pairwise()`, `cross_assoc()` and

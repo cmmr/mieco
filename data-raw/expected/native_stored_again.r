@@ -37,6 +37,7 @@
 #   2026-12-31  reread, 1 case: alpha_table() of a result without rows is a table without rows (an error of
 #               data.frame()'s before).
 #   2026-12-31  match, 1 case: match_metric("Chao1", ...) finds chao1, whose own name it is.
+#   2026-12-31  match, 2 cases, taxa 4, curves 2, drawn 2: a missing `metric` is an input error that says so.
 
 library(mieco)
 attach(loadNamespace('mieco'), name = 'all_mieco')

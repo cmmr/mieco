@@ -274,10 +274,8 @@ const char *mi_match_metric_of (const mi_node *x, const mi_names_t *of) {
   if (!x)                    mi_error("argument \"metric\" is missing, with no default");
   if (x->type != MI_T_STRING) mi_input_error("metric", NULL, "`metric` must be a character vector");
   if (x->n != 1)             mi_input_error("metric", NULL, "`metric` must be length 1");
-
-  // (R's own words, of a comparison with NA.)
   const char *metric = x->v.s[0];
-  if (!metric) mi_error("missing value where TRUE/FALSE needed");
+  if (!metric)               mi_input_error("metric", NULL, "`metric` must not be NA");
 
   mi_registry_t *rows = (mi_registry_t *) mi_alloc((size_t) N_METRICS, sizeof(mi_registry_t));
   for (int k = 0; k < N_METRICS; k++) {

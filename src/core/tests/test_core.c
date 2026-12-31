@@ -5789,6 +5789,8 @@ static void test_small (void) {
   CHECK(CALL("match_norm", "norm", WORD("rclr")) == MIECO_OK && mi_node_get(res, "negative")->v.i[0] == 1);
   CHECK(CALL("match_norm", "norm", WORD("c")) == MIECO_INPUT_ERROR);
   SAYS("`norm = \"c\"` matches multiple options: none, chord, clr, chisq, css");
+  CHECK(CALL("match_metric", "metric", mi_node_string(pool, NULL)) == MIECO_INPUT_ERROR);
+  SAYS("`metric` must not be NA");
   CHECK(CALL("match_dist_test", "test", WORD("anosim"), "groups", WORD("numeric")) == MIECO_INPUT_ERROR);
   SAYS("`test = \"anosim\"` does not match any option: mantel, mantel_partial, mirkat, permanova");
   CHECK(CALL("match_da_test", "test", WORD("MaAsLin")) == MIECO_INPUT_ERROR);
