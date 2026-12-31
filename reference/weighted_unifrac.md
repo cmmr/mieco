@@ -70,15 +70,18 @@ weighted_unifrac(
   `"pcoa"` to order them along the first axis of
   [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md) (those at
   one place on it, and all of them when every distance is the same, stay
-  in their input order). Clustering **reorders the samples** of the
-  result, with their labels (samples without names are labelled with
-  their positions in the input): its `order` attribute gives each one's
-  position in the input, so that `meta[attr(d, "order"), ]` lines
-  metadata up with them. mieco's ordinations and tests put the samples
-  back in their input order before analysing them, so give them metadata
-  in its usual order. Other packages see the reordered matrix: give them
-  metadata reordered by `order`, or matched by name. The matrix's
-  `.mieco` list keeps `clust` (`FALSE` as `"none"`; see
+  in their input order). Samples or clusters that are equally far apart
+  are merged in the input's order (see
+  [mieco_clustering](https://cmmr.github.io/mieco/reference/mieco_clustering.md)).
+  Clustering **reorders the samples** of the result, with their labels
+  (samples without names are labelled with their positions in the
+  input): its `order` attribute gives each one's position in the input,
+  so that `meta[attr(d, "order"), ]` lines metadata up with them.
+  mieco's ordinations and tests put the samples back in their input
+  order before analysing them, so give them metadata in its usual order.
+  Other packages see the reordered matrix: give them metadata reordered
+  by `order`, or matched by name. The matrix's `.mieco` list keeps
+  `clust` (`FALSE` as `"none"`; see
   [mieco](https://cmmr.github.io/mieco/reference/mieco.md)), which
   [`plot_heatmap()`](https://cmmr.github.io/mieco/reference/mieco_plots.md)
   follows: with `NULL` it clusters the samples for the heatmap

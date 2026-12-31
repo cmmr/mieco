@@ -62,7 +62,9 @@ dysbiosis_score(
   own subject, for controls and other samples alike, as Lloyd-Price et
   al. did: a subject's repeated samples are more alike than samples of
   different people, and would pull its score down. `NULL` (the default):
-  a control's score leaves out only the control itself.
+  a control's score leaves out only the control itself. With
+  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
+  on, a moxi file's `subject_key` when not given.
 
 - quantile:
 

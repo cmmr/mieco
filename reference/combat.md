@@ -39,7 +39,9 @@ combat(
 
   The batch of each sample: one value per sample (matched to the samples
   by name when both are named), or the name of a column of `data`. At
-  least two batches; a batch of one sample turns on `mean_only`.
+  least two batches; a batch of one sample turns on `mean_only`. With
+  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
+  on, a moxi file's `batch_key` when not given.
 
 - formula:
 

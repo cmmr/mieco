@@ -51,7 +51,10 @@ mieco_check(
   `tips` (the tree's tip labels) and `tree` (whether there is a tree),
   `ranks` (the ranks of the counts' taxonomy, for an argument of type
   `"rank"`), `n_samples` and `values` (what the count table holds:
-  `"counts"`, `"proportions"` or `"abundances"`).
+  `"counts"`, `"proportions"` or `"abundances"`), and `keys` (the
+  columns that a moxi file's keys name, by `subject`, `time`, `batch`
+  and `controls`: see
+  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)).
 
 - kind:
 

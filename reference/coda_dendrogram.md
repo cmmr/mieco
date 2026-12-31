@@ -269,8 +269,10 @@ The partition comes from, in order:
 
 - Otherwise, **clustering**: Ward's method
   ([`stats::hclust()`](https://rdrr.io/r/stats/hclust.html)'s
-  `"ward.D2"`) on the features' distances \\\sqrt{\tau\_{ij}}\\, the
-  square roots of their log-ratio variances
+  `"ward.D2"`; ties as
+  [mieco_clustering](https://cmmr.github.io/mieco/reference/mieco_clustering.md)
+  says) on the features' distances \\\sqrt{\tau\_{ij}}\\, the square
+  roots of their log-ratio variances
   ([`vlr()`](https://cmmr.github.io/mieco/reference/vlr.md), with the
   same pseudocount), which are Euclidean distances between the features'
   sample-centred log values. Each merge is a balance, its second branch

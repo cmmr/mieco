@@ -43,9 +43,9 @@ function that made `x`, kept in its `.mieco` attribute
 [mieco](https://cmmr.github.io/mieco/reference/mieco.md)):
 
 - Not set (`clust = NULL`, the default): the plot clusters them itself,
-  by average linkage (UPGMA,
-  [`stats::hclust()`](https://rdrr.io/r/stats/hclust.html)), so that
-  similar samples sit together. `x` is not changed.
+  by average linkage (UPGMA; see
+  [mieco_clustering](https://cmmr.github.io/mieco/reference/mieco_clustering.md)),
+  so that similar samples sit together. `x` is not changed.
 
 - `"none"` (`clust = FALSE`): their order in `x`, which is the input's.
 
@@ -147,7 +147,7 @@ left), with the cap `max_instability` as a dashed line and the selected
     # Clustered by Ward's method when computed: the result is reordered.
     dm <- bray(iris[, 1:4], clust = 'ward.D2')
     attr(dm, 'order')[1:6]
-#> [1] 13  2 46 30 31 26
+#> [1] 42 14  9 39 43 13
     plot_heatmap(dm, 'Species', iris)
 
 

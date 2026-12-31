@@ -126,8 +126,8 @@ levels set the order of the time points; numbers are sorted, and
 other values are taken in sorted order (give a factor to set their
 order). Every time point is a level: time is not treated as a
 number.
-A moxi object with a <code>time_key</code> needs none (<strong>Keys</strong> in
-<code><a href="read_moxi.html">read_moxi()</a></code>).</p></dd>
+With <a href="mieco_key_defaults.html">mieco_key_defaults</a> on, a moxi file's <code>time_key</code> when not
+given.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -220,7 +220,9 @@ ponds or ditches sampled at each time point) instead of samples:
 the name of a column of <code>data</code>, or a vector with one value per
 sample. Each permutation shuffles the plots, keeping each plot's
 series of samples together, as <code>permute::how(plots = Plots(strata = plots, type = "free"), within = Within(type = "none"))</code> does in <code>vegan</code>. Every plot must have one sample at each
-time point, all of one treatment. Default: <code>NULL</code>.</p></dd>
+time point, all of one treatment. Default: <code>NULL</code>. With
+<a href="mieco_key_defaults.html">mieco_key_defaults</a> on, a moxi file's <code>subject_key</code> when neither
+this, <code>strata</code> nor a <code>permutations</code> matrix is given.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>

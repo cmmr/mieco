@@ -169,13 +169,9 @@ its nodes numbered as <code><a href="read_tree.html">read_tree()</a></code> numb
 length gets 0. Unlike with <code><a href="read_tree.html">read_tree()</a></code>, the length of the root is
 kept, as <code>root.edge</code>. A tree given as <code>tree</code> is used instead, such as
 the same one with another root (<code><a href="root_midpoint.html">root_midpoint()</a></code>).</p></li>
-<li><p><strong>The subject and the time of the samples</strong> (<code>subjects</code>, and <code>states</code> or
-<code>time</code>, when a function needs them and they aren't given): the columns
-that the object's <code>subject_key</code> and <code>time_key</code> name, the samples'
-own <code>attributes</code> before the file's. See <strong>Keys</strong>.</p></li>
-<li><p><strong>Negative controls</strong> (<code>neg</code> of <code><a href="decontam.html">decontam()</a></code> and <code><a href="decontam.html">decontam_not()</a></code>, when
-it isn't given): a column <code>samp_category</code> in MIxS's words, when it says
-<code>"negative control"</code> of a sample.</p></li>
+<li><p><strong>The subject, the time and the batch of the samples, and the negative
+controls</strong>, in place of arguments that aren't given, but only when that is
+turned on: see <a href="mieco_key_defaults.html">mieco_key_defaults</a>.</p></li>
 </ul><p>With several classifications or trees and none of the usual name, none is
 used, with a warning. Features that the file leaves out of its tree have
 no tip, and the functions that need a tree need one for every feature.</p>
@@ -184,18 +180,10 @@ no tip, and the functions that need a tree need one for every feature.</p>
     <h2 id="keys">Keys<a class="anchor" aria-label="anchor" href="#keys"></a></h2>
 
 
-<p>A file can say which columns hold whom each sample is of (<code>subject_key</code>)
-and when it was taken (<code>time_key</code>), whatever they are called. The functions
-that need these, <code><a href="ctf.html">ctf()</a></code>, <code><a href="feature_volatility.html">feature_volatility()</a></code>,
-<code><a href="first_differences.html">first_differences()</a></code>, <code><a href="first_distances.html">first_distances()</a></code>, <code><a href="nmit.html">nmit()</a></code>,
-<code><a href="principal_response_curves.html">principal_response_curves()</a></code> (<code>time</code>), <code><a href="subject_summary.html">subject_summary()</a></code> (<code>states</code> only for
-a <code>measure</code> over time) and <code><a href="volatility.html">volatility()</a></code>, then take them from the object given as
-<code>data</code>, or else as <code>counts</code>: <code>nmit(x)</code> is <code>nmit(x, subjects = 'patient')</code>, and
-its history says the same. An argument that is given is used in any case, <code>NULL</code>
-too. Functions that can do without subjects never take them so, as they would run
-another test: <code><a href="da_wilcoxon.html">da_wilcoxon()</a></code>, say, is paired only when <code>subjects</code> is given.</p>
-<p><code>mieco convert --keys subject=patient time=day</code> (<code><a href="mieco_cli.html">mieco_cli()</a></code>) writes such a file,
-and so does the <span class="pkg">moxi</span> package. The column of the subjects comes back as text.</p>
+<p>A file can say which columns hold whom each sample is of (<code>subject_key</code>), when it
+was taken (<code>time_key</code>) and in which batch it was processed (<code>batch_key</code>), whatever
+they are called. <a href="mieco_key_defaults.html">mieco_key_defaults</a> says how functions can take these in place of
+arguments, which they don't by default. The column of the subjects comes back as text.</p>
     </div>
     <div class="section level2">
     <h2 id="missing-values">Missing values<a class="anchor" aria-label="anchor" href="#missing-values"></a></h2>

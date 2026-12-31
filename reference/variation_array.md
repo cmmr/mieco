@@ -53,9 +53,10 @@ variation_array(
   `"ward.D2"`, `"mcquitty"`, `"median"`, `"centroid"`), or `"pcoa"` to
   order them along the first axis of
   [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md), each of
-  the distances \\\sqrt{\tau\_{ij}}\\. The result's rows and columns are
-  then reordered, and its `order` attribute gives each feature's
-  position in the input. With `NULL`,
+  the distances \\\sqrt{\tau\_{ij}}\\. (Ties:
+  [mieco_clustering](https://cmmr.github.io/mieco/reference/mieco_clustering.md).)
+  The result's rows and columns are then reordered, and its `order`
+  attribute gives each feature's position in the input. With `NULL`,
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html) clusters the
   features itself (average linkage), without changing the result.
 

@@ -60,9 +60,10 @@ decontam_not(
   are left out. Extraction blanks give the best results. Also MIxS's
   `samp_category`, text or a factor: `"negative control"` is `TRUE`,
   `"sample"` is `FALSE`, and `"positive control"`, `"PCR standard"` and
-  `"Other"` are `NA`. A column of that name in a moxi object is used
-  when `neg` isn't given and the object has a negative control. Default:
-  `NULL`.
+  `"Other"` are `NA`. Default: `NULL`. With
+  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
+  on, a moxi file's `samp_category` when not given, if it has a negative
+  control.
 
 - data:
 
@@ -106,6 +107,9 @@ decontam_not(
   batch is scored on its own, and the scores are combined by
   `batch_combine`. Each batch needs at least two samples, controls
   included (a warning at four or fewer). Default: `NULL`, one batch.
+  With
+  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
+  on, a moxi file's `batch_key` when not given.
 
 - batch_combine:
 

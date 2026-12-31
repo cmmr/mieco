@@ -51,8 +51,11 @@ the size of `data`, not with every pair of its columns), `n_samples`,
 SummarizedExperiment or moxi `counts` holds, which `feature_groups` can
 name), and `values`: what the table holds, `"counts"` (whole numbers),
 `"proportions"` (each sample's values add up to 1) or `"abundances"`
-(any other non-negative values). Fields that can't be known from what is
-given are left out.
+(any other non-negative values); and, of a moxi object, `keys`: the
+columns that hold the `subject`, the `time` and the `batch` of each
+sample and the negative `controls`, as far as it says (see
+[mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)).
+Fields that can't be known from what is given are left out.
 
 ## See also
 

@@ -34,7 +34,9 @@ batch_correct(counts, method, batch = NULL, formula = NULL, data = NULL, ...)
   The batch of each sample: one value per sample (matched to the samples
   by name when both are named), or the name of a column of `data`.
   `NULL` is an error, except for `percentile_norm`, whose samples are
-  then one batch.
+  then one batch. With
+  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
+  on, a moxi file's `batch_key` when not given.
 
 - formula:
 

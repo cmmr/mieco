@@ -123,16 +123,10 @@ rbiom or phyloseq object (see **Input Types** in
   is used instead, such as the same one with another root
   ([`root_midpoint()`](https://cmmr.github.io/mieco/reference/root_midpoint.md)).
 
-- **The subject and the time of the samples** (`subjects`, and `states`
-  or `time`, when a function needs them and they aren't given): the
-  columns that the object's `subject_key` and `time_key` name, the
-  samples' own `attributes` before the file's. See **Keys**.
-
-- **Negative controls** (`neg` of
-  [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md) and
-  [`decontam_not()`](https://cmmr.github.io/mieco/reference/decontam.md),
-  when it isn't given): a column `samp_category` in MIxS's words, when
-  it says `"negative control"` of a sample.
+- **The subject, the time and the batch of the samples, and the negative
+  controls**, in place of arguments that aren't given, but only when
+  that is turned on: see
+  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md).
 
 With several classifications or trees and none of the usual name, none
 is used, with a warning. Features that the file leaves out of its tree
@@ -141,31 +135,12 @@ feature.
 
 ## Keys
 
-A file can say which columns hold whom each sample is of (`subject_key`)
-and when it was taken (`time_key`), whatever they are called. The
-functions that need these,
-[`ctf()`](https://cmmr.github.io/mieco/reference/ctf.md),
-[`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md),
-[`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md),
-[`first_distances()`](https://cmmr.github.io/mieco/reference/first_distances.md),
-[`nmit()`](https://cmmr.github.io/mieco/reference/nmit.md),
-[`principal_response_curves()`](https://cmmr.github.io/mieco/reference/principal_response_curves.md)
-(`time`),
-[`subject_summary()`](https://cmmr.github.io/mieco/reference/subject_summary.md)
-(`states` only for a `measure` over time) and
-[`volatility()`](https://cmmr.github.io/mieco/reference/volatility.md),
-then take them from the object given as `data`, or else as `counts`:
-`nmit(x)` is `nmit(x, subjects = 'patient')`, and its history says the
-same. An argument that is given is used in any case, `NULL` too.
-Functions that can do without subjects never take them so, as they would
-run another test:
-[`da_wilcoxon()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md),
-say, is paired only when `subjects` is given.
-
-`mieco convert --keys subject=patient time=day`
-([`mieco_cli()`](https://cmmr.github.io/mieco/reference/mieco_cli.md))
-writes such a file, and so does the moxi package. The column of the
-subjects comes back as text.
+A file can say which columns hold whom each sample is of
+(`subject_key`), when it was taken (`time_key`) and in which batch it
+was processed (`batch_key`), whatever they are called.
+[mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
+says how functions can take these in place of arguments, which they
+don't by default. The column of the subjects comes back as text.
 
 ## Missing values
 

@@ -41,17 +41,17 @@ subject_summary(
 
   The subject of each sample: whatever was sampled repeatedly (a person,
   a mouse, a plot of soil, a bioreactor). One value per sample, or the
-  name of a column of `data`. A moxi object with a `subject_key` needs
-  none (**Keys** in
-  [`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)).
+  name of a column of `data`. With
+  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
+  on, a moxi file's `subject_key` when not given.
 
 - states:
 
   The time of each sample, as a number (days, weeks, or visit numbers):
   one value per sample, or the name of a column of `data`. Not needed
-  for `measure = 'mean'`. A moxi object with a `time_key` needs none
-  (**Keys** in
-  [`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)).
+  for `measure = 'mean'`. With
+  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
+  on, a moxi file's `time_key` when not given.
 
 - data:
 

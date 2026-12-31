@@ -32,7 +32,8 @@ after `x`:
   [`stats::hclust()`](https://rdrr.io/r/stats/hclust.html), by its full
   name; `'pcoa'`, along the first axis of
   [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md); or
-  `'none'`, `FALSE` or `NULL` to keep the input order.
+  `'none'`, `FALSE` or `NULL` to keep the input order. (Ties:
+  [mieco_clustering](https://cmmr.github.io/mieco/reference/mieco_clustering.md).)
 
 - `stars`: thresholds of the adjusted p-values for `*`, `**`, `***` (any
   number of them, largest first). Default: `c(0.05, 0.01, 0.001)`.

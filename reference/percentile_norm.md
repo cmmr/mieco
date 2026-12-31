@@ -39,7 +39,9 @@ percentile_norm(
   The batch of each sample: one value per sample (matched to the samples
   by name when both are named), or the name of a column of `data`. Each
   batch needs at least `min_controls` controls. Default `NULL`: all the
-  samples are one batch.
+  samples are one batch. With
+  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
+  on, a moxi file's `batch_key` when not given.
 
 - groups:
 

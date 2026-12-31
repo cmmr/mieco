@@ -92,7 +92,8 @@ plot_composition(
   order; or `"none"`, `FALSE` or `NULL` for their input order. The same
   values as
   [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md)'s
-  `clust`.
+  `clust`. (Ties:
+  [mieco_clustering](https://cmmr.github.io/mieco/reference/mieco_clustering.md).)
 
 - heatmap:
 

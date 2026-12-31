@@ -52,7 +52,10 @@ plot_frequency(
   Optional: which samples are negative controls, as for
   [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md).
   Controls are drawn in their own colour and left out of the fitted
-  lines, as they are out of the frequency test. Default: `NULL`.
+  lines, as they are out of the frequency test. Default: `NULL`. With
+  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
+  on, as for
+  [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md).
 
 - data:
 

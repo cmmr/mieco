@@ -102,8 +102,8 @@ enters its correlations, in any order.</p></dd>
 sample, matched to the samples by name when both are named, else
 in the samples' order; or, with <code>data</code>, the name of one of its
 columns (q2's <code>individual_id_column</code>). No <code>NA</code>s.
-A moxi object with a <code>subject_key</code> needs none (<strong>Keys</strong> in
-<code><a href="read_moxi.html">read_moxi()</a></code>).</p></dd>
+With <a href="mieco_key_defaults.html">mieco_key_defaults</a> on, a moxi file's <code>subject_key</code> when not
+given.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -152,7 +152,7 @@ same. See <strong>Pseudocount</strong> section.</p></dd>
 <dd><p>Whether and how to order the subjects by clustering, as
 for <code><a href="beta_div.html">beta_div()</a></code>: <code>NULL</code> (the default) or <code>FALSE</code> to keep their
 order, or one of <code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">stats::hclust()</a></code>'s linkage methods (such as
-<code>"average"</code>), or <code>"pcoa"</code>. The <code>order</code> attribute then gives each
+<code>"average"</code>; ties: <a href="mieco_clustering.html">mieco_clustering</a>), or <code>"pcoa"</code>. The <code>order</code> attribute then gives each
 subject's position before clustering.</p></dd>
 
 

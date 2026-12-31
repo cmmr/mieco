@@ -244,12 +244,12 @@ iterations as scikit-learn's to within rounding; and, as in
 scikit-learn, `dm` is squared before the affinities are found. These are
 the differences:
 
-- Everything is computed in double precision. scikit-learn rounds the
-  squared distances to single precision before finding the affinities,
-  and runs Barnes-Hut in single precision, which changes affinities and
-  gradients by about 1 part in \\10^7\\. Since t-SNE is chaotic, two
-  runs that differ by that much end at different (but equally good)
-  layouts.
+- The distances are rounded to single precision (see "Reproducibility"),
+  and everything else is in double precision. scikit-learn rounds the
+  squared distances instead, and runs Barnes-Hut in single precision.
+  Either changes affinities and gradients by about 1 part in \\10^7\\.
+  Since t-SNE is chaotic, two runs that differ by that much end at
+  different (but equally good) layouts.
 
 - \\q\_{ij}\\ always has one degree of freedom. scikit-learn uses
   \\\max(k - 1, 1)\\, i.e. 2 for `n_axes = 3`, with a gradient that
@@ -318,10 +318,13 @@ starts come from a PCG random number generator seeded with `seed`, not
 from R's, so [`set.seed()`](https://rdrr.io/r/base/Random.html) has no
 effect and R's random number stream is left untouched.
 
-That takes the same `dm`, to the last bit: t-SNE's early iterations
-amplify any difference, so distances computed another way (by another
-package, or by a metric that takes logarithms, on another platform) can
-give a different (but equally good) layout.
+t-SNE's early iterations amplify any difference in `dm` into another
+(but equally good) layout, and distances computed another way (by
+another package, or by a metric that takes logarithms, on another
+platform) differ in their last digits. So `tsne()` first rounds the
+distances to single precision, some 7 digits, which leaves none of that
+but in very rare cases: a distance that lies between two such numbers,
+within its own error of the middle.
 
 ## Ordination result
 
@@ -493,30 +496,30 @@ seeds and random numbers.
     ord
 #> # A matrix: 150 samples × 2 axes
 #> # t-distributed Stochastic Neighbor Embedding of Bray-Curtis Dissimilarity
-#>    TSNE1   TSNE2
-#>  1  26.1 -2.17
-#>  2  25.2  0.0761
-#>  3  26.2  0.561
-#>  4  25.9  0.629
-#>  5  25.7 -2.08
-#>  6  26.6 -4.14
-#>  7  26.9  0.203
-#>  8  26.3 -1.45
-#>  9  25.5  1.38
-#> 10  25.3 -0.203
+#>    TSNE1  TSNE2
+#>  1  26.2 -1.93
+#>  2  25.7  0.427
+#>  3  26.8  0.77
+#>  4  26.5  0.871
+#>  5  25.9 -1.8
+#>  6  26.9 -4.05
+#>  7  27.4  0.318
+#>  8  26.7 -1.25
+#>  9  26.3  1.68
+#> 10  25.8  0.138
 #> # … 140 more samples
 #> # Use print(x, n = ...) to see more samples
 #> # Attributes: method, eig, prop, kl_divergence, perplexity, init, n_iters,
 #> #   learning_rate, gradient
     str(ord)
-#>  'mieco' num [1:150, 1:2] 26.1 25.2 26.2 25.9 25.7 ...
+#>  'mieco' num [1:150, 1:2] 26.2 25.7 26.8 26.5 25.9 ...
 #>  - attr(*, "dimnames")=List of 2
 #>   ..$ : NULL
 #>   ..$ : chr [1:2] "TSNE1" "TSNE2"
 #>  - attr(*, "method")= chr "tsne"
 #>  - attr(*, "eig")= num [1:2] NA NA
 #>  - attr(*, "prop")= num [1:2] NA NA
-#>  - attr(*, "kl_divergence")= num 0.145
+#>  - attr(*, "kl_divergence")= num 0.141
 #>  - attr(*, "perplexity")= num 30
 #>  - attr(*, "init")= chr "pcoa"
 #>  - attr(*, "n_iters")= int 1000

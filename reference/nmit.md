@@ -39,9 +39,9 @@ nmit(
   The subject (individual) of each sample: one value per sample, matched
   to the samples by name when both are named, else in the samples'
   order; or, with `data`, the name of one of its columns (q2's
-  `individual_id_column`). No `NA`s. A moxi object with a `subject_key`
-  needs none (**Keys** in
-  [`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)).
+  `individual_id_column`). No `NA`s. With
+  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
+  on, a moxi file's `subject_key` when not given.
 
 - data:
 
@@ -91,8 +91,10 @@ nmit(
   [`beta_div()`](https://cmmr.github.io/mieco/reference/beta_div.md):
   `NULL` (the default) or `FALSE` to keep their order, or one of
   [`stats::hclust()`](https://rdrr.io/r/stats/hclust.html)'s linkage
-  methods (such as `"average"`), or `"pcoa"`. The `order` attribute then
-  gives each subject's position before clustering.
+  methods (such as `"average"`; ties:
+  [mieco_clustering](https://cmmr.github.io/mieco/reference/mieco_clustering.md)),
+  or `"pcoa"`. The `order` attribute then gives each subject's position
+  before clustering.
 
 - cpus:
 

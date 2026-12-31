@@ -165,6 +165,10 @@ alpha_cor(
   Wilcoxon's signed rank test and `alpha_ttest()` the paired t-test, of
   the differences between each subject's two samples (see "Paired and
   stratified tests" below). `NULL` (the default) for independent groups.
+  With
+  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
+  on, a moxi file's `subject_key` when neither this nor `strata` is
+  given: then the test is paired.
 
 - strata:
 

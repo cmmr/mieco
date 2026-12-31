@@ -307,8 +307,10 @@ bottom of the scale, square roots, percentages, or centred log ratios),
 or with `"pcoa"` along their first principal component. `"none"` keeps
 the `rank` order, the highest at the top. The `"Other"` row is always
 last. Neither tree is reordered after clustering, so its leaves are in
-[`stats::hclust()`](https://rdrr.io/r/stats/hclust.html)'s order. Fewer
-than 3 samples or features keep their order.
+[`stats::hclust()`](https://rdrr.io/r/stats/hclust.html)'s order, but
+for ties (see
+[mieco_clustering](https://cmmr.github.io/mieco/reference/mieco_clustering.md)).
+Fewer than 3 samples or features keep their order.
 
 Up to 60 sample columns are labelled with their names, as large as the
 columns' width allows; more samples, or columns too narrow for names

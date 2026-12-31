@@ -128,8 +128,6 @@
     say in the session’s language is in English.
   - Complex and raw vectors are refused in other words, as values of a
     type that isn’t one per sample.
-  - [`mantel_regression()`](https://cmmr.github.io/mieco/reference/mantel_regression.md)
-    takes at most 36 terms in `...`.
   - The option `mieco.titan_store`, for the memory that
     [`titan()`](https://cmmr.github.io/mieco/reference/titan.md) keeps,
     is gone.
@@ -335,6 +333,13 @@
     [`largevis()`](https://cmmr.github.io/mieco/reference/largevis.md),
     samples that are as near as a sample’s nearest, and more than its
     `perplexity`, share its affinity equally.
+  - **[`tsne()`](https://cmmr.github.io/mieco/reference/tsne.md) rounds
+    its distances to single precision** (some 7 digits) before it
+    starts, and so gives another layout, once: one as good as the one
+    before. t-SNE amplifies the last bit of any distance into another
+    layout, and distances made of logarithms, or by another package,
+    differ there from platform to platform. Now the same data give the
+    same figure, but in very rare cases. No other function rounds them.
   - [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md),
     [`splsda_tune()`](https://cmmr.github.io/mieco/reference/splsda_tune.md)
     and [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md)
@@ -6974,13 +6979,15 @@
   [`icamp()`](https://cmmr.github.io/mieco/reference/icamp.md) with
   `taxa_dm` now use mieco’s own hierarchical clustering, not R’s, so
   that every binding gives the same order. It is
-  [`stats::hclust()`](https://rdrr.io/r/stats/hclust.html)’s, tied
-  distances included, on x86-64 computers, in about half the time. On
-  Arm (Apple silicon), where R’s own
-  [`hclust()`](https://rdrr.io/r/stats/hclust.html) rounds differently
-  from x86-64’s, the order of samples or features whose distances tie
-  may differ from earlier builds, and is now the same as elsewhere.
-  Distances above 1e300, for which
+  [`stats::hclust()`](https://rdrr.io/r/stats/hclust.html)’s, to the
+  last bit, in about half the time, unless distances tie. Of clusters
+  that are equally far apart, within 1e-12 of the largest distance,
+  those that begin first in the input are merged first, and merges that
+  tie have one height
+  ([`?mieco_clustering`](https://cmmr.github.io/mieco/reference/mieco_clustering.md));
+  [`hclust()`](https://rdrr.io/r/stats/hclust.html) goes by the last
+  digits of the distances, so that its tree of such data could change
+  with the computer. Distances above 1e300, for which
   [`hclust()`](https://rdrr.io/r/stats/hclust.html) returned an order
   with samples missing, are clustered, or are an error.
 
@@ -7765,29 +7772,41 @@
   - The file can say which columns of the metadata hold the subject and
     the time of each sample
     ([`?read_moxi`](https://cmmr.github.io/mieco/reference/read_moxi.md),
-    “Keys”). [`ctf()`](https://cmmr.github.io/mieco/reference/ctf.md),
-    [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md),
-    [`first_differences()`](https://cmmr.github.io/mieco/reference/first_differences.md),
-    [`first_distances()`](https://cmmr.github.io/mieco/reference/first_distances.md),
-    [`nmit()`](https://cmmr.github.io/mieco/reference/nmit.md),
-    [`principal_response_curves()`](https://cmmr.github.io/mieco/reference/principal_response_curves.md),
-    [`subject_summary()`](https://cmmr.github.io/mieco/reference/subject_summary.md)
-    and
-    [`volatility()`](https://cmmr.github.io/mieco/reference/volatility.md)
-    take them from there when `subjects`, `states` or `time` isn’t
-    given: `nmit(x)`. What is given is used, `NULL` too, and tests that
-    can do without `subjects` stay unpaired without it.
-    `mieco convert --keys subject=patient time=day` writes them, and in
-    Python `Dataset(..., keys={"subject": "patient", "time": "day"})`
+    “Keys”), and the batch it was processed in: `subject_key`,
+    `time_key` and `batch_key`.
+    `mieco convert --keys subject=patient time=day batch=run` writes
+    them, and in Python
+    `Dataset(..., keys={"subject": "patient", "time": "day", "batch": "run"})`
     and `Dataset.save(path, keys=)`; `Dataset.keys` has them.
+  - Functions can take these columns, when `mieco` is told to, for the
+    arguments that aren’t given
+    ([`?mieco_key_defaults`](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)):
+    `options(mieco.key_defaults = TRUE)`,
+    `mieco.options.key_defaults = True` in Python, `--key-defaults` on
+    the command line, or the environment variable `MIECO_KEY_DEFAULTS=1`
+    for all three. Then `nmit(x)` needs no `subjects`;
+    [`da_ttest()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)
+    and the other tests that can be paired, are;
+    [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md)
+    permutes whole subjects;
+    [`combat()`](https://cmmr.github.io/mieco/reference/combat.md) knows
+    the batches; and
+    [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md)
+    takes its negative controls from MIxS’s `samp_category`. Each call
+    says which columns it took and why, and its record has them. What is
+    given is used, `NULL` too. It is off unless you turn it on; a call
+    that lacks such a column then says which one the file names.
   - `neg` of
     [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md),
     [`decontam_not()`](https://cmmr.github.io/mieco/reference/decontam.md)
     and
     [`plot_frequency()`](https://cmmr.github.io/mieco/reference/plot_frequency.md)
-    takes MIxS’s `samp_category`, and that column of a moxi object is
-    used when `neg` isn’t given and it has a `"negative control"`. With
-    `conc` alone,
-    [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md)
-    then uses both tests, which it says; `neg = NULL` is the frequency
-    test as before.
+    takes the name of a column with MIxS’s `samp_category`.
+
+- mieco needs R 4.0 or newer (it was 3.6).
+
+- [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)
+  on the command line, and
+  [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+  of it, take `zeros` and `pseudocount` together when one of them is
+  varied (`--zeros true --pseudocount 0.5 1`), as the R function did.

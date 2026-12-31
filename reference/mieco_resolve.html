@@ -106,7 +106,7 @@ be passed to <code>fn</code> (see <code><a href="mieco_check.html">mieco_check()
 <dd><p>What is known of the data: <code>NULL</code>, a data frame of sample
 metadata, or a list as <code><a href="mieco_data.html">mieco_data()</a></code> makes it, with any of
 <code>columns</code>, <code>features</code>, <code>tips</code>, <code>ranks</code>, <code>n_samples</code>, <code>n_features</code>,
-<code>tree</code> and <code>values</code> (see "Data").</p></dd>
+<code>tree</code>, <code>values</code> and <code>keys</code> (see "Data").</p></dd>
 
 
 <dt id="arg-kind">kind<a class="anchor" aria-label="anchor" href="#arg-kind"></a></dt>
@@ -211,7 +211,11 @@ as many, so <code>n_levels</code> and <code>levels_below_samples</code> count th
 tree's tip labels) and <code>tree</code> (whether there is a tree; <code>TRUE</code> when
 <code>tips</code> are given); <code>n_samples</code>; <code>ranks</code>; and <code>values</code>, what the count
 table holds: <code>"counts"</code> (whole numbers), <code>"proportions"</code> or
-<code>"abundances"</code>. A need or a condition that the summary can't settle,
+<code>"abundances"</code>. For a moxi object or file it also has <code>keys</code>, the columns
+that the file's keys name: <code>list(subject = "patient", time = "day", batch = "run", controls = "samp_category")</code>, or fewer. When key defaults are on
+(<a href="mieco_key_defaults.html">mieco_key_defaults</a>), an argument that isn't given and that one of these stands
+for is then in the <code>args</code> that come back, with a note that says so. A moxi object as <code>data</code> says
+its own. A need or a condition that the summary can't settle,
 for want of the fact it is about, is taken to be met.</p>
     </div>
     <div class="section level2">

@@ -228,7 +228,9 @@ a sample in only one of them are left out, with a message. Then
 <code>alpha_wilcoxon()</code> is Wilcoxon's signed rank test and
 <code>alpha_ttest()</code> the paired t-test, of the differences between each
 subject's two samples (see "Paired and stratified tests" below).
-<code>NULL</code> (the default) for independent groups.</p></dd>
+<code>NULL</code> (the default) for independent groups. With
+<a href="mieco_key_defaults.html">mieco_key_defaults</a> on, a moxi file's <code>subject_key</code> when neither
+this nor <code>strata</code> is given: then the test is paired.</p></dd>
 
 
 <dt id="arg-strata">strata<a class="anchor" aria-label="anchor" href="#arg-strata"></a></dt>

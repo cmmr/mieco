@@ -107,7 +107,8 @@ default) or <code>FALSE</code> to keep their input order, or one of
 <code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">stats::hclust()</a></code>'s linkage methods (<code>"average"</code>, <code>"complete"</code>,
 <code>"single"</code>, <code>"ward.D"</code>, <code>"ward.D2"</code>, <code>"mcquitty"</code>, <code>"median"</code>,
 <code>"centroid"</code>), or <code>"pcoa"</code> to order them along the first axis of
-<code><a href="pcoa.html">pcoa()</a></code>, each of the distances \(\sqrt{\tau_{ij}}\). The result's
+<code><a href="pcoa.html">pcoa()</a></code>, each of the distances \(\sqrt{\tau_{ij}}\). (Ties:
+<a href="mieco_clustering.html">mieco_clustering</a>.) The result's
 rows and columns are then reordered, and its <code>order</code> attribute
 gives each feature's position in the input. With <code>NULL</code>, <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>
 clusters the features itself (average linkage), without changing

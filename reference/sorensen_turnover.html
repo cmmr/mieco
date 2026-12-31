@@ -129,7 +129,8 @@ before returning the distance matrix: <code>NULL</code> (the default) or
 (WPGMA), <code>"median"</code> or <code>"centroid"</code>, or <code>"pcoa"</code> to order them
 along the first axis of <code><a href="pcoa.html">pcoa()</a></code> (those at one place on it, and
 all of them when every distance is the same, stay in their input
-order). Clustering <strong>reorders the samples</strong> of the result, with
+order). Samples or clusters that are equally far apart are merged in
+the input's order (see <a href="mieco_clustering.html">mieco_clustering</a>). Clustering <strong>reorders the samples</strong> of the result, with
 their labels (samples without names are labelled with their
 positions in the input): its <code>order</code>
 attribute gives each one's position in the input, so that

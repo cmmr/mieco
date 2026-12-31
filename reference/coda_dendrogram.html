@@ -290,7 +290,7 @@ coordinates with uniform weights), else <code>n1</code>, <code>n2</code>, ... in
 <code><a href="philr.html">philr()</a></code>'s columns. <code><a href="philr.html">philr()</a></code>'s weighted coordinates are not balances
 and are not drawn.</p></li>
 <li><p>Otherwise, <strong>clustering</strong>: Ward's method (<code><a href="https://rdrr.io/r/stats/hclust.html" class="external-link">stats::hclust()</a></code>'s
-<code>"ward.D2"</code>) on the features' distances \(\sqrt{\tau_{ij}}\), the
+<code>"ward.D2"</code>; ties as <a href="mieco_clustering.html">mieco_clustering</a> says) on the features' distances \(\sqrt{\tau_{ij}}\), the
 square roots of their log-ratio variances (<code><a href="vlr.html">vlr()</a></code>, with the same
 pseudocount), which are Euclidean distances between the features'
 sample-centred log values. Each merge is a balance, its second branch

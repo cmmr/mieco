@@ -105,7 +105,10 @@ that grows with the size of <code>data</code>, not with every pair of its column
 phyloseq, rbiom, SummarizedExperiment or moxi <code>counts</code> holds, which
 <code>feature_groups</code> can name), and <code>values</code>: what the table holds,
 <code>"counts"</code> (whole numbers), <code>"proportions"</code> (each sample's values add
-up to 1) or <code>"abundances"</code> (any other non-negative values). Fields that
+up to 1) or <code>"abundances"</code> (any other non-negative values); and, of a
+moxi object, <code>keys</code>: the columns that hold the <code>subject</code>, the <code>time</code> and the
+<code>batch</code> of each sample and the negative <code>controls</code>, as far as it says (see
+<a href="mieco_key_defaults.html">mieco_key_defaults</a>). Fields that
 can't be known from what is given are left out.</p>
     </div>
     <div class="section level2">

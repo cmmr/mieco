@@ -113,9 +113,9 @@ left out of both tests. Needed for the prevalence test; for the
 frequency test, the controls are left out. Extraction blanks give
 the best results. Also MIxS's <code>samp_category</code>, text or a factor:
 <code>"negative control"</code> is <code>TRUE</code>, <code>"sample"</code> is <code>FALSE</code>, and
-<code>"positive control"</code>, <code>"PCR standard"</code> and <code>"Other"</code> are <code>NA</code>. A
-column of that name in a moxi object is used when <code>neg</code> isn't given and
-the object has a negative control. Default: <code>NULL</code>.</p></dd>
+<code>"positive control"</code>, <code>"PCR standard"</code> and <code>"Other"</code> are <code>NA</code>.
+Default: <code>NULL</code>. With <a href="mieco_key_defaults.html">mieco_key_defaults</a> on, a moxi file's
+<code>samp_category</code> when not given, if it has a negative control.</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -153,7 +153,9 @@ one value per sample, matched as <code>conc</code>, or the name of a column
 of <code>data</code>. Each batch is scored on its own, and the scores are
 combined by <code>batch_combine</code>. Each batch needs at least two
 samples, controls included (a warning at four or fewer). Default:
-<code>NULL</code>, one batch.</p></dd>
+<code>NULL</code>, one batch.
+With <a href="mieco_key_defaults.html">mieco_key_defaults</a> on, a moxi file's <code>batch_key</code> when not
+given.</p></dd>
 
 
 <dt id="arg-batch-combine">batch_combine<a class="anchor" aria-label="anchor" href="#arg-batch-combine"></a></dt>
