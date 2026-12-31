@@ -340,7 +340,10 @@ sub- and superscripts), never as markup.
 
 - `min_n`: For `"column_sets"`, the fewest sets; absent, 2.
 
-- `max_n`: How many values may be given; absent, any number.
+- `max_n`: How many values may be given; absent, any number. (Those of
+  [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md)'s
+  `max_features` may be numbers and `choices` together, as text:
+  `c("0.3", "sqrt")`.)
 
 - `class`: For `"samples"` and `"columns"`, the kind of column.
 
@@ -364,8 +367,8 @@ sub- and superscripts), never as markup.
 - `vary`: For the `...` of
   [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md),
   `TRUE`: the method's settings that it can vary (the `settings` of its
-  choice of `test`) take several values, or `TRUE`, as well as the
-  method's one value.
+  choice of `test`) take several values (`NA` among them is the base
+  run's), or `TRUE`, as well as the method's one value.
 
 - `via`: For the `...` of
   [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md),

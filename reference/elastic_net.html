@@ -421,7 +421,8 @@ missing from <code>counts</code> are taken as 0, with a warning.</p></li>
 <li><p><code>data</code>: metadata of the new samples, for a fit with a <code>given</code> formula
 or column names. Default: <code>NULL</code>.</p></li>
 <li><p><code>given</code>: for a fit whose <code>given</code> was a data frame, the new samples'
-covariates, as a data frame with the same columns. Default: <code>NULL</code>.</p></li>
+covariates, as a data frame with the same columns, or an object with such
+sample metadata, as <code>data</code> takes. Default: <code>NULL</code>.</p></li>
 <li><p><code>margin</code>: <code>1</code> if the new samples are rows, <code>2</code> if columns. Default:
 <code>1</code>.</p></li>
 <li><p><code>type</code>: <code>'link'</code>, the linear predictor (the log odds for a binomial

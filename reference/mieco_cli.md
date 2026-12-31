@@ -78,8 +78,12 @@ Every argument of the function is a flag of the same name:
 starts with `--`, so several values follow one another
 (`--groups site day`); `--name=value` gives one value that may start
 with `--`. `TRUE` is the flag alone or `true`, `FALSE` is `false`, and
-`--null norm` gives `norm` as `NULL`. Text is never split or evaluated.
-A formula is text: `--formula "~ site + (1 | subject)"`.
+`--null norm` gives `norm` as `NULL`. Among several values of a setting
+that
+[`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)
+varies, `NA` is the base run's (`--pseudocount NA 0.5 1`). Text is never
+split or evaluated. A formula is text:
+`--formula "~ site + (1 | subject)"`.
 
 An argument that is an R object takes a file: a count table, metadata or
 distances as tab-separated text, a moxi file

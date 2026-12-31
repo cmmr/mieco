@@ -123,7 +123,8 @@ what is known of its samples and features, as a moxi file or as a BIOM table:
 <code>--permutations 999</code>. A flag takes the words up to the next one that
 starts with <code>--</code>, so several values follow one another (<code>--groups site day</code>); <code>--name=value</code> gives one value that may start with <code>--</code>. <code>TRUE</code> is
 the flag alone or <code>true</code>, <code>FALSE</code> is <code>false</code>, and <code>--null norm</code> gives <code>norm</code>
-as <code>NULL</code>. Text is never split or evaluated. A formula is text:
+as <code>NULL</code>. Among several values of a setting that <code><a href="da_sensitivity.html">da_sensitivity()</a></code> varies, <code>NA</code> is the
+base run's (<code>--pseudocount NA 0.5 1</code>). Text is never split or evaluated. A formula is text:
 <code>--formula "~ site + (1 | subject)"</code>.</p>
 <p>An argument that is an R object takes a file: a count table, metadata or
 distances as tab-separated text, a moxi file (<code><a href="read_moxi.html">read_moxi()</a></code>; <code>file::matrix</code>

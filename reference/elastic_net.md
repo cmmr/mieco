@@ -378,7 +378,8 @@ a numeric vector with one value per new sample:
   or column names. Default: `NULL`.
 
 - `given`: for a fit whose `given` was a data frame, the new samples'
-  covariates, as a data frame with the same columns. Default: `NULL`.
+  covariates, as a data frame with the same columns, or an object with
+  such sample metadata, as `data` takes. Default: `NULL`.
 
 - `margin`: `1` if the new samples are rows, `2` if columns. Default:
   `1`.

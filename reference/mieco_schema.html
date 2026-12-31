@@ -312,7 +312,9 @@ then every value the argument can take, of which a result has some.</p></li>
 <li><p><code>min</code>, <code>max</code>, <code>exclusive_min</code>, <code>exclusive_max</code>: Numeric limits,
 inclusive unless the <code>exclusive_</code> field is <code>TRUE</code>.</p></li>
 <li><p><code>min_n</code>: For <code>"column_sets"</code>, the fewest sets; absent, 2.</p></li>
-<li><p><code>max_n</code>: How many values may be given; absent, any number.</p></li>
+<li><p><code>max_n</code>: How many values may be given; absent, any number. (Those of
+<code><a href="random_forest.html">random_forest()</a></code>'s <code>max_features</code> may be numbers and <code>choices</code>
+together, as text: <code>c("0.3", "sqrt")</code>.)</p></li>
 <li><p><code>class</code>: For <code>"samples"</code> and <code>"columns"</code>, the kind of column.</p></li>
 <li><p><code>of</code>: For <code>"levels"</code>, the argument whose column they are levels of
 (see <code>type</code>).</p></li>
@@ -329,7 +331,8 @@ method's <code>fn</code>. For the <code>...</code> of a plot function, <code>"x"
 are those of the kind of <code>x</code>, in the entry's <code>kinds</code>.</p></li>
 <li><p><code>vary</code>: For the <code>...</code> of <code><a href="da_sensitivity.html">da_sensitivity()</a></code>, <code>TRUE</code>: the method's
 settings that it can vary (the <code>settings</code> of its choice of <code>test</code>)
-take several values, or <code>TRUE</code>, as well as the method's one value.</p></li>
+take several values (<code>NA</code> among them is the base run's), or <code>TRUE</code>, as
+well as the method's one value.</p></li>
 <li><p><code>via</code>: For the <code>...</code> of <code><a href="da_sensitivity.html">da_sensitivity()</a></code>, <code>"da_test"</code>: the wrapper
 whose arguments after its selector (<code>groups</code>, <code>data</code>, <code>given</code>,
 <code>formula</code>) the <code>...</code> takes too, as the base run. <code><a href="mieco_check.html">mieco_check()</a></code> and

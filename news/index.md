@@ -91,6 +91,35 @@
     [`alpha_table()`](https://cmmr.github.io/mieco/reference/alpha_table.md)
     of a result without rows has none.
 
+- The subtitle of an ordination’s contribution biplot has its times sign
+  in every locale (it was the letter “x” in one that isn’t UTF-8).
+
+- [`predict()`](https://rdrr.io/r/stats/predict.html) of a fit with
+  covariates takes an rbiom, phyloseq, SummarizedExperiment or moxi
+  object as `given`, as it did as `data`, and names the one of the two
+  that was given in what it says of it (“Not found in `given`”).
+
+- On the command line, `NA` among several values of a setting that
+  [`da_sensitivity()`](https://cmmr.github.io/mieco/reference/da_sensitivity.md)
+  varies is the base run’s (`--pseudocount NA 0.5 1`), as in R;
+  [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+  accepts it, which it refused, and several formulas for
+  [`corncob()`](https://cmmr.github.io/mieco/reference/corncob.md)’s
+  `phi_formula`.
+
+- [`mieco_check()`](https://cmmr.github.io/mieco/reference/mieco_check.md)
+  and the command line accept numbers and words together where the
+  function does: `--max_features 0.3 sqrt`, for
+  [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md)
+  and
+  [`feature_volatility()`](https://cmmr.github.io/mieco/reference/feature_volatility.md).
+  So does the field of their Galaxy tools.
+
+- Result files of the command-line program that needs no R have the
+  methods paragraph and its references, as those of R’s program have:
+  the two write the same file but for the sentence that names what ran
+  the analyses.
+
 - mieco is the successor to ecodive. It starts from ecodive 2.3.2’s
   alpha and beta diversity metrics, rarefaction and tree parsing, and
   adds everything listed below. ecodive itself stays on CRAN and at
