@@ -96,8 +96,11 @@ def color(value):
             from matplotlib.colors import to_hex
 
             return to_hex(value, keep_alpha=True)
-        except (ImportError, ValueError):
+        except ValueError:
             pass
+        except ImportError:  # (A tuple is no colour to the core.)
+            if is_rgb(value) and all(0 <= v <= 1 for v in value):
+                return "#" + "".join("%02x" % round(v * 255) for v in value)
     return value
 
 
