@@ -477,7 +477,7 @@ broken <- function (message, change) refused(changed(bquote({ .(keyed); .(substi
 broken('names a field that no axis has (D15.3)',        s$arrays$subject <- arr('string', 'none'))
 broken('axis 0: its `time_key` names a field that it',  s$arrays$time <- arr('string', 'none'))
 broken('is not an enum, a string or a ref to an axis',  s$arrays$subject <- arr('string', 'age'))
-broken('must be one string (D15.3)',                    s$attrs[[4]]$flags <- 0)
+broken('must be one string, and is a sequence of type string (D13.1)', s$attrs[[4]]$flags <- 0)
 
 # A dataset of samples only.
 y <- good(s <- list(arrays = s$arrays, axes = s$axes[1], attrs = s$attrs[-1]))
@@ -501,9 +501,9 @@ expect_error(faith(mieco::ex_counts, tree = y), 'has no tree of its features', c
 y <- good({
   s$arrays$one <- arr('string', 'A')
   s$arrays$two <- arr('string', 'B')
-  s$attrs <- c(list(list(name = 'data_owner', on = 0, array = 'one')), s$attrs, list(list(name = 'title', on = 0, array = 'two')))
+  s$attrs <- c(list(list(name = 'data_owner', on = 0, array = 'one')), s$attrs, list(list(name = 'x:own', on = 0, array = 'two')))
 })
-expect_identical(y$attributes[c('data_owner', 'title')], list(data_owner = 'A', title = I('B')))
+expect_identical(y$attributes[c('data_owner', 'x:own')], list(data_owner = 'A', `x:own` = I('B')))
 
 # Numbers at the ends of their types: -2^31 is R's NA, and doubles hold whole
 # numbers only up to 2^53. Integers that R has as doubles are marked.
@@ -859,7 +859,7 @@ bad('the FIELD table is not sorted by owner (D9.3)',   s$fields <- s$fields[c(2:
 bad('two fields of one owner have the same name',      s$fields[[3]]$name <- 'phylum')
 bad('both a value and a reason for missing it (D9.4)', s$arrays$why <- arr('uint8', c(1, NA, NA), logical = 1, child = 'reasons'))
 bad('must be a date or datetime (D15.4)',              s$arrays$day$logical <- 0)
-bad('`run_date` both as an attribute and as a field',  s$attrs[[4]] <- list(name = 'run_date', on = 3, array = 'day'))
+bad('`run_date` both as an attribute and as a field',  { s$arrays$when <- arr('int32', 1, logical = 2); s$attrs[[4]] <- list(name = 'run_date', on = 3, flags = 1, array = 'when') })
 
 # Trees.
 bad('tree 0: the name is empty',                       s$trees[[1]]$name <- '')
@@ -923,18 +923,63 @@ bad('attribute 4: the ATTR table is not sorted (D13)',  s$attrs[4:5] <- list(lis
 bad('attribute 1: the key is repeated for one owner',  s$attrs <- s$attrs[c(1, 1, 2, 3)])
 bad('the file has no `file_writer` attribute (D15.1)', s$attrs <- s$attrs[-2])
 bad('the file has no `file_written` attribute (D15.1)', s$attrs <- s$attrs[-3])
-bad('`file_writer` must be one string (D15.1)',        s$attrs[[2]]$flags <- 0)
-bad('`file_written` must be one datetime (D15.1)',     s$attrs[[3]]$array <- 'writer')
+bad('`file_writer` is a missing value (D15.1)',        s$arrays$writer <- arr('string', NA))
+bad('`file_written` is a missing value (D15.1)',       s$arrays$written <- arr('int64', NA, logical = 3))
 bad('`file_writer` is empty (D15.1)',                  s$arrays$writer <- arr('string', ''))
 bad('`identifier` is empty (D15.5)',                   { s$arrays$blank <- arr('string', ''); s$attrs[[4]] <- list(name = 'identifier', on = 0, flags = 1, array = 'blank') })
-bad('the `default` attribute must be one string',      s$attrs[[1]]$flags <- 0)
 bad('names a matrix that does not exist (D15.2)',      s$arrays$default <- arr('string', 'none'))
+bad('the `default` attribute is a missing value',       s$arrays$default <- arr('string', NA))
+
+# A key that the format registers for this kind of owner has its type, one value or a sequence as listed,
+# when the value is missing, too (D13.1). On other owners, and in other letters, it is the user's own.
+typed <- function (key, on, array, flags = 1, owner = 0) list(name = key, on = on, owner = owner, flags = flags, array = array)
+bad('`default` of the file must be one string, and is a sequence of type string (D13.1)',     s$attrs[[1]]$flags <- 0)
+bad('`file_writer` of the file must be one string, and is a sequence of type string (D13.1)', s$attrs[[2]]$flags <- 0)
+bad('`file_written` of the file must be one datetime, and is one value of type string (D13.1)', s$attrs[[3]]$array <- 'writer')
+wrong <- function (message, on, key, array, flags = 1) refused(changed(bquote({
+  s$arrays$own <- .(array)
+  s$attrs      <- if (.(on) == 0 && .(key) < 'default') c(list(typed(.(key), 0, 'own', .(flags))), s$attrs) else c(s$attrs, list(typed(.(key), .(on), 'own', .(flags))))
+})), paste0('`', key, '` of ', message, ' (D13.1)'))
+wrong('the file must be one string, and is one value of type float64',           0, 'title', arr('float64', 1))
+wrong('the file must be one string, and is a sequence of type string',           0, 'title', arr('string', 'A'), 0)
+wrong('the file must be one string, and is one value of type bool',              0, 'title', arr('bool', NA))
+wrong('the file must be one string, and is one value of type date',              0, 'title', arr('int32', 1, logical = 2))
+wrong('the file must be a sequence of strings, and is one value of type string', 0, 'data_owner', arr('string', 'A'))
+wrong('axis 0 must be one string, and is one value of type int8',                1, 'feature_type', arr('int8', 1))
+wrong('field 0 must be one string, and is one value of type float64',            2, 'unit', arr('float64', 1))
+wrong('matrix 0 must be one number, and is one value of type string',            3, 'depth', arr('string', '1000'))
+wrong('matrix 0 must be one date or datetime, and is one value of type string',  3, 'run_date', arr('string', '2026-01-01'))
+wrong('tree 0 must be one string, and is one value of type int8',                4, 'source', arr('int8', 1))
+wrong('hierarchy 0 must be one string, and is one value of type float64',        5, 'version', arr('float64', 138.1))
+y <- good({
+  s$arrays$a <- arr('float64', 1)
+  s$arrays$b <- arr('int8', 2)
+  s$arrays$c <- arr('string', NA)
+  s$attrs <- c(s$attrs, list(typed('title', 0, 'c'), typed('Unit', 2, 'a'), typed('title', 3, 'b')))
+})
+expect_identical(y$attributes$title, NA_character_)
+expect_identical(y$axes$sample$field_info$age$attributes, list(Unit = 1))
+expect_identical(y$matrices$counts$attributes, list(title = 2L))
+
+# So has a column of the history with a registered name (D14).
+steps <- function (change) bquote({
+  s$fields[[6]]$name <- .(change[[1L]])
+  s$arrays$tools     <- .(change[[2L]])
+  .(change[[3L]])
+})
+bad_step <- function (message, name, array, more = NULL) refused(changed(steps(list(name, array, more))), message)
+bad_step('`version` of the history must have the type string, and has the type float64 (D14)',        'version', arr('float64', 1:2))
+bad_step('`time` of the history must have the type datetime, and has the type string (D14)',          'time', arr('string', c('a', 'b')))
+bad_step('`duration` of the history must have the type number, and has the type string (D14)',        'duration', arr('string', c('a', 'b')))
+bad_step('`citations` of the history must have the type list of string, and has the type string (D14)', 'citations', arr('string', c('a', 'b')))
+y <- read_moxi(put(changed(steps(list('Version', arr('float64', 1:2), NULL)), TRUE)))
+expect_identical(y$history, data.frame(Version = c(1, 2)))
 
 # Everything has one use.
 bad('array 7: it has a block that is used before (D7.1)',      s$arrays$indices$data <- 9)
 bad('array 15: it has an array that is used elsewhere (D7.1)', s$arrays$phylum$child <- 'reasons')
 bad('axis 1: it has an array that is used elsewhere (D7.1)',   s$arrays$phylum$child <- 'taxa')
-bad('field 5: it has an array that is used elsewhere (D7.1)',  s$fields[[6]]$array <- 'age')
+bad('field 5: it has an array that is used elsewhere (D7.1)',  { s$fields[[6]]$name <- 'x'; s$fields[[6]]$array <- 'age' })
 bad('matrix 2: it has an array that is used elsewhere (D7.1)', s$matrices[[3]][c('row_map', 'col_map')] <- 'order')
 bad('chunk 1: it has an array that is used elsewhere (D7.1)',  s$chunks[[2]]$indices <- 'order2')
 bad('tree 1: it has an array that is used elsewhere (D7.1)',   s$trees[[2]] <- utils::modifyList(s$trees[[1]], list(name = 'other')))
