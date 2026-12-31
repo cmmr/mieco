@@ -12,31 +12,32 @@ jobs:
       - uses: r-lib/actions/setup-r@v2
         with:
           use-public-rspm: true
+      - name: Symbols
+        shell: bash
+        run: |
+          mkdir -p ~/.R
+          echo "CFLAGS=-g -O2 -fno-omit-frame-pointer" > ~/.R/Makevars
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          extra-packages: any::tinytest, local::.
-      - name: Each file of stored cases, in a process of its own
+          extra-packages: any::tinytest
+      - name: Install
+        shell: bash
+        run: R CMD INSTALL . > install.log 2>&1 || tail -50 install.log
+      - name: Which cases
         shell: bash
         run: |
           cd tests
-          for f in $(ls full/expected | sed -n 's/^native_\(.*\)[.]rds$/\1/p'); do
-            if Rscript ../data-raw/dev/mac_crash.r $f > /dev/null 2> log.$f; then echo "ok $f"; else
-              echo "CRASH $f: $(grep -E "^$f [0-9]+ " log.$f | tail -1)"
-              grep -v -E "^$f [0-9]+ |recursive gc" log.$f | tail -30
-              i=$(grep -E "^$f [0-9]+ " log.$f | tail -1 | cut -d' ' -f2)
-              Rscript ../data-raw/dev/mac_crash.r $f $i 2>&1 | head -150
-            fi
-          done
-      - name: The whole test file under lldb
+          try () { if Rscript ../data-raw/dev/mac_crash.r drawn $1 $2 > /dev/null 2> log; then echo "ok $1..$2"; else echo "CRASH $1..$2: $(grep -E "^drawn [0-9]+ " log | tail -1)"; fi; }
+          try 67 67
+          try 60 67
+          try 40 67
+          try 1 66
+          try 68 400
+      - name: Under lldb
         if: always()
         shell: bash
         run: |
           sudo DevToolsSecurity -enable || true
           cd tests
-          cat > all.r <<'EOF'
-          suppressMessages({library(tinytest); attach(loadNamespace("mieco"), name = "all_mieco")})
-          rm(list = ".__NAMESPACE__.", envir = as.environment("all_mieco"))
-          source(file = file.path("full", "helper.r")); setwd("full/build")
-          for (f in sub('^native_(.*)[.]rds$', '\\1', list.files(file.path('..', 'expected'), '^native_.*[.]rds$'))) { cat(f, "\n"); if (f != "predict") print(native_stored_differ(f)) }
-          EOF
-          R -d "lldb -b -o run -o 'bt 60' -o 'thread backtrace all'" --vanilla --no-echo -f all.r 2>&1 | grep -v "recursive gc" | tail -200
+          printf 'run --vanilla --no-echo -f ../data-raw/dev/mac_crash.r --args drawn\nbt 60\nframe variable\nup\nframe variable\nup\nframe variable\nquit\n' > cmds.lldb
+          R -d "lldb -b -s cmds.lldb --" 2>&1 | grep -v -E "recursive gc|^drawn [0-9]+ " | tail -150
