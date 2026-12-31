@@ -34,6 +34,8 @@ arm64; Windows) need no compiler, and serve every Python from 3.9 on.
 
 The extras `pandas`, `scipy` and `plot` install what they are named for:
 `pip install 'mieco[pandas,scipy,plot] @ git+https://github.com/cmmr/mieco'`.
+The oldest that it is tested with, on Python 3.9: NumPy 1.19.3, pandas 1.1.3, SciPy 1.8 and
+matplotlib 3.6.
 
 **The command `mieco` comes along**: the C program of the same library, whose
 commands are these functions (`mieco permanova --help`) and whose files
@@ -143,7 +145,7 @@ r.parts                       # the names of all its tables
 r.to_dict("pairwise")         # one of them without pandas: a dict of columns
 r["p_value"].values           # R's result is a list here: its parts by name
 r.history                     # how it was made, from the first function on
-r.save("test.moxi")           # for R, the command line, and
+r.save("test.moxi")           # with its methods_text(), for R, the command line, and
 mieco.read_result("test.moxi")
 
 h.values, h.names             # a vector: an array, and the samples' names
@@ -241,6 +243,7 @@ What a function is given:
 | `float`, an array of floats up to 64 bits | double |
 | `str`, an array of text | character |
 | a list of values of one kind (`None` for a missing one) | a vector; numbers for an argument that is a number are doubles |
+| a list of numbers and text, for an argument that takes both (`max_features=[0.3, "sqrt"]`) | text, as `c(0.3, "sqrt")` is |
 | another list, a tuple; a dict | a list; a list with names |
 | a 2-d array | a matrix |
 | a DataFrame, where a function takes counts or distances | a matrix with its index and columns as names (none for pandas' own 0, 1, 2, ...) |
