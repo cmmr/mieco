@@ -42,6 +42,22 @@ for (k in seq_along(by_r)) {
 }
 
 
+# A user's own attributes, of any name, are in the files that the program in C writes.
+dir <- tempfile('cli_named')
+dir.create(dir)
+cli_put_file(dir, 'named.moxi', shared$files[['named.moxi']])
+named <- read_moxi(file.path(dir, 'named.moxi'))$attributes
+named <- named[!names(named) %in% c('file_writer', 'file_written')]
+expect_true(all(c('Sampling Site', 'pH (water)', 'default_x', ' ') %in% names(named)))
+for (words in list(c('convert', '--counts', 'named.moxi', '--out'), c('convert', '--counts', 'named.moxi', '--keys', 'subject=who', '--out'), c('bray', '--counts', 'named.moxi', '--result'))) {
+  b <- cli_run_in(dir, 'C', c(words, 'new.moxi'), as_is = TRUE)
+  expect_identical(b$status, 0L, info = words[[1L]])
+  cli_put_file(dir, 'made.moxi', b$files[['new.moxi']])
+  expect_identical(read_moxi(file.path(dir, 'made.moxi'))$attributes[names(named)], named, info = paste(words, collapse = ' '))
+}
+unlink(dir, recursive = TRUE)
+
+
 #------------------------------------------------------------------------------
 # What a file says of its samples stands for arguments when the environment variable says
 # so, and a flag goes before it (?mieco_key_defaults).

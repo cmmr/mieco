@@ -13,6 +13,7 @@ ex_tree   <- mieco::ex_tree
 example <- system.file('extdata', 'example.moxi', package = 'mieco')
 edge    <- file.path('..', 'expected', 'read_moxi.moxi')
 types   <- file.path('..', 'expected', 'read_moxi_types.moxi')
+keys    <- file.path('..', 'expected', 'read_moxi_keys.moxi')
 PARTS   <- c('version', 'sha256', 'attributes', 'axes', 'matrices', 'trees', 'hierarchies', 'history', 'history_info')
 
 has_matrix <- requireNamespace('Matrix', quietly = TRUE)
@@ -73,8 +74,8 @@ expect_preorder <- function (tree, info = '') {
 # The same objects as moxi::moxi_read() returns. ====
 
 ref <- readRDS(file.path('..', 'expected', 'read_moxi.rds'))
-for (f in c('example', 'edge', 'types')) {
-  path <- c(example = example, edge = edge, types = types)[[f]]
+for (f in c('example', 'edge', 'types', 'keys')) {
+  path <- c(example = example, edge = edge, types = types, keys = keys)[[f]]
   x    <- read_moxi(path)
   expect_identical(class(x), c('moxi', 'mieco'), info = f)
   expect_identical(as_moxi(x), ref[[f]]$object, info = f)
@@ -102,6 +103,32 @@ expect_identical(names(marked), c('u32_1', 'i64', 'u64', 'l_u64'))
 expect_identical(unique(lapply(marked, attr, 'moxi_type')), list('integer'))
 expect_identical(lapply(ref$types$object$matrices, `[[`, 'type'), list(counts = NULL, present = NULL, float = NULL, large = 'integer', few = NULL))
 expect_identical(lapply(ref$types$sparse$matrices, `[[`, 'type'), list(counts = 'integer', present = NULL, float = NULL, large = 'integer', few = 'integer'))
+
+# A user's attributes have the names that the user gave them, on whatever they are of.
+x <- read_moxi(keys)
+expect_identical(x$attributes[['Sampling Site']], 'Room 12')
+expect_identical(x$attributes[['pH (water)']], 6.5)
+expect_identical(x$attributes[['a/b=[c]\\']], 1:3)
+expect_identical(x$attributes[[' ']], I('one'))
+expect_true(intToUtf8(c(0x6E29, 0x5EA6)) %in% names(x$attributes))
+expect_identical(x$axes$sample$attributes, list('Collected By' = 'A. B.'))
+expect_identical(x$axes$sample$field_info[['Body Site']]$attributes, list('Term List' = c('gut', 'skin')))
+expect_identical(x$axes$feature$attributes, list(Primers = 'V4'))
+expect_identical(x$matrices[[1L]]$attributes[['Run By']], 'C. D.')
+expect_identical(x$hierarchies[[1L]]$attributes, list('Made With' = 'by eye'))
+expect_identical(x$trees[[1L]]$attributes, list('Drawn By' = 'E. F.'))
+
+# One whose name only begins as, or is but for its case, that of one of the format's own is
+# not taken for it: neither for the default matrix, nor for the structural keys.
+x <- y <- read_moxi(edge)
+y$attributes[c('default_x', 'Default', 'subject_key_x', 'Time_Key')] <- list('part', 'part', 'site', 'dose')
+for (z in list(x, y)) expect_error(moxi_part(z, 'counts'), 'matrices and no default', class = 'mieco_input_error')
+expect_false(any(grepl(', default|keys:', utils::capture.output(print(y)))))
+y$attributes$default <- 'missing'
+expect_identical(moxi_part(y, 'counts'), moxi_part(read_moxi(edge, matrix = 'missing'), 'counts'))
+expect_null(moxi_roles(y))
+y$axes$sample$attributes <- list(batch_key_x = 'site')
+expect_null(moxi_roles(y))
 
 # `matrix` sets the default, and nothing else.
 x <- read_moxi(edge, matrix = 'part')

@@ -297,6 +297,18 @@ def test_keys(visits, tmp_path, key_defaults):
     assert mieco.read_result(tmp_path / "r.moxi")["subject"].values == mieco.first_distances(dm, data=data, **named)["subject"].values
 
 
+def test_attributes_of_any_name(data, tmp_path):
+    """A user's own, with capitals and spaces and no namespace. (That a file keeps them: test_files.py, with R.)"""
+    study = mieco.read_moxi(data / "studies" / "named.moxi")
+    assert study.samples == ["s1", "s2", "s3", "s4"] and study.keys == {}  # (One is `time_key 2`.)
+    study.save(tmp_path / "again.moxi")
+    assert same(mieco.read_moxi(tmp_path / "again.moxi").counts, study.counts)
+    study.save(tmp_path / "who.moxi", keys={"subject": "who"})
+    assert mieco.read_moxi(tmp_path / "who.moxi").keys == {"subject": "who"}
+    mieco.bray(study).save(tmp_path / "bray.moxi", study=study)
+    assert mieco.read_result(tmp_path / "bray.moxi") == mieco.bray(study)
+
+
 def test_keys_that_a_file_gets(visits, tmp_path):
     table, data = visits
     study = Dataset(table, data=data, keys={"subject": "who"})

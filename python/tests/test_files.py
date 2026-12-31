@@ -238,3 +238,18 @@ def test_r_reads_what_python_writes(data, tmp_path):
     )
     subprocess.run(["Rscript", "-e", code], check=True, cwd=tmp_path)
     assert mieco.read_result(tmp_path / "back.moxi") == x
+
+    # A study's attributes, whatever their names, are as they were on everything that has some.
+    shutil.copy(data / "studies" / "named.moxi", tmp_path)
+    study = mieco.read_moxi(tmp_path / "named.moxi")
+    study.save(tmp_path / "again.moxi")
+    study.save(tmp_path / "who.moxi", keys={"subject": "who"})
+    mieco.bray(study).save(tmp_path / "bray.moxi", study=study)
+    code = (
+        "a <- function (f) { x <- mieco::read_moxi(f); c(list(x$attributes, x$axes$sample$field_info[['Body Site']]$attributes),"
+        " lapply(list(x$axes$sample, x$axes$feature, x$matrices$matrix, x$hierarchies$taxonomy, x$trees$phylogeny), `[[`, 'attributes')) };"
+        "was <- a('named.moxi'); was[[1]][c('file_writer', 'file_written')] <- NULL;"
+        "stopifnot('Sampling Site' %in% names(was[[1]]), all(lengths(was) > 0));"
+        "for (f in c('again.moxi', 'who.moxi', 'bray.moxi')) { now <- a(f); now[[1]] <- now[[1]][names(was[[1]])]; stopifnot(identical(now, was)) }"
+    )
+    subprocess.run(["Rscript", "-e", code], check=True, cwd=tmp_path)

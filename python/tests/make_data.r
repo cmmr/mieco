@@ -765,6 +765,14 @@ mieco:::cli_result_write(nodes, list(fn = 'nodes'), 'nodes.moxi')
 
 
 #------------------------------------------------------------------------------
+# A study whose attributes have names of any kind, as the moxi package wrote it. (It is no
+# result file, so it isn't among them.)
+#------------------------------------------------------------------------------
+dir.create('studies')
+invisible(file.copy('../../../tests/full/expected/read_moxi_keys.moxi', 'studies/named.moxi'))
+
+
+#------------------------------------------------------------------------------
 # What mieco_resolve() says of calls (test_schema.py): those of
 # tests/full/expected/schema_calls.rds that JSON can hold as they are.
 #------------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-# Writes three files to tests/full/expected/ for test-read_moxi.r.
+# Writes four files to tests/full/expected/ for test-read_moxi.r.
 #
 # read_moxi.moxi has what a dataset can hold that inst/extdata/example.moxi
 # doesn't: several matrices and no default, matrices that cover part of the
@@ -12,7 +12,11 @@
 # is missing, a matrix that is mostly missing and stored without those cells, subjects
 # and the structural keys, attributes of everything, and a history.
 #
-# read_moxi.rds has the objects that moxi_read() returns for these two files
+# read_moxi_keys.moxi has attributes of any name, a user's own, on everything that can
+# have them: with capitals, spaces, brackets and other letters than ASCII's, and without a
+# namespace. The tests of the command line and of Python use it too.
+#
+# read_moxi.rds has the objects that moxi_read() returns for these three files
 # and the example, and how they print: read_moxi() must return the same.
 #
 # Run from the package root with the moxi R package
@@ -194,12 +198,39 @@ moxi_write(
   file_writer  = 'mieco data-raw/expected/read_moxi.r' )
 
 
+# Attributes of any name. ====
+
+# (`Default`, `default_x` and `time_key 2` are none of the format's own keys.)
+z <- moxi_new(
+  matrix(c(3L, 0L, 1L, 4L,  0L, 7L, 2L, 5L,  6L, 1L, 0L, 2L), nrow = 4, dimnames = list(paste0('s', 1:4), c('t1', 't2', 't3'))),
+  samples    = data.frame(row.names = paste0('s', 1:4), who = c('anna', 'ben', 'anna', 'ben'), 'Body Site' = c('gut', 'gut', 'skin', 'skin'), check.names = FALSE, stringsAsFactors = FALSE),
+  attributes = structure(
+    list('Any names', 'Room 12', 'no such matrix', 'nor this', 'nor a column', 6.5, 1:3, I('one'), TRUE, 'x', as.Date('2024-01-01')),
+    names = c('title', 'Sampling Site', 'Default', 'default_x', 'time_key 2', 'pH (water)', 'a/b=[c]\\', ' ', 'lab:X:y', '1', intToUtf8(c(0x6E29, 0x5EA6))) ))
+feature <- z$matrices[[1L]]$col_axis
+z$axes$sample$attributes      <- list('Collected By' = 'A. B.')
+z$axes$sample$field_info      <- list('Body Site' = list(attributes = list('Term List' = c('gut', 'skin'))))
+z$axes[[feature]]$fields      <- data.frame(row.names = c('t1', 't2', 't3'), Genus = c('G1', 'G2', NA), stringsAsFactors = FALSE)
+z$axes[[feature]]$attributes  <- list(Primers = 'V4')
+z$matrices[[1L]]$attributes   <- c(z$matrices[[1L]]$attributes, list('Run By' = 'C. D.'))
+z <- moxi_add_hierarchy(z, 'Genus', axis = feature, attributes = list('Made With' = 'by eye'))
+z <- moxi_add_tree(z, structure(class = 'phylo', list(
+  edge = matrix(c(4L, 4L, 4L, 1L, 2L, 3L), ncol = 2), Nnode = 1L, tip.label = c('t1', 't2', 't3'),
+  edge.length = c(0.5, 0.25, 1) )), axis = feature, attributes = list('Drawn By' = 'E. F.'))
+
+moxi_write(
+  z, 'tests/full/expected/read_moxi_keys.moxi',
+  file_written = as.POSIXct('2026-12-31', tz = 'UTC'),
+  file_writer  = 'mieco data-raw/expected/read_moxi.r' )
+
+
 # What the moxi package makes of the files. ====
 
 files <- c(
   example = 'inst/extdata/example.moxi',
   edge    = 'tests/full/expected/read_moxi.moxi',
-  types   = 'tests/full/expected/read_moxi_types.moxi' )
+  types   = 'tests/full/expected/read_moxi_types.moxi',
+  keys    = 'tests/full/expected/read_moxi_keys.moxi' )
 stopifnot(identical(moxi_info(files[['types']])$matrices$implicit, c('zero', 'zero', 'zero', 'zero', 'missing')))
 saveRDS(
   lapply(files, function (f) {

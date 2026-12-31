@@ -5164,6 +5164,12 @@
     are `NA` as before, and with `sparse = TRUE` such a matrix is an ordinary one, since in a sparse one
     what is left out is zero. A sparse matrix with the mark that the moxi package gives one of these
     (`moxi_implicit`) is read as what it means.
+  * An attribute can have any name: `Sampling Site` or `pH (water)`, with capitals and spaces and
+    without a prefix such as `lab:`. Files that have such names were refused as invalid. They are in
+    `x$attributes` of a `read_moxi()` object under the names that they have, and `mieco convert`, the
+    results of calls on the file and Python's `save()` keep them.
+  * The number at the end of an error about a file that breaks a rule of the format is that of the rule in
+    moxi's `spec/development.md`: `(D10.1)`, where it was `(10.1)`.
   * The file can say which columns of the metadata hold the subject and the time of each sample
     (`?read_moxi`, "Keys"), and the batch it was processed in: `subject_key`, `time_key` and `batch_key`.
     `mieco convert --keys subject=patient time=day batch=run` writes them, and in Python `Dataset(..., keys={"subject":
