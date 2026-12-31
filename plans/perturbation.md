@@ -372,6 +372,10 @@ of the worse of its layouts (stress 0.056): which one is an accident of the roun
 
 **The test**: `test-tied_neighbours.r`, `test_determined_layouts()` in `test_core.c`, `ties.r`.
 
+**Run**, 2026-12-31: R's build tier; 15 files of the validation tier (the embeddings, `mds()`, `nmds()`, `procrustes()`, `plot()`, `ord_biplot()`, "auto", split ordinations); `ties.r` in 12 modes, and the stored outcomes of `embed` and `wrappers` in the same;
+`ctest` (`test_core`, `core_exits`, the program); `test_core` under the address, undefined and thread sanitizers; Python's tests; the generators' `--check`. Not run: the rest of the validation tier, the whole survey, Windows, Arm, a Mac.
+(GCC's thread sanitizer with `-O1` crashes in its own runtime in `test_charts()`, on the code before this too; with the flags of `core.yaml` it passes.)
+
 ## In short, as the survey found it (2026-12-28)
 
 - 291,196 calls of all 291 native functions and six `predict()` methods: **199 clean** (nothing above 1e-12), **8 steady** (nothing above 1e-9), **90 that move**. Of the 90, 37 (distances, and `count_rollup()`)
