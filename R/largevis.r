@@ -195,6 +195,12 @@
 #' mieco's own, not those of the system's math library). `set.seed()` has no
 #' effect, and R's random number stream is left untouched.
 #'
+#' As in [umap()], the layout amplifies any difference in the starting
+#' coordinates into another (but equally good) one, and distances computed
+#' another way differ in their last digits. So the `"pcoa"` start is rounded,
+#' to steps of \eqn{2^{-12}} (0.0002) of its standard deviation, which leaves
+#' none of that but in very rare cases. `lvish()` doesn't round it.
+#'
 #' `dm` is first multiplied by a power of 2 (which is exact) that brings its
 #' largest distance to between 1 and 2, as in [tsne()]. So `dm` times a power
 #' of 2 gives exactly the same result. Times another number, the weights are

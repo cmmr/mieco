@@ -293,6 +293,16 @@
     good as the one before. t-SNE amplifies the last bit of any distance into another layout, and distances made of
     logarithms, or by another package, differ there from platform to platform. Now the same data give the same figure,
     but in very rare cases. No other function rounds them.
+  * **`umap()` rounds its spectral and PCoA starts** (to 0.0002 of a layout whose largest coordinate is 10), and so gives
+    another layout, once: one as good as the one before. UMAP too amplifies a last bit, that of its starting coordinates, into
+    another layout: on a grid nearly always, and in some tables of 600 samples and more without any ties. With `init = "random"` or a
+    matrix nothing changes. **`largevis()` rounds its PCoA start** in the same way (to 0.0002 of its standard deviation), and gives another layout, once, too: it has the
+    same optimizer, and the same fault in some tables of 1,500 samples.
+  * **`phate()` of symmetric data** (a grid, a cube, samples all as far from each other) no longer has one of several layouts by the last
+    bits of the distances: the potential distances are rounded to some 9 digits before they are scaled. Without ties,
+    coordinates change by a few 1e-9 at most; with many ties usually by less than 0.001 of the figure's size, and where rounding chose
+    the layout it may be another. A distance that ties with a sample's bandwidth is that bandwidth, also for a `decay` of
+    billions.
   * `splsda()`, `splsda_tune()` and `diablo()` keep all features that tie at the last place, though rounding has them apart.
   * `core_occupancy()` with `groups`: features with the same index keep the table's order, as its page says, also where the
     index is made of other shares (0.1 + 0.2 and 0.3 + 0). Rounding ranked them, and so could move the core's cut among them.

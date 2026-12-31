@@ -124,12 +124,33 @@ static const double *scaled (const embed_t *e, double scale) {
   return v;
 }
 
+// umap()'s and largevis()'s start in whole steps of 2^-12, for coordinates of size 1 to 10. The layout
+// is computed in single precision, and amplifies its last bit into another layout, so a
+// start whose rounding errors reach across the edge between two single numbers gave one
+// of two: on a grid, whose axes have eigenvalues that nearly tie and coordinates that are
+// 0 but for rounding, in most runs, and on any table of some hundred samples in a few.
+// An edge between two steps is that far from few coordinates: the errors are some 1e-9
+// at most. (What is halfway, or below that by up to 1e-6 of a step, goes up. The steps
+// are no more than the noise that a spectral start gets.) plans/perturbation.md,
+// "UMAP's start".
+static void in_steps (double *x, size_t N) {
+  for (size_t i = 0; i < N; i++) x[i] = floor(x[i] * 4096 + 0.5 + 1e-6) / 4096;
+}
+
 // umap_pcoa_init(): that, with standard deviation `sd`.
 static int scaled_start (embed_t *e, const double *dm, double sd) {
   if (!pcoa_start(e, dm)) return 0;
   double *x = doubles(e->N);
   umap_scale(e->x, e->n, e->k, sd, x);
   e->x = x;
+  return 1;
+}
+
+// umap()'s and largevis()'s: the same, in steps.
+static int stepped_start (embed_t *e, const double *dm, double sd) {
+  if (!scaled_start(e, dm, 1)) return 0;
+  in_steps(e->x, e->N);
+  for (size_t i = 0; i < e->N; i++) e->x[i] *= sd;
   return 1;
 }
 
@@ -361,17 +382,19 @@ static mi_node *run_umap (const mi_node *args) {
     umap_graph(e.d.dm, n, nn, local, band, mix, e.f.cpus, ints((size_t) n * (size_t) nn), doubles((size_t) n * (size_t) nn), doubles((size_t) n), doubles((size_t) n), &g);
     if (e.init == SPECTRAL) {
       if (n < 3 || k > n - 2) e.init = RANDOM;
-      else if (g.n_components > 1) e.init = scaled_start(&e, e.d.dm, 1) ? PCOA : RANDOM;
+      else if (g.n_components > 1) e.init = stepped_start(&e, e.d.dm, 1) ? PCOA : RANDOM;
       else {
         double top = 0, *noise = random_start(&e, 1, 1e-4);
         e.x = doubles(e.N);
         if (!umap_spectral(g.p, g.j, g.x, n, k, e.f.cpus, e.x, doubles((size_t) k)))
           mi_warning("Spectral initialization did not converge; coordinates may be inexact."); // # nocov
         for (size_t i = 0; i < e.N; i++) if (fabs(e.x[i]) > top) top = fabs(e.x[i]);
-        for (size_t i = 0; i < e.N; i++) e.x[i] = e.x[i] * (10 / top) + noise[i];
+        for (size_t i = 0; i < e.N; i++) e.x[i] *= 10 / top;
+        in_steps(e.x, e.N);
+        for (size_t i = 0; i < e.N; i++) e.x[i] += noise[i];
       }
     }
-    else if (e.init == PCOA && !scaled_start(&e, e.d.dm, 1e-4)) e.init = RANDOM;
+    else if (e.init == PCOA && !stepped_start(&e, e.d.dm, 1e-4)) e.init = RANDOM;
     if (e.init == RANDOM) e.x = random_start(&e, 0, 1);
     if (epochs > 0) {
       const double opt[] = { rate, negative, 0.5, 0.9, 1e-7 };
@@ -460,7 +483,7 @@ static mi_node *run_largevis (const mi_node *args) {
       epochs = m > 1 ? (int) m : 1;
       say_int(&e, "n_epochs", epochs, "about 10,000 neighbour pairs sampled per sample");
     }
-    if (e.init == PCOA && !scaled_start(&e, scaled(&e, scale), 1e-4)) e.init = RANDOM;
+    if (e.init == PCOA && !stepped_start(&e, scaled(&e, scale), 1e-4)) e.init = RANDOM;
     if (e.init == RANDOM) e.x = random_start(&e, 1, 1e-4);
     if (epochs > 0) {
       const double opt[] = { rate, negative, 0.5, 0.9, 1e-7 };
@@ -599,12 +622,31 @@ static double *unit (const double *x, int n, int k) {
   return y;
 }
 
+// The potential distances in whole steps of 2^-30 of the largest (to 2^-29: a power of
+// 2). A start as symmetric as the data (a grid, a cube, samples all as far from each
+// other) is a saddle of the stress, from which the MDS leaves in the direction that the
+// last bits have, and so to one of several layouts. In steps, distances that are the
+// same but for rounding are the same bits, and all that follows is arithmetic that is
+// the same everywhere. Finer than single precision, tsne()'s, so that any other layout
+// stays as it is, to 1e-9. plans/perturbation.md, "PHATE's saddles".
+static const double *steps_of (const double *V, size_t M) {
+  double *v = doubles(M), far = 0;
+  int     e;
+  for (size_t i = 0; i < M; i++) if (V[i] > far) far = V[i];
+  (void) frexp(far * (1 + 1e-9), &e);
+  if (e < -900) return V;   // (Steps that no double has; and nothing else has such distances.) # nocov
+  double step = ldexp(1, e - 30);
+  for (size_t i = 0; i < M; i++) v[i] = floor(V[i] / step + 0.5 + 1e-6) * step;
+  return v;
+}
+
 // The PCoA of the potential distances is the start of a metric MDS, which is turned
 // to lie as it did.
 void phate_embed (const double *V, int n, int k, int cpus, double *points, double *stress, int *converged, int *iters) {
   size_t  N = (size_t) n * (size_t) k;
   double *pc = doubles(N), *eig = doubles((size_t) k), *y0 = doubles(N), *fit = doubles(N);
   int     q = 0, *at = ints((size_t) k), steps, ok;
+  V = steps_of(V, (size_t) n * (size_t) (n - 1) / 2);
   (void) pcoa_axes(V, n, k, cpus, pc, eig, doubles((size_t) k), &steps, &ok);
   for (int j = 0; j < k; j++) if (eig[j] > SQRT_EPS * eig[0]) {
     double s = sqrt(eig[j]);

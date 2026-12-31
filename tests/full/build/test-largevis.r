@@ -151,12 +151,12 @@ source('../figure_parts.r', local = TRUE)
   #--------------------------------------------------
   # Starting coordinates.
   #--------------------------------------------------
-  # PCoA axes with standard deviation 1e-4.
+  # PCoA axes with standard deviation 1e-4, in steps of 2^-12 of it.
   x0 <- quiet(largevis(ref$d, n_epochs = 0))
   expect_identical(attr(x0, 'n_epochs'), 0L)
-  expect_equal(apply(plain(x0), 2, sd), c(1e-4, 1e-4))
   pc <- plain(pcoa(ref$d, n_axes = 2))
-  expect_equal(abs(diag(cor(pc, plain(x0)))), c(1, 1))
+  st <- floor(scale(pc) * 2^12 + 0.5 + 1e-6) / 2^12 * 1e-4
+  expect_equal(abs(plain(x0)), abs(scale(st, scale = FALSE)), tolerance = 1e-12, check.attributes = FALSE)
 
   # Random ones, from `seed`; also when PCoA has too few axes (a line).
   r0 <- quiet(largevis(ref$d, n_epochs = 0, init = 'random', seed = 3))

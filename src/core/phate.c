@@ -16,7 +16,9 @@
  *        g(d, eps) = exp(-(d / eps)^alpha),
  *      with g below PH_THRESH taken as 0, before the two are averaged, so
  *      that K is sparse for all but small alpha. eps_i = 0 (k duplicates of i)
- *      is the limit: g = 1 at d = 0, and 0 elsewhere.
+ *      is the limit: g = 1 at d = 0, and 0 elsewhere. A distance that ties
+ *      with eps (MI_TIE) is eps: alpha has no upper limit, and so large a
+ *      power of 1 + 2e-16 is anything.
  *
  *   2. Diffusion operator (equation 2). P_ij = K_ij / nu_i, with nu_i the
  *      row sums of K.
@@ -93,8 +95,10 @@ static int           ph_lo, ph_hi; // The tasks of this round.
 //------------------------------------------------------
 static inline double decay(double d, int i) {
   if (d == 0)          return 1;
+  double eps = ph_eps[i];
+  if (fabs(d - eps) <= MI_TIE * eps) d = eps;
   if (d > ph_reach[i]) return 0;
-  double g = fx_exp(-fx_exp(ph_alpha * fx_log(d / ph_eps[i])));
+  double g = fx_exp(-fx_exp(ph_alpha * fx_log(d / eps)));
   return (g < PH_THRESH) ? 0 : g;
 }
 

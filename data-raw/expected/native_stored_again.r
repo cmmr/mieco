@@ -38,6 +38,11 @@
 #               data.frame()'s before).
 #   2026-12-31  match, 1 case: match_metric("Chao1", ...) finds chao1, whose own name it is.
 #   2026-12-31  match, 2 cases, taxa 4, curves 2, drawn 2: a missing `metric` is an input error that says so.
+#   2026-12-31  embed, 183 cases (umap 128, phate 55), and wrappers, 4 of dist_ord() by umap's names: umap()'s start
+#               and phate()'s potential distances are taken in steps, so that their last bits don't choose the
+#               layout (plans/perturbation.md, "UMAP's start and PHATE's saddles").
+#   2026-12-31  embed, 103 cases of largevis(), and wrappers, 3 of dist_ord() by its names: its PCoA start is taken in
+#               steps, as umap()'s ("LargeVis's start", there).
 
 library(mieco)
 attach(loadNamespace('mieco'), name = 'all_mieco')

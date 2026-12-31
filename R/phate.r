@@ -214,6 +214,14 @@
 #' number of `cpus`. No random numbers are drawn from R, so `set.seed()` has
 #' no effect and R's random number stream is left untouched.
 #'
+#' On symmetric data (a grid, a cube, samples all as far from each other),
+#' the PCoA that step 4 starts from is symmetric too, and lies between several
+#' layouts that are about as good; the last digits of the distances would choose
+#' among them. So the potential distances are first rounded to 9 digits or so
+#' of the largest (steps of \eqn{2^{-30}} to \eqn{2^{-29}} of it), and the same
+#' data give the same layout, also where another platform or package has other
+#' last digits in `dm`.
+#'
 #'
 #' **Same names in other packages**
 #'

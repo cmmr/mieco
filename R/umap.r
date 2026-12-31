@@ -186,6 +186,16 @@
 #' from the same `dm`, on any platform (to rounding: the exponentials and
 #' powers are mieco's own, not those of the system's math library).
 #'
+#' The layout is optimized in single precision, and amplifies any difference
+#' in the starting coordinates into another (but equally good) layout, and
+#' distances computed another way (by another package, or by a metric that
+#' takes logarithms, on another platform) differ in their last digits. So the
+#' `"spectral"` and `"pcoa"` starts are rounded, to steps of
+#' \eqn{2^{-12}} (0.0002, where the largest spectral coordinate is 10, or in
+#' standard deviations of a `"pcoa"` start), which leaves none of that but in
+#' very rare cases. `uwot::umap()` doesn't round them. A matrix given in
+#' `init` is used as it is.
+#'
 #' @references
 #' `r mieco_refs('mcinnes2018', 'melville2020', 'wu2000')`
 #'

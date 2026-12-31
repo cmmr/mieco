@@ -279,11 +279,12 @@
   # ... in a line: too few PCoA axes, so a random start.
   expect_identical(attr(umap(dist(c(0:9, 100:109, 1000:1009)), n_neighbors = 5, n_epochs = 10), 'init'), 'random')
 
-  # The PCoA start scaled to standard deviation 1: uwot's "spca" fallback.
+  # The PCoA start scaled to standard deviation 1: uwot's "spca" fallback, in
+  # steps of 2^-12 (half a step for the rounding, and half for the centre's).
   uf <- umap(dist(ref$more$far), n_neighbors = 5, n_epochs = 0)
   expect_identical(attr(uf, 'init'), 'pcoa')
   y <- unname(scale(ref$more$far0, scale = FALSE)[, ])
-  expect_true(max(abs(center_like(unclass(uf)[, ], y) - y)) / max(abs(y)) < 1e-10)
+  expect_true(max(abs(center_like(unclass(uf)[, ], y) - y)) < 2^-12)
 
   # No optimization: the (centered) start.
   u0 <- umap(c1$d, init = s1$init, n_epochs = 0)

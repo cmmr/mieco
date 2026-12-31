@@ -2115,6 +2115,16 @@ For the owner; none is settled.
   now (the owner, 2026-12-31); binaries once development settles. BioContainers
   will have images once mieco is on bioconda.
 
+- **`umap()`, `phate()` and `largevis()` are settled (2026-12-31).** Neither moved between
+  runs or numbers of threads; the last bits of the distances chose the layout. `umap()`'s
+  spectral and PCoA starts and `largevis()`'s PCoA start are taken in steps of 2^-12, and
+  `phate()`'s potential distances in steps of 2^-30 (`plans/perturbation.md`). Every layout
+  from those starts changed once. Notes above that say these two still move are of before
+  this. Left: `mds()` and `nmds()` move on symmetric inputs (a cube, equal distances); what
+  rounding would change for them is being measured before anything is done. Also since
+  2026-12-31: QIIME 2 has the five that draw a table as visualizers; Galaxy and nf-core
+  have tools for them; static binaries, a Nix flake and an Apptainer image are not for now.
+
 ## Where the samples are (decided 2026-12-25, the owner)
 
 Two conventions exist, and each keeps its place.
