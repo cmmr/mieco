@@ -506,6 +506,10 @@ static mi_node *prepare (cli_job_t *job, mi_findings_t *problems, input_t *in, c
     call.drawn = mi_node_get(given, specs->param[0]->name) ? mi_node_get(given, specs->param[0]->name) : in[0].value;
     call.own   = given ? specs : cli_figure_specs(specs->fn, call.drawn);
   }
+  if (cli_predicts(specs->fn)) {
+    call.drawn = in[0].value;
+    call.own   = cli_model_specs(specs->fn, call.drawn);
+  }
 
   mi_node *nodes[MAX_PARAMS] = { NULL };
   cli_check_args(&call, nodes, problems);
@@ -560,6 +564,11 @@ static mi_node *prepare_and_run (cli_job_t *job, input_t *in) {
   mi_node *args = prepare(job, &problems, in, NULL);
   if (problems.n) cli_refuse(&problems);
   check_trees(job->specs, in);
+  if (cli_predicts(job->specs->fn)) {
+    const mi_node *said = mi_call(".predict_new", args, NULL);
+    job->table = mi_node_get(said, "table");
+    return (mi_node *) mi_node_get(said, "value");
+  }
   return mi_call(job->specs->fn->name, with_centroids(job, args), NULL);
 }
 
@@ -580,19 +589,20 @@ static double now (void) {
 static void study_given (const cli_job_t *job, const input_t *in, mi_result_from_t *from) {
   const mi_json_t *inputs = mi_json_get(job->record, "inputs");
   const input_t   *base   = NULL;
+  int              skip   = cli_predicts(job->specs->fn) ? 0 : -1;   // (The model: predictions are of the new samples' study.)
   for (size_t k = 0; k < inputs->n && !from->study.counts; k++) {
     int            at = cli_param_at(job->specs, inputs->key[k]);
     const mi_node *x  = in[at].value, *dim = x ? mi_node_attr(x, "dim") : NULL;
     if (!in[at].file && cli_sided(job->specs->param[at]) && x && mi_is_numeric(x) && dim && dim->n == 2 && !mi_result_is(x, "ord")) from->study.counts = x;
   }
   for (size_t k = 0; k < inputs->n && !base && !from->study.counts; k++) {
-    const input_t *i = &in[cli_param_at(job->specs, inputs->key[k])];
-    if (i->file) base = i;
+    int at = cli_param_at(job->specs, inputs->key[k]);
+    if (in[at].file && at != skip) base = &in[at];
   }
   for (size_t k = 0; k < inputs->n; k++) {
     int            at = cli_param_at(job->specs, inputs->key[k]), type = job->specs->param[at]->type;
     const input_t *i  = &in[at];
-    if (i == base || !i->value) continue;
+    if (i == base || !i->value || at == skip) continue;
     if (type == P_METADATA)  { if (is_table(i->value)) from->study.data = mi_sample_data(i->value); }
     else if (type == P_TREE) from->study.tree = i->value;
     else if (!i->file && !from->dm && mi_node_inherits(i->value, "dist")) from->dm = i->value;
@@ -661,7 +671,7 @@ int cli_run (cli_job_t *job) {
     x = (mi_node *) cli_draw_call(job, args);
   }
   else x = prepare_and_run(job, in);
-  if (job->out) write_table(job->out, x, NULL, side_of(job));
+  if (job->out) write_table(job->out, job->table ? job->table : x, NULL, side_of(job));
   for (int k = 0; k < job->n_parts; k++) write_table(job->parts[k].file, x, job->parts[k].name, 0);
   if (job->result) write_result(job->result, x, job, in);
   if (job->call) {

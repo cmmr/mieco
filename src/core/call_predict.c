@@ -8,11 +8,15 @@
 // coda_lasso_pairwise(); call_forest.c and call_diablo.c have those of their
 // functions. Ported from mieco's own R code (MIT, the owner's): the
 // predict_mieco_*() of R/splsda.r, R/elastic_net.r and R/coda_lasso.r.
+//
+// `.predict_new` is the command `mieco predict`, for the two programs of that name: the
+// same of a `model` and tables that were read from files, with the predictions as a table.
 
 #include "learn.h"
 #include "assoc.h"
 #include "call.h"
 #include "call_tables.h"
+#include "dataset.h"
 #include "dist_tests.h"
 #include "linalg.h"
 #include "normalize.h"
@@ -340,14 +344,156 @@ static mi_node *predict_elastic_net (const mi_node *args) {
 //======================================================
 // `.predict`: by the model's kind (mieco_method(), R/mieco.r).
 //======================================================
-static mi_node *run_predict (const mi_node *args) {
+static const char *method_for (const mi_node *object) {
   static const char *const BY_KIND[][2] = {
     { "random_forest", ".predict_random_forest" }, { "coda_lasso", ".predict_coda_lasso" }, { "coda_lasso_pairwise", ".predict_coda_lasso" }, { "elastic_net", ".predict_elastic_net" },
     { "splsda", ".predict_splsda" }, { "diablo", ".predict_diablo" }, { NULL, NULL } };
-  const mi_node *kind = mi_node_get(mi_node_attr(mi_node_get(args, "object"), ".mieco"), "kind");
+  const mi_node *kind = mi_node_get(mi_node_attr(object, ".mieco"), "kind");
   for (size_t j = 0; kind && kind->type == MI_T_STRING && j < kind->n; j++) for (int k = 0; BY_KIND[k][0]; k++)
-    if (kind->v.s[j] && strcmp(kind->v.s[j], BY_KIND[k][0]) == 0) return mi_call(BY_KIND[k][1], args, NULL);
-  mi_input_error("object", NULL, "This result is not a model: predict() is for results of random_forest(), coda_lasso(), elastic_net(), splsda() and diablo().");
+    if (kind->v.s[j] && strcmp(kind->v.s[j], BY_KIND[k][0]) == 0) return BY_KIND[k][1];
+  return NULL;
+}
+
+static mi_node *run_predict (const mi_node *args) {
+  const char *fn = method_for(mi_node_get(args, "object"));
+  if (!fn) mi_input_error("object", NULL, "This result is not a model: predict() is for results of random_forest(), coda_lasso(), elastic_net(), splsda() and diablo().");
+  return mi_call(fn, args, NULL);
+}
+
+
+//======================================================
+// `.predict_new`: `mieco predict`.
+//======================================================
+
+// The rows of the table `x`, argument `arg`, of the new samples, by their names. (A caller of
+// predict() gives them in the order of `counts`; what is in a file is in any.)
+static const mi_node *of_samples (const mi_node *x, const char *arg, const mi_dims_t *d) {
+  mi_data_t        t;
+  mi_formula_err_t err = { 0 };
+  int             *at;
+  x = mi_sample_data(x);
+  if (!d->samples || !mi_node_inherits(x, "data.frame")) return x;
+  if (mi_data_read(x, &t, &err) || mi_match_rows(d->samples->v.s, d->n, t.rows, t.n, "`counts`", mi_text("`%s`", arg), "row", &at, &err)) mi_formula_raise(&err);
+  mi_node *out = mi_node_new(NULL, MI_T_LIST, x->n);
+  for (size_t j = 0; j < x->n; j++) out->v.list[j] = mi_take(x->v.list[j], at, d->n);
+  mi_node_set_attr(NULL, out, "names",     mi_node_attr(x, "names"));
+  mi_node_set_attr(NULL, out, "row.names", (mi_node *) d->samples);
+  mi_node_set_attr(NULL, out, "class",     mi_node_string(NULL, "data.frame"));
+  return out;
+}
+
+static const mi_node *counts_in (const mi_node *x) {
+  const mi_dataset_t *d = mi_dataset_in(x);
+  return d ? d->part.counts : x;
+}
+
+// The predictions as a table: a row per sample (and per block, of a list of matrices), with
+// its name as `sample`, and what is `predicted`, or the columns that there are. (A column can have
+// any name, "sample" too.)
+typedef struct { mi_node *df; size_t k; } columns_t;
+
+static void put_column (columns_t *t, const char *name, mi_node *x) { mi_node_set(mi_result_pool(), t->df, t->k++, name, x); }
+
+static mi_node *sample_names (const mi_node *names, int n, int times) {
+  mi_node *out = mi_node_new(mi_result_pool(), MI_T_STRING, (size_t) n * (size_t) times);
+  for (size_t e = 0; e < out->n; e++) out->v.s[e] = mi_pool_string(mi_result_pool(), names ? names->v.s[e % (size_t) n] : mi_text("%d", (int) (e % (size_t) n) + 1));
+  return out;
+}
+
+static mi_node *predictions_table (const mi_node *x) {
+  int            several = x->type == MI_T_LIST && !mi_node_inherits(x, "data.frame"), n, p = 1, B = several ? (int) x->n : 1;
+  const mi_node *first = several ? x->v.list[0] : x, *rows = NULL, *cols = NULL, *own = mi_node_attr(x, "names");
+  if (mi_node_inherits(x, "data.frame"))  { rows = mi_node_attr(x, "row.names"); n = (int) rows->n; p = (int) x->n; cols = own; }
+  else if (mi_node_attr(first, "dim"))    (void) mi_fit_matrix(first, &n, &p, &rows, &cols);
+  else                                    { rows = own; n = (int) x->n; }
+  if (rows && rows->type != MI_T_STRING) rows = NULL;
+  mi_pool  *pool = mi_result_pool();
+  columns_t t    = { mi_node_new(pool, MI_T_LIST, (size_t) p + 2), 0 };
+  size_t    all  = (size_t) n * (size_t) B;
+  if (several) {
+    mi_node *block = mi_node_new(pool, MI_T_STRING, all);
+    for (size_t e = 0; e < all; e++) block->v.s[e] = mi_pool_string(pool, own->v.s[e / (size_t) n]);
+    put_column(&t, "block", block);
+  }
+  put_column(&t, "sample", sample_names(rows, n, B));
+  if (mi_node_inherits(x, "data.frame")) for (int j = 0; j < p; j++) put_column(&t, cols->v.s[j], mi_node_copy(pool, x->v.list[j]));
+  else if (!mi_node_attr(first, "dim")) {
+    mi_node *v = mi_node_copy(pool, x);
+    mi_node_set_attr(pool, v, "names", NULL);
+    put_column(&t, "predicted", v);
+  }
+  else for (int j = 0; j < p; j++) {
+    mi_node *v = mi_node_new(pool, MI_T_DOUBLE, all);
+    for (int b = 0; b < B; b++) memcpy(v->v.d + (size_t) b * (size_t) n, mi_doubles(several ? x->v.list[b] : x) + (size_t) j * (size_t) n, (size_t) n * sizeof(double));
+    put_column(&t, cols ? cols->v.s[j] : mi_text("V%d", j + 1), v);
+  }
+  mi_node *number = mi_node_new(pool, MI_T_INTEGER, all);
+  for (size_t e = 0; e < all; e++) number->v.i[e] = (int) e + 1;
+  t.df->n = mi_node_attr(t.df, "names")->n = t.k;
+  mi_node_set_attr(pool, t.df, "class",     mi_node_string(pool, "data.frame"));
+  mi_node_set_attr(pool, t.df, "row.names", number);
+  return t.df;
+}
+
+// list(value = what predict() gives, table = )
+static mi_node *run_predict_new (const mi_node *args) {
+
+  const mi_node *model = mi_node_get(args, "model"), *counts = mi_node_get(args, "counts"), *names = mi_node_attr(args, "names");
+  const char    *fn    = method_for(model);
+  if (!fn) mi_input_error("model", NULL, "`model` is not a fitted model: predict() is for the results of coda_lasso(), coda_lasso_pairwise(), diablo(), elastic_net(), random_forest() and splsda().");
+  if (IS_NULL(counts)) mi_input_error("counts", NULL, "`counts` (the new samples) is required.");
+
+  // A table for each block of diablo(), and one of any other.
+  int blocks = strcmp(fn, ".predict_diablo") == 0, several = counts->type == MI_T_LIST && !mi_node_inherits(counts, "data.frame");
+  const mi_node *own = blocks ? mi_node_attr(mi_node_get(model, "scores"), "names") : NULL;
+  if (blocks && !several && own && own->type == MI_T_STRING)
+    mi_input_error("counts", NULL, "`counts` must be a table for each block of the model, by its name, as in \"%s=<file>\": its blocks are %s.", own->n ? own->v.s[0] : "", mi_name_list(own->v.s, (int) own->n));
+  if (!blocks && several) mi_input_error("counts", NULL, "`counts` must be one table: this model has no blocks.");
+
+  const mi_dataset_t *study = mi_dataset_in(counts);
+  const mi_arg_t     *table = mi_fn_args(fn);
+  mi_node            *out   = mi_node_new(NULL, MI_T_LIST, args->n + 2);
+  const mi_node      *data = NULL, *given = NULL;
+  size_t              n    = 0;
+  mi_node_set(NULL, out, n++, "object", (mi_node *) model);
+  if (several) {
+    mi_node *each = mi_node_new(NULL, MI_T_LIST, counts->n);
+    for (size_t k = 0; k < counts->n; k++) each->v.list[k] = (mi_node *) counts_in(counts->v.list[k]);
+    mi_node_set_attr(NULL, each, "names", mi_node_attr(counts, "names"));
+    counts = each;
+  }
+  mi_node_set(NULL, out, n++, "counts", (mi_node *) counts_in(counts));
+  for (size_t k = 0; k < args->n; k++) {
+    const char    *nm = names->v.s[k];
+    const mi_node *x  = args->v.list[k];
+    int            a  = 0;
+    if (strcmp(nm, "model") == 0 || strcmp(nm, "counts") == 0) continue;
+    if (strcmp(nm, "data")  == 0) { data  = x; continue; }
+    if (strcmp(nm, "given") == 0) { given = x; continue; }
+    while (table[a].name && strcmp(table[a].name, nm) != 0) a++;
+    if (!table[a].name && strcmp(nm, "cpus") == 0) continue;   // (Which every command takes.)
+    mi_node_set(NULL, out, n++, nm, (mi_node *) x);
+  }
+
+  // The covariates of a fit that has them: the metadata of the study that the counts are from, where
+  // none is given.
+  if (!IS_NULL(mi_node_attr(model, "given_model"))) {
+    if (IS_NULL(given) && IS_NULL(data) && study) data = study->part.data;
+    mi_frame_t f;
+    mi_dims_t  d;
+    out->n = mi_node_attr(out, "names")->n = n;
+    mi_frame_begin(&f, fn, out);
+    mi_check_arg(&f, "counts");
+    mi_check_arg(&f, "margin");
+    mi_dims_read(&f, &d);
+    if (!IS_NULL(given)) given = of_samples(given, "given", &d);
+    if (!IS_NULL(data))  data  = of_samples(data,  "data",  &d);
+    if (!IS_NULL(data))  mi_node_set(NULL, out, n++, "data",  (mi_node *) data);
+    if (!IS_NULL(given)) mi_node_set(NULL, out, n++, "given", (mi_node *) given);
+  }
+  out->n = mi_node_attr(out, "names")->n = n;
+  mi_node *value = mi_call(fn, out, NULL);
+  return mi_list(2, "value", value, "table", predictions_table(value));
 }
 
 static const mi_arg_t ARGS_SPLSDA[] = {
@@ -358,6 +504,7 @@ static const mi_arg_t ARGS_LINEAR[] = {
 // (Not listed among the functions: a binding's predict() is a method of a result.)
 const mi_fn_t FNS_PREDICT[] = {
   { ".predict",             run_predict,         NULL },
+  { ".predict_new",         run_predict_new,     NULL },
   { ".predict_splsda",      predict_splsda,      ARGS_SPLSDA },
   { ".predict_coda_lasso",  predict_coda,        ARGS_LINEAR },
   { ".predict_elastic_net", predict_elastic_net, ARGS_LINEAR },

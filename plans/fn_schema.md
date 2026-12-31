@@ -1164,6 +1164,9 @@ the source.
   - the `choices` of an argument with `from` are **ids of
     `registries[from]`**, in order (those the function takes, so `subset` is
     applied), not the rows.
+- `mieco predict`, a command and no function, is not in the file, whose `functions` are the exports. The core has its entry
+  (`MI_SCHEMA_COMMANDS`), which `mieco_schema("predict")` and `mieco schema predict` give by that name alone; the wrappers'
+  generators have what files it takes in `data-raw/bindings/common.py` (`PREDICT`).
 - `registries` has every one that a `from` names (`SCHEMA_REGISTRIES`: 13),
   each row with `fn`, `aliases` and `needs`; `references` has those that a
   row's `citation` names (153 of the 547).

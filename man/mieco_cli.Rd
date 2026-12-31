@@ -46,6 +46,10 @@ the one inside a result file.
 \item \verb{mieco check <function> [--argument value ...]} says, as JSON, whether
 the call is valid, without running it.
 \item \verb{mieco schema [<function> ...]} writes \code{\link[=mieco_schema]{mieco_schema()}} as JSON.
+\item \verb{mieco predict --model <file> --counts <file>} says what a fitted model, the
+result file of \code{\link[=random_forest]{random_forest()}}, \code{\link[=coda_lasso]{coda_lasso()}}, \code{\link[=coda_lasso_pairwise]{coda_lasso_pairwise()}},
+\code{\link[=elastic_net]{elastic_net()}}, \code{\link[=splsda]{splsda()}} or \code{\link[=diablo]{diablo()}}, predicts for new samples: see
+\code{\link[=predict.mieco]{predict.mieco()}}, and \verb{mieco predict --help}.
 \item \verb{mieco convert --counts <file> --out <file>} writes a count table, with
 what is known of its samples and features, as a moxi file or as a BIOM table:
 \verb{mieco convert --help}.

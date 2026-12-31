@@ -1,5 +1,21 @@
 # mieco 0.1.0
 
+* `mieco predict --model fit.moxi --counts new.tsv` on the command line: what a
+  fitted model (`random_forest()`, `coda_lasso()`, `coda_lasso_pairwise()`,
+  `elastic_net()`, `splsda()` or `diablo()`), saved with `--result` or
+  `write_result()`, says of new samples, as a table with a row per sample.
+  * The arguments of `predict()` for the model's kind are its flags:
+    `mieco predict --help` lists them, `mieco check predict` checks a call,
+    and `mieco_schema("predict")` describes them. `diablo()` takes a table per
+    block: `--counts taxa=new.tsv genes=genes.tsv`.
+  * Covariates (`--data`, `--given`) are matched to the new samples by name,
+    or come from the moxi or BIOM file of the counts.
+  * There is a Galaxy tool and an nf-core module for it.
+* `feature_volatility()`'s settings of the forest (`max_features`,
+  `min_samples_leaf`, `min_samples_split`, `max_depth`, `criterion`,
+  `max_samples`, `n_folds`, `keep_forest`) are flags on the command line,
+  arguments of the Python function and options of the Galaxy tool.
+  `mieco_check()` and `mieco_resolve()` know them too.
 * `save_plot()` saves a result's plot as a PDF, PNG or SVG file that mieco
   writes itself: no graphics device, no cairo, the same file on every machine
   and the same as the command line's `--plot` and Python's `Figure.save()`.

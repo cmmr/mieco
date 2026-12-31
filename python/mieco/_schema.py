@@ -77,6 +77,15 @@ def known(fn: str) -> bool:
     return fn in names()
 
 
+# The command that is no function, whose entry the core gives by its name alone: `mieco predict`,
+# which is Result.predict() here.
+COMMANDS = ("predict",)
+
+
+def described(fn: str) -> bool:
+    return known(fn) or fn in COMMANDS
+
+
 @functools.lru_cache(maxsize=None)
 def entry(fn: str) -> Dict[str, Any]:
     return plain(ask(".schema", fn=fn))
@@ -85,7 +94,16 @@ def entry(fn: str) -> Dict[str, Any]:
 @functools.lru_cache(maxsize=None)
 def arguments(fn: str) -> Optional[Dict[str, Dict[str, Any]]]:
     """The function's arguments by name, in order; None for a function that the schema doesn't have."""
-    return {p["name"]: p for p in entry(fn)["params"]} if known(fn) else None
+    if not known(fn):
+        return None
+    out = {p["name"]: p for p in entry(fn)["params"]}
+    # `...` that takes some of another function's (the forest's settings of feature_volatility()): these, in its place.
+    dots = out.get("...", {})
+    if "via" in dots and "choices" in dots:
+        del out["..."]
+        own, default = {p["name"]: p for p in entry(dots["via"])["params"]}, dots.get("default", {})
+        out.update({name: {**own[name], **({"default": default[name]} if name in default else {})} for name in dots["choices"]})
+    return out
 
 
 def kinds(fn: str) -> List[str]:
@@ -116,7 +134,9 @@ def schema(fn: Optional[str] = None) -> Dict[str, Any]:
     ``needs`` of the data. Without ``fn``, a dict of them all by name, those that only R
     runs among them. It is what R's ``mieco_schema()`` gives, whose help describes every
     field; those that can hold several values are lists, and R's NULL and NA are None.
-    ``schema_version`` changes when a field does.
+    ``schema_version`` changes when a field does. ``"predict"``, by its name alone, describes the
+    command ``mieco predict``, and :meth:`mieco.Result.predict`: ``kinds`` has the arguments for
+    each kind of model.
 
     >>> import mieco
     >>> entry = mieco.schema("bray")
@@ -125,7 +145,7 @@ def schema(fn: Optional[str] = None) -> Dict[str, Any]:
     """
     if fn is None:
         return {name: value for name, value in plain(ask(".schema")).items()}
-    if not known(fn):
+    if not described(fn):
         raise InputError(f"`{fn}` is not a function that mieco.schema() describes: see `list(mieco.schema())`.", arg="fn")
     return plain(ask(".schema", fn=fn))
 
@@ -156,7 +176,7 @@ def data_node(data: Any) -> Optional[Node]:
 def request(what: str, fn: str, args: Any, data: Any, kind: Any, supplies: Any, labels: Any) -> Dict[str, Any]:
     from . import _call
 
-    if not isinstance(fn, str) or not known(fn):
+    if not isinstance(fn, str) or not described(fn):
         raise InputError(f"`{fn}` is not a function that mieco.schema() describes: see `list(mieco.schema())`.", arg="fn")
     entry_ = entry(fn)
     listed = [entry_, *entry_.get("kinds", {}).values()]
@@ -208,7 +228,7 @@ def check(
     stand for arguments that are left out when ``mieco.options.key_defaults`` is on), or a summary of the data as R's
     ``mieco_data()`` makes it (a dict of ``columns``, ``n_samples``, ``features``,
     ``tree``, ``values``, ``keys``, ...). ``kind`` is the result that a ``plot_*`` function draws, or
-    its kinds; ``supplies`` names the arguments that the call will have besides; and
+    the model that ``"predict"`` reads, or its kinds; ``supplies`` names the arguments that the call will have besides; and
     ``labels`` are a form's words for the arguments. See R's ``?mieco_check``.
 
     Returns the arguments as the function reads them (a method's id for its name). Raises

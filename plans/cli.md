@@ -27,6 +27,7 @@ mieco run <call.json> [--argument value ...]
 mieco check <function> [--argument value ...]
 mieco check <call.json> [--argument value ...]
 mieco schema [<function> ...]
+mieco predict --model <file> --counts <file> [--argument value ...]
 mieco convert --counts <file> [--data <file>] [--tree <file>] --out <file> [--to moxi|biom|table]
 mieco --help
 mieco --version
@@ -314,6 +315,31 @@ samples in rows, a column per metric or axis (which `--out` writes).
 **Results** (`--fit`, `--net`, `--x` of the plots): a result file only.
 
 
+### `mieco predict`
+
+What a fitted model says of new samples: R's `predict()`, Python's `Result.predict()`. `--model` is the
+result file (`--result`) of `random_forest()`, `coda_lasso()`, `coda_lasso_pairwise()`, `elastic_net()`,
+`splsda()` or `diablo()`, and `--counts` the new samples' table; for `diablo()` one for each block, by its
+name (`--counts taxa=new.tsv genes=genes.tsv`, or a single `taxa=new.tsv`: a word `name=file` is one
+unless there is a file of that name). The other flags are the arguments of the model's kind, by R's
+names: `--type`, `--n_axes`, `--prediction`, `--vote`, `--data`, `--given`. One that the model's kind
+doesn't take is an error that says so, once the model is read; `mieco predict --help` lists them by kind.
+
+- **It is a command and not a function**: `mieco schema predict`, `mieco_schema("predict")` and
+  `mieco.schema("predict")` describe it, by its name alone, for the names of `mieco_schema()` are the
+  exports and nothing else (atima's contract). Its entry has `kinds`, as a plot's: the arguments for each
+  kind of model. `mieco check predict` and `mieco run` work as for any function.
+- **Samples are matched by name.** `predict()` in R takes the rows of `data` and `given` in the order of
+  `counts`; the command finds each new sample's row by its name, wherever it is, and one without a row is
+  an error. Without `--data`, a model with covariates takes the metadata of the moxi or BIOM file of `--counts`.
+- **The table** has a row per new sample: `sample`, then `predicted` (a class or a number), or a column per
+  class (`--type prob`), component (`scores`), group (`dummy`) or block (`blocks`). `scores` and `dummy` of
+  `diablo()` have a row per block and sample, after a column `block`.
+- `--result` holds what `predict()` returns, with the new samples' study, not the model's. There is no `--plot`,
+  and no `--part`.
+- The core does it: `.predict_new` (`src/core/call_predict.c`), for both programs.
+
+
 ### `mieco convert`
 
 Writes a count table, with what is known of its samples and features, in another
@@ -520,6 +546,11 @@ ask of a program, both programs do:
 | re-running | the call record |
 
 
+**Settings that a function passes to another** are its own flags, for all that R has them in `...`:
+`mieco feature_volatility --max_depth 3 --n_folds 5` (the schema names them: `via` and `choices` of the
+`...`, and as `default` what is another there than in `random_forest()`).
+
+
 ## What runs, and what can't be said
 
 Measured from the schema on 2026-12-24. **366 of 389 functions run.** Of
@@ -548,7 +579,6 @@ for it. These can't be given in full:
 | `features`, `numerator`, `denominator`, `parts` (9 arguments) | features by number; names can be given | yes, as numbers |
 | `parts` of `plot_ternary()` as sets of features | the sets | yes |
 | `...` of `mantel_regression()`: distance matrices as terms | all of it; `--formula` can be given | no |
-| `...` of `feature_volatility()`: the forest's settings | all of it | no |
 | `...` of the figures: R's graphical parameters | all but the six under "Flags" | no |
 | colours named by group (`col`) | the names; colours in order can be given | no |
 
@@ -556,15 +586,10 @@ for it. These can't be given in full:
 ## Not yet built
 
 - **The arguments in the table above.** For `mantel_regression()`, flags
-  named by term are the plan: `--term geo=@geo.tsv`. Those of
-  `feature_volatility()` need the schema to say where its `...` goes
-  (`to = 'random_forest'`).
+  named by term are the plan: `--term geo=@geo.tsv`.
 - **Sparse input.** Tables of text and moxi files are read as dense tables.
 - **Speed of tables.** Writing a number takes R about 6 µs: 2,000 samples' square
   table takes half a minute, the same result as a moxi file less than a second.
-- **`mieco predict`**: a model (`random_forest()`, `coda_lasso()`, ...) is
-  written and read back whole, but nothing applies it to new samples, since
-  `predict()` is not in the schema.
 - **Several results from one read** (every metric of `alpha_div()` as the
   columns of one table).
 - **A test on Windows** of `exec/mieco.cmd`.

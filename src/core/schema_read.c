@@ -16,19 +16,22 @@
 struct mi_schema {
   mi_pool  *pool;
   mi_node **fns, **args, **rows;   // Those that were read; else NULL.
+  mi_node **commands;
   int       n_rows;
 };
 
 mi_schema_t *mi_schema_open (mi_pool *pool) {
-  int n_fns = 0, n_rows = 0;
+  int n_fns = 0, n_rows = 0, n_cmds = 0;
   while (MI_SCHEMA_FNS[n_fns].name)   n_fns++;
   while (MI_SCHEMA_ROWS[n_rows].from) n_rows++;
-  size_t       all = (size_t) n_fns + (size_t) n_rows + (size_t) MI_SCHEMA_N_ARGS + 1;
+  while (MI_SCHEMA_COMMANDS[n_cmds].name) n_cmds++;
+  size_t       all = (size_t) n_fns + (size_t) n_rows + (size_t) MI_SCHEMA_N_ARGS + (size_t) n_cmds + 1;
   mi_schema_t *s   = (mi_schema_t *) mi_alloc(1, sizeof(mi_schema_t));
   s->pool   = pool;
   s->fns    = (mi_node **) mi_alloc(all, sizeof(mi_node *));
   s->rows   = s->fns  + n_fns;
   s->args   = s->rows + n_rows;
+  s->commands = s->args + MI_SCHEMA_N_ARGS;
   s->n_rows = n_rows;
   memset(s->fns, 0, all * sizeof(mi_node *));
   return s;
@@ -253,15 +256,18 @@ const mi_schema_fn_t *mi_schema_fn (const char *fn) {
     if (c == 0) return &MI_SCHEMA_FNS[mid];
     if (c < 0) hi = mid; else lo = mid + 1;
   }
+  for (const mi_schema_fn_t *f = MI_SCHEMA_COMMANDS; f->name; f++) if (strcmp(fn, f->name) == 0) return f;
   return NULL;
 }
 
 const mi_node *mi_schema_entry (mi_schema_t *s, const char *fn) {
   const mi_schema_fn_t *f = mi_schema_fn(fn);
   if (!f) return NULL;
-  size_t k = (size_t) (f - MI_SCHEMA_FNS);
-  if (!s->fns[k]) s->fns[k] = read_at(s, f->at);
-  return s->fns[k];
+  mi_node **at = NULL;
+  for (int k = 0; MI_SCHEMA_COMMANDS[k].name; k++) if (f == &MI_SCHEMA_COMMANDS[k]) at = &s->commands[k];
+  if (!at)  at  = &s->fns[f - MI_SCHEMA_FNS];
+  if (!*at) *at = read_at(s, f->at);
+  return *at;
 }
 
 const mi_node *mi_schema_row (mi_schema_t *s, const char *from, const char *id) {

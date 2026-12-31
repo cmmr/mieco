@@ -9,7 +9,7 @@
 \arguments{
 \item{object}{A fitted model (see \link{mieco_kinds}).}
 
-\item{...}{The model's arguments, such as \code{newdata}.}
+\item{...}{The model's arguments, such as \code{counts}, the new samples' table.}
 }
 \value{
 The predictions, as the model's page describes.
@@ -19,3 +19,24 @@ Predictions from a model fitted by \code{\link[=random_forest]{random_forest()}}
 \code{\link[=coda_lasso_pairwise]{coda_lasso_pairwise()}}, \code{\link[=elastic_net]{elastic_net()}}, \code{\link[=splsda]{splsda()}} or \code{\link[=diablo]{diablo()}}. Each model's page
 describes its arguments and what it returns.
 }
+\section{On the command line}{
+
+\verb{mieco predict --model fit.moxi --counts new.tsv} (see \code{\link[=mieco_cli]{mieco_cli()}}) writes a
+table with a row per new sample: its name, as \code{sample}, and what is \code{predicted},
+or a column per class, component or block. For the \code{"scores"} and \code{"dummy"} of
+\code{\link[=diablo]{diablo()}} it has a row per block and sample. The other arguments are flags,
+those of the model's kind: \verb{mieco predict --help} lists them, and
+\code{mieco_schema("predict")} describes them (\code{kinds}).
+\itemize{
+\item \code{model}: The fitted model, the result file that \code{--result} or \code{\link[=write_result]{write_result()}}
+wrote.
+\item \code{counts}: The new samples' table, with the features that the model was fitted
+to, matched by name; for a model of \code{\link[=diablo]{diablo()}}, a table for each block, by the
+block's name, as in \verb{taxa=new.tsv genes=genes.tsv}.
+}
+
+Unlike in R, where the new samples' \code{data} (or \code{given}) has a row per sample in
+the order of \code{counts}, the command finds each sample's row by its name. Without
+\code{data}, it takes the metadata of the moxi or BIOM file of \code{counts}.
+}
+

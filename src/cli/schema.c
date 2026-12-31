@@ -51,6 +51,24 @@ cli_specs_t *cli_specs (const cli_fn_t *fn, const char *chosen) {
   return s;
 }
 
+int cli_predicts (const cli_fn_t *fn) { return strcmp(fn->name, "predict") == 0; }
+
+const cli_specs_t *cli_model_specs (const cli_fn_t *fn, const mi_node *x) {
+  const mi_node *kind = mi_node_get(mi_node_attr(x, ".mieco"), "kind");
+  for (size_t j = 0; kind && kind->type == MI_T_STRING && j < kind->n; j++) for (const cli_method_t *m = CLI_MODELS; m->id; m++) {
+    if (!kind->v.s[j] || strcmp(m->id, kind->v.s[j]) != 0) continue;
+    cli_specs_t *s   = (cli_specs_t *) mi_alloc(1, sizeof(cli_specs_t));
+    cli_fn_t    *own = (cli_fn_t *) mi_alloc(1, sizeof(cli_fn_t));
+    memset(s, 0, sizeof *s);
+    *own       = *fn;
+    own->kinds = m->id;
+    s->fn      = own;
+    for (int k = 0; k < m->n_params; k++) s->param[s->n++] = &CLI_PARAMS[CLI_ARGS[m->params + k]];
+    return s;
+  }
+  return NULL;
+}
+
 unsigned cli_types (const cli_param_t *p) {
   unsigned bits = BIT(p->type);
   for (int k = 0; p->forms[k]; k++) bits |= BIT(p->forms[k]);
@@ -278,8 +296,8 @@ void cli_check_args (const cli_call_t *c, mi_node **nodes, mi_findings_t *out) {
   const cli_specs_t *s     = c->specs;
   const char        *fn    = s->fn->name;
   const mi_node     *entry = mi_schema_fn(fn) ? mi_schema_entry(mi_schema_open(NULL), fn) : NULL;
-  const mi_node     *first = entry && mi_node_get(entry, "plot") ? c->drawn : NULL;
-  int                paper = CLI_FIGURES[0].n_graphic;   // What every figure takes, the last of a plot's.
+  const mi_node     *first = entry && mi_node_get(entry, "kinds") ? c->drawn : NULL;
+  int                paper = s->fn->draws ? CLI_FIGURES[0].n_graphic : 0;   // What every figure takes, the last of a plot's.
   const mi_node     *known = first ? mi_schema_takes(mi_schema_open(NULL), NULL, fn, NULL, mi_node_get(mi_node_attr(first, ".mieco"), "kind")) : NULL;
   size_t             most  = c->args->n + c->inputs->n + (c->given ? c->given->n : 0) + 1, n = 0, m = 0;
   mi_node           *args  = mi_node_new(NULL, MI_T_LIST, most), *supplies = mi_node_new(NULL, MI_T_STRING, most), *labels = mi_node_new(NULL, MI_T_LIST, (size_t) s->n);

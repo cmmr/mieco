@@ -76,15 +76,15 @@ cli_prepare <- function (job, given = list(), all = FALSE) {
   }
 
   first <- if (length(entry$params)) values[[entry$params[[1L]]$name]]
-  # What a plot takes for this kind of result.
-  kind  <- if (!is.null(entry$plot) && is_mieco(first) && entry$plot %in% mieco_plots(first)) intersect(mieco_kind(first), names(entry$kinds))
+  # What a plot, or a model, takes for this kind of result.
+  kind  <- if (cli_by_kind(entry) && is_mieco(first) && (is.null(entry$plot) || entry$plot %in% mieco_plots(first))) intersect(mieco_kind(first), names(entry$kinds))
   kind  <- if (length(kind)) kind[[1L]]
   if (!is.null(kind)) {
     for_it <- cli_specs(fn, kinds = mieco_kind(first))
     for (nm in names(args)) if (isTRUE(for_it[[nm]]$r_only)) own[[nm]] <- TRUE
   }
   res   <- schema_request(
-    '.check', fn, args[!own], told, kind = if (!is.null(entry$plot) && is_mieco(first) && length(mieco_kind(first))) first,
+    '.check', fn, args[!own], told, kind = if (cli_by_kind(entry) && is_mieco(first) && length(mieco_kind(first))) first,
     supplies = c(setdiff(names(values), names(args)[!own]), Filter(function (nm) !is.null(args[[nm]]), names(args)[own])), labels = labels )
   # (Files that a plot of this kind of result has no use for, which the schema isn't told of.)
   if (!is.null(kind)) {
@@ -191,6 +191,7 @@ cli_check_sides <- function (values, inputs, specs, data) {
 # is written out in it.
 cli_compute <- function (job) {
   fn   <- job$record$fn
+  if (fn == 'predict') return (cli_predict(job)$value)
   # (A result file with a table that isn't of numbers alone, where counts are wanted.)
   for (nm in names(job$values)) if (identical(job$specs[[nm]]$type, 'counts') && is.data.frame(job$values[[nm]]) && !all(vapply(job$values[[nm]], is.numeric, NA)))
     stop_input('`', nm, '` must be a valid numeric matrix, with at least one sample and one feature.', arg = nm)
@@ -205,6 +206,17 @@ cli_compute <- function (job) {
   said <- utils::capture.output(out <- withVisible(eval(call, env))$value)
   for (s in said[nzchar(trimws(said))]) message(s)  # nocov: no function prints anything but its notes
   out
+}
+
+
+# `mieco predict`: list(value = what predict() gives, table = ), of the core's (`.predict_new`,
+# src/core/call_predict.c), which finds the new samples' covariates by name.
+cli_predict <- function (job) {
+  args <- c(job$values, job$record$args)
+  if (!is.null(job$cpus)) args$cpus <- job$cpus
+  if (is.null(args$data) && is.null(args$given) && !is.null(attr(args$model, 'given_model')) && inherits(args$counts, 'moxi'))
+    args$data <- tryCatch(sample_data(args$counts), mieco_input_error = function (e) NULL)
+  native_run('.predict_new', args, list())
 }
 
 
@@ -225,14 +237,16 @@ cli_run <- function (job) {
   x    <- NULL
   draw <- function (f) cli_figure(job$plot$file, job$plot$format, job$plot$width, job$plot$height, job$plot$dpi, f)
 
-  if (job$figure) draw(function () x <<- cli_compute(job))
-  else            x <- cli_compute(job)
+  tab  <- NULL
+  if (job$record$fn == 'predict') { p <- cli_predict(job); x <- p$value; tab <- p$table }
+  else if (job$figure) draw(function () x <<- cli_compute(job))
+  else                 x <- cli_compute(job)
 
   # A table is written back with its samples where the input had them.
   had  <- unlist(lapply(job$record$inputs, function (i) i$samples %||% unlist(lapply(i$tables, `[[`, 'samples'))))
   side <- job$samples %||% c(had, 'columns')[[1L]]
   if (!is.null(out$out)) cli_write(out$out, function (add)
-    add(if (inherits(x, 'phylo')) cli_newick(x) else cli_table_text(cli_table(x, side = side))))
+    add(if (inherits(x, 'phylo')) cli_newick(x) else cli_table_text(tab %||% cli_table(x, side = side))))
   for (p in out$parts)      cli_write(p[[2L]], function (add) add(cli_table_text(cli_table(x, p[[1L]]))))
   if (!is.null(out$result)) tryCatch(cli_result_write(x, job$record, out$result, cli_study(job)), mieco_cli_unsupported = function (e) {
     # (ord_surface(keep_gam = TRUE) keeps mgcv's model, which holds functions.)
@@ -255,6 +269,8 @@ cli_run <- function (job) {
 cli_study <- function (job) {
 
   files  <- job$files
+  # (Of a model's predictions, that of the new samples.)
+  if (job$record$fn == 'predict') files <- files[names(files) != 'model']
   values <- job$values[names(files)]
   specs  <- job$specs[names(files)]
   whole  <- vapply(files, function (f) !is.null(f$kind), NA)

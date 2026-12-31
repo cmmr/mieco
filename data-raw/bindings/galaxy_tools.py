@@ -1130,6 +1130,193 @@ HDF5 (BIOM 2) is not read: ``biom convert --to-json`` first.
 """
 
 
+PREDICT = """\
+<tool id="mieco_predict" name="mieco predict" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="@PROFILE@">
+    <description>classes or values of new samples by a fitted model</description>
+    <!-- Written by data-raw/bindings/galaxy_tools.py of github.com/cmmr/mieco: do not edit by hand. -->
+    <macros>
+        <import>macros.xml</import>
+        <xml name="counts">
+            <param argument="--counts" type="data" format="tabular,biom1,binary" label="Table of counts of the new samples" help="Tab-separated text, a BIOM table (JSON or text, not HDF5) or a moxi file, with the features that the model was fitted to."/>
+        </xml>
+        <xml name="n_axes">
+            <param argument="--n_axes" type="integer" optional="true" min="1" label="Components to use" help="Empty: all of the model's."/>
+            <param argument="--prediction" type="select" label="How a group is assigned">
+                <option value="max" selected="true">max: the largest predicted dummy variable</option>
+                <option value="centroids">centroids: the nearest centroid of a group</option>
+                <option value="mahalanobis">mahalanobis: the nearest in Mahalanobis distance</option>
+            </param>
+        </xml>
+    </macros>
+    <expand macro="xrefs"/>
+    <expand macro="requirements"/>
+    <version_command>mieco --version</version_command>
+    <command detect_errors="exit_code"><![CDATA[
+mieco predict
+    --model '$model'
+    #if str($of.made_by) == 'diablo'
+        --counts
+        #for $one in $of.blocks
+            '$one.name=$one.table'
+        #end for
+        --vote $of.vote
+    #else
+        --counts '$of.counts'
+    #end if
+    #if str($of.made_by) in ['splsda', 'diablo']
+        #if str($of.n_axes) != ''
+            --n_axes $of.n_axes
+        #end if
+        --prediction $of.prediction
+    #end if
+    #if str($of.made_by) == 'regression'
+        #if $of.data
+            --data '$of.data'
+        #end if
+        #if $of.given
+            --given '$of.given'
+        #end if
+    #end if
+    --type $of.type
+    #if str($samples) == 'rows'
+        --samples rows
+    #end if
+    --out '$output'
+    #if $outputs and 'result' in str($outputs).split(',')
+        --result '$result_moxi'
+    #end if
+    --cpus "\\${GALAXY_SLOTS:-1}"
+    ]]></command>
+    <inputs>
+        <param argument="--model" type="data" format="binary" label="Fitted model" help="The result, a moxi file, of the tool that fitted it."/>
+        <conditional name="of">
+            <param name="made_by" type="select" label="The model was fitted by">
+                <option value="random_forest" selected="true">random_forest</option>
+                <option value="regression">coda_lasso, coda_lasso_pairwise or elastic_net</option>
+                <option value="splsda">splsda</option>
+                <option value="diablo">diablo</option>
+            </param>
+            <when value="random_forest">
+                <expand macro="counts"/>
+                <param argument="--type" type="select" label="Predict" help="A forest of numbers predicts numbers, whatever is chosen.">
+                    <option value="class" selected="true">class: each sample's class</option>
+                    <option value="prob">prob: the probability of each class</option>
+                </param>
+            </when>
+            <when value="regression">
+                <expand macro="counts"/>
+                <param argument="--type" type="select" label="Predict">
+                    <option value="link" selected="true">link: the linear predictor (the log odds, for two classes)</option>
+                    <option value="response">response: the probability of the second class, or the value</option>
+                </param>
+                <param argument="--data" type="data" format="tabular" optional="true" label="Metadata of the new samples" help="For a model that adjusted for covariates (given) by their columns' names or a formula. A moxi or BIOM file of the counts may have it itself."/>
+                <param argument="--given" type="data" format="tabular" optional="true" label="Covariates of the new samples" help="For a model whose covariates (given) were a table of their own: the same columns."/>
+            </when>
+            <when value="splsda">
+                <expand macro="counts"/>
+                <expand macro="n_axes"/>
+                <param argument="--type" type="select" label="Predict">
+                    <option value="class" selected="true">class: each sample's group</option>
+                    <option value="scores">scores: the samples' scores on the components</option>
+                    <option value="dummy">dummy: the predicted dummy variable of each group</option>
+                </param>
+            </when>
+            <when value="diablo">
+                <repeat name="blocks" title="Block" min="1" help="A table of the new samples for each block of the model. One that is left out has no vote.">
+                    <param name="name" type="text" optional="false" label="Name of the block" help="As it was when the model was fitted.">
+                        <validator type="regex" message="Letters, digits and _, beginning with a letter">^[A-Za-z][A-Za-z0-9_]*$</validator>
+                    </param>
+                    <param name="table" type="data" format="tabular,biom1,binary" label="Table of counts"/>
+                </repeat>
+                <expand macro="n_axes"/>
+                <param argument="--vote" type="select" label="How the blocks' groups are combined">
+                    <option value="weighted" selected="true">weighted: each block's vote by its weight</option>
+                    <option value="majority">majority</option>
+                </param>
+                <param argument="--type" type="select" label="Predict">
+                    <option value="class" selected="true">class: each sample's group, by the vote</option>
+                    <option value="blocks">blocks: the group by each block</option>
+                    <option value="scores">scores: the samples' scores on each block's components</option>
+                    <option value="dummy">dummy: each block's predicted dummy variables</option>
+                </param>
+            </when>
+        </conditional>
+        <param name="samples" type="select" label="Samples are in the table's" help="Of a table of text. A BIOM table and a moxi file say it themselves.">
+            <option value="columns" selected="true">columns, features in rows</option>
+            <option value="rows">rows, features in columns</option>
+        </param>
+        <param name="outputs" type="select" multiple="true" optional="true" label="Also write" help="The table of predictions is always written.">
+            <option value="result">The predictions and the new samples' study, as a moxi file: for R or Python</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+        <data name="result_moxi" format="binary" label="${tool.name} on ${on_string}: result (moxi)">
+            <filter>outputs and 'result' in outputs</filter>
+        </data>
+    </outputs>
+    <tests>
+        <test expect_num_outputs="2">
+            <param name="model" value="model.moxi" ftype="binary"/>
+            <conditional name="of">
+                <param name="made_by" value="random_forest"/>
+                <param name="counts" value="counts.tsv" ftype="tabular"/>
+                <param name="type" value="prob"/>
+            </conditional>
+            <param name="outputs" value="result"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines n="@N_LINES@"/>
+                    <has_n_columns n="3"/>
+                    <has_text text="sample"/>
+                </assert_contents>
+            </output>
+            <output name="result_moxi" ftype="binary">
+                <assert_contents>
+                    <has_size min="200"/>
+                </assert_contents>
+            </output>
+            <assert_command>
+                <has_text text="--type prob"/>
+            </assert_command>
+        </test>
+        <!-- A result that is no model. -->
+        <test expect_failure="true">
+            <param name="model" value="dm.moxi" ftype="binary"/>
+            <conditional name="of">
+                <param name="made_by" value="random_forest"/>
+                <param name="counts" value="counts.tsv" ftype="tabular"/>
+            </conditional>
+            <assert_stderr>
+                <has_text text="is not a fitted model"/>
+            </assert_stderr>
+        </test>
+    </tests>
+    <help><![CDATA[
+What a fitted model says of new samples
+=======================================
+
+The model is the result, as a moxi file, of random_forest, coda_lasso, coda_lasso_pairwise, elastic_net, splsda or
+diablo (written where "The whole result, as a moxi file" was chosen there). The table of the new samples has the
+features that the model was fitted to, in any order, and is normalized as the model's was.
+
+**What it gives**
+
+A table with a row per new sample: its name, and what is predicted, or a column per class, component or block. For the
+scores and the dummy variables of diablo, a row per block and sample.
+
+The function's own page: https://cmmr.github.io/mieco/reference/predict.mieco.html
+    ]]></help>
+    <expand macro="citations"/>
+</tool>
+"""
+
+
+def predict():
+    n = len(common.read(f"{FOLDER}/test-data/counts.tsv").splitlines()[0].split("\t"))  # The header, and a line per sample.
+    return PREDICT.replace("@N_LINES@", str(n))
+
+
 def macros():
     v = common.version()
     return f"""\
@@ -1219,6 +1406,7 @@ def tools():
 def files():
     out = {f"{FOLDER}/mieco_{fn}.xml": tool(fn) for fn in tools()}
     out[f"{FOLDER}/mieco_convert.xml"] = CONVERT
+    out[f"{FOLDER}/mieco_predict.xml"] = predict()
     out[f"{FOLDER}/macros.xml"] = macros()
     out[f"{FOLDER}/.shed.yml"] = SHED
     return out

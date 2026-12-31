@@ -501,6 +501,38 @@ cli_fixture_files <- function (fx = cli_fixtures()) {
   res('perm20.moxi',  'permanova', '--dm', 'bray20.moxi', '--groups', 'grp', '--data', 'm20.tsv', '--permutations', '9')
   res('spar20.moxi',  'sparcc', '--counts', 'n20.tsv', '--n_draws', '2')
   res('net20.moxi',   'assoc_network', '--x', 'spar20.moxi', '--threshold', '0.2')
+
+  # A model of each kind, and new samples (`mieco predict`): their features in another order,
+  # with one that the models don't know (and, in fresh6.tsv, without one that they do), and
+  # their metadata in another order too.
+  new  <- cbind(fx$counts[c(2, 5, 9, 14, 17, 20), c(12:7, 1:6)], other = 1:6) + 1L
+  rownames(new) <- paste0('N', 1:6)
+  more <- data.frame(id = rownames(new), x = round(cos(1:6), 3), grp = rep(c('a', 'b'), 3L), stringsAsFactors = FALSE)
+  table_of <- function (x) cli_table(structure(x, .mieco = list(kind = 'table')))
+  tsv('whole6.tsv', table_of(new))
+  tsv('fresh6.tsv', table_of(new[, -12]))
+  tsv('mfresh6.tsv', more[6:1, ])
+  tsv('mfresh5.tsv', more[c(6, 2:4, 1), ])
+  tsv('left20.tsv', table_of(fx$counts[, 1:6]))
+  tsv('right20.tsv', table_of(fx$counts[, 7:12]))
+  tsv('left6.tsv', table_of(new[, 7:11]))
+  tsv('right6.tsv', table_of(new[6:1, 1:6]))
+  put('whole6.moxi', {
+    r <- cli_run_in(dir, 'R', c('convert', '--counts', 'whole6.tsv', '--data', 'mfresh6.tsv', '--out', 'new.moxi'), as_is = TRUE)
+    r$files[['new.moxi']]
+  })
+  n  <- c('--counts', 'n20.tsv')
+  m  <- c('--data', 'm20.tsv')
+  of <- c('--n_folds', '3', '--n_lambdas', '5')
+  res('forest20.moxi',  'random_forest', n, m, '--y', 'grp', '--n_trees', '5', '--n_folds', '0')
+  res('numbers20.moxi', 'random_forest', n, m, '--y', 'x', '--n_trees', '5', '--n_folds', '0')
+  res('no_trees20.moxi', 'random_forest', n, m, '--y', 'x', '--n_trees', '5', '--n_folds', '0', '--keep_forest', 'false')
+  res('split_rf20.moxi', 'random_forest', n, m, '--y', 'x', '--n_trees', '5', '--n_folds', '0', '--split', 'grp')
+  res('coda20.moxi',    'coda_lasso', n, m, '--y', 'grp', '--given', 'x', of)
+  res('pairwise20.moxi', 'coda_lasso_pairwise', n, m, '--y', 'grp', of)
+  res('elastic20.moxi', 'elastic_net', n, m, '--y', 'grp', '--given', '@g20.tsv', of)
+  res('splsda20.moxi',  'splsda', n, m, '--groups', 'g3', '--norm', 'clr')
+  res('diablo20.moxi',  'diablo', '--counts', 'left=left20.tsv', 'right=right20.tsv', m, '--groups', 'g3')
   out
 }
 
@@ -634,6 +666,38 @@ cli_fixture_cases <- function () {
 # One command of every function that the program in C runs, and of those that split
 # one more: the probes of schema_probes.r, with every table that their results have.
 # list(files, cases); each content is in one file.
+# What fitted models say of new samples.
+cli_predict_cases <- function () {
+  p <- function (model, ...) c('predict', '--model', paste0(model, '20.moxi'), '--counts', ...)
+  n <- 'fresh6.tsv'
+  w <- 'whole6.tsv'
+  m <- c('--data', 'mfresh6.tsv')
+  r <- c('--out', '-', '--result', 'new.moxi')
+  b <- c('left=left6.tsv', 'right=right6.tsv')
+  list(
+    p('forest', n, r), p('forest', n, '--type', 'prob', r), p('forest', n, '--type', 'prob', '--cpus', '2', '--out', 'new.tsv', '--call', 'newc.json'), p('forest', 'whole6.moxi', r),
+    p('forest', 'n20.moxi'), p('numbers', n, r), p('numbers', n, '--type', 'prob'),
+    # The covariates are found by the samples' names, wherever they are.
+    p('coda', w, m, r), p('coda', w, m, '--type', 'response', r), p('coda', w, '--given', 'mfresh6.tsv'), p('coda', 'whole6.moxi', r), p('coda', w, '--data', 'whole6.moxi'), p('coda', w), p('coda', n, m), p('coda', w, '--data', 'mfresh5.tsv'),
+    p('coda', 'whole6.moxi', '--data', 'mfresh5.tsv', '--messages', 'json'), p('coda', 'n20.tsv', '--data', 'm20.tsv', '--key-defaults'),
+    p('pairwise', w, r), p('pairwise', w, m), p('elastic', w, '--given', 'mfresh6.tsv', r), p('elastic', w, m, '--type', 'resp', '--cpus', '1'),
+    p('splsda', w, r), p('splsda', n), p('splsda', w, '--type', 'scores', r), p('splsda', w, '--type', 'dummy', '--n_axes', '1', r), p('splsda', w, '--prediction', 'mahalanobis'), p('splsda', w, '--prediction', 'centroids', '--null', 'n_axes'),
+    p('diablo', b, r), p('diablo', b, '--type', 'blocks', r), p('diablo', b, '--type', 'scores', '--n_axes', '1', r), p('diablo', b, '--type', 'dummy', r), p('diablo', b[[2L]], '--vote', 'majority', '--prediction', 'centroids'),
+    # What is refused.
+    p('diablo', n), p('diablo', 'left=left6.tsv', 'none=right6.tsv'), p('diablo', b, '--n_axes', '9'), p('splsda', b), p('splsda', 'left=left6.tsv'), p('splsda', w, '--samples', 'rows'), p('splsda', w, '--margin', '2'),
+    p('forest', n, '--type', 'link'), p('forest', n, '--vote', 'majority'), p('forest', n, m), p('forest', n, '--nope', '1'), p('forest', n, '--n_axe', '1'), p('forest', 'mfresh6.tsv'), p('forest', 'bray20.moxi::bray'),
+    p('no_trees', n), p('split_rf', n), p('pcoa', n), p('bray', n, '--messages', 'json'), p('net', n), p('n', n), p('none', n), c('predict', '--model', n, '--counts', n), c('predict', '--counts', n), p('forest', n, '--plot', 'new.svg'), p('forest', n, '--part', 'x', '-'),
+    c('predict', '--model', 'forest20.moxi'), c('predict', '--model', 'a=forest20.moxi', 'b=splsda20.moxi', '--counts', n), c('predikt', '--model', n),
+    # What describes it.
+    c('predict', '--help'), c('help', 'predict'), c('schema', 'predict'), c('schema', 'predict', 'bray'), c('check', p('splsda', w, '--type', 'scores')), c('check', p('splsda', w, '--type', 'prob', '--vote', 'majority', '--n_axes', '0')),
+    c('check', p('pcoa', n)), c('check', p('coda', w, m)),
+    # The forest's settings of feature_volatility().
+    c('feature_volatility', '--counts', 'n20.tsv', '--data', 'm20.tsv', '--subjects', 'subj', '--states', 'day', '--n_trees', '5', '--n_bootstraps', '9', '--max_features', 'sqrt', '--min_samples_leaf', '2', '--min_samples_split', '5',
+      '--max_depth', '2', '--criterion', 'squared_error', '--max_samples', '0.8', '--n_folds', '2', '--keep_forest', 'false', r),
+    c('feature_volatility', '--counts', 'n20.tsv', '--data', 'm20.tsv', '--states', 'day', '--subjects', 'subj', '--class_weight', 'balanced'), c('check', 'feature_volatility', '--counts', 'n20.tsv', '--data', 'm20.tsv', '--states', 'day', '--subjects', 'subj', '--max_depth', '0'),
+    c('feature_volatility', '--help') )
+}
+
 cli_probe_cases <- function (fx = cli_fixtures()) {
   dir <- tempfile('probes')
   dir.create(dir)
@@ -672,7 +736,7 @@ cli_shared <- function () {
   Sys.setenv(SOURCE_DATE_EPOCH = '1700000000')
   fx <- suppressWarnings(cli_fixtures())
   p  <- cli_probe_cases(fx)
-  own <- c(cli_cases(), cli_fixture_cases())
+  own <- c(cli_cases(), cli_fixture_cases(), cli_predict_cases())
   list(files = c(cli_case_files(), cli_fixture_files(fx), p$files), cases = c(own, p$cases), close = length(cli_cases()) + seq_len(length(own) - length(cli_cases()) + length(p$cases)))
 }
 

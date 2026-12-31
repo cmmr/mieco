@@ -88,6 +88,7 @@ extern const short        CLI_ARGS[];
 extern const cli_method_t CLI_METHODS[];
 extern const cli_fn_t     CLI_FNS[];      // Ends with a NULL name, as those below.
 extern const cli_figure_t CLI_FIGURES[];
+extern const cli_method_t CLI_MODELS[];   // Of `mieco predict`: by the kind of the model, its `id`.
 extern const cli_other_t  CLI_OTHERS[];   // The functions that only R runs.
 extern const cli_task_t   CLI_TASKS[];    // CLI_FNS by what they are for.
 
@@ -107,6 +108,11 @@ typedef struct {
 // `chosen`: the word that names the method, or NULL for the default one; "" for
 // none.
 cli_specs_t *cli_specs(const cli_fn_t *fn, const char *chosen);
+
+// Whether a command is `mieco predict`, whose arguments are those of the model's kind; and
+// these, for the model `x`, or NULL when it is none.
+int                cli_predicts(const cli_fn_t *fn);
+const cli_specs_t *cli_model_specs(const cli_fn_t *fn, const mi_node *x);
 
 // Argument `name`, or NULL; and its place among them, or -1.
 const cli_param_t *cli_param(const cli_specs_t *s, const char *name);
@@ -144,7 +150,7 @@ typedef struct {
   const mi_node     *data;                  // The metadata of the samples, or NULL.
   const mi_node     *keys;                  // The columns that the keys of the study in a file name, or NULL: none is one,
   int                key_defaults;          // and whether they stand for what isn't given (study_keys.h).
-  const mi_node     *drawn;                 // Of a plot: its result, and
+  const mi_node     *drawn;                 // Of a plot (or of `mieco predict`): its result, and
   const cli_specs_t *own;                   // the arguments that it has for that; or NULL: none, or
                                             // it isn't one that the plot draws.
   const mi_node     *values[MAX_PARAMS];    // Values per sample read from a file, in the

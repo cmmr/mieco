@@ -21,6 +21,9 @@ CLI_C_LATER <- character(0)
 # that no command runs (CLI_REASONS, R/cli.r).
 cli_c_functions <- function (ns = asNamespace('mieco')) c(setdiff(ns$native_functions(), c(CLI_C_LATER, names(ns$CLI_REASONS))), names(cli_c_plots(ns)))
 
+# The commands that are no function, but have an entry: last among the others.
+CLI_C_COMMANDS <- 'predict'
+
 # The plots that the core draws of results (.plots, core_draws() in R/plot_core.r), by the
 # function that draws them in R, which is a command: the kinds of result of each. (Those that a
 # function makes of a table, such as plot_abundance()'s, have no kind of their own in the schema.)
@@ -90,7 +93,7 @@ cli_schema_c <- function () {
   figures <- cli_c_plots(ns)
   # (The graphical ones have no name of their own.)
   named   <- function (specs) lapply(stats::setNames(nm = names(specs)), function (nm) c(specs[[nm]], if (is.null(specs[[nm]]$name)) list(name = nm)))
-  for (fn in fns) {
+  for (fn in c(fns, CLI_C_COMMANDS)) {
     entry <- ns$mieco_schema(fn)
     draws <- if (fn %in% names(figures)) entry$plot
     sel   <- ns$cli_selector(fn)
@@ -109,7 +112,7 @@ cli_schema_c <- function () {
 
     ret   <- entry$returns
     parts <- c(ret$parts, if ('dist' %in% ret$kind) 'matrix')
-    title <- Find(function (x) identical(attr(x, 'Rd_tag'), '\\title'), ns$rd_page(fn))
+    title <- Find(function (x) identical(attr(x, 'Rd_tag'), '\\title'), ns$rd_page(if (fn == 'predict') 'predict.mieco' else fn))
     title <- trimws(gsub('\\s+', ' ', ns$rd_text(title)))
     rows  <- c(rows, row(str(fn), if (length(ret$kind)) words(ret$kind) else 'NULL', at, if (length(parts)) words(parts) else 'NULL',
                          if (length(ret$plots)) words(ret$plots) else 'NULL', str(sel), from, length(methods) - from, str(title), str(draws)))
@@ -126,6 +129,10 @@ cli_schema_c <- function () {
     row(str(kind), str(entry$plot), paste0('{ ', paste(c(str(fn), str(kind), at,
         'NULL, NULL, NULL, 0, 0, NULL', str(entry$plot)), collapse = ', '), ' }'), length(split), length(more))
   }, '')), use.names = FALSE)
+
+  # `mieco predict`: the arguments of each kind of model.
+  kinds  <- ns$mieco_schema('predict')$kinds
+  models <- vapply(names(kinds), function (k) row(str(k), 'NULL', give(ns$cli_specs('predict', kinds = k))), '', USE.NAMES = FALSE)
 
   # (In the order of the bytes, whatever the locale's.)
   others <- sort(setdiff(ns$schema_functions(), fns), method = 'radix')
@@ -154,6 +161,8 @@ cli_schema_c <- function () {
     '// The figures of each kind of result: the plot, what it takes, and how many of',
     '// its arguments, the last, are a split\'s and any figure\'s.',
     'const cli_figure_t CLI_FIGURES[] = {', plots, '  { 0 }', '};', '',
+    '// What `mieco predict` takes for each kind of model, the model and the table first.',
+    'const cli_method_t CLI_MODELS[] = {', models, '  { 0 }', '};', '',
     '// Those that only the program on R runs, and why some have no command.',
     'const cli_other_t CLI_OTHERS[] = {',
     paste0('  { ', vapply(others, str, ''), ', ', vapply(reason, str, ''), ' },'), '  { NULL, NULL }', '};', '',

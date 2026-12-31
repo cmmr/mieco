@@ -100,6 +100,7 @@ and \code{args}, the arguments that it takes beside the others for a split
 result. Without \code{split}, the plot of a split result is an error; with
 \code{split_only} (\code{TRUE}), only split results have the plot. The last of a split result's kinds is \code{"split"}: \code{\link[=mieco_check]{mieco_check()}} takes the
 arguments of \code{split$args} when the \code{kind} has it.
+The entry of \code{"predict"} has \code{kinds} too: see "Predictions".
 \item \code{split}: For a function that can run within each level of a column (its
 argument \code{split}, see \link{mieco_split}): \code{max_columns}, the most columns it
 takes; \code{adjust}, whether it has p-values to adjust over the levels
@@ -268,7 +269,10 @@ take several values, or \code{TRUE}, as well as the method's one value.
 whose arguments after its selector (\code{groups}, \code{data}, \code{given},
 \code{formula}) the \code{...} takes too, as the base run. \code{\link[=mieco_check]{mieco_check()}} and
 \code{\link[=mieco_resolve]{mieco_resolve()}} take them, with that wrapper's rules and its
-check of the method's design.
+check of the method's design. For the \code{...} of \code{\link[=feature_volatility]{feature_volatility()}},
+\code{"random_forest"}: the function some of whose arguments it takes,
+which \code{choices} names; \code{default}, a list by name, has the defaults that are
+others here than there.
 \item \code{r_only}: \code{TRUE} when only an R caller can give it: an R object, or a
 setting of the host, such as \code{cpus}. \code{\link[=mieco_check]{mieco_check()}} refuses it.
 \item \code{when}: Conditions under which the argument has an effect and may be
@@ -324,6 +328,19 @@ results it takes, which a program runs as a step before, such as
 \code{"ord_biplot"} for the \code{arrows} of an ordination's \code{\link[=plot_scatter]{plot_scatter()}}.
 \item \code{note}: Anything else a caller needs to know.
 }
+}
+
+\section{Predictions}{
+
+
+\code{mieco_schema("predict")} describes the command \verb{mieco predict}
+(\code{\link[=mieco_cli]{mieco_cli()}}), which is \link[=predict.mieco]{predict()} of a fitted model for new
+samples. It is given by this name alone, and is not in the list of entries, whose
+names are the package's functions. Its \code{params} are the \code{model} (the
+\code{object} of \code{predict()}) and the \code{counts}, and its \code{kinds}, named by the kinds of
+model, have the arguments that each kind takes beside these (\code{args}), and
+the help page that says more (\code{page}). \code{\link[=mieco_check]{mieco_check()}} and \code{\link[=mieco_resolve]{mieco_resolve()}}, given the
+model as \code{kind}, judge a call by them.
 }
 
 \section{Models}{

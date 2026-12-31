@@ -223,7 +223,8 @@ class Result:
         ``elastic_net()``, ``coda_lasso()`` and ``coda_lasso_pairwise()``. ``counts`` has
         the features that the model was fitted to, matched by name (a dict of tables, by
         block, for ``diablo()``), normalized as they were. The other arguments are those
-        of the model's kind, which the section "Predictions" of its help in R has:
+        of the model's kind, which the section "Predictions" of its help in R has, and
+        ``mieco.schema("predict")["kinds"]``:
         ``type``, ``margin`` and ``cpus``, ``n_axes``, ``prediction`` and ``vote``, or the new
         samples' ``data`` (or ``given``) for a fit with covariates.
         """

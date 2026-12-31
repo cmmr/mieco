@@ -6,6 +6,11 @@
 test_parity.py holds their results to R's.
 """
 
+import os
+import subprocess
+import sysconfig
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -72,6 +77,59 @@ def test_a_fitted_model_says_of_new_samples_what_it_says_in_r(model, type):
         args["data"] = metadata("new_meta.tsv")
     got, want = fit.predict(new, **args).node, mieco.read_result(DATA / f"predict-{model}-{type}.moxi").node
     assert got.identical(want) if SAME_BITS else close(got, want, (1e-9, 1e-9))
+
+
+@pytest.mark.parametrize("model,type", PREDICTED)
+def test_the_command_says_of_new_samples_what_predict_does(model, type, tmp_path):
+    """``mieco predict`` on the same files: its table and its result file."""
+    program = Path(sysconfig.get_path("scripts")) / ("mieco.exe" if os.name == "nt" else "mieco")
+    if not program.exists():
+        pytest.skip("built without it")
+    new, more = str(DATA / "new.tsv"), []
+    if model.startswith("splsda"):
+        more = ["--prediction", "centroids"]
+    if model in ("coda_lasso", "elastic_net-given"):
+        # (By the samples' names, whatever their order.)
+        head, *rows = (DATA / "new_meta.tsv").read_text(encoding="utf-8").splitlines()
+        (tmp_path / "turned.tsv").write_text("\n".join([head, *rows[::-1]]) + "\n", encoding="utf-8")
+        more = ["--data", "turned.tsv"]
+    counts = [f"few={new}", f"first={new}", "--vote", "majority"] if model.startswith("diablo") else [new]
+    words = ["predict", "--model", str(DATA / f"{model}.moxi"), "--counts", *counts, "--samples", "rows", "--type", type, *more]
+    done = subprocess.run([str(program), *words, "--out", "-", "--result", "said.moxi"], cwd=tmp_path, check=True, capture_output=True, text=True, encoding="utf-8")
+    got, want = mieco.read_result(tmp_path / "said.moxi").node, mieco.read_result(DATA / f"predict-{model}-{type}.moxi").node
+    assert got.identical(want) if SAME_BITS else close(got, want, (1e-9, 1e-9))
+    lines = [line.split("\t") for line in done.stdout.splitlines()]
+    blocks = model.startswith("diablo") and type in ("scores", "dummy")
+    assert lines[0][: 1 + blocks] == ["block", "sample"][1 - blocks :]
+    assert [line[blocks] for line in lines[1:]] == [f"new{k}" for k in range(1, 6)] * (1 + blocks)
+
+
+def test_predict_is_described():
+    """``mieco.schema("predict")``: by its name alone, for it is no function."""
+    entry = mieco.schema("predict")
+    assert "predict" not in mieco.schema() and "predict" not in mieco.functions()
+    assert set(entry["kinds"]) == {"coda_lasso", "coda_lasso_pairwise", "diablo", "elastic_net", "random_forest", "splsda"}
+    assert [a["name"] for a in entry["kinds"]["random_forest"]["args"]] == ["type", "margin", "cpus"]
+    fit = mieco.read_result(DATA / "random_forest.moxi")
+    assert mieco.check("predict", {"type": "pr"}, kind=fit) == {"type": "prob"}
+    with pytest.raises(mieco.InputError, match="has no argument `vote` for a result of kind \"random_forest\"") as e:
+        mieco.check("predict", {"vote": "majority"}, kind=fit)
+    assert (e.value.arg, e.value.code) == ("vote", "unknown_argument")
+    with pytest.raises(mieco.InputError, match="`model` is not a fitted model") as e:
+        mieco.check("predict", {}, kind=mieco.shannon(X))
+    assert (e.value.arg, e.value.code) == ("model", "bad_kind")
+
+
+@pytest.mark.filterwarnings("ignore::mieco.MiecoWarning")
+def test_settings_of_the_forest():
+    """feature_volatility() names those that R passes on in ``...``."""
+    few = {"n_trees": 5, "n_bootstraps": 5, "seed": 1}
+    days = [0.0, 1.0, 2.0, 3.0] * 2
+    for folds in (0, 2):
+        r = mieco.feature_volatility(X, "s", "day", data={"s": TWO, "day": days}, n_folds=folds, max_depth=1, test_size=0, **few)
+        assert mieco.is_na(r["forest"]["predictions"]["predicted"].values).all() == (folds == 0)
+    with pytest.raises(TypeError, match="class_weight"):
+        mieco.feature_volatility(X, TWO, days, class_weight="balanced", **few)
 
 
 def test_predict_says_what_is_wrong():
