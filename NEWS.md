@@ -48,6 +48,8 @@
   * References are sorted by their keys' bytes, whatever the locale.
   * `methods_text()` of `niche_breadth()` with several indices, which was an
     error, cites each; `alpha_table()` of a result without rows has none.
+* The subtitle of an ordination's contribution biplot has its times sign in
+  every locale (it was the letter "x" in one that isn't UTF-8).
 * mieco is the successor to ecodive. It starts from ecodive 2.3.2's alpha
   and beta diversity metrics, rarefaction and tree parsing, and adds
   everything listed below. ecodive itself stays on CRAN and at

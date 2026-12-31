@@ -75,7 +75,6 @@ case_figures <- function (case, env) {
   PLOT_CORE$seen <- function (x, type, args) {
     d <- core_device()
     d[c('width', 'height')] <- as.list(graphics::par('fin'))
-    d$ascii <- FALSE
     out[[length(out) + 1L]] <<- figure_digest(core_figure(x, type, args, d))
   }
   # (A number is a colour of the palette, which R 4.0 changed.)

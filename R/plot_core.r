@@ -226,7 +226,6 @@ core_device <- function () {
   p$mai       <- graphics::par('mar') * p$cin[[2L]] * p$cex * p$mex
   p$pad       <- ifelse(c(p$xaxs, p$yaxs) == 'i', 0, 0.04)
   p$pointsize <- graphics::par('ps')
-  p$ascii     <- !isTRUE(l10n_info()[['UTF-8']])
   p
 }
 

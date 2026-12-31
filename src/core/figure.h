@@ -70,7 +70,6 @@ typedef struct {
   int        has_plot;
   double     pad_x, pad_y;       // What an axis adds at each end of its limits.
   int        las, n_ticks[2], hooked;   // (About how many intervals between them.)
-  int        ascii;              // The text can't have a times sign.
   fig_type_t main, sub, lab, axis;
   const char *fg, *bg, *col;     // (`col`: of what a plot gives no colour.)
 } fig_dev_t;

@@ -430,7 +430,7 @@ static void link_warnings (const mi_node *x, const char *method, double plane) {
                mi_format(rint(100 * plane)));
 }
 
-static void read_biplot (const mi_node *x, const double *z, int n, const int axes[2], const opts_t *o, const mi_node *arrows, int ascii, biplot_t *b) {
+static void read_biplot (const mi_node *x, const double *z, int n, const int axes[2], const opts_t *o, const mi_node *arrows, biplot_t *b) {
 
   const char *method = pl_text(x, "method");
   int         s = o->scaling, was = s, pca = pl_among(method, "pca rpca rpca_phylo"), veg = pl_among(method, "rda cca ca");
@@ -544,7 +544,7 @@ static void read_biplot (const mi_node *x, const double *z, int n, const int axe
   const char *cap = NULL;
   if (was && pca) {
     cap = s == SC_FORM ? "form biplot" : s == SC_COVARIANCE ? "covariance biplot"
-      : mi_text("contribution biplot, feature coordinates %s %s", ascii ? "x" : "\xC3\x97",
+      : mi_text("contribution biplot, feature coordinates \xC3\x97 %s",
                 mult < 1e-4 || mult >= 1e5 ? mi_text("%.0e", mult) : mi_as_character(mult));
     if (s == SC_COVARIANCE && !mi_isnan(plane)) b->sub = mi_text("plane explains %s%% of the variance", mi_format(rint(100 * plane)));
   }
@@ -740,7 +740,7 @@ static void make_plan (const mi_node *x, const opts_t *o, const mi_node *arrows,
     return;
   }
 
-  read_biplot(x, p->z, p->n, p->axes, o, arrows, d->ascii, &p->b);
+  read_biplot(x, p->z, p->n, p->axes, o, arrows, &p->b);
   p->group = read_overlays(p->b.rows, p->n, 2, &p->g, &p->l, o, wt, d, &p->n_groups);
   const char *subs[2] = { p->sub, p->b.sub };
   if (!p->own_sub) p->sub = fig_notes(subs, 2);

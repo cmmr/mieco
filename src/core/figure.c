@@ -76,7 +76,6 @@ void fig_device (const mi_node *device, fig_dev_t *d) {
     d->n_ticks[k] = (int) number_of(device, "lab", (size_t) k, 5);
     if (d->n_ticks[k] < 1) d->n_ticks[k] = 1;
   }
-  d->ascii  = (int) number_of(device, "ascii", 0, 0);
   d->main   = type_of(device, "main", MAIN);
   d->sub    = type_of(device, "sub",  OTHER);
   d->lab    = type_of(device, "lab",  OTHER);
