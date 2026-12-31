@@ -15,7 +15,7 @@ dir <- tempfile('cli_c')
 dir.create(dir)
 # The program runs all that is native.
 all   <- names(json_parse(paste(system2(CLI_C, 'schema', stdout = TRUE), collapse = '\n')))
-plots <- grep('^plot_', all, value = TRUE)
+plots <- setdiff(grep('^plot_', all, value = TRUE), NATIVE_DRAWS)   # (Of results.)
 expect_identical(sort(setdiff(all, plots)), sort(setdiff(native_functions(), names(CLI_REASONS))))
 expect_true(length(plots) > 40L)
 fns   <- intersect(all, c(list_metrics('alpha', 'id'), 'alpha_div', list_metrics('beta', 'id'), 'beta_div'))
@@ -169,7 +169,7 @@ for (fn in setdiff(intersect(all, names(probes)), plots)) {
     if (length(none)) w[[none]] <- NULL
     if (stats::runif(1) < 0.05 && length(w)) w[[sample(length(w), 1L)]] <- NULL
     words <- c(fn, unlist(lapply(names(w), function (nm) c(paste0('--', nm), w[[nm]]))), if (length(none)) c('--null', none))
-    expect_both(dir, if (k <= 10L) c('check', words) else c(words, '--messages', 'json'))
+    expect_both(dir, if (k <= 10L) c('check', words) else c(words, if (fn %in% NATIVE_DRAWS) c('--plot', 'new.svg'), '--messages', 'json'))
   }
 }
 
