@@ -21,6 +21,8 @@
   kinds   <- plot_kinds()
   drawers <- paste0('plot_mieco_', kinds)
   drawer_args <- function (d) setdiff(names(formals(get(d, ns))), c('x', 'type'))
+  # (predict() of each kind of model, whose arguments the entry of `mieco predict` has.)
+  predictors  <- paste0('predict_mieco_', names(mieco_schema('predict')$kinds))
 
 
   # 1. Coverage: every export, every formal, nothing else; every argument
@@ -35,12 +37,15 @@
   for (d in drawers)
     for (a in drawer_args(d))
       if (is.null(schema_spec(d, a))) missing <- c(missing, paste0(d, '$', a))
+  for (p in predictors)
+    for (a in setdiff(names(formals(get(p, ns))), c('object', 'counts', '...')))
+      if (is.null(schema_spec(p, a))) missing <- c(missing, paste0(p, '$', a))
   expect_identical(missing, character(0), info = 'formals without a spec')
 
   stale <- character(0)
   for (fn in names(FN_PARAMS)) {
     # (plot_split() takes the arguments of every plot of a split result.)
-    if (!fn %in% c(fns, drawers, 'plot_split')) { stale <- c(stale, fn); next }
+    if (!fn %in% c(fns, drawers, predictors, 'plot_split')) { stale <- c(stale, fn); next }
     stale <- c(stale, paste0(fn, '$', setdiff(names(FN_PARAMS[[fn]]), names(formals(get(fn, ns))))))
   }
   used  <- unlist(c(lapply(fns, function (f) names(formals(get(f, ns)))), lapply(drawers, drawer_args)))
