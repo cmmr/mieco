@@ -25,7 +25,8 @@
 #' @param matrix   The name of the matrix that mieco's functions are to use,
 #'        such as `"16s"`. All matrices are read in any case: this sets the
 #'        object's `attributes$default`. With `NULL`, that stays as the file
-#'        has it. Default: `NULL`.
+#'        has it; few files have it, and without it the functions use the first
+#'        matrix. Default: `NULL`.
 #'
 #' @param sparse   Return the matrices that the file stores as sparse as sparse
 #'        matrices (`dgCMatrix`, or `lgCMatrix` for `TRUE` and `FALSE`)? They
@@ -51,14 +52,14 @@
 #'     It is the one stored in the file, not the one that `sha256sum` gives.
 #'   * `attributes` : A named list of what the file says about the dataset,
 #'     such as `title`, `data_citation` and `data_license`. `default` is the
-#'     name of the matrix to use when none is named; `subject_key` and
-#'     `time_key` are the names of columns (see below). Those that the format
+#'     name of the matrix to use when none is named. Those that the format
 #'     doesn't know are the user's own, of any name, such as
 #'     `x$attributes[["Sampling Site"]]`. (With `$`, R also takes a longer name
 #'     that begins with the one given: `[["default"]]` finds `default` alone.)
 #'   * `axes` : A named list of the samples, of each kind of feature, and of any
 #'     other table, such as that of the subjects. The first is that of the
-#'     samples. An axis has `feature`, which is `TRUE` when its entries are
+#'     samples, and is called `samples` in every file; the other names are the
+#'     file's own. An axis has `feature`, which is `TRUE` when its entries are
 #'     features, and `fields`, a data frame of metadata with the names of the
 #'     samples or features as row names.
 #'   * `matrices` : A named list. A matrix has `values`, with row and column
@@ -87,9 +88,8 @@
 #'   Give the object as `counts` or `data` to any function that takes an rbiom
 #'   or phyloseq object (see **Input Types** in [bray()]):
 #'
-#'   * **Counts:** the matrix named by `attributes$default`, or else the only
-#'     one. With several matrices and no default, it is an error that lists
-#'     their names: give one of them as `matrix`. The samples may be in its
+#'   * **Counts:** the matrix named by `attributes$default`, or else the first
+#'     one. For another, give its name as `matrix`. The samples may be in its
 #'     rows or its columns. A matrix of samples by samples (a distance
 #'     matrix), or without samples, is an error.
 #'   * **Sample metadata** (`data`): the `fields` of the samples of that matrix,
@@ -105,19 +105,9 @@
 #'     kept, as `root.edge`. A tree given as `tree` is used instead, such as
 #'     the same one with another root ([root_midpoint()]).
 #'
-#'   * **The subject, the time and the batch of the samples, and the negative
-#'     controls**, in place of arguments that aren't given, but only when that is
-#'     turned on: see [mieco_key_defaults].
-#'
 #'   With several classifications or trees and none of the usual name, none is
 #'   used, with a warning. Features that the file leaves out of its tree have
 #'   no tip, and the functions that need a tree need one for every feature.
-#'
-#' @section Keys:
-#'   A file can say which columns hold whom each sample is of (`subject_key`), when it
-#'   was taken (`time_key`) and in which batch it was processed (`batch_key`), whatever
-#'   they are called. [mieco_key_defaults] says how functions can take these in place of
-#'   arguments, which they don't by default. The column of the subjects comes back as text.
 #'
 #' @section Missing values:
 #'   A cell that is missing in the file is `NA`, however the file stores its
@@ -130,7 +120,7 @@
 #' @section Writing files:
 #'   mieco only reads studies from moxi files; its own results it writes and reads
 #'   too ([write_result()]). `mieco convert` ([mieco_cli()]) makes a moxi file from another, with
-#'   other metadata, tree or keys and all else as it was. The history of what mieco writes has a step for
+#'   other metadata or another tree and all else as it was. The history of what mieco writes has a step for
 #'   it, which says when it was run (`time`), for how many seconds (`duration`), and with which versions
 #'   (`environment`), so two runs of one command write files with the same content and other bytes
 #'   ([write_result()] says how to get the same bytes). The \pkg{moxi} R package also writes studies,
@@ -147,7 +137,7 @@
 #'     x
 #'
 #'     x$matrices[['16s']]$values
-#'     x$axes$sample$fields
+#'     x$axes$samples$fields
 #'
 #'     # The object goes straight into mieco's functions.
 #'     faith(x)

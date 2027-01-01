@@ -244,8 +244,6 @@
 #' @param batch  The batch of each sample: one value per sample (matched to
 #'        the samples by name when both are named), or the name of a column
 #'        of `data`. At least two batches, each of at least two samples.
-#'        With [mieco_key_defaults] on, a moxi file's `batch_key` when not
-#'        given.
 #'
 #' @param shrink  Shrink each feature's batch effects towards those of the
 #'        other features, weighted by how well they fit it (sva's

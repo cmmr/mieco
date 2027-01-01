@@ -38,9 +38,7 @@ their order: each has its own curve.}
 levels set the order of the time points; numbers are sorted, and
 other values are taken in sorted order (give a factor to set their
 order). Every time point is a level: time is not treated as a
-number.
-With \link{mieco_key_defaults} on, a moxi file's \code{time_key} when not
-given.}
+number.}
 
 \item{data}{Sample metadata: a data frame with one row per sample,
 holding the columns named in \code{treatment}, \code{time}, \code{strata} or
@@ -117,9 +115,7 @@ ponds or ditches sampled at each time point) instead of samples:
 the name of a column of \code{data}, or a vector with one value per
 sample. Each permutation shuffles the plots, keeping each plot's
 series of samples together, as \code{permute::how(plots = Plots(strata = plots, type = "free"), within = Within(type = "none"))} does in \code{vegan}. Every plot must have one sample at each
-time point, all of one treatment. Default: \code{NULL}. With
-\link{mieco_key_defaults} on, a moxi file's \code{subject_key} when neither
-this, \code{strata} nor a \code{permutations} matrix is given.}
+time point, all of one treatment. Default: \code{NULL}.}
 
 \item{seed}{The random seed for the permutations: an integer. Default:
 \code{0}.}

@@ -18,7 +18,6 @@
 #include "rpca_joint.h"
 #include "rpca_phylo.h"
 #include "ctf.h"
-#include "study_keys.h"
 
 #define SQRT_EPS  1.4901161193847656e-08   // sqrt(.Machine$double.eps)
 #define STEP_SIZE 1e4                      // OptSpace's, as gemelli has it.
@@ -930,8 +929,8 @@ static mi_node *run_ctf (const mi_node *args) {
   int             *rows = NULL;
   mi_frame_begin(&f, "ctf", args);
   const mi_node *subjects = mi_frame_value(&f, "subjects"), *states = mi_frame_value(&f, "states"), *given;
-  if (!subjects) mi_input_error("subjects", NULL, "`subjects` is required: one value per sample, or a column name of `data`.%s", mi_no_key(&f, "subjects"));
-  if (!states)   mi_input_error("states", NULL, "`states` is required: one value per sample, or a column name of `data`.%s", mi_no_key(&f, "states"));
+  if (!subjects) mi_input_error("subjects", NULL, "`subjects` is required: one value per sample, or a column name of `data`.");
+  if (!states)   mi_input_error("states", NULL, "`states` is required: one value per sample, or a column name of `data`.");
   if (subjects->type == MI_T_STRING && states->type == MI_T_STRING && subjects->n == 1 && states->n == 1 && mi_node_identical(subjects, states))
     mi_input_error("states", NULL, "`subjects` and `states` must be different columns.");
   mi_check_arg(&f, "counts");

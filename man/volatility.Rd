@@ -24,15 +24,11 @@ features of a count table, call \code{volatility()} for each.}
 
 \item{subjects}{Optional: the subject of each sample, for the
 trajectories (q2's \code{individual_id_column}), given as \code{x} is.
-\code{NULL} for none.
-With \link{mieco_key_defaults} on, a moxi file's \code{subject_key} when not
-given.}
+\code{NULL} for none.}
 
 \item{states}{The time point of each sample, as a number (days, weeks,
 or visit numbers): given as \code{x} is (q2's \code{state_column}). At
-least two distinct values.
-With \link{mieco_key_defaults} on, a moxi file's \code{time_key} when not
-given.}
+least two distinct values.}
 
 \item{groups}{Optional: the group of each sample (q2's
 \code{default_group_column}), given as \code{x} is: a mean line per group.

@@ -202,7 +202,7 @@ y     <- stats::setNames(meta$ph * 2 + log(x[, 1L] / x[, 2L]), rownames(x))
 biom  <- structure(list(metadata = meta), class = 'rbiom')
 moxi  <- read_moxi(system.file('extdata', 'example.moxi', package = 'mieco'))
 moxi$matrices[[1L]]$values <- x
-moxi$axes$sample$fields    <- meta
+moxi$axes$samples$fields   <- meta
 none  <- structure(list(metadata = NULL), class = 'rbiom')
 cls   <- environment()
 setClass('phyloseq', representation(sam_data = 'ANY'), where = cls)

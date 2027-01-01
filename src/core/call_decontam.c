@@ -17,7 +17,6 @@
 #include "dist.h"
 #include "moxi_read.h"   // mi_is_category()
 #include "normalize.h"
-#include "study_keys.h"
 
 enum { FREQUENCY = 1, PREVALENCE = 2 };
 
@@ -233,7 +232,7 @@ static mi_node *run_decontam (const mi_node *args) {
     mi_say_chosen(&d.f, "method", mi_text("method = %s: %s.", id, method == FREQ ? "only `conc` is given" : method == PREV ? "only `neg` is given" : "`conc` and `neg` are given"), mi_string(id));
   }
   const char *id = mi_word(METHODS, method);
-  if (method != FREQ && !neg)  mi_input_error("neg", NULL, "`neg` is required for the prevalence test (method \"%s\").%s", id, mi_no_key(&d.f, "neg"));
+  if (method != FREQ && !neg)  mi_input_error("neg", NULL, "`neg` is required for the prevalence test (method \"%s\").", id);
   if (method != PREV && !conc) mi_input_error("conc", NULL, "`conc` is required for the frequency test (method \"%s\").", id);
   int           two = method == EITHER || method == BOTH, tests = method == FREQ ? FREQUENCY : method == PREV ? PREVALENCE : FREQUENCY | PREVALENCE;
   mi_node      *threshold = read_threshold(&d, two);
@@ -275,7 +274,7 @@ static mi_node *run_decontam_not (const mi_node *args) {
   decontam_t d;
   mi_frame_begin(&d.f, "decontam_not", args);
   read_input(&d);
-  if (IS_NULL(mi_frame_value(&d.f, "neg"))) mi_input_error("neg", NULL, "`neg` is required: which samples are negative controls.%s", mi_no_key(&d.f, "neg"));
+  if (IS_NULL(mi_frame_value(&d.f, "neg"))) mi_input_error("neg", NULL, "`neg` is required: which samples are negative controls.");
   mi_node *threshold = read_threshold(&d, 0), *call = mi_node_new(mi_result_pool(), MI_T_LOGICAL, (size_t) d.D);
   d.batched = 0;
   run_tests(&d, PREVALENCE, 0);

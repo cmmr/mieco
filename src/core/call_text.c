@@ -14,7 +14,6 @@
 #include "moxi_text.h"
 #include "text_table.h"
 #include "result_table.h"
-#include "study_keys.h"
 #include "frame_data.h"
 
 
@@ -118,16 +117,11 @@ static void types_arg (const mi_node *args, mi_column_types_t *say) {
 // .read_biom(text, matrix): the same as .read_moxi, of a BIOM table
 // .convert(counts, margin, data, taxonomy, tree, or text, a
 //    BIOM table, or file, a moxi file, and matrix; to: "json",
-//    "table", or "moxi" with out; date; keys), or of x, a dataset. others: further moxi files
+//    "table", or "moxi" with out; date), or of x, a dataset. others: further moxi files
 //    that the call read (paths, with the names of their arguments); of a BIOM table, lacks: what
 //    else the binding left out of it, for the note that says so. taken: counts is the result in file.
 //    For the step of the history: duration, the seconds that it took until this call, and binding,
 //    the binding's version and those of its packages, text with names (mi_environment())
-// .key_args(fn, args, keys, key_defaults): the arguments of a call that a study's keys stand
-//    for (study_keys.h): list(columns, words, lacks), text by argument. `args`: those
-//    given, by name; `keys`: the study's, or, without them, their names as columns;
-//    `key_defaults`: the binding's setting, or NULL
-// .key_say(fn, args): says which columns were taken so (for a function that isn't the core's)
 // .dataset(...), .dataset_parts(x): mieco_api.h, "Datasets"
 // .read_result(file, only_call): list(is_result, value, call, alone),
 //    `call` a text, `alone` whether the file has no counts; of a
@@ -272,11 +266,10 @@ static mi_node *run_moxi_text (const mi_node *args) {
 static mi_node *run_convert (const mi_node *args) {
   mi_source_t    src;
   mi_study_t     s    = { node_arg(args, "counts"), mi_int_of(node_arg(args, "margin"), 0), "counts",
-                          node_arg(args, "data"), node_arg(args, "taxonomy"), node_arg(args, "tree"), NULL, { NULL } };
+                          node_arg(args, "data"), node_arg(args, "taxonomy"), node_arg(args, "tree"), NULL };
   const char    *to   = string_arg(args, "to", "json"), *path = string_arg(args, "out", NULL);
   double         now  = mi_seconds();
   mi_ran_t       ran  = ran_arg(args);   // (Its duration is what came before this call.)
-  mi_study_keys(node_arg(args, "keys"), &s);
   mi_parents_t others = others_arg(args);
   mi_convert_t how    = { NULL, flag_arg(args, "taken"), string_arg(args, "matrix", NULL), &src, &others, strcmp(to, "moxi") == 0,
                           ran.date, now - (mi_isnan(ran.duration) ? 0 : ran.duration), ran.environment };
@@ -308,8 +301,7 @@ static mi_node *run_convert (const mi_node *args) {
 static mi_node *run_dataset (const mi_node *args) {
   mi_source_t src = { "counts", "`counts`", "" };
   mi_study_t  s   = { node_arg(args, "counts"), mi_int_of(node_arg(args, "margin"), 0), string_arg(args, "matrix", "counts"),
-                      node_arg(args, "data"), node_arg(args, "taxonomy"), node_arg(args, "tree"), NULL, { NULL } };
-  mi_study_keys(node_arg(args, "keys"), &s);
+                      node_arg(args, "data"), node_arg(args, "taxonomy"), node_arg(args, "tree"), NULL };
   mi_moxi_lasting();
   moxi_file *f = s.counts ? NULL : node_arg(args, "text") ? biom_arg(args, &src) : file_arg(args, &src), *loaded;
   moxi_writer *w = mi_moxi_new();
@@ -332,41 +324,12 @@ static mi_node *run_dataset (const mi_node *args) {
   return res;
 }
 
-// Text with names, those of the keys that are there, or NULL.
-static mi_node *keys_node (const char *const *arg, const char *const *key, int m) {
-  mi_node *x = mi_node_new(mi_result_pool(), MI_T_STRING, (size_t) m), *names = mi_node_new(mi_result_pool(), MI_T_STRING, (size_t) m);
-  int      n = 0;
-  for (int k = 0; k < m; k++) if (key[k]) { names->v.s[n] = mi_pool_string(mi_result_pool(), arg[k]); x->v.s[n++] = mi_pool_string(mi_result_pool(), key[k]); }
-  if (!n) return mi_node_null(mi_result_pool());
-  x->n = names->n = (size_t) n;
-  mi_node_set_attr(mi_result_pool(), x, "names", names);
-  return x;
-}
-
-static mi_node *run_key_args (const mi_node *args) {
-  const char    *column[MI_N_ROLES] = { "subject", "time", "batch", "controls" };
-  const mi_node *keys = mi_node_get(args, "keys"), *given = mi_node_get(args, "args");
-  mi_node       *columns = NULL, *words = NULL;
-  if (keys && keys->type != MI_T_NULL) mi_key_columns(keys, column);
-  const mi_node *all = mi_key_fill(string_arg(args, "fn", ""), given && given->type == MI_T_LIST ? given : NULL, column, mi_key_setting(mi_node_get(args, "key_defaults"))), *lacks = all ? mi_node_attr(all, ".no_keys") : NULL;
-  mi_key_marks(all, &columns, &words);
-  return mi_list(3, "columns", columns, "words", words, "lacks", lacks ? mi_node_copy(mi_result_pool(), lacks) : NULL);
-}
-
-static mi_node *run_key_say (const mi_node *args) {
-  mi_key_say(string_arg(args, "fn", ""), mi_node_get(args, "args"));
-  return mi_node_null(mi_result_pool());
-}
-
-static const char *const KEYS[MI_N_ROLES] = { "subject", "time", "batch", "controls" };
-
 static mi_node *run_dataset_parts (const mi_node *args) {
   const mi_moxi_t *x = &dataset_arg(args, "x")->part;
-  const char *const NAMES[] = { "matrix", "margin", "samples", "features", "counts", "data", "taxonomy", "tree", "keys", "roles" };
-  const mi_node *const PARTS[] = { mi_node_string(NULL, x->matrix), mi_node_integer(NULL, x->margin), x->samples, x->features, x->counts, x->data, x->taxonomy, x->tree,
-                                   keys_node(KEYS, x->key, MI_N_KEYS), keys_node(KEYS, x->key, MI_N_ROLES) };
-  mi_node *res = mi_node_new(mi_result_pool(), MI_T_LIST, 10);
-  for (size_t k = 0; k < 10; k++) mi_node_set(mi_result_pool(), res, k, NAMES[k], PARTS[k] ? mi_node_copy(mi_result_pool(), PARTS[k]) : mi_node_null(mi_result_pool()));
+  const char *const NAMES[] = { "matrix", "margin", "samples", "features", "counts", "data", "taxonomy", "tree" };
+  const mi_node *const PARTS[] = { mi_node_string(NULL, x->matrix), mi_node_integer(NULL, x->margin), x->samples, x->features, x->counts, x->data, x->taxonomy, x->tree };
+  mi_node *res = mi_node_new(mi_result_pool(), MI_T_LIST, 8);
+  for (size_t k = 0; k < 8; k++) mi_node_set(mi_result_pool(), res, k, NAMES[k], PARTS[k] ? mi_node_copy(mi_result_pool(), PARTS[k]) : mi_node_null(mi_result_pool()));
   return res;
 }
 
@@ -477,8 +440,6 @@ const mi_fn_t FNS_TEXT[] = {
   { ".convert",     run_convert,     NULL },
   { ".dataset",     run_dataset,     NULL },
   { ".dataset_parts", run_dataset_parts, NULL },
-  { ".key_args",    run_key_args,    NULL },
-  { ".key_say",     run_key_say,     NULL },
   { ".read_json",   run_read_json,   NULL },
   { ".read_result", run_read_result, NULL },
   { ".write_table", run_write_table, NULL },

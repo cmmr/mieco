@@ -49,7 +49,7 @@ cli_put_file(dir, 'named.moxi', shared$files[['named.moxi']])
 named <- read_moxi(file.path(dir, 'named.moxi'))$attributes
 named <- named[!names(named) %in% c('file_writer', 'file_written')]
 expect_true(all(c('Sampling Site', 'pH (water)', 'default_x', ' ') %in% names(named)))
-for (words in list(c('convert', '--counts', 'named.moxi', '--out'), c('convert', '--counts', 'named.moxi', '--keys', 'subject=who', '--out'), c('bray', '--counts', 'named.moxi', '--result'))) {
+for (words in list(c('convert', '--counts', 'named.moxi', '--out'), c('bray', '--counts', 'named.moxi', '--result'))) {
   b <- cli_run_in(dir, 'C', c(words, 'new.moxi'), as_is = TRUE)
   expect_identical(b$status, 0L, info = words[[1L]])
   cli_put_file(dir, 'made.moxi', b$files[['new.moxi']])
@@ -59,25 +59,11 @@ unlink(dir, recursive = TRUE)
 
 
 #------------------------------------------------------------------------------
-# What a file says of its samples stands for arguments when the environment variable says
-# so, and a flag goes before it (?mieco_key_defaults).
+# What the files that both programs write say of the run.
 #------------------------------------------------------------------------------
-dir <- tempfile('cli_keys')
+dir <- tempfile('cli_runs')
 dir.create(dir)
-for (nm in c('v20.moxi', 'n20.moxi')) cli_put_file(dir, nm, shared$files[[nm]])
-was <- Sys.getenv('MIECO_KEY_DEFAULTS', NA)
-for (env in c('1', 'true', '0', '', 'yes')) for (flag in list(NULL, '--key-defaults', c('--key-defaults', 'false'))) {
-  Sys.setenv(MIECO_KEY_DEFAULTS = env)
-  words <- c('nmit', '--counts', 'v20.moxi', flag, '--call', '-')
-  b     <- cli_both(dir, words)
-  on    <- if (is.null(flag)) env %in% c('1', 'true') else length(flag) == 1L
-  expect_identical(b$C, b$R, info = paste(c(env, words, cli_first(b)), collapse = ' '))
-  expect_identical(b$R$status, if (on) 0L else 2L, info = paste(c(env, words), collapse = ' '))
-  expect_true(any(grepl(if (on) "subjects: column 'who' (the file's subject_key)." else if (env == 'yes' && is.null(flag)) 'must be 1 or true' else 'taken only when key defaults are on',
-                        b$R$said, fixed = TRUE)), info = paste(c(env, words), collapse = ' '))
-  if (on) expect_true(any(grepl('"key_defaults":true', gsub(' ', '', b$R$out), fixed = TRUE)))
-}
-if (is.na(was)) Sys.unsetenv('MIECO_KEY_DEFAULTS') else Sys.setenv(MIECO_KEY_DEFAULTS = was)
+cli_put_file(dir, 'v20.moxi', shared$files[['v20.moxi']])
 # A result file is the same in both, but for the sentence of the methods paragraph that names what ran the
 # analyses (which cli_run_in() has R's program leave to the core, for the files above), and what the step
 # says of its run: its time, its duration, and the environment.
@@ -117,8 +103,8 @@ made <- vapply(c(R = 'R', C = 'C'), function (by) {
 }, character(2L))
 expect_identical(made[[1L, 'C']], made[[1L, 'R']])
 expect_false(made[[2L, 'C']] == made[[2L, 'R']])
-# A call that is run again has what it had, whatever the setting.
-b <- cli_both(dir, c('nmit', '--counts', 'v20.moxi', '--key-defaults', '--call', 'new.json', '--out', '-'))
+# A call that is run again has what it had.
+b <- cli_both(dir, c('nmit', '--counts', 'v20.moxi', '--subjects', 'who', '--call', 'new.json', '--out', '-'))
 for (by in c('R', 'C')) {
   writeLines(utils::head(b[[by]]$files$new.json, -1L), file.path(dir, 'call.json'))   # (cli_lines() says where a file ends.)
   again <- cli_run_in(dir, by, c('run', 'call.json', '--out', '-'))

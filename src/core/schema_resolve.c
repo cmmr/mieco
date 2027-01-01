@@ -10,7 +10,6 @@
 #include "schema_ask.h"
 #include "result_table.h"
 #include "call.h"
-#include "study_keys.h"
 
 typedef struct {
   ask_t          a;
@@ -498,33 +497,6 @@ static const mi_node *put_own (call_t *c) {
   return dots;
 }
 
-// The arguments with those that the study's keys stand for (study_keys.h), but for what the
-// caller will give itself: `keyed`, their keys' words by name; `lacks`, what the problem of
-// another that is missing is to add. Both lists, or NULL.
-static const mi_node *with_keys (const call_t *c, const mi_node *args, int said, const mi_node **keyed, const mi_node **lacks) {
-  const char    *column[MI_N_ROLES];
-  const mi_node *own = c->a.supplies, *none;
-  size_t         m = length_of(own), n = args->n;
-  mi_node       *all = mi_node_new(NULL, MI_T_LIST, n + m), *words = NULL;
-  mi_names_t     drop = { NULL, 0, 0 };
-  for (size_t k = 0; k < n; k++) mi_node_set(NULL, all, k, mi_data_name(args, (int) k), args->v.list[k]);
-  for (size_t k = 0; k < m; k++) { mi_node_set(NULL, all, n + k, own->v.s[k], mi_node_null(NULL)); mi_names_add(&drop, own->v.s[k]); }
-  mi_key_columns(c->a.info.keys, column);
-  const mi_node *filled = mi_key_fill(c->a.fn, all, column, said);
-  if ((none = mi_node_attr(filled, ".no_keys")) != NULL) {
-    mi_node *x = mi_node_new(NULL, MI_T_LIST, none->n);
-    for (size_t k = 0; k < none->n; k++) mi_node_set(NULL, x, k, mi_node_attr(none, "names")->v.s[k], mi_string(none->v.s[k]));
-    *lacks = x;
-  }
-  if (!mi_key_marks(filled, NULL, &words)) return args;
-  mi_node *x = mi_node_new(NULL, MI_T_LIST, words->n), *out = (mi_node *) without(filled, &drop);
-  for (size_t k = 0; k < words->n; k++) mi_node_set(NULL, x, k, mi_node_attr(words, "names")->v.s[k], mi_string(words->v.s[k]));
-  // (Their values bare, as a caller gives them.)
-  for (size_t k = 0; k < out->n; k++) if (ask_get(x, mi_data_name(out, (int) k))) out->v.list[k] = mi_node_string(NULL, out->v.list[k]->v.s[0]);
-  *keyed = x;
-  return out;
-}
-
 // The rules of da_sensitivity()'s method without those that let only one of two settings be
 // given, where a setting of the two is varied: each run then has one of them alone.
 static const mi_node *varied_rules (const call_t *c, const mi_node *rules, const mi_node *args) {
@@ -565,7 +537,7 @@ void mi_schema_resolve (const mi_request_t *q, int full, mi_answer_t *ans) {
   c.a.words.labels = is_null(q->labels) ? NULL : q->labels;
 
   // The request itself.
-  const mi_node *args  = read_args(q->args, out), *keyed = NULL, *lacks = NULL, *kind = is_null(q->kind) ? NULL : q->kind;
+  const mi_node *args  = read_args(q->args, out), *kind = is_null(q->kind) ? NULL : q->kind;
   const mi_node *dots  = put_own(&c), *plot = ask_get(c.entry, "plot"), *kinds = ask_get(c.entry, "kinds");
   c.a.words.specs = c.specs;
   const char    *why   = ask_data(q->data, &c.a.info);
@@ -579,7 +551,6 @@ void mi_schema_resolve (const mi_request_t *q, int full, mi_answer_t *ans) {
       c.a.supplies = NULL;
     }
   }
-  if (!why && c.a.info.keys) args = with_keys(&c, args, q->key_defaults, &keyed, &lacks);
   if (kind && !kinds) {
     ask_problem(out, "kind", "invalid", "bad_kind", "`kind` is only for the functions that draw results, such as plot_scatter().");
     kind = NULL;
@@ -673,8 +644,7 @@ void mi_schema_resolve (const mi_request_t *q, int full, mi_answer_t *ans) {
   for (int k = 0; k < c.all.n; k++) {
     const char *nm = c.all.name[k];
     if (!ask_true(c.all.spec[k], "required") || ask_true(c.all.spec[k], "r_only") || ask_get(args, nm) || ask_spec(&either, nm) || ask_has(c.a.supplies, nm)) continue;
-    const char *more = ask_text(lacks, nm);
-    ask_problem(out, nm, "missing", "missing", mi_text("`%s()` needs %s.%s%s", ask_spec(&c.specs, nm) ? c.a.fn : c.method, ask_arg(&c.a.words, nm), more ? " " : "", more ? more : ""));
+    ask_problem(out, nm, "missing", "missing", mi_text("`%s()` needs %s.", ask_spec(&c.specs, nm) ? c.a.fn : c.method, ask_arg(&c.a.words, nm)));
   }
 
   // Each value, as the function would read it.
@@ -692,8 +662,7 @@ void mi_schema_resolve (const mi_request_t *q, int full, mi_answer_t *ans) {
       if (!v && !j) bad = why_not;
     }
     if (v) {
-      // (One that a key gave is nothing that the caller has.)
-      ans->as_given[n] = !ask_text(keyed, nm) && (v == args->v.list[k] || (is_null(v) && is_null(args->v.list[k]))) ? nm : NULL;
+      ans->as_given[n] = v == args->v.list[k] || (is_null(v) && is_null(args->v.list[k])) ? nm : NULL;
       mi_node_set(NULL, checked, n++, nm, (mi_node *) v);
       continue;
     }
@@ -733,15 +702,8 @@ void mi_schema_resolve (const mi_request_t *q, int full, mi_answer_t *ans) {
 
   ans->method = c.method;
   ans->args   = checked;
-  size_t n_keyed = length_of(keyed), m = 0;
-  ans->notes  = mi_node_new(NULL, MI_T_LIST, n_keyed + (note ? 1 : 0));
-  for (size_t k = 0; k < n_keyed; k++) {
-    const char *nm = mi_data_name(keyed, (int) k), *column = ask_text(checked, nm);
-    if (!column) continue;   // (Refused.)
-    ans->notes->v.list[m++] = mi_list(2, "arg", ask_word(nm), "message", ask_word(mi_text("%s.", mi_key_text(c.method ? c.method : c.a.fn, nm, column, ask_text(keyed, nm)))));
-  }
-  if (note) ans->notes->v.list[m++] = note;
-  ans->notes->n = m;
+  ans->notes  = mi_node_new(NULL, MI_T_LIST, note ? 1 : 0);
+  if (note) ans->notes->v.list[0] = note;
   if (!full) return;
   ans->params  = resolve_params(&c, &s, own, c.kind && result ? kind : NULL);
   ans->choices = resolve_choices(&c, &s, checked, own);

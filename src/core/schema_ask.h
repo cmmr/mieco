@@ -70,8 +70,6 @@ typedef struct {
   const mi_node     *frame;       // The data frame, where that was given.
   const mi_node     *kinds_of;    // The columns with no more than whether each is
                                   // of numbers: what a formula's check looks at.
-  const mi_node     *keys;        // The columns that the study's keys name (study_keys.h),
-                                  // text by "subject", ...; NULL: it is no study.
 } info_t;
 
 const char    *ask_data(const mi_node *data, info_t *info);    // What is wrong with it, or NULL.

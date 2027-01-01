@@ -37,10 +37,7 @@ that grows with the size of \code{data}, not with every pair of its columns),
 phyloseq, rbiom, SummarizedExperiment or moxi \code{counts} holds, which
 \code{feature_groups} can name), and \code{values}: what the table holds,
 \code{"counts"} (whole numbers), \code{"proportions"} (each sample's values add
-up to 1) or \code{"abundances"} (any other non-negative values); and, of a
-moxi object, \code{keys}: the columns that hold the \code{subject}, the \code{time} and the
-\code{batch} of each sample and the negative \code{controls}, as far as it says (see
-\link{mieco_key_defaults}). Fields that
+up to 1) or \code{"abundances"} (any other non-negative values). Fields that
 can't be known from what is given are left out.
 }
 \description{

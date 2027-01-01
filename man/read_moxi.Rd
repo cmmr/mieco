@@ -12,7 +12,8 @@ read_moxi(file, matrix = NULL, sparse = FALSE, verify = TRUE)
 \item{matrix}{The name of the matrix that mieco's functions are to use,
 such as \code{"16s"}. All matrices are read in any case: this sets the
 object's \code{attributes$default}. With \code{NULL}, that stays as the file
-has it. Default: \code{NULL}.}
+has it; few files have it, and without it the functions use the first
+matrix. Default: \code{NULL}.}
 
 \item{sparse}{Return the matrices that the file stores as sparse as sparse
 matrices (\code{dgCMatrix}, or \code{lgCMatrix} for \code{TRUE} and \code{FALSE})? They
@@ -39,14 +40,14 @@ changed like those of any list:
 It is the one stored in the file, not the one that \code{sha256sum} gives.
 \item \code{attributes} : A named list of what the file says about the dataset,
 such as \code{title}, \code{data_citation} and \code{data_license}. \code{default} is the
-name of the matrix to use when none is named; \code{subject_key} and
-\code{time_key} are the names of columns (see below). Those that the format
+name of the matrix to use when none is named. Those that the format
 doesn't know are the user's own, of any name, such as
 \code{x$attributes[["Sampling Site"]]}. (With \code{$}, R also takes a longer name
 that begins with the one given: \verb{[["default"]]} finds \code{default} alone.)
 \item \code{axes} : A named list of the samples, of each kind of feature, and of any
 other table, such as that of the subjects. The first is that of the
-samples. An axis has \code{feature}, which is \code{TRUE} when its entries are
+samples, and is called \code{samples} in every file; the other names are the
+file's own. An axis has \code{feature}, which is \code{TRUE} when its entries are
 features, and \code{fields}, a data frame of metadata with the names of the
 samples or features as row names.
 \item \code{matrices} : A named list. A matrix has \code{values}, with row and column
@@ -87,9 +88,8 @@ with the current \pkg{moxi} package or program.
 Give the object as \code{counts} or \code{data} to any function that takes an rbiom
 or phyloseq object (see \strong{Input Types} in \code{\link[=bray]{bray()}}):
 \itemize{
-\item \strong{Counts:} the matrix named by \code{attributes$default}, or else the only
-one. With several matrices and no default, it is an error that lists
-their names: give one of them as \code{matrix}. The samples may be in its
+\item \strong{Counts:} the matrix named by \code{attributes$default}, or else the first
+one. For another, give its name as \code{matrix}. The samples may be in its
 rows or its columns. A matrix of samples by samples (a distance
 matrix), or without samples, is an error.
 \item \strong{Sample metadata} (\code{data}): the \code{fields} of the samples of that matrix,
@@ -104,22 +104,11 @@ its nodes numbered as \code{\link[=read_tree]{read_tree()}} numbers them. A bran
 length gets 0. Unlike with \code{read_tree()}, the length of the root is
 kept, as \code{root.edge}. A tree given as \code{tree} is used instead, such as
 the same one with another root (\code{\link[=root_midpoint]{root_midpoint()}}).
-\item \strong{The subject, the time and the batch of the samples, and the negative
-controls}, in place of arguments that aren't given, but only when that is
-turned on: see \link{mieco_key_defaults}.
 }
 
 With several classifications or trees and none of the usual name, none is
 used, with a warning. Features that the file leaves out of its tree have
 no tip, and the functions that need a tree need one for every feature.
-}
-
-\section{Keys}{
-
-A file can say which columns hold whom each sample is of (\code{subject_key}), when it
-was taken (\code{time_key}) and in which batch it was processed (\code{batch_key}), whatever
-they are called. \link{mieco_key_defaults} says how functions can take these in place of
-arguments, which they don't by default. The column of the subjects comes back as text.
 }
 
 \section{Missing values}{
@@ -136,7 +125,7 @@ they are handled.
 
 mieco only reads studies from moxi files; its own results it writes and reads
 too (\code{\link[=write_result]{write_result()}}). \verb{mieco convert} (\code{\link[=mieco_cli]{mieco_cli()}}) makes a moxi file from another, with
-other metadata, tree or keys and all else as it was. The history of what mieco writes has a step for
+other metadata or another tree and all else as it was. The history of what mieco writes has a step for
 it, which says when it was run (\code{time}), for how many seconds (\code{duration}), and with which versions
 (\code{environment}), so two runs of one command write files with the same content and other bytes
 (\code{\link[=write_result]{write_result()}} says how to get the same bytes). The \pkg{moxi} R package also writes studies,
@@ -151,7 +140,7 @@ into \code{phylo} objects; mieco doesn't need it.
     x
 
     x$matrices[['16s']]$values
-    x$axes$sample$fields
+    x$axes$samples$fields
 
     # The object goes straight into mieco's functions.
     faith(x)

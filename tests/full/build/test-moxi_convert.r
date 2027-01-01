@@ -81,51 +81,48 @@ expect_identical(y$attributes$default, 'proteome')
 expect_identical(steps_kept(y, was)$parameters, '{"default":"proteome"}')
 
 
-# Metadata, tree and keys: these, and nothing else. ====
+# Metadata and tree: these, and nothing else. ====
 
 more <- data.frame(
   row.names = c('s2', 's1', 's3', 's4', 's5', 's6'), subject = c('anna', 'anna', 'ben', 'ben', 'cleo', NA), site = c('skin', 'gut', 'skin', 'oral', NA, 'gut'),
   ph = c(5, 6, 7, NA, 8, 9), plate = c('p1', 'p1', 'p2', 'p2', 'p1', 'p2'), depth = 1:6, new = letters[1:6], stringsAsFactors = FALSE)
-y    <- NULL
-expect_message(y <- put(file = full, data = more), 'no `time_key` any more: `data` has no column "date"', fixed = TRUE)
+y <- suppressMessages(put(file = full, data = more))
 same <- function (y, leave) {
   for (part in setdiff(c('axes', 'matrices', 'trees', 'hierarchies', 'attributes'), leave)) expect_identical(kept(y)[[part]], kept(was)[[part]], info = part)
 }
 same(y, c('axes', 'matrices'))   # (The subjects' table, with one that no sample is of, among them.)
 expect_identical(y$axes[-1L], was$axes[-1L])
-expect_identical(y$axes$sample$attributes[['Collected By']], 'A. B.')
+expect_identical(y$axes$samples$attributes[['Collected By']], 'A. B.')
 # In place of all columns of the samples, and of one of a matrix's own that has the name of a new one.
-expect_identical(sort(names(y$axes$sample$fields)), sort(names(more)))
+expect_identical(sort(names(y$axes$samples$fields)), sort(names(more)))
 expect_identical(names(y$matrices[['16s']]$row_fields), 'run_date')
 expect_identical(y$matrices[c('proteome', 'runs')], was$matrices[c('proteome', 'runs')])
 expect_identical(y$matrices[['16s']][c('values', 'col_fields', 'attributes')], was$matrices[['16s']][c('values', 'col_fields', 'attributes')])
-at <- row.names(was$axes$sample$fields)
-for (nm in c('ph', 'new', 'depth')) expect_identical(as.vector(y$axes$sample$fields[[nm]]), more[at, nm], info = nm)
-# What the file says of a column holds for the new one: that it refers to a table, its unit, a key.
-expect_identical(attr(y$axes$sample$fields$site, 'moxi_ref'), 'site')
+at <- row.names(was$axes$samples$fields)
+for (nm in c('ph', 'new', 'depth')) expect_identical(as.vector(y$axes$samples$fields[[nm]]), more[at, nm], info = nm)
+# What the file says of a column holds for the new one: that it refers to a table, and its unit.
+expect_identical(attr(y$axes$samples$fields$site, 'moxi_ref'), 'site')
 expect_identical(sample_data(y)$site, more[at, 'site'])
-expect_identical(y$axes$sample$field_info$ph, list(attributes = was$axes$sample$field_info$ph$attributes))   # (Its reasons were the old values'.)
-expect_identical(y$axes$sample$field_info$site, was$axes$sample$field_info$site)
-expect_identical(moxi_roles(y), c(subject = 'subject', batch = 'plate'))
-expect_identical(attr(y$axes$sample$fields$subject, 'moxi_ref'), 'subject')
+expect_identical(y$axes$samples$field_info$ph, list(attributes = was$axes$samples$field_info$ph$attributes))   # (Its reasons were the old values'.)
+expect_identical(y$axes$samples$field_info$site, was$axes$samples$field_info$site)
+expect_identical(attr(y$axes$samples$fields$subject, 'moxi_ref'), 'subject')
 expect_identical(steps_kept(y, was)$parameters, '{"data":["subject","site","ph","plate","depth","new"]}')
 # A site that the table hasn't: text.
 y <- suppressMessages(put(file = full, data = transform(more, site = 'nose')))
-expect_identical(y$axes$sample$fields$site, rep('nose', 6L))
+expect_identical(y$axes$samples$fields$site, rep('nose', 6L))
 # A column that says what the file does stays as it is, its type and its reasons among it.
 y <- put(file = full, data = sample_data(was))
 expect_identical(kept(y), kept(was))
 y <- put(file = full, data = transform(sample_data(was), ph = ph + 1))
-expect_identical(y$axes$sample$fields[c('subject', 'date', 'plate', 'site')], was$axes$sample$fields[c('subject', 'date', 'plate', 'site')])
-expect_identical(y$axes$sample$fields$ph, was$axes$sample$fields$ph + 1)
+expect_identical(y$axes$samples$fields[c('subject', 'date', 'plate', 'site')], was$axes$samples$fields[c('subject', 'date', 'plate', 'site')])
+expect_identical(y$axes$samples$fields$ph, was$axes$samples$fields$ph + 1)
 # Rows without names are those of the matrix, or of the samples.
 y <- suppressMessages(put(file = full, matrix = 'proteome', data = structure(list(v = 1:4), row.names = 1:4, class = 'data.frame')))
-expect_identical(y$axes$sample$fields[c('s4', 's2', 's1', 's3'), 'v'], 1:4)
+expect_identical(y$axes$samples$fields[c('s4', 's2', 's1', 's3'), 'v'], 1:4)
 # Rows of other samples are said, and samples without one have missing values.
 expect_message(y <- put(file = full, data = data.frame(row.names = c('s1', 'x', 'y'), date = as.Date('2027-01-01') + 0:2)),
                '`data`: 2 rows are of samples that the file doesn\'t have, and were left out: \'x\', \'y\'.', fixed = TRUE)
-expect_identical(y$axes$sample$fields$date, as.Date(c('2027-01-01', NA, NA, NA, NA, NA)))
-expect_identical(y$attributes$time_key, 'date')
+expect_identical(y$axes$samples$fields$date, as.Date(c('2027-01-01', NA, NA, NA, NA, NA)))
 
 # A tree, in place of the one of the features of the matrix.
 y <- put(file = full, tree = read_tree('((asv1:1,asv2:2)a:1,(asv3:1,(asv4:1,asv5:2)b:1)c:3);'))
@@ -151,8 +148,8 @@ expect_error(put(file = full, tree = 'x'), 'no tree that a file can hold', class
 # A file without features gets those of the tree.
 write_result(bray(counts), back)
 y <- put(file = back, tree = read_tree('(x1:1,x2:1);'))
-expect_identical(vapply(y$axes, `[[`, NA, 'feature'), c(sample = FALSE, feature = TRUE))
-expect_identical(row.names(y$axes$feature$fields), c('x1', 'x2'))
+expect_identical(vapply(y$axes, `[[`, NA, 'feature'), c(samples = FALSE, features = TRUE))
+expect_identical(row.names(y$axes$features$fields), c('x1', 'x2'))
 
 # A taxonomy, in place of theirs: only by name, for the bindings.
 tax <- matrix(c('A', 'A', 'B', 'x', 'y', 'z'), 3L, dimnames = list(paste0('asv', 1:3), c('Phylum', 'Species')))
@@ -162,16 +159,6 @@ expect_identical(y$axes[names(y$axes) != 'asv'], was$axes[names(was$axes) != 'as
 expect_identical(y$hierarchies$families, was$hierarchies$families)
 expect_identical(y$hierarchies$taxonomy$levels, c('Phylum', 'Species'))
 expect_identical(y$axes$asv$fields$Phylum, c('A', 'A', 'B', NA, NA))
-
-# Keys, alone and with new metadata. (The batch's alone was ignored.)
-y <- put(file = full, keys = c(batch = 'site'))
-same(y, 'axes')   # (The file's own stays for its other tables: this is the samples'.)
-expect_identical(y$axes[-1L], was$axes[-1L])
-expect_identical(y$axes$sample[c('fields', 'field_info')], was$axes$sample[c('fields', 'field_info')])
-expect_identical(y$axes$sample$attributes[['batch_key']], 'site')
-expect_identical(steps_kept(y, was)$parameters, '{"keys":{"batch":"site"}}')
-y <- suppressMessages(put(file = full, data = more, keys = c(batch = 'new')))
-expect_identical(moxi_roles(y)[c('subject', 'batch')], c(subject = 'subject', batch = 'new'))
 
 # A classification of the samples goes with its columns, and is said.
 expect_message(y <- put(file = full, data = sample_data(was)[c('subject', 'date')]), 'The classification \'plates\' of the samples was left out', fixed = TRUE)
@@ -250,8 +237,8 @@ expect_identical(z$history$action, c('dada', 'merge', 'bray', 'permanova'))
 expect_identical(step(z, 'inputs'), c(y$sha256, was$sha256))
 expect_identical(z$attributes$derived_from, c(y$sha256, was$sha256))
 expect_identical(z$axes[names(was$axes)[-1L]], was$axes[-1L])
-expect_identical(z$axes$sample$fields[names(was$axes$sample$fields)], was$axes$sample$fields)
-expect_identical(z$axes$sample$field_info, was$axes$sample$field_info)
+expect_identical(z$axes$samples$fields[names(was$axes$samples$fields)], was$axes$samples$fields)
+expect_identical(z$axes$samples$field_info, was$axes$samples$field_info)
 # A tree that was given takes the place of the file's: the result was made with it.
 file <- nwk('((asv1:1,asv2:2):1,(asv3:1,asv4:1):2);')
 expect_identical(cli_main(c('faith', '--counts', full, '--tree', file, '--result', res, '--out', tempfile())), 0L)
@@ -266,15 +253,25 @@ expect_identical(read_moxi(res)$trees, was$trees)
 file <- tsv(data.frame(row.names = paste0('s', 1:6), ph = 1:6, arm = c('x', 'y')))
 expect_identical(cli_main(c('permanova', '--dm', dm, '--data', file, '--groups', 'arm', '--permutations', '9', '--result', res, '--out', tempfile())), 0L)
 z <- read_moxi(res)
-expect_identical(as.vector(z$axes$sample$fields$ph), 1:6)
-expect_identical(z$axes$sample$field_info$ph$attributes, was$axes$sample$field_info$ph$attributes)
-expect_identical(z$axes$sample$fields[c('subject', 'date', 'plate', 'site')], was$axes$sample$fields[c('subject', 'date', 'plate', 'site')])
+expect_identical(as.vector(z$axes$samples$fields$ph), 1:6)
+expect_identical(z$axes$samples$field_info$ph$attributes, was$axes$samples$field_info$ph$attributes)
+expect_identical(z$axes$samples$fields[c('subject', 'date', 'plate', 'site')], was$axes$samples$fields[c('subject', 'date', 'plate', 'site')])
 # Without a study: what was read isn't known, and for a table of text it is that no file of moxi's was.
 write_result(bray(counts), res)
 expect_null(step(read_moxi(res), 'inputs'))
 expect_identical(length(step(read_moxi(res), 'citations')), 1L)
 expect_identical(cli_main(c('bray', '--counts', tsv(t(counts)), '--result', res, '--out', tempfile())), 0L)
 expect_identical(step(read_moxi(res), 'inputs'), character(0))
+
+# No matrix is made the default that nobody named: a file without `default` stays without.
+edge <- file.path('..', 'expected', 'read_moxi.moxi')
+expect_null(put(file = edge)$attributes$default)
+expect_null(put(file = edge, matrix = 'part')$attributes$default)   # (It is the first.)
+expect_identical(put(file = edge, matrix = 'whole')$attributes$default, 'whole')
+expect_null(put(counts = counts)$attributes$default)
+expect_identical(cli_main(c('bray', '--counts', edge, '--result', res, '--out', tempfile())), 0L)
+expect_null(read_moxi(res)$attributes$default)
+expect_identical(no_mieco(bray(read_moxi(res))), no_mieco(bray(read_moxi(edge, matrix = 'part'))))   # (Not of the distances, which come after.)
 
 # A result file converted stays one; a table of counts that is its result is the new file's default.
 y <- run('convert', '--counts', dm, '--out', out)
@@ -327,7 +324,7 @@ expect_false(identical(text(out, plain = FALSE), text(back, plain = FALSE)))
 for (words in c('12.5', '{\\"R\\": \\"4.3.3\\"}', '"Sampling Site"', 'not_collected', 'asv" of features', 'level "Genus", its confidence "sure"', ' lengths float64', '(some)'))
   expect_true(grepl(words, text(out), fixed = TRUE), info = words)
 expect_false(grepl('file_written', text(out), fixed = TRUE))
-biom_convert(list(file = full, keys = c(batch = 'site')), 'moxi', back)
+biom_convert(list(file = full, matrix = 'proteome'), 'moxi', back)
 expect_false(identical(text(out), text(back)))
 
 # With SOURCE_DATE_EPOCH, the same bytes: the time is that, and no duration is written. What the

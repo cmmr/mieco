@@ -180,7 +180,6 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE, caller = pa
   if (fn %in% NATIVE_READERS || grepl('^(list|match)_', fn)) return (native_read(fn, args, from))
   args   <- native_label(args, exprs[['x']])
   args   <- native_dots(fn, args, exprs)
-  args   <- native_keys(fn, args)
   args   <- native_data(fn, args)
   if (times) args <- native_order(args)
   formula_env <- if (inherits(args[['formula']], 'formula')) environment(args[['formula']])
@@ -414,30 +413,6 @@ native_dots <- function (fn, args, exprs) {
   if ('x' %in% fmls && 'x' %in% nms && !inherits(args$x, c('dist', 'formula'))) args['x'] <- list(native_counts(args$x))
   args
 }
-
-
-# The arguments with those that the keys of a moxi object stand for (`subject_key`, ...,
-# moxi_roles()), by the name of a column, marked with `.key`: those of `data`, or,
-# without it, of `counts`. An argument that was given, NULL too, stays. Which
-# arguments, the core says (src/core/study_keys.c), and whether at all (?mieco_key_defaults);
-# and then what was taken, in a message and in the history. `.no_keys`: what the error of
-# another that is missing is to add.
-native_keys <- function (fn, args) {
-  from <- args[['data']] %||% args[['counts']]
-  keys <- study_keys(from)
-  if (is.null(keys)) return (args)
-  # (Of their values, the core reads those of these.)
-  given <- lapply(stats::setNames(nm = setdiff(names(args), '')), function (nm)
-    if (nm %in% c('test', 'measure', 'strata', 'permutations') && is.atomic(args[[nm]])) args[[nm]])
-  takes <- .Call(C_mieco_call, '.key_args', list(fn = fn, args = given, keys = keys, key_defaults = key_defaults()), cpu_limits())
-  for (nm in names(takes$columns)) args[[nm]] <- structure(takes$columns[[nm]], .key = takes$words[[nm]])
-  attr(args, '.no_keys') <- takes$lacks
-  args
-}
-
-# The columns that the keys of a moxi object name, none being text without elements;
-# NULL: `from` is no such object.
-study_keys <- function (from) if (inherits(from, 'moxi')) moxi_roles(from) %||% stats::setNames(character(0), character(0))
 
 
 # `data` (and `given`) as the core reads it, a data frame (or a matrix, or a vector):

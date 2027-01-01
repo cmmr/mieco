@@ -62,15 +62,11 @@
 #' @param subjects  Optional: the subject (individual) of each sample, for
 #'        the chart's trajectories (q2's `individual_id_column`): one value
 #'        per sample, or a column name of `data`. `NULL` for none.
-#'        With [mieco_key_defaults] on, a moxi file's `subject_key` when not
-#'        given.
 #'
 #' @param states  The state (time point) of each sample, the forest's
 #'        target: numeric, such as days or visit numbers (q2's
 #'        `state_column`), one value per sample or a column name of `data`.
 #'        At least two distinct values.
-#'        With [mieco_key_defaults] on, a moxi file's `time_key` when not
-#'        given.
 #'
 #' @param groups  Optional: the group of each sample, a mean line per group
 #'        in the chart, given as `states` is. Default: `NULL`, one group of

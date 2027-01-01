@@ -14,7 +14,6 @@
 #include "pca.h"
 #include "principal_response_curves.h"
 #include "stats.h"
-#include "study_keys.h"
 
 // ord_scaling_arg(): 0 "sites", 1 "species", 2 "symmetric".
 static int read_scaling (const mi_frame_t *f) {
@@ -109,7 +108,7 @@ static mi_node *run_prc (const mi_node *args) {
   dt_perm_t       pm;
   mi_frame_begin(&f, "principal_response_curves", args);
   if (!mi_frame_value(&f, "treatment")) mi_input_error("treatment", NULL, "`treatment` is required: one value per sample, or a column name of `data`.");
-  if (!mi_frame_value(&f, "time"))      mi_input_error("time",      NULL, "`time` is required: one value per sample, or a column name of `data`.%s", mi_no_key(&f, "time"));
+  if (!mi_frame_value(&f, "time"))      mi_input_error("time",      NULL, "`time` is required: one value per sample, or a column name of `data`.");
   for (int j = 0; j < 4; j++) mi_check_arg(&f, CHECKS[j]);
   if (mi_na_rule(&f, COUNTS, VARS, 0)) { mi_check_arg(&f, "counts"); mi_check_arg(&f, "margin"); }
   mi_check_arg(&f, "cpus");

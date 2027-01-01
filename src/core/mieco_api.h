@@ -159,12 +159,12 @@ int      mi_node_identical(const mi_node *a, const mi_node *b);
 //
 //   .dataset(file)                     a moxi file,
 //   .dataset(text)                     a BIOM table,
-//   .dataset(counts, margin, data, taxonomy, tree, keys)
+//   .dataset(counts, margin, data, taxonomy, tree)
 //                                      or these
 //     (matrix: which of a file, or how that is called;
 //     sparse: a matrix stored as sparse stays so)
 //   .dataset_parts(x)                  what it holds
-//   .convert(x, to, out, date, keys)   as a file
+//   .convert(x, to, out, date)   as a file
 //
 // The first gives a node of the type MI_T_DATASET, whose
 // `v.any` is a mi_dataset_t: the caller's, until

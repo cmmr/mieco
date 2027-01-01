@@ -98,7 +98,7 @@ for (f in c('example', 'edge', 'types', 'keys')) {
 expect_identical(class(ref$types$sparse$matrices$counts$values)[[1]], 'dgCMatrix')
 expect_identical(class(ref$types$sparse$matrices$present$values)[[1]], 'lgCMatrix')
 # Integers are integers, but for those that R has no room for.
-marked <- Filter(function (v) !is.null(attr(v, 'moxi_type')), ref$types$object$axes$sample$fields)
+marked <- Filter(function (v) !is.null(attr(v, 'moxi_type')), ref$types$object$axes$samples$fields)
 expect_identical(names(marked), c('u32_1', 'i64', 'u64', 'l_u64'))
 expect_identical(unique(lapply(marked, attr, 'moxi_type')), list('integer'))
 expect_identical(lapply(ref$types$object$matrices, `[[`, 'type'), list(counts = NULL, present = NULL, float = NULL, large = 'integer', few = NULL))
@@ -111,24 +111,21 @@ expect_identical(x$attributes[['pH (water)']], 6.5)
 expect_identical(x$attributes[['a/b=[c]\\']], 1:3)
 expect_identical(x$attributes[[' ']], I('one'))
 expect_true(intToUtf8(c(0x6E29, 0x5EA6)) %in% names(x$attributes))
-expect_identical(x$axes$sample$attributes, list('Collected By' = 'A. B.'))
-expect_identical(x$axes$sample$field_info[['Body Site']]$attributes, list('Term List' = c('gut', 'skin')))
-expect_identical(x$axes$feature$attributes, list(Primers = 'V4'))
+expect_identical(x$axes$samples$attributes, list('Collected By' = 'A. B.'))
+expect_identical(x$axes$samples$field_info[['Body Site']]$attributes, list('Term List' = c('gut', 'skin')))
+expect_identical(x$axes$features$attributes, list(Primers = 'V4'))
 expect_identical(x$matrices[[1L]]$attributes[['Run By']], 'C. D.')
 expect_identical(x$hierarchies[[1L]]$attributes, list('Made With' = 'by eye'))
 expect_identical(x$trees[[1L]]$attributes, list('Drawn By' = 'E. F.'))
 
 # One whose name only begins as, or is but for its case, that of one of the format's own is
-# not taken for it: neither for the default matrix, nor for the structural keys.
+# not taken for it, as for the default matrix: without one, that is the first.
 x <- y <- read_moxi(edge)
-y$attributes[c('default_x', 'Default', 'subject_key_x', 'Time_Key')] <- list('part', 'part', 'site', 'dose')
-for (z in list(x, y)) expect_error(moxi_part(z, 'counts'), 'matrices and no default', class = 'mieco_input_error')
-expect_false(any(grepl(', default|keys:', utils::capture.output(print(y)))))
+y$attributes[c('default_x', 'Default')] <- list('whole', 'whole')
+for (z in list(x, y)) expect_identical(moxi_part(z, 'counts'), moxi_part(read_moxi(edge, matrix = 'part'), 'counts'))
+expect_false(any(grepl(', default', utils::capture.output(print(y)))))
 y$attributes$default <- 'missing'
 expect_identical(moxi_part(y, 'counts'), moxi_part(read_moxi(edge, matrix = 'missing'), 'counts'))
-expect_null(moxi_roles(y))
-y$axes$sample$attributes <- list(batch_key_x = 'site')
-expect_null(moxi_roles(y))
 
 # `matrix` sets the default, and nothing else.
 x <- read_moxi(edge, matrix = 'part')
@@ -198,9 +195,9 @@ expect_identical(of('present')$data, of('missing')$data)
 expect_identical(names(of('missing')$data), names(p$data)[1:7])
 # No trace of how a column was stored.
 d <- sample_data(read_moxi(types))
-expect_identical(names(d), c(names(ref$types$object$axes$sample$fields), 'run'))
+expect_identical(names(d), c(names(ref$types$object$axes$samples$fields), 'run'))
 expect_identical(names(Filter(function (v) !is.null(attr(v, 'moxi_type', exact = TRUE)), d)), character(0))
-expect_identical(d$f32[1:3], ref$types$object$axes$sample$fields$f32[1:3])
+expect_identical(d$f32[1:3], ref$types$object$axes$samples$fields$f32[1:3])
 expect_identical(d$ref[1:3], c('s300', 's001', NA))
 expect_identical(d$l_ref[1:3], list(c('s001', 's002'), 's003', NULL))
 
@@ -381,7 +378,7 @@ for (flip in c(FALSE, TRUE)) {
   expect_equal(plot_heatmap(m12), plot_heatmap(cts))
   md <- mieco_data(m12)
   expect_identical(md$ranks, names(tax))
-  expect_identical(md[!names(md) %in% c('ranks', 'keys')], mieco_data(cts, meta), info = flip)
+  expect_identical(md[names(md) != 'ranks'], mieco_data(cts, meta), info = flip)
 }
 grDevices::dev.off()
 
@@ -396,14 +393,17 @@ expect_equal(no_mieco(diablo(list(a = moxi_object(cts), b = moxi_object(sqrt(cts
              no_mieco(diablo(list(a = cts, b = sqrt(cts)), 'site', meta, n_features = 2)))
 expect_error(diablo(y, 'site', meta), 'must be a list of tables', class = 'mieco_input_error')
 
-# Which matrix: an error lists them, wherever the object is given.
-several <- '8 matrices and no default. Name the one to use with read_moxi(matrix = ): "part", "missing"'
-for (f in list(function (x) bray(x), function (x) faith(x), function (x) count_rollup(x, 'Phylum'), function (x) mieco_data(x),
-               function (x) normalize(x, 'percent'), function (x) da_wilcoxon(x, 'site')))
-  expect_error(f(rd()), several, fixed = TRUE, class = 'mieco_input_error')
-expect_error(permanova(dm, ~ site, rd()), '`data` is a moxi object with 8 matrices', class = 'mieco_input_error')
-expect_identical(arg_of(bray(rd())), 'counts')
-expect_identical(arg_of(permanova(dm, ~ site, rd())), 'data')
+# Which matrix: the first, wherever the object is given, when it names none. (Here it has some of the
+# features, and a tree that lacks one of them.)
+part <- rd('part')
+expect_null(rd()$attributes$default)
+for (f in list(function (x) bray(x), function (x) shannon(x), function (x) count_rollup(x, 'Phylum'), function (x) mieco_data(x),
+               function (x) normalize(x, 'percent')))
+  expect_identical(suppressWarnings(f(rd())), suppressWarnings(f(part)))
+expect_identical(sample_data(rd()), sample_data(part))
+expect_identical(rownames(sample_data(rd())), c('s4', 's1', 's3'))
+expect_identical(arg_of(bray(rd('distance'))), 'counts')
+expect_identical(arg_of(permanova(dm, ~ site, rd('distance'))), 'data')
 y <- x
 y$attributes$default <- 'gone'
 expect_error(bray(y), 'default matrix, "gone", is not in it. It has: "16s"', class = 'mieco_input_error')
@@ -412,10 +412,10 @@ y$matrices <- list()
 expect_error(bray(y), 'without matrices', class = 'mieco_input_error')
 
 # Samples by samples.
-expect_error(bray(rd('distance')), 'the matrix "distance" is a table of "sample" by "sample"', class = 'mieco_input_error')
+expect_error(bray(rd('distance')), 'the matrix "distance" is a table of "samples" by "samples"', class = 'mieco_input_error')
 expect_error(sample_data(rd('distance')), '`data`: the matrix "distance"', class = 'mieco_input_error')
 y <- x
-y$axes <- c(list(first = y$axes$sample), y$axes)   # (The samples are those of the first axis.)
+y$axes <- c(list(first = y$axes$samples), y$axes)   # (The samples are those of the first axis.)
 expect_error(bray(y), 'must have the samples on one side', class = 'mieco_input_error')
 
 
@@ -440,10 +440,10 @@ for (gone in list(1L, 2L, 1:2)) for (form in c('matrix', if (has_matrix) 'dgCMat
 # Metadata without row names are in the order of the samples; without any
 # metadata, there is no `data`.
 y <- x
-row.names(y$axes$sample$fields) <- NULL
+row.names(y$axes$samples$fields) <- NULL
 q <- parts(y)
 expect_identical(q[c('data', 'taxonomy')], p[c('data', 'taxonomy')])
-y$axes$sample$fields <- y$axes$sample$fields[1:3, ]
+y$axes$samples$fields <- y$axes$samples$fields[1:3, ]
 expect_error(sample_data(y), 'the moxi object has no metadata for \'Saliva\'', class = 'mieco_input_error')
 expect_null(moxi_part(moxi_object(ex_counts), 'data'))
 

@@ -44,8 +44,8 @@ for columns. Ignored for an object that says it itself. Default: \code{1}.}
 \code{read_biom()} returns an object of class \code{"moxi"}, as \code{\link[=read_moxi]{read_moxi()}}
 does, which mieco's functions take as \code{counts} and as \code{data}. Its
 matrix is called \code{"counts"}, with the samples in rows; metadata of
-the samples and of the features are the \code{fields} of the axes \code{"sample"} and
-\code{"feature"}; and the taxonomy is the hierarchy \code{"taxonomy"}.
+the samples and of the features are the \code{fields} of the axes \code{"samples"} and
+\code{"features"}; and the taxonomy is the hierarchy \code{"taxonomy"}.
 \code{write_biom()} returns \code{file}, invisibly.
 }
 \description{

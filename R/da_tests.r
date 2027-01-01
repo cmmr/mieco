@@ -144,9 +144,7 @@
 #'        `da_wilcoxon()` is Wilcoxon's signed rank test and `da_ttest()`
 #'        the paired t-test, of each feature's differences between each
 #'        subject's two samples (see [alpha_wilcoxon()]'s "Paired and
-#'        stratified tests"). `NULL` (the default) for independent groups. With
-#'        [mieco_key_defaults] on, a moxi file's `subject_key` when neither
-#'        this nor `strata` is given: then the test is paired.
+#'        stratified tests"). `NULL` (the default) for independent groups.
 #'
 #' @param strata  `da_wilcoxon()`: for a stratified (blocked) test, each
 #'        sample's stratum (study, batch, country), as `subjects`: each

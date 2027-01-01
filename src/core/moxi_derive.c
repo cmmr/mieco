@@ -38,11 +38,6 @@ static const mi_node *attr_texts (moxi_file *f, uint8_t owner_type, const char *
   return moxi_get_attr(f, attr_of(f, owner_type, key), &a) == MOXI_OK ? mi_moxi_values(f, a.array, MI_T_STRING) : NULL;
 }
 
-static const char *attr_text (moxi_file *f, uint8_t owner_type, const char *key) {
-  const mi_node *x = attr_texts(f, owner_type, key);
-  return x && x->n == 1 ? x->v.s[0] : NULL;
-}
-
 static const mi_node *entries_of (moxi_file *f, uint32_t axis) {
   moxi_axis a;
   moxi_get_axis(f, axis, &a);
@@ -340,21 +335,10 @@ static void say_rows (const mi_node *data, const mi_node *ids) {
                       lost.n == 1 ? "was" : "were", mi_name_list(lost.s, lost.n));
 }
 
-// The names of the keys and of the classifications that `f` has for its samples.
-static const int KEY_NUMBER[MI_N_KEYS] = { MOXI_KEY_SUBJECT, MOXI_KEY_TIME, MOXI_KEY_BATCH };
-
-static void say_lost (moxi_file *f, moxi_file *out, const char *const given[MI_N_KEYS]) {
+// Says which classifications of the samples `out` has no more.
+static void say_lost (moxi_file *f, moxi_file *out) {
   moxi_info  info;
   mi_names_t lost = { NULL, 0, 0 };
-  for (int k = 0; k < MI_N_KEYS; k++) {
-    uint32_t   was, is;
-    moxi_field c;
-    if (given[k] || moxi_axis_key(f, 0, KEY_NUMBER[k], &was) != MOXI_OK || was == MOXI_NONE) continue;
-    if (moxi_axis_key(out, 0, KEY_NUMBER[k], &is) == MOXI_OK && is != MOXI_NONE) continue;
-    moxi_get_field(f, was, &c);
-    const char *name = text_of(c.name);
-    mi_note("The samples have no `%s` any more: `data` has no column \"%s\" that can be one.", MI_KEY_ATTR[k], name);
-  }
   moxi_get_info(f, &info);
   for (uint32_t k = 0; k < info.n_hierarchies; k++) {
     moxi_hierarchy h;
@@ -390,8 +374,6 @@ moxi_file *mi_moxi_revise (moxi_file *f, const mi_study_t *s, const mi_revise_t 
   // matrix's own, by the names that mi_moxi_parts() gives them.
   const mi_node *given = s->data ? with_names(f, how->matrix, s->data) : NULL, *data = given, *names = data ? mi_node_attr(data, "names") : NULL;
   mi_names_t     cols = { NULL, 0, 0 }, kept = { NULL, 0, 0 };
-  const char    *again[2][MI_N_KEYS] = { { NULL } }, *own[MI_N_KEYS] = { NULL };
-  int            no_key[MI_N_KEYS] = { 0 };
   if (names) {
     const char *const *unique = mi_make_unique(names->v.s, (int) names->n);
     for (size_t j = 0; j < names->n; j++) mi_names_add(&cols, unique[j] && *unique[j] ? unique[j] : mi_text("V%d", (int) j + 1));
@@ -426,26 +408,6 @@ moxi_file *mi_moxi_revise (moxi_file *f, const mi_study_t *s, const mi_revise_t 
       const char *name = text_of(c.name);
       if (is_in(&cols, is_in(&shared, name) ? mi_text("%.*s.%s", (int) used.name.len, used.name.ptr, name) : name)) drop(&d, MOXI_OWNER_FIELD, k);
     }
-
-    // (A key of the samples that names one of the new columns is said again, when that can be
-    // what the key says. When it can't, the samples have no such key; the file's stays for its
-    // other tables that have a column of that name.)
-    for (int k = 0; k < MI_N_KEYS; k++)
-      for (int axis = 1; axis >= 0; axis--) {
-        uint8_t        owner = axis ? MOXI_OWNER_AXIS : MOXI_OWNER_FILE;
-        const char    *key   = attr_text(f, owner, MI_KEY_ATTR[k]);
-        int            at    = key ? mi_names_find(&cols, key) : -1, others = 0;
-        const mi_node *x     = at < 0 ? NULL : data->v.list[at];
-        if (!x) continue;
-        int fits = mi_moxi_key_fits(k, x);
-        for (uint32_t j = 1; !axis && !fits && j < info.n_axes; j++) others |= moxi_find_field(f, MOXI_OWNER_AXIS, j, key, strlen(key)) != MOXI_NONE;
-        if (!fits) no_key[k] |= axis ? attr_of(f, MOXI_OWNER_FILE, MI_KEY_ATTR[k]) != MOXI_NONE : others && attr_of(f, MOXI_OWNER_AXIS, MI_KEY_ATTR[k]) == MOXI_NONE;
-        if (others) continue;
-        drop(&d, MOXI_ATTRIBUTE, attr_of(f, owner, MI_KEY_ATTR[k]));
-        if (!fits) continue;
-        again[axis][k] = key;
-        if (!own[k]) own[k] = key;
-      }
   }
 
   // The tree and the taxonomy.
@@ -507,11 +469,7 @@ moxi_file *mi_moxi_revise (moxi_file *f, const mi_study_t *s, const mi_revise_t 
   if (data) {
     const mi_node *ids = entries_of(f, 0);
     if (how->whole) say_rows(given, ids);   // (Of a result's study, as every function takes only the rows of its samples.)
-    mi_moxi_add_data(w, 0, data, ids, own, f);
-  }
-  for (int k = 0; k < MI_N_KEYS; k++) {
-    for (int axis = 0; axis < 2; axis++) if (again[axis][k]) mi_moxi_text(w, axis ? MOXI_OWNER_AXIS : MOXI_OWNER_FILE, 0, MI_KEY_ATTR[k], again[axis][k]);
-    if (no_key[k]) mi_moxi_text(w, MOXI_OWNER_AXIS, 0, MI_KEY_ATTR[k], NULL);
+    mi_moxi_add_data(w, 0, data, ids, f);
   }
   if (to_default) mi_moxi_text(w, MOXI_OWNER_FILE, 0, "default", to_default);
   if (s->taxonomy && features != MOXI_NONE) mi_moxi_add_taxonomy(w, features, s->taxonomy, entries_of(f, features));
@@ -519,8 +477,8 @@ moxi_file *mi_moxi_revise (moxi_file *f, const mi_study_t *s, const mi_revise_t 
     const mi_node *ids = features == MOXI_NONE ? tips : entries_of(f, features);
     mi_names_t     lost = { NULL, 0, 0 };
     if (features == MOXI_NONE && tips) {   // (A file without features, such as distances: then the tree's own.)
-      const char *name = "feature";
-      for (int k = 2; moxi_find_axis(f, name, strlen(name)) != MOXI_NONE; k++) name = mi_text("feature_%d", k);
+      const char *name = "features";
+      for (int k = 2; moxi_find_axis(f, name, strlen(name)) != MOXI_NONE; k++) name = mi_text("features_%d", k);
       mi_moxi_ok(w, moxi_add_axis(w, name, strlen(name), 1, mi_moxi_strings(w, tips->v.s, tips->n), &features));
     }
     if (!ids || mi_moxi_add_tree(w, features, "phylogeny", tree, ids, &lost) == MOXI_NONE)
@@ -529,7 +487,7 @@ moxi_file *mi_moxi_revise (moxi_file *f, const mi_study_t *s, const mi_revise_t 
                         lost.n == 1 ? "is" : "are", lost.n == 1 ? "was" : "were", mi_name_list(lost.s, lost.n));
   }
   moxi_file *out = mi_moxi_finish(w);
-  if (data) say_lost(f, out, s->key);
+  if (data) say_lost(f, out);
   return out;
 }
 
@@ -540,8 +498,7 @@ moxi_file *mi_moxi_revise (moxi_file *f, const mi_study_t *s, const mi_revise_t 
 
 // What the call gave, for the history.
 static const char *parameters_of (const mi_study_t *s, const char *matrix) {
-  static const char *const KEYS[MI_N_KEYS] = { "subject", "time", "batch" };
-  mi_json_t     *out   = mi_json_new(MI_J_OBJECT), *keys = mi_json_new(MI_J_OBJECT);
+  mi_json_t     *out   = mi_json_new(MI_J_OBJECT);
   const mi_node *names = s->data ? mi_node_attr(s->data, "names") : NULL;
   if (matrix) mi_json_set(out, "default", mi_json_str(matrix));
   if (s->data) {
@@ -551,8 +508,6 @@ static const char *parameters_of (const mi_study_t *s, const char *matrix) {
   }
   if (s->taxonomy) mi_json_set(out, "taxonomy", mi_json_lgl(1));
   if (s->tree)     mi_json_set(out, "tree", mi_json_lgl(1));
-  for (int k = 0; k < MI_N_KEYS; k++) if (s->key[k]) mi_json_set(keys, KEYS[k], mi_json_str(s->key[k]));
-  if (keys->n) mi_json_set(out, "keys", keys);
   return mi_json_text(out);
 }
 
@@ -560,12 +515,10 @@ void mi_study_convert (const mi_study_t *s, const mi_convert_t *how, moxi_file *
 
   moxi_file   *f    = how->f;
   const char  *used = how->matrix, *changed = NULL;
-  int          keys = 0;
   uint32_t     is_default;
   moxi_matrix  m;
   mi_revise_t  r;
   if (f && how->taken && !(used = mi_result_counts(f)) && !how->moxi) f = NULL;
-  for (int k = 0; k < MI_N_KEYS; k++) keys |= s->key[k] != NULL;
   memset(&r, 0, sizeof r);
   r.matrix = MOXI_NONE;
   r.whole  = 1;
@@ -591,7 +544,6 @@ void mi_study_convert (const mi_study_t *s, const mi_convert_t *how, moxi_file *
     }
     else if (has && side_of_samples(f, is_default, &m) >= 0) r.matrix = is_default;
     *out = how->moxi || s->data || s->tree || s->taxonomy ? mi_moxi_revise(f, s, &r) : f;
-    if (keys) *out = mi_moxi_with_keys(*out, s);
   }
   *number = r.matrix;
   if (!how->moxi || !hashes_of(f, how->others).n) return;

@@ -697,7 +697,7 @@
   z <- read_moxi(system.file('extdata', 'example.moxi', package = 'mieco'))
   expect_inherits(z, 'moxi')
   expect_identical(z$matrices[['16s']]$values + 0, mieco::ex_counts)
-  expect_identical(rownames(z$axes$sample$fields), rownames(mieco::ex_counts))
+  expect_identical(rownames(z$axes$samples$fields), rownames(mieco::ex_counts))
   expect_identical(names(shannon(z, cpus = cpus)), rownames(mieco::ex_counts))
   expect_true(all(is.finite(faith(z, cpus = cpus))))
   expect_identical(dim(count_rollup(z, 'Phylum', cpus = cpus)), c(4L, 4L))

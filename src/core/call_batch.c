@@ -22,7 +22,6 @@
 #include "normalize.h"
 #include "percentile_norm.h"
 #include "stats.h"
-#include "study_keys.h"
 
 typedef struct {
   mi_frame_t     f;
@@ -121,7 +120,7 @@ static void read_batches (batch_t *d) {
 
 static void read_design (batch_t *d, int min_size) {
 
-  if (IS_NULL(mi_frame_value(&d->f, "batch"))) mi_input_error("batch", NULL, "`batch` is required: the batch of each sample, or the name of a column of `data`.%s", mi_no_key(&d->f, "batch"));
+  if (IS_NULL(mi_frame_value(&d->f, "batch"))) mi_input_error("batch", NULL, "`batch` is required: the batch of each sample, or the name of a column of `data`.");
   read_batches(d);
   int n = d->n, B = d->B, m = 0;
   if (B < 2) mi_input_error("batch", NULL, "`batch` must have at least two batches; it has one: %s.", mi_name_list(d->b.levels, B));
@@ -784,7 +783,6 @@ static mi_node *run_batch_correct (const mi_node *args) {
   mi_node_set(NULL, own, n++, "data", (mi_node *) data);
   for (size_t k = 0; k < dots; k++) mi_node_set(NULL, own, n++, mi_node_attr(f.dots, "names")->v.s[k], f.dots->v.list[k]);
   mi_node_attr(own, "names")->n = own->n = n;
-  if (f.no_keys) mi_node_set_attr(NULL, own, ".no_keys", (mi_node *) f.no_keys);   // (For the error of a call without `batch`.)
   return mi_call(id, own, NULL);
 }
 

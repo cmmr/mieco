@@ -24,7 +24,7 @@
 #   'tree'      A phylo object, or NULL.
 #
 # The matrix is the one that moxi's specification says (D17.4): the default that
-# the object names, else its only one. `arg` is the argument that `x` was
+# the object names, else its first. `arg` is the argument that `x` was
 # given as.
 #------------------------------------------------------------------------------
 moxi_part <- function (x, what, arg = 'counts') {
@@ -72,17 +72,11 @@ moxi_matrix_name <- function (x, arg = 'counts') {
   names <- names(x$matrices)
   if (!length(names)) stop_input('`', arg, '` is a moxi object without matrices.', arg = arg)
   name  <- x$attributes[['default']]
-  if (is.null(name) && length(names) == 1L) return (names)
-
-  have <- paste0('"', names, '"', collapse = ', ')
-  if (is.null(name))
-    stop_input(
-      '`', arg, '` is a moxi object with ', length(names), ' matrices and no default. ',
-      'Name the one to use with read_moxi(matrix = ): ', have, '.', arg = arg )
+  if (is.null(name)) return (names[[1L]])
   if (!name %in% names)
     stop_input(
       '`', arg, '` is a moxi object whose default matrix, "', name, '", is not in it. ',
-      'It has: ', have, '.', arg = arg )
+      'It has: ', paste0('"', names, '"', collapse = ', '), '.', arg = arg )
   name
 }
 
@@ -289,42 +283,6 @@ moxi_kind <- function (m) {
 }
 
 
-# The structural keys among the attributes `a` of a file or an axis: names of columns,
-# named `subject`, `time` and `batch`. NA: the attribute is there and says that there is none.
-moxi_keys_of <- function (a) {
-  keys <- lapply(list(subject = 'subject_key', time = 'time_key', batch = 'batch_key'), function (k) {
-    v <- a[[k]]
-    if (length(v) == 1L && (is.character(v) || (is.logical(v) && is.na(v)))) as.character(v)
-  })
-  unlist(keys)
-}
-
-
-# What the columns of moxi_part(x, 'data') are for, by their names: `subject`, `time` and `batch`,
-# which the keys say, the samples' own or else the file's, when the samples have such a
-# column and don't say themselves that they have no such key (NA); and `controls`,
-# "samp_category" when it says that one is a negative control. NULL: none does. (An object that lacks what is needed: the function's to say.)
-moxi_roles <- function (x) {
-  data <- tryCatch(moxi_part(x, 'data'), mieco_input_error = function (e) NULL)
-  if (is.null(data)) return (NULL)
-  axis <- x$axes[[1L]]
-  own  <- moxi_keys_of(axis$attributes)
-  file <- moxi_keys_of(x$attributes)
-  out  <- c(own, file[!names(file) %in% names(own)])
-  out  <- c(out[out %in% names(axis$fields)], if (any(category_negative(data[['samp_category']]) %in% TRUE)) c(controls = 'samp_category'))
-  if (length(out)) out
-}
-
-# MIxS's `samp_category` (MIXS:0001383) as which samples are negative controls: NA where
-# that isn't known, and for what is neither one nor a sample. NULL for other values.
-category_negative <- function (v) {
-  if (!is.character(v) && !is.factor(v)) return (NULL)
-  v <- as.character(v)
-  if (all(is.na(v)) || !all(v %in% c('negative control', 'sample', 'positive control', 'PCR standard', 'Other', NA))) return (NULL)
-  ifelse(v %in% c('negative control', 'sample'), v == 'negative control', NA)
-}
-
-
 #------------------------------------------------------------------------------
 # A summary of what the object holds, for print.mieco(): read_moxi()'s result
 # is a "mieco" object too, after "moxi", so that it prints this way when the
@@ -346,8 +304,7 @@ moxi_lines <- function (x, width = getOption('width'), ...) {
 
   a     <- x$attributes
   shown <- a[names(a) %in% c('title', 'identifier', 'description', 'file_written', 'file_writer')]
-  keys  <- moxi_keys_of(a)
-  rest  <- length(a) - length(shown) - length(keys)
+  rest  <- length(a) - length(shown)
   value <- function (v) {
     v <- if (inherits(v, 'POSIXct')) format(v, '%Y-%m-%d %H:%M:%S', tz = 'UTC', usetz = TRUE) else format(as.vector(v))
     paste(gsub('[[:space:]]+', ' ', v), collapse = '; ')
@@ -356,7 +313,6 @@ moxi_lines <- function (x, width = getOption('width'), ...) {
   lines <- c(
     paste0('<moxi>, format version ', x$version),
     if (length(shown)) paste0(names(shown), ': ', vapply(shown, value, '')),
-    if (any(!is.na(keys))) paste0('keys: ', paste(names(keys)[!is.na(keys)], '=', keys[!is.na(keys)], collapse = ', ')),
     if (rest > 0L) paste0('(', some(rest, 'more attribute'), ')'),
 
     section('axes', x$axes, function (a, name) paste0(

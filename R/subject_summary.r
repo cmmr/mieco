@@ -23,14 +23,10 @@
 #' @param subjects  The subject of each sample: whatever was sampled
 #'        repeatedly (a person, a mouse, a plot of soil, a bioreactor). One
 #'        value per sample, or the name of a column of `data`.
-#'        With [mieco_key_defaults] on, a moxi file's `subject_key` when not
-#'        given.
 #'
 #' @param states  The time of each sample, as a number (days, weeks, or
 #'        visit numbers): one value per sample, or the name of a column of
 #'        `data`. Not needed for `measure = 'mean'`.
-#'        With [mieco_key_defaults] on, a moxi file's `time_key` when not
-#'        given.
 #'
 #' @param data  A data frame of sample metadata, with a row per sample,
 #'        holding `subjects` and `states` when they are column names. Its
