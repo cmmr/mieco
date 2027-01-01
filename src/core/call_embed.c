@@ -250,9 +250,11 @@ static const mi_arg_t ARGS_TSNE[] = {
 // (scikit-learn is the precedent: it rounds their squares.) What is halfway between two,
 // or below that by up to 1,024 last bits, some 1e-13, goes up: whole numbers beyond
 // 2^24 are halfway.
+// In place, where the distances were a matrix. Those of a `dist` object are the caller's
+// own numbers, which another copy is made of.
 static void to_single (embed_t *e) {
   size_t  N = (size_t) e->d.n_dist;
-  double *v = doubles(N);
+  double *v = e->d.own ? e->d.own : doubles(N);
   for (size_t i = 0; i < N; i++) {   // (Numbers from 0 to 1e150: mi_dist_read().)
     uint64_t u = (fx_bits(e->d.dm[i]) + ((uint64_t) 1 << 28) + 1024) & ~(((uint64_t) 1 << 29) - 1);
     v[i] = fx_double(u);
@@ -629,24 +631,23 @@ static double *unit (const double *x, int n, int k) {
 // same but for rounding are the same bits, and all that follows is arithmetic that is
 // the same everywhere. Finer than single precision, tsne()'s, so that any other layout
 // stays as it is, to 1e-9. plans/perturbation.md, "PHATE's saddles".
-static const double *steps_of (const double *V, size_t M) {
-  double *v = doubles(M), far = 0;
-  int     e;
+static void steps_of (double *V, size_t M) {
+  double far = 0;
+  int    e;
   for (size_t i = 0; i < M; i++) if (V[i] > far) far = V[i];
   (void) frexp(far * (1 + 1e-9), &e);
-  if (e < -900) return V;   // (Steps that no double has; and nothing else has such distances.) # nocov
+  if (e < -900) return;   // (Steps that no double has; and nothing else has such distances.) # nocov
   double step = ldexp(1, e - 30);
-  for (size_t i = 0; i < M; i++) v[i] = floor(V[i] / step + 0.5 + 1e-6) * step;
-  return v;
+  for (size_t i = 0; i < M; i++) V[i] = floor(V[i] / step + 0.5 + 1e-6) * step;
 }
 
 // The PCoA of the potential distances is the start of a metric MDS, which is turned
-// to lie as it did.
-void phate_embed (const double *V, int n, int k, int cpus, double *points, double *stress, int *converged, int *iters) {
+// to lie as it did. (V is rounded where it is: there are n^2 / 2 of them.)
+void phate_embed (double *V, int n, int k, int cpus, double *points, double *stress, int *converged, int *iters) {
   size_t  N = (size_t) n * (size_t) k;
   double *pc = doubles(N), *eig = doubles((size_t) k), *y0 = doubles(N), *fit = doubles(N);
   int     q = 0, *at = ints((size_t) k), steps, ok;
-  V = steps_of(V, (size_t) n * (size_t) (n - 1) / 2);
+  steps_of(V, (size_t) n * (size_t) (n - 1) / 2);
   (void) pcoa_axes(V, n, k, cpus, pc, eig, doubles((size_t) k), &steps, &ok);
   for (int j = 0; j < k; j++) if (eig[j] > SQRT_EPS * eig[0]) {
     double s = sqrt(eig[j]);
