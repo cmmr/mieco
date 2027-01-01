@@ -488,6 +488,11 @@ The stretched tables are the same as the symmetric ones to 10 digits, and have t
 
 **The test**: `test-tied_neighbours.r` (11 symmetric tables and 5 others, by 1 and 8 last bits; a table taken for the other kind would move by 1e-7), `test-nmds.r` (the tolerance), `ties.r` (both functions, 7 ways).
 
+**Time and memory**: 1,500 and 5,000 samples without a symmetry, as before, within what runs differ, and no more memory. A grid of 5,000: 95 MB more, the copy; 100 iterations of `mds()` in 2.8 s for 2.2 (ranges that overlap).
+
+**Run**, 2027-01-01, for this and the section before it: R's build tier; the validation tier's files of the ordinations; `ties.r` and the stored outcomes of `embed`, `wrappers` and `ord` in 12 modes; `ctest`; `test_core` under the address, undefined and thread sanitizers; Python's tests; the
+generators' `--check`. Not run: the rest of the validation tier, the whole survey, Windows, Arm, a Mac.
+
 ## In short, as the survey found it (2026-12-28)
 
 - 291,196 calls of all 291 native functions and six `predict()` methods: **199 clean** (nothing above 1e-12), **8 steady** (nothing above 1e-9), **90 that move**. Of the 90, 37 (distances, and `count_rollup()`)
