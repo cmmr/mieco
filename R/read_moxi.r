@@ -130,7 +130,10 @@
 #' @section Writing files:
 #'   mieco only reads studies from moxi files; its own results it writes and reads
 #'   too ([write_result()]). `mieco convert` ([mieco_cli()]) makes a moxi file from another, with
-#'   other metadata, tree or keys and all else as it was. The \pkg{moxi} R package also writes studies,
+#'   other metadata, tree or keys and all else as it was. The history of what mieco writes has a step for
+#'   it, which says when it was run (`time`), for how many seconds (`duration`), and with which versions
+#'   (`environment`), so two runs of one command write files with the same content and other bytes
+#'   ([write_result()] says how to get the same bytes). The \pkg{moxi} R package also writes studies,
 #'   makes such objects from matrices and data frames, and turns their trees
 #'   into `phylo` objects; mieco doesn't need it.
 #'

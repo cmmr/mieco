@@ -171,9 +171,10 @@ biom_object <- function (x) {
 
 # A study as text of the BIOM format, JSON or a classic table, or as the moxi
 # file `out`. `from`: `counts`, `margin`, `data`, `taxonomy` and `tree`; or the
-# `text` of a BIOM table, or the `file` of a moxi file, with a `matrix` of it.
-biom_convert <- function (from, to, out = NULL) {
-  from <- c(from, list(to = to, out = if (!is.null(out)) enc2utf8(normalizePath(out, mustWork = FALSE)), date = file_time()))
+# `text` of a BIOM table, or the `file` of a moxi file, with a `matrix` of it. `began`: when
+# the conversion did (seconds()).
+biom_convert <- function (from, to, out = NULL, began = seconds()) {
+  from <- c(from, list(to = to, binding = step_binding(), duration = seconds() - began, out = if (!is.null(out)) enc2utf8(normalizePath(out, mustWork = FALSE)), date = file_time()))
   text <- .Call(C_mieco_call, '.convert', from[!vapply(from, is.null, NA)], cpu_limits())
   invisible(text)
 }

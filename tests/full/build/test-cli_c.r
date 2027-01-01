@@ -79,12 +79,10 @@ for (env in c('1', 'true', '0', '', 'yes')) for (flag in list(NULL, '--key-defau
 }
 if (is.na(was)) Sys.unsetenv('MIECO_KEY_DEFAULTS') else Sys.setenv(MIECO_KEY_DEFAULTS = was)
 # A result file is the same in both, but for the sentence of the methods paragraph that names what ran the
-# analyses (which cli_run_in() has R's program leave to the core, for the files above).
+# analyses (which cli_run_in() has R's program leave to the core, for the files above), and what the step
+# says of its run: its time, its duration, and the environment.
 files <- lapply(c(R = 'R', C = 'C'), function (by) {
   file <- file.path(dir, paste0(by, '.moxi'))
-  old  <- Sys.getenv('SOURCE_DATE_EPOCH', NA)
-  on.exit(if (is.na(old)) Sys.unsetenv('SOURCE_DATE_EPOCH') else Sys.setenv(SOURCE_DATE_EPOCH = old))
-  Sys.setenv(SOURCE_DATE_EPOCH = '1700000000')
   words <- c('nmit', '--counts', file.path(dir, 'v20.moxi'), '--subjects', 'who', '--result', file)
   expect_identical(if (by == 'R') cli_try(words)$status else system2(CLI_C, shQuote(words), stdout = FALSE, stderr = FALSE), 0L, info = by)
   unclass(read_moxi(file))[c('version', 'attributes', 'axes', 'matrices', 'history')]
@@ -95,8 +93,30 @@ expect_identical(sub(who, '', said[['C']]), sub(who, '', said[['R']]))
 expect_identical(regmatches(said[['C']], regexpr(who, said[['C']])), paste0('Analyses were run with mieco (version ', native_version(), ').'))
 expect_true(grepl('Analyses were run with the R package mieco (version ', said[['R']], fixed = TRUE))
 expect_true(length(files$C$attributes[['mieco:references']]) > 0L)
-expect_identical(replace(files$C$attributes, 'mieco:methods', NULL), replace(files$R$attributes, 'mieco:methods', NULL))
-expect_identical(files$C[-2L], files$R[-2L])
+own <- c('mieco:methods', 'file_written')
+expect_identical(replace(files$C$attributes, own, NULL), replace(files$R$attributes, own, NULL))
+expect_identical(files$C[c('version', 'axes', 'matrices')], files$R[c('version', 'axes', 'matrices')])
+ran <- c('time', 'environment', 'duration')
+expect_identical(names(files$C$history), names(files$R$history))
+expect_true(all(ran %in% names(files$C$history)))
+expect_identical(files$C$history[setdiff(names(files$C$history), ran)], files$R$history[setdiff(names(files$R$history), ran)])
+for (by in names(files)) {
+  h <- files[[by]]$history
+  v <- if (by == 'R') c('R', paste(R.version$major, R.version$minor, sep = '.')) else c('C program', native_version())
+  expect_true(grepl(paste0('^[{]"os":"[A-Za-z]+","arch":"[a-z0-9_]+","mieco":"', native_version(), '","core":"', native_version(), '","binding":[{]"name":"', v[[1L]], '","version":"', v[[2L]],
+                           '"[}],"packages":[{]"moxi-c":"[0-9.]+"[}][}]$'), utils::tail(h$environment, 1L)), info = utils::tail(h$environment, 1L))
+  expect_true(utils::tail(h$duration, 1L) > 0 && utils::tail(h$duration, 1L) < 60, info = by)
+  expect_true(abs(as.numeric(utils::tail(h$time, 1L)) - as.numeric(Sys.time())) < 600, info = by)
+}
+# `mieco convert`: the same content, when each says its own of these, and no content is without them.
+made <- vapply(c(R = 'R', C = 'C'), function (by) {
+  file  <- file.path(dir, paste0('convert', by, '.moxi'))
+  words <- c('convert', '--counts', file.path(dir, 'v20.moxi'), '--out', file)
+  expect_identical(if (by == 'R') cli_try(words)$status else system2(CLI_C, shQuote(words), stdout = FALSE, stderr = FALSE), 0L, info = by)
+  c(cli_content(file), unname(tools::md5sum(file)))
+}, character(2L))
+expect_identical(made[[1L, 'C']], made[[1L, 'R']])
+expect_false(made[[2L, 'C']] == made[[2L, 'R']])
 # A call that is run again has what it had, whatever the setting.
 b <- cli_both(dir, c('nmit', '--counts', 'v20.moxi', '--key-defaults', '--call', 'new.json', '--out', '-'))
 for (by in c('R', 'C')) {

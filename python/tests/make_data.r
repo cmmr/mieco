@@ -17,7 +17,9 @@ dir  <- file.path(dirname(normalizePath(here)), 'data')
 unlink(dir, recursive = TRUE)
 dir.create(dir)
 setwd(dir)
-Sys.setenv(SOURCE_DATE_EPOCH = '1700000000')   # (The time that the files say they were written.)
+# (What the files say of the run that wrote them: when, with what and for how long. Told, so that a file is the same
+# until its result changes.)
+Sys.setenv(SOURCE_DATE_EPOCH = '1700000000', MIECO_STEP_ENVIRONMENT = '{"made":"by make_data.r"}', MIECO_STEP_DURATION = '1.5')
 
 run <- function (...) {
   words  <- c(...)

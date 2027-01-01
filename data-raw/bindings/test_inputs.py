@@ -44,7 +44,8 @@ def one(v):
 
 def main():
     program = os.path.abspath(sys.argv[1])
-    env = {**os.environ, "SOURCE_DATE_EPOCH": "1766707200"}
+    # (What a step says of its run, told: a file is the same until its result changes. src/core/step_ran.h.)
+    env = {**os.environ, "SOURCE_DATE_EPOCH": "1766707200", "MIECO_STEP_ENVIRONMENT": '{"made":"by test_inputs.py"}', "MIECO_STEP_DURATION": "1.5"}
     done = set()
 
     def make(name):

@@ -295,6 +295,8 @@ ord_surface <- function (
     n_grid = 31L, hull = TRUE, keep_gam = TRUE,
     p_adjust = 'holm', split_adjust = c('all', 'level') ) {
   mieco_begin('ord_surface')
+  began <- seconds()
+  on.exit(took_keep(returnValue(), began))
   if (split_follows(ord, missing(p_adjust), split_adjust)) return (split_run(environment()))
 
   need_package('mgcv', 'ord_surface')
@@ -395,7 +397,7 @@ ord_surface <- function (
   # .Random.seed when there was none).
   #--------------------------------------------------------
   rng <- surface_rng_state()
-  on.exit(surface_rng_restore(rng))
+  on.exit(surface_rng_restore(rng), add = TRUE)
   # mgcv seeds its subsample itself, but draws it with the current
   # sample.kind: R's default, 'Rejection', makes it the same everywhere.
   if (!identical(rng$kind[[3]], 'Rejection'))

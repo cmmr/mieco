@@ -64,8 +64,9 @@ def same_lines(got, want, most=1e-12):
     return True
 
 
-# (The time that files say they were written.)
-ENV = dict(os.environ, SOURCE_DATE_EPOCH="1700000000")
+# (What files say of the run that wrote them, CLI_TOLD of tests/full/cli_c.r: when, with what and for
+# how long. Every run has others, and the cases have the files' MD5.)
+ENV = dict(os.environ, SOURCE_DATE_EPOCH="1700000000", MIECO_STEP_ENVIRONMENT='{"made":"for the tests"}', MIECO_STEP_DURATION="1.5")
 
 
 def run(folder, words, **more):

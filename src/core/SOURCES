@@ -215,6 +215,7 @@ moxi_derive.c
 moxi_lib.c
 moxi_read.c
 moxi_result.c
+moxi_text.c
 moxi_write.c
 moxi_zstd.c
 mrpp.c
@@ -314,6 +315,7 @@ standalone.c
 stats_order.c
 stats_sum.c
 stats_tests.c
+step_ran.c
 stochasticity_ratio.c
 study_keys.c
 ternary_plot.c

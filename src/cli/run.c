@@ -11,6 +11,7 @@
 #include "frame_data.h"
 #include "moxi_derive.h"
 #include "study_keys.h"
+#include "version.h"
 
 #include <time.h>
 
@@ -567,12 +568,16 @@ static mi_node *prepare_and_run (cli_job_t *job, input_t *in) {
   mi_node *args = prepare(job, &problems, in, NULL);
   if (problems.n) cli_refuse(&problems);
   check_trees(job->specs, in);
+  const double began = mi_seconds();
+  mi_node     *x;
   if (cli_predicts(job->specs->fn)) {
     const mi_node *said = mi_call(".predict_new", args, NULL);
     job->table = mi_node_get(said, "table");
-    return (mi_node *) mi_node_get(said, "value");
+    x = (mi_node *) mi_node_get(said, "value");
   }
-  return mi_call(job->specs->fn->name, with_centroids(job, args), NULL);
+  else x = mi_call(job->specs->fn->name, with_centroids(job, args), NULL);
+  job->took = mi_seconds() - began;
+  return x;
 }
 
 
@@ -585,6 +590,16 @@ static double now (void) {
   const char *e = getenv("SOURCE_DATE_EPOCH");
   if (e && *e && !e[strspn(e, "0123456789")]) return strtod(e, NULL) * 1e6;
   return (double) time(NULL) * 1e6;
+}
+
+// What a step of the history says of this program (mi_environment()).
+static const char *environment (void) {
+  mi_node *x = mi_node_new(NULL, MI_T_STRING, 2), *names = mi_node_new(NULL, MI_T_STRING, 2);
+  names->v.s[0] = "C program";
+  names->v.s[1] = "mieco";
+  x->v.s[0]     = x->v.s[1] = MIECO_VERSION;
+  mi_node_set_attr(NULL, x, "names", names);
+  return mi_environment(x);
 }
 
 // The moxi files of an input, but for `base`.
@@ -646,14 +661,14 @@ static void write_result (const char *path, const mi_node *x, const cli_job_t *j
   memset(&from, 0, sizeof from);
   study_given(job, in, &from);
   from.call = job->record;
-  from.date = now();
+  from.ran  = (mi_ran_t) { now(), job->took, environment() };
   tell_methods(x, &from);
   // (A copy, in which no value is two at once: the file says of each where it is, and
   // R's program, whose values are all their own, is to write the same.)
   moxi_file  *data = mi_result_dataset(mi_node_copy(NULL, x), &from);
   cli_file_t *f    = cli_create(path);
   mi_out_t    out  = cli_out(f);
-  mi_moxi_save(&out, NULL, data, from.date);
+  mi_moxi_save(&out, NULL, data, from.ran.date);
   cli_close(f);
 }
 
@@ -696,7 +711,9 @@ int cli_run (cli_job_t *job) {
     mi_findings_t problems = { NULL, 0, 0 };
     mi_node      *args     = prepare(job, &problems, in, NULL);
     if (problems.n) cli_refuse(&problems);
+    const double began = mi_seconds();
     x = (mi_node *) cli_draw_call(job, args);
+    job->took = mi_seconds() - began;
   }
   else x = prepare_and_run(job, in);
   if (job->out) write_table(job->out, job->table ? job->table : x, NULL, side_of(job));
@@ -737,6 +754,8 @@ static mi_json_t *key_of (const char *arg, const char *const *words, int n) {
 }
 
 int cli_convert (char *const *words, int n) {
+
+  const double began = mi_seconds();
 
   // Its arguments are those of other functions of the same names.
   static const char *const NAMES[] = { "counts", "data", "tree" };
@@ -800,7 +819,8 @@ int cli_convert (char *const *words, int n) {
   moxi_file       *f;
   uint32_t         matrix;
   mi_parents_t     others = { NULL, NULL, 0, 1 };
-  mi_convert_t     how    = { in[0].file, in[0].taken, part && part->type == MI_J_STRING ? part->v.s : NULL, &in[0].src, &others, moxi, now() };
+  mi_convert_t     how    = { in[0].file, in[0].taken, part && part->type == MI_J_STRING ? part->v.s : NULL, &in[0].src, &others, moxi,
+                              now(), began, environment() };
   for (int k = 1; k < 3; k++) add_parents(&in[k], NULL, NAMES[k], &others);
   mi_study_convert(&s, &how, &f, &matrix);
   cli_file_t *file = cli_create(job.out);

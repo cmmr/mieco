@@ -12,7 +12,7 @@ from importlib import resources
 from typing import Any, Mapping, Optional
 
 from . import _convert
-from ._call import OK, ask, run_core
+from ._call import OK, ask, binding, run_core
 from ._errors import InputError
 from ._node import Node, is_sparse, unpack
 from ._result import Dataset, Path, Result
@@ -158,7 +158,8 @@ def save_result(result, path, study):
         raise TypeError("save(): `study` must be a mieco.Dataset.")
     date, given = file_time(), None if study is None else study.node
     text, references = methods_of(result.node)
-    write_file(path, lambda part: ask(".write_result", x=result.node, out=part, date=date, study=given, methods=text, references=references))
+    more = {"study": given, "methods": text, "references": references}
+    write_file(path, lambda part: ask(".write_result", x=result.node, out=part, date=date, duration=result._took, binding=binding(), **more))
 
 
 def methods_of(node):
@@ -204,9 +205,13 @@ def keys_node(keys):
 
 
 def save(dataset, path, to, keys=None):
+    began = time.perf_counter()
     date, keys = file_time(), None if keys is None else keys_node(keys)
     if to == "moxi":
-        write_file(path, lambda part: ask(".convert", x=dataset.node, to="moxi", out=part, date=date, keys=keys))
+        def convert(part):
+            ask(".convert", x=dataset.node, to="moxi", out=part, date=date, keys=keys, binding=binding(), duration=time.perf_counter() - began)
+
+        write_file(path, convert)
     else:
         text = ask(".convert", x=dataset.node, to=to, date=date).values[0].encode("utf-8")
 

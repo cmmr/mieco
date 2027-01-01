@@ -800,7 +800,7 @@ static moxi_file *build (moxi_file *s, const mi_node *x, const mi_result_from_t 
   if (fn) {
     const mi_json_t *args = call_args ? call_args : last && mi_node_get(last, "args") ? plain_json(mi_node_get(last, "args")) : mi_json_new(MI_J_OBJECT);
     const mi_node   *cites = !from->methods ? NULL : from->references ? from->references : mi_node_new(NULL, MI_T_STRING, 0);
-    mi_moxi_step(p.w, from->base, &from->others, call_fn && call_fn->type == MI_J_STRING ? call_fn->v.s : fn, mi_json_text(args), cites, from->date);
+    mi_moxi_step(p.w, from->base, &from->others, call_fn && call_fn->type == MI_J_STRING ? call_fn->v.s : fn, mi_json_text(args), cites, from->ran);
   }
   return mi_moxi_finish(p.w);
 }

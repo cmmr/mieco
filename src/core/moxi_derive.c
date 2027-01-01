@@ -189,10 +189,11 @@ void mi_moxi_join (moxi_writer *w, moxi_file *f, const mi_parents_t *others) {
   }
 }
 
-void mi_moxi_step (moxi_writer *w, moxi_file *f, const mi_parents_t *others, const char *action, const char *parameters, const mi_node *citations, double date) {
+void mi_moxi_step (moxi_writer *w, moxi_file *f, const mi_parents_t *others, const char *action, const char *parameters, const mi_node *citations, mi_ran_t ran) {
   static const char *const NONE[] = { "" };   // (No pointer is "not known".)
   mi_names_t from = hashes_of(f, others);
-  int64_t    when = (int64_t) date;
+  ran = mi_ran_told(ran);
+  int64_t    when = (int64_t) ran.date;
   moxi_step  step;
   memset(&step, 0, sizeof step);
   step.time       = &when;
@@ -200,6 +201,8 @@ void mi_moxi_step (moxi_writer *w, moxi_file *f, const mi_parents_t *others, con
   step.version    = MIECO_VERSION;
   step.action     = action;
   step.parameters = parameters;
+  step.environment = ran.environment;
+  if (!mi_isnan(ran.duration)) step.duration = &ran.duration;
   if (f || (others && others->known)) { step.inputs    = from.n ? from.s : NONE;             step.n_inputs    = (uint32_t) from.n; }
   if (citations)                      { step.citations = citations->n ? citations->v.s : NONE; step.n_citations = (uint32_t) citations->n; }
   mi_moxi_ok(w, moxi_add_step(w, &step));
@@ -499,7 +502,6 @@ moxi_file *mi_moxi_revise (moxi_file *f, const mi_study_t *s, const mi_revise_t 
   memset(&change, 0, sizeof change);
   change.drop   = d.x;
   change.n_drop = d.n;
-  change.load   = how->load;
   mi_moxi_ok(w, moxi_add_dataset(w, f, &change));
   mi_moxi_join(w, f, how->others);
   if (data) {
@@ -567,7 +569,6 @@ void mi_study_convert (const mi_study_t *s, const mi_convert_t *how, moxi_file *
   memset(&r, 0, sizeof r);
   r.matrix = MOXI_NONE;
   r.whole  = 1;
-  r.load   = how->moxi;
   r.others = how->others;
 
   if (!f) {
@@ -594,9 +595,10 @@ void mi_study_convert (const mi_study_t *s, const mi_convert_t *how, moxi_file *
   }
   *number = r.matrix;
   if (!how->moxi || !hashes_of(f, how->others).n) return;
-  moxi_writer *w = mi_moxi_writer(0);
+  moxi_writer   *w   = mi_moxi_writer(0);
+  const mi_ran_t ran = { how->date, mi_seconds() - how->began, how->environment };
   mi_moxi_ok(w, moxi_add_dataset(w, *out, NULL));
-  mi_moxi_step(w, f, how->others, "convert", parameters_of(s, changed), mi_node_new(NULL, MI_T_STRING, 0), how->date);
+  mi_moxi_step(w, f, how->others, "convert", parameters_of(s, changed), mi_node_new(NULL, MI_T_STRING, 0), ran);
   *out = mi_moxi_finish(w);
 }
 

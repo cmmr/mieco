@@ -9,8 +9,10 @@ import hashlib
 import json
 import os
 import pickle
+import platform
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 import numpy as np
@@ -103,10 +105,11 @@ def test_a_result_with_its_study(tmp_path):
 
 
 def test_the_methods_paragraph(tmp_path, monkeypatch):
-    """The file is that of the program in C, but for its record of the call and the sentence that says who ran it."""
+    """The file has the content of the program in C's, but for its record of the call, the sentence that says who ran it, and
+    when, with what and for how long it did."""
     import sysconfig
 
-    from mieco._call import ask
+    from mieco._call import ask, binding
     from mieco._dataset import methods_of
 
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
@@ -125,15 +128,16 @@ def test_the_methods_paragraph(tmp_path, monkeypatch):
     assert references.names == ["bray1957"] and references.values == mieco.methods_text(result).values[1:]
 
     def written(name, text, **more):
-        ask(".write_result", x=result.node, out=str(tmp_path / name), date=1.7e15, study=study.node, methods=text, references=references, **more)
-        return (tmp_path / name).read_bytes()
+        more = {"study": study.node, "methods": text, "references": references, "binding": binding(), **more}
+        ask(".write_result", x=result.node, out=str(tmp_path / name), date=1.7e15, **more)
+        return tmp_path / name
 
     result.save(tmp_path / "py.moxi", study=study)
-    assert (tmp_path / "py.moxi").read_bytes() == written("a.moxi", text)
+    assert (tmp_path / "py.moxi").read_bytes() == written("a.moxi", text).read_bytes()
     head = text[: text.index("Analyses were run with")]
     said = f"{head}Analyses were run with mieco (version {mieco.__version__.split('.post')[0]})."
     if mieco.__version__.count(".") == 2:  # (Of a version in development, the program says R's.)
-        assert (tmp_path / "c.moxi").read_bytes() == written("b.moxi", said, call=c._call)
+        assert content(tmp_path / "c.moxi") == content(written("b.moxi", said, call=c._call))
     # A result without a history has none, nor one whose history the core can't tell.
     assert methods_of(mieco.call(".echo", x=1).node) == (None, None)
     info = Node("list", [Node("string", ["bray"])], {"names": Node("string", ["history"])})
@@ -151,10 +155,17 @@ def cases():
     return json.loads(CASES.read_text(encoding="utf-8"))
 
 
-def test_one_study_is_one_file(tmp_path, monkeypatch, cases):
-    """The same study has the same bytes, and so the same hash, whichever program writes it: the cases are R's, and the
-    program in C is held to them, too."""
-    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
+def content(path, plain=True):
+    """All that a moxi file says, in its order, with every type and value; if plain, without when, with what and for how long
+    mieco made it (src/core/moxi_text.h)."""
+    from mieco._call import ask
+
+    return ask(".moxi_text", file=str(path), plain=plain).values[0]
+
+
+def test_one_study_has_one_content(tmp_path, cases):
+    """The same study has the same content, whichever program writes it: the cases have that of R's files, and the
+    program in C is held to these. The bytes are others: Python compresses the arrays anew, and each step says its own run."""
     if cases["version"] != mieco.__version__:
         pytest.skip("the cases are of another version of mieco, which the files name")
     for name, lines in cases["files"].items():
@@ -165,7 +176,7 @@ def test_one_study_is_one_file(tmp_path, monkeypatch, cases):
         pd = pytest.importorskip("pandas")
         return pd.read_csv(tmp_path / name, sep="\t", index_col=0)
 
-    wanted = {tuple(c["words"][1:-2]): c["files"]["new.moxi"][0] for c in cases["cases"] if c["words"][0] == "convert" and "new.moxi" in c.get("files", {})}
+    wanted = {tuple(c["words"][1:-2]): c["content"] for c in cases["cases"] if c["words"][0] == "convert" and "new.moxi" in c.get("files", {})}
     made = {
         # Files of moxi, with a matrix that is named, and with keys.
         ("--counts", "full.moxi"): lambda: (mieco.read_moxi(tmp_path / "full.moxi"), None),
@@ -184,7 +195,43 @@ def test_one_study_is_one_file(tmp_path, monkeypatch, cases):
     for words, make in made.items():
         study, keys = make()
         study.save(tmp_path / "x.moxi", keys=keys)
-        assert "md5:" + hashlib.md5((tmp_path / "x.moxi").read_bytes()).hexdigest() == wanted[words], words
+        assert hashlib.md5(content(tmp_path / "x.moxi").encode("utf-8")).hexdigest() == wanted[words], words
+
+
+def test_what_a_step_says_of_its_run(tmp_path, monkeypatch):
+    def step(path):
+        """The values of the last step, by column: the texts, and the number."""
+        text = content(path, plain=False)
+        lines = text[text.index("\nhistory\n") :].splitlines()
+        cells = {line.split()[0].strip('"'): line.split(": ", 1)[1].split("\t")[-1] for line in lines if line.startswith(' "')}
+        return {name: json.loads(v) if v.startswith('"') else None if v == "-" else float(v) for name, v in cells.items() if name in ("environment", "duration", "time")}
+
+    monkeypatch.delenv("SOURCE_DATE_EPOCH", raising=False)
+    study = mieco.example()
+    result = mieco.bray(study)
+    for k in range(2):
+        result.save(tmp_path / f"{k}.moxi")
+        study.save(tmp_path / f"study{k}.moxi")
+    for name in ("0", "study0"):
+        said = step(tmp_path / f"{name}.moxi")
+        environment = json.loads(said["environment"])
+        assert list(environment) == ["os", "arch", "mieco", "core", "binding", "packages"]
+        assert environment["binding"] == {"name": "Python", "version": platform.python_version()}
+        assert environment["mieco"] == mieco.__version__ and environment["packages"]["numpy"] == np.__version__
+        assert 0 <= said["duration"] < 60 and abs(said["time"] / 1e6 - time.time()) < 600
+    # The call's own duration, however often it is written; a conversion's is another each time.
+    assert step(tmp_path / "0.moxi")["duration"] == step(tmp_path / "1.moxi")["duration"]
+    assert content(tmp_path / "study0.moxi") == content(tmp_path / "study1.moxi")
+    assert content(tmp_path / "study0.moxi", plain=False) != content(tmp_path / "study1.moxi", plain=False)
+    # A result that no call made here has none; nor any, where output is to be the same on every run.
+    mieco.Result(result.node).save(tmp_path / "x.moxi")
+    assert "duration" not in step(tmp_path / "x.moxi")
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
+    for k in range(2):
+        study.save(tmp_path / f"study{k}.moxi")
+    said = step(tmp_path / "study0.moxi")
+    assert said["time"] == 1.7e15 and said.get("duration") is None and "Python" in said["environment"]
+    assert (tmp_path / "study0.moxi").read_bytes() == (tmp_path / "study1.moxi").read_bytes()
 
 
 def test_a_saved_study_keeps_everything(tmp_path, caplog, cases):

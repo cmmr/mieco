@@ -100,8 +100,11 @@ CLI_USAGE_CONVERT <- c(
   '',
   'Also --samples, --data.categorical, --data.numeric, --data.levels,',
   '--data.missing and --tree.underscores, as for any function (`mieco --help`).',
-  'The time in the file is that of the environment variable SOURCE_DATE_EPOCH,',
-  'seconds since 1970, where it is set.' )
+  'The step that is added to the history of a moxi file says when it was made, how',
+  'long it took, and with what: the system and the versions of mieco and of the',
+  'program. So two runs of one command give files of the same content, but not the',
+  'same bytes. With the environment variable SOURCE_DATE_EPOCH, seconds since 1970,',
+  'they do: the time in the file is that, and how long it took is left out.' )
 
 cli_wrap <- function (x, indent) strwrap(x, 79L, indent = indent, exdent = indent)
 

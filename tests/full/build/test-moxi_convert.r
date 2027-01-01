@@ -3,6 +3,9 @@
 # result files. convert_study.moxi has something of everything (data-raw/expected/convert_study.r).
 # Both programs are held to one another, and to the bytes that they write, in test-cli_c.r.
 
+# (What the files say of when they were made; and of how long it took, which is else left out with that.)
+was_told <- Sys.getenv('MIECO_STEP_DURATION', NA)
+Sys.setenv(MIECO_STEP_DURATION = '2.5')
 was_epoch <- Sys.getenv('SOURCE_DATE_EPOCH', NA)
 Sys.setenv(SOURCE_DATE_EPOCH = '1700000000')
 
@@ -25,6 +28,11 @@ kept <- function (x, leave = NULL) {
   x$version    <- NULL
   x
 }
+# The members in this order, and no name of the computer or of who uses it.
+ENVIRONMENT <- paste0(
+  '{"os":"', c(Linux = 'Linux', Darwin = 'macOS', Windows = 'Windows')[[Sys.info()[['sysname']]]], '","arch":"', sub('arm64', 'aarch64', sub('x86-64', 'x86_64', Sys.info()[['machine']])),
+  '","mieco":"', utils::packageVersion('mieco'), '","core":"', native_version(), '","binding":{"name":"R","version":"', R.version$major, '.', R.version$minor,
+  '"},"packages":{"moxi-c":"', sub('.*moxi-c ([0-9.]+).*', '\\1', local({ biom_convert(list(file = full), 'moxi', out); read_moxi(out)$attributes$file_writer })), '"}}' )
 steps_kept <- function (now, was, info = NULL) {
   n <- if (is.null(was$history)) 0L else nrow(was$history)
   expect_identical(nrow(now$history), n + 1L, info = info)
@@ -35,9 +43,8 @@ steps_kept <- function (now, was, info = NULL) {
   expect_identical(last$inputs, was$sha256, info = info)
   expect_identical(last[c('tool', 'version', 'action')], list(tool = 'mieco', version = as.character(utils::packageVersion('mieco')), action = 'convert'), info = info)
   expect_equal(as.numeric(last$time), 1.7e9, info = info)
-  # (What a run's computer and its speed are would make two runs differ: not said.)
-  expect_true(is.null(last$environment) || is.na(last$environment), info = info)
-  expect_true(is.null(last$duration)    || is.na(last$duration), info = info)
+  expect_identical(last$environment, ENVIRONMENT, info = info)
+  expect_equal(last$duration, 2.5, info = info)
   last
 }
 
@@ -284,5 +291,62 @@ expect_message(y <- put(file = res, data = more), 'The result in the file was le
 expect_false(any(startsWith(names(y$attributes), 'mieco:')))
 expect_error(read_result(out), 'without a result', class = 'mieco_input_error')
 
+# What a step says of its run. ====
+
+# A result of R's own says how long its call took, which the result itself doesn't: the
+# package knows the last ones, also of a copy and of one with another attribute.
+Sys.unsetenv(c('MIECO_STEP_DURATION', 'SOURCE_DATE_EPOCH'))
+said <- function (x, nm) { write_result(x, res); step(read_moxi(res), nm) }
+bc   <- bray(counts)
+copy <- bc
+attr(copy, 'note') <- 'mine'
+expect_true(said(bc, 'duration') >= 0 && said(bc, 'duration') < 60)
+expect_identical(said(copy, 'duration'), said(bc, 'duration'))
+expect_identical(said(bc, 'environment'), ENVIRONMENT)
+expect_true(abs(as.numeric(said(bc, 'time')) - as.numeric(Sys.time())) < 600)
+expect_identical(attributes(bray(counts)), attributes(bc))
+# Not of an equal one that it didn't make, nor after many others.
+expect_null(said(unserialize(serialize(bc, NULL)), 'duration'))
+for (k in 1:64) observed(counts)
+expect_null(said(bc, 'duration'))
+if (requireNamespace('mgcv', quietly = TRUE)) {
+  ph  <- seq(5, 8, length.out = 20)
+  gam <- alpha_gam(sin(ph) + c(0.1, -0.1), groups = ph)
+  expect_true(said(gam, 'duration') > 0)
+  expect_true(endsWith(said(gam, 'environment'), paste0(',"mgcv":"', utils::packageVersion('mgcv'), '"}}')))
+}
+
+# Two runs of one command: the same content, and their own times.
+text <- function (file, plain = TRUE) .Call(C_mieco_call, '.moxi_text', list(file = file, plain = plain), 1L)
+invisible(run('convert', '--counts', full, '--out', back))
+y <- run('convert', '--counts', full, '--out', out)
+expect_true(step(y, 'duration') > 0 && step(y, 'duration') < 60)
+expect_identical(text(out), text(back))
+expect_false(identical(text(out, plain = FALSE), text(back, plain = FALSE)))
+# That text has everything else: the older steps' own members, for one. And another value is another text.
+for (words in c('12.5', '{\\"R\\": \\"4.3.3\\"}', '"Sampling Site"', 'not_collected', 'asv" of features', 'level "Genus", its confidence "sure"', ' lengths float64', '(some)'))
+  expect_true(grepl(words, text(out), fixed = TRUE), info = words)
+expect_false(grepl('file_written', text(out), fixed = TRUE))
+biom_convert(list(file = full, keys = c(batch = 'site')), 'moxi', back)
+expect_false(identical(text(out), text(back)))
+
+# With SOURCE_DATE_EPOCH, the same bytes: the time is that, and no duration is written. What the
+# environment variables of the tests say is written as it is.
+Sys.setenv(SOURCE_DATE_EPOCH = '1700000000')
+invisible(run('convert', '--counts', full, '--out', back))
+y <- run('convert', '--counts', full, '--out', out)
+expect_identical(unname(tools::md5sum(out)), unname(tools::md5sum(back)))
+expect_true(is.na(step(y, 'duration')))
+expect_identical(step(y, 'environment'), ENVIRONMENT)
+Sys.setenv(MIECO_STEP_DURATION = '0.25', MIECO_STEP_ENVIRONMENT = 'mine')
+y <- run('convert', '--counts', full, '--out', out)
+expect_identical(list(step(y, 'duration'), step(y, 'environment')), list(0.25, 'mine'))
+Sys.unsetenv('MIECO_STEP_ENVIRONMENT')
+for (bad in c('x', '-1', 'Inf', '1s')) {
+  Sys.setenv(MIECO_STEP_DURATION = bad)
+  expect_error(put(file = full), 'MIECO_STEP_DURATION must be a number of seconds', class = 'mieco_input_error', info = bad)
+}
+
 unlink(c(out, back, res, dm))
+if (is.na(was_told)) Sys.unsetenv('MIECO_STEP_DURATION') else Sys.setenv(MIECO_STEP_DURATION = was_told)
 if (is.na(was_epoch)) Sys.unsetenv('SOURCE_DATE_EPOCH') else Sys.setenv(SOURCE_DATE_EPOCH = was_epoch)

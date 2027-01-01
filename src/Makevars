@@ -169,6 +169,7 @@ OBJECTS = \
   r_splsda.o \
   r_stochasticity_ratio.o \
   r_titan.o \
+  r_took.o \
   r_tsne.o \
   r_umap.o \
   r_unifrac.o \
@@ -392,6 +393,7 @@ OBJECTS = \
   core/moxi_lib.o \
   core/moxi_read.o \
   core/moxi_result.o \
+  core/moxi_text.o \
   core/moxi_write.o \
   core/moxi_zstd.o \
   core/mrpp.o \
@@ -490,6 +492,7 @@ OBJECTS = \
   core/stats_order.o \
   core/stats_sum.o \
   core/stats_tests.o \
+  core/step_ran.o \
   core/stochasticity_ratio.o \
   core/study_keys.o \
   core/ternary_plot.o \
