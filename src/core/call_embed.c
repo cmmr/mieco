@@ -624,30 +624,20 @@ static double *unit (const double *x, int n, int k) {
   return y;
 }
 
-// The potential distances in whole steps of 2^-30 of the largest (to 2^-29: a power of
-// 2). A start as symmetric as the data (a grid, a cube, samples all as far from each
-// other) is a saddle of the stress, from which the MDS leaves in the direction that the
-// last bits have, and so to one of several layouts. In steps, distances that are the
-// same but for rounding are the same bits, and all that follows is arithmetic that is
-// the same everywhere. Finer than single precision, tsne()'s, so that any other layout
-// stays as it is, to 1e-9. plans/perturbation.md, "PHATE's saddles".
-static void steps_of (double *V, size_t M) {
-  double far = 0;
-  int    e;
-  for (size_t i = 0; i < M; i++) if (V[i] > far) far = V[i];
-  (void) frexp(far * (1 + 1e-9), &e);
-  if (e < -900) return;   // (Steps that no double has; and nothing else has such distances.) # nocov
-  double step = ldexp(1, e - 30);
-  for (size_t i = 0; i < M; i++) V[i] = floor(V[i] / step + 0.5 + 1e-6) * step;
-}
-
 // The PCoA of the potential distances is the start of a metric MDS, which is turned
 // to lie as it did. (V is rounded where it is: there are n^2 / 2 of them.)
 void phate_embed (double *V, int n, int k, int cpus, double *points, double *stress, int *converged, int *iters) {
   size_t  N = (size_t) n * (size_t) k;
   double *pc = doubles(N), *eig = doubles((size_t) k), *y0 = doubles(N), *fit = doubles(N);
   int     q = 0, *at = ints((size_t) k), steps, ok;
-  steps_of(V, (size_t) n * (size_t) (n - 1) / 2);
+  // The potential distances in whole steps of 2^-30 of the largest (to 2^-29: a power of
+  // 2). A start as symmetric as the data (a grid, a cube, samples all as far from each
+  // other) is a saddle of the stress, from which the MDS leaves in the direction that the
+  // last bits have, and so to one of several layouts. In steps, distances that are the
+  // same but for rounding are the same bits, and all that follows is arithmetic that is
+  // the same everywhere. Finer than single precision, tsne()'s, so that any other layout
+  // stays as it is, to 1e-9. plans/perturbation.md, "PHATE's saddles".
+  mi_in_steps(V, (size_t) n * (size_t) (n - 1) / 2, 30, V);
   (void) pcoa_axes(V, n, k, cpus, pc, eig, doubles((size_t) k), &steps, &ok);
   for (int j = 0; j < k; j++) if (eig[j] > SQRT_EPS * eig[0]) {
     double s = sqrt(eig[j]);

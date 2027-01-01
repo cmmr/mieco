@@ -2125,6 +2125,15 @@ For the owner; none is settled.
   2026-12-31: QIIME 2 has the five that draw a table as visualizers; Galaxy and nf-core
   have tools for them; static binaries, a Nix flake and an Apptainer image are not for now.
 
+- **Since 2027-01-01.** The block Lanczos solver no longer stalls on a nearly low-rank table
+  (`phate()` with a given `t`, `pcoa()` of distances written with 9 or 10 digits). `mds()` and
+  `nmds()` are settled by a narrow rule: `nmds()`'s tie tolerance is 1e-13, and distances
+  are taken in steps of 24 bits only when the table has a symmetry; tables without one keep
+  their bits. `mieco convert` keeps what a moxi file holds and copies its blocks; a step of
+  mieco's records citations, inputs, environment and duration (the duration is left out when
+  `SOURCE_DATE_EPOCH` is set: the owner). Files of one study from R, Python and the C
+  program have the same content, not the same bytes.
+
 ## Where the samples are (decided 2026-12-25, the owner)
 
 Two conventions exist, and each keeps its place.

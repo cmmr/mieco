@@ -139,7 +139,7 @@
 #' few taxa or rarefied counts) have many local minima of similar stress, and
 #' benefit from more `n_starts`; see `n_best`.
 #'
-#' Distances count as tied when they are within \eqn{10^{-15}} times the
+#' Distances count as tied when they are within \eqn{10^{-13}} times the
 #' largest distance of the first of their group (sorted increasingly), which
 #' absorbs rounding error in how they were computed.
 #'
@@ -196,8 +196,9 @@
 #'   stops when it falls by no more than `tol`, so that `tol = 0` stops once
 #'   stress no longer falls.
 #' * scikit-learn's tie tolerance is an absolute \eqn{10^{-15}}; `nmds()`'s is
-#'   relative to the largest distance, so that results don't depend on the
-#'   units of `dm`.
+#'   \eqn{10^{-13}}, and relative to the largest distance, so that results
+#'   don't depend on the units of `dm`, and that distances made of sums or
+#'   logarithms, whose rounding errors are larger than \eqn{10^{-15}}, still tie.
 #' * scikit-learn computes distances on the plot with the expansion
 #'   \eqn{|x|^2 - 2 x \cdot y + |y|^2}, and replaces distances of 0 by
 #'   \eqn{10^{-5}} in the Guttman transform; `nmds()` computes them
@@ -258,6 +259,14 @@
 #' ordination, distances above \eqn{10^{150}} are rejected.) Results can
 #' still differ in the last bits between computers or compilers, as for any
 #' floating point code.
+#'
+#' Symmetric data (a grid, a cube, samples all as far from each other) have
+#' several solutions that are as good, or nearly, and the last digits of `dm`
+#' would choose among them, which differ when another package or computer made
+#' the distances. So where two samples that are apart have the same sum of
+#' squared distances, as only a symmetry gives them, the distances are first
+#' rounded, to some 7 digits of the largest. Then the same data give the same
+#' solution. Any other `dm` is used as it is.
 #'
 #' `n_axes` larger than \eqn{n - 1} is reduced to \eqn{n - 1}.
 #'

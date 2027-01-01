@@ -160,7 +160,7 @@ its stress is higher. Heavily tied data (e.g. Jaccard or Bray-Curtis on
 few taxa or rarefied counts) have many local minima of similar stress, and
 benefit from more \code{n_starts}; see \code{n_best}.
 
-Distances count as tied when they are within \eqn{10^{-15}} times the
+Distances count as tied when they are within \eqn{10^{-13}} times the
 largest distance of the first of their group (sorted increasingly), which
 absorbs rounding error in how they were computed.
 
@@ -216,8 +216,9 @@ changes the stress.
 stops when it falls by no more than \code{tol}, so that \code{tol = 0} stops once
 stress no longer falls.
 \item scikit-learn's tie tolerance is an absolute \eqn{10^{-15}}; \code{nmds()}'s is
-relative to the largest distance, so that results don't depend on the
-units of \code{dm}.
+\eqn{10^{-13}}, and relative to the largest distance, so that results
+don't depend on the units of \code{dm}, and that distances made of sums or
+logarithms, whose rounding errors are larger than \eqn{10^{-15}}, still tie.
 \item scikit-learn computes distances on the plot with the expansion
 \eqn{|x|^2 - 2 x \cdot y + |y|^2}, and replaces distances of 0 by
 \eqn{10^{-5}} in the Guttman transform; \code{nmds()} computes them
@@ -276,6 +277,14 @@ value near 1, so \code{dm * 2^p} gives exactly the same result times
 ordination, distances above \eqn{10^{150}} are rejected.) Results can
 still differ in the last bits between computers or compilers, as for any
 floating point code.
+
+Symmetric data (a grid, a cube, samples all as far from each other) have
+several solutions that are as good, or nearly, and the last digits of \code{dm}
+would choose among them, which differ when another package or computer made
+the distances. So where two samples that are apart have the same sum of
+squared distances, as only a symmetry gives them, the distances are first
+rounded, to some 7 digits of the largest. Then the same data give the same
+solution. Any other \code{dm} is used as it is.
 
 \code{n_axes} larger than \eqn{n - 1} is reduced to \eqn{n - 1}.
 }

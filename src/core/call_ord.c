@@ -303,6 +303,47 @@ void mi_smacof (const double *dm, int n, int k, mi_smacof_t *s) {
   s->n_best    = 0;
   for (int j = 0; j < m; j++) s->n_best += r.stress_all[j] <= s->stress * (1 + 1e-3);
 }
+
+// In steps of 2^-bits of a power of 2 that is up to twice the largest. What is halfway
+// between two, or below that by up to 1e-6 of a step, goes up. Numbers that are the same
+// but for rounding are then the same bits.
+void mi_in_steps (const double *x, size_t n, int bits, double *y) {
+  double top = 0;
+  int    e;
+  for (size_t i = 0; i < n; i++) if (x[i] > top) top = x[i];
+  (void) frexp(top * (1 + 1e-9), &e);
+  if (e < -900) { if (y != x) memcpy(y, x, n * sizeof(double)); return; }   // (Steps that no double has.)
+  double step = ldexp(1, e - bits);
+  for (size_t i = 0; i < n; i++) y[i] = floor(x[i] / step + 0.5 + 1e-6) * step;
+}
+
+// Whether the distances are those of something symmetric: two samples that are apart
+// have the same sum of squared distances, as any two that a symmetry has in each other's
+// place. (Within 1e-12: rounding parts them by some 1e-15. Without a symmetry, of 5,000
+// samples' sums two are as near in 1 table of 10,000.) Duplicates of a sample are not apart.
+typedef struct { double sum; int i; } sum_of_t;
+static int by_sum (const void *a, const void *b) {
+  const sum_of_t *x = (const sum_of_t *) a, *y = (const sum_of_t *) b;
+  return x->sum != y->sum ? (x->sum > y->sum) - (x->sum < y->sum) : (x->i > y->i) - (x->i < y->i);
+}
+static int symmetric (const double *dm, int n, double top) {
+  sum_of_t *s = (sum_of_t *) mi_alloc((size_t) n, sizeof(sum_of_t));
+  for (int i = 0; i < n; i++) s[i] = (sum_of_t) { 0, i };
+  for (int j = 0; j < n; j++) {
+    const double *d = dm + dist_col_start(j, n);
+    double        own = 0;
+    for (int i = j + 1; i < n; i++) { double v = d[i - j - 1] / top; v *= v; own += v; s[i].sum += v; }
+    s[j].sum += own;
+  }
+  qsort(s, (size_t) n, sizeof(sum_of_t), by_sum);
+  for (int first = 0, i = 1; i < n; i++) {   // (Each with the first of those as large: duplicates are all at one place.)
+    if (s[i].sum - s[first].sum > 1e-12 * s[i].sum) { first = i; continue; }
+    int a = s[first].i < s[i].i ? s[first].i : s[i].i, b = s[first].i < s[i].i ? s[i].i : s[first].i;
+    if (dm[dist_col_start(a, n) + (size_t) (b - a - 1)] > 1e-9 * top) return 1;
+  }
+  return 0;
+}
+
 static mi_node *smacof (const mi_node *args, int metric) {
 
   mi_frame_t f;
@@ -334,8 +375,19 @@ static mi_node *smacof (const mi_node *args, int metric) {
     for (size_t p = 0; p < len; p++) if (d.dm[p] > mx) mx = d.dm[p];
     if (mx <= 0) mi_input_error("dm", NULL, "`dm` must have at least one distance greater than 0.");
 
+    // The PCoA of symmetric distances is symmetric too: a saddle of the stress, which the
+    // iterations leave in the direction of the last bits, to one of several layouts. So
+    // these are taken in steps, and then all that follows is the same everywhere
+    // (plans/perturbation.md, "MDS of symmetric data"). Any others are taken as they are.
+    const double *dm = d.dm;
+    if (symmetric(dm, n, mx)) {
+      double *v = d.own ? d.own : doubles(len);
+      mi_in_steps(dm, len, 24, v);
+      dm = v;
+    }
+
     mi_smacof_t s = { starts, maxit, f.seed, f.cpus, metric, ties && strcmp(ties->v.s[0], "primary") == 0, 1, tol, NULL, points, 0, 0, 0, 0, 0 };
-    mi_smacof(d.dm, n, k, &s);
+    mi_smacof(dm, n, k, &s);
     best      = s.best;
     stress    = s.stress;
     iters     = s.iters;
