@@ -166,6 +166,12 @@
 #' still differ in the last bits between computers or compilers, as for any
 #' floating point code.
 #'
+#' The distances of symmetric data (a grid, a cube, samples all as far from
+#' each other) are first rounded, to some 7 digits of the largest, so that
+#' their last digits don't choose among several solutions that are as good:
+#' see [nmds()]. Distances in a plane, say, are then recovered to 7 digits,
+#' not 15. Any other `dm` is used as it is.
+#'
 #' `n_axes` larger than \eqn{n - 1} is reduced to \eqn{n - 1}.
 #'
 #' @references

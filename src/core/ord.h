@@ -91,6 +91,8 @@ typedef struct {
   int           converged, iters, best, n_best;
 } mi_smacof_t;
 void     mi_smacof(const double *dm, int n, int k, mi_smacof_t *s);
+// x (n numbers from 0) in whole steps of 2^-bits of the largest, to y, which may be x.
+void     mi_in_steps(const double *x, size_t n, int bits, double *y);
 
 //======================================================
 // Tests by permutation (R/mieco_test.r, R/design.r), for a test of an

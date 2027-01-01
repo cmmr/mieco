@@ -202,8 +202,8 @@
   expect_identical(res$n_zero,   as.double(sum(d_jacc == 0)))
   expect_identical(res$n_groups, as.double(length(unique(d_jacc[d_jacc > 0]))))
 
-  # Values within 1e-15 of the largest of a group's first value are tied,
-  # as in scikit-learn, even when chains of such values cross the
+  # Values within 1e-13 of the largest of a group's first value are tied
+  # (scikit-learn: 1e-15), even when chains of such values cross the
   # boundaries of the parallel tie scan.
   set.seed(3)
   n     <- 400; N <- n * (n - 1) / 2
@@ -213,7 +213,7 @@
   d     <- structure(v, class = 'dist', Size = n, Diag = FALSE, Upper = FALSE)
   sv    <- sort(v)
   first <- -1; groups <- 0
-  for (x in sv) if (x > first && x - first >= 1e-15) { groups <- groups + 1; first <- x }
+  for (x in sv) if (x > first && x - first >= 1e-13) { groups <- groups + 1; first <- x }
   res   <- engine(d, k = 1L, n_starts = 1L, max_iters = 0L, cpus = 2L)
   expect_identical(res$n_groups, groups)
   expect_true(groups < N - 10000)

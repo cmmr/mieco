@@ -195,6 +195,12 @@ every ordination, distances above \eqn{10^{150}} are rejected.) Results can
 still differ in the last bits between computers or compilers, as for any
 floating point code.
 
+The distances of symmetric data (a grid, a cube, samples all as far from
+each other) are first rounded, to some 7 digits of the largest, so that
+their last digits don't choose among several solutions that are as good:
+see \code{\link[=nmds]{nmds()}}. Distances in a plane, say, are then recovered to 7 digits,
+not 15. Any other \code{dm} is used as it is.
+
 \code{n_axes} larger than \eqn{n - 1} is reduced to \eqn{n - 1}.
 }
 \section{Ordination result}{

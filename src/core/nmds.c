@@ -152,9 +152,11 @@
 
 // A dissimilarity starts a new tie group when it is at least
 // NMDS_TIE_TOL times the largest dissimilarity above the group's
-// first one, as scikit-learn compares with np.finfo(float64)
-// .resolution (1e-15, absolute).
-#define NMDS_TIE_TOL 1e-15
+// first one. scikit-learn compares with np.finfo(float64)
+// .resolution, 1e-15 and absolute: less than the rounding errors
+// of sums and logarithms, which split ties and so gave another
+// solution (plans/perturbation.md, "MDS of symmetric data").
+#define NMDS_TIE_TOL MI_TIE
 
 // Start states.
 #define ST_INIT   0

@@ -219,6 +219,36 @@ for (fn in c('tsne', 'phate')) {
 
 
 #--------------------------------------------------
+# mds() and nmds(): the distances of something symmetric are taken in steps, as the start is a saddle
+# that the last bits leave. Any others are taken as they are: in steps they would move by some 1e-7, so
+# that neither kind may be taken for the other by the last bits. And in nmds(), distances that tie
+# within 1e-13 of the largest are a tie, where 1e-15 split them.
+#--------------------------------------------------
+nudge <- function (d, seed, ulps) { set.seed(seed); d[] <- as.vector(d) * (1 + sample(-ulps:ulps, length(d), TRUE) * 2^-52); d }
+WAYS  <- list(
+  mds    = list(list(), list(n_starts = 0L), list(n_axes = 1L), list(n_axes = 3L)),
+  nmds   = list(list(), list(n_starts = 0L), list(n_axes = 1L), list(ties = 'secondary')) )
+even   <- c(ties[c('turned', 'wide', 'logs', 'grid', 'cube', 'same')], grids[c('rect', 'line')], list(
+  equal  = as.dist(1 - diag(30)),
+  hyper  = dist(expand.grid(0:1, 0:1, 0:1, 0:1, 0:1)),
+  nearly = dist(cbind(rep(1:10, 10L), rep((1:10) * (1 + 1e-10), each = 10L))) ))
+uneven <- c(ties['few'], others[c('norm', 'counts', 'groups')], list(iris = bray(named(as.matrix(iris[c(1:30, 101:130), 1:4])))))
+for (fn in names(WAYS)) for (how in WAYS[[fn]]) {
+  call <- function (d) quiet(do.call(fn, c(list(d, cpus = 1L), how)))
+  for (nm in names(even))   { plain <- call(even[[nm]]);   for (u in c(1L, 8L)) for (s in 1:2) expect_identical(layout(call(nudge(even[[nm]], s, u))), layout(plain), info = paste(fn, deparse(how), nm, u, s)) }
+  for (nm in names(uneven)) { plain <- call(uneven[[nm]]); for (u in c(1L, 8L)) for (s in 1:2) expect_true(moved(plain, call(nudge(uneven[[nm]], s, u))) < 1e-9, info = paste(fn, deparse(how), nm, u, s)) }
+}
+# In steps or not: the coordinates of a plane to 7 digits, or to 13.
+flat <- function (d) max(abs(as.vector(dist(unclass(mds(d, n_starts = 0L)))) - as.vector(d)))
+expect_true(flat(ties$grid) > 1e-10 && flat(ties$grid) < 1e-6)
+set.seed(8)
+expect_true(flat(dist(matrix(rnorm(80L), 40L))) < 1e-12)
+# The caller's distances stay as they were.
+d <- ties$cube + 0; was <- as.vector(d) + 0; invisible(quiet(mds(d, n_starts = 0L))); expect_identical(as.vector(d), was)
+expect_identical(layout(quiet(mds(as.matrix(d)))), layout(quiet(mds(d))))
+
+
+#--------------------------------------------------
 # All three: the same bits again, and for any number of threads (enough samples that there are several).
 #--------------------------------------------------
 wide_grid <- dist(expand.grid(1:30, 1:20))

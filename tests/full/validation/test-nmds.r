@@ -113,8 +113,8 @@
   # Tied dissimilarities and zeros are recognized. ====
 
 
-  # Values within 1e-15 of the largest of a group's first value are tied,
-  # as in scikit-learn, even when chains of such values cross the
+  # Values within 1e-13 of the largest of a group's first value are tied
+  # (scikit-learn: 1e-15), even when chains of such values cross the
   # boundaries of the parallel tie scan.
   set.seed(3)
 

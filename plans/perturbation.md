@@ -398,7 +398,7 @@ rank correlation to 0.011, less than the spread of the seeds. Stored again: 103 
 | `mds()` | **the cube 8 of 8, 2.0; all as far 3 of 8, 1.9** | `phate()`'s saddle: the same SMACOF, from the same kind of start (up to 600 samples) |
 | `nmds()` | **the cube 8 of 8, 2.0; all as far 8 of 8, 1.9** | the same |
 
-**Left**, not changed: `mds()` and `nmds()` of such data. `steps_of()` on their distances would settle them as it did `phate()`; what it would change elsewhere is not measured.
+**Left**: `mds()` and `nmds()` of such data: mended after this, "MDS of symmetric data", below.
 
 **The test**: `test-tied_neighbours.r` (the start's bits on every layout, and the layout that moved), `test-largevis.r` (the steps, by hand), `test_determined_layouts()`, `ties.r` (`largevis_200`, on a table of 1,500).
 
@@ -438,6 +438,56 @@ stretched by 1e-12 to 1e-6, a ring, likewise) the last bits turn the axes: 315 o
 
 **The test**: `test_low_rank()` in `test_core.c` (the solver's steps; those of a whole `phate()` by the times that it asks for an interrupt), `test-pcoa.r`, `test-tied_neighbours.r`.
 
+## MDS of symmetric data, 2027-01-01
+
+What moved `mds()` and `nmds()` when the last bits of the distances did, in 78 tables and 9 or 10 sets of options, measured on 2026-12-31: of tables without ties, none. Of symmetric ones, as `phate()`: the PCoA is a saddle, and with random starts too (4, or 20)
+the best of several layouts that are all but as good was another. And `nmds()` of any table with ties (Jaccard, sparse counts), in nearly every try, once the noise was 8 last bits: its ties were those within 1e-15 of the largest distance, which that splits. (That much is more than most distances have: of 12 metrics on 16 studies,
+only `jsd()` of presence and absence had ties wider than 1e-15, in 5.)
+
+**The rules** (decided by the owner, 2027-01-01: both, and not to round every table, which would have moved the others by 1e-7 to 5e-3, and stored outcomes):
+
+1. `nmds()`: ties within `MI_TIE`, 1e-13 of the largest distance (`NMDS_TIE_TOL`). scikit-learn has 1e-15, absolute.
+2. Both: where two samples that are apart have the same sum of squared distances, within 1e-12, the distances are taken in steps of 2^-24 of a power of 2 that is up to twice the largest (`symmetric()`, `mi_in_steps()`, `call_ord.c`). A symmetry that puts one sample in another's place gives both the same sum; without one, sums of 5,000 samples
+are as near in 1 table of 10,000. Duplicates of a sample have the same sum too, but aren't apart. It takes one pass over the distances, and a copy of them only where it finds a symmetry.
+
+The start is the PCoA of the *rounded* distances, as `phate()`'s. That of the distances as they are, rounded after, was tried beside it, on the symmetric tables, the same with one or two axes stretched by 1e-12 to 1e-6, and the studies:
+
+| | Start of the rounded distances | Of the others, rounded after |
+|:--|:--|:--|
+| symmetric tables, tries that moved | 0 of 1,224 | 109 |
+| stretched ones | 0 of 1,296 | 882 |
+| stress above that of before, at worst | 0.0002 (a study: 0.009; stretched: 0.05) | 0.54 |
+
+**Before and after**, the last bits moved by 1 and by 8, 2 to 6 times each (tries that move by more than 1e-9):
+
+| | `mds()`, 1 and 8 | `nmds()`, 1 and 8 | Now, all options |
+|:--|:--|:--|:--|
+| symmetric (12 tables) | 18 and 27 of 92 | 36 and 64 of 92 | 0 of 1,224 |
+| no ties (20 to 21; now to 600 samples) | 0 and 0 of 110 | 0 and 0 of 108 | 0 of 2,016, all the same bits as before |
+| some ties (10; now 13) | 0 and 0 of 80 | 0 and 80 of 80 | 0 of 1,404, all the same bits as before |
+| studies (24; now 36) | 8 and 8 of 192 | 16 and 112 of 192 | 3 of 3,888 |
+
+(Before: the defaults alone, 8 times each, 2 to 4 of the larger ones.)
+
+What still moves: `mds(n_axes = 1)` of one study (`random9`, Jaccard), in 3 of 6 tries at 8 last bits, by 0.07, as before. It is no symmetry: on a line, two samples 0.11 apart come to lie on the same point in the second step, and the last bits say which of them goes left.
+
+**Stress where the rule acts**, against that of the same distances before:
+
+| 15 tables, 9 calls each | |
+|:--|:--|
+| the same, to 1e-6 | 113 |
+| lower, by up to 0.002 | 13 |
+| higher, by up to 0.0002 | 6 |
+| higher by more: one study (`random4`, Jaccard), `nmds()` | 0.0007 to 0.0017; 0.0007 to 0.0098 from the PCoA alone; 0.082 to 0.087 on one axis |
+
+The last is a table that two axes all but fit: there the noise chose among solutions of 0.0006 to 0.07.
+
+The stretched tables are the same as the symmetric ones to 10 digits, and have their layout now: on one axis up to 0.05 more stress than the one that the stretching chose.
+
+**What changed in results.** Every table without a symmetry has the same bits. No stored outcome was beyond its tolerance, and none was stored again.
+
+**The test**: `test-tied_neighbours.r` (11 symmetric tables and 5 others, by 1 and 8 last bits; a table taken for the other kind would move by 1e-7), `test-nmds.r` (the tolerance), `ties.r` (both functions, 7 ways).
+
 ## In short, as the survey found it (2026-12-28)
 
 - 291,196 calls of all 291 native functions and six `predict()` methods: **199 clean** (nothing above 1e-12), **8 steady** (nothing above 1e-9), **90 that move**. Of the 90, 37 (distances, and `count_rollup()`)
@@ -456,7 +506,7 @@ stretched by 1e-12 to 1e-6, a ring, likewise) the last bits turn the axes: 315 o
 | `build.sh <dir>` | builds the R package linked to it, and four other builds of the C code; changes nothing in the repository or in a normal build |
 | `run.sh <dir>` | **the survey: builds, runs everything, writes the tables** (some two hours on four cores) |
 | `stored.r`, `study.r`, `calls.py`, `predict.r`, `figures.r` | the calls (below) |
-| `ties.r` | the ordinations that start from nearest neighbours, on ten layouts whose distances tie and five more; fails when one of those that are determined moves |
+| `ties.r` | the ordinations that start from nearest neighbours, on eleven layouts whose distances tie and five more; fails when one of those that are determined moves |
 | `where.r` | of one call: the one `exp()` or `log()` whose last bit moves it, its argument, and the C functions that it was called from |
 | `collect.r`, `kinds.csv` | the tables: `kinds.csv` (kinds, places and notes) is written by hand, `survey.csv` and `moved.rds` are the results; `collect.r` says what changed since the last run, and writes the table below |
 
