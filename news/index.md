@@ -2,6 +2,46 @@
 
 ## mieco 0.1.0
 
+- `mieco convert` from a moxi file to a moxi file keeps all that the
+  file holds, but for what the call replaces. With `--data` or `--tree`
+  it made a new study of the counts alone: attributes, `title` among
+  them, other matrices, tables of subjects and the history were gone
+  without a word.
+
+  - `--data` takes the place of all columns of the samples. A column
+    that says what the file’s does stays as it is, and what the file
+    says of a column holds for a new one of its name: its unit, that it
+    is a key, the table that it refers to.
+  - `--tree` takes the place of the tree of the features. Its tips that
+    are no features of the file are left out, and said. They were added
+    to the features.
+  - `file::matrix` names the matrix that the new file uses by default.
+  - `--keys batch=` alone had no effect on a moxi file.
+  - What can’t be kept is said in a note, for a BIOM table too, which
+    has no place for most of what a moxi file holds. So does
+    [`write_biom()`](https://cmmr.github.io/mieco/reference/read_biom.md)
+    of a moxi object.
+  - A result file as `--counts` is converted whole, with its result. Its
+    table of counts was all that was written.
+
+- A moxi file that comes from others has their hashes in `derived_from`,
+  their histories, and a step for what was done, of `mieco convert` and
+  Python’s `Dataset.save()` as of the functions. A step has the hashes
+  of the files that were read (`inputs`) and, for a function, its
+  references (`citations`).
+
+  - In a result file, a tree given beside a moxi file takes the place of
+    that file’s. It was left out.
+
+- `Dataset.save()` in Python and `mieco convert` write the same bytes
+  for the same study, so that it has one hash. Their files had the same
+  content in another order, or compressed otherwise.
+
+- In a moxi file, the attributes and the columns of the history that the
+  format registers have the types that it gives them:
+  [`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)
+  refuses one in which `title` is a number.
+
 - [`plot_composition()`](https://cmmr.github.io/mieco/reference/plot_composition.md),
   [`plot_abundance()`](https://cmmr.github.io/mieco/reference/plot_abundance.md),
   [`plot_ternary()`](https://cmmr.github.io/mieco/reference/plot_ternary.md),

@@ -97,8 +97,9 @@ that needs a library that is larger than mieco.
 ## What is written
 
 What the format has no place for is left out: a tree, and metadata that
-are dates or factors as such (their text is written). A moxi file keeps
-all of it: `mieco convert`
+are dates or factors as such (their text is written). Of a moxi object,
+a message lists what was: its other matrices and tables, attributes, the
+history. A moxi file keeps all of it: `mieco convert`
 ([`mieco_cli()`](https://cmmr.github.io/mieco/reference/mieco_cli.md))
 writes one. A missing count is `null` in JSON, which other programs may
 refuse, and `NA` in a classic table. The time in a JSON file is the

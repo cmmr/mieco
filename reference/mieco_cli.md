@@ -67,7 +67,9 @@ On Windows, add its folder to the `PATH`: `mieco.cmd` there runs it.
 
 - `mieco convert --counts <file> --out <file>` writes a count table,
   with what is known of its samples and features, as a moxi file or as a
-  BIOM table: `mieco convert --help`.
+  BIOM table. A moxi file made from a moxi file keeps all that it holds,
+  but for what `--data`, `--tree` and `--keys` replace:
+  `mieco convert --help`.
 
 - `mieco --version` writes mieco's version.
 
@@ -119,8 +121,11 @@ What the command writes:
 - `--result <file>`: the whole result, for the next command, for R or
   Python, or for any program that reads moxi files
   (<https://github.com/cmmr/moxi>): the study that the command was given
-  and, beside it, the result as matrices and tables of the format. Where
-  an argument takes such a file, it takes the result when that is of its
+  and, beside it, the result as matrices and tables of the format. Of a
+  moxi file that was given, all goes along, its history too, to which
+  the command is added; columns of `--data` take the place of those of
+  the same names, and `--tree` that of the file's tree. Where an
+  argument takes such a file, it takes the result when that is of its
   kind (`--dm bray.moxi`), else the study (`--data bray.moxi`).
 
 - `--plot <file>`: a figure, `.svg`, `.pdf` or `.png`. `--plot.type`

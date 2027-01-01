@@ -46,7 +46,8 @@ matrices and tables where they have a place there: distances and
 coordinates are matrices, and alpha diversities are columns of the
 samples' metadata, for
 [`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md) and
-other programs. It also has the sentences and references of
+other programs. Its history has a step for the function, with the
+arguments and what to cite. It also has the sentences and references of
 [`methods_text()`](https://cmmr.github.io/mieco/reference/methods_text.md),
 and the time, which is the current one, or that of the environment
 variable `SOURCE_DATE_EPOCH` where output has to be the same on every

@@ -151,7 +151,8 @@ needs a library that is larger than mieco. <code>biom convert -i table.biom -o t
 
 
 <p>What the format has no place for is left out: a tree, and metadata that are
-dates or factors as such (their text is written). A moxi file keeps all of
+dates or factors as such (their text is written). Of a moxi object, a message
+lists what was: its other matrices and tables, attributes, the history. A moxi file keeps all of
 it: <code>mieco convert</code> (<code><a href="mieco_cli.html">mieco_cli()</a></code>) writes one. A missing count is <code>null</code> in
 JSON, which other programs may refuse, and <code>NA</code> in a classic table. The time in
 a JSON file is the current one, or that of the environment variable

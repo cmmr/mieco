@@ -162,9 +162,12 @@ for how they are handled.
 mieco only reads studies from moxi files; its own results it writes and
 reads too
 ([`write_result()`](https://cmmr.github.io/mieco/reference/write_result.md)).
-The moxi R package also writes studies, makes such objects from matrices
-and data frames, and turns their trees into `phylo` objects; mieco
-doesn't need it.
+`mieco convert`
+([`mieco_cli()`](https://cmmr.github.io/mieco/reference/mieco_cli.md))
+makes a moxi file from another, with other metadata, tree or keys and
+all else as it was. The moxi R package also writes studies, makes such
+objects from matrices and data frames, and turns their trees into
+`phylo` objects; mieco doesn't need it.
 
 ## See also
 

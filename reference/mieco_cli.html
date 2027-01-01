@@ -111,8 +111,9 @@ result file of <code><a href="random_forest.html">random_forest()</a></code>, <c
 <code><a href="elastic_net.html">elastic_net()</a></code>, <code><a href="splsda.html">splsda()</a></code> or <code><a href="diablo.html">diablo()</a></code>, predicts for new samples: see
 <code><a href="predict.mieco.html">predict.mieco()</a></code>, and <code>mieco predict --help</code>.</p></li>
 <li><p><code>mieco convert --counts &lt;file&gt; --out &lt;file&gt;</code> writes a count table, with
-what is known of its samples and features, as a moxi file or as a BIOM table:
-<code>mieco convert --help</code>.</p></li>
+what is known of its samples and features, as a moxi file or as a BIOM table. A moxi
+file made from a moxi file keeps all that it holds, but for what <code>--data</code>, <code>--tree</code> and
+<code>--keys</code> replace: <code>mieco convert --help</code>.</p></li>
 <li><p><code>mieco --version</code> writes mieco's version.</p></li>
 </ul></div>
     <div class="section level2">
@@ -146,7 +147,9 @@ for distances as a square table.</p></li>
 <li><p><code>--result &lt;file&gt;</code>: the whole result, for the next command, for R or Python,
 or for any program that reads moxi files (<a href="https://github.com/cmmr/moxi" class="external-link">https://github.com/cmmr/moxi</a>): the
 study that the command was given and, beside it, the result as matrices and
-tables of the format. Where an argument takes such a file, it takes the result
+tables of the format. Of a moxi file that was given, all goes along, its history
+too, to which the command is added; columns of <code>--data</code> take the place of those of the
+same names, and <code>--tree</code> that of the file's tree. Where an argument takes such a file, it takes the result
 when that is of its kind (<code>--dm bray.moxi</code>), else the study (<code>--data bray.moxi</code>).</p></li>
 <li><p><code>--plot &lt;file&gt;</code>: a figure, <code>.svg</code>, <code>.pdf</code> or <code>.png</code>. <code>--plot.type</code>
 chooses which, and <code>--plot.&lt;argument&gt;</code> gives the plot's own arguments
