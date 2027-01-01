@@ -219,10 +219,10 @@ def test_what_a_step_says_of_its_run(tmp_path, monkeypatch):
         assert environment["binding"] == {"name": "Python", "version": platform.python_version()}
         assert environment["mieco"] == mieco.__version__ and environment["packages"]["numpy"] == np.__version__
         assert 0 <= said["duration"] < 60 and abs(said["time"] / 1e6 - time.time()) < 600
-    # The call's own duration, however often it is written; a conversion's is another each time.
+    # The call's own duration, however often it is written. (A conversion is timed anew each time, which
+    # two quick ones need not show.)
     assert step(tmp_path / "0.moxi")["duration"] == step(tmp_path / "1.moxi")["duration"]
     assert content(tmp_path / "study0.moxi") == content(tmp_path / "study1.moxi")
-    assert content(tmp_path / "study0.moxi", plain=False) != content(tmp_path / "study1.moxi", plain=False)
     # A result that no call made here has none; nor any, where output is to be the same on every run.
     mieco.Result(result.node).save(tmp_path / "x.moxi")
     assert "duration" not in step(tmp_path / "x.moxi")

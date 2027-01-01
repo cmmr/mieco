@@ -31,18 +31,27 @@ static void axis_out (const dump_t *d, uint32_t axis) {
   text_out(d, a.name);
 }
 
+// A whole number in digits. (Not "%lld": Windows' old runtime has none.)
+static void whole_out (const dump_t *d, int negative, uint64_t v) {
+  char buf[24], *at = buf + sizeof buf;
+  *--at = '\0';
+  do { *--at = (char) ('0' + (int) (v % 10)); v /= 10; } while (v);
+  if (negative) *--at = '-';
+  mi_out(d->out, at);
+}
+
 // Element i of an array of numbers.
 static void number_out (const dump_t *d, uint8_t type, const void *x, uint64_t i) {
   switch (type) {
     case MOXI_BOOL:    mi_out(d->out, MOXI_BIT((const uint8_t *) x, i) ? "true" : "false"); return;
     case MOXI_FLOAT32: mi_out_number(d->out, ((const float *)  x)[i]); return;
     case MOXI_FLOAT64: mi_out_number(d->out, ((const double *) x)[i]); return;
-    case MOXI_UINT64:  mi_out(d->out, mi_text("%llu", (unsigned long long) ((const uint64_t *) x)[i])); return;
+    case MOXI_UINT64:  whole_out(d, 0, ((const uint64_t *) x)[i]); return;
   }
   long long v = type == MOXI_INT8 ? ((const int8_t *) x)[i] : type == MOXI_INT16 ? ((const int16_t *) x)[i] : type == MOXI_INT32 ? ((const int32_t *) x)[i]
               : type == MOXI_INT64 ? ((const int64_t *) x)[i] : type == MOXI_UINT8 ? ((const uint8_t *) x)[i] : type == MOXI_UINT16 ? ((const uint16_t *) x)[i]
               : (long long) ((const uint32_t *) x)[i];
-  mi_out(d->out, mi_text("%lld", v));
+  whole_out(d, v < 0, v < 0 ? (uint64_t) 0 - (uint64_t) v : (uint64_t) v);
 }
 
 // The type of an array, and its values. `hide`, a column of a history: of mieco's steps, only
