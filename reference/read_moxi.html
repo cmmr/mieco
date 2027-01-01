@@ -205,7 +205,10 @@ they are handled.</p>
 
 <p>mieco only reads studies from moxi files; its own results it writes and reads
 too (<code><a href="write_result.html">write_result()</a></code>). <code>mieco convert</code> (<code><a href="mieco_cli.html">mieco_cli()</a></code>) makes a moxi file from another, with
-other metadata, tree or keys and all else as it was. The <span class="pkg">moxi</span> R package also writes studies,
+other metadata, tree or keys and all else as it was. The history of what mieco writes has a step for
+it, which says when it was run (<code>time</code>), for how many seconds (<code>duration</code>), and with which versions
+(<code>environment</code>), so two runs of one command write files with the same content and other bytes
+(<code><a href="write_result.html">write_result()</a></code> says how to get the same bytes). The <span class="pkg">moxi</span> R package also writes studies,
 makes such objects from matrices and data frames, and turns their trees
 into <code>phylo</code> objects; mieco doesn't need it.</p>
     </div>

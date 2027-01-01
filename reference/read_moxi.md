@@ -165,9 +165,14 @@ reads too
 `mieco convert`
 ([`mieco_cli()`](https://cmmr.github.io/mieco/reference/mieco_cli.md))
 makes a moxi file from another, with other metadata, tree or keys and
-all else as it was. The moxi R package also writes studies, makes such
-objects from matrices and data frames, and turns their trees into
-`phylo` objects; mieco doesn't need it.
+all else as it was. The history of what mieco writes has a step for it,
+which says when it was run (`time`), for how many seconds (`duration`),
+and with which versions (`environment`), so two runs of one command
+write files with the same content and other bytes
+([`write_result()`](https://cmmr.github.io/mieco/reference/write_result.md)
+says how to get the same bytes). The moxi R package also writes studies,
+makes such objects from matrices and data frames, and turns their trees
+into `phylo` objects; mieco doesn't need it.
 
 ## See also
 

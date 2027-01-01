@@ -103,10 +103,16 @@ result.</p>
 itself, it has the result's numbers as the format's own matrices and
 tables where they have a place there: distances and coordinates are matrices, and
 alpha diversities are columns of the samples' metadata, for <code><a href="read_moxi.html">read_moxi()</a></code> and
-other programs. Its history has a step for the function, with the arguments and what to
-cite. It also has the sentences and references of
-<code><a href="methods_text.html">methods_text()</a></code>, and the time, which is the current one, or that of the environment
-variable <code>SOURCE_DATE_EPOCH</code> where output has to be the same on every run.</p>
+other programs. It also has the sentences and references of <code><a href="methods_text.html">methods_text()</a></code>.</p>
+<p>Its history has a step for the function: the arguments, what to cite, and</p><ul><li><p><code>time</code>: when the file was written.</p></li>
+<li><p><code>environment</code>: what it was written with, as JSON: the operating system and the
+architecture, the versions of mieco, of its core and of R, and those of the packages that
+take part.</p></li>
+<li><p><code>duration</code>: the seconds that the function's call took. It is known for the results of
+the last 64 calls of a session, and missing for any other, such as one that <code><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS()</a></code> gave.</p></li>
+</ul><p>So two files of one result have the same content, but not the same bytes. Where output
+has to be the same on every run, set the environment variable <code>SOURCE_DATE_EPOCH</code>, seconds
+since 1970: the time is then that, and no duration is written.</p>
 <p>The table of counts that a result was made from isn't in it, unless the
 command-line program wrote it.</p>
     </div>

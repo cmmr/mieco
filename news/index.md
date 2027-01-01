@@ -32,10 +32,24 @@
 
   - In a result file, a tree given beside a moxi file takes the place of
     that file’s. It was left out.
+  - A step also says what it ran with (`environment`: the system, the
+    versions of mieco, of its core and of R, Python or the program in C,
+    and of the packages that take part), and how long it took
+    (`duration`, in seconds: of a function, its own call, without
+    reading and writing files; of a conversion, until the file is
+    written).
+    [`write_result()`](https://cmmr.github.io/mieco/reference/write_result.md)
+    in R knows the duration of a result of the last 64 calls of the
+    session, and leaves it out of any other.
 
-- `Dataset.save()` in Python and `mieco convert` write the same bytes
-  for the same study, so that it has one hash. Their files had the same
-  content in another order, or compressed otherwise.
+- `Dataset.save()` in Python and `mieco convert` write the same content
+  for the same study, in the same order. Two files of one study are not
+  the same bytes, though, and their hashes differ, also when one command
+  is run twice: they say when they were written, how long it took and
+  with what, and arrays that a file has already are copied as they are
+  and not compressed again. With the environment variable
+  `SOURCE_DATE_EPOCH`, a command gives the same bytes on every run, as
+  before: the time is that, and no duration is recorded.
 
 - In a moxi file, the attributes and the columns of the history that the
   format registers have the types that it gives them:
@@ -636,6 +650,15 @@
     figure’s size, and where rounding chose the layout it may be
     another. A distance that ties with a sample’s bandwidth is that
     bandwidth, also for a `decay` of billions.
+  - Fixed: **[`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md)
+    of distances between points in few dimensions, written with 9 or 10
+    digits** (as a text file has them) took thousands of times as long
+    as other distances, seconds for 150 samples, and ended with a
+    warning that it had not converged. It now takes a few milliseconds.
+    So did all that uses the same solver,
+    [`phate()`](https://cmmr.github.io/mieco/reference/phate.md) with a
+    large `t` among them. Results that had converged change in their
+    last digits.
   - [`splsda()`](https://cmmr.github.io/mieco/reference/splsda.md),
     [`splsda_tune()`](https://cmmr.github.io/mieco/reference/splsda_tune.md)
     and [`diablo()`](https://cmmr.github.io/mieco/reference/diablo.md)
