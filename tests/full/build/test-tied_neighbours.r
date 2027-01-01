@@ -189,6 +189,34 @@ for (nm in names(c(ties, others[c('norm', 'counts', 'groups')], grids[c('rect', 
   }
 }
 
+# Also where the eigenvalues of its start all but tie, as on a grid that is a billionth longer than
+# wide: the start is that of the rounded distances, and so the same bits. (Made of the distances as they
+# are, and rounded after, the start turns by the last bits.)
+for (more in c(1e-12, 1e-10, 1e-8)) {
+  d     <- dist(cbind(rep(1:10, 10L), rep((1:10) * (1 + more), each = 10L)))
+  plain <- quiet(phate(d))
+  for (s in 1:3) expect_true(moved(plain, quiet(phate(jitter(d, s)))) < 1e-9, info = paste('phate, a grid stretched by', more, s))
+}
+# After a long walk the potential distances are of low rank, and in steps they have noise of 1e-9: the
+# solver of its start needs some steps, where it took 10,000 (LZ_SMALL, src/core/lanczos.c).
+for (t in c(40L, 60L, 130L)) for (k in c(5L, 15L)) for (h in c(0, 0.5, 1)) {
+  v    <- .Call(C_phate, as.double(grids$rect), 84L, k, 40, t, 100L, h, 1L)$potential
+  step <- 2^(floor(log2(max(v))) + 1 - 30)
+  x    <- .Call(C_pcoa, floor(v / step + 0.5 + 1e-6) * step, 84L, 2L, 1L)
+  expect_true(x$converged && x$steps <= 100L, info = paste('phate, t', t, k, h, x$steps))
+}
+# The distances are the caller's, and stay as they were; of a matrix the same layout.
+for (fn in c('tsne', 'phate')) {
+  call <- function (d) quiet(if (fn == 'tsne') tsne(d, max_iters = 50L) else phate(d))
+  d    <- others$counts + 0
+  was  <- as.vector(d) + 0
+  m    <- as.matrix(d)
+  kept <- m + 0
+  expect_identical(layout(call(d)), layout(call(m)), info = fn)
+  expect_identical(as.vector(d), was, info = fn)
+  expect_identical(m, kept, info = fn)
+}
+
 
 #--------------------------------------------------
 # All three: the same bits again, and for any number of threads (enough samples that there are several).

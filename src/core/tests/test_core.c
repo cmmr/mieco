@@ -74,6 +74,9 @@ static int n_fail = 0;
 // don't suffice for all. (MIECO_STARVE_TELL: says how long each took.)
 //======================================================
 static int starving = 0;   // Then nobody listens to what a call says.
+// One call, made once (mieco_call() is made again and again below).
+static int once_call (const char *fn, const mi_node *args, mi_pool *pool, mi_node **res) { return mieco_call(fn, args, pool, res); }
+
 #ifdef MIECO_TEST_WRAP
 void *__real_malloc(size_t n);
 void *__real_calloc(size_t n, size_t size);
@@ -5660,6 +5663,60 @@ static void test_tied_neighbours (void) {
 }
 
 //======================================================
+// The eigen-solver on distances of low rank and noise, as of points in a plane that were
+// written with 9 digits (LZ_SMALL, lanczos.c): some steps, where it took all 10,000 it may
+// and did not converge. For blocks of 4 and of more (k > 4). And so phate(), whose
+// potential distances are of low rank after a long walk, by the times that the solver
+// asks for an interrupt.
+//======================================================
+static int solver_steps;
+static int count_steps (void) { solver_steps++; return 0; }
+
+static void test_low_rank_inner (void) {
+  enum { N = 120 };
+  static double x[2 * N], d[N * (N - 1) / 2], e[N * (N - 1) / 2], exact[6 * N], points[6 * N];
+  uint32_t r = 24680;
+  for (int i = 0; i < 2 * N; i++) { r = r * 1664525u + 1013904223u; x[i] = (r >> 8) / 1677721.6; }
+  for (int j = 0, q = 0; j < N; j++) for (int i = j + 1; i < N; i++, q++) d[q] = sqrt((x[i] - x[j]) * (x[i] - x[j]) + (x[N + i] - x[N + j]) * (x[N + i] - x[N + j]));
+  for (int k = 2; k <= 6; k += 4) for (int digits = 7; digits <= 11; digits++) {
+    double eig[6], res[6], unit = pow(10, digits - 1);
+    int    steps, ok;
+    (void) pcoa_axes(d, N, 2, 1, exact, eig, res, &steps, &ok);
+    for (int q = 0; q < N * (N - 1) / 2; q++) e[q] = floor(d[q] * unit + 0.5) / unit;
+    (void) pcoa_axes(e, N, k, 1 + digits % 2, points, eig, res, &steps, &ok);
+    if (!(ok && steps <= (k == 2 ? 10 : 200))) fprintf(stderr, "  %d axes, %d digits: %d steps\n", k, digits, steps);
+    CHECK(ok && steps <= (k == 2 ? 10 : 200));
+    CHECK(res[0] < 1e-13 && res[1] < 1e-13 && within(points, exact, 2 * N, 100 / unit));
+  }
+}
+
+static void test_low_rank (void) {
+  if (MI_GUARD()) test_low_rank_inner();
+  CHECK(mi_end() == MI_OK);
+
+  enum { WIDE = 12, N = WIDE * 7 };
+  static double d[N * (N - 1) / 2];
+  mi_hooks_t mine = { .warning = no_warning, .message = no_message, .interrupted = count_steps }, others = { .warning = keep_warning, .message = keep_message };
+#ifdef MIECO_TEST_WRAP
+  others.interrupted = interrupted;
+#endif
+  mi_set_hooks(&mine);
+  for (int j = 0, q = 0; j < N; j++) for (int i = j + 1; i < N; i++) { double a = i % WIDE - j % WIDE, b = i / WIDE - j / WIDE; d[q++] = sqrt(a * a + b * b); }
+  for (int t = 40; t <= 60; t += 20) {
+    mi_pool *pool = mi_pool_new();
+    mi_node *dm = mi_node_wrap(pool, MI_T_DOUBLE, d, N * (N - 1) / 2), *none = mi_node_new(pool, MI_T_LIST, 0), *res = NULL;
+    mi_node_set_attr(pool, dm, "Size", mi_node_integer(pool, N));
+    mi_node_set_attr(pool, dm, "class", mi_node_string(pool, "dist"));
+    solver_steps = 0;
+    CHECK(once_call("phate", more_args(pool, none, "dm", dm, "t", mi_node_integer(pool, t), "n_neighbors", mi_node_integer(pool, 15), NULL), pool, &res) == MIECO_OK);
+    if (solver_steps > 200) fprintf(stderr, "  phate(t = %d): %d steps\n", t, solver_steps);
+    CHECK(solver_steps > 0 && solver_steps <= 200);
+    mi_pool_free(pool);
+  }
+  mi_set_hooks(&others);
+}
+
+//======================================================
 // umap() and phate() of a grid, whose layouts hung on the last bits of the distances,
 // and largevis()'s start
 // (plans/perturbation.md, "UMAP's start", "PHATE's saddles"): the same with those
@@ -6127,6 +6184,7 @@ int main (void) {
   test_hull();
   test_tied();
   test_tied_neighbours();
+  test_low_rank();
   test_determined_layouts();
   test_nameless();
   test_mended();

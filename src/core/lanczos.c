@@ -86,6 +86,20 @@
 // In a tie of LZ_MANY or more, each axis is sought for
 // itself.
 #define LZ_TIED 1e-13
+
+// A new direction of which projecting leaves no more than
+// LZ_SMALL is in the span of the basis but for rounding,
+// or it is a small one of its own: what is left of a product
+// with a matrix of low rank and noise (distances in a plane,
+// written with 9 digits, have noise of 1e-9). Then the
+// residual is of that size too, and only this direction
+// makes it smaller: taken for rounding, and a random vector
+// in its place, it stayed above LZ_TOL_STALL for all of
+// LZ_MAX_STEPS. So it is projected once more: a direction of
+// its own keeps most of its length, and rounding has parts in
+// the basis again. Below LZ_ROUNDING it is rounding.
+#define LZ_SMALL    1e-8
+#define LZ_ROUNDING 1e-12
 #define LZ_NEAR 1e-6
 #define LZ_MANY 64
 
@@ -126,6 +140,46 @@ void lz_fill_random(double *x, size_t n, pcg32_random_t *rng) {
 
 
 //------------------------------------------------------
+// r (n) less its projections onto the ones vector (if
+// `deflate`), the `f` columns of F, the `s` of V and the
+// `kept` of R, one after the other.
+//------------------------------------------------------
+static void project_off(
+    const double *V, int s, const double *R, int kept, double *r, int n,
+    int deflate, const double *F, int f ) {
+
+  if (deflate) center(r, n);
+  for (int z = 0; z < 3; z++) {
+    const double *Q  = z == 0 ? F : z == 1 ? V : R;
+    int           nq = z == 0 ? f : z == 1 ? s : kept;
+    for (int j = 0; j < nq; j++) {
+      const double *q = Q + (size_t) j * n;
+      double        h = dot(q, r, n);
+      for (int i = 0; i < n; i++) r[i] -= h * q[i];
+    }
+  }
+}
+
+
+//------------------------------------------------------
+// Whether r, of length norm0 before projecting and *norm
+// after, is a direction of its own (see LZ_SMALL).
+// Where that takes another projection, *norm is updated.
+//------------------------------------------------------
+static int own_direction(
+    const double *V, int s, const double *R, int kept, double *r, int n,
+    int deflate, const double *F, int f, double norm0, double *norm ) {
+
+  if (*norm > LZ_SMALL * norm0) return 1;
+  if (!(*norm > LZ_ROUNDING * norm0)) return 0;
+  double before = *norm;
+  project_off(V, s, R, kept, r, n, deflate, F, f);
+  *norm = sqrt(dot(r, r, n));
+  return *norm > 0.5 * before;
+}
+
+
+//------------------------------------------------------
 // Orthonormalize the `m` columns of R against the `s`
 // columns of V, the ones vector (if `deflate`), the `f`
 // columns of F, and each other, with two passes of
@@ -152,28 +206,12 @@ int lz_orthonormalize(
 
       double norm0 = sqrt(dot(r, r, n));
 
-      for (int pass = 0; pass < 2; pass++) {
-        if (deflate) center(r, n);
-        for (int j = 0; j < f; j++) {
-          const double *q = F + (size_t) j * n;
-          double        h = dot(q, r, n);
-          for (int i = 0; i < n; i++) r[i] -= h * q[i];
-        }
-        for (int j = 0; j < s; j++) {
-          const double *q = V + (size_t) j * n;
-          double        h = dot(q, r, n);
-          for (int i = 0; i < n; i++) r[i] -= h * q[i];
-        }
-        for (int j = 0; j < kept; j++) {
-          const double *q = R + (size_t) j * n;
-          double        h = dot(q, r, n);
-          for (int i = 0; i < n; i++) r[i] -= h * q[i];
-        }
-      }
+      for (int pass = 0; pass < 2; pass++)
+        project_off(V, s, R, kept, r, n, deflate, F, f);
 
       double norm = sqrt(dot(r, r, n));
 
-      if (norm > 1e-8 * norm0) {
+      if (own_direction(V, s, R, kept, r, n, deflate, F, f, norm0, &norm)) {
         for (int i = 0; i < n; i++) r[i] /= norm;
         kept++;
         break;
@@ -250,7 +288,7 @@ static int orthonormalize_block(
     // of V is as much more of it: once more off everything.
     // (Without, tied eigenvalues made the basis lose its
     // orthogonality, and the Ritz values were anything.)
-    if (norm > 1e-8 * norm0[c] && norm < 0.1 * norm1) {
+    if (norm > LZ_SMALL * norm0[c] && norm < 0.1 * norm1) {
       if (deflate) center(r, n);
       for (int z = 0; z < 3; z++) {
         const double *Q  = z == 0 ? F : z == 1 ? V : R;
@@ -262,7 +300,7 @@ static int orthonormalize_block(
       norm = sqrt(dot(r, r, n));
     }
 
-    if (norm > 1e-8 * norm0[c]) {
+    if (own_direction(V, s, R, kept, r, n, deflate, F, f, norm0[c], &norm)) {
       for (int i = 0; i < n; i++) r[i] /= norm;
       kept++;
       continue;
@@ -272,26 +310,10 @@ static int orthonormalize_block(
     // lz_orthonormalize() does (rare; on this thread).
     fill_random(r, n, rng);
     double n0 = sqrt(dot(r, r, n));
-    for (int pass = 0; pass < 2; pass++) {
-      if (deflate) center(r, n);
-      for (int j = 0; j < f; j++) {
-        const double *q = F + (size_t) j * n;
-        double        h = dot(q, r, n);
-        for (int i = 0; i < n; i++) r[i] -= h * q[i];
-      }
-      for (int j = 0; j < s; j++) {
-        const double *q = V + (size_t) j * n;
-        double        h = dot(q, r, n);
-        for (int i = 0; i < n; i++) r[i] -= h * q[i];
-      }
-      for (int j = 0; j < kept; j++) {
-        const double *q = R + (size_t) j * n;
-        double        h = dot(q, r, n);
-        for (int i = 0; i < n; i++) r[i] -= h * q[i];
-      }
-    }
+    for (int pass = 0; pass < 2; pass++)
+      project_off(V, s, R, kept, r, n, deflate, F, f);
     norm = sqrt(dot(r, r, n));
-    if (norm > 1e-8 * n0) {
+    if (norm > LZ_SMALL * n0) {
       for (int i = 0; i < n; i++) r[i] /= norm;
       kept++;
     }

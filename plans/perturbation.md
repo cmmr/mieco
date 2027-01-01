@@ -404,6 +404,40 @@ rank correlation to 0.011, less than the spread of the seeds. Stored again: 103 
 
 **Run**, 2026-12-31: as for `umap()` above, all of it again, but the thread sanitizer.
 
+## The cost of rounding, and a solver that stalled, 2027-01-01
+
+Measured after the three sections above (200, 1,500 and 5,000 samples, one thread and four): no function takes longer, by more than runs differ, but for what follows;
+and `phate()` and `tsne()` held another copy of the distances (95 MB for 5,000 samples).
+
+**The stall.** 56 of 429 calls of `phate()` with a given `t` (20 to 500, tables of 84 to 200 samples) took 3 to 10 s for 0.02 s. After a long walk the potential distances are
+of low rank but for what the steps of 2^-30 leave, some 1e-9. And there the block Lanczos solver (`lanczos.c`) never converged. Where projecting a new direction onto the basis left less than 1e-8 of it,
+`lz_orthonormalize()` took it to be in the span, and a random vector in its place. But with noise of 1e-9 that rest *is* the residual, and only that direction makes it smaller. So it stayed at 1e-9,
+over the 1e-10 at which a residual that no longer falls is accepted (`LZ_TOL_STALL`), for all 10,000 steps. It wasn't rounding's doing alone: `pcoa()` of points in a plane, whose distances were written with 9 or 10 digits, had it always.
+
+*The mend*: a rest between 1e-12 and 1e-8 (`LZ_ROUNDING`, `LZ_SMALL`) is projected once more, and is a direction of its own if that leaves more than half of it (`own_direction()`): rounding has parts in the basis again.
+For blocks of up to 4 and of more alike. Everything else is as it was, bit for bit.
+
+| 170 points, distances with 9 digits | Before: steps, residual | Now |
+|:--|:--|:--|
+| on a line | 20,000, 5e-10, not converged | 22, 1e-15 |
+| in a plane | 10,000, 1e-9, not converged | 3, 6e-16 |
+| in 3 dimensions | 10,000, 7e-10, not converged | 3, 2e-16 |
+| in 5 | 10,000, 4e-10, not converged | 4, 2e-16 |
+
+`phate()`: 0 of the 429 calls over 1 s, the slowest 0.2 s.
+
+**What moved.** `pcoa()`: nothing where no rest was between the two limits (every table of full rank tried). Where it had converged by standing still at a residual of 1e-11 to 1e-10, up to 1e-8; where it had not converged, up to 1e-7, and the new ones are the right ones.
+`phate()`: 238 of the 429 layouts are the same bits, 375 the same to 1e-9, and the rest, on tables whose scaling amplifies the last digits of its start, to 5e-4.
+
+**Memory.** `phate()` rounds its potential distances where they are. `tsne()` does where it was given a matrix, whose triangle is a copy already (`mi_distances_t`'s `own`); the numbers of a `dist` object are the caller's, and can't be written to. To do without
+the copy there, its three readers (`gower.c`, `knn.c`, `tsne.c`) would have to round each distance each time they read it, in the loops in which `pcoa()` and all neighbours spend their time: not done.
+
+**Not done: a start from the distances before they are rounded.** It was the first idea for `phate()`: the PCoA of the distances as they are, and its coordinates in steps, as `umap()` has it. It is as quick, but where two eigenvalues all but tie (a 10 x 10 grid
+stretched by 1e-12 to 1e-6, a ring, likewise) the last bits turn the axes: 315 of 630 layouts moved, by up to 2, and of those from the rounded distances none. `umap(init = "pcoa")` and `largevis()` have that, in steps that are 2^-12 and not 2^-26, only for a grid stretched by 1e-12 and 1e-11
+(10 and 7 of 10 tries, by 2): left. `umap()` from its spectral start and `tsne()` don't.
+
+**The test**: `test_low_rank()` in `test_core.c` (the solver's steps; those of a whole `phate()` by the times that it asks for an interrupt), `test-pcoa.r`, `test-tied_neighbours.r`.
+
 ## In short, as the survey found it (2026-12-28)
 
 - 291,196 calls of all 291 native functions and six `predict()` methods: **199 clean** (nothing above 1e-12), **8 steady** (nothing above 1e-9), **90 that move**. Of the 90, 37 (distances, and `count_rollup()`)

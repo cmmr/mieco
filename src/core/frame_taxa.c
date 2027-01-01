@@ -221,7 +221,7 @@ static void unorder (mi_distances_t *d, const mi_node *order, const mi_node *lab
     if (own && (!d->labels[k] || strcmp(d->labels[k], mi_as_character(o[k])) != 0)) own = 0;
     moved[k] = !d->labels ? mi_as_character(ord[k] + 1) : ord[k] < d->n_labels ? d->labels[ord[k]] : NULL;
   }
-  d->dm       = v;
+  d->dm       = d->own = v;
   d->labels   = own ? NULL : moved;
   d->n_labels = own ? 0 : n;
 }
@@ -259,7 +259,7 @@ static void pack (const mi_node *x, const char *arg, mi_distances_t *d) {
   size_t  n = (size_t) d->n, p = 0;
   double *v = (double *) mi_alloc(n * n / 2 + 1, sizeof(double));
   for (size_t c = 0; c < n; c++) for (size_t r = c + 1; r < n; r++) v[p++] = a[r + c * n];
-  d->dm     = v;
+  d->dm     = d->own = v;
   d->n_dist = (double) p;
   const mi_node *ids = n ? mi_table_names(&t, 1) : NULL;
   if (n && !ids) ids = mi_table_names(&t, 2);
@@ -301,7 +301,7 @@ void mi_dist_read (const mi_node *x, const char *arg, mi_distances_t *d) {
     if (low < -1e-12 * (top > 0 ? top : 0)) mi_input_error(arg, NULL, "`%s` must not contain negative distances.", arg);
     double *v = (double *) mi_alloc(n, sizeof(double));   // Rounding error.
     for (size_t k = 0; k < n; k++) v[k] = d->dm[k] < 0 ? 0 : d->dm[k];
-    d->dm = v;
+    d->dm = d->own = v;
   }
 }
 

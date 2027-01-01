@@ -165,6 +165,7 @@ void mi_cut_tree(const mi_node *tree, const char *const *features, int n_feature
 // dist_vector(): distances from a node, whose error is of argument `arg`.
 typedef struct {
   const double       *dm;       // The lower triangle, by column.
+  double             *own;      // That, where it is this call's own memory, not the caller's: to be written to. Or NULL.
   double              n_dist;
   int                 n;
   const char *const  *labels;   // Or NULL.
