@@ -178,23 +178,17 @@ def test_one_study_has_one_content(tmp_path, cases):
 
     wanted = {tuple(c["words"][1:-2]): c["content"] for c in cases["cases"] if c["words"][0] == "convert" and "new.moxi" in c.get("files", {})}
     made = {
-        # Files of moxi, with a matrix that is named, and with keys.
-        ("--counts", "full.moxi"): lambda: (mieco.read_moxi(tmp_path / "full.moxi"), None),
-        ("--counts", "full.moxi::proteome"): lambda: (mieco.read_moxi(tmp_path / "full.moxi", matrix="proteome"), None),
-        ("--counts", "full.moxi", "--keys", "batch=site"): lambda: (mieco.read_moxi(tmp_path / "full.moxi"), {"batch": "site"}),
-        ("--counts", "study.moxi"): lambda: (mieco.read_moxi(tmp_path / "study.moxi"), None),
-        ("--counts", "named.moxi"): lambda: (mieco.read_moxi(tmp_path / "named.moxi"), None),
-        ("--counts", "named.moxi", "--keys", "subject=who"): lambda: (mieco.read_moxi(tmp_path / "named.moxi"), {"subject": "who"}),
+        # Files of moxi, and with a matrix that is named.
+        ("--counts", "full.moxi"): lambda: mieco.read_moxi(tmp_path / "full.moxi"),
+        ("--counts", "full.moxi::proteome"): lambda: mieco.read_moxi(tmp_path / "full.moxi", matrix="proteome"),
+        ("--counts", "study.moxi"): lambda: mieco.read_moxi(tmp_path / "study.moxi"),
+        ("--counts", "named.moxi"): lambda: mieco.read_moxi(tmp_path / "named.moxi"),
         # A BIOM table, and tables.
-        ("--counts", "study.biom"): lambda: (mieco.read_biom(tmp_path / "study.biom"), None),
-        ("--counts", "n20.tsv", "--data", "v20.tsv", "--keys", "subject=who", "time=visit"): lambda: (
-            mieco.Dataset(table("n20.tsv").T, data=table("v20.tsv"), keys={"subject": "who", "time": "visit"}),
-            None,
-        ),
+        ("--counts", "study.biom"): lambda: mieco.read_biom(tmp_path / "study.biom"),
+        ("--counts", "n20.tsv", "--data", "v20.tsv"): lambda: mieco.Dataset(table("n20.tsv").T, data=table("v20.tsv")),
     }
     for words, make in made.items():
-        study, keys = make()
-        study.save(tmp_path / "x.moxi", keys=keys)
+        make().save(tmp_path / "x.moxi")
         assert hashlib.md5(content(tmp_path / "x.moxi").encode("utf-8")).hexdigest() == wanted[words], words
 
 
@@ -241,7 +235,7 @@ def test_a_saved_study_keeps_everything(tmp_path, caplog, cases):
     study.save(tmp_path / "new.moxi")
     for matrix in ("16s", "proteome"):
         a, b = (mieco.read_moxi(tmp_path / name, matrix=matrix) for name in ("full.moxi", "new.moxi"))
-        assert a.keys == b.keys and a.tree == b.tree and a.samples == b.samples and a.features == b.features
+        assert a.tree == b.tree and a.samples == b.samples and a.features == b.features
         assert mieco.Result(a._part("data")) == mieco.Result(b._part("data"))
         np.testing.assert_array_equal(a.counts, b.counts)
     with caplog.at_level("INFO", logger="mieco"):
@@ -359,13 +353,12 @@ def test_r_reads_what_python_writes(data, tmp_path):
     shutil.copy(data / "studies" / "named.moxi", tmp_path)
     study = mieco.read_moxi(tmp_path / "named.moxi")
     study.save(tmp_path / "again.moxi")
-    study.save(tmp_path / "who.moxi", keys={"subject": "who"})
     mieco.bray(study).save(tmp_path / "bray.moxi", study=study)
     code = (
-        "a <- function (f) { x <- mieco::read_moxi(f); c(list(x$attributes, x$axes$sample$field_info[['Body Site']]$attributes),"
-        " lapply(list(x$axes$sample, x$axes$feature, x$matrices$matrix, x$hierarchies$taxonomy, x$trees$phylogeny), `[[`, 'attributes')) };"
+        "a <- function (f) { x <- mieco::read_moxi(f); c(list(x$attributes, x$axes$samples$field_info[['Body Site']]$attributes),"
+        " lapply(list(x$axes$samples, x$axes$features, x$matrices$matrix, x$hierarchies$taxonomy, x$trees$phylogeny), `[[`, 'attributes')) };"
         "was <- a('named.moxi'); was[[1]][c('file_writer', 'file_written')] <- NULL;"
         "stopifnot('Sampling Site' %in% names(was[[1]]), all(lengths(was) > 0));"
-        "for (f in c('again.moxi', 'who.moxi', 'bray.moxi')) { now <- a(f); now[[1]] <- now[[1]][names(was[[1]])]; stopifnot(identical(now, was)) }"
+        "for (f in c('again.moxi', 'bray.moxi')) { now <- a(f); now[[1]] <- now[[1]][names(was[[1]])]; stopifnot(identical(now, was)) }"
     )
     subprocess.run(["Rscript", "-e", code], check=True, cwd=tmp_path)

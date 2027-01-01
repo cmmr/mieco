@@ -1142,7 +1142,7 @@ def alpha_ttest(
     contrast: Union[Columns, None] = None,
     var_equal: bool = False,
     pairwise: bool = False,
-    subjects: Union[Samples, None] = DEFAULT,
+    subjects: Union[Samples, None] = None,
     p_adjust: Literal["holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none"] = "holm",
     conf_level: float = 0.95,
     split: Union[Samples, None] = None,
@@ -1189,8 +1189,7 @@ def alpha_ttest(
     subjects : name of a column of the metadata, or one value per sample, default None
         For a paired test (before and after, two body sites of one person, twins), each sample's
         subject: the name of a column of `data`, or a vector with one value per sample, by the same rule
-        as `groups`. `None` (the default) for independent groups. With `mieco.options.key_defaults` on,
-        a Dataset's `keys["subject"]` when left out.
+        as `groups`. `None` (the default) for independent groups.
     p_adjust : {"holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none"}, default "holm"
         How to adjust the p-values of the pairs (`pairwise=True`), and of the levels (`split`); only
         with one of them: any method of `stats::p.adjust()` (`"holm"`, the default; `"BH"`;
@@ -1367,7 +1366,7 @@ def alpha_wilcoxon(
     data: Union[Metadata, None] = None,
     contrast: Union[Columns, None] = None,
     pairwise: bool = False,
-    subjects: Union[Samples, None] = DEFAULT,
+    subjects: Union[Samples, None] = None,
     strata: Union[Samples, None] = None,
     strata_method: Literal["coin", "within", "van_elteren"] = "coin",
     p_adjust: Literal["holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none"] = "holm",
@@ -1414,8 +1413,7 @@ def alpha_wilcoxon(
     subjects : name of a column of the metadata, or one value per sample, default None
         For a paired test (before and after, two body sites of one person, twins), each sample's
         subject: the name of a column of `data`, or a vector with one value per sample, by the same rule
-        as `groups`. `None` (the default) for independent groups. With `mieco.options.key_defaults` on,
-        a Dataset's `keys["subject"]` when left out.
+        as `groups`. `None` (the default) for independent groups.
     strata : name of a column of the metadata, or one value per sample, default None
         For a stratified (blocked) test, each sample's stratum (study, batch, country, sex), as
         `subjects`: the groups are compared within each stratum, and the strata's statistics combined,
@@ -3272,7 +3270,7 @@ def permanova(
     p_adjust: Literal["holm", "hochberg", "hommel", "bonferroni", "BH", "BY", "fdr", "none"] = "holm",
     permutations: Union[int, Matrix] = 999,
     strata: Union[Samples, None] = None,
-    plots: Union[Samples, None] = DEFAULT,
+    plots: Union[Samples, None] = None,
     seed: int = 0,
     split: Union[Samples, None] = None,
     split_adjust: Literal["all", "level"] = "all",
@@ -3318,8 +3316,7 @@ def permanova(
     plots : name of a column of the metadata, or one value per sample, default None
         Permute whole plots, the units that were sampled repeatedly (subjects, cages, ponds), in place
         of samples: the name of a column of `data`, such as `"subject"`, or one value per sample, given
-        as `strata` is. `None`: samples are permuted, not whole plots. With `mieco.options.key_defaults`
-        on, a Dataset's `keys["subject"]` when left out.
+        as `strata` is. `None`: samples are permuted, not whole plots.
     seed : int, default 0
         An integer seed for the random permutations.
     split : name of a column of the metadata, or one value per sample, default None

@@ -127,7 +127,7 @@ def alr(
 def batch_correct(
     counts: Counts,
     method: str,
-    batch: Union[Samples, None] = DEFAULT,
+    batch: Union[Samples, None] = None,
     formula: Union[str, None] = None,
     data: Union[Metadata, None] = None,
     **kwargs: Any,
@@ -150,8 +150,7 @@ def batch_correct(
     batch : name of a column of the metadata, or one value per sample, default None
         The batch of each sample: one value per sample (matched to the samples by name when both are
         named), or the name of a column of `data`. `None` is an error, except for `percentile_norm`,
-        whose samples are then one batch. With `mieco.options.key_defaults` on, a Dataset's
-        `keys["batch"]` when left out.
+        whose samples are then one batch.
     formula : str, default None
         A one-sided formula over the columns of `data` naming the covariates whose effects are kept,
         such as `~ disease + age`. `None`: Default `None`: none.
@@ -187,7 +186,7 @@ def batch_correct(
 @native
 def combat(
     counts: Counts,
-    batch: Samples = DEFAULT,
+    batch: Samples,
     formula: Union[str, None] = None,
     data: Union[Metadata, None] = None,
     margin: Literal[1, 2] = 1,
@@ -213,8 +212,7 @@ def combat(
         A numeric table (samples × features).
     batch : name of a column of the metadata, or one value per sample
         The batch of each sample: one value per sample (matched to the samples by name when both are
-        named), or the name of a column of `data`. Required, but with `mieco.options.key_defaults` on, a
-        Dataset's `keys["batch"]` when left out.
+        named), or the name of a column of `data`.
     formula : str, default None
         A one-sided formula over the columns of `data` naming the covariates whose effects are kept,
         such as `~ disease + age`. `None`: Default `None`: none.
@@ -303,7 +301,7 @@ def combat(
 @native
 def combat_seq(
     counts: Counts,
-    batch: Samples = DEFAULT,
+    batch: Samples,
     formula: Union[str, None] = None,
     data: Union[Metadata, None] = None,
     margin: Literal[1, 2] = 1,
@@ -325,8 +323,7 @@ def combat_seq(
         A table of counts (samples × features: whole numbers, not negative).
     batch : name of a column of the metadata, or one value per sample
         The batch of each sample: one value per sample (matched to the samples by name when both are
-        named), or the name of a column of `data`. Required, but with `mieco.options.key_defaults` on, a
-        Dataset's `keys["batch"]` when left out.
+        named), or the name of a column of `data`.
     formula : str, default None
         A one-sided formula over the columns of `data` naming the covariates whose effects are kept,
         such as `~ disease + age`. `None`: Default `None`: none.
@@ -405,7 +402,7 @@ def combat_seq(
 @native
 def conqur(
     counts: Counts,
-    batch: Samples = DEFAULT,
+    batch: Samples,
     formula: Union[str, None] = None,
     data: Union[Metadata, None] = None,
     ref_batch: Union[Columns, None] = None,
@@ -437,8 +434,7 @@ def conqur(
         A table of counts (samples × taxa: whole numbers, not negative).
     batch : name of a column of the metadata, or one value per sample
         The batch of each sample: one value per sample (matched to the samples by name when both are
-        named), or the name of a column of `data`. Required, but with `mieco.options.key_defaults` on, a
-        Dataset's `keys["batch"]` when left out.
+        named), or the name of a column of `data`.
     formula : str, default None
         A one-sided formula over the columns of `data` naming the covariates whose effects are kept,
         such as `~ disease + age`. `None`: Default `None`: none.
@@ -539,7 +535,7 @@ def conqur(
 @native
 def conqur_tune(
     counts: Counts,
-    batch: Samples = DEFAULT,
+    batch: Samples,
     formula: Union[str, None] = None,
     data: Union[Metadata, None] = None,
     ref_batch: Union[Columns, None] = None,
@@ -572,8 +568,7 @@ def conqur_tune(
         A table of counts (samples × taxa: whole numbers, not negative).
     batch : name of a column of the metadata, or one value per sample
         The batch of each sample: one value per sample (matched to the samples by name when both are
-        named), or the name of a column of `data`. Required, but with `mieco.options.key_defaults` on, a
-        Dataset's `keys["batch"]` when left out.
+        named), or the name of a column of `data`.
     formula : str, default None
         A one-sided formula over the columns of `data` naming the covariates whose effects are kept,
         such as `~ disease + age`. `None`: Default `None`: none.
@@ -714,11 +709,11 @@ def count_rollup(
 def decontam(
     counts: Counts,
     conc: Union[Samples, None] = None,
-    neg: Union[Samples, None] = DEFAULT,
+    neg: Union[Samples, None] = None,
     data: Union[Metadata, None] = None,
     margin: Literal[1, 2] = 1,
     method: Literal["auto", "frequency", "prevalence", "combined", "minimum", "either", "both"] = "auto",
-    batch: Union[Samples, None] = DEFAULT,
+    batch: Union[Samples, None] = None,
     batch_combine: Literal["minimum", "product", "fisher"] = "minimum",
     threshold: Union[float, Sequence[float]] = 0.1,
     norm: str = "percent",
@@ -746,8 +741,7 @@ def decontam(
     neg : name of a column of the metadata, or one value per sample, default None
         Which samples are negative controls: a logical vector, `True` for a control and `False` for a
         true sample, matched as `conc`, or the name of a column of `data`. `None`: No negative controls:
-        no prevalence test. With `mieco.options.key_defaults` on, a Dataset's `samp_category`, if that
-        has a negative control when left out.
+        no prevalence test.
     data : DataFrame, dict of columns or Dataset, default None
         Optional sample metadata: a data frame with one row per sample, holding `conc`, `neg` or `batch`
         as columns. `None`: No metadata: variables are given as values, one per sample, not as column
@@ -760,8 +754,7 @@ def decontam(
         mieco_conditions).
     batch : name of a column of the metadata, or one value per sample, default None
         Optional batches (sequencing runs, extraction plates, ...): one value per sample, matched as
-        `conc`, or the name of a column of `data`. `None`: one batch. With `mieco.options.key_defaults`
-        on, a Dataset's `keys["batch"]` when left out.
+        `conc`, or the name of a column of `data`. `None`: one batch.
     batch_combine : {"minimum", "product", "fisher"}, default "minimum"
         How a feature's scores in the batches are combined into one: `"minimum"` (the default; the
         lowest score of the batches that have one), `"product"` (their product; 1 when no batch has a
@@ -833,7 +826,7 @@ def decontam(
 @native
 def decontam_not(
     counts: Counts,
-    neg: Samples = DEFAULT,
+    neg: Samples,
     data: Union[Metadata, None] = None,
     margin: Literal[1, 2] = 1,
     threshold: float = 0.5,
@@ -857,9 +850,7 @@ def decontam_not(
         A count table (samples × features).
     neg : name of a column of the metadata, or one value per sample
         Which samples are negative controls: a logical vector, `True` for a control and `False` for a
-        true sample, matched as `conc`, or the name of a column of `data`. Required, but with
-        `mieco.options.key_defaults` on, a Dataset's `samp_category`, if that has a negative control
-        when left out.
+        true sample, matched as `conc`, or the name of a column of `data`.
     data : DataFrame, dict of columns or Dataset, default None
         Optional sample metadata: a data frame with one row per sample, holding `conc`, `neg` or `batch`
         as columns. `None`: No metadata: variables are given as values, one per sample, not as column
@@ -1350,7 +1341,7 @@ def match_zero_replacement(
 @native
 def mmuphin(
     counts: Counts,
-    batch: Samples = DEFAULT,
+    batch: Samples,
     formula: Union[str, None] = None,
     data: Union[Metadata, None] = None,
     margin: Literal[1, 2] = 1,
@@ -1374,8 +1365,7 @@ def mmuphin(
         non-negative values.
     batch : name of a column of the metadata, or one value per sample
         The batch of each sample: one value per sample (matched to the samples by name when both are
-        named), or the name of a column of `data`. Required, but with `mieco.options.key_defaults` on, a
-        Dataset's `keys["batch"]` when left out.
+        named), or the name of a column of `data`.
     formula : str, default None
         A one-sided formula over the columns of `data` naming the covariates whose effects are kept,
         such as `~ disease + age`. `None`: Default `None`: none.
@@ -1548,7 +1538,7 @@ def normalize(
 @native
 def percentile_norm(
     counts: Counts,
-    batch: Union[Samples, None] = DEFAULT,
+    batch: Union[Samples, None] = None,
     *,
     groups: Samples,
     control: Columns,
@@ -1575,7 +1565,7 @@ def percentile_norm(
     batch : name of a column of the metadata, or one value per sample, default None
         The batch of each sample: one value per sample (matched to the samples by name when both are
         named), or the name of a column of `data`. `None`: Default `None`: all the samples are one
-        batch. With `mieco.options.key_defaults` on, a Dataset's `keys["batch"]` when left out.
+        batch.
     groups : name of a column of the metadata, or one value per sample
         Each sample's group, of which one is the controls (`control`) and every other the cases: one
         value per sample, or the name of a column of `data`, as `batch`.
@@ -1742,7 +1732,7 @@ def plot_frequency(
     counts: Counts,
     features: Features,
     conc: Samples,
-    neg: Union[Samples, None] = DEFAULT,
+    neg: Union[Samples, None] = None,
     data: Union[Metadata, None] = None,
     margin: Literal[1, 2] = 1,
     norm: str = "percent",
@@ -1773,8 +1763,7 @@ def plot_frequency(
         Each sample's DNA concentration, as for `decontam()`: required.
     neg : name of a column of the metadata, or one value per sample, default None
         Optional: which samples are negative controls, as for `decontam()`. `None`: No negative
-        controls: no prevalence test. With `mieco.options.key_defaults` on, a Dataset's `samp_category`,
-        if that has a negative control when left out.
+        controls: no prevalence test.
     data : DataFrame, dict of columns or Dataset, default None
         Optional sample metadata: a data frame with one row per sample, holding `conc`, `neg` or `batch`
         as columns. `None`: No metadata: variables are given as values, one per sample, not as column

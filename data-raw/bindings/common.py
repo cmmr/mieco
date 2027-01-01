@@ -8,7 +8,6 @@
 * ``R/topics.r``: the topic that each function is under
 * ``R/references.r``: the references, by key
 * ``src/cli/schema_data.c``: the functions that the core has, and so every binding
-* ``src/core/study_keys.c``: the arguments that a study's keys stand for
 
 plans/packaging.md says what is made of it.
 """
@@ -89,19 +88,6 @@ def native():
 def draws(fn):
     """Whether it draws a figure, of what it makes of a table (``plot_composition``)."""
     return bool(entry(fn)["returns"].get("figure"))
-
-
-@functools.lru_cache(maxsize=None)
-def keyed():
-    """The arguments that a study's keys stand for where a call lacks them: KEY_ARGS of the core."""
-    text = read("src/core/study_keys.c")
-    table = text[text.index("KEY_ARGS[] = {") :]
-    return tuple(re.findall(r'\{ "(\w+)", MI_KEY_\w+ \}', table[: table.index("};")]))
-
-
-def by_key(name):
-    """Whether a call that lacks the argument takes it from such a study."""
-    return name in keyed()
 
 
 def version():
