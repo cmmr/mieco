@@ -274,8 +274,7 @@
 #'        the best results. Also MIxS's `samp_category`, text or a factor:
 #'        `"negative control"` is `TRUE`, `"sample"` is `FALSE`, and
 #'        `"positive control"`, `"PCR standard"` and `"Other"` are `NA`.
-#'        Default: `NULL`. With [mieco_key_defaults] on, a moxi file's
-#'        `samp_category` when not given, if it has a negative control.
+#'        Default: `NULL`.
 #'
 #' @param data  Optional sample metadata: a data frame with one row per
 #'        sample, holding `conc`, `neg` or `batch` as columns. Rows are
@@ -302,8 +301,6 @@
 #'        combined by `batch_combine`. Each batch needs at least two
 #'        samples, controls included (a warning at four or fewer). Default:
 #'        `NULL`, one batch.
-#'        With [mieco_key_defaults] on, a moxi file's `batch_key` when not
-#'        given.
 #'
 #' @param batch_combine  How a feature's scores in the batches are combined
 #'        into one: `'minimum'` (the default; the lowest score of the
@@ -572,7 +569,7 @@ plot_mieco_decontam_not <- plot_mieco_decontam
 #' @param neg  Optional: which samples are negative controls, as for
 #'        [decontam()]. Controls are drawn in their own colour and left out
 #'        of the fitted lines, as they are out of the frequency test.
-#'        Default: `NULL`. With [mieco_key_defaults] on, as for [decontam()].
+#'        Default: `NULL`.
 #'
 #' @param models  Whether to draw the two fitted lines. Default: `TRUE`.
 #'

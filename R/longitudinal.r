@@ -64,14 +64,10 @@
 #'        sample, matched to the samples by name when both are named, else
 #'        in the samples' order; or, with `data`, the name of one of its
 #'        columns (q2's `individual_id_column`). No `NA`s.
-#'        With [mieco_key_defaults] on, a moxi file's `subject_key` when not
-#'        given.
 #'
 #' @param states  The time point of each sample, as a number (days, weeks,
 #'        or visit numbers): given as `subjects` is (q2's `state_column`).
 #'        At least two distinct values; no `NA`s.
-#'        With [mieco_key_defaults] on, a moxi file's `time_key` when not
-#'        given.
 #'
 #' @param data  Optional sample metadata: a data frame with one row per
 #'        sample, holding the columns named in `x`, `subjects` and
@@ -301,14 +297,10 @@ first_distances <- function (
 #' @param subjects  Optional: the subject of each sample, for the
 #'        trajectories (q2's `individual_id_column`), given as `x` is.
 #'        `NULL` for none.
-#'        With [mieco_key_defaults] on, a moxi file's `subject_key` when not
-#'        given.
 #'
 #' @param states  The time point of each sample, as a number (days, weeks,
 #'        or visit numbers): given as `x` is (q2's `state_column`). At
 #'        least two distinct values.
-#'        With [mieco_key_defaults] on, a moxi file's `time_key` when not
-#'        given.
 #'
 #' @param groups  Optional: the group of each sample (q2's
 #'        `default_group_column`), given as `x` is: a mean line per group.
@@ -424,8 +416,6 @@ volatility <- function (
 #'        sample, matched to the samples by name when both are named, else
 #'        in the samples' order; or, with `data`, the name of one of its
 #'        columns (q2's `individual_id_column`). No `NA`s.
-#'        With [mieco_key_defaults] on, a moxi file's `subject_key` when not
-#'        given.
 #'
 #' @param data  Optional sample metadata: a data frame with one row per
 #'        sample, holding the `subjects` column. Rows are matched to the

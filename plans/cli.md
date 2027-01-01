@@ -266,7 +266,7 @@ Without metadata, names or a tree, nothing can tell.
 
 **Moxi files** hold counts, metadata, a taxonomy and a tree, read with
 `read_moxi()`: as `--counts` with all of them, and as `--data` or `--tree`.
-`--counts study.moxi::16s` names a matrix; without, the file's default.
+`--counts study.moxi::16s` names a matrix; without, the file's default, or else its first.
 
 **BIOM tables**, JSON (BIOM 1.0) or text (`biom convert --to-tsv`), are read as moxi
 files are, with moxi's code ([core_moxi.md](core_moxi.md)): as `--counts` with all

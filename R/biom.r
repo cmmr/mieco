@@ -41,8 +41,8 @@
 #' @return `read_biom()` returns an object of class `"moxi"`, as [read_moxi()]
 #'   does, which mieco's functions take as `counts` and as `data`. Its
 #'   matrix is called `"counts"`, with the samples in rows; metadata of
-#'   the samples and of the features are the `fields` of the axes `"sample"` and
-#'   `"feature"`; and the taxonomy is the hierarchy `"taxonomy"`.
+#'   the samples and of the features are the `fields` of the axes `"samples"` and
+#'   `"features"`; and the taxonomy is the hierarchy `"taxonomy"`.
 #'   `write_biom()` returns `file`, invisibly.
 #'
 #' @section What is read:

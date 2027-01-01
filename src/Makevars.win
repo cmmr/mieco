@@ -496,7 +496,6 @@ OBJECTS = \
   core/stats_tests.o \
   core/step_ran.o \
   core/stochasticity_ratio.o \
-  core/study_keys.o \
   core/ternary_plot.o \
   core/text_out.o \
   core/text_table.o \

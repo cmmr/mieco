@@ -232,7 +232,7 @@ BASE <- list(
     support = arr('float64', c(0.5, NA)),
     order2  = arr('uint32',  c(2, 0, 1)) ),
   axes = list(
-    list(name = 'sample', flags = 0, ids = 'ids',  length = 3),
+    list(name = 'samples', flags = 0, ids = 'ids',  length = 3),
     list(name = 'taxon',  flags = 1, ids = 'taxa', length = 4) ),
   fields = list(
     list(name = 'age',      on = 1, owner = 0, array = 'age', reason = 'why'),
@@ -308,8 +308,8 @@ ids  <- list(c('s1', 's2', 's3'), c('t1', 't2', 't3', 't4'))
 cell <- function (x, name) x$matrices[[name]]$values
 expect_identical(x$version, '0.3')
 expect_identical(x$attributes, list(default = 'counts', file_writer = 'test', file_written = as.POSIXct(1e9, origin = '1970-01-01', tz = 'UTC')))
-expect_identical(x$axes$sample$fields$age, c(30L, NA, 50L))
-expect_identical(x$axes$sample$field_info, list(age = list(reason = factor(c(NA, 'not asked', NA), levels = c('lost', 'not asked')))))
+expect_identical(x$axes$samples$fields$age, c(30L, NA, 50L))
+expect_identical(x$axes$samples$field_info, list(age = list(reason = factor(c(NA, 'not asked', NA), levels = c('lost', 'not asked')))))
 expect_identical(cell(x, 'counts'), matrix(1:12, 3, byrow = TRUE, dimnames = ids))
 expect_identical(x$matrices$counts$row_fields$run_date, as.Date(c('1970-01-02', '1970-01-03', '1970-01-04')))
 expect_identical(cell(x, 'sparse'), rbind(s3 = c(t1 = 1.5, t2 = 0, t3 = 0, t4 = NA), s1 = 0, s2 = c(0, -1, 0, 0)))
@@ -338,7 +338,7 @@ for (pad in c('', 'a')) {
   expect_true(validUTF8(msg) && grepl('cannot open', msg, fixed = TRUE), info = pad)
 }
 expect_identical(class(tryCatch(.Call(C_moxi_r_matrix, tmp, 3L, 0L), error = identity)), c('moxi_usage', 'moxi_error', 'error', 'condition'))
-expect_identical(vapply(.Call(C_moxi_r_directory, tmp, TRUE, 0L)$axes, `[[`, '', 'name'), c('sample', 'taxon'))
+expect_identical(vapply(.Call(C_moxi_r_directory, tmp, TRUE, 0L)$axes, `[[`, '', 'name'), c('samples', 'taxon'))
 
 
 
@@ -434,56 +434,50 @@ for (type in c('int8', 'bool')) {
   expect_forms(3L, v, info = type)
 }
 
-# The structural keys: the file's, for each axis with a field of that name, and an
-# axis's own. (The subjects of the samples are entries of an axis of their own.)
-keyed <- quote({
+# A column that refers to the entries of another axis, such as the subjects, has their names. The axis can
+# have any name but that of the samples, and its entries can be features.
+linked <- quote({
   s$arrays$people  <- arr('string', c('anna', 'ben'))
-  s$axes[[3]]      <- list(name = 'subject', flags = 0, ids = 'people', length = 2)
+  s$axes[[3]]      <- list(name = 'subjects', flags = 0, ids = 'people', length = 2)
   s$arrays$who     <- arr('uint32', c(1, 0, NA), logical = 4, param = 2)
   s$fields         <- c(s$fields[1], list(list(name = 'who', on = 1, owner = 0, array = 'who', reason = NONE)), s$fields[-1])
   s$levels         <- list(list(field = 2, confidence = NONE), list(field = 3, confidence = 4))
-  s$arrays$subject <- arr('string', 'who')
-  s$arrays$time    <- arr('string', 'age')
-  s$attrs          <- c(s$attrs, list(list(name = 'subject_key', on = 0, flags = 1, array = 'subject'), list(name = 'time_key', on = 1, owner = 0, flags = 1, array = 'time')))
 })
-y <- read_moxi(put(changed(keyed, TRUE)))
-expect_identical(vapply(y$axes, `[[`, NA, 'feature'), c(sample = FALSE, taxon = TRUE, subject = FALSE))
-expect_identical(y$attributes$subject_key, 'who')
-expect_identical(y$axes$sample$attributes, list(time_key = 'age'))
+y <- read_moxi(put(changed(linked, TRUE)))
+expect_identical(vapply(y$axes, `[[`, NA, 'feature'), c(samples = FALSE, taxon = TRUE, subjects = FALSE))
 expect_identical(sample_data(y)$who, c('ben', 'anna', NA))
-expect_true('keys: subject = who' %in% utils::capture.output(print(y)))
-# The subjects can be on any axis: the column says which, also when the file has no key yet.
+# They stay when the file is written again.
 out <- tempfile(fileext = '.moxi')
-for (none in c(FALSE, TRUE)) {
-  biom_convert(list(file = put(changed(bquote({
-    .(keyed)
-    s$axes[[3]]$name <- 'person'
-    if (.(none)) s$attrs[[4]]$name <- 'title'
-  }), TRUE)), keys = c(subject = 'who')), 'moxi', out)
+for (name in c('subjects', 'person')) {
+  biom_convert(list(file = put(changed(bquote({ .(linked); s$axes[[3]]$name <- .(name) }), TRUE))), 'moxi', out)
   y <- read_moxi(out)
-  expect_identical(names(y$axes), c('sample', 'taxon', 'person'), info = none)
-  expect_identical(attr(y$axes$sample$fields$who, 'moxi_ref'), 'person', info = none)
-  expect_identical(moxi_roles(y)[['subject']], 'who', info = none)
-  expect_identical(sample_data(y)$who, c('ben', 'anna', NA), info = none)
+  expect_identical(names(y$axes), c('samples', 'taxon', name))
+  expect_identical(attr(y$axes$samples$fields$who, 'moxi_ref'), name)
+  expect_identical(sample_data(y)$who, c('ben', 'anna', NA), info = name)
 }
 unlink(out)
-y <- read_moxi(put(changed(bquote({ .(keyed); s$axes[[3]]$flags <- 1 }), TRUE)))
+y <- read_moxi(put(changed(bquote({ .(linked); s$axes[[3]]$flags <- 1 }), TRUE)))
 expect_identical(sample_data(y)$who, c('ben', 'anna', NA))
-# Subjects that are text, with no table of their own: which samples are of one subject.
-y <- read_moxi(put(changed(bquote({ .(keyed); s$arrays$who <- arr('string', c('ben', 'anna', 'ben')) }), TRUE)))
+# Subjects that are text, with no table of their own.
+y <- read_moxi(put(changed(bquote({ .(linked); s$arrays$who <- arr('string', c('ben', 'anna', 'ben')) }), TRUE)))
 expect_identical(sample_data(y)$who, c('ben', 'anna', 'ben'))
-expect_identical(moxi_roles(y)[['subject']], 'who')
-broken <- function (message, change) refused(changed(bquote({ .(keyed); .(substitute(change)) })), message)
-broken('names a field that no axis has (D15.3)',        s$arrays$subject <- arr('string', 'none'))
-broken('axis 0: its `time_key` names a field that it',  s$arrays$time <- arr('string', 'none'))
-broken('is not an enum, a string or a ref to an axis',  s$arrays$subject <- arr('string', 'age'))
-broken('must be one string, and is a sequence of type string (D13.1)', s$attrs[[4]]$flags <- 0)
+# What were keys of the format are a user's own attributes, of any value, for which nothing is checked.
+y <- read_moxi(put(changed(bquote({ .(linked); s$arrays$subject <- arr('string', 'none'); s$attrs[[4]] <- list(name = 'subject_key', on = 0, flags = 1, array = 'subject') }), TRUE)))
+expect_identical(y$attributes$subject_key, 'none')
+# The sample axis has its one name, and no other axis has that or its singular, in any letter case.
+named <- 'axis 0 is the sample axis, and its name is not `samples` (D8.1)'
+bad(named, s$axes[[1]]$name <- 'sample')
+bad(named, s$axes[[1]]$name <- 'Samples')
+bad(named, s$axes[[1]]$name <- 'people')
+for (name in c('sample', 'samples', 'SAMPLE', 'Samples'))
+  refused(changed(bquote(s$axes[[2]]$name <- .(name))), 'axis 1: only axis 0 can be called `sample` or `samples`, in any letter case (D8.1)')
+for (name in c('sampled', 'sampler', 'simple', 'sample 1')) expect_identical(names(read_moxi(put(changed(bquote(s$axes[[2]]$name <- .(name)), TRUE)))$axes), c('samples', name))
 
 # A dataset of samples only.
 y <- good(s <- list(arrays = s$arrays, axes = s$axes[1], attrs = s$attrs[-1]))
 expect_identical(lengths(unclass(y)[c('axes', 'matrices', 'trees', 'hierarchies', 'history')]),
                  c(axes = 1L, matrices = 0L, trees = 0L, hierarchies = 0L, history = 0L))
-expect_identical(utils::capture.output(print(y))[-(1:3)], c('axes:', '  sample  3 samples, 0 fields'))
+expect_identical(utils::capture.output(print(y))[-(1:3)], c('axes:', '  samples  3 samples, 0 fields'))
 expect_error(read_moxi(tmp, 'counts'), '`file` has no matrix "counts". It has none.', class = 'mieco_input_error')
 expect_error(bray(y), 'without matrices', class = 'mieco_input_error')
 
@@ -545,10 +539,10 @@ wide <- quote({
 rounded <- 'may have rounded them'
 expect_warning(y <- read_moxi(put(changed(wide, TRUE))), rounded)
 y <- suppressWarnings(read_moxi(tmp, verify = FALSE))
-expect_identical(y$axes$sample$fields$age,   structure(c(-2 ^ 31, NA, 70000), moxi_type = 'integer'))
-expect_identical(y$axes$sample$fields$large, structure(c(2 ^ 60, NA, -5), moxi_type = 'integer'))
-expect_identical(y$axes$sample$fields$count, c(70000L, NA, -1L))
-expect_identical(y$axes$sample$fields$match, structure(c(3L, NA, 1L), moxi_ref = 'sample'))
+expect_identical(y$axes$samples$fields$age,   structure(c(-2 ^ 31, NA, 70000), moxi_type = 'integer'))
+expect_identical(y$axes$samples$fields$large, structure(c(2 ^ 60, NA, -5), moxi_type = 'integer'))
+expect_identical(y$axes$samples$fields$count, c(70000L, NA, -1L))
+expect_identical(y$axes$samples$fields$match, structure(c(3L, NA, 1L), moxi_ref = 'samples'))
 expect_identical(sample_data(y)$age, c(-2 ^ 31, NA, 70000))
 expect_identical(sample_data(y)$match, c('s3', NA, 's1'))
 expect_identical(cell(y, 'dense32'), matrix(c(1:7, NA, -2 ^ 31, NA, 0, 5), 3, byrow = TRUE, dimnames = ids))
@@ -558,8 +552,8 @@ expect_identical(cell(y, 'void'),     matrix(0L, 3, 0, dimnames = list(ids[[1]],
 expect_identical(cell(y, 'fits'),     matrix(c(.Machine$integer.max, 0L, 0L, NA, 0L, 0L, 0L, 0L, 0L, 7L, 0L, 0L), 3, byrow = TRUE, dimnames = ids))
 expect_identical(lapply(y$matrices, `[[`, 'type')[4:8], list(dense32 = 'integer', sparse32 = 'integer', huge = 'integer', void = NULL, fits = NULL))
 expect_identical(utils::capture.output(print(y))[12:14],
-                 c('  distance  3 x 3  (sample x sample), integer, symmetric', '  dense32   3 x 4  (sample x taxon), integer',
-                   '  sparse32  3 x 4  (sample x taxon), integer'))
+                 c('  distance  3 x 3  (samples x samples), integer, symmetric', '  dense32   3 x 4  (samples x taxon), integer',
+                   '  sparse32  3 x 4  (samples x taxon), integer'))
 for (i in 3:7) suppressWarnings(expect_forms(i, unname(cell(y, i + 1L)), info = i))
 expect_warning(y <- .Call(C_moxi_r_matrix, tmp, 5L, 2L), rounded)
 expect_identical(y, list(dim = 3:4, p = c(0L, 2L, 2L, 3L), j = c(0L, 3L, 1L), x = c(2 ^ 60, NA, 7)))
@@ -737,7 +731,7 @@ b <- c(0x61, 0xC3, 0xA9, 0xE2, 0x82, 0xAC, 0xF0, 0x9F, 0x98, 0x80)
 y <- BASE
 y$arrays$age         <- text(b)
 y$fields[[1]]$reason <- NONE
-expect_identical(read_moxi(put(moxi_bytes(y, FALSE)), verify = FALSE)$axes$sample$fields$age, c(intToUtf8(c(0x61, 0xE9, 0x20AC, 0x1F600)), '', ''))
+expect_identical(read_moxi(put(moxi_bytes(y, FALSE)), verify = FALSE)$axes$samples$fields$age, c(intToUtf8(c(0x61, 0xE9, 0x20AC, 0x1F600)), '', ''))
 
 # Axes.
 bad('the file has no sample axis (D8.1)',              s$axes <- list())
@@ -749,7 +743,7 @@ bad('axis 1: it has more than 2^32 - 2 entries (D8.1)', s$axes[[2]]$length <- 2 
 bad('axis 0 is the sample axis, and has the feature',  s$axes[[1]]$flags <- 1)
 bad('ids_array must be a complete string array',       s$axes[[2]]$length <- 5)
 bad('ids_array must be a complete string array',       s$axes[[2]]$ids <- 1000)
-bad('two axes have the same name (D8.1)',              s$axes[[2]]$name <- 'sample')
+bad('two axes have the same name (D8.1)',              s$axes[[3]] <- list(name = 'taxon', flags = 0, ids = 'writer', length = 1))
 bad('identifiers of axis 0: element 1 is empty',       s$arrays$ids <- arr('string', c('a', '', 'b')))
 bad('identifiers of axis 0: two elements are the same', s$arrays$ids <- arr('string', c('a', 'b', 'a')))
 bad('enum levels of array 12: two elements are',       s$arrays$reasons <- arr('string', c('a', 'a')))
@@ -858,7 +852,7 @@ bad('reason_array must be an enum array of the same',  s$fields[[1]]$reason <- '
 bad('the FIELD table is not sorted by owner (D9.3)',   s$fields <- s$fields[c(2:4, 1, 5, 6)])
 bad('two fields of one owner have the same name',      s$fields[[3]]$name <- 'phylum')
 bad('both a value and a reason for missing it (D9.4)', s$arrays$why <- arr('uint8', c(1, NA, NA), logical = 1, child = 'reasons'))
-bad('must be a date or datetime (D15.4)',              s$arrays$day$logical <- 0)
+bad('must be a date or datetime (D15.3)',              s$arrays$day$logical <- 0)
 bad('`run_date` both as an attribute and as a field',  { s$arrays$when <- arr('int32', 1, logical = 2); s$attrs[[4]] <- list(name = 'run_date', on = 3, flags = 1, array = 'when') })
 
 # Trees.
@@ -914,7 +908,7 @@ for (key in list('Title', '1a', 'a:', ':a', 'a:b:c', '_a', ' ', 'pH (water)', 'd
   y <- BASE
   y$attrs <- c(y$attrs, list(list(name = key, on = 1, owner = 0, flags = 1, array = 'mine')))
   y$arrays$mine <- arr('string', 'x')
-  y <- read_moxi(put(moxi_bytes(y)))$axes$sample$attributes
+  y <- read_moxi(put(moxi_bytes(y)))$axes$samples$attributes
   expect_identical(unname(y), list('x'))
   expect_identical(charToRaw(enc2utf8(names(y))), if (is.raw(key)) key else charToRaw(key))
 }
@@ -926,7 +920,7 @@ bad('the file has no `file_written` attribute (D15.1)', s$attrs <- s$attrs[-3])
 bad('`file_writer` is a missing value (D15.1)',        s$arrays$writer <- arr('string', NA))
 bad('`file_written` is a missing value (D15.1)',       s$arrays$written <- arr('int64', NA, logical = 3))
 bad('`file_writer` is empty (D15.1)',                  s$arrays$writer <- arr('string', ''))
-bad('`identifier` is empty (D15.5)',                   { s$arrays$blank <- arr('string', ''); s$attrs[[4]] <- list(name = 'identifier', on = 0, flags = 1, array = 'blank') })
+bad('`identifier` is empty (D15.4)',                   { s$arrays$blank <- arr('string', ''); s$attrs[[4]] <- list(name = 'identifier', on = 0, flags = 1, array = 'blank') })
 bad('names a matrix that does not exist (D15.2)',      s$arrays$default <- arr('string', 'none'))
 bad('the `default` attribute is a missing value',       s$arrays$default <- arr('string', NA))
 
@@ -958,7 +952,7 @@ y <- good({
   s$attrs <- c(s$attrs, list(typed('title', 0, 'c'), typed('Unit', 2, 'a'), typed('title', 3, 'b')))
 })
 expect_identical(y$attributes$title, NA_character_)
-expect_identical(y$axes$sample$field_info$age$attributes, list(Unit = 1))
+expect_identical(y$axes$samples$field_info$age$attributes, list(Unit = 1))
 expect_identical(y$matrices$counts$attributes, list(title = 2L))
 
 # So has a column of the history with a registered name (D14).

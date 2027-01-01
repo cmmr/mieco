@@ -164,9 +164,6 @@ cli_moxi <- function (input, arg, open) {
   # Which matrix, in the words of the command line.
   bad <- function (...) stop_input(msg_arg(arg), ': ', ..., arg = arg)
   if (!length(x$matrices)) bad('the file "', file, '" has no matrices.')
-  if (length(x$matrices) > 1L && is.null(x$attributes[['default']]))
-    bad('the file "', file, '" has ', length(x$matrices), ' matrices and names none to use: ',
-        paste0('"', names(x$matrices), '"', collapse = ', '), '. Name one, as in "', file, '::', names(x$matrices)[[1L]], '".')
   tryCatch(moxi_part(x, 'margin', arg), mieco_input_error = function (e) bad(
     sub('^[^:]*: ', '', sub('Name another matrix with read_moxi(matrix = ).', paste0('Name another matrix, as in "', file, '::name".'), conditionMessage(e), fixed = TRUE)) ))
   x

@@ -40,12 +40,12 @@ moxi_object <- function (counts, data = NULL, taxonomy = NULL, flip = FALSE) {
   ids    <- if (flip) rev(dimnames(counts)) else dimnames(counts)
   none   <- function (id) structure(list(), names = character(0), row.names = id, class = 'data.frame')
   axis   <- function (role, fields) list(role = role, fields = fields, field_info = list(), attributes = list())
-  sides  <- if (flip) c('taxon', 'sample') else c('sample', 'taxon')
+  sides  <- if (flip) c('taxon', 'samples') else c('samples', 'taxon')
   structure(class = c('moxi', 'mieco'), list(
     version = '0.3', sha256 = NULL, attributes = list(),
     axes = list(
-      sample = axis('sample',  if (is.null(data))     none(ids[[1]]) else data),
-      taxon  = axis('feature', if (is.null(taxonomy)) none(ids[[2]]) else taxonomy) ),
+      samples = axis('sample',  if (is.null(data))     none(ids[[1]]) else data),
+      taxon   = axis('feature', if (is.null(taxonomy)) none(ids[[2]]) else taxonomy) ),
     matrices = list(table = list(
       row_axis = sides[[1]], col_axis = sides[[2]], values = counts, type = NULL, symmetric = FALSE,
       row_fields = NULL, row_field_info = list(), col_fields = NULL, col_field_info = list(), attributes = list() )),

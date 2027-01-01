@@ -22,7 +22,7 @@ be passed to \code{fn} (see \code{\link[=mieco_check]{mieco_check()}}).}
 \item{data}{What is known of the data: \code{NULL}, a data frame of sample
 metadata, or a list as \code{\link[=mieco_data]{mieco_data()}} makes it, with any of
 \code{columns}, \code{features}, \code{tips}, \code{ranks}, \code{n_samples}, \code{n_features},
-\code{tree}, \code{values} and \code{keys} (see "Data").}
+\code{tree} and \code{values} (see "Data").}
 
 \item{kind}{For a function that draws results: the kinds of the result
 to draw, or the result (see \code{\link[=mieco_check]{mieco_check()}}). \code{NULL} (the
@@ -132,11 +132,7 @@ as many, so \code{n_levels} and \code{levels_below_samples} count them) and
 tree's tip labels) and \code{tree} (whether there is a tree; \code{TRUE} when
 \code{tips} are given); \code{n_samples}; \code{ranks}; and \code{values}, what the count
 table holds: \code{"counts"} (whole numbers), \code{"proportions"} or
-\code{"abundances"}. For a moxi object or file it also has \code{keys}, the columns
-that the file's keys name: \code{list(subject = "patient", time = "day", batch = "run", controls = "samp_category")}, or fewer. When key defaults are on
-(\link{mieco_key_defaults}), an argument that isn't given and that one of these stands
-for is then in the \code{args} that come back, with a note that says so. A moxi object as \code{data} says
-its own. A need or a condition that the summary can't settle,
+\code{"abundances"}. A need or a condition that the summary can't settle,
 for want of the fact it is about, is taken to be met.
 }
 

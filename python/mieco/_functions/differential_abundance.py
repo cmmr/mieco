@@ -1576,7 +1576,7 @@ def da_ttest(
     groups: Samples,
     data: Union[Metadata, None] = None,
     contrast: Union[Columns, None] = None,
-    subjects: Union[Samples, None] = DEFAULT,
+    subjects: Union[Samples, None] = None,
     margin: Literal[1, 2] = 1,
     norm: str = "clr",
     pseudocount: Union[float, Literal["auto"]] = "auto",
@@ -1616,8 +1616,7 @@ def da_ttest(
     subjects : name of a column of the metadata, or one value per sample, default None
         For a paired test (before and after, two body sites of one person, twins), each sample's
         subject: the name of a column of `data`, or a vector with one value per sample, by the same rule
-        as `groups`. `None` (the default) for independent groups. With `mieco.options.key_defaults` on,
-        a Dataset's `keys["subject"]` when left out.
+        as `groups`. `None` (the default) for independent groups.
     margin : {1, 2}, default 1
         The margin containing samples.
     norm : {"none", "percent", "chord", "hellinger", "binary", "clr", "rclr", "log", "css", "tmm", "rle", "rle_poscounts", "gmpr"}, default "clr"
@@ -1775,7 +1774,7 @@ def da_wilcoxon(
     groups: Samples,
     data: Union[Metadata, None] = None,
     contrast: Union[Columns, None] = None,
-    subjects: Union[Samples, None] = DEFAULT,
+    subjects: Union[Samples, None] = None,
     strata: Union[Samples, None] = None,
     strata_method: Literal["coin", "within", "van_elteren"] = "coin",
     margin: Literal[1, 2] = 1,
@@ -1816,8 +1815,7 @@ def da_wilcoxon(
     subjects : name of a column of the metadata, or one value per sample, default None
         For a paired test (before and after, two body sites of one person, twins), each sample's
         subject: the name of a column of `data`, or a vector with one value per sample, by the same rule
-        as `groups`. `None` (the default) for independent groups. With `mieco.options.key_defaults` on,
-        a Dataset's `keys["subject"]` when left out.
+        as `groups`. `None` (the default) for independent groups.
     strata : name of a column of the metadata, or one value per sample, default None
         For a stratified (blocked) test, each sample's stratum (study, batch, country), as `subjects`:
         each feature is ranked within each stratum, and the strata's statistics combined, so that a
@@ -4943,7 +4941,7 @@ def rademu(
     data: Union[Metadata, None] = None,
     groups: Union[Samples, None] = None,
     term: Union[str, None] = None,
-    subjects: Union[Samples, None] = DEFAULT,
+    subjects: Union[Samples, None] = None,
     penalize: bool = True,
     score_tests: Union[bool, str, Table] = True,
     constraint_param: float = 0.1,
@@ -4985,8 +4983,7 @@ def rademu(
     subjects : name of a column of the metadata, or one value per sample, default None
         For repeated measures: which samples are of the same subject (or cage, site, ...), as the name
         of a column of `data` or a vector with one value per sample (radEmu's `cluster`). `None`:
-        Independent samples. With `mieco.options.key_defaults` on, a Dataset's `keys["subject"]` when
-        left out.
+        Independent samples.
     penalize : bool, default True
         `True` (the default) for estimates with Firth's bias reduction, which are finite even for a
         feature that is absent from a group; `False` for maximum likelihood, where such a feature has no

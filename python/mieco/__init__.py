@@ -19,7 +19,6 @@ arguments apply.
   features: Bacteroides, Phocaeicola, Prevotella, Alistipes, Parabacteroides, Odoribacter, ...
   data: diet, subject, day, visit, site, run, ...
   taxonomy: Phylum, Class, Order, Family, Genus
-  keys: subject = subject, time = day
   tree>
 >>> test = mieco.permanova(mieco.bray(study), "~ diet * day", data=study, by="terms")
 >>> test.kind
@@ -35,7 +34,6 @@ from ._dataset import example, read_biom, read_moxi, read_result, write_biom
 from ._errors import Error, InputError, MiecoWarning, NotNativeError
 from ._functions import *  # noqa: F403
 from ._node import NA, Node, is_na
-from ._options import options
 from ._plot import Figure
 from ._result import Dataset, Result
 from ._schema import check, resolve, schema
@@ -59,7 +57,6 @@ __all__ = [
     "functions",
     "has",
     "is_na",
-    "options",
     "read_biom",
     "read_moxi",
     "read_result",

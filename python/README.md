@@ -79,27 +79,6 @@ converted from call to call. It never changes, and threads can share it. A SciPy
 no names: give them as `Dataset(x, samples=..., features=...)`. So AnnData goes in as
 `Dataset(a.X, data=a.obs, samples=a.obs_names, features=a.var_names)`.
 
-### Columns that a study names
-
-A study can say which columns hold the subject, the time and the processing batch of each
-sample (`keys=`: `"subject"`, `"time"` and `"batch"`), and a moxi file keeps it. Functions can take these for `subjects`, `plots`, `states`, `time` and
-`batch` where they aren't given, and the negative controls of `decontam()` from a column `samp_category`.
-**They do so only when that is turned on**:
-
-```python
-visits = meta.assign(patient=["a", "b", "a", "b"], visit=["one", "one", "two", "two"])
-mine = mieco.Dataset(counts, data=visits, keys={"subject": "patient"})
-
-mieco.options.key_defaults = True     # False: off; None (the default): as MIECO_KEY_DEFAULTS=1 in the environment says
-mieco.da_ttest(mine, "visit")         # subjects: column 'patient' (the file's subject_key), so the test is paired: ...
-mieco.da_ttest(mine, "visit", subjects=None)   # unpaired: what is given is used, None too
-mieco.options.key_defaults = None
-```
-
-Each such call says what it took (logger `mieco`, at INFO), and the result's `history` has it. These arguments can be
-left out of any call, so that one which the function needs, `subjects` of `nmit()`, is missed when it is
-called: an `InputError` that names the column, if the study has one. `help(mieco.options)` has the list.
-
 ## Groups, metadata and formulas
 
 ```python

@@ -35,9 +35,7 @@ each of its values),
 tree's tip labels) and \code{tree} (whether there is a tree), \code{ranks}
 (the ranks of the counts' taxonomy, for an argument of type
 \code{"rank"}), \code{n_samples} and \code{values} (what the count table holds:
-\code{"counts"}, \code{"proportions"} or \code{"abundances"}), and \code{keys} (the columns
-that a moxi file's keys name, by \code{subject}, \code{time}, \code{batch} and
-\code{controls}: see \link{mieco_key_defaults}).}
+\code{"counts"}, \code{"proportions"} or \code{"abundances"}).}
 
 \item{kind}{For a function that draws results (\code{\link[=plot_scatter]{plot_scatter()}} and
 the others of \link{mieco_plots}, and \code{\link[=plot_tree]{plot_tree()}}): the result to

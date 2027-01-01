@@ -9,7 +9,6 @@
 #include "call.h"
 #include "frame_data.h"
 #include "moxi_write.h"
-#include "study_keys.h"
 
 
 //======================================================
@@ -135,7 +134,6 @@ mi_dataset_t *mi_dataset_new (moxi_file *f, const char *matrix, int sparse, cons
   d->part.data            = KEEP(data);
   d->part.taxonomy        = KEEP(taxonomy);
   d->part.tree            = KEEP(tree);
-  for (int k = 0; k < MI_N_ROLES; k++) d->part.key[k] = mi_pool_string(d->pool, part.key[k]);
   d->part.more_trees      = mi_pool_string(d->pool, part.more_trees);
   d->part.more_taxonomies = mi_pool_string(d->pool, part.more_taxonomies);
 #undef KEEP
@@ -224,14 +222,6 @@ static int names_none (const char *name, const mi_node *x, const mi_node *data) 
   return strcmp(name, "given") == 0 || (x->n == 1 && !(rows && rows->n == 1));
 }
 
-// The arguments with those that the study's keys stand for: the study of `data`, or,
-// without it, of `counts`. (`.key_defaults`: the binding's setting.)
-static const mi_node *with_keys (const char *fn, const mi_node *args) {
-  const mi_node      *data = mi_node_get(args, "data");
-  const mi_dataset_t *d    = mi_dataset_in(data && data->type != MI_T_NULL ? data : mi_node_get(args, "counts"));
-  return d ? mi_key_fill(fn, args, d->part.key, mi_key_setting(mi_node_attr(args, ".key_defaults"))) : args;
-}
-
 // Whether a list holds a dataset: several tables (`counts` of diablo(), diablo_tune() and
 // rpca_joint()), of which some are studies.
 static int holds_dataset (const mi_node *x) {
@@ -256,14 +246,11 @@ const mi_node *mi_dataset_args (const char *fn, const mi_arg_t *table, const mi_
   for (size_t k = 0; args && args->type == MI_T_LIST && k < args->n; k++) found |= mi_dataset_in(args->v.list[k]) || holds_dataset(args->v.list[k]);
   const mi_node *names = found ? mi_node_attr(args, "names") : NULL;
   if (!names || *fn == '.') return args;   // (Those of the bindings take one as it is.)
-  args  = with_keys(fn, args);
-  names = mi_node_attr(args, "names");
 
   const mi_dataset_t *counts = mi_dataset_in(mi_node_get(args, "counts"));
   const mi_node      *tree = mi_node_get(args, "tree"), *data = mi_node_get(args, "data");
   mi_node *out = mi_node_new(NULL, MI_T_LIST, args->n + 1);
   size_t   n   = 0;
-  if (mi_node_attr(args, ".no_keys")) mi_node_set_attr(NULL, out, ".no_keys", mi_node_attr(args, ".no_keys"));
   for (size_t k = 0; k < args->n; k++) {
     const char         *name = names->v.s[k];
     const mi_node      *x    = args->v.list[k];

@@ -18,16 +18,12 @@
 //   .check_value(arg, spec, value, labels)             list(value, .same, problems)
 //   .condition(condition, values, data, labels)        for tests: what holds, in words
 //
-// (Both also `key_defaults`: whether the keys that `data` has stand for what `args` lacks,
-// study_keys.h.)
-//
 // `.same` names the arguments whose value the function reads as it was given: they are
 // NULL in `args`, for the binding to put its own objects there. `.check` and `.resolve`
 // take an `entry` for tests: one made up, in place of the function's.
 
 #include "call.h"
 #include "schema_ask.h"
-#include "study_keys.h"
 
 static const mi_node *arg_of (const mi_node *args, const char *name) {
   const mi_node *x = args && args->type == MI_T_LIST ? mi_node_get(args, name) : NULL;
@@ -119,7 +115,7 @@ static mi_node *run_match (const mi_node *args) {
 //======================================================
 static mi_request_t request_of (const mi_node *args) {
   mi_request_t q = { fn_of(args), arg_of(args, "entry"), args ? mi_node_get(args, "args") : NULL, arg_of(args, "data"), arg_of(args, "kind"),
-                     arg_of(args, "supplies"), arg_of(args, "labels"), mi_key_setting(arg_of(args, "key_defaults")) };
+                     arg_of(args, "supplies"), arg_of(args, "labels") };
   return q;
 }
 

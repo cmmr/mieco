@@ -150,7 +150,7 @@ def steps(v):
 
 def default(a):
     """The default as Python's source; DEFAULT is one that the core works out, or a long one."""
-    if a.get("required") or a.get("default_expr") or steps(a.get("default")):
+    if a.get("default_expr") or steps(a.get("default")):
         return "DEFAULT"
     v = a.get("default")
     if isinstance(v, list):
@@ -259,13 +259,6 @@ def parameter(name, a):
         more.append(prose(said) if said.startswith("`") else f"`None`: {prose(said)}")
     if a.get("auto") and a["auto"] not in a["desc"]:
         more.append(prose(a["auto"]) if "auto" in a["auto"][:12] else f'`"auto"`: {prose(a["auto"])}')
-    if common.by_key(name):
-        # (R's help says it of a moxi file.)
-        text = re.sub(r" *With `?mieco_key_defaults`? on, [^.]*\.", "", text)
-        more = [re.sub(r" *With `?mieco_key_defaults`? on, [^.]*\.", "", m) for m in more]
-        key = {"subjects": '`keys["subject"]`', "plots": '`keys["subject"]`', "batch": '`keys["batch"]`', "neg": "`samp_category`, if that has a negative control"}
-        key = key.get(name, '`keys["time"]`')
-        more.append(("Required, but with" if a.get("required") else "With") + f" `mieco.options.key_defaults` on, a Dataset's {key} when left out.")
     if a.get("default_note"):
         more.append("Default: " + prose(a["default_note"]))
     elif steps(a.get("default")):
@@ -406,12 +399,11 @@ def source(fn):
         if name == "...":
             dots = True
             continue
-        keyed = common.by_key(name)  # (Left out isn't None.)
-        required = a.get("required") and not keyed
+        required = a.get("required")
         if required and seen_default and not star:
             out.append("*")  # R lets a required argument follow others.
             star = True
-        out.append(f"{python_name(name)}: {annotation(a)}" + ("" if required else f" = {'DEFAULT' if keyed else default(a)}"))
+        out.append(f"{python_name(name)}: {annotation(a)}" + ("" if required else f" = {default(a)}"))
         seen_default = seen_default or not required
     if common.draws(fn):
         out += [*([] if star else ["*"]), "width: float = 7", "height: float = 7"]

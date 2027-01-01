@@ -51,7 +51,7 @@ expect_identical(as.vector(seen(pc, 'normalize')), as.vector(pc))
 # table of counts has: read_moxi() says so.
 xy <- pcoa(bc)
 expect_identical(as.vector(seen(xy, 'pcoa')), as.vector(xy))
-expect_error(seen(bc, 'bray'), '"bray" is a table of "sample" by "sample"', fixed = TRUE)
+expect_error(seen(bc, 'bray'), '"bray" is a table of "samples" by "samples"', fixed = TRUE)
 
 
 #------------------------------------------------------------------------------

@@ -254,103 +254,90 @@ def test_a_table_that_is_mostly_missing(tmp_path):
 
 
 @pytest.fixture
+def cases_edge(tmp_path):
+    """A file of eight matrices without a default, from the command line's cases."""
+    import base64
+    import json
+    from pathlib import Path
+
+    cases = Path(__file__).parents[2] / "src/cli/tests/cases.json"
+    if not cases.exists():
+        pytest.skip("the command line's cases are not here")
+    path = tmp_path / "edge.moxi"
+    path.write_bytes(base64.b64decode(json.loads(cases.read_text(encoding="utf-8"))["files"]["edge.moxi"]["base64"]))
+    return path
+
+
+@pytest.fixture
 def visits(table):
     data = pd.DataFrame({"who": ["anna", "ben"] * 4, "day": [0, 0, 7, 7, 14, 14, 21, 21], "arm": ["x", "y"] * 4, "other": list("ppqqppqq")}, index=SAMPLES)
     return table, data
 
 
-def test_keys(visits, tmp_path, key_defaults):
+def test_columns_by_their_names(visits, tmp_path):
+    """Subjects and times, of a study and of the file that it writes: the same as of plain tables."""
     table, data = visits
-    study = Dataset(table, data=data, keys={"subject": "who", "time": "day"})
-    assert study.keys == {"subject": "who", "time": "day"} and "keys: subject = who, time = day" in repr(study)
-    assert Dataset(table, data=data).keys == {}
+    study = Dataset(table, data=data)
     study.save(tmp_path / "x.moxi")
     back = mieco.read_moxi(tmp_path / "x.moxi")
-    assert back.keys == study.keys and back.data["who"].tolist() == data["who"].tolist()
+    assert back.data["who"].tolist() == data["who"].tolist()
 
-    # With key defaults on, a function that needs them takes them, as if they were named.
-    key_defaults(True)
     dm, x = mieco.bray(table), mieco.shannon(table)
     named = {"subjects": "who", "states": "day"}
     for d in (study, back):
-        a, b = mieco.nmit(d), mieco.nmit(table, subjects="who", data=data)
-        assert same(a.values, b.values)
-        assert "who" in str(a.history) if hasattr(a, "history") else True
-        assert same(mieco.ctf(d).values, mieco.ctf(table, data=data, **named).values)
-        assert same(mieco.first_distances(dm, data=d)["distance"].values, mieco.first_distances(dm, data=data, **named)["distance"].values)
-        assert same(mieco.first_differences(x, data=d)["difference"].values, mieco.first_differences(x, data=data, **named)["difference"].values)
-        assert same(mieco.subject_summary(x, data=d, measure="slope").to_frame()["shannon"], mieco.subject_summary(x, data=data, measure="slope", **named).to_frame()["shannon"])
+        a, b = mieco.nmit(d, "who"), mieco.nmit(table, subjects="who", data=data)
+        assert same(a.values, b.values) and a.history[-1]["args"] == b.history[-1]["args"]
+        assert same(mieco.ctf(d, **named).values, mieco.ctf(table, data=data, **named).values)
+        assert same(mieco.first_distances(dm, data=d, **named)["distance"].values, mieco.first_distances(dm, data=data, **named)["distance"].values)
+        assert same(mieco.first_differences(x, data=d, **named)["difference"].values, mieco.first_differences(x, data=data, **named)["difference"].values)
         assert same(
-            mieco.principal_response_curves(d, treatment="arm", permutations=0)["coefficients"].values["PRC1"],
+            mieco.subject_summary(x, data=d, measure="slope", **named).to_frame()["shannon"], mieco.subject_summary(x, data=data, measure="slope", **named).to_frame()["shannon"]
+        )
+        assert same(
+            mieco.principal_response_curves(d, treatment="arm", time="day", permutations=0)["coefficients"].values["PRC1"],
             mieco.principal_response_curves(table, treatment="arm", time="day", data=data, permutations=0)["coefficients"].values["PRC1"],
         )
-    # What is given wins, and None is given.
     assert same(mieco.nmit(study, subjects="other").values, mieco.nmit(table, subjects="other", data=data).values)
-    with pytest.raises(mieco.InputError, match="`subjects` is required"):
-        mieco.nmit(study, subjects=None)
-    with pytest.raises(mieco.InputError, match="`subjects`"):
-        mieco.nmit(Dataset(table, data=data))
 
-    # A result's file says them again, of the study and of its own table.
-    mieco.first_distances(dm, data=back).save(tmp_path / "r.moxi", study=back)
-    assert mieco.read_moxi(tmp_path / "r.moxi", matrix="counts").keys == study.keys
+    # What is needed can't be left out, and None is none.
+    with pytest.raises(TypeError, match="subjects"):
+        mieco.nmit(study)
+    with pytest.raises(mieco.InputError, match="`subjects` is required") as e:
+        mieco.nmit(study, subjects=None)
+    assert e.value.arg == "subjects"
+    with pytest.raises(TypeError, match="keys"):
+        Dataset(table, data=data, keys={"subject": "who"})
+    with pytest.raises(TypeError, match="keys"):
+        study.save(tmp_path / "y.moxi", keys={"subject": "who"})
+    assert not (tmp_path / "y.moxi").exists() and not hasattr(mieco, "options")
+
+    # A result's file has the study, and the result's own table.
+    mieco.first_distances(dm, data=back, **named).save(tmp_path / "r.moxi", study=back)
+    assert mieco.read_moxi(tmp_path / "r.moxi").matrix == "counts"  # (The first: the distances, or others, come after.)
     assert mieco.read_result(tmp_path / "r.moxi")["subject"].values == mieco.first_distances(dm, data=data, **named)["subject"].values
+
+
+def test_the_first_matrix_is_used(tmp_path, cases_edge):
+    """Of a file that names none; and a dataset makes one the default only where the caller named it."""
+    first, named = mieco.read_moxi(cases_edge), mieco.read_moxi(cases_edge, matrix="whole")
+    assert first.matrix == "part" and named.matrix == "whole"
+    assert same(first.counts, mieco.read_moxi(cases_edge, matrix="part").counts)
+    for study, want in ((first, "part"), (named, "whole")):
+        study.save(tmp_path / "x.moxi")
+        assert mieco.read_moxi(tmp_path / "x.moxi").matrix == want
 
 
 def test_attributes_of_any_name(data, tmp_path):
     """A user's own, with capitals and spaces and no namespace. (That a file keeps them: test_files.py, with R.)"""
     study = mieco.read_moxi(data / "studies" / "named.moxi")
-    assert study.samples == ["s1", "s2", "s3", "s4"] and study.keys == {}  # (One is `time_key 2`.)
+    assert study.samples == ["s1", "s2", "s3", "s4"] and study.matrix == "matrix"
     study.save(tmp_path / "again.moxi")
     assert same(mieco.read_moxi(tmp_path / "again.moxi").counts, study.counts)
-    study.save(tmp_path / "who.moxi", keys={"subject": "who"})
-    assert mieco.read_moxi(tmp_path / "who.moxi").keys == {"subject": "who"}
     mieco.bray(study).save(tmp_path / "bray.moxi", study=study)
     assert mieco.read_result(tmp_path / "bray.moxi") == mieco.bray(study)
 
 
-def test_keys_that_a_file_gets(visits, tmp_path):
-    table, data = visits
-    study = Dataset(table, data=data, keys={"subject": "who"})
-    study.save(tmp_path / "x.moxi", keys={"subject": "other", "time": "day"})
-    back = mieco.read_moxi(tmp_path / "x.moxi")
-    assert back.keys == {"subject": "other", "time": "day"} and back.data["other"].tolist() == data["other"].tolist()
-    assert study.keys == {"subject": "who"}
-    with pytest.raises(ValueError, match="moxi file"):
-        study.save(tmp_path / "x.biom", keys={"time": "day"})
-    for keys, says in (
-        ({"subject": "nobody"}, 'no column "nobody"'),
-        ({"time": "who"}, '"who" has no times'),
-        ({"visit": "day"}, 'called "subject", "time" and "batch"'),
-        ({"time": ""}, 'called "subject", "time" and "batch"'),
-        ({"batch": "who", "subject": "who"}, "both the subject and the batch"),
-    ):
-        with pytest.raises(mieco.InputError, match=says) as e:
-            Dataset(table, data=data, keys=keys)
-        assert e.value.arg == "keys"
-        with pytest.raises(mieco.InputError, match=says):
-            study.save(tmp_path / "y.moxi", keys=keys)
-    assert not (tmp_path / "y.moxi").exists()
-    with pytest.raises(TypeError, match="must be a dict"):
-        Dataset(table, data=data, keys="who")
-    assert Dataset(table, data=data, keys={}).keys == {}
-
-
-@pytest.fixture
-def key_defaults(monkeypatch):
-    """Sets them on or off for a test, and puts back what was."""
-    was = mieco.options.key_defaults
-    monkeypatch.delenv("MIECO_KEY_DEFAULTS", raising=False)
-
-    def switch(value):
-        mieco.options.key_defaults = value
-
-    switch(None)
-    yield switch
-    switch(was)
-
-
-def test_negative_controls(visits, key_defaults):
+def test_negative_controls(visits):
     table, data = visits
     what = ["negative control", "sample", "sample", "Other", "negative control", "sample", None, "sample"]
     neg = pd.array([True, False, False, None, True, False, None, False], "boolean")
@@ -360,81 +347,43 @@ def test_negative_controls(visits, key_defaults):
     got = mieco.decontam_not(study, neg="samp_category")
     assert same(got["p"].values, want["p"].values) and got.attrs["n_neg"] == 2
     assert mieco.decontam(study, conc="conc").attrs["test"] == "frequency"
-    with pytest.raises(mieco.InputError, match="negative controls in column 'samp_category', which is taken only when"):
-        mieco.decontam_not(study)
-    key_defaults(True)
-    assert same(mieco.decontam_not(study)["p"].values, want["p"].values)
-    assert mieco.decontam(study).attrs["test"] == "prevalence"
-    assert mieco.decontam(study, conc="conc").attrs["test"] == "combined"
-    assert mieco.decontam(study, conc="conc", neg=None).attrs["test"] == "frequency"
-    # Without a negative control in it, the column answers nothing.
-    none = Dataset(table, data=data.assign(samp_category="sample"))
-    assert mieco.decontam(none, conc="conc").attrs["test"] == "frequency"
-    with pytest.raises(mieco.InputError, match='`neg` is required.*no column `samp_category` with a "negative control"'):
-        mieco.decontam_not(none)
+    assert mieco.decontam(study, neg="samp_category").attrs["test"] == "prevalence"
+    assert mieco.decontam(study, conc="conc", neg="samp_category").attrs["test"] == "combined"
+    with pytest.raises(mieco.InputError, match="`neg` is required"):
+        mieco.decontam_not(study, neg=None)
 
 
-def test_the_switch(visits, key_defaults, monkeypatch, caplog):
-    table, data = visits
-    study = Dataset(table, data=data, keys={"subject": "who"})
-
-    def on():
-        try:
-            mieco.nmit(study)
-        except mieco.InputError as e:
-            assert e.arg == "subjects" and "mieco.options.key_defaults = True" in str(e)
-            return False
-        return True
-
-    for setting in (None, False, True):
-        for env, says in ((None, False), ("", False), ("0", False), ("false", False), ("1", True), ("TRUE", True)):
-            key_defaults(setting)
-            monkeypatch.delenv("MIECO_KEY_DEFAULTS", raising=False) if env is None else monkeypatch.setenv("MIECO_KEY_DEFAULTS", env)
-            assert on() is (says if setting is None else setting)
-    key_defaults(None)
-    monkeypatch.setenv("MIECO_KEY_DEFAULTS", "yes")
-    with pytest.raises(mieco.InputError, match="must be 1 or true"):
-        mieco.nmit(study)
-    with pytest.raises(TypeError, match="True, False or None"):
-        mieco.options.key_defaults = "yes"
-    with pytest.raises(AttributeError):
-        mieco.options.keys = True
-    assert repr(mieco.options) == "<mieco.options: key_defaults = None>"
-
-
-# Each family: the call, the arguments that the keys give, those that it needs, and what is said beside.
-PAIRED = "so the test is paired: give NULL for an unpaired one"
-WORD = {"subjects": "subject_key", "plots": "subject_key", "states": "time_key", "time": "time_key", "batch": "batch_key", "neg": "samp_category"}
+# Each family: the call, and the arguments that are columns of a study.
 COLUMN = {"subjects": "who", "plots": "who", "states": "day", "time": "day", "batch": "run", "neg": "samp_category"}
 CALLS = [
-    (lambda x, d, a, m, **k: mieco.alpha_wilcoxon(a, "arm", data=d, **k), ["subjects"], None, PAIRED),
-    (lambda x, d, a, m, **k: mieco.alpha_ttest(a, "arm", data=d, **k), ["subjects"], None, PAIRED),
-    (lambda x, d, a, m, **k: mieco.da_wilcoxon(x, "arm", data=d, **k), ["subjects"], None, PAIRED),
-    (lambda x, d, a, m, **k: mieco.da_ttest(x, "arm", data=d, **k), ["subjects"], None, PAIRED),
-    (lambda x, d, a, m, **k: mieco.alpha_test(a, "wilcoxon", "arm", data=d, **k), ["subjects"], None, PAIRED),
-    (lambda x, d, a, m, **k: mieco.da_test(x, "da_ttest", "arm", data=d, **k), ["subjects"], None, PAIRED),
-    (lambda x, d, a, m, **k: mieco.da_sensitivity(x, "da_ttest", groups="arm", data=d, **k), ["subjects"], None, PAIRED),
-    (lambda x, d, a, m, **k: mieco.dysbiosis_score(m, "fixed", "u", data=d, **k), ["subjects"], None, "of its own subject"),
-    (lambda x, d, a, m, **k: mieco.rademu(x, groups="fixed", data=d, **k), ["subjects"], None, "repeated measures"),
-    (lambda x, d, a, m, **k: mieco.permanova(m, "~ fixed", data=d, permutations=9, **k), ["plots"], None, "whole subjects"),
-    (lambda x, d, a, m, **k: mieco.dist_test(m, "permanova", "fixed", data=d, permutations=9, **k), ["plots"], None, "whole subjects"),
-    (lambda x, d, a, m, **k: mieco.principal_response_curves(x, "fixed", data=d, permutations=9, **k), ["plots", "time"], "time", "whole subjects"),
-    (lambda x, d, a, m, **k: mieco.nmit(x, data=d, **k), ["subjects"], "subjects", ""),
-    (lambda x, d, a, m, **k: mieco.ctf(x, data=d, n_axes=1, **k), ["subjects", "states"], "subjects", ""),
-    (lambda x, d, a, m, **k: mieco.first_distances(m, data=d, **k), ["subjects", "states"], "subjects", ""),
-    (lambda x, d, a, m, **k: mieco.first_differences(a, data=d, **k), ["subjects", "states"], "subjects", ""),
-    (lambda x, d, a, m, **k: mieco.volatility(a, data=d, **k), ["subjects", "states"], "states", ""),
-    (lambda x, d, a, m, **k: mieco.feature_volatility(x, data=d, seed=1, **k), ["subjects", "states"], "states", ""),
-    (lambda x, d, a, m, **k: mieco.subject_summary(a, data=d, measure="slope", **k), ["subjects", "states"], "subjects", ""),
-    (lambda x, d, a, m, **k: mieco.decontam(x, conc="conc", data=d, **k), ["batch", "neg"], None, "each batch is scored on its own"),
-    (lambda x, d, a, m, **k: mieco.decontam_not(x, data=d, **k), ["neg"], "neg", ""),
-    (lambda x, d, a, m, **k: mieco.combat(x, data=d, norm="log", **k), ["batch"], "batch", ""),
-    (lambda x, d, a, m, **k: mieco.combat_seq(x, data=d, **k), ["batch"], "batch", ""),
-    (lambda x, d, a, m, **k: mieco.batch_correct(x, "combat_seq", data=d, **k), ["batch"], "batch", ""),
-    (lambda x, d, a, m, **k: mieco.mmuphin(x, data=d, **k), ["batch"], "batch", ""),
-    (lambda x, d, a, m, **k: mieco.conqur(x, data=d, **k), ["batch"], "batch", ""),
-    (lambda x, d, a, m, **k: mieco.conqur_tune(x, data=d, **k), ["batch"], "batch", ""),
-    (lambda x, d, a, m, **k: mieco.percentile_norm(x, groups="fixed", control="u", data=d, min_controls=2, **k), ["batch"], None, "one batch"),
+    (lambda x, d, a, m, **k: mieco.alpha_wilcoxon(a, "arm", data=d, **k), ["subjects"]),
+    (lambda x, d, a, m, **k: mieco.alpha_ttest(a, "arm", data=d, **k), ["subjects"]),
+    (lambda x, d, a, m, **k: mieco.da_wilcoxon(x, "arm", data=d, **k), ["subjects"]),
+    (lambda x, d, a, m, **k: mieco.da_ttest(x, "arm", data=d, **k), ["subjects"]),
+    (lambda x, d, a, m, **k: mieco.alpha_test(a, "wilcoxon", "arm", data=d, **k), ["subjects"]),
+    (lambda x, d, a, m, **k: mieco.da_test(x, "da_ttest", "arm", data=d, **k), ["subjects"]),
+    (lambda x, d, a, m, **k: mieco.da_sensitivity(x, "da_ttest", groups="arm", data=d, **k), ["subjects"]),
+    (lambda x, d, a, m, **k: mieco.dysbiosis_score(m, "fixed", "u", data=d, **k), ["subjects"]),
+    (lambda x, d, a, m, **k: mieco.rademu(x, groups="fixed", data=d, **k), ["subjects"]),
+    (lambda x, d, a, m, **k: mieco.permanova(m, "~ fixed", data=d, permutations=9, **k), ["plots"]),
+    (lambda x, d, a, m, **k: mieco.dist_test(m, "permanova", "fixed", data=d, permutations=9, **k), ["plots"]),
+    (lambda x, d, a, m, **k: mieco.principal_response_curves(x, "fixed", data=d, permutations=9, **k), ["plots", "time"]),
+    (lambda x, d, a, m, **k: mieco.nmit(x, data=d, **k), ["subjects"]),
+    (lambda x, d, a, m, **k: mieco.ctf(x, data=d, n_axes=1, **k), ["subjects", "states"]),
+    (lambda x, d, a, m, **k: mieco.first_distances(m, data=d, **k), ["subjects", "states"]),
+    (lambda x, d, a, m, **k: mieco.first_differences(a, data=d, **k), ["subjects", "states"]),
+    (lambda x, d, a, m, **k: mieco.volatility(a, data=d, **k), ["subjects", "states"]),
+    (lambda x, d, a, m, **k: mieco.feature_volatility(x, data=d, seed=1, **k), ["subjects", "states"]),
+    (lambda x, d, a, m, **k: mieco.subject_summary(a, data=d, measure="slope", **k), ["subjects", "states"]),
+    (lambda x, d, a, m, **k: mieco.decontam(x, conc="conc", data=d, **k), ["batch", "neg"]),
+    (lambda x, d, a, m, **k: mieco.decontam_not(x, data=d, **k), ["neg"]),
+    (lambda x, d, a, m, **k: mieco.combat(x, data=d, norm="log", **k), ["batch"]),
+    (lambda x, d, a, m, **k: mieco.combat_seq(x, data=d, **k), ["batch"]),
+    (lambda x, d, a, m, **k: mieco.batch_correct(x, "combat_seq", data=d, **k), ["batch"]),
+    (lambda x, d, a, m, **k: mieco.mmuphin(x, data=d, **k), ["batch"]),
+    (lambda x, d, a, m, **k: mieco.conqur(x, data=d, **k), ["batch"]),
+    (lambda x, d, a, m, **k: mieco.conqur_tune(x, data=d, **k), ["batch"]),
+    (lambda x, d, a, m, **k: mieco.percentile_norm(x, groups="fixed", control="u", data=d, min_controls=2, **k), ["batch"]),
 ]
 
 
@@ -451,63 +400,39 @@ def pairs():
         },
         index=names,
     )
-    study = Dataset(table, data=data, keys={"subject": "who", "time": "day", "batch": "run"})
-    assert study.keys == {"subject": "who", "time": "day", "batch": "run"}
-    return table, data, study, mieco.shannon(table), mieco.bray(table)
+    return table, data, Dataset(table, data=data), mieco.shannon(table), mieco.bray(table)
 
 
 @pytest.mark.filterwarnings("ignore::mieco.MiecoWarning")
 @pytest.mark.parametrize("which", range(len(CALLS)))
-def test_every_family(which, pairs, key_defaults, caplog):
-    call, of, needs, more = CALLS[which]
+def test_every_family(which, pairs):
+    """With a study, the columns are found by their names as in its tables; the record of the call is the same."""
+    call, of = CALLS[which]
     table, data, study, alpha, dm = pairs
-    want = call(table, data, alpha, dm, **{name: COLUMN[name] for name in of})
-    for setting in (True, None):
-        key_defaults(setting)
-        caplog.clear()
-        with caplog.at_level("INFO", logger="mieco"):
-            try:
-                got = call(table, study, alpha, dm)
-            except mieco.InputError as e:
-                assert setting is None and e.arg == needs and "which is taken only when key defaults are on" in str(e)
-                assert not [r for r in caplog.messages if "(the file's" in r]
-                continue
-        said = [r for r in caplog.messages if "(the file's" in r]
-        if not want.history:  # (subject_summary()'s is a plain data frame.)
-            assert setting and len(said) == 1 and all(f"{name}: column '{COLUMN[name]}'" in said[0] for name in of)
-            assert repr(got) == repr(want)
-            continue
-        step = got.history[-1]
-        if setting is None:
-            assert needs is None and not said and "keys" not in step
-            assert repr(got) == repr(call(table, data, alpha, dm))
-            continue
-        assert len(said) == 1 and more in said[0]
+    named = {name: COLUMN[name] for name in of}
+    want, got = call(table, data, alpha, dm, **named), call(table, study, alpha, dm, **named)
+    assert repr(got) == repr(want)
+    if want.history:  # (subject_summary()'s is a plain data frame.)
+        assert got.history[-1]["args"] == want.history[-1]["args"] and not {"keys", "key_defaults"} & set(got.history[-1])
         for name in of:
-            assert f"{name}: column '{COLUMN[name]}' (the file's {'negative controls' if name == 'neg' else WORD[name]})" in said[0]
-            assert step["args"][name] == COLUMN[name] and step["keys"][name] == WORD[name] and step["key_defaults"] is True
-            assert f"{name} = '{COLUMN[name]}' ({WORD[name]})" in repr(got)
-        then = want.history[-1]
-        assert step["args"] == then["args"]
-        assert [line for line in repr(got).split("\n") if "from the file's keys" not in line] == repr(want).split("\n")
+            assert got.history[-1]["args"][name] == COLUMN[name]
 
 
-def test_what_is_given_wins(pairs, key_defaults):
+def test_what_a_study_says_is_not_taken(pairs):
     table, data, study, alpha, dm = pairs
-    key_defaults(True)
     plain = mieco.da_ttest(table, "arm", data=data)
-    for got in (mieco.da_ttest(study, "arm", subjects=None), mieco.da_test(study, "da_ttest", "arm", subjects=None)):
-        assert same(got["p_value"].values, plain["p_value"].values) and "keys" not in got.history[-1]
-    assert not same(mieco.da_ttest(study, "arm")["p_value"].values, plain["p_value"].values)
-    assert "keys" not in mieco.da_wilcoxon(study, "arm", strata="fixed").history[-1]
-    # A form's check, and its state, know the keys.
-    assert mieco.check("nmit", {}, study) == {"subjects": "who"}
-    state = mieco.resolve("da_ttest", {"groups": "arm"}, study)
-    assert state["args"] == {"groups": "arm", "subjects": "who"} and PAIRED in state["notes"][0]["message"]
-    key_defaults(False)
-    assert mieco.check("da_ttest", {"groups": "arm"}, study) == {"groups": "arm"}
-    with pytest.raises(mieco.InputError, match="needs `subjects`. The file has the `subject_key` 'who'"):
+    for got in (mieco.da_ttest(study, "arm"), mieco.da_ttest(study, "arm", subjects=None), mieco.da_test(study, "da_ttest", "arm")):
+        assert same(got["p_value"].values, plain["p_value"].values)
+    assert not same(mieco.da_ttest(study, "arm", subjects="who")["p_value"].values, plain["p_value"].values)
+    # A form's check, and its state, with a study as the data.
+    assert mieco.check("nmit", {"subjects": "who"}, study) == {"subjects": "who"}
+    assert mieco.resolve("da_ttest", {"groups": "arm"}, study)["args"] == {"groups": "arm"}
+    with pytest.raises(mieco.InputError, match="needs `subjects`.$"):
         mieco.check("nmit", {}, study)
+    with pytest.raises(mieco.InputError, match='no column "nobody"'):
+        mieco.check("nmit", {"subjects": "nobody"}, study)
+    with pytest.raises(mieco.InputError, match="`subjects`"):
+        mieco.check("nmit", {}, Dataset(table))
 
 
 def test_zeros_beside_a_pseudocount(visits):

@@ -52,8 +52,8 @@ result file of \code{\link[=random_forest]{random_forest()}}, \code{\link[=coda_
 \code{\link[=predict.mieco]{predict.mieco()}}, and \verb{mieco predict --help}.
 \item \verb{mieco convert --counts <file> --out <file>} writes a count table, with
 what is known of its samples and features, as a moxi file or as a BIOM table. A moxi
-file made from a moxi file keeps all that it holds, but for what \code{--data}, \code{--tree} and
-\code{--keys} replace: \verb{mieco convert --help}.
+file made from a moxi file keeps all that it holds, but for what \code{--data} and \code{--tree}
+replace: \verb{mieco convert --help}.
 \item \code{mieco --version} writes mieco's version.
 }
 }

@@ -1,5 +1,7 @@
 # moxi: related tables and field roles (now in moxi's specification)
 
+> **2027-01-01 (the owner):** the structural keys (`subject_key`, `time_key`, `batch_key`) and mieco's key defaults are withdrawn, from moxi 0.8.0 and from mieco the same day: more trouble than they are worth. Arguments such as `subject`, `time`, `batch` and `neg` are always given by the caller. What is said of keys below is of before. The sample axis is called `samples`.
+
 > **2026-12-30, later (the owner):** the event axis, `time_end_key` and `sample_key` are cut from moxi 0.3 and deferred until a tool reads one. 0.3 keeps roles sample, feature, subject and other, and the keys `subject_key` and `time_key`; and `batch_key` was added, and an axis can say that it has no such key.
 
 > **2026-12-31 (the owner):** no roles at all. An axis has one flag, for features; axis 0 is the sample axis by its position; the subjects and the batches can be on any axis; what is above and below a sample is told by refs, without recommended names. moxi's library 0.7.0, format still 0.3, and in mieco the same day. What is said of roles below is of before.

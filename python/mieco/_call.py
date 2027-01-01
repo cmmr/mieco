@@ -20,7 +20,6 @@ import numpy as np
 from . import _convert, _core, _schema
 from ._errors import Error, InputError, MiecoWarning, NotNativeError
 from ._node import Node, integers, named_list, pack, strings, unpack
-from ._options import options
 from ._result import Dataset, Result
 from ._types import DEFAULT
 from ._version import pep440
@@ -165,8 +164,6 @@ def ask(name, /, **args):
 
 def run_core(fn, nodes):
     args = named_list(nodes)
-    if options.key_defaults is not None and not fn.startswith("."):  # (Else the core looks at the environment.)
-        args.attrs[".key_defaults"] = _convert.argument("key_defaults", options.key_defaults)
     if fn == "methods_text":  # Who ran the analyses, in its last sentence.
         args.attrs[".software"] = strings([f"the Python package mieco (version {_core.version()}) in Python {platform.python_version()}"])
     packed = pack(args)

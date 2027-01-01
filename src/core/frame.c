@@ -12,7 +12,6 @@
 #include "cpus.h"
 #include "eco.h"
 #include "root_midpoint.h"
-#include "study_keys.h"
 
 #include <stdarg.h>
 #include <stdio.h>  // vsnprintf
@@ -467,8 +466,6 @@ void mi_frame_begin (mi_frame_t *f, const char *fn, const mi_node *args) {
   }
   
   check_sizes(f);
-  mi_key_marks(args, NULL, &f->keys);
-  f->no_keys = mi_node_attr(args, ".no_keys");
 
   if (lhs && !f->prior && !f->prior_norm) {   // mieco_adopt()
     const mi_node *history = mi_node_get(lhs, "history");
@@ -1184,12 +1181,6 @@ void mi_stamp (const mi_frame_t *f, mi_node *x, const mi_stamp_t *s) {
   if (f->kept &&  f->kept_last) step = list_add(step, "args", f->kept);
   if (f->levels)                step = list_add(step, "levels", f->levels);
   if (f->split)                 step = list_add(step, "split", f->split);
-  if (f->keys) {
-    mi_node *keys = mi_node_new(pool, MI_T_LIST, f->keys->n);   // (A list, which every language has with its names.)
-    for (size_t k = 0; k < keys->n; k++) mi_node_set(pool, keys, k, mi_node_attr(f->keys, "names")->v.s[k], mi_node_string(pool, f->keys->v.s[k]));
-    step = list_add(step, "keys",         keys);
-    step = list_add(step, "key_defaults", mi_node_logical(mi_result_pool(), 1));
-  }
   mi_node *history = f->prior ? mi_result_node(f->prior) : NULL;
   info = list_add(info, "history", list_add(history, NULL, step));
   if (auto_title) info = list_add(info, "auto_title", mi_node_string(pool, auto_title));

@@ -2134,6 +2134,17 @@ For the owner; none is settled.
   `SOURCE_DATE_EPOCH` is set: the owner). Files of one study from R, Python and the C
   program have the same content, not the same bytes.
 
+- **2027-01-01, moxi 0.8.0: no structural keys, the axis `samples`, the first matrix.** The owner
+  withdrew `subject_key`, `time_key` and `batch_key` from moxi ("more trouble than they're worth"),
+  so mieco's key defaults are gone everywhere: `mieco_key_defaults()`, `MIECO_KEY_DEFAULTS`,
+  `options(mieco.key_defaults)`, `--key-defaults`, `convert --keys`, Python's `mieco.options`,
+  `Dataset(keys=)` and `save(keys=)`, and `study_keys.c`. Arguments such as `subject`, `time`,
+  `batch` and `neg` are always given by the caller. Every earlier entry of this file that
+  describes key defaults is history. mieco writes the sample axis as `samples` and its own
+  feature axis as `features`, sets no default matrix unless asked, and reads the first matrix of
+  a file that names none. A text column of a result's table links to the axis that the samples'
+  column of the same name refers to. All stored .moxi files were written again by their scripts.
+
 ## Where the samples are (decided 2026-12-25, the owner)
 
 Two conventions exist, and each keeps its place.

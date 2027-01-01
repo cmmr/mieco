@@ -25,9 +25,7 @@ enters its correlations, in any order.}
 \item{subjects}{The subject (individual) of each sample: one value per
 sample, matched to the samples by name when both are named, else
 in the samples' order; or, with \code{data}, the name of one of its
-columns (q2's \code{individual_id_column}). No \code{NA}s.
-With \link{mieco_key_defaults} on, a moxi file's \code{subject_key} when not
-given.}
+columns (q2's \code{individual_id_column}). No \code{NA}s.}
 
 \item{data}{Optional sample metadata: a data frame with one row per
 sample, holding the \code{subjects} column. Rows are matched to the

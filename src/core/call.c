@@ -9,7 +9,6 @@
 #include "mieco_api.h"
 #include "call.h"
 #include "dataset.h"
-#include "study_keys.h"
 #include "version.h"
 
 
@@ -241,7 +240,6 @@ mi_node *mi_call (const char *fn, const mi_node *args, mi_pool *pool) {
   mi_call_depth++;
 
   args = mi_dataset_args(fn, e->args, args);
-  if (outermost && *fn != '.') mi_key_say(fn, args);
   mi_node *res = e->run(args);
 
   mi_call_depth--;

@@ -105,9 +105,7 @@ a sample on only one side are left out, with a message. Then
 \code{da_wilcoxon()} is Wilcoxon's signed rank test and \code{da_ttest()}
 the paired t-test, of each feature's differences between each
 subject's two samples (see \code{\link[=alpha_wilcoxon]{alpha_wilcoxon()}}'s "Paired and
-stratified tests"). \code{NULL} (the default) for independent groups. With
-\link{mieco_key_defaults} on, a moxi file's \code{subject_key} when neither
-this nor \code{strata} is given: then the test is paired.}
+stratified tests"). \code{NULL} (the default) for independent groups.}
 
 \item{strata}{\code{da_wilcoxon()}: for a stratified (blocked) test, each
 sample's stratum (study, batch, country), as \code{subjects}: each

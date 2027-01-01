@@ -9,7 +9,7 @@ import os
 import time
 import uuid
 from importlib import resources
-from typing import Any, Mapping, Optional
+from typing import Any, Optional
 
 from . import _convert
 from ._call import OK, ask, binding, run_core
@@ -95,8 +95,8 @@ def example() -> Dataset:
 def read_moxi(path: Path, matrix: Optional[str] = None, sparse: bool = False) -> Dataset:
     """Read a moxi file (https://github.com/cmmr/moxi): a :class:`mieco.Dataset` of one of its matrices.
 
-    ``matrix`` names the one, where the file has several and none that is to be used
-    by default. ``sparse``: keep a matrix that is stored as sparse so, and what is made of it.
+    ``matrix`` names the one; by default it is the one that the file says, or else its
+    first. ``sparse``: keep a matrix that is stored as sparse so, and what is made of it.
     """
     name = os.fsdecode(path)
     return unpacked(path, lambda own: handle(file=name, path=own, matrix=matrix, sparse=True if sparse else None))
@@ -197,19 +197,12 @@ def bad_format(format):
     raise InputError(f'`format` must be "json" or "table", not {format!r}.', arg="format")
 
 
-def keys_node(keys):
-    """Names of columns by what they are for; the core checks them."""
-    if not isinstance(keys, Mapping):
-        raise TypeError('`keys` must be a dict, such as {"subject": "patient", "time": "day"}.')
-    return Node("string", [str(v) for v in keys.values()], {"names": Node("string", [str(k) for k in keys])}) if keys else None
-
-
-def save(dataset, path, to, keys=None):
+def save(dataset, path, to):
     began = time.perf_counter()
-    date, keys = file_time(), None if keys is None else keys_node(keys)
+    date = file_time()
     if to == "moxi":
         def convert(part):
-            ask(".convert", x=dataset.node, to="moxi", out=part, date=date, keys=keys, binding=binding(), duration=time.perf_counter() - began)
+            ask(".convert", x=dataset.node, to="moxi", out=part, date=date, binding=binding(), duration=time.perf_counter() - began)
 
         write_file(path, convert)
     else:
@@ -258,15 +251,13 @@ def named(node, samples, features, margin):
     return Node(node.type, node.values, {**node.attrs, "dimnames": names})
 
 
-def make(counts, data, taxonomy, tree, matrix, margin, samples=None, features=None, keys=None):
+def make(counts, data, taxonomy, tree, matrix, margin, samples=None, features=None):
     if counts is None:
         raise InputError("`counts` is required: the table of the study.", arg="counts")
     table = named(_convert.argument("counts", counts, lambda x: _convert.matrix(x)[0]), samples, features, margin)
     args = {"counts": table, "margin": int(margin), "matrix": matrix, "sparse": True if is_sparse(table) else None}
     if data is not None:
         args["data"] = _convert.argument("data", data, _convert.metadata)
-    if keys is not None:
-        args["keys"] = keys_node(keys)
     if taxonomy is not None:
         args["taxonomy"] = _convert.argument("taxonomy", taxonomy, taxonomy_node)
     if tree is not None:

@@ -25,15 +25,11 @@ other samples, with a warning.}
 
 \item{subjects}{The subject of each sample: whatever was sampled
 repeatedly (a person, a mouse, a plot of soil, a bioreactor). One
-value per sample, or the name of a column of \code{data}.
-With \link{mieco_key_defaults} on, a moxi file's \code{subject_key} when not
-given.}
+value per sample, or the name of a column of \code{data}.}
 
 \item{states}{The time of each sample, as a number (days, weeks, or
 visit numbers): one value per sample, or the name of a column of
-\code{data}. Not needed for \code{measure = 'mean'}.
-With \link{mieco_key_defaults} on, a moxi file's \code{time_key} when not
-given.}
+\code{data}. Not needed for \code{measure = 'mean'}.}
 
 \item{data}{A data frame of sample metadata, with a row per sample,
 holding \code{subjects} and \code{states} when they are column names. Its

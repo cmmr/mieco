@@ -2,8 +2,7 @@
 # is made from it is to keep: two tables of counts, one of them with columns of its own; runs
 # below the samples; subjects, medications and sites, tables that no matrix covers; two trees and
 # three classifications, one of them of the samples; attributes of every owner, the format's and a
-# user's own; reasons for missing values; the structural keys; and a history with a column of the
-# user's.
+# user's own; reasons for missing values; and a history with a column of the user's.
 #
 # Run from the package root with the moxi R package
 # (github.com/cmmr/moxi, folder r) in MOXI_LIB:
@@ -27,23 +26,24 @@ x <- moxi_new(
     site      = c('gut', 'skin', 'gut', 'skin', 'gut', 'gut'),
     ph        = c(6.5, 7.1, NA, 6.9, 7.4, 6.8),
     stringsAsFactors = FALSE),
-  subjects   = data.frame(row.names = c('anna', 'ben', 'cleo', 'dora'), sex = factor(c('female', 'male', 'female', 'female')), age = c(31L, 45L, NA, 60L)),
-  keys       = c(subject = 'subject', time = 'date', batch = 'plate'),
   attributes = structure(
     list('Everything', 'study 7', 'CC-BY-4.0', c('A. B.', 'C. D.'), 'E. F.', 'Room 12', 6.5, I('one')),
     names = c('title', 'identifier', 'data_license', 'data_owner', 'file_author', 'Sampling Site', 'pH (water)', 'lab:list')) )
+x <- moxi_add_axis(x, 'subject', data.frame(row.names = c('anna', 'ben', 'cleo', 'dora'), sex = factor(c('female', 'male', 'female', 'female')), age = c(31L, 45L, NA, 60L)), feature = FALSE)
+x$axes$samples$fields$subject <- moxi_ref(x$axes$samples$fields$subject, 'subject')
 x <- moxi_add_axis(x, 'asv', data.frame(
   row.names = asv, Phylum = c('P1', 'P1', 'P2', 'P2', NA), Genus = c('G1', NA, 'G2', 'G3', NA), sure = c(0.9, NA, 1, 0.75, NA), stringsAsFactors = FALSE),
   attributes = list(feature_type = 'asv', target_gene = '16S rRNA', Primers = 'V4'))
 x <- moxi_add_axis(x, 'protein', data.frame(row.names = prot, family = c('f1', 'f1', 'f2'), stringsAsFactors = FALSE), attributes = list(feature_type = 'protein'))
 x <- moxi_add_axis(x, 'run', data.frame(row.names = runs, sample = c('s1', 's1', 's2', 's3'), stringsAsFactors = FALSE), feature = FALSE)
-x$axes$run$fields$sample <- moxi_ref(x$axes$run$fields$sample, 'sample')
+x$axes$run$fields$sample <- moxi_ref(x$axes$run$fields$sample, 'samples')
 x <- moxi_add_axis(x, 'site', data.frame(row.names = c('gut', 'skin', 'oral'), term = c('UBERON:1', 'UBERON:2', 'UBERON:3'), stringsAsFactors = FALSE), feature = FALSE)
-x$axes$sample$fields$site <- moxi_ref(x$axes$sample$fields$site, 'site')
+x$axes$samples$fields$site <- moxi_ref(x$axes$samples$fields$site, 'site')
 x <- moxi_add_axis(x, 'medication', data.frame(
   row.names = c('m1', 'm2'), subject = c('ben', 'dora'), drug = c('metformin', 'aspirin'), date = as.Date(c('2025-06-01', '2025-07-01')), stringsAsFactors = FALSE), feature = FALSE)
-x$axes$sample$attributes <- list('Collected By' = 'A. B.')
-x$axes$sample$field_info <- list(
+x$axes$medication$fields$subject <- moxi_ref(x$axes$medication$fields$subject, 'subject')
+x$axes$samples$attributes <- list('Collected By' = 'A. B.')
+x$axes$samples$field_info <- list(
   ph   = list(attributes = list(unit = '[pH]', description = 'pH of the sample', 'Probe No' = 3L), reason = factor(c(NA, NA, 'not_collected', NA, NA, NA))),
   site = list(attributes = list(ontology = 'UBERON')) )
 
@@ -59,7 +59,7 @@ x$attributes$default <- '16s'
 
 x <- moxi_add_hierarchy(x, c('Phylum', 'Genus'), name = 'taxonomy', axis = 'asv', confidence = c(NA, 'sure'), attributes = list(source = 'SILVA', version = '138.1', 'Made With' = 'by eye'))
 x <- moxi_add_hierarchy(x, 'family', name = 'families', axis = 'protein')
-x <- moxi_add_hierarchy(x, 'plate', name = 'plates', axis = 'sample')
+x <- moxi_add_hierarchy(x, 'plate', name = 'plates', axis = 'samples')
 x <- moxi_add_tree(x, structure(class = 'phylo', list(
   edge = matrix(c(5L, 5L, 6L, 6L, 7L, 7L,  6L, 4L, 1L, 7L, 2L, 3L), ncol = 2), Nnode = 3L, tip.label = asv[1:4],
   edge.length = c(0.5, 2, 0.25, 1, 0.125, 0.75), node.label = c('', 'n1', 'n2') )), axis = 'asv', attributes = list(method = 'made up', 'Drawn By' = 'E. F.'))

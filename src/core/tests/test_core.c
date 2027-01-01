@@ -2854,8 +2854,8 @@ static void test_datasets (void) {
 
 //======================================================
 // The three ways in which moxi stores a matrix, one
-// after the other: a missing cell of each is NA. And the
-// keys of a study, which stand for arguments (dataset.c).
+// after the other: a missing cell of each is NA. And a file
+// of two matrices whose samples refer to another axis.
 //======================================================
 static mi_node *call_list (mi_pool *pool, int n, const char *const *names, mi_node *const *values) {
   mi_node *x = mi_node_new(pool, MI_T_LIST, (size_t) n);
@@ -2977,17 +2977,17 @@ static void test_step_ran (void) {
   // (Names that are stored as they are, though they would be smaller compressed.)
   moxi_writer_options_init(&opt);
   CHECK(moxi_writer_open_path(from, &opt, &w) == MOXI_OK);
-  CHECK(moxi_writer_set_codec(w, MOXI_CODEC_NONE) == MOXI_OK && moxi_add_strings(w, ids, NULL, N, &no) == MOXI_OK && moxi_add_axis(w, "sample", 6, 0, no, NULL) == MOXI_OK);
+  CHECK(moxi_writer_set_codec(w, MOXI_CODEC_NONE) == MOXI_OK && moxi_add_strings(w, ids, NULL, N, &no) == MOXI_OK && moxi_add_axis(w, MOXI_SAMPLES, 7, 0, no, NULL) == MOXI_OK);
   CHECK(moxi_writer_finish(w) == MOXI_OK);
   moxi_writer_close(w);
-  CHECK(codec_of(from, "sample") == MOXI_CODEC_NONE);
+  CHECK(codec_of(from, MOXI_SAMPLES) == MOXI_CODEC_NONE);
 
   mi_node *binding = text_node(pool, VERSIONS, 3);
   mi_node_set_attr(pool, binding, "names", text_node(pool, NAMES, 3));
   mi_node *const convert[] = { mi_node_string(pool, from), mi_node_string(pool, "moxi"), mi_node_string(pool, path), binding, mi_node_double(pool, 100) };
   mi_node *const text[] = { mi_node_string(pool, path), mi_node_logical(pool, 0) }, *const plain[] = { mi_node_string(pool, path), mi_node_logical(pool, 1) };
   CHECK(mieco_call(".convert", call_list(pool, 5, CONVERT, convert), pool, &x) == MIECO_OK);
-  CHECK(codec_of(path, "sample") == MOXI_CODEC_NONE);
+  CHECK(codec_of(path, MOXI_SAMPLES) == MOXI_CODEC_NONE);
   CHECK(mieco_call(".moxi_text", call_list(pool, 2, TEXT, text), pool, &x) == MIECO_OK && x);
   if (x) {
     const char *s = x->v.s[0], *took = strstr(s, "\n \"duration\" float64: ");
@@ -3006,78 +3006,123 @@ static void test_step_ran (void) {
   mi_pool_free(pool);
 }
 
-static void test_keys (void) {
+// A study of two matrices, of which it names none to use; and whose samples refer to the axis of their subjects.
+static void write_related (const char *path, const double *v, int n, int m, const char *const *ids, const char *const *features, const int *who) {
+  static const char *const PEOPLE[] = { "anna", "ben" }, *const MATRIX[] = { "first", "second" };
+  moxi_writer         *w = NULL;
+  moxi_writer_options  opt;
+  uint32_t             no, axis[3];
+  double               own[64];
+  moxi_writer_options_init(&opt);
+  CHECK(n * m <= 64 && moxi_writer_open_path(path, &opt, &w) == MOXI_OK);
+  CHECK(moxi_add_strings(w, ids, NULL, (uint64_t) n, &no) == MOXI_OK && moxi_add_axis(w, MOXI_SAMPLES, 7, 0, no, &axis[0]) == MOXI_OK);
+  CHECK(moxi_add_strings(w, PEOPLE, NULL, 2, &no) == MOXI_OK && moxi_add_axis(w, "subjects", 8, 0, no, &axis[1]) == MOXI_OK);
+  CHECK(moxi_add_strings(w, features, NULL, (uint64_t) m, &no) == MOXI_OK && moxi_add_axis(w, "features", 8, 1, no, &axis[2]) == MOXI_OK);
+  moxi_values x;
+  memset(&x, 0, sizeof x);
+  x.data = who;
+  x.type = MOXI_INT32;
+  CHECK(moxi_add_values(w, &x, (uint64_t) n, MOXI_L_REF, axis[1], &no) == MOXI_OK && moxi_add_field(w, MOXI_OWNER_AXIS, 0, "who", 3, no, MOXI_NONE, NULL) == MOXI_OK);
+  for (int k = 0; k < 2; k++) {
+    moxi_matrix_spec ms;
+    moxi_cells       c;
+    memset(&ms, 0, sizeof ms);
+    memset(&c,  0, sizeof c);
+    for (int j = 0; j < n * m; j++) own[j] = v[j] + k;
+    ms.name     = MATRIX[k];
+    ms.name_len = strlen(MATRIX[k]);
+    ms.col_axis = axis[2];
+    ms.row_map  = ms.col_map = MOXI_NONE;
+    ms.n_rows   = (uint64_t) n;
+    ms.n_cols   = (uint64_t) m;
+    c.values.data = own;
+    c.values.type = MOXI_FLOAT64;
+    c.by_column   = 1;
+    CHECK(moxi_write_matrix(w, &ms, &c, NULL) == MOXI_OK);
+  }
+  CHECK(moxi_writer_finish(w) == MOXI_OK);
+  moxi_writer_close(w);
+}
+
+static void test_related (void) {
 
   enum { N = 8, M = 4 };
   static const char *const WHO[N] = { "anna", "ben", "anna", "ben", "anna", "ben", "anna", "ben" };
   static const char *const WHAT[N] = { "negative control", "sample", "sample", "Other", "negative control", "sample", NULL, "sample" };
-  static const char *const DATA[] = { "who", "day", "samp_category" }, *const STUDY[] = { "counts", "data", "keys" }, *const CALL[] = { "counts", "subjects", "data" };
-  static const char *const NEG[] = { "counts", "neg", "data" }, *const SAVE[] = { "x", "to", "out", "date" }, *const OPEN[] = { "file" }, *const ASK[] = { "key_defaults", "fn", "args" };
-  const char *path = "test_core.moxi";
+  static const char *const DATA[] = { "who", "samp_category" }, *const CALL[] = { "counts", "subjects", "data" }, *const NEG[] = { "counts", "neg", "data" }, *const STUDY[] = { "counts", "data" };
+  static const char *const OPEN[] = { "file", "matrix" }, *const SAVE[] = { "file", "to", "out", "date", "data" }, *const NAMED[] = { "file", "to", "out", "date", "matrix" }, *const ONE[] = { "x" };
+  static const char *const WRITE[] = { "x", "out", "date", "file" }, *const COLUMNS[] = { "who", "name", "sample" };
+  const char *from = "test_core_from.moxi", *path = "test_core.moxi";
   double      v[N * M];
+  int         who[N];
   mi_pool    *pool = mi_pool_new();
   for (int k = 0; k < N * M; k++) v[k] = (k * 7 + k / 5) % 11 + 1;
-  mi_node *x = named_matrix(pool, v, N, M), *day = mi_node_new(pool, MI_T_DOUBLE, N), *what = mi_node_new(pool, MI_T_STRING, N), *a = NULL, *b = NULL, *ds = NULL, *two = NULL;
-  for (int i = 0; i < N; i++) { day->v.d[i] = 7 * (i / 2); what->v.s[i] = WHAT[i]; }
-  mi_node *const cols[] = { text_node(pool, WHO, N), day, what };
-  mi_node *data = call_list(pool, 3, DATA, cols), *keys = mi_node_new(pool, MI_T_STRING, 2);
-  mi_node_set_attr(pool, data, "row.names", mi_node_attr(x, "dimnames")->v.list[0]);
+  mi_node    *x = named_matrix(pool, v, N, M), *what = mi_node_new(pool, MI_T_STRING, N), *a = NULL, *b = NULL, *ds = NULL;
+  const mi_node *dn = mi_node_attr(x, "dimnames");
+  for (int i = 0; i < N; i++) { who[i] = i % 2; what->v.s[i] = WHAT[i]; }
+  mi_node *const cols[] = { text_node(pool, WHO, N), what };
+  mi_node *data = call_list(pool, 2, DATA, cols);
+  mi_node_set_attr(pool, data, "row.names", dn->v.list[0]);
   mi_node_set_attr(pool, data, "class", mi_node_string(pool, "data.frame"));
-  static const char *const KEYS[] = { "subject", "time" };
-  keys->v.s[0] = "who";
-  keys->v.s[1] = "day";
-  mi_node_set_attr(pool, keys, "names", text_node(pool, KEYS, 2));
-  mi_node *const study[] = { x, data, keys };
-  CHECK(mieco_call(".dataset", call_list(pool, 3, STUDY, study), pool, &ds) == MIECO_OK && ds);
-  if (!ds) { mi_pool_free(pool); return; }
-  mi_node *const save[] = { ds, mi_node_string(pool, "moxi"), mi_node_string(pool, path), mi_node_double(pool, 0) }, *const open[] = { mi_node_string(pool, path) };
-  CHECK(mieco_call(".convert", call_list(pool, 4, SAVE, save), pool, &a) == MIECO_OK);
-  CHECK(mieco_call(".dataset", call_list(pool, 1, OPEN, open), pool, &two) == MIECO_OK && two);
-  remove(path);
+  write_related(from, v, N, M, dn->v.list[0]->v.s, dn->v.list[1]->v.s, who);
 
-  // Only when key defaults are on, by the binding's setting or else by the environment, are
-  // they the same as when they are named; and what is given wins, a NULL too.
-  mi_node *const named[] = { x, mi_node_string(pool, "who"), data }, *const nil[] = { ds, mi_node_null(pool) };
-  CHECK(mieco_call("nmit", call_list(pool, 3, CALL, named), pool, &a) == MIECO_OK && a && a->n == 1);
-  for (int j = 0; j < 2 && two && a; j++) {
-    mi_node *const held[] = { j ? two : ds };
-    CHECK(mieco_call("nmit", call_list(pool, 1, CALL, held), pool, &b) == MIECO_INPUT_ERROR && strstr(mieco_error(), "The file has the `subject_key` 'who', which is taken only when"));
-    mi_node *on = call_list(pool, 1, CALL, held);
-    mi_node_set_attr(pool, on, ".key_defaults", mi_node_logical(pool, 1));
-    CHECK(mieco_call("nmit", on, pool, &b) == MIECO_OK && b && b->n == a->n && b->v.d[0] == a->v.d[0]);
-    const mi_node *steps = b ? mi_node_get(mi_node_attr(b, ".mieco"), "history") : NULL, *step = steps && steps->n ? steps->v.list[steps->n - 1] : NULL;
-    CHECK(step && mi_node_get(step, "keys") && is_string(mi_node_get(mi_node_get(step, "keys"), "subjects"), "subject_key") && mi_node_get(step, "key_defaults")->v.i[0] == 1);
+  // The first matrix, unless another is named; and the samples' column has the names of the subjects.
+  for (int j = 0; j < 2; j++) {
+    mi_node *const open[] = { mi_node_string(pool, from), mi_node_string(pool, "second") };
+    CHECK(mieco_call(".read_moxi", call_list(pool, 1 + j, OPEN, open), pool, &a) == MIECO_OK && a && is_string(mi_node_get(a, "matrix"), j ? "second" : "first"));
+    CHECK(a && mi_node_get(a, "counts")->n == N * M && mi_doubles(mi_node_get(a, "counts"))[3] == v[3] + j && strcmp(mi_labels(mi_node_get(mi_node_get(a, "data"), "who"))[1], "ben") == 0);
+    CHECK(mieco_call(".dataset", call_list(pool, 1 + j, OPEN, open), pool, &ds) == MIECO_OK && ds);
+    if (!ds) { mi_pool_free(pool); return; }
+    mi_node *const parts[] = { ds };
+    CHECK(mieco_call(".dataset_parts", call_list(pool, 1, ONE, parts), pool, &a) == MIECO_OK && a && is_string(mi_node_get(a, "matrix"), j ? "second" : "first"));
+    if (j) break;
+
+    // An argument that is a column of the file is named; without it the call says that it is needed.
+    mi_node *const named[] = { x, mi_node_string(pool, "who"), data }, *const held[] = { ds, mi_node_string(pool, "who") };
+    CHECK(mieco_call("nmit", call_list(pool, 3, CALL, named), pool, &a) == MIECO_OK && a && a->n == 1);
+    CHECK(mieco_call("nmit", call_list(pool, 2, CALL, held), pool, &b) == MIECO_OK && b && b->n == a->n && b->v.d[0] == a->v.d[0]);
+    CHECK(mieco_call("nmit", call_list(pool, 1, CALL, held), pool, &b) == MIECO_INPUT_ERROR && strstr(mieco_error(), "`subjects` is required"));
+    mieco_dataset_free((mi_dataset_t *) ds->v.any);
   }
-  mi_node *off = call_list(pool, 2, CALL, nil);
-  mi_node_set_attr(pool, off, ".key_defaults", mi_node_logical(pool, 1));
-  CHECK(mieco_call("nmit", off, pool, &b) == MIECO_INPUT_ERROR && strstr(mieco_error(), "`subjects` is required"));
-
-  // MIxS's words for the negative controls: two are, five are not or are not known.
-  mi_node *const negative[] = { x, mi_node_string(pool, "samp_category"), data }, *const own[] = { ds };
-  CHECK(mieco_call("decontam_not", call_list(pool, 3, NEG, negative), pool, &a) == MIECO_OK && a && mi_node_attr(a, "n_neg")->v.i[0] == 2 && mi_node_attr(a, "n_pos")->v.i[0] == 4);
-  CHECK(mieco_call("decontam_not", call_list(pool, 1, NEG, own), pool, &b) == MIECO_INPUT_ERROR && strstr(mieco_error(), "negative controls in column 'samp_category'"));
-  mi_node *with = call_list(pool, 1, NEG, own);
-  mi_node_set_attr(pool, with, ".key_defaults", mi_node_logical(pool, 1));
-  CHECK(mieco_call("decontam_not", with, pool, &b) == MIECO_OK && b && mi_node_attr(b, "n_neg")->v.i[0] == 2);
-  static const char *const MEASURE[] = { "measure" }, *const TEST[] = { "test", "strata" };
-  mi_node *const slope[] = { mi_node_string(pool, "slope") }, *const paired[] = { mi_node_string(pool, "ttest"), mi_node_string(pool, "site") };
-  mi_node *const ask[]   = { mi_node_logical(pool, 1), mi_node_string(pool, "subject_summary"), call_list(pool, 1, MEASURE, slope) };
-  CHECK(mieco_call(".key_args", call_list(pool, 3, ASK, ask), pool, &a) == MIECO_OK && mi_node_get(a, "columns")->n == 2 && strcmp(mi_node_get(a, "words")->v.s[1], "time_key") == 0);
-  CHECK(mieco_call(".key_args", call_list(pool, 2, ASK, ask), pool, &a) == MIECO_OK && mi_node_get(a, "columns")->n == 1);
-  mi_node *const test[]  = { ask[0], mi_node_string(pool, "da_test"), call_list(pool, 1, TEST, paired) }, *const blocks[] = { ask[0], test[1], call_list(pool, 2, TEST, paired) };
-  CHECK(mieco_call(".key_args", call_list(pool, 3, ASK, test), pool, &a) == MIECO_OK && mi_node_get(a, "columns")->n == 1);
-  CHECK(mieco_call(".key_args", call_list(pool, 3, ASK, blocks), pool, &a) == MIECO_OK && mi_node_get(a, "columns")->type == MI_T_NULL);
-
-  keys->v.s[1] = "samp_category";
-  CHECK(mieco_call(".dataset", call_list(pool, 3, STUDY, study), pool, &a) == MIECO_INPUT_ERROR && strstr(mieco_error(), "has no times"));
-  keys->v.s[0] = "day";
-  keys->v.s[1] = "day";
-  CHECK(mieco_call(".dataset", call_list(pool, 3, STUDY, study), pool, &a) == MIECO_INPUT_ERROR && strstr(mieco_error(), "both the subject and the time"));
-  keys->v.s[0] = "who";
-  keys->v.s[1] = "nobody";
-  CHECK(mieco_call(".dataset", call_list(pool, 3, STUDY, study), pool, &a) == MIECO_INPUT_ERROR && strstr(mieco_error(), "no column \"nobody\""));
-  if (two) mieco_dataset_free((mi_dataset_t *) two->v.any);
   mieco_dataset_free((mi_dataset_t *) ds->v.any);
+
+  // Converted, it names no matrix to use, unless one was named; and a column that takes the place of another refers to what
+  // that did.
+  mi_node *const save[] = { mi_node_string(pool, from), mi_node_string(pool, "moxi"), mi_node_string(pool, path), mi_node_double(pool, 0), data };
+  mi_node *const second[] = { save[0], save[1], save[2], save[3], mi_node_string(pool, "second") }, *const text[] = { mi_node_string(pool, path) };
+  CHECK(mieco_call(".convert", call_list(pool, 5, SAVE, save), pool, &a) == MIECO_OK);
+  CHECK(mieco_call(".moxi_text", call_list(pool, 1, OPEN, text), pool, &a) == MIECO_OK && a && !strstr(a->v.s[0], "\"default\""));
+  CHECK(a && strstr(a->v.s[0], "ref to \"subjects\"") && strstr(a->v.s[0], "samp_category"));
+  CHECK(mieco_call(".convert", call_list(pool, 5, NAMED, second), pool, &a) == MIECO_OK);
+  CHECK(mieco_call(".read_moxi", call_list(pool, 1, OPEN, text), pool, &a) == MIECO_OK && a && is_string(mi_node_get(a, "matrix"), "second"));
+
+  // A result's table: its column called as that of the samples refers to the subjects, too, and one of
+  // samples to these; another is text.
+  static const char *const NAMES[] = { "ben", "anna" };
+  mi_node *const fields[] = { text_node(pool, NAMES, 2), text_node(pool, NAMES, 2), text_node(pool, dn->v.list[0]->v.s, 2) };
+  mi_node *table = call_list(pool, 3, COLUMNS, fields), *rows = mi_node_new(pool, MI_T_INTEGER, 2);
+  rows->v.i[0] = 1;
+  rows->v.i[1] = 2;
+  mi_node_set_attr(pool, table, "row.names", rows);
+  mi_node_set_attr(pool, table, "class", mi_node_string(pool, "data.frame"));
+  mi_node *const write[] = { table, mi_node_string(pool, path), mi_node_double(pool, 0), mi_node_string(pool, from) };
+  CHECK(mieco_call(".write_result", call_list(pool, 4, WRITE, write), pool, &a) == MIECO_OK);
+  CHECK(mieco_call(".moxi_text", call_list(pool, 1, OPEN, text), pool, &a) == MIECO_OK && a && !strstr(a->v.s[0], "\"default\""));
+  const char *at = a ? strstr(a->v.s[0], "axis \"result\"") : NULL;
+  CHECK(at && strstr(at, "\"who\" uint32 ref to \"subjects\"") && strstr(at, "\"sample\" uint32 ref to \"samples\"") && strstr(at, "\"name\" string"));
+  CHECK(mieco_call(".read_result", call_list(pool, 1, OPEN, text), pool, &a) == MIECO_OK && a && mi_node_identical(mi_node_get(a, "value"), table));
+  CHECK(mieco_call(".read_moxi", call_list(pool, 1, OPEN, text), pool, &a) == MIECO_OK && a && is_string(mi_node_get(a, "matrix"), "first"));
+
+  // MIxS's words for the negative controls: two are, four are not, and two are neither or not known.
+  mi_node *const negative[] = { x, mi_node_string(pool, "samp_category"), data }, *const study[] = { x, data };
+  CHECK(mieco_call("decontam_not", call_list(pool, 3, NEG, negative), pool, &a) == MIECO_OK && a && mi_node_attr(a, "n_neg")->v.i[0] == 2 && mi_node_attr(a, "n_pos")->v.i[0] == 4);
+  CHECK(mieco_call(".dataset", call_list(pool, 2, STUDY, study), pool, &ds) == MIECO_OK && ds);
+  mi_node *const own[] = { ds, mi_node_string(pool, "samp_category") };
+  CHECK(mieco_call("decontam_not", call_list(pool, 2, NEG, own), pool, &b) == MIECO_OK && b && mi_node_attr(b, "n_neg")->v.i[0] == 2 && mi_node_attr(b, "n_pos")->v.i[0] == 4);
+  CHECK(mieco_call("decontam_not", call_list(pool, 1, NEG, own), pool, &b) == MIECO_INPUT_ERROR && strstr(mieco_error(), "`neg` is required"));
+  if (ds) mieco_dataset_free((mi_dataset_t *) ds->v.any);
+  remove(from);
+  remove(path);
   mi_pool_free(pool);
 }
 
@@ -3102,7 +3147,7 @@ static const char *read_odd (const odd_result_t *o, int *same) {
   if (MI_GUARD()) {
     mi_call_reset();
     moxi_writer *w = mi_moxi_new();
-    mi_moxi_ok(w, moxi_add_axis(w, "sample", 6, 0, mi_moxi_strings(w, NULL, 0), NULL));
+    mi_moxi_ok(w, moxi_add_axis(w, MOXI_SAMPLES, 7, 0, mi_moxi_strings(w, NULL, 0), NULL));
     if (o->version) odd_column(w, "mieco:result", mi_moxi_column(w, mi_node_integer(NULL, o->version)));
     odd_column(w, "mieco:node_type",       mi_moxi_column(w, mi_node_wrap(NULL, MI_T_INTEGER, o->type,   (size_t) o->n)));
     odd_column(w, "mieco:node_length",     mi_moxi_column(w, mi_node_wrap(NULL, MI_T_INTEGER, o->length, (size_t) o->n)));
@@ -3156,10 +3201,10 @@ static void test_results (void) {
   ODD(o.from[1] = "matrix",    "is not there any more")
   ODD(o.from[1] = "matrix\tm", "\"m\" is not there any more")
   ODD(o.from[1] = "distances\tm", "\"m\" is not there any more")
-  ODD(o.from[1] = "entries\tsample", "changed after mieco wrote it")
-  ODD(o.from[2] = "entries\tsample", "changed after mieco wrote it")
+  ODD(o.from[1] = "entries\tsamples", "changed after mieco wrote it")
+  ODD(o.from[2] = "entries\tsamples", "changed after mieco wrote it")
   ODD(o.from[2] = "entries\tx", "the axis \"x\" is not there")
-  ODD(o.from[2] = "field\tsample\tg", "the field \"g\" of \"sample\" is not there")
+  ODD(o.from[2] = "field\tsamples\tg", "the field \"g\" of \"samples\" is not there")
   ODD(o.from[2] = "rows\tm",   "\"m\" is not there any more")
 #undef ODD
 }
@@ -6222,7 +6267,7 @@ int main (void) {
   test_biom();
   test_datasets();
   test_stored_forms();
-  test_keys();
+  test_related();
   test_step_ran();
   test_results();
   test_result_table();

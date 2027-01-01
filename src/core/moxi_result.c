@@ -148,10 +148,7 @@ typedef struct {
   int          n_axes;     // Of `w`: their names and entries.
   const char  *axis_name[64];
   mi_node     *entries[64];
-  int          is_feature[64], is_subject[64];
-  int          is_free[64];   // Of neither these nor the samples, such as those that this result made.
-  const char  *key[MI_N_KEYS];   // The file's keys: names of columns, which are bound by
-                             // them in the tables of results, too; or NULL.
+  int          is_feature[64];
   mi_names_t   matrices, fields;   // Names taken: of matrices, and of fields of the samples.
   place_t     *place;
   int          n_places, cap;
@@ -214,7 +211,6 @@ static int new_axis (put_t *p, const char *name, mi_node *entries) {
   mi_moxi_ok(p->w, moxi_add_axis(p->w, name, strlen(name), 0, mi_moxi_strings(p->w, entries->v.s, entries->n), &no));
   p->axis_name[p->n_axes] = name;
   p->entries[p->n_axes]   = entries;
-  p->is_free[p->n_axes]   = 1;
   return p->n_axes++;
 }
 
@@ -386,15 +382,28 @@ static int put_matrix (put_t *p, const mi_node *x, const char *name, const char 
   return axis[1];
 }
 
+// The axis that column `name` of the study's samples refers to, such as that of the subjects,
+// or MOXI_NONE.
+static uint32_t samples_refer (const put_t *p, const char *name) {
+  moxi_field      f;
+  moxi_array_info of;
+  return moxi_get_field(p->s, moxi_find_field(p->s, MOXI_OWNER_AXIS, 0, name, strlen(name)), &f) == MOXI_OK &&
+         moxi_get_array(p->s, f.array, &of) == MOXI_OK && of.logical == MOXI_L_REF ? of.logical_param : MOXI_NONE;
+}
+
 // The numbers of the entries of an axis that text names, all of it: an array of
-// references, or MOXI_NONE. `subjects`: of one of subjects.
-static uint32_t as_refs (put_t *p, const mi_node *x, int subjects) {
+// references, or MOXI_NONE. Of the axis that the samples' column of this name refers to, of the
+// samples, or of features. (Another's entries may have the same names by chance.)
+static uint32_t as_refs (put_t *p, const mi_node *x, const char *name) {
   if (x->type != MI_T_STRING || !x->n || x->n > INT_MAX) return MOXI_NONE;
   size_t some = 0;
   for (size_t k = 0; k < x->n; k++) some += x->v.s[k] != NULL;
-  for (int a = 0; some && a < p->n_axes; a++) {
-    int *at;
-    if (p->is_free[a] || !p->entries[a]->n || (subjects && !p->is_subject[a])) continue;
+  uint32_t own = samples_refer(p, name);
+  for (int k = -1; some && k < p->n_axes; k++) {
+    int *at, a = k;
+    if (k < 0) { if (own >= (uint32_t) p->n_axes) continue; a = (int) own; }
+    else if (k > 0 && !p->is_feature[k]) continue;
+    if (!p->entries[a]->n) continue;
     if (mi_match_names(x->v.s, (int) x->n, p->entries[a]->v.s, (int) p->entries[a]->n, &at) != (int) (x->n - some)) continue;
     static const int none = -1;
     moxi_values v;
@@ -407,21 +416,6 @@ static uint32_t as_refs (put_t *p, const mi_node *x, int subjects) {
     return no;
   }
   return MOXI_NONE;
-}
-
-// Whether column `x` of a table can have the name of the file's key k: subjects that are
-// all known, times, or names of batches.
-static int fits_key (const put_t *p, int k, const mi_node *x) {
-  if (k == MI_KEY_TIME) return mi_moxi_key_fits(k, x);
-  if (k == MI_KEY_BATCH) return x->type == MI_T_STRING || mi_node_inherits(x, "factor");
-  for (int a = 0, *at; x->type == MI_T_STRING && x->n < INT_MAX && a < p->n_axes; a++) {
-    if (!p->is_subject[a]) continue;
-    int all = 1, some = 0;
-    mi_match_names(x->v.s, (int) x->n, p->entries[a]->v.s, (int) p->entries[a]->n, &at);
-    for (size_t j = 0; j < x->n; j++) { all &= at[j] >= 0 || !x->v.s[j]; some |= x->v.s[j] != NULL; }
-    if (all && some) return 1;
-  }
-  return 0;
 }
 
 // A data frame: an axis with an entry per row, and its columns as fields.
@@ -438,21 +432,15 @@ static void put_table (put_t *p, const mi_node *x, const char *name, const char 
   describe(p, MOXI_OWNER_AXIS, (uint32_t) axis, method, title);
   if (rows == entries && !has_tab(p->axis_name[axis])) set_place(p, rows, mi_text("entries\t%s", p->axis_name[axis]));
   mi_names_t taken = { NULL, 0, 0 };
-  int        no_key[MI_N_KEYS] = { 0 };
   for (size_t j = 0; j < x->n; j++) {
     const mi_node *v    = x->v.list[j];
     const char    *name = names->v.s[j] && *names->v.s[j] ? names->v.s[j] : mi_text("V%d", (int) j + 1);
-    int            key  = -1;
-    // (A column called as the file calls its subjects or its times is of them, or the table
-    // says that it has no such key.)
-    for (int k = 0; k < MI_N_KEYS; k++) if (p->key[k] && strcmp(p->key[k], name) == 0) { if (fits_key(p, k, v)) key = k; else no_key[k] = 1; }
     const char    *own  = own_name(&taken, name);
-    uint32_t       ref  = key == MI_KEY_TIME || key == MI_KEY_BATCH ? MOXI_NONE : as_refs(p, v, key == MI_KEY_SUBJECT);
+    uint32_t       ref  = as_refs(p, v, name);
     if (ref == MOXI_NONE) { put_field(p, axis, own, v, v); continue; }
     mi_moxi_ok(p->w, moxi_add_field(p->w, MOXI_OWNER_AXIS, (uint32_t) axis, own, strlen(own), ref, MOXI_NONE, NULL));
     if (!has_tab(own) && !has_tab(p->axis_name[axis])) set_place(p, v, mi_text("field\t%s\t%s", p->axis_name[axis], own));
   }
-  for (int k = 0; k < MI_N_KEYS; k++) if (no_key[k]) mi_moxi_text(p->w, MOXI_OWNER_AXIS, (uint32_t) axis, MI_KEY_ATTR[k], NULL);
   if (!p->object) p->object = p->axis_name[axis];
 }
 
@@ -524,9 +512,9 @@ static void put_result (put_t *p, const mi_node *x, const char *fn) {
     int            axis = -1;
     for (int k = 0; k < p->n_axes; k++) if (p->is_feature[k]) { axis = k; break; }
     if (axis < 0 && can_name(tips)) {
-      mi_moxi_ok(p->w, moxi_add_axis(p->w, "feature", 7, 1, mi_moxi_strings(p->w, tips->v.s, tips->n), NULL));
+      mi_moxi_ok(p->w, moxi_add_axis(p->w, "features", 8, 1, mi_moxi_strings(p->w, tips->v.s, tips->n), NULL));
       axis = p->n_axes++;
-      p->axis_name[axis] = "feature";
+      p->axis_name[axis] = "features";
       p->entries[axis]   = (mi_node *) tips;
     }
     if (axis < 0) return;
@@ -664,7 +652,7 @@ static moxi_file *study_of (const mi_node *x, const mi_result_from_t *from, mi_s
         mi_node_set_attr(NULL, (mi_node *) data, "names", mi_node_new(NULL, MI_T_STRING, 0));
       }
       if (!data) {
-        mi_moxi_ok(w, moxi_add_axis(w, "sample", 6, 0, mi_moxi_strings(w, NULL, 0), NULL));
+        mi_moxi_ok(w, moxi_add_axis(w, MOXI_SAMPLES, strlen(MOXI_SAMPLES), 0, mi_moxi_strings(w, NULL, 0), NULL));
         mi_moxi_join(w, NULL, &from->others);
         return mi_moxi_finish(w);
       }
@@ -731,15 +719,12 @@ static moxi_file *build (moxi_file *s, const mi_node *x, const mi_result_from_t 
     p.axis_name[k] = copy_of(a.name);
     p.entries[k]   = entries_of(s, k);
     p.is_feature[k] = a.is_feature;
-    p.is_subject[k] = mi_moxi_is_subjects(s, k);
-    p.is_free[k]    = k != 0 && !p.is_feature[k] && !p.is_subject[k];
     p.n_axes++;
   }
   for (uint32_t k = 0; k < info.n_matrices; k++) { moxi_matrix m; moxi_get_matrix(s, k, &m); mi_names_add(&p.matrices, copy_of(m.name)); }
   uint32_t first, count;
   moxi_fields_of(s, MOXI_OWNER_AXIS, 0, &first, &count);
   for (uint32_t k = first; k < first + count; k++) { moxi_field f; moxi_get_field(s, k, &f); mi_names_add(&p.fields, copy_of(f.name)); }
-  for (int k = 0; k < MI_N_KEYS; k++) if ((p.key[k] = file_text(s, MI_KEY_ATTR[k])) != NULL) mi_names_add(&p.fields, p.key[k]);
 
   const mi_node *info_x = mi_node_attr(x, ".mieco");
   const char    *fn     = word_of(mi_node_get(info_x, "fn"));
@@ -764,11 +749,6 @@ static moxi_file *build (moxi_file *s, const mi_node *x, const mi_result_from_t 
     p.cap      = 0;
     p.object   = NULL;
   }
-  // (The matrix that stands for the study's, now that there may be others.)
-  uint32_t    main_no;
-  moxi_matrix main_one;
-  if (attr_array(s, MOXI_OWNER_FILE, 0, "default") == MOXI_NONE && moxi_default_matrix(s, &main_no) == MOXI_OK && is_counts(s, main_no, &main_one))
-    mi_moxi_text(p.w, MOXI_OWNER_FILE, 0, "default", copy_of(main_one.name));
 
   put_result(&p, x, fn);
 

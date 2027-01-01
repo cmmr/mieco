@@ -17,7 +17,7 @@ objects.
 
 | File | |
 |:--|:--|
-| `src/core/moxi/moxi.c`, `moxi.h` | moxi 0.7.0 (MIT), reader and writer, of version 0.3 of the format |
+| `src/core/moxi/moxi.c`, `moxi.h` | moxi 0.8.0 (MIT), reader and writer, of version 0.3 of the format |
 | `src/core/moxi/moxi_biom.c`, `moxi_biom.h` | its BIOM code |
 | `src/core/moxi/zstd.tar.gz` | Zstandard 1.6.0 (BSD-3-Clause), compressor and all, without comments |
 | `src/moxi/moxi_r_read.c` | moxi's file that makes R lists of a moxi file (`read_moxi()`) |
@@ -271,63 +271,14 @@ that needed nothing. Where mieco reads:
 
 A negative zero is kept in a sparse matrix now, so fewer results need their values twice.
 
-**Keys** (D15.3 of the specification): `subject_key`, `time_key` and `batch_key`, and `samp_category` when it has a
-negative control. `mi_moxi_parts()` gives the samples' columns (`moxi_axis_key()`).
+**Keys and key defaults: withdrawn (the owner, 2027-01-01).** They were more trouble than they are worth. From 2026-12-30 a file
+could say which columns hold the subject, the time and the batch (`subject_key`, `time_key`, `batch_key`), and with a switch
+(`mieco.key_defaults`, `MIECO_KEY_DEFAULTS`, `--key-defaults`) functions took these, and the negative controls of `samp_category`,
+for arguments that weren't given. All of it is gone, with `mieco convert --keys` and Python's `keys=`: arguments such as `subjects`, `states`, `time`,
+`batch`, `plots` and `neg` are always given by the caller. moxi 0.8.0 has no such keys either; an attribute of that name is a user's own.
 
-**The switch (the owner, 2026-12-30): key defaults are off unless they are turned on.** mieco doesn't mind which format
-its input came in, so the same call on the same numbers mustn't change with a file's attributes unless that is asked for.
-
-| Where | Setting |
-|:--|:--|
-| all | the environment variable `MIECO_KEY_DEFAULTS`: 1 or true; unset, empty, 0 or false is off; anything else is an error |
-| R | `options(mieco.key_defaults = TRUE)`; `FALSE` is off, whatever the environment says |
-| Python | `mieco.options.key_defaults`: `True`, `False`, or `None` for the environment |
-| Command line | `--key-defaults`; `--key-defaults false` is off, whatever the environment says |
-
-`mi_key_defaults()` (`study_keys.c`) alone reads it. Off: as if the file had no keys, without a message, except that the error of a
-required argument that is missing names the file's column and says how to turn them on. The help is `?mieco_key_defaults`.
-
-**On** (the owner, the same day: "all in", which replaces "optional subjects get no default"):
-
-| Argument | From | Functions |
-|:--|:--|:--|
-| `subjects` | subject | `ctf()`, `feature_volatility()`, `first_differences()`, `first_distances()`, `volatility()`, `nmit()`, `subject_summary()`; and optional, `alpha_wilcoxon()`, `alpha_ttest()`, `da_wilcoxon()`, `da_ttest()`, `dysbiosis_score()`, `rademu()` |
-| `plots` | subject | `permanova()`, `principal_response_curves()` |
-| `states`, `time` | time | the longitudinal functions, `subject_summary()` for a `measure` other than `"mean"`, `principal_response_curves()` |
-| `batch` | batch | `combat()`, `combat_seq()`, `mmuphin()`, `conqur()`, `conqur_tune()`, `batch_correct()`, `decontam()`, `percentile_norm()` |
-| `neg` | `samp_category` | `decontam()`, `decontam_not()`; `plot_frequency()` (R alone) |
-
-- `alpha_test()`, `da_test()`, `dist_test()` and `da_sensitivity()` as the test that they call. `mi_key_fill()` is the one
-  list; R (`native_keys()`), Python and the C program (`add_keys()`) ask it, and the generator of Python's
-  signatures reads its source.
-- **What is given is used**, no value too: `NULL` in R, `None` in Python (not given is `mieco`'s own default there, so such an
-  argument is optional in the signature and its absence an error of the call), `--null subjects` on the command line.
-- **It is said**, in the same words everywhere: `subjects: column 'who' (the file's subject_key), so the test is paired: give NULL for
-  an unpaired one.` (class `mieco_keys`.) The record's `args` have the column as if it had been named, and beside them `keys` says which
-  argument came from which key, and `key_defaults` that they were on. `print()` and `methods_text()` say the column.
-- `mieco_check()` and `mieco_resolve()` know the keys when `data` is a study or `mieco_data()` of one.
-- The study is that of `data`, or, without it, that of `counts`. A function of other objects (`x`, `dm`) needs the study as `data`.
-- **Not filled, and why.** `subjects` or `plots` when `strata` or a matrix of permutations is given: that says already what is exchanged.
-  `strata` itself, of 22 functions: blocks of any kind, and where a variable is one of whole subjects, blocks of these leave nothing to
-  permute. `trend` of `alpha_lm()` and `da_lm()`: it asks another question. `gradient` of `titan()`: an environmental variable. `folds`, `split`,
-  `groups`, `sources`: a question of the design. A random effect is a term of a formula (`(1 | subject)`).
-- **`plots` from the subjects changes what can be asked**: `permanova()` of a variable that varies within subjects has no answer by
-  permutations of whole subjects, and stops with the advice to use `strata`; `principal_response_curves()` needs every subject at every time.
-
-**Written:** `mi_study_t.key`. `.dataset` and `.convert` take `keys`; `mieco convert --keys subject=<column>
-time=<column> batch=<column>`, `Dataset(keys = )`, `Dataset.save(keys = )`. The column of the subjects becomes references to an axis
-`subject`, made of the names in it, and is read back as text; one that refers to an axis already, whichever it is, stays as it is.
-An axis is one of subjects when a column that `subject_key` names refers to it, or when it is called `subject` (`mi_moxi_is_subjects()`). Of a file that is there
-(`with_keys()`), everything stays; the key is the file's, unless that says something else already or
-another table has a column of that name: then it is the samples' own. The batch is text; one of whole numbers is written as
-an enum of them, in their order.
-
-**Result files.** A key of the file holds for each table that has a column of that name, the
-results' too, such as `subject` of `subject_summary()`: the writer refuses one that isn't what the key
-says. `put_table()` makes references of it when all of them are subjects of the file; else the table opts out: its axis has
-the key with a missing value (moxi D15.3, 2026-12-30), and the column keeps its name. (Before, it was renamed `subject_2`.) New metadata (`--data`) with a
-key's column is written as the key says, or else the samples opt out and the file's key stays for the other tables. `MI_RESULT_VERSION` stays 2: mieco's own
-layout is as it was.
+**Result files.** A text column of a result's table refers to an axis of the study when all of its values are entries there: the axis that
+the samples' column of the same name refers to (the subjects, say), that of the samples, or one of features (`as_refs()`, `moxi_result.c`).
 
 **`samp_category`** (U3.3): `negative control` is TRUE, `sample` FALSE, and what is neither (a positive control,
 a PCR standard, `Other`) NA, which both tests leave out: a mock community is no true sample. `neg_cont_type` and
@@ -335,7 +286,7 @@ a PCR standard, `Other`) NA, which both tests leave out: a mock community is no 
 
 **Beside the moxi R package:** `read_moxi()`'s class is `c("moxi", "mieco")` and theirs `"moxi"`. With both loaded,
 theirs prints (the first class), in the same words; no exported name is in both; each package's
-functions take the other's objects, both ways through a file (`test-moxi_keys.r`, where moxi is installed).
+functions take the other's objects, both ways through a file (`test-moxi_objects.r`, where moxi is installed).
 
 **Left:**
 
@@ -378,24 +329,23 @@ and result files; nothing makes a file of parts any more when there is a file.
 | `--data` of `mieco convert` | all fields of the samples, and of a field of the matrix's own that is shown by the same name |
 | `--data` of a function with `--result` | the fields of the same names, as before: the study is what the call was given, and more |
 | `--tree` | the tree of the features of the matrix that is used: the one that `mi_moxi_parts()` takes. Called `phylogeny` |
-| `--keys` | the samples' keys (section 5) |
-| `file::matrix`, or a result file whose result is a table of counts | the attribute `default`: as `read_moxi(matrix = )` |
+| `file::matrix`, or a result file whose result is a table of counts | the attribute `default`, unless the file uses that matrix anyway: as `read_moxi(matrix = )` |
 
 - **A column that says what the file's does stays** (`says_same()`), with its type, its reasons and its references: metadata written to
-  text and edited in one column changes that column. What the file says of a column holds for a new one of its name: its attributes, a key
-  that it can be, and the axis it refers to when all of its values are entries there.
+  text and edited in one column changes that column. What the file says of a column holds for a new one of its name: its attributes,
+  and the axis it refers to when all of its values are entries there.
 - **Of the new file:** keys that begin with `file_`; `derived_from`, the hashes of all moxi files that were read; and the steps
   of their histories, those of the first file first, each once, then mieco's own. Another file's own columns of
   the history can't be joined (`moxi_add_step()` has the registered ones), which a note says.
 - **Notes** (`mi_note()`) say what can't be kept: rows of `--data` for other samples (of `mieco convert` alone: functions take the rows that they need), tips that are no features (the
-  inner nodes stay, so distances are as they were), a key without its column, a classification of the samples whose columns went, a result
+  inner nodes stay, so distances are as they were), a classification of the samples whose columns went, a result
   whose values were a column that went, and all that a BIOM table has no place for (`mi_biom_leaves()`).
 - **Entries that nothing refers to** stay: subjects of no sample, sites, medications. No command drops samples from a study: a
   result with fewer (`rarefy()`, `filter_features()`) is a matrix over some of the file's samples and features, and all of the file is beside it.
 - **Not kept:** a file without a table of counts is refused as `--counts`, as before, rather than written in part.
 
 **A step of mieco's** has `time`, `tool`, `version`, `action` (the function, or `convert`), `parameters` (the arguments; of a conversion, what was
-replaced: `{"default":"16s","data":["age"],"tree":true,"keys":{"batch":"run"}}`), `citations` (the references of
+replaced: `{"default":"16s","data":["age"],"tree":true}`), `citations` (the references of
 `methods_text()`, in full; none, of a conversion) and `inputs`: the hashes of the moxi files read; empty when there were none, missing when
 that isn't known (`write_result()` in R, `Result.save()` without `study`).
 
@@ -403,7 +353,7 @@ that isn't known (`write_result()` in R, `Result.save()` without `study`).
 always have this order, here of R:
 
 ```
-{"os":"Linux","arch":"x86_64","mieco":"0.1.0","core":"0.1.0","binding":{"name":"R","version":"4.3.3"},"packages":{"moxi-c":"0.7.0"}}
+{"os":"Linux","arch":"x86_64","mieco":"0.1.0","core":"0.1.0","binding":{"name":"R","version":"4.3.3"},"packages":{"moxi-c":"0.8.0"}}
 ```
 
 - `os` and `arch` are what the core was compiled for; no name of a machine or a user. `binding` is `R`, `Python` or `C program`. `packages` has moxi's library;
@@ -418,7 +368,6 @@ always have this order, here of R:
 **One study, one content, not one file** (the owner, 2027-01-01: "Copy blocks for speed"). When the source is a moxi file, the blocks that are kept are copied, not compressed
 again. Python's dataset is in memory, decoded, so `save()` compresses anew. Two files of one study then differ in bytes and hash, when another writer made the source, and in the step's members
 above; they have the same attributes, axes, matrices, values and steps in the same order, but that `file_written` may stand elsewhere. `.moxi_text(file, plain = TRUE)` (`src/core/moxi_text.c`) is that content as text, which the tests compare.
-What differs still: keys given to `save(keys = )` of a dataset made of objects add the subjects' table after the features, where `mieco convert` has it before.
 Timings, 3,000 samples by 20,000 features: 12 million draws into the cells, 10.7 MB as moxi's R package writes it, `mieco convert` of the C program, 6 runs each in turn
 on a machine with other work: 3.4 to 3.8 s and 213 MB with every block compressed anew, 1.1 to 1.4 s and 112 MB now. (Before the file was kept whole, 2.1 to 2.4 s on another such table: that made a dense copy
 of the counts.) Python's `save()` of it: 1.7 to 2.2 s.
@@ -426,3 +375,16 @@ of the counts.) Python's `save()` of it: 1.7 to 2.2 s.
 **Tests:** `tests/full/expected/convert_study.moxi` (`data-raw/expected/convert_study.r`), `test-moxi_convert.r` (with `MOXI_TESTDATA`, all of moxi's own valid
 files too), `full.moxi` of `cli_c.r` in both programs, and `test_files.py`, which holds the
 content of Python's files to that of the command line's (`content` in `cases.json`, the MD5 of `.moxi_text()`).
+
+
+## 8. moxi 0.8.0: the axis `samples`, and the first matrix (2027-01-01)
+
+moxi at `1a61a38` (library 0.8.0, format still 0.3, a draft): no structural keys (above), axis 0 is called `samples` and no other axis may
+have that name or `sample`, and a file without `default` means its first matrix.
+
+- mieco writes `samples` and, where it names that axis itself, `features` (`moxi_write.c`, `moxi_result.c`, `moxi_derive.c`). R and Python show the names
+  that a file has.
+- mieco writes `default` only for a matrix that the caller named, or a result that is converted as a table of counts, and only
+  when the file doesn't use that matrix anyway. A result file had it for the study's table, since a file of two matrices without one was refused;
+  the study's come first, so it isn't needed.
+- All stored files were written again by their scripts. No reader takes the older ones.
