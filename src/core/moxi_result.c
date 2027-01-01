@@ -80,6 +80,14 @@ int         mi_result_in     (const moxi_file *f) { return attr_array(f, MOXI_OW
 const char *mi_result_call   (moxi_file *f)       { return file_text(f, KEY("call")); }
 const char *mi_result_object (moxi_file *f)       { return file_text(f, KEY("object")); }
 
+int mi_result_refers (moxi_file *f, const char *axis, const char *name) {
+  uint32_t       array = attr_array(f, MOXI_OWNER_FILE, 0, KEY("node_from"));
+  const mi_node *from  = array == MOXI_NONE ? NULL : texts_of(f, array);
+  const char    *field = mi_text("field\t%s\t%s", axis, name);
+  for (size_t k = 0; from && k < from->n; k++) if (from->v.s[k] && strcmp(from->v.s[k], field) == 0) return 1;
+  return 0;
+}
+
 const char *mi_result_used (moxi_file *f, const char *matrix, int taken) {
   uint32_t    no;
   moxi_matrix m;
@@ -93,6 +101,13 @@ static int is_counts (moxi_file *f, uint32_t k, moxi_matrix *m) {
   moxi_axis r, c;
   if (moxi_get_matrix(f, k, m) != MOXI_OK || moxi_get_axis(f, m->row_axis, &r) != MOXI_OK || moxi_get_axis(f, m->col_axis, &c) != MOXI_OK) return 0; // # nocov
   return (m->row_axis == 0 && c.is_feature) || (r.is_feature && m->col_axis == 0);
+}
+
+const char *mi_result_counts (moxi_file *f) {
+  const char *own = mi_result_object(f);
+  uint32_t    no  = own ? moxi_find_matrix(f, own, strlen(own)) : MOXI_NONE;
+  moxi_matrix m;
+  return no != MOXI_NONE && is_counts(f, no, &m) ? own : NULL;
 }
 
 int mi_result_alone (moxi_file *f) {
@@ -519,7 +534,7 @@ static void put_result (put_t *p, const mi_node *x, const char *fn) {
     moxi_info  info;
     moxi_get_info(p->s, &info);
     for (uint32_t k = 0; k < info.n_trees; k++) { moxi_tree t; moxi_get_tree(p->s, k, &t); if (t.axis == (uint32_t) axis) mi_names_add(&taken, copy_of(t.name)); }
-    uint32_t no = mi_moxi_add_tree(p->w, (uint32_t) axis, taken.n ? own_name(&taken, name) : "phylogeny", x, p->entries[axis]);
+    uint32_t no = mi_moxi_add_tree(p->w, (uint32_t) axis, taken.n ? own_name(&taken, name) : "phylogeny", x, p->entries[axis], NULL);
     if (no != MOXI_NONE) describe(p, MOXI_OWNER_TREE, no, fn, title);
     return;
   }
@@ -632,13 +647,13 @@ static const mi_node *samples_of (const mi_node *x) {
 // that alone, or the samples of the result.
 static moxi_file *study_of (const mi_node *x, const mi_result_from_t *from, mi_study_at_t *at) {
 
-  moxi_writer      *w    = mi_moxi_new();
   const mi_study_t *s    = &from->study;
   const mi_node    *data = s->data;
   at->samples = 0;
   at->features = at->matrix = MOXI_NONE;
 
   if (!from->base) {
+    moxi_writer *w = mi_moxi_new();
     mi_study_t own = *s;
     const mi_node *ids = s->counts ? NULL : from->dm ? samples_of(from->dm) : samples_of(x);
     if (!s->counts) {
@@ -650,71 +665,24 @@ static moxi_file *study_of (const mi_node *x, const mi_result_from_t *from, mi_s
       }
       if (!data) {
         mi_moxi_ok(w, moxi_add_axis(w, "sample", 6, 0, mi_moxi_strings(w, NULL, 0), NULL));
+        mi_moxi_join(w, NULL, &from->others);
         return mi_moxi_finish(w);
       }
       own.data    = data;
       own.samples = ids;
     }
     mi_moxi_add_study(w, &own, at);
+    mi_moxi_join(w, NULL, &from->others);
     return mi_moxi_finish(w);
   }
 
-  // What the file says of the result that it holds itself stays behind, and columns
-  // that others take the place of. (A key of the samples that names one of the new columns
-  // is said again, when that can be what the key says. When it can't, the samples have no
-  // such key; the file's stays for its other tables that have a column of that name.)
-  moxi_file   *b = from->base;
-  moxi_info    info;
-  moxi_change  change;
-  uint32_t     first, count, m = 0;
-  moxi_get_info(b, &info);
-  moxi_attrs_of(b, MOXI_OWNER_FILE, 0, &first, &count);
-  moxi_object *drop = (moxi_object *) mi_alloc((size_t) count + (data ? data->n : 0) + 2 * MI_N_KEYS + 1, sizeof(moxi_object));
-  const char  *again[2][MI_N_KEYS] = { { NULL } }, *own[MI_N_KEYS] = { NULL };
-  int          no_key[MI_N_KEYS] = { 0 };
-  for (uint32_t k = first; k < first + count; k++) {
-    moxi_attr a;
-    moxi_get_attr(b, k, &a);
-    if (a.key.len > 6 && memcmp(a.key.ptr, "mieco:", 6) == 0) { drop[m].kind = MOXI_ATTRIBUTE; drop[m++].number = k; }
-  }
-  const mi_node *names = data ? mi_node_attr(data, "names") : NULL;
-  for (size_t j = 0; names && j < names->n; j++) {
-    uint32_t k = names->v.s[j] ? moxi_find_field(b, MOXI_OWNER_AXIS, 0, names->v.s[j], strlen(names->v.s[j])) : MOXI_NONE;
-    if (k != MOXI_NONE) { drop[m].kind = MOXI_OWNER_FIELD; drop[m++].number = k; }
-  }
-  for (int k = 0; names && k < MI_N_KEYS; k++)
-    for (int axis = 1; axis >= 0; axis--) {
-      uint8_t        owner = axis ? MOXI_OWNER_AXIS : MOXI_OWNER_FILE;
-      uint32_t       array = attr_array(b, owner, 0, MI_KEY_ATTR[k]);
-      const mi_node *key   = array == MOXI_NONE ? NULL : texts_of(b, array), *x = key && key->n == 1 && key->v.s[0] ? mi_node_get(data, key->v.s[0]) : NULL;
-      if (!x) continue;
-      int fits = mi_moxi_key_fits(k, x), others = 0;
-      for (uint32_t j = 1; !axis && !fits && j < info.n_axes; j++) others |= moxi_find_field(b, MOXI_OWNER_AXIS, j, key->v.s[0], strlen(key->v.s[0])) != MOXI_NONE;
-      if (!fits) no_key[k] |= axis ? attr_array(b, MOXI_OWNER_FILE, 0, MI_KEY_ATTR[k]) != MOXI_NONE : others && attr_array(b, MOXI_OWNER_AXIS, 0, MI_KEY_ATTR[k]) == MOXI_NONE;
-      if (others) continue;
-      drop[m].kind     = MOXI_ATTRIBUTE;
-      drop[m++].number = moxi_find_attr(b, owner, 0, MI_KEY_ATTR[k], strlen(MI_KEY_ATTR[k]));
-      if (!fits) continue;
-      again[axis][k] = key->v.s[0];
-      if (!own[k]) own[k] = key->v.s[0];
-    }
-  memset(&change, 0, sizeof change);
-  change.drop   = drop;
-  change.n_drop = m;
-  mi_moxi_ok(w, moxi_add_dataset(w, b, &change));
-  if (data) mi_moxi_add_data(w, 0, data, entries_of(b, 0), own, b);
-  for (int k = 0; k < MI_N_KEYS; k++) {
-    for (int axis = 0; axis < 2; axis++) if (again[axis][k]) mi_moxi_text(w, axis ? MOXI_OWNER_AXIS : MOXI_OWNER_FILE, 0, MI_KEY_ATTR[k], again[axis][k]);
-    if (no_key[k]) mi_moxi_text(w, MOXI_OWNER_AXIS, 0, MI_KEY_ATTR[k], NULL);
-  }
-  if (s->tree && moxi_find_axis(b, "feature", 7) != MOXI_NONE) {
-    uint32_t axis = moxi_find_axis(b, "feature", 7);
-    int      has  = 0;
-    for (uint32_t k = 0; k < info.n_trees; k++) { moxi_tree t; moxi_get_tree(b, k, &t); has |= t.axis == axis; }
-    if (!has) (void) mi_moxi_add_tree(w, axis, "phylogeny", s->tree, entries_of(b, axis));
-  }
-  at->matrix = MOXI_NONE;
-  return mi_moxi_finish(w);
+  // All of the file but what it says of the result that it holds itself.
+  mi_revise_t how;
+  memset(&how, 0, sizeof how);
+  how.matrix      = from->used ? moxi_find_matrix(from->base, from->used, strlen(from->used)) : MOXI_NONE;
+  how.drop_result = 1;
+  how.others      = &from->others;
+  return mi_moxi_revise(from->base, s, &how);
 }
 
 // The arguments of a call as JSON: those of the record, or of the last step of the
@@ -746,29 +714,6 @@ static const mi_json_t *plain_json (const mi_node *x) {
     mi_json_add(out, v);
   }
   return out;
-}
-
-typedef struct { char *s; size_t n, cap; } text_t;
-
-static void put_text (void *ctx, const char *s, size_t n) {
-  text_t *t = (text_t *) ctx;
-  if (t->cap - t->n <= n) {
-    size_t cap  = 2 * (t->n + n) + 256;
-    char  *more = (char *) mi_alloc(cap, 1);
-    if (t->n) memcpy(more, t->s, t->n);
-    t->s   = more;
-    t->cap = cap;
-  }
-  memcpy(t->s + t->n, s, n);
-  t->n      += n;
-  t->s[t->n] = '\0';
-}
-
-static const char *json_text (const mi_json_t *x) {
-  text_t   t   = { NULL, 0, 0 };
-  mi_out_t out = { put_text, &t };
-  mi_out_json(&out, x, 0);
-  return t.s;
 }
 
 static moxi_file *build (moxi_file *s, const mi_node *x, const mi_result_from_t *from, const mi_study_at_t *at, int objects) {
@@ -839,7 +784,7 @@ static moxi_file *build (moxi_file *s, const mi_node *x, const mi_result_from_t 
     if (v && v->type == MI_T_STRING && v->n) mi_moxi_texts(p.w, MOXI_OWNER_FILE, 0, mi_text(KEY("%s"), SEVERAL[k]), v->v.s, v->n);
   }
   if (p.object) mi_moxi_text(p.w, MOXI_OWNER_FILE, 0, KEY("object"), p.object);
-  if (from->call) mi_moxi_text(p.w, MOXI_OWNER_FILE, 0, KEY("call"), json_text(from->call));
+  if (from->call) mi_moxi_text(p.w, MOXI_OWNER_FILE, 0, KEY("call"), mi_json_text(from->call));
   if (from->methods) {
     mi_moxi_text(p.w, MOXI_OWNER_FILE, 0, KEY("methods"), from->methods);
     const mi_node *keys = from->references ? mi_node_attr(from->references, "names") : NULL;
@@ -853,17 +798,9 @@ static moxi_file *build (moxi_file *s, const mi_node *x, const mi_result_from_t 
   // The history: a row for the call.
   const mi_node *steps = mi_node_get(info_x, "history"), *last = steps && steps->type == MI_T_LIST && steps->n ? steps->v.list[steps->n - 1] : NULL;
   if (fn) {
-    int64_t   when = (int64_t) from->date;
-    moxi_step step;
-    memset(&step, 0, sizeof step);
-    step.time    = &when;
-    step.tool    = "mieco";
-    step.version = mieco_version();
-    step.action  = call_fn && call_fn->type == MI_J_STRING ? call_fn->v.s : fn;
-    if (call_args) step.parameters = json_text(call_args);
-    else if (last && mi_node_get(last, "args")) step.parameters = json_text(plain_json(mi_node_get(last, "args")));
-    else step.parameters = "{}";
-    mi_moxi_ok(p.w, moxi_add_step(p.w, &step));
+    const mi_json_t *args = call_args ? call_args : last && mi_node_get(last, "args") ? plain_json(mi_node_get(last, "args")) : mi_json_new(MI_J_OBJECT);
+    const mi_node   *cites = !from->methods ? NULL : from->references ? from->references : mi_node_new(NULL, MI_T_STRING, 0);
+    mi_moxi_step(p.w, from->base, &from->others, call_fn && call_fn->type == MI_J_STRING ? call_fn->v.s : fn, mi_json_text(args), cites, from->date);
   }
   return mi_moxi_finish(p.w);
 }

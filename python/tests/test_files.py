@@ -3,11 +3,15 @@
 
 """Result files: R's read and written back the same, and what Result gives of them."""
 
+import base64
 import gzip
+import hashlib
+import json
 import os
 import pickle
 import shutil
 import subprocess
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -101,7 +105,6 @@ def test_a_result_with_its_study(tmp_path):
 def test_the_methods_paragraph(tmp_path, monkeypatch):
     """The file is that of the program in C, but for its record of the call and the sentence that says who ran it."""
     import sysconfig
-    from pathlib import Path
 
     from mieco._call import ask
     from mieco._dataset import methods_of
@@ -136,6 +139,72 @@ def test_the_methods_paragraph(tmp_path, monkeypatch):
     info = Node("list", [Node("string", ["bray"])], {"names": Node("string", ["history"])})
     odd = Node(result.node.type, result.node.values, {**result.node.attrs, ".mieco": info})
     assert methods_of(odd) == (None, None)
+
+
+CASES = Path(__file__).parents[2] / "src" / "cli" / "tests" / "cases.json"
+
+
+@pytest.fixture(scope="module")
+def cases():
+    if not CASES.exists():
+        pytest.skip("the cases of the command line are not here")
+    return json.loads(CASES.read_text(encoding="utf-8"))
+
+
+def test_one_study_is_one_file(tmp_path, monkeypatch, cases):
+    """The same study has the same bytes, and so the same hash, whichever program writes it: the cases are R's, and the
+    program in C is held to them, too."""
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "1700000000")
+    if cases["version"] != mieco.__version__:
+        pytest.skip("the cases are of another version of mieco, which the files name")
+    for name, lines in cases["files"].items():
+        data = base64.b64decode(lines["base64"]) if isinstance(lines, dict) else "".join(x + "\n" for x in lines).encode()
+        (tmp_path / name).write_bytes(data)
+
+    def table(name):
+        pd = pytest.importorskip("pandas")
+        return pd.read_csv(tmp_path / name, sep="\t", index_col=0)
+
+    wanted = {tuple(c["words"][1:-2]): c["files"]["new.moxi"][0] for c in cases["cases"] if c["words"][0] == "convert" and "new.moxi" in c.get("files", {})}
+    made = {
+        # Files of moxi, with a matrix that is named, and with keys.
+        ("--counts", "full.moxi"): lambda: (mieco.read_moxi(tmp_path / "full.moxi"), None),
+        ("--counts", "full.moxi::proteome"): lambda: (mieco.read_moxi(tmp_path / "full.moxi", matrix="proteome"), None),
+        ("--counts", "full.moxi", "--keys", "batch=site"): lambda: (mieco.read_moxi(tmp_path / "full.moxi"), {"batch": "site"}),
+        ("--counts", "study.moxi"): lambda: (mieco.read_moxi(tmp_path / "study.moxi"), None),
+        ("--counts", "named.moxi"): lambda: (mieco.read_moxi(tmp_path / "named.moxi"), None),
+        ("--counts", "named.moxi", "--keys", "subject=who"): lambda: (mieco.read_moxi(tmp_path / "named.moxi"), {"subject": "who"}),
+        # A BIOM table, and tables.
+        ("--counts", "study.biom"): lambda: (mieco.read_biom(tmp_path / "study.biom"), None),
+        ("--counts", "n20.tsv", "--data", "v20.tsv", "--keys", "subject=who", "time=visit"): lambda: (
+            mieco.Dataset(table("n20.tsv").T, data=table("v20.tsv"), keys={"subject": "who", "time": "visit"}),
+            None,
+        ),
+    }
+    for words, make in made.items():
+        study, keys = make()
+        study.save(tmp_path / "x.moxi", keys=keys)
+        assert "md5:" + hashlib.md5((tmp_path / "x.moxi").read_bytes()).hexdigest() == wanted[words], words
+
+
+def test_a_saved_study_keeps_everything(tmp_path, caplog, cases):
+    """Of a file that it was read from: other matrices, tables, trees, attributes of any name, and the history."""
+    (tmp_path / "full.moxi").write_bytes(base64.b64decode(cases["files"]["full.moxi"]["base64"]))
+    study = mieco.read_moxi(tmp_path / "full.moxi")
+    study.save(tmp_path / "new.moxi")
+    for matrix in ("16s", "proteome"):
+        a, b = (mieco.read_moxi(tmp_path / name, matrix=matrix) for name in ("full.moxi", "new.moxi"))
+        assert a.keys == b.keys and a.tree == b.tree and a.samples == b.samples and a.features == b.features
+        assert mieco.Result(a._part("data")) == mieco.Result(b._part("data"))
+        np.testing.assert_array_equal(a.counts, b.counts)
+    with caplog.at_level("INFO", logger="mieco"):
+        study.save(tmp_path / "new.biom")
+    (said,) = [r.getMessage() for r in caplog.records]
+    for words in ("the matrices 'proteome', 'runs'", "the trees 'phylogeny', 'clusters'", "the tables 'subject'", "the history"):
+        assert words in said, words
+    # A result goes with all of it, too.
+    mieco.bray(study).save(tmp_path / "bray.moxi", study=study)
+    np.testing.assert_array_equal(mieco.read_moxi(tmp_path / "bray.moxi", matrix="proteome").counts, mieco.read_moxi(tmp_path / "full.moxi", matrix="proteome").counts)
 
 
 def test_files_that_are_not_results(tmp_path):

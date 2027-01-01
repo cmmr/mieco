@@ -129,7 +129,8 @@
 #'
 #' @section Writing files:
 #'   mieco only reads studies from moxi files; its own results it writes and reads
-#'   too ([write_result()]). The \pkg{moxi} R package also writes studies,
+#'   too ([write_result()]). `mieco convert` ([mieco_cli()]) makes a moxi file from another, with
+#'   other metadata, tree or keys and all else as it was. The \pkg{moxi} R package also writes studies,
 #'   makes such objects from matrices and data frames, and turns their trees
 #'   into `phylo` objects; mieco doesn't need it.
 #'

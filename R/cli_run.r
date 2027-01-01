@@ -284,7 +284,7 @@ cli_run <- function (job) {
 # tables that were.
 cli_study <- function (job) {
 
-  files  <- job$files
+  files  <- given <- job$files
   # (Of a model's predictions, that of the new samples.)
   if (job$record$fn == 'predict') files <- files[names(files) != 'model']
   values <- job$values[names(files)]
@@ -307,7 +307,19 @@ cli_study <- function (job) {
     else if (inherits(v, 'dist') && !whole[[nm]] && is.null(out$dm)) out$dm <- v
   }
   if (!is.data.frame(out$data)) out$data <- NULL
+  out$others <- cli_others(given[setdiff(names(given), utils::head(base, 1L))])
   out
+}
+
+
+# The moxi files among those of a call's inputs, named by argument, for the core's `.convert`
+# and `.write_result`.
+cli_others <- function (files) {
+  paths <- lapply(files, function (f) {
+    several <- is.null(f$kind) && !is.null(f$tables)
+    unlist(lapply(if (several) f$tables else list(f), function (f) if (identical(f$kind, 'moxi')) enc2utf8(normalizePath(f$path))), use.names = FALSE)
+  })
+  stats::setNames(as.character(unlist(paths, use.names = FALSE)), rep(names(paths), lengths(paths)))
 }
 
 
@@ -391,21 +403,17 @@ cli_convert <- function (words) {
   values <- lapply(read, `[[`, 'value')
   cli_check_sides(values, lapply(read, `[[`, 'input'), specs, cli_samples(values))
 
-  # The counts from the file itself, when it holds more than them.
-  file <- given$counts$file
-  open <- cli_open(file, 'counts')
-  from <- switch(if (is_mieco(values$counts, c('table', 'batch'))) 'result' else open$kind,
-    moxi = list(file = file, matrix = given$counts$part, path = if (open$zipped) {
-      path <- tempfile(fileext = '.moxi')
-      on.exit(unlink(path), add = TRUE)
-      writeBin(open$bytes, path)
-      path
-    }),
-    biom = list(file = file, matrix = given$counts$part, text = cli_text(file, 'counts', open)),
+  # The counts from the file itself, when it holds more than them. (Of a result that isn't a
+  # table of counts, the core may want the values.)
+  files <- lapply(read, `[[`, 'file')
+  f     <- files$counts
+  from  <- switch(f$kind %||% 'text',
+    moxi = c(list(file = f$file, matrix = f$part, path = f$path), if (isTRUE(f$taken)) list(taken = TRUE, counts = values$counts)),
+    biom = list(file = f$file, matrix = f$part, text = f$text),
     list(counts = values$counts) )
   from$data <- if (!is.null(values$data)) sample_data(values$data)
   from$tree <- if (!is.null(values$tree)) moxi_tree(values$tree)
-  from <- c(from, list(arg = 'counts', label = '--counts', keys = keys))
+  from <- c(from, list(arg = 'counts', label = '--counts', keys = keys, others = cli_others(files[names(files) != 'counts'])))
   if (to == 'moxi') {
     cli_put_moxi(out, function (file) biom_convert(from, 'moxi', file))
   }

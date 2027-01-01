@@ -211,6 +211,7 @@ metrics.c
 mirkat.c
 moran_i.c
 moxi_biom_lib.c
+moxi_derive.c
 moxi_lib.c
 moxi_read.c
 moxi_result.c

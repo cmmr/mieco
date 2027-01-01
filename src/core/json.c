@@ -4,7 +4,8 @@
 // JSON (json.h).
 
 #include "json.h"
-#include "frame.h"   // mi_match_names()
+#include "formula.h"   // mi_text_t
+#include "frame.h"     // mi_match_names()
 
 
 //======================================================
@@ -317,6 +318,15 @@ static void write_value (const mi_out_t *out, const mi_json_t *x, int indent, in
 
 void mi_out_json (const mi_out_t *out, const mi_json_t *x, int indent) {
   write_value(out, x, indent, 0);
+}
+
+static void add_text (void *ctx, const char *s, size_t n) { mi_text_add((mi_text_t *) ctx, s, n); }
+
+const char *mi_json_text (const mi_json_t *x) {
+  mi_text_t t   = { NULL, 0, 0 };
+  mi_out_t  out = { add_text, &t };
+  mi_out_json(&out, x, 0);
+  return mi_text_end(&t);
 }
 
 

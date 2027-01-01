@@ -352,8 +352,9 @@ form: `--to moxi`, `--to biom` (JSON) or `--to table` (BIOM's text: counts and
 taxonomy alone). Without `--to`, the name of `--out` says it: `.moxi`; `.biom`,
 `.json`; `.tsv`, `.txt`, each with or without `.gz`. `--counts` is a moxi file, a
 BIOM table or a table of text, and `--data` and `--tree` take the place of what it
-holds of these. Of a moxi file nothing is lost on the way to another, but `file::matrix`
-with `--data` or `--tree` makes a study of that matrix alone.
+holds of these: of all columns of its samples, and of the tree of the features. Of a moxi
+file all else is kept on the way to another, and what can't be is said in a note
+([core_moxi.md](core_moxi.md), 7). `file::matrix` makes that matrix the new file's default.
 
 **The time in a file** (`file_written` of moxi, `date` of BIOM) is the current one, or
 that of the environment variable `SOURCE_DATE_EPOCH`, seconds since 1970, where it is

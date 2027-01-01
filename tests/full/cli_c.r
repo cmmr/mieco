@@ -216,6 +216,7 @@ cli_case_files <- function () {
     'P0\tother\tnose\t99\ts0\tb9\tTRUE\t14\t\tskin\tsmall' )
   moxi <- c('../expected/read_moxi.moxi', 'tests/full/expected/read_moxi.moxi')
   named <- sub('read_moxi.moxi', 'read_moxi_keys.moxi', moxi, fixed = TRUE)
+  full  <- sub('read_moxi.moxi', 'convert_study.moxi', moxi, fixed = TRUE)
   list(
     biom.tsv    = c('# Constructed from biom file', paste0(cli_table_lines(t(x), '#OTU ID'), '\t', c('taxonomy', rep('k__A; p__B', 6L)))),
     study.biom  = paste0('{"id": "A1", "format": "Biological Observation Matrix 1.0.0", "type": "OTU table", "matrix_type": "sparse", "matrix_element_type": "int",',
@@ -282,6 +283,11 @@ cli_case_files <- function () {
     study.moxi  = cli_read_bytes(system.file('extdata', 'example.moxi', package = 'mieco')),
     edge.moxi   = cli_read_bytes(moxi[file.exists(moxi)][[1L]]),
     named.moxi  = cli_read_bytes(named[file.exists(named)][[1L]]),
+    full.moxi   = cli_read_bytes(full[file.exists(full)][[1L]]),
+    full.tsv    = c('id\tsubject\tdate\tph\tdepth\tsite\trun', 's2\tben\t2026-02-01\t5.5\t11\tgut\ta', 's1\tanna\t2026-02-02\t5.6\t12\tskin\tb', 's9\tcleo\t2026-02-03\t5.7\t13\tgut\tc'),
+    full.nwk    = '((asv1:1,asv9:2)a:1,(asv2:1,asv3:1)b:2,asv5:3);',
+    full2.nwk   = '((asv1:1,asv2:2):1,(asv3:1,asv4:1):2);',
+    dist.moxi   = cli_result_bytes(matrix(c(3L, 1L, 0L, 5L, 2L, 2L, 7L, 0L, 1L, 4L, 4L, 1L, 6L, 2L, 0L, 3L, 1L, 8L), 6L, dimnames = list(paste0('s', 1:6), paste0('asv', 1:3))), 'bray'),
     cut.moxi    = utils::head(cli_read_bytes(system.file('extdata', 'example.moxi', package = 'mieco')), 1500L),
     gz.dat      = cli_unbase64(CLI_GZ),
     cut.dat     = utils::head(cli_unbase64(CLI_GZ), 150L),
@@ -382,6 +388,16 @@ cli_cases <- function () {
     c('convert', '--counts', 'edge.moxi::missing', '--out', 'new.txt'), c('convert', '--counts', 'edge.moxi::present', '--tree', 'study.moxi', '--out', 'new.moxi'), c('convert', '--counts', 'edge.moxi'),
     # (Attributes of any name.)
     c('convert', '--counts', 'named.moxi', '--out', 'new.moxi'), c('convert', '--counts', 'named.moxi', '--keys', 'subject=who', '--out', 'new.moxi'), c('bray', '--counts', 'named.moxi', '--result', 'new.moxi'),
+    # (All that a file holds, but what the call replaces; the histories and hashes of every file that was read.)
+    c('convert', '--counts', 'full.moxi', '--out', 'new.moxi'), c('convert', '--counts', 'full.moxi::proteome', '--out', 'new.moxi'),
+    c('convert', '--counts', 'full.moxi', '--data', 'full.tsv', '--tree', 'full.nwk', '--keys', 'batch=run', '--out', 'new.moxi'),
+    c('convert', '--counts', 'full.moxi', '--keys', 'batch=site', '--out', 'new.moxi'), c('convert', '--counts', 'full.moxi', '--data', 'full.moxi', '--out', 'new.moxi'),
+    c('convert', '--counts', 'named.moxi', '--data', 'full.moxi', '--out', 'new.moxi'), c('convert', '--counts', 'full.moxi', '--data', 'named.moxi', '--messages', 'json', '--out', 'new.moxi'),
+    c('convert', '--counts', 'full.moxi', '--out', 'new.biom'), c('convert', '--counts', 'full.moxi', '--out', 'new.tsv'), c('convert', '--counts', 'full.moxi::proteome', '--out', 'new.biom'),
+    c('convert', '--counts', 'full.moxi', '--tree', 'tree.nwk', '--out', 'new.moxi'), c('convert', '--counts', 'norm.moxi', '--out', 'new.moxi'), c('convert', '--counts', 'dist.moxi', '--out', 'new.moxi'),
+    c('faith', '--counts', 'full.moxi', '--tree', 'full.nwk'), c('bray', '--counts', 'full.moxi', '--result', 'new.moxi'), c('rarefy', '--counts', 'full.moxi', '--depth', '5', '--result', 'new.moxi'),
+    c('permanova', '--dm', 'dist.moxi', '--formula', '~ site', '--data', 'full.moxi', '--permutations', '9', '--seed', '1', '--result', 'new.moxi'),
+    c('faith', '--counts', 'full.moxi', '--tree', 'full2.nwk', '--result', 'new.moxi'), c('bray', '--counts', 'rows.tsv', '--samples', 'rows', '--result', 'new.moxi'),
     c('convert', '--counts', 'edge.moxi', '--out', 'new.moxi'), c('convert', '--counts', 'cut.moxi', '--out', 'new.moxi'), c('convert', '--counts', 'two.biom', '--out', 'new.moxi'), c('convert', '--counts', 'twice.tsv', '--out', 'new.moxi'),
     c('convert', '--help'), 'convert', c('convert', b), c('convert', b, '--out', 'new.dat'), c('convert', b, '--out', '-', '--to', 'moxi'), c('convert', b, '--to', 'x', '--out', 'new.x'), c('convert', b, '--to', '--out', 'new.x'),
     c('convert', b, '--to', 'moxi', '--to', 'biom'), c('convert', b, '--out', 'new.moxi', '--call', 'new.json'), c('convert', b, '--out', 'new.moxi', '--cutoff', '2'), c('convert', b, '--out', 'no folder/new.moxi'),

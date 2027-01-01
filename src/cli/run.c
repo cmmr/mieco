@@ -9,7 +9,7 @@
 #include "call.h"   // mi_call_apart()
 #include "dataset.h"
 #include "frame_data.h"
-#include "moxi_write.h"
+#include "moxi_derive.h"
 #include "study_keys.h"
 
 #include <time.h>
@@ -96,8 +96,10 @@ static void take_parts (moxi_file *f, const mi_json_t *input, const cli_param_t 
     return;
   }
   // (Of the study the call takes what the function wants: mi_dataset_args().)
-  mi_moxi_parts(f, in->part, MI_MOXI_DATA | MI_MOXI_COUNTS | MI_MOXI_TREE | MI_MOXI_TAXONOMY, src, has);
-  mi_node_set_attr(NULL, has->counts, ".object", mi_node_logical(NULL, 1));
+  // (`mieco convert` takes the file itself: of its cells no copy is made.)
+  int whole = strcmp(cli.specs.fn->name, "convert") == 0;
+  mi_moxi_parts(f, in->part, whole ? MI_MOXI_DATA : MI_MOXI_DATA | MI_MOXI_COUNTS | MI_MOXI_TREE | MI_MOXI_TAXONOMY, src, has);
+  if (!whole) mi_node_set_attr(NULL, has->counts, ".object", mi_node_logical(NULL, 1));
   in->value = mi_node_wrap(NULL, MI_T_DATASET, &in->study, 1);
 }
 
@@ -585,6 +587,12 @@ static double now (void) {
   return (double) time(NULL) * 1e6;
 }
 
+// The moxi files of an input, but for `base`.
+static void add_parents (const input_t *in, const input_t *base, const char *name, mi_parents_t *p) {
+  for (int k = 0; k < in->n_tables; k++) add_parents(&in->tables[k], base, name, p);
+  if (in->file && in != base) mi_parents_add(p, in->file, name);
+}
+
 // The study that the call was given (plans/core_moxi.md, 4): the first moxi file or
 // BIOM table, whole, unless the counts are a table of text; and the tables that were.
 static void study_given (const cli_job_t *job, const input_t *in, mi_result_from_t *from) {
@@ -608,6 +616,8 @@ static void study_given (const cli_job_t *job, const input_t *in, mi_result_from
     else if (type == P_TREE) from->study.tree = i->value;
     else if (!i->file && !from->dm && mi_node_inherits(i->value, "dist")) from->dm = i->value;
   }
+  for (size_t k = 0; k < inputs->n; k++) add_parents(&in[cli_param_at(job->specs, inputs->key[k])], base, inputs->key[k], &from->others);
+  from->others.known = 1;
   from->study.margin = 1;
   from->study.matrix = "counts";
   if (!base) return;
@@ -789,12 +799,16 @@ int cli_convert (char *const *words, int n) {
   const mi_json_t *part = mi_json_get(mi_json_get(inputs, "counts"), "part");
   moxi_file       *f;
   uint32_t         matrix;
-  mi_study_file(in[0].is_moxi ? in[0].file : NULL, part && part->type == MI_J_STRING ? part->v.s : NULL, &s, &in[0].src, &f, &matrix);
+  mi_parents_t     others = { NULL, NULL, 0, 1 };
+  mi_convert_t     how    = { in[0].file, in[0].taken, part && part->type == MI_J_STRING ? part->v.s : NULL, &in[0].src, &others, moxi, now() };
+  for (int k = 1; k < 3; k++) add_parents(&in[k], NULL, NAMES[k], &others);
+  mi_study_convert(&s, &how, &f, &matrix);
   cli_file_t *file = cli_create(job.out);
   mi_out_t    out  = cli_out(file);
-  if (moxi) mi_moxi_save(&out, NULL, f, now());
-  else      mi_biom_write(&out, f, matrix, strcmp(to, "table") == 0, now());
+  if (moxi) mi_moxi_save(&out, NULL, f, how.date);
+  else      mi_biom_write(&out, f, matrix, strcmp(to, "table") == 0, how.date);
   cli_close(file);
+  if (!moxi) mi_biom_leaves(f, matrix, strcmp(to, "table") == 0, NULL);
   return 0;
 }
 

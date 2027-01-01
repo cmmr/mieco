@@ -79,7 +79,8 @@ needs a library that is larger than mieco. \verb{biom convert -i table.biom -o t
 \section{What is written}{
 
 What the format has no place for is left out: a tree, and metadata that are
-dates or factors as such (their text is written). A moxi file keeps all of
+dates or factors as such (their text is written). Of a moxi object, a message
+lists what was: its other matrices and tables, attributes, the history. A moxi file keeps all of
 it: \verb{mieco convert} (\code{\link[=mieco_cli]{mieco_cli()}}) writes one. A missing count is \code{null} in
 JSON, which other programs may refuse, and \code{NA} in a classic table. The time in
 a JSON file is the current one, or that of the environment variable

@@ -510,8 +510,12 @@ class Dataset:
         """Write it: ``format`` is ``"moxi"``, ``"json"`` (a BIOM table) or ``"table"`` (BIOM's text).
 
         By default the name says it: ``.biom`` and ``.json``, ``.tsv`` and ``.txt``, else a
-        moxi file. Of a dataset that was read from a moxi file, all that the file has is written.
+        moxi file. Of a dataset that was read from a moxi file, all that the file has is written, with its
+        hash in ``derived_from`` and a step in the history; attributes whose names begin with ``file_`` are
+        the new file's own. A matrix that ``read_moxi(matrix=)`` named is the new file's default.
         ``keys``, as those of :class:`mieco.Dataset`, are written to a moxi file in place of its own.
+        What a BIOM table has no place for is said (logger ``mieco``, at INFO). The same study gives the
+        same bytes as ``mieco convert`` does, for the same ``SOURCE_DATE_EPOCH``.
         """
         from . import _dataset
 

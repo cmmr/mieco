@@ -35,7 +35,8 @@ A result file is a moxi file (\url{https://github.com/cmmr/moxi}). Beside the re
 itself, it has the result's numbers as the format's own matrices and
 tables where they have a place there: distances and coordinates are matrices, and
 alpha diversities are columns of the samples' metadata, for \code{\link[=read_moxi]{read_moxi()}} and
-other programs. It also has the sentences and references of
+other programs. Its history has a step for the function, with the arguments and what to
+cite. It also has the sentences and references of
 \code{\link[=methods_text]{methods_text()}}, and the time, which is the current one, or that of the environment
 variable \code{SOURCE_DATE_EPOCH} where output has to be the same on every run.
 

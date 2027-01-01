@@ -11,7 +11,7 @@
 #define MIECO_MOXI_RESULT_H
 
 #include "json.h"
-#include "moxi_write.h"
+#include "moxi_derive.h"
 
 // The version of what the namespace holds, which this reads and writes.
 #define MI_RESULT_VERSION 2
@@ -22,6 +22,7 @@ typedef struct {
   const char      *used;      // with the name of the matrix of it that the call used.
   mi_study_t       study;     // What else it was given (`counts` not with a base).
   const mi_node   *dm;        // Distances that it was given as a table.
+  mi_parents_t     others;    // Further moxi files that it was given.
   const mi_json_t *call;      // The record of the call.
   const char      *methods;   // methods_text()'s, which the command-line programs give:
   const mi_node   *references;   // text, with names.
@@ -31,12 +32,18 @@ typedef struct {
 // The dataset that a result file holds, kept until the call ends.
 moxi_file *mi_result_dataset(const mi_node *x, const mi_result_from_t *from);
 
+// Whether the result in a file, if any, has the values of field `name` of axis `axis`.
+int mi_result_refers(moxi_file *f, const char *axis, const char *name);
+
 // Whether a file holds a result of mieco's.
 int mi_result_in(const moxi_file *f);
 
 // The result in it. An input error of `src` when the file was changed so that it is
 // no result any more, or when a later mieco wrote it.
 mi_node *mi_result_take(moxi_file *f, const mi_source_t *src);
+
+// The name of the matrix of samples by features that the result in a file is, or NULL.
+const char *mi_result_counts(moxi_file *f);
 
 // The text of the record of the call that made it, or NULL.
 const char *mi_result_call(moxi_file *f);
