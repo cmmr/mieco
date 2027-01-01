@@ -158,7 +158,7 @@ expect_equal(as.numeric(d$at), c(0.25, 1e9, NA, -5))
 expect_identical(d$tags, list(c('a', 'b'), NULL, character(0), 'c'))
 expect_equal(faith(m), faith(x, tree = mieco::ex_tree), check.attributes = FALSE, tolerance = 1e-14)
 expect_identical(m$attributes$file_written, as.POSIXct(1.7e9, origin = '1970-01-01', tz = 'UTC'))
-expect_identical(m$attributes$file_writer, paste0('mieco ', utils::packageVersion('mieco'), ' (moxi-c 0.8.0)'))
+expect_identical(m$attributes$file_writer, paste0('mieco ', utils::packageVersion('mieco'), ' (moxi-c 0.9.0)'))
 expect_identical(m$matrices$counts$attributes$value_type, 'count')
 
 # A tree with tips that the table lacks, inner names, a root of three branches and

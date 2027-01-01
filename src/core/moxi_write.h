@@ -80,7 +80,7 @@ void mi_biom_write(const mi_out_t *out, moxi_file *f, uint32_t matrix, int table
 // is NULL, to the file `path` (UTF-8 on Windows), which is complete or absent.
 void mi_moxi_save(const mi_out_t *out, const char *path, moxi_file *f, double date);
 
-// What files say wrote them: "mieco 0.1.0 (moxi-c 0.8.0)", and "mieco 0.1.0".
+// What files say wrote them: "mieco 0.1.0 (moxi-c 0.9.0)", and "mieco 0.1.0".
 const char *mi_moxi_program(void);
 const char *mi_program(void);
 
