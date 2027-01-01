@@ -26,7 +26,7 @@ typedef struct {
   const mi_json_t *call;      // The record of the call.
   const char      *methods;   // methods_text()'s, which the command-line programs give:
   const mi_node   *references;   // text, with names.
-  double           date;      // For the history: microseconds since 1970.
+  mi_ran_t         ran;       // For the history.
 } mi_result_from_t;
 
 // The dataset that a result file holds, kept until the call ends.

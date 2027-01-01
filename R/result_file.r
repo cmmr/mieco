@@ -32,10 +32,20 @@
 #'   itself, it has the result's numbers as the format's own matrices and
 #'   tables where they have a place there: distances and coordinates are matrices, and
 #'   alpha diversities are columns of the samples' metadata, for [read_moxi()] and
-#'   other programs. Its history has a step for the function, with the arguments and what to
-#'   cite. It also has the sentences and references of
-#'   [methods_text()], and the time, which is the current one, or that of the environment
-#'   variable `SOURCE_DATE_EPOCH` where output has to be the same on every run.
+#'   other programs. It also has the sentences and references of [methods_text()].
+#'
+#'   Its history has a step for the function: the arguments, what to cite, and
+#'
+#'   * `time`: when the file was written.
+#'   * `environment`: what it was written with, as JSON: the operating system and the
+#'     architecture, the versions of mieco, of its core and of R, and those of the packages that
+#'     take part.
+#'   * `duration`: the seconds that the function's call took. It is known for the results of
+#'     the last 64 calls of a session, and missing for any other, such as one that [readRDS()] gave.
+#'
+#'   So two files of one result have the same content, but not the same bytes. Where output
+#'   has to be the same on every run, set the environment variable `SOURCE_DATE_EPOCH`, seconds
+#'   since 1970: the time is then that, and no duration is written.
 #'
 #'   The table of counts that a result was made from isn't in it, unless the
 #'   command-line program wrote it.

@@ -176,6 +176,7 @@ native_call <- function (fn, ...) native_run(fn, list(...), as.list(substitute(l
 # values that only R can put in order are given with it (native_order()).
 native_run <- function (fn, args, exprs, from = NULL, times = FALSE, caller = parent.frame(2L)) {
   force(caller)
+  began <- seconds()
   if (fn %in% NATIVE_READERS || grepl('^(list|match)_', fn)) return (native_read(fn, args, from))
   args   <- native_label(args, exprs[['x']])
   args   <- native_dots(fn, args, exprs)
@@ -251,7 +252,8 @@ native_run <- function (fn, args, exprs, from = NULL, times = FALSE, caller = pa
     for (nm in intersect(c('alpha', 'power'), names(args))) args[nm] <- list(suppressWarnings(native_number(args[[nm]])))
   # (corncob()'s second formula has an environment of its own.)
   formula_own <- if (inherits(args[['phi_formula']], 'formula')) args$phi_formula
-  .Call(C_mieco_call, fn, args, cpu_limits())
+  res <- .Call(C_mieco_call, fn, args, cpu_limits())
+  took_keep(res, began)
 }
 
 

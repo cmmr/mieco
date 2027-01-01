@@ -253,10 +253,12 @@ cli_run <- function (job) {
   x    <- NULL
   draw <- function (f) cli_figure(job$plot$file, job$plot$format, job$plot$width, job$plot$height, job$plot$dpi, f)
 
-  tab  <- NULL
+  tab   <- NULL
+  began <- seconds()
   if (job$record$fn == 'predict') { p <- cli_predict(job); x <- p$value; tab <- p$table }
   else if (job$figure) draw(function () x <<- cli_compute(job))
   else                 x <- cli_compute(job)
+  lasted <- seconds() - began
 
   # A table is written back with its samples where the input had them.
   had  <- unlist(lapply(job$record$inputs, function (i) i$samples %||% unlist(lapply(i$tables, `[[`, 'samples'))))
@@ -264,7 +266,7 @@ cli_run <- function (job) {
   if (!is.null(out$out)) cli_write(out$out, function (add)
     add(if (inherits(x, 'phylo')) cli_newick(x) else cli_table_text(tab %||% cli_table(x, side = side))))
   for (p in out$parts)      cli_write(p[[2L]], function (add) add(cli_table_text(cli_table(x, p[[1L]]))))
-  if (!is.null(out$result)) tryCatch(cli_result_write(x, job$record, out$result, cli_study(job)), mieco_cli_unsupported = function (e) {
+  if (!is.null(out$result)) tryCatch(cli_result_write(x, job$record, out$result, cli_study(job), lasted), mieco_cli_unsupported = function (e) {
     # (ord_surface(keep_gam = TRUE) keeps mgcv's model, which holds functions.)
     keep <- grep('^keep_', names(job$specs), value = TRUE)
     if (length(keep)) e$message <- paste0(e$message, ' Leave it out with --', keep[[1L]], ' false.')
@@ -366,6 +368,7 @@ cli_convert_specs <- function () list(
 
 cli_convert <- function (words) {
 
+  began  <- seconds()
   flags <- cli_flags(words)
   is_to  <- vapply(flags, `[[`, '', 'name') == 'to'
   is_key <- vapply(flags, `[[`, '', 'name') == 'keys'
@@ -415,7 +418,7 @@ cli_convert <- function (words) {
   from$tree <- if (!is.null(values$tree)) moxi_tree(values$tree)
   from <- c(from, list(arg = 'counts', label = '--counts', keys = keys, others = cli_others(files[names(files) != 'counts'])))
   if (to == 'moxi') {
-    cli_put_moxi(out, function (file) biom_convert(from, 'moxi', file))
+    cli_put_moxi(out, function (file) biom_convert(from, 'moxi', file, began))
   }
   else {
     text <- biom_convert(from, c(biom = 'json', table = 'table')[[to]])

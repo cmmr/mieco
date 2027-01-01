@@ -63,13 +63,14 @@ class Result:
     ['observed', 'alpha_kruskal']
     """
 
-    __slots__ = ("node", "_fn", "_file", "_call")
+    __slots__ = ("node", "_fn", "_file", "_call", "_took")
 
-    def __init__(self, node, fn=None, file=None, call=None):
+    def __init__(self, node, fn=None, file=None, call=None, took=None):
         self.node = node
         self._fn = fn
         self._file = file  # The bytes of the result file that it is from,
         self._call = call  # and the record of the call in it.
+        self._took = took  # The seconds that the call took which made it here.
 
     # ------------------------------------------------ values
 
@@ -318,6 +319,12 @@ class Result:
         says of it, with the references. ``study``: the
         :class:`mieco.Dataset` that it was made from, which then goes into the file. A result that
         was read from a file is written as it was there.
+
+        Its history has a step for the function, which says when the file was written (``time``), how many
+        seconds the call took (``duration``; not known of a result that wasn't made by a call here), and with what
+        (``environment``: the system, the versions of mieco, its core, Python and NumPy, as JSON). So
+        two files of one result have the same content but not the same bytes, unless the environment variable
+        ``SOURCE_DATE_EPOCH`` is set: then the time is that, and there is no duration.
         """
         from ._dataset import save_result
 
@@ -514,8 +521,11 @@ class Dataset:
         hash in ``derived_from`` and a step in the history; attributes whose names begin with ``file_`` are
         the new file's own. A matrix that ``read_moxi(matrix=)`` named is the new file's default.
         ``keys``, as those of :class:`mieco.Dataset`, are written to a moxi file in place of its own.
-        What a BIOM table has no place for is said (logger ``mieco``, at INFO). The same study gives the
-        same bytes as ``mieco convert`` does, for the same ``SOURCE_DATE_EPOCH``.
+        What a BIOM table has no place for is said (logger ``mieco``, at INFO).
+
+        ``mieco convert`` writes the same content for the same study, in the same order, but not the same bytes: the
+        step in the history says when it was made, how long it took and with what, as that of :meth:`Result.save`,
+        and the arrays are compressed anew here, where ``mieco convert`` copies those of the file.
         """
         from . import _dataset
 

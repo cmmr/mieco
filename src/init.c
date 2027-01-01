@@ -29,6 +29,8 @@ extern SEXP C_ancombc_nonzero(SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_anosim(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_mieco_call(SEXP, SEXP, SEXP);
 extern SEXP C_mieco_functions(void);
+extern SEXP C_seconds(void);
+extern SEXP C_took(SEXP, SEXP);
 extern SEXP C_beta_div(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_balance(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP C_bioenv(SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -589,6 +591,8 @@ static const R_CallMethodDef CallEntries[] = {
   {"C_umap_spectral", (DL_FUNC) &C_umap_spectral, 3},
   {"C_mieco_call",      (DL_FUNC) &C_mieco_call,      3},
   {"C_mieco_functions", (DL_FUNC) &C_mieco_functions, 0},
+  {"C_seconds",         (DL_FUNC) &C_seconds,         0},
+  {"C_took",            (DL_FUNC) &C_took,            2},
   {"C_unifrac",   (DL_FUNC) &C_unifrac,   7},
   {"C_valencia",  (DL_FUNC) &C_valencia,  6},
   {"C_zero_counts", (DL_FUNC) &C_zero_counts, 2},

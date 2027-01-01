@@ -40,6 +40,7 @@
 #include "dbmem.h"
 #include "isomap.h"
 #include "euler.h"
+#include "version.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -2937,6 +2938,68 @@ static void test_stored_forms (void) {
     CHECK(mieco_call(".read_result", call_list(pool, 1, FILE_, read), pool, &b) == MIECO_OK && b && mi_node_identical(mi_node_get(b, "value"), d));
     remove(path);
   }
+  mi_pool_free(pool);
+}
+
+// `mieco convert` copies the arrays of a moxi file as they are stored; and what its step says of the run.
+static int codec_of (const char *path, const char *axis) {
+  moxi_open_options opt;
+  moxi_file        *f;
+  moxi_axis         a;
+  moxi_array_info   ids;
+  moxi_block_info   b;
+  int               codec = -1;
+  memset(&opt, 0, sizeof opt);
+  if (moxi_open_path(path, &opt, &f) != MOXI_OK) return -1;
+  uint32_t no = moxi_find_axis(f, axis, strlen(axis));
+  if (moxi_get_axis(f, no, &a) == MOXI_OK && moxi_get_array(f, a.ids_array, &ids) == MOXI_OK && moxi_get_block(f, ids.extra_block, &b) == MOXI_OK) codec = b.codec;
+  moxi_close(f);
+  return codec;
+}
+
+static void test_step_ran (void) {
+
+  enum { N = 300 };
+  static const char *const CONVERT[] = { "file", "to", "out", "binding", "duration" }, *const TEXT[] = { "file", "plain" }, *const NAMES[] = { "Lang", "mieco", "other" }, *const VERSIONS[] = { "9.8", "1.2.3", "4" };
+  const char          *from = "test_core_from.moxi", *path = "test_core.moxi";
+  mi_pool             *pool = mi_pool_new();
+  mi_node             *x = NULL;
+  const char          *ids[N];
+  moxi_writer         *w = NULL;
+  moxi_writer_options  opt;
+  uint32_t             no;
+  static char          own[N][32];
+  for (int k = 0; k < N; k++) { snprintf(own[k], sizeof own[k], "a name that repeats %d", k); ids[k] = own[k]; }
+
+  // (Names that are stored as they are, though they would be smaller compressed.)
+  moxi_writer_options_init(&opt);
+  CHECK(moxi_writer_open_path(from, &opt, &w) == MOXI_OK);
+  CHECK(moxi_writer_set_codec(w, MOXI_CODEC_NONE) == MOXI_OK && moxi_add_strings(w, ids, NULL, N, &no) == MOXI_OK && moxi_add_axis(w, "sample", 6, 0, no, NULL) == MOXI_OK);
+  CHECK(moxi_writer_finish(w) == MOXI_OK);
+  moxi_writer_close(w);
+  CHECK(codec_of(from, "sample") == MOXI_CODEC_NONE);
+
+  mi_node *binding = text_node(pool, VERSIONS, 3);
+  mi_node_set_attr(pool, binding, "names", text_node(pool, NAMES, 3));
+  mi_node *const convert[] = { mi_node_string(pool, from), mi_node_string(pool, "moxi"), mi_node_string(pool, path), binding, mi_node_double(pool, 100) };
+  mi_node *const text[] = { mi_node_string(pool, path), mi_node_logical(pool, 0) }, *const plain[] = { mi_node_string(pool, path), mi_node_logical(pool, 1) };
+  CHECK(mieco_call(".convert", call_list(pool, 5, CONVERT, convert), pool, &x) == MIECO_OK);
+  CHECK(codec_of(path, "sample") == MOXI_CODEC_NONE);
+  CHECK(mieco_call(".moxi_text", call_list(pool, 2, TEXT, text), pool, &x) == MIECO_OK && x);
+  if (x) {
+    const char *s = x->v.s[0], *took = strstr(s, "\n \"duration\" float64: ");
+    CHECK(strstr(s, "\\\"mieco\\\":\\\"1.2.3\\\",\\\"core\\\":\\\"" MIECO_VERSION "\\\",\\\"binding\\\":{\\\"name\\\":\\\"Lang\\\",\\\"version\\\":\\\"9.8\\\"},\\\"packages\\\":{\\\"moxi-c\\\":"));
+    CHECK(strstr(s, ",\\\"other\\\":\\\"4\\\"}}") != NULL);
+    CHECK(!strstr(s, "unknown"));   // (The system and the architecture: each that this is run on has a name.)
+    // (What came before the call, which was not long.)
+    double d = took ? strtod(took + strlen("\n \"duration\" float64: "), NULL) : 0;
+    CHECK(d >= 100 && d < 160);
+  }
+  CHECK(mieco_call(".moxi_text", call_list(pool, 2, TEXT, plain), pool, &x) == MIECO_OK && x && strstr(x->v.s[0], "\n \"duration\" float64: (some)\n") && !strstr(x->v.s[0], "Lang"));
+  double began = mi_seconds();
+  CHECK(mi_seconds() >= began);
+  remove(from);
+  remove(path);
   mi_pool_free(pool);
 }
 
@@ -6103,6 +6166,7 @@ int main (void) {
   test_datasets();
   test_stored_forms();
   test_keys();
+  test_step_ran();
   test_results();
   test_result_table();
   test_schema();

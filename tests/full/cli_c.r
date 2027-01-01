@@ -58,14 +58,28 @@ cli_lines <- function (raw) {
   c(lines, if (endsWith(txt, '\n')) 'end' else 'no end')
 }
 
+# What files say of the run that wrote them: when, with what and for how long (moxi's U3.6;
+# src/core/step_ran.h). Every run has others, so the programs are told these, and their
+# files are then the same bytes. run_cases.py has them too.
+CLI_TOLD <- c(SOURCE_DATE_EPOCH = '1700000000', MIECO_STEP_ENVIRONMENT = '{"made":"for the tests"}', MIECO_STEP_DURATION = '1.5')
+cli_told <- function (expr) {
+  was <- Sys.getenv(names(CLI_TOLD), NA, names = TRUE)
+  on.exit({ Sys.unsetenv(names(was)[is.na(was)]); if (!all(is.na(was))) do.call(Sys.setenv, as.list(was[!is.na(was)])) })
+  do.call(Sys.setenv, as.list(CLI_TOLD))
+  expr
+}
+
+# The MD5 of what a moxi file says (`.moxi_text`, src/core/moxi_text.h), but for when, with what and how
+# long it was made: the same for files of the same content, in the same order, whatever their bytes.
+cli_content <- function (file) cli_md5(charToRaw(enc2utf8(.Call(C_mieco_call, '.moxi_text', list(file = file, plain = TRUE), 1L))))
+
 # Runs the words in the folder `dir`, by "R" or by "C": list(status, out,
-# said, files, figures), `files` the content of those that it wrote there, and `figures`
-# the MD5 of those that are figures.
-cli_run_in <- function (dir, by, words, as_is = FALSE) {
+# said, files, figures, content), `files` the content of those that it wrote there, `figures`
+# the MD5 of those that are figures, and `content`, of `mieco convert`, cli_content() of its moxi file.
+cli_run_in <- function (dir, by, words, as_is = FALSE) cli_told(cli_run_told(dir, by, words, as_is))
+cli_run_told <- function (dir, by, words, as_is) {
   old  <- setwd(dir)
-  time <- Sys.getenv('SOURCE_DATE_EPOCH', NA)
-  on.exit({ setwd(old); if (is.na(time)) Sys.unsetenv('SOURCE_DATE_EPOCH') else Sys.setenv(SOURCE_DATE_EPOCH = time) })
-  Sys.setenv(SOURCE_DATE_EPOCH = '1700000000')   # (The time that files say they were written.)
+  on.exit(setwd(old))
   op   <- options(mieco.cli_methods = FALSE)     # (No word of R in methods_text().)
   on.exit(options(op), add = TRUE)
   if (by == 'R') r <- cli_try(words)
@@ -81,6 +95,7 @@ cli_run_in <- function (dir, by, words, as_is = FALSE) {
   r$files <- if (as_is) bytes else lapply(bytes, cli_lines)
   figures <- bytes[!vapply(lapply(bytes, cli_figure_kind), is.null, NA)]
   if (length(figures)) r$figures <- vapply(figures, cli_md5, '')
+  if (identical(words[[1L]], 'convert') && file.exists('new.moxi')) r$content <- cli_content('new.moxi')
   left  <- list.files('.', '^[.]mieco', all.files = TRUE)
   if (length(left)) r$left <- left
   unlink(new)
@@ -185,11 +200,9 @@ cli_result_bytes <- function (x, ...) {
 
 # A tree as a result file, which no command of either program writes.
 cli_tree_bytes <- function (newick) {
-  time <- Sys.getenv('SOURCE_DATE_EPOCH', NA)
   file <- tempfile()
-  on.exit({ unlink(file); if (is.na(time)) Sys.unsetenv('SOURCE_DATE_EPOCH') else Sys.setenv(SOURCE_DATE_EPOCH = time) })
-  Sys.setenv(SOURCE_DATE_EPOCH = '1700000000')
-  cli_result_write(read_tree(newick), list(fn = 'read_tree', args = list()), file)
+  on.exit(unlink(file))
+  cli_told(cli_result_write(read_tree(newick), list(fn = 'read_tree', args = list()), file))
   cli_read_bytes(file)
 }
 
@@ -782,16 +795,12 @@ cli_probe_cases <- function (fx = cli_fixtures()) {
 # All of these: list(files, cases, close), `close` the cases of functions that fit
 # models, whose numbers may differ by more elsewhere (1e-10 of themselves was the most,
 # in edger() on Windows' own exp() and log()).
-cli_shared <- function () {
-  # (The time that a file says it was written.)
-  time <- Sys.getenv('SOURCE_DATE_EPOCH', NA)
-  on.exit(if (is.na(time)) Sys.unsetenv('SOURCE_DATE_EPOCH') else Sys.setenv(SOURCE_DATE_EPOCH = time))
-  Sys.setenv(SOURCE_DATE_EPOCH = '1700000000')
+cli_shared <- function () cli_told({
   fx <- suppressWarnings(cli_fixtures())
   p  <- cli_probe_cases(fx)
   own <- c(cli_cases(), cli_fixture_cases(), cli_predict_cases())
   list(files = c(cli_case_files(), cli_fixture_files(fx), p$files), cases = c(own, p$cases), close = length(cli_cases()) + seq_len(length(own) - length(cli_cases()) + length(p$cases)))
-}
+})
 
 # The plots of results (plot_jobs(), plot_results.r) that the two programs draw otherwise,
 # each of a result in a file.

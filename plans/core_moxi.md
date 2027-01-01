@@ -86,7 +86,7 @@ metadata that an argument is checked against is that of the samples in them.
 **Dates.** A file says when it was written. The programs, R and Python take the time
 from the environment variable `SOURCE_DATE_EPOCH` where it is set
 (reproducible-builds.org), so that the same command gives the same bytes; the tests
-set it.
+set it. The duration of a step is then left out (section 7).
 
 
 ## 3. A study as a dataset: the design
@@ -211,8 +211,8 @@ function returns a dendrogram: `clust = ` orders the samples.
 
 **One writer.** `mi_result_dataset()` and `mi_moxi_save()` make every result file: of the
 C program, of R's (`.write_result` by name) and of Python's `Result.save()`. So both
-programs write the same bytes for the same call, but for the sentence of `methods` that names
-what ran it.
+programs write the same content for the same call, but for the sentence of `methods` that names
+what ran it, and the step's `time`, `environment` and `duration` (section 7).
 
 **Read by:** `mi_result_take()`, wherever a JSON result file was read. A file is a moxi
 file either way, so an argument takes **the result when it is of a kind that the
@@ -366,6 +366,7 @@ moxi at `7361d11`; its library is still 0.7.0 and the format 0.3, and no file's 
 
 moxi at `f52092c` (library 0.7.0, format 0.3): registered attributes and columns of the history have their types or the
 file is invalid (D13.1, D14), and four more columns are registered. The owner: "Yes, queue the mieco convert fix".
+(Since 2027-01-01 at `c6e27fb`: `moxi_link_field()` is new, and `moxi_add_file()` puts the older file among a step's `inputs`. mieco uses neither.)
 
 **The rule.** What is made from a moxi file keeps all of it: attributes of every owner, every matrix, every axis and field
 (tables that index no matrix among them), trees, classifications, the history. Only what the call gives takes the
@@ -396,16 +397,32 @@ and result files; nothing makes a file of parts any more when there is a file.
 **A step of mieco's** has `time`, `tool`, `version`, `action` (the function, or `convert`), `parameters` (the arguments; of a conversion, what was
 replaced: `{"default":"16s","data":["age"],"tree":true,"keys":{"batch":"run"}}`), `citations` (the references of
 `methods_text()`, in full; none, of a conversion) and `inputs`: the hashes of the moxi files read; empty when there were none, missing when
-that isn't known (`write_result()` in R, `Result.save()` without `study`). **`environment` and `duration` are left missing**: R, Python and the C program would
-write different files for the same study, and two runs of one command too.
+that isn't known (`write_result()` in R, `Result.save()` without `study`).
 
-**One study, one file.** Python's dataset is loaded, so its arrays are compressed anew, while `mieco convert` copied the blocks of the file; and `derived_from`
-came after `file_written` in one and before in the other. Now every conversion to a moxi file decodes the arrays
-and writes them anew (`load`), with `derived_from` right after what the file had. The cost, for 3,000 samples by 20,000 features (26 MB),
-the C program, 3 runs each: 2.1 to 2.4 s before and 3.7 to 3.9 now, in 226 MB in place of 302, as no dense copy of the counts is made any more; a
-small study takes 6 ms, as before. (Blocks could be copied in less time, but those of a file that another writer compressed would stay
-different.) Result files still copy the blocks of their study, and are written no slower. What differs still: keys given to
-`save(keys = )` of a dataset made of objects add the subjects' table after the features, where `mieco convert` has it before.
+**`environment` and `duration`** (the owner, 2027-01-01: "Record them"; `src/core/step_ran.c`). `environment` is a JSON object whose members
+always have this order, here of R:
+
+```
+{"os":"Linux","arch":"x86_64","mieco":"0.1.0","core":"0.1.0","binding":{"name":"R","version":"4.3.3"},"packages":{"moxi-c":"0.7.0"}}
+```
+
+- `os` and `arch` are what the core was compiled for; no name of a machine or a user. `binding` is `R`, `Python` or `C program`. `packages` has moxi's library;
+  in Python NumPy; in R mgcv, for `alpha_gam()` and `ord_surface()`. It is that of the program that writes the file, as `version` and `time` are.
+- `duration` is in seconds, by a clock that isn't set back. Of a function: its call, without the reading and writing of files. Of a conversion: from its start
+  (reading the files, in `mieco convert`) until the history is complete; the writing of the file itself can't be in it.
+- Where it comes from: the C program and `mieco_cli()` time the call. Python's `Result` has it (`_took`), not its node. An R object can't say it, since the same call must give
+  the same object: the package keeps the records (`.mieco`) of the last 64 results, and knows one by its address (`src/r_took.c`). Any other result has no duration.
+- **For tests, and output that repeats:** with `SOURCE_DATE_EPOCH` no duration is written, as that variable promises the same bytes on every run.
+  `MIECO_STEP_ENVIRONMENT` and `MIECO_STEP_DURATION` are written in place of what the core finds, whatever the binding. They are for the tests, and in no help page.
+
+**One study, one content, not one file** (the owner, 2027-01-01: "Copy blocks for speed"). When the source is a moxi file, the blocks that are kept are copied, not compressed
+again. Python's dataset is in memory, decoded, so `save()` compresses anew. Two files of one study then differ in bytes and hash, when another writer made the source, and in the step's members
+above; they have the same attributes, axes, matrices, values and steps in the same order, but that `file_written` may stand elsewhere. `.moxi_text(file, plain = TRUE)` (`src/core/moxi_text.c`) is that content as text, which the tests compare.
+What differs still: keys given to `save(keys = )` of a dataset made of objects add the subjects' table after the features, where `mieco convert` has it before.
+Timings, 3,000 samples by 20,000 features: 12 million draws into the cells, 10.7 MB as moxi's R package writes it, `mieco convert` of the C program, 6 runs each in turn
+on a machine with other work: 3.4 to 3.8 s and 213 MB with every block compressed anew, 1.1 to 1.4 s and 112 MB now. (Before the file was kept whole, 2.1 to 2.4 s on another such table: that made a dense copy
+of the counts.) Python's `save()` of it: 1.7 to 2.2 s.
 
 **Tests:** `tests/full/expected/convert_study.moxi` (`data-raw/expected/convert_study.r`), `test-moxi_convert.r` (with `MOXI_TESTDATA`, all of moxi's own valid
-files too), `full.moxi` of `cli_c.r` in both programs, and `test_files.py`, which holds Python's files to the hashes of `cases.json`.
+files too), `full.moxi` of `cli_c.r` in both programs, and `test_files.py`, which holds the
+content of Python's files to that of the command line's (`content` in `cases.json`, the MD5 of `.moxi_text()`).

@@ -572,13 +572,15 @@ result_check <- function (x) {
 }
 
 # `record`: the call, or NULL (write_result()'s). `study`: what the call was given, for the
-# core's `.write_result` (cli_study()).
-cli_result_write <- function (x, record, path, study = list()) {
+# core's `.write_result` (cli_study()). `duration`: the seconds that the call took, or NULL.
+cli_result_write <- function (x, record, path, study = list(), duration = took(x)) {
 
   result_check(x)
   text <- if (length(mieco_info(x)$history)) tryCatch(methods_text(x), error = function (e) NULL)
   args <- c(study, list(
     date       = file_time(),
+    duration   = duration,
+    binding    = step_binding(x),
     call       = if (!is.null(record)) json_text(record),
     methods    = if (!is.null(text)) text[['text']],
     references = if (length(text) > 1L) stats::setNames(as.character(text)[-1L], names(text)[-1L]) ))

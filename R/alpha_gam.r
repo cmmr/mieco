@@ -311,6 +311,8 @@ alpha_gam <- function (
     pairwise = FALSE, at = NULL, p_adjust = 'holm', conf_level = 0.95,
     split = NULL, split_adjust = c('all', 'level'), cpus = n_cpus() ) {
   mieco_begin('alpha_gam')
+  began <- seconds()
+  on.exit(took_keep(returnValue(), began))
   if (split_given(split, split_adjust)) return (split_run(environment()))
   groups <- da_term(formula, groups, term)
 

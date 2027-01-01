@@ -11,6 +11,7 @@
 #define MIECO_MOXI_DERIVE_H
 
 #include "moxi_write.h"
+#include "step_ran.h"
 
 // Other moxi files that a call read, beside the one that is changed: the metadata's, say.
 typedef struct {
@@ -28,8 +29,9 @@ void mi_moxi_join(moxi_writer *w, moxi_file *f, const mi_parents_t *others);
 
 // A step of mieco's for the history. Its `inputs` are the hashes of `f` and of the others: of a
 // dataset in memory, those of the files that it came from. They are not known when there
-// is no `f`, and `others->known` is 0. `citations`: text, or NULL, not known.
-void mi_moxi_step(moxi_writer *w, moxi_file *f, const mi_parents_t *others, const char *action, const char *parameters, const mi_node *citations, double date);
+// is no `f`, and `others->known` is 0. `citations`: text, or NULL, not known. `ran`: what it ran with,
+// and for how long, which the environment variables of mi_ran_told() can change.
+void mi_moxi_step(moxi_writer *w, moxi_file *f, const mi_parents_t *others, const char *action, const char *parameters, const mi_node *citations, mi_ran_t ran);
 
 // What `f` becomes by what a call gives with it. All is kept but:
 // - The metadata of `s` (whose columns are fields of the samples) take the place of the columns of the
@@ -44,7 +46,6 @@ void mi_moxi_step(moxi_writer *w, moxi_file *f, const mi_parents_t *others, cons
 typedef struct {
   uint32_t            matrix;        // MOXI_NONE: none is used.
   int                 whole, choose, drop_result;
-  int                 load;          // Every array is decoded now, and written anew.
   const mi_parents_t *others;        // Or NULL.
 } mi_revise_t;
 moxi_file *mi_moxi_revise(moxi_file *f, const mi_study_t *s, const mi_revise_t *how);
@@ -52,8 +53,9 @@ moxi_file *mi_moxi_revise(moxi_file *f, const mi_study_t *s, const mi_revise_t *
 // A study in another form (`mieco convert`, mieco.Dataset.save()): `s` alone, or the file `f` with
 // what `s` gives in the place of its parts, as above with `whole`; and the number of the matrix in
 // it. `matrix`: the name of the one that is used, where the call says it, or NULL: as
-// mi_moxi_parts() has it. For a moxi file (`moxi`) the history has a step, when the study came from one;
-// the same study gives the same bytes, whichever program writes it.
+// mi_moxi_parts() has it. For a moxi file (`moxi`) the history has a step, when the study came from one.
+// The arrays of a file that are kept are copied as they are stored, not compressed again: so the same
+// study has the same content, whichever program writes it, but not always the same bytes.
 // `taken`: what was read of `f` is the result in it, of which `s` has the values. When that is a table of
 // counts, its matrix is the one that is used; else only a moxi file can have all of `f`, and a BIOM table
 // is made of the values.
@@ -64,7 +66,9 @@ typedef struct {
   const mi_source_t  *src;
   const mi_parents_t *others;
   int                 moxi;
-  double              date;
+  double              date;          // For the step: microseconds since 1970,
+  double              began;         // when the conversion began, by mi_seconds(),
+  const char         *environment;   // and mi_environment().
 } mi_convert_t;
 void mi_study_convert(const mi_study_t *s, const mi_convert_t *how, moxi_file **out, uint32_t *number);
 

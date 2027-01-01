@@ -11,6 +11,7 @@
 #include "dataset.h"
 #include "moxi_derive.h"
 #include "moxi_result.h"
+#include "moxi_text.h"
 #include "text_table.h"
 #include "result_table.h"
 #include "study_keys.h"
@@ -113,12 +114,15 @@ static void types_arg (const mi_node *args, mi_column_types_t *say) {
 //    data, taxonomy, tree)
 // .read_distances(file, matrix, path): a matrix over the entries of one axis
 //    as distances, or NULL
+// .moxi_text(file, path, plain): all that a file says, as text, for the tests (moxi_text.h)
 // .read_biom(text, matrix): the same as .read_moxi, of a BIOM table
 // .convert(counts, margin, data, taxonomy, tree, or text, a
 //    BIOM table, or file, a moxi file, and matrix; to: "json",
 //    "table", or "moxi" with out; date; keys), or of x, a dataset. others: further moxi files
 //    that the call read (paths, with the names of their arguments); of a BIOM table, lacks: what
-//    else the binding left out of it, for the note that says so. taken: counts is the result in file
+//    else the binding left out of it, for the note that says so. taken: counts is the result in file.
+//    For the step of the history: duration, the seconds that it took until this call, and binding,
+//    the binding's version and those of its packages, text with names (mi_environment())
 // .key_args(fn, args, keys, key_defaults): the arguments of a call that a study's keys stand
 //    for (study_keys.h): list(columns, words, lacks), text by argument. `args`: those
 //    given, by name; `keys`: the study's, or, without them, their names as columns;
@@ -132,7 +136,8 @@ static void types_arg (const mi_node *args, mi_column_types_t *say) {
 //    moxi file, with the study that the call was given:
 //    study, a dataset; file, a moxi file, or text, a BIOM
 //    table, with matrix, or taken: the call used the result
-//    in it; or counts, samples in rows, data, tree; and dm; and others, as above
+//    in it; or counts, samples in rows, data, tree; and dm; and others and binding, as above, and
+//    duration, the seconds that the function's own call took, where that is known
 // .read_json(text, indent): the same value, written again
 // .write_table(x, square, part, samples), .write_tree(x), text;
 // .result_parts(x), names
@@ -223,6 +228,16 @@ static const mi_dataset_t *dataset_arg (const mi_node *args, const char *name) {
   return d;
 }
 
+// When, for how long and with what a step was run: date; duration, the seconds that it took;
+// and binding, the versions of what called (mi_environment()).
+static mi_ran_t ran_arg (const mi_node *args) {
+  mi_ran_t       ran  = { 0, NAN, mi_environment(node_arg(args, "binding")) };
+  const mi_node *when = node_arg(args, "date"), *took = node_arg(args, "duration");
+  if (when && !mi_one_number(when, &ran.date)) mi_input_error("date", NULL, "`date` must be a number.");
+  if (took && !(mi_one_number(took, &ran.duration) && mi_isfinite(ran.duration))) mi_input_error("duration", NULL, "`duration` must be a number.");
+  return ran;
+}
+
 // Moxi files that the binding has read, and checked, before.
 static mi_parents_t others_arg (const mi_node *args) {
   mi_parents_t   out = { NULL, NULL, 0, 0 };
@@ -243,6 +258,15 @@ static mi_parents_t others_arg (const mi_node *args) {
   return out;
 }
 
+// What a moxi file says, as text (moxi_text.h); `plain`: without what two runs of one command write differently.
+static mi_node *run_moxi_text (const mi_node *args) {
+  mi_source_t src;
+  buffer_t    b   = { NULL, 0, 0 };
+  mi_out_t    out = { put, &b };
+  mi_moxi_text_out(&out, file_arg(args, &src), flag_arg(args, "plain"));
+  return mi_node_string(mi_result_pool(), b.s);
+}
+
 // A study in one form as a file in another: list(NULL), or the text of a BIOM
 // table.
 static mi_node *run_convert (const mi_node *args) {
@@ -250,12 +274,12 @@ static mi_node *run_convert (const mi_node *args) {
   mi_study_t     s    = { node_arg(args, "counts"), mi_int_of(node_arg(args, "margin"), 0), "counts",
                           node_arg(args, "data"), node_arg(args, "taxonomy"), node_arg(args, "tree"), NULL, { NULL } };
   const char    *to   = string_arg(args, "to", "json"), *path = string_arg(args, "out", NULL);
-  const mi_node *when = node_arg(args, "date");
-  double         date = 0;
-  if (when && !mi_one_number(when, &date)) mi_input_error("date", NULL, "`date` must be a number.");
+  double         now  = mi_seconds();
+  mi_ran_t       ran  = ran_arg(args);   // (Its duration is what came before this call.)
   mi_study_keys(node_arg(args, "keys"), &s);
   mi_parents_t others = others_arg(args);
-  mi_convert_t how    = { NULL, flag_arg(args, "taken"), string_arg(args, "matrix", NULL), &src, &others, strcmp(to, "moxi") == 0, date };
+  mi_convert_t how    = { NULL, flag_arg(args, "taken"), string_arg(args, "matrix", NULL), &src, &others, strcmp(to, "moxi") == 0,
+                          ran.date, now - (mi_isnan(ran.duration) ? 0 : ran.duration), ran.environment };
   moxi_file   *f      = NULL;
   uint32_t     matrix;
   if (mi_node_get(args, "x")) {
@@ -269,13 +293,13 @@ static mi_node *run_convert (const mi_node *args) {
 
   if (strcmp(to, "moxi") == 0) {
     if (!path) mi_input_error("out", NULL, "`out` must be a string.");
-    mi_moxi_save(NULL, path, f, date);
+    mi_moxi_save(NULL, path, f, ran.date);
     return mi_node_null(mi_result_pool());
   }
   buffer_t b   = { NULL, 0, 0 };
   mi_out_t out = { put, &b };
   int      table = strcmp(to, "table") == 0;
-  mi_biom_write(&out, f, matrix, table, date);
+  mi_biom_write(&out, f, matrix, table, ran.date);
   mi_biom_leaves(f, matrix, table, node_arg(args, "lacks"));
   return mi_node_string(mi_result_pool(), b.s);
 }
@@ -391,7 +415,7 @@ static mi_node *run_write_result (const mi_node *args) {
   mi_result_from_t from;
   mi_source_t      src;
   memset(&from, 0, sizeof from);
-  const mi_node *when = node_arg(args, "date"), *out = node_arg(args, "out");
+  const mi_node *out  = node_arg(args, "out");
   const char    *call = text_or_null(node_arg(args, "call"));
   from.study.counts = node_arg(args, "counts");
   from.study.margin = 1;
@@ -402,7 +426,7 @@ static mi_node *run_write_result (const mi_node *args) {
   from.methods      = text_or_null(node_arg(args, "methods"));
   from.references   = node_arg(args, "references");
   from.others       = others_arg(args);
-  if (when && !mi_one_number(when, &from.date)) mi_input_error("date", NULL, "`date` must be a number.");
+  from.ran          = ran_arg(args);
   if (!text_or_null(out)) mi_input_error("out", NULL, "`out` must be a string.");
   if (call) {
     size_t n = strlen(call);
@@ -414,7 +438,7 @@ static mi_node *run_write_result (const mi_node *args) {
   else if (node_arg(args, "text")) from.base = biom_arg(args, &src);
   else if (node_arg(args, "file")) from.base = file_arg(args, &src);
   if (from.base) from.used = mi_result_used(from.base, string_arg(args, "matrix", NULL), flag_arg(args, "taken"));
-  mi_moxi_save(NULL, text_or_null(out), mi_result_dataset(value_arg(args), &from), from.date);
+  mi_moxi_save(NULL, text_or_null(out), mi_result_dataset(value_arg(args), &from), from.ran.date);
   return mi_node_null(mi_result_pool());
 }
 
@@ -448,6 +472,7 @@ const mi_fn_t FNS_TEXT[] = {
   { ".read_tree",   run_read_tree,   NULL },
   { ".read_moxi",   run_read_moxi,   NULL },
   { ".read_distances", run_read_distances, NULL },
+  { ".moxi_text",   run_moxi_text,   NULL },
   { ".read_biom",   run_read_biom,   NULL },
   { ".convert",     run_convert,     NULL },
   { ".dataset",     run_dataset,     NULL },

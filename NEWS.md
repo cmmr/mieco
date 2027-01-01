@@ -21,9 +21,18 @@
   that were read (`inputs`) and, for a function, its references (`citations`).
   * In a result file, a tree given beside a moxi file takes the place of that file's. It was
     left out.
-* `Dataset.save()` in Python and `mieco convert` write the same bytes for the same
-  study, so that it has one hash. Their files had the same content in another
-  order, or compressed otherwise.
+  * A step also says what it ran with (`environment`: the system, the versions of mieco, of
+    its core and of R, Python or the program in C, and of the packages that take part), and how
+    long it took (`duration`, in seconds: of a function, its own call, without reading and
+    writing files; of a conversion, until the file is written). `write_result()` in R knows
+    the duration of a result of the last 64 calls of the session, and leaves it out of any other.
+* `Dataset.save()` in Python and `mieco convert` write the same content for the same
+  study, in the same order. Two files of one study are not the same bytes, though,
+  and their hashes differ, also when one command is run twice: they say when they were written,
+  how long it took and with what, and arrays that a file has already are copied
+  as they are and not compressed again. With the environment variable `SOURCE_DATE_EPOCH`,
+  a command gives the same bytes on every run, as before: the time is that, and no duration is
+  recorded.
 * In a moxi file, the attributes and the columns of the history that the format
   registers have the types that it gives them: `read_moxi()` refuses one
   in which `title` is a number.

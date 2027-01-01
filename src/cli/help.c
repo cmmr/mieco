@@ -101,8 +101,11 @@ static const char CONVERT[] =
   "\n"
   "Also --samples, --data.categorical, --data.numeric, --data.levels,\n"
   "--data.missing and --tree.underscores, as for any function (`mieco --help`).\n"
-  "The time in the file is that of the environment variable SOURCE_DATE_EPOCH,\n"
-  "seconds since 1970, where it is set.\n";
+  "The step that is added to the history of a moxi file says when it was made, how\n"
+  "long it took, and with what: the system and the versions of mieco and of the\n"
+  "program. So two runs of one command give files of the same content, but not the\n"
+  "same bytes. With the environment variable SOURCE_DATE_EPOCH, seconds since 1970,\n"
+  "they do: the time in the file is that, and how long it took is left out.\n";
 
 // Characters, not bytes.
 static size_t width_of (const char *s, size_t n) {

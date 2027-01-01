@@ -129,6 +129,7 @@ typedef struct {
   int             cpus;               // 0: not given
   int             key_defaults;       // 1, 0, or -1: not given (study_keys.h)
   const mi_node  *table;              // Of `mieco predict`, once it ran: the predictions, for --out.
+  double          took;               // Once it ran: the seconds that the function's call took.
 } cli_job_t;
 
 const cli_fn_t *cli_function(const char *word);

@@ -358,7 +358,9 @@ file all else is kept on the way to another, and what can't be is said in a note
 
 **The time in a file** (`file_written` of moxi, `date` of BIOM) is the current one, or
 that of the environment variable `SOURCE_DATE_EPOCH`, seconds since 1970, where it is
-set, so that the same command can give the same bytes.
+set, so that the same command can give the same bytes. The step that is added to a moxi file's
+history has the `environment` and the `duration` too ([core_moxi.md](core_moxi.md), 7); with `SOURCE_DATE_EPOCH`
+the duration is left out.
 
 
 ## Output files
@@ -426,8 +428,9 @@ without its study, `--counts` takes the result, whatever it is.
 - With a name ending in `.gz` it is gzipped, though moxi compresses already. It can't
   go to the standard output: `--result -` is an error.
 - The same command gives the same bytes when `SOURCE_DATE_EPOCH` is set (seconds since
-  1970, for the time in the history and the file's own), but for the sentence of
-  the methods paragraph that names what ran the analyses: R and its version, or the program in C.
+  1970, for the time in the history and the file's own; the duration is then left out). Without it,
+  two runs differ in these. R's program and the one in C have the same content, but for the step's `environment`
+  and the sentence of the methods paragraph that names what ran the analyses: R and its version, or the program in C.
 
 2,000 samples, 1,999,000 distances: 12.6 MB (16.0 in memory), written in 0.4 s and read
 in 0.25; 13.0 MB with their counts of 300 features.

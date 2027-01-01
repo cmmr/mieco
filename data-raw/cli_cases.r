@@ -15,7 +15,8 @@ cli_cases_json <- function (shared, results, env) {
   files <- shared$files
   cases <- Map(function (words, r, k) {
     c(list(words = I(words), status = r$status), if (k %in% shared$close) list(close = TRUE), if (length(r$out)) list(out = lines(r$out)),
-      if (length(r$said)) list(said = lines(r$said)), if (length(r$files)) list(files = lapply(r$files, lines)))
+      if (length(r$said)) list(said = lines(r$said)), if (length(r$files)) list(files = lapply(r$files, lines)),
+      if (length(r$content)) list(content = r$content))   # (For python/tests/test_files.py.)
   }, shared$cases, results, seq_along(results))
   # Bytes that are no text, as base64.
   packed <- function (b) list(base64 = env$cli_base64(b))

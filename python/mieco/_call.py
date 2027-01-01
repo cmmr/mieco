@@ -10,9 +10,12 @@ import os
 import platform
 import sys
 import threading
+import time
 import warnings
 from importlib import resources
 from typing import Any, Callable, List, TypeVar, cast
+
+import numpy as np
 
 from . import _convert, _core, _schema
 from ._errors import Error, InputError, MiecoWarning, NotNativeError
@@ -20,6 +23,7 @@ from ._node import Node, integers, named_list, pack, strings, unpack
 from ._options import options
 from ._result import Dataset, Result
 from ._types import DEFAULT
+from ._version import pep440
 
 F = TypeVar("F", bound=Callable[..., Any])
 
@@ -80,6 +84,7 @@ PREDICT = {"object": {"type": "result"}, "counts": {"type": "counts"}, "data": {
 
 
 def run(fn, args):
+    began = time.perf_counter()
     if not has(fn):
         raise NotNativeError(fn, _schema.known(fn))
     specs = PREDICT if fn == ".predict" else _schema.arguments(fn)
@@ -108,7 +113,11 @@ def run(fn, args):
         nodes = {**nodes, **convert(fn, args, specs, turn=False)[0]}
         done = run_core(fn, nodes)
     node = finish(fn, done)
-    return Result(node, fn) if page is None else _plot.drawn(node, fn, page)
+    if page is None:
+        return Result(node, fn, took=time.perf_counter() - began)
+    figure = _plot.drawn(node, fn, page)
+    figure.table._took = time.perf_counter() - began
+    return figure
 
 
 @functools.lru_cache(maxsize=None)
@@ -163,6 +172,12 @@ def run_core(fn, nodes):
     packed = pack(args)
     with _lock:
         return _core.call(fn, packed)
+
+
+def binding():
+    """What a step of a file's history says that it ran with: the versions of Python and of what takes part."""
+    versions = {"Python": platform.python_version(), "mieco": pep440(_core.version()), "numpy": np.__version__}
+    return Node("string", list(versions.values()), {"names": strings(versions)})
 
 
 def condition_fields(packed):
