@@ -65,7 +65,8 @@
 #'
 #' @section What is written:
 #'   What the format has no place for is left out: a tree, and metadata that are
-#'   dates or factors as such (their text is written). A moxi file keeps all of
+#'   dates or factors as such (their text is written). Of a moxi object, a message
+#'   lists what was: its other matrices and tables, attributes, the history. A moxi file keeps all of
 #'   it: `mieco convert` ([mieco_cli()]) writes one. A missing count is `null` in
 #'   JSON, which other programs may refuse, and `NA` in a classic table. The time in
 #'   a JSON file is the current one, or that of the environment variable
@@ -124,7 +125,8 @@ write_biom <- function (counts, file, data = NULL, taxonomy = NULL, format = c('
   data <- sample_data(if (is.null(data) && inherits(given, OBJECTS)) given else data)
   if (!is.data.frame(data)) data <- if (!is.null(data)) stop_input('`data` must be a data frame.', arg = 'data')
 
-  text <- biom_convert(list(counts = counts, margin = as.integer(margin), data = data, taxonomy = taxonomy), format)
+  lacks <- if (inherits(given, 'moxi')) moxi_leaves(given)
+  text  <- biom_convert(list(counts = counts, margin = as.integer(margin), data = data, taxonomy = taxonomy, lacks = lacks), format)
   cli_write(file, function (add) add(text))
   invisible(file)
 }

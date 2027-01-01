@@ -384,3 +384,31 @@ moxi_lines <- function (x, width = getOption('width'), ...) {
   lines[long] <- paste0(strtrim(lines[long], max(width - 3L, 1L)), '...')
   lines
 }
+
+
+# What a BIOM table that is made of the object `x` has no place for, beside what the core sees for
+# itself in the parts that it is given: phrases for its note, in the words of mi_biom_leaves()
+# (src/core/moxi_derive.c).
+moxi_leaves <- function (x) {
+  name <- moxi_matrix_name(x)
+  m    <- x$matrices[[name]]
+  used <- c(m$row_axis, m$col_axis)
+  own  <- x$hierarchies[vapply(x$hierarchies, function (h) identical(h$axis, setdiff(used, names(x$axes)[[1L]])), NA)]
+  own  <- c(intersect('taxonomy', names(own)), names(own))[seq_len(min(1L, length(own)))]
+  rest <- names(x$hierarchies)
+  rest <- rest[-match(own, rest, nomatch = length(rest) + 1L)]
+  keys <- names(x$attributes)
+  mine <- startsWith(as.character(keys), 'mieco:')
+  keys <- keys[!mine & !startsWith(as.character(keys), 'file_') & !keys %in% c('derived_from', 'default')]
+  of   <- m$attributes[!(names(m$attributes) == 'value_type' & vapply(m$attributes, identical, NA, 'count'))]
+  named <- function (info) unlist(lapply(unname(info), function (f) names(f$attributes)))
+  keys <- unique(c(keys, unlist(lapply(unname(x$axes[used]), function (a) c(names(a$attributes), named(a$field_info)))), named(m$row_field_info), named(m$col_field_info), names(of)))
+  listed <- function (v, one, several) if (length(v)) paste(if (length(v) == 1L) one else several, paste0("'", v, "'", collapse = ', '))
+  c(listed(setdiff(names(x$matrices), name),  'the matrix', 'the matrices'),
+    listed(names(x$trees),                    'the tree', 'the trees'),
+    listed(setdiff(names(x$axes), used),      'the table', 'the tables'),
+    listed(rest,                              'the classification', 'the classifications'),
+    listed(keys,                              'the attribute', 'the attributes'),
+    if (any(mine)) 'the result of mieco\'s',
+    if (length(x$history)) 'the history')
+}

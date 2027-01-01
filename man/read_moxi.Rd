@@ -135,7 +135,8 @@ they are handled.
 \section{Writing files}{
 
 mieco only reads studies from moxi files; its own results it writes and reads
-too (\code{\link[=write_result]{write_result()}}). The \pkg{moxi} R package also writes studies,
+too (\code{\link[=write_result]{write_result()}}). \verb{mieco convert} (\code{\link[=mieco_cli]{mieco_cli()}}) makes a moxi file from another, with
+other metadata, tree or keys and all else as it was. The \pkg{moxi} R package also writes studies,
 makes such objects from matrices and data frames, and turns their trees
 into \code{phylo} objects; mieco doesn't need it.
 }

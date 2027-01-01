@@ -83,6 +83,11 @@ mi_node *mi_category_negative(const mi_node *x);
 // or of features.
 int mi_moxi_is_subjects(moxi_file *f, uint32_t axis);
 
+// The tree (`trees`), or the classification, of an axis that mi_moxi_parts() takes: the one
+// called "phylogeny" ("taxonomy"), else the only one. MOXI_NONE: there is none, or `several`
+// says that there are more, and which.
+uint32_t mi_moxi_pick(moxi_file *f, uint32_t axis, int trees, const char **several);
+
 // A column of a file, as mi_moxi_parts() has them.
 mi_node *mi_moxi_column_at(moxi_file *f, uint32_t array, const mi_source_t *src);
 

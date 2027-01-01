@@ -351,9 +351,7 @@ moxi at `7361d11`; its library is still 0.7.0 and the format 0.3, and no file's 
   which `mi_moxi_save()` set, is gone with the rule. Nothing in mieco itself asked for a namespace or for lower case.
 - **mieco's own attributes keep the namespace `mieco:`**: they are a program's state and not a user's (U2.1). What a
   file says of the result that it holds itself is dropped by that prefix when another result is added.
-- **What goes along:** a file that is given is taken whole by `mieco convert` (with `--keys` too), by a result's file and by Python's
-  `save()`, its attributes with it. When `--data` or `--tree` replaces a part, a new study is made of the parts, without any
-  attributes but the keys, as before.
+- **What goes along:** everything, its attributes with it: section 7.
 - **Reads by exact name.** `$` on a list takes the start of a name too: a user's `default_x` would have been the
   default matrix. No code in `R/` read attributes that way (`[[`, which is exact, everywhere);
   `test-read_moxi.r` has such names now, and those that differ from the format's own by case.
@@ -362,3 +360,52 @@ moxi at `7361d11`; its library is still 0.7.0 and the format 0.3, and no file's 
 - **Tests:** `tests/full/expected/read_moxi_keys.moxi`, which the moxi package wrote (`data-raw/expected/read_moxi.r`), has such
   attributes on everything that can have them. R, the program in C (`src/cli/tests/cases.json` too, so also where there
   is no R) and Python (`test_files.py`, where R reads what Python writes) read it and write it again.
+
+
+## 7. A file made from others keeps what they hold (2026-12-31)
+
+moxi at `f52092c` (library 0.7.0, format 0.3): registered attributes and columns of the history have their types or the
+file is invalid (D13.1, D14), and four more columns are registered. The owner: "Yes, queue the mieco convert fix".
+
+**The rule.** What is made from a moxi file keeps all of it: attributes of every owner, every matrix, every axis and field
+(tables that index no matrix among them), trees, classifications, the history. Only what the call gives takes the
+place of its part. `src/core/moxi_derive.c` has it once, on `moxi_add_dataset()` with a list of what to leave out, for `mieco convert`, `Dataset.save()`
+and result files; nothing makes a file of parts any more when there is a file.
+
+| Given | Takes the place of |
+|:--|:--|
+| `--data` of `mieco convert` | all fields of the samples, and of a field of the matrix's own that is shown by the same name |
+| `--data` of a function with `--result` | the fields of the same names, as before: the study is what the call was given, and more |
+| `--tree` | the tree of the features of the matrix that is used: the one that `mi_moxi_parts()` takes. Called `phylogeny` |
+| `--keys` | the samples' keys (section 5) |
+| `file::matrix`, or a result file whose result is a table of counts | the attribute `default`: as `read_moxi(matrix = )` |
+
+- **A column that says what the file's does stays** (`says_same()`), with its type, its reasons and its references: metadata written to
+  text and edited in one column changes that column. What the file says of a column holds for a new one of its name: its attributes, a key
+  that it can be, and the axis it refers to when all of its values are entries there.
+- **Of the new file:** keys that begin with `file_`; `derived_from`, the hashes of all moxi files that were read; and the steps
+  of their histories, those of the first file first, each once, then mieco's own. Another file's own columns of
+  the history can't be joined (`moxi_add_step()` has the registered ones), which a note says.
+- **Notes** (`mi_note()`) say what can't be kept: rows of `--data` for other samples (of `mieco convert` alone: functions take the rows that they need), tips that are no features (the
+  inner nodes stay, so distances are as they were), a key without its column, a classification of the samples whose columns went, a result
+  whose values were a column that went, and all that a BIOM table has no place for (`mi_biom_leaves()`).
+- **Entries that nothing refers to** stay: subjects of no sample, sites, medications. No command drops samples from a study: a
+  result with fewer (`rarefy()`, `filter_features()`) is a matrix over some of the file's samples and features, and all of the file is beside it.
+- **Not kept:** a file without a table of counts is refused as `--counts`, as before, rather than written in part.
+
+**A step of mieco's** has `time`, `tool`, `version`, `action` (the function, or `convert`), `parameters` (the arguments; of a conversion, what was
+replaced: `{"default":"16s","data":["age"],"tree":true,"keys":{"batch":"run"}}`), `citations` (the references of
+`methods_text()`, in full; none, of a conversion) and `inputs`: the hashes of the moxi files read; empty when there were none, missing when
+that isn't known (`write_result()` in R, `Result.save()` without `study`). **`environment` and `duration` are left missing**: R, Python and the C program would
+write different files for the same study, and two runs of one command too.
+
+**One study, one file.** Python's dataset is loaded, so its arrays are compressed anew, while `mieco convert` copied the blocks of the file; and `derived_from`
+came after `file_written` in one and before in the other. Now every conversion to a moxi file decodes the arrays
+and writes them anew (`load`), with `derived_from` right after what the file had. The cost, for 3,000 samples by 20,000 features (26 MB),
+the C program, 3 runs each: 2.1 to 2.4 s before and 3.7 to 3.9 now, in 226 MB in place of 302, as no dense copy of the counts is made any more; a
+small study takes 6 ms, as before. (Blocks could be copied in less time, but those of a file that another writer compressed would stay
+different.) Result files still copy the blocks of their study, and are written no slower. What differs still: keys given to
+`save(keys = )` of a dataset made of objects add the subjects' table after the features, where `mieco convert` has it before.
+
+**Tests:** `tests/full/expected/convert_study.moxi` (`data-raw/expected/convert_study.r`), `test-moxi_convert.r` (with `MOXI_TESTDATA`, all of moxi's own valid
+files too), `full.moxi` of `cli_c.r` in both programs, and `test_files.py`, which holds Python's files to the hashes of `cases.json`.

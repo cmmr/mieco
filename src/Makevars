@@ -388,6 +388,7 @@ OBJECTS = \
   core/mirkat.o \
   core/moran_i.o \
   core/moxi_biom_lib.o \
+  core/moxi_derive.o \
   core/moxi_lib.o \
   core/moxi_read.o \
   core/moxi_result.o \

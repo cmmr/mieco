@@ -52,6 +52,7 @@ void       mi_json_add(mi_json_t *array, const mi_json_t *value);
 
 // As text; with `indent`, a member a line and arrays of values on one line.
 void mi_out_json(const mi_out_t *out, const mi_json_t *x, int indent);
+const char *mi_json_text(const mi_json_t *x);   // On one line.
 
 // A node as JSON: a list with names is an object, another an array; a vector is an
 // array, or a value when it is of one; a missing value null, and an infinite one "Inf".

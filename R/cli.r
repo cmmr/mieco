@@ -43,8 +43,9 @@
 #'   [elastic_net()], [splsda()] or [diablo()], predicts for new samples: see
 #'   [predict.mieco()], and `mieco predict --help`.
 #' * `mieco convert --counts <file> --out <file>` writes a count table, with
-#'   what is known of its samples and features, as a moxi file or as a BIOM table:
-#'   `mieco convert --help`.
+#'   what is known of its samples and features, as a moxi file or as a BIOM table. A moxi
+#'   file made from a moxi file keeps all that it holds, but for what `--data`, `--tree` and
+#'   `--keys` replace: `mieco convert --help`.
 #' * `mieco --version` writes mieco's version.
 #'
 #' @section Flags:
@@ -82,7 +83,9 @@
 #' * `--result <file>`: the whole result, for the next command, for R or Python,
 #'   or for any program that reads moxi files (<https://github.com/cmmr/moxi>): the
 #'   study that the command was given and, beside it, the result as matrices and
-#'   tables of the format. Where an argument takes such a file, it takes the result
+#'   tables of the format. Of a moxi file that was given, all goes along, its history
+#'   too, to which the command is added; columns of `--data` take the place of those of the
+#'   same names, and `--tree` that of the file's tree. Where an argument takes such a file, it takes the result
 #'   when that is of its kind (`--dm bray.moxi`), else the study (`--data bray.moxi`).
 #' * `--plot <file>`: a figure, `.svg`, `.pdf` or `.png`. `--plot.type`
 #'   chooses which, and `--plot.<argument>` gives the plot's own arguments
@@ -718,7 +721,7 @@ cli_input <- function (input, spec, arg) {
 
   if (!is.null(input$tables)) {
     got <- lapply(input$tables, cli_input, spec = spec, arg = arg)
-    return (list(value = lapply(got, `[[`, 'value'), input = list(tables = lapply(got, `[[`, 'input')), file = list()))
+    return (list(value = lapply(got, `[[`, 'value'), input = list(tables = lapply(got, `[[`, 'input')), file = list(tables = lapply(got, `[[`, 'file'))))
   }
   if (!is.character(input$file) || length(input$file) != 1L) stop_input('The call\'s input "', arg, '" names no file.', arg = arg)
 

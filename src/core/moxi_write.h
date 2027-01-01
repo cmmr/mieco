@@ -9,6 +9,7 @@
 #ifndef MIECO_MOXI_WRITE_H
 #define MIECO_MOXI_WRITE_H
 
+#include "formula.h"     // mi_names_t
 #include "frame.h"
 #include "moxi_read.h"
 
@@ -31,13 +32,6 @@ typedef struct {
 // study. An input error of `keys` when it is something else.
 void mi_study_keys(const mi_node *keys, mi_study_t *s);
 
-// The study `s` as a dataset, and its matrix. With a file `f`, what `s` gives takes the
-// place of what the file has, but for its counts, which are those of the file's
-// matrix `matrix` (NULL: as mi_moxi_parts() has it); when `s` gives nothing, the
-// dataset is the file itself, and when it gives keys alone, all of the file with
-// these.
-void mi_study_file(moxi_file *f, const char *matrix, const mi_study_t *s, const mi_source_t *src, moxi_file **out, uint32_t *number);
-
 // The places of a study's objects, MOXI_NONE for those that it hasn't.
 typedef struct {
   uint32_t samples, features;       // Axes.
@@ -52,18 +46,30 @@ typedef struct {
 // such column, or it can't be what the key says.
 void mi_moxi_add_study(moxi_writer *w, const mi_study_t *s, mi_study_at_t *at);
 
-// The columns of a data frame as fields of an axis whose entries have the names `ids`;
-// and a tree over one, called `name`. As above, but the tips must all be entries, or
-// there is no tree: MOXI_NONE, else its number.
+// The columns of a data frame as fields of an axis whose entries have the names `ids`.
 // `key`: the columns, if any, that are the samples' keys: that of the subjects is written as
 // references to them, those of `from` (a dataset that the writer has, or NULL) when it has all
-// of them, and that of the batches as text or a factor.
+// of them, and that of the batches as text or a factor. What `from` says of a column of its
+// samples holds for one of the same name: its attributes, and that it refers to an axis, when
+// all of its values are entries of that.
 void mi_moxi_add_data(moxi_writer *w, uint32_t axis, const mi_node *data, const mi_node *ids, const char *const key[MI_N_KEYS], moxi_file *from);
-uint32_t mi_moxi_add_tree(moxi_writer *w, uint32_t axis, const char *name, const mi_node *tree, const mi_node *ids);
+
+// A tree over such an axis, called `name`: its number, or MOXI_NONE when it is none. Without
+// `lost`, the tips must all be entries, or there is no tree; with it, the others are left out, and
+// their names added there, unless none is one. (Distances are as they were: the nodes stay.)
+uint32_t mi_moxi_add_tree(moxi_writer *w, uint32_t axis, const char *name, const mi_node *tree, const mi_node *ids, mi_names_t *lost);
+
+// A classification of an axis, "taxonomy", and its ranks as fields.
+void mi_moxi_add_taxonomy(moxi_writer *w, uint32_t axis, const mi_node *taxonomy, const mi_node *ids);
+
+// All of a file, with the keys that `s` gives (moxi_derive.h has the rest of what a study is changed by).
+moxi_file *mi_moxi_with_keys(moxi_file *f, const mi_study_t *s);
 
 // A writer of a dataset in memory, and the dataset that it makes, both kept
-// until the call ends (mi_moxi_keep()).
+// until the call ends (mi_moxi_keep()). `check`: every rule of the format, when it is
+// finished; not needed of a file that was checked, with nothing new but a step of the history.
 moxi_writer *mi_moxi_new(void);
+moxi_writer *mi_moxi_writer(int check);
 moxi_file   *mi_moxi_finish(moxi_writer *w);
 
 // Ends the call with the writer's own error, unless `rc` is MOXI_OK.

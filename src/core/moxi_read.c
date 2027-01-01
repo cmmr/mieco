@@ -629,6 +629,16 @@ static uint32_t pick (const reader_t *r, uint32_t axis, int trees, const char **
   return MOXI_NONE;
 }
 
+uint32_t mi_moxi_pick (moxi_file *f, uint32_t axis, int trees, const char **several) {
+  static const mi_source_t src = { "counts", "`counts`", "" };
+  reader_t r;
+  memset(&r, 0, sizeof r);
+  r.f   = f;
+  r.src = &src;
+  moxi_get_info(f, &r.info);
+  return pick(&r, axis, trees, several);
+}
+
 static mi_node *read_taxonomy (const reader_t *r, int side, const char **several) {
 
   uint32_t k = pick(r, r->axis[side], 0, several);

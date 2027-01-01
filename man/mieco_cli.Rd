@@ -51,8 +51,9 @@ result file of \code{\link[=random_forest]{random_forest()}}, \code{\link[=coda_
 \code{\link[=elastic_net]{elastic_net()}}, \code{\link[=splsda]{splsda()}} or \code{\link[=diablo]{diablo()}}, predicts for new samples: see
 \code{\link[=predict.mieco]{predict.mieco()}}, and \verb{mieco predict --help}.
 \item \verb{mieco convert --counts <file> --out <file>} writes a count table, with
-what is known of its samples and features, as a moxi file or as a BIOM table:
-\verb{mieco convert --help}.
+what is known of its samples and features, as a moxi file or as a BIOM table. A moxi
+file made from a moxi file keeps all that it holds, but for what \code{--data}, \code{--tree} and
+\code{--keys} replace: \verb{mieco convert --help}.
 \item \code{mieco --version} writes mieco's version.
 }
 }
@@ -91,7 +92,9 @@ for distances as a square table.
 \item \verb{--result <file>}: the whole result, for the next command, for R or Python,
 or for any program that reads moxi files (\url{https://github.com/cmmr/moxi}): the
 study that the command was given and, beside it, the result as matrices and
-tables of the format. Where an argument takes such a file, it takes the result
+tables of the format. Of a moxi file that was given, all goes along, its history
+too, to which the command is added; columns of \code{--data} take the place of those of the
+same names, and \code{--tree} that of the file's tree. Where an argument takes such a file, it takes the result
 when that is of its kind (\verb{--dm bray.moxi}), else the study (\verb{--data bray.moxi}).
 \item \verb{--plot <file>}: a figure, \code{.svg}, \code{.pdf} or \code{.png}. \code{--plot.type}
 chooses which, and \verb{--plot.<argument>} gives the plot's own arguments

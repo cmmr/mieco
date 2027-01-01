@@ -18,15 +18,17 @@ const char *mi_moxi_program (void) { return "mieco " MIECO_VERSION " (moxi-c " M
 //======================================================
 // Writers.
 //======================================================
-moxi_writer *mi_moxi_new (void) {
+moxi_writer *mi_moxi_writer (int check) {
   moxi_writer        *w;
   moxi_writer_options opt;
   moxi_writer_options_init(&opt);
   opt.allocator = mi_moxi_memory();
-  opt.validate  = 1;
+  opt.validate  = check;
   if (moxi_writer_open_dataset(&opt, &w) != MOXI_OK) mi_no_memory("Insufficient memory."); // # nocov
   return mi_moxi_keep_writer(w);
 }
+
+moxi_writer *mi_moxi_new (void) { return mi_moxi_writer(1); }
 
 void mi_moxi_ok (moxi_writer *w, int rc) {
   if (rc == MOXI_OK) return;
@@ -270,14 +272,50 @@ static void check_key (int k, const char *name, const mi_node *x) {
   mi_input_error("keys", NULL, "`keys`: the column \"%s\" has no times: it must be numbers, dates, or a factor whose levels are in order.", name);
 }
 
+// References to the entries `at` of an axis, from 0; -1 is a missing one.
+static uint32_t add_refs (moxi_writer *w, const int *at, int n, uint32_t axis) {
+  static const int none = -1;
+  moxi_values v;
+  uint32_t    no;
+  memset(&v, 0, sizeof v);
+  v.data    = at;
+  v.type    = MOXI_INT32;
+  v.missing = &none;
+  mi_moxi_ok(w, moxi_add_values(w, &v, (uint64_t) n, MOXI_L_REF, axis, &no));
+  return no;
+}
+
+// The field of the samples of `f` that is called so, or MOXI_NONE.
+static uint32_t samples_field (moxi_file *f, const char *name) {
+  return f ? moxi_find_field(f, MOXI_OWNER_AXIS, 0, name, strlen(name)) : MOXI_NONE;
+}
+
+// The column `x`, whose namesake in `from` refers to an axis (the site of each sample, say),
+// as references to it, too; MOXI_NONE when that refers to none, or `x` has another value.
+static uint32_t add_as_before (moxi_writer *w, const mi_node *x, const char *name, moxi_file *from) {
+  static const mi_source_t src = { "data", "`data`", "" };
+  uint32_t        no = samples_field(from, name);
+  moxi_field      f;
+  moxi_array_info of;
+  moxi_axis       axis;
+  if (no == MOXI_NONE || moxi_get_field(from, no, &f) != MOXI_OK || moxi_get_array(from, f.array, &of) != MOXI_OK || of.logical != MOXI_L_REF) return MOXI_NONE;
+  if (x->type != MI_T_STRING && x->type != MI_T_INTEGER) return MOXI_NONE;
+  moxi_get_axis(from, of.logical_param, &axis);
+  const mi_node     *ids = mi_moxi_column_at(from, axis.ids_array, &src);
+  const char *const *s   = mi_labels(x);
+  int               *at, n = (int) x->n;
+  mi_match_names(s, n, ids->v.s, (int) ids->n, &at);
+  for (int i = 0; i < n; i++) if (at[i] < 0 && s[i] && *s[i]) return MOXI_NONE;
+  return add_refs(w, at, n, of.logical_param);
+}
+
 // The n subjects `x` as references: to an axis of subjects of `from` that has all of them,
 // else to a new one, in the order in which they come.
 static uint32_t add_subjects (moxi_writer *w, const mi_node *x, moxi_file *from) {
-  static const int none = -1;
   int                n = (int) x->n, *at = NULL, m = 0;
   const char *const *s = mi_labels(x);
   const char       **own = (const char **) mi_alloc((size_t) n + 1, sizeof(const char *));
-  uint32_t           axis = MOXI_NONE, no;
+  uint32_t           axis = MOXI_NONE;
   moxi_info          info;
   mi_names_t         taken = { NULL, 0, 0 };
   for (int i = 0; i < n; i++) own[i] = s[i] && *s[i] ? s[i] : NULL;
@@ -300,7 +338,7 @@ static uint32_t add_subjects (moxi_writer *w, const mi_node *x, moxi_file *from)
     mi_match_names(own, n, own, n, &first);
     at = (int *) mi_alloc((size_t) n + 1, sizeof(int));
     for (int i = 0; i < n; i++) {
-      at[i] = none;
+      at[i] = -1;
       if (!own[i]) continue;
       if (first[i] == i) { entry[i] = m; ids[m++] = own[i]; }
       at[i] = entry[first[i]];
@@ -308,14 +346,8 @@ static uint32_t add_subjects (moxi_writer *w, const mi_node *x, moxi_file *from)
     for (int k = 2; mi_names_find(&taken, name) >= 0; k++) name = mi_text("subject_%d", k);
     mi_moxi_ok(w, moxi_add_axis(w, name, strlen(name), 0, mi_moxi_strings(w, ids, (size_t) m), &axis));
   }
-  else for (int i = 0; i < n; i++) if (!own[i]) at[i] = none;
-  moxi_values v;
-  memset(&v, 0, sizeof v);
-  v.data    = at;
-  v.type    = MOXI_INT32;
-  v.missing = &none;
-  mi_moxi_ok(w, moxi_add_values(w, &v, (uint64_t) n, MOXI_L_REF, axis, &no));
-  return no;
+  else for (int i = 0; i < n; i++) if (!own[i]) at[i] = -1;
+  return add_refs(w, at, n, axis);
 }
 
 
@@ -345,6 +377,33 @@ static int is_key (const char *const key[MI_N_KEYS], int k, const char *name, co
   return key && key[k] && strcmp(name, key[k]) == 0 && mi_moxi_key_fits(k, x);
 }
 
+// An array of `f`, whose axes the writer has with the same numbers.
+static uint32_t copy_array (moxi_writer *w, moxi_file *f, uint32_t number) {
+  moxi_array      a;
+  moxi_array_spec s;
+  uint32_t        child = MOXI_NONE, no = MOXI_NONE;
+  moxi_array_info info;
+  moxi_get_array(f, number, &info);
+  if (info.child_array != MOXI_NONE) child = copy_array(w, f, info.child_array);
+  int rc = moxi_read_array(f, number, &a);
+  if (rc == MOXI_E_NOMEM) mi_no_memory("Insufficient memory."); // # nocov
+  if (rc != MOXI_OK) mi_error("moxi: %s.", moxi_errmsg(f)); // # nocov
+  memset(&s, 0, sizeof s);
+  s.type          = a.type;
+  s.logical       = a.logical;
+  s.flags         = a.flags;
+  s.child_array   = child;
+  s.logical_param = a.logical_param;
+  s.length        = a.length;
+  s.validity      = a.validity;
+  s.data          = a.data;
+  s.extra         = a.extra;
+  rc = moxi_add_array(w, &s, &no);
+  moxi_free_array(f, &a);
+  mi_moxi_ok(w, rc);
+  return no;
+}
+
 static void add_data (moxi_writer *w, uint32_t axis, const mi_node *data, const char *const *ids, int n, const char *const key[MI_N_KEYS], moxi_file *from) {
   const mi_node *names = mi_node_attr(data, "names"), *rows = mi_node_attr(data, "row.names");
   if (data->type != MI_T_LIST || !names || !data->n) return;
@@ -354,11 +413,21 @@ static void add_data (moxi_writer *w, uint32_t axis, const mi_node *data, const 
   for (size_t j = 0; j < data->n; j++) {
     const mi_node *x    = data->v.list[j];
     const char    *name = unique[j] && *unique[j] ? unique[j] : mi_text("V%d", (int) j + 1);
-    uint32_t       no   = mi_node_attr(x, "dim") ? MOXI_NONE
+    uint32_t       no   = mi_node_attr(x, "dim") ? MOXI_NONE : add_as_before(w, taken(x, at, n), name, from), field;
+    if (no == MOXI_NONE) no = mi_node_attr(x, "dim") ? MOXI_NONE
       : is_key(key, MI_KEY_SUBJECT, name, x) ? add_subjects(w, taken(x, at, n), from)
       : mi_moxi_column(w, taken(is_key(key, MI_KEY_BATCH, name, x) ? batch_names(x) : x, at, n));
     if (no == MOXI_NONE) { mi_warning("`data`: the column \"%s\" was left out: a file has no type for it.", name); continue; }
-    add_field(w, axis, name, no, NULL);
+    add_field(w, axis, name, no, &field);
+    // (The unit, the description: what the file says of the column that this one takes the place of.)
+    uint32_t was = samples_field(from, name), first, count;
+    if (was == MOXI_NONE) continue;
+    moxi_attrs_of(from, MOXI_OWNER_FIELD, was, &first, &count);
+    for (uint32_t k = first; k < first + count; k++) {
+      moxi_attr a;
+      moxi_get_attr(from, k, &a);
+      mi_moxi_ok(w, moxi_add_attr(w, MOXI_OWNER_FIELD, field, a.key.ptr, a.key.len, copy_array(w, from, a.array), a.flags & MOXI_ATTR_SCALAR));
+    }
   }
 }
 
@@ -412,8 +481,10 @@ static phylo_t phylo_of (const mi_node *tree) {
   return p;
 }
 
-// The tree over the axis of n entries, the first of which are its tips by `at`:
-// each node's parent, children before parents, as moxi numbers nodes.
+// The tree over the axis of n entries, of which its tips are those at `at`: each node's
+// parent, children before parents, as moxi numbers nodes. A tip that is no entry (-1) is left
+// out, and with it the nodes that have no other below them; those with one branch left stay, so
+// that all distances, those to the root among them, are as they were.
 static uint32_t add_tree (moxi_writer *w, uint32_t axis, const char *name, const phylo_t *p, const int *at, int n) {
 
   int     all = p->T + p->N, *up = (int *) mi_alloc((size_t) all + 1, sizeof(int)), *over = (int *) mi_alloc((size_t) all + 1, sizeof(int));
@@ -430,11 +501,16 @@ static uint32_t add_tree (moxi_writer *w, uint32_t axis, const char *name, const
   // A node after all of its children: the inner ones, in the order in which they
   // are done, from the tips on.
   uint32_t *number = (uint32_t *) mi_alloc((size_t) all + 1, sizeof(uint32_t));
-  for (int k = 1; k <= p->T; k++) number[k] = (uint32_t) at[k - 1];
+  for (int k = 0; k <= all; k++) number[k] = MOXI_NONE;
+  for (int k = 1; k <= p->T; k++) if (at[k - 1] >= 0) number[k] = (uint32_t) at[k - 1];
   for (int k = 1; k <= p->T; k++)
-    for (int b = up[k]; b > 0 && --left[b] == 0; b = up[b]) { number[b] = (uint32_t) (n + m); order[m++] = b; }
+    for (int b = up[k]; b > 0 && --left[b] == 0; b = up[b]) order[m++] = b;
   if (m != p->N) NOT_ONE();
 #undef NOT_ONE
+  int root = order[m - 1], n_below = 0;
+  for (int k = 1; k <= p->T; k++) for (int b = at[k - 1] >= 0 ? up[k] : -1; b > 0 && number[b] == MOXI_NONE; b = up[b]) number[b] = 0;
+  m = 0;
+  for (int k = 0; k < p->N; k++) if (number[order[k]] == 0) { number[order[k]] = (uint32_t) (n + m); order[m++] = order[k]; }
 
   size_t       nodes  = (size_t) n + (size_t) m;
   const double na     = MI_NA_REAL;
@@ -442,6 +518,7 @@ static uint32_t add_tree (moxi_writer *w, uint32_t axis, const char *name, const
   double      *length = (double *) mi_alloc(nodes, sizeof(double));
   for (size_t k = 0; k < nodes; k++) { parent[k] = MOXI_NONE; length[k] = na; }
   for (int k = 1; k <= all; k++) {
+    if (number[k] == MOXI_NONE) continue;
     if (up[k] < 0) { if (!mi_isnan(p->root)) length[number[k]] = p->root; continue; }
     parent[number[k]] = number[up[k]];
     if (p->length) length[number[k]] = p->length[over[k]];
@@ -458,7 +535,6 @@ static uint32_t add_tree (moxi_writer *w, uint32_t axis, const char *name, const
   t.n_nodes     = nodes;
   t.length_array = t.label_array = t.support_array = MOXI_NONE;
   // (ape's rule: a root of three branches or more is none.)
-  int root = order[m - 1], n_below = 0;
   for (int e = 0; e < p->E; e++) n_below += p->edge[e] == root;
   if (n_below > 2 && mi_isnan(p->root)) t.rooted = 0;
   v.data = parent;
@@ -588,11 +664,15 @@ void mi_moxi_add_data (moxi_writer *w, uint32_t axis, const mi_node *data, const
   add_data(w, axis, data, ids->v.s, (int) ids->n, key, from);
 }
 
-uint32_t mi_moxi_add_tree (moxi_writer *w, uint32_t axis, const char *name, const mi_node *tree, const mi_node *ids) {
+uint32_t mi_moxi_add_tree (moxi_writer *w, uint32_t axis, const char *name, const mi_node *tree, const mi_node *ids, mi_names_t *lost) {
   phylo_t p = phylo_of(tree);
-  int    *tip;
-  return p.edge && !mi_match_names(p.tips, p.T, ids->v.s, (int) ids->n, &tip) ? add_tree(w, axis, name, &p, tip, (int) ids->n) : MOXI_NONE;
+  int    *tip, n = p.edge ? mi_match_names(p.tips, p.T, ids->v.s, (int) ids->n, &tip) : 0;
+  if (!p.edge || n == p.T || (n && !lost)) return MOXI_NONE;
+  for (int k = 0; n && k < p.T; k++) if (tip[k] < 0) mi_names_add(lost, p.tips[k]);
+  return add_tree(w, axis, name, &p, tip, (int) ids->n);
 }
+
+void mi_moxi_add_taxonomy (moxi_writer *w, uint32_t axis, const mi_node *taxonomy, const mi_node *ids) { add_taxonomy(w, axis, taxonomy, ids->v.s, (int) ids->n); }
 
 void mi_moxi_add_study (moxi_writer *w, const mi_study_t *s, mi_study_at_t *at) {
 
@@ -652,7 +732,7 @@ void mi_moxi_add_study (moxi_writer *w, const mi_study_t *s, mi_study_at_t *at) 
 // All of a file, with the keys that `s` gives. One is the file's own, unless that says
 // something else already or another table has a column of this name: then it is the
 // samples'.
-static moxi_file *with_keys (moxi_file *f, const mi_study_t *s) {
+moxi_file *mi_moxi_with_keys (moxi_file *f, const mi_study_t *s) {
   static const mi_source_t src = { "keys", "`keys`", "" };
   static const int NUMBER[MI_N_KEYS] = { MOXI_KEY_SUBJECT, MOXI_KEY_TIME, MOXI_KEY_BATCH };
   moxi_object    drop[3 * MI_N_KEYS];
@@ -694,39 +774,6 @@ static moxi_file *with_keys (moxi_file *f, const mi_study_t *s) {
   if (batches)  add_field(w, 0, s->key[MI_KEY_BATCH], mi_moxi_column(w, batches), NULL);
   for (int k = 0; k < MI_N_KEYS; k++) if (s->key[k]) mi_moxi_text(w, owner[k], 0, MI_KEY_ATTR[k], s->key[k]);
   return mi_moxi_finish(w);
-}
-
-void mi_study_file (moxi_file *f, const char *matrix, const mi_study_t *s, const mi_source_t *src, moxi_file **out, uint32_t *number) {
-  mi_study_t    own = *s;
-  mi_study_at_t at;
-  if (f) {
-    // (Its matrix is checked to be a table of samples, whatever is taken.)
-    int       more = s->data || s->tree || s->taxonomy;
-    mi_moxi_t x;
-    mi_moxi_parts(f, matrix, more ? MI_MOXI_COUNTS | MI_MOXI_DATA | MI_MOXI_TREE | MI_MOXI_TAXONOMY : 0, src, &x);
-    if (!more) {
-      *out    = s->key[0] || s->key[1] ? with_keys(f, s) : f;
-      *number = moxi_find_matrix(f, x.matrix, strlen(x.matrix));
-      return;
-    }
-    if (x.more_trees      && !s->tree)     mi_warning("%s", x.more_trees);
-    if (x.more_taxonomies && !s->taxonomy) mi_warning("%s", x.more_taxonomies);
-    own.counts = x.counts;
-    own.matrix = x.matrix;
-    if (!s->data)     own.data     = x.data;
-    // (What the file says of its columns holds for those of the same names.)
-    for (int k = 0; k < MI_N_KEYS; k++) {
-      const mi_node *col = s->key[k] ? NULL : column_named(own.data, x.key[k]);
-      for (int j = 0; col && j < MI_N_KEYS; j++) if (j != k && s->key[j] && strcmp(s->key[j], x.key[k]) == 0) same_column(x.key[k], j, k);
-      if (col && mi_moxi_key_fits(k, col)) own.key[k] = x.key[k];
-    }
-    if (!s->tree)     own.tree     = x.tree;
-    if (!s->taxonomy) own.taxonomy = x.taxonomy;
-  }
-  moxi_writer *w = mi_moxi_new();
-  mi_moxi_add_study(w, &own, &at);
-  *out    = mi_moxi_finish(w);
-  *number = at.matrix;
 }
 
 
