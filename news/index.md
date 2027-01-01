@@ -650,6 +650,21 @@
     figure’s size, and where rounding chose the layout it may be
     another. A distance that ties with a sample’s bandwidth is that
     bandwidth, also for a `decay` of billions.
+  - **[`mds()`](https://cmmr.github.io/mieco/reference/mds.md) and
+    [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md) of
+    symmetric data** (a grid, a cube, samples all as far from each
+    other, a few small tables of presence and absence) no longer have
+    one of several solutions by the last bits of the distances: these
+    distances, and no others, are rounded to some 7 digits first. Their
+    layout may be another, nearly always as good as the one before; what
+    lies in a plane is recovered to 7 digits. Every other table gives
+    the same bits as before.
+  - [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md):
+    **distances that differ by less than 1e-13 of the largest are a
+    tie**, as elsewhere in mieco. That was 1e-15, as in scikit-learn,
+    less than the rounding errors of some distances made of sums and
+    logarithms, and a tie that they split gave another solution, and a
+    higher `stress`.
   - Fixed: **[`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md)
     of distances between points in few dimensions, written with 9 or 10
     digits** (as a text file has them) took thousands of times as long

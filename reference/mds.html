@@ -252,6 +252,11 @@ new R sessions, and for any value of <code>cpus</code>, given the same <code>dm<
 every ordination, distances above \(10^{150}\) are rejected.) Results can
 still differ in the last bits between computers or compilers, as for any
 floating point code.</p>
+<p>The distances of symmetric data (a grid, a cube, samples all as far from
+each other) are first rounded, to some 7 digits of the largest, so that
+their last digits don't choose among several solutions that are as good:
+see <code><a href="nmds.html">nmds()</a></code>. Distances in a plane, say, are then recovered to 7 digits,
+not 15. Any other <code>dm</code> is used as it is.</p>
 <p><code>n_axes</code> larger than \(n - 1\) is reduced to \(n - 1\).</p>
     </div>
     <div class="section level2">

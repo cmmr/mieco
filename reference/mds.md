@@ -241,6 +241,13 @@ every ordination, distances above \\10^{150}\\ are rejected.) Results
 can still differ in the last bits between computers or compilers, as for
 any floating point code.
 
+The distances of symmetric data (a grid, a cube, samples all as far from
+each other) are first rounded, to some 7 digits of the largest, so that
+their last digits don't choose among several solutions that are as good:
+see [`nmds()`](https://cmmr.github.io/mieco/reference/nmds.md).
+Distances in a plane, say, are then recovered to 7 digits, not 15. Any
+other `dm` is used as it is.
+
 `n_axes` larger than \\n - 1\\ is reduced to \\n - 1\\.
 
 ## Ordination result

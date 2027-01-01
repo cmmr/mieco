@@ -229,7 +229,7 @@ solution tries to make them equal too; this is a stronger requirement, so
 its stress is higher. Heavily tied data (e.g. Jaccard or Bray-Curtis on
 few taxa or rarefied counts) have many local minima of similar stress, and
 benefit from more <code>n_starts</code>; see <code>n_best</code>.</p>
-<p>Distances count as tied when they are within \(10^{-15}\) times the
+<p>Distances count as tied when they are within \(10^{-13}\) times the
 largest distance of the first of their group (sorted increasingly), which
 absorbs rounding error in how they were computed.</p>
 <p>Pairs with a distance of exactly 0, such as duplicate samples, have a
@@ -276,8 +276,9 @@ changes the stress.</p></li>
 stops when it falls by no more than <code>tol</code>, so that <code>tol = 0</code> stops once
 stress no longer falls.</p></li>
 <li><p>scikit-learn's tie tolerance is an absolute \(10^{-15}\); <code>nmds()</code>'s is
-relative to the largest distance, so that results don't depend on the
-units of <code>dm</code>.</p></li>
+\(10^{-13}\), and relative to the largest distance, so that results
+don't depend on the units of <code>dm</code>, and that distances made of sums or
+logarithms, whose rounding errors are larger than \(10^{-15}\), still tie.</p></li>
 <li><p>scikit-learn computes distances on the plot with the expansion
 \(|x|^2 - 2 x \cdot y + |y|^2\), and replaces distances of 0 by
 \(10^{-5}\) in the Guttman transform; <code>nmds()</code> computes them
@@ -328,6 +329,13 @@ value near 1, so <code>dm * 2^p</code> gives exactly the same result times
 ordination, distances above \(10^{150}\) are rejected.) Results can
 still differ in the last bits between computers or compilers, as for any
 floating point code.</p>
+<p>Symmetric data (a grid, a cube, samples all as far from each other) have
+several solutions that are as good, or nearly, and the last digits of <code>dm</code>
+would choose among them, which differ when another package or computer made
+the distances. So where two samples that are apart have the same sum of
+squared distances, as only a symmetry gives them, the distances are first
+rounded, to some 7 digits of the largest. Then the same data give the same
+solution. Any other <code>dm</code> is used as it is.</p>
 <p><code>n_axes</code> larger than \(n - 1\) is reduced to \(n - 1\).</p>
     </div>
     <div class="section level2">
