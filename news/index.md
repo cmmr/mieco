@@ -10,13 +10,12 @@
 
   - `--data` takes the place of all columns of the samples. A column
     that says what the file’s does stays as it is, and what the file
-    says of a column holds for a new one of its name: its unit, that it
-    is a key, the table that it refers to.
+    says of a column holds for a new one of its name: its unit, the
+    table that it refers to.
   - `--tree` takes the place of the tree of the features. Its tips that
     are no features of the file are left out, and said. They were added
     to the features.
   - `file::matrix` names the matrix that the new file uses by default.
-  - `--keys batch=` alone had no effect on a moxi file.
   - What can’t be kept is said in a note, for a BIOM table too, which
     has no place for most of what a moxi file holds. So does
     [`write_biom()`](https://cmmr.github.io/mieco/reference/read_biom.md)
@@ -4627,10 +4626,10 @@
   and
   [`root_midpoint()`](https://cmmr.github.io/mieco/reference/root_midpoint.md),
   it stands for the tree of its features. They use the matrix that the
-  file names as its default, or its only one; `matrix` chooses another.
-  `sparse = TRUE` keeps sparse matrices sparse, and `verify` (`TRUE`)
-  checks the whole file first. It reads version 0.3 of the format.
-  moxi’s C library (MIT, 0.7.0) and Zstandard (BSD-3-Clause) are
+  file names as its default, or else its first; `matrix` chooses
+  another. `sparse = TRUE` keeps sparse matrices sparse, and `verify`
+  (`TRUE`) checks the whole file first. It reads version 0.3 of the
+  format. moxi’s C library (MIT, 0.8.0) and Zstandard (BSD-3-Clause) are
   included, so no other package is needed.
 
 - New `read_biom(file)` and `write_biom(counts, file)` read and write
@@ -8120,33 +8119,16 @@
   - The number at the end of an error about a file that breaks a rule of
     the format is that of the rule in moxi’s `spec/development.md`:
     `(D10.1)`, where it was `(10.1)`.
-  - The file can say which columns of the metadata hold the subject and
-    the time of each sample
-    ([`?read_moxi`](https://cmmr.github.io/mieco/reference/read_moxi.md),
-    “Keys”), and the batch it was processed in: `subject_key`,
-    `time_key` and `batch_key`.
-    `mieco convert --keys subject=patient time=day batch=run` writes
-    them, and in Python
-    `Dataset(..., keys={"subject": "patient", "time": "day", "batch": "run"})`
-    and `Dataset.save(path, keys=)`; `Dataset.keys` has them.
-  - Functions can take these columns, when `mieco` is told to, for the
-    arguments that aren’t given
-    ([`?mieco_key_defaults`](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)):
-    `options(mieco.key_defaults = TRUE)`,
-    `mieco.options.key_defaults = True` in Python, `--key-defaults` on
-    the command line, or the environment variable `MIECO_KEY_DEFAULTS=1`
-    for all three. Then `nmit(x)` needs no `subjects`;
-    [`da_ttest()`](https://cmmr.github.io/mieco/reference/da_wilcoxon.md)
-    and the other tests that can be paired, are;
-    [`permanova()`](https://cmmr.github.io/mieco/reference/permanova.md)
-    permutes whole subjects;
-    [`combat()`](https://cmmr.github.io/mieco/reference/combat.md) knows
-    the batches; and
-    [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md)
-    takes its negative controls from MIxS’s `samp_category`. Each call
-    says which columns it took and why, and its record has them. What is
-    given is used, `NULL` too. It is off unless you turn it on; a call
-    that lacks such a column then says which one the file names.
+  - The axis of the samples is called `samples` in every file, and mieco
+    calls that of the features `features`: `x$axes$samples` of a
+    [`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)
+    object, where it was `x$axes$sample`. Files whose sample axis has
+    another name are refused.
+  - Of a file with several matrices that names none to use, the first is
+    used. It was an error. mieco names one only where the call does:
+    `mieco convert --counts study.moxi::16s`, `read_moxi(matrix = )` in
+    Python before [`save()`](https://rdrr.io/r/base/save.html). A result
+    file no longer does for the table of the study, which is its first.
   - `neg` of
     [`decontam()`](https://cmmr.github.io/mieco/reference/decontam.md),
     [`decontam_not()`](https://cmmr.github.io/mieco/reference/decontam.md)

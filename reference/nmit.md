@@ -39,9 +39,7 @@ nmit(
   The subject (individual) of each sample: one value per sample, matched
   to the samples by name when both are named, else in the samples'
   order; or, with `data`, the name of one of its columns (q2's
-  `individual_id_column`). No `NA`s. With
-  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
-  on, a moxi file's `subject_key` when not given.
+  `individual_id_column`). No `NA`s.
 
 - data:
 

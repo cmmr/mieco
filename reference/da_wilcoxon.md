@@ -133,10 +133,7 @@ da_lm(
   differences between each subject's two samples (see
   [`alpha_wilcoxon()`](https://cmmr.github.io/mieco/reference/alpha_wilcoxon.md)'s
   "Paired and stratified tests"). `NULL` (the default) for independent
-  groups. With
-  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
-  on, a moxi file's `subject_key` when neither this nor `strata` is
-  given: then the test is paired.
+  groups.
 
 - strata:
 

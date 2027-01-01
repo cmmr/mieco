@@ -81,9 +81,7 @@ rademu(
   site, ...), as the name of a column of `data` or a vector with one
   value per sample (radEmu's `cluster`). The standard errors and tests
   then allow for correlation within subjects; the estimates do not
-  change. `NULL` (the default): independent samples. With
-  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
-  on, a moxi file's `subject_key` when not given.
+  change. `NULL` (the default): independent samples.
 
 - penalize:
 

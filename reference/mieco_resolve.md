@@ -45,7 +45,7 @@ mieco_resolve(
   a list as
   [`mieco_data()`](https://cmmr.github.io/mieco/reference/mieco_data.md)
   makes it, with any of `columns`, `features`, `tips`, `ranks`,
-  `n_samples`, `n_features`, `tree`, `values` and `keys` (see "Data").
+  `n_samples`, `n_features`, `tree` and `values` (see "Data").
 
 - kind:
 
@@ -170,16 +170,9 @@ as many, so `n_levels` and `levels_below_samples` count them) and
 `n_missing`; `features` and `n_features`; `tips` (the tree's tip labels)
 and `tree` (whether there is a tree; `TRUE` when `tips` are given);
 `n_samples`; `ranks`; and `values`, what the count table holds:
-`"counts"` (whole numbers), `"proportions"` or `"abundances"`. For a
-moxi object or file it also has `keys`, the columns that the file's keys
-name:
-`list(subject = "patient", time = "day", batch = "run", controls = "samp_category")`,
-or fewer. When key defaults are on
-([mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)),
-an argument that isn't given and that one of these stands for is then in
-the `args` that come back, with a note that says so. A moxi object as
-`data` says its own. A need or a condition that the summary can't
-settle, for want of the fact it is about, is taken to be met.
+`"counts"` (whole numbers), `"proportions"` or `"abundances"`. A need or
+a condition that the summary can't settle, for want of the fact it is
+about, is taken to be met.
 
 ## Needs
 

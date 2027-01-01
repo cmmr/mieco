@@ -36,17 +36,13 @@ volatility(
 - subjects:
 
   Optional: the subject of each sample, for the trajectories (q2's
-  `individual_id_column`), given as `x` is. `NULL` for none. With
-  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
-  on, a moxi file's `subject_key` when not given.
+  `individual_id_column`), given as `x` is. `NULL` for none.
 
 - states:
 
   The time point of each sample, as a number (days, weeks, or visit
   numbers): given as `x` is (q2's `state_column`). At least two distinct
-  values. With
-  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
-  on, a moxi file's `time_key` when not given.
+  values.
 
 - groups:
 

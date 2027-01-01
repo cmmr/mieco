@@ -1194,10 +1194,6 @@ Tools for programmatic access and configuration.
   : Missing Values in Sample Metadata
 - [`mieco_clustering`](https://cmmr.github.io/mieco/reference/mieco_clustering.md)
   : Linkage Clustering, and Clusters That Are Equally Far Apart
-- [`mieco_key_defaults`](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
-  [`mieco.key_defaults`](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
-  [`MIECO_KEY_DEFAULTS`](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
-  : Defaults from What a moxi File Says of Its Samples
 - [`mieco_conditions`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
   [`mieco_error`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
   [`mieco_input_error`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
@@ -1209,7 +1205,6 @@ Tools for programmatic access and configuration.
   [`mieco_sinks_dropped`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
   [`mieco_invalid_distances`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
   [`mieco_auto`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
-  [`mieco_keys`](https://cmmr.github.io/mieco/reference/mieco_conditions.md)
   : Errors and Warnings mieco Raises
 - [`mieco_seed`](https://cmmr.github.io/mieco/reference/mieco_seed.md) :
   Seeds and Random Numbers

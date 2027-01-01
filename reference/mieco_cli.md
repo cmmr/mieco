@@ -68,8 +68,7 @@ On Windows, add its folder to the `PATH`: `mieco.cmd` there runs it.
 - `mieco convert --counts <file> --out <file>` writes a count table,
   with what is known of its samples and features, as a moxi file or as a
   BIOM table. A moxi file made from a moxi file keeps all that it holds,
-  but for what `--data`, `--tree` and `--keys` replace:
-  `mieco convert --help`.
+  but for what `--data` and `--tree` replace: `mieco convert --help`.
 
 - `mieco --version` writes mieco's version.
 

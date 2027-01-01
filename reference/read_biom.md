@@ -66,8 +66,8 @@ write_biom(
 [`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)
 does, which mieco's functions take as `counts` and as `data`. Its matrix
 is called `"counts"`, with the samples in rows; metadata of the samples
-and of the features are the `fields` of the axes `"sample"` and
-`"feature"`; and the taxonomy is the hierarchy `"taxonomy"`.
+and of the features are the `fields` of the axes `"samples"` and
+`"features"`; and the taxonomy is the hierarchy `"taxonomy"`.
 `write_biom()` returns `file`, invisibly.
 
 ## What is read
@@ -125,12 +125,12 @@ for a format that holds more;
     x
 #> <moxi>, format version 0.3
 #> axes:
-#>   sample   4 samples, 0 fields
-#>   feature  6 features, 2 fields
+#>   samples   4 samples, 0 fields
+#>   features  6 features, 2 fields
 #> matrices:
-#>   counts  4 x 6  (sample x feature), float64
+#>   counts  4 x 6  (samples x features), float64
 #> hierarchies:
-#>   taxonomy  on feature: Kingdom > Phylum
+#>   taxonomy  on features: Kingdom > Phylum
     shannon(x)
 #>     Saliva       Gums       Nose      Stool 
 #> 0.74119910 0.36684449 1.14222899 0.04824952 

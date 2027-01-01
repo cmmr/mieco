@@ -122,12 +122,6 @@ Each step of `history` is a list:
   (`adjust`) and how (`p_adjust`); for the result of one level, `by` and
   its `level`.
 
-- `keys`: of the arguments that were taken from what a moxi file says of
-  its samples, the keys that they came from, named by argument:
-  `c(subjects = "subject_key")`. The columns are in `args`; and
-  `key_defaults`, `TRUE`, says that this was turned on (see
-  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)).
-
 The steps of the first argument that is a mieco result come first, so a
 PCoA of Bray-Curtis distances of rarefied counts has three steps:
 `rarefy`, `bray`, `pcoa`. The record follows a result only while mieco

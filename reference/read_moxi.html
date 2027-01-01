@@ -85,7 +85,8 @@ rbiom or phyloseq object: as <code>counts</code>, with its tree and taxonomy, an
 <dd><p>The name of the matrix that mieco's functions are to use,
 such as <code>"16s"</code>. All matrices are read in any case: this sets the
 object's <code>attributes$default</code>. With <code>NULL</code>, that stays as the file
-has it. Default: <code>NULL</code>.</p></dd>
+has it; few files have it, and without it the functions use the first
+matrix. Default: <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-sparse">sparse<a class="anchor" aria-label="anchor" href="#arg-sparse"></a></dt>
@@ -116,14 +117,14 @@ changed like those of any list:</p><ul><li><p><code>version</code> : The version
 It is the one stored in the file, not the one that <code>sha256sum</code> gives.</p></li>
 <li><p><code>attributes</code> : A named list of what the file says about the dataset,
 such as <code>title</code>, <code>data_citation</code> and <code>data_license</code>. <code>default</code> is the
-name of the matrix to use when none is named; <code>subject_key</code> and
-<code>time_key</code> are the names of columns (see below). Those that the format
+name of the matrix to use when none is named. Those that the format
 doesn't know are the user's own, of any name, such as
 <code>x$attributes[["Sampling Site"]]</code>. (With <code>$</code>, R also takes a longer name
 that begins with the one given: <code>[["default"]]</code> finds <code>default</code> alone.)</p></li>
 <li><p><code>axes</code> : A named list of the samples, of each kind of feature, and of any
 other table, such as that of the subjects. The first is that of the
-samples. An axis has <code>feature</code>, which is <code>TRUE</code> when its entries are
+samples, and is called <code>samples</code> in every file; the other names are the
+file's own. An axis has <code>feature</code>, which is <code>TRUE</code> when its entries are
 features, and <code>fields</code>, a data frame of metadata with the names of the
 samples or features as row names.</p></li>
 <li><p><code>matrices</code> : A named list. A matrix has <code>values</code>, with row and column
@@ -155,9 +156,8 @@ with the current <span class="pkg">moxi</span> package or program.</p>
 
 
 <p>Give the object as <code>counts</code> or <code>data</code> to any function that takes an rbiom
-or phyloseq object (see <strong>Input Types</strong> in <code><a href="bray.html">bray()</a></code>):</p><ul><li><p><strong>Counts:</strong> the matrix named by <code>attributes$default</code>, or else the only
-one. With several matrices and no default, it is an error that lists
-their names: give one of them as <code>matrix</code>. The samples may be in its
+or phyloseq object (see <strong>Input Types</strong> in <code><a href="bray.html">bray()</a></code>):</p><ul><li><p><strong>Counts:</strong> the matrix named by <code>attributes$default</code>, or else the first
+one. For another, give its name as <code>matrix</code>. The samples may be in its
 rows or its columns. A matrix of samples by samples (a distance
 matrix), or without samples, is an error.</p></li>
 <li><p><strong>Sample metadata</strong> (<code>data</code>): the <code>fields</code> of the samples of that matrix,
@@ -172,21 +172,9 @@ its nodes numbered as <code><a href="read_tree.html">read_tree()</a></code> numb
 length gets 0. Unlike with <code><a href="read_tree.html">read_tree()</a></code>, the length of the root is
 kept, as <code>root.edge</code>. A tree given as <code>tree</code> is used instead, such as
 the same one with another root (<code><a href="root_midpoint.html">root_midpoint()</a></code>).</p></li>
-<li><p><strong>The subject, the time and the batch of the samples, and the negative
-controls</strong>, in place of arguments that aren't given, but only when that is
-turned on: see <a href="mieco_key_defaults.html">mieco_key_defaults</a>.</p></li>
 </ul><p>With several classifications or trees and none of the usual name, none is
 used, with a warning. Features that the file leaves out of its tree have
 no tip, and the functions that need a tree need one for every feature.</p>
-    </div>
-    <div class="section level2">
-    <h2 id="keys">Keys<a class="anchor" aria-label="anchor" href="#keys"></a></h2>
-
-
-<p>A file can say which columns hold whom each sample is of (<code>subject_key</code>), when it
-was taken (<code>time_key</code>) and in which batch it was processed (<code>batch_key</code>), whatever
-they are called. <a href="mieco_key_defaults.html">mieco_key_defaults</a> says how functions can take these in place of
-arguments, which they don't by default. The column of the subjects comes back as text.</p>
     </div>
     <div class="section level2">
     <h2 id="missing-values">Missing values<a class="anchor" aria-label="anchor" href="#missing-values"></a></h2>
@@ -205,7 +193,7 @@ they are handled.</p>
 
 <p>mieco only reads studies from moxi files; its own results it writes and reads
 too (<code><a href="write_result.html">write_result()</a></code>). <code>mieco convert</code> (<code><a href="mieco_cli.html">mieco_cli()</a></code>) makes a moxi file from another, with
-other metadata, tree or keys and all else as it was. The history of what mieco writes has a step for
+other metadata or another tree and all else as it was. The history of what mieco writes has a step for
 it, which says when it was run (<code>time</code>), for how many seconds (<code>duration</code>), and with which versions
 (<code>environment</code>), so two runs of one command write files with the same content and other bytes
 (<code><a href="write_result.html">write_result()</a></code> says how to get the same bytes). The <span class="pkg">moxi</span> R package also writes studies,
@@ -229,10 +217,10 @@ into <code>phylo</code> objects; mieco doesn't need it.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> file_written: 2026-12-22 00:00:00 UTC</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> title: Genera on four human body sites</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> axes:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   sample  4 samples, 3 fields</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   16s     6 features, 5 fields</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   samples  4 samples, 3 fields</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   16s      6 features, 5 fields</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> matrices:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   16s  4 x 6  (sample x 16s), integer</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   16s  4 x 6  (samples x 16s), integer</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> trees:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   phylogeny  on 16s, 5 internal nodes</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> hierarchies:</span>
@@ -249,7 +237,7 @@ into <code>phylo</code> objects; mieco doesn't need it.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Gums                1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Nose              236</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Stool               1</span>
-<span class="r-in"><span>    <span class="va">x</span><span class="op">$</span><span class="va">axes</span><span class="op">$</span><span class="va">sample</span><span class="op">$</span><span class="va">fields</span></span></span>
+<span class="r-in"><span>    <span class="va">x</span><span class="op">$</span><span class="va">axes</span><span class="op">$</span><span class="va">samples</span><span class="op">$</span><span class="va">fields</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        habitat age  collected</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Saliva    oral  34 2024-03-04</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Gums      oral  41 2024-03-04</span>

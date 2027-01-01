@@ -146,10 +146,6 @@ variable.</p></li>
 column (<code>by</code>), the number of levels and of those tested (<code>n_levels</code>,
 <code>n_tested</code>), what the p-values were adjusted over (<code>adjust</code>) and how
 (<code>p_adjust</code>); for the result of one level, <code>by</code> and its <code>level</code>.</p></li>
-<li><p><code>keys</code>: of the arguments that were taken from what a moxi file says of its
-samples, the keys that they came from, named by argument:
-<code>c(subjects = "subject_key")</code>. The columns are in <code>args</code>; and <code>key_defaults</code>,
-<code>TRUE</code>, says that this was turned on (see <a href="mieco_key_defaults.html">mieco_key_defaults</a>).</p></li>
 </ul><p>The steps of the first argument that is a mieco result come first, so a
 PCoA of Bray-Curtis distances of rarefied counts has three steps:
 <code>rarefy</code>, <code>bray</code>, <code>pcoa</code>. The record follows a result only while mieco

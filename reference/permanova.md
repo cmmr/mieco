@@ -136,10 +136,7 @@ permanova(
   each subject's treatment. Give at most one of `strata`, `plots` and a
   `permutations` matrix. A tested variable that changes within plots is
   an error. See **Repeated samples**. Default: `NULL`: samples are
-  permuted, not whole plots. With
-  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
-  on, a moxi file's `subject_key` when neither this, `strata` nor a
-  `permutations` matrix is given.
+  permuted, not whole plots.
 
 - seed:
 

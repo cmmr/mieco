@@ -119,8 +119,8 @@ for columns. Ignored for an object that says it itself. Default: <code>1</code>.
     <p><code>read_biom()</code> returns an object of class <code>"moxi"</code>, as <code><a href="read_moxi.html">read_moxi()</a></code>
 does, which mieco's functions take as <code>counts</code> and as <code>data</code>. Its
 matrix is called <code>"counts"</code>, with the samples in rows; metadata of
-the samples and of the features are the <code>fields</code> of the axes <code>"sample"</code> and
-<code>"feature"</code>; and the taxonomy is the hierarchy <code>"taxonomy"</code>.
+the samples and of the features are the <code>fields</code> of the axes <code>"samples"</code> and
+<code>"features"</code>; and the taxonomy is the hierarchy <code>"taxonomy"</code>.
 <code>write_biom()</code> returns <code>file</code>, invisibly.</p>
     </div>
     <div class="section level2">
@@ -175,12 +175,12 @@ a JSON file is the current one, or that of the environment variable
 <span class="r-in"><span>    <span class="va">x</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;moxi&gt;, format version 0.3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> axes:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   sample   4 samples, 0 fields</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   feature  6 features, 2 fields</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   samples   4 samples, 0 fields</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   features  6 features, 2 fields</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> matrices:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   counts  4 x 6  (sample x feature), float64</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   counts  4 x 6  (samples x features), float64</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> hierarchies:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   taxonomy  on feature: Kingdom &gt; Phylum</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   taxonomy  on features: Kingdom &gt; Phylum</span>
 <span class="r-in"><span>    <span class="fu"><a href="shannon.html">shannon</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Saliva       Gums       Nose      Stool </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 0.74119910 0.36684449 1.14222899 0.04824952 </span>

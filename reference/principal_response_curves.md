@@ -54,9 +54,7 @@ principal_response_curves(
   Each sample's time point, given as `treatment` is. A factor's levels
   set the order of the time points; numbers are sorted, and other values
   are taken in sorted order (give a factor to set their order). Every
-  time point is a level: time is not treated as a number. With
-  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
-  on, a moxi file's `time_key` when not given.
+  time point is a level: time is not treated as a number.
 
 - data:
 
@@ -169,10 +167,7 @@ principal_response_curves(
   together, as
   `permute::how(plots = Plots(strata = plots, type = "free"), within = Within(type = "none"))`
   does in `vegan`. Every plot must have one sample at each time point,
-  all of one treatment. Default: `NULL`. With
-  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
-  on, a moxi file's `subject_key` when neither this, `strata` nor a
-  `permutations` matrix is given.
+  all of one treatment. Default: `NULL`.
 
 - seed:
 

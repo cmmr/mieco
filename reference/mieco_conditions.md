@@ -72,7 +72,6 @@ warnings are plain.
 |----|----|----|
 | Class | Signalled when | Fields |
 | `mieco_auto` | An argument given as `"auto"` (its default, where it has one) was chosen from the data, such as [`random_forest()`](https://cmmr.github.io/mieco/reference/random_forest.md)'s `n_folds`, or the `pseudocount` of a table with zeros; or the default candidates of [`forward_select()`](https://cmmr.github.io/mieco/reference/forward_select.md) and [`bioenv()`](https://cmmr.github.io/mieco/reference/bioenv.md) left columns out. Of class `c("mieco_auto", "message", "condition")`. | `fn`, `arg`, `value`, `columns` |
-| `mieco_keys` | Arguments that weren't given were taken from what a moxi file says of its samples (only when that is on: see [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)): `value` has the columns, named by argument, and `arg` the first of these. Of class `c("mieco_keys", "message", "condition")`. | `fn`, `arg`, `value` |
 
 Saying what `"auto"` chose is what it is for, not a sign of trouble: the
 `message` is one short line, such as

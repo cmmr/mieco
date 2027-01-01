@@ -47,9 +47,7 @@ ctf(
 
   Which subject each sample comes from: a vector with one value per
   sample, or the name of a column of `data` (gemelli's
-  `individual_id_column`). With
-  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
-  on, a moxi file's `subject_key` when not given.
+  `individual_id_column`).
 
 - states:
 
@@ -57,9 +55,7 @@ ctf(
   with one value per sample, or the name of a column of `data`
   (gemelli's `state_column`). Numbers, text or a factor; their order
   (numeric, alphabetical, or the factor's levels) is the order of the
-  results, but plays no part in the factorization. With
-  [mieco_key_defaults](https://cmmr.github.io/mieco/reference/mieco_key_defaults.md)
-  on, a moxi file's `time_key` when not given.
+  results, but plays no part in the factorization.
 
 - data:
 
