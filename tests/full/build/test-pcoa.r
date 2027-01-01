@@ -231,4 +231,29 @@
   # A formula is not distances.
   expect_error(pcoa(d ~ x), 'not a formula')
 
+
+  # Distances of low rank with noise of 1e-9, as of points in a plane that a text file has
+  # with 9 or 10 digits: the solver took its 10,000 steps, and a warning said that it had
+  # not converged (LZ_SMALL, src/core/lanczos.c). ====
+
+  axes <- function (d, k, cpus = 1L) .Call(C_pcoa, as.double(d), attr(d, 'Size'), k, cpus)
+  set.seed(11)
+  for (dims in c(1L, 2L, 3L, 5L)) for (digits in 6:12) {
+    d   <- dist(matrix(rnorm(90L * dims), 90L))
+    few <- d
+    few[] <- signif(as.vector(d), digits)
+    for (k in unique(c(1L, dims))) {
+      x <- axes(few, k)
+      expect_true(x$converged && x$steps <= 20L, info = paste(dims, 'dimensions,', digits, 'digits,', k, 'axes:', x$steps, 'steps'))
+      expect_true(coord_diff(x$points, axes(d, k)$points) < 1000 * 10^-digits, info = paste(dims, digits, k))
+    }
+    expect_identical(axes(few, 6L, 3L), axes(few, 6L), info = paste(dims, digits))
+  }
+  few   <- dist(matrix(rnorm(300L), 150L))
+  few[] <- signif(as.vector(few), 9L)
+  said  <- character(0)
+  withCallingHandlers(x <- pcoa(few), message = function (m) invokeRestart('muffleMessage'), warning = function (w) { said <<- c(said, conditionMessage(w)); invokeRestart('muffleWarning') })
+  expect_false(any(grepl('converge', said)))
+  expect_equal(as.vector(dist(unclass(x)[, 1:2])), as.vector(few), tolerance = 1e-8)
+
 #})

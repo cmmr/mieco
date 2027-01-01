@@ -303,6 +303,10 @@
     coordinates change by a few 1e-9 at most; with many ties usually by less than 0.001 of the figure's size, and where rounding chose
     the layout it may be another. A distance that ties with a sample's bandwidth is that bandwidth, also for a `decay` of
     billions.
+  * Fixed: **`pcoa()` of distances between points in few dimensions, written with 9 or 10 digits** (as a text file has them) took
+    thousands of times as long as other distances, seconds for 150 samples, and ended with a warning that it had not converged.
+    It now takes a few milliseconds. So did all that uses the same solver, `phate()` with a large `t` among them. Results that had
+    converged change in their last digits.
   * `splsda()`, `splsda_tune()` and `diablo()` keep all features that tie at the last place, though rounding has them apart.
   * `core_occupancy()` with `groups`: features with the same index keep the table's order, as its page says, also where the
     index is made of other shares (0.1 + 0.2 and 0.3 + 0). Rounding ranked them, and so could move the core's cut among them.
