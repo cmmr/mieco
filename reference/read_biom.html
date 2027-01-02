@@ -136,8 +136,13 @@ the last column when it has such a name, are taken apart into ranks:
 <code>k__Bacteria; p__Firmicutes</code> gives a <code>Kingdom</code> and a <code>Phylum</code>. Placeholders
 such as <code>g__</code>, <code>Unassigned</code> and <code>unclassified</code> are missing values.
 <code>taxonomy = TRUE</code>, and <code>feature_groups</code> with the name of a rank, then work
-as with any other object that holds a taxonomy.</p></li>
-<li><p>Two samples, or two features, of one name are an error.</p></li>
+as with any other object that holds a taxonomy.
+In JSON, such metadata whose values are numbers are no taxonomy, but a
+column like any other.</p></li>
+<li><p>Two samples, or two features, of one name are an error. Two columns of
+metadata whose names differ in letter case alone, <code>Site</code> and <code>site</code>, become
+<code>Site</code> and <code>site_1</code>, with a warning: letter case tells no two apart in a
+moxi object.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="biom-">BIOM 2<a class="anchor" aria-label="anchor" href="#biom-"></a></h2>
@@ -173,14 +178,15 @@ a JSON file is the current one, or that of the environment variable
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="va">x</span> <span class="op">&lt;-</span> <span class="fu">read_biom</span><span class="op">(</span><span class="va">file</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="va">x</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;moxi&gt;, format version 0.3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> axes:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   samples   4 samples, 0 fields</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   features  6 features, 2 fields</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> matrices:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   counts  4 x 6  (samples x features), float64</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> hierarchies:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   taxonomy  on features: Kingdom &gt; Phylum</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;moxi&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> axes</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ├── samples &lt;n = 4, 0 fields&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> └── features &lt;n = 6, 2 fields&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     └── taxonomy &lt;hierarchy: Kingdom, Phylum&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> matrices</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> └── counts &lt;float64: 4 samples × 6 features&gt;</span>
 <span class="r-in"><span>    <span class="fu"><a href="shannon.html">shannon</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     Saliva       Gums       Nose      Stool </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 0.74119910 0.36684449 1.14222899 0.04824952 </span>

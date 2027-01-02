@@ -83,9 +83,13 @@ and of the features are the `fields` of the axes `"samples"` and
   `Phylum`. Placeholders such as `g__`, `Unassigned` and `unclassified`
   are missing values. `taxonomy = TRUE`, and `feature_groups` with the
   name of a rank, then work as with any other object that holds a
-  taxonomy.
+  taxonomy. In JSON, such metadata whose values are numbers are no
+  taxonomy, but a column like any other.
 
-- Two samples, or two features, of one name are an error.
+- Two samples, or two features, of one name are an error. Two columns of
+  metadata whose names differ in letter case alone, `Site` and `site`,
+  become `Site` and `site_1`, with a warning: letter case tells no two
+  apart in a moxi object.
 
 ## BIOM 2
 
@@ -123,14 +127,15 @@ for a format that holds more;
 
     x <- read_biom(file)
     x
-#> <moxi>, format version 0.3
-#> axes:
-#>   samples   4 samples, 0 fields
-#>   features  6 features, 2 fields
-#> matrices:
-#>   counts  4 x 6  (samples x features), float64
-#> hierarchies:
-#>   taxonomy  on features: Kingdom > Phylum
+#> <moxi>
+#> 
+#> axes
+#> ├── samples <n = 4, 0 fields>
+#> └── features <n = 6, 2 fields>
+#>     └── taxonomy <hierarchy: Kingdom, Phylum>
+#> 
+#> matrices
+#> └── counts <float64: 4 samples × 6 features>
     shannon(x)
 #>     Saliva       Gums       Nose      Stool 
 #> 0.74119910 0.36684449 1.14222899 0.04824952 

@@ -165,15 +165,15 @@ then the metadata that belong to the matrix only; a column whose name
 is already taken is named <code>&lt;matrix&gt;.&lt;name&gt;</code>.</p></li>
 <li><p><strong>Taxonomy</strong> (<code>taxonomy = TRUE</code>, and <code>feature_groups</code> naming a rank): the
 classification of the matrix's features named <code>"taxonomy"</code>, or else
-the only one.</p></li>
+the first one.</p></li>
 <li><p><strong>Tree</strong> (<code>tree</code>, when it isn't given): the tree of the matrix's features
-named <code>"phylogeny"</code>, or else the only one, as a <code>phylo</code> object with
+named <code>"phylogeny"</code>, or else the first one, as a <code>phylo</code> object with
 its nodes numbered as <code><a href="read_tree.html">read_tree()</a></code> numbers them. A branch without a
 length gets 0. Unlike with <code><a href="read_tree.html">read_tree()</a></code>, the length of the root is
 kept, as <code>root.edge</code>. A tree given as <code>tree</code> is used instead, such as
 the same one with another root (<code><a href="root_midpoint.html">root_midpoint()</a></code>).</p></li>
-</ul><p>With several classifications or trees and none of the usual name, none is
-used, with a warning. Features that the file leaves out of its tree have
+</ul><p>With several classifications or trees and none of the usual name, a warning
+says which one is used. Features that the file leaves out of its tree have
 no tip, and the functions that need a tree need one for every feature.</p>
     </div>
     <div class="section level2">
@@ -211,20 +211,18 @@ into <code>phylo</code> objects; mieco doesn't need it.</p>
 <span class="r-in"><span>    <span class="va">file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">'extdata'</span>, <span class="st">'example.moxi'</span>, package <span class="op">=</span> <span class="st">'mieco'</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="va">x</span>    <span class="op">&lt;-</span> <span class="fu">read_moxi</span><span class="op">(</span><span class="va">file</span><span class="op">)</span></span></span>
 <span class="r-in"><span>    <span class="va">x</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;moxi&gt;, format version 0.3</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> description: The example dataset of the mieco R package. The sample metadata ...</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> file_writer: mieco data-raw/example_moxi.r</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> file_written: 2026-12-22 00:00:00 UTC</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> title: Genera on four human body sites</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> axes:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   samples  4 samples, 3 fields</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   16s      6 features, 5 fields</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> matrices:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   16s  4 x 6  (samples x 16s), integer</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> trees:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   phylogeny  on 16s, 5 internal nodes</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> hierarchies:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   taxonomy  on 16s: Phylum &gt; Class &gt; Order &gt; Family</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;moxi&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ├── @description The example dataset of the mieco R package. The sample metad...</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> └── @title Genera on four human body sites</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> axes</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ├── samples &lt;n = 4, 3 fields&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> └── 16s_cols &lt;n = 6, 5 fields&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     ├── phylogeny &lt;tree: rooted&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     └── taxonomy &lt;hierarchy: Phylum, Class, Order, Family&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> matrices</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> └── 16s &lt;integer: 4 samples × 6 16s_cols&gt;</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>    <span class="va">x</span><span class="op">$</span><span class="va">matrices</span><span class="op">[[</span><span class="st">'16s'</span><span class="op">]</span><span class="op">]</span><span class="op">$</span><span class="va">values</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        Streptococcus Bacteroides Corynebacterium Haemophilus Propionibacterium</span>

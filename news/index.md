@@ -2,6 +2,30 @@
 
 ## mieco 0.1.0
 
+- In the moxi files that mieco writes, no two axes, matrices, trees or
+  classifications have the same name, and letter case tells no two
+  apart: moxi 0.10.0 takes no other files. The coordinates of
+  [`pcoa()`](https://cmmr.github.io/mieco/reference/pcoa.md) are the
+  matrix `pcoa`, as before, and its components the axis `pcoa_cols`,
+  which was called `pcoa` too. An axis made for the columns of any other
+  matrix is `<matrix>_cols` and not `<matrix>_columns`. Result files of
+  ordinations that were written before can’t be read any more: run the
+  command again.
+
+  - A name that something else in the file has gets `_2`, `_3` and so
+    on. Columns of the metadata whose names differ in letter case alone,
+    `Age` and `age`, become `Age` and `age.1`.
+  - Of a BIOM table whose metadata have such names,
+    [`read_biom()`](https://cmmr.github.io/mieco/reference/read_biom.md)
+    and the command line take the later as `site_1`, with a warning. And
+    metadata called `taxon` whose values are numbers, which was an
+    error, are a column.
+  - Of a file with several trees, or classifications, of the features
+    and none called `phylogeny` (`taxonomy`), the first is used, and a
+    warning says which. None was used.
+  - [`read_moxi()`](https://cmmr.github.io/mieco/reference/read_moxi.md)’s
+    objects print as a tree, in the form of moxi’s own program.
+
 - `mieco convert` from a moxi file to a moxi file keeps all that the
   file holds, but for what the call replaces. With `--data` or `--tree`
   it made a new study of the counts alone: attributes, `title` among

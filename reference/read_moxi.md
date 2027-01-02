@@ -115,10 +115,10 @@ rbiom or phyloseq object (see **Input Types** in
 
 - **Taxonomy** (`taxonomy = TRUE`, and `feature_groups` naming a rank):
   the classification of the matrix's features named `"taxonomy"`, or
-  else the only one.
+  else the first one.
 
 - **Tree** (`tree`, when it isn't given): the tree of the matrix's
-  features named `"phylogeny"`, or else the only one, as a `phylo`
+  features named `"phylogeny"`, or else the first one, as a `phylo`
   object with its nodes numbered as
   [`read_tree()`](https://cmmr.github.io/mieco/reference/read_tree.md)
   numbers them. A branch without a length gets 0. Unlike with
@@ -127,9 +127,9 @@ rbiom or phyloseq object (see **Input Types** in
   is used instead, such as the same one with another root
   ([`root_midpoint()`](https://cmmr.github.io/mieco/reference/root_midpoint.md)).
 
-With several classifications or trees and none of the usual name, none
-is used, with a warning. Features that the file leaves out of its tree
-have no tip, and the functions that need a tree need one for every
+With several classifications or trees and none of the usual name, a
+warning says which one is used. Features that the file leaves out of its
+tree have no tip, and the functions that need a tree need one for every
 feature.
 
 ## Missing values
@@ -173,20 +173,18 @@ for a tree in a file of its own;
     file <- system.file('extdata', 'example.moxi', package = 'mieco')
     x    <- read_moxi(file)
     x
-#> <moxi>, format version 0.3
-#> description: The example dataset of the mieco R package. The sample metadata ...
-#> file_writer: mieco data-raw/example_moxi.r
-#> file_written: 2026-12-22 00:00:00 UTC
-#> title: Genera on four human body sites
-#> axes:
-#>   samples  4 samples, 3 fields
-#>   16s      6 features, 5 fields
-#> matrices:
-#>   16s  4 x 6  (samples x 16s), integer
-#> trees:
-#>   phylogeny  on 16s, 5 internal nodes
-#> hierarchies:
-#>   taxonomy  on 16s: Phylum > Class > Order > Family
+#> <moxi>
+#> ├── @description The example dataset of the mieco R package. The sample metad...
+#> └── @title Genera on four human body sites
+#> 
+#> axes
+#> ├── samples <n = 4, 3 fields>
+#> └── 16s_cols <n = 6, 5 fields>
+#>     ├── phylogeny <tree: rooted>
+#>     └── taxonomy <hierarchy: Phylum, Class, Order, Family>
+#> 
+#> matrices
+#> └── 16s <integer: 4 samples × 6 16s_cols>
 
     x$matrices[['16s']]$values
 #>        Streptococcus Bacteroides Corynebacterium Haemophilus Propionibacterium
