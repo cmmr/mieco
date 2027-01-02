@@ -15,6 +15,12 @@ static const char *text_of (moxi_str s) { return mi_text("%.*s", (int) s.len, s.
 
 static int is_in (const mi_names_t *names, const char *name) { return mi_names_find(names, name) >= 0; }
 
+// The same, whatever the case of the letters A to Z, as no two fields have names that differ in that alone.
+static int is_like (const mi_names_t *names, const char *name) {
+  for (int k = 0; k < names->n; k++) if (moxi_same_name(names->s[k], strlen(names->s[k]), name, strlen(name))) return 1;
+  return 0;
+}
+
 static void add_new (mi_names_t *names, const char *name) { if (!is_in(names, name)) mi_names_add(names, name); }
 
 // 'a', 'b', ... after the word for one or for several.
@@ -302,7 +308,7 @@ static const mi_node *only_new (moxi_file *f, uint32_t number, const mi_node *da
       moxi_field c;
       moxi_get_field(f, k, &c);
       const char *name = text_of(c.name);
-      if (own && moxi_find_field(f, MOXI_OWNER_AXIS, 0, name, strlen(name)) != MOXI_NONE) name = mi_text("%.*s.%s", (int) m.name.len, m.name.ptr, name);
+      if (own && mi_moxi_field(f, MOXI_OWNER_AXIS, 0, name) != MOXI_NONE) name = mi_text("%.*s.%s", (int) m.name.len, m.name.ptr, name);
       int j = mi_names_find(cols, name);
       if (j < 0) continue;
       const mi_node *was = mi_moxi_column_at(f, c.array, &FILE_OF), *x = data->v.list[j];
@@ -358,6 +364,21 @@ static void say_lost (moxi_file *f, moxi_file *out) {
                       lost.n == 1 ? "was" : "were", lost.n == 1 ? "its" : "their");
 }
 
+// Says when the new tree (`trees`), or classification, `name` of the features isn't the one that mi_moxi_pick()
+// takes of `out`: something else has the usual name, and another one of the features comes before it.
+static void say_unused (moxi_file *out, uint32_t features, int trees, const char *name) {
+  const char    *several;
+  uint32_t       k = mi_moxi_pick(out, features, trees, &several);
+  moxi_tree      t;
+  moxi_hierarchy h;
+  if (k == MOXI_NONE) return;   // (A taxonomy without ranks is none.)
+  if (trees) moxi_get_tree(out, k, &t); else moxi_get_hierarchy(out, k, &h);
+  const char *used = text_of(trees ? t.name : h.name), *arg = trees ? "tree" : "taxonomy";
+  if (strcmp(used, name) != 0)
+    mi_note("`%s` is in the file as \"%s\", as another object there has the usual name. The first %s of the features, \"%s\", is the one that is used.", arg, name,
+            trees ? "tree" : "classification", used);
+}
+
 moxi_file *mi_moxi_revise (moxi_file *f, const mi_study_t *s, const mi_revise_t *how) {
 
   moxi_info   info;
@@ -375,8 +396,8 @@ moxi_file *mi_moxi_revise (moxi_file *f, const mi_study_t *s, const mi_revise_t 
   const mi_node *given = s->data ? with_names(f, how->matrix, s->data) : NULL, *data = given, *names = data ? mi_node_attr(data, "names") : NULL;
   mi_names_t     cols = { NULL, 0, 0 }, kept = { NULL, 0, 0 };
   if (names) {
-    const char *const *unique = mi_make_unique(names->v.s, (int) names->n);
-    for (size_t j = 0; j < names->n; j++) mi_names_add(&cols, unique[j] && *unique[j] ? unique[j] : mi_text("V%d", (int) j + 1));
+    const char *const *unique = mi_moxi_columns(names);
+    for (size_t j = 0; j < names->n; j++) mi_names_add(&cols, unique[j]);
     data = only_new(f, how->matrix, data, &cols, &kept);
     if (data != given) {
       cols.n = 0;
@@ -394,7 +415,7 @@ moxi_file *mi_moxi_revise (moxi_file *f, const mi_study_t *s, const mi_revise_t 
       moxi_get_field(f, k, &c);
       const char *name = text_of(c.name);
       mi_names_add(&shared, name);
-      if (is_in(&kept, name) || (!how->whole && !is_in(&cols, name))) continue;
+      if (is_in(&kept, name) || (!how->whole && !is_like(&cols, name))) continue;
       drop(&d, MOXI_OWNER_FIELD, k);
       if (!drop_result && mi_result_refers(f, text_of(samples.name), name)) {
         mi_note("The result in the file was left out: its values were the column \"%s\" of the samples, which `data` takes the place of.", name);
@@ -406,7 +427,7 @@ moxi_file *mi_moxi_revise (moxi_file *f, const mi_study_t *s, const mi_revise_t 
       moxi_field c;
       moxi_get_field(f, k, &c);
       const char *name = text_of(c.name);
-      if (is_in(&cols, is_in(&shared, name) ? mi_text("%.*s.%s", (int) used.name.len, used.name.ptr, name) : name)) drop(&d, MOXI_OWNER_FIELD, k);
+      if (is_like(&cols, is_like(&shared, name) ? mi_text("%.*s.%s", (int) used.name.len, used.name.ptr, name) : name)) drop(&d, MOXI_OWNER_FIELD, k);
     }
   }
 
@@ -424,7 +445,8 @@ moxi_file *mi_moxi_revise (moxi_file *f, const mi_study_t *s, const mi_revise_t 
   }
   if (tree && features != MOXI_NONE && (old = mi_moxi_pick(f, features, 1, &several)) != MOXI_NONE) drop(&d, MOXI_OWNER_TREE, old);
   if (s->taxonomy && features != MOXI_NONE) {
-    const mi_node *dn = mi_node_attr(s->taxonomy, "dimnames"), *ranks = dn && dn->n == 2 ? dn->v.list[1] : NULL;
+    int                n_ranks;
+    const char *const *ranks = mi_moxi_ranks(s->taxonomy, &n_ranks);
     if ((old = mi_moxi_pick(f, features, 0, &several)) != MOXI_NONE) {
       moxi_hierarchy h;
       moxi_get_hierarchy(f, old, &h);
@@ -436,8 +458,8 @@ moxi_file *mi_moxi_revise (moxi_file *f, const mi_study_t *s, const mi_revise_t 
       }
       drop(&d, MOXI_OWNER_HIERARCHY, old);
     }
-    for (size_t k = 0; ranks && ranks->type == MI_T_STRING && k < ranks->n; k++) {
-      uint32_t c = ranks->v.s[k] ? moxi_find_field(f, MOXI_OWNER_AXIS, features, ranks->v.s[k], strlen(ranks->v.s[k])) : MOXI_NONE;
+    for (int k = 0; k < n_ranks; k++) {
+      uint32_t c = mi_moxi_field(f, MOXI_OWNER_AXIS, features, ranks[k]);
       if (c != MOXI_NONE) drop(&d, MOXI_OWNER_FIELD, c);
     }
   }
@@ -472,22 +494,24 @@ moxi_file *mi_moxi_revise (moxi_file *f, const mi_study_t *s, const mi_revise_t 
     mi_moxi_add_data(w, 0, data, ids, f);
   }
   if (to_default) mi_moxi_text(w, MOXI_OWNER_FILE, 0, "default", to_default);
-  if (s->taxonomy && features != MOXI_NONE) mi_moxi_add_taxonomy(w, features, s->taxonomy, entries_of(f, features));
+  mi_names_t  taken = mi_moxi_names(f, d.x, d.n);
+  const char *as[2] = { NULL, NULL };   // What the new tree and classification are called.
+  if (s->taxonomy && features != MOXI_NONE) mi_moxi_add_taxonomy(w, features, as[0] = mi_moxi_own(&taken, "taxonomy"), s->taxonomy, entries_of(f, features));
   if (tree) {
     const mi_node *ids = features == MOXI_NONE ? tips : entries_of(f, features);
     mi_names_t     lost = { NULL, 0, 0 };
     if (features == MOXI_NONE && tips) {   // (A file without features, such as distances: then the tree's own.)
-      const char *name = "features";
-      for (int k = 2; moxi_find_axis(f, name, strlen(name)) != MOXI_NONE; k++) name = mi_text("features_%d", k);
+      const char *name = mi_moxi_own(&taken, "features");
       mi_moxi_ok(w, moxi_add_axis(w, name, strlen(name), 1, mi_moxi_strings(w, tips->v.s, tips->n), &features));
     }
-    if (!ids || mi_moxi_add_tree(w, features, "phylogeny", tree, ids, &lost) == MOXI_NONE)
+    if (!ids || mi_moxi_add_tree(w, features, as[1] = mi_moxi_own(&taken, "phylogeny"), tree, ids, &lost) == MOXI_NONE)
       mi_input_error("tree", NULL, "`tree` is no tree that a file can hold.");
     if (lost.n) mi_note("`tree`: %s of its %d tips %s no feature of the file, and %s left out: %s.", lost.n == 1 ? "1" : mi_text("%d", lost.n), (int) tips->n,
                         lost.n == 1 ? "is" : "are", lost.n == 1 ? "was" : "were", mi_name_list(lost.s, lost.n));
   }
   moxi_file *out = mi_moxi_finish(w);
   if (data) say_lost(f, out);
+  for (int k = 0; k < 2; k++) if (as[k]) say_unused(out, features, k, as[k]);
   return out;
 }
 

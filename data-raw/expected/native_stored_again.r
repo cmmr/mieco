@@ -43,6 +43,8 @@
 #               layout (plans/perturbation.md, "UMAP's start and PHATE's saddles").
 #   2026-12-31  embed, 103 cases of largevis(), and wrappers, 3 of dist_ord() by its names: its PCoA start is taken in
 #               steps, as umap()'s ("LargeVis's start", there).
+#   2027-01-02  taxa, 19 cases, and call, 1: of an object with two trees, neither called "phylogeny", the first is
+#               used, with a warning; none was, and most had no result (plans/core_moxi.md, 9).
 
 library(mieco)
 attach(loadNamespace('mieco'), name = 'all_mieco')

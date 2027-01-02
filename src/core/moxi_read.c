@@ -402,7 +402,7 @@ static void add_fields (const reader_t *r, uint8_t owner_type, uint32_t owner, c
     const char *name = text_of(r, f.name);
     mi_node    *x    = read_array(r, f.array);
     if (at) x = mi_take(x, at, n);
-    for (int j = 0; j < before && prefix; j++) if (strcmp(c->name[j], name) == 0) { name = mi_text("%s.%s", prefix, name); break; }
+    for (int j = 0; j < before && prefix; j++) if (moxi_same_name(c->name[j], strlen(c->name[j]), name, strlen(name))) { name = mi_text("%s.%s", prefix, name); break; }
     c->name[c->n] = name;
     c->x[c->n++]  = x;
   }
@@ -414,6 +414,17 @@ mi_node *mi_moxi_column_at (moxi_file *f, uint32_t array, const mi_source_t *src
   r.f   = f;
   r.src = src;
   return read_array(&r, array);
+}
+
+uint32_t mi_moxi_field (const moxi_file *f, uint8_t owner_type, uint32_t owner, const char *name) {
+  uint32_t first, count;
+  size_t   n = strlen(name);
+  moxi_fields_of(f, owner_type, owner, &first, &count);
+  for (uint32_t k = first; k < first + count; k++) {
+    moxi_field x;
+    if (moxi_get_field(f, k, &x) == MOXI_OK && moxi_same_name(x.name.ptr, x.name.len, name, n)) return k;
+  }
+  return MOXI_NONE;
 }
 
 static int is_taken (const columns_t *c, int n, const char *name) {
@@ -569,11 +580,11 @@ mi_node *mi_moxi_distances (moxi_file *f, const char *matrix, const mi_source_t 
 
 //======================================================
 // Trees and classifications: moxi_pick(). The one of the
-// axis with the usual name, else the only one.
+// axis with the usual name, else the first.
 //======================================================
 static uint32_t pick (const reader_t *r, uint32_t axis, int trees, const char **several) {
   const char  *usual = trees ? "phylogeny" : "taxonomy";
-  uint32_t     n     = trees ? r->info.n_trees : r->info.n_hierarchies, hit = MOXI_NONE;
+  uint32_t     n     = trees ? r->info.n_trees : r->info.n_hierarchies, first = MOXI_NONE;
   int          found = 0;
   const char **names = (const char **) mi_alloc((size_t) n + 1, sizeof(const char *));
   *several = NULL;
@@ -583,13 +594,13 @@ static uint32_t pick (const reader_t *r, uint32_t axis, int trees, const char **
     if (trees) moxi_get_tree(r->f, k, &t); else moxi_get_hierarchy(r->f, k, &h);
     if ((trees ? t.axis : h.axis) != axis) continue;
     const char *name = text_of(r, trees ? t.name : h.name);
-    if (strcmp(name, usual) == 0) return k;
+    if (moxi_same_name(name, strlen(name), usual, strlen(usual))) return k;
+    if (!found) first = k;
     names[found++] = name;
-    hit = k;
   }
-  if (found <= 1) return hit;
-  *several = mi_text("The features have %d %ss and none is named \"%s\", so none was used: %s.", found, trees ? "tree" : "classification", usual, mi_name_list(names, found));
-  return MOXI_NONE;
+  if (found > 1) *several = mi_text("The features have %d %ss and none is named \"%s\", so the first was used: %s, not %s.", found, trees ? "tree" : "classification", usual,
+                                    mi_name_list(names, 1), mi_name_list(names + 1, found - 1));
+  return first;
 }
 
 uint32_t mi_moxi_pick (moxi_file *f, uint32_t axis, int trees, const char **several) {

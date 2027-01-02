@@ -116,7 +116,7 @@ unlink(file)
 
 # Where that package is installed, both can be loaded: objects of either are the other's.
 # (In an R of its own, as its methods for the class stay registered.)
-if (nzchar(system.file(package = 'moxi')) && utils::packageVersion('moxi') >= '0.8.0') {
+if (nzchar(system.file(package = 'moxi')) && utils::packageVersion('moxi') >= '0.10.0') {
   code <- tempfile(fileext = '.r')
   writeLines(con = code, c(sprintf('.libPaths(%s)', paste(deparse(.libPaths()), collapse = '')), "
     library(mieco)

@@ -53,7 +53,7 @@ extern "C" {
 
 #define MOXI_FORMAT_MAJOR 0
 #define MOXI_FORMAT_MINOR 3
-#define MOXI_LIBRARY_VERSION "0.9.0"
+#define MOXI_LIBRARY_VERSION "0.10.0"
 
 /* "None" wherever a record refers to another, or a node to its parent, by
  * number. */
@@ -167,6 +167,13 @@ typedef struct moxi_allocator {
     void (*release)(void *ctx, void *ptr);
     void *ctx;
 } moxi_allocator;
+
+/* Sequential output. write appends n bytes and returns 0, or non-zero on
+ * failure. */
+typedef struct moxi_sink {
+    int (*write)(void *ctx, const void *buf, size_t n);
+    void *ctx;
+} moxi_sink;
 
 /* ---- registered names (spec U2, U3.6, D13.1, D14) ------------------------ */
 
@@ -348,6 +355,15 @@ typedef struct moxi_array_info {
  * case. In a file, only axis 0 has such a name, and it is always MOXI_SAMPLES. This is for
  * programs that take names from their users; moxi_find_axis compares names as they are. */
 int moxi_means_samples(const char *name, size_t name_len);
+
+/* The names of axes, matrices, trees and hierarchies are one set (spec D2.1): no two of them are the
+ * same in a file, and the case of the letters A to Z does not tell two names apart. None but axis 0 has
+ * a name that means the samples, and none has the name of a matrix followed by `_attached_rows` or
+ * `_attached_cols`, which are for the fields of one side of that matrix. The names of the fields of one
+ * owner differ in the same way. moxi_writer_finish refuses anything else. A file has each name as it
+ * was given, and the functions that look for one compare it as it is. This one says whether two names
+ * are the same but for letter case. */
+int moxi_same_name(const char *a, size_t a_len, const char *b, size_t b_len);
 
 /* Axis 0 is the sample axis. */
 typedef struct moxi_axis {
@@ -576,6 +592,105 @@ int moxi_read_matrix_sparse(moxi_file *file, uint32_t number, uint64_t first_row
                             moxi_sparse *out);
 void moxi_free_sparse(moxi_file *file, moxi_sparse *matrix);
 
+/* ---- trees as Newick text --------------------------------------------------- */
+
+/* A tree in memory, as the format has it: the tips come first, then the internal nodes, each after
+ * all nodes below it, and the root is last. The functions below fill it, and moxi_free_newick frees
+ * it. A caller can also fill one, for moxi_place_tips and moxi_write_newick: set all members to
+ * zero first, and leave `memory` NULL. */
+typedef struct moxi_newick {
+    uint64_t n_tips, n_nodes;
+    int rooted;
+    uint32_t *parent;     /* of each node: another node. MOXI_NONE for the root, and for entries of
+                           * an axis that are not in the tree */
+    moxi_str *tip;        /* the names of the tips */
+    uint8_t *tip_quoted;  /* of each tip, 1 when its name stood in quotes, so that an underscore in it
+                           * is one. NULL: none did */
+    double *length;       /* of the branch above each node. NULL: the tree has no lengths */
+    uint8_t *has_length;  /* a bitmap of the nodes that have one. NULL: all */
+    moxi_str *label;      /* the names of the internal nodes, from the first of them on; ptr is NULL for
+                           * one without. NULL: none has a name */
+    double *support;      /* of the branch above each internal node. NULL: the tree has none */
+    uint8_t *has_support; /* a bitmap of the internal nodes that have one. NULL: all */
+    moxi_str odd_number;  /* moxi_read_newick: ptr is NULL, or some numbers at internal nodes are from 0
+                           * to 100, and yet all were taken for names, because of this one */
+    moxi_allocator allocator;
+    void *memory;
+} moxi_newick;
+
+/* What the labels of internal nodes are. */
+enum {
+    MOXI_LABELS_AUTO = 0, /* see below */
+    MOXI_LABELS_NAME,     /* names */
+    MOXI_LABELS_SUPPORT   /* support values, when they are numbers, whatever their size */
+};
+
+typedef struct moxi_newick_options {
+    moxi_allocator allocator;
+    int node_labels;
+    /* Optional buffer that receives a message on failure, such as "line 1: a ',' or ')' is
+     * expected here (at character 17)". */
+    char *errbuf;
+    size_t errbuf_size;
+} moxi_newick_options;
+
+/* Reads one tree from Newick text. options may be NULL. MOXI_E_FORMAT when the text is none.
+ *
+ *   - A name can stand in single quotes, in which '' is one quote. An underscore is an
+ *     underscore, and not a blank. [...] is a comment.
+ *   - [&R] or [&U] before the tree says whether it is rooted. Without them it is when its root has
+ *     at most two children.
+ *   - With MOXI_LABELS_AUTO, a number at an internal node is a support value when all such numbers
+ *     of the tree are from 0 to 100, and otherwise a name; 'NUMBER:NAME' in quotes is both; of
+ *     NUMBER/NUMBER, the last is the support value, and the whole is the name. All else is a name,
+ *     and so is a number in quotes.
+ *   - Support values are also read from comments, as BEAST, FigTree, MrBayes, NHX and RAxML write
+ *     them, and from the second field of LENGTH:SUPPORT:PROBABILITY. One at the root or at a tip is
+ *     dropped.
+ *
+ * c/cli/docs/newick.md has all of it, with examples. */
+int moxi_read_newick(const char *text, size_t n, const moxi_newick_options *options, moxi_newick *out);
+
+/* What moxi_place_tips does about tips that are not on the axis, which can be added. */
+enum {
+    MOXI_TIPS_PRUNE = 1,                 /* leaves them out, and not an error */
+    MOXI_TIPS_UNDERSCORES_AS_BLANKS = 2  /* a name without quotes can also be that of an entry which has
+                                          * blanks for its underscores */
+};
+
+/* What it has found. The names are those in the tree; ptr is NULL for none. */
+typedef struct moxi_tips {
+    uint64_t n_found, n_unknown;
+    moxi_str unknown;       /* the first one that is not on the axis */
+    uint64_t n_with_blanks; /* how many would be with MOXI_TIPS_UNDERSCORES_AS_BLANKS */
+    moxi_str with_blanks;
+    moxi_str twice;         /* a tip that occurs twice, which is always an error */
+} moxi_tips;
+
+/* Gives a tree the entries of an axis as its tips, in their order: what the arrays of
+ * moxi_tree_spec need. ids are the identifiers. Entries need not be in the tree. Internal nodes
+ * that have no tip left below them go, and all others stay, with their lengths, also those with one
+ * child. MOXI_E_ARG when a tip is not on the axis, unless it is pruned, when one occurs twice, or when
+ * none is on the axis. report and err may be NULL. The names in `out` are those of `tree` and of
+ * ids, which have to stay as long. */
+int moxi_place_tips(const moxi_newick *tree, const moxi_str *ids, uint64_t n_ids, int how, moxi_newick *out,
+                    moxi_tips *report, char *err, size_t err_size);
+
+/* Reads a tree of a file, with the identifiers of its axis as the names of the tips. */
+int moxi_read_tree(moxi_file *file, uint32_t number, moxi_newick *out);
+
+/* Writes a tree as Newick text that ends with a semicolon, and that moxi_read_newick reads back:
+ * 'SUPPORT:NAME' when a node has both, and [&support=...] for a value that is not from 0 to 100;
+ * names in quotes when they have an underscore or a mark, and those that begin like a number; and
+ * [&R] or [&U] when the shape of the tree says otherwise. Entries that are not in the tree are left
+ * out, and so are lengths and support values that are infinite or NaN. MOXI_E_ARG when no entry is in
+ * the tree; MOXI_E_FORMAT when `parent` is not a tree, see moxi_check_tree. What else Newick text
+ * cannot hold are lengths or support values that no node has, a support value at the root, an empty
+ * name, and a name such as 95:x next to no support value, which is read as both. */
+int moxi_write_newick(const moxi_newick *tree, const moxi_sink *sink, char *err, size_t err_size);
+
+void moxi_free_newick(moxi_newick *tree);
+
 #ifndef MOXI_NO_WRITER
 
 /* ======================================================================== */
@@ -583,13 +698,6 @@ void moxi_free_sparse(moxi_file *file, moxi_sparse *matrix);
 /* ======================================================================== */
 
 typedef struct moxi_writer moxi_writer;
-
-/* Sequential output. write appends n bytes and returns 0, or non-zero on
- * failure. */
-typedef struct moxi_sink {
-    int (*write)(void *ctx, const void *buf, size_t n);
-    void *ctx;
-} moxi_sink;
 
 /* What moxi_writer_open_path does when another writer is at the same path. */
 enum {
@@ -732,8 +840,8 @@ int moxi_stored_type(const moxi_values *values, uint64_t n, uint8_t *type);
 
 /* ---- objects ------------------------------------------------------------- */
 
-/* The first axis added is the sample axis, with the name MOXI_SAMPLES. No other axis can have a
- * name that means the samples (moxi_means_samples). is_feature says whether the entries are features:
+/* The first axis added is the sample axis, with the name MOXI_SAMPLES. All other objects need names
+ * of their own; see moxi_same_name. is_feature says whether the entries are features:
  * what is measured in samples, such as taxa, genes or metabolites. It is 0 for the samples. */
 int moxi_add_axis(moxi_writer *writer, const char *name, size_t name_len, int is_feature,
                   uint32_t ids_array, uint32_t *axis_no);
@@ -760,7 +868,7 @@ int moxi_add_attr(moxi_writer *writer, uint8_t owner_type, uint32_t owner,
  *
  *   file_written  microseconds since 1970-01-01T00:00:00Z
  *   file_writer   the program writing the file, with its version, for
- *                 example "mieco 1.2.0 (moxi-c 0.9.0)" */
+ *                 example "mieco 1.2.0 (moxi-c 0.10.0)" */
 int moxi_set_file_written(moxi_writer *writer, int64_t microseconds);
 int moxi_set_file_writer(moxi_writer *writer, const char *program);
 

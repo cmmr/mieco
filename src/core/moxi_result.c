@@ -149,7 +149,7 @@ typedef struct {
   const char  *axis_name[64];
   mi_node     *entries[64];
   int          is_feature[64];
-  mi_names_t   matrices, fields;   // Names taken: of matrices, and of fields of the samples.
+  mi_names_t   names, fields;      // Names taken: of axes, matrices, trees and classifications, and of fields of the samples.
   place_t     *place;
   int          n_places, cap;
   const char  *object;     // mi_result_object()'s
@@ -167,14 +167,6 @@ static void set_place (put_t *p, const mi_node *x, const char *from) {
   }
   p->place[p->n_places].x      = x;
   p->place[p->n_places++].from = from;
-}
-
-// `name`, or with _2, _3, ... when that is taken. Taken from now on.
-static const char *own_name (mi_names_t *taken, const char *name) {
-  const char *own = name;
-  for (int k = 2; mi_names_find(taken, own) >= 0; k++) own = mi_text("%s_%d", name, k);
-  mi_names_add(taken, own);
-  return own;
 }
 
 static int has_tab (const char *s) { return strchr(s, '\t') != NULL; }
@@ -203,10 +195,8 @@ static void describe (put_t *p, uint8_t type, uint32_t owner, const char *method
 
 // A new axis of the result's own, not of features.
 static int new_axis (put_t *p, const char *name, mi_node *entries) {
-  mi_names_t taken = { NULL, 0, 0 };
-  for (int k = 0; k < p->n_axes; k++) mi_names_add(&taken, p->axis_name[k]);
   if (p->n_axes == 64) mi_error("The result has too many tables for one file."); // # nocov
-  name = own_name(&taken, name);
+  name = mi_moxi_own(&p->names, name);
   uint32_t no;
   mi_moxi_ok(p->w, moxi_add_axis(p->w, name, strlen(name), 0, mi_moxi_strings(p->w, entries->v.s, entries->n), &no));
   p->axis_name[p->n_axes] = name;
@@ -264,6 +254,7 @@ static void put_dist (put_t *p, const mi_node *x, const char *name, const char *
   if (n < 1 || (double) n * (n - 1) / 2 != (double) x->n || x->type != MI_T_DOUBLE) return;
   if (labels && (labels->type != MI_T_STRING || labels->n != (size_t) n)) labels = NULL;
   uint32_t *map;
+  name = mi_moxi_own(&p->names, name);
   int       axis = side_axis(p, labels, n, mi_text("%s_items", name), &map);
 
   // As compressed rows: row i has columns 0 .. i - 1, and nothing on the diagonal.
@@ -285,7 +276,6 @@ static void put_dist (put_t *p, const mi_node *x, const char *name, const char *
   uint32_t         no;
   memset(&ms, 0, sizeof ms);
   memset(&c,  0, sizeof c);
-  name = own_name(&p->matrices, name);
   ms.name      = name;
   ms.name_len  = strlen(name);
   ms.row_axis  = ms.col_axis = (uint32_t) axis;
@@ -336,7 +326,8 @@ static void put_field (put_t *p, int axis, const char *name, const mi_node *x, c
   if (x && !has_tab(name) && !has_tab(p->axis_name[axis])) set_place(p, x, mi_text("field\t%s\t%s", p->axis_name[axis], name));
 }
 
-// A matrix of numbers. `ord`: an ordination's scores, whose columns are components.
+// A matrix of numbers. `ord`: an ordination's scores, whose columns are components. The matrix has
+// the name, and an axis that is made for it that name with _rows or _cols, as moxi's own program has them.
 // Returns the axis of its columns, or -1.
 static int put_matrix (put_t *p, const mi_node *x, const char *name, const char *method, const char *title, int ord) {
 
@@ -350,16 +341,16 @@ static int put_matrix (put_t *p, const mi_node *x, const char *name, const char 
     if (dn && dn->type == MI_T_LIST && dn->n == 2 && dn->v.list[k]->type == MI_T_STRING && dn->v.list[k]->n == (size_t) n[k]) side[k] = dn->v.list[k];
   }
   if ((double) n[0] * n[1] != (double) x->n) return -1; // # nocov
+  name    = mi_moxi_own(&p->names, name);
   axis[0] = side_axis(p, side[0], n[0], mi_text("%s_rows", name), &map[0]);
-  if (ord) axis[1] = new_axis(p, name, can_name(side[1]) ? (mi_node *) side[1] : numbered(n[1]));
-  else     axis[1] = side_axis(p, side[1], n[1], mi_text("%s_columns", name), &map[1]);
+  if (ord) axis[1] = new_axis(p, mi_text("%s_cols", name), can_name(side[1]) ? (mi_node *) side[1] : numbered(n[1]));
+  else     axis[1] = side_axis(p, side[1], n[1], mi_text("%s_cols", name), &map[1]);
 
   moxi_matrix_spec ms;
   moxi_cells       c;
   uint32_t         no;
   memset(&ms, 0, sizeof ms);
   memset(&c,  0, sizeof c);
-  name = own_name(&p->matrices, name);
   ms.name     = name;
   ms.name_len = strlen(name);
   ms.row_axis = (uint32_t) axis[0];
@@ -435,7 +426,7 @@ static void put_table (put_t *p, const mi_node *x, const char *name, const char 
   for (size_t j = 0; j < x->n; j++) {
     const mi_node *v    = x->v.list[j];
     const char    *name = names->v.s[j] && *names->v.s[j] ? names->v.s[j] : mi_text("V%d", (int) j + 1);
-    const char    *own  = own_name(&taken, name);
+    const char    *own  = mi_moxi_own_field(&taken, name);
     uint32_t       ref  = as_refs(p, v, name);
     if (ref == MOXI_NONE) { put_field(p, axis, own, v, v); continue; }
     mi_moxi_ok(p->w, moxi_add_field(p->w, MOXI_OWNER_AXIS, (uint32_t) axis, own, strlen(own), ref, MOXI_NONE, NULL));
@@ -456,7 +447,7 @@ static void put_values (put_t *p, const mi_node *x, const char *name) {
   for (size_t k = 0; k < names->n; k++) where[at[k]] = (int) k;
   mi_node bare = *x;
   bare.n_attr = 0;
-  name = own_name(&p->fields, name);
+  name = mi_moxi_own_field(&p->fields, name);
   put_field(p, 0, name, same ? x : NULL, same ? &bare : mi_take(&bare, where, n));
   if (same && !has_tab(p->axis_name[0])) set_place(p, names, mi_text("entries\t%s", p->axis_name[0]));
 }
@@ -512,17 +503,18 @@ static void put_result (put_t *p, const mi_node *x, const char *fn) {
     int            axis = -1;
     for (int k = 0; k < p->n_axes; k++) if (p->is_feature[k]) { axis = k; break; }
     if (axis < 0 && can_name(tips)) {
-      mi_moxi_ok(p->w, moxi_add_axis(p->w, "features", 8, 1, mi_moxi_strings(p->w, tips->v.s, tips->n), NULL));
+      const char *own = mi_moxi_own(&p->names, "features");
+      mi_moxi_ok(p->w, moxi_add_axis(p->w, own, strlen(own), 1, mi_moxi_strings(p->w, tips->v.s, tips->n), NULL));
       axis = p->n_axes++;
-      p->axis_name[axis] = "features";
+      p->axis_name[axis] = own;
       p->entries[axis]   = (mi_node *) tips;
     }
     if (axis < 0) return;
-    mi_names_t taken = { NULL, 0, 0 };
-    moxi_info  info;
+    int       others = 0;
+    moxi_info info;
     moxi_get_info(p->s, &info);
-    for (uint32_t k = 0; k < info.n_trees; k++) { moxi_tree t; moxi_get_tree(p->s, k, &t); if (t.axis == (uint32_t) axis) mi_names_add(&taken, copy_of(t.name)); }
-    uint32_t no = mi_moxi_add_tree(p->w, (uint32_t) axis, taken.n ? own_name(&taken, name) : "phylogeny", x, p->entries[axis], NULL);
+    for (uint32_t k = 0; k < info.n_trees; k++) { moxi_tree t; moxi_get_tree(p->s, k, &t); others |= t.axis == (uint32_t) axis; }
+    uint32_t no = mi_moxi_add_tree(p->w, (uint32_t) axis, mi_moxi_own(&p->names, others ? name : "phylogeny"), x, p->entries[axis], NULL);
     if (no != MOXI_NONE) describe(p, MOXI_OWNER_TREE, no, fn, title);
     return;
   }
@@ -721,7 +713,7 @@ static moxi_file *build (moxi_file *s, const mi_node *x, const mi_result_from_t 
     p.is_feature[k] = a.is_feature;
     p.n_axes++;
   }
-  for (uint32_t k = 0; k < info.n_matrices; k++) { moxi_matrix m; moxi_get_matrix(s, k, &m); mi_names_add(&p.matrices, copy_of(m.name)); }
+  p.names = mi_moxi_names(s, NULL, 0);
   uint32_t first, count;
   moxi_fields_of(s, MOXI_OWNER_AXIS, 0, &first, &count);
   for (uint32_t k = first; k < first + count; k++) { moxi_field f; moxi_get_field(s, k, &f); mi_names_add(&p.fields, copy_of(f.name)); }
@@ -743,7 +735,7 @@ static moxi_file *build (moxi_file *s, const mi_node *x, const mi_result_from_t 
     p.n_source = 0;
     put_dist(&p, from->dm, "distances", NULL, NULL, 0);
     p.n_source = n_was;
-    if (p.n_places > n_place) source[p.n_source++] = p.matrices.s[p.matrices.n - 1];
+    if (p.object) source[p.n_source++] = p.object;
     p.place    = was;
     p.n_places = n_place;
     p.cap      = 0;

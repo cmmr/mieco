@@ -31,9 +31,9 @@ typedef struct {
                           // none.
   mi_node    *tree;       // Of class "phylo", numbered as read_tree()'s. NULL:
                           // none.
-  const char *more_trees, *more_taxonomies;   // Why there is none, to be said as
-                          // a warning by who wants it: several, with no usual
-                          // name; else NULL.
+  const char *more_trees, *more_taxonomies;   // To be said as a warning by who wants
+                          // it: there are several, with no usual name, and the
+                          // first is taken; else NULL.
 } mi_moxi_t;
 
 // A moxi file: the n bytes at `bytes`, or, when they are NULL, the file `path`,
@@ -69,9 +69,13 @@ mi_node *mi_moxi_distances(moxi_file *f, const char *matrix, const mi_source_t *
 int      mi_is_category(const mi_node *x);
 mi_node *mi_category_negative(const mi_node *x);
 
+// The field of an owner that is called so, whatever the case of the letters A to Z, or MOXI_NONE: no two
+// of one owner can have names that differ in that alone.
+uint32_t mi_moxi_field(const moxi_file *f, uint8_t owner_type, uint32_t owner, const char *name);
+
 // The tree (`trees`), or the classification, of an axis that mi_moxi_parts() takes: the one
-// called "phylogeny" ("taxonomy"), else the only one. MOXI_NONE: there is none, or `several`
-// says that there are more, and which.
+// called "phylogeny" ("taxonomy"), in any letter case, else the first. MOXI_NONE: there is none.
+// `several`: as `more_trees` above, or NULL.
 uint32_t mi_moxi_pick(moxi_file *f, uint32_t axis, int trees, const char **several);
 
 // A column of a file, as mi_moxi_parts() has them.

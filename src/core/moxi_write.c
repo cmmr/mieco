@@ -58,6 +58,108 @@ void mi_moxi_text (moxi_writer *w, uint8_t owner_type, uint32_t owner, const cha
 
 
 //======================================================
+// Names.
+//======================================================
+static int same_name (const char *a, const char *b) { return moxi_same_name(a, strlen(a), b, strlen(b)); }
+
+static int is_taken (const mi_names_t *taken, const char *name) {
+  for (int k = 0; k < taken->n; k++) if (same_name(taken->s[k], name)) return 1;
+  return 0;
+}
+
+// A name that the format keeps for something else, or whose own two for that something has.
+static int is_kept (const mi_names_t *taken, const char *name) {
+  static const char *const ENDS[] = { "_attached_rows", "_attached_cols" };
+  size_t n = strlen(name);
+  for (int k = 0; k < 2; k++) {
+    if (n >= strlen(ENDS[k]) && same_name(name + n - strlen(ENDS[k]), ENDS[k])) return 1;
+    if (is_taken(taken, mi_text("%s%s", name, ENDS[k]))) return 1;
+  }
+  return moxi_means_samples(name, n);
+}
+
+static const char *own_name (mi_names_t *taken, const char *name, int object) {
+  const char *own = name;
+  for (int k = 2; is_taken(taken, own) || (object && is_kept(taken, own)); k++) own = mi_text("%s_%d", name, k);
+  mi_names_add(taken, own);
+  return own;
+}
+
+const char *mi_moxi_own       (mi_names_t *taken, const char *name) { return own_name(taken, name, 1); }
+const char *mi_moxi_own_field (mi_names_t *taken, const char *name) { return own_name(taken, name, 0); }
+
+mi_names_t mi_moxi_names (moxi_file *f, const moxi_object *drop, uint32_t n_drop) {
+  mi_names_t all = { NULL, 0, 0 };
+  moxi_info  info;
+  moxi_get_info(f, &info);
+  const struct { uint8_t kind; uint32_t n; } OF[] = {
+    { MOXI_OWNER_AXIS, info.n_axes }, { MOXI_OWNER_MATRIX, info.n_matrices }, { MOXI_OWNER_TREE, info.n_trees }, { MOXI_OWNER_HIERARCHY, info.n_hierarchies } };
+  for (int j = 0; j < 4; j++)
+    for (uint32_t k = 0; k < OF[j].n; k++) {
+      moxi_axis      a;
+      moxi_matrix    m;
+      moxi_tree      t;
+      moxi_hierarchy h;
+      moxi_str       name;
+      int            goes = 0;
+      for (uint32_t i = 0; i < n_drop; i++) goes |= drop[i].kind == OF[j].kind && drop[i].number == k;
+      if (goes) continue;
+      if (j == 0)      { moxi_get_axis(f, k, &a);      name = a.name; }
+      else if (j == 1) { moxi_get_matrix(f, k, &m);    name = m.name; }
+      else if (j == 2) { moxi_get_tree(f, k, &t);      name = t.name; }
+      else             { moxi_get_hierarchy(f, k, &h); name = h.name; }
+      mi_names_add(&all, mi_text("%.*s", (int) name.len, name.ptr));
+    }
+  return all;
+}
+
+// With the letters A to Z in lower case.
+static const char *lower (const char *s) {
+  size_t n   = strlen(s);
+  char  *out = (char *) mi_alloc(n + 1, 1);
+  for (size_t k = 0; k <= n; k++) out[k] = (char) (s[k] >= 'A' && s[k] <= 'Z' ? s[k] + ('a' - 'A') : s[k]);
+  return out;
+}
+
+// The n names `s`, each of which that is there before with a number after it: mi_make_unique(), for which
+// letter case counts.
+static const char *const *unique_names (const char **s, int n, const char *between) {
+  const char **low = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
+  mi_names_t   own = { NULL, 0, 0 };
+  int         *at, some = 0;
+  for (int k = 0; k < n; k++) low[k] = lower(s[k]);
+  mi_match_names(low, n, low, n, &at);
+  for (int k = 0; k < n; k++) some |= at[k] != k;
+  if (!some) return s;
+  for (int k = 0; k < n; k++) mi_names_add(&own, low[k]);
+  for (int k = 0; k < n; k++)
+    for (int j = 1; at[k] != k; j++) {
+      const char *t   = mi_text("%s%s%d", s[k], between, j);
+      int         was = own.n;
+      mi_names_add(&own, lower(t));
+      if (own.n > was) { s[k] = t; break; }
+    }
+  return s;
+}
+
+const char *const *mi_moxi_columns (const mi_node *names) {
+  const char **s = (const char **) mi_alloc(names->n + 1, sizeof(char *));
+  for (size_t k = 0; k < names->n; k++) s[k] = !names->v.s[k] ? "NA" : *names->v.s[k] ? names->v.s[k] : mi_text("V%d", (int) k + 1);
+  return unique_names(s, (int) names->n, ".");
+}
+
+const char *const *mi_moxi_ranks (const mi_node *taxonomy, int *n) {
+  const mi_node *dim = mi_node_attr(taxonomy, "dim"), *dn = mi_node_attr(taxonomy, "dimnames");
+  if (taxonomy->type != MI_T_STRING || !dim || dim->n != 2) mi_input_error("taxonomy", NULL, "`taxonomy` must be a table of text, features by ranks.");
+  const mi_node *own = dn && dn->v.list[1]->type == MI_T_STRING ? dn->v.list[1] : NULL;
+  *n = mi_int_of(dim, 1);
+  const char **s = (const char **) mi_alloc((size_t) *n + 1, sizeof(char *));
+  for (int k = 0; k < *n; k++) s[k] = own && own->v.s[k] && *own->v.s[k] ? own->v.s[k] : mi_text("Rank%d", k + 1);
+  return unique_names(s, *n, "_");
+}
+
+
+//======================================================
 // Columns.
 //======================================================
 static const int NO_INT = MI_NA_INT;
@@ -240,9 +342,7 @@ static uint32_t add_refs (moxi_writer *w, const int *at, int n, uint32_t axis) {
 }
 
 // The field of the samples of `f` that is called so, or MOXI_NONE.
-static uint32_t samples_field (moxi_file *f, const char *name) {
-  return f ? moxi_find_field(f, MOXI_OWNER_AXIS, 0, name, strlen(name)) : MOXI_NONE;
-}
+static uint32_t samples_field (moxi_file *f, const char *name) { return f ? mi_moxi_field(f, MOXI_OWNER_AXIS, 0, name) : MOXI_NONE; }
 
 // The column `x`, whose namesake in `from` refers to an axis (the site of each sample, say),
 // as references to it, too; MOXI_NONE when that refers to none, or `x` has another value.
@@ -307,10 +407,10 @@ static void add_data (moxi_writer *w, uint32_t axis, const mi_node *data, const 
   if (data->type != MI_T_LIST || !names || !data->n) return;
   size_t n_rows = data->v.list[0]->type == MI_T_LIST || !mi_node_attr(data->v.list[0], "dim") ? data->v.list[0]->n : rows ? rows->n : 0;
   int   *at     = rows_for(ids, n, rows, n_rows, "data", "sample");
-  const char *const *unique = mi_make_unique(names->v.s, (int) data->n);
+  const char *const *unique = mi_moxi_columns(names);
   for (size_t j = 0; j < data->n; j++) {
     const mi_node *x    = data->v.list[j];
-    const char    *name = unique[j] && *unique[j] ? unique[j] : mi_text("V%d", (int) j + 1);
+    const char    *name = unique[j];
     uint32_t       no   = mi_node_attr(x, "dim") ? MOXI_NONE : add_as_before(w, taken(x, at, n), name, from), field;
     if (no == MOXI_NONE && !mi_node_attr(x, "dim")) no = mi_moxi_column(w, taken(x, at, n));
     if (no == MOXI_NONE) { mi_warning("`data`: the column \"%s\" was left out: a file has no type for it.", name); continue; }
@@ -327,11 +427,11 @@ static void add_data (moxi_writer *w, uint32_t axis, const mi_node *data, const 
   }
 }
 
-static void add_taxonomy (moxi_writer *w, uint32_t axis, const mi_node *tax, const char *const *ids, int n) {
-  const mi_node *dim = mi_node_attr(tax, "dim"), *dn = mi_node_attr(tax, "dimnames");
-  if (tax->type != MI_T_STRING || !dim || dim->n != 2) mi_input_error("taxonomy", NULL, "`taxonomy` must be a table of text, features by ranks.");
-  int            rows = mi_int_of(dim, 0), p = mi_int_of(dim, 1);
-  const mi_node *row  = dn ? dn->v.list[0] : NULL, *ranks = dn && dn->v.list[1]->type == MI_T_STRING ? dn->v.list[1] : NULL;
+static void add_taxonomy (moxi_writer *w, uint32_t axis, const char *name, const mi_node *tax, const char *const *ids, int n) {
+  int                p;
+  const char *const *ranks = mi_moxi_ranks(tax, &p);
+  const mi_node     *dn    = mi_node_attr(tax, "dimnames"), *row = dn ? dn->v.list[0] : NULL;
+  int                rows  = mi_int_of(mi_node_attr(tax, "dim"), 0);
   int           *at   = rows_for(ids, n, row, (size_t) rows, "taxonomy", "feature");
   uint32_t      *field = (uint32_t *) mi_alloc((size_t) p + 1, sizeof(uint32_t));
   const char   **s     = (const char **) mi_alloc((size_t) n + 1, sizeof(const char *));
@@ -341,9 +441,9 @@ static void add_taxonomy (moxi_writer *w, uint32_t axis, const mi_node *tax, con
       s[i] = at[i] < 0 ? NULL : tax->v.s[at[i] + (size_t) rows * (size_t) j];
       if (s[i] && !*s[i]) s[i] = NULL;
     }
-    add_field(w, axis, ranks && ranks->v.s[j] && *ranks->v.s[j] ? ranks->v.s[j] : mi_text("Rank%d", j + 1), mi_moxi_strings(w, s, (size_t) n), &field[j]);
+    add_field(w, axis, ranks[j], mi_moxi_strings(w, s, (size_t) n), &field[j]);
   }
-  mi_moxi_ok(w, moxi_add_hierarchy(w, "taxonomy", 8, axis, field, NULL, (uint32_t) p, NULL));
+  mi_moxi_ok(w, moxi_add_hierarchy(w, name, strlen(name), axis, field, NULL, (uint32_t) p, NULL));
 }
 
 // What a "phylo" has of a tree. NULL edges: it is none.
@@ -493,15 +593,15 @@ static void sort_triplets (const mi_table_t *t, int **offsets, int **rows, doubl
   *n       = m;
 }
 
-static void add_counts (moxi_writer *w, const mi_study_t *s, const mi_table_t *t, int margin, uint32_t col_axis, const uint32_t *map, uint32_t *no) {
+static void add_counts (moxi_writer *w, const char *name, const mi_table_t *t, int margin, uint32_t col_axis, const uint32_t *map, uint32_t *no) {
 
   const double     na = MI_NA_REAL;
   moxi_matrix_spec ms;
   moxi_cells       c;
   memset(&ms, 0, sizeof ms);
   memset(&c,  0, sizeof c);
-  ms.name     = s->matrix;
-  ms.name_len = strlen(s->matrix);
+  ms.name     = name;
+  ms.name_len = strlen(name);
   ms.col_axis = col_axis;
   ms.row_map  = ms.col_map = MOXI_NONE;
   ms.n_rows   = (uint64_t) (margin == 1 ? t->n_rows : t->n_cols);
@@ -568,7 +668,9 @@ uint32_t mi_moxi_add_tree (moxi_writer *w, uint32_t axis, const char *name, cons
   return add_tree(w, axis, name, &p, tip, (int) ids->n);
 }
 
-void mi_moxi_add_taxonomy (moxi_writer *w, uint32_t axis, const mi_node *taxonomy, const mi_node *ids) { add_taxonomy(w, axis, taxonomy, ids->v.s, (int) ids->n); }
+void mi_moxi_add_taxonomy (moxi_writer *w, uint32_t axis, const char *name, const mi_node *taxonomy, const mi_node *ids) {
+  add_taxonomy(w, axis, name, taxonomy, ids->v.s, (int) ids->n);
+}
 
 void mi_moxi_add_study (moxi_writer *w, const mi_study_t *s, mi_study_at_t *at) {
 
@@ -613,14 +715,17 @@ void mi_moxi_add_study (moxi_writer *w, const mi_study_t *s, mi_study_at_t *at) 
     }
   }
 
+  // (The matrix's name is the caller's: the others give way.)
+  mi_names_t  taken  = { NULL, 0, 0 };
+  const char *matrix = s->counts ? mi_moxi_own(&taken, s->matrix) : NULL;
   at->samples = add_axis(w, MOXI_SAMPLES, 0, ids, n, s->counts ? "counts" : "data", "sample");
   if (s->data) add_data(w, at->samples, s->data, ids, n, NULL);
   if (!s->counts) return;
-  at->features = add_axis(w, "features", 1, features, all, map ? "tree" : "counts", "feature");
-  if (s->taxonomy) add_taxonomy(w, at->features, s->taxonomy, features, all);
-  add_counts(w, s, &t, margin, at->features, map, &at->matrix);
+  at->features = add_axis(w, mi_moxi_own(&taken, "features"), 1, features, all, map ? "tree" : "counts", "feature");
+  if (s->taxonomy) add_taxonomy(w, at->features, mi_moxi_own(&taken, "taxonomy"), s->taxonomy, features, all);
+  add_counts(w, matrix, &t, margin, at->features, map, &at->matrix);
   if (are_counts(t.values)) mi_moxi_text(w, MOXI_OWNER_MATRIX, at->matrix, "value_type", "count");
-  if (p.edge) (void) add_tree(w, at->features, "phylogeny", &p, tip, all);
+  if (p.edge) (void) add_tree(w, at->features, mi_moxi_own(&taken, "phylogeny"), &p, tip, all);
 }
 
 

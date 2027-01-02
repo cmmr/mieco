@@ -33,10 +33,29 @@ typedef struct {
   uint32_t matrix;
 } mi_study_at_t;
 
+// Names. The axes, matrices, trees and classifications of a file have one set of names, in which
+// the case of the letters A to Z tells no two apart (moxi_same_name()); and so have the fields of one owner.
+//
+// mi_moxi_names(): those of the objects of `f`, but for the `n_drop` ones at `drop`, which go.
+// mi_moxi_own(): `name` for a new object, or with _2, _3, ... after it when that is taken, or is one that
+//   it can't have: `samples` and `sample`, which are for the first axis alone, and what ends with
+//   `_attached_rows` or `_attached_cols`, which stand for the fields of a matrix; or when something in the
+//   file is called NAME_attached_rows or _cols. Taken from now on.
+// mi_moxi_own_field(): the same for a field, which can have any name.
+mi_names_t  mi_moxi_names(moxi_file *f, const moxi_object *drop, uint32_t n_drop);
+const char *mi_moxi_own(mi_names_t *taken, const char *name);
+const char *mi_moxi_own_field(mi_names_t *taken, const char *name);
+
+// The names of the fields that the columns `names` of a data frame get: V1, V2, ... without one, and
+// with .1, .2, ... after it for one that is there before (mi_make_unique()). And those of the ranks of a
+// taxonomy, as many as it has columns: Rank1, Rank2, ..., and _1, _2, ....
+const char *const *mi_moxi_columns(const mi_node *names);
+const char *const *mi_moxi_ranks(const mi_node *taxonomy, int *n);
+
 // Adds a study to a writer that has nothing yet. An input error of the argument
 // `counts`, `data`, `taxonomy` or `tree` when one can't be kept: two samples of one
 // name, say. Axes are named "samples" and "features"; the tree "phylogeny", and the
-// classification "taxonomy".
+// classification "taxonomy"; or, where the matrix is called so, as mi_moxi_own() has it.
 void mi_moxi_add_study(moxi_writer *w, const mi_study_t *s, mi_study_at_t *at);
 
 // The columns of a data frame as fields of an axis whose entries have the names `ids`.
@@ -50,8 +69,8 @@ void mi_moxi_add_data(moxi_writer *w, uint32_t axis, const mi_node *data, const 
 // their names added there, unless none is one. (Distances are as they were: the nodes stay.)
 uint32_t mi_moxi_add_tree(moxi_writer *w, uint32_t axis, const char *name, const mi_node *tree, const mi_node *ids, mi_names_t *lost);
 
-// A classification of an axis, "taxonomy", and its ranks as fields.
-void mi_moxi_add_taxonomy(moxi_writer *w, uint32_t axis, const mi_node *taxonomy, const mi_node *ids);
+// A classification of an axis, called `name`, and its ranks as fields (mi_moxi_ranks()).
+void mi_moxi_add_taxonomy(moxi_writer *w, uint32_t axis, const char *name, const mi_node *taxonomy, const mi_node *ids);
 
 // A writer of a dataset in memory, and the dataset that it makes, both kept
 // until the call ends (mi_moxi_keep()). `check`: every rule of the format, when it is
@@ -80,7 +99,7 @@ void mi_biom_write(const mi_out_t *out, moxi_file *f, uint32_t matrix, int table
 // is NULL, to the file `path` (UTF-8 on Windows), which is complete or absent.
 void mi_moxi_save(const mi_out_t *out, const char *path, moxi_file *f, double date);
 
-// What files say wrote them: "mieco 0.1.0 (moxi-c 0.9.0)", and "mieco 0.1.0".
+// What files say wrote them: "mieco 0.1.0 (moxi-c 0.10.0)", and "mieco 0.1.0".
 const char *mi_moxi_program(void);
 const char *mi_program(void);
 

@@ -272,7 +272,10 @@ const mi_node *mi_dataset_args (const char *fn, const mi_arg_t *table, const mi_
         if (d->part.tree) mi_node_set_attr(NULL, own, "tree", d->part.tree);
       }
       static const char *const ROLLS[] = { "count_rollup", "lefse", "da_test", "da_sensitivity", "plot_abundance", "plot_composition" };
-      if (is_one_of(fn, ROLLS, 6)) mi_node_set_attr(NULL, own, ".taxonomy", d->part.taxonomy ? d->part.taxonomy : mi_node_logical(NULL, MI_NA_INT));
+      if (is_one_of(fn, ROLLS, 6)) {
+        if (d->part.more_taxonomies) mi_warning("%s", d->part.more_taxonomies);
+        mi_node_set_attr(NULL, own, ".taxonomy", d->part.taxonomy ? d->part.taxonomy : mi_node_logical(NULL, MI_NA_INT));
+      }
       x = own;
     }
     else if (holds_dataset(x)) x = each_counts(x);

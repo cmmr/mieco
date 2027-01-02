@@ -3126,6 +3126,74 @@ static void test_related (void) {
   mi_pool_free(pool);
 }
 
+static int call_names (void) {
+  if (MI_GUARD()) {
+    mi_names_t taken = { NULL, 0, 0 };
+    mi_names_add(&taken, "Pca");
+    mi_names_add(&taken, "pcoa_attached_COLS");
+    CHECK(strcmp(mi_moxi_own(&taken, "pca"),  "pca_2")  == 0 && strcmp(mi_moxi_own(&taken, "PCA"), "PCA_3") == 0);
+    CHECK(strcmp(mi_moxi_own(&taken, "pcoa"), "pcoa_2") == 0);   // (`pcoa_attached_cols` stands for the fields of such a matrix.)
+    CHECK(strcmp(mi_moxi_own(&taken, "samples"), "samples_2") == 0 && strcmp(mi_moxi_own(&taken, "SAMPLE"), "SAMPLE_2") == 0);
+    taken.n = 0;
+    CHECK(strcmp(mi_moxi_own_field(&taken, "samples"), "samples") == 0 && strcmp(mi_moxi_own_field(&taken, "Samples"), "Samples_2") == 0);
+  }
+  return mi_end();
+}
+
+// The names of a file's objects are one set, and letter case tells no two apart: what gives way is not the matrix.
+static void test_names (void) {
+  CHECK(call_names() == MI_OK);
+  static const char *const MATRIX[] = { "counts", "Features", "TAXONOMY", "Phylogeny", "Sample", "x_Attached_rows" };
+  static const char *const WANT[][4] = {   // The matrix, the features, the classification, the tree.
+    { "counts", "features", "taxonomy", "phylogeny" }, { "Features", "features_2", "taxonomy", "phylogeny" }, { "TAXONOMY", "features", "taxonomy_2", "phylogeny" },
+    { "Phylogeny", "features", "taxonomy", "phylogeny_2" }, { "Sample_2", "features", "taxonomy", "phylogeny" }, { "x_Attached_rows_2", "features", "taxonomy", "phylogeny" } };
+  static const char *const ARGS[] = { "counts", "matrix", "data", "taxonomy", "tree" }, *const SAVE[] = { "x", "to", "out", "date" }, *const OPEN[] = { "file" }, *const NEWICK[] = { "newick" };
+  static const char *const COLUMNS[] = { "Who", "who", "" }, *const RANKS[] = { "Rank", "rank" }, *const TAX[] = { "a", "b", "c", "d" };
+  const char    *path = "test_core.moxi";
+  double         v[16];
+  mi_pool       *pool = mi_pool_new();
+  for (int k = 0; k < 16; k++) v[k] = k % 5 + 1;
+  mi_node       *x = named_matrix(pool, v, 4, 4), *tax = mi_node_new(pool, MI_T_STRING, 8), *a = NULL, *tree = NULL;
+  const mi_node *dn = mi_node_attr(x, "dimnames");
+  for (int k = 0; k < 8; k++) tax->v.s[k] = TAX[k % 4];
+  mi_node *dim = mi_node_new(pool, MI_T_INTEGER, 2), *names = mi_node_new(pool, MI_T_LIST, 2);
+  dim->v.i[0]      = 4;
+  dim->v.i[1]      = 2;
+  names->v.list[0] = dn->v.list[1];
+  names->v.list[1] = text_node(pool, RANKS, 2);
+  mi_node_set_attr(pool, tax, "dim", dim);
+  mi_node_set_attr(pool, tax, "dimnames", names);
+  mi_node *const cols[] = { text_node(pool, TAX, 4), text_node(pool, TAX, 4), text_node(pool, TAX, 4) };
+  mi_node *data = call_list(pool, 3, COLUMNS, cols);
+  mi_node_set_attr(pool, data, "row.names", dn->v.list[0]);
+  mi_node_set_attr(pool, data, "class", mi_node_string(pool, "data.frame"));
+  char newick[128];
+  const char *const *f = dn->v.list[1]->v.s;
+  snprintf(newick, sizeof newick, "((%s:1,%s:2):1,(%s:1,%s:1):2);", f[0], f[1], f[2], f[3]);
+  mi_node *const text[] = { mi_node_string(pool, newick) };
+  CHECK(mieco_call("read_tree", call_list(pool, 1, NEWICK, text), pool, &tree) == MIECO_OK && tree);
+  for (int k = 0; tree && k < 6; k++) {
+    mi_node *const study[] = { x, mi_node_string(pool, MATRIX[k]), data, tax, tree };
+    mi_node       *ds = NULL;
+    CHECK(mieco_call(".dataset", call_list(pool, 5, ARGS, study), pool, &ds) == MIECO_OK && ds);
+    if (!ds) { printf("  %s: %s\n", MATRIX[k], mieco_error()); continue; }
+    mi_node *const save[] = { ds, mi_node_string(pool, "moxi"), mi_node_string(pool, path), mi_node_double(pool, 0) }, *const open[] = { save[2] };
+    CHECK(mieco_call(".convert", call_list(pool, 4, SAVE, save), pool, &a) == MIECO_OK);
+    CHECK(mieco_call(".moxi_text", call_list(pool, 1, OPEN, open), pool, &a) == MIECO_OK && a);
+    const char *const KINDS[] = { "\nmatrix ", "\naxis ", "\nclassification ", "\ntree " };
+    for (int j = 0; a && j < 4; j++) {
+      char want[64];
+      snprintf(want, sizeof want, "%s\"%s\"", KINDS[j], WANT[k][j]);
+      CHECK(strstr(a->v.s[0], want) != NULL);
+      if (!strstr(a->v.s[0], want)) printf("  %s: no%s in%s\n", MATRIX[k], want, a->v.s[0]);
+    }
+    if (a) CHECK(strstr(a->v.s[0], "\"Who\"") && strstr(a->v.s[0], "\"who.1\"") && strstr(a->v.s[0], "\"V3\"") && strstr(a->v.s[0], "\"Rank\"") && strstr(a->v.s[0], "\"rank_1\""));
+    mieco_dataset_free((mi_dataset_t *) ds->v.any);
+  }
+  remove(path);
+  mi_pool_free(pool);
+}
+
 //======================================================
 // Result files, whole and damaged: list(a = c(1.5, 2), b = "x") as another
 // program might leave it. Its nodes: the list, its two elements, its names.
@@ -6268,6 +6336,7 @@ int main (void) {
   test_datasets();
   test_stored_forms();
   test_related();
+  test_names();
   test_step_ran();
   test_results();
   test_result_table();

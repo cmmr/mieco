@@ -62,7 +62,7 @@ x <- moxi_add_hierarchy(x, 'family', name = 'families', axis = 'protein')
 x <- moxi_add_hierarchy(x, 'plate', name = 'plates', axis = 'samples')
 x <- moxi_add_tree(x, structure(class = 'phylo', list(
   edge = matrix(c(5L, 5L, 6L, 6L, 7L, 7L,  6L, 4L, 1L, 7L, 2L, 3L), ncol = 2), Nnode = 3L, tip.label = asv[1:4],
-  edge.length = c(0.5, 2, 0.25, 1, 0.125, 0.75), node.label = c('', 'n1', 'n2') )), axis = 'asv', attributes = list(method = 'made up', 'Drawn By' = 'E. F.'))
+  edge.length = c(0.5, 2, 0.25, 1, 0.125, 0.75), node.label = c('', 'n1', 'n2') )), name = 'phylogeny', axis = 'asv', attributes = list(method = 'made up', 'Drawn By' = 'E. F.'))
 x <- moxi_add_tree(x, structure(class = 'phylo', list(
   edge = matrix(c(4L, 4L, 4L, 1L, 2L, 3L), ncol = 2), Nnode = 1L, tip.label = prot, edge.length = c(1, 2, 3))), name = 'clusters', axis = 'protein')
 

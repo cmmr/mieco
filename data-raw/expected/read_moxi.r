@@ -84,7 +84,7 @@ x <- moxi_add_matrix(x, 'pcoa', matrix(
   c(-1, 0.5, 0.25, 0.25,  0, 1, -1, 0), nrow = 4,
   dimnames = list(rownames(samples), c('PC1', 'PC2')) ), col_axis = 'component')
 
-x <- moxi_add_hierarchy(x, c('Phylum', 'Genus'), axis = 'asv', confidence = c(NA, 'conf'))
+x <- moxi_add_hierarchy(x, c('Phylum', 'Genus'), name = 'taxonomy', axis = 'asv', confidence = c(NA, 'conf'))
 x <- moxi_add_hierarchy(x, 'Genus', name = 'other', axis = 'asv')
 x <- moxi_add_hierarchy(x, 'a', name = 'pathway', axis = 'gene')
 x <- moxi_add_hierarchy(x, 'b', name = 'role',    axis = 'gene')
@@ -97,7 +97,7 @@ tree <- structure(class = 'phylo', list(
   edge.length  = c(0.5, 0.25, 1, 2, NA),
   root.edge    = 3,
   node.support = c(0.5, 0.9) ))
-x <- moxi_add_tree(x, tree, axis = 'asv')
+x <- moxi_add_tree(x, tree, name = 'phylogeny', axis = 'asv')
 x <- moxi_add_tree(x, tree, name = 'second', axis = 'asv')
 
 two <- structure(class = 'phylo', list(
@@ -184,10 +184,10 @@ few[] <- NA
 few[cbind(c(2, 50, 299), c(5, 3, 2))] <- c(1, 0, 7)
 y <- moxi_add_matrix(y, 'few', few, col_axis = 'taxon', type = 'integer')
 y$attributes$default <- 'counts'
-y <- moxi_add_hierarchy(y, 'Genus', axis = 'taxon', attributes = list(source = 'SILVA'))
+y <- moxi_add_hierarchy(y, 'Genus', name = 'taxonomy', axis = 'taxon', attributes = list(source = 'SILVA'))
 y <- moxi_add_tree(y, structure(class = 'phylo', list(
   edge = matrix(c(4L, 4L, 4L, 1L, 2L, 3L), ncol = 2), Nnode = 1L, tip.label = c('t1', 't2', 't3'),
-  edge.length = c(0.5, 0.25, 1) )), axis = 'taxon', rooted = FALSE, attributes = list(method = 'made up'))
+  edge.length = c(0.5, 0.25, 1) )), name = 'phylogeny', axis = 'taxon', rooted = FALSE, attributes = list(method = 'made up'))
 y$history      <- data.frame(step = c('filter', 'rarefy'), depth = c(NA, 1000L), stringsAsFactors = FALSE)
 y$history_info <- list(depth = list(attributes = list(unit = 'reads')))
 
@@ -212,10 +212,10 @@ z$axes$samples$field_info      <- list('Body Site' = list(attributes = list('Ter
 z$axes[[feature]]$fields      <- data.frame(row.names = c('t1', 't2', 't3'), Genus = c('G1', 'G2', NA), stringsAsFactors = FALSE)
 z$axes[[feature]]$attributes  <- list(Primers = 'V4')
 z$matrices[[1L]]$attributes   <- c(z$matrices[[1L]]$attributes, list('Run By' = 'C. D.'))
-z <- moxi_add_hierarchy(z, 'Genus', axis = feature, attributes = list('Made With' = 'by eye'))
+z <- moxi_add_hierarchy(z, 'Genus', name = 'taxonomy', axis = feature, attributes = list('Made With' = 'by eye'))
 z <- moxi_add_tree(z, structure(class = 'phylo', list(
   edge = matrix(c(4L, 4L, 4L, 1L, 2L, 3L), ncol = 2), Nnode = 1L, tip.label = c('t1', 't2', 't3'),
-  edge.length = c(0.5, 0.25, 1) )), axis = feature, attributes = list('Drawn By' = 'E. F.'))
+  edge.length = c(0.5, 0.25, 1) )), name = 'phylogeny', axis = feature, attributes = list('Drawn By' = 'E. F.'))
 
 moxi_write(
   z, 'tests/full/expected/read_moxi_keys.moxi',

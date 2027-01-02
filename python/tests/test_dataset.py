@@ -327,6 +327,24 @@ def test_the_first_matrix_is_used(tmp_path, cases_edge):
         assert mieco.read_moxi(tmp_path / "x.moxi").matrix == want
 
 
+def test_names_are_one_set_in_a_file(study, table, meta, taxonomy, tmp_path):
+    """Axes, matrices, trees and classifications, whatever the letter case: the matrix has the name that it is given."""
+    file = tmp_path / "x.moxi"
+    for matrix in ("Features", "taxonomy", "PHYLOGENY", "pcoa"):
+        named = Dataset(table, data=meta, taxonomy=taxonomy, tree=mieco.read_tree(TREE), matrix=matrix)
+        assert named.matrix == matrix
+        named.save(file)
+        back = mieco.read_moxi(file)
+        assert back.matrix == matrix and same(back.counts, study.counts)
+        assert back.tree == study.tree and back.taxonomy.equals(study.taxonomy)
+        # A result beside it, whose name can be taken too.
+        ord = mieco.pcoa(mieco.bray(back))
+        ord.save(file, study=back)
+        assert mieco.read_result(file) == ord and same(mieco.read_moxi(file).counts, study.counts)
+    # `samples` means the axis of the samples, in any letter case.
+    assert Dataset(table, matrix="Samples").matrix == "Samples_2"
+
+
 def test_attributes_of_any_name(data, tmp_path):
     """A user's own, with capitals and spaces and no namespace. (That a file keeps them: test_files.py, with R.)"""
     study = mieco.read_moxi(data / "studies" / "named.moxi")

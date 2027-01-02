@@ -143,7 +143,7 @@ moxi_data <- function (x, m, margin, name, arg) {
   cols <- take(shared, moxi_rows(ids, shared, arg))
   if (length(own)) {
     own   <- take(own, moxi_rows(ids, own, arg))
-    taken <- names(own) %in% names(cols)
+    taken <- moxi_lower(names(own)) %in% moxi_lower(names(cols))
     names(own)[taken] <- paste(name, names(own)[taken], sep = '.')
     cols  <- c(cols, own)
   }
@@ -151,6 +151,10 @@ moxi_data <- function (x, m, margin, name, arg) {
 
   structure(cols, row.names = ids, class = 'data.frame')
 }
+
+
+# Names as the format compares them: the case of the letters A to Z, in any locale, tells no two apart.
+moxi_lower <- function (x) chartr(paste(LETTERS, collapse = ''), paste(letters, collapse = ''), x)
 
 
 # The rows of the data frame `fields` for the samples or features `ids`: by
@@ -164,18 +168,19 @@ moxi_rows <- function (ids, fields, arg) {
 
 
 # The tree or classification (`what`) in `records` for the entries of an
-# axis: the one with the format's usual name, else the only one, else NULL.
+# axis: the one with the usual name, else the first, else NULL.
 moxi_pick <- function (records, axis, name, what) {
 
   records <- records[vapply(records, `[[`, '', 'axis') == axis]
   if (length(records) <= 1L) return (if (length(records)) records[[1L]])
 
   names <- names(records)
-  if (name %in% names) return (records[[match(name, names)]])
+  usual <- match(name, moxi_lower(names))
+  if (!is.na(usual)) return (records[[usual]])
   warning(
     'The features have ', length(names), ' ', what, 's and none is named "', name,
-    '", so none was used: ', name_list(names), '.', call. = FALSE )
-  NULL
+    '", so the first was used: ', name_list(names[1L]), ', not ', name_list(names[-1L]), '.', call. = FALSE )
+  records[[1L]]
 }
 
 
@@ -286,55 +291,54 @@ moxi_kind <- function (m) {
 #------------------------------------------------------------------------------
 # A summary of what the object holds, for print.mieco(): read_moxi()'s result
 # is a "mieco" object too, after "moxi", so that it prints this way when the
-# moxi package, whose print.moxi() shows the same, isn't loaded.
+# moxi package, whose print.moxi() shows the same, isn't loaded. It is a tree of
+# lines, as the program's `moxi info` has it: each axis with its trees and
+# classifications below it.
 #------------------------------------------------------------------------------
 moxi_lines <- function (x, width = getOption('width'), ...) {
 
   dims <- function (v) if (isS4(v)) v@Dim else dim(v)
   num  <- function (n) format(n, big.mark = ',', scientific = FALSE, trim = TRUE)
-  some <- function (n, one, many = paste0(one, 's')) paste(num(n), if (n == 1) one else many)
-  pad  <- function (s) paste0(s, strrep(' ', max(nchar(s, 'width'), 0L) - nchar(s, 'width')))
+  utf8 <- isTRUE(l10n_info()[['UTF-8']])
+  box  <- if (utf8) c(branch = '\u251c\u2500\u2500 ', last = '\u2514\u2500\u2500 ', passing = '\u2502   ', times = '\u00d7')
+          else      c(branch = '|-- ', last = '`-- ', passing = '|   ', times = 'x')
 
-  # A line for each of `parts`: its name, then f(part, name).
-  section <- function (title, parts, f) {
-    if (!length(parts)) return (NULL)
-    text <- vapply(seq_along(parts), function (i) f(parts[[i]], names(parts)[[i]]), '')
-    c(paste0(title, ':'), paste(paste0('  ', pad(names(parts))), text, sep = '  '))
+  # `items`: of each its text, and then the texts below it.
+  tree <- function (items) {
+    last <- seq_along(items) == length(items)
+    unlist(Map(items, last, USE.NAMES = FALSE, f = function (item, last) {
+      below <- item[-1L]
+      c(paste0(box[[if (last) 'last' else 'branch']], item[[1L]]),
+        if (length(below)) paste0(if (last) '    ' else box[['passing']], rep(box[c('branch', 'last')], c(length(below) - 1L, 1L)), below))
+    }))
   }
+  # One for each of `parts`: f(part, name).
+  each    <- function (parts, f) lapply(seq_along(parts), function (i) f(parts[[i]], names(parts)[[i]]))
+  section <- function (title, items) if (length(items)) c('', title, tree(items))
 
   a     <- x$attributes
-  shown <- a[names(a) %in% c('title', 'identifier', 'description', 'file_written', 'file_writer')]
-  rest  <- length(a) - length(shown)
+  shown <- a[!names(a) %in% c('derived_from', 'file_writer', 'file_written')]
   value <- function (v) {
-    v <- if (inherits(v, 'POSIXct')) format(v, '%Y-%m-%d %H:%M:%S', tz = 'UTC', usetz = TRUE) else format(as.vector(v))
+    v <- if (inherits(v, 'POSIXct')) format(v, '%Y-%m-%d %H:%M:%S', tz = 'UTC', usetz = TRUE) else trimws(format(as.vector(v)))
     paste(gsub('[[:space:]]+', ' ', v), collapse = '; ')
   }
+  on <- function (parts, axis) parts[vapply(parts, function (p) identical(p$axis, axis), NA)]
 
   lines <- c(
-    paste0('<moxi>, format version ', x$version),
-    if (length(shown)) paste0(names(shown), ': ', vapply(shown, value, '')),
-    if (rest > 0L) paste0('(', some(rest, 'more attribute'), ')'),
+    '<moxi>',
+    if (length(shown)) tree(each(shown, function (v, key) paste0('@', key, ' ', value(v)))),
 
-    section('axes', x$axes, function (a, name) paste0(
-      if (name == names(x$axes)[[1L]]) some(nrow(a$fields), 'sample')
-      else if (isTRUE(a$feature)) some(nrow(a$fields), 'feature')
-      else some(nrow(a$fields), 'entry', 'entries'),
-      ', ', some(length(a$fields), 'field') )),
+    section('axes', each(x$axes, function (a, name) c(
+      paste0(name, ' <n = ', num(nrow(a$fields)), ', ', num(length(a$fields)), if (length(a$fields) == 1L) ' field>' else ' fields>'),
+      unlist(each(on(x$trees, name),       function (t, name) paste0(name, ' <tree: ', if (t$rooted) 'rooted' else 'unrooted', '>'))),
+      unlist(each(on(x$hierarchies, name), function (h, name) paste0(name, ' <hierarchy: ', paste(h$levels, collapse = ', '), '>'))) ))),
 
-    section('matrices', x$matrices, function (m, name) paste0(
-      paste(num(dims(m$values)), collapse = ' x '), '  (', m$row_axis, ' x ', m$col_axis, ')',
-      ', ', moxi_kind(m),
+    section('matrices', each(x$matrices, function (m, name) paste0(
+      name, ' <', moxi_kind(m), ': ', num(dims(m$values)[[1L]]), ' ', m$row_axis, ' ', box[['times']], ' ', num(dims(m$values)[[2L]]), ' ', m$col_axis,
       if (isTRUE(m$symmetric)) ', symmetric',
-      if (length(x$matrices) > 1L && identical(name, a[['default']])) ', default' )),
+      if (length(x$matrices) > 1L && identical(name, a[['default']])) ', default', '>' ))),
 
-    section('trees', x$trees, function (t, name) paste0(
-      'on ', t$axis, ', ', some(length(t$parent) - nrow(x$axes[[t$axis]]$fields), 'internal node'),
-      if (!t$rooted) ', unrooted' )),
-
-    section('hierarchies', x$hierarchies, function (h, name)
-      paste0('on ', h$axis, ': ', paste(h$levels, collapse = ' > '))),
-
-    if (length(x$history)) paste0('history: ', paste(names(x$history), collapse = ', ')) )
+    if (length(x$history)) c('', paste0('history <table: ', paste(names(x$history), collapse = ', '), '>')) )
 
   long <- nchar(lines, 'width') > width
   lines[long] <- paste0(strtrim(lines[long], max(width - 3L, 1L)), '...')

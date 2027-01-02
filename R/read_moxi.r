@@ -97,16 +97,16 @@
 #'     is already taken is named `<matrix>.<name>`.
 #'   * **Taxonomy** (`taxonomy = TRUE`, and `feature_groups` naming a rank): the
 #'     classification of the matrix's features named `"taxonomy"`, or else
-#'     the only one.
+#'     the first one.
 #'   * **Tree** (`tree`, when it isn't given): the tree of the matrix's features
-#'     named `"phylogeny"`, or else the only one, as a `phylo` object with
+#'     named `"phylogeny"`, or else the first one, as a `phylo` object with
 #'     its nodes numbered as [read_tree()] numbers them. A branch without a
 #'     length gets 0. Unlike with `read_tree()`, the length of the root is
 #'     kept, as `root.edge`. A tree given as `tree` is used instead, such as
 #'     the same one with another root ([root_midpoint()]).
 #'
-#'   With several classifications or trees and none of the usual name, none is
-#'   used, with a warning. Features that the file leaves out of its tree have
+#'   With several classifications or trees and none of the usual name, a warning
+#'   says which one is used. Features that the file leaves out of its tree have
 #'   no tip, and the functions that need a tree need one for every feature.
 #'
 #' @section Missing values:

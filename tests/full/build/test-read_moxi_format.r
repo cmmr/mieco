@@ -477,7 +477,9 @@ for (name in c('sampled', 'sampler', 'simple', 'sample 1')) expect_identical(nam
 y <- good(s <- list(arrays = s$arrays, axes = s$axes[1], attrs = s$attrs[-1]))
 expect_identical(lengths(unclass(y)[c('axes', 'matrices', 'trees', 'hierarchies', 'history')]),
                  c(axes = 1L, matrices = 0L, trees = 0L, hierarchies = 0L, history = 0L))
-expect_identical(utils::capture.output(print(y))[-(1:3)], c('axes:', '  samples  3 samples, 0 fields'))
+# The lines of the object, without what draws the tree before them.
+said <- function (x) gsub('\u00d7', 'x', substring(moxi_lines(x), ifelse(grepl('<.+>$', moxi_lines(x)), 5L, 1L)), fixed = TRUE)
+expect_identical(utils::tail(said(y), 2L), c('axes', 'samples <n = 3, 0 fields>'))
 expect_error(read_moxi(tmp, 'counts'), '`file` has no matrix "counts". It has none.', class = 'mieco_input_error')
 expect_error(bray(y), 'without matrices', class = 'mieco_input_error')
 
@@ -551,9 +553,8 @@ expect_identical(cell(y, 'huge'),     matrix(c(2 ^ 60,  0, 0, NA, 0, 0, 0, 0, 0,
 expect_identical(cell(y, 'void'),     matrix(0L, 3, 0, dimnames = list(ids[[1]], NULL)))
 expect_identical(cell(y, 'fits'),     matrix(c(.Machine$integer.max, 0L, 0L, NA, 0L, 0L, 0L, 0L, 0L, 7L, 0L, 0L), 3, byrow = TRUE, dimnames = ids))
 expect_identical(lapply(y$matrices, `[[`, 'type')[4:8], list(dense32 = 'integer', sparse32 = 'integer', huge = 'integer', void = NULL, fits = NULL))
-expect_identical(utils::capture.output(print(y))[12:14],
-                 c('  distance  3 x 3  (samples x samples), integer, symmetric', '  dense32   3 x 4  (samples x taxon), integer',
-                   '  sparse32  3 x 4  (samples x taxon), integer'))
+expect_identical(grep('^(distance|dense32|sparse32) ', said(y), value = TRUE),
+                 c('distance <integer: 3 samples x 3 samples, symmetric>', 'dense32 <integer: 3 samples x 4 taxon>', 'sparse32 <integer: 3 samples x 4 taxon>'))
 for (i in 3:7) suppressWarnings(expect_forms(i, unname(cell(y, i + 1L)), info = i))
 expect_warning(y <- .Call(C_moxi_r_matrix, tmp, 5L, 2L), rounded)
 expect_identical(y, list(dim = 3:4, p = c(0L, 2L, 2L, 3L), j = c(0L, 3L, 1L), x = c(2 ^ 60, NA, 7)))
@@ -743,7 +744,7 @@ bad('axis 1: it has more than 2^32 - 2 entries (D8.1)', s$axes[[2]]$length <- 2 
 bad('axis 0 is the sample axis, and has the feature',  s$axes[[1]]$flags <- 1)
 bad('ids_array must be a complete string array',       s$axes[[2]]$length <- 5)
 bad('ids_array must be a complete string array',       s$axes[[2]]$ids <- 1000)
-bad('two axes have the same name (D8.1)',              s$axes[[3]] <- list(name = 'taxon', flags = 0, ids = 'writer', length = 1))
+bad('an axis and another one have the same name, `taxon` (D2.1)',              s$axes[[3]] <- list(name = 'taxon', flags = 0, ids = 'writer', length = 1))
 bad('identifiers of axis 0: element 1 is empty',       s$arrays$ids <- arr('string', c('a', '', 'b')))
 bad('identifiers of axis 0: two elements are the same', s$arrays$ids <- arr('string', c('a', 'b', 'a')))
 bad('enum levels of array 12: two elements are',       s$arrays$reasons <- arr('string', c('a', 'a')))
@@ -775,7 +776,7 @@ bad('values and indices differ in length (D10.3)',     s$arrays$indices <- arr('
 bad('matrix 0: the chunks do not cover every row',     { s$chunks[[1]]$n <- 2; s$arrays$cells <- arr('uint8', 1:8) })
 bad('matrix 0: n_stored does not match the chunks',    s$matrices[[1]]$stored <- 11)
 bad('CHUNK has 4 records but the matrices have 3 chunks (D10.1)', s$chunks[[4]] <- s$chunks[[1]])
-bad('two matrices have the same name (D10.1)',         s$matrices[[2]]$name <- 'counts')
+bad('a matrix and another one have the same name, `counts` (D2.1)',         s$matrices[[2]]$name <- 'counts')
 bad('matrix 1: a map value is out of range or',        s$arrays$order <- arr('uint32', c(0, 1, 3)))
 bad('matrix 1: a map value is out of range or',        s$arrays$order <- arr('uint32', c(0, 1, 1)))
 bad('matrix 0: a map value is out of range or',        { s$arrays$map <- arr('uint32', c(0, 1, 2, 4)); s$matrices[[1]]$col_map <- 'map' })
@@ -851,6 +852,7 @@ bad('field 4: its length differs from its owner\'s',   s$fields[[5]]$on <- 7)
 bad('reason_array must be an enum array of the same',  s$fields[[1]]$reason <- 'age')
 bad('the FIELD table is not sorted by owner (D9.3)',   s$fields <- s$fields[c(2:4, 1, 5, 6)])
 bad('two fields of one owner have the same name',      s$fields[[3]]$name <- 'phylum')
+bad('two fields of one owner have the same name',      s$fields[[3]]$name <- 'PHYLUM')
 bad('both a value and a reason for missing it (D9.4)', s$arrays$why <- arr('uint8', c(1, NA, NA), logical = 1, child = 'reasons'))
 bad('must be a date or datetime (D15.3)',              s$arrays$day$logical <- 0)
 bad('`run_date` both as an attribute and as a field',  { s$arrays$when <- arr('int32', 1, logical = 2); s$attrs[[4]] <- list(name = 'run_date', on = 3, flags = 1, array = 'when') })
@@ -865,7 +867,13 @@ bad('parent_array must be a complete uint32 array',    s$trees[[1]]$parent <- 'c
 bad('length_array must be a float64 array of n_nodes', s$trees[[1]]$length <- 'support')
 bad('label_array must be a string array, one per',     s$trees[[1]]$label <- 'ids')
 bad('support_array must be a float64 array, one per',  s$trees[[1]]$support <- 'length')
-bad('two trees on one axis have the same name (D11.1)', s$trees[[2]] <- s$trees[[1]])
+
+# Axes, matrices, trees and hierarchies have one set of names, whatever the letter case.
+bad('a tree and another one have the same name, `phylogeny` (D2.1)', s$trees[[2]] <- s$trees[[1]])
+bad('an axis and a matrix have the same name, `taxon` (D2.1)',       s$matrices[[1]]$name <- 'taxon')
+bad('an axis and a tree have the same name but for letter case, `taxon` (D2.1)', s$trees[[1]]$name <- 'Taxon')
+bad('a tree is called `SAMPLE`, and only axis 0 can be called',      s$trees[[1]]$name <- 'SAMPLE')
+bad('a tree is called `counts_attached_rows`, which stands for the rows of the matrix `counts` (D2.1)', s$trees[[1]]$name <- 'counts_attached_rows')
 bad('tip 3 is not in the tree but has a branch',       s$arrays$length <- arr('float64', c(1, 1, 2, 1, 1, NA)))
 for (v in c(TRUE, FALSE)) {
   bad('internal node 4 has no parent and is not the root (D11.2)', s$arrays$parent <- arr('uint32', c(4, 4, 5, ROOT, ROOT, ROOT)), verify = v)
@@ -887,7 +895,7 @@ bad('level 0: a level must be a string or enum field', s$levels[[1]]$field <- 3)
 bad('level 1: confidence_field out of range (D12)',    s$levels[[2]]$confidence <- 6)
 bad('level 1: confidence_field must be a numeric',     s$levels[[2]]$confidence <- 1)
 bad('a field appears twice in one hierarchy (D12)',    s$levels[[2]]$field <- 1)
-bad('two hierarchies on one axis have the same name',  { s$hierarchies[[2]] <- list(name = 'taxonomy', axis = 1, level = 2, levels = 1); s$levels[[3]] <- list(field = 1, confidence = NONE) })
+bad('a hierarchy and another one have the same name',  { s$hierarchies[[2]] <- list(name = 'taxonomy', axis = 1, level = 2, levels = 1); s$levels[[3]] <- list(field = 1, confidence = NONE) })
 bad('level 1: a present value is an empty string',     s$arrays$genus <- arr('string', c('G1', '', NA, NA)))
 
 # Attributes.
@@ -966,8 +974,9 @@ bad_step('`version` of the history must have the type string, and has the type f
 bad_step('`time` of the history must have the type datetime, and has the type string (D14)',          'time', arr('string', c('a', 'b')))
 bad_step('`duration` of the history must have the type number, and has the type string (D14)',        'duration', arr('string', c('a', 'b')))
 bad_step('`citations` of the history must have the type list of string, and has the type string (D14)', 'citations', arr('string', c('a', 'b')))
-y <- read_moxi(put(changed(steps(list('Version', arr('float64', 1:2), NULL)), TRUE)))
-expect_identical(y$history, data.frame(Version = c(1, 2)))
+bad_step('the history has a column `Version`, which is the registered name `version` but for letter case (D14)', 'Version', arr('float64', 1:2))
+y <- read_moxi(put(changed(steps(list('Versions', arr('float64', 1:2), NULL)), TRUE)))
+expect_identical(y$history, data.frame(Versions = c(1, 2)))
 
 # Everything has one use.
 bad('array 7: it has a block that is used before (D7.1)',      s$arrays$indices$data <- 9)

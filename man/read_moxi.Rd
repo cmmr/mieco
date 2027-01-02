@@ -97,17 +97,17 @@ then the metadata that belong to the matrix only; a column whose name
 is already taken is named \verb{<matrix>.<name>}.
 \item \strong{Taxonomy} (\code{taxonomy = TRUE}, and \code{feature_groups} naming a rank): the
 classification of the matrix's features named \code{"taxonomy"}, or else
-the only one.
+the first one.
 \item \strong{Tree} (\code{tree}, when it isn't given): the tree of the matrix's features
-named \code{"phylogeny"}, or else the only one, as a \code{phylo} object with
+named \code{"phylogeny"}, or else the first one, as a \code{phylo} object with
 its nodes numbered as \code{\link[=read_tree]{read_tree()}} numbers them. A branch without a
 length gets 0. Unlike with \code{read_tree()}, the length of the root is
 kept, as \code{root.edge}. A tree given as \code{tree} is used instead, such as
 the same one with another root (\code{\link[=root_midpoint]{root_midpoint()}}).
 }
 
-With several classifications or trees and none of the usual name, none is
-used, with a warning. Features that the file leaves out of its tree have
+With several classifications or trees and none of the usual name, a warning
+says which one is used. Features that the file leaves out of its tree have
 no tip, and the functions that need a tree need one for every feature.
 }
 

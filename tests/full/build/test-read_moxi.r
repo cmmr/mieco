@@ -74,6 +74,12 @@ expect_preorder <- function (tree, info = '') {
 # The same objects as moxi::moxi_read() returns. ====
 
 ref <- readRDS(file.path('..', 'expected', 'read_moxi.rds'))
+# (Its lines are drawn with the characters of ASCII, as in a locale that has no others, or not.)
+ascii <- function (x) {
+  drawn <- c('\u251c\u2500\u2500 ', '\u2514\u2500\u2500 ', '\u2502   ', ' \u00d7 ')
+  for (k in 1:4) x <- gsub(drawn[[k]], c('|-- ', '`-- ', '|   ', ' x ')[[k]], x, fixed = TRUE)
+  x
+}
 for (f in c('example', 'edge', 'types', 'keys')) {
   path <- c(example = example, edge = edge, types = types, keys = keys)[[f]]
   x    <- read_moxi(path)
@@ -91,8 +97,11 @@ for (f in c('example', 'edge', 'types', 'keys')) {
     expect_identical(as_moxi(read_moxi(path, sparse = TRUE)), want, info = f)
   }
   # Printed by print.mieco() as the moxi package prints it.
-  expect_identical(utils::capture.output(print(x, width = 80)), ref[[f]]$lines, info = f)
-  expect_identical(utils::capture.output(print(x, width = 30)), ref[[f]]$narrow, info = f)
+  lines <- moxi_lines(x, width = 80)
+  expect_identical(ascii(lines), ascii(ref[[f]]$lines), info = f)
+  expect_identical(ascii(moxi_lines(x, width = 30)), ascii(ref[[f]]$narrow), info = f)
+  expect_identical(any(lines != ascii(lines)), isTRUE(l10n_info()[['UTF-8']]), info = f)
+  expect_identical(utils::capture.output(print(x, width = 80)), utils::capture.output(cat(lines, sep = '\n')), info = f)
   expect_identical(utils::capture.output(print(as_moxi(x)))[[1]], '$version', info = f)   # no print.moxi() here
 }
 expect_identical(class(ref$types$sparse$matrices$counts$values)[[1]], 'dgCMatrix')
@@ -193,6 +202,10 @@ expect_identical(p$data$part.site, c('run1', 'run2', 'run2'))
 expect_identical(p$data$depth, c(5L, 7L, 10L))
 expect_identical(of('present')$data, of('missing')$data)
 expect_identical(names(of('missing')$data), names(p$data)[1:7])
+# (Two names that differ in letter case alone are one name, in a file.)
+y <- rd('part')
+names(y$matrices$part$row_fields)[1L] <- 'SITE'
+expect_identical(names(sample_data(y)), sub('part.site', 'part.SITE', names(p$data), fixed = TRUE))
 # No trace of how a column was stored.
 d <- sample_data(read_moxi(types))
 expect_identical(names(d), c(names(ref$types$object$axes$samples$fields), 'run'))
@@ -260,16 +273,30 @@ if (has_matrix) {
 
 # Features in rows: turned around.
 gx <- rd('genes')
-expect_warning(moxi_part(gx, 'tree'), '2 trees and none is named "phylogeny"')
-expect_warning(moxi_part(gx, 'taxonomy'), '2 classifications and none is named "taxonomy", so none was used: \'pathway\', \'role\'')
+# Of several trees and classifications, none of the usual name: the first, which is said.
+expect_warning(moxi_part(gx, 'tree'), '2 trees and none is named "phylogeny", so the first was used: \'one\', not \'two\'.', fixed = TRUE)
+expect_warning(moxi_part(gx, 'taxonomy'), '2 classifications and none is named "taxonomy", so the first was used: \'pathway\', not \'role\'.', fixed = TRUE)
 g <- suppressWarnings(parts(gx))
 expect_identical(g$counts, matrix(
   c(1L, 0L, 7L,  0L, 0L, 0L,  2L, 5L, 0L), nrow = 3,
   dimnames = list(c('s3', 's1', 's2'), c('g1', 'g2', 'g3')) ))
 expect_identical(rownames(g$data), rownames(g$counts))
 expect_identical(g$data$lane, c('l1', 'l2', 'l1'))
-expect_null(g$taxonomy)
-expect_null(g$tree)
+expect_identical(g$taxonomy, matrix(c('x', 'y', NA), 3L, dimnames = list(c('g1', 'g2', 'g3'), 'a')))
+expect_identical(sort(g$tree$tip.label), c('g1', 'g3'))
+# The one with the usual name, in any letter case, wherever it is; and the only one, whatever its name.
+y <- rd('genes')
+names(y$trees)[match('two', names(y$trees))] <- 'Phylogeny'
+y$trees$Phylogeny$parent <- rep(NA_integer_, length(y$trees$Phylogeny$parent))
+y$trees$Phylogeny$parent[c(1L, 2L)] <- length(y$trees$Phylogeny$parent)
+names(y$hierarchies)[match('role', names(y$hierarchies))] <- 'TAXONOMY'
+expect_silent(g <- parts(y))
+expect_identical(sort(g$tree$tip.label), c('g1', 'g2'))
+expect_identical(colnames(g$taxonomy), 'b')
+y$trees$Phylogeny <- y$hierarchies$TAXONOMY <- NULL
+expect_silent(g <- parts(y))
+expect_identical(sort(g$tree$tip.label), c('g1', 'g3'))
+expect_identical(colnames(g$taxonomy), 'a')
 
 # Samples by something other than features.
 o <- of('pcoa')
@@ -432,7 +459,7 @@ for (gone in list(1L, 2L, 1:2)) for (form in c('matrix', if (has_matrix) 'dgCMat
   y$matrices[['16s']]$values <- v
   q <- parts(y)
   # Doubles, where the file has integers.
-  expect_identical(utils::capture.output(print(y)), sub(', integer', ', float64', utils::capture.output(print(x)), fixed = TRUE), info = gone)
+  expect_identical(utils::capture.output(print(y)), sub('<integer', '<float64', utils::capture.output(print(x)), fixed = TRUE), info = gone)
   q$counts <- as.matrix(q$counts)
   expect_identical(q, utils::modifyList(p, list(counts = p$counts + 0)), info = paste(form, toString(gone)))
 }

@@ -3142,7 +3142,7 @@ Files: src/core/moxi/moxi.c src/core/moxi/moxi.h src/core/moxi/moxi_biom.c
  src/core/moxi_biom_lib.c src/core/moxi_read.c src/moxi_glue.c
 Copyright: 2026 moxi authors
 Comment: moxi files are read and written with moxi's reference C library,
- version 0.9.0 (c/moxi.c and c/moxi.h of github.com/cmmr/moxi, MIT), and BIOM
+ version 0.10.0 (c/moxi.c and c/moxi.h of github.com/cmmr/moxi, MIT), and BIOM
  files with its c/moxi_biom.c and c/moxi_biom.h. read_moxi() also uses the
  file of moxi's R package that returns a file's contents as R lists
  (r/src/moxi_r_read.c). The library is in src/core/moxi/ with its
