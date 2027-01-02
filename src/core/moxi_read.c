@@ -445,13 +445,13 @@ static mi_node *read_data (const reader_t *r, const char *matrix, int side) {
   add_fields(r, MOXI_OWNER_AXIS, r->axis[side], r->entry[side], r->n[side], NULL, &c);
   add_fields(r, own_type, r->number, NULL, r->n[side], matrix, &c);
 
-  // make.unique(): a name that is there already gets .1, .2, ...
+  // A name that is there already gets _1, _2, ...
   for (int k = 0; k < c.n; k++) {
     if (!is_taken(&c, k, c.name[k])) continue; // # nocov start: a name that has a matrix's name and a point in it
     const char *name = c.name[k];
     c.name[k] = "";
     for (int j = 1; !*c.name[k]; j++) {
-      const char *next = mi_text("%s.%d", name, j);
+      const char *next = mi_text("%s_%d", name, j);
       if (!is_taken(&c, c.n, next)) c.name[k] = next;
     }
   } // # nocov end

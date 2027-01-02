@@ -6,8 +6,8 @@
   `pcoa_cols`, which was called `pcoa` too. An axis made for the columns of any other
   matrix is `<matrix>_cols` and not `<matrix>_columns`. Result files of ordinations that were
   written before can't be read any more: run the command again.
-  * A name that something else in the file has gets `_2`, `_3` and so on. Columns of the metadata
-    whose names differ in letter case alone, `Age` and `age`, become `Age` and `age.1`.
+  * A name that something else in the file has gets `_1`, `_2` and so on, and so do columns
+    whose names differ in letter case alone: `Age` and `age` become `Age` and `age_1`.
   * Of a BIOM table whose metadata have such names, `read_biom()` and the command line take the later as
     `site_1`, with a warning. And metadata called `taxon` whose values are numbers, which was an error, are
     a column.

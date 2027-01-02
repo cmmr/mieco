@@ -80,7 +80,7 @@ static int is_kept (const mi_names_t *taken, const char *name) {
 
 static const char *own_name (mi_names_t *taken, const char *name, int object) {
   const char *own = name;
-  for (int k = 2; is_taken(taken, own) || (object && is_kept(taken, own)); k++) own = mi_text("%s_%d", name, k);
+  for (int k = 1; is_taken(taken, own) || (object && is_kept(taken, own)); k++) own = mi_text("%s_%d", name, k);
   mi_names_add(taken, own);
   return own;
 }
@@ -121,8 +121,8 @@ static const char *lower (const char *s) {
   return out;
 }
 
-// The n names `s`, each of which that is there before with a number after it: mi_make_unique(), for which
-// letter case counts.
+// The n names `s`, each of which that is there before with _1, _2, ... after it, whatever
+// the letter case.
 static const char *const *unique_names (const char **s, int n, const char *between) {
   const char **low = (const char **) mi_alloc((size_t) n + 1, sizeof(char *));
   mi_names_t   own = { NULL, 0, 0 };
@@ -145,7 +145,7 @@ static const char *const *unique_names (const char **s, int n, const char *betwe
 const char *const *mi_moxi_columns (const mi_node *names) {
   const char **s = (const char **) mi_alloc(names->n + 1, sizeof(char *));
   for (size_t k = 0; k < names->n; k++) s[k] = !names->v.s[k] ? "NA" : *names->v.s[k] ? names->v.s[k] : mi_text("V%d", (int) k + 1);
-  return unique_names(s, (int) names->n, ".");
+  return unique_names(s, (int) names->n, "_");
 }
 
 const char *const *mi_moxi_ranks (const mi_node *taxonomy, int *n) {

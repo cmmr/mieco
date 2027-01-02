@@ -147,7 +147,13 @@ moxi_data <- function (x, m, margin, name, arg) {
     names(own)[taken] <- paste(name, names(own)[taken], sep = '.')
     cols  <- c(cols, own)
   }
-  names(cols) <- make.unique(names(cols))
+  # A name that is there already gets _1, _2, ...
+  nm <- names(cols)
+  for (k in which(duplicated(nm))) {
+    j <- 1L
+    while (paste0(nm[k], '_', j) %in% names(cols)) j <- j + 1L
+    names(cols)[k] <- paste0(nm[k], '_', j)
+  }
 
   structure(cols, row.names = ids, class = 'data.frame')
 }

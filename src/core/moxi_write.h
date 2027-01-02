@@ -37,7 +37,7 @@ typedef struct {
 // the case of the letters A to Z tells no two apart (moxi_same_name()); and so have the fields of one owner.
 //
 // mi_moxi_names(): those of the objects of `f`, but for the `n_drop` ones at `drop`, which go.
-// mi_moxi_own(): `name` for a new object, or with _2, _3, ... after it when that is taken, or is one that
+// mi_moxi_own(): `name` for a new object, or with _1, _2, ... after it when that is taken, or is one that
 //   it can't have: `samples` and `sample`, which are for the first axis alone, and what ends with
 //   `_attached_rows` or `_attached_cols`, which stand for the fields of a matrix; or when something in the
 //   file is called NAME_attached_rows or _cols. Taken from now on.
@@ -47,7 +47,7 @@ const char *mi_moxi_own(mi_names_t *taken, const char *name);
 const char *mi_moxi_own_field(mi_names_t *taken, const char *name);
 
 // The names of the fields that the columns `names` of a data frame get: V1, V2, ... without one, and
-// with .1, .2, ... after it for one that is there before (mi_make_unique()). And those of the ranks of a
+// with _1, _2, ... after it for one that is there before. And those of the ranks of a
 // taxonomy, as many as it has columns: Rank1, Rank2, ..., and _1, _2, ....
 const char *const *mi_moxi_columns(const mi_node *names);
 const char *const *mi_moxi_ranks(const mi_node *taxonomy, int *n);

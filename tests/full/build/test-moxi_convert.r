@@ -133,8 +133,8 @@ expect_identical(y$trees$phylogeny$attributes, list())   # (They were of the old
 expect_identical(moxi_part(y, 'tree')$tip.label, paste0('asv', 1:5))
 expect_identical(steps_kept(y, was)$parameters, '{"tree":true}')
 y <- put(file = full, matrix = 'proteome', tree = read_tree('((prot1:1,prot2:2):1,prot3:1);'))
-expect_identical(y$trees[!names(y$trees) %in% c('phylogeny', 'phylogeny_2')], structure(list(), names = character(0)), info = 'the one of the proteins was the only one')
-expect_identical(vapply(y$trees, `[[`, '', 'axis'), c(phylogeny = 'asv', phylogeny_2 = 'protein'))   # (One set of names in the file.)
+expect_identical(y$trees[!names(y$trees) %in% c('phylogeny', 'phylogeny_1')], structure(list(), names = character(0)), info = 'the one of the proteins was the only one')
+expect_identical(vapply(y$trees, `[[`, '', 'axis'), c(phylogeny = 'asv', phylogeny_1 = 'protein'))   # (One set of names in the file.)
 expect_identical(sort(moxi_part(y, 'tree')$tip.label), paste0('prot', 1:3))
 # Tips that are no features are left out, and said; distances are as they were.
 big <- read_tree('(((asv1:1,x1:2)a:1,asv2:1)b:2,((asv3:1,x2:4)c:0.5,(x3:1,x4:1)d:1)e:3,(asv4:2,asv5:1)f:1);')

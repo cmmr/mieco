@@ -3131,11 +3131,11 @@ static int call_names (void) {
     mi_names_t taken = { NULL, 0, 0 };
     mi_names_add(&taken, "Pca");
     mi_names_add(&taken, "pcoa_attached_COLS");
-    CHECK(strcmp(mi_moxi_own(&taken, "pca"),  "pca_2")  == 0 && strcmp(mi_moxi_own(&taken, "PCA"), "PCA_3") == 0);
-    CHECK(strcmp(mi_moxi_own(&taken, "pcoa"), "pcoa_2") == 0);   // (`pcoa_attached_cols` stands for the fields of such a matrix.)
-    CHECK(strcmp(mi_moxi_own(&taken, "samples"), "samples_2") == 0 && strcmp(mi_moxi_own(&taken, "SAMPLE"), "SAMPLE_2") == 0);
+    CHECK(strcmp(mi_moxi_own(&taken, "pca"),  "pca_1")  == 0 && strcmp(mi_moxi_own(&taken, "PCA"), "PCA_2") == 0);
+    CHECK(strcmp(mi_moxi_own(&taken, "pcoa"), "pcoa_1") == 0);   // (`pcoa_attached_cols` stands for the fields of such a matrix.)
+    CHECK(strcmp(mi_moxi_own(&taken, "samples"), "samples_1") == 0 && strcmp(mi_moxi_own(&taken, "SAMPLE"), "SAMPLE_1") == 0);
     taken.n = 0;
-    CHECK(strcmp(mi_moxi_own_field(&taken, "samples"), "samples") == 0 && strcmp(mi_moxi_own_field(&taken, "Samples"), "Samples_2") == 0);
+    CHECK(strcmp(mi_moxi_own_field(&taken, "samples"), "samples") == 0 && strcmp(mi_moxi_own_field(&taken, "Samples"), "Samples_1") == 0);
   }
   return mi_end();
 }
@@ -3145,8 +3145,8 @@ static void test_names (void) {
   CHECK(call_names() == MI_OK);
   static const char *const MATRIX[] = { "counts", "Features", "TAXONOMY", "Phylogeny", "Sample", "x_Attached_rows" };
   static const char *const WANT[][4] = {   // The matrix, the features, the classification, the tree.
-    { "counts", "features", "taxonomy", "phylogeny" }, { "Features", "features_2", "taxonomy", "phylogeny" }, { "TAXONOMY", "features", "taxonomy_2", "phylogeny" },
-    { "Phylogeny", "features", "taxonomy", "phylogeny_2" }, { "Sample_2", "features", "taxonomy", "phylogeny" }, { "x_Attached_rows_2", "features", "taxonomy", "phylogeny" } };
+    { "counts", "features", "taxonomy", "phylogeny" }, { "Features", "features_1", "taxonomy", "phylogeny" }, { "TAXONOMY", "features", "taxonomy_1", "phylogeny" },
+    { "Phylogeny", "features", "taxonomy", "phylogeny_1" }, { "Sample_1", "features", "taxonomy", "phylogeny" }, { "x_Attached_rows_1", "features", "taxonomy", "phylogeny" } };
   static const char *const ARGS[] = { "counts", "matrix", "data", "taxonomy", "tree" }, *const SAVE[] = { "x", "to", "out", "date" }, *const OPEN[] = { "file" }, *const NEWICK[] = { "newick" };
   static const char *const COLUMNS[] = { "Who", "who", "" }, *const RANKS[] = { "Rank", "rank" }, *const TAX[] = { "a", "b", "c", "d" };
   const char    *path = "test_core.moxi";
@@ -3187,7 +3187,7 @@ static void test_names (void) {
       CHECK(strstr(a->v.s[0], want) != NULL);
       if (!strstr(a->v.s[0], want)) printf("  %s: no%s in%s\n", MATRIX[k], want, a->v.s[0]);
     }
-    if (a) CHECK(strstr(a->v.s[0], "\"Who\"") && strstr(a->v.s[0], "\"who.1\"") && strstr(a->v.s[0], "\"V3\"") && strstr(a->v.s[0], "\"Rank\"") && strstr(a->v.s[0], "\"rank_1\""));
+    if (a) CHECK(strstr(a->v.s[0], "\"Who\"") && strstr(a->v.s[0], "\"who_1\"") && strstr(a->v.s[0], "\"V3\"") && strstr(a->v.s[0], "\"Rank\"") && strstr(a->v.s[0], "\"rank_1\""));
     mieco_dataset_free((mi_dataset_t *) ds->v.any);
   }
   remove(path);

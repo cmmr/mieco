@@ -351,7 +351,7 @@ def test_names_are_one_set_in_a_file(study, table, meta, taxonomy, tmp_path):
         ord.save(file, study=back)
         assert mieco.read_result(file) == ord and same(mieco.read_moxi(file).counts, study.counts)
     # `samples` means the axis of the samples, in any letter case.
-    assert Dataset(table, matrix="Samples").matrix == "Samples_2"
+    assert Dataset(table, matrix="Samples").matrix == "Samples_1"
 
 
 def test_attributes_of_any_name(data, tmp_path):

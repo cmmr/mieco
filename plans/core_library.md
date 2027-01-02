@@ -2158,11 +2158,12 @@ For the owner; none is settled.
     `NAME_cols`, as moxi's own program has it: `pcoa_cols` was `pcoa`, and `NAME_columns` is `NAME_cols`
     everywhere.
   - Every name that mieco gives goes through one function, `mi_moxi_own()` (`moxi_write.c`), which knows all
-    names of the file: what is taken gets `_2`, `_3`, ... as before. It never gives `samples` or `sample`, nor
+    names of the file: what is taken gets `_1`, `_2`, .... It never gives `samples` or `sample`, nor
     a name that ends with `_attached_rows` or `_attached_cols`. In a study of plain objects the matrix has the first
     choice, as its name is the caller's: `features`, `taxonomy` and `phylogeny` give way.
-  - Columns keep the rule that each place had, without regard to case: `.1` for metadata (`make.unique()`),
-    `_2` for the columns of a result; ranks, which had none, get `_1`. Metadata given beside a file take the place of
+  - One style of suffix everywhere in a file, `_1`, `_2`, ... (the owner, 2027-01-01): objects, metadata columns,
+    the columns of a result and ranks, without regard to case. The same when a file is read and two columns of
+    one table would have a name. Metadata given beside a file take the place of
     a column whose name differs by case alone.
   - Of several trees or classifications of the features, none with the usual name, the first is used, with a warning that
     names it. None was. Files of moxi's program call them `tree1`, or by the name of a file.

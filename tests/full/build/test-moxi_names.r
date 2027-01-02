@@ -38,8 +38,8 @@ expect_identical(names(y$axes), c('samples', 'result_rows', 'result_cols'))
 file.copy(file, base, overwrite = TRUE)
 write_result(ord, base)
 y <- written(ord, base)
-expect_identical(names(y$matrices), c('pcoa', 'pcoa_2'))
-expect_identical(names(y$axes), c('samples', 'pcoa_cols', 'pcoa_2_cols'))
+expect_identical(names(y$matrices), c('pcoa', 'pcoa_1'))
+expect_identical(names(y$axes), c('samples', 'pcoa_cols', 'pcoa_1_cols'))
 one_set(y)
 
 
@@ -49,9 +49,9 @@ df <- function (...) data.frame(..., stringsAsFactors = FALSE)
 x  <- list(cols = df(a = 1:2), Cols = df(b = 1:3), M = m, m_rows = df(z = 1), x_attached_rows = df(y = 1:4), X_Attached_Cols = unname(m))
 y  <- written(x)
 one_set(y)
-expect_identical(names(y$axes), c('samples', 'result_cols', 'result_Cols_2', 'result_M_rows', 'result_M_cols', 'result_m_rows_2', 'result_x_attached_rows_2',
-                                  'result_X_Attached_Cols_2_rows', 'result_X_Attached_Cols_2_cols'))
-expect_identical(names(y$matrices), c('result_M', 'result_X_Attached_Cols_2'))
+expect_identical(names(y$axes), c('samples', 'result_cols', 'result_Cols_1', 'result_M_rows', 'result_M_cols', 'result_m_rows_1', 'result_x_attached_rows_1',
+                                  'result_X_Attached_Cols_1_rows', 'result_X_Attached_Cols_1_cols'))
+expect_identical(names(y$matrices), c('result_M', 'result_X_Attached_Cols_1'))
 
 # The axis of a table has its name; over a study whose objects have such names. (The study: a matrix `counts`.)
 biom_convert(list(counts = X, tree = mieco::ex_tree), 'moxi', base)
@@ -60,11 +60,11 @@ named <- function (x, fn) { attr(x, '.mieco') <- list(fn = fn); x }
 for (fn in c('features', 'Counts', 'PHYLOGENY', 'Sample', 'samples')) {
   y <- read_moxi({ cli_result_write(named(df(a = 1:2), fn), NULL, file, list(file = base)); file })
   one_set(y)
-  expect_identical(names(y$axes), c('samples', 'features', paste0(fn, '_2')), info = fn)
+  expect_identical(names(y$axes), c('samples', 'features', paste0(fn, '_1')), info = fn)
   y <- read_moxi({ cli_result_write(named(m, fn), NULL, file, list(file = base)); file })
   one_set(y)
-  expect_identical(names(y$matrices), c('counts', paste0(fn, '_2')), info = fn)
-  expect_identical(names(y$axes)[-(1:2)], paste0(fn, c('_2_rows', '_2_cols')), info = fn)
+  expect_identical(names(y$matrices), c('counts', paste0(fn, '_1')), info = fn)
+  expect_identical(names(y$axes)[-(1:2)], paste0(fn, c('_1_rows', '_1_cols')), info = fn)
 }
 
 
@@ -80,12 +80,12 @@ expect_identical(names(y$trees), c('phylogeny', 'result'))
 
 # Fields are their owner's: one name in two letter cases is one. ====
 
-meta <- data.frame(row.names = rownames(X), Age = 1:4, age = 5:8, AGE = 9:12, age.1 = letters[1:4], samples = LETTERS[1:4], stringsAsFactors = FALSE)
+meta <- data.frame(row.names = rownames(X), Age = 1:4, age = 5:8, AGE = 9:12, age_1 = letters[1:4], samples = LETTERS[1:4], stringsAsFactors = FALSE)
 put  <- function (...) { biom_convert(list(...), 'moxi', file); read_moxi(file) }
 y    <- put(counts = X, data = meta)
-expect_identical(names(y$axes$samples$fields), c('Age', 'age.2', 'AGE.3', 'age.1', 'samples'))
+expect_identical(names(y$axes$samples$fields), c('Age', 'age_2', 'AGE_3', 'age_1', 'samples'))
 expect_identical(as.list(unname(sample_data(y))), as.list(unname(meta)))
-expect_identical(names(put(counts = X, data = stats::setNames(meta[1:3], c('', 'V1', 'v2')))$axes$samples$fields), c('V1', 'V1.1', 'v2'))
+expect_identical(names(put(counts = X, data = stats::setNames(meta[1:3], c('', 'V1', 'v2')))$axes$samples$fields), c('V1', 'V1_1', 'v2'))
 # Given beside a file, a column takes the place of the one that differs from it by case alone.
 file.copy(file, base, overwrite = TRUE)
 biom_convert(list(counts = X, data = meta['Age']), 'moxi', base)
@@ -94,9 +94,9 @@ cli_result_write(shannon(X), NULL, file, list(file = base, data = data.frame(row
 expect_identical(names(read_moxi(file)$axes$samples$fields), c('AGE', 'shannon'))
 # A value per sample, and a table of a result.
 biom_convert(list(counts = X, data = stats::setNames(meta['Age'], 'Shannon')), 'moxi', base)
-expect_identical(names(written(shannon(X), base)$axes$samples$fields), c('Shannon', 'shannon_2'))
-y <- written(df(P = 1:2, p = 3:4, p_2 = 5:6, sample = 7:8))
-expect_identical(names(y$axes$result$fields), c('P', 'p_2', 'p_2_2', 'sample'))
+expect_identical(names(written(shannon(X), base)$axes$samples$fields), c('Shannon', 'shannon_1'))
+y <- written(df(P = 1:2, p = 3:4, p_1 = 5:6, sample = 7:8))
+expect_identical(names(y$axes$result$fields), c('P', 'p_1', 'p_1_1', 'sample'))
 # The ranks of a taxonomy; and those of a file that they take the place of.
 tax <- matrix(letters[1:24], 6L, dimnames = list(colnames(X), c('Genus', 'genus', '', 'Rank3')))
 y   <- put(counts = X, taxonomy = tax)
@@ -112,7 +112,7 @@ expect_identical(names(y$axes$features$fields), 'GENUS')
 # (Those of the genes: 'one' and 'two'. The first is the one that is used, and goes. `phylogeny` is the
 # tree of the other features, so the new one can't be called so, and is not the one that is used.)
 expect_message(y <- put(file = file.path('..', 'expected', 'read_moxi.moxi'), matrix = 'genes', tree = read_tree('((g1:1,g2:1):1,g3:1);')),
-               '`tree` is in the file as "phylogeny_2", as another object there has the usual name. The first tree of the features, "two", is the one that is used.', fixed = TRUE)
+               '`tree` is in the file as "phylogeny_1", as another object there has the usual name. The first tree of the features, "two", is the one that is used.', fixed = TRUE)
 one_set(y)
-expect_identical(names(y$trees), c('phylogeny', 'second', 'two', 'phylogeny_2'))
+expect_identical(names(y$trees), c('phylogeny', 'second', 'two', 'phylogeny_1'))
 unlink(c(file, base))
