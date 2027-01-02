@@ -1,7 +1,7 @@
 #!/bin/bash
 export MIECO_SAME_BITS=${MIECO_SAME_BITS-1}
-# usage: rtest.sh <lib dir> <regex of test file names>   -- run matching build-tier test files against the copy rt.sh last built for that lib
-set -u; lib=$1; pat=$2; sp=/tmp/claude-0/s/523593675594/scratchpad; bd=$sp/build-$(basename "$lib")
+# usage: MIECO_SCRATCH=<a directory of your own> rtest.sh <lib dir> <regex of test file names>   -- run matching build-tier test files against the copy rt.sh last built for that lib
+set -u; lib=$1; pat=$2; sp=${MIECO_SCRATCH:?name a scratch directory of your own in it}; bd=$sp/build-$(basename "$lib")
 cd "$bd/tests" || exit 1
 PAT="$pat" R_LIBS="$lib:/root/rlib" Rscript -e '
   attach(loadNamespace("mieco"), name = "all_mieco")

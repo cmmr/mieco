@@ -1,7 +1,7 @@
 #!/bin/bash
 export MIECO_SAME_BITS=1
-# usage: rt.sh <repo dir> <lib dir> [tier|none]  -- install (from a copy, so no objects land in the tree) and run tests; prints a summary only
-set -u; repo=$(cd "$1" && pwd); lib=$2; tier=${3:-build}; sp=/tmp/claude-0/s/523593675594/scratchpad
+# usage: MIECO_SCRATCH=<a directory of your own> rt.sh <repo dir> <lib dir> [tier|none]  -- install (from a copy, so no objects land in the tree) and run tests; prints a summary only
+set -u; repo=$(cd "$1" && pwd); lib=$2; tier=${3:-build}; sp=${MIECO_SCRATCH:?name a scratch directory of your own in it}
 log=$(mktemp -p $sp rt.XXXX.log); bd=$sp/build-$(basename "$lib")
 mkdir -p "$lib" "$bd"
 rsync -a --delete --exclude .git --exclude .claude --exclude '*.o' --exclude '*.so' "$repo/" "$bd/"

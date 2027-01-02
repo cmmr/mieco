@@ -174,7 +174,7 @@ mieco makes the same object again.** It has four layers:
    | A result of | is |
    |:--|:--|
    | distances (class `dist`) | a symmetric matrix over the samples, `value_type` `distance`, `method` the metric. Of features, over theirs |
-   | an ordination (kind `ord`) | an axis without the feature flag, `feature_type` `component`, with the fields `eigenvalue` and `variance_explained`; a matrix of samples by it, `value_type` `coordinate`; its loadings, a matrix of features by it |
+   | an ordination (kind `ord`), `pcoa` say | an axis without the feature flag, `pcoa_cols`, `feature_type` `component`, with the fields `eigenvalue` and `variance_explained`; a matrix `pcoa` of samples by it, `value_type` `coordinate`; its loadings, a matrix `pcoa_loadings` of features by it |
    | a table of tests, or any data frame | an axis without the feature flag, with an entry per row and a field per column: `p_value`, `p_adjusted`, `statistic` are mieco's own names for them. A column of samples or features is a `ref` to their axis |
    | a table of the input's kind (`table`, `batch`) | a matrix of samples by features, with `value_type`, `normalization` and `transform` by the steps of its record |
    | alpha diversity (`alpha`) | a field of the samples |
@@ -182,7 +182,8 @@ mieco makes the same object again.** It has four layers:
 
    Each has the function's `title` as `description`, its `method`, and `computed_from`:
    the names of the matrices that the call used. An object is called by its method
-   (`bray`), or by the function; `_2` when that is taken.
+   (`bray`), or by the function; `_2` when that is taken (section 9). A matrix whose rows or
+   columns are on no axis of the file gets one, `<name>_rows` or `<name>_cols`.
 3. **One row of the history** for the call: `time`, `tool` "mieco", `version`, `action` the
    function, `parameters` its arguments as the record of the call has them. The rows of
    the file that was given come before it.
@@ -388,3 +389,32 @@ have that name or `sample`, and a file without `default` means its first matrix.
   when the file doesn't use that matrix anyway. A result file had it for the study's table, since a file of two matrices without one was refused;
   the study's come first, so it isn't needed.
 - All stored files were written again by their scripts. No reader takes the older ones.
+
+
+## 9. moxi 0.10.0: one set of names (2027-01-02)
+
+moxi at `8c801b6` (library 0.10.0, format still 0.3, a draft): axes, matrices, trees and hierarchies share one set of names,
+in which the case of the letters A to Z tells no two apart (`moxi_same_name()`); the fields of one owner likewise. `samples` and `sample`
+mean axis 0, and `MATRIX_attached_rows` and `MATRIX_attached_cols` the fields of a matrix. Writing and opening a file check it. The
+library has functions for Newick text now; mieco keeps its own reader (`src/core/read_tree.c`).
+
+| What | Was | Is |
+|:--|:--|:--|
+| the components of an ordination `pcoa` (an axis) | `pcoa` | `pcoa_cols` |
+| new columns of a matrix (an axis) | `NAME_columns` | `NAME_cols` |
+| new rows of a matrix, entries of distances (axes) | `NAME_rows`, `NAME_items` | the same |
+| `features`, `taxonomy`, `phylogeny`, `distances`, or a result's name, where the file has it for anything | the same name twice, or `_2` within one kind | `_2`, `_3`, ... |
+| a name ending with `_attached_rows` or `_attached_cols`, or that means the samples | as it is | with `_2` |
+| columns `Age`, `age` of metadata | as they are | `Age`, `age.1` |
+| columns `P`, `p` of a result's table | as they are | `P`, `p_2` |
+| ranks `Genus`, `genus`; a rank without a name | as they are; `Rank2` | `Genus`, `genus_1`; `Rank2` |
+
+- `mi_moxi_names()`, `mi_moxi_own()`, `mi_moxi_own_field()`, `mi_moxi_columns()` and `mi_moxi_ranks()` (`moxi_write.h`) are the only places that make names.
+  The result itself has the names that it had: the nodes of `mieco:` keep them.
+- **Reading.** `mi_moxi_pick()` and R's `moxi_pick()`: the tree `phylogeny`, or the classification `taxonomy`, in any letter case, else the first of the
+  features, with a warning when there are several. A column of a matrix's own is shown as `MATRIX.NAME` when a column of the samples has its name, now in
+  any letter case.
+- **Left.** A tree given for features that have several, in a file where something else is called `phylogeny` (the tree of another table's features,
+  say), is stored as `phylogeny_2`; the first of the others is then the one that is read, which a note says. To prefer `phylogeny_2` would be
+  a rule that no other program has.
+- All stored files were written again by their scripts. No reader takes the older ordinations.

@@ -1547,7 +1547,11 @@ For the owner; none is settled.
 - 2026-12-26: **mieco has moxi 0.5.0** ([core_moxi.md](core_moxi.md)):
   vendored with its writer and BIOM code; `read_biom()`, `write_biom()`
   and `mieco convert` (BIOM as text and JSON; a `#OTU ID` table is a BIOM
-  table now and keeps its taxonomy); a study as a dataset
+  table now and keeps its taxonomy; it has a rule of its own for the default
+  matrix, [core_moxi.md](core_moxi.md), 8: `default` is written only for a
+  matrix that the command names, or for a result that is a table of counts.
+  That it keeps this rule, whatever moxi's own program does, is the owner's
+  decision, recorded 2027-01-02); a study as a dataset
   (`mi_dataset_t`; Python's `mieco.Dataset`) that can stand for the
   counts, metadata or tree of any call, while calls with plain objects
   keep their direct path (timed before and after on 200 by 2,000: within
@@ -2144,6 +2148,27 @@ For the owner; none is settled.
   feature axis as `features`, sets no default matrix unless asked, and reads the first matrix of
   a file that names none. A text column of a result's table links to the axis that the samples'
   column of the same name refers to. All stored .moxi files were written again by their scripts.
+
+- **2027-01-02, moxi 0.10.0: one set of names in a file.** Axes, matrices, trees and hierarchies
+  share their names now, whatever the case of the letters A to Z, and so do the fields of one owner;
+  moxi's library refuses any other file, when it writes and when it opens one. 51 of the 659 stored
+  files were such: every ordination, whose matrix and axis of components were both `pcoa`, and
+  `example.moxi`. So:
+  - The matrix of a result keeps the result's name, and an axis made for it is called `NAME_rows` or
+    `NAME_cols`, as moxi's own program has it: `pcoa_cols` was `pcoa`, and `NAME_columns` is `NAME_cols`
+    everywhere.
+  - Every name that mieco gives goes through one function, `mi_moxi_own()` (`moxi_write.c`), which knows all
+    names of the file: what is taken gets `_2`, `_3`, ... as before. It never gives `samples` or `sample`, nor
+    a name that ends with `_attached_rows` or `_attached_cols`. In a study of plain objects the matrix has the first
+    choice, as its name is the caller's: `features`, `taxonomy` and `phylogeny` give way.
+  - Columns keep the rule that each place had, without regard to case: `.1` for metadata (`make.unique()`),
+    `_2` for the columns of a result; ranks, which had none, get `_1`. Metadata given beside a file take the place of
+    a column whose name differs by case alone.
+  - Of several trees or classifications of the features, none with the usual name, the first is used, with a warning that
+    names it. None was. Files of moxi's program call them `tree1`, or by the name of a file.
+  - `print()` of a moxi object has the form of moxi's package, which is that of `moxi info` now.
+
+  All stored files were written again by their scripts. Details and what is left: [core_moxi.md](core_moxi.md), 9.
 
 ## Where the samples are (decided 2026-12-25, the owner)
 
