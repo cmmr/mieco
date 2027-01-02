@@ -48,8 +48,10 @@ int mi_biom_form(const char *s, size_t n);
 
 // Such a table as a dataset in memory: its samples, features and counts, their
 // metadata, and the taxonomy. An input error of `src` when it is none, or
-// has two samples or features of one name. `text` stays the caller's.
-moxi_file *mi_moxi_biom(const char *text, size_t n, const mi_source_t *src);
+// has two samples or features of one name. A warning says which columns of metadata got another name, as
+// theirs differs from one before it by letter case alone: NAME_1; but not
+// of a table that was read before (`again`). `text` stays the caller's.
+moxi_file *mi_moxi_biom(const char *text, size_t n, const mi_source_t *src, int again);
 
 // `want` of the matrix `matrix` of a file (NULL: the one that the file names, or
 // its first). An input error, of `src`, when it has no such matrix, or when

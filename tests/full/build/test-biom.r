@@ -104,6 +104,25 @@ expect_identical(moxi_part(read_biom(file), 'counts'), matrix(c(0L, 5L), 2, dimn
 put(json('[[0,1,5.5]]', type = 'float'))
 expect_identical(moxi_part(read_biom(file), 'counts')[[2]], 5.5)
 
+# Names of metadata that differ in letter case alone, or that a rank has: the later gets a number, and that is said.
+case <- paste0(
+  '{"matrix_type":"dense","matrix_element_type":"int","shape":[2,2],"data":[[1,2],[3,4]],',
+  '"rows":[{"id":"F1","metadata":{"taxonomy":["k__A","p__B"],"phylum":1}},{"id":"F2","metadata":{"taxonomy":["k__A","p__C"],"phylum":2}}],',
+  '"columns":[{"id":"S1","metadata":{"Site":"a","site":1,"SITE":3}},{"id":"S2","metadata":{"Site":"b","site":2,"SITE":4}}]}')
+put(case)
+expect_warning(read_biom(file), paste0(
+  'columns of metadata were renamed, as letter case at most tells the name from that of another or of a rank of the taxonomy: ',
+  "'phylum' is 'phylum_1', 'site' is 'site_1', 'SITE' is 'SITE_2'."), fixed = TRUE)
+b <- suppressWarnings(read_biom(file))
+expect_identical(sample_data(b), data.frame(row.names = c('S1', 'S2'), Site = c('a', 'b'), site_1 = 1:2, SITE_2 = 3:4, stringsAsFactors = FALSE))
+expect_identical(unname(moxi_part(b, 'taxonomy')), matrix(c('A', 'A', 'B', 'C'), 2L))
+expect_identical(as.vector(b$axes$features$fields$phylum_1), 1:2)
+# Numbers are no taxonomy, whatever they are called.
+put(json(rows = '[{"id":"F1","metadata":{"taxon":562}}]'))
+expect_silent(b <- read_biom(file))
+expect_null(moxi_part(b, 'taxonomy'))
+expect_identical(as.vector(b$axes$features$fields$taxon), 562L)
+
 # No features is a table; no function has a use for it.
 put('#OTU ID\tS1\tS2')
 expect_identical(dim(moxi_part(read_biom(file), 'counts')), c(2L, 0L))

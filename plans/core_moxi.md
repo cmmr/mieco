@@ -393,7 +393,7 @@ have that name or `sample`, and a file without `default` means its first matrix.
 
 ## 9. moxi 0.10.0: one set of names (2027-01-02)
 
-moxi at `8c801b6` (library 0.10.0, format still 0.3, a draft): axes, matrices, trees and hierarchies share one set of names,
+moxi at `a128161` (library 0.10.0, format still 0.3, a draft): axes, matrices, trees and hierarchies share one set of names,
 in which the case of the letters A to Z tells no two apart (`moxi_same_name()`); the fields of one owner likewise. `samples` and `sample`
 mean axis 0, and `MATRIX_attached_rows` and `MATRIX_attached_cols` the fields of a matrix. Writing and opening a file check it. The
 library has functions for Newick text now; mieco keeps its own reader (`src/core/read_tree.c`).
@@ -414,6 +414,9 @@ library has functions for Newick text now; mieco keeps its own reader (`src/core
 - **Reading.** `mi_moxi_pick()` and R's `moxi_pick()`: the tree `phylogeny`, or the classification `taxonomy`, in any letter case, else the first of the
   features, with a warning when there are several. A column of a matrix's own is shown as `MATRIX.NAME` when a column of the samples has its name, now in
   any letter case.
+- **BIOM tables in JSON.** moxi's reader calls a column of metadata whose name differs from one before it, or from a rank, by letter case alone
+  `NAME_1`, and tells mieco (`renamed` of `moxi_biom_options`), which warns once per table and command (`say_renamed()`, `moxi_read.c`; `again` where R reads a text
+  a second time). Metadata called `taxon` whose values are numbers are a column like any other.
 - **Left.** A tree given for features that have several, in a file where something else is called `phylogeny` (the tree of another table's features,
   say), is stored as `phylogeny_2`; the first of the others is then the one that is read, which a note says. To prefer `phylogeny_2` would be
   a rule that no other program has.

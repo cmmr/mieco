@@ -183,6 +183,15 @@ def test_biom(study, table, taxonomy, tmp_path):
         mieco.write_biom(table, tmp_path / "z", format="hdf5")
     with pytest.raises(TypeError, match="those of the dataset"):
         mieco.write_biom(study, tmp_path / "z", data={"a": [1]})
+    # Names that differ in letter case alone are one name in a file.
+    row = '{"id":"%s","metadata":{"Site":"a","site":%d}}'
+    (tmp_path / "case.biom").write_text(
+        '{"matrix_type":"dense","matrix_element_type":"int","shape":[1,2],"data":[[1,2]],"rows":[{"id":"F1","metadata":null}],"columns":['
+        + row % ("S1", 1) + "," + row % ("S2", 2) + "]}"
+    )
+    with pytest.warns(mieco.MiecoWarning, match="was renamed.*'site' is 'site_1'"):
+        renamed = mieco.read_biom(tmp_path / "case.biom")
+    assert list(renamed.data.columns) == ["Site", "site_1"]
     for data, words in (
         (b"\x89HDF\r\n\x1a\n\0\0", "biom convert --to-json"),
         (b"#OTU ID\tS1\tS1\nF1\t1\t2\n", 'two samples with the name "S1"'),

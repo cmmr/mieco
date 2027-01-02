@@ -199,7 +199,7 @@ static void read_input (char *text, size_t n, int kind, const mi_json_t *input, 
           "If the table was turned, and its samples are in rows, give that field another name.");
     if (form == MI_BIOM_TABLE) *side = "columns";
     if (form != MI_BIOM_HDF5) text = mi_text_check(text, &n, src);
-    take_parts(mi_moxi_biom(text, n, src), input, p, src, in);
+    take_parts(mi_moxi_biom(text, n, src, 0), input, p, src, in);
     return;
   }
 

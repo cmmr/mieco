@@ -56,7 +56,12 @@
 #'     such as `g__`, `Unassigned` and `unclassified` are missing values.
 #'     `taxonomy = TRUE`, and `feature_groups` with the name of a rank, then work
 #'     as with any other object that holds a taxonomy.
-#'   * Two samples, or two features, of one name are an error.
+#'     In JSON, such metadata whose values are numbers are no taxonomy, but a
+#'     column like any other.
+#'   * Two samples, or two features, of one name are an error. Two columns of
+#'     metadata whose names differ in letter case alone, `Site` and `site`, become
+#'     `Site` and `site_1`, with a warning: letter case tells no two apart in a
+#'     moxi object.
 #'
 #' @section BIOM 2:
 #'   BIOM 2.0 and 2.1 are HDF5 files, which mieco neither reads nor writes: that

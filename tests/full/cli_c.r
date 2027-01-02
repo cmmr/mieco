@@ -238,6 +238,8 @@ cli_case_files <- function () {
                          '{"id": "S2", "metadata": {"site": "skin", "ph": null}}, {"id": "S3", "metadata": {"site": "gut", "ph": 7}}]}'),
     twice.biom  = c('#OTU ID\tS1\tS1', 'F1\t1\t2'),
     norows.biom = '#OTU ID\tS1\tS2',
+    case.biom   = paste0('{"matrix_type":"dense","matrix_element_type":"int","shape":[2,2],"data":[[1,2],[3,4]],"rows":[{"id":"F1","metadata":{"taxon":1}},{"id":"F2","metadata":{"taxon":2}}],',
+                         '"columns":[{"id":"S1","metadata":{"Site":"a","site":1}},{"id":"S2","metadata":{"Site":"b","site":2}}]}'),
     words.biom  = c('#OTU ID\tS1\tS2', 'F1\t1\tx'),
     two.biom    = as.raw(c(0x89, 0x48, 0x44, 0x46, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 1)),
     small.tsv   = c('id\tsite\tday', 'S3\tgut\t1', 'S1\t\t2'),
@@ -390,7 +392,7 @@ cli_cases <- function () {
     c('shannon', '--counts', 'norm.moxi::counts', '--result', 'new.moxi'), c('shannon', '--counts', 'norm.moxi::normalize'), c('mpd', b, '--taxa_dm', 'alpha.moxi'), c('run', 'alpha.moxi', '--counts', 'cols.tsv', '--result', 'new.moxi'),
     c('da_wilcoxon', '--counts', 'study.moxi', '--groups', 'zzz', '--messages', 'json'), c('da_lm', '--counts', 'study.moxi', '--formula', '~ zzz'), c('run', 'study.moxi'), c('alpha_kruskal', '--x', 'alpha.moxi', '--data', 'alpha.moxi', '--groups', 'arm'), c('convert', '--counts', 'norm.moxi', '--out', 'new.biom'), c('convert', '--counts', 'alpha.moxi', '--out', 'new.moxi'),
     # BIOM tables, JSON and text, and what is none.
-    c('shannon', '--counts', 'study.biom', all), c('bray', '--counts', 'twice.biom'), c('bray', '--counts', 'norows.biom', '--messages', 'json'), c('bray', '--counts', 'words.biom', '--messages', 'json'),
+    c('shannon', '--counts', 'study.biom', all), c('shannon', '--counts', 'case.biom', '--result', 'new.moxi'), c('convert', '--counts', 'case.biom', '--out', 'new.moxi'), c('bray', '--counts', 'twice.biom'), c('bray', '--counts', 'norows.biom', '--messages', 'json'), c('bray', '--counts', 'words.biom', '--messages', 'json'),
     c('bray', '--counts', 'two.biom'), c('bray', '--counts', 'plain.json'), c('faith', b, '--tree', 'study.biom'), c('mpd', b, '--taxa_dm', 'biom.tsv'), c('check', 'bray', '--counts', 'study.biom'),
     c('alpha_kruskal', '--x', 'alpha.tsv', '--data', 'study.biom', '--groups', 'site'), c('alpha_kruskal', '--x', 'study.biom', '--groups', 'site', '--data', 'meta.tsv'),
     # From one form to another.

@@ -114,7 +114,8 @@ static void types_arg (const mi_node *args, mi_column_types_t *say) {
 // .read_distances(file, matrix, path): a matrix over the entries of one axis
 //    as distances, or NULL
 // .moxi_text(file, path, plain): all that a file says, as text, for the tests (moxi_text.h)
-// .read_biom(text, matrix): the same as .read_moxi, of a BIOM table
+// .read_biom(text, matrix): the same as .read_moxi, of a BIOM table. `again`, here and wherever `text`
+//    is one: it was read before, and what was said of it is not said again
 // .convert(counts, margin, data, taxonomy, tree, or text, a
 //    BIOM table, or file, a moxi file, and matrix; to: "json",
 //    "table", or "moxi" with out; date), or of x, a dataset. others: further moxi files
@@ -200,9 +201,9 @@ static moxi_file *biom_arg (const mi_node *args, mi_source_t *src) {
   *src = source_of(args);
   const char *s = string_arg(args, "text", NULL);
   // (HDF5 is told by its first bytes, which are no text: moxi says what to do.)
-  if (s && mi_biom_form(s, strlen(s)) == MI_BIOM_HDF5) return mi_moxi_biom(s, strlen(s), src);
+  if (s && mi_biom_form(s, strlen(s)) == MI_BIOM_HDF5) return mi_moxi_biom(s, strlen(s), src, 0);
   char *text = text_arg(args, &n, src);
-  return mi_moxi_biom(text, n, src);
+  return mi_moxi_biom(text, n, src, flag_arg(args, "again"));
 }
 
 static mi_node *run_read_biom (const mi_node *args) {

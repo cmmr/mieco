@@ -284,7 +284,7 @@ cli_study <- function (job) {
   if (length(counts)) out$counts <- values[[counts[[1L]]]]
   if (length(base)) {
     f   <- files[[base[[1L]]]]
-    out <- switch(f$kind, moxi = list(file = f$file, path = f$path), biom = list(file = f$file, text = f$text))
+    out <- switch(f$kind, moxi = list(file = f$file, path = f$path), biom = list(file = f$file, text = f$text, again = TRUE))
     out <- c(out, list(matrix = f$part, taken = f$taken))
   }
   for (nm in setdiff(names(files), utils::head(base, 1L))) {
@@ -393,7 +393,7 @@ cli_convert <- function (words) {
   f     <- files$counts
   from  <- switch(f$kind %||% 'text',
     moxi = c(list(file = f$file, matrix = f$part, path = f$path), if (isTRUE(f$taken)) list(taken = TRUE, counts = values$counts)),
-    biom = list(file = f$file, matrix = f$part, text = f$text),
+    biom = list(file = f$file, matrix = f$part, text = f$text, again = TRUE),
     list(counts = values$counts) )
   from$data <- if (!is.null(values$data)) sample_data(values$data)
   from$tree <- if (!is.null(values$tree)) moxi_tree(values$tree)

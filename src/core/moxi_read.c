@@ -825,13 +825,31 @@ static const char *taxonomy_column (const char *text, size_t n) {
   return mi_is_taxonomy_name(out) ? out : NULL;
 }
 
-moxi_file *mi_moxi_biom (const char *text, size_t n, const mi_source_t *src) {
+// The columns of metadata that got another name: 'site' is 'site_1'.
+typedef struct { mi_names_t said; int n; } renamed_t;
+
+static void note_renamed (void *ctx, moxi_str column, moxi_str field) {
+  renamed_t *r = (renamed_t *) ctx;
+  r->n++;
+  mi_names_add(&r->said, mi_text("'%.*s' is '%.*s'", (int) column.len, column.ptr, (int) field.len, field.ptr));
+}
+
+static void say_renamed (const renamed_t *r, const mi_source_t *src) {
+  const char *all = "";
+  for (int k = 0; k < r->said.n && k < 5; k++) all = mi_text("%s%s%s", all, k ? ", " : "", r->said.s[k]);
+  if (r->said.n > 5) all = mi_text("%s, and %d more", all, r->said.n - 5);
+  if (r->n) mi_warning("%s: in the BIOM table \"%s\", %s, as letter case at most tells the name from that of another or of a rank of the taxonomy: %s.",
+                       src->label, src->file, r->n == 1 ? "a column of metadata was renamed" : "columns of metadata were renamed", all);
+}
+
+moxi_file *mi_moxi_biom (const char *text, size_t n, const mi_source_t *src, int again) {
   char                why[512] = "";
   moxi_writer        *w;
   moxi_file          *f;
   moxi_writer_options opt;
   moxi_biom_options   biom;
   int                 table = mi_biom_form(text, n) == MI_BIOM_TABLE;
+  renamed_t           renamed = { { NULL, 0, 0 }, 0 };
   moxi_writer_options_init(&opt);
   opt.allocator   = mi_moxi_memory();
   opt.errbuf      = why;
@@ -846,6 +864,8 @@ moxi_file *mi_moxi_biom (const char *text, size_t n, const mi_source_t *src) {
   biom.errbuf_size = sizeof why;
   biom.form        = table ? MOXI_BIOM_TABLE : 0;
   biom.taxonomy    = table ? taxonomy_column(text, n) : NULL;
+  biom.renamed     = note_renamed;
+  biom.renamed_ctx = &renamed;
   int rc = moxi_read_biom(text, n, &biom, w);
   if (rc == MOXI_OK) {
     rc = moxi_writer_finish_dataset(w, &f);
@@ -872,6 +892,7 @@ moxi_file *mi_moxi_biom (const char *text, size_t n, const mi_source_t *src) {
       if (first[k] != k) mi_input_error(src->arg, NULL, "%s: the BIOM table \"%s\" has two %s with the name \"%s\".", src->label, src->file, a ? "features" : "samples", ids->v.s[k]);
   }
   ok(&r, moxi_validate(f));
+  if (!again) say_renamed(&renamed, src);
   return f;
 }
 

@@ -288,6 +288,10 @@ moxi_kind <- function (m) {
 }
 
 
+# The columns of the history that the format knows; any other is a user's own.
+MOXI_HISTORY <- c('time', 'tool', 'version', 'action', 'parameters', 'environment', 'citations', 'inputs', 'duration')
+
+
 #------------------------------------------------------------------------------
 # A summary of what the object holds, for print.mieco(): read_moxi()'s result
 # is a "mieco" object too, after "moxi", so that it prints this way when the
@@ -338,7 +342,10 @@ moxi_lines <- function (x, width = getOption('width'), ...) {
       if (isTRUE(m$symmetric)) ', symmetric',
       if (length(x$matrices) > 1L && identical(name, a[['default']])) ', default', '>' ))),
 
-    if (length(x$history)) c('', paste0('history <table: ', paste(names(x$history), collapse = ', '), '>')) )
+    # (Its columns are shown when one of them is the user's own.)
+    if (length(x$history)) c(
+      '', paste0('history <table: ', num(nrow(x$history)), if (nrow(x$history) == 1L) ' step>' else ' steps>'),
+      if (!all(names(x$history) %in% MOXI_HISTORY)) tree(as.list(names(x$history))) ))
 
   long <- nchar(lines, 'width') > width
   lines[long] <- paste0(strtrim(lines[long], max(width - 3L, 1L)), '...')

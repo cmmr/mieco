@@ -8,6 +8,9 @@
   written before can't be read any more: run the command again.
   * A name that something else in the file has gets `_2`, `_3` and so on. Columns of the metadata
     whose names differ in letter case alone, `Age` and `age`, become `Age` and `age.1`.
+  * Of a BIOM table whose metadata have such names, `read_biom()` and the command line take the later as
+    `site_1`, with a warning. And metadata called `taxon` whose values are numbers, which was an error, are
+    a column.
   * Of a file with several trees, or classifications, of the features and none called `phylogeny`
     (`taxonomy`), the first is used, and a warning says which. None was used.
   * `read_moxi()`'s objects print as a tree, in the form of moxi's own program.

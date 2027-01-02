@@ -66,7 +66,12 @@ the last column when it has such a name, are taken apart into ranks:
 such as \code{g__}, \code{Unassigned} and \code{unclassified} are missing values.
 \code{taxonomy = TRUE}, and \code{feature_groups} with the name of a rank, then work
 as with any other object that holds a taxonomy.
-\item Two samples, or two features, of one name are an error.
+In JSON, such metadata whose values are numbers are no taxonomy, but a
+column like any other.
+\item Two samples, or two features, of one name are an error. Two columns of
+metadata whose names differ in letter case alone, \code{Site} and \code{site}, become
+\code{Site} and \code{site_1}, with a warning: letter case tells no two apart in a
+moxi object.
 }
 }
 
